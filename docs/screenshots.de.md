@@ -84,9 +84,17 @@ Der dritte Reiter der Kostenseite: eine Rechnung *Fotografieren* oder ein PDF, e
 
 ## Fahrten und Fahrten-Auswertung
 
-Oben die Auswertung (30 Tage, 90 Tage, Jahr, Alle): Fahrten nach Art und Länge, eine Heatmap aus Wochentag und Tageszeit und der Fahrstil; darunter die Km-Zähler und die Fahrten nach Monaten.
+Die Seite öffnet sich auf den Fahrten nach Monaten, mit den letzten 30 Tagen als einer schlanken Leiste darüber; die Lupe im Kopf öffnet die Suche. Die anderen Gruppen sind Reiter: **Auswertung**, **Km-Zähler** und **Kilometerstände**.
 
 ![Fahrten](screenshots/de/trips.png)
+
+**Auswertung** (30 Tage, 90 Tage, Jahr, Alle): Fahrten nach Art und Länge, eine Heatmap aus Wochentag und Tageszeit und der Fahrstil.
+
+![Die Auswertung](screenshots/de/trip-analysis.png)
+
+**Kilometerstände** Monat für Monat – ein Diagramm des Verlaufs, die Stände, die nicht passen, oben; ein Stand, den ein Plugin gemeldet hat, sagt es und lässt sich trotzdem löschen.
+
+![Kilometerstände](screenshots/de/trip-odometer.png)
 
 ### Eine Fahrt auf der Karte
 

@@ -57,13 +57,15 @@ DESKTOP = (
         1200,
         1500,
     ),  # the Charging page of the electric car with a search done (made-up charging points: tools/demo_server.py)
-    ("trips", f"/v/{DIESEL}/e/trips?ap=all", 1200, 2300),
+    ("trips", f"/v/{DIESEL}/e/trips", 1200, 1500),  # the trips by month with the last 30 days as one slim bar; the other groups are tabs
+    ("trip-analysis", f"/v/{DIESEL}/e/trips?tab=analysis&ap=all", 1200, 1300),  # the tab Analysis
+    ("trip-odometer", f"/v/{DIESEL}/e/trips?tab=odometer", 1200, 1500),  # the tab Odometer readings: month by month, a plugin reports the odometer of the demo car
     (
         "trip-map",
-        f"/v/{DIESEL}/e/trips?ap=all&open=1",
+        f"/v/{DIESEL}/e/trips?open=1",
         1200,
-        3600,
-        (1590, 2740),
+        2000,
+        (240, 1240),
     ),  # the first trip of the demo car is open: its route on the map, coloured by speed
     ("service", f"/v/{DIESEL}/e/service", 1200, 1300),
     ("tires", f"/v/{DIESEL}/e/tires", 1200, 1300),
@@ -93,8 +95,8 @@ DESKTOP = (
 MOBILE = (
     ("mobile-dashboard", f"/v/{DIESEL}", 500, 844),
     ("mobile-fuel", f"/v/{DIESEL}/e/fuel", 500, 844),
-    ("mobile-trips", f"/v/{DIESEL}/e/trips?ap=all", 500, 1500),
-    ("mobile-trip-map", f"/v/{DIESEL}/e/trips?ap=all&open=1", 500, 3000, (1700, 2700)),
+    ("mobile-trips", f"/v/{DIESEL}/e/trips", 500, 1500),
+    ("mobile-trip-map", f"/v/{DIESEL}/e/trips?open=1", 500, 2400, (300, 1500)),
     ("mobile-tires", f"/v/{DIESEL}/e/tires", 500, 1100),
     ("mobile-invoice", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}", 500, 844),
     ("mobile-report", f"/v/{DIESEL}/report?g=month&n=12", 500, 1500),

@@ -51,7 +51,7 @@ def test_the_workshop_is_one_row_with_one_switch_in_the_navigation_editor(client
         assert f"/modules/{key}" in editor  # every part has its own switch inside the fold
     assert client.post(f"{base}/modules-group/service", data={"enabled": "0"}, follow_redirects=False).status_code == 303
     with db.tx() as conn:
-        assert WORKSHOP <= modules.vehicle_off(conn, vid)  # all or nothing
+        assert modules.vehicle_off(conn, vid) >= WORKSHOP  # all or nothing
     off = client.get(f"{base}/integrations").text
     editor = off[off.index('id="navigation"') : off.index("</section>", off.index('id="navigation"'))]
     assert (
@@ -89,7 +89,7 @@ def test_the_workshop_switch_exists_for_the_whole_system_too(client):
     assert "integrations/module-group/service" in page and 'class="module module-sub"' in page and 'value="counters"' not in page
     assert client.post("/integrations/module-group/service", data={"enabled": "0"}, follow_redirects=False).status_code == 303
     with db.tx() as conn:
-        assert WORKSHOP <= modules.disabled(conn)
+        assert modules.disabled(conn) >= WORKSHOP
     assert client.post("/integrations/module-group/service", data={"enabled": "1"}, follow_redirects=False).status_code == 303
     with db.tx() as conn:
         assert not WORKSHOP & modules.disabled(conn)

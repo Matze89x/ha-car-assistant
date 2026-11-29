@@ -84,9 +84,17 @@ The third tab of the cost page: *Photograph* an invoice or *Upload* a PDF, a pic
 
 ## Trips and trip analysis
 
-The analysis on top (30 days, 90 days, year, all): trips by kind and length, a heat map of weekday and time of day, and the driving style; below it the km counters and the trips by month.
+The page opens on the trips by month, with the last 30 days as one slim bar on top; the magnifier in the header opens the search. The other groups are tabs: **Analysis**, **Km counters** and **Odometer readings**.
 
 ![Trips](screenshots/en/trips.png)
+
+**Analysis** (30 days, 90 days, year, all): trips by kind and length, a heat map of weekday and time of day, and the driving style.
+
+![The analysis](screenshots/en/trip-analysis.png)
+
+**Odometer readings** month by month - a chart of the history, the readings that do not fit on top, a reading a plugin reported says so and can still be deleted.
+
+![Odometer readings](screenshots/en/trip-odometer.png)
 
 ### A trip on the map
 

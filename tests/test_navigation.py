@@ -35,8 +35,15 @@ def test_order_is_configurable_first_four_are_the_bar(client):
         slots = navigation.slots(conn, vid)
     assert order[0] == ("tires", "wrench")  # chosen icon kept
     assert order[1] == ("docs", navigation.default_icon("docs"))  # unknown icon replaced
-    assert [k for k, _ in slots] == ["tires", "docs", "parts", "fuel"]  # duplicate dropped, bar = first four - Parts and Modifications are ONE group
-    assert "fuel" not in [k for k, _ in order[4:]] and "mods" not in [k for k, _ in order]  # (the Workshop is ONE entry: its first function stands for all)
+    assert [k for k, _ in slots] == [
+        "tires",
+        "docs",
+        "parts",
+        "fuel",
+    ]  # duplicate dropped, bar = first four - Parts and Modifications are ONE group
+    assert "fuel" not in [k for k, _ in order[4:]] and "mods" not in [
+        k for k, _ in order
+    ]  # (the Workshop is ONE entry: its first function stands for all)
     assert len(order) == len(navigation.choices()) - (len(modules.bundle_modules("service")) - 1)  # the rest sits in More
     html = client.get(f"/v/{slug(vid)}").text
     bar = html.split('id="tabbar"')[1].split("</nav>")[0]
