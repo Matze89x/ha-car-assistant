@@ -24,7 +24,7 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
-from . import __version__, appicon, backupsecrets, config, slugs, vault
+from . import __version__, appicon, backupsecrets, config, slugs, vault, zipsource
 
 log = logging.getLogger(__name__)
 
@@ -280,11 +280,12 @@ def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
     return {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
 
 
-def read(raw: bytes) -> tuple[dict, zipfile.ZipFile]:
-    if len(raw) > MAX_BYTES:
+def read(raw: zipsource.Source) -> tuple[dict, zipfile.ZipFile]:
+    """``raw``: the bytes of a backup file, or the file itself (an upload on disk, a kept file): the zip is read from there, not held in memory as a whole."""
+    if zipsource.size_of(raw) > MAX_BYTES:
         raise VehicleBackupError("err.backup_big")
     try:
-        zf = zipfile.ZipFile(io.BytesIO(raw))
+        zf = zipsource.open_zip(raw)
         names = zf.namelist()
         if "vehicle.json" not in names or not all(_safe(n) for n in names):
             raise VehicleBackupError("err.vb_invalid")
@@ -332,7 +333,7 @@ def open_secrets(zf: zipfile.ZipFile, passphrase: str = "") -> dict | None:
     return None
 
 
-def load(raw: bytes, passphrase: str = "") -> tuple[dict, dict | None]:
+def load(raw: zipsource.Source, passphrase: str = "") -> tuple[dict, dict | None]:
     """The data and the secrets (None when there are none or no passphrase) of a backup file, as ``restore`` sees them."""
     data, zf = read(raw)
     with zf:
@@ -361,7 +362,7 @@ def summary(data: dict) -> dict:
     }
 
 
-def restore(conn: sqlite3.Connection, raw: bytes, passphrase: str = "") -> int:
+def restore(conn: sqlite3.Connection, raw: zipsource.Source, passphrase: str = "") -> int:
     """Create a NEW vehicle (as a copy: a taken name gets a number, so does its address) and return its id. With the right ``passphrase`` the secrets of
     the file come back as well (tokens, passwords, keys, codes); without it they are left out."""
     data, zf = read(raw)
@@ -412,7 +413,7 @@ def _wipe(conn: sqlite3.Connection, vid: int) -> None:
     appicon.reset(vid)
 
 
-def replace(conn: sqlite3.Connection, raw: bytes, vid: int, passphrase: str = "") -> int:
+def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphrase: str = "") -> int:
     """Put the backup's data into an EXISTING car. A copy of its current state is saved first (data/backups, the last three are kept)."""
     data, zf = read(raw)
     with zf:

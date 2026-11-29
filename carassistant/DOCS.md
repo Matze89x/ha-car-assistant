@@ -73,6 +73,7 @@ A plugin or integration may bring a small program of its own (a *service*) that 
 - **Everything:** *Settings → System → Back up* (all cars, users, settings). A restore makes a safety copy first.
 - **Secrets:** a backup holds no token, password, key or access code - unless you type a passphrase when you make it; then they travel in one encrypted block and come back after a restore, also on another system.
 - The app is also part of every Home Assistant backup (`backup: cold`).
+- **Large files:** the app asks the Supervisor to stream uploads (`ingress_stream`), so a backup or a manual larger than 16 MiB can be uploaded in the sidebar panel too (a backup up to 500 MB). If Home Assistant still says *Maximum request body size 16777216 exceeded*, update the app (restarting is not enough) or open it through its own port.
 
 ## More documents on GitHub
 Full descriptions are kept in the repository:

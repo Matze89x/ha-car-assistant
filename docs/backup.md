@@ -38,6 +38,15 @@ The file format is described in [vehicle-file.md](vehicle-file.md) - it is also 
 
 *Settings → System → Back up* is the whole database plus all files: every vehicle, **users** and settings. With a passphrase, the secrets of the database - the kept tokens, the passwords of plugins, the access keys of sources, the access codes and the push key - leave the copy and travel in the encrypted block, so a restore on **another system** brings them back (sealed with that system's key). Without one they stay sealed with this system's key and are useless anywhere else. The password hashes of all users are in the file either way: keep it safe. Restoring replaces everything (a safety copy of the current state is kept). The **files of the installed packages** (the code of a service, the files it hands out) are not in the backup - they are fetched again from their sources right after a restore, but only when they are exactly the package that was installed; a package that changed at its source is an update you press, and a package whose source does not answer shows *Fetch the files again* on its approval page.
 
+## Large files through Home Assistant
+
+A backup, a manual or a video can be larger than 16 MiB - a system backup of a car with many photos, documents and videos easily reaches 300 MB. Home Assistant's own door for add-ons (*ingress*, the panel in the sidebar) reads an upload into memory first and **refuses a body larger than 16 MiB** (*Maximum request body size 16777216 exceeded*) - before the request even reaches Car Assistant. The add-on therefore asks the Supervisor to **stream** what is posted (`ingress_stream: true` in its `config.yaml`): the upload then arrives in pieces, never as one block, and the limit of Home Assistant does not apply any more. This holds from the version that carries that line (the Developer add-on first); **update the add-on** (not just restart it) so that Home Assistant reads the new line.
+
+- Car Assistant keeps its own ceilings, counted while a body arrives (a streamed body has no `Content-Length`): a backup up to **500 MB**, a manual up to 60 MB, a video or a photo up to 40 MB, a document up to 25 MB; a form or a call of a plugin is small by nature (8 MiB at most).
+- With an older add-on, or if a restore is still refused: open Car Assistant through the **port** you map in the add-on's *Network* settings (`http://<your address>:<port>`, with an account - see [Install](install.md)); that path does not go through ingress and has no 16 MiB limit.
+- To move **everything** to another Home Assistant, Home Assistant's own backup is the simplest way: the add-on is backed up with it (cold), data included.
+- Memory: a restore reads the file into memory once - plan the size of the file as free memory while it runs.
+
 ## Compatibility
 
 Every backup carries a `format` number (now **2**; the system backup also the number of its database `schema`). **A newer Car Assistant restores every older format** - from now on, not only from 1.0:

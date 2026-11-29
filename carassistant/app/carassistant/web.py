@@ -80,6 +80,7 @@ from . import (
     vin as vin_info,
 )
 from . import widgets as home_widgets
+from .bodylimit import BodyLimit
 from .entities import ENTITIES, FormError
 from .mqtt_ha import publisher
 
@@ -126,6 +127,7 @@ def _asset_version() -> str:
 
 app.mount("/static", _FreshStatic(directory=HERE / "static"), name="static")
 app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)  # pages and styles shrink to about a fifth
+app.add_middleware(BodyLimit)  # no request body larger than its ceiling, counted while it arrives (a streamed one has no Content-Length)
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["asset_v"] = _asset_version()
 templates.env.globals["list_cell_fits"] = (
@@ -3270,7 +3272,7 @@ async def settings_restore(request: Request):
     upload = form.get("backup")
     if upload is None or not getattr(upload, "filename", "") or form.get("confirm") != "1":
         return go(request, "/settings/system", "err.required")
-    raw = await upload.read(backup.MAX_RESTORE_BYTES + 1)
+    raw = upload.file  # (the file on disk: a restore reads it member by member, not as one block in memory)
     passphrase = "" if form.get("no_secrets") == "1" else str(form.get("passphrase") or "")
     if backup.secrets_state(raw) == "passphrase" and not passphrase and form.get("no_secrets") != "1":
         return go(request, "/settings/system#backup", "err.bk_need_passphrase")  # nothing is replaced before the person chose

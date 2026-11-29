@@ -16,7 +16,7 @@ from urllib.parse import quote
 from fastapi import Request
 from fastapi.responses import Response
 
-from . import backupsecrets, config, db, restoresetup, sources, vehiclebackup
+from . import backupsecrets, config, db, restoresetup, sources, vehiclebackup, zipsource
 from .connectors_web import _may_manage
 from .web import after_vehicle_created, app, form_dict, go, render, vehicle_or_404
 
@@ -100,7 +100,7 @@ def _question(request: Request, token: str, existing, data: dict, passphrase: st
     )
 
 
-def handle_backup(request: Request, raw: bytes, back: str, passphrase: str = ""):
+def handle_backup(request: Request, raw: zipsource.Source, back: str, passphrase: str = ""):
     """A backup file (uploaded or fetched from a source): restore it, or ask first when the car is already here or the secrets need their passphrase."""
     try:
         data, zf = vehiclebackup.read(raw)
@@ -121,7 +121,7 @@ def handle_backup(request: Request, raw: bytes, back: str, passphrase: str = "")
         return _opened(request, new_id)  # (after the commit)
     # the car is already here, or the secrets are locked: keep the file for a moment and ask what to do
     token = secrets.token_urlsafe(16)
-    (_pending_dir() / f"restore-{token}.zip").write_bytes(raw)
+    zipsource.keep(raw, _pending_dir() / f"restore-{token}.zip")
     return _question(request, token, existing, data, passphrase, locked, plan)
 
 
@@ -137,7 +137,9 @@ async def vehicle_restore(request: Request):
     if upload is None or not getattr(upload, "filename", ""):
         return go(request, back, "err.required")
     passphrase = form.get("passphrase")
-    return handle_backup(request, await upload.read(vehiclebackup.MAX_BYTES + 1), back, passphrase if isinstance(passphrase, str) else "")
+    return handle_backup(
+        request, upload.file, back, passphrase if isinstance(passphrase, str) else ""
+    )  # (the file on disk: not held in memory as a whole)
 
 
 @app.post("/vehicles/from-source/{source_id}/{pkg_id}")
@@ -168,7 +170,7 @@ def vehicle_restore_ask(request: Request):
     if path is None:
         return go(request, "/vehicles", "err.vb_expired")
     try:
-        data, zf = vehiclebackup.read(path.read_bytes())
+        data, zf = vehiclebackup.read(path)
         locked = vehiclebackup.secrets_state(zf) == "passphrase"
         zf.close()
         with db.tx() as conn:
@@ -196,7 +198,7 @@ async def vehicle_restore_confirm(request: Request):
     passphrase = "" if form.get("no_secrets") == "1" else form.get("passphrase", "")
     setup = form.get("setup") == "1"
     try:
-        raw = path.read_bytes()
+        raw = path  # (the kept file: read from disk)
         with db.tx() as conn:
             data, zf = vehiclebackup.read(raw)
             locked = vehiclebackup.secrets_state(zf) == "passphrase" and not passphrase and form.get("no_secrets") != "1"

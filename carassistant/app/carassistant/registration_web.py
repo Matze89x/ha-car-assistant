@@ -9,6 +9,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from . import receipt, registration
+from .bodylimit import read_limited
 from .web import app
 
 
@@ -16,12 +17,7 @@ from .web import app
 async def registration_scan(request: Request):
     if not receipt.available():
         raise HTTPException(501, "text recognition is not installed")
-    try:
-        if int(request.headers.get("content-length") or 0) > registration.MAX_BYTES:
-            raise HTTPException(413, "photo too large")
-    except ValueError:
-        raise HTTPException(400, "bad length") from None
-    data = await request.body()
+    data = await read_limited(request, registration.MAX_BYTES)  # counted while it arrives: a streamed body has no Content-Length
     try:
         result = await asyncio.to_thread(registration.scan_file, data)  # a photo or a PDF
     except ValueError:

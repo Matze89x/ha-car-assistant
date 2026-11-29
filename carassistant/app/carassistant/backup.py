@@ -22,7 +22,7 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
-from . import __version__, backupsecrets, config, db
+from . import __version__, backupsecrets, config, db, zipsource
 
 log = logging.getLogger(__name__)
 
@@ -37,10 +37,10 @@ class BackupError(ValueError):
     pass
 
 
-def secrets_state(data: bytes) -> str:
+def secrets_state(data: zipsource.Source) -> str:
     """``passphrase`` when the file holds a secrets block (its passphrase is needed to bring the secrets back), else ``none``."""
     try:
-        with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        with zipsource.open_zip(data) as zf:
             return "passphrase" if backupsecrets.NAME in zf.namelist() else "none"
     except zipfile.BadZipFile:
         return "none"
@@ -174,13 +174,14 @@ def _give_back(conn: sqlite3.Connection, held: dict) -> None:
             conn.execute("UPDATE module_rows SET data = ? WHERE id = ?", (json.dumps(data), int(key)))
 
 
-def restore(data: bytes, passphrase: str = "") -> None:
+def restore(data: zipsource.Source, passphrase: str = "") -> None:
     """Replace the current database and files. A safety copy of the current state is stored first. With the right ``passphrase`` the secrets of the
-    file come back as well; a wrong one stops everything before anything is touched."""
-    if len(data) > MAX_RESTORE_BYTES:
+    file come back as well; a wrong one stops everything before anything is touched. ``data``: the bytes of the file or the file itself (an upload on disk
+    is read member by member, not held in memory as a whole)."""
+    if zipsource.size_of(data) > MAX_RESTORE_BYTES:
         raise BackupError("err.backup_big")
     try:
-        zf = zipfile.ZipFile(io.BytesIO(data))
+        zf = zipsource.open_zip(data)
     except zipfile.BadZipFile:
         raise BackupError("err.backup_invalid") from None
     with zf:

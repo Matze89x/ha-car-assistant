@@ -15,6 +15,7 @@ boot: auto
 backup: cold
 ingress: true
 ingress_port: 8099
+ingress_stream: true  # the Supervisor streams a POST body to the app instead of reading it into memory first (its limit there is 16 MiB: a larger backup or manual was refused)
 panel_icon: mdi:car-wrench
 panel_title: Car Assistant Dev
 panel_admin: false
