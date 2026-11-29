@@ -37,8 +37,8 @@ def one_at_a_time():
 class Car:
     """A car whose Home Assistant plugin reads the real Home Assistant; the test asks and pushes time forward with ``pump``."""
 
-    def __init__(self, client, vid, pk):
-        self.client, self.vid, self.pk = client, vid, pk
+    def __init__(self, client, vid, pk, link=None):
+        self.client, self.vid, self.pk, self.link = client, vid, pk, link
 
     def bind(self, every=None, **rows):
         """``slot=entity`` or ``slot=(entity, {option: value})`` - the form of the plugin; the plugin reads at once. ``every``: the interval in seconds."""
@@ -58,6 +58,11 @@ class Car:
                 return True
             time.sleep(0.05)
         return False
+
+    def wait_live(self, entity, seconds=30.0):
+        """Until the live subscription really follows ``entity`` - a fixed pause was not enough on a busy machine (a change made before that is only found by the
+        safety net that is minutes away)."""
+        assert self.pump(lambda: entity in self.link.following(), seconds), f"the live connection does not follow {entity}"
 
     def odometer(self):
         with db.tx() as conn:
@@ -104,7 +109,7 @@ def car(client, monkeypatch):
     vid, pk = install(client)
     client.post(f"/v/{vid}/modules/trips", data={"enabled": "1"})
     try:
-        yield Car(client, vid, pk)
+        yield Car(client, vid, pk, link)
     finally:
         link.stop()
         habridge.attach(None)
@@ -121,7 +126,7 @@ def set_helper(entity, value):
 def test_an_odometer_helper_arrives_within_seconds_and_the_next_change_too(car):
     car.bind(odometer_km="input_number.car_odometer")
     assert car.pump(lambda: car.odometer() == 86000)
-    time.sleep(1.5)  # the live subscription is up
+    car.wait_live("input_number.car_odometer")  # the live subscription is up
     set_helper("car_odometer", 86010.5)
     assert car.pump(lambda: car.odometer() == 86010, 20)  # an event, not the safety net that is minutes away
     set_helper("car_odometer", 86123.4)
@@ -152,7 +157,7 @@ def test_a_typo_that_is_corrected_lets_the_reading_that_was_held_back_count_agai
     """Found with a real Home Assistant: after the correction the odometer stayed where it was until the car drove on (a parked car's helper does not change)."""
     car.bind(odometer_km="input_number.car_odometer", every=10)
     assert car.pump(lambda: car.odometer() == 86000)
-    time.sleep(1.5)
+    car.wait_live("input_number.car_odometer")
     car.typed(186000)  # one digit too many
     set_helper("car_odometer", 86010)
     car.pump(lambda: False, 2.5)
@@ -173,7 +178,7 @@ def test_miles_are_turned_into_kilometres_and_a_helper_without_a_unit_counts_as_
 def test_a_template_sensor_follows_its_helper(car):
     car.bind(odometer_km="sensor.car_odometer_sensor")
     assert car.pump(lambda: car.odometer() == 86000)
-    time.sleep(1.5)
+    car.wait_live("sensor.car_odometer_sensor")
     set_helper("car_odometer", 86500)
     assert car.pump(lambda: car.odometer() == 86500, 20)
 
@@ -183,7 +188,7 @@ def test_unavailable_and_unknown_leave_the_last_value_where_it_was(car):
     real_ha.set_state("sensor.fake_car_odometer", "86600", **attributes)
     car.bind(odometer_km="sensor.fake_car_odometer")
     assert car.pump(lambda: car.odometer() == 86600)
-    time.sleep(1.5)
+    car.wait_live("sensor.fake_car_odometer")
     for state in ("unavailable", "unknown"):
         real_ha.set_state("sensor.fake_car_odometer", state, **attributes)
         car.pump(lambda: False, 1.5)
