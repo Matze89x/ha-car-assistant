@@ -103,6 +103,83 @@ def odometer_readings(conn: sqlite3.Connection, vehicle_id: int, limit: int = 80
     return list(reversed(rows))
 
 
+def odometer_months(readings: list[dict], names: list[str]) -> list[dict]:
+    """The readings (newest first) in months, the newest month first. Each month has its ``title`` (``names``: the twelve month names), its ``rows``, ``n``
+    readings, how many of them are ``odd``, and the kilometres ``driven`` in it: its highest sound reading minus the highest one before it (for the oldest
+    month: minus its own lowest). ``pct`` sets that against the busiest month - the bar of the month."""
+    order: list[str] = []
+    groups: dict[str, list[dict]] = {}
+    for r in readings:
+        key = str(r["date"])[:7]
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(r)
+    top: int | None = None  # the highest sound reading so far, counted from the oldest month on
+    months: list[dict] = []
+    for key in reversed(order):
+        rows = groups[key]
+        sound = [r["km"] for r in rows if not r["odd"]]
+        driven: int | None = None
+        if sound:
+            driven = max(max(sound) - (min(sound) if top is None else top), 0)
+            top = max(sound) if top is None else max(top, max(sound))
+        try:
+            title = f"{names[int(key[5:7]) - 1]} {key[:4]}"
+        except (ValueError, IndexError):
+            title = key
+        months.append(
+            {"key": key, "title": title, "rows": rows, "n": len(rows), "odd_n": sum(1 for r in rows if r["odd"]), "driven": driven}
+        )
+    busiest = max((m["driven"] or 0 for m in months), default=0)
+    for m in months:
+        m["pct"] = max(round(100 * (m["driven"] or 0) / busiest), 3 if m["driven"] else 0) if busiest else 0
+    return list(reversed(months))
+
+
+def odometer_chart(readings: list[dict], names: list[str], width: int = 600, height: int = 72) -> dict | None:
+    """The small chart above the list: the odometer over time as an area and a line in a ``width`` x ``height`` box (the sound readings, the highest of a
+    day), a vertical mark (``odd``: its x) for every reading that does not fit, and the first and the last month in words. None while there are fewer than
+    two days to draw."""
+    sound = [r for r in readings if not r["odd"]]
+    top_of_day: dict[int, int] = {}
+    for r in sound:
+        try:
+            day = date.fromisoformat(str(r["date"])).toordinal()
+        except ValueError:
+            continue
+        top_of_day[day] = max(top_of_day.get(day, 0), r["km"])
+    if len(top_of_day) < 2:
+        return None
+    days = sorted(top_of_day)
+    first, last = days[0], days[-1]
+    if len(days) > 160:  # a long history: every n-th day is enough for a line this small (the last one always)
+        step = len(days) / 160
+        days = sorted({days[int(i * step)] for i in range(160)} | {last})
+    lo, hi = min(top_of_day[d] for d in days), max(top_of_day[d] for d in days)
+    span, pad = max(hi - lo, 1), 4
+
+    def x_of(day: int) -> float:
+        return round((min(max(day, first), last) - first) / (last - first) * width, 1)
+
+    points = [(x_of(d), round(pad + (hi - top_of_day[d]) / span * (height - 2 * pad), 1)) for d in days]
+    line = "M" + " L".join(f"{x:g} {y:g}" for x, y in points)
+    area = f"{line} L{points[-1][0]:g} {height} L{points[0][0]:g} {height} Z"
+    odd: list[float] = []
+    for r in readings:
+        if r["odd"]:
+            try:
+                odd.append(x_of(date.fromisoformat(str(r["date"])).toordinal()))
+            except ValueError:
+                continue
+
+    def word(ordinal: int) -> str:
+        d = date.fromordinal(ordinal)
+        return f"{names[d.month - 1]} {d.year}"
+
+    return {"w": width, "h": height, "line": line, "area": area, "odd": sorted(set(odd)), "first": word(first), "last": word(last)}
+
+
 def _read_by_the_app(conn: sqlite3.Connection, vehicle_id: int, name: str) -> bool:
     """Does a plugin the app runs itself - one that reads Home Assistant (``bridge``) or an address (``connector``) - report the odometer of this car?
     Such a plugin has no key, so the key test cannot find it: it is the plugin of this car that carries that name, is on, and still delivers the

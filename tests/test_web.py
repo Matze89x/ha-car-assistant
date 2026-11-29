@@ -392,9 +392,9 @@ def test_counter_counts_from_start_to_current_odometer(client, conn, vehicle):
     summary.add_odometer(conn, vehicle, 12500)
     conn.commit()
     client.post(f"/v/{vehicle}/e/counters", data={"name": "Tax 2026", "kind": "tax", "start_date": "2026-01-01", "start_km": "10000"})
-    page = client.get(f"/v/{vehicle}/e/trips").text  # the counters live on the trips page
+    page = client.get(f"/v/{vehicle}/e/trips?tab=counters").text  # the counters are a tab of the trips page
     assert 'id="counters"' in page and ("2.500" in page or "2,500" in page)
-    assert client.get(f"/v/{vehicle}/e/counters", follow_redirects=False).headers["location"].endswith("/e/trips#counters")
+    assert client.get(f"/v/{vehicle}/e/counters", follow_redirects=False).headers["location"].endswith("/e/trips?tab=counters")
 
 
 def test_parts_can_be_recorded(client, conn, vehicle):

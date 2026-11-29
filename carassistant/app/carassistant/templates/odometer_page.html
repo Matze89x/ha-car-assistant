@@ -1,14 +1,11 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block scripts %}{% if odo_scan_on and not odo_from_car %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
-{# The list of odometer readings on a page of its own - only for a car whose trips are switched off (with trips on it is a window of the trips page, see web.odometer_home).
+{# The list of odometer readings on a page of its own - only for a car whose trips are switched off (with trips on it is a tab of the trips page, see web.odometer_home).
    No menu lists this page: the counter box on the dashboard leads here. #}
 {% block content %}
 {{ page_head('counter', _('odo.history_title'), v.name) }}
-{% if odo_from_car %}<div class="card empty-state">{{ icon('counter', 36) }}<p>{{ _('odo.from_car_note') }}</p></div>
-{% else %}
 <section class="card">
   {% with odo_url=base ~ '/v/' ~ v.slug ~ '/odometer' %}{% include "_odometer_readings.html" %}{% endwith %}
 </section>
-{% endif %}
 {% endblock %}

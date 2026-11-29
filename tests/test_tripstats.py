@@ -70,55 +70,61 @@ def test_the_trips_page_shows_the_analysis_and_the_period_choice(client):
     vid = create_vehicle(client, "Analysis Car")
     with db.tx() as conn:
         _trip(conn, vid, date.today().isoformat(), "07:30", "08:00", 20, "commute")
-    page = client.get(f"/v/{slug(vid)}/e/trips").text
+    url = f"/v/{slug(vid)}/e/trips"
+    page = client.get(url + "?tab=analysis").text
     assert 'id="analysis"' in page and ("Trip analysis" in page or "Fahrten-Auswertung" in page)
-    assert "?ap=30#analysis" in page and "?ap=all#analysis" in page and 'class="ta-heat"' in page and "ta-bars" in page
-    assert 'aria-current="page"' in client.get(f"/v/{slug(vid)}/e/trips?ap=365").text
-    assert "ap=365" in client.get(f"/v/{slug(vid)}/e/trips?ap=365").text.split('class="seg-tabs ta-tabs"')[1].split("</nav>")[0]
-    assert client.get(f"/v/{slug(vid)}/e/trips?ap=nonsense").status_code == 200
+    assert "?tab=analysis&amp;ap=30" in page and "?tab=analysis&amp;ap=all" in page and 'class="ta-heat"' in page and "ta-bars" in page
+    year = client.get(url + "?tab=analysis&ap=365").text
+    assert 'aria-current="page"' in year and "ap=365" in year.split('class="seg-tabs ta-tabs"')[1].split("</nav>")[0]
+    assert client.get(url + "?tab=analysis&ap=nonsense").status_code == 200
+    assert 'id="analysis"' in client.get(url + "?ap=90").text  # the old address of a period leads to the analysis
 
 
-def test_the_analysis_and_the_km_counters_are_folded_windows_that_open_when_asked_for(client):
-    """The trips page opens on the trips: the analysis and the counters are closed windows with a line of what is inside; a chosen period opens the analysis."""
+def test_the_trips_page_is_a_page_of_tabs_and_shows_one_group_at_a_time(client):
+    """The trips page opens on the trips; the analysis, the km counters and the odometer readings are tabs of it - nothing is folded, nothing piles up."""
     import re
 
     from tests.test_web import create_vehicle, slug
 
     from carassistant import db, summary
 
-    vid = create_vehicle(client, "Fold Car")
+    vid = create_vehicle(client, "Tab Car")
     with db.tx() as conn:
         _trip(conn, vid, date.today().isoformat(), "07:30", "08:00", 20, "commute")
         summary.add_odometer(conn, vid, 51234)
     url = f"/v/{slug(vid)}/e/trips"
     page = client.get(url).text
-    analysis = re.search(r'<details class="card fgroup ta" id="analysis"([^>]*)>', page)
-    assert analysis and "open" not in analysis.group(1)  # closed until it is asked for
+    assert 'id="trips"' in page and 'id="analysis"' not in page and 'id="counters"' not in page and 'id="odo-readings"' not in page
+    bar = page.split('class="seg-tabs')[1].split("</nav>")[0]
+    assert all(link in bar for link in ("?tab=analysis", "?tab=counters", "?tab=odometer"))  # the groups of the page, a symbol each
+    strip = re.search(r'<div class="tp-sum".*?</div>', page, re.S)
+    assert strip and "30 days" in strip.group(0) and "<b>1</b>" in strip.group(0)  # the last 30 days: ONE slim bar
     assert (
-        "90 days" in page.split('id="analysis"')[1].split("</summary>")[0]
-        and "1 trips" in page.split('id="analysis"')[1].split("</summary>")[0]
-    )  # what is inside, in one line
-    assert "open" in re.search(r'<details class="card fgroup ta" id="analysis"([^>]*)>', client.get(url + "?ap=30").text).group(
-        1
-    )  # a chosen period: open
-    counters = re.search(r'<details class="card fgroup tp-ctr" id="counters"([^>]*)>', page)
-    assert counters and "open" not in counters.group(1)
-    summary_html = page.split('id="counters"')[1].split("</summary>")[0]
-    assert "Count the kilometres from a date on" in summary_html  # no counter yet: it says what a counter is for
-    assert 'data-toggle-panel="#counter-add"' in summary_html  # the plus lies in the header of the window, at the right
-    window = page.split('id="counters"')[1].split("</details>")[0]
+        'data-toggle-panel="#trip-search"' in page and 'class="eq-searchbox"' in page
+    )  # the search: a magnifier in the header opens its box
+    assert 'id="trip-search" hidden' in page  # (closed until a search is on)
+    searched = client.get(url + "?q=zzz").text
     assert (
-        "No counters yet" in window and "leasing or insurance year" in window
-    )  # the explanation and the empty state are inside the window
+        'id="trip-search" >' in searched and 'class="icon-btn on"' in searched
+    )  # a search that is on: the box stays and the magnifier is lit
+    counters = client.get(url + "?tab=counters").text
+    assert 'id="counters"' in counters and 'id="trips"' not in counters
     assert (
-        f'name="start_date" required value="{date.today().isoformat()}"' in window and 'name="start_km" required value="51234"' in window
+        "leasing or insurance year" in counters and "No counters yet" in counters
+    )  # it says what a counter is for, and that there is none yet
+    assert (
+        'data-toggle-panel="#counter-add"' in counters.split('class="page-head"')[1].split('class="notice-slot"')[0]
+    )  # the plus lies in the header
+    assert (
+        f'name="start_date" required value="{date.today().isoformat()}"' in counters
+        and 'name="start_km" required value="51234"' in counters
     )  # a new counter starts today, from the odometer of today
-    # a failed save opens the window and keeps what was typed
+    # a failed save comes back on the counters tab with its form open and what was typed
     bad = client.post(
         f"/v/{slug(vid)}/e/counters", data={"name": "Leasing", "kind": "private", "start_date": "2026-01-01", "start_km": "-5"}
     )
-    assert bad.status_code == 400
-    assert (
-        "open" in re.search(r'<details class="card fgroup tp-ctr" id="counters"([^>]*)>', bad.text).group(1)
-        and 'value="Leasing"' in bad.text.split('id="counter-add"')[1]
-    )
+    assert bad.status_code == 400 and 'id="counters"' in bad.text
+    assert 'id="counter-add" hidden' not in bad.text and 'value="Leasing"' in bad.text.split('id="counter-add"')[1]
+    odometer = client.get(url + "?tab=odometer").text
+    assert 'id="odo-readings"' in odometer and 'id="trips"' not in odometer and 'class="odo-add"' in odometer
+    assert 'id="odo-readings"' in client.get(url + "?opage=2").text  # (the old address of a batch of readings)

@@ -1102,14 +1102,19 @@ async def odometer_quick(request: Request, vid: int):
 def odometer_home(conn: sqlite3.Connection, vid: int) -> str:
     """Where the list of odometer readings is for this car: a window of the trips page - or, while the trips are switched off for the car (a new car starts
     without them), a page of its own that no menu lists."""
-    return f"/v/{vid}/odometer" if "trips" in modules.disabled(conn, vid) else f"/v/{vid}/e/trips#odo-readings"
+    return f"/v/{vid}/odometer" if "trips" in modules.disabled(conn, vid) else f"/v/{vid}/e/trips?tab=odometer"
+
+
+ODO_MONTHS = 6  # months per batch of the list of readings
 
 
 def odometer_ctx(conn: sqlite3.Connection, vid: int, request: Request) -> dict:
-    """What the list of odometer readings needs (templates/_odometer_readings.html). It loads in batches like every list (``?opage=``)."""
+    """What the list of odometer readings needs (templates/_odometer_readings.html): the readings month by month - the months load in batches like every
+    list (``?opage=``) - and, with the first batch, the small chart of the whole history."""
     readings = summary.odometer_readings(conn, vid)
-    size = lists.size()  # the person's choice (Settings -> User -> Lists)
-    pages = max(1, -(-len(readings) // size))
+    names = trips.MONTHS.get(config.language(), trips.MONTHS["en"])
+    months = summary.odometer_months(readings, names)
+    pages = max(1, -(-len(months) // ODO_MONTHS))
     try:
         page = min(max(int(request.query_params.get("opage", "1")), 1), pages)
     except ValueError:
@@ -1117,10 +1122,14 @@ def odometer_ctx(conn: sqlite3.Connection, vid: int, request: Request) -> dict:
     return {
         "odo_from_car": summary.odometer_from_car(conn, vid),
         "odo_scan_on": receipt_available(),
-        "odo_readings": readings[(page - 1) * size : page * size],
+        "odo_months": months[(page - 1) * ODO_MONTHS : page * ODO_MONTHS],
         "odo_total": len(readings),
-        "odo_pager": {"page": page, "pages": pages, "total": len(readings), "size": size},
+        "odo_pager": {"page": page, "pages": pages, "total": len(months), "size": ODO_MONTHS},
+        "odo_chart": summary.odometer_chart(readings, names) if page == 1 else None,
         "odo_odd_n": sum(1 for r in readings if r["odd"]),
+        "odo_check": [r for r in readings if r["odd"]][
+            :12
+        ],  # the ones that do not fit, on top of the list: nobody has to look for them in the months
     }
 
 
@@ -1567,58 +1576,85 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
             extra["tp"] = tire_pressure_context(conn, vid, request.query_params.get("ps"), ctx["rows"], tp_edit)
             extra["tp_edit"] = tp_edit
         if key == "trips":
-            start, end = trips.parse_range(request.query_params.get("from"), request.query_params.get("to"))
-            extra.update(range_from=start, range_to=end)
-            odo = summary.current_odometer(conn, vid)
-            counters = [
-                dict(r) for r in conn.execute("SELECT * FROM counters WHERE vehicle_id = ? ORDER BY start_date DESC, id DESC", (vid,))
+            slug = vehicle["slug"]
+            counter_err = bool(
+                error and form and form.get("start_date") is not None
+            )  # a counter that could not be saved: its form comes back
+            tab = request.query_params.get("tab", "")
+            if tab not in (
+                "trips",
+                "analysis",
+                "counters",
+                "odometer",
+            ):  # (the old addresses: ?ap= is the analysis, ?opage= the odometer readings)
+                tab = (
+                    "counters"
+                    if counter_err
+                    else ("analysis" if request.query_params.get("ap") else ("odometer" if request.query_params.get("opage") else "trips"))
+                )
+            say = i18n.translator(config.language())
+            ctx[
+                "section_tabs"
+            ] = [  # the groups of the page: the trips, what they say, the km counters, the odometer readings - a symbol each like every bar of tabs
+                {"href": f"/v/{slug}/e/trips", "title": say("trips.tab_trips"), "icon": "route", "on": tab == "trips", "fold": True},
+                {"href": f"/v/{slug}/e/trips?tab=analysis", "title": say("trips.tab_analysis"), "icon": "chart", "on": tab == "analysis"},
+                {"href": f"/v/{slug}/e/trips?tab=counters", "title": say("tp.counters"), "icon": "counters", "on": tab == "counters"},
+                {"href": f"/v/{slug}/e/trips?tab=odometer", "title": say("odo.history_title"), "icon": "counter", "on": tab == "odometer"},
             ]
-            for c in counters:
-                end_km = c["end_km"] if c["end_km"] is not None else odo
-                c["driven"] = (end_km - c["start_km"]) if end_km is not None else None
-            got = paged_list(conn, vid, request, "trips", ("start_place", "end_place", "purpose", "date"), "date DESC, id DESC")
-            ctx["pager"] = got["pager"]
-            recent = trips.trips_in_range(conn, vid, (date.today() - timedelta(days=29)).isoformat(), date.today().isoformat())
-            kpis = {"n": len(recent), "km": sum(trips.trip_distance(r) or 0 for r in recent), "minutes": 0}
-            for r in recent:
-                a, b = (r["start_time"] or ""), (r["end_time"] or "")
-                if ":" in a and ":" in b:
-                    gap = int(b[:2]) * 60 + int(b[3:5]) - (int(a[:2]) * 60 + int(a[3:5]))
-                    kpis["minutes"] += gap if gap > 0 else 0
-            extra["kpis"] = kpis
+            odo = summary.current_odometer(conn, vid)
             extra.update(
-                odometer_ctx(conn, vid, request), odo_open=bool(request.query_params.get("opage"))
-            )  # the window with the odometer readings
-            period = request.query_params.get("ap", "")
-            period = period if period in tripstats.PERIODS else tripstats.DEFAULT_PERIOD
-            extra.update(
-                ta=tripstats.analyse(conn, vid, period, units.of(vehicle).d),
-                ta_period=period,
-                ta_open=bool(
-                    request.query_params.get("ap")
-                ),  # closed until it is asked for; a chosen period (a link of the tabs) keeps it open
-                ta_periods=tuple(tripstats.PERIODS),
-                ta_labels=tripstats.length_labels(),
-            )
-            ctx["extras"] = {r["id"]: {"distance": trips.trip_distance(r)} for r in got["rows"]}
-            extra.update(
-                trip_items=got["items"],
-                total_rows=got["total"],
-                q=got["q"],
-                counters=counters,
+                trips_tab=tab,
                 counter_today=date.today().isoformat(),
                 counter_odo=odo,
                 counter_entity=ENTITIES["counters"],
                 counter_kinds=entities.COUNTER_KINDS,
                 trip_categories=entities.TRIP_CATEGORIES,
-                map_tiles=vehicle_status.map_tiles_enabled(conn),
-                has_points={
-                    r[0]
-                    for r in conn.execute(
-                        "SELECT DISTINCT trip_id FROM trip_points WHERE trip_id IN (SELECT id FROM trips WHERE vehicle_id = ?)", (vid,)
-                    )
-                },
             )
+            if tab == "trips":
+                start, end = trips.parse_range(request.query_params.get("from"), request.query_params.get("to"))
+                extra.update(range_from=start, range_to=end)
+                got = paged_list(conn, vid, request, "trips", ("start_place", "end_place", "purpose", "date"), "date DESC, id DESC")
+                ctx["pager"] = got["pager"]
+                recent = trips.trips_in_range(conn, vid, (date.today() - timedelta(days=29)).isoformat(), date.today().isoformat())
+                kpis = {"n": len(recent), "km": sum(trips.trip_distance(r) or 0 for r in recent), "minutes": 0}
+                for r in recent:
+                    a, b = (r["start_time"] or ""), (r["end_time"] or "")
+                    if ":" in a and ":" in b:
+                        gap = int(b[:2]) * 60 + int(b[3:5]) - (int(a[:2]) * 60 + int(a[3:5]))
+                        kpis["minutes"] += gap if gap > 0 else 0
+                ctx["extras"] = {r["id"]: {"distance": trips.trip_distance(r)} for r in got["rows"]}
+                extra.update(
+                    kpis=kpis,
+                    trip_items=got["items"],
+                    total_rows=got["total"],
+                    q=got["q"],
+                    map_tiles=vehicle_status.map_tiles_enabled(conn),
+                    has_points={
+                        r[0]
+                        for r in conn.execute(
+                            "SELECT DISTINCT trip_id FROM trip_points WHERE trip_id IN (SELECT id FROM trips WHERE vehicle_id = ?)", (vid,)
+                        )
+                    },
+                )
+            elif tab == "analysis":
+                period = request.query_params.get("ap", "")
+                period = period if period in tripstats.PERIODS else tripstats.DEFAULT_PERIOD
+                extra.update(
+                    ta=tripstats.analyse(conn, vid, period, units.of(vehicle).d),
+                    ta_period=period,
+                    ta_periods=tuple(tripstats.PERIODS),
+                    ta_labels=tripstats.length_labels(),
+                )
+            elif tab == "counters":
+                counters = [
+                    dict(r) for r in conn.execute("SELECT * FROM counters WHERE vehicle_id = ? ORDER BY start_date DESC, id DESC", (vid,))
+                ]
+                for c in counters:
+                    end_km = c["end_km"] if c["end_km"] is not None else odo
+                    c["driven"] = (end_km - c["start_km"]) if end_km is not None else None
+                extra.update(counters=counters)
+            else:
+                extra.update(odometer_ctx(conn, vid, request))
             opened = request.query_params.get("open", "")
             return render(
                 request,
@@ -1815,7 +1851,7 @@ def entity_list(request: Request, vid: int, key: str):
     if key == "counters":  # the km counters live on the trips page now
         with db.tx() as conn:
             slug = vehicle_or_404(conn, vid)["slug"]
-        return RedirectResponse(f"{request.state.base}/v/{slug}/e/trips#counters", status_code=303)
+        return RedirectResponse(f"{request.state.base}/v/{slug}/e/trips?tab=counters", status_code=303)
     if key == "trips":
         with db.tx() as conn:
             trips.from_track(conn, vid)  # a drive that has ended since the last visit becomes a trip now
@@ -1935,7 +1971,7 @@ async def entity_add(request: Request, vid: int, key: str):
     events.changed()
     if from_invoice:
         return go(request, f"/v/{vid}/invoices/{asked}", "inv_booked")
-    return go(request, f"/v/{vid}/e/{'trips#counters' if key == 'counters' else key}", "saved")
+    return go(request, f"/v/{vid}/e/{'trips?tab=counters' if key == 'counters' else key}", "saved")
 
 
 @app.post("/v/{vid}/e/{key}/{row_id}")
@@ -1954,7 +1990,7 @@ async def entity_update(request: Request, vid: int, key: str, row_id: int):
     except FormError as exc:
         return entity_page(request, vid, "trips" if key == "counters" else key, form, exc.args, edit_id=row_id, status=400)
     events.changed()
-    return go(request, f"/v/{vid}/e/{'trips#counters' if key == 'counters' else key}", "saved")
+    return go(request, f"/v/{vid}/e/{'trips?tab=counters' if key == 'counters' else key}", "saved")
 
 
 @app.post("/v/{vid}/e/{key}/{row_id}/delete")
@@ -1966,7 +2002,7 @@ def entity_delete(request: Request, vid: int, key: str, row_id: int):
         vehicle_or_404(conn, vid)
         entities.delete(conn, entity, vid, row_id)
     events.changed()
-    return go(request, f"/v/{vid}/e/{'trips#counters' if key == 'counters' else key}", "deleted")
+    return go(request, f"/v/{vid}/e/{'trips?tab=counters' if key == 'counters' else key}", "deleted")
 
 
 @app.post("/v/{vid}/e/tasks/{row_id}/done")

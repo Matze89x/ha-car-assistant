@@ -41,11 +41,17 @@
 {% macro minutes(a, b) %}{% if a and b and ':' in a and ':' in b %}{% set m = (b.split(':')[0]|int * 60 + b.split(':')[1]|int) - (a.split(':')[0]|int * 60 + a.split(':')[1]|int) %}{% if m > 0 %}{{ m }}{% endif %}{% endif %}{% endmacro %}
 
 {% call page_head('route', _('trips.title')) %}
+  {% if trips_tab == 'trips' %}<button type="button" class="icon-btn{{ ' on' if q }}" data-toggle-panel="#trip-search" aria-label="{{ _('tp.search') }}" title="{{ _('tp.search') }}">{{ icon('magnify', 18) }}</button>
   <button type="button" class="icon-btn" data-toggle-panel="#trip-export" aria-label="{{ _('trips.export') }} / GPX">{{ icon('download', 18) }}</button>
   <button type="button" class="button primary" data-toggle-panel="#trip-add" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>
+  {% elif trips_tab == 'counters' %}<button type="button" class="button primary" data-toggle-panel="#counter-add" aria-label="{{ _('tp.add_counter') }}" title="{{ _('tp.add_counter') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}
 {% endcall %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 
+{% if trips_tab == 'trips' %}
+<div class="tp-search" id="trip-search" {{ 'hidden' if not q }}>
+  <form method="get" action="{{ tu }}"><label class="eq-searchbox"><span class="sb-ic">{{ icon('magnify', 18) }}</span><input type="search" name="q" value="{{ q }}" placeholder="{{ _('tp.search') }}" autocomplete="off" enterkeyhint="search" data-autofocus></label>{% if q %}<a class="icon-btn" href="{{ tu }}" aria-label="{{ _('tp.search_clear') }}" title="{{ _('tp.search_clear') }}">{{ icon('close', 18) }}</a>{% endif %}</form>
+</div>
 <div class="eq-panel tp-add" id="trip-add" {{ 'hidden' if not (form and not edit_id) }}>{{ tripform(none, tu) }}</div>
 <div class="eq-panel tp-add" id="trip-export" hidden>
   <form method="get" class="eq-edit tp-form fx-form" action="{{ tu }}-export.pdf">
@@ -62,14 +68,76 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('exp.disclaimer') }}</p>
 </div>
 
+<section class="tp-sec" id="trips">
+  {% if kpis.n %}<div class="tp-sum" role="group" aria-label="{{ _('tp.last30') }}"><span class="tp-sum-t" title="{{ _('tp.last30') }}">{{ _('tp.last30_short') }}</span>
+    <span class="tp-sum-s">{{ icon('route', 16) }}<b>{{ kpis.n }}</b><small>{{ _('ta.trips') }}</small></span>
+    <span class="tp-sum-s">{{ icon('speedometer', 16) }}<b>{{ fnum(units.d(kpis.km), 0) }}</b><small>{{ units.dist_unit }}</small></span>
+    <span class="tp-sum-s">{{ icon('timer-outline', 16) }}<b>{{ kpis.minutes // 60 }}:{{ '%02d'|format(kpis.minutes % 60) }}</b><small>h</small></span></div>{% endif %}
+  {% if trip_items %}
+  <div class="rec-grid" id="trip-list">
+    {% for head, r in trip_items %}
+    {% if head %}<h2 class="rec-month"><span>{{ head.title }}</span></h2>{% endif %}
+    {% set dist = extras.get(r['id'], {}).get('distance') %}
+    {% set mins = minutes(r['start_time'], r['end_time'])|trim %}
+    <article class="rec trip-card">
+      <details class="trip" {{ 'open' if (edit_id == r['id'] or open_id == r['id']) }}>
+        <summary class="trip-sum">
+          <span class="trip-when">{{ fdate(r['date']) }}{% if r['start_time'] %} · {{ ftime(r['start_time']) }}{% if r['end_time'] %}–{{ ftime(r['end_time']) }}{% endif %}{% endif %}{% if r['id'] in has_points %} {{ icon('map-marker-radius', 13) }}{% endif %}{% if r['source'] == 'track' %} <span class="trip-src" title="{{ _('trips.src_track') }}">{{ icon('plug', 13) }}</span>{% endif %}</span>
+          <b class="trip-title">{{ r['start_place'] or '–' }} <span class="rec-arrow">→</span> {{ r['end_place'] or '–' }}</b>
+          <span class="trip-km">{% if dist is not none %}{{ fnum(units.d(dist), 1) }}<small>{{ units.dist_unit }}</small>{% else %}–{% endif %}</span>
+          <span class="trip-chev">{{ icon('chevron-down', 18) }}</span>
+        </summary>
+        <div class="trip-body">
+          <dl class="rec-facts">
+            <div><dt>{{ _('f.category') }}</dt><dd>{{ _('category.' ~ r['category']) }}</dd></div>
+            {% if mins %}<div><dt>{{ _('tp.duration') }}</dt><dd>{{ mins|int // 60 }}:{{ '%02d'|format(mins|int % 60) }} h</dd></div>{% endif %}
+            {% if mins and dist %}<div><dt>{{ _('tp.avg') }}</dt><dd>{{ fnum(units.d(dist) / (mins|int / 60), 0) }} {{ units.speed_unit }}</dd></div>{% endif %}
+            {% if r['start_km'] is not none and r['end_km'] is not none %}<div><dt>{{ _('f.odometer') }}</dt><dd>{{ fnum(units.d(r['start_km']), 0) }} → {{ fnum(units.d(r['end_km']), 0) }}</dd></div>{% endif %}
+            {% if r['purpose'] %}<div><dt>{{ _('f.purpose') }}</dt><dd>{{ r['purpose'] }}</dd></div>{% endif %}
+            <div><dt>{{ _('trips.src') }}</dt><dd>{{ {'track': _('trips.src_track'), 'gpx': _('trips.src_gpx'), 'csv': _('trips.src_csv')}.get(r['source'], _('trips.src_manual')) }}</dd></div>
+          </dl>
+          {% if r['id'] in has_points %}
+          <div class="tp-card" hidden data-track="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.json" data-has="1" data-tiles="{{ base }}/tiles" data-maps="{{ 1 if map_tiles else 0 }}" data-unit="{{ units.speed_unit }}" data-factor="{{ 0.621371 if units.imperial else 1 }}" data-km="{{ dist if dist is not none else '' }}" data-note="{{ _('tp.points') }}" data-hard="{{ _('tp.hard') }}" data-peak="{{ _('tp.peak') }}" data-inmotion="{{ _('tp.in_motion') }}" data-legend="{{ _('tp.legend') }}" data-start-word="{{ _('tp.start') }}" data-end-word="{{ _('tp.end') }}">
+            <div class="tp-stats"><span class="tp-st" data-k="min" hidden><b></b><small>{{ _('tp.duration') }}</small></span><span class="tp-st" data-k="avg" hidden><b></b><small>{{ _('tp.avg') }}</small></span><span class="tp-st" data-k="max" hidden><b></b><small>{{ _('tp.top') }}</small></span></div>
+            <div class="tp-chips" hidden><span class="tp-chip" data-k="per100">{{ icon('gas-station', 14) }}<span></span></span><span class="tp-chip" data-k="amount"><span></span></span><span class="tp-chip" data-k="cost"><span></span></span></div>
+            <div class="tp-map" hidden></div>
+            <div class="tp-legend" hidden>
+              <span class="tl-bar" aria-hidden="true"></span>
+              <span class="tl-scale"><small data-k="l0"></small><small data-k="l1"></small><small data-k="l2"></small></span>
+              <span class="tl-pts"><span><i class="dot start"></i><small data-k="start-word"></small></span><span><i class="dot end"></i><small data-k="end-word"></small></span></span>
+              <p class="hint tl-text"></p>
+            </div>
+            <p class="hint tp-note" hidden></p>
+            <div class="tp-subh" data-k="style-h" hidden>{{ _('tp.style') }}</div>
+            <div class="tp-tiles" hidden>
+              <div class="tp-tile"><i>{{ _('tp.acc') }}</i><b data-k="acc"></b><em>{{ _('tp.acc_sub') }}</em></div>
+              <div class="tp-tile"><i>{{ _('tp.brake') }}</i><b data-k="dec"></b><em data-k="hard"></em></div>
+              <div class="tp-tile"><i>{{ _('tp.moving') }}</i><b data-k="moving"></b><em data-k="peak"></em></div>
+              <div class="tp-tile"><i>{{ _('tp.idle') }}</i><b data-k="idle"></b><em data-k="movmin"></em></div>
+            </div>
+            <p class="hint tp-fine" data-k="fine" hidden>{{ _('tp.estimate') }}</p>
+            <div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.gpx">{{ icon('download', 16) }} <span>{{ _('tp.gpx') }}</span></a></div>
+          </div>
+          {% endif %}
+          <details class="rec-edit" {{ 'open' if edit_id == r['id'] }}><summary class="ghost-btn small">{{ icon('pencil', 16) }} <span>{{ _('btn.edit') }}</span></summary>{{ tripform(r, tu ~ '/' ~ r['id'], true) }}</details>
+        </div>
+      </details>
+    </article>
+    {% endfor %}
+  </div>
+  {% with pager_url=tu ~ ('?q=' ~ q|urlencode if q else ''), pager_into='#trip-list' %}{% include "_pager.html" %}{% endwith %}
+  {% else %}
+  <div class="card empty-state">{{ icon(module_icon.get('trips', 'car'), 36) }}<p>{{ _('trips.empty') }}</p></div>
+  {% endif %}
+  {{ page_foot(total_rows) }}
+</section>
+{% elif trips_tab == 'analysis' %}
 {% set pnames = {'30': _('ta.p30'), '90': _('ta.p90'), '365': _('ta.p365'), 'all': _('ta.pall')} %}
 {% set wd = [_('ta.mo'), _('ta.tu'), _('ta.we'), _('ta.th'), _('ta.fr'), _('ta.sa'), _('ta.su')] %}
 {% set blocks = [_('ta.night'), _('ta.morning'), _('ta.afternoon'), _('ta.evening')] %}
 {% set catn = {'commute': _('category.commute'), 'private': _('category.private'), 'business': _('category.business')} %}
-{% set ta_sub = pnames[ta_period] ~ ' · ' ~ (_('ta.sub_n', n=ta.n, km=fnum(units.d(ta.km), 0), u=units.dist_unit) if ta.n else _('ta.sub_none')) %}
-<details class="card fgroup ta" id="analysis" {{ 'open' if ta_open }}>
-  <summary><span class="mi-ic c4">{{ icon('chart', 17) }}</span><span class="fg-t">{{ _('ta.title') }}<small>{{ ta_sub }}</small></span>{{ icon('chevron-down', 20) }}</summary>
-  <nav class="seg-tabs ta-tabs" aria-label="{{ _('ta.title') }}">{% for p in ta_periods %}<a href="{{ tu }}?ap={{ p }}#analysis" class="{{ 'on' if p == ta_period }}"{% if p == ta_period %} aria-current="page"{% endif %}>{{ icon({'30': 'timer-outline', '90': 'clock', 'year': 'calendar', 'all': 'chart'}.get(p|string, 'calendar'), 18) }}<span>{{ pnames[p] }}</span></a>{% endfor %}</nav>
+<section class="card ta" id="analysis">
+  <nav class="seg-tabs ta-tabs" aria-label="{{ _('ta.title') }}">{% for p in ta_periods %}<a href="{{ tu }}?tab=analysis&amp;ap={{ p }}" class="{{ 'on' if p == ta_period }}"{% if p == ta_period %} aria-current="page"{% endif %}>{{ icon({'30': 'timer-outline', '90': 'clock', 'year': 'calendar', 'all': 'chart'}.get(p|string, 'calendar'), 18) }}<span>{{ pnames[p] }}</span></a>{% endfor %}</nav>
   {% if not ta.n %}<div class="empty-state">{{ icon('chart', 32) }}<p>{{ _('ta.none') }}</p></div>{% else %}
   <div class="trip-kpis ta-kpis">
     <div class="tg"><i>{{ _('ta.trips') }}</i><b>{{ ta.n }}</b></div>
@@ -110,13 +178,10 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('ta.based', n=ta.style.trips, km=fnum(units.d(ta.style.km), 0), u=units.dist_unit) }}</p>
   {% else %}<div class="empty-state">{{ icon('chart', 32) }}<p>{{ _('ta.no_style') }}</p></div>{% endif %}
   {% endif %}
-</details>
-
+</section>
+{% elif trips_tab == 'counters' %}
 {% set counter_err = error and form and form.get('start_date') is not none %}
-{% set ctr_sub = _('tp.counters_sub_none') if not counters else (_('tp.counters_sub_one') if counters|length == 1 else _('tp.counters_sub', n=counters|length)) %}
-<details class="card fgroup tp-ctr" id="counters" {{ 'open' if counter_err }}>
-  <summary><span class="mi-ic c3">{{ icon('counters', 17) }}</span><span class="fg-t">{{ _('tp.counters') }}<small>{{ ctr_sub }}</small></span>
-    <button type="button" class="icon-btn eq-head-add" data-toggle-panel="#counter-add" aria-label="{{ _('tp.add_counter') }}" title="{{ _('tp.add_counter') }}">{{ icon('plus', 16) }}</button>{{ icon('chevron-down', 20) }}</summary>
+<section class="card tp-ctr" id="counters">
   <p class="hint tp-hint">{{ icon('info', 14) }} {{ _('counters.hint') }}</p>
   <div class="eq-panel tp-add" id="counter-add" {{ 'hidden' if not counter_err }}>{{ counterform(none, cu) }}</div>
   {% if counters %}
@@ -136,75 +201,10 @@
     {% endfor %}
   </div>
   {% else %}<p class="tp-none">{{ _('tp.counters_none') }}</p>{% endif %}
-</details>
-
-{# every odometer value of the car in one list (the dashboard's counter box leads here); not while the car reports the odometer itself #}
-{% if not odo_from_car %}
-{% set odo_sub = _('odo.sub_none') if not odo_total else ((_('odo.sub_one') if odo_total == 1 else _('odo.sub_n', n=odo_total)) if not odo_odd_n else _('odo.sub_odd', n=odo_total, m=odo_odd_n)) %}
-<details class="card fgroup tp-odo" id="odo-readings" {{ 'open' if odo_open }}>
-  <summary><span class="mi-ic c3">{{ icon('counter', 17) }}</span><span class="fg-t">{{ _('odo.history_title') }}<small>{{ odo_sub }}</small></span>{{ icon('chevron-down', 20) }}</summary>
-  {% with odo_url=tu %}{% include "_odometer_readings.html" %}{% endwith %}
-</details>
-{% endif %}
-
-<section class="tp-sec" id="trips">
-  {% if kpis.n %}<div class="trip-kpis"><div class="tg"><i>{{ _('tp.last30') }}</i><b>{{ kpis.n }}</b></div><div class="tg"><i>{{ _('tp.km') }}</i><b>{{ fnum(units.d(kpis.km), 0) }} <small>{{ units.dist_unit }}</small></b></div><div class="tg"><i>{{ _('tp.drivetime') }}</i><b>{{ kpis.minutes // 60 }}:{{ '%02d'|format(kpis.minutes % 60) }} <small>h</small></b></div></div>{% endif %}
-  <form method="get" class="eq-searchbox-form"><label class="eq-searchbox"><span class="sb-ic">{{ icon('magnify', 18) }}</span><input type="search" name="q" value="{{ q }}" placeholder="{{ _('tp.search') }}" autocomplete="off" enterkeyhint="search"></label></form>
-  {% if trip_items %}
-  <div class="rec-grid" id="trip-list">
-    {% for head, r in trip_items %}
-    {% if head %}<h2 class="rec-month"><span>{{ head.title }}</span></h2>{% endif %}
-    {% set dist = extras.get(r['id'], {}).get('distance') %}
-    {% set mins = minutes(r['start_time'], r['end_time'])|trim %}
-    <article class="rec trip-card">
-      <details class="trip" {{ 'open' if (edit_id == r['id'] or open_id == r['id']) }}>
-        <summary class="trip-sum">
-          <span class="trip-when">{{ fdate(r['date']) }}{% if r['start_time'] %} · {{ ftime(r['start_time']) }}{% if r['end_time'] %}–{{ ftime(r['end_time']) }}{% endif %}{% endif %}{% if r['id'] in has_points %} {{ icon('map-marker-radius', 13) }}{% endif %}</span>
-          <b class="trip-title">{{ r['start_place'] or '–' }} <span class="rec-arrow">→</span> {{ r['end_place'] or '–' }}</b>
-          <span class="trip-km">{% if dist is not none %}{{ fnum(units.d(dist), 1) }}<small>{{ units.dist_unit }}</small>{% else %}–{% endif %}</span>
-          <span class="trip-chev">{{ icon('chevron-down', 18) }}</span>
-        </summary>
-        <div class="trip-body">
-          <dl class="rec-facts">
-            <div><dt>{{ _('f.category') }}</dt><dd>{{ _('category.' ~ r['category']) }}</dd></div>
-            {% if mins %}<div><dt>{{ _('tp.duration') }}</dt><dd>{{ mins|int // 60 }}:{{ '%02d'|format(mins|int % 60) }} h</dd></div>{% endif %}
-            {% if mins and dist %}<div><dt>{{ _('tp.avg') }}</dt><dd>{{ fnum(units.d(dist) / (mins|int / 60), 0) }} {{ units.speed_unit }}</dd></div>{% endif %}
-            {% if r['start_km'] is not none and r['end_km'] is not none %}<div><dt>{{ _('f.odometer') }}</dt><dd>{{ fnum(units.d(r['start_km']), 0) }} → {{ fnum(units.d(r['end_km']), 0) }}</dd></div>{% endif %}
-            {% if r['purpose'] %}<div><dt>{{ _('f.purpose') }}</dt><dd>{{ r['purpose'] }}</dd></div>{% endif %}
-          </dl>
-          {% if r['id'] in has_points %}
-          <div class="tp-card" hidden data-track="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.json" data-has="1" data-tiles="{{ base }}/tiles" data-maps="{{ 1 if map_tiles else 0 }}" data-unit="{{ units.speed_unit }}" data-factor="{{ 0.621371 if units.imperial else 1 }}" data-km="{{ dist if dist is not none else '' }}" data-note="{{ _('tp.points') }}" data-hard="{{ _('tp.hard') }}" data-peak="{{ _('tp.peak') }}" data-inmotion="{{ _('tp.in_motion') }}" data-legend="{{ _('tp.legend') }}" data-start-word="{{ _('tp.start') }}" data-end-word="{{ _('tp.end') }}">
-            <div class="tp-stats"><span class="tp-st" data-k="min" hidden><b></b><small>{{ _('tp.duration') }}</small></span><span class="tp-st" data-k="avg" hidden><b></b><small>{{ _('tp.avg') }}</small></span><span class="tp-st" data-k="max" hidden><b></b><small>{{ _('tp.top') }}</small></span></div>
-            <div class="tp-chips" hidden><span class="tp-chip" data-k="per100">{{ icon('gas-station', 14) }}<span></span></span><span class="tp-chip" data-k="amount"><span></span></span><span class="tp-chip" data-k="cost"><span></span></span></div>
-            <div class="tp-map" hidden></div>
-            <div class="tp-legend" hidden>
-              <span class="tl-bar" aria-hidden="true"></span>
-              <span class="tl-scale"><small data-k="l0"></small><small data-k="l1"></small><small data-k="l2"></small></span>
-              <span class="tl-pts"><span><i class="dot start"></i><small data-k="start-word"></small></span><span><i class="dot end"></i><small data-k="end-word"></small></span></span>
-              <p class="hint tl-text"></p>
-            </div>
-            <p class="hint tp-note" hidden></p>
-            <div class="tp-subh" data-k="style-h" hidden>{{ _('tp.style') }}</div>
-            <div class="tp-tiles" hidden>
-              <div class="tp-tile"><i>{{ _('tp.acc') }}</i><b data-k="acc"></b><em>{{ _('tp.acc_sub') }}</em></div>
-              <div class="tp-tile"><i>{{ _('tp.brake') }}</i><b data-k="dec"></b><em data-k="hard"></em></div>
-              <div class="tp-tile"><i>{{ _('tp.moving') }}</i><b data-k="moving"></b><em data-k="peak"></em></div>
-              <div class="tp-tile"><i>{{ _('tp.idle') }}</i><b data-k="idle"></b><em data-k="movmin"></em></div>
-            </div>
-            <p class="hint tp-fine" data-k="fine" hidden>{{ _('tp.estimate') }}</p>
-            <div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.gpx">{{ icon('download', 16) }} <span>{{ _('tp.gpx') }}</span></a></div>
-          </div>
-          {% endif %}
-          <details class="rec-edit" {{ 'open' if edit_id == r['id'] }}><summary class="ghost-btn small">{{ icon('pencil', 16) }} <span>{{ _('btn.edit') }}</span></summary>{{ tripform(r, tu ~ '/' ~ r['id'], true) }}</details>
-        </div>
-      </details>
-    </article>
-    {% endfor %}
-  </div>
-  {% with pager_url=tu ~ ('?q=' ~ q|urlencode if q else ''), pager_into='#trip-list' %}{% include "_pager.html" %}{% endwith %}
-  {% else %}
-  <div class="card empty-state">{{ icon(module_icon.get('trips', 'car'), 36) }}<p>{{ _('trips.empty') }}</p></div>
-  {% endif %}
-  {{ page_foot(total_rows) }}
 </section>
+{% else %}
+<section class="card" id="odo-readings">
+  {% with odo_url=tu ~ '?tab=odometer' %}{% include "_odometer_readings.html" %}{% endwith %}
+</section>
+{% endif %}
 {% endblock %}

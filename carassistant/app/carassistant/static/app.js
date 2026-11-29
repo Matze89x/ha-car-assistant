@@ -1144,6 +1144,8 @@ document.addEventListener("click", function (e) {
     if (!p.hidden) {
       var fold = p.closest && p.closest("details");  // a panel inside a folded window: the window opens with it
       if (fold) { fold.open = true; }
+      var field = p.querySelector("[data-autofocus]");  // (the search of a list: the cursor is in the box, the keyboard is there)
+      if (field) { field.focus({ preventScroll: true }); }
       p.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }
