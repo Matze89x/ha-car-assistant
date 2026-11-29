@@ -39,8 +39,8 @@
 {% if not booked %}
 <section class="mgroup-wrap inv-book">
   <div class="mg-head"><h2>{{ _('inv.book_as') }}</h2></div>
-  <p class="hint">{{ icon('info', 14) }} {{ _('inv.book_hint') }}{% if suggested %} {{ _('inv.suggested', k=kn[suggested]) }}{% endif %}</p>
   {% if kinds %}
+  <div class="notice info">{{ icon('info') }}<span>{{ _('inv.book_hint') }}{% if suggested %} {{ _('inv.suggested', k=kn[suggested]) }}{% endif %}</span></div>{# the explanation above a list of rows is the info tile (docs/design.md, "Explanation above a list") #}
   <div class="mgroup">
     {% for k in kinds %}
     <a class="mi{{ ' sel' if k == suggested }}" href="{{ base }}/v/{{ v.slug }}/e/{{ k }}?invoice={{ doc.id }}">

@@ -9,6 +9,7 @@
   --ico-slot: 20px; /* the column a bare symbol stands in, in front of a heading, an explanation or a notice ... */
   --ico-gap: 10px; /* ... and the distance from that column to the text: ONE number for every symbol in front of a text (docs/design.md, Tokens) - the text of a heading and of the explanation under it begin at the same place */
   --row-pad-x: 10px; --row-chip: 32px; --row-gap: 12px; /* the GRID OF A ROW with a symbol chip (the lists of the guide): padding at the sides, the chip, the distance to the title - an explanation above such a list stands on exactly this grid (docs/design.md) */
+  --mi-pad-x: 14px; --mi-chip: 32px; --mi-gap: 14px; /* the same grid for the rows of a list group (.mgroup > .mi: More, settings, the first steps on Home): an explanation above such a list stands on it too */
   --sp-card: 18px; /* the padding of a card; lines and markings of its rows reach out to its edges by exactly this much (docs/design.md, 4c) */
   --sp-field: 14px; /* air between a field and the next thing under it (another field, or the line of a switch row) - a line never touches a field */
   --sp-top: 18px; /* top edge of the first element of every page */
@@ -453,8 +454,7 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
 
 /* live editing of the widgets on Home */
 .wgrid:not(.editing) .wd-slot.off { display: none; }
-.wgrid:not(.editing) .wd-start { grid-column: 1 / -1; display: grid; gap: 10px; }
-.wd-start h2, .wd-start .hint { margin: 0; }
+.wgrid:not(.editing) .wd-start { grid-column: 1 / -1; display: grid; }  /* the first steps of a car without data: its label, the info tile and the list stand the distances of the design (--sp-label-*, --sp-block) - none of its own */
 .wd-addtile, .wd-ctl, .wd-rs { display: none; }
 .wgrid.editing .wd-ctl { display: flex; position: absolute; top: 8px; right: 8px; gap: 6px; z-index: 3; }
 .wgrid.editing .wd-rs { display: block; position: absolute; right: -4px; top: 50%; width: 8px; height: 48px; margin-top: -24px; border-radius: var(--r-s); background: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .25); cursor: ew-resize; touch-action: none; z-index: 3; }
@@ -700,6 +700,10 @@ p.hint:is(.center, .intro-help, .lang-later) > .ico:first-child { position: stat
 .notice-slot:has(~ .fn-list, ~ * .fn-list) .notice, .notice:has(+ .fn-list) { gap: var(--row-gap); padding-inline: calc(var(--row-pad-x) - 1px) var(--sp-card); }
 .notice-slot:has(~ .fn-list, ~ * .fn-list) .notice > .ico, .notice:has(+ .fn-list) > .ico { box-sizing: border-box; width: var(--row-chip); padding-inline: calc((var(--row-chip) - var(--ico-slot)) / 2); }
 .notice:has(+ .fn-list) { margin-bottom: var(--sp-block); }  /* the tile stands --sp-block above its list, like the introduction under the header */
+/* the same for a list group (.mgroup > .mi): the tile written directly above it (the first steps on Home) stands on the grid of ITS rows - the group has a line of 1 px around it, so the tile's padding is the
+   row's padding and the 1 px of its own line makes up the rest */
+.notice:has(+ .mgroup) { gap: var(--mi-gap); padding-inline: var(--mi-pad-x) var(--sp-card); margin-bottom: var(--sp-block); }
+.notice:has(+ .mgroup) > .ico { box-sizing: border-box; width: var(--mi-chip); padding-inline: calc((var(--mi-chip) - var(--ico-slot)) / 2); }
 .notice.fading { transition: opacity .5s ease, transform .5s ease; opacity: 0; transform: translateY(-4px); }
 /* Home has no header and so no slot: its messages are a toast - a tinted tile that floats in at the top and leaves again by itself (a tap sends it away) */
 .toast-host { position: fixed; z-index: 70; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 50%; transform: translateX(-50%); display: grid; gap: 8px; width: min(520px, calc(100vw - 24px)); pointer-events: none; }

@@ -326,10 +326,10 @@ html { background: var(--bg); scrollbar-gutter: stable; }  /* with classic scrol
 .mg-head { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px; }
 .mg-head h2 { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
 .mg-add { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(var(--ok-rgb), .14); color: var(--ok); border: 1px solid rgba(var(--ok-rgb), .3); }
-.mi { display: flex; align-items: center; gap: 14px; padding: 12px 14px; min-height: 58px; color: var(--text); border-top: 1px solid var(--glass-b); -webkit-tap-highlight-color: transparent; }
+.mi { display: flex; align-items: center; gap: var(--mi-gap, 14px); padding: 12px var(--mi-pad-x, 14px); min-height: 58px; color: var(--text); border-top: 1px solid var(--glass-b); -webkit-tap-highlight-color: transparent; }
 .mi:first-child { border-top: 0; }
 .mi:hover { text-decoration: none; background: rgba(var(--fg-rgb),.04); }
-.mi-ic { width: 32px; height: 32px; border-radius: var(--r-s); display: grid; place-items: center; flex-shrink: 0; color: var(--on-dark); }
+.mi-ic { width: var(--mi-chip, 32px); height: var(--mi-chip, 32px); border-radius: var(--r-s); display: grid; place-items: center; flex-shrink: 0; color: var(--on-dark); }
 .mi-t { flex: 1; font-weight: 500; font-size: 16px; min-width: 0; }
 .mi-v { font-size: 13px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 .mi .ico { color: var(--dim); opacity: .6; flex-shrink: 0; }

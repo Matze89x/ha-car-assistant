@@ -61,6 +61,7 @@ def run(width: int = 1200) -> list[str]:
     """The free-standing headings that do not look like the section label of the design book: ``["/about: h2 'Built with' - fontSize 12px (should be 11px)", ...]``."""
     import check_alignment
     import make_screenshots as ms
+    import pagecheck
     from cdp import Browser
 
     problems: list[str] = []
@@ -75,7 +76,8 @@ def run(width: int = 1200) -> list[str]:
             base = f"http://127.0.0.1:{port}"
             ms.wait_for(base + "/healthz")
             with Browser() as b:
-                for page in dict.fromkeys(check_alignment.page_list(b, base, ms)):
+                pages = [*check_alignment.page_list(b, base, ms), pagecheck.add_bare_car(base)]  # (the last: the first steps of a car without data - a label, not a title)
+                for page in dict.fromkeys(pages):
                     b.open(base + page, width, 900, 1, settle=0.35)
                     got = json.loads(b.run(MEASURE))
                     if "err" in got:

@@ -24,8 +24,8 @@
 {% endfor %}
 {% if not vis %}
 <section class="wd-start">
-  <h2>{{ _('home.start_title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('home.start_text') }}</p>
+  <div class="vd-group-h">{{ _('home.start_title') }}</div>
+  <div class="notice info">{{ icon('info') }}<span>{{ _('home.start_text') }}</span></div>{# the explanation above a list of rows is the info tile, standing on the grid of those rows (docs/design.md, "Explanation above a list") #}
   <div class="mgroup">
     <a class="mi" href="{{ base }}/v/{{ v.slug }}#odometer"><span class="mi-ic c3">{{ icon('counter', 19) }}</span><span class="mi-t">{{ _('home.start_odometer') }}</span>{{ icon('chevron', 20) }}</a>
     <a class="mi" href="{{ base }}/v/{{ v.slug }}/e/fuel#fuel-add"><span class="mi-ic c1">{{ icon('fuel', 19) }}</span><span class="mi-t">{{ _('home.start_fuel') }}</span>{{ icon('chevron', 20) }}</a>

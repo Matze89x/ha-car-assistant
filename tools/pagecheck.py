@@ -13,11 +13,23 @@ import os
 import subprocess
 import sys
 import tempfile
+import urllib.parse
+import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+
+BARE_CAR = "bare-car"  # the address of a car that has no data at all: its dashboard shows the first steps instead of tiles
+
+
+def add_bare_car(base: str) -> str:
+    """Puts a car without any data into the running installation and returns the address of its dashboard (the demo cars all have data, so none of
+    them ever shows the first steps of an empty dashboard)."""
+    form = urllib.parse.urlencode({"name": "Bare car", "fuel_type": "diesel", "odometer": "1000"}).encode()
+    urllib.request.urlopen(urllib.request.Request(f"{base}/vehicles", data=form), timeout=20).read()  # noqa: S310 (the app of this check, on this machine)
+    return f"/v/{BARE_CAR}"
 
 # what is folded away until somebody taps it: the add form, the edit form of a card, extra-work edit boxes, the panel of a new entry
 OPEN_ALL = (
@@ -117,7 +129,7 @@ def sweep(
 ) -> Iterator[tuple[str, object]]:
     """``(page, answer)`` for every page: ``script`` is run in the page and must return a JSON text (``JSON.stringify(...)``).
     ``theme`` / ``accent`` set the design of the whole installation (``light``, ``custom-dark`` ...), ``""`` is the classic one;
-    ``home`` adds the dashboards of the two demo cars (they are not in the More list)."""
+    ``home`` adds the dashboards of the two demo cars (they are not in the More list) and of a car without data (its first steps)."""
     import check_alignment
     import make_screenshots as ms
     from cdp import Browser
@@ -170,7 +182,7 @@ def sweep(
                         *import_pages(base, ms.DIESEL),
                         *trip_import_pages(base, ms.DIESEL),
                     ]  # the main tabs of a car: trips (a card per trip) and the fill-ups; the invoices (list, one open, one booked) and an entry being booked
-                    + ([f"/v/{ms.DIESEL}", f"/v/{ms.COMPACT}"] if home else [])
+                    + ([f"/v/{ms.DIESEL}", f"/v/{ms.COMPACT}", add_bare_car(base)] if home else [])  # (the last: the first steps of a car without data)
                 )
                 if os.environ.get("CA_CHECK_BLOCK_FONTS"):  # to see what a machine without the web fonts would see
                     b.call("Network.setBlockedURLs", urls=["*.woff2"])

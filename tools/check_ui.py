@@ -16,6 +16,8 @@
 * **a status tile is padded the same above and below** (its content stands in the middle),
 * **a symbol stands the same distance from its text everywhere** (`--ico-gap` between the symbol of a heading, an explanation or a notice and its text - the text of a heading
   and of the explanation under it begin at the same place),
+* **the explanation above a list of rows is the info tile on the grid of those rows** (its symbol centred over their chips, its text where their titles begin - never a bare line
+  of text with a symbol; the list groups of the first steps on Home count, too: the page of a car without data is part of the crawl),
 * **a line never sits on the label of a field** (a label stands at least 8 px under the line above it),
 * **no block reaches out of the screen** (not even where a wrapper clips it, so that the page itself does not scroll),
 * **the label of a picker (`.tf-field`) has air above it** (at least 10 px: a label that sits on the tiles above reads as theirs - docs/design.md, 4b),
@@ -321,7 +323,7 @@ MEASURE = r"""
   /* a symbol stands the same distance from its text everywhere (docs/design.md, Tokens: --ico-slot and --ico-gap): the symbol of a heading, of an explanation and of a notice, whatever the page.
      An explanation ABOVE A LIST OF ROWS stands on the grid of the rows instead (--row-gap): its symbol is centred over their symbol chips and its text begins where their titles begin. */
   var cssvar = function (name, fallback) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || fallback; };
-  var ICO_SLOT = cssvar('--ico-slot', 20), ICO_GAP = cssvar('--ico-gap', 10), ROW_GAP = cssvar('--row-gap', 12);
+  var ICO_SLOT = cssvar('--ico-slot', 20), ICO_GAP = cssvar('--ico-gap', 10), ROW_GAP = cssvar('--row-gap', 12), MI_GAP = cssvar('--mi-gap', 14);
   function textLeft(host) {
     var w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), n;
     while ((n = w.nextNode())) {
@@ -335,23 +337,31 @@ MEASURE = r"""
   }
   function listBelow(h) {  /* the list of rows the notice stands above: the one right after it, or - for the introduction under the header - the first one of the page */
     if (!h.matches('.notice')) { return null; }
-    if (h.nextElementSibling && h.nextElementSibling.matches('.fn-list')) { return h.nextElementSibling; }
+    if (h.nextElementSibling && h.nextElementSibling.matches('.fn-list, .mgroup')) { return h.nextElementSibling; }  /* the guide's lists and a list group (the first steps on Home) */
     return h.closest('.notice-slot') ? document.querySelector('main .fn-list') : null;
   }
   document.querySelectorAll('main h2, main h3, main p.hint, main .notice').forEach(function (h) {
     if (!vis(h) || h.closest('dialog:not([open]), [hidden], .page-head, .wd, .lm-detail, .lmz-detail')) { return; }
     var ic = h.matches('.notice') ? (h.querySelector(':scope > svg.ico, :scope > span:first-child > svg.ico')) : h.firstElementChild;
     if (!ic || !ic.matches('svg.ico') || !vis(ic)) { return; }
-    var tl = textLeft(h), ib = ic.getBoundingClientRect(), hb = h.getBoundingClientRect(), list = listBelow(h), row = list && list.querySelector('.fn-row');
+    var tl = textLeft(h), ib = ic.getBoundingClientRect(), hb = h.getBoundingClientRect(), list = listBelow(h), row = list && list.querySelector('.fn-row, .mi');
     if (tl === null || getComputedStyle(h).textAlign === 'center' && h.matches('p.hint')) { return; }
     var gap = getComputedStyle(ic).position === 'absolute' ? tl - (hb.left + ICO_SLOT) : tl - ib.right;  /* a hanging symbol (an explanation) stands in its slot; the others in front of their text */
-    var want = row ? ROW_GAP : ICO_GAP;
+    var want = row ? (row.matches('.mi') ? MI_GAP : ROW_GAP) : ICO_GAP;
     if (Math.abs(gap - want) > 1.5) { out.push('a symbol stands ' + Math.round(gap * 10) / 10 + ' px from its text (the design says ' + want + '): "' + name(h) + '" (' + h.tagName.toLowerCase() + '.' + String(h.className).split(' ').slice(0, 2).join('.') + ')'); }
-    var chip = row && row.querySelector('.mi-ic'), title = row && row.querySelector('.fn-t'), lead = title ? textLeft(title) : null;
+    var chip = row && row.querySelector('.mi-ic'), title = row && row.querySelector('.fn-t, .mi-t'), lead = title ? textLeft(title) : null;
     if (chip && lead !== null) {
       var cb = chip.getBoundingClientRect(), off = (ib.left + ib.right) / 2 - (cb.left + cb.right) / 2;
       if (Math.abs(off) > 1.5 || Math.abs(tl - lead) > 1.5) { out.push('an explanation above a list does not stand on the grid of its rows (symbol ' + Math.round(off * 10) / 10 + ' px, text ' + Math.round((tl - lead) * 10) / 10 + ' px off): "' + name(h) + '"'); }
     }
+  });
+
+  /* what explains a list of rows with symbol chips is the info tile (docs/design.md, "Explanation above a list"): never a bare line of text with a symbol standing over a list on the page itself.
+     (Inside a card the explanation is the one sentence at the top of its window - the rule above.) */
+  document.querySelectorAll('main .mgroup, main .fn-list').forEach(function (list) {
+    if (!vis(list) || list.closest('dialog:not([open]), [hidden], .card, .sub-card, .wd, .notice')) { return; }
+    var before = list.previousElementSibling;
+    if (before && before.matches('p.hint, p.muted, span.hint') && vis(before)) { out.push('a bare line of text explains a list of rows - the explanation above a list is the info tile (.notice.info): "' + name(before) + '"'); }
   });
 
   /* a status tile is padded the same above and below (docs/design.md, status tile): its content stands in the middle - no empty row under it */
