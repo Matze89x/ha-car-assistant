@@ -106,7 +106,15 @@ def test_tapping_a_stop_asks_before_it_becomes_the_next_refuel(plan):
 
 
 def _saved(b):
-    b.wait_for("location.search.indexOf('saved') >= 0 && document.readyState === 'complete' && document.querySelector('[data-plan]')")
+    """Waits for the page the server sends back after a save - not for the old one: its address says ``saved`` after the first save already, so a marker
+    put on the page before the click (``_mark``) tells the old page from the new one."""
+    b.wait_for(
+        "!window.__old_page && location.search.indexOf('saved') >= 0 && document.readyState === 'complete' && document.querySelector('[data-plan]')"
+    )
+
+
+def _mark(b):
+    b.run("window.__old_page = true")
 
 
 def test_each_window_is_made_and_saved_by_itself(plan):
@@ -118,6 +126,7 @@ def test_each_window_is_made_and_saved_by_itself(plan):
     b.run(
         "(function(){var n=document.querySelector('[data-row=\"1\"] [data-name]'); n.value='Cleaner Plus'; n.dispatchEvent(new Event('input',{bubbles:true}));})()"
     )
+    _mark(b)
     b.run("document.querySelector('[data-win=\"adds\"] .pl-bar .primary').click()")
     _saved(b)
     assert [t["label"] for t in _state(b)["tiles"]] == [
@@ -130,11 +139,13 @@ def test_each_window_is_made_and_saved_by_itself(plan):
     b.run("document.querySelector('[data-add-stop]').click()")
     b.run("(function(){var s=document.querySelectorAll('[data-track] .pl-tile select[data-stop]'); s[s.length-1].value='2';})()")
     assert _state(b)["tiles"][-1]["pick"] == "2"
+    _mark(b)
     b.run("document.querySelector('[data-win=\"stops\"] .pl-bar .primary').click()")
     _saved(b)
     assert [t["label"] for t in _state(b)["tiles"]] == ["Clean", "Cleaner Plus", "Clean", "Sample Booster", "Sample Booster"]
     b.run("document.querySelector('[data-win=\"rem\"] [data-win-edit]').click()")  # and the reminder
     b.run("document.querySelector('[data-win=\"rem\"] select[name=range]').value='300'")
+    _mark(b)
     b.run("document.querySelector('[data-win=\"rem\"] .pl-bar .primary').click()")
     _saved(b)
     assert "300" in b.run("document.querySelector('.pl-remview').textContent")
