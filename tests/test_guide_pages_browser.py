@@ -43,6 +43,7 @@ def test_the_main_button_of_every_guide_step_sits_bottom_right_and_nothing_runs_
     import urllib.request
 
     import check_ui
+    import pagecheck
     from cdp import Browser, find_chrome
 
     from browser_app import running_app
@@ -59,6 +60,7 @@ def test_the_main_button_of_every_guide_step_sits_bottom_right_and_nothing_runs_
         )  # the language of the guide (step 1 does the same)
         for page in PAGES:
             b.open(f"{base}{page}", width, 900, 1, settle=0.8)
+            b.run(pagecheck.FONTS_READY)  # (a machine that is slower than this one measures with the stand-in font otherwise)
             slips = json.loads(b.run(rules))
             assert not slips, (page, lang, width, slips)  # the design rules of every page
             got = json.loads(b.run(MEASURE))

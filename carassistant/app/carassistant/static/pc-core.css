@@ -752,8 +752,8 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 .vf-demo > .vf-demo-btns { flex: 0 0 auto; }  /* (the rule for the text column above would stretch it, too) */
 .vf-demo-btns button { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 520px) {
-  .vf-demo > .vf-demo-btns { flex: 1 1 100%; width: 100%; flex-wrap: nowrap; }
-  .vf-demo-btns button { width: auto; flex: 1; justify-content: center; min-width: 0; }  /* both buttons side by side, each half of the row */
+  .vf-demo > .vf-demo-btns { flex: 1 1 100%; width: 100%; flex-wrap: nowrap; gap: 6px; }
+  .vf-demo-btns button { width: auto; flex: 1; justify-content: center; min-width: 0; padding-inline: 10px; gap: 4px; }  /* both buttons side by side, each half of the row, with room for the longest word (Demo-E-Auto) */
 }
 
 /* the logo in the sidebar: the car itself is the original picture, cut free (logo-car.png: same pixels, same place, transparent background);

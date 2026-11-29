@@ -98,6 +98,12 @@ def trip_import_pages(base: str, car: str) -> list[str]:
     return _import_flow(base, car, "trips-csv", TRIPS_DEMO, "trips.csv", mapping, {"order": "auto", "dist": "km", "skip": "1"})
 
 
+FONTS_READY = (  # the measuring waits for the REAL font: with the stand-in font (font-display: swap) every word is a different width
+    "Promise.all(['400 15px \"Space Grotesk\"', '600 15px \"Space Grotesk\"', '700 15px \"Space Grotesk\"', '400 12px \"Space Mono\"', '700 12px \"Space Mono\"']"
+    ".map(function (f) { return document.fonts.load(f).catch(function () { return null; }); })).then(function () { return document.fonts.ready; }).then(function () { return true; })"
+)
+
+
 def sweep(
     script: str,
     *,
@@ -172,10 +178,7 @@ def sweep(
                     b.open(base + page, width, height, 1, settle=0.35)
                     # the measuring waits for the REAL font: with the stand-in font (font-display: swap) every word is a different width. fonts.ready alone is not
                     # enough - it is done at once when the page has not asked for a font yet (a slow machine) - so the faces are asked for by name first.
-                    b.run(
-                        "Promise.all(['400 15px \"Space Grotesk\"', '600 15px \"Space Grotesk\"', '700 15px \"Space Grotesk\"', '400 12px \"Space Mono\"', '700 12px \"Space Mono\"']"
-                        ".map(function (f) { return document.fonts.load(f).catch(function () { return null; }); })).then(function () { return document.fonts.ready; }).then(function () { return true; })"
-                    )
+                    b.run(FONTS_READY)
                     if open_all:
                         b.run(OPEN_ALL)
                     yield page, json.loads(b.run(script))
