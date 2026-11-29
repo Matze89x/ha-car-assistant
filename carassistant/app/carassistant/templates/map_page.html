@@ -5,10 +5,8 @@
 {% block content %}
 {% if not map_tiles %}
 {{ page_head('map-marker-radius', _('mod.map.name')) }}
-<section class="card">
-  <p class="hint">{{ icon('info', 14) }} {{ _('map.off') }}</p>
-  <div class="pkg-foot"><a class="button primary" href="{{ base }}/settings/system#online">{{ icon('settings', 16) }}<span>{{ _('map.open_settings') }}</span></a></div>
-</section>
+{# the map is off at the start (it loads its pictures from the internet): the empty state of the design - the symbol of the online connection, a light explanation, the one way on #}
+<div class="card empty-state">{{ icon('globe', 36) }}<p>{{ _('map.off') }}</p><div class="es-act"><a class="button primary" href="{{ base }}/settings/system#online">{{ icon('settings', 18) }}<span>{{ _('map.open_settings') }}</span></a></div></div>
 {% else %}
 {% call page_head('map-marker-radius', _('mod.map.name')) %}
   <button type="button" class="icon-btn" data-map-act="me" aria-pressed="false" aria-label="{{ _('map.my_pos') }}" title="{{ _('map.my_pos') }}">{{ icon('map-marker-radius', 18) }}</button>

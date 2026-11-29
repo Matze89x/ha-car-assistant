@@ -6,9 +6,7 @@
 <div class="ab-col">
 
 <section class="card about-hero">
-  {% if logo_custom %}<i class="brand-mark big custom"><img src="{{ icon_base ~ '/128.png?v=' ~ icon_rev }}" alt="" width="84" height="84"></i>
-  {% endif %}
-  <div class="about-id">{% if not logo_custom %}<img class="about-logo" src="{{ base }}/static/about-logo.svg?v={{ asset_v }}" alt="" width="150" height="150">{% endif %}
+  <div class="about-id">{% if logo_custom %}<i class="brand-mark big custom"><img src="{{ icon_base ~ '/128.png?v=' ~ icon_rev }}" alt="" width="84" height="84"></i>{% else %}<img class="about-logo" src="{{ base }}/static/about-logo.svg?v={{ asset_v }}" alt="" width="150" height="150">{% endif %}
   <h2>Car <em>Assistant</em></h2><p class="about-slogan">Drive · Log · Go</p></div>
   <p class="about-tag">{{ _('about.tagline') }}</p>
   <div class="about-links">
@@ -42,8 +40,12 @@
 
 <section class="card about-made">
   <p class="about-lead">{{ _('about.made_text') }}</p>
-  {% if about.support_url %}<p class="hint">{{ icon('info', 14) }} {{ _('about.coffee_hint') }}</p>{% endif %}
-  {% if about.support_url %}<p><a class="button" href="{{ about.support_url }}" target="_blank" rel="noopener noreferrer">{{ icon('coffee', 16) }} {{ _('about.coffee') }}</a></p>{% endif %}
+  {% if about.support_url %}
+  <div class="note-act">
+    <p class="hint">{{ icon('info', 14) }} {{ _('about.coffee_hint') }}</p>
+    <a class="button" href="{{ about.support_url }}" target="_blank" rel="noopener noreferrer">{{ icon('coffee', 16) }} {{ _('about.coffee') }}</a>
+  </div>
+  {% endif %}
 </section>
 </div>
 <div class="ab-col">
@@ -60,11 +62,11 @@
     <span class="badge {{ 'ok' if i.configured else '' }}">{{ _('addon.status_configured') if i.configured else _('addon.status_uploaded') }}</span>
   </div>
   {% else %}
-  <p class="hint">{{ icon('info', 14) }} {{ _('about.none_car') }}</p>
+  <div class="empty-state">{{ icon('plug', 20) }}<p>{{ _('about.none_car') }}</p></div>
   {% endfor %}
 </section>
 {% else %}
-<section class="card empty-state"><p class="hint">{{ icon('info', 14) }} {{ _('about.none') }}</p></section>
+<div class="card empty-state">{{ icon('garage', 36) }}<p>{{ _('about.none') }}</p></div>
 {% endfor %}
 
 <h2 class="vd-group-h">{{ _('about.services') }}</h2>

@@ -62,6 +62,7 @@ LISTS = (
     "signal_state",
     "signal_history",
     "plugin_usage",
+    "vehicle_messages",  # the history of the messages of the car
 )
 SETTINGS = (
     "home.widgets",

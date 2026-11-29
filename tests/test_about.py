@@ -87,3 +87,24 @@ def test_sizes_use_the_decimal_comma_in_german(monkeypatch):
     assert about.human(2048) == "2,0 KB" and about.human(512) == "512 B"
     monkeypatch.setattr(config, "language", lambda: "en")
     assert about.human(2048) == "2.0 KB"
+
+
+def test_the_about_page_uses_the_empty_states_and_the_note_and_action_row_of_the_design(client):
+    """The owner: the closing card looked "doof" (the info symbol far from its centred sentence, the button under it) and "no vehicle yet" was a hint in a card.
+    The note and its button are ONE row (the note at the left, the button at the right); an empty list is the empty state of the design."""
+    import re
+
+    page = client.get("/about").text
+    assert '<div class="card empty-state">' in page and "No vehicles yet." in page  # the empty state: the symbol, ONE sentence
+    assert not re.search(r'class="card empty-state"><p class="hint"', page)  # (not a hint in a card)
+    row = re.search(r'<div class="note-act">(.*?)</div>', page, re.S)
+    assert row, "the note and the button are not one row"
+    inside = row.group(1)
+    assert inside.index('class="hint"') < inside.index('class="button"')  # the note first (left), the button after it (right)
+    assert "A free hobby project" in inside and "Buy me a coffee" in inside
+    demo_car(client)
+    with_car = client.get("/about").text
+    assert (
+        'class="empty-state"' in with_car or "about-row" in with_car
+    )  # a car without anything installed says so with the compact empty state, not a hint
+    assert "1 entries" not in with_car and "1 Einträge" not in with_car  # (one entry is "1 entry")

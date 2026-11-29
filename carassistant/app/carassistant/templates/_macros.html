@@ -38,14 +38,51 @@
    Home (the widget) and the Security page - a list of them is ``ul.wd-list`` #}
 {% macro attention_row(a) -%}
 <li class="wd-li"><div class="wd-li-t"><strong>{{ a.title }}</strong>
-  <small class="wd-meta">{% if a.days_left is not none %}<span>{% if a.days_left < 0 %}{{ _('due.overdue_days', n=-a.days_left) }}{% else %}{{ _('due.in_days', n=a.days_left) }}{% endif %}</span>{% endif %}{% if a.km_left is not none %}<span>{% if a.km_left < 0 %}{{ _('due.overdue_km', n=fnum(units.d(-a.km_left)) ~ ' ' ~ units.dist_unit) }}{% else %}{{ _('due.in_km', n=fnum(units.d(a.km_left)) ~ ' ' ~ units.dist_unit) }}{% endif %}</span>{% endif %}</small></div>
+  <small class="wd-meta"><span>{{ due_meta(a) }}</span></small></div>
   <span class="badge {{ a.severity }}">{{ _('sev.' ~ a.severity) }}</span></li>
 {%- endmacro %}
 
-{# One row of a message the car itself reports (a warning, a service due): the text - with its fault code under it when it has one (P0420) - and the badge at
-   the right - on Home (the widget) and on the Security page #}
-{% macro message_row(m) -%}
-<li class="wd-li"><div class="wd-li-t"><strong>{{ m.text }}</strong>{% if m.show_code %}<small class="wd-meta"><span class="wd-code">{{ m.code }}</span></small>{% endif %}</div><span class="badge {{ m.severity }}">{{ _('vm.badge') }}</span></li>
+{# One RECORD CARD of a message the car itself reports (docs/design.md, the card of the lists): above the title since when it is there (or when it was there last),
+   the title, at the right the status like a diagnostic tool says it (Permanent / Sporadic / Stored; a service due says Soon / Overdue), under it the facts - the code
+   (P0420), how often, at which reading - as the other lists show theirs. A message that is gone again is the quieter card (``muted-row``) #}
+{% macro message_card(m) -%}
+<article class="rec{{ ' muted-row' if m.status == 'stored' }}">
+  <header class="rec-top">
+    <div class="rec-main">{% if m.lead %}<span class="rec-lead">{{ m.lead }}</span>{% endif %}<h3 class="rec-title">{{ m.text }}</h3></div>
+    <div class="rec-badges"><span class="badge {{ m.tone if m.badge else m.severity }}">{{ m.badge if m.badge else (_('sev.' ~ m.severity) if m.kind == 'service' else _('vm.warning')) }}</span></div>
+  </header>
+  {% if m.facts %}<dl class="rec-facts">{% for label, value in m.facts %}<div><dt>{{ label }}</dt><dd{% if label == _('vm.f.code') %} class="wd-code"{% endif %}>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
+</article>
+{%- endmacro %}
+
+{# The same for a job or an appointment that is due: the kind above the title, the title, the badge Soon / Overdue, under it WHEN it is due ("58 days ago", "in 17 days"),
+   at the bottom right the way to it #}
+{% macro due_card(a) -%}
+<article class="rec">
+  <header class="rec-top">
+    <div class="rec-main"><span class="rec-lead">{{ _('tab.tasks') if a.kind == 'task' else _('tab.appointments') }}</span><h3 class="rec-title">{{ a.title }}</h3></div>
+    <div class="rec-badges"><span class="badge {{ a.severity }}">{{ _('sev.' ~ a.severity) }}</span></div>
+  </header>
+  <dl class="rec-facts"><div><dt>{{ _('due.when') }}</dt><dd>{{ due_when(a) }}</dd></div></dl>
+  <div class="rec-actions md-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}{{ ('/e/tasks#job-' ~ a.item_id) if a.kind == 'task' else '/e/appointments' }}">{{ icon('chevron-right', 16) }}<span>{{ _('btn.view') }}</span></a></div>
+</article>
+{%- endmacro %}
+
+{# NO CAR YET: the empty state of the design with the neutral car from the side (the picture every card without a photo shows) above the sentence and the ONE thing
+   to do - the first car. ``title`` is the welcome line of the page that has room for it. #}
+{% macro no_car_state(text_key, title=none) -%}
+<section class="card empty-state es-car">
+  <img class="es-pic" src="{{ base }}/static/car-default.webp?v={{ asset_v }}" alt="" width="960" height="500">
+  {% if title %}<h2>{{ title }}</h2>{% endif %}
+  <p>{{ _(text_key) }}</p>
+  <div class="es-act"><a class="button primary" href="{{ base }}/vehicles/new">{{ icon('plus', 18) }}<span>{{ _('vehicle.add') }}</span></a></div>
+</section>
+{%- endmacro %}
+
+{# One row of a message for a widget (Home): the text, under it the code and since when, at the right the status #}
+{% macro message_row(m, full=True) -%}
+{%- set bits = (m.meta or []) if full else (m.meta or [])[:1] -%}
+<li class="wd-li"><div class="wd-li-t"><strong>{{ m.text }}</strong>{% if m.show_code or bits %}<small class="wd-meta">{% if m.show_code %}<span class="wd-code">{{ m.code|upper }}</span>{% endif %}{% for bit in bits %}<span>{{ bit }}</span>{% endfor %}</small>{% endif %}</div><span class="badge {{ m.tone if m.badge else m.severity }}">{{ m.badge if m.badge else (_('sev.' ~ m.severity) if m.kind == 'service' else _('vm.warning')) }}</span></li>
 {%- endmacro %}
 
 {# The words of a due state as plain text: "in 25 d · 38,644 km overdue" (the days, the kilometres - whichever the job has) #}
@@ -56,6 +93,28 @@
   {%- if info.days_left is not none and info.km_left is not none %} · {% endif -%}
   {%- if info.km_left is not none -%}
     {%- if info.km_left < 0 %}{{ _('due.overdue_km', n=fnum(units.d(-info.km_left)) ~ ' ' ~ units.dist_unit) }}{% else %}{{ _('due.in_km', n=fnum(units.d(info.km_left)) ~ ' ' ~ units.dist_unit) }}{% endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{# The same words next to a badge that says Overdue / Soon already: for what is past they say HOW LONG ("for 50 days", "seit 50 Tagen"), not "overdue" a second time #}
+{% macro due_meta(info) -%}
+  {%- if info.days_left is not none -%}
+    {%- if info.days_left < 0 %}{{ _('due.since_days', n=-info.days_left) }}{% else %}{{ _('due.in_days', n=info.days_left) }}{% endif -%}
+  {%- endif -%}
+  {%- if info.days_left is not none and info.km_left is not none %} · {% endif -%}
+  {%- if info.km_left is not none -%}
+    {%- if info.km_left < 0 %}{{ _('due.since_km', n=fnum(units.d(-info.km_left)) ~ ' ' ~ units.dist_unit) }}{% else %}{{ _('due.in_km', n=fnum(units.d(info.km_left)) ~ ' ' ~ units.dist_unit) }}{% endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{# WHEN something is due, as a fact of a card: "in 17 days" ahead, "58 days ago" past - what it is (overdue, soon) is the badge's word, not repeated #}
+{% macro due_when(info) -%}
+  {%- if info.days_left is not none -%}
+    {%- if info.days_left < 0 %}{{ _('due.ago_days', n=-info.days_left) }}{% else %}{{ _('due.in_days', n=info.days_left) }}{% endif -%}
+  {%- endif -%}
+  {%- if info.days_left is not none and info.km_left is not none %} · {% endif -%}
+  {%- if info.km_left is not none -%}
+    {%- if info.km_left < 0 %}{{ _('due.ago_km', n=fnum(units.d(-info.km_left)) ~ ' ' ~ units.dist_unit) }}{% else %}{{ _('due.in_km', n=fnum(units.d(info.km_left)) ~ ' ' ~ units.dist_unit) }}{% endif -%}
   {%- endif -%}
 {%- endmacro %}
 

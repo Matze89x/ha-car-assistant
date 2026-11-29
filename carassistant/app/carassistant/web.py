@@ -46,6 +46,7 @@ from . import (
     live,
     mcp,
     media,
+    messages,
     modules,
     navigation,
     navproviders,
@@ -951,7 +952,10 @@ def vehicle_overview(request: Request, vid: int):
             (vid,),
         ).fetchone()
         last_fuel = conn.execute(
-            "SELECT date, amount, odometer_km, price_total FROM fuel WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 1", (vid,)
+            "SELECT date, amount, odometer_km, price_total FROM fuel WHERE vehicle_id = ? AND COALESCE(fuel_kind, 'main') = 'main' ORDER BY date DESC, id DESC LIMIT 1",
+            (
+                vid,
+            ),  # (the last fill-up of the FIRST fuel: the unit of the tile is its unit - a gas fill-up of a bi-fuel car is no "last fill-up" here)
         ).fetchone()
         has_tasks = conn.execute("SELECT 1 FROM tasks WHERE vehicle_id = ? LIMIT 1", (vid,)).fetchone() is not None
         odo_next = summary.next_service_km(conn, vid, s["odometer"])
@@ -1027,7 +1031,7 @@ def vehicle_overview(request: Request, vid: int):
             fresh_at=vehicle_status.last_signal(live_rows),
             fresh_connected=vehicle_status.connected(live_rows),
             closure_open=len(vehicle_status.open_closures(live_rows)) + len(vehicle_status.car_messages(live_rows, t)),
-            car_warnings=vehicle_status.car_messages(live_rows, t),
+            car_warnings=messages.annotate(conn, vid, vehicle_status.car_messages(live_rows, t), t, live_rows)[0],
             car_data=vehicle_status.car_data(live_rows, t, unit_for(vehicle["fuel_type"])),
             place=_place_with_names(conn, vehicle_status.location(live_rows, t)),
             map_tiles=vehicle_status.map_tiles_enabled(conn),

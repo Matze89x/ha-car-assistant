@@ -76,7 +76,9 @@ def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_wi
     )
     page = client.get(url).text
     start = page.index('class="card sh st-warn')
-    assert start < page.index('class="tiles"')  # ON TOP: above the two figures
+    assert (
+        'class="tiles"' not in page and "ov-ic" not in page
+    )  # ON TOP and alone: no row of figures after it (the sum of the rows below said nothing new)
     assert "closure-grid" not in page and "zn-card" not in page  # (the car from above shows every door and window: no second list of them)
     tile = page[start : page.index("</section>", start)]
     assert "Front left window open" in tile and "Locked" in tile  # the state in words, the lock is a small state of the tile

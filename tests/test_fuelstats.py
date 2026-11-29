@@ -167,6 +167,35 @@ def test_a_bi_fuel_car_has_a_consumption_per_fuel_and_the_first_fuel_is_unchange
     assert 'name="fuel_kind"' not in client.get(f"/v/{slug(plain)}/e/fuel").text
 
 
+def test_a_bi_fuel_car_keeps_the_prices_of_the_two_fuels_apart_and_its_last_fill_up_is_the_first_fuels(client):
+    """The price chart and the tile of the last fill-up used to take every fill-up: a litre of petrol and a litre (or a kilogram) of gas on ONE line, and a gas
+    fill-up as "the last fill-up" in the unit of the petrol."""
+    from tests.test_web import create_vehicle, slug
+
+    from carassistant import db, fuelstats, regional
+
+    vid = create_vehicle(client)
+    client.post(f"/v/{slug(vid)}/edit", data={"name": "Gas car", "fuel_type": "petrol", "fuel2_type": "lpg"})
+    with db.tx() as conn:
+        for day, km, amount, price, kind in (
+            ("2026-01-01", 1000, 40.0, 1.80, "main"),
+            ("2026-01-10", 1100, 20.0, 0.90, "second"),
+            ("2026-02-01", 1500, 40.0, 1.90, "main"),
+            ("2026-02-05", 1600, 25.0, 0.95, "second"),  # the newest fill-up is gas
+        ):
+            conn.execute(
+                "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_per_unit, price_total, full_tank, fuel_kind) VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
+                (vid, day, km, amount, price, round(amount * price, 2), kind),
+            )
+        first = fuelstats.price_series(conn, vid)
+        gas = fuelstats.price_series(conn, vid, kind="second")
+    assert [price for _day, price in first] == [1.8, 1.9] and [price for _day, price in gas] == [0.9, 0.95]
+    page = client.get(f"/v/{slug(vid)}").text
+    assert (
+        regional.fdate("2026-02-01") in page and regional.fdate("2026-02-05") not in page
+    )  # the tile of the last fill-up: the first fuel's
+
+
 def test_a_bi_fuel_car_tells_the_fuels_apart_in_the_export_and_in_home_assistant(client):
     from tests.test_web import create_vehicle
 

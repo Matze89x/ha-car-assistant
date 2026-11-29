@@ -16,6 +16,10 @@ from . import summary
 
 STATE_PAGE = "_state"
 
+# A refuel of a bi-fuel car (petrol and LPG / CNG) that was the SECOND fuel is no refuel of the first: a plan, or a count "after N refuels", is about the tank an additive
+# goes into, so a gas refuel neither moves it on nor asks the question (fuel_kind: NULL or 'main' = the first fuel).
+FIRST_FUEL = "COALESCE(fuel_kind, 'main') = 'main'"
+
 
 def _state_row(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> tuple[int | None, dict]:
     r = conn.execute(
@@ -107,7 +111,9 @@ def status(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
             left = every - (odometer - mine["km"]) if odometer is not None else None
         elif rule["refuels_setting"]:
             every = max(1.0, _number(vals.get(rule["refuels_setting"]), 2.0))
-            n = conn.execute("SELECT COUNT(*) FROM fuel WHERE vehicle_id = ? AND id > ?", (vehicle_id, mine["fuel_id"])).fetchone()[0]
+            n = conn.execute(
+                f"SELECT COUNT(*) FROM fuel WHERE vehicle_id = ? AND id > ? AND {FIRST_FUEL}", (vehicle_id, mine["fuel_id"])
+            ).fetchone()[0]
             left, mode = every - n, "refuels"
         else:
             continue
@@ -319,7 +325,8 @@ def _sync_plan(conn: sqlite3.Connection, vehicle_id: int, rule: dict, mine: dict
     mine.setdefault("step", 0)
     mine.setdefault("hist", [])
     for fuel in conn.execute(
-        "SELECT id, date, odometer_km FROM fuel WHERE vehicle_id = ? AND id > ? ORDER BY id", (vehicle_id, mine["fuel_id"])
+        f"SELECT id, date, odometer_km FROM fuel WHERE vehicle_id = ? AND id > ? AND {FIRST_FUEL} ORDER BY id",
+        (vehicle_id, mine["fuel_id"]),
     ):
         mine["fuel_id"] = fuel["id"]
         changed = True

@@ -3,13 +3,13 @@
 {% block content %}
 {{ steps(5) }}
 {{ page_head('shield', _('setup.title')) }}
-<p class="hint">{{ icon('info', 14) }} {{ _('setup.intro') }}</p>
+<p class="hint">{{ icon('info', 14) }} {{ _('setup.intro') }}</p>{# the introduction of the page: the page turns the hint under the header into the info tile (notices.js) #}
 <form method="post" action="{{ base }}/setup/access" class="setup-form">
   <input type="hidden" name="next" value="{{ next }}">
-  <label class="choice card"><input type="radio" name="choice" value="local" checked>
-    <span><strong>{{ icon('home', 18) }} {{ _('setup.local_title') }}</strong><small>{{ _('setup.local_text') }}</small></span></label>
-  <label class="choice card"><input type="radio" name="choice" value="external">
-    <span><strong>{{ icon('globe', 18) }} {{ _('setup.external_title') }}</strong><small>{{ _('setup.external_text') }}</small></span></label>
+  <div class="fn-list one" role="radiogroup" aria-label="{{ _('setup.title') }}">
+    <label class="fn-row"><span class="mi-ic c2">{{ icon('home', 17) }}</span><span class="fn-t">{{ _('setup.local_title') }}<small>{{ _('setup.local_text') }}</small></span><span class="radio"><input type="radio" name="choice" value="local" checked><span></span></span></label>
+    <label class="fn-row"><span class="mi-ic c3">{{ icon('globe', 17) }}</span><span class="fn-t">{{ _('setup.external_title') }}<small>{{ _('setup.external_text') }}</small></span><span class="radio"><input type="radio" name="choice" value="external"><span></span></span></label>
+  </div>
   <section class="card" id="ext-fields">
     <h2>{{ icon('plug') }} {{ _('setup.account') }}</h2>
     <div class="grid">

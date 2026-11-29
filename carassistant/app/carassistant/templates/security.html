@@ -1,46 +1,32 @@
 {% extends "base.html" %}
-{% from "_macros.html" import attention_row, badge, icon, message_row, ok_ring, page_head, status_tile with context %}
+{% from "_macros.html" import due_card, icon, message_card, ok_ring, page_head, status_tile with context %}
 {% block content %}
 {{ page_head('security', _('tab.security')) }}
-{% set hi = s.inspection_info %}
 {% if view and (view.headline or view.lock) %}
 {% set car %}{% if view.headline %}{% include "_car_top.html" %}{% endif %}{% endset %}
 {% set chips %}{% if view.lock and view.headline %}<ul class="sh-chips"><li class="sh-chip st-{{ view.lock.tone }}">{{ icon('lock' if view.lock.tone == 'ok' else 'lock-open-variant', 14) }}<span>{{ view.lock.text }}</span></li></ul>{% endif %}{% endset %}
 {% set tone = view.tone if view.headline else view.lock.tone %}
 {% call status_tile(tone if tone in ('ok', 'warn') else 'off', view.title or _('sec.central_locking'), view.headline or view.lock.text, view.stamp or view.lock.ago, car, 'car-door' if view.headline else 'lock', chips) %}{% if view.open_items|length > 1 %}<ul class="sh-chips">{% for o in view.open_items %}<li class="sh-chip st-warn">{{ icon('car-door' if o.group == 'doors' else 'window-closed-variant', 14) }}<span>{{ o.label }}</span></li>{% endfor %}</ul>{% endif %}{% endcall %}
 {% endif %}
-<div class="tiles">
-  <div class="ov {{ 'st-ok' if not open_total else ('st-warn' if (s.overdue or (view and view.tone == 'warn')) else 'st-soon') }}">
-    <span class="ov-ic">{{ icon('security', 17) }}</span>
-    <span class="label">{{ _('sec.status') }}</span>
-    <span class="value small">{% if open_total %}{{ _('sec.open', n=open_total) }}{% else %}{{ _('sec.all_ok') }}{% endif %}</span>
-  </div>
-  <div class="ov {{ 'st-ok' if hi and hi.status == 'ok' else ('st-soon' if hi and hi.status == 'soon' else ('st-warn' if hi and hi.status == 'overdue' else '')) }}">
-    <span class="ov-ic">{{ icon('calendar', 17) }}</span>
-    <span class="label">{{ _('tile.inspection') }}</span>
-    <span class="value">{% if s.inspection %}{{ fdate(s.inspection.due_date) }}{% else %}–{% endif %}</span>
-    <span class="sub">{{ badge(hi) }}</span>
-  </div>
-</div>
 {# the two lists: with something in them a card of rows; EMPTY a calm tile (a ring with a check) - and when both are empty the two tiles stand side by side #}
 {% set msgs_calm = not car_msgs and car_reports %}
 {% set due_calm = not s.attention %}
 {% macro calm_messages() %}{{ status_tile('ok', _('vm.title'), _('vm.none'), _('vm.none_t'), ok_ring(), 'alert', '', 'sh-calm') }}{% endmacro %}
-{% macro calm_due() %}{{ status_tile('ok', _('overview.attention'), _('due.none'), _('due.none_t'), ok_ring(), 'wrench', '', 'sh-calm') }}{% endmacro %}
-{% if msgs_calm and due_calm %}
+{% macro calm_due() %}{{ status_tile('ok', _('overview.attention'), _('due.none'), _('due.none_hu', date=fdate(s.inspection.due_date)) if s.inspection else _('due.none_t'), ok_ring(), 'calendar-clock', '', 'sh-calm') }}{% endmacro %}
+{% if msgs_calm and due_calm and not car_stored %}
 <div class="sec-pair">{{ calm_messages() }}{{ calm_due() }}</div>
 {% else %}
 {% if car_msgs %}
-<section class="card">
-  <h2>{{ icon('alert', 20) }} {{ _('vm.title') }}</h2>
-  <ul class="wd-list">{% for m in car_msgs %}{{ message_row(m) }}{% endfor %}</ul>
-</section>
+<div class="vd-group-h">{{ _('vm.title') }}</div>
+<div class="rec-grid">{% for m in car_msgs %}{{ message_card(m) }}{% endfor %}</div>
 {% elif msgs_calm %}{{ calm_messages() }}{% endif %}
+{% if car_stored %}
+<div class="vd-group-h">{{ _('vm.stored_title') }}</div>
+<div class="rec-grid">{% for m in car_stored %}{{ message_card(m) }}{% endfor %}</div>
+{% endif %}
 {% if s.attention %}
-<section class="card">
-  <h2>{{ icon('alert', 20) }} {{ _('overview.attention') }}</h2>
-  <ul class="wd-list">{% for a in s.attention %}{{ attention_row(a) }}{% endfor %}</ul>
-</section>
+<div class="vd-group-h">{{ _('overview.attention') }}</div>
+<div class="rec-grid">{% for a in s.attention %}{{ due_card(a) }}{% endfor %}</div>
 {% else %}{{ calm_due() }}{% endif %}
 {% endif %}
 {% endblock %}

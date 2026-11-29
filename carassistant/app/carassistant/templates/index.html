@@ -1,17 +1,14 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, form_bar, icon, page_head with context %}
+{% from "_macros.html" import badge, form_bar, icon, no_car_state, page_head with context %}
 {% block content %}
 {% call page_head('car', _('nav.vehicles')) %}{% if manage and (active or archived) %}<a class="button primary" href="{{ base }}/vehicles/new" title="{{ _('vehicle.add') }}" aria-label="{{ _('vehicle.add') }}">{{ icon('plus', 16) }}<span class="lbl">{{ _('vehicle.add') }}</span></a>{% endif %}{% endcall %}
 
 {% if not active and not archived %}
-  <section class="card empty">
-    <h2>{{ _('welcome.title') }}</h2>
-    <p>{{ _('welcome.text') }}</p>
-    <p><a class="button primary" href="{{ base }}/vehicles/new">{{ icon('plus', 16) }} {{ _('vehicle.add') }}</a></p>
-  </section>
+  {{ no_car_state('welcome.text', _('welcome.title')) }}
 {% endif %}
 
 
+{% if active %}
 <div class="cards">
 {% for s in active %}
   {% set v = s.vehicle %}
@@ -34,6 +31,7 @@
   </div>
 {% endfor %}
 </div>
+{% endif %}
 
 {% if manage and archived %}
 <section class="arch-box">

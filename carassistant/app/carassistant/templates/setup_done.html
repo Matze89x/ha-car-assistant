@@ -8,7 +8,7 @@
   <p class="intro-lead">{% if vehicle %}{{ _('done.lead', car=vehicle['name']) }}{% else %}{{ _('done.lead_plain') }}{% endif %}</p>
   {% if vehicle %}{% set car = base ~ '/v/' ~ vehicle['slug'] %}
   <ul class="intro-do">
-    {% if ha %}<li><a class="card" href="{{ car }}/integrations/{{ ha }}"><span class="mi-ic c2">{{ icon('home', 20) }}</span><span><b>{{ _('done.ha') }}</b><small>{{ _('done.ha_t') }}</small></span>{{ icon('chevron', 18) }}</a></li>{% endif %}
+    {% if ha %}<li><a class="card" href="{{ car }}/integrations/{{ ha }}/settings"><span class="mi-ic c2">{{ icon('home', 20) }}</span><span><b>{{ _('done.ha') }}</b><small>{{ _('done.ha_t') }}</small></span>{{ icon('chevron', 18) }}</a></li>{% endif %}
     <li><a class="card" href="{{ car }}"><span class="mi-ic c1">{{ icon('speedometer', 20) }}</span><span><b>{{ _('done.odometer') }}</b><small>{{ _('done.odometer_t') }}</small></span>{{ icon('chevron', 18) }}</a></li>
     {% if 'fuel' not in off %}<li><a class="card" href="{{ car }}/e/fuel#fuel-add"><span class="mi-ic c6">{{ icon('gas-station', 20) }}</span><span><b>{{ _('done.fuel') }}</b><small>{{ _('done.fuel_t') }}</small></span>{{ icon('chevron', 18) }}</a></li>{% endif %}
     {% if 'service' not in off %}<li><a class="card" href="{{ car }}/e/service"><span class="mi-ic c4">{{ icon('toolbox', 20) }}</span><span><b>{{ _('done.service') }}</b><small>{{ _('done.service_t') }}</small></span>{{ icon('chevron', 18) }}</a></li>{% endif %}

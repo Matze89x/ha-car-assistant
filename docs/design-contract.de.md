@@ -55,7 +55,7 @@ Vorhanden: *Klassisch rot* (dunkel, der Standard) sowie *Hell*, *Dunkel* und *Au
 ## 5. Seitenmuster
 - **Listenseite** (Service, Teile, Tanken, Termine …): Kopf mit Hinzufügen-Button rechts, ein Suchfeld, die Karten unter Zeitraum-Überschriften, der nächste Stapel beim Scrollen.
 - **Einstellungs-Seite:** Kopf, Reiter, Karten mit Überschrift (18 px) und Hinweis (14 px).
-- **Schritt der Einrichtung:** Schrittleiste, eine Karte mit der Erklärung, die Auswahl, `.step-nav`.
+- **Schritt der Einrichtung:** Schrittleiste, der Seitenkopf, die Erklärung als Info-Kachel (sie steht auf dem Raster der Zeilen darunter: ihr Symbol über deren Chips, ihr Text dort, wo deren Titel beginnen), die Auswahl, `.step-nav`.
 - **Paketseite** (`kind: "frame"`): der übliche Kopf mit der Version des Pakets rechts, darunter die eigene Seite des Pakets, die das Kit (`/frame-kit.css`) nutzt und so zum Design passt.
 
 ## 6. Regeln, die immer gelten

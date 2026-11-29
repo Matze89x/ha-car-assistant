@@ -91,7 +91,7 @@ a.card.vehicle-card:hover { background: rgba(var(--fg-rgb),.07); border-color: v
 a.card.vehicle-card:active { transform: scale(.985); }
 .card > h2:first-child, .card > .row-between:first-child h2 { margin-top: 0; }
 h1 { font-size: 32px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; margin: 6px 0 14px; display: flex; align-items: center; gap: 10px; }
-h2 { font-size: 18px; font-weight: 600; letter-spacing: 0; margin: 0 0 12px; display: flex; align-items: center; gap: 9px; }
+h2 { font-size: 18px; font-weight: 600; letter-spacing: 0; margin: 0 0 12px; display: flex; align-items: center; gap: var(--ico-gap, 10px); }
 h1 .ico, h2 .ico { color: var(--accent); vertical-align: -4px; }
 h3 { font-size: 15px; font-weight: 600; }
 .row-between h1 { margin-bottom: 14px; }
@@ -269,7 +269,7 @@ a.ov:active { transform: scale(.965); }
 .tiles .tile { display: none; }
 
 /* cards: icon heads and tint on the first KPI */
-.card h2 .ico { width: 20px; height: 20px; }
+.card h2 .ico { width: var(--ico-slot, 20px); height: var(--ico-slot, 20px); flex: 0 0 auto; }
 .badge { border: 1px solid transparent; }
 .badge.ok { border-color: rgba(var(--ok-rgb), .3); }
 .badge.soon { border-color: rgba(var(--soon-rgb), .3); }
@@ -313,11 +313,6 @@ button.block { width: 100%; margin-top: 6px; }
 .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; margin: 16px 0 10px; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--glass-b); }
 .linkb { display: block; width: 100%; background: none; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 36px; font-size: 13px; margin-top: 8px; }
-.setup-form .choice { display: flex; gap: 14px; align-items: flex-start; cursor: pointer; text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--text); font-weight: 400; margin: 12px 0; }
-.setup-form .choice input { margin-top: 5px; width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
-.setup-form .choice span { display: flex; flex-direction: column; gap: 4px; }
-.setup-form .choice small { color: var(--muted); font-size: 13px; }
-.setup-form .choice:has(input:checked) { border-color: rgba(var(--ok-rgb), .5); background: linear-gradient(135deg, rgba(var(--ok-rgb), .10), transparent 60%), var(--glass); }
 #ext-fields { display: none; }
 .setup-form:has(input[value=external]:checked) #ext-fields { display: block; }
 ul.codes { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }

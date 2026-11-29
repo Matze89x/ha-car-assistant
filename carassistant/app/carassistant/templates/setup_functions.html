@@ -10,7 +10,7 @@
 {% block content %}
 {{ steps(4) }}
 {{ page_head('puzzle', _('setup.fn_title'), vehicle.name) }}
-<div class="card fn-intro"><span class="mi-ic mi-info">{{ icon('info', 18) }}</span><p>{{ _('setup.fn_intro') }}</p></div>
+<p class="hint">{{ icon('info', 14) }} {{ _('setup.fn_intro') }}</p>{# the introduction of the page: the page turns the hint under the header into the info tile (notices.js) #}
 <form method="post" action="{{ base }}/setup/functions" class="setup-form">
   <div class="fn-list">
   {% for e in rows %}
@@ -20,7 +20,7 @@
   </div>
   {% if extras %}
   <div class="vd-group-h">{{ _('setup.extras_title') }}</div>
-  <p class="hint fn-extras-hint">{{ icon('info', 14) }} {{ _('setup.extras_intro') }}</p>
+  <div class="notice info">{{ icon('info') }}<span>{{ _('setup.extras_intro') }}</span></div>{# the explanation of the extras: the same info tile as the introduction of the page, on the grid of the rows under it #}
   <div class="fn-list cols">
     {% for p in extras %}
     <label class="fn-row">

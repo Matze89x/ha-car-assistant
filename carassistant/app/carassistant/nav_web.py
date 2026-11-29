@@ -6,6 +6,7 @@ import sqlite3
 
 from fastapi import Request
 from fastapi.responses import RedirectResponse
+from starlette.concurrency import run_in_threadpool
 
 from . import (
     accounts,
@@ -18,6 +19,7 @@ from . import (
     events,
     i18n,
     icons,
+    messages,
     modules,
     navigation,
     pkginstall,
@@ -269,16 +271,15 @@ def security_page(request: Request, vid: int):
         s = summary.vehicle_summary(conn, vehicle)
         live = status.rows(conn, vid)
         view = status.security_view(live, t)
-        car_msgs = status.car_messages(live, t)
-        open_total = len(s["attention"]) + len(status.open_closures(live)) + len(car_msgs)
+        car_msgs, car_stored = messages.annotate(conn, vid, status.car_messages(live, t), t, live)
         return render(
             request,
             "security.html",
             **vehicle_ctx(conn, vehicle, "security"),
             s=s,
             view=view,
-            open_total=open_total,
             car_msgs=car_msgs,
+            car_stored=car_stored,
             car_reports=bool(
                 live
             ),  # the car sends something: then "no messages" is what it says (a car without a live source says nothing)
@@ -352,7 +353,9 @@ async def setup_functions_submit(request: Request):
     events.changed()
     if not pending:
         return go(request, "/")
-    failed = _install_guide_extras(vehicle["id"], chosen)
+    failed = await run_in_threadpool(
+        _install_guide_extras, vehicle["id"], chosen
+    )  # (it may ask the internet: not on the thread of the other requests)
     events.changed()
     return go(request, "/setup/access", failed or None)  # then the last step: who may open Car Assistant
 
@@ -402,15 +405,22 @@ def _guide_extras(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
 
 
 def _install_guide_extras(vehicle_id: int, chosen: list[str]) -> str:
-    """Install what was turned on for the first car (a plain description of a package: nothing runs). Returns the key of an error text, or an empty string."""
+    """Install what was turned on for the first car (a plain description of a package: nothing runs). The step says what is switched on is fetched FRESH from the
+    source on the internet, so the source is asked first - the list the person chose from came with the app. Without a connection (or at the limit of the source)
+    the copy that came with the app answers, so the guide never stops for want of one. Returns the key of an error text, or an empty string."""
     failed = ""
     with db.tx() as conn:
         wanted = {p["pkg_id"]: p for p in _guide_candidates(conn, vehicle_id)}
+    picks = []
     for token in chosen:
         kind, _, pkg_id = token.partition(":")
         pick = wanted.get(pkg_id)
-        if pick is None or GUIDE_EXTRAS[pkg_id][0] != kind:
-            continue  # only what the guide offered
+        if pick is not None and GUIDE_EXTRAS[pkg_id][0] == kind:  # only what the guide offered
+            picks.append((kind, pkg_id, pick))
+    for source_id in dict.fromkeys(pick["source_id"] for _kind, _id, pick in picks):
+        with db.tx() as conn:
+            sources.refresh(conn, source_id)  # the person switched something on: this is the moment the source is asked
+    for kind, pkg_id, pick in picks:
         try:
             with db.tx() as conn:
                 manifest = sources.fetch_manifest(conn, pick["source_id"], kind, pkg_id)

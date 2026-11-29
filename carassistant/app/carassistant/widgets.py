@@ -62,7 +62,7 @@ REGISTRY: tuple[Widget, ...] = (
     Widget(
         "wallbox", "s", "plug", "c6", "wb.title", "fuel"
     ),  # a charging point and a car that charges (a card of the Charging page, a tile here); nothing without data
-    Widget("attention", "m", "alert", "c6", "overview.attention", fixed=True, options=(("columns", ("auto", "one", "two")),)),
+    Widget("attention", "m", "calendar-clock", "c6", "overview.attention", fixed=True, options=(("columns", ("auto", "one", "two")),)),
     Widget("car_data", "m", "gauge", "c5", "cd.title", fixed=True),
     Widget("location", "m", "map-marker-radius", "c7", "loc.title", fixed=True),
 )

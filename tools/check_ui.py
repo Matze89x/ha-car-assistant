@@ -13,6 +13,8 @@
   **a message card stands `--sp-block` from the block under it** (the same as the notice tile above it),
 * **sub-windows one under the other stand `--sp-sub` apart and are padded by the tokens** (docs/design.md, 4c: spacing is measured),
 * **an explanation hangs** (the info symbol stands in a column of its own, a line that wraps begins exactly where the first one does),
+* **a symbol stands the same distance from its text everywhere** (`--ico-gap` between the symbol of a heading, an explanation or a notice and its text - the text of a heading
+  and of the explanation under it begin at the same place),
 * **a line never sits on the label of a field** (a label stands at least 8 px under the line above it),
 * **no block reaches out of the screen** (not even where a wrapper clips it, so that the page itself does not scroll),
 * **the label of a picker (`.tf-field`) has air above it** (at least 10 px: a label that sits on the tiles above reads as theirs - docs/design.md, 4b),
@@ -313,6 +315,42 @@ MEASURE = r"""
     keys.slice(1).forEach(function (k) {
       if (Math.abs(lefts[k] - lefts[keys[0]]) > 1.5) { out.push('the text of an explanation does not hang (a line that wraps begins ' + Math.round(lefts[k] - lefts[keys[0]]) + ' px from where the first one does): "' + name(h) + '"'); }
     });
+  });
+
+  /* a symbol stands the same distance from its text everywhere (docs/design.md, Tokens: --ico-slot and --ico-gap): the symbol of a heading, of an explanation and of a notice, whatever the page.
+     An explanation ABOVE A LIST OF ROWS stands on the grid of the rows instead (--row-gap): its symbol is centred over their symbol chips and its text begins where their titles begin. */
+  var cssvar = function (name, fallback) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || fallback; };
+  var ICO_SLOT = cssvar('--ico-slot', 20), ICO_GAP = cssvar('--ico-gap', 10), ROW_GAP = cssvar('--row-gap', 12);
+  function textLeft(host) {
+    var w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) {
+      if (!n.textContent.trim() || n.parentElement.closest('.sr, .sr-only')) { continue; }
+      var at = n.textContent.search(/\S/), rg = document.createRange();
+      rg.setStart(n, at); rg.setEnd(n, at + 1);
+      var q = rg.getBoundingClientRect();
+      if (q.width > 0) { return q.left; }
+    }
+    return null;
+  }
+  function listBelow(h) {  /* the list of rows the notice stands above: the one right after it, or - for the introduction under the header - the first one of the page */
+    if (!h.matches('.notice')) { return null; }
+    if (h.nextElementSibling && h.nextElementSibling.matches('.fn-list')) { return h.nextElementSibling; }
+    return h.closest('.notice-slot') ? document.querySelector('main .fn-list') : null;
+  }
+  document.querySelectorAll('main h2, main h3, main p.hint, main .notice').forEach(function (h) {
+    if (!vis(h) || h.closest('dialog:not([open]), [hidden], .page-head, .wd, .lm-detail, .lmz-detail')) { return; }
+    var ic = h.matches('.notice') ? (h.querySelector(':scope > svg.ico, :scope > span:first-child > svg.ico')) : h.firstElementChild;
+    if (!ic || !ic.matches('svg.ico') || !vis(ic)) { return; }
+    var tl = textLeft(h), ib = ic.getBoundingClientRect(), hb = h.getBoundingClientRect(), list = listBelow(h), row = list && list.querySelector('.fn-row');
+    if (tl === null || getComputedStyle(h).textAlign === 'center' && h.matches('p.hint')) { return; }
+    var gap = getComputedStyle(ic).position === 'absolute' ? tl - (hb.left + ICO_SLOT) : tl - ib.right;  /* a hanging symbol (an explanation) stands in its slot; the others in front of their text */
+    var want = row ? ROW_GAP : ICO_GAP;
+    if (Math.abs(gap - want) > 1.5) { out.push('a symbol stands ' + Math.round(gap * 10) / 10 + ' px from its text (the design says ' + want + '): "' + name(h) + '" (' + h.tagName.toLowerCase() + '.' + String(h.className).split(' ').slice(0, 2).join('.') + ')'); }
+    var chip = row && row.querySelector('.mi-ic'), title = row && row.querySelector('.fn-t'), lead = title ? textLeft(title) : null;
+    if (chip && lead !== null) {
+      var cb = chip.getBoundingClientRect(), off = (ib.left + ib.right) / 2 - (cb.left + cb.right) / 2;
+      if (Math.abs(off) > 1.5 || Math.abs(tl - lead) > 1.5) { out.push('an explanation above a list does not stand on the grid of its rows (symbol ' + Math.round(off * 10) / 10 + ' px, text ' + Math.round((tl - lead) * 10) / 10 + ' px off): "' + name(h) + '"'); }
+    }
   });
 
   /* a line runs through the WHOLE window (docs/design.md, 4c): a hairline that separates rows or parts of a card, a sub-window or a popup reaches both edges of it - never only as wide as the text */

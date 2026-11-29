@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 from datetime import UTC, datetime
 
-from . import db, status, summary
+from . import db, messages, status, summary
 from . import vin as vin_info
 
 log = logging.getLogger(__name__)
@@ -205,14 +205,15 @@ def moment(value) -> str | None:
     return min(stamp.astimezone(UTC), datetime.now(UTC)).isoformat(timespec="seconds")
 
 
-def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: str | None = None) -> None:
+def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: str | None = None) -> bool:
     """Keep one live value. The time kept with it is WHEN THE CAR REPORTED it: ``at`` when the sender knows it (``measured_at``, or the time Home
     Assistant gives), otherwise the arrival - but a value that is exactly the one already stored is no news (a plugin that sends its remembered
-    values again after a restart of the app does not make the car look as if it had just reported), and a time never goes backwards."""
+    values again after a restart of the app does not make the car look as if it had just reported), and a time never goes backwards. Returns False when
+    the value was NOT kept because the one stored is newer."""
     row = conn.execute("SELECT value, updated FROM live WHERE vehicle_id = ? AND key = ?", (vehicle_id, key)).fetchone()
     before = row["value"] if row else None
     if at is not None and row and row["updated"] and at < row["updated"]:
-        return  # a measurement older than the one we have (a slow plugin, a second source of the same field): the newer value stays
+        return False  # a measurement older than the one we have (a slow plugin, a second source of the same field): the newer value stays
     if row and row["value"] == value and at is None:
         stamp = row["updated"]
     else:
@@ -230,6 +231,7 @@ def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: 
         from . import notify
 
         notify.energy_changed(vehicle_id)  # the low tank / battery message does not wait for the regular check
+    return True
 
 
 def _watch(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after) -> None:
@@ -351,8 +353,56 @@ def _merged_closures(conn: sqlite3.Connection, vehicle_id: int, data: dict, key:
     return merged
 
 
-def _merged_warnings(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> dict[str, str] | None:
-    """Validate ``{"code": "text"|null}`` and merge it into the stored messages. Only the codes sent change; null removes a code."""
+WARNING_KEYS = ("text", "status", "count", "first", "odometer_km", "priority")
+
+
+def _warning_value(code: str, value) -> tuple[str | None, dict]:
+    """One entry of ``warnings``: a text (``null`` removes the code) or an object ``{"text": ..., "status": ..., "count": ..., "first": ..., "odometer_km": ...,
+    "priority": ...}`` - the text and what the car says about the message (the fault memory of a diagnostic tool). Returns the text and the rest."""
+    if value is None or isinstance(value, str):
+        if value is not None and not value.strip():
+            raise ApiError("invalid_value", f"'warnings.{code}' must be a text, an object or null (remove).", 422)
+        return value, {}
+    if not isinstance(value, dict):
+        raise ApiError("invalid_value", f"'warnings.{code}' must be a text, an object or null (remove).", 422)
+    unknown = sorted(set(value) - set(WARNING_KEYS))
+    if unknown:
+        raise ApiError("invalid_value", f"'warnings.{code}' knows {', '.join(WARNING_KEYS)} - not {', '.join(unknown)}.", 422)
+    text = value.get("text")
+    if not (isinstance(text, str) and text.strip()):
+        raise ApiError("invalid_value", f"'warnings.{code}.text' must be a text.", 422)
+    detail: dict = {}
+    if value.get("status") is not None:
+        status_name = messages.ALIASES.get(str(value["status"]).lower())
+        if status_name is None:
+            raise ApiError("invalid_value", f"'warnings.{code}.status' must be one of {', '.join(sorted(messages.ALIASES))}.", 422)
+        detail["status"] = status_name
+    count = value.get("count")
+    if count is not None:
+        if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 99999:
+            raise ApiError("invalid_value", f"'warnings.{code}.count' must be a whole number from 1 to 99999.", 422)
+        detail["count"] = count
+    if value.get("first") not in (None, ""):
+        first = moment(value["first"])
+        if first is None:
+            raise ApiError("invalid_value", f"'warnings.{code}.first' must be a time like 2026-11-20T08:15:00Z.", 422)
+        detail["first"] = first
+    km = value.get("odometer_km")
+    if km is not None:
+        if isinstance(km, bool) or not isinstance(km, int | float) or not 0 <= km <= MAX_ODOMETER_KM:
+            raise ApiError("invalid_value", f"'warnings.{code}.odometer_km' must be a number of kilometres.", 422)
+        detail["odometer_km"] = round(km)
+    priority = value.get("priority")
+    if priority is not None:
+        if isinstance(priority, bool) or priority not in (1, 2, 3):
+            raise ApiError("invalid_value", f"'warnings.{code}.priority' must be 1, 2 or 3.", 422)
+        detail["priority"] = priority
+    return text, detail
+
+
+def _merged_warnings(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> tuple[dict[str, str], dict[str, dict]] | None:
+    """Validate ``{"code": "text" | {...} | null}`` and merge it into the stored messages. Only the codes sent change; null removes a code. Returns the messages that
+    are there now and what the plugin said about the codes it sent."""
     update = data.get("warnings")
     if update is None:
         return None
@@ -360,25 +410,28 @@ def _merged_warnings(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> d
         raise ApiError(
             "invalid_value", '\'warnings\' must be an object like {"tyre_pressure": "Tyre pressure low"} (null removes a code).', 422
         )
-    for code, text in update.items():
+    entries: dict[str, tuple[str | None, dict]] = {}
+    for code, value in update.items():
         if not CLOSURE_NAME.fullmatch(code):
             raise ApiError(
                 "invalid_value",
                 f"'warnings': the code '{code}' must be lower-case letters, digits and _ (up to 32, starting with a letter).",
                 422,
             )
-        if text is not None and not (isinstance(text, str) and text.strip()):
-            raise ApiError("invalid_value", f"'warnings.{code}' must be a text or null (remove).", 422)
+        entries[code] = _warning_value(code, value)
     row = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'warnings'", (vehicle_id,)).fetchone()
     merged = status.parse_warnings(row["value"] if row else None)
-    for code, text in update.items():
+    details: dict[str, dict] = {}
+    for code, (text, detail) in entries.items():
         if text is None:
             merged.pop(code, None)
         else:
             merged[code] = " ".join(text.split())[:MAX_WARNING_TEXT]
+            if detail:
+                details[code] = detail
     if len(merged) > MAX_WARNINGS:
         raise ApiError("invalid_value", f"'warnings' may hold at most {MAX_WARNINGS} codes.", 422)
-    return merged
+    return merged, details
 
 
 def _merged_tyres(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> dict[str, float] | None:
@@ -986,7 +1039,8 @@ def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str) 
     doors = _merged_closures(conn, vehicle_id, data, "doors")
     windows = _merged_closures(conn, vehicle_id, data, "windows")
     lights = _merged_closures(conn, vehicle_id, data, "lights")
-    warnings = _merged_warnings(conn, vehicle_id, data)
+    merged_warnings = _merged_warnings(conn, vehicle_id, data)
+    warnings, warning_details = merged_warnings if merged_warnings is not None else (None, {})
     pos = data.get("position")
     lat = lon = None
     if pos is not None:
@@ -1051,8 +1105,13 @@ def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str) 
             _store(conn, vehicle_id, key, json.dumps(merged, sort_keys=True), at)
             result[key] = "stored"
     if warnings is not None:
-        _store(conn, vehicle_id, "warnings", json.dumps(warnings, sort_keys=True), at)
+        kept = _store(conn, vehicle_id, "warnings", json.dumps(warnings, sort_keys=True), at)
         result["warnings"] = "stored"
+        now_there = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'warnings'", (vehicle_id,)).fetchone()
+        # the history of the messages follows what is stored now; what an OLDER report says besides the texts does not overwrite what a newer one said
+        messages.sync(
+            conn, vehicle_id, status.parse_warnings(now_there["value"] if now_there else None), warning_details if kept else {}, at
+        )
     from . import trips
 
     trips.from_track(conn, vehicle_id)  # also closes a drive when the plugin only reports now and then

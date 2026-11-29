@@ -27,6 +27,12 @@ def test_the_page_asks_to_switch_the_map_on_and_then_shows_the_stage(car):
     client, vid = car
     page = client.get(f"/v/{vid}/map")
     assert page.status_code == 200 and "mapstage" not in page.text and "/settings/system#online" in page.text
+    assert (
+        'class="card empty-state"' in page.text and "switched off in the factory setting" in page.text
+    )  # the empty state of the design: it says WHY it is off (it loads from the internet)
+    assert (
+        'class="button primary" href="/settings/system#online"' in page.text
+    )  # ... and the one way on, under the sentence (centred, like every first action)
     _map_on()
     page = client.get(f"/v/{vid}/map")
     assert 'id="mapstage"' in page.text and "map_full.js" in page.text and 'data-first="google"' in page.text

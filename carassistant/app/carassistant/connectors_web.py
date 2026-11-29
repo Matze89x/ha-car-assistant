@@ -130,6 +130,7 @@ def api_root(request: Request):
             "position-names",
             "refuel-notify",
             "connection",
+            "warning-details",
         ],  # what a plugin can check before it uses it
     }
 

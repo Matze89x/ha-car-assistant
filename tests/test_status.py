@@ -202,12 +202,12 @@ def test_api_doors_windows_locked_merge_and_read_back(api):  # noqa: F811
     assert "doors" in api.get("/api/v1", headers=hdr(token)).json()["fields"]
 
 
-def test_security_page_names_the_open_door_in_its_tile_and_counts_it(client):
+def test_security_page_names_the_open_door_in_its_tile(client):
     vid = create_vehicle(client)
     assert "car-top" not in client.get(f"/v/{slug(vid)}/security").text  # nothing without data: no picture of the car
     seed(vid, doors=json.dumps({"front_left": True, "trunk": False}), locked="unlocked")
     page = client.get(f"/v/{slug(vid)}/security").text
-    assert "Front left door open" in page and "Unlocked" in page and "1 open" in page
+    assert "Front left door open" in page and "Unlocked" in page
     assert "closure-grid" not in page and "zn-card" not in page  # (the car from above shows every door: no second list of them)
     assert "/security" in re.search(r'href="([^"]+/security)" class="tab[^"]*" data-alert="1"', client.get(f"/v/{slug(vid)}").text).group(0)
 
@@ -247,6 +247,7 @@ def test_a_fault_code_stands_under_the_message_of_the_car_a_plain_word_key_does_
     shown = {m["code"]: m["show_code"] for m in status.car_messages(live, lambda key, **kw: key)}
     assert shown == {"P0420": True, "washer_fluid": False}
     assert status.is_fault_code("U0100") and status.is_fault_code("0x1A2B") and not status.is_fault_code("engine_fault")
+    assert not status.is_fault_code("battery_12v") and not status.is_fault_code("tyre 2")  # (a word with a number in it is no code)
 
 
 def test_the_empty_lists_of_the_security_page_are_calm_tiles_and_stand_side_by_side_when_both_are_empty(client):
@@ -273,3 +274,45 @@ def test_the_empty_lists_of_the_security_page_are_calm_tiles_and_stand_side_by_s
     other = client.get(url).text
     assert "sec-pair" not in other and "No messages" in other and other.count("sh-calm") == 1 and "Maintenance &amp; appointments" in other
     assert "Nothing due" not in other
+
+
+def test_the_security_page_says_nothing_twice(client):
+    """The owner: "alles doppelt gemoppelt". No tile that counts the rows below (under the title *Security*), a message of the car is a *Warning* (not "Car" on
+    every row of *Vehicle messages*), what is past says HOW LONG next to its badge (not "overdue" a second time), and the next inspection is named where nothing
+    else is due - once."""
+    vid = create_vehicle(client)
+    url = f"/v/{slug(vid)}/security"
+    seed(
+        vid,
+        doors=json.dumps({"front_left": False}),
+        warnings=json.dumps({"P0420": "Catalyst efficiency below threshold"}),
+        service_due_days="-3",
+    )
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO appointments(vehicle_id, title, due_date, kind) VALUES(?, 'Inspection', '2000-01-01', 'inspection')", (vid,)
+        )
+        conn.execute("INSERT INTO tasks(vehicle_id, title, interval_months, last_date) VALUES(?, 'Oil', 12, '2000-01-01')", (vid,))
+    page = client.get(url).text
+    assert 'class="tiles"' not in page and "Security</span>" not in page.split("</h1>")[1]  # no tile named like the page, no sum
+    assert (
+        ">Car</span>" not in page and ">Permanent</span>" in page
+    )  # a message of the car says what the car says about it (its status) - not "Car" on every one
+    assert ">Overdue</span>" in page  # the service of the car, three days past: the badge says it ...
+    cards = re.findall(
+        r'<article class="rec[^"]*">(.*?)</article>', page, re.S
+    )  # (the cards of the other pages: nothing of the Security page's own making)
+    assert cards and all("overdue" not in re.sub(r"<span class=\"badge[^>]*>.*?</span>", "", card).lower() for card in cards), (
+        cards
+    )  # ... and the words in the card do not
+    assert re.search(r"for \d+ days", page) and re.search(r"\d+ days ago", page)  # they say how long
+    with db.tx() as conn:
+        conn.execute("DELETE FROM tasks WHERE vehicle_id = ?", (vid,))
+        conn.execute("DELETE FROM appointments WHERE vehicle_id = ?", (vid,))
+        conn.execute(
+            "INSERT INTO appointments(vehicle_id, title, due_date, kind) VALUES(?, 'Inspection', '2099-12-18', 'inspection')", (vid,)
+        )
+    calm = client.get(url).text
+    assert (
+        "Nothing due" in calm and "Next inspection: " in calm and calm.count("2099") == 1
+    )  # nothing due: the next inspection is said, once

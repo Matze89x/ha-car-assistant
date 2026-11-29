@@ -82,6 +82,11 @@ def test_what_a_car_has_comes_back_with_it(client):
             "INSERT INTO plugin_usage(vehicle_id, addon_id, method, endpoint, fields, hits, last_seen) VALUES(?, 'sim-plugin', 'POST', '/api/v1/data', 'odometer_km', 4, '2026-02-03T10:00:00')",
             (vid,),
         )
+        conn.execute(
+            "INSERT INTO vehicle_messages(vehicle_id, code, text, first_seen, since, last_seen, cleared_at, occurrences, odometer_km, detail) "
+            "VALUES(?, 'p0420', 'Catalyst efficiency below threshold', '2026-02-01T08:00:00+00:00', '2026-02-03T08:00:00+00:00', '2026-02-03T09:00:00+00:00', NULL, 2, 41200, '{\"status\": \"sporadic\"}')",
+            (vid,),
+        )
         db.set_setting(conn, f"charge.home_price.{vid}", "0.31")
         db.set_setting(conn, f"manual.last.{vid}", "7")
         manifest = addons.parse_package(json.dumps({"id": "sim-plugin", "kind": "plugin", "name": "Sim", "version": "1"}).encode())
@@ -96,7 +101,7 @@ def test_what_a_car_has_comes_back_with_it(client):
         new = conn.execute("SELECT id FROM vehicles WHERE id != ?", (vid,)).fetchone()["id"]
         for table, wanted in (
             ("charge_sessions", 2), ("trip_summaries", 1), ("vehicle_events", 1), ("vehicle_track", 1), ("vehicle_signals", 1),
-            ("signal_state", 1), ("signal_history", 1), ("plugin_usage", 1),
+            ("signal_state", 1), ("signal_history", 1), ("plugin_usage", 1), ("vehicle_messages", 1),
         ):  # fmt: skip
             assert conn.execute(f"SELECT COUNT(*) FROM {table} WHERE vehicle_id = ?", (new,)).fetchone()[0] == wanted, table
         session = conn.execute("SELECT fuel_id FROM charge_sessions WHERE vehicle_id = ? AND ended IS NOT NULL", (new,)).fetchone()
@@ -108,6 +113,15 @@ def test_what_a_car_has_comes_back_with_it(client):
             conn.execute("SELECT fuel_id FROM charge_sessions WHERE vehicle_id = ? AND ended IS NULL", (new,)).fetchone()["fuel_id"] is None
         )
         assert db.get_setting(conn, f"charge.home_price.{new}") == "0.31" and db.get_setting(conn, f"manual.last.{new}") == "7"
+        message = conn.execute("SELECT * FROM vehicle_messages WHERE vehicle_id = ?", (new,)).fetchone()
+        assert (message["code"], message["occurrences"], message["odometer_km"], message["since"], message["cleared_at"]) == (
+            "p0420",
+            2,
+            41200,
+            "2026-02-03T08:00:00+00:00",
+            None,
+        )  # the history of the messages comes back as it was
+        assert json.loads(message["detail"]) == {"status": "sporadic"}
         item = addons.list_for(conn, new)[0]
         delivered = conn.execute("SELECT name, settings_hash FROM addon_deliveries WHERE addon_pk = ?", (item["id"],)).fetchone()
         assert (

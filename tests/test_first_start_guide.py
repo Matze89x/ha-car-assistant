@@ -115,6 +115,106 @@ def test_the_functions_step_has_every_function_on_and_the_three_extras_off_at_th
     assert "/setup/connect" not in client.get("/setup/access").text  # (the extra step is gone: the access step goes back to the functions)
 
 
+def test_every_link_of_the_finish_page_leads_somewhere(client, monkeypatch):
+    """The owner pressed the first first step - *Choose the Home Assistant entities* - and got "not found": the link pointed at an address that does not exist.
+    The finish page is the last thing of the guide, so EVERY link on it is followed here (the Home Assistant plugin is installed first: its link only shows then)."""
+    import re
+    from pathlib import Path
+
+    from carassistant import sources
+
+    monkeypatch.setattr(sources, "BUNDLE", Path(sources.__file__).parent / "stdsource")
+    with db.tx() as conn:
+        db.set_setting(conn, "stdsource.seen", "")
+        sources.seed_bundled(conn)
+    create_vehicle(client, "Finish Car")
+    with db.tx() as conn:
+        conn.execute("DELETE FROM settings WHERE key = 'setup.access_done'")
+    assert (
+        client.post("/setup/functions", data={"on": ["fuel"], "group": ["service", "papers"], "pkg": ["plugin:home-assistant"]}).status_code
+        == 303
+    )
+    page = client.get("/setup/done").text
+    links = re.findall(r'<a class="card" href="([^"]+)"', page)
+    assert len(links) == 5, links  # Home Assistant, odometer, fuel, service, connect
+    assert any(
+        link.endswith("/settings") and "/integrations/" in link for link in links
+    )  # the page of the plugin where its entities are chosen
+    for link in links:
+        target = link.split("#")[0]
+        assert client.get(target).status_code == 200, link
+
+
+def test_what_is_switched_on_is_read_fresh_from_the_source_and_nothing_is_asked_when_nothing_is_switched_on(client, monkeypatch):
+    """The step says an extra "is fetched fresh from the public source on the internet" once it is switched on - and "until then nothing is loaded". So it is: with
+    nothing switched on the internet is not asked at all; with an extra switched on the source is read (its list and the package), and the package comes over the
+    connection, not from the copy that came with the app."""
+    from pathlib import Path
+    from urllib.parse import unquote
+
+    from carassistant import sources
+
+    bundle = Path(sources.__file__).parent / "stdsource"
+    monkeypatch.setattr(sources, "BUNDLE", bundle)
+    with db.tx() as conn:
+        db.set_setting(conn, "stdsource.seen", "")
+        sources.seed_bundled(conn)
+    asked: list[str] = []
+
+    def internet(url, headers, check_host, limit=sources.MAX_FILE):  # (the public repository, played by the copy of the app)
+        asked.append(url)
+        file = bundle / unquote(url.split("/HEAD/", 1)[1])
+        if not file.is_file():
+            raise sources.SourceError("err.src_missing")
+        data = sources.Body(file.read_bytes())
+        data.etag = '"fresh"'
+        return data
+
+    monkeypatch.setattr(sources, "_http", internet)
+    create_vehicle(client, "Fresh Car")
+    with db.tx() as conn:
+        conn.execute("DELETE FROM settings WHERE key = 'setup.access_done'")
+    assert client.post("/setup/functions", data={"on": ["fuel"], "group": ["service", "papers"]}).status_code == 303
+    assert asked == []  # nothing switched on: nothing leaves the app
+    with db.tx() as conn:
+        conn.execute("DELETE FROM settings WHERE key = 'setup.access_done'")
+    r = client.post("/setup/functions", data={"on": ["fuel"], "group": ["service", "papers"], "pkg": ["integration:coding"]})
+    assert r.status_code == 303
+    assert asked and all(url.startswith("https://raw.githubusercontent.com/Matze89x/ha-car-assistant-sources/HEAD/") for url in asked), (
+        asked
+    )
+    assert any(url.endswith("/integrations/coding/plugin.json") for url in asked)  # the package itself came over the connection
+    with db.tx() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM vehicle_addons WHERE addon_id = 'coding'").fetchone()[0] == 1
+
+
+def test_the_guide_goes_on_without_a_connection_with_the_copy_that_came_with_the_app(client, monkeypatch):
+    """No internet: the source cannot be asked, the extra is installed from the copy of the app - the guide never stops for want of a connection."""
+    from pathlib import Path
+
+    from carassistant import sources
+
+    monkeypatch.setattr(sources, "BUNDLE", Path(sources.__file__).parent / "stdsource")
+    with db.tx() as conn:
+        db.set_setting(conn, "stdsource.seen", "")
+        sources.seed_bundled(conn)
+
+    def down(url, headers, check_host, limit=sources.MAX_FILE):
+        raise sources.SourceError("err.src_net")
+
+    monkeypatch.setattr(sources, "_http", down)
+    create_vehicle(client, "Offline Car")
+    with db.tx() as conn:
+        conn.execute("DELETE FROM settings WHERE key = 'setup.access_done'")
+    r = client.post(
+        "/setup/functions", data={"on": ["fuel"], "group": ["service", "papers"], "pkg": ["integration:coding", "integration:additive"]}
+    )
+    assert r.status_code == 303 and r.headers["location"].endswith("/setup/access")  # (no error: it went on)
+    with db.tx() as conn:
+        have = {row["addon_id"] for row in conn.execute("SELECT addon_id FROM vehicle_addons")}
+    assert {"coding", "additive"} <= have
+
+
 def test_the_extras_say_the_same_amount_and_the_explanation_is_short_in_both_languages():
     """The owner: not too long, an equal amount of text for each (also in English)."""
     from carassistant import i18n
@@ -125,7 +225,9 @@ def test_the_extras_say_the_same_amount_and_the_explanation_is_short_in_both_lan
         whom = [t(key) for key in ("conn.ha_for", "conn.cod_for", "conn.add_for")]
         assert max(map(len, what)) - min(map(len, what)) <= 0.25 * max(map(len, what)), (lang, what)
         assert max(map(len, whom)) - min(map(len, whom)) <= 0.25 * max(map(len, whom)), (lang, whom)
-        assert max(map(len, what)) <= 100 and len(t("setup.extras_intro")) <= 60, lang
+        assert max(map(len, what)) <= 100 and len(t("setup.extras_intro")) <= 190, (
+            lang
+        )  # (it says what the extras are and that they come fresh from the internet - and nothing more)
 
 
 def test_the_additive_is_offered_in_german_under_its_own_name_and_not_to_an_electric_car(client, monkeypatch):

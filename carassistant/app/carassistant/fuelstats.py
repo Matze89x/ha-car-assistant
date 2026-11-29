@@ -422,12 +422,13 @@ def kilometres(
     return out
 
 
-def price_series(conn: sqlite3.Connection, vehicle_id: int, since: str = "") -> list[tuple[str, float]]:
-    """Price per litre / kWh of every refuel with a price (oldest first)."""
+def price_series(conn: sqlite3.Connection, vehicle_id: int, since: str = "", kind: str = "main") -> list[tuple[str, float]]:
+    """Price per litre / kWh of every refuel of ONE fuel with a price (oldest first): the gas of a bi-fuel car (``kind`` "second") has a price per unit of its own
+    (a litre of LPG, a kilogram of CNG), so the two never share a line."""
     out = []
     for r in conn.execute(
-        "SELECT date, price_per_unit AS p, price_total AS t, amount AS a FROM fuel WHERE vehicle_id = ? ORDER BY date, odometer_km",
-        (vehicle_id,),
+        "SELECT date, price_per_unit AS p, price_total AS t, amount AS a FROM fuel WHERE vehicle_id = ? AND COALESCE(fuel_kind, 'main') = ? ORDER BY date, odometer_km",
+        (vehicle_id, kind),
     ):
         price = r["p"] if r["p"] else (r["t"] / r["a"] if r["t"] and r["a"] else None)
         if price and r["date"][:10] >= since:

@@ -59,8 +59,9 @@ class Units:
         return None if value is None else value / (KM_TO_MI if self.imperial else 1)
 
     def dist_str(self, km) -> str:
-        """A distance for a sentence: '1,234 mi'."""
-        return f"{round(self.d(km)):,} {self.dist_unit}"
+        """A distance for a sentence in the writing of the language: '1,234 mi' - German '1.234 km'."""
+        text = f"{round(self.d(km)):,}"
+        return f"{text.replace(',', '.') if config.language() == 'de' else text} {self.dist_unit}"
 
     @property
     def speed_unit(self) -> str:

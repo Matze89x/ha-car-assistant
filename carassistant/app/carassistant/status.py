@@ -423,14 +423,17 @@ def car_data(live: Live, t: Translator, base: str = "L") -> list[dict]:
 
 
 def is_fault_code(code: str) -> bool:
-    """A code a mechanic can look up (P0420, U0100, 0x1A2B, E123 ...) has a digit; the plain word a plugin names a message by (``washer_fluid``) says nothing the
-    text does not say."""
-    return any(ch.isdigit() for ch in code)
+    """A code a mechanic can look up (P0420, U0100, 0x1A2B, E123 ...) has a digit and is no phrase; the word a plugin names a message by (``washer_fluid``,
+    ``battery_12v``) says nothing the text does not say."""
+    return any(ch.isdigit() for ch in code) and "_" not in code and " " not in code
 
 
 def car_messages(live: Live, t: Translator) -> list[dict]:
     """What the car itself says needs attention: its messages (warnings) and a service that is due soon or overdue. ``show_code``: the code is one to show with the text."""
-    out = [{"code": code, "text": text, "severity": "overdue", "show_code": is_fault_code(code)} for code, text in warnings(live)]
+    out = [
+        {"code": code, "text": text, "severity": "overdue", "show_code": is_fault_code(code), "kind": "warning"}
+        for code, text in warnings(live)
+    ]
 
     def num(key: str) -> float | None:
         try:
@@ -442,13 +445,15 @@ def car_messages(live: Live, t: Translator) -> list[dict]:
         days, km = num(f"{prefix}_due_days"), num(f"{prefix}_due_km")
         parts, severity = [], None
         if days is not None and days <= 30:
-            parts.append(t("cd.in_days", n=int(days)) if days >= 0 else t("cd.overdue_days", n=int(-days)))
+            parts.append(t("cd.in_days", n=int(days)) if days >= 0 else t("due.since_days", n=int(-days)))
             severity = "overdue" if days < 0 else "soon"
         if km is not None and km <= 1000:
-            parts.append(t("cd.in_km", n=units.of().dist_str(km)) if km >= 0 else t("cd.overdue_km", n=units.of().dist_str(-km)))
+            parts.append(t("cd.in_km", n=units.of().dist_str(km)) if km >= 0 else t("due.since_km", n=units.of().dist_str(-km)))
             severity = "overdue" if km < 0 or severity == "overdue" else "soon"
         if parts:
-            out.append({"code": code, "text": t(label) + ": " + " · ".join(parts), "severity": severity, "show_code": False})
+            out.append(
+                {"code": code, "text": t(label) + ": " + " · ".join(parts), "severity": severity, "show_code": False, "kind": "service"}
+            )
     return out
 
 

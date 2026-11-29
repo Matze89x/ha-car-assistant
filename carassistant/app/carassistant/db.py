@@ -105,6 +105,9 @@ MIGRATIONS: list[str] = [
         encoding="utf-8"
     ),  # the navigation of every car starts in the standard order once: a stored order is dropped (then it is free to change again)
     (SCHEMA_DIR / "migrations_71.sql").read_text(encoding="utf-8"),  # a list loads 10 cards at a time, not 5: a stored 5 becomes 10
+    (SCHEMA_DIR / "migrations_72.sql").read_text(
+        encoding="utf-8"
+    ),  # the messages of the car with their history: since when, how often, at which odometer reading
 ]
 
 

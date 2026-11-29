@@ -1,6 +1,6 @@
 """The empty state of a page that has nothing to show yet but one first thing to do (no car yet): the card of the design book - a symbol, ONE sentence and the main
 button centred under it - and the rules of the design crawl (tools/check_ui.py) hold on it. A fresh installation is the only place it shows. Needs a real browser
-(tools/cdp.py); skipped without one."""
+(tools/cdp.py); skipped without one. The symbol may be the neutral car from the side (``img.es-pic``): the two places of the first car share one macro."""
 
 import json
 import sys
@@ -15,12 +15,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT / "carassistant" / "app"))
 
-PAGES = ("/settings/car",)  # the Car tab of the settings without a car
+PAGES = ("/settings/car", "/vehicles")  # the Car tab of the settings and the page of the vehicles, without a car
 MEASURE = """JSON.stringify((function () {
   var card = document.querySelector('main .card.empty-state');
   if (!card) { return {card: false}; }
   var cr = card.getBoundingClientRect(), mid = function (e) { var r = e.getBoundingClientRect(); return (r.left + r.right) / 2; };
-  var icon = card.querySelector(':scope > .ico'), text = card.querySelector(':scope > p'), btn = card.querySelector('.es-act .button.primary');
+  var icon = card.querySelector(':scope > .ico, :scope > img.es-pic'), text = card.querySelector(':scope > p'), btn = card.querySelector('.es-act .button.primary');
   return {
     card: true, icon: !!icon, text: !!text, button: !!btn,
     ordered: !!(icon && text && btn) && icon.getBoundingClientRect().bottom <= text.getBoundingClientRect().top + 1 && text.getBoundingClientRect().bottom <= btn.getBoundingClientRect().top + 1,

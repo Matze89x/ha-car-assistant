@@ -6,6 +6,9 @@
   --chart-4: #b583ff; /* the fourth colour of the cost charts (the fallback); themes.accent_css() works out the real one from the colour of the design */
   --sp-edge: 14px; /* distance to the screen / sidebar edge (left and right) */
   --sp-col: 14px; /* gap between two columns (list | page) */
+  --ico-slot: 20px; /* the column a bare symbol stands in, in front of a heading, an explanation or a notice ... */
+  --ico-gap: 10px; /* ... and the distance from that column to the text: ONE number for every symbol in front of a text (docs/design.md, Tokens) - the text of a heading and of the explanation under it begin at the same place */
+  --row-pad-x: 10px; --row-chip: 32px; --row-gap: 12px; /* the GRID OF A ROW with a symbol chip (the lists of the guide): padding at the sides, the chip, the distance to the title - an explanation above such a list stands on exactly this grid (docs/design.md) */
   --sp-card: 18px; /* the padding of a card; lines and markings of its rows reach out to its edges by exactly this much (docs/design.md, 4c) */
   --sp-field: 14px; /* air between a field and the next thing under it (another field, or the line of a switch row) - a line never touches a field */
   --sp-top: 18px; /* top edge of the first element of every page */
@@ -274,7 +277,7 @@ dialog.vsw::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter: bl
 
   /* ... and when the page is built in columns (the About page: a grid of two columns inside a wrapper), the first card of EACH column starts on that line too:
      a margin inside a grid cell does not collapse away, so it is taken off here (tools/check_alignment.py measures every page; a test guards it) */
-  .vpage.with-more > main > .page-head + .about-wrap .ab-col > :first-child, .vpage.with-more > main > .page-head + .notice-slot + .about-wrap .ab-col > :first-child { margin-top: 0; }
+  .vpage.with-more > main > .page-head + .about-wrap .ab-col:first-child > :first-child, .vpage.with-more > main > .page-head + .notice-slot + .about-wrap .ab-col:first-child > :first-child { margin-top: 0; }
 
   /* ... and the "More" title on the left sits on exactly the same line */
   .more-pane .mgroup-wrap { margin-top: 0; margin-bottom: var(--sp-block); }
@@ -487,10 +490,17 @@ details.add-card[open] > summary { margin-bottom: 14px; }
 .empty-state p { margin: 10px auto 0; max-width: 380px; line-height: 1.5; }
 .empty-state .es-act { display: flex; justify-content: center; margin-top: 18px; }
 .empty-state .es-act .ico { color: inherit; opacity: 1; }  /* (the dim symbol is for the symbol of the sentence, not for the one in the button) */  /* an empty state that has one first thing to do (no car yet): the main button, centred under the sentence */
+/* NO CAR YET (macro no_car_state): the empty state with the neutral car from the side - the picture a card without a photo shows - above the sentence and the one thing to do; the
+   welcome line of a page with room for it stands between the picture and the sentence */
+.empty-state.es-car { display: flex; flex-direction: column; align-items: center; padding-block: 24px 28px; }
+.es-pic { display: block; width: min(100%, 300px); height: auto; margin: 0 auto 4px; object-fit: contain; filter: drop-shadow(0 10px 10px rgba(0,0,0,.45)); }
+.empty-state.es-car h2 { margin: 8px 0 0; justify-content: center; text-align: center; color: var(--text); }
+.empty-state.es-car p { margin-top: 8px; }
 
 /* built-in functions of one vehicle */
 .fn-list { display: grid; gap: 8px; margin-top: 10px; }
-.fn-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--r-m); background: rgba(var(--fg-rgb),.04); }
+.fn-row { display: flex; align-items: center; gap: var(--row-gap); padding: 8px var(--row-pad-x); border-radius: var(--r-m); background: rgba(var(--fg-rgb),.04); }
+.fn-row > .mi-ic { width: var(--row-chip); height: var(--row-chip); }
 .fn-row.off .mi-ic { opacity: .5; }
 .fn-t { flex: 1; min-width: 0; font-weight: 600; }
 .fn-t small { margin-top: 2px; }
@@ -576,7 +586,7 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 
 /* page header: a calmer title size on every page; the title can shrink (ellipsis) so the action never gets pushed out */
 .page-head .ph-t { min-width: 0; flex: 1 1 auto; }
-.page-head :is(h1, h2) { font-size: clamp(22px, 6.2vw, 28px); gap: 10px; min-width: 0; }
+.page-head :is(h1, h2) { font-size: clamp(22px, 6.2vw, 28px); gap: var(--ico-gap); min-width: 0; }
 .page-head :is(h1, h2) > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-head .actions { flex: 0 0 auto; }
 @media (min-width: 760px) {
@@ -666,8 +676,8 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
    It always sits in the slot right under the page header (.notice-slot); old .flash markup looks the same and app.js moves it there. */
 .notice-slot { display: grid; gap: 10px; margin: 0 0 var(--sp-block); }
 .notice-slot:empty { display: none; }
-.notice, .flash { display: flex; align-items: flex-start; gap: 12px; box-sizing: border-box; margin: 0; padding: 12px 16px; border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.45; }
-.notice > .ico, .notice > span:first-child > .ico { flex: 0 0 auto; margin-top: 1px; color: var(--accent); }
+.notice, .flash { display: flex; align-items: flex-start; gap: var(--ico-gap); box-sizing: border-box; margin: 0; padding: 12px var(--sp-card); border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.45; }
+.notice > .ico, .notice > span:first-child > .ico { flex: 0 0 auto; width: var(--ico-slot); height: var(--ico-slot); margin-top: 1px; color: var(--accent); }
 .notice > span:last-child { min-width: 0; flex: 1 1 auto; }
 .notice a { text-decoration: underline; }
 .notice.info { color: var(--muted); }
@@ -680,10 +690,16 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 .notice.err .ico { color: var(--overdue); }
 /* An explanation (docs/design.md, 4c): the info symbol - a little larger, in the main colour that was chosen - stands in a column of its own at the left, and the text hangs beside it:
    a line that wraps begins exactly where the first one does (tools/check_ui.py measures it). The symbol is taken out of the line, so the space after it in the markup does not count. */
-p.hint:has(> .ico:first-child) { position: relative; padding-left: 26px; }
+p.hint:has(> .ico:first-child) { position: relative; padding-left: calc(var(--ico-slot) + var(--ico-gap)); }
 p.hint:has(> .ico:first-child):is(.center, .intro-help, .lang-later) { padding-left: 0; }
-p.hint > .ico:first-child { position: absolute; left: 0; top: 2px; width: 17px; height: 17px; color: var(--accent); }
-p.hint:is(.center, .intro-help, .lang-later) > .ico:first-child { position: static; vertical-align: -3px; margin-right: 6px; }  /* (a centred line keeps its symbol in the line) */
+p.hint > .ico:first-child { position: absolute; left: calc((var(--ico-slot) - 17px) / 2); top: 2px; width: 17px; height: 17px; color: var(--accent); }
+p.hint:is(.center, .intro-help, .lang-later) > .ico:first-child { position: static; vertical-align: -3px; margin-right: var(--ico-gap); }  /* (a centred line keeps its symbol in the line) */
+/* AN EXPLANATION ABOVE A LIST OF ROWS stands on the grid of the rows (docs/design.md, "Explanation above a list"): its symbol is centred over their symbol chips and its text begins exactly
+   where their titles begin. The introduction under the header (the notice slot) and an info tile written in the page directly above the list do the same;
+   tools/check_ui.py measures both on every page. */
+.notice-slot:has(~ .fn-list, ~ * .fn-list) .notice, .notice:has(+ .fn-list) { gap: var(--row-gap); padding-inline: calc(var(--row-pad-x) - 1px) var(--sp-card); }
+.notice-slot:has(~ .fn-list, ~ * .fn-list) .notice > .ico, .notice:has(+ .fn-list) > .ico { box-sizing: border-box; width: var(--row-chip); padding-inline: calc((var(--row-chip) - var(--ico-slot)) / 2); }
+.notice:has(+ .fn-list) { margin-bottom: var(--sp-block); }  /* the tile stands --sp-block above its list, like the introduction under the header */
 .notice.fading { transition: opacity .5s ease, transform .5s ease; opacity: 0; transform: translateY(-4px); }
 /* Home has no header and so no slot: its messages are a toast - a tinted tile that floats in at the top and leaves again by itself (a tap sends it away) */
 .toast-host { position: fixed; z-index: 70; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 50%; transform: translateX(-50%); display: grid; gap: 8px; width: min(520px, calc(100vw - 24px)); pointer-events: none; }
@@ -776,7 +792,7 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 .about-links, .about-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .about-links a.badge:hover { border-color: var(--accent); color: var(--text); }
 .brand-mark.big { width: 84px; height: 84px; border-radius: var(--r-l); box-shadow: 0 0 34px rgba(var(--accent-rgb), .28); }
-.about-car h3, .about-made h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 18px; }
+.about-car h3, .about-made h3 { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 8px; font-size: 18px; }
 .about-car h3 small { color: var(--dim); font-weight: 400; }
 .about-row { display: flex; align-items: center; border-top: 1px solid var(--glass-b); }
 .about-row:first-of-type { border-top: 0; }
@@ -863,9 +879,14 @@ dialog.pe { width: min(640px, calc(100% - 20px)); }
 .vpage { overflow-x: hidden; overflow-x: clip; }
 
 /* About page: left-aligned and compact; two columns from a tablet on (the first: the app, the second: what is installed) */
-.about-page { display: grid; gap: 0 var(--sp-col, 16px); grid-template-columns: minmax(0, 1fr); align-items: start; }
+/* ONE column: the two columns are plain blocks one after the other, so the margin under the last card and the one above the next label collapse into ONE distance (28 px, like everywhere - in a
+   grid they added up to 42). TWO columns: the grid, and the first thing of the second column starts on the line of the first thing of the first. */
+.about-page { display: block; }
 .about-wrap { container-type: inline-size; }
-@container (min-width: 760px) { .about-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@container (min-width: 760px) {
+  .about-page { display: grid; gap: 0 var(--sp-col, 16px); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .about-page > .ab-col:last-child > :first-child { margin-top: 0; }
+}
 .about-page .about-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 340px) { .about-page .about-stats { grid-template-columns: minmax(0, 1fr); } }  /* the smallest phones: one column, the figures need room */
 .about-hero { text-align: left; padding: 18px; }
@@ -880,7 +901,6 @@ dialog.pe { width: min(640px, calc(100% - 20px)); }
 .about-row .about-main { flex: 1 1 10em; min-width: 0; }
 .about-credits { justify-items: start; text-align: left; }
 .about-made h3 { justify-content: flex-start; }
-.about-made .hint { margin: 0 0 12px; max-width: none; }
 
 /* video: the boxes are glass again and reach a little into the picture (the picture itself stays at its natural width) */
 .hero-car-wrap.has-video > .hero-chips.float, .hero-car-wrap.has-video > .hb { position: relative; top: 0; z-index: 2; }
@@ -1305,7 +1325,7 @@ dialog.addon-dlg .form-bar { justify-content: flex-end; }  /* the buttons of a p
 .addon-field label.check { display: flex; }
 .addon-help { margin: 6px 0 0; font-size: 12px; }
 .addon-token { padding-top: 14px; border-top: 1px solid var(--glass-b); }
-.addon-token h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 15px; }
+.addon-token h3 { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 4px; font-size: 15px; }
 .addon-token .hint { margin: 0 0 10px; }
 
 /* System settings: tight groups, tools and how-to folded away */
@@ -1447,8 +1467,13 @@ details.add-card-top > summary, details.add-card-top:not([open]) { display: none
 /* a filtered-out entry really disappears */
 
 /* ---- packages as tiles (Plugins / Integrations: Manage, Add, Sources) - like the apps of Home Assistant: icon, name, short text, state */
-.pk-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
-.pk-bar .hint { margin: 0; flex: 1 1 220px; }
+/* A NOTE AND ITS ACTION IN ONE ROW (design book, "Note and action"): the sentence with its symbol at the left, the one button at the right. Too narrow for both, the
+   button drops below the sentence and stays at the RIGHT (a button sits bottom right). .pk-bar is the same row as a bar above a list of packages. */
+.pk-bar, .note-act { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+.pk-bar { margin: 4px 0 10px; }
+.note-act { text-align: left; }
+.pk-bar .hint, .note-act > .hint { margin: 0; flex: 1 1 220px; }
+.pk-bar > :is(.button, button), .note-act > :is(.button, button) { flex: 0 0 auto; margin-left: auto; }
 .pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-col); margin: 8px 0 14px; align-items: stretch; }
 .pk-grid > .card { margin: 0; }
 .pk-grid > .empty-state, .pk-grid > details[open] { grid-column: 1 / -1; }
@@ -1555,7 +1580,7 @@ label.button.pk-btn { position: relative; }
 .ifc-docs { font-size: 14px; line-height: 1.5; white-space: pre-line; }
 
 /* Tyres: recommended pressures per season, last reported pressures */
-.tp-card :is(h2, h3) { display: flex; align-items: center; gap: 8px; margin: 0; }
+.tp-card :is(h2, h3) { display: flex; align-items: center; gap: var(--ico-gap); margin: 0; }
 
 .tp-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .tp-form .form-bar { grid-column: 1 / -1; }
@@ -2352,7 +2377,6 @@ body.is-sorting { cursor: grabbing; -webkit-user-select: none; user-select: none
 /* Back left, the one main action right, one line */
 .step-nav > .button, .step-nav > button { flex: 0 0 auto; }
 .step-nav > button.primary, .step-nav > label.button.primary, .step-nav > a.button.primary { margin-left: auto; }  /* the primary one always bottom right */
-.fn-intro { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; gap: 12px; margin: 0 0 var(--sp-col); padding: 12px 9px; }  /* the columns of a row of the list under it (a card has 1 px of border): the symbol stands where the symbols of the rows stand, the text exactly where their names begin */
 /* the first-start guide (docs/design.md, "First start"): the overview and the finish are pages of cards under the step dots */
 .intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-block); max-width: 760px; margin: 4vh auto 0; }
 .intro h1 { margin: 0; justify-content: center; text-align: center; font-size: 32px; }
@@ -2376,13 +2400,22 @@ body.is-sorting { cursor: grabbing; -webkit-user-select: none; user-select: none
 .intro-do .ico:last-child { color: var(--dim); }
 .intro-help, .lang-later { text-align: center; }
 .conn-who { color: var(--ok); }
+.setup-form .fn-list.one { grid-template-columns: minmax(0, 1fr); }  /* a choice of two: one under the other, also on a wide screen */
+/* One of several ways as a row of the list (docs/design.md, "Choice row"): symbol, name with its one line, the round choice at the RIGHT - like the switch of a function; the chosen row is tinted by the colour of the design */
+.radio { position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; }
+.radio input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.radio > span { display: block; width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(var(--fg-rgb), .38); background: rgba(var(--fg-rgb), .04); transition: border-color .15s, background .15s; }
+.radio input:checked + span { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 36%, transparent 40%); }
+.radio input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.fn-row:has(.radio input:checked) { background: rgba(var(--accent-rgb), .1); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .5); }
+/* the title of a step of the guide shows in full (it wraps instead of ending in dots): there is nothing beside it to make room for */
+.shell.setup .page-head :is(h1, h2) { min-height: 0; }
+.shell.setup .page-head :is(h1, h2) > span { overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.15; }
 .setup-form .fn-list.cols { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 640px) { .setup-form .fn-list.cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }  /* the extras: one under the other on a phone, two side by side from a tablet on */
 @media (max-width: 340px) { .step-nav > a.button:not(.primary) > span { display: none; } }  /* the smallest phones: the back button of a step bar shows its arrow only (it has its name for the screen reader), so that the long word of the main button stays on the same line */
 .intro .step-nav { flex-wrap: wrap; }  /* a phone: the back button and the long one do not fit in a row - they wrap */
 @media (max-width: 640px) { .intro-places, .intro-pr { grid-template-columns: minmax(0, 1fr); } .intro h1 { font-size: 24px; } }
-.fn-intro .mi-info { background: linear-gradient(145deg, rgba(var(--accent-rgb), .9), rgba(var(--accent-rgb), .66)); }  /* the symbol in the main colour that was chosen */
-.fn-intro p { margin: 0; align-self: center; font-size: 15px; color: var(--text); }
 .hero-meta-empty { min-height: 18px; }
 
 /* no model line: the line under the name stays free, so the car keeps its distance from the name (nothing is left free ABOVE the name) */
@@ -2494,7 +2527,7 @@ details.trip[open] .trip-chev { transform: rotate(180deg); }
 
 /* a period with a single card: the card takes the whole row instead of leaving half of it empty */
 .rec-grid > .rec-month + .rec:last-child, .rec-grid > .rec-month + .rec:has(+ .rec-month) { grid-column: 1 / -1; }
-.tp-add-h { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; font-weight: 700; }
+.tp-add-h { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 12px; font-size: 14px; font-weight: 700; }
 .tp-add { margin-bottom: 20px; }
 
 /* air between an opened add panel and the section that follows */
@@ -2633,7 +2666,7 @@ dialog.upd-dlg[data-busy] .vsw-x { opacity: .35; pointer-events: none; }
 }
 
 /* Set-up guide of a plugin: numbered steps on one page */
-.guide-step h2 { display: flex; align-items: center; gap: 12px; }
+.guide-step h2 { display: flex; align-items: center; gap: var(--ico-gap); }
 .gnum { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(var(--fg-rgb), .1); font-size: 15px; font-weight: 700; flex: 0 0 auto; }
 .guide-step.locked { opacity: .55; }
 .guide-text p { margin: 0 0 10px; }
@@ -3183,7 +3216,7 @@ html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head
    content, then the buttons bottom right (.form-bar / .nm-actions). Several of the same kind of thing (cars, seasons) are tabs (.seg-tabs) inside the window. */
 .sub-card { margin-top: var(--sp-sub); padding: var(--sp-sub-pad-y) var(--sp-sub-pad-x); border: 1px solid var(--glass-b); border-radius: var(--r-m); background: rgba(var(--fg-rgb), .03); --bleed: var(--sp-sub-pad-x); }
 .sub-card[hidden] { display: none; }
-.sub-h { display: flex; align-items: center; gap: 8px; margin: 0 0 var(--sp-sub-label); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sub-h { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 var(--sp-sub-label); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .sub-h .ico { flex: none; color: var(--accent); }  /* the symbol in front of the name of every sub-window: always the main colour */
 .sub-h small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
 .sub-card .hint { margin: 6px 0 0; }
@@ -3322,10 +3355,13 @@ ul.plain.cs-list > li { display: grid; grid-template-columns: minmax(0, 1fr) aut
 }
 
 /* About: compact and centred */
-.about-page .about-hero { text-align: center; padding: 16px 16px 14px; }
+/* THE HERO OF THE ABOUT PAGE: the lockup (logo, name, slogan), the sentence and the badges stand ONE distance apart (--sp-col) and the card's own padding is the same all round
+   (--sp-card) - nothing of its own; the logo sits the same distance above the name whether it is the app's own or the person's (tests/test_about_browser.py measures it) */
+.about-page .about-hero { display: flex; flex-direction: column; align-items: center; gap: var(--sp-col); text-align: center; padding: var(--sp-card); }
+.about-page .about-hero > * { margin: 0; }
 .about-page .about-hero .about-id { flex-direction: column; align-items: stretch; width: max-content; max-width: 100%; gap: 6px; margin: 0 auto; }
 .about-page .about-hero .about-id .about-logo { height: auto; }
-.about-page .about-hero .about-tag { margin: 10px auto; max-width: 30em; text-align: center; font-size: 14px; }
+.about-page .about-hero .about-tag { max-width: 30em; text-align: center; font-size: 14px; }
 .about-page .about-links { justify-content: center; }
 .about-page .about-stat { padding: 8px 12px; gap: 10px; }
 .about-page .about-glance { padding: 14px 16px; }
@@ -3412,6 +3448,7 @@ ul.plain.cs-list > li { display: grid; grid-template-columns: minmax(0, 1fr) aut
 .inv-preview { display: block; margin-top: 14px; border-radius: var(--r-m); overflow: hidden; background: var(--glass2); }
 .inv-preview img { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: inherit; }
 .about-page .about-hero .about-id .about-logo { width: 112px; min-width: 0; align-self: center; }
+.about-page .about-hero .about-id > :is(.about-logo, .brand-mark) { align-self: center; margin: 0 0 8px; }  /* 8 px and the 6 px between the parts of the lockup: the logo stands --sp-col (14 px) above the name */
 
 /* THE LOCKUP: name and slogan are ONE unit that scales together. Everything is in em of the name's size (--bl), so the slogan is always half as big,
    as wide as the name (letter spacing worked out from the font), and the gap is the same - in the side bar, on About and on the login page. */
@@ -3607,7 +3644,7 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .guide-opt.pick:has(input[type="radio"]:checked) { border-color: var(--accent); background: rgba(var(--fg-rgb), .06); }
 .guide-opt .pick-h { display: flex; align-items: center; gap: 10px; }
 .guide-opt .pick-h input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); flex: none; }
-.guide-opt.dl h3 { display: flex; align-items: center; gap: 8px; }
+.guide-opt.dl h3 { display: flex; align-items: center; gap: var(--ico-gap); }
 .guide-opt.dl .inline { margin: 0; }
 .guide-set { margin-top: 14px; }
 
@@ -4046,6 +4083,7 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
    with its content (the line sits above a row, so its padding below only counted when something followed). */
 :is(.card, .rec, .tile, .notice, .wd, .ov, .stn-card, .lm-card, .status-banner) :not(:has(~ :not([hidden], template, dialog, script, style))) { margin-bottom: 0; }
 :is(.wd-li, .about-row, .icon-row):not(:has(~ :not([hidden], template, dialog, script, style))) { padding-bottom: 0; }
+.about-row:first-child { padding-top: 0; }  /* ... and the first one starts with its content: nothing above it but the padding of the card (the last row of a list had it, the first one added 12 px) */
 .wd .cd-grid { margin-bottom: -7px; }  /* the last row of the live data: its 7 px of padding below are not space of their own (as specific as the rule above: it must win) */
 .card > .empty-state { padding: 10px 0 6px; }  /* a message inside a card: the card's padding is enough */
 .pkg-more p.pre { white-space: pre-line; }  /* the paragraphs and line breaks of a plugin's docs */
@@ -4137,7 +4175,7 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
 .fi-rows li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 10px var(--bleed); border-top: 1px solid var(--glass-b); }
 .fi-rows li:first-child { border-top: 0; padding-top: 0; }
 .fi-rows span { font-family: "Space Mono", monospace; font-size: 13px; color: var(--muted); }
-.fi-done h2 { display: flex; align-items: center; gap: 12px; }
+.fi-done h2 { display: flex; align-items: center; gap: var(--ico-gap); }
 .fi-done h2 svg { color: var(--ok); }
 @media (max-width: 380px) {  /* beside the button that chooses the file there is room for the cross only */
   .fi-cancel span { display: none; }

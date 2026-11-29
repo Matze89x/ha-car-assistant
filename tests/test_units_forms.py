@@ -13,13 +13,24 @@ def _us(client):
     client.post("/settings/units", data={"units": "us", "currency": "USD"})
 
 
-def test_units_convert_back_and_forth():
+def test_units_convert_back_and_forth(monkeypatch):
+    from carassistant import config
+
+    monkeypatch.setattr(
+        config, "language", lambda: "en"
+    )  # (a distance in a sentence is written the way of the language; no other test's setting counts here)
     us = units.Units("us", "USD")
     assert round(us.from_d(100), 3) == 160.934 and round(us.d(160.934), 1) == 100.0
     assert round(us.from_v(10), 3) == 37.854 and round(us.v(37.854), 2) == 10.0
     assert round(us.from_price_vol(4.0), 4) == round(4.0 * units.L_TO_US_GAL, 4) and round(us.price_vol(us.from_price_vol(4.0)), 4) == 4.0
     assert us.from_v(10, "kWh") == 10 and us.from_price_vol(0.3, "kWh") == 0.3  # only litres change
     assert us.dist_str(1609.344).startswith("1,000 mi")
+    metric = units.Units("metric", "EUR")
+    assert metric.dist_str(1234567) == "1,234,567 km"
+    monkeypatch.setattr(config, "language", lambda: "de")
+    assert metric.dist_str(1234567) == "1.234.567 km" and us.dist_str(1609.344).startswith(
+        "1.000 mi"
+    )  # German: the point groups the thousands
 
 
 def test_a_fill_up_typed_in_miles_and_gallons_is_stored_in_km_and_litres(client):

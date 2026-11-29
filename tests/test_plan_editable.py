@@ -444,3 +444,23 @@ def test_the_overview_of_the_plan_page_is_a_ring_and_says_before_or_after_the_re
     page = client.get(f"/v/{slug}/m/plan-edit").text
     assert "After the refuel" in page and 'class="pl-q-btns"' in page and "Before the refuel" not in page
     assert '<div class="pl-ring-c"><b>2</b>' in page and "pl-r-done" in page
+
+
+def test_a_refuel_of_the_second_fuel_does_not_move_a_plan_on_and_asks_nothing(client):
+    """A bi-fuel car (petrol and LPG): the additive goes into the petrol tank. A gas refuel is no step of the plan - it neither moves it on nor asks "was it added?"."""
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)  # the first look: the count starts now
+    assert _save(vid)  # the round: a plain refuel, Alpha, a plain refuel, Beta
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicles SET fuel2_type = 'lpg' WHERE id = ?", (vid,))
+        for day, km in ((_the_future(1), 1200), (_the_future(2), 1500)):
+            conn.execute(
+                "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, full_tank, fuel_kind) VALUES(?,?,?,?,1,'second')",
+                (vid, day, km, 30),
+            )
+    gas = _status(vid)
+    assert gas["plan"]["current"] == 0 and gas["plan"]["ask"] is None and gas["plan"]["hist"] == []  # two gas refuels: nothing happened
+    _refuel(vid, _the_future(3), 1800)  # a PETROL refuel is a step
+    petrol = _status(vid)
+    assert petrol["plan"]["current"] == 1 and len(petrol["plan"]["hist"]) == 1 and petrol["plan"]["hist"][0]["odometer"] == 1800
