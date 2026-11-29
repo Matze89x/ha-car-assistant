@@ -92,6 +92,7 @@
         <div><dt>{{ _('f.next_due') }}</dt><dd>{% if ex.due.due_date or ex.due.due_km %}{% if ex.due.due_date %}{{ fdate(ex.due.due_date.isoformat()) }}{% endif %}{% if ex.due.due_km %} · {{ fnum(units.d(ex.due.due_km)) }} {{ units.dist_unit }}{% endif %}{% else %}–{% endif %}</dd></div>
       {% endif %}
     </dl>
+    {% if 'notes' in r.keys() and r['notes'] %}<p class="rec-note">{{ icon('card-text-outline', 15) }}<span>{{ r['notes'] }}</span></p>{% endif %}  {# the notes are written out under the facts - they used to be in the edit form only #}
     <div class="rec-actions md-acts">
       {% if entity.key == 'tasks' %}<form method="post" action="{{ vurl }}/{{ r['id'] }}/done" class="inline"><button class="small">{{ _('tasks.done') }}</button></form>{% endif %}
       {% if entity.key == 'trips' %}<a class="button small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}">{{ _('btn.view') }}</a>{% endif %}

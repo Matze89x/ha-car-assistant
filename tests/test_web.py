@@ -1423,3 +1423,15 @@ def test_a_tiny_document_is_shown_in_bytes_not_as_zero_kilobytes(client):
     client.post(f"{base}/docs", files={"file": ("note.txt", b"x" * 120, "text/plain")})
     page = client.get(f"{base}/docs").text
     assert "120 B" in page and "0 KB" not in page
+
+
+def test_the_notes_of_a_service_entry_and_a_modification_are_written_out_in_the_list(client):
+    vid = create_vehicle(client)
+    base = f"/v/{slug(vid)}"
+    client.post(f"{base}/e/service", data={"date": "2026-03-04", "title": "Oil change", "notes": "Used 5W-30\nbig filter next time"})
+    client.post(f"{base}/e/mods", data={"date": "2026-03-05", "title": "Roof rails", "notes": "Fitted by hand"})
+    client.post(f"{base}/e/service", data={"date": "2026-03-06", "title": "Wipers"})  # no notes: no empty line
+    page = client.get(f"{base}/e/service").text
+    assert 'class="rec-note"' in page and "Used 5W-30\nbig filter next time" in page and page.count('class="rec-note"') == 1
+    assert "Fitted by hand" in client.get(f"{base}/e/mods").text
+    assert "<script" not in client.get(f"{base}/e/service").text.split('class="rec-note"')[1].split("</p>")[0]  # (typed text is escaped)

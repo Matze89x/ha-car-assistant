@@ -2357,7 +2357,7 @@ details.trip[open] .trip-chev { transform: rotate(180deg); }
 .rec-tap { cursor: pointer; }
 .rec-tap.editing { cursor: default; }
 .rec-inline { display: none; margin-top: auto; }
-.rec.editing > .rec-top, .rec.editing > .rec-facts, .rec.editing > .rec-actions, .rec.editing > .ap-top, .rec.editing > .ap-notes { display: none; }
+.rec.editing > .rec-top, .rec.editing > .rec-facts, .rec.editing > .rec-note, .rec.editing > .rec-actions, .rec.editing > .ap-top, .rec.editing > .ap-notes { display: none; }
 .rec.editing > .rec-inline { display: block; }
 .rec-inline .form-bar { justify-content: flex-end; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--glass-b); }
 .rec-inline .form-bar .primary { order: 3; }
@@ -3196,6 +3196,9 @@ ul.plain.cs-list > li { display: grid; grid-template-columns: minmax(0, 1fr) aut
 .ap-kind { font-size: 12px; color: var(--muted); }
 .ap-side { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
 .ap-notes { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.rec-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; color: var(--muted); }  /* the notes of a record, written out: the symbol, then the text as it was typed (line breaks kept) */
+.rec-note .ico { flex: 0 0 auto; margin-top: 2px; color: var(--dim); }
+.rec-note span { min-width: 0; white-space: pre-line; overflow-wrap: anywhere; }
 @media (max-width: 520px) {
   .ap-top { flex-wrap: wrap; row-gap: 6px; }
   .ap-date { order: 1; min-width: 0; }
