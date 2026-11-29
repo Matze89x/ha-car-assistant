@@ -8,7 +8,7 @@
     </label>
 {% endmacro %}
 {% block content %}
-{{ steps(3) }}
+{{ steps(4) }}
 {{ page_head('puzzle', _('setup.fn_title'), vehicle.name) }}
 <div class="card fn-intro">{{ icon('info', 20) }}<p>{{ _('setup.fn_intro') }}</p></div>
 <form method="post" action="{{ base }}/setup/functions" class="setup-form">

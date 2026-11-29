@@ -487,7 +487,7 @@ def test_first_start_asks_for_the_language(env, client):
     assert r.status_code == 303 and r.headers["location"].endswith("/setup/language")
     page = client.get("/setup/language").text
     assert "English" in page and "Deutsch" in page
-    assert client.post("/setup/language", data={"language": "de"}).headers["location"].endswith("/")
+    assert client.post("/setup/language", data={"language": "de"}).headers["location"].endswith("/setup/welcome")  # step 2: the overview
     assert "Willkommen" in client.get("/").text  # German UI after choosing German
     assert client.post("/setup/language", data={"language": "xx"}).headers["location"].endswith("err.choice")
 

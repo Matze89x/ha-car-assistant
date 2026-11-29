@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 DEFAULT_CYCLE = (("parked", 3), ("enter", 1), ("start", 1), ("drive", 8), ("stop", 1), ("leave", 1))
 PHASES = {p for p, _ in DEFAULT_CYCLE}
 CLOSURES = {
-    "doors": ["front_right", "rear_left", "rear_right", "trunk"],
+    "doors": ["front_right", "rear_left", "rear_right", "trunk", "hood"],
     "windows": ["front_left", "front_right", "rear_left", "rear_right"],
 }
 _state: dict[int, dict] = {}

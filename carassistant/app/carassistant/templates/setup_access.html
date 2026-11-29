@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, steps, step_nav with context %}
 {% block content %}
-{{ steps(4) }}
+{{ steps(5) }}
 {{ page_head('shield', _('setup.title')) }}
 <p class="hint">{{ icon('info', 14) }} {{ _('setup.intro') }}</p>
 <form method="post" action="{{ base }}/setup/access" class="setup-form">

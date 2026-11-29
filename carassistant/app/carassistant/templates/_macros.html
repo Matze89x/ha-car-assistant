@@ -212,7 +212,7 @@
 <div class="step-nav">{% if back %}<a class="button" href="{{ base }}{{ back }}">{{ icon('chevron-left', 18) }}<span>{{ _('btn.back') }}</span></a>{% endif %}<button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}><span>{{ label }}</span>{{ icon(next_icon, 18) }}</button></div>
 {%- endmacro %}
 
-{% macro steps(n, total=4) -%}
+{% macro steps(n, total=5) -%}
 <nav class="steps" aria-label="{{ _('setup.step', n=n, total=total) }}">{% for i in range(1, total + 1) %}<i class="{{ 'on' if i == n else ('done' if i < n else '') }}"></i>{% endfor %}<span>{{ _('setup.step', n=n, total=total) }}</span></nav>
 {%- endmacro %}
 

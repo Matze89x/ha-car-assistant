@@ -95,6 +95,8 @@ DESKTOP = (
 MOBILE = (
     ("mobile-dashboard", f"/v/{DIESEL}", 500, 844),
     ("mobile-fuel", f"/v/{DIESEL}/e/fuel", 500, 844),
+    ("mobile-welcome", "/setup/welcome", 500, 1700),  # step 2 of the first start: the six places
+    ("mobile-start-done", f"/setup/done?next=/v/{DIESEL}", 500, 1100),  # the finish of the first start: the first steps
     ("mobile-trips", f"/v/{DIESEL}/e/trips", 500, 1500),
     ("mobile-trip-map", f"/v/{DIESEL}/e/trips?open=1", 500, 2400, (300, 1500)),
     ("mobile-tires", f"/v/{DIESEL}/e/tires", 500, 1100),

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 import time
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from fastapi import Request
 from fastapi.concurrency import run_in_threadpool
@@ -310,7 +310,7 @@ async def setup_access_submit(request: Request):
             except accounts.AccountError as exc:
                 return go(request, f"/setup/access?next={nxt}", exc.key)
         db.set_setting(conn, SETUP_KEY, "1")
-    return go(request, nxt, "acct_created" if choice == "external" else "setup_done")
+    return go(request, f"/setup/done?next={quote(nxt, safe='')}")  # the finish of the guide: all set, and the first steps
 
 
 # ------------------------------------------------------------------ account management (Settings)

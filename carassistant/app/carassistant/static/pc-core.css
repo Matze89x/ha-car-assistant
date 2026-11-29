@@ -2064,7 +2064,8 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .sh-foot b { color: var(--text); font-weight: 600; }
 .car-top { display: block; width: 64px; height: auto; }
 .ct-wheel { fill: rgba(var(--fg-rgb), .22); }
-.ct-body { fill: rgba(var(--fg-rgb), .1); stroke: rgba(var(--fg-rgb), .35); stroke-width: 1.5; }
+.ct-body { fill: rgba(var(--fg-rgb), .1); stroke: rgba(var(--fg-rgb), .4); stroke-width: 1.5; stroke-linejoin: miter; }
+.ct-light { fill: rgba(var(--fg-rgb), .3); }
 .ct-glass { fill: rgba(var(--fg-rgb), .16); }
 .ct-roof { fill: rgba(var(--fg-rgb), .07); stroke: rgba(var(--fg-rgb), .2); stroke-width: 1; }
 .ct-mirror { fill: rgba(var(--fg-rgb), .3); }
@@ -2346,6 +2347,31 @@ body.is-sorting { cursor: grabbing; -webkit-user-select: none; user-select: none
 .step-nav > .button, .step-nav > button { flex: 0 0 auto; }
 .step-nav > button.primary, .step-nav > label.button.primary { margin-left: auto; }
 .fn-intro { display: flex; align-items: center; gap: 12px; margin: 0 0 var(--sp-col); padding: 14px 16px; }
+/* the first-start guide (docs/design.md, "First start"): the overview and the finish are pages of cards under the step dots */
+.intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-block); max-width: 760px; margin: 4vh auto 0; }
+.intro h1 { margin: 0; justify-content: center; text-align: center; font-size: 32px; }
+.intro-lead { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.55; text-align: center; }
+.intro-places { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-col); margin: 0; padding: 0; list-style: none; }
+.intro-place { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 2px 14px; margin: 0; padding: 14px 16px; }
+.intro-t { display: grid; gap: 2px; min-width: 0; }
+.intro-place b { font-size: 16px; }
+.intro-place p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.intro-pr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-col); }
+.intro-pr > div { display: grid; gap: 4px; align-content: start; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); }
+.intro-pr .ico { color: var(--accent); }
+.intro-pr b { font-size: 14px; }
+.intro-pr p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.intro-ok { display: grid; place-items: center; width: 72px; height: 72px; margin: 0 auto; border-radius: 50%; background: rgba(var(--ok-rgb), .16); color: var(--ok); }
+.intro-do { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.intro-do a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; margin: 0; padding: 14px 16px; color: inherit; text-decoration: none; }
+.intro-do a:hover { background: rgba(var(--fg-rgb), .07); }
+.intro-do b { display: block; font-size: 16px; }
+.intro-do small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+.intro-do .ico:last-child { color: var(--dim); }
+.intro-help, .lang-later { text-align: center; }
+.intro .step-nav { flex-wrap: wrap; }  /* a phone: the back button and the long one do not fit in a row - they wrap */
+.intro .step-nav.solo { justify-content: center; }
+@media (max-width: 640px) { .intro-places, .intro-pr { grid-template-columns: minmax(0, 1fr); } .intro h1 { font-size: 24px; } }
 .fn-intro .ico { flex: 0 0 auto; color: var(--accent); }
 .fn-intro p { margin: 0; font-size: 15px; color: var(--text); }
 .hero-meta-empty { min-height: 18px; }

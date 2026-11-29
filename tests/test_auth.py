@@ -81,7 +81,7 @@ def test_setup_wizard_after_first_car(ing):
     r = ing.post("/vehicles", data={"name": "Car"})
     assert r.headers["location"] == "/setup/functions"  # step 3: which fixed integrations does the car need
     page = ing.get("/setup/functions").text
-    assert "Step 3 of 4" in page and 'action="/setup/functions"' in page and "Integrations" in page
+    assert "Step 4 of 5" in page and 'action="/setup/functions"' in page and "Integrations" in page
     r = ing.post("/setup/functions", data={"on": ["service", "fuel"]})  # everything else is switched off for this car
     assert r.headers["location"] == "/setup/access"
     from carassistant import db, modules
@@ -91,7 +91,11 @@ def test_setup_wizard_after_first_car(ing):
     assert "trips" in off and "service" not in off and "fuel" not in off
     assert ing.get(r.headers["location"]).status_code == 200
     r2 = ing.post("/setup/access", data={"choice": "local", "next": "/v/1"})
-    assert r2.status_code == 303 and r2.headers["location"].startswith("/v/")
+    assert (
+        r2.status_code == 303 and r2.headers["location"].startswith("/setup/done?next=") and "%2Fv%2F1" in r2.headers["location"]
+    )  # the finish of the guide
+    done = ing.get(r2.headers["location"]).text
+    assert "All set" in done and 'href="/v/1"' in done  # ... and its button leads on to where the guide was going
 
 
 def test_setup_wizard_creates_account(ing, ext):

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, steps with context %}
+{# The finish of the first-start guide: all set, and the first steps worth taking (only the ones whose function is on for the car). #}
+{% block content %}
+<div class="intro">
+  <span class="intro-ok">{{ icon('check', 34) }}</span>
+  <h1>{{ _('done.title') }}</h1>
+  <p class="intro-lead">{% if vehicle %}{{ _('done.lead', car=vehicle['name']) }}{% else %}{{ _('done.lead_plain') }}{% endif %}</p>
+  {% if vehicle %}{% set car = base ~ '/v/' ~ vehicle['slug'] %}
+  <ul class="intro-do">
+    <li><a class="card" href="{{ car }}"><span class="mi-ic c1">{{ icon('speedometer', 20) }}</span><span><b>{{ _('done.odometer') }}</b><small>{{ _('done.odometer_t') }}</small></span>{{ icon('chevron', 18) }}</a></li>
+    {% if 'fuel' not in off %}<li><a class="card" href="{{ car }}/e/fuel#fuel-add"><span class="mi-ic c6">{{ icon('gas-station', 20) }}</span><span><b>{{ _('done.fuel') }}</b><small>{{ _('done.fuel_t') }}</small></span>{{ icon('chevron', 18) }}</a></li>{% endif %}
+    {% if 'service' not in off %}<li><a class="card" href="{{ car }}/e/service"><span class="mi-ic c4">{{ icon('toolbox', 20) }}</span><span><b>{{ _('done.service') }}</b><small>{{ _('done.service_t') }}</small></span>{{ icon('chevron', 18) }}</a></li>{% endif %}
+    <li><a class="card" href="{{ car }}/plugins"><span class="mi-ic c3">{{ icon('plug', 20) }}</span><span><b>{{ _('done.connect') }}</b><small>{{ _('done.connect_t') }}</small></span>{{ icon('chevron', 18) }}</a></li>
+  </ul>
+  {% endif %}
+  <div class="step-nav solo"><a class="button primary" href="{{ base }}{{ next }}"><span>{{ _('done.open') }}</span>{{ icon('chevron', 18) }}</a></div>
+  <p class="hint intro-help">{{ icon('info', 14) }} {{ _('done.help') }}</p>
+</div>
+{% endblock %}

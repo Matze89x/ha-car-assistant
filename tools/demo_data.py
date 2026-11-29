@@ -365,6 +365,7 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
                 "rear_left": False,
                 "rear_right": electric,
                 "trunk": not electric,
+                "hood": False,
             }
         ),
     )

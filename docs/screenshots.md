@@ -186,11 +186,13 @@ The settings page of a plugin ends with two cards. **Log:** *Show the log* is th
 
 ![The widget on Home with the open question](screenshots/en/additive-widget.png)
 
-## First start: what does this car need?
+## First start: the introduction
 
-The third step of the first start. Every function has a one-line explanation, the recommended ones are on and the rest is one switch away. Take one function or all of them: you can change it any time under *More → Integrations*, and a function you switch off is only hidden - your entries stay.
+Five steps show you around. **Step 2** is the overview of the six places and three promises; **step 4** asks what you want to use: every function has a one-line explanation, the recommended ones are on and the rest is one switch away - take one function or all of them, change it any time under *More → Integrations*, a function you switch off is only hidden. A **finish** then offers the first steps.
 
-<img src="screenshots/en/mobile-functions.png" alt="First start: what does this car need?" width="260">
+| Overview | What do you want to use? | All set |
+|---|---|---|
+| <img src="screenshots/en/mobile-welcome.png" alt="First start: the overview" width="220"> | <img src="screenshots/en/mobile-functions.png" alt="First start: what do you want to use?" width="220"> | <img src="screenshots/en/mobile-start-done.png" alt="First start: all set" width="220"> |
 
 ## Updating a package
 

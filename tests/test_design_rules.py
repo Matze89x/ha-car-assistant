@@ -4,8 +4,8 @@ import re
 from pathlib import Path
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "carassistant" / "app" / "carassistant" / "templates"
-# pages that deliberately have no page header: Home, the 404 page and the first language page
-NO_HEAD = {"vehicle.html", "error.html", "setup_language.html"}
+# pages that deliberately have no page header: Home, the 404 page and the pages of the first-start guide that stand on their own (language, overview, finish)
+NO_HEAD = {"vehicle.html", "error.html", "setup_language.html", "setup_welcome.html", "setup_done.html"}
 
 
 def _files():

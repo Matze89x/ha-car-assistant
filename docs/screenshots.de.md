@@ -186,11 +186,13 @@ Die Einstellungsseite eines Plugins endet mit zwei Karten. **Protokoll:** *Proto
 
 ![Das Widget auf der Startseite mit der offenen Frage](screenshots/de/additive-widget.png)
 
-## Erster Start: Was braucht dieses Auto?
+## Erster Start: die Einführung
 
-Der dritte Schritt des ersten Starts. Jede Funktion hat eine Erklärung in einem Satz, die empfohlenen sind an und den Rest schaltest du bei Bedarf dazu. Nimm eine Funktion oder alle: Ändern kannst du das jederzeit unter *Weiteres → Integrationen*, und eine ausgeschaltete Funktion wird nur ausgeblendet - deine Einträge bleiben erhalten.
+Fünf Schritte zeigen dir, wie alles zusammenhängt. **Schritt 2** ist der Überblick über die sechs Orte und drei Versprechen; **Schritt 4** fragt, was du nutzen willst: Jede Funktion hat eine Erklärung in einem Satz, die empfohlenen sind an und den Rest schaltest du bei Bedarf dazu – nimm eine Funktion oder alle, ändern kannst du das jederzeit unter *Weiteres → Integrationen*, eine ausgeschaltete Funktion wird nur ausgeblendet. Ein **Abschluss** schlägt dann die ersten Schritte vor.
 
-<img src="screenshots/de/mobile-functions.png" alt="Erster Start: Was braucht dieses Auto?" width="260">
+| Überblick | Was willst du nutzen? | Alles bereit |
+|---|---|---|
+| <img src="screenshots/de/mobile-welcome.png" alt="Erster Start: der Überblick" width="220"> | <img src="screenshots/de/mobile-functions.png" alt="Erster Start: Was willst du nutzen?" width="220"> | <img src="screenshots/de/mobile-start-done.png" alt="Erster Start: Alles bereit" width="220"> |
 
 ## Ein Paket aktualisieren
 

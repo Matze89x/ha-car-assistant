@@ -9,7 +9,7 @@
   <div class="grid">{{ caller() }}</div>
 </details>
 {% endmacro %}
-{% if setup_flow %}{{ steps(2) }}{% endif %}
+{% if setup_flow %}{{ steps(3) }}{% endif %}
 {# the Scan and the Save of the pass: round icons on a phone, with their word on a tablet and the web (docs/design.md, "Page header actions") #}
 {% call page_head('edit' if vehicle else 'plus', _('vd.title') if vehicle else _('vehicle.add')) %}{% if reg_scan_on and not setup_flow %}<button type="button" class="button labelled" data-open="regdlg" aria-haspopup="dialog" title="{{ _('reg.title') }}" aria-label="{{ _('reg.title') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('reg.open') }}</span></button>{% endif %}{% if vehicle %}<button class="button primary labelled" form="vform" title="{{ _('btn.save') }}" aria-label="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>{% endif %}{% endcall %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
@@ -163,7 +163,7 @@
     <label class="wide">{{ _('f.notes') }}<textarea form="vform" name="notes" rows="4">{{ form.get('notes') or '' }}</textarea></label>
   {% endcall %}
 
-  {% if not editing %}{{ step_nav(_('vf.save'), back=('/setup/language' if setup_flow else none), form_id='vform', next_icon=('chevron' if setup_flow else 'check')) }}{% endif %}
+  {% if not editing %}{{ step_nav(_('vf.save'), back=('/setup/welcome' if setup_flow else none), form_id='vform', next_icon=('chevron' if setup_flow else 'check')) }}{% endif %}
 </div>
 
 {% endblock %}

@@ -335,7 +335,22 @@ async def language_choose(request: Request):
     with db.tx() as conn:
         db.set_setting(conn, "language", lang)
         db.set_setting(conn, "setup.language", "1")
-    return RedirectResponse(f"{request.state.base}/", status_code=303)
+    return RedirectResponse(f"{request.state.base}/setup/welcome", status_code=303)  # step 2: how Car Assistant is laid out
+
+
+@app.get("/setup/welcome")
+def setup_welcome_page(request: Request):
+    """Step 2 of the first-start guide: the six places of the bar and three promises, in the language that was just chosen."""
+    return render(request, "setup_welcome.html", tab=None, v=None)
+
+
+@app.get("/setup/done")
+def setup_done_page(request: Request, next: str = "/"):
+    """The finish of the first-start guide: the first steps worth taking for the first car (only functions that are on for it)."""
+    with db.tx() as conn:
+        vehicle = _first_vehicle(conn)
+        off = modules.vehicle_off(conn, vehicle["id"]) if vehicle else set()
+    return render(request, "setup_done.html", vehicle=vehicle, off=off, next=auth_web._safe_next(next), tab=None, v=None)
 
 
 # ------------------------------------------------------------------ settings: factory reset
