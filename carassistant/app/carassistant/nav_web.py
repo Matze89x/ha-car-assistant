@@ -14,6 +14,7 @@ from . import (
     auth_web,
     config,
     db,
+    energy,
     events,
     i18n,
     icons,
@@ -33,6 +34,7 @@ CHIP = {
     "edit": "c1",
     "docs": "c6",
     "manual": "c6",
+    "papers": "c6",  # the Documents group (the manual and the papers)
     "tires": "c2",
     "counters": "c3",
     "appointments": "c6",
@@ -96,7 +98,9 @@ def section_tabs(conn: sqlite3.Connection, vid: int | None, current: str | None,
             "title": t(TAB_TITLE.get(page.key, f"tab.{page.key}")),
             "icon": page.icon,
             "on": page.key == current,
-            **({"fold": True} if i == 0 else {}),  # on a phone only the open tab shows its name
+            **(
+                {"fold": True} if i == 0 and len(pages) >= 3 else {}
+            ),  # three or more tabs: on a phone only the open one shows its name (two always fit)
         }
         for i, page in enumerate(pages)
     ]
@@ -296,6 +300,12 @@ def _first_vehicle(conn: sqlite3.Connection):
     return conn.execute("SELECT * FROM vehicles WHERE archived = 0 ORDER BY id LIMIT 1").fetchone()
 
 
+def _guide_modules() -> list:
+    """The functions the guide offers, in the order everything follows (``modules.DEFAULT_ORDER``): the km counters follow the Trips and the station search is a part
+    of Fuel - neither is a row of its own."""
+    return modules.ordered([m for m in modules.MODULES if m.scope == "vehicle" and not m.core and m.key not in ("counters", "stations")])
+
+
 @app.get("/setup/functions")
 def setup_functions_page(request: Request):
     """Step 4 of the first-start guide: which functions does the first car need? Everything is on; switch off what is not needed. At the very bottom the
@@ -305,10 +315,7 @@ def setup_functions_page(request: Request):
         if vehicle is None:
             return RedirectResponse(f"{request.state.base}/vehicles/new", status_code=303)
         off = modules.vehicle_off(conn, vehicle["id"])
-        by_key = {m.key: m for m in modules.MODULES if m.scope == "vehicle" and not m.core}
-        order = modules.RECOMMENDED + modules.FURTHER  # the ones most people need first, the rest below (all of them on)
-        listed = [by_key[k] for k in order if k in by_key] + [m for k, m in by_key.items() if k not in order]
-        listed = [m for m in listed if m.key != "counters"]  # (the km counters follow the Trips)
+        listed = _guide_modules()
         rows = []
         for entry in modules.chooser(listed):  # the Workshop is ONE row with ONE switch (all or nothing)
             on = entry["m"].key not in off if entry["group"] is None else modules.group_is_on(off, entry["group"])
@@ -327,10 +334,8 @@ async def setup_functions_submit(request: Request):
         vehicle = _first_vehicle(conn)
         if vehicle is None:
             return go(request, "/vehicles/new")
-        for m in modules.MODULES:
-            if (
-                m.scope == "vehicle" and not m.core and m.key not in modules.FOLLOWS and m.key not in modules.GROUP_OF
-            ):  # (what follows another is set with it)
+        for m in _guide_modules():  # (only what the page showed: the km counters follow the Trips, the station search stays as it is)
+            if m.key not in modules.GROUP_OF:
                 modules.set_vehicle_enabled(conn, vehicle["id"], m.key, m.key in keep)
         for name in modules.GROUP_SWITCH:  # a group is on or off as a whole
             modules.set_group_vehicle_enabled(conn, vehicle["id"], name, name in groups)
@@ -343,12 +348,14 @@ async def setup_functions_submit(request: Request):
     return go(request, "/setup/access", failed or None)  # then the last step: who may open Car Assistant
 
 
-# The two extras the guide offers at the bottom of the functions: id -> (kind, what it is, for whom, the tint of its symbol). Both stay OFF until the person
-# turns them on. Any other package of a source is found under More -> Plugins / Integrations.
+# The extras the guide offers at the bottom of the functions: id -> (kind, what it is, for whom, the tint of its symbol, the name in the language of the page - or
+# "" for the name the package gives). All of them stay OFF until the person turns them on. Any other package of a source is found under More -> Plugins / Integrations.
 GUIDE_EXTRAS = {
-    "home-assistant": ("plugin", "conn.ha_t", "conn.ha_for", "c2"),
-    "coding": ("integration", "conn.cod_t", "conn.cod_for", "c3"),
+    "home-assistant": ("plugin", "conn.ha_t", "conn.ha_for", "c2", ""),
+    "coding": ("integration", "conn.cod_t", "conn.cod_for", "c3", ""),
+    "additive": ("integration", "conn.add_t", "conn.add_for", "c6", "conn.add_n"),
 }
+FUEL_ONLY = frozenset({"additive"})  # an electric car has no tank: the guide does not offer these to it
 
 
 def _guide_pending(conn: sqlite3.Connection) -> bool:
@@ -356,11 +363,14 @@ def _guide_pending(conn: sqlite3.Connection) -> bool:
 
 
 def _guide_candidates(conn: sqlite3.Connection, vehicle_id: int) -> list:
-    """The packages the guide offers the first car: those of GUIDE_EXTRAS that its source lists and the car does not have yet."""
+    """The packages the guide offers the first car: those of GUIDE_EXTRAS that its source lists and the car does not have yet (and that suit it: no additive for an
+    electric car)."""
+    car = conn.execute("SELECT fuel_type, energy_mode FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+    electric = car is not None and energy.mode(car) == "charge"
     out = []
     for kind in ("plugin", "integration"):
         for p in sources.available(conn, kind, vehicle_id):
-            if GUIDE_EXTRAS.get(p["pkg_id"], ("",))[0] == kind and not p["installed"]:
+            if GUIDE_EXTRAS.get(p["pkg_id"], ("",))[0] == kind and not p["installed"] and not (electric and p["pkg_id"] in FUEL_ONLY):
                 out.append(p)
     return out
 
@@ -371,6 +381,7 @@ def _guide_extras(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
             "kind": p["kind"],
             "id": p["pkg_id"],
             "name": p["name"],
+            "name_key": GUIDE_EXTRAS[p["pkg_id"]][4],
             "description": p["description"],
             "icon": p["icon"] or "puzzle",
             "text": GUIDE_EXTRAS[p["pkg_id"]][1],

@@ -136,3 +136,35 @@ def test_the_first_start_shows_the_workshop_as_ONE_row_with_one_switch_and_none_
     r = client.post("/setup/functions", data={"group": "service", "on": ["trips"]}, follow_redirects=False)
     with db.tx() as conn:
         assert not WORKSHOP & modules.vehicle_off(conn, vid)  # all four on with the one switch
+
+
+PAPERS = {"manual", "docs"}
+
+
+def test_the_documents_are_one_row_with_one_switch_the_manual_leads(client):
+    """The manual and the documents are ONE integration like the Workshop: one switch in the guide, under Integrations and in the navigation editor, all or nothing."""
+    vid = create_vehicle(client, "Papers Car")
+    base = f"/v/{slug(vid)}"
+    page = client.get(f"{base}/integrations").text
+    editor = page[page.index('id="navigation"') : page.index("</section>", page.index('id="navigation"'))]
+    assert f"{base}/modules-group/papers" in editor and "Documents" in editor
+    assert sum(f'data-key="{key}"' in editor for key in PAPERS) == 1  # ONE entry of the order, not two
+    for key in PAPERS:
+        assert f"/modules/{key}" not in editor  # no switch of its own for a part
+    system = client.get("/integrations").text
+    assert (
+        "integrations/module-group/papers" in system
+        and "integrations/module/manual" not in system
+        and "integrations/module/docs" not in system
+    )
+    assert client.post(f"{base}/modules-group/papers", data={"enabled": "0"}, follow_redirects=False).status_code == 303
+    with db.tx() as conn:
+        assert modules.vehicle_off(conn, vid) >= PAPERS  # all or nothing
+    assert client.get(f"{base}/manual").status_code == 404 and client.get(f"{base}/docs").status_code == 404
+    with db.tx() as conn:
+        modules.set_vehicle_enabled(conn, vid, "docs", True)  # a script switches one of them on: both are on
+        assert not PAPERS & modules.vehicle_off(conn, vid)
+        db.set_setting(
+            conn, f"modules.off.{vid}", "manual"
+        )  # an older version stored only the manual off: the Documents are on while any part is
+        assert not PAPERS & modules.vehicle_off(conn, vid)

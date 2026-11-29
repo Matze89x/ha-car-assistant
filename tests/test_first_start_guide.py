@@ -20,8 +20,9 @@ def test_the_guide_opens_with_a_welcome_and_leads_to_an_overview_of_the_six_plac
     assert r.status_code == 303 and r.headers["location"].endswith("/setup/welcome")  # step 2
     page = client.get("/setup/welcome").text
     assert "Step 2 of 5" in page and "How Car Assistant is laid out" in page
-    for place in ("Dashboard", "Security", "Workshop", "Trips", "Fuel", "More"):
-        assert f"<b>{place}</b>" in page, place  # the six places of the bar, one line each
+    places = ("Dashboard", "Trips", "Security", "Map", "Fuel", "More")  # the six places of the standard bar, in its order
+    assert [page.index(f"<b>{place}</b>") for place in places] == sorted(page.index(f"<b>{place}</b>") for place in places)
+    assert "Workshop" in page  # (More says where the Workshop is)
     assert page.count('class="card intro-place"') == 6
     assert "Everything belongs to one car" in page and "Nothing goes online by itself" in page and "Switch off what you do not need" in page
     assert 'action="/vehicles/new"' in page and 'href="/setup/language"' in page  # on to the car, back to the language
@@ -29,7 +30,7 @@ def test_the_guide_opens_with_a_welcome_and_leads_to_an_overview_of_the_six_plac
     german = client.post("/setup/language", data={"language": "de"})
     assert german.headers["location"].endswith("/setup/welcome")
     de = client.get("/setup/welcome").text
-    assert "Schritt 2 von 5" in de and "So ist Car Assistant aufgebaut" in de and "<b>Werkstatt</b>" in de and "<b>Sicherheit</b>" in de
+    assert "Schritt 2 von 5" in de and "So ist Car Assistant aufgebaut" in de and "<b>Karte</b>" in de and "<b>Sicherheit</b>" in de
     client.post("/setup/language", data={"language": "en"})
 
 
@@ -52,9 +53,9 @@ def test_every_step_of_the_guide_counts_of_five(client):
     assert "Step 5 of 5" in client.get("/setup/access").text
 
 
-def test_the_functions_step_has_every_function_on_and_the_two_extras_off_at_the_very_bottom(client, monkeypatch):
-    """Step 4: every function is on to begin with (switch off what you do not need); at the very bottom, under *Extras*, stand Home Assistant (a plugin)
-    and Coding (an integration) - both OFF; what is turned on is installed for the first car at once."""
+def test_the_functions_step_has_every_function_on_and_the_three_extras_off_at_the_very_bottom(client, monkeypatch):
+    """Step 4: every function is on to begin with (switch off what you do not need); at the very bottom, under *Extras*, stand Home Assistant (a plugin),
+    Coding and the additive (integrations) - all OFF, each with what it is for in a few words; what is turned on is installed for the first car at once."""
     from pathlib import Path
 
     from carassistant import sources
@@ -70,32 +71,89 @@ def test_the_functions_step_has_every_function_on_and_the_two_extras_off_at_the_
         conn.execute("DELETE FROM settings WHERE key = 'setup.access_done'")  # the guide is still going on
     text = client.get("/setup/functions").text
     assert "Step 4 of 5" in text and "Everything is on to begin with" in text
-    assert 'value="tires" checked' in text and 'value="manual" checked' in text  # every function is on
+    assert 'name="on" value="tires" checked' in text and 'name="group" value="service" checked' in text  # every function is on ...
+    assert (
+        'name="group" value="papers" checked' in text and 'value="manual"' not in text
+    )  # ... the Documents (the manual with them) are ONE row
     extras = text[text.index(">Extras<") :]
     assert text.index('value="tires"') < text.index(">Extras<")  # the extras stand at the very bottom, under the functions
-    for name in ("Home Assistant", "Coding"):
+    for name in ("Home Assistant", "Coding", "Additive"):
         assert name in extras, name
-    assert "Additive" not in text  # (it is found under More -> Integrations)
-    assert "Home Assistant" in extras and "quite simply" in extras  # what it does, in a few words
-    assert "For you if your car, a tracker or a wallbox is already in Home Assistant." in extras
-    assert 'name="pkg" value="plugin:home-assistant"' in extras and 'name="pkg" value="integration:coding"' in extras
-    assert 'value="plugin:home-assistant" checked' not in extras and 'value="integration:coding" checked' not in extras  # both OFF
+    assert "Home Assistant" in extras and "simply" in extras  # what it does, in a few words: entities come in simply
+    assert "For you if your car is already in Home Assistant." in extras
+    assert (
+        "Plans which refuel gets which additive" in extras and "For you if you put additive in your tank." in extras
+    )  # the additive says what it is for
+    for pkg in ("plugin:home-assistant", "integration:coding", "integration:additive"):
+        assert f'name="pkg" value="{pkg}"' in extras, pkg
+        assert f'value="{pkg}" checked' not in extras, pkg  # all OFF
+    assert "Additive" not in text[: text.index(">Extras<")]  # (not among the functions: it is an extra)
     assert 'id="tabbar"' not in text  # a page of the guide: no navigation
     r = client.post(
         "/setup/functions",
-        data={"on": ["service", "fuel"], "pkg": ["integration:coding", "plugin:nonsense", "integration:home-assistant"]},
+        data={
+            "on": ["service", "fuel"],
+            "pkg": ["integration:coding", "plugin:nonsense", "integration:home-assistant", "integration:additive"],
+        },
         follow_redirects=False,
     )
     assert r.status_code == 303 and r.headers["location"].endswith("/setup/access")
     with db.tx() as conn:
         have = {row["addon_id"] for row in conn.execute("SELECT addon_id FROM vehicle_addons WHERE vehicle_id = ?", (vid,))}
-    assert (
-        "coding" in have and "home-assistant" not in have
-    )  # only what was turned on - and only what the guide offered (the wrong kind is refused)
+    assert {
+        "coding",
+        "additive",
+    } <= have and "home-assistant" not in have  # only what was turned on - and only what the guide offered (the wrong kind is refused)
     again = client.get("/setup/functions").text
-    assert 'value="integration:coding"' not in again  # what the car has is not offered again
+    assert (
+        'value="integration:coding"' not in again and 'value="integration:additive"' not in again
+    )  # what the car has is not offered again
     assert "Choose the Home Assistant entities" not in client.get("/setup/done").text
     r = client.post("/setup/functions", data={"on": ["service"], "pkg": ["plugin:home-assistant"]}, follow_redirects=False)
     assert r.status_code == 303
     assert "Choose the Home Assistant entities" in client.get("/setup/done").text  # the finish says what to do next with it
     assert "/setup/connect" not in client.get("/setup/access").text  # (the extra step is gone: the access step goes back to the functions)
+
+
+def test_the_extras_say_the_same_amount_and_the_explanation_is_short_in_both_languages():
+    """The owner: not too long, an equal amount of text for each (also in English)."""
+    from carassistant import i18n
+
+    for lang in ("en", "de"):
+        t = i18n.translator(lang)
+        what = [t(key) for key in ("conn.ha_t", "conn.cod_t", "conn.add_t")]
+        whom = [t(key) for key in ("conn.ha_for", "conn.cod_for", "conn.add_for")]
+        assert max(map(len, what)) - min(map(len, what)) <= 0.25 * max(map(len, what)), (lang, what)
+        assert max(map(len, whom)) - min(map(len, whom)) <= 0.25 * max(map(len, whom)), (lang, whom)
+        assert max(map(len, what)) <= 100 and len(t("setup.extras_intro")) <= 60, lang
+
+
+def test_the_additive_is_offered_in_german_under_its_own_name_and_not_to_an_electric_car(client, monkeypatch):
+    """The additive is an extra of the introduction like the other two: its German name (Additivzusatz) and its explanation stand there; an electric car has no tank,
+    so the guide does not offer it - the other two stay."""
+    from pathlib import Path
+
+    from carassistant import sources
+
+    monkeypatch.setattr(sources, "BUNDLE", Path(sources.__file__).parent / "stdsource")
+    with db.tx() as conn:
+        db.set_setting(conn, "stdsource.seen", "")
+        sources.seed_bundled(conn)
+    create_vehicle(client, "Tank Car")
+    with db.tx() as conn:
+        conn.execute("DELETE FROM settings WHERE key = 'setup.access_done'")
+    client.post("/setup/language", data={"language": "de"})
+    de = client.get("/setup/functions").text
+    extras = de[de.index(">Extras<") :]
+    assert (
+        "Additivzusatz" in extras
+        and "Plant, welche Tankung welches Additiv bekommt" in extras
+        and "Für dich, wenn du Additiv in den Tank gibst." in extras
+    )
+    assert 'value="integration:additive"' in extras and 'value="integration:additive" checked' not in extras
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicles SET fuel_type = 'electric', energy_mode = 'charge'")
+    electric = client.get("/setup/functions").text
+    assert 'value="integration:additive"' not in electric  # no tank, no additive
+    assert 'value="plugin:home-assistant"' in electric and 'value="integration:coding"' in electric
+    client.post("/setup/language", data={"language": "en"})

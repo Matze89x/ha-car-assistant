@@ -70,9 +70,9 @@ def test_the_main_button_of_every_guide_step_sits_bottom_right_and_nothing_runs_
         assert got["overflow"] <= 1, (page, "reaches out of the screen by", got["overflow"], "px")
         if (
             page == "/setup/functions"
-        ):  # the two extras (Home Assistant, Coding) at the very bottom: side by side from a tablet on, one under the other on a phone
-            assert len(got["extras"]) == 2, got["extras"]
-            (left_a, top_a), (left_b, top_b) = got["extras"]
+        ):  # the three extras (Home Assistant, Coding, the additive) at the very bottom: two side by side from a tablet on, one under the other on a phone
+            assert len(got["extras"]) == 3, got["extras"]
+            (left_a, top_a), (left_b, top_b) = got["extras"][:2]
             assert (abs(top_a - top_b) <= 1 and left_b > left_a) == (width >= 640), (width, got["extras"])
         for bar in got["bars"]:
             assert bar["main"], (page, "the step bar has no main button")

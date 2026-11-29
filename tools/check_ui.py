@@ -12,6 +12,8 @@
 * **blocks one under the other stand a distance the design knows** (`--sp-col` 14, `--sp-head` 16 or `--sp-block` 20 - never an 18 or a 22 written by hand) and
   **a message card stands `--sp-block` from the block under it** (the same as the notice tile above it),
 * **sub-windows one under the other stand `--sp-sub` apart and are padded by the tokens** (docs/design.md, 4c: spacing is measured),
+* **an explanation hangs** (the info symbol stands in a column of its own, a line that wraps begins exactly where the first one does),
+* **a line never sits on the label of a field** (a label stands at least 8 px under the line above it),
 * **no block reaches out of the screen** (not even where a wrapper clips it, so that the page itself does not scroll),
 * **the label of a picker (`.tf-field`) has air above it** (at least 10 px: a label that sits on the tiles above reads as theirs - docs/design.md, 4b),
 * **a switch is the last thing at the right end of its row** (like the settings of an iPhone; never on the left),
@@ -273,6 +275,44 @@ MEASURE = r"""
     if (!cts.length) { return; }
     var bottom = Math.max.apply(null, cts.map(function (x) { return x.getBoundingClientRect().bottom; })), gap = e.getBoundingClientRect().top - bottom;
     if (gap < 8) { out.push('a line touches the field above it (' + Math.round(gap) + ' px): ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + name(e) + '"'); }
+  });
+
+  /* a line never sits on the label of a field (docs/design.md, 4b): the label of a field stands at least 8 px (--sp-field - 6) under the line above it - the line under a switch row,
+     the line that begins a row - or it reads as glued to it */
+  (function () {
+    var lines = [];
+    document.querySelectorAll('.card *, .sub-card *').forEach(function (e) {
+      if (!vis(e) || e.closest('dialog')) { return; }
+      var cs = getComputedStyle(e), r = e.getBoundingClientRect();
+      if (parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0 || e.matches('hr, summary, .seg-tabs, .seg-tabs *, table, td, th, tr, thead, tbody')) { return; }
+      if (parseFloat(cs.borderBottomWidth) > 0) { lines.push([r.bottom, r.left, r.right]); }
+      if (parseFloat(cs.borderTopWidth) > 0) { lines.push([r.top, r.left, r.right]); }
+    });
+    document.querySelectorAll('.card label, .sub-card label').forEach(function (lab) {
+      if (!vis(lab) || lab.closest('dialog') || lab.matches('.nm-row, .sp, .check, .fn-row, .media-pick, .photo-drop, .switch') || !lab.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea')) { return; }
+      var r = lab.getBoundingClientRect();
+      lines.forEach(function (ln) {
+        var gap = r.top - ln[0];
+        if (gap >= -0.5 && gap < 8 && ln[1] <= r.right - 10 && ln[2] >= r.left + 10) { out.push('a line sits on the label of a field (' + Math.round(gap * 10) / 10 + ' px under it): "' + name(lab) + '"'); }
+      });
+    });
+  })();
+
+  /* an explanation hangs (docs/design.md, 4c): the info symbol is in a column of its own and a line that wraps begins exactly where the first one does */
+  document.querySelectorAll('p.hint').forEach(function (h) {
+    var ic = h.firstElementChild;
+    if (!ic || !ic.matches('svg.ico') || !vis(h) || h.closest('dialog:not([open]), [hidden]') || getComputedStyle(h).textAlign === 'center' || getComputedStyle(ic).position !== 'absolute') { return; }
+    var lefts = {}, tw = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), n;
+    while ((n = tw.nextNode())) {
+      if (!n.textContent.trim()) { continue; }
+      var rg = document.createRange(); rg.selectNodeContents(n);
+      Array.prototype.forEach.call(rg.getClientRects(), function (q) { if (q.width < 2) { return; } var k = Math.round(q.top / 6); lefts[k] = lefts[k] === undefined ? q.left : Math.min(lefts[k], q.left); });
+    }
+    var keys = Object.keys(lefts).map(Number).sort(function (a, b) { return a - b; });
+    if (keys.length < 2) { return; }
+    keys.slice(1).forEach(function (k) {
+      if (Math.abs(lefts[k] - lefts[keys[0]]) > 1.5) { out.push('the text of an explanation does not hang (a line that wraps begins ' + Math.round(lefts[k] - lefts[keys[0]]) + ' px from where the first one does): "' + name(h) + '"'); }
+    });
   });
 
   /* a line runs through the WHOLE window (docs/design.md, 4c): a hairline that separates rows or parts of a card, a sub-window or a popup reaches both edges of it - never only as wide as the text */

@@ -10,7 +10,7 @@
 {% endcall %}
 {% if meta %}
 <div class="mn-head"><p class="hint mn-desc">{{ icon('info', 14) }} {{ meta['title'] }}{% if meta['source_name'] %} · {{ meta['source_name'] }}{% endif %}</p><span class="eq-total">{{ _('manual.pages_n', n=meta['pages']) }}</span></div>
-<form method="get" action="{{ mu }}" class="eq-searchbox"><span class="sb-ic">{{ icon('magnify', 18) }}</span><input type="search" name="q" value="{{ q }}" placeholder="{{ _('manual.search') }}" autocomplete="off" enterkeyhint="search"></form>
+<form method="get" action="{{ mu }}" class="eq-searchbox"><span class="sb-ic">{{ icon('magnify', 18) }}</span><input type="search" name="q" value="{{ q }}" placeholder="{{ _('manual.search') }}" aria-label="{{ _('manual.search') }}" autocomplete="off" enterkeyhint="search"></form>
 {% if last and not q %}<a class="mn-resume" href="{{ mu }}/read?page={{ last }}"><b>{{ _('manual.continue') }}</b> · {{ _('manual.page_n', n=pg(last)) }}{% if last_chapter %} · {{ last_chapter }}{% endif %}</a>{% endif %}
 {% if q %}
   <div class="vd-group-h eq-head">{{ _('manual.hits') }} <span class="eq-total">{{ hits|length }}</span></div>

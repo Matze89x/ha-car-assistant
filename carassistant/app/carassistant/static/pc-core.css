@@ -195,15 +195,6 @@ html[data-theme="light"][data-map="light"] .pos-map .leaflet-tile-pane, html[dat
 .sec-hero.st-ok .sec-t { color: var(--ok); }
 .sec-hero.st-warn .sec-t { color: var(--overdue); }
 .sec-s { font-size: 12px; color: var(--dim); margin-top: 5px; }
-.closure-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 6px; }
-@media (min-width: 1100px) {
-  .closure-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
-}
-.closure { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--glass-b); border-radius: var(--r-m); background: var(--glass2); font-size: 13px; }
-.pill { display: inline-flex; padding: 5px 10px; border-radius: 999px; font-size: 11px; letter-spacing: .05em; text-transform: uppercase; font-weight: 600; white-space: nowrap; }
-.pill-on { background: rgba(var(--ok-rgb), .14); color: var(--ok); border: 1px solid rgba(var(--ok-rgb), .3); }
-.pill-warn { background: rgba(var(--overdue-rgb), .12); color: var(--overdue); border: 1px solid rgba(var(--overdue-rgb), .3); }
-
 /* identical page header on every page except Home: icon + title (+ car name), actions on the right */
 .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 6px 0 var(--sp-head); min-height: calc(var(--head-h) + var(--lab-h)); }
 
@@ -687,6 +678,12 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 .notice.warn .ico { color: var(--soon); }
 .notice.err, .flash.err { border-color: rgba(var(--overdue-rgb), .45); background: linear-gradient(var(--overdue-bg), var(--overdue-bg)), var(--glass); }
 .notice.err .ico { color: var(--overdue); }
+/* An explanation (docs/design.md, 4c): the info symbol - a little larger, in the main colour that was chosen - stands in a column of its own at the left, and the text hangs beside it:
+   a line that wraps begins exactly where the first one does (tools/check_ui.py measures it). The symbol is taken out of the line, so the space after it in the markup does not count. */
+p.hint:has(> .ico:first-child) { position: relative; padding-left: 26px; }
+p.hint:has(> .ico:first-child):is(.center, .intro-help, .lang-later) { padding-left: 0; }
+p.hint > .ico:first-child { position: absolute; left: 0; top: 2px; width: 17px; height: 17px; color: var(--accent); }
+p.hint:is(.center, .intro-help, .lang-later) > .ico:first-child { position: static; vertical-align: -3px; margin-right: 6px; }  /* (a centred line keeps its symbol in the line) */
 .notice.fading { transition: opacity .5s ease, transform .5s ease; opacity: 0; transform: translateY(-4px); }
 /* Home has no header and so no slot: its messages are a toast - a tinted tile that floats in at the top and leaves again by itself (a tap sends it away) */
 .toast-host { position: fixed; z-index: 70; top: calc(env(safe-area-inset-top, 0px) + 14px); left: 50%; transform: translateX(-50%); display: grid; gap: 8px; width: min(520px, calc(100vw - 24px)); pointer-events: none; }
@@ -2054,8 +2051,9 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .sh-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .sh-list a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-m); border: 1px solid rgba(var(--fg-rgb), .12); background: rgba(var(--fg-rgb), .05); color: inherit; text-decoration: none; }
 .sh-list a:hover { background: rgba(var(--fg-rgb), .09); }
-.sh-list .badge { white-space: normal; text-align: right; }
-.sh-li-t { min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.sh-li-t { min-width: 0; display: grid; gap: 1px; }  /* the name in full (it wraps between words), the due words as plain text under it */
+.sh-li-t b { font-size: 15px; font-weight: 600; overflow-wrap: break-word; }
+.sh-li-t small { color: var(--muted); font-size: 12px; }
 .sh-go { display: inline-grid; color: var(--dim); }
 .sh-more { margin: 0 2px; color: var(--muted); font-size: 12px; }
 .sh-foot { margin: 0 2px; color: var(--muted); font-size: 12px; }
@@ -2072,6 +2070,7 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .ct-zone.open { fill: rgba(var(--overdue-rgb), .55); stroke: var(--overdue); stroke-width: 1.5; }
 .ct-zone.unk { opacity: .4; }
 .sh:not(:has(> .sh-art)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "body"; }  /* no picture: the text takes the whole tile */
+.sh:not(.has-body):has(> .sh-art) { grid-template-columns: auto minmax(0, max-content); justify-content: center; }  /* a picture and its words, no list: the PAIR stands in the middle of the tile - not pushed to the left with the rest left empty */
 @media (min-width: 700px) {
   .sh { padding: 22px 26px; gap: 14px 28px; }
   .sh-title { font-size: 32px; }
@@ -2079,10 +2078,12 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
   .sh-ring-c b { font-size: 40px; }
   .car-top { width: 104px; }
 }
-@media (min-width: 900px) {
-  .sh.has-body { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.35fr); grid-template-areas: "art main body"; }
-  .sh.has-body:not(:has(> .sh-art)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-areas: "main body"; }
-}
+/* A tile with a list (the call block) lets the TILE decide, not the screen: the list stands beside the headline while there is room for it (a screen as wide as the
+   page can be with the list of More beside it is not), else below. Picture and words are one block that never breaks apart. */
+.sh.has-body { display: flex; flex-wrap: wrap; }
+.sh.has-body > .sh-art { flex: 0 0 auto; }
+.sh.has-body > .sh-main { flex: 1 1 150px; }
+.sh.has-body > .sh-body { flex: 1.35 1 320px; }
 @media (max-width: 560px) {
   .sh-list a { grid-template-columns: auto minmax(0, 1fr) auto; }
   .sh-go { display: none; }
@@ -2092,8 +2093,9 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
   .za-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 .za-card { display: grid; gap: 8px; margin: 0; }
-.za-top { display: flex; align-items: center; gap: 10px; }
-.za-title { flex: 1; min-width: 0; }
+.za-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }  /* the badge drops under the name when there is no room: a name is never squeezed into single letters */
+.za-title { flex: 1 1 9rem; min-width: 0; }
+.za-top > .badge { margin-left: auto; }
 .za-title b { display: block; font-size: 16px; }
 .za-title small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
 .za-int { font-size: 13px; color: var(--muted); }
@@ -2277,9 +2279,7 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-win.is-editing .pl-view-hint, .pl-win.is-editing [data-win-edit], .pl-win.is-editing .pl-addview, .pl-win.is-editing .pl-remview { display: none; }
 .pl-wrap.is-busy .pl-win:not(.is-editing) [data-win-edit] { display: none; }
 .pl-addview { list-style: none; margin: 0; padding: 0; display: grid; }
-.pl-addview li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-block: 10px; margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }
-.pl-addview li + li { border-top: 1px solid var(--glass-b); }
-.pl-addview li:first-child { padding-top: 0; }
+.pl-addview li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-block: 10px; margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); border-top: 1px solid var(--glass-b); }  /* a line above EVERY row: the first one separates the list from the hint, the others the rows from each other - none after the last */
 .pl-addview li:last-child { padding-bottom: 0; }
 .pl-addview b { font-size: 15px; overflow-wrap: break-word; min-width: 0; }
 .pl-addview span { color: var(--muted); font-size: 14px; white-space: nowrap; }
@@ -2344,7 +2344,7 @@ body.is-sorting { cursor: grabbing; -webkit-user-select: none; user-select: none
 /* Back left, the one main action right, one line */
 .step-nav > .button, .step-nav > button { flex: 0 0 auto; }
 .step-nav > button.primary, .step-nav > label.button.primary, .step-nav > a.button.primary { margin-left: auto; }  /* the primary one always bottom right */
-.fn-intro { display: flex; align-items: center; gap: 12px; margin: 0 0 var(--sp-col); padding: 14px 16px; }
+.fn-intro { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; gap: 12px; margin: 0 0 var(--sp-col); padding: 12px 9px; }  /* the columns of a row of the list under it (a card has 1 px of border): the symbol stands where the symbols of the rows stand, the text exactly where their names begin */
 /* the first-start guide (docs/design.md, "First start"): the overview and the finish are pages of cards under the step dots */
 .intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-block); max-width: 760px; margin: 4vh auto 0; }
 .intro h1 { margin: 0; justify-content: center; text-align: center; font-size: 32px; }
@@ -2373,8 +2373,8 @@ body.is-sorting { cursor: grabbing; -webkit-user-select: none; user-select: none
 @media (max-width: 340px) { .step-nav > a.button:not(.primary) > span { display: none; } }  /* the smallest phones: the back button of a step bar shows its arrow only (it has its name for the screen reader), so that the long word of the main button stays on the same line */
 .intro .step-nav { flex-wrap: wrap; }  /* a phone: the back button and the long one do not fit in a row - they wrap */
 @media (max-width: 640px) { .intro-places, .intro-pr { grid-template-columns: minmax(0, 1fr); } .intro h1 { font-size: 24px; } }
-.fn-intro .ico { flex: 0 0 auto; color: var(--accent); }
-.fn-intro p { margin: 0; font-size: 15px; color: var(--text); }
+.fn-intro .mi-info { background: linear-gradient(145deg, rgba(var(--accent-rgb), .9), rgba(var(--accent-rgb), .66)); }  /* the symbol in the main colour that was chosen */
+.fn-intro p { margin: 0; align-self: center; font-size: 15px; color: var(--text); }
 .hero-meta-empty { min-height: 18px; }
 
 /* no model line: the line under the name stays free, so the car keeps its distance from the name (nothing is left free ABOVE the name) */
@@ -2875,7 +2875,7 @@ label.has-gs > input { padding-right: 44px; }
 label.has-gs > .gs { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--r-s); color: var(--muted); }
 label.has-gs > .gs:hover { color: var(--text); background: rgba(var(--fg-rgb), .08); text-decoration: none; }
 
-/* "Needs attention": the four most urgent, the rest behind a link */
+/* "Maintenance & appointments due": the four most urgent, the rest behind a link */
 .wd-more { display: inline-flex; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .wd-more:hover { color: var(--text); text-decoration: none; }
 
@@ -2998,6 +2998,7 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
 .wd-list .wd-li:first-child { border-top: 0; padding-top: 0; }
 .wd-li-t { display: grid; gap: 2px; min-width: 0; }
 .wd-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); font-size: 12px; }
+.wd-code { font-family: var(--mono, "Space Mono", ui-monospace, monospace); letter-spacing: .02em; }  /* a fault code: the way a mechanic reads it */
 @media (min-width: 900px) {
   .wd-list:has(.wd-li) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
   .wd-list .wd-li:nth-child(2) { border-top: 0; padding-top: 0; }
@@ -3478,6 +3479,9 @@ label.nm-row.sw-row, .card label.nm-row.sw-row, form label.nm-row.sw-row { borde
 .acct-users > li:first-child, .acct-rows > li:first-child { border-top: 0; }
 .acct-users:has(+ .form-bar) { margin-bottom: 10px; border-bottom: 1px solid var(--glass-b); }  /* the list of people, a line, then the button that adds one */
 .sw-row + .sw-row, form + form > .sw-row:first-child, form:has(> .sw-row:last-child) + form > .sw-row:first-child { border-top: 0 !important; }
+/* two rows share ONE line - but a row under a FIELD (its own form: the address of the place names) keeps its line above, and a field under a row (its line) and the row under a field stand --sp-field away from it: a line never sits on a label, and the air above a field is the air below it */
+form:has(> label:not(.nm-row), > .fld, > select) + form > label.nm-row.sw-row:first-child { border-top: 1px solid var(--glass-b) !important; margin-top: var(--sp-field); }
+form:has(> .sw-row:last-child) + form > label:not(.nm-row):first-child { margin-top: var(--sp-field); }
 .sw-row + .hint, .sw-row + p, .sw-row + small, .sw-row + .mqtt-bar, .sw-row + details, .sw-row + .flash, .sw-row + ul { margin-top: 14px; }
 .hint + form > .sw-row:first-child, p + form > .sw-row:first-child { margin-top: 6px; }
 form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form:has(> .sw-row:last-child) + details, form:has(> .sw-row:last-child) + ul { margin-top: 14px; }

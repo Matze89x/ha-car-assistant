@@ -425,32 +425,59 @@ document.addEventListener("focusin", function (e) { var t = e.target; if (t && t
     });
   }
 
-  // Long lists load the next batch while you scroll (the Next button stays as the fallback without script)
+  // Long lists load the next batch while you scroll (the Next button stays as the fallback without script). The end of the list is found by its position on the
+  // screen - an observer alone does not see a list that is still a screen away inside the frame of Home Assistant, and there the list stopped after every batch.
   Array.prototype.forEach.call(document.querySelectorAll("nav.pager[data-more]"), function (nav) {
-    if (!window.IntersectionObserver || !window.fetch) { return; }
+    if (!window.fetch) { return; }
     nav.classList.add("live");
-    var busy = false;
-    var load = function () {
+    var AHEAD = 900;  /* the next batch is fetched while the end of the list is still this many pixels below the screen */
+    var into = nav.getAttribute("data-into");
+    var busy = false, queued = false, timer = 0;
+    var near = function () {
+      var r = nav.getBoundingClientRect();
+      if (!r.width && !r.height) { return false; }  /* not shown (a closed part of the page): nothing to load yet */
+      return r.top < (window.innerHeight || document.documentElement.clientHeight) + AHEAD;
+    };
+    var load, soon;
+    var stop = function () {
+      document.removeEventListener("scroll", soon, true); window.removeEventListener("resize", soon);
+      if (timer) { window.clearInterval(timer); timer = 0; }
+    };
+    var check = function () { if (!busy && nav.getAttribute("data-more") && near()) { load(); } };
+    soon = function () {  /* look at the position once per frame, however many scroll events come */
+      if (queued) { return; }
+      queued = true;
+      (window.requestAnimationFrame || window.setTimeout)(function () { queued = false; check(); });
+    };
+    load = function () {
       var url = nav.getAttribute("data-more");
       if (busy || !url) { return; }
       busy = true; nav.classList.add("busy");
-      fetch(url, { credentials: "same-origin" }).then(function (r) { return r.text(); }).then(function (html) {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var giveUp = ctl ? window.setTimeout(function () { ctl.abort(); }, 30000) : 0;  /* a request that hangs must not hold the list for ever */
+      fetch(url, { credentials: "same-origin", signal: ctl ? ctl.signal : undefined }).then(function (r) {
+        if (giveUp) { window.clearTimeout(giveUp); }
+        if (!r.ok) { throw new Error("status " + r.status); }
+        return r.text();
+      }).then(function (html) {
         var doc = new DOMParser().parseFromString(html, "text/html");
-        var into = document.querySelector(nav.getAttribute("data-into"));
-        var from = doc.querySelector(nav.getAttribute("data-into"));
-        var next = doc.querySelector('nav.pager[data-more][data-into="' + nav.getAttribute("data-into") + '"]');  // (the pager of the same list: a page can have two)
-        if (!into || !from) { throw new Error("no list"); }
-        Array.prototype.forEach.call(from.children, function (el) { into.appendChild(document.importNode(el, true)); });
-        var total = parseInt(nav.getAttribute("data-total"), 10);
-        var shown = Math.min(total, into.children.length);
-        var count = nav.querySelector(".pg-count");
-        if (count) { count.textContent = count.getAttribute("data-fmt").replace("{n}", shown).replace("{total}", total); }
-        if (next) { nav.setAttribute("data-more", next.getAttribute("data-more")); busy = false; nav.classList.remove("busy"); watch.unobserve(nav); watch.observe(nav); }
-        else { nav.removeAttribute("data-more"); watch.disconnect(); nav.classList.remove("busy"); }
-      }).catch(function () { nav.classList.remove("live", "busy"); watch.disconnect(); });
+        var list = document.querySelector(into);
+        var from = doc.querySelector(into);
+        var fresh = doc.querySelector('nav.pager[data-into="' + into + '"]');  /* (the pager of the same list: a page can have two) */
+        if (!list || !from) { throw new Error("no list"); }
+        Array.prototype.forEach.call(from.children, function (el) { list.appendChild(document.importNode(el, true)); });
+        var count = nav.querySelector(".pg-count"), said = fresh && fresh.querySelector(".pg-count");
+        if (count && said) { count.textContent = said.textContent; }  /* (the server counts the entries; the headings between them are not entries) */
+        var more = fresh && fresh.getAttribute("data-more");
+        busy = false; nav.classList.remove("busy");
+        if (more) { nav.setAttribute("data-more", more); soon(); }  /* (and look at once whether the end is still close) */
+        else { nav.removeAttribute("data-more"); stop(); }
+      }).catch(function () { if (giveUp) { window.clearTimeout(giveUp); } nav.classList.remove("live", "busy"); stop(); });
     };
-    var watch = new IntersectionObserver(function (items) { if (items[0].isIntersecting) { load(); } }, { rootMargin: "700px 0px" });
-    watch.observe(nav);
+    document.addEventListener("scroll", soon, { capture: true, passive: true });  /* (capture: any box that scrolls counts, the page or a frame) */
+    window.addEventListener("resize", soon);
+    timer = window.setInterval(check, 1200);  /* a safety net: a layout that settles late (pictures, fonts) and a frame that does not report scrolling */
+    soon();
   });
 })();
 

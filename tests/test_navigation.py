@@ -16,8 +16,12 @@ def test_every_module_and_integration_has_an_icon():
 def test_default_bar_and_more_page(client):
     vid = create_vehicle(client)
     html = client.get(f"/v/{slug(vid)}").text
-    for page in ("security", "e/service", "e/trips", "e/fuel", "more"):
-        assert f"/v/{slug(vid)}/{page}" in html
+    bar = html.split('id="tabbar"')[1].split("</nav>")[0]
+    for page in ("e/trips", "security", "map", "e/fuel", "more"):  # the standard bar: Trips, Security, Map, Fuel - and More
+        assert f"/v/{slug(vid)}/{page}" in bar, page
+    assert [bar.index(f"/v/{slug(vid)}/{page}") for page in ("e/trips", "security", "map", "e/fuel", "more")] == sorted(
+        bar.index(f"/v/{slug(vid)}/{page}") for page in ("e/trips", "security", "map", "e/fuel", "more")
+    )
     assert client.get(f"/v/{slug(vid)}/more").status_code == 200
     assert client.get("/more").status_code == 200
     assert client.get(f"/v/{slug(vid)}/security").status_code == 200
@@ -44,7 +48,9 @@ def test_order_is_configurable_first_four_are_the_bar(client):
     assert "fuel" not in [k for k, _ in order[4:]] and "mods" not in [
         k for k, _ in order
     ]  # (the Workshop is ONE entry: its first function stands for all)
-    assert len(order) == len(navigation.choices()) - (len(modules.bundle_modules("service")) - 1)  # the rest sits in More
+    assert len(order) == len(navigation.choices()) - sum(
+        len(modules.bundle_modules(g)) - 1 for g in modules.GROUP_SWITCH
+    )  # the rest sits in More
     html = client.get(f"/v/{slug(vid)}").text
     bar = html.split('id="tabbar"')[1].split("</nav>")[0]
     assert f"/v/{slug(vid)}/e/tires" in bar and f"/v/{slug(vid)}/security" not in bar
@@ -54,7 +60,7 @@ def test_order_is_configurable_first_four_are_the_bar(client):
     assert 'id="navlist"' in editor and '<select name="m' not in editor
     client.post(f"/v/{slug(vid)}/navigation", data={"reset": "1"})
     with db.tx() as conn:
-        assert [k for k, _ in navigation.slots(conn, vid)] == ["security", "service", "trips", "fuel"]
+        assert [k for k, _ in navigation.slots(conn, vid)] == ["trips", "security", "map", "fuel"]  # reset = the standard order
 
 
 def test_disabled_module_leaves_the_bar(client):
@@ -192,8 +198,9 @@ def test_more_group_current_vehicle_holds_only_what_the_bar_lacks(client):
     assert f'href="/v/{slug(first)}/edit"' in current and "Vehicle passport" in current  # the first entry: one card with the car name
     assert f'href="/v/{slug(first)}/integrations"' in current and f'href="/v/{slug(first)}/plugins"' in current  # ... and its extensions
     assert current.index("integrations") < current.index("plugins")  # Integrations, then Plugins
-    for page_key in ("trips", "service"):  # the pages of the bar are not repeated
-        assert f'href="/v/{slug(first)}/e/{page_key}"' not in current
+    for page_key in ("e/trips", "e/fuel", "security", "map"):  # the pages of the bar are not repeated
+        assert f'href="/v/{slug(first)}/{page_key}"' not in current
+    assert f'href="/v/{slug(first)}/e/service"' in current  # (what the bar lacks is here: the Workshop)
     for href in ("/vehicles", "/settings/car"):
         assert f'href="{href}"' in general  # server level: settings, all vehicles, about
     assert 'href="/account"' not in general and 'href="/integrations"' not in page
@@ -305,7 +312,7 @@ def test_no_two_entries_of_one_list_share_a_symbol(client):
 
     vid = create_vehicle(client, "Symbol Car")
     with db.tx() as conn:
-        for key in (*modules.FURTHER, *modules.RECOMMENDED):
+        for key in (*modules.DEFAULT_ORDER, "tasks", "parts", "mods"):
             modules.set_vehicle_enabled(conn, vid, key, True)
         bar = [(item["key"], item["icon"]) for item in navigation.bar(conn, vid, "overview")]
         groups = nav_web.more_groups(conn, vid, i18n.translator("en"))
@@ -315,4 +322,7 @@ def test_no_two_entries_of_one_list_share_a_symbol(client):
     for name, entries in (("the bar", bar), ("the More list", more)):
         twice = [icon for icon, n in Counter(icon for _key, icon in entries).items() if n > 1]
         assert not twice, f"{name}: a symbol on two entries: {twice} in {entries}"
-    assert dict(bar)["service"] == "toolbox"  # the item of the group Workshop, not the wrench of its tab Service
+    assert dict(more)["Workshop"] == "toolbox"  # the entry of the group Workshop, not the wrench of its tab Service
+    with db.tx() as conn:
+        navigation.put_in_bar(conn, vid, "service", True)  # ... and when the Workshop stands in the bar it wears the same symbol
+        assert dict((item["key"], item["icon"]) for item in navigation.bar(conn, vid, "overview"))["service"] == "toolbox"

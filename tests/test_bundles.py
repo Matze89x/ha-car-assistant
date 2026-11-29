@@ -12,10 +12,12 @@ def _tabs(client, url):
     import re
 
     page = client.get(url).text
-    if '<nav class="seg-tabs fold' not in page:
+    found = re.search(
+        r'<nav class="seg-tabs( fold)?" aria-label="[^"]*">(.*?)</nav>', page, re.S
+    )  # the tab bar of the page head (a page's own tabs have another label)
+    if found is None:
         return []
-    nav = page.split('<nav class="seg-tabs fold')[1].split("</nav>")[0]
-    return re.findall(r'href="([^"]+)" class="(on)?"', nav)
+    return re.findall(r'href="([^"]+)" class="(on)?"', found.group(2))
 
 
 def _all_on(vid):
@@ -24,18 +26,26 @@ def _all_on(vid):
             modules.set_vehicle_enabled(conn, vid, key, True)
 
 
+def _workshop_in_the_bar(client, vid):
+    """The tests of the bundles look at a Workshop that sits in the bar (the standard order keeps it in More): the order of a car that has it there."""
+    order = ["security", "service", "trips", "fuel"]
+    assert client.post(f"/v/{slug(vid)}/navigation", data={"m": order, "i": [""] * len(order)}).status_code == 303
+
+
 def test_each_bundle_is_one_line_in_more_and_every_page_of_it_has_the_tabs(client):
     vid = create_vehicle(client, "Bundle Car")
     _all_on(vid)
+    _workshop_in_the_bar(client, vid)
     base = f"/v/{slug(vid)}"
     more = client.get(f"{base}/more").text
-    for title in ("Documents &amp; manual", "Costs"):
+    for title in ("Documents", "Costs"):
         assert title in more
     entries = re.findall(r'<span class="mi-t">(.*?)</span>', more)  # the lines of the More list
     assert "Workshop" not in entries  # Service sits in the bar and its tabs lead to the others: ONE link, not a second one in More
     assert 'title="Workshop"' in more  # (it is the bar item that carries the name of the group)
-    for key in ("mods", "parts", "manual"):  # the pages are reached through the entry and its tabs, not one by one
-        assert f'href="{base}/e/{key}"' not in more if key != "manual" else f'href="{base}/manual"' not in more
+    for key in ("mods", "parts"):  # the pages are reached through the entry and its tabs, not one by one
+        assert f'href="{base}/e/{key}"' not in more
+    assert f'href="{base}/docs"' not in more and f'href="{base}/manual"' in more  # Documents: the entry opens on its FIRST tab, the manual
     for url, current in (
         (f"{base}/e/service", "/e/service"),
         (f"{base}/e/parts", "/e/parts"),
@@ -46,7 +56,7 @@ def test_each_bundle_is_one_line_in_more_and_every_page_of_it_has_the_tabs(clien
         assert [href for href, _on in tabs] == [f"{base}/e/service", f"{base}/e/tasks", f"{base}/e/parts", f"{base}/e/mods"]
         assert [href for href, on in tabs if on] == [f"{base}{current}"]  # exactly the open page is marked
     docs = _tabs(client, f"{base}/docs")
-    assert [href for href, _on in docs] == [f"{base}/docs", f"{base}/manual"]
+    assert [href for href, _on in docs] == [f"{base}/manual", f"{base}/docs"]  # the manual is the FIRST tab (the entry opens on it)
     assert (
         len(_tabs(client, f"{base}/invoices")) == 3
         and len(_tabs(client, f"{base}/e/fixed")) == 3
@@ -67,8 +77,10 @@ def test_a_switched_off_function_leaves_the_tabs_and_a_single_page_stands_alone(
     more = client.get(f"{base}/more").text
     assert "Workshop" not in more  # and no entry for it
     with db.tx() as conn:
-        modules.set_vehicle_enabled(conn, vid, "manual", False)
-    assert _tabs(client, f"{base}/docs") == []
+        modules.set_vehicle_enabled(
+            conn, vid, "manual", False
+        )  # the Documents are ONE integration too: the manual off - the documents are off with it
+    assert client.get(f"{base}/docs").status_code == 404 and client.get(f"{base}/manual").status_code == 404
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "report", False)
     assert client.get(f"{base}/invoices").status_code == 404 and client.get(f"{base}/e/fixed").status_code == 404
@@ -99,6 +111,7 @@ def test_a_bundle_page_whose_other_page_is_in_the_bar_is_a_tab_of_that_bar_item(
 
     vid = create_vehicle(client, "Tab Car")
     _all_on(vid)
+    _workshop_in_the_bar(client, vid)
     base = f"/v/{slug(vid)}"
     with db.tx() as conn:
         in_bar = {k for k, _i in navigation.slots(conn, vid)}
@@ -116,6 +129,7 @@ def test_every_page_of_a_bundle_has_the_name_of_the_whole_group_as_its_title(cli
     the papers. The item of the bar carries the name of the group, too."""
     vid = create_vehicle(client, "Title Car")
     _all_on(vid)
+    _workshop_in_the_bar(client, vid)
     base = f"/v/{slug(vid)}"
     for path in ("e/service", "e/tasks", "e/parts", "e/mods"):
         html = client.get(f"{base}/{path}").text
@@ -123,7 +137,7 @@ def test_every_page_of_a_bundle_has_the_name_of_the_whole_group_as_its_title(cli
     for path in ("report", "e/fixed", "invoices"):
         assert "<span>Costs</span></h1>" in client.get(f"{base}/{path}").text, path
     for path in ("docs", "manual"):
-        assert "<span>Documents &amp; manual</span></h1>" in client.get(f"{base}/{path}").text, path
+        assert "<span>Documents</span></h1>" in client.get(f"{base}/{path}").text, path
     assert 'title="Workshop"' in client.get(f"{base}/e/service").text  # the bar item carries the name of the group
     from carassistant import icons
 
@@ -136,3 +150,36 @@ def test_every_page_of_a_bundle_has_the_name_of_the_whole_group_as_its_title(cli
     assert icons.ICONS["toolbox"] in client.get(f"{base}/e/service").text.split('title="Workshop"')[1][:600]  # (so does the bar item)
     other = client.get(f"{base}/e/fuel").text  # a page that is in no bundle keeps its own title
     assert "<span>Workshop</span></h1>" not in other
+
+
+def test_two_tabs_keep_both_names_on_a_phone_and_three_or_more_fold_the_others_away(client):
+    """The names of the tabs fold away on a phone (only the open one names itself) when there are three or more of them; two tabs always fit, so the manual and
+    the documents both stay readable."""
+    vid = create_vehicle(client, "Tabs Car")
+    _all_on(vid)
+    base = f"/v/{slug(vid)}"
+    papers = client.get(f"{base}/manual").text.split('<nav class="seg-tabs')[1].split("</nav>")[0]
+    assert papers.startswith('"') and " fold" not in papers.split(">")[0]  # two tabs: no fold ...
+    assert papers.index("Manual") < papers.index("Documents")  # ... the manual first, both names in the bar
+    for url in (f"{base}/e/service", f"{base}/report"):
+        bar = client.get(url).text.split('<nav class="seg-tabs')[1].split(">")[0]
+        assert " fold" in bar, url  # four tabs (Workshop), three (Costs): the others fold away on a phone
+
+
+def test_the_standard_order_shows_the_workshop_and_the_documents_as_one_entry_each_in_more(client):
+    """A car that nobody has arranged: the bar holds Trips, Security, Map and Fuel; More lists the Workshop, Tyres, Appointments, Costs and the Documents - the
+    Workshop and the Documents as ONE entry each, the manual leading the Documents."""
+    vid = create_vehicle(client, "Standard Car")
+    _all_on(vid)
+    base = f"/v/{slug(vid)}"
+    more = client.get(f"{base}/more").text
+    entries = list(
+        dict.fromkeys(re.findall(r'<span class="mi-t">(.*?)</span>', more))
+    )  # (the list stands twice on a wide page: once is enough)
+    shown = [e for e in entries if e in ("Workshop", "Tyres", "Appointments", "Costs", "Documents")]
+    assert shown == ["Workshop", "Tyres", "Appointments", "Costs", "Documents"], entries  # THE order of More
+    assert f'href="{base}/e/service"' in more and f'href="{base}/manual"' in more and f'href="{base}/docs"' not in more
+    bar = client.get(base).text.split('id="tabbar"')[1].split("</nav>")[0]
+    assert [bar.index(page) for page in (f"{base}/e/trips", f"{base}/security", f"{base}/map", f"{base}/e/fuel")] == sorted(
+        bar.index(page) for page in (f"{base}/e/trips", f"{base}/security", f"{base}/map", f"{base}/e/fuel")
+    )  # the bar: in this order

@@ -2546,7 +2546,10 @@ def integrations_page(request: Request):
     return render(
         request,
         "integrations.html",
-        module_entries=modules.chooser([m for m in modules.MODULES if m.key != "counters"]),  # (the km counters follow the Trips)
+        module_entries=modules.chooser(
+            [m for m in modules.MODULES if m.core and m.key != "counters"]  # (the core functions stay at the top)
+            + modules.ordered([m for m in modules.MODULES if not m.core and m.key not in ("counters", "stations")])
+        ),  # (the km counters follow the Trips, the station search is a part of Fuel; the order of everything: modules.DEFAULT_ORDER)
         off=off,
         catalog=integrations.INTEGRATIONS,
         int_enabled=int_enabled,

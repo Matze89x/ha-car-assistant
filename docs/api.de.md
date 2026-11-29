@@ -31,7 +31,7 @@ Alle Felder sind optional – sende, was du weißt. Unbekannte Felder werden abg
 | `doors` | Objekt `Name → Wahrheitswert/null` | `true` = offen, `false` = zu, `null` = Namen entfernen | Home-Plakette, Sicherheits-Seite |
 | `windows` | Objekt `Name → Wahrheitswert/null` | wie `doors` | Home-Plakette, Sicherheits-Seite |
 | `locked` | Wahrheitswert | `true` = verriegelt | Sicherheits-Seite |
-| `warnings` | Objekt `Code → Text/null` | eine Meldung des Autos; `null` entfernt den Code; Text bis 120 Zeichen, höchstens 16 Codes | Home: Widget „Fahrzeugmeldungen“ |
+| `warnings` | Objekt `Code → Text/null` | eine Meldung des Autos; `null` entfernt den Code; Text bis 120 Zeichen, höchstens 16 Codes. Ein Code mit einer Ziffer (`P0420`, `U0100`) steht unter dem Text, ein reiner Wort-Schlüssel (`washer_fluid`) nicht | Home: Widget „Fahrzeugmeldungen“, Seite Sicherheit |
 | `speed_kmh` | Zahl | 0 … 450 | Home: Fahrzeugdaten |
 | `outside_temp_c` | Zahl | -60 … 70 | Home: Fahrzeugdaten |
 | `battery_12v_v` | Zahl | 0 … 30 (Volt) | Home: Fahrzeugdaten |

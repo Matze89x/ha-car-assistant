@@ -46,7 +46,7 @@ Vorhanden: *Klassisch rot* (dunkel, der Standard) sowie *Hell*, *Dunkel* und *Au
 | Icon-Button | `.icon-btn`, `.ib`, `.eq-i` | rund oder quadratisch, immer mit Kontur; der Text bleibt für Screenreader (`.sr`), keine Hover-Tooltips |
 | Karte | `.card` | Glas, 18 px innen, `--r-l`, 14 px zwischen Karten |
 | Eintragskarte | `.rec` in `.rec-grid` | Datum, Titel, Angaben, eine dünne Trennlinie und ein kleiner *Bearbeiten*-Button rechts; zwei Spalten auf breitem Bildschirm, eine auf dem Handy |
-| Liste | `.rec-grid` + `.rec-month` | ein Stapel von 10 / 25 / 50 Karten (Wahl der Person), der nächste lädt beim Scrollen, eine Überschrift je Zeitraum (Heute, Gestern, Diese Woche, Letzte Woche, dann der Monat) |
+| Liste | `.rec-grid` + `.rec-month` | ein Stapel von 10 / 25 / 50 / 100 Karten (Wahl der Person), der nächste lädt beim Scrollen, eine Überschrift je Zeitraum (Heute, Gestern, Diese Woche, Letzte Woche, dann der Monat) |
 | Seitenkopf | `page_head()` | Zurück, Icon, Titel, Autoname, Aktionen rechts; auf jeder Seite gleich hoch |
 | Formularfelder | `input` `select` `textarea` | 48 px, Text 16 px, Ecken 8 px |
 | Chip, Badge | `.chip`, `.badge` | Pillen; `.ok` `.soon` `.overdue` nur für Status |

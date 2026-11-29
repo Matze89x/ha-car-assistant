@@ -101,6 +101,10 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_69.sql").read_text(
         encoding="utf-8"
     ),  # the message of a refuel plan: the range under which a person wants to be told, per person and car
+    (SCHEMA_DIR / "migrations_70.sql").read_text(
+        encoding="utf-8"
+    ),  # the navigation of every car starts in the standard order once: a stored order is dropped (then it is free to change again)
+    (SCHEMA_DIR / "migrations_71.sql").read_text(encoding="utf-8"),  # a list loads 10 cards at a time, not 5: a stored 5 becomes 10
 ]
 
 

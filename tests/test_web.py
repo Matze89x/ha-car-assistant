@@ -1,4 +1,5 @@
 import io
+import re
 import zipfile
 
 from carassistant import backup, db
@@ -1006,13 +1007,21 @@ def test_a_new_car_starts_with_every_function_on(client):
     assert 'name="recommended"' not in client.get("/vehicles/new").text  # (there is no reduced start set any more)
 
 
-def test_setup_functions_step_lists_the_recommended_first_and_everything_is_on(client):
+def test_setup_functions_step_follows_the_default_order_and_everything_is_on(client):
+    from carassistant import modules
+
     client.post("/vehicles", data={"name": "First", "fuel_type": "diesel"})
     page = client.get("/setup/functions").text
     assert "Recommended" not in page and "When you need it" not in page  # one list, no group headings
-    assert page.index('value="service"') < page.index('value="fuel"') < page.index('value="tires"')  # the recommended ones come first
-    for key in ("service", "fuel", "tires", "trips", "manual", "map"):
+    shown = re.findall(r'name="(?:on|group)" value="([a-z]+)"', page)
+    rows = list(
+        dict.fromkeys(modules.GROUP_OF.get(key, key) for key in modules.DEFAULT_ORDER)
+    )  # (the Workshop and the Documents are ONE row each)
+    assert shown == rows == ["trips", "security", "map", "fuel", "service", "tires", "appointments", "report", "papers"]
+    # THE order: the bar first (Trips, Security, Map, Fuel), then what More lists - no row for the stations or the counters
+    for key in rows:
         assert f'value="{key}" checked' in page, key  # every function is on to begin with
+    assert 'value="stations"' not in page and "Fuel stations" not in page  # (the station search is a part of Fuel)
 
 
 def test_every_function_of_the_first_start_says_in_one_short_sentence_what_it_is_for(client):

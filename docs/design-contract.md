@@ -46,7 +46,7 @@ Available: *Classic red* (dark, the default) and *Light*, *Dark* and *Auto* (fol
 | Icon button | `.icon-btn`, `.ib`, `.eq-i` | round or square, always with an outline; the text stays for screen readers (`.sr`), no hover tooltips |
 | Card | `.card` | glass, 18 px inside, `--r-l`, 14 px between cards |
 | Record card | `.rec` in `.rec-grid` | date, title, facts, a thin divider and a small *Edit* button docked right; two columns on a wide screen, one on a phone |
-| List | `.rec-grid` + `.rec-month` | a batch of 10 / 25 / 50 cards (the person's choice), the next batch loads while scrolling, a heading per period (Today, Yesterday, This week, Last week, then the month) |
+| List | `.rec-grid` + `.rec-month` | a batch of 10 / 25 / 50 / 100 cards (the person's choice), the next batch loads while scrolling, a heading per period (Today, Yesterday, This week, Last week, then the month) |
 | Page header | `page_head()` | back, icon, title, car name, actions on the right; the same height on every page |
 | Form fields | `input` `select` `textarea` | 48 px, 16 px text, 8 px corners |
 | Chip, badge | `.chip`, `.badge` | pills; `.ok` `.soon` `.overdue` only for status |

@@ -14,13 +14,6 @@ from . import db, icons, modules, slugs, status, summary
 SETTING = "nav.slots"
 MAX_SLOTS = 4
 SHORT = {"service": "nav.service", "fuel": "nav.fuel", "trips": "nav.trips"}  # short names for the bar
-MAIN_PAGES = ("security", "service", "trips", "fuel")  # the pages of the default bar; when moved out they head the More page
-DEFAULT_SLOTS: list[tuple[str, str]] = [
-    ("security", "shield-check"),
-    ("service", "wrench"),
-    ("trips", "map-marker-path"),
-    ("fuel", "gas-station"),
-]
 
 
 def choices() -> list[modules.Module]:
@@ -50,6 +43,10 @@ def integration_pages(conn: sqlite3.Connection, vehicle_id: int | None) -> dict[
 
 def default_icon(key: str) -> str:
     return icons.MODULE_ICON.get(key, icons.DEFAULT_ICON)
+
+
+# What a car shows until its owner moves a page: the standard order of ``modules.DEFAULT_ORDER`` (the first four are the bar), every page with its own symbol.
+DEFAULT_SLOTS: list[tuple[str, str]] = [(key, default_icon(key)) for key in modules.DEFAULT_ORDER]
 
 
 def _key(vehicle_id: int | None) -> str:
@@ -120,6 +117,7 @@ def put_in_bar(conn: sqlite3.Connection, vehicle_id: int, key: str, into: bool) 
 
 
 def reset(conn: sqlite3.Connection, vehicle_id: int | None = None) -> None:
+    """Back to the standard order (``modules.DEFAULT_ORDER``): nothing stored."""
     db.set_setting(conn, _key(vehicle_id), None)
 
 

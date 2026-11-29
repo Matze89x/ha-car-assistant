@@ -31,7 +31,7 @@ All fields are optional – send what you know. Unknown fields are rejected (`42
 | `doors` | object `name → boolean/null` | `true` = open, `false` = closed, `null` = remove the name | Home plaque, Security page |
 | `windows` | object `name → boolean/null` | same as `doors` | Home plaque, Security page |
 | `locked` | boolean | `true` = locked | Security page |
-| `warnings` | object `code → text/null` | a message from the car; `null` removes the code; text up to 120 characters, at most 16 codes | Home: "Vehicle messages" widget |
+| `warnings` | object `code → text/null` | a message from the car; `null` removes the code; text up to 120 characters, at most 16 codes. A code with a digit (`P0420`, `U0100`) is shown under the text, a plain word key (`washer_fluid`) is not | Home: "Vehicle messages" widget, Security page |
 | `speed_kmh` | number | 0 … 450 | Home: car data |
 | `outside_temp_c` | number | -60 … 70 | Home: car data |
 | `battery_12v_v` | number | 0 … 30 (volts) | Home: car data |

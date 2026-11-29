@@ -10,7 +10,7 @@
 {% block content %}
 {{ steps(4) }}
 {{ page_head('puzzle', _('setup.fn_title'), vehicle.name) }}
-<div class="card fn-intro">{{ icon('info', 20) }}<p>{{ _('setup.fn_intro') }}</p></div>
+<div class="card fn-intro"><span class="mi-ic mi-info">{{ icon('info', 18) }}</span><p>{{ _('setup.fn_intro') }}</p></div>
 <form method="post" action="{{ base }}/setup/functions" class="setup-form">
   <div class="fn-list">
   {% for e in rows %}
@@ -25,7 +25,7 @@
     {% for p in extras %}
     <label class="fn-row">
       <span class="mi-ic {{ p.chip }}">{{ icon(p.icon, 17) }}</span>
-      <span class="fn-t">{{ p.name }}<small>{{ _(p.text) }}</small><small class="conn-who">{{ _(p.who) }}</small></span>
+      <span class="fn-t">{{ _(p.name_key) if p.name_key else p.name }}<small>{{ _(p.text) }}</small><small class="conn-who">{{ _(p.who) }}</small></span>
       <span class="switch"><input type="checkbox" name="pkg" value="{{ p.kind }}:{{ p.id }}"><span></span></span>
     </label>
     {% endfor %}

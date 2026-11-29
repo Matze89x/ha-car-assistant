@@ -195,7 +195,7 @@ def test_the_odometer_is_locked_only_while_the_plugin_that_reported_it_exists(cl
 
 
 def test_the_two_list_widgets_let_the_person_choose_the_columns(client):
-    """Vehicle messages and Needs attention: automatic (two columns when there is room), one column, or two - chosen in the widget's settings like the look
+    """Vehicle messages and Maintenance & appointments due: automatic (two columns when there is room), one column, or two - chosen in the widget's settings like the look
     of the odometer."""
     from tests.conftest import demo_car
 

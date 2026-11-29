@@ -12,6 +12,11 @@ def alert_tabs(html: str) -> set[str]:
     return set(re.findall(r'href="([^"]+)" class="tab[^"]*" data-alert="1"', bar))
 
 
+def set_bar(client, vid: int, keys: list[str]) -> None:
+    """The order of the pages of a car (the first four are the bar): the tests say which pages they look at instead of leaning on the standard order."""
+    assert client.post(f"/v/{slug(vid)}/navigation", data={"m": keys, "i": [""] * len(keys)}).status_code == 303
+
+
 def add_appointment(vid: int, due: str = "2000-01-01", kind: str = "inspection") -> None:
     with db.tx() as conn:
         conn.execute("INSERT INTO appointments(vehicle_id, title, due_date, kind) VALUES(?, 'HU', ?, ?)", (vid, due, kind))
@@ -39,6 +44,7 @@ def test_open_appointment_marks_security_but_not_home_or_service(client):
 
 def test_due_maintenance_marks_security_and_service(client):
     vid = create_vehicle(client)
+    set_bar(client, vid, ["security", "service", "trips", "fuel"])  # (both in the bar)
     add_overdue_task(vid)
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {f"/v/{slug(vid)}/security", f"/v/{slug(vid)}/e/service"}
 
@@ -49,12 +55,13 @@ def test_more_gets_the_dot_when_the_page_sits_in_more(client):
     order = ["service", "trips", "fuel", "tires", "security"]  # security is pushed out of the bar
     assert client.post(f"/v/{slug(vid)}/navigation", data={"m": order, "i": [""] * len(order)}).status_code == 303
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {f"/v/{slug(vid)}/more"}
-    client.post(f"/v/{slug(vid)}/navigation", data={"reset": "1"})
+    client.post(f"/v/{slug(vid)}/navigation", data={"reset": "1"})  # back to the standard order: Security is in the bar again
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {f"/v/{slug(vid)}/security"}
 
 
 def test_disabled_module_raises_no_dot(client):
     vid = create_vehicle(client)
+    set_bar(client, vid, ["security", "appointments", "trips", "fuel"])  # (the page that takes the point over is in the bar)
     add_appointment(vid)
     client.post("/integrations/module/security", data={"enabled": "0"})
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {

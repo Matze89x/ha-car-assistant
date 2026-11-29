@@ -73,7 +73,10 @@ BUNDLES: tuple[tuple[str, tuple[Page, ...]], ...] = (
             Page("mods", "mods", "/e/mods", "mods"),
         ),
     ),
-    ("papers", (Page("docs", "docs", "/docs", "docs"), Page("manual", "manual", "/manual", "book-open-page"))),
+    (
+        "papers",
+        (Page("manual", "manual", "/manual", "book-open-page"), Page("docs", "docs", "/docs", "docs")),
+    ),  # the manual first: the entry opens on it
 )
 BUNDLE_OF = {page.key: name for name, pages in BUNDLES for page in pages}
 BUNDLE_TITLE = {"costs": "mod.report.name", "service": "bundle.service", "papers": "bundle.papers"}  # the name of an entry of More
@@ -95,8 +98,9 @@ def bundle_modules(name: str) -> list[str]:
 
 GROUP_SWITCH = (
     "service",
-)  # bundles that are ONE integration with ONE switch for all their functions (the Workshop: all or nothing - no switch for a part of it anywhere)
-GROUP_DESC = {"service": "bundle.service.desc"}
+    "papers",
+)  # bundles that are ONE integration with ONE switch for all their functions (the Workshop, the Documents: all or nothing - no switch for a part of it anywhere)
+GROUP_DESC = {"service": "bundle.service.desc", "papers": "bundle.papers.desc"}
 GROUP_OF = {key: name for name in GROUP_SWITCH for key in bundle_modules(name)}  # function -> the group switch it sits under
 FOLLOWS = {
     "counters": "trips"
@@ -133,10 +137,17 @@ def bundle_pages(conn: sqlite3.Connection, vehicle_id: int | None, name: str) ->
     return [page for bundle, pages in BUNDLES if bundle == name for page in pages if page.module not in off]
 
 
-# The ORDER of the list of functions in the first-start guide: what most people need from day one first, the rest below. Every function is ON for a new car
-# (the guide lets you switch off what you do not need; More -> Integrations does the same later).
-RECOMMENDED = ("service", "appointments", "fuel", "docs", "security", "report")
-FURTHER = ("tasks", "tires", "mods", "parts", "counters", "trips", "manual", "stations", "map")
+# The ORDER of the pages - the STANDARD everywhere (the owner, 2026-11-29): the bar holds the first four (Trips, Security, Map, Fuel or Charging), More lists the rest
+# (Workshop, Tyres, Appointments, Costs, Documents - the manual leads). The list of the first-start guide, the editor and the system list of functions, the bar and More
+# all follow it; a car shows it until its owner moves a page. The Workshop (``service``), the costs (``report``) and the Documents (``manual``, then ``docs``) stand for
+# their groups; the station search is a part of Fuel and the km counters of the Trips: no entry of their own.
+DEFAULT_ORDER = ("trips", "security", "map", "fuel", "service", "tires", "appointments", "report", "manual", "docs")
+
+
+def ordered(mods: list[Module]) -> list[Module]:
+    """``mods`` in the order of ``DEFAULT_ORDER``; what it does not name (the parts of a group, the like) follows in its own order."""
+    rank = {key: i for i, key in enumerate(DEFAULT_ORDER)}
+    return sorted(mods, key=lambda m: rank.get(m.key, len(rank)))
 
 
 # URL -> module key, enforced centrally in the web middleware.

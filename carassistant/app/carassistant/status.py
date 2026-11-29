@@ -422,9 +422,15 @@ def car_data(live: Live, t: Translator, base: str = "L") -> list[dict]:
     return out
 
 
+def is_fault_code(code: str) -> bool:
+    """A code a mechanic can look up (P0420, U0100, 0x1A2B, E123 ...) has a digit; the plain word a plugin names a message by (``washer_fluid``) says nothing the
+    text does not say."""
+    return any(ch.isdigit() for ch in code)
+
+
 def car_messages(live: Live, t: Translator) -> list[dict]:
-    """What the car itself says needs attention: its messages (warnings) and a service that is due soon or overdue."""
-    out = [{"code": code, "text": text, "severity": "overdue"} for code, text in warnings(live)]
+    """What the car itself says needs attention: its messages (warnings) and a service that is due soon or overdue. ``show_code``: the code is one to show with the text."""
+    out = [{"code": code, "text": text, "severity": "overdue", "show_code": is_fault_code(code)} for code, text in warnings(live)]
 
     def num(key: str) -> float | None:
         try:
@@ -442,7 +448,7 @@ def car_messages(live: Live, t: Translator) -> list[dict]:
             parts.append(t("cd.in_km", n=units.of().dist_str(km)) if km >= 0 else t("cd.overdue_km", n=units.of().dist_str(-km)))
             severity = "overdue" if km < 0 or severity == "overdue" else "soon"
         if parts:
-            out.append({"code": code, "text": t(label) + ": " + " · ".join(parts), "severity": severity})
+            out.append({"code": code, "text": t(label) + ": " + " · ".join(parts), "severity": severity, "show_code": False})
     return out
 
 

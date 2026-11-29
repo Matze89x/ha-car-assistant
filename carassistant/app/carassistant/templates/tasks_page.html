@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot, badge, switch_row, status_tile with context %}
+{% from "_macros.html" import icon, page_head, page_foot, badge, due_text, switch_row, status_tile with context %}
 {% block content %}
 {% set ku = base ~ '/v/' ~ v.id ~ '/e/tasks' %}
 {% set d = units.dist_unit %}
@@ -34,7 +34,7 @@
 </ul>{% endset %}
 {% call status_tile('warn' if t_over else ('soon' if t_soon else 'ok'), _('za.due_title'), _('za.h_overdue', n=t_over) if t_over else (_('za.h_soon', n=t_soon) if t_soon else _('za.h_none')), '', art, 'tasks', chips) %}
   {% if due_cards %}<ul class="sh-list">
-    {% for c in due_cards[:5] %}<li><a href="#job-{{ c.row['id'] }}" class="st-{{ c.due.status }}"><span class="mi-ic c3">{{ icon(task_icon(c.row['title'], c.row['keywords'] or ''), 17) }}</span><span class="sh-li-t">{{ c.row['title'] }}</span>{{ badge(c.due) }}<span class="sh-go">{{ icon('chevron-right', 16) }}</span></a></li>{% endfor %}
+    {% for c in due_cards[:5] %}<li><a href="#job-{{ c.row['id'] }}" class="st-{{ c.due.status }}"><span class="mi-ic c3">{{ icon(task_icon(c.row['title'], c.row['keywords'] or ''), 17) }}</span><span class="sh-li-t"><b>{{ c.row['title'] }}</b><small>{{ due_text(c.due) }}</small></span><span class="badge {{ c.due.status }}">{{ _('sev.' ~ c.due.status) }}</span><span class="sh-go">{{ icon('chevron-right', 16) }}</span></a></li>{% endfor %}
   </ul>{% if due_cards|length > 5 %}<p class="sh-more">{{ _('za.more_due', n=due_cards|length - 5) }}</p>{% endif %}{% endif %}
   {% if odometer is not none %}<p class="sh-foot">{{ _('za.odometer') }} <b>{{ fnum(units.d(odometer), 0) }} {{ d }}</b>{% if odo_row %} · {{ _('za.' ~ ('from_car' if odo_row['source'] != 'manual' else 'entered')) }} · {{ fdate(odo_row['date']) }}{% endif %}</p>{% endif %}
 {% endcall %}

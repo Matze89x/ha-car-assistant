@@ -202,12 +202,13 @@ def test_api_doors_windows_locked_merge_and_read_back(api):  # noqa: F811
     assert "doors" in api.get("/api/v1", headers=hdr(token)).json()["fields"]
 
 
-def test_security_page_lists_doors_and_counts_them(client):
+def test_security_page_names_the_open_door_in_its_tile_and_counts_it(client):
     vid = create_vehicle(client)
-    assert "closure-grid" not in client.get(f"/v/{slug(vid)}/security").text  # nothing without data
+    assert 'class="card sh' not in client.get(f"/v/{slug(vid)}/security").text  # nothing without data
     seed(vid, doors=json.dumps({"front_left": True, "trunk": False}), locked="unlocked")
     page = client.get(f"/v/{slug(vid)}/security").text
-    assert "Front left door open" in page and "Unlocked" in page and "1 open" in page and "closure-grid" in page
+    assert "Front left door open" in page and "Unlocked" in page and "1 open" in page
+    assert "closure-grid" not in page and "zn-card" not in page  # (the car from above shows every door: no second list of them)
     assert "/security" in re.search(r'href="([^"]+/security)" class="tab[^"]*" data-alert="1"', client.get(f"/v/{slug(vid)}").text).group(0)
 
 
@@ -231,3 +232,18 @@ def test_home_shows_range_if_the_car_reports_it_else_the_odometer(client):
     page = client.get(f"/v/{slug(vid)}").text
     assert 'class="range-km">540<' in page and "62 %" in page  # the range is the big figure with the tank level
     assert 'class="odo-card"' in page and "odo-drum" in page  # the plate stays under the car, below the range
+
+
+def test_a_fault_code_stands_under_the_message_of_the_car_a_plain_word_key_does_not(client):
+    """A plugin sends ``code -> text``: a code a mechanic can look up (P0420) is shown under its text on the Security page and in the widget on Home; the word a
+    plugin names a message by (washer_fluid) adds nothing to its text and stays out."""
+    vid = create_vehicle(client)
+    seed(vid, warnings=json.dumps({"P0420": "Catalyst efficiency below threshold", "washer_fluid": "Washer fluid low"}))
+    for url in (f"/v/{slug(vid)}/security", f"/v/{slug(vid)}"):
+        page = client.get(url).text
+        assert "Catalyst efficiency below threshold" in page and 'class="wd-code">P0420<' in page, url
+        assert "Washer fluid low" in page and "washer_fluid</span>" not in page, url
+    live = {"warnings": (json.dumps({"P0420": "x", "washer_fluid": "y"}), None)}
+    shown = {m["code"]: m["show_code"] for m in status.car_messages(live, lambda key, **kw: key)}
+    assert shown == {"P0420": True, "washer_fluid": False}
+    assert status.is_fault_code("U0100") and status.is_fault_code("0x1A2B") and not status.is_fault_code("engine_fault")

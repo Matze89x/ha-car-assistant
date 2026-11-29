@@ -74,21 +74,25 @@ def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_wi
     )
     page = client.get(url).text
     start = page.index('class="card sh st-warn')
-    assert (
-        start < page.index('class="tiles"') < page.index("closure-grid")
-    )  # ON TOP: above the two figures and the lists of the doors and windows
+    assert start < page.index('class="tiles"')  # ON TOP: above the two figures
+    assert "closure-grid" not in page and "zn-card" not in page  # (the car from above shows every door and window: no second list of them)
     tile = page[start : page.index("</section>", start)]
     assert "Front left window open" in tile and "Locked" in tile  # the state in words, the lock is a small state of the tile
+    assert 'class="sh-body"' not in tile  # ONE open part: the headline names it, no list under it
     assert (
         '<svg class="car-top"' in tile and "ct-zone open" in tile and "ct-zone shut" in tile
     )  # the car from above: the open window red, the closed rest quiet
     assert "status-banner" not in page and "sec-hero" not in page  # (the old banner and the bare heading are gone)
     seed(vid, windows=json.dumps({"front_left": False, "sunroof": False}))
-    assert 'class="card sh st-ok' in client.get(url).text  # everything closed
+    closed = client.get(url).text
+    assert 'class="card sh st-ok' in closed and 'class="sh-body"' not in closed  # everything closed: nothing to list
     seed(vid, doors=json.dumps({"front_left": True, "front_right": True, "trunk": False}), windows=json.dumps({"front_left": False}))
-    assert re.search(
-        r"2 open", client.get(url).text.split('class="card sh')[1].split("</section>")[0]
-    )  # several: the count, every one as a small state
+    several = client.get(url).text.split('class="card sh')[1].split("</section>")[0]
+    assert re.search(r"2 open", several)  # several: the count ...
+    body = several.split('class="sh-body"')[1]
+    assert (
+        "Front left door" in body and "Front right door" in body and "Trunk" not in body
+    )  # ... and every open one named under it (the shut one is not)
     other = create_vehicle(client, "Lock Only")
     seed(other, locked="unlocked")
     lock_only = client.get(f"/v/{slug(other)}/security").text
