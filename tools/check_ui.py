@@ -12,6 +12,7 @@
 * **blocks one under the other stand a distance the design knows** (`--sp-col` 14, `--sp-head` 16 or `--sp-block` 20 - never an 18 or a 22 written by hand) and
   **a message card stands `--sp-block` from the block under it** (the same as the notice tile above it),
 * **sub-windows one under the other stand `--sp-sub` apart and are padded by the tokens** (docs/design.md, 4c: spacing is measured),
+* **the label of a picker (`.tf-field`) has air above it** (at least 10 px: a label that sits on the tiles above reads as theirs - docs/design.md, 4b),
 * **a switch is the last thing at the right end of its row** (like the settings of an iPhone; never on the left),
 * **a thing you tap in a corner of a rounded box has rounded corners too** (no square flash behind a round card),
 * **the buttons at the bottom of a plugin tile lie inside the tile** (nothing cut off, however many downloads and buttons the plugin has),
@@ -164,6 +165,19 @@ MEASURE = r"""
       var tt = function (e) { return e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + ((e.querySelector('h2, h3') || e).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 20) + '"'; };
       out.push('cards one under the other are ' + gap + ' px apart instead of ' + spcol + ': ' + tt(a) + ' / ' + tt(b));
     }
+  });
+
+  /* the label of a picker (docs/design.md, 4b, "Fields"): a .tf-field is a label with its tiles under it. It belongs to the tiles BELOW, so it stands at least 10 px (the row gap
+     of a form) under whatever is above it - a label that sits right on the tiles above reads as theirs. In a form card the distance is exactly --sp-field. */
+  document.querySelectorAll('.tf-field').forEach(function (f) {
+    if (!vis(f) || f.closest('[hidden], dialog:not([open])')) { return; }
+    var label = f.querySelector(':scope > .tf-l'), prev = f.previousElementSibling;
+    while (prev && !vis(prev)) { prev = prev.previousElementSibling; }
+    if (!label || !prev) { return; }
+    var rf = f.getBoundingClientRect(), rp = prev.getBoundingClientRect();
+    if (rp.left > rf.right - 10 || rf.left > rp.right - 10 || rf.top < rp.bottom - 1) { return; }  /* side by side, or not one under the other */
+    var air = rf.top - rp.bottom;
+    if (air < 10) { out.push('a field label sits ' + Math.round(air * 10) / 10 + ' px under what is above it - it needs at least 10 px of air (in a form card --sp-field), or it reads as belonging to the tiles above: "' + name(label) + '"'); }
   });
 
   /* the space between blocks (docs/design.md, "The space between blocks"): two blocks one under the other of a page stand a distance the design knows -
