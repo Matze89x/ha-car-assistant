@@ -58,6 +58,7 @@ from . import (
     sources,
     stations,
     status,
+    statustile,
     summary,
     themes,
     trips,
@@ -1691,6 +1692,15 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
             odo_row = conn.execute(
                 "SELECT date, source FROM odometer WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 1", (vid,)
             ).fetchone()
+
+            def urgency(c: dict) -> tuple[int, int]:  # the one that waits longest first: days, then kilometres
+                d = c["due"]
+                return (d.days_left if d.days_left is not None else 10**6, d.km_left if d.km_left is not None else 10**9)
+
+            active = [c for c in cards if not c["row"]["muted"]]
+            overdue = sorted((c for c in active if c["due"].status == "overdue"), key=urgency)
+            soon = sorted((c for c in active if c["due"].status == "soon"), key=urgency)
+            fine = sum(1 for c in active if c["due"].status in ("ok", "unknown"))
             return render(
                 request,
                 "tasks_page.html",
@@ -1701,8 +1711,11 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 **ctx,
                 cards=cards,
                 odo_row=odo_row,
-                n_ok=sum(1 for c in cards if c["due"].status in ("ok", "unknown")),
-                n_open=sum(1 for c in cards if c["due"].status in ("soon", "overdue")),
+                due_cards=overdue + soon,  # what the tile on top lists: overdue first, then what is due soon
+                t_over=len(overdue),
+                t_soon=len(soon),
+                t_ok=fine,
+                ring=statustile.ring([("overdue", len(overdue)), ("soon", len(soon)), ("ok", fine)]),
                 task_icon=entities.task_icon,
             )
         if key == "mods":

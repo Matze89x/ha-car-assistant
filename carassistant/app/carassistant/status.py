@@ -284,7 +284,18 @@ def security_view(live: Live, t: Translator, now: datetime | None = None) -> dic
     locked = lock(live)
     if known is None and locked is None:
         return None
-    view: dict = {"lock": None, "headline": None, "tone": "off", "subline": "", "doors": [], "windows": []}
+    view: dict = {
+        "lock": None,
+        "headline": None,
+        "tone": "off",
+        "title": "",
+        "stamp": "",
+        "subline": "",
+        "doors": [],
+        "windows": [],
+        "zones": {"doors": {}, "windows": {}},
+        "open_items": [],
+    }
     if locked is not None:
         stamp = live["locked"][1]
         view["lock"] = {
@@ -303,9 +314,13 @@ def security_view(live: Live, t: Translator, now: datetime | None = None) -> dic
             view["headline"], view["tone"] = t("hb.n_open", n=len(opened)), "warn"
         title = t("hb.doors_windows") if doors and windows else t("hb.doors") if doors else t("hb.windows")
         stamps = [live[k][1] for k in ("doors", "windows") if k in live and live[k][1]]
-        view["subline"] = f"{title} · {t('sec.updated', ago=ago(max(stamps), t, now))}" if stamps else title
-        view["doors"] = [{"label": closure_label("doors", n, t), "open": o} for n, o in _ordered(doors, DOOR_ORDER)]
-        view["windows"] = [{"label": closure_label("windows", n, t), "open": o} for n, o in _ordered(windows, WINDOW_ORDER)]
+        view["title"] = title
+        view["stamp"] = t("sec.updated", ago=ago(max(stamps), t, now)) if stamps else ""
+        view["subline"] = f"{title} · {view['stamp']}" if stamps else title
+        view["doors"] = [{"name": n, "label": closure_label("doors", n, t), "open": o} for n, o in _ordered(doors, DOOR_ORDER)]
+        view["windows"] = [{"name": n, "label": closure_label("windows", n, t), "open": o} for n, o in _ordered(windows, WINDOW_ORDER)]
+        view["zones"] = {"doors": dict(doors), "windows": dict(windows)}  # what the picture of the car colours
+        view["open_items"] = [{"group": g, "label": closure_label(g, n, t)} for g, n in opened]
     return view
 
 

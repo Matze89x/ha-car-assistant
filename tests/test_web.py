@@ -923,7 +923,7 @@ def test_extra_work_page_cards_and_reset(client):
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     page = client.get(f"{base}/e/tasks").text
-    assert "Current odometer" in page and "Extra work" in page
+    assert "Extra work" in page and "card sh" not in page  # no job yet: no tile on top
     client.post(f"{base}/e/tasks", data={"title": "Oil change", "interval_km": "30000", "interval_months": "12", "keywords": "oil"})
     with db.tx() as conn:
         oil = conn.execute("SELECT id FROM tasks WHERE vehicle_id = ? AND title = 'Oil change'", (vid,)).fetchone()["id"]
@@ -934,6 +934,7 @@ def test_extra_work_page_cards_and_reset(client):
     assert row["last_km"] == 51000 and row["last_date"]
     page = client.get(f"{base}/e/tasks").text
     assert "za-card" in page and "every 30" in page.replace(",", "").replace(".", "")
+    assert "Current odometer" in page and 'class="card sh st-ok' in page  # the tile on top: all in order, the odometer only a small line
 
 
 def test_manual_import_chapters_search_read_and_epub(client):

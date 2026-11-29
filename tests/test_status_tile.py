@@ -1,0 +1,97 @@
+"""The status tile (docs/design.md): the ring, the tile of the due jobs on the Extra work page and the tile of the doors and windows ON TOP of the Security page."""
+
+import json
+import math
+import re
+from datetime import date, timedelta
+
+from tests.test_status import seed
+from tests.test_web import create_vehicle, slug
+
+from carassistant import db, statustile
+
+
+def test_the_ring_gives_every_state_with_something_an_arc_that_runs_on_from_the_top():
+    ring = statustile.ring([("overdue", 1), ("soon", 2), ("ok", 5), ("none", 0)])
+    assert [a["state"] for a in ring["arcs"]] == ["overdue", "soon", "ok"] and ring["total"] == 8  # (a state without anything has no arc)
+    circ = 2 * math.pi * ring["radius"]
+    assert [round(float(a["offset"]) / -circ * 8) for a in ring["arcs"]] == [0, 1, 3]  # each starts where the one before it ended
+    assert round(sum(float(a["dash"].split()[0]) for a in ring["arcs"]) + 3 * 4, 1) == round(circ, 1)  # a small gap between neighbours
+    one = statustile.ring([("ok", 4)])
+    assert len(one["arcs"]) == 1 and round(float(one["arcs"][0]["dash"].split()[0]), 1) == round(2 * math.pi * one["radius"], 1)  # closed
+    assert statustile.ring([("ok", 0)])["arcs"] == []
+
+
+def test_the_tile_of_the_due_jobs_leads_the_extra_work_page_and_lists_the_due_ones_first(client):
+    vid = create_vehicle(client)
+    base = f"/v/{slug(vid)}"
+    today = date.today()
+    jobs = (  # (title, months, last done): overdue by about 70 days, due in about 25 days, fine, and one that is muted
+        ("Brake fluid", 24, today - timedelta(days=800)),
+        ("Oil", 12, today - timedelta(days=340)),
+        ("Wipers", 24, today - timedelta(days=30)),
+        ("Muted job", 12, today - timedelta(days=400)),
+    )
+    for title, months, last in jobs:
+        client.post(
+            f"{base}/e/tasks",
+            data={
+                "title": title,
+                "interval_months": str(months),
+                "last_date": last.isoformat(),
+                **({"muted": "1"} if title == "Muted job" else {}),
+            },
+        )
+    with db.tx() as conn:
+        ids = {r["title"]: r["id"] for r in conn.execute("SELECT id, title FROM tasks WHERE vehicle_id = ?", (vid,))}
+    page = client.get(f"{base}/e/tasks").text
+    tile = page[page.index('class="card sh st-warn') : page.index("</section>", page.index('class="card sh st-warn'))]
+    assert "1 overdue" in tile and "1 due soon" in tile and "1 in order" in tile  # the headline and the small states
+    assert (
+        tile.index("Brake fluid") < tile.index("Oil") and "Wipers" not in tile and "Muted job" not in tile
+    )  # overdue first; only what is due
+    assert f'href="#job-{ids["Brake fluid"]}"' in tile and f'id="job-{ids["Brake fluid"]}"' in page  # a row leads to its card
+    assert 'class="sh-ring"' in tile and "<b>2</b>" in tile  # the ring says how many are due
+    assert (
+        page.index('class="card sh') < page.index('class="za-grid"') and 'class="za-hero"' not in page
+    )  # on top of the jobs; the odometer is no hero any more
+    assert 'class="sh-foot"' in tile and "Current odometer" in tile  # only a small line
+    with db.tx() as conn:  # nothing is due any more: the tile says so
+        conn.execute("UPDATE tasks SET last_date = ? WHERE vehicle_id = ?", (today.isoformat(), vid))
+    fine = client.get(f"{base}/e/tasks").text
+    assert 'class="card sh st-ok' in fine and "All in order" in fine and "sh-ring-c b" not in fine
+
+
+def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_with_the_car_from_above(client):
+    vid = create_vehicle(client)
+    url = f"/v/{slug(vid)}/security"
+    assert 'class="card sh' not in client.get(url).text  # the car reports nothing: no tile
+    seed(
+        vid,
+        doors=json.dumps({"front_left": False, "trunk": False}),
+        windows=json.dumps({"front_left": True, "sunroof": False}),
+        locked="locked",
+    )
+    page = client.get(url).text
+    start = page.index('class="card sh st-warn')
+    assert (
+        start < page.index('class="tiles"') < page.index("closure-grid")
+    )  # ON TOP: above the two figures and the lists of the doors and windows
+    tile = page[start : page.index("</section>", start)]
+    assert "Front left window open" in tile and "Locked" in tile  # the state in words, the lock is a small state of the tile
+    assert (
+        '<svg class="car-top"' in tile and "ct-zone open" in tile and "ct-zone shut" in tile
+    )  # the car from above: the open window red, the closed rest quiet
+    assert "status-banner" not in page and "sec-hero" not in page  # (the old banner and the bare heading are gone)
+    seed(vid, windows=json.dumps({"front_left": False, "sunroof": False}))
+    assert 'class="card sh st-ok' in client.get(url).text  # everything closed
+    seed(vid, doors=json.dumps({"front_left": True, "front_right": True, "trunk": False}), windows=json.dumps({"front_left": False}))
+    assert re.search(
+        r"2 open", client.get(url).text.split('class="card sh')[1].split("</section>")[0]
+    )  # several: the count, every one as a small state
+    other = create_vehicle(client, "Lock Only")
+    seed(other, locked="unlocked")
+    lock_only = client.get(f"/v/{slug(other)}/security").text
+    assert (
+        'class="card sh st-warn' in lock_only and "Unlocked" in lock_only and "car-top" not in lock_only
+    )  # only the lock is known: a tile without a picture

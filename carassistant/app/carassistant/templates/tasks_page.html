@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot, badge, switch_row with context %}
+{% from "_macros.html" import icon, page_head, page_foot, badge, switch_row, status_tile with context %}
 {% block content %}
 {% set ku = base ~ '/v/' ~ v.id ~ '/e/tasks' %}
 {% set d = units.dist_unit %}
@@ -24,12 +24,21 @@
 {% endcall %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 
-<section class="card za-hero">
-  <i>{{ _('za.odometer') }}</i>
-  <div class="za-km"><b>{% if odometer is not none %}{{ fnum(units.d(odometer), 0) }}{% else %}–{% endif %}</b> <span>{{ d }}</span></div>
-  {% if odo_row %}<small>{{ _('za.' ~ ('from_car' if odo_row['source'] != 'manual' else 'entered')) }} · {{ fdate(odo_row['date']) }}</small>{% endif %}
-  {% if cards %}<span class="badge {{ 'ok' if not n_open else 'overdue' }}">{% if n_open %}{{ _('za.open', n=n_open) }}{% else %}{{ _('za.all_ok', n=n_ok) }}{% endif %}</span>{% endif %}
-</section>
+{% if cards and (t_over or t_soon or t_ok) %}
+{% set art %}<div class="sh-ring"><svg viewBox="0 0 {{ ring.size }} {{ ring.size }}" focusable="false"><circle class="sh-track" cx="{{ ring.mid }}" cy="{{ ring.mid }}" r="{{ ring.radius }}"/>{% for a in ring.arcs %}<circle class="sh-arc {{ a.state }}" cx="{{ ring.mid }}" cy="{{ ring.mid }}" r="{{ ring.radius }}" stroke-dasharray="{{ a.dash }}" stroke-dashoffset="{{ a.offset }}" transform="rotate(-90 {{ ring.mid }} {{ ring.mid }})"/>{% endfor %}</svg>
+  <span class="sh-ring-c">{% if due_cards %}<b>{{ due_cards|length }}</b><small>{{ _('za.ring_due') }}</small>{% else %}{{ icon('check', 34) }}{% endif %}</span></div>{% endset %}
+{% set chips %}<ul class="sh-chips">
+  {% if t_over %}<li class="sh-chip st-warn"><i class="sh-dot overdue"></i><span>{{ _('za.h_overdue', n=t_over) }}</span></li>{% endif %}
+  {% if t_soon %}<li class="sh-chip st-soon"><i class="sh-dot soon"></i><span>{{ _('za.h_soon', n=t_soon) }}</span></li>{% endif %}
+  {% if t_ok %}<li class="sh-chip st-ok"><i class="sh-dot ok"></i><span>{{ _('za.all_ok', n=t_ok) }}</span></li>{% endif %}
+</ul>{% endset %}
+{% call status_tile('warn' if t_over else ('soon' if t_soon else 'ok'), _('za.due_title'), _('za.h_overdue', n=t_over) if t_over else (_('za.h_soon', n=t_soon) if t_soon else _('za.h_none')), '', art, 'tasks', chips) %}
+  {% if due_cards %}<ul class="sh-list">
+    {% for c in due_cards[:5] %}<li><a href="#job-{{ c.row['id'] }}" class="st-{{ c.due.status }}"><span class="mi-ic c3">{{ icon(task_icon(c.row['title'], c.row['keywords'] or ''), 17) }}</span><span class="sh-li-t">{{ c.row['title'] }}</span>{{ badge(c.due) }}<span class="sh-go">{{ icon('chevron-right', 16) }}</span></a></li>{% endfor %}
+  </ul>{% if due_cards|length > 5 %}<p class="sh-more">{{ _('za.more_due', n=due_cards|length - 5) }}</p>{% endif %}{% endif %}
+  {% if odometer is not none %}<p class="sh-foot">{{ _('za.odometer') }} <b>{{ fnum(units.d(odometer), 0) }} {{ d }}</b>{% if odo_row %} · {{ _('za.' ~ ('from_car' if odo_row['source'] != 'manual' else 'entered')) }} · {{ fdate(odo_row['date']) }}{% endif %}</p>{% endif %}
+{% endcall %}
+{% endif %}
 
 <div class="eq-panel tp-add" id="task-add" {{ 'hidden' if not (form and not edit_id) }}>{{ taskform(none, ku) }}</div>
 
@@ -37,7 +46,7 @@
 <div class="za-grid">
 {% for c in cards %}
   {% set r = c.row %}{% set due = c.due %}
-  <article class="card za-card {{ 'muted-row' if r['muted'] }}">
+  <article class="card za-card {{ 'muted-row' if r['muted'] }}" id="job-{{ r['id'] }}">
     <header class="za-top"><span class="mi-ic c3">{{ icon(task_icon(r['title'], r['keywords'] or ''), 19) }}</span>
       <div class="za-title"><b>{{ r['title'] }}</b>{% if r['notes'] %}<small>{{ r['notes'].splitlines()[0] }}</small>{% endif %}</div>
       {{ badge(due) }}</header>

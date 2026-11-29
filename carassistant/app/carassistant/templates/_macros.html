@@ -12,6 +12,22 @@
   {%- if i is not none -%}{{ [_('ta.mo'), _('ta.tu'), _('ta.we'), _('ta.th'), _('ta.fr'), _('ta.sa'), _('ta.su')][i] }}{%- endif -%}
 {%- endmacro %}
 
+{# The status tile on top of a page (docs/design.md, "Status tile"): how are things - in a picture and in words. ``tone``: ok | soon | warn | off (it tints the
+   tile and its headline). ``art``: the picture (an <svg> or a ring), ``chips``: a row of small states under the headline, the call block: what needs a
+   look (a short list) - on a wide screen it stands to the right of the headline, on a narrow one below it. #}
+{% macro status_tile(tone, eyebrow, headline, sub='', art='', ic='', chips='') -%}
+<section class="card sh st-{{ tone }}{{ ' has-body' if caller else '' }}">
+  {% if art %}<div class="sh-art" aria-hidden="true">{{ art }}</div>{% endif %}
+  <div class="sh-main">
+    <span class="sh-eyebrow">{% if ic %}{{ icon(ic, 15) }}{% endif %}{{ eyebrow }}</span>
+    <h2 class="sh-title">{{ headline }}</h2>
+    {% if sub %}<p class="sh-sub">{{ sub }}</p>{% endif %}
+    {{ chips }}
+  </div>
+  {% if caller %}<div class="sh-body">{{ caller() }}</div>{% endif %}
+</section>
+{%- endmacro %}
+
 {% macro badge(info) -%}
   {%- if info and info.status != 'unknown' -%}
     <span class="badge {{ info.status }}">

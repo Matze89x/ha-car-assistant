@@ -1,0 +1,20 @@
+{# The car from above, front up: hood, windshield, roof (the sunroof), the four doors with their windows, the trunk. Every part wears the colour of its state:
+   closed - quiet green, open - red (a door swings out), not reported - dim. Needs ``view.zones`` (status.security_view). Decorative: the words say it. #}
+{% set z = view.zones %}
+{% macro zone(group, name) %}{{ 'open' if z[group].get(name) else ('shut' if name in z[group] else 'unk') }}{% endmacro %}
+{% macro door(name, x, y, left) %}<rect class="ct-zone {{ zone('doors', name) }}" x="{{ x }}" y="{{ y }}" width="7" height="{{ 42 if y < 100 else 40 }}" rx="3"{% if z.doors.get(name) %} transform="rotate({{ 28 if left else -28 }} {{ x + 3.5 }} {{ y }})"{% endif %}/>{% endmacro %}
+<svg class="car-top" viewBox="0 0 120 240" focusable="false" aria-hidden="true">
+  <rect class="ct-wheel" x="12" y="50" width="11" height="28" rx="3"/><rect class="ct-wheel" x="97" y="50" width="11" height="28" rx="3"/>
+  <rect class="ct-wheel" x="12" y="164" width="11" height="28" rx="3"/><rect class="ct-wheel" x="97" y="164" width="11" height="28" rx="3"/>
+  <path class="ct-body" d="M60 10 C84 10 93 26 94 50 L96 178 C96 212 82 230 60 230 C38 230 24 212 24 178 L26 50 C27 26 36 10 60 10 Z"/>
+  <rect class="ct-zone {{ zone('doors', 'hood') }}" x="37" y="24" width="46" height="44" rx="14"/>
+  <path class="ct-glass" d="M36 74 L84 74 L80 100 L40 100 Z"/>
+  <rect class="ct-roof" x="38" y="102" width="44" height="56" rx="9"/>
+  <rect class="ct-zone {{ zone('windows', 'sunroof') }}" x="47" y="114" width="26" height="30" rx="5"/>
+  <path class="ct-glass" d="M40 160 L80 160 L84 184 L36 184 Z"/>
+  <rect class="ct-zone {{ zone('doors', 'trunk') }}" x="37" y="192" width="46" height="28" rx="12"/>
+  <rect class="ct-zone {{ zone('windows', 'front_left') }}" x="30" y="80" width="5" height="32" rx="2"/><rect class="ct-zone {{ zone('windows', 'front_right') }}" x="85" y="80" width="5" height="32" rx="2"/>
+  <rect class="ct-zone {{ zone('windows', 'rear_left') }}" x="30" y="124" width="5" height="32" rx="2"/><rect class="ct-zone {{ zone('windows', 'rear_right') }}" x="85" y="124" width="5" height="32" rx="2"/>
+  {{ door('front_left', 22, 76, true) }}{{ door('rear_left', 22, 122, true) }}{{ door('front_right', 91, 76, false) }}{{ door('rear_right', 91, 122, false) }}
+  <ellipse class="ct-mirror" cx="18" cy="78" rx="4" ry="2.6"/><ellipse class="ct-mirror" cx="102" cy="78" rx="4" ry="2.6"/>
+</svg>
