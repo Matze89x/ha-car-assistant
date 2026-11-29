@@ -188,7 +188,7 @@ Die Einstellungsseite eines Plugins endet mit zwei Karten. **Protokoll:** *Proto
 
 ## Erster Start: die Einführung
 
-Fünf Schritte zeigen dir, wie alles zusammenhängt. **Schritt 2** ist der Überblick über die sechs Orte und drei Versprechen; **Schritt 4** fragt, was du nutzen willst: Jede Funktion hat eine Erklärung in einem Satz, die empfohlenen sind an und den Rest schaltest du bei Bedarf dazu – nimm eine Funktion oder alle, ändern kannst du das jederzeit unter *Weiteres → Integrationen*, eine ausgeschaltete Funktion wird nur ausgeblendet. Ein **Abschluss** schlägt dann die ersten Schritte vor.
+Sechs Schritte zeigen dir, wie alles zusammenhängt. **Schritt 2** ist der Überblick über die sechs Orte und drei Versprechen; **Schritt 4** fragt, was du nutzen willst: Jede Funktion hat eine Erklärung in einem Satz, die empfohlenen sind an und den Rest schaltest du bei Bedarf dazu – nimm eine Funktion oder alle, ändern kannst du das jederzeit unter *Weiteres → Integrationen*, eine ausgeschaltete Funktion wird nur ausgeblendet. Ein **Abschluss** schlägt dann die ersten Schritte vor.
 
 | Überblick | Was willst du nutzen? | Alles bereit |
 |---|---|---|

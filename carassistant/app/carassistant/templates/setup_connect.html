@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head, steps, step_nav with context %}
+{# Step 5 of the first-start guide: which connections and extras do you want from the start? The packages of the standard source, each with what it is and for whom. #}
+{% block content %}
+{{ steps(5) }}
+{{ page_head('plug', _('conn.title'), vehicle.name) }}
+<div class="card fn-intro">{{ icon('info', 20) }}<p>{{ _('conn.intro') }}</p></div>
+<form method="post" action="{{ base }}/setup/connect" class="setup-form">
+  {% for g in groups %}
+  <div class="vd-group-h">{{ _(g.title) }}</div>
+  <div class="fn-list one">
+    {% for p in g.rows %}
+    <label class="fn-row">
+      <span class="mi-ic {{ p.chip }}">{{ icon(p.icon, 17) }}</span>
+      <span class="fn-t">{{ p.name }}<small>{{ _(p.text) if p.text else p.description }}</small>{% if p.who %}<small class="conn-who">{{ _(p.who) }}</small>{% endif %}</span>
+      <span class="switch"><input type="checkbox" name="pkg" value="{{ p.kind }}:{{ p.id }}"><span></span></span>
+    </label>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  <p class="hint conn-later">{{ icon('info', 14) }} {{ _('conn.later') }}</p>
+  {{ step_nav(_('conn.next'), back='/setup/functions') }}
+</form>
+{% endblock %}

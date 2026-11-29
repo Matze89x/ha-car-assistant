@@ -29,7 +29,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 CHROME = os.environ.get("CHROME") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 DIESEL, EV = "demo-diesel", "demo-electric"
-INVOICE_OPEN, INVOICE_BOOKED = 4, 5  # the two invoices of the first demo car (the documents come right after its three others)
+INVOICE_OPEN, INVOICE_BOOKED = (
+    9,
+    10,
+)  # the two invoices of the first demo car (they come right after the eight papers of tools/demo_data.py)
 COMPACT = "demo-compact"  # a plain car with no data from the car: its dashboard shows the odometer plate you can turn over and type on
 SCENES = (
     "odometer-photo",
@@ -59,7 +62,12 @@ DESKTOP = (
     ),  # the Charging page of the electric car with a search done (made-up charging points: tools/demo_server.py)
     ("trips", f"/v/{DIESEL}/e/trips", 1200, 1500),  # the trips by month with the last 30 days as one slim bar; the other groups are tabs
     ("trip-analysis", f"/v/{DIESEL}/e/trips?tab=analysis&ap=all", 1200, 1300),  # the tab Analysis
-    ("trip-odometer", f"/v/{DIESEL}/e/trips?tab=odometer", 1200, 1500),  # the tab Odometer readings: month by month, a plugin reports the odometer of the demo car
+    (
+        "trip-odometer",
+        f"/v/{DIESEL}/e/trips?tab=odometer",
+        1200,
+        1500,
+    ),  # the tab Odometer readings: month by month, a plugin reports the odometer of the demo car
     (
         "trip-map",
         f"/v/{DIESEL}/e/trips?open=1",
@@ -314,18 +322,6 @@ def seed(data: Path, lang: str) -> None:
         for electric, name in ((False, "Demo Diesel"), (True, "Demo Electric")):
             vid = demo_data.create(conn, electric=electric)
             conn.execute("UPDATE vehicles SET name = ?, slug = ? WHERE id = ?", (name, slugs.unique(conn, name, vid), vid))
-            for title, category in (
-                ("Quick guide (example)", "manual"),
-                ("Service plan (example)", "inspection"),
-                ("Insurance policy (example)", "insurance"),
-            ):
-                doc = conn.execute(
-                    "INSERT INTO documents(vehicle_id, category, title, filename, mime, size) VALUES(?,?,?,?,?,?)",
-                    (vid, category, title, "example.txt", "text/plain", 120),
-                ).lastrowid
-                folder = config.files_dir() / str(vid)  # a real (tiny) file: the page offers *Open* only for a file that is there
-                folder.mkdir(parents=True, exist_ok=True)
-                (folder / f"{doc}.txt").write_text("Example document.\n" * 6, encoding="utf-8")
             booked_service = conn.execute("SELECT id FROM service WHERE vehicle_id = ? ORDER BY id LIMIT 1", (vid,)).fetchone()
             for n, (number, day_ago, total, work) in enumerate(
                 (("2026-0042", 12, 184.50, "inspection"), ("2026-0017", 40, 96.80, "oil")), start=1
@@ -628,7 +624,9 @@ def _demo_additive() -> None:
             reminders.status(conn, vid)
             if step == 1:  # the refuel with the first additive: the answer is yes
                 reminders.plan_answer(conn, vid, "additive", "additive", True)
-        row_id, state = reminders._state_row(conn, vid, "additive")  # the answer was given on the day of the refuel (not a minute ago): the picture reads right
+        row_id, state = reminders._state_row(
+            conn, vid, "additive"
+        )  # the answer was given on the day of the refuel (not a minute ago): the picture reads right
         for line in state["additive"]["hist"]:
             line["at"] = f"{line['date']}T17:40:00+00:00"
             if line.get("answered"):
@@ -754,21 +752,27 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             sheet = out_root / lang / "registration-sample.jpg"
             sheet.parent.mkdir(parents=True, exist_ok=True)
             sheet.write_bytes(practice_registration.for_docs(sample.data))
-            b.open(f"{base}/vehicles/new", 1200, 2700, 1, settle=1.0)  # (tall: the picture reaches below the hero and the restore box of the page)
+            b.open(
+                f"{base}/vehicles/new", 1200, 2700, 1, settle=1.0
+            )  # (tall: the picture reaches below the hero and the restore box of the page)
             b.run(upload_script('[data-reg-file="file"]', sample.data, "certificate.jpg", "image/jpeg"))
             b.wait_for(note % "[data-reg-note]")  # (the window opened by itself when the reading was over)
             time.sleep(0.8)
             x, y, w, h = b.run(
                 "(function(){var r=document.getElementById('regdlg').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
             )
-            b.shot(out_root / lang / "registration-window.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)  # the window with its answer
+            b.shot(
+                out_root / lang / "registration-window.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1
+            )  # the window with its answer
             b.run("document.querySelector('#regdlg .form-bar [data-close]').click()")
             time.sleep(0.8)
             x, y, w, h = b.run(
                 "(function(){var c=document.querySelector('.vform').getBoundingClientRect(),g=document.querySelector('input[name=vin]').closest('label').getBoundingClientRect();"
                 "return [c.left+scrollX,c.top+scrollY,c.width,g.bottom-c.top];})()"
             )
-            b.shot(out_root / lang / "registration-scan.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 30), scale=1)  # the form behind it: the marked fields (down to the VIN with its hint)
+            b.shot(
+                out_root / lang / "registration-scan.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 30), scale=1
+            )  # the form behind it: the marked fields (down to the VIN with its hint)
             print(lang, "registration-scan", flush=True)
         if not only or "coding" in only:
             # the Coding page: the first control unit is opened and its first changed byte chosen (the window ends right below the list of the changes)
@@ -790,7 +794,9 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             b.wait_for("document.querySelector('[data-plan]')", seconds=15)
             time.sleep(0.5)
             b.shot(out_root / lang / "additive-plan.png")
-            b.run("document.querySelector('.page-head [data-open=\"plan-info\"]').click()")  # the (i) at the top right: the window "How it works"
+            b.run(
+                "document.querySelector('.page-head [data-open=\"plan-info\"]').click()"
+            )  # the (i) at the top right: the window "How it works"
             time.sleep(0.6)
             x, y, w, h = b.run(
                 "(function(){var r=document.getElementById('plan-info').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
@@ -833,7 +839,9 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             from carassistant import addons, connectors, db
 
             manifest = _json.loads(
-                (ROOT / "carassistant" / "app" / "carassistant" / "stdsource" / "plugins" / "demo-connector" / "plugin.json").read_text(encoding="utf-8")
+                (ROOT / "carassistant" / "app" / "carassistant" / "stdsource" / "plugins" / "demo-connector" / "plugin.json").read_text(
+                    encoding="utf-8"
+                )
             )
             with db.tx() as conn:
                 vid = conn.execute("SELECT id FROM vehicles WHERE slug = ?", (DIESEL,)).fetchone()[0]
@@ -844,7 +852,8 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             b.open(f"{base}/v/{DIESEL}/integrations/{pk}/settings", 1200, 1700, 1, settle=1.0)
             for card, name in ((".addon-log-set", "plugin-log.png"), (".addon-danger", "plugin-uninstall.png")):
                 x, y, w, h = b.run(
-                    "(function(){var r=document.querySelector('%s').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()" % card
+                    "(function(){var r=document.querySelector('%s').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
+                    % card
                 )
                 b.shot(out_root / lang / name, clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
             b.run("document.querySelector('.addon-danger button.danger').click()")

@@ -188,7 +188,7 @@ The settings page of a plugin ends with two cards. **Log:** *Show the log* is th
 
 ## First start: the introduction
 
-Five steps show you around. **Step 2** is the overview of the six places and three promises; **step 4** asks what you want to use: every function has a one-line explanation, the recommended ones are on and the rest is one switch away - take one function or all of them, change it any time under *More → Integrations*, a function you switch off is only hidden. A **finish** then offers the first steps.
+Six steps show you around. **Step 2** is the overview of the six places and three promises; **step 4** asks what you want to use: every function has a one-line explanation, the recommended ones are on and the rest is one switch away - take one function or all of them, change it any time under *More → Integrations*, a function you switch off is only hidden. A **finish** then offers the first steps.
 
 | Overview | What do you want to use? | All set |
 |---|---|---|

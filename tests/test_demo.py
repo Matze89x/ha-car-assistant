@@ -1,5 +1,25 @@
-from carassistant import db, summary
+from carassistant import (
+    connectors,
+    db,
+    summary,
+)
 from conftest import demo_car
+
+# every key the Plugin API knows (as the live table names it)
+VOCAB = (
+    {live for live, *_ in connectors.NUMBERS.values()}
+    | set(connectors.BOOLS)
+    | {live for live, *_ in connectors.TEXTS.values()}
+    | {"vin", "position", "ignition", "doors", "windows", "lights", "locked", "warnings", "tyre_pressure_bar", "measured_at"}
+)
+WALLBOX = {  # what a wallbox integration brings (tools/demo_data.wallbox_live), not part of the car itself
+    "charge_session_kwh", "charge_session_minutes", "charge_voltage_v", "charge_current_a", "charge_phases", "charge_current_limit_a", "charge_total_kwh",
+    "charge_temp_c", "charge_mode", "charge_fault",
+}  # fmt: skip
+EV_ONLY = {"battery_pct", "charge_power_kw", "charge_limit_pct", "charge_minutes_left", "charging", "plugged", "charge_state"}
+DIESEL_ONLY = {
+    "adblue_level_pct", "adblue_range_km", "oil_level_pct", "oil_temp_c", "coolant_temp_c", "oil_warning", "oil_change_due_days", "oil_change_due_km", "service_due_km",
+}  # fmt: skip
 
 
 def test_demo_data_fills_every_area(client):
@@ -22,6 +42,47 @@ def test_demo_data_fills_every_area(client):
         assert conn.execute("SELECT COUNT(*) FROM equipment WHERE vehicle_id = ? AND code != ''", (vid,)).fetchone()[0] > 20
         assert conn.execute("SELECT COUNT(*) FROM equipment WHERE vehicle_id = ? AND note != ''", (vid,)).fetchone()[0] > 5
         assert summary.current_odometer(conn, vid) > 80000
+        for table in (
+            "documents",
+            "fixed_costs",
+            "vehicle_media",
+            "vehicle_events",
+            "vehicle_logs",
+            "trip_summaries",
+        ):  # every kind of data a car can have
+            assert conn.execute(f"SELECT COUNT(*) FROM {table} WHERE vehicle_id = ?", (vid,)).fetchone()[0] > 0, table
+        assert conn.execute("SELECT COUNT(*) FROM manual_pages WHERE vehicle_id = ?", (vid,)).fetchone()[0] >= 5  # a manual with chapters
+        assert conn.execute("SELECT COUNT(*) FROM trips WHERE vehicle_id = ?", (vid,)).fetchone()[0] >= 30
+        assert (
+            conn.execute(
+                "SELECT COUNT(DISTINCT trip_id) FROM trip_points WHERE trip_id IN (SELECT id FROM trips WHERE vehicle_id = ?)", (vid,)
+            ).fetchone()[0]
+            >= 8
+        )
+        assert {r["category"] for r in conn.execute("SELECT category FROM documents WHERE vehicle_id = ?", (vid,))} >= {
+            "registration",
+            "insurance",
+            "inspection",
+            "invoice",
+            "manual",
+        }
+        assert (
+            conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ? AND booked_table = 'service'", (vid,)).fetchone()[0] == 3
+        )  # three invoices booked
+        from carassistant import config
+
+        for row in conn.execute("SELECT id FROM documents WHERE vehicle_id = ?", (vid,)):
+            assert (config.files_dir() / str(vid) / f"{row['id']}.pdf").read_bytes().startswith(b"%PDF-")  # real files
+        live = {r["key"] for r in conn.execute("SELECT key FROM live WHERE vehicle_id = ?", (vid,))}
+        assert not (VOCAB - WALLBOX - EV_ONLY - live), "the diesel demo car leaves no field of the live vocabulary empty"
+    for path in (
+        "/docs",
+        "/invoices",
+        "/e/fixed",
+        "/manual",
+        "/media",
+    ):
+        assert client.get(f"/v/{vid}{path}").status_code == 200, path
     for path in (
         "",
         "/e/service",
@@ -48,3 +109,48 @@ def test_demo_css_variable_safe_area_is_embedded_aware(env):
 
     css = (Path(carassistant.__file__).parent / "static" / "app.css").read_text()
     assert "html.embedded { --safe-top: 0px" in css and "env(safe-area-inset-top)" in css
+
+
+def test_the_electric_demo_car_has_a_history_of_charging_sessions_and_a_glass_roof(client):
+    vid = demo_car(client, electric=True)
+    with db.tx() as conn:
+        sessions = conn.execute("SELECT COUNT(*) FROM charge_sessions WHERE vehicle_id = ? AND ended IS NOT NULL", (vid,)).fetchone()[0]
+        assert (
+            sessions >= 15 and conn.execute("SELECT COUNT(*) FROM charge_samples").fetchone()[0] >= sessions * 6
+        )  # a power curve for each
+        assert {"charge_minutes_left", "charge_state", "battery_pct"} <= {
+            r["key"] for r in conn.execute("SELECT key FROM live WHERE vehicle_id = ?", (vid,))
+        }
+        windows = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'windows'", (vid,)).fetchone()[0]
+    assert "sunroof" in windows  # the picture of the car shows the roof
+    with db.tx() as conn:
+        live = {r["key"] for r in conn.execute("SELECT key FROM live WHERE vehicle_id = ?", (vid,))}
+    assert not (VOCAB - WALLBOX - DIESEL_ONLY - live), "the electric demo car leaves no field of the live vocabulary empty"
+    assert client.get(f"/v/{vid}/e/fuel").status_code == 200
+    page = client.get(f"/v/{vid}/security").text
+    assert "ct-zone" in page and "Hood" in page
+
+
+def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_files(client):
+    """The two backups that the app brings (stdsource/vehicles) are the demo cars with everything in them: papers, manual, photos, fixed costs, history."""
+    from pathlib import Path
+
+    from carassistant import config, sources, vehiclebackup
+
+    folder = Path(sources.__file__).parent / "stdsource" / "vehicles"
+    for name, electric in (("demo-diesel.zip", False), ("demo-electric.zip", True)):
+        with db.tx() as conn:
+            vid = vehiclebackup.restore(conn, (folder / name).read_bytes())
+
+            def count(table: str, car: int = vid) -> int:
+                return conn.execute(f"SELECT COUNT(*) FROM {table} WHERE vehicle_id = ?", (car,)).fetchone()[0]
+
+            assert count("documents") == 8 and count("fixed_costs") == 7 and count("vehicle_media") == 3 and count("trips") >= 30
+            assert count("vehicle_events") > 50 and count("trip_summaries") >= 12  # (the lines of a plugin log are not part of a backup)
+            assert count("manual_pages") >= 5 and (count("charge_sessions") >= 15) == electric
+            docs = [r["id"] for r in conn.execute("SELECT id FROM documents WHERE vehicle_id = ?", (vid,))]
+            media_files = [r["file"] for r in conn.execute("SELECT file FROM vehicle_media WHERE vehicle_id = ?", (vid,))]
+        assert all((config.files_dir() / str(vid) / f"{d}.pdf").is_file() for d in docs)  # the papers came with their files
+        assert all((config.files_dir() / "media" / str(vid) / f).is_file() for f in media_files)  # ... and the photos
+        for path in ("/docs", "/invoices", "/e/fixed", "/manual", "/media", "/security", "/e/trips"):
+            assert client.get(f"/v/{vid}{path}").status_code == 200, (name, path)

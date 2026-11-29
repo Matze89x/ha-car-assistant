@@ -24,86 +24,12 @@ with tempfile.TemporaryDirectory() as tmp:
     from carassistant import config, db, summary, vehiclebackup
 
     db.migrate()
-    DOCS = {
-        False: (
-            (
-                "Quick guide (example)",
-                "manual",
-                "quick-guide.txt",
-                "Quick guide - example vehicle\n\nStart: press the brake and the start button.\nTank: diesel only, 55 litres.\nService: every 15,000 km or once a year.\n",
-            ),
-            (
-                "Service plan (example)",
-                "inspection",
-                "service-plan.txt",
-                "Service plan - example\n\nOil and filter: every 15,000 km\nBrake fluid: every 2 years\nTyres: check pressure monthly\n",
-            ),
-            (
-                "Insurance policy (example)",
-                "insurance",
-                "insurance.txt",
-                "Insurance policy - example\n\nComprehensive cover, excess 300\nNo-claims class: SF 12\n",
-            ),
-            (
-                "Registration (example)",
-                "registration",
-                "registration.txt",
-                "Registration - example\n\nPlate AB-CD 123, first registered three years ago\n",
-            ),
-            (
-                "Invoice oil service (example)",
-                "invoice",
-                "invoice-oil-service.txt",
-                "Invoice - example\n\nOil & filter service, Example Garage: 205.40\n",
-            ),
-        ),
-        True: (
-            (
-                "Quick guide (example)",
-                "manual",
-                "quick-guide.txt",
-                "Quick guide - example electric vehicle\n\nCharging: AC at home, DC on the road.\nBattery: 64 kWh, aim for 20-80 % for daily use.\nPrecondition the cabin while plugged in.\n",
-            ),
-            (
-                "Charging notes (example)",
-                "other",
-                "charging-notes.txt",
-                "Charging notes - example\n\nHome wallbox: 11 kW\nPublic AC: 22 kW\nFast charger: up to 100 kW\n",
-            ),
-            (
-                "Insurance policy (example)",
-                "insurance",
-                "insurance.txt",
-                "Insurance policy - example\n\nComprehensive cover, excess 300\nNo-claims class: SF 6\n",
-            ),
-            (
-                "Registration (example)",
-                "registration",
-                "registration.txt",
-                "Registration - example\n\nPlate EF-GH 456, first registered four years ago\n",
-            ),
-            (
-                "Invoice wallbox (example)",
-                "invoice",
-                "invoice-wallbox.txt",
-                "Invoice - example\n\nHome wallbox 11 kW, installation: 1 290.00\n",
-            ),
-        ),
-    }
     for electric, name, file in ((False, "Demo Diesel", "demo-diesel.zip"), (True, "Demo Electric", "demo-electric.zip")):
         with db.tx() as conn:
             vid = demo.create(conn, electric=electric)
             conn.execute("UPDATE vehicles SET name = ? WHERE id = ?", (name, vid))
             if not conn.execute("SELECT 1 FROM tasks WHERE vehicle_id = ?", (vid,)).fetchone():
                 summary.seed_default_tasks(conn, vid)
-            folder = config.files_dir() / str(vid)
-            folder.mkdir(parents=True, exist_ok=True)
-            for title, category, filename, text in DOCS[electric]:
-                doc = conn.execute(
-                    "INSERT INTO documents(vehicle_id, category, title, filename, mime, size) VALUES(?,?,?,?,?,?)",
-                    (vid, category, title, filename, "text/plain", len(text)),
-                ).lastrowid
-                (folder / f"{doc}.txt").write_text(text, encoding="utf-8")
             from carassistant import widgets
 
             first = widgets.layout(

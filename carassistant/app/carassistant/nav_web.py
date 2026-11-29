@@ -7,7 +7,24 @@ import sqlite3
 from fastapi import Request
 from fastapi.responses import RedirectResponse
 
-from . import accounts, appicon, auth_web, config, db, events, i18n, icons, modules, navigation, slugs, sources, status, summary
+from . import (
+    accounts,
+    addons,
+    appicon,
+    auth_web,
+    config,
+    db,
+    events,
+    i18n,
+    icons,
+    modules,
+    navigation,
+    pkginstall,
+    slugs,
+    sources,
+    status,
+    summary,
+)
 from .connectors_web import _may_manage
 from .web import app, form_dict, go, render, vehicle_or_404
 
@@ -313,7 +330,94 @@ async def setup_functions_submit(request: Request):
                 modules.set_vehicle_enabled(conn, vehicle["id"], m.key, m.key in keep)
         pending = auth_web.setup_pending(conn) and not accounts.has_users(conn)
     events.changed()
-    return go(request, "/setup/access" if pending else "/")
+    return go(request, "/setup/connect" if pending else "/")  # step 5: connections and extras; then the access step
+
+
+# The packages of the standard source the guide asks about: id -> (kind, what it is, for whom, the tint of its symbol). Any other package of a source is found
+# under More -> Plugins / Integrations.
+GUIDE_PACKAGES = {
+    "home-assistant": ("plugin", "conn.ha_t", "conn.ha_for", "c2"),
+    "additive": ("integration", "conn.add_t", "conn.add_for", "c4"),
+    "coding": ("integration", "conn.cod_t", "conn.cod_for", "c3"),
+}
+
+
+def _guide_candidates(conn: sqlite3.Connection, vehicle_id: int) -> list:
+    """The packages the guide offers the first car: those of GUIDE_PACKAGES that its source lists and the car does not have yet."""
+    out = []
+    for kind in ("plugin", "integration"):
+        for p in sources.available(conn, kind, vehicle_id):
+            if GUIDE_PACKAGES.get(p["pkg_id"], ("",))[0] == kind and not p["installed"]:
+                out.append(p)
+    return out
+
+
+@app.get("/setup/connect")
+def setup_connect_page(request: Request):
+    """Step 5 of the first-start guide: which connections and extras do you want from the start? (Nothing is read from the internet.)"""
+    with db.tx() as conn:
+        vehicle = _first_vehicle(conn)
+        if vehicle is None:
+            return RedirectResponse(f"{request.state.base}/vehicles/new", status_code=303)
+        found = _guide_candidates(conn, vehicle["id"])
+    if not found or not _pending_guide():
+        return RedirectResponse(f"{request.state.base}/setup/access", status_code=303)  # nothing to offer: on to the access step
+    groups = []
+    for title, kind in (("conn.g_live", "plugin"), ("conn.g_extras", "integration")):
+        rows = [
+            {
+                "kind": kind,
+                "id": p["pkg_id"],
+                "name": p["name"],
+                "description": p["description"],
+                "icon": p["icon"] or "puzzle",
+                "text": GUIDE_PACKAGES[p["pkg_id"]][1],
+                "who": GUIDE_PACKAGES[p["pkg_id"]][2],
+                "chip": GUIDE_PACKAGES[p["pkg_id"]][3],
+            }
+            for p in found
+            if p["kind"] == kind
+        ]
+        if rows:
+            groups.append({"title": title, "rows": rows})
+    return render(request, "setup_connect.html", groups=groups, vehicle=vehicle, tab=None, v=None)
+
+
+def _pending_guide() -> bool:
+    with db.tx() as conn:
+        return auth_web.setup_pending(conn) and not accounts.has_users(conn)
+
+
+@app.post("/setup/connect")
+async def setup_connect_submit(request: Request):
+    """Install what was chosen for the first car (a plain description of a package: nothing runs), then on to the access step."""
+    form = await request.form()
+    chosen = [str(v) for v in form.getlist("pkg")]
+    failed = ""
+    with db.tx() as conn:
+        vehicle = _first_vehicle(conn)
+        if vehicle is None:
+            return go(request, "/vehicles/new")
+        wanted = {p["pkg_id"]: p for p in _guide_candidates(conn, vehicle["id"])}
+    for token in chosen:
+        kind, _, pkg_id = token.partition(":")
+        pick = wanted.get(pkg_id)
+        if pick is None or GUIDE_PACKAGES[pkg_id][0] != kind:
+            continue  # only what the guide offered
+        try:
+            with db.tx() as conn:
+                manifest = sources.fetch_manifest(conn, pick["source_id"], kind, pkg_id)
+            if addons.needs_package(
+                manifest
+            ):  # a package with a service waits for its approval on its own page - never installed from here
+                continue
+            sha = pkginstall.fetch_files(manifest, pick["source_id"], kind, pkg_id)
+            with db.tx() as conn:
+                addons.add(conn, vehicle["id"], manifest, pick["source_id"], sha)
+        except (sources.SourceError, addons.AddonError):
+            failed = "addon.err_id"
+    events.changed()
+    return go(request, "/setup/access", failed or None)
 
 
 @app.get("/setup/language")
@@ -350,7 +454,14 @@ def setup_done_page(request: Request, next: str = "/"):
     with db.tx() as conn:
         vehicle = _first_vehicle(conn)
         off = modules.vehicle_off(conn, vehicle["id"]) if vehicle else set()
-    return render(request, "setup_done.html", vehicle=vehicle, off=off, next=auth_web._safe_next(next), tab=None, v=None)
+        ha = (
+            conn.execute("SELECT id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = 'home-assistant'", (vehicle["id"],)).fetchone()
+            if vehicle
+            else None
+        )  # the plugin Home Assistant was chosen in the guide: the next step is to tell it which entities belong to the car
+    return render(
+        request, "setup_done.html", vehicle=vehicle, off=off, ha=ha["id"] if ha else None, next=auth_web._safe_next(next), tab=None, v=None
+    )
 
 
 # ------------------------------------------------------------------ settings: factory reset

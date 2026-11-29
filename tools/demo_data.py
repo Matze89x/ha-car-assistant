@@ -7,10 +7,13 @@ Everything is invented and neutral (no brand, no real place of a person). Dates 
 
 from __future__ import annotations
 
+import hashlib
 import json
 import random
+import secrets
 import sqlite3
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from pathlib import Path
 
 from carassistant import slugs, summary
 
@@ -87,7 +90,10 @@ def wallbox_live(conn: sqlite3.Connection, vid: int) -> None:
     rnd = random.Random(3)  # noqa: S311 (a made-up curve, not a secret)
     for n in range(13):
         kw = (1.2, 3.4, 5.6, 7.1)[n] if n < 4 else round(7.3 + rnd.random() * 0.15, 2)
-        conn.execute("INSERT INTO charge_samples(session_id, at, kw) VALUES(?,?,?)", (sid, (started + timedelta(minutes=n * 10)).isoformat(timespec="seconds"), kw))
+        conn.execute(
+            "INSERT INTO charge_samples(session_id, at, kw) VALUES(?,?,?)",
+            (sid, (started + timedelta(minutes=n * 10)).isoformat(timespec="seconds"), kw),
+        )
 
 
 def create(conn: sqlite3.Connection, electric: bool = False) -> int:
@@ -287,7 +293,7 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
     # trips: the last weeks, three of them with a recorded track
     categories = ("commute", "commute", "private", "business", "private")
     day = today
-    for n in range(14):
+    for n in range(40):
         a, b = rnd.sample(PLACES, 2)
         start_km = _km_at(day) - 40
         dist = round(rnd.uniform(6, 48), 1)
@@ -306,16 +312,25 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
                 b[0],
                 category,
                 "Client visit" if category == "business" else None,
-                "gps" if n < 3 else "manual",
+                "gps" if n < 8 else "manual",
                 dist,
             ),
         ).lastrowid
-        if n < 3:
+        if n < 8:
+            leave = datetime.combine(day, time(7, 45), tzinfo=UTC)
             for seq in range(12):
                 f = seq / 11
                 conn.execute(
                     "INSERT INTO trip_points(trip_id, seq, lat, lon, ts) VALUES(?,?,?,?,?)",
-                    (trip_id, seq, a[1] + (b[1] - a[1]) * f + 0.004 * (f * (1 - f)), a[2] + (b[2] - a[2]) * f, None),
+                    (
+                        trip_id,
+                        seq,
+                        a[1] + (b[1] - a[1]) * f + 0.004 * (f * (1 - f)),
+                        a[2] + (b[2] - a[2]) * f,
+                        (leave + timedelta(seconds=seq * 245)).isoformat(
+                            timespec="seconds"
+                        ),  # times: the speeds and the driving style can be worked out
+                    ),
                 )
         day -= timedelta(days=rnd.choice((1, 2, 3, 4)))
 
@@ -351,6 +366,16 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
     _store(conn, vid, "service_due_days", "25" if electric else "12")
     if not electric:
         _store(conn, vid, "service_due_km", "850")
+    _store(conn, vid, "measured_at", (datetime.now(UTC) - timedelta(minutes=12)).isoformat(timespec="seconds"))
+    _store(conn, vid, "vin", "EXAMPL3DEMO000002" if electric else "EXAMPL3DEMO000001")
+    if electric:
+        _store(conn, vid, "charge_minutes_left", "0")
+        _store(conn, vid, "charge_state", "unplugged")
+    else:
+        _store(conn, vid, "oil_change_due_days", "85")
+        _store(conn, vid, "oil_change_due_km", "4200")
+        _store(conn, vid, "climate_on", "no")
+        _store(conn, vid, "target_temp_c", "21")
     _store(conn, vid, "locked", "locked")
     _store(conn, vid, "ignition", "off")
     _store(conn, vid, "lights", json.dumps({"low_beam": False, "high_beam": False, "hazard": False, "parking": False}))
@@ -369,7 +394,20 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
             }
         ),
     )
-    _store(conn, vid, "windows", json.dumps({"front_left": False, "front_right": False, "rear_left": False, "rear_right": not electric}))
+    _store(
+        conn,
+        vid,
+        "windows",
+        json.dumps(
+            {
+                "front_left": False,
+                "front_right": False,
+                "rear_left": False,
+                "rear_right": not electric,
+                **({"sunroof": False} if electric else {}),  # the electric car has a glass roof, the diesel does not
+            }
+        ),
+    )
     _store(conn, vid, "warnings", json.dumps({"software": "Software update available"} if electric else {"washer": "Washer fluid low"}))
     # one tyre clearly too soft (more than 0.3 bar under the recommendation): the tyre message fires
     _store(
@@ -400,6 +438,14 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
         (vid,),
     )
     _equipment(conn, vid, electric)
+    _more_history(conn, vid, electric)
+    _documents(conn, vid, electric)
+    _fixed_costs(conn, vid)
+    _manual(conn, vid, electric)
+    _photos(conn, vid)
+    _summaries_events_logs(conn, vid, electric, rnd)
+    if electric:
+        _charging(conn, vid, rnd)
     _icon(vid)
     return vid
 
@@ -424,6 +470,335 @@ def _icon(vid: int) -> None:
     buf = io.BytesIO()
     tile.convert("RGB").save(buf, "PNG")
     appicon.save_custom(buf.getvalue(), vid)
+
+
+def _more_history(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
+    """More to look at in the lists: older and smaller entries in service, parts, modifications and appointments."""
+    for days_ago, title, shop, cost, notes in (
+        (640, "Tyre rotation", "City Workshop", 29.90, "Front to rear"),
+        (560, "Coolant top-up", "Example Garage", 14.50, "0.5 l"),
+        (470, "Software update", "Example Garage", 0.0, "Control units updated"),
+        (240, "Wheel alignment", "City Workshop", 69.00, "Both axles"),
+        (120, "Windscreen chip repair", "Glass Service", 59.00, "Small chip, repaired in 30 minutes"),
+        (15, "Washer fluid refill", "Self", 0.0, "Winter mix"),
+    ):
+        d = _d(days_ago)
+        conn.execute(
+            "INSERT INTO service(vehicle_id, date, odometer_km, title, workshop, cost, notes) VALUES(?,?,?,?,?,?,?)",
+            (vid, d.isoformat(), _km_at(d), title, shop, cost or None, notes),
+        )
+    for days_ago, name, pn, maker, shop, qty, cost, installed in (
+        (240, "Alignment shims", "AS-12", "Example Parts", "Parts shop", 4, 3.20, 1),
+        (200, "Valve stems", "VS-55", "Example Parts", "Online", 4, 2.80, 1),
+        (90, "Wiper washer nozzles", "WN-02", "Example Parts", "Online", 2, 7.40, 0),
+        (35, "Bulb set H7 + W5W", "BS-770", "Example Parts", "Parts shop", 1, 19.90, 0),
+    ):
+        d = _d(days_ago)
+        conn.execute(
+            "INSERT INTO parts(vehicle_id, date, name, part_number, manufacturer, shop, quantity, cost, installed, installed_km) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (vid, d.isoformat(), name, pn, maker, shop, qty, cost, installed, _km_at(d) if installed else None),
+        )
+    for days_ago, title, cost, notes in (
+        (320, "Mudflaps", 39.0, "Front and rear"),
+        (210, "Cargo net", 24.5, "Boot, four hooks"),
+        (75, "USB-C charging port", 18.0, "Fitted in the centre console"),
+    ):
+        d = _d(days_ago)
+        conn.execute(
+            "INSERT INTO mods(vehicle_id, date, odometer_km, title, cost, notes) VALUES(?,?,?,?,?,?)",
+            (vid, d.isoformat(), _km_at(d), title, cost, notes),
+        )
+    today = summary.today()
+    for kind, title, due, month_only, done in (
+        ("insurance", "Roadside assistance renewal", today + timedelta(days=52), 0, 0),
+        ("other", "Wheel alignment check", today + timedelta(days=100), 0, 0),
+        ("tax", "Vehicle tax", today + timedelta(days=160), 0, 0),
+        ("other", "Software update (garage)", today - timedelta(days=40), 0, 1),
+    ):
+        conn.execute(
+            "INSERT INTO appointments(vehicle_id, kind, title, due_date, month_only, done) VALUES(?,?,?,?,?,?)",
+            (vid, kind, title, due.isoformat(), month_only, done),
+        )
+
+
+def _pdf(lines: list[str]) -> bytes:
+    """A one-page PDF with a few lines of text - small, valid, without any library (plain ASCII)."""
+
+    def esc(s: str) -> str:
+        return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+    body = "BT /F1 12 Tf 56 770 Td 18 TL " + " ".join(f"({esc(line)}) Tj T*" for line in lines) + " ET"
+    objs = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        f"<< /Length {len(body)} >>\nstream\n{body}\nendstream",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = b"%PDF-1.4\n"
+    offsets = []
+    for i, obj in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n{obj}\nendobj\n".encode("latin-1")
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode() + b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
+    return out + f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+
+
+def _documents(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
+    """Papers of every category, as small real PDFs; the three invoices are booked to the service entries they belong to."""
+    from carassistant import config
+
+    folder = config.files_dir() / str(vid)
+    folder.mkdir(parents=True, exist_ok=True)
+    plate = "EF-GH 456" if electric else "AB-CD 123"
+
+    def service_id(title: str, days_ago: int) -> int | None:
+        row = conn.execute(
+            "SELECT id FROM service WHERE vehicle_id = ? AND title = ? AND date = ?", (vid, title, _d(days_ago).isoformat())
+        ).fetchone()
+        return row[0] if row else None
+
+    papers = [  # (category, title, date, valid until, amount, notes, lines, booked to)
+        ("registration", "Registration certificate (example)", _d(DAYS + 900), None, None, "Original in the glove box", [
+            "Registration certificate - example", f"Plate: {plate}", "Holder: Example Owner, 1 Example Street", "Make / model: Example Tourer"], None),
+        ("insurance", "Insurance policy (example)", _d(120), _d(120) + timedelta(days=365), 612.0, "Comprehensive cover, excess 300", [
+            "Insurance policy - example", "Comprehensive cover, excess 300", "Annual premium: 612.00 EUR", "No-claims class: SF 12"], None),
+        ("inspection", "Roadworthiness report (example)", _d(670), summary.today() + timedelta(days=19), None, "No defects", [
+            "Roadworthiness report - example", "Result: passed, no defects", "Next inspection due in about three weeks"], None),
+        ("invoice", "Invoice oil service (example)", _d(95), None, 205.40, "Oil and filter, cabin filter included", [
+            "Invoice - example", "Example Garage", "Oil and filter service", "Total: 205.40 EUR"], ("Oil & filter service", 95)),
+        ("invoice", "Invoice brake pads (example)", _d(300), None, 276.50, "Pads and discs, front", [
+            "Invoice - example", "City Workshop", "Brake pads and discs, front axle", "Total: 276.50 EUR"], ("Brake pads front", 300)),
+        ("invoice", "Invoice tyre change (example)", _d(200), None, 49.90, "Winter to summer", [
+            "Invoice - example", "City Workshop", "Tyre change, four wheels", "Total: 49.90 EUR"], ("Tyre change", 200)),
+        ("manual", "Quick guide (example)", _d(DAYS), None, None, "", [
+            "Quick guide - example vehicle", "Start: press the brake and the start button.", "Service: every 15,000 km or once a year."], None),
+        ("other", "Warranty card (example)", _d(DAYS + 880), _d(DAYS + 880) + timedelta(days=730), None, "Two years, expired", [
+            "Warranty card - example", "Two years from the first registration"], None),
+    ]  # fmt: skip
+    for category, title, doc_date, valid_until, amount, notes, lines, booked in papers:
+        data = _pdf(lines)
+        booked_id = service_id(*booked) if booked else None
+        doc = conn.execute(
+            "INSERT INTO documents(vehicle_id, category, title, filename, mime, size, notes, doc_date, valid_until, amount, extract, sha256, booked_table, booked_id) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                vid,
+                category,
+                title,
+                title.lower().replace(" ", "-").replace("(", "").replace(")", "") + ".pdf",
+                "application/pdf",
+                len(data),
+                notes,
+                doc_date.isoformat(),
+                valid_until.isoformat() if valid_until else None,
+                amount,
+                " ".join(lines),
+                hashlib.sha256(data).hexdigest(),
+                "service" if booked_id else None,
+                booked_id,
+            ),
+        ).lastrowid
+        (folder / f"{doc}.pdf").write_bytes(data)
+
+
+def _fixed_costs(conn: sqlite3.Connection, vid: int) -> None:
+    """The costs that come round by themselves: tax, insurance, parking, a club, a toll sticker - one of them already ended."""
+    for title, kind, cost, every, start, end, notes in (
+        ("Vehicle tax", "tax", 168.0, "year", _d(400), None, "Paid by direct debit"),
+        ("Insurance", "insurance", 612.0, "year", _d(120), None, "Comprehensive cover"),
+        ("Previous insurance", "insurance", 548.0, "year", _d(900), _d(250), "Until the change of provider"),
+        ("Residents' parking permit", "parking", 30.7, "year", _d(200), None, ""),
+        ("Garage space", "parking", 85.0, "month", _d(540), None, "Rent, paid monthly"),
+        ("Roadside assistance club", "club", 59.0, "year", _d(60), None, "Membership"),
+        ("Toll sticker", "toll", 96.0, "year", _d(300), None, "Neighbouring country"),
+    ):
+        conn.execute(
+            "INSERT INTO fixed_costs(vehicle_id, title, cost_kind, cost, every, start_date, end_date, notes) VALUES(?,?,?,?,?,?,?,?)",
+            (vid, title, kind, cost, every, start.isoformat(), end.isoformat() if end else None, notes),
+        )
+
+
+MANUAL = """# Getting started
+## Starting and stopping
+Press the brake pedal and the start button. The instruments light up and the car is ready to drive. To stop, bring the car to a standstill, apply the parking brake and press the start button once.
+
+## Seats and mirrors
+Adjust the seat first, then the mirrors, then the steering wheel. Check that you can reach every pedal and see the whole rear window.
+
+# Driving
+## Gears and the parking brake
+Select D to drive and R to reverse. The parking brake releases itself when you pull away; apply it by pulling the switch.
+
+## Driver assistance
+The assistance systems help, they do not drive for you. Keep your hands on the wheel and watch the road at all times.
+
+# Tyres and wheels
+## Tyre pressure
+Check the pressure once a month on cold tyres. The recommended values are on the door pillar and in the Car Assistant page Tyres.
+
+## Changing a wheel
+Use the jack points marked on the sill. Loosen the bolts before lifting the car and tighten them crosswise afterwards.
+
+# Care and service
+## Fluids
+Check oil, coolant and washer fluid regularly. Use only fluids that match the specification in the vehicle data.
+
+## Service intervals
+Service every 15,000 km or once a year, whichever comes first. Brake fluid every two years.
+
+# In an emergency
+## Fuses and bulbs
+The fuse box is under the dashboard on the driver's side. Replace a blown fuse only with one of the same rating.
+
+## Breakdown
+Switch on the hazard lights, put on a high-visibility vest, set up the warning triangle and call your breakdown service.
+"""
+
+
+def _manual(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
+    """A short made-up manual, imported the way a person imports a file: chapters, pages, search."""
+    from carassistant import manual
+
+    text = MANUAL.replace(
+        "Press the brake pedal and the start button.",
+        "Press the brake pedal and the power button." if electric else "Press the brake pedal and the start button.",
+    )
+    manual.import_file(conn, vid, "Quick guide (example).md", text.encode("utf-8"))
+
+
+def _photos(conn: sqlite3.Connection, vid: int) -> None:
+    """Three made-up pictures in the gallery (not chosen for the dashboard, which keeps its own picture): the car, the car in blue, a dashboard of gauges."""
+    from PIL import Image, ImageDraw, ImageEnhance
+
+    from carassistant import media
+
+    car = Image.open(
+        Path(__file__).resolve().parent.parent / "carassistant" / "app" / "carassistant" / "static" / "car-default.webp"
+    ).convert("RGBA")
+    car.thumbnail((560, 360))
+
+    def tile(background: tuple[int, int, int]) -> Image.Image:
+        image = Image.new("RGB", (640, 400), background)
+        image.paste(car, ((640 - car.width) // 2, (400 - car.height) // 2), car)
+        return image
+
+    blue = ImageEnhance.Color(tile((14, 22, 40))).enhance(0.6)
+    dash = Image.new("RGB", (640, 400), (16, 18, 24))
+    draw = ImageDraw.Draw(dash)
+    for cx in (200, 440):
+        draw.ellipse((cx - 110, 90, cx + 110, 310), outline=(226, 0, 26), width=6)
+        draw.ellipse((cx - 8, 192, cx + 8, 208), fill=(235, 236, 240))
+        draw.line((cx, 200, cx + 70, 140), fill=(235, 236, 240), width=5)
+    folder = media.folder(vid)
+    for image in (tile((20, 24, 32)), blue, dash):
+        name = f"{secrets.token_hex(8)}.jpg"
+        image.save(folder / name, "JPEG", quality=78)
+        conn.execute(
+            "INSERT INTO vehicle_media(vehicle_id, kind, file, mime, size, created_at) VALUES(?,?,?,?,?,?)",
+            (vid, "photo", name, "image/jpeg", (folder / name).stat().st_size, datetime.now(UTC).isoformat(timespec="seconds")),
+        )
+
+
+def _summaries_events_logs(conn: sqlite3.Connection, vid: int, electric: bool, rnd: random.Random) -> None:
+    """Trip summaries, the events a plugin reported and the lines of its log - what the plugin pages and the activity lists show."""
+    now = datetime.now(UTC)
+    for n in range(12):
+        day = datetime.combine(summary.today() - timedelta(days=n), time(8, 30), tzinfo=UTC)
+        conn.execute(
+            "INSERT INTO trip_summaries(vehicle_id, ts, distance_km, consumption, avg_kmh, minutes) VALUES(?,?,?,?,?,?)",
+            (
+                vid,
+                day.isoformat(timespec="seconds"),
+                round(rnd.uniform(6, 48), 1),
+                round(rnd.uniform(15, 19) if electric else rnd.uniform(4.8, 6.4), 1),
+                round(rnd.uniform(24, 61)),
+                rnd.choice((22, 31, 38, 45, 52)),
+            ),
+        )
+    home, office = PLACES[0], PLACES[1]
+    for n in range(14):
+        day = summary.today() - timedelta(days=n)
+        for kind, text, at, place in (
+            ("ignition_on", "Ignition on", time(7, 45), home),
+            ("door_open", "Door opened", time(7, 44), home),
+            ("ignition_off", "Ignition off", time(8, 30), office),
+            ("ignition_on", "Ignition on", time(17, 30), office),
+            ("ignition_off", "Ignition off", time(18, 15), home),
+        ):
+            conn.execute(
+                "INSERT INTO vehicle_events(vehicle_id, ts, type, text, value, lat, lon) VALUES(?,?,?,?,?,?,?)",
+                (vid, datetime.combine(day, at, tzinfo=UTC).isoformat(timespec="seconds"), kind, text, None, place[1], place[2]),
+            )
+    if electric:
+        for n in range(0, 14, 3):
+            started = datetime.combine(summary.today() - timedelta(days=n), time(19, 0), tzinfo=UTC)
+            conn.execute(
+                "INSERT INTO vehicle_events(vehicle_id, ts, type, text, value, lat, lon) VALUES(?,?,?,?,?,?,?)",
+                (vid, started.isoformat(timespec="seconds"), "charge_start", "Charging started", 7.4, home[1], home[2]),
+            )
+    lines = (
+        ("info", "Report accepted: position, speed, doors"),
+        ("info", "Report accepted: fuel level, range"),
+        ("info", "Trip recorded: Home to Office, 24.5 km"),
+        ("warn", "Tyre pressure low: rear left 2.1 bar"),
+        ("info", "Report accepted: windows, lights"),
+        ("error", "Request timed out, trying again in 30 s"),
+        ("info", "Connection restored"),
+        ("info", "Report accepted: battery 12 V, outside temperature"),
+        ("warn", "Washer fluid low"),
+        ("info", "Report accepted: service due in 12 days"),
+    )
+    for n in range(24):
+        level, message = lines[n % len(lines)]
+        at = now - timedelta(minutes=17 * n + 3)
+        conn.execute(
+            "INSERT INTO vehicle_logs(vehicle_id, ts, level, source, message, addon_id, added) VALUES(?,?,?,?,?,?,?)",
+            (vid, at.isoformat(timespec="seconds"), level, "plugin", message, "demo-connector", at.isoformat(timespec="seconds")),
+        )
+
+
+def _charging(conn: sqlite3.Connection, vid: int, rnd: random.Random) -> None:
+    """A history of charging sessions of the electric car: AC at home and on the road, a few fast charges, each with the power curve the wallbox reported."""
+    counter = 3900.0
+    for n in range(18):
+        day = summary.today() - timedelta(days=100 - n * 5 - rnd.choice((0, 1, 2)))
+        fast = n % 5 == 4
+        public = n % 3 == 2 and not fast
+        start_pct = rnd.randint(8, 35)
+        end_pct = rnd.randint(72, 90) if fast else rnd.randint(78, 100)
+        energy = round((end_pct - start_pct) / 100 * 64 * 0.95, 1)
+        max_kw = rnd.choice((62.0, 75.0, 92.0)) if fast else (11.0 if public else 7.4)
+        minutes = round(energy / (max_kw * (0.6 if fast else 0.95)) * 60)
+        started = datetime.combine(day, time(19, 10) if not fast else time(13, 20), tzinfo=UTC)
+        sid = conn.execute(
+            "INSERT INTO charge_sessions(vehicle_id, started, ended, start_pct, end_pct, max_kw, odometer_km, energy_kwh, counter_start) VALUES(?,?,?,?,?,?,?,?,?)",
+            (
+                vid,
+                started.isoformat(timespec="seconds"),
+                (started + timedelta(minutes=minutes)).isoformat(timespec="seconds"),
+                start_pct,
+                end_pct,
+                max_kw,
+                _km_at(day),
+                energy,
+                None if fast or public else round(counter, 1),
+            ),
+        ).lastrowid
+        if not (fast or public):
+            counter += energy
+        curve = (0.55, 0.9, 1.0, 1.0, 0.85, 0.65, 0.45, 0.3) if fast else (0.7, 0.98, 1.0, 1.0, 1.0, 0.99, 0.98, 0.5)
+        for i, share in enumerate(curve):
+            conn.execute(
+                "INSERT INTO charge_samples(session_id, at, kw) VALUES(?,?,?)",
+                (
+                    sid,
+                    (started + timedelta(minutes=minutes * i / (len(curve) - 1))).isoformat(timespec="seconds"),
+                    round(max_kw * share, 1),
+                ),
+            )
 
 
 # (area key, [(title, status, code, note)]): made-up equipment in every area and with every status - standard, special, retrofitted, not fitted
@@ -510,6 +885,8 @@ def _equipment(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
         for title, status, code, note in items:
             if electric and title in ("Auxiliary heater", "Start-stop system"):
                 title = "Heat pump" if title == "Auxiliary heater" else "One-pedal driving"
+            if electric and title == "Sunroof":
+                title, status, code = "Glass roof", "series", "3FE"
             n += 1
             conn.execute(
                 "INSERT INTO equipment(vehicle_id, category, icon, title, code, status, note, sort) VALUES(?,?,?,?,?,?,?,?)",
