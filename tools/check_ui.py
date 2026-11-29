@@ -13,6 +13,7 @@
   **a message card stands `--sp-block` from the block under it** (the same as the notice tile above it),
 * **sub-windows one under the other stand `--sp-sub` apart and are padded by the tokens** (docs/design.md, 4c: spacing is measured),
 * **an explanation hangs** (the info symbol stands in a column of its own, a line that wraps begins exactly where the first one does),
+* **a status tile is padded the same above and below** (its content stands in the middle),
 * **a symbol stands the same distance from its text everywhere** (`--ico-gap` between the symbol of a heading, an explanation or a notice and its text - the text of a heading
   and of the explanation under it begin at the same place),
 * **a line never sits on the label of a field** (a label stands at least 8 px under the line above it),
@@ -353,15 +354,26 @@ MEASURE = r"""
     }
   });
 
+  /* a status tile is padded the same above and below (docs/design.md, status tile): its content stands in the middle - no empty row under it */
+  document.querySelectorAll('.sh').forEach(function (t) {
+    if (!vis(t) || t.closest('dialog, [hidden]')) { return; }
+    var kids = Array.prototype.filter.call(t.children, vis);
+    if (!kids.length) { return; }
+    var tr = t.getBoundingClientRect(), cs = getComputedStyle(t), rd = function (x) { return Math.round(x * 10) / 10; };
+    var above = Math.min.apply(null, kids.map(function (k) { return k.getBoundingClientRect().top; })) - tr.top - (parseFloat(cs.borderTopWidth) || 0);
+    var below = tr.bottom - (parseFloat(cs.borderBottomWidth) || 0) - Math.max.apply(null, kids.map(function (k) { return k.getBoundingClientRect().bottom; }));
+    if (Math.abs(above - below) > 1.5) { out.push('a status tile is not padded the same above and below (' + rd(above) + ' px above, ' + rd(below) + ' px below): "' + name(t.querySelector('.sh-title') || t) + '"'); }
+  });
+
   /* a line runs through the WHOLE window (docs/design.md, 4c): a hairline that separates rows or parts of a card, a sub-window or a popup reaches both edges of it - never only as wide as the text */
-  document.querySelectorAll('.card *, .sub-card *, dialog.vsw *').forEach(function (e) {
+  document.querySelectorAll('.card *, .sub-card *, dialog.vsw *, .tp-add *, .eq-edit *').forEach(function (e) {
     if (!vis(e)) { return; }
     var cs = getComputedStyle(e), t = parseFloat(cs.borderTopWidth) > 0, b = parseFloat(cs.borderBottomWidth) > 0;
-    if (t === b || parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0 || e.matches('hr, summary, .seg-tabs, .seg-tabs *, table, td, th, tr, thead, tbody')) { return; }  /* a line has ONE horizontal side and no vertical one */
+    if ((!t && !b) || parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0 || e.matches('hr, summary, .seg-tabs, .seg-tabs *, table, td, th, tr, thead, tbody')) { return; }  /* a line has ONE horizontal side and no vertical one */
     var win = null, up = e.parentElement;  /* the window of a line: the nearest card, sub-window, popup or framed box (a label, a table box) around it */
     while (up && up !== document.body) {
       var uc = getComputedStyle(up);
-      if (up.matches('.card, .sub-card, dialog.vsw') || (['Top', 'Bottom', 'Left', 'Right'].every(function (s) { return parseFloat(uc['border' + s + 'Width']) > 0; }) && uc.borderTopStyle !== 'none')) { win = up; break; }
+      if (up.matches('.card, .sub-card, dialog.vsw, .eq-edit') || (['Top', 'Bottom', 'Left', 'Right'].every(function (s) { return parseFloat(uc['border' + s + 'Width']) > 0; }) && uc.borderTopStyle !== 'none')) { win = up; break; }
       up = up.parentElement;
     }
     if (!win || !vis(win)) { return; }

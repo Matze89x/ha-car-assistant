@@ -14,13 +14,13 @@
     <div class="rcpt-acts"><button type="button" class="ghost-btn small" data-rec-open>{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
     <div class="rec-inline">
       <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid">
-        {% for f in entity.fields %}
+        {% for f in form_fields(entity) %}
           {% set own = form if edit_id == r['id'] else none %}
           {% if own %}{% set val = own.get(f.name) %}
           {% elif f.dim %}{% set val = disp(f, r[f.name]) %}
           {% else %}{% set val = r[f.name] %}{% endif %}
           {% if f.kind == 'bool' %}<div class="wide">{{ switch_row(f.name, _(f.label), val) }}</div>
-          {% else %}<label class="{{ 'wide' if f.kind == 'textarea' }}">{{ flabel(f) }}
+          {% else %}<label class="{{ 'wide' if wide_field(f) }}">{{ flabel(f) }}
             {{ field_input(f, val, true) }}</label>{% endif %}
         {% endfor %}
         <div class="wide"><div class="form-bar"><button type="button" class="ghost-btn small" data-rec-cancel>{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button type="submit" form="del-{{ r['id'] }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div></div>

@@ -39,6 +39,7 @@ from . import (
     ha,
     hacheck,
     i18n,
+    icons,
     integrations,
     invoice_book,
     links,
@@ -131,6 +132,10 @@ app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)  # pages 
 app.add_middleware(BodyLimit)  # no request body larger than its ceiling, counted while it arrives (a streamed one has no Content-Length)
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["asset_v"] = _asset_version()
+templates.env.globals["form_fields"] = (
+    entities.form_fields
+)  # the order of a form: the field that names the entry first, on a row of its own
+templates.env.globals["wide_field"] = entities.wide_field
 templates.env.globals["list_cell_fits"] = (
     addons_mod.cell_fits
 )  # does a stored cell of a plugin list fit its column (else the page shows it as an old value)
@@ -1721,6 +1726,8 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 t_ok=fine,
                 ring=statustile.ring([("overdue", len(overdue)), ("soon", len(soon)), ("ok", fine)]),
                 task_icon=entities.task_icon,
+                job_icon=entities.job_icon,  # (the symbol of a job: its own choice, else the one that follows the title)
+                job_icons=icons.JOB_ICONS,  # (what the picker in front of the title offers)
             )
         if key == "mods":
             all_rows = conn.execute("SELECT * FROM mods WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 2000", (vid,)).fetchall()

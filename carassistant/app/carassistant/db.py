@@ -108,6 +108,9 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_72.sql").read_text(
         encoding="utf-8"
     ),  # the messages of the car with their history: since when, how often, at which odometer reading
+    (SCHEMA_DIR / "migrations_73.sql").read_text(
+        encoding="utf-8"
+    ),  # a job of the Workshop may have a symbol of its own (the picker in front of its title)
 ]
 
 

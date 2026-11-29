@@ -48,6 +48,33 @@ class Entity:
     list_extra: tuple[str, ...] = ()  # derived columns shown in the list but not editable
 
 
+# ---------------------------------------------------------------- the order and the rows of a form
+
+TITLE_FIELDS = ("title", "name")  # the field that NAMES an entry (a part, a modification, a job, the work done): the long text of its form
+WIDE_TEXT = (
+    *TITLE_FIELDS,
+    "workshop",
+    "shop",
+    "manufacturer",
+    "station",
+    "purpose",
+    "start_place",
+    "end_place",
+)  # names of things, businesses and places: they are not short
+
+
+def form_fields(entity: Entity) -> list[Field]:
+    """The fields in the order of a FORM: the one that names the entry comes first, the rest follows in the order of the entity."""
+    named = [f for f in entity.fields if f.kind == "text" and f.name in TITLE_FIELDS]
+    return named + [f for f in entity.fields if f not in named]
+
+
+def wide_field(f: Field) -> bool:
+    """A field with a row of its own in a form: every long text (a name, a workshop or shop, a place) and every free text area. Dates, numbers and short codes pair up
+    two to a row."""
+    return f.kind == "textarea" or (f.kind == "text" and f.name in WIDE_TEXT)
+
+
 # ---------------------------------------------------------------- parsing helpers
 
 
@@ -282,6 +309,16 @@ TIRES = Entity(
     empty_hint="tires.empty",
 )
 
+
+def _task_prepare(values: dict) -> dict:
+    """The symbol of a job is one of the offered ones or none (then it follows the title)."""
+    from . import icons
+
+    if values.get("icon") not in icons.JOB_ICONS:
+        values["icon"] = None
+    return values
+
+
 TASKS = Entity(
     key="tasks",
     table="tasks",
@@ -293,12 +330,18 @@ TASKS = Entity(
         Field("keywords", "text", "f.keywords", show=False),
         Field("last_date", "date", "f.last_date"),
         Field("last_km", "int", "f.last_km", dim="dist", step="1"),
-        Field("muted", "bool", "f.muted", show=False),
+        Field(
+            "muted", "bool", "f.muted", show=False
+        ),  # (the form asks the other way round: *Switch reminders on* - yes / no; it posts muted = 0 for yes)
         Field("notes", "textarea", "f.notes", show=False),
+        Field(
+            "icon", "text", "f.icon", show=False
+        ),  # the symbol the person chose for the job (icons.JOB_ICONS); none = it follows the title (task_icon)
     ),
     order="title COLLATE NOCASE",
     row_actions=("done",),
     empty_hint="tasks.empty",
+    prepare=_task_prepare,
 )
 
 TRIPS = Entity(
@@ -463,6 +506,15 @@ TASK_ICONS: tuple[tuple[tuple[str, ...], str], ...] = (
     (("wash", "wasch", "clean", "reinig", "polish", "wax"), "water-percent"),
     (("inspection", "tüv", "hu ", "service"), "wrench"),
 )
+
+
+def job_icon(row) -> str:
+    """The symbol of a job (a row of ``tasks``): the one the person chose, else the one that follows its title."""
+    from . import icons
+
+    if row["icon"] in icons.JOB_ICONS:
+        return row["icon"]
+    return task_icon(row["title"] or "", row["keywords"] or "")
 
 
 def task_icon(title: str, keywords: str = "") -> str:

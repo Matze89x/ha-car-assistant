@@ -1317,3 +1317,38 @@ document.addEventListener("click", function (e) {
   var seconds = parseInt(el.getAttribute("data-autoreload"), 10) || 5;
   window.setTimeout(function () { window.location.reload(); }, Math.max(2, seconds) * 1000);
 })();
+
+
+// The symbol picker of a form (the symbol of a job): the chip in front of the title opens a grid under it, filled from a shared <template> the first time. A choice goes into
+// the hidden field `icon` of the form and into the chip, and the grid closes. The radios only keep the group together; the hidden field is what counts.
+(function () {
+  function fill(panel) {
+    var tpl = document.getElementById(panel.getAttribute("data-pick"));
+    if (!tpl || panel.firstChild) { return; }
+    panel.appendChild(tpl.content.cloneNode(true));
+    var cur = panel.getAttribute("data-cur") || "";
+    Array.prototype.forEach.call(panel.querySelectorAll("input"), function (i) {
+      i.name = panel.id + "-choice";
+      if (i.value === cur) { i.checked = true; }
+    });
+  }
+  document.addEventListener("click", function (event) {
+    var opener = event.target.closest && event.target.closest("[data-pick-open]");
+    if (!opener) { return; }
+    var panel = document.getElementById(opener.getAttribute("data-pick-open"));
+    if (!panel) { return; }
+    fill(panel);
+    panel.hidden = !panel.hidden;
+    opener.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
+  });
+  document.addEventListener("change", function (event) {
+    var radio = event.target, panel = radio.closest && radio.closest(".pickpanel[data-pick]");
+    if (!panel || radio.type !== "radio") { return; }
+    var form = panel.closest("form"), hidden = form && form.querySelector("input[type=hidden][name=icon]");
+    var chip = document.querySelector('[data-pick-open="' + panel.id + '"]'), glyph = radio.nextElementSibling && radio.nextElementSibling.firstElementChild;
+    if (hidden) { hidden.value = radio.value; }
+    panel.setAttribute("data-cur", radio.value);
+    if (chip && glyph) { chip.innerHTML = ""; chip.appendChild(glyph.cloneNode(true)); chip.setAttribute("aria-expanded", "false"); }
+    panel.hidden = true;
+  });
+})();

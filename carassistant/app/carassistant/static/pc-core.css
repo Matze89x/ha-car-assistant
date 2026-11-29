@@ -2043,6 +2043,7 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 /* extra work (maintenance jobs): the odometer on top, a card per job with a progress bar */
 /* the status tile on top of a page (docs/design.md, "Status tile"): how are things - a picture, the state in words, small states, a short list. Tinted by its tone. */
 .sh { --sh-rgb: var(--fg-rgb); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "art main" "body body"; align-items: center; gap: 12px 20px; margin: 0 0 var(--sp-block); padding: 18px 20px; border-color: rgba(var(--sh-rgb), .38); background: linear-gradient(135deg, rgba(var(--sh-rgb), .16), rgba(var(--sh-rgb), .03) 62%), var(--glass); }
+.sh:not(.has-body) { grid-template-areas: "art main"; }  /* a tile without a list has ONE row: with the second one (the list) in the template the gap between the two rows stood as 12 px of air under the content - it did not sit in the middle */
 .sh.st-ok { --sh-rgb: var(--ok-rgb); }
 .sh.st-soon { --sh-rgb: var(--soon-rgb); }
 .sh.st-warn { --sh-rgb: var(--overdue-rgb); }
@@ -4094,7 +4095,8 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
    A hairline that separates the rows or the parts of a card, a sub-window or a popup runs from the one edge of the window to the other - never only as wide as the
    text. The row reaches out by the padding of its window (--bleed) and pads its content back in, so the text stays where it was. tools/check_ui.py measures every line. */
 .card, dialog.addon-dlg .addon-dlg-body { --bleed: var(--sp-card); }
-:is(.card, .sub-card, dialog.addon-dlg .addon-dlg-body) :is(.nm-row, label.nm-row.sw-row, .about-row, .icon-row, .rg-row, .odo-hrow, .odo-add, .ad-row, .ifc-row, .addon-value, .acct-head, .dlg-more, .za-reset, .vc-facts > div, .pl-addrow),
+.tp-add, .eq-edit { --bleed: var(--sp-sub-pad-x); }  /* the panel of a new entry and the edit form of a card are windows of their own (12 px of padding): their lines reach THEIR edges - not those of the card around them */
+:is(.card, .sub-card, dialog.addon-dlg .addon-dlg-body, .tp-add, .eq-edit) :is(.nm-row, label.nm-row.sw-row, .about-row, .icon-row, .rg-row, .odo-hrow, .odo-add, .ad-row, .ifc-row, .addon-value, .acct-head, .dlg-more, .za-reset, .vc-facts > div, .pl-addrow),
 .sub-card .mk-field, .wa-list .mk-field, .sub-card .acct-fields + .form-bar {
   margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed);
 }
@@ -4274,3 +4276,21 @@ label:is(.button, .cur-icon):has(> input[type="file"]:focus-visible) { outline: 
 /* the tile on Home */
 .wd.wb-tile .wd-v small { font-size: 15px; }
 .wd.wb-tile .wd-s b { font-weight: 700; }
+
+
+/* THE SYMBOL PICKER (docs/design.md, "Symbol picker"): a chip in front of a field opens a grid of symbols under it - the symbol of a job of the Workshop. The choice goes into the
+   hidden field of the form and into the chip; the first cell lets the symbol follow the title again. One picker for every field of this kind: the grid is filled from a shared
+   <template> when it is opened (app.js, [data-pick]) - a page with many forms stays light. */
+.job-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: end; }
+.job-head > label { min-width: 0; }
+.job-head > .iconbtn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: var(--r-m); cursor: pointer; }
+.job-head > .iconbtn[aria-expanded="true"] { box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .55); }
+.pickpanel { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; max-height: 232px; overflow-y: auto; padding: 8px; border: 1px solid var(--glass-b); border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); }
+.pickpanel[hidden] { display: none; }
+.pickpanel label { margin: 0; cursor: pointer; }
+.pickpanel input { position: absolute; opacity: 0; pointer-events: none; }
+.pickpanel span { display: grid; place-items: center; height: 42px; border-radius: var(--r-s); color: var(--muted); }
+.pickpanel span:hover { background: rgba(var(--fg-rgb), .08); color: var(--strong); }
+.pickpanel input:checked + span { background: rgba(var(--ok-rgb), .18); color: var(--ok); box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), .4); }
+.pickpanel input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pickpanel .pk-auto span { color: var(--accent); }

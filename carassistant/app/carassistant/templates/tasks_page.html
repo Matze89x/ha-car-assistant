@@ -5,14 +5,22 @@
 {% set d = units.dist_unit %}
 {% macro taskform(r, url) %}
   <form class="eq-edit tp-form" method="post" action="{{ url }}" {{ 'hidden' if r else '' }}>
-    <label>{{ _('f.title') }} *<input type="text" name="title" maxlength="200" required value="{{ (r['title'] if r else form.get('title')) or '' }}"></label>
+    {% set pid = 'jp-' ~ (r['id'] if r else 'new') %}
+    <div class="job-head">
+      <button type="button" class="iconbtn mi-ic c3" data-pick-open="{{ pid }}" aria-expanded="false" aria-controls="{{ pid }}" aria-label="{{ _('job.icon') }}" title="{{ _('job.icon') }}">{{ icon(job_icon(r) if r else (form.get('icon') or 'wrench'), 22) }}</button>
+      <label>{{ _('f.title') }} *<input type="text" name="title" maxlength="200" required value="{{ (r['title'] if r else form.get('title')) or '' }}"></label>
+      <input type="hidden" name="icon" value="{{ (r['icon'] if r else form.get('icon')) or '' }}">
+      <div class="pickpanel" id="{{ pid }}" data-pick="job-icons" data-cur="{{ (r['icon'] if r else form.get('icon')) or '' }}" role="radiogroup" aria-label="{{ _('job.icon') }}" hidden></div>
+    </div>
     <div class="eq-two"><label>{{ _('f.interval_km') }} ({{ d }})<input type="number" inputmode="numeric" min="0" step="1" name="interval_km" value="{{ (units.d(r['interval_km'])|round|int if r and r['interval_km'] else form.get('interval_km')) or '' }}"></label>
       <label>{{ _('f.interval_months') }}<input type="number" inputmode="numeric" min="0" step="1" name="interval_months" value="{{ (r['interval_months'] if r and r['interval_months'] else form.get('interval_months')) or '' }}"></label></div>
     <div class="eq-two"><label>{{ _('f.last_date') }}<input type="date" name="last_date" value="{{ (r['last_date'] if r else form.get('last_date')) or '' }}"></label>
       <label>{{ _('f.last_km') }} ({{ d }})<input type="number" inputmode="numeric" min="0" step="1" name="last_km" value="{{ (units.d(r['last_km'])|round|int if r and r['last_km'] is not none else form.get('last_km')) or '' }}"></label></div>
     <label>{{ _('f.keywords') }}<input type="text" name="keywords" maxlength="200" value="{{ (r['keywords'] if r else form.get('keywords')) or '' }}"></label>
     <label>{{ _('f.notes') }}<textarea name="notes" rows="2">{{ (r['notes'] if r else form.get('notes')) or '' }}</textarea></label>
-    {{ switch_row('muted', _('f.muted'), r and r['muted']) }}
+    {% set remind = (form.get('muted') != '1') if (form and not r) else not (r and r['muted']) %}
+    <input type="hidden" name="muted" value="1">{# the answer "no" ... and "yes" (the switch) posts muted = 0 after it: reminders ARE on #}
+    {{ switch_row('muted', _('f.remind'), remind, value='0') }}
     <div class="eq-acts"><button class="ghost-btn small ib">{{ icon('check', 16) }}<span class="sr">{{ _('btn.save') }}</span></button>
       {% if r %}<button class="ghost-btn small warn ib" formaction="{{ ku }}/{{ r['id'] }}/delete" formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete-outline', 16) }} <span class="sr">{{ _('btn.delete') }}</span></button>
       <button type="button" class="ghost-btn small ib" data-eqe-cancel>{{ icon('close', 16) }}<span class="sr">{{ _('btn.cancel') }}</span></button>{% endif %}</div>
@@ -34,7 +42,7 @@
 </ul>{% endset %}
 {% call status_tile('warn' if t_over else ('soon' if t_soon else 'ok'), _('za.due_title'), _('za.h_overdue', n=t_over) if t_over else (_('za.h_soon', n=t_soon) if t_soon else _('za.h_none')), '', art, 'tasks', chips) %}
   {% if due_cards %}<ul class="sh-list">
-    {% for c in due_cards[:5] %}<li><a href="#job-{{ c.row['id'] }}" class="st-{{ c.due.status }}"><span class="mi-ic c3">{{ icon(task_icon(c.row['title'], c.row['keywords'] or ''), 17) }}</span><span class="sh-li-t"><b>{{ c.row['title'] }}</b><small>{{ due_meta(c.due) }}</small></span><span class="badge {{ c.due.status }}">{{ _('sev.' ~ c.due.status) }}</span><span class="sh-go">{{ icon('chevron-right', 16) }}</span></a></li>{% endfor %}
+    {% for c in due_cards[:5] %}<li><a href="#job-{{ c.row['id'] }}" class="st-{{ c.due.status }}"><span class="mi-ic c3">{{ icon(job_icon(c.row), 17) }}</span><span class="sh-li-t"><b>{{ c.row['title'] }}</b><small>{{ due_meta(c.due) }}</small></span><span class="badge {{ c.due.status }}">{{ _('sev.' ~ c.due.status) }}</span><span class="sh-go">{{ icon('chevron-right', 16) }}</span></a></li>{% endfor %}
   </ul>{% if due_cards|length > 5 %}<p class="sh-more">{{ _('za.more_due', n=due_cards|length - 5) }}</p>{% endif %}{% endif %}
   {% if odometer is not none %}<p class="sh-foot">{{ _('za.odometer') }} <b>{{ fnum(units.d(odometer), 0) }} {{ d }}</b>{% if odo_row %} · {{ _('za.' ~ ('from_car' if odo_row['source'] != 'manual' else 'entered')) }} · {{ fdate(odo_row['date']) }}{% endif %}</p>{% endif %}
 {% endcall %}
@@ -47,7 +55,7 @@
 {% for c in cards %}
   {% set r = c.row %}{% set due = c.due %}
   <article class="card za-card {{ 'muted-row' if r['muted'] }}" id="job-{{ r['id'] }}">
-    <header class="za-top"><span class="mi-ic c3">{{ icon(task_icon(r['title'], r['keywords'] or ''), 19) }}</span>
+    <header class="za-top"><span class="mi-ic c3">{{ icon(job_icon(r), 19) }}</span>
       <div class="za-title"><b>{{ r['title'] }}</b>{% if r['notes'] %}<small>{{ r['notes'].splitlines()[0] }}</small>{% endif %}</div>
       {{ badge(due) }}</header>
     <div class="za-int">{% if r['interval_km'] and r['interval_months'] %}{{ _('za.every_both', km=fnum(units.d(r['interval_km']), 0) ~ ' ' ~ d, months=r['interval_months']) }}{% elif r['interval_km'] %}{{ _('za.every_km', km=fnum(units.d(r['interval_km']), 0) ~ ' ' ~ d) }}{% elif r['interval_months'] %}{{ _('za.every_months', months=r['interval_months']) }}{% endif %}</div>
@@ -69,5 +77,6 @@
 {% endfor %}
 </div>
 {{ page_foot(cards|length) }}
+<template id="job-icons"><label class="pk-auto" title="{{ _('job.icon_auto') }}"><input type="radio" name="jp" value="" aria-label="{{ _('job.icon_auto') }}"><span>{{ icon('refresh-auto', 22) }}</span></label>{% for name in job_icons %}<label title="{{ name|replace('-', ' ') }}"><input type="radio" name="jp" value="{{ name }}" aria-label="{{ name|replace('-', ' ') }}"><span>{{ icon(name, 22) }}</span></label>{% endfor %}</template>
 <p class="hint za-foot">{{ icon('info', 14) }} {{ _('za.foot') }}</p>
 {% endblock %}
