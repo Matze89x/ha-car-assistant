@@ -142,6 +142,25 @@ def alerts(conn: sqlite3.Connection, vehicle_id: int | None) -> set[str]:
     return set().union(*open_points(conn, vehicle_id))
 
 
+def _bar_label(conn: sqlite3.Connection, vehicle_id: int, key: str) -> str:
+    """The name of a bar item: its short name - or, for a page of a bundle that has its tabs on (``modules.BUNDLES``), the name of the whole group
+    (Workshop): the item stands for all of its pages."""
+    bundle = modules.BUNDLE_OF.get(key)
+    if bundle and len(modules.bundle_pages(conn, vehicle_id, bundle)) >= 2:
+        return modules.BUNDLE_TITLE[bundle]
+    return SHORT.get(key, f"tab.{key}")
+
+
+def _stand_in(conn: sqlite3.Connection, vehicle_id: int, active: str, bar_keys: set[str]) -> str:
+    """A page of a bundle (``modules.BUNDLES``) whose other page is in the bar is a TAB of that bar item: while it is open the bar item stays marked (not
+    More), so it has the same header as the page in the bar - no back arrow, no More list beside it - and switching between the tabs does not make the
+    page jump. Any other page is its own."""
+    bundle = modules.BUNDLE_OF.get(active)
+    if bundle is None or active in bar_keys:
+        return active
+    return next((page.key for page in modules.bundle_pages(conn, vehicle_id, bundle) if page.key in bar_keys), active)
+
+
 def bar(conn: sqlite3.Connection, vehicle_id: int | None, active: str) -> list[dict]:
     """Items of the bar. ``active`` is a module key, ``overview`` (Home) or ``more``.
 
@@ -156,7 +175,9 @@ def bar(conn: sqlite3.Connection, vehicle_id: int | None, active: str) -> list[d
         {"key": "overview", "href": base or "/", "icon": "speedometer", "label": "nav.home", "on": active == "overview", "alert": False}
     ]
     if vehicle_id:
-        for key, icon in slots(conn, vehicle_id):
+        in_bar = slots(conn, vehicle_id)
+        active = _stand_in(conn, vehicle_id, active, {key for key, _icon in in_bar})
+        for key, icon in in_bar:
             page = more_pages.get(key)
             path = page["path"] if page else modules.BY_KEY[key].path
             items.append(
@@ -164,7 +185,7 @@ def bar(conn: sqlite3.Connection, vehicle_id: int | None, active: str) -> list[d
                     "key": key,
                     "href": f"{base}{path}",
                     "icon": icon,
-                    "label": "nav.more" if page else SHORT.get(key, f"tab.{key}"),
+                    "label": "nav.more" if page else _bar_label(conn, vehicle_id, key),
                     "text": page["name"] if page else "",  # an integration's page has its own name instead of a translation key
                     "on": active == key,
                     "alert": key in flagged,

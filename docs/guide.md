@@ -124,7 +124,7 @@ The side bar shows the name and slogan as one unit (same width, size follows the
 
 Inside a plugin or integration - its settings, log, set-up guide or its own page - *Back* in the header leads to the list the package belongs to (*Plugins* or *Integrations*), and on a tablet or computer that entry stays marked in the side bar on every page of the package. A page that has its own entry in *More* (such as *Coding*) keeps that entry marked and leads back to *More*.
 
-**Pages that belong together are one entry with tabs:** *Costs* (overview, fixed costs, invoices), *Service & parts* (service, extra work, parts, modifications) and *Documents & manual*. In *More* each is one line; on the page a bar of tabs with a symbol each leads to the others (on a phone only the open tab shows its name). A function you switch off leaves the tabs; with one page left the page stands alone. A page you put in the bar keeps its tabs.
+**Pages that belong together are one entry with tabs:** *Costs* (overview, fixed costs, invoices), *Workshop* (service, extra work, parts, modifications) and *Documents & manual*. Each is ONE link - the item in the bar when one of its pages sits there, else one line in *More* - and every page of it carries the name of the whole group as its title; a bar of tabs with a symbol each leads to the others (on a phone only the open tab shows its name). A function you switch off leaves the tabs; with one page left the page stands alone. A page you put in the bar keeps its tabs.
 
 *More → Integrations → Manage navigation*: the first four pages sit in the bar, the rest in *More*, in the same order. Integrations and Plugins are always last. Switching a fixed integration off removes its page from the navigation; the lists stay in sync.
 

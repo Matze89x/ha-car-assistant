@@ -85,6 +85,16 @@ def section_tabs(conn: sqlite3.Connection, vid: int | None, current: str | None,
     ]
 
 
+def bundle_head(current: str | None, t) -> dict | None:
+    """The head of a page that belongs to a bundle (``modules.BUNDLES``): the name of the WHOLE group and its symbol - the same on every one of its pages
+    (Workshop above Service, Extra work, Parts and Modifications), so switching between the tabs changes the tab and not the title. None for any other page."""
+    name = modules.BUNDLE_OF.get(current or "")
+    if name is None:
+        return None
+    lead = next(pages[0] for bundle, pages in modules.BUNDLES if bundle == name)
+    return {"title": t(modules.BUNDLE_TITLE[name]), "icon": icons.MODULE_ICON.get(lead.key, lead.icon)}
+
+
 def more_groups(conn: sqlite3.Connection, vid: int | None, t) -> list[dict]:
     off = modules.disabled(conn, vid)
     base = f"/v/{slugs.slug_of(conn, vid) or vid}" if vid else ""
@@ -119,11 +129,15 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t) -> list[dict]:
                 continue
             bundle = modules.BUNDLE_OF.get(key)
             pages = modules.bundle_pages(conn, vid, bundle) if bundle else []
-            if len(pages) >= 2:  # pages that belong together are one entry: it leads to the first of them that is not in the bar
+            if (
+                len(pages) >= 2
+            ):  # pages that belong together are ONE link: the bar item when one of them is in the bar (its tabs lead to the others) - else one entry here
                 if bundle in shown_bundles:
                     continue
                 shown_bundles.add(bundle)
-                lead = next((p for p in pages if p.key not in in_bar), pages[0])
+                if any(p.key in in_bar for p in pages):
+                    continue
+                lead = pages[0]
                 items.append(
                     {
                         "href": base + lead.path,
