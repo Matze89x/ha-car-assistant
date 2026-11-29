@@ -62,7 +62,7 @@
 <form method="post" action="{{ pu }}" id="plan-set" hidden><input type="hidden" name="back" value="plan"></form>
 {# Three windows, each with its own Edit and its own Save (static/plan.js): first the additives, then the stops that use them, then the reminder. The window that is
    being made is .is-editing; saving one leaves the others as they were. #}
-<div class="pl-wrap" data-plan data-max="{{ pl.max_steps }}" data-rows-max="{{ pl.choices|length }}" data-saved-stops="{% for st in pl.steps %}{{ st.slot }}{{ ',' if not loop.last }}{% endfor %}" data-t-choose="{{ _('plan.choose_stop', n='{n}') }}" data-t-remove="{{ _('plan.remove_stop', n='{n}') }}">
+<div class="pl-wrap" data-plan data-max="{{ pl.max_steps }}" data-rows-max="{{ pl.choices|length }}" data-saved-stops="{% for st in pl.steps %}{{ st.slot }}{{ ',' if not loop.last }}{% endfor %}" data-t-choose="{{ _('plan.choose_stop', n='{n}') }}" data-t-remove="{{ _('plan.remove_stop', n='{n}') }}" data-t-move="{{ _('plan.move_stop', n='{n}') }}" data-current="{{ pl.current }}">
 
   <section class="card pl-win pl-adds" data-win="adds">
     <form method="post" action="{{ pu }}" class="pl-form" data-win-form>
@@ -99,9 +99,9 @@
         {% for st in pl.steps %}
         {% set nm = st.label if st.dose else _('plan.clean_short') %}
         <li class="pl-tile {{ 'on' if loop.index0 == cur }}{{ ' past' if loop.index0 < cur }}{{ ' dose' if st.dose }}">
-          {% if loop.index0 == cur %}<span class="pl-view"><b class="pl-n">{{ loop.index }}</b><i class="pl-st">{{ _('plan.tile_next') }}</i>{{ icon('oil' if st.dose else 'gas-station', 22) }}<span class="pl-l">{{ nm }}</span><small class="pl-a">{{ st.amount }}</small></span>
-          {% else %}<button type="submit" form="plan-set" name="step" value="{{ loop.index0 }}" class="pl-view" data-confirm="{{ _('plan.confirm_set', n=loop.index, name=nm) }}" aria-label="{{ _('plan.tile_aria', n=loop.index, name=nm) }}"><b class="pl-n">{{ loop.index }}</b>{% if loop.index0 < cur %}<i class="pl-st">{{ icon('check', 14) }}</i>{% endif %}{{ icon('oil' if st.dose else 'gas-station', 22) }}<span class="pl-l">{{ nm }}</span><small class="pl-a">{{ st.amount }}</small></button>{% endif %}
-          <div class="pl-ed"><b class="pl-n">{{ loop.index }}</b>
+          {% if loop.index0 == cur %}<span class="pl-view"><span class="pl-hd"><b class="pl-n">{{ loop.index }}</b><i class="pl-st">{{ _('plan.tile_next') }}</i></span>{{ icon('oil' if st.dose else 'gas-station', 22) }}<span class="pl-l">{{ nm }}</span><small class="pl-a">{{ st.amount }}</small></span>
+          {% else %}<button type="submit" form="plan-set" name="step" value="{{ loop.index0 }}" class="pl-view" data-confirm="{{ _('plan.confirm_set', n=loop.index, name=nm) }}" aria-label="{{ _('plan.tile_aria', n=loop.index, name=nm) }}"><span class="pl-hd"><b class="pl-n">{{ loop.index }}</b>{% if loop.index0 < cur %}<i class="pl-st">{{ icon('check', 14) }}</i>{% endif %}</span>{{ icon('oil' if st.dose else 'gas-station', 22) }}<span class="pl-l">{{ nm }}</span><small class="pl-a">{{ st.amount }}</small></button>{% endif %}
+          <div class="pl-ed"><button type="button" class="pl-n pl-grip" data-grip aria-label="{{ _('plan.move_stop', n=loop.index) }}" title="{{ _('plan.move_hint') }}">{{ loop.index }}</button>
             <select data-stop aria-label="{{ _('plan.choose_stop', n=loop.index) }}"><option value="0"{{ ' selected' if not st.slot }}>{{ _('plan.clean_short') }}</option>{% for c in pl.choices %}<option value="{{ c.slot }}" data-slot="{{ c.slot }}"{{ ' selected' if st.slot == c.slot }}{% if c.slot > used.top %} hidden disabled{% endif %}>{{ c.name or _('plan.additive_n', n=c.slot) }}</option>{% endfor %}</select>
             <button type="button" class="pl-rm" data-remove-stop aria-label="{{ _('plan.remove_stop', n=loop.index) }}">{{ icon('close', 16) }}</button></div>
         </li>

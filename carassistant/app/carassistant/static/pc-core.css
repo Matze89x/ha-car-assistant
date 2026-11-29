@@ -2287,23 +2287,31 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-addview li.none { color: var(--dim); font-size: 14px; }
 .pl-remview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
 .pl-track { list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: 8px; overflow-x: auto; position: relative; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }  /* the stops share the whole width; when it is too narrow for them the row scrolls (plan.js brings the next stop into view) */
-.pl-tile { position: relative; margin: 0; padding: 0; min-width: 0; display: flex; flex: 1 0 128px; scroll-snap-align: start; }
+.pl-tile { position: relative; margin: 0; padding: 0; min-width: 0; display: flex; flex: 1 0 136px; scroll-snap-align: start; }
 .pl-view { position: relative; flex: 1 1 auto; width: 100%; min-height: 116px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 26px 10px 12px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .03); color: var(--muted); text-align: center; font: inherit; white-space: normal; }  /* (a button does not wrap its words by itself: the name of a stop breaks inside the tile) */
 button.pl-view { cursor: pointer; }
 button.pl-view:hover { border-color: rgba(var(--accent-rgb), .45); }
 .pl-view .ico { color: var(--dim); }
 .pl-n { font-size: 11px; letter-spacing: .08em; color: var(--dim); font-weight: 700; }
-.pl-view .pl-n { position: absolute; top: 10px; left: 12px; }
-.pl-st { position: absolute; top: 8px; right: 10px; display: inline-flex; align-items: center; font-style: normal; font-size: 11px; font-weight: 700; color: var(--ok); }
-.pl-tile.on .pl-st { color: var(--accent); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.pl-hd { position: absolute; top: 9px; left: 12px; right: 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }  /* the number and the label of a tile in ONE row: nothing lies on anything */
+.pl-st { display: inline-flex; align-items: center; min-width: 0; font-style: normal; font-size: 11px; font-weight: 700; color: var(--ok); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-tile.on .pl-st { color: var(--accent); font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
 .pl-l { max-width: 100%; font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; hyphens: manual; text-wrap: balance; line-height: 1.25; }  /* (a name breaks at its gaps: "Example / Cleaner", a word that is too long for the tile breaks last) */
 .pl-a { font-size: 11px; color: var(--muted); min-height: 13px; max-width: 100%; overflow-wrap: anywhere; }
 .pl-tile.dose .pl-view .ico { color: var(--accent); }
 .pl-tile.past .pl-view { opacity: .6; }
 .pl-tile.on .pl-view { border-color: var(--accent); background: rgba(var(--accent-rgb), .12); color: var(--text); opacity: 1; }
 .pl-tile.on .pl-n { color: var(--accent); }
-.pl-ed { display: none; grid-template-columns: 22px minmax(0, 1fr) 36px; align-items: center; gap: 8px; width: 100%; padding: 6px 6px 6px 12px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); }
+.pl-ed { display: none; grid-template-columns: 30px minmax(0, 1fr) 36px; align-items: center; gap: 8px; width: 100%; padding: 6px 6px 6px 12px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); }
 .pl-ed select { min-height: 40px; padding-block: 6px; }
+.pl-grip { width: 28px; height: 28px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .08); color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }  /* the number is the handle */
+.pl-grip:hover, .pl-grip:focus-visible { border-color: var(--accent); color: var(--text); }
+.pl-tile.on .pl-grip { color: var(--accent); border-color: rgba(var(--accent-rgb), .5); }
+.pl-tile.is-dragging { z-index: 6; opacity: .94; }
+.pl-tile.is-dragging .pl-ed { border-color: var(--accent); box-shadow: 0 10px 28px rgba(0, 0, 0, .35); }
+.pl-tile.is-dragging .pl-grip { cursor: grabbing; }
+.pl-drop { position: absolute; z-index: 5; border-radius: 999px; background: var(--accent); pointer-events: none; }
+body.is-sorting { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 .pl-rm { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: var(--r-s); background: rgba(var(--fg-rgb), .07); color: var(--muted); display: grid; place-items: center; }
 .pl-win.is-editing .pl-track { flex-wrap: wrap; overflow: visible; }
 .pl-win.is-editing .pl-tile, .pl-win.is-editing .pl-add { flex: 1 1 260px; }

@@ -298,3 +298,85 @@ def test_a_long_round_scrolls_and_brings_the_next_stop_into_view(plan):
         )
     )
     assert got["scrolls"] and got["moved"] and got["inside"] and got["over"] <= 0
+
+
+@pytest.mark.parametrize("width", [320, 390, 1100])
+def test_the_number_and_the_label_of_the_next_tile_sit_in_one_row_without_touching(plan, width):
+    b, base, slug = plan
+    _make(base, slug, stops="0,1,0,2")
+    _open(b, base, slug, width)
+    b.wait_for("document.querySelector('.pl-tile.on .pl-hd')", seconds=15)
+    got = json.loads(
+        b.run(
+            """JSON.stringify((function () {
+      var hd = document.querySelector('.pl-tile.on .pl-hd'), nb = hd.querySelector('.pl-n'), st = hd.querySelector('.pl-st');
+      var n = nb.getBoundingClientRect(), s = st.getBoundingClientRect(), t = hd.closest('.pl-tile').getBoundingClientRect();
+      return {gap: s.left - n.right, inside: n.left >= t.left && s.right <= t.right + 0.5, clipped: st.scrollWidth > st.clientWidth + 1};
+    })())"""
+        )
+    )
+    assert got["gap"] >= 2 and got["inside"] and not got["clipped"], got  # the number, then the word: no overlap, nothing cut off
+
+
+PICKS = (
+    "JSON.stringify([].map.call(document.querySelectorAll('[data-track] .pl-tile select[data-stop]'), function (s) { return s.value; }))"
+)
+GRIPS = "JSON.stringify([].map.call(document.querySelectorAll('[data-track] .pl-tile [data-grip]'), function (g) { var r = g.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }))"
+
+
+def _mouse(b, kind, x, y, buttons=0):
+    b.call(
+        "Input.dispatchMouseEvent",
+        type=kind,
+        x=x,
+        y=y,
+        button="left" if buttons or kind != "mouseMoved" else "none",
+        buttons=buttons,
+        clickCount=1 if kind in ("mousePressed", "mouseReleased") else 0,
+    )
+
+
+def test_a_stop_is_moved_by_grabbing_its_number_and_by_the_arrow_keys(plan):
+    b, base, slug = plan
+    _make(base, slug, stops="0,1,0,2")
+    _open(b, base, slug, 1100)
+    b.run("document.querySelector('[data-win=stops] [data-win-edit]').click()")
+    time.sleep(0.4)
+    assert json.loads(b.run(PICKS)) == ["0", "1", "0", "2"]
+    (x1, y1) = json.loads(b.run(GRIPS))[1]  # grab the number of stop 2 ...
+    first = json.loads(
+        b.run(
+            "var r = document.querySelector('[data-track] .pl-tile').getBoundingClientRect(); JSON.stringify([r.left, r.top, r.width, r.height])"
+        )
+    )
+    to_x, to_y = first[0] + 14, first[1] + first[3] / 2  # ... and let go over the left half of stop 1
+    _mouse(b, "mouseMoved", x1, y1)
+    _mouse(b, "mousePressed", x1, y1, buttons=1)
+    for step in range(1, 9):
+        _mouse(b, "mouseMoved", x1 + (to_x - x1) * step / 8, y1 + (to_y - y1) * step / 8, buttons=1)
+        time.sleep(0.04)
+    assert b.run("!!document.querySelector('.pl-drop')") is True  # a bar says where it will land
+    _mouse(b, "mouseReleased", to_x, to_y)
+    time.sleep(0.3)
+    assert json.loads(b.run(PICKS)) == ["1", "0", "0", "2"]  # the stop moved from place 2 to place 1
+    assert b.run("!!document.querySelector('.pl-drop, .pl-tile.is-dragging')") is False  # (nothing of the dragging is left)
+    assert (
+        b.run(
+            "[].map.call(document.querySelectorAll('[data-track] .pl-tile'), function (li) { return li.classList.contains('on'); }).indexOf(true)"
+        )
+        == 0
+    )  # the position that is next stays on its number
+    b.run(
+        "var g = document.querySelector('[data-track] .pl-tile [data-grip]'); g.focus(); g.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}))"
+    )
+    assert json.loads(b.run(PICKS)) == ["0", "1", "0", "2"]  # the arrow keys: one place later
+    numbers = "JSON.stringify([].map.call(document.querySelectorAll('[data-track] .pl-tile [data-grip]'), function (g) { return g.textContent; }))"
+    assert json.loads(b.run(numbers)) == ["1", "2", "3", "4"]  # the numbers follow the places
+    b.run("document.querySelector('[data-win=stops] .primary').click()")  # saved in the order shown
+    time.sleep(1.2)
+    _open(b, base, slug, 1100)
+    assert json.loads(
+        b.run(
+            "JSON.stringify([].map.call(document.querySelectorAll('[data-track] .pl-tile'), function (li) { var s = li.querySelector('select[data-stop]'); return s ? s.value : null; }))"
+        )
+    ) == ["0", "1", "0", "2"]

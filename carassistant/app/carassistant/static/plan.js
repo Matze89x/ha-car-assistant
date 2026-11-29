@@ -18,15 +18,104 @@
   function pick(li) { return li.querySelector('select[data-stop]'); }
   function say(key, n) { return (root.getAttribute('data-t-' + key) || '').replace('{n}', String(n)); }
 
-  function numberTiles() { /* the numbers in front of the tiles, and the words a screen reader says */
+  function numberTiles() { /* the numbers in front of the tiles, the words a screen reader says, and the position that is "next" (it stays on its number) */
+    var cur = parseInt(root.getAttribute('data-current'), 10);
+    if (isNaN(cur)) cur = -1;
     tiles().forEach(function (li, i) {
       Array.prototype.forEach.call(li.querySelectorAll('.pl-n'), function (b) { b.textContent = String(i + 1); });
-      var sel = pick(li), rm = li.querySelector('[data-remove-stop]');
+      var sel = pick(li), rm = li.querySelector('[data-remove-stop]'), grip = li.querySelector('[data-grip]');
       if (sel) sel.setAttribute('aria-label', say('choose', i + 1));
       if (rm) rm.setAttribute('aria-label', say('remove', i + 1));
+      if (grip) grip.setAttribute('aria-label', say('move', i + 1));
+      li.classList.toggle('on', i === cur);
+      li.classList.toggle('past', i < cur);
     });
     addStop.hidden = tiles().length >= max;
   }
+
+  /* The numbers are the handles: grab one (mouse or finger) and the stop moves in the round - the tile follows the pointer, a bar shows where it will land, and
+     it is put there when it is let go (the tile is not moved in the page while it is held: a finger would lose it). The arrow keys do it one step at a time.
+     The position that is "next" stays on its number (numberTiles marks it again). */
+  var drag = null;
+  function marker() {
+    if (!drag.bar) { drag.bar = document.createElement('span'); drag.bar.className = 'pl-drop'; drag.bar.setAttribute('aria-hidden', 'true'); track.appendChild(drag.bar); }
+    return drag.bar;
+  }
+  function overTile() { /* the tile under the pointer (not the one that is held), else the nearest one */
+    var hit = document.elementsFromPoint(drag.x, drag.y), found = null, i;
+    for (i = 0; i < hit.length && !found; i++) {
+      var t = hit[i].closest && hit[i].closest('.pl-tile');
+      if (t && t !== drag.li && track.contains(t)) found = t;
+    }
+    if (found) return found;
+    var best = Infinity;
+    tiles().forEach(function (t) {
+      if (t === drag.li) return;
+      var r = t.getBoundingClientRect(), d = Math.hypot(drag.x - (r.left + r.width / 2), drag.y - (r.top + r.height / 2));
+      if (d < best) { best = d; found = t; }
+    });
+    return found;
+  }
+  function aim() { /* where the held tile would land: in front of ``drag.ref`` (null = at the end), with the bar drawn there */
+    var target = overTile();
+    if (!target) return;
+    var tr = target.getBoundingClientRect(), mine = drag.li.getBoundingClientRect(), box = track.getBoundingClientRect();
+    var sameRow = Math.abs(tr.top - mine.top) < tr.height / 2;  /* tiles side by side: left or right half; one under the other: upper or lower half */
+    var after = sameRow ? drag.x > tr.left + tr.width / 2 : drag.y > tr.top + tr.height / 2;
+    drag.ref = after ? target.nextElementSibling : target;
+    var bar = marker(), size = 3, gap = 4;
+    if (sameRow) {
+      bar.style.width = size + 'px'; bar.style.height = tr.height + 'px';
+      bar.style.left = (tr.left - box.left + (after ? tr.width + gap / 2 : -gap / 2 - size) + track.scrollLeft) + 'px'; bar.style.top = (tr.top - box.top) + 'px';
+    } else {
+      bar.style.height = size + 'px'; bar.style.width = tr.width + 'px';
+      bar.style.left = (tr.left - box.left + track.scrollLeft) + 'px'; bar.style.top = (tr.top - box.top + (after ? tr.height + gap / 2 : -gap / 2 - size)) + 'px';
+    }
+  }
+  function chase() { /* the held tile goes with the pointer; the page scrolls when the pointer is near its top or bottom edge */
+    if (!drag) return;
+    var edge = 70, step = drag.y < edge ? -14 : (drag.y > window.innerHeight - edge ? 14 : 0);
+    if (step) window.scrollBy(0, step);
+    drag.li.style.transform = 'translate(' + (drag.x - drag.x0) + 'px,' + (drag.y + window.scrollY - drag.y0) + 'px)';
+    aim();
+    drag.frame = window.requestAnimationFrame(chase);
+  }
+  function drop(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    var li = drag.li;
+    window.cancelAnimationFrame(drag.frame);
+    if (e && e.type === 'pointerup' && drag.ref !== undefined && drag.ref !== li && drag.ref !== li.nextElementSibling) track.insertBefore(li, drag.ref || addStop);
+    if (drag.bar) drag.bar.remove();
+    li.style.transform = ''; li.classList.remove('is-dragging'); document.body.classList.remove('is-sorting');
+    window.removeEventListener('pointermove', hold); window.removeEventListener('pointerup', drop); window.removeEventListener('pointercancel', drop);
+    var grip = li.querySelector('[data-grip]');
+    drag = null;
+    numberTiles(); syncOptions();
+    if (grip) grip.focus({ preventScroll: true });
+  }
+  function hold(e) { if (drag && e.pointerId === drag.id) { drag.x = e.clientX; drag.y = e.clientY; } }
+  track.addEventListener('pointerdown', function (e) {
+    var grip = e.target.closest && e.target.closest('[data-grip]');
+    if (!grip || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    var li = grip.closest('.pl-tile');
+    drag = { li: li, id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY + window.scrollY, ref: undefined, bar: null, frame: 0 };
+    li.classList.add('is-dragging'); document.body.classList.add('is-sorting');
+    window.addEventListener('pointermove', hold); window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop);
+    e.preventDefault();
+    chase();
+  });
+  track.addEventListener('keydown', function (e) { /* the arrow keys on a number: one place earlier / later */
+    var grip = e.target.closest && e.target.closest('[data-grip]');
+    if (!grip) return;
+    var back = e.key === 'ArrowUp' || e.key === 'ArrowLeft', forth = e.key === 'ArrowDown' || e.key === 'ArrowRight';
+    if (!back && !forth) return;
+    e.preventDefault();
+    var li = grip.closest('.pl-tile'), all = tiles(), at = all.indexOf(li), to = all[at + (back ? -1 : 1)];
+    if (!to) return;
+    track.insertBefore(li, back ? to : to.nextElementSibling);
+    numberTiles(); syncOptions();
+    grip.focus({ preventScroll: true });
+  });
 
   function nameOf(row) {
     var field = row.querySelector('[data-name]');
