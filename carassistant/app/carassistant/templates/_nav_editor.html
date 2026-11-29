@@ -15,9 +15,6 @@
         {% set g = nav_groups.get(group_of.get(key)) if key in group_of else none %}
         <span class="nt">{% if g %}{{ _(g.title_key) }}<small>{{ _(g.desc_key) }}</small>{% else %}{{ nav_extra[key].name if key in nav_extra else _('tab.' ~ key) }}{% endif %}</span>
         <label class="switch" aria-label="{{ _('nav.show') }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/{{ ('modules-group/' ~ group_of[key]) if g else (('integrations/' ~ nav_aid[key] ~ '/active') if key in nav_extra else ('modules/' ~ key)) }}" checked><span></span></label>
-        {% if g %}<details class="navsub"><summary>{{ _('nav.group_fine') }}</summary>
-          {% for m, on, so in g.rows %}<div class="navsub-row"><span>{{ _('mod.' ~ m.key ~ '.name') }}</span><label class="switch" aria-label="{{ _('mod.' ~ m.key ~ '.name') }}"><input type="checkbox" data-sub data-fn="{{ base }}/v/{{ v.slug }}/modules/{{ m.key }}" {{ 'checked' if on and not so }} {{ 'disabled' if so }}><span></span></label></div>{% endfor %}
-        </details>{% endif %}
       </li>
       {% endfor %}
     <li class="navrow fixed navpass"><span class="grip" aria-hidden="true">{{ icon('lock', 14) }}</span><span class="mi-ic c1">{{ icon('car-front', 19) }}</span><span class="nt">{{ _('mod.edit.name') }}</span></li>

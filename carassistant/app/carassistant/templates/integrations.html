@@ -6,8 +6,8 @@
 
 <section class="card">
   <h2>{{ icon('tasks') }} {{ _('integrations.modules') }}</h2>
-  {% macro module_row(m, sub=false) %}
-    <div class="module{{ ' module-sub' if sub }}">
+  {% macro module_row(m) %}
+    <div class="module">
       <div>
         <h3>{{ icon(module_icon[m.key]) }} {{ _('mod.' ~ m.key ~ '.name') }}{% if m.core %} <span class="badge">{{ _('int.core') }}</span>{% endif %}</h3>
         <p class="hint">{{ icon('info', 14) }} {{ _('mod.' ~ m.key ~ '.desc') }}</p>
@@ -39,7 +39,6 @@
           <noscript><button class="small">OK</button></noscript>
         </form>
       </div>
-      {% for m in e.members %}{{ module_row(m, true) }}{% endfor %}
     {% else %}{{ module_row(e.m) }}{% endif %}
   {% endfor %}
 </section>

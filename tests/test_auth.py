@@ -83,7 +83,7 @@ def test_setup_wizard_after_first_car(ing):
     page = ing.get("/setup/functions").text
     assert "Step 4 of 5" in page and 'action="/setup/functions"' in page and "Integrations" in page
     r = ing.post(
-        "/setup/functions", data={"on": ["service", "fuel"]}
+        "/setup/functions", data={"group": "service", "on": ["fuel"]}
     )  # everything else is switched off for this car; no extra chosen: nothing installed
     assert r.headers["location"] == "/setup/access"  # step 5: who may open Car Assistant
     from carassistant import db, modules

@@ -245,7 +245,7 @@ document.addEventListener("change", function (event) {
     var sw = e.target;
     if (sw && sw.getAttribute && sw.getAttribute("data-fn") && window.fetch) {  // a switch inside the navigation editor
       var data = new FormData(); data.set("enabled", sw.checked ? "1" : "0"); data.set("ajax", "1");
-      var line = sw.closest(".navrow"); if (line && !sw.hasAttribute("data-sub")) { line.classList.toggle("off-row", !sw.checked); }
+      var line = sw.closest(".navrow"); if (line) { line.classList.toggle("off-row", !sw.checked); }
       post(sw.getAttribute("data-fn"), data).then(function () {
         if (sw.getAttribute("data-stay")) { refreshBar(false, true); } else { window.location.reload(); }
       });

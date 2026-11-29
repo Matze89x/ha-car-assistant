@@ -82,18 +82,17 @@ def _functions(conn, vid: int):
 
 
 def _nav_groups(conn, vid: int) -> dict[str, dict]:
-    """The groups with ONE switch (the Workshop) for the navigation editor: ``on`` while any of their functions is on, with every function and its state."""
+    """The groups with ONE switch (the Workshop) for the navigation editor: ``on`` while the group is on for this car and not switched off for the whole system."""
     off, system = modules.vehicle_off(conn, vid), modules.disabled(conn)
     out: dict[str, dict] = {}
     for name in modules.GROUP_SWITCH:
-        rows = [(modules.BY_KEY[k], k not in off, k in system) for k in modules.bundle_modules(name)]
+        system_on = modules.group_is_on(system, name)
         out[name] = {
             "title_key": modules.BUNDLE_TITLE[name],
             "desc_key": modules.GROUP_DESC[name],
             "icon": modules.BUNDLE_ICON[name],
-            "rows": rows,
-            "on": any(on and not so for _m, on, so in rows),
-            "system_off": all(so for _m, _on, so in rows),
+            "on": modules.group_is_on(off, name) and system_on,
+            "system_off": not system_on,
         }
     return out
 

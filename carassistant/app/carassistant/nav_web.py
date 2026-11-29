@@ -310,11 +310,9 @@ def setup_functions_page(request: Request):
         listed = [by_key[k] for k in order if k in by_key] + [m for k, m in by_key.items() if k not in order]
         listed = [m for m in listed if m.key != "counters"]  # (the km counters follow the Trips)
         rows = []
-        for entry in modules.chooser(listed):  # the Workshop stands as one block: its heading, then its functions
-            if entry["group"] is None:
-                rows.append({**entry, "on": entry["m"].key not in off})
-            else:
-                rows.append({**entry, "members": [(m, m.key not in off) for m in entry["members"]]})
+        for entry in modules.chooser(listed):  # the Workshop is ONE row with ONE switch (all or nothing)
+            on = entry["m"].key not in off if entry["group"] is None else modules.group_is_on(off, entry["group"])
+            rows.append({**entry, "on": on})
         extras = _guide_extras(conn, vehicle["id"]) if _guide_pending(conn) else []
     return render(request, "setup_functions.html", rows=rows, extras=extras, chips=CHIP, vehicle=vehicle, tab=None, v=None)
 
@@ -323,14 +321,19 @@ def setup_functions_page(request: Request):
 async def setup_functions_submit(request: Request):
     form = await request.form()
     keep = set(form.getlist("on"))
+    groups = set(form.getlist("group"))  # the groups with ONE switch (the Workshop)
     chosen = [str(v) for v in form.getlist("pkg")]
     with db.tx() as conn:
         vehicle = _first_vehicle(conn)
         if vehicle is None:
             return go(request, "/vehicles/new")
         for m in modules.MODULES:
-            if m.scope == "vehicle" and not m.core and m.key not in modules.FOLLOWS:  # (what follows another is set with it)
+            if (
+                m.scope == "vehicle" and not m.core and m.key not in modules.FOLLOWS and m.key not in modules.GROUP_OF
+            ):  # (what follows another is set with it)
                 modules.set_vehicle_enabled(conn, vehicle["id"], m.key, m.key in keep)
+        for name in modules.GROUP_SWITCH:  # a group is on or off as a whole
+            modules.set_group_vehicle_enabled(conn, vehicle["id"], name, name in groups)
         pending = _guide_pending(conn)
     events.changed()
     if not pending:

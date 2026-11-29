@@ -25,8 +25,8 @@ def test_the_km_counters_follow_the_trips(client):
         client.post(f"{base}/e/counters", data=data, follow_redirects=False).status_code == 303
     )  # (this used to answer 404 for such a car)
     with db.tx() as conn:  # whatever an older version stored for the counters does not matter: they follow
-        db.set_setting(conn, f"modules.off.{vid}", "counters,mods")
-        assert "counters" not in modules.vehicle_off(conn, vid) and "mods" in modules.vehicle_off(conn, vid)
+        db.set_setting(conn, f"modules.off.{vid}", "counters,tires")
+        assert "counters" not in modules.vehicle_off(conn, vid) and "tires" in modules.vehicle_off(conn, vid)
         modules.set_vehicle_enabled(conn, vid, "trips", False)
         assert "counters" in modules.disabled(conn, vid)
         modules.set_enabled(conn, "trips", False)  # everywhere
@@ -42,13 +42,11 @@ def test_the_workshop_is_one_row_with_one_switch_in_the_navigation_editor(client
             modules.set_vehicle_enabled(conn, vid, key, True)
     page = client.get(f"{base}/integrations").text
     editor = page[page.index('id="navigation"') : page.index("</section>", page.index('id="navigation"'))]
-    assert (
-        f"/v/{slug(vid)}/modules-group/service" in editor and editor.count('class="navsub"') == 1
-    )  # ONE row, its parts behind "Fine-tune"
-    assert editor.count("Workshop") >= 1 and "Fine-tune" in editor
+    assert f"/v/{slug(vid)}/modules-group/service" in editor and editor.count("Workshop") >= 1
+    assert "navsub" not in editor and "Fine-tune" not in editor  # ONE switch: no fold with the parts, nothing to tune
     assert sum(f'data-key="{key}"' in editor for key in WORKSHOP) == 1  # (the Workshop is ONE entry of the order, not four)
     for key in WORKSHOP:
-        assert f"/modules/{key}" in editor  # every part has its own switch inside the fold
+        assert f"/modules/{key}" not in editor  # no switch of its own for a part
     assert client.post(f"{base}/modules-group/service", data={"enabled": "0"}, follow_redirects=False).status_code == 303
     with db.tx() as conn:
         assert modules.vehicle_off(conn, vid) >= WORKSHOP  # all or nothing
@@ -64,13 +62,32 @@ def test_the_workshop_is_one_row_with_one_switch_in_the_navigation_editor(client
     )  # (the editor's own switch posts in the background)
     with db.tx() as conn:
         assert not WORKSHOP & modules.vehicle_off(conn, vid)
-        modules.set_vehicle_enabled(conn, vid, "parts", False)  # fine-tuning: the group stays on while one part is on
-    assert "modules-group/service" in client.get(f"{base}/integrations").text
     assert (
         client.post(f"{base}/modules-group/report", data={"enabled": "0"}, follow_redirects=False).status_code == 303
     )  # only a group with ONE switch
     with db.tx() as conn:
         assert "report" not in modules.vehicle_off(conn, vid)
+
+
+def test_a_group_is_on_or_off_as_a_whole_whichever_of_its_functions_is_switched(client):
+    """The Workshop is ONE integration: switching one of its functions (an old address, a script) switches all four; what an older version stored one by
+    one (the Service on, the rest off) is read as ON - the group is on while any of its functions is."""
+    vid = create_vehicle(client)
+    with db.tx() as conn:
+        modules.set_vehicle_enabled(conn, vid, "parts", False)
+        assert modules.vehicle_off(conn, vid) >= WORKSHOP  # one part off: the whole group is off
+        modules.set_vehicle_enabled(conn, vid, "mods", True)
+        assert not WORKSHOP & modules.vehicle_off(conn, vid)  # one part on: the whole group is on
+        db.set_setting(conn, f"modules.off.{vid}", "tasks,parts,mods")  # an older version: only the Service was on
+        assert not WORKSHOP & modules.vehicle_off(conn, vid) and modules.group_is_on(modules.vehicle_off(conn, vid), "service")
+        db.set_setting(conn, f"modules.off.{vid}", "service,tasks,parts,mods")
+        assert modules.vehicle_off(conn, vid) >= WORKSHOP and not modules.group_is_on(modules.vehicle_off(conn, vid), "service")
+        modules.set_enabled(conn, "tasks", False)  # the same for the whole system
+        assert modules.disabled(conn) >= WORKSHOP
+        modules.set_enabled(conn, "service", True)
+        assert not WORKSHOP & modules.disabled(conn, None)
+        db.set_setting(conn, modules.SETTING, "service")  # the system level holds a stray part: the group is on there, too
+        assert not WORKSHOP & modules.disabled(conn)
 
 
 def test_the_bar_and_more_see_one_entry_for_the_workshop(client):
@@ -86,7 +103,10 @@ def test_the_bar_and_more_see_one_entry_for_the_workshop(client):
 
 def test_the_workshop_switch_exists_for_the_whole_system_too(client):
     page = client.get("/integrations").text
-    assert "integrations/module-group/service" in page and 'class="module module-sub"' in page and 'value="counters"' not in page
+    assert "integrations/module-group/service" in page and 'value="counters"' not in page
+    assert "module-sub" not in page and all(
+        f"integrations/module/{key}" not in page for key in WORKSHOP
+    )  # ONE row, no switch of its own for a part
     assert client.post("/integrations/module-group/service", data={"enabled": "0"}, follow_redirects=False).status_code == 303
     with db.tx() as conn:
         assert modules.disabled(conn) >= WORKSHOP
@@ -96,16 +116,23 @@ def test_the_workshop_switch_exists_for_the_whole_system_too(client):
     assert client.post("/integrations/module-group/costs", data={"enabled": "0"}, follow_redirects=False).status_code == 404
 
 
-def test_the_first_start_shows_the_workshop_as_one_block_and_no_switch_for_the_counters(client):
+def test_the_first_start_shows_the_workshop_as_ONE_row_with_one_switch_and_none_for_the_counters(client):
     client.post("/vehicles", data={"name": "First", "fuel_type": "petrol"})
     page = client.get("/setup/functions").text
-    assert page.count('class="fn-row fn-head"') == 1 and "Workshop" in page  # the heading of the block ...
+    assert page.count('name="group" value="service"') == 1 and "Workshop" in page  # ONE row, one switch, on to begin with ...
+    assert 'name="group" value="service" checked' in page
     for key in WORKSHOP:
-        assert f'value="{key}"' in page  # ... and its parts under it
-    assert 'value="counters"' not in page
-    r = client.post("/setup/functions", data={"on": ["service", "trips"]}, follow_redirects=False)
+        assert f'name="on" value="{key}"' not in page  # ... and no switch for a part of it
+    assert 'value="counters"' not in page and "fn-head" not in page and "fn-sub" not in page
+    r = client.post(
+        "/setup/functions", data={"on": ["trips"]}, follow_redirects=False
+    )  # the Workshop switch is off (a form sends nothing for it)
     assert r.status_code == 303
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id LIMIT 1").fetchone()["id"]
         off = modules.vehicle_off(conn, vid)
-        assert "trips" not in off and "counters" not in off and {"tasks", "parts", "mods"} <= off  # the counters came with the trips
+        assert "trips" not in off and "counters" not in off  # the counters came with the trips
+        assert off >= WORKSHOP  # all or nothing
+    r = client.post("/setup/functions", data={"group": "service", "on": ["trips"]}, follow_redirects=False)
+    with db.tx() as conn:
+        assert not WORKSHOP & modules.vehicle_off(conn, vid)  # all four on with the one switch

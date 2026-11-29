@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, steps, step_nav with context %}
-{% macro fn_check(m, on, sub=false) %}
-    <label class="fn-row{{ ' fn-sub' if sub }}">
-      <span class="mi-ic {{ chips.get(m.key, 'c5') }}">{{ icon(module_icon.get(m.key, 'car'), 17) }}</span>
-      <span class="fn-t">{{ _('mod.' ~ m.key ~ '.name') }}<small>{{ _('mod.' ~ m.key ~ '.desc') }}</small></span>
-      <span class="switch"><input type="checkbox" name="on" value="{{ m.key }}" {{ 'checked' if on }}><span></span></span>
+{% macro fn_row(chip_key, ic, title, text, field, value, on) %}
+    <label class="fn-row">
+      <span class="mi-ic {{ chips.get(chip_key, 'c5') }}">{{ icon(ic, 17) }}</span>
+      <span class="fn-t">{{ title }}<small>{{ text }}</small></span>
+      <span class="switch"><input type="checkbox" name="{{ field }}" value="{{ value }}" {{ 'checked' if on }}><span></span></span>
     </label>
 {% endmacro %}
 {% block content %}
@@ -14,15 +14,8 @@
 <form method="post" action="{{ base }}/setup/functions" class="setup-form">
   <div class="fn-list">
   {% for e in rows %}
-    {% if e.group %}
-    <div class="fn-group">
-      <div class="fn-row fn-head">
-        <span class="mi-ic {{ chips.get(e.group, 'c5') }}">{{ icon(e.icon, 17) }}</span>
-        <span class="fn-t">{{ _(e.title_key) }}<small>{{ _(e.desc_key) }}</small></span>
-      </div>
-      {% for m, on in e.members %}{{ fn_check(m, on, true) }}{% endfor %}
-    </div>
-    {% else %}{{ fn_check(e.m, e.on) }}{% endif %}
+    {% if e.group %}{{ fn_row(e.group, e.icon, _(e.title_key), _(e.desc_key), 'group', e.group, e.on) }}
+    {% else %}{{ fn_row(e.m.key, module_icon.get(e.m.key, 'car'), _('mod.' ~ e.m.key ~ '.name'), _('mod.' ~ e.m.key ~ '.desc'), 'on', e.m.key, e.on) }}{% endif %}
   {% endfor %}
   </div>
   {% if extras %}
