@@ -2546,7 +2546,7 @@ def integrations_page(request: Request):
     return render(
         request,
         "integrations.html",
-        all_modules=modules.MODULES,
+        module_entries=modules.chooser([m for m in modules.MODULES if m.key != "counters"]),  # (the km counters follow the Trips)
         off=off,
         catalog=integrations.INTEGRATIONS,
         int_enabled=int_enabled,
@@ -2567,6 +2567,18 @@ async def integrations_module(request: Request, key: str):
     try:
         with db.tx() as conn:
             modules.set_enabled(conn, key, enabled)
+    except KeyError:
+        raise HTTPException(404) from None
+    return go(request, "/integrations", "module_on" if enabled else "module_off")
+
+
+@app.post("/integrations/module-group/{name}")
+async def integrations_module_group(request: Request, name: str):
+    form = await form_dict(request)
+    enabled = form.get("enabled") == "1"
+    try:
+        with db.tx() as conn:
+            modules.set_group_enabled(conn, name, enabled)
     except KeyError:
         raise HTTPException(404) from None
     return go(request, "/integrations", "module_on" if enabled else "module_off")

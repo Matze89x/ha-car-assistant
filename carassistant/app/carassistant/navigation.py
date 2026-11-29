@@ -69,9 +69,15 @@ def order(conn: sqlite3.Connection, vehicle_id: int | None = None) -> list[tuple
     allowed = [m.key for m in choices()] + list(more)
     off = modules.disabled(conn, vehicle_id)
     seen: set[str] = set()
+    grouped: set[str] = set()  # a group with ONE switch (the Workshop) is ONE entry: its first function stands for all of them
     out: list[tuple[str, str]] = []
     for key, icon in pairs + [(k, "") for k in allowed]:
         if key in allowed and key not in off and key not in seen:
+            group = modules.GROUP_OF.get(key)
+            if group is not None:
+                if group in grouped:
+                    continue
+                grouped.add(group)
             seen.add(key)
             out.append((key, icon if icon in icons.ICONS else (more[key]["icon"] if key in more else default_icon(key))))
     return out

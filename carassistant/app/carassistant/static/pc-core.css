@@ -499,6 +499,15 @@ details.add-card[open] > summary { margin-bottom: 14px; }
 .fn-list { display: grid; gap: 8px; margin-top: 10px; }
 .fn-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: var(--r-m); background: rgba(var(--fg-rgb),.04); }
 .fn-row.off .mi-ic { opacity: .5; }
+.fn-group { display: grid; gap: 8px; }  /* a group with ONE switch (the Workshop): its row, the functions below it a step in */
+.navrow:has(> .navsub) { flex-wrap: wrap; }
+.navsub { flex: 1 0 100%; order: 9; margin: 4px 0 0 42px; font-size: 13px; }
+.navsub summary { cursor: pointer; color: var(--muted); list-style: none; }
+.navsub summary::-webkit-details-marker { display: none; }
+.navsub-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--glass-b); }
+.fn-sub { margin-left: 22px; }
+.fn-head { background: none; padding-bottom: 0; }
+.module-sub { margin-left: 22px; }
 .fn-t { flex: 1; min-width: 0; font-weight: 600; }
 .fn-t small { margin-top: 2px; }
 
@@ -1675,7 +1684,7 @@ label.check > input[type=checkbox]:not(.switch input):not(.sw input) { margin: 1
 
 /* the page icons: coloured glass tiles, the same in the bar editor and in More */
 .navrow .switch { flex: 0 0 auto; margin: 0 4px; }
-.navrow.off-row, .navrow:has(.switch input:not(:checked)) { opacity: .6; border-style: dashed; }
+.navrow.off-row, .navrow:has(> .switch input:not(:checked)) { opacity: .6; border-style: dashed; }
 .navrow .nt small { display: block; margin-top: 2px; font-weight: 400; color: var(--dim); font-size: 12px; }
 
 /* the first, fixed card of a car: its name with the switch on top, the passport as a row like all the others underneath */

@@ -9,20 +9,29 @@
       {% for key, ic in nav_order %}
       <li class="navrow {{ 'inmore' if loop.index > 4 }}" data-key="{{ key }}" data-sort-item><button type="button" class="grip" aria-label="{{ _('sort.handle') }}" title="{{ _('sort.handle') }}">{{ icon('drag-vertical', 20) }}</button>
         <input type="hidden" name="m" value="{{ key }}"><input type="hidden" name="i" value="{{ ic }}">
-        <details class="iconpick"><summary aria-label="{{ _('nav.icon') }}"><span class="mi-ic {{ chips.get(key, 'c4' if key in nav_extra else 'c1') }}">{{ icon(ic, 19) }}</span></summary>
+        <details class="iconpick"><summary aria-label="{{ _('nav.icon') }}"><span class="mi-ic {{ chips.get(key, 'c4' if key in nav_extra else 'c1') }}">{{ icon(nav_groups[group_of[key]].icon if (key in group_of and ic == group_icon_default[key]) else ic, 19) }}</span></summary>
           <div class="pickgrid" data-key="{{ key }}" data-cur="{{ ic }}"></div>
         </details>
-        <span class="nt">{{ nav_extra[key].name if key in nav_extra else _('tab.' ~ key) }}</span>
-        <label class="switch" aria-label="{{ _('nav.show') }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/{{ ('integrations/' ~ nav_aid[key] ~ '/active') if key in nav_extra else ('modules/' ~ key) }}" checked><span></span></label>
+        {% set g = nav_groups.get(group_of.get(key)) if key in group_of else none %}
+        <span class="nt">{% if g %}{{ _(g.title_key) }}<small>{{ _(g.desc_key) }}</small>{% else %}{{ nav_extra[key].name if key in nav_extra else _('tab.' ~ key) }}{% endif %}</span>
+        <label class="switch" aria-label="{{ _('nav.show') }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/{{ ('modules-group/' ~ group_of[key]) if g else (('integrations/' ~ nav_aid[key] ~ '/active') if key in nav_extra else ('modules/' ~ key)) }}" checked><span></span></label>
+        {% if g %}<details class="navsub"><summary>{{ _('nav.group_fine') }}</summary>
+          {% for m, on, so in g.rows %}<div class="navsub-row"><span>{{ _('mod.' ~ m.key ~ '.name') }}</span><label class="switch" aria-label="{{ _('mod.' ~ m.key ~ '.name') }}"><input type="checkbox" data-sub data-fn="{{ base }}/v/{{ v.slug }}/modules/{{ m.key }}" {{ 'checked' if on and not so }} {{ 'disabled' if so }}><span></span></label></div>{% endfor %}
+        </details>{% endif %}
       </li>
       {% endfor %}
     <li class="navrow fixed navpass"><span class="grip" aria-hidden="true">{{ icon('lock', 14) }}</span><span class="mi-ic c1">{{ icon('car-front', 19) }}</span><span class="nt">{{ _('mod.edit.name') }}</span></li>
     </ol>
     {% set shown = nav_order|map(attribute=0)|list %}
-    {% for m, on, system_off in functions if (not on or system_off) and m.key not in shown %}
+    {% for m, on, system_off in functions if (not on or system_off) and m.key not in shown and m.key not in group_of %}
     <div class="navrow off-row"><span class="grip" aria-hidden="true"></span><span class="mi-ic {{ chips.get(m.key, 'c5') }}">{{ icon(module_icon.get(m.key, 'car'), 19) }}</span>
       <span class="nt">{{ _('mod.' ~ m.key ~ '.name') }}{% if system_off %}<small>{{ _('addon.system_off') }}</small>{% endif %}</span>
       <label class="switch" aria-label="{{ _('nav.show') }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/modules/{{ m.key }}" {{ 'disabled' if system_off }}><span></span></label></div>
+    {% endfor %}
+    {% for name, g in nav_groups.items() if not g.on %}
+    <div class="navrow off-row"><span class="grip" aria-hidden="true"></span><span class="mi-ic {{ chips.get(name, 'c4') }}">{{ icon(g.icon, 19) }}</span>
+      <span class="nt">{{ _(g.title_key) }}{% if g.system_off %}<small>{{ _('addon.system_off') }}</small>{% else %}<small>{{ _(g.desc_key) }}</small>{% endif %}</span>
+      <label class="switch" aria-label="{{ _('nav.show') }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/modules-group/{{ name }}" {{ 'disabled' if g.system_off }}><span></span></label></div>
     {% endfor %}
     {% for a in items if (('x-' ~ a.addon_id) not in shown) %}
     <div class="navrow {{ 'off-row' if not a.active or a.missing }}"><span class="grip" aria-hidden="true"></span><span class="mi-ic c4">{{ icon(a.m.icon or 'puzzle', 19) }}</span>

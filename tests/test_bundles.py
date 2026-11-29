@@ -82,9 +82,9 @@ def test_a_bundle_page_in_the_bar_keeps_its_tabs_and_has_no_second_link_in_more(
     with db.tx() as conn:
         from carassistant import navigation
 
-        navigation.put_in_bar(conn, vid, "parts", True)  # the bar now holds Parts (and, as by default, Service)
+        navigation.put_in_bar(conn, vid, "parts", True)  # the Workshop is ONE entry of the order: its first function stands for all of them
         in_bar = {k for k, _i in navigation.slots(conn, vid)}
-    assert {"service", "parts"} <= in_bar or "parts" in in_bar
+    assert in_bar & {"service", "parts"} and not {"service", "parts"} <= in_bar  # one bar item for the whole group, never two
     assert len(_tabs(client, f"{base}/e/parts")) == 4  # the page in the bar shows the tabs all the same
     more = client.get(f"{base}/more").text
     assert "Workshop" not in re.findall(r'<span class="mi-t">(.*?)</span>', more)  # ONE link: the bar item, not a second one in More

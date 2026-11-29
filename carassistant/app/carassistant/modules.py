@@ -84,6 +84,49 @@ BUNDLE_ICON = {
 }  # and its symbol: the group has one of its own (Workshop = the toolbox; its tab Service keeps the wrench)
 
 
+def bundle_modules(name: str) -> list[str]:
+    """The functions behind the pages of a bundle, in the order of its pages (each once)."""
+    out: list[str] = []
+    for bundle, pages in BUNDLES:
+        if bundle == name:
+            out += [page.module for page in pages if page.module not in out]
+    return out
+
+
+GROUP_SWITCH = (
+    "service",
+)  # bundles that ALSO have ONE switch for all their functions (the Workshop: all or nothing), the functions below it for fine tuning
+GROUP_DESC = {"service": "bundle.service.desc"}
+GROUP_OF = {key: name for name in GROUP_SWITCH for key in bundle_modules(name)}  # function -> the group switch it sits under
+FOLLOWS = {
+    "counters": "trips"
+}  # a function without a switch of its own: it is on exactly while the one it belongs to is on (the km counters are a tab of the Trips)
+
+
+def chooser(mods: list[Module]) -> list[dict]:
+    """``mods`` in the order a chooser lists them, as entries: a plain function, or - for a group with ONE switch - the group where its first function
+    stands, with its functions (those of ``mods``) under it."""
+    out: list[dict] = []
+    placed: set[str] = set()
+    by_key = {m.key: m for m in mods}
+    for m in mods:
+        name = GROUP_OF.get(m.key)
+        if name is None:
+            out.append({"group": None, "m": m})
+        elif name not in placed:
+            placed.add(name)
+            out.append(
+                {
+                    "group": name,
+                    "title_key": BUNDLE_TITLE[name],
+                    "desc_key": GROUP_DESC[name],
+                    "icon": BUNDLE_ICON[name],
+                    "members": [by_key[k] for k in bundle_modules(name) if k in by_key],
+                }
+            )
+    return out
+
+
 def bundle_pages(conn: sqlite3.Connection, vehicle_id: int | None, name: str) -> list[Page]:
     """The pages of a bundle that are switched on for this car (their function is not hidden)."""
     off = disabled(conn, vehicle_id)
@@ -130,13 +173,20 @@ def vehicle_off(conn: sqlite3.Connection, vehicle_id: int | None) -> set[str]:
     if not vehicle_id:
         return set()
     raw = db.get_setting(conn, f"modules.off.{vehicle_id}", "") or ""
-    return {k for k in raw.split(",") if k in BY_KEY and not BY_KEY[k].core}
+    return _follow({k for k in raw.split(",") if k in BY_KEY and not BY_KEY[k].core})
+
+
+def _follow(off: set[str]) -> set[str]:
+    """A function that follows another (``FOLLOWS``) is off exactly while the one it follows is off - whatever was stored for it."""
+    for key, lead in FOLLOWS.items():
+        off.add(key) if lead in off else off.discard(key)
+    return off
 
 
 def disabled(conn: sqlite3.Connection, vehicle_id: int | None = None) -> set[str]:
     """Switched off everywhere (system level) plus, with a vehicle, what that vehicle hides."""
     raw = db.get_setting(conn, SETTING, "") or ""
-    return {k for k in raw.split(",") if k in BY_KEY and not BY_KEY[k].core} | vehicle_off(conn, vehicle_id)
+    return _follow({k for k in raw.split(",") if k in BY_KEY and not BY_KEY[k].core} | vehicle_off(conn, vehicle_id))
 
 
 def is_enabled(conn: sqlite3.Connection, key: str, vehicle_id: int | None = None) -> bool:
@@ -149,7 +199,15 @@ def set_enabled(conn: sqlite3.Connection, key: str, enabled: bool) -> None:
         raise KeyError(key)
     off = disabled(conn)
     off.discard(key) if enabled else off.add(key)
-    db.set_setting(conn, SETTING, ",".join(sorted(off)))
+    db.set_setting(conn, SETTING, ",".join(sorted(_follow(off))))
+
+
+def set_group_enabled(conn: sqlite3.Connection, name: str, enabled: bool) -> None:
+    """All the functions of a group with ONE switch (the Workshop) on or off everywhere."""
+    if name not in GROUP_SWITCH:
+        raise KeyError(name)
+    for key in bundle_modules(name):
+        set_enabled(conn, key, enabled)
 
 
 def set_vehicle_enabled(conn: sqlite3.Connection, vehicle_id: int, key: str, enabled: bool) -> None:
@@ -158,7 +216,15 @@ def set_vehicle_enabled(conn: sqlite3.Connection, vehicle_id: int, key: str, ena
         raise KeyError(key)
     off = vehicle_off(conn, vehicle_id)
     off.discard(key) if enabled else off.add(key)
-    db.set_setting(conn, f"modules.off.{vehicle_id}", ",".join(sorted(off)))
+    db.set_setting(conn, f"modules.off.{vehicle_id}", ",".join(sorted(_follow(off))))
+
+
+def set_group_vehicle_enabled(conn: sqlite3.Connection, vehicle_id: int, name: str, enabled: bool) -> None:
+    """All the functions of a group with ONE switch (the Workshop) on or off for this vehicle."""
+    if name not in GROUP_SWITCH:
+        raise KeyError(name)
+    for key in bundle_modules(name):
+        set_vehicle_enabled(conn, vehicle_id, key, enabled)
 
 
 def vehicle_tabs(conn: sqlite3.Connection, vehicle_id: int | None = None) -> list[Module]:

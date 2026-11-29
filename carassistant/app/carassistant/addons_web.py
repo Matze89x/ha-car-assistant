@@ -81,6 +81,23 @@ def _functions(conn, vid: int):
     return [(m, m.key not in modules.vehicle_off(conn, vid), m.key in modules.disabled(conn)) for m in mods]
 
 
+def _nav_groups(conn, vid: int) -> dict[str, dict]:
+    """The groups with ONE switch (the Workshop) for the navigation editor: ``on`` while any of their functions is on, with every function and its state."""
+    off, system = modules.vehicle_off(conn, vid), modules.disabled(conn)
+    out: dict[str, dict] = {}
+    for name in modules.GROUP_SWITCH:
+        rows = [(modules.BY_KEY[k], k not in off, k in system) for k in modules.bundle_modules(name)]
+        out[name] = {
+            "title_key": modules.BUNDLE_TITLE[name],
+            "desc_key": modules.GROUP_DESC[name],
+            "icon": modules.BUNDLE_ICON[name],
+            "rows": rows,
+            "on": any(on and not so for _m, on, so in rows),
+            "system_off": all(so for _m, _on, so in rows),
+        }
+    return out
+
+
 def _source_ctx(conn, kind: str, vid: int) -> dict:
     rows = sources.listing(conn, kind)
     return {"rows": rows, "kind": kind, "vid": vid, "has_default": any(r["is_default"] for r in rows)}
@@ -130,6 +147,9 @@ def _integrations_page(request: Request, vid: int, tab: str):
             nav_aid={navigation.X + a["addon_id"]: a["id"] for a in items},  # the switch of an integration page in the order
             picker_icons=icon_set.PICKER_ICONS,
             functions=_functions(conn, vid),
+            nav_groups=_nav_groups(conn, vid),
+            group_of=modules.GROUP_OF,
+            group_icon_default={k: navigation.default_icon(k) for k in modules.GROUP_OF},
             available=_sort_available(sources.available(conn, "integration", vid), sortc["sort"]),
             last_read=conn.execute("SELECT MAX(checked_at) FROM sources").fetchone()[0],
             **_source_ctx(conn, "integration", vehicle["id"]),
@@ -1389,6 +1409,23 @@ async def vehicle_module(request: Request, vid: int, key: str):
         vehicle = vehicle_or_404(conn, vid)
         try:
             modules.set_vehicle_enabled(conn, vid, key, form.get("enabled") == "1")
+        except KeyError:
+            return go(request, f"/v/{vehicle['slug']}/integrations", "err.choice")
+        slug = vehicle["slug"]
+    events.changed()
+    if form.get("ajax"):
+        return Response(status_code=204)
+    return go(request, f"/v/{slug}/integrations", "saved")
+
+
+@app.post("/v/{vid}/modules-group/{name}")
+async def vehicle_module_group(request: Request, vid: int, name: str):
+    """Show or hide a whole group of built-in functions (the Workshop) for this vehicle: all of them or none."""
+    form = await form_dict(request)
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        try:
+            modules.set_group_vehicle_enabled(conn, vid, name, form.get("enabled") == "1")
         except KeyError:
             return go(request, f"/v/{vehicle['slug']}/integrations", "err.choice")
         slug = vehicle["slug"]

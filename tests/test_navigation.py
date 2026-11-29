@@ -28,15 +28,16 @@ def test_order_is_configurable_first_four_are_the_bar(client):
     pairs = [("tires", "wrench"), ("docs", "nonexistent"), ("tires", "home"), ("parts", "lock"), ("mods", ""), ("fuel", "gas-station")]
     form = {"m": [k for k, _ in pairs], "i": [i for _, i in pairs]}
     assert client.post(f"/v/{slug(vid)}/navigation", data=form).status_code == 303
-    from carassistant import db
+    from carassistant import db, modules
 
     with db.tx() as conn:
         order = navigation.order(conn, vid)
         slots = navigation.slots(conn, vid)
     assert order[0] == ("tires", "wrench")  # chosen icon kept
     assert order[1] == ("docs", navigation.default_icon("docs"))  # unknown icon replaced
-    assert [k for k, _ in slots] == ["tires", "docs", "parts", "mods"]  # duplicate dropped, bar = first four
-    assert "fuel" in [k for k, _ in order[4:]] and len(order) == len(navigation.choices())  # the rest sits in More
+    assert [k for k, _ in slots] == ["tires", "docs", "parts", "fuel"]  # duplicate dropped, bar = first four - Parts and Modifications are ONE group
+    assert "fuel" not in [k for k, _ in order[4:]] and "mods" not in [k for k, _ in order]  # (the Workshop is ONE entry: its first function stands for all)
+    assert len(order) == len(navigation.choices()) - (len(modules.bundle_modules("service")) - 1)  # the rest sits in More
     html = client.get(f"/v/{slug(vid)}").text
     bar = html.split('id="tabbar"')[1].split("</nav>")[0]
     assert f"/v/{slug(vid)}/e/tires" in bar and f"/v/{slug(vid)}/security" not in bar

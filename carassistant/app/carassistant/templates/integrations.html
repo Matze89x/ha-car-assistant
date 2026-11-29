@@ -6,8 +6,8 @@
 
 <section class="card">
   <h2>{{ icon('tasks') }} {{ _('integrations.modules') }}</h2>
-  {% for m in all_modules %}
-    <div class="module">
+  {% macro module_row(m, sub=false) %}
+    <div class="module{{ ' module-sub' if sub }}">
       <div>
         <h3>{{ icon(module_icon[m.key]) }} {{ _('mod.' ~ m.key ~ '.name') }}{% if m.core %} <span class="badge">{{ _('int.core') }}</span>{% endif %}</h3>
         <p class="hint">{{ icon('info', 14) }} {{ _('mod.' ~ m.key ~ '.desc') }}</p>
@@ -22,6 +22,25 @@
       </form>
       {% endif %}
     </div>
+  {% endmacro %}
+  {% for e in module_entries %}
+    {% if e.group %}
+      {% set group_on = e.members|rejectattr('key', 'in', off)|list|length > 0 %}
+      <div class="module module-group">
+        <div>
+          <h3>{{ icon(e.icon) }} {{ _(e.title_key) }}</h3>
+          <p class="hint">{{ icon('info', 14) }} {{ _(e.desc_key) }}</p>
+        </div>
+        <form method="post" action="{{ base }}/integrations/module-group/{{ e.group }}" data-autosubmit>
+          <input type="hidden" name="enabled" value="{{ '0' if group_on else '1' }}">
+          <label class="switch" aria-label="{{ _('integrations.enabled') }}: {{ _(e.title_key) }}">
+            <input type="checkbox" {{ 'checked' if group_on }}><span></span>
+          </label>
+          <noscript><button class="small">OK</button></noscript>
+        </form>
+      </div>
+      {% for m in e.members %}{{ module_row(m, true) }}{% endfor %}
+    {% else %}{{ module_row(e.m) }}{% endif %}
   {% endfor %}
 </section>
 

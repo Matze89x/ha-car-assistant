@@ -289,9 +289,14 @@ def setup_functions_page(request: Request):
         off = modules.vehicle_off(conn, vehicle["id"])
         by_key = {m.key: m for m in modules.MODULES if m.scope == "vehicle" and not m.core}
         order = modules.RECOMMENDED + modules.ON_REQUEST  # the ones most people need first, the rest below (switched off for a new car)
-        rows = [(by_key[k], k not in off) for k in order if k in by_key] + [
-            (m, m.key not in off) for k, m in by_key.items() if k not in order
-        ]
+        listed = [by_key[k] for k in order if k in by_key] + [m for k, m in by_key.items() if k not in order]
+        listed = [m for m in listed if m.key != "counters"]  # (the km counters follow the Trips)
+        rows = []
+        for entry in modules.chooser(listed):  # the Workshop stands as one block: its heading, then its functions
+            if entry["group"] is None:
+                rows.append({**entry, "on": entry["m"].key not in off})
+            else:
+                rows.append({**entry, "members": [(m, m.key not in off) for m in entry["members"]]})
     return render(request, "setup_functions.html", rows=rows, chips=CHIP, vehicle=vehicle, tab=None, v=None)
 
 
@@ -304,7 +309,7 @@ async def setup_functions_submit(request: Request):
         if vehicle is None:
             return go(request, "/vehicles/new")
         for m in modules.MODULES:
-            if m.scope == "vehicle" and not m.core:
+            if m.scope == "vehicle" and not m.core and m.key not in modules.FOLLOWS:  # (what follows another is set with it)
                 modules.set_vehicle_enabled(conn, vehicle["id"], m.key, m.key in keep)
         pending = auth_web.setup_pending(conn) and not accounts.has_users(conn)
     events.changed()
