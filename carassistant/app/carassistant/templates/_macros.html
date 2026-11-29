@@ -96,6 +96,18 @@
 <form method="post" action="{{ action }}" id="{{ id }}" data-confirm="{{ _(confirm_key) }}" hidden></form>
 {%- endmacro %}
 
+{# The question *was it added?* of a plan that asks (docs/integrations.md, "Reminders and plans"): after a refuel at which something was to be added. ``back`` = where the answer leads (plan, home, fuel). #}
+{% macro plan_ask(rs, back='plan', ident='') -%}
+<section class="card pl-next ask"{% if ident %} id="{{ ident }}"{% endif %}>
+  <div class="pl-q"><span class="mi-ic c4">{{ icon(rs.icon, 20) }}</span><div class="pl-q-t"><b>{{ _('plan.ask_title', name=rs.title) }}</b><small>{{ _('plan.ask_text', date=fdate(rs.plan.ask.date)) }}</small></div></div>
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="pl-q-btns"><input type="hidden" name="back" value="{{ back }}">
+    <button class="primary" name="answer" value="yes">{{ icon('check', 18) }}<span>{{ _('plan.ask_yes') }}</span></button>
+    <button name="answer" value="no">{{ icon('close', 18) }}<span>{{ _('plan.ask_no') }}</span></button>
+  </form>
+  <p class="hint">{{ icon('info', 14) }} {{ _('plan.ask_hint') }}</p>
+</section>
+{%- endmacro %}
+
 {# The message card (docs/design.md, 4e): what needs a person's attention. The head is the one of the station search (a symbol chip, the title, a small line under it), then ONE sentence with the info symbol, then the button at the bottom right (the body of the call). #}
 {% macro msg_card(ic, title, text, small='', chip='c6') -%}
 <section class="card msg-card">

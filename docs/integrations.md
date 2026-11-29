@@ -37,6 +37,7 @@ An integration may describe **pages** in its `plugin.json`. Car Assistant draws 
 - **`once`**: when a plugin writes the entry, the field keeps its first value (for example an original value); a person can change it at any time. **`compare`** (on a `hex` field): shown byte by byte against another hex field, the changed bytes marked.
 - **`l10n`**: texts per language (`name`, `description`, page `title` / `item` / `empty`, field `label` / `help`); a missing translation shows the original.
 - An integration has an **on/off switch** on its card (and in the list under *Manage navigation*): switched off, its page and its entry in *More* are gone and the card offers no *Open*; the entries are kept and come back when it is switched on again. Whether it sits in the bar or in *More* is chosen under *Manage navigation*.
+- The **settings page** of an integration holds only its settings. It has no log (nothing of an integration without a `service` runs), no card for the bar (the order of the bar and *More* is chosen under *Manage navigation*) and no *Uninstall* (that is on its card in the list). A plugin keeps all three.
 - A plugin of the same car reads the entries with `GET /api/v1/vehicles/<id>/modules/<integration>/<page>` ([Plugin API](api.md)).
 
 Official examples live in the [sources repository](https://github.com/Matze89x/ha-car-assistant-sources): *Coding* (control units, factory value next to current coding) and *Additive* (a plan for the fuel additive).
@@ -95,6 +96,24 @@ A reminder may carry a **`plan`**: a short rotation that moves on with **every r
 - A step is a fixed **`label`**, or a **`setting`** (the name the user typed) with an optional **`amount_setting`**; a step with a `setting` is a "dose" that can be due, a step with only a label is a clean refuel. 2 to 8 steps; `l10n` translates the labels.
 - **`active_setting`** (a switch) turns the reminder on and off; **`range_setting`** (kilometres of range) holds it back until the car's range falls below that value.
 - The page of kind **`plan`** needs no fields; it points to the reminder with `reminder`.
+
+### Editable plans (the person makes the plan)
+A plan does not have to be fixed by the package. With **`"plan": {"editable": true, ...}`** the person makes it on the page of the plan: the **stops** of the round, up to four **things to add** (each with a name and an amount in ml or l), whether the **reminder** is on and the **range** it shows under. The package only gives the frame and the starting values:
+
+```json
+"reminders": [{
+  "id": "additive", "title": "Fuel additive", "text_due": "Add the additive at the next refuel.", "icon": "oil",
+  "plan": { "editable": true, "choices": 4, "steps": 12, "default": [0, 1, 0, 2], "range": 200, "label": "Clean", "l10n": { "de": { "label": "Sauber" } } }
+}],
+"pages": [{ "id": "plan", "kind": "plan", "reminder": "additive", "title": "Additive plan" }]
+```
+
+- **`choices`** (1 to 4): how many things to add the person may make. **`steps`** (2 to 24): how many refuels one round may have; after the last one the plan starts again. **`default`**: the plan it starts with (`0` = a plain refuel, `1`... = that thing to add). **`range`**: the range in kilometres under which the reminder shows (50 to 2000; the page shows it in the units of the server). **`label`** / `l10n`: the words for a plain refuel.
+- There are no settings to write: the page of the plan holds what the person makes (stops, things to add, reminder on / off, range) in the **state of the reminder**, together with the position and the history - so it is part of every backup of the car. A plan that came from the old form (names and amounts in the settings of the package) takes those values over once.
+- **The plan asks.** At a refuel where something was to be added the app asks *was it added?* - on top of the Fuel page, on the page of the plan and on the Dashboard tile. *Yes* marks the line of the history as added (with the time of the answer) and moves the plan on. *No* keeps the plan on that stop: it asks again at the next refuel, however often, and the reminder before it comes again. A plain refuel moves the plan on by itself. With the reminder switched off the plan asks nothing. Choosing another stop by hand (a tap on a tile, with a question first) closes an open question as not added; *Added now* writes the next stop down as done (added at home, a refuel the app did not see) and goes on.
+- **The history** keeps for every line the day of the refuel, the time the line was written (and answered), the odometer and what was planned - what a list of the car's history by day, week and month needs. A refuel dated more than 45 days before the plan began (an import of old refuels) is not a refuel of the plan.
+- The tile on the Dashboard always names the next refuel (*Additive 1 (250 ml)* or *nothing to add*) and is highlighted when the range is under the limit.
+- Needs Car Assistant 0.5.48 or newer: older versions ignore an editable plan.
 
 **Rule:** an integration may carry a `service` only when it needs it for a page of its own inside the app (a tool in the add-on, `kind: "frame"` in [plugins](plugins.md)), never to connect a device or a car - that stays a plugin. It gets no token and no Plugin API.
 

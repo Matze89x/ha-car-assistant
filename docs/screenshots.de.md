@@ -150,6 +150,14 @@ Alles zum Auto in Gruppen, die FIN mit Kopierknopf und die Ausstattung.
 
 ![Die Coding-Seite: ein geändertes Byte als acht Bits](screenshots/de/coding.png)
 
+## Additiv-Plan: dein eigener Plan für Kraftstoff-Additive
+
+*Weiteres → Additive* (die Integration *Additive*): ein kurzes *So funktioniert es*, die Frage *Wurde es eingefüllt?* nach einer Tankung, bei der ein Additiv geplant war, die Stopps der Runde als Kacheln (die nächste umrandet, ein Tipp macht eine andere zur nächsten Tankung – die Seite fragt vorher) und der Verlauf mit Datum, Kilometerstand und *eingefüllt / nicht eingefüllt*. *Plan bearbeiten* macht aus den Kacheln Zeilen: was bei jedem Stopp geschieht, bis zu vier Additive mit Name und Menge in ml oder l, die Erinnerung und die Reichweite, unter der die Startseite sagt, was die nächste Tankung braucht. Die Namen in den Bildern sind ausgedacht.
+
+![Der Additiv-Plan: die Frage, die Stopps als Kacheln, der Verlauf](screenshots/de/additive-plan.png)
+
+![Der Additiv-Plan beim Bearbeiten: die Stopps als Zeilen, die Additive, die Erinnerung](screenshots/de/additive-plan-edit.png)
+
 ## Erster Start: Was braucht dieses Auto?
 
 Der dritte Schritt des ersten Starts. Jede Funktion hat eine Erklärung in einem Satz, die empfohlenen sind an und den Rest schaltest du bei Bedarf dazu. Nimm eine Funktion oder alle: Ändern kannst du das jederzeit unter *Weiteres → Integrationen*, und eine ausgeschaltete Funktion wird nur ausgeblendet - deine Einträge bleiben erhalten.

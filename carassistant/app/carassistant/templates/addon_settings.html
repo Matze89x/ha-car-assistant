@@ -54,6 +54,8 @@
   {% if dl_set %}<div class="actions fit">{% for d in dl_set %}<a class="button" href="{{ base }}{{ d.path }}" download title="{{ d.note or d.label }}">{{ icon('download', 18) }}<span>{{ d.label }}</span></a>{% endfor %}</div>{% endif %}
 </section>
 {% endif %}
+{# An integration without code has nothing to log, its page is in More (the order is chosen in the settings of the navigation) and it is removed in the list of the integrations: only a plugin - or an integration with a service - has these cards. #}
+{% if addon.kind == 'plugin' or addon.m.service %}
 <section class="card addon-log-set"{{ tabfor() }}>
   <h2>{{ icon('bug', 20) }} {{ _('addon.log_title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('addon.log_hint') }}</p>
@@ -65,7 +67,8 @@
   {% if addon.debug_state %}<p class="hint als-left">{{ icon('info', 14) }} {{ _('addon.log_until', when=fdatetime(addon.debug_state[1])) }}</p>{% endif %}
   <div class="actions"><a class="button" href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/logs">{{ icon('list', 18) }}<span>{{ _('addon.logs') }}</span></a></div>
 </section>
-{% if addon.active and addon.m.pages %}
+{% endif %}
+{% if addon.kind == 'plugin' and addon.active and addon.m.pages %}
 <section class="card addon-token"{{ tabfor() }}>
   <h2>{{ icon('menu', 20) }} {{ _('addon.nav_title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('addon.m_bar_out') if in_bar else _('addon.m_bar') }}</p>
@@ -88,10 +91,12 @@
   <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/token" data-confirm="{{ _('addon.confirm_token') }}"><button class="small">{{ icon('refresh', 16) }} {{ _('addon.new_token') }}</button></form>
 </section>
 {% endif %}
+{% if addon.kind == 'plugin' %}
 <section class="card addon-danger"{{ tabfor() }}>
   <h2>{{ icon('delete', 20) }} {{ _('addon.uninstall') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('addon.m_del') }}</p>
   <div class="actions"><button class="danger" form="adel-{{ addon.id }}">{{ icon('delete', 18) }}<span>{{ _('addon.uninstall') }}</span></button></div>
 </section>
 {{ del_form('adel-' ~ addon.id, base ~ '/v/' ~ v.slug ~ '/integrations/' ~ addon.id ~ '/delete', 'addon.confirm_delete') }}
+{% endif %}
 {% endblock %}

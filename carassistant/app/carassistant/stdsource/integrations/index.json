@@ -10,8 +10,8 @@
     {
       "id": "additive",
       "name": "Additive",
-      "description": "An additive plan for the fuel: a rotation that moves on with every refuel (for example clean - additive 1 - clean - additive 2), a reminder when the range gets low, and a history. Optional, off until you set it up.",
-      "version": "4",
+      "description": "Your own plan for fuel additives: which refuel gets which additive (up to four, with name and amount), a question after each refuel - was it added? -, a reminder when the range gets low, and a history with dates and times. Optional, off until you switch it on. Needs Car Assistant 0.5.48.",
+      "version": "5",
       "icon": "oil"
     }
   ]

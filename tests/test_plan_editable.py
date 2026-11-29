@@ -1,0 +1,383 @@
+"""The editable plan of a reminder (docs/integrations.md, "Reminders and plans"): the person makes the stops of the round and the things to add on the page of
+the plan; at a refuel where something is to be added the plan ASKS and stays on that stop until the answer is yes. Nothing of a package runs."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+from carassistant import addons, db, reminders
+
+PKG = {
+    "id": "plan-edit",
+    "kind": "integration",
+    "name": "Plan edit",
+    "version": "1",
+    "icon": "oil",
+    "reminders": [
+        {
+            "id": "plan",
+            "title": "Additive",
+            "text_due": "Add it",
+            "icon": "oil",
+            "plan": {"editable": True, "choices": 4, "steps": 6, "default": [0, 1, 0, 2], "range": 200, "label": "Clean"},
+        }
+    ],
+    "pages": [{"id": "plan", "kind": "plan", "reminder": "plan", "title": "Plan"}],
+}
+
+
+def _car(client):
+    client.post("/vehicles", data={"name": "Plan Car", "fuel_type": "petrol"})
+    with db.tx() as conn:
+        row = conn.execute("SELECT id, slug FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()
+    return row["id"], row["slug"]
+
+
+def _install(vid, pkg=PKG, stored=None):
+    with db.tx() as conn:
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(pkg).encode()))
+        conn.execute("UPDATE vehicle_addons SET active = 1, settings = ? WHERE id = ?", (json.dumps(stored or {}), pk))
+    return pk
+
+
+def _status(vid):
+    with db.tx() as conn:
+        return reminders.status(conn, vid)[0]
+
+
+def _refuel(vid, day="2030-01-01", odometer=1000):
+    with db.tx() as conn:
+        conn.execute("INSERT INTO fuel(vehicle_id, date, odometer_km, amount, full_tank) VALUES(?,?,?,?,1)", (vid, day, odometer, 40))
+
+
+def _save(
+    vid,
+    stops="0,1,0,2",
+    names=("Alpha", "Beta", "", ""),
+    amounts=("250", "0,5", "", ""),
+    units=("ml", "l", "ml", "ml"),
+    on=True,
+    range_km=None,
+):
+    choices = [{"name": n, "amount": a, "unit": u} for n, a, u in zip(names, amounts, units, strict=True)]
+    with db.tx() as conn:
+        return reminders.plan_save(conn, vid, "plan-edit", "plan", stops=stops, choices=choices, on=on, range_km=range_km)
+
+
+def _the_future(days=1):
+    return (datetime.now(UTC) + timedelta(days=days)).date().isoformat()
+
+
+def test_the_manifest_of_an_editable_plan_is_cleaned():
+    rule = addons.parse_package(json.dumps(PKG).encode())["reminders"][0]
+    assert rule["editable"] == {"choices": 4, "steps": 6, "default": [0, 1, 0, 2], "range": 200, "label": "Clean", "l10n": {}}
+    assert rule["plan"] == []  # the list form stays empty: the person makes the plan
+    odd = {
+        **PKG,
+        "reminders": [{**PKG["reminders"][0], "plan": {"editable": True, "choices": 9, "steps": 1, "default": [7, "x"], "range": 1}}],
+    }
+    cleaned = addons.parse_package(json.dumps(odd).encode())["reminders"][0]["editable"]
+    assert cleaned["choices"] == 4 and cleaned["steps"] == 2 and cleaned["range"] == 50 and cleaned["default"] == [0, 1, 0, 2]
+    off = {**PKG, "reminders": [{**PKG["reminders"][0], "plan": {"editable": False}}]}
+    assert not addons.parse_package(json.dumps(off).encode()).get("reminders")  # not editable and no plan at all: no rule
+    plain = {**PKG, "reminders": [{**PKG["reminders"][0], "plan": [{"label": "A"}, {"label": "B"}]}]}
+    assert len(addons.parse_package(json.dumps(plain).encode())["reminders"][0]["plan"]) == 2  # the old form is as it was
+
+
+def test_a_new_plan_starts_with_the_default_stops(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    first = _status(vid)
+    plan = first["plan"]
+    assert first["mode"] == "plan" and plan["editable"] and plan["current"] == 0 and plan["max_steps"] == 6
+    assert [s["dose"] for s in plan["steps"]] == [False, True, False, True]  # clean, additive, clean, additive
+    assert plan["steps"][1]["label"] == "Additive 1" and plan["steps"][3]["label"] == "Additive 2"  # nobody named them yet
+    assert [c["defined"] for c in plan["choices"]] == [False] * 4 and first["due"] is False and plan["ask"] is None
+    assert plan["on"] is True and plan["range_km"] == 200.0
+
+
+def test_a_plain_refuel_moves_on_by_itself_and_an_additive_is_asked_about(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)  # the first look: the count starts now
+    assert _save(vid)
+    _refuel(vid, _the_future(1), 1200)
+    now = _status(vid)  # a clean refuel: the plan went to stop 2, nothing was asked
+    assert now["plan"]["current"] == 1 and now["plan"]["ask"] is None and now["title"] == "Alpha (250 ml)" and now["due"] is True
+    assert now["plan"]["hist"][0]["dose"] is False and now["plan"]["hist"][0]["odometer"] == 1200 and now["plan"]["hist"][0]["at"]
+    _refuel(vid, _the_future(2), 1700)
+    asked = _status(vid)  # the refuel with the additive: the plan STAYS on the stop and asks
+    assert asked["plan"]["current"] == 1 and asked["plan"]["ask"]["label"] == "Alpha" and asked["due"] is True
+    assert asked["text_due"] == "Was it added at the last refuel?" and asked["plan"]["hist"][0]["filled"] is None
+    with db.tx() as conn:
+        assert reminders.plan_answer(conn, vid, "plan-edit", "plan", True)
+    done = _status(vid)
+    assert done["plan"]["current"] == 2 and done["plan"]["ask"] is None and done["plan"]["hist"][0]["filled"] is True
+    assert done["plan"]["hist"][0]["answered"] and done["due"] is False  # a clean stop is next: nothing to prepare
+
+
+def test_a_no_keeps_the_plan_on_the_stop_until_a_yes(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _save(vid, stops="1,0", names=("Alpha", "", "", ""), amounts=("250", "", "", ""))
+    _refuel(vid, _the_future(1))
+    assert _status(vid)["plan"]["ask"]["label"] == "Alpha"
+    with db.tx() as conn:
+        reminders.plan_answer(conn, vid, "plan-edit", "plan", False)
+    no = _status(vid)
+    assert no["plan"]["current"] == 0 and no["plan"]["ask"] is None and no["plan"]["hist"][0]["filled"] is False
+    assert no["due"] is True  # the additive is still the next one: the reminder before the next refuel comes again
+    _refuel(vid, _the_future(2))
+    again = _status(vid)  # asked again at the next refuel, the plan did not skip it
+    assert again["plan"]["current"] == 0 and again["plan"]["ask"]["label"] == "Alpha" and len(again["plan"]["hist"]) == 2
+    with db.tx() as conn:
+        reminders.plan_answer(conn, vid, "plan-edit", "plan", True)
+    assert _status(vid)["plan"]["current"] == 1  # only now
+
+
+def test_a_refuel_before_the_answer_closes_the_open_question_as_not_added(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _save(vid, stops="1,0", names=("Alpha", "", "", ""), amounts=("250", "", "", ""))
+    _refuel(vid, _the_future(1))
+    assert _status(vid)["plan"]["ask"]
+    _refuel(vid, _the_future(2))  # nobody answered
+    hist = _status(vid)["plan"]["hist"]
+    assert hist[1]["filled"] is False and hist[0]["filled"] is None and len(hist) == 2
+
+
+def test_an_answer_with_no_question_open_writes_the_next_stop_down_as_done_now(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _save(vid, stops="1,0", names=("Alpha", "", "", ""), amounts=("250", "", "", ""))
+    with db.tx() as conn:
+        assert reminders.plan_answer(conn, vid, "plan-edit", "plan", False)  # no question open and no: nothing happens
+    assert _status(vid)["plan"]["hist"] == []
+    with db.tx() as conn:
+        assert reminders.plan_set(conn, vid, "plan-edit", "plan", advance=True)  # "added now": the old button of the page does the same
+    got = _status(vid)
+    assert got["plan"]["current"] == 1 and got["plan"]["hist"][0]["label"] == "Alpha" and got["plan"]["hist"][0]["filled"] is True
+
+
+def test_choosing_another_stop_closes_what_was_asked(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _save(vid, stops="1,0,1", names=("Alpha", "", "", ""), amounts=("250", "", "", ""))
+    _refuel(vid, _the_future(1))
+    assert _status(vid)["plan"]["ask"]
+    with db.tx() as conn:
+        assert reminders.plan_set(conn, vid, "plan-edit", "plan", step=2)
+    got = _status(vid)
+    assert got["plan"]["current"] == 2 and got["plan"]["ask"] is None and got["plan"]["hist"][0]["filled"] is False
+
+
+def test_what_the_person_made_is_cleaned_when_it_is_saved(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    long_name = "x" * 80
+    assert _save(
+        vid,
+        stops="1,2,0,3,9,x,1,0",
+        names=("  Alpha   plus ", long_name, "", ""),
+        amounts=("250,5", "-3", "abc", ""),
+        units=("ml", "weird", "l", "ml"),
+    )
+    plan = _status(vid)["plan"]
+    first, second = plan["choices"][0], plan["choices"][1]
+    assert first["name"] == "Alpha plus" and first["amount"] == "250.5" and first["unit"] == "ml"
+    assert (
+        len(second["name"]) == 40 and second["amount"] == "" and second["unit"] == "ml"
+    )  # a negative amount and a strange unit are dropped
+    # stops: only 0..4, at most 6 (the manifest), and a stop that points at a thing nobody made is a plain refuel
+    assert [s["slot"] for s in plan["steps"]] == [1, 2, 0, 0, 1, 0]
+    assert plan["choices"][2]["defined"] is False and plan["choices"][3]["defined"] is False
+
+
+def test_the_position_stays_on_its_number_and_wraps_when_the_round_gets_shorter(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _save(vid, stops="0,0,0,0,0")
+    with db.tx() as conn:
+        reminders.plan_set(conn, vid, "plan-edit", "plan", step=4)
+    assert _status(vid)["plan"]["current"] == 4
+    _save(vid, stops="0,1,0")
+    assert _status(vid)["plan"]["current"] == 1  # 4 % 3
+    _save(vid, stops="")  # nothing usable: the stops stay as they were
+    assert len(_status(vid)["plan"]["steps"]) == 3
+
+
+def test_a_plan_from_the_old_form_keeps_what_its_settings_held(client):
+    vid, _slug = _car(client)
+    stored = {
+        "additive_1": "Alpha",
+        "amount_1": "250 ml",
+        "additive_2": "Beta",
+        "amount_2": "0,5 l",
+        "additive_3": "Gamma",
+        "amount_3": "ca. 1 cap",
+        "active": "0",
+        "range": "300",
+    }
+    _install(vid, stored=stored)
+    plan = _status(vid)["plan"]
+    mine = [(c["name"], c["amount"], c["unit"]) for c in plan["choices"]]
+    assert mine[:2] == [("Alpha", "250", "ml"), ("Beta", "0.5", "l")]
+    assert mine[2] == ("Gamma (ca. 1 cap)", "", "ml")  # an amount in words is not lost
+    assert plan["on"] is False and plan["range_km"] == 300.0
+
+
+def test_a_refuel_long_before_the_plan_began_is_not_a_refuel_of_the_plan(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _refuel(vid, "2000-01-01")  # an import of old refuels
+    got = _status(vid)["plan"]
+    assert got["current"] == 0 and got["hist"] == []
+
+
+def test_the_reminder_waits_for_the_range_and_a_question_does_not(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _save(vid, stops="1,0", names=("Alpha", "", "", ""), amounts=("250", "", "", ""), range_km="200")
+    now = datetime.now(UTC).isoformat()
+    with db.tx() as conn:
+        conn.execute("INSERT INTO live(vehicle_id, key, value, updated) VALUES(?, 'range_km', '450', ?)", (vid, now))
+    high = _status(vid)
+    assert (
+        high["due"] is False and high["plan"]["low"] is False
+    )  # plenty of range: nothing to prepare yet, the plan page still says what is next
+    with db.tx() as conn:
+        conn.execute("UPDATE live SET value = '180' WHERE vehicle_id = ? AND key = 'range_km'", (vid,))
+    assert _status(vid)["due"] is True
+    with db.tx() as conn:
+        conn.execute("UPDATE live SET value = '450' WHERE vehicle_id = ? AND key = 'range_km'", (vid,))
+    _refuel(vid, _the_future(1))
+    assert _status(vid)["due"] is True  # the question is open whatever the range is
+
+
+def test_the_reminder_can_be_switched_off(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _save(vid, stops="1,0", names=("Alpha", "", "", ""), amounts=("250", "", "", ""), on=False)
+    off = _status(vid)
+    assert off["due"] is False and off["plan"]["on"] is False
+
+
+def test_a_refuel_written_down_a_few_days_late_still_counts(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    late = (datetime.now(UTC) - timedelta(days=10)).date().isoformat()
+    _refuel(vid, late)  # a clean stop: it moves the plan on
+    assert _status(vid)["plan"]["current"] == 1
+
+
+def _today():
+    return datetime.now(UTC).date().isoformat()
+
+
+def _add_refuel(client, slug, odometer):
+    client.post(f"/v/{slug}/e/fuel", data={"date": _today(), "amount": "40", "price_total": "60", "odometer_km": str(odometer)})
+
+
+def test_the_plan_is_saved_and_answered_through_the_routes(client):
+    vid, slug = _car(client)
+    _install(vid)
+    _status(vid)
+    saved = client.post(
+        f"/v/{slug}/reminders/plan-edit/plan/plan",
+        data={"save": "1", "stops": "1,0,1", "cn1": "Alpha", "ca1": "250", "cu1": "ml", "on": "1", "range": "300"},
+        follow_redirects=False,
+    )
+    assert saved.status_code == 303 and saved.headers["location"].split("?")[0].endswith(f"/v/{slug}/m/plan-edit")
+    plan = _status(vid)["plan"]
+    assert [s["slot"] for s in plan["steps"]] == [1, 0, 1] and plan["choices"][0]["name"] == "Alpha" and plan["range_km"] == 300.0
+    _add_refuel(client, slug, 51000)  # a refuel at the stop with the additive: the plan asks
+    assert _status(vid)["plan"]["ask"]["label"] == "Alpha"
+    assert "Was Alpha (250 ml) added?" in client.get(f"/v/{slug}/e/fuel").text  # on top of the fuel page
+    assert 'class="pl-q-btns"' in client.get(f"/v/{slug}/m/plan-edit").text  # on the page of the plan
+    no = client.post(f"/v/{slug}/reminders/plan-edit/plan/plan", data={"answer": "no", "back": "home"}, follow_redirects=False)
+    assert no.status_code == 303 and no.headers["location"].split("?")[0].endswith(f"/v/{slug}") and _status(vid)["plan"]["current"] == 0
+    _add_refuel(client, slug, 51500)  # asked again at the next refuel
+    assert _status(vid)["plan"]["ask"]["label"] == "Alpha"
+    yes = client.post(f"/v/{slug}/reminders/plan-edit/plan/plan", data={"answer": "yes", "back": "fuel"}, follow_redirects=False)
+    assert (
+        yes.status_code == 303
+        and yes.headers["location"].split("?")[0].endswith(f"/v/{slug}/e/fuel")
+        and _status(vid)["plan"]["current"] == 1
+    )
+
+
+def test_the_page_of_an_editable_plan_has_the_stops_the_editor_and_the_confirmation(client):
+    vid, slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _save(vid, stops="0,1,0", names=("Alpha", "", "", ""), amounts=("250", "", "", ""))
+    page = client.get(f"/v/{slug}/m/plan-edit").text
+    assert "data-plan" in page and page.count('class="pl-tile') == 3 and "data-add-stop" in page and "plan.js" in page
+    assert page.count("data-confirm=") >= 3  # the stops that are not next ask before they become the next refuel, and so does "added now"
+    assert 'name="cn1"' in page and 'value="Alpha"' in page and 'name="cu4"' in page and 'name="range"' in page and 'name="on"' in page
+    assert "How it works" in page and "Refuel stops" in page
+
+
+def test_the_old_form_of_a_plan_keeps_its_page(client):
+    from test_pagemods import PLAN_PKG
+
+    vid, slug = _car(client)
+    _install(vid, PLAN_PKG)
+    page = client.get(f"/v/{slug}/m/plan-demo").text
+    assert "pl-steps" in page and "data-plan" not in page and "Correct the plan" in page
+
+
+def test_the_settings_page_of_an_integration_has_only_its_settings(client):
+    vid, slug = _car(client)
+    pkg = {
+        "id": "set-demo",
+        "kind": "integration",
+        "name": "Settings demo",
+        "version": "1",
+        "icon": "puzzle",
+        "settings": [{"key": "a", "label": "Setting A", "type": "text"}],
+        "pages": [{"id": "p", "title": "P", "item": "Entry", "fields": [{"key": "k", "label": "K", "type": "text", "role": "title"}]}],
+    }
+    pk = _install(vid, pkg)
+    page = client.get(f"/v/{slug}/integrations/{pk}/settings").text
+    assert "Setting A" in page and "addon-set" in page
+    for gone in ("addon-log-set", "addon-danger", "Bottom bar", "Uninstall"):
+        assert (
+            gone not in page
+        )  # an integration has no log, no place to pin in the bar (the order is in the settings of the navigation) and is removed in the list
+    assert f"/integrations/{pk}/logs" not in client.get(f"/v/{slug}/integrations").text  # no log button on its card either
+    assert f"/integrations/{pk}/delete" in client.get(f"/v/{slug}/integrations").text  # ... but the card is where it is uninstalled
+
+
+def test_a_plugin_keeps_its_log_its_bar_card_and_its_uninstall_card(client):
+    vid, slug = _car(client)
+    pkg = {
+        "id": "plug-demo",
+        "kind": "plugin",
+        "name": "Plug demo",
+        "version": "1",
+        "settings": [{"key": "a", "label": "Setting A", "type": "text"}],
+    }
+    pk = _install(vid, pkg)
+    page = client.get(f"/v/{slug}/integrations/{pk}/settings").text
+    assert "addon-log-set" in page and "addon-danger" in page
+    assert f"/integrations/{pk}/logs" in client.get(f"/v/{slug}/plugins").text
+
+
+def test_with_the_reminder_off_the_plan_asks_nothing_and_moves_on_by_itself(client):
+    vid, _slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _save(vid, stops="1,0", names=("Alpha", "", "", ""), amounts=("250", "", "", ""), on=False)
+    _refuel(vid, _the_future(1))
+    got = _status(vid)["plan"]
+    assert got["ask"] is None and got["current"] == 1 and got["hist"][0]["filled"] is None  # no question, no nagging

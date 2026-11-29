@@ -150,6 +150,14 @@ Everything about the car in groups, the VIN with a copy button and the equipment
 
 ![The Coding page: a changed byte open as eight bits](screenshots/en/coding.png)
 
+## Additive plan: your own plan for fuel additives
+
+*More → Additive* (the integration *Additive*): a short *How it works*, the question *Was it added?* after a refuel at which an additive was planned, the stops of the round as tiles (the next one outlined, a tap makes another one the next refuel - the page asks first) and the history with the date, the odometer and *added / not added*. *Edit plan* turns the tiles into rows: what happens at each stop, up to four additives with a name and an amount in ml or l, the reminder and the range under which the home page tells you what the next refuel needs. The names in the pictures are made up.
+
+![The Additive plan: the question, the stops as tiles, the history](screenshots/en/additive-plan.png)
+
+![The Additive plan in edit mode: the stops as rows, the additives, the reminder](screenshots/en/additive-plan-edit.png)
+
 ## First start: what does this car need?
 
 The third step of the first start. Every function has a one-line explanation, the recommended ones are on and the rest is one switch away. Take one function or all of them: you can change it any time under *More → Integrations*, and a function you switch off is only hidden - your entries stay.

@@ -2,7 +2,17 @@
 {% set rs = (reminders|selectattr('key', 'equalto', w.ref)|first) if reminders is defined else none %}
 {% if rs %}
 {% call widget(rs.icon, 'c4', w.label, none, w.size, 'st-soon' if rs.due else 'st-ok') %}
+  {% if rs.mode == 'plan' and rs.plan.ask %}
+  {# a plan that asks: *was it added?* - answered right here (docs/integrations.md, "Reminders and plans") #}
+  <div class="wd-v">{{ _('plan.ask_title', name=rs.title) }}</div>
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="inline wd-ask"><input type="hidden" name="back" value="home">
+    <button class="small primary" name="answer" value="yes">{{ icon('check', 16) }} {{ _('plan.w_yes') }}</button><button class="small" name="answer" value="no">{{ icon('close', 16) }} {{ _('plan.w_no') }}</button></form>
+  {% elif rs.mode == 'plan' and rs.plan.editable %}
+  <div class="wd-v">{{ _('plan.w_next', name=rs.title) if rs.plan.next.dose else _('plan.w_clean') }}</div>
+  <a class="small button{{ ' primary' if rs.due }}" href="{{ base }}/v/{{ v.slug }}/m/{{ rs.addon_id }}">{{ icon('chevron-right', 16) }} {{ _('plan.stops') }}</a>
+  {% else %}
   <div class="wd-v">{{ (rs.text_due or _('rem.due')) if rs.due else (_('rem.left_km', n=fnum(units.d(rs.left)), u=units.dist_unit) if rs.mode == 'km' and rs.left is not none else (_('rem.left_refuels', n=fnum(rs.left)) if rs.mode == 'refuels' else '–')) }}</div>
   <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/done" class="inline"><input type="hidden" name="back" value="home"><button class="small {{ 'primary' if rs.due }}">{{ icon('check', 16) }} {{ _('rem.done') }}</button></form>
+  {% endif %}
 {% endcall %}
 {% endif %}

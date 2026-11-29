@@ -37,6 +37,7 @@ SCENES = (
     "registration-scan",
     "connections-map",
     "coding",
+    "additive-plan",
     "update-window",
     "wallbox",
     "mobile-wallbox",
@@ -575,6 +576,64 @@ def compose(photo: bytes, screen: Path, out: Path, photo_height: int | None = 76
     sheet.save(out, optimize=True)
 
 
+def _demo_additive() -> None:
+    """The integration *Additive* (the one of the standard source) on the first car with a plan that is made up: two made-up additives, five stops, three
+    refuels that went by (one with the additive, answered yes) and a fourth that has left the question open - what the pictures of the Additive plan show.
+    In this process: the data folder of ``seed``."""
+    import json
+    from datetime import UTC, datetime
+
+    from carassistant import addons, config, db, reminders, summary
+
+    config.forget_settings()
+    manifest = json.loads(
+        (ROOT / "carassistant" / "app" / "carassistant" / "stdsource" / "integrations" / "additive" / "plugin.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    with db.tx() as conn:
+        vid = conn.execute("SELECT id FROM vehicles WHERE slug = ?", (DIESEL,)).fetchone()[0]
+        source = conn.execute("SELECT id FROM sources ORDER BY id LIMIT 1").fetchone()[0]
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()), source, "0" * 64)
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+        reminders.status(conn, vid)  # the first look: the count starts now
+        reminders.plan_save(
+            conn,
+            vid,
+            "additive",
+            "additive",
+            stops="0,1,0,2,0",
+            choices=[
+                {"name": "Example Cleaner", "amount": "250", "unit": "ml"},
+                {"name": "Sample Booster", "amount": "0.15", "unit": "l"},
+                {},
+                {},
+            ],
+            on=True,
+            range_km=200,
+        )
+        today = datetime.now(UTC).date()
+        for step, days in enumerate((21, 14, 7, 0)):
+            odometer = (summary.current_odometer(conn, vid) or 86_000) - days * 40
+            conn.execute(
+                "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, full_tank) VALUES(?,?,?,?,1)",
+                (vid, (today - timedelta(days=days)).isoformat(), odometer, 45),
+            )
+            reminders.status(conn, vid)
+            if step == 1:  # the refuel with the first additive: the answer is yes
+                reminders.plan_answer(conn, vid, "additive", "additive", True)
+        row_id, state = reminders._state_row(conn, vid, "additive")  # the answer was given on the day of the refuel (not a minute ago): the picture reads right
+        for line in state["additive"]["hist"]:
+            line["at"] = f"{line['date']}T17:40:00+00:00"
+            if line.get("answered"):
+                line["answered"] = f"{line['date']}T17:42:00+00:00"
+        reminders._save_state(conn, vid, "additive", row_id, state)
+        conn.execute(
+            "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?, 'range_km', '170', ?) ON CONFLICT(vehicle_id, key) DO UPDATE SET value = excluded.value",
+            (vid, datetime.now(UTC).isoformat()),
+        )
+
+
 def connect_demo_plugins() -> None:
     """Two made-up plugins that have talked to the Plugin API (in this process: the data folder of ``seed``), so that the connection map has lines."""
     import json
@@ -712,6 +771,18 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             out = out_root / lang / "coding.png"
             b.shot(out)  # the window as it is
             print(lang, "coding", flush=True)
+        if not only or "additive-plan" in only:
+            # the Additive plan: the window with the question open, then the editor (the stops as rows, the additives, the reminder)
+            _demo_additive()
+            b.open(f"{base}/v/{DIESEL}/m/additive", 1200, 1230, 1, settle=1.0)
+            b.wait_for("document.querySelector('[data-plan]')", seconds=15)
+            time.sleep(0.5)
+            b.shot(out_root / lang / "additive-plan.png")
+            b.open(f"{base}/v/{DIESEL}/m/additive", 1200, 1780, 1, settle=1.0)
+            b.run("document.querySelector('[data-plan-edit]').click()")
+            time.sleep(0.6)
+            b.shot(out_root / lang / "additive-plan-edit.png")
+            print(lang, "additive-plan", flush=True)
         if not only or "update-window" in only:
             update_window(b, base, out_root / lang / "update-window.png")
             print(lang, "update-window", flush=True)

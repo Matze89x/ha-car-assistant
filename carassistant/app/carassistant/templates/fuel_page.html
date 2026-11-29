@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot, field_input, flabel, disp, switch_row, del_form, msg_card, sub_h with context %}
+{% from "_macros.html" import icon, page_head, page_foot, field_input, flabel, disp, switch_row, del_form, msg_card, sub_h, plan_ask with context %}
 {% block scripts %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% if receipt_on %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ v.id ~ '/e/fuel' %}
@@ -41,6 +41,7 @@
 {% if stn %}<p class="hint">{{ icon('info', 14) }} {% if stn.electric %}{{ _('chg.intro') }}{% if not stn.has_key %} {{ _('chg.no_key_hint') }}{% endif %}{% else %}{{ _('stations.intro') }}{% if not stn.has_key %} {{ _('stations.no_key_hint') }}{% endif %}{% endif %}</p>{% endif %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 
+{% for rs in reminders or [] if rs.mode == 'plan' and rs.plan.ask %}{{ plan_ask(rs, 'fuel') }}{% endfor %}
 {% set est_of = {} %}{% for it in refuel_todo %}{% if it.litres %}{% set _x = est_of.update({it.id: it.litres}) %}{% endif %}{% endfor %}
 {% for it in refuel_todo %}
 {% call msg_card('plug' if it.charge else 'gas-station', _('fuel.todo_charge_title' if it.charge else 'fuel.todo_title'), _('fuel.todo_charge_text' if it.charge else ('fuel.todo_text' if it.rise else 'fuel.todo_text_plain'), pct=it.rise or '', litres=(' (~' ~ it.litres ~ ' ' ~ it.unit ~ ')') if it.litres else ''), small=fdate(it.date)) %}<a class="button primary" href="{{ fu }}?edit={{ it.id }}#fuel-{{ it.id }}">{{ icon('pencil', 16) }}<span>{{ _('fuel.todo_btn') }}</span></a>{% endcall %}

@@ -789,6 +789,38 @@ def clean_tiles(raw) -> list[dict]:
     return out
 
 
+EDITABLE_CHOICES = 4  # how many different things (additives) the person may define for an editable plan
+EDITABLE_STEPS = 24  # the longest an editable plan may be (refuels, then it starts again)
+EDITABLE_RANGE = (50, 2000)  # the range (km) at which the reminder shows: what a manifest may offer as the start
+
+
+def _clamp_int(raw, low: int, high: int, default: int) -> int:
+    if isinstance(raw, bool) or not isinstance(raw, int | float):
+        return default
+    return max(low, min(high, int(raw)))
+
+
+def _clean_editable_plan(raw: dict) -> dict:
+    """``"plan": {"editable": true, ...}`` - a plan the PERSON makes on the page of the plan (docs/integrations.md): ``choices`` things to choose from
+    (additives with a name and an amount, at most 4), ``steps`` the most refuels one round may have, ``default`` the plan it starts with (``0`` = nothing
+    is added, ``1``... = that choice), ``range`` the range (km) under which the reminder shows, ``label`` / ``l10n`` the words for a plain refuel."""
+    choices = _clamp_int(raw.get("choices"), 1, EDITABLE_CHOICES, EDITABLE_CHOICES)
+    steps = _clamp_int(raw.get("steps"), 2, EDITABLE_STEPS, 12)
+    default = [x for x in (raw.get("default") if isinstance(raw.get("default"), list) else []) if isinstance(x, int) and 0 <= x <= choices][
+        :steps
+    ]
+    if len(default) < 2:
+        default = [0, 1, 0, min(2, choices)] if choices > 1 else [0, 1]
+    return {
+        "choices": choices,
+        "steps": steps,
+        "default": default,
+        "range": _clamp_int(raw.get("range"), EDITABLE_RANGE[0], EDITABLE_RANGE[1], 200),
+        "label": _text(raw, "label", 40) or "Clean",
+        "l10n": _l10n(raw.get("l10n"), {"label": 40}),
+    }
+
+
 def clean_reminders(raw) -> list[dict]:
     """Reminder rules of an integration: due after a number of kilometres or of refuels (the numbers come from the integration's settings)."""
     from . import icons
@@ -812,6 +844,8 @@ def clean_reminders(raw) -> list[dict]:
             "active_setting": r["active_setting"] if isinstance(r.get("active_setting"), str) and KEY.match(r["active_setting"]) else "",
             "plan": [],
         }
+        if isinstance(r.get("plan"), dict) and r["plan"].get("editable") is True:  # the person makes the plan on its page
+            rule["editable"] = _clean_editable_plan(r["plan"])
         for st in (r.get("plan") if isinstance(r.get("plan"), list) else [])[
             :8
         ]:  # a rotation: what happens at each refuel, round and round
@@ -827,7 +861,7 @@ def clean_reminders(raw) -> list[dict]:
                     }
                 )
         rule["plan"] = [st for st in rule["plan"] if st["label"] or st["setting"]]
-        if rule["km_setting"] or rule["refuels_setting"] or len(rule["plan"]) >= 2:
+        if rule["km_setting"] or rule["refuels_setting"] or len(rule["plan"]) >= 2 or rule.get("editable"):
             out.append(rule)
     return out
 

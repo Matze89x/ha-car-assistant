@@ -135,6 +135,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 page=page,
                 rs=rs,
                 addon=addon,
+                range_choices=reminders.RANGE_CHOICES,
                 base_url=f"/v/{vehicle['slug']}/m/{addon_id}/{page['id']}",
             )
         raw = request.query_params.get("reveal", "")
@@ -235,19 +236,35 @@ async def reminder_done(request: Request, vid: int, addon_id: str, rule_id: str)
 
 @app.post("/v/{vid}/reminders/{addon_id}/{rule_id}/plan")
 async def reminder_plan(request: Request, vid: int, addon_id: str, rule_id: str):
-    """Correct a plan: ``step`` = the step for the next refuel, ``advance`` = one refuel on, ``mark`` + ``filled`` = an entry of the history."""
+    """Make or correct a plan. ``save`` = the plan the person made (``stops`` as ``0,1,0,2``, the things to add ``cn1``... ``ca1``... ``cu1``..., ``on``,
+    ``range``); ``answer`` = ``yes`` / ``no`` to *was it added?*; ``step`` = the step for the next refuel; ``advance`` = one refuel on; ``mark`` + ``filled`` =
+    an entry of the history. ``back`` = where to go afterwards: the page of the plan (the default), ``home`` or ``fuel``."""
     from . import reminders
 
     form = await form_dict(request)
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
-        if form.get("advance"):
+        if form.get("save"):
+            reminders.plan_save(
+                conn,
+                vid,
+                addon_id,
+                rule_id,
+                stops=form.get("stops", ""),
+                choices=[{"name": form.get(f"cn{n}"), "amount": form.get(f"ca{n}"), "unit": form.get(f"cu{n}")} for n in range(1, 5)],
+                on=form.get("on") == "1",
+                range_km=form.get("range"),
+            )
+        elif form.get("answer") in ("yes", "no"):
+            reminders.plan_answer(conn, vid, addon_id, rule_id, form["answer"] == "yes")
+        elif form.get("advance"):
             reminders.plan_set(conn, vid, addon_id, rule_id, advance=True)
         elif form.get("step", "").isdigit():
             reminders.plan_set(conn, vid, addon_id, rule_id, step=int(form["step"]))
         elif form.get("mark", "").isdigit():
             reminders.plan_filled(conn, vid, addon_id, rule_id, int(form["mark"]), form.get("filled") == "1")
-        back = f"/v/{vehicle['slug']}/m/{addon_id}"
+        slug = vehicle["slug"]
+    back = {"home": f"/v/{slug}", "fuel": f"/v/{slug}/e/fuel"}.get(form.get("back", ""), f"/v/{slug}/m/{addon_id}")
     events.changed()
     return go(request, back, "saved")
 

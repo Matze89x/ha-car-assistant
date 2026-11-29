@@ -37,6 +37,7 @@ Eine Integration kann in ihrer `plugin.json` **Seiten** beschreiben. Car Assista
 - **`once`**: Schreibt ein Plugin den Eintrag, behält das Feld seinen ersten Wert (zum Beispiel ein Originalwert); ein Mensch kann es jederzeit ändern. **`compare`** (an einem `hex`-Feld): wird Byte für Byte gegen ein anderes Hex-Feld gezeigt, geänderte Bytes sind markiert.
 - **`l10n`**: Texte je Sprache (`name`, `description`, Seiten-`title` / `item` / `empty`, Feld-`label` / `help`); fehlt eine Übersetzung, steht der Originaltext da.
 - Eine Integration hat einen **Ein/Aus-Schalter** auf ihrer Karte (und in der Liste unter *Navigation verwalten*): ausgeschaltet sind ihre Seite und ihr Eintrag unter *Weiteres* weg und die Karte bietet kein *Öffnen* an; die Einträge bleiben und sind beim Einschalten wieder da. Ob sie in der Leiste oder unter *Weiteres* steht, stellst du unter *Navigation verwalten* ein.
+- Die **Einstellungsseite** einer Integration zeigt nur ihre Einstellungen. Sie hat kein Protokoll (bei einer Integration ohne `service` läuft nichts), keine Karte für die Leiste (die Reihenfolge von Leiste und *Weiteres* stellst du unter *Navigation verwalten* ein) und kein *Deinstallieren* (das steht auf ihrer Karte in der Liste). Ein Plugin behält alle drei.
 - Ein Plugin desselben Autos liest die Einträge mit `GET /api/v1/vehicles/<id>/modules/<integration>/<page>` ([Plugin-API](api.de.md)).
 
 Offizielle Beispiele liegen im [Quellen-Repository](https://github.com/Matze89x/ha-car-assistant-sources): *Coding* (Steuergeräte, Werkswert neben aktueller Codierung) und *Additiv* (ein Additiv-Plan für den Kraftstoff).
@@ -95,6 +96,24 @@ Eine Erinnerung kann einen **`plan`** tragen: einen kurzen Wechsel, der mit **je
 - Ein Schritt ist ein fester **`label`** oder eine **`setting`** (der Name, den der Benutzer eingetragen hat) mit optionaler **`amount_setting`**; ein Schritt mit `setting` ist eine „Gabe", die fällig sein kann, ein Schritt nur mit Label ist eine saubere Tankung. 2 bis 8 Schritte; `l10n` übersetzt die Labels.
 - **`active_setting`** (ein Schalter) schaltet die Erinnerung ein und aus; **`range_setting`** (Kilometer Reichweite) hält sie zurück, bis die Reichweite des Autos darunter fällt.
 - Die Seite der Art **`plan`** braucht keine Felder; sie verweist mit `reminder` auf die Erinnerung.
+
+### Bearbeitbare Pläne (der Mensch macht den Plan)
+Ein Plan muss nicht vom Paket festgelegt sein. Mit **`"plan": {"editable": true, ...}`** macht ihn der Mensch auf der Seite des Plans: die **Stopps** der Runde, bis zu vier **Dinge zum Zugeben** (je mit Name und Menge in ml oder l), ob die **Erinnerung** an ist und die **Reichweite**, unter der sie erscheint. Das Paket gibt nur den Rahmen und die Startwerte:
+
+```json
+"reminders": [{
+  "id": "additive", "title": "Kraftstoff-Additiv", "text_due": "Beim nächsten Tanken Additiv zugeben.", "icon": "oil",
+  "plan": { "editable": true, "choices": 4, "steps": 12, "default": [0, 1, 0, 2], "range": 200, "label": "Clean", "l10n": { "de": { "label": "Sauber" } } }
+}],
+"pages": [{ "id": "plan", "kind": "plan", "reminder": "additive", "title": "Additiv-Plan" }]
+```
+
+- **`choices`** (1 bis 4): wie viele Dinge zum Zugeben der Mensch anlegen darf. **`steps`** (2 bis 24): wie viele Tankungen eine Runde haben darf; nach der letzten beginnt der Plan von vorn. **`default`**: der Plan, mit dem er beginnt (`0` = eine einfache Tankung, `1`... = dieses Ding zum Zugeben). **`range`**: die Reichweite in Kilometern, unter der die Erinnerung erscheint (50 bis 2000; die Seite zeigt sie in den Einheiten des Servers). **`label`** / `l10n`: die Wörter für eine einfache Tankung.
+- Es gibt keine Einstellungen zu schreiben: Die Seite des Plans hält, was der Mensch macht (Stopps, Dinge zum Zugeben, Erinnerung an / aus, Reichweite), im **Zustand der Erinnerung**, zusammen mit der Position und dem Verlauf – so ist es Teil jeder Sicherung des Autos. Ein Plan, der aus der alten Form kommt (Namen und Mengen in den Einstellungen des Pakets), übernimmt diese Werte einmal.
+- **Der Plan fragt.** Bei einer Tankung, bei der etwas zugegeben werden sollte, fragt die App *Wurde es eingefüllt?* – oben auf der Tanken-Seite, auf der Seite des Plans und auf der Kachel der Startseite. *Ja* markiert die Zeile des Verlaufs als eingefüllt (mit der Uhrzeit der Antwort) und rückt den Plan weiter. *Nein* hält den Plan auf diesem Stopp: Er fragt bei der nächsten Tankung wieder, beliebig oft, und die Erinnerung davor kommt wieder. Eine einfache Tankung rückt den Plan von selbst weiter. Bei ausgeschalteter Erinnerung fragt der Plan nichts. Einen anderen Stopp von Hand wählen (ein Tipp auf eine Kachel, mit vorheriger Frage) schließt eine offene Frage als nicht eingefüllt; *Jetzt eingefüllt* schreibt den nächsten Stopp als erledigt auf (zu Hause eingefüllt, eine Tankung, die die App nicht gesehen hat) und geht weiter.
+- **Der Verlauf** hält zu jeder Zeile den Tag der Tankung, die Zeit, zu der die Zeile geschrieben (und beantwortet) wurde, den Kilometerstand und was geplant war – was eine Liste der Fahrzeug-Historie nach Tag, Woche und Monat braucht. Eine Tankung, die mehr als 45 Tage vor Beginn des Plans datiert ist (ein Import alter Tankungen), ist keine Tankung des Plans.
+- Die Kachel auf der Startseite nennt immer die nächste Tankung (*Additiv 1 (250 ml)* oder *nichts zuzugeben*) und ist hervorgehoben, wenn die Reichweite unter der Grenze liegt.
+- Braucht Car Assistant 0.5.48 oder neuer: ältere Versionen ignorieren einen bearbeitbaren Plan.
 
 **Regel:** Eine Integration darf einen `service` nur tragen, wenn sie ihn für eine eigene Seite in der App braucht (ein Werkzeug im Add-on, `kind: "frame"` in [Plugins](plugins.de.md)), nie um ein Gerät oder Auto anzubinden – das bleibt ein Plugin. Sie bekommt kein Token und keine Plugin-API.
 

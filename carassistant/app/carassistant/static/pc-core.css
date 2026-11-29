@@ -2118,6 +2118,66 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-no { color: var(--overdue); }
 .pl-mark { margin: 0; }
 .pl-mark .ghost-btn { width: auto; white-space: nowrap; }
+
+/* the editable plan (docs/integrations.md, "Reminders and plans"): how it works, the question, the stops as tiles, the editor of the stops and the additives */
+.pl-howto h2 { margin-bottom: 8px; }
+.pl-how { margin: 0; padding-left: 22px; display: grid; gap: 6px; color: var(--muted); font-size: .9rem; }
+.pl-how li::marker { color: var(--accent); font-weight: 700; }
+.pl-sub { color: var(--muted); font-size: 13px; }
+.pl-done { margin: 0; }
+.pl-done .ghost-btn { width: auto; justify-self: start; }
+.pl-next.ask { border-color: rgba(var(--accent-rgb), .55); }
+.pl-q { display: flex; align-items: center; gap: 12px; }
+.pl-q-t { display: grid; gap: 2px; min-width: 0; }
+.pl-q-t b { font-size: 18px; overflow-wrap: anywhere; }
+.pl-q-t small { color: var(--muted); }
+.pl-q-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.pl-q-btns button { flex: 1 1 150px; }
+.pl-plan { display: grid; gap: 12px; }
+.pl-plan-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pl-plan-h h2 { margin: 0; }
+.pl-plan-h .ghost-btn { width: auto; white-space: nowrap; }
+.pl-plan .hint { margin: 0; }
+.pl-plan .pl-edit-hint { display: none; }
+.pl-plan.is-editing .pl-edit-hint { display: block; }
+.pl-plan.is-editing .pl-view-hint, .pl-plan.is-editing [data-plan-edit] { display: none; }
+.pl-form { display: grid; gap: 12px; margin: 0; }
+.pl-track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.pl-tile { position: relative; margin: 0; padding: 0; min-width: 0; }
+.pl-view { width: 100%; min-height: 96px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 8px 6px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .03); color: var(--muted); text-align: center; font: inherit; }
+button.pl-view { cursor: pointer; }
+button.pl-view:hover { border-color: rgba(var(--accent-rgb), .45); }
+.pl-view .ico { color: var(--dim); }
+.pl-n { font-size: 11px; letter-spacing: .08em; color: var(--dim); font-weight: 700; }
+.pl-l { font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; line-height: 1.2; }
+.pl-a { font-size: 11px; color: var(--muted); min-height: 13px; }
+.pl-tile.dose .pl-view .ico { color: var(--accent); }
+.pl-tile.past .pl-view { opacity: .6; }
+.pl-tile.on .pl-view { border-color: var(--accent); background: rgba(var(--accent-rgb), .12); color: var(--text); opacity: 1; }
+.pl-tile.on .pl-n { color: var(--accent); }
+.pl-ed { display: none; grid-template-columns: 22px minmax(0, 1fr) 36px; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); }
+.pl-ed select { min-height: 40px; padding-block: 6px; }
+.pl-rm { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: var(--r-s); background: rgba(var(--fg-rgb), .07); color: var(--muted); display: grid; place-items: center; }
+.pl-plan.is-editing .pl-track { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.pl-plan.is-editing .pl-view { display: none; }
+.pl-plan.is-editing .pl-ed { display: grid; }
+.pl-add { display: none; }
+.pl-plan.is-editing .pl-add { display: block; }
+.pl-add[hidden], .pl-addrow[hidden], .pl-add-row[hidden] { display: none !important; }
+.pl-add-btn { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-m); border: 1px dashed var(--glass-b); background: transparent; color: var(--muted); }
+.pl-loop { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; color: var(--dim); font-size: 12px; }
+.pl-editor { display: none; gap: 12px; }
+.pl-plan.is-editing .pl-editor { display: grid; }
+.pl-editor .vd-group-h { margin-inline: 0; }
+.pl-addrows { display: grid; gap: 8px; }
+.pl-addrow { display: grid; grid-template-columns: minmax(0, 1fr) 96px 84px 36px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); border: 1px solid var(--glass-b); }
+.pl-addrow select { padding-right: 30px; background-position: right 10px center; }
+@media (max-width: 520px) { .pl-addrow { grid-template-columns: minmax(0, 1fr) 84px 36px; } .pl-addrow [data-name] { grid-column: 1 / -1; } }
+.pl-add-row { width: auto; justify-self: start; }
+.pl-range { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.pl-editor .form-bar { justify-content: flex-end; }
+.pl-wait { color: var(--soon); }
+.pl-at { color: var(--dim); font-size: 12px; white-space: nowrap; }
 .wd-slot.locked .wd-rs { display: none; }
 
 .tp-card .tp-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }

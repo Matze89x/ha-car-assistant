@@ -1,10 +1,100 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot with context %}
+{% from "_macros.html" import icon, page_head, page_foot, switch_row, plan_ask with context %}
+{% block scripts %}{% if rs and rs.plan.editable %}<script src="{{ base }}/static/plan.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set pu = base ~ '/v/' ~ v.slug ~ '/reminders/' ~ mod.addon_id ~ '/' ~ page.reminder ~ '/plan' %}
 {{ page_head(mod.icon, page.title) }}
 {% if not rs %}
 <div class="card empty-state">{{ icon(mod.icon, 36) }}<p>{{ _('plan.off') }}</p></div>
+{% elif rs.plan.editable %}
+{# ---- an editable plan: the person makes the stops of the round and the additives right here (docs/integrations.md, "Reminders and plans") #}
+{% set pl = rs.plan %}
+{% set n = pl.steps|length %}
+{% set cur = pl.current %}
+{% set nx = pl.next %}
+{% set nxname = (nx.label if nx.dose else _('plan.clean')) ~ ((' (' ~ nx.amount ~ ')') if nx.amount else '') %}
+<section class="card pl-howto">
+  <h2>{{ icon('info', 20) }} {{ _('plan.info_title') }}</h2>
+  <ol class="pl-how"><li>{{ _('plan.info_1') }}</li><li>{{ _('plan.info_2') }}</li><li>{{ _('plan.info_3') }}</li></ol>
+</section>
+
+{% if pl.ask %}
+{{ plan_ask(rs, 'plan', 'plan-ask') }}
+{% else %}
+<section class="card pl-next {{ 'due' if rs.due }}" id="plan-next">
+  <div class="pl-top"><i>{{ _('plan.next') }}</i><span class="badge {{ 'ok' if pl.on else '' }}">{{ _('plan.reminder_on') if pl.on else _('plan.reminder_off') }}</span></div>
+  <b class="pl-name">{{ nxname }}</b>
+  <small class="pl-sub">{{ _('plan.stop_n', n=cur + 1, m=n) }} · {{ _('plan.ready') if nx.dose else _('plan.nothing') }}{% if pl.range_now is not none %} · {{ _('plan.range_now', n=fnum(units.d(pl.range_now)), u=units.dist_unit) }}{% endif %}</small>
+  <form method="post" action="{{ pu }}" class="pl-done" data-confirm="{{ _('plan.confirm_done_dose', name=nxname) if nx.dose else _('plan.confirm_done_clean') }}"><input type="hidden" name="back" value="plan"><input type="hidden" name="advance" value="1">
+    <button class="ghost-btn small">{{ icon('check', 16) }}<span>{{ _('plan.done_dose') if nx.dose else _('plan.done_clean') }}</span></button></form>
+  <p class="hint">{{ icon('info', 14) }} {{ _('plan.done_hint') }}</p>
+</section>
+{% endif %}
+
+{% set used = namespace(top=2) %}
+{% for c in pl.choices if c.defined %}{% if c.slot > used.top %}{% set used.top = c.slot %}{% endif %}{% endfor %}
+{% for st in pl.steps if st.slot > used.top %}{% set used.top = st.slot %}{% endfor %}
+<form method="post" action="{{ pu }}" id="plan-set" hidden><input type="hidden" name="back" value="plan"></form>
+<section class="card pl-plan" data-plan data-max="{{ pl.max_steps }}" data-rows-max="{{ pl.choices|length }}" data-t-choose="{{ _('plan.choose_stop', n='{n}') }}" data-t-remove="{{ _('plan.remove_stop', n='{n}') }}">
+  <div class="pl-plan-h"><h2>{{ icon('gas-station', 20) }} {{ _('plan.stops') }}</h2>
+    <button type="button" class="ghost-btn small" data-plan-edit>{{ icon('pencil', 16) }}<span>{{ _('plan.edit') }}</span></button></div>
+  <p class="hint pl-view-hint">{{ icon('info', 14) }} {{ _('plan.stops_hint') }}</p>
+  <p class="hint pl-edit-hint">{{ icon('info', 14) }} {{ _('plan.edit_hint', max=pl.max_steps) }}</p>
+  <form method="post" action="{{ pu }}" class="pl-form" data-plan-form>
+    <input type="hidden" name="save" value="1"><input type="hidden" name="back" value="plan"><input type="hidden" name="stops" value="{% for st in pl.steps %}{{ st.slot }}{{ ',' if not loop.last }}{% endfor %}" data-stops>
+    <ol class="pl-track" data-track>
+      {% for st in pl.steps %}
+      {% set nm = st.label if st.dose else _('plan.clean_short') %}
+      <li class="pl-tile {{ 'on' if loop.index0 == cur }}{{ ' past' if loop.index0 < cur }}{{ ' dose' if st.dose }}">
+        {% if loop.index0 == cur %}<span class="pl-view"><b class="pl-n">{{ loop.index }}</b>{{ icon('oil' if st.dose else 'check', 18) }}<span class="pl-l">{{ nm }}</span><small class="pl-a">{{ st.amount }}</small></span>
+        {% else %}<button type="submit" form="plan-set" name="step" value="{{ loop.index0 }}" class="pl-view" data-confirm="{{ _('plan.confirm_set', n=loop.index, name=nm) }}" aria-label="{{ _('plan.tile_aria', n=loop.index, name=nm) }}"><b class="pl-n">{{ loop.index }}</b>{{ icon('oil' if st.dose else 'check', 18) }}<span class="pl-l">{{ nm }}</span><small class="pl-a">{{ st.amount }}</small></button>{% endif %}
+        <div class="pl-ed"><b class="pl-n">{{ loop.index }}</b>
+          <select data-stop aria-label="{{ _('plan.choose_stop', n=loop.index) }}"><option value="0"{{ ' selected' if not st.slot }}>{{ _('plan.clean_short') }}</option>{% for c in pl.choices %}<option value="{{ c.slot }}" data-slot="{{ c.slot }}"{{ ' selected' if st.slot == c.slot }}{% if c.slot > used.top %} hidden disabled{% endif %}>{{ c.name or _('plan.additive_n', n=c.slot) }}</option>{% endfor %}</select>
+          <button type="button" class="pl-rm" data-remove-stop aria-label="{{ _('plan.remove_stop', n=loop.index) }}">{{ icon('close', 16) }}</button></div>
+      </li>
+      {% endfor %}
+      <li class="pl-add" data-add-stop-li><button type="button" class="pl-add-btn" data-add-stop>{{ icon('plus', 18) }}<span>{{ _('plan.add_stop') }}</span></button></li>
+    </ol>
+    <p class="pl-loop">{{ icon('sync', 14) }} {{ _('plan.loop') }}</p>
+
+    <div class="pl-editor" data-editor>
+      <div class="vd-group-h">{{ _('plan.additives') }}</div>
+      <div class="pl-addrows" data-addrows>
+        {% for c in pl.choices %}
+        <div class="pl-addrow" data-row="{{ c.slot }}"{% if c.slot > used.top %} hidden{% endif %}>
+          <input type="text" name="cn{{ c.slot }}" value="{{ c.name }}" maxlength="40" placeholder="{{ _('plan.additive_n', n=c.slot) }}" autocomplete="off" aria-label="{{ _('plan.name') }} {{ c.slot }}" data-name>
+          <input type="text" name="ca{{ c.slot }}" value="{{ c.amount_shown }}" inputmode="decimal" placeholder="{{ _('plan.amount') }}" autocomplete="off" aria-label="{{ _('plan.amount') }} {{ c.slot }}" data-amount>
+          <select name="cu{{ c.slot }}" aria-label="{{ _('plan.unit') }} {{ c.slot }}"><option value="ml"{{ ' selected' if c.unit == 'ml' }}>ml</option><option value="l"{{ ' selected' if c.unit == 'l' }}>l</option></select>
+          <button type="button" class="pl-rm" data-remove-row aria-label="{{ _('plan.remove_additive', n=c.slot) }}">{{ icon('close', 16) }}</button>
+        </div>
+        {% endfor %}
+      </div>
+      <button type="button" class="ghost-btn small pl-add-row" data-add-row>{{ icon('plus', 16) }}<span>{{ _('plan.add_additive') }}</span></button>
+      <p class="hint">{{ icon('info', 14) }} {{ _('plan.additives_hint', max=pl.choices|length) }}</p>
+
+      <div class="vd-group-h">{{ _('plan.reminder') }}</div>
+      {{ switch_row('on', _('plan.reminder_switch'), pl.on) }}
+      <label class="pl-range"><span>{{ _('plan.range_label') }}</span>
+        <select name="range" aria-label="{{ _('plan.range_label') }}">{% set rk = pl.range_km|int %}{% for km in range_choices %}<option value="{{ km }}"{{ ' selected' if km == rk }}>{{ fnum(units.d(km)) }} {{ units.dist_unit }}</option>{% endfor %}{% if rk not in range_choices %}<option value="{{ rk }}" selected>{{ fnum(units.d(rk)) }} {{ units.dist_unit }}</option>{% endif %}</select></label>
+      <p class="hint">{{ icon('info', 14) }} {{ _('plan.range_hint') }}</p>
+      <div class="form-bar"><button type="button" class="ghost-btn" data-plan-cancel>{{ icon('close', 18) }}<span>{{ _('btn.cancel') }}</span></button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
+    </div>
+  </form>
+</section>
+
+<div class="vd-group-h eq-head">{{ _('plan.history') }}</div>
+{% if pl.hist %}
+<div class="card pl-hist">
+  {% for h in pl.hist %}
+  <div class="pl-h">
+    <div class="pl-d"><b>{{ fdate(h.date) }}</b><small>{{ _('plan.refuel') }}{% if h.odometer %} · {{ fnum(units.d(h.odometer)) }} {{ units.dist_unit }}{% endif %}</small></div>
+    <div class="pl-t">{% if h.dose %}{{ h.label }}{% if h.amount %} ({{ h.amount }}){% endif %} · {% if h.filled %}<span class="pl-yes">{{ _('plan.added') }}</span>{% if h.answered %} <small class="pl-at">{{ fdatetime(h.answered) }}</small>{% endif %}{% elif h.filled is none and loop.first and pl.ask %}<span class="pl-wait">{{ _('plan.waiting') }}</span>{% else %}<span class="pl-no">{{ _('plan.not_added') }}</span>{% endif %}{% else %}{{ _('plan.clean') }}{% endif %}</div>
+    {% if loop.first and h.dose and not h.filled and not pl.ask %}<form method="post" action="{{ pu }}" class="pl-mark"><input type="hidden" name="back" value="plan"><input type="hidden" name="mark" value="0"><input type="hidden" name="filled" value="1"><button class="ghost-btn small">{{ _('plan.mark_yes') }}</button></form>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{{ page_foot(pl.hist|length) }}
+{% else %}<div class="empty-state">{{ icon('chart', 32) }}<p>{{ _('plan.no_history') }}</p></div>{% endif %}
 {% else %}
 {% set pl = rs.plan %}
 <section class="card pl-next {{ 'due' if rs.due }}">
