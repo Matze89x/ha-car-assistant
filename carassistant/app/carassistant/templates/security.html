@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import attention_row, badge, icon, message_row, page_head, status_tile with context %}
+{% from "_macros.html" import attention_row, badge, icon, message_row, ok_ring, page_head, status_tile with context %}
 {% block content %}
 {{ page_head('security', _('tab.security')) }}
 {% set hi = s.inspection_info %}
@@ -22,18 +22,25 @@
     <span class="sub">{{ badge(hi) }}</span>
   </div>
 </div>
+{# the two lists: with something in them a card of rows; EMPTY a calm tile (a ring with a check) - and when both are empty the two tiles stand side by side #}
+{% set msgs_calm = not car_msgs and car_reports %}
+{% set due_calm = not s.attention %}
+{% macro calm_messages() %}{{ status_tile('ok', _('vm.title'), _('vm.none'), _('vm.none_t'), ok_ring(), 'alert', '', 'sh-calm') }}{% endmacro %}
+{% macro calm_due() %}{{ status_tile('ok', _('overview.attention'), _('due.none'), _('due.none_t'), ok_ring(), 'wrench', '', 'sh-calm') }}{% endmacro %}
+{% if msgs_calm and due_calm %}
+<div class="sec-pair">{{ calm_messages() }}{{ calm_due() }}</div>
+{% else %}
 {% if car_msgs %}
 <section class="card">
   <h2>{{ icon('alert', 20) }} {{ _('vm.title') }}</h2>
   <ul class="wd-list">{% for m in car_msgs %}{{ message_row(m) }}{% endfor %}</ul>
 </section>
-{% endif %}
+{% elif msgs_calm %}{{ calm_messages() }}{% endif %}
+{% if s.attention %}
 <section class="card">
   <h2>{{ icon('alert', 20) }} {{ _('overview.attention') }}</h2>
-  {% if s.attention %}
   <ul class="wd-list">{% for a in s.attention %}{{ attention_row(a) }}{% endfor %}</ul>
-  {% else %}
-  <p class="muted">{{ _('overview.nothing_due') }}</p>
-  {% endif %}
 </section>
+{% else %}{{ calm_due() }}{% endif %}
+{% endif %}
 {% endblock %}

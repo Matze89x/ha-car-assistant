@@ -128,7 +128,9 @@ def test_the_electric_demo_car_has_a_history_of_charging_sessions_and_a_glass_ro
     assert not (VOCAB - WALLBOX - DIESEL_ONLY - live), "the electric demo car leaves no field of the live vocabulary empty"
     assert client.get(f"/v/{vid}/e/fuel").status_code == 200
     page = client.get(f"/v/{vid}/security").text
-    assert "ct-zone" in page and "Hood" in page
+    assert (
+        "ct-zone shut" in page and "ct-zone unk" not in page
+    )  # the car from above shows every part as reported - the hood too: none is left "not reported"
 
 
 def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_files(client):

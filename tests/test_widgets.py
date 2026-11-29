@@ -195,7 +195,7 @@ def test_the_odometer_is_locked_only_while_the_plugin_that_reported_it_exists(cl
 
 
 def test_the_two_list_widgets_let_the_person_choose_the_columns(client):
-    """Vehicle messages and Maintenance & appointments due: automatic (two columns when there is room), one column, or two - chosen in the widget's settings like the look
+    """Vehicle messages and Maintenance & appointments: automatic (two columns when there is room), one column, or two - chosen in the widget's settings like the look
     of the odometer."""
     from tests.conftest import demo_car
 
@@ -246,3 +246,16 @@ def test_the_plate_is_there_once_under_the_car_or_in_its_tile_never_twice(client
     client.post(f"{base}/widgets", data={"k": order, "on_odometer": "1", "size_odometer": "m", "opt_odometer_design": "drums"})
     page = client.get(base).text
     assert page.count(live) == 1 and page.index(live) < page.index('class="wd-slot')  # another look: the plate stays under the car
+
+
+def test_the_widgets_vehicle_messages_and_maintenance_lead_to_the_security_page_where_both_lists_are_shown(client):
+    """The two list widgets are links to the page that lists everything (Security), and the note "+ n more" is no second link inside the link."""
+    from tests.conftest import demo_car
+
+    vid = demo_car(client)
+    page = client.get(f"/v/{slug(vid)}").text
+    for key in ("messages", "attention"):
+        tile = page[page.index(f'data-k="{key}"') :]
+        tile = tile[tile.index('<a class="wd') : tile.index("</a>", tile.index('<a class="wd')) + 4] if '<a class="wd' in tile[:600] else ""
+        assert f'href="/v/{slug(vid)}/security"' in tile, key
+        assert "<a" not in tile[tile.index(">") + 1 :], key  # no link inside the link

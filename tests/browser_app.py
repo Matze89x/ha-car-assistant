@@ -37,6 +37,12 @@ OFFER = (  # the source offers a newer version of a package and keeps its change
 )
 
 
+QUIET = (  # the first demo car has nothing to report: no message of the car, no job and no appointment due (the calm tiles of the Security page)
+    "import sqlite3, sys; db = sqlite3.connect(sys.argv[1] + '/carassistant.db'); db.execute('DELETE FROM tasks'); db.execute('DELETE FROM appointments'); "
+    "db.execute(\"UPDATE live SET value = '{}' WHERE key = 'warnings'\"); "
+    "db.execute(\"DELETE FROM live WHERE key IN ('service_due_days', 'service_due_km', 'oil_change_due_days', 'oil_change_due_km')\"); db.commit()"
+)
+
 FRESH = (  # a fresh installation with a car: nobody has an account yet and the first-start guide is not finished (the state the guide's pages are made for)
     "import sqlite3, sys; db = sqlite3.connect(sys.argv[1] + '/carassistant.db'); db.execute('DELETE FROM users'); "
     "db.execute(\"DELETE FROM settings WHERE key = 'setup.access_done'\"); db.commit()"
@@ -44,9 +50,11 @@ FRESH = (  # a fresh installation with a car: nobody has an account yet and the 
 
 
 @contextmanager
-def running_app(package: dict | None = None, extra_env: dict | None = None, offer: dict | None = None, guide: bool | str = False):
+def running_app(
+    package: dict | None = None, extra_env: dict | None = None, offer: dict | None = None, guide: bool | str = False, quiet: bool = False
+):
     """Yields ``(base, slug, pk)``: the address of the app, the slug of the first demo car and the id of the installed package (or None).
-    ``guide``: ``True``: the demo cars without an account, the first-start guide still going on; ``"empty"``: a really fresh installation - no car, no account (the guide's own page for the first car). ``extra_env``: more variables for the app (for example the address and token of a made-up Home Assistant). ``offer``: the source offers a newer
+    ``quiet``: the first demo car has no message and nothing due. ``guide``: ``True``: the demo cars without an account, the first-start guide still going on; ``"empty"``: a really fresh installation - no car, no account (the guide's own page for the first car). ``extra_env``: more variables for the app (for example the address and token of a made-up Home Assistant). ``offer``: the source offers a newer
     version of a package - ``{"kind", "id", "name", "version", "files": {path of the source: text}}`` (the files are kept as if read a minute ago)."""
     import make_screenshots as ms
 
@@ -65,6 +73,8 @@ def running_app(package: dict | None = None, extra_env: dict | None = None, offe
             subprocess.run([sys.executable, "-c", seed, str(data)], check=True, env=env, capture_output=True, timeout=120)
         if guide is True:
             subprocess.run([sys.executable, "-c", FRESH, str(data)], check=True, env=env, capture_output=True, timeout=60)
+        if quiet:
+            subprocess.run([sys.executable, "-c", QUIET, str(data)], check=True, env=env, capture_output=True, timeout=60)
         pk = None
         if package is not None:
             done = subprocess.run(

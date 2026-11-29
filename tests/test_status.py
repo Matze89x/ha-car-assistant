@@ -204,7 +204,7 @@ def test_api_doors_windows_locked_merge_and_read_back(api):  # noqa: F811
 
 def test_security_page_names_the_open_door_in_its_tile_and_counts_it(client):
     vid = create_vehicle(client)
-    assert 'class="card sh' not in client.get(f"/v/{slug(vid)}/security").text  # nothing without data
+    assert "car-top" not in client.get(f"/v/{slug(vid)}/security").text  # nothing without data: no picture of the car
     seed(vid, doors=json.dumps({"front_left": True, "trunk": False}), locked="unlocked")
     page = client.get(f"/v/{slug(vid)}/security").text
     assert "Front left door open" in page and "Unlocked" in page and "1 open" in page
@@ -247,3 +247,29 @@ def test_a_fault_code_stands_under_the_message_of_the_car_a_plain_word_key_does_
     shown = {m["code"]: m["show_code"] for m in status.car_messages(live, lambda key, **kw: key)}
     assert shown == {"P0420": True, "washer_fluid": False}
     assert status.is_fault_code("U0100") and status.is_fault_code("0x1A2B") and not status.is_fault_code("engine_fault")
+
+
+def test_the_empty_lists_of_the_security_page_are_calm_tiles_and_stand_side_by_side_when_both_are_empty(client):
+    """No messages of the car and nothing due: a calm tile each (a ring with a check), the two in one row from a tablet on. The car must send something for "no
+    messages" to be a statement; with a message or a due job the list is a card of rows again."""
+    vid = create_vehicle(client)
+    url = f"/v/{slug(vid)}/security"
+    quiet = client.get(url).text
+    assert 'class="card sh st-ok sh-calm' in quiet and "Nothing due" in quiet  # nothing due is true for any car
+    assert (
+        "No messages" not in quiet and "sec-pair" not in quiet
+    )  # ... but a car that sends nothing says nothing: no claim about its messages
+    seed(vid, doors=json.dumps({"front_left": False}), warnings="{}")  # now the car reports - and has nothing to say
+    both = client.get(url).text
+    assert (
+        'class="sec-pair"' in both and both.count("sh-calm") == 2 and "No messages" in both and "The car reports nothing right now." in both
+    )
+    seed(vid, warnings=json.dumps({"P0420": "Catalyst efficiency below threshold"}))
+    one = client.get(url).text
+    assert "sec-pair" not in one and "Catalyst efficiency below threshold" in one and one.count("sh-calm") == 1 and "Nothing due" in one
+    with db.tx() as conn:
+        conn.execute("INSERT INTO appointments(vehicle_id, title, due_date, kind) VALUES(?, 'HU', '2000-01-01', 'inspection')", (vid,))
+    seed(vid, warnings="{}")
+    other = client.get(url).text
+    assert "sec-pair" not in other and "No messages" in other and other.count("sh-calm") == 1 and "Maintenance &amp; appointments" in other
+    assert "Nothing due" not in other

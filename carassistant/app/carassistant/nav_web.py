@@ -272,7 +272,16 @@ def security_page(request: Request, vid: int):
         car_msgs = status.car_messages(live, t)
         open_total = len(s["attention"]) + len(status.open_closures(live)) + len(car_msgs)
         return render(
-            request, "security.html", **vehicle_ctx(conn, vehicle, "security"), s=s, view=view, open_total=open_total, car_msgs=car_msgs
+            request,
+            "security.html",
+            **vehicle_ctx(conn, vehicle, "security"),
+            s=s,
+            view=view,
+            open_total=open_total,
+            car_msgs=car_msgs,
+            car_reports=bool(
+                live
+            ),  # the car sends something: then "no messages" is what it says (a car without a live source says nothing)
         )
 
 

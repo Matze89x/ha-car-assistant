@@ -2069,7 +2069,15 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .ct-zone.shut { fill: rgba(var(--ok-rgb), .22); stroke: rgba(var(--ok-rgb), .6); }
 .ct-zone.open { fill: rgba(var(--overdue-rgb), .55); stroke: var(--overdue); stroke-width: 1.5; }
 .ct-zone.unk { opacity: .4; }
-.sh:not(:has(> .sh-art)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "body"; }  /* no picture: the text takes the whole tile */
+.sh:not(:has(> .sh-art)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "body"; }
+/* A calm tile (nothing to report): the ring with its check above the words, all in the middle - and two of them side by side from a tablet on. */
+.sh.sh-calm:not(.has-body):has(> .sh-art) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "main"; justify-items: center; text-align: center; gap: 14px; padding-block: 26px; }
+.sh-calm .sh-main { justify-items: center; }
+.sh-calm .sh-ring { width: 96px; height: 96px; filter: drop-shadow(0 0 16px rgba(var(--ok-rgb), .3)); animation: sh-breathe 4s ease-in-out infinite alternate; }
+@keyframes sh-breathe { from { filter: drop-shadow(0 0 8px rgba(var(--ok-rgb), .16)); } to { filter: drop-shadow(0 0 22px rgba(var(--ok-rgb), .42)); } }
+@media (prefers-reduced-motion: reduce) { .sh-calm .sh-ring { animation: none; } }
+.sec-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--sp-col); margin: 0 0 var(--sp-block); }
+.sec-pair > .sh { margin: 0; }  /* no picture: the text takes the whole tile */
 .sh:not(.has-body):has(> .sh-art) { grid-template-columns: auto minmax(0, max-content); justify-content: center; }  /* a picture and its words, no list: the PAIR stands in the middle of the tile - not pushed to the left with the rest left empty */
 @media (min-width: 700px) {
   .sh { padding: 22px 26px; gap: 14px 28px; }
@@ -2875,7 +2883,7 @@ label.has-gs > input { padding-right: 44px; }
 label.has-gs > .gs { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--r-s); color: var(--muted); }
 label.has-gs > .gs:hover { color: var(--text); background: rgba(var(--fg-rgb), .08); text-decoration: none; }
 
-/* "Maintenance & appointments due": the four most urgent, the rest behind a link */
+/* "Maintenance & appointments": the four most urgent, the rest behind a link */
 .wd-more { display: inline-flex; margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .wd-more:hover { color: var(--text); text-decoration: none; }
 

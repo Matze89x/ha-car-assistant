@@ -65,7 +65,9 @@ def test_the_tile_of_the_due_jobs_leads_the_extra_work_page_and_lists_the_due_on
 def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_with_the_car_from_above(client):
     vid = create_vehicle(client)
     url = f"/v/{slug(vid)}/security"
-    assert 'class="card sh' not in client.get(url).text  # the car reports nothing: no tile
+    assert (
+        "car-top" not in client.get(url).text and 'class="card sh st-warn' not in client.get(url).text
+    )  # the car reports nothing: no tile of the doors
     seed(
         vid,
         doors=json.dumps({"front_left": False, "trunk": False}),
@@ -85,7 +87,7 @@ def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_wi
     assert "status-banner" not in page and "sec-hero" not in page  # (the old banner and the bare heading are gone)
     seed(vid, windows=json.dumps({"front_left": False, "sunroof": False}))
     closed = client.get(url).text
-    assert 'class="card sh st-ok' in closed and 'class="sh-body"' not in closed  # everything closed: nothing to list
+    assert 'class="card sh st-ok"' in closed and 'class="sh-body"' not in closed  # everything closed: nothing to list
     seed(vid, doors=json.dumps({"front_left": True, "front_right": True, "trunk": False}), windows=json.dumps({"front_left": False}))
     several = client.get(url).text.split('class="card sh')[1].split("</section>")[0]
     assert re.search(r"2 open", several)  # several: the count ...

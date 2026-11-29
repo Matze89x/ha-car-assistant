@@ -1,11 +1,11 @@
 {% from "_macros.html" import attention_row, widget with context %}
 {% if s.attention %}
-{% call widget('alert', 'c6', _('overview.attention'), none, w.size) %}
+{% call widget('alert', 'c6', _('overview.attention'), '/security', w.size) %}
   <ul class="wd-list">
   {% for a in s.attention[:4] %}
     {{ attention_row(a) }}
   {% endfor %}
   </ul>
-  {% if s.attention|length > 4 %}<a class="wd-more" href="{{ base }}/v/{{ v.slug }}/e/tasks">{{ _('wd.more', n=s.attention|length - 4) }}</a>{% endif %}
+  {% if s.attention|length > 4 %}<span class="wd-more">{{ _('wd.more', n=s.attention|length - 4) }}</span>{% endif %}
 {% endcall %}
 {% endif %}

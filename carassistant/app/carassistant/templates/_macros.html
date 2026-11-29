@@ -15,9 +15,9 @@
 {# The status tile on top of a page (docs/design.md, "Status tile"): how are things - in a picture and in words. ``tone``: ok | soon | warn | off (it tints the
    tile and its headline). ``art``: the picture (an <svg> or a ring), ``chips``: a row of small states under the headline, the call block: what needs a
    look (a short list) - on a wide screen it stands to the right of the headline, on a narrow one below it. #}
-{% macro status_tile(tone, eyebrow, headline, sub='', art='', ic='', chips='') -%}
+{% macro status_tile(tone, eyebrow, headline, sub='', art='', ic='', chips='', cls='') -%}
 {%- set body = (caller() | trim) if caller else '' -%}
-<section class="card sh st-{{ tone }}{{ ' has-body' if body else '' }}">
+<section class="card sh st-{{ tone }}{{ ' has-body' if body else '' }}{{ ' ' ~ cls if cls else '' }}">
   {% if art %}<div class="sh-art" aria-hidden="true">{{ art }}</div>{% endif %}
   <div class="sh-main">
     <span class="sh-eyebrow">{% if ic %}{{ icon(ic, 15) }}{% endif %}{{ eyebrow }}</span>
@@ -27,6 +27,11 @@
   </div>
   {% if body %}<div class="sh-body">{{ body }}</div>{% endif %}
 </section>
+{%- endmacro %}
+
+{# A closed green ring with a check in it: "all in order" - the picture of a calm tile (status tile, docs/design.md) #}
+{% macro ok_ring() -%}
+<div class="sh-ring"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc" cx="60" cy="60" r="52" stroke-dasharray="326.73 326.73" stroke-dashoffset="0" transform="rotate(-90 60 60)"/></svg><span class="sh-ring-c">{{ icon('check', 34) }}</span></div>
 {%- endmacro %}
 
 {# One row of what needs a person's attention (a due job, an appointment): the title, the days and the kilometres under it, the severity at the right. ONE row for
