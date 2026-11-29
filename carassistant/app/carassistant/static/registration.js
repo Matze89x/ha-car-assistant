@@ -1,13 +1,15 @@
 /* The registration certificate ("Fahrzeugschein") in the form of the vehicle pass: a photo or a PDF is read on the server (registration.py), and what it says
    goes into the fields that are still EMPTY - marked, so the person sees what came from the certificate. What is written already is never overwritten: where the
    certificate says something else, the fields are only named, and one button takes the values over. Nothing is saved before the person presses Save.
-   The card: [data-regscan] (the address of the scan, the words in data-t-*), the buttons [data-reg-btn="camera|file"] with their hidden inputs
-   [data-reg-file="camera|file"], the line [data-reg-note], the button [data-reg-apply] and the switch [data-reg-insp] (the next inspection as an appointment). */
+   The window (it opens from the Scan button of the page header): [data-regscan] (the address of the scan, the words in data-t-*), the buttons
+   [data-reg-btn="camera|file"] with their hidden inputs [data-reg-file="camera|file"], the line [data-reg-note], the button [data-reg-apply] and the switch
+   [data-reg-insp] (the next inspection as an appointment). When the reading is over the window is open again if it was closed meanwhile - the answer (and
+   the question about differing values) is never missed - and closing it after something was filled leads to the first field that was. */
 (function () {
   var root = document.querySelector('[data-regscan]'), form = document.getElementById('vform');
   if (!root || !form) return;
   var note = root.querySelector('[data-reg-note]'), apply = root.querySelector('[data-reg-apply]'), insp = root.querySelector('[data-reg-insp]');
-  var buttons = root.querySelectorAll('[data-reg-btn]'), pending = [], touched = {}, unsure = [];
+  var buttons = root.querySelectorAll('[data-reg-btn]'), pending = [], touched = {}, unsure = [], fresh = false;
 
   function t(k) { return root.getAttribute('data-t-' + k) || ''; }
   function field(name) { return form.elements[name] || null; }
@@ -51,7 +53,7 @@
   }
 
   function clearMark(el) { el.classList.remove('scan-hit', 'scan-unsure'); }
-  function markOf(el, name) { el.classList.add('scan-hit'); if (unsure.indexOf(name) >= 0) el.classList.add('scan-unsure'); } /* yellow: only one reading found it */
+  function markOf(el, name) { fresh = true; el.classList.add('scan-hit'); if (unsure.indexOf(name) >= 0) el.classList.add('scan-unsure'); } /* yellow: only one reading found it */
 
   function put(name, value) { /* sets the field and marks it; false when the field has no such choice */
     var el = field(name);
@@ -132,7 +134,11 @@
           apply.hidden = !differs.length;
         })
         .catch(function () { show(t('err'), 'warn'); })
-        .then(function () { busy(false); input.value = ''; });
+        .then(function () {
+          busy(false);
+          input.value = '';
+          if (root.tagName === 'DIALOG' && !root.open && root.showModal) root.showModal(); /* closed while it was reading: the answer is shown */
+        });
     });
   });
 
@@ -141,6 +147,13 @@
     pending = [];
     apply.hidden = true;
     show(t('applied'), 'ok');
+  });
+
+  root.addEventListener('close', function () { /* back on the form: the first field that was filled comes into view */
+    if (!fresh) return;
+    fresh = false;
+    var first = document.querySelector('.scan-hit');
+    if (first && first.scrollIntoView) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
   });
 
   document.addEventListener('click', function (e) {

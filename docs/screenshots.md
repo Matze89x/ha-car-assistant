@@ -36,9 +36,11 @@ Tap the odometer on the dashboard: it turns over to a box. Type the number or ta
 
 ## The vehicle form: a registration certificate read
 
-*Vehicle data → pencil* (and when you add a car): the card *Scan registration certificate* reads a photo or a PDF of the certificate (the “Fahrzeugschein”) on your own server. Only the fields that are still empty are filled in and marked - what is written already stays; a yellow mark says the reading was not sure. The next inspection is offered as an appointment. Nothing is saved before *Save*. The certificate in the photo is made up.
+*Vehicle data → pencil* (and when you add a car): the *Scan* button in the header opens the window *Scan registration certificate*, which reads a photo or a PDF of the certificate (the “Fahrzeugschein”) on your own server. Only the fields that are still empty are filled in and marked - what is written already stays; a yellow mark says the reading was not sure. The next inspection is offered as an appointment. Nothing is saved before *Save*. The certificate in the photo is made up.
 
 ![A registration certificate read: the card and the marked fields of the form](screenshots/en/registration-scan.png)
+
+![The scan window with its answer](screenshots/en/registration-window.png)
 
 ## Import fill-ups from another app
 
@@ -152,11 +154,15 @@ Everything about the car in groups, the VIN with a copy button and the equipment
 
 ## Additive plan: your own plan for fuel additives
 
-*More → Additive* (the integration *Additive*): a short *How it works*, the question *Was it added?* after a refuel at which an additive was planned, the stops of the round as tiles (the next one outlined, a tap makes another one the next refuel - the page asks first) and the history with the date, the odometer and *added / not added*. *Edit plan* turns the tiles into rows: what happens at each stop, up to four additives with a name and an amount in ml or l, the reminder and the range under which the home page tells you what the next refuel needs. The names in the pictures are made up.
+*More → Additive* (the integration *Additive*): the *(i)* at the top right (it opens *How it works* in a window), the question *Was it added?* after a refuel at which an additive was planned, the stops of the round as tiles (the next one outlined, a tap makes another one the next refuel - the page asks first) and the history with the date, the odometer and *added / not added*. *Edit plan* turns the tiles into rows and shows the windows *Additives* (one line each: name, amount in ml or l) and *Reminder* (the range under which the widget on Home tells you what the next refuel needs, and the way to the message). The names in the pictures are made up.
 
 ![The Additive plan: the question, the stops as tiles, the history](screenshots/en/additive-plan.png)
 
 ![The Additive plan in edit mode: the stops as rows, the additives, the reminder](screenshots/en/additive-plan-edit.png)
+
+![The window How it works, opened by the (i)](screenshots/en/additive-plan-info.png)
+
+![The widget on Home with the open question](screenshots/en/additive-widget.png)
 
 ## First start: what does this car need?
 

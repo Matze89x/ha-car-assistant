@@ -360,7 +360,8 @@ def _plan_status(conn: sqlite3.Connection, vehicle_id: int, rule: dict, states: 
         else (_number(rule["vals"].get(rule["range_setting"]), 0.0) if rule.get("range_setting") else 0.0)
     )
     now_range = _live_range(conn, vehicle_id)
-    low = (now_range < limit) if (limit and now_range is not None) else True  # without a range reading the reminder is not held back
+    known = bool(limit) and now_range is not None  # is there a range to measure against the limit?
+    low = (now_range < limit) if known else True  # without a range reading the reminder is not held back
     n = _length(rule, mine)
     steps = []
     for i in range(n):
@@ -378,6 +379,9 @@ def _plan_status(conn: sqlite3.Connection, vehicle_id: int, rule: dict, states: 
         "range_km": limit,
         "range_now": now_range,
         "low": low,
+        # Home: the widget of the plan shows only when there is something to say - the question is open, an additive is to be had ready (range low or not
+        # known), or the range is low and the next refuel needs nothing ("nothing to add", calm); otherwise it waits out of sight
+        "show": bool(rule.get("editable") and on and (asking or (dose and low) or (not dose and known and low))),
         "next": {"label": label, "amount": amount, "dose": dose},
         "last": mine["hist"][0] if mine["hist"] else None,
         "ask": mine["hist"][0] if asking else None,  # the refuel the answer "was it added?" is awaited for

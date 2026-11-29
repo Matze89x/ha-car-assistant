@@ -507,11 +507,16 @@ def test_the_form_of_the_pass_offers_the_scan_only_where_text_recognition_is_ins
         page = client.get(url).text
         assert "data-regscan" in page and "registration.js" in page and "data-reg-file=" in page, url
         assert 'name="reg_inspection"' in page
+        assert '<dialog id="regdlg"' in page and 'data-open="regdlg"' in page and "vf-scan" not in page, (
+            url
+        )  # a window, opened by the Scan button of the header
+        assert 'class="button labelled"' in page  # (a round icon on a phone, with its word on a tablet)
+    assert 'class="button primary labelled"' in client.get("/v/scan-car/edit?mode=form").text  # the Save of the pass is one of them
     assert 'data-new="1"' in client.get("/vehicles/new").text and 'data-new="0"' in client.get("/v/scan-car/edit?mode=form").text
     monkeypatch.setattr(receipt, "available", lambda: False)
     for url in ("/vehicles/new", "/v/scan-car/edit?mode=form"):
         page = client.get(url).text
-        assert "data-regscan" not in page and "registration.js" not in page, url
+        assert "data-regscan" not in page and "registration.js" not in page and 'data-open="regdlg"' not in page, url
 
 
 def _appointments(vid):

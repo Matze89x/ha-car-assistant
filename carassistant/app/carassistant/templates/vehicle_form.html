@@ -10,7 +10,8 @@
 </details>
 {% endmacro %}
 {% if setup_flow %}{{ steps(2) }}{% endif %}
-{% call page_head('edit' if vehicle else 'plus', _('vd.title') if vehicle else _('vehicle.add')) %}{% if vehicle %}<button class="button primary labelled" form="vform" title="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>{% endif %}{% endcall %}
+{# the Scan and the Save of the pass: round icons on a phone, with their word on a tablet and the web (docs/design.md, "Page header actions") #}
+{% call page_head('edit' if vehicle else 'plus', _('vd.title') if vehicle else _('vehicle.add')) %}{% if reg_scan_on and not setup_flow %}<button type="button" class="button labelled" data-open="regdlg" aria-haspopup="dialog" title="{{ _('reg.title') }}" aria-label="{{ _('reg.title') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('reg.open') }}</span></button>{% endif %}{% if vehicle %}<button class="button primary labelled" form="vform" title="{{ _('btn.save') }}" aria-label="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>{% endif %}{% endcall %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 {% set editing = vehicle is not none %}
 {% set keep_open = error is not none %}  {# groups stay closed; only a failed save opens them so the error is visible #}
@@ -54,19 +55,23 @@
 
 <form method="post" enctype="multipart/form-data" action="{{ base }}{{ '/v/' ~ vehicle.id ~ '/edit' if vehicle else '/vehicles' }}" id="vform">{% if not vehicle %}<input type="hidden" name="recommended" value="1">{% endif %}</form>
 {% if reg_scan_on and not setup_flow %}
-<section class="card vf-scan" data-regscan="{{ base }}/registration/scan" data-new="{{ 0 if editing else 1 }}" data-has-inspection="{{ 1 if has_inspection else 0 }}" data-t-busy="{{ _('reg.busy') }}" data-t-ok="{{ _('reg.ok') }}" data-t-same="{{ _('reg.same') }}" data-t-diff="{{ _('reg.diff') }}" data-t-applied="{{ _('reg.applied') }}" data-t-none="{{ _('reg.none') }}" data-t-err="{{ _('reg.err') }}" data-t-unsure="{{ _('reg.unsure') }}" data-t-inspection="{{ _('reg.inspection') }}" data-t-inspection_unsure="{{ _('reg.inspection_unsure') }}" data-t-inspection_have="{{ _('reg.inspection_have') }}">
-  <div class="fg-head"><span class="mi-ic c6">{{ icon('card-text-outline', 17) }}</span><span class="fg-t">{{ _('reg.title') }}</span></div>
-  <p class="hint">{{ icon('info', 14) }} {{ _('reg.hint') }}</p>
-  <div class="fuel-scan">
-    <button type="button" class="button small" data-reg-btn="camera">{{ icon('camera', 16) }}<span>{{ _('reg.camera') }}</span></button>
-    <button type="button" class="button small" data-reg-btn="file">{{ icon('upload', 16) }}<span>{{ _('reg.file') }}</span></button>
-    <input type="file" accept="image/*" capture="environment" data-reg-file="camera" hidden>
-    <input type="file" accept="image/*,application/pdf" data-reg-file="file" hidden>
-    <p class="hint scan-note" data-reg-note role="status" hidden></p>
-    <button type="button" class="button small reg-apply" data-reg-apply hidden>{{ icon('check', 16) }}<span>{{ _('reg.apply') }}</span></button>
-    <div class="reg-insp" data-reg-insp hidden>{{ switch_row('reg_inspection', '', True, '', form_id='vform') }}</div>
+{# the scan of the registration certificate is a window of its own: the Scan button of the page header opens it (static/registration.js) #}
+<dialog id="regdlg" class="vsw addon-dlg regdlg" aria-labelledby="regdlg-t" data-regscan="{{ base }}/registration/scan" data-new="{{ 0 if editing else 1 }}" data-has-inspection="{{ 1 if has_inspection else 0 }}" data-t-busy="{{ _('reg.busy') }}" data-t-ok="{{ _('reg.ok') }}" data-t-same="{{ _('reg.same') }}" data-t-diff="{{ _('reg.diff') }}" data-t-applied="{{ _('reg.applied') }}" data-t-none="{{ _('reg.none') }}" data-t-err="{{ _('reg.err') }}" data-t-unsure="{{ _('reg.unsure') }}" data-t-inspection="{{ _('reg.inspection') }}" data-t-inspection_unsure="{{ _('reg.inspection_unsure') }}" data-t-inspection_have="{{ _('reg.inspection_have') }}">
+  <div class="vsw-head"><h2 id="regdlg-t">{{ icon('card-text-outline', 20) }} {{ _('reg.title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <div class="addon-dlg-body">
+    <p class="hint">{{ icon('info', 14) }} {{ _('reg.hint') }}</p>
+    <div class="fuel-scan">
+      <button type="button" class="primary" data-reg-btn="camera">{{ icon('camera', 18) }}<span>{{ _('reg.camera') }}</span></button>
+      <button type="button" class="button" data-reg-btn="file">{{ icon('upload', 18) }}<span>{{ _('reg.file') }}</span></button>
+      <input type="file" accept="image/*" capture="environment" data-reg-file="camera" hidden>
+      <input type="file" accept="image/*,application/pdf" data-reg-file="file" hidden>
+      <p class="hint scan-note" data-reg-note role="status" hidden></p>
+      <button type="button" class="button reg-apply" data-reg-apply hidden>{{ icon('check', 18) }}<span>{{ _('reg.apply') }}</span></button>
+      <div class="reg-insp" data-reg-insp hidden>{{ switch_row('reg_inspection', '', True, '', form_id='vform') }}</div>
+    </div>
+    <div class="form-bar"><button type="button" class="button" data-close>{{ icon('close', 18) }}<span>{{ _('btn.close') }}</span></button></div>
   </div>
-</section>
+</dialog>
 {% endif %}
 <div class="vform">
   <section class="card fgroup basics">

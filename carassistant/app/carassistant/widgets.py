@@ -30,6 +30,7 @@ class Widget:
     template: str = ""  # the widget template when it is not widgets/<key>.html
     ref: str = ""  # what the template shows (a reminder of an integration)
     fixed: bool = False  # always the full row: it cannot be made small
+    top: bool = False  # a widget that has not been arranged yet stands first (it shows only while it has something to say)
 
     @property
     def opts(self) -> dict[str, str]:
@@ -69,19 +70,21 @@ BY_KEY = {w.key: w for w in REGISTRY}
 
 
 def dynamic(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
-    """Widgets that running integrations bring along: one tile per reminder rule."""
+    """Widgets that running integrations bring along: one tile per reminder rule. A plan you make yourself (the additive plan) is a wide widget that
+    stands first until it is moved; it shows only while it has something to say."""
     from . import reminders
 
     return [
         Widget(
             f"x-{r['addon_id']}-{r['id']}",
-            "s",
+            "m" if r.get("editable") else "s",
             r["icon"],
             "c4",
             "",
             label=r["title"],
             template="x_reminder",
             ref=f"{r['addon_id']}-{r['id']}",
+            top=bool(r.get("editable")),
         )
         for r in reminders.running(conn, vehicle_id)
     ]
@@ -186,6 +189,7 @@ def layout(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
             size = "m"
         out.append(replace(base, size=size, on=bool(item.get("on", True)), values=values))
     reported = None
+    front: list[Widget] = []
     for w in reg:
         if w.key in seen:
             continue
@@ -194,8 +198,8 @@ def layout(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
 
             reported = summary.odometer_from_car(conn, vehicle_id) if reported is None else reported
             w = replace(w, on=reported)
-        out.append(w)
-    return out
+        (front if w.top else out).append(w)
+    return [*front, *out]
 
 
 def _chosen(base: Widget, asked: dict[str, str], old: Widget) -> dict[str, str]:

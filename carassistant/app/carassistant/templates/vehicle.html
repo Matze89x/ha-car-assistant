@@ -8,10 +8,10 @@
 {% set shown = [] %}
 {% for w in widgets %}{% if not w.module or w.module in tk %}
 {% set out %}{% include "widgets/" ~ (w.template or w.key) ~ ".html" %}{% endset %}
-{% if out|trim %}{% set _ = shown.append({'w': w, 'out': out}) %}{% endif %}
+{% if out|trim %}{% set _ = shown.append({'w': w, 'out': out, 'idle': 'data-wd-idle' in out}) %}{% endif %}
 {% endif %}{% endfor %}
 {# a small tile that would sit alone in its row (before a full-width tile or at the end) fills the row instead of leaving a hole #}
-{% set vis = shown|selectattr('w.on')|list %}
+{% set vis = shown|selectattr('w.on')|rejectattr('idle')|list %}
 {% set st = namespace(col=0) %}
 {% set fills = [] %}
 {% for it in vis %}
@@ -20,7 +20,7 @@
 {% else %}{% set st.col = 0 %}{% endif %}
 {% endfor %}
 {% for it in shown %}
-<div class="wd-slot {{ it.w.size }}{{ ' locked' if it.w.fixed else '' }}{{ '' if it.w.on else ' off' }}{{ ' fill' if it.w.key in fills else '' }}" data-k="{{ it.w.key }}"{% if it.w.options %} data-opts="{{ it.w.options_json|forceescape }}" data-title="{{ _(it.w.title) }}"{% for key, value in it.w.opts.items() %} data-opt-{{ key }}="{{ value }}"{% endfor %}{% endif %}>{{ it.out }}</div>
+<div class="wd-slot {{ it.w.size }}{{ ' locked' if it.w.fixed else '' }}{{ '' if it.w.on else ' off' }}{{ ' idle' if it.idle else '' }}{{ ' fill' if it.w.key in fills else '' }}" data-k="{{ it.w.key }}"{% if it.w.options %} data-opts="{{ it.w.options_json|forceescape }}" data-title="{{ _(it.w.title) }}"{% for key, value in it.w.opts.items() %} data-opt-{{ key }}="{{ value }}"{% endfor %}{% endif %}>{{ it.out }}</div>
 {% endfor %}
 {% if not vis %}
 <section class="wd-start">

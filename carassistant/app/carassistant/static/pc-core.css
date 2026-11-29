@@ -444,6 +444,18 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
   .page-head .actions .button .lbl { display: none; }
 }
 .wd-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the widget of a refuel plan: it stands out while there is something to do (the question, an additive to have ready), is calm when the range is low and there is nothing
+   to add, and waits out of sight otherwise - while the layout of Home is edited it is a dashed place, so it can be moved like every widget (docs/integrations.md) */
+.wd.wd-plan { border-color: rgba(var(--accent-rgb), .55); background: linear-gradient(180deg, rgba(var(--accent-rgb), .12), rgba(var(--accent-rgb), .04)); }
+.wd.wd-plan.calm { border-color: var(--glass-b); background: var(--glass); }
+.wd-plan .wd-v { font-size: 20px; hyphens: manual; overflow-wrap: break-word; text-wrap: balance; }  /* (the name of an additive breaks at its gaps, never in the middle of a word) */
+.wd-plan .wd-s { font-size: 13px; }
+.wd-plan .wd-ask { display: flex; gap: 10px; margin: 6px 0 0; }
+.wd-plan .wd-ask button { flex: 1 1 0; min-width: 0; }
+.wd.wd-idle { border-style: dashed; background: transparent; }
+.wd-idle .wd-s { color: var(--dim); }
+.wd-slot.idle { display: none; }
+.wgrid.editing .wd-slot.idle { display: flex; }
 
 /* live editing of the widgets on Home */
 .wgrid:not(.editing) .wd-slot.off { display: none; }
@@ -1519,7 +1531,8 @@ label.button.pk-btn { position: relative; }
 .nm-thr .hint { margin: 0; }
 .nm-thr:has(input[value="km"]:checked) .nm-thr-pct { display: none; }  /* ONE field: the level or the range, whichever is chosen */
 .nm-thr:has(input[value="pct"]:checked) .nm-thr-km { display: none; }
-.nm-panel:has(.sw-row input[value="low_energy"]:not(:checked)) .nm-thr { display: none; }
+.nm-panel:has(.sw-row input[value="low_energy"]:not(:checked)) .nm-thr:not(.nm-thr-plan) { display: none; }
+.nm-panel:has(.sw-row input[value="plan"]:not(:checked)) .nm-thr-plan { display: none; }  /* the range of the refuel plan: shown while its switch is on */
 .addon-value { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--glass-b); }
 .addon-value:first-child { border-top: 0; padding-top: 0; }
 .addon-value .av-l { color: var(--muted); }
@@ -2122,7 +2135,7 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 
 /* the editable plan (docs/integrations.md, "Reminders and plans"): how it works, the question, the stops as tiles, the editor of the stops and the additives */
 .pl-howto h2 { margin-bottom: 8px; }
-.pl-how { margin: 0; padding-left: 22px; display: grid; gap: 6px; color: var(--muted); font-size: .9rem; }
+.pl-how { margin: 0; padding-left: 22px; display: grid; gap: 10px; color: var(--muted); font-size: 15px; }
 .pl-how li::marker { color: var(--accent); font-weight: 700; }
 .pl-sub { color: var(--muted); font-size: 13px; }
 .pl-done { margin: 0; }
@@ -2134,49 +2147,54 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-q-t small { color: var(--muted); }
 .pl-q-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
 .pl-q-btns button { flex: 1 1 150px; }
+/* the editable plan: ONE wrapper (.pl-wrap) around three windows - the stops, the additives, the reminder - and the bar. Editing turns the stops into rows and shows
+   the other two windows and the bar; everything is ONE form (docs/integrations.md, "Reminders and plans") */
 .pl-plan { display: grid; gap: 12px; }
 .pl-plan-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pl-plan-h h2 { margin: 0; }
 .pl-plan-h .ghost-btn { width: auto; white-space: nowrap; }
-.pl-plan .hint { margin: 0; }
+.pl-plan .hint, .pl-adds .hint, .pl-rem .hint { margin: 0; }
 .pl-plan .pl-edit-hint { display: none; }
-.pl-plan.is-editing .pl-edit-hint { display: block; }
-.pl-plan.is-editing .pl-view-hint, .pl-plan.is-editing [data-plan-edit] { display: none; }
-.pl-form { display: grid; gap: 12px; margin: 0; }
+.pl-wrap.is-editing .pl-plan .pl-edit-hint { display: block; }
+.pl-wrap.is-editing .pl-view-hint, .pl-wrap.is-editing [data-plan-edit] { display: none; }
+.pl-adds, .pl-rem { display: none; }
+.pl-adds > h2, .pl-rem > h2 { margin: 0; }
+.pl-wrap.is-editing .pl-adds, .pl-wrap.is-editing .pl-rem { display: grid; gap: 12px; }
+.pl-bar { display: none; justify-content: flex-end; }
+.pl-wrap.is-editing .pl-bar { display: flex; }
 .pl-track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.pl-tile { position: relative; margin: 0; padding: 0; min-width: 0; }
-.pl-view { width: 100%; min-height: 96px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 8px 6px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .03); color: var(--muted); text-align: center; font: inherit; }
+.pl-tile { position: relative; margin: 0; padding: 0; min-width: 0; display: flex; }
+.pl-view { flex: 1 1 auto; width: 100%; min-height: 96px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 10px 8px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .03); color: var(--muted); text-align: center; font: inherit; white-space: normal; }  /* (a button does not wrap its words by itself: the name of a stop breaks inside the tile) */
 button.pl-view { cursor: pointer; }
 button.pl-view:hover { border-color: rgba(var(--accent-rgb), .45); }
 .pl-view .ico { color: var(--dim); }
 .pl-n { font-size: 11px; letter-spacing: .08em; color: var(--dim); font-weight: 700; }
-.pl-l { font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; line-height: 1.2; }
-.pl-a { font-size: 11px; color: var(--muted); min-height: 13px; }
+.pl-l { max-width: 100%; font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; hyphens: manual; text-wrap: balance; line-height: 1.25; }  /* (a name breaks at its gaps: "Example / Cleaner", a word that is too long for the tile breaks last) */
+.pl-a { font-size: 11px; color: var(--muted); min-height: 13px; max-width: 100%; overflow-wrap: anywhere; }
 .pl-tile.dose .pl-view .ico { color: var(--accent); }
 .pl-tile.past .pl-view { opacity: .6; }
 .pl-tile.on .pl-view { border-color: var(--accent); background: rgba(var(--accent-rgb), .12); color: var(--text); opacity: 1; }
 .pl-tile.on .pl-n { color: var(--accent); }
-.pl-ed { display: none; grid-template-columns: 22px minmax(0, 1fr) 36px; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); }
+.pl-ed { display: none; grid-template-columns: 22px minmax(0, 1fr) 36px; align-items: center; gap: 8px; width: 100%; padding: 6px 6px 6px 12px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); }
 .pl-ed select { min-height: 40px; padding-block: 6px; }
 .pl-rm { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: var(--r-s); background: rgba(var(--fg-rgb), .07); color: var(--muted); display: grid; place-items: center; }
-.pl-plan.is-editing .pl-track { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.pl-plan.is-editing .pl-view { display: none; }
-.pl-plan.is-editing .pl-ed { display: grid; }
+.pl-wrap.is-editing .pl-track { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.pl-wrap.is-editing .pl-view { display: none; }
+.pl-wrap.is-editing .pl-ed { display: grid; }
 .pl-add { display: none; }
-.pl-plan.is-editing .pl-add { display: block; }
+.pl-wrap.is-editing .pl-add { display: flex; }
 .pl-add[hidden], .pl-addrow[hidden], .pl-add-row[hidden] { display: none !important; }
-.pl-add-btn { width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-m); border: 1px dashed var(--glass-b); background: transparent; color: var(--muted); }
+.pl-add-btn { flex: 1 1 auto; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-m); border: 1px dashed var(--glass-b); background: transparent; color: var(--muted); }
 .pl-loop { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; color: var(--dim); font-size: 12px; }
-.pl-editor { display: none; gap: 12px; }
-.pl-plan.is-editing .pl-editor { display: grid; }
-.pl-editor .vd-group-h { margin-inline: 0; }
-.pl-addrows { display: grid; gap: 8px; }
-.pl-addrow { display: grid; grid-template-columns: minmax(0, 1fr) 96px 84px 36px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); border: 1px solid var(--glass-b); }
-.pl-addrow select { padding-right: 30px; background-position: right 10px center; }
-@media (max-width: 520px) { .pl-addrow { grid-template-columns: minmax(0, 1fr) 84px 36px; } .pl-addrow [data-name] { grid-column: 1 / -1; } }
+/* the additives: one line each (name, amount, unit, remove), the lines between them run through the window like every list */
+.pl-addrows { display: grid; }
+.pl-addrow { display: grid; grid-template-columns: minmax(0, 1fr) 60px 64px 36px; gap: 8px; align-items: center; padding-block: 10px; }
+.pl-addrow + .pl-addrow { border-top: 1px solid var(--glass-b); }
+.pl-addrow:first-child { padding-top: 0; }
+.pl-addrow select { padding-right: 28px; background-position: right 8px center; }
+@media (max-width: 359px) { .pl-addrow { grid-template-columns: minmax(0, 1fr) 64px 36px; } .pl-addrow [data-name] { grid-column: 1 / -1; } }  /* (the narrowest phones: the name has a line of its own) */
 .pl-add-row { width: auto; justify-self: start; }
 .pl-range { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
-.pl-editor .form-bar { justify-content: flex-end; }
 .pl-wait { color: var(--soon); }
 .pl-at { color: var(--dim); font-size: 12px; white-space: nowrap; }
 .wd-slot.locked .wd-rs { display: none; }
@@ -2595,9 +2613,13 @@ form.set-form > .form-bar { display: flex; justify-content: space-between; align
 .page-head .actions .button .lbl, .page-head .actions .button > span, .page-head .actions label.button > span { display: none; }
 .page-head .actions .button .ico { width: 18px; height: 18px; }
 .page-head .actions .button input[type="file"], details.add-card-top > summary.sr { display: none; }
-/* ... except an action that has to say what it does: the Save of the vehicle pass carries its word (a round tick alone looked like "done", not like "save") */
-.page-head .actions .button.primary.labelled { width: auto; height: 40px; padding: 0 18px 0 14px; gap: 8px; font-size: 15px; line-height: 1; justify-content: center; }
-.page-head .actions .button.primary.labelled .lbl { display: inline; }
+/* ... except an action that has to say what it does (the Scan and the Save of the vehicle pass): on a tablet and the web it carries its word (a round tick alone looked like "done", not like "save"), on a phone (below 760 px, where the tab bar is) it is the round icon like every other - the title keeps its room */
+.page-head .actions .button.labelled { width: auto; height: 40px; padding: 0 18px 0 14px; gap: 8px; font-size: 15px; line-height: 1; justify-content: center; }
+.page-head .actions .button.labelled .lbl { display: inline; }
+@media (max-width: 759px) {
+  .page-head .actions .button.labelled { width: 40px; padding: 0; gap: 0; font-size: 0; line-height: 0; }
+  .page-head .actions .button.labelled .lbl { display: none; }
+}
 
 /* Coding: one column on every width (the information has to be read in order); the chosen byte in one row, like in a diagnostic tool: "Byte N" and its bits in ONE row */
 .pm-wrap, .pm-wrap .pm-unit, .pm-grid { grid-template-columns: minmax(0, 1fr) !important; }
@@ -3418,12 +3440,12 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .scan-hit { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent) inset; }
 .scan-hit.scan-unsure { border-color: var(--warn, #f59e0b) !important; box-shadow: 0 0 0 1px var(--warn, #f59e0b) inset; }  /* a reading of a certificate that only one try found */
 
-/* the registration certificate scan in the form of the vehicle pass: the scan row of a fuel receipt, then the button that takes over values that differ and the switch for the next inspection, each over the whole width */
-.vf-scan { margin: 0 0 var(--sp-col); }
-.vf-scan > .hint { margin: 0 0 12px; }
-.vf-scan [hidden] { display: none !important; }  /* (a button or a row hidden by the script: the display of its class must not win) */
-.vf-scan .reg-apply, .vf-scan .reg-insp { grid-column: 1 / -1; }
-.vf-scan .reg-insp .nm-row { border-bottom: 0; padding-bottom: 0; }  /* no line after the last row */
+/* the registration certificate scan of the vehicle pass: a window that opens from the Scan button of the page header - the scan row of a fuel receipt, then the button that takes over values that differ and the switch for the next inspection, each over the whole width */
+.regdlg [hidden] { display: none !important; }  /* (a button or a row hidden by the script: the display of its class must not win) */
+.regdlg .fuel-scan .button { min-height: 44px; }
+.regdlg .reg-apply, .regdlg .reg-insp { grid-column: 1 / -1; }
+.regdlg .reg-insp .nm-row { border-bottom: 0; padding-bottom: 0; }  /* no line after the last row */
+.regdlg .addon-dlg-body > .hint { margin: 0; }
 
 /* ===== Map page: one full-area map; back, search and tools float on it ===== */
 .map-stage { position: relative; height: calc(100dvh - 160px); min-height: 340px; border-radius: var(--r-l); overflow: hidden; border: 1px solid var(--glass-b); background: var(--card2); isolation: isolate; }
@@ -3772,7 +3794,7 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
    A hairline that separates the rows or the parts of a card, a sub-window or a popup runs from the one edge of the window to the other - never only as wide as the
    text. The row reaches out by the padding of its window (--bleed) and pads its content back in, so the text stays where it was. tools/check_ui.py measures every line. */
 .card, dialog.addon-dlg .addon-dlg-body { --bleed: var(--sp-card); }
-:is(.card, .sub-card, dialog.addon-dlg .addon-dlg-body) :is(.nm-row, label.nm-row.sw-row, .about-row, .icon-row, .rg-row, .odo-hrow, .odo-add, .ad-row, .ifc-row, .addon-value, .acct-head, .dlg-more, .za-reset, .vc-facts > div),
+:is(.card, .sub-card, dialog.addon-dlg .addon-dlg-body) :is(.nm-row, label.nm-row.sw-row, .about-row, .icon-row, .rg-row, .odo-hrow, .odo-add, .ad-row, .ifc-row, .addon-value, .acct-head, .dlg-more, .za-reset, .vc-facts > div, .pl-addrow),
 .sub-card .mk-field, .wa-list .mk-field, .sub-card .acct-fields + .form-bar {
   margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed);
 }

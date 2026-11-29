@@ -1,7 +1,8 @@
 /* The plan page of a reminder (docs/integrations.md, "Reminders and plans"): the stops of the round as tiles - tap one to make it the next refuel (the page
    asks first, that is the confirmation of app.js) - and the editor for the stops and the additives. All of it is one normal form: "Save" sends the stops as
    "0,1,0,2" (0 = a plain refuel, 1... = that additive) and the additives as cn1.. / ca1.. / cu1..; the server cleans what it gets.
-   The card: [data-plan] (data-max = the most stops, data-rows-max = the most additives), the stops [data-track], the additives [data-addrows]. */
+   The wrapper: [data-plan] (data-max = the most stops, data-rows-max = the most additives; it gets .is-editing while the plan is made) around the form
+   [data-plan-form] with its three windows - the stops [data-track], the additives [data-addrows], the reminder - and the bar. */
 (function () {
   var root = document.querySelector('[data-plan]');
   if (!root) return;
@@ -77,12 +78,7 @@
   root.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null;
     if (!t) return;
-    if (t.closest('[data-plan-edit]')) {
-      root.classList.add('is-editing');
-      var first = root.querySelector('.pl-addrow:not([hidden]) [data-name]');
-      if (first) first.focus();
-      return;
-    }
+    if (t.closest('[data-plan-edit]')) { root.classList.add('is-editing'); return; }
     if (t.closest('[data-plan-cancel]')) { window.location.assign(window.location.pathname); return; }
     if (t.closest('[data-add-stop]')) {
       if (tiles().length < max) { track.insertBefore(newTile(), addStop); numberTiles(); syncOptions(); }

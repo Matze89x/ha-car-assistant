@@ -1,5 +1,6 @@
-"""The plan page of the additive integration in a real browser (tools/cdp.py): the stops as tiles, tapping one asks before it becomes the next refuel, the
-editor adds a stop and renames an additive and saves them, the question after a refuel is answered on the fuel page, and the page fits every screen.
+"""The plan page of the additive integration in a real browser (tools/cdp.py): the stops as tiles (a long name breaks at its gaps inside the tile), tapping one
+asks before it becomes the next refuel, the (i) in the header opens the window "How it works", the editor is three windows (stops, additives, reminder) that
+add a stop and rename an additive and save them, the question after a refuel is answered on the fuel page, and the page fits every screen.
 Needs Chrome: skipped without it."""
 
 import json
@@ -167,3 +168,51 @@ def test_the_page_fits_the_screen_in_both_modes(plan, width):
         "document.querySelector('[data-add-row]') && !document.querySelector('[data-add-row]').hidden && document.querySelector('[data-add-row]').click()"
     )
     assert _state(b)["over"] <= 0  # nothing sticks out, with the editor open and a third additive row
+
+
+def test_the_info_in_the_header_opens_the_window_how_it_works(plan):
+    b, base, slug = plan
+    _make(base, slug)
+    _open(b, base, slug)
+    assert b.run("!!document.querySelector('.pl-howto')") is False  # (no card of its own any more)
+    assert b.run("document.getElementById('plan-info').open") is False
+    b.run("document.querySelector('.page-head [data-open=\"plan-info\"]').click()")
+    assert b.run("document.getElementById('plan-info').open") is True
+    assert b.run("document.querySelectorAll('#plan-info li').length") == 4
+    b.run("document.querySelector('#plan-info .form-bar [data-close]').click()")
+    assert b.run("document.getElementById('plan-info').open") is False
+
+
+def test_the_other_two_windows_and_the_bar_show_only_while_the_plan_is_made(plan):
+    b, base, slug = plan
+    _make(base, slug)
+    _open(b, base, slug)
+    shown = "JSON.stringify(['.pl-adds', '.pl-rem', '.pl-bar'].map(function (q) { return getComputedStyle(document.querySelector(q)).display !== 'none'; }))"
+    assert json.loads(b.run(shown)) == [False, False, False]
+    b.run("document.querySelector('[data-plan-edit]').click()")
+    assert json.loads(b.run(shown)) == [True, True, True]
+    bar = json.loads(
+        b.run(
+            "JSON.stringify((function () { var r = document.querySelector('.pl-bar').getBoundingClientRect(); var c = document.querySelector('.pl-rem').getBoundingClientRect(); return {right: Math.round(r.right), card: Math.round(c.right), save: Math.round(document.querySelector('.pl-bar .primary').getBoundingClientRect().right)}; })())"
+        )
+    )
+    assert abs(bar["save"] - bar["card"]) <= 2  # the buttons end at the right edge of the windows
+
+
+@pytest.mark.parametrize("width", [320, 390, 760])
+def test_a_long_name_breaks_at_its_gaps_inside_the_tile(plan, width):
+    b, base, slug = plan
+    _make(base, slug)
+    _open(b, base, slug, width=width)
+    got = json.loads(
+        b.run(
+            """JSON.stringify([].map.call(document.querySelectorAll('[data-track] .pl-tile .pl-view'), function (v) {
+  var r = v.getBoundingClientRect(), l = v.querySelector('.pl-l'), q = l.getBoundingClientRect();
+  return {t: l.textContent.trim(), inside: q.left >= r.left - 1 && q.right <= r.right + 1 && l.scrollWidth <= l.clientWidth + 1, h: Math.round(r.height)};
+}))"""
+        )
+    )
+    assert all(x["inside"] for x in got), got  # nothing runs out of its tile
+    assert (
+        len({x["h"] for x in got if x["t"] in ("Clean", "Example Cleaner")}) == 1 or width < 400
+    )  # (the tiles of one row are as high as the highest)

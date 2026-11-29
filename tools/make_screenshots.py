@@ -750,13 +750,19 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             sheet.write_bytes(practice_registration.for_docs(sample.data))
             b.open(f"{base}/vehicles/new", 1200, 2700, 1, settle=1.0)  # (tall: the picture reaches below the hero and the restore box of the page)
             b.run(upload_script('[data-reg-file="file"]', sample.data, "certificate.jpg", "image/jpeg"))
-            b.wait_for(note % "[data-reg-note]")
+            b.wait_for(note % "[data-reg-note]")  # (the window opened by itself when the reading was over)
             time.sleep(0.8)
             x, y, w, h = b.run(
-                "(function(){var c=document.querySelector('.vf-scan').getBoundingClientRect(),g=document.querySelector('input[name=vin]').closest('label').getBoundingClientRect();"
+                "(function(){var r=document.getElementById('regdlg').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
+            )
+            b.shot(out_root / lang / "registration-window.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)  # the window with its answer
+            b.run("document.querySelector('#regdlg .form-bar [data-close]').click()")
+            time.sleep(0.8)
+            x, y, w, h = b.run(
+                "(function(){var c=document.querySelector('.vform').getBoundingClientRect(),g=document.querySelector('input[name=vin]').closest('label').getBoundingClientRect();"
                 "return [c.left+scrollX,c.top+scrollY,c.width,g.bottom-c.top];})()"
             )
-            b.shot(out_root / lang / "registration-scan.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 30), scale=1)  # (down to the VIN with its hint)
+            b.shot(out_root / lang / "registration-scan.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 30), scale=1)  # the form behind it: the marked fields (down to the VIN with its hint)
             print(lang, "registration-scan", flush=True)
         if not only or "coding" in only:
             # the Coding page: the first control unit is opened and its first changed byte chosen (the window ends right below the list of the changes)
@@ -778,10 +784,22 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             b.wait_for("document.querySelector('[data-plan]')", seconds=15)
             time.sleep(0.5)
             b.shot(out_root / lang / "additive-plan.png")
-            b.open(f"{base}/v/{DIESEL}/m/additive", 1200, 1780, 1, settle=1.0)
+            b.run("document.querySelector('.page-head [data-open=\"plan-info\"]').click()")  # the (i) at the top right: the window "How it works"
+            time.sleep(0.6)
+            x, y, w, h = b.run(
+                "(function(){var r=document.getElementById('plan-info').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
+            )
+            b.shot(out_root / lang / "additive-plan-info.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
+            b.open(f"{base}/v/{DIESEL}/m/additive", 1200, 1600, 1, settle=1.0)
             b.run("document.querySelector('[data-plan-edit]').click()")
             time.sleep(0.6)
             b.shot(out_root / lang / "additive-plan-edit.png")
+            b.open(f"{base}/v/{DIESEL}", 1200, 1300, 1, settle=1.0)  # the widget on Home: it stands first and shows the open question
+            time.sleep(0.8)
+            x, y, w, h = b.run(
+                "(function(){var r=document.querySelector('[data-k=\"x-additive-additive\"]').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
+            )
+            b.shot(out_root / lang / "additive-widget.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
             print(lang, "additive-plan", flush=True)
         if not only or "update-window" in only:
             update_window(b, base, out_root / lang / "update-window.png")

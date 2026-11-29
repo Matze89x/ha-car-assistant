@@ -32,12 +32,15 @@ def describe(item: summary.Attention, lang: str) -> str:
     return f"{item.title}: {', '.join(parts)}" if parts else item.title
 
 
-def _recently_sent(conn: sqlite3.Connection, key: str, now: datetime) -> bool:
+ONCE_DAYS = 3650  # a message that is told once (the key names the occasion): "recently" lasts, for all practical purposes, for ever
+
+
+def _recently_sent(conn: sqlite3.Connection, key: str, now: datetime, days: int = REPEAT_DAYS) -> bool:
     row = conn.execute("SELECT last_sent FROM notify_state WHERE key = ?", (key,)).fetchone()
     if not row:
         return False
     try:
-        return now - datetime.fromisoformat(row["last_sent"]) < timedelta(days=REPEAT_DAYS)
+        return now - datetime.fromisoformat(row["last_sent"]) < timedelta(days=days)
     except ValueError:
         return False
 
@@ -46,6 +49,7 @@ EVENTS = (
     "maint_due",
     "appointment",
     "reminder",
+    "plan",
     "car_message",
     "open_closure",
     "low_energy",
@@ -129,8 +133,11 @@ def offered_events(conn: sqlite3.Connection, vehicle) -> set[str]:
         or conn.execute("SELECT 1 FROM vehicle_track WHERE vehicle_id = ? LIMIT 1", (vid,)).fetchone()
     ):
         out.add("trip_end")
-    if reminders.running(conn, vid):
+    rules = reminders.running(conn, vid)
+    if any(not r.get("editable") for r in rules):
         out.add("reminder")
+    if any(r.get("editable") for r in rules):
+        out.add("plan")  # a plan you make yourself (the additive plan) has a message of its own, with its own range
     return out
 
 
@@ -138,7 +145,7 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
     """What the person gets, for the settings page: the choice for ``default`` (new cars), every car of the installation with its events and its
     low tank / battery threshold, and the general events. Cars come and go by themselves: a new car starts with the choice for new cars, a removed
     one disappears. Distances are given in the units of the system."""
-    row = conn.execute("SELECT events, general, energy_pct, energy_km FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
+    row = conn.execute("SELECT events, general, energy_pct, energy_km, plan_km FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
     default = set(_events_of(row["events"])) if row else set()
 
     def shown(km):
@@ -148,19 +155,25 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
     cars = []
     for v in conn.execute("SELECT * FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall():
         own = conn.execute(
-            "SELECT events, energy_pct, energy_km FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?", (user_id, v["id"])
+            "SELECT events, energy_pct, energy_km, plan_km FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?",
+            (user_id, v["id"]),
         ).fetchone()
         base = own if own else row
         lv = energy.levels(v)
+        offered = offered_events(conn, v)
         cars.append(
             {
                 "id": v["id"],
                 "name": v["name"],
                 "events": set(_events_of(own["events"])) if own else set(default),
-                "offered": offered_events(conn, v),
+                "offered": offered,
                 **_energy_choice(base["energy_pct"] if base else None, base["energy_km"] if base else None, shown),
                 "pct_ph": lv["warn_pct"],  # what an empty field means: the yellow level of the car
                 "km_ph": shown(lv["warn_km"]) or "",
+                "plan_km": shown(base["plan_km"]) if base and base["plan_km"] is not None else None,
+                "plan_km_ph": shown(_plan_range(conn, v["id"]))
+                if "plan" in offered
+                else "",  # what an empty field means: the range the plan shows under
             }
         )
     return {
@@ -171,7 +184,28 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
         "energy_pct": default_choice["energy_pct"],
         "energy_km": default_choice["energy_km"],
         "pct_ph": energy.DEFAULT_WARN_PCT,
+        "plan_km": shown(row["plan_km"]) if row and row["plan_km"] is not None else None,
     }
+
+
+def _plan_range(conn: sqlite3.Connection, vehicle_id: int) -> float | None:
+    """The range (km) the refuel plan of this car shows under; None when it has no plan you make yourself."""
+    from . import reminders
+
+    for r in reminders.status(conn, vehicle_id):
+        plan = r.get("plan")
+        if plan and plan.get("editable"):
+            return plan["range_km"]
+    return None
+
+
+def plan_threshold(conn: sqlite3.Connection, user_id: int, vehicle) -> int | None:
+    """The range (km) under which one person wants the message of a refuel plan: their own value for this car, else the choice for new cars. None = the
+    range the plan itself shows under; 0 = as soon as the additive is next, whatever the range."""
+    row = conn.execute("SELECT plan_km FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?", (user_id, vehicle["id"])).fetchone()
+    if row is None:  # a car that came later: the choice for new cars
+        row = conn.execute("SELECT plan_km FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
+    return row["plan_km"] if row and row["plan_km"] is not None else None
 
 
 def _energy_choice(pct, km, shown) -> dict:
@@ -204,6 +238,15 @@ def _energy_form(form, key: str) -> tuple[int | None, int | None]:
     return pct, 0
 
 
+PLAN_KM_MAX = 5000
+
+
+def _plan_form(form, key: str) -> int | None:
+    """The range of the form for the message of a refuel plan (``pk_<key>``, in the units shown): empty = the range of the plan itself (NULL), 0 = as soon as
+    the additive is next, else that range in km."""
+    return _threshold(form.get(f"pk_{key}"), PLAN_KM_MAX, units.of().from_d)
+
+
 def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
     """The whole matrix from one form: ``ev_new`` (the choice for new cars), ``ev_<car id>`` per car, ``gen`` (general events), and the low tank /
     battery threshold per car (``em_`` / ``ep_`` / ``ek_<car id>``, ``new`` for new cars; see ``_energy_form``) - only when the form carries them."""
@@ -213,6 +256,8 @@ def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
     conn.execute("UPDATE user_notify SET events = ?, general = ? WHERE user_id = ?", (json.dumps(default), json.dumps(general), user_id))
     if "em_new" in form or "ep_new" in form or "ek_new" in form:
         conn.execute("UPDATE user_notify SET energy_pct = ?, energy_km = ? WHERE user_id = ?", (*_energy_form(form, "new"), user_id))
+    if "pk_new" in form:
+        conn.execute("UPDATE user_notify SET plan_km = ? WHERE user_id = ?", (_plan_form(form, "new"), user_id))
     for v in conn.execute("SELECT id FROM vehicles WHERE archived = 0").fetchall():
         chosen = [e for e in EVENTS if e in form.getlist(f"ev_{v['id']}")]
         conn.execute(
@@ -224,6 +269,11 @@ def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
             conn.execute(
                 "UPDATE user_notify_vehicle SET energy_pct = ?, energy_km = ? WHERE user_id = ? AND vehicle_id = ?",
                 (*_energy_form(form, str(v["id"])), user_id, v["id"]),
+            )
+        if f"pk_{v['id']}" in form:
+            conn.execute(
+                "UPDATE user_notify_vehicle SET plan_km = ? WHERE user_id = ? AND vehicle_id = ?",
+                (_plan_form(form, str(v["id"])), user_id, v["id"]),
             )
 
 
@@ -275,10 +325,10 @@ def link_for(vehicle, pages: set[str]) -> str:
 
 
 def _lines_for(
-    conn: sqlite3.Connection, vehicle, events: set[str], now: datetime, user_key: str, t
+    conn: sqlite3.Connection, vehicle, events: set[str], now: datetime, user_key: str, t, user_id: int | None = None
 ) -> tuple[list[str], list[str], set[str]]:
     """The lines one user gets for one vehicle (only what they asked for and was not told in the last days), the keys to remember
-    and the pages the lines are about."""
+    and the pages the lines are about. ``user_id`` is the person (their own range for a refuel plan); the sensor of Home Assistant has none."""
     from . import reminders
 
     lines, keys, pages = [], [], set()
@@ -293,11 +343,42 @@ def _lines_for(
             pages.add(PAGE_OF[event])
     if "reminder" in events:
         for r in reminders.status(conn, vid):
+            if r["mode"] == "plan" and r["plan"]["editable"]:
+                continue  # a plan you make yourself has its own message (below)
             key = f"{user_key}:rem:{vid}:{r['key']}"
             if r["due"] and not _recently_sent(conn, key, now):
                 keys.append(key)
                 lines.append(f"{r['title']}: {r['text_due'] or t('rem.due')}")
                 pages.add("")
+    if "plan" in events:
+        for r in reminders.status(conn, vid):
+            plan = r.get("plan")
+            if not plan or not plan["editable"] or not plan["on"]:
+                continue
+            if plan["ask"]:  # *was it added?* is awaited: asked again every few days, until the person has answered
+                asked = plan["ask"]
+                key = f"{user_key}:plan:{vid}:{r['key']}:ask:{asked.get('fuel_id') or asked.get('at') or asked['date']}"
+                if not _recently_sent(conn, key, now):
+                    keys.append(key)
+                    lines.append(t("plan.ask_title", name=r["title"]))
+                    pages.add(f"/m/{r['addon_id']}")
+            elif plan["next"][
+                "dose"
+            ]:  # an additive is next: told ONCE for this refuel, when the range falls under the person's value (empty = the plan's own)
+                own = plan_threshold(conn, user_id, vehicle) if user_id is not None else None
+                limit = plan["range_km"] if own is None else own
+                reach = plan["range_now"]
+                if limit and reach is not None and reach >= limit:
+                    continue  # (no limit, or no range reading: it is told as soon as the additive is next)
+                last = plan["last"] or {}
+                key = f"{user_key}:plan:{vid}:{r['key']}:ready:{plan['current']}:{last.get('fuel_id') or last.get('at') or ''}"
+                if not _recently_sent(conn, key, now, ONCE_DAYS):
+                    keys.append(key)
+                    text = f"{r['title']}: {t('plan.ready')}"
+                    if reach is not None:
+                        text += f" ({t('plan.range_now', n=round(units.of().d(reach)), u=units.of().dist_unit)})"
+                    lines.append(text)
+                    pages.add(f"/m/{r['addon_id']}")
     live = status.rows(conn, vid)
     if "car_message" in events:
         for m in status.car_messages(live, t):
@@ -612,7 +693,7 @@ def _check_users(conn: sqlite3.Connection, now: datetime | None, only: set[str] 
                 wanted &= only
             if not wanted:
                 continue
-            lines, keys, pages = _lines_for(conn, vehicle, wanted, now, f"u{row['user_id']}", t)
+            lines, keys, pages = _lines_for(conn, vehicle, wanted, now, f"u{row['user_id']}", t, row["user_id"])
             if not lines:
                 continue
             ok, error = _deliver(

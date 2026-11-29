@@ -98,6 +98,9 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_68.sql").read_text(
         encoding="utf-8"
     ),  # a wallbox: the energy it counted for a charge, the power curve of a charge
+    (SCHEMA_DIR / "migrations_69.sql").read_text(
+        encoding="utf-8"
+    ),  # the message of a refuel plan: the range under which a person wants to be told, per person and car
 ]
 
 

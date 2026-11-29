@@ -1,15 +1,35 @@
-{% from "_macros.html" import widget with context %}
+{% from "_macros.html" import widget, icon with context %}
 {% set rs = (reminders|selectattr('key', 'equalto', w.ref)|first) if reminders is defined else none %}
-{% if rs %}
+{% if rs and rs.mode == 'plan' and rs.plan.editable %}
+{# A plan you make yourself (docs/integrations.md, "Reminders and plans"): the widget shows only while there is something to say - the question *was it added?*, an
+   additive to have ready, or (range low) nothing to add - and then it stands out. Otherwise it waits out of sight; while the layout of Home is edited it is
+   there as a dashed place, so it can be moved like every widget (data-wd-idle, vehicle.html). #}
+{% set pl = rs.plan %}
+{% if pl.show and pl.ask %}
+{% call widget(rs.icon, 'c4', w.label, none, w.size, 'wd-plan ask') %}
+  <div class="wd-v">{{ _('plan.ask_title', name=rs.title) }}</div>
+  <small class="wd-s">{{ _('plan.ask_text', date=fdate(pl.ask.date)) }}</small>
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="inline wd-ask"><input type="hidden" name="back" value="home">
+    <button class="primary" name="answer" value="yes">{{ icon('check', 18) }}<span>{{ _('plan.w_yes') }}</span></button><button name="answer" value="no">{{ icon('close', 18) }}<span>{{ _('plan.w_no') }}</span></button></form>
+{% endcall %}
+{% elif pl.show %}
+{% call widget(rs.icon, 'c4', w.label, '/m/' ~ rs.addon_id, w.size, 'wd-plan' ~ ('' if pl.next.dose else ' calm')) %}
+  <div class="wd-v">{{ _('plan.w_next', name=rs.title) if pl.next.dose else _('plan.w_clean') }}</div>
+  <small class="wd-s">{% if pl.next.dose %}{{ _('plan.ready') }}{% endif %}{% if pl.range_now is not none %}{{ ' · ' if pl.next.dose }}{{ _('plan.range_now', n=fnum(units.d(pl.range_now)), u=units.dist_unit) }}{% endif %}</small>
+{% endcall %}
+{% else %}
+<section class="wd {{ w.size }} wd-idle" data-wd-idle>
+  <div class="wd-h"><span class="mi-ic c4">{{ icon(rs.icon, 17) }}</span><span class="wd-t">{{ w.label }}</span></div>
+  <div class="wd-b"><small class="wd-s">{{ _('plan.w_idle') }}</small></div>
+</section>
+{% endif %}
+{% elif rs %}
 {% call widget(rs.icon, 'c4', w.label, none, w.size, 'st-soon' if rs.due else 'st-ok') %}
   {% if rs.mode == 'plan' and rs.plan.ask %}
-  {# a plan that asks: *was it added?* - answered right here (docs/integrations.md, "Reminders and plans") #}
+  {# a plan that asks: *was it added?* - answered right here #}
   <div class="wd-v">{{ _('plan.ask_title', name=rs.title) }}</div>
   <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="inline wd-ask"><input type="hidden" name="back" value="home">
     <button class="small primary" name="answer" value="yes">{{ icon('check', 16) }} {{ _('plan.w_yes') }}</button><button class="small" name="answer" value="no">{{ icon('close', 16) }} {{ _('plan.w_no') }}</button></form>
-  {% elif rs.mode == 'plan' and rs.plan.editable %}
-  <div class="wd-v">{{ _('plan.w_next', name=rs.title) if rs.plan.next.dose else _('plan.w_clean') }}</div>
-  <a class="small button{{ ' primary' if rs.due }}" href="{{ base }}/v/{{ v.slug }}/m/{{ rs.addon_id }}">{{ icon('chevron-right', 16) }} {{ _('plan.stops') }}</a>
   {% else %}
   <div class="wd-v">{{ (rs.text_due or _('rem.due')) if rs.due else (_('rem.left_km', n=fnum(units.d(rs.left)), u=units.dist_unit) if rs.mode == 'km' and rs.left is not none else (_('rem.left_refuels', n=fnum(rs.left)) if rs.mode == 'refuels' else '–')) }}</div>
   <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/done" class="inline"><input type="hidden" name="back" value="home"><button class="small {{ 'primary' if rs.due }}">{{ icon('check', 16) }} {{ _('rem.done') }}</button></form>

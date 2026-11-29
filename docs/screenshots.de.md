@@ -36,9 +36,11 @@ Tippe auf den Kilometerstand im Dashboard: Er dreht sich zu einem Eingabefeld um
 
 ## Das Fahrzeugformular: ein Fahrzeugschein gelesen
 
-*Fahrzeugdaten → Stift* (und beim Anlegen eines Autos): Die Karte *Fahrzeugschein scannen* liest ein Foto oder PDF des Fahrzeugscheins auf deinem eigenen Server. Nur die Felder, die noch leer sind, werden ausgefüllt und markiert - was schon eingetragen ist, bleibt; ein gelber Rahmen heißt, dass die Lesung nicht sicher war. Die nächste HU wird als Termin angeboten. Gespeichert wird erst mit *Speichern*. Der Fahrzeugschein auf dem Foto ist ausgedacht.
+*Fahrzeugdaten → Stift* (und beim Anlegen eines Autos): Der Knopf *Scannen* im Kopf öffnet das Fenster *Fahrzeugschein scannen*, das ein Foto oder PDF des Fahrzeugscheins auf deinem eigenen Server liest. Nur die Felder, die noch leer sind, werden ausgefüllt und markiert - was schon eingetragen ist, bleibt; ein gelber Rahmen heißt, dass die Lesung nicht sicher war. Die nächste HU wird als Termin angeboten. Gespeichert wird erst mit *Speichern*. Der Fahrzeugschein auf dem Foto ist ausgedacht.
 
 ![Ein Fahrzeugschein gelesen: die Karte und die markierten Felder des Formulars](screenshots/de/registration-scan.png)
+
+![Das Scan-Fenster mit seiner Antwort](screenshots/de/registration-window.png)
 
 ## Tankungen aus einer anderen App importieren
 
@@ -152,11 +154,15 @@ Alles zum Auto in Gruppen, die FIN mit Kopierknopf und die Ausstattung.
 
 ## Additiv-Plan: dein eigener Plan für Kraftstoff-Additive
 
-*Weiteres → Additive* (die Integration *Additive*): ein kurzes *So funktioniert es*, die Frage *Wurde es eingefüllt?* nach einer Tankung, bei der ein Additiv geplant war, die Stopps der Runde als Kacheln (die nächste umrandet, ein Tipp macht eine andere zur nächsten Tankung – die Seite fragt vorher) und der Verlauf mit Datum, Kilometerstand und *eingefüllt / nicht eingefüllt*. *Plan bearbeiten* macht aus den Kacheln Zeilen: was bei jedem Stopp geschieht, bis zu vier Additive mit Name und Menge in ml oder l, die Erinnerung und die Reichweite, unter der die Startseite sagt, was die nächste Tankung braucht. Die Namen in den Bildern sind ausgedacht.
+*Weiteres → Additive* (die Integration *Additive*): das *(i)* oben rechts (es öffnet *So funktioniert es* in einem Fenster), die Frage *Wurde es eingefüllt?* nach einer Tankung, bei der ein Additiv geplant war, die Stopps der Runde als Kacheln (die nächste umrandet, ein Tipp macht eine andere zur nächsten Tankung – die Seite fragt vorher) und der Verlauf mit Datum, Kilometerstand und *eingefüllt / nicht eingefüllt*. *Plan bearbeiten* macht aus den Kacheln Zeilen und zeigt die Fenster *Additive* (je eine Zeile: Name, Menge in ml oder l) und *Erinnerung* (die Reichweite, unter der das Widget auf der Startseite sagt, was die nächste Tankung braucht, und der Weg zur Meldung). Die Namen in den Bildern sind ausgedacht.
 
 ![Der Additiv-Plan: die Frage, die Stopps als Kacheln, der Verlauf](screenshots/de/additive-plan.png)
 
 ![Der Additiv-Plan beim Bearbeiten: die Stopps als Zeilen, die Additive, die Erinnerung](screenshots/de/additive-plan-edit.png)
+
+![Das Fenster So funktioniert es, geöffnet mit dem (i)](screenshots/de/additive-plan-info.png)
+
+![Das Widget auf der Startseite mit der offenen Frage](screenshots/de/additive-widget.png)
 
 ## Erster Start: Was braucht dieses Auto?
 

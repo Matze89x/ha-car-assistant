@@ -1,6 +1,7 @@
-"""The scan card of the vehicle pass in a real browser: a made-up certificate (tools/practice_registration.py) fills the EMPTY fields of a new car and marks them,
-a car that already has its values keeps every one of them (what differs is only named, and one button takes it over), a picture of something else changes
-nothing. Needs Chrome and Tesseract: skipped without them."""
+"""The scan window of the vehicle pass in a real browser (it opens from the Scan button of the page header): a made-up certificate
+(tools/practice_registration.py) fills the EMPTY fields of a new car and marks them, a car that already has its values keeps every one of them (what differs
+is only named, and one button takes it over), a picture of something else changes nothing; the header buttons are round icons on a phone and carry their
+words on a tablet. Needs Chrome and Tesseract: skipped without them."""
 
 import io
 import json
@@ -84,6 +85,9 @@ def test_a_new_car_is_filled_in_marked_and_nothing_else_is_touched(card):
     assert got["insp"] is not None and "06/2027" in got["insp"]["text"] and got["insp"]["value"] == "2027-06"
     assert got["tone"].split()[-1] in ("ok", "warn") and "Filled in from the certificate" in got["note"]
     assert not got["apply"]
+    assert (
+        b.run("document.getElementById('regdlg').open") is True
+    )  # the window opened by itself when the reading was over: the answer is not missed
     # the person changes a field: its mark goes
     b.run(
         "(function(){var e=document.getElementById('vform').elements['make'];e.value='Other';e.dispatchEvent(new Event('input',{bubbles:true}));})()"
@@ -123,17 +127,58 @@ def test_a_picture_of_something_else_changes_nothing(card):
     assert got["values"]["plate"] == "" and got["insp"] is None
 
 
+HEAD = """JSON.stringify((function () {
+  var out = {buttons: []}, h = document.querySelector('.page-head h1 span');
+  [].forEach.call(document.querySelectorAll('.page-head .actions .button.labelled'), function (b) {
+    var l = b.querySelector('.lbl'), r = b.getBoundingClientRect();
+    out.buttons.push({w: Math.round(r.width), h: Math.round(r.height), word: !!l && getComputedStyle(l).display !== 'none', name: b.getAttribute('aria-label')});
+  });
+  out.cut = h.scrollWidth > h.clientWidth + 1;
+  out.over = document.documentElement.scrollWidth - innerWidth;
+  return out;
+})())"""
+
+
+def test_the_header_buttons_are_round_icons_on_a_phone_and_carry_their_words_on_a_tablet(card):
+    b, base, slug, _sample = card
+    b.open(f"{base}/v/{slug}/edit?mode=form", 390, 900, 1, settle=1.0)
+    phone = json.loads(b.run(HEAD))
+    assert [(x["w"], x["h"], x["word"]) for x in phone["buttons"]] == [
+        (40, 40, False),
+        (40, 40, False),
+    ]  # the Scan and the Save: icons only
+    assert all(x["name"] for x in phone["buttons"])  # (the name stays for a screen reader)
+    assert (
+        phone["over"] <= 0
+    )  # nothing sticks out (the longest English title may end in an ellipsis on the narrowest phones - it never pushes the buttons out)
+    b.open(f"{base}/v/{slug}/edit?mode=form", 900, 900, 1, settle=1.0)
+    tablet = json.loads(b.run(HEAD))
+    assert [x["word"] for x in tablet["buttons"]] == [True, True] and all(x["w"] > 80 and x["h"] == 40 for x in tablet["buttons"])
+    assert not tablet["cut"]
+
+
+def test_the_scan_button_opens_the_window_and_the_close_button_shuts_it(card):
+    b, base, slug, _sample = card
+    b.open(f"{base}/v/{slug}/edit?mode=form", 390, 900, 1, settle=1.0)
+    assert b.run("document.getElementById('regdlg').open") is False
+    b.run("document.querySelector('[data-open=\"regdlg\"]').click()")
+    assert b.run("document.getElementById('regdlg').open") is True
+    assert b.run("document.querySelectorAll('#regdlg [data-reg-btn]').length") == 2  # Scan and Load file
+    b.run("document.querySelector('#regdlg .form-bar [data-close]').click()")
+    assert b.run("document.getElementById('regdlg').open") is False
+
+
 @pytest.mark.parametrize("width", [320, 390, 1200])
-def test_the_card_fits_the_screen_at_every_width(card, width):
+def test_the_window_fits_the_screen_at_every_width(card, width):
     b, base, slug, sample = card
     b.open(f"{base}/v/{slug}/edit?mode=form", width, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
-    _scan(b, sample.data)  # the longest note and the button of the differing values are on show
+    _scan(b, sample.data)  # the longest note and the button of the differing values are on show (the window opened by itself)
     box = json.loads(
         b.run(
             """JSON.stringify((function () {
-  var c = document.querySelector('.vf-scan').getBoundingClientRect(), out = {card: [c.left, c.right], over: document.documentElement.scrollWidth - innerWidth, outside: []};
-  Array.prototype.forEach.call(document.querySelectorAll('.vf-scan *'), function (e) {
+  var c = document.getElementById('regdlg').getBoundingClientRect(), out = {card: [c.left, c.right], over: document.documentElement.scrollWidth - innerWidth, outside: []};
+  Array.prototype.forEach.call(document.querySelectorAll('#regdlg *'), function (e) {
     var r = e.getBoundingClientRect();
     if (r.width && !e.hidden && (r.left < c.left - 1 || r.right > c.right + 1)) out.outside.push(e.className || e.tagName);
   });
@@ -142,4 +187,4 @@ def test_the_card_fits_the_screen_at_every_width(card, width):
         )
     )
     assert box["over"] <= 0, box  # no sideways scrolling
-    assert box["outside"] == [], box  # nothing sticks out of the card
+    assert box["outside"] == [], box  # nothing sticks out of the window
