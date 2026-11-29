@@ -420,7 +420,7 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
 .wd-h .mi-ic { flex-shrink: 0; }
 .wd-t { flex: 1; min-width: 0; font: 600 11px 'Space Grotesk', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
 .wd-b { display: flex; flex-direction: column; min-width: 0; }
-.wd-v { font: 700 21px/1.2 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.01em; overflow-wrap: anywhere; hyphens: auto; }  /* a long word breaks at a syllable first (lang is set), anywhere only as the last resort */
+.wd-v { font: 700 21px/1.2 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.01em; overflow-wrap: break-word; hyphens: manual; }  /* a line breaks at a gap only; a word breaks inside only when it is wider than the tile itself (owner, 2026-11-29: never "Clea-/ner") */
 .wd-v.wd-fixed { overflow-wrap: normal; hyphens: manual; text-wrap: balance; }  /* a fixed short status ("All good") never breaks inside a word: it wraps at the gap only ("Alles in / Ordnung"); only a long title keeps the syllable breaks */
 .wd-v small { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .wd-s { color: var(--muted); }
@@ -448,7 +448,7 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
    to add, and waits out of sight otherwise - while the layout of Home is edited it is a dashed place, so it can be moved like every widget (docs/integrations.md) */
 .wd.wd-plan { border-color: rgba(var(--accent-rgb), .55); background: linear-gradient(180deg, rgba(var(--accent-rgb), .12), rgba(var(--accent-rgb), .04)); }
 .wd.wd-plan.calm { border-color: var(--glass-b); background: var(--glass); }
-.wd-plan .wd-v { font-size: 20px; hyphens: manual; overflow-wrap: break-word; text-wrap: balance; }  /* (the name of an additive breaks at its gaps, never in the middle of a word) */
+.wd-plan .wd-v { font-size: 20px; text-wrap: balance; }
 .wd-plan .wd-s { font-size: 13px; }
 .wd-plan .wd-ask { display: flex; gap: 10px; margin: 6px 0 0; }
 .wd-plan .wd-ask button { flex: 1 1 0; min-width: 0; }
