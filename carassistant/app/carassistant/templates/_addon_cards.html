@@ -59,7 +59,7 @@
     </div></div>
 
       {% endif %}
-  {{ del_form('adel-' ~ a.id, base ~ '/v/' ~ v.slug ~ '/integrations/' ~ a.id ~ '/delete', 'addon.confirm_delete') }}
+  {{ del_form('adel-' ~ a.id, base ~ '/v/' ~ v.slug ~ '/integrations/' ~ a.id ~ '/delete', message=_('addon.confirm_uninstall' if a.kind == 'plugin' else 'addon.confirm_uninstall_int', name=a.m.name), title=_('addon.confirm_uninstall_title', name=a.m.name), ok=_('addon.uninstall')) }}
 </section>
 {% if can_update %}
 <dialog id="upd-{{ a.id }}" class="vsw addon-dlg upd-dlg" aria-labelledby="upd-t-{{ a.id }}">

@@ -38,6 +38,8 @@ SCENES = (
     "connections-map",
     "coding",
     "additive-plan",
+    "appointments-calendar",
+    "plugin-settings",
     "update-window",
     "wallbox",
     "mobile-wallbox",
@@ -801,6 +803,53 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             )
             b.shot(out_root / lang / "additive-widget.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
             print(lang, "additive-plan", flush=True)
+        if not only or "appointments-calendar" in only:
+            # the calendar of the appointments: the month of the next open appointment with its day chosen (the appointments of the day and the button that adds one)
+            from datetime import date as _date
+
+            from carassistant import db
+
+            with db.tx() as conn:
+                vid = conn.execute("SELECT id FROM vehicles WHERE slug = ?", (DIESEL,)).fetchone()[0]
+                row = conn.execute(
+                    "SELECT due_date FROM appointments WHERE vehicle_id = ? AND done = 0 AND month_only = 0 AND due_date >= ? ORDER BY due_date LIMIT 1",
+                    (vid, _date.today().isoformat()),
+                ).fetchone()
+            day = row[0] if row else _date.today().isoformat()
+            b.open(f"{base}/v/{DIESEL}/e/appointments?month={day[:7]}&day={day}", 1200, 1500, 1, settle=1.0)
+            x, y, w, h = b.run(
+                "(function(){var r=document.querySelector('.cal').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
+            )
+            b.shot(out_root / lang / "appointments-calendar.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
+            print(lang, "appointments-calendar", flush=True)
+        if not only or "plugin-settings" in only:
+            # the settings page of a plugin (the demo connector): the log card with the log on for three days, the uninstall card and the question it asks
+            import json as _json
+
+            from carassistant import addons, connectors, db
+
+            manifest = _json.loads(
+                (ROOT / "carassistant" / "app" / "carassistant" / "stdsource" / "plugins" / "demo-connector" / "plugin.json").read_text(encoding="utf-8")
+            )
+            with db.tx() as conn:
+                vid = conn.execute("SELECT id FROM vehicles WHERE slug = ?", (DIESEL,)).fetchone()[0]
+                source = conn.execute("SELECT id FROM sources ORDER BY id LIMIT 1").fetchone()[0]
+                pk = addons.add(conn, vid, addons.parse_package(_json.dumps(manifest).encode()), source, "0" * 64)
+                conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+                connectors.set_plugin_debug(conn, vid, manifest["id"], True, 3)
+            b.open(f"{base}/v/{DIESEL}/integrations/{pk}/settings", 1200, 1700, 1, settle=1.0)
+            for card, name in ((".addon-log-set", "plugin-log.png"), (".addon-danger", "plugin-uninstall.png")):
+                x, y, w, h = b.run(
+                    "(function(){var r=document.querySelector('%s').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()" % card
+                )
+                b.shot(out_root / lang / name, clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
+            b.run("document.querySelector('.addon-danger button.danger').click()")
+            time.sleep(0.8)
+            x, y, w, h = b.run(
+                "(function(){var r=document.querySelector('#cdlg .cdlg-card').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
+            )
+            b.shot(out_root / lang / "plugin-uninstall-dialog.png", clip=(max(0, x - 14), max(0, y - 14), w + 28, h + 28), scale=1)
+            print(lang, "plugin-settings", flush=True)
         if not only or "update-window" in only:
             update_window(b, base, out_root / lang / "update-window.png")
             print(lang, "update-window", flush=True)

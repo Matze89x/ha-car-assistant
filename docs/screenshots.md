@@ -108,6 +108,10 @@ Jobs with interval, progress and *Reset*; appointments with their countdown.
 
 ![Appointments](screenshots/en/appointments.png)
 
+The calendar above the list: a month as a grid of days (Monday first, today ringed), the appointments as coloured dots on a phone and with their names on a wide screen, the ones that name only the month as chips above the grid; a tap on a day shows its appointments, and *Add appointment* opens the form with that day.
+
+![The calendar of the appointments with a day chosen](screenshots/en/appointments-calendar.png)
+
 ## Parts, tyres and documents
 
 ![Parts](screenshots/en/parts.png)
@@ -152,9 +156,19 @@ Everything about the car in groups, the VIN with a copy button and the equipment
 
 ![The Coding page: a changed byte open as eight bits](screenshots/en/coding.png)
 
+## Plugin settings: the log and uninstalling
+
+The settings page of a plugin ends with two cards. **Log:** *Show the log* is the button at the top right; *Note more in the log* is the switch, and the days (1, 3 or 7) stand under it in the same block - they wait there while the switch is off and go with it when it is turned on. **Uninstall** is a danger zone: a red edge, what is lost said plainly, and a question that names the plugin before anything is removed.
+
+![The log card of a plugin: the button that shows the log, the switch with its days](screenshots/en/plugin-log.png)
+
+![The uninstall card](screenshots/en/plugin-uninstall.png)
+
+![The question before a plugin is removed](screenshots/en/plugin-uninstall-dialog.png)
+
 ## Additive plan: your own plan for fuel additives
 
-*More → Additive* (the integration *Additive*): the *(i)* at the top right (it opens *How it works* in a window), the question *Was it added?* after a refuel at which an additive was planned, the stops of the round as tiles (the next one outlined, a tap makes another one the next refuel - the page asks first) and the history with the date, the odometer and *added / not added*. The three windows *Additives* (one line each: name, amount in ml or l), *Refuel stops* and *Reminder* each have their own *Edit* and *Save* (here all three are open) - (the range under which the widget on Home tells you what the next refuel needs, and the way to the message). The names in the pictures are made up.
+*More → Additive* (the integration *Additive*): the *(i)* at the top right (it opens *How it works* in a window), the question *Was it added?* after a refuel at which an additive was planned, the round as a ring with the next refuel beside it, the stops of the round as tiles across the whole width (the next one outlined, a tap makes another one the next refuel - the page asks first) and the history with the date, the odometer and *added / not added*. The three windows *Additives* (one line each: name, amount in ml or l), *Refuel stops* and *Reminder* each have their own *Edit* and *Save* (here all three are open) - (the range under which the widget on Home tells you what the next refuel needs, and the way to the message). The names in the pictures are made up.
 
 ![The Additive plan: the question, the stops as tiles, the history](screenshots/en/additive-plan.png)
 

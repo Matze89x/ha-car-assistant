@@ -2106,8 +2106,8 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pl-top i { font-style: normal; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
 .pl-name { font-size: 18px; color: var(--accent); }
-.pl-next.due .pl-name { color: var(--accent); }
-.pl-next:not(.due):not(.ask) .pl-name { color: var(--text); }  /* red says *do something*: a plain refuel next is calm */
+.pl-next.due .pl-name, .pl-hero.due .pl-name { color: var(--accent); }
+.pl-next:not(.due):not(.ask) .pl-name, .pl-hero:not(.due):not(.ask) .pl-name { color: var(--text); }  /* red says *do something*: a plain refuel next is calm */
 .pl-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .pl-step { display: grid; gap: 2px; justify-items: center; padding: 10px 6px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .03); color: var(--muted); text-align: center; }
 .pl-step b { font-size: 16px; }
@@ -2147,6 +2147,34 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-q-t small { color: var(--muted); }
 .pl-q-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
 .pl-q-btns button { flex: 1 1 150px; }
+/* the overview of an editable plan: the round as a ring (the stops clockwise from the top), the next refuel - or the question - beside it */
+.pl-hero { display: grid; gap: 18px; align-items: center; }
+@media (min-width: 760px) { .pl-hero { grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: 32px; } }
+.pl-hero.ask { border-color: rgba(var(--accent-rgb), .55); }
+.pl-hero-t { display: grid; gap: 10px; min-width: 0; align-content: center; }
+.pl-then { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 14px; }
+.pl-then .ico { flex: 0 0 auto; color: var(--dim); }
+.pl-ring { position: relative; width: min(100%, 280px); aspect-ratio: 1; justify-self: center; }
+.pl-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pl-r-track { fill: none; stroke: var(--glass-b); stroke-width: 3; }
+.pl-r-done { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+.pl-r-dot { fill: rgba(var(--fg-rgb), .06); stroke: var(--glass-b); stroke-width: 2; }
+.pl-r-node.dose .pl-r-dot { fill: rgba(var(--accent-rgb), .16); stroke: var(--accent); }
+.pl-r-node.done { opacity: .6; }
+.pl-r-node.now .pl-r-dot { fill: var(--accent); stroke: var(--accent); }
+.pl-r-pulse { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) { .pl-r-pulse { animation: pl-pulse 2.4s ease-out infinite; } }
+@keyframes pl-pulse { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
+.pl-r-n { fill: var(--muted); font-weight: 700; }
+.pl-r-n.big { font-size: 16px; }
+.pl-r-n.mid, .pl-r-n.none { font-size: 13px; }
+.pl-r-node.dose .pl-r-n { fill: var(--text); }
+.pl-r-node.now .pl-r-n { fill: var(--accent-text); }
+.pl-r-check { fill: none; stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pl-ring-c { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2px; text-align: center; pointer-events: none; }
+.pl-ring-c b { font-size: 52px; line-height: 1; letter-spacing: -.02em; }
+.pl-ring-c small { color: var(--muted); font-size: 13px; }
+.pl-ring-c .ico { color: var(--dim); margin-top: 4px; }
 /* the editable plan: three windows (the additives, the stops, the reminder) in one wrapper (.pl-wrap); each has its own Edit and Save, and the window that is made
    is .is-editing - its editor and its bar show, the others wait (.is-busy) (docs/integrations.md, "Reminders and plans") */
 .pl-form { margin: 0; display: grid; gap: 12px; }
@@ -2169,13 +2197,16 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-addview span { color: var(--muted); font-size: 14px; white-space: nowrap; }
 .pl-addview li.none { color: var(--dim); font-size: 14px; }
 .pl-remview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
-.pl-track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.pl-tile { position: relative; margin: 0; padding: 0; min-width: 0; display: flex; }
-.pl-view { flex: 1 1 auto; width: 100%; min-height: 96px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 10px 8px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .03); color: var(--muted); text-align: center; font: inherit; white-space: normal; }  /* (a button does not wrap its words by itself: the name of a stop breaks inside the tile) */
+.pl-track { list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: 8px; overflow-x: auto; position: relative; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }  /* the stops share the whole width; when it is too narrow for them the row scrolls (plan.js brings the next stop into view) */
+.pl-tile { position: relative; margin: 0; padding: 0; min-width: 0; display: flex; flex: 1 0 128px; scroll-snap-align: start; }
+.pl-view { position: relative; flex: 1 1 auto; width: 100%; min-height: 116px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 26px 10px 12px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .03); color: var(--muted); text-align: center; font: inherit; white-space: normal; }  /* (a button does not wrap its words by itself: the name of a stop breaks inside the tile) */
 button.pl-view { cursor: pointer; }
 button.pl-view:hover { border-color: rgba(var(--accent-rgb), .45); }
 .pl-view .ico { color: var(--dim); }
 .pl-n { font-size: 11px; letter-spacing: .08em; color: var(--dim); font-weight: 700; }
+.pl-view .pl-n { position: absolute; top: 10px; left: 12px; }
+.pl-st { position: absolute; top: 8px; right: 10px; display: inline-flex; align-items: center; font-style: normal; font-size: 11px; font-weight: 700; color: var(--ok); }
+.pl-tile.on .pl-st { color: var(--accent); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
 .pl-l { max-width: 100%; font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; hyphens: manual; text-wrap: balance; line-height: 1.25; }  /* (a name breaks at its gaps: "Example / Cleaner", a word that is too long for the tile breaks last) */
 .pl-a { font-size: 11px; color: var(--muted); min-height: 13px; max-width: 100%; overflow-wrap: anywhere; }
 .pl-tile.dose .pl-view .ico { color: var(--accent); }
@@ -2185,14 +2216,16 @@ button.pl-view:hover { border-color: rgba(var(--accent-rgb), .45); }
 .pl-ed { display: none; grid-template-columns: 22px minmax(0, 1fr) 36px; align-items: center; gap: 8px; width: 100%; padding: 6px 6px 6px 12px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); }
 .pl-ed select { min-height: 40px; padding-block: 6px; }
 .pl-rm { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: var(--r-s); background: rgba(var(--fg-rgb), .07); color: var(--muted); display: grid; place-items: center; }
-.pl-win.is-editing .pl-track { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.pl-win.is-editing .pl-track { flex-wrap: wrap; overflow: visible; }
+.pl-win.is-editing .pl-tile, .pl-win.is-editing .pl-add { flex: 1 1 260px; }
 .pl-win.is-editing .pl-view { display: none; }
 .pl-win.is-editing .pl-ed { display: grid; }
 .pl-add { display: none; }
 .pl-win.is-editing .pl-add { display: flex; }
 .pl-add[hidden], .pl-addrow[hidden], .pl-add-row[hidden] { display: none !important; }
 .pl-add-btn { flex: 1 1 auto; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-m); border: 1px dashed var(--glass-b); background: transparent; color: var(--muted); }
-.pl-loop { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; color: var(--dim); font-size: 12px; }
+.pl-cap { flex: 0 0 44px; display: grid; place-content: center; color: var(--dim); border: 1px dashed var(--glass-b); border-radius: var(--r-m); }  /* the round starts again: the sign at the end of the row */
+.pl-win.is-editing .pl-cap { display: none; }
 /* the additives: one line each (name, amount, unit, remove), the lines between them run through the window like every list */
 .pl-addrows { display: grid; }
 .pl-addrow { display: grid; grid-template-columns: minmax(0, 1fr) 60px 64px 36px; gap: 8px; align-items: center; padding-block: 10px; }
@@ -2580,6 +2613,61 @@ form.set-form > .form-bar { display: flex; justify-content: space-between; align
 .addon-bar > form > button { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; white-space: nowrap; }
 
 .addon-danger h2 svg { color: var(--overdue, var(--accent)); }
+/* the calendar of the appointments: a month as a grid of days, the appointments on their days (dots on a phone, names on a wide screen), the day that was tapped below */
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.cal-head h2 { margin: 0; }
+.cal-nav { display: flex; align-items: center; gap: 8px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-wd { padding: 4px 0; text-align: center; color: var(--dim); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.cal-d { position: relative; display: grid; align-content: start; justify-items: center; gap: 4px; min-height: 52px; min-width: 0; padding: 6px 2px; border-radius: var(--r-m); border: 1px solid transparent; background: rgba(var(--fg-rgb), .035); color: var(--text); text-decoration: none; }
+.cal-d b { font-size: 14px; font-weight: 600; }
+.cal-d:hover { background: rgba(var(--fg-rgb), .06); text-decoration: none; }
+.cal-d.out { opacity: .4; }
+.cal-d.today { box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .6); }
+.cal-d.today b { color: var(--accent); }
+.cal-d.sel { background: rgba(var(--accent-rgb), .14); border-color: rgba(var(--accent-rgb), .55); }
+.cal-m { display: inline-flex; align-items: center; gap: 3px; }
+.cal-dot, .cal-it i { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 999px; background: var(--ok); }
+.cal-dot.soon, .cal-it.soon i { background: var(--soon); }
+.cal-dot.overdue, .cal-it.overdue i { background: var(--overdue); }
+.cal-dot.done, .cal-it.done i { background: var(--dim); }
+.cal-t, .cal-more { display: none; }
+@media (min-width: 760px) {
+  .cal-d { min-height: 76px; justify-items: stretch; align-content: start; padding: 8px 6px; }
+  .cal-d b { justify-self: start; padding-left: 4px; }
+  .cal-m { display: none; }
+  .cal-t { display: block; overflow: hidden; padding: 2px 6px; border-left: 3px solid var(--ok); border-radius: var(--r-s); background: rgba(var(--fg-rgb), .08); font-size: 11px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+  .cal-t.soon { border-left-color: var(--soon); }
+  .cal-t.overdue { border-left-color: var(--overdue); }
+  .cal-t.done { border-left-color: var(--dim); opacity: .7; }
+  .cal-more { display: block; padding-left: 4px; color: var(--muted); font-size: 11px; }
+}
+.cal-month { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.cal-chip { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .05); color: var(--text); text-decoration: none; }
+.cal-chip.soon { border-color: var(--soon); }
+.cal-chip.overdue { border-color: var(--overdue); }
+.cal-day { display: grid; gap: 8px; margin: 14px calc(-1 * var(--bleed)) 0; padding: 14px var(--bleed) 0; border-top: 1px solid var(--glass-b); }
+.cal-day-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cal-day-h b { font-size: 15px; }
+.cal-day-h .ghost-btn { width: auto; white-space: nowrap; }
+.cal-it { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .05); color: var(--text); text-decoration: none; }
+.cal-it:hover { border-color: rgba(var(--accent-rgb), .45); text-decoration: none; }
+.cal-it span { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.cal-it small { margin-left: auto; color: var(--muted); white-space: nowrap; }
+.cal-none { margin: 0; color: var(--dim); font-size: 14px; }
+.cal > .hint { margin: 12px 0 0; }
+/* the uninstall card is a danger zone: a red edge, what is lost said plainly, the red button bottom right */
+.addon-danger { border-color: rgba(var(--overdue-rgb), .45); background-image: linear-gradient(135deg, rgba(var(--overdue-rgb), .1), transparent 60%); }
+.dz-text { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.dz-text .ico { flex: 0 0 auto; margin-top: 2px; color: var(--overdue); }
+/* the log of a plugin: writing (the switch and, in the same block, for how long) and showing (apart, under its own line) */
+.als-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.als-head h2 { margin: 0; }
+.als-head .ghost-btn { width: auto; white-space: nowrap; }
+.als-days { grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px; margin-top: 12px; }  /* three small choices, not a field across the card */
+.als-days .sp span { padding: 10px 18px; }
+.dz-act { display: flex; justify-content: flex-end; margin-top: 4px; }
+.als-form:not(:has(input[name="on"]:checked)) .als-days { opacity: .7; }  /* chosen now, counts once the switch is on */
 @media (max-width: 520px) {
   .pm-bitrows { grid-template-columns: 56px 36px 36px minmax(0, 1fr); }
   .pm-bl { font-size: 13px; }

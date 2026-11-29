@@ -361,7 +361,6 @@ BACK_RULES = (
     (r"(/v/[^/]+)/integrations/\d+/(?:service|setup|token)", r"\1/plugins"),
     (r"(/v/[^/]+)/debug", r"\1/plugins"),
     (r"(/v/[^/]+)/trips/\d+", r"\1/e/trips"),
-    (r"(/v/[^/]+)/report", r"\1/e/fuel"),
     (r"(/v/[^/]+)/media", r"\1/edit"),
     (r"(/v/[^/]+)/widgets", r"\1"),
     (r"(/v/[^/]+)/packages/\d+/(plugin|integration)/[^/]+", r"\1/\2s/add"),
@@ -1507,6 +1506,19 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
             from .nav_web import section_tabs
 
             ctx["section_tabs"] = section_tabs(conn, vid, "fixed", i18n.translator(config.language()))
+        if key == "appointments":  # the calendar above the list; a day chosen in it can start a new appointment on that day (?add=1)
+            from . import appt_calendar
+
+            ctx["cal"] = appt_calendar.build(
+                conn,
+                vid,
+                request.query_params.get("month"),
+                request.query_params.get("day"),
+                config.language(),
+                i18n.translator(config.language()),
+            )
+            if not form and edit_id is None and request.query_params.get("add") == "1" and ctx["cal"]["day"]:
+                form = {"due_date": ctx["cal"]["day"]["iso"]}
         ctx["booking"] = None
         asked_invoice = str((form or {}).get("invoice") or request.query_params.get("invoice") or "")
         if asked_invoice.isdigit() and key in invoice_book.TABLE_OF and edit_id is None:  # an invoice is being booked as this kind of entry

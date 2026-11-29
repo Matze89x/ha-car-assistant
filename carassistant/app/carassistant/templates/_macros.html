@@ -92,19 +92,24 @@
 {% macro form_bar(del_id=none, label=none, form_id=none, open_key=none) -%}
 <div class="form-bar"><button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}{% if open_key %} name="open" value="{{ open_key }}"{% endif %}>{{ icon('check', 18) }}<span>{{ label or _('btn.save') }}</span></button>{% if del_id %}<button type="submit" form="{{ del_id }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>{% endif %}</div>
 {%- endmacro %}
-{% macro del_form(id, action, confirm_key='confirm.delete') -%}
-<form method="post" action="{{ action }}" id="{{ id }}" data-confirm="{{ _(confirm_key) }}" hidden></form>
+{# A hidden form that asks before it deletes. ``message`` / ``title`` / ``ok``: what the question says, its heading and the red button (else the plain one). #}
+{% macro del_form(id, action, confirm_key='confirm.delete', message='', title='', ok='') -%}
+<form method="post" action="{{ action }}" id="{{ id }}" data-confirm="{{ message or _(confirm_key) }}"{% if title %} data-confirm-title="{{ title }}"{% endif %}{% if ok %} data-confirm-ok="{{ ok }}"{% endif %} hidden></form>
 {%- endmacro %}
 
 {# The question *was it added?* of a plan that asks (docs/integrations.md, "Reminders and plans"): after a refuel at which something was to be added. ``back`` = where the answer leads (plan, home, fuel). #}
-{% macro plan_ask(rs, back='plan', ident='') -%}
-<section class="card pl-next ask"{% if ident %} id="{{ ident }}"{% endif %}>
+{# the question after a refuel (was it added?): its inside - the plan page puts it into its overview - and the card of its own (the fuel page) #}
+{% macro plan_ask_body(rs, back='plan') -%}
   <div class="pl-q"><span class="mi-ic c4">{{ icon(rs.icon, 20) }}</span><div class="pl-q-t"><b>{{ _('plan.ask_title', name=rs.title) }}</b><small>{{ _('plan.ask_text', date=fdate(rs.plan.ask.date)) }}</small></div></div>
   <form method="post" action="{{ base }}/v/{{ v.slug }}/reminders/{{ rs.addon_id }}/{{ rs.id }}/plan" class="pl-q-btns"><input type="hidden" name="back" value="{{ back }}">
     <button class="primary" name="answer" value="yes">{{ icon('check', 18) }}<span>{{ _('plan.ask_yes') }}</span></button>
     <button name="answer" value="no">{{ icon('close', 18) }}<span>{{ _('plan.ask_no') }}</span></button>
   </form>
   <p class="hint">{{ icon('info', 14) }} {{ _('plan.ask_hint') }}</p>
+{%- endmacro %}
+{% macro plan_ask(rs, back='plan', ident='') -%}
+<section class="card pl-next ask"{% if ident %} id="{{ ident }}"{% endif %}>
+{{ plan_ask_body(rs, back) }}
 </section>
 {%- endmacro %}
 

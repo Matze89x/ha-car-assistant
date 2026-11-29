@@ -126,6 +126,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
 
             rs = next((r for r in reminders.status(conn, vid) if r["addon_id"] == addon_id and r["id"] == page["reminder"]), None)
             addon = next((a for a in addons.list_for(conn, vid) if a["addon_id"] == addon_id), None)
+            ring = reminders.plan_ring(rs["plan"]) if rs and rs["plan"].get("editable") else None
             return render(
                 request,
                 "plan_page.html",
@@ -134,6 +135,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 mod=mod,
                 page=page,
                 rs=rs,
+                ring=ring,
                 addon=addon,
                 range_choices=reminders.RANGE_CHOICES,
                 base_url=f"/v/{vehicle['slug']}/m/{addon_id}/{page['id']}",

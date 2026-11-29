@@ -7,6 +7,7 @@ refuels from the fuel entries. "Done" starts the count again. Nothing of a packa
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
@@ -415,6 +416,49 @@ def _plan_status(conn: sqlite3.Connection, vehicle_id: int, rule: dict, states: 
         "left": None,
         "due": bool(asking or (dose and on and low)),
         "plan": plan,
+    }
+
+
+def plan_ring(plan: dict) -> dict:
+    """The round of an editable plan as a ring, for the overview on its page: where every stop sits on the circle (clockwise from the top), how big it is
+    and what state it has (done in this round / the next one / still to come), and how far the round has come. Plain numbers, so the page draws it as an
+    SVG without a script; with many stops the nodes get smaller and lose their numbers."""
+    steps = plan["steps"]
+    n = max(1, len(steps))
+    cur = plan["current"] % n
+    mid, radius = 120.0, 92.0
+    circ = 2 * math.pi * radius
+    node = max(8.0, min(20.0, 0.32 * circ / n))  # a node is about a third of the room between two stops: at most 20, at least 8
+    nodes = []
+    for i, step in enumerate(steps):
+        angle = -math.pi / 2 + 2 * math.pi * i / n
+        x, y = mid + radius * math.cos(angle), mid + radius * math.sin(angle)
+        r = node + (4.0 if i == cur else 0.0)
+        k = 0.45 * r  # the check mark of a stop that is done
+        nodes.append(
+            {
+                "n": i + 1,
+                "x": round(x, 1),
+                "y": round(y, 1),
+                "r": round(r, 1),
+                "state": "done" if i < cur else ("now" if i == cur else "later"),
+                "dose": bool(step["dose"]),
+                "text": "big"
+                if node >= 15
+                else ("mid" if node >= 11 else "none"),  # the size of the number inside; the smallest nodes carry none
+                "check": f"M{x - k:.1f} {y + 0.05 * k:.1f} L{x - 0.2 * k:.1f} {y + 0.8 * k:.1f} L{x + k:.1f} {y - 0.7 * k:.1f}",
+            }
+        )
+    return {
+        "size": 2 * mid,
+        "mid": mid,
+        "radius": radius,
+        "nodes": nodes,
+        "progress": round(100.0 * cur / n, 2),  # how much of the round is done, in percent (0: nothing to draw)
+        "dash": round(
+            circ * cur / n, 1
+        ),  # the same as a length of the circle, and the whole circle: the dash array of the line along what is done
+        "circ": round(circ, 1),
     }
 
 

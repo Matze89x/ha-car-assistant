@@ -405,3 +405,42 @@ def test_each_window_saves_only_its_own_part(client):
     assert (
         plan["choices"][0]["name"] == "Gamma" and plan["choices"][1]["name"] == "" and [s["slot"] for s in plan["steps"]] == [0, 0]
     )  # (a stop of a thing nobody made is a plain refuel)
+
+
+def test_the_ring_places_the_stops_clockwise_from_the_top_and_marks_the_next_one():
+    steps = [
+        {"label": "Clean", "amount": "", "dose": False, "slot": 0},
+        {"label": "Alpha", "amount": "250 ml", "dose": True, "slot": 1},
+        {"label": "Clean", "amount": "", "dose": False, "slot": 0},
+        {"label": "Beta", "amount": "0,5 l", "dose": True, "slot": 2},
+    ]
+    ring = reminders.plan_ring({"steps": steps, "current": 2})
+    nodes = ring["nodes"]
+    assert (nodes[0]["x"], nodes[0]["y"]) == (120.0, 28.0)  # the first stop at the top ...
+    assert nodes[1]["x"] > 120 and abs(nodes[1]["y"] - 120) < 0.1  # ... the second to the right of the middle (clockwise) ...
+    assert nodes[2]["y"] > 120 and nodes[3]["x"] < 120  # ... the third below it, the fourth to the left
+    assert [n["state"] for n in nodes] == ["done", "done", "now", "later"] and [n["dose"] for n in nodes] == [False, True, False, True]
+    assert nodes[2]["r"] > nodes[3]["r"] and nodes[0]["text"] == "big"  # the next stop is the big one
+    assert (
+        ring["progress"] == 50.0 and abs(ring["dash"] - ring["circ"] / 2) < 0.2
+    )  # half of the round is done: half of the circle gets its line
+    assert reminders.plan_ring({"steps": steps, "current": 0})["progress"] == 0.0  # the round has just begun: no line
+    many = reminders.plan_ring({"steps": steps * 6, "current": 0})  # 24 stops: the nodes get small and lose their numbers
+    assert many["nodes"][1]["r"] <= 8.0 and many["nodes"][1]["text"] == "none"
+
+
+def test_the_overview_of_the_plan_page_is_a_ring_and_says_before_or_after_the_refuel(client):
+    vid, slug = _car(client)
+    _install(vid)
+    _status(vid)
+    assert _save(vid)
+    page = client.get(f"/v/{slug}/m/plan-edit").text
+    assert (
+        page.count('class="pl-r-node') == 4 and '<div class="pl-ring-c"><b>1</b><small>of 4</small>' in page and "Before the refuel" in page
+    )
+    assert page.count("pl-r-pulse") == 1 and "pl-r-done" not in page  # nothing done yet in this round: no line along the ring
+    _refuel(vid, _the_future(1), 1200)
+    _refuel(vid, _the_future(2), 1700)  # the refuel with the additive: the question stands in the overview
+    page = client.get(f"/v/{slug}/m/plan-edit").text
+    assert "After the refuel" in page and 'class="pl-q-btns"' in page and "Before the refuel" not in page
+    assert '<div class="pl-ring-c"><b>2</b>' in page and "pl-r-done" in page

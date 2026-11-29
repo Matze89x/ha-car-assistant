@@ -208,6 +208,8 @@ Die Zeile, während die Fahrten aufgezeichnet werden, und wenn das Auto sich bew
       unit_of_measurement: "km"
   ```
 
+- **Die Zündung ohne Vorlage** (der schnellste Weg). Wähle für die Zeile *Zündung an* den **Aktivitäts**-Sensor der Companion-App des Handys und nenne in den Optionen der Zeile unter *Zustände, die Ja bedeuten* das Wort für „fährt“: `in_vehicle` auf einem Android-Handy, `Automotive` auf einem iPhone (Groß- und Kleinschreibung ist egal; das genaue Wort steht unter *Entwicklerwerkzeuge → Zustände* - die App braucht dafür die Erlaubnis für die Aktivitätserkennung). Der Sensor folgt dem Auto etwas verspätet, das schadet nicht: die App glaubt ein *aus* ohnehin erst nach 90 Sekunden.
+
 - **Die Zündung aus der Bluetooth-Verbindung des Handys** (Android). Der Zustand des Sensors *Bluetooth-Verbindung* der App ist eine Zahl; die Namen der verbundenen Geräte stehen in seinen Attributen:
 
   ```yaml

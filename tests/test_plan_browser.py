@@ -245,3 +245,56 @@ def test_a_long_name_breaks_at_its_gaps_inside_the_tile(plan, width):
     assert (
         len({x["h"] for x in got if x["t"] in ("Clean", "Example Cleaner")}) == 1 or width < 400
     )  # (the tiles of one row are as high as the highest)
+
+
+def test_the_ring_draws_every_stop_and_the_next_one_is_big(plan):
+    b, base, slug = plan
+    _make(base, slug)
+    _post(base, slug, "reminders/additive/additive/plan", {"step": "0"})
+    _open(b, base, slug, width=1200)
+    got = json.loads(
+        b.run(
+            """JSON.stringify((function(){var r=document.querySelector('.pl-ring'), box=r.getBoundingClientRect(),
+  now=r.querySelector('.pl-r-node.now .pl-r-dot').getBoundingClientRect(), other=r.querySelector('.pl-r-node.later .pl-r-dot').getBoundingClientRect();
+  return {nodes: r.querySelectorAll('.pl-r-node').length, square: Math.abs(box.width - box.height) <= 1, bigger: now.width > other.width, centre: r.querySelector('.pl-ring-c b').textContent};})())"""
+        )
+    )
+    assert got == {"nodes": 4, "square": True, "bigger": True, "centre": "1"}
+
+
+@pytest.mark.parametrize("width", [390, 1000, 1200])
+def test_the_stops_share_the_whole_row_and_scroll_only_when_it_is_too_narrow(plan, width):
+    b, base, slug = plan
+    _make(base, slug)  # four stops
+    _open(b, base, slug, width=width)
+    got = json.loads(
+        b.run(
+            """JSON.stringify((function(){var t=document.querySelector('[data-track]'), r=t.getBoundingClientRect(), tiles=[].slice.call(t.querySelectorAll('.pl-tile')),
+  cap=t.querySelector('.pl-cap').getBoundingClientRect();
+  return {scroll: t.scrollWidth > t.clientWidth + 1, gap: Math.round(r.right - cap.right), widths: tiles.map(function(x){return Math.round(x.getBoundingClientRect().width);}),
+          over: document.documentElement.scrollWidth - innerWidth};})())"""
+        )
+    )
+    assert got["over"] <= 0
+    if got["scroll"]:  # too narrow for the stops: the row scrolls and no tile is squeezed
+        assert min(got["widths"]) >= 126
+    else:  # they fit: they share the whole width, and the sign at the end stands at the end of the row
+        assert got["gap"] <= 2 and max(got["widths"]) - min(got["widths"]) <= 1
+    if width == 390:
+        assert got["scroll"]  # a phone scrolls ...
+    if width == 1200:
+        assert not got["scroll"]  # ... a wide screen shows every stop (in between it depends on the room beside More)
+
+
+def test_a_long_round_scrolls_and_brings_the_next_stop_into_view(plan):
+    b, base, slug = plan
+    _make(base, slug, stops="0,1,0,2,0,1,0,2,0,1")  # ten stops
+    _post(base, slug, "reminders/additive/additive/plan", {"step": "8"})
+    _open(b, base, slug, width=390)
+    got = json.loads(
+        b.run(
+            """JSON.stringify((function(){var t=document.querySelector('[data-track]'), r=t.getBoundingClientRect(), on=t.querySelector('.pl-tile.on').getBoundingClientRect();
+  return {scrolls: t.scrollWidth > t.clientWidth + 1, moved: t.scrollLeft > 0, inside: on.left >= r.left - 1 && on.right <= r.right + 1, over: document.documentElement.scrollWidth - innerWidth};})())"""
+        )
+    )
+    assert got["scrolls"] and got["moved"] and got["inside"] and got["over"] <= 0

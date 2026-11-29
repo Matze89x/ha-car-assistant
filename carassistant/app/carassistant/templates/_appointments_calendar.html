@@ -1,0 +1,31 @@
+{# The calendar of the appointments: a month as a grid of days (the appointments as dots, on a wide screen with their names), the ones that name only the month
+   above it, and - after a tap on a day (?day=) - the appointments of that day with a button that starts a new one on it (?add=1). No script: every day is a link. #}
+{% from "_macros.html" import icon with context %}
+<section class="card cal" id="cal" aria-label="{{ _('cal.title') }}">
+  <div class="cal-head">
+    <h2>{{ icon('calendar', 20) }} {{ cal.title }}</h2>
+    <div class="cal-nav">
+      {% if not cal.now %}<a class="icon-btn" href="{{ vurl }}#cal" aria-label="{{ _('cal.today') }}" title="{{ _('cal.today') }}">{{ icon('calendar-today', 20) }}</a>{% endif %}
+      <a class="icon-btn" href="{{ vurl }}?month={{ cal.prev }}#cal" aria-label="{{ _('cal.prev') }}">{{ icon('chevron-left', 20) }}</a>
+      <a class="icon-btn" href="{{ vurl }}?month={{ cal.next }}#cal" aria-label="{{ _('cal.next') }}">{{ icon('chevron', 20) }}</a>
+    </div>
+  </div>
+  <div class="cal-grid">
+    {% for name in cal.weekdays %}<span class="cal-wd">{{ name }}</span>{% endfor %}
+    {% for week in cal.weeks %}{% for d in week %}
+    <a class="cal-d{{ ' out' if not d.in_month }}{{ ' today' if d.today }}{{ ' sel' if cal.day and cal.day.iso == d.iso }}" href="{{ vurl }}?month={{ cal.month }}&amp;day={{ d.iso }}#cal" aria-label="{{ fdate(d.iso) }}{% if d['items'] %}: {{ d['items']|map(attribute='title')|join(', ') }}{% endif %}"{% if d.today %} aria-current="date"{% endif %}>
+      <b>{{ d.n }}</b>
+      {% if d['items'] %}<span class="cal-m">{% for it in d['items'][:3] %}<i class="cal-dot {{ it.status }}"></i>{% endfor %}</span>
+      <span class="cal-t {{ d['items'][0].status }}">{{ d['items'][0].title }}</span>{% if d['items']|length > 1 %}<span class="cal-more">+{{ d['items']|length - 1 }}</span>{% endif %}{% endif %}
+    </a>
+    {% endfor %}{% endfor %}
+  </div>
+  {% if cal.month_items %}<p class="cal-month"><span>{{ _('cal.month_only') }}</span>{% for it in cal.month_items %}<a class="cal-chip {{ it.status }}" href="{{ vurl }}?edit={{ it.id }}">{{ it.title }}</a>{% endfor %}</p>{% endif %}
+  {% if cal.day %}
+  <div class="cal-day" id="cal-day">
+    <div class="cal-day-h"><b>{{ cal.day.weekday }}, {{ fdate(cal.day.iso) }}</b><a class="ghost-btn small" href="{{ vurl }}?month={{ cal.month }}&amp;day={{ cal.day.iso }}&amp;add=1#addcard">{{ icon('plus', 16) }}<span>{{ _('cal.add_day') }}</span></a></div>
+    {% for it in cal.day['items'] %}<a class="cal-it {{ it.status }}" href="{{ vurl }}?edit={{ it.id }}"><i></i><span>{{ it.title }}</span><small>{{ _('kind.' ~ it.kind) }}</small></a>
+    {% else %}<p class="cal-none">{{ _('cal.no_appt') }}</p>{% endfor %}
+  </div>
+  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('cal.hint') }}</p>{% endif %}
+</section>

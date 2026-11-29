@@ -108,6 +108,10 @@ Arbeiten mit Intervall, Fortschritt und *Zurücksetzen*; Termine mit ihrem Count
 
 ![Termine](screenshots/de/appointments.png)
 
+Der Kalender über der Liste: ein Monat als Raster (Montag zuerst, heute umrandet), die Termine auf dem Handy als farbige Punkte und auf breiten Bildschirmen mit Namen, die nur mit Monat als Chips über dem Raster; ein Tipp auf einen Tag zeigt seine Termine, und *Termin hinzufügen* öffnet das Formular mit diesem Tag.
+
+![Der Kalender der Termine mit gewähltem Tag](screenshots/de/appointments-calendar.png)
+
 ## Teile, Reifen und Dokumente
 
 ![Teile](screenshots/de/parts.png)
@@ -152,9 +156,19 @@ Alles zum Auto in Gruppen, die FIN mit Kopierknopf und die Ausstattung.
 
 ![Die Coding-Seite: ein geändertes Byte als acht Bits](screenshots/de/coding.png)
 
+## Plugin-Einstellungen: das Protokoll und das Deinstallieren
+
+Die Einstellungsseite eines Plugins endet mit zwei Karten. **Protokoll:** *Protokoll anzeigen* ist der Knopf oben rechts; *Mehr ins Protokoll schreiben* ist der Schalter, und die Tage (1, 3 oder 7) stehen darunter im selben Block – sie warten dort, solange der Schalter aus ist, und gehen mit, wenn er eingeschaltet wird. **Deinstallieren** ist eine Gefahrenzone: roter Rand, was verloren geht klar gesagt, und eine Rückfrage, die das Plugin nennt, bevor etwas entfernt wird.
+
+![Die Protokoll-Karte eines Plugins: der Knopf, der das Protokoll zeigt, und der Schalter mit seinen Tagen](screenshots/de/plugin-log.png)
+
+![Die Deinstallieren-Karte](screenshots/de/plugin-uninstall.png)
+
+![Die Rückfrage, bevor ein Plugin entfernt wird](screenshots/de/plugin-uninstall-dialog.png)
+
 ## Additiv-Plan: dein eigener Plan für Kraftstoff-Additive
 
-*Weiteres → Additive* (die Integration *Additive*): das *(i)* oben rechts (es öffnet *So funktioniert es* in einem Fenster), die Frage *Wurde es eingefüllt?* nach einer Tankung, bei der ein Additiv geplant war, die Stopps der Runde als Kacheln (die nächste umrandet, ein Tipp macht eine andere zur nächsten Tankung – die Seite fragt vorher) und der Verlauf mit Datum, Kilometerstand und *eingefüllt / nicht eingefüllt*. Die drei Fenster *Additive* (je eine Zeile: Name, Menge in ml oder l), *Tankstopps* und *Erinnerung* haben je ein eigenes *Bearbeiten* und *Speichern* (hier sind alle drei offen) – (die Reichweite, unter der das Widget auf der Startseite sagt, was die nächste Tankung braucht, und der Weg zur Meldung). Die Namen in den Bildern sind ausgedacht.
+*Weiteres → Additive* (die Integration *Additive*): das *(i)* oben rechts (es öffnet *So funktioniert es* in einem Fenster), die Frage *Wurde es eingefüllt?* nach einer Tankung, bei der ein Additiv geplant war, der Kreislauf als Ring mit der nächsten Tankung daneben, die Stopps der Runde als Kacheln über die ganze Breite (die nächste umrandet, ein Tipp macht eine andere zur nächsten Tankung – die Seite fragt vorher) und der Verlauf mit Datum, Kilometerstand und *eingefüllt / nicht eingefüllt*. Die drei Fenster *Additive* (je eine Zeile: Name, Menge in ml oder l), *Tankstopps* und *Erinnerung* haben je ein eigenes *Bearbeiten* und *Speichern* (hier sind alle drei offen) – (die Reichweite, unter der das Widget auf der Startseite sagt, was die nächste Tankung braucht, und der Weg zur Meldung). Die Namen in den Bildern sind ausgedacht.
 
 ![Der Additiv-Plan: die Frage, die Stopps als Kacheln, der Verlauf](screenshots/de/additive-plan.png)
 

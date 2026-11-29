@@ -57,15 +57,19 @@
 {# An integration without code has nothing to log, its page is in More (the order is chosen in the settings of the navigation) and it is removed in the list of the integrations: only a plugin - or an integration with a service - has these cards. #}
 {% if addon.kind == 'plugin' or addon.m.service %}
 <section class="card addon-log-set"{{ tabfor() }}>
-  <h2>{{ icon('bug', 20) }} {{ _('addon.log_title') }}</h2>
+  {# Showing the log is the button at the top right; writing more of it is the switch and the days below - the two are apart. #}
+  <div class="als-head"><h2>{{ icon('bug', 20) }} {{ _('addon.log_title') }}</h2><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/logs">{{ icon('list', 16) }}<span>{{ _('addon.log_show') }}</span></a></div>
   <p class="hint">{{ icon('info', 14) }} {{ _('addon.log_hint') }}</p>
+  {# Writing more: the switch and, in the same block, for how long - the days only count while the switch is on (they wait in the form until then). #}
   <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/debug" data-live="1" data-reload="1" class="als-form">
     <input type="hidden" name="ajax" value="1">
+    {% set cur = addon.debug_state[0] if addon.debug_state else debug_default %}
     {{ switch_row('on', _('addon.log_on'), addon.debug_state is not none, '1') }}
-    <label class="als-days">{{ _('addon.log_for') }}<select name="days">{% for n in debug_days %}<option value="{{ n }}" {{ 'selected' if n == (addon.debug_state[0] if addon.debug_state else debug_default) }}>{{ _('addon.log_days_n', n=n) }}</option>{% endfor %}</select></label>
+    <div class="season-pick als-days" role="radiogroup" aria-label="{{ _('addon.log_for') }}">
+      {% for n in debug_days %}<label class="sp"><input type="radio" name="days" value="{{ n }}" data-live-when="[name=on]"{{ ' checked' if n == cur }}><span><b>{{ _('addon.log_day_one') if n == 1 else _('addon.log_days_n', n=n) }}</b></span></label>{% endfor %}
+    </div>
   </form>
   {% if addon.debug_state %}<p class="hint als-left">{{ icon('info', 14) }} {{ _('addon.log_until', when=fdatetime(addon.debug_state[1])) }}</p>{% endif %}
-  <div class="actions"><a class="button" href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/logs">{{ icon('list', 18) }}<span>{{ _('addon.logs') }}</span></a></div>
 </section>
 {% endif %}
 {% if addon.kind == 'plugin' and addon.active and addon.m.pages %}
@@ -92,11 +96,12 @@
 </section>
 {% endif %}
 {% if addon.kind == 'plugin' %}
+{# A danger zone: red edge, what is lost said plainly, the red button bottom right - and the question names the plugin (static/app.js, data-confirm-title / -ok). #}
 <section class="card addon-danger"{{ tabfor() }}>
   <h2>{{ icon('delete', 20) }} {{ _('addon.uninstall') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('addon.m_del') }}</p>
-  <div class="actions"><button class="danger" form="adel-{{ addon.id }}">{{ icon('delete', 18) }}<span>{{ _('addon.uninstall') }}</span></button></div>
+  <p class="dz-text">{{ icon('alert-outline', 16) }}<span>{{ _('addon.danger_text', name=addon.m.name) }}</span></p>
+  <div class="dz-act"><button class="danger" form="adel-{{ addon.id }}">{{ icon('delete', 18) }}<span>{{ _('addon.uninstall') }}</span></button></div>
 </section>
-{{ del_form('adel-' ~ addon.id, base ~ '/v/' ~ v.slug ~ '/integrations/' ~ addon.id ~ '/delete', 'addon.confirm_delete') }}
+{{ del_form('adel-' ~ addon.id, base ~ '/v/' ~ v.slug ~ '/integrations/' ~ addon.id ~ '/delete', message=_('addon.confirm_uninstall', name=addon.m.name), title=_('addon.confirm_uninstall_title', name=addon.m.name), ok=_('addon.uninstall')) }}
 {% endif %}
 {% endblock %}

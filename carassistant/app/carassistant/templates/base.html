@@ -69,7 +69,7 @@
     {% endif %}
     <dialog id="cdlg" class="vsw cdlg" aria-labelledby="cdlg-t">
       <div class="cdlg-card">
-        <h2 id="cdlg-t">{{ icon('alert', 22) }} {{ _('confirm.title') }}</h2>
+        <h2 id="cdlg-t">{{ icon('alert', 22) }} <span id="cdlg-title" data-default="{{ _('confirm.title') }}">{{ _('confirm.title') }}</span></h2>
         <p id="cdlg-m"></p>
         <div class="cdlg-actions">
           <button type="button" class="button" data-cancel>{{ _('btn.cancel') }}</button>

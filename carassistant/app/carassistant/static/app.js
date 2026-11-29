@@ -13,6 +13,8 @@
     }
     var ok = document.getElementById("cdlg-ok"), danger = form.getAttribute("data-confirm-ok");
     document.getElementById("cdlg-m").textContent = message;
+    var heading = document.getElementById("cdlg-title");
+    if (heading) { heading.textContent = form.getAttribute("data-confirm-title") || heading.getAttribute("data-default"); }
     ok.textContent = danger || ok.getAttribute("data-default");
     ok.classList.toggle("danger", !!danger);
     pending = { form: form, submitter: event.submitter || null };
@@ -399,7 +401,9 @@ document.addEventListener("focusin", function (e) { var t = e.target; if (t && t
   }
 
   Array.prototype.forEach.call(document.querySelectorAll("form[data-live]:not(#navset)"), function (form) {
-    form.addEventListener("change", function () {
+    form.addEventListener("change", function (event) {
+      var gate = event.target && event.target.getAttribute && event.target.getAttribute("data-live-when"), on = gate && form.querySelector(gate);
+      if (gate && !(on && on.checked)) { return; }  // a choice that only counts while its switch is on stays in the form until then
       if (!window.fetch) { form.submit(); return; }
       post(form).then(function () { if (form.hasAttribute("data-reload")) { location.reload(); } });
     });

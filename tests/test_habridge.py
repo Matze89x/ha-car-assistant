@@ -237,6 +237,25 @@ def test_the_person_names_the_states_that_mean_yes_or_a_value_above_which_it_doe
     assert one("charging", state("sensor.wallbox", "Weird")).problem == "state"  # not guessed
 
 
+@pytest.mark.parametrize(
+    ("word", "says", "driving"),
+    [
+        ("in_vehicle", "in_vehicle", True),  # an Android phone
+        ("in_vehicle", "still", False),
+        ("in_vehicle", "walking", False),
+        ("Automotive", "Automotive", True),  # an iPhone
+        ("Automotive", "automotive", True),  # (the capitals do not matter)
+        ("Automotive", "Stationary", False),
+        ("Automotive", "Walking", False),
+    ],
+)
+def test_the_ignition_can_be_the_activity_sensor_of_a_phone_with_the_word_for_driving(word, says, driving):
+    """The quickest ignition for a car that has none (docs/home-assistant.md, the recipes): the activity sensor of the Companion app, the word for driving named
+    under *States that mean yes* - no template needed."""
+    got = one("ignition", state("sensor.my_phone_activity", says), yes=[word])
+    assert got.ok and got.value is driving, got
+
+
 # ------------------------------------------------------------------ text and position
 
 

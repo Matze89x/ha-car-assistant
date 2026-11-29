@@ -208,6 +208,8 @@ The line while the drives are recorded, and when the car moves but the ignition 
       unit_of_measurement: "km"
   ```
 
+- **The ignition without a template** (the quickest way). Choose the **activity** sensor of the phone's Companion app for the row *Ignition on* and name the word that means driving under *States that mean yes* in the options of the row: `in_vehicle` on an Android phone, `Automotive` on an iPhone (capitals do not matter; look up the exact word in *Developer tools → States* - the app needs the permission for activity recognition). The sensor follows the car a little late, which does no harm: the app believes an *off* only after 90 seconds anyway.
+
 - **The ignition from the Bluetooth connection of the phone** (Android). The state of the app's *Bluetooth connection* sensor is a count; the names of the connected devices are in its attributes:
 
   ```yaml

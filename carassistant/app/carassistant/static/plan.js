@@ -119,6 +119,13 @@
     }
   });
 
+  function showNext() { /* a long round scrolls: the next stop is brought into view */
+    var on = track.querySelector('.pl-tile.on');
+    if (on && track.scrollWidth > track.clientWidth + 1) track.scrollLeft = Math.max(0, on.offsetLeft - (track.clientWidth - on.offsetWidth) / 2);
+  }
+
   numberTiles();
   syncOptions();
+  showNext();
+  window.addEventListener('load', showNext);
 })();

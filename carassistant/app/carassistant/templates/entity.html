@@ -37,6 +37,7 @@
     <div class="wide">{{ form_bar() }}</div>
   </form>
 </details>
+{% if entity.key == 'appointments' %}{% include "_appointments_calendar.html" %}{% endif %}
 
 {% if entity.key == 'trips' %}
 <details class="card">
