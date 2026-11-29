@@ -501,10 +501,10 @@ details.add-card[open] > summary { margin-bottom: 14px; }
 .fn-row.off .mi-ic { opacity: .5; }
 .fn-group { display: grid; gap: 8px; }  /* a group with ONE switch (the Workshop): its row, the functions below it a step in */
 .navrow:has(> .navsub) { flex-wrap: wrap; }
-.navsub { flex: 1 0 100%; order: 9; margin: 4px 0 0 42px; font-size: 13px; }
+.navsub { flex: 0 0 calc(100% - 42px); order: 9; margin: 4px 0 0 42px; font-size: 13px; }
 .navsub summary { cursor: pointer; color: var(--muted); list-style: none; }
 .navsub summary::-webkit-details-marker { display: none; }
-.navsub-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--glass-b); }
+.navsub-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; }
 .fn-sub { margin-left: 22px; }
 .fn-head { background: none; padding-bottom: 0; }
 .module-sub { margin-left: 22px; }
