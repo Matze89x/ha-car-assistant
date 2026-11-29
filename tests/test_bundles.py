@@ -58,15 +58,14 @@ def test_a_switched_off_function_leaves_the_tabs_and_a_single_page_stands_alone(
     vid = create_vehicle(client, "Alone Car")
     _all_on(vid)
     base = f"/v/{slug(vid)}"
+    assert len(_tabs(client, f"{base}/e/service")) == 4  # the four pages of the Workshop
     with db.tx() as conn:
-        modules.set_vehicle_enabled(conn, vid, "parts", False)
-        modules.set_vehicle_enabled(conn, vid, "mods", False)
-    assert [href for href, _on in _tabs(client, f"{base}/e/service")] == [f"{base}/e/service", f"{base}/e/tasks"]
-    with db.tx() as conn:
-        modules.set_vehicle_enabled(conn, vid, "tasks", False)
-    assert _tabs(client, f"{base}/e/service") == []  # one page left: no tab bar
+        modules.set_vehicle_enabled(
+            conn, vid, "parts", False
+        )  # the Workshop is ONE integration: one of its functions off - all four are off
+    assert all(client.get(f"{base}/e/{page}").status_code == 404 for page in ("service", "tasks", "parts", "mods"))
     more = client.get(f"{base}/more").text
-    assert "Workshop" not in more  # and no bundle entry: the page has its own
+    assert "Workshop" not in more  # and no entry for it
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "manual", False)
     assert _tabs(client, f"{base}/docs") == []
