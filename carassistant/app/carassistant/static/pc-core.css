@@ -1181,6 +1181,7 @@ dialog.vsw { padding: 8px 6px; border-radius: var(--r-l); }
 
 .media-item button.media-x.round-del { width: 26px; height: 26px; background: rgba(0,0,0,.65); border: 1px solid rgba(var(--fg-rgb), .25); color: var(--on-dark); box-shadow: none; padding: 0; }
 .media-item button.media-x.round-del:hover { background: var(--overdue); border-color: var(--overdue); }
+.media-item button.media-x.round-del::after { content: ''; position: absolute; inset: -2px; }  /* the round button stays 26 px, the area that takes a tap is 30 px (an icon button of the design book) */
 
 /* System page: one readable column (two only on very wide screens); long values wrap instead of being squeezed */
 .facts dd, .facts dt { overflow-wrap: anywhere; min-width: 0; }
@@ -1970,6 +1971,8 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 
 .tp-tools { padding: 8px 14px 12px; display: grid; gap: 12px; }
 .tp-sec + .tp-sec { margin-top: 20px; }
+.card + .tp-sec { margin-top: var(--sp-block); }
+.card + .tp-sec > .vd-group-h:first-child { margin-top: 0; }  /* a section with a label under a card: ONE distance (--sp-block), the label's own top margin would add to it */
 
 /* the trip card (opens under a trip): distance big, the speeds, the route */
 

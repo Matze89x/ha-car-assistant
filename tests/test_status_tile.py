@@ -95,3 +95,57 @@ def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_wi
     assert (
         'class="card sh st-warn' in lock_only and "Unlocked" in lock_only and "car-top" not in lock_only
     )  # only the lock is known: a tile without a picture
+
+
+def _polygon(path: str) -> list[tuple[float, float]]:
+    """The corners of a path of straight lines only (M, H, V, L, Z)."""
+    points: list[tuple[float, float]] = []
+    x = y = 0.0
+    for command, numbers in re.findall(r"([MHVLZ])\s*([-\d. ]*)", path):
+        values = [float(n) for n in numbers.split()]
+        if command in "ML":
+            x, y = values
+        elif command == "H":
+            x = values[0]
+        elif command == "V":
+            y = values[0]
+        if command != "Z":
+            points.append((x, y))
+    return points
+
+
+def _reach(points: list[tuple[float, float]], y: float) -> tuple[float, float]:
+    """The leftmost and the rightmost x of the shape at the height y."""
+    xs = [
+        x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+        for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1], strict=True)
+        if y1 != y2 and min(y1, y2) <= y <= max(y1, y2)
+    ]
+    return min(xs), max(xs)
+
+
+def test_the_car_from_above_is_angular_and_its_tyres_stick_out_only_a_little(client):
+    vid = create_vehicle(client)
+    seed(
+        vid,
+        doors=json.dumps({"front_left": False, "trunk": False, "hood": False}),
+        windows=json.dumps({"front_left": False}),
+        locked="locked",
+    )
+    page = client.get(f"/v/{slug(vid)}/security").text
+    start = page.index('<svg class="car-top"')
+    svg = page[start : page.index("</svg>", start)]
+    body = re.search(r'<path class="ct-body" d="([^"]+)"', svg).group(1)
+    assert re.fullmatch(r"[MHVLZ0-9 .\-]+", body)  # straight edges and corners only (no curve command): angular like the icon
+    assert re.search(r'<mask id="ct-outside">.*?d="' + re.escape(body) + '"', svg, re.S)  # the tyres are drawn only OUTSIDE the body ...
+    wheels = re.findall(
+        r'<rect class="ct-wheel" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"', svg.split('mask="url(#ct-outside)"')[1]
+    )
+    assert len(wheels) == 4 and svg.index('mask="url(#ct-outside)"') < svg.index('class="ct-body"')  # ... four of them, under the body
+    corners = _polygon(body)
+    for x, y, w, h in ((float(n) for n in wheel) for wheel in wheels):
+        outer = []
+        for step in range(11):  # along the height of the tyre: how far it reaches out of the body
+            left, right = _reach(corners, y + h * step / 10)
+            outer.append(left - x if x + w / 2 < 60 else x + w - right)
+        assert 1 <= max(outer) <= 6, (x, y, outer)  # seen at all, but a sliver: the body stays the car
