@@ -585,7 +585,7 @@ def test_every_page_that_leads_somewhere_has_a_fixed_back_button(client, monkeyp
         f"/v/{vid}/plugins/sources/{sid}/key": "/plugins/sources",
         f"/v/{vid}/debug": "/plugins",
         f"/v/{vid}/trips/{trip}": "/e/trips",
-        f"/v/{vid}/report": "/e/fuel",
+        f"/v/{vid}/report": "/more",  # (the cost view is an entry of More since the bundles: it no longer leads back to the fuel page)
         f"/v/{vid}/media": "/edit",
         f"/v/{vid}/plugins/sources": "/plugins/add",
         f"/v/{vid}/packages/{sid}/plugin/echo-svc": "/plugins/add",
