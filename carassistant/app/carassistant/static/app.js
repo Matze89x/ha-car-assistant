@@ -861,11 +861,19 @@ document.addEventListener("click", function (event) {
   });
 })();
 
-// A link that points at a folded part of a page opens it: #odo-readings (the list of odometer readings, a window of the trips page), #addcard (the add card of a
-// page) and #fuel-add (the form of a new fill-up with its Scan receipt button).
+// The Trips page used to hold its parts as folded windows; they are tabs now. An OLD address (a bookmark, a link in a message) ending in #analysis, #counters or
+// #odo-readings leads to the tab that holds it.
+(function () {
+  var tab = { "#analysis": "analysis", "#counters": "counters", "#odo-readings": "odometer" }[location.hash];
+  if (tab && /\/e\/trips\/?$/.test(location.pathname) && !document.getElementById(location.hash.slice(1))) {
+    location.replace(location.pathname + "?tab=" + tab);
+  }
+})();
+
+// A link that points at a folded part of a page opens it: #addcard (the add card of a page) and #fuel-add (the form of a new fill-up with its Scan receipt button).
 (function () {
   function openReadings() {
-    var d = location.hash === "#odo-readings" ? document.getElementById("odo-readings") : (location.hash === "#addcard" ? document.getElementById("addcard") : null);
+    var d = location.hash === "#addcard" ? document.getElementById("addcard") : null;
     if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView(); }
     var panel = location.hash === "#fuel-add" ? document.getElementById("fuel-add") : null;
     if (panel) {  /* after the rest of this script has set its handlers up */

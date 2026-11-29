@@ -65,3 +65,12 @@ def test_the_plus_of_the_counters_tab_opens_its_form(trips, width):
     assert b.run("document.getElementById('counter-add').hidden") is False
     assert b.run("!!document.querySelector('#counter-add [name=start_date]').value") is True  # a start date is there
     assert b.run("document.documentElement.scrollWidth <= window.innerWidth + 1") is True
+
+
+@pytest.mark.parametrize("old, tab", [("#analysis", "analysis"), ("#counters", "counters"), ("#odo-readings", "odometer")])
+def test_an_old_address_with_the_id_of_a_former_window_leads_to_its_tab(trips, old, tab):
+    """The parts of the trips page were folded windows before they became tabs: a bookmark or a link that still ends in their id lands on the right tab."""
+    b, page = trips
+    b.open(page + old, 390, 900, 1, settle=1.5)
+    b.wait_for(f"location.search.indexOf('tab={tab}') >= 0", seconds=15)
+    assert b.run("location.pathname.endsWith('/e/trips')") is True

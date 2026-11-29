@@ -10,7 +10,9 @@ CSS = (Path(__file__).resolve().parents[1] / "carassistant" / "app" / "carassist
 
 def test_pages_in_more_are_not_dimmed_only_switched_off_ones_are():
     assert ".navrow.inmore {" not in CSS  # the old rule that made everything under "In More" half transparent and dashed
-    assert ".navrow.off-row" in CSS and ":has(.switch input:not(:checked))" in CSS
+    assert (
+        ".navrow.off-row" in CSS and ":has(> .switch input:not(:checked))" in CSS
+    )  # (only the row's OWN switch dims it - the switches of the parts inside a group row do not)
 
 
 def test_an_integration_card_has_the_switch_and_no_dead_open_button(client):
