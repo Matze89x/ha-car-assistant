@@ -53,7 +53,7 @@
 {% endif %}
 
 
-<form method="post" enctype="multipart/form-data" action="{{ base }}{{ '/v/' ~ vehicle.id ~ '/edit' if vehicle else '/vehicles' }}" id="vform">{% if not vehicle %}<input type="hidden" name="recommended" value="1">{% endif %}</form>
+<form method="post" enctype="multipart/form-data" action="{{ base }}{{ '/v/' ~ vehicle.id ~ '/edit' if vehicle else '/vehicles' }}" id="vform"></form>
 {% if reg_scan_on and not setup_flow %}
 {# the scan of the registration certificate is a window of its own: the Scan button of the page header opens it (static/registration.js) #}
 <dialog id="regdlg" class="vsw addon-dlg regdlg" aria-labelledby="regdlg-t" data-regscan="{{ base }}/registration/scan" data-new="{{ 0 if editing else 1 }}" data-has-inspection="{{ 1 if has_inspection else 0 }}" data-t-busy="{{ _('reg.busy') }}" data-t-ok="{{ _('reg.ok') }}" data-t-same="{{ _('reg.same') }}" data-t-diff="{{ _('reg.diff') }}" data-t-applied="{{ _('reg.applied') }}" data-t-none="{{ _('reg.none') }}" data-t-err="{{ _('reg.err') }}" data-t-unsure="{{ _('reg.unsure') }}" data-t-inspection="{{ _('reg.inspection') }}" data-t-inspection_unsure="{{ _('reg.inspection_unsure') }}" data-t-inspection_have="{{ _('reg.inspection_have') }}">
@@ -135,6 +135,7 @@
   {% endcall %}
 
   {% call fgroup('gas-station', 'c2', _('vd.group_energy'), '', keep_open, 'energy') %}
+    <p class="hint wide">{{ icon('info', 14) }} {{ _('energy.hint') }}</p>
     <label>{{ _('f.tank') }}<input form="vform" name="tank_l" inputmode="decimal" value="{{ form.get('tank_l') if form.get('tank_l') is not none else '' }}"></label>
     <label>{{ _('f.battery_kwh') }}<input form="vform" name="battery_kwh" inputmode="decimal" value="{{ form.get('battery_kwh') if form.get('battery_kwh') is not none else '' }}"></label>
     <label class="wide">{{ _('f.battery') }}<input form="vform" name="battery" placeholder="AGM 70 Ah (10/2022)" maxlength="200" value="{{ form.get('battery') or '' }}"></label>
@@ -145,14 +146,12 @@
         <label class="sp"><input form="vform" type="radio" name="energy_mode" value="{{ key }}" {{ 'checked' if cur_mode == key }}><span>{{ icon(ic, 22) }}<b>{{ _('energy.' ~ (key or 'auto')) }}</b></span></label>
         {% endfor %}
       </div>
-      <p class="hint">{{ icon('info', 14) }} {{ _('energy.hint') }}</p>
     </div>
     <div class="tf-field wide"><span class="tf-l">{{ _('energy.levels') }}</span></div>
     <label>{{ _('f.warn_pct') }}<input form="vform" name="warn_pct" inputmode="numeric" placeholder="25" value="{{ form.get('warn_pct') if form.get('warn_pct') is not none else '' }}"></label>
     <label>{{ _('f.crit_pct') }}<input form="vform" name="crit_pct" inputmode="numeric" placeholder="10" value="{{ form.get('crit_pct') if form.get('crit_pct') is not none else '' }}"></label>
     <label>{{ _('f.warn_range_km') }} ({{ units.dist_unit }})<input form="vform" name="warn_range_km" inputmode="numeric" value="{{ form.get('warn_range_km') if form.get('warn_range_km') is not none else '' }}"></label>
     <label>{{ _('f.crit_range_km') }} ({{ units.dist_unit }})<input form="vform" name="crit_range_km" inputmode="numeric" value="{{ form.get('crit_range_km') if form.get('crit_range_km') is not none else '' }}"></label>
-    <p class="hint wide">{{ icon('info', 14) }} {{ _('energy.levels_hint') }}</p>
   {% endcall %}
 
 

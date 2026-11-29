@@ -37,10 +37,16 @@ OFFER = (  # the source offers a newer version of a package and keeps its change
 )
 
 
+FRESH = (  # a fresh installation with a car: nobody has an account yet and the first-start guide is not finished (the state the guide's pages are made for)
+    "import sqlite3, sys; db = sqlite3.connect(sys.argv[1] + '/carassistant.db'); db.execute('DELETE FROM users'); "
+    "db.execute(\"DELETE FROM settings WHERE key = 'setup.access_done'\"); db.commit()"
+)
+
+
 @contextmanager
-def running_app(package: dict | None = None, extra_env: dict | None = None, offer: dict | None = None):
+def running_app(package: dict | None = None, extra_env: dict | None = None, offer: dict | None = None, guide: bool = False):
     """Yields ``(base, slug, pk)``: the address of the app, the slug of the first demo car and the id of the installed package (or None).
-    ``extra_env``: more variables for the app (for example the address and token of a made-up Home Assistant). ``offer``: the source offers a newer
+    ``guide``: a fresh installation (no account yet, the first-start guide still going on). ``extra_env``: more variables for the app (for example the address and token of a made-up Home Assistant). ``offer``: the source offers a newer
     version of a package - ``{"kind", "id", "name", "version", "files": {path of the source: text}}`` (the files are kept as if read a minute ago)."""
     import make_screenshots as ms
 
@@ -56,6 +62,8 @@ def running_app(package: dict | None = None, extra_env: dict | None = None, offe
         }
         seed = "import sys; from pathlib import Path; import make_screenshots as ms; ms.seed(Path(sys.argv[1]), 'en')"
         subprocess.run([sys.executable, "-c", seed, str(data)], check=True, env=env, capture_output=True, timeout=120)
+        if guide:
+            subprocess.run([sys.executable, "-c", FRESH, str(data)], check=True, env=env, capture_output=True, timeout=60)
         pk = None
         if package is not None:
             done = subprocess.run(

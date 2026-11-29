@@ -749,10 +749,11 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 .range-block.st-overdue .range-pct, .range-block.st-overdue .range-pct .ico { color: var(--overdue); }
 .range-block.st-overdue .bar-fill { background: linear-gradient(90deg, rgba(var(--overdue-rgb), .7), var(--overdue)); }
 .vf-demo-btns { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+.vf-demo > .vf-demo-btns { flex: 0 0 auto; }  /* (the rule for the text column above would stretch it, too) */
 .vf-demo-btns button { display: inline-flex; align-items: center; gap: 6px; }
 @media (max-width: 520px) {
-  .vf-demo-btns { width: 100%; }
-  .vf-demo-btns button { flex: 1; justify-content: center; }
+  .vf-demo > .vf-demo-btns { flex: 1 1 100%; width: 100%; flex-wrap: nowrap; }
+  .vf-demo-btns button { width: auto; flex: 1; justify-content: center; min-width: 0; }  /* both buttons side by side, each half of the row */
 }
 
 /* the logo in the sidebar: the car itself is the original picture, cut free (logo-car.png: same pixels, same place, transparent background);
@@ -2371,9 +2372,10 @@ body.is-sorting { cursor: grabbing; -webkit-user-select: none; user-select: none
 .intro-do b { display: block; font-size: 16px; }
 .intro-do small { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
 .intro-do .ico:last-child { color: var(--dim); }
-.intro-help, .lang-later, .conn-later { text-align: center; }
+.intro-help, .lang-later { text-align: center; }
 .conn-who { color: var(--ok); }
-.setup-form .fn-list.one { grid-template-columns: minmax(0, 1fr); }
+.setup-form .fn-list.cols { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) { .setup-form .fn-list.cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }  /* the extras: one under the other on a phone, two side by side from a tablet on */
 .intro .step-nav { flex-wrap: wrap; }  /* a phone: the back button and the long one do not fit in a row - they wrap */
 @media (max-width: 640px) { .intro-places, .intro-pr { grid-template-columns: minmax(0, 1fr); } .intro h1 { font-size: 24px; } }
 .fn-intro .ico { flex: 0 0 auto; color: var(--accent); }

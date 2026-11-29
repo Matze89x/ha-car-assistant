@@ -13,7 +13,7 @@ def test_the_km_counters_follow_the_trips(client):
     base = f"/v/{slug(vid)}"
     data = {"name": "Tax", "kind": "tax", "start_date": "2026-01-01", "start_km": "10"}
     with db.tx() as conn:
-        modules.apply_recommended(conn, vid)  # a new car as the guide makes it: no trips, so no counters
+        modules.set_vehicle_enabled(conn, vid, "trips", False)  # a car without trips has no counters either
         assert {"trips", "counters"} <= modules.vehicle_off(conn, vid)
     assert client.post(f"{base}/e/counters", data=data, follow_redirects=False).status_code == 404
     with db.tx() as conn:
@@ -97,7 +97,7 @@ def test_the_workshop_switch_exists_for_the_whole_system_too(client):
 
 
 def test_the_first_start_shows_the_workshop_as_one_block_and_no_switch_for_the_counters(client):
-    client.post("/vehicles", data={"name": "First", "fuel_type": "petrol", "recommended": "1"})
+    client.post("/vehicles", data={"name": "First", "fuel_type": "petrol"})
     page = client.get("/setup/functions").text
     assert page.count('class="fn-row fn-head"') == 1 and "Workshop" in page  # the heading of the block ...
     for key in WORKSHOP:

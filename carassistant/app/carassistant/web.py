@@ -868,8 +868,6 @@ async def vehicle_create(request: Request):
                 list(values.values()),
             ).lastrowid
             conn.execute("UPDATE vehicles SET slug = ? WHERE id = ?", (slugs.unique(conn, values["name"], vid), vid))
-            if form.get("recommended") == "1":  # the creation page asks for the recommended set of functions
-                modules.apply_recommended(conn, vid)
             await save_photo(conn, vid, raw.get("photo"))
             km = (form.get("odometer") or "").strip()
             if km:

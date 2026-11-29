@@ -305,7 +305,7 @@ def test_no_two_entries_of_one_list_share_a_symbol(client):
 
     vid = create_vehicle(client, "Symbol Car")
     with db.tx() as conn:
-        for key in (*modules.ON_REQUEST, *modules.RECOMMENDED):
+        for key in (*modules.FURTHER, *modules.RECOMMENDED):
             modules.set_vehicle_enabled(conn, vid, key, True)
         bar = [(item["key"], item["icon"]) for item in navigation.bar(conn, vid, "overview")]
         groups = nav_web.more_groups(conn, vid, i18n.translator("en"))

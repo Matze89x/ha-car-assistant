@@ -408,27 +408,33 @@ def shot(base: str, path: str, out: Path, width: int, height: int, scale: int, c
             pass
 
 
-def first_start_functions(base: str, data: Path, out: Path) -> None:
-    """Step 3 of the first start - *What does this car need?* - the way a NEW car sees it: the recommended functions on, the others off. The demo cars have
-    everything on (the other pictures need every page), so for this one picture the first car hides the functions that are on request, then gets them back."""
-    from carassistant import modules
+def first_start_functions(base: str, data: Path, out: Path, out_extras: Path) -> None:
+    """Step 4 of the first start - *What do you want to use?* - the way a NEW installation sees it: every function on, at the very bottom the block *Extras*
+    (Home Assistant and Coding, both off). The demo data has an account and a finished guide (the other pictures need them), so for these two pictures the guide
+    is "still going on" for a moment - nobody has an account, the finish flag is gone - and both come back afterwards: the top of the page, then its bottom."""
+    from cdp import Browser
 
     with sqlite3.connect(data / "carassistant.db") as conn:
-        first = conn.execute("SELECT id FROM vehicles WHERE archived = 0 ORDER BY id LIMIT 1").fetchone()[0]
-        key = f"modules.off.{first}"
-        before = conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
-        conn.execute(
-            "INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (key, ",".join(sorted(modules.ON_REQUEST))),
-        )
+        conn.row_factory = sqlite3.Row
+        users = conn.execute("SELECT * FROM users").fetchall()
+        done = conn.execute("SELECT value FROM settings WHERE key = 'setup.access_done'").fetchone()
+        conn.execute("DELETE FROM users")
+        conn.execute("DELETE FROM settings WHERE key = 'setup.access_done'")
     try:
         shot(base, "/setup/functions", out, 500, 844, 2)
+        with Browser() as b:
+            b.open(base + "/setup/functions", 500, 3000, 2, settle=1.0)  # a window as tall as the page: the clip below lies inside it
+            height = b.run(
+                "Math.ceil(Math.max.apply(null, [].map.call(document.querySelectorAll('.content > *, main > *'), function (e) { var r = e.getBoundingClientRect(); return r.height ? r.bottom + scrollY : 0; }).concat([300]))) + 24"
+            )
+            b.shot(out_extras, clip=(0, max(0, height - 844), 500, 844), scale=1)  # the last screen of the page: the extras and the buttons
     finally:
         with sqlite3.connect(data / "carassistant.db") as conn:
-            if before is None:
-                conn.execute("DELETE FROM settings WHERE key = ?", (key,))
-            else:
-                conn.execute("UPDATE settings SET value = ? WHERE key = ?", (before[0], key))
+            for row in users:
+                names = ", ".join(row.keys())
+                conn.execute(f"INSERT INTO users ({names}) VALUES ({', '.join('?' for _ in row.keys())})", tuple(row))
+            if done is not None:
+                conn.execute("INSERT OR REPLACE INTO settings(key, value) VALUES('setup.access_done', ?)", (done[0],))
 
 
 UPDATE_PACKAGE = {  # a made-up package for the picture of the update window: installed in 1.0.0, offered in 1.2.0
@@ -899,9 +905,9 @@ def main() -> None:
                     if not only or name in only:
                         shot(base, path, out_root / lang / f"{name}.png", w, h, 2, *crop)
                         print(lang, name, flush=True)
-                if not only or "mobile-functions" in only:
-                    first_start_functions(base, data, out_root / lang / "mobile-functions.png")
-                    print(lang, "mobile-functions", flush=True)
+                if not only or only & {"mobile-functions", "mobile-functions-extras"}:
+                    first_start_functions(base, data, out_root / lang / "mobile-functions.png", out_root / lang / "mobile-functions-extras.png")
+                    print(lang, "mobile-functions", "mobile-functions-extras", flush=True)
                 if not only or only & {
                     "import-columns",
                     "import-check",

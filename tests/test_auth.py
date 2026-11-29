@@ -81,12 +81,11 @@ def test_setup_wizard_after_first_car(ing):
     r = ing.post("/vehicles", data={"name": "Car"})
     assert r.headers["location"] == "/setup/functions"  # step 3: which fixed integrations does the car need
     page = ing.get("/setup/functions").text
-    assert "Step 4 of 6" in page and 'action="/setup/functions"' in page and "Integrations" in page
-    r = ing.post("/setup/functions", data={"on": ["service", "fuel"]})  # everything else is switched off for this car
-    assert r.headers["location"] == "/setup/connect"  # step 5: connections and extras (nothing to offer: on to the access step)
-    assert ing.get("/setup/connect").status_code in (200, 303)
-    r = ing.post("/setup/connect", data={})  # nothing chosen: nothing installed
-    assert r.headers["location"] == "/setup/access"
+    assert "Step 4 of 5" in page and 'action="/setup/functions"' in page and "Integrations" in page
+    r = ing.post(
+        "/setup/functions", data={"on": ["service", "fuel"]}
+    )  # everything else is switched off for this car; no extra chosen: nothing installed
+    assert r.headers["location"] == "/setup/access"  # step 5: who may open Car Assistant
     from carassistant import db, modules
 
     with db.tx() as conn:

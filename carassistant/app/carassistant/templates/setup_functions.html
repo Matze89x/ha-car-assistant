@@ -25,6 +25,19 @@
     {% else %}{{ fn_check(e.m, e.on) }}{% endif %}
   {% endfor %}
   </div>
+  {% if extras %}
+  <div class="vd-group-h">{{ _('setup.extras_title') }}</div>
+  <p class="hint fn-extras-hint">{{ icon('info', 14) }} {{ _('setup.extras_intro') }}</p>
+  <div class="fn-list cols">
+    {% for p in extras %}
+    <label class="fn-row">
+      <span class="mi-ic {{ p.chip }}">{{ icon(p.icon, 17) }}</span>
+      <span class="fn-t">{{ p.name }}<small>{{ _(p.text) }}</small><small class="conn-who">{{ _(p.who) }}</small></span>
+      <span class="switch"><input type="checkbox" name="pkg" value="{{ p.kind }}:{{ p.id }}"><span></span></span>
+    </label>
+    {% endfor %}
+  </div>
+  {% endif %}
   {{ step_nav(_('setup.fn_next'), back='/v/' ~ vehicle.slug ~ '/edit') }}
 </form>
 {% endblock %}

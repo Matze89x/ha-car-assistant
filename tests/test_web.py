@@ -986,26 +986,25 @@ def test_attention_vehicle_data_and_position_stay_one_full_row(client):
     assert "wd-slot m locked" in page or "locked" not in page  # a locked slot is marked when the widget shows
 
 
-def test_a_new_car_from_the_page_starts_with_the_recommended_functions(client):
+def test_a_new_car_starts_with_every_function_on(client):
     from carassistant import db, modules
 
-    client.post("/vehicles", data={"name": "Plain", "fuel_type": "diesel"})  # no page: everything stays on (scripts, tests)
-    client.post("/vehicles", data={"name": "From page", "fuel_type": "diesel", "recommended": "1"})
+    client.post("/vehicles", data={"name": "First", "fuel_type": "diesel"})
     with db.tx() as conn:
-        plain, paged = (r["id"] for r in conn.execute("SELECT id FROM vehicles ORDER BY id").fetchall())
-        assert modules.vehicle_off(conn, plain) == set()
-        off = modules.vehicle_off(conn, paged)
-    assert off == set(modules.ON_REQUEST) and not off & set(modules.RECOMMENDED)
-    assert 'name="recommended"' in client.get("/vehicles/new").text
+        vid = conn.execute("SELECT id FROM vehicles ORDER BY id").fetchone()["id"]
+        assert (
+            modules.vehicle_off(conn, vid) == set()
+        )  # everything is on: the guide (and More -> Integrations) lets you switch off what you do not need
+    assert 'name="recommended"' not in client.get("/vehicles/new").text  # (there is no reduced start set any more)
 
 
-def test_setup_step_three_lists_the_recommended_first_and_the_rest_off(client):
-    client.post("/vehicles", data={"name": "First", "fuel_type": "diesel", "recommended": "1"})
+def test_setup_functions_step_lists_the_recommended_first_and_everything_is_on(client):
+    client.post("/vehicles", data={"name": "First", "fuel_type": "diesel"})
     page = client.get("/setup/functions").text
     assert "Recommended" not in page and "When you need it" not in page  # one list, no group headings
     assert page.index('value="service"') < page.index('value="fuel"') < page.index('value="tires"')  # the recommended ones come first
-    assert 'value="service" checked' in page and 'value="fuel" checked' in page
-    assert 'value="tires" checked' not in page and 'value="tires"' in page
+    for key in ("service", "fuel", "tires", "trips", "manual", "map"):
+        assert f'value="{key}" checked' in page, key  # every function is on to begin with
 
 
 def test_every_function_of_the_first_start_says_in_one_short_sentence_what_it_is_for(client):
@@ -1026,7 +1025,7 @@ def test_every_function_of_the_first_start_says_in_one_short_sentence_what_it_is
 
 
 def test_the_first_start_of_an_electric_car_uses_the_charging_words_under_its_functions(client):
-    client.post("/vehicles", data={"name": "Plug", "fuel_type": "electric", "recommended": "1"})
+    client.post("/vehicles", data={"name": "Plug", "fuel_type": "electric"})
     page = client.get("/setup/functions").text
     assert "Every charging session" in page and "Every fill-up" not in page
 

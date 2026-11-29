@@ -188,11 +188,11 @@ Die Einstellungsseite eines Plugins endet mit zwei Karten. **Protokoll:** *Proto
 
 ## Erster Start: die Einführung
 
-Sechs Schritte zeigen dir, wie alles zusammenhängt. **Schritt 2** ist der Überblick über die sechs Orte und drei Versprechen; **Schritt 4** fragt, was du nutzen willst: Jede Funktion hat eine Erklärung in einem Satz, die empfohlenen sind an und den Rest schaltest du bei Bedarf dazu – nimm eine Funktion oder alle, ändern kannst du das jederzeit unter *Weiteres → Integrationen*, eine ausgeschaltete Funktion wird nur ausgeblendet. Ein **Abschluss** schlägt dann die ersten Schritte vor.
+Fünf Schritte zeigen dir, wie alles zusammenhängt. **Schritt 2** ist der Überblick über die sechs Orte und drei Versprechen; **Schritt 4** fragt, was du nutzen willst: Jede Funktion hat eine Erklärung in einem Satz und ist am Anfang an – schalte aus, was du nicht brauchst, ändern kannst du das jederzeit unter *Weiteres → Integrationen*, eine ausgeschaltete Funktion wird nur ausgeblendet. Ganz unten, unter *Extras*, warten das Plugin Home Assistant und die Integration Coding, beide aus. Ein **Abschluss** schlägt dann die ersten Schritte vor.
 
-| Überblick | Was willst du nutzen? | Alles bereit |
-|---|---|---|
-| <img src="screenshots/de/mobile-welcome.png" alt="Erster Start: der Überblick" width="220"> | <img src="screenshots/de/mobile-functions.png" alt="Erster Start: Was willst du nutzen?" width="220"> | <img src="screenshots/de/mobile-start-done.png" alt="Erster Start: Alles bereit" width="220"> |
+| Überblick | Was willst du nutzen? | … und ganz unten | Alles bereit |
+|---|---|---|---|
+| <img src="screenshots/de/mobile-welcome.png" alt="Erster Start: der Überblick" width="220"> | <img src="screenshots/de/mobile-functions.png" alt="Erster Start: Was willst du nutzen?" width="220"> | <img src="screenshots/de/mobile-functions-extras.png" alt="Erster Start: die Extras ganz unten" width="220"> | <img src="screenshots/de/mobile-start-done.png" alt="Erster Start: Alles bereit" width="220"> |
 
 ## Ein Paket aktualisieren
 

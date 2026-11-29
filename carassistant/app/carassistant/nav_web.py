@@ -298,14 +298,15 @@ def _first_vehicle(conn: sqlite3.Connection):
 
 @app.get("/setup/functions")
 def setup_functions_page(request: Request):
-    """Step 3 of the first-start guide: which fixed integrations does this first car need? Everything is on; switch off what is not needed."""
+    """Step 4 of the first-start guide: which functions does the first car need? Everything is on; switch off what is not needed. At the very bottom the
+    two extras - Home Assistant and Coding - both off until you want them (nothing is read from the internet)."""
     with db.tx() as conn:
         vehicle = _first_vehicle(conn)
         if vehicle is None:
             return RedirectResponse(f"{request.state.base}/vehicles/new", status_code=303)
         off = modules.vehicle_off(conn, vehicle["id"])
         by_key = {m.key: m for m in modules.MODULES if m.scope == "vehicle" and not m.core}
-        order = modules.RECOMMENDED + modules.ON_REQUEST  # the ones most people need first, the rest below (switched off for a new car)
+        order = modules.RECOMMENDED + modules.FURTHER  # the ones most people need first, the rest below (all of them on)
         listed = [by_key[k] for k in order if k in by_key] + [m for k, m in by_key.items() if k not in order]
         listed = [m for m in listed if m.key != "counters"]  # (the km counters follow the Trips)
         rows = []
@@ -314,13 +315,15 @@ def setup_functions_page(request: Request):
                 rows.append({**entry, "on": entry["m"].key not in off})
             else:
                 rows.append({**entry, "members": [(m, m.key not in off) for m in entry["members"]]})
-    return render(request, "setup_functions.html", rows=rows, chips=CHIP, vehicle=vehicle, tab=None, v=None)
+        extras = _guide_extras(conn, vehicle["id"]) if _guide_pending(conn) else []
+    return render(request, "setup_functions.html", rows=rows, extras=extras, chips=CHIP, vehicle=vehicle, tab=None, v=None)
 
 
 @app.post("/setup/functions")
 async def setup_functions_submit(request: Request):
     form = await request.form()
     keep = set(form.getlist("on"))
+    chosen = [str(v) for v in form.getlist("pkg")]
     with db.tx() as conn:
         vehicle = _first_vehicle(conn)
         if vehicle is None:
@@ -328,81 +331,62 @@ async def setup_functions_submit(request: Request):
         for m in modules.MODULES:
             if m.scope == "vehicle" and not m.core and m.key not in modules.FOLLOWS:  # (what follows another is set with it)
                 modules.set_vehicle_enabled(conn, vehicle["id"], m.key, m.key in keep)
-        pending = auth_web.setup_pending(conn) and not accounts.has_users(conn)
+        pending = _guide_pending(conn)
     events.changed()
-    return go(request, "/setup/connect" if pending else "/")  # step 5: connections and extras; then the access step
+    if not pending:
+        return go(request, "/")
+    failed = _install_guide_extras(vehicle["id"], chosen)
+    events.changed()
+    return go(request, "/setup/access", failed or None)  # then the last step: who may open Car Assistant
 
 
-# The packages of the standard source the guide asks about: id -> (kind, what it is, for whom, the tint of its symbol). Any other package of a source is found
-# under More -> Plugins / Integrations.
-GUIDE_PACKAGES = {
+# The two extras the guide offers at the bottom of the functions: id -> (kind, what it is, for whom, the tint of its symbol). Both stay OFF until the person
+# turns them on. Any other package of a source is found under More -> Plugins / Integrations.
+GUIDE_EXTRAS = {
     "home-assistant": ("plugin", "conn.ha_t", "conn.ha_for", "c2"),
-    "additive": ("integration", "conn.add_t", "conn.add_for", "c4"),
     "coding": ("integration", "conn.cod_t", "conn.cod_for", "c3"),
 }
 
 
+def _guide_pending(conn: sqlite3.Connection) -> bool:
+    return auth_web.setup_pending(conn) and not accounts.has_users(conn)
+
+
 def _guide_candidates(conn: sqlite3.Connection, vehicle_id: int) -> list:
-    """The packages the guide offers the first car: those of GUIDE_PACKAGES that its source lists and the car does not have yet."""
+    """The packages the guide offers the first car: those of GUIDE_EXTRAS that its source lists and the car does not have yet."""
     out = []
     for kind in ("plugin", "integration"):
         for p in sources.available(conn, kind, vehicle_id):
-            if GUIDE_PACKAGES.get(p["pkg_id"], ("",))[0] == kind and not p["installed"]:
+            if GUIDE_EXTRAS.get(p["pkg_id"], ("",))[0] == kind and not p["installed"]:
                 out.append(p)
     return out
 
 
-@app.get("/setup/connect")
-def setup_connect_page(request: Request):
-    """Step 5 of the first-start guide: which connections and extras do you want from the start? (Nothing is read from the internet.)"""
-    with db.tx() as conn:
-        vehicle = _first_vehicle(conn)
-        if vehicle is None:
-            return RedirectResponse(f"{request.state.base}/vehicles/new", status_code=303)
-        found = _guide_candidates(conn, vehicle["id"])
-    if not found or not _pending_guide():
-        return RedirectResponse(f"{request.state.base}/setup/access", status_code=303)  # nothing to offer: on to the access step
-    groups = []
-    for title, kind in (("conn.g_live", "plugin"), ("conn.g_extras", "integration")):
-        rows = [
-            {
-                "kind": kind,
-                "id": p["pkg_id"],
-                "name": p["name"],
-                "description": p["description"],
-                "icon": p["icon"] or "puzzle",
-                "text": GUIDE_PACKAGES[p["pkg_id"]][1],
-                "who": GUIDE_PACKAGES[p["pkg_id"]][2],
-                "chip": GUIDE_PACKAGES[p["pkg_id"]][3],
-            }
-            for p in found
-            if p["kind"] == kind
-        ]
-        if rows:
-            groups.append({"title": title, "rows": rows})
-    return render(request, "setup_connect.html", groups=groups, vehicle=vehicle, tab=None, v=None)
+def _guide_extras(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
+    return [
+        {
+            "kind": p["kind"],
+            "id": p["pkg_id"],
+            "name": p["name"],
+            "description": p["description"],
+            "icon": p["icon"] or "puzzle",
+            "text": GUIDE_EXTRAS[p["pkg_id"]][1],
+            "who": GUIDE_EXTRAS[p["pkg_id"]][2],
+            "chip": GUIDE_EXTRAS[p["pkg_id"]][3],
+        }
+        for p in _guide_candidates(conn, vehicle_id)
+    ]
 
 
-def _pending_guide() -> bool:
-    with db.tx() as conn:
-        return auth_web.setup_pending(conn) and not accounts.has_users(conn)
-
-
-@app.post("/setup/connect")
-async def setup_connect_submit(request: Request):
-    """Install what was chosen for the first car (a plain description of a package: nothing runs), then on to the access step."""
-    form = await request.form()
-    chosen = [str(v) for v in form.getlist("pkg")]
+def _install_guide_extras(vehicle_id: int, chosen: list[str]) -> str:
+    """Install what was turned on for the first car (a plain description of a package: nothing runs). Returns the key of an error text, or an empty string."""
     failed = ""
     with db.tx() as conn:
-        vehicle = _first_vehicle(conn)
-        if vehicle is None:
-            return go(request, "/vehicles/new")
-        wanted = {p["pkg_id"]: p for p in _guide_candidates(conn, vehicle["id"])}
+        wanted = {p["pkg_id"]: p for p in _guide_candidates(conn, vehicle_id)}
     for token in chosen:
         kind, _, pkg_id = token.partition(":")
         pick = wanted.get(pkg_id)
-        if pick is None or GUIDE_PACKAGES[pkg_id][0] != kind:
+        if pick is None or GUIDE_EXTRAS[pkg_id][0] != kind:
             continue  # only what the guide offered
         try:
             with db.tx() as conn:
@@ -413,11 +397,10 @@ async def setup_connect_submit(request: Request):
                 continue
             sha = pkginstall.fetch_files(manifest, pick["source_id"], kind, pkg_id)
             with db.tx() as conn:
-                addons.add(conn, vehicle["id"], manifest, pick["source_id"], sha)
+                addons.add(conn, vehicle_id, manifest, pick["source_id"], sha)
         except (sources.SourceError, addons.AddonError):
             failed = "addon.err_id"
-    events.changed()
-    return go(request, "/setup/access", failed or None)
+    return failed
 
 
 @app.get("/setup/language")

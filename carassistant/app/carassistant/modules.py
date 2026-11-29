@@ -133,14 +133,10 @@ def bundle_pages(conn: sqlite3.Connection, vehicle_id: int | None, name: str) ->
     return [page for bundle, pages in BUNDLES if bundle == name for page in pages if page.module not in off]
 
 
-# What most people need from day one (switched on for a new car, in this order) and what is added when needed (switched off at first).
+# The ORDER of the list of functions in the first-start guide: what most people need from day one first, the rest below. Every function is ON for a new car
+# (the guide lets you switch off what you do not need; More -> Integrations does the same later).
 RECOMMENDED = ("service", "appointments", "fuel", "docs", "security", "report")
-ON_REQUEST = ("tasks", "tires", "mods", "parts", "counters", "trips", "manual", "stations", "map")
-
-
-def apply_recommended(conn: sqlite3.Connection, vehicle_id: int) -> None:
-    """A new car starts with the recommended functions; the others are one switch away (More -> Integrations)."""
-    db.set_setting(conn, f"modules.off.{vehicle_id}", ",".join(sorted(ON_REQUEST)))
+FURTHER = ("tasks", "tires", "mods", "parts", "counters", "trips", "manual", "stations", "map")
 
 
 # URL -> module key, enforced centrally in the web middleware.
