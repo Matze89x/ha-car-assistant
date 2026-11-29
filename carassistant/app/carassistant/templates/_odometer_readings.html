@@ -1,0 +1,24 @@
+{# The list of odometer readings: every odometer value of the car in one list (readings, fill-ups, service entries, modifications, trips). The ones that do
+   not fit the others are marked; a reading typed by hand can be deleted, any other opens its entry. It loads in batches like every list (?opage=). Needs
+   odo_readings / odo_total / odo_pager / odo_odd_n and ``odo_url``, the page the batches come from. Not shown while the car reports the odometer. #}
+{% from "_macros.html" import icon, odo_form with context %}
+<div class="odo-hist-card">
+  {% if odo_readings %}<p class="hint">{{ icon('info', 14) }} {{ _('odo.history_intro') }}</p>{% endif %}
+  <div class="odo-add"><span class="odo-add-l">{{ _('odo.add_title') }}</span>{{ odo_form() }}</div>
+  {% if odo_readings %}
+    {% if odo_odd_n %}<p class="flash warn">{{ _('odo.history_odd', n=odo_odd_n) }}</p>{% endif %}
+    <ul class="plain odo-list" id="odo-list">
+    {% for r in odo_readings %}
+      <li class="odo-hrow{{ ' odd' if r.odd }}">
+        <span class="odo-hkm">{{ fnum(units.d(r.km)) }} <small>{{ units.dist_unit }}</small></span>
+        <span class="odo-hmeta">{{ fdate(r.date) }} · {% if r.kind == 'odometer' %}{{ _('odo.src_manual') if r.source == 'manual' else _('odo.src_auto') }}{% elif r.kind == 'fuel' %}{{ _('odo.src_fuel') }}{% elif r.kind == 'service' %}{{ _('odo.src_service') }}{% elif r.kind == 'mods' %}{{ _('odo.src_mods') }}{% else %}{{ _('odo.src_trips') }}{% endif %}</span>
+        {% if r.odd %}<span class="badge overdue">{{ _('odo.flag_lower') if r.odd == 'lower' else _('odo.flag_higher') }}</span>{% endif %}
+        <span class="odo-hact">{% if r.kind == 'odometer' %}<button class="ghost-btn small warn ib" form="odel-{{ r.id }}" aria-label="{{ _('btn.delete') }}" title="{{ _('btn.delete') }}">{{ icon('delete-outline', 16) }}</button>
+          {% else %}<a class="ghost-btn small ib" href="{{ base }}/v/{{ v.slug }}/e/{{ r.kind }}" aria-label="{{ _('odo.open_entry') }}" title="{{ _('odo.open_entry') }}">{{ icon('pencil', 16) }}</a>{% endif %}</span>
+      </li>
+    {% endfor %}
+    </ul>
+    {% with pager=odo_pager, pager_url=odo_url, pager_into='#odo-list', pager_param='opage' %}{% include "_pager.html" %}{% endwith %}
+    {% for r in odo_readings if r.kind == 'odometer' %}<form method="post" action="{{ base }}/v/{{ v.slug }}/odometer/{{ r.id }}/delete" id="odel-{{ r.id }}" data-confirm="{{ _('odo.confirm_delete') }}" hidden></form>{% endfor %}
+  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('odo.history_empty') }}</p>{% endif %}
+</div>

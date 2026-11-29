@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, page_foot with context %}
 {% block head %}{% if map_tiles %}<link rel="stylesheet" href="{{ base }}/static/vendor/leaflet/leaflet.min.css?v=1.9.4">{% endif %}{% endblock %}
-{% block scripts %}{% if map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4" defer></script>{% endif %}<script src="{{ base }}/static/trips.js?v={{ asset_v }}" defer></script>{% endblock %}
+{% block scripts %}{% if map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4" defer></script>{% endif %}<script src="{{ base }}/static/trips.js?v={{ asset_v }}" defer></script>{% if odo_scan_on and not odo_from_car %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set tu = base ~ '/v/' ~ v.id ~ '/e/trips' %}
 {% set cu = base ~ '/v/' ~ v.id ~ '/e/counters' %}
@@ -137,6 +137,15 @@
   </div>
   {% else %}<p class="tp-none">{{ _('tp.counters_none') }}</p>{% endif %}
 </details>
+
+{# every odometer value of the car in one list (the dashboard's counter box leads here); not while the car reports the odometer itself #}
+{% if not odo_from_car %}
+{% set odo_sub = _('odo.sub_none') if not odo_total else ((_('odo.sub_one') if odo_total == 1 else _('odo.sub_n', n=odo_total)) if not odo_odd_n else _('odo.sub_odd', n=odo_total, m=odo_odd_n)) %}
+<details class="card fgroup tp-odo" id="odo-readings" {{ 'open' if odo_open }}>
+  <summary><span class="mi-ic c3">{{ icon('counter', 17) }}</span><span class="fg-t">{{ _('odo.history_title') }}<small>{{ odo_sub }}</small></span>{{ icon('chevron-down', 20) }}</summary>
+  {% with odo_url=tu %}{% include "_odometer_readings.html" %}{% endwith %}
+</details>
+{% endif %}
 
 <section class="tp-sec" id="trips">
   {% if kpis.n %}<div class="trip-kpis"><div class="tg"><i>{{ _('tp.last30') }}</i><b>{{ kpis.n }}</b></div><div class="tg"><i>{{ _('tp.km') }}</i><b>{{ fnum(units.d(kpis.km), 0) }} <small>{{ units.dist_unit }}</small></b></div><div class="tg"><i>{{ _('tp.drivetime') }}</i><b>{{ kpis.minutes // 60 }}:{{ '%02d'|format(kpis.minutes % 60) }} <small>h</small></b></div></div>{% endif %}

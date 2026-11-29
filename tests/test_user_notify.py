@@ -284,6 +284,8 @@ def test_two_cars_with_different_plugins_each_get_their_own_odometer_rule_and_th
     assert f'name="ev_{electric}" value="tyre_pressure"' in page and f'name="ev_{old}" value="tyre_pressure"' not in page
     assert page.count('data-nm-tab="p') >= 3 and f'data-nm-tab="p{old}"' in page and f'data-nm-tab="p{electric}"' in page
     # the odometer: the van's page has nothing to type, the electric car's page has the box
-    van_page = client.get(f"/v/{old}/edit").text
-    ev_page = client.get(f"/v/{electric}/edit").text
+    van_page = client.get(
+        f"/v/{old}/odometer"
+    ).text  # (the list of readings: a window of the trips page, or a page of its own while the trips are off)
+    ev_page = client.get(f"/v/{electric}/odometer", follow_redirects=True).text
     assert 'class="odo-entry"' not in van_page and 'class="odo-entry"' in ev_page

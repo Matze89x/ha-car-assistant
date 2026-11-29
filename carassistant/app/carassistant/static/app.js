@@ -438,7 +438,7 @@ document.addEventListener("focusin", function (e) { var t = e.target; if (t && t
         var doc = new DOMParser().parseFromString(html, "text/html");
         var into = document.querySelector(nav.getAttribute("data-into"));
         var from = doc.querySelector(nav.getAttribute("data-into"));
-        var next = doc.querySelector("nav.pager[data-more]");
+        var next = doc.querySelector('nav.pager[data-more][data-into="' + nav.getAttribute("data-into") + '"]');  // (the pager of the same list: a page can have two)
         if (!into || !from) { throw new Error("no list"); }
         Array.prototype.forEach.call(from.children, function (el) { into.appendChild(document.importNode(el, true)); });
         var total = parseInt(nav.getAttribute("data-total"), 10);
@@ -861,7 +861,7 @@ document.addEventListener("click", function (event) {
   });
 })();
 
-// A link that points at a folded part of a page opens it: #odo-readings (the list of odometer readings in the vehicle passport), #addcard (the add card of a
+// A link that points at a folded part of a page opens it: #odo-readings (the list of odometer readings, a window of the trips page), #addcard (the add card of a
 // page) and #fuel-add (the form of a new fill-up with its Scan receipt button).
 (function () {
   function openReadings() {

@@ -1096,12 +1096,48 @@ async def odometer_quick(request: Request, vid: int):
     return go(request, f"/v/{vid}", "saved")
 
 
+def odometer_home(conn: sqlite3.Connection, vid: int) -> str:
+    """Where the list of odometer readings is for this car: a window of the trips page - or, while the trips are switched off for the car (a new car starts
+    without them), a page of its own that no menu lists."""
+    return f"/v/{vid}/odometer" if "trips" in modules.disabled(conn, vid) else f"/v/{vid}/e/trips#odo-readings"
+
+
+def odometer_ctx(conn: sqlite3.Connection, vid: int, request: Request) -> dict:
+    """What the list of odometer readings needs (templates/_odometer_readings.html). It loads in batches like every list (``?opage=``)."""
+    readings = summary.odometer_readings(conn, vid)
+    size = lists.size()  # the person's choice (Settings -> User -> Lists)
+    pages = max(1, -(-len(readings) // size))
+    try:
+        page = min(max(int(request.query_params.get("opage", "1")), 1), pages)
+    except ValueError:
+        page = 1
+    return {
+        "odo_from_car": summary.odometer_from_car(conn, vid),
+        "odo_scan_on": receipt_available(),
+        "odo_readings": readings[(page - 1) * size : page * size],
+        "odo_total": len(readings),
+        "odo_pager": {"page": page, "pages": pages, "total": len(readings), "size": size},
+        "odo_odd_n": sum(1 for r in readings if r["odd"]),
+    }
+
+
 @app.get("/v/{vid}/odometer")
 def odometer_history(request: Request, vid: int):
-    """The list of odometer readings lives in the vehicle passport (a section there), not on a page of its own: old links land on it."""
+    """The list of odometer readings: a window of the trips page - or, for a car whose trips are switched off, a page of its own (listed in no menu). Every
+    link to the list - the back of the counter box, the note that a reading does not fit, old addresses - comes here."""
     with db.tx() as conn:
-        vehicle_or_404(conn, vid)
-    return go(request, f"/v/{vid}/edit#odo-readings")
+        vehicle = vehicle_or_404(conn, vid)
+        home = odometer_home(conn, vid)
+        if not home.endswith("/odometer"):
+            return go(request, home)
+        return render(
+            request,
+            "odometer_page.html",
+            **vehicle_ctx(conn, vehicle, "overview"),
+            hide_hero=True,
+            back_to=f"/v/{vid}",
+            **odometer_ctx(conn, vid, request),
+        )
 
 
 @app.post("/v/{vid}/odometer/{row_id}/delete")
@@ -1109,8 +1145,9 @@ async def odometer_delete(request: Request, vid: int, row_id: int):
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         conn.execute("DELETE FROM odometer WHERE id = ? AND vehicle_id = ?", (row_id, vid))
+        home = odometer_home(conn, vid)
     events.changed()
-    return go(request, f"/v/{vid}/edit#odo-readings", "deleted")
+    return go(request, home, "deleted")
 
 
 @app.get("/v/{vid}/edit")
@@ -1119,14 +1156,6 @@ def vehicle_edit(request: Request, vid: int):
         vehicle = vehicle_or_404(conn, vid)
         if request.query_params.get("mode") == "form":
             return vehicle_form_page(request, vehicle)
-        readings = summary.odometer_readings(conn, vid)
-        size = lists.size()  # the person's choice (Settings -> User -> Lists): this list loads in batches like every other
-        pages = max(1, -(-len(readings) // size))
-        try:
-            page = min(max(int(request.query_params.get("page", "1")), 1), pages)
-        except ValueError:
-            page = 1
-        shown = readings[(page - 1) * size : page * size]
         return render(
             request,
             "vehicle_data.html",
@@ -1135,12 +1164,6 @@ def vehicle_edit(request: Request, vid: int):
             hide_hero=True,  # the page has its own hero card
             odometer=summary.current_odometer(conn, vid),
             odo_from_car=summary.odometer_from_car(conn, vid),
-            odo_scan_on=receipt_available(),
-            odo_readings=shown,
-            odo_total=len(readings),
-            odo_pager={"page": page, "pages": pages, "total": len(readings), "size": size},
-            odo_odd=any(r["odd"] for r in readings),
-            odo_odd_n=sum(1 for r in readings if r["odd"]),
             vin_year=None if vehicle["year"] else vin_info.model_year(vehicle["vin"]),
             insp_estimate=None if summary.next_inspection(conn, vid) else _iso(summary.inspection_estimate(vehicle["first_reg"])),
             equip=equipment.groups(conn, vid, config.language()),
@@ -1560,6 +1583,9 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                     gap = int(b[:2]) * 60 + int(b[3:5]) - (int(a[:2]) * 60 + int(a[3:5]))
                     kpis["minutes"] += gap if gap > 0 else 0
             extra["kpis"] = kpis
+            extra.update(
+                odometer_ctx(conn, vid, request), odo_open=bool(request.query_params.get("opage"))
+            )  # the window with the odometer readings
             period = request.query_params.get("ap", "")
             period = period if period in tripstats.PERIODS else tripstats.DEFAULT_PERIOD
             extra.update(

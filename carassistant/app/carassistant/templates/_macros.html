@@ -152,7 +152,7 @@
     <button class="odo-go" aria-label="{{ _('btn.save') }}" title="{{ _('btn.save') }}">{{ icon('enter', 18) }}</button>
   </div>
   <p class="hint scan-note" data-scan-note hidden></p>
-  {% if odometer is not none %}<a class="odo-all" href="{{ base }}/v/{{ v.slug }}/edit#odo-readings">{{ icon('list', 16) }}<span>{{ _('odo.history_link') }}</span></a>{% endif %}
+  {% if odometer is not none %}<a class="odo-all" href="{{ base }}/v/{{ v.slug }}/odometer">{{ icon('list', 16) }}<span>{{ _('odo.history_link') }}</span></a>{% endif %}
 </form>
 {%- endmacro %}
 
@@ -161,7 +161,7 @@
 <div class="odo-edit">
   <button type="button" class="odo-open{{ ' first' if first }}" data-odo-open aria-label="{{ _('odo.edit') }}" title="{{ _('odo.edit') }}">{% if first %}<b class="odo-drum ghost" aria-hidden="true">{% for n in range(6) %}<i>–</i>{% endfor %}</b><span class="odo-unit">{{ units.dist_unit }}</span>{% else %}{{ icon('pencil', 14) }}<span>{{ _('odo.edit') }}</span>{% endif %}</button>
   {{ odo_form(true) }}
-  {% if odo_odd %}<a class="odo-all odd" href="{{ base }}/v/{{ v.slug }}/edit#odo-readings">{{ icon('alert', 14) }}<span>{{ _('odo.odd_link') }}</span></a>{% endif %}
+  {% if odo_odd %}<a class="odo-all odd" href="{{ base }}/v/{{ v.slug }}/odometer">{{ icon('alert', 14) }}<span>{{ _('odo.odd_link') }}</span></a>{% endif %}
 </div>
 {%- endmacro %}
 
@@ -179,7 +179,7 @@
       {{ odo_form() }}
     </div>{% endif %}
   </div>
-  {% if odo_odd %}{% if flip %}<a class="odo-all odd" href="{{ base }}/v/{{ v.slug }}/edit#odo-readings">{{ icon('alert', 14) }}<span>{{ _('odo.odd_link') }}</span></a>{% else %}<span class="odo-all odd">{{ icon('alert', 14) }}<span>{{ _('odo.odd_link') }}</span></span>{% endif %}{% endif %}  {# in the widget the whole tile is a link already: a link inside it would break the tile in two #}
+  {% if odo_odd %}{% if flip %}<a class="odo-all odd" href="{{ base }}/v/{{ v.slug }}/odometer">{{ icon('alert', 14) }}<span>{{ _('odo.odd_link') }}</span></a>{% else %}<span class="odo-all odd">{{ icon('alert', 14) }}<span>{{ _('odo.odd_link') }}</span></span>{% endif %}{% endif %}  {# in the widget the whole tile is a link already: a link inside it would break the tile in two #}
 </div>
 {%- endmacro %}
 

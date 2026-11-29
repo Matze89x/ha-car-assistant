@@ -272,7 +272,7 @@ def test_a_lower_or_far_higher_number_asks_first_and_is_saved_only_when_confirme
 def test_the_odometer_list_marks_what_does_not_fit_and_a_plain_reading_can_be_deleted(client):
     from tests.test_web import create_vehicle, slug
 
-    from carassistant import db, summary
+    from carassistant import db, modules, summary
 
     vid = create_vehicle(client)
     with db.tx() as conn:
@@ -286,24 +286,36 @@ def test_the_odometer_list_marks_what_does_not_fit_and_a_plain_reading_can_be_de
             "",
         ]  # newest first, only the typo marked
         bad = next(r for r in rows if r["odd"])
-    old = client.get(
-        f"/v/{slug(vid)}/odometer", follow_redirects=False
-    )  # no page of its own any more: the old address lands in the passport
-    assert old.status_code == 303 and old.headers["location"].endswith(f"/v/{slug(vid)}/edit#odo-readings")
-    page = client.get(f"/v/{slug(vid)}/edit").text
+        modules.set_vehicle_enabled(
+            conn, vid, "trips", False
+        )  # a new car starts without trips: the list is a page of its own (no menu lists it)
+    own = client.get(f"/v/{slug(vid)}/odometer", follow_redirects=False)
+    assert own.status_code == 200 and 'class="odo-hrow odd"' in own.text and own.text.count("odo-hrow") == 3 and "notice warn" in own.text
+    with db.tx() as conn:
+        modules.set_vehicle_enabled(
+            conn, vid, "trips", True
+        )  # with trips on the list is a window of the trips page, and the old address leads there
+    old = client.get(f"/v/{slug(vid)}/odometer", follow_redirects=False)
+    assert old.status_code == 303 and old.headers["location"].endswith(f"/v/{slug(vid)}/e/trips#odo-readings")
+    page = client.get(f"/v/{slug(vid)}/e/trips").text
     assert 'id="odo-readings"' in page and 'class="odo-hrow odd"' in page and page.count("odo-hrow") == 3 and "notice warn" in page
-    assert "odo-all odd" in client.get(f"/v/{slug(vid)}").text  # the dashboard points at it
+    assert "3 readings, 1 do not fit" in page  # (the line under the title of the window says it before it is opened)
+    assert 'id="odo-readings"' not in client.get(f"/v/{slug(vid)}/edit").text  # the passport holds what is set, not a running list
+    dashboard = client.get(f"/v/{slug(vid)}").text
+    assert (
+        "odo-all odd" in dashboard and f'href="/v/{slug(vid)}/odometer"' in dashboard
+    )  # the dashboard points at it (the one address that knows where the list is)
     assert client.post(f"/v/{slug(vid)}/odometer/{bad['id']}/delete", follow_redirects=False).status_code == 303
     with db.tx() as conn:
         assert [r["odd"] for r in summary.odometer_readings(conn, vid)] == ["", ""]
 
 
-def test_the_odometer_list_of_the_passport_loads_in_batches_like_every_list_and_hides_when_a_plugin_reports_it(client):
+def test_the_odometer_list_loads_in_batches_like_every_list_and_hides_when_a_plugin_reports_it(client):
     from datetime import date, timedelta
 
     from tests.test_web import create_vehicle, slug
 
-    from carassistant import connectors, db, summary
+    from carassistant import connectors, db, modules, summary
 
     vid = create_vehicle(client)
     first = date(2024, 1, 1)
@@ -316,21 +328,25 @@ def test_the_odometer_list_of_the_passport_loads_in_batches_like_every_list_and_
                 (vid, (first + timedelta(days=i)).isoformat(), km),
             )
         rows = summary.odometer_readings(conn, vid)
+        modules.set_vehicle_enabled(conn, vid, "trips", False)  # (the list on its own page: the same list, the same batches)
     assert len(rows) == 300 and any(r["odd"] for r in rows)
-    page = client.get(f"/v/{slug(vid)}/edit").text
+    own = f"/v/{slug(vid)}/odometer"
+    page = client.get(own).text
     assert page.count("odo-hrow") == 5  # five at a time to start with, like every list
-    assert (
-        'class="eq-total">300<' in page and 'data-into="#odo-list"' in page and "edit?page=2" in page
-    )  # the next batch loads while scrolling
+    assert 'data-into="#odo-list"' in page and "odometer?opage=2" in page  # the next batch loads while scrolling
     assert 'id="odo-list"' in page and 'class="odo-hist"' not in page  # no scroll box inside a card
-    assert client.get(f"/v/{slug(vid)}/edit?page=2").text.count("odo-hrow") == 5
-    assert (
-        client.get(f"/v/{slug(vid)}/edit?page=60").text.count("odo-hrow") == 5
-        and client.get(f"/v/{slug(vid)}/edit?page=zzz").status_code == 200
-    )
+    assert client.get(f"{own}?opage=2").text.count("odo-hrow") == 5
+    assert client.get(f"{own}?opage=60").text.count("odo-hrow") == 5 and client.get(f"{own}?opage=zzz").status_code == 200
     with db.tx() as conn:
         db.set_setting(conn, "ui.page_size", "25")  # the choice under Settings -> User -> Lists
-    assert client.get(f"/v/{slug(vid)}/edit").text.count("odo-hrow") == 25
+        modules.set_vehicle_enabled(conn, vid, "trips", True)
+    assert client.get(own, follow_redirects=False).status_code == 303
+    window = client.get(
+        f"/v/{slug(vid)}/e/trips"
+    ).text  # the window of the trips page: the same list in the same batches (its own parameter, ?page= is the trips')
+    assert window.count("odo-hrow") == 25 and "300 readings, 1 do not fit" in window and "e/trips?opage=2" in window
+    assert 'id="odo-readings" >' in window  # (closed until it is asked for)
+    assert 'id="odo-readings" open>' in client.get(f"/v/{slug(vid)}/e/trips?opage=2").text  # a batch that was asked for keeps it open
     with db.tx() as conn:  # a plugin reports the odometer: the list is not for typing and checking, it is gone
         connectors.create_token(conn, "Plug", vid)
         conn.execute(
@@ -338,24 +354,32 @@ def test_the_odometer_list_of_the_passport_loads_in_batches_like_every_list_and_
             (vid, vid),
         )
         assert summary.odometer_from_car(conn, vid)
-    assert 'id="odo-readings"' not in client.get(f"/v/{slug(vid)}/edit").text
+    assert 'id="odo-readings"' not in client.get(f"/v/{slug(vid)}/e/trips").text
+    with db.tx() as conn:
+        modules.set_vehicle_enabled(conn, vid, "trips", False)
+    assert (
+        "reported by a plugin or Home Assistant" in client.get(own).text
+    )  # (the page of its own says why there is nothing to type or check)
 
 
-def test_the_vehicle_passport_has_the_odometer_entry_when_no_plugin_reports_it(client, monkeypatch):
+def test_the_odometer_entry_is_at_the_top_of_the_list_when_no_plugin_reports_it(client, monkeypatch):
     from tests.test_web import create_vehicle, slug
 
-    from carassistant import db
+    from carassistant import db, modules
     from carassistant import receipt as rc
 
     monkeypatch.setattr(rc, "available", lambda: True)  # the photo button needs the text recognition (not installed in every environment)
     vid = create_vehicle(client)
-    page = client.get(f"/v/{slug(vid)}/edit").text
+    with db.tx() as conn:
+        modules.set_vehicle_enabled(conn, vid, "trips", False)
+    page = client.get(f"/v/{slug(vid)}/odometer").text
     assert (
         'class="odo-add"' in page and 'name="odometer"' in page and f"/v/{slug(vid)}/odometer/quick" in page and "data-scan-btn" in page
-    )  # typed by hand: the entry box (with the photo button) sits at the top of the readings card
+    )  # typed by hand: the entry box (with the photo button) sits at the top of the readings
+    assert 'class="odo-add"' not in client.get(f"/v/{slug(vid)}/edit").text  # (the passport has none: its data are set, not running)
     with db.tx() as conn:
         conn.execute("UPDATE odometer SET source = 'plugin-x' WHERE vehicle_id = ?", (vid,))
-    assert 'class="odo-add"' not in client.get(f"/v/{slug(vid)}/edit").text  # the car reports it: nothing to type
+    assert 'class="odo-add"' not in client.get(f"/v/{slug(vid)}/odometer").text  # the car reports it: nothing to type
 
 
 def test_the_odometer_on_the_dashboard_is_a_flip_card_that_shows_the_last_reading_in_the_box(client):
