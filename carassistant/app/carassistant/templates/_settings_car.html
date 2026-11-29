@@ -1,6 +1,6 @@
 {% from "_macros.html" import icon, sub_h with context %}
 {% if not car %}
-<section class="card"><p class="muted">{{ _('car.none') }}</p><p><a class="button primary" href="{{ base }}/vehicles/new">{{ icon('plus', 18) }}<span>{{ _('vehicle.add') }}</span></a></p></section>
+<section class="card empty-state">{{ icon('car-side', 36) }}<p>{{ _('car.none') }}</p><div class="es-act"><a class="button primary" href="{{ base }}/vehicles/new">{{ icon('plus', 18) }}<span>{{ _('vehicle.add') }}</span></a></div></section>
 {% else %}
 <div class="sys-cols car-grid">
 <div class="sys-col">

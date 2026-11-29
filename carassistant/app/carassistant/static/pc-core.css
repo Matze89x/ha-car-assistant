@@ -494,6 +494,8 @@ details.add-card[open] > summary { margin-bottom: 14px; }
 .empty-state { text-align: center; padding: 28px 18px; color: var(--muted); }
 .empty-state .ico { color: var(--dim); opacity: .8; }
 .empty-state p { margin: 10px auto 0; max-width: 380px; line-height: 1.5; }
+.empty-state .es-act { display: flex; justify-content: center; margin-top: 18px; }
+.empty-state .es-act .ico { color: inherit; opacity: 1; }  /* (the dim symbol is for the symbol of the sentence, not for the one in the button) */  /* an empty state that has one first thing to do (no car yet): the main button, centred under the sentence */
 
 /* built-in functions of one vehicle */
 .fn-list { display: grid; gap: 8px; margin-top: 10px; }

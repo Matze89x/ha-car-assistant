@@ -74,7 +74,7 @@ Next to the *More* list the first element of the page starts on the same line as
 | Buttons | `button`, `.button`, `.primary`, `.danger`, `.small` | one glass system (translucent fill, light top edge): 44 px / `--r-m`; `.primary` = red glass (the one main action), `.danger` / `.warn` = red outline, `.small` = 36 px / `--r-s`; `.ghost-btn` on a link, label or button has the same look; only theme tokens are used, so every design (also your own theme file) recolours it |
 | Icon button (circle) | `.icon-btn` (+ `.back-btn`, `.cur-switch`, `.round-del`, `.wd-eye`, `.wd-grip`, `.vsw-x`) | 40 px circle (36 / 34 for small ones) – one rule |
 | Add bar | `details.add-card` | collapsed "+ Add" bar above a list; the form opens inside |
-| Empty state | `.card.empty-state` | icon, one sentence that says what to do |
+| Empty state | `.card.empty-state` | icon, one sentence that says what to do; when there is ONE first thing to do (no car yet) its main button stands centred under the sentence (`.es-act`; `tests/test_empty_states_browser.py`) |
 | Fields | `input`, `select`, `textarea`, `.tf-field` / `.tf-l` | uppercase 11 px label above, 48 px fields, example values as placeholders (neutral, never a brand) |
 | Choice tiles | `.season-pick` / `.sp` | big selectable tiles with an icon instead of a drop-down for 2–4 options |
 | Switch | `.switch`, `switch_row()` macro | **always on the right** (see rule below); on = accent; every on/off setting is a switch row with a line above and below (two rows share one line; never a second line above a button bar) A switch row has no outer gap: a rule for stacked labels must exclude `.sw-row` (a test guards it), so every row is centred between its two lines. |
