@@ -91,8 +91,7 @@ def bundle_head(current: str | None, t) -> dict | None:
     name = modules.BUNDLE_OF.get(current or "")
     if name is None:
         return None
-    lead = next(pages[0] for bundle, pages in modules.BUNDLES if bundle == name)
-    return {"title": t(modules.BUNDLE_TITLE[name]), "icon": icons.MODULE_ICON.get(lead.key, lead.icon)}
+    return {"title": t(modules.BUNDLE_TITLE[name]), "icon": modules.BUNDLE_ICON[name]}
 
 
 def more_groups(conn: sqlite3.Connection, vid: int | None, t) -> list[dict]:
@@ -142,7 +141,7 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t) -> list[dict]:
                     {
                         "href": base + lead.path,
                         "paths": [base + p.path for p in pages],
-                        "icon": icons.MODULE_ICON.get(lead.key, lead.icon),
+                        "icon": modules.BUNDLE_ICON[bundle],
                         "chip": CHIP.get(lead.module, "c1"),
                         "title": t(modules.BUNDLE_TITLE[bundle]),
                         "hint": "",

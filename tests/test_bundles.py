@@ -126,5 +126,14 @@ def test_every_page_of_a_bundle_has_the_name_of_the_whole_group_as_its_title(cli
     for path in ("docs", "manual"):
         assert "<span>Documents &amp; manual</span></h1>" in client.get(f"{base}/{path}").text, path
     assert 'title="Workshop"' in client.get(f"{base}/e/service").text  # the bar item carries the name of the group
+    from carassistant import icons
+
+    for path in ("e/service", "e/tasks", "e/parts", "e/mods"):
+        html = client.get(f"{base}/{path}").text
+        head = html.split("<h1>")[1].split("</h1>")[0]
+        tabs = html.split('<nav class="seg-tabs')[1].split("</nav>")[0]
+        assert icons.ICONS["toolbox"] in head, path  # the group has a symbol of its own: the toolbox ...
+        assert icons.ICONS["wrench"] in tabs and icons.ICONS["toolbox"] not in tabs, path  # ... and its tab Service keeps the wrench
+    assert icons.ICONS["toolbox"] in client.get(f"{base}/e/service").text.split('title="Workshop"')[1][:600]  # (so does the bar item)
     other = client.get(f"{base}/e/fuel").text  # a page that is in no bundle keeps its own title
     assert "<span>Workshop</span></h1>" not in other

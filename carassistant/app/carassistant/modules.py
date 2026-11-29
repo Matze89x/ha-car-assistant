@@ -77,6 +77,11 @@ BUNDLES: tuple[tuple[str, tuple[Page, ...]], ...] = (
 )
 BUNDLE_OF = {page.key: name for name, pages in BUNDLES for page in pages}
 BUNDLE_TITLE = {"costs": "mod.report.name", "service": "bundle.service", "papers": "bundle.papers"}  # the name of an entry of More
+BUNDLE_ICON = {
+    "costs": "chart",
+    "service": "toolbox",
+    "papers": "docs",
+}  # and its symbol: the group has one of its own (Workshop = the toolbox; its tab Service keeps the wrench)
 
 
 def bundle_pages(conn: sqlite3.Connection, vehicle_id: int | None, name: str) -> list[Page]:

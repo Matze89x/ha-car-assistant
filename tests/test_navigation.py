@@ -286,3 +286,25 @@ def test_the_cost_pages_lead_back_to_more_like_every_other_page_of_it(client):
         html = client.get(f"/v/{slug(vid)}/{path}").text
         back = re.search(r'class="back-btn( deep)?" href="([^"]*)"', html)
         assert back and back.group(2) == more and not back.group(1), (path, back and back.group(0))
+
+
+def test_no_two_entries_of_one_list_share_a_symbol(client):
+    """A symbol says ONE thing and fits its title (docs/design.md, Icons): in the bar and in the More list no two entries wear the same one - a group of pages
+    (Workshop) has a symbol of its own, its tab Service keeps the wrench."""
+    from collections import Counter
+
+    from carassistant import db, i18n, modules, nav_web, navigation
+
+    vid = create_vehicle(client, "Symbol Car")
+    with db.tx() as conn:
+        for key in (*modules.ON_REQUEST, *modules.RECOMMENDED):
+            modules.set_vehicle_enabled(conn, vid, key, True)
+        bar = [(item["key"], item["icon"]) for item in navigation.bar(conn, vid, "overview")]
+        groups = nav_web.more_groups(conn, vid, i18n.translator("en"))
+    more = [(item["title"], item["icon"]) for group in groups for item in group["items"]] + [
+        ("Vehicle passport", groups[0]["current"]["icon"])
+    ]
+    for name, entries in (("the bar", bar), ("the More list", more)):
+        twice = [icon for icon, n in Counter(icon for _key, icon in entries).items() if n > 1]
+        assert not twice, f"{name}: a symbol on two entries: {twice} in {entries}"
+    assert dict(bar)["service"] == "toolbox"  # the item of the group Workshop, not the wrench of its tab Service

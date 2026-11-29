@@ -28,7 +28,7 @@ Where it lives: tokens and base components in `static/app.css`, the glass layer 
 | Section labels | `--sp-label-top` `--sp-label-bottom` `--sp-label-x` | 28 / 10 / 6 px – air above a small section label (vehicle passport, fuel months, tasks ...), how close it sits on the tile below. Every label takes these, no page has its own numbers. A heading that stands on its own on a page (outside a card) is always this label - left aligned, 11 px, upper case, dim; never centred, never another size (`python tools/check_headings.py` checks every page). The rules about buttons (one line, one height, one main action, bottom right, tap area, names) are measured on every page by `python tools/check_ui.py`. |
 | Page header actions | `.page-head .actions` | only round 40 px icon buttons, centred on the title row; the name is in `aria-label` / `title`. One exception: an action that has to say what it does (`.button.labelled` - the **Scan** and the **Save** of the vehicle pass) carries its word on a tablet and the web (from 760 px) and is the round icon on a phone, like every other - the title keeps its room. A popup that belongs to the page opens from such a button (*Scan*: the scan window; *(i)*: "How it works" of the plan). No Back button next to the More list on wide screens. |
 | Fonts | Space Grotesk, Space Mono | Mono for plates, codes, sizes, numbers in forms |
-| Icons | Material Design Icons only | `icons.py`, rendered with `icon('name', size)`; no emojis, no other sets |
+| Icons | Material Design Icons only | `icons.py`, rendered with `icon('name', size)`; no emojis, no other sets. **Every icon FITS its title and says one thing**; no two entries of one list (the bar, More) share a symbol, and a group of pages has a symbol of its own (Workshop = the toolbox, its tab Service keeps the wrench) - `tests/test_navigation.py` guards the lists |
 
 Nested radii: inner = outer − padding (a 32 px chip in a 16 px list row with 8–12 px padding has 8 px).
 
@@ -190,7 +190,7 @@ All three are `--sp-card` (18 px) from the edges and 14 px apart; no card of thi
 2. Tokens only – no hard-coded colours, radii or spacing. A block that stands on its own on a page takes the ONE corner `--r-surface` by being added to the list in the single rule at the end of `pc-core.css` (no radius of its own); a test fails otherwise. Its first block starts level with the first card of the *More* list.
 3. `page_head`, correct spacing, works at 375 / 800 / 1100 / 1280 px. On / off choices are switches at the right end of their row.
 4. Empty state (the card with the symbol and one helpful sentence: `.card.empty-state`, never a bare line of text), one item, many items, very long text - and the opened state (an editor, a folded group, a chosen item) with such data, not only the empty demo.
-5. EN and DE texts; icon from `icons.py`.
+5. EN and DE texts; an icon from `icons.py` that fits the title and is used by no neighbour.
 6. A test (`tests/`) for the behaviour, a line in both changelogs, version up.
 
 ## 7. Known duplicates to fold (technical debt)

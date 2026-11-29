@@ -28,7 +28,7 @@ Wo es liegt: Werte und Grundbausteine in `static/app.css`, die Glas-Schicht und 
 | Abschnittsbeschriftungen | `--sp-label-top` `--sp-label-bottom` `--sp-label-x` | 28 / 10 / 6 px – Luft über einer kleinen Abschnittsbeschriftung (Fahrzeugpass, Tankmonate, Zusatzarbeiten ...), Abstand zur Kachel darunter. Jede Beschriftung nutzt diese Werte, keine Seite hat eigene Zahlen. Eine Überschrift, die allein auf einer Seite steht (außerhalb einer Karte), ist immer diese Beschriftung - linksbündig, 11 px, Großbuchstaben, gedämpft; nie zentriert, nie in einer anderen Größe (`python tools/check_headings.py` prüft jede Seite). Die Regeln zu Knöpfen (eine Zeile, eine Höhe, eine Hauptaktion, unten rechts, Tippfläche, Namen) misst `python tools/check_ui.py` auf jeder Seite. |
 | Aktionen im Seitenkopf | `.page-head .actions` | nur runde 40-px-Symbolknöpfe, mittig zur Titelzeile; der Name steht in `aria-label` / `title`. Eine Ausnahme: Eine Aktion, die sagen muss, was sie tut (`.button.labelled` - das **Scannen** und das **Speichern** des Fahrzeugpasses), trägt ihr Wort auf Tablet und Web (ab 760 px) und ist auf dem Handy der runde Knopf wie jeder andere - der Titel behält seinen Platz. Ein Popup, das zur Seite gehört, öffnet sich aus so einem Knopf (*Scannen*: das Scan-Fenster; *(i)*: „So funktioniert es“ des Plans). Kein Zurück-Knopf neben der Mehr-Liste auf breiten Bildschirmen. |
 | Schriften | Space Grotesk, Space Mono | Mono für Kennzeichen, Codes, Größen, Zahlen in Formularen |
-| Icons | nur Material Design Icons | `icons.py`, mit `icon('name', size)`; keine Emojis, keine anderen Sets |
+| Icons | nur Material Design Icons | `icons.py`, ausgegeben mit `icon('name', size)`; keine Emojis, keine anderen Sets. **Jedes Symbol PASST zu seinem Titel und sagt eine Sache**; keine zwei Einträge einer Liste (Leiste, Weiteres) teilen ein Symbol, und eine Gruppe von Seiten hat ein eigenes (Werkstatt = der Werkzeugkasten, ihr Reiter Service behält den Schlüssel) – `tests/test_navigation.py` bewacht die Listen |
 
 Verschachtelte Radien: innen = außen − Innenabstand (eine 32-px-Kachel in einer 16-px-Listenzeile mit 8–12 px Abstand hat 8 px).
 
@@ -188,7 +188,7 @@ Alle drei sind `--sp-card` (18 px) von den Rändern entfernt und 14 px voneinand
 2. Nur Tokens – keine festen Farben, Radien oder Abstände. Ein Block, der auf einer Seite für sich steht, bekommt die EINE Ecke `--r-surface`, indem er in die Liste der einen Regel am Ende von `pc-core.css` kommt (kein eigener Radius); sonst schlägt ein Test fehl. Sein erster Block beginnt auf einer Linie mit der ersten Karte der *Weiteres*-Liste.
 3. `page_head`, richtige Abstände, funktioniert bei 375 / 800 / 1100 / 1280 px. An/Aus-Wahlen sind Schalter am rechten Ende ihrer Zeile.
 4. Leerzustand (die Karte mit Symbol und einem hilfreichen Satz: `.card.empty-state`, nie eine nackte Textzeile), ein Eintrag, viele Einträge, sehr langer Text - und der aufgeklappte Zustand (ein Editor, eine aufgeklappte Gruppe, ein gewählter Eintrag) mit solchen Daten, nicht nur die leere Demo.
-5. EN- und DE-Texte; Icon aus `icons.py`.
+5. EN- und DE-Texte; ein Symbol aus `icons.py`, das zum Titel passt und von keinem Nachbarn benutzt wird.
 6. Ein Test (`tests/`) für das Verhalten, eine Zeile in beiden Changelogs, Version hoch.
 
 ## 7. Bekannte Doppelungen (technische Schuld)
