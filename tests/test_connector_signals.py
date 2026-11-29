@@ -213,7 +213,10 @@ def test_debug_button_of_one_plugin_and_retention_by_days(client):
     page = client.get(
         f"/v/{vid}/integrations/{pks['alpha']}/settings"
     ).text  # the switch sits in the settings of every plugin, with its time
-    assert 'name="on"' in page and "Switches off by itself on" in page and '<option value="1" selected>' in page
+    assert 'name="on"' in page and "Switches off by itself on" in page
+    assert (
+        'name="days" value="1" data-live-when="[name=on]" checked' in page
+    )  # (the days are three small choices now, the one that is on is checked)
     assert f"/integrations/{pks['alpha']}/info" in client.get(f"/v/{vid}/plugins").text  # the tile points to it under More
     assert client.get(f"/v/{vid}/addons/{pks['alpha']}/log").status_code == 303  # the old address leads there
     client.post(f"/v/{vid}/integrations/{pks['alpha']}/debug", data={"on": "0"})
