@@ -209,7 +209,7 @@
 {# Step indicator of the first-start guide: n of total #}
 {# the buttons under a step of the guide: Back on the left (if there is a step before), the one main action on the right, always ONE line #}
 {% macro step_nav(label, back=none, form_id=none, next_icon='chevron') -%}
-<div class="step-nav">{% if back %}<a class="button" href="{{ base }}{{ back }}">{{ icon('chevron-left', 18) }}<span>{{ _('btn.back') }}</span></a>{% endif %}<button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}><span>{{ label }}</span>{{ icon(next_icon, 18) }}</button></div>
+<div class="step-nav">{% if back %}<a class="button" href="{{ base }}{{ back }}" aria-label="{{ _('btn.back') }}">{{ icon('chevron-left', 18) }}<span>{{ _('btn.back') }}</span></a>{% endif %}<button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}><span>{{ label }}</span>{{ icon(next_icon, 18) }}</button></div>
 {%- endmacro %}
 
 {% macro steps(n, total=5) -%}

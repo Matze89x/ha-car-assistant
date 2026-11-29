@@ -107,6 +107,9 @@
     </div>{% endif %}
   </section>
 
+  {% if setup_flow %}
+  <p class="hint vf-later">{{ icon('info', 14) }} {{ _('vf.later') }}</p>{# the first start asks for the basics only: everything else is filled in at the vehicle passport #}
+  {% else %}
   {% if not editing %}<p class="vf-more">{{ _('vf.more') }}</p>{% endif %}
 
   {% call fgroup('information-outline', 'c5', _('vf.group_ident'), '', keep_open, 'ident') %}
@@ -161,6 +164,7 @@
     <label class="wide">{{ _('f.key_numbers') }}<textarea form="vform" name="key_numbers" rows="2" maxlength="2000">{{ form.get('key_numbers') or '' }}</textarea></label>
     <label class="wide">{{ _('f.notes') }}<textarea form="vform" name="notes" rows="4">{{ form.get('notes') or '' }}</textarea></label>
   {% endcall %}
+  {% endif %}
 
   {% if not editing %}{{ step_nav(_('vf.save'), back=('/setup/welcome' if setup_flow else none), form_id='vform', next_icon=('chevron' if setup_flow else 'check')) }}{% endif %}
 </div>

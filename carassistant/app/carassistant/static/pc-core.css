@@ -627,6 +627,7 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 .fgroup > summary > .ico { color: var(--dim); transition: transform .18s ease; flex-shrink: 0; }
 .fgroup[open] > summary > .ico { transform: rotate(180deg); }
 .fgroup > .grid { margin-top: 16px; }
+.vform { grid-template-columns: minmax(0, 1fr); }  /* one column that is never wider than the screen (a child with a long minimum - the step bar - used to widen it and the card was cut off at the edge) */
 .vform .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .vform .grid .wide { grid-column: 1 / -1; }
 .vform label { display: grid; gap: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
@@ -634,6 +635,7 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 .vf-name input { min-height: 56px !important; font-size: 20px !important; font-weight: 600; }
 .fuel-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .vf-more { margin: 6px 4px 0; color: var(--dim); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+.vf-later { margin: 6px var(--sp-label-x) 0; }  /* the note under the basics card of the first start: its card margin (14) + 6 = one block distance (--sp-block) above it, the step bar's own 20 px below */
 .vf-hero { display: flex; align-items: center; gap: 16px; margin: 0 0 var(--sp-col); padding: 16px 18px; border-radius: var(--r-l); border: 1px solid var(--glass-b); background: linear-gradient(135deg, rgba(var(--accent-rgb), .16), rgba(var(--ok-rgb), .08)), var(--glass); }
 .vf-hero img { width: 120px; flex-shrink: 0; filter: drop-shadow(0 10px 10px rgba(0,0,0,.45)); }
 .vf-hero h2 { margin: 0 0 4px; font-size: 20px; }
@@ -1232,7 +1234,7 @@ input[type=date], input[type=time] { height: 48px; }
 .acl-t small { font-size: 12px; color: var(--muted); }
 
 /* station search on the fuel page: where (car / me), filter chips, and the stations as ranked tiles with the price big on the right */
-.stn-card { display: grid; gap: 14px; padding: var(--sp-card, 18px); border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); }
+.stn-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: var(--sp-card, 18px); border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); }
 .card-head { display: flex; align-items: center; gap: 12px; }  /* the head of a card with a symbol: the chip, the title, a small line under it (station search, message card) */
 .card-ht { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .card-ht h2 { margin: 0; font-size: 18px; }
@@ -2375,6 +2377,7 @@ body.is-sorting { cursor: grabbing; -webkit-user-select: none; user-select: none
 .conn-who { color: var(--ok); }
 .setup-form .fn-list.cols { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 640px) { .setup-form .fn-list.cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }  /* the extras: one under the other on a phone, two side by side from a tablet on */
+@media (max-width: 340px) { .step-nav > a.button:not(.primary) > span { display: none; } }  /* the smallest phones: the back button of a step bar shows its arrow only (it has its name for the screen reader), so that the long word of the main button stays on the same line */
 .intro .step-nav { flex-wrap: wrap; }  /* a phone: the back button and the long one do not fit in a row - they wrap */
 @media (max-width: 640px) { .intro-places, .intro-pr { grid-template-columns: minmax(0, 1fr); } .intro h1 { font-size: 24px; } }
 .fn-intro .ico { flex: 0 0 auto; color: var(--accent); }

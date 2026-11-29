@@ -659,8 +659,16 @@ def test_first_vehicle_page_is_a_cards_form_with_the_navigation(client):
     page = client.get("/vehicles/new").text
     assert 'class="vf-hero"' in page and 'class="season-pick fuel-pick"' in page and 'class="card fgroup basics"' in page
     assert 'id="tabbar"' in page  # the navigation stays (only the guide's own /setup pages have none)
+    assert (
+        '<details class="card fgroup"' not in page and "More details - optional" not in page
+    )  # the first start asks for the basics only ...
+    assert 'class="hint vf-later"' in page and "More → Vehicle passport" in page  # ... and says where everything else is filled in
     create_vehicle(client)
-    assert 'id="tabbar"' in client.get("/vehicles/new").text
+    later = client.get("/vehicles/new").text
+    assert 'id="tabbar"' in later
+    assert (
+        '<details class="card fgroup"' in later and "More details - optional" in later and "vf-later" not in later
+    )  # a later car has the optional groups
 
 
 def test_external_url_is_entered_in_the_system_settings_but_only_with_a_user(client, monkeypatch):

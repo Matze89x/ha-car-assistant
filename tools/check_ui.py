@@ -12,6 +12,7 @@
 * **blocks one under the other stand a distance the design knows** (`--sp-col` 14, `--sp-head` 16 or `--sp-block` 20 - never an 18 or a 22 written by hand) and
   **a message card stands `--sp-block` from the block under it** (the same as the notice tile above it),
 * **sub-windows one under the other stand `--sp-sub` apart and are padded by the tokens** (docs/design.md, 4c: spacing is measured),
+* **no block reaches out of the screen** (not even where a wrapper clips it, so that the page itself does not scroll),
 * **the label of a picker (`.tf-field`) has air above it** (at least 10 px: a label that sits on the tiles above reads as theirs - docs/design.md, 4b),
 * **a switch is the last thing at the right end of its row** (like the settings of an iPhone; never on the left),
 * **a thing you tap in a corner of a rounded box has rounded corners too** (no square flash behind a round card),
@@ -74,6 +75,19 @@ MEASURE = r"""
       return r.width > 0 && r.right > cw + 1 && !e.closest('svg, [hidden], template, dialog:not([open]), .wd-ghost') && getComputedStyle(e).position !== 'fixed' && e.parentElement.getBoundingClientRect().right <= cw + 1;
     });
     out.push('the page is wider than the screen (' + de.scrollWidth + ' > ' + cw + ' px)' + (wide.length ? ': ' + wide[0].tagName.toLowerCase() + '.' + String(wide[0].className).split(' ').slice(0, 2).join('.') : ''));
+  }
+
+  /* a block that reaches out of the screen although the page does not scroll sideways: a wrapper with overflow: clip hides it from scrollWidth, and the card and its buttons are
+     cut off at the edge (a form grid that a long minimum widened). A scroll area (a row of tiles that scrolls) is meant to reach out. */
+  if (de.scrollWidth <= cw + 1) {
+    var spill = Array.prototype.filter.call(document.body.querySelectorAll('main *'), function (e) {
+      var r = e.getBoundingClientRect();
+      if (!(r.width > 0 && r.right > cw + 1.5) || e.closest('svg, [hidden], template, dialog:not([open]), .wd-ghost, .leaflet-container') || getComputedStyle(e).position === 'fixed') { return false; }  /* (a map's tiles reach beyond the map; its box clips them) */
+      if (e.parentElement.getBoundingClientRect().right > cw + 1.5) { return false; }  /* only the outermost block of a nest is told */
+      for (var a = e.parentElement; a && a !== document.body; a = a.parentElement) { var ox = getComputedStyle(a).overflowX; if (ox === 'auto' || ox === 'scroll') { return false; } }
+      return true;
+    });
+    if (spill.length) { out.push('a block reaches out of the screen by ' + Math.round(spill[0].getBoundingClientRect().right - cw) + ' px and is cut off (the page itself does not scroll): ' + spill[0].tagName.toLowerCase() + '.' + String(spill[0].className).split(' ').slice(0, 2).join('.')); }
   }
 
   var tw = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT), te, spilled = {};  /* text that runs out of its own box (a long address under a badge) */

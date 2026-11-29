@@ -44,9 +44,9 @@ FRESH = (  # a fresh installation with a car: nobody has an account yet and the 
 
 
 @contextmanager
-def running_app(package: dict | None = None, extra_env: dict | None = None, offer: dict | None = None, guide: bool = False):
+def running_app(package: dict | None = None, extra_env: dict | None = None, offer: dict | None = None, guide: bool | str = False):
     """Yields ``(base, slug, pk)``: the address of the app, the slug of the first demo car and the id of the installed package (or None).
-    ``guide``: a fresh installation (no account yet, the first-start guide still going on). ``extra_env``: more variables for the app (for example the address and token of a made-up Home Assistant). ``offer``: the source offers a newer
+    ``guide``: ``True``: the demo cars without an account, the first-start guide still going on; ``"empty"``: a really fresh installation - no car, no account (the guide's own page for the first car). ``extra_env``: more variables for the app (for example the address and token of a made-up Home Assistant). ``offer``: the source offers a newer
     version of a package - ``{"kind", "id", "name", "version", "files": {path of the source: text}}`` (the files are kept as if read a minute ago)."""
     import make_screenshots as ms
 
@@ -61,8 +61,9 @@ def running_app(package: dict | None = None, extra_env: dict | None = None, offe
             **(extra_env or {}),
         }
         seed = "import sys; from pathlib import Path; import make_screenshots as ms; ms.seed(Path(sys.argv[1]), 'en')"
-        subprocess.run([sys.executable, "-c", seed, str(data)], check=True, env=env, capture_output=True, timeout=120)
-        if guide:
+        if guide != "empty":  # (a data folder nobody has touched is the fresh installation: the app makes its own database)
+            subprocess.run([sys.executable, "-c", seed, str(data)], check=True, env=env, capture_output=True, timeout=120)
+        if guide is True:
             subprocess.run([sys.executable, "-c", FRESH, str(data)], check=True, env=env, capture_output=True, timeout=60)
         pk = None
         if package is not None:

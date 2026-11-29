@@ -33,6 +33,16 @@ def test_the_guide_opens_with_a_welcome_and_leads_to_an_overview_of_the_six_plac
     client.post("/setup/language", data={"language": "en"})
 
 
+def test_the_first_car_of_the_guide_asks_for_the_basics_and_points_to_the_vehicle_passport(client):
+    _reset_language()
+    client.post("/setup/language", data={"language": "de"})
+    page = client.get("/vehicles/new").text
+    assert "Schritt 3 von 5" in page and "Dein Fahrzeug" in page
+    assert "Weitere Angaben - freiwillig" not in page and '<details class="card fgroup"' not in page  # no optional groups
+    assert "kannst du jederzeit unter Weiteres → Fahrzeugpass vollständig ausfüllen" in page  # everything else: at the vehicle passport
+    client.post("/setup/language", data={"language": "en"})
+
+
 def test_every_step_of_the_guide_counts_of_five(client):
     _reset_language()
     client.post("/setup/language", data={"language": "en"})
