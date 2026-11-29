@@ -1,6 +1,6 @@
 """The plan page of the additive integration in a real browser (tools/cdp.py): the stops as tiles (a long name breaks at its gaps inside the tile), tapping one
 asks before it becomes the next refuel, the (i) in the header opens the window "How it works", the editor is three windows (stops, additives, reminder) that
-add a stop and rename an additive and save them, the question after a refuel is answered on the fuel page, and the page fits every screen.
+add a stop and rename an additive and save them, each window by itself, the question after a refuel is answered on the fuel page, and the page fits every screen.
 Needs Chrome: skipped without it."""
 
 import json
@@ -23,7 +23,7 @@ READ = """JSON.stringify((function () {
     return {on: li.classList.contains('on'), dose: li.classList.contains('dose'), label: l ? l.textContent.trim() : '', pick: s ? s.value : null};
   });
   var root = document.querySelector('[data-plan]');
-  return {tiles: tiles, ask: !!document.querySelector('.pl-q-btns'), editing: root.classList.contains('is-editing'),
+  return {tiles: tiles, ask: !!document.querySelector('.pl-q-btns'), editing: !!document.querySelector('.pl-win.is-editing'),
           over: document.documentElement.scrollWidth - innerWidth};
 })())"""
 
@@ -105,34 +105,57 @@ def test_tapping_a_stop_asks_before_it_becomes_the_next_refuel(plan):
     assert _state(b)["tiles"][2]["on"]  # now stop 3 is the next refuel
 
 
-def test_the_editor_adds_a_stop_and_an_additive_and_saves_them(plan):
+def _saved(b):
+    b.wait_for("location.search.indexOf('saved') >= 0 && document.readyState === 'complete' && document.querySelector('[data-plan]')")
+
+
+def test_each_window_is_made_and_saved_by_itself(plan):
     b, base, slug = plan
     _make(base, slug)
     _open(b, base, slug)
-    b.run("document.querySelector('[data-plan-edit]').click()")
+    b.run("document.querySelector('[data-win=\"adds\"] [data-win-edit]').click()")  # the additives first: additive 1 gets a new name
     assert _state(b)["editing"]
-    b.run("document.querySelector('[data-add-stop]').click()")  # a fifth stop ...
     b.run(
-        "(function(){var s=document.querySelectorAll('[data-track] .pl-tile select[data-stop]'); s[s.length-1].value='2';"
-        "var n=document.querySelector('[data-row=\"1\"] [data-name]'); n.value='Cleaner Plus'; n.dispatchEvent(new Event('input',{bubbles:true}));})()"
-    )  # ... that is additive 2, and additive 1 gets a new name
+        "(function(){var n=document.querySelector('[data-row=\"1\"] [data-name]'); n.value='Cleaner Plus'; n.dispatchEvent(new Event('input',{bubbles:true}));})()"
+    )
+    b.run("document.querySelector('[data-win=\"adds\"] .pl-bar .primary').click()")
+    _saved(b)
+    assert [t["label"] for t in _state(b)["tiles"]] == [
+        "Clean",
+        "Cleaner Plus",
+        "Clean",
+        "Sample Booster",
+    ]  # the stops follow the name; nothing else changed
+    b.run("document.querySelector('[data-win=\"stops\"] [data-win-edit]').click()")  # then the stops: a fifth one with additive 2
+    b.run("document.querySelector('[data-add-stop]').click()")
+    b.run("(function(){var s=document.querySelectorAll('[data-track] .pl-tile select[data-stop]'); s[s.length-1].value='2';})()")
     assert _state(b)["tiles"][-1]["pick"] == "2"
-    b.run("document.querySelector('[data-plan-form] .form-bar .primary').click()")
-    b.wait_for("location.search.indexOf('saved') >= 0 && document.readyState === 'complete' && document.querySelector('[data-plan]')")
-    got = _state(b)
-    assert [t["label"] for t in got["tiles"]] == ["Clean", "Cleaner Plus", "Clean", "Sample Booster", "Sample Booster"]
+    b.run("document.querySelector('[data-win=\"stops\"] .pl-bar .primary').click()")
+    _saved(b)
+    assert [t["label"] for t in _state(b)["tiles"]] == ["Clean", "Cleaner Plus", "Clean", "Sample Booster", "Sample Booster"]
+    b.run("document.querySelector('[data-win=\"rem\"] [data-win-edit]').click()")  # and the reminder
+    b.run("document.querySelector('[data-win=\"rem\"] select[name=range]').value='300'")
+    b.run("document.querySelector('[data-win=\"rem\"] .pl-bar .primary').click()")
+    _saved(b)
+    assert "300" in b.run("document.querySelector('.pl-remview').textContent")
+    assert len(_state(b)["tiles"]) == 5  # (saving the reminder left the stops alone)
 
 
 def test_removing_an_additive_turns_its_stops_into_plain_refuels_and_renumbers_the_rest(plan):
     b, base, slug = plan
     _make(base, slug)
     _open(b, base, slug)
-    b.run("document.querySelector('[data-plan-edit]').click()")
+    b.run("document.querySelector('[data-win=\"adds\"] [data-win-edit]').click()")
     b.run("document.querySelector('[data-row=\"1\"] [data-remove-row]').click()")  # additive 1 is gone, additive 2 moves up to its place
     picks = [t["pick"] for t in _state(b)["tiles"]]
     assert picks == ["0", "0", "0", "1"]  # the stop that used additive 1 is a plain refuel now; the one with additive 2 uses number 1
     assert b.run("document.querySelector('[data-row=\"1\"] [data-name]').value") == "Sample Booster"
     assert b.run("document.querySelector('[data-row=\"2\"]').hidden") is True
+    b.run(
+        "document.querySelector('[data-win=\"adds\"] .pl-bar .primary').click()"
+    )  # saved: the stops that were saved follow the additives (nobody pressed Save on them)
+    _saved(b)
+    assert [t["label"] for t in _state(b)["tiles"]] == ["Clean", "Clean", "Clean", "Sample Booster"]
 
 
 def test_the_question_after_a_refuel_stays_until_it_is_answered_yes(plan):
@@ -163,7 +186,9 @@ def test_the_page_fits_the_screen_in_both_modes(plan, width):
     _make(base, slug)
     _open(b, base, slug, width=width)
     assert _state(b)["over"] <= 0
-    b.run("document.querySelector('[data-plan-edit]').click()")
+    b.run(
+        "[].forEach.call(document.querySelectorAll('[data-win-edit]'), function (e) { e.click(); })"
+    )  # every window open at once: the widest case
     b.run(
         "document.querySelector('[data-add-row]') && !document.querySelector('[data-add-row]').hidden && document.querySelector('[data-add-row]').click()"
     )
@@ -183,20 +208,24 @@ def test_the_info_in_the_header_opens_the_window_how_it_works(plan):
     assert b.run("document.getElementById('plan-info').open") is False
 
 
-def test_the_other_two_windows_and_the_bar_show_only_while_the_plan_is_made(plan):
+def test_only_the_window_that_is_made_shows_its_editor_and_its_bar(plan):
     b, base, slug = plan
     _make(base, slug)
     _open(b, base, slug)
-    shown = "JSON.stringify(['.pl-adds', '.pl-rem', '.pl-bar'].map(function (q) { return getComputedStyle(document.querySelector(q)).display !== 'none'; }))"
-    assert json.loads(b.run(shown)) == [False, False, False]
-    b.run("document.querySelector('[data-plan-edit]').click()")
-    assert json.loads(b.run(shown)) == [True, True, True]
+    shown = "JSON.stringify(['adds', 'stops', 'rem'].map(function (k) { var w = document.querySelector('[data-win=' + k + ']'); return [getComputedStyle(w.querySelector('.pl-bar')).display !== 'none', getComputedStyle(w.querySelector('[data-win-edit]')).display !== 'none']; }))"
+    assert json.loads(b.run(shown)) == [[False, True], [False, True], [False, True]]  # looking: three Edit buttons, no bar
+    b.run("document.querySelector('[data-win=\"rem\"] [data-win-edit]').click()")
+    assert json.loads(b.run(shown)) == [
+        [False, False],
+        [False, False],
+        [True, False],
+    ]  # the reminder is made: only its bar; the others wait
     bar = json.loads(
         b.run(
-            "JSON.stringify((function () { var r = document.querySelector('.pl-bar').getBoundingClientRect(); var c = document.querySelector('.pl-rem').getBoundingClientRect(); return {right: Math.round(r.right), card: Math.round(c.right), save: Math.round(document.querySelector('.pl-bar .primary').getBoundingClientRect().right)}; })())"
+            "JSON.stringify((function () { var r = document.querySelector('[data-win=rem] .pl-bar .primary').getBoundingClientRect(); var c = document.querySelector('[data-win=rem]').getBoundingClientRect(); return {save: Math.round(r.right), card: Math.round(c.right)}; })())"
         )
     )
-    assert abs(bar["save"] - bar["card"]) <= 2  # the buttons end at the right edge of the windows
+    assert 0 <= bar["card"] - bar["save"] <= 24  # the buttons end at the right edge of their window
 
 
 @pytest.mark.parametrize("width", [320, 390, 760])

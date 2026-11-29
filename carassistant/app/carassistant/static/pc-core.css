@@ -446,12 +446,12 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
 .wd-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the widget of a refuel plan: it stands out while there is something to do (the question, an additive to have ready), is calm when the range is low and there is nothing
    to add, and waits out of sight otherwise - while the layout of Home is edited it is a dashed place, so it can be moved like every widget (docs/integrations.md) */
-.wd.wd-plan { border-color: rgba(var(--accent-rgb), .55); background: linear-gradient(180deg, rgba(var(--accent-rgb), .12), rgba(var(--accent-rgb), .04)); }
+.wd.wd-plan { gap: 10px; border-color: rgba(var(--accent-rgb), .38); background: linear-gradient(135deg, rgba(var(--accent-rgb), .16), rgba(var(--accent-rgb), .03) 70%); }
 .wd.wd-plan.calm { border-color: var(--glass-b); background: var(--glass); }
-.wd-plan .wd-v { font-size: 20px; text-wrap: balance; }
-.wd-plan .wd-s { font-size: 13px; }
-.wd-plan .wd-ask { display: flex; gap: 10px; margin: 6px 0 0; }
-.wd-plan .wd-ask button { flex: 1 1 0; min-width: 0; }
+.wd-plan .wd-v { font-size: 18px; line-height: 1.25; text-wrap: balance; }
+.wd-plan .wd-s { font-size: 13px; line-height: 1.4; }
+.wd-plan .wd-ask { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 4px 0 0; }
+.wd-plan .wd-ask button { min-width: 0; width: 100%; min-height: 40px; justify-content: center; }
 .wd.wd-idle { border-style: dashed; background: transparent; }
 .wd-idle .wd-s { color: var(--dim); }
 .wd-slot.idle { display: none; }
@@ -2147,21 +2147,28 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-q-t small { color: var(--muted); }
 .pl-q-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
 .pl-q-btns button { flex: 1 1 150px; }
-/* the editable plan: ONE wrapper (.pl-wrap) around three windows - the stops, the additives, the reminder - and the bar. Editing turns the stops into rows and shows
-   the other two windows and the bar; everything is ONE form (docs/integrations.md, "Reminders and plans") */
-.pl-plan { display: grid; gap: 12px; }
+/* the editable plan: three windows (the additives, the stops, the reminder) in one wrapper (.pl-wrap); each has its own Edit and Save, and the window that is made
+   is .is-editing - its editor and its bar show, the others wait (.is-busy) (docs/integrations.md, "Reminders and plans") */
+.pl-form { margin: 0; display: grid; gap: 12px; }
 .pl-plan-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .pl-plan-h h2 { margin: 0; }
 .pl-plan-h .ghost-btn { width: auto; white-space: nowrap; }
-.pl-plan .hint, .pl-adds .hint, .pl-rem .hint { margin: 0; }
-.pl-plan .pl-edit-hint { display: none; }
-.pl-wrap.is-editing .pl-plan .pl-edit-hint { display: block; }
-.pl-wrap.is-editing .pl-view-hint, .pl-wrap.is-editing [data-plan-edit] { display: none; }
-.pl-adds, .pl-rem { display: none; }
-.pl-adds > h2, .pl-rem > h2 { margin: 0; }
-.pl-wrap.is-editing .pl-adds, .pl-wrap.is-editing .pl-rem { display: grid; gap: 12px; }
-.pl-bar { display: none; justify-content: flex-end; }
-.pl-wrap.is-editing .pl-bar { display: flex; }
+.pl-win .hint { margin: 0; }
+.pl-edit, .pl-bar, .pl-win .pl-edit-hint { display: none; }
+.pl-win.is-editing .pl-edit { display: grid; gap: 12px; }
+.pl-win.is-editing .pl-bar { display: flex; justify-content: flex-end; }
+.pl-win.is-editing .pl-edit-hint { display: block; }
+.pl-win.is-editing .pl-view-hint, .pl-win.is-editing [data-win-edit], .pl-win.is-editing .pl-addview, .pl-win.is-editing .pl-remview { display: none; }
+.pl-wrap.is-busy .pl-win:not(.is-editing) [data-win-edit] { display: none; }
+.pl-addview { list-style: none; margin: 0; padding: 0; display: grid; }
+.pl-addview li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-block: 10px; margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }
+.pl-addview li + li { border-top: 1px solid var(--glass-b); }
+.pl-addview li:first-child { padding-top: 0; }
+.pl-addview li:last-child { padding-bottom: 0; }
+.pl-addview b { font-size: 15px; overflow-wrap: break-word; min-width: 0; }
+.pl-addview span { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.pl-addview li.none { color: var(--dim); font-size: 14px; }
+.pl-remview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
 .pl-track { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
 .pl-tile { position: relative; margin: 0; padding: 0; min-width: 0; display: flex; }
 .pl-view { flex: 1 1 auto; width: 100%; min-height: 96px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 10px 8px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .03); color: var(--muted); text-align: center; font: inherit; white-space: normal; }  /* (a button does not wrap its words by itself: the name of a stop breaks inside the tile) */
@@ -2178,11 +2185,11 @@ button.pl-view:hover { border-color: rgba(var(--accent-rgb), .45); }
 .pl-ed { display: none; grid-template-columns: 22px minmax(0, 1fr) 36px; align-items: center; gap: 8px; width: 100%; padding: 6px 6px 6px 12px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); }
 .pl-ed select { min-height: 40px; padding-block: 6px; }
 .pl-rm { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: var(--r-s); background: rgba(var(--fg-rgb), .07); color: var(--muted); display: grid; place-items: center; }
-.pl-wrap.is-editing .pl-track { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.pl-wrap.is-editing .pl-view { display: none; }
-.pl-wrap.is-editing .pl-ed { display: grid; }
+.pl-win.is-editing .pl-track { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.pl-win.is-editing .pl-view { display: none; }
+.pl-win.is-editing .pl-ed { display: grid; }
 .pl-add { display: none; }
-.pl-wrap.is-editing .pl-add { display: flex; }
+.pl-win.is-editing .pl-add { display: flex; }
 .pl-add[hidden], .pl-addrow[hidden], .pl-add-row[hidden] { display: none !important; }
 .pl-add-btn { flex: 1 1 auto; min-height: 54px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-m); border: 1px dashed var(--glass-b); background: transparent; color: var(--muted); }
 .pl-loop { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; color: var(--dim); font-size: 12px; }

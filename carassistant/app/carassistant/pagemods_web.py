@@ -237,7 +237,7 @@ async def reminder_done(request: Request, vid: int, addon_id: str, rule_id: str)
 @app.post("/v/{vid}/reminders/{addon_id}/{rule_id}/plan")
 async def reminder_plan(request: Request, vid: int, addon_id: str, rule_id: str):
     """Make or correct a plan. ``save`` = the plan the person made (``stops`` as ``0,1,0,2``, the things to add ``cn1``... ``ca1``... ``cu1``..., ``on``,
-    ``range``); ``answer`` = ``yes`` / ``no`` to *was it added?*; ``step`` = the step for the next refuel; ``advance`` = one refuel on; ``mark`` + ``filled`` =
+    ``range``; with ``part`` = ``adds`` / ``stops`` / ``rem`` only that window); ``answer`` = ``yes`` / ``no`` to *was it added?*; ``step`` = the step for the next refuel; ``advance`` = one refuel on; ``mark`` + ``filled`` =
     an entry of the history. ``back`` = where to go afterwards: the page of the plan (the default), ``home`` or ``fuel``."""
     from . import reminders
 
@@ -245,15 +245,18 @@ async def reminder_plan(request: Request, vid: int, addon_id: str, rule_id: str)
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         if form.get("save"):
+            part = form.get("part", "")  # one window of the page saved by itself ("adds", "stops", "rem"), or all of them (no part)
             reminders.plan_save(
                 conn,
                 vid,
                 addon_id,
                 rule_id,
-                stops=form.get("stops", ""),
-                choices=[{"name": form.get(f"cn{n}"), "amount": form.get(f"ca{n}"), "unit": form.get(f"cu{n}")} for n in range(1, 5)],
-                on=form.get("on") == "1",
-                range_km=form.get("range"),
+                stops=form.get("stops", "") if part in ("", "stops", "adds") else None,
+                choices=[{"name": form.get(f"cn{n}"), "amount": form.get(f"ca{n}"), "unit": form.get(f"cu{n}")} for n in range(1, 5)]
+                if part in ("", "adds")
+                else None,
+                on=(form.get("on") == "1") if part in ("", "rem") else None,
+                range_km=form.get("range") if part in ("", "rem") else None,
             )
         elif form.get("answer") in ("yes", "no"):
             reminders.plan_answer(conn, vid, addon_id, rule_id, form["answer"] == "yes")

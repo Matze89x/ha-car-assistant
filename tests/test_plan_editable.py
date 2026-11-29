@@ -381,3 +381,27 @@ def test_with_the_reminder_off_the_plan_asks_nothing_and_moves_on_by_itself(clie
     _refuel(vid, _the_future(1))
     got = _status(vid)["plan"]
     assert got["ask"] is None and got["current"] == 1 and got["hist"][0]["filled"] is None  # no question, no nagging
+
+
+def test_each_window_saves_only_its_own_part(client):
+    vid, slug = _car(client)
+    _install(vid)
+    _status(vid)
+    _save(vid, stops="1,0,2", names=("Alpha", "Beta", "", ""), amounts=("250", "0,5", "", ""), range_km="200")
+    url = f"/v/{slug}/reminders/plan-edit/plan/plan"
+    client.post(
+        url, data={"save": "1", "part": "rem", "on": "", "range": "300"}
+    )  # the reminder window: the stops and the additives are not in it
+    plan = _status(vid)["plan"]
+    assert plan["on"] is False and plan["range_km"] == 300.0
+    assert [s["slot"] for s in plan["steps"]] == [1, 0, 2] and plan["choices"][0]["name"] == "Alpha"
+    client.post(url, data={"save": "1", "part": "stops", "stops": "2,0"})  # the stops window
+    plan = _status(vid)["plan"]
+    assert [s["slot"] for s in plan["steps"]] == [2, 0] and plan["on"] is False and plan["choices"][1]["name"] == "Beta"
+    client.post(
+        url, data={"save": "1", "part": "adds", "stops": "2,0", "cn1": "Gamma", "ca1": "100", "cu1": "ml"}
+    )  # the additives window: additive 2 is gone
+    plan = _status(vid)["plan"]
+    assert (
+        plan["choices"][0]["name"] == "Gamma" and plan["choices"][1]["name"] == "" and [s["slot"] for s in plan["steps"]] == [0, 0]
+    )  # (a stop of a thing nobody made is a plain refuel)

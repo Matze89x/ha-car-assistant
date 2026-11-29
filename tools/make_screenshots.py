@@ -790,8 +790,8 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
                 "(function(){var r=document.getElementById('plan-info').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
             )
             b.shot(out_root / lang / "additive-plan-info.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
-            b.open(f"{base}/v/{DIESEL}/m/additive", 1200, 1600, 1, settle=1.0)
-            b.run("document.querySelector('[data-plan-edit]').click()")
+            b.open(f"{base}/v/{DIESEL}/m/additive", 1200, 2300, 1, settle=1.0)
+            b.run("[].forEach.call(document.querySelectorAll('[data-win-edit]'), function (e) { e.click(); })")
             time.sleep(0.6)
             b.shot(out_root / lang / "additive-plan-edit.png")
             b.open(f"{base}/v/{DIESEL}", 1200, 1300, 1, settle=1.0)  # the widget on Home: it stands first and shows the open question

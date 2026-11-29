@@ -1,14 +1,16 @@
-/* The plan page of a reminder (docs/integrations.md, "Reminders and plans"): the stops of the round as tiles - tap one to make it the next refuel (the page
-   asks first, that is the confirmation of app.js) - and the editor for the stops and the additives. All of it is one normal form: "Save" sends the stops as
-   "0,1,0,2" (0 = a plain refuel, 1... = that additive) and the additives as cn1.. / ca1.. / cu1..; the server cleans what it gets.
-   The wrapper: [data-plan] (data-max = the most stops, data-rows-max = the most additives; it gets .is-editing while the plan is made) around the form
-   [data-plan-form] with its three windows - the stops [data-track], the additives [data-addrows], the reminder - and the bar. */
+/* The plan page of a reminder (docs/integrations.md, "Reminders and plans"): three windows - the additives, the stops of the round (tiles; tap one to make it the next
+   refuel - the page asks first, that is the confirmation of app.js), the reminder. Each window has its own Edit and its own Save: Edit turns the window into
+   its editor (.is-editing), Save sends only that window (``part`` = adds / stops / rem), Cancel reads the page again. The stops go as "0,1,0,2" (0 = a plain
+   refuel, 1... = that additive), the additives as cn1.. / ca1.. / cu1..; the server cleans what it gets.
+   The wrapper [data-plan] (data-max = the most stops, data-rows-max = the most additives, data-saved-stops = the stops as they are saved) holds the windows
+   [data-win="adds|stops|rem"], the stops [data-track], the additives [data-addrows]. */
 (function () {
   var root = document.querySelector('[data-plan]');
   if (!root) return;
   var track = root.querySelector('[data-track]'), rows = root.querySelector('[data-addrows]'), stops = root.querySelector('[data-stops]');
-  var addStop = root.querySelector('[data-add-stop-li]'), addRow = root.querySelector('[data-add-row]');
+  var addStop = root.querySelector('[data-add-stop-li]'), addRow = root.querySelector('[data-add-row]'), addsStops = root.querySelector('[data-adds-stops]');
   var max = parseInt(root.getAttribute('data-max'), 10) || 12, rowsMax = parseInt(root.getAttribute('data-rows-max'), 10) || 4;
+  var removed = []; /* the additives taken away in this edit, in order: the saved stops follow them */
 
   function tiles() { return Array.prototype.slice.call(track.querySelectorAll('.pl-tile')); }
   function rowList() { return Array.prototype.slice.call(rows.querySelectorAll('.pl-addrow')); }
@@ -57,7 +59,9 @@
     return li;
   }
 
-  function removeRow(index) { /* additive number ``index`` (1...) is gone: the ones behind move up, a stop that used it becomes a plain refuel, later ones get their new number */
+  function follow(v, index) { return v === index ? 0 : (v > index ? v - 1 : v); } /* a stop that used the additive taken away becomes a plain refuel, later ones get their new number */
+
+  function removeRow(index) { /* additive number ``index`` (1...) is gone: the ones behind move up */
     var list = shown(), last = list[list.length - 1];
     for (var i = index; i < list.length; i++) {
       var from = list[i], to = list[i - 1];
@@ -67,10 +71,10 @@
     }
     last.querySelector('[data-name]').value = ''; last.querySelector('[data-amount]').value = ''; last.querySelector('select').value = 'ml';
     last.hidden = true;
+    removed.push(index);
     tiles().forEach(function (li) {
       var sel = pick(li), v = sel ? parseInt(sel.value, 10) : 0;
-      if (!v) return;
-      if (v === index) { sel.value = '0'; } else if (v > index) { sel.value = String(v - 1); }
+      if (v) sel.value = String(follow(v, index));
     });
     syncOptions();
   }
@@ -78,8 +82,9 @@
   root.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target : null;
     if (!t) return;
-    if (t.closest('[data-plan-edit]')) { root.classList.add('is-editing'); return; }
-    if (t.closest('[data-plan-cancel]')) { window.location.assign(window.location.pathname); return; }
+    var edit = t.closest('[data-win-edit]');
+    if (edit) { edit.closest('[data-win]').classList.add('is-editing'); root.classList.add('is-busy'); return; } /* (the others wait: one window is made at a time) */
+    if (t.closest('[data-win-cancel]')) { window.location.assign(window.location.pathname); return; }
     if (t.closest('[data-add-stop]')) {
       if (tiles().length < max) { track.insertBefore(newTile(), addStop); numberTiles(); syncOptions(); }
       return;
@@ -100,8 +105,18 @@
 
   root.addEventListener('input', function (e) { if (e.target && e.target.matches && e.target.matches('[data-name]')) syncOptions(); });
 
-  root.querySelector('[data-plan-form]').addEventListener('submit', function () {
-    stops.value = tiles().map(function (li) { var sel = pick(li); return sel ? sel.value : '0'; }).join(',');
+  root.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (form.querySelector('[data-stops]')) { /* the stops window: the stops as they are chosen */
+      stops.value = tiles().map(function (li) { var sel = pick(li); return sel ? sel.value : '0'; }).join(',');
+    }
+    if (form.querySelector('[data-adds-stops]')) { /* the additives window: the stops AS SAVED, following the additives taken away (they are not saved here) */
+      addsStops.value = (root.getAttribute('data-saved-stops') || '').split(',').map(function (x) {
+        var v = parseInt(x, 10) || 0;
+        removed.forEach(function (index) { if (v) v = follow(v, index); });
+        return String(v);
+      }).join(',');
+    }
   });
 
   numberTiles();

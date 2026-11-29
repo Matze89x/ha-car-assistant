@@ -222,9 +222,14 @@ def test_the_page_has_the_info_in_its_header_and_three_windows(client):
     page = client.get(f"/v/{slug}/m/{ADDON}").text
     assert 'data-open="plan-info"' in page and '<dialog id="plan-info"' in page  # the (i) at the top right opens "How it works"
     assert page.count("<li>") >= 4 and "pl-howto" not in page  # (no card of its own any more)
-    for cls in ("pl-plan", "pl-adds", "pl-rem"):
-        assert f'class="card {cls}"' in page, cls
-    assert 'class="form-bar pl-bar"' in page and f"{slug}/reminders/{ADDON}/{RULE}/plan" in page
+    for cls in ("pl-adds", "pl-plan", "pl-rem"):
+        assert f'class="card pl-win {cls}"' in page, cls
+    assert (
+        page.index("pl-adds") < page.index("card pl-win pl-plan") < page.index("pl-rem")
+    )  # the additives first, then the stops that use them, then the reminder
+    assert (
+        page.count('class="form-bar pl-bar"') == 3 and page.count("data-win-edit") == 3
+    )  # each window has its own Edit and its own Save and f"{slug}/reminders/{ADDON}/{RULE}/plan" in page
     assert "/settings/user#notifications" in page  # the way to the message and its range
     assert "Notifications" in page
 

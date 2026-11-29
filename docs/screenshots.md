@@ -154,7 +154,7 @@ Everything about the car in groups, the VIN with a copy button and the equipment
 
 ## Additive plan: your own plan for fuel additives
 
-*More → Additive* (the integration *Additive*): the *(i)* at the top right (it opens *How it works* in a window), the question *Was it added?* after a refuel at which an additive was planned, the stops of the round as tiles (the next one outlined, a tap makes another one the next refuel - the page asks first) and the history with the date, the odometer and *added / not added*. *Edit plan* turns the tiles into rows and shows the windows *Additives* (one line each: name, amount in ml or l) and *Reminder* (the range under which the widget on Home tells you what the next refuel needs, and the way to the message). The names in the pictures are made up.
+*More → Additive* (the integration *Additive*): the *(i)* at the top right (it opens *How it works* in a window), the question *Was it added?* after a refuel at which an additive was planned, the stops of the round as tiles (the next one outlined, a tap makes another one the next refuel - the page asks first) and the history with the date, the odometer and *added / not added*. The three windows *Additives* (one line each: name, amount in ml or l), *Refuel stops* and *Reminder* each have their own *Edit* and *Save* (here all three are open) - (the range under which the widget on Home tells you what the next refuel needs, and the way to the message). The names in the pictures are made up.
 
 ![The Additive plan: the question, the stops as tiles, the history](screenshots/en/additive-plan.png)
 

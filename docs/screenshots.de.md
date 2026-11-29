@@ -154,7 +154,7 @@ Alles zum Auto in Gruppen, die FIN mit Kopierknopf und die Ausstattung.
 
 ## Additiv-Plan: dein eigener Plan für Kraftstoff-Additive
 
-*Weiteres → Additive* (die Integration *Additive*): das *(i)* oben rechts (es öffnet *So funktioniert es* in einem Fenster), die Frage *Wurde es eingefüllt?* nach einer Tankung, bei der ein Additiv geplant war, die Stopps der Runde als Kacheln (die nächste umrandet, ein Tipp macht eine andere zur nächsten Tankung – die Seite fragt vorher) und der Verlauf mit Datum, Kilometerstand und *eingefüllt / nicht eingefüllt*. *Plan bearbeiten* macht aus den Kacheln Zeilen und zeigt die Fenster *Additive* (je eine Zeile: Name, Menge in ml oder l) und *Erinnerung* (die Reichweite, unter der das Widget auf der Startseite sagt, was die nächste Tankung braucht, und der Weg zur Meldung). Die Namen in den Bildern sind ausgedacht.
+*Weiteres → Additive* (die Integration *Additive*): das *(i)* oben rechts (es öffnet *So funktioniert es* in einem Fenster), die Frage *Wurde es eingefüllt?* nach einer Tankung, bei der ein Additiv geplant war, die Stopps der Runde als Kacheln (die nächste umrandet, ein Tipp macht eine andere zur nächsten Tankung – die Seite fragt vorher) und der Verlauf mit Datum, Kilometerstand und *eingefüllt / nicht eingefüllt*. Die drei Fenster *Additive* (je eine Zeile: Name, Menge in ml oder l), *Tankstopps* und *Erinnerung* haben je ein eigenes *Bearbeiten* und *Speichern* (hier sind alle drei offen) – (die Reichweite, unter der das Widget auf der Startseite sagt, was die nächste Tankung braucht, und der Weg zur Meldung). Die Namen in den Bildern sind ausgedacht.
 
 ![Der Additiv-Plan: die Frage, die Stopps als Kacheln, der Verlauf](screenshots/de/additive-plan.png)
 

@@ -497,32 +497,40 @@ def plan_save(
     addon_id: str,
     rule_id: str,
     *,
-    stops: str | list,
-    choices: list[dict],
-    on: bool,
+    stops: str | list | None = None,
+    choices: list[dict] | None = None,
+    on: bool | None = None,
     range_km: str | float | None = None,
 ) -> bool:
-    """The person made the plan (an editable plan only): the stops of the round (``"0,1,0,2"``: 0 = a plain refuel, 1... = that thing to add), the things to
-    add, whether the reminder is on and the range it shows under. A stop that points at a thing nobody made becomes a plain refuel; the position stays on
-    its number (and wraps when the round became shorter)."""
+    """The person made (a part of) the plan (an editable plan only). Each window of the page saves by itself, so every part may be left out and then stays as
+    it was: the stops of the round (``"0,1,0,2"``: 0 = a plain refuel, 1... = that thing to add), the things to add, whether the reminder is on and the range
+    it shows under. A stop that points at a thing nobody made becomes a plain refuel; the position stays on its number (and wraps when the round became
+    shorter)."""
     rule = _rule(conn, vehicle_id, addon_id, rule_id)
     if rule is None or not rule.get("editable"):
         return False
     cfg = rule["editable"]
     row_id, state = _state_row(conn, vehicle_id, addon_id)
     mine = _mine(conn, vehicle_id, rule, state)
-    made = [_clean_choice(c) for c in choices][: cfg["choices"]]
-    made += [_clean_choice({}) for _ in range(cfg["choices"] - len(made))]
-    numbers = (
-        [int(x) for x in str(stops).split(",") if x.strip().isdigit()]
-        if isinstance(stops, str)
-        else [x for x in stops if isinstance(x, int)]
-    )
-    numbers = [x for x in numbers if 0 <= x <= cfg["choices"]][: cfg["steps"]]
+    if choices is not None:
+        made = [_clean_choice(c) for c in choices][: cfg["choices"]]
+        made += [_clean_choice({}) for _ in range(cfg["choices"] - len(made))]
+    else:
+        made = mine["choices"]
+    if stops is not None:
+        numbers = (
+            [int(x) for x in str(stops).split(",") if x.strip().isdigit()]
+            if isinstance(stops, str)
+            else [x for x in stops if isinstance(x, int)]
+        )
+        numbers = [x for x in numbers if 0 <= x <= cfg["choices"]][: cfg["steps"]]
+    else:
+        numbers = list(mine["stops"])  # (only the things to add changed: the stops are looked at again against them)
     if numbers:
         mine["stops"] = [x if x == 0 or _defined(made[x - 1]) else 0 for x in numbers]
     mine["choices"] = made
-    mine["on"] = bool(on)
+    if on is not None:
+        mine["on"] = bool(on)
     if range_km not in (None, ""):
         mine["range_km"] = max(0.0, min(5000.0, _number(range_km, mine["range_km"])))
     mine["step"] %= len(mine["stops"])
