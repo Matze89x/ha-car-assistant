@@ -43,8 +43,11 @@ MEASURE = r"""
   var c = kids[0], depth = 0;
   while (c.firstElementChild && depth < 4 && !boxed(c)) { c = c.firstElementChild; depth++; }  /* down to the first thing with a box: a wrapper does not count */
   var pane = document.querySelector('.more-pane'), head = main.querySelector(':scope > .page-head'), paneHead = pane.querySelector('.page-head');
+  /* a title that wraps (the design lets it take up to three lines) makes the header taller by exactly the extra lines: the page starts that much lower, on purpose */
+  var title = head && head.querySelector('h1'), row = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--head-h')) || 44;
+  var titleExtra = title ? Math.max(0, title.getBoundingClientRect().height - row) : 0;
   return JSON.stringify({
-    left: left, top: c.getBoundingClientRect().top + scrollY, what: c.tagName + '.' + String(c.className || '').split(' ').slice(0, 3).join('.'),
+    left: left, top: c.getBoundingClientRect().top + scrollY, titleExtra: titleExtra, what: c.tagName + '.' + String(c.className || '').split(' ').slice(0, 3).join('.'),
     gap: main.getBoundingClientRect().left - pane.getBoundingClientRect().right,  /* the space between the list and the page */
     headDiff: head && paneHead ? head.getBoundingClientRect().top - paneHead.getBoundingClientRect().top : 0  /* "More" and the title of the page on one line */
   });
@@ -121,7 +124,7 @@ def run(widths: tuple[int, ...] = (1000, 1200, 1440)) -> list[str]:
                         if "err" in got:
                             problems.append(f"{page} at {width} px: {got['err']}")
                         else:
-                            diff = got["top"] - got["left"]
+                            diff = got["top"] - got["left"] - got["titleExtra"]
                             if abs(diff) > TOLERANCE:
                                 problems.append(
                                     f"{page} at {width} px: {abs(diff):.1f} px {'lower' if diff > 0 else 'higher'} than the More list ({got['what']})"

@@ -18,5 +18,5 @@ def test_every_page_starts_level_with_the_more_list():
         pytest.skip("no Chrome / Chromium installed")
     import check_alignment
 
-    problems = check_alignment.run(widths=(1200,))
+    problems = check_alignment.run(widths=(1000, 1200))
     assert not problems, "\n".join(problems)

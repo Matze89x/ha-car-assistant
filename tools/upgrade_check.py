@@ -138,7 +138,8 @@ def seed(data: str, out: str, big: bool) -> int:
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_total, full_tank) VALUES (?,?,?,?,?,1)",
                 ((one, f"2024-{1 + i % 12:02d}-{1 + i % 27:02d}", 5000 + i, 40.0, 60.0) for i in range(30_000)),
             )
-        db.set_setting(conn, "modules.disabled", "tires")  # up to 0.6.1 a function could be switched off for ALL cars (a page that is gone): that list becomes the cars' own
+        if not hasattr(modules, "fold_system_level"):  # (a release from 0.7.0 on folded the list at its first start: its database can never hold it)
+            db.set_setting(conn, "modules.disabled", "tires")  # up to 0.6.1 a function could be switched off for ALL cars (a page that is gone): that list becomes the cars' own
         for vid in (one, two, gas, counter_car):
             info["cars"][str(vid)] = {
                 "slug": conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()[0],
