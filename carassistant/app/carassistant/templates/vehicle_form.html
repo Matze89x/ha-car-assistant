@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, steps, form_bar, step_nav, switch_row with context %}
-{% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/vform_energy.js?v={{ asset_v }}" defer></script>{% if google_help %}<script src="{{ base }}/static/lookup.js?v={{ asset_v }}" defer></script>{% endif %}{% if reg_scan_on and not setup_flow %}<script src="{{ base }}/static/registration.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/vform_energy.js?v={{ asset_v }}" defer></script>{% if google_help %}<script src="{{ base }}/static/lookup.js?v={{ asset_v }}" defer></script>{% endif %}{% if reg_scan_on and vehicle %}<script src="{{ base }}/static/registration.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set fuel_icon = {'petrol': 'gas-station', 'diesel': 'oil', 'lpg': 'water-percent', 'cng': 'fuel', 'hybrid': 'sync', 'electric': 'lightning-bolt'} %}
 {% macro fgroup(ic, chip, title, hint='', open=False, key='') %}
@@ -11,7 +11,7 @@
 {% endmacro %}
 {% if setup_flow %}{{ steps(3) }}{% endif %}
 {# the Scan and the Save of the pass: round icons on a phone, with their word on a tablet and the web (docs/design.md, "Page header actions") #}
-{% call page_head('edit' if vehicle else 'plus', _('vd.title') if vehicle else _('vehicle.add')) %}{% if reg_scan_on and not setup_flow %}<button type="button" class="button labelled" data-open="regdlg" aria-haspopup="dialog" title="{{ _('reg.title') }}" aria-label="{{ _('reg.title') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('reg.open') }}</span></button>{% endif %}{% if vehicle %}<button class="button primary labelled" form="vform" title="{{ _('btn.save') }}" aria-label="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>{% endif %}{% endcall %}
+{% call page_head('edit' if vehicle else 'plus', _('vd.title') if vehicle else _('vehicle.add')) %}{% if reg_scan_on and vehicle %}<button type="button" class="button labelled" data-open="regdlg" aria-haspopup="dialog" title="{{ _('reg.title') }}" aria-label="{{ _('reg.title') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('reg.open') }}</span></button>{% endif %}{% if vehicle %}<button class="button primary labelled" form="vform" title="{{ _('btn.save') }}" aria-label="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>{% endif %}{% endcall %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 {% set editing = vehicle is not none %}
 {% set keep_open = error is not none %}  {# groups stay closed; only a failed save opens them so the error is visible #}
@@ -54,7 +54,7 @@
 
 
 <form method="post" enctype="multipart/form-data" action="{{ base }}{{ '/v/' ~ vehicle.id ~ '/edit' if vehicle else '/vehicles' }}" id="vform"></form>
-{% if reg_scan_on and not setup_flow %}
+{% if reg_scan_on and vehicle %}
 {# the scan of the registration certificate is a window of its own: the Scan button of the page header opens it (static/registration.js) #}
 <dialog id="regdlg" class="vsw addon-dlg regdlg" aria-labelledby="regdlg-t" data-regscan="{{ base }}/registration/scan" data-new="{{ 0 if editing else 1 }}" data-has-inspection="{{ 1 if has_inspection else 0 }}" data-t-busy="{{ _('reg.busy') }}" data-t-ok="{{ _('reg.ok') }}" data-t-same="{{ _('reg.same') }}" data-t-diff="{{ _('reg.diff') }}" data-t-applied="{{ _('reg.applied') }}" data-t-none="{{ _('reg.none') }}" data-t-err="{{ _('reg.err') }}" data-t-unsure="{{ _('reg.unsure') }}" data-t-inspection="{{ _('reg.inspection') }}" data-t-inspection_unsure="{{ _('reg.inspection_unsure') }}" data-t-inspection_have="{{ _('reg.inspection_have') }}">
   <div class="vsw-head"><h2 id="regdlg-t">{{ icon('card-text-outline', 20) }} {{ _('reg.title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
@@ -103,14 +103,12 @@
     </div>
     {% if not editing %}<div class="grid">
       <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<input form="vform" name="odometer" inputmode="numeric" class="mono" placeholder="85000" value="{{ form.get('odometer') or '' }}"></label>
-      {% if not setup_flow %}<label class="photo-drop">{{ icon('camera', 22) }}<span>{{ _('f.photo') }}</span><input form="vform" type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label>{% endif %}
     </div>{% endif %}
   </section>
 
-  {% if setup_flow %}
-  <p class="hint vf-later">{{ icon('info', 14) }} {{ _('vf.later') }}</p>{# the first start asks for the basics only: everything else is filled in at the vehicle passport #}
+  {% if not editing %}
+  <p class="hint vf-later">{{ icon('info', 14) }} {{ _('vf.later') }}</p>{# a new car asks for the basics only (name, plate, energy, odometer): everything else is filled in at the vehicle passport - no photo, no folded groups here #}
   {% else %}
-  {% if not editing %}<p class="vf-more">{{ _('vf.more') }}</p>{% endif %}
 
   {% call fgroup('information-outline', 'c5', _('vf.group_ident'), '', keep_open, 'ident') %}
     <label>{{ _('f.variant') }}<input form="vform" name="variant" value="{{ form.get('variant') or '' }}"></label>

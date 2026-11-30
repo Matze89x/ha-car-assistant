@@ -19,7 +19,7 @@ def _second(client, fuel_type, second):
 
 NOT_ALLOWED = [  # nothing else is kept: a car cannot have the same energy twice, a hybrid is not a second energy
     ("petrol", "petrol"), ("petrol", "hybrid"), ("diesel", "diesel"), ("diesel", "petrol"), ("lpg", "electric"), ("lpg", "cng"), ("cng", "lpg"),
-    ("cng", "electric"), ("hybrid", "lpg"), ("hybrid", "petrol"), ("electric", "electric"), ("electric", "lpg"), ("electric", "cng"),
+    ("cng", "electric"), ("hybrid", "lpg"), ("hybrid", "petrol"), ("electric", "electric"), ("electric", "diesel"), ("electric", "lpg"), ("electric", "cng"),
 ]  # fmt: skip
 
 
@@ -33,16 +33,13 @@ def test_the_form_keeps_only_a_second_energy_that_the_first_one_allows(client, f
 
 def test_the_table_of_the_combinations_says_what_exists():
     assert entities.SECOND_OF["petrol"] == ("lpg", "cng", "electric")  # bi-fuel conversions and a plug-in hybrid
-    assert entities.SECOND_OF["electric"] == ("petrol", "diesel")  # a range extender
+    assert entities.SECOND_OF["electric"] == ("petrol",)  # a range extender (petrol - there is no series car with a diesel one)
     assert entities.SECOND_OF["hybrid"] == ("electric",) and entities.SECOND_OF["lpg"] == ("petrol",)
     assert set(entities.SECOND_OF) == set(entities.FUEL_TYPES)  # every first energy has a row
-    assert entities.SECOND_FUELS == (
-        "petrol",
-        "diesel",
-        "lpg",
-        "cng",
-        "electric",
-    )  # what the second row of the form shows, in the order of the first
+    assert entities.SECOND_FUELS == ("petrol", "lpg", "cng", "electric")  # what the second row of the form shows, in the order of the first
+    assert (
+        entities.FUEL_CHOICES == ("petrol", "diesel", "lpg", "cng", "electric") and "hybrid" in entities.FUEL_TYPES
+    )  # "hybrid": an older choice, valid but no longer offered
 
 
 def test_the_form_marks_every_second_energy_with_the_firsts_it_belongs_to(client):
@@ -99,3 +96,17 @@ def test_the_first_start_guide_asks_for_the_second_energy_the_same_way(client):
     page = client.get("/setup/vehicle").text if client.get("/setup/vehicle").status_code == 200 else client.get("/vehicles/new").text
     assert "vform_energy.js" in page and 'class="sp sp-none"' in page and "for-petrol" in page and "for-electric" in page
     assert 'name="tank_l"' not in page and 'name="battery_kwh"' not in page  # the guide asks for the basics only
+
+
+def test_hybrid_is_no_longer_offered_as_a_first_energy_except_to_a_car_that_has_it(client):
+    new = client.get("/vehicles/new").text
+    assert (
+        'name="fuel_type" value="electric"' in new and 'name="fuel_type" value="hybrid"' not in new
+    )  # a hybrid is petrol or diesel (plus electricity if it has a plug)
+    r = client.post("/vehicles", data={"name": "Old hybrid", "fuel_type": "hybrid"})  # an older car: still valid ...
+    assert r.status_code == 303
+    with db.tx() as conn:
+        vid = conn.execute("SELECT MAX(id) FROM vehicles").fetchone()[0]
+    assert (
+        'name="fuel_type" value="hybrid"' in client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    )  # ... and still shown to it, so that saving does not change it

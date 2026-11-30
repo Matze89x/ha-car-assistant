@@ -205,7 +205,12 @@ def test_the_permitted_mass_is_the_pair_of_numbers_or_the_last_number_of_its_row
         (["P.3 Diesel", "10 0001 | P.1 1968"], "diesel", None, "1968"),
         (["P.3 Dlesel", "10 0001 | 14.1 35F0 | P.1 1968"], "diesel", None, "1968"),
         (["P.3 Elektro", "10 0001 | P.1 -"], "electric", None, None),
-        (["P.3 Elektro/Benzin", "10 0001 | 14.1 35F0 | P.1 1498"], "hybrid", None, "1498"),
+        (
+            ["P.3 Elektro/Benzin", "10 0001 | 14.1 35F0 | P.1 1498"],
+            "petrol",
+            None,
+            "1498",
+        ),  # a hybrid is a petrol car (a plug is not on the certificate)
         (["P.3 Benzin/Erdgas", "10 0001 | 14.1 35F0 | P.1 1395"], "petrol", "cng", "1395"),
         (["P.3 Super", "0001 | 35F0 | 1598"], "petrol", None, "1598"),
         (
@@ -503,7 +508,11 @@ def test_the_scan_route_hands_the_fields_over_and_keeps_nothing(client, monkeypa
 def test_the_form_of_the_pass_offers_the_scan_only_where_text_recognition_is_installed(client, monkeypatch):
     client.post("/vehicles", data={"name": "Scan Car", "fuel_type": "diesel"})
     monkeypatch.setattr(receipt, "available", lambda: True)
-    for url in ("/vehicles/new", "/v/scan-car/edit?mode=form"):
+    new = client.get("/vehicles/new").text
+    assert (
+        "data-regscan" not in new and "registration.js" not in new and 'data-open="regdlg"' not in new
+    )  # a new car asks for the basics only: the scan fills the passport
+    for url in ("/v/scan-car/edit?mode=form",):
         page = client.get(url).text
         assert "data-regscan" in page and "registration.js" in page and "data-reg-file=" in page, url
         assert 'name="reg_inspection"' in page
@@ -512,7 +521,7 @@ def test_the_form_of_the_pass_offers_the_scan_only_where_text_recognition_is_ins
         )  # a window, opened by the Scan button of the header
         assert 'class="button labelled"' in page  # (a round icon on a phone, with its word on a tablet)
     assert 'class="button primary labelled"' in client.get("/v/scan-car/edit?mode=form").text  # the Save of the pass is one of them
-    assert 'data-new="1"' in client.get("/vehicles/new").text and 'data-new="0"' in client.get("/v/scan-car/edit?mode=form").text
+    assert 'data-new="0"' in client.get("/v/scan-car/edit?mode=form").text
     monkeypatch.setattr(receipt, "available", lambda: False)
     for url in ("/vehicles/new", "/v/scan-car/edit?mode=form"):
         page = client.get(url).text

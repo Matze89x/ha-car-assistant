@@ -228,21 +228,25 @@ SEASONS = ("summer", "winter", "allseason")
 TRIP_CATEGORIES = ("private", "business", "commute")
 KINDS = ("inspection", "service", "insurance", "tax", "other")
 FUEL_TYPES = ("petrol", "diesel", "lpg", "cng", "hybrid", "electric")
+# The energies of a car. FUEL_CHOICES is what the form offers as the FIRST energy; "hybrid" is an older choice (a hybrid is a petrol or diesel car - and a plug-in hybrid has
+# electricity as its second energy), it stays valid for the cars that have it and is shown in the form only for them.
+FUEL_CHOICES = ("petrol", "diesel", "lpg", "cng", "electric")
 # What a car can have as its SECOND energy, by its first (the vehicle form offers only these once the first is chosen; docs/guide.md, "Cars with two energies"):
 #   petrol / diesel + gas (a bi-fuel conversion or a bivalent car) or + electricity (a plug-in hybrid);
-#   gas (LPG, CNG) + petrol (the reserve tank of a car that runs on gas); a hybrid + electricity (a plug-in hybrid);
-#   electric + petrol / diesel (a range extender: a small engine that makes the current).
+#   gas (LPG, CNG) + petrol (the petrol tank of a car that runs on gas);
+#   electric + petrol (a range extender: a small petrol engine that makes the current; there is no such series car with diesel);
+#   hybrid (older cars) + electricity.
 SECOND_OF = {
     "petrol": ("lpg", "cng", "electric"),
     "diesel": ("lpg", "cng", "electric"),
     "lpg": ("petrol",),
     "cng": ("petrol",),
+    "electric": ("petrol",),
     "hybrid": ("electric",),
-    "electric": ("petrol", "diesel"),
 }
 SECOND_FUELS = tuple(
     f for f in FUEL_TYPES if any(f in seconds for seconds in SECOND_OF.values())
-)  # every fuel that is offered as a second one, in the order of the first list
+)  # every energy that is offered as a second one, in the order of the first list
 DRIVETRAINS = ("fwd", "rwd", "awd")
 PLUGS_AC = ("type2", "type1", "nacs")  # the plug of the car for normal (AC) charging points
 PLUGS_DC = ("ccs", "chademo", "nacs")  # the plug of the car for fast (DC) charging points; NACS (Tesla) does both

@@ -868,14 +868,18 @@ def vehicle_form_page(request: Request, vehicle: sqlite3.Row | None, form: dict 
         with db.tx() as conn:
             odometer = summary.current_odometer(conn, vehicle["id"])
             has_inspection = _open_inspection(conn, vehicle["id"])
+    shown = form or (_shown_vehicle(vehicle) if vehicle else {"fuel_type": "petrol"})
     return render(
         request,
         "vehicle_form.html",
         status=status,
         vehicle=vehicle,
-        form=form or (_shown_vehicle(vehicle) if vehicle else {"fuel_type": "petrol"}),
+        form=shown,
         error=error,
-        fuel_types=entities.FUEL_TYPES,
+        fuel_types=(
+            *entities.FUEL_CHOICES,
+            *(("hybrid",) if shown.get("fuel_type") == "hybrid" else ()),
+        ),  # "hybrid" is an older choice: offered only to a car that has it
         second_fuels=entities.SECOND_FUELS,
         second_of=entities.SECOND_OF,
         drivetrains=entities.DRIVETRAINS,

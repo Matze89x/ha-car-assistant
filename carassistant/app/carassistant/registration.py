@@ -532,7 +532,9 @@ def _engine(lines: list[str]) -> dict[str, str]:
     if fuels:
         petrol_or_diesel = [k for k in ("petrol", "diesel") if k in fuels]
         if "hybrid" in fuels or ("electric" in fuels and petrol_or_diesel):
-            out["fuel_type"] = "hybrid"
+            out["fuel_type"] = (
+                petrol_or_diesel[0] if petrol_or_diesel else "petrol"
+            )  # a hybrid is a petrol or diesel car; whether it has a plug (electricity as the second energy) the certificate does not say
         elif petrol_or_diesel:
             out["fuel_type"] = petrol_or_diesel[0]
             gas = [k for k in ("lpg", "cng") if k in fuels]
