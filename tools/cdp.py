@@ -148,6 +148,8 @@ class Browser:
         self.call("Page.enable")
         for domain in ("Runtime", "Network", "Log"):
             self.call(f"{domain}.enable")
+        if os.environ.get("CA_CHROME_CPU_THROTTLE"):  # e.g. 6: Chrome runs six times slower - to find the timing problems of a slow machine (the CI) here
+            self.call("Emulation.setCPUThrottlingRate", rate=float(os.environ["CA_CHROME_CPU_THROTTLE"]))
 
     def __enter__(self) -> Browser:
         return self

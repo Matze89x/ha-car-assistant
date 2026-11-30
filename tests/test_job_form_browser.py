@@ -4,6 +4,7 @@ Needs a real browser (tools/cdp.py); skipped without one."""
 
 import json
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -84,13 +85,15 @@ def test_the_lines_of_the_switch_row_run_through_the_window_and_the_symbol_picke
         assert chosen["hidden"] and chosen["expanded"] == "false", chosen  # ... and the grid closed
 
 
-CLICK_AT = """(function (sel) {
-  var el = document.querySelector(sel);
-  if (!el) { return null; }
+CLICK_AT = """new Promise(function (resolve) {
+  var el = document.querySelector(%s);
+  if (!el) { resolve(null); return; }
   el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});  /* (the page scrolls smoothly otherwise: the position would still be the old one) */
-  var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y);
-  return JSON.stringify({x: x, y: y, hit: !!top && (top === el || el.contains(top) || top.contains(el)), on: top ? top.tagName + '.' + String(top.className).slice(0, 40) : null});
-})(%s)"""
+  requestAnimationFrame(function () { requestAnimationFrame(function () {  /* two frames later the new position can be tapped (a slow machine needs them) */
+    var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y);
+    resolve(JSON.stringify({x: x, y: y, hit: !!top && (top === el || el.contains(top)), on: top ? top.tagName + '.' + String(top.className).slice(0, 40) : null}));
+  }); });
+})"""
 
 TAG_CARD = """(function (title) {
   var card = Array.prototype.filter.call(document.querySelectorAll('.za-card'), function (c) { var b = c.querySelector('b'); return b && b.textContent.trim() === title; })[0];
@@ -109,11 +112,16 @@ HAS_CARD = """Array.prototype.some.call(document.querySelectorAll('.za-card b'),
 
 
 def _click(b, selector):
-    """A real click with the mouse at the middle of the element - what a person does - after checking that nothing covers it."""
-    got = b.run(CLICK_AT % json.dumps(selector))
-    assert got, f"{selector}: not on the page"
-    got = json.loads(got)
-    assert got["hit"], f"{selector}: something else is in the way ({got['on']}) - it could not be tapped"
+    """A real click with the mouse at the middle of the element - what a person does - once nothing covers it (a slow machine needs a moment after the page scrolled)."""
+    got = None
+    for _ in range(25):
+        raw = b.run(CLICK_AT % json.dumps(selector))
+        assert raw, f"{selector}: not on the page"
+        got = json.loads(raw)
+        if got["hit"]:
+            break
+        time.sleep(0.2)
+    assert got and got["hit"], f"{selector}: something else is in the way ({got and got['on']}) - it could not be tapped"
     for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
         b.call("Input.dispatchMouseEvent", type=kind, x=got["x"], y=got["y"], button="left", clickCount=1)
 
