@@ -100,42 +100,48 @@ class _Socket:
 
 class Browser:
     def __init__(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="ca-chrome-"))
-        self.port = _free_port()
-        self.proc = subprocess.Popen(
-            [
-                CHROME,
-                "--headless=new",
-                "--disable-gpu",
-                "--hide-scrollbars",
-                "--disable-extensions",
-                "--disable-background-networking",
-                "--disable-sync",
-                "--disable-component-update",
-                "--no-default-browser-check",
-                "--disable-dev-shm-usage",
-                "--mute-audio",
-                "--no-first-run",
-                *(
-                    ["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []
-                ),  # a root user (a container) cannot use the sandbox
-                f"--remote-debugging-port={self.port}",
-                f"--user-data-dir={self.tmp}",
-                "about:blank",
-            ],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
         self.next_id = 0
         self.events: list[dict] = []  # what the page reported since the last ``drain``: script errors, console errors, failed requests
-        end = time.time() + 30
         target = None
-        while time.time() < end and target is None:
-            try:
-                pages = json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json", timeout=2))
-                target = next((p for p in pages if p.get("type") == "page"), None)
-            except Exception:
-                time.sleep(0.3)
+        for _attempt in range(2):  # now and then Chrome does not come up on a busy machine (the CI runs many tests at once): a second start is cheap
+            self.tmp = Path(tempfile.mkdtemp(prefix="ca-chrome-"))
+            self.port = _free_port()
+            self.proc = subprocess.Popen(
+                [
+                    CHROME,
+                    "--headless=new",
+                    "--disable-gpu",
+                    "--hide-scrollbars",
+                    "--disable-extensions",
+                    "--disable-background-networking",
+                    "--disable-sync",
+                    "--disable-component-update",
+                    "--no-default-browser-check",
+                    "--disable-dev-shm-usage",
+                    "--mute-audio",
+                    "--no-first-run",
+                    *(
+                        ["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []
+                    ),  # a root user (a container) cannot use the sandbox
+                    f"--remote-debugging-port={self.port}",
+                    f"--user-data-dir={self.tmp}",
+                    "about:blank",
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            end = time.time() + 25
+            while time.time() < end and target is None and self.proc.poll() is None:
+                try:
+                    pages = json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json", timeout=2))
+                    target = next((p for p in pages if p.get("type") == "page"), None)
+                except Exception:
+                    time.sleep(0.3)
+            if target is not None:
+                break
+            self.proc.kill()  # it never came up (or died): clean up and try once more
+            self.proc.wait(timeout=10)
+            shutil.rmtree(self.tmp, ignore_errors=True)
         if target is None:
             raise RuntimeError("Chrome did not start")
         self.ws = _Socket(target["webSocketDebuggerUrl"])
