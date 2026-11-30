@@ -101,3 +101,21 @@ def _card_head(page: str, title: str) -> str:
         if f"<b>{title}</b>" in chunk:
             return chunk[: chunk.index(">")]
     raise AssertionError(f"no card for {title}")
+
+
+def test_a_job_is_saved_and_edited_inside_the_home_assistant_panel_too(client):
+    """Inside Home Assistant the app lives under an ingress path: the forms of a job post to it, and every answer leads back inside it - saving works there, not only at the root."""
+    ing = {"X-Ingress-Path": "/api/hassio_ingress/tok"}
+    vid = create_vehicle(client)
+    base = f"/v/{slug(vid)}/e/tasks"
+    page = client.get(base, headers=ing).text
+    assert 'action="/api/hassio_ingress/tok/v/' in page  # the form of a new job posts inside the panel
+    saved = client.post(base, data={"title": "Roof rack", "icon": "wrench", "muted": ["1", "0"]}, headers=ing, follow_redirects=False)
+    assert saved.status_code == 303 and saved.headers["location"].startswith("/api/hassio_ingress/tok/v/")  # and comes back inside it
+    with db.tx() as conn:
+        job = conn.execute("SELECT id, title FROM tasks WHERE vehicle_id = ?", (vid,)).fetchone()
+    assert job["title"] == "Roof rack"
+    changed = client.post(f"{base}/{job['id']}", data={"title": "Roof box", "muted": ["1", "0"]}, headers=ing, follow_redirects=False)
+    assert changed.status_code == 303 and changed.headers["location"].startswith("/api/hassio_ingress/tok/v/")
+    with db.tx() as conn:
+        assert conn.execute("SELECT title FROM tasks WHERE id = ?", (job["id"],)).fetchone()["title"] == "Roof box"

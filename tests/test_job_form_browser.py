@@ -82,3 +82,90 @@ def test_the_lines_of_the_switch_row_run_through_the_window_and_the_symbol_picke
             chosen
         )  # the choice is in the field that is posted and in the chip
         assert chosen["hidden"] and chosen["expanded"] == "false", chosen  # ... and the grid closed
+
+
+CLICK_AT = """(function (sel) {
+  var el = document.querySelector(sel);
+  if (!el) { return null; }
+  el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});  /* (the page scrolls smoothly otherwise: the position would still be the old one) */
+  var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y);
+  return JSON.stringify({x: x, y: y, hit: !!top && (top === el || el.contains(top) || top.contains(el)), on: top ? top.tagName + '.' + String(top.className).slice(0, 40) : null});
+})(%s)"""
+
+TAG_CARD = """(function (title) {
+  var card = Array.prototype.filter.call(document.querySelectorAll('.za-card'), function (c) { var b = c.querySelector('b'); return b && b.textContent.trim() === title; })[0];
+  if (!card) { return false; }
+  card.querySelector('[data-za-edit]').id = 'tmp-edit';
+  card.querySelector('.za-edit form.eq-edit').id = 'tmp-edit-form';
+  return true;
+})(%s)"""
+
+CARD_ICON = """(function (title) {
+  var card = Array.prototype.filter.call(document.querySelectorAll('.za-card'), function (c) { return c.querySelector('b').textContent.trim() === title; })[0];
+  return card.querySelector('svg path').getAttribute('d');
+})(%s)"""
+
+HAS_CARD = """Array.prototype.some.call(document.querySelectorAll('.za-card b'), function (e) { return e.textContent.trim() === %s; })"""
+
+
+def _click(b, selector):
+    """A real click with the mouse at the middle of the element - what a person does - after checking that nothing covers it."""
+    got = b.run(CLICK_AT % json.dumps(selector))
+    assert got, f"{selector}: not on the page"
+    got = json.loads(got)
+    assert got["hit"], f"{selector}: something else is in the way ({got['on']}) - it could not be tapped"
+    for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
+        b.call("Input.dispatchMouseEvent", type=kind, x=got["x"], y=got["y"], button="left", clickCount=1)
+
+
+def _type(b, selector, text):
+    """Click into a field, select what is in it and type the text (the keyboard of a phone: the text arrives as typed)."""
+    _click(b, selector)
+    b.run("document.activeElement && document.activeElement.select && document.activeElement.select()")
+    b.call("Input.insertText", text=text)
+
+
+@pytest.mark.parametrize(("width", "lang"), [(390, "de"), (1200, "en")])
+def test_a_job_can_be_added_with_a_symbol_changed_and_saved_with_real_clicks(width, lang):
+    """The complaint "you cannot save" (2026-11-29): add a job with a typed title and a symbol from the list, save with a click, see its card; open the card, change the
+    title, save again - all with real mouse clicks in a real browser, the way a person does it, on a phone and on a wide screen."""
+    import pagecheck
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+    from carassistant.icons import ICONS
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    first, second = "Zahnriemen Test", "Zahnriemen geändert"
+    with running_app(None) as (base, slug, _pk), Browser() as b:
+        urllib.request.urlopen(
+            urllib.request.Request(f"{base}/settings/language", data=urllib.parse.urlencode({"language": lang}).encode())
+        )
+        b.open(f"{base}/v/{slug}/e/tasks", width, 900, 1, settle=0.8)
+        b.run(pagecheck.FONTS_READY)
+        jobs = b.run("document.querySelectorAll('.za-card').length")  # (the demo car has some jobs already)
+        _click(b, '[data-toggle-panel="#task-add"]')  # the + opens the panel of a new job
+        b.wait_for("!document.getElementById('task-add').hidden")
+        _type(b, '#task-add input[name="title"]', first)
+        _click(b, "#task-add [data-pick-open]")  # the chip in front of the title opens the symbols ...
+        b.wait_for("!document.getElementById('jp-new').hidden")
+        _click(b, '#jp-new label:has(input[value="car-battery"])')  # ... one of them is chosen
+        b.wait_for("document.getElementById('jp-new').hidden")
+        assert b.run("document.querySelector('#task-add input[name=icon]').value") == "car-battery"
+        _click(b, "#task-add .eq-acts button")  # save
+        b.wait_for(HAS_CARD % json.dumps(first))  # the page comes back with the card of the new job
+        chip = b.run(CARD_ICON % json.dumps(first))
+        assert chip == ICONS["car-battery"], "the chosen symbol is on the card"
+        assert b.run(TAG_CARD % json.dumps(first)) is True
+        _click(b, "#tmp-edit")  # the pencil of the card opens its form ...
+        b.wait_for(
+            "document.getElementById('tmp-edit-form').getBoundingClientRect().height > 0"
+        )  # (shown: its box opens - the form's own hidden attribute is overridden by the CSS)
+        _type(b, '#tmp-edit-form input[name="title"]', second)  # ... the title is changed ...
+        _click(b, "#tmp-edit-form .eq-acts button")  # ... and saved
+        b.wait_for(HAS_CARD % json.dumps(second))
+        assert b.run(HAS_CARD % json.dumps(first)) is False  # the card has the new title
+        assert b.run("document.querySelectorAll('.za-card').length") == jobs + 1  # one job more than before: changed, not added twice
+        page = urllib.request.urlopen(f"{base}/v/{slug}/e/tasks").read().decode()
+        assert second in page and first not in page  # (and it is in the data, not only on the screen)
