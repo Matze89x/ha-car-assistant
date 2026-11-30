@@ -40,7 +40,7 @@ def test_the_first_car_of_the_guide_asks_for_the_basics_and_points_to_the_vehicl
     page = client.get("/vehicles/new").text
     assert "Schritt 3 von 5" in page and "Dein Fahrzeug" in page
     assert "Weitere Angaben - freiwillig" not in page and '<details class="card fgroup"' not in page  # no optional groups
-    assert "kannst du jederzeit unter Weiteres → Fahrzeugpass vollständig ausfüllen" in page  # everything else: at the vehicle passport
+    assert "vervollständigst du im Fahrzeugpass (Weiteres → Fahrzeugpass)" in page  # everything else: at the vehicle passport
     client.post("/setup/language", data={"language": "en"})
 
 
