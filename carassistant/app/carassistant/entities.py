@@ -332,7 +332,7 @@ TASKS = Entity(
         Field("last_km", "int", "f.last_km", dim="dist", step="1"),
         Field(
             "muted", "bool", "f.muted", show=False
-        ),  # (the form asks the other way round: *Switch reminders on* - yes / no; it posts muted = 0 for yes)
+        ),  # (the form asks the other way round: *Activate reminders* - yes / no; it posts muted = 0 for yes)
         Field("notes", "textarea", "f.notes", show=False),
         Field(
             "icon", "text", "f.icon", show=False

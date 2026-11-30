@@ -1,7 +1,7 @@
 """A job of the Workshop (Extra work): the symbol the person gives it in the picker in front of its title, and the switch of its form.
 
 The symbol follows the title by itself (a brake job gets the brake symbol); the picker lets the person choose any symbol about the car, its parts, fluids, electrics
-and the tools instead. The switch of the form says what it does - *Switch reminders on*, yes / no - and posts the right way round."""
+and the tools instead. The switch of the form says what it does - *Activate reminders*, yes / no - and posts the right way round."""
 
 from tests.test_web import create_vehicle, slug
 
@@ -74,7 +74,7 @@ def test_the_reminders_switch_says_what_it_does_and_posts_the_right_way_round(cl
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}/e/tasks"
     page = client.get(base).text
-    assert "Switch reminders on" in page and "No reminders" not in page  # a statement the yes / no under it answers
+    assert "Activate reminders" in page and "No reminders" not in page  # a statement the yes / no under it answers
     add = page[page.index('id="task-add"') :]
     switch = add[add.index('name="muted" value="0"') - 20 :]
     assert " checked" in switch[: switch.index(">")]  # a new job reminds - the switch starts ON
