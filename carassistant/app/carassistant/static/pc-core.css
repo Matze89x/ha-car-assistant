@@ -603,7 +603,11 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 .page-head :is(h1, h2) { font-size: clamp(22px, 6.2vw, 28px); gap: var(--ico-gap); min-width: 0; }
 .page-head :is(h1, h2) > span { min-width: 0; overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }  /* three lines at most ("Fahrzeug hinzufügen" takes two on a phone; a plugin may name its own step), then the dots */
 .page-head .actions { flex: 0 0 auto; margin-left: auto; }
-@media (max-width: 480px) { .page-head .actions:has(> :nth-child(3)) { gap: 4px; } }  /* three round actions (the manual) stand a little closer on a phone: the title keeps its word on the line of the arrow */
+@media (max-width: 480px) {  /* three round actions (the manual, the map) on a phone: 36 px buttons 4 px apart and 8 px between the parts of the header - the title keeps its word on the line of the arrow, down to a 360 px phone */
+  .page-head:has(.actions > :nth-child(3)) { gap: 8px; }
+  .page-head .actions:has(> :nth-child(3)) { gap: 4px; }
+  .page-head .actions:has(> :nth-child(3)) :is(.button, .icon-btn) { width: 36px; height: 36px; }
+}
 @media (min-width: 760px) {
   .page-head :is(h1, h2) { font-size: 32px; }
 }
@@ -913,7 +917,7 @@ dialog.pe { width: min(640px, calc(100% - 20px)); }
 .about-slogan { margin: 8px 0 8px; }
 .about-tag { margin: 0 0 12px; max-width: none; }
 .about-links, .about-chips { justify-content: flex-start; }
-.about-car h3 > .ac-t { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }  /* the name and the count are ONE text that wraps beside the symbol (never a part of it under the symbol) */
+:is(h2, h3) > .h-t { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }  /* the title and its count are ONE text that wraps beside the symbol (never a part of it under the symbol; a word moves down whole - as two items of the heading the title was squeezed and broke in the middle on a small phone) */
 .about-row { gap: 10px; padding: 12px 0; flex-wrap: wrap; }
 .about-row > .mi-ic { flex: 0 0 auto; }
 .about-row .about-main { flex: 1 1 10em; min-width: 0; }
@@ -2075,7 +2079,7 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .sh-dot.soon { background: var(--soon); }
 .sh-dot.overdue { background: var(--overdue); }
 .sh-ring { position: relative; width: 88px; height: 88px; }
-.sh-ring svg { display: block; width: 100%; height: 100%; }
+.sh-ring > svg { display: block; width: 100%; height: 100%; }  /* the RING only (a child): the check in its middle is an svg too, and a rule on every svg in the ring stretched it to the height of the ring in Safari - the check sat at the bottom on an iPhone */
 .sh-track { fill: none; stroke: rgba(var(--fg-rgb), .1); stroke-width: 12; }
 .sh-arc { fill: none; stroke: var(--ok); stroke-width: 12; }
 .sh-arc.soon { stroke: var(--soon); }
@@ -2284,7 +2288,7 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-then { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 14px; }
 .pl-then .ico { flex: 0 0 auto; color: var(--dim); }
 .pl-ring { position: relative; width: min(100%, 280px); aspect-ratio: 1; justify-self: center; }
-.pl-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pl-ring > svg { display: block; width: 100%; height: 100%; overflow: visible; }  /* the ring only - not the small symbol in its middle (stretched to the ring's height in Safari) */
 .pl-r-track { fill: none; stroke: var(--glass-b); stroke-width: 3; }
 .pl-r-done { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
 .pl-r-dot { fill: rgba(var(--fg-rgb), .06); stroke: var(--glass-b); stroke-width: 2; }
@@ -2934,6 +2938,12 @@ label.has-gs > .gs:hover { color: var(--text); background: rgba(var(--fg-rgb), .
 @media (max-width: 520px) {
   .season-pick .sp b { font-size: 12px; letter-spacing: .02em; }
 }
+@media (max-width: 400px) {  /* a 375 px phone: three tiles of 95 px - the longest word (German "Automatisch") has to stand in one, whole */
+  .season-pick { gap: 8px; }
+  .season-pick .sp span { padding-inline: 4px; }
+  .season-pick .sp b { font-size: 11px; letter-spacing: 0; }
+}
+@media (max-width: 400px) { select { padding-right: 34px; } }  /* a choice shows a little more of its words on a phone (the arrow keeps its room) */
 
 /* Tyres (read-only view): every fact on its own full-width line instead of two columns */
 
@@ -4012,7 +4022,7 @@ html.lmz-lock { overflow: hidden; }
 .odo-hist-card .flash { margin: 0 0 10px; }
 /* the odometer readings, month by month: a small chart of the history, one line per month (the km driven in it as a bar and a figure), the readings open from it */
 .odo-ch { margin: 0 0 14px; padding: 10px 12px 8px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); }
-.odo-ch svg { display: block; width: 100%; height: 72px; overflow: visible; }
+.odo-ch > svg { display: block; width: 100%; height: 72px; overflow: visible; }
 .odo-ch-a { fill: rgba(var(--accent-rgb), .16); }
 .odo-ch-l { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .odo-ch-x { stroke: var(--overdue); stroke-width: 1; opacity: .75; vector-effect: non-scaling-stroke; }
@@ -4219,7 +4229,7 @@ label:is(.button, .cur-icon):has(> input[type="file"]:focus-visible) { outline: 
 @keyframes wb-pulse { 0% { box-shadow: 0 0 0 0 rgba(var(--wb-rgb), .6); } 100% { box-shadow: 0 0 0 9px rgba(var(--wb-rgb), 0); } }
 .wb-main { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 24px; align-items: center; margin: 18px 0 4px; }
 .wb-ring { position: relative; width: 232px; height: 232px; margin: 0 auto; }
-.wb-ring svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.wb-ring > svg { width: 100%; height: 100%; display: block; overflow: visible; }  /* the ring only - not the plug in its middle */
 .wb-ring circle { fill: none; }
 .wb-ring .trk { stroke: rgba(var(--fg-rgb), .08); stroke-width: 13; }
 .wb-ring .arc { stroke: var(--wb); stroke-width: 13; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dasharray .7s ease; filter: drop-shadow(0 0 7px rgba(var(--wb-rgb), .4)); }

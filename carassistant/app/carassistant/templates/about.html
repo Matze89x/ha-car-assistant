@@ -52,7 +52,7 @@
 <h2 class="vd-group-h">{{ _('about.installed') }}</h2>
 {% for av in about.vehicles %}
 <section class="card about-car">
-  <h3>{{ icon('garage', 18) }}<span class="ac-t"><a href="{{ base }}/v/{{ av.slug }}/integrations">{{ av.name }}</a> <small>{{ _('about.car_entries', n=av.entries) }}</small></span></h3>
+  <h3>{{ icon('garage', 18) }}<span class="h-t"><a href="{{ base }}/v/{{ av.slug }}/integrations">{{ av.name }}</a> <small>{{ _('about.car_entries', n=av.entries) }}</small></span></h3>
   {% for i in av['items'] %}
   <div class="about-row">
     <span class="mi-ic {{ 'c4' if i.kind == 'plugin' else 'c6' }}">{{ icon('plug' if i.kind == 'plugin' else 'parts', 19) }}</span>

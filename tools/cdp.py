@@ -148,6 +148,20 @@ class Browser:
         self.call("Page.enable")
         for domain in ("Runtime", "Network", "Log"):
             self.call(f"{domain}.enable")
+        # A phone has no scrollbar that takes room from the page. The Chrome of the CI (Linux) shows one of 15 px although --hide-scrollbars is given, so every layout
+        # was measured 15 px narrower there than on a Mac (a 375 px phone as 360): hide them for real - with the command, and (for a Chrome that ignores it) with the style.
+        try:
+            self.call("Emulation.setScrollbarsHidden", hidden=True)
+        except Exception:  # (a Chrome without the command: the style below does it)
+            pass
+        self.call(
+            "Page.addScriptToEvaluateOnNewDocument",  # (it runs before the page has an <html> element: wait for it)
+            source=(
+                "(function(){function add(){if(document.getElementById('ca-no-scrollbar')){return;}var s=document.createElement('style');s.id='ca-no-scrollbar';"
+                "s.textContent='html{scrollbar-width:none}::-webkit-scrollbar{display:none}';(document.head||document.documentElement).appendChild(s);}"
+                "if(document.documentElement){add();}else{new MutationObserver(function(m,o){if(document.documentElement){o.disconnect();add();}}).observe(document,{childList:true});}})()"
+            ),
+        )
         if os.environ.get("CA_CHROME_CPU_THROTTLE"):  # e.g. 6: Chrome runs six times slower - to find the timing problems of a slow machine (the CI) here
             self.call("Emulation.setCPUThrottlingRate", rate=float(os.environ["CA_CHROME_CPU_THROTTLE"]))
 
@@ -226,6 +240,9 @@ class Browser:
         return out
 
     def open(self, url: str, width: int, height: int, scale: int = 1, settle: float = 2.5) -> None:
+        # CA_SCROLLBAR_PX=15: every page opens that much narrower - how the layouts look in a desktop browser WITH a scrollbar of 15 px (and how the CI saw them
+        # before the scrollbars were hidden: a 375 px phone was a 360 px one there). A harder test of the small-phone layouts; never set in the tests themselves.
+        width -= int(os.environ.get("CA_SCROLLBAR_PX", "0"))
         self.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=scale, mobile=False)
         self.call("Page.navigate", url=url)
         time.sleep(0.2)  # the old page is gone
