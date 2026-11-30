@@ -134,7 +134,8 @@ def tx() -> Iterator[sqlite3.Connection]:
     try:
         yield conn
         conn.commit()
-        config.forget_settings()  # something may have been written
+        if conn.total_changes:  # something was WRITTEN: the remembered settings may be stale. (A unit of work that only read - every page has half a dozen - leaves
+            config.forget_settings()  # them alone; dropping them after each one made the next question open a connection of its own and read the whole table again.)
     except Exception:
         conn.rollback()
         raise
@@ -150,9 +151,14 @@ def migrate() -> int:
         for version, script in enumerate(MIGRATIONS, start=1):
             if version <= current:
                 continue
-            conn.executescript(script)
-            conn.execute(f"PRAGMA user_version = {version}")
-            conn.commit()
+            try:  # ONE transaction per migration (SQLite rolls back its DDL, too): applied whole - with its new schema number - or not at all
+                conn.executescript(f"BEGIN IMMEDIATE;\n{script}\n;\nPRAGMA user_version = {version};\nCOMMIT;")
+            except Exception:
+                if (
+                    conn.in_transaction
+                ):  # a script that stopped half way left the transaction open: undo it, so the database is exactly what it was
+                    conn.rollback()  # (and the version before this one can still open it - a half-applied script used to fail again on "table already exists")
+                raise
         if current < len(MIGRATIONS):
             log.info("Database updated: schema %d -> %d", current, len(MIGRATIONS))
         from . import slugs

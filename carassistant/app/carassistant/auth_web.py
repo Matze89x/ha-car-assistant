@@ -57,6 +57,8 @@ def lock_seconds() -> int:
 ADMIN_ONLY = frozenset(
     {
         "/settings/backup.zip",
+        "/settings/calendar-feed",  # the calendar to subscribe to: whoever has its address reads every car's appointments
+        "/settings/calendar-feed/renew",
         "/settings/restore",
         "/settings/reset",
         "/settings/external-url",

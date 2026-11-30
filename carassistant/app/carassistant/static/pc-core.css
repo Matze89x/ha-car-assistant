@@ -439,6 +439,11 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
   .page-head .actions .button .lbl { display: none; }
 }
 .wd-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) {
+  .wd.s .wd-h > .ico:last-child:not(.mi-ic .ico) { display: none; }  /* a half tile on a phone: the tile is the link, the arrow would take the room of the title */
+  .wd-t { letter-spacing: .05em; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }  /* two lines at most: "Average consumption" is longer than a half tile */
+}
+@media (max-width: 340px) { .wd-t { font-size: 10px; letter-spacing: .03em; } }  /* the smallest phones: a half tile has about 76 px for its title */
 /* the widget of a refuel plan: it stands out while there is something to do (the question, an additive to have ready), is calm when the range is low and there is nothing
    to add, and waits out of sight otherwise - while the layout of Home is edited it is a dashed place, so it can be moved like every widget (docs/integrations.md) */
 .wd.wd-plan { gap: 10px; border-color: rgba(var(--accent-rgb), .38); background: linear-gradient(135deg, rgba(var(--accent-rgb), .16), rgba(var(--accent-rgb), .03) 70%); }
@@ -591,11 +596,21 @@ details.add-card[open] > summary { margin-bottom: 14px; }
 .theme-pick .sp span { gap: 8px; }
 html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after { transition: background-color .5s ease, color .5s ease, border-color .5s ease, box-shadow .5s ease, fill .5s ease, stroke .5s ease !important; }
 
-/* page header: a calmer title size on every page; the title can shrink (ellipsis) so the action never gets pushed out */
+/* page header: a calmer title size on every page; the title takes a second line (then dots) so the action never gets pushed out */
 .page-head .ph-t { min-width: 0; flex: 1 1 auto; }
 .page-head :is(h1, h2) { font-size: clamp(22px, 6.2vw, 28px); gap: var(--ico-gap); min-width: 0; }
-.page-head :is(h1, h2) > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-head :is(h1, h2) > span { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }  /* three lines at most ("Fahrzeug hinzufügen" takes two on a phone; a plugin may name its own step), then the dots */
 .page-head .actions { flex: 0 0 auto; }
+@media (max-width: 480px) {  /* three or more round actions (the manual) leave a phone no room for the title: they drop under it, right aligned */
+  .page-head:has(.actions > :nth-child(3)) { flex-wrap: wrap; }
+  .page-head:has(.actions > :nth-child(3)) .ph-t { flex: 1 1 12em; min-width: 12em; }
+  .page-head:has(.actions > :nth-child(3)) .actions { margin-left: auto; }
+}
+@media (max-width: 340px) {  /* the smallest phones: three round actions would leave the title no room - they move under it, right aligned */
+  .page-head { flex-wrap: wrap; }
+  .page-head .ph-t { flex: 1 1 9em; min-width: 9em; }
+  .page-head .actions { margin-left: auto; }
+}
 @media (min-width: 760px) {
   .page-head :is(h1, h2) { font-size: 32px; }
 }
@@ -1036,7 +1051,8 @@ form[action$="/delete"] .round-del:hover { background: rgba(var(--overdue-rgb), 
 .mrow { display: grid; grid-template-columns: 4.6em repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; padding: 10px 12px; border-radius: var(--r-m); background: var(--glass2); border: 1px solid var(--glass-b); }
 .mr-m { font-family: "Space Mono", monospace; font-size: 13px; }
 .mr-v { display: flex; flex-direction: column; min-width: 0; }
-.mr-v i { font-style: normal; font-weight: 600; font-size: 15px; }
+.mr-v i { font-style: normal; font-weight: 600; font-size: 15px; white-space: nowrap; }  /* a figure stays on one line */
+@media (max-width: 340px) { .mrow { gap: 4px; padding-inline: 8px; } }  /* the smallest phones: three figures of six characters side by side */
 .mr-v small { color: var(--muted); font-size: 11px; }
 
 .st-origin { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -1689,11 +1705,8 @@ label.check > input[type=checkbox]:not(.switch input):not(.sw input) { margin: 1
 .season-pick .sp small { display: block; white-space: nowrap; font-size: 11px; color: var(--muted); letter-spacing: 0; text-transform: none; }
 
 /* System: status tiles, plain action rows, two-column form rows */
-.sys-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sys-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(110px, calc((100% - 20px) / 3)), 1fr)); gap: 10px; }  /* three to a row where there is room, two where a tile would be narrower than 110 px ("gefunden" is not "gefunde / n") */
 .sys-tiles .tg small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
-@media (min-width: 760px) {
-  .sys-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 .sys-state { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
 .sys-state code { color: var(--text); }
 .sys-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -1803,6 +1816,7 @@ li.miss .eq-tx { color: var(--muted); }
 .eq-edit { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); }
 .eq-edit[hidden] { display: none; }
 .eq-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 480px) { .eq-two:has(select) { grid-template-columns: minmax(0, 1fr); } }  /* a choice is not squeezed into half a row on a phone: its words (Geschäftlich, Arbeitsweg) would be cut */
 .eq-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin: 2px 0 0; font-size: 12px; color: var(--muted); }
 .eq-lg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }  /* a mark and its word stay together; the three wrap as a whole on a narrow phone */
 
@@ -1924,7 +1938,7 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 /* vehicle: back up & manage - rows with a chip, a short text and one light button, all on one line */
 
 .eq-head { display: flex; align-items: baseline; gap: 10px; }
-.eq-total { font-size: 12px; color: var(--muted); padding: 1px 9px; border-radius: 999px; border: 1px solid var(--glass-b); letter-spacing: 0; }
+.eq-total { flex: 0 0 auto; white-space: nowrap; font-size: 12px; color: var(--muted); padding: 1px 9px; border-radius: 999px; border: 1px solid var(--glass-b); letter-spacing: 0; }  /* a count is one word group: it never breaks */
 
 /* the equipment heading sits like the other group headings, close above its first element */
 .eq-sec { margin-top: 0; gap: 0; display: block; }
@@ -2486,6 +2500,8 @@ details.trip[open] .trip-chev { transform: rotate(180deg); }
 .trip-card:has(details.trip[open]) { padding-bottom: 14px; }  /* the space below the last thing of an opened trip is the card's own padding */
 .trip-body .rec-edit { margin: 4px -18px 0; padding: 10px 18px 0; }  /* its line runs through the whole card */
 .trip-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-col); margin: 0 0 var(--sp-col); }
+.trip-kpis.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }  /* the four figures of the charging: in one row on a wide screen, two by two on a phone ("Spitzenleistung" does not fit a third of it) */
+@media (max-width: 480px) { .trip-kpis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .trip-kpis .tg { padding: 12px 14px; border-radius: var(--r-m); background: var(--glass); border: 1px solid var(--glass-b); display: grid; gap: 2px; }
 .trip-kpis i { font-style: normal; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .trip-kpis b { font-size: 20px; }
@@ -3014,14 +3030,14 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
 .wd-bar.soon i { background: var(--soon); }
 .wd-bar.over i { background: var(--overdue); }
 .wd-count { display: flex; align-items: baseline; gap: 8px; }
-.wd-count b { font: 700 36px/1 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.02em; color: rgb(var(--wc)); }
+.wd-count b { flex: 0 0 auto; white-space: nowrap; font: 700 36px/1 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.02em; color: rgb(var(--wc)); }  /* the number never shrinks or breaks: the words beside it wrap instead */
 .wd-count span { font-size: 13px; color: var(--muted); font-weight: 600; }
 .wd-count.ok b { color: var(--ok); }
 .wd-count.soon b { color: var(--soon); }
 .wd-count.overdue b { color: var(--overdue); }
 .wd-count.unknown b { color: var(--strong); }
-.wd-next { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(var(--fg-rgb), .08); font-size: 12px; color: var(--muted); }
-.wd-next span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-next { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(var(--fg-rgb), .08); font-size: 12px; color: var(--muted); }
+.wd-next span { flex: 1 1 8em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }  /* (a half tile on a phone: the name on its own line, the state and the count under it - not a name of one letter) */
 .wd-next b { font-weight: 700; white-space: nowrap; }
 .wd-next b.ok { color: var(--ok); }
 .wd-next b.soon { color: var(--soon); }
@@ -3074,8 +3090,8 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
 .rp-cat:hover, a.xrow:hover { background: rgba(var(--fg-rgb), .07); text-decoration: none; }  /* (a row that leads nowhere - its function is off - does not light up) */
 .xr-ic { display: inline-grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: var(--r-s); color: var(--on-dark); }
 .xr-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
-.xr-t b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.xr-t small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xr-t b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.xr-t small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .xr-c { flex: 0 0 auto; font-family: "Space Mono", monospace; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .xr-c small { font-size: 11px; color: var(--muted); font-weight: 400; }
 .rp-kinds { margin: 4px 0 12px; }
@@ -3131,7 +3147,7 @@ html.is-app .ph-s[data-car] { display: none; }
 /* Trip analysis (Trips page): tiles, kind share, length classes, weekday x time heat map */
 .ta .ta-tabs { margin: 4px 0 14px; }
 .ta .ta-kpis { margin-bottom: 8px; }
-.ta .ta-sub { display: block; max-width: 100%; color: var(--muted); font-size: 11px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ta .ta-sub { display: block; max-width: 100%; color: var(--muted); font-size: 11px; margin-top: 2px; overflow-wrap: anywhere; }  /* (a date and a place wrap under each other in a narrow tile) */
 .ta-h { display: block; margin: 18px 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .ta-h small { text-transform: none; letter-spacing: 0; }
 .ta-bars { display: grid; gap: 6px; }
@@ -3364,7 +3380,9 @@ ul.plain.cs-list > li { display: grid; grid-template-columns: minmax(0, 1fr) aut
 .about-page .about-hero .about-id .about-logo { height: auto; }
 .about-page .about-hero .about-tag { max-width: 30em; text-align: center; font-size: 14px; }
 .about-page .about-links { justify-content: center; }
-.about-page .about-stat { padding: 8px 12px; gap: 10px; }
+.about-page .about-stat { padding: 8px 10px; gap: 8px; }
+.about-page .about-stat .as-ic { width: 32px; height: 32px; }  /* the words beside the symbol ("Integrationen") need every pixel of a half row on a phone */
+.about-page .about-stat .as-t small { overflow-wrap: break-word; }
 .about-page .about-glance { padding: 14px 16px; }
 
 /* a switch row already ends in a line: the button bar below it gets no second one */
@@ -3610,9 +3628,11 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .hero-fresh .live.off { color: var(--overdue); }
 
 /* Region: ONE card - language, date, clock, time zone and units as slim rows (label left, choice right), no explanations */
-.rg-row { display: grid; grid-template-columns: 7.2em minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 8px 0; border: 0; border-top: 1px solid var(--glass-b); margin: 0; }  /* a line stands BETWEEN the rows: above every row except the first, none under the last (docs/design.md, 4c) */
+.rg { container: region / inline-size; }  /* the rows ask how wide the card is: label beside the choice only where its words fit (a date, "Automatisch (31.12.2026)", needs about 250 px + the label's 108) */
+.rg-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 6px 14px; padding: 8px 0; border: 0; border-top: 1px solid var(--glass-b); margin: 0; }  /* a line stands BETWEEN the rows: above every row except the first, none under the last (docs/design.md, 4c) */
 .rg > h2 + .rg-row { border-top: 0; }  /* none directly under the heading */
 .rg-units .rg-row:last-child { padding-bottom: 0; }
+@container region (min-width: 380px) { .rg-row { grid-template-columns: 7.2em minmax(0, 1fr); gap: 8px 14px; } }
 .rg-row label { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rg-row select { margin: 0; min-height: 40px; }
 .rg-now { display: flex; align-items: flex-start; gap: var(--ico-gap); margin: 8px 0 12px; font-size: 13px; line-height: 1.45; color: var(--muted); }

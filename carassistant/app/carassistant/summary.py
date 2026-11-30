@@ -6,6 +6,7 @@ import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import date, timedelta
+from itertools import pairwise
 
 from . import modules
 
@@ -53,19 +54,40 @@ def outliers(values: list[int]) -> set[int]:
     """The indexes of the values that break an otherwise rising order (``values`` oldest first): everything that is not part of the longest
     non-decreasing run. Where several runs are equally long the most compact one is kept (the smallest span from its first to its last value, then the
     lower numbers), so the typo is found and only the typo: 52000, 520000, 52500 flags the 520000, 52000, 5200, 52500 flags the 5200, and of two
-    readings that contradict each other (4300 followed by 4100) the higher is the odd one - it is the one that does harm, it would stay the highest."""
+    readings that contradict each other (4300 followed by 4100) the higher is the odd one - it is the one that does harm, it would stay the highest.
+
+    A history that is in order - nearly every car's - has none and costs one pass. Otherwise the run is searched in ``n log n``: for every value the best run
+    that ends in a value not higher than it (the longest; of equal length the one that began highest, i.e. the most compact; of those the earliest) is asked of a
+    Fenwick tree over the ranks of the values. (The plain search compared every reading with every earlier one: 30 ms for some hundred readings on every view of
+    the list and of the overview of a car. ``tests/test_receipt.py`` checks this one against that one on thousands of random lists.)"""
     n = len(values)
+    if all(a <= b for a, b in pairwise(values)):
+        return set()
+    rank = {v: i + 1 for i, v in enumerate(sorted(set(values)))}
+    size = len(rank)
+    tree: list[tuple[int, int, int] | None] = [None] * (
+        size + 1
+    )  # per prefix of the ranks: the best (length, start, -index) of a run that ends there
     best_len = [1] * n
     best_start = list(values)
     parent = [-1] * n
-    for i in range(n):
-        for j in range(i):
-            if values[j] <= values[i]:
-                cand = (best_len[j] + 1, best_start[j])
-                if cand > (best_len[i], best_start[i]) or (best_len[i] == 1 and parent[i] == -1 and cand[0] > 1):
-                    best_len[i], best_start[i], parent[i] = cand[0], cand[1], j
-    if not n:
-        return set()
+    for i, value in enumerate(values):
+        best = None
+        k = rank[value]
+        while k > 0:  # the best run that ends in a value <= this one
+            held = tree[k]
+            if held is not None and (best is None or held > best):
+                best = held
+            k -= k & -k
+        if best is not None:
+            best_len[i], best_start[i], parent[i] = best[0] + 1, best[1], -best[2]
+        entry = (best_len[i], best_start[i], -i)
+        k = rank[value]
+        while k <= size:
+            held = tree[k]
+            if held is None or entry > held:
+                tree[k] = entry
+            k += k & -k
     top = max(best_len)
     end = min((i for i in range(n) if best_len[i] == top), key=lambda i: (values[i] - best_start[i], values[i], -i))
     keep: set[int] = set()

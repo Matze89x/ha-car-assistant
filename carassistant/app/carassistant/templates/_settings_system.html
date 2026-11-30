@@ -131,6 +131,40 @@
   </div>
 </section>
 
+{% if calfeed %}
+<section class="card" id="calendar">
+  <h2>{{ icon('calendar') }} {{ _('calfeed.title') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('calfeed.intro') }}</p>
+  <form method="post" action="{{ base }}/settings/calendar-feed" data-live data-reload id="calfeed-toggle">
+    {{ switch_row('enabled', _('calfeed.enable'), calfeed.on) }}
+  </form>
+  {% if calfeed.on %}
+  {% if not calfeed.external %}<p class="acct-warn">{{ icon('alert', 14) }} <span>{{ _('calfeed.need_ext') }} <a href="#external">{{ _('sys.ext_title') }}</a></span></p>
+  {% else %}
+  <div class="wa-list">
+    <div class="mk-field"><span class="mk-fl">{{ _('calfeed.all') }}</span>
+      <div class="fld"><input readonly data-select value="{{ calfeed.address }}" aria-label="{{ _('calfeed.all') }}">
+        <button type="button" class="fld-act" data-copy="{{ calfeed.address }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}" title="{{ _('btn.copy') }}">{{ icon('content-copy', 18) }}</button></div></div>
+  </div>
+  {% if calfeed.cars|length > 1 %}<details class="sys-spoiler">
+    <summary class="button">{{ icon('chevron-down', 18) }}<span>{{ _('calfeed.one') }}</span></summary>
+    <div class="wa-list">{% for car in calfeed.cars %}
+      <div class="mk-field"><span class="mk-fl">{{ car.name }}</span>
+        <div class="fld"><input readonly data-select value="{{ car.address }}" aria-label="{{ car.name }}">
+          <button type="button" class="fld-act" data-copy="{{ car.address }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}" title="{{ _('btn.copy') }}">{{ icon('content-copy', 18) }}</button></div></div>{% endfor %}
+    </div>
+  </details>{% endif %}
+  <details class="sys-spoiler">
+    <summary class="button">{{ icon('info', 18) }}<span>{{ _('calfeed.how_title') }}</span></summary>
+    <p class="hint mqtt-what">{{ icon('info', 14) }} {{ _('calfeed.how_apple') }}</p>
+    <p class="hint mqtt-what">{{ icon('info', 14) }} {{ _('calfeed.how_google') }}</p>
+  </details>
+  <form method="post" action="{{ base }}/settings/calendar-feed/renew" class="mqtt-bar" data-confirm="{{ _('calfeed.confirm_new') }}"><button class="ghost-btn">{{ icon('refresh', 18) }}<span>{{ _('calfeed.new') }}</span></button></form>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
+
 <section class="card" id="security">
   <h2>{{ icon('shield') }} {{ _('sys.security') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('sys.security_hint') }} <a href="{{ base }}/settings/user#blocked">{{ _('sys.blocked_link') }}</a></p>

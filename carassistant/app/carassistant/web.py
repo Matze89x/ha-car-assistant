@@ -25,7 +25,7 @@ from . import (
     appicon,
     appupdate,
     backup,
-    calendar_ics,
+    calendar_feed,
     charge_detect,
     charts,
     config,
@@ -192,6 +192,10 @@ async def guard(request: Request, call_next):
     if path == "/healthz":  # Supervisor watchdog; reveals nothing
         return await call_next(request)
     if path == "/mcp" or path.startswith("/mcp/"):  # the endpoint checks its own access key (no session, no ingress) - see mcp_web.py
+        return await call_next(request)
+    if path.startswith(
+        "/calendar/"
+    ):  # the calendar to subscribe to: the secret in the address is the credential (calendar_feed.py) - no session, no ingress
         return await call_next(request)
     if path.startswith("/api/v1"):
         return await _api_guard(request, call_next)
@@ -2444,28 +2448,6 @@ def docs_delete(request: Request, vid: int, doc_id: int):
     return go(request, f"/v/{vid}/docs", "deleted")
 
 
-# ------------------------------------------------------------------ calendar
-
-
-@app.get("/calendar.ics")
-def calendar_all():
-    with db.tx() as conn:
-        data = calendar_ics.build(conn)
-    return Response(
-        data, media_type="text/calendar; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="car-assistant.ics"'}
-    )
-
-
-@app.get("/v/{vid}/calendar.ics")
-def calendar_vehicle(vid: int):
-    with db.tx() as conn:
-        vehicle_or_404(conn, vid)
-        data = calendar_ics.build(conn, vid)
-    return Response(
-        data, media_type="text/calendar; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="vehicle-{vid}.ics"'}
-    )
-
-
 # ------------------------------------------------------------------ stations
 
 
@@ -2560,6 +2542,8 @@ def stations_page(request: Request, vid: int):
 
 @app.get("/integrations")
 def integrations_page(request: Request):
+    from .nav_web import CHIP
+
     with db.tx() as conn:
         off = modules.disabled(conn)
         api_tokens = connectors.list_tokens(conn)
@@ -2583,6 +2567,7 @@ def integrations_page(request: Request):
             + modules.ordered([m for m in modules.MODULES if not m.core and m.key not in ("counters", "stations")])
         ),  # (the km counters follow the Trips, the station search is a part of Fuel; the order of everything: modules.DEFAULT_ORDER)
         off=off,
+        chips=CHIP,
         catalog=integrations.INTEGRATIONS,
         int_enabled=int_enabled,
         secret_set=secret_set,
@@ -2711,6 +2696,9 @@ def _settings_section(request: Request, section: str):
         my_design = userprefs.get(conn, me["id"], "design") if me else None
         push_dev = push.devices(conn, me["id"]) if me else []
         mcp_state = mcp.state(conn) if section == "system" else None
+        calfeed = (
+            calendar_feed.state(conn) if section == "system" and auth_web._admin_ok(request) else None
+        )  # the calendar to subscribe to: its secret address is for administrators (None: also while the function is off)
         log_rows = conn.execute("SELECT * FROM notify_log ORDER BY id DESC LIMIT 5").fetchall()
         vehicle_rows = conn.execute(
             "SELECT id, name, slug, plate, archived FROM vehicles ORDER BY archived, name COLLATE NOCASE"
@@ -2731,6 +2719,7 @@ def _settings_section(request: Request, section: str):
         auto_date=date(2026, 12, 31).strftime(i18n.LANGUAGES[config.language()]["date"]),
         default_currency=units.default_currency(),
         section=section,
+        calfeed=calfeed,
         mqtt_host=integrations.get("mqtt", "host") or "",
         mqtt_port=integrations.get("mqtt", "port") or "",
         mqtt_user=integrations.get("mqtt", "username") or "",
@@ -3339,6 +3328,7 @@ from . import (  # noqa: E402,F401
     addons_web,
     assets_web,
     auth_web,
+    calendar_web,
     connectors_web,
     demo_web,
     equipment_web,

@@ -9,6 +9,7 @@
       <span class="ap-date">{{ cell(lead_f, r) }}</span>
       <div class="ap-main"><h3 class="rec-title">{{ r['title'] }}</h3><span class="ap-kind">{{ _('kind.' ~ r['kind']) }}</span></div>
       <div class="ap-side">{% if r['done'] %}<span class="badge ok">{{ _('f.done') }}</span>{% else %}{{ badge(ex.get('due')) }}{% endif %}
+        <a class="ghost-btn small ib" href="{{ vurl }}/{{ r['id'] }}/calendar.ics" aria-label="{{ _('appt.to_calendar') }}" title="{{ _('appt.to_calendar') }}">{{ icon('calendar-plus', 16) }}</a>
         <button type="button" class="ghost-btn small" data-rec-open>{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
     </header>
     {% if r['notes'] %}<p class="ap-notes">{{ r['notes'] }}</p>{% endif %}

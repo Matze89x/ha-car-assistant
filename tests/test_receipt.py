@@ -656,3 +656,52 @@ def test_the_first_line_is_the_station_only_when_it_names_a_business():
     assert receipt.parse(person, LATER)["station"] == ""
     business = person.replace("Max Mustermann", "Autohof Example")
     assert receipt.parse(business, LATER)["station"] == "Autohof Example"
+
+
+def _reference_outliers(values):
+    """The plain search that ``summary.outliers`` replaced: every value against every earlier one (quadratic, and the whole definition in one place)."""
+    n = len(values)
+    best_len = [1] * n
+    best_start = list(values)
+    parent = [-1] * n
+    for i in range(n):
+        for j in range(i):
+            if values[j] <= values[i]:
+                cand = (best_len[j] + 1, best_start[j])
+                if cand > (best_len[i], best_start[i]) or (best_len[i] == 1 and parent[i] == -1 and cand[0] > 1):
+                    best_len[i], best_start[i], parent[i] = cand[0], cand[1], j
+    if not n:
+        return set()
+    top = max(best_len)
+    end = min((i for i in range(n) if best_len[i] == top), key=lambda i: (values[i] - best_start[i], values[i], -i))
+    keep = set()
+    while end != -1:
+        keep.add(end)
+        end = parent[end]
+    return set(range(n)) - keep
+
+
+def test_the_fast_search_of_the_odd_readings_gives_exactly_what_the_plain_search_gives():
+    """``outliers`` takes one pass for a history in order and an ``n log n`` search otherwise. Both must answer exactly what the plain search answers -
+    which run is kept when several are equally long, too. A random check: many equal values (ties), short and long lists, lists in order and broken ones."""
+    import random
+
+    from carassistant.summary import outliers
+
+    rng = random.Random(7)
+    for _ in range(6000):
+        top = rng.choice((3, 8, 40, 1000))
+        values = [rng.randint(0, top) for _ in range(rng.randint(0, 30))]
+        assert outliers(values) == _reference_outliers(values), values
+        ordered = sorted(values)
+        assert outliers(ordered) == _reference_outliers(ordered) == set(), ordered
+    for _ in range(300):  # a long, mostly rising history with a few typos, like a real one
+        km = 0
+        values = []
+        for _ in range(rng.randint(100, 250)):
+            km += rng.randint(0, 60)
+            values.append(km)
+        for _ in range(rng.randint(0, 4)):
+            values[rng.randrange(len(values))] = rng.choice((rng.randint(0, km), km * 10, rng.randint(0, 100)))
+        assert outliers(values) == _reference_outliers(values), values
+    assert outliers([]) == set() and outliers([5]) == set() and outliers([5, 5, 5]) == set()

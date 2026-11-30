@@ -7,6 +7,8 @@
 * **a thing you tap is big enough**: 30 px at least (the area that takes a tap counts, a ``::after`` that grows it too),
 * **every button has a name** (text, ``aria-label`` or ``title``) and **every field a label**,
 * **nothing is wider than the screen** (no sideways scrolling) and **no text runs out of its own box or is cut off by it**,
+* **a number or a word is never broken in the middle** ("14 days" as 1 over 4, "gefunde / n" in a narrow tile): it moves down whole, or the box takes another shape,
+* **the words of the design are never shortened with dots**: a choice (a select) shows what it chose in full, and the title of a page (three lines at most) or of a tile is written out - only what a person typed (a car's name, the title of an entry) may end in dots,
 * **the space below the last thing in a card is only the card's padding** (the same distance below as at its left),
 * **cards one under the other stand `--sp-col` apart** (no margin on top of the gap),
 * **blocks one under the other stand a distance the design knows** (`--sp-col` 14, `--sp-head` 16 or `--sp-block` 20 - never an 18 or a 22 written by hand) and
@@ -141,6 +143,52 @@ MEASURE = r"""
       }
     }
   }
+
+  /* a number or a word is never broken in the middle: "14" stands on ONE line, "gefunden" is not "gefunde / n" - whatever the room (a count in a narrow tile had its
+     digits one over the other, a state in a small tile lost its last letter to the next line). A break at a hyphen or a dot is a line break the text allows; a soft
+     hyphen splits a word into two parts here; an address, what is typed into a field and code are no text of the design. The smallest phones (under 340 px) have
+     words wider than a half tile: there only figures are held to it. */
+  var wordWalk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), wordNode, brokenWords = {};
+  while ((wordNode = wordWalk.nextNode())) {
+    var wordHolder = wordNode.parentElement, wordText = wordNode.textContent;
+    if (!wordHolder || wordText.trim().length < 2 || /:\/\/|\.com|\.org|\.de\b/.test(wordText) || wordHolder.closest('svg, template, [hidden], dialog:not([open]), script, style, .wd-ghost, .odo-drum, .odo-flip, .lmz-stage, .sr, .sr-only, input, textarea, code, pre, select, option, a[href^="http"]')) { continue; }
+    if (getComputedStyle(wordHolder).visibility === 'hidden') { continue; }
+    var kinds = [/[0-9][0-9.,:%+]*[0-9%]/g];
+    if (cw >= 340) { kinds.push(/[A-Za-zÀ-ɏ0-9]{4,}/g); }
+    var stop = false;
+    kinds.forEach(function (re) {
+      var found;
+      while (!stop && (found = re.exec(wordText))) {
+        var wr = document.createRange(); wr.setStart(wordNode, found.index); wr.setEnd(wordNode, found.index + found[0].length);
+        var tops = {}; Array.prototype.forEach.call(wr.getClientRects(), function (rc) { if (rc.width > 0) { tops[Math.round(rc.top)] = 1; } });
+        if (Object.keys(tops).length > 1) {
+          var wordKey = wordHolder.tagName.toLowerCase() + '.' + String(wordHolder.className).split(' ').slice(0, 2).join('.');
+          if (!brokenWords[wordKey]) { brokenWords[wordKey] = 1; out.push('a ' + (/^[0-9]/.test(found[0]) ? 'number' : 'word') + ' is broken in the middle: "' + found[0] + '" (' + wordKey + ')'); }
+          stop = true;
+        }
+      }
+    });
+  }
+
+  /* the words of the design are never shortened with dots: a choice shows what it chose in full, a page title (three lines at most) and a tile title are written out */
+  var dots = {};
+  Array.prototype.forEach.call(document.querySelectorAll('select'), function (sel) {
+    var opt = sel.options[sel.selectedIndex];
+    if (!opt || !vis(sel) || sel.closest('[hidden], dialog:not([open])')) { return; }
+    var cs = getComputedStyle(sel), probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:' + cs.font + ';letter-spacing:' + cs.letterSpacing;
+    probe.textContent = opt.text; document.body.appendChild(probe);
+    var need = probe.getBoundingClientRect().width; probe.remove();
+    var room = sel.getBoundingClientRect().width - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0);
+    var sk = 'select.' + (sel.name || sel.id);
+    if (need > room + 1 && !dots[sk]) { dots[sk] = 1; out.push('a choice is cut off: "' + opt.text.slice(0, 40) + '" needs ' + Math.round(need) + ' px, the box has ' + Math.round(room) + ' px (' + (sel.name || sel.id) + ')'); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.page-head h1 > span, .page-head h2 > span, .wd-t'), function (e) {
+    if (!vis(e) || e.closest('.wd-ghost')) { return; }
+    var es = getComputedStyle(e), shortened = (es.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) || (es.webkitLineClamp !== 'none' && es.webkitLineClamp !== '' && e.scrollHeight > e.clientHeight + 6);
+    var ek = e.tagName.toLowerCase() + '.' + String(e.className).split(' ').slice(0, 2).join('.') + ':' + e.textContent.trim();
+    if (shortened && !dots[ek]) { dots[ek] = 1; out.push('a title ends in dots: "' + e.textContent.trim().slice(0, 40) + '" (' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ').slice(0, 2).join('.') + ')'); }
+  });
 
   /* the space below the last thing in a card is the card's own padding and nothing else: the same distance below as at its left */
   function inflow(e) { var cs = getComputedStyle(e); return cs.display !== 'none' && cs.position !== 'absolute' && cs.position !== 'fixed' && cs.visibility !== 'hidden' && !e.hidden && e.getBoundingClientRect().height > 0 && ['SCRIPT', 'STYLE', 'TEMPLATE', 'DIALOG'].indexOf(e.tagName) < 0; }

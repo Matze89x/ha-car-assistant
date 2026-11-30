@@ -159,6 +159,13 @@ The entity name depends on the name of your car (look for *last notification* un
 ## A web app per car
 *Settings → User → Web app for one car* lists a start link per car. Open the link of a car in Safari, tap *Share* and *Add to Home Screen*: the app opens straight on that car and shows only that car - no car switch, no list of the others. It needs your own https address (*Settings → System*).
 
+## Appointments in your calendar
+**One appointment.** The small calendar button on an appointment hands over a `.ics` file with everything the app knows about it: the car with its plate, the kind, the day (an appointment that names only a month is the last day of that month, and the text says so), whether it is done, and your notes - with two reminders, 14 days and a day before, at 9:00. Open it on the phone or the computer and Apple Calendar, Google Calendar, Outlook or any other calendar offers to add it (Google Calendar on the web: *Settings → Import*). The appointment keeps its identity in the file, so adding it again after a change updates the event instead of adding a second one. The button at the top of the page downloads all open appointments of the car.
+
+**A calendar that updates itself (optional, off by default).** *Settings → System → Calendar to subscribe to* offers the open appointments of all your cars as ONE calendar that Apple Calendar, Google Calendar or Outlook subscribe to and keep up to date by themselves (Apple Calendar: *Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar*; Google Calendar on the web: *Other calendars → + → From URL*). A calendar app cannot sign in, so it works only through the address you saved under *Reachable from outside Home Assistant* - without it nothing outside your home network reaches the app, and the card says so. Google fetches the address from the internet and looks again only every few hours; Apple Calendar fetches it from the device. The address holds a secret: **whoever has it reads the appointments of every car, with their notes.** *New address* ends the old one (every calendar that subscribed has to subscribe again) and switching it off ends it for good; the secret is kept sealed like every other secret and travels in a backup only with a passphrase. *Address per car* gives a calendar of just that car.
+
+**Only while the function is on.** The button and the files exist only while *Appointments* is on for the car: a car that switched it off is not in any file or calendar, and with the function off for the whole app the card is gone and the addresses answer *not found*.
+
 ## Claude and MCP
 With the **MCP access** of *Settings → System* you can let Claude read - and, if you allow it, correct - your records from anywhere: see [MCP access](mcp.md).
 

@@ -51,7 +51,7 @@
 {% set cs = charge_stats %}
 <section class="tp-sec" id="charge-stats">
   <div class="vd-group-h eq-head">{{ _('cs.title', n=cs.days) }}</div>
-  <div class="trip-kpis">
+  <div class="trip-kpis four">
     <div class="tg"><i>{{ _('cs.sessions') }}</i><b>{{ cs.n }}</b><small>{{ _('cs.split', fast=cs.fast, slow=cs.slow) }}</small></div>
     <div class="tg"><i>{{ _('cs.energy') }}</i><b>{{ '~' if cs.kwh_estimated }}{{ fnum(cs.kwh, 0) }} kWh</b>{% if cs.kwh_estimated %}<small>{{ _('cs.est_hint') }}</small>{% endif %}</div>
     <div class="tg"><i>{{ _('cs.cost') }}</i><b>{{ ('~' if cs.cost_estimated else '') ~ (fnum(cs.cost, 2) ~ ' ' ~ units.cur) if cs.cost is not none else '–' }}</b>{% if cs.cost_estimated %}<small>{{ _('cs.cost_est_hint') }}</small>{% elif cs.per_kwh %}<small>{{ fnum(cs.per_kwh, 3) }} {{ units.cur }}/kWh</small>{% endif %}</div>

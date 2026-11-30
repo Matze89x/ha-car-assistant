@@ -43,7 +43,7 @@ def _editor_rows(client, vid) -> list[str]:
 
 def _system_rows(client) -> list[str]:
     page = client.get("/integrations").text
-    return [_text(t) for t in re.findall(r'<div class="module[^"]*">\s*<div>\s*<h3>(.*?)</h3>', page, re.S)]
+    return [_text(t) for t in re.findall(r'<span class="fn-t">(.*?)<small', page, re.S)]
 
 
 def _more_rows(client, vid) -> list[str]:

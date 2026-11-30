@@ -61,6 +61,12 @@ WIDE_TEXT = (
     "start_place",
     "end_place",
 )  # names of things, businesses and places: they are not short
+WIDE_CHOICE = (
+    "kind",
+    "category",
+    "cost_kind",
+    "every",
+)  # a choice with long words ("Hauptuntersuchung (TÜV / MOT)", "Geschäftlich"): half a row cut them off
 
 
 def form_fields(entity: Entity) -> list[Field]:
@@ -70,9 +76,9 @@ def form_fields(entity: Entity) -> list[Field]:
 
 
 def wide_field(f: Field) -> bool:
-    """A field with a row of its own in a form: every long text (a name, a workshop or shop, a place) and every free text area. Dates, numbers and short codes pair up
-    two to a row."""
-    return f.kind == "textarea" or (f.kind == "text" and f.name in WIDE_TEXT)
+    """A field with a row of its own in a form: every long text (a name, a workshop or shop, a place), every free text area and a choice with long words. Dates, numbers
+    and short codes pair up two to a row."""
+    return f.kind == "textarea" or (f.kind == "text" and f.name in WIDE_TEXT) or (f.kind == "choice" and f.name in WIDE_CHOICE)
 
 
 # ---------------------------------------------------------------- parsing helpers
