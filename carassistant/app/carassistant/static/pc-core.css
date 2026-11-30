@@ -13,6 +13,7 @@
   --sp-card: 18px; /* the padding of a card; lines and markings of its rows reach out to its edges by exactly this much (docs/design.md, 4c) */
   --sp-field: 14px; /* air between a field and the next thing under it (another field, or the line of a switch row) - a line never touches a field */
   --sp-top: 18px; /* top edge of the first element of every page */
+  --sp-hero-gap: 18px; /* from the hero of Home (car, range, odometer) down to the first tile under it - never raised in the installed web app: the hero has cleared the status bar itself */
   --sp-head: 16px; /* space under the page header */
   --sp-block: 20px; /* space between two blocks / groups */
   --head-h: 44px; /* height of the page header row */
@@ -418,7 +419,7 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
 .wd.st-soon .wd-v { color: var(--soon); }
 .wd.st-warn .wd-v { color: var(--overdue); }  /* overdue is red everywhere (banner, list chip, security hero) - not the amber of "soon" */
 .wd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.vhome main { padding-top: var(--sp-top); }
+.vhome main { padding-top: var(--sp-hero-gap); }
 
 /* edit widgets */
 .wd-edit { text-align: center; margin: var(--sp-block) 0 8px; }
@@ -3202,6 +3203,11 @@ html.is-app .ph-s[data-car] { display: none; }
    second line (the car name is hidden there) is only as tall as its title. */
 html.is-app { --app-gap: 30px; --sp-top: var(--app-gap); }
 html.is-app main { padding-top: calc(var(--app-gap) + var(--safe-top)); }
+/* Home on a phone: the hero lies ABOVE main and has cleared the status bar with its own top padding - the tiles under it keep the distance of a browser
+   (a second status bar height there was the gap of about 100 pt between the range and the tiles; two columns, from 1100 px, start both at the top) */
+@media (max-width: 1099.98px) {
+  html.is-app .vhome main { padding-top: var(--sp-hero-gap); }
+}
 html.is-app .page-head { margin-top: 0; }
 html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head-h); }
 
