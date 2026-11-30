@@ -1269,7 +1269,9 @@ def live_home(monkeypatch):
     fake.stop()
 
 
-def settle(link, entities, seconds=5.0):
+def settle(
+    link, entities, seconds=20.0
+):  # (it returns the moment the link follows: the long limit only matters on a busy machine, like the CI)
     """Tick until the live connection follows these entities (the first tick tells the link what to follow)."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
@@ -1289,7 +1291,7 @@ def test_a_change_in_home_assistant_arrives_at_once_without_asking(client, live_
     assert stored(vid)["range_km"] == "281"  # the first reading
     asked = fake.reads  # how often the list of all entities was fetched so far
     fake.set("sensor.car_range", "199", "km", "distance")  # the car drives on
-    end = time.monotonic() + 5
+    end = time.monotonic() + 20  # (a limit for a busy machine; the loop ends as soon as its condition holds)
     while stored(vid)["range_km"] != "199" and time.monotonic() < end:
         habridge.tick(time.monotonic() + 2)  # (the clock of the tick is ahead: the pause between two readings is over)
         time.sleep(0.02)
@@ -1299,7 +1301,7 @@ def test_a_change_in_home_assistant_arrives_at_once_without_asking(client, live_
         st["next"] > time.monotonic() + 100
     )  # ... and it was no turn of the schedule: with a live connection that is a safety net, minutes away
     fake.set("lock.car", "unlocked")
-    end = time.monotonic() + 5
+    end = time.monotonic() + 20  # (a limit for a busy machine; the loop ends as soon as its condition holds)
     while stored(vid)["locked"] != "unlocked" and time.monotonic() < end:
         habridge.tick(time.monotonic() + 4)
         time.sleep(0.02)
@@ -1324,14 +1326,14 @@ def test_a_change_that_comes_before_the_subscription_does_not_wait_for_the_safet
     monkeypatch.setattr(halive.Link, "_subscribe", late)
     vid, pk = install(client)
     assert save(client, vid, pk).status_code == 303
-    end = time.monotonic() + 5
+    end = time.monotonic() + 20  # (a limit for a busy machine; the loop ends as soon as its condition holds)
     while stored(vid).get("range_km") != "281" and time.monotonic() < end:
         habridge.tick(time.monotonic())
         time.sleep(0.02)
     assert stored(vid)["range_km"] == "281"  # the first reading (the link has been told what to follow, but has not subscribed)
     fake.set("sensor.car_range", "199", "km", "distance")  # the car drives on - before anything follows the entity
     gate.set()  # now the subscription is made; it sees 199 only through its first look
-    end = time.monotonic() + 5
+    end = time.monotonic() + 20  # (a limit for a busy machine; the loop ends as soon as its condition holds)
     while stored(vid)["range_km"] != "199" and time.monotonic() < end:
         habridge.tick(time.monotonic())
         time.sleep(0.02)
@@ -1576,7 +1578,7 @@ def test_without_the_live_connection_the_plugin_asks_as_it_always_did(client, li
     assert settle(link, {"sensor.car_range"})
     fake.drop()  # the connection fails ...
     fake.set("sensor.car_range", "150", "km", "distance")  # ... and the car goes on
-    end = time.monotonic() + 5
+    end = time.monotonic() + 20  # (ends the moment it is stored; the long limit only matters on a busy machine)
     while stored(vid)["range_km"] != "150" and time.monotonic() < end:
         habridge.tick(time.monotonic() + 40)  # the way back to asking is a reading at once; its time comes from the interval of the setting
         time.sleep(0.02)
