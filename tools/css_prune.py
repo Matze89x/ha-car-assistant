@@ -13,8 +13,8 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1] / "carassistant" / "app" / "carassistant"
 DYN = re.compile(
-    r"^(wc-c\d|[bnilw]\d+|n\d|t\d|st-.*|sw-.*|s-(summer|winter|allseason)|leaflet-.*|c\d|a\d)$"
-)  # t1..t7: the tint of a plugin in the connection map
+    r"^(wc-c\d|[bnilw]\d+|n\d|t\d|st-.*|sw-.*|s-(summer|winter|allseason)|leaflet-.*|c\d|a\d|fb\d+|p\d)$"
+)  # t1..t7: the tint of a plugin in the connection map; fb<n>: the fallback level of a bar; p<n>: the load of the wallbox ring
 src = ""
 for f in (
     glob.glob(str(root / "templates/**/*.html"), recursive=True) + glob.glob(str(root / "static/*.js")) + glob.glob(str(root / "*.py"))
@@ -37,9 +37,20 @@ removed = []
 
 
 def prune_sel(sel):
-    parts = [x.strip() for x in re.split(r",(?![^()]*\))", sel)]
+    parts, depth, cur = [], 0, ""
+    for ch in sel:  # the commas of the selector list only - not those inside :is( ... :not( ... ) ... )
+        depth += (ch == "(") - (ch == ")")
+        if ch == "," and depth == 0:
+            parts.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    parts.append(cur.strip())
     keep = []
     for p in parts:
+        if re.search(r":(is|where|not|has)\(", p):  # a group of alternatives inside: one dead name in it does not make the rule dead - such a rule is looked at by hand
+            keep.append(p)
+            continue
         cls = re.findall(r"\.([a-zA-Z_][\w-]*)", re.sub(r"\[[^\]]*\]", "", p))
         if all(used(c) for c in cls):
             keep.append(p)

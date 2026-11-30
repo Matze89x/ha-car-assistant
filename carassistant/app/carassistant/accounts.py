@@ -236,7 +236,9 @@ def delete_user(conn: sqlite3.Connection, uid: int, acting_uid: int | None) -> N
         raise AccountError("acct.no_self_delete")
     if user["is_admin"]:
         raise AccountError("acct.no_admin_delete")
-    conn.execute("DELETE FROM users WHERE id = ?", (int(uid),))  # sessions, passkeys, codes cascade
+    conn.execute("DELETE FROM users WHERE id = ?", (int(uid),))  # sessions, passkeys, codes, preferences cascade
+    conn.execute("DELETE FROM user_notify_vehicle WHERE user_id = ?", (int(uid),))  # (these two have no link to the users)
+    conn.execute("DELETE FROM notify_energy WHERE user_id = ?", (int(uid),))
 
 
 def _own_password_ok(conn: sqlite3.Connection, uid: int, current: str) -> bool:

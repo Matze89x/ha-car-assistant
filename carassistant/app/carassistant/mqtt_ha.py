@@ -5,6 +5,8 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
+import os
+import re
 import secrets
 import socket
 import sqlite3
@@ -20,8 +22,34 @@ from . import __version__, config, connectors, db, events, fuelstats, modules, s
 log = logging.getLogger(__name__)
 
 DISCOVERY_PREFIX = "homeassistant"
-STATE_PREFIX = "carassistant"
-AVAILABILITY_TOPIC = f"{STATE_PREFIX}/status"
+
+
+def instance() -> str:
+    """Which app this is on the broker: empty for the released app, ``dev`` for the Developer add-on (its Dockerfile sets ``CARASSISTANT_INSTANCE``)."""
+    return re.sub(r"[^a-z0-9]+", "", os.environ.get("CARASSISTANT_INSTANCE", "").lower())
+
+
+def namespace() -> str:
+    """What every topic, every ID and the availability topic start with: ``carassistant`` for the released app (exactly the names it always had),
+    ``carassistant_dev`` for the Developer add-on. Two apps on ONE broker - the released one and the Developer add-on next to it, each with its OWN cars
+    numbered 1, 2, ... - must not share a single one of them: they used to take each other's entities out of Home Assistant whenever one of them held a
+    sensor for stale, a car for archived or its sensors for switched off (a retained empty message on the other's topic), and the availability topic
+    of one told Home Assistant the other was offline."""
+    return f"carassistant_{instance()}" if instance() else "carassistant"
+
+
+def state_prefix() -> str:
+    return namespace()
+
+
+def availability_topic() -> str:
+    return f"{namespace()}/status"
+
+
+def device_suffix() -> str:
+    """Behind the name of a car in Home Assistant, so the two devices of one car (released app, Developer add-on) can be told apart."""
+    label = {"dev": "Developer"}.get(instance(), instance().capitalize())
+    return f" ({label})" if label else ""
 
 
 @dataclass(frozen=True)
@@ -391,8 +419,8 @@ def _without_none(value):
 def _device(vehicle: sqlite3.Row) -> dict:
     return _without_none(
         {
-            "identifiers": [f"carassistant_{vehicle['id']}"],
-            "name": vehicle["name"],
+            "identifiers": [f"{namespace()}_{vehicle['id']}"],
+            "name": f"{vehicle['name']}{device_suffix()}",
             "manufacturer": vehicle["make"] or "Car Assistant",
             "model": " ".join(x for x in (vehicle["model"], vehicle["variant"]) if x) or None,
             "sw_version": __version__,
@@ -401,36 +429,37 @@ def _device(vehicle: sqlite3.Row) -> dict:
 
 
 def discovery_topic(vehicle_id: int, sensor: SensorDef) -> str:
-    return f"{DISCOVERY_PREFIX}/{sensor.component}/carassistant_{vehicle_id}/{sensor.key}/config"
+    return f"{DISCOVERY_PREFIX}/{sensor.component}/{namespace()}_{vehicle_id}/{sensor.key}/config"
 
 
 def tracker_topic(vehicle_id: int) -> str:
-    return f"{DISCOVERY_PREFIX}/device_tracker/carassistant_{vehicle_id}/{TRACKER_KEY}/config"
+    return f"{DISCOVERY_PREFIX}/device_tracker/{namespace()}_{vehicle_id}/{TRACKER_KEY}/config"
 
 
 def state_topic(vehicle_id: int, key: str) -> str:
-    return f"{STATE_PREFIX}/{vehicle_id}/{key}/state"
+    return f"{state_prefix()}/{vehicle_id}/{key}/state"
 
 
 def attributes_topic(vehicle_id: int) -> str:
-    return f"{STATE_PREFIX}/{vehicle_id}/{TRACKER_KEY}/attributes"
+    return f"{state_prefix()}/{vehicle_id}/{TRACKER_KEY}/attributes"
 
 
 def sensor_attributes_topic(vehicle_id: int, key: str) -> str:
-    return f"{STATE_PREFIX}/{vehicle_id}/{key}/attributes"
+    return f"{state_prefix()}/{vehicle_id}/{key}/attributes"
 
 
 def _origin() -> dict:
-    return {"name": "Car Assistant", "sw_version": __version__, "url": "https://github.com/Matze89x/ha-car-assistant"}
+    name = "Car Assistant" + (f" {device_suffix().strip(' ()')}" if instance() else "")
+    return {"name": name, "sw_version": __version__, "url": "https://github.com/Matze89x/ha-car-assistant"}
 
 
 def discovery_payload(vehicle: sqlite3.Row, sensor: SensorDef) -> dict:
     payload: dict = {
         "name": display_name(sensor.name),
-        "unique_id": f"carassistant_{vehicle['id']}_{sensor.key}",
+        "unique_id": f"{namespace()}_{vehicle['id']}_{sensor.key}",
         "has_entity_name": True,
         "state_topic": state_topic(vehicle["id"], sensor.key),
-        "availability_topic": AVAILABILITY_TOPIC,
+        "availability_topic": availability_topic(),
         "device": _device(vehicle),
         "origin": _origin(),
     }
@@ -475,10 +504,10 @@ def tracker_payload(vehicle: sqlite3.Row) -> dict:
     return _without_none(
         {
             "name": display_name("Position"),
-            "unique_id": f"carassistant_{vehicle['id']}_position_tracker",
+            "unique_id": f"{namespace()}_{vehicle['id']}_position_tracker",
             "has_entity_name": True,
             "json_attributes_topic": attributes_topic(vehicle["id"]),
-            "availability_topic": AVAILABILITY_TOPIC,
+            "availability_topic": availability_topic(),
             "source_type": "gps",
             "icon": "mdi:car",
             "device": _device(vehicle),
@@ -621,7 +650,7 @@ class Publisher:
             client.username_pw_set(settings["user"], settings["password"])
         if settings.get("tls"):
             client.tls_set()  # encrypted: the certificate must come from an authority the system knows
-        client.will_set(AVAILABILITY_TOPIC, "offline", retain=True)
+        client.will_set(availability_topic(), "offline", retain=True)
         client.on_connect = self._on_connect
         client.on_disconnect = self._on_disconnect
         client.on_connect_fail = self._on_connect_fail
@@ -670,7 +699,7 @@ class Publisher:
     def stop(self) -> None:
         if self._client:
             with contextlib.suppress(RuntimeError, ValueError):
-                self._client.publish(AVAILABILITY_TOPIC, "offline", retain=True).wait_for_publish(2)
+                self._client.publish(availability_topic(), "offline", retain=True).wait_for_publish(2)
             self._client.loop_stop()
             self._client.disconnect()
             self._client = None
@@ -679,7 +708,7 @@ class Publisher:
         if reason_code == 0 or getattr(reason_code, "is_failure", False) is False:
             log.info("MQTT connected")
             self.last_error = ""
-            client.publish(AVAILABILITY_TOPIC, "online", retain=True)
+            client.publish(availability_topic(), "online", retain=True)
             self._sent.clear()
             self._connected.set()
             events.changed()  # (re)publish everything after (re)connect
@@ -778,7 +807,7 @@ class Publisher:
             self.remove_vehicle(vehicle["id"])
         if self._client and self.connected:  # no broker reachable: nothing to take away, and saving the settings must not fail
             try:
-                self._client.publish(AVAILABILITY_TOPIC, "offline", retain=True).wait_for_publish(2)
+                self._client.publish(availability_topic(), "offline", retain=True).wait_for_publish(2)
             except (RuntimeError, ValueError, OSError):
                 log.warning("MQTT: could not tell the broker that the sensors went offline")
 

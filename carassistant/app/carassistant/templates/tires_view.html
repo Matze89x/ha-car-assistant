@@ -7,10 +7,10 @@
 <div class="tv-pressure">
   {% if tp.front or tp.rear or tp.load_front or tp.load_rear %}
   <div class="tp-label" role="table" aria-label="{{ _('tp.title') }}">
-    <div class="tpl-head" role="row"><span class="tpl-size mono">{% if size_f %}<span>{{ size_f }}</span>{% endif %}{% if size_r and size_r != size_f %}<span>{{ size_r }}</span>{% endif %}</span><span class="tpl-car">{{ icon('car-side', 38) }}<b>{{ tp.unit }}</b></span></div>
-    <div class="tpl-cols" role="row"><span></span><i>{{ _('tp.axle_front') }}</i><i>{{ _('tp.axle_rear') }}</i></div>
-    <div class="tpl-row" role="row"><span class="tpl-who">{{ icon('account-multiple', 20) }}{{ icon('briefcase', 16) }}<em>{{ _('tp.normal') }}</em></span><b class="mono">{{ (tp.front|float|round(1)) if tp.front else '–' }}</b><b class="mono">{{ (tp.rear|float|round(1)) if tp.rear else '–' }}</b></div>
-    <div class="tpl-row" role="row"><span class="tpl-who">{{ icon('account-multiple', 20) }}{{ icon('account-multiple', 20) }}{{ icon('briefcase', 16) }}{{ icon('briefcase', 16) }}<em>{{ _('tp.full') }}</em></span><b class="mono">{{ (tp.load_front|float|round(1)) if tp.load_front else '–' }}</b><b class="mono">{{ (tp.load_rear|float|round(1)) if tp.load_rear else '–' }}</b></div>
+    {% if size_f or size_r %}<div class="tpl-head" role="row"><span class="tpl-size mono">{% if size_f %}<span>{{ size_f }}</span>{% endif %}{% if size_r and size_r != size_f %}<span>{{ size_r }}</span>{% endif %}</span><span class="tpl-car">{{ icon('car-side', 38) }}</span></div>{% endif %}{# (no size, no head: an empty half row with a car in the corner says nothing) #}
+    <div class="tpl-cols" role="row"><span></span><i>{{ _('tp.axle_front') }}</i><b class="tpl-unit">{{ tp.unit }}</b><i>{{ _('tp.axle_rear') }}</i></div>
+    <div class="tpl-row" role="row"><span class="tpl-who">{{ icon('account-multiple', 20) }}{{ icon('briefcase', 16) }}<em>{{ _('tp.normal') }}</em></span><b class="mono">{{ (tp.front|float|round(1)) if tp.front else '–' }}</b><span></span><b class="mono">{{ (tp.rear|float|round(1)) if tp.rear else '–' }}</b></div>
+    <div class="tpl-row" role="row"><span class="tpl-who">{{ icon('account-multiple', 20) }}{{ icon('account-multiple', 20) }}{{ icon('briefcase', 16) }}{{ icon('briefcase', 16) }}<em>{{ _('tp.full') }}</em></span><b class="mono">{{ (tp.load_front|float|round(1)) if tp.load_front else '–' }}</b><span></span><b class="mono">{{ (tp.load_rear|float|round(1)) if tp.load_rear else '–' }}</b></div>
   </div>
   {% endif %}
   {% if live %}
@@ -30,8 +30,9 @@
 {% set cur = tp.season %}
 {% set sets = rows|selectattr('season', 'equalto', cur)|list %}
 {% set any_mounted = rows|selectattr('mounted')|list|length > 0 %}
+{% set mounted_seasons = rows|selectattr('mounted')|map(attribute='season')|list %}
 <nav class="seg-tabs tv-tabs" aria-label="{{ _('f.season') }}">
-  {% for sn in tp.seasons %}<a href="{{ vurl }}?ps={{ sn }}" class="{{ 'on' if sn == cur }}">{{ icon(season_icon.get(sn, 'sync'), 18) }}<span>{{ _('season.' ~ sn) }}</span></a>{% endfor %}
+  {% for sn in tp.seasons %}<a href="{{ vurl }}?ps={{ sn }}" class="{{ 'on' if sn == cur }}">{{ icon(season_icon.get(sn, 'sync'), 18) }}<span>{{ _('season.' ~ sn) }}</span>{% if sn in mounted_seasons %}<i class="tv-now" role="img" title="{{ _('tires.mounted_current') }}" aria-label="{{ _('tires.mounted_current') }}">{{ icon('shield-check', 16) }}</i>{% endif %}</a>{% endfor %}
 </nav>
 <div class="tire-wrap tv-sets">
   {% for r in sets %}
@@ -39,15 +40,15 @@
     <div class="tc-head">
       <span class="tc-ic s-{{ r['season'] }}">{{ icon(season_icon.get(r['season'], 'sync'), 22) }}</span>
       <h2>{{ r['name'] }}</h2>
-      {% if r['mounted'] %}<span class="mounted-badge">{{ icon('shield-check', 16) }}<span>{{ _('tires.mounted') }}{% if r['mounted_date'] %} · {{ fdate(r['mounted_date']) }}{% endif %}</span></span>{% endif %}
     </div>
+    {% if r['mounted'] %}<div class="tv-mount" role="status">{{ icon('shield-check', 26) }}<span><b>{{ _('tires.mounted_current') }}</b>{% if r['mounted_date'] %}<small>{{ _('tires.mounted_since', date=fdate(r['mounted_date'])) }}</small>{% endif %}</span></div>{% endif %}
     {{ press_block(r['mounted'] or not any_mounted, r['size'], r['rear_size'] or r['size']) }}
     {% if not (tp.set.get(tp.season) and (tp.front or tp.rear or tp.load_front or tp.load_rear)) and (r['size'] or r['rear_size']) %}<div class="tp-label"><div class="tpl-head"><span class="tpl-size mono">{% if r['size'] %}<span>{{ r['size'] }}</span>{% endif %}{% if r['rear_size'] and r['rear_size'] != r['size'] %}<span>{{ r['rear_size'] }}</span>{% endif %}</span></div></div>{% endif %}
     {% if r['storage'] %}<div class="tg tv-store"><i>{{ _('f.storage') }}</i><b>{{ r['storage'] }}</b></div>{% endif %}
     {% if r['notes'] %}<div class="tg tv-note"><i>{{ _('f.notes') }}</i><p>{{ r['notes'] }}</p></div>{% endif %}
   </article>
   {% else %}
-  {% if tp.set.get(cur) %}<section class="card tp-card tv-press"><div class="tc-head"><span class="tc-ic s-{{ cur }}">{{ icon(season_icon.get(cur, 'sync'), 22) }}</span><h2>{{ _('season.' ~ cur) }}</h2></div>{{ press_block(cur == tp.mounted_season or not any_mounted) }}</section>
+  {% if tp.set.get(cur) %}<section class="card tire-card tp-card tv-press s-{{ cur }}"><div class="tc-head"><span class="tc-ic s-{{ cur }}">{{ icon(season_icon.get(cur, 'sync'), 22) }}</span><h2>{{ _('season.' ~ cur) }}</h2></div>{{ press_block(cur == tp.mounted_season or not any_mounted) }}</section>
   {% else %}<div class="card empty-state">{{ icon(module_icon.get('tires', 'car'), 36) }}<p>{{ _('tires.none_season') }}</p></div>{% endif %}
   {% endfor %}
 </div>

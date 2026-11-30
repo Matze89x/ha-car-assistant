@@ -5,6 +5,10 @@
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23
 FROM ${BUILD_FROM}
 
+# The released app and this one share ONE MQTT broker and each has its own cars (numbered 1, 2, ...): this marks the Developer add-on, which then uses topics,
+# IDs and an availability topic of its own (carassistant_dev...) and never takes an entity of the released app out of Home Assistant.
+ENV CARASSISTANT_INSTANCE=dev
+
 ARG BUILD_VERSION
 ARG BUILD_ARCH
 ARG SOURCE_BRANCH=dev

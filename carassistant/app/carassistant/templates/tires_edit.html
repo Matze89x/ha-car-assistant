@@ -13,14 +13,14 @@
     <div class="tpl-head"><span class="tpl-size tpl-size-in">
       <input name="{{ pre }}size" value="{{ (r['size'] if r else '') or '' }}" placeholder="{{ _('te.size_front') }}" class="mono" aria-label="{{ _('te.size_front') }}">
       <input name="{{ pre }}rear_size" value="{{ (r['rear_size'] if r else '') or '' }}" placeholder="{{ _('te.size_rear') }}" class="mono" aria-label="{{ _('te.size_rear') }}">
-    </span><span class="tpl-car">{{ icon('car-side', 38) }}<b>{{ tp.unit }}</b></span></div>
+    </span><span class="tpl-car">{{ icon('car-side', 38) }}</span></div>
     {% if pv is not none %}
-    <div class="tpl-cols" role="row"><span></span><i>{{ _('tp.axle_front') }}</i><i>{{ _('tp.axle_rear') }}</i></div>
+    <div class="tpl-cols" role="row"><span></span><i>{{ _('tp.axle_front') }}</i><b class="tpl-unit">{{ tp.unit }}</b><i>{{ _('tp.axle_rear') }}</i></div>
     <div class="tpl-row" role="row"><span class="tpl-who">{{ icon('account-multiple', 20) }}{{ icon('briefcase', 16) }}<em>{{ _('tp.normal') }}</em></span>
-      <input name="p_{{ sn }}_front" inputmode="decimal" value="{{ pv.front or '' }}" placeholder="2.4" class="mono" aria-label="{{ _('tp.normal') }} {{ _('tp.axle_front') }}">
+      <input name="p_{{ sn }}_front" inputmode="decimal" value="{{ pv.front or '' }}" placeholder="2.4" class="mono" aria-label="{{ _('tp.normal') }} {{ _('tp.axle_front') }}"><span></span>
       <input name="p_{{ sn }}_rear" inputmode="decimal" value="{{ pv.rear or '' }}" placeholder="2.4" class="mono" aria-label="{{ _('tp.normal') }} {{ _('tp.axle_rear') }}"></div>
     <div class="tpl-row" role="row"><span class="tpl-who">{{ icon('account-multiple', 20) }}{{ icon('account-multiple', 20) }}{{ icon('briefcase', 16) }}{{ icon('briefcase', 16) }}<em>{{ _('tp.full') }}</em></span>
-      <input name="p_{{ sn }}_load_front" inputmode="decimal" value="{{ pv.load_front or '' }}" placeholder="2.8" class="mono" aria-label="{{ _('tp.full') }} {{ _('tp.axle_front') }}">
+      <input name="p_{{ sn }}_load_front" inputmode="decimal" value="{{ pv.load_front or '' }}" placeholder="2.8" class="mono" aria-label="{{ _('tp.full') }} {{ _('tp.axle_front') }}"><span></span>
       <input name="p_{{ sn }}_load_rear" inputmode="decimal" value="{{ pv.load_rear or '' }}" placeholder="3.0" class="mono" aria-label="{{ _('tp.full') }} {{ _('tp.axle_rear') }}"></div>
     {% endif %}
   </div>

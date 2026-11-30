@@ -1,4 +1,4 @@
-// Demo car only: like a connected car, only the live values arrive. The page asks every few seconds whether they changed and
+// A car that gets live values (a plugin, Home Assistant, the demo car): the page asks every few seconds whether they changed and
 // updates just the parts that differ (no reload, so nothing flashes and the navigation stays put). Home and Security; on the Charging page the card of the wallbox.
 (function () {
   var url = document.body && document.body.getAttribute("data-live-poll");
@@ -34,6 +34,7 @@
     }
     if (a.tagName === b.tagName && a.children.length === b.children.length && a.children.length > 0) {
       if (a.classList && a.classList.contains("wd") && a.className !== b.className) { a.className = b.className; }  // a tile's state colour (charging -> fault)
+      state(a, b);  // the colour of a tile or a card that stays: the status tile of the Security page was green with "Front left door open" - only its words and its picture moved
       // The parts are taken BEFORE anything is replaced: a part that is put into the page leaves the tree it came from, and with a live list the next one
       // would be the wrong one (a card with the pill of one state and the note of another).
       var pa = parts(a), pb = parts(b);
@@ -44,6 +45,16 @@
       return;
     }
     a.replaceWith(b);
+  }
+
+  // The STATE of an element that stays (st-ok -> st-warn: the colour of a status tile or of a chip, a message that became a stored one) is carried over; every other class
+  // stays as it is (a class a script put there, an open fold-out).
+  var STATE = /^(st-[a-z]+|muted-row|has-body)$/;
+  function state(a, b) {
+    if (!a.classList || !b.classList || a.className === b.className) { return; }
+    var want = Array.prototype.filter.call(b.classList, function (c) { return STATE.test(c); });
+    Array.prototype.filter.call(a.classList, function (c) { return STATE.test(c) && want.indexOf(c) < 0; }).forEach(function (c) { a.classList.remove(c); });
+    want.forEach(function (c) { if (!a.classList.contains(c)) { a.classList.add(c); } });
   }
 
   // The elements of a node and the words that stand between them (an icon and its label), without the blanks of the markup.

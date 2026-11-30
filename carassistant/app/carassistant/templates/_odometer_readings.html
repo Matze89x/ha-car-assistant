@@ -10,7 +10,7 @@
   <span class="odo-hmeta"><span>{{ fdate(r.date) }} · {% if r.kind == 'odometer' %}{% if r.source == 'manual' %}{{ _('odo.src_manual') }}{% elif r.source and r.source.startswith('api:') %}{{ icon('plug', 12) }} {{ _('odo.src_plugin', name=r.source[4:]) }}{% else %}{{ _('odo.src_auto') }}{% endif %}{% elif r.kind == 'fuel' %}{{ _('odo.src_fuel') }}{% elif r.kind == 'service' %}{{ _('odo.src_service') }}{% elif r.kind == 'mods' %}{{ _('odo.src_mods') }}{% else %}{{ _('odo.src_trips') }}{% endif %}</span>
     {% if r.odd %}<span class="badge overdue">{{ _('odo.flag_lower') if r.odd == 'lower' else _('odo.flag_higher') }}</span>{% endif %}</span>
   <span class="odo-hact">{% if r.kind == 'odometer' %}<form method="post" action="{{ base }}/v/{{ v.slug }}/odometer/{{ r.id }}/delete" data-confirm="{{ _('odo.confirm_delete') }}"><button class="ghost-btn small warn ib" aria-label="{{ _('btn.delete') }}" title="{{ _('btn.delete') }}">{{ icon('delete-outline', 16) }}</button></form>
-    {% else %}<a class="ghost-btn small ib" href="{{ base }}/v/{{ v.slug }}/e/{{ r.kind }}" aria-label="{{ _('odo.open_entry') }}" title="{{ _('odo.open_entry') }}">{{ icon('pencil', 16) }}</a>{% endif %}</span>
+    {% elif r.kind in fn_on %}<a class="ghost-btn small ib" href="{{ base }}/v/{{ v.slug }}/e/{{ r.kind }}" aria-label="{{ _('odo.open_entry') }}" title="{{ _('odo.open_entry') }}">{{ icon('pencil', 16) }}</a>{% endif %}</span>
 </li>
 {% endmacro %}
 <div class="odo-hist-card">

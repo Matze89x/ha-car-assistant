@@ -111,6 +111,9 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_73.sql").read_text(
         encoding="utf-8"
     ),  # a job of the Workshop may have a symbol of its own (the picker in front of its title)
+    (SCHEMA_DIR / "migrations_74.sql").read_text(
+        encoding="utf-8"
+    ),  # what a deleted car or person left behind (notification rows, per-car settings, unused logins), taken away once
 ]
 
 

@@ -54,12 +54,12 @@
   {% for m in exp_months %}
   <div class="xr-month"><span>{{ m.key[5:7] }}.{{ m.key[0:4] }}</span><b>{{ fnum(m.sum, 2) }} {{ units.cur }}</b></div>
   <div class="xr-list">{% for e in m.rows %}
-    <a class="xrow" href="{{ base }}/v/{{ v.slug }}/e/{{ e.kind }}">
+    <{{ 'a' if (e.kind in fn_on or e.kind == 'fixed') else 'div' }} class="xrow"{% if e.kind in fn_on or e.kind == 'fixed' %} href="{{ base }}/v/{{ v.slug }}/e/{{ e.kind }}"{% endif %}>
       <span class="xr-ic b{{ kn[e.kind] }}">{{ icon(module_icon.get(e.kind, 'wrench'), 17) }}</span>
       <span class="xr-t"><b>{{ e.title or (_('report.fill') if e.kind == 'fuel' else kname[e.kind]) }}</b>
         <small>{{ fdate(e.date) }}{% if e.kind == 'fuel' and e.qty %} · {{ fnum(units.v(e.qty, unit), 1) }} {{ units.vol_unit(unit) }}{% elif e.qty and e.kind == 'parts' %} · ×{{ fnum(e.qty, 0) }}{% endif %}{% if e.sub %} · {{ e.sub }}{% endif %}{% if e.km %} · {{ fnum(units.d(e.km)) }} {{ units.dist_unit }}{% endif %}</small></span>
       <span class="xr-c">{{ fnum(e.cost, 2) }} <small>{{ units.cur }}</small></span>
-    </a>{% endfor %}
+    </{{ 'a' if (e.kind in fn_on or e.kind == 'fixed') else 'div' }}>{% endfor %}
   </div>
   {% else %}<div class="empty-state">{{ icon('list', 32) }}<p>{{ _('report.no_list') }}</p></div>{% endfor %}
 </section>

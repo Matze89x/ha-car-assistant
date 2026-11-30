@@ -34,6 +34,30 @@ def test_the_km_counters_follow_the_trips(client):
     assert client.get(f"{base}/e/counters", follow_redirects=False).status_code == 404
 
 
+def test_km_counters_an_older_version_kept_on_while_the_trips_were_off_stay_on(client):
+    """An older version gave the km counters a switch of their own, and both were off to begin with. Someone who switched on the counters for the tax or the
+    leasing year but never the Trips has the counters ON and the Trips OFF stored. Read as "the counters follow the Trips" their entries would be on no page
+    at all, so - like the Workshop - the pair is on while ANY of the two is on. A switch made today stores both."""
+    vid = create_vehicle(client)
+    base = f"/v/{slug(vid)}"
+    data = {"name": "Leasing year", "kind": "tax", "start_date": "2026-01-01", "start_km": "10"}
+    assert client.post(f"{base}/e/counters", data=data, follow_redirects=False).status_code == 303
+    with db.tx() as conn:
+        db.set_setting(conn, f"modules.off.{vid}", "trips,tires")  # the older version: the Trips off, the counters not listed = on
+        off = modules.vehicle_off(conn, vid)
+        assert "trips" not in off and "counters" not in off and "tires" in off
+    page = client.get(f"{base}/e/trips?tab=counters")
+    assert page.status_code == 200 and "Leasing year" in page.text  # the entry is on a page
+    with db.tx() as conn:  # the same on the system level
+        db.set_setting(conn, modules.SETTING, "trips")
+        assert not {"trips", "counters"} & modules.disabled(conn, vid)
+        db.set_setting(conn, modules.SETTING, "")
+        modules.set_vehicle_enabled(conn, vid, "trips", False)  # a switch made today stores both: they stay off
+        assert {"trips", "counters"} <= modules.vehicle_off(conn, vid)
+        assert {"trips", "counters"} <= set((db.get_setting(conn, f"modules.off.{vid}") or "").split(","))
+    assert client.get(f"{base}/e/trips?tab=counters").status_code == 404
+
+
 def test_the_workshop_is_one_row_with_one_switch_in_the_navigation_editor(client):
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"

@@ -199,16 +199,23 @@ def group_is_on(off: set[str], name: str) -> bool:
 
 
 def _members(key: str) -> list[str]:
-    """The functions that go with ``key`` when it is switched: all of its group (the Workshop), or just itself."""
-    return bundle_modules(GROUP_OF[key]) if key in GROUP_OF else [key]
+    """The functions that go with ``key`` when it is switched: all of its group (the Workshop), or itself and what follows it (the Trips and their km counters)."""
+    if key in GROUP_OF:
+        return bundle_modules(GROUP_OF[key])
+    return [key, *(follower for follower, lead in FOLLOWS.items() if lead == key)]
 
 
 def _follow(off: set[str]) -> set[str]:
-    """A group is on or off as a whole (``GROUP_SWITCH``); a function that follows another (``FOLLOWS``) is off exactly while the one it follows is off -
-    whatever was stored for it."""
+    """A group is on or off as a whole (``GROUP_SWITCH``); a function that follows another (``FOLLOWS``) is on and off with the one it follows. Like a group,
+    the pair is read as ON while ANY of the two is on: an older version gave the km counters a switch of their own, and whoever kept the counters for the
+    tax year but never switched the Trips on would otherwise lose the counters from every page (their entries are all still there). A switch made today
+    always stores both (``_members``), so a stored ``counters`` without ``trips`` can only come from an older version."""
     _unite(off)
     for key, lead in FOLLOWS.items():
-        off.add(key) if lead in off else off.discard(key)
+        if key not in off:  # on - stored so by an older version, or because the lead is on
+            off.discard(lead)
+        elif lead not in off:  # stored off while the lead is on: it follows the lead
+            off.discard(key)
     return off
 
 

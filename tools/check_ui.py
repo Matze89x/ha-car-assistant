@@ -205,15 +205,26 @@ MEASURE = r"""
   /* the space between blocks (docs/design.md, "The space between blocks"): two blocks one under the other of a page stand a distance the design knows -
      --sp-col (cards of one stack), --sp-head (under the page header or a tab bar) or --sp-block (between blocks). An 18, a 22 or a 12 is a margin somebody wrote by hand. */
   var spblock = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sp-block')) || 20, sphead = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sp-head')) || 16;
-  var BLOCK = '.page-head, .notice-slot, .seg-tabs, .card, .stn-card, .rec, .tile, .mgroup-wrap, .tp-sec, .rec-grid, .pk-grid, .cards, .rp-bar, .rp-hero, .status-banner, .about-wrap, .vd';
+  var BLOCK = '.page-head, .notice-slot, .seg-tabs, .card, .stn-card, .rec, .tile, .mgroup-wrap, .tp-sec, .rec-grid, .pk-grid, .cards, .rp-bar, .rp-hero, .status-banner, .about-wrap, .vd, .tire-wrap, .za-grid, .eq-panel';
   var ident = function (e) { return e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.'); };
+  /* what a person SEES under a block: its first box. A wrapper of cards (a grid) has no box of its own; the card in it carries a margin of its own that does NOT merge with the
+     one above (it does in the flow of a page, it does not in a grid or a flex box), so the distance a person sees is the wrapper's plus that margin. A heading first = no box to measure. */
+  var firstBox = function (e) {
+    var cur = e;
+    for (var depth = 0; depth < 4 && cur; depth++) {
+      var cs = getComputedStyle(cur);
+      if (!transparent(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0) { return cur; }
+      cur = Array.prototype.find.call(cur.children, inflow) || null;
+    }
+    return null;
+  };
   document.querySelectorAll('main, main .tp-sec, main .vd, main .sys-col, main .cards, main .guide-stack').forEach(function (flow) {
     if (!vis(flow) || flow.closest('[hidden], dialog')) { return; }
     var kids = Array.prototype.filter.call(flow.children, inflow);
     for (var i = 1; i < kids.length; i++) {
       var a = kids[i - 1], b = kids[i];
       if (!a.matches(BLOCK) || !b.matches(BLOCK)) { continue; }
-      var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      var seen = firstBox(b) || b, ra = a.getBoundingClientRect(), rb = seen.getBoundingClientRect();
       if (rb.left > ra.right - 10 || ra.left > rb.right - 10 || rb.top < ra.bottom - 1) { continue; }  /* side by side, or not one under the other */
       var gap = rb.top - ra.bottom;
       if (gap > 3 * spblock) { continue; }  /* something that is not drawn lies between them (a layout of its own) */
@@ -415,6 +426,7 @@ MEASURE = r"""
       if (up.matches('.card, .sub-card, dialog.vsw, .eq-edit') || (['Top', 'Bottom', 'Left', 'Right'].every(function (s) { return parseFloat(uc['border' + s + 'Width']) > 0; }) && uc.borderTopStyle !== 'none')) { win = up; break; }
       up = up.parentElement;
     }
+    if (win && win.matches('.eq-edit') && win.parentElement && win.parentElement.closest('.tp-add')) { win = win.parentElement.closest('.tp-add'); }  /* the form of the panel of a new entry sits INSIDE the panel: its lines run through the panel */
     if (!win || !vis(win)) { return; }
     var r = e.getBoundingClientRect(), w = win.getBoundingClientRect(), wcs = getComputedStyle(win), bl = parseFloat(wcs.borderLeftWidth) || 0, br = parseFloat(wcs.borderRightWidth) || 0;
     if (r.width < w.width * 0.5) { return; }  /* a short thing with an edge is not a divider of the window */
@@ -593,6 +605,14 @@ MEASURE = r"""
     var corner = (near(r.left, pr.left) && near(r.top, pr.top)) || (near(r.right, pr.right) && near(r.top, pr.top)) || (near(r.left, pr.left) && near(r.bottom, pr.bottom)) || (near(r.right, pr.right) && near(r.bottom, pr.bottom));
     var visible = !transparent(s.backgroundColor) || (tappable && !transparent(s.webkitTapHighlightColor));
     if (corner && visible) { out.push('square corners inside a rounded box (a tap or hover shows a rectangle): ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ').slice(0, 2).join('.') + ' in ' + p.tagName.toLowerCase() + '.' + String(p.className).split(' ').slice(0, 2).join('.')); }
+  });
+  /* an empty state is a card of the whole width of the place it stands in: in a grid of cards it spans every column (it once sat in ONE cell of the grid of the
+     Extra work, a third of the width, while the empty state of every other page fills its page) */
+  document.querySelectorAll('.card.empty-state').forEach(function (e) {
+    var p = e.parentElement;
+    if (!vis(e) || !p || getComputedStyle(p).display !== 'grid') { return; }
+    var ps = getComputedStyle(p), inner = p.clientWidth - (parseFloat(ps.paddingLeft) || 0) - (parseFloat(ps.paddingRight) || 0), w = e.getBoundingClientRect().width;
+    if (w < inner - 2) { out.push('an empty state fills only ' + Math.round(w) + ' of the ' + Math.round(inner) + ' px of the grid it stands in (it must span every column): ' + where(e)); }
   });
   return JSON.stringify(out);
 })()

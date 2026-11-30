@@ -1,6 +1,6 @@
 {% from "_macros.html" import message_row, widget with context %}
 {% if car_warnings %}
-{% call widget('alert', 'c6', _('vm.title'), '/security', w.size, 'st-warn') %}
+{% call widget('alert', 'c6', _('vm.title'), ('/security' if 'security' in fn_on else none), w.size, 'st-warn') %}
   <ul class="wd-list">
   {% for m in car_warnings %}{{ message_row(m, false) }}{% endfor %}
   </ul>

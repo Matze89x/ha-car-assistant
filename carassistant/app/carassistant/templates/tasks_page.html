@@ -78,5 +78,5 @@
 </div>
 {{ page_foot(cards|length) }}
 <template id="job-icons"><label class="pk-auto" title="{{ _('job.icon_auto') }}"><input type="radio" name="jp" value="" aria-label="{{ _('job.icon_auto') }}"><span>{{ icon('refresh-auto', 22) }}</span></label>{% for name in job_icons %}<label title="{{ name|replace('-', ' ') }}"><input type="radio" name="jp" value="{{ name }}" aria-label="{{ name|replace('-', ' ') }}"><span>{{ icon(name, 22) }}</span></label>{% endfor %}</template>
-<p class="hint za-foot">{{ icon('info', 14) }} {{ _('za.foot') }}</p>
+{% if cards %}<p class="hint za-foot">{{ icon('info', 14) }} {{ _('za.foot') }}</p>{% endif %}
 {% endblock %}

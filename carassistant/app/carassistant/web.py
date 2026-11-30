@@ -354,6 +354,12 @@ def _switch_suffix(path: str, on_more: bool) -> str:
     return "/more"
 
 
+def _switch_suffix_for(conn: sqlite3.Connection, vid: int, suffix: str) -> str:
+    """The same page for ANOTHER car only when that car has the function on; otherwise its More list (a link to a switched-off function is a 404)."""
+    key = modules.module_for_path(f"/v/{vid}{suffix}") if suffix not in ("", "/more") else None
+    return suffix if key is None or modules.is_enabled(conn, key, vid) else "/more"
+
+
 LAST_CAR = "ca_last"  # the car whose pages were opened last (a slug); the settings of "Car" are about this car
 APP_COOKIE = "ca_car"  # set by /app/<car>: this device (the home-screen web app of one car) shows that car only
 
@@ -458,6 +464,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         if ctx["energy_mode"] == "charge":  # same pages, charging wording
             t = i18n.translator(page_lang, charge=True)
         ctx["tabs"] = modules.vehicle_tabs(conn, nav_vid)
+        ctx["fn_on"] = {
+            m.key for m in ctx["tabs"]
+        }  # what this car has switched on: a link to anything else would be a page that is not there
         from .nav_web import bundle_head, section_tabs
 
         ctx["section_tabs"] = ctx.get("section_tabs") or (section_tabs(conn, vehicle["id"], ctx.get("tab"), t) if vehicle else None)
@@ -505,6 +514,11 @@ def render(request: Request, name: str, status: int = 200, **ctx):
             ctx["more_cur"] = slugs.pretty(
                 conn, area or request.url.path
             )  # inside the plugins / integrations area their entry stays marked
+        ctx["switch_suffixes"] = (
+            {sv["id"]: _switch_suffix_for(conn, sv["id"], _switch_suffix(request.url.path, on_more)) for sv in active}
+            if len(active) > 1
+            else {}
+        )  # (where "change vehicle" leads, car by car)
     ctx["app_car"] = app_car
     ctx["switch_vehicles"] = active if len(active) > 1 and not app_car else []  # a car's own web app shows that car only
     ctx["switch_suffix"] = _switch_suffix(request.url.path, on_more)
@@ -1279,6 +1293,8 @@ def vehicle_archive(request: Request, vid: int):
 
 @app.post("/v/{vid}/delete")
 def vehicle_delete(request: Request, vid: int):
+    from . import manual, oauth, vehiclebackup
+
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         conn.execute("DELETE FROM vehicles WHERE id = ?", (vid,))
@@ -1286,10 +1302,13 @@ def vehicle_delete(request: Request, vid: int):
             "DELETE FROM user_notify_vehicle WHERE vehicle_id = ?", (vid,)
         )  # the car disappears from everybody's notification matrix
         conn.execute("DELETE FROM notify_energy WHERE vehicle_id = ?", (vid,))
+        vehiclebackup.forget_settings(conn, vid)  # its switches, order and dashboard: the next car may get the same number
+        oauth.prune(conn)  # the logins of its installs went with them; an account nobody uses any more goes now
     import shutil
 
     shutil.rmtree(config.files_dir() / str(vid), ignore_errors=True)
     shutil.rmtree(config.files_dir() / "media" / str(vid), ignore_errors=True)
+    shutil.rmtree(manual.folder(vid), ignore_errors=True)
     for photo in (config.files_dir() / "photos").glob(f"{vid}.*"):
         photo.unlink(missing_ok=True)
     appicon.reset(vid)
@@ -1554,14 +1573,16 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
         if key == "appointments":  # the calendar above the list; a day chosen in it can start a new appointment on that day (?add=1)
             from . import appt_calendar
 
-            ctx["cal"] = appt_calendar.build(
-                conn,
-                vid,
-                request.query_params.get("month"),
-                request.query_params.get("day"),
-                config.language(),
-                i18n.translator(config.language()),
-            )
+            month, day = request.query_params.get("month"), request.query_params.get("day")
+            if (
+                edit_id is not None and not day
+            ):  # an appointment that is opened: the calendar shows its day (its month, for one that names only the month)
+                row = conn.execute(
+                    "SELECT due_date, month_only FROM appointments WHERE id = ? AND vehicle_id = ?", (edit_id, vid)
+                ).fetchone()
+                if row:
+                    month, day = month or row["due_date"][:7], None if row["month_only"] else row["due_date"]
+            ctx["cal"] = appt_calendar.build(conn, vid, month, day, config.language(), i18n.translator(config.language()))
             if not form and edit_id is None and request.query_params.get("add") == "1" and ctx["cal"]["day"]:
                 form = {"due_date": ctx["cal"]["day"]["iso"]}
         ctx["booking"] = None

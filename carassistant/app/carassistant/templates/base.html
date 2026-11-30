@@ -58,7 +58,7 @@
       <div class="vsw-head"><h2>{{ icon('swap', 20) }} {{ _('nav.switch') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
       <div class="vsw-grid">
         {% for sv in switch_vehicles %}
-        <a class="vsw-card {{ 'current' if v and v.id == sv.id }}" href="{{ base }}/v/{{ sv.slug }}{{ switch_suffix }}">
+        <a class="vsw-card {{ 'current' if v and v.id == sv.id }}" href="{{ base }}/v/{{ sv.slug }}{{ switch_suffixes.get(sv.id, switch_suffix) }}">
           <img{{ '' if sv.photo else ' class=dflt' }} src="{{ base }}/{{ ('v/' ~ sv.slug ~ '/photo?v=' ~ sv.photo) if sv.photo else 'static/car-default.webp' }}" alt="" loading="lazy">
           <strong>{{ sv.name }}</strong>
           {% if sv.plate %}<span class="plate">{{ sv.plate }}</span>{% endif %}

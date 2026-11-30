@@ -1208,8 +1208,19 @@ document.addEventListener("click", function (e) {
 /* record cards: a tap opens the card for editing in place; Cancel or Escape closes it */
 (function () {
   function close(card) { card.classList.remove('editing'); }
+  function calJump(card) {  // an appointment is opened: the calendar above shows its day (its month, for one that names only the month) - the calendar is plain markup, read again
+    var cal = document.getElementById('cal'), month = card.getAttribute('data-cal-month'), day = card.getAttribute('data-cal-day');
+    if (!cal || !month || !window.fetch || !window.DOMParser) { return; }
+    var sel = cal.querySelector('.cal-d.sel');
+    if (day && sel && String(sel.getAttribute('href')).indexOf('day=' + day) > -1) { return; }  // it is on that day already
+    fetch(location.pathname + '?month=' + encodeURIComponent(month) + (day ? '&day=' + encodeURIComponent(day) : ''), { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
+      var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('cal'), now = document.getElementById('cal');
+      if (fresh && now) { now.replaceWith(document.importNode(fresh, true)); }
+    }).catch(function () { /* offline: the calendar stays where it was */ });
+  }
   function open(card) {  // the card turns into its form; the form is brought into view (it is taller than the card was), the cursor only where a mouse is
     card.classList.add('editing');
+    calJump(card);
     var inline = card.querySelector('.rec-inline');
     if (inline && card.scrollIntoView) { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     focusFirstField(inline);

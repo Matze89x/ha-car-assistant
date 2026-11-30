@@ -21,8 +21,10 @@ Exit code 1 when a check fails. Run it before every bigger release (docs/maintai
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -32,6 +34,30 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+INTENDED = {  # what an update changes ON PURPOSE (migrations 70 and 71): those rows are left out of the row-by-row comparison and looked at on their own
+    "settings": "WHERE key NOT LIKE 'nav.slots%' AND key <> 'ui.page_size'",
+    "user_prefs": "WHERE key <> 'page_size'",
+}
+
+
+def put(conn, table: str, **values) -> int:
+    """INSERT one made-up row: what is not given and has no default gets a plain value, so the same call works with the schema of any release."""
+    row = dict(values)
+    for _cid, name, kind, notnull, default, pk in conn.execute(f"PRAGMA table_info({table})").fetchall():
+        if name in row or default is not None or (pk and kind.upper() == "INTEGER"):
+            continue
+        if notnull:
+            row[name] = 0 if kind.upper().startswith(("INT", "REAL", "NUM")) else ""
+    marks = ", ".join("?" for _ in row)
+    return conn.execute(f"INSERT INTO {table}({', '.join(row)}) VALUES ({marks})", list(row.values())).lastrowid  # noqa: S608 (names from the schema)
+
+
+def table_digest(con, table: str, columns: list[str]) -> str:
+    """A short fingerprint of what a table holds in the GIVEN columns (the same columns before and after an update: a column that is new does not count)."""
+    rows = sorted(repr(r) for r in con.execute(f"SELECT {', '.join(columns)} FROM {table} {INTENDED.get(table, '')}"))  # noqa: S608 (names from the schema)
+    return hashlib.sha256("\n".join(rows).encode()).hexdigest()[:16]
+
 
 # ---------------------------------------------------------------------------------------------------------------- the old release makes the data
 
@@ -72,9 +98,29 @@ def seed(data: str, out: str, big: bool) -> int:
                 "INSERT INTO tasks(vehicle_id, title, interval_km, interval_months, last_date, last_km, keywords, muted) VALUES (?,?,15000,12,'2025-06-01',900,?,?)",
                 (gas, title, title.split()[0].lower(), muted),
             )
-        modules.apply_recommended(conn, one)  # the old recommended start: only the Service of the Workshop on
+        if hasattr(modules, "apply_recommended"):  # (0.6.0 starts with everything on: no recommended start any more)
+            modules.apply_recommended(conn, one)  # the old recommended start: only the Service of the Workshop on
         modules.set_vehicle_enabled(conn, two, "tasks", False)  # mixed Workshop switches
         modules.set_vehicle_enabled(conn, two, "mods", False)
+        counter_car = conn.execute("INSERT INTO vehicles(name, slug, fuel_type) VALUES('Counter car', 'counter-car', 'petrol')").lastrowid
+        db.set_setting(  # someone who switched on the km counters for the tax year but never the Trips: an older version gave the counters a switch of their own
+            conn, f"modules.off.{counter_car}", "manual,map,mods,parts,stations,tasks,tires,trips"
+        )
+        for name, start, end in (("Tax year", 1000, 9000), ("Holiday", 9000, 9800), ("Leasing", 9800, None)):
+            put(conn, "counters", vehicle_id=counter_car, name=name, kind="tax", start_date="2026-01-01", start_km=start, end_km=end)
+        for day, km in (("2026-01-01", 1000), ("2026-06-01", 9000), ("2026-11-01", 9800)):
+            put(conn, "odometer", vehicle_id=counter_car, date=day, odometer_km=km)
+        put(conn, "service", vehicle_id=counter_car, date="2026-05-05", odometer_km=5000, title="Inspection", cost=250.0)
+        # two people: their preferences and the notification matrix (the tables the migrations of the update touch)
+        alice = put(conn, "users", username="alice", display_name="Alice", is_admin=1, created_at="2026-01-01T00:00:00+00:00")
+        bob = put(conn, "users", username="bob", display_name="Bob", is_admin=0, created_at="2026-01-02T00:00:00+00:00")
+        for uid, key, value in ((alice, "page_size", "5"), (alice, "language", "de"), (bob, "page_size", "25")):
+            put(conn, "user_prefs", user_id=uid, key=key, value=value)
+        put(conn, "user_notify", user_id=alice, service="push", energy_pct=20, energy_km=60)
+        put(conn, "user_notify", user_id=bob, service="", general='["warnings"]')
+        put(conn, "user_notify_vehicle", user_id=alice, vehicle_id=one, events='["service"]', energy_pct=15)
+        put(conn, "user_notify_vehicle", user_id=bob, vehicle_id=two, events="[]", enabled=0)
+        put(conn, "notify_energy", user_id=bob, vehicle_id=two, fired="low", at="2026-11-01T08:00:00+00:00")
         navigation.save_order(conn, list(reversed(navigation.order(conn, one))), one)  # a customised bar and More order
         keys = [w.key for w in widgets.layout(conn, one)]
         widgets.save(conn, one, list(reversed(keys)), {}, set(keys[1:]))  # a customised dashboard (the first widget hidden)
@@ -92,7 +138,8 @@ def seed(data: str, out: str, big: bool) -> int:
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_total, full_tank) VALUES (?,?,?,?,?,1)",
                 ((one, f"2024-{1 + i % 12:02d}-{1 + i % 27:02d}", 5000 + i, 40.0, 60.0) for i in range(30_000)),
             )
-        for vid in (one, two, gas):
+        info["system_off"] = sorted(modules.disabled(conn))
+        for vid in (one, two, gas, counter_car):
             info["cars"][str(vid)] = {
                 "slug": conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()[0],
                 "off": sorted(modules.vehicle_off(conn, vid)),
@@ -108,6 +155,9 @@ def seed(data: str, out: str, big: bool) -> int:
     tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
     info["counts"] = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}  # noqa: S608 (names from the schema)
     info["settings"] = dict(con.execute("SELECT key, value FROM settings"))
+    info["user_prefs"] = [list(r) for r in con.execute("SELECT user_id, key, value FROM user_prefs")]
+    info["columns"] = {t: [r[1] for r in con.execute(f"PRAGMA table_info({t})")] for t in tables}
+    info["digests"] = {t: table_digest(con, t, info["columns"][t]) for t in tables}
     con.close()
     (out_dir / "info.json").write_text(json.dumps(info, indent=1))
     print(f"seeded with {info['old_version']} (schema {info['schema']}): {sum(info['counts'].values())} rows in {len(tables)} tables")
@@ -115,6 +165,36 @@ def seed(data: str, out: str, big: bool) -> int:
 
 
 # ---------------------------------------------------------------------------------------------------------------- the new code starts on the copy
+
+DROPPED = {"push_device_cars", "recovery_codes"}  # tables an update drops ON PURPOSE (migration 74: unused and empty)
+KNOWN_UNUSED: dict[str, str] = {}  # a table or column nothing reads or writes any more that is kept on purpose and EMPTY: what it is and why it stays (none today: migration 74 dropped the last two)
+LISTS = (  # (function, table, page, the opening of a card of its list, whether the page loads in batches): every entry of these must be on a page
+    ("service", "service", "/e/service", '<article class="rec', True),
+    ("tasks", "tasks", "/e/tasks", '<article class="card za-card', False),
+    ("parts", "parts", "/e/parts", '<article class="rec rcpt', True),
+    ("mods", "mods", "/e/mods", '<article class="rec md-card', False),
+    ("appointments", "appointments", "/e/appointments", '<article class="rec ap-row', True),
+)
+
+
+def schema_of(con) -> dict[str, str]:
+    """``{"table x": its CREATE text}`` of every table and index: what a database LOOKS like, not what is in it."""
+    return {
+        f"{kind} {name}": re.sub(r"\s+", " ", sql).strip()
+        for kind, name, sql in con.execute("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL")
+    }
+
+
+def code_text() -> str:
+    """The code of the app (Python, templates, scripts) - without the two modules that list every table for the backups."""
+    parts = []
+    repo = Path(os.environ.get("UPGRADE_CHECK_ROOT") or ROOT)  # (the script runs from a copy elsewhere: the folder of the repository is handed over)
+    for path in (repo / "carassistant" / "app" / "carassistant").rglob("*"):
+        skip = path.name in ("vehiclebackup.py", "backup.py") or {"stdsource", "locales"} & set(path.parts)
+        if path.suffix in (".py", ".html", ".js") and not skip:
+            parts.append(path.read_text(encoding="utf-8", errors="ignore"))
+    return "\n".join(parts)
+
 
 PAGES = (  # per car: what a person opens (and the old addresses of the Workshop and the Trips)
     "",
@@ -156,6 +236,19 @@ def _request(client, path: str):
     return res
 
 
+def fresh(data: str, out: str) -> int:
+    """Runs with the NEW code on an empty data folder: what a fresh installation of it looks like (the database to compare the updated ones with)."""
+    os.environ.update(CARASSISTANT_DATA=data, CARASSISTANT_DEV="1")
+    from carassistant import db
+
+    db.migrate()
+    con = sqlite3.connect(Path(data) / "carassistant.db")
+    Path(out).mkdir(parents=True, exist_ok=True)
+    (Path(out) / "fresh-schema.json").write_text(json.dumps(schema_of(con)))
+    con.close()
+    return 0
+
+
 def verify(data: str, out: str) -> int:
     """Runs with the NEW code on the path, on a copy of the old data."""
     os.environ.update(CARASSISTANT_DATA=data, CARASSISTANT_DEV="1")
@@ -178,12 +271,17 @@ def verify(data: str, out: str) -> int:
     db.migrate()
     took = time.perf_counter() - before
     con = sqlite3.connect(Path(data) / "carassistant.db")
+    migrated_schema = schema_of(con)  # (before anything else touches the database)
     schema = con.execute("PRAGMA user_version").fetchone()[0]
     check(schema == len(db.MIGRATIONS), f"schema {info['schema']} -> {schema} (the new code knows {len(db.MIGRATIONS)}), {took:.2f} s")
     check(con.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "integrity_check ok")
     check(not con.execute("PRAGMA foreign_key_check").fetchall(), "foreign_key_check: no row without its car")
-    dropped = [k for k in info["settings"] if k == "nav.slots" or k.startswith("nav.slots.")]
+    dropped = [k for k in info["settings"] if (k == "nav.slots" or k.startswith("nav.slots.")) and info["schema"] < 70]  # (migration 70 runs only for a database older than it)
     for table, old_n in info["counts"].items():
+        if table in DROPPED:
+            gone = not con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone()
+            check(old_n == 0 and gone, f"{table}: dropped on purpose (migration 74), it held {old_n} rows")
+            continue
         new_n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608 (names from the schema)
         wanted = old_n - (len(dropped) if table == "settings" else 0)
         check(
@@ -193,10 +291,29 @@ def verify(data: str, out: str) -> int:
         )
     new_settings = dict(con.execute("SELECT key, value FROM settings"))
     for key, value in sorted(info["settings"].items()):
-        if key not in new_settings:
-            notes.append(f"setting dropped: {key}")
-        elif new_settings[key] != value:
-            notes.append(f"setting changed: {key}: {value!r} -> {new_settings[key]!r}")
+        if key.startswith("nav.slots") and info["schema"] < 70:
+            check(key not in new_settings, f"{key}: dropped on purpose (migration 70: the standard order, once)")
+        elif key == "ui.page_size" and info["schema"] < 71:
+            wanted = "10" if value == "5" else value
+            check(new_settings.get(key) == wanted, f"{key}: {value!r} -> {new_settings.get(key)!r} (migration 71: a stored 5 becomes 10)")
+        else:
+            check(
+                new_settings.get(key) == value,
+                f"setting {key} is as it was"
+                if new_settings.get(key) == value
+                else f"setting {key}: {value!r} -> {new_settings.get(key)!r}",
+            )
+    prefs = {(u, k): v for u, k, v in con.execute("SELECT user_id, key, value FROM user_prefs")}
+    for uid, key, value in info["user_prefs"]:
+        wanted = "10" if (key == "page_size" and value == "5" and info["schema"] < 71) else value
+        check(prefs.get((uid, key)) == wanted, f"preference {key} of user {uid}: {value!r} -> {prefs.get((uid, key))!r}")
+    changed = [t for t, cols in info["columns"].items() if t not in DROPPED and table_digest(con, t, cols) != info["digests"][t]]
+    filled = sum(1 for n in info["counts"].values() if n)
+    check(
+        not changed,
+        f"every value of every row is as it was ({filled} tables hold rows, {len(info['columns'])} tables compared)"
+        + (f"; CHANGED: {changed}" if changed else ""),
+    )
     con.close()
 
     print("B. every page of every car, German and English, and the old addresses")
@@ -242,7 +359,89 @@ def verify(data: str, out: str) -> int:
     for line in notes:
         print("  note  " + line)
 
-    print("D. backups of the old release restore in the new code")
+    print("D. nothing is left behind, nothing is hidden")
+    con = sqlite3.connect(Path(data) / "carassistant.db")
+    tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
+    fresh = json.loads((Path(out) / "fresh-schema.json").read_text())
+    drift = sorted(k for k in set(fresh) | set(migrated_schema) if fresh.get(k) != migrated_schema.get(k))
+    check(
+        not drift,
+        f"the database looks like a fresh installation of the new release ({len(fresh)} tables and indexes)"
+        + (f"; DIFFERENT: {drift[:8]}" if drift else ""),
+    )
+    orphans = {}
+    for table in tables:
+        cols = [r[1] for r in con.execute(f"PRAGMA table_info({table})")]
+        if "vehicle_id" in cols:
+            n = con.execute(
+                f"SELECT COUNT(*) FROM {table} WHERE vehicle_id IS NOT NULL AND vehicle_id NOT IN (SELECT id FROM vehicles)"
+            ).fetchone()[0]  # noqa: S608
+            if n:
+                orphans[f"{table}.vehicle_id"] = n
+        if (
+            "user_id" in cols and table != "auth_challenges"
+        ):  # (user 0 is the notification of Home Assistant itself; an auth challenge lives for minutes)
+            n = con.execute(
+                f"SELECT COUNT(*) FROM {table} WHERE user_id IS NOT NULL AND user_id <> 0 AND user_id NOT IN (SELECT id FROM users)"
+            ).fetchone()[0]  # noqa: S608
+            if n:
+                orphans[f"{table}.user_id"] = n
+    check(not orphans, "no row points at a car or a person that does not exist" + (f": {orphans}" if orphans else ""))
+    code = code_text()
+    dead_tables = [t for t in tables if not re.search(r"\b%s\b" % re.escape(t), code) and t not in KNOWN_UNUSED]
+    dead_columns = [
+        f"{t}.{c}"
+        for t in tables
+        if t not in KNOWN_UNUSED
+        for c in (r[1] for r in con.execute(f"PRAGMA table_info({t})"))
+        if not re.search(r"\b%s\b" % re.escape(c), code) and f"{t}.{c}" not in KNOWN_UNUSED
+    ]
+    check(
+        not dead_tables and not dead_columns,
+        f"every table and column is used by the code ({len(tables)} tables)"
+        + (f"; UNUSED: {dead_tables + dead_columns}" if dead_tables or dead_columns else ""),
+    )
+    for name in (k for k in KNOWN_UNUSED if "." not in k):
+        n = con.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]  # noqa: S608
+        check(n == 0, f"{name}: kept on purpose, nothing reads it - and it holds no data ({n} rows)")
+    with db.tx() as conn:
+        for vid, car in info["cars"].items():
+            gone = sorted(modules.vehicle_off(conn, int(vid)) - set(car["off"]))
+            check(
+                not gone,
+                f"{car['slug']}: no function that was on is off now" + (f" - OFF NOW: {gone}: their pages are hidden" if gone else ""),
+            )
+        gone = sorted(modules.disabled(conn) - set(info["system_off"]))
+        check(not gone, "the system level: no function that was on is off now" + (f" - OFF NOW: {gone}" if gone else ""))
+        db.set_setting(
+            conn, "ui.page_size", "100"
+        )  # (a batch of the biggest size: the pages that load in batches show everything in the first ones)
+        off_now = {int(vid): modules.vehicle_off(conn, int(vid)) for vid in info["cars"]}
+    config.forget_settings()
+    shown_client = TestClient(app)
+    mismatches, counted = [], 0
+    for vid, car in info["cars"].items():
+        for function, table, page, card, batches in LISTS:
+            if function in off_now[int(vid)]:
+                continue
+            first = _request(
+                shown_client, f"/v/{car['slug']}{page}"
+            )  # (a page may make an entry first - trips from a track - so the count is taken after)
+            n = con.execute(f"SELECT COUNT(*) FROM {table} WHERE vehicle_id = ?", (int(vid),)).fetchone()[0]  # noqa: S608
+            shown = first.text.count(card) if first.status_code == 200 else None
+            for number in range(2, (-(-n // 100) + 1) if batches else 1):
+                shown += _request(shown_client, f"/v/{car['slug']}{page}?page={number}").text.count(card)
+            counted += n
+            if shown != n:
+                mismatches.append(f"{car['slug']} {page}: {n} entries, {shown} shown")
+    check(
+        not mismatches,
+        f"every entry of the lists of the Workshop and the appointments is on a page ({counted} entries of {len(info['cars'])} cars)"
+        + (f"; {'; '.join(mismatches[:6])}" if mismatches else ""),
+    )
+    con.close()
+
+    print("E. backups of the old release restore in the new code")
     with db.tx() as conn:
         cars_before = conn.execute("SELECT COUNT(*) FROM vehicles").fetchone()[0]
         try:
@@ -268,7 +467,7 @@ def verify(data: str, out: str) -> int:
     except Exception as exc:  # noqa: BLE001
         check(False, f"system backup restore failed: {exc!r}")
 
-    print("E. the Plugin API is only extended")
+    print("F. the Plugin API is only extended")
     headers = {"Authorization": f"Bearer {info['token']}"}
     root = client.get("/api/v1", headers=headers)
     check(root.status_code == 200, "a token of the old release still works")
@@ -302,12 +501,14 @@ def main() -> int:
     ap.add_argument("--old", default="origin/main", help="the old release: a git ref (default origin/main)")
     ap.add_argument("--big", action="store_true", help="add a big amount of rows to time the migrations")
     ap.add_argument("--keep", action="store_true", help="keep the temporary folder")
-    ap.add_argument("--mode", choices=("seed", "verify"), help=argparse.SUPPRESS)
+    ap.add_argument("--mode", choices=("seed", "fresh", "verify"), help=argparse.SUPPRESS)
     ap.add_argument("--data", help=argparse.SUPPRESS)
     ap.add_argument("--out", help=argparse.SUPPRESS)
     args = ap.parse_args()
     if args.mode == "seed":
         return seed(args.data, args.out, args.big)
+    if args.mode == "fresh":
+        return fresh(args.data, args.out)
     if args.mode == "verify":
         return verify(args.data, args.out)
 
@@ -327,6 +528,7 @@ def main() -> int:
         }
         env_new = {
             **os.environ,
+            "UPGRADE_CHECK_ROOT": str(ROOT),
             "PYTHONPATH": os.pathsep.join([str(ROOT / "carassistant" / "app"), str(ROOT / "tools")]),
             "PYTHONDONTWRITEBYTECODE": "1",
         }
@@ -342,6 +544,13 @@ def main() -> int:
             *(["--big"] if args.big else []),
         ]
         subprocess.run(seed_cmd, cwd=old_tree, env=env_old, check=True)
+        subprocess.run(  # a fresh installation of the NEW code: the schema the updated database must have as well
+            [sys.executable, str(script), "--mode", "fresh", "--data", str(tmp / "fresh-data"), "--out", str(out)],
+            cwd=ROOT,
+            env=env_new,
+            check=True,
+            capture_output=True,
+        )
         shutil.copytree(old_data, new_data)  # the update works on a copy: the old folder stays as it was
         code = subprocess.run(
             [sys.executable, str(script), "--mode", "verify", "--data", str(new_data), "--out", str(out)], cwd=ROOT, env=env_new

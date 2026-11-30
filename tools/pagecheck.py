@@ -22,6 +22,31 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 BARE_CAR = "bare-car"  # the address of a car that has no data at all: its dashboard shows the first steps instead of tiles
+BARE_PAGES = (  # the lists of the car without data: what each page shows when there is nothing in it (add_bare_car makes the car before any of them is opened)
+    "/e/service",
+    "/e/tasks",
+    "/e/parts",
+    "/e/mods",
+    "/e/tires",
+    "/e/appointments",
+    "/e/fuel",
+    "/e/trips",
+    "/e/trips?tab=counters",
+    "/e/trips?tab=odometer",
+    "/e/fixed",
+    "/invoices",
+    "/docs",
+    "/manual",
+    "/report",
+)
+
+
+def bundle_pages() -> list:
+    """The pages of every group that has tabs (the Workshop, the Costs, the Documents) - from the app itself, so a new tab is looked at without anybody remembering it."""
+    sys.path.insert(0, str(ROOT / "carassistant" / "app"))
+    from carassistant import modules
+
+    return [page for _name, pages in modules.BUNDLES for page in pages]
 
 
 def add_bare_car(base: str) -> str:
@@ -183,6 +208,8 @@ def sweep(
                         *trip_import_pages(base, ms.DIESEL),
                     ]  # the main tabs of a car: trips (a card per trip) and the fill-ups; the invoices (list, one open, one booked) and an entry being booked
                     + ([f"/v/{ms.DIESEL}", f"/v/{ms.COMPACT}", add_bare_car(base), "/login", "/page-that-does-not-exist"] if home else [])  # (a car without data: its first steps; the login and the error page)
+                    + ([f"/v/{BARE_CAR}{page}" for page in BARE_PAGES] if home else [])  # (and every list of it, EMPTY: the empty state of each page)
+                    + [f"/v/{car}{page.path}" for car in (ms.DIESEL, ms.COMPACT) for page in bundle_pages()]  # (every tab of every group of pages, FILLED and nearly empty: the More list names only the first)
                 )
                 if os.environ.get("CA_CHECK_BLOCK_FONTS"):  # to see what a machine without the web fonts would see
                     b.call("Network.setBlockedURLs", urls=["*.woff2"])

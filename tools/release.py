@@ -137,6 +137,15 @@ def problems(data: dict) -> list[str]:
         first = re.search(r"(?m)^## (\d+\.\d+\.\d+)", (ROOT / name).read_text(encoding="utf-8"))
         if not first or first.group(1) != data["version"]:
             bad.append(f"{name}: the newest section is not {data['version']}")
+    # The two apps may share ONE MQTT broker: ONLY the Developer add-on carries the mark that gives it names of its own (carassistant_dev...). A release that puts
+    # the mark into the released app would rename every entity of every user in Home Assistant; a Developer add-on without it takes the entities of the released
+    # app away again. Nothing has to be switched back at a release - the code is the same, the mark sits in the Dockerfile of the Developer add-on only.
+    mark = "CARASSISTANT_INSTANCE"
+    if f"ENV {mark}=dev" not in (ROOT / "carassistant-dev" / "Dockerfile").read_text(encoding="utf-8"):
+        bad.append(f"carassistant-dev/Dockerfile: the Developer add-on must say ENV {mark}=dev (its own names on the MQTT broker)")
+    for name in ("carassistant/Dockerfile", "carassistant/run.sh", "carassistant/config.yaml", "carassistant-dev/config.yaml"):
+        if mark in (ROOT / name).read_text(encoding="utf-8"):
+            bad.append(f"{name}: must NOT carry {mark} (only the Dockerfile of the Developer add-on does: the released app keeps its MQTT names)")
     return bad
 
 

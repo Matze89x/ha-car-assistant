@@ -4,7 +4,7 @@
   {% for head, r in items %}
   {% if head %}<h2 class="rec-month ap-h"><span>{{ _(head.title) }}</span></h2>{% endif %}
   {% set ex = extras.get(r['id'], {}) %}
-  <article class="rec ap-row {{ 'muted-row' if r['done'] }}{{ ' editing' if edit_id == r['id'] }}" data-rec-edit>
+  <article class="rec ap-row {{ 'muted-row' if r['done'] }}{{ ' editing' if edit_id == r['id'] }}" data-rec-edit data-cal-month="{{ r['due_date'][:7] }}"{% if not r['month_only'] %} data-cal-day="{{ r['due_date'] }}"{% endif %}>
     <header class="ap-top">
       <span class="ap-date">{{ cell(lead_f, r) }}</span>
       <div class="ap-main"><h3 class="rec-title">{{ r['title'] }}</h3><span class="ap-kind">{{ _('kind.' ~ r['kind']) }}</span></div>

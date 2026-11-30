@@ -104,7 +104,7 @@ SKIPPED_TABLES = {
 SYSTEM_TABLES = frozenset(  # people, devices and the packages' sources: part of the backup of the whole system only
     {
         "auth_challenges", "mcp_keys", "mcp_log", "notify_energy", "notify_log", "notify_state", "passkeys", "place_names",
-        "push_device_cars", "push_devices", "recovery_codes", "sessions", "source_cache", "source_packages", "sources", "user_notify",
+        "push_devices", "sessions", "source_cache", "source_packages", "sources", "user_notify",
         "user_notify_vehicle", "user_prefs", "users",
     }
 )  # fmt: skip
@@ -390,6 +390,13 @@ def restore(conn: sqlite3.Connection, raw: zipsource.Source, passphrase: str = "
     return new_id
 
 
+def forget_settings(conn: sqlite3.Connection, vid: int) -> None:
+    """Every setting of ONE car (``SETTINGS`` and ``SETTINGS_SKIPPED``; a key may carry more after the number, like ``debug.<car>.<install>``). A car that
+    is deleted takes them along: the next car may be given the same number and must not inherit its switches, its order and its dashboard."""
+    for prefix in (*SETTINGS, *SETTINGS_SKIPPED):
+        conn.execute("DELETE FROM settings WHERE key = ? OR key LIKE ?", (f"{prefix}.{vid}", f"{prefix}.{vid}.%"))
+
+
 def _wipe(conn: sqlite3.Connection, vid: int) -> None:
     """Everything of one car except the vehicle row itself (its id and address stay)."""
     from . import manual, media
@@ -406,8 +413,7 @@ def _wipe(conn: sqlite3.Connection, vid: int) -> None:
 
     oauth.prune(conn)  # (the links went with the installs; the tokens nobody uses any more go now)
     conn.execute("DELETE FROM module_rows WHERE vehicle_id = ?", (vid,))
-    for prefix in SETTINGS:
-        conn.execute("DELETE FROM settings WHERE key = ?", (f"{prefix}.{vid}",))
+    forget_settings(conn, vid)
     shutil.rmtree(config.files_dir() / str(vid), ignore_errors=True)
     shutil.rmtree(media.folder(vid), ignore_errors=True)
     shutil.rmtree(manual.folder(vid), ignore_errors=True)
