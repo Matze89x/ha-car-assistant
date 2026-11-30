@@ -228,7 +228,21 @@ SEASONS = ("summer", "winter", "allseason")
 TRIP_CATEGORIES = ("private", "business", "commute")
 KINDS = ("inspection", "service", "insurance", "tax", "other")
 FUEL_TYPES = ("petrol", "diesel", "lpg", "cng", "hybrid", "electric")
-SECOND_FUELS = ("lpg", "cng")  # a bi-fuel car (petrol or diesel plus gas) has one of these as its second fuel
+# What a car can have as its SECOND energy, by its first (the vehicle form offers only these once the first is chosen; docs/guide.md, "Cars with two energies"):
+#   petrol / diesel + gas (a bi-fuel conversion or a bivalent car) or + electricity (a plug-in hybrid);
+#   gas (LPG, CNG) + petrol (the reserve tank of a car that runs on gas); a hybrid + electricity (a plug-in hybrid);
+#   electric + petrol / diesel (a range extender: a small engine that makes the current).
+SECOND_OF = {
+    "petrol": ("lpg", "cng", "electric"),
+    "diesel": ("lpg", "cng", "electric"),
+    "lpg": ("petrol",),
+    "cng": ("petrol",),
+    "hybrid": ("electric",),
+    "electric": ("petrol", "diesel"),
+}
+SECOND_FUELS = tuple(
+    f for f in FUEL_TYPES if any(f in seconds for seconds in SECOND_OF.values())
+)  # every fuel that is offered as a second one, in the order of the first list
 DRIVETRAINS = ("fwd", "rwd", "awd")
 PLUGS_AC = ("type2", "type1", "nacs")  # the plug of the car for normal (AC) charging points
 PLUGS_DC = ("ccs", "chademo", "nacs")  # the plug of the car for fast (DC) charging points; NACS (Tesla) does both

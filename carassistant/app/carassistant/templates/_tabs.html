@@ -41,6 +41,12 @@
     </div>
   </div>
   {% endif %}
+  {% if battery_info %}
+  <div class="range-block range-battery st-{{ 'soon' if battery_info.pct <= 20 else 'ok' }}">
+    <div class="range-top"><div class="range-pct">{{ icon('plug', 17) }}<span>{{ battery_info.pct }} % {{ _('hero.battery') }}</span></div>{% if battery_info.amount %}<div class="range-sub">{{ fnum(battery_info.amount, 1) }} kWh</div>{% endif %}</div>
+    <div class="bar"><i class="bar-fill" style="width: {{ battery_info.pct }}%"></i></div>
+  </div>
+  {% endif %}
   {% if odometer is not none and odo_from_car is defined and odo_from_car %}  {# a plugin reports it: nothing to type, so not on the dashboard - the odometer widget shows it #}
   {% elif odometer is not none %}  {# the odometer plate: the one place to type it, turn it over (also under a range) #}
   {% set ti = tank_info if (tank_info is defined and not hero_range) else none %}  {# the range block above already says what is in the tank #}

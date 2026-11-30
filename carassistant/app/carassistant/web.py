@@ -737,8 +737,8 @@ def parse_vehicle(form: dict[str, str]) -> dict:
     values["fuel_type"] = fuel_type
     second = form.get("fuel2_type") or ""
     values["fuel2_type"] = (
-        second if second in entities.SECOND_FUELS and fuel_type in ("petrol", "diesel") else None
-    )  # only a petrol or diesel car is bi-fuel
+        second if second in entities.SECOND_OF.get(fuel_type, ()) else None
+    )  # only what the first energy allows (entities.SECOND_OF)
     tank = (form.get("tank_l") or "").strip()
     values["tank_l"] = entities.parse_float(tank, "f.tank") if tank else None
     kwh = (form.get("battery_kwh") or "").strip()
@@ -877,6 +877,7 @@ def vehicle_form_page(request: Request, vehicle: sqlite3.Row | None, form: dict 
         error=error,
         fuel_types=entities.FUEL_TYPES,
         second_fuels=entities.SECOND_FUELS,
+        second_of=entities.SECOND_OF,
         drivetrains=entities.DRIVETRAINS,
         transmissions=entities.TRANSMISSIONS,
         body_types=entities.BODY_TYPES,
@@ -1034,6 +1035,9 @@ def vehicle_overview(request: Request, vid: int):
         tank_info = vehicle_status.tank(
             live_rows, vehicle["battery_kwh"] if vehicle["fuel_type"] == "electric" else vehicle["tank_l"], energy.mode(vehicle)
         )
+        battery_info = (
+            vehicle_status.battery(live_rows, vehicle["battery_kwh"]) if vehicle["fuel2_type"] == "electric" else None
+        )  # a plug-in hybrid: the battery next to the tank
         if not hero and (est := fuelstats.estimate_range(conn, vehicle)):
             hero = {"km": est["km"], "pct": None, "liters": None, "unit": unit_for(vehicle["fuel_type"]), "when": None, "estimated": True}
         if hero:
@@ -1063,6 +1067,7 @@ def vehicle_overview(request: Request, vid: int):
             and any(w.key == "odometer" and w.on and w.design == "plate" for w in layout),  # the plate lives in its tile, not under the car
             odo_odd=any(r["odd"] for r in summary.odometer_readings(conn, vid, 400)),
             tank_info=tank_info,
+            battery_info=battery_info,
             tank_unit=unit_for(vehicle["fuel_type"]),
             hero_media=hero_media,
             hero_poster=hero_poster,

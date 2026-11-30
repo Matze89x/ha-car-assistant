@@ -71,7 +71,7 @@ def client(env):
     return TestClient(app, follow_redirects=False)
 
 
-def demo_car(client=None, electric: bool = False) -> int:
+def demo_car(client=None, electric: bool = False, phev: bool = False) -> int:
     """A filled-in made-up car (tools/demo_data.py) with an installed 'Demo connector' plugin row; returns its id."""
     import json
 
@@ -80,7 +80,7 @@ def demo_car(client=None, electric: bool = False) -> int:
     from carassistant import db
 
     with db.tx() as conn:
-        vid = demo_data.create(conn, electric=electric)
+        vid = demo_data.create(conn, electric=electric, phev=phev)
         manifest = {
             "id": "demo-connector",
             "kind": "plugin",

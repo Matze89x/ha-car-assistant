@@ -127,6 +127,15 @@ def tank(live: Live, capacity: float | None = None, mode: str = "fuel") -> dict 
     return {"pct": pct, "amount": round(amount, 1) if amount is not None else None}
 
 
+def battery(live: Live, capacity: float | None = None) -> dict | None:
+    """The high-voltage battery of a plug-in hybrid (its second tank): ``pct`` and ``amount`` (kWh), from ``battery_pct`` and the size of the battery. None when unknown."""
+    pct = _num(live, "battery_pct")
+    if pct is None:
+        return None
+    pct = max(0, min(100, round(pct)))
+    return {"pct": pct, "amount": round(capacity * pct / 100, 1) if capacity else None}
+
+
 def hero_range(live: Live, t: Translator, capacity: float | None = None, unit: str = "L", mode: str = "fuel") -> dict | None:
     """The big figure under the car: the range the car reports, the tank level, the amount left (litres or kWh) and when the value arrived -
     None when the car sends no range, then the page shows the odometer instead."""

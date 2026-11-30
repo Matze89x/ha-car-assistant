@@ -392,6 +392,7 @@ dialog.cdlg { width: min(440px, calc(100% - 28px)); }
 .odo-card .bar { margin-top: 8px; }
 
 /* odometer only: docked to the car (the glow under the car overlaps the label) and the same block gap below as everywhere */
+.range-block.range-battery { margin-top: 12px; }  /* a plug-in hybrid: the battery under the tank, the same two lines in small */
 .range-block + .odo-card { margin: 16px 0 0; text-align: left; }  /* the plate under a range: left, like the figures above it */
 .hero-car-wrap + .odo-card { margin-top: -16px; margin-bottom: calc(var(--sp-block) - 14px); position: relative; z-index: 2; }
 .odo-t b { margin-top: 0; line-height: 1; }
@@ -642,10 +643,17 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 .fgroup > .grid { margin-top: 16px; }
 /* the energy group asks only for what the chosen fuel has: a tank for everything but an electric car, the battery for an electric car and a hybrid, the plugs for an electric car;
    a field that stands alone takes the whole row (the radios of the fuel are in another group: the common parent is main) */
-main:has(input[name="fuel_type"][value="electric"]:checked) .vf-tank,
-main:not(:has(input[name="fuel_type"]:is([value="electric"], [value="hybrid"]):checked)) .vf-battery,
-main:not(:has(input[name="fuel_type"][value="electric"]:checked)) .vf-plug { display: none; }
-main:not(:has(input[name="fuel_type"][value="hybrid"]:checked)) :is(.vf-tank, .vf-battery) { grid-column: 1 / -1; }
+main:has(input[name="fuel_type"][value="electric"]:checked):not(:has(input[name="fuel2_type"]:is([value="petrol"], [value="diesel"]):checked)) .vf-tank,
+main:not(:has(input[name="fuel_type"]:is([value="electric"], [value="hybrid"]):checked, input[name="fuel2_type"][value="electric"]:checked)) .vf-battery,
+main:not(:has(input[name="fuel_type"][value="electric"]:checked, input[name="fuel2_type"][value="electric"]:checked)) .vf-plug { display: none; }
+main:not(:has(input[name="fuel_type"][value="hybrid"]:checked, input[name="fuel2_type"][value="electric"]:checked)) :is(.vf-tank, .vf-battery) { grid-column: 1 / -1; }
+/* the second energy: only what the first one allows (the options carry .for-<first> from entities.SECOND_OF; "none" is always there) */
+main:has(input[name="fuel_type"][value="petrol"]:checked) .vf-fuel2 .sp:not(.sp-none, .for-petrol),
+main:has(input[name="fuel_type"][value="diesel"]:checked) .vf-fuel2 .sp:not(.sp-none, .for-diesel),
+main:has(input[name="fuel_type"][value="lpg"]:checked) .vf-fuel2 .sp:not(.sp-none, .for-lpg),
+main:has(input[name="fuel_type"][value="cng"]:checked) .vf-fuel2 .sp:not(.sp-none, .for-cng),
+main:has(input[name="fuel_type"][value="hybrid"]:checked) .vf-fuel2 .sp:not(.sp-none, .for-hybrid),
+main:has(input[name="fuel_type"][value="electric"]:checked) .vf-fuel2 .sp:not(.sp-none, .for-electric) { display: none; }
 .vform { grid-template-columns: minmax(0, 1fr); }  /* one column that is never wider than the screen (a child with a long minimum - the step bar - used to widen it and the card was cut off at the edge) */
 .vform .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .vform .grid .wide { grid-column: 1 / -1; }

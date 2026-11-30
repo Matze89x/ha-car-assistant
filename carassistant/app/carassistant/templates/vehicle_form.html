@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, steps, form_bar, step_nav, switch_row with context %}
-{% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script>{% if google_help %}<script src="{{ base }}/static/lookup.js?v={{ asset_v }}" defer></script>{% endif %}{% if reg_scan_on and not setup_flow %}<script src="{{ base }}/static/registration.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/vform_energy.js?v={{ asset_v }}" defer></script>{% if google_help %}<script src="{{ base }}/static/lookup.js?v={{ asset_v }}" defer></script>{% endif %}{% if reg_scan_on and not setup_flow %}<script src="{{ base }}/static/registration.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set fuel_icon = {'petrol': 'gas-station', 'diesel': 'oil', 'lpg': 'water-percent', 'cng': 'fuel', 'hybrid': 'sync', 'electric': 'lightning-bolt'} %}
 {% macro fgroup(ic, chip, title, hint='', open=False, key='') %}
@@ -94,9 +94,9 @@
     <div class="tf-field vf-fuel2"><span class="tf-l">{{ _('f.fuel2_type') }}</span>
       <div class="season-pick fuel-pick">
         {% set cur2 = form.get('fuel2_type') or '' %}
-        <label class="sp"><input form="vform" type="radio" name="fuel2_type" value="" {{ 'checked' if not cur2 }}><span>{{ icon('close', 22) }}<b>{{ _('fuel2.none') }}</b></span></label>
+        <label class="sp sp-none"><input form="vform" type="radio" name="fuel2_type" value="" {{ 'checked' if not cur2 }}><span>{{ icon('close', 22) }}<b>{{ _('fuel2.none') }}</b></span></label>
         {% for ft in second_fuels %}
-        <label class="sp"><input form="vform" type="radio" name="fuel2_type" value="{{ ft }}" {{ 'checked' if cur2 == ft }}><span>{{ icon(fuel_icon.get(ft, 'gas-station'), 22) }}<b>{{ _('fuel_type.' ~ ft) }}</b></span></label>
+        <label class="sp{% for first, seconds in second_of.items() if ft in seconds %} for-{{ first }}{% endfor %}"><input form="vform" type="radio" name="fuel2_type" value="{{ ft }}" {{ 'checked' if cur2 == ft }}><span>{{ icon(fuel_icon.get(ft, 'gas-station'), 22) }}<b>{{ _('fuel2.electric') if ft == 'electric' else _('fuel_type.' ~ ft) }}</b></span></label>
         {% endfor %}
       </div>
       <small class="muted">{{ _('fuel2.hint') }}</small>

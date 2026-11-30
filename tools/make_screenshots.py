@@ -305,7 +305,7 @@ def _demo_coding(conn, vid: int, lang: str) -> None:
         pagemods.add(conn, vid, "coding", page, pagemods.parse(page, form))
 
 
-def seed(data: Path, lang: str) -> None:
+def seed(data: Path, lang: str, phev: bool = False) -> None:
     """The demo cars, a user and an MCP key (so the settings pages show their full cards), in the language of the pictures."""
     os.environ["CARASSISTANT_DATA"] = str(data)
     os.environ["CARASSISTANT_DEV"] = "1"
@@ -319,8 +319,8 @@ def seed(data: Path, lang: str) -> None:
     with db.tx() as conn:
         db.set_setting(conn, "setup.language", "1")
         db.set_setting(conn, "language", lang)
-        for electric, name in ((False, "Demo Diesel"), (True, "Demo Electric")):
-            vid = demo_data.create(conn, electric=electric)
+        for electric, name in ((False, "Demo Diesel"), (True, "Demo Electric"), *((("phev", "Demo Hybrid"),) if phev else ())):
+            vid = demo_data.create(conn, electric=electric is True, phev=electric == "phev")
             conn.execute("UPDATE vehicles SET name = ?, slug = ? WHERE id = ?", (name, slugs.unique(conn, name, vid), vid))
             booked_service = conn.execute("SELECT id FROM service WHERE vehicle_id = ? ORDER BY id LIMIT 1", (vid,)).fetchone()
             for n, (number, day_ago, total, work) in enumerate(
@@ -341,7 +341,7 @@ def seed(data: Path, lang: str) -> None:
                 (config.files_dir() / str(vid) / f"{doc}.txt").write_text("Example invoice.\n" * 6, encoding="utf-8")
             conn.execute(  # a refuel the car noticed and that waits for its receipt: the reminder on the fuel page and an entry that is still unfinished
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, full_tank, auto_kind, auto_rise, auto_at, auto_open) VALUES(?,?,?,1,?,62,?,1)",
-                (vid, date.today().isoformat(), 85_100, "charge" if electric else "tank", datetime.now().strftime("%Y-%m-%dT%H:%M")),
+                (vid, date.today().isoformat(), 85_100, "charge" if electric is True else "tank", datetime.now().strftime("%Y-%m-%dT%H:%M")),
             )
         vid = conn.execute(
             "INSERT INTO vehicles (name, make, model, fuel_type, plate) VALUES ('Demo Compact', 'Example', 'Compact', 'diesel', 'EF-GH 456')"

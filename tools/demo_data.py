@@ -96,8 +96,8 @@ def wallbox_live(conn: sqlite3.Connection, vid: int) -> None:
         )
 
 
-def create(conn: sqlite3.Connection, electric: bool = False) -> int:
-    """Insert the demo vehicle with data in every module and return its id."""
+def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False) -> int:
+    """Insert the demo vehicle with data in every module and return its id. ``phev``: a plug-in hybrid - petrol AND electricity (kWh) from a socket."""
     rnd = random.Random(7)  # noqa: S311 (fixed seed: the demo looks the same every time, not a secret)
     today = summary.today()
     km_now = _km_at(today)
@@ -135,7 +135,14 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
             "2 keys, 1 spare in the drawer",
         ),
     ).lastrowid
-    name = "Demo EV" if electric else DEMO_NAME
+    name = "Demo EV" if electric else ("Demo Hybrid" if phev else DEMO_NAME)
+    if phev:
+        conn.execute(
+            "UPDATE vehicles SET name = ?, model = ?, variant = ?, plate = ?, vin = ?, fuel_type = 'petrol', fuel2_type = 'electric', tank_l = 40, battery_kwh = 14.1, "
+            "engine = ?, power_kw = 160, displacement_ccm = 1498, engine_code = 'EX15H', gearbox_code = 'DHT6', drivetrain = 'fwd', transmission = 'dct', "
+            "body_type = 'suv', plug_ac = 'type2', plug_dc = NULL, battery = ? WHERE id = ?",
+            (name, "Hybra", "1.5 Plug-in Hybrid", "IJ-KL 789", "EXAMPL3DEMO000003", "1.5 petrol + electric motor", "AGM 60 Ah (03/2023)", vid),
+        )
     if electric:
         conn.execute(
             "UPDATE vehicles SET name = ?, model = ?, variant = ?, plate = ?, vin = ?, fuel_type = 'electric', tank_l = NULL, battery_kwh = 64, "
@@ -159,9 +166,22 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
         summary.add_odometer(conn, vid, _km_at(_d(days_ago)), _d(days_ago).isoformat())
     summary.add_odometer(conn, vid, km_now)
 
-    # fuel: a full tank about every 800 km
+    # fuel: a full tank about every 800 km (a plug-in hybrid: petrol about every 1000 km AND a charge - the second energy, in kWh - about every 3 days)
+    if phev:
+        for kind, every, low, high, p_low, p_high, places in (
+            ("main", 1000 / KM_PER_DAY, 27, 36, 1.60, 1.78, STATIONS),
+            ("second", 3.2, 6.5, 11.5, 0.27, 0.46, CHARGERS),
+        ):
+            day = _d(DAYS - 3)
+            while day < today - timedelta(days=2):
+                amount, price = round(rnd.uniform(low, high), 1), round(rnd.uniform(p_low, p_high), 3)
+                conn.execute(
+                    "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_per_unit, price_total, full_tank, station, fuel_kind) VALUES(?,?,?,?,?,?,?,?,?)",
+                    (vid, day.isoformat(), _km_at(day), amount, price, round(amount * price, 2), 1, rnd.choice(places), kind),
+                )
+                day += timedelta(days=max(1, round(every * rnd.uniform(0.85, 1.15))))
     day = _d(DAYS - 3)
-    while day < today - timedelta(days=2):
+    while day < today - timedelta(days=2) and not phev:
         litres = round(rnd.uniform(24, 46), 1) if electric else round(rnd.uniform(38, 50), 1)
         price = round(rnd.uniform(0.28, 0.55), 3) if electric else round(rnd.uniform(1.52, 1.78), 3)
         conn.execute(
@@ -336,9 +356,9 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
 
     # live values, as a connector would deliver them. The two demo cars are set up so that every kind of message has something to say
     # (low tank / battery, a tyre too soft, a door or the boot open, a car warning, a service coming up, a trip that just ended).
-    _store(conn, vid, "fuel_level", "16" if electric else "12")
-    _store(conn, vid, "range_km", "103" if electric else "85")
-    _store(conn, vid, "fuel_amount", "10.2" if electric else "6.6")
+    _store(conn, vid, "fuel_level", "16" if electric else ("48" if phev else "12"))
+    _store(conn, vid, "range_km", "103" if electric else ("540" if phev else "85"))
+    _store(conn, vid, "fuel_amount", "10.2" if electric else ("19.2" if phev else "6.6"))
     if electric:
         _store(conn, vid, "battery_pct", "16")
         _store(conn, vid, "plugged", "no")
@@ -347,6 +367,16 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
         _store(conn, vid, "charge_limit_pct", "80")
         _store(conn, vid, "target_temp_c", "21")
         _store(conn, vid, "climate_on", "no")
+    elif phev:
+        _store(conn, vid, "battery_pct", "72")  # the high-voltage battery: the second tank
+        _store(conn, vid, "plugged", "no")
+        _store(conn, vid, "charging", "no")
+        _store(conn, vid, "charge_power_kw", "0")
+        _store(conn, vid, "charge_limit_pct", "100")
+        _store(conn, vid, "oil_level_pct", "70")
+        _store(conn, vid, "oil_temp_c", "21")
+        _store(conn, vid, "coolant_temp_c", "22")
+        _store(conn, vid, "oil_warning", "no")
     else:
         _store(conn, vid, "adblue_level_pct", "38")
         _store(conn, vid, "adblue_range_km", "2400")
@@ -361,13 +391,13 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
     _store(conn, vid, "outside_temp_c", "7.5")
     _store(conn, vid, "cabin_temp_c", "14")
     _store(conn, vid, "battery_12v_v", "12.6")
-    _store(conn, vid, "consumption", "16.8" if electric else "5.4")
+    _store(conn, vid, "consumption", "16.8" if electric else ("2.6" if phev else "5.4"))
     _store(conn, vid, "parking_brake", "yes")
     _store(conn, vid, "service_due_days", "25" if electric else "12")
     if not electric:
         _store(conn, vid, "service_due_km", "850")
     _store(conn, vid, "measured_at", (datetime.now(UTC) - timedelta(minutes=12)).isoformat(timespec="seconds"))
-    _store(conn, vid, "vin", "EXAMPL3DEMO000002" if electric else "EXAMPL3DEMO000001")
+    _store(conn, vid, "vin", "EXAMPL3DEMO000002" if electric else ("EXAMPL3DEMO000003" if phev else "EXAMPL3DEMO000001"))
     if electric:
         _store(conn, vid, "charge_minutes_left", "0")
         _store(conn, vid, "charge_state", "unplugged")
@@ -444,8 +474,8 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
     _manual(conn, vid, electric)
     _photos(conn, vid)
     _summaries_events_logs(conn, vid, electric, rnd)
-    if electric:
-        _charging(conn, vid, rnd)
+    if electric or phev:
+        _charging(conn, vid, rnd, phev=phev)
     _icon(vid)
     return vid
 
@@ -760,17 +790,19 @@ def _summaries_events_logs(conn: sqlite3.Connection, vid: int, electric: bool, r
         )
 
 
-def _charging(conn: sqlite3.Connection, vid: int, rnd: random.Random) -> None:
-    """A history of charging sessions of the electric car: AC at home and on the road, a few fast charges, each with the power curve the wallbox reported."""
+def _charging(conn: sqlite3.Connection, vid: int, rnd: random.Random, phev: bool = False) -> None:
+    """A history of charging sessions of the electric car: AC at home and on the road, a few fast charges, each with the power curve the wallbox reported.
+    A plug-in hybrid (``phev``): a small battery, AC only."""
     counter = 3900.0
-    for n in range(18):
-        day = summary.today() - timedelta(days=100 - n * 5 - rnd.choice((0, 1, 2)))
-        fast = n % 5 == 4
+    battery_kwh = 14.1 if phev else 64
+    for n in range(30 if phev else 18):
+        day = summary.today() - timedelta(days=100 - n * (3 if phev else 5) - rnd.choice((0, 1, 2)))
+        fast = n % 5 == 4 and not phev
         public = n % 3 == 2 and not fast
-        start_pct = rnd.randint(8, 35)
-        end_pct = rnd.randint(72, 90) if fast else rnd.randint(78, 100)
-        energy = round((end_pct - start_pct) / 100 * 64 * 0.95, 1)
-        max_kw = rnd.choice((62.0, 75.0, 92.0)) if fast else (11.0 if public else 7.4)
+        start_pct = rnd.randint(0, 25) if phev else rnd.randint(8, 35)
+        end_pct = rnd.randint(72, 90) if fast else (100 if phev else rnd.randint(78, 100))
+        energy = round((end_pct - start_pct) / 100 * battery_kwh * 0.95, 1)
+        max_kw = rnd.choice((62.0, 75.0, 92.0)) if fast else ((3.7 if not public else 7.4) if phev else (11.0 if public else 7.4))
         minutes = round(energy / (max_kw * (0.6 if fast else 0.95)) * 60)
         started = datetime.combine(day, time(19, 10) if not fast else time(13, 20), tzinfo=UTC)
         sid = conn.execute(
