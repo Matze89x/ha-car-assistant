@@ -56,7 +56,7 @@
 <form method="post" enctype="multipart/form-data" action="{{ base }}{{ '/v/' ~ vehicle.id ~ '/edit' if vehicle else '/vehicles' }}" id="vform"></form>
 {% if reg_scan_on and vehicle %}
 {# the scan of the registration certificate is a window of its own: the Scan button of the page header opens it (static/registration.js) #}
-<dialog id="regdlg" class="vsw addon-dlg regdlg" aria-labelledby="regdlg-t" data-regscan="{{ base }}/registration/scan" data-new="{{ 0 if editing else 1 }}" data-has-inspection="{{ 1 if has_inspection else 0 }}" data-t-busy="{{ _('reg.busy') }}" data-t-ok="{{ _('reg.ok') }}" data-t-same="{{ _('reg.same') }}" data-t-diff="{{ _('reg.diff') }}" data-t-applied="{{ _('reg.applied') }}" data-t-none="{{ _('reg.none') }}" data-t-err="{{ _('reg.err') }}" data-t-unsure="{{ _('reg.unsure') }}" data-t-inspection="{{ _('reg.inspection') }}" data-t-inspection_unsure="{{ _('reg.inspection_unsure') }}" data-t-inspection_have="{{ _('reg.inspection_have') }}">
+<dialog id="regdlg" class="vsw addon-dlg regdlg" aria-labelledby="regdlg-t" data-regscan="{{ base }}/registration/scan" data-has-inspection="{{ 1 if has_inspection else 0 }}" data-t-busy="{{ _('reg.busy') }}" data-t-ok="{{ _('reg.ok') }}" data-t-same="{{ _('reg.same') }}" data-t-diff="{{ _('reg.diff') }}" data-t-applied="{{ _('reg.applied') }}" data-t-none="{{ _('reg.none') }}" data-t-err="{{ _('reg.err') }}" data-t-unsure="{{ _('reg.unsure') }}" data-t-inspection="{{ _('reg.inspection') }}" data-t-inspection_unsure="{{ _('reg.inspection_unsure') }}" data-t-inspection_have="{{ _('reg.inspection_have') }}">
   <div class="vsw-head"><h2 id="regdlg-t">{{ icon('card-text-outline', 20) }} {{ _('reg.title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="addon-dlg-body">
     <p class="hint">{{ icon('info', 14) }} {{ _('reg.hint') }}</p>
@@ -96,7 +96,7 @@
         {% set cur2 = form.get('fuel2_type') or '' %}
         <label class="sp sp-none"><input form="vform" type="radio" name="fuel2_type" value="" {{ 'checked' if not cur2 }}><span>{{ icon('close', 22) }}<b>{{ _('fuel2.none') }}</b></span></label>
         {% for ft in second_fuels %}
-        <label class="sp{% for first, seconds in second_of.items() if ft in seconds %} for-{{ first }}{% endfor %}"><input form="vform" type="radio" name="fuel2_type" value="{{ ft }}" {{ 'checked' if cur2 == ft }}><span>{{ icon(fuel_icon.get(ft, 'gas-station'), 22) }}<b>{{ _('fuel2.electric') if ft == 'electric' else _('fuel_type.' ~ ft) }}</b></span></label>
+        <label class="sp{% for first, seconds in second_of.items() if ft in seconds %} for-{{ first }}{% endfor %}"><input form="vform" type="radio" name="fuel2_type" value="{{ ft }}" {{ 'checked' if cur2 == ft }}><span>{{ icon('power-plug-battery' if ft == 'electric' else fuel_icon.get(ft, 'gas-station'), 22) }}<b>{{ _('fuel2.electric') if ft == 'electric' else _('fuel_type.' ~ ft) }}</b></span></label>
         {% endfor %}
       </div>
       <small class="muted">{{ _('fuel2.hint') }}</small>

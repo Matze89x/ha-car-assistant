@@ -1,7 +1,8 @@
-"""The scan window of the vehicle pass in a real browser (it opens from the Scan button of the page header): a made-up certificate
-(tools/practice_registration.py) fills the EMPTY fields of a new car and marks them, a car that already has its values keeps every one of them (what differs
-is only named, and one button takes it over), a picture of something else changes nothing; the header buttons are round icons on a phone and carry their
-words on a tablet. Needs Chrome and Tesseract: skipped without them."""
+"""The scan window of the vehicle pass in a real browser (it opens from the Scan button of the page header; only the pass of a car has it - a new car
+asks for the basics only): a made-up certificate (tools/practice_registration.py) fills the EMPTY fields of a car that has just its basics and marks them,
+a car that already has its values keeps every one of them (what differs - the energy included - is only named, and one button takes it over), a picture
+of something else changes nothing; the header buttons are round icons on a phone and carry their words on a tablet. Needs Chrome and Tesseract: skipped
+without them."""
 
 import io
 import json
@@ -55,6 +56,32 @@ def card():
         yield b, base, slug, sample
 
 
+def _add_car(b, base, name, fuel):
+    """A car as the form for a new car makes it: the basics only (a name and the energy), everything else empty. Returns its slug."""
+    b.open(f"{base}/vehicles/new", 390, 1500, 1, settle=1.0)
+    b.run(
+        "(function(){var f=document.getElementById('vform');f.elements['name'].value="
+        + json.dumps(name)
+        + ";Array.prototype.forEach.call(f.elements['fuel_type'],function(r){r.checked=(r.value==="
+        + json.dumps(fuel)
+        + ");});f.requestSubmit();})()"
+    )
+    b.wait_for("/^\\/v\\/[^/]+$/.test(location.pathname)", seconds=20)  # (the page of the new car: /v/<its slug>)
+    return b.run("location.pathname.split('/')[2]")
+
+
+@pytest.fixture(scope="module")
+def basics_car(card):
+    b, base, _slug, _sample = card
+    return _add_car(b, base, "Scan car", "diesel")  # (the certificate of the sample says diesel, too)
+
+
+@pytest.fixture(scope="module")
+def petrol_car(card):
+    b, base, _slug, _sample = card
+    return _add_car(b, base, "Petrol car", "petrol")  # (the energy the person chose is not the one of the certificate)
+
+
 def _scan(b, data, name="certificate.jpg", mime="image/jpeg"):
     from cdp import upload_script
 
@@ -63,9 +90,9 @@ def _scan(b, data, name="certificate.jpg", mime="image/jpeg"):
     return json.loads(b.run(READ))
 
 
-def test_a_new_car_is_filled_in_marked_and_nothing_else_is_touched(card):
+def test_a_car_with_only_its_basics_is_filled_in_marked_and_nothing_else_is_touched(card, basics_car):
     b, base, _slug, sample = card
-    b.open(f"{base}/vehicles/new", 390, 1500, 1, settle=1.0)
+    b.open(f"{base}/v/{basics_car}/edit?mode=form", 390, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
     got = _scan(b, sample.data)
     for name, want in sample.truth.items():
@@ -78,9 +105,9 @@ def test_a_new_car_is_filled_in_marked_and_nothing_else_is_touched(card):
     )  # (the lone digit of the seats is the weakest field: empty is allowed, wrong is not)
     assert (
         got["values"]["fuel_type"] == "diesel" and got["values"]["fuel2_type"] == ""
-    )  # the preset petrol of a new car counts as empty until somebody chooses
-    assert got["values"]["name"] == "" and got["values"]["year"] == ""  # nothing the certificate does not say
-    assert len(got["marked"]) >= len(sample.truth) - 2  # every filled field (and the fuel tile) carries the mark
+    )  # what the person chose when adding the car (the certificate says the same: nothing to fill in, nothing to mark)
+    assert got["values"]["name"] == "Scan car" and got["values"]["year"] == ""  # nothing the certificate does not say
+    assert len(got["marked"]) >= len(sample.truth) - 3  # every filled field carries the mark (the energy was chosen already)
     assert "Identification" in got["opened"] and "Technical" in got["opened"]  # the groups with filled fields are open
     assert got["insp"] is not None and "06/2027" in got["insp"]["text"] and got["insp"]["value"] == "2027-06"
     assert got["tone"].split()[-1] in ("ok", "warn") and "Filled in from the certificate" in got["note"]
@@ -112,11 +139,25 @@ def test_a_car_with_values_keeps_every_one_and_the_certificate_only_names_what_d
     assert "vin" in after["marked"] and not after["apply"] and "taken over" in after["note"]
 
 
-def test_a_picture_of_something_else_changes_nothing(card):
+def test_an_energy_that_differs_from_the_certificate_is_named_and_one_button_takes_it_over(card, petrol_car):
+    b, base, _slug, sample = card
+    b.open(f"{base}/v/{petrol_car}/edit?mode=form", 390, 1500, 1, settle=1.0)
+    b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
+    got = _scan(b, sample.data)
+    assert got["values"]["fuel_type"] == "petrol"  # what the person chose is never replaced by itself ...
+    assert (
+        got["values"]["vin"] == sample.truth["vin"] and got["apply"] and "warn" in got["tone"]
+    )  # ... the empty fields are filled, the energy is named
+    b.run("document.querySelector('[data-reg-apply]').click()")  # one button takes the values of the certificate over
+    after = json.loads(b.run(READ))
+    assert after["values"]["fuel_type"] == "diesel" and after["values"]["fuel2_type"] == "" and not after["apply"]
+
+
+def test_a_picture_of_something_else_changes_nothing(card, basics_car):
     from PIL import Image, ImageDraw
 
     b, base, _slug, _sample = card
-    b.open(f"{base}/vehicles/new", 390, 1500, 1, settle=1.0)
+    b.open(f"{base}/v/{basics_car}/edit?mode=form", 390, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
     img = Image.new("RGB", (1600, 900), (225, 225, 225))
     ImageDraw.Draw(img).text((200, 400), "A letter from the garage, no certificate", fill=(20, 20, 20))

@@ -105,7 +105,7 @@
   </div>
   {% if fuel2 and second_stats and second_stats.fills %}
   <section class="card fuel-second">
-    <h2>{{ icon('plug' if fuel2 == 'electric' else 'gas-station') }} {{ _('fuel2.electric' if fuel2 == 'electric' else 'fuel_type.' ~ fuel2) }}</h2>
+    <h2>{{ icon('power-plug-battery' if fuel2 == 'electric' else 'gas-station') }} {{ _('fuel2.electric' if fuel2 == 'electric' else 'fuel_type.' ~ fuel2) }}</h2>
     <dl class="rec-facts">
       <div><dt>{{ _('fuel2.charges' if fuel2 == 'electric' else 'fuel2.fills') }}</dt><dd>{{ second_stats.fills }}</dd></div>
       {% if second_stats.avg_per_100 %}<div><dt>{{ _('fuel2.avg') }}</dt><dd>{{ fnum(units.c(second_stats.avg_per_100, unit2), 1) }} {{ units.consumption_unit(unit2) }}</dd></div>{% endif %}

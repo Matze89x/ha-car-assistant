@@ -9,7 +9,7 @@
   var root = document.querySelector('[data-regscan]'), form = document.getElementById('vform');
   if (!root || !form) return;
   var note = root.querySelector('[data-reg-note]'), apply = root.querySelector('[data-reg-apply]'), insp = root.querySelector('[data-reg-insp]');
-  var buttons = root.querySelectorAll('[data-reg-btn]'), pending = [], touched = {}, unsure = [], fresh = false;
+  var buttons = root.querySelectorAll('[data-reg-btn]'), pending = [], unsure = [], fresh = false;
 
   function t(k) { return root.getAttribute('data-t-' + k) || ''; }
   function field(name) { return form.elements[name] || null; }
@@ -38,11 +38,11 @@
 
   function norm(x) { return String(x == null ? '' : x).toUpperCase().replace(/[\s.\-]/g, ''); }
 
-  /* does the field have nothing of its own yet? The fuel type of a new car always has a choice - the preset one counts as empty until somebody chooses */
+  /* does the field have nothing of its own yet? (A group of radio buttons counts by the choice it has: the energy of a car is chosen when the car is added,
+     so a certificate that says another one only names it.) */
   function empty(name) {
     var el = field(name);
     if (!el) return false;
-    if (name === 'fuel_type') return root.getAttribute('data-new') === '1' && !touched.fuel_type;
     return String(el.value || '').trim() === '';
   }
 
@@ -79,8 +79,6 @@
     if (group) group.open = true; /* the group with the filled field opens: the person sees it */
     return true;
   }
-
-  document.addEventListener('change', function (e) { if (e.target && e.target.name === 'fuel_type') touched.fuel_type = true; });
 
   function offerInspection(month, text) { /* "2027-06": an appointment, when the car has none yet */
     if (!month || !insp) return text;
