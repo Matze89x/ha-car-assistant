@@ -18,8 +18,8 @@ SEARCH = {
 }
 
 
-def _providers(conn, vid: int) -> tuple[list[dict], str]:
-    rows, first = navproviders.options(conn, vid)
+def _providers(conn, vid: int, user_id: int | None = None) -> tuple[list[dict], str]:
+    rows, first = navproviders.options(conn, vid, user_id)  # the app of THIS person is chosen at first
     out = []
     for r in rows:
         if r["plugin"]:
@@ -45,7 +45,8 @@ def map_page(request: Request, vid: int):
         live = status.rows(conn, vid)
         place = status.location(live, t)
         tiles_on = status.map_tiles_enabled(conn)
-        providers, first = _providers(conn, vid)
+        me = auth_web._acting_user(request, conn)
+        providers, first = _providers(conn, vid, me["id"] if me else None)
         ctx = vehicle_ctx(conn, vehicle, "map")
     return render(
         request, "map_page.html", **ctx, place=place, map_tiles=tiles_on, providers=providers, provider_first=first, map_page=True

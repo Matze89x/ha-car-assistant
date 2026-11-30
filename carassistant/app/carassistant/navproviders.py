@@ -10,7 +10,7 @@ from __future__ import annotations
 import sqlite3
 from urllib.parse import quote
 
-from . import addons, config, db, pluginsvc
+from . import addons, config, db, pluginsvc, userprefs
 
 SETTING = "nav.provider"
 DEFAULT = "google"
@@ -51,6 +51,17 @@ def set_chosen(conn: sqlite3.Connection, key: str) -> None:
     db.set_setting(conn, SETTING, key if key in BY_KEY else None)
 
 
+def for_person(conn: sqlite3.Connection, user_id: int | None) -> str:
+    """The navigation service of one person: their own choice (Settings -> User), else the one of the whole app (Settings -> System), else Google Maps.
+    This is what the button *Start route* opens everywhere."""
+    own = userprefs.get(conn, user_id, "nav")
+    return own if own in BY_KEY else (chosen(conn) or DEFAULT)
+
+
+def name_of(key: str) -> str:
+    return BY_KEY[key][0] if key in BY_KEY else BY_KEY[DEFAULT][0]
+
+
 def plugins_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
     """The plugins of this car that can take a destination right now (installed, switched on, service running)."""
     out = []
@@ -68,12 +79,13 @@ def plugins_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
     return out
 
 
-def options(conn: sqlite3.Connection, vehicle_id: int) -> tuple[list[dict], str]:
-    """The list for the choice at the map - plugins of the car first, then the providers - and the key that is chosen at first."""
+def options(conn: sqlite3.Connection, vehicle_id: int, user_id: int | None = None) -> tuple[list[dict], str]:
+    """The list for the choice at the map - plugins of the car first, then the providers - and the key that is chosen at first (the person's own app)."""
     plugins = plugins_for(conn, vehicle_id)
     rows = [{"key": p["key"], "name": p["name"], "plugin": True} for p in plugins]
     rows += [{"key": k, "name": n, "plugin": False} for k, n, _t in PROVIDERS]
-    picked = chosen(conn)
+    own = userprefs.get(conn, user_id, "nav")
+    picked = own if own in BY_KEY else chosen(conn)
     first = picked or (plugins[0]["key"] if plugins else DEFAULT)
     return rows, first
 

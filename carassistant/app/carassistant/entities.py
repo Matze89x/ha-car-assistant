@@ -230,6 +230,8 @@ KINDS = ("inspection", "service", "insurance", "tax", "other")
 FUEL_TYPES = ("petrol", "diesel", "lpg", "cng", "hybrid", "electric")
 SECOND_FUELS = ("lpg", "cng")  # a bi-fuel car (petrol or diesel plus gas) has one of these as its second fuel
 DRIVETRAINS = ("fwd", "rwd", "awd")
+PLUGS_AC = ("type2", "type1", "nacs")  # the plug of the car for normal (AC) charging points
+PLUGS_DC = ("ccs", "chademo", "nacs")  # the plug of the car for fast (DC) charging points; NACS (Tesla) does both
 TRANSMISSIONS = ("manual", "automatic", "dct", "cvt")
 BODY_TYPES = ("sedan", "wagon", "hatchback", "suv", "coupe", "convertible", "van", "pickup")
 

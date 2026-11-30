@@ -114,6 +114,9 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_74.sql").read_text(
         encoding="utf-8"
     ),  # what a deleted car or person left behind (notification rows, per-car settings, unused logins), taken away once
+    (SCHEMA_DIR / "migrations_75.sql").read_text(
+        encoding="utf-8"
+    ),  # the plugs of an electric car (its passport): the charging search shows only the points that have one of them
 ]
 
 

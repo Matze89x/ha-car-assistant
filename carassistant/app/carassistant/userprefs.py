@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-KEYS = ("start_car", "haptics", "design", "page_size", "manual_view")
+KEYS = ("start_car", "haptics", "design", "page_size", "manual_view", "nav")  # nav: the navigation app of this person (navproviders.py)
 
 
 def get(conn: sqlite3.Connection, user_id: int | None, key: str) -> str | None:

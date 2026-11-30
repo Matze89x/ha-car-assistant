@@ -2,7 +2,7 @@
 
 🇬🇧 English · [🇩🇪 Deutsch](charge-providers.de.md)
 
-Electric cars find charging points around the car (or around you) on the **Charging** page of the vehicle: with the plugs and their power, sorted by distance or power, filtered by *at least 22 / 50 / 150 kW* and by plug (*CCS, Type 2, CHAdeMO, NACS*). Nothing is requested before you press search, and nothing is sent anywhere else than to the source you chose.
+Electric cars find charging points around the car (or around you) on the **Charging** page of the vehicle: with the plugs and their power, sorted by distance or power, filtered by *at least 22 / 50 / 150 kW*. The plugs are the car's: enter its **AC plug** and **fast-charging plug** (*Type 2, Type 1, NACS / CCS, CHAdeMO, NACS*) once in the vehicle passport (*Energy*) and the search shows only the points that have one of them - there is nothing to pick in the search (without an entry it shows every plug and says where to enter it). Nothing is requested before you press search, and nothing is sent anywhere else than to the source you chose.
 
 **What it cannot tell you: whether a point is free right now.** No open source delivers that reliably (Open Charge Map has crowd-sourced status, OpenStreetMap none; the live data the EU operators must publish goes to national access points in a format that differs from country to country). The page says so, and shows nothing it does not know.
 

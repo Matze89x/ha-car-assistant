@@ -139,8 +139,10 @@
 
   {% call fgroup('gas-station', 'c2', _('vd.group_energy'), '', keep_open, 'energy') %}
     <p class="hint wide">{{ icon('info', 14) }} {{ _('energy.hint') }}</p>
-    <label>{{ _('f.tank') }}<input form="vform" name="tank_l" inputmode="decimal" value="{{ form.get('tank_l') if form.get('tank_l') is not none else '' }}"></label>
-    <label>{{ _('f.battery_kwh') }}<input form="vform" name="battery_kwh" inputmode="decimal" value="{{ form.get('battery_kwh') if form.get('battery_kwh') is not none else '' }}"></label>
+    <label class="vf-tank">{{ _('f.tank') }}<input form="vform" name="tank_l" inputmode="decimal" value="{{ form.get('tank_l') if form.get('tank_l') is not none else '' }}"></label>
+    <label class="vf-battery">{{ _('f.battery_kwh') }}<input form="vform" name="battery_kwh" inputmode="decimal" value="{{ form.get('battery_kwh') if form.get('battery_kwh') is not none else '' }}"></label>
+    <label class="vf-plug">{{ _('f.plug_ac') }}<select form="vform" name="plug_ac"><option value="">–</option>{% for o in plugs_ac %}<option value="{{ o }}" {{ 'selected' if form.get('plug_ac') == o }}>{{ _('plug.' ~ o) }}</option>{% endfor %}</select></label>
+    <label class="vf-plug">{{ _('f.plug_dc') }}<select form="vform" name="plug_dc"><option value="">–</option>{% for o in plugs_dc %}<option value="{{ o }}" {{ 'selected' if form.get('plug_dc') == o }}>{{ _('plug.' ~ o) }}</option>{% endfor %}</select></label>
     <label class="wide">{{ _('f.battery') }}<input form="vform" name="battery" placeholder="AGM 70 Ah (10/2022)" maxlength="200" value="{{ form.get('battery') or '' }}"></label>
     <div class="tf-field wide"><span class="tf-l">{{ _('f.energy_mode') }}</span>
       <div class="season-pick">

@@ -2,7 +2,7 @@
 
 🇬🇧 [English](charge-providers.md) · 🇩🇪 Deutsch
 
-Elektroautos finden Ladesäulen rund ums Auto (oder um dich) auf der Seite **Laden** (Ladesäulensuche) des Fahrzeugs: mit Steckern und Leistung, sortiert nach Entfernung oder Leistung, gefiltert nach *mindestens 22 / 50 / 150 kW* und nach Stecker (*CCS, Typ 2, CHAdeMO, NACS*). Nichts wird abgefragt, bevor du auf Suchen drückst, und nichts geht woandershin als an die Quelle, die du gewählt hast.
+Elektroautos finden Ladesäulen rund ums Auto (oder um dich) auf der Seite **Laden** (Ladesäulensuche) des Fahrzeugs: mit Steckern und Leistung, sortiert nach Entfernung oder Leistung, gefiltert nach *mindestens 22 / 50 / 150 kW*. Die Stecker sind die des Autos: trag einmal im Fahrzeugpass (*Energie*) den **AC-Stecker** und den **Schnelllade-Stecker** ein (*Typ 2, Typ 1, NACS / CCS, CHAdeMO, NACS*), dann zeigt die Suche nur die Säulen, die einen davon haben - in der Suche gibt es nichts mehr zu wählen (ohne Eintrag zeigt sie jeden Stecker und sagt, wo man ihn einträgt). Nichts wird abgefragt, bevor du auf Suchen drückst, und nichts geht woandershin als an die Quelle, die du gewählt hast.
 
 **Was sie nicht sagen kann: ob ein Ladesäule gerade frei ist.** Keine offene Quelle liefert das verlässlich (Open Charge Map hat einen von Nutzern gepflegten Status, OpenStreetMap keinen; die Live-Daten, die die Betreiber in der EU veröffentlichen müssen, gehen an nationale Zugangspunkte, in einem Format, das von Land zu Land verschieden ist). Die Seite sagt das und zeigt nichts, was sie nicht weiß.
 

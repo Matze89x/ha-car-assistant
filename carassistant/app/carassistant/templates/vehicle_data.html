@@ -50,6 +50,7 @@
       {% if v.fuel2_type %}{{ row('gas-station', _('f.fuel2_type'), _('fuel_type.' ~ v.fuel2_type)) }}{% endif %}
       {% if v.fuel_type != 'electric' %}{{ row('gas-station', _('f.tank').split(' (')[0], (fnum(units.v(v.tank_l), 0) ~ ' ' ~ units.vol_unit()) if v.tank_l else None, True) }}{% endif %}
       {% if v.fuel_type in ('electric', 'hybrid') or v.battery_kwh %}{{ row('battery', _('f.battery_kwh').split(' (')[0], (fnum(v.battery_kwh, 1) ~ ' kWh') if v.battery_kwh else None, True) }}{% endif %}
+      {% if v.plug_ac or v.plug_dc %}{% set plug_list = ([v.plug_ac] + ([v.plug_dc] if v.plug_dc != v.plug_ac else []))|select|list %}{% set plug_txt %}{% for p in plug_list %}{{ _('plug.' ~ p) }}{{ ' · ' if not loop.last }}{% endfor %}{% endset %}{{ row('plug', _('vd.plugs'), plug_txt|trim, True) }}{% endif %}
       {{ row('lightning-bolt', _('f.battery_short'), v.battery) }}
       {{ rows_end() }}
     {% endset %}

@@ -14,7 +14,6 @@ import json
 import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
-from urllib.parse import quote
 
 from . import db, regional, units
 
@@ -235,7 +234,6 @@ def location(live: Live, t: Translator, now: datetime | None = None) -> dict | N
         )
     if updated:
         chips.append({"text": t("loc.last_signal", ago=ago(updated, t, now)), "tone": "", "kind": "signal"})
-    target = f"{lat:.6f},{lon:.6f}"
     return {
         "lat": f"{lat:.6f}",
         "lon": f"{lon:.6f}",
@@ -246,16 +244,7 @@ def location(live: Live, t: Translator, now: datetime | None = None) -> dict | N
             else (t("loc.driving") if ign else t("loc.last_known"))
         ),
         "chips": chips,
-        "links": [
-            {"key": "waze", "name": "Waze", "url": f"https://waze.com/ul?ll={quote(target, safe=',')}&navigate=yes"},
-            {
-                "key": "google",
-                "name": "Google Maps",
-                "url": f"https://www.google.com/maps/dir/?api=1&destination={quote(target, safe=',')}",
-            },
-            {"key": "apple", "name": "Apple Maps", "url": f"https://maps.apple.com/?daddr={quote(target, safe=',')}"},
-        ],
-    }
+    }  # (the way there is the button *Start route*: the link comes from navproviders.py, for the app of the person who looks)
 
 
 DOOR_ORDER = ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood")

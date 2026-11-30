@@ -433,13 +433,15 @@ def fetch_charge_provider(defn: dict, lat: float, lon: float, radius: float) -> 
     return out
 
 
-def filter_charge(stations: list[Station], min_kw: float = 0, plug: str = "") -> list[Station]:
-    """Only the points that have at least ``min_kw`` (a point whose power is not known does not count) and, when asked, a plug of that kind."""
+def filter_charge(stations: list[Station], min_kw: float = 0, plug: str | tuple[str, ...] = "") -> list[Station]:
+    """Only the points that have at least ``min_kw`` (a point whose power is not known does not count) and, when asked, a plug of that kind - one kind
+    or several (the plugs of the car: a point is good when it has ANY of them)."""
+    wanted = ({plug} if isinstance(plug, str) else set(plug or ())) - {""}  # nothing asked = every plug
     out = []
     for s in stations:
         if min_kw and (s.max_kw is None or s.max_kw < min_kw):
             continue
-        if plug and not any(p["type"] == plug for p in s.plugs):
+        if wanted and not any(p["type"] in wanted for p in s.plugs):
             continue
         out.append(s)
     return out
@@ -482,7 +484,7 @@ def default_charge_source(country: str = "") -> str:
 
 
 def nearby_charge(
-    lat: float, lon: float, radius: float, source: str, sort: str, min_kw: float = 0, plug: str = ""
+    lat: float, lon: float, radius: float, source: str, sort: str, min_kw: float = 0, plug: str | tuple[str, ...] = ""
 ) -> tuple[list[Station], str]:
     """``source``: ``osm`` | the id of a provider (chargeproviders.py). Returns (charging points, source_used)."""
     defn = chargeproviders.load().get(source)

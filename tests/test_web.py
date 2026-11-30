@@ -1380,7 +1380,15 @@ def test_the_station_list_shows_ten_then_more_and_marks_the_closed(client, monke
     ]
     monkeypatch.setattr(stations, "nearby", lambda *a, **k: (found, "tankerkoenig"))
     page = client.get(f"/v/{slug(vid)}/e/fuel?go=1&sort=price").text
-    assert page.count('<a class="stn') == 12 and 'class="stn-more"' in page and "2 more" in page  # ten, then the rest behind one click
+    assert (
+        page.count('<div class="stn "')
+        + page.count('<div class="stn"')
+        + page.count('<div class="stn best')
+        + page.count('<div class="stn closed')
+        == 12
+        and 'class="stn-more"' in page
+        and "2 more" in page
+    )  # ten, then the rest behind one click
     assert "stn closed" in page and "sort=distance" in page  # the closed one is dimmed; the switch between price and distance
     first_best = page.index("stn best")
     assert "Station 1" in page[first_best : first_best + 600]  # the cheapest OPEN station is the green one, not the closed one

@@ -103,9 +103,7 @@ def test_location_card_parked_and_links():
     assert card["title"].startswith("Your car has been parked here since ") and card["coords"] == "52.51628, 13.37770"
     assert [c["text"] for c in card["chips"]][1] == "Last signal 5 minutes ago"
     assert card["chips"][0]["text"].startswith("Parked since ") and card["chips"][0]["tone"] == "ok"
-    urls = {link["key"]: link["url"] for link in card["links"]}
-    assert urls["waze"] == "https://waze.com/ul?ll=52.516275,13.377704&navigate=yes"
-    assert urls["google"].endswith("destination=52.516275,13.377704") and "daddr=52.516275,13.377704" in urls["apple"]
+    assert "links" not in card  # the way there is the button Start route (navproviders.py builds its address for the app of the person)
     moving = status.location(live(position="52.5,13.4", ignition="on"), T, NOW)
     assert moving["title"] == "Your car is driving here" and len(moving["chips"]) == 1
     assert status.location(live(position="52.5,13.4"), T, NOW)["title"] == "Last known position"  # no ignition reading
@@ -138,7 +136,11 @@ def test_home_with_data_shows_plaques_and_location(client):
     html = client.get(f"/v/{slug(vid)}").text
     assert html.count("hb-item") >= 2 and "hero-row-top" in html and "Zündung" not in html  # English UI
     assert 'id="location"' in html and "52.51628, 13.37770" in html
-    assert 'rel="noopener noreferrer"' in html and "waze.com/ul?ll=52.516275,13.377704" in html
+    assert (
+        'rel="noopener noreferrer"' in html
+        and "google.com/maps/dir/?api=1&amp;destination=52.516275%2C13.377704" in html
+        and "Start route" in html
+    )  # one button: the app of the person (Google Maps until chosen)
     assert "<script>" not in html  # the CSP forbids inline scripts
 
 
@@ -149,7 +151,7 @@ def test_map_is_off_by_default_and_loads_nothing(client):
     response = client.get(f"/v/{slug(vid)}")
     html = response.text
     assert 'id="posmap"' not in html and "leaflet" not in html and "map.js" not in html
-    assert "loads nothing from the internet" in html and "waze.com" in html  # coordinates and links still work
+    assert "loads nothing from the internet" in html and "google.com/maps/dir" in html  # coordinates and the button Start route still work
     csp = response.headers["content-security-policy"]
     assert "openstreetmap" not in csp and "img-src 'self' data:;" in csp
     settings = client.get("/settings/system").text

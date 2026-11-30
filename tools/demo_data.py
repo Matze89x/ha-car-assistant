@@ -140,7 +140,7 @@ def create(conn: sqlite3.Connection, electric: bool = False) -> int:
         conn.execute(
             "UPDATE vehicles SET name = ?, model = ?, variant = ?, plate = ?, vin = ?, fuel_type = 'electric', tank_l = NULL, battery_kwh = 64, "
             "engine = ?, power_kw = 150, displacement_ccm = NULL, engine_code = NULL, gearbox_code = NULL, drivetrain = 'rwd', "
-            "transmission = 'automatic', body_type = 'hatchback', battery = ? WHERE id = ?",
+            "transmission = 'automatic', body_type = 'hatchback', plug_ac = 'type2', plug_dc = 'ccs', battery = ? WHERE id = ?",
             (
                 name,
                 "Voltra",

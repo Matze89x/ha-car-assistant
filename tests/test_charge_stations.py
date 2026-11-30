@@ -271,14 +271,57 @@ def test_the_charging_page_of_an_electric_car_searches_and_filters(client, monke
         and "Fuel stations nearby" not in page
         and "gas-station" not in page.split('id="stations"')[1][:600]
     )
-    found = client.get(f"{base}?go=1&lat=50.0&lon=8.0&sort=power&kw=50&plug=ccs").text
-    assert asked == [("osm", "power", 50, "ccs")]
+    client.post(
+        f"/v/{vid}/edit", data={"name": "Stromer", "fuel_type": "electric", "plug_dc": "ccs"}
+    )  # the plug is the car's: from its passport
+    found = client.get(f"{base}?go=1&lat=50.0&lon=8.0&sort=power&kw=50").text
+    assert asked == [("osm", "power", 50, ("ccs",))]
     assert "Town hall" in found and "Motorway" in found and "Market" not in found  # CCS only, at least 50 kW
     assert "CCS 150 kW ×2" in found and "Type 2 22 kW ×4" in found and "© OpenStreetMap contributors (ODbL)" in found
     assert "Free" not in found and "24/7" in found
-    assert "kw=50" in found and "plug=ccs" in found  # the filters stay in the links
+    assert "kw=50" in found and "plug=" not in found  # the power stays in the links; there is no plug to pick in the search
+    assert (
+        "Plugs of your car: CCS." in found and "/edit?mode=form&amp;open=energy" in found
+    )  # what the search uses, and the way to change it
     client.get(f"{base}?go=1&lat=50.0&lon=8.0&kw=7&plug=nope")  # not offered: ignored
-    assert asked[-1] == ("osm", "distance", 0, "")
+    assert asked[-1] == ("osm", "distance", 0, ("ccs",))
+
+
+def test_the_plugs_of_the_car_come_from_its_passport(client, monkeypatch):
+    vid = _ev(client)
+    base = f"/v/{slug(vid)}/e/fuel"
+    asked = []
+
+    def fake(lat, lon, radius, source, sort, min_kw=0, plug=""):
+        asked.append(plug)
+        return [], "osm"
+
+    monkeypatch.setattr(stations, "nearby_charge", fake)
+    page = client.get(f"{base}?go=1&lat=50.0&lon=8.0").text
+    assert asked == [()] and "plugs in the vehicle passport" in page  # not entered yet: every plug, and the way to enter it
+    form = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    assert 'name="plug_ac"' in form and 'name="plug_dc"' in form
+    assert (
+        'class="vf-tank"' in form and 'class="vf-battery"' in form and form.count('class="vf-plug"') == 2
+    )  # the fields the fuel type shows or hides
+    client.post(f"/v/{vid}/edit", data={"name": "Stromer", "fuel_type": "electric", "plug_ac": "type2", "plug_dc": "ccs"})
+    with db.tx() as conn:
+        car = conn.execute("SELECT plug_ac, plug_dc FROM vehicles WHERE id = ?", (vid,)).fetchone()
+    assert (car["plug_ac"], car["plug_dc"]) == ("type2", "ccs")
+    client.get(f"{base}?go=1&lat=50.0&lon=8.0")
+    assert asked[-1] == ("type2", "ccs") and "Type 2 · CCS" in client.get(f"/v/{slug(vid)}/edit").text  # the passport page shows them too
+    refused = client.post(f"/v/{vid}/edit", data={"name": "Stromer", "fuel_type": "electric", "plug_ac": "ccs"})  # CCS is no AC plug
+    assert refused.status_code == 400
+    with db.tx() as conn:
+        assert conn.execute("SELECT plug_ac FROM vehicles WHERE id = ?", (vid,)).fetchone()[0] == "type2"  # nothing was saved
+
+
+def test_a_filter_with_several_plugs_keeps_a_point_that_has_any_of_them():
+    pts = stations.normalize_overpass_charge(OSM, (50.0, 8.0))
+    assert [s.name for s in stations.filter_charge(pts, 0, ("type2", "ccs"))] == [
+        s.name for s in pts if any(p["type"] in ("type2", "ccs") for p in s.plugs)
+    ]
+    assert stations.filter_charge(pts, 0, ()) == pts and stations.filter_charge(pts, 0, "") == pts  # nothing asked = every plug
 
 
 def test_the_charging_sources_have_their_own_key_and_default(client):

@@ -309,6 +309,15 @@ def _place_with_names(conn, place: dict | None) -> dict | None:
     return place
 
 
+def _place_with_route(conn, place: dict | None, request: Request) -> dict | None:
+    """The position card with the address behind its button *Start route*: the navigation app of the person who looks (Settings -> User)."""
+    if place:
+        me = auth_web._acting_user(request, conn)
+        key = navproviders.for_person(conn, me["id"] if me else None)
+        place["route"] = navproviders.url(key, float(place["lat"]), float(place["lon"]), place.get("town") or "") or ""
+    return place
+
+
 def _period_label(key: str, group: str) -> str:
     """Short label of a period under a chart: ``18.11.`` / ``KW47`` / ``11/26``."""
     if group == "day":
@@ -748,6 +757,8 @@ def parse_vehicle(form: dict[str, str]) -> dict:
         ("drivetrain", entities.DRIVETRAINS, "f.drivetrain"),
         ("transmission", entities.TRANSMISSIONS, "f.transmission"),
         ("body_type", entities.BODY_TYPES, "f.body_type"),
+        ("plug_ac", entities.PLUGS_AC, "f.plug_ac"),
+        ("plug_dc", entities.PLUGS_DC, "f.plug_dc"),
     ):
         choice = (form.get(key) or "").strip()
         if choice and choice not in options:
@@ -869,6 +880,8 @@ def vehicle_form_page(request: Request, vehicle: sqlite3.Row | None, form: dict 
         drivetrains=entities.DRIVETRAINS,
         transmissions=entities.TRANSMISSIONS,
         body_types=entities.BODY_TYPES,
+        plugs_ac=entities.PLUGS_AC,
+        plugs_dc=entities.PLUGS_DC,
         tab="edit" if vehicle else None,
         v=vehicle,
         odometer=odometer,
@@ -1060,7 +1073,7 @@ def vehicle_overview(request: Request, vid: int):
             closure_open=len(vehicle_status.open_closures(live_rows)) + len(vehicle_status.car_messages(live_rows, t)),
             car_warnings=messages.annotate(conn, vid, vehicle_status.car_messages(live_rows, t), t, live_rows)[0],
             car_data=vehicle_status.car_data(live_rows, t, unit_for(vehicle["fuel_type"])),
-            place=_place_with_names(conn, vehicle_status.location(live_rows, t)),
+            place=_place_with_route(conn, _place_with_names(conn, vehicle_status.location(live_rows, t)), request),
             map_tiles=vehicle_status.map_tiles_enabled(conn),
             last_trip=last_trip,
             last_fuel=last_fuel,
@@ -2492,16 +2505,18 @@ def station_context(request: Request, vehicle: sqlite3.Row) -> dict:
     radius_km = radius
     country = ha.country() if ha.available() else ""
     results: list[stations.Station] = []
-    min_kw, plug = 0, ""
-    if electric:  # charging points: distance or power first, at least 22 / 50 / 150 kW, one kind of plug
+    min_kw, plugs = 0, ()
+    if electric:  # charging points: distance or power first, at least 22 / 50 / 150 kW; the plugs are the car's (its passport)
         sort = "power" if q.get("sort") == "power" else "distance"
         min_kw = int(q["kw"]) if q.get("kw") in ("22", "50", "150") else 0
-        plug = q.get("plug") if q.get("plug") in ("ccs", "type2", "chademo", "nacs", "type1") else ""
+        plugs = tuple(
+            dict.fromkeys(p for p in (vehicle["plug_ac"], vehicle["plug_dc"]) if p)
+        )  # the plugs of THIS car, from its passport: no question in the search
         source_list = stations.charge_sources(country)
         source = stations.default_charge_source(country)
         if searched and origin is not None and error is None:
             try:
-                results, source = stations.nearby_charge(origin[0], origin[1], radius_km, source, sort, min_kw, plug)
+                results, source = stations.nearby_charge(origin[0], origin[1], radius_km, source, sort, min_kw, plugs)
             except stations.StationsError as exc:
                 error = exc.args[0]
     else:
@@ -2514,11 +2529,12 @@ def station_context(request: Request, vehicle: sqlite3.Row) -> dict:
             except stations.StationsError as exc:
                 error = exc.args[0]
     with db.tx() as conn:
-        nav_key = navproviders.chosen(conn) or navproviders.DEFAULT
+        me = auth_web._acting_user(request, conn)
+        nav_key = navproviders.for_person(conn, me["id"] if me else None)  # the navigation app of THIS person (Settings -> User)
 
     def link(**change) -> str:
-        """The address of this search with something changed (the sort, the power, the plug): the same position stays."""
-        now = {"sort": sort, "kw": str(min_kw) if min_kw else "", "plug": plug}
+        """The address of this search with something changed (the sort, the power): the same position stays."""
+        now = {"sort": sort, "kw": str(min_kw) if min_kw else ""}
         now.update({k: ("" if v is None else str(v)) for k, v in change.items()})
         if where == "me":
             now.update({"lat": q.get("lat", ""), "lon": q.get("lon", "")})
@@ -2528,7 +2544,7 @@ def station_context(request: Request, vehicle: sqlite3.Row) -> dict:
         "car_pos": car_pos, "origin": origin, "where": where, "results": results, "error": error, "electric": electric, "fuel": fuel,
         "sort": sort, "radius": radius, "source": source, "searched": searched, "has_key": next((s["has_key"] for s in source_list if s["id"] == source), False),
         "sources": source_list, "info": next((s for s in source_list if s["id"] == source), source_list[0]),
-        "min_kw": min_kw, "plug": plug, "link": link, "nav": lambda r: navproviders.url(nav_key, r.lat, r.lon, r.name) or "",
+        "min_kw": min_kw, "plugs": plugs, "link": link, "nav": lambda r: navproviders.url(nav_key, r.lat, r.lon, r.name) or "",
     }  # fmt: skip
 
 
@@ -2647,6 +2663,8 @@ def _settings_section(request: Request, section: str):
         system_theme = themes.current(conn)
         start_car = userprefs.get(conn, me["id"], "start_car") if me else None
         my_design = userprefs.get(conn, me["id"], "design") if me else None
+        my_nav = userprefs.get(conn, me["id"], "nav") if me else None
+        nav_system = navproviders.name_of(navproviders.chosen(conn) or navproviders.DEFAULT)
         push_dev = push.devices(conn, me["id"]) if me else []
         mcp_state = mcp.state(conn) if section == "system" else None
         calfeed = (
@@ -2705,6 +2723,8 @@ def _settings_section(request: Request, section: str):
         acct_blocked=auth_web.blocked(),
         **design_ctx,
         my_design=my_design,
+        my_nav=my_nav or "",
+        nav_system_name=nav_system,
         picker_icons=icon_set.PICKER_ICONS,
         section_tabs=_settings_tabs(section),
         tab=None,
@@ -2941,21 +2961,34 @@ async def settings_app_update(request: Request):
 
 @app.post("/settings/prefs")
 async def settings_prefs(request: Request):
-    """The signed-in user's own preferences (start car)."""
+    """Everything that is only for the person who is signed in: the start car, the design and the touch feedback (only with a port), the size of the lists and the
+    navigation app. Without a sign-in (Home Assistant only) the size of the lists and the navigation are ONE setting for the whole system."""
     form = await form_dict(request)
+    size = lists.clean(form.get("page_size")) if "page_size" in form else None
+    nav = str(form.get("nav") or "")
     with db.tx() as conn:
         me = auth_web._acting_user(request, conn)
-        if me is None:
-            return go(request, "/settings/user", "acct.need_admin")
-        choice = str(form.get("start_car") or "")
-        valid = {str(r["id"]) for r in conn.execute("SELECT id FROM vehicles WHERE archived = 0")}
-        userprefs.put(conn, me["id"], "start_car", choice if choice in valid else None)
-        if (
-            ha.network_port()[1] is not None and "design" in form
-        ):  # design and touch feedback are personal only when people sign in over a port
-            design = str(form.get("design") or "")
-            userprefs.put(conn, me["id"], "design", design if design in themes.available() else None)
-            userprefs.put(conn, me["id"], "haptics", "1" if form.get("haptics") else "0")
+        if me is None:  # nobody to keep their own settings: the system's
+            if size is not None:
+                db.set_setting(conn, lists.SETTING, str(size))
+            if "nav" in form:
+                navproviders.set_chosen(conn, nav)
+        else:
+            if "start_car" in form:
+                choice = str(form.get("start_car") or "")
+                valid = {str(r["id"]) for r in conn.execute("SELECT id FROM vehicles WHERE archived = 0")}
+                userprefs.put(conn, me["id"], "start_car", choice if choice in valid else None)
+            if (
+                ha.network_port()[1] is not None and "design" in form
+            ):  # design and touch feedback are personal only when people sign in over a port
+                design = str(form.get("design") or "")
+                userprefs.put(conn, me["id"], "design", design if design in themes.available() else None)
+                userprefs.put(conn, me["id"], "haptics", "1" if form.get("haptics") else "0")
+            if size is not None:
+                userprefs.put(conn, me["id"], "page_size", str(size))
+            if "nav" in form:
+                userprefs.put(conn, me["id"], "nav", nav if nav in navproviders.BY_KEY else None)  # '' = like the system
+    config.forget_settings()
     if form.get("ajax"):
         return Response(status_code=204)
     return go(request, "/settings/user#prefs", "saved")

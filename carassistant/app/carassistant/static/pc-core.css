@@ -165,11 +165,7 @@ html[data-theme="light"][data-map="light"] .pos-map .leaflet-tile-pane, html[dat
 .pc-maptoggle a { font: 600 15px/30px system-ui, sans-serif; text-align: center; cursor: pointer; width: 30px; height: 30px; display: block; text-decoration: none; }
 .pos-pin span { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(180deg, rgba(var(--accent-rgb), .96), rgba(var(--accent-rgb), .78)); border: 2px solid var(--on-dark); color: var(--accent-text); box-shadow: 0 6px 16px rgba(0,0,0,.35), 0 0 0 7px rgba(var(--accent-rgb), .22); }
 .pos-pin span svg { width: 20px; height: 20px; fill: currentColor; }
-.nav-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.nav-btn { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; gap: 6px; min-height: 42px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line2); background: var(--glass2); color: var(--text); font: 600 12px 'Space Grotesk', system-ui, sans-serif; text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: background .15s ease; }
-.nav-btn:hover { text-decoration: none; }
-.nav-btn:active { background: rgba(var(--fg-rgb),.12); }
-.nav-btn .ico { color: var(--accent); }
+.pos-go { display: flex; justify-content: flex-end; margin-top: 12px; }  /* the button *Start route* of the position card: bottom right (the shared button, macro route_btn) */
 
 /* default car picture (a cut-out): soft contact shadow and a ground glow in the logo's colours (accent red -> status green) */
 .hero-car-wrap.default-car { margin-top: 4px; }
@@ -640,6 +636,12 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 .fgroup > summary > .ico { color: var(--dim); transition: transform .18s ease; flex-shrink: 0; }
 .fgroup[open] > summary > .ico { transform: rotate(180deg); }
 .fgroup > .grid { margin-top: 16px; }
+/* the energy group asks only for what the chosen fuel has: a tank for everything but an electric car, the battery for an electric car and a hybrid, the plugs for an electric car;
+   a field that stands alone takes the whole row (the radios of the fuel are in another group: the common parent is main) */
+main:has(input[name="fuel_type"][value="electric"]:checked) .vf-tank,
+main:not(:has(input[name="fuel_type"]:is([value="electric"], [value="hybrid"]):checked)) .vf-battery,
+main:not(:has(input[name="fuel_type"][value="electric"]:checked)) .vf-plug { display: none; }
+main:not(:has(input[name="fuel_type"][value="hybrid"]:checked)) :is(.vf-tank, .vf-battery) { grid-column: 1 / -1; }
 .vform { grid-template-columns: minmax(0, 1fr); }  /* one column that is never wider than the screen (a child with a long minimum - the step bar - used to widen it and the card was cut off at the edge) */
 .vform .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .vform .grid .wide { grid-column: 1 / -1; }
@@ -1271,7 +1273,7 @@ input[type=date], input[type=time] { height: 48px; }
 .stn-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; }
 
 /* minmax: a long name wraps instead of widening the card */
-.stn { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); color: var(--text); text-decoration: none; transition: background .18s, transform .12s; }
+.stn { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); color: var(--text); text-decoration: none; transition: background .18s, transform .12s; }
 .stn:has(> .stn-p) { grid-template-columns: 92px minmax(0, 1fr) auto; }  /* a row WITH a value column (the price, the power); without one (OpenStreetMap, no price source) the name takes the room - it was squeezed into the 92 px of a column that was not there */
 .stn:hover { text-decoration: none; background: rgba(var(--fg-rgb), .08); }
 .stn:active { transform: scale(.992); }
@@ -1285,10 +1287,13 @@ input[type=date], input[type=time] { height: 48px; }
 .stn-t b { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .stn-t small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stn-d { color: var(--text); font-size: 15px; font-weight: 600; white-space: nowrap; text-align: right; }
+.stn-foot { display: grid; justify-items: end; gap: 8px; }  /* wide: the distance with the button *Start route* under it, at the right edge */
+.stn .route-btn::after { content: ""; position: absolute; inset: 0; }  /* the whole row is the target of its button, as the whole row was a link before */
 @media (max-width: 520px) {
   .stn:has(> .stn-p) { grid-template-columns: 78px minmax(0, 1fr); }
   .stn:not(:has(> .stn-p)) { grid-template-columns: minmax(0, 1fr); }
-  .stn-d { grid-column: -2; text-align: left; color: var(--muted); font-size: 13px; font-weight: 500; }
+  .stn-foot { grid-column: -2; display: flex; align-items: center; justify-content: space-between; gap: 10px; }  /* a phone: the distance at the left, the button at the right, under the name */
+  .stn-d { text-align: left; color: var(--muted); font-size: 13px; font-weight: 500; }
   .stn-p b { font-size: 20px; }
 }
 .seg-tabs a.off { opacity: .5; pointer-events: none; }
@@ -3269,7 +3274,7 @@ html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head
 .sub-card > .hint:first-of-type { margin-top: 0; }
 .nm-tabs { margin: 0 0 2px; }  /* one tab per car (it scrolls sideways when there are many, the edge with more behind it fades: app.js) */
 .nm-tabs a > span { max-width: 16em; overflow: hidden; text-overflow: ellipsis; }  /* a long car name does not push the other tabs away */
-.sub-card .nm-new-hint, .sub-card .nm-gen-hint { margin: 0 0 6px; }
+.sub-card :is(.nm-later, .nm-new-hint, .nm-gen-hint) { margin: 0 0 6px; }  /* the first line of EVERY panel starts at the same height under the tab bar: the car panels had the 6 px of a hint above it, the last tab none - the content jumped 4 px up when paging through the tabs */
 .push-box [hidden] { display: none !important; }  /* the buttons carry their own display: without this the script's hidden did nothing and a switch that cannot work stayed on the page */
 .nm-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .nm-actions form { margin: 0; }
@@ -3574,17 +3579,11 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .pos-id { min-width: 0; }
 .pos-head .pos-place { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
 .pos-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
-.pos-head .nav-btns { flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin: 0; }
-.pos-head .nav-btn { flex: 0 0 auto; min-height: 30px; padding: 0 10px; font-size: 12px; }
 
 .pos-off { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 .pos-map { margin-top: 8px; height: 160px; }
 .pos-head { flex-wrap: wrap; row-gap: 8px; }
 .pos-head .pos-id { flex: 1 1 9em; }
-.pos-head .nav-btns { flex: 1 1 auto; }
-@media (max-width: 520px) {
-  .pos-head .nav-btn { flex: 1 1 0; justify-content: center; }
-}
 
 /* ONE widget look: icon + title on the left, a small note (last signal) or the arrow on the right, then the figure, then at most one line of text */
 .wd-meta-r { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
@@ -3602,10 +3601,8 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
   .wd-v { font-size: 24px; }
 }
 
-/* location widget: place and description on top, map, and the three navigation links in one compact row at the bottom */
-.wd .nav-btns { flex-wrap: nowrap; margin: 8px 0 0; container: navbtns / inline-size; }
-.wd .nav-btn { flex: 1 1 0; min-width: 0; min-height: 34px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
-@container navbtns (max-width: 320px) { .wd .nav-btn .ico { display: none; } .wd .nav-btn { padding: 0 3px; font-size: 11px; } }  /* three words in a row on the smallest phones: without the little symbols and with a little less air they fit - also when the web font has not arrived yet and a wider stand-in font is drawn */
+/* location widget: place and description on top, the map, and the button *Start route* at the bottom right */
+.wd .pos-go { margin: 8px 0 0; }
 .wd-li, .pos-head { align-items: center; }
 
 /* the name: "Assistant" is in the main colour of the design (the slogan stays green) - side bar, About and login alike */
