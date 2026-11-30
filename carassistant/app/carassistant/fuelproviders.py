@@ -208,5 +208,11 @@ def parse(defn: dict, payload, fuel: str = "") -> list[dict]:
     return out
 
 
+def has_prices(defn: dict) -> bool:
+    """Does this source give prices? Either a field for each fuel (``prices``, an answer with every fuel in it) or ONE price field for the fuel that was asked for
+    (``price`` with ``fuel_codes``, like the Austrian service). The pages show a price column, the open sign and the price order only for such a source."""
+    return bool(defn["prices"] or defn["price"])
+
+
 def key_of(provider_id: str) -> str:
     return (config.stored_setting(f"int.fuelkey.{provider_id}") or "").strip()

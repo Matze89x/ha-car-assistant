@@ -110,6 +110,54 @@ def test_a_service_asked_for_one_fuel_at_a_time_gets_the_code_and_the_price_of_t
     assert stations.fetch_provider(d, 48.2, 16.4, 5, "lpg") == []  # a fuel the service does not have
 
 
+def test_a_service_with_ONE_price_field_is_a_price_source_too(env):
+    """The Austrian service answers for the fuel that was asked for (``price`` + ``fuel_codes``), the French one has a field for every fuel (``prices``): both
+    give prices. The pages decide on this flag whether they show a price column, the open sign and the order by price - the Austrian one was taken for a
+    source WITHOUT prices, so E-Control users never saw a price."""
+    loaded = fuelproviders.load()
+    assert loaded["at"]["prices"] == {} and loaded["at"]["price"]  # one field, no map: the case that was missed
+    assert fuelproviders.has_prices(loaded["at"]) and fuelproviders.has_prices(loaded["fr"])
+    flags = {s["id"]: s["prices"] for s in stations.sources("AT")}
+    assert flags["at"] is True and flags["fr"] is True and flags["osm"] is False
+    for defn in loaded.values():
+        assert fuelproviders.has_prices(defn) == bool(defn["prices"] or defn["price"])
+
+
+def test_the_fuel_page_shows_the_prices_of_a_service_with_one_price_field(client, monkeypatch):
+    from tests.test_web import create_vehicle, slug
+
+    vid = create_vehicle(client, "Diesel Price Car")
+    base = f"/v/{slug(vid)}/e/fuel"
+    client.post("/settings/fuel-defaults", data={"source": "at", "back": base})
+
+    def fake(defn, lat, lon, radius, fuel):  # what the service answers, as stations (one has no price for the fuel)
+        return [
+            stations.Station("Cheap", "", "Weg 1, 1010 Wien", lat, lon, 1.0, price=1.924, is_open=True),
+            stations.Station("Dear", "", "Weg 2, 1010 Wien", lat, lon, 0.5, price=1.956, is_open=True),
+            stations.Station("None", "", "Weg 3, 1010 Wien", lat, lon, 2.0, price=None, is_open=True),
+        ]
+
+    monkeypatch.setattr(stations, "fetch_provider", fake)
+    page = client.get(f"{base}?go=1&lat=48.1&lon=16.3&sort=price").text
+    assert (
+        page.count('class="stn-p"') == 3 and "1.92<sup>4</sup>" in page and "<b>–</b>" in page
+    )  # a price column on every row, a dash where there is no price
+    assert page.count('class="stn best"') == 1 and page.index("Cheap") < page.index("Dear") < page.index(
+        "None"
+    )  # the cheapest marked, no price last
+    assert "No price data available" not in page
+
+
+def test_a_station_list_from_a_source_without_prices_has_no_price_column(client, monkeypatch):
+    from tests.test_web import create_vehicle, slug
+
+    vid = create_vehicle(client, "No Price Car")
+    base = f"/v/{slug(vid)}/e/fuel"
+    monkeypatch.setattr(stations, "fetch_osm", lambda lat, lon, radius: [stations.Station("A", "", "Weg 1", lat, lon, 1.0)])
+    page = client.get(f"{base}?go=1&lat=48.1&lon=16.3").text
+    assert 'class="stn"' in page and 'class="stn-p"' not in page and "No price data available" in page
+
+
 def test_fuel_settings_live_on_the_fuel_page_and_keys_work_from_there(client):
     from tests.test_web import create_vehicle, slug
 

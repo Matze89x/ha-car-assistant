@@ -15,7 +15,7 @@ Das Beispiel steht in der [englischen Fassung](fuel-providers.md). Die Felder:
 - `key`: `{"param": "apikey", "url": "https://wo-man-einen-bekommt"}` oder `{"header": "X-Key", ...}`. Die Person trägt einen eigenen Key unter *System* ein (es gibt keinen eingebauten); ohne ihn wird nichts angefragt.
 - `items`: wo die Liste der Tankstellen in der Antwort steht (Punkt-Pfad, leer = die Antwort selbst). `fields`: Punkt-Pfade (`geom.lat`) oder Vorlagen mit Feldern in Klammern (`{street} {number}`) für `lat`, `lon`, `name`, `brand`, `address`, `open` (true/false).
 - `fuel_codes` und `price`, für einen Dienst, der je Kraftstoff abgefragt wird (Österreich): `fuel_codes` gibt den Wert von `{fuel}` je Kraftstoff, `price` das Feld des Preises in der Antwort.
-- `prices`: welches Feld den Preis von `e5`, `e10`, `diesel` enthält. `price_scale` multipliziert Preise (Standard 1). `max_radius_km` (1–100).
+- `prices`: welches Feld den Preis von `e5`, `e10`, `diesel` enthält. `price_scale` multipliziert Preise (Standard 1). `max_radius_km` (1–100). Eine Datei mit `prices` **oder** `price` ist eine Preisquelle: die Listen zeigen eine Preisspalte, das Offen-Zeichen und markieren die günstigste; eine Datei mit keinem von beiden listet nur Tankstellen (wie OpenStreetMap).
 
 Die Antwort eines Anbieters wird fünf Minuten je Gebiet behalten. Bitte beachte die Bedingungen des Dienstes, auf den du eine Datei richtest.
 

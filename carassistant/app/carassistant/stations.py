@@ -253,7 +253,7 @@ def sources(country: str = "") -> list[dict]:
     ]  # fmt: skip
     for d in fuelproviders.load().values():
         out.append(
-            {"id": d["id"], "name": d["name"], "prices": bool(d["prices"]), "needs_key": bool(d["key"]), "has_key": bool(d["key"] and fuelproviders.key_of(d["id"])) or not d["key"],
+            {"id": d["id"], "name": d["name"], "prices": fuelproviders.has_prices(d), "needs_key": bool(d["key"]), "has_key": bool(d["key"] and fuelproviders.key_of(d["id"])) or not d["key"],
              "attribution": d["attribution"], "countries": d["countries"], "key_url": (d["key"] or {}).get("url", ""), "source": d["source"], "license": d["license"]}
         )  # fmt: skip
     return sorted(out, key=lambda s: (bool(country) and country.upper() not in s["countries"], s["id"] == "osm", s["name"]))
@@ -291,7 +291,7 @@ def nearby(lat: float, lon: float, radius: float, fuel: str, source: str, sort: 
     defn = fuelproviders.load().get(source)
     if defn is not None:
         found = fetch_provider(defn, lat, lon, radius, fuel)
-        return sort_stations(found, sort if defn["prices"] else "distance"), source
+        return sort_stations(found, sort if fuelproviders.has_prices(defn) else "distance"), source
     return sort_stations(fetch_osm(lat, lon, radius), "distance"), "osm"
 
 
