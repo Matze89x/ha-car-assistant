@@ -57,7 +57,7 @@ def test_the_personal_settings_are_one_window(client):
     card = page[page.index('id="prefs"') : page.index('id="webapp"')]
     for field in ('name="start_car"', 'name="page_size"', 'name="nav"'):
         assert field in card
-    assert "Route starten" not in card and "Start route with" in card and "Like the system (Google Maps)" in card
+    assert "Route starten" not in card and "Start route with" in card and "System (Google Maps)" in card
 
 
 def test_station_rows_have_the_button_and_open_the_app_of_the_person(client, monkeypatch):
