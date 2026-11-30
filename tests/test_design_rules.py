@@ -559,3 +559,19 @@ def test_form_bars_and_panels_stay_inside_their_card():
     assert ".form-bar .ghost-btn { width: auto; }" in css
     assert ".fs-panel { display: grid; grid-template-columns: minmax(0, 1fr);" in css
     assert "@container addform (max-width: 290px)" in css  # on the narrowest phone Cancel keeps only its cross
+
+
+def test_every_button_recipe_has_the_card_colour_under_its_gradient():
+    """The glass of a button is a gradient of the text colour at a low strength. On its own it is see-through: the same button looked darker (and a little purple) in the
+    page header than on a card, and lighter in a tab bar. With a layer of the card colour UNDER the gradient (a second gradient of one colour - not a background colour: the design check reads that as a box
+    with a background) every button looks the same on every surface (app.css, pc-core.css and the plugin kit)."""
+    import re
+    from pathlib import Path
+
+    static = Path(__file__).resolve().parents[1] / "carassistant/app/carassistant/static"
+    recipe = re.compile(
+        r"linear-gradient\(180deg,\s*rgba\(var\(--fg-rgb\),\s*\.(?:11|16)\)(?:\s*0%)?,\s*rgba\(var\(--fg-rgb\),\s*\.(?:05|08)\)(?:\s*100%)?\)(?!\s*,\s*linear-gradient\(var\(--card)"
+    )
+    for name in ("app.css", "pc-core.css", "frame-kit.css"):
+        found = recipe.findall((static / name).read_text(encoding="utf-8"))
+        assert not found, f"{name}: a button gradient without the card colour under it: {found[:2]}"

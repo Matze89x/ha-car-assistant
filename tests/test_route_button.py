@@ -96,3 +96,12 @@ def test_the_search_place_tabs_stand_in_grey_until_one_is_chosen(client, monkeyp
     assert '<nav class="seg-tabs idle"' in before  # nothing chosen: both tabs grey, none green
     after = client.get(f"/v/{slug(vid)}/e/fuel?go=1&sort=price&lat=52.5&lon=13.4").text
     assert '<nav class="seg-tabs idle"' not in after and 'class="on"' in after  # a search was made: the chosen tab is lit
+
+
+def test_the_sort_of_the_fuel_search_has_a_word_next_to_every_symbol(client, monkeypatch):
+    vid = create_vehicle(client, "Pump Car")
+    found = [stations.Station("Station A", "", "Main St. 1, 12345 Town", 52.5, 13.4, 1.0, 1.8, True)]
+    monkeypatch.setattr(stations, "nearby", lambda *a, **k: (found, "tankerkoenig"))
+    page = client.get(f"/v/{slug(vid)}/e/fuel?go=1&sort=price&lat=52.5&lon=13.4").text
+    assert '<nav class="seg-tabs sort"' in page and "<span>Price</span>" in page and "<span>Distance</span>" in page
+    assert "seg-icons" not in page  # the round switch with symbols only is not used by the app any more

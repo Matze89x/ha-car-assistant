@@ -279,6 +279,12 @@ def test_the_charging_page_of_an_electric_car_searches_and_filters(client, monke
     assert "Town hall" in found and "Motorway" in found and "Market" not in found  # CCS only, at least 50 kW
     assert "CCS 150 kW ×2" in found and "Type 2 22 kW ×4" in found and "© OpenStreetMap contributors (ODbL)" in found
     assert "Free" not in found and "24/7" in found
+    assert (
+        '<nav class="seg-tabs sort"' in found
+        and "<span>Distance</span>" in found
+        and "<span>Power</span>" in found
+        and "seg-icons" not in found
+    )  # the sort: a symbol AND a word
     assert "kw=50" in found and "plug=" not in found  # the power stays in the links; there is no plug to pick in the search
     assert (
         "Plugs of your car: CCS." in found and "/edit?mode=form&amp;open=energy" in found

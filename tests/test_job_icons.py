@@ -119,3 +119,7 @@ def test_a_job_is_saved_and_edited_inside_the_home_assistant_panel_too(client):
     assert changed.status_code == 303 and changed.headers["location"].startswith("/api/hassio_ingress/tok/v/")
     with db.tx() as conn:
         assert conn.execute("SELECT title FROM tasks WHERE id = ?", (job["id"],)).fetchone()["title"] == "Roof box"
+
+
+def test_the_gear_is_the_same_two_gears_for_every_name():
+    assert icons.ICONS["cog"] == icons.ICONS["cogs"] == icons.ICONS["settings"]  # one drawing everywhere

@@ -546,10 +546,10 @@ details.add-card[open] > summary { margin-bottom: 14px; }
 .sp input:focus-visible + span { outline: 2px solid var(--strong); outline-offset: 2px; }
 
 /* ===== ONE icon button (circle): back, switch vehicle, delete, widget grip/eye, dialog close - sizes via modifiers ===== */
-.icon-btn, .back-btn, .cur-switch, .round-del, .wd-eye, .wd-grip, .wd-edit-btn, .vsw-x { display: inline-grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 999px; border: 1px solid var(--btn-edge); background: linear-gradient(180deg, rgba(var(--fg-rgb),.11) 0%, rgba(var(--fg-rgb),.05) 100%); box-shadow: 0 1px 0 var(--btn-hi) inset; color: var(--text); cursor: pointer; text-decoration: none; }
+.icon-btn, .back-btn, .cur-switch, .round-del, .wd-eye, .wd-grip, .wd-edit-btn, .vsw-x { display: inline-grid; place-items: center; flex: 0 0 auto; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 999px; border: 1px solid var(--btn-edge); background: linear-gradient(180deg, rgba(var(--fg-rgb),.11) 0%, rgba(var(--fg-rgb),.05) 100%), linear-gradient(var(--card), var(--card)); box-shadow: 0 1px 0 var(--btn-hi) inset; color: var(--text); cursor: pointer; text-decoration: none; }
 
 /* the same glass as every button */
-.icon-btn:hover, .back-btn:hover, .cur-switch:hover, .vsw-x:hover, .wd-eye:hover, .wd-grip:hover, .wd-edit-btn:hover { background: linear-gradient(180deg, rgba(var(--fg-rgb),.16) 0%, rgba(var(--fg-rgb),.08) 100%); border-color: rgba(var(--fg-rgb),.22); text-decoration: none; }
+.icon-btn:hover, .back-btn:hover, .cur-switch:hover, .vsw-x:hover, .wd-eye:hover, .wd-grip:hover, .wd-edit-btn:hover { background: linear-gradient(180deg, rgba(var(--fg-rgb),.16) 0%, rgba(var(--fg-rgb),.08) 100%), linear-gradient(var(--card), var(--card)); border-color: rgba(var(--fg-rgb),.22); text-decoration: none; }
 .round-del { width: 36px; height: 36px; color: var(--dim); }
 .round-del:hover { color: var(--strong); background: rgba(var(--accent-rgb), .35); border-color: rgba(var(--accent-rgb), .6); }
 .wd-eye, .wd-grip, .wd-edit-btn { width: 34px; height: 34px; background: rgba(var(--panel-deep-rgb),.85); }
@@ -617,15 +617,17 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 .seg-tabs.more-l { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 30px), transparent); }
 .seg-tabs.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
 @media (max-width: 430px) { .rp-bar .seg-tabs a .ico { display: none; } }  /* three words next to a number field: without the symbols they fit */
-.seg-tabs a { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: var(--r-m); color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; text-decoration: none; }
+.seg-tabs a { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: var(--r-m); color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; text-decoration: none; transition: background-color .14s ease, color .14s ease; }
 .seg-tabs a:hover { color: var(--strong); text-decoration: none; }
+@media (hover: hover) { .seg-tabs:not(.idle) a:where(:not(.on):not(.off)):hover { background-color: rgba(var(--fg-rgb), .07); } }  /* a tab that is not chosen gets a faint tint under the mouse: lighter in the dark design, darker in the light one (the colour of the text at a low strength) */
 @media (max-width: 560px) {  /* three or more tabs with a symbol: only the open one names itself, the others are their symbol (the name stays for a screen reader and as the tip) */
   .seg-tabs.fold a:not(.on) { flex: 0 0 auto; padding: 0 11px; }
   .seg-tabs.fold a:not(.on) > span { display: none; }  /* (the name stays in aria-label and title) */
   .seg-tabs.fold a.on { padding: 0 12px; }
 }
 .seg-tabs a.on { background: rgba(var(--ok-rgb), .18); color: var(--ok); box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), .4); }
-.seg-tabs.idle a { background: var(--card2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line2); }  /* nothing chosen yet (the search place of the station search): every tab is a flat grey surface like a field, with a fine edge - a bar with nothing in it looks unfinished */
+.seg-tabs.idle a { border: 1px solid var(--btn-edge); background: linear-gradient(180deg, rgba(var(--fg-rgb), .11) 0%, rgba(var(--fg-rgb), .05) 100%), linear-gradient(var(--card), var(--card)); box-shadow: 0 1px 0 var(--btn-hi) inset; color: var(--text); }  /* nothing chosen yet (the search place of the station search): every tab looks like a light button (the recipe of .button) in the size of a tab - a bar with nothing in it looks unfinished */
+.seg-tabs.idle a:hover { background: linear-gradient(180deg, rgba(var(--fg-rgb), .16) 0%, rgba(var(--fg-rgb), .08) 100%), linear-gradient(var(--card), var(--card)); border-color: rgba(var(--fg-rgb), .34); }
 
 /* ===== Vehicle form: icon cards, fuel tiles, optional groups collapsed ===== */
 .vform { display: grid; gap: var(--sp-col); }
@@ -1815,10 +1817,10 @@ details.eq[open] > summary > .ico:last-child { transform: rotate(180deg); }
 .eq-tx { flex: 1; min-width: 0; line-height: 1.3; }
 li.miss .eq-tx { color: var(--muted); }
 .eq-pr-tag { color: var(--muted); border-radius: 999px; border: 1px solid var(--glass-b); }
-.eq-i { display: inline-grid; place-items: center; padding: 0; border-radius: 999px; cursor: pointer; border: 1px solid var(--btn-edge); background: linear-gradient(180deg, rgba(var(--fg-rgb), .11) 0%, rgba(var(--fg-rgb), .05) 100%); box-shadow: 0 1px 0 var(--btn-hi) inset; color: var(--text); }
+.eq-i { display: inline-grid; place-items: center; padding: 0; border-radius: 999px; cursor: pointer; border: 1px solid var(--btn-edge); background: linear-gradient(180deg, rgba(var(--fg-rgb), .11) 0%, rgba(var(--fg-rgb), .05) 100%), linear-gradient(var(--card), var(--card)); box-shadow: 0 1px 0 var(--btn-hi) inset; color: var(--text); }
 
 /* a small icon button always shows its outline, not only when hovered */
-.eq-i:hover { background: linear-gradient(180deg, rgba(var(--fg-rgb), .16) 0%, rgba(var(--fg-rgb), .08) 100%); border-color: rgba(var(--fg-rgb), .34); color: var(--text); }
+.eq-i:hover { background: linear-gradient(180deg, rgba(var(--fg-rgb), .16) 0%, rgba(var(--fg-rgb), .08) 100%), linear-gradient(var(--card), var(--card)); border-color: rgba(var(--fg-rgb), .34); color: var(--text); }
 .eq-edit { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); }
 .eq-edit[hidden] { display: none; }
 .eq-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -3711,13 +3713,14 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .stn-more > summary::-webkit-details-marker, .stn-more[open] > summary { display: none; }
 .stn-more .stn-list { margin-top: 0; }
 
-/* the second tab bar: round, symbols only, two or three options (price | distance ...) - next to .seg-tabs the only one */
-.seg-icons { flex: 0 0 auto; display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .06); }
-
-/* price | distance: one small round switch with two symbols */
-.seg-icons a { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; color: var(--muted); text-decoration: none; transition: background .18s, color .18s; }
-.seg-icons a:hover { color: var(--text); text-decoration: none; }
-.seg-icons a.on { background: rgba(var(--ok-rgb), .18); color: var(--ok); box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), .4); }
+/* the sort of the station search (price | distance | power): the tab bar with a symbol AND a word, small, at the right of the card head; on a phone it takes a row of its own */
+.card-head:has(> .seg-tabs.sort) { flex-wrap: wrap; }
+.stn-card .card-head > .seg-tabs.sort { flex: 0 0 auto; margin-left: auto; }
+.seg-tabs.sort a { flex: 0 0 auto; min-height: 34px; padding: 0 12px; font-size: 13px; }
+@media (max-width: 520px) {
+  .stn-card .card-head > .seg-tabs.sort { flex: 1 0 100%; margin-top: 4px; }
+  .seg-tabs.sort a { flex: 1 1 0; }
+}
 .page-head h2 { font-weight: 700; letter-spacing: -.025em; line-height: 1.1; gap: 10px; }
 
 /* the title of the More list (an h2 so a page has one h1) looks exactly like an h1 */
