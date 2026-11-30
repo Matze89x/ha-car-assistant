@@ -2,14 +2,12 @@ import re
 
 from tests.test_web import create_vehicle, slug
 
-from carassistant import icons, integrations, modules, navigation
+from carassistant import icons, modules, navigation
 
 
-def test_every_module_and_integration_has_an_icon():
+def test_every_module_has_an_icon():
     for m in modules.MODULES:
         assert icons.MODULE_ICON.get(m.key) in icons.ICONS, m.key
-    for i in integrations.INTEGRATIONS:
-        assert icons.INTEGRATION_ICON.get(i.key) in icons.ICONS, i.key
     assert icons.DEFAULT_ICON in icons.ICONS and icons.PICKER_ICONS
 
 
@@ -65,7 +63,7 @@ def test_order_is_configurable_first_four_are_the_bar(client):
 
 def test_disabled_module_leaves_the_bar(client):
     vid = create_vehicle(client)
-    client.post("/integrations/module/trips", data={"enabled": "0"})
+    client.post(f"/v/{slug(vid)}/modules/trips", data={"enabled": "0"})
     html = client.get(f"/v/{slug(vid)}").text
     bar = html.split('id="tabbar"')[1].split("</nav>")[0]
     assert f"/v/{slug(vid)}/e/trips" not in bar

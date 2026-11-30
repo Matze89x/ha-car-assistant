@@ -1,6 +1,6 @@
-"""UI modules: every feature block of the front end can be switched on or off (like integrations in Home Assistant).
+"""UI modules: every feature block of the front end can be switched on or off - PER CAR (the page *Integrations* of a car).
 
-Core modules (overview, vehicle settings) are always on. The disabled set is stored in the ``settings`` table;
+Core modules (overview, vehicle settings) are always on. The disabled set of a car is stored in the ``settings`` table (``modules.off.<car>``);
 the data of a disabled module is kept and reappears when the module is enabled again.
 """
 
@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from . import db
 
-SETTING = "modules.disabled"
+SETTING = "modules.disabled"  # the OLD list "switched off for all cars" (0.6.1 and before): ``fold_system_level`` moves it into the cars and removes it
 
 
 @dataclass(frozen=True)
@@ -220,33 +220,34 @@ def _follow(off: set[str]) -> set[str]:
 
 
 def disabled(conn: sqlite3.Connection, vehicle_id: int | None = None) -> set[str]:
-    """Switched off everywhere (system level) plus, with a vehicle, what that vehicle hides."""
-    raw = db.get_setting(conn, SETTING, "") or ""
-    system = _follow(
-        {k for k in raw.split(",") if k in BY_KEY and not BY_KEY[k].core}
-    )  # (each level is read as a whole before the two are put together)
-    return _follow(system | vehicle_off(conn, vehicle_id))
+    """What the car hides (nothing without a car: a function belongs to a car)."""
+    return vehicle_off(conn, vehicle_id)
 
 
 def is_enabled(conn: sqlite3.Connection, key: str, vehicle_id: int | None = None) -> bool:
     return key not in disabled(conn, vehicle_id)
 
 
-def set_enabled(conn: sqlite3.Connection, key: str, enabled: bool) -> None:
-    module = BY_KEY.get(key)
-    if module is None or module.core:
-        raise KeyError(key)
-    off = disabled(conn)
-    for member in _members(key):  # (a function of a group is switched with the whole group)
-        off.discard(member) if enabled else off.add(member)
-    db.set_setting(conn, SETTING, ",".join(sorted(_follow(off))))
+def on_for_some_car(conn: sqlite3.Connection, key: str) -> bool:
+    """Does at least one car (not archived) have the function ``key`` on? (What is offered for all cars - a calendar to subscribe to - exists only then.)"""
+    return any(is_enabled(conn, key, row["id"]) for row in conn.execute("SELECT id FROM vehicles WHERE archived = 0"))
 
 
-def set_group_enabled(conn: sqlite3.Connection, name: str, enabled: bool) -> None:
-    """All the functions of a group with ONE switch (the Workshop) on or off everywhere."""
-    if name not in GROUP_SWITCH:
-        raise KeyError(name)
-    set_enabled(conn, bundle_modules(name)[0], enabled)
+def fold_system_level(conn: sqlite3.Connection) -> None:
+    """Up to 0.6.1 a function could also be switched off for ALL cars at once (a page of its own). That page is gone: every car has its own list. What was
+    switched off for all cars is switched off in every car - nothing a person sees changes - and the old list is removed. Safe to run again (nothing left to
+    move); a car made later starts with everything on, like every car of the guide."""
+    raw = db.get_setting(conn, SETTING, "") or ""
+    if not raw:
+        return
+    system = _follow({k for k in raw.split(",") if k in BY_KEY and not BY_KEY[k].core})
+    for row in conn.execute("SELECT id FROM vehicles").fetchall():
+        merged = _follow(
+            system | vehicle_off(conn, row["id"])
+        )  # (each level is read as a whole before the two are put together, as before)
+        if merged:
+            db.set_setting(conn, f"modules.off.{row['id']}", ",".join(sorted(merged)))
+    db.set_setting(conn, SETTING, None)
 
 
 def set_vehicle_enabled(conn: sqlite3.Connection, vehicle_id: int, key: str, enabled: bool) -> None:
@@ -272,5 +273,4 @@ def vehicle_tabs(conn: sqlite3.Connection, vehicle_id: int | None = None) -> lis
 
 
 def global_nav(conn: sqlite3.Connection) -> list[Module]:
-    off = disabled(conn)
-    return [m for m in MODULES if m.scope == "global" and m.key not in off]
+    return [m for m in MODULES if m.scope == "global"]

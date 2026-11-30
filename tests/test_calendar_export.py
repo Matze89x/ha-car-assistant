@@ -40,9 +40,11 @@ def _appointment(client, vid, title="Roadworthiness test", due="2027-05-20", **e
         return conn.execute("SELECT MAX(id) FROM appointments WHERE vehicle_id = ?", (vid,)).fetchone()[0]
 
 
-def _admin():
+def _admin(client=None):
     with db.tx() as conn:
         accounts.create_user(conn, "owner", "correct horse battery staple", admin=True)
+    if client is not None:
+        create_vehicle(client, "Admin Car")  # (the card of the calendar exists while a car has the Appointments on)
 
 
 # ------------------------------------------------------------------ one appointment
@@ -161,14 +163,19 @@ def test_every_row_offers_its_file_and_a_car_without_the_function_offers_nothing
         assert calendar_ics.one(conn, two, second) is None
 
 
-def test_the_function_off_for_the_whole_app_removes_the_files_and_the_calendar(client):
+def test_the_function_off_in_every_car_removes_the_files_and_the_calendar(client):
     _admin()
-    vid = create_vehicle(client)
+    vid, other = create_vehicle(client), create_vehicle(client, "Other")
     rid = _appointment(client, vid)
     with db.tx() as conn:
         calendar_feed.switch(conn, True)
         secret = calendar_feed.token(conn)
-        modules.set_enabled(conn, "appointments", False)
+    assert client.get(f"/calendar/{secret}.ics").status_code == 200
+    with db.tx() as conn:
+        modules.set_vehicle_enabled(conn, vid, "appointments", False)
+    assert client.get(f"/calendar/{secret}.ics").status_code == 200  # (the other car still has it)
+    with db.tx() as conn:
+        modules.set_vehicle_enabled(conn, other, "appointments", False)
     assert client.get(f"/v/{vid}/e/appointments/{rid}/calendar.ics").status_code == 404
     assert client.get(f"/calendar/{secret}.ics").status_code == 404  # the secret is right, the function is off
     page = client.get("/settings/system").text
@@ -179,7 +186,7 @@ def test_the_function_off_for_the_whole_app_removes_the_files_and_the_calendar(c
 
 
 def test_the_calendar_is_off_until_it_is_switched_on(client, monkeypatch):
-    _admin()
+    _admin(client)
     monkeypatch.setattr(config, "external_url", lambda: HOST)
     assert client.get("/calendar/anything.ics").status_code == 404
     page = client.get("/settings/system").text
@@ -189,7 +196,7 @@ def test_the_calendar_is_off_until_it_is_switched_on(client, monkeypatch):
 
 
 def test_switching_on_makes_a_sealed_secret_and_an_address(client, monkeypatch):
-    _admin()
+    _admin(client)
     monkeypatch.setattr(config, "external_url", lambda: HOST)
     assert client.post("/settings/calendar-feed", data={"enabled": "1"}).status_code == 303
     with db.tx() as conn:
@@ -205,7 +212,7 @@ def test_switching_on_makes_a_sealed_secret_and_an_address(client, monkeypatch):
 
 
 def test_without_an_external_address_there_is_nothing_to_copy(client):
-    _admin()
+    _admin(client)
     client.post("/settings/calendar-feed", data={"enabled": "1"})
     page = client.get("/settings/system").text
     assert "/calendar/" not in page and "Nothing outside your home network can reach this app yet" in page and 'href="#external"' in page
@@ -252,7 +259,7 @@ def test_a_wrong_secret_is_a_plain_404(client, wrong):
 
 
 def test_a_new_address_ends_the_old_one(client):
-    _admin()
+    _admin(client)
     with db.tx() as conn:
         calendar_feed.switch(conn, True)
         old = calendar_feed.token(conn)
@@ -283,13 +290,13 @@ def test_without_a_user_direct_access_is_locked_and_so_is_the_feed(client):
     assert (
         client.get("/calendar/a-secret-that-is-long-enough-1234567.ics").status_code == 404
     )  # nobody can sign in: the app is locked for the outside
-    _admin()
+    _admin(client)
     assert client.get("/calendar/a-secret-that-is-long-enough-1234567.ics").status_code == 200
 
 
 def test_the_feed_needs_no_login_but_the_pages_and_the_switch_do(client, monkeypatch):
     """Direct access (not the Home Assistant panel): a calendar app has no session, so the secret is its credential - everything else still asks for one."""
-    _admin()
+    _admin(client)
     with db.tx() as conn:
         calendar_feed.switch(conn, True)
         secret = calendar_feed.token(conn)
@@ -359,6 +366,9 @@ def test_only_an_administrator_sees_the_secret_address(env, monkeypatch):
     with db.tx() as conn:
         admin = accounts.create_user(conn, "owner", "correct horse battery staple", admin=True)
         member = accounts.create_user(conn, "member", "another long passphrase here", admin=False)
+        conn.execute(
+            "INSERT INTO vehicles(name, fuel_type, slug) VALUES('Admin Car', 'petrol', 'admin-car')"
+        )  # (the card exists while a car has the Appointments on)
         calendar_feed.switch(conn, True)
         secret = calendar_feed.token(conn)
         db.set_setting(conn, "ext.url", HOST)

@@ -4,7 +4,7 @@
 <section class="card empty">
   <h2>{{ icon('plug', 28) }}<br>{{ _('err.module_off') }}</h2>
   <p>{{ _('err.module_off_hint') }}</p>
-  <p><a class="button primary" href="{{ base }}/integrations">{{ icon('plug') }} {{ _('nav.integrations') }}</a></p>
+  <p><a class="button primary" href="{{ base }}{{ module_car and ('/v/' ~ module_car ~ '/integrations') or '/integrations' }}">{{ icon('plug') }} {{ _('nav.integrations') }}</a></p>
 </section>
 {% else %}
 <section class="nf" aria-labelledby="nf-t">

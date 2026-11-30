@@ -41,11 +41,6 @@ def _editor_rows(client, vid) -> list[str]:
     return [_text(t) for t in re.findall(r'<span class="nt">(.*?)</span>', page, re.S)]
 
 
-def _system_rows(client) -> list[str]:
-    page = client.get("/integrations").text
-    return [_text(t) for t in re.findall(r'<span class="fn-t">(.*?)<small', page, re.S)]
-
-
 def _more_rows(client, vid) -> list[str]:
     page = client.get(f"/v/{slug(vid)}/more").text
     return [_text(t) for t in re.findall(r'<span class="mi-t">(.*?)</span>', page, re.S)]
@@ -74,13 +69,6 @@ def test_the_navigation_editor_of_a_car_lists_every_entry_once_in_the_standard_o
     assert rows.count("Workshop") == 1 and rows.count("Documents") == 1
 
 
-def test_the_system_list_of_functions_lists_every_entry_once_in_the_standard_order(client):
-    rows = [r.removesuffix(" Core").strip() for r in _system_rows(client)]
-    assert [r for r in rows if r in STANDARD] == STANDARD, rows
-    assert not [p for p in PARTS if p in rows], rows
-    assert rows.count("Workshop") == 1 and rows.count("Documents") == 1
-
-
 def test_more_lists_the_entries_that_are_not_in_the_bar_in_the_standard_order(client):
     vid = create_vehicle(client, "One Row Car")
     rows = list(dict.fromkeys(_more_rows(client, vid)))  # (the page holds the list twice: the pane beside the content and the page itself)
@@ -90,7 +78,7 @@ def test_more_lists_the_entries_that_are_not_in_the_bar_in_the_standard_order(cl
 
 
 def test_the_workshop_and_the_documents_switch_as_a_whole(client):
-    """ONE switch: switching a group off hides all of its pages, switching it on brings them all back - for a car, and for the whole system."""
+    """ONE switch: switching a group off hides all of its pages, switching it on brings them all back."""
     vid = create_vehicle(client, "One Row Car")
     with db.tx() as conn:
         for group in modules.GROUP_SWITCH:
@@ -100,7 +88,3 @@ def test_the_workshop_and_the_documents_switch_as_a_whole(client):
             assert all(m in modules.disabled(conn, vid) for m in members)  # all of its pages go ...
             modules.set_group_vehicle_enabled(conn, vid, group, True)
             assert not any(m in modules.disabled(conn, vid) for m in members)  # ... and come back together
-            modules.set_group_enabled(conn, group, False)
-            assert all(m in modules.disabled(conn) for m in members)
-            modules.set_group_enabled(conn, group, True)
-            assert not any(m in modules.disabled(conn) for m in members)

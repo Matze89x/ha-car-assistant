@@ -3,13 +3,13 @@
   <h2>{{ icon('view-dashboard', 20) }} {{ _('addon.functions') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('addon.functions_hint') }}</p>
   <div class="fn-list">
-  {% for m, on, system_off in functions %}
-    <div class="fn-row {{ '' if on and not system_off else 'off' }}">
+  {% for m, on in functions %}
+    <div class="fn-row {{ '' if on else 'off' }}">
       <span class="mi-ic {{ chips.get(m.key, 'c5') }}">{{ icon(module_icon.get(m.key, 'car'), 17) }}</span>
-      <span class="fn-t">{{ _('mod.' ~ m.key ~ '.name') }}{% if system_off %}<small>{{ _('addon.system_off') }}</small>{% endif %}</span>
+      <span class="fn-t">{{ _('mod.' ~ m.key ~ '.name') }}</span>
       <form method="post" action="{{ base }}/v/{{ v.slug }}/modules/{{ m.key }}" data-ajax>
         <input type="hidden" name="enabled" value="{{ '0' if on else '1' }}">
-        <label class="switch" aria-label="{{ _('mod.' ~ m.key ~ '.name') }}"><input type="checkbox" {{ 'checked' if on and not system_off }} {{ 'disabled' if system_off }}><span></span></label>
+        <label class="switch" aria-label="{{ _('mod.' ~ m.key ~ '.name') }}"><input type="checkbox" {{ 'checked' if on }}><span></span></label>
         
       </form>
     </div>

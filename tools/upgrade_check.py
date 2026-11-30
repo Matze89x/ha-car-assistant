@@ -138,11 +138,11 @@ def seed(data: str, out: str, big: bool) -> int:
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_total, full_tank) VALUES (?,?,?,?,?,1)",
                 ((one, f"2024-{1 + i % 12:02d}-{1 + i % 27:02d}", 5000 + i, 40.0, 60.0) for i in range(30_000)),
             )
-        info["system_off"] = sorted(modules.disabled(conn))
+        db.set_setting(conn, "modules.disabled", "tires")  # up to 0.6.1 a function could be switched off for ALL cars (a page that is gone): that list becomes the cars' own
         for vid in (one, two, gas, counter_car):
             info["cars"][str(vid)] = {
                 "slug": conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()[0],
-                "off": sorted(modules.vehicle_off(conn, vid)),
+                "off": sorted(modules.disabled(conn, vid)),  # (what the car shows: its own list and, in the old release, the one for all cars)
                 "bar": [k for k, _icon in navigation.slots(conn, vid)],
             }
         car_backup = vehiclebackup.export(conn, one)
@@ -277,22 +277,33 @@ def verify(data: str, out: str) -> int:
     check(con.execute("PRAGMA integrity_check").fetchone()[0] == "ok", "integrity_check ok")
     check(not con.execute("PRAGMA foreign_key_check").fetchall(), "foreign_key_check: no row without its car")
     dropped = [k for k in info["settings"] if (k == "nav.slots" or k.startswith("nav.slots.")) and info["schema"] < 70]  # (migration 70 runs only for a database older than it)
+    # an old release could switch a function off for ALL cars (a page that is gone): the new code folds that list into every car (modules.fold_system_level)
+    folded = {f"modules.off.{vid}": ",".join(car["off"]) for vid, car in info["cars"].items()} if info["settings"].get("modules.disabled") else {}
+    added = [k for k, v in folded.items() if v and k not in info["settings"]]  # cars that had no list of their own get one
     for table, old_n in info["counts"].items():
         if table in DROPPED:
             gone = not con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone()
             check(old_n == 0 and gone, f"{table}: dropped on purpose (migration 74), it held {old_n} rows")
             continue
         new_n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608 (names from the schema)
-        wanted = old_n - (len(dropped) if table == "settings" else 0)
+        wanted = old_n - (len(dropped) if table == "settings" else 0) + ((len(added) - 1) if table == "settings" and folded else 0)
         check(
             new_n == wanted,
             f"{table}: {old_n} rows before, {new_n} after"
-            + (f" ({len(dropped)} stored navigation orders are dropped on purpose)" if table == "settings" and dropped else ""),
+            + (f" ({len(dropped)} stored navigation orders are dropped on purpose)" if table == "settings" and dropped else "")
+            + (f" (the list 'off for all cars' is folded into the cars: -1, +{len(added)})" if table == "settings" and folded else ""),
         )
     new_settings = dict(con.execute("SELECT key, value FROM settings"))
     for key, value in sorted(info["settings"].items()):
         if key.startswith("nav.slots") and info["schema"] < 70:
             check(key not in new_settings, f"{key}: dropped on purpose (migration 70: the standard order, once)")
+        elif folded and key == "modules.disabled":
+            check(key not in new_settings, f"{key}: {value!r} folded into the cars, the list is gone")
+        elif key in folded:
+            check(
+                new_settings.get(key) == folded[key],
+                f"{key}: {value!r} -> {new_settings.get(key)!r} (what the car showed: its own list and the one for all cars)",
+            )
         elif key == "ui.page_size" and info["schema"] < 71:
             wanted = "10" if value == "5" else value
             check(new_settings.get(key) == wanted, f"{key}: {value!r} -> {new_settings.get(key)!r} (migration 71: a stored 5 becomes 10)")
@@ -303,11 +314,17 @@ def verify(data: str, out: str) -> int:
                 if new_settings.get(key) == value
                 else f"setting {key}: {value!r} -> {new_settings.get(key)!r}",
             )
+    for key in added:
+        check(new_settings.get(key) == folded[key], f"{key}: new, {folded[key]!r} (the list for all cars, in a car that had none)")
     prefs = {(u, k): v for u, k, v in con.execute("SELECT user_id, key, value FROM user_prefs")}
     for uid, key, value in info["user_prefs"]:
         wanted = "10" if (key == "page_size" and value == "5" and info["schema"] < 71) else value
         check(prefs.get((uid, key)) == wanted, f"preference {key} of user {uid}: {value!r} -> {prefs.get((uid, key))!r}")
-    changed = [t for t, cols in info["columns"].items() if t not in DROPPED and table_digest(con, t, cols) != info["digests"][t]]
+    changed = [
+        t
+        for t, cols in info["columns"].items()
+        if t not in DROPPED and not (t == "settings" and folded) and table_digest(con, t, cols) != info["digests"][t]
+    ]  # (the settings table changes on purpose when a list is folded: every key was compared above)
     filled = sum(1 for n in info["counts"].values() if n)
     check(
         not changed,
@@ -411,8 +428,7 @@ def verify(data: str, out: str) -> int:
                 not gone,
                 f"{car['slug']}: no function that was on is off now" + (f" - OFF NOW: {gone}: their pages are hidden" if gone else ""),
             )
-        gone = sorted(modules.disabled(conn) - set(info["system_off"]))
-        check(not gone, "the system level: no function that was on is off now" + (f" - OFF NOW: {gone}" if gone else ""))
+        check(db.get_setting(conn, modules.SETTING) is None, "the old list 'off for all cars' is folded into the cars (nothing left of it)")
         db.set_setting(
             conn, "ui.page_size", "100"
         )  # (a batch of the biggest size: the pages that load in batches show everything in the first ones)

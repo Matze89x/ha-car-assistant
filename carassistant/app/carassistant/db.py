@@ -170,6 +170,9 @@ def migrate() -> int:
         from . import refuel_detect
 
         refuel_detect.migrate_marks(conn)  # entries from before the columns: their mark leaves the notes
+        from . import modules
+
+        modules.fold_system_level(conn)  # "switched off for all cars" (a page that is gone) -> switched off in every car
         conn.commit()
         return len(MIGRATIONS)
     finally:

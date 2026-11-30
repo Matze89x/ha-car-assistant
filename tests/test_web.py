@@ -276,15 +276,18 @@ def test_direct_post_requires_same_origin(env, monkeypatch):
 def test_module_can_be_switched_off_and_on(client, conn, vehicle):
     conn.commit()
     assert client.get(f"/v/{vehicle}/e/parts").status_code == 200
-    client.post("/integrations/module/parts", data={"enabled": "0"}, follow_redirects=False)
+    client.post(f"/v/{vehicle}/modules/parts", data={"enabled": "0"}, follow_redirects=False)
     assert client.get(f"/v/{vehicle}/e/parts").status_code == 404
     assert "/e/parts" not in client.get(f"/v/{vehicle}").text  # tab disappears
-    client.post("/integrations/module/parts", data={"enabled": "1"}, follow_redirects=False)
+    client.post(f"/v/{vehicle}/modules/parts", data={"enabled": "1"}, follow_redirects=False)
     assert client.get(f"/v/{vehicle}/e/parts").status_code == 200
 
 
-def test_core_modules_cannot_be_switched_off(client):
-    assert client.post("/integrations/module/overview", data={"enabled": "0"}).status_code == 404
+def test_core_modules_cannot_be_switched_off(client, conn, vehicle):
+    conn.commit()
+    r = client.post(f"/v/{vehicle}/modules/overview", data={"enabled": "0"}, follow_redirects=False)
+    assert r.status_code == 303 and "err.choice" in r.headers["location"]  # refused, with the message
+    assert client.get(f"/v/{vehicle}").status_code == 200
 
 
 def test_single_vehicle_skips_list_and_switcher(client, conn, vehicle):

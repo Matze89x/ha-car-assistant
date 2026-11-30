@@ -20,15 +20,15 @@
     <li class="navrow fixed navpass"><span class="grip" aria-hidden="true">{{ icon('lock', 14) }}</span><span class="mi-ic c1">{{ icon('car-front', 19) }}</span><span class="nt">{{ _('mod.edit.name') }}</span></li>
     </ol>
     {% set shown = nav_order|map(attribute=0)|list %}
-    {% for m, on, system_off in functions if (not on or system_off) and m.key not in shown and m.key not in group_of %}
+    {% for m, on in functions if not on and m.key not in shown and m.key not in group_of %}
     <div class="navrow off-row"><span class="grip" aria-hidden="true"></span><span class="mi-ic {{ chips.get(m.key, 'c5') }}">{{ icon(module_icon.get(m.key, 'car'), 19) }}</span>
-      <span class="nt">{{ _('mod.' ~ m.key ~ '.name') }}{% if system_off %}<small>{{ _('addon.system_off') }}</small>{% endif %}</span>
-      <label class="switch" aria-label="{{ _('nav.show') }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/modules/{{ m.key }}" {{ 'disabled' if system_off }}><span></span></label></div>
+      <span class="nt">{{ _('mod.' ~ m.key ~ '.name') }}</span>
+      <label class="switch" aria-label="{{ _('nav.show') }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/modules/{{ m.key }}"><span></span></label></div>
     {% endfor %}
     {% for name, g in nav_groups.items() if not g.on %}
     <div class="navrow off-row"><span class="grip" aria-hidden="true"></span><span class="mi-ic {{ chips.get(name, 'c4') }}">{{ icon(g.icon, 19) }}</span>
-      <span class="nt">{{ _(g.title_key) }}{% if g.system_off %}<small>{{ _('addon.system_off') }}</small>{% endif %}</span>
-      <label class="switch" aria-label="{{ _('nav.show') }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/modules-group/{{ name }}" {{ 'disabled' if g.system_off }}><span></span></label></div>
+      <span class="nt">{{ _(g.title_key) }}</span>
+      <label class="switch" aria-label="{{ _('nav.show') }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/modules-group/{{ name }}"><span></span></label></div>
     {% endfor %}
     {% for a in items if (('x-' ~ a.addon_id) not in shown) %}
     <div class="navrow {{ 'off-row' if not a.active or a.missing }}"><span class="grip" aria-hidden="true"></span><span class="mi-ic c4">{{ icon(a.m.icon or 'puzzle', 19) }}</span>

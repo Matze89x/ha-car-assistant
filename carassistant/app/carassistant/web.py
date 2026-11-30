@@ -53,7 +53,6 @@ from . import (
     navproviders,
     notices,
     notify,
-    plugins,
     push,
     regional,
     slugs,
@@ -250,7 +249,13 @@ async def guard(request: Request, call_next):
         with db.tx() as conn:
             off = modules.is_enabled(conn, module_key, int(owner.group(1)) if owner else None) is False
         if off:
-            return render(request, "error.html", status=404, module_off=module_key)
+            return render(
+                request,
+                "error.html",
+                status=404,
+                module_off=module_key,
+                module_car=shown.group(1) if shown else (owner.group(1) if owner else None),
+            )
     if not request.scope["path"].startswith("/static"):
         with db.tx() as conn:
             lists.use(
@@ -530,7 +535,6 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         nav=_nav_section(request.url.path),
         icons=icon_set.ICONS,
         module_icon={**icon_set.MODULE_ICON, "fuel": "plug"} if ctx.get("energy_mode") == "charge" else icon_set.MODULE_ICON,
-        integration_icon=icon_set.INTEGRATION_ICON,
         base=request.state.base,
         units=units.of(ctx.get("v")),
         uof=units.of,
@@ -2542,66 +2546,15 @@ def stations_page(request: Request, vid: int):
 
 @app.get("/integrations")
 def integrations_page(request: Request):
-    from .nav_web import CHIP
-
+    """The old page *Integrations & modules* (a switch for ALL cars, and the settings of the integrations that the System tab shows as well) is gone: a
+    car has ONE page for its integrations. The address keeps working: it leads to the page of the car in use (the web app's own, the one asked for, the one
+    opened last, the first); without a car, to the vehicles."""
     with db.tx() as conn:
-        off = modules.disabled(conn)
-        api_tokens = connectors.list_tokens(conn)
-        all_vehicles = conn.execute(
-            "SELECT id, name, slug, plate, photo FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE"
-        ).fetchall()
-    secret_set = {
-        i.key: {o.name: bool(integrations.get(i.key, o.name)) for o in i.options if o.kind == "password"} for i in integrations.INTEGRATIONS
-    }
-    plain = {
-        i.key: {o.name: (integrations.get(i.key, o.name) or "") for o in i.options if o.kind != "password"}
-        for i in integrations.INTEGRATIONS
-    }
-    int_enabled = {i.key: integrations.is_enabled(i.key) for i in integrations.INTEGRATIONS}
-    int_enabled["mqtt"] = config.mqtt_discovery_enabled()
-    return render(
-        request,
-        "integrations.html",
-        module_entries=modules.chooser(
-            [m for m in modules.MODULES if m.core and m.key != "counters"]  # (the core functions stay at the top)
-            + modules.ordered([m for m in modules.MODULES if not m.core and m.key not in ("counters", "stations")])
-        ),  # (the km counters follow the Trips, the station search is a part of Fuel; the order of everything: modules.DEFAULT_ORDER)
-        off=off,
-        chips=CHIP,
-        catalog=integrations.INTEGRATIONS,
-        int_enabled=int_enabled,
-        secret_set=secret_set,
-        plain=plain,
-        found_plugins=plugins.discover(),
-        api_tokens=api_tokens,
-        all_vehicles=all_vehicles,
-        tab=None,
-        v=None,
-    )  # fmt: skip
-
-
-@app.post("/integrations/module/{key}")
-async def integrations_module(request: Request, key: str):
-    form = await form_dict(request)
-    enabled = form.get("enabled") == "1"
-    try:
-        with db.tx() as conn:
-            modules.set_enabled(conn, key, enabled)
-    except KeyError:
-        raise HTTPException(404) from None
-    return go(request, "/integrations", "module_on" if enabled else "module_off")
-
-
-@app.post("/integrations/module-group/{name}")
-async def integrations_module_group(request: Request, name: str):
-    form = await form_dict(request)
-    enabled = form.get("enabled") == "1"
-    try:
-        with db.tx() as conn:
-            modules.set_group_enabled(conn, name, enabled)
-    except KeyError:
-        raise HTTPException(404) from None
-    return go(request, "/integrations", "module_on" if enabled else "module_off")
+        cars = conn.execute("SELECT id, name, slug FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall()
+    car = _current_car(request, cars)
+    return RedirectResponse(
+        f"{request.state.base}/v/{car['slug']}/integrations" if car else f"{request.state.base}/vehicles", status_code=303
+    )
 
 
 @app.post("/integrations/{key}")
@@ -2625,7 +2578,7 @@ async def integrations_save(request: Request, key: str):
         publisher.stop()  # reconnect with the new settings (manual broker or the Home Assistant default)
         publisher.start()
         events.changed()
-    return go(request, "/settings/system#mqtt" if form.get("back") == "system" else "/integrations", "int_saved")
+    return go(request, "/settings/system#mqtt", "int_saved")
 
 
 # ------------------------------------------------------------------ settings, backup

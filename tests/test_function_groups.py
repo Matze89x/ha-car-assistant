@@ -1,4 +1,4 @@
-"""Functions that belong together are ONE choice: the Workshop (Service, Extra work, Parts, Modifications) has one switch under Integrations - all or nothing - and the
+"""Functions that belong together are ONE choice: the Workshop (Service, Extra work, Parts, Modifications) has one switch under the Integrations of a car - all or nothing - and the
 km counters follow the Trips (they are a tab of that page)."""
 
 from tests.test_web import create_vehicle, slug
@@ -29,8 +29,6 @@ def test_the_km_counters_follow_the_trips(client):
         assert "counters" not in modules.vehicle_off(conn, vid) and "tires" in modules.vehicle_off(conn, vid)
         modules.set_vehicle_enabled(conn, vid, "trips", False)
         assert "counters" in modules.disabled(conn, vid)
-        modules.set_enabled(conn, "trips", False)  # everywhere
-        assert "counters" in modules.disabled(conn)
     assert client.get(f"{base}/e/counters", follow_redirects=False).status_code == 404
 
 
@@ -48,10 +46,7 @@ def test_km_counters_an_older_version_kept_on_while_the_trips_were_off_stay_on(c
         assert "trips" not in off and "counters" not in off and "tires" in off
     page = client.get(f"{base}/e/trips?tab=counters")
     assert page.status_code == 200 and "Leasing year" in page.text  # the entry is on a page
-    with db.tx() as conn:  # the same on the system level
-        db.set_setting(conn, modules.SETTING, "trips")
-        assert not {"trips", "counters"} & modules.disabled(conn, vid)
-        db.set_setting(conn, modules.SETTING, "")
+    with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "trips", False)  # a switch made today stores both: they stay off
         assert {"trips", "counters"} <= modules.vehicle_off(conn, vid)
         assert {"trips", "counters"} <= set((db.get_setting(conn, f"modules.off.{vid}") or "").split(","))
@@ -106,12 +101,6 @@ def test_a_group_is_on_or_off_as_a_whole_whichever_of_its_functions_is_switched(
         assert not WORKSHOP & modules.vehicle_off(conn, vid) and modules.group_is_on(modules.vehicle_off(conn, vid), "service")
         db.set_setting(conn, f"modules.off.{vid}", "service,tasks,parts,mods")
         assert modules.vehicle_off(conn, vid) >= WORKSHOP and not modules.group_is_on(modules.vehicle_off(conn, vid), "service")
-        modules.set_enabled(conn, "tasks", False)  # the same for the whole system
-        assert modules.disabled(conn) >= WORKSHOP
-        modules.set_enabled(conn, "service", True)
-        assert not WORKSHOP & modules.disabled(conn, None)
-        db.set_setting(conn, modules.SETTING, "service")  # the system level holds a stray part: the group is on there, too
-        assert not WORKSHOP & modules.disabled(conn)
 
 
 def test_the_bar_and_more_see_one_entry_for_the_workshop(client):
@@ -123,21 +112,6 @@ def test_the_bar_and_more_see_one_entry_for_the_workshop(client):
 
         keys = [k for k, _icon in navigation.order(conn, vid)]
     assert sum(k in WORKSHOP for k in keys) == 1  # one entry for the four
-
-
-def test_the_workshop_switch_exists_for_the_whole_system_too(client):
-    page = client.get("/integrations").text
-    assert "integrations/module-group/service" in page and 'value="counters"' not in page
-    assert "module-sub" not in page and all(
-        f"integrations/module/{key}" not in page for key in WORKSHOP
-    )  # ONE row, no switch of its own for a part
-    assert client.post("/integrations/module-group/service", data={"enabled": "0"}, follow_redirects=False).status_code == 303
-    with db.tx() as conn:
-        assert modules.disabled(conn) >= WORKSHOP
-    assert client.post("/integrations/module-group/service", data={"enabled": "1"}, follow_redirects=False).status_code == 303
-    with db.tx() as conn:
-        assert not WORKSHOP & modules.disabled(conn)
-    assert client.post("/integrations/module-group/costs", data={"enabled": "0"}, follow_redirects=False).status_code == 404
 
 
 def test_the_first_start_shows_the_workshop_as_ONE_row_with_one_switch_and_none_for_the_counters(client):
@@ -175,12 +149,6 @@ def test_the_documents_are_one_row_with_one_switch_the_manual_leads(client):
     assert sum(f'data-key="{key}"' in editor for key in PAPERS) == 1  # ONE entry of the order, not two
     for key in PAPERS:
         assert f"/modules/{key}" not in editor  # no switch of its own for a part
-    system = client.get("/integrations").text
-    assert (
-        "integrations/module-group/papers" in system
-        and "integrations/module/manual" not in system
-        and "integrations/module/docs" not in system
-    )
     assert client.post(f"{base}/modules-group/papers", data={"enabled": "0"}, follow_redirects=False).status_code == 303
     with db.tx() as conn:
         assert modules.vehicle_off(conn, vid) >= PAPERS  # all or nothing

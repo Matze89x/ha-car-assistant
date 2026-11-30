@@ -48,22 +48,12 @@ def test_a_car_nobody_arranged_has_the_standard_in_the_bar_and_in_more(client):
     assert titles[: len(MORE)] == MORE  # More, in that order
 
 
-def test_the_guide_the_editor_and_the_system_list_follow_the_same_order(client):
+def test_the_guide_and_the_editor_follow_the_same_order(client):
     vid = create_vehicle(client, "Order Car")
     guide = client.get("/setup/functions").text
     assert re.findall(r'name="(?:on|group)" value="([a-z]+)"', guide) == [*STANDARD[:8], "papers"]  # the guide: one row per entry
     editor = _editor(client, vid)
     assert re.findall(r'<li class="navrow[^"]*" data-key="([a-z_-]+)"', editor) == STANDARD  # the editor: the same
-    system = client.get("/integrations").text
-    listed = [key for key in re.findall(r"integrations/module(?:-group)?/([a-z_]+)", system) if key not in ("overview", "edit")]
-    assert listed == [
-        *STANDARD[:4],
-        "service",
-        "tires",
-        "appointments",
-        "report",
-        "papers",
-    ]  # the system list: the same (the Documents are one switch)
 
 
 def test_the_editor_has_no_sentence_under_a_group(client):

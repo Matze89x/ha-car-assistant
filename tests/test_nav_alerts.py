@@ -63,11 +63,11 @@ def test_disabled_module_raises_no_dot(client):
     vid = create_vehicle(client)
     set_bar(client, vid, ["security", "appointments", "trips", "fuel"])  # (the page that takes the point over is in the bar)
     add_appointment(vid)
-    client.post("/integrations/module/security", data={"enabled": "0"})
+    client.post(f"/v/{slug(vid)}/modules/security", data={"enabled": "0"})
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {
         f"/v/{slug(vid)}/e/appointments"
     }  # the next page that carries the point takes over
-    client.post("/integrations/module/appointments", data={"enabled": "0"})
+    client.post(f"/v/{slug(vid)}/modules/appointments", data={"enabled": "0"})
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == set()  # nothing left that could show it
 
 

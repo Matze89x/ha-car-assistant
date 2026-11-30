@@ -428,5 +428,3 @@ MODULE_ICON = {
     "security": "security",
     "map": "map-marker-radius",
 }
-
-INTEGRATION_ICON = {"homeassistant": "home", "mqtt": "mqtt", "notifications": "bell"}

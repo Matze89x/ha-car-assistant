@@ -165,7 +165,7 @@ The unit may be `km`, `mi` or `m`; a figure without a unit counts as kilometres.
 |---|---|---|
 | **Position** (a tracker or a person) with *Record trips* | yes | `latitude` and `longitude` as attributes (the `device_tracker` of a phone app or of the car maker's integration, or a `person`), and a new report **at least every one or two minutes while the car drives**; best also `gps_accuracy` |
 | **Ignition** | no, but recommended | `on` while the car drives, `off` when it stands: a `binary_sensor` (device class *running* or *power*), an `input_boolean`, anything that says on / off. It ends a drive when it has been off for **90 seconds** (a shorter dropout - a Bluetooth connection that drops for a moment, the engine of a start-stop system at a red light - does not count) and keeps nothing while it is off |
-| The module **Trips** | yes | switched on for this car (*Integrations & modules*) - the drives are recorded even before, but nothing shows them |
+| The module **Trips** | yes | switched on for this car (*More → Integrations*) - the drives are recorded even before, but nothing shows them |
 
 A tracker that only knows whether the phone is near the router (`source_type` `router` or `bluetooth`) has no position and is no tracker for this.
 
@@ -179,7 +179,7 @@ A tracker that only knows whether the phone is near the router (`source_type` `r
 |---|---|---|
 | The line says *not recorded* | the option *Record trips from this tracker* is off - it is, until you switch it on | switch it on under *Options* of the position row |
 | The position row says *No usable coordinates in this entity* | the phone app sends only the **zone name** (the setting *Location sent* set to *Zone name only*), or the entity is a router or Bluetooth tracker | let the app send the **exact** location (the name of the setting differs a little between Android and iOS) - or choose another tracker |
-| The line says *the Trips module is off* | the module is off for this car | switch it on under *Integrations & modules* |
+| The line says *the Trips module is off* | the module is off for this car | switch it on under *More → Integrations* |
 | *the car moves, but the ignition entity says off* | the entity chosen as ignition does not follow the car (a door sensor, a charger, a phone that is not in the car) | choose the right one - or clear the row |
 | *the tracker reports less often than every 10 min* | a car integration that polls every 15 minutes, or an iPhone (see below) | a tracker that reports every 1-2 minutes while the car drives |
 | *the tracker calls its fixes inexact* | a garage, or an app that may only use the approximate location | allow the exact location for the app |

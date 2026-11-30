@@ -78,21 +78,20 @@ def _functions(conn, vid: int):
     rank = {key: i for i, (key, _icon) in enumerate(navigation.order(conn, vid))}
     mods = [m for m in modules.MODULES if m.scope == "vehicle" and not m.core and m.key not in ("counters", "stations")]
     mods.sort(key=lambda m: rank.get(m.key, len(rank)))
-    return [(m, m.key not in modules.vehicle_off(conn, vid), m.key in modules.disabled(conn)) for m in mods]
+    off = modules.vehicle_off(conn, vid)
+    return [(m, m.key not in off) for m in mods]
 
 
 def _nav_groups(conn, vid: int) -> dict[str, dict]:
-    """The groups with ONE switch (the Workshop) for the navigation editor: ``on`` while the group is on for this car and not switched off for the whole system."""
-    off, system = modules.vehicle_off(conn, vid), modules.disabled(conn)
+    """The groups with ONE switch (the Workshop) for the navigation editor: ``on`` while the group is on for this car."""
+    off = modules.vehicle_off(conn, vid)
     out: dict[str, dict] = {}
     for name in modules.GROUP_SWITCH:
-        system_on = modules.group_is_on(system, name)
         out[name] = {
             "title_key": modules.BUNDLE_TITLE[name],
             "desc_key": modules.GROUP_DESC[name],
             "icon": modules.BUNDLE_ICON[name],
-            "on": modules.group_is_on(off, name) and system_on,
-            "system_off": not system_on,
+            "on": modules.group_is_on(off, name),
         }
     return out
 

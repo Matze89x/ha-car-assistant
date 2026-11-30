@@ -211,11 +211,11 @@
 </section>
 {%- endmacro %}
 
-{# The message card (docs/design.md, 4e): what needs a person's attention. The head is the one of the station search (a symbol chip, the title, a small line under it), then ONE sentence with the info symbol, then the button at the bottom right (the body of the call). #}
+{# The message card (docs/design.md, 4e): what needs a person's attention. The head is the one of the station search (a symbol chip, the title, a small line under it), then ONE sentence written out in plain text (no info symbol: a card that comes again and again does not carry one on every copy), then the button at the bottom right (the body of the call). #}
 {% macro msg_card(ic, title, text, small='', chip='c6') -%}
 <section class="card msg-card">
   <div class="card-head"><span class="mi-ic {{ chip }}">{{ icon(ic, 19) }}</span><div class="card-ht"><h2>{{ title }}</h2>{% if small %}<small>{{ small }}</small>{% endif %}</div></div>
-  <p class="hint">{{ icon('info', 14) }} {{ text }}</p>
+  <p class="msg-text">{{ text }}</p>
   <div class="form-bar">{{ caller() }}</div>
 </section>
 {%- endmacro %}
@@ -264,10 +264,10 @@
 {%- endmacro %}
 
 {# the dashboard: the odometer is a plate that turns over like a flip card - the figure on the front, the box to type on the back #}
-{% macro odo_plate(first=false, flip=true) -%}
+{% macro odo_plate(first=false, flip=true, caption=true) -%}  {# caption: the word above the plate; the tile of the widget says it in its own head already #}
 {% set fixed = (not flip) or (odo_from_car is defined and odo_from_car) %}  {# a plugin reports the odometer, or this is the widget: a plain plate, nothing to turn over #}
 <div class="odo-flip{{ ' odo-static' if fixed }}">
-  <small class="odo-cap">{{ icon('counter', 16) }}<span>{{ _('f.odometer') }}</span></small>
+  {% if caption %}<small class="odo-cap">{{ icon('counter', 16) }}<span>{{ _('f.odometer') }}</span></small>{% endif %}
   <div class="odo-card3d">
     <div class="odo-face odo-front"{% if not fixed %} data-odo-open role="button" tabindex="0" title="{{ _('odo.edit') }}"{% endif %}>
       <div class="odo-t">

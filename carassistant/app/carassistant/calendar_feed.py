@@ -4,7 +4,7 @@ A calendar app cannot sign in to Home Assistant or to this app, so the secret in
 "secret address in iCal format". Whoever has the address reads the appointments of the cars (with their notes), so it stays off by default, a new address
 makes the old one useless, and the secret is kept sealed (vault.py: it travels in the secrets block of a backup, never in the clear). The address is
 built from the external address saved under Settings -> System: without it nothing outside can reach the app, and there is nothing to subscribe to.
-The feed answers only while the function *Appointments* is on, only for cars that have it on, and only while a user exists (direct access is locked
+The feed answers only while the function *Appointments* is on in at least one car, only for the cars that have it on, and only while a user exists (direct access is locked
 without one)."""
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ def valid(conn: sqlite3.Connection, given: str) -> bool:
     secret = token(conn)
     if not secret or not given or not hmac.compare_digest(secret.encode(), given.encode()):
         return False
-    return modules.is_enabled(conn, "appointments") and accounts.has_users(conn)
+    return modules.on_for_some_car(conn, "appointments") and accounts.has_users(conn)
 
 
 def address(conn: sqlite3.Connection, slug: str | None = None) -> str:
@@ -60,8 +60,8 @@ def address(conn: sqlite3.Connection, slug: str | None = None) -> str:
 
 
 def state(conn: sqlite3.Connection) -> dict | None:
-    """What the card in Settings -> System shows; ``None`` while the function *Appointments* is off everywhere (then there is nothing to offer and no card)."""
-    if not modules.is_enabled(conn, "appointments"):
+    """What the card in Settings -> System shows; ``None`` while the function *Appointments* is off in every car (then there is nothing to offer and no card)."""
+    if not modules.on_for_some_car(conn, "appointments"):
         return None
     on = enabled(conn)
     cars = []

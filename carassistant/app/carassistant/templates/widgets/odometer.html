@@ -21,7 +21,7 @@
 <div class="wd-look-plate">
 {% set live_plate = (odo_in_widget is defined and odo_in_widget) and not (odo_from_car is defined and odo_from_car) %}  {# this tile owns the plate: it turns over to type or photograph, so it is no link (a link around buttons breaks) #}
 {% call widget('counter', 'c3', _('wd.odo_title'), none if live_plate else '/odometer', w.size) %}
-  {{ odo_plate(false, live_plate) }}
+  {{ odo_plate(false, live_plate, false) }}  {# no word above the plate: the head of the tile says it #}
   {{ foot() }}
 {% endcall %}
 </div>

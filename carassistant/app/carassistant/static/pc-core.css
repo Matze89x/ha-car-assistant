@@ -597,20 +597,13 @@ details.add-card[open] > summary { margin-bottom: 14px; }
 html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after { transition: background-color .5s ease, color .5s ease, border-color .5s ease, box-shadow .5s ease, fill .5s ease, stroke .5s ease !important; }
 
 /* page header: a calmer title size on every page; the title takes a second line (then dots) so the action never gets pushed out */
-.page-head .ph-t { min-width: 0; flex: 1 1 auto; }
+.page-head { flex-wrap: wrap; }  /* the title asks for the room of its LONGEST WORD (plus the arrow and the actions); where that is not there - three round actions on a small phone - the actions drop under the title, right aligned */
+.page-head .ph-t { min-width: 0; flex: 1 1 min-content; }
+.page-head .ph-s { width: 0; min-width: calc(100% - 36px); }  /* (the line under the title asks for no room: it fills what the title has) */
 .page-head :is(h1, h2) { font-size: clamp(22px, 6.2vw, 28px); gap: var(--ico-gap); min-width: 0; }
-.page-head :is(h1, h2) > span { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }  /* three lines at most ("Fahrzeug hinzufügen" takes two on a phone; a plugin may name its own step), then the dots */
-.page-head .actions { flex: 0 0 auto; }
-@media (max-width: 480px) {  /* three or more round actions (the manual) leave a phone no room for the title: they drop under it, right aligned */
-  .page-head:has(.actions > :nth-child(3)) { flex-wrap: wrap; }
-  .page-head:has(.actions > :nth-child(3)) .ph-t { flex: 1 1 12em; min-width: 12em; }
-  .page-head:has(.actions > :nth-child(3)) .actions { margin-left: auto; }
-}
-@media (max-width: 340px) {  /* the smallest phones: three round actions would leave the title no room - they move under it, right aligned */
-  .page-head { flex-wrap: wrap; }
-  .page-head .ph-t { flex: 1 1 9em; min-width: 9em; }
-  .page-head .actions { margin-left: auto; }
-}
+.page-head :is(h1, h2) > span { min-width: 0; overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }  /* three lines at most ("Fahrzeug hinzufügen" takes two on a phone; a plugin may name its own step), then the dots */
+.page-head .actions { flex: 0 0 auto; margin-left: auto; }
+@media (max-width: 480px) { .page-head .actions:has(> :nth-child(3)) { gap: 4px; } }  /* three round actions (the manual) stand a little closer on a phone: the title keeps its word on the line of the arrow */
 @media (min-width: 760px) {
   .page-head :is(h1, h2) { font-size: 32px; }
 }
@@ -3322,7 +3315,7 @@ ul.plain.cs-list > li { display: grid; grid-template-columns: minmax(0, 1fr) aut
 /* The message card (docs/design.md, 4e): what needs a person's attention - the head of the station search, one sentence, the button bottom right */
 .msg-card { display: grid; gap: 14px; margin: 0 0 var(--sp-block); }  /* a block of its own: the same distance below it as the notice tile has above it (--sp-block) */
 .msg-card:has(+ .msg-card) { margin-bottom: var(--sp-col); }  /* several messages one under the other are one stack */
-.msg-card > .hint { margin: 0; }
+.msg-card > .msg-text { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text); overflow-wrap: break-word; }  /* the sentence, written out - no symbol in front of it */
 .msg-card > .form-bar { margin: 0; }
 
 /* the pressures the car reported sit below the label of the set */
@@ -4092,10 +4085,10 @@ html.lmz-lock { overflow: hidden; }
 .odo-back .scan-note:not([hidden]) ~ .odo-all { display: none; }  /* the note takes the place of the link while it has something to say */
 .odo-flip.open > .odo-all.odd { visibility: hidden; }  /* turned over, the line under the plate is the back's own (the note, or all readings) and stands exactly where this warning stands: it waits there unseen */
 .odo-flip.open:has(> .odo-all.odd) { margin-bottom: 8px; }  /* ... and its room is the room that line needs, so the page does not jump */
-/* as the third look of the odometer widget the plate follows the width of its slot (small or wide), the cells shrink with it */
+/* as the third look of the odometer widget the plate follows the width of its slot (small or wide, set under "Customise dashboard"): the cells grow with a wide tile and shrink with a small one */
 .wd-look-plate .odo-flip { min-width: 0; }
-.wd-look-plate .odo-front .odo-drum i { width: min(34px, 10.5cqw); }
-.wd-look-plate .odo-front .odo-drum i, .wd-look-plate .odo-strip span { font-size: min(32px, 9.5cqw); }
+.wd-look-plate .odo-front .odo-drum i { width: min(46px, 10.5cqw); }
+.wd-look-plate .odo-front .odo-drum i, .wd-look-plate .odo-strip span { font-size: min(44px, 9.5cqw); }
 @media (prefers-reduced-motion: reduce) { .odo-card3d, .odo-flip { transition: none; } .odo-strip { animation: none; } }
 /* safety net (app.js): the roll-in starts from "invisible". Should an animation never run (a home-screen web app that starts in the background), the figures show after a moment anyway - the cells are drawn in their final state without the animation */
 html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
