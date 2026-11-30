@@ -28,6 +28,15 @@ def test_version_scheme():
     assert major == "0" and minor.isdigit() and patch.isdigit()
 
 
+def test_the_stage_for_home_assistant_is_stable_for_the_release_and_experimental_for_the_developer_add_on():
+    """``stage`` is the flag of Home Assistant itself (stable | experimental | deprecated) - not our Alpha / Beta label, which stays in the version and the description:
+    the released add-on says ``stable`` even as a Beta, the Developer add-on says ``experimental`` (the experimental notice of Home Assistant)."""
+    dev = yaml.safe_load((Path(__file__).resolve().parents[1] / "carassistant-dev" / "config.yaml").read_text())
+    assert CONFIG["stage"] == "stable"
+    assert dev["stage"] == "experimental"
+    assert CONFIG["description"].startswith("Beta")  # (the Beta of ours is not what Home Assistant's flag says)
+
+
 def test_run_sh_never_reads_an_unset_variable():
     """run.sh uses `set -e` and the add-on runs it with `set -u` semantics of bashio: a variable that is exported only conditionally
     (optional options) must be read with a default (${VAR:-...})."""

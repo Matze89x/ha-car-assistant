@@ -5,6 +5,7 @@ version: "0.6.0"
 slug: carassistant
 description: Beta · Drive · Log · Go – vehicle logbook for Home Assistant – fuel, service, parts, documents, appointments, trips, km counters. One or many cars.
 url: https://github.com/Matze89x/ha-car-assistant
+stage: stable  # the flag of Home Assistant (stable | experimental | deprecated) - not our Alpha / Beta label: for Home Assistant this app is finished enough to be "stable"
 arch:
   - aarch64
   - amd64

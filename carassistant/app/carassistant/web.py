@@ -1115,7 +1115,7 @@ def odometer_home(conn: sqlite3.Connection, vid: int) -> str:
     return f"/v/{vid}/odometer" if "trips" in modules.disabled(conn, vid) else f"/v/{vid}/e/trips?tab=odometer"
 
 
-ODO_MONTHS = 6  # months per batch of the list of readings
+ODO_MONTHS = 3  # months per batch of the list of readings (a heavy car has some hundred readings a month: three keep the first page small and quick, the next batch loads while scrolling)
 
 
 def odometer_ctx(conn: sqlite3.Connection, vid: int, request: Request) -> dict:

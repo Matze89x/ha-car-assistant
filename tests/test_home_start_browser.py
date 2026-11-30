@@ -108,3 +108,33 @@ def test_the_design_crawl_catches_a_bare_line_of_text_over_a_list_of_rows():
         b.run(BARE_LINE.replace("__INFO_PATH__", ICONS["info"]))
         slips = json.loads(b.run(rules))
         assert any("bare line of text explains a list of rows" in s for s in slips), slips
+
+
+INLINE_LINE = """(function () {  /* the old look: a symbol in the line, the text of the second line under it */
+  var main = document.querySelector('main'), box = document.createElement('div');
+  box.style.cssText = 'width:220px; font-size:14px; margin:12px 0;';
+  box.innerHTML = '<svg class="ico" viewBox="0 0 24 24" width="14" height="14"><path d="__INFO_PATH__"></path></svg> The tiles appear as soon as there is something to show. A good first step:';
+  main.prepend(box);
+  return true;
+})()"""
+
+
+def test_the_design_crawl_catches_a_line_of_text_that_runs_under_its_symbol():
+    import check_ui
+    import pagecheck
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+    from carassistant.icons import ICONS
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    rules = check_ui.MEASURE.replace("__INFO_PATH__", ICONS["info"])
+    with running_app(None) as (base, _slug, _pk), Browser() as b:
+        page = pagecheck.add_bare_car(base)
+        b.open(f"{base}{page}", 390, 900, 1, settle=0.8)
+        b.run(pagecheck.FONTS_READY)
+        assert not json.loads(b.run(rules))  # as built: no line runs under a symbol on the page
+        b.run(INLINE_LINE.replace("__INFO_PATH__", ICONS["info"]))
+        slips = json.loads(b.run(rules))
+        assert any("runs under the symbol in front of it" in s for s in slips), slips

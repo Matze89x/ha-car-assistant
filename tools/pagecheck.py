@@ -129,7 +129,7 @@ def sweep(
 ) -> Iterator[tuple[str, object]]:
     """``(page, answer)`` for every page: ``script`` is run in the page and must return a JSON text (``JSON.stringify(...)``).
     ``theme`` / ``accent`` set the design of the whole installation (``light``, ``custom-dark`` ...), ``""`` is the classic one;
-    ``home`` adds the dashboards of the two demo cars (they are not in the More list) and of a car without data (its first steps)."""
+    ``home`` adds the dashboards of the two demo cars (they are not in the More list) and of a car without data (its first steps), the login page and the error page."""
     import check_alignment
     import make_screenshots as ms
     from cdp import Browser
@@ -182,7 +182,7 @@ def sweep(
                         *import_pages(base, ms.DIESEL),
                         *trip_import_pages(base, ms.DIESEL),
                     ]  # the main tabs of a car: trips (a card per trip) and the fill-ups; the invoices (list, one open, one booked) and an entry being booked
-                    + ([f"/v/{ms.DIESEL}", f"/v/{ms.COMPACT}", add_bare_car(base)] if home else [])  # (the last: the first steps of a car without data)
+                    + ([f"/v/{ms.DIESEL}", f"/v/{ms.COMPACT}", add_bare_car(base), "/login", "/page-that-does-not-exist"] if home else [])  # (a car without data: its first steps; the login and the error page)
                 )
                 if os.environ.get("CA_CHECK_BLOCK_FONTS"):  # to see what a machine without the web fonts would see
                     b.call("Network.setBlockedURLs", urls=["*.woff2"])

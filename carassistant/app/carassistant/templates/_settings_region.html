@@ -20,7 +20,7 @@
     <label for="rg-tz">{{ _('region.tz') }}</label>
     <select id="rg-tz" name="tz"><option value="" {{ 'selected' if tz_key == 'auto' }}>{{ _('region.auto') }} ({{ tz_auto }})</option>{% for z in tz_list %}<option value="{{ z }}" {{ 'selected' if tz_key == z }}>{{ z|replace('_', ' ') }}</option>{% endfor %}</select>
   </form>
-  <p class="rg-now" data-now="{{ region_clock.iso }}" data-skew="{{ _('region.skew') }}">{{ icon('clock', 14) }} <b>{{ region_clock.date }} {{ region_clock.time }}</b> <span>{{ region_clock.abbr }} · {{ region_clock.offset }} · {{ _('region.summer') if region_clock.summer else _('region.winter') }}</span><em class="rg-skew" hidden></em></p>
+  <p class="rg-now" data-now="{{ region_clock.iso }}" data-skew="{{ _('region.skew') }}">{{ icon('clock', 14) }}<span class="rg-txt"><b>{{ region_clock.date }} {{ region_clock.time }}</b> <span>{{ region_clock.abbr }} · {{ region_clock.offset }} · {{ _('region.summer') if region_clock.summer else _('region.winter') }}</span> <em class="rg-skew" hidden></em></span></p>
   <form class="rg-units" id="units" method="post" action="{{ base }}/settings/units" data-live>
     <div class="season-pick">
       {% for key, name, hint in (('metric', _('region.sys_metric'), 'km · L · °C'), ('us', _('region.sys_us'), 'mi · gal · °F'), ('uk', _('region.sys_uk'), 'mi · gal · °C')) %}

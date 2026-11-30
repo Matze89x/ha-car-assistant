@@ -16,7 +16,7 @@
   </form>
   {% set dp = {'id': 'theme', 'title': _('settings.theme'), 'hint': _('settings.theme_hint'), 'action': base ~ '/settings/theme', 'accent_save': base ~ '/settings/accent', 'current': theme, 'accent': accent, 'system_option': False} %}
   <div class="lang-design">{% include "_design_picker.html" %}</div>
-  <p class="hint lang-later">{{ icon('info', 14) }} {{ _('lang.later') }}</p>
+  <div class="notice info">{{ icon('info') }}<span>{{ _('lang.later') }}</span></div>{# an explanation outside a window is the info tile (docs/design.md): the text hangs beside its symbol #}
   {{ step_nav(_('lang.continue'), form_id='lang-form') }}
 </div>
 {% endblock %}

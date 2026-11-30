@@ -15,7 +15,7 @@
     <li><a class="card" href="{{ car }}/plugins"><span class="mi-ic c3">{{ icon('plug', 20) }}</span><span><b>{{ _('done.connect') }}</b><small>{{ _('done.connect_t') }}</small></span>{{ icon('chevron', 18) }}</a></li>
   </ul>
   {% endif %}
+  <div class="notice info">{{ icon('info') }}<span>{{ _('done.help') }}</span></div>{# an explanation outside a window is the info tile (docs/design.md): the text hangs beside its symbol #}
   <div class="step-nav"><a class="button primary" href="{{ base }}{{ next }}"><span>{{ _('done.open') }}</span>{{ icon('chevron', 18) }}</a></div>
-  <p class="hint intro-help">{{ icon('info', 14) }} {{ _('done.help') }}</p>
 </div>
 {% endblock %}

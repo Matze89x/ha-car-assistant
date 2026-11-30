@@ -337,22 +337,22 @@ def test_the_odometer_list_loads_month_by_month_and_stays_when_a_plugin_reports_
     assert len(rows) == 300 and any(r["odd"] for r in rows)
     own = f"/v/{slug(vid)}/odometer"
     page = client.get(own).text
-    assert page.count('<details class="odo-month') == 6  # six months at a time to start with: one line each, the readings open from it
+    assert page.count('<details class="odo-month') == 3  # three months at a time to start with: one line each, the readings open from it
     assert (
-        'data-into="#odo-list"' in page and "odometer?opage=2" in page and "6 of 10 months" in page
+        'data-into="#odo-list"' in page and "odometer?opage=2" in page and "3 of 10 months" in page
     )  # the next batch loads while scrolling
     assert 'id="odo-list"' in page and 'class="odo-hist"' not in page  # no scroll box inside a card
     assert 'class="odo-ch"' in page  # the chart of the whole history is on the first batch
     later = client.get(f"{own}?opage=2").text
-    assert later.count('<details class="odo-month') == 4 and 'class="odo-ch"' not in later and 'class="odo-check"' not in later
-    assert client.get(f"{own}?opage=60").text.count('<details class="odo-month') == 4 and client.get(f"{own}?opage=zzz").status_code == 200
+    assert later.count('<details class="odo-month') == 3 and 'class="odo-ch"' not in later and 'class="odo-check"' not in later
+    assert client.get(f"{own}?opage=60").text.count('<details class="odo-month') == 1 and client.get(f"{own}?opage=zzz").status_code == 200
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "trips", True)
     assert client.get(own, follow_redirects=False).status_code == 303  # with trips on the list is a tab of the trips page
     tab = f"/v/{slug(vid)}/e/trips?tab=odometer"
     window = client.get(tab).text
-    assert window.count('<details class="odo-month') == 6 and "opage=2" in window and 'id="odo-readings"' in window
-    assert client.get(tab + "&opage=2").text.count('<details class="odo-month') == 4
+    assert window.count('<details class="odo-month') == 3 and "opage=2" in window and 'id="odo-readings"' in window
+    assert client.get(tab + "&opage=2").text.count('<details class="odo-month') == 3
     with (
         db.tx() as conn
     ):  # a plugin reports the odometer: nothing to type any more - but the list stays, says where a value came from, lets a wrong one go

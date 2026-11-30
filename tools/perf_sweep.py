@@ -4,7 +4,7 @@ Builds a temporary installation with 15 demo cars, adds a lot of made-up rows to
 history, debug lines, parts, appointments ...), opens every page it can reach by its links (in-process, the way the tests do) and tells the slowest.
 The made-up data is only for this measurement; nothing of it goes anywhere.
 
-  python tools/perf_sweep.py [--cars 15] [--scale 1] [--limit 110] [--top 12] [--profile /v/demo-diesel/e/fuel]
+  python tools/perf_sweep.py [--cars 15] [--scale 1] [--limit 110] [--top 12] [--profile /v/demo-diesel/e/fuel [--profile-filter carassistant]]
 
 ``--scale 3`` triples every table (a heavier car than most will ever have). Exit code 1 when a page needs more than ``--limit`` milliseconds (a warm
 second request). ``--profile PAGE`` prints where the time of that page goes.
@@ -203,6 +203,7 @@ def main() -> int:
     ap.add_argument("--limit", type=float, default=110.0)
     ap.add_argument("--top", type=int, default=12)
     ap.add_argument("--profile", default="")
+    ap.add_argument("--profile-filter", default="", help="only the functions whose path matches this (e.g. carassistant), with --profile")
     args = ap.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         started = time.time()
@@ -230,7 +231,7 @@ def main() -> int:
                 for _ in range(3):
                     client.get(args.profile)
                 pr.disable()
-                pstats.Stats(pr).sort_stats("cumulative").print_stats(25)
+                pstats.Stats(pr).sort_stats("cumulative").print_stats(*([args.profile_filter] if args.profile_filter else []), 25)
             slow = [r for r in results if r[0] > args.limit]
             return 1 if slow else 0
 

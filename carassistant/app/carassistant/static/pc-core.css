@@ -328,7 +328,8 @@ button.mi { display: flex; align-items: center; background: none; border: 0; bor
 .nf h1 { display: block; margin: 0 0 8px; font-size: clamp(26px, 6vw, 34px); }
 .nf-text { margin: 0 auto 14px; max-width: 440px; color: var(--muted); line-height: 1.5; }
 .nf-path { display: inline-block; max-width: 100%; margin: 0 0 22px; padding: 5px 12px; border-radius: var(--r-s); background: rgba(var(--fg-rgb),.06); border: 1px solid var(--glass-b); color: var(--dim); font: 13px 'Space Mono', ui-monospace, monospace; overflow-wrap: anywhere; }
-.nf-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.nf-actions { display: flex; flex-wrap: nowrap; gap: 10px; justify-content: center; }  /* a row of buttons stays on ONE line (docs/design.md, "Light buttons, one line") */
+.nf-actions .button { flex: 0 1 auto; min-width: 0; padding-inline: 14px; }
 @keyframes nf-road { to { background-position: -34px 0; } }
 @keyframes nf-bump { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-2px); } }
 @media (prefers-reduced-motion: reduce) {
@@ -677,6 +678,7 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 .notice-slot { display: grid; gap: 10px; margin: 0 0 var(--sp-block); }
 .notice-slot:empty { display: none; }
 .notice, .flash { display: flex; align-items: flex-start; gap: var(--ico-gap); box-sizing: border-box; margin: 0; padding: 12px var(--sp-card); border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.45; }
+.notice { text-align: left; }  /* (inside a centred block - the introduction, the guide - a notice stays a left aligned tile whose text hangs beside its symbol) */
 .notice > .ico, .notice > span:first-child > .ico { flex: 0 0 auto; width: var(--ico-slot); height: var(--ico-slot); margin-top: 1px; color: var(--accent); }
 .notice > span:last-child { min-width: 0; flex: 1 1 auto; }
 .notice a { text-decoration: underline; }
@@ -691,9 +693,7 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
 /* An explanation (docs/design.md, 4c): the info symbol - a little larger, in the main colour that was chosen - stands in a column of its own at the left, and the text hangs beside it:
    a line that wraps begins exactly where the first one does (tools/check_ui.py measures it). The symbol is taken out of the line, so the space after it in the markup does not count. */
 p.hint:has(> .ico:first-child) { position: relative; padding-left: calc(var(--ico-slot) + var(--ico-gap)); }
-p.hint:has(> .ico:first-child):is(.center, .intro-help, .lang-later) { padding-left: 0; }
 p.hint > .ico:first-child { position: absolute; left: calc((var(--ico-slot) - 17px) / 2); top: 2px; width: 17px; height: 17px; color: var(--accent); }
-p.hint:is(.center, .intro-help, .lang-later) > .ico:first-child { position: static; vertical-align: -3px; margin-right: var(--ico-gap); }  /* (a centred line keeps its symbol in the line) */
 /* AN EXPLANATION ABOVE A LIST OF ROWS stands on the grid of the rows (docs/design.md, "Explanation above a list"): its symbol is centred over their symbol chips and its text begins exactly
    where their titles begin. The introduction under the header (the notice slot) and an info tile written in the page directly above the list do the same;
    tools/check_ui.py measures both on every page. */
@@ -1071,7 +1071,6 @@ body.page-editing .hero-pic { outline: 2px dashed rgba(var(--accent-rgb), .5); o
 
 /* navigation editor (Integrations -> Management): calm rows that fit a narrow column */
 #navset .pickgrid { max-width: 100%; }
-.navset-hint { color: var(--muted); font-size: 12px; margin: 4px 2px 0; }
 
 /* the round delete button of a vehicle card: solid danger red with a white bin - clearly visible on every design */
 .vehicle-wrap .vehicle-del button.round-del { width: 38px; height: 38px; color: var(--on-dark); background: var(--overdue); border: 1px solid var(--overdue); box-shadow: 0 4px 14px rgba(var(--overdue-rgb), .45); }
@@ -1081,7 +1080,6 @@ body.page-editing .hero-pic { outline: 2px dashed rgba(var(--accent-rgb), .5); o
 
 /* fixed rows of the navigation editor (Dashboard at the top, Integrations and Plugins at the end): they look like the others, their strip shows a lock instead of the dots */
 .navrow.fixed { opacity: 1; }
-.navset-hint .ico { vertical-align: -2px; }
 
 /* ONE action bar for every form: Save fills the row, Delete sits beside it - same height, same radius, same type, always at the bottom */
 .form-bar { display: flex; gap: 10px; align-items: stretch; justify-content: flex-start; margin-top: 6px; }
@@ -2169,10 +2167,6 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .mn-tx small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
 mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: var(--r-s); padding: 0 2px; }
 
-.mn-empty { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 22px 16px; }
-.mn-empty p { margin: 0; }
-.mn-empty .ico { color: var(--accent); }
-.mn-empty .ghost-btn { width: auto; }
 .mn-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; }
 .mn-nav .ghost-btn { width: auto; }
 .mn-cur { color: var(--muted); font-size: 14px; }
@@ -2187,7 +2181,6 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .mn-img img { display: block; width: 100%; height: auto; border-radius: var(--r-s, 8px); }
 .mi-sub { padding-left: 28px; font-size: .94em; }
 
-.mn-empty label.ghost-btn { width: auto; }
 .mn-nav .ghost-btn.dis { opacity: .4; pointer-events: none; }
 
 /* integration pages (e.g. Coding): a collapsible row per entry, the byte grid inside, the editing right there */
@@ -3619,7 +3612,9 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .rg-units .rg-row:last-child { padding-bottom: 0; }
 .rg-row label { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rg-row select { margin: 0; min-height: 40px; }
-.rg-now { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 12px; font-size: 13px; color: var(--muted); }
+.rg-now { display: flex; align-items: flex-start; gap: var(--ico-gap); margin: 8px 0 12px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.rg-now > .ico { flex: 0 0 auto; box-sizing: border-box; width: var(--ico-slot); padding-inline: calc((var(--ico-slot) - 14px) / 2); margin-top: 1px; color: var(--accent); }
+.rg-txt { min-width: 0; flex: 1 1 auto; }  /* the date, the zone and the note about the clock of the device: ONE text that wraps beside the symbol, a line that wraps begins where the first does */
 .rg-now b { color: var(--text); font-family: "Space Mono", monospace; font-size: 14px; }
 .rg-skew { flex: 1 1 100%; font-style: normal; color: var(--soon); }
 .rg-units .season-pick { margin: 0 0 8px; }

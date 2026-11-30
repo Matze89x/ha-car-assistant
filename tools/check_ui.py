@@ -13,6 +13,7 @@
   **a message card stands `--sp-block` from the block under it** (the same as the notice tile above it),
 * **sub-windows one under the other stand `--sp-sub` apart and are padded by the tokens** (docs/design.md, 4c: spacing is measured),
 * **an explanation hangs** (the info symbol stands in a column of its own, a line that wraps begins exactly where the first one does),
+* **no line of text runs under the symbol in front of it** - anywhere, inside a window or outside of one (an info bar, a notice, a heading): later lines begin where the first line's text begins,
 * **a status tile is padded the same above and below** (its content stands in the middle),
 * **a symbol stands the same distance from its text everywhere** (`--ico-gap` between the symbol of a heading, an explanation or a notice and its text - the text of a heading
   and of the explanation under it begin at the same place),
@@ -306,7 +307,8 @@ MEASURE = r"""
   /* an explanation hangs (docs/design.md, 4c): the info symbol is in a column of its own and a line that wraps begins exactly where the first one does */
   document.querySelectorAll('p.hint').forEach(function (h) {
     var ic = h.firstElementChild;
-    if (!ic || !ic.matches('svg.ico') || !vis(h) || h.closest('dialog:not([open]), [hidden]') || getComputedStyle(h).textAlign === 'center' || getComputedStyle(ic).position !== 'absolute') { return; }
+    if (!ic || !ic.matches('svg.ico') || !vis(h) || h.closest('dialog:not([open]), [hidden]')) { return; }
+    if (getComputedStyle(ic).position !== 'absolute') { out.push('an explanation keeps its symbol in the line (a line that wraps runs under it, or a centred one drifts from it) - hang the symbol or make it the info tile: "' + name(h) + '"'); return; }
     var lefts = {}, tw = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), n;
     while ((n = tw.nextNode())) {
       if (!n.textContent.trim()) { continue; }
@@ -319,6 +321,30 @@ MEASURE = r"""
       if (Math.abs(lefts[k] - lefts[keys[0]]) > 1.5) { out.push('the text of an explanation does not hang (a line that wraps begins ' + Math.round(lefts[k] - lefts[keys[0]]) + ' px from where the first one does): "' + name(h) + '"'); }
     });
   });
+
+  /* NO LINE OF TEXT RUNS UNDER THE SYMBOL IN FRONT OF IT (docs/design.md, 4c - inside a window and outside of one, an info bar, a notice, a heading, whatever it is): when a symbol stands in front of the
+     first line of a text, every later line begins where that first line's text begins - never at the left edge under the symbol. (A symbol ABOVE its text, as in an empty state, is not in front of the first line.) */
+  (function () {
+    var seen = new Set();
+    document.querySelectorAll('svg.ico').forEach(function (ic) {
+      var host = ic.parentElement;
+      if (!host || seen.has(host) || !vis(ic) || ic.closest('dialog:not([open]), [hidden], template') || host.closest('svg')) { return; }
+      var tops = {}, tw = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), n;
+      while ((n = tw.nextNode())) {
+        if (!n.textContent.trim() || n.parentElement.closest('svg, .sr, .sr-only, script, style')) { continue; }
+        var rg = document.createRange(); rg.selectNodeContents(n);
+        Array.prototype.forEach.call(rg.getClientRects(), function (q) { if (q.width < 2 || q.height < 4) { return; } var k = Math.round(q.top / 6); tops[k] = tops[k] === undefined ? q.left : Math.min(tops[k], q.left); });
+      }
+      var keys = Object.keys(tops).map(Number).sort(function (a, b) { return a - b; });
+      if (keys.length < 2) { return; }
+      var ib = ic.getBoundingClientRect(), first = tops[keys[0]], first_top = keys[0] * 6;
+      if (Math.abs(ib.top - first_top) > 14 || first < ib.left - 1) { return; }  /* the symbol is not in front of the first line */
+      var bad = keys.slice(1).filter(function (k) { return tops[k] < first - 2; });
+      if (!bad.length) { return; }
+      seen.add(host);
+      out.push('a line of text runs under the symbol in front of it (it begins ' + Math.round(first - tops[bad[0]]) + ' px left of where the first line does): "' + name(host) + '" (' + host.tagName.toLowerCase() + '.' + String(host.className).split(' ').slice(0, 2).join('.') + ')');
+    });
+  })();
 
   /* a symbol stands the same distance from its text everywhere (docs/design.md, Tokens: --ico-slot and --ico-gap): the symbol of a heading, of an explanation and of a notice, whatever the page.
      An explanation ABOVE A LIST OF ROWS stands on the grid of the rows instead (--row-gap): its symbol is centred over their symbol chips and its text begins where their titles begin. */

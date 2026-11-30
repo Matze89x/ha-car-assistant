@@ -25,10 +25,10 @@
   {% endfor %}
 {% endif %}
 {% else %}
-<section class="card mn-empty">
+<p class="hint">{{ icon('info', 14) }} {{ _('manual.formats') }}</p>{# the page introduction (the page turns it into the info tile): which files can be imported #}
+<section class="card empty-state">
   {{ icon('book-open-page', 36) }}
   <p>{{ _('manual.empty') }}</p>
-  <p class="hint">{{ icon('info', 14) }} {{ _('manual.formats') }}</p>
 </section>
 {% endif %}
 {% endblock %}
