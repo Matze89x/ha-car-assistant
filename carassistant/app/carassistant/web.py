@@ -2889,23 +2889,6 @@ def settings_accent_preview(c: str = "", s: str = "dark"):
     )
 
 
-@app.post("/settings/page-size")
-async def settings_page_size(request: Request):
-    form = await form_dict(request)
-    size = lists.clean(form.get("size"))
-    if size is None:
-        raise HTTPException(400)
-    with db.tx() as conn:
-        me = auth_web._acting_user(request, conn)
-        if me is not None:  # signed in: the person's own choice
-            userprefs.put(conn, me["id"], "page_size", str(size))
-        else:  # no sign-in (Home Assistant only): one setting for the system
-            db.set_setting(conn, lists.SETTING, str(size))
-    if form.get("ajax"):
-        return Response(status_code=204)
-    return go(request, "/settings/user#lists", "saved")
-
-
 @app.post("/settings/haptics")
 async def settings_haptics(request: Request):
     form = await form_dict(request)

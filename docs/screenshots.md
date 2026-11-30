@@ -12,7 +12,7 @@ The car at a glance: the odometer (with a *Change odometer* button), range, mess
 
 ### Location on a real map
 
-Below the car data the **location card** shows where the car is parked (or that it is driving), on a map in the colours of your design, and three links to open the place in Waze, Google Maps or Apple Maps. The map tiles come from OpenStreetMap only when you allow it (*Settings → System*); nothing is loaded before.
+Below the car data the **location card** shows where the car is parked (or that it is driving), on a map in the colours of your design, and a button *Start route* that opens the place in your navigation app (you choose it under *Settings → User → Personal settings*; Google Maps until you do). The map tiles come from OpenStreetMap only when you allow it (*Settings → System*); nothing is loaded before.
 
 ![Dashboard with the location map](screenshots/en/dashboard-map.png)
 
@@ -58,7 +58,7 @@ All fill-ups by month with consumption and prices - each one is a till receipt: 
 
 ## Charging (electric cars)
 
-For an electric car the fuel page is the **Charging** page: the charging sessions by month and, above them, the **charging point search** - around the car or around you, with the plugs and their power, sorted by distance or by power and filtered by *at least 22 / 50 / 150 kW* and by plug (CCS, Type 2, CHAdeMO, NACS). Nothing is asked before the search starts, and nothing goes anywhere but to the source you chose ([charging point providers](charge-providers.md)). Whether a point is free *right now* is not known to any open source, so the page does not say it. The charging points in the picture are made up.
+For an electric car the fuel page is the **Charging** page: the charging sessions by month and, above them, the **charging point search** - around the car or around you, with the plugs and their power, sorted by distance or by power, filtered by *at least 22 / 50 / 150 kW* and only with the points that have a plug your car uses (you enter the plugs in the [vehicle passport](#vehicle-passport) under *Energy*); every row has the button *Start route*. Nothing is asked before the search starts, and nothing goes anywhere but to the source you chose ([charging point providers](charge-providers.md)). Whether a point is free *right now* is not known to any open source, so the page does not say it. The charging points in the picture are made up.
 
 ![Charging: the search for charging points](screenshots/en/charging.png)
 
@@ -210,7 +210,7 @@ On the Charging page of an electric car, as soon as a wallbox tells Car Assistan
 
 ## Settings: User, Car, System
 
-The settings have three tabs. **Car** is about the car shown under the title (icon, photo and video, design, Home Assistant entities, backup); **User** is about you (login, your devices and notifications, a start link per car for a web app); **System** is about the whole app (language, units, design, sensors, MCP access, sources, address, backup).
+The settings have three tabs. **Car** is about the car shown under the title (icon, photo and video, design, Home Assistant entities, backup); **User** is about you (login, your devices and notifications, ONE window *Personal settings* with the start car, the design, the list size and your navigation app, a start link per car for a web app); **System** is about the whole app (language, units, design, sensors, MCP access, sources, address, backup).
 
 ![Settings: User](screenshots/en/settings-user.png)
 

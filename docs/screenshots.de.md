@@ -12,7 +12,7 @@ Das Auto auf einen Blick: der Kilometerstand (mit dem Knopf *Stand ändern*), Re
 
 ### Standort auf einer echten Karte
 
-Unter den Fahrzeugdaten zeigt die **Standort-Karte**, wo das Auto geparkt ist (oder dass es fährt), auf einer Karte in den Farben deines Designs, dazu drei Links, um den Ort in Waze, Google Maps oder Apple Maps zu öffnen. Die Kartenkacheln kommen nur von OpenStreetMap, wenn du es erlaubst (*Einstellungen → System*); vorher wird nichts geladen.
+Unter den Fahrzeugdaten zeigt die **Standort-Karte**, wo das Auto geparkt ist (oder dass es fährt), auf einer Karte in den Farben deines Designs, dazu der Knopf *Route starten*, der den Ort in deiner Navigations-App öffnet (du wählst sie unter *Einstellungen → Benutzer → Persönliche Einstellungen*; bis dahin Google Maps). Die Kartenkacheln kommen nur von OpenStreetMap, wenn du es erlaubst (*Einstellungen → System*); vorher wird nichts geladen.
 
 ![Dashboard mit der Standort-Karte](screenshots/de/dashboard-map.png)
 
@@ -58,7 +58,7 @@ Alle Tankungen nach Monaten mit Verbrauch und Preisen - jede ist ein Kassenbon: 
 
 ## Laden (Elektroautos)
 
-Bei einem Elektroauto ist die Tank-Seite die Seite **Laden**: die Ladevorgänge nach Monat und darüber die **Ladesäulensuche** – rund um das Auto oder rund um dich, mit Steckern und Leistung, sortiert nach Entfernung oder Leistung und gefiltert nach *mindestens 22 / 50 / 150 kW* und nach Stecker (CCS, Typ 2, CHAdeMO, NACS). Vor dem Suchen wird nichts abgefragt, und es geht nichts woandershin als zur gewählten Quelle ([Ladepunkt-Anbieter](charge-providers.de.md)). Ob eine Ladesäule *gerade jetzt* frei ist, weiß keine offene Quelle; deshalb sagt die Seite es nicht. Die Ladesäulen im Bild sind erfunden.
+Bei einem Elektroauto ist die Tank-Seite die Seite **Laden**: die Ladevorgänge nach Monat und darüber die **Ladesäulensuche** – rund um das Auto oder rund um dich, mit Steckern und Leistung, sortiert nach Entfernung oder Leistung, gefiltert nach *mindestens 22 / 50 / 150 kW* und nur mit den Säulen, die einen Stecker deines Autos haben (die Stecker trägst du im [Fahrzeugpass](#fahrzeugpass) unter *Energie* ein); jede Zeile hat den Knopf *Route starten*. Vor dem Suchen wird nichts abgefragt, und es geht nichts woandershin als zur gewählten Quelle ([Ladepunkt-Anbieter](charge-providers.de.md)). Ob eine Ladesäule *gerade jetzt* frei ist, weiß keine offene Quelle; deshalb sagt die Seite es nicht. Die Ladesäulen im Bild sind erfunden.
 
 ![Laden: die Suche nach Ladesäulen](screenshots/de/charging.png)
 
@@ -210,7 +210,7 @@ Auf der Laden-Seite eines Elektroautos, sobald eine Wallbox Car Assistant sagt, 
 
 ## Einstellungen: Benutzer, Auto, System
 
-Die Einstellungen haben drei Reiter. **Auto** betrifft das Auto unter dem Titel (Icon, Foto und Video, Design, Home-Assistant-Entitäten, Sicherung); **Benutzer** betrifft dich (Login, deine Geräte und Benachrichtigungen, ein Startlink je Auto für eine Web-App); **System** betrifft die ganze App (Sprache, Einheiten, Design, Sensoren, MCP-Zugang, Quellen, Adresse, Sicherung).
+Die Einstellungen haben drei Reiter. **Auto** betrifft das Auto unter dem Titel (Icon, Foto und Video, Design, Home-Assistant-Entitäten, Sicherung); **Benutzer** betrifft dich (Login, deine Geräte und Benachrichtigungen, EIN Fenster *Persönliche Einstellungen* mit Start-Auto, Design, Listengröße und deiner Navigations-App, ein Startlink je Auto für eine Web-App); **System** betrifft die ganze App (Sprache, Einheiten, Design, Sensoren, MCP-Zugang, Quellen, Adresse, Sicherung).
 
 ![Einstellungen: Benutzer](screenshots/de/settings-user.png)
 
