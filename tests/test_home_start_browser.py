@@ -138,3 +138,12 @@ def test_the_design_crawl_catches_a_line_of_text_that_runs_under_its_symbol():
         b.run(INLINE_LINE.replace("__INFO_PATH__", ICONS["info"]))
         slips = json.loads(b.run(rules))
         assert any("runs under the symbol in front of it" in s for s in slips), slips
+        b.run(
+            (
+                "document.querySelector('main > div').remove();"
+                "var h = document.createElement('div'); h.style.cssText = 'display:flex; align-items:center; gap:10px; width:220px; font-size:14px; margin:12px 0;';"
+                'h.innerHTML = \'<svg class="ico" viewBox="0 0 24 24" width="18" height="18"><path d="__INFO_PATH__"></path></svg><a href="#">A long name of a car that wraps</a> <small>180 entries of it</small>\';'
+                "document.querySelector('main').prepend(h);"
+            ).replace("__INFO_PATH__", ICONS["info"])
+        )  # a heading in a row of its own (flex, the symbol a column of its own): what wraps wraps beside the symbol - no slip
+        assert not any("runs under the symbol in front of it" in s for s in json.loads(b.run(rules)))

@@ -899,7 +899,7 @@ dialog.pe { width: min(640px, calc(100% - 20px)); }
 .about-slogan { margin: 8px 0 8px; }
 .about-tag { margin: 0 0 12px; max-width: none; }
 .about-links, .about-chips { justify-content: flex-start; }
-.about-car h3 { flex-wrap: wrap; }
+.about-car h3 > .ac-t { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }  /* the name and the count are ONE text that wraps beside the symbol (never a part of it under the symbol) */
 .about-row { gap: 10px; padding: 12px 0; flex-wrap: wrap; }
 .about-row > .mi-ic { flex: 0 0 auto; }
 .about-row .about-main { flex: 1 1 10em; min-width: 0; }

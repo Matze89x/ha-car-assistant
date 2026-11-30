@@ -329,6 +329,9 @@ MEASURE = r"""
     document.querySelectorAll('svg.ico').forEach(function (ic) {
       var host = ic.parentElement;
       if (!host || seen.has(host) || !vis(ic) || ic.closest('dialog:not([open]), [hidden], template') || host.closest('svg')) { return; }
+      var hcs = getComputedStyle(host);
+      /* a row that does not wrap (flex) or a grid keeps the symbol in a column of its own: what wraps, wraps inside its own column, beside the symbol */
+      if (/grid/.test(hcs.display) || (/flex/.test(hcs.display) && hcs.flexWrap === 'nowrap')) { return; }
       var tops = {}, tw = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), n;
       while ((n = tw.nextNode())) {
         if (!n.textContent.trim() || n.parentElement.closest('svg, .sr, .sr-only, script, style')) { continue; }
