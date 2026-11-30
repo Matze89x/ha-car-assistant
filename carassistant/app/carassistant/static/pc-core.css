@@ -625,6 +625,7 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
   .seg-tabs.fold a.on { padding: 0 12px; }
 }
 .seg-tabs a.on { background: rgba(var(--ok-rgb), .18); color: var(--ok); box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), .4); }
+.seg-tabs.idle a { background: var(--card2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line2); }  /* nothing chosen yet (the search place of the station search): every tab is a flat grey surface like a field, with a fine edge - a bar with nothing in it looks unfinished */
 
 /* ===== Vehicle form: icon cards, fuel tiles, optional groups collapsed ===== */
 .vform { display: grid; gap: var(--sp-col); }

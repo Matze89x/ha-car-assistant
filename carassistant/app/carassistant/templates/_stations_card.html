@@ -19,8 +19,8 @@
     <input type="hidden" name="sort" value="{{ s.sort }}">{% if s.electric %}<input type="hidden" name="kw" value="{{ s.min_kw or '' }}">{% endif %}
     <input type="hidden" name="lat" id="st-lat" value="{{ request.query_params.get('lat', '') }}">
     <input type="hidden" name="lon" id="st-lon" value="{{ request.query_params.get('lon', '') }}">
-    {# nothing chosen yet (no search so far): neither tab is lit; after the choice the chosen one is #}
-    <nav class="seg-tabs" aria-label="{{ _('stn.where') }}">
+    {# nothing chosen yet (no search so far): BOTH tabs stand in a grey tone (.idle); after the choice the chosen one is lit (green) #}
+    <nav class="seg-tabs{{ ' idle' if not s.searched }}" aria-label="{{ _('stn.where') }}">
       <a href="{{ vurl }}{{ s.link(lat='', lon='')|e if s.electric else '?go=1&amp;sort=' ~ s.sort ~ '#stations' }}" id="st-car" class="{{ 'on' if s.searched and s.where == 'car' }}{{ '' if s.car_pos else ' off' }}">{{ icon('car', 18) }}<span>{{ v.name }}</span></a>
       <a href="#stations" id="st-me" class="{{ 'on' if s.searched and s.where == 'me' }}">{{ icon('pin', 18) }}<span>{{ _('stn.me') }}</span></a>
     </nav>

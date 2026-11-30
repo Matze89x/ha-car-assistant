@@ -86,3 +86,13 @@ def test_the_map_starts_with_the_app_of_the_person(client):
         db.set_setting(conn, status.MAP_SETTING, "1")  # the map is off until a person switches it on
         userprefs.put(conn, uid, "nav", "waze")
     assert 'data-first="waze"' in client.get(f"/v/{slug(vid)}/map").text
+
+
+def test_the_search_place_tabs_stand_in_grey_until_one_is_chosen(client, monkeypatch):
+    vid = create_vehicle(client, "Pump Car")
+    found = [stations.Station("Station A", "", "Main St. 1, 12345 Town", 52.5, 13.4, 1.0, 1.8, True)]
+    monkeypatch.setattr(stations, "nearby", lambda *a, **k: (found, "tankerkoenig"))
+    before = client.get(f"/v/{slug(vid)}/e/fuel").text
+    assert '<nav class="seg-tabs idle"' in before  # nothing chosen: both tabs grey, none green
+    after = client.get(f"/v/{slug(vid)}/e/fuel?go=1&sort=price&lat=52.5&lon=13.4").text
+    assert '<nav class="seg-tabs idle"' not in after and 'class="on"' in after  # a search was made: the chosen tab is lit
