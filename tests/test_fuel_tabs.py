@@ -5,7 +5,7 @@ that is open; a car with one energy has the page as it always was."""
 import re
 from datetime import UTC, datetime
 
-from tests.test_web import create_vehicle, slug
+from tests.test_web import slug
 
 from carassistant import charge_detect, connectors, db, energy, refuel_detect, stations
 
@@ -22,7 +22,7 @@ def _car(client, name, first, second=None, **fields):
     with db.tx() as conn:
         vid = conn.execute("SELECT MAX(id) FROM vehicles").fetchone()[0]
         for key, value in fields.items():
-            conn.execute(f"UPDATE vehicles SET {key} = ? WHERE id = ?", (value, vid))  # noqa: S608 (the keys are the ones of this file)
+            conn.execute(f"UPDATE vehicles SET {key} = ? WHERE id = ?", (value, vid))
     return vid
 
 
@@ -39,7 +39,9 @@ def _tabs(page):
     nav = re.search(r'<nav class="seg-tabs[^"]*" aria-label="[^"]*">((?:(?!</nav>).)*)</nav>\s*<div class="notice-slot"', page, re.S)
     if nav is None:
         return []
-    return [(href, title, cls == "on") for href, cls, title in re.findall(r'<a href="([^"]*)" class="([^"]*)" title="([^"]*)"', nav.group(1))]
+    return [
+        (href, title, cls == "on") for href, cls, title in re.findall(r'<a href="([^"]*)" class="([^"]*)" title="([^"]*)"', nav.group(1))
+    ]
 
 
 # ------------------------------------------------------------------ the helpers of energy.py
@@ -47,7 +49,10 @@ def _tabs(page):
 
 def test_the_energies_of_a_car_in_the_order_of_the_page():
     both = energy.kinds({"fuel_type": "petrol", "fuel2_type": "electric"})
-    assert [(e["kind"], e["fuel"], e["electric"], e["unit"]) for e in both] == [("main", "petrol", False, "L"), ("second", "electric", True, "kWh")]
+    assert [(e["kind"], e["fuel"], e["electric"], e["unit"]) for e in both] == [
+        ("main", "petrol", False, "L"),
+        ("second", "electric", True, "kWh"),
+    ]
     assert [e["fuel"] for e in energy.kinds({"fuel_type": "cng", "fuel2_type": "petrol"})] == ["cng", "petrol"]
     assert energy.kinds({"fuel_type": "diesel", "fuel2_type": None})[0]["unit"] == "L" and len(energy.kinds({"fuel_type": "electric"})) == 1
 
@@ -65,7 +70,12 @@ def test_which_energy_is_the_electricity_and_which_is_in_a_tank():
     for (first, second), (charged, tank) in cases.items():
         car = {"fuel_type": first, "fuel2_type": second}
         assert (energy.electric_kind(car), energy.tank_kind(car)) == (charged, tank), (first, second)
-    assert energy.unit_for("electric") == "kWh" and energy.unit_for("cng") == "kg" and energy.unit_for("petrol") == "L" and energy.unit_for(None) == "L"
+    assert (
+        energy.unit_for("electric") == "kWh"
+        and energy.unit_for("cng") == "kg"
+        and energy.unit_for("petrol") == "L"
+        and energy.unit_for(None) == "L"
+    )
     assert energy.kind_unit({"fuel_type": "petrol", "fuel2_type": "electric"}, "second") == "kWh"
     assert energy.kind_unit({"fuel_type": "petrol", "fuel2_type": "electric"}, "main") == "L"
 
@@ -165,7 +175,9 @@ def test_a_range_extender_is_charged_first_and_filled_second(client):
     first = client.get(f"/v/{vid}/e/fuel").text
     assert [(t, on) for _h, t, on in _tabs(first)] == [("Charging", True), ("Fuel", False)]
     second = client.get(f"/v/{vid}/e/fuel?kind=second").text
-    assert "Amount (L)" in second and "Filled up completely" in second and 'name="fuel_kind" value="second"' in second  # the petrol tank is the second energy
+    assert (
+        "Amount (L)" in second and "Filled up completely" in second and 'name="fuel_kind" value="second"' in second
+    )  # the petrol tank is the second energy
     assert "Energy (kWh)" in first and "Charged completely" in first
 
 
@@ -186,7 +198,9 @@ def test_the_search_is_for_the_energy_that_is_open(client, monkeypatch):
     charge = client.get(f"/v/{vid}/e/fuel?kind=second").text
     assert "Fuel stations nearby" in fuel and "Charging station search" not in fuel
     assert "Charging station search" in charge and "Fuel stations nearby" not in charge
-    assert 'name="kind" value="second"' in charge and 'name="kind"' not in fuel.split('id="stform"')[1].split("</form>")[0]  # the form of the search keeps the tab
+    assert (
+        'name="kind" value="second"' in charge and 'name="kind"' not in fuel.split('id="stform"')[1].split("</form>")[0]
+    )  # the form of the search keeps the tab
     found = client.get(f"/v/{vid}/e/fuel?kind=second&go=1&lat=50.0&lon=8.0").text
     assert "Plugs of your car: Type 2." in found  # the plugs are the ones of the car
     diesel = _car(client, "Diesel hybrid", "diesel", "electric")
@@ -219,7 +233,7 @@ def test_the_wallbox_and_the_charges_are_on_the_charging_tab_only(client):
         for key, value in (("charging", "yes"), ("charge_power_kw", "7.4"), ("battery_pct", "40"), ("charge_state", "charging")):
             connectors._store(conn, vid, key, value)
     fuel, charge = client.get(f"/v/{vid}/e/fuel").text, client.get(f"/v/{vid}/e/fuel?kind=second").text
-    assert 'class="wb' not in fuel and 'class="wb' in charge or "wb-ring" in charge and "wb-ring" not in fuel
+    assert "wb-ring" in charge and "wb-ring" not in fuel  # the card of the wallbox: only where the car is charged
 
 
 # ------------------------------------------------------------------ what the car notices by itself
@@ -276,8 +290,12 @@ def test_a_refuel_is_an_entry_of_the_energy_that_is_in_a_tank(client):
             connectors._store(conn, vid, "fuel_level", "10")
             connectors._store(conn, vid, "fuel_level", "90")
     with db.tx() as conn:
-        assert conn.execute("SELECT fuel_kind FROM fuel WHERE vehicle_id = ?", (hybrid,)).fetchone()[0] == "main"  # the tank of a plug-in hybrid is its first energy
-        assert conn.execute("SELECT fuel_kind FROM fuel WHERE vehicle_id = ?", (extender,)).fetchone()[0] == "second"  # the petrol of a range extender its second
+        assert (
+            conn.execute("SELECT fuel_kind FROM fuel WHERE vehicle_id = ?", (hybrid,)).fetchone()[0] == "main"
+        )  # the tank of a plug-in hybrid is its first energy
+        assert (
+            conn.execute("SELECT fuel_kind FROM fuel WHERE vehicle_id = ?", (extender,)).fetchone()[0] == "second"
+        )  # the petrol of a range extender its second
         assert [t["kind"] for t in refuel_detect.todo(conn, extender)] == ["second"]
 
 

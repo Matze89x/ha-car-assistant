@@ -1807,10 +1807,15 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
 
             extra["receipt_on"] = _receipt.available()  # a photo of the receipt fills in the form (needs text recognition on the server)
             extra["today"] = date.today().isoformat()  # a new fill-up starts with today's date
-            ctx["unit"] = view["unit"]  # the amounts of this page are in the unit of the energy that is open (kWh on the tab of the electricity)
+            ctx["unit"] = view[
+                "unit"
+            ]  # the amounts of this page are in the unit of the energy that is open (kWh on the tab of the electricity)
             if view["two"]:  # two energies: each has its own unit, its own consumption and its own tab
                 extra["energy_stats"] = fuelstats.overall(conn, vid, view["kind"])
-                extra["tf"], extra["tc"] = i18n.translator(config.language()), i18n.translator(config.language(), charge=True)  # fuel and charging words
+                extra["tf"], extra["tc"] = (
+                    i18n.translator(config.language()),
+                    i18n.translator(config.language(), charge=True),
+                )  # fuel and charging words
                 ctx["section_tabs"] = fuel_tabs(vehicle, view, extra["tf"])
             extra["reminders"] = _rem.status(conn, vid) if view["kind"] == "main" else []  # the plan belongs to the first energy
             ctx.update(fuel_list_context(conn, vid, request, edit_id, view))  # replaces the generic list's rows and pager
@@ -1819,7 +1824,13 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
 
 
 def paged_list(
-    conn: sqlite3.Connection, vid: int, request: Request, table: str, search: tuple[str, ...], order: str, only: tuple[str, list] | None = None
+    conn: sqlite3.Connection,
+    vid: int,
+    request: Request,
+    table: str,
+    search: tuple[str, ...],
+    order: str,
+    only: tuple[str, list] | None = None,
 ) -> dict:
     """One batch of records of a car (the batch size is the person's choice): rows, a heading wherever the period changes, the searched text and the
     pager. ``table``, ``search``, ``order`` and ``only`` (one more condition with its values, e.g. the energy of a fill-up) are fixed text of the callers,
@@ -1855,7 +1866,9 @@ def paged_list(
     }
 
 
-def fuel_view(conn: sqlite3.Connection, vehicle: sqlite3.Row, request: Request, form: dict | None = None, edit_id: int | None = None) -> dict:
+def fuel_view(
+    conn: sqlite3.Connection, vehicle: sqlite3.Row, request: Request, form: dict | None = None, edit_id: int | None = None
+) -> dict:
     """Which energy the fuel page shows. A car with ONE energy has the page as it always was; a car with two (a plug-in hybrid, a bi-fuel car, a range
     extender) has a tab for each - the first energy is open at first. The energy of an entry that is opened (``?edit=``) or of a form that comes back with an
     error wins over the address, so a saved or a failed entry is never lost on the other tab. ``kind`` is what ``fuel.fuel_kind`` says, ``unit`` the base unit
@@ -1903,9 +1916,7 @@ def fuel_tabs(vehicle: sqlite3.Row, view: dict, t) -> list[dict] | None:
     return tabs
 
 
-def fuel_list_context(
-    conn: sqlite3.Connection, vid: int, request: Request, edit_id: int | None = None, view: dict | None = None
-) -> dict:
+def fuel_list_context(conn: sqlite3.Connection, vid: int, request: Request, edit_id: int | None = None, view: dict | None = None) -> dict:
     two = bool(view and view["two"])
     got = paged_list(
         conn,
@@ -1914,7 +1925,9 @@ def fuel_list_context(
         "fuel",
         ("station", "notes", "date"),
         "date DESC, COALESCE(odometer_km, 0) DESC, id DESC",
-        only=("COALESCE(fuel_kind, 'main') = ?", [view["kind"]]) if two else None,  # a car with two energies: the list of the energy that is open
+        only=("COALESCE(fuel_kind, 'main') = ?", [view["kind"]])
+        if two
+        else None,  # a car with two energies: the list of the energy that is open
     )
     from . import refuel_detect
 
@@ -1924,7 +1937,9 @@ def fuel_list_context(
         if wanted is not None:
             items = [(None, wanted), *items]
     vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()
-    charged = view["electric"] if two else vehicle is not None and energy.mode(vehicle) == "charge"  # the tab of the electricity / a car that is charged
+    charged = (
+        view["electric"] if two else vehicle is not None and energy.mode(vehicle) == "charge"
+    )  # the tab of the electricity / a car that is charged
     card = (
         wallbox.page(
             conn,

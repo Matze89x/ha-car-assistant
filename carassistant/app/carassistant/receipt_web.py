@@ -46,7 +46,9 @@ async def fuel_scan(request: Request, vid: int):
         raise HTTPException(501, "text recognition is not installed")
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
-        base = unit_for(vehicle["fuel2_type"] if request.query_params.get("kind") == "second" and vehicle["fuel2_type"] else vehicle["fuel_type"])
+        base = unit_for(
+            vehicle["fuel2_type"] if request.query_params.get("kind") == "second" and vehicle["fuel2_type"] else vehicle["fuel_type"]
+        )
         last_km = summary.current_odometer(conn, vid)  # (a car with two energies: the receipt of the tab that is open - kWh or litres)
     data = await read_limited(request, receipt.MAX_BYTES)  # counted while it arrives: a streamed body has no Content-Length
     try:

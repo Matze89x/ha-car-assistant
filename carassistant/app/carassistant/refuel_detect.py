@@ -131,7 +131,8 @@ def todo(conn: sqlite3.Connection, vehicle_id: int, limit: int = 3) -> list[dict
                 "litres": round(size * rise / 100) if size and rise else None,
                 "unit": "kWh" if charge else "L",
                 "charge": charge,
-                "kind": r["fuel_kind"] or "main",  # which of the car's energies it is (the page of a car with two shows it on the tab of that energy)
+                "kind": r["fuel_kind"]
+                or "main",  # which of the car's energies it is (the page of a car with two shows it on the tab of that energy)
             }
         )
         if len(out) >= limit:

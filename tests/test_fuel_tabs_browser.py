@@ -47,7 +47,9 @@ def test_the_tabs_stand_side_by_side_with_whole_words_and_nothing_sticks_out(hyb
         tabs = got["tabs"]
         assert [t["text"] for t in tabs] == ["Fuel", "Charging"] and [t["on"] for t in tabs] == [open_tab == 0, open_tab == 1], got
         assert tabs[0]["top"] == tabs[1]["top"] and tabs[0]["right"] <= tabs[1]["left"] + 1, got  # side by side
-        assert all(t["height"] >= 36 and t["right"] <= width and not t["cut"] for t in tabs), got  # a tap area, in the screen, the words whole
+        assert all(t["height"] >= 36 and t["right"] <= width and not t["cut"] for t in tabs), (
+            got
+        )  # a tap area, in the screen, the words whole
         assert got["over"] <= 0 and got["title"] == "Fuel & charging", got
 
 
@@ -59,7 +61,10 @@ def test_the_form_has_the_words_and_the_unit_of_the_tab_that_is_open(hybrid):
     second = json.loads(b.run(STATE))
     assert first["amount"].startswith("Amount (L)") and first["kind"] == "main", first
     assert second["amount"].startswith("Energy (kWh)") and second["kind"] == "second", second
-    assert "kWh" in second["first"] and "kWh" not in first["first"], (first, second)  # the list: kilowatt hours on the one, litres on the other
+    assert "kWh" in second["first"] and "kWh" not in first["first"], (
+        first,
+        second,
+    )  # the list: kilowatt hours on the one, litres on the other
 
 
 def test_a_charge_that_is_added_stays_on_the_charging_tab(hybrid):
