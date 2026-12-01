@@ -147,6 +147,21 @@ def test_the_language_line_and_the_repository_lines_stay_off_the_site():
     assert tidy("[Guide](guide.md)", "en") == "[Guide](guide.md)"
 
 
+def test_every_page_with_a_german_twin_has_the_standard_language_line():
+    """A plain link to the file of the other language (``[Deutsch](page.de.md)``) is not the line the script takes off the page: on the English site that file does
+    not exist and the strict build fails - which a push to main found out once (the page about the phone and the way from outside)."""
+    switch = _script().SWITCH
+    older = {"charge-providers.de.md"}  # an older page whose line points to the file that is the page itself in the German project
+    for page in sorted(DOCS.glob("*.md")):
+        twin = DOCS / f"{page.stem}.de.md"
+        if page.name.endswith(".de.md") or not twin.exists():
+            continue
+        assert switch.search(page.read_text(encoding="utf-8")), f"{page.name}: the line that switches the language is not the standard one"
+        assert twin.name in older or switch.search(twin.read_text(encoding="utf-8")), (
+            f"{twin.name}: the line that switches the language is not the standard one"
+        )
+
+
 def test_the_script_makes_an_english_and_a_german_project_out_of_the_pages(tmp_path):
     script = _script()
     config = script.read_config()
