@@ -3440,7 +3440,7 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .md-sub { font-size: 12px; color: var(--muted); }
 .md-cost { flex: 0 0 auto; font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; }
 .md-notes { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.md-acts, .rcpt-acts { display: flex; justify-content: flex-end; }
+.md-acts { display: flex; justify-content: flex-end; }
 .md-card .eq-edit { margin-top: 4px; }
 
 /* Parts & purchases: each purchase looks like a till receipt - date and shop on top, the item with its price, a dashed line, the details */
@@ -3450,22 +3450,18 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .rcpt-line { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px dashed var(--glass-b); }
 .rcpt-line h3 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .rcpt-price { flex: 0 0 auto; font-family: "Space Mono", monospace; font-size: 15px; font-weight: 700; }
-.rcpt-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 0 10px; border-top: 1px dashed rgba(var(--fg-rgb), .28); font-family: "Space Mono", monospace; font-size: 12px; color: var(--muted); }
-.rcpt-meta:empty { display: none; }
 /* what belongs to an entry of a receipt (what it cost per unit, the odometer, what the car saw of a charge): small chips with a symbol each, and the edit button as a symbol at the end of the row */
 .rcpt-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 10px 0 2px; border-top: 1px dashed rgba(var(--fg-rgb), .28); }
 .rcpt-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
 .rcpt-chips > span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--r-s); background: rgba(var(--fg-rgb), .06); border: 1px solid var(--glass-b); font-size: 12px; color: var(--muted); white-space: nowrap; }
 .rcpt-chips > .ok { color: var(--ok); background: rgba(var(--ok-rgb), .08); border-color: rgba(var(--ok-rgb), .35); }
 .rcpt-foot .ghost-btn { flex: 0 0 auto; }
-.rcpt-meta .ok { color: var(--ok); }
-.rcpt-acts { padding-top: 4px; }
 .rcpt .rec-inline { margin-top: 8px; }
-.rec.rcpt.editing > .rcpt-head, .rec.rcpt.editing > .rcpt-line, .rec.rcpt.editing > .rcpt-meta, .rec.rcpt.editing > .rcpt-acts, .rec.rcpt.editing > .rcpt-foot { display: none; }
+.rec.rcpt.editing > .rcpt-head, .rec.rcpt.editing > .rcpt-line, .rec.rcpt.editing > .rcpt-foot { display: none; }
 
 /* buttons of an opened form always bottom right */
 .card .form-bar, .add-card .form-bar { justify-content: flex-end; }
-.md-acts .ghost-btn, .rcpt-acts .ghost-btn { width: auto; flex: 0 0 auto; }
+.md-acts .ghost-btn { width: auto; flex: 0 0 auto; }
 
 /* Documents: one card per document - icon, title with category and size, validity, and its buttons bottom right */
 .doc-top { display: flex; align-items: center; gap: 12px; min-width: 0; }

@@ -520,7 +520,7 @@ def test_fill_ups_and_purchases_are_receipt_cards():
     for name in ("fuel_page.html", "_parts_list.html"):
         text = (TEMPLATES / name).read_text(encoding="utf-8")
         assert 'class="rec rcpt' in text and all(
-            part in text for part in ("rcpt-head", "rcpt-line", "rcpt-price", "rcpt-meta", "rcpt-acts")
+            part in text for part in ("rcpt-head", "rcpt-line", "rcpt-price", "rcpt-foot", "rcpt-chips")
         ), name
         assert text.index("data-rec-cancel") < text.index('class="danger"') < text.index('class="primary"'), (
             f"{name}: close, delete, save - in this order"

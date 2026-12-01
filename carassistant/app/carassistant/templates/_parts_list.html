@@ -5,13 +5,15 @@
   <article class="rec rcpt{{ ' editing' if edit_id == r['id'] }}" data-rec-edit>
     <div class="rcpt-head"><span>{{ fdate(r['date']) }}</span><span>{{ r['shop'] or '' }}</span></div>
     <div class="rcpt-line"><h3>{{ r['name'] }}</h3>{% if r['cost'] is not none %}<span class="rcpt-price">{{ fnum(r['cost'], 2) }} {{ units.cur }}</span>{% endif %}</div>
-    <div class="rcpt-meta">
-      {% if r['part_number'] %}<span>{{ _('f.part_number') }} {{ r['part_number'] }}</span>{% endif %}
-      {% if r['manufacturer'] %}<span>{{ r['manufacturer'] }}</span>{% endif %}
-      {% if r['quantity'] %}<span>{{ _('f.quantity') }} {{ fnum(r['quantity'], 0 if r['quantity'] == r['quantity']|int else 1) }}</span>{% endif %}
-      {% if r['installed'] %}<span class="ok">✓ {{ _('f.installed') }}{% if r['installed_km'] is not none %} · {{ fnum(units.d(r['installed_km']), 0) }} {{ units.dist_unit }}{% endif %}</span>{% endif %}
+    <div class="rcpt-foot">
+      <div class="rcpt-chips">
+        {% if r['part_number'] %}<span>{{ icon('identifier', 14) }}{{ r['part_number'] }}</span>{% endif %}
+        {% if r['manufacturer'] %}<span>{{ icon('tools', 14) }}{{ r['manufacturer'] }}</span>{% endif %}
+        {% if r['quantity'] %}<span>{{ icon('archive', 14) }}{{ _('f.quantity') }} {{ fnum(r['quantity'], 0 if r['quantity'] == r['quantity']|int else 1) }}</span>{% endif %}
+        {% if r['installed'] %}<span class="ok">{{ icon('check', 14) }}{{ _('f.installed') }}{% if r['installed_km'] is not none %} · {{ fnum(units.d(r['installed_km']), 0) }} {{ units.dist_unit }}{% endif %}</span>{% endif %}
+      </div>
+      <button type="button" class="ghost-btn small ib" data-rec-open aria-label="{{ _('btn.edit') }}" title="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}</button>
     </div>
-    <div class="rcpt-acts"><button type="button" class="ghost-btn small" data-rec-open>{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
     <div class="rec-inline">
       <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid">
         {% for f in form_fields(entity) %}
