@@ -654,6 +654,10 @@ main:has(input[name="fuel_type"][value="lpg"]:checked) .vf-fuel2 .sp:not(.sp-non
 main:has(input[name="fuel_type"][value="cng"]:checked) .vf-fuel2 .sp:not(.sp-none, .for-cng),
 main:has(input[name="fuel_type"][value="hybrid"]:checked) .vf-fuel2 .sp:not(.sp-none, .for-hybrid),
 main:has(input[name="fuel_type"][value="electric"]:checked) .vf-fuel2 .sp:not(.sp-none, .for-electric) { display: none; }
+/* ... and they sit as many as there are, never more than three in a row: two or four tiles in two columns (no lone tile in a last row), the rest in three;
+   the number is data-n2 of the chosen first energy (the table of entities.py plus "none") */
+main:has(input[name="fuel_type"][data-n2="2"]:checked) .vf-fuel2 .fuel-pick,
+main:has(input[name="fuel_type"][data-n2="4"]:checked) .vf-fuel2 .fuel-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .vform { grid-template-columns: minmax(0, 1fr); }  /* one column that is never wider than the screen (a child with a long minimum - the step bar - used to widen it and the card was cut off at the edge) */
 .vform .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .vform .grid .wide { grid-column: 1 / -1; }

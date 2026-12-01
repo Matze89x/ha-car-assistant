@@ -87,7 +87,7 @@
       <div class="season-pick fuel-pick">
         {% set cur_fuel = form.get('fuel_type') or 'petrol' %}
         {% for ft in fuel_types %}
-        <label class="sp"><input form="vform" type="radio" name="fuel_type" value="{{ ft }}" {{ 'checked' if cur_fuel == ft }}><span>{{ icon(fuel_icon.get(ft, 'gas-station'), 22) }}<b>{{ _('fuel_type.' ~ ft) }}</b></span></label>
+        <label class="sp"><input form="vform" type="radio" name="fuel_type" value="{{ ft }}" data-n2="{{ second_of.get(ft, ())|length + 1 }}" {{ 'checked' if cur_fuel == ft }}><span>{{ icon(fuel_icon.get(ft, 'gas-station'), 22) }}<b>{{ _('fuel_type.' ~ ft) }}</b></span></label>
         {% endfor %}
       </div>
     </div>
