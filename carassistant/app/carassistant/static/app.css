@@ -313,7 +313,7 @@ html { background: var(--bg); scrollbar-gutter: stable; }  /* with classic scrol
 .mgroup-wrap { margin-top: var(--sp-label-top); }  /* a group (its label and its rows): the label opens it, so the air above is the one of every section label */
 .mgroup-wrap:first-child { margin-top: 0; }
 .mg-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 var(--sp-label-bottom); padding: 0 var(--sp-label-x); }  /* THE section label with an action (the plus): 11 px, the air of the heading rule */
-.mg-head h2 { margin: 0; font-size: 11px; line-height: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+.mg-head h2 { margin: 0; font-size: 11px; line-height: calc(var(--lab-h) - var(--sp-label-bottom)); letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
 .mg-add { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(var(--ok-rgb), .14); color: var(--ok); border: 1px solid rgba(var(--ok-rgb), .3); }
 .mi { display: flex; align-items: center; gap: var(--mi-gap, 14px); padding: 12px var(--mi-pad-x, 14px); min-height: 58px; color: var(--text); border-top: 1px solid var(--glass-b); -webkit-tap-highlight-color: transparent; }
 .mi:first-child { border-top: 0; }

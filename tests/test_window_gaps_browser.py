@@ -19,7 +19,7 @@ GAPS = """JSON.stringify((function () {
   var gap = function (a, b) { a = q(a); b = q(b); if (!a || !b) { return null; } var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return rb.height ? Math.round((rb.top - ra.bottom) * 10) / 10 : null; };
   var cards = [].slice.call(main.querySelectorAll('.rp-hero ~ section.card'));  /* the windows of the report (a message card of the car stands above its hero) */
   var between = cards.slice(1).map(function (c, i) { return Math.round((c.getBoundingClientRect().top - cards[i].getBoundingClientRect().bottom) * 10) / 10; });
-  return {hero: gap('.rp-hero', '.rp-hero ~ section.card'), cards: between, sources: gap('.pk-grid.one', '#addcard'), connections: gap('#lmz', '.empty-state'), invoices: gap('.inv-up', '.empty-state'),
+  return {hero: gap('.rp-hero', '.rp-hero ~ section.card'), cards: between, sources: gap('.pk-grid.one', '#addcard'), connections: gap('#lmz', '.card.empty-state'), invoices: gap('.inv-up', '.empty-state'),
           win: px('--sp-win'), over: document.documentElement.scrollWidth - innerWidth};
 })())"""
 

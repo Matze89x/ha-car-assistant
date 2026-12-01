@@ -24,7 +24,7 @@
   --sp-sub: var(--sp-win); /* between two sub-windows of one card (and from the card's head to the first one): windows in windows stand the same distance as windows */
   --sp-sub-pad-y: var(--sp-win); --sp-sub-pad-x: var(--sp-win); /* inside a sub-window: top / bottom and left / right */
   --sp-sub-label: var(--sp-win); /* under the label of a sub-window */
-  --sp-label-x: 6px; --lab-h: calc(16px + var(--sp-label-bottom)); /* height of a small group label ("CURRENT VEHICLE", "VEHICLE" ...): its line and the air under it - the page header keeps that much room so the first window of a page stands level with the first card of the More list */
+  --sp-label-x: 6px; --lab-h: 25px; /* the row of a small group label in the More list ("CURRENT VEHICLE", "VEHICLE" ...: its line and the air under it, see .mg-head) = the car-name line under a page title: both are this high, so the first window of a page stands level with the first card of the More list */
   --glass:rgba(var(--fg-rgb),.055); --glass2:rgba(var(--fg-rgb),.055); --glass-b:rgba(var(--fg-rgb),.085); }
 html, body { background:var(--bg); }
 body { background:transparent; }
