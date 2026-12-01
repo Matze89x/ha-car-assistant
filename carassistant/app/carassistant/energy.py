@@ -9,7 +9,11 @@ from __future__ import annotations
 MODES = ("fuel", "charge")
 DEFAULT_WARN_PCT = 25
 DEFAULT_CRIT_PCT = 10
-KINDS = ("main", "second")  # what ``fuel.fuel_kind`` says: the first energy of the car or its second one (a plug-in hybrid: petrol + electricity)
+DEFAULT_WARN2_PCT = 20  # the second energy (the battery of a plug-in hybrid, the petrol of a range extender): yellow at 20 %, red only where the person sets a level
+KINDS = (
+    "main",
+    "second",
+)  # what ``fuel.fuel_kind`` says: the first energy of the car or its second one (a plug-in hybrid: petrol + electricity)
 
 
 def _get(vehicle, key):
@@ -48,6 +52,22 @@ def state(vehicle, pct: float | None, range_km: float | None) -> str:
         elif lv["warn_km"] and range_km <= lv["warn_km"]:
             worst = max(worst, 1)
     return ("ok", "soon", "overdue")[worst]
+
+
+def levels2(vehicle) -> dict[str, int | None]:
+    """The warning levels of the SECOND energy of a car with two: ``warn_pct`` (yellow, 20 % unless set) and ``crit_pct`` (red, none unless set). The battery of a
+    plug-in hybrid is empty on purpose - the car then runs on its fuel - so nothing turns red by itself."""
+    return {"warn_pct": _get(vehicle, "warn2_pct") or DEFAULT_WARN2_PCT, "crit_pct": _get(vehicle, "crit2_pct") or None}
+
+
+def state2(vehicle, pct: float | None) -> str:
+    """ "ok", "soon" (yellow) or "overdue" (red) for the level of the second energy in percent."""
+    if pct is None:
+        return "ok"
+    lv = levels2(vehicle)
+    if lv["crit_pct"] and pct <= lv["crit_pct"]:
+        return "overdue"
+    return "soon" if pct <= lv["warn_pct"] else "ok"
 
 
 def unit_for(fuel_type: str | None) -> str:

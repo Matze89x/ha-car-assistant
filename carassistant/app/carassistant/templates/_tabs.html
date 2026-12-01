@@ -41,10 +41,11 @@
     </div>
   </div>
   {% endif %}
-  {% if battery_info %}
-  <div class="range-block range-battery st-{{ 'soon' if battery_info.pct <= 20 else 'ok' }}">
-    <div class="range-top"><div class="range-pct">{{ icon('plug', 17) }}<span>{{ battery_info.pct }} % {{ _('hero.battery') }}</span></div>{% if battery_info.amount %}<div class="range-sub">{{ fnum(battery_info.amount, 1) }} kWh</div>{% endif %}</div>
-    <div class="bar"><i class="bar-fill" style="width: {{ battery_info.pct }}%"></i></div>
+  {% if second_info %}{# the second energy of a car with two: the battery of a plug-in hybrid (with its own range), the petrol tank of a range extender #}
+  <div class="range-block range-battery st-{{ second_info.state }}">
+    <div class="range-top"><div class="range-pct">{{ icon('plug' if second_info.electric else 'gas-station', 17) }}<span>{{ second_info.pct }} % {{ _('hero.battery' if second_info.electric else 'hero.tank') }}</span></div>{% if second_info.amount %}<div class="range-sub">{{ fnum(units.v(second_info.amount, second_info.unit), 1) }} {{ units.vol_unit(second_info.unit) }}</div>{% endif %}</div>
+    <div class="bar"><i class="bar-fill" style="width: {{ second_info.pct }}%"></i></div>
+    {% if second_info.range_km is not none %}<div class="range-foot"><div class="range-sub">{{ _('hero.electric_range', n=fnum(units.d(second_info.range_km)), u=units.dist_unit) }}</div></div>{% endif %}
   </div>
   {% endif %}
   {% if odometer is not none and odo_from_car is defined and odo_from_car %}  {# a plugin reports it: nothing to type, so not on the dashboard - the odometer widget shows it #}

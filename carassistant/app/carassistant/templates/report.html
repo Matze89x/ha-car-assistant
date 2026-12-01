@@ -5,8 +5,9 @@
 {% if inv_sums and inv_sums.open %}{% call msg_card('file-document-outline', _('tab.invoices'), _('inv.cost_text'), small=_('inv.waiting', n=inv_sums.open, a=fnum(inv_sums.open_amount, 2) ~ ' ' ~ units.cur), chip='c3') %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/invoices">{{ icon('chevron', 16) }}<span>{{ _('inv.cost_link') }}</span></a>{% endcall %}{% endif %}
 {% set gnames = {'day': _('report.days'), 'week': _('report.weeks'), 'month': _('report.months')} %}
 {% set per_names = {'day': _('report.per_day'), 'week': _('report.per_week'), 'month': _('report.per_month')} %}
-{% set kn = {'fuel': 1, 'service': 2, 'mods': 3, 'parts': 4, 'fixed': 5} %}
-{% set kname = {'fuel': _('report.c_fuel'), 'service': _('report.c_service'), 'mods': _('report.c_mods'), 'parts': _('report.c_parts'), 'fixed': _('report.c_fixed')} %}
+{% set kn = {'fuel': 1, 'service': 2, 'mods': 3, 'parts': 4, 'fixed': 5, 'fuel2': 6} %}
+{% set kname = cost_label %}{# a car with two energies: the money of each is a category of its own (fuel2 = the second energy, the sixth colour) #}
+{% set kicon = {'fuel': first_icon, 'fuel2': second_icon} if second_icon else {} %}
 {% set rurl = base ~ '/v/' ~ v.slug ~ '/report' %}
 <form method="get" action="{{ rurl }}" class="rp-bar" data-autosubmit>
   <nav class="seg-tabs" aria-label="{{ _('report.monthly') }}">{% for g in period_groups %}<a href="{{ rurl }}?g={{ g }}{{ '&c=' ~ kind if kind }}" class="{{ 'on' if g == group }}"{% if g == group %} aria-current="page"{% endif %}>{{ icon({'day': 'calendar-today', 'week': 'calendar', 'month': 'calendar-clock'}.get(g, 'calendar'), 18) }}<span>{{ gnames[g] }}</span></a>{% endfor %}</nav>
@@ -30,7 +31,7 @@
   <div class="rp-share" role="img" aria-label="{{ _('report.share') }}">{% for s in shares %}<i class="b{{ kn[s.kind] }}" style="width: {{ s.pct|round(1) }}%"></i>{% endfor %}</div>
   <div class="rp-cats">{% for s in shares %}
     <a class="rp-cat" href="{{ rurl }}?g={{ group }}&n={{ count }}&c={{ s.kind }}#rp-list">
-      <span class="xr-ic b{{ kn[s.kind] }}">{{ icon(module_icon.get(s.kind, 'wrench'), 17) }}</span>
+      <span class="xr-ic b{{ kn[s.kind] }}">{{ icon(kicon.get(s.kind) or module_icon.get(s.kind, 'wrench'), 17) }}</span>
       <span class="xr-t"><b>{{ s.name }}</b><small>{{ fnum(s.pct, 0) }} %</small></span>
       <span class="xr-c">{{ fnum(s.sum, 2) }} <small>{{ units.cur }}</small></span>
     </a>{% endfor %}
@@ -49,17 +50,18 @@
   <h2>{{ icon('list') }}<span class="h-t">{{ _('report.list') }} <small class="muted">{{ _('report.n_entries', n=exp_count) }} · {{ fnum(exp_sum, 2) }} {{ units.cur }}</small></span></h2>
   <nav class="seg-tabs rp-kinds" aria-label="{{ _('report.list') }}">
     <a href="{{ rurl }}?g={{ group }}&n={{ count }}#rp-list" class="{{ 'on' if not kind }}">{{ icon('view-dashboard', 18) }}<span>{{ _('report.all') }}</span></a>
-    {% for k in kinds %}<a href="{{ rurl }}?g={{ group }}&n={{ count }}&c={{ k }}#rp-list" class="{{ 'on' if k == kind }}">{{ icon(module_icon.get(k, 'car'), 18) }}<span>{{ kname[k] }}</span></a>{% endfor %}
+    {% for k in kinds %}<a href="{{ rurl }}?g={{ group }}&n={{ count }}&c={{ k }}#rp-list" class="{{ 'on' if k == kind }}">{{ icon(kicon.get(k) or module_icon.get(k, 'car'), 18) }}<span>{{ kname[k] }}</span></a>{% endfor %}
   </nav>
   {% for m in exp_months %}
   <div class="xr-month"><span>{{ m.key[5:7] }}.{{ m.key[0:4] }}</span><b>{{ fnum(m.sum, 2) }} {{ units.cur }}</b></div>
   <div class="xr-list">{% for e in m.rows %}
-    <{{ 'a' if (e.kind in fn_on or e.kind == 'fixed') else 'div' }} class="xrow"{% if e.kind in fn_on or e.kind == 'fixed' %} href="{{ base }}/v/{{ v.slug }}/e/{{ e.kind }}"{% endif %}>
-      <span class="xr-ic b{{ kn[e.kind] }}">{{ icon(module_icon.get(e.kind, 'wrench'), 17) }}</span>
-      <span class="xr-t"><b>{{ e.title or (_('report.fill') if e.kind == 'fuel' else kname[e.kind]) }}</b>
-        <small>{{ fdate(e.date) }}{% if e.kind == 'fuel' and e.qty %} · {{ fnum(units.v(e.qty, unit), 1) }} {{ units.vol_unit(unit) }}{% elif e.qty and e.kind == 'parts' %} · ×{{ fnum(e.qty, 0) }}{% endif %}{% if e.sub %} · {{ e.sub }}{% endif %}{% if e.km %} · {{ fnum(units.d(e.km)) }} {{ units.dist_unit }}{% endif %}</small></span>
+    {% set epage = 'fuel' if e.kind == 'fuel2' else e.kind %}{% set eu = unit2 if e.kind == 'fuel2' else unit %}
+    <{{ 'a' if (epage in fn_on or e.kind == 'fixed') else 'div' }} class="xrow"{% if epage in fn_on or e.kind == 'fixed' %} href="{{ base }}/v/{{ v.slug }}/e/{{ epage }}{{ '?kind=second' if e.kind == 'fuel2' }}"{% endif %}>
+      <span class="xr-ic b{{ kn[e.kind] }}">{{ icon(kicon.get(e.kind) or module_icon.get(e.kind, 'wrench'), 17) }}</span>
+      <span class="xr-t"><b>{{ e.title or (_('report.fill') if e.kind in ('fuel', 'fuel2') else kname[e.kind]) }}</b>
+        <small>{{ fdate(e.date) }}{% if e.kind in ('fuel', 'fuel2') and e.qty %} · {{ fnum(units.v(e.qty, eu), 1) }} {{ units.vol_unit(eu) }}{% elif e.qty and e.kind == 'parts' %} · ×{{ fnum(e.qty, 0) }}{% endif %}{% if e.sub %} · {{ e.sub }}{% endif %}{% if e.km %} · {{ fnum(units.d(e.km)) }} {{ units.dist_unit }}{% endif %}</small></span>
       <span class="xr-c">{{ fnum(e.cost, 2) }} <small>{{ units.cur }}</small></span>
-    </{{ 'a' if (e.kind in fn_on or e.kind == 'fixed') else 'div' }}>{% endfor %}
+    </{{ 'a' if (epage in fn_on or e.kind == 'fixed') else 'div' }}>{% endfor %}
   </div>
   {% else %}<div class="empty-state">{{ icon('list', 32) }}<p>{{ _('report.no_list') }}</p></div>{% endfor %}
 </section>

@@ -154,6 +154,9 @@
     <label>{{ _('f.crit_pct') }}<input form="vform" name="crit_pct" inputmode="numeric" placeholder="10" value="{{ form.get('crit_pct') if form.get('crit_pct') is not none else '' }}"></label>
     <label>{{ _('f.warn_range_km') }} ({{ units.dist_unit }})<input form="vform" name="warn_range_km" inputmode="numeric" value="{{ form.get('warn_range_km') if form.get('warn_range_km') is not none else '' }}"></label>
     <label>{{ _('f.crit_range_km') }} ({{ units.dist_unit }})<input form="vform" name="crit_range_km" inputmode="numeric" value="{{ form.get('crit_range_km') if form.get('crit_range_km') is not none else '' }}"></label>
+    <div class="tf-field wide vf-second"><span class="tf-l">{{ _('energy.levels2') }}</span></div>
+    <label class="vf-second">{{ _('f.warn2_pct') }}<input form="vform" name="warn2_pct" inputmode="numeric" placeholder="20" value="{{ form.get('warn2_pct') if form.get('warn2_pct') is not none else '' }}"></label>
+    <label class="vf-second">{{ _('f.crit2_pct') }}<input form="vform" name="crit2_pct" inputmode="numeric" value="{{ form.get('crit2_pct') if form.get('crit2_pct') is not none else '' }}"></label>
   {% endcall %}
 
 

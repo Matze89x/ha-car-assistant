@@ -56,6 +56,8 @@ SLOTS: tuple[Slot, ...] = (
     Slot("fuel_amount", "fuel_amount", "fuel", "number", "l", NUM, ("volume", "volume_storage", "fuel")),
     Slot("range_km", "range_km", "fuel", "number", "km", NUM, ("distance", "range")),
     Slot("consumption_l_100km", "consumption_l_100km", "fuel", "number", "l/100km", NUM, ("consumption",)),
+    Slot("consumption_kwh_100km", "consumption_kwh_100km", "battery", "number", "kWh/100km", NUM, ("consumption", "energy")),
+    Slot("electric_range_km", "electric_range_km", "battery", "number", "km", NUM, ("distance", "range")),
     Slot("adblue_level_pct", "adblue_level_pct", "fuel", "number", "%", NUM, ("adblue",)),
     Slot("adblue_range_km", "adblue_range_km", "fuel", "number", "km", NUM, ("adblue",)),
     # --- battery and charging (an electric car, a hybrid, a wallbox)

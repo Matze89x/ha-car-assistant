@@ -15,7 +15,7 @@ import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from . import db, regional, units
+from . import db, energy, regional, units
 
 Translator = Callable[..., str]
 Live = dict[str, tuple[str | None, datetime | None]]
@@ -136,14 +136,38 @@ def battery(live: Live, capacity: float | None = None) -> dict | None:
     return {"pct": pct, "amount": round(capacity * pct / 100, 1) if capacity else None}
 
 
-def hero_range(live: Live, t: Translator, capacity: float | None = None, unit: str = "L", mode: str = "fuel") -> dict | None:
+def hero_range(
+    live: Live, t: Translator, capacity: float | None = None, unit: str = "L", mode: str = "fuel", level: dict | None = None
+) -> dict | None:
     """The big figure under the car: the range the car reports, the tank level, the amount left (litres or kWh) and when the value arrived -
-    None when the car sends no range, then the page shows the odometer instead."""
+    None when the car sends no range, then the page shows the odometer instead. ``level`` is the level of the first energy when the caller has worked it
+    out (a car with two energies: ``levels``)."""
     km = _num(live, "range_km")
     if km is None:
         return None
-    info = tank(live, capacity, mode) or {"pct": None, "amount": None}
+    info = level or tank(live, capacity, mode) or {"pct": None, "amount": None}
     return {"km": round(km), "pct": info["pct"], "liters": info["amount"], "unit": unit, "when": live["range_km"][1]}
+
+
+def electric_range(live: Live) -> int | None:
+    """The range on the battery alone (``electric_range_km``) of a plug-in hybrid or a range extender, in km; None when the car does not say."""
+    km = _num(live, "electric_range_km")
+    return None if km is None else round(km)
+
+
+def levels(live: Live, vehicle, mode: str = "fuel") -> dict[str, dict | None]:
+    """How full each energy of the car is: ``{"main": ..., "second": ...}``, each ``{"pct", "amount"}`` or None. A car with ONE energy reads it the way it always
+    did (``tank``: the fuel level, for a charging car also the battery level). A car with TWO reads each one from its own reading - the battery from
+    ``battery_pct`` and its size, the tank from ``fuel_level`` / ``fuel_amount`` and its size - so the petrol of a range extender is never taken for its battery."""
+    both = energy.kinds(vehicle)
+    first = both[0]
+    capacity = vehicle["battery_kwh"] if first["electric"] else vehicle["tank_l"]
+    if len(both) == 1:
+        return {"main": tank(live, capacity, mode), "second": None}
+    out: dict[str, dict | None] = {}
+    for e in both:
+        out[e["kind"]] = battery(live, vehicle["battery_kwh"]) if e["electric"] else tank(live, vehicle["tank_l"], "fuel")
+    return out
 
 
 def freshness(live: Live, t: Translator) -> str:
@@ -352,6 +376,14 @@ def car_data(live: Live, t: Translator, base: str = "L") -> list[dict]:
     if (v := num("consumption")) is not None:
         out.append(
             {"icon": "gas-station", "label": t("cd.consumption"), "value": f"{round(shown.c(v, base), 1):g} {shown.consumption_unit(base)}"}
+        )
+    if (v := num("consumption_kwh")) is not None:  # the electric part of a car with two energies: its own figure, next to the fuel's
+        out.append(
+            {
+                "icon": "lightning-bolt",
+                "label": t("cd.consumption_electric"),
+                "value": f"{round(shown.c(v, 'kWh'), 1):g} {shown.consumption_unit('kWh')}",
+            }
         )
     cabin, target, climate = num("cabin_temp_c"), num("target_temp_c"), live.get("climate_on", (None,))[0]
     if cabin is not None or climate in ("yes", "no"):

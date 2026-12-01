@@ -406,8 +406,8 @@ def attach_summaries(conn: sqlite3.Connection, vehicle_id: int, now: datetime | 
         return 0
     candidates = []
     for r in conn.execute(
-        "SELECT id, date, end_time FROM trips WHERE vehicle_id = ? AND end_time IS NOT NULL AND consumption_l100 IS NULL AND avg_kmh IS NULL "
-        "AND bc_minutes IS NULL ORDER BY date DESC, id DESC LIMIT 200",
+        "SELECT id, date, end_time FROM trips WHERE vehicle_id = ? AND end_time IS NOT NULL AND consumption_l100 IS NULL AND consumption_kwh100 IS NULL "
+        "AND avg_kmh IS NULL AND bc_minutes IS NULL ORDER BY date DESC, id DESC LIMIT 200",
         (vehicle_id,),
     ):
         try:
@@ -420,8 +420,8 @@ def attach_summaries(conn: sqlite3.Connection, vehicle_id: int, now: datetime | 
         best = min(((abs(end - when), tid) for tid, end in candidates), default=None)
         if best and best[0] <= SUMMARY_MATCH:
             conn.execute(
-                "UPDATE trips SET consumption_l100 = ?, avg_kmh = ?, bc_minutes = ? WHERE id = ?",
-                (item["consumption"], item["avg_kmh"], item["minutes"], best[1]),
+                "UPDATE trips SET consumption_l100 = ?, consumption_kwh100 = ?, avg_kmh = ?, bc_minutes = ? WHERE id = ?",
+                (item["consumption"], item["consumption_kwh"], item["avg_kmh"], item["minutes"], best[1]),
             )
             candidates = [c for c in candidates if c[0] != best[1]]
             conn.execute("DELETE FROM trip_summaries WHERE id = ?", (item["id"],))

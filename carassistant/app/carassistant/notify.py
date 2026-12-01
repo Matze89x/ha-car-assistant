@@ -53,6 +53,7 @@ EVENTS = (
     "car_message",
     "open_closure",
     "low_energy",
+    "low_energy2",
     "tyre_pressure",
     "trip_end",
     "refuel",
@@ -121,7 +122,15 @@ def offered_events(conn: sqlite3.Connection, vehicle) -> set[str]:
         out.add("car_message")
     if has("doors", "windows"):
         out.add("open_closure")
-    if has("fuel_level", "battery_pct", "fuel_amount", "range_km"):
+    both = energy.kinds(vehicle)
+    if len(both) == 2:  # two energies: each has its own message and is offered by its own reading (the range belongs to the first)
+        first_keys = ("battery_pct",) if both[0]["electric"] else ("fuel_level", "fuel_amount")
+        second_keys = ("battery_pct",) if both[1]["electric"] else ("fuel_level", "fuel_amount")
+        if has(*first_keys, "range_km"):
+            out.add("low_energy")
+        if has(*second_keys):
+            out.add("low_energy2")
+    elif has("fuel_level", "battery_pct", "fuel_amount", "range_km"):
         out.add("low_energy")
     if has("tyre_pressure_bar"):
         out.add("tyre_pressure")
@@ -155,7 +164,7 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
     cars = []
     for v in conn.execute("SELECT * FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall():
         own = conn.execute(
-            "SELECT events, energy_pct, energy_km, plan_km FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?",
+            "SELECT events, energy_pct, energy_km, plan_km, energy2_pct FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?",
             (user_id, v["id"]),
         ).fetchone()
         base = own if own else row
@@ -168,6 +177,7 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
                 "events": set(_events_of(own["events"])) if own else set(default),
                 "offered": offered,
                 **_energy_choice(base["energy_pct"] if base else None, base["energy_km"] if base else None, shown),
+                **_second_choice(v, own),
                 "pct_ph": lv["warn_pct"],  # what an empty field means: the yellow level of the car
                 "km_ph": shown(lv["warn_km"]) or "",
                 "plan_km": shown(base["plan_km"]) if base and base["plan_km"] is not None else None,
@@ -206,6 +216,19 @@ def plan_threshold(conn: sqlite3.Connection, user_id: int, vehicle) -> int | Non
     if row is None:  # a car that came later: the choice for new cars
         row = conn.execute("SELECT plan_km FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
     return row["plan_km"] if row and row["plan_km"] is not None else None
+
+
+def _second_choice(vehicle, own) -> dict:
+    """What the matrix needs to word and fill the message about the SECOND energy of a car with two: which energies they are (the words say *battery* or *tank*)
+    and the level the person wants it at (None = the car's yellow level of the second energy, 0 = not used)."""
+    both = energy.kinds(vehicle)
+    return {
+        "two": len(both) == 2,
+        "first_electric": both[0]["electric"],
+        "second_electric": len(both) == 2 and both[1]["electric"],
+        "energy2_pct": own["energy2_pct"] if own else None,  # (0 = not used stays a 0 in the field: the form posts what it shows on every change)
+        "pct2_ph": energy.levels2(vehicle)["warn_pct"],  # what an empty field means
+    }
 
 
 def _energy_choice(pct, km, shown) -> dict:
@@ -274,6 +297,11 @@ def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
             conn.execute(
                 "UPDATE user_notify_vehicle SET plan_km = ? WHERE user_id = ? AND vehicle_id = ?",
                 (_plan_form(form, str(v["id"])), user_id, v["id"]),
+            )
+        if f"e2p_{v['id']}" in form:  # the level of the message about the second energy: empty = the car's yellow level, 0 = not used
+            conn.execute(
+                "UPDATE user_notify_vehicle SET energy2_pct = ? WHERE user_id = ? AND vehicle_id = ?",
+                (_threshold(form.get(f"e2p_{v['id']}"), 99), user_id, v["id"]),
             )
 
 
@@ -481,26 +509,53 @@ def energy_thresholds(conn: sqlite3.Connection, user_id: int, vehicle) -> tuple[
     return (pct or None, km or None)
 
 
+def energy2_threshold(conn: sqlite3.Connection, user_id: int, vehicle) -> int | None:
+    """The level at which one person wants the message about the SECOND energy of a car with two: their own value, else the car's yellow level of the second
+    energy (20 % unless set); None = not used (they typed 0)."""
+    row = conn.execute(
+        "SELECT energy2_pct FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?", (user_id, vehicle["id"])
+    ).fetchone()
+    own = row["energy2_pct"] if row else None
+    if own is None:
+        return energy.levels2(vehicle)["warn_pct"]
+    return own or None
+
+
 def _energy_reading(conn: sqlite3.Connection, vehicle) -> tuple[int | None, float | None] | None:
     """The level the car reported last: (per cent, range in km); None when it reported neither."""
     live = status.rows(conn, vehicle["id"])
-    capacity = vehicle["battery_kwh"] if vehicle["fuel_type"] == "electric" else vehicle["tank_l"]
-    info = status.tank(live, capacity, energy.mode(vehicle))
+    info = status.levels(live, vehicle, energy.mode(vehicle))["main"]  # (a car with two energies: the first one from its own reading)
     km = status._num(live, "range_km")
     pct = info["pct"] if info else None
     return None if pct is None and km is None else (pct, km)
 
 
-def _energy_fired(conn: sqlite3.Connection, user_id: int, vehicle_id: int) -> bool:
-    """Was this person told about the current fall? Without a record of the new kind, the old way counts: a message of the last days means yes."""
-    row = conn.execute("SELECT fired FROM notify_energy WHERE user_id = ? AND vehicle_id = ?", (user_id, vehicle_id)).fetchone()
+def _energy2_reading(conn: sqlite3.Connection, vehicle) -> int | None:
+    """The level of the second energy of a car with two (the battery of a plug-in hybrid, the petrol of a range extender) in per cent; None when unknown."""
+    info = status.levels(status.rows(conn, vehicle["id"]), vehicle, energy.mode(vehicle))["second"]
+    return info["pct"] if info else None
+
+
+def _energy_fired(conn: sqlite3.Connection, user_id: int, vehicle_id: int, second: bool = False) -> bool:
+    """Was this person told about the current fall? Without a record of the new kind, the old way counts: a message of the last days means yes. ``second``: the
+    fall of the second energy (it has no old way: it is new)."""
+    row = conn.execute("SELECT fired, fired2 FROM notify_energy WHERE user_id = ? AND vehicle_id = ?", (user_id, vehicle_id)).fetchone()
+    if second:
+        return bool(row and row["fired2"])
     if row is not None:
         return bool(row["fired"])
     who = "ha" if user_id == 0 else f"u{user_id}"
     return conn.execute("SELECT 1 FROM notify_state WHERE key LIKE ? LIMIT 1", (f"{who}:energy:{vehicle_id}:%",)).fetchone() is not None
 
 
-def _set_energy_fired(conn: sqlite3.Connection, user_id: int, vehicle_id: int, fired: bool, now: datetime) -> None:
+def _set_energy_fired(conn: sqlite3.Connection, user_id: int, vehicle_id: int, fired: bool, now: datetime, second: bool = False) -> None:
+    if second:
+        conn.execute(
+            "INSERT INTO notify_energy(user_id, vehicle_id, fired, fired2, at) VALUES(?,?,0,?,?) "
+            "ON CONFLICT(user_id, vehicle_id) DO UPDATE SET fired2 = excluded.fired2, at = excluded.at",
+            (user_id, vehicle_id, int(fired), now.isoformat()),
+        )
+        return
     conn.execute(
         "INSERT INTO notify_energy(user_id, vehicle_id, fired, at) VALUES(?,?,?,?) "
         "ON CONFLICT(user_id, vehicle_id) DO UPDATE SET fired = excluded.fired, at = excluded.at",
@@ -513,6 +568,11 @@ def _energy_text(vehicle, pct, km, t) -> str:
     if km is not None:
         parts.append(units.of().dist_str(km))
     return f"{t('notify.energy_charge') if energy.mode(vehicle) == 'charge' else t('notify.energy_fuel')}: {' · '.join(parts)}"
+
+
+def _energy2_text(vehicle, pct, t) -> str:
+    second = energy.kinds(vehicle)[1]["electric"]
+    return f"{t('notify.energy_charge' if second else 'notify.energy_fuel')}: {pct} %"
 
 
 def energy_changed(vehicle_id: int) -> None:
@@ -547,49 +607,75 @@ def _check_energy(conn: sqlite3.Connection, vehicle_ids: set[int] | None, now: d
         if vehicle_ids is not None and vehicle["id"] not in vehicle_ids:
             continue
         reading = _energy_reading(conn, vehicle)
-        if reading is None:
+        level2 = _energy2_reading(conn, vehicle)  # a car with two energies: the second one has its own message and its own level
+        if reading is None and level2 is None:
             continue
-        pct, km = reading
+        link = (
+            link_for(vehicle, {PAGE_OF["refuel"]}),
+            link_path(vehicle, {PAGE_OF["refuel"]}),
+        )  # the page where it is filled up (stations, charging points)
+        link2 = (
+            link_for(vehicle, {PAGE_OF["refuel"] + "?kind=second"}),
+            link_path(vehicle, {PAGE_OF["refuel"] + "?kind=second"}),
+        )  # ... on the tab of the second
         for row in conn.execute("SELECT user_id, service FROM user_notify").fetchall():
             uid = row["user_id"]
             if (not by_push and not row["service"]) or (by_push and not push.devices(conn, uid)):
                 continue
-            if "low_energy" not in prefs(conn, uid, vehicle["id"])["events"]:
-                continue
-            thr_pct, thr_km = energy_thresholds(conn, uid, vehicle)
-            what = energy_decision(pct, km, thr_pct, thr_km, _energy_fired(conn, uid, vehicle["id"]))
-            if what == "rearm":
-                _set_energy_fired(conn, uid, vehicle["id"], False, now)
-            elif what == "fire":
-                ok, error = _deliver(
-                    conn,
-                    uid,
-                    row["service"],
-                    vehicle["name"],
-                    _energy_text(vehicle, pct, km, t),
-                    link_for(
-                        vehicle, {PAGE_OF["refuel"]}
-                    ),  # a low tank or battery: the page where it is filled up (stations, charging points)
-                    vehicle["id"],
-                    link_path(vehicle, {PAGE_OF["refuel"]}),
+            wanted = prefs(conn, uid, vehicle["id"])["events"]
+            if reading is not None and "low_energy" in wanted:
+                pct, km = reading
+                thr_pct, thr_km = energy_thresholds(conn, uid, vehicle)
+                what = energy_decision(pct, km, thr_pct, thr_km, _energy_fired(conn, uid, vehicle["id"]))
+                if what == "rearm":
+                    _set_energy_fired(conn, uid, vehicle["id"], False, now)
+                elif what == "fire":
+                    ok, error = _deliver(
+                        conn, uid, row["service"], vehicle["name"], _energy_text(vehicle, pct, km, t), link[0], vehicle["id"], link[1]
+                    )
+                    if ok:
+                        sent += 1
+                        _set_energy_fired(conn, uid, vehicle["id"], True, now)
+                    else:
+                        log.warning("Notification for user %s failed: %s", uid, error)
+            if level2 is not None and "low_energy2" in wanted:
+                what = energy_decision(
+                    level2, None, energy2_threshold(conn, uid, vehicle), None, _energy_fired(conn, uid, vehicle["id"], True)
                 )
-                if ok:
-                    sent += 1
-                    _set_energy_fired(conn, uid, vehicle["id"], True, now)
-                else:
-                    log.warning("Notification for user %s failed: %s", uid, error)
+                if what == "rearm":
+                    _set_energy_fired(conn, uid, vehicle["id"], False, now, True)
+                elif what == "fire":
+                    ok, error = _deliver(
+                        conn, uid, row["service"], vehicle["name"], _energy2_text(vehicle, level2, t), link2[0], vehicle["id"], link2[1]
+                    )
+                    if ok:
+                        sent += 1
+                        _set_energy_fired(conn, uid, vehicle["id"], True, now, True)
+                    else:
+                        log.warning("Notification for user %s failed: %s", uid, error)
         if (
             config.ha_notice_sensor_enabled() and config.mqtt_discovery_enabled() and mqtt_ha.publisher.connected
         ):  # the sensor *Last notification*
-            thr = energy_thresholds_default(vehicle)
-            what = energy_decision(pct, km, *thr, _energy_fired(conn, 0, vehicle["id"]))
-            if what == "rearm":
-                _set_energy_fired(conn, 0, vehicle["id"], False, now)
-            elif what == "fire":
-                mqtt_ha.add_notice(conn, vehicle["id"], [_energy_text(vehicle, pct, km, t)], now)
-                _set_energy_fired(conn, 0, vehicle["id"], True, now)
+            lines = []
+            if reading is not None:
+                pct, km = reading
+                what = energy_decision(pct, km, *energy_thresholds_default(vehicle), _energy_fired(conn, 0, vehicle["id"]))
+                if what == "rearm":
+                    _set_energy_fired(conn, 0, vehicle["id"], False, now)
+                elif what == "fire":
+                    lines.append(_energy_text(vehicle, pct, km, t))
+                    _set_energy_fired(conn, 0, vehicle["id"], True, now)
+            if level2 is not None:
+                what = energy_decision(level2, None, energy.levels2(vehicle)["warn_pct"], None, _energy_fired(conn, 0, vehicle["id"], True))
+                if what == "rearm":
+                    _set_energy_fired(conn, 0, vehicle["id"], False, now, True)
+                elif what == "fire":
+                    lines.append(_energy2_text(vehicle, level2, t))
+                    _set_energy_fired(conn, 0, vehicle["id"], True, now, True)
+            if lines:
+                mqtt_ha.add_notice(conn, vehicle["id"], lines, now)
                 mqtt_ha.publisher.publish_vehicle(conn, vehicle)
-                sent += 1
+                sent += len(lines)
     return sent
 
 

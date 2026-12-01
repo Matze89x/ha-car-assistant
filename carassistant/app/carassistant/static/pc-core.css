@@ -3,6 +3,7 @@
   --chip-1: #4f86ff; --chip-2: #2fbf6a; --chip-3: #ff9a2e; --chip-4: #a36bff; --chip-5: #8d95a3; --chip-6: #ff4d5e; --chip-7: #27b8c8; /* the seven colours of the module icon chips (CHIP in nav_web.py) */
   --map-start: #2fbf6a; --map-end: #ef4452; /* start and end of a route on the trip map and in its legend */
   --chart-5: #0284c7; /* the fifth colour of the cost charts (fixed costs): a blue that reads on the dark and the light design */
+  --chart-6: #0d9488; /* the sixth colour of the cost charts (the electricity, the second energy of a car with two): a teal that reads on the dark and the light design */
   --chart-4: #b583ff; /* the fourth colour of the cost charts (the fallback); themes.accent_css() works out the real one from the colour of the design */
   --sp-edge: 14px; /* distance to the screen / sidebar edge (left and right) */
   --sp-col: 14px; /* gap between two columns (list | page) */
@@ -645,7 +646,8 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
    a field that stands alone takes the whole row (the radios of the fuel are in another group: the common parent is main) */
 main:has(input[name="fuel_type"][value="electric"]:checked):not(:has(input[name="fuel2_type"]:is([value="petrol"], [value="diesel"]):checked)) .vf-tank,
 main:not(:has(input[name="fuel_type"]:is([value="electric"], [value="hybrid"]):checked, input[name="fuel2_type"][value="electric"]:checked)) .vf-battery,
-main:not(:has(input[name="fuel_type"][value="electric"]:checked, input[name="fuel2_type"][value="electric"]:checked)) .vf-plug { display: none; }
+main:not(:has(input[name="fuel_type"][value="electric"]:checked, input[name="fuel2_type"][value="electric"]:checked)) .vf-plug,
+main:not(:has(input[name="fuel2_type"]:not([value=""]):checked)) .vf-second { display: none; }  /* the warning levels of the second energy: only for a car that has one */
 main:not(:has(input[name="fuel_type"][value="hybrid"]:checked, input[name="fuel2_type"][value="electric"]:checked)) :is(.vf-tank, .vf-battery) { grid-column: 1 / -1; }
 /* the second energy: only what the first one allows (the options carry .for-<first> from entities.SECOND_OF; "none" is always there) */
 main:has(input[name="fuel_type"][value="petrol"]:checked) .vf-fuel2 .sp:not(.sp-none, .for-petrol),
@@ -1600,7 +1602,8 @@ label.button.pk-btn { position: relative; }
 .nm-thr .hint { margin: 0; }
 .nm-thr:has(input[value="km"]:checked) .nm-thr-pct { display: none; }  /* ONE field: the level or the range, whichever is chosen */
 .nm-thr:has(input[value="pct"]:checked) .nm-thr-km { display: none; }
-.nm-panel:has(.sw-row input[value="low_energy"]:not(:checked)) .nm-thr:not(.nm-thr-plan) { display: none; }
+.nm-panel:has(.sw-row input[value="low_energy"]:not(:checked)) .nm-thr:not(.nm-thr-plan, .nm-thr-second) { display: none; }
+.nm-panel:has(.sw-row input[value="low_energy2"]:not(:checked)) .nm-thr-second { display: none; }  /* the level of the message about the second energy: shown while ITS switch is on */
 .nm-panel:has(.sw-row input[value="plan"]:not(:checked)) .nm-thr-plan { display: none; }  /* the range of the refuel plan: shown while its switch is on */
 .addon-value { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--glass-b); }
 .addon-value:first-child { border-top: 0; padding-top: 0; }
@@ -2984,6 +2987,7 @@ svg.bars .b2, .rp-legend i.b2 { fill: var(--ok); background: var(--ok); }
 svg.bars .b3, .rp-legend i.b3 { fill: var(--soon); background: var(--soon); }
 svg.bars .b4, .rp-legend i.b4 { fill: var(--chart-4); background: var(--chart-4); }
 svg.bars .b5, .rp-legend i.b5 { fill: var(--chart-5); background: var(--chart-5); }
+svg.bars .b6, .rp-legend i.b6 { fill: var(--chart-6); background: var(--chart-6); }
 svg.bars rect { rx: 2; }
 svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5 4; }
 .rp-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--muted); }
@@ -3111,6 +3115,7 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
 .rp-share i.b3, .xr-ic.b3 { background: var(--soon); }
 .rp-share i.b4, .xr-ic.b4 { background: var(--chart-4); }
 .rp-share i.b5, .xr-ic.b5 { background: var(--chart-5); }
+.rp-share i.b6, .xr-ic.b6 { background: var(--chart-6); }
 .rp-cats, .xr-list { display: grid; gap: 6px; }
 .rp-cat, .xrow { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: var(--r-m); background: var(--glass2); border: 1px solid var(--glass-b); color: inherit; text-decoration: none; }
 .rp-cat:hover, a.xrow:hover { background: rgba(var(--fg-rgb), .07); text-decoration: none; }  /* (a row that leads nowhere - its function is off - does not light up) */
@@ -3551,6 +3556,7 @@ ul.plain.cs-list > li { display: grid; grid-template-columns: minmax(0, 1fr) aut
 .rp-share i.b3, .rp-legend i.b3 { --t: var(--soon); }
 .rp-share i.b4, .rp-legend i.b4 { --t: var(--chart-4); }
 .rp-share i.b5, .rp-legend i.b5 { --t: var(--chart-5); }
+.rp-share i.b6, .rp-legend i.b6 { --t: var(--chart-6); }
 .rp-share i[class], .rp-legend i[class] { background: color-mix(in srgb, var(--t, var(--accent)) 38%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t, var(--accent)) 60%, transparent); }
 .ta-bar .ta-t i { background: color-mix(in srgb, var(--accent) 38%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
 .ta-c.l1 { background: rgba(var(--accent-rgb), .1); }

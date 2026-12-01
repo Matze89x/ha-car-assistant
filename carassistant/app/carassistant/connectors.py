@@ -267,6 +267,8 @@ NUMBERS = {
     "target_temp_c": ("target_temp_c", 5, 40),
     "heading_deg": ("heading_deg", 0, 360),
     "consumption_l_100km": ("consumption", 0, 100),  # l/100 km, or kWh/100 km for an electric car
+    "consumption_kwh_100km": ("consumption_kwh", 0, 100),  # kWh/100 km of the ELECTRIC part of a car with two energies (a plug-in hybrid); its fuel is ``consumption_l_100km``
+    "electric_range_km": ("electric_range_km", 0, 3000),  # the range on the battery alone (a plug-in hybrid, a range extender); ``range_km`` stays the range the car reports
     "service_due_days": ("service_due_days", -3650, 3650),  # reported by the car; negative = overdue
     "service_due_km": ("service_due_km", -100000, 100000),
     "oil_change_due_days": ("oil_change_due_days", -3650, 3650),  # reported by the car; negative = overdue
@@ -670,8 +672,8 @@ def read_events(conn: sqlite3.Connection, vehicle_id: int, since: str | None, ki
 
 
 def ingest_trip_summary(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> str:
-    """The values of the car's own trip computer for a drive that just ended: ``{"ts", "distance_km", "consumption_l_100km", "avg_speed_kmh",
-    "minutes"}`` (all optional but at least one value). They are given to the trip that ended at ``ts`` (now when missing); when that trip is
+    """The values of the car's own trip computer for a drive that just ended: ``{"ts", "distance_km", "consumption_l_100km", "consumption_kwh_100km",
+    "avg_speed_kmh", "minutes"}`` (all optional but at least one value; the kWh figure is the electric part of a car with two energies). They are given to the trip that ended at ``ts`` (now when missing); when that trip is
     not made yet they wait for it."""
     if not isinstance(data, dict):
         raise ApiError("invalid_body", "The body must be a JSON object.", 422)
@@ -681,13 +683,16 @@ def ingest_trip_summary(conn: sqlite3.Connection, vehicle_id: int, data: dict) -
         raise ApiError("invalid_value", "'ts' must be an ISO time like 2026-11-15T08:30:00Z.", 422) from exc
     km = _num(data, "distance_km", 0, 5000)
     cons = _num(data, "consumption_l_100km", 0, 100)
+    kwh = _num(data, "consumption_kwh_100km", 0, 100)
     speed = _num(data, "avg_speed_kmh", 0, 400)
     minutes = _num(data, "minutes", 0, 100000)
-    if km is None and cons is None and speed is None and minutes is None:
-        raise ApiError("invalid_value", "Send at least one of distance_km, consumption_l_100km, avg_speed_kmh, minutes.", 422)
+    if km is None and cons is None and kwh is None and speed is None and minutes is None:
+        raise ApiError(
+            "invalid_value", "Send at least one of distance_km, consumption_l_100km, consumption_kwh_100km, avg_speed_kmh, minutes.", 422
+        )
     conn.execute(
-        "INSERT INTO trip_summaries(vehicle_id, ts, distance_km, consumption, avg_kmh, minutes) VALUES(?,?,?,?,?,?)",
-        (vehicle_id, ts, km, cons, speed, round(minutes) if minutes is not None else None),
+        "INSERT INTO trip_summaries(vehicle_id, ts, distance_km, consumption, consumption_kwh, avg_kmh, minutes) VALUES(?,?,?,?,?,?,?)",
+        (vehicle_id, ts, km, cons, kwh, speed, round(minutes) if minutes is not None else None),
     )
     from . import trips
 
@@ -697,10 +702,22 @@ def ingest_trip_summary(conn: sqlite3.Connection, vehicle_id: int, data: dict) -
 
 
 def ingest_refuel(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str) -> str:
-    """A refuel the car noticed (the tank jumped): ``{"date", "odometer_km", "amount", "price_total", "full_tank"}``, all optional. Becomes an
-    entry of the fuel log marked with the plugin; an entry already there for that day and mileage is left alone."""
+    """A refuel the car noticed (the tank jumped): ``{"date", "odometer_km", "amount", "price_total", "full_tank", "energy"}``, all optional. Becomes an
+    entry of the fuel log marked with the plugin; an entry already there for that day and mileage is left alone. ``energy`` (``fuel`` or ``electric``) says
+    which energy of a car with two it was - a charge of a plug-in hybrid is ``electric`` (the amount is in kWh); without it the first energy."""
     if not isinstance(data, dict):
         raise ApiError("invalid_body", "The body must be a JSON object.", 422)
+    wanted = data.get("energy")
+    kind = "main"
+    if wanted is not None:
+        from .energy import electric_kind, tank_kind
+
+        if wanted not in ("fuel", "electric"):
+            raise ApiError("invalid_value", "'energy' must be \"fuel\" or \"electric\".", 422)
+        car = conn.execute("SELECT fuel_type, fuel2_type FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+        kind = (electric_kind(car) if wanted == "electric" else tank_kind(car)) if car else None
+        if kind is None:
+            raise ApiError("invalid_value", f"This car has no {'battery' if wanted == 'electric' else 'tank'}.", 422)
     day = data.get("date") or datetime.now(UTC).astimezone().date().isoformat()
     try:
         day = datetime.fromisoformat(str(day)).date().isoformat()
@@ -717,8 +734,8 @@ def ingest_refuel(conn: sqlite3.Connection, vehicle_id: int, data: dict, source:
         return "ignored (an entry for this day and mileage exists)"
     unfinished = amount is None  # the car noticed it but knows no amount: the person completes it, like a refuel noticed by the app
     conn.execute(  # the mark of a reported refuel is in its own columns (the notes are the person's)
-        "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_total, full_tank, auto_kind, auto_src, auto_at, auto_open) "
-        "VALUES(?,?,?,?,?,?,'api',?,?,?)",
+        "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_total, full_tank, auto_kind, auto_src, auto_at, auto_open, fuel_kind) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
         (
             vehicle_id,
             day,
@@ -726,9 +743,11 @@ def ingest_refuel(conn: sqlite3.Connection, vehicle_id: int, data: dict, source:
             amount,
             total,
             1 if full else 0,
+            "charge" if wanted == "electric" else "api",  # (the card of a charge that waits for its figures speaks of a charge)
             source[:60] or None,
             datetime.now(UTC).astimezone().strftime("%Y-%m-%dT%H:%M"),
             1 if unfinished else 0,
+            kind,
         ),
     )
     if unfinished:

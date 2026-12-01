@@ -228,8 +228,10 @@ def windows(group: str, count: int, today: date | None = None) -> list[tuple[str
     return out
 
 
+FUEL_COST_SQL = "SELECT date, price_total AS c FROM fuel WHERE vehicle_id = ? AND price_total IS NOT NULL"
+SECOND_ENERGY = "fuel2"  # the category of the money for the SECOND energy of a car with two (the electricity of a plug-in hybrid)
 COST_PARTS = (
-    ("fuel", "SELECT date, price_total AS c FROM fuel WHERE vehicle_id = ? AND price_total IS NOT NULL"),
+    ("fuel", FUEL_COST_SQL),
     ("service", "SELECT date, cost AS c FROM service WHERE vehicle_id = ? AND cost IS NOT NULL"),
     ("mods", "SELECT date, cost AS c FROM mods WHERE vehicle_id = ? AND cost IS NOT NULL"),
     ("parts", "SELECT date, cost AS c FROM parts WHERE vehicle_id = ? AND cost IS NOT NULL"),
@@ -300,12 +302,30 @@ def fixed_payments(conn: sqlite3.Connection, vehicle_id: int, first: date, last:
     return out
 
 
+def has_second(conn: sqlite3.Connection, vehicle_id: int) -> bool:
+    """The car has a second energy: its money is told apart (``fuel`` is the first energy, ``fuel2`` the second)."""
+    row = conn.execute("SELECT fuel2_type FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+    return bool(row and row["fuel2_type"])
+
+
+def kinds_of(conn: sqlite3.Connection, vehicle_id: int) -> tuple[str, ...]:
+    """The categories of the cost page of this car, in the order shown: the first energy, (the second energy,) service, modifications, parts, fixed costs."""
+    return ("fuel", SECOND_ENERGY, *KINDS[1:]) if has_second(conn, vehicle_id) else KINDS
+
+
 def costs(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, today: date | None = None) -> list[dict]:
-    """Money per period split into fuel, service, modifications, parts and fixed costs (oldest first)."""
+    """Money per period split into fuel, service, modifications, parts and fixed costs (oldest first). A car with two energies has the money of the second
+    one apart in ``fuel2`` (``fuel`` is then the first energy's alone); for any other car it is 0."""
     today = today or date.today()
     wins = windows(group, count, today)
-    rows = {key: {"key": key, "fuel": 0.0, "service": 0.0, "mods": 0.0, "parts": 0.0, "fixed": 0.0} for key, _a, _b in wins}
-    for name, sql in COST_PARTS:
+    rows = {
+        key: {"key": key, "fuel": 0.0, "fuel2": 0.0, "service": 0.0, "mods": 0.0, "parts": 0.0, "fixed": 0.0} for key, _a, _b in wins
+    }
+    parts = list(COST_PARTS)
+    if has_second(conn, vehicle_id):
+        parts[0] = ("fuel", FUEL_COST_SQL + " AND COALESCE(fuel_kind, 'main') = 'main'")
+        parts.append((SECOND_ENERGY, FUEL_COST_SQL + " AND COALESCE(fuel_kind, 'main') = 'second'"))
+    for name, sql in parts:
         for r in conn.execute(sql, (vehicle_id,)):
             try:
                 key = period_key(date.fromisoformat(r["date"][:10]), group)
@@ -323,7 +343,7 @@ def costs(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, tod
 EXPENSE_SQL = (
     (
         "fuel",
-        "SELECT id, date, station AS title, amount AS qty, price_total AS c, odometer_km AS km FROM fuel WHERE vehicle_id = ? AND price_total IS NOT NULL",
+        "SELECT id, date, station AS title, amount AS qty, price_total AS c, odometer_km AS km, COALESCE(fuel_kind, 'main') AS energy FROM fuel WHERE vehicle_id = ? AND price_total IS NOT NULL",
     ),
     (
         "service",
@@ -348,18 +368,22 @@ def expenses(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, 
     """
     wins = windows(group, count, today)
     first, last = wins[0][1].isoformat(), wins[-1][2].isoformat()
+    two = has_second(conn, vehicle_id)
     out: list[dict] = []
     for name, sql in EXPENSE_SQL:
-        if kind in KINDS and kind != name:
+        if kind in (*KINDS, SECOND_ENERGY) and kind != name and not (name == "fuel" and kind == SECOND_ENERGY):
             continue
         for r in conn.execute(sql, (vehicle_id,)):
             row = dict(r)
             day = (row["date"] or "")[:10]
             if not first <= day <= last:
                 continue
+            what = SECOND_ENERGY if two and row.get("energy") == "second" else name  # a fill-up of the second energy is its own category
+            if kind in (*KINDS, SECOND_ENERGY) and kind != what:
+                continue
             out.append(
                 {
-                    "kind": name,
+                    "kind": what,
                     "id": row["id"],
                     "date": day,
                     "title": row.get("title") or "",
@@ -369,7 +393,7 @@ def expenses(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, 
                     "km": row.get("km"),
                 }
             )
-    if kind in ("", "fixed") or kind not in KINDS:
+    if kind in ("", "fixed") or kind not in (*KINDS, SECOND_ENERGY):
         for p in fixed_payments(conn, vehicle_id, wins[0][1], min(wins[-1][2], today or date.today())):
             out.append(
                 {

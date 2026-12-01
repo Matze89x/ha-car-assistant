@@ -31,7 +31,7 @@ AREA_OF_KEY = {
     "position": "location", "speed_kmh": "location", "heading_deg": "location",
     "doors": "security", "windows": "security", "locked": "security", "warnings": "security",
     "tyre_pressure_bar": "tires",
-    "fuel_level_pct": "energy", "fuel_amount": "energy", "range_km": "energy", "consumption_l_100km": "energy", "charging": "energy",
+    "fuel_level_pct": "energy", "fuel_amount": "energy", "range_km": "energy", "consumption_l_100km": "energy", "consumption_kwh_100km": "energy", "electric_range_km": "energy", "charging": "energy",
     "plugged": "energy", "battery_pct": "energy", "charge_power_kw": "energy", "charge_limit_pct": "energy", "charge_minutes_left": "energy",
     "charge_state": "energy", "charge_session_kwh": "energy", "charge_session_minutes": "energy", "charge_voltage_v": "energy",
     "charge_current_a": "energy", "charge_phases": "energy", "charge_current_limit_a": "energy", "charge_total_kwh": "energy",

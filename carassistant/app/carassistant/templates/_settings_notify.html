@@ -1,5 +1,5 @@
 {% from "_macros.html" import icon, sub_h, form_bar, switch_row with context %}
-{% set EV = {'maint_due': _('notify.ev_maint_due'), 'appointment': _('notify.ev_appointment'), 'reminder': _('notify.ev_reminder'), 'plan': _('notify.ev_plan'), 'car_message': _('notify.ev_car_message'), 'open_closure': _('notify.ev_open_closure'), 'low_energy': _('notify.ev_low_energy'), 'tyre_pressure': _('notify.ev_tyre_pressure'), 'trip_end': _('notify.ev_trip_end'), 'refuel': _('notify.ev_refuel')} %}
+{% set EV = {'maint_due': _('notify.ev_maint_due'), 'appointment': _('notify.ev_appointment'), 'reminder': _('notify.ev_reminder'), 'plan': _('notify.ev_plan'), 'car_message': _('notify.ev_car_message'), 'open_closure': _('notify.ev_open_closure'), 'low_energy': _('notify.ev_low_energy'), 'low_energy2': _('notify.ev_low_energy2'), 'tyre_pressure': _('notify.ev_tyre_pressure'), 'trip_end': _('notify.ev_trip_end'), 'refuel': _('notify.ev_refuel')} %}
 {% set GEN = {'addon_update': _('notify.ev_addon_update')} %}
 {# The threshold of the low tank / battery message: right under its switch, shown while the switch is on. Empty = the yellow level of the car. #}
 {% macro thr_block(id, mode, pct, km, pct_ph, km_ph) %}
@@ -12,6 +12,14 @@
   <label class="nm-thr-pct">{{ _('notify.thr_pct') }}<input name="ep_{{ id }}" inputmode="numeric" maxlength="2" placeholder="{{ pct_ph }}" value="{{ pct if pct is not none else '' }}"></label>
   <label class="nm-thr-km">{{ _('notify.thr_km') }} ({{ units.dist_unit }})<input name="ek_{{ id }}" inputmode="numeric" maxlength="4" placeholder="{{ km_ph }}" value="{{ km if km is not none else '' }}"></label>
   <p class="hint">{{ icon('info', 14) }} {{ _('notify.thr_hint') }}</p>
+</div>
+{% endmacro %}
+{# The level of the message about the SECOND energy of a car with two (the battery of a plug-in hybrid, the tank of a range extender): the level only - the range is the first energy's. Empty = the yellow level of the second energy; 0 = not used. #}
+{% macro thr2_block(id, pct, pct_ph) %}
+<div class="nm-thr nm-thr-second">
+  <span class="nm-thr-l">{{ _('notify.thr_title') }}</span>
+  <label class="nm-thr-pct">{{ _('notify.thr_pct') }}<input name="e2p_{{ id }}" inputmode="numeric" maxlength="2" placeholder="{{ pct_ph }}" value="{{ pct if pct is not none else '' }}"></label>
+  <p class="hint">{{ icon('info', 14) }} {{ _('notify.thr2_hint') }}</p>
 </div>
 {% endmacro %}
 {# The range under which the message of a refuel plan comes (the plan on its page has its own; empty here = that one, 0 = as soon as an additive is next) #}
@@ -67,7 +75,7 @@
       <div class="nm-panel" id="nm-{{ k }}" data-panel="{{ k }}" role="tabpanel" aria-labelledby="nm-t-{{ k }}" {{ 'hidden' if k != nm_on }}>
         {% set shown = notify_events|select('in', c.offered|list)|list %}  {# ONLY what this car can tell: judged by what its plugins and entities delivered. A message that was switched on for a car that never delivers it (the start value of a new car) is not shown - it never fires; it appears as soon as a plugin or an entity delivers it #}
         {% if shown|length < notify_events|length %}<p class="hint nm-later">{{ icon('info', 14) }} {{ _('notify.more_later') }}</p>{% endif %}
-        {% for key in shown %}{{ switch_row('ev_' ~ c.id, EV[key], key in c.events, key) }}{% if key == 'low_energy' %}{{ thr_block(c.id, c.mode, c.energy_pct, c.energy_km, c.pct_ph, c.km_ph) }}{% elif key == 'plan' %}{{ plan_thr_block(c.id, c.plan_km, c.plan_km_ph) }}{% endif %}{% endfor %}
+        {% for key in shown %}{% set label = _('notify.ev_low_battery' if (c.first_electric if key == 'low_energy' else c.second_electric) else 'notify.ev_low_tank') if (c.two and key in ('low_energy', 'low_energy2')) else EV[key] %}{{ switch_row('ev_' ~ c.id, label, key in c.events, key) }}{% if key == 'low_energy' %}{{ thr_block(c.id, c.mode, c.energy_pct, c.energy_km, c.pct_ph, c.km_ph) }}{% elif key == 'low_energy2' %}{{ thr2_block(c.id, c.energy2_pct, c.pct2_ph) }}{% elif key == 'plan' %}{{ plan_thr_block(c.id, c.plan_km, c.plan_km_ph) }}{% endif %}{% endfor %}
       </div>
       {% endfor %}
       <div class="nm-panel" id="nm-pnew" data-panel="pnew" role="tabpanel" aria-labelledby="nm-t-pnew" {{ 'hidden' if nm_on != 'pnew' }}>

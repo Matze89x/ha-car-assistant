@@ -117,6 +117,12 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_75.sql").read_text(
         encoding="utf-8"
     ),  # the plugs of an electric car (its passport): the charging search shows only the points that have one of them
+    (SCHEMA_DIR / "migrations_76.sql").read_text(
+        encoding="utf-8"
+    ),  # the second energy of a car with two: its own warning levels and its own "getting low" message (per person and car)
+    (SCHEMA_DIR / "migrations_77.sql").read_text(
+        encoding="utf-8"
+    ),  # the electric consumption of a drive (kWh/100 km) next to the fuel's, from the trip computer of a plug-in hybrid
 ]
 
 

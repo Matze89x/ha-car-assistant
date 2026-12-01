@@ -789,6 +789,8 @@ def parse_vehicle(form: dict[str, str]) -> dict:
         ("crit_pct", "f.crit_pct", 100),
         ("warn_range_km", "f.warn_range_km", 3000),
         ("crit_range_km", "f.crit_range_km", 3000),
+        ("warn2_pct", "f.warn2_pct", 100),  # the second energy of a car with two
+        ("crit2_pct", "f.crit2_pct", 100),
     ):
         raw = (form.get(key) or "").strip()
         if raw and not raw.isdigit():
@@ -1030,19 +1032,26 @@ def vehicle_overview(request: Request, vid: int):
         cons_delta = (stats["last_per_100"] - stats["avg_per_100"]) if stats.get("last_per_100") and stats.get("avg_per_100") else None
         live_rows = vehicle_status.rows(conn, vid)
         t = i18n.translator(config.language(), charge=energy.mode(vehicle) == "charge")
+        level = vehicle_status.levels(live_rows, vehicle, energy.mode(vehicle))  # a car with two energies: each one from its own reading
         hero = vehicle_status.hero_range(
             live_rows,
             t,
             vehicle["battery_kwh"] if vehicle["fuel_type"] == "electric" else vehicle["tank_l"],
             unit_for(vehicle["fuel_type"]),
             energy.mode(vehicle),
+            level["main"],
         )
-        tank_info = vehicle_status.tank(
-            live_rows, vehicle["battery_kwh"] if vehicle["fuel_type"] == "electric" else vehicle["tank_l"], energy.mode(vehicle)
-        )
-        battery_info = (
-            vehicle_status.battery(live_rows, vehicle["battery_kwh"]) if vehicle["fuel2_type"] == "electric" else None
-        )  # a plug-in hybrid: the battery next to the tank
+        tank_info = level["main"]
+        second_info = None  # the second energy next to the first: the battery of a plug-in hybrid, the petrol tank of a range extender
+        if level["second"] is not None:
+            second = energy.kinds(vehicle)[1]
+            second_info = {
+                **level["second"],
+                "electric": second["electric"],
+                "unit": second["unit"],
+                "state": energy.state2(vehicle, level["second"]["pct"]),
+                "range_km": vehicle_status.electric_range(live_rows) if second["electric"] else None,
+            }
         if not hero and (est := fuelstats.estimate_range(conn, vehicle)):
             hero = {"km": est["km"], "pct": None, "liters": None, "unit": unit_for(vehicle["fuel_type"]), "when": None, "estimated": True}
         if hero:
@@ -1072,7 +1081,7 @@ def vehicle_overview(request: Request, vid: int):
             and any(w.key == "odometer" and w.on and w.design == "plate" for w in layout),  # the plate lives in its tile, not under the car
             odo_odd=any(r["odd"] for r in summary.odometer_readings(conn, vid, 400)),
             tank_info=tank_info,
-            battery_info=battery_info,
+            second_info=second_info,
             tank_unit=unit_for(vehicle["fuel_type"]),
             hero_media=hero_media,
             hero_poster=hero_poster,
@@ -1807,10 +1816,15 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
 
             extra["receipt_on"] = _receipt.available()  # a photo of the receipt fills in the form (needs text recognition on the server)
             extra["today"] = date.today().isoformat()  # a new fill-up starts with today's date
-            ctx["unit"] = view["unit"]  # the amounts of this page are in the unit of the energy that is open (kWh on the tab of the electricity)
+            ctx["unit"] = view[
+                "unit"
+            ]  # the amounts of this page are in the unit of the energy that is open (kWh on the tab of the electricity)
             if view["two"]:  # two energies: each has its own unit, its own consumption and its own tab
                 extra["energy_stats"] = fuelstats.overall(conn, vid, view["kind"])
-                extra["tf"], extra["tc"] = i18n.translator(config.language()), i18n.translator(config.language(), charge=True)  # fuel and charging words
+                extra["tf"], extra["tc"] = (
+                    i18n.translator(config.language()),
+                    i18n.translator(config.language(), charge=True),
+                )  # fuel and charging words
                 ctx["section_tabs"] = fuel_tabs(vehicle, view, extra["tf"])
             extra["reminders"] = _rem.status(conn, vid) if view["kind"] == "main" else []  # the plan belongs to the first energy
             ctx.update(fuel_list_context(conn, vid, request, edit_id, view))  # replaces the generic list's rows and pager
@@ -1819,7 +1833,13 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
 
 
 def paged_list(
-    conn: sqlite3.Connection, vid: int, request: Request, table: str, search: tuple[str, ...], order: str, only: tuple[str, list] | None = None
+    conn: sqlite3.Connection,
+    vid: int,
+    request: Request,
+    table: str,
+    search: tuple[str, ...],
+    order: str,
+    only: tuple[str, list] | None = None,
 ) -> dict:
     """One batch of records of a car (the batch size is the person's choice): rows, a heading wherever the period changes, the searched text and the
     pager. ``table``, ``search``, ``order`` and ``only`` (one more condition with its values, e.g. the energy of a fill-up) are fixed text of the callers,
@@ -1855,7 +1875,9 @@ def paged_list(
     }
 
 
-def fuel_view(conn: sqlite3.Connection, vehicle: sqlite3.Row, request: Request, form: dict | None = None, edit_id: int | None = None) -> dict:
+def fuel_view(
+    conn: sqlite3.Connection, vehicle: sqlite3.Row, request: Request, form: dict | None = None, edit_id: int | None = None
+) -> dict:
     """Which energy the fuel page shows. A car with ONE energy has the page as it always was; a car with two (a plug-in hybrid, a bi-fuel car, a range
     extender) has a tab for each - the first energy is open at first. The energy of an entry that is opened (``?edit=``) or of a form that comes back with an
     error wins over the address, so a saved or a failed entry is never lost on the other tab. ``kind`` is what ``fuel.fuel_kind`` says, ``unit`` the base unit
@@ -1903,9 +1925,7 @@ def fuel_tabs(vehicle: sqlite3.Row, view: dict, t) -> list[dict] | None:
     return tabs
 
 
-def fuel_list_context(
-    conn: sqlite3.Connection, vid: int, request: Request, edit_id: int | None = None, view: dict | None = None
-) -> dict:
+def fuel_list_context(conn: sqlite3.Connection, vid: int, request: Request, edit_id: int | None = None, view: dict | None = None) -> dict:
     two = bool(view and view["two"])
     got = paged_list(
         conn,
@@ -1914,7 +1934,9 @@ def fuel_list_context(
         "fuel",
         ("station", "notes", "date"),
         "date DESC, COALESCE(odometer_km, 0) DESC, id DESC",
-        only=("COALESCE(fuel_kind, 'main') = ?", [view["kind"]]) if two else None,  # a car with two energies: the list of the energy that is open
+        only=("COALESCE(fuel_kind, 'main') = ?", [view["kind"]])
+        if two
+        else None,  # a car with two energies: the list of the energy that is open
     )
     from . import refuel_detect
 
@@ -1924,7 +1946,9 @@ def fuel_list_context(
         if wanted is not None:
             items = [(None, wanted), *items]
     vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()
-    charged = view["electric"] if two else vehicle is not None and energy.mode(vehicle) == "charge"  # the tab of the electricity / a car that is charged
+    charged = (
+        view["electric"] if two else vehicle is not None and energy.mode(vehicle) == "charge"
+    )  # the tab of the electricity / a car that is charged
     card = (
         wallbox.page(
             conn,
@@ -2218,25 +2242,35 @@ def fuel_report(request: Request, vid: int):
         group = group if group in fuelstats.PERIODS else "month"
         count = request.query_params.get("n", "")
         count = int(count) if count.isdigit() and int(count) in fuelstats.PERIODS[group] else fuelstats.PERIODS[group][0]
-        names = [t_("report.c_fuel"), t_("report.c_service"), t_("report.c_mods"), t_("report.c_parts"), t_("report.c_fixed")]
+        both = energy.kinds(vehicle)
+        two = len(both) == 2  # a car with two energies: the money of each is a category of its own (the first stays the colour it was)
+        first_name = t_("report.c_charge" if both[0]["electric"] else "report.c_fuel")
+        second_name = (t_("report.c_charge") if both[1]["electric"] else t_("fuel_type." + both[1]["fuel"])) if two else ""
+        by_colour = ["fuel", "service", "mods", "parts", "fixed"] + (["fuel2"] if two else [])  # the order of the colours b1 ... b6
+        label = {
+            "fuel": first_name, "fuel2": second_name, "service": t_("report.c_service"), "mods": t_("report.c_mods"),
+            "parts": t_("report.c_parts"), "fixed": t_("report.c_fixed"),
+        }  # fmt: skip
+        names = [label[k] for k in by_colour]
         cost_rows = fuelstats.costs(conn, vid, group, count)
-        cost_totals = [sum(r[k] for r in cost_rows) for k in ("fuel", "service", "mods", "parts", "fixed")]
+        cost_totals = [sum(r[k] for r in cost_rows) for k in by_colour]
         cost_chart = charts.bars_svg(
-            [(_period_label(r["key"], group), [r["fuel"], r["service"], r["mods"], r["parts"], r["fixed"]]) for r in cost_rows],
+            [(_period_label(r["key"], group), [r[k] for k in by_colour]) for r in cost_rows],
             unit=f" {units.of().cur}",
             names=names,
         )
         km_rows = fuelstats.kilometres(conn, vid, group, count)
         km_chart = charts.bars_svg([(_period_label(k, group), [shown.d(v) if v else 0]) for k, v in km_rows], unit=f" {shown.dist_unit}")
         km_total = sum(v for _k, v in km_rows if v)
-        kinds = fuelstats.KINDS
+        kinds = fuelstats.kinds_of(conn, vid)  # (the order of the page: the second energy stands next to the first)
         kind = request.query_params.get("c", "")
         kind = kind if kind in kinds else ""
         spent_all = sum(cost_totals)
+        total_of = dict(zip(by_colour, cost_totals, strict=True))
         shares = [
-            {"kind": k, "name": names[i], "sum": cost_totals[i], "pct": cost_totals[i] / spent_all * 100}
-            for i, k in enumerate(kinds)
-            if cost_totals[i] > 0 and spent_all > 0
+            {"kind": k, "name": label[k], "sum": total_of[k], "pct": total_of[k] / spent_all * 100}
+            for k in kinds
+            if total_of[k] > 0 and spent_all > 0
         ]
         listing = fuelstats.expenses(conn, vid, group, count, kind)
         every_names = {
@@ -2295,6 +2329,10 @@ def fuel_report(request: Request, vid: int):
             km_chart=km_chart,
             km_total=shown.d(km_total),
             unit=unit,
+            unit2=both[1]["unit"] if two else unit,  # (the amounts of the second energy's fill-ups: kWh for the electricity of a plug-in hybrid)
+            cost_label=label,
+            second_icon=entities.fuel_icon(both[1]["fuel"], "second") if two else "",
+            first_icon=entities.fuel_icon(both[0]["fuel"]) if two else "",
         )
 
 
@@ -2314,6 +2352,7 @@ def trip_detail(request: Request, vid: int, trip_id: int):
             "trip.html",
             **vehicle_ctx(conn, vehicle, "trips"),
             trip=trip,
+            unit=unit_for(vehicle["fuel_type"]),  # (the consumption of the trip computer is in the unit of the car's first energy)
             distance=trips.trip_distance(trip),
             route=charts.route_svg([(p["lat"], p["lon"]) for p in points]),
             point_count=len(points),

@@ -37,6 +37,8 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "fuel_level_pct": ("Fuel level", "Tankfüllung", "%"),
     "fuel_amount": ("Fuel amount", "Kraftstoffmenge", "L"),
     "range_km": ("Range", "Reichweite", "km"),
+    "electric_range_km": ("Electric range", "Elektrische Reichweite", "km"),
+    "consumption_kwh_100km": ("Electric consumption", "Stromverbrauch", "kWh/100 km"),
     "speed_kmh": ("Speed", "Geschwindigkeit", "km/h"),
     "speed_limit_kmh": ("Speed limit", "Tempolimit", "km/h"),
     "heading_deg": ("Heading", "Fahrtrichtung", "°"),

@@ -96,6 +96,8 @@ SENSORS: tuple[SensorDef, ...] = (
     _s("charge_power_kw", "Charging power", unit="kW", device_class="power", state_class="measurement", live=True, precision=1),
     _s("charge_limit_pct", "Charge limit", unit="%", state_class="measurement", icon="mdi:battery-charging-80", live=True, category="diagnostic"),
     _s("charge_minutes_left", "Charging time left", unit="min", device_class="duration", state_class="measurement", live=True),
+    _s("electric_range_km", "Electric range", unit="km", device_class="distance", state_class="measurement", icon="mdi:map-marker-distance", live=True, precision=0),
+    _s("consumption_kwh", "Electric consumption", unit="kWh/100km", state_class="measurement", icon="mdi:lightning-bolt", live=True, precision=1),
     _b("ignition", "Ignition", "power", live=True),
     _b("locked", "Unlocked", "lock", live=True),
     _b("doors", "Doors", "door", live=True),
@@ -157,6 +159,7 @@ NAMES_DE = {
     "12 V battery": "12-V-Batterie", "Coolant temperature": "Kühlmitteltemperatur", "Oil temperature": "Öltemperatur",
     "Oil level": "Ölstand", "Oil warning": "Ölwarnung", "AdBlue level": "AdBlue-Stand", "AdBlue range": "AdBlue-Reichweite",
     "Last fill-up": "Letzte Tankung", "Last fill-up amount": "Menge der letzten Tankung", "Last price per unit": "Letzter Preis je Einheit",
+    "Electric range": "Elektrische Reichweite", "Electric consumption": "Stromverbrauch (Auto)",
     "Average consumption gas": "Ø Verbrauch Gas", "Last consumption gas": "Letzter Verbrauch Gas", "Cost per 100 km gas": "Kosten je 100 km Gas",
     "Fuel cost total gas": "Tankkosten Gas gesamt",
     "Last consumption": "Letzter Verbrauch", "Cost per 100 km": "Kosten je 100 km", "Fuel cost total": "Tankkosten gesamt",
@@ -172,6 +175,26 @@ NAMES_DE = {
 
 def display_name(name: str) -> str:
     return NAMES_DE.get(name, name) if config.language() == "de" else name
+
+
+# the second energy of a car with two, as the sensors name it (English, German, symbol) - the gas of a bi-fuel car keeps the names it always had ("... gas")
+SECOND_NOUN = {
+    "electric": ("electricity", "Strom", "mdi:lightning-bolt"),
+    "petrol": ("petrol", "Benzin", "mdi:gas-station"),
+    "diesel": ("diesel", "Diesel", "mdi:gas-station"),
+}
+
+
+def second_name(sensor: SensorDef, vehicle: sqlite3.Row) -> tuple[str, str | None]:
+    """The name (in the language of the app) and the symbol of a sensor of the SECOND energy: *Average consumption electricity* for a plug-in hybrid, *... petrol*
+    for a range extender, *... gas* for LPG and CNG as ever."""
+    noun = SECOND_NOUN.get(vehicle["fuel2_type"] or "")
+    if noun is None:
+        return display_name(sensor.name), sensor.icon
+    english, german, icon = noun
+    if config.language() == "de":
+        return NAMES_DE.get(sensor.name, sensor.name).replace(" Gas", f" {german}"), icon
+    return sensor.name.replace(" gas", f" {english}"), icon
 
 
 def consumption_unit(fuel_type: str) -> str:
@@ -284,7 +307,7 @@ def sensor_attributes(conn: sqlite3.Connection, vehicle: sqlite3.Row, key: str) 
         return {"title": appointment["title"], "kind": appointment["kind"], "date": info.due_date.isoformat(), "status": info.status}
     if key == "last_trip_km":
         trip = conn.execute(
-            "SELECT date, start_time, end_time, start_place, end_place, avg_kmh, consumption_l100 FROM trips WHERE vehicle_id = ? AND distance_km IS NOT NULL ORDER BY date DESC, id DESC LIMIT 1",
+            "SELECT date, start_time, end_time, start_place, end_place, avg_kmh, consumption_l100, consumption_kwh100 FROM trips WHERE vehicle_id = ? AND distance_km IS NOT NULL ORDER BY date DESC, id DESC LIMIT 1",
             (vid,),
         ).fetchone()
         if not trip:
@@ -297,6 +320,7 @@ def sensor_attributes(conn: sqlite3.Connection, vehicle: sqlite3.Row, key: str) 
             "end_place": "to",
             "avg_kmh": "average_speed_kmh",
             "consumption_l100": "consumption",
+            "consumption_kwh100": "consumption_kwh",
         }
         return {names[k]: trip[k] for k in names if trip[k] not in (None, "")}
     return None
@@ -342,7 +366,7 @@ def _computed_values(conn: sqlite3.Connection, vehicle: sqlite3.Row, s: dict, st
             out["fuel_spent_total_second"] = num(gas["total_spent"], 2) if gas["total_spent"] else None
     if "report" not in off:
         months = fuelstats.costs(conn, vid, "month", ref.month, ref)
-        total = sum(m["fuel"] + m["service"] + m["mods"] + m["parts"] + m["fixed"] for m in months)
+        total = sum(m["fuel"] + m["fuel2"] + m["service"] + m["mods"] + m["parts"] + m["fixed"] for m in months)
         out["costs_year"] = num(total, 2) if total else None
     if "trips" not in off:
         month = fuelstats.kilometres(conn, vid, "month", 1, ref)
@@ -454,8 +478,9 @@ def _origin() -> dict:
 
 
 def discovery_payload(vehicle: sqlite3.Row, sensor: SensorDef) -> dict:
+    name, icon = second_name(sensor, vehicle) if sensor.key.endswith("_second") else (display_name(sensor.name), sensor.icon)
     payload: dict = {
-        "name": display_name(sensor.name),
+        "name": name,
         "unique_id": f"{namespace()}_{vehicle['id']}_{sensor.key}",
         "has_entity_name": True,
         "state_topic": state_topic(vehicle["id"], sensor.key),
@@ -483,7 +508,7 @@ def discovery_payload(vehicle: sqlite3.Row, sensor: SensorDef) -> dict:
     for key, value in (
         ("device_class", sensor.device_class),
         ("state_class", sensor.state_class),
-        ("icon", sensor.icon),
+        ("icon", icon),
         ("entity_category", sensor.category),
     ):
         if value:

@@ -131,6 +131,7 @@ def api_root(request: Request):
             "refuel-notify",
             "connection",
             "warning-details",
+            "two-energies",
         ],  # what a plugin can check before it uses it
     }
 
