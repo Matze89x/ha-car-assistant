@@ -571,14 +571,14 @@ details.add-card[open] > summary { margin-bottom: 14px; }
 .sw-custom-light { --sw-bg: #eef0f4; --sw-card: #ffffff; --sw-ac: var(--accent); }
 
 .accent-card[hidden] { display: none; }
-.ac-body { display: grid; gap: var(--sp-col); grid-template-columns: 1fr; align-items: center; }
+.ac-body { display: grid; gap: var(--sp-win); grid-template-columns: 1fr; align-items: center; margin-top: var(--sp-win); }  /* the hint above stands the one distance from it */
 @media (min-width: 480px) {
   .ac-body { grid-template-columns: 148px 1fr; }
 }
 .ac-wheel-box { position: relative; width: 148px; height: 148px; max-width: 100%; touch-action: none; justify-self: center; }
 .ac-wheel { width: 100%; height: 100%; border-radius: 50%; cursor: crosshair; box-shadow: 0 0 0 1px rgba(var(--fg-rgb), .22), 0 6px 18px rgba(var(--shade-rgb), .35); }
 .ac-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 3px solid var(--on-dark); box-shadow: 0 0 0 1px rgba(var(--shade-rgb), .55), 0 2px 6px rgba(var(--shade-rgb), .5); background: var(--accent); pointer-events: none; }
-.ac-side { display: grid; gap: 8px; min-width: 0; }
+.ac-side { display: grid; gap: 12px; min-width: 0; }  /* colour value, brightness, colours: the same air between them */
 .ac-side .hint { margin: 0; font-size: 12px; }
 .ac-hex { text-transform: lowercase; font-family: "Space Mono", monospace; }
 .ac-presets { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }  /* first to last colour: the full width, like the brightness bar */
@@ -3653,8 +3653,7 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .switcher .menu a.current { color: var(--accent-ink, var(--accent)); }
 
 /* colour of your own: a brightness slider under the wheel (dark ... the chosen colour) */
-.ac-val-f { margin-top: 12px; }
-.ac-val { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; padding: 0; border: 1px solid var(--glass-b); border-radius: 999px; background: linear-gradient(90deg, #0b0d12, var(--ac-c, var(--accent))); }
+.ac-val { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; margin: 0; padding: 0; box-sizing: border-box; border: 1px solid var(--glass-b); border-radius: 999px; background: linear-gradient(90deg, #0b0d12, var(--ac-c, var(--accent))); }
 .ac-val::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--strong); border: 2px solid rgba(var(--shade-rgb), .5); box-shadow: 0 1px 4px rgba(var(--shade-rgb), .4); cursor: pointer; }
 .ac-val::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--strong); border: 2px solid rgba(var(--shade-rgb), .5); cursor: pointer; }
 
