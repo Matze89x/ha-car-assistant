@@ -24,7 +24,7 @@ BACKGROUND = (13, 16, 22, 255)
 FRAME_FROM = (226, 0, 26)  # the coloured frame of the real icon: red at the top left, green at the bottom right (the classic design)
 FRAME_TO = (74, 222, 128)
 CLASSIC = (FRAME_FROM, FRAME_TO)
-FRAME_VERSION = "f3"  # part of the cache name: a new look of the frame makes new files
+FRAME_VERSION = "f4"  # part of the cache name: a new look of the frame makes new files
 
 
 class IconError(ValueError):
@@ -142,7 +142,7 @@ def framed(picture: Image.Image, side: int = 1024, colours=CLASSIC, square: bool
     frame is one thickness all round, in the curves too.
     """
     big = side * 2
-    margin, edge, radius = 0, round(big * 0.047), round(big * 0.22)  # like the real icon: the tile goes to the edge
+    margin, edge, radius = 0, round(big * 0.06), round(big * 0.22)  # like the real icon: the tile goes to the edge
     box = (margin, margin, big - margin, big - margin)
     inner = (box[0] + edge, box[1] + edge, box[2] - edge, box[3] - edge)
     across = Image.linear_gradient("L").resize((big, big)).rotate(90)  # 0 at the left .. 255 at the right

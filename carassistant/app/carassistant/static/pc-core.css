@@ -813,7 +813,7 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
    the frame around it is rebuilt here - a thin rim that follows the theme (accent -> ok), as big and as round as a navigation item.
    An uploaded icon is shown whole. */
 .brand-mark { position: relative; display: block; width: 54px; height: 54px; margin: 0 auto; border-radius: var(--r-m); overflow: hidden; font-style: normal; background: rgba(var(--fg-rgb), .035); box-shadow: 0 0 14px rgba(var(--accent-rgb), .16); transition: box-shadow .2s ease, transform .12s ease; }
-.brand-mark::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2.5px; pointer-events: none; z-index: 1; background: linear-gradient(135deg, var(--accent), var(--ok)); -webkit-mask: linear-gradient(var(--black) 0 0) content-box, linear-gradient(var(--black) 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.brand-mark::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 6%; pointer-events: none; z-index: 1; background: linear-gradient(135deg, var(--accent), var(--ok)); -webkit-mask: linear-gradient(var(--black) 0 0) content-box, linear-gradient(var(--black) 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .brand-mark img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .brand-mark.custom img { object-fit: contain; }
 :root[data-theme="light"] .brand-mark:not(.custom) img { filter: drop-shadow(0 0 1px rgba(var(--fg-rgb), .55)) drop-shadow(0 1px 2px rgba(var(--fg-rgb), .3)); }
