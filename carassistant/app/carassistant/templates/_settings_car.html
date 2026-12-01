@@ -28,18 +28,6 @@
 {% set dp = {'id': 'theme', 'title': _('vf.group_design'), 'hint': _('vf.design_hint'), 'action': base ~ '/v/' ~ car.slug ~ '/theme', 'accent_save': base ~ '/v/' ~ car.slug ~ '/accent', 'current': car.theme or '', 'accent': car_accent, 'system_option': True} %}
 {% include "_design_picker.html" %}
 
-<section class="card" id="ha">
-  <h2>{{ icon('plug') }} {{ _('bind.title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('bind.hint') }}</p>
-  <form method="post" action="{{ base }}/v/{{ car.slug }}/bindings" class="grid">
-    {% for key in ['bind_odometer', 'bind_fuel_level', 'bind_range', 'bind_tracker'] %}
-      <label>{{ _('f.' ~ key) }}<input name="{{ key }}" list="ha-entities" placeholder="sensor.…" value="{{ car[key] or '' }}" autocomplete="off"></label>
-    {% endfor %}
-    <datalist id="ha-entities">{% for e in ha_entities %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</datalist>
-    <div class="form-bar wide"><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
-  </form>
-</section>
-
 <section class="card" id="vbackup">
   <h2>{{ icon('settings', 20) }} {{ _('vb.manage_title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('vb.manage_hint') }}</p>

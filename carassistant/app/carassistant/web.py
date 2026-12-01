@@ -1380,22 +1380,6 @@ async def vehicle_accent(request: Request, vid: int):
     return go(request, _car_tab(vehicle, "theme"), "saved")
 
 
-@app.post("/v/{vid}/bindings")
-async def vehicle_bindings(request: Request, vid: int):
-    """The Home Assistant entities of ONE car (Car tab): only these four values are touched."""
-    form = await form_dict(request)
-    with db.tx() as conn:
-        vehicle = vehicle_or_404(conn, vid)
-        try:
-            values = parse_bindings({key: form.get(key, "") for key in BIND_KEYS})
-        except FormError as exc:
-            return go(request, _car_tab(vehicle, "ha"), exc.args[0])
-        sets = ", ".join(f"{k} = ?" for k in values)
-        conn.execute(f"UPDATE vehicles SET {sets} WHERE id = ?", [*values.values(), vid])
-    events.changed()
-    return go(request, _car_tab(vehicle, "ha"), "saved")
-
-
 def _after_vehicle_change(form: dict[str, str]) -> str:
     """Where a person lands after a car was archived, brought back or deleted: on the list of the vehicles when they came from it (Weiteres -> Vehicles: they
     go on with the next car there), anywhere else on Home."""
