@@ -32,22 +32,25 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('webapp.text') }}</p>
   {% if app_car %}<p class="acct-warn">{{ icon('alert', 14) }} <span>{{ _('webapp.only', name=app_car.name) }} <a href="{{ base }}/app-all">{{ _('webapp.all') }}</a></span></p>{% endif %}
   {% set ext = external_url.rstrip('/') if external_url else '' %}
-  <div class="sub-card wa-ha">
-    <p class="hint">{{ icon('info', 14) }} <span><b>{{ _('webapp.ha_title') }}</b> {{ _('webapp.ha_text') }}</span></p>
-    {% if ha_panel_url %}<div class="fld"><input readonly data-select value="{{ ha_panel_url }}" aria-label="{{ _('webapp.ha_title') }}">
+  {% if ha_panel_url %}<div class="sub-card wa-ha">
+    {{ sub_h('home', _('webapp.ha_title')) }}
+    <div class="fld"><input readonly data-select value="{{ ha_panel_url }}" aria-label="{{ _('webapp.ha_title') }}">
       <button type="button" class="fld-act" data-copy="{{ ha_panel_url }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}" title="{{ _('btn.copy') }}">{{ icon('content-copy', 18) }}</button>
-      <a class="fld-act" href="{{ ha_panel_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _('addon.open') }}" title="{{ _('addon.open') }}">{{ icon('open-in-new', 18) }}</a></div>{% endif %}
-    <p class="hint">{{ icon('info', 14) }} <span><b>{{ _('webapp.own_title') }}</b> {{ _('webapp.own_text') }}</span></p>
-  </div>
-  {% if ext and ext_is_ha %}<p class="acct-warn" role="alert">{{ icon('alert', 14) }} <span>{{ _('sys.ext_is_ha') }} <a href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% endif %}
-  {% if not ext %}<p class="acct-warn">{{ icon('alert', 14) }} <span>{{ _('webapp.need_ext') }} <a href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% else %}
-  <div class="wa-list">
-    {% for car in vehicle_rows if not car.archived and car.slug %}
-    <div class="mk-field"><span class="mk-fl">{{ car.name }}</span>
-      <div class="fld"><input readonly data-select value="{{ ext }}/app/{{ car.slug }}" aria-label="{{ car.name }}">
-        <button type="button" class="fld-act" data-copy="{{ ext }}/app/{{ car.slug }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}" title="{{ _('btn.copy') }}">{{ icon('content-copy', 18) }}</button>
-        <a class="fld-act" href="{{ ext }}/app/{{ car.slug }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _('addon.open') }}" title="{{ _('addon.open') }}">{{ icon('open-in-new', 18) }}</a></div></div>{% endfor %}
+      <a class="fld-act" href="{{ ha_panel_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _('addon.open') }}" title="{{ _('addon.open') }}">{{ icon('open-in-new', 18) }}</a></div>
+    <p class="hint">{{ icon('info', 14) }} {{ _('webapp.ha_text') }}</p>
   </div>{% endif %}
+  <div class="sub-card wa-own">
+    {{ sub_h('globe', _('webapp.own_title')) }}
+    {% if ext and ext_is_ha %}<p class="acct-warn" role="alert">{{ icon('alert', 14) }} <span>{{ _('sys.ext_is_ha') }} <a href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% endif %}
+    {% if not ext %}<p class="hint">{{ icon('info', 14) }} <span>{{ _('webapp.own_text') }} <a href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% else %}
+    <div class="wa-list">
+      {% for car in vehicle_rows if not car.archived and car.slug %}
+      <div class="mk-field"><span class="mk-fl">{{ car.name }}</span>
+        <div class="fld"><input readonly data-select value="{{ ext }}/app/{{ car.slug }}" aria-label="{{ car.name }}">
+          <button type="button" class="fld-act" data-copy="{{ ext }}/app/{{ car.slug }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}" title="{{ _('btn.copy') }}">{{ icon('content-copy', 18) }}</button>
+          <a class="fld-act" href="{{ ext }}/app/{{ car.slug }}" target="_blank" rel="noopener noreferrer" aria-label="{{ _('addon.open') }}" title="{{ _('addon.open') }}">{{ icon('open-in-new', 18) }}</a></div></div>{% endfor %}
+    </div>{% endif %}
+  </div>
 </section>
 </div>
 <div class="sys-col">

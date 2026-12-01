@@ -46,14 +46,16 @@ def test_a_person_who_uses_the_app_only_through_home_assistant_gets_the_address_
     page = client.get("/settings/user", headers={"X-Forwarded-Host": "ha.example.com", "X-Forwarded-Proto": "https"}).text
     assert (
         'value="https://ha.example.com/5a1e1434_carassistant"' in page
-        and "Through Home Assistant:" in page
-        and "A link of your own to a page:" in page
+        and "Through Home Assistant" in page
+        and "Own link for each car" in page
     )
     local = client.get("/settings/user", headers={"X-Forwarded-Host": "homeassistant.local:8123"}).text
     assert 'value="http://homeassistant.local:8123/5a1e1434_carassistant"' in local  # (the address the person used, as it was)
     monkeypatch.setattr(ha, "self_slug", lambda: None)  # the Supervisor does not say: no address to show, the words stay
     unknown = client.get("/settings/user", headers={"X-Forwarded-Host": "ha.example.com"}).text
-    assert "5a1e1434" not in unknown and "Through Home Assistant:" in unknown
+    assert (
+        "5a1e1434" not in unknown and "Through Home Assistant" not in unknown and "Own link for each car" in unknown
+    )  # (the block of the panel needs its address)
     assert (
         "evil" not in client.get("/settings/user", headers={"X-Forwarded-Host": "ha.example.com/evil<script>"}).text
     )  # a host header is checked
