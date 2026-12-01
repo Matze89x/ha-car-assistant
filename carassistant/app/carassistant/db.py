@@ -182,6 +182,9 @@ def migrate() -> int:
         from . import modules
 
         modules.fold_system_level(conn)  # "switched off for all cars" (a page that is gone) -> switched off in every car
+        from . import ha_legacy
+
+        ha_legacy.migrate(conn)  # the entities of the removed card of the Car tab -> the Home Assistant plugin (or a note)
         conn.commit()
         return len(MIGRATIONS)
     finally:

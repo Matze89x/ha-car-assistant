@@ -183,14 +183,13 @@ def test_the_odometer_is_locked_only_while_the_plugin_that_reported_it_exists(cl
         row = conn.execute("SELECT id FROM api_tokens WHERE name = 'my-plugin'").fetchone()
         summary.record_odometer(conn, vid, 51_000, "api:my-plugin")
         assert summary.odometer_from_car(conn, vid) is True
-        conn.execute("UPDATE vehicles SET bind_odometer = NULL WHERE id = ?", (vid,))
         connectors.delete_token(conn, row["id"])  # the plugin is removed, its key goes with it
         assert summary.odometer_from_car(conn, vid) is False
         assert summary.current_odometer(conn, vid) == 51_000  # the reading stays
-        summary.record_odometer(conn, vid, 51_200, "ha")  # a Home Assistant entity
-        assert summary.odometer_from_car(conn, vid) is False  # ... but none is set for this car
-        conn.execute("UPDATE vehicles SET bind_odometer = 'sensor.km' WHERE id = ?", (vid,))
-        assert summary.odometer_from_car(conn, vid) is True
+        summary.record_odometer(
+            conn, vid, 51_200, "ha"
+        )  # a reading of the removed card of Home Assistant entities: nothing reads it any more
+        assert summary.odometer_from_car(conn, vid) is False
     assert token
 
 

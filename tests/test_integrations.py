@@ -4,7 +4,7 @@ from carassistant import calendar_ics, mqtt_ha, notify, stations, summary
 
 
 def test_mqtt_values_and_payloads(conn, vehicle, monkeypatch):
-    conn.execute("UPDATE vehicles SET make='Acme', model='Roadster', fuel_type='diesel', bind_range='sensor.r' WHERE id=?", (vehicle,))
+    conn.execute("UPDATE vehicles SET make='Acme', model='Roadster', fuel_type='diesel' WHERE id=?", (vehicle,))
     summary.add_odometer(conn, vehicle, 12345)
     conn.execute("INSERT INTO appointments(vehicle_id, title, due_date, kind) VALUES(?, 'HU', '2000-01-01', 'inspection')", (vehicle,))
     row = conn.execute("SELECT * FROM vehicles").fetchone()
@@ -12,7 +12,7 @@ def test_mqtt_values_and_payloads(conn, vehicle, monkeypatch):
     assert values["odometer"] == "12345" and values["attention"] == "ON" and values["attention_count"] == "1"
     assert values["inspection_date"] == "2000-01-01" and values["fuel_level"] is None
     keys = {s.key for s in mqtt_ha.wanted_sensors(row)}
-    assert "range_km" in keys and "fuel_level" not in keys
+    assert "range_km" not in keys and "fuel_level" not in keys  # no reading yet: no sensor
     sensor = next(s for s in mqtt_ha.SENSORS if s.key == "avg_consumption")
     payload = mqtt_ha.discovery_payload(row, sensor)
     assert payload["unit_of_measurement"] == "L/100km" and payload["device"]["manufacturer"] == "Acme"

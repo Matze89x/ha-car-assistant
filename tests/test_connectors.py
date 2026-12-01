@@ -326,18 +326,6 @@ def test_a_value_sent_again_unchanged_is_no_news_and_measured_at_is_kept(api):
     assert api.post("/api/v1/vehicles/1/data", headers=hdr(token), json={"range_km": 250, "measured_at": "yesterday"}).status_code == 422
 
 
-def test_home_assistant_values_carry_the_time_home_assistant_gives(api, monkeypatch):
-    from carassistant import db, ha, live
-
-    setup(api)
-    state = {"state": "55", "attributes": {}, "last_reported": "2026-11-01T09:30:00+00:00"}
-    monkeypatch.setattr(ha, "get_state", lambda entity: state)
-    with db.tx() as conn:
-        conn.execute("UPDATE vehicles SET bind_fuel_level = 'sensor.fuel' WHERE id = 1")
-        live.refresh_vehicle(conn, conn.execute("SELECT * FROM vehicles WHERE id = 1").fetchone())
-    assert _stamps()["fuel_level"][1].startswith("2026-11-01T09:30:00")  # not the moment we looked
-
-
 def test_connected_means_the_car_reported_within_half_an_hour():
     from datetime import UTC, datetime, timedelta
 

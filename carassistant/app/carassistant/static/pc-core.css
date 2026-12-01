@@ -581,8 +581,8 @@ details.add-card[open] > summary { margin-bottom: 14px; }
 .ac-side { display: grid; gap: 8px; min-width: 0; }
 .ac-side .hint { margin: 0; font-size: 12px; }
 .ac-hex { text-transform: lowercase; font-family: "Space Mono", monospace; }
-.ac-presets { display: flex; flex-wrap: wrap; gap: 8px; }
-.ac-sw { box-sizing: border-box; flex: 0 0 28px; width: 28px; height: 28px; min-width: 0; min-height: 0; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(var(--fg-rgb), .25); cursor: pointer; padding: 0; }
+.ac-presets { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }  /* first to last colour: the full width, like the brightness bar */
+.ac-sw { box-sizing: border-box; flex: 0 0 28px; width: 28px; height: 28px; min-width: 0; min-height: 0; aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(var(--fg-rgb), .25); cursor: pointer; padding: 0; background-image: none; box-shadow: 0 1px 4px rgba(0, 0, 0, .28); }
 .ac-sw:hover, .ac-sw:focus-visible { border-color: var(--strong); }
 @media (max-width: 479px) {
   .ac-wheel-box { width: 200px; height: 200px; }

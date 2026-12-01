@@ -242,10 +242,9 @@ def odometer_from_car(conn: sqlite3.Connection, vehicle_id: int) -> bool:
             (source[4:], vehicle_id),
         ).fetchone()
         return keyed is not None or _read_by_the_app(conn, vehicle_id, source[4:])
-    if source == "ha":
-        bound = conn.execute("SELECT bind_odometer FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
-        return bool(bound and bound["bind_odometer"])
-    return True  # a source this version does not know: as before, shown and not edited
+    return (
+        source != "ha"
+    )  # "ha": a reading of the removed card of Home Assistant entities - nothing reads it any more, so it can be edited; any other source this version does not know: shown, not edited
 
 
 def add_odometer(conn: sqlite3.Connection, vehicle_id: int, km: int, when: str | None = None, source: str = "manual") -> None:

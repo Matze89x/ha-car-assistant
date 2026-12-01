@@ -625,14 +625,7 @@ def wanted_sensors(
             continue
         if s.key == "last_notification" and not config.ha_notice_sensor_enabled():
             continue  # switched off (System tab): no entity in Home Assistant
-        if s.key == "fuel_level":
-            ok = bool(vehicle["bind_fuel_level"]) or bool(values and values.get(s.key) is not None)
-        elif s.key == "range_km":
-            ok = bool(vehicle["bind_range"]) or bool(values and values.get(s.key) is not None)
-        elif s.live:
-            ok = bool(values and values.get(s.key) is not None)
-        else:
-            ok = True
+        ok = bool(values and values.get(s.key) is not None) if s.key in ("fuel_level", "range_km") or s.live else True
         if ok:
             out.append(s)
     return tuple(out)

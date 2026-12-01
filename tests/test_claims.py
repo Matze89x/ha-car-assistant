@@ -4,7 +4,7 @@ import json
 
 from tests.test_web import create_vehicle
 
-from carassistant import addons, claims, connectors, db, live
+from carassistant import addons, claims, connectors, db
 
 HDR = lambda token: {"Authorization": f"Bearer {token}"}  # noqa: E731
 
@@ -77,22 +77,6 @@ def test_a_value_of_another_plugin_for_a_taken_field_is_ignored_and_says_so(clie
         conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (a,))
         addons.remove(conn, addons.get(conn, vid, a))
         assert conn.execute("SELECT COUNT(*) AS n FROM field_claims").fetchone()["n"] == 0
-
-
-def test_the_bindings_of_the_vehicle_form_step_back_for_a_taken_interface(client, monkeypatch):
-    vid = create_vehicle(client)
-    a, _ = _plugin(vid, "plugin-a", "Plugin A")
-    states = {"sensor.fuel": {"state": "61", "attributes": {}}, "sensor.range": {"state": "480", "attributes": {}}}
-    monkeypatch.setattr(live.ha, "get_state", lambda entity: states.get(entity))
-    with db.tx() as conn:
-        conn.execute("UPDATE vehicles SET bind_fuel_level = 'sensor.fuel', bind_range = 'sensor.range' WHERE id = ?", (vid,))
-        claims.register(conn, vid, a, ["fuel_level_pct"])
-        live.refresh_vehicle(conn, conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone())
-    assert _live(vid) == {"range_km": "480"}  # the range still comes from the binding, the fuel level belongs to the plugin
-    with db.tx() as conn:
-        claims.release(conn, a)
-        live.refresh_vehicle(conn, conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone())
-    assert _live(vid)["fuel_level"] == "61"
 
 
 def test_the_guard_leaves_a_delivery_alone_when_nothing_is_taken(client):

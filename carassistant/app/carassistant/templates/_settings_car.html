@@ -4,6 +4,15 @@
 {% else %}
 <div class="sys-cols car-grid">
 <div class="sys-col">
+{% if legacy_ha %}<section class="card" id="ha-moved">
+  <h2>{{ icon('plug') }} {{ _('lha.title') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('lha.hint') }}</p>
+  <dl class="facts">{% for label, entity in legacy_ha %}<dt>{{ _(label) }}</dt><dd><code>{{ entity }}</code></dd>{% endfor %}</dl>
+  <form method="post" action="{{ base }}/v/{{ car.slug }}/legacy-ha/ack">
+    <div class="form-bar"><a class="ghost-btn small" href="{{ base }}/v/{{ car.slug }}/plugins">{{ icon('plug', 16) }}<span>{{ _('lha.open') }}</span></a><button class="ghost-btn small">{{ icon('check', 16) }}<span>{{ _('btn.got_it') }}</span></button></div>
+  </form>
+</section>
+{% endif %}
 <section class="card" id="icons">
   <h2>{{ icon('edit') }} {{ _('settings.icon') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('car.icon_hint') }}</p>

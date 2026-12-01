@@ -21,7 +21,7 @@ CUSTOM = ("custom-light", "custom-dark", "custom-auto")  # light / dark / light-
 INTERNAL = frozenset({"light", "auto"})  # the files the light and the day / night designs are built on - not offered on their own
 ACCENT_SETTING = "ui.accent"
 DEFAULT_ACCENT = "#2f8cff"
-PRESETS = ("#e2001a", "#ff6a00", "#f5b301", "#3ddc84", "#14b8a6", "#2f8cff", "#6366f1", "#a855f7", "#ec4899", "#94a3b8")
+PRESETS = ("#ff1f3d", "#ff7a00", "#ffd000", "#7ae600", "#00d26a", "#00cfe8", "#2f7bff", "#8a4dff", "#e040fb")  # the rainbow, bright
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 

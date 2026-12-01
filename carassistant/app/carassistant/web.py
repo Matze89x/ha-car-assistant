@@ -37,6 +37,8 @@ from . import (
     events,
     fuelstats,
     ha,
+    ha_legacy,
+    habridge,
     hacheck,
     i18n,
     icons,
@@ -44,7 +46,6 @@ from . import (
     invoice_book,
     links,
     lists,
-    live,
     mcp,
     media,
     messages,
@@ -867,23 +868,6 @@ def parse_vehicle(form: dict[str, str]) -> dict:
         if number is not None and not 0 < number <= high:
             raise FormError("err.number", label)
         values[key] = number
-    values.update(parse_bindings(form))
-    return values
-
-
-BIND_KEYS = ("bind_odometer", "bind_fuel_level", "bind_range", "bind_tracker")
-
-
-def parse_bindings(form: dict) -> dict:
-    """The Home Assistant entities of a car (only the keys that were sent: the passport form does not send them)."""
-    values: dict = {}
-    for key in BIND_KEYS:
-        if key not in form:
-            continue
-        raw = (form.get(key) or "").strip().lower()
-        if raw and not ENTITY_ID.match(raw):
-            raise FormError("err.entity", "f." + key)
-        values[key] = raw or None
     return values
 
 
@@ -1363,6 +1347,15 @@ async def vehicle_theme(request: Request, vid: int):
         vehicle = vehicle_or_404(conn, vid)
         conn.execute("UPDATE vehicles SET theme = ? WHERE id = ?", (choice if choice in themes.available() else None, vid))
     return go(request, _car_tab(vehicle, "theme"), "saved")
+
+
+@app.post("/v/{vid}/legacy-ha/ack")
+async def vehicle_legacy_ha_ack(request: Request, vid: int):
+    """The button under the note about the entities of the removed Home Assistant card of the Car tab: the note goes."""
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        ha_legacy.acknowledge(conn, vid)
+    return go(request, _car_tab(vehicle, "icons"))
 
 
 @app.post("/v/{vid}/accent")
@@ -2919,6 +2912,9 @@ def _settings_section(request: Request, section: str):
         notify_prefs = notify.prefs(conn, me["id"]) if me else {"service": "", "events": [], "enabled": True}
         notify_matrix = notify.matrix(conn, me["id"]) if me and section == "user" else None
         car_ctx = _car_context(conn, car) if section == "car" and car is not None else {}
+        legacy_ha = (
+            ha_legacy.pending(conn, car["id"]) if section == "car" and car is not None else []
+        )  # entities of the removed card, not yet read
         system_theme = themes.current(conn)
         start_car = userprefs.get(conn, me["id"], "start_car") if me else None
         my_design = userprefs.get(conn, me["id"], "design") if me else None
@@ -2992,6 +2988,7 @@ def _settings_section(request: Request, section: str):
         system_design=section != "car",  # only the Car tab shows the design of the car; the others show the system's own
         switch_to="/settings/car?car=" if section == "car" else "",
         car=car,
+        legacy_ha=legacy_ha,
         system_theme=system_theme,
         **car_ctx,
         **account,
@@ -3505,8 +3502,13 @@ def settings_republish(request: Request):
 @app.post("/settings/refresh-live")
 def settings_refresh_live(request: Request):
     with db.tx() as conn:
-        for vehicle in conn.execute("SELECT * FROM vehicles WHERE archived = 0").fetchall():
-            live.refresh_vehicle(conn, vehicle)
+        pks = [
+            row["id"]
+            for row in conn.execute("SELECT id, manifest FROM vehicle_addons WHERE active = 1")
+            if '"bridge"' in (row["manifest"] or "")
+        ]
+    for pk in pks:
+        habridge.request_run(pk)  # every Home Assistant plugin reads its entities again, now
     events.changed()
     return go(request, "/settings/system", "saved")
 

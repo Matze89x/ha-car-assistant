@@ -57,9 +57,7 @@ def test_vehicle_lifecycle_and_validation(client):
     assert bad.status_code == 400 and "Required field missing" in bad.text
     bad = client.post("/vehicles", data={"name": "x", "vin": "!!"})
     assert bad.status_code == 400
-    bad = client.post("/vehicles", data={"name": "x", "bind_odometer": "not an entity"})
-    assert bad.status_code == 400
-    r = client.post(f"/v/{vid}/edit", data={"name": "Renamed", "fuel_type": "petrol", "bind_odometer": "sensor.car_odo"})
+    r = client.post(f"/v/{vid}/edit", data={"name": "Renamed", "fuel_type": "petrol"})
     assert r.status_code == 303 and "Renamed" in client.get(f"/v/{vid}").text
     assert client.get("/v/999").status_code == 404
     assert client.post(f"/v/{vid}/archive").status_code == 303

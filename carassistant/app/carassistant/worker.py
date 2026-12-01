@@ -6,12 +6,11 @@ import logging
 import threading
 import time
 
-from . import appupdate, config, connector, db, events, habridge, live, notify, regional, simulator
+from . import appupdate, config, connector, db, events, habridge, notify, regional, simulator
 from .mqtt_ha import publisher
 
 log = logging.getLogger(__name__)
 
-POLL_SECONDS = 300
 PUBLISH_SECONDS = 3600
 NOTIFY_SECONDS = 6 * 3600
 MAINTENANCE_SECONDS = 24 * 3600
@@ -36,15 +35,6 @@ def run_once(state: dict[str, float], now: float) -> None:
     changed = events.dirty.is_set()
     events.dirty.clear()
     with db.tx() as conn:
-        if now - state["poll"] >= POLL_SECONDS:
-            state["poll"] = now
-            for vehicle in conn.execute("SELECT * FROM vehicles WHERE archived = 0").fetchall():
-                if any(vehicle[k] for k in ("bind_odometer", "bind_fuel_level", "bind_range", "bind_tracker")):
-                    try:
-                        live.refresh_vehicle(conn, vehicle)
-                        changed = True  # live values (fuel level, range) are republished on every poll
-                    except Exception:
-                        log.exception("Polling vehicle %s failed", vehicle["id"])
         if config.mqtt_discovery_enabled() and (changed or now - state["publish"] >= PUBLISH_SECONDS):
             state["publish"] = now
             try:
@@ -92,7 +82,7 @@ def run_once(state: dict[str, float], now: float) -> None:
 
 
 def loop() -> None:
-    state = {"poll": -POLL_SECONDS, "publish": -PUBLISH_SECONDS, "notify": time.monotonic() - NOTIFY_SECONDS + 60}
+    state = {"publish": -PUBLISH_SECONDS, "notify": time.monotonic() - NOTIFY_SECONDS + 60}
     while not events.stop.is_set():
         try:
             run_once(state, time.monotonic())
@@ -105,7 +95,7 @@ def loop() -> None:
 def start() -> threading.Thread:
     thread = threading.Thread(target=loop, name="worker", daemon=True)
     thread.start()
-    log.info("Background jobs started (live values polled every %d s)", POLL_SECONDS)
+    log.info("Background jobs started")
     simulator.start()  # plays the scenario of plugins from a source that are switched on; idle otherwise
     connector.start()  # the connectors without code of the plugins that are switched on (connector.py); idle otherwise
     habridge.start()  # the plugins that read entities of Home Assistant (habridge.py); idle otherwise
