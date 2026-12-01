@@ -767,8 +767,8 @@ def test_instant_navigation_script_is_served_and_loaded_on_app_pages(client):
 
 def test_about_page_shows_the_large_animated_logo(client):
     page = client.get("/about").text
-    assert 'class="about-logo"' in page and "/static/about-logo.svg" in page
-    svg = client.get("/static/about-logo.svg").text
+    assert 'class="about-logo"' in page and "/about-logo.svg" in page
+    svg = client.get("/about-logo.svg").text
     assert "@keyframes" in svg and "prefers-reduced-motion" in svg and "<script" not in svg  # animation only, no code
 
 
