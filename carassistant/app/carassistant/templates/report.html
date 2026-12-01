@@ -25,7 +25,7 @@
   </div>
 </div>
 
-<section class="card">
+<section class="card blk">
   <h2>{{ icon('chart') }} {{ _('report.share') }}</h2>
   {% if shares %}
   <div class="rp-share" role="img" aria-label="{{ _('report.share') }}">{% for s in shares %}<i class="b{{ kn[s.kind] }}" style="width: {{ s.pct|round(1) }}%"></i>{% endfor %}</div>
@@ -39,14 +39,14 @@
   {% else %}<div class="empty-state">{{ icon('chart', 32) }}<p>{{ _('report.no_costs') }}</p></div>{% endif %}
 </section>
 
-<section class="card">
+<section class="card blk">
   <h2>{{ icon('gas-station') }} {{ _('report.costs') }}</h2>
   {% if cost_chart %}{{ cost_chart|safe }}
   <div class="rp-legend">{% for n in cost_names %}<span><i class="b{{ loop.index }}"></i>{{ n }} <b>{{ fnum(cost_totals[loop.index0], 0) }} {{ units.cur }}</b></span>{% endfor %}</div>
   {% else %}<div class="empty-state">{{ icon('chart', 32) }}<p>{{ _('report.no_costs') }}</p></div>{% endif %}
 </section>
 
-<section class="card" id="rp-list">
+<section class="card blk" id="rp-list">
   <h2>{{ icon('list') }}<span class="h-t">{{ _('report.list') }} <small class="muted">{{ _('report.n_entries', n=exp_count) }} · {{ fnum(exp_sum, 2) }} {{ units.cur }}</small></span></h2>
   <nav class="seg-tabs rp-kinds" aria-label="{{ _('report.list') }}">
     <a href="{{ rurl }}?g={{ group }}&n={{ count }}#rp-list" class="{{ 'on' if not kind }}">{{ icon('view-dashboard', 18) }}<span>{{ _('report.all') }}</span></a>
@@ -66,7 +66,7 @@
   {% else %}<div class="empty-state">{{ icon('list', 32) }}<p>{{ _('report.no_list') }}</p></div>{% endfor %}
 </section>
 
-<section class="card">
+<section class="card blk">
   <h2>{{ icon('chart') }} {{ _('report.chart') }}</h2>
   <div class="tiles">
     <div class="tile"><span class="label">{{ _('report.avg') }}</span><span class="value">{{ fnum(stats.avg_per_100, 1) if stats.avg_per_100 else '–' }} <small>{{ units.consumption_unit(unit) }}</small></span></div>
@@ -76,17 +76,17 @@
   {% if chart %}{{ chart|safe }}<div class="rp-legend"><span><i class="ln"></i>{{ _('report.interval') }}</span><span><i class="tr"></i>{{ _('report.trend') }}</span></div>{% else %}<div class="empty-state">{{ icon('chart', 32) }}<p>{{ _('report.need_data') }}</p></div>{% endif %}
 </section>
 
-<section class="card">
+<section class="card blk">
   <h2>{{ icon('gas-station') }} {{ _('report.price') }}</h2>
   {% if price_chart %}{{ price_chart|safe }}<div class="rp-legend"><span><i class="ln"></i>{{ _('report.price_unit') }}</span><span><i class="tr"></i>{{ _('report.trend') }}</span></div>{% else %}<div class="empty-state">{{ icon('chart', 32) }}<p>{{ _('report.no_price') }}</p></div>{% endif %}
 </section>
 
-<section class="card">
+<section class="card blk">
   <h2>{{ icon('speedometer') }}<span class="h-t">{{ _('report.km_title') }}{% if km_chart %} <small class="muted">{{ fnum(km_total, 0) }} {{ units.dist_unit }}</small>{% endif %}</span></h2>
   {% if km_chart %}{{ km_chart|safe }}{% else %}<div class="empty-state">{{ icon('speedometer', 32) }}<p>{{ _('report.no_km') }}</p></div>{% endif %}
 </section>
 
-<section class="card">
+<section class="card blk">
   <h2>{{ icon('calendar') }} {{ _('report.monthly') }}</h2>
   {% if months %}
   {% macro mrow(m) %}

@@ -1577,7 +1577,7 @@ details.pk-add:not([open]) { gap: 0; }
 .pk-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin: 6px 0 12px; }
 .pk-actions > form { margin: 0; }
 label.button.pk-btn { position: relative; }
-.pk-grid.one { grid-template-columns: 1fr; }
+.pk-grid.one { grid-template-columns: 1fr; margin-bottom: var(--sp-block); }  /* a column of cards that is followed by a block of its own (the card that adds a source): --sp-block under it */
 
 /* settings pages of plugins */
 .addon-set { display: grid; gap: 4px; }
@@ -2039,6 +2039,7 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .tp-sec + :is(.tp-sec, .tp-add) { margin-top: var(--sp-block); }  /* (a section, or the panel of a cog / a new entry, under a section) */
 .card + .tp-sec { margin-top: var(--sp-block); }
 .blk { margin: 0 0 var(--sp-block); }  /* a window that is a block of its own on a page (the live card, the charging points, the figures of the Fuel / Charging tab): --sp-block from the next block, as far as the notice tile stands above the first - a card's own margin is the 14 px of a stack (docs/design.md, "The space between blocks") */
+.lmz ~ .blk { margin-top: var(--sp-block); }  /* the message that nothing is connected yet stands under the map: --sp-block above it, too */
 .card + .tp-sec > .vd-group-h:first-child, .notice-slot + .tp-sec > .vd-group-h:first-child, .tp-sec + .tp-sec > .vd-group-h:first-child { margin-top: 0; }  /* a section with a label under a card or under the notice tile (the first thing of a page, e.g. the figures of the charging tab): ONE distance (--sp-block), the label's own top margin would add to it */
 
 /* the trip card (opens under a trip): distance big, the speeds, the route */
@@ -3108,7 +3109,7 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
 .wd-slot[data-opt-columns="two"] .wd-list .wd-li:nth-child(2) { border-top: 0; padding-top: 0; }
 
 /* Report as a cost page: the total on top, where the money goes, and the list of every priced entry (fuel, service, mods, parts) */
-.rp-hero { display: grid; gap: 12px; margin: 0 0 var(--sp-head); padding: 16px 18px; border-radius: var(--r-l); background: var(--glass2); border: 1px solid var(--glass-b); }
+.rp-hero { display: grid; gap: 12px; margin: 0 0 var(--sp-block); padding: 16px 18px; border-radius: var(--r-l); background: var(--glass2); border: 1px solid var(--glass-b); }
 .rp-total { display: flex; flex-direction: column; gap: 2px; }
 .rp-total .value { font-family: "Space Mono", monospace; font-size: 24px; font-weight: 700; }
 .rp-total .value small { font-size: 13px; color: var(--muted); font-weight: 400; }
