@@ -812,13 +812,13 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 /* the logo in the sidebar: the car itself is the original picture, cut free (logo-car.png: same pixels, same place, transparent background);
    the frame around it is rebuilt here - a thin rim that follows the theme (accent -> ok), as big and as round as a navigation item.
    An uploaded icon is shown whole. */
-.brand-mark { position: relative; display: block; width: 54px; height: 54px; margin: 0 auto; border-radius: var(--r-m); overflow: hidden; font-style: normal; background: rgba(var(--fg-rgb), .035); box-shadow: 0 0 14px rgba(var(--accent-rgb), .16); transition: box-shadow .2s ease, transform .12s ease; }
+.brand-mark { position: relative; display: block; width: 54px; height: 54px; margin: 0 auto; border-radius: var(--r-m); overflow: hidden; font-style: normal; background: #171a21; box-shadow: 0 0 14px rgba(var(--accent-rgb), .16);  /* the dark tile of the logo in EVERY design */ transition: box-shadow .2s ease, transform .12s ease; }
 .brand-mark::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 6%; pointer-events: none; z-index: 1; background: linear-gradient(135deg, var(--accent), var(--ok)); -webkit-mask: linear-gradient(var(--black) 0 0) content-box, linear-gradient(var(--black) 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .brand-mark img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .brand-mark.custom img { object-fit: contain; }
-:root[data-theme="light"] .brand-mark:not(.custom) img { filter: drop-shadow(0 0 1px rgba(var(--fg-rgb), .55)) drop-shadow(0 1px 2px rgba(var(--fg-rgb), .3)); }
+:root[data-theme="light"] .brand-mark:not(.custom) img { filter: none; }
 @media (prefers-color-scheme: light) {
-  :root[data-theme="auto"] .brand-mark:not(.custom) img { filter: drop-shadow(0 0 1px rgba(var(--fg-rgb), .55)) drop-shadow(0 1px 2px rgba(var(--fg-rgb), .3)); }
+  :root[data-theme="auto"] .brand-mark:not(.custom) img { filter: none; }
 }
 .sb-brand:hover .brand-mark { box-shadow: 0 0 20px rgba(var(--accent-rgb), .3); }
 .sb-brand:active .brand-mark { transform: scale(.96); }
