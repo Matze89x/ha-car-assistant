@@ -37,7 +37,7 @@
 
 {% set both = view.two and view.energies|selectattr('electric')|list|length == 1 %}
 {% set cview = view.electric and charge_sessions %}{# the charges of the car and the entries of the log: two tabs under ONE card of figures #}
-{% set sess_first = cview and not (edit_id or q or form) %}{# a plug-in hybrid or a range extender: filling up AND charging #}
+{% set sess_first = cview and not (edit_id or q or form or request.query_params.get('m')) %}{# (after a save or a delete the page says so - and shows the entries) #}{# a plug-in hybrid or a range extender: filling up AND charging #}
 {% call page_head(module_icon.get('fuel', 'gas-station'), _('fuel.title_both') if both else _('fuel.title')) %}
   {% if stn %}<button type="button" class="icon-btn" data-toggle-panel="#fuel-settings" aria-label="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}" title="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}">{{ icon('settings', 18) }}</button>{% endif %}
   <button type="button" class="icon-btn" data-toggle-panel="#fuel-export" aria-label="{{ _('fx.title') }}" title="{{ _('fx.title') }}">{{ icon('swap-vertical', 18) }}</button>
