@@ -20,7 +20,7 @@ CONTRACT_TOKENS = (  # the variables every design and every package page can rel
     "--ok", "--soon", "--overdue", "--ok-rgb", "--soon-rgb", "--overdue-rgb", "--ok-bg", "--soon-bg", "--overdue-bg",
     "--fg-rgb", "--glass", "--glass2", "--glass-b", "--btn-edge", "--btn-hi",
     "--r-s", "--r-m", "--r-l",
-    "--sp-edge", "--sp-col", "--sp-block",
+    "--sp-win", "--sp-edge", "--sp-col", "--sp-block",
 )  # fmt: skip
 _cache: dict[str, str] = {}
 

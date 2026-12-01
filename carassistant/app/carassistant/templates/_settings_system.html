@@ -39,13 +39,6 @@
 <section class="card" id="mqtt">
   <h2>{{ icon('mqtt') }} {{ _('mqtt.title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('mqtt.intro') }}</p>
-  <details class="sys-spoiler">
-    <summary class="button">{{ icon('info', 18) }}<span>{{ _('sys.buttons_help') }}</span></summary>
-    <p class="hint mqtt-what">{{ icon('info', 14) }} <b>{{ _('sys.btn_read') }}:</b> {{ _('sys.sync_live_hint') }}</p>
-    <p class="hint mqtt-what">{{ icon('info', 14) }} <b>{{ _('sys.btn_send') }}:</b> {{ _('sys.sync_mqtt_hint') }}</p>
-    <p class="hint mqtt-what">{{ icon('info', 14) }} <b>{{ _('sys.btn_check') }}:</b> {{ _('sys.check_hint') }}</p>
-    <p class="hint mqtt-what">{{ icon('info', 14) }} <b>{{ _('sys.btn_rebuild') }}:</b> {{ _('sys.rebuild_hint') }}</p>
-  </details>
   <form method="post" action="{{ base }}/integrations/mqtt" data-live id="mqtt-toggle">
     <input type="hidden" name="back" value="system"><input type="hidden" name="toggle_only" value="1">
     {{ switch_row('enabled', _('mqtt.enable'), mqtt_enabled) }}
@@ -90,12 +83,28 @@
     </div>
   </details>
   </div>
-  <form method="post" class="mqtt-bar icons4">
-    <button type="submit" formaction="{{ base }}/settings/refresh-live" class="ghost-btn" title="{{ _('sys.btn_read') }}">{{ icon('download', 18) }}<span>{{ _('sys.btn_read') }}</span></button>
-    <button type="submit" formaction="{{ base }}/settings/republish" class="ghost-btn" title="{{ _('sys.btn_send') }}" {{ 'disabled' if not mqtt_enabled }}>{{ icon('upload', 18) }}<span>{{ _('sys.btn_send') }}</span></button>
-    <button type="submit" formaction="{{ base }}/settings/mqtt-check" class="ghost-btn" title="{{ _('sys.btn_check') }}" {{ 'disabled' if not mqtt_enabled }}>{{ icon('check', 18) }}<span>{{ _('sys.btn_check') }}</span></button>
-    <button type="submit" formaction="{{ base }}/settings/mqtt-rebuild" class="ghost-btn" title="{{ _('sys.btn_rebuild') }}" data-confirm="{{ _('sys.rebuild_confirm') }}" {{ 'disabled' if not mqtt_enabled }}>{{ icon('refresh', 18) }}<span>{{ _('sys.btn_rebuild') }}</span></button>
-  </form>
+  <details class="sys-spoiler"{{ ' open' if ha_check }}>
+    <summary class="button">{{ icon('chevron-down', 18) }}<span>{{ _('sys.maint_short') }}</span></summary>
+    <div class="sub-card">
+      {# every action says what it does right beside its button (a row: title, one line, the button with its word) - four bare symbols and a list of what they mean far above were not understood #}
+      <form method="post" action="{{ base }}/settings/mqtt-check" class="act-row">
+        <span class="nm-t">{{ _('sys.btn_check') }}<small class="muted">{{ _('sys.check_hint') }}</small></span>
+        <button type="submit" class="ghost-btn"{{ ' disabled' if not mqtt_enabled }}>{{ icon('check', 18) }}<span>{{ _('sys.act_check') }}</span></button>
+      </form>
+      <form method="post" action="{{ base }}/settings/republish" class="act-row">
+        <span class="nm-t">{{ _('sys.btn_send') }}<small class="muted">{{ _('sys.sync_mqtt_hint') }}</small></span>
+        <button type="submit" class="ghost-btn"{{ ' disabled' if not mqtt_enabled }}>{{ icon('upload', 18) }}<span>{{ _('sys.act_send') }}</span></button>
+      </form>
+      <form method="post" action="{{ base }}/settings/refresh-live" class="act-row">
+        <span class="nm-t">{{ _('sys.btn_read') }}<small class="muted">{{ _('sys.sync_live_hint') }}</small></span>
+        <button type="submit" class="ghost-btn">{{ icon('download', 18) }}<span>{{ _('sys.act_read') }}</span></button>
+      </form>
+      <form method="post" action="{{ base }}/settings/mqtt-rebuild" class="act-row">
+        <span class="nm-t">{{ _('sys.btn_rebuild') }}<small class="muted">{{ _('sys.rebuild_hint') }}</small></span>
+        <button type="submit" class="danger" data-confirm="{{ _('sys.rebuild_confirm') }}"{{ ' disabled' if not mqtt_enabled }}>{{ icon('refresh', 18) }}<span>{{ _('sys.act_rebuild') }}</span></button>
+      </form>
+    </div>
+  </details>
   {% if ha_check %}<div class="ha-check" id="mqtt-check">
     <p class="muted">{{ _('check.last', time=ha_check.time.replace('T', ' ')) }}</p>
     <ul class="plain">{% for st in ha_check.steps %}<li class="{{ 'ok' if st.ok else ('bad' if st.ok is false else '') }}">{{ icon('check' if st.ok else ('close' if st.ok is false else 'info'), 16) }} <span>{{ ha_check_text(st) }}</span></li>{% endfor %}

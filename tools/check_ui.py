@@ -10,11 +10,11 @@
 * **a number or a word is never broken in the middle** ("14 days" as 1 over 4, "gefunde / n" in a narrow tile): it moves down whole, or the box takes another shape,
 * **the words of the design are never shortened with dots**: a choice (a select) shows what it chose in full, and the title of a page (three lines at most) or of a tile is written out - only what a person typed (a car's name, the title of an entry) may end in dots,
 * **the space below the last thing in a card is only the card's padding** (the same distance below as at its left),
-* **cards one under the other stand `--sp-col` apart** (no margin on top of the gap),
-* **blocks one under the other stand a distance the design knows** (`--sp-col` 14, `--sp-head` 16 or `--sp-block` 20 - never an 18 or a 22 written by hand) and
-  **a message card stands `--sp-block` from the block under it** (the same as the notice tile above it),
-* **a window that is a block of its own (`.blk`: the live card, the charging points, the figures of the Fuel / Charging tab) stands `--sp-block` from whatever follows it** (never the 14 px of a stack, with a card's own margin or without one),
-* **sub-windows one under the other stand `--sp-sub` apart and are padded by the tokens** (docs/design.md, 4c: spacing is measured),
+* **ONE DISTANCE: every window stands exactly `--sp-win` from the next** - in the column of a page, in a stack, in a grid (rows AND columns), under the page header and the
+  tab bar, from a notice tile (docs/design.md, "One distance"): not 16, not 20, not 12 written by hand - change the one token and every page follows,
+* **sub-windows (windows in windows) stand `--sp-sub` apart and are padded by the tokens** - the same one value (docs/design.md, 4c: spacing is measured),
+* **headings have ONE rule: a section label stands `--sp-label-top` (double the one distance) under the window above it and `--sp-label-bottom` (half of it) above its first window** -
+  on every page, whatever the label stands in (docs/design.md, "Headings have one rule, too"),
 * **an explanation hangs** (the info symbol stands in a column of its own, a line that wraps begins exactly where the first one does),
 * **no line of text runs under the symbol in front of it** - anywhere, inside a window or outside of one (an info bar, a notice, a heading): later lines begin where the first line's text begins,
 * **a status tile is padded the same above and below** (its content stands in the middle),
@@ -33,7 +33,10 @@
 Folded forms (the add form, the edit form of a card) are opened first so that the buttons inside are measured, too. German has the longest words, a
 phone the least room: ``tests/test_page_ui.py`` runs German at phone width and English wide, when Chrome is installed.
 
-  python tools/check_ui.py [--width 360] [--lang de]
+``--win 20`` runs the same crawl with ANOTHER value of the one distance: whatever it reports is a number still written into the CSS instead of following the token
+(``tests/test_page_ui.py`` does it, too: the proof that ONE value changes every page).
+
+  python tools/check_ui.py [--width 360] [--lang de] [--win 20]
 """
 
 from __future__ import annotations
@@ -211,8 +214,17 @@ MEASURE = r"""
     if (extra > 6) { out.push('more space below the last thing of a card than its padding (' + extra + ' px extra): ' + box.tagName.toLowerCase() + '.' + String(box.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' ends with ' + name2); }
   });
 
-  /* cards one under the other stand at the distance of the design (--sp-col): not a margin on top of the gap, not none */
-  var spcol = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sp-col')) || 14;
+  /* ONE DISTANCE (docs/design.md, "One distance"): the value of the token --sp-win is measured with a probe (a token may be a calc() or an alias: its text is no number) */
+  var px = function (token) {
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;height:0;margin-top:var(' + token + ')';
+    document.body.appendChild(probe);
+    var v = parseFloat(getComputedStyle(probe).marginTop);
+    probe.remove();
+    return v;
+  };
+  var spwin = px('--sp-win') || 14;
+  var tt = function (e) { return e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + ((e.querySelector('h2, h3') || e).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 20) + '"'; };
   var nextCard = function (a) {  /* the next thing in the column; the cards of a form that saves several windows (.card-form, no box of its own) count as the cards of the column */
     var e = a;
     while (e) {
@@ -228,14 +240,11 @@ MEASURE = r"""
   };
   document.querySelectorAll('.card').forEach(function (a) {
     var b = nextCard(a);
-    if (!b || !(b.matches('.card')) || a.matches('.msg-card, .blk') || !vis(a) || a.closest('[hidden], dialog')) { return; }  /* a message card and a block of its own have their own distance (below) */
+    if (!b || !(b.matches('.card')) || !vis(a) || a.closest('[hidden], dialog')) { return; }
     var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     if (rb.left > ra.right - 10 || ra.left > rb.right - 10 || rb.top < ra.bottom - 1) { return; }  /* side by side, or not one under the other */
     var gap = Math.round(rb.top - ra.bottom);
-    if (Math.abs(gap - spcol) > 1.5) {
-      var tt = function (e) { return e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + ((e.querySelector('h2, h3') || e).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 20) + '"'; };
-      out.push('cards one under the other are ' + gap + ' px apart instead of ' + spcol + ': ' + tt(a) + ' / ' + tt(b));
-    }
+    if (Math.abs(gap - spwin) > 1.5) { out.push('cards one under the other are ' + gap + ' px apart instead of ' + spwin + ' (--sp-win): ' + tt(a) + ' / ' + tt(b)); }
   });
 
   /* the label of a picker (docs/design.md, 4b, "Fields"): a .tf-field is a label with its tiles under it. It belongs to the tiles BELOW, so it stands at least 10 px (the row gap
@@ -251,9 +260,8 @@ MEASURE = r"""
     if (air < 10) { out.push('a field label sits ' + Math.round(air * 10) / 10 + ' px under what is above it - it needs at least 10 px of air (in a form card --sp-field), or it reads as belonging to the tiles above: "' + name(label) + '"'); }
   });
 
-  /* the space between blocks (docs/design.md, "The space between blocks"): two blocks one under the other of a page stand a distance the design knows -
-     --sp-col (cards of one stack), --sp-head (under the page header or a tab bar) or --sp-block (between blocks). An 18, a 22 or a 12 is a margin somebody wrote by hand. */
-  var spblock = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sp-block')) || 20, sphead = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sp-head')) || 16;
+  /* the blocks of a flow (the column of a page, a section, a stack): two blocks one under the other stand EXACTLY --sp-win apart - the page header, the tab bar and the notice tile are blocks, too.
+     A section label has its own distance (--sp-label-top, measured below): a group that opens with its label is skipped here. */
   var BLOCK = '.page-head, .notice-slot, .seg-tabs, .card, .stn-card, .rec, .tile, .mgroup-wrap, .tp-sec, .rec-grid, .pk-grid, .cards, .rp-bar, .rp-hero, .status-banner, .about-wrap, .vd, .tire-wrap, .za-grid, .eq-panel';
   var ident = function (e) { return e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.'); };
   /* what a person SEES under a block: its first box. A wrapper of cards (a grid) has no box of its own; the card in it carries a margin of its own that does NOT merge with the
@@ -273,38 +281,64 @@ MEASURE = r"""
     for (var i = 1; i < kids.length; i++) {
       var a = kids[i - 1], b = kids[i];
       if (!a.matches(BLOCK) || !b.matches(BLOCK)) { continue; }
+      var lead = Array.prototype.find.call(b.children, inflow);
+      if (lead && lead.matches('.vd-group-h, .rec-month, .mg-head') && !firstBox(b)) { continue; }  /* a group that opens with its label: the label has its own distance (--sp-label-top), measured below */
       var seen = firstBox(b) || b, ra = a.getBoundingClientRect(), rb = seen.getBoundingClientRect();
       if (rb.left > ra.right - 10 || ra.left > rb.right - 10 || rb.top < ra.bottom - 1) { continue; }  /* side by side, or not one under the other */
       var gap = rb.top - ra.bottom;
-      if (gap > 3 * spblock) { continue; }  /* something that is not drawn lies between them (a layout of its own) */
-      if ([spcol, sphead, spblock].every(function (want) { return Math.abs(gap - want) > 1.5; })) {
-        out.push('blocks one under the other are ' + Math.round(gap * 10) / 10 + ' px apart - the design knows ' + spcol + ', ' + sphead + ' and ' + spblock + ': ' + ident(a) + ' / ' + ident(b));
-      }
+      if (gap > 3 * spwin + 20) { continue; }  /* something that is not drawn lies between them (a layout of its own) */
+      if (Math.abs(gap - spwin) > 1.5) { out.push('blocks one under the other are ' + Math.round(gap * 10) / 10 + ' px apart instead of ' + spwin + ' (--sp-win): ' + ident(a) + ' / ' + ident(b)); }
     }
   });
-  /* a message card (docs/design.md, 4e) is a block of its own: the same distance below it as the notice tile has above it (--sp-block), one stack when another message follows */
-  document.querySelectorAll('.msg-card').forEach(function (a) {
-    var b = nextCard(a);
-    if (!b || !vis(a) || a.closest('[hidden], dialog')) { return; }
-    var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-    if (rb.left > ra.right - 10 || ra.left > rb.right - 10 || rb.top < ra.bottom - 1) { return; }
-    var gap = Math.round(rb.top - ra.bottom), want = b.matches('.msg-card') ? spcol : spblock;
-    if (Math.abs(gap - want) > 1.5) { out.push('a message card is ' + gap + ' px from the block under it instead of ' + want + ': ' + ident(a) + ' / ' + ident(b)); }
+  /* the windows of a grid or a row stand --sp-win apart in BOTH directions (rows and columns): the gap of the container is the distance, the windows carry no margin of their own */
+  var WINDOWS = '.card, .rec, .tile, .ov, .wd, .stn-card, .notice, .lm-card, .status-banner, .tp-sum, .about-stat, .trip-kpi, details.eq, .vd-col, .vd-group, .tg';
+  var through = function (e) { return Array.prototype.reduce.call(e.children, function (all, c) { return all.concat(getComputedStyle(c).display === 'contents' ? through(c) : [c]); }, []); };  /* a column that is no box (display: contents) hands its windows to the grid */
+  document.querySelectorAll('main *').forEach(function (g) {
+    var gs = getComputedStyle(g);
+    if ((gs.display !== 'grid' && gs.display !== 'inline-grid') || !vis(g) || g.closest('[hidden], dialog, .sub-card, form.fuel-form, .tp-form, .wgrid')) { return; }  /* (the widgets of the dashboard keep their own spacing) */
+    var kids = through(g).filter(inflow).filter(function (k) { return k.matches(WINDOWS); });
+    if (kids.length < 2) { return; }
+    var rows = parseFloat(gs.rowGap) || 0, cols = parseFloat(gs.columnGap) || 0, tracks = gs.gridTemplateColumns.split(' ').length;
+    var tops = [], lefts = [];
+    kids.forEach(function (k) { var r = k.getBoundingClientRect(), t = Math.round(r.top), l = Math.round(r.left); if (tops.indexOf(t) < 0) { tops.push(t); } if (lefts.indexOf(l) < 0) { lefts.push(l); } });
+    if ((tops.length > 1 && Math.abs(rows - spwin) > .5) || (tracks > 1 && lefts.length > 1 && Math.abs(cols - spwin) > .5)) {  /* (a single row has no row gap to look at, a single column no column gap) */
+      out.push('the windows of a grid stand ' + gs.rowGap + ' / ' + gs.columnGap + ' apart instead of ' + spwin + 'px (--sp-win): ' + ident(g) + ' (' + kids.length + ' windows)');
+    }
   });
 
-  /* a window that is a block of its own (.blk) stands --sp-block from whatever follows it: the distance the notice tile above it stands - not the 14 px of a stack (a card's own margin) */
-  document.querySelectorAll('.blk').forEach(function (a) {
-    var b = nextCard(a);
-    if (!b || !vis(a) || a.closest('[hidden], dialog') || b.matches('.vd-group-h, .rec-month')) { return; }  /* a section label that follows has its own distance (--sp-label-top) */
-    var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
-    if (rb.left > ra.right - 10 || ra.left > rb.right - 10 || rb.top < ra.bottom - 1) { return; }  /* side by side, or not one under the other */
-    var gap = Math.round(rb.top - ra.bottom);
-    if (Math.abs(gap - spblock) > 1.5) { out.push('a block of its own is ' + gap + ' px from what follows it instead of ' + spblock + ': ' + ident(a) + ' / ' + ident(b)); }
+  /* THE RULE FOR HEADINGS (docs/design.md, "Section labels"): a free-standing section label ('Today', 'Fuel', 'Vehicle' ...) stands --sp-label-top (double the one distance) under the window above it and
+     --sp-label-bottom (half of it) above the first thing of its group - on every page, whatever the label stands in (a grid, a section, a column). A label that begins a column has no window above it:
+     only the air under it is measured. The window above is found by geometry (the nearest box with a fill or a border that ends above the label); a label inside a box is a card title and is not looked at. */
+  var labTop = px('--sp-label-top') || spwin * 2, labBottom = px('--sp-label-bottom') || spwin / 2;
+  var paintedBox = function (e) {
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)) { return false; }
+    var cs = getComputedStyle(e);
+    return cs.opacity !== '0' && (!transparent(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0 || cs.backgroundImage !== 'none');
+  };
+  var boxes = [];
+  document.querySelectorAll('main *, .more-pane *').forEach(function (e) {
+    if (!vis(e) || e.closest('[hidden], dialog, template')) { return; }
+    var r = e.getBoundingClientRect();
+    if (r.height >= 24 && r.width >= 60 && paintedBox(e)) { boxes.push({e: e, r: r}); }
+  });
+  document.querySelectorAll('main .vd-group-h, main .rec-month, main .mg-head, .more-pane .mg-head').forEach(function (l) {
+    if (!vis(l) || l.closest('[hidden], dialog, template, .page-head, nav, .vsw')) { return; }
+    for (var p = l.parentElement; p && p.tagName !== 'MAIN' && !p.matches('.more-pane'); p = p.parentElement) { if (vis(p) && paintedBox(p)) { return; } }  /* inside a box: a card title */
+    var r = l.getBoundingClientRect(), above = null;
+    boxes.forEach(function (b) {
+      if (b.e.contains(l) || b.r.bottom > r.top + .5 || b.r.left > r.left + 40 || b.r.right < r.left) { return; }
+      if (!above || b.r.bottom > above.r.bottom) { above = b; }
+    });
+    var up = above ? r.top - above.r.bottom : null, nxt = l.nextElementSibling;
+    while (nxt && !vis(nxt)) { nxt = nxt.nextElementSibling; }
+    var seenBelow = nxt && !nxt.matches('.vd-group-h, .rec-month, .mg-head') ? (firstBox(nxt) || nxt) : null, down = seenBelow ? seenBelow.getBoundingClientRect().top - r.bottom : null;
+    var what = '"' + ((l.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24)) + '" (' + ident(l) + ')';
+    if (up !== null && up < 3 * spwin + 20 && Math.abs(up - labTop) > 1.5) { out.push('a section label stands ' + Math.round(up * 10) / 10 + ' px under the window above it instead of ' + labTop + ' (--sp-label-top): ' + what); }
+    if (down !== null && down < 3 * spwin && Math.abs(down - labBottom) > 1.5) { out.push('a section label stands ' + Math.round(down * 10) / 10 + ' px above its window instead of ' + labBottom + ' (--sp-label-bottom): ' + what); }
   });
 
   /* the sub-windows of a card (docs/design.md, 4c): one under the other they stand --sp-sub apart, and each one is padded by --sp-sub-pad-y / --sp-sub-pad-x - the spacing is a measure, not a taste */
-  var rootCs = getComputedStyle(document.documentElement);
-  var spsub = parseFloat(rootCs.getPropertyValue('--sp-sub')) || 10, padY = parseFloat(rootCs.getPropertyValue('--sp-sub-pad-y')) || 10, padX = parseFloat(rootCs.getPropertyValue('--sp-sub-pad-x')) || 12;
+  var spsub = px('--sp-sub') || spwin, padY = px('--sp-sub-pad-y') || spwin, padX = px('--sp-sub-pad-x') || spwin;
   document.querySelectorAll('.sub-card').forEach(function (a) {
     if (!vis(a) || a.closest('[hidden], dialog')) { return; }
     var cs = getComputedStyle(a), lab = ((a.querySelector('.sub-h') || a).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
@@ -678,8 +712,10 @@ MEASURE = r"""
 """
 
 
-def run(width: int = 360, lang: str = "de") -> list[str]:
-    """The slips, each with the page it is on: ``["/v/demo-diesel/e/parts: a row of buttons is on several lines: ...", ...]``."""
+def run(width: int = 360, lang: str = "de", win: int | None = None) -> list[str]:
+    """The slips, each with the page it is on: ``["/v/demo-diesel/e/parts: a row of buttons is on several lines: ...", ...]``.
+    ``win`` runs the crawl with ANOTHER value of the one distance (``--sp-win``, written into every page): every slip it finds is a number that is
+    still written into the CSS instead of following the token - the proof that ONE value changes every page."""
     import pagecheck
 
     sys.path.insert(0, str(ROOT / "carassistant" / "app"))
@@ -688,11 +724,18 @@ def run(width: int = 360, lang: str = "de") -> list[str]:
     INFO_PATH = ICONS["info"]  # the path of the info symbol: an explanation must begin with exactly it
     problems: list[str] = []
     seen: set[str] = set()
-    for page, found in pagecheck.sweep(MEASURE.replace("__INFO_PATH__", INFO_PATH), width=width, lang=lang, open_all=True, home=True):
-        for text in found:
-            if text not in seen:  # the same slip on many pages (a card repeated) is told once
-                seen.add(text)
-                problems.append(f"{page} [{lang} {width}px]: {text}")
+    original = pagecheck.FONTS_READY
+    if win is not None:  # (the page waits for its fonts before it is measured: the new value is in place by then)
+        inject = "(function(){var s=document.createElement('style');s.textContent=':root{--sp-win:" + str(int(win)) + "px}';document.head.appendChild(s);return 1})()"
+        pagecheck.FONTS_READY = "(" + inject + ", (" + original + "))"
+    try:
+        for page, found in pagecheck.sweep(MEASURE.replace("__INFO_PATH__", INFO_PATH), width=width, lang=lang, open_all=True, home=True):
+            for text in found:
+                if text not in seen:  # the same slip on many pages (a card repeated) is told once
+                    seen.add(text)
+                    problems.append(f"{page} [{lang} {width}px{'' if win is None else f', --sp-win {win}px'}]: {text}")
+    finally:
+        pagecheck.FONTS_READY = original
     return problems
 
 
@@ -700,6 +743,8 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--width", type=int, default=360)
     ap.add_argument("--lang", default="de")
-    found = run(ap.parse_args().width, ap.parse_args().lang)
+    ap.add_argument("--win", type=int, default=None, help="run with another value of the one distance (--sp-win, px): finds what is still hard-wired")
+    args = ap.parse_args()
+    found = run(args.width, args.lang, args.win)
     print("\n".join(found) if found else "every button and field follows the design rules")
     sys.exit(1 if found else 0)

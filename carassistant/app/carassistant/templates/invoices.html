@@ -5,7 +5,7 @@
 {% set kn = {'service': _('inv.k_service'), 'parts': _('inv.k_parts'), 'mods': _('inv.k_mods'), 'fixed': _('inv.k_fixed'), 'fuel': _('inv.k_fuel')} %}
 {% call page_head('chart', _('tab.report')) %}{% endcall %}
 <p class="hint">{{ icon('info', 14) }} {{ _('inv.intro') }}</p>
-<section class="card inv-up blk">
+<section class="card inv-up">
   <div class="inv-up-row">
     <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/invoices" class="up-form"><label class="button primary">{{ icon('camera', 18) }}<span>{{ _('inv.photo') }}</span><input type="file" name="file" required hidden data-send accept="image/*" capture="environment"></label></form>
     <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/invoices" class="up-form"><label class="button">{{ icon('upload', 18) }}<span>{{ _('inv.upload') }}</span><input type="file" name="file" required hidden multiple data-send accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.txt,image/*"></label></form>

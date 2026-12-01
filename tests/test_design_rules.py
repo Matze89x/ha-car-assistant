@@ -129,7 +129,9 @@ def test_section_labels_share_one_air_above_and_one_distance_to_the_tile_below()
     from pathlib import Path
 
     css = (Path(__file__).resolve().parents[1] / "carassistant/app/carassistant/static/pc-core.css").read_text(encoding="utf-8")
-    assert "--sp-label-top: 28px" in css and "--sp-label-bottom: 10px" in css
+    assert (
+        "--sp-label-top: calc(var(--sp-win) * 2)" in css and "--sp-label-bottom: calc(var(--sp-win) / 2)" in css
+    )  # THE RULE FOR HEADINGS: double and half of the one distance (28 / 7 px)
     for line in css.splitlines():
         head = line.split("{")[0]
         if re.search(r"(^|[ ,>])\.(vd-group-h|rec-month)\b", head) and "margin:" in line and "margin: 0" not in line:
@@ -344,7 +346,7 @@ def test_a_switch_row_under_a_field_keeps_the_air_of_the_design():
     """A line never touches a field (docs/design.md, 4c): the switch row that begins with its own line stands ``--sp-field`` below a select or an input."""
     css = (TEMPLATES.parent / "static" / "pc-core.css").read_text(encoding="utf-8")
     root = css[css.index(":root {") : css.index("}", css.index(":root {"))]
-    assert "--sp-field: 14px" in root
+    assert "--sp-field: var(--sp-win)" in root
     rule = re.search(r"\nlabel:not\(\.check\):not\(\.sw-row\) \+ label\.nm-row\.sw-row[^{]*\{([^}]*)\}", css)
     assert rule and "margin-top: var(--sp-field)" in rule.group(1), "a switch row under a field is spaced by the token"
 
@@ -543,12 +545,14 @@ def test_message_cards_come_from_one_macro():
 
 
 def test_the_message_card_stands_the_block_gap_from_what_follows():
-    """docs/design.md, "The space between blocks": the notice tile stands --sp-block above the message card, so the card stands --sp-block above
-    what follows - the same distance on both sides (the .card margin of 14 px would make it uneven). tools/check_ui.py measures it on every page."""
+    """docs/design.md, "One distance": the notice tile stands --sp-win above the message card, so the card stands --sp-win above
+    what follows - the same distance on both sides. tools/check_ui.py measures it on every page."""
     css = _css()
     assert ".msg-card { display: grid; gap: 14px; margin: 0 0 var(--sp-block); }" in css
     assert ".msg-card:has(+ .msg-card) { margin-bottom: var(--sp-col); }" in css  # several messages are one stack
-    assert ".notice-slot { display: grid; gap: 10px; margin: 0 0 var(--sp-block); }" in css  # the distance the card above it copies
+    assert (
+        ".notice-slot { display: grid; gap: var(--sp-win); margin: 0 0 var(--sp-block); }" in css
+    )  # the distance the card above it copies
 
 
 def test_form_bars_and_panels_stay_inside_their_card():

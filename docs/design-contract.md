@@ -26,7 +26,7 @@ Every design - and every page a package shows (`kind: "frame"`, [plugins](plugin
 | Status | `--ok` `--soon` `--overdue` `--ok-rgb` `--soon-rgb` `--overdue-rgb` `--ok-bg` `--soon-bg` `--overdue-bg` |
 | Glass and buttons | `--fg-rgb` `--glass` `--glass2` `--glass-b` `--btn-edge` `--btn-hi` |
 | Shape | `--r-s` `--r-m` `--r-l` (8 / 12 / 16 px) |
-| Spacing | `--sp-edge` `--sp-col` `--sp-block` (14 / 14 / 20 px) |
+| Spacing | `--sp-win` `--sp-edge` `--sp-col` `--sp-block` (all 14 px: ONE distance, the older names are the same value) |
 
 Use `rgba(var(--fg-rgb), .07)` for a light layer instead of white or black - light designs flip `--fg-rgb`. Never write a colour as a hex value inside a rule; it comes from a variable.
 

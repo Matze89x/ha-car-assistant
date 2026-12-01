@@ -26,7 +26,7 @@ Jedes Design – und jede Seite, die ein Paket zeigt (`kind: "frame"`, [Plugins]
 | Status | `--ok` `--soon` `--overdue` `--ok-rgb` `--soon-rgb` `--overdue-rgb` `--ok-bg` `--soon-bg` `--overdue-bg` |
 | Glas und Buttons | `--fg-rgb` `--glass` `--glass2` `--glass-b` `--btn-edge` `--btn-hi` |
 | Form | `--r-s` `--r-m` `--r-l` (8 / 12 / 16 px) |
-| Abstände | `--sp-edge` `--sp-col` `--sp-block` (14 / 14 / 20 px) |
+| Abstände | `--sp-win` `--sp-edge` `--sp-col` `--sp-block` (all 14 px: ONE distance, the older names are the same value) |
 
 Für eine helle Ebene `rgba(var(--fg-rgb), .07)` statt Weiß oder Schwarz – helle Designs drehen `--fg-rgb` um. Eine Farbe nie als Hex-Wert in eine Regel schreiben; sie kommt aus einer Variablen.
 

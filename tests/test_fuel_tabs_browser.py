@@ -1,6 +1,6 @@
 """The fuel page of a plug-in hybrid on a real browser: a tab for the fuel and one for the charging, side by side, whole words, nothing out of the screen; the tab that is
 open stays open when an entry is added; the form has the words and the unit of the energy that is open; the windows of both tabs (the notice, the charging points, the
-figures, the list) stand ONE distance apart (--sp-block, 20 px) at every width, and the cells of the figures are a label and ONE value so that the rows are even.
+figures) stand ONE distance apart (--sp-win, 14 px) and the list begins under its label (--sp-label-top) at every width, and the cells of the figures are a label and ONE value so that the rows are even.
 Needs a real browser (tools/cdp.py); skipped without one."""
 
 import json
@@ -85,12 +85,13 @@ def test_a_charge_that_is_added_stays_on_the_charging_tab(hybrid):
 WINDOWS = """JSON.stringify((function () {
   var r = function (e) { return e ? e.getBoundingClientRect() : null; }, q = function (s) { return document.querySelector(s); };
   var gap = function (a, b) { a = r(a); b = r(b); return a && b ? Math.round((b.top - a.bottom) * 10) / 10 : null; };
+  var px = function (token) { var d = document.createElement('div'); d.style.cssText = 'position:absolute;visibility:hidden;margin-top:var(' + token + ')'; document.body.appendChild(d); var v = parseFloat(getComputedStyle(d).marginTop); d.remove(); return v; };  /* a token may be a calc(): ask what it is worth */
   var before = function (e) { var p = e.previousElementSibling; while (p && !p.getBoundingClientRect().height) { p = p.previousElementSibling; } return p; };  /* what stands above it: a notice, a message of the car, the live card */
   var stats = q('.fuel-stats'), cells = stats ? [].slice.call(stats.querySelectorAll('.rec-facts > div')) : [], tops = [];
   cells.forEach(function (d) { var top = Math.round(r(d).top); if (tops.indexOf(top) < 0) { tops.push(top); } });
   tops.sort(function (x, y) { return x - y; });
   return {noticeToStations: gap(before(q('#stations')), q('#stations')), stationsToStats: gap(q('#stations'), stats), statsToLabel: gap(stats, q('.rec-month')),
-          cells: cells.length, plainCells: cells.every(function (d) { return d.children.length === 2 && d.children[0].tagName === 'DT' && d.children[1].tagName === 'DD'; }),
+          win: px('--sp-win'), labelTop: px('--sp-label-top'), cells: cells.length, plainCells: cells.every(function (d) { return d.children.length === 2 && d.children[0].tagName === 'DT' && d.children[1].tagName === 'DD'; }),
           subLines: stats ? stats.querySelectorAll('dd small').length : 0, pitch: tops.slice(1).map(function (top, i) { return top - tops[i]; }),
           over: document.documentElement.scrollWidth - innerWidth};
 })())"""
@@ -106,9 +107,14 @@ def test_the_windows_of_both_tabs_stand_one_distance_apart_and_the_rows_of_the_f
         for gap in (
             "noticeToStations",
             "stationsToStats",
-            "statsToLabel",
-        ):  # the notice, the charging points, the figures, the list: one distance
-            assert got[gap] is not None and abs(got[gap] - 20) <= 1.5, (width, suffix, gap, got)
+        ):  # the notice, the charging points, the figures: ONE distance (--sp-win) - whatever its value is
+            assert got[gap] is not None and abs(got[gap] - got["win"]) <= 1.5, (width, suffix, gap, got)
+        assert got["statsToLabel"] is not None and abs(got["statsToLabel"] - got["labelTop"]) <= 1.5, (
+            "the label of the list: --sp-label-top under the figures",
+            width,
+            suffix,
+            got,
+        )
         assert got["cells"] >= 3 and got["plainCells"] and got["subLines"] == 0, ("a cell is a label and ONE value", width, suffix, got)
         assert max(got["pitch"] or [0]) - min(got["pitch"] or [0]) <= 1, ("the rows of the figures are not even", width, suffix, got)
         assert got["over"] <= 0, (width, suffix, got)

@@ -265,3 +265,15 @@ def test_the_system_page_shows_the_switches_and_the_result(ha_world, monkeypatch
     page = client.get("/settings/system").text
     assert 'id="mqtt-groups"' in page and "sensor.plain_car_last_notification" in page and "2 of 4 sensors found" in page
     assert json.loads(json.dumps(hacheck.last))["steps"][0]["key"] == "api_ok"
+
+
+def test_the_maintenance_actions_of_the_sensors_card_are_rows_with_a_word_each(client):
+    """docs/design.md, "Action row": four bare symbols and a list of what they mean far above were not understood. Every action (check, send again, read again,
+    rebuild) is a row - its title and one line, and its button with a WORD - inside a fold; no explanation of the buttons stands apart from them."""
+    page = client.get("/settings/system").text
+    card = page.split('id="mqtt"')[1].split("</section>")[0]
+    assert card.count('class="act-row"') == 4, card.count('class="act-row"')
+    assert "icons4" not in card and "mqtt-what" not in card
+    for action in ("mqtt-check", "republish", "refresh-live", "mqtt-rebuild"):
+        row = card.split(f'action="/settings/{action}"')[1].split("</form>")[0]
+        assert "<small" in row and "<span>" in row.split("<button")[1], (action, "the row says what it does and its button has a word")

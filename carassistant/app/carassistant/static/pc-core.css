@@ -5,25 +5,26 @@
   --chart-5: #0284c7; /* the fifth colour of the cost charts (fixed costs): a blue that reads on the dark and the light design */
   --chart-6: #0d9488; /* the sixth colour of the cost charts (the electricity, the second energy of a car with two): a teal that reads on the dark and the light design */
   --chart-4: #b583ff; /* the fourth colour of the cost charts (the fallback); themes.accent_css() works out the real one from the colour of the design */
-  --sp-edge: 14px; /* distance to the screen / sidebar edge (left and right) */
-  --sp-col: 14px; /* gap between two columns (list | page) */
+  --sp-win: 14px; /* THE ONE DISTANCE of the design: between two windows (cards, tiles, notices, heroes, the cards of a grid - rows AND columns), from the page header, the tab bar and a notice to the first window, from a window to the screen edge, and everything that stands INSIDE a window (a sub-window, its padding, the air between a field and what follows). Every page, every width. Change this ONE value and every page follows (docs/design.md, "One distance"; tools/check_ui.py measures it on every page). */
+  --sp-edge: var(--sp-win); /* distance to the screen / sidebar edge (left and right) */
+  --sp-col: var(--sp-win); /* gap between two columns, between the cards of a stack or of a grid: the old name of --sp-win (plugin pages read it) */
   --ico-slot: 20px; /* the column a bare symbol stands in, in front of a heading, an explanation or a notice ... */
   --ico-gap: 10px; /* ... and the distance from that column to the text: ONE number for every symbol in front of a text (docs/design.md, Tokens) - the text of a heading and of the explanation under it begin at the same place */
   --row-pad-x: 10px; --row-chip: 32px; --row-gap: 12px; /* the GRID OF A ROW with a symbol chip (the lists of the guide): padding at the sides, the chip, the distance to the title - an explanation above such a list stands on exactly this grid (docs/design.md) */
   --mi-pad-x: 14px; --mi-chip: 32px; --mi-gap: 14px; /* the same grid for the rows of a list group (.mgroup > .mi: More, settings, the first steps on Home): an explanation above such a list stands on it too */
   --sp-card: 18px; /* the padding of a card; lines and markings of its rows reach out to its edges by exactly this much (docs/design.md, 4c) */
-  --sp-field: 14px; /* air between a field and the next thing under it (another field, or the line of a switch row) - a line never touches a field */
+  --sp-field: var(--sp-win); /* air between a field and the next thing under it (another field, or the line of a switch row) - a line never touches a field */
   --sp-top: 18px; /* top edge of the first element of every page */
   --sp-hero-gap: 18px; /* from the hero of Home (car, range, odometer) down to the first tile under it - never raised in the installed web app: the hero has cleared the status bar itself */
-  --sp-head: 16px; /* space under the page header */
-  --sp-block: 20px; /* space between two blocks / groups */
+  --sp-head: var(--sp-win); /* space under the page header: the old name of --sp-win */
+  --sp-block: var(--sp-win); /* space between two blocks / groups: the old name of --sp-win */
   --head-h: 44px; /* height of the page header row */
-  --sp-label-top: 28px; /* air above a section label ... */
-  --sp-label-bottom: 10px; /* ... and how close it sits on the tile below */
-  --sp-sub: 10px; /* between two sub-windows of one card (and from the card's head to the first one) */
-  --sp-sub-pad-y: 10px; --sp-sub-pad-x: 12px; /* inside a sub-window: top / bottom and left / right */
-  --sp-sub-label: 8px; /* under the label of a sub-window */
-  --sp-label-x: 6px; --lab-h: 25px; /* height of a small group label ("CURRENT VEHICLE", "VEHICLE" ...) */
+  --sp-label-top: calc(var(--sp-win) * 2); /* THE RULE FOR HEADINGS (a section label: 'Today', 'Fuel', 'Vehicle' ...): double the one distance above it - it opens a new group, so the air is clearly more than between two windows ... */
+  --sp-label-bottom: calc(var(--sp-win) / 2); /* ... and half of it below: it sits close on the first window of ITS group. 28 / 14 / 7 = double, one, half - all of --sp-win, so one value moves them together; the same above EVERY label, whatever stands above it */
+  --sp-sub: var(--sp-win); /* between two sub-windows of one card (and from the card's head to the first one): windows in windows stand the same distance as windows */
+  --sp-sub-pad-y: var(--sp-win); --sp-sub-pad-x: var(--sp-win); /* inside a sub-window: top / bottom and left / right */
+  --sp-sub-label: var(--sp-win); /* under the label of a sub-window */
+  --sp-label-x: 6px; --lab-h: calc(16px + var(--sp-label-bottom)); /* height of a small group label ("CURRENT VEHICLE", "VEHICLE" ...): its line and the air under it - the page header keeps that much room so the first window of a page stands level with the first card of the More list */
   --glass:rgba(var(--fg-rgb),.055); --glass2:rgba(var(--fg-rgb),.055); --glass-b:rgba(var(--fg-rgb),.085); }
 html, body { background:var(--bg); }
 body { background:transparent; }
@@ -88,12 +89,13 @@ a.ov:hover { background:var(--glass); text-decoration:none; }
 .vd-g.g4 { order: 4; }
 @container (min-width: 690px) {
   /* wide: two columns that each run on by themselves (vehicle + energy | technology + papers): no gap under a short group because the other one is tall */
-  .vd-groups { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 14px; }
+  .vd-groups { grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: var(--sp-win); }
   .vd-col { display: block; min-width: 0; }
   .vd-g { order: 0; }
 }
 .vd-group-h { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; margin: var(--sp-label-top) var(--sp-label-x) var(--sp-label-bottom); }
 .page-head + .vd-group-h { margin-top: 0; }
+.vd-group-h + .card { margin-top: 0; }  /* the first window of a group sits --sp-label-bottom under its label: the margin of a card (14) would swallow that - margins merge in a block flow */
 .vd-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--glass); border-radius: var(--r-l); overflow: hidden; }
 
 /* two tiles per row, also on phones */
@@ -277,7 +279,8 @@ dialog.vsw::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter: bl
 
 
   /* ... and the "More" title on the left sits on exactly the same line */
-  .more-pane .mgroup-wrap { margin-top: 0; margin-bottom: var(--sp-block); }
+  .more-pane .mgroup-wrap { margin: 0; }
+  .more-pane .mgroup-wrap + .mgroup-wrap { margin-top: var(--sp-label-top); }
   .more-pane .mi.sel, .more-pane .mi.sel:hover { background: rgba(var(--fg-rgb),.10); }
   .more-pane .mi.sel > .ico { opacity: 0; }
   .more-pane .mi.sel .mi-v { color: var(--muted); }  /* the lit-up row is lighter than the page: the dim grey would be too faint on it */
@@ -720,7 +723,7 @@ button.sp:focus-visible span { outline: 2px solid var(--strong); outline-offset:
 
 /* ONE notice component (info / saved / warning / error): a transparent tile like the buttons, the icon in front, the tint from the design.
    It always sits in the slot right under the page header (.notice-slot); old .flash markup looks the same and app.js moves it there. */
-.notice-slot { display: grid; gap: 10px; margin: 0 0 var(--sp-block); }
+.notice-slot { display: grid; gap: var(--sp-win); margin: 0 0 var(--sp-block); }
 .notice-slot:empty { display: none; }
 .notice, .flash { display: flex; align-items: flex-start; gap: var(--ico-gap); box-sizing: border-box; margin: 0; padding: 12px var(--sp-card); border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.45; }
 .notice { text-align: left; }  /* (inside a centred block - the introduction, the guide - a notice stays a left aligned tile whose text hangs beside its symbol) */
@@ -900,7 +903,7 @@ a, .tab, .wd, .mi, .sb-brand, button, .icon-btn { -webkit-touch-callout: none; -
 .sub-card .media-grid { margin: 8px 0 0; padding: 2px 0 6px; }
 .media-add .photo-drop { min-height: 72px; cursor: pointer; }
 .media-add .photo-drop input[type=file] { display: none; }
-.media-grid { margin: 0 0 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.media-grid { margin: 0 0 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-sub); }
 .media-item { position: relative; border-radius: var(--r-m); overflow: hidden; background: var(--glass); }
 .media-item form { margin: 0; }
 .media-pick { display: block; width: 100%; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: 0; position: relative; min-height: 0; }
@@ -936,7 +939,7 @@ dialog.pe { width: min(640px, calc(100% - 20px)); }
   .about-page > .ab-col:last-child > :first-child { margin-top: 0; }
 }
 .about-page .about-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (max-width: 340px) { .about-page .about-stats { grid-template-columns: minmax(0, 1fr); } }  /* the smallest phones: one column, the figures need room */
+@media (max-width: 359px) { .about-page .about-stats { grid-template-columns: minmax(0, 1fr); } }  /* the smallest phones: one column, the figures need room (two tiles side by side stand --sp-win apart: below 360 px a word like "Integrationen" would break) */
 .about-hero { text-align: left; padding: 18px; }
 .about-hero .about-id { display: flex; align-items: center; gap: 14px; }
 .about-hero h2 { margin: 0; text-align: left; }
@@ -1101,15 +1104,15 @@ label.fn-row { flex-direction: row; cursor: pointer; text-transform: none; lette
 .fn-t small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
 
 /* About: the figures as a calm 2 / 3 column list with an icon each (not six squeezed tiles) */
-.about-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.about-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-win); margin: 0; }
 @media (min-width: 640px) {
   .about-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.about-stat { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-m); background: var(--glass2); border: 1px solid var(--glass-b); text-align: left; min-width: 0; }
+.about-stat { display: flex; align-items: center; gap: var(--ico-gap); padding: var(--sp-sub-pad-y) var(--sp-sub-pad-x); border-radius: var(--r-m); background: var(--glass2); border: 1px solid var(--glass-b); text-align: left; min-width: 0; }
 .as-ic { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-s); background: rgba(var(--accent-rgb), .14); color: var(--accent); flex-shrink: 0; }
 .as-t { display: flex; flex-direction: column; min-width: 0; }
 .as-t b { font-family: "Space Mono", monospace; font-size: 15px; white-space: nowrap; }
-.as-t small { color: var(--muted); font-size: 12px; line-height: 1.25; }
+.as-t small { color: var(--muted); font-size: 11px; line-height: 1.25; }
 
 /* dashboard edit mode: the picture gets its own Edit button (opens the photo / video window) */
 .hero-edit { display: none; position: absolute; inset: 0; margin: auto; width: max-content; height: 40px; z-index: 4; min-height: 40px; padding: 0 18px; /* centred without a transform: buttons shrink on press (transform) and would jump away */ font-size: 14px; white-space: nowrap; border-radius: 999px; background: rgba(var(--panel-rgb), .55); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
@@ -1179,7 +1182,7 @@ body.page-editing .hero-pic { outline: 2px dashed rgba(var(--accent-rgb), .5); o
 
 /* vehicle edit: groups are closed by default; "Photo and video" saves live; manage card; archived cars greyed at the bottom of Vehicles */
 
-.fgroup.live .mg-head { margin: 6px 0 -4px; }
+.fgroup.live .mg-head { margin: 6px 0 4px; }
 .fgroup.live .mg-head h2 { font-size: 15px; }
 .fgroup.live summary small { color: var(--ok); }
 .vform .basics > .grid, .vform .basics > .tf-field { margin: var(--sp-field) 0 0; }  /* the card of the basics has ONE rhythm: a field and the next thing under it stand --sp-field apart (the second fuel sat right on the tiles above it) */
@@ -1468,8 +1471,8 @@ details.add-card-top > summary, details.add-card-top:not([open]) { display: none
 /* the add button: just the plus, always the last one on the right */
 
 /* the photo / video library is a slider: big pictures in one row that you push left and right (about 5 visible on a wide screen, 2 and a half on a phone) */
-.media-grid { display: flex; grid-template-columns: none; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; padding: 2px 2px 12px; scrollbar-width: thin; }
-.media-grid > .media-item { flex: 0 0 max(150px, calc((100% - 48px) / 5)); scroll-snap-align: start; }
+.media-grid { display: flex; grid-template-columns: none; gap: var(--sp-sub); overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; padding: 2px 2px 12px; scrollbar-width: thin; }
+.media-grid > .media-item { flex: 0 0 max(150px, calc((100% - 4 * var(--sp-sub)) / 5)); scroll-snap-align: start; }
 .media-grid .media-pick { aspect-ratio: 4 / 3; }
 
 .media-pick img, .media-pick video { object-fit: cover; }
@@ -1527,7 +1530,7 @@ details.add-card-top > summary, details.add-card-top:not([open]) { display: none
 .note-act { text-align: left; }
 .pk-bar .hint, .note-act > .hint { margin: 0; flex: 1 1 220px; }
 .pk-bar > :is(.button, button), .note-act > :is(.button, button) { flex: 0 0 auto; margin-left: auto; }
-.pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-col); margin: 8px 0 14px; align-items: stretch; }
+.pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-col); margin: 8px 0 var(--sp-win); align-items: stretch; }
 .pk-grid > .card { margin: 0; }
 .pk-grid > .empty-state, .pk-grid > details[open] { grid-column: 1 / -1; }
 .pk-tile { display: flex; flex-direction: column; gap: 10px; padding: 16px; color: var(--text); text-decoration: none; transition: transform .15s ease, border-color .15s ease; }
@@ -1577,7 +1580,8 @@ details.pk-add:not([open]) { gap: 0; }
 .pk-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin: 6px 0 12px; }
 .pk-actions > form { margin: 0; }
 label.button.pk-btn { position: relative; }
-.pk-grid.one { grid-template-columns: 1fr; margin-bottom: var(--sp-block); }  /* a column of cards that is followed by a block of its own (the card that adds a source): --sp-block under it */
+.pk-grid.one { grid-template-columns: 1fr; }
+.mg-head + .pk-grid { margin-top: 0; }  /* the first window of a group sits --sp-label-bottom under its label (a margin would merge with the label's and win) */
 
 /* settings pages of plugins */
 .addon-set { display: grid; gap: 4px; }
@@ -1639,7 +1643,7 @@ label.button.pk-btn { position: relative; }
 .tp-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .tp-form .form-bar { grid-column: 1 / -1; }
 .tp-l { margin: 0 0 8px; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-.tp-wheels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tp-wheels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-sub); }
 
 .tp-hint { font-size: 12px; }
 @media (max-width: 520px) {
@@ -1737,7 +1741,7 @@ label.check > input[type=checkbox]:not(.switch input):not(.sw input) { margin: 1
 .season-pick .sp small { display: block; white-space: nowrap; font-size: 11px; color: var(--muted); letter-spacing: 0; text-transform: none; }
 
 /* System: status tiles, plain action rows, two-column form rows */
-.sys-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(110px, calc((100% - 20px) / 3)), 1fr)); gap: 10px; }  /* three to a row where there is room, two where a tile would be narrower than 110 px ("gefunden" is not "gefunde / n") */
+.sys-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(110px, calc((100% - 2 * var(--sp-sub)) / 3)), 1fr)); gap: var(--sp-sub); }  /* three to a row where there is room, two where a tile would be narrower than 110 px ("gefunden" is not "gefunde / n") */
 .sys-tiles .tg small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
 .sys-state { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
 .sys-state code { color: var(--text); }
@@ -1818,7 +1822,7 @@ label.check > input[type=checkbox]:not(.switch input):not(.sw input) { margin: 1
 .eq-searchbox input::-webkit-search-decoration { -webkit-appearance: none; }  /* Safari's own magnifier: the box has its own icon (the clear cross stays) */
 .eq-searchbox .sb-ic { display: inline-flex; color: var(--dim); }
 .eq-count { color: var(--muted); font-size: 14px; }
-.eq-wrap { display: grid; gap: 10px; }
+.eq-wrap { display: grid; gap: var(--sp-win); }
 details.eq { border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); overflow: hidden; }
 details.eq > summary { display: flex; align-items: center; cursor: pointer; list-style: none; }
 details.eq > summary::-webkit-details-marker { display: none; }
@@ -1845,7 +1849,7 @@ li.miss .eq-tx { color: var(--muted); }
 
 /* a small icon button always shows its outline, not only when hovered */
 .eq-i:hover { background: linear-gradient(180deg, rgba(var(--fg-rgb), .16) 0%, rgba(var(--fg-rgb), .08) 100%), linear-gradient(var(--card), var(--card)); border-color: rgba(var(--fg-rgb), .34); color: var(--text); }
-.eq-edit { display: grid; gap: 10px; margin-top: 10px; padding: 12px; border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); }
+.eq-edit { display: grid; gap: var(--sp-field); margin-top: var(--sp-sub); padding: var(--sp-sub-pad-y) var(--sp-sub-pad-x); border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); }
 .eq-edit[hidden] { display: none; }
 .eq-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 480px) { .eq-two:has(select) { grid-template-columns: minmax(0, 1fr); } }  /* a choice is not squeezed into half a row on a phone: its words (Geschäftlich, Arbeitsweg) would be cut */
@@ -1902,7 +1906,7 @@ details.eq > summary .mi-ic > .ico { width: 22px; height: 22px; }
 .eq-list > li > .eq-mk { grid-column: 1; grid-row: 1; align-self: center; }
 .eq-list > li > .eq-body { display: contents; }
 .eq-list > li .eq-line { grid-column: 2; grid-row: 1; }
-.eq-list > li .eq-edit { grid-column: 1 / -1; grid-row: 2; margin: 6px 0 8px; }
+.eq-list > li .eq-edit { grid-column: 1 / -1; grid-row: 2; margin: var(--sp-sub) 0; }
 details.eq > summary, details.eq[open] > summary { margin: 0; }
 
 /* button rows: always ONE line, the light buttons */
@@ -1912,7 +1916,7 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 
 /* a list of folding groups in two columns: each column is its OWN stack, so opening one group never moves the groups of the other column
    (a shared grid row would push them far down). On a phone it is one list again, in the original order (the columns dissolve, "order" interleaves them). */
-.eq-cols { display: grid; gap: 10px; }
+.eq-cols { display: grid; gap: var(--sp-win); }
 .eq-col { display: contents; }
 .eq-col:first-child > .eq:nth-child(1) { order: 0; }
 .eq-col:last-child > .eq:nth-child(1) { order: 1; }
@@ -1964,7 +1968,7 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .eq-col:last-child > .eq:nth-child(24) { order: 47; }
 @media (min-width: 760px) {
   .eq-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .eq-col { display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .eq-col { display: grid; gap: var(--sp-win); align-content: start; min-width: 0; }
 }
 
 /* vehicle: back up & manage - rows with a chip, a short text and one light button, all on one line */
@@ -2026,11 +2030,10 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .icon-btn.on { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
 .trip-src { display: inline-flex; color: var(--accent); }
 .tp-ctr .tp-hint { margin: 0 2px 12px; }
-.tp-ctr .tp-add { margin-bottom: 12px; }
 .tp-none { margin: 4px 2px 0; color: var(--muted); font-size: 13px; }
 
 .tp-form label { display: grid; gap: 4px; }
-.tp-add { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); }
+.tp-add { margin: 0 0 var(--sp-win); padding: var(--sp-sub-pad-y) var(--sp-sub-pad-x); border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); }
 .tp-add[hidden] { display: none; }
 .tp-add .tp-form { padding: 0; background: none; }
 .tp-add .tp-form[hidden] { display: none; }
@@ -2038,8 +2041,6 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .tp-tools { padding: 8px 14px 12px; display: grid; gap: 12px; }
 .tp-sec + :is(.tp-sec, .tp-add) { margin-top: var(--sp-block); }  /* (a section, or the panel of a cog / a new entry, under a section) */
 .card + .tp-sec { margin-top: var(--sp-block); }
-.blk { margin: 0 0 var(--sp-block); }  /* a window that is a block of its own on a page (the live card, the charging points, the figures of the Fuel / Charging tab): --sp-block from the next block, as far as the notice tile stands above the first - a card's own margin is the 14 px of a stack (docs/design.md, "The space between blocks") */
-.lmz ~ .blk { margin-top: var(--sp-block); }  /* the message that nothing is connected yet stands under the map: --sp-block above it, too */
 .card + .tp-sec > .vd-group-h:first-child, .notice-slot + .tp-sec > .vd-group-h:first-child, .tp-sec + .tp-sec > .vd-group-h:first-child { margin-top: 0; }  /* a section with a label under a card or under the notice tile (the first thing of a page, e.g. the figures of the charging tab): ONE distance (--sp-block), the label's own top margin would add to it */
 
 /* the trip card (opens under a trip): distance big, the speeds, the route */
@@ -2473,7 +2474,6 @@ label.fn-row:has(.radio input:checked) { background: rgba(var(--accent-rgb), .1)
 
 /* fuel: a heading per month, then the fill-ups as cards in two columns (one on a phone), ten at a time */
 .rec-month { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; margin: calc(var(--sp-label-top) - var(--sp-col)) var(--sp-label-x) calc(var(--sp-label-bottom) - var(--sp-col)); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
-.rec-month:first-child { margin-top: 0; }
 
 /* in a grid the gap between rows is added: same air as every other label */
 .rec-month small { margin-left: auto; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 600; }
@@ -2580,9 +2580,7 @@ details.trip[open] .trip-chev { transform: rotate(180deg); }
 /* a period with a single card: the card takes the whole row instead of leaving half of it empty */
 .rec-grid > .rec-month + .rec:last-child, .rec-grid > .rec-month + .rec:has(+ .rec-month) { grid-column: 1 / -1; }
 .tp-add-h { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 12px; font-size: 14px; font-weight: 700; }
-.tp-add { margin-bottom: 20px; }
 
-/* air between an opened add panel and the section that follows */
 .tp-add .eq-acts { justify-content: flex-end; }
 
 /* the plus of a section, right in its heading */
@@ -3161,13 +3159,16 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
 
 .set-scope { display: flex; gap: 8px; align-items: flex-start; margin: 0 2px 14px; }
 
-/* Sensors card: what the two refresh buttons do is written above them; the buttons share ONE line */
+/* a bar of buttons (the updates card, the calendar feed): they share ONE line; a hint above it explains what they do */
 .mqtt-what { margin: 6px 0; }
 .mqtt-bar { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 10px; container: mqttbar / inline-size; }
 .mqtt-bar > button { flex: 1 1 0; min-width: 0; width: auto; padding-inline: 10px; white-space: nowrap; justify-content: center; }
-/* four actions never fit in one line with their words on a phone: then all four are symbols only (the hints above name them; a tooltip too) */
-/* the card decides, not the window: a card of 390 px in a wide window is as narrow as a phone */
-@container mqttbar (max-width: 760px) { .mqtt-bar.icons4 > button { gap: 0; font-size: 0; line-height: 0; } .mqtt-bar.icons4 > button .ico { width: 22px; height: 22px; } }
+/* an ACTION ROW (docs/design.md, "Action row"): what it does - a title and ONE line under it - at the left, its light button WITH A WORD at the right (on a narrow card the button
+   drops under the text, bottom right); the lines between rows run through the window like those of a switch row. Never a bare symbol for an action. */
+.act-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-field) var(--row-gap); margin: 0; padding: 12px 0; border-top: 1px solid var(--glass-b); }
+.act-row:first-child, .sub-h + .act-row, .hint + .act-row { border-top: 0; }
+.act-row .nm-t { flex: 1 1 14em; }
+.act-row > button { flex: 0 0 auto; width: auto; margin: 0 0 0 auto; white-space: nowrap; }
 .ha-check { margin-top: 12px; }
 .ha-check li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; }
 .ha-check li.ok .ico { color: var(--ok); }
@@ -3255,7 +3256,7 @@ html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head
 .demo-bar { justify-content: flex-end; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--glass-b); }
 
 /* Tyre pressure label of a set: size and car on top, then "normal load" and "fully loaded" with front / rear values (like the label in the car) */
-.tp-label { margin-top: 12px; border: 1px solid var(--glass-b); border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); overflow: hidden; }
+.tp-label { margin-top: var(--sp-sub); border: 1px solid var(--glass-b); border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); overflow: hidden; }
 .tpl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--glass-b); }
 .tpl-size { display: grid; gap: 2px; font-size: 16px; font-weight: 700; color: var(--strong); }
 .tpl-car { display: inline-flex; align-items: center; gap: 8px; color: var(--strong); }
@@ -3377,7 +3378,7 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .tp-recv { margin-top: 14px; }
 
 /* Tyre pages: the same cards in the view and in the edit form; one rhythm of space between the blocks of a card */
-.tire-card.tv-card { display: grid; gap: 12px; }
+.tire-card.tv-card { display: grid; gap: var(--sp-sub); }  /* the tiles of a card stand the one distance apart: windows in a window */
 .tire-card.tv-card > *, .tire-card .tp-label, .tire-card .tv-pressure { margin: 0; }
 .tv-pressure { display: grid; gap: 12px; }
 .tv-store, .tv-note { display: grid; gap: 4px; }
@@ -3398,9 +3399,7 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .nm-actions .te-check.del input:checked + span { color: var(--overdue); background: rgba(var(--overdue-rgb), .14); border-color: rgba(var(--overdue-rgb), .4); }
 
 /* appointments: ONE column of compact rows - date, title with its kind, status and an Edit button; the edit form opens inside the row */
-.rec-grid.ap-list { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.ap-list .ap-h { margin: 10px 0 0; }
-.ap-list .ap-h:first-child { margin-top: 0; }
+.rec-grid.ap-list { grid-template-columns: minmax(0, 1fr); gap: var(--sp-win); }
 .ap-row { padding: 10px 14px; gap: 6px; }
 .ap-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .ap-date { flex: 0 0 auto; min-width: 82px; font-size: 13px; font-weight: 600; color: var(--muted); font-family: var(--mono, inherit); }
@@ -3452,7 +3451,7 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .md-cost { flex: 0 0 auto; font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; }
 .md-notes { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .md-acts { display: flex; justify-content: flex-end; }
-.md-card .eq-edit { margin-top: 4px; }
+.md-card .eq-edit { margin-top: var(--sp-sub); }
 
 /* Parts & purchases: each purchase looks like a till receipt - date and shop on top, the item with its price, a dashed line, the details */
 .rcpt { gap: 0; padding: 14px 16px 12px; }
@@ -3497,7 +3496,6 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .rec-grid.doc-grid { grid-template-columns: minmax(0, 1fr); }
 /* Invoices, the third tab of the cost page: the upload card and the page of one invoice */
 .inv-up-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-.inv-book { margin-top: var(--sp-block); }  /* a group of its own under the card of the invoice: --sp-block, not the 18 px of the More list */
 .inv-up .acct-warn { margin-top: 12px; }
 .inv-ok { color: var(--ok); vertical-align: -2px; }
 .inv-doc .rec-facts { margin-top: 14px; }
@@ -4164,8 +4162,8 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
    A hairline that separates the rows or the parts of a card, a sub-window or a popup runs from the one edge of the window to the other - never only as wide as the
    text. The row reaches out by the padding of its window (--bleed) and pads its content back in, so the text stays where it was. tools/check_ui.py measures every line. */
 .card, dialog.addon-dlg .addon-dlg-body { --bleed: var(--sp-card); }
-.tp-add, .eq-edit { --bleed: var(--sp-sub-pad-x); }  /* the panel of a new entry and the edit form of a card are windows of their own (12 px of padding): their lines reach THEIR edges - not those of the card around them */
-:is(.card, .sub-card, dialog.addon-dlg .addon-dlg-body, .tp-add, .eq-edit) :is(.nm-row, label.nm-row.sw-row, .about-row, .icon-row, .rg-row, .odo-hrow, .odo-add, .ad-row, .ifc-row, .addon-value, .acct-head, .dlg-more, .za-reset, .vc-facts > div, .pl-addrow),
+.tp-add, .eq-edit { --bleed: var(--sp-sub-pad-x); }  /* the panel of a new entry and the edit form of a card are windows of their own (--sp-sub-pad-x of padding): their lines reach THEIR edges - not those of the card around them */
+:is(.card, .sub-card, dialog.addon-dlg .addon-dlg-body, .tp-add, .eq-edit) :is(.nm-row, label.nm-row.sw-row, .act-row, .about-row, .icon-row, .rg-row, .odo-hrow, .odo-add, .ad-row, .ifc-row, .addon-value, .acct-head, .dlg-more, .za-reset, .vc-facts > div, .pl-addrow),
 .sub-card .mk-field, .wa-list .mk-field, .sub-card .acct-fields + .form-bar {
   margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed);
 }
@@ -4305,7 +4303,7 @@ label:is(.button, .cur-icon):has(> input[type="file"]:focus-visible) { outline: 
 .wb-spark { width: 100%; height: 66px; display: block; }
 .wb-spark .a { fill: rgba(var(--wb-rgb), .16); stroke: none; }
 .wb-spark .l { fill: none; stroke: var(--wb); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.wb-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wb-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-sub); }
 .wb-facts .tg small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
 .wb-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-m); background: rgba(var(--wb-rgb), .1); border: 1px solid rgba(var(--wb-rgb), .28); font-size: 14px; }
 .wb-note .ico { flex: 0 0 auto; margin-top: 1px; color: var(--wb); }

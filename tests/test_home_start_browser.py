@@ -36,7 +36,8 @@ MEASURE = """JSON.stringify((function () {
     return null;
   }
   var rd = function (x) { return Math.round(x * 10) / 10; }, ib = icon.getBoundingClientRect(), cb = chip.getBoundingClientRect(), tb = tile.getBoundingClientRect(),
-      lb = list.getBoundingClientRect(), ab = label.getBoundingClientRect(), ls = getComputedStyle(label), root = getComputedStyle(document.documentElement);
+      lb = list.getBoundingClientRect(), ab = label.getBoundingClientRect(), ls = getComputedStyle(label),
+      px = function (token) { var d = document.createElement('div'); d.style.cssText = 'position:absolute;visibility:hidden;margin-top:var(' + token + ')'; document.body.appendChild(d); var v = parseFloat(getComputedStyle(d).marginTop); d.remove(); return v; };  /* a token may be a calc(): ask what it is worth */
   return {
     start: true, label: true, tile: true, list: true,
     rows: list.querySelectorAll('.mi').length,
@@ -45,7 +46,7 @@ MEASURE = """JSON.stringify((function () {
     textOff: rd(textLeft(tile) - textLeft(title)),  /* ... and the text begins where their titles begin */
     tileToList: rd(lb.top - tb.bottom), labelToTile: rd(tb.top - ab.bottom),
     leftOff: rd(tb.left - lb.left), rightOff: rd(tb.right - lb.right),  /* the tile is as wide as the list */
-    blockGap: parseFloat(root.getPropertyValue('--sp-block')), labelGap: parseFloat(root.getPropertyValue('--sp-label-bottom')),
+    blockGap: px('--sp-block'), labelGap: px('--sp-label-bottom'),
     labelSize: ls.fontSize, labelCase: ls.textTransform,
   };
 })())"""

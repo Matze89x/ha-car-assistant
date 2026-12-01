@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Make every picture of docs/screenshots/<lang>/ again, from the made-up demo cars, with a headless Chrome.
 
-  python tools/make_screenshots.py [--only name,name] [--langs en,de] [--out docs/screenshots]
+  python tools/make_screenshots.py [--only name,name] [--langs en,de] [--out docs/screenshots] [--hybrid]
+
+``--hybrid`` makes only the pictures of the plug-in hybrid (a THIRD demo car: the other pictures are made from two cars and keep that look).
 
 Needs Google Chrome (or set CHROME=/path/to/chrome). Runs the app itself on a free port with an empty temporary data folder, fills it with the two
 demo cars of tools/demo_data.py and takes the pictures; nothing of a real installation is read. Desktop pictures are 1200 px wide, phone pictures
@@ -48,8 +50,12 @@ SCENES = (
     "mobile-wallbox",
 )  # pictures that need a tap and a photo first (tools/cdp.py)
 
+HYBRID = ("dashboard-hybrid", "fuel-hybrid")  # the pictures of the plug-in hybrid: they need the third demo car (``--hybrid``), no other picture does
+
 # name, path, width, height (desktop pictures; the height cuts the page where it is still worth looking at)
 DESKTOP = (
+    ("dashboard-hybrid", f"/v/{PHEV}", 1200, 1250),  # tank and battery
+    ("fuel-hybrid", f"/v/{PHEV}/e/fuel?kind=second", 1200, 1500),  # the Charging tab of the plug-in hybrid
     ("dashboard", f"/v/{DIESEL}", 1200, 1250),
     ("dashboard-map", f"/v/{DIESEL}", 1200, 2100),
     ("dashboard-ev", f"/v/{EV}", 1200, 1250),
@@ -881,13 +887,14 @@ def main() -> None:
     ap.add_argument("--only", default="")
     ap.add_argument("--langs", default="en,de")
     ap.add_argument("--out", default=str(ROOT / "docs" / "screenshots"))
+    ap.add_argument("--hybrid", action="store_true", help="only the pictures of the plug-in hybrid (a third demo car)")
     args = ap.parse_args()
-    only = {n for n in args.only.split(",") if n}
+    only = {n for n in args.only.split(",") if n} or (set(HYBRID) if args.hybrid else set())
     out_root = Path(args.out)
     for lang in args.langs.split(","):
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp)
-            seed(data, lang)
+            seed(data, lang, phev=args.hybrid)
             port = free_port()
             env = {**os.environ, "CARASSISTANT_DATA": str(data), "CARASSISTANT_DEV": "1", "CARASSISTANT_PORT": str(port)}
             env["PYTHONPATH"] = str(ROOT / "carassistant" / "app")
@@ -898,7 +905,7 @@ def main() -> None:
                 base = f"http://127.0.0.1:{port}"
                 wait_for(base + "/healthz")
                 for name, path, w, h, *crop in DESKTOP:
-                    if not only or name in only:
+                    if (not only or name in only) and (args.hybrid or name not in HYBRID):
                         shot(base, path, out_root / lang / f"{name}.png", w, h, 1, *crop)
                         print(lang, name, flush=True)
                 for name, path, w, h, *crop in MOBILE:

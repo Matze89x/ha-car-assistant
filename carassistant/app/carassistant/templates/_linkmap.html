@@ -34,9 +34,9 @@
   </section>
 </div>
 {% if not lm.plugins %}
-<div class="card empty-state blk">{{ icon('swap-vertical', 36) }}<p>{{ _('lm.none') }}</p></div>
+<div class="card empty-state">{{ icon('swap-vertical', 36) }}<p>{{ _('lm.none') }}</p></div>
 {% else %}
-{% if not lm.edges %}<div class="card empty-state blk">{{ icon('swap-vertical', 36) }}<p>{{ _('lm.quiet') }}</p></div>{% endif %}
+{% if not lm.edges %}<div class="card empty-state">{{ icon('swap-vertical', 36) }}<p>{{ _('lm.quiet') }}</p></div>{% endif %}
 <div class="lm" id="lm" data-version="{{ lm.version }}" data-base="{{ base }}/v/{{ v.slug }}/plugins/connections"
   data-edges='{{ lm.edges|tojson }}' data-raw="{{ 1 if can_raw else 0 }}"
   data-t-set="{{ _('lm.set') }}" data-t-get="{{ _('lm.get') }}" data-t-more="{{ _('lm.more') }}" data-t-history="{{ _('lm.history') }}"
