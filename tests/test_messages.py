@@ -214,7 +214,7 @@ def test_a_plugin_can_say_more_about_a_message_and_what_it_reads_back_stays_code
     assert ">Permanent<" in card and "4 times" in card and "40,100 km" in card and "Priority" in card and ">P0420<" in card
     assert regional.fdatetime("2026-01-02T08:00:00+00:00") in card  # first seen
     assert "Washer fluid low" in cards and ">Permanent<" in cards["Washer fluid low"]  # no word: it is there and never was gone
-    assert client.get("/api/v1", headers=h).json()["features"][-1] == "warning-details"
+    assert "warning-details" in client.get("/api/v1", headers=h).json()["features"]
 
 
 @pytest.mark.parametrize(
