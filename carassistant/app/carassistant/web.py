@@ -1439,10 +1439,27 @@ async def vehicle_delete(request: Request, vid: int):
 
 
 @app.get("/about-logo.svg")
-def about_logo_svg(request: Request, c: str = ""):
+def about_logo_svg(request: Request, c: str = "", s: str = "dark"):
     """The animated logo of the About page and the login in the colours of the design: the red of the frame becomes the colour of the design, the green its partner
     (the classic design stays as it is). The picture is the same in every other way - the moving lines included."""
     svg = (Path(__file__).parent / "static" / "about-logo.svg").read_text(encoding="utf-8")
+    if (
+        s == "light"
+    ):  # a light design: a white tile, the car in dark greys, the moving lines and the frame stay (the same picture, the other way round in brightness)
+        for dark, light_ in (("#171a21", "#ffffff"), ("#13151b", "#eef1f6"), ("#c3c5cd", "#4b505c")):
+            svg = svg.replace(dark, light_)
+        ramp = {
+            "#ebecf0": "#2c303a",
+            "#ecedf0": "#2d313b",
+            "#e9e9ed": "#30343e",
+            "#e1e2e7": "#383c47",
+            "#d5d6db": "#444853",
+            "#cdced5": "#4e525e",
+            "#b3b6bf": "#636875",
+            "#999da7": "#7a7f8c",
+        }
+        for a, b in ramp.items():
+            svg = svg.replace(a, b)
     first, second = appicon.frame_colours(None)
     if (first, second) != appicon.CLASSIC:
 

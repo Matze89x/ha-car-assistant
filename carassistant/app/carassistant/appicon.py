@@ -24,7 +24,7 @@ BACKGROUND = (13, 16, 22, 255)
 FRAME_FROM = (226, 0, 26)  # the coloured frame of the real icon: red at the top left, green at the bottom right (the classic design)
 FRAME_TO = (74, 222, 128)
 CLASSIC = (FRAME_FROM, FRAME_TO)
-FRAME_VERSION = "f2"  # part of the cache name: a new look of the frame makes new files
+FRAME_VERSION = "f3"  # part of the cache name: a new look of the frame makes new files
 
 
 class IconError(ValueError):
@@ -134,10 +134,12 @@ def favicon_ico(vid: int | None = None) -> bytes:
     return buf.getvalue()
 
 
-def framed(picture: Image.Image, side: int = 1024, colours=CLASSIC) -> Image.Image:
+def framed(picture: Image.Image, side: int = 1024, colours=CLASSIC, square: bool = False) -> Image.Image:
     """Your picture inside the coloured frame of the real icon: a dark tile with rounded corners, a red-to-green edge and the picture inside it.
 
-    Drawn at twice the size and scaled down, so the edges are smooth. Transparent outside the tile (the corners).
+    Drawn at twice the size and scaled down, so the edges are smooth. Transparent outside the tile (the corners). ``square``: the home-screen icon of the iPhone - the
+    frame fills the whole square and the phone cuts the corners itself (its radius is 22.37 % of the side); the picture inside has the matching inner radius, so the
+    frame is one thickness all round, in the curves too.
     """
     big = side * 2
     margin, edge, radius = 0, round(big * 0.047), round(big * 0.22)  # like the real icon: the tile goes to the edge
@@ -148,7 +150,9 @@ def framed(picture: Image.Image, side: int = 1024, colours=CLASSIC) -> Image.Ima
     ramp = ImageChops.add(across, down, scale=2)  # diagonal: red at the top left, green at the bottom right, as in the real icon
     gradient = Image.composite(Image.new("RGB", (big, big), colours[1]), Image.new("RGB", (big, big), colours[0]), ramp)
     mask_outer = Image.new("L", (big, big), 0)
-    ImageDraw.Draw(mask_outer).rounded_rectangle(box, radius=radius, fill=255)
+    ImageDraw.Draw(mask_outer).rounded_rectangle(box, radius=0 if square else radius, fill=255)
+    if square:
+        radius = round(big * 0.2237)  # what iOS cuts
     tile = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     tile.paste(gradient, (0, 0), mask_outer)
     inner_side = inner[2] - inner[0]
@@ -162,7 +166,7 @@ def framed(picture: Image.Image, side: int = 1024, colours=CLASSIC) -> Image.Ima
 
 
 @functools.lru_cache(maxsize=8)
-def _framed_master(path: str, stamp: int, colours) -> Image.Image:
+def _framed_master(path: str, stamp: int, colours, square: bool = False) -> Image.Image:
     """The framed picture at full size, made once per picture and colours (the sizes are cut from it). The built-in icon is the car on its dark
     tile: only its inside is taken, the frame is drawn new in the colours of the design."""
     with Image.open(path) as image:
@@ -170,7 +174,7 @@ def _framed_master(path: str, stamp: int, colours) -> Image.Image:
     if path == str(DEFAULT):
         edge = round(picture.width * 0.047)
         picture = picture.crop((edge, edge, picture.width - edge, picture.height - edge))
-    return framed(picture, colours=colours)
+    return framed(picture, colours=colours, square=square)
 
 
 def variant(vid: int | None, size: int, kind: str = "any") -> Path:
@@ -191,7 +195,9 @@ def variant(vid: int | None, size: int, kind: str = "any") -> Path:
         with Image.open(art) as image:
             icon = image.convert("RGBA")
             if not original:
-                icon = _framed_master(str(art), stamp, colours).copy()  # the frame in the colours of the design
+                icon = _framed_master(
+                    str(art), stamp, colours, size == 180 and kind == "any"
+                ).copy()  # the frame in the colours of the design (the iPhone icon: a full square, the phone rounds it)
             if not original and kind == "maskable":  # in the safe zone, on the page colour
                 inner = icon.resize((round(size * 0.78),) * 2, Image.LANCZOS)
                 canvas = Image.new("RGBA", (size, size), BACKGROUND)

@@ -261,7 +261,7 @@ dialog.vsw::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter: bl
 .more-pane { display: none; }
 @media (min-width: 1000px) {
   /* the original switches to list + page at 1000 px; below that "More" is the plain list */
-  .vpage.with-more { max-width: 1280px; padding: 0 var(--sp-edge); display: grid; grid-template-columns: clamp(250px, 21vw, 270px) minmax(0, 1fr); column-gap: var(--sp-col); align-items: start; }
+  .vpage.with-more { max-width: 1280px; padding: 0 var(--sp-edge); display: grid; grid-template-columns: clamp(280px, 22vw, 300px) minmax(0, 1fr); column-gap: var(--sp-col); align-items: start; }
 
   /* the More list needs little room (an icon, a name, a short note): about 300 px, a little wider on a very wide screen; the page gets the rest */
   .more-pane .mi { min-height: 50px; padding: 8px 12px; gap: 12px; }
@@ -292,7 +292,7 @@ dialog.vsw::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter: bl
 }
 @media (min-width: 1100px) {
   /* wide: the original's list width and the roomier rows */
-  .vpage.with-more { grid-template-columns: clamp(250px, 21vw, 270px) minmax(0, 1fr); }
+  .vpage.with-more { grid-template-columns: clamp(280px, 22vw, 300px) minmax(0, 1fr); }
   .more-pane .mi { min-height: 56px; padding: 10px 14px; gap: 13px; }
   .more-pane .mi-t { font-size: 16px; }
 }
@@ -4374,3 +4374,5 @@ label:is(.button, .cur-icon):has(> input[type="file"]:focus-visible) { outline: 
   :is(.trip-card, details.eq, details.card):has(> summary:hover, > details.trip > summary:hover) { background: var(--hover-fill); border-color: var(--hover-line); text-decoration: none; }
 }
 :is(a.card, a.wd, .rec-tap:not(.editing)):focus-visible { background: var(--hover-fill); border-color: var(--hover-line); }  /* (the keyboard sees the same) */
+.about-id > picture { display: contents; }  /* (the logo may sit in a picture: the light / dark choice of the day-night design) */
+.about-page .about-hero .about-id > picture > .about-logo { align-self: center; margin: 0 0 var(--sp-col); }
