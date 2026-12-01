@@ -418,6 +418,17 @@ def _addon_area(conn: sqlite3.Connection, path: str) -> str | None:
     return f"{hit[1]}/{hit[2]}" if hit else None
 
 
+def ext_is_home_assistant(request: Request) -> bool:
+    """The saved external address is the one Home Assistant itself is opened by: this page came through the Home Assistant panel (ingress), and the host the
+    person's browser used (``X-Forwarded-Host``, which Home Assistant adds) is the host of the saved address. Such an address leads to Home Assistant, not to this
+    app: a link ``<address>/app/<car>`` is answered by Home Assistant ("App ... does not exist")."""
+    saved = urlparse(config.external_url()).hostname if config.external_url() else None
+    if not saved or getattr(request.state, "external", False):
+        return False
+    seen = (request.headers.get("X-Forwarded-Host") or "").split(",")[0].strip().lower()
+    return bool(seen) and seen.split(":")[0] == saved.lower()
+
+
 def render(request: Request, name: str, status: int = 200, **ctx):
     page_lang = ctx.pop("force_lang", None) or config.language()  # the first-start language choice is always English
     regional.apply()  # the process follows the time zone of the system (summer / winter time included)
@@ -426,6 +437,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         ctx["global_nav"] = modules.global_nav(conn)
         ctx["theme"] = themes.current(conn)
         ctx["ext_set"] = bool(config.external_url())
+        ctx["ext_is_ha"] = ext_is_home_assistant(request)
         ctx["google_help"] = db.get_setting(conn, "google.help", "0") == "1"
         ctx.setdefault("external_url", config.external_url())
         ctx["port_on"] = (

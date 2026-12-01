@@ -122,6 +122,7 @@
   <div class="sub-card" id="ext-url">
     {{ sub_h('lock', _('sys.ext_url_title')) }}
     <p class="hint">{{ icon('info', 14) }} {{ _('sys.ext_url_hint') }}</p>
+    {% if ext_is_ha %}<p class="acct-warn" role="alert">{{ icon('alert', 14) }} <span>{{ _('sys.ext_is_ha') }}</span></p>{% endif %}
     {% if has_users %}
     <form method="post" action="{{ base }}/settings/external-url" class="sys-ext">
       <label>{{ _('sys.ext_url') }}<span class="affix"><span class="affix-pre" aria-hidden="true">https://</span><input type="text" name="host" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="190" placeholder="auto.example.com" value="{{ external_url[8:] if has_users and external_url else '' }}"></span></label>
