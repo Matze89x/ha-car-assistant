@@ -77,6 +77,7 @@ Everything exists in English and in German. Read it as a **[website](https://mat
 | [User guide](docs/guide.md) | every page of a car, step by step |
 | [Screenshots](docs/screenshots.md) | the app in use |
 | [Install](docs/install.md) | in Home Assistant, from the repository or as a local app |
+| [The app on your phone and from outside](docs/web-app.md) | the ways to open it: through Home Assistant, an address of your own - step by step |
 | [Backups](docs/backup.md) | back up and restore one car or everything |
 | [Logs](docs/logs.md) | the log of the app in Home Assistant and the Logs page of a plugin: what each says, what is never in it |
 | [MCP access](docs/mcp.md) | let Claude Code read and correct your records (off by default) |
