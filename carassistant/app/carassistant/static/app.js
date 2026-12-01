@@ -379,22 +379,27 @@ document.addEventListener("focusin", function (e) { var t = e.target; if (t && t
     themeForm.addEventListener("change", function (e) {
       var radio = e.target; if (!radio || radio.name !== "theme") { return; }
       var name = radio.getAttribute("data-name") || radio.value, olds = Array.prototype.slice.call(document.querySelectorAll("link[href*='/static/themes/']"));  // "like the system" (a car) shows the system's design
-      var custom = radio.value.indexOf("custom-") === 0, file = radio.getAttribute("data-file") || "";
+      var custom = name.indexOf("custom-") === 0, file = radio.getAttribute("data-file") || "";  // (by the design that is SHOWN: "like the system" of a car is the system's one, its value is empty)
       var pick = document.getElementById("accent-pick"); if (pick) { pick.hidden = !custom; }
       function apply() {
-        root.classList.add("theme-fade");
+        var same = (root.getAttribute("data-theme") || "") === (radio.getAttribute("data-attr") || "");  // the same design as the one shown (light -> "like the system" that is light): no fade, no flash
+        if (!same) { root.classList.add("theme-fade"); }
         paint(name, radio.getAttribute("data-scheme") || "dark", radio.getAttribute("data-bg") || "#0d1016", radio.getAttribute("data-attr") || "", custom);
         olds.forEach(function (l) { if (l !== fresh && l.parentNode) { l.parentNode.removeChild(l); } });
         setTimeout(function () { root.classList.remove("theme-fade"); }, 700);
       }
       var fresh = null;
       if (name !== "default" && (file || !custom)) {
-        fresh = document.createElement("link"); fresh.rel = "stylesheet";
         var auto = radio.getAttribute("data-attr") === "auto";
-        fresh.href = dir + (auto ? "light" : (custom ? file : name)) + ".css?v=" + version;
-        if (auto) { fresh.media = "(prefers-color-scheme: light)"; }
-        fresh.onload = apply; fresh.onerror = apply;
-        document.head.appendChild(fresh);
+        var href = dir + (auto ? "light" : (custom ? file : name)) + ".css?v=" + version;
+        var have = olds.filter(function (l) { return l.href === href; })[0];  // the file of this design is loaded already: keep it - replacing it flashed
+        if (have) { fresh = have; apply(); } else {
+          fresh = document.createElement("link"); fresh.rel = "stylesheet";
+          fresh.href = href;
+          if (auto) { fresh.media = "(prefers-color-scheme: light)"; }
+          fresh.onload = apply; fresh.onerror = apply;
+          document.head.appendChild(fresh);
+        }
       } else { apply(); }
       post(themeForm);
     });
