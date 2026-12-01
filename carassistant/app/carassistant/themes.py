@@ -118,6 +118,10 @@ def chart_hue(accent_hue: float) -> int:
     return max(CHART_HUES, key=lambda cand: min(apart(cand, accent_hue), apart(cand, 145), apart(cand, 38)))
 
 
+def _rgb_hex(rgb) -> str:
+    return "#{:02x}{:02x}{:02x}".format(*rgb)
+
+
 def accent_css(color: str, scheme: str) -> str:
     """One colour -> the whole accent family of a design (button gradient, hover, light text colour, the text colour on a button).
 
@@ -142,6 +146,7 @@ def accent_css(color: str, scheme: str) -> str:
     main = _hex(h, s, base)
     chart = _hex(chart_hue(h * 360) / 360, 0.85, 0.52 if scheme == "light" else 0.72)  # the fourth colour of the cost charts
     mr, mg, mb = (int(main[i : i + 2], 16) for i in (1, 3, 5))
+    frame = frame_colours(color)
     # text on a button: white, unless the button is so light that white would be hard to read
     lum = _luminance(*(int(_hex(h, s, base + 0.035)[i : i + 2], 16) / 255 for i in (1, 3, 5)))
     text = "#ffffff" if 1.05 / (lum + 0.05) >= 2.8 else "#10131a"
@@ -149,7 +154,8 @@ def accent_css(color: str, scheme: str) -> str:
         ":root:root:root{"
         f"--accent:{main};--accent-rgb:{mr}, {mg}, {mb};--accent-hi:{_hex(h, s, hi)};"
         f"--accent-top:{_hex(h, s, top)};--accent-bot:{_hex(h, s, bot)};--accent-top-h:{_hex(h, s, top_h)};--accent-bot-h:{_hex(h, s, bot_h)};"
-        f"--accent-text:{text};--accent-ink:{ink};--chart-4:{chart}"
+        f"--accent-text:{text};--accent-ink:{ink};--chart-4:{chart};"
+        f"--frame-a:{_rgb_hex(frame[0])};--frame-b:{_rgb_hex(frame[1])}"  # the frame of the logo: the colours of the app icon, the same everywhere
         "}"
     )
 
