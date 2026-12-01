@@ -17,7 +17,7 @@ from datetime import date, datetime
 
 import paho.mqtt.client as mqtt
 
-from . import __version__, config, connectors, db, events, fuelstats, modules, status, summary, units
+from . import config, connectors, db, events, fuelstats, modules, status, summary, units
 
 log = logging.getLogger(__name__)
 
@@ -447,7 +447,7 @@ def _device(vehicle: sqlite3.Row) -> dict:
             "name": f"{vehicle['name']}{device_suffix()}",
             "manufacturer": vehicle["make"] or "Car Assistant",
             "model": " ".join(x for x in (vehicle["model"], vehicle["variant"]) if x) or None,
-            "sw_version": __version__,
+            "sw_version": config.app_version(),
         }
     )
 
@@ -474,7 +474,7 @@ def sensor_attributes_topic(vehicle_id: int, key: str) -> str:
 
 def _origin() -> dict:
     name = "Car Assistant" + (f" {device_suffix().strip(' ()')}" if instance() else "")
-    return {"name": name, "sw_version": __version__, "url": "https://github.com/Matze89x/ha-car-assistant"}
+    return {"name": name, "sw_version": config.app_version(), "url": "https://github.com/Matze89x/ha-car-assistant"}
 
 
 def discovery_payload(vehicle: sqlite3.Row, sensor: SensorDef) -> dict:

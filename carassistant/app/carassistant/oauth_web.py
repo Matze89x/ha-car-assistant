@@ -9,7 +9,7 @@ import logging
 
 from fastapi import Request
 
-from . import __version__, config, connectors, db, events, i18n, oauth
+from . import config, connectors, db, events, i18n, oauth
 from . import icons as icon_set
 from .web import app, templates
 
@@ -24,7 +24,7 @@ def _page(request: Request, ok: bool, text: str, status: int = 200):
         {
             "_": tr,
             "icons": icon_set.ICONS,
-            "version": __version__,
+            "version": config.app_version(),
             "lang": config.language(),
             "base": request.state.base,
             "icon_base": f"{request.state.base}/icon",

@@ -146,6 +146,11 @@ def problems(data: dict) -> list[str]:
     for name in ("carassistant/Dockerfile", "carassistant/run.sh", "carassistant/config.yaml", "carassistant-dev/config.yaml"):
         if mark in (ROOT / name).read_text(encoding="utf-8"):
             bad.append(f"{name}: must NOT carry {mark} (only the Dockerfile of the Developer add-on does: the released app keeps its MQTT names)")
+    # Every page shows the number the installation REALLY has: the Developer add-on counts further (0.7.1.7) than the release its source is made for (0.7.0), and only
+    # Home Assistant knows it - so BOTH Dockerfiles hand the version of the add-on (BUILD_VERSION) to the app (config.app_version).
+    for name in ("carassistant/Dockerfile", "carassistant-dev/Dockerfile"):
+        if "ENV CARASSISTANT_BUILD_VERSION=${BUILD_VERSION}" not in (ROOT / name).read_text(encoding="utf-8"):
+            bad.append(f"{name}: must say ENV CARASSISTANT_BUILD_VERSION=${{BUILD_VERSION}} (the pages show the number of the add-on, config.app_version)")
     return bad
 
 

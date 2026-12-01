@@ -14,7 +14,7 @@ from fastapi import Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from . import __version__, accounts, config, db, i18n
+from . import accounts, config, db, i18n
 from . import icons as icon_set
 from .jsonbody import json_dict
 from .web import app, go, render, templates
@@ -192,7 +192,7 @@ def _login_page(request: Request, status: int = 200, **ctx):
             ctx,
             _=t,
             icons=icon_set.ICONS,
-            version=__version__,
+            version=config.app_version(),
             lang=config.language(),
             base=request.state.base,
             icon_base=f"{request.state.base}/icon",
@@ -394,7 +394,7 @@ def _unlock_page(request: Request, status: int = 200, **ctx):
             ctx,
             _=t,
             icons=icon_set.ICONS,
-            version=__version__,
+            version=config.app_version(),
             lang=config.language(),
             base=request.state.base,
             icon_base=f"{request.state.base}/icon",

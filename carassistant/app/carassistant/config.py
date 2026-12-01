@@ -3,9 +3,20 @@
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
 import time
 from pathlib import Path
+
+
+def app_version() -> str:
+    """The number THIS installation really has - what every page shows. The released app has the version of its source (``__version__``). The Developer add-on counts
+    further than the release its source is made for (0.7.1.7 while the source says 0.7.0): its number is the version of the add-on, which the Dockerfile hands over
+    (``CARASSISTANT_BUILD_VERSION``, the ``BUILD_VERSION`` of Home Assistant). Anything that is not a number (a build without it, a run on a computer) is the source's own."""
+    from . import __version__
+
+    built = os.environ.get("CARASSISTANT_BUILD_VERSION", "").strip()
+    return built if re.fullmatch(r"\d+(\.\d+){1,3}", built) else __version__
 
 
 def data_dir() -> Path:

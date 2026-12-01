@@ -4,14 +4,19 @@ import logging
 
 import uvicorn
 
-from . import __version__, config, db, events, logsetup, pluginsvc, sources, worker
+from . import config, db, events, logsetup, pluginsvc, sources, worker
 from .mqtt_ha import publisher
 
 
 def main() -> None:
     logsetup.setup(config.log_level())
     log = logging.getLogger("carassistant")
-    log.info("Car Assistant %s starting (log level %s, data: %s)", __version__, logsetup.level_name(config.log_level()), config.data_dir())
+    log.info(
+        "Car Assistant %s starting (log level %s, data: %s)",
+        config.app_version(),
+        logsetup.level_name(config.log_level()),
+        config.data_dir(),
+    )
     db.migrate()
     try:
         with db.tx() as conn:

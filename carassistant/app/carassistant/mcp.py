@@ -22,7 +22,7 @@ from dataclasses import asdict
 from datetime import UTC, date, datetime
 from urllib.parse import urlparse
 
-from . import STAGE, __version__, accounts, addons, config, db, entities, events, fuelstats, ha, pagemods, slugs, summary, units
+from . import STAGE, accounts, addons, config, db, entities, events, fuelstats, ha, pagemods, slugs, summary, units
 
 LEVELS = ("off", "read", "write")
 SETTING = "mcp.level"
@@ -211,7 +211,7 @@ def _int(args: dict, name: str, default: int, low: int, high: int) -> int:
 def t_app_info(conn, args):
     return {
         "app": "Car Assistant",
-        "version": __version__,
+        "version": config.app_version(),
         "stage": STAGE,
         "schema": len(db.MIGRATIONS),
         "language": config.language(),
@@ -1047,7 +1047,7 @@ def handle(conn: sqlite3.Connection, key, message) -> dict | None:
             {
                 "protocolVersion": asked if asked in PROTOCOLS else PROTOCOLS[0],
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "car-assistant", "version": f"{__version__} {STAGE}".strip()},
+                "serverInfo": {"name": "car-assistant", "version": f"{config.app_version()} {STAGE}".strip()},
                 "instructions": INSTRUCTIONS,
             },
         )

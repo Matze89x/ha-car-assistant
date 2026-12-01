@@ -7,7 +7,7 @@ import sqlite3
 from importlib import metadata
 from pathlib import Path
 
-from . import STAGE, __version__, addons, config, integrations, regional
+from . import STAGE, addons, config, integrations, regional
 from .links import AUTHOR_URL, PROJECT_URL
 
 AUTHOR = "Matze89x"
@@ -139,7 +139,7 @@ def collect(conn: sqlite3.Connection) -> dict:
     except sqlite3.Error:
         migrations = 0
     return {
-        "version": __version__,
+        "version": config.app_version(),  # (the number this installation really has: the Developer add-on counts further than its source)
         "stage": STAGE,
         "vehicles": vehicles,
         "plugins": sum(1 for v in vehicles for i in v["items"] if i["kind"] == "plugin"),

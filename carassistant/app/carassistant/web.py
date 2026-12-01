@@ -551,7 +551,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         lang=page_lang,
         languages=i18n.LANGUAGES,
         text_dir=i18n.LANGUAGES.get(page_lang, {}).get("dir", "ltr"),
-        version=__version__,
+        version=config.app_version(),  # (the side bar: the number this installation really has)
         docs_url=links.docs_url(page_lang),
         project_url=links.PROJECT_URL,
         fdate=fdate,
@@ -2801,7 +2801,7 @@ def _settings_section(request: Request, section: str):
 
         info = about_info.collect(conn)
         server = {
-            "version": __version__,
+            "version": config.app_version(),
             "python": info["python"],
             "db": info["db"],
             "files": info["files"],

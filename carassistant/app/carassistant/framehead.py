@@ -12,7 +12,7 @@ import json
 import re
 import sqlite3
 
-from . import __version__, config, frametheme, i18n, icons
+from . import config, frametheme, i18n, icons
 
 INGRESS = re.compile(r"^/api/hassio_ingress/[A-Za-z0-9_\-]+$")
 _HEAD = re.compile(rb"<head[^>]*>", re.I)
@@ -59,7 +59,7 @@ def footer(ctx: dict, base: str) -> str:
     chevron = f'<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{icons.ICONS["chevron-left"]}"></path></svg>'
     return (
         f'<footer id="ca-foot"><a class="ca-fback" href="{html.escape(base)}/v/{html.escape(ctx["slug"])}/{ctx["list"]}">{chevron}<span>{html.escape(t("btn.back"))}</span></a>'
-        f'<span class="ca-fname"><b>Car Assistant</b> · Drive · Log · Go</span><span class="ca-ver">v{html.escape(__version__)}</span></footer>'
+        f'<span class="ca-fname"><b>Car Assistant</b> · Drive · Log · Go</span><span class="ca-ver">v{html.escape(config.app_version())}</span></footer>'
     )
 
 

@@ -25,6 +25,10 @@ RUN echo "dev build ${BUILD_VERSION}" \
  && chmod a+x /run.sh \
  && rm -rf /tmp/src
 
+# The number of this add-on as Home Assistant shows it (0.7.1.7): the source says only the release it is made for (0.7.0), but every page of the Developer add-on has to show
+# the number it really has (config.app_version).
+ENV CARASSISTANT_BUILD_VERSION=${BUILD_VERSION}
+
 WORKDIR /app
 CMD ["/run.sh"]
 

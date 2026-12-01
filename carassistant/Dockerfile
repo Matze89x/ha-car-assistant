@@ -15,6 +15,9 @@ COPY app /app
 COPY run.sh /run.sh
 RUN chmod a+x /run.sh
 
+# The number of this app as Home Assistant shows it: every page shows it (config.app_version). Late in the file, so that the layers above stay cached from version to version.
+ENV CARASSISTANT_BUILD_VERSION=${BUILD_VERSION}
+
 WORKDIR /app
 CMD ["/run.sh"]
 
