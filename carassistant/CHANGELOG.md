@@ -23,6 +23,8 @@ Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it be
 - Change: **every button looks the same on every surface** - the round buttons in the page header were darker than the buttons in a card, the tabs of a bar lighter; a tab that is not chosen gets a faint tint under the mouse; the settings symbol is two gears; the energy tiles of the vehicle form stand as a row of two and a row of three.
 - New: **the packages that come with the app have changelogs** - Coding, the Home Assistant plugin and the Demo connector, in English and German - so the update window of a package says what is new.
 - Fix: **stopping the app also stops the services of its plugins** - they stayed behind as processes when the app was ended with a signal.
+- Fix: **More → Vehicles: deleting, archiving or reactivating a car keeps you on the list** - it jumped to Home every time; now you go on with the next car.
+- Fix: **a widget of Home that is one column of the grid no longer breaks its list into single letters** - the columns of the lists of messages and due jobs follow the width of the tile, not that of the screen (it showed in the full-screen web view).
 
 ## 0.7.0 Beta
 - **A tidy-up of the everyday pages.** One button *Start route* opens the navigation app you choose, the personal settings are one window, electric cars keep their plugs in the passport, appointments go into your calendar, and many texts that were cut off on a phone are fixed. None of your entries is touched (one small migration: two plug fields).

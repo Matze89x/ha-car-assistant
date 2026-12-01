@@ -23,6 +23,8 @@ Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie
 - Änderung: **jeder Knopf sieht auf jeder Fläche gleich aus** – die runden Knöpfe im Seitenkopf waren dunkler als die Knöpfe in einer Karte, die Reiter einer Leiste heller; ein nicht gewählter Reiter bekommt unter der Maus einen leichten Ton; das Symbol der Einstellungen sind zwei Zahnräder; die Energie-Kacheln des Fahrzeugformulars stehen als Reihe aus zwei und Reihe aus drei.
 - Neu: **die Pakete, die mit der App kommen, haben Changelogs** – Coding, das Home-Assistant-Plugin und der Demo-Connector, auf Deutsch und Englisch –, das Update-Fenster eines Pakets sagt also, was neu ist.
 - Fix: **das Beenden der App beendet auch die Dienste ihrer Plugins** – sie blieben als Prozesse zurück, wenn die App mit einem Signal beendet wurde.
+- Fix: **Weiteres → Fahrzeuge: Löschen, Archivieren oder Reaktivieren eines Autos lässt dich auf der Liste** – es sprang jedes Mal auf Start; jetzt machst du gleich mit dem nächsten Auto weiter.
+- Fix: **ein Widget der Startseite, das nur eine Spalte breit ist, zerlegt seine Liste nicht mehr in einzelne Buchstaben** – die Spalten der Listen der Meldungen und der fälligen Arbeiten richten sich nach der Breite der Kachel, nicht nach der des Bildschirms (zu sehen im Vollbild der Web-Ansicht).
 
 ## 0.7.0 Beta
 - **Ein Aufräumen der Alltagsseiten.** Ein Knopf *Route starten* öffnet die Navi-App, die du wählst, die persönlichen Einstellungen sind ein Fenster, Elektroautos tragen ihre Stecker im Pass, Termine kommen in deinen Kalender, und viele auf dem Handy abgeschnittene Texte sind behoben. Keiner deiner Einträge wird angefasst (eine kleine Migration: zwei Stecker-Felder).

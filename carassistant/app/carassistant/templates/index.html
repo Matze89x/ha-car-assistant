@@ -27,7 +27,7 @@
     </dl>
   </a>
   {% if manage %}<a class="icon-btn vehicle-save" href="{{ base }}/v/{{ v.slug }}/backup.zip" title="{{ _('vb.download') }}" aria-label="{{ _('vb.download') }}">{{ icon('download', 18) }}</a>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/delete" class="vehicle-del" data-confirm="{{ _('confirm.delete_vehicle') }}" data-confirm-ok="{{ _('btn.delete') }}"><button class="round-del" title="{{ _('vehicle.delete_btn') }}" aria-label="{{ _('vehicle.delete_btn') }}">{{ icon('delete', 18) }}</button></form>{% endif %}
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/delete" class="vehicle-del" data-confirm="{{ _('confirm.delete_vehicle') }}" data-confirm-ok="{{ _('btn.delete') }}"><input type="hidden" name="back" value="vehicles"><button class="round-del" title="{{ _('vehicle.delete_btn') }}" aria-label="{{ _('vehicle.delete_btn') }}">{{ icon('delete', 18) }}</button></form>{% endif %}
   </div>
 {% endfor %}
 </div>
@@ -40,8 +40,8 @@
   {% for s in archived %}
   <div class="arch-row">
     <a href="{{ base }}/v/{{ s.vehicle.slug }}"><b>{{ s.vehicle.name }}</b>{% if s.vehicle.plate %}<span class="plate-chip">{{ s.vehicle.plate }}</span>{% endif %}</a>
-    <form method="post" action="{{ base }}/v/{{ s.vehicle.slug }}/archive" class="inline"><button class="small">{{ _('vehicle.reactivate') }}</button></form>
-    <form method="post" action="{{ base }}/v/{{ s.vehicle.slug }}/delete" class="inline" data-confirm="{{ _('confirm.delete_vehicle') }}" data-confirm-ok="{{ _('btn.delete') }}"><button class="small danger">{{ _('btn.delete') }}</button></form>
+    <form method="post" action="{{ base }}/v/{{ s.vehicle.slug }}/archive" class="inline"><input type="hidden" name="back" value="vehicles"><button class="small">{{ _('vehicle.reactivate') }}</button></form>
+    <form method="post" action="{{ base }}/v/{{ s.vehicle.slug }}/delete" class="inline" data-confirm="{{ _('confirm.delete_vehicle') }}" data-confirm-ok="{{ _('btn.delete') }}"><input type="hidden" name="back" value="vehicles"><button class="small danger">{{ _('btn.delete') }}</button></form>
   </div>
   {% endfor %}
 </section>

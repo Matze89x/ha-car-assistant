@@ -1407,19 +1407,27 @@ async def vehicle_bindings(request: Request, vid: int):
     return go(request, _car_tab(vehicle, "ha"), "saved")
 
 
+def _after_vehicle_change(form: dict[str, str]) -> str:
+    """Where a person lands after a car was archived, brought back or deleted: on the list of the vehicles when they came from it (Weiteres -> Vehicles: they
+    go on with the next car there), anywhere else on Home."""
+    return "/vehicles" if form.get("back") == "vehicles" else "/"
+
+
 @app.post("/v/{vid}/archive")
-def vehicle_archive(request: Request, vid: int):
+async def vehicle_archive(request: Request, vid: int):
+    form = await form_dict(request)
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         conn.execute("UPDATE vehicles SET archived = ? WHERE id = ?", (0 if vehicle["archived"] else 1, vid))
     events.changed()
-    return go(request, "/", "saved")
+    return go(request, _after_vehicle_change(form), "saved")
 
 
 @app.post("/v/{vid}/delete")
-def vehicle_delete(request: Request, vid: int):
+async def vehicle_delete(request: Request, vid: int):
     from . import manual, oauth, vehiclebackup
 
+    form = await form_dict(request)
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         conn.execute("DELETE FROM vehicles WHERE id = ?", (vid,))
@@ -1438,7 +1446,7 @@ def vehicle_delete(request: Request, vid: int):
         photo.unlink(missing_ok=True)
     appicon.reset(vid)
     publisher.remove_vehicle(vid)
-    return go(request, "/", "deleted")
+    return go(request, _after_vehicle_change(form), "deleted")
 
 
 @app.get("/v/{vid}/photo")
