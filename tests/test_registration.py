@@ -5,7 +5,6 @@ The reading itself needs Tesseract: those tests are skipped without it (the CI h
 import io
 import json
 import tempfile
-from pathlib import Path
 
 import pytest
 
@@ -445,12 +444,14 @@ def test_the_made_up_certificates_are_read_right_and_nothing_wrong_is_offered(sa
 
 
 @needs_tesseract
-def test_a_certificate_comes_out_without_its_holder_and_leaves_no_picture_behind(samples):
-    before = {p.name for p in Path(tempfile.gettempdir()).glob("ca-registration-*")}
+def test_a_certificate_comes_out_without_its_holder_and_leaves_no_picture_behind(samples, tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        tempfile, "tempdir", str(tmp_path)
+    )  # the scan makes its folder HERE: the folders of scans that run at the same time (other workers, the app of a browser test) are not looked at
     blob = json.dumps(registration.scan(samples["diesel-wagon"].data), ensure_ascii=False)
     for word in ("Mustermann", "Erika", "Musterstra", "Musterstadt"):
         assert word not in blob
-    assert {p.name for p in Path(tempfile.gettempdir()).glob("ca-registration-*")} == before
+    assert list(tmp_path.glob("ca-registration-*")) == []  # nothing is left behind
 
 
 @needs_tesseract
