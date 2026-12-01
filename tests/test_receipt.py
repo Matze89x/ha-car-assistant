@@ -210,6 +210,37 @@ def test_the_odometer_scan_route_answers_in_the_unit_shown_and_the_quick_save_st
         assert summary.current_odometer(conn, vid) == 52340  # nothing changed
 
 
+def test_the_form_that_adds_a_car_reads_the_odometer_from_a_photo_too(client, monkeypatch):
+    """No car yet - so no last reading to compare with: the photo is read for any number that can be an odometer. The field of the new car has its camera
+    inside it (the same one the dashboard has), the script and the words; without text recognition nothing is offered and typing works as ever."""
+    from carassistant import odometer_scan
+    from carassistant import receipt as rc
+
+    seen = {}
+
+    def fake(data, last=None):
+        seen["last"] = last
+        if data == b"not a photo":
+            raise ValueError("not a photo")
+        return {"value": 85432, "plausible": True}
+
+    monkeypatch.setattr(odometer_scan, "read", fake)
+    monkeypatch.setattr(rc, "available", lambda: True)
+    res = client.post("/odometer/scan", content=b"\xff\xd8\xff", headers={"Content-Type": "image/jpeg"})
+    assert res.status_code == 200 and res.json() == {"odometer": "85432", "plausible": True, "last": None} and seen["last"] is None
+    assert client.post("/odometer/scan", content=b"not a photo").status_code == 400
+    page = client.get("/vehicles/new").text
+    assert page.count("data-scan-btn") == 1 and page.count("data-scan-file") == 1 and 'data-scan="/odometer/scan"' in page
+    assert (
+        'class="fld-act" data-scan-btn' in page and "receipt.js" in page
+    )  # the camera sits in the field, as the actions of the other fields do
+    assert 'name="odometer"' in page and "data-t-busy" in page and "data-t-ok" in page and "data-t-none" in page and "data-t-err" in page
+    monkeypatch.setattr(rc, "available", lambda: False)
+    page = client.get("/vehicles/new").text
+    assert "data-scan-btn" not in page and "receipt.js" not in page and 'name="odometer"' in page
+    assert client.post("/odometer/scan", content=b"x").status_code == 501
+
+
 def test_the_dashboard_has_the_quick_entry_and_only_offers_the_photo_when_text_recognition_is_there(client, monkeypatch):
     from tests.test_web import create_vehicle, slug
 

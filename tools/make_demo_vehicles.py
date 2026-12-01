@@ -2,8 +2,10 @@
 
 Usage: python tools/make_demo_vehicles.py <output folder>      (writes demo-diesel.zip, demo-electric.zip and demo-hybrid.zip)
 
-The app brings the first two (stdsource/vehicles) and the public sources repository has them; ``demo-hybrid.zip`` joins them there - and in the standard source of
-the app - when the owner says so (a push to the public repository is his decision): until then it is only made here, for a look and for the tests.
+The app brings all three (stdsource/vehicles); the public sources repository has the first two. ``demo-hybrid.zip`` joins them there when the owner says so (a push
+to the public repository is his decision) - until then "Just have a look" loads the hybrid from the copy in the app (``sources.bundled_vehicle``). After a new file:
+copy it into stdsource/vehicles/, list it in that folder's index.json and write the new VERSION of the standard source (the checksum ``tools/sync_stdsource.py``
+makes of every file - but run its checksum only, that tool would replace the copy with the public repository's).
 
 Runs against a temporary data folder and the app's own export, so the files always have the current backup format. When the app has changed
 a lot, restore a demo vehicle, adjust it and download its backup again - that new file replaces the old one.

@@ -4,6 +4,7 @@ import io
 import json
 import random
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -124,6 +125,97 @@ def test_an_electric_car_plugs_in_when_its_battery_is_low(client):
     assert "<span>Charging</span>" in client.get(f"/v/{vid}/e/fuel").text
 
 
+def _play(client, vid, headers, scn, rnd, steps):
+    """The player's steps for one car, every report sent through the interface a plugin uses: [(phase, report), ...]."""
+    out = []
+    for _ in range(steps):
+        with db.tx() as conn:
+            phase, data = simulator.step(conn, vid, scn, rnd)
+        if data:
+            assert client.post(f"/api/v1/vehicles/{vid}/data", json=data, headers=headers).status_code == 200, (phase, data)
+        out.append((phase, data))
+    return out
+
+
+def _live(vid, key):
+    with db.tx() as conn:
+        row = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = ?", (vid, key)).fetchone()
+    return float(row["value"]) if row else None
+
+
+def test_the_player_knows_which_energies_a_car_has(client):
+    """An electric car has one level; a car with an electric AND a fuel energy (a plug-in hybrid, a range extender) has two, each on its own."""
+    vid = demo_car(client)
+    with db.tx() as conn:
+        for first, second, expected in (
+            ("diesel", None, (False, False)),
+            ("electric", None, (True, False)),
+            ("petrol", "electric", (False, True)),
+            ("electric", "petrol", (False, True)),  # a range extender
+            ("hybrid", "electric", (False, True)),  # the old kind 'hybrid'
+            ("petrol", "lpg", (False, False)),  # two fuels: no battery to play
+            ("hybrid", None, (False, False)),
+        ):
+            conn.execute("UPDATE vehicles SET fuel_type = ?, fuel2_type = ?, battery_kwh = 14.1 WHERE id = ?", (first, second, vid))
+            ev, both, kwh = simulator.energies(conn, vid)
+            assert (ev, both) == expected, (first, second) and kwh == 14.1
+
+
+def test_a_plug_in_hybrid_charges_at_a_plug_and_drives_on_the_battery_before_the_engine(client):
+    vid = demo_car(client, phev=True)
+    simulator._state.pop(vid, None)  # (the memory of the player belongs to one test: ids repeat)
+    with db.tx() as conn:
+        token = connectors.create_token(conn, "Demo connector", vid)
+        conn.execute("UPDATE live SET value = '30' WHERE vehicle_id = ? AND key = 'battery_pct'", (vid,))
+    h = {"Authorization": f"Bearer {token}"}
+    scn = simulator.clean_scenario(SCENARIO)
+    cycle = sum(n for _, n in scn["cycle"])
+    tank = _live(vid, "fuel_level")
+    run = _play(client, vid, h, scn, random.Random(1), cycle)
+    parked = [data for phase, data in run if phase == "parked"]
+    assert [d["plugged"] for d in parked] == [True, True, False]  # plugged in, charging, then unplugged again
+    assert [d["battery_pct"] for d in parked] == [60, 90, 100]  # ... a small battery fills fast
+    assert all("fuel_level_pct" not in d for d in parked) and parked[0]["charge_power_kw"] == simulator.PLUG_KW  # the tank is not charged
+    drives = [data for phase, data in run if phase == "drive"]
+    assert (
+        len(drives) == 8 and drives[-1]["battery_pct"] < 100 and any("consumption_kwh_100km" in d for d in drives)
+    )  # it ran on the battery
+    battery = 100.0
+    for d in drives:  # a full battery lasts the drive: the engine does not run, the tank stays
+        assert d["fuel_level_pct"] == tank and "consumption_l_100km" not in d and d["battery_pct"] <= battery
+        assert (
+            abs(d["electric_range_km"] - d["battery_pct"] * 14.1 / simulator.KWH_PER_100KM) <= 1 and d["range_km"] >= d["electric_range_km"]
+        )
+        battery = d["battery_pct"]
+    # a battery that is nearly used up (but not low enough to plug in): the engine takes over below the floor, and both levels are reported
+    with db.tx() as conn:
+        conn.execute("UPDATE live SET value = '41' WHERE vehicle_id = ? AND key = 'battery_pct'", (vid,))
+    drives = [data for phase, data in _play(client, vid, h, scn, random.Random(2), cycle) if phase == "drive"]
+    assert all(d["battery_pct"] >= simulator.FLOOR_PCT for d in drives) and drives[-1]["battery_pct"] == simulator.FLOOR_PCT
+    on_engine = [d for d in drives if d["fuel_level_pct"] < tank - 1e-9]
+    assert on_engine and all(d["battery_pct"] == simulator.FLOOR_PCT and "consumption_l_100km" in d for d in on_engine)
+    assert (
+        _live(vid, "battery_pct") == simulator.FLOOR_PCT
+    )  # (the car keeps its tank as a whole number: a short stretch on the engine is not seen there)
+    # empty (parked, low): it plugs in again, the second time round too
+    again = [data for phase, data in _play(client, vid, h, scn, random.Random(3), cycle) if phase == "parked"]
+    assert [d["plugged"] for d in again] == [True, True, False] and again[-1]["battery_pct"] == 95  # 5 -> 35 -> 65 -> 95
+    page = client.get(f"/v/{vid}/e/fuel?kind=second").text  # the charging tab of the fuel page
+    assert client.get(f"/v/{vid}").status_code == 200 and "kind=second" in page
+
+
+def test_a_range_extender_is_played_like_a_car_with_two_energies(client):
+    vid = demo_car(client, phev=True)
+    simulator._state.pop(vid, None)
+    with db.tx() as conn:
+        token = connectors.create_token(conn, "Demo connector", vid)
+        conn.execute("UPDATE vehicles SET fuel_type = 'electric', fuel2_type = 'petrol' WHERE id = ?", (vid,))
+    scn = simulator.clean_scenario(SCENARIO)
+    run = _play(client, vid, {"Authorization": f"Bearer {token}"}, scn, random.Random(1), sum(n for _, n in scn["cycle"]))
+    drive = [data for phase, data in run if phase == "drive"][-1]
+    assert {"battery_pct", "fuel_level_pct", "electric_range_km"} <= set(drive)  # the battery and the petrol each on their own
+
+
 def test_just_have_a_look_asks_first_then_loads_car_and_plugin_from_the_standard_source(client, standard_source):
     assert "/vehicles/demo" in client.get("/vehicles/new").text
     ask = client.post("/vehicles/demo", data={"kind": "combustion"})
@@ -141,6 +233,34 @@ def test_just_have_a_look_asks_first_then_loads_car_and_plugin_from_the_standard
         conn.execute("UPDATE vehicle_addons SET source_id = NULL WHERE id = ?", (item["id"],))
         assert simulator.playing(conn) == []  # not from a source: not played
         conn.execute("UPDATE vehicle_addons SET source_id = ? WHERE id = ?", (item["source_id"], item["id"]))
+
+
+def test_just_have_a_look_loads_the_plug_in_hybrid_from_the_app_when_the_source_lists_only_two_cars(client, standard_source, monkeypatch):
+    """The source on the internet may not have a demo car that this version of the app brings: the app's own copy of the backup is loaded, the plugin
+    that plays it still comes from the source."""
+    monkeypatch.setattr(sources, "BUNDLE", Path(sources.__file__).parent / "stdsource")  # (the tests normally read only what they fake)
+    ask = client.post("/vehicles/demo", data={"kind": "hybrid"})
+    assert ask.status_code == 200 and 'name="kind" value="hybrid"' in ask.text  # the question carries the choice on
+    res = client.post("/vehicles/demo/load", data={"kind": "hybrid"}, follow_redirects=False)
+    assert res.status_code == 303 and "/v/demo-hybrid" in res.headers["location"]
+    with db.tx() as conn:
+        vid = conn.execute("SELECT id FROM vehicles").fetchone()["id"]
+        car = conn.execute("SELECT name, fuel_type, fuel2_type FROM vehicles WHERE id = ?", (vid,)).fetchone()
+        assert tuple(car) == ("Demo Hybrid", "petrol", "electric")
+        item = addons.list_for(conn, vid)[0]
+        assert item["addon_id"] == "demo-connector" and item["source_id"] and item["active"] == 1 and simulator.is_playable(item)
+        assert [p[0] for p in simulator.playing(conn)] == [vid] and simulator.energies(conn, vid)[1] is True
+    page = client.get(f"/v/{vid}/e/fuel").text
+    assert "kind=second" in page  # the fuel page of a car with two energies has its two tabs
+
+
+def test_a_demo_car_that_neither_the_source_nor_the_app_has_is_not_loaded(client, standard_source):
+    res = client.post(
+        "/vehicles/demo/load", data={"kind": "hybrid"}, follow_redirects=False
+    )  # (the tests have no copy of the app unless they ask)
+    assert "m=err.demo_missing" in res.headers["location"]
+    with db.tx() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM vehicles").fetchone()[0] == 0
 
 
 def test_start_stop_on_the_plugin_card_parks_the_car(client, standard_source):

@@ -118,7 +118,7 @@ def test_a_body_that_grows_past_its_ceiling_is_cut_off_with_or_without_a_content
         assert conn.execute("SELECT COUNT(*) FROM vehicles").fetchone()[0] == 0  # nothing was made of it
 
 
-@pytest.mark.parametrize("path", ["/v/{vid}/fuel/scan", "/v/{vid}/odometer/scan", "/registration/scan"])
+@pytest.mark.parametrize("path", ["/v/{vid}/fuel/scan", "/v/{vid}/odometer/scan", "/odometer/scan", "/registration/scan"])
 def test_a_scan_photo_is_counted_while_it_arrives_not_by_its_content_length(client, monkeypatch, path):
     """The three scans used to look at the Content-Length header; a streamed photo has none, and the whole body was read first."""
     from carassistant import registration

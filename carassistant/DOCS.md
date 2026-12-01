@@ -8,7 +8,7 @@
 
 ## First steps
 1. Open **Car Assistant** in the Home Assistant sidebar. Nothing has to be set up for that.
-2. Add your first car (or tap **Demo car** to look around with made-up data; delete it any time).
+2. Add your first car (or pick a demo car - **Combustion**, **Electric** or **Hybrid** - to look around with made-up data; delete it any time).
 3. Follow the *Get started* list on Home: odometer, first fill-up, a service entry, connect the car.
 
 More cars: *Settings → Vehicles → Add vehicle*; a **Switch vehicle** menu then appears at the top.

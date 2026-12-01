@@ -91,7 +91,7 @@ Ein Plugin, das **aus einer Quelle** installiert ist, darf in seiner `plugin.jso
 }
 ```
 
-Mindestens zwei `places`; alles ist begrenzt, unbekannte Schlüssel werden verworfen. Siehe den *Demo connector* in der [Quellen-Repo](https://github.com/Matze89x/ha-car-assistant-sources).
+Mindestens zwei `places`; alles ist begrenzt, unbekannte Schlüssel werden verworfen. Der Spieler richtet sich nach dem Auto, das er spielt: Ein Verbrenner leert seinen Tank, ein Elektroauto seinen Akku (und steckt sich an, wenn er niedrig ist); ein Auto mit **zwei Energien** – ein Plug-in-Hybrid, ein Range Extender – fährt zuerst mit dem Akku, lässt den Motor übernehmen, wenn der Akku leer ist, steckt sich an, wenn er niedrig ist, und meldet Tank und Akku jeweils für sich (`fuel_level_pct`, `battery_pct`, `electric_range_km`, den Verbrauch jeder Energie). Die `electric`-Werte sind für ein Auto mit großem Akku gemacht; ein kleiner Akku füllt und leert sich in Prozent schneller. Siehe den *Demo connector* in der [Quellen-Repo](https://github.com/Matze89x/ha-car-assistant-sources).
 
 ## Dateien eines Pakets (Downloads ohne Dienst)
 Ein Paket darf geprüfte **Binärdateien** mitbringen, die die App selbst ausliefert - zum Beispiel das Programm für das Gerät im Auto oder ein fertiges Datenpaket. Dafür muss kein Dienst laufen. Das Paket bleibt lesbar; die Binärdateien sind nur Material zum Herunterladen und werden **nie ausgeführt**. Lade nur aus Quellen, denen du vertraust.

@@ -31,6 +31,12 @@ CLOSURES = {
     "windows": ["front_left", "front_right", "rear_left", "rear_right"],
 }
 _state: dict[int, dict] = {}
+REFERENCE_KWH = (
+    64.0  # the scenario's electric rates are made for a car of about this battery; a smaller battery fills and empties faster in percent
+)
+FLOOR_PCT = 5.0  # a car with two energies drives on the battery down to here, then its engine takes over
+KWH_PER_100KM = 20.0  # ... what it needs on the battery (mixed driving)
+PLUG_KW = 3.7  # ... and the plug it charges at (the charger on board of a plug-in hybrid)
 
 
 def _num(value, low: float, high: float, default: float) -> float:
@@ -82,6 +88,17 @@ def clean_scenario(raw) -> dict | None:
     }
 
 
+def energies(conn: sqlite3.Connection, vid: int) -> tuple[bool, bool, float]:
+    """(an electric car, a car with an electric AND a fuel energy, the kWh of its battery).
+
+    A car with TWO energies - a plug-in hybrid, a range extender - is played with its tank and its battery on their own: the battery is used first, the
+    engine takes over below ``FLOOR_PCT``, and the battery is charged at a plug when it is low. An electric car has one level (the battery)."""
+    car = conn.execute("SELECT fuel_type, fuel2_type, battery_kwh FROM vehicles WHERE id = ?", (vid,)).fetchone()
+    first, second = ((car["fuel_type"] or ""), (car["fuel2_type"] or "")) if car else ("", "")
+    both = bool(first and second and first != second and "electric" in (first, second))
+    return first == "electric" and not both, both, float((car["battery_kwh"] if car else 0) or 14)
+
+
 def _live(conn: sqlite3.Connection, vid: int, key: str) -> str | None:
     row = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = ?", (vid, key)).fetchone()
     return row["value"] if row else None
@@ -96,28 +113,36 @@ def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | Non
     phase, length = cycle[st["i"]]
     n = st["n"]
     places = [(p["name"], p["lat"], p["lon"]) for p in scn["places"]]
-    ev = (conn.execute("SELECT fuel_type FROM vehicles WHERE id = ?", (vid,)).fetchone() or {"fuel_type": ""})["fuel_type"] == "electric"
+    ev, duo, kwh = energies(conn, vid)
     rates = scn["electric"] if ev else scn["fuel"]
     per_km, per_pct = rates["pct_per_km"], rates["km_per_pct"]
-    level = float(_live(conn, vid, "fuel_level") or 60)
+    level = float(_live(conn, vid, "fuel_level") or 60)  # the one level of the car - of a car with two energies: its tank
+    charge = float(_live(conn, vid, "battery_pct") or 60)  # (a car with two energies) its battery
+    ev_per_km = KWH_PER_100KM / kwh  # % of the battery one km takes (a car with two energies)
+    ev_range = charge * kwh / KWH_PER_100KM  # km on the battery alone
     pos = (_live(conn, vid, "position") or f"{places[0][1]},{places[0][2]}").split(",")
     lat, lon = float(pos[0]), float(pos[1])
     km = summary.current_odometer(conn, vid) or 0
     data: dict = {}
-    if phase == "parked" and ev and (st.get("charging") or (n == 0 and level < scn["electric"]["charge_below_pct"])):
+    battery = charge if duo else level  # where the battery stands: an electric car has one level, a car with two energies its battery
+    if phase == "parked" and (ev or duo) and (st.get("charging") or (n == 0 and battery < scn["electric"]["charge_below_pct"])):
         st["charging"] = True  # plugged, charging, power, minutes left, unplugged
-        new = min(scn["electric"]["charge_limit_pct"], level + scn["electric"]["charge_step_pct"])
+        limit = 100.0 if duo else scn["electric"]["charge_limit_pct"]
+        step_pct = min(30.0, scn["electric"]["charge_step_pct"] * (REFERENCE_KWH / kwh if duo else 1))
+        new = min(limit, battery + step_pct)
         done = n >= length - 1
         data.update(
             plugged=not done,
             charging=not done,
-            charge_power_kw=0 if done else scn["electric"]["charge_kw"],
-            charge_limit_pct=scn["electric"]["charge_limit_pct"],
+            charge_power_kw=0 if done else (min(PLUG_KW, scn["electric"]["charge_kw"]) if duo else scn["electric"]["charge_kw"]),
+            charge_limit_pct=limit,
             charge_minutes_left=0 if done else (length - 1 - n) * 20,
-            fuel_level_pct=new,
             battery_pct=new,
-            range_km=new * per_pct,
         )
+        if duo:  # the tank is not touched; the range is the tank's and the battery's
+            data.update(electric_range_km=round(new * kwh / KWH_PER_100KM), range_km=round(level * per_pct + new * kwh / KWH_PER_100KM))
+        else:
+            data.update(fuel_level_pct=new, range_km=new * per_pct)
         if done:
             st["charging"] = False
     elif phase == "parked":
@@ -149,23 +174,34 @@ def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | Non
         lo = r["a"][2] + (r["b"][2] - r["a"][2]) * f
         moved = trips.haversine_km(lat, lon, la, lo) * scn["timelapse"]
         r["odo"] += moved
-        level = max(1.0, level - moved * per_km)
-        data.update(position={"lat": la, "lon": lo}, odometer_km=round(r["odo"]), fuel_level_pct=level, range_km=level * per_pct)
-        if ev:
-            data["battery_pct"] = level
+        consumption: dict = {}
+        if duo:  # the battery first, the engine when it is down to the floor - both levels are reported, each on its own
+            used = min(max(0.0, charge - FLOOR_PCT), moved * ev_per_km)
+            charge -= used
+            engine_km = max(0.0, moved - used / ev_per_km)
+            level = max(1.0, level - engine_km * per_km)
+            ev_range = charge * kwh / KWH_PER_100KM
+            if used > 0:
+                consumption["consumption_kwh_100km"] = round(rnd.uniform(14.5, 19.5), 1)
+            if engine_km > 0.05:
+                consumption["consumption_l_100km"] = round(rnd.uniform(5.2, 6.8), 1)
+            data.update(battery_pct=charge, electric_range_km=round(ev_range), range_km=round(level * per_pct + ev_range))
+        else:
+            level = max(1.0, level - moved * per_km)
+            data["range_km"] = level * per_pct
+            if ev:
+                data["battery_pct"] = level
+        data.update(position={"lat": la, "lon": lo}, odometer_km=round(r["odo"]), fuel_level_pct=level)
         data.update(speed_kmh=round(rnd.uniform(35, 115)), outside_temp_c=round(8 + rnd.uniform(-0.6, 0.6), 1))
-        data.update(
-            coolant_temp_c=min(92, 55 + n * 6),
-            oil_temp_c=min(98, 50 + n * 6),
-            cabin_temp_c=min(21, 14 + n),
-            consumption_l_100km=round(rnd.uniform(14.5, 19.5), 1) if ev else round(rnd.uniform(5.2, 6.8), 1),
-        )
+        if not duo:
+            consumption["consumption_l_100km"] = round(rnd.uniform(14.5, 19.5), 1) if ev else round(rnd.uniform(5.2, 6.8), 1)
+        data.update(coolant_temp_c=min(92, 55 + n * 6), oil_temp_c=min(98, 50 + n * 6), cabin_temp_c=min(21, 14 + n), **consumption)
     elif phase == "stop":
         data.update(ignition=False, doors={"front_left": True}, speed_kmh=0, battery_12v_v=12.6, climate_on=False, parking_brake=True)
         data["lights"] = {"low_beam": False}
         st.pop("route", None)
         if level < 15 and not ev:  # "refuelled": the car simply reports a full tank again
-            data["fuel_level_pct"], data["range_km"] = 90, 90 * per_pct
+            data["fuel_level_pct"], data["range_km"] = 90, round(90 * per_pct + (ev_range if duo else 0))
     elif phase == "leave":
         data.update(doors={"front_left": False}, locked=True, parking_brake=True)
     if phase == "drive" and n == 2 and not st.get("warn") and scn["warnings"]:  # the car reports a fault

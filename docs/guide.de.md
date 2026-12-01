@@ -29,6 +29,8 @@ Die zwei Dinge, die du am häufigsten einträgst, brauchen **kein Plugin und kei
 2. Zahl tippen und auf den Pfeil drücken - **oder** auf den Kamera-Knopf tippen: Foto vom Tacho machen (der *untere* Teil genügt, dort sitzen Kilometerstand und Tageszähler) oder ein Foto vom Handy wählen.
 3. Der Server liest das Foto, trägt die Zahl ein und sagt *Aus dem Foto gelesen - bitte prüfe die Zahl, bevor du speicherst*. Die Zahl wird mit dem letzten Stand verglichen: Eine Warnung erscheint, wenn sie niedriger oder weit höher ist. Gespeichert wird erst mit dem Pfeil.
 
+Dieselbe Kamera sitzt im Feld *Kilometerstand* des Formulars, das ein Auto anlegt (und in Schritt 3 der Einführung): Das Foto füllt das Feld, das markiert bleibt, bis du darüber tippst. Ein neues Auto hat noch keinen letzten Stand, mit dem sich die Zahl vergleichen ließe - prüfe sie, bevor du auf *Fahrzeug anlegen* drückst.
+
 Das Lesen schaut zuerst auf die untere Hälfte des Fotos und vertraut einer Zahl, die direkt vor *km* (oder *mi*) steht; ein Tageszähler wie *24,5 km* (er hat eine Nachkommastelle) und die Zahlen der Anzeigen (0 ... 260) werden nicht für den Kilometerstand gehalten. Ein Foto nur vom kleinen Display geht ebenso. Tipps: das Display im Bild, keine Spiegelungen, die Einheit sichtbar. Solange ein Plugin den Kilometerstand meldet, steht das Feld fest - es gibt nichts zu tippen.
 
 ![Der Kilometerstand umgedreht: ein Foto vom Tacho wurde gelesen](screenshots/de/odometer-photo.png)

@@ -704,15 +704,16 @@ main:has(input[name="fuel_type"][data-n2="4"]:checked) .vf-fuel2 .fuel-pick { gr
 .lang-welcome h2 { margin: 6px 0 6px; font-size: 24px; text-align: center; justify-content: center; }
 .lang-welcome p { margin: 0; text-align: center; color: var(--muted); line-height: 1.5; }
 .lang-card .lang-welcome h2, .lang-card .lang-welcome p { text-align: center; }
-.vf-demo { display: flex; align-items: center; gap: 12px; margin: 0 0 var(--sp-col); padding: 12px 14px; }
-.vf-demo > div { flex: 1; min-width: 0; }
-.vf-demo b { font-size: 14px; }
-.vf-demo p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; }
-.vf-demo button { flex-shrink: 0; }
-@media (max-width: 520px) {
-  .vf-demo { flex-wrap: wrap; }
-  .vf-demo button { width: 100%; }
-}
+.vf-demo { margin: 0 0 var(--sp-col); padding: 12px 14px 14px; }
+.vf-demo-head { display: flex; align-items: center; gap: 12px; }
+.vf-demo-head > div { flex: 1; min-width: 0; }
+.vf-demo-head b { font-size: 14px; }
+.vf-demo-head p { margin: 2px 0 0; font-size: 13px; line-height: 1.4; }
+.vf-demo-pick { margin-top: 12px; }  /* the three kinds of demo car: the tiles of the choices, but each one sends the form at once */
+button.sp { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: var(--r-m); background: none; box-shadow: none; color: inherit; }  /* a tile that is a button: without the chrome of a button */
+button.sp:hover, button.sp:active { background: none; border-color: transparent; box-shadow: none; }
+button.sp:focus-visible { outline: none; }
+button.sp:focus-visible span { outline: 2px solid var(--strong); outline-offset: 2px; }
 .vform input[type="date"], .vform input[type="file"] { min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; }
 
 /* Lists on phones: every row becomes a small card (label above value) instead of a table that runs off the screen. */
@@ -803,13 +804,6 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 .range-block.st-soon .bar-fill { background: linear-gradient(90deg, rgba(var(--soon-rgb), .7), var(--soon)); }
 .range-block.st-overdue .range-pct, .range-block.st-overdue .range-pct .ico { color: var(--overdue); }
 .range-block.st-overdue .bar-fill { background: linear-gradient(90deg, rgba(var(--overdue-rgb), .7), var(--overdue)); }
-.vf-demo-btns { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
-.vf-demo > .vf-demo-btns { flex: 0 0 auto; }  /* (the rule for the text column above would stretch it, too) */
-.vf-demo-btns button { display: inline-flex; align-items: center; gap: 6px; }
-@media (max-width: 520px) {
-  .vf-demo > .vf-demo-btns { flex: 1 1 100%; width: 100%; flex-wrap: nowrap; gap: 6px; }
-  .vf-demo-btns button { width: auto; flex: 1; justify-content: center; min-width: 0; padding-inline: 10px; gap: 4px; }  /* both buttons side by side, each half of the row, with room for the longest word (Demo-E-Auto) */
-}
 
 /* the logo in the sidebar: the car itself is the original picture, cut free (logo-car.png: same pixels, same place, transparent background);
    the frame around it is rebuilt here - a thin rim that follows the theme (accent -> ok), as big and as round as a navigation item.
@@ -3219,6 +3213,10 @@ html.is-app .ph-s[data-car] { display: none; }
 .fld-act:hover, .fld-act:focus-visible { color: var(--strong); border-color: var(--glass-b); background: rgba(var(--fg-rgb), .08); outline: none; }  /* only the surface gets lighter: the general button:hover also lightens the border, which would make the line brighter than the contour of the field */
 .fld-act:active { transform: none; background: rgba(var(--fg-rgb), .12); }  /* no press-shrink inside a field */
 .fld-act.copied { color: var(--ok); }
+.fld:has(> .scan-hit) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }  /* what a photo filled in: the frame of the field says so, until it is typed over */
+.vf-odo .scan-note { margin: 6px 2px 0; }
+.vf-odo .scan-note.ok { color: var(--ok); }
+.vf-odo .scan-note.warn { color: var(--warn, #f59e0b); }
 .mk-field > .fld { grid-column: 1 / -1; }
 .wa-list { display: grid; gap: 4px; margin-top: 10px; }
 .mcp-key { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-m); background: var(--glass2); border: 1px solid var(--glass-b); margin-bottom: 8px; }

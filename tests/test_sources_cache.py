@@ -209,6 +209,12 @@ def test_the_standard_source_works_without_any_connection(client, bundled):
         manifest = sources.fetch_manifest(conn, _default(), "integration", "coding")  # a package page, an install
         assert manifest["id"] == "coding" and manifest["pages"]
         assert sources.fetch_vehicle(conn, _default(), "demo-electric")[:2] == b"PK"  # the demo car
+        demos = {pid for kind, pid in offered if kind == "vehicle"}
+        assert (
+            demos == {"demo-diesel", "demo-electric", "demo-hybrid"} == set(sources.DEMO_IDS)
+        )  # three: combustion, electric, plug-in hybrid
+        assert sources.available_vehicles(conn) == []  # ... and none of them is a car of the list: "Just have a look" is their one entry
+        assert sources.bundled_vehicle("demo-hybrid")[:2] == b"PK" and sources.bundled_vehicle("not-a-demo-car") is None
         shown = {r["id"]: r for r in sources.listing(conn, "integration")}[_default()]
         assert shown["bundled"] is True and shown["checked_at"] is None and shown["n_packages"] >= 2
     assert bundled.seen == []  # not one request

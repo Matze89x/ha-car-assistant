@@ -138,13 +138,13 @@ def test_the_electric_demo_car_has_a_history_of_charging_sessions_and_a_glass_ro
 
 
 def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_files(client):
-    """The two backups that the app brings (stdsource/vehicles) are the demo cars with everything in them: papers, manual, photos, fixed costs, history."""
+    """The three backups that the app brings (stdsource/vehicles) are the demo cars with everything in them: papers, manual, photos, fixed costs, history."""
     from pathlib import Path
 
     from carassistant import config, sources, vehiclebackup
 
     folder = Path(sources.__file__).parent / "stdsource" / "vehicles"
-    for name, electric in (("demo-diesel.zip", False), ("demo-electric.zip", True)):
+    for name, charges in (("demo-diesel.zip", False), ("demo-electric.zip", True), ("demo-hybrid.zip", True)):
         with db.tx() as conn:
             vid = vehiclebackup.restore(conn, (folder / name).read_bytes())
 
@@ -153,7 +153,9 @@ def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_fi
 
             assert count("documents") == 8 and count("fixed_costs") == 7 and count("vehicle_media") == 3 and count("trips") >= 30
             assert count("vehicle_events") > 50 and count("trip_summaries") >= 12  # (the lines of a plugin log are not part of a backup)
-            assert count("manual_pages") >= 5 and (count("charge_sessions") >= 15) == electric
+            assert count("manual_pages") >= 5 and (count("charge_sessions") >= 15) == charges
+            energies = tuple(conn.execute("SELECT fuel_type, fuel2_type FROM vehicles WHERE id = ?", (vid,)).fetchone())
+            assert (energies == ("petrol", "electric")) == (name == "demo-hybrid.zip")  # the plug-in hybrid: petrol AND electricity
             docs = [r["id"] for r in conn.execute("SELECT id FROM documents WHERE vehicle_id = ?", (vid,))]
             media_files = [r["file"] for r in conn.execute("SELECT file FROM vehicle_media WHERE vehicle_id = ?", (vid,))]
         assert all((config.files_dir() / str(vid) / f"{d}.pdf").is_file() for d in docs)  # the papers came with their files

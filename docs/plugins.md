@@ -91,7 +91,7 @@ A plugin that is installed **from a source** may carry a `simulation` object in 
 }
 ```
 
-At least two `places`; everything is bounded and unknown keys are dropped. See the *Demo connector* in the [sources repository](https://github.com/Matze89x/ha-car-assistant-sources).
+At least two `places`; everything is bounded and unknown keys are dropped. The player adapts to the car it plays: a combustion car drains its tank, an electric car its battery (and plugs in when it is low); a car with **two energies** - a plug-in hybrid, a range extender - drives on the battery first, lets the engine take over when the battery is down and plugs in when it is low, and reports the tank and the battery each on its own (`fuel_level_pct`, `battery_pct`, `electric_range_km`, the consumption of each). The `electric` rates are made for a car with a big battery; a small battery fills and empties faster in percent. See the *Demo connector* in the [sources repository](https://github.com/Matze89x/ha-car-assistant-sources).
 
 ## Files of a package (downloads without a service)
 A package may bring checked **binary files** that the app hands out itself - for example the program for the device in the car or a ready data package. No service has to run. The package stays readable; the binaries are only material to download and are **never executed**. Download only from sources you trust.

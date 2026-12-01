@@ -897,6 +897,7 @@ def vehicle_form_page(request: Request, vehicle: sqlite3.Row | None, form: dict 
         source_vehicles=_source_vehicles()[0],
         demo_offered=_source_vehicles()[1],
         reg_scan_on=receipt_available(),  # a photo of the registration certificate fills in the empty fields (needs text recognition on the server)
+        odo_scan_on=receipt_available(),  # ... and a photo of the odometer fills in the reading of a new car (the same text recognition)
         has_inspection=has_inspection,
     )
 

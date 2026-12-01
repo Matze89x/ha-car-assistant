@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, steps, form_bar, step_nav, switch_row with context %}
-{% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/vform_energy.js?v={{ asset_v }}" defer></script>{% if google_help %}<script src="{{ base }}/static/lookup.js?v={{ asset_v }}" defer></script>{% endif %}{% if reg_scan_on and vehicle %}<script src="{{ base }}/static/registration.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/vform_energy.js?v={{ asset_v }}" defer></script>{% if google_help %}<script src="{{ base }}/static/lookup.js?v={{ asset_v }}" defer></script>{% endif %}{% if reg_scan_on and vehicle %}<script src="{{ base }}/static/registration.js?v={{ asset_v }}" defer></script>{% endif %}{% if odo_scan_on and not vehicle %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% macro fgroup(ic, chip, title, hint='', open=False, key='') %}
 <details class="card fgroup" {{ 'open' if open or (key and open_group == key) }}>
@@ -21,9 +21,15 @@
   <div><h2>{{ _('vf.hero_title') }}</h2><p>{{ _('vf.hero_text') }}</p></div>
 </section>
 {% if demo_offered %}<form method="post" action="{{ base }}/vehicles/demo" class="card vf-demo">
-  <span class="mi-ic c3">{{ icon('flask', 17) }}</span>
-  <div><b>{{ _('vf.demo_title') }}</b><p class="muted">{{ _('vf.demo_text') }}</p></div>
-  <div class="vf-demo-btns"><button type="submit" name="kind" value="combustion" class="small">{{ icon('gas-station', 15) }} {{ _('vf.demo_btn') }}</button><button type="submit" name="kind" value="electric" class="small">{{ icon('plug', 15) }} {{ _('vf.demo_btn_ev') }}</button></div>
+  <div class="vf-demo-head">
+    <span class="mi-ic c3">{{ icon('flask', 17) }}</span>
+    <div><b>{{ _('vf.demo_title') }}</b><p class="muted">{{ _('vf.demo_text') }}</p></div>
+  </div>
+  <div class="season-pick vf-demo-pick" role="group" aria-label="{{ _('vf.demo_title') }}">
+    <button type="submit" name="kind" value="combustion" class="sp"><span>{{ icon(energy_icon('petrol'), 22) }}<b>{{ _('vf.demo_btn') }}</b></span></button>
+    <button type="submit" name="kind" value="electric" class="sp"><span>{{ icon(energy_icon('electric'), 22) }}<b>{{ _('vf.demo_btn_ev') }}</b></span></button>
+    <button type="submit" name="kind" value="hybrid" class="sp"><span>{{ icon(energy_icon('electric', 'second'), 22) }}<b>{{ _('vf.demo_btn_phev') }}</b></span></button>
+  </div>
 </form>{% endif %}
 {% if source_vehicles %}
 <section class="card" id="vsource">
@@ -101,7 +107,11 @@
       <small class="muted">{{ _('fuel2.hint') }}</small>
     </div>
     {% if not editing %}<div class="grid">
-      <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<input form="vform" name="odometer" inputmode="numeric" class="mono" placeholder="85000" value="{{ form.get('odometer') or '' }}"></label>
+      <div class="vf-odo wide"{% if odo_scan_on %} data-scan="{{ base }}/odometer/scan" data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t-none="{{ _('odo.scan_none') }}" data-t-err="{{ _('odo.scan_err') }}" data-t-odd="{{ _('odo.scan_odd') }}"{% endif %}>
+        <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<span class="fld mono"><input form="vform" name="odometer" inputmode="numeric" placeholder="85000" value="{{ form.get('odometer') or '' }}" autocomplete="off">{% if odo_scan_on %}<button type="button" class="fld-act" data-scan-btn aria-label="{{ _('odo.photo') }}" title="{{ _('odo.photo') }}">{{ icon('camera', 18) }}</button>{% endif %}</span></label>
+        {% if odo_scan_on %}<input form="vform" type="file" accept="image/*" data-scan-file hidden>
+        <p class="hint scan-note" data-scan-note role="status" hidden></p>{% endif %}
+      </div>
     </div>{% endif %}
   </section>
 

@@ -13,7 +13,7 @@ from . import addons, db, events, sources, vehiclebackup
 from .connectors_web import _may_manage
 from .web import app, form_dict, go, render
 
-DEMOS = {"combustion": "demo-diesel", "electric": "demo-electric"}
+DEMOS = {"combustion": "demo-diesel", "electric": "demo-electric", "hybrid": "demo-hybrid"}
 
 
 @app.post("/vehicles/demo")
@@ -44,9 +44,11 @@ async def vehicle_demo_load(request: Request):
         if error:
             return go(request, "/vehicles/new", error)
         with db.tx() as conn:
-            if sources.package(conn, sid, "vehicle", pkg) is None:
-                return go(request, "/vehicles/new", "err.demo_missing")
-            raw = sources.fetch_vehicle(conn, sid, pkg)
+            # the car from the source; a demo car this version of the app brings that the source does not list (yet) comes from the app itself
+            listed = sources.package(conn, sid, "vehicle", pkg) is not None
+            raw = sources.fetch_vehicle(conn, sid, pkg) if listed else sources.bundled_vehicle(pkg)
+        if raw is None:
+            return go(request, "/vehicles/new", "err.demo_missing")
         # the car (an existing one with this identity is simply opened), then its plugin from the source, switched on
         with db.tx() as conn:
             data, zf = vehiclebackup.read(raw)

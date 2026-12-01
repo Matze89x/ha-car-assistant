@@ -48,7 +48,11 @@ BUNDLE = Path(__file__).parent / "stdsource"  # the standard source as it was wh
 CACHE_SECONDS = (
     600  # a file read a moment ago is not asked for again; *Update list* always asks (an unchanged file is answered "not modified")
 )
-DEMO_IDS = ("demo-diesel", "demo-electric")  # the demo cars of the standard source: offered by "Just have a look", not in the list of cars
+DEMO_IDS = (
+    "demo-diesel",
+    "demo-electric",
+    "demo-hybrid",
+)  # the demo cars of the standard source: offered by "Just have a look", not in the list of cars
 GITHUB = re.compile(r"^https://github\.com/([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9._-]{1,100})$")
 
 
@@ -640,7 +644,7 @@ def available_vehicles(conn: sqlite3.Connection) -> list[sqlite3.Row]:
     """Cars that sources offer for restoring - without the demo cars of the standard source (they have their own 'Just have a look')."""
     return conn.execute(
         "SELECT p.*, s.name AS source_name FROM source_packages p JOIN sources s ON s.id = p.source_id "
-        "WHERE p.kind = 'vehicle' AND NOT (s.url = ? AND p.pkg_id IN (?, ?)) ORDER BY p.name COLLATE NOCASE",
+        f"WHERE p.kind = 'vehicle' AND NOT (s.url = ? AND p.pkg_id IN ({', '.join('?' * len(DEMO_IDS))})) ORDER BY p.name COLLATE NOCASE",
         (DEFAULT_URL, *DEMO_IDS),
     ).fetchall()
 
@@ -651,6 +655,17 @@ def demo_offered(conn: sqlite3.Connection) -> bool:
         conn.execute("SELECT 1 FROM sources WHERE url = ? AND (for_integration = 1 OR for_plugin = 1)", (DEFAULT_URL,)).fetchone()
         is not None
     )
+
+
+def bundled_vehicle(pkg_id: str) -> bytes | None:
+    """The backup of a DEMO car as it came with this version of the app (``stdsource/vehicles/<id>.zip``), or None.
+
+    "Just have a look" reads the standard source on the internet; a demo car this version of the app brings that the source does not list (yet) is loaded
+    from the app itself - the same file, no connection needed for it (the plugin that plays it still comes from the source)."""
+    if pkg_id not in DEMO_IDS:
+        return None
+    file = BUNDLE / "vehicles" / f"{pkg_id}.zip"
+    return file.read_bytes() if file.is_file() else None
 
 
 def fetch_vehicle(conn: sqlite3.Connection, source_id: int, pkg_id: str) -> bytes:

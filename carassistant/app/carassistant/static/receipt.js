@@ -30,10 +30,10 @@
   document.addEventListener('change', function (e) {
     var input = e.target;
     if (!input || !input.matches || !input.matches('[data-scan-file]') || !input.files || !input.files[0]) return;
-    var root = input.closest('[data-scan]'), form = input.closest('form'), file = input.files[0];
+    var root = input.closest('[data-scan]'), form = input.form || input.closest('form'), file = input.files[0]; /* (input.form: the form of a field that lies outside of it - form="...") */
     if (!root || !form) return;
-    var note = (input.parentNode && input.parentNode.querySelector('[data-scan-note]')) || form.querySelector('[data-scan-note]');
-    var buttons = form.querySelectorAll('[data-scan-btn]');
+    var note = (input.parentNode && input.parentNode.querySelector('[data-scan-note]')) || root.querySelector('[data-scan-note]') || form.querySelector('[data-scan-note]');
+    var buttons = Array.prototype.slice.call(form.querySelectorAll('[data-scan-btn]')).concat(Array.prototype.slice.call(root.querySelectorAll('[data-scan-btn]')));
     function t(k) { return root.getAttribute('data-t-' + k) || ''; }
     function busy(on) { buttons.forEach(function (b) { b.disabled = on; }); }
     show(note, t('busy'), 'busy');

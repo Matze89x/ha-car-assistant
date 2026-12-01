@@ -29,6 +29,8 @@ The two things you enter most need **no plugin and no typing marathon**. Both wo
 2. Type the number and press the arrow - **or** tap the camera button: take a photo of the instrument cluster (the *lower* part is enough, where the odometer and the trip counter sit) or pick a photo from your phone.
 3. The server reads the photo, puts the number in the box and says *Read from the photo - please check the number before you save*. The number is compared with the last reading: a warning appears when it is lower or far higher. Nothing is saved until you press the arrow.
 
+The same camera sits inside the *Odometer* field of the form that adds a car (and of step 3 of the introduction): the photo fills the field, which stays marked until you type over it. A new car has no last reading yet, so there is nothing to compare the number with - check it before you press *Add vehicle*.
+
 The reading looks at the lower half of the photo first and trusts a number that stands right before *km* (or *mi*); a trip counter such as *24.5 km* (it has a decimal) and the numbers of the dials (0 ... 260) are not taken for the odometer. A photo of only the little display works as well. Tips: the display in the picture, no reflections, the unit visible. While a plugin reports the odometer the box is fixed - there is nothing to type.
 
 ![The odometer turned over: a photo of the cluster was read](screenshots/en/odometer-photo.png)

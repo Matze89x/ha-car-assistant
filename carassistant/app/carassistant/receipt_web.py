@@ -61,16 +61,10 @@ async def fuel_scan(request: Request, vid: int):
     return JSONResponse(out, headers={"Cache-Control": "no-store"})
 
 
-@app.post("/v/{vid}/odometer/scan")
-async def odometer_scan_route(request: Request, vid: int):
-    """A photo of the odometer in, the number on it out (in the unit the car is shown in). The photo is never stored."""
+async def _read_odometer(request: Request, last: int | None) -> JSONResponse:
+    """The body of the request is the photo; the answer is the number on it, and whether it fits the last reading (if there is one)."""
     if not receipt.available():
         raise HTTPException(501, "text recognition is not installed")
-    with db.tx() as conn:
-        vehicle = vehicle_or_404(conn, vid)
-        last_km = summary.current_odometer(conn, vid)
-    u = units.of(vehicle)
-    last = round(u.d(last_km)) if last_km is not None else None
     data = await read_limited(request, receipt.MAX_BYTES)  # counted while it arrives: a streamed body has no Content-Length
     try:
         result = await asyncio.to_thread(odometer_scan.read, data, last)
@@ -80,3 +74,21 @@ async def odometer_scan_route(request: Request, vid: int):
         {"odometer": str(result["value"]) if result["value"] is not None else "", "plausible": result["plausible"], "last": last},
         headers={"Cache-Control": "no-store"},
     )
+
+
+@app.post("/v/{vid}/odometer/scan")
+async def odometer_scan_route(request: Request, vid: int):
+    """A photo of the odometer in, the number on it out (in the unit the car is shown in). The photo is never stored."""
+    if not receipt.available():
+        raise HTTPException(501, "text recognition is not installed")
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        last_km = summary.current_odometer(conn, vid)
+    u = units.of(vehicle)
+    return await _read_odometer(request, round(u.d(last_km)) if last_km is not None else None)
+
+
+@app.post("/odometer/scan")
+async def odometer_scan_new_car(request: Request):
+    """The same for a car that is not there yet (the form that adds a car): no last reading to compare with, so any number that can be an odometer fits."""
+    return await _read_odometer(request, None)
