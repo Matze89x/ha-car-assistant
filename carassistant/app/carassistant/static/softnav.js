@@ -85,6 +85,8 @@
     ["lang", "dir", "data-theme"].forEach(function (n) { var v = doc.documentElement.getAttribute(n); if (v === null) { root.removeAttribute(n); } else { root.setAttribute(n, v); } });
     var accentNew = doc.getElementById("accent-custom"), accentOld = document.getElementById("accent-custom");
     if (accentNew && accentOld) { accentOld.textContent = accentNew.textContent; }
+    var live = document.getElementById("theme-live");  // the colours a live switch of the design painted (settings): the page that comes brings its own design
+    if (live && live.parentNode) { live.parentNode.removeChild(live); }
     document.title = doc.title;
     syncHead(doc);
     Array.prototype.forEach.call(doc.head.querySelectorAll('meta[name="color-scheme"],meta[name="theme-color"]'), function (m) {

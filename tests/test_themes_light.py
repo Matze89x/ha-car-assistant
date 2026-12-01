@@ -44,3 +44,10 @@ def test_page_changes_use_a_view_transition(env):
 
     css = (Path(carassistant.__file__).parent / "static" / "pc-core.css").read_text()
     assert "@view-transition { navigation: auto; }" in css
+
+
+def test_a_page_change_without_reload_forgets_the_colours_of_a_live_design_switch(client):
+    js = client.get("/static/softnav.js").text
+    assert (
+        'getElementById("theme-live")' in js and "removeChild(live)" in js
+    )  # a light page after a dark one (or the other way round) is not painted by the last switch
