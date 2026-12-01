@@ -2,6 +2,7 @@
 {% with s = stn %}
 <section class="stn-card{{ '' if inline else ' card' }}" id="stations{{ '-body' if inline else '' }}">
   {% set keep = ('&lat=' ~ request.query_params.get('lat', '') ~ '&lon=' ~ request.query_params.get('lon', '')) if s.where == 'me' else '' %}
+  {% set kq = '&kind=second' if view.query else '' %}{# a car with two energies: the search of the open tab stays on that tab #}
   <div class="card-head">
     <span class="mi-ic c6">{{ icon('plug' if s.electric else 'gas-station', 20) }}</span>
     <div class="card-ht"><h2>{{ _('chg.title' if s.electric else 'stn.title') }}</h2><small>{{ ('15 ' ~ units.dist_unit) if s.electric else (s.fuel|upper ~ ' · 15 ' ~ units.dist_unit) }}</small></div>
@@ -11,18 +12,18 @@
       <a href="{{ vurl }}{{ s.link(sort='power')|e }}" class="{{ 'on' if s.sort == 'power' }}">{{ icon('ev-station', 16) }}<span>{{ _('chg.sort_power') }}</span></a>
     </nav>
     {% elif s.searched %}<nav class="seg-tabs sort" aria-label="{{ _('stations.sort') }}">
-      <a href="{{ vurl }}?go=1&amp;sort=price{{ keep|e }}#stations" class="{{ 'on' if s.sort == 'price' }}">{{ icon('cash-multiple', 16) }}<span>{{ _('stations.sort_price') }}</span></a>
-      <a href="{{ vurl }}?go=1&amp;sort=distance{{ keep|e }}#stations" class="{{ 'on' if s.sort == 'distance' }}">{{ icon('map-marker-distance', 16) }}<span>{{ _('stations.sort_distance') }}</span></a>
+      <a href="{{ vurl }}?go=1&amp;sort=price{{ (keep ~ kq)|e }}#stations" class="{{ 'on' if s.sort == 'price' }}">{{ icon('cash-multiple', 16) }}<span>{{ _('stations.sort_price') }}</span></a>
+      <a href="{{ vurl }}?go=1&amp;sort=distance{{ (keep ~ kq)|e }}#stations" class="{{ 'on' if s.sort == 'distance' }}">{{ icon('map-marker-distance', 16) }}<span>{{ _('stations.sort_distance') }}</span></a>
     </nav>{% endif %}
   </div>
   <form method="get" action="{{ vurl }}" id="stform" data-no-car="{{ _('stations.no_car_pos') }}" data-denied="{{ _('stations.geo_denied') }}">
-    <input type="hidden" name="go" value="1">
+    <input type="hidden" name="go" value="1">{% if view.query %}<input type="hidden" name="kind" value="second">{% endif %}
     <input type="hidden" name="sort" value="{{ s.sort }}">{% if s.electric %}<input type="hidden" name="kw" value="{{ s.min_kw or '' }}">{% endif %}
     <input type="hidden" name="lat" id="st-lat" value="{{ request.query_params.get('lat', '') }}">
     <input type="hidden" name="lon" id="st-lon" value="{{ request.query_params.get('lon', '') }}">
     {# nothing chosen yet (no search so far): BOTH tabs stand in a grey tone (.idle); after the choice the chosen one is lit (green) #}
     <nav class="seg-tabs{{ ' idle' if not s.searched }}" aria-label="{{ _('stn.where') }}">
-      <a href="{{ vurl }}{{ s.link(lat='', lon='')|e if s.electric else '?go=1&amp;sort=' ~ s.sort ~ '#stations' }}" id="st-car" class="{{ 'on' if s.searched and s.where == 'car' }}{{ '' if s.car_pos else ' off' }}">{{ icon('car', 18) }}<span>{{ v.name }}</span></a>
+      <a href="{{ vurl }}{{ s.link(lat='', lon='')|e if s.electric else '?go=1&amp;sort=' ~ s.sort ~ (kq|e) ~ '#stations' }}" id="st-car" class="{{ 'on' if s.searched and s.where == 'car' }}{{ '' if s.car_pos else ' off' }}">{{ icon('car', 18) }}<span>{{ v.name }}</span></a>
       <a href="#stations" id="st-me" class="{{ 'on' if s.searched and s.where == 'me' }}">{{ icon('pin', 18) }}<span>{{ _('stn.me') }}</span></a>
     </nav>
   </form>

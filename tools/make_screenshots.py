@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "carassistant" / "app"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 CHROME = os.environ.get("CHROME") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-DIESEL, EV = "demo-diesel", "demo-electric"
+DIESEL, EV, PHEV = "demo-diesel", "demo-electric", "demo-hybrid"  # (the plug-in hybrid exists only where seed() is asked for it: the design checks do)
 INVOICE_OPEN, INVOICE_BOOKED = (
     9,
     10,

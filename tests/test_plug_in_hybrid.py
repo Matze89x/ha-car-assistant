@@ -86,7 +86,9 @@ def test_the_demo_hybrid_has_both_energies_and_the_start_page_shows_tank_and_bat
     assert "48 % Fuel level" in home  # the tank
     assert "72 % battery" in home and "10.2 kWh" in home  # the second tank, under the first
     fuel = client.get(f"/v/{slug(vid)}/e/fuel").text
-    assert "<dt>Charges</dt>" in fuel and "Electricity (plug)" in fuel  # the second energy has its own card and its own words
+    assert "<dt>Fill-ups</dt>" in fuel and "<dt>Charges</dt>" not in fuel  # the first tab is the petrol ...
+    charge = client.get(f"/v/{slug(vid)}/e/fuel?kind=second").text
+    assert "<dt>Charges</dt>" in charge and "Electricity (plug)" in charge  # ... the second tab the electricity, with its own card and its own words
     form = client.get(f"/v/{slug(vid)}/edit?mode=form").text
     assert 'name="fuel2_type" value="electric" checked' in form
 

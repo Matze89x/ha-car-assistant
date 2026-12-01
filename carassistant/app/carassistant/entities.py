@@ -247,6 +247,17 @@ SECOND_OF = {
 SECOND_FUELS = tuple(
     f for f in FUEL_TYPES if any(f in seconds for seconds in SECOND_OF.values())
 )  # every energy that is offered as a second one, in the order of the first list
+FUEL_ICON = {"petrol": "gas-station", "diesel": "oil", "lpg": "water-percent", "cng": "fuel", "hybrid": "sync", "electric": "ev-station"}
+
+
+def fuel_icon(fuel: str, kind: str = "main") -> str:
+    """The symbol of an energy - one definition for the tiles of the vehicle form and the tabs of the fuel page. Electricity as the SECOND energy is drawn from a
+    socket: the plug with the battery."""
+    if fuel == "electric" and kind == "second":
+        return "power-plug-battery"
+    return FUEL_ICON.get(fuel, "gas-station")
+
+
 DRIVETRAINS = ("fwd", "rwd", "awd")
 PLUGS_AC = ("type2", "type1", "nacs")  # the plug of the car for normal (AC) charging points
 PLUGS_DC = ("ccs", "chademo", "nacs")  # the plug of the car for fast (DC) charging points; NACS (Tesla) does both

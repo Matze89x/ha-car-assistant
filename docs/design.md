@@ -243,7 +243,7 @@ A page is built from these parts only - `tests/test_design_rules.py` checks the 
 
 1. **Header:** every page starts with `page_head(icon, title)` (Home, the 404 page and the first language page are the only exceptions).
 2. **Colours only as tokens** (section 1); no inline styles except the width of a bar; one definition per component (section 4).
-3. **Tabs (`.seg-tabs`)** only for real sub-areas of one topic: *Settings* (User, Design, Region, System), *Integrations* and *Plugins* of a vehicle. Pages of a vehicle have no tab bars - they are reached from the bar or from More.
+3. **Tabs (`.seg-tabs`)** only for real sub-areas of one topic: *Settings* (User, Design, Region, System), *Integrations* and *Plugins* of a vehicle, the energies of a car with two (*Fuel* and *Charging*: the same page, the same cards, each for the energy that is open - `web.fuel_view`, `fuel_tabs`). Pages of a vehicle have no tab bars - they are reached from the bar or from More.
 4. **Lists of records = cards** (`.rec-grid` / `.rec`): title, key facts in two columns, *Edit* folded below. No wide tables; on every width, also on a phone.
 5. **Settings apply live.** A settings form carries `data-live` (or `data-theme-live`) and has **no Save button**: it saves on change; `data-reload` reloads afterwards (language). A change that is visible (design, navigation) is shown at once. Only real actions (upload, reset, delete, create) have buttons - **primary** for the one main action, plain for the rest.
 6. **Destructive = red and asked first:** `.danger` (or the round red bin on a card) in the danger red of the design, always with `data-confirm`.

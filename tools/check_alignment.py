@@ -56,7 +56,7 @@ MEASURE = r"""
 
 
 def _seed(data: Path, lang: str = "en") -> None:
-    code = "import sys; from pathlib import Path; sys.path.insert(0, %r); import make_screenshots as ms; ms.seed(Path(%r), %r)" % (
+    code = "import sys; from pathlib import Path; sys.path.insert(0, %r); import make_screenshots as ms; ms.seed(Path(%r), %r, phev=True)" % (
         str(ROOT / "tools"),
         str(data),
         lang,

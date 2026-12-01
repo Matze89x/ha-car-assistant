@@ -13,7 +13,7 @@
       {% if o.attribution %}<small class="muted">{{ o.attribution }}</small>{% endif %}
       {% if o.needs_key %}
       <form method="post" action="{{ base }}/settings/fuelkey" class="fs-key">
-        <input type="hidden" name="id" value="{{ o.id }}"><input type="hidden" name="back" value="/v/{{ v.slug }}/e/fuel">{% if stn.electric %}<input type="hidden" name="kind" value="charge">{% endif %}
+        <input type="hidden" name="id" value="{{ o.id }}"><input type="hidden" name="back" value="/v/{{ v.slug }}/e/fuel{{ view.query }}">{% if stn.electric %}<input type="hidden" name="kind" value="charge">{% endif %}
         <input type="password" name="api_key" autocomplete="off" maxlength="200" aria-label="{{ o.name }}" placeholder="{{ _('settings.tk_set') if o.has_key else _('settings.tk_key') }}">
         {% if o.key_url %}<div class="fs-keylink"><a class="button small" href="{{ o.key_url }}" target="_blank" rel="noopener" title="{{ _('settings.tk_link_title') }}">{{ icon('key-variant', 16) }}<span>{{ _('settings.tk_link') }}</span></a></div>{% endif %}
         <div class="nm-actions">
@@ -37,7 +37,7 @@
   <div class="sub-card">
     {{ sub_h('cog', _('fs.start_with')) }}
     <form method="post" action="{{ base }}/settings/fuel-defaults" data-live class="grid">
-      <input type="hidden" name="back" value="/v/{{ v.slug }}/e/fuel">{% if stn.electric %}<input type="hidden" name="kind" value="charge">{% endif %}
+      <input type="hidden" name="back" value="/v/{{ v.slug }}/e/fuel{{ view.query }}">{% if stn.electric %}<input type="hidden" name="kind" value="charge">{% endif %}
       <label class="wide">{{ _('stations.source') }}<select name="source"><option value="">{{ _('fs.auto') }}</option>{% for o in stn.sources %}<option value="{{ o.id }}" {{ 'selected' if fs_pref == o.id }}>{{ o.name }}</option>{% endfor %}</select></label>
     </form>
   </div>

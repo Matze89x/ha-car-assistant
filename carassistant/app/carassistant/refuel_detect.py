@@ -17,6 +17,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 
 from . import summary
+from .energy import tank_kind
 
 log = logging.getLogger(__name__)
 STEP_MINUTES = 10  # a tank that fills in several small steps counts as one refuel when the steps follow each other within this time
@@ -58,8 +59,9 @@ def level_changed(conn: sqlite3.Connection, vehicle_id: int, old, new) -> bool:
     if after - before < JUMP_PCT:
         return False
     _floor[vehicle_id] = (after, stamp)
-    vehicle = conn.execute("SELECT fuel_type FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
-    if vehicle is None or vehicle["fuel_type"] == "electric":
+    vehicle = conn.execute("SELECT fuel_type, fuel2_type FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+    kind = tank_kind(vehicle) if vehicle is not None else None
+    if kind is None:  # a car without a tank (an electric one); the petrol tank of a range extender is its second energy
         return False
     now = datetime.now(UTC).astimezone()
     recent = (now - timedelta(hours=GUARD_HOURS)).date().isoformat()
@@ -73,9 +75,9 @@ def level_changed(conn: sqlite3.Connection, vehicle_id: int, old, new) -> bool:
         if km is None or row["odometer_km"] is None or abs(row["odometer_km"] - km) <= 5:
             return False  # the person has logged this refuel already
     conn.execute(
-        "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_total, full_tank, auto_kind, auto_rise, auto_at, auto_open) "
-        "VALUES(?,?,?,?,?,?,?,?,?,1)",
-        (vehicle_id, day, km, None, None, 1 if after >= 95 else 0, "tank", round(after - before), now.strftime(STAMP)),
+        "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_total, full_tank, auto_kind, auto_rise, auto_at, auto_open, fuel_kind) "
+        "VALUES(?,?,?,?,?,?,?,?,?,1,?)",
+        (vehicle_id, day, km, None, None, 1 if after >= 95 else 0, "tank", round(after - before), now.strftime(STAMP), kind),
     )
     return True
 
@@ -106,12 +108,12 @@ def lapsed(conn: sqlite3.Connection, vehicle_id: int, at: str | None) -> bool:
 
 def todo(conn: sqlite3.Connection, vehicle_id: int, limit: int = 3) -> list[dict]:
     """Detected refuels / charges that still wait for their receipt (the person has not saved them, an amount or the price is missing, and the reminder
-    has not lapsed): ``{"id", "date", "odometer_km", "rise", "litres", "unit", "charge"}`` (``litres`` = a rough estimate from the tank / battery size, in
-    ``unit``)."""
+    has not lapsed): ``{"id", "date", "odometer_km", "rise", "litres", "unit", "charge", "kind"}`` (``litres`` = a rough estimate from the tank / battery size,
+    in ``unit``; ``kind`` = ``main`` / ``second``: which of the car's energies it is)."""
     v = conn.execute("SELECT tank_l, battery_kwh FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
     out: list[dict] = []
     for r in conn.execute(
-        "SELECT id, date, odometer_km, auto_kind, auto_rise, auto_at FROM fuel WHERE vehicle_id = ? AND auto_open = 1 "
+        "SELECT id, date, odometer_km, auto_kind, auto_rise, auto_at, fuel_kind FROM fuel WHERE vehicle_id = ? AND auto_open = 1 "
         "AND (amount IS NULL OR price_total IS NULL) ORDER BY date DESC, id DESC LIMIT 20",
         (vehicle_id,),
     ):
@@ -129,6 +131,7 @@ def todo(conn: sqlite3.Connection, vehicle_id: int, limit: int = 3) -> list[dict
                 "litres": round(size * rise / 100) if size and rise else None,
                 "unit": "kWh" if charge else "L",
                 "charge": charge,
+                "kind": r["fuel_kind"] or "main",  # which of the car's energies it is (the page of a car with two shows it on the tab of that energy)
             }
         )
         if len(out) >= limit:

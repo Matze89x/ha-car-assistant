@@ -574,6 +574,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         or appicon.themed(ctx["v"]["id"] if ctx.get("v") else None),
         icon_rev_of=appicon.revision,
         has_icon=appicon.has_custom,
+        energy_icon=entities.fuel_icon,
     )
     response = templates.TemplateResponse(request, name, ctx, status_code=status)
     response.body = notices.place(response.body.decode("utf-8")).encode(
@@ -609,7 +610,7 @@ def vehicle_ctx(conn: sqlite3.Connection, vehicle: sqlite3.Row, tab: str) -> dic
 
 
 def unit_for(fuel_type: str) -> str:
-    return {"electric": "kWh", "cng": "kg"}.get(fuel_type, "L")
+    return energy.unit_for(fuel_type)
 
 
 def clean_filename(name: str) -> str:
@@ -1795,30 +1796,39 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 today=date.today().isoformat(),
             )
         if key == "fuel":
-            extra["stn"] = station_context(request, vehicle)  # the fuel stations (or the charging points) are part of this page now
-            if vehicle["fuel_type"] == "electric":
+            view = fuel_view(conn, vehicle, request, form, edit_id)  # a car with two energies: the tab that is open
+            extra["view"] = view
+            extra["stn"] = station_context(request, vehicle, view)  # the fuel stations (or the charging points) are part of this page now
+            if view["electric"]:
                 extra["home_price"] = charge_detect.home_price(conn, vid)
-            extra["fs_pref"] = stations.preferred_charge_source() if vehicle["fuel_type"] == "electric" else stations.preferred_source()
+            extra["fs_pref"] = stations.preferred_charge_source() if view["electric"] else stations.preferred_source()
             from . import receipt as _receipt
             from . import reminders as _rem
 
             extra["receipt_on"] = _receipt.available()  # a photo of the receipt fills in the form (needs text recognition on the server)
             extra["today"] = date.today().isoformat()  # a new fill-up starts with today's date
-            if vehicle["fuel2_type"]:  # a bi-fuel car: the second fuel has its own unit and its own consumption
-                extra["fuel2"] = vehicle["fuel2_type"]
-                extra["unit2"] = unit_for(vehicle["fuel2_type"])
-                extra["second_stats"] = fuelstats.overall(conn, vid, "second")
-            extra["reminders"] = _rem.status(conn, vid)
-            ctx.update(fuel_list_context(conn, vid, request, edit_id))  # replaces the generic list's rows and pager
+            ctx["unit"] = view["unit"]  # the amounts of this page are in the unit of the energy that is open (kWh on the tab of the electricity)
+            if view["two"]:  # two energies: each has its own unit, its own consumption and its own tab
+                extra["energy_stats"] = fuelstats.overall(conn, vid, view["kind"])
+                extra["tf"], extra["tc"] = i18n.translator(config.language()), i18n.translator(config.language(), charge=True)  # fuel and charging words
+                ctx["section_tabs"] = fuel_tabs(vehicle, view, extra["tf"])
+            extra["reminders"] = _rem.status(conn, vid) if view["kind"] == "main" else []  # the plan belongs to the first energy
+            ctx.update(fuel_list_context(conn, vid, request, edit_id, view))  # replaces the generic list's rows and pager
             return render(request, "fuel_page.html", status=status, form=form or {}, error=error, edit_id=edit_id, **ctx, **extra)
         return render(request, "entity.html", status=status, form=form or {}, error=error, edit_id=edit_id, **ctx, **extra)
 
 
-def paged_list(conn: sqlite3.Connection, vid: int, request: Request, table: str, search: tuple[str, ...], order: str) -> dict:
+def paged_list(
+    conn: sqlite3.Connection, vid: int, request: Request, table: str, search: tuple[str, ...], order: str, only: tuple[str, list] | None = None
+) -> dict:
     """One batch of records of a car (the batch size is the person's choice): rows, a heading wherever the period changes, the searched text and the
-    pager. ``table``, ``search`` and ``order`` are fixed text of the callers, never input."""
+    pager. ``table``, ``search``, ``order`` and ``only`` (one more condition with its values, e.g. the energy of a fill-up) are fixed text of the callers,
+    never input."""
     q = (request.query_params.get("q") or "").strip()[:60]
     where, args = "vehicle_id = ?", [vid]
+    if only:
+        where += f" AND {only[0]}"
+        args += list(only[1])
     if q:
         where += " AND (" + " OR ".join(f"COALESCE({c}, '') LIKE ?" for c in search) + ")"
         args += [f"%{q}%"] * len(search)
@@ -1845,8 +1855,67 @@ def paged_list(conn: sqlite3.Connection, vid: int, request: Request, table: str,
     }
 
 
-def fuel_list_context(conn: sqlite3.Connection, vid: int, request: Request, edit_id: int | None = None) -> dict:
-    got = paged_list(conn, vid, request, "fuel", ("station", "notes", "date"), "date DESC, COALESCE(odometer_km, 0) DESC, id DESC")
+def fuel_view(conn: sqlite3.Connection, vehicle: sqlite3.Row, request: Request, form: dict | None = None, edit_id: int | None = None) -> dict:
+    """Which energy the fuel page shows. A car with ONE energy has the page as it always was; a car with two (a plug-in hybrid, a bi-fuel car, a range
+    extender) has a tab for each - the first energy is open at first. The energy of an entry that is opened (``?edit=``) or of a form that comes back with an
+    error wins over the address, so a saved or a failed entry is never lost on the other tab. ``kind`` is what ``fuel.fuel_kind`` says, ``unit`` the base unit
+    of its amounts, ``electric`` whether it is charging (the wallbox, the charging points) and not filling up."""
+    both = energy.kinds(vehicle)
+    two = len(both) == 2
+    kind = "main"
+    if two:
+        asked = (form or {}).get("fuel_kind") or request.query_params.get("kind")
+        if not (form or {}).get("fuel_kind") and edit_id is not None:
+            row = conn.execute("SELECT fuel_kind FROM fuel WHERE id = ? AND vehicle_id = ?", (edit_id, vehicle["id"])).fetchone()
+            asked = (row["fuel_kind"] if row else None) or asked
+        kind = "second" if asked == "second" else "main"
+    chosen = both[1] if kind == "second" else both[0]
+    return {
+        "two": two,
+        "kind": kind,
+        "fuel": chosen["fuel"],
+        "electric": chosen["electric"],
+        "unit": chosen["unit"],
+        "icon": entities.fuel_icon(chosen["fuel"], kind),
+        "query": "?kind=second" if kind == "second" else "",  # what the links and forms of the page carry so that the open tab stays open
+        "energies": both,
+    }
+
+
+def fuel_tabs(vehicle: sqlite3.Row, view: dict, t) -> list[dict] | None:
+    """The tabs of the fuel page of a car with two energies (the shape of ``nav_web.section_tabs``): a symbol and a word for each. Charging and filling up
+    are named as such (*Fuel*, *Charging*); two fuels (petrol and gas) by their own names."""
+    if not view["two"]:
+        return None
+    base = f"/v/{vehicle['slug'] or vehicle['id']}/e/fuel"
+    mixed = any(e["electric"] for e in view["energies"]) and not all(e["electric"] for e in view["energies"])
+    tabs = []
+    for e in view["energies"]:
+        title = t("tab.charge" if e["electric"] else "tab.fuel") if mixed else t("fuel_type." + e["fuel"])
+        tabs.append(
+            {
+                "href": base + ("?kind=second" if e["kind"] == "second" else ""),
+                "title": title,
+                "icon": entities.fuel_icon(e["fuel"], e["kind"]),
+                "on": e["kind"] == view["kind"],
+            }
+        )
+    return tabs
+
+
+def fuel_list_context(
+    conn: sqlite3.Connection, vid: int, request: Request, edit_id: int | None = None, view: dict | None = None
+) -> dict:
+    two = bool(view and view["two"])
+    got = paged_list(
+        conn,
+        vid,
+        request,
+        "fuel",
+        ("station", "notes", "date"),
+        "date DESC, COALESCE(odometer_km, 0) DESC, id DESC",
+        only=("COALESCE(fuel_kind, 'main') = ?", [view["kind"]]) if two else None,  # a car with two energies: the list of the energy that is open
+    )
     from . import refuel_detect
 
     items = got["items"]
@@ -1855,6 +1924,7 @@ def fuel_list_context(conn: sqlite3.Connection, vid: int, request: Request, edit
         if wanted is not None:
             items = [(None, wanted), *items]
     vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()
+    charged = view["electric"] if two else vehicle is not None and energy.mode(vehicle) == "charge"  # the tab of the electricity / a car that is charged
     card = (
         wallbox.page(
             conn,
@@ -1863,18 +1933,19 @@ def fuel_list_context(conn: sqlite3.Connection, vid: int, request: Request, edit
             i18n.translator(config.language(), charge=True),
             ha.all_states() if wallbox_control.wanted(conn, vid) else None,
         )
-        if vehicle is not None and energy.mode(vehicle) == "charge"
+        if vehicle is not None and charged
         else None
     )  # the card of the wallbox: only for a car that is charged, and only when something says what the wallbox does
+    todo = refuel_detect.todo(conn, vid)
     return {
         "wallbox": card,
-        "charge_sessions": charge_detect.sessions(conn, vid),
-        "charge_stats": charge_detect.stats(conn, vid),
+        "charge_sessions": charge_detect.sessions(conn, vid) if charged or not two else [],
+        "charge_stats": charge_detect.stats(conn, vid) if charged or not two else None,
         "fuel_items": items,
         "total_rows": got["total"],
         "q": got["q"],
         "pager": got["pager"],
-        "refuel_todo": refuel_detect.todo(conn, vid),
+        "refuel_todo": [it for it in todo if it["kind"] == view["kind"]] if two else todo,  # each reminder stands on the tab of its energy
     }
 
 
@@ -2023,6 +2094,21 @@ async def tire_save_all(request: Request, vid: int):
     return go(request, f"/v/{vid}/e/tires?ps={shown}", "saved")
 
 
+def entry_base(vehicle: sqlite3.Row, key: str, form: dict) -> str:
+    """The base unit the amounts of a form are typed in: for a fill-up of a car with two energies the unit of ITS energy (litres for the petrol, kWh for the
+    electricity), for everything else the one of the car."""
+    if key == "fuel" and form.get("fuel_kind") == "second" and vehicle["fuel2_type"]:
+        return unit_for(vehicle["fuel2_type"])
+    return unit_for(vehicle["fuel_type"])
+
+
+def entry_back(key: str, values: dict) -> str:
+    """The page an entry goes back to after it was saved: the list of its kind - a fill-up on the tab of its energy."""
+    if key == "counters":
+        return "trips?tab=counters"
+    return "fuel?kind=second" if key == "fuel" and values.get("fuel_kind") == "second" else key
+
+
 @app.post("/v/{vid}/e/{key}")
 async def entity_add(request: Request, vid: int, key: str):
     entity = ENTITIES.get(key)
@@ -2032,7 +2118,9 @@ async def entity_add(request: Request, vid: int, key: str):
     try:
         with db.tx() as conn:
             vehicle = vehicle_or_404(conn, vid)
-            values = entities.parse_form(entity, form, units.of(vehicle), unit_for(vehicle["fuel_type"]))  # typed in the units shown
+            values = entities.parse_form(entity, form, units.of(vehicle), entry_base(vehicle, key, form))  # typed in the units shown
+            if key == "fuel" and not vehicle["fuel2_type"]:
+                values["fuel_kind"] = "main"  # a car with one energy has no second one to book on
             if (
                 key == "tires"
                 and conn.execute("SELECT 1 FROM tires WHERE vehicle_id = ? AND season = ?", (vid, values.get("season"))).fetchone()
@@ -2046,7 +2134,7 @@ async def entity_add(request: Request, vid: int, key: str):
     events.changed()
     if from_invoice:
         return go(request, f"/v/{vid}/invoices/{asked}", "inv_booked")
-    return go(request, f"/v/{vid}/e/{'trips?tab=counters' if key == 'counters' else key}", "saved")
+    return go(request, f"/v/{vid}/e/{entry_back(key, values)}", "saved")
 
 
 @app.post("/v/{vid}/e/{key}/{row_id}")
@@ -2058,14 +2146,16 @@ async def entity_update(request: Request, vid: int, key: str, row_id: int):
     try:
         with db.tx() as conn:
             vehicle = vehicle_or_404(conn, vid)
-            values = entities.parse_form(entity, form, units.of(vehicle), unit_for(vehicle["fuel_type"]))
+            values = entities.parse_form(entity, form, units.of(vehicle), entry_base(vehicle, key, form))
+            if key == "fuel" and not vehicle["fuel2_type"]:
+                values["fuel_kind"] = "main"
             entities.update(conn, entity, vid, row_id, values)
             if key == "fuel":  # the person has seen and saved it: a noticed refuel needs no reminder any more
                 conn.execute("UPDATE fuel SET auto_open = 0 WHERE id = ? AND vehicle_id = ?", (row_id, vid))
     except FormError as exc:
         return entity_page(request, vid, "trips" if key == "counters" else key, form, exc.args, edit_id=row_id, status=400)
     events.changed()
-    return go(request, f"/v/{vid}/e/{'trips?tab=counters' if key == 'counters' else key}", "saved")
+    return go(request, f"/v/{vid}/e/{entry_back(key, values)}", "saved")
 
 
 @app.post("/v/{vid}/e/{key}/{row_id}/delete")
@@ -2075,9 +2165,13 @@ def entity_delete(request: Request, vid: int, key: str, row_id: int):
         raise HTTPException(404)
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
+        kind = None
+        if key == "fuel":  # back to the tab the entry stood on
+            row = conn.execute("SELECT fuel_kind FROM fuel WHERE id = ? AND vehicle_id = ?", (row_id, vid)).fetchone()
+            kind = row["fuel_kind"] if row else None
         entities.delete(conn, entity, vid, row_id)
     events.changed()
-    return go(request, f"/v/{vid}/e/{'trips?tab=counters' if key == 'counters' else key}", "deleted")
+    return go(request, f"/v/{vid}/e/{entry_back(key, {'fuel_kind': kind})}", "deleted")
 
 
 @app.post("/v/{vid}/e/tasks/{row_id}/done")
@@ -2486,9 +2580,14 @@ def stations_legacy(request: Request):
     return RedirectResponse(f"{request.state.base}{target}", status_code=303)
 
 
-def station_context(request: Request, vehicle: sqlite3.Row) -> dict:
+def station_context(request: Request, vehicle: sqlite3.Row, view: dict | None = None) -> dict | None:
     """What the station search needs for THIS vehicle: its last known position (or the phone's, the browser asks for it) and the result when
-    the user pressed search. Nothing is requested online until then."""
+    the user pressed search. Nothing is requested online until then. ``view`` is the energy the page shows (``fuel_view``): the search follows it - fuel
+    stations for petrol and diesel, charging points for electricity (a plug-in hybrid has both, one on each tab). None where there is nothing to search: no
+    open source knows the stations of natural gas and autogas."""
+    view = view or {"two": False, "electric": vehicle["fuel_type"] == "electric", "fuel": vehicle["fuel_type"], "query": ""}
+    if view["two"] and view["fuel"] in ("lpg", "cng"):
+        return None
     q = request.query_params
     with db.tx() as conn:
         pos = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'position'", (vehicle["id"],)).fetchone()
@@ -2508,8 +2607,8 @@ def station_context(request: Request, vehicle: sqlite3.Row) -> dict:
     except FormError:
         error = "err.number"
     searched = bool(q.get("go"))
-    electric = vehicle["fuel_type"] == "electric"
-    fuel = "diesel" if vehicle["fuel_type"] == "diesel" else "e5"  # what the car needs: no question about it
+    electric = view["electric"]
+    fuel = "diesel" if view["fuel"] == "diesel" else "e5"  # what the car needs: no question about it
     radius = 15.0  # kilometres, fixed
     radius_km = radius
     country = ha.country() if ha.available() else ""
@@ -2543,7 +2642,7 @@ def station_context(request: Request, vehicle: sqlite3.Row) -> dict:
 
     def link(**change) -> str:
         """The address of this search with something changed (the sort, the power): the same position stays."""
-        now = {"sort": sort, "kw": str(min_kw) if min_kw else ""}
+        now = {"sort": sort, "kw": str(min_kw) if min_kw else "", "kind": "second" if view["query"] else ""}
         now.update({k: ("" if v is None else str(v)) for k, v in change.items()})
         if where == "me":
             now.update({"lat": q.get("lat", ""), "lon": q.get("lon", "")})
@@ -3092,8 +3191,11 @@ async def settings_google(request: Request):
 
 
 def _fuel_back(raw: str) -> str:
-    """Where a fuel setting returns to: the fuel page of a car (its settings panel), else the System page."""
-    return raw + "?fs=1#fuel-settings" if re.fullmatch(r"/v/[a-z0-9-]{1,60}/e/fuel", raw or "") else "/settings/system"
+    """Where a fuel setting returns to: the fuel page of a car (its settings panel, on the tab of the energy it was set on), else the System page."""
+    hit = re.fullmatch(r"(/v/[a-z0-9-]{1,60}/e/fuel)(\?kind=second)?", raw or "")
+    if hit is None:
+        return "/settings/system"
+    return hit.group(1) + ("?kind=second&fs=1" if hit.group(2) else "?fs=1") + "#fuel-settings"
 
 
 @app.post("/settings/fuelkey")

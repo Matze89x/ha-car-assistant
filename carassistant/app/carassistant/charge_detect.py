@@ -11,6 +11,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 
 from . import db, refuel_detect, summary
+from .energy import electric_kind
 
 log = logging.getLogger(__name__)
 MIN_MINUTES = 3  # shorter than this is a plug contact, not a session
@@ -68,8 +69,9 @@ def _sample(conn: sqlite3.Connection, session, kw: float) -> None:
 
 def seen(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after) -> bool:
     """A charging-related reading changed. True when a session was finished and an entry added (the person should be told)."""
-    vehicle = conn.execute("SELECT fuel_type, battery_kwh FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
-    if vehicle is None or vehicle["fuel_type"] not in ("electric", "hybrid"):
+    vehicle = conn.execute("SELECT fuel_type, fuel2_type, battery_kwh FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+    kind = electric_kind(vehicle) if vehicle is not None else None
+    if kind is None:  # a car that cannot be charged (a plug-in hybrid can: its electricity is the second energy)
         return False
     session = _open(conn, vehicle_id)
     if key == "charging":
@@ -90,7 +92,7 @@ def seen(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after) -> 
             if started is not None and kw is not None and kw > 0:
                 _sample(conn, started, kw)  # the first point of the curve (the power came in before the word "charging")
         elif str(after) == "no" and session is not None:
-            return _close(conn, vehicle_id, session, vehicle["battery_kwh"])
+            return _close(conn, vehicle_id, session, vehicle["battery_kwh"], kind)
         return False
     if session is None:
         return False
@@ -113,7 +115,7 @@ def seen(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after) -> 
     return False
 
 
-def _close(conn: sqlite3.Connection, vehicle_id: int, session, battery_kwh) -> bool:
+def _close(conn: sqlite3.Connection, vehicle_id: int, session, battery_kwh, kind: str = "main") -> bool:
     ended = _now()
     end_pct = _level(conn, vehicle_id)
     if end_pct is None:
@@ -146,8 +148,8 @@ def _close(conn: sqlite3.Connection, vehicle_id: int, session, battery_kwh) -> b
     price = home_price(conn, vehicle_id) if counted else None  # the wallbox knows the energy; the person's price at home makes it money
     cost = round(energy * price, 2) if counted and price else None
     cur = conn.execute(
-        "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_per_unit, price_total, full_tank, auto_kind, auto_rise, auto_at, auto_open) "
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_per_unit, price_total, full_tank, auto_kind, auto_rise, auto_at, auto_open, fuel_kind) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             vehicle_id,
             day,
@@ -160,6 +162,7 @@ def _close(conn: sqlite3.Connection, vehicle_id: int, session, battery_kwh) -> b
             round(rise) if rise is not None else None,
             ended.astimezone().strftime(refuel_detect.STAMP),
             0 if cost else 1,  # with the energy and the price nothing is left to type
+            kind,  # which of the car's energies this was: the electricity of a plug-in hybrid is its second one
         ),
     )
     conn.execute("UPDATE charge_sessions SET fuel_id = ? WHERE id = ?", (cur.lastrowid, session["id"]))

@@ -161,7 +161,9 @@ def test_a_bi_fuel_car_has_a_consumption_per_fuel_and_the_first_fuel_is_unchange
     assert main["intervals"] == 1 and round(main["avg_per_100"], 1) == 8.0  # 40 L over 500 km - the gas fill-ups are not in it
     assert second["intervals"] == 1 and round(second["avg_per_100"], 1) == 10.0 and second["fills"] == 2  # 30 L over 300 km
     page = client.get(f"/v/{slug(vid)}/e/fuel").text
-    assert 'name="fuel_kind"' in page and "LPG" in page and "fuel-second" in page
+    assert 'name="fuel_kind" value="main"' in page and "LPG" in page and "fuel-second" not in page  # the first fuel is open; the gas has a tab of its own
+    gas = client.get(f"/v/{slug(vid)}/e/fuel?kind=second").text
+    assert 'name="fuel_kind" value="second"' in gas and "fuel-second" in gas  # ... with its own card of figures
     # a car with one fuel has none of this
     plain = create_vehicle(client)
     assert 'name="fuel_kind"' not in client.get(f"/v/{slug(plain)}/e/fuel").text
