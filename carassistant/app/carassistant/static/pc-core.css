@@ -569,7 +569,7 @@ details.add-card[open] > summary { margin-bottom: 14px; }
 .sw-default { --sw-bg: #0d1016; --sw-card: #1c212b; --sw-ac: #e2001a; }
 .sw-custom-dark { --sw-bg: #0d1016; --sw-card: #1e222b; --sw-ac: var(--accent); }
 .sw-custom-light { --sw-bg: #eef0f4; --sw-card: #ffffff; --sw-ac: var(--accent); }
-.sw-sunset { --sw-bg: linear-gradient(135deg, #12072b 0%, #3b1580 54%, #ff4f8a 100%); --sw-card: #2a1250; --sw-ac: #ff9a3c; }  /* the fixed design Sunset (static/themes/sunset.css): night purple into a pink sunset */
+.sw-neon { --sw-bg: linear-gradient(135deg, #12072b 0%, #3b1580 54%, #ff4f8a 100%); --sw-card: #2a1250; --sw-ac: #ff9a3c; }  /* the fixed design Neon (static/themes/neon.css): night purple into a pink sunset */
 
 .accent-card[hidden] { display: none; }
 .ac-body { display: grid; gap: var(--sp-win); grid-template-columns: 1fr; align-items: center; margin-top: var(--sp-win); }  /* the hint above stands the one distance from it */

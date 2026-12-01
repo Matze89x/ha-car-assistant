@@ -1,8 +1,8 @@
 /* scheme: dark */
-/* Sunset - a fixed design. Neon night over a tropical city: deep indigo glass, a sunset of hot pink and orange, violet sky, cyan lights, a purple map.
+/* Neon - a fixed design. Neon night over a tropical city: deep indigo glass, a sunset of hot pink and orange, violet sky, cyan lights, a purple map.
    It is ONE file: the colour tokens of the app and a few finishing touches (the sky, the rim of a window, the title, the buttons, the tab bar, the map). The layout
    and every function stay the same; there is no colour to choose - the design is as it is. If this file is not there, the app is dark and red again (themes.py). */
-:root[data-theme="sunset"] {
+:root[data-theme="neon"] {
   color-scheme: dark;
   --bg: #0b0520; --card: #1a0e36; --card2: #22134a; --line: #3a2470; --line2: #50339a;
   --text: #fcf4ff; --muted: #cdb8ee; --dim: #ad9bd6; --strong: #ffffff;
@@ -22,7 +22,7 @@
 }
 
 /* the sky: a violet night above, hot pink on the right, and below a sunset with the sun on the horizon */
-:root[data-theme="sunset"] body::before {
+:root[data-theme="neon"] body::before {
   background:
     radial-gradient(34% 17% at 50% 107%, rgba(255, 214, 120, .62), rgba(255, 138, 60, .34) 46%, transparent 74%),
     radial-gradient(130% 52% at 50% 114%, rgba(255, 59, 154, .46), transparent 66%),
@@ -32,7 +32,7 @@
     linear-gradient(180deg, #0b0520 0%, #170a3a 58%, #2a114e 100%);
 }
 /* two palms in the corners, as dark silhouettes against the sunset - faint, they only give the sky a place */
-:root[data-theme="sunset"] body::after {
+:root[data-theme="neon"] body::after {
   content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 44vh; z-index: -1; pointer-events: none; opacity: .5;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Cg fill='%2305010f'%3E%3Cpath d='M96 300c4-70 6-130-8-190l7-1c16 60 14 124 10 191z'/%3E%3Cpath d='M92 112C60 84 30 86 8 108c26-12 52-8 84 8zM94 110C70 70 40 56 10 62c30 6 56 22 84 48zM96 108C90 66 70 34 40 22c24 20 40 50 56 86zM98 108c4-42 26-72 58-84-20 20-34 48-58 84zM100 110c22-34 52-48 86-44-30 4-54 18-86 44zM100 114c28-18 56-18 88 0-30-8-56-6-88 0z'/%3E%3C/g%3E%3C/svg%3E") left -2vh bottom -3vh / auto 100% no-repeat,
@@ -40,41 +40,41 @@
 }
 
 /* a window: glass with a neon rim - pink on top, violet at the sides, cyan below - a bright edge and a soft glow */
-:root[data-theme="sunset"] :is(.card, .tile, .ov, .wd, .mgroup, .rec, .stn-card, .status-banner) {
+:root[data-theme="neon"] :is(.card, .tile, .ov, .wd, .mgroup, .rec, .stn-card, .status-banner) {
   background: linear-gradient(165deg, rgba(255, 190, 240, .10), rgba(255, 255, 255, 0) 44%), var(--glass);
   border-color: rgba(255, 112, 200, .42) rgba(170, 120, 255, .28) rgba(34, 216, 255, .30) rgba(170, 120, 255, .28);
   box-shadow: inset 0 1px 0 rgba(255, 220, 246, .20), 0 14px 38px rgba(6, 0, 26, .55), 0 0 34px rgba(255, 59, 154, .08);
 }
-:root[data-theme="sunset"] .sub-card { border-color: rgba(176, 124, 255, .3); }
+:root[data-theme="neon"] .sub-card { border-color: rgba(176, 124, 255, .3); }
 
 /* the title of a page: a poster - capitals, white at the top into pink and orange at the foot */
-:root[data-theme="sunset"] .page-head h1 > span {
+:root[data-theme="neon"] .page-head h1 > span {
   text-transform: uppercase; letter-spacing: .035em; font-weight: 700;
   background: linear-gradient(180deg, #ffffff 0%, #ffe6f5 38%, #ff9fd4 66%, #ff9a52 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 2px 14px rgba(255, 59, 154, .45));
 }
-:root[data-theme="sunset"] .vd-group-h { color: #ffb3dd; letter-spacing: .14em; }
+:root[data-theme="neon"] .vd-group-h { color: #ffb3dd; letter-spacing: .14em; }
 
 /* the main button: candy - pink into orange, a bright edge, a glow */
-:root[data-theme="sunset"] :is(button.primary, .button.primary) { font-weight: 700; box-shadow: inset 0 1px 0 var(--btn-hi), 0 0 26px rgba(255, 59, 154, .55), 0 10px 22px rgba(150, 20, 80, .5); }
-:root[data-theme="sunset"] .seg-tabs a.on { background: rgba(var(--ok-rgb), .16); box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), .5), 0 0 18px rgba(var(--ok-rgb), .28); }
-:root[data-theme="sunset"] .mi-ic { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic, var(--accent)) 55%, transparent), 0 0 14px color-mix(in srgb, var(--ic, var(--accent)) 30%, transparent); }
+:root[data-theme="neon"] :is(button.primary, .button.primary) { font-weight: 700; box-shadow: inset 0 1px 0 var(--btn-hi), 0 0 26px rgba(255, 59, 154, .55), 0 10px 22px rgba(150, 20, 80, .5); }
+:root[data-theme="neon"] .seg-tabs a.on { background: rgba(var(--ok-rgb), .16); box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), .5), 0 0 18px rgba(var(--ok-rgb), .28); }
+:root[data-theme="neon"] .mi-ic { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic, var(--accent)) 55%, transparent), 0 0 14px color-mix(in srgb, var(--ic, var(--accent)) 30%, transparent); }
 
 /* the bar of the pages: glass with a pink-orange light under the page you are on */
-:root[data-theme="sunset"] .tab-ind { background: linear-gradient(180deg, rgba(255, 79, 168, .38), rgba(255, 138, 60, .26)); box-shadow: inset 0 1px 0 rgba(255, 230, 250, .4), 0 0 22px rgba(255, 59, 154, .55); }
-:root[data-theme="sunset"] .tab.on .ico { filter: drop-shadow(0 0 7px rgba(255, 59, 154, .95)); }
+:root[data-theme="neon"] .tab-ind { background: linear-gradient(180deg, rgba(255, 79, 168, .38), rgba(255, 138, 60, .26)); box-shadow: inset 0 1px 0 rgba(255, 230, 250, .4), 0 0 22px rgba(255, 59, 154, .55); }
+:root[data-theme="neon"] .tab.on .ico { filter: drop-shadow(0 0 7px rgba(255, 59, 154, .95)); }
 
-:root[data-theme="sunset"] ::selection { background: rgba(255, 59, 154, .5); color: #ffffff; }
-:root[data-theme="sunset"] { scrollbar-color: #6a44c4 transparent; }
+:root[data-theme="neon"] ::selection { background: rgba(255, 59, 154, .5); color: #ffffff; }
+:root[data-theme="neon"] { scrollbar-color: #6a44c4 transparent; }
 
 /* the maps: the OpenStreetMap tiles become a purple night map - streets light up pink and violet on deep indigo; the position and the route glow */
-:root[data-theme="sunset"] :is(.pos-map, .map-canvas) .leaflet-tile-pane,
-:root[data-theme="sunset"][data-map="light"] :is(.pos-map, .map-canvas) .leaflet-tile-pane {
+:root[data-theme="neon"] :is(.pos-map, .map-canvas) .leaflet-tile-pane,
+:root[data-theme="neon"][data-map="light"] :is(.pos-map, .map-canvas) .leaflet-tile-pane {
   filter: grayscale(1) invert(1) contrast(1.2) brightness(.8) sepia(1) saturate(3.6) hue-rotate(232deg);
 }
-:root[data-theme="sunset"] :is(.pos-map, .map-canvas) { box-shadow: inset 0 0 56px rgba(139, 92, 255, .5), inset 0 0 0 1px rgba(255, 128, 214, .34), 0 0 30px rgba(255, 59, 154, .14); }
-:root[data-theme="sunset"] .leaflet-container { background: #1a0b3a; }
-:root[data-theme="sunset"] .leaflet-overlay-pane path { stroke: #ff3b9a; filter: drop-shadow(0 0 5px rgba(255, 59, 154, .95)); }
-:root[data-theme="sunset"] .leaflet-marker-icon { filter: drop-shadow(0 0 9px rgba(255, 59, 154, .9)); }
-:root[data-theme="sunset"] .tp-svg { filter: drop-shadow(0 0 4px rgba(255, 59, 154, .5)); }
+:root[data-theme="neon"] :is(.pos-map, .map-canvas) { box-shadow: inset 0 0 56px rgba(139, 92, 255, .5), inset 0 0 0 1px rgba(255, 128, 214, .34), 0 0 30px rgba(255, 59, 154, .14); }
+:root[data-theme="neon"] .leaflet-container { background: #1a0b3a; }
+:root[data-theme="neon"] .leaflet-overlay-pane path { stroke: #ff3b9a; filter: drop-shadow(0 0 5px rgba(255, 59, 154, .95)); }
+:root[data-theme="neon"] .leaflet-marker-icon { filter: drop-shadow(0 0 9px rgba(255, 59, 154, .9)); }
+:root[data-theme="neon"] .tp-svg { filter: drop-shadow(0 0 4px rgba(255, 59, 154, .5)); }

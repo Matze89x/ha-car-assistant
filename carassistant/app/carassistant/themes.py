@@ -26,7 +26,7 @@ _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 HIDDEN = frozenset(
-    {"sunset"}
+    {"neon"}
 )  # fixed designs that are not in the choice until a person finds them (an Easter egg: the logo on the About page, five taps)
 UNLOCKED = "ui.unlocked"  # the hidden designs that were found (names, comma separated): for the whole server, like the design itself
 
