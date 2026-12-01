@@ -65,6 +65,7 @@ plugins:
             User guide: Benutzerhandbuch
             Screenshots: Screenshots
             Install: Installation
+            Phone and outside access: Handy und Zugriff von außen
             Backups: Sicherungen
             Logs: Protokolle
             MCP access: MCP-Zugriff
@@ -133,6 +134,7 @@ nav:
       - User guide: guide.md
       - Screenshots: screenshots.md
       - Install: install.md
+      - Phone and outside access: web-app.md
       - Backups: backup.md
       - Logs: logs.md
       - MCP access: mcp.md

@@ -59,3 +59,38 @@ def test_a_person_who_uses_the_app_only_through_home_assistant_gets_the_address_
     assert (
         "evil" not in client.get("/settings/user", headers={"X-Forwarded-Host": "ha.example.com/evil<script>"}).text
     )  # a host header is checked
+
+
+def test_the_web_app_card_and_the_outside_address_link_to_the_page_of_the_docs_in_the_language_of_the_app(client, monkeypatch):
+    from carassistant import config
+
+    create_vehicle(client, name="Daisy II")
+    for path in ("/settings/user", "/settings/system"):
+        assert "https://matze89x.github.io/ha-car-assistant/web-app.html" in client.get(path).text, path
+    monkeypatch.setattr(config, "language", lambda: "de")
+    for path in ("/settings/user", "/settings/system"):
+        assert "https://matze89x.github.io/ha-car-assistant/de/web-app.html" in client.get(path).text, path
+
+
+def test_the_address_of_home_assistant_itself_cannot_be_saved_as_the_own_address_of_the_app(client):
+    from carassistant import config
+
+    create_vehicle(client, name="Daisy II")
+    assert (
+        client.post(
+            "/account/create", data={"username": "admin", "password": "Correct-Horse-1", "password2": "Correct-Horse-1"}
+        ).status_code
+        == 303
+    )
+    ha = {"X-Forwarded-Host": "ha.example.com"}
+    refused = client.post("/settings/external-url", data={"host": "ha.example.com"}, headers=ha, follow_redirects=False)
+    assert "m=err.ext_is_ha" in refused.headers["location"] and config.external_url() == ""  # nothing was saved
+    saved = client.post("/settings/external-url", data={"host": "car.example.com"}, headers=ha, follow_redirects=False)
+    assert (
+        "m=saved" in saved.headers["location"] and config.external_url() == "https://car.example.com"
+    )  # an address of the app itself is fine
+    client.post("/settings/external-url", data={"host": ""}, headers=ha)  # (removed again)
+    nohdr = client.post(
+        "/settings/external-url", data={"host": "ha.example.com"}, follow_redirects=False
+    )  # no host header: nothing to compare with
+    assert "m=saved" in nohdr.headers["location"]

@@ -77,6 +77,7 @@ Alles gibt es auf Englisch und auf Deutsch. Lies es als **[Webseite](https://mat
 | [Benutzerhandbuch](docs/guide.de.md) | alle Seiten eines Autos Schritt für Schritt |
 | [Screenshots](docs/screenshots.de.md) | die App im Einsatz |
 | [Installation](docs/install.de.md) | in Home Assistant, aus dem Repository oder als lokale App |
+| [Die App auf dem Handy und von außen](docs/web-app.de.md) | die Wege, sie zu öffnen: über Home Assistant, eigene Adresse – Schritt für Schritt |
 | [Sicherungen](docs/backup.de.md) | ein Auto oder das ganze System sichern und wiederherstellen |
 | [Protokolle](docs/logs.de.md) | das Protokoll der App in Home Assistant und die Seite Protokoll eines Plugins: was jedes sagt, was nie darin steht |
 | [MCP-Zugriff](docs/mcp.de.md) | Claude Code Einträge lesen und korrigieren lassen (standardmäßig aus) |

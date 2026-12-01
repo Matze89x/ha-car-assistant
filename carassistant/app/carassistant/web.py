@@ -418,15 +418,20 @@ def _addon_area(conn: sqlite3.Connection, path: str) -> str | None:
     return f"{hit[1]}/{hit[2]}" if hit else None
 
 
+def ingress_host(request: Request) -> str | None:
+    """The host the person's browser used to open Home Assistant, when this page came through the Home Assistant panel (ingress): ``X-Forwarded-Host``, which Home
+    Assistant adds, without the port. None on direct access or without the header."""
+    if getattr(request.state, "external", False):
+        return None
+    seen = (request.headers.get("X-Forwarded-Host") or "").split(",")[0].strip().lower().split(":")[0]
+    return seen or None
+
+
 def ext_is_home_assistant(request: Request) -> bool:
-    """The saved external address is the one Home Assistant itself is opened by: this page came through the Home Assistant panel (ingress), and the host the
-    person's browser used (``X-Forwarded-Host``, which Home Assistant adds) is the host of the saved address. Such an address leads to Home Assistant, not to this
-    app: a link ``<address>/app/<car>`` is answered by Home Assistant ("App ... does not exist")."""
+    """The saved external address is the one Home Assistant itself is opened by. Such an address leads to Home Assistant, not to this app: a link
+    ``<address>/app/<car>`` is answered by Home Assistant ("App ... does not exist")."""
     saved = urlparse(config.external_url()).hostname if config.external_url() else None
-    if not saved or getattr(request.state, "external", False):
-        return False
-    seen = (request.headers.get("X-Forwarded-Host") or "").split(",")[0].strip().lower()
-    return bool(seen) and seen.split(":")[0] == saved.lower()
+    return bool(saved) and ingress_host(request) == saved.lower()
 
 
 def ha_panel_url(request: Request) -> str | None:
@@ -578,6 +583,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         text_dir=i18n.LANGUAGES.get(page_lang, {}).get("dir", "ltr"),
         version=config.app_version(),  # (the side bar: the number this installation really has)
         docs_url=links.docs_url(page_lang),
+        docs_web_app=links.docs_url(page_lang, "web-app"),  # the page about the phone and the way from outside, in the language of the app
         project_url=links.PROJECT_URL,
         fdate=fdate,
         weekday=regional.weekday,
@@ -3178,6 +3184,10 @@ async def settings_external_url(request: Request):
         value = config.clean_external_url(raw)
     except ValueError as exc:
         return go(request, "/settings/system#external", str(exc))
+    if (
+        value and ingress_host(request) == (urlparse(value).hostname or "").lower()
+    ):  # the address of Home Assistant itself is no address of this app
+        return go(request, "/settings/system#external", "err.ext_is_ha")
     with db.tx() as conn:
         if value and not accounts.has_users(conn):
             return go(request, "/settings/system#external", "err.ext_needs_user")

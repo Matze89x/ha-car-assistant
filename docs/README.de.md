@@ -24,6 +24,7 @@ Auch als Webseite mit Menü, Suche und Sprachumschalter: **[matze89x.github.io/h
 | [Benutzerhandbuch](guide.de.md) | alle Seiten eines Autos Schritt für Schritt |
 | [Screenshots](screenshots.de.md) | die App im Einsatz |
 | [Installation](install.de.md) | in Home Assistant, aus dem Repository oder als lokale App |
+| [Die App auf dem Handy und von außen](web-app.de.md) | die Wege, sie zu öffnen: über Home Assistant, eigene Adresse – Schritt für Schritt |
 | [Sicherungen](backup.de.md) | ein Auto oder das ganze System sichern und wiederherstellen |
 | [Protokolle](logs.de.md) | das Protokoll des Add-ons in Home Assistant und die Seite Protokoll eines Plugins: was jedes sagt, was nie darin steht |
 | [MCP-Zugriff](mcp.de.md) | Claude Code Einträge lesen und korrigieren lassen (standardmäßig aus) |
