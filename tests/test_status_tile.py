@@ -93,10 +93,11 @@ def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_wi
     seed(vid, doors=json.dumps({"front_left": True, "front_right": True, "trunk": False}), windows=json.dumps({"front_left": False}))
     several = client.get(url).text.split('class="card sh')[1].split("</section>")[0]
     assert re.search(r"2 open", several)  # several: the count ...
-    body = several.split('class="sh-body"')[1]
+    assert 'class="sh-body"' not in several  # the tile is a picture and its words - no list beside the pair ...
+    chips = several.split('class="sh-chips"')[1]
     assert (
-        "Front left door" in body and "Front right door" in body and "Trunk" not in body
-    )  # ... and every open one named under it (the shut one is not)
+        "Front left door" in chips and "Front right door" in chips and "Trunk" not in chips
+    )  # ... and every open one is a chip in ONE row under the words (the shut one is not), then the state of the locking
     other = create_vehicle(client, "Lock Only")
     seed(other, locked="unlocked")
     lock_only = client.get(f"/v/{slug(other)}/security").text

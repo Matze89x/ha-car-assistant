@@ -259,14 +259,14 @@ def by_entry(conn: sqlite3.Connection, vehicle_id: int, fuel_ids: list[int]) -> 
     return {r["fuel_id"]: _one(r, kwh, price) for r in rows}
 
 
-def stats(conn: sqlite3.Connection, vehicle_id: int, days: int = 90) -> dict | None:
-    """What the sessions of the last ``days`` days add up to: count, energy, cost, average price per kWh, average strongest power, fast / slow split
-    and the average loss. None without a session."""
+def stats(conn: sqlite3.Connection, vehicle_id: int, days: int | None = None) -> dict | None:
+    """What the sessions add up to - all of them, or those of the last ``days`` days: count, energy, cost, average price per kWh, average strongest power,
+    fast / slow split and the average loss. None without a session."""
     from datetime import timedelta
 
     battery = conn.execute("SELECT battery_kwh FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
     kwh = battery["battery_kwh"] if battery and battery["battery_kwh"] else None
-    since = (_now() - timedelta(days=days)).isoformat(timespec="seconds")
+    since = (_now() - timedelta(days=days)).isoformat(timespec="seconds") if days else None
     price = home_price(conn, vehicle_id)
     items = [_one(r, kwh, price) for r in _rows(conn, vehicle_id, since, None)]
     if not items:

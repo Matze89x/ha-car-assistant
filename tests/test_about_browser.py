@@ -1,6 +1,8 @@
-"""The About page keeps the distances of the design: its hero (logo, name, sentence, badges) is spaced by ONE distance and padded the same all round; ONE distance (the label distance, 28 px) above every section label - also between the two columns, which lie one
-under the other on a phone - the first and the last row of a card are padded the same, and the closing card has its note and its button in ONE row (the note at the
-left, the button at the right; on a phone the button drops below and stays at the right). Needs a real browser (tools/cdp.py); skipped without one."""
+"""The About page keeps the distances of the design: its hero (logo, name, sentence, badges) is spaced by ONE distance and padded the same all round; ONE distance
+(the label distance, 28 px) above every section label of the left column (on a phone the right one follows the left, with the 14 px of two cards); what is installed
+is ONE window - it starts on the line of the hero, is padded the same above and below, and its sections (a car, the services of the app) are separated by a line that
+runs through the whole window, the same distance above and below it; and the closing card has its note and its button in ONE row (the note at the left, the button at
+the right; on a phone the button drops below and stays at the right). Needs a real browser (tools/cdp.py); skipped without one."""
 
 import json
 import sys
@@ -21,8 +23,12 @@ MEASURE = """JSON.stringify((function () {
     return {text: h.textContent.trim(), above: prev ? Math.round((r(h).t - r(prev).b) * 10) / 10 : null, startsColumn: !h.previousElementSibling};
   });
   var note = document.querySelector('.note-act'), hint = note.querySelector('.hint'), button = note.querySelector('.button'), card = note.closest('.card');
-  var services = [].slice.call(document.querySelectorAll('.about-car')).pop();  /* the last card: the services of the app (rows only, no heading) */
-  var rows = [].slice.call(services.querySelectorAll(':scope > .about-row')), first = rows[0], last = rows[rows.length - 1];
+  var win = document.querySelector('.about-inst'), wb = r(win), secs = [].slice.call(win.querySelectorAll(':scope > .about-car'));
+  var lastRow = [].slice.call(win.querySelectorAll('.about-row')).pop(), hint0 = win.querySelector(':scope > .hint');
+  var lines = secs.slice(1).map(function (s, i) {  /* the line is the top edge of the heading of every section but the first */
+    var h = s.querySelector(':scope > h3'), hb = r(h), prev = secs[i], pb = r(prev.lastElementChild);
+    return {left: Math.round((hb.l - wb.l) * 10) / 10, right: Math.round((wb.r - hb.r) * 10) / 10, above: Math.round((hb.t - pb.b) * 10) / 10, below: parseFloat(getComputedStyle(h).paddingTop), border: getComputedStyle(h).borderTopWidth};
+  });
   var pad = function (e) { return parseFloat(getComputedStyle(card).paddingRight) || 0; };
   var hero = document.querySelector('.about-hero'), hb = r(hero), id = hero.querySelector('.about-id'), logo = id.querySelector('.about-logo, .brand-mark'), name = id.querySelector('h2');
   var tag = hero.querySelector('.about-tag'), links = hero.querySelector('.about-links'), rd = function (x) { return Math.round(x * 10) / 10; };
@@ -32,8 +38,7 @@ MEASURE = """JSON.stringify((function () {
     labels: labels,
     sideBySide: r(button).l >= r(hint).r - 0.5 && Math.abs(r(button).t - r(hint).t) < 30,
     buttonRight: Math.round((r(card).r - 1 - pad() - r(button).r) * 10) / 10,
-    gapTop: first ? Math.round((r(first).t - r(services).t) * 10) / 10 : null,
-    gapBottom: last ? Math.round((r(services).b - r(last).b) * 10) / 10 : null,
+    win: {top: Math.round((r(hint0).t - wb.t - 1) * 10) / 10, bottom: Math.round((wb.b - 1 - r(lastRow).b) * 10) / 10, level: Math.round((wb.t - hb.t) * 10) / 10, sections: secs.length, labelsInside: win.querySelectorAll('.vd-group-h').length, lines: lines},
   };
 })())"""
 
@@ -67,10 +72,25 @@ def test_the_about_page_keeps_one_distance_above_its_labels_and_pairs_the_note_w
         assert abs(hero["top"] - 18) <= 0.6 and abs(hero["bottom"] - 18) <= 0.6, ("the hero is not padded the same above and below", hero)
         for gap in ("logoToName", "lockToTag", "tagToLinks"):
             assert abs(hero[gap] - 14) <= 0.6, ("the parts of the hero are not one distance apart", gap, hero)
-        assert got["gapTop"] is not None and abs(got["gapTop"] - got["gapBottom"]) <= 1.5, (
-            "the first and the last row of a card are not padded the same",
-            got,
+        win = got[
+            "win"
+        ]  # what is installed: ONE window, padded the same above and below (the padding of a card), no label above or inside it
+        assert abs(win["top"] - 18) <= 1.5 and abs(win["bottom"] - 18) <= 1.5, (
+            "the window of the installed things is not padded the same above and below",
+            win,
         )
+        assert win["labelsInside"] == 0 and win["sections"] >= 2, ("one window with sections - the label above it is gone", win)
+        if got["cols"] > 1:
+            assert abs(win["level"]) <= 1, ("the window of the installed things does not start on the line of the hero card", win)
+        for line in win["lines"]:  # a line between two sections runs through the whole window and stands the same distance above and below
+            assert line["border"] == "1px" and abs(line["left"] - 1) <= 1 and abs(line["right"] - 1) <= 1.5, (
+                "a line between two sections stops short of the window",
+                line,
+            )
+            assert abs(line["above"] - 14) <= 1.5 and abs(line["below"] - 14) <= 1.5, (
+                "the line between two sections is not 14 px from what is above and below it",
+                line,
+            )
         assert abs(got["buttonRight"]) <= 1.5, ("the button of the closing card is not at the right edge of its card", got)
         assert got["sideBySide"] == (width >= 400), (
             "the note and the button are one row from a wide card on, one under the other on a phone",

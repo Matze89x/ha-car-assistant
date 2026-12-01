@@ -10,7 +10,7 @@ import sqlite3
 import time
 from datetime import date, timedelta
 from pathlib import Path
-from urllib.parse import quote, urlparse
+from urllib.parse import quote, urlparse, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -234,6 +234,10 @@ async def guard(request: Request, call_next):
             return Response("Forbidden - direct access is locked.", status_code=403)
     base = request.headers.get("X-Ingress-Path", "")
     request.state.base = base if INGRESS_PATH.match(base) else ""
+    if request.method == "GET" and not path.startswith(("/static/", "/icon/")):
+        forget_home_assistant_address(
+            request
+        )  # (cheap: the saved address is remembered for a few seconds; it writes only when it is Home Assistant's own)
     shown = re.match(r"^/v/([^/]+)(/.*)?$", request.url.path)
     if shown and not shown.group(1).isdigit():  # /v/<name>/... works like /v/<id>/... (numeric addresses keep working, too)
         with db.tx() as conn:
@@ -418,20 +422,61 @@ def _addon_area(conn: sqlite3.Connection, path: str) -> str | None:
     return f"{hit[1]}/{hit[2]}" if hit else None
 
 
-def ingress_host(request: Request) -> str | None:
-    """The host the person's browser used to open Home Assistant, when this page came through the Home Assistant panel (ingress): ``X-Forwarded-Host``, which Home
-    Assistant adds, without the port. None on direct access or without the header."""
-    if getattr(request.state, "external", False):
+def _origin(host: str, default_port: int) -> tuple[str, int] | None:
+    """(name, port) of a host as it is written in an address or in a Host header - ``Ha.Example.com``, ``ha.example.com:8123``, ``[fd00::1]:8123`` -
+    the port that is not written is the one of the scheme. None when it is no host (or no usable port): nothing is compared then."""
+    host = host.strip()
+    if not re.fullmatch(r"[A-Za-z0-9.\-:\[\]]{1,255}", host):  # a name and a port, nothing else (no path, no login, no blanks)
         return None
-    seen = (request.headers.get("X-Forwarded-Host") or "").split(",")[0].strip().lower().split(":")[0]
-    return seen or None
+    try:
+        parts = urlsplit("//" + host)
+        name, port = (parts.hostname or "").rstrip(".").lower(), parts.port or default_port
+    except ValueError:
+        return None
+    return (name, port) if name else None
 
 
-def ext_is_home_assistant(request: Request) -> bool:
-    """The saved external address is the one Home Assistant itself is opened by. Such an address leads to Home Assistant, not to this app: a link
-    ``<address>/app/<car>`` is answered by Home Assistant ("App ... does not exist")."""
-    saved = urlparse(config.external_url()).hostname if config.external_url() else None
-    return bool(saved) and ingress_host(request) == saved.lower()
+def ingress_origin(request: Request) -> tuple[str, int] | None:
+    """The host and the port the person's browser used to open Home Assistant, when this page really came through the Home Assistant panel (ingress): from the inside
+    (the Supervisor's gateway) AND with the ingress path that only the panel adds (``X-Ingress-Path``) - so neither a visitor from outside nor a proxy that only sends a
+    host can make one up. The host and the scheme come in ``X-Forwarded-Host`` / ``X-Forwarded-Proto``, which Home Assistant adds. None otherwise."""
+    if getattr(request.state, "external", False) or not getattr(request.state, "base", ""):
+        return None
+    host = (request.headers.get("X-Forwarded-Host") or "").split(",")[0]
+    https = (request.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower() == "https"
+    return _origin(host, 443 if https else 80)
+
+
+def is_home_assistant_address(address: str, seen: tuple[str, int] | None) -> bool:
+    """Is ``address`` (``https://host[:port]``) an address that leads to Home Assistant and never to this app? Two things say so, nothing else does:
+    * it is the address the browser used to open Home Assistant just now (``seen``: the same host AND the same port - the app's own address on another port of
+      that host is a different place), or
+    * its host is one of Nabu Casa's (``nabu.casa`` and ``*.nabu.casa``, e.g. ``<id>.ui.nabu.casa``): Home Assistant Cloud's remote access serves Home Assistant
+      itself, never the port of an app. (A custom domain that points there cannot be told by its name - it is found by the first rule, when Home Assistant is
+      opened through it.)"""
+    saved = _origin(urlsplit(address).netloc, 443) if address else None
+    if saved is None:
+        return False
+    if saved[0] == "nabu.casa" or saved[0].endswith(".nabu.casa"):
+        return True
+    return seen is not None and saved == seen
+
+
+def forget_home_assistant_address(request: Request) -> bool:
+    """Takes the saved address out when it is the address of Home Assistant itself (people saved it before the app refused it): it cannot lead to this app, and
+    everything made from it (the web app link, the calendar address, the push address) led to Home Assistant instead. Only a page that really came through the
+    Home Assistant panel does it. The host is kept in ``ext.removed_ha`` until the System tab has told the person (it asks for an own address there). True when
+    something was removed."""
+    seen = ingress_origin(request)
+    address = config.external_url()
+    if seen is None or not is_home_assistant_address(address, seen):
+        return False
+    with db.tx() as conn:
+        db.set_setting(conn, "ext.url", None)
+        db.set_setting(conn, "ext.removed_ha", urlsplit(address).netloc)
+    config.forget_external()
+    logging.getLogger(__name__).info("the saved address of the app was the address of Home Assistant itself: removed")
+    return True
 
 
 def ha_panel_url(request: Request) -> str | None:
@@ -455,7 +500,8 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         ctx["global_nav"] = modules.global_nav(conn)
         ctx["theme"] = themes.current(conn)
         ctx["ext_set"] = bool(config.external_url())
-        ctx["ext_is_ha"] = ext_is_home_assistant(request)
+        if name == "settings_section.html":  # the System tab tells once that a saved address of Home Assistant itself was taken out
+            ctx["ext_removed_ha"] = db.get_setting(conn, "ext.removed_ha", "") or ""
         ctx["google_help"] = db.get_setting(conn, "google.help", "0") == "1"
         ctx.setdefault("external_url", config.external_url())
         ctx["port_on"] = (
@@ -2005,9 +2051,9 @@ def fuel_list_context(conn: sqlite3.Connection, vid: int, request: Request, edit
         "charge_of": charge_detect.by_entry(conn, vid, [r["id"] for _head, r in items])
         if charged or not two
         else {},  # the car's own view of a charge, in its card
-        "charge_stats": (charge_detect.stats(conn, vid, 30) or charge_detect.stats(conn, vid, 90))
+        "charge_stats": charge_detect.stats(conn, vid)
         if charged or not two
-        else None,  # the last 30 days; 90 when the car is charged less often
+        else None,  # all the charges, like the card of the fill-ups - not a window of days
         "fuel_items": items,
         "total_rows": got["total"],
         "q": got["q"],
@@ -3184,16 +3230,27 @@ async def settings_external_url(request: Request):
         value = config.clean_external_url(raw)
     except ValueError as exc:
         return go(request, "/settings/system#external", str(exc))
-    if (
-        value and ingress_host(request) == (urlparse(value).hostname or "").lower()
+    if value and is_home_assistant_address(
+        value, ingress_origin(request)
     ):  # the address of Home Assistant itself is no address of this app
         return go(request, "/settings/system#external", "err.ext_is_ha")
     with db.tx() as conn:
         if value and not accounts.has_users(conn):
             return go(request, "/settings/system#external", "err.ext_needs_user")
         db.set_setting(conn, "ext.url", value or None)
+        db.set_setting(
+            conn, "ext.removed_ha", None
+        )  # whatever the person saved, the note about the address that was taken out has done its work
     config.forget_external()
     return go(request, "/settings/system#external", "saved")
+
+
+@app.post("/settings/external-url/ack")
+async def settings_external_url_ack(request: Request):
+    """The button under the note that a saved address of Home Assistant itself was taken out: the note goes."""
+    with db.tx() as conn:
+        db.set_setting(conn, "ext.removed_ha", None)
+    return go(request, "/settings/system#external")
 
 
 @app.post("/settings/map")

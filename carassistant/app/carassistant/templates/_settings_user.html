@@ -41,7 +41,6 @@
   </div>{% endif %}
   <div class="sub-card wa-own">
     {{ sub_h('globe', _('webapp.own_title')) }}
-    {% if ext and ext_is_ha %}<p class="acct-warn" role="alert">{{ icon('alert', 14) }} <span>{{ _('sys.ext_is_ha') }} <a href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% endif %}
     {% if not ext %}<p class="hint">{{ icon('info', 14) }} <span>{{ _('webapp.own_text') }} <a href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% else %}
     <div class="wa-list">
       {% for car in vehicle_rows if not car.archived and car.slug %}

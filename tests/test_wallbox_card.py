@@ -27,7 +27,7 @@ def page(client, slug):
 
 
 def card(html):
-    found = re.search(r'<section class="card wb".*?</section>', html, re.S)
+    found = re.search(r'<section class="card wb(?: [^"]*)?".*?</section>', html, re.S)
     return found.group(0) if found else ""
 
 

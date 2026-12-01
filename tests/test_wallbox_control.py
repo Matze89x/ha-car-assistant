@@ -84,7 +84,7 @@ def card(client, slug) -> str:
     import re
 
     html = client.get(f"/v/{slug}/e/fuel").text
-    found = re.search(r'<section class="card wb".*?</section>', html, re.S)
+    found = re.search(r'<section class="card wb(?: [^"]*)?".*?</section>', html, re.S)
     return found.group(0) if found else ""
 
 

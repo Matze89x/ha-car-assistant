@@ -13,6 +13,7 @@
 * **cards one under the other stand `--sp-col` apart** (no margin on top of the gap),
 * **blocks one under the other stand a distance the design knows** (`--sp-col` 14, `--sp-head` 16 or `--sp-block` 20 - never an 18 or a 22 written by hand) and
   **a message card stands `--sp-block` from the block under it** (the same as the notice tile above it),
+* **a window that is a block of its own (`.blk`: the live card, the charging points, the figures of the Fuel / Charging tab) stands `--sp-block` from whatever follows it** (never the 14 px of a stack, with a card's own margin or without one),
 * **sub-windows one under the other stand `--sp-sub` apart and are padded by the tokens** (docs/design.md, 4c: spacing is measured),
 * **an explanation hangs** (the info symbol stands in a column of its own, a line that wraps begins exactly where the first one does),
 * **no line of text runs under the symbol in front of it** - anywhere, inside a window or outside of one (an info bar, a notice, a heading): later lines begin where the first line's text begins,
@@ -227,7 +228,7 @@ MEASURE = r"""
   };
   document.querySelectorAll('.card').forEach(function (a) {
     var b = nextCard(a);
-    if (!b || !(b.matches('.card')) || a.matches('.msg-card') || !vis(a) || a.closest('[hidden], dialog')) { return; }  /* a message card has its own distance (below) */
+    if (!b || !(b.matches('.card')) || a.matches('.msg-card, .blk') || !vis(a) || a.closest('[hidden], dialog')) { return; }  /* a message card and a block of its own have their own distance (below) */
     var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     if (rb.left > ra.right - 10 || ra.left > rb.right - 10 || rb.top < ra.bottom - 1) { return; }  /* side by side, or not one under the other */
     var gap = Math.round(rb.top - ra.bottom);
@@ -289,6 +290,16 @@ MEASURE = r"""
     if (rb.left > ra.right - 10 || ra.left > rb.right - 10 || rb.top < ra.bottom - 1) { return; }
     var gap = Math.round(rb.top - ra.bottom), want = b.matches('.msg-card') ? spcol : spblock;
     if (Math.abs(gap - want) > 1.5) { out.push('a message card is ' + gap + ' px from the block under it instead of ' + want + ': ' + ident(a) + ' / ' + ident(b)); }
+  });
+
+  /* a window that is a block of its own (.blk) stands --sp-block from whatever follows it: the distance the notice tile above it stands - not the 14 px of a stack (a card's own margin) */
+  document.querySelectorAll('.blk').forEach(function (a) {
+    var b = nextCard(a);
+    if (!b || !vis(a) || a.closest('[hidden], dialog')) { return; }
+    var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    if (rb.left > ra.right - 10 || ra.left > rb.right - 10 || rb.top < ra.bottom - 1) { return; }  /* side by side, or not one under the other */
+    var gap = Math.round(rb.top - ra.bottom);
+    if (Math.abs(gap - spblock) > 1.5) { out.push('a block of its own is ' + gap + ' px from what follows it instead of ' + spblock + ': ' + ident(a) + ' / ' + ident(b)); }
   });
 
   /* the sub-windows of a card (docs/design.md, 4c): one under the other they stand --sp-sub apart, and each one is padded by --sp-sub-pad-y / --sp-sub-pad-x - the spacing is a measure, not a taste */

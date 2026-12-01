@@ -8,7 +8,7 @@
 {% set st = 'stale' if w.stale else w.state %}
 {% set cost_text = (fnum(w.cost, 2) ~ ' ' ~ units.cur) if w.cost is not none else '' %}
 {% set load = 4 if w.load_pct >= 75 else (3 if w.load_pct >= 50 else (2 if w.load_pct >= 25 else 1)) %}
-<section class="card wb" id="wb" data-st="{{ st }}">
+<section class="card wb blk" id="wb" data-st="{{ st }}">
   <div class="card-head"><span class="mi-ic c6">{{ icon('plug', 19) }}</span><div class="card-ht"><h2>{{ _('wb.title') }}</h2>{% if w.mode %}<small>{{ _('wb.mode_line', mode=w.mode) }}</small>{% endif %}</div>
     <span class="wb-pill"><i></i><span>{{ _('wb.st.' ~ st) }}</span></span></div>
   <div class="wb-main">

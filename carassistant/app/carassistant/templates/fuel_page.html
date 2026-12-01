@@ -53,24 +53,32 @@
 {% if wallbox %}{% include "_wallbox_card.html" %}{% endif %}
 {% if stn %}{% include "_fuel_settings.html" %}{% endif %}
 {% if stn %}
-<section class="tp-sec" id="stations">
+<section class="tp-sec blk" id="stations">
   {% with inline = true %}{% include "_stations_card.html" %}{% endwith %}
 </section>
 {% endif %}
 {% if charge_stats %}
 {% set cs = charge_stats %}{% set es = energy_stats if (view.electric and energy_stats) else none %}
-<section class="card fuel-stats fuel-second" id="charge-stats">
-  <h2>{{ icon(view.icon if view.two else 'plug') }} {{ _('cs.title', n=cs.days) }}</h2>
+{# the same card as the fill-ups have, over ALL the charges (not a window of days); a cell is a label and ONE value - what explains a value stands under the figures, so the rows are even #}
+<section class="card fuel-stats fuel-second blk" id="charge-stats">
+  <h2>{{ icon(view.icon if view.two else 'plug') }} {{ _('fuel2.electric' if (view.electric and view.kind == 'second') else 'fuel_type.' ~ view.fuel) }}</h2>
   <dl class="rec-facts">
-    <div><dt>{{ _('cs.sessions') }}</dt><dd>{{ cs.n }}<small>{{ _('cs.split', fast=cs.fast, slow=cs.slow) }}</small></dd></div>
-    <div><dt>{{ _('cs.energy') }}</dt><dd>{{ '~' if cs.kwh_estimated }}{{ fnum(cs.kwh, 0) }} kWh{% if cs.kwh_estimated %}<small>{{ _('cs.est_hint') }}</small>{% endif %}</dd></div>
-    {% if cs.cost is not none %}<div><dt>{{ _('cs.cost') }}</dt><dd>{{ '~' if cs.cost_estimated }}{{ fnum(cs.cost, 2) }} {{ units.cur }}{% if cs.cost_estimated %}<small>{{ _('cs.cost_est_hint') }}</small>{% elif cs.per_kwh %}<small>{{ fnum(cs.per_kwh, 3) }} {{ units.cur }}/kWh</small>{% endif %}</dd></div>{% endif %}
+    <div><dt>{{ _('cs.sessions') }}</dt><dd>{{ cs.n }}</dd></div>
+    {% if cs.fast %}<div><dt>{{ _('cs.fast_slow') }}</dt><dd>{{ cs.fast }} / {{ cs.slow }}</dd></div>{% endif %}
+    <div><dt>{{ _('cs.energy') }}</dt><dd>{{ '~' if cs.kwh_estimated }}{{ fnum(cs.kwh, 0) }} kWh</dd></div>
+    {% if cs.cost is not none %}<div><dt>{{ _('cs.cost') }}</dt><dd>{{ '~' if cs.cost_estimated }}{{ fnum(cs.cost, 2) }} {{ units.cur }}</dd></div>{% endif %}
+    {% if cs.per_kwh and not cs.cost_estimated %}<div><dt>{{ _('cs.price') }}</dt><dd>{{ fnum(cs.per_kwh, 3) }} {{ units.cur }}/kWh</dd></div>{% endif %}
     {% if es and es.avg_per_100 %}<div><dt>{{ _('fuel2.avg') }}</dt><dd>{{ fnum(units.c(es.avg_per_100, unit), 1) }} {{ units.consumption_unit(unit) }}</dd></div>{% endif %}
     {% if es and es.cost_per_100 %}<div><dt>{{ _('fuel2.cost100') }}</dt><dd>{{ fnum(es.cost_per_100, 2) }} {{ units.cur }}/100 km</dd></div>{% endif %}
     {% if cs.avg_kw %}<div><dt>{{ _('cs.power') }}</dt><dd>{{ fnum(cs.avg_kw, 0) }} kW</dd></div>{% endif %}
-    {% if cs.loss_pct is not none %}<div><dt>{{ _('cs.loss') }}</dt><dd>{{ fnum(cs.loss_pct, 0) }} %<small>{{ _('cs.loss_hint') }}</small></dd></div>{% endif %}
+    {% if cs.loss_pct is not none %}<div><dt>{{ _('cs.loss') }}</dt><dd>{{ fnum(cs.loss_pct, 0) }} %</dd></div>{% endif %}
     <div><dt>{{ _('cs.time') }}</dt><dd>{{ (cs.minutes // 60) }} h {{ '%02d'|format(cs.minutes % 60) }}</dd></div>
   </dl>
+  {% set notes = [] %}
+  {% if cs.kwh_estimated %}{% set _n = notes.append('~ ' ~ _('cs.est_hint')) %}{% endif %}
+  {% if cs.cost_estimated %}{% set _n = notes.append('~ ' ~ _('cs.cost_est_hint')) %}{% endif %}
+  {% if cs.loss_pct is not none %}{% set _n = notes.append(_('cs.loss') ~ ': ' ~ _('cs.loss_hint')) %}{% endif %}
+  {% if notes %}<p class="hint">{{ icon('info', 14) }} {{ notes|join('. ') }}.</p>{% endif %}
   {% if es and es.avg_per_100 %}<p class="hint">{{ icon('info', 14) }} {{ _('fuel2.note_mixed' if both else 'fuel2.note') }}</p>{% endif %}
 </section>
 {% endif %}
@@ -99,7 +107,7 @@
     </div>
   </div>
   {% if view.two and energy_stats and energy_stats.fills and not (view.electric and charge_stats) %}{# a car with two energies: what the open one adds up to (with charges it is part of the figures above) #}
-  <section class="card fuel-stats{{ ' fuel-second' if view.kind == 'second' }}">
+  <section class="card fuel-stats blk{{ ' fuel-second' if view.kind == 'second' }}">
     <h2>{{ icon(view.icon) }} {{ _('fuel2.electric' if (view.electric and view.kind == 'second') else 'fuel_type.' ~ view.fuel) }}</h2>
     <dl class="rec-facts">
       <div><dt>{{ _('fuel2.charges' if view.electric else 'fuel2.fills') }}</dt><dd>{{ energy_stats.fills }}</dd></div>

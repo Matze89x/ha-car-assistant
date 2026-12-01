@@ -835,6 +835,12 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 .about-links a.badge:hover { border-color: var(--accent); color: var(--text); }
 .brand-mark.big { width: 84px; height: 84px; border-radius: var(--r-l); box-shadow: 0 0 34px rgba(var(--accent-rgb), .28); }
 .about-car h3, .about-made h3 { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 8px; font-size: 18px; }
+/* what is installed (the About page): ONE window - a section per car and the services of the app, a line through the window between two sections, the same distance above and below it (--sp-col) */
+.about-inst > .hint { margin: 0 0 var(--sp-col); }
+.about-inst > .about-car + .about-car { margin-top: var(--sp-col); }
+.about-inst > .about-car + .about-car > h3 { margin: 0 calc(-1 * var(--bleed)) 8px; padding: var(--sp-col) var(--bleed) 0; border-top: 1px solid var(--glass-b); }
+.about-inst .about-car > .empty-state { display: flex; align-items: center; justify-content: flex-start; gap: var(--ico-gap); padding: 4px 0 0; text-align: left; }  /* nothing installed for this car: the symbol and the sentence in ONE row at the left, where the rows above begin */
+.about-inst .about-car > .empty-state p { margin: 0; max-width: none; }
 .about-car h3 small { color: var(--dim); font-weight: 400; }
 .about-row { display: flex; align-items: center; border-top: 1px solid var(--glass-b); }
 .about-row:first-of-type { border-top: 0; }
@@ -1052,7 +1058,8 @@ form[action$="/delete"] .round-del:hover { background: rgba(var(--overdue-rgb), 
 .rec-facts dt { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .rec-facts dd { margin: 1px 0 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .rec-facts dd small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }  /* what belongs to a figure: its split, its price per unit, its note */
-#charge-stats .rec-facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 14px; }  /* the figures of the charging: as many in a row as fit, never a word broken */
+.fuel-stats .rec-facts { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 14px; }  /* the figures of an energy (the fill-ups, the charges): as many in a row as fit, every cell a label and ONE value, never a word broken */
+.fuel-stats .rec-facts dd { overflow-wrap: normal; }
 .rec-actions { display: flex; gap: 8px; flex-wrap: nowrap; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--glass-b); }  /* the same hairline as above the edit button of the fuel and km-counter cards */
 .rec-actions:empty { display: none; }
 .rec-edit { margin-top: auto; border-top: 1px solid var(--glass-b); padding-top: 8px; }
@@ -2031,6 +2038,7 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .tp-tools { padding: 8px 14px 12px; display: grid; gap: 12px; }
 .tp-sec + :is(.tp-sec, .tp-add) { margin-top: var(--sp-block); }  /* (a section, or the panel of a cog / a new entry, under a section) */
 .card + .tp-sec { margin-top: var(--sp-block); }
+.blk { margin: 0 0 var(--sp-block); }  /* a window that is a block of its own on a page (the live card, the charging points, the figures of the Fuel / Charging tab): --sp-block from the next block, as far as the notice tile stands above the first - a card's own margin is the 14 px of a stack (docs/design.md, "The space between blocks") */
 .card + .tp-sec > .vd-group-h:first-child, .notice-slot + .tp-sec > .vd-group-h:first-child, .tp-sec + .tp-sec > .vd-group-h:first-child { margin-top: 0; }  /* a section with a label under a card or under the notice tile (the first thing of a page, e.g. the figures of the charging tab): ONE distance (--sp-block), the label's own top margin would add to it */
 
 /* the trip card (opens under a trip): distance big, the speeds, the route */
@@ -2126,7 +2134,8 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .sh-more { margin: 0 2px; color: var(--muted); font-size: 12px; }
 .sh-foot { margin: 0 2px; color: var(--muted); font-size: 12px; }
 .sh-foot b { color: var(--text); font-weight: 600; }
-.car-top { display: block; width: 64px; height: auto; }
+.car-top { display: block; width: 76px; height: auto; }  /* the car of the security tile: as tall as the words beside it - 76 px on a phone, 64 on the smallest, 96 on a tablet, 104 on a wide screen */
+@media (max-width: 359px) { .car-top { width: 64px; } .sh:has(> .sh-art > .car-top) { column-gap: 14px; } }
 .ct-wheel { fill: rgba(var(--fg-rgb), .34); }
 .ct-body { fill: rgba(var(--fg-rgb), .1); stroke: rgba(var(--fg-rgb), .4); stroke-width: 1.5; stroke-linejoin: miter; }
 .ct-light { fill: rgba(var(--fg-rgb), .3); }
@@ -2152,8 +2161,9 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
   .sh-title { font-size: 32px; }
   .sh-ring { width: 120px; height: 120px; }
   .sh-ring-c b { font-size: 40px; }
-  .car-top { width: 104px; }
+  .car-top { width: 96px; }
 }
+@media (min-width: 1100px) { .car-top { width: 104px; } }
 /* A tile with a list (the call block) lets the TILE decide, not the screen: the list stands beside the headline while there is room for it (a screen as wide as the
    page can be with the list of More beside it is not), else below. Picture and words are one block that never breaks apart. */
 .sh.has-body { display: flex; flex-wrap: wrap; }

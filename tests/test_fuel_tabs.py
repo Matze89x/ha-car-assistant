@@ -326,7 +326,9 @@ def test_the_charging_tab_is_one_card_of_figures_and_ONE_list_of_charges_with_wh
     assert (
         'id="charge-stats"' in page and page.count('class="card fuel-stats') == 1 and "<dt>Charges</dt>" not in page
     )  # ONE card: the figures of the entries are part of it
-    assert "last 30 days" in page  # (a car that is charged less often shows the last 90)
+    assert (
+        "Electricity (plug)" in page and "last 30 days" not in page
+    )  # like the card of the fill-ups: the name of the energy, over all the charges
     assert "data-viewtab" not in page and "data-viewpane" not in page and 'id="charge-sessions"' not in page  # no second list, no tabs
     assert (
         page.index('id="stations"') < page.index('id="charge-stats"') < page.index('class="rec-grid fuel-grid"')

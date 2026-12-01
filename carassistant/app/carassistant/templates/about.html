@@ -49,35 +49,37 @@
 </section>
 </div>
 <div class="ab-col">
-<h2 class="vd-group-h">{{ _('about.installed') }}</h2>
-{% for av in about.vehicles %}
-<section class="card about-car">
-  <h3>{{ icon('garage', 18) }}<span class="h-t"><a href="{{ base }}/v/{{ av.slug }}/integrations">{{ av.name }}</a> <small>{{ _('about.car_entries', n=av.entries) }}</small></span></h3>
-  {% for i in av['items'] %}
-  <div class="about-row">
-    <span class="mi-ic {{ 'c4' if i.kind == 'plugin' else 'c6' }}">{{ icon('plug' if i.kind == 'plugin' else 'parts', 19) }}</span>
-    <span class="about-main"><b>{{ i.name }}</b>
-      <small>{% if i.version %}v{{ i.version }} · {% endif %}{% if i.author %}{{ _('about.by', who=i.author) }}{% else %}{{ _('about.by_unknown') }}{% endif %}{% if i.last_used %} · {{ _('about.last_data', when=i.last_used) }}{% endif %}</small></span>
-    <span class="badge">{{ _('addon.kind_plugin') if i.kind == 'plugin' else _('addon.kind_integration') }}</span>
-    <span class="badge {{ 'ok' if i.configured else '' }}">{{ _('addon.status_configured') if i.configured else _('addon.status_uploaded') }}</span>
+{# ONE window for what is installed: a section per car (its name, its plugins and integrations) and the services of the app, lines between the sections - nothing above it, so it starts on the line of the first window of the other column #}
+<section class="card about-inst">
+  <p class="hint">{{ icon('info', 14) }} {{ _('about.installed_hint') }}</p>
+  {% for av in about.vehicles %}
+  <div class="about-car">
+    <h3>{{ icon('garage', 18) }}<span class="h-t"><a href="{{ base }}/v/{{ av.slug }}/integrations">{{ av.name }}</a> <small>{{ _('about.car_entries', n=av.entries) }}</small></span></h3>
+    {% for i in av['items'] %}
+    <div class="about-row">
+      <span class="mi-ic {{ 'c4' if i.kind == 'plugin' else 'c6' }}">{{ icon('plug' if i.kind == 'plugin' else 'parts', 19) }}</span>
+      <span class="about-main"><b>{{ i.name }}</b>
+        <small>{% if i.version %}v{{ i.version }} · {% endif %}{% if i.author %}{{ _('about.by', who=i.author) }}{% else %}{{ _('about.by_unknown') }}{% endif %}{% if i.last_used %} · {{ _('about.last_data', when=i.last_used) }}{% endif %}</small></span>
+      <span class="badge">{{ _('addon.kind_plugin') if i.kind == 'plugin' else _('addon.kind_integration') }}</span>
+      <span class="badge {{ 'ok' if i.configured else '' }}">{{ _('addon.status_configured') if i.configured else _('addon.status_uploaded') }}</span>
+    </div>
+    {% else %}
+    <div class="empty-state">{{ icon('plug', 20) }}<p>{{ _('about.none_car') }}</p></div>
+    {% endfor %}
   </div>
   {% else %}
-  <div class="empty-state">{{ icon('plug', 20) }}<p>{{ _('about.none_car') }}</p></div>
+  <div class="empty-state">{{ icon('garage', 36) }}<p>{{ _('about.none') }}</p></div>
   {% endfor %}
-</section>
-{% else %}
-<div class="card empty-state">{{ icon('garage', 36) }}<p>{{ _('about.none') }}</p></div>
-{% endfor %}
-
-<h2 class="vd-group-h">{{ _('about.services') }}</h2>
-<section class="card about-car">
-  {% for g in about.global %}
-  <div class="about-row">
-    <span class="mi-ic c{{ 3 if g.category == 'system' else 1 }}">{{ icon('settings' if g.category == 'system' else 'pin', 19) }}</span>
-    <span class="about-main"><b>{{ _('int.' ~ g.key ~ '.name') }}</b><small>{{ _('about.builtin') }}</small></span>
-    <span class="badge {{ 'ok' if g.on else '' }}">{{ _('about.on') if g.on else _('about.off') }}</span>
+  <div class="about-car">
+    <h3>{{ icon('settings', 18) }}<span class="h-t">{{ _('about.services') }}</span></h3>
+    {% for g in about.global %}
+    <div class="about-row">
+      <span class="mi-ic c{{ 3 if g.category == 'system' else 1 }}">{{ icon('settings' if g.category == 'system' else 'pin', 19) }}</span>
+      <span class="about-main"><b>{{ _('int.' ~ g.key ~ '.name') }}</b><small>{{ _('about.builtin') }}</small></span>
+      <span class="badge {{ 'ok' if g.on else '' }}">{{ _('about.on') if g.on else _('about.off') }}</span>
+    </div>
+    {% endfor %}
   </div>
-  {% endfor %}
 </section>
 </div>
 </div></div>

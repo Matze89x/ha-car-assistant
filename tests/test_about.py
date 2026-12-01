@@ -95,8 +95,10 @@ def test_the_about_page_uses_the_empty_states_and_the_note_and_action_row_of_the
     import re
 
     page = client.get("/about").text
-    assert '<div class="card empty-state">' in page and "No vehicles yet." in page  # the empty state: the symbol, ONE sentence
-    assert not re.search(r'class="card empty-state"><p class="hint"', page)  # (not a hint in a card)
+    assert (
+        '<div class="empty-state">' in page and "No vehicles yet." in page
+    )  # the empty state: the symbol, ONE sentence (in the one window of what is installed)
+    assert not re.search(r'class="empty-state"><p class="hint"', page)  # (not a hint)
     row = re.search(r'<div class="note-act">(.*?)</div>', page, re.S)
     assert row, "the note and the button are not one row"
     inside = row.group(1)

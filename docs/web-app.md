@@ -80,7 +80,7 @@ With a VPN ([WireGuard](https://www.wireguard.com/), [Tailscale](https://tailsca
 
 ### Step 4 - tell the app the address
 
-*Settings → System → Reachable from outside Home Assistant* → *Own address of the app*: enter the https address **of the app** (`https://car.example.com` - a host, no path). **Not the address of Home Assistant.** From version 0.7.1 the app refuses the address of Home Assistant itself when you save it (and warns about one that was saved earlier).
+*Settings → System → Reachable from outside Home Assistant* → *Own address of the app*: enter the https address **of the app** (`https://car.example.com` - a host, no path). **Not the address of Home Assistant** - neither the one you open Home Assistant with nor one of Home Assistant Cloud (Nabu Casa: `<id>.ui.nabu.casa`, or your own domain that points there): all of them lead to Home Assistant, never to the app. From version 0.7.1 the app refuses such an address when you save it, and takes it out by itself when it was saved earlier (it tells you once under *Settings → System*). It is taken out only when it is **exactly** the address you opened Home Assistant by - host **and** port the same - or when its host is a `nabu.casa` one; an address of the app on another port of the same host, or under a name of its own, is never touched.
 
 ### Step 5 - use it
 
