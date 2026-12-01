@@ -36,7 +36,7 @@ Tap the odometer on the dashboard: it turns over to a box. Type the number or ta
 
 ## The vehicle form: a registration certificate read
 
-*Vehicle data → pencil* (and when you add a car): the *Scan* button in the header opens the window *Scan registration certificate*, which reads a photo or a PDF of the certificate (the “Fahrzeugschein”) on your own server. Only the fields that are still empty are filled in and marked - what is written already stays; a yellow mark says the reading was not sure. The next inspection is offered as an appointment. Nothing is saved before *Save*. The certificate in the photo is made up.
+*Vehicle data → pencil*: the *Scan* button in the header opens the window *Scan registration certificate*, which reads a photo or a PDF of the certificate (the “Fahrzeugschein”) on your own server. Only the fields that are still empty are filled in and marked - what is written already stays; a yellow mark says the reading was not sure. The next inspection is offered as an appointment. Nothing is saved before *Save*. The certificate in the photo is made up.
 
 ![A registration certificate read: the card and the marked fields of the form](screenshots/en/registration-scan.png)
 
@@ -61,6 +61,14 @@ All fill-ups by month with consumption and prices - each one is a till receipt: 
 For an electric car the fuel page is the **Charging** page: the charging sessions by month and, above them, the **charging point search** - around the car or around you, with the plugs and their power, sorted by distance or by power, filtered by *at least 22 / 50 / 150 kW* and only with the points that have a plug your car uses (you enter the plugs in the [vehicle passport](#vehicle-passport) under *Energy*); every row has the button *Start route*. Nothing is asked before the search starts, and nothing goes anywhere but to the source you chose ([charging point providers](charge-providers.md)). Whether a point is free *right now* is not known to any open source, so the page does not say it. The charging points in the picture are made up.
 
 ![Charging: the search for charging points](screenshots/en/charging.png)
+
+## Plug-in hybrid (two energies)
+
+A car with two energies - a plug-in hybrid, a range extender, petrol plus gas - has a tab on the fuel page for each: *Fuel* and *Charging*, each with its own list, figures and form in the unit of its energy. The start page shows the second energy as a bar under the first (here the battery under the tank). The pictures show the third demo car, a plug-in hybrid.
+
+![A plug-in hybrid: the start page with tank and battery](screenshots/en/dashboard-hybrid.png)
+
+![The Charging tab of the plug-in hybrid](screenshots/en/fuel-hybrid.png)
 
 ## All connections of the plugins
 

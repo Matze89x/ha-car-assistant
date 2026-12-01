@@ -757,7 +757,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             compose(photo, screen, out_root / lang / "fuel-scan.png", photo_height=None)
             print(lang, "fuel-scan", flush=True)
         if not only or "registration-scan" in only:
-            # the form of a new car after a (made-up) registration certificate was read: the scan card, the basics and the first open group - and the certificate itself
+            # the vehicle passport of a plain car after a (made-up) registration certificate was read (a new car asks for the basics only - the scan is in the passport): the scan card, the basics and the first open group - and the certificate itself
             import practice_registration
 
             sample = practice_registration.samples()[0]  # the made-up diesel station wagon: every value of it is invented
@@ -765,8 +765,8 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             sheet.parent.mkdir(parents=True, exist_ok=True)
             sheet.write_bytes(practice_registration.for_docs(sample.data))
             b.open(
-                f"{base}/vehicles/new", 1200, 2700, 1, settle=1.0
-            )  # (tall: the picture reaches below the hero and the restore box of the page)
+                f"{base}/v/{COMPACT}/edit?mode=form", 1200, 2700, 1, settle=1.0
+            )  # (tall: the picture reaches below the hero of the page; the plain car has empty fields, so the certificate fills them)
             b.run(upload_script('[data-reg-file="file"]', sample.data, "certificate.jpg", "image/jpeg"))
             b.wait_for(note % "[data-reg-note]")  # (the window opened by itself when the reading was over)
             time.sleep(0.8)

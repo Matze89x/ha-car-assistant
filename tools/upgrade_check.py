@@ -31,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,7 +133,7 @@ def seed(data: str, out: str, big: bool) -> int:
         if big:  # a big database: tens of thousands of readings and a long track
             conn.executemany(
                 "INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, speed_kmh) VALUES (?,?,?,?,?)",
-                ((one, f"2025-01-01T00:{(i // 60) % 60:02d}:{i % 60:02d}+00:00#{i}", 50.0 + i * 1e-6, 8.0, 40) for i in range(200_000)),
+                ((one, (datetime(2025, 1, 1, tzinfo=UTC) + timedelta(hours=i)).isoformat(), 50.0 + i * 1e-6, 8.0, 40) for i in range(200_000)),  # (real timestamps, an hour apart: no run of points becomes a trip)
             )
             conn.executemany(
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_total, full_tank) VALUES (?,?,?,?,?,1)",

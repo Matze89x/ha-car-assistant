@@ -36,7 +36,7 @@ Tippe auf den Kilometerstand im Dashboard: Er dreht sich zu einem Eingabefeld um
 
 ## Das Fahrzeugformular: ein Fahrzeugschein gelesen
 
-*Fahrzeugdaten → Stift* (und beim Anlegen eines Autos): Der Knopf *Scannen* im Kopf öffnet das Fenster *Fahrzeugschein scannen*, das ein Foto oder PDF des Fahrzeugscheins auf deinem eigenen Server liest. Nur die Felder, die noch leer sind, werden ausgefüllt und markiert - was schon eingetragen ist, bleibt; ein gelber Rahmen heißt, dass die Lesung nicht sicher war. Die nächste HU wird als Termin angeboten. Gespeichert wird erst mit *Speichern*. Der Fahrzeugschein auf dem Foto ist ausgedacht.
+*Fahrzeugdaten → Stift*: Der Knopf *Scannen* im Kopf öffnet das Fenster *Fahrzeugschein scannen*, das ein Foto oder PDF des Fahrzeugscheins auf deinem eigenen Server liest. Nur die Felder, die noch leer sind, werden ausgefüllt und markiert - was schon eingetragen ist, bleibt; ein gelber Rahmen heißt, dass die Lesung nicht sicher war. Die nächste HU wird als Termin angeboten. Gespeichert wird erst mit *Speichern*. Der Fahrzeugschein auf dem Foto ist ausgedacht.
 
 ![Ein Fahrzeugschein gelesen: die Karte und die markierten Felder des Formulars](screenshots/de/registration-scan.png)
 
@@ -61,6 +61,14 @@ Alle Tankungen nach Monaten mit Verbrauch und Preisen - jede ist ein Kassenbon: 
 Bei einem Elektroauto ist die Tank-Seite die Seite **Laden**: die Ladevorgänge nach Monat und darüber die **Ladesäulensuche** – rund um das Auto oder rund um dich, mit Steckern und Leistung, sortiert nach Entfernung oder Leistung, gefiltert nach *mindestens 22 / 50 / 150 kW* und nur mit den Säulen, die einen Stecker deines Autos haben (die Stecker trägst du im [Fahrzeugpass](#fahrzeugpass) unter *Energie* ein); jede Zeile hat den Knopf *Route starten*. Vor dem Suchen wird nichts abgefragt, und es geht nichts woandershin als zur gewählten Quelle ([Ladepunkt-Anbieter](charge-providers.de.md)). Ob eine Ladesäule *gerade jetzt* frei ist, weiß keine offene Quelle; deshalb sagt die Seite es nicht. Die Ladesäulen im Bild sind erfunden.
 
 ![Laden: die Suche nach Ladesäulen](screenshots/de/charging.png)
+
+## Plug-in-Hybrid (zwei Energien)
+
+Ein Auto mit zwei Energien - ein Plug-in-Hybrid, ein Range Extender, Benzin plus Gas - hat auf der Tanken-Seite für jede einen Reiter: *Tanken* und *Laden*, jeder mit eigener Liste, eigenen Zahlen und eigenem Formular in der Einheit seiner Energie. Die Startseite zeigt die zweite Energie als Balken unter der ersten (hier der Akku unter dem Tank). Die Bilder zeigen das dritte Demo-Auto, einen Plug-in-Hybrid.
+
+![Ein Plug-in-Hybrid: die Startseite mit Tank und Akku](screenshots/de/dashboard-hybrid.png)
+
+![Der Reiter Laden des Plug-in-Hybrids](screenshots/de/fuel-hybrid.png)
 
 ## Alle Anbindungen der Plugins
 
