@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head with context %}
+{% from "_macros.html" import icon, page_head, sub_h with context %}
 {% block content %}
 {{ page_head('info', _('about.title')) }}
 <div class="about-wrap"><div class="about-page">
@@ -49,12 +49,12 @@
 </section>
 </div>
 <div class="ab-col">
-{# ONE window for what is installed: a section per car (its name, its plugins and integrations) and the services of the app, lines between the sections - nothing above it, so it starts on the line of the first window of the other column #}
+{# ONE window for what is installed, with a SUB-WINDOW (header band, like the settings) per car - its plugins and integrations - and one for the services of the app; nothing above it, so it starts on the line of the first window of the other column #}
 <section class="card about-inst">
   <p class="hint">{{ icon('info', 14) }} {{ _('about.installed_hint') }}</p>
   {% for av in about.vehicles %}
-  <div class="about-car">
-    <h3>{{ icon('garage', 18) }}<span class="h-t"><a href="{{ base }}/v/{{ av.slug }}/integrations">{{ av.name }}</a> <small>{{ _('about.car_entries', n=av.entries) }}</small></span></h3>
+  <div class="sub-card">
+    {{ sub_h('garage', av.name, href=base ~ '/v/' ~ av.slug ~ '/integrations', note=_('about.car_entries', n=av.entries)) }}
     {% for i in av['items'] %}
     <div class="about-row">
       <span class="mi-ic {{ 'c4' if i.kind == 'plugin' else 'c6' }}">{{ icon('plug' if i.kind == 'plugin' else 'parts', 19) }}</span>
@@ -70,8 +70,8 @@
   {% else %}
   <div class="empty-state">{{ icon('garage', 36) }}<p>{{ _('about.none') }}</p></div>
   {% endfor %}
-  <div class="about-car">
-    <h3>{{ icon('settings', 18) }}<span class="h-t">{{ _('about.services') }}</span></h3>
+  <div class="sub-card">
+    {{ sub_h('settings', _('about.services')) }}
     {% for g in about.global %}
     <div class="about-row">
       <span class="mi-ic c{{ 3 if g.category == 'system' else 1 }}">{{ icon('settings' if g.category == 'system' else 'pin', 19) }}</span>

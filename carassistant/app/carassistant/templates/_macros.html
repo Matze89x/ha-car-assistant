@@ -7,8 +7,8 @@
 <a class="button small route-btn" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ icon('map-marker-radius', 16) }}<span>{{ _('nav.start') }}</span></a>
 {%- endmacro %}
 {# The label of a sub-window (docs/design.md, 4c): ALWAYS a symbol in the main colour in front of the name - one definition, so every window looks the same #}
-{% macro sub_h(ic, text, id=none) -%}
-<h3 class="sub-h"{% if id %} id="{{ id }}"{% endif %}>{{ icon(ic, 16) }}<span>{{ text }}</span></h3>
+{% macro sub_h(ic, text, id=none, href=none, note='') -%}
+<h3 class="sub-h"{% if id %} id="{{ id }}"{% endif %}>{{ icon(ic, 16) }}<span>{% if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% if note %} <small>{{ note }}</small>{% endif %}</span></h3>
 {%- endmacro %}
 
 {# The short weekday of a date in the language of the page: "Thu" / "Do" (nothing if the text is no date) #}

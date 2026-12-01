@@ -837,14 +837,13 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 .about-links, .about-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .about-links a.badge:hover { border-color: var(--accent); color: var(--text); }
 .brand-mark.big { width: 84px; height: 84px; border-radius: var(--r-l); box-shadow: 0 0 34px rgba(var(--accent-rgb), .28); }
-.about-car h3, .about-made h3 { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 8px; font-size: 18px; }
-/* what is installed (the About page): ONE window - a section per car and the services of the app, a line through the window between two sections, the same distance above and below it (--sp-col) */
-.about-inst > .hint { margin: 0 0 var(--sp-col); }
-.about-inst > .about-car + .about-car { margin-top: var(--sp-col); }
-.about-inst > .about-car + .about-car > h3 { margin: 0 calc(-1 * var(--bleed)) 8px; padding: var(--sp-col) var(--bleed) 0; border-top: 1px solid var(--glass-b); }
-.about-inst .about-car > .empty-state { display: flex; align-items: center; justify-content: flex-start; gap: var(--ico-gap); padding: 4px 0 0; text-align: left; }  /* nothing installed for this car: the symbol and the sentence in ONE row at the left, where the rows above begin */
-.about-inst .about-car > .empty-state p { margin: 0; max-width: none; }
-.about-car h3 small { color: var(--dim); font-weight: 400; }
+.about-made h3 { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 8px; font-size: 18px; }
+/* what is installed (the About page): ONE window with a SUB-WINDOW per car and one for the services of the app - each with its header band, like the sub-windows of the settings (docs/design.md, 4c) */
+.about-inst > .hint { margin: 0; }  /* (the first sub-window stands --sp-sub under it: its own margin) */
+.about-inst .sub-card > .empty-state { display: flex; align-items: center; justify-content: flex-start; gap: var(--ico-gap); padding: 0; text-align: left; }  /* nothing installed for this car: the symbol and the sentence in ONE row at the left, where the rows above begin */
+.about-inst .sub-card > .empty-state p { margin: 0; max-width: none; }
+.sub-h a { color: inherit; text-decoration: none; }  /* the name of a car in a header band is a link that looks like the band */
+.sub-h + .about-row { padding-top: 0; }  /* the first row begins under the band, the distance of the band to its content (--sp-sub-label) is all there is */
 .about-row { display: flex; align-items: center; border-top: 1px solid var(--glass-b); }
 .about-row:first-of-type { border-top: 0; }
 .about-main { flex: 1; min-width: 10em; display: flex; flex-direction: column; }
