@@ -32,6 +32,14 @@ def page():
         yield b, f"{base}/v/{slug}/integrations/{pk}/settings"
 
 
+def _reloads(b, click, then):
+    """Click, then wait until the page was REALLY read again (a marker on the old page is gone) and ``then`` holds. Waiting only for a state that the old page
+    already has (a radio that is chosen, a hint that is there) answers before the answer of the server came - and the next click lands on a page that is being
+    replaced (a slow machine, the CI)."""
+    b.run("window.__old = 1; " + click)
+    b.wait_for("!window.__old && document.readyState === 'complete' && (" + then + ")")
+
+
 def test_days_chosen_while_the_log_is_off_wait_for_the_switch(page):
     b, url = page
     b.open(url, 390, 1800, 1, settle=1.0)
@@ -44,22 +52,23 @@ def test_days_chosen_while_the_log_is_off_wait_for_the_switch(page):
         )
     )
     assert got == {"days": "3", "on": False, "hint": False}
-    b.run(
-        "document.querySelector('.addon-log-set input[name=on]').click()"
+    _reloads(
+        b, "document.querySelector('.addon-log-set input[name=on]').click()", "!!document.querySelector('.als-left')"
     )  # the switch: it goes with the days, and the page is read again
-    b.wait_for("!!document.querySelector('.als-left') && document.readyState === 'complete'")
     got = json.loads(
         b.run(
             "JSON.stringify({days: document.querySelector('.als-days input:checked').value, on: document.querySelector('.addon-log-set input[name=on]').checked})"
         )
     )
     assert got == {"days": "3", "on": True}
-    b.run("document.querySelector('.als-days input[value=\"7\"]').click()")  # a change while it is on goes at once
-    b.wait_for(
-        "document.querySelector('.als-days input:checked').value === '7' && document.readyState === 'complete' && !!document.querySelector('.als-left')"
-    )
-    b.run("document.querySelector('.addon-log-set input[name=on]').click()")  # off again (the state stays clean for the next test)
-    b.wait_for("!document.querySelector('.als-left') && document.readyState === 'complete'")
+    _reloads(
+        b,
+        "document.querySelector('.als-days input[value=\"7\"]').click()",
+        "document.querySelector('.als-days input:checked').value === '7' && !!document.querySelector('.als-left')",
+    )  # a change while it is on goes at once
+    _reloads(
+        b, "document.querySelector('.addon-log-set input[name=on]').click()", "!document.querySelector('.als-left')"
+    )  # off again (the state stays clean for the next test)
 
 
 def test_uninstall_asks_with_the_name_and_a_red_button_and_cancel_changes_nothing(page):
