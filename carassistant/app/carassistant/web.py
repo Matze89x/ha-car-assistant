@@ -429,6 +429,19 @@ def ext_is_home_assistant(request: Request) -> bool:
     return bool(seen) and seen.split(":")[0] == saved.lower()
 
 
+def ha_panel_url(request: Request) -> str | None:
+    """The address of this app as the Home Assistant panel (``https://<the host Home Assistant was opened by>/<slug of the app>``), for a person who uses the app
+    only through Home Assistant: open it on the phone and put it on the home screen. None on direct access, without the host header or without the slug."""
+    if getattr(request.state, "external", False):
+        return None
+    host = (request.headers.get("X-Forwarded-Host") or "").split(",")[0].strip()
+    slug = ha.self_slug()
+    if not host or not slug or not re.fullmatch(r"[A-Za-z0-9.\-:\[\]]{1,200}", host):
+        return None
+    proto = "https" if (request.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip() == "https" else "http"
+    return f"{proto}://{host}/{slug}"
+
+
 def render(request: Request, name: str, status: int = 200, **ctx):
     page_lang = ctx.pop("force_lang", None) or config.language()  # the first-start language choice is always English
     regional.apply()  # the process follows the time zone of the system (summer / winter time included)
@@ -2883,6 +2896,7 @@ def _settings_section(request: Request, section: str):
         ha_available=ha.available(),
         has_key=bool(config.tankerkoenig_key()),
         external_url=config.external_url(),
+        ha_panel_url=ha_panel_url(request),
         has_users=has_users,
         direct_state=_direct_state(has_users),
         published_port=ha.published_port(),

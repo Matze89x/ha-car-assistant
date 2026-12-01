@@ -58,15 +58,33 @@ def _get(path: str):
         return None
 
 
-def _supervisor_port() -> tuple[bool, int | None]:
+def _self_info() -> dict | None:
+    """What the Supervisor says about this app (``addons/self/info``): its slug, the mapped ports ... None when it cannot be asked."""
     try:
         resp = requests.get(f"{config.supervisor_api_base()}/addons/self/info", headers=_headers(), timeout=TIMEOUT)
         resp.raise_for_status()
-        port = (resp.json().get("data", {}).get("network") or {}).get("8099/tcp")
+        data = resp.json().get("data", {})
     except (requests.RequestException, ValueError) as exc:
         log.warning("Supervisor info failed: %s", exc)
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _supervisor_port() -> tuple[bool, int | None]:
+    data = _cached("self_info", 20, _self_info)
+    if data is None:
         return False, None
+    port = (data.get("network") or {}).get("8099/tcp")
     return True, int(port) if isinstance(port, int) else None
+
+
+def self_slug() -> str | None:
+    """The address name of this app in Home Assistant (``5a1e1434_carassistant``): the panel of the app is ``https://<home assistant>/<slug>``."""
+    if not available():
+        return None
+    data = _cached("self_info", 20, _self_info)
+    slug = (data or {}).get("slug")
+    return slug if isinstance(slug, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,80}", slug) else None
 
 
 def network_port() -> tuple[bool, int | None]:
