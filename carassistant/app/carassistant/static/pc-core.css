@@ -2029,7 +2029,7 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .tp-tools { padding: 8px 14px 12px; display: grid; gap: 12px; }
 .tp-sec + :is(.tp-sec, .tp-add) { margin-top: var(--sp-block); }  /* (a section, or the panel of a cog / a new entry, under a section) */
 .card + .tp-sec { margin-top: var(--sp-block); }
-.card + .tp-sec > .vd-group-h:first-child, .notice-slot + .tp-sec > .vd-group-h:first-child { margin-top: 0; }  /* a section with a label under a card or under the notice tile (the first thing of a page, e.g. the figures of the charging tab): ONE distance (--sp-block), the label's own top margin would add to it */
+.card + .tp-sec > .vd-group-h:first-child, .notice-slot + .tp-sec > .vd-group-h:first-child, .tp-sec + .tp-sec > .vd-group-h:first-child { margin-top: 0; }  /* a section with a label under a card or under the notice tile (the first thing of a page, e.g. the figures of the charging tab): ONE distance (--sp-block), the label's own top margin would add to it */
 
 /* the trip card (opens under a trip): distance big, the speeds, the route */
 
