@@ -88,7 +88,9 @@ def test_the_old_designs_move_to_the_nearest_one_with_their_colour(env):
 def test_the_first_start_page_asks_for_language_and_design(client):
     page = client.get("/setup/language").text
     assert 'id="lang-sel"' in page and 'name="theme"' in page and 'id="accent-pick"' in page
-    assert page.count('name="theme"') == 4  # Classic red, Light, Dark, Auto
+    assert page.count('name="theme"') == len(themes.available()) - len(
+        themes.HIDDEN
+    )  # Classic red, Light, Dark, Auto - a hidden design is not in the choice
     assert 'form="lang-form"' in page  # Continue belongs to the language form, which sits above the design
 
 

@@ -31,6 +31,7 @@ from . import (
     config,
     connectors,
     db,
+    docfiles,
     energy,
     entities,
     equipment,
@@ -103,7 +104,6 @@ DOC_EXT = {
 }
 MAX_PHOTO = 5 * 1024 * 1024
 MAX_DOC = 25 * 1024 * 1024
-DOC_CATEGORIES = ("manual", "invoice", "insurance", "registration", "inspection", "other")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="Car Assistant", version=__version__)
 
@@ -363,7 +363,7 @@ def _nav_section(path: str) -> str:
     return "home"
 
 
-_SWITCH_SAME_PAGE = ("/more", "/security", "/docs", "/integrations", "/edit")
+_SWITCH_SAME_PAGE = ("/more", "/security", "/files", "/integrations", "/edit")
 
 
 def _switch_suffix(path: str, on_more: bool) -> str:
@@ -2580,136 +2580,17 @@ def fuel_export(vid: int, fmt: str, range: str | None = None, start: str | None 
     return Response(data, media_type=media, headers={"Content-Disposition": f'attachment; filename="fuel-{name}.{fmt}"'})
 
 
-# ------------------------------------------------------------------ documents
-
-
-@app.get("/v/{vid}/docs")
-def docs_page(request: Request, vid: int, error: str | None = None):
-    with db.tx() as conn:
-        vehicle = vehicle_or_404(conn, vid)
-        total = conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0]
-        pages = max(1, -(-total // lists.size()))
-        asked = request.query_params.get("page", "1")
-        page = min(max(int(asked) if asked.isdigit() else 1, 1), pages)
-        docs = conn.execute(
-            "SELECT * FROM documents WHERE vehicle_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
-            (vid, lists.size(), (page - 1) * lists.size()),
-        ).fetchall()
-        pager = {"page": page, "pages": pages, "total": total, "size": lists.size()}
-        file_ok = {d["id"] for d in docs if d["size"] and _doc_path(vid, d).is_file()}  # "Open" only where there is something to open
-        return render(
-            request,
-            "docs.html",
-            **vehicle_ctx(conn, vehicle, "docs"),
-            docs=docs,
-            file_ok=file_ok,
-            categories=DOC_CATEGORIES,
-            pager=pager,
-            today=date.today().isoformat(),
-            soon=(date.today() + timedelta(days=30)).isoformat(),
-        )
-
-
-_DOC_WORDS = (
-    ("registration", ("fahrzeugschein", "zulassung", "registration", "schein", "brief")),
-    ("insurance", ("versicherung", "insurance", "police", "sf-klasse")),
-    ("inspection", ("tüv", "tuv", "hu_", "hu-", "au_", "prüf", "pruef", "inspection", "dekra", "gutachten")),
-    ("manual", ("handbuch", "anleitung", "betriebsanleitung", "manual", "bedienung")),
-    ("invoice", ("rechnung", "invoice", "beleg", "quittung", "receipt", "kaufvertrag")),
-)
-
-
-def guess_doc_category(filename: str) -> str:
-    """A first guess from the file name (the upload button asks for nothing else); everything unknown is 'other'."""
-    low = filename.lower()
-    return next((cat for cat, words in _DOC_WORDS if any(w in low for w in words)), "other")
-
-
-@app.post("/v/{vid}/docs")
-async def docs_upload(request: Request, vid: int):
-    form = await request.form()
-    upload = form.get("file")
-    if upload is None or not getattr(upload, "filename", ""):
-        return go(request, f"/v/{vid}/docs", "err.required")
-    filename = clean_filename(upload.filename)
-    ext = Path(filename).suffix.lower()
-    if ext not in DOC_EXT:
-        return go(request, f"/v/{vid}/docs", "err.file_type")
-    data = await upload.read(MAX_DOC + 1)
-    if len(data) > MAX_DOC:
-        return go(request, f"/v/{vid}/docs", "err.file_big")
-    category = form.get("category") if form.get("category") in DOC_CATEGORIES else guess_doc_category(filename)
-    title = (form.get("title") or "").strip()[:120] or filename
-    with db.tx() as conn:
-        vehicle_or_404(conn, vid)
-        doc_id = conn.execute(
-            "INSERT INTO documents(vehicle_id, category, title, filename, mime, size) VALUES(?,?,?,?,?,?)",
-            (vid, category, title, filename, DOC_EXT[ext], len(data)),
-        ).lastrowid
-        folder = config.files_dir() / str(vid)
-        folder.mkdir(exist_ok=True)
-        (folder / f"{doc_id}{ext}").write_bytes(data)
-    return go(request, f"/v/{vid}/docs", "saved")
+# ------------------------------------------------------------------ the papers: their page is gone, their files are in the explorer
 
 
 def _doc_path(vid: int, doc: sqlite3.Row) -> Path:
-    return config.files_dir() / str(vid) / f"{doc['id']}{Path(doc['filename']).suffix.lower()}"
+    return docfiles.path(vid, doc)  # (the file of an invoice lives in the explorer; one from before it at its old place)
 
 
-@app.get("/v/{vid}/docs/{doc_id}")
-def docs_download(vid: int, doc_id: int):
-    with db.tx() as conn:
-        vehicle_or_404(conn, vid)
-        doc = conn.execute("SELECT * FROM documents WHERE id = ? AND vehicle_id = ?", (doc_id, vid)).fetchone()
-    if doc is None or not _doc_path(vid, doc).is_file():
-        raise HTTPException(404)
-    return FileResponse(
-        _doc_path(vid, doc),
-        media_type=doc["mime"] or "application/octet-stream",
-        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(doc['filename'])}"},
-    )
-
-
-@app.post("/v/{vid}/docs/{doc_id}")
-async def docs_update(request: Request, vid: int, doc_id: int):
-    form = await form_dict(request)
-
-    def day(key: str) -> str | None:
-        raw = (form.get(key) or "").strip()
-        try:
-            return date.fromisoformat(raw).isoformat() if raw else None
-        except ValueError:
-            return None
-
-    with db.tx() as conn:
-        vehicle_or_404(conn, vid)
-        doc = conn.execute("SELECT * FROM documents WHERE id = ? AND vehicle_id = ?", (doc_id, vid)).fetchone()
-        if doc is None:
-            raise HTTPException(404)
-        category = form.get("category") if form.get("category") in DOC_CATEGORIES else doc["category"]
-        conn.execute(
-            "UPDATE documents SET title = ?, category = ?, doc_date = ?, valid_until = ?, notes = ? WHERE id = ?",
-            (
-                (form.get("title") or "").strip()[:120] or doc["filename"],
-                category,
-                day("doc_date"),
-                day("valid_until"),
-                (form.get("notes") or "").strip()[:2000] or None,
-                doc_id,
-            ),
-        )
-    return go(request, f"/v/{vid}/docs", "saved")
-
-
-@app.post("/v/{vid}/docs/{doc_id}/delete")
-def docs_delete(request: Request, vid: int, doc_id: int):
-    with db.tx() as conn:
-        vehicle_or_404(conn, vid)
-        doc = conn.execute("SELECT * FROM documents WHERE id = ? AND vehicle_id = ?", (doc_id, vid)).fetchone()
-        if doc:
-            _doc_path(vid, doc).unlink(missing_ok=True)
-            conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
-    return go(request, f"/v/{vid}/docs", "deleted")
+@app.get("/v/{vid}/docs")
+def docs_moved(request: Request, vid: int):
+    """The old address of the page Documents: what was on it is in the folder Documents of the page Files now."""
+    return go(request, f"/v/{vid}/files")
 
 
 # ------------------------------------------------------------------ stations
@@ -3032,7 +2913,7 @@ def _car_context(conn, car) -> dict:
 
 def _design_context(conn) -> dict:
     """What the design picker needs (Settings -> Design and the first start)."""
-    names = themes.available()
+    names = themes.offered(conn)
     return {
         "theme_list": names,
         "theme_meta": {name: themes.meta(name) for name in names},
@@ -3118,6 +2999,18 @@ async def settings_theme(request: Request):
     with db.tx() as conn:
         db.set_setting(conn, themes.SETTING, choice if choice in themes.available() and choice != themes.DEFAULT else None)
     return go(request, "/settings/system#theme", "saved")
+
+
+@app.post("/about/egg")
+async def about_egg(request: Request):
+    """A hidden design found (five taps on the logo of the About page): it joins the choice of designs; the answer says so in the words of the app."""
+    form = await form_dict(request)
+    with db.tx() as conn:
+        found = themes.unlock(conn, form.get("key", ""))
+    if found is None:
+        return JSONResponse({"ok": False}, status_code=404)
+    t = i18n.translator(config.language())
+    return JSONResponse({"ok": True, "text": t("egg.design", name=t("theme." + found))})
 
 
 @app.post("/settings/accent")
@@ -3580,6 +3473,7 @@ from . import (  # noqa: E402,F401
     connectors_web,
     demo_web,
     equipment_web,
+    files_web,
     fuelimport_web,
     habridge_web,
     invoice_web,

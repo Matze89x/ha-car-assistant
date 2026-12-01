@@ -5,7 +5,7 @@ import zipfile
 
 import pytest
 
-from carassistant import addons, backup, config, connectors, db, sources, vehiclebackup
+from carassistant import addons, backup, config, connectors, db, docfiles, sources, vehiclebackup
 
 
 @pytest.fixture(autouse=True)
@@ -92,13 +92,13 @@ def test_vehicle_roundtrip_keeps_everything_of_that_car(client):
         assert conn.execute("SELECT title, cost FROM service WHERE vehicle_id = ?", (nid,)).fetchone()["cost"] == 99.5
         trip = conn.execute("SELECT id FROM trips WHERE vehicle_id = ?", (nid,)).fetchone()["id"]
         assert conn.execute("SELECT COUNT(*) FROM trip_points WHERE trip_id = ?", (trip,)).fetchone()[0] == 3
-        doc = conn.execute("SELECT id FROM documents WHERE vehicle_id = ?", (nid,)).fetchone()["id"]
+        doc = conn.execute("SELECT * FROM documents WHERE vehicle_id = ?", (nid,)).fetchone()
         assert conn.execute("SELECT value FROM settings WHERE key = ?", (f"modules.off.{nid}",)).fetchone()["value"] == '["tires"]'
         # the plugin: its settings are back, it is OFF, and the package is asked for; the original car is untouched
         item = addons.list_for(conn, nid)[0]
         assert item["missing"] is False and item["active"] == 0 and item["vals"] == {"mode": "eco"}
         assert conn.execute("SELECT COUNT(*) FROM service WHERE vehicle_id = ?", (car["id"],)).fetchone()[0] == 1
-    assert (config.files_dir() / str(nid) / f"{doc}.txt").read_bytes() == b"hello"
+    assert docfiles.path(nid, doc).read_bytes() == b"hello"  # (a paper of the old place comes back as a file of the folder Documents)
     assert token  # the token of the original stays valid for the original (same hash exists once)
 
 

@@ -1,0 +1,80 @@
+/* scheme: dark */
+/* Sunset - a fixed design. Neon night over a tropical city: deep indigo glass, a sunset of hot pink and orange, violet sky, cyan lights, a purple map.
+   It is ONE file: the colour tokens of the app and a few finishing touches (the sky, the rim of a window, the title, the buttons, the tab bar, the map). The layout
+   and every function stay the same; there is no colour to choose - the design is as it is. If this file is not there, the app is dark and red again (themes.py). */
+:root[data-theme="sunset"] {
+  color-scheme: dark;
+  --bg: #0b0520; --card: #1a0e36; --card2: #22134a; --line: #3a2470; --line2: #50339a;
+  --text: #fcf4ff; --muted: #cdb8ee; --dim: #ad9bd6; --strong: #ffffff;
+  --fg-rgb: 252, 244, 255; --shade-rgb: 4, 0, 16; --panel-rgb: 34, 19, 74; --panel-deep-rgb: 20, 10, 46; --hi-rgb: 255, 214, 246;
+  --glass: rgba(52, 24, 108, .48); --glass2: rgba(255, 140, 220, .07); --glass-b: rgba(255, 128, 214, .24);
+  --btn-hi: rgba(255, 230, 250, .38); --btn-edge: rgba(255, 146, 222, .42);
+  --hover-fill: rgba(255, 100, 200, .15); --hover-line: rgba(255, 132, 216, .58);
+  /* the accent is the sunset: the main button runs from hot pink to orange, the text on it is deep purple (it reads 6 : 1 and more) */
+  --accent: #ff3b9a; --accent-rgb: 255, 59, 154; --accent-hi: #ff8cc6; --accent-top: #ff4fa8; --accent-bot: #ff8a3c; --accent-top-h: #ff6cba; --accent-bot-h: #ffa24d;
+  --accent-text: #230a3d; --accent-ink: #ff86c1;
+  --ok: #3df5b0; --soon: #ffc247; --overdue: #ff7595; --ok-rgb: 61, 245, 176; --soon-rgb: 255, 194, 71; --overdue-rgb: 255, 117, 149;
+  --ok-bg: rgba(61,245,176,.13); --soon-bg: rgba(255,194,71,.13); --overdue-bg: rgba(255,117,149,.15);
+  --chip-1: #4f9bff; --chip-2: #1fe0b0; --chip-3: #ff9a3c; --chip-4: #b77cff; --chip-5: #a99cc9; --chip-6: #ff3b9a; --chip-7: #22d8ff;
+  --map-start: #22d8ff; --map-end: #ff3b9a;
+  --chart-4: #22d8ff; --chart-5: #b77cff; --chart-6: #3df5b0;
+  --frame-a: #ff3b9a; --frame-b: #ff9a3c;
+}
+
+/* the sky: a violet night above, hot pink on the right, and below a sunset with the sun on the horizon */
+:root[data-theme="sunset"] body::before {
+  background:
+    radial-gradient(34% 17% at 50% 107%, rgba(255, 214, 120, .62), rgba(255, 138, 60, .34) 46%, transparent 74%),
+    radial-gradient(130% 52% at 50% 114%, rgba(255, 59, 154, .46), transparent 66%),
+    radial-gradient(78% 42% at 6% -6%, rgba(139, 92, 255, .52), transparent 70%),
+    radial-gradient(60% 34% at 100% 8%, rgba(255, 59, 154, .30), transparent 70%),
+    radial-gradient(46% 30% at 0% 80%, rgba(34, 216, 255, .12), transparent 70%),
+    linear-gradient(180deg, #0b0520 0%, #170a3a 58%, #2a114e 100%);
+}
+/* two palms in the corners, as dark silhouettes against the sunset - faint, they only give the sky a place */
+:root[data-theme="sunset"] body::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 44vh; z-index: -1; pointer-events: none; opacity: .5;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Cg fill='%2305010f'%3E%3Cpath d='M96 300c4-70 6-130-8-190l7-1c16 60 14 124 10 191z'/%3E%3Cpath d='M92 112C60 84 30 86 8 108c26-12 52-8 84 8zM94 110C70 70 40 56 10 62c30 6 56 22 84 48zM96 108C90 66 70 34 40 22c24 20 40 50 56 86zM98 108c4-42 26-72 58-84-20 20-34 48-58 84zM100 110c22-34 52-48 86-44-30 4-54 18-86 44zM100 114c28-18 56-18 88 0-30-8-56-6-88 0z'/%3E%3C/g%3E%3C/svg%3E") left -2vh bottom -3vh / auto 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 300'%3E%3Cg fill='%2305010f'%3E%3Cpath d='M104 300c-4-70-6-130 8-190l-7-1c-16 60-14 124-10 191z'/%3E%3Cpath d='M108 112c32-28 62-26 84-4-26-12-52-8-84 8zM106 110C130 70 160 56 190 62c-30 6-56 22-84 48zM104 108C110 66 130 34 160 22c-24 20-40 50-56 86zM102 108c-4-42-26-72-58-84 20 20 34 48 58 84zM100 110C78 76 48 62 14 66c30 4 54 18 86 44zM100 114C72 96 44 96 12 114c30-8 56-6 88 0z'/%3E%3C/g%3E%3C/svg%3E") right -2vh bottom -6vh / auto 82% no-repeat;
+}
+
+/* a window: glass with a neon rim - pink on top, violet at the sides, cyan below - a bright edge and a soft glow */
+:root[data-theme="sunset"] :is(.card, .tile, .ov, .wd, .mgroup, .rec, .stn-card, .status-banner) {
+  background: linear-gradient(165deg, rgba(255, 190, 240, .10), rgba(255, 255, 255, 0) 44%), var(--glass);
+  border-color: rgba(255, 112, 200, .42) rgba(170, 120, 255, .28) rgba(34, 216, 255, .30) rgba(170, 120, 255, .28);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 246, .20), 0 14px 38px rgba(6, 0, 26, .55), 0 0 34px rgba(255, 59, 154, .08);
+}
+:root[data-theme="sunset"] .sub-card { border-color: rgba(176, 124, 255, .3); }
+
+/* the title of a page: a poster - capitals, white at the top into pink and orange at the foot */
+:root[data-theme="sunset"] .page-head h1 > span {
+  text-transform: uppercase; letter-spacing: .035em; font-weight: 700;
+  background: linear-gradient(180deg, #ffffff 0%, #ffe6f5 38%, #ff9fd4 66%, #ff9a52 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(255, 59, 154, .45));
+}
+:root[data-theme="sunset"] .vd-group-h { color: #ffb3dd; letter-spacing: .14em; }
+
+/* the main button: candy - pink into orange, a bright edge, a glow */
+:root[data-theme="sunset"] :is(button.primary, .button.primary) { font-weight: 700; box-shadow: inset 0 1px 0 var(--btn-hi), 0 0 26px rgba(255, 59, 154, .55), 0 10px 22px rgba(150, 20, 80, .5); }
+:root[data-theme="sunset"] .seg-tabs a.on { background: rgba(var(--ok-rgb), .16); box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), .5), 0 0 18px rgba(var(--ok-rgb), .28); }
+:root[data-theme="sunset"] .mi-ic { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic, var(--accent)) 55%, transparent), 0 0 14px color-mix(in srgb, var(--ic, var(--accent)) 30%, transparent); }
+
+/* the bar of the pages: glass with a pink-orange light under the page you are on */
+:root[data-theme="sunset"] .tab-ind { background: linear-gradient(180deg, rgba(255, 79, 168, .38), rgba(255, 138, 60, .26)); box-shadow: inset 0 1px 0 rgba(255, 230, 250, .4), 0 0 22px rgba(255, 59, 154, .55); }
+:root[data-theme="sunset"] .tab.on .ico { filter: drop-shadow(0 0 7px rgba(255, 59, 154, .95)); }
+
+:root[data-theme="sunset"] ::selection { background: rgba(255, 59, 154, .5); color: #ffffff; }
+:root[data-theme="sunset"] { scrollbar-color: #6a44c4 transparent; }
+
+/* the maps: the OpenStreetMap tiles become a purple night map - streets light up pink and violet on deep indigo; the position and the route glow */
+:root[data-theme="sunset"] :is(.pos-map, .map-canvas) .leaflet-tile-pane,
+:root[data-theme="sunset"][data-map="light"] :is(.pos-map, .map-canvas) .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) contrast(1.2) brightness(.8) sepia(1) saturate(3.6) hue-rotate(232deg);
+}
+:root[data-theme="sunset"] :is(.pos-map, .map-canvas) { box-shadow: inset 0 0 56px rgba(139, 92, 255, .5), inset 0 0 0 1px rgba(255, 128, 214, .34), 0 0 30px rgba(255, 59, 154, .14); }
+:root[data-theme="sunset"] .leaflet-container { background: #1a0b3a; }
+:root[data-theme="sunset"] .leaflet-overlay-pane path { stroke: #ff3b9a; filter: drop-shadow(0 0 5px rgba(255, 59, 154, .95)); }
+:root[data-theme="sunset"] .leaflet-marker-icon { filter: drop-shadow(0 0 9px rgba(255, 59, 154, .9)); }
+:root[data-theme="sunset"] .tp-svg { filter: drop-shadow(0 0 4px rgba(255, 59, 154, .5)); }

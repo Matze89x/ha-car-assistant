@@ -128,7 +128,7 @@ Der Kalender über der Liste: ein Monat als Raster (Montag zuerst, heute umrande
 
 ![Der Kalender der Termine mit gewähltem Tag](screenshots/de/appointments-calendar.png)
 
-## Teile, Reifen und Dokumente
+## Teile, Reifen und Dateien
 
 ![Teile](screenshots/de/parts.png)
 
@@ -144,7 +144,9 @@ Unter jedem Seitenkopf sitzt dieselbe Kachel: die Einleitung der Seite mit einem
 
 ![Die Hinweis-Kachel](screenshots/de/notice.png)
 
-![Dokumente](screenshots/de/documents.png)
+![Dateien](screenshots/de/files.png)
+
+Der Datenordner eines Autos: eigene Ordner, Upload vom Computer oder Handy (auch von der Kamera), in der App öffnen, umbenennen, verschieben, herunterladen, zippen – siehe [Dateien](files.de.md).
 
 ## Sicherheit
 

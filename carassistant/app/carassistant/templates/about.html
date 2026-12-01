@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, sub_h with context %}
+{% block scripts %}<script src="{{ base }}/static/egg.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block content %}
 {{ page_head('info', _('about.title')) }}
 <div class="about-wrap"><div class="about-page">
 <div class="ab-col">
 
 <section class="card about-hero">
-  <div class="about-id">{% if logo_custom %}<i class="brand-mark big custom"><img src="{{ icon_base ~ '/128.png?v=' ~ icon_rev }}" alt="" width="84" height="84"></i>{% else %}<img class="about-logo" src="{{ base }}/about-logo.svg?s=dark&c={{ logo_key }}&v={{ asset_v }}" alt="" width="150" height="150">{% endif %}
+  <div class="about-id" data-egg="{{ base }}/about/egg" data-egg-key="sunset">{% if logo_custom %}<i class="brand-mark big custom"><img src="{{ icon_base ~ '/128.png?v=' ~ icon_rev }}" alt="" width="84" height="84"></i>{% else %}<img class="about-logo" src="{{ base }}/about-logo.svg?s=dark&c={{ logo_key }}&v={{ asset_v }}" alt="" width="150" height="150">{% endif %}
   <h2>Car <em>Assistant</em></h2><p class="about-slogan">Drive · Log · Go</p></div>
   <p class="about-tag">{{ _('about.tagline') }}</p>
   <div class="about-links">

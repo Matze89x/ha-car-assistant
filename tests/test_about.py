@@ -65,19 +65,16 @@ def test_about_and_charging_wording_in_german(client, env):
     assert "about." not in page  # no untranslated key shows
 
 
-def test_documents_are_paged_too(client):
+def test_the_files_are_paged_too(client):
     from carassistant import db, lists
 
     demo_car(client)
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id LIMIT 1").fetchone()[0]
         for i in range(lists.size() + 3):
-            conn.execute(
-                "INSERT INTO documents(vehicle_id, title, category, filename, mime, size, created_at) VALUES(?, ?, 'other', 'f.pdf', 'application/pdf', 10, '2024-01-01')",
-                (vid, f"Doc {i}"),
-            )
-    page = client.get(f"/v/{vid}/docs").text
-    assert page.count('class="rec doc-rec"') == lists.size() and 'data-into="#doclist"' in page
+            conn.execute("INSERT INTO file_items(vehicle_id, name, size) VALUES(?, ?, 10)", (vid, f"Paged {i:03d}.txt"))
+    page = client.get(f"/v/{vid}/files").text
+    assert page.count('class="fx-row') == lists.size() and 'data-into="#fx-rows"' in page
 
 
 def test_sizes_use_the_decimal_comma_in_german(monkeypatch):

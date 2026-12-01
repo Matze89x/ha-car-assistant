@@ -49,7 +49,10 @@ def vehicle_backup_download(request: Request, vid: int):
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         codes = request.query_params.get("codes") == "1"
-        data = vehiclebackup.export(conn, vid, with_codes=codes)
+        try:
+            data = vehiclebackup.export(conn, vid, with_codes=codes, files=request.query_params.get("files") != "0")
+        except vehiclebackup.VehicleBackupError as error:
+            return go(request, f"/settings/car?car={vid}#vbackup", str(error))
         name = f"car-{vehicle['slug'] or vid}-{date.today().isoformat()}{'-with-codes' if codes else ''}.zip"
     return _file(data, name)
 
@@ -59,14 +62,17 @@ async def vehicle_backup_download_secure(request: Request, vid: int):
     """The backup of a car; with a passphrase typed in the form its secrets come along, encrypted (a passphrase never belongs into an address)."""
     if not _may_manage(request):
         return go(request, f"/v/{vid}/edit", "acct.need_admin")
-    passphrase = (await form_dict(request)).get("passphrase", "")
+    form = await form_dict(request)
+    passphrase = form.get("passphrase", "")
     try:
         with db.tx() as conn:
             vehicle = vehicle_or_404(conn, vid)
-            data = vehiclebackup.export(conn, vid, passphrase=passphrase or None)
+            data = vehiclebackup.export(conn, vid, passphrase=passphrase or None, files=form.get("files") != "0")
             name = f"car-{vehicle['slug'] or vid}-{date.today().isoformat()}{'-with-secrets' if passphrase else ''}.zip"
     except backupsecrets.PassphraseTooShort:
         return go(request, f"/settings/car?car={vid}#vbackup", "err.bk_short")
+    except vehiclebackup.VehicleBackupError as error:  # (the files are larger than a backup may be)
+        return go(request, f"/settings/car?car={vid}#vbackup", str(error))
     return _file(data, name)
 
 

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head, page_foot, form_bar with context %}
+{% block scripts %}<script src="{{ base }}/static/files.js?v={{ asset_v }}" defer></script>{% endblock %}
+{% macro fsize(n) -%}{% set kb = (n or 0) / 1024 %}{{ (fnum(kb / 1048576, 1) ~ ' GB') if kb >= 1048576 else ((fnum(kb / 1024, 1) ~ ' MB') if kb >= 1024 else ((fnum(kb) ~ ' KB') if kb >= 1 else ((n or 0) ~ ' B'))) }}{%- endmacro %}
+{% block content %}
+{% set files_url = base ~ '/v/' ~ v.slug ~ '/files' %}
+{% set kind_icon = {'image': 'file-image', 'pdf': 'file-pdf-box', 'text': 'file-document-outline', 'video': 'file-video', 'audio': 'file-music', 'archive': 'folder-zip', 'other': 'file-outline'} %}
+{% set kind_chip = {'image': 'c2', 'pdf': 'c6', 'text': 'c1', 'video': 'c4', 'audio': 'c7', 'archive': 'c3', 'other': 'c5'} %}
+{% set keep = ('?d=' ~ current) if current else '' %}
+{% call page_head('files', _('tab.files')) %}<form method="post" enctype="multipart/form-data" action="{{ files_url }}/upload" class="up-form"><input type="hidden" name="folder" value="{{ current or '' }}"><label class="button primary" title="{{ _('files.upload') }}" aria-label="{{ _('files.upload') }}">{{ icon('upload', 18) }}<span class="lbl">{{ _('files.upload') }}</span><input type="file" name="file" id="fx-pick" multiple hidden data-send data-fx-pick></label></form><label class="button fx-camera" title="{{ _('files.camera') }}" aria-label="{{ _('files.camera') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('files.camera') }}</span><input type="file" accept="image/*" capture="environment" hidden data-fx-cam></label><label class="button fx-dirpick" title="{{ _('files.upload_folder') }}" aria-label="{{ _('files.upload_folder') }}">{{ icon('folder-upload', 18) }}<span class="lbl">{{ _('files.upload_folder') }}</span><input type="file" id="fx-pickdir" webkitdirectory hidden></label><button type="button" class="button" data-add-toggle="addcard" title="{{ _('files.new_folder') }}" aria-label="{{ _('files.new_folder') }}">{{ icon('folder-plus', 18) }}<span class="lbl">{{ _('files.new_folder') }}</span></button>{% endcall %}
+
+<div id="fx" data-base="{{ files_url }}" data-folder="{{ current or '' }}" data-t-uploading="{{ _('files.uploading', i='{i}', n='{n}') }}" data-t-done="{{ _('files.upload_done') }}" data-t-failed="{{ _('files.upload_failed') }}" data-t-reload="{{ _('files.upload_reload') }}" data-t-selected="{{ _('files.selected', n='{n}') }}" data-t-top="{{ _('files.move_top') }}" data-t-close="{{ _('btn.close') }}" data-t-photo="{{ _('files.photo_name') }}">
+<details class="card add-card add-card-top" id="addcard">
+  <summary><span class="add-ic">{{ icon('folder-plus', 18) }}</span><span>{{ _('files.new_folder') }}</span></summary>
+  <form method="post" action="{{ files_url }}/folder" class="grid">
+    <input type="hidden" name="folder" value="{{ current or '' }}">
+    <label class="wide">{{ _('files.folder_name') }}<input type="text" name="name" maxlength="150" required autocomplete="off"></label>
+    <div class="wide">{{ form_bar() }}</div>
+  </form>
+</details>
+
+<nav class="fx-trail" aria-label="{{ _('tab.files') }}">
+  {% if trail %}<a href="{{ files_url }}" data-drop="">{{ icon('folder-home', 16) }}<span>{{ _('files.top') }}</span></a>
+  {% for f in trail %}<span class="sep" aria-hidden="true">{{ icon('chevron-right', 14) }}</span>{% if loop.last %}<b>{{ f.name }}</b>{% else %}<a href="{{ files_url }}?d={{ f.id }}" data-drop="{{ f.id }}"><span>{{ f.name }}</span></a>{% endif %}{% endfor %}
+  {% else %}<b>{{ icon('folder-home', 16) }} {{ _('files.top') }}</b>{% endif %}
+</nav>
+
+<div class="card fx-up" id="fx-up" hidden role="status" aria-live="polite">
+  <div class="fx-up-t"><b id="fx-up-t"></b><small id="fx-up-n"></small></div>
+  <div class="bar"><i class="bar-fill" id="fx-up-bar"></i></div>
+  <ul class="fx-up-err" id="fx-up-err"></ul>
+  <div class="form-bar" id="fx-up-end" hidden><button type="button" class="primary" id="fx-up-reload">{{ icon('check', 18) }}<span>{{ _('files.upload_reload') }}</span></button></div>
+</div>
+
+{% if rows %}
+<form method="post" action="{{ files_url }}/zip" id="fx-form" class="card fx-list">
+  <input type="hidden" name="folder" value="{{ current or '' }}">
+  <div class="fx-bar" id="fx-bar" hidden>
+    <label class="fx-all"><input type="checkbox" class="fx-tick" id="fx-all" aria-label="{{ _('files.select_all') }}"><span id="fx-count"></span></label>
+    <div class="fx-bar-acts">
+      <button type="submit" class="ghost-btn small" title="{{ _('files.zip_sel') }}">{{ icon('folder-zip', 16) }}<span>{{ _('files.zip_sel') }}</span></button>
+      <button type="button" class="ghost-btn small" id="fx-do-move">{{ icon('folder-move', 16) }}<span>{{ _('files.move_title') }}</span></button>
+      <button type="button" class="ghost-btn small" id="fx-do-rename">{{ icon('pencil', 16) }}<span>{{ _('files.rename') }}</span></button>
+      <button type="submit" class="ghost-btn small danger" formaction="{{ files_url }}/delete" data-confirm="{{ _('files.confirm_delete') }}" data-confirm-ok="{{ _('btn.delete') }}">{{ icon('delete', 16) }}<span>{{ _('btn.delete') }}</span></button>
+    </div>
+  </div>
+  <div id="fx-rows">
+  {% for r in rows %}
+    {% set dir = r.kind == 'd' %}
+    {% set kind = 'folder' if dir else kind_of(r.name) %}
+    {% set href = (files_url ~ '?d=' ~ r.id) if dir else (files_url ~ '/f/' ~ r.id) %}
+    <div class="fx-row{{ ' dir' if dir }}" data-token="{{ r.kind }}{{ r.id }}" data-name="{{ r.name }}" data-href="{{ href }}" data-kind="{{ 'dir' if dir else ('view' if media_type(r.name) else 'file') }}" data-view="{{ '' if dir else view_of(r.name) }}" data-size="{{ r.size if not dir else '' }}" draggable="true">
+      <label class="fx-chk"><input type="checkbox" class="fx-tick" name="sel" value="{{ r.kind }}{{ r.id }}" aria-label="{{ r.name }}"></label>
+      <a class="fx-main" href="{{ href }}"{% if not dir %} target="_blank" rel="noopener"{% endif %}>
+        <span class="mi-ic {{ 'c4' if dir else kind_chip[kind] }}{{ ' fx-thumb' if kind == 'image' and media_type(r.name) }}">{{ icon('folder' if dir else kind_icon[kind], 20) }}{% if kind == 'image' and media_type(r.name) %}<img src="{{ files_url }}/f/{{ r.id }}/thumb" alt="" loading="lazy" draggable="false">{% endif %}</span>
+        <span class="fx-t"><b class="fx-name">{{ r.name }}</b>
+          <small class="fx-meta">{% if dir %}{{ _('files.entries', n=r.n) }}{% else %}{{ fsize(r.size) }}{% endif %} · {{ fdate(r.created_at) }}</small></span>
+      </a>
+      <span class="fx-col fx-size">{% if dir %}{{ _('files.entries', n=r.n) }}{% else %}{{ fsize(r.size) }}{% endif %}</span><span class="fx-col fx-date">{{ fdate(r.created_at) }}</span>
+      <span class="fx-btns">
+        <a class="icon-btn" href="{{ (files_url ~ '/zip?d=' ~ r.id) if dir else (href ~ '?dl=1') }}" download title="{{ _('files.zip_sel') if dir else _('files.download') }}" aria-label="{{ _('files.zip_sel') if dir else _('files.download') }}">{{ icon('folder-zip' if dir else 'download', 18) }}</a>
+        <button type="button" class="icon-btn" data-fx="rename" title="{{ _('files.rename') }}" aria-label="{{ _('files.rename') }}">{{ icon('pencil', 18) }}</button>
+        <button type="button" class="icon-btn" data-fx="move" title="{{ _('files.move_title') }}" aria-label="{{ _('files.move_title') }}">{{ icon('folder-move', 18) }}</button>
+        <button type="button" class="icon-btn" data-fx="delete" title="{{ _('btn.delete') }}" aria-label="{{ _('btn.delete') }}">{{ icon('delete', 18) }}</button>
+      </span>
+      <button type="button" class="icon-btn fx-more" aria-label="{{ _('files.actions') }}" title="{{ _('files.actions') }}">{{ icon('dots-vertical', 20) }}</button>
+    </div>
+  {% endfor %}
+  </div>
+  <div class="fx-dropnote" aria-hidden="true">{{ icon('upload', 28) }}<span>{{ _('files.drop') }}</span></div>
+</form>
+{% with pager_url=files_url ~ keep, pager_into='#fx-rows' %}{% include "_pager.html" %}{% endwith %}
+{{ page_foot(0, '', _('files.usage', n=usage.files, size=fsize(usage.bytes))) }}
+{% else %}
+<div class="card empty-state fx-list" id="fx-form">{{ icon('folder', 36) }}<p>{{ _('files.empty_folder') if current else _('files.empty') }}</p>
+  <div class="es-act fx-first"><label class="button primary">{{ icon('upload', 18) }}<span>{{ _('files.upload') }}</span><input type="file" multiple hidden data-fx-pick></label><label class="button fx-camera">{{ icon('camera', 18) }}<span>{{ _('files.camera') }}</span><input type="file" accept="image/*" capture="environment" hidden data-fx-cam></label></div>
+  <div class="fx-dropnote" aria-hidden="true">{{ icon('upload', 28) }}<span>{{ _('files.drop') }}</span></div></div>
+{% endif %}
+</div>
+
+<dialog id="fx-act" class="vsw fx-dlg" aria-labelledby="fx-act-t">
+  <div class="vsw-head"><h2 id="fx-act-t"></h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <div class="mgroup fx-sheet">
+    <a class="mi" id="fx-a-open" href="#"><span class="mi-ic c1">{{ icon('open-in-new', 20) }}</span><span class="mi-t">{{ _('files.open') }}</span></a>
+    <a class="mi" id="fx-a-dl" href="#" download><span class="mi-ic c2">{{ icon('download', 20) }}</span><span class="mi-t">{{ _('files.download') }}</span></a>
+    <button type="button" class="mi" id="fx-a-rename"><span class="mi-ic c3">{{ icon('pencil', 20) }}</span><span class="mi-t">{{ _('files.rename') }}</span></button>
+    <button type="button" class="mi" id="fx-a-move"><span class="mi-ic c4">{{ icon('folder-move', 20) }}</span><span class="mi-t">{{ _('files.move') }}</span></button>
+    <button type="button" class="mi" id="fx-a-delete"><span class="mi-ic c6">{{ icon('delete', 20) }}</span><span class="mi-t">{{ _('btn.delete') }}</span></button>
+  </div>
+</dialog>
+
+<dialog id="fx-view" class="vsw fx-viewer" aria-labelledby="fx-view-t" data-t-of="{{ _('files.view_of', i='{i}', n='{n}') }}" data-t-none="{{ _('files.view_none') }}" data-t-cut="{{ _('files.view_cut') }}" data-t-fail="{{ _('files.view_fail') }}" data-t-pdf="{{ _('files.view_pdf') }}">
+  <div class="fx-view-head">
+    <b id="fx-view-t"></b>
+    <span class="fx-view-acts">
+      <a class="icon-btn" id="fx-view-dl" href="#" download title="{{ _('files.download') }}" aria-label="{{ _('files.download') }}">{{ icon('download', 20) }}</a>
+      <a class="icon-btn" id="fx-view-open" href="#" target="_blank" rel="noopener" title="{{ _('files.view_open') }}" aria-label="{{ _('files.view_open') }}">{{ icon('open-in-new', 20) }}</a>
+      <button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button>
+    </span>
+  </div>
+  <div class="fx-view-body" id="fx-view-body"></div>
+  <div class="fx-view-foot">
+    <button type="button" class="icon-btn" id="fx-view-prev" aria-label="{{ _('list.prev') }}" title="{{ _('list.prev') }}">{{ icon('chevron-left', 22) }}</button>
+    <span id="fx-view-pos" class="muted"></span>
+    <button type="button" class="icon-btn" id="fx-view-next" aria-label="{{ _('list.next') }}" title="{{ _('list.next') }}">{{ icon('chevron-right', 22) }}</button>
+  </div>
+</dialog>
+
+<dialog id="fx-ren" class="vsw fx-dlg" aria-labelledby="fx-ren-t">
+  <div class="vsw-head"><h2 id="fx-ren-t">{{ icon('pencil', 20) }} {{ _('files.rename') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <form method="post" action="{{ files_url }}/rename" class="grid">
+    <input type="hidden" name="folder" value="{{ current or '' }}"><input type="hidden" name="sel" id="fx-ren-sel">
+    <label class="wide">{{ _('files.new_name') }}<input type="text" name="name" id="fx-ren-name" maxlength="150" required autocomplete="off"></label>
+    <div class="wide">{{ form_bar() }}</div>
+  </form>
+</dialog>
+
+<dialog id="fx-mv" class="vsw fx-dlg" aria-labelledby="fx-mv-t">
+  <div class="vsw-head"><h2 id="fx-mv-t">{{ icon('folder-move', 20) }} {{ _('files.move_title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <form method="post" action="{{ files_url }}/move" id="fx-mv-form">
+    <input type="hidden" name="folder" value="{{ current or '' }}"><input type="hidden" name="to" id="fx-mv-to"><span id="fx-mv-sel"></span>
+    <div class="mgroup fx-targets" id="fx-targets"></div>
+  </form>
+</dialog>
+
+<span id="fx-folder-ico" hidden>{{ icon('folder', 20) }}</span>
+<form method="post" action="{{ files_url }}/delete" id="fx-del" data-confirm="{{ _('files.confirm_delete') }}" data-confirm-ok="{{ _('btn.delete') }}" hidden>
+  <input type="hidden" name="folder" value="{{ current or '' }}"><input type="hidden" name="sel" id="fx-del-sel">
+</form>
+{% endblock %}

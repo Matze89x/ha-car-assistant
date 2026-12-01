@@ -20,7 +20,7 @@ The file format is described in [vehicle-file.md](vehicle-file.md) - it is also 
 
 *Settings → Car → Backup and manage* downloads one zip with everything that belongs to **that car only**:
 
-- the vehicle and all its lists (service, fuel and charging, **charging sessions**, trips with their route and summaries, appointments, tasks, tyres, modifications, parts, counters, documents, photos and videos), its live values, and the events, positions and signals its plugins reported
+- the vehicle and all its lists (service, fuel and charging, **charging sessions**, trips with their route and summaries, appointments, tasks, tyres, modifications, parts, counters, the **files** of the page [Files](files.md) with their folders, photos and videos - the switch *Include the files* leaves the files out for a small backup), its live values, and the events, positions and signals its plugins reported
 - the **manual** with its page images, when it was imported as a package (see [manual-package.md](manual-package.md); the images add their size to the file, up to the 500 MB limit)
 - **every setting of that car** (navigation, Home widgets, hidden functions, the price of electricity at home, ...)
 - its **connection tokens** (the fingerprint the server keeps, so a plugin keeps working with the token it already has); with a passphrase also the kept token itself, so the set-up guide can offer it again
@@ -49,13 +49,13 @@ A backup, a manual or a video can be larger than 16 MiB - a system backup of a c
 
 ## Compatibility
 
-Every backup carries a `format` number (now **2**; the system backup also the number of its database `schema`). **A newer Car Assistant restores every older format** - from now on, not only from 1.0:
+Every backup carries a `format` number (now **3**; the system backup also the number of its database `schema`). **A newer Car Assistant restores every older format** - from now on, not only from 1.0:
 
 - the *golden files* of [`tests/fixtures/backups/`](https://github.com/Matze89x/ha-car-assistant/blob/main/tests/fixtures/backups/README.md) - one backup of every format that ever existed, made by the code of that format and never changed - are restored by the test suite on every change; a new format brings its golden file first, or the tests fail;
 - an older database is brought up to date by the migrations; the reader ignores columns it does not know and fills missing ones with their default, so small changes never break an old file;
 - a backup from a **newer** app is refused with a hint to update;
 - nothing of a car can be forgotten when the app grows: every table of the database is either part of the vehicle backup or named in `vehiclebackup.py` as left out, with the reason (logs and traffic views of the plugins, the people and devices of the whole system) - a test fails for a new table that is in neither list - and so is every setting the code keeps per car.
 
-What changed: **format 2** (0.5.37) - charging sessions, trip summaries, events, positions and signals of a car, every setting of a car (the price of electricity at home was missing), where each package came from, and the secrets block; **format 1** - the first.
+What changed: **format 3** (0.7.3) - the files of the page [Files](files.md): the tables `file_folders` and `file_items`, their bytes as `files/explorer/<id>`, and `with_files` (false when the person left the files out); the files of the old page *Documents* in a backup of an older format come back as files of the folder *Documents*; **format 2** (0.5.37) - charging sessions, trip summaries, events, positions and signals of a car, every setting of a car (the price of electricity at home was missing), where each package came from, and the secrets block; **format 1** - the first.
 
 The demo cars of the [sources repository](https://github.com/Matze89x/ha-car-assistant-sources) are vehicle backups made this way (`tools/make_demo_vehicles.py`); to refresh one, restore it, adjust it and download its backup again.

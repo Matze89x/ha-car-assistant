@@ -51,7 +51,7 @@ def test_the_next_start_folds_the_old_list(env):
         db.set_setting(conn, modules.SETTING, "docs,manual")
     db.migrate()
     with db.tx() as conn:
-        assert {"docs", "manual"} <= modules.vehicle_off(conn, vid) and db.get_setting(conn, modules.SETTING) is None
+        assert {"files", "manual"} <= modules.vehicle_off(conn, vid) and db.get_setting(conn, modules.SETTING) is None
 
 
 def test_a_function_is_on_somewhere_while_one_car_has_it(client):

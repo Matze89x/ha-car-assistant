@@ -25,9 +25,37 @@ PRESETS = ("#ff1f3d", "#ff7a00", "#ffd000", "#7ae600", "#00d26a", "#00cfe8", "#2
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
+HIDDEN = frozenset(
+    {"sunset"}
+)  # fixed designs that are not in the choice until a person finds them (an Easter egg: the logo on the About page, five taps)
+UNLOCKED = "ui.unlocked"  # the hidden designs that were found (names, comma separated): for the whole server, like the design itself
+
+
 def available() -> list[str]:
     own = sorted(p.stem for p in THEMES_DIR.glob("*.css") if _NAME.match(p.stem) and p.stem not in INTERNAL)  # a theme file of your own
     return [DEFAULT, *CUSTOM, *own]
+
+
+def unlocked(conn) -> set[str]:
+    return {k for k in (db.get_setting(conn, UNLOCKED, "") or "").split(",") if k in HIDDEN}
+
+
+def offered(conn) -> list[str]:
+    """The designs of the choice: every one that is there - except a hidden one nobody has found (it stays in the choice where it is already in use: the design of
+    the system, or of a car)."""
+    inuse = {db.get_setting(conn, SETTING, "")} | {
+        r[0] for r in conn.execute("SELECT DISTINCT theme FROM vehicles WHERE theme IS NOT NULL")
+    }
+    keep = unlocked(conn) | (HIDDEN & inuse)
+    return [name for name in available() if name not in HIDDEN or name in keep]
+
+
+def unlock(conn, name: str) -> str | None:
+    """A hidden design found: it joins the choice. Returns its name, or ``None`` for one that does not exist (or is no hidden one)."""
+    if name not in HIDDEN or name not in available():
+        return None
+    db.set_setting(conn, UNLOCKED, ",".join(sorted(unlocked(conn) | {name})))
+    return name
 
 
 def is_custom(name: str | None) -> bool:

@@ -36,8 +36,8 @@ MODULES: tuple[Module, ...] = (
     Module("trips", "vehicle", "/e/trips"),
     Module("security", "vehicle", "/security"),
     Module("report", "vehicle", "/report"),
-    Module("docs", "vehicle", "/docs"),
     Module("manual", "vehicle", "/manual"),
+    Module("files", "vehicle", "/files"),
     Module("edit", "vehicle", "/edit", core=True),
     Module("stations", "vehicle", "/stations"),
     Module("map", "vehicle", "/map"),
@@ -75,7 +75,10 @@ BUNDLES: tuple[tuple[str, tuple[Page, ...]], ...] = (
     ),
     (
         "papers",
-        (Page("manual", "manual", "/manual", "book-open-page"), Page("docs", "docs", "/docs", "docs")),
+        (
+            Page("manual", "manual", "/manual", "book-open-page"),
+            Page("files", "files", "/files", "folder"),
+        ),
     ),  # the manual first: the entry opens on it
 )
 BUNDLE_OF = {page.key: name for name, pages in BUNDLES for page in pages}
@@ -83,7 +86,7 @@ BUNDLE_TITLE = {"costs": "mod.report.name", "service": "bundle.service", "papers
 BUNDLE_ICON = {
     "costs": "chart",
     "service": "toolbox",
-    "papers": "docs",
+    "papers": "folder",
 }  # and its symbol: the group has one of its own (Workshop = the toolbox; its tab Service keeps the wrench)
 
 
@@ -141,7 +144,7 @@ def bundle_pages(conn: sqlite3.Connection, vehicle_id: int | None, name: str) ->
 # (Workshop, Tyres, Appointments, Costs, Documents - the manual leads). The list of the first-start guide, the editor and the system list of functions, the bar and More
 # all follow it; a car shows it until its owner moves a page. The Workshop (``service``), the costs (``report``) and the Documents (``manual``, then ``docs``) stand for
 # their groups; the station search is a part of Fuel and the km counters of the Trips: no entry of their own.
-DEFAULT_ORDER = ("trips", "security", "map", "fuel", "service", "tires", "appointments", "report", "manual", "docs")
+DEFAULT_ORDER = ("trips", "security", "map", "fuel", "service", "tires", "appointments", "report", "manual", "files")
 
 
 def ordered(mods: list[Module]) -> list[Module]:
@@ -158,7 +161,7 @@ _ROUTES: tuple[tuple[re.Pattern[str], str | None], ...] = (
     (re.compile(r"^/v/\d+/e/([a-z_]+)"), None),  # entity key == module key
     (re.compile(r"^/v/\d+/(report)"), None),
     (re.compile(r"^/v/\d+/trips"), "trips"),
-    (re.compile(r"^/v/\d+/(docs)"), None),
+    (re.compile(r"^/v/\d+/(files)"), None),
     (re.compile(r"^/v/\d+/(manual)"), None),
     (re.compile(r"^/v/\d+/(security)"), None),
     (re.compile(r"^/v/\d+/(stations)"), None),

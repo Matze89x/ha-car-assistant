@@ -25,7 +25,7 @@ def test_every_used_key_exists():
         for f in e.fields:
             used |= {f"{f.name}.{c}" for c in f.choices}
     used |= {f"fuel_type.{x}" for x in entities.FUEL_TYPES} | {
-        f"tab.{x}" for x in ("overview", "service", "appointments", "tasks", "tires", "mods", "fuel", "report", "trips", "docs", "edit")
+        f"tab.{x}" for x in ("overview", "service", "appointments", "tasks", "tires", "mods", "fuel", "report", "trips", "edit")
     }
     used |= {"confirm.delete", "f.lat", "f.lon", "f.bind_odometer", "f.bind_fuel_level", "f.bind_range", "f.bind_tracker"}
     missing = sorted(k for k in used if k not in i18n.EN)

@@ -17,7 +17,7 @@ from urllib.parse import quote
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse
 
-from . import config, db, i18n, invoice, invoice_book, lists, receipt
+from . import config, db, docfiles, filestore, i18n, invoice, invoice_book, lists, receipt
 from .web import DOC_EXT, MAX_DOC, _doc_path, app, clean_filename, go, render, vehicle_ctx, vehicle_or_404
 
 ALLOWED = (".pdf", *invoice.IMAGE_EXT, ".txt")  # what can be an invoice: a PDF, a photo or scan, a text
@@ -109,13 +109,10 @@ async def invoices_upload(request: Request, vid: int):
             if same:  # the same file again: nothing is stored twice
                 last, again = same["id"], again + 1
                 continue
-            doc_id = conn.execute(
-                "INSERT INTO documents(vehicle_id, category, title, filename, mime, size, sha256) VALUES(?,?,?,?,?,?,?)",
-                (vid, "invoice", filename, filename, DOC_EXT.get(ext), len(data), sha),
-            ).lastrowid
-            folder = config.files_dir() / str(vid)
-            folder.mkdir(exist_ok=True)
-            (folder / f"{doc_id}{ext}").write_bytes(data)
+            try:
+                doc_id = docfiles.add(conn, vid, filename, data, category="invoice", title=filename, mime=DOC_EXT.get(ext))
+            except filestore.FileError as error:  # no room on the disk
+                return go(request, f"/v/{vid}/invoices", error.key)
         last, made = doc_id, made + 1
         if time.monotonic() < deadline:
             result = await asyncio.to_thread(invoice.read, data, filename)
@@ -167,7 +164,9 @@ def invoice_file(vid: int, doc_id: int):
     path = _doc_path(vid, doc)
     return FileResponse(  # shown in the page or the browser; the type comes from the ending we checked, never from the file
         path,
-        media_type=DOC_EXT.get(path.suffix.lower(), "application/octet-stream"),
+        media_type=DOC_EXT.get(
+            Path(doc["filename"]).suffix.lower(), "application/octet-stream"
+        ),  # (the stored file has no ending: the name it came with has)
         headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(doc['filename'])}", "X-Content-Type-Options": "nosniff"},
     )
 
@@ -196,6 +195,6 @@ def invoice_delete(request: Request, vid: int, doc_id: int):
         doc = invoice_book.document(conn, vid, doc_id)
         if doc is None:
             raise HTTPException(404)
-        _doc_path(vid, doc).unlink(missing_ok=True)  # the cost entry it was booked as stays: only the invoice goes
+        docfiles.drop(conn, vid, doc)  # the cost entry it was booked as stays: only the invoice goes
         conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
     return go(request, f"/v/{vid}/invoices", "deleted")

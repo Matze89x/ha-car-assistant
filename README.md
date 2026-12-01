@@ -14,7 +14,7 @@
 
 </div>
 
-**Your car's own logbook and dashboard.** Fuel and charging, service book, appointments, documents, spare parts, trips and costs – in one place, for one car or for the whole family garage, combustion, hybrid or electric. It runs as an app inside Home Assistant, and your data stays on your own server.
+**Your car's own logbook and dashboard.** Fuel and charging, service book, appointments, files, spare parts, trips and costs – in one place, for one car or for the whole family garage, combustion, hybrid or electric. It runs as an app inside Home Assistant, and your data stays on your own server.
 
 <p align="center">
   <img src="docs/screenshots/en/mobile-dashboard.png" alt="The dashboard of a car" width="30%">
@@ -30,7 +30,7 @@ Car Assistant is made of small **functions**, and **every car chooses its own**.
 |---|---|
 | ⛽ **just a log of fill-ups or charging sessions** | Fuel / Charging |
 | 📅 **never to miss the inspection or the insurance** | Appointments |
-| 🔧 **the service book of a car, with its receipts** | Service · Documents |
+| 🔧 **the service book of a car, with its receipts** | Service · Costs · Files |
 | 💰 **to know what a car really costs** | Costs · Fuel / Charging · Service |
 | 🗺️ **a logbook of your drives, on a map** | Trips · Km counters |
 | 🚗 **everything about a car in one place** | everything – and plugins for live data |
@@ -41,7 +41,7 @@ The first start asks what each car needs and explains every function in one sent
 
 - ⛽ **Fuel and charging** – every fill-up or charging session with consumption and cost; the cheapest fuel stations or the charging points nearby
 - 🔧 **Service and dates** – a service book, a maintenance plan with reminders by km and time, inspection and insurance dates with calendar export
-- 📄 **Documents** – invoices, insurance and registration papers, the car's manual (PDF, EPUB); photograph an invoice and it is read on your own server – nothing is booked by itself
+- 📄 **Files** – one folder for everything of the car: papers, photos, texts, the logs of a diagnostic tool; upload (also from a phone, with the camera), open in the app, rename, move, download, zip - and the car's manual (PDF, EPUB); photograph an invoice and it is read on your own server – nothing is booked by itself
 - 🛞 **Parts, tyres and modifications** – what you bought, which set is mounted, what you changed
 - 🗺️ **Trips** – the route on a map coloured by speed, GPX and CSV import, PDF export, your own km counters
 - 📊 **Costs** – what each car costs, by fuel or charging, service, parts, modifications and fixed costs, and an analysis of your trips
@@ -65,7 +65,7 @@ The button adds the repository to your Home Assistant; install *Car Assistant* f
 ## Documentation
 
 Everything exists in English and in German. Read it as a **[website](https://matze89x.github.io/ha-car-assistant/)** with a menu, a search and a language switch, or start here:
-**[User guide](docs/guide.md)** · **[Install](docs/install.md)** · **[Backups](docs/backup.md)** · **[Start here: your first plugin](docs/start-here.md)** · **[Roadmap](docs/roadmap.md)** · **[Changelog](carassistant/CHANGELOG.md)**
+**[User guide](docs/guide.md)** · **[Install](docs/install.md)** · **[Backups](docs/backup.md)** · **[Files](docs/files.md)** · **[Start here: your first plugin](docs/start-here.md)** · **[Roadmap](docs/roadmap.md)** · **[Changelog](carassistant/CHANGELOG.md)**
 
 <details>
 <summary><b>All documentation pages</b></summary>
@@ -79,6 +79,7 @@ Everything exists in English and in German. Read it as a **[website](https://mat
 | [Install](docs/install.md) | in Home Assistant, from the repository or as a local app |
 | [The app on your phone and from outside](docs/web-app.md) | the ways to open it: through Home Assistant, an address of your own - step by step |
 | [Backups](docs/backup.md) | back up and restore one car or everything |
+| [Files](docs/files.md) | the folder of a car: upload, open, move, zip - also from a phone |
 | [Logs](docs/logs.md) | the log of the app in Home Assistant and the Logs page of a plugin: what each says, what is never in it |
 | [MCP access](docs/mcp.md) | let Claude Code read and correct your records (off by default) |
 | [Manual package](docs/manual-package.md) | import a manual with page images |

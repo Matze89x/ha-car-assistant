@@ -34,8 +34,8 @@ from .web import app, form_dict, go, render, vehicle_or_404
 # tint of the icon chip per entry
 CHIP = {
     "edit": "c1",
-    "docs": "c6",
     "manual": "c6",
+    "files": "c6",
     "papers": "c6",  # the Documents group (the manual and the papers)
     "tires": "c2",
     "counters": "c3",
@@ -62,7 +62,6 @@ TABLE = {
     "tires": "tires",
     "mods": "mods",
     "parts": "parts",
-    "docs": "documents",
     "counters": "counters",
     "trips": "trips",
     "fuel": "fuel",

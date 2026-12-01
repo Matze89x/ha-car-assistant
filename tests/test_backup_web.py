@@ -120,4 +120,7 @@ def test_the_backup_of_the_system_is_a_form_too(client):
         item = next(a for a in addons.list_for(conn, car["id"]) if a["addon_id"] == "sim-plugin")
         assert item["vals"]["account_pw"] == "pw-of-the-account"
     assert restore(no_secrets="1").status_code == 303  # the person chose to leave them out
-    assert vehiclebackup.FORMAT == backup.FORMAT == 2
+    assert (vehiclebackup.FORMAT, backup.FORMAT) == (
+        3,
+        2,
+    )  # (the car backup grew with the files of the page Files; the system backup copies the whole data folder)

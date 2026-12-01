@@ -30,11 +30,15 @@ sys.path.insert(0, str(ROOT / "carassistant" / "app"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 CHROME = os.environ.get("CHROME") or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-DIESEL, EV, PHEV = "demo-diesel", "demo-electric", "demo-hybrid"  # (the plug-in hybrid exists only where seed() is asked for it: the design checks do)
+DIESEL, EV, PHEV = (
+    "demo-diesel",
+    "demo-electric",
+    "demo-hybrid",
+)  # (the plug-in hybrid exists only where seed() is asked for it: the design checks do)
 INVOICE_OPEN, INVOICE_BOOKED = (
-    9,
-    10,
-)  # the two invoices of the first demo car (they come right after the eight papers of tools/demo_data.py)
+    4,
+    5,
+)  # the two invoices of the first demo car (they come right after the three invoices of tools/demo_data.py: the other papers are plain files)
 COMPACT = "demo-compact"  # a plain car with no data from the car: its dashboard shows the odometer plate you can turn over and type on
 SCENES = (
     "odometer-photo",
@@ -50,7 +54,10 @@ SCENES = (
     "mobile-wallbox",
 )  # pictures that need a tap and a photo first (tools/cdp.py)
 
-HYBRID = ("dashboard-hybrid", "fuel-hybrid")  # the pictures of the plug-in hybrid: they need the third demo car (``--hybrid``), no other picture does
+HYBRID = (
+    "dashboard-hybrid",
+    "fuel-hybrid",
+)  # the pictures of the plug-in hybrid: they need the third demo car (``--hybrid``), no other picture does
 
 # name, path, width, height (desktop pictures; the height cuts the page where it is still worth looking at)
 DESKTOP = (
@@ -96,7 +103,7 @@ DESKTOP = (
     ("report", f"/v/{DIESEL}/report?g=month&n=12", 1200, 2000),
     ("invoices", f"/v/{DIESEL}/invoices", 1200, 880),  # the third tab of the cost page: upload, and the invoices waiting or booked
     ("invoice", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}", 1200, 920),  # one invoice: what was read from it and the ways to book it
-    ("documents", f"/v/{DIESEL}/docs", 1200, 900),
+    ("files", f"/v/{DIESEL}/files", 1200, 900),
     ("security", f"/v/{DIESEL}/security", 1200, 1200),
     ("passport", f"/v/{DIESEL}/edit", 1200, 1700),
     ("more", f"/v/{DIESEL}/more", 1200, 900),
@@ -317,7 +324,7 @@ def seed(data: Path, lang: str, phev: bool = False) -> None:
     os.environ["CARASSISTANT_DEV"] = "1"
     import demo_data
 
-    from carassistant import accounts, config, db, mcp, slugs
+    from carassistant import accounts, config, db, docfiles, mcp, slugs
 
     config.forget_external()  # a second language in the same process must not inherit the first one's address (the password rules are strict with one)
     config.forget_settings()
@@ -338,16 +345,20 @@ def seed(data: Path, lang: str, phev: bool = False) -> None:
                     "odometer": None, "kind": "service", "fixed_kind": "other", "every": "once", "work": work, "doc_type": None, "fuel": None,
                     "found": ["date", "amount", "vendor", "number"], "how": "pdf",
                 }  # fmt: skip
-                doc = conn.execute(
-                    "INSERT INTO documents(vehicle_id, category, title, filename, mime, size, doc_date, amount, extract, booked_table, booked_id) "
-                    "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-                    (vid, "invoice", f"Example Garage GmbH {number}", "invoice.txt", "text/plain", 120, found["date"], total, json.dumps(found),
-                     "service" if n == 2 and booked_service else None, booked_service["id"] if n == 2 and booked_service else None),
-                ).lastrowid  # fmt: skip
-                (config.files_dir() / str(vid) / f"{doc}.txt").write_text("Example invoice.\n" * 6, encoding="utf-8")
+                docfiles.add(
+                    conn, vid, "invoice.txt", ("Example invoice.\n" * 6).encode("utf-8"), category="invoice", title=f"Example Garage GmbH {number}",
+                    mime="text/plain", doc_date=found["date"], amount=total, extract=json.dumps(found),
+                    booked_table="service" if n == 2 and booked_service else None, booked_id=booked_service["id"] if n == 2 and booked_service else None,
+                )  # fmt: skip
             conn.execute(  # a refuel the car noticed and that waits for its receipt: the reminder on the fuel page and an entry that is still unfinished
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, full_tank, auto_kind, auto_rise, auto_at, auto_open) VALUES(?,?,?,1,?,62,?,1)",
-                (vid, date.today().isoformat(), 85_100, "charge" if electric is True else "tank", datetime.now().strftime("%Y-%m-%dT%H:%M")),
+                (
+                    vid,
+                    date.today().isoformat(),
+                    85_100,
+                    "charge" if electric is True else "tank",
+                    datetime.now().strftime("%Y-%m-%dT%H:%M"),
+                ),
             )
         vid = conn.execute(
             "INSERT INTO vehicles (name, make, model, fuel_type, plate) VALUES ('Demo Compact', 'Example', 'Compact', 'diesel', 'EF-GH 456')"
@@ -913,7 +924,9 @@ def main() -> None:
                         shot(base, path, out_root / lang / f"{name}.png", w, h, 2, *crop)
                         print(lang, name, flush=True)
                 if not only or only & {"mobile-functions", "mobile-functions-extras"}:
-                    first_start_functions(base, data, out_root / lang / "mobile-functions.png", out_root / lang / "mobile-functions-extras.png")
+                    first_start_functions(
+                        base, data, out_root / lang / "mobile-functions.png", out_root / lang / "mobile-functions-extras.png"
+                    )
                     print(lang, "mobile-functions", "mobile-functions-extras", flush=True)
                 if not only or only & {
                     "import-columns",

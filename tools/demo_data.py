@@ -141,7 +141,16 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
             "UPDATE vehicles SET name = ?, model = ?, variant = ?, plate = ?, vin = ?, fuel_type = 'petrol', fuel2_type = 'electric', tank_l = 40, battery_kwh = 14.1, "
             "engine = ?, power_kw = 160, displacement_ccm = 1498, engine_code = 'EX15H', gearbox_code = 'DHT6', drivetrain = 'fwd', transmission = 'dct', "
             "body_type = 'suv', plug_ac = 'type2', plug_dc = NULL, battery = ? WHERE id = ?",
-            (name, "Hybra", "1.5 Plug-in Hybrid", "IJ-KL 789", "EXAMPL3DEMO000003", "1.5 petrol + electric motor", "AGM 60 Ah (03/2023)", vid),
+            (
+                name,
+                "Hybra",
+                "1.5 Plug-in Hybrid",
+                "IJ-KL 789",
+                "EXAMPL3DEMO000003",
+                "1.5 petrol + electric motor",
+                "AGM 60 Ah (03/2023)",
+                vid,
+            ),
         )
     if electric:
         conn.execute(
@@ -579,11 +588,11 @@ def _pdf(lines: list[str]) -> bytes:
 
 
 def _documents(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
-    """Papers of every category, as small real PDFs; the three invoices are booked to the service entries they belong to."""
-    from carassistant import config
+    """Papers as small real PDFs in the folder Documents of the explorer; the three invoices are booked to the service entries they belong to."""
+    import io
 
-    folder = config.files_dir() / str(vid)
-    folder.mkdir(parents=True, exist_ok=True)
+    from carassistant import docfiles, filestore
+
     plate = "EF-GH 456" if electric else "AB-CD 123"
 
     def service_id(title: str, days_ago: int) -> int | None:
@@ -613,27 +622,44 @@ def _documents(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
     for category, title, doc_date, valid_until, amount, notes, lines, booked in papers:
         data = _pdf(lines)
         booked_id = service_id(*booked) if booked else None
-        doc = conn.execute(
-            "INSERT INTO documents(vehicle_id, category, title, filename, mime, size, notes, doc_date, valid_until, amount, extract, sha256, booked_table, booked_id) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (
-                vid,
-                category,
-                title,
-                title.lower().replace(" ", "-").replace("(", "").replace(")", "") + ".pdf",
-                "application/pdf",
-                len(data),
-                notes,
-                doc_date.isoformat(),
-                valid_until.isoformat() if valid_until else None,
-                amount,
-                " ".join(lines),
-                hashlib.sha256(data).hexdigest(),
-                "service" if booked_id else None,
-                booked_id,
-            ),
-        ).lastrowid
-        (folder / f"{doc}.pdf").write_bytes(data)
+        name = title.lower().replace(" ", "-").replace("(", "").replace(")", "") + ".pdf"
+        if category != "invoice":  # (a paper that is no invoice is only a file in the folder Documents: the page Documents is gone)
+            tmp, size, digest = filestore.receive(vid, io.BytesIO(data))
+            filestore.place(conn, vid, docfiles.folder_id(conn, vid), title + ".pdf", tmp, size, digest)
+            continue
+        docfiles.add(  # (an invoice: the Costs read it and book it; its file is in the folder Documents of the explorer, too)
+            conn,
+            vid,
+            name,
+            data,
+            category=category,
+            title=title,
+            mime="application/pdf",
+            notes=notes,
+            doc_date=doc_date.isoformat(),
+            amount=amount,
+            extract=" ".join(lines),
+            booked_table="service" if booked_id else None,
+            booked_id=booked_id,
+        )
+    _files(conn, vid)
+
+
+def _files(conn: sqlite3.Connection, vid: int) -> None:
+    """A few made-up files in folders of their own next to the papers (the page Files): a diagnostics folder with a text report and a log, a photo folder, a note."""
+    import io
+
+    from carassistant import filestore
+
+    def put(folder: int | None, name: str, text: str) -> None:
+        tmp, size, digest = filestore.receive(vid, io.BytesIO(text.encode("utf-8")))
+        filestore.place(conn, vid, folder, name, tmp, size, digest)
+
+    scans = filestore.ensure_path(conn, vid, None, ["Diagnostics", "Scans"])
+    put(scans, "scan-report.txt", "Example scan report\nControl unit 01: no fault found\nControl unit 08: no fault found\n")
+    put(scans, "drive-log-example.csv", "Time,Speed,Boost\n0.0,0,1.0\n0.5,32,1.3\n1.0,58,1.5\n")
+    filestore.ensure_path(conn, vid, None, ["Photos", "Trips"])
+    put(None, "notes.txt", "Example notes about the car.\n")
 
 
 def _fixed_costs(conn: sqlite3.Connection, vid: int) -> None:
@@ -841,7 +867,8 @@ def _charging(conn: sqlite3.Connection, vid: int, rnd: random.Random, phev: bool
             ).lastrowid
         else:
             entry = conn.execute(
-                "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_per_unit, price_total, full_tank, station) VALUES(?,?,?,?,?,?,?,?)", (*booked, station)
+                "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_per_unit, price_total, full_tank, station) VALUES(?,?,?,?,?,?,?,?)",
+                (*booked, station),
             ).lastrowid
         conn.execute("UPDATE charge_sessions SET fuel_id = ? WHERE id = ?", (entry, sid))
         curve = (0.55, 0.9, 1.0, 1.0, 0.85, 0.65, 0.45, 0.3) if fast else (0.7, 0.98, 1.0, 1.0, 1.0, 0.99, 0.98, 0.5)

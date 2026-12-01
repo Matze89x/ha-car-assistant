@@ -6,7 +6,7 @@ A **vehicle file** is the zip that *Settings → Car → Backup and manage* make
 
 ## What goes into the zip
 - `vehicle.json` - required. Everything else is optional.
-- `files/documents/<id><extension>` - the files of `documents`.
+- `files/explorer/<id>` - the bytes of the files of the page Files (`file_items`; format 3). An older file may carry `files/documents/<id><extension>` instead - the files of `documents` - which come back as files of the folder *Documents*.
 - Not needed when importing: photos and videos (add them in the app), connection tokens, integrations and plugins, settings.
 
 ## `vehicle.json`
@@ -16,7 +16,7 @@ A **vehicle file** is the zip that *Settings → Car → Backup and manage* make
   "tables": {"fuel": [{...}, ...], "service": [...], "trips": [...], "trip_points": [...]}}
 ```
 
-- `app` must be `carassistant`, `kind` `vehicle`, `format` `1` or `2` (an app only refuses a *higher* number than it knows; format 2 is what Car Assistant makes now and adds optional tables, where each package came from and the block `secrets.enc` - for a file from another program `1` is fine).
+- `app` must be `carassistant`, `kind` `vehicle`, `format` `1`, `2` or `3` (an app only refuses a *higher* number than it knows; format 3 is what Car Assistant makes now: it adds the files of the page Files, format 2 optional tables, where each package came from and the block `secrets.enc` - for a file from another program `1` is fine).
 - Fields you leave out get their default; fields the app does not know are ignored. Never write `id`, `vehicle_id`, `slug`, `uid`, `media_id` or `photo_id` of the car - the app makes them (a trip's `id` is only needed so its `trip_points` can point to it).
 - **Base units, always:** kilometres, litres (kWh for an electric car), money as a plain number, tyre pressure in bar, temperatures in °C. The app shows them in the units of *Settings → System → Region*.
 - **Dates** `YYYY-MM-DD`, **times** `HH:MM`, yes/no as `0` / `1`.
@@ -36,7 +36,8 @@ A **vehicle file** is the zip that *Settings → Car → Backup and manage* make
 | `parts` | `date!` `name!` `part_number` `manufacturer` `shop` `quantity` `cost` `installed!` (0/1) `installed_km` `notes` |
 | `counters` | `name!` `kind!` (`tax`, `business`, `private`, `other`) `start_date!` `start_km!` `end_date` `end_km` `notes` |
 | `trips` | `date!` `start_time` `end_time` `start_km` `end_km` `start_place` `end_place` `category!` (`private`, `business`, `commute`) `purpose` `source!` `distance_km`; the route goes into `trip_points` (`trip_id!` = the trip's `id`, `seq!`, `lat!`, `lon!`, `ts`) |
-| `documents` | `category!` `title!` `filename!` `mime` `size` - the file itself goes to `files/documents/<id><extension>` |
+| `documents` | the invoices (and the papers of an older file): `category!` `title!` `filename!` `mime` `size` `file_id` (the `id` of its entry in `file_items`) - a file of an older format goes to `files/documents/<id><extension>` |
+| `file_folders`, `file_items` | the page Files (format 3): folders `id!` `parent_id` `name!`; files `id!` `folder_id` `name!` `size` `sha256` - the bytes go to `files/explorer/<id>`; `with_files` in `vehicle.json` says whether they came along |
 | `equipment` | `category!` (one of `comfort`, `seats`, `controls`, `lights`, `packages`, `interior`, `wheels`, `tech`, `exterior`, `media`, `assist`, `roof`) `title!` `code` `status!` (`series`, `option`, `retrofit`, `missing`) `note` `sort` |
 | `manuals`, `manual_chapters`, `manual_pages` | the manual: one `manuals` row (`title`, `source_name`, `pages`, `page_offset`, `images`), its chapters (`grp`, `title`, `page`, `sort`, `depth`) and the text of every page (`page`, `text`); page images go to `files/manual/<NNNN>.<avif/jpg/png/webp>` |
 

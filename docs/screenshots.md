@@ -128,7 +128,7 @@ The calendar above the list: a month as a grid of days (Monday first, today ring
 
 ![The calendar of the appointments with a day chosen](screenshots/en/appointments-calendar.png)
 
-## Parts, tyres and documents
+## Parts, tyres and files
 
 ![Parts](screenshots/en/parts.png)
 
@@ -144,7 +144,9 @@ Under every page header sits the same tile: the introduction of the page with an
 
 ![The notice tile](screenshots/en/notice.png)
 
-![Documents](screenshots/en/documents.png)
+![Files](screenshots/en/files.png)
+
+The folder of a car: folders of your own, upload from a computer or a phone (also from the camera), open in the app, rename, move, download, zip - see [Files](files.md).
 
 ## Security
 

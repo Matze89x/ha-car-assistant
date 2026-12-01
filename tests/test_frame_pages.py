@@ -192,3 +192,21 @@ def test_the_kit_has_the_same_building_blocks_as_the_app():
     for block in (".label", ".notice.err", ".notice.warn", ".notice.ok", ".seg-tabs", ".seg-icons", ".icon-btn"):
         assert block in kit, block
     assert "#" not in kit.split("*/", 1)[1].replace("#fff", ""), "only the variables of the design, no colour of its own"
+
+
+def test_the_switch_of_a_plugin_page_in_the_order_points_at_the_plugin_and_works(client, monkeypatch):
+    """The tab Navigation lists the page of a running plugin (a frame, ``nav``) in the order, like the pages of the integrations; its switch needs the number of the
+    plugin (it asked ``/integrations//active`` - an empty number - and ended in a 404 once)."""
+    from tests.conftest import demo_car
+    from tests.test_web import slug
+
+    vid = demo_car(client)
+    _install_frame(vid, monkeypatch)  # a plugin with a page of its own, its service running
+    with db.tx() as conn:
+        aid = conn.execute("SELECT id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = 'editor-pkg'", (vid,)).fetchone()["id"]
+    page = client.get(f"/v/{slug(vid)}/integrations?tab=navigation").text
+    assert f"/integrations/{aid}/active" in page and "/integrations//active" not in page  # the switch knows the plugin
+    off = client.post(f"/v/{slug(vid)}/integrations/{aid}/active", data={"enabled": "0", "ajax": "1"})
+    assert off.status_code == 204  # (what the switch of the list sends)
+    with db.tx() as conn:
+        assert conn.execute("SELECT active FROM vehicle_addons WHERE id = ?", (aid,)).fetchone()["active"] == 0

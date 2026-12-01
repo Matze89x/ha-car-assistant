@@ -129,7 +129,8 @@ def _integrations_page(request: Request, vid: int, tab: str):
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         sortc = _sort_ctx(request, tab == "navigation")
-        items = _sort_installed(_with_service([a for a in addons.list_for(conn, vid) if a["kind"] == "integration"]), sortc["sort"])
+        installed = addons.list_for(conn, vid)
+        items = _sort_installed(_with_service([a for a in installed if a["kind"] == "integration"]), sortc["sort"])
         return render(
             request,
             "vehicle_integrations.html",
@@ -142,7 +143,9 @@ def _integrations_page(request: Request, vid: int, tab: str):
             chips=nav_chips.CHIP,
             nav_order=navigation.order(conn, vid),
             nav_extra=navigation.integration_pages(conn, vid),
-            nav_aid={navigation.X + a["addon_id"]: a["id"] for a in items},  # the switch of an integration page in the order
+            nav_aid={
+                navigation.X + a["addon_id"]: a["id"] for a in installed
+            },  # the switch of a page in the order: of an integration AND of a plugin that shows a page of its own (a frame)
             picker_icons=icon_set.PICKER_ICONS,
             functions=_functions(conn, vid),
             nav_groups=_nav_groups(conn, vid),

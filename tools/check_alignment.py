@@ -82,7 +82,7 @@ def page_list(b, base: str, ms) -> list[str]:
         "/settings/system",
         f"/settings/car?car={ms.DIESEL}",
         f"/v/{ms.DIESEL}/edit",
-        f"/v/{ms.DIESEL}/docs?m=err.required",  # a message above the page
+        f"/v/{ms.DIESEL}/files?m=files.err_nothing",  # a message above the page
         f"/v/{ms.DIESEL}/plugins/connections",
         f"/v/{ms.DIESEL}/plugins/add",
         f"/v/{ms.DIESEL}/plugins/sources",

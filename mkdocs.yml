@@ -67,6 +67,7 @@ plugins:
             Install: Installation
             Phone and outside access: Handy und Zugriff von außen
             Backups: Sicherungen
+            Files: Dateien
             Logs: Protokolle
             MCP access: MCP-Zugriff
             Manual package: Handbuch-Paket
@@ -136,6 +137,7 @@ nav:
       - Install: install.md
       - Phone and outside access: web-app.md
       - Backups: backup.md
+      - Files: files.md
       - Logs: logs.md
       - MCP access: mcp.md
       - Manual package: manual-package.md

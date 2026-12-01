@@ -32,7 +32,7 @@ def test_the_standard_order_is_the_one_the_owner_asked_for():
         "appointments",
         "report",
         "manual",
-        "docs",
+        "files",
     ]
     assert [key for key, _icon in navigation.DEFAULT_SLOTS] == list(modules.DEFAULT_ORDER)
     assert navigation.MAX_SLOTS == 4  # the bar holds four; the rest is More

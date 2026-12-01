@@ -1,6 +1,6 @@
 """Backup and restore of ONE vehicle (everything that belongs to that car only), separate from the backup of the whole system (backup.py).
 
-A vehicle backup is a zip: ``vehicle.json`` (the data), ``files/`` (documents, photos, videos) and - when the person chose a passphrase -
+A vehicle backup is a zip: ``vehicle.json`` (the data), ``files/`` (the files of the page Files - the invoices among them -, photos, videos) and - when the person chose a passphrase -
 ``secrets.enc`` (tokens, passwords, access keys and codes of that car, encrypted: backupsecrets.py). It holds the vehicle, all its lists (service,
 fuel, charging sessions, trips with their route, ...), its live values, its settings, its connection tokens (as the hash the server keeps, so a
 plugin keeps working with the token it already has) and its integrations and plugins with their settings and where each came from (source,
@@ -28,10 +28,13 @@ from . import __version__, appicon, backupsecrets, config, slugs, vault, zipsour
 
 log = logging.getLogger(__name__)
 
-FORMAT = 2  # 2: more tables of a car, every setting of a car, where a package came from, secrets in a passphrase block
+FORMAT = 3  # 3: the files of the explorer (``file_folders``, ``file_items``, ``files/explorer/<id>``; ``with_files`` says whether their bytes came along); 2: more tables of a car, every setting of a car, where a package came from, secrets in a passphrase block
 MIN_FORMAT = 1
 MAX_BYTES = 500 * 1024 * 1024
 MAX_ROWS = 500_000
+FILES_ROOM = (
+    64 * 1024 * 1024
+)  # what the rest of a backup (the data, the photos, the manual) may take next to the files within ``MAX_BYTES``
 
 # tables that hold one vehicle's rows (vehicle_id column); id columns are re-created on restore
 LISTS = (
@@ -93,6 +96,8 @@ HANDLED = frozenset(
         "connection_links",
         "ha_bindings",
         "field_claims",
+        "file_folders",
+        "file_items",
     }
 )  # taken care of by name in export / _fill / _wipe (a connection: only its tokens in the secrets block; the claims are made again from the bindings)
 SKIPPED_TABLES = {
@@ -128,11 +133,14 @@ def _safe(name: str) -> bool:
     )
 
 
-def export(conn: sqlite3.Connection, vid: int, with_codes: bool = False, passphrase: str | None = None, local: bool = False) -> bytes:
+def export(
+    conn: sqlite3.Connection, vid: int, with_codes: bool = False, passphrase: str | None = None, local: bool = False, files: bool = True
+) -> bytes:
     """The backup of one car as a zip. Without ``passphrase`` it holds no secret (no kept token, no password, no key, no access code unless the older
     ``with_codes`` is asked for); with one, all of them travel in the block ``secrets.enc``. ``local`` is for the safety copy that stays on this system:
-    the same block, sealed with this system's key instead (``secrets.sys``)."""
-    from . import manual, media
+    the same block, sealed with this system's key instead (``secrets.sys``). ``files=False`` leaves the bytes of the page Files out (the folders and files are then
+    not in the backup at all); with them a car whose files are larger than a backup may be raises ``err.vb_files_big``: they have their own zip (page Files)."""
+    from . import filestore, manual, media
 
     vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()
     if vehicle is None:
@@ -146,6 +154,7 @@ def export(conn: sqlite3.Connection, vid: int, with_codes: bool = False, passphr
         "format": FORMAT,
         "version": __version__,
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
+        "with_files": bool(files),
         "vehicle": {k: v for k, v in dict(vehicle).items() if k not in ("id", "slug")},
         "tables": {},
         "settings": {},
@@ -154,6 +163,11 @@ def export(conn: sqlite3.Connection, vid: int, with_codes: bool = False, passphr
     }
     for table in LISTS:
         data["tables"][table] = _rows(conn, f"SELECT * FROM {table} WHERE vehicle_id = ?", (vid,))
+    if files:
+        data["tables"]["file_folders"] = _rows(conn, "SELECT * FROM file_folders WHERE vehicle_id = ? ORDER BY id", (vid,))
+        data["tables"]["file_items"] = _rows(conn, "SELECT * FROM file_items WHERE vehicle_id = ? ORDER BY id", (vid,))
+        if sum(int(r["size"] or 0) for r in data["tables"]["file_items"]) > MAX_BYTES - FILES_ROOM:
+            raise VehicleBackupError("err.vb_files_big")
     data["tables"]["trip_points"] = _rows(
         conn, "SELECT p.* FROM trip_points p JOIN trips t ON t.id = p.trip_id WHERE t.vehicle_id = ? ORDER BY p.trip_id, p.seq", (vid,)
     )
@@ -245,9 +259,23 @@ def export(conn: sqlite3.Connection, vid: int, with_codes: bool = False, passphr
                 zf.writestr(backupsecrets.NAME, backupsecrets.seal(secret, passphrase))
             else:
                 zf.writestr(backupsecrets.LOCAL_NAME, backupsecrets.seal_local(secret))
-        for doc in data["tables"]["documents"]:
-            path = config.files_dir() / str(vid) / f"{doc['id']}{Path(doc['filename']).suffix.lower()}"
+        for item in data["tables"].get(
+            "file_items", []
+        ):  # the bytes of the explorer (a picture, a PDF, a zip is already packed: stored as it is)
+            path = filestore.path_of(vid, item["id"])
             if path.is_file():
+                zf.write(
+                    path,
+                    f"files/explorer/{item['id']}",
+                    compress_type=zipfile.ZIP_STORED
+                    if filestore.kind_of(item["name"]) in ("image", "pdf", "video", "audio", "archive")
+                    else zipfile.ZIP_DEFLATED,
+                )
+        for doc in data["tables"]["documents"]:
+            if doc.get("file_id"):
+                continue  # (its file is an entry of the explorer, above)
+            path = config.files_dir() / str(vid) / f"{doc['id']}{Path(doc['filename']).suffix.lower()}"
+            if path.is_file():  # a paper whose file is still at the old place
                 zf.write(path, f"files/documents/{path.name}")
         for item in data["tables"]["vehicle_media"]:
             path = media.folder(vid) / Path(item["file"]).name
@@ -397,8 +425,9 @@ def forget_settings(conn: sqlite3.Connection, vid: int) -> None:
         conn.execute("DELETE FROM settings WHERE key = ? OR key LIKE ?", (f"{prefix}.{vid}", f"{prefix}.{vid}.%"))
 
 
-def _wipe(conn: sqlite3.Connection, vid: int) -> None:
-    """Everything of one car except the vehicle row itself (its id and address stay)."""
+def _wipe(conn: sqlite3.Connection, vid: int, files: bool = True) -> None:
+    """Everything of one car except the vehicle row itself (its id and address stay). ``files=False`` keeps the files of the page Files: a backup that came
+    without them must not take what is there."""
     from . import manual, media
 
     conn.execute("DELETE FROM trip_points WHERE trip_id IN (SELECT id FROM trips WHERE vehicle_id = ?)", (vid,))
@@ -414,7 +443,14 @@ def _wipe(conn: sqlite3.Connection, vid: int) -> None:
     oauth.prune(conn)  # (the links went with the installs; the tokens nobody uses any more go now)
     conn.execute("DELETE FROM module_rows WHERE vehicle_id = ?", (vid,))
     forget_settings(conn, vid)
-    shutil.rmtree(config.files_dir() / str(vid), ignore_errors=True)
+    if files:
+        conn.execute("DELETE FROM file_items WHERE vehicle_id = ?", (vid,))
+        conn.execute("DELETE FROM file_folders WHERE vehicle_id = ?", (vid,))
+        shutil.rmtree(config.files_dir() / str(vid), ignore_errors=True)
+    else:  # (the old place of a paper goes; the explorer stays)
+        for old in (config.files_dir() / str(vid)).glob("*"):
+            if old.name != "explorer":
+                shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
     shutil.rmtree(media.folder(vid), ignore_errors=True)
     shutil.rmtree(manual.folder(vid), ignore_errors=True)
     appicon.reset(vid)
@@ -431,7 +467,14 @@ def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphras
         safety = config.data_dir() / "backups"
         safety.mkdir(exist_ok=True)
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-        (safety / f"vehicle-{row['slug'] or vid}-before-restore-{stamp}.zip").write_bytes(export(conn, vid, with_codes=True, local=True))
+        wipes_files = bool(data.get("with_files"))  # only a backup that carries files takes the ones that are there
+        try:
+            before = export(conn, vid, with_codes=True, local=True)
+        except VehicleBackupError as error:
+            if error.args[0] != "err.vb_files_big" or wipes_files:
+                raise  # (the files would be gone with no copy: the person makes a zip of them first)
+            before = export(conn, vid, with_codes=True, local=True, files=False)
+        (safety / f"vehicle-{row['slug'] or vid}-before-restore-{stamp}.zip").write_bytes(before)
         for old in sorted(safety.glob(f"vehicle-{row['slug'] or vid}-before-restore-*.zip"))[:-3]:
             old.unlink()
         values = _clean(data["vehicle"], _columns(conn, "vehicles"))
@@ -439,10 +482,60 @@ def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphras
             values.pop(forbidden, None)
         if values.get("name"):
             conn.execute("UPDATE vehicles SET " + ", ".join(f"{k} = ?" for k in values) + " WHERE id = ?", [*values.values(), vid])
-        _wipe(conn, vid)
+        _wipe(conn, vid, files=wipes_files)
         _fill(conn, zf, data, vid, secrets_found)
     log.info("Vehicle %s restored from a backup", vid)
     return vid
+
+
+def _fill_explorer(conn: sqlite3.Connection, zf: zipfile.ZipFile, tables: dict, new_id: int) -> dict:
+    """The folders and files of the page Files of a backup (format 3) into car ``new_id``: folders parents first, then every file whose bytes came along, under
+    clean names that are free in their folder. Returns the new number of each file (by its old one)."""
+    from . import filestore
+
+    names = set(zf.namelist())
+    folders = [r for r in (tables.get("file_folders") or [])[:MAX_ROWS] if isinstance(r, dict) and isinstance(r.get("id"), int)]
+    made: dict[int, int] = {}
+    pending = folders
+    for _ in range(filestore.MAX_DEPTH + 2):  # (a folder can have a lower number than the one it lies in: wait for the parent)
+        later = []
+        for row in pending:
+            parent = row.get("parent_id")
+            if parent is not None and parent not in made:
+                later.append(row)
+                continue
+            where = made.get(parent)
+            name = filestore.unique_name(conn, new_id, where, filestore.clean_name(row.get("name"), "folder"), folder=True)
+            made[row["id"]] = conn.execute(
+                "INSERT INTO file_folders(vehicle_id, parent_id, name, created_at) VALUES(?,?,?,?)",
+                (new_id, where, name, str(row.get("created_at") or datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S"))),
+            ).lastrowid
+        if not later or len(later) == len(pending):
+            break
+        pending = later
+    items: dict[int, int] = {}
+    for row in (tables.get("file_items") or [])[:MAX_ROWS]:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), int) or f"files/explorer/{row['id']}" not in names:
+            continue  # (an entry whose bytes did not come along is not restored)
+        where = made.get(row.get("folder_id"))
+        name = filestore.unique_name(conn, new_id, where, filestore.clean_name(row.get("name")))
+        new_item = conn.execute(
+            "INSERT INTO file_items(vehicle_id, folder_id, name, size, sha256, created_at) VALUES(?,?,?,?,?,?)",
+            (
+                new_id,
+                where,
+                name,
+                int(row.get("size") or 0),
+                row.get("sha256") if isinstance(row.get("sha256"), str) else None,
+                str(row.get("created_at") or datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")),
+            ),
+        ).lastrowid
+        target = filestore.path_of(new_id, new_item)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with zf.open(f"files/explorer/{row['id']}") as source, open(target, "wb") as out:
+            shutil.copyfileobj(source, out, filestore.CHUNK)
+        items[row["id"]] = new_item
+    return items
 
 
 def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int, secret: dict | None = None) -> None:
@@ -461,6 +554,7 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
         "parts": {},
         "fixed_costs": {},
     }
+    explorer = _fill_explorer(conn, zf, tables, new_id)  # (before the papers: a paper points to its file)
     for table in LISTS:
         columns = _columns(conn, table)
         for row in (tables.get(table) or [])[:MAX_ROWS]:
@@ -473,6 +567,9 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
             if table == "documents":  # the entry an invoice was booked as has a new number now (the cost lists come first in LISTS)
                 booked = ids.get(row.get("booked_table") or "", {}).get(row.get("booked_id"))
                 clean["booked_table"], clean["booked_id"] = (row["booked_table"], booked) if booked else (None, None)
+                clean["file_id"] = explorer.get(
+                    row.get("file_id")
+                )  # its file in the explorer has a new number now (none: it came without files)
             if table == "live":
                 conn.execute("INSERT OR REPLACE INTO live (vehicle_id, key, value, updated) VALUES (?,?,?,?)",
                              (new_id, clean.get("key"), clean.get("value"), clean.get("updated") or ""))  # fmt: skip
@@ -491,15 +588,21 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
 
     refuel_detect.migrate_marks(conn, new_id)  # a backup from before the columns carries the mark of a noticed refuel in its notes
 
-    # files: documents are stored by their new id, media by their (unchanged) file name
+    # files: a paper of an older backup goes into the folder Documents of the explorer, media are stored by their (unchanged) file name
+    from . import docfiles, filestore
+
+    names = set(zf.namelist())
     for old_id, new_doc in ids["documents"].items():
         doc = next((d for d in tables.get("documents", []) if d.get("id") == old_id), None)
         ext = Path(str(doc.get("filename") or "")).suffix.lower() if doc else ""
         src = f"files/documents/{old_id}{ext}"
-        if src in zf.namelist():
-            folder = config.files_dir() / str(new_id)
-            folder.mkdir(parents=True, exist_ok=True)
-            (folder / f"{new_doc}{ext}").write_bytes(zf.read(src))
+        if doc and src in names and not explorer.get(doc.get("file_id")):
+            row = conn.execute("SELECT * FROM documents WHERE id = ?", (new_doc,)).fetchone()
+            try:
+                with zf.open(src) as source:
+                    docfiles.attach(conn, new_id, new_doc, docfiles.migrated_name(row), source)
+            except filestore.FileError:  # no room on the disk: the paper comes without its file
+                log.warning("A paper of the backup could not be stored: no room")
     for item in tables.get("vehicle_media", []):
         src = f"files/media/{Path(str(item.get('file') or '')).name}"
         if src in zf.namelist():

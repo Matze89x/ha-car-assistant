@@ -50,6 +50,21 @@ def test_a_golden_vehicle_backup_of_every_format_restores(client, n):
             "SELECT COUNT(*) FROM trip_points p JOIN trips t ON t.id = p.trip_id WHERE t.vehicle_id = ?", (new_id,)
         ).fetchone()[0]
         assert points == facts["trip_points"]
+        if n >= 3:  # the files of the page Files come back with their bytes, each in its folder
+            from carassistant import filestore
+
+            for where, size in facts["files"].items():
+                *folders, name = where.split("/")
+                place = None
+                for folder in folders:
+                    place = conn.execute(
+                        "SELECT id FROM file_folders WHERE vehicle_id = ? AND COALESCE(parent_id, 0) = ? AND name = ?",
+                        (new_id, place or 0, folder),
+                    ).fetchone()["id"]
+                row = conn.execute(
+                    "SELECT id FROM file_items WHERE vehicle_id = ? AND COALESCE(folder_id, 0) = ? AND name = ?", (new_id, place or 0, name)
+                ).fetchone()
+                assert filestore.path_of(new_id, row["id"]).stat().st_size == size, where
         assert conn.execute("SELECT COUNT(*) FROM module_rows WHERE vehicle_id = ?", (new_id,)).fetchone()[0] == facts["module_rows"]
         items = {a["addon_id"]: a for a in addons.list_for(conn, new_id)}
         assert set(items) == {"sim-plugin", "coding-demo"}

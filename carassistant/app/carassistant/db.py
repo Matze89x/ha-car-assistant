@@ -123,6 +123,8 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_77.sql").read_text(
         encoding="utf-8"
     ),  # the electric consumption of a drive (kWh/100 km) next to the fuel's, from the trip computer of a plug-in hybrid
+    (SCHEMA_DIR / "migrations_78.sql").read_text(encoding="utf-8"),  # the files of a car: folders and files (the explorer)
+    (SCHEMA_DIR / "migrations_79.sql").read_text(encoding="utf-8"),  # the file of a paper is an entry of the explorer (documents.file_id)
 ]
 
 
@@ -179,12 +181,16 @@ def migrate() -> int:
         from . import refuel_detect
 
         refuel_detect.migrate_marks(conn)  # entries from before the columns: their mark leaves the notes
-        from . import modules
+        from . import docfiles, modules
 
+        docfiles.retire_page(
+            conn
+        )  # the page Documents is gone: its switch and its place in the bar go to the group that is left  # (before the fold below: the old list may still say docs)
         modules.fold_system_level(conn)  # "switched off for all cars" (a page that is gone) -> switched off in every car
         from . import ha_legacy
 
         ha_legacy.migrate(conn)  # the entities of the removed card of the Car tab -> the Home Assistant plugin (or a note)
+        docfiles.adopt(conn)  # the files of the papers move into the folder Documents of the explorer
         conn.commit()
         return len(MIGRATIONS)
     finally:

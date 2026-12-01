@@ -31,7 +31,7 @@ VARIANTS = (
             "map",
             "report",
             "manual",
-            "docs",
+            "files",
             "stations",
         ),
     ),

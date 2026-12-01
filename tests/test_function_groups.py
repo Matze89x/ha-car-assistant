@@ -136,7 +136,7 @@ def test_the_first_start_shows_the_workshop_as_ONE_row_with_one_switch_and_none_
         assert not WORKSHOP & modules.vehicle_off(conn, vid)  # all four on with the one switch
 
 
-PAPERS = {"manual", "docs"}
+PAPERS = {"manual", "files"}
 
 
 def test_the_documents_are_one_row_with_one_switch_the_manual_leads(client):
@@ -152,9 +152,9 @@ def test_the_documents_are_one_row_with_one_switch_the_manual_leads(client):
     assert client.post(f"{base}/modules-group/papers", data={"enabled": "0"}, follow_redirects=False).status_code == 303
     with db.tx() as conn:
         assert modules.vehicle_off(conn, vid) >= PAPERS  # all or nothing
-    assert client.get(f"{base}/manual").status_code == 404 and client.get(f"{base}/docs").status_code == 404
+    assert client.get(f"{base}/manual").status_code == 404 and client.get(f"{base}/files").status_code == 404
     with db.tx() as conn:
-        modules.set_vehicle_enabled(conn, vid, "docs", True)  # a script switches one of them on: both are on
+        modules.set_vehicle_enabled(conn, vid, "files", True)  # a script switches one of them on: both are on
         assert not PAPERS & modules.vehicle_off(conn, vid)
         db.set_setting(
             conn, f"modules.off.{vid}", "manual"

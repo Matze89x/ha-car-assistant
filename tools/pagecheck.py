@@ -35,7 +35,7 @@ BARE_PAGES = (  # the lists of the car without data: what each page shows when t
     "/e/trips?tab=odometer",
     "/e/fixed",
     "/invoices",
-    "/docs",
+    "/files",
     "/manual",
     "/report",
 )

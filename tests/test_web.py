@@ -160,26 +160,6 @@ def test_gpx_import_and_trip_detail(client):
     assert "err.gpx_invalid" in bad.headers["location"]
 
 
-def test_documents_upload_download_delete(client, env):
-    vid = create_vehicle(client)
-    r = client.post(
-        f"/v/{vid}/docs",
-        files={"file": ("../../evil name.pdf", b"%PDF-1.4 test", "application/pdf")},
-        data={"title": "Invoice", "category": "invoice"},
-    )
-    assert r.status_code == 303
-    with db.tx() as conn:
-        doc = conn.execute("SELECT * FROM documents").fetchone()
-    assert doc["filename"] == "evil name.pdf"  # path components stripped
-    got = client.get(f"/v/{vid}/docs/{doc['id']}")
-    assert got.status_code == 200 and got.content.startswith(b"%PDF") and "attachment" in got.headers["content-disposition"]
-    assert "Invoice" in client.get(f"/v/{vid}/docs").text
-    exe = client.post(f"/v/{vid}/docs", files={"file": ("x.exe", b"MZ", "application/octet-stream")})
-    assert "err.file_type" in exe.headers["location"]
-    client.post(f"/v/{vid}/docs/{doc['id']}/delete")
-    assert client.get(f"/v/{vid}/docs/{doc['id']}").status_code == 404
-
-
 def test_vehicle_photo(client):
     vid = create_vehicle(client)
     import io
@@ -212,7 +192,7 @@ def test_calendar_and_stations_and_settings_pages(client):
 
 def test_backup_roundtrip_and_malicious_archives(client, env):
     vid = create_vehicle(client, "Before")
-    client.post(f"/v/{vid}/docs", files={"file": ("a.pdf", b"%PDF-data", "application/pdf")})
+    client.post(f"/v/{vid}/files/upload", files={"file": ("a.pdf", b"%PDF-data", "application/pdf")})
     data = client.get("/settings/backup.zip").content
     client.post(f"/v/{vid}/delete")
     assert client.get(f"/v/{vid}").status_code == 404
@@ -1297,17 +1277,6 @@ def test_google_search_helper_is_off_until_switched_on(client):
     assert 'name="help" value="1" checked' in client.get("/settings/system").text.replace("\n", " ")
 
 
-def test_document_upload_guesses_the_category_and_has_one_button(client):
-    vid = create_vehicle(client)
-    page = client.get(f"/v/{vid}/docs").text
-    assert page.count("data-send") == 1 and "add-card" not in page  # the one button in the page header, no second one in a tile
-    client.post(f"/v/{vid}/docs", files={"file": ("Versicherung 2026.pdf", b"%PDF-data", "application/pdf")})
-    client.post(f"/v/{vid}/docs", files={"file": ("scan.jpg", b"\xff\xd8data", "image/jpeg")})
-    with db.tx() as conn:
-        cats = {r["filename"]: r["category"] for r in conn.execute("SELECT filename, category FROM documents WHERE vehicle_id = ?", (vid,))}
-    assert cats == {"Versicherung 2026.pdf": "insurance", "scan.jpg": "other"}
-
-
 def test_report_page_lists_the_costs_and_filters_by_category(client):
     from datetime import date
 
@@ -1408,8 +1377,8 @@ def test_a_group_of_the_vehicle_passport_with_nothing_in_it_has_no_heading_and_n
 
 def test_a_page_with_nothing_on_it_shows_the_empty_card_with_the_symbol_and_one_sentence(client):
     vid = create_vehicle(client)
-    for kind in ("mods", "fuel", "trips", "parts", "tires", "tasks", "appointments", "docs"):
-        page = client.get(f"/v/{slug(vid)}/e/{kind}" if kind != "docs" else f"/v/{slug(vid)}/docs").text
+    for kind in ("mods", "fuel", "trips", "parts", "tires", "tasks", "appointments"):
+        page = client.get(f"/v/{slug(vid)}/e/{kind}").text
         assert 'class="card empty-state"' in page, f"{kind}: an empty page is the card with the symbol, not a bare line of text"
     report = client.get(f"/v/{slug(vid)}/report").text
     assert 'class="empty-state"' in report and 'class="muted">' + "In this period" not in report
@@ -1425,30 +1394,6 @@ def test_the_sources_and_add_pages_are_built_from_the_plugin_tile_and_the_empty_
         assert 'class="addon-bar"' in page and "lite-lbl" in page and "pk-foot" not in page
         add = client.get(f"/v/{slug(vid)}/{kind}s/add").text
         assert 'class="card empty-state"' in add  # no package known yet: the empty card, not a bare line
-
-
-def test_open_is_offered_only_for_a_file_that_is_there(client):
-    """An entry whose file is gone from the disk (a restore without files, a cleaned folder) says so instead of leading to a bare 404."""
-    from carassistant import config
-
-    vid = create_vehicle(client)
-    base = f"/v/{slug(vid)}"
-    client.post(f"{base}/docs", files={"file": ("invoice.pdf", b"%PDF-data", "application/pdf")})
-    with db.tx() as conn:
-        doc = conn.execute("SELECT id FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()["id"]
-    page = client.get(f"{base}/docs").text
-    assert f'href="{base}/docs/{doc}"' in page and "File missing" not in page
-    (config.files_dir() / str(vid) / f"{doc}.pdf").unlink()
-    page = client.get(f"{base}/docs").text
-    assert f'href="{base}/docs/{doc}"' not in page and "File missing" in page
-
-
-def test_a_tiny_document_is_shown_in_bytes_not_as_zero_kilobytes(client):
-    vid = create_vehicle(client)
-    base = f"/v/{slug(vid)}"
-    client.post(f"{base}/docs", files={"file": ("note.txt", b"x" * 120, "text/plain")})
-    page = client.get(f"{base}/docs").text
-    assert "120 B" in page and "0 KB" not in page
 
 
 def test_the_notes_of_a_service_entry_and_a_modification_are_written_out_in_the_list(client):

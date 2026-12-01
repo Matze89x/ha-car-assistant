@@ -14,7 +14,7 @@
 
 </div>
 
-**Das Logbuch und Dashboard für dein Auto.** Tanken und Laden, Servicebuch, Termine, Dokumente, Ersatzteile, Fahrten und Kosten – an einem Ort, für ein Auto oder für die ganze Familie, Verbrenner, Hybrid oder Elektro. Es läuft als App in Home Assistant, und deine Daten bleiben auf deinem eigenen Server.
+**Das Logbuch und Dashboard für dein Auto.** Tanken und Laden, Servicebuch, Termine, Dateien, Ersatzteile, Fahrten und Kosten – an einem Ort, für ein Auto oder für die ganze Familie, Verbrenner, Hybrid oder Elektro. Es läuft als App in Home Assistant, und deine Daten bleiben auf deinem eigenen Server.
 
 <p align="center">
   <img src="docs/screenshots/de/mobile-dashboard.png" alt="Das Dashboard eines Autos" width="30%">
@@ -30,7 +30,7 @@ Car Assistant besteht aus kleinen **Funktionen**, und **jedes Auto wählt seine 
 |---|---|
 | ⛽ **nur Tankungen oder Ladevorgänge festhalten** | Tanken / Laden |
 | 📅 **TÜV und Versicherung nie verpassen** | Termine |
-| 🔧 **das Servicebuch eines Autos, mit den Belegen** | Service · Dokumente |
+| 🔧 **das Servicebuch eines Autos, mit den Belegen** | Service · Kosten · Dateien |
 | 💰 **wissen, was ein Auto wirklich kostet** | Kostensicht · Tanken / Laden · Service |
 | 🗺️ **ein Fahrtenbuch mit der Route auf der Karte** | Fahrten · Km-Zähler |
 | 🚗 **alles zu einem Auto an einem Ort** | alles – und Plugins für Live-Daten |
@@ -41,7 +41,7 @@ Die Einführung beim ersten Start fragt, was jedes Auto braucht, und erklärt je
 
 - ⛽ **Tanken und Laden** – jede Tankung und jeder Ladevorgang mit Verbrauch und Kosten; die günstigsten Tankstellen oder die Ladesäulen in der Nähe
 - 🔧 **Service und Termine** – ein Servicebuch, ein Wartungsplan mit Erinnerungen nach km und Zeit, TÜV- und Versicherungstermine mit Kalenderexport
-- 📄 **Dokumente** – Rechnungen, Versicherungs- und Zulassungspapiere, das Handbuch des Autos (PDF, EPUB); fotografiere eine Rechnung, und sie wird auf deinem eigenen Server gelesen – gebucht wird nie von selbst
+- 📄 **Dateien** – ein Ordner für alles des Autos: Papiere, Fotos, Texte, die Logs eines Diagnosegeräts; hochladen (auch vom Handy, mit der Kamera), in der App öffnen, umbenennen, verschieben, herunterladen, zippen – und das Handbuch des Autos (PDF, EPUB); fotografiere eine Rechnung, und sie wird auf deinem eigenen Server gelesen – gebucht wird nie von selbst
 - 🛞 **Teile, Reifen und Umbauten** – was du gekauft hast, welcher Satz montiert ist, was du geändert hast
 - 🗺️ **Fahrten** – die Route auf einer nach Tempo eingefärbten Karte, GPX- und CSV-Import, PDF-Export, eigene Km-Zähler
 - 📊 **Kosten** – was jedes Auto kostet, nach Tanken oder Laden, Service, Teilen, Umbauten und Fixkosten, und eine Auswertung deiner Fahrten
@@ -65,7 +65,7 @@ Der Button fügt das Repository in dein Home Assistant ein; installiere dann *Ca
 ## Dokumentation
 
 Alles gibt es auf Englisch und auf Deutsch. Lies es als **[Webseite](https://matze89x.github.io/ha-car-assistant/de/)** mit Menü, Suche und Sprachumschalter, oder fang hier an:
-**[Benutzerhandbuch](docs/guide.de.md)** · **[Installation](docs/install.de.md)** · **[Sicherungen](docs/backup.de.md)** · **[Hier anfangen: dein erstes Plugin](docs/start-here.de.md)** · **[Roadmap](docs/roadmap.de.md)** · **[Änderungsprotokoll](carassistant/CHANGELOG.de.md)**
+**[Benutzerhandbuch](docs/guide.de.md)** · **[Installation](docs/install.de.md)** · **[Sicherungen](docs/backup.de.md)** · **[Dateien](docs/files.de.md)** · **[Hier anfangen: dein erstes Plugin](docs/start-here.de.md)** · **[Roadmap](docs/roadmap.de.md)** · **[Änderungsprotokoll](carassistant/CHANGELOG.de.md)**
 
 <details>
 <summary><b>Alle Dokumentationsseiten</b></summary>
@@ -79,6 +79,7 @@ Alles gibt es auf Englisch und auf Deutsch. Lies es als **[Webseite](https://mat
 | [Installation](docs/install.de.md) | in Home Assistant, aus dem Repository oder als lokale App |
 | [Die App auf dem Handy und von außen](docs/web-app.de.md) | die Wege, sie zu öffnen: über Home Assistant, eigene Adresse – Schritt für Schritt |
 | [Sicherungen](docs/backup.de.md) | ein Auto oder das ganze System sichern und wiederherstellen |
+| [Dateien](docs/files.de.md) | der Datenordner eines Autos: hochladen, öffnen, verschieben, zippen – auch vom Handy |
 | [Protokolle](docs/logs.de.md) | das Protokoll der App in Home Assistant und die Seite Protokoll eines Plugins: was jedes sagt, was nie darin steht |
 | [MCP-Zugriff](docs/mcp.de.md) | Claude Code Einträge lesen und korrigieren lassen (standardmäßig aus) |
 | [Handbuch-Paket](docs/manual-package.de.md) | ein Handbuch mit Seitenbildern importieren |

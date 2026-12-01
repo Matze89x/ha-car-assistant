@@ -6,7 +6,7 @@ Eine **Fahrzeugdatei** ist die Zip-Datei, die *Einstellungen → Auto → Sicher
 
 ## Was in die Zip gehört
 - `vehicle.json` - Pflicht. Alles andere ist freiwillig.
-- `files/documents/<id><Endung>` - die Dateien von `documents`.
+- `files/explorer/<id>` – die Bytes der Dateien der Seite Dateien (`file_items`; Format 3). Eine ältere Datei kann stattdessen `files/documents/<id><Endung>` tragen – die Dateien von `documents` –, die als Dateien des Ordners *Documents* zurückkommen.
 - Beim Import nicht nötig: Fotos und Videos (in der App hinzufügen), Verbindungs-Token, Integrationen und Plugins, Einstellungen.
 
 ## `vehicle.json`
@@ -16,7 +16,7 @@ Eine **Fahrzeugdatei** ist die Zip-Datei, die *Einstellungen → Auto → Sicher
   "tables": {"fuel": [{...}, ...], "service": [...], "trips": [...], "trip_points": [...]}}
 ```
 
-- `app` muss `carassistant` sein, `kind` `vehicle`, `format` `1` oder `2` (eine App lehnt nur eine *höhere* Zahl ab, als sie kennt; Format 2 ist das, was Car Assistant jetzt macht, und bringt freiwillige Tabellen, woher jedes Paket kam und den Block `secrets.enc` dazu – für eine Datei aus einem anderen Programm genügt `1`).
+- `app` muss `carassistant` sein, `kind` `vehicle`, `format` `1`, `2` oder `3` (eine App lehnt nur eine *höhere* Zahl ab, als sie kennt; Format 3 ist das, was Car Assistant jetzt macht: es bringt die Dateien der Seite Dateien, Format 2 bringt freiwillige Tabellen, woher jedes Paket kam und den Block `secrets.enc` dazu – für eine Datei aus einem anderen Programm genügt `1`).
 - Weggelassene Felder bekommen ihren Standard; unbekannte Felder werden ignoriert. Schreibe nie `id`, `vehicle_id`, `slug`, `uid`, `media_id` oder `photo_id` des Autos - die macht die App (die `id` einer Fahrt braucht es nur, damit ihre `trip_points` darauf zeigen können).
 - **Immer Basis-Einheiten:** Kilometer, Liter (kWh bei Elektro), Geld als reine Zahl, Reifendruck in bar, Temperaturen in °C. Die App zeigt sie in den Einheiten von *Einstellungen → System → Region*.
 - **Datum** `JJJJ-MM-TT`, **Zeit** `HH:MM`, Ja/Nein als `0` / `1`.
@@ -36,7 +36,8 @@ Eine **Fahrzeugdatei** ist die Zip-Datei, die *Einstellungen → Auto → Sicher
 | `parts` | `date!` `name!` `part_number` `manufacturer` `shop` `quantity` `cost` `installed!` (0/1) `installed_km` `notes` |
 | `counters` | `name!` `kind!` (`tax`, `business`, `private`, `other`) `start_date!` `start_km!` `end_date` `end_km` `notes` |
 | `trips` | `date!` `start_time` `end_time` `start_km` `end_km` `start_place` `end_place` `category!` (`private`, `business`, `commute`) `purpose` `source!` `distance_km`; die Route kommt in `trip_points` (`trip_id!` = die `id` der Fahrt, `seq!`, `lat!`, `lon!`, `ts`) |
-| `documents` | `category!` `title!` `filename!` `mime` `size` - die Datei selbst liegt in `files/documents/<id><Endung>` |
+| `documents` | die Rechnungen (und die Papiere einer älteren Datei): `category!` `title!` `filename!` `mime` `size` `file_id` (die `id` ihres Eintrags in `file_items`) – die Datei eines älteren Formats liegt in `files/documents/<id><Endung>` |
+| `file_folders`, `file_items` | die Seite Dateien (Format 3): Ordner `id!` `parent_id` `name!`; Dateien `id!` `folder_id` `name!` `size` `sha256` – die Bytes liegen in `files/explorer/<id>`; `with_files` in `vehicle.json` sagt, ob sie mitkamen |
 | `equipment` | `category!` (eines von `comfort`, `seats`, `controls`, `lights`, `packages`, `interior`, `wheels`, `tech`, `exterior`, `media`, `assist`, `roof`) `title!` `code` `status!` (`series`, `option`, `retrofit`, `missing`) `note` `sort` |
 | `manuals`, `manual_chapters`, `manual_pages` | das Handbuch: eine Zeile `manuals` (`title`, `source_name`, `pages`, `page_offset`, `images`), seine Kapitel (`grp`, `title`, `page`, `sort`, `depth`) und der Text jeder Seite (`page`, `text`); Seitenbilder liegen unter `files/manual/<NNNN>.<avif/jpg/png/webp>` |
 

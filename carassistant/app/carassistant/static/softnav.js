@@ -5,7 +5,7 @@
   var ca = window.__ca;
   if (!ca || !window.fetch || !window.DOMParser || !document.querySelector(".shell:not(.setup)")) { return; }
   ca.keep = true;  // this file's own listeners are never removed
-  var NO = /^\/(login|logout|setup|auth|passkey|static|icon|api|backup|export)(\/|$)|\/(export|backup|download|files|photo|video|media|ics|csv|json)(\/|$|\.)|\.[a-z0-9]{2,5}$/i;
+  var NO = /^\/(login|logout|setup|auth|passkey|static|icon|api|backup|export)(\/|$)|\/(export|backup|download|files(?=\/)|photo|video|media|ics|csv|json)(\/|$|\.)|\.[a-z0-9]{2,5}$/i;
   var token = 0, pending = null, scrolls = {}, shown = location.href.split("#")[0];
 
   function sameApp(a) {

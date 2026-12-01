@@ -27,7 +27,7 @@ def test_default_bar_and_more_page(client):
 
 def test_order_is_configurable_first_four_are_the_bar(client):
     vid = create_vehicle(client)
-    pairs = [("tires", "wrench"), ("docs", "nonexistent"), ("tires", "home"), ("parts", "lock"), ("mods", ""), ("fuel", "gas-station")]
+    pairs = [("tires", "wrench"), ("manual", "nonexistent"), ("tires", "home"), ("parts", "lock"), ("mods", ""), ("fuel", "gas-station")]
     form = {"m": [k for k, _ in pairs], "i": [i for _, i in pairs]}
     assert client.post(f"/v/{slug(vid)}/navigation", data=form).status_code == 303
     from carassistant import db, modules
@@ -36,10 +36,10 @@ def test_order_is_configurable_first_four_are_the_bar(client):
         order = navigation.order(conn, vid)
         slots = navigation.slots(conn, vid)
     assert order[0] == ("tires", "wrench")  # chosen icon kept
-    assert order[1] == ("docs", navigation.default_icon("docs"))  # unknown icon replaced
+    assert order[1] == ("manual", navigation.default_icon("manual"))  # unknown icon replaced
     assert [k for k, _ in slots] == [
         "tires",
-        "docs",
+        "manual",
         "parts",
         "fuel",
     ]  # duplicate dropped, bar = first four - Parts and Modifications are ONE group
