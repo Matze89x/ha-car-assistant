@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import urllib.request
 from pathlib import Path
 
@@ -14,9 +15,28 @@ import plugin_dev
 TOOL = Path(__file__).resolve().parents[1] / "tools" / "plugin_dev.py"
 
 
+def strays() -> set[str]:
+    """The plugin services of a run of the tool that nobody owns any more (a process whose parent is process 1)."""
+    out = subprocess.run(["ps", "-axo", "pid=,ppid=,command="], capture_output=True, text=True, check=False).stdout
+    return {
+        line.split(None, 2)[0]
+        for line in out.splitlines()
+        if line.split(None, 2)[1:2] == ["1"] and "ca-plugin-dev-" in line and "service/main.py" in line
+    }
+
+
 def run_tool(*args: str, timeout: int = 180) -> subprocess.CompletedProcess:
-    """The tool as a person runs it: a process of its own (it starts the app, sets the data folder and ends it again)."""
-    return subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, timeout=timeout, check=False)
+    """The tool as a person runs it: a process of its own (it starts the app, sets the data folder and ends it again - and nothing of it stays behind: uvicorn
+    raises the signal again after it has stopped, which ended the app before it could stop the services of its plugins)."""
+    before = strays()
+    done = subprocess.run([sys.executable, str(TOOL), *args], capture_output=True, text=True, timeout=timeout, check=False)
+    for _ in range(30):  # (a service that was told to stop needs a moment)
+        left = strays() - before
+        if not left:
+            break
+        time.sleep(0.2)
+    assert not left, f"the services of the run stayed behind as processes: {sorted(left)}"
+    return done
 
 
 def test_a_new_plugin_runs_in_a_real_app_and_what_it_sends_is_shown(tmp_path):
