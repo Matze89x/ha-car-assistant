@@ -89,8 +89,8 @@ def test_the_demo_hybrid_has_both_energies_and_the_start_page_shows_tank_and_bat
     assert "<dt>Fill-ups</dt>" in fuel and "<dt>Charges</dt>" not in fuel  # the first tab is the petrol ...
     charge = client.get(f"/v/{slug(vid)}/e/fuel?kind=second").text
     assert (
-        "<dt>Charges</dt>" in charge and "Electricity (plug)" in charge
-    )  # ... the second tab the electricity, with its own card and its own words
+        'id="charge-stats"' in charge and "Cost per 100 km" in charge and "<dt>Charges</dt>" not in charge
+    )  # ... the second tab the electricity: ONE card of figures (the charges and the log together), in its own words
     assert (
         "38 km on the battery alone" in home
     )  # what only a car with two energies reports: the range on the battery and the electric consumption
