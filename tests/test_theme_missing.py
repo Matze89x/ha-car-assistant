@@ -6,7 +6,7 @@ import shutil
 import pytest
 from tests.test_web import create_vehicle, slug
 
-from carassistant import db, themes
+from carassistant import db, i18n, themes
 
 
 @pytest.fixture()
@@ -73,7 +73,9 @@ def test_a_hidden_design_is_found_by_five_taps_on_the_logo_and_not_before(client
     assert client.post("/about/egg", data={"key": "default"}).status_code == 404  # only a hidden design can be found
     assert client.post("/about/egg", data={"key": "nothing"}).status_code == 404
     found = client.post("/about/egg", data={"key": "sunset"})
-    assert found.status_code == 200 and found.json()["ok"] and "GTA" in found.json()["text"]  # (it says the name the person will see)
+    assert (
+        found.status_code == 200 and found.json()["ok"] and i18n.translator("en")("theme.sunset") in found.json()["text"]
+    )  # (it says the name the person will see)
     assert 'value="sunset"' in _page(client, "/settings/system")  # now it is in the choice, for good
     with db.tx() as conn:
         assert themes.offered(conn).count("sunset") == 1 and themes.unlocked(conn) == {"sunset"}
