@@ -3351,12 +3351,6 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .fs-key { margin-top: 8px; display: grid; gap: 4px; }
 
 /* Charging sessions on the fuel page: one calm row per session - date and time left, levels right, energy / cost / power underneath */
-ul.plain.cs-list > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 12px 14px; }
-.cs-when { display: grid; gap: 2px; min-width: 0; }
-.cs-when b { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 15px; }
-.cs-when small { display: block; font-size: 12px; }
-.cs-pct { font-size: 15px; font-weight: 700; white-space: nowrap; text-align: right; }
-.cs-meta { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
 .trip-kpis .tg { align-content: start; }
 
 /* The message card (docs/design.md, 4e): what needs a person's attention - the head of the station search, one sentence, the button bottom right */

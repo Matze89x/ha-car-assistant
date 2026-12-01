@@ -78,11 +78,15 @@
 {% if cview %}
 <nav class="seg-tabs" id="fuel-views" aria-label="{{ _('fuel.sessions') }}"><a href="#" class="{{ 'on' if sess_first }}" data-viewtab="sessions">{{ icon('plug', 18) }}<span>{{ _('fuel.sessions') }}</span></a><a href="#" class="{{ '' if sess_first else 'on' }}" data-viewtab="entries">{{ icon('list', 18) }}<span>{{ _('fuel.entries') }}</span></a></nav>
 <section class="tp-sec" id="charge-sessions" data-viewpane="sessions"{{ '' if sess_first else ' hidden' }}>
-  <ul class="plain cs-list">
-    {% for s in charge_sessions %}<li><span class="cs-when"><b>{{ fdate(s.date) }}{% if s.fast %} <span class="badge">{{ _('cs.fast') }}</span>{% endif %}</b><small class="muted">{{ _('fuel.sess_line', frm=ftime(s.from), to=ftime(s.to), min=(s.minutes ~ ' ' ~ _('unit.minutes') if s.minutes < 60 else (s.minutes // 60) ~ ' h ' ~ '%02d'|format(s.minutes % 60))) }}</small></span>
-      <span class="cs-pct mono">{{ s.start_pct if s.start_pct is not none else '–' }} → {{ s.end_pct if s.end_pct is not none else '–' }} %</span>
-      <span class="cs-meta">{% if s.kwh %}{{ '' if s.kwh_billed else '~' }}{{ s.kwh }} kWh{% endif %}{% if s.cost %} · {{ '~' if s.cost_estimated }}{{ fnum(s.cost, 2) }} {{ units.cur }}{% endif %}{% if s.max_kw %}{{ ' · ' if (s.kwh or s.cost) }}{{ s.max_kw }} kW{% endif %}</span></li>{% endfor %}
-  </ul>
+  <div class="rec-grid fuel-grid">
+    {% for s in charge_sessions %}
+    <article class="rec rcpt">
+      <div class="rcpt-head"><span>{{ fdate(s.date) }}{% if s.fast %} <span class="badge">{{ _('cs.fast') }}</span>{% endif %}</span><span>{{ _('fuel.sess_line', frm=ftime(s.from), to=ftime(s.to), min=(s.minutes ~ ' ' ~ _('unit.minutes') if s.minutes < 60 else (s.minutes // 60) ~ ' h ' ~ '%02d'|format(s.minutes % 60))) }}</span></div>
+      <div class="rcpt-line"><h3>{% if s.kwh %}{{ '' if s.kwh_billed else '~' }}{{ s.kwh }} kWh{% else %}–{% endif %}</h3>{% if s.cost %}<span class="rcpt-price">{{ '~' if s.cost_estimated }}{{ fnum(s.cost, 2) }} {{ units.cur }}</span>{% endif %}</div>
+      <div class="rcpt-meta"><span>{{ s.start_pct if s.start_pct is not none else '–' }} → {{ s.end_pct if s.end_pct is not none else '–' }} %</span>{% if s.max_kw %}<span>{{ s.max_kw }} kW</span>{% endif %}</div>
+    </article>
+    {% endfor %}
+  </div>
 </section>
 {% endif %}
 
@@ -145,7 +149,7 @@
   {% else %}
   <div class="card empty-state">{{ icon(view.icon if view.two else module_icon.get('fuel', 'gas-station'), 36) }}<p>{{ T('fuel.empty') }}</p></div>
   {% endif %}
-  </div>
   {{ page_foot(total_rows) }}
+  </div>
 </section>
 {% endblock %}
