@@ -800,6 +800,10 @@ def _charging(conn: sqlite3.Connection, vid: int, rnd: random.Random, phev: bool
     A plug-in hybrid (``phev``): a small battery, AC only."""
     counter = 3900.0
     battery_kwh = 14.1 if phev else 64
+    # every charge of the car is booked as an entry of the log, as the detection of the app does it (the entry says what it cost, the session what the car saw):
+    # for the time of the sessions they replace what the log had made up before
+    window = (summary.today() - timedelta(days=102)).isoformat()
+    conn.execute("DELETE FROM fuel WHERE vehicle_id = ? AND date >= ?" + (" AND fuel_kind = 'second'" if phev else ""), (vid, window))
     for n in range(30 if phev else 18):
         day = summary.today() - timedelta(days=100 - n * (3 if phev else 5) - rnd.choice((0, 1, 2)))
         fast = n % 5 == 4 and not phev
@@ -826,6 +830,20 @@ def _charging(conn: sqlite3.Connection, vid: int, rnd: random.Random, phev: bool
         ).lastrowid
         if not (fast or public):
             counter += energy
+        away = fast or public
+        price = round(rnd.uniform(0.29, 0.55) if away else rnd.uniform(0.27, 0.34), 3)
+        booked = (vid, day.isoformat(), _km_at(day), energy, price, round(energy * price, 2), 1 if end_pct >= 95 else 0)
+        station = rnd.choice([c for c in CHARGERS if c != "Home wallbox"]) if away else "Home wallbox"
+        if phev:  # the electricity of a plug-in hybrid is its second energy
+            entry = conn.execute(
+                "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_per_unit, price_total, full_tank, station, fuel_kind) VALUES(?,?,?,?,?,?,?,?,'second')",
+                (*booked, station),
+            ).lastrowid
+        else:
+            entry = conn.execute(
+                "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_per_unit, price_total, full_tank, station) VALUES(?,?,?,?,?,?,?,?)", (*booked, station)
+            ).lastrowid
+        conn.execute("UPDATE charge_sessions SET fuel_id = ? WHERE id = ?", (entry, sid))
         curve = (0.55, 0.9, 1.0, 1.0, 0.85, 0.65, 0.45, 0.3) if fast else (0.7, 0.98, 1.0, 1.0, 1.0, 0.99, 0.98, 0.5)
         for i, share in enumerate(curve):
             conn.execute(

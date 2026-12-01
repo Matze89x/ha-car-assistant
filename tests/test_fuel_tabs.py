@@ -315,15 +315,24 @@ def test_the_reminder_of_a_noticed_charge_stands_on_the_charging_tab(client):
     assert "kind=second&amp;edit=" in charge  # the button leads to the entry ON that tab
 
 
-def test_the_charging_tab_has_one_card_of_figures_and_two_tabs_for_the_charges_and_the_entries(client):
+def test_the_charging_tab_is_one_card_of_figures_and_ONE_list_of_charges_with_what_the_car_saw(client):
+    import re
+
+    from carassistant import db
     from conftest import demo_car
 
     vid = demo_car(client, phev=True)
     page = client.get(f"/v/{vid}/e/fuel?kind=second").text
-    assert page.count('data-viewtab="') == 2 and 'data-viewpane="sessions"' in page and 'data-viewpane="entries"' in page
     assert 'id="charge-stats"' in page and 'class="card fuel-stats' not in page  # the figures of the entries are part of the one card
-    assert page.index('id="stations"') < page.index('id="charge-stats"') < page.index('id="charge-sessions"')  # search, figures, charges
-    assert 'data-viewpane="entries" hidden' in page and 'data-viewpane="sessions" hidden' not in page  # the charges first ...
-    searched = client.get(f"/v/{vid}/e/fuel?kind=second&q=wallbox").text
-    assert 'data-viewpane="sessions" hidden' in searched  # ... a search looks in the entries
-    assert 'data-viewtab="' not in client.get(f"/v/{vid}/e/fuel").text  # the fuel tab of the same car has none
+    assert "data-viewtab" not in page and "data-viewpane" not in page and 'id="charge-sessions"' not in page  # no second list, no tabs
+    assert (
+        page.index('id="stations"') < page.index('id="charge-stats"') < page.index('class="rec-grid fuel-grid"')
+    )  # search, figures, the list
+    with db.tx() as conn:
+        linked = conn.execute("SELECT COUNT(*) FROM charge_sessions WHERE vehicle_id = ? AND fuel_id IS NOT NULL", (vid,)).fetchone()[0]
+        total = conn.execute("SELECT COUNT(*) FROM charge_sessions WHERE vehicle_id = ?", (vid,)).fetchone()[0]
+    assert linked == total > 20  # every charge of the car is booked as an entry (the demo does what the detection does)
+    cards = re.findall(r'<article class="rec rcpt rec-tap.*?</article>', page, re.S)
+    seen = [c for c in cards if re.search(r"\d\d:\d\d [-–] \d\d:\d\d \(", c) and re.search(r"\d+ → \d+ %", c)]
+    assert len(seen) >= 8  # the charges of the car show their time, their levels and their power in the card of the entry
+    assert "data-viewtab" not in client.get(f"/v/{vid}/e/fuel").text

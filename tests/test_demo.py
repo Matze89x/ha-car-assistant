@@ -154,6 +154,8 @@ def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_fi
             assert count("documents") == 8 and count("fixed_costs") == 7 and count("vehicle_media") == 3 and count("trips") >= 30
             assert count("vehicle_events") > 50 and count("trip_summaries") >= 12  # (the lines of a plugin log are not part of a backup)
             assert count("manual_pages") >= 5 and (count("charge_sessions") >= 15) == charges
+            linked = conn.execute("SELECT COUNT(*) FROM charge_sessions WHERE vehicle_id = ? AND fuel_id IS NOT NULL", (vid,)).fetchone()[0]
+            assert linked == count("charge_sessions")  # every charge of the car is the entry it was booked as (the restore keeps the link)
             energies = tuple(conn.execute("SELECT fuel_type, fuel2_type FROM vehicles WHERE id = ?", (vid,)).fetchone())
             assert (energies == ("petrol", "electric")) == (name == "demo-hybrid.zip")  # the plug-in hybrid: petrol AND electricity
             docs = [r["id"] for r in conn.execute("SELECT id FROM documents WHERE vehicle_id = ?", (vid,))]

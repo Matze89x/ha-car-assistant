@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, page_foot, field_input, flabel, disp, switch_row, del_form, msg_card, sub_h, plan_ask with context %}
-{% block scripts %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% if view.electric and charge_sessions %}<script src="{{ base }}/static/fuelviews.js?v={{ asset_v }}" defer></script>{% endif %}{% if receipt_on %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% if receipt_on %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ v.id ~ '/e/fuel' %}
 {% set fu = vurl %}
@@ -36,8 +36,7 @@
 {% endmacro %}
 
 {% set both = view.two and view.energies|selectattr('electric')|list|length == 1 %}
-{% set cview = view.electric and charge_sessions %}{# the charges of the car and the entries of the log: two tabs under ONE card of figures #}
-{% set sess_first = cview and not (edit_id or q or form or request.query_params.get('m')) %}{# (after a save or a delete the page says so - and shows the entries) #}{# a plug-in hybrid or a range extender: filling up AND charging #}
+{# a plug-in hybrid or a range extender: filling up AND charging (set above) #}
 {% call page_head(module_icon.get('fuel', 'gas-station'), _('fuel.title_both') if both else _('fuel.title')) %}
   {% if stn %}<button type="button" class="icon-btn" data-toggle-panel="#fuel-settings" aria-label="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}" title="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}">{{ icon('settings', 18) }}</button>{% endif %}
   <button type="button" class="icon-btn" data-toggle-panel="#fuel-export" aria-label="{{ _('fx.title') }}" title="{{ _('fx.title') }}">{{ icon('swap-vertical', 18) }}</button>
@@ -75,19 +74,6 @@
   {% if view.electric and energy_stats and energy_stats.avg_per_100 %}<p class="hint">{{ icon('info', 14) }} {{ _('fuel2.note_mixed' if both else 'fuel2.note') }}</p>{% endif %}
 </section>
 {% endif %}
-{% if cview %}
-<nav class="seg-tabs" id="fuel-views" aria-label="{{ _('fuel.sessions') }}"><a href="#" class="{{ 'on' if sess_first }}" data-viewtab="sessions">{{ icon('plug', 18) }}<span>{{ _('fuel.sessions') }}</span></a><a href="#" class="{{ '' if sess_first else 'on' }}" data-viewtab="entries">{{ icon('list', 18) }}<span>{{ _('fuel.entries') }}</span></a></nav>
-<section class="tp-sec" id="charge-sessions" data-viewpane="sessions"{{ '' if sess_first else ' hidden' }}>
-  <div class="rec-grid fuel-grid">
-    {% for s in charge_sessions %}
-    <article class="rec rcpt">
-      <div class="rcpt-head"><span>{{ fdate(s.date) }}{% if s.fast %} <span class="badge">{{ _('cs.fast') }}</span>{% endif %}</span><span>{{ _('fuel.sess_line', frm=ftime(s.from), to=ftime(s.to), min=(s.minutes ~ ' ' ~ _('unit.minutes') if s.minutes < 60 else (s.minutes // 60) ~ ' h ' ~ '%02d'|format(s.minutes % 60))) }}</span></div>
-      <div class="rcpt-line"><h3>{% if s.kwh %}{{ '' if s.kwh_billed else '~' }}{{ s.kwh }} kWh{% else %}–{% endif %}</h3><span class="rcpt-sub">{{ s.start_pct if s.start_pct is not none else '–' }} → {{ s.end_pct if s.end_pct is not none else '–' }} %{% if s.max_kw %} · {{ s.max_kw }} kW{% endif %}</span>{% if s.cost %}<span class="rcpt-price">{{ '~' if s.cost_estimated }}{{ fnum(s.cost, 2) }} {{ units.cur }}</span>{% endif %}</div>
-    </article>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
 
 <section class="tp-sec" id="fuel"{% if receipt_on %} data-scan="{{ base }}/v/{{ v.id }}/fuel/scan{{ view.query }}" data-t-busy="{{ _('fuel.scan_busy') }}" data-t-ok="{{ _('fuel.scan_ok') }}" data-t-fit="{{ _('fuel.scan_fit') }}" data-t-nofit="{{ _('fuel.scan_nofit') }}" data-t-station="{{ _('fuel.scan_station') }}" data-t-derived="{{ _('fuel.scan_derived') }}" data-t-derived_price_per_unit="{{ _('fuel.scan_derived_price') }}" data-t-derived_amount="{{ _('fuel.scan_derived_amount') }}" data-t-derived_price_total="{{ _('fuel.scan_derived_total') }}" data-t-none="{{ _('fuel.scan_none') }}" data-t-err="{{ _('fuel.scan_err') }}"{% endif %}>
   {% include "_invoice_booking.html" %}
@@ -123,7 +109,6 @@
     <p class="hint">{{ icon('info', 14) }} {{ _('fuel2.note_mixed' if both else 'fuel2.note') }}</p>
   </section>
   {% endif %}
-  <div data-viewpane="entries"{{ ' hidden' if sess_first }}>
   {% if fuel_items %}
   <div class="rec-grid fuel-grid">
     {% for head, r in fuel_items %}
@@ -139,6 +124,7 @@
         {% if r['odometer_km'] is not none %}<span>{{ fnum(units.d(r['odometer_km']), 0) }} {{ units.dist_unit }}</span>{% endif %}
         {% if r['full_tank'] %}<span class="ok">✓ {{ T('f.full_tank') }}</span>{% endif %}
       </div>
+      {% set cs = charge_of.get(r['id']) %}{% if cs %}<div class="rcpt-meta rcpt-car"><span>{{ _('fuel.sess_line', frm=ftime(cs.from), to=ftime(cs.to), min=(cs.minutes ~ ' ' ~ _('unit.minutes') if cs.minutes < 60 else (cs.minutes // 60) ~ ' h ' ~ '%02d'|format(cs.minutes % 60))) }}</span><span>{{ cs.start_pct if cs.start_pct is not none else '–' }} → {{ cs.end_pct if cs.end_pct is not none else '–' }} %</span>{% if cs.max_kw %}<span>{{ cs.max_kw }} kW{% if cs.fast %} · {{ _('cs.fast') }}{% endif %}</span>{% endif %}</div>{% endif %}
       <div class="rcpt-acts"><button type="button" class="ghost-btn small" data-rec-open>{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
       <div class="rec-inline">{{ fuelform(r, fu ~ '/' ~ r['id'], est_of.get(r['id'])) }}{{ del_form('del-' ~ r['id'], fu ~ '/' ~ r['id'] ~ '/delete') }}</div>
     </article>
@@ -149,6 +135,5 @@
   <div class="card empty-state">{{ icon(view.icon if view.two else module_icon.get('fuel', 'gas-station'), 36) }}<p>{{ T('fuel.empty') }}</p></div>
   {% endif %}
   {{ page_foot(total_rows) }}
-  </div>
 </section>
 {% endblock %}

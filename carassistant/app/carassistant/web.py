@@ -1983,7 +1983,9 @@ def fuel_list_context(conn: sqlite3.Connection, vid: int, request: Request, edit
     todo = refuel_detect.todo(conn, vid)
     return {
         "wallbox": card,
-        "charge_sessions": charge_detect.sessions(conn, vid) if charged or not two else [],
+        "charge_of": charge_detect.by_entry(conn, vid, [r["id"] for _head, r in items])
+        if charged or not two
+        else {},  # the car's own view of a charge, in its card
         "charge_stats": charge_detect.stats(conn, vid) if charged or not two else None,
         "fuel_items": items,
         "total_rows": got["total"],

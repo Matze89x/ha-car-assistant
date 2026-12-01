@@ -242,6 +242,23 @@ def sessions(conn: sqlite3.Connection, vehicle_id: int, limit: int = 10) -> list
     return [_one(r, kwh, price) for r in _rows(conn, vehicle_id, None, limit)]
 
 
+def by_entry(conn: sqlite3.Connection, vehicle_id: int, fuel_ids: list[int]) -> dict[int, dict]:
+    """The session behind each entry of the log that it was booked from (``{entry id: session}``): when, how long, the levels and the strongest power. One
+    list of charges: the entry says what it cost, the session what the car saw."""
+    ids = [i for i in fuel_ids if i is not None]
+    if not ids:
+        return {}
+    battery = conn.execute("SELECT battery_kwh FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+    kwh = battery["battery_kwh"] if battery and battery["battery_kwh"] else None
+    price = home_price(conn, vehicle_id)
+    rows = conn.execute(
+        "SELECT s.*, f.amount AS bill_kwh, f.price_total AS bill_cost FROM charge_sessions s LEFT JOIN fuel f ON f.id = s.fuel_id "
+        f"WHERE s.vehicle_id = ? AND s.ended IS NOT NULL AND s.fuel_id IN ({','.join('?' * len(ids))})",
+        [vehicle_id, *ids],
+    ).fetchall()
+    return {r["fuel_id"]: _one(r, kwh, price) for r in rows}
+
+
 def stats(conn: sqlite3.Connection, vehicle_id: int, days: int = 90) -> dict | None:
     """What the sessions of the last ``days`` days add up to: count, energy, cost, average price per kWh, average strongest power, fast / slow split
     and the average loss. None without a session."""

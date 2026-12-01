@@ -21,7 +21,7 @@ STATE = """JSON.stringify((function () {
   var label = function (name) { var i = document.querySelector('#fuel-add [name="' + name + '"]'); return i && i.closest('label') ? i.closest('label').textContent.replace(/\\s+/g, ' ').trim() : null; };
   return {tabs: tabs, title: document.querySelector('main h1').textContent.trim(), over: document.documentElement.scrollWidth - innerWidth, amount: label('amount'),
           kind: (document.querySelector('#fuel-add [name="fuel_kind"]') || {}).value || null, path: location.pathname + location.search,
-          first: (document.querySelector('[data-viewpane="entries"] .fuel-grid .rcpt-line h3') || {}).textContent || null};
+          first: (document.querySelector('.fuel-grid .rcpt-line h3') || {}).textContent || null};
 })())"""
 
 

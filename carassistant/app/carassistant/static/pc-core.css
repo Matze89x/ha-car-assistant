@@ -3448,10 +3448,9 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .rcpt-line { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px dashed var(--glass-b); }
 .rcpt-line h3 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .rcpt-price { flex: 0 0 auto; font-family: "Space Mono", monospace; font-size: 15px; font-weight: 700; }
-.rcpt-sub { flex: 0 1 auto; font-family: "Space Mono", monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }  /* a figure of the card beside its main one (the charge: the percent and the power next to the energy) */
 .rcpt-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 0 10px; border-top: 1px dashed rgba(var(--fg-rgb), .28); font-family: "Space Mono", monospace; font-size: 12px; color: var(--muted); }
 .rcpt-meta:empty { display: none; }
-.rcpt-line:last-child { padding-bottom: 0; }  /* a receipt that ends with its line (a charge): nothing hangs below it */
+.rcpt-meta.rcpt-car { margin-top: -8px; border-top: 0; padding-top: 0; }  /* what the car saw of a charge: a row of its own under the details of the entry, without a second line */
 .rcpt-meta .ok { color: var(--ok); }
 .rcpt-acts { padding-top: 4px; }
 .rcpt .rec-inline { margin-top: 8px; }
