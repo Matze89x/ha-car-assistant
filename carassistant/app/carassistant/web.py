@@ -1986,7 +1986,9 @@ def fuel_list_context(conn: sqlite3.Connection, vid: int, request: Request, edit
         "charge_of": charge_detect.by_entry(conn, vid, [r["id"] for _head, r in items])
         if charged or not two
         else {},  # the car's own view of a charge, in its card
-        "charge_stats": charge_detect.stats(conn, vid) if charged or not two else None,
+        "charge_stats": (charge_detect.stats(conn, vid, 30) or charge_detect.stats(conn, vid, 90))
+        if charged or not two
+        else None,  # the last 30 days; 90 when the car is charged less often
         "fuel_items": items,
         "total_rows": got["total"],
         "q": got["q"],

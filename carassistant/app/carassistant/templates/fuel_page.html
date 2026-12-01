@@ -58,20 +58,20 @@
 </section>
 {% endif %}
 {% if charge_stats %}
-{% set cs = charge_stats %}
-<section class="tp-sec" id="charge-stats">
-  <div class="vd-group-h eq-head">{{ _('cs.title', n=cs.days) }}</div>
-  <div class="trip-kpis four">
-    <div class="tg"><i>{{ _('cs.sessions') }}</i><b>{{ cs.n }}</b><small>{{ _('cs.split', fast=cs.fast, slow=cs.slow) }}</small></div>
-    <div class="tg"><i>{{ _('cs.energy') }}</i><b>{{ '~' if cs.kwh_estimated }}{{ fnum(cs.kwh, 0) }} kWh</b>{% if cs.kwh_estimated %}<small>{{ _('cs.est_hint') }}</small>{% endif %}</div>
-    <div class="tg"><i>{{ _('cs.cost') }}</i><b>{{ ('~' if cs.cost_estimated else '') ~ (fnum(cs.cost, 2) ~ ' ' ~ units.cur) if cs.cost is not none else '–' }}</b>{% if cs.cost_estimated %}<small>{{ _('cs.cost_est_hint') }}</small>{% elif cs.per_kwh %}<small>{{ fnum(cs.per_kwh, 3) }} {{ units.cur }}/kWh</small>{% endif %}</div>
-    <div class="tg"><i>{{ _('cs.power') }}</i><b>{{ (fnum(cs.avg_kw, 0) ~ ' kW') if cs.avg_kw else '–' }}</b></div>
-    <div class="tg"><i>{{ _('cs.loss') }}</i><b>{{ (fnum(cs.loss_pct, 0) ~ ' %') if cs.loss_pct is not none else '–' }}</b><small>{{ _('cs.loss_hint') }}</small></div>
-    <div class="tg"><i>{{ _('cs.time') }}</i><b>{{ (cs.minutes // 60) }} h {{ '%02d'|format(cs.minutes % 60) }}</b></div>
-    {% if view.electric and energy_stats and energy_stats.avg_per_100 %}<div class="tg"><i>{{ _('fuel2.avg') }}</i><b>{{ fnum(units.c(energy_stats.avg_per_100, unit), 1) }}</b><small>{{ units.consumption_unit(unit) }}</small></div>{% endif %}
-    {% if view.electric and energy_stats and energy_stats.cost_per_100 %}<div class="tg"><i>{{ _('fuel2.cost100') }}</i><b>{{ fnum(energy_stats.cost_per_100, 2) }}</b><small>{{ units.cur }}/100 km</small></div>{% endif %}
-  </div>
-  {% if view.electric and energy_stats and energy_stats.avg_per_100 %}<p class="hint">{{ icon('info', 14) }} {{ _('fuel2.note_mixed' if both else 'fuel2.note') }}</p>{% endif %}
+{% set cs = charge_stats %}{% set es = energy_stats if (view.electric and energy_stats) else none %}
+<section class="card fuel-stats fuel-second" id="charge-stats">
+  <h2>{{ icon(view.icon if view.two else 'plug') }} {{ _('cs.title', n=cs.days) }}</h2>
+  <dl class="rec-facts">
+    <div><dt>{{ _('cs.sessions') }}</dt><dd>{{ cs.n }}<small>{{ _('cs.split', fast=cs.fast, slow=cs.slow) }}</small></dd></div>
+    <div><dt>{{ _('cs.energy') }}</dt><dd>{{ '~' if cs.kwh_estimated }}{{ fnum(cs.kwh, 0) }} kWh{% if cs.kwh_estimated %}<small>{{ _('cs.est_hint') }}</small>{% endif %}</dd></div>
+    {% if cs.cost is not none %}<div><dt>{{ _('cs.cost') }}</dt><dd>{{ '~' if cs.cost_estimated }}{{ fnum(cs.cost, 2) }} {{ units.cur }}{% if cs.cost_estimated %}<small>{{ _('cs.cost_est_hint') }}</small>{% elif cs.per_kwh %}<small>{{ fnum(cs.per_kwh, 3) }} {{ units.cur }}/kWh</small>{% endif %}</dd></div>{% endif %}
+    {% if es and es.avg_per_100 %}<div><dt>{{ _('fuel2.avg') }}</dt><dd>{{ fnum(units.c(es.avg_per_100, unit), 1) }} {{ units.consumption_unit(unit) }}</dd></div>{% endif %}
+    {% if es and es.cost_per_100 %}<div><dt>{{ _('fuel2.cost100') }}</dt><dd>{{ fnum(es.cost_per_100, 2) }} {{ units.cur }}/100 km</dd></div>{% endif %}
+    {% if cs.avg_kw %}<div><dt>{{ _('cs.power') }}</dt><dd>{{ fnum(cs.avg_kw, 0) }} kW</dd></div>{% endif %}
+    {% if cs.loss_pct is not none %}<div><dt>{{ _('cs.loss') }}</dt><dd>{{ fnum(cs.loss_pct, 0) }} %<small>{{ _('cs.loss_hint') }}</small></dd></div>{% endif %}
+    <div><dt>{{ _('cs.time') }}</dt><dd>{{ (cs.minutes // 60) }} h {{ '%02d'|format(cs.minutes % 60) }}</dd></div>
+  </dl>
+  {% if es and es.avg_per_100 %}<p class="hint">{{ icon('info', 14) }} {{ _('fuel2.note_mixed' if both else 'fuel2.note') }}</p>{% endif %}
 </section>
 {% endif %}
 
@@ -119,13 +119,16 @@
       <div class="rcpt-head"><span>{{ fdate(r['date']) }}</span><span>{{ r['station'] or '' }}</span></div>
       <div class="rcpt-line"><h3>{% if draft %}{{ _('fuel.todo_charge_title' if r['auto_kind'] == 'charge' else 'fuel.todo_title') }}{% else %}{{ fnum(units.v(r['amount'], ru), 1) if r['amount'] is not none else '–' }} {{ units.vol_unit(ru) }}{% endif %}</h3>
         {% if r['price_total'] is not none %}<span class="rcpt-price">{{ fnum(r['price_total'], 2) }} {{ units.cur }}</span>{% elif draft %}<span class="badge soon">{{ _('fuel.to_complete') }}</span>{% endif %}</div>
-      <div class="rcpt-meta">
-        {% if r['price_per_unit'] is not none %}<span>{{ fnum(units.price_vol(r['price_per_unit'], ru), 3) }} {{ units.cur }}/{{ units.vol_unit(ru) }}</span>{% endif %}
-        {% if r['odometer_km'] is not none %}<span>{{ fnum(units.d(r['odometer_km']), 0) }} {{ units.dist_unit }}</span>{% endif %}
-        {% if r['full_tank'] %}<span class="ok">✓ {{ T('f.full_tank') }}</span>{% endif %}
+      {% set cs = charge_of.get(r['id']) %}
+      <div class="rcpt-foot">
+        <div class="rcpt-chips">
+          {% if r['price_per_unit'] is not none %}<span>{{ icon('cash', 14) }}{{ fnum(units.price_vol(r['price_per_unit'], ru), 3) }} {{ units.cur }}/{{ units.vol_unit(ru) }}</span>{% endif %}
+          {% if r['odometer_km'] is not none %}<span>{{ icon('counter', 14) }}{{ fnum(units.d(r['odometer_km']), 0) }} {{ units.dist_unit }}</span>{% endif %}
+          {% if cs %}<span>{{ icon('clock', 14) }}{{ _('fuel.sess_line', frm=ftime(cs.from), to=ftime(cs.to), min=(cs.minutes ~ ' ' ~ _('unit.minutes') if cs.minutes < 60 else (cs.minutes // 60) ~ ' h ' ~ '%02d'|format(cs.minutes % 60))) }}</span><span>{{ icon('battery-charging', 14) }}{{ cs.start_pct if cs.start_pct is not none else '–' }} → {{ cs.end_pct if cs.end_pct is not none else '–' }} %</span>{% if cs.max_kw %}<span>{{ icon('lightning-bolt', 14) }}{{ cs.max_kw }} kW{% if cs.fast %} · {{ _('cs.fast') }}{% endif %}</span>{% endif %}{% endif %}
+          {% if r['full_tank'] %}<span class="ok">{{ icon('check', 14) }}{{ T('f.full_tank') }}</span>{% endif %}
+        </div>
+        <button type="button" class="ghost-btn small ib" data-rec-open aria-label="{{ _('btn.edit') }}" title="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}</button>
       </div>
-      {% set cs = charge_of.get(r['id']) %}{% if cs %}<div class="rcpt-meta rcpt-car"><span>{{ _('fuel.sess_line', frm=ftime(cs.from), to=ftime(cs.to), min=(cs.minutes ~ ' ' ~ _('unit.minutes') if cs.minutes < 60 else (cs.minutes // 60) ~ ' h ' ~ '%02d'|format(cs.minutes % 60))) }}</span><span>{{ cs.start_pct if cs.start_pct is not none else '–' }} → {{ cs.end_pct if cs.end_pct is not none else '–' }} %</span>{% if cs.max_kw %}<span>{{ cs.max_kw }} kW{% if cs.fast %} · {{ _('cs.fast') }}{% endif %}</span>{% endif %}</div>{% endif %}
-      <div class="rcpt-acts"><button type="button" class="ghost-btn small" data-rec-open>{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
       <div class="rec-inline">{{ fuelform(r, fu ~ '/' ~ r['id'], est_of.get(r['id'])) }}{{ del_form('del-' ~ r['id'], fu ~ '/' ~ r['id'] ~ '/delete') }}</div>
     </article>
     {% endfor %}

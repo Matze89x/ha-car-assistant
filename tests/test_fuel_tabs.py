@@ -323,7 +323,10 @@ def test_the_charging_tab_is_one_card_of_figures_and_ONE_list_of_charges_with_wh
 
     vid = demo_car(client, phev=True)
     page = client.get(f"/v/{vid}/e/fuel?kind=second").text
-    assert 'id="charge-stats"' in page and 'class="card fuel-stats' not in page  # the figures of the entries are part of the one card
+    assert (
+        'id="charge-stats"' in page and page.count('class="card fuel-stats') == 1 and "<dt>Charges</dt>" not in page
+    )  # ONE card: the figures of the entries are part of it
+    assert "last 30 days" in page  # (a car that is charged less often shows the last 90)
     assert "data-viewtab" not in page and "data-viewpane" not in page and 'id="charge-sessions"' not in page  # no second list, no tabs
     assert (
         page.index('id="stations"') < page.index('id="charge-stats"') < page.index('class="rec-grid fuel-grid"')
