@@ -6,7 +6,7 @@ Car Assistant lässt sich auf drei Wegen öffnen. Welcher passt, hängt davon ab
 
 | Weg | Was du brauchst | Ein Link direkt auf eine Seite (zum Beispiel *Tanken*) | Benachrichtigungen aufs Handy (Web-Push) |
 |---|---|---|---|
-| **1. Über Home Assistant** (das Panel in der Seitenleiste, die Companion-App, deine Home-Assistant-Adresse) | nichts | nein – es öffnet die Startseite | nein |
+| **1. Über Home Assistant** (das Panel in der Seitenleiste, die Companion-App) | nichts | nein | nein |
 | **2. Eine eigene Adresse** (ein Port + https) | einen Port, einen Weg zu ihm mit https, einen Benutzer | **ja** | **ja** |
 | **3. Im Heimnetz** (`http://<IP>:<Port>`) | einen Port, einen Benutzer | ja (ohne https) | nein (braucht https) |
 
@@ -20,9 +20,7 @@ Die App ist Teil von Home Assistant: Sie hat ein eigenes Panel in der Seitenleis
 https://<die Adresse, mit der du Home Assistant öffnest>/<der Name der App>
 ```
 
-Ab Version 0.7.1 zeigt *Einstellungen → Benutzer → Web-App für ein Auto* sie zum Kopieren (sie erscheint, wenn du die Einstellungen über Home Assistant öffnest).
-
-**Auf dem Handy:** Diese Adresse in Safari öffnen, bei Home Assistant anmelden, *Teilen → Zum Home-Bildschirm* tippen. In der Home-Assistant-Companion-App ist die App schon in der Seitenleiste.
+**Auf dem Handy:** Nimm das Panel in der Seitenleiste der Home-Assistant-Companion-App. Ein Home-Bildschirm-Symbol aus dieser Adresse öffnet Home Assistant selbst (dessen Startseite), nicht die App – für eine Home-Bildschirm-App je Auto nimm Weg 2. (Version 0.7.1 zeigte die Adresse in den Einstellungen, als ginge es; das war falsch und ist entfernt.)
 
 **Was du bekommst:** die Startseite der App (das Dashboard); *Tanken* ist ein Fingertipp in der Leiste unten. Es geht überall, wo Home Assistant geht – auch über den Fernzugriff von Home Assistant Cloud ([Nabu Casa](https://www.nabucasa.com/pricing/)), der dir eine Adresse für Home Assistant selbst gibt (nicht jede Anordnung haben wir getestet).
 

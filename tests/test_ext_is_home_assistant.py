@@ -100,7 +100,7 @@ def test_the_removal_is_told_once_on_the_system_tab_and_the_field_is_empty(clien
     assert "was the address of Home Assistant itself" not in client.get("/settings/system", headers=_panel("ha.example.com")).text
 
 
-def test_the_web_app_card_then_shows_the_way_through_home_assistant_and_asks_for_an_own_link(client, monkeypatch):
+def test_the_web_app_card_asks_for_an_own_link_and_offers_no_panel_address(client, monkeypatch):
     from carassistant import ha
 
     create_vehicle(client, name="Daisy II")
@@ -108,7 +108,9 @@ def test_the_web_app_card_then_shows_the_way_through_home_assistant_and_asks_for
     _set("https://ha.example.com")
     page = client.get("/settings/user", headers=_panel("ha.example.com")).text
     assert "https://ha.example.com/app/" not in page  # the link that led to "App ... does not exist" is gone
-    assert 'value="https://ha.example.com/5a1e1434_carassistant"' in page and "Through Home Assistant" in page  # the panel is what works
+    assert (
+        "5a1e1434_carassistant" not in page and "Through Home Assistant" not in page
+    )  # the panel address on a home screen opens Home Assistant, not the app: not offered
     assert "Own link for each car" in page
 
 

@@ -6,7 +6,7 @@ You can open Car Assistant in three ways. Which one fits depends on what you wan
 
 | Way | What you need | A link straight to one page (for example *Fuel*) | Notifications on the phone (web push) |
 |---|---|---|---|
-| **1. Through Home Assistant** (the panel in the sidebar, the Companion app, your Home Assistant address) | nothing | no - it opens the start page | no |
+| **1. Through Home Assistant** (the panel in the sidebar, the Companion app) | nothing | no | no |
 | **2. An address of your own** (a port + https) | a port, a way to reach it with https, a user | **yes** | **yes** |
 | **3. In your home network** (`http://<IP>:<port>`) | a port, a user | yes (without https) | no (needs https) |
 
@@ -20,9 +20,7 @@ The app is part of Home Assistant: it has its own panel in the sidebar. The addr
 https://<the address you open Home Assistant by>/<the name of the app>
 ```
 
-From version 0.7.1, *Settings → User → Web app for one car* shows it ready to copy (it appears when you open the settings through Home Assistant).
-
-**On the phone:** open that address in Safari, sign in to Home Assistant, tap *Share → Add to Home Screen*. In the Home Assistant Companion app the app is in the sidebar already.
+**On the phone:** use the panel in the sidebar of the Home Assistant Companion app. A home-screen icon made from that address opens Home Assistant itself (its own start page), not the app - for a home-screen app per car use way 2. (Version 0.7.1 showed the address in the settings as if it worked; that was wrong and is gone.)
 
 **What you get:** the start page of the app (the dashboard); *Fuel* is one tap in the bar at the bottom. It works wherever Home Assistant works - also through the remote access of Home Assistant Cloud ([Nabu Casa](https://www.nabucasa.com/pricing/)), which gives you one address for Home Assistant itself (we have not tested every setup).
 

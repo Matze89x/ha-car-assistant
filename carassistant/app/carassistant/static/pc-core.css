@@ -25,7 +25,8 @@
   --sp-sub-pad-y: var(--sp-win); --sp-sub-pad-x: var(--sp-win); /* inside a sub-window: top / bottom and left / right */
   --sp-sub-label: var(--sp-win); /* under the label of a sub-window */
   --sp-label-x: 6px; --lab-h: 25px; /* the row of a small group label in the More list ("CURRENT VEHICLE", "VEHICLE" ...: its line and the air under it, see .mg-head) = the car-name line under a page title: both are this high, so the first window of a page stands level with the first card of the More list */
-  --glass:rgba(var(--fg-rgb),.055); --glass2:rgba(var(--fg-rgb),.055); --glass-b:rgba(var(--fg-rgb),.085); }
+  --glass:rgba(var(--fg-rgb),.055); --glass2:rgba(var(--fg-rgb),.055); --glass-b:rgba(var(--fg-rgb),.085);
+  }
 html, body { background:var(--bg); }
 body { background:transparent; }
 /* a long word never runs out of its tile: where it does not fit and there is no other place to break, it breaks (a narrow phone, German compounds); paragraphs are not hyphenated */
@@ -260,7 +261,7 @@ dialog.vsw::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter: bl
 .more-pane { display: none; }
 @media (min-width: 1000px) {
   /* the original switches to list + page at 1000 px; below that "More" is the plain list */
-  .vpage.with-more { max-width: 1280px; padding: 0 var(--sp-edge); display: grid; grid-template-columns: clamp(310px, 24vw, 330px) minmax(0, 1fr); column-gap: var(--sp-col); align-items: start; }
+  .vpage.with-more { max-width: 1280px; padding: 0 var(--sp-edge); display: grid; grid-template-columns: clamp(250px, 21vw, 270px) minmax(0, 1fr); column-gap: var(--sp-col); align-items: start; }
 
   /* the More list needs little room (an icon, a name, a short note): about 300 px, a little wider on a very wide screen; the page gets the rest */
   .more-pane .mi { min-height: 50px; padding: 8px 12px; gap: 12px; }
@@ -291,7 +292,7 @@ dialog.vsw::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter: bl
 }
 @media (min-width: 1100px) {
   /* wide: the original's list width and the roomier rows */
-  .vpage.with-more { grid-template-columns: clamp(310px, 24vw, 330px) minmax(0, 1fr); }
+  .vpage.with-more { grid-template-columns: clamp(250px, 21vw, 270px) minmax(0, 1fr); }
   .more-pane .mi { min-height: 56px; padding: 10px 14px; gap: 13px; }
   .more-pane .mi-t { font-size: 16px; }
 }
@@ -410,7 +411,7 @@ dialog.cdlg { width: min(440px, calc(100% - 28px)); }
 
 /* a lone small tile fills its row */
 a.wd { text-decoration: none; transition: background .14s ease; }
-a.wd:hover { text-decoration: none; background: rgba(var(--fg-rgb),.075); }
+a.wd:hover { text-decoration: none; }  /* (its light-up is the one of every clickable window: see "A clickable window lights up" at the end of this file) */
 a.wd:active { background: rgba(var(--fg-rgb),.1); }
 .wd-h { display: flex; align-items: center; }
 .wd-h .ico:last-child:not(.mi-ic .ico) { margin-left: auto; color: var(--dim); opacity: .7; flex-shrink: 0; }
@@ -1533,7 +1534,7 @@ details.add-card-top > summary, details.add-card-top:not([open]) { display: none
 .pk-grid > .card { margin: 0; }
 .pk-grid > .empty-state, .pk-grid > details[open] { grid-column: 1 / -1; }
 .pk-tile { display: flex; flex-direction: column; gap: 10px; padding: 16px; color: var(--text); text-decoration: none; transition: transform .15s ease, border-color .15s ease; }
-a.pk-tile:hover { text-decoration: none; transform: translateY(-2px); border-color: rgba(var(--fg-rgb), .28); }
+a.pk-tile:hover { text-decoration: none; }
 .pk-tile.done { opacity: .7; }
 .pk-head { display: flex; align-items: center; gap: 14px; min-width: 0; cursor: pointer; list-style: none; }
 .pk-head::-webkit-details-marker { display: none; }
@@ -4361,3 +4362,15 @@ label:is(.button, .cur-icon):has(> input[type="file"]:focus-visible) { outline: 
 .pickpanel input:checked + span { background: rgba(var(--ok-rgb), .18); color: var(--ok); box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), .4); }
 .pickpanel input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pickpanel .pk-auto span { color: var(--accent); }
+
+/* ------------------------------------------------------------------ A CLICKABLE WINDOW LIGHTS UP (docs/design.md, "Clickable windows")
+   ONE look for every window that does something when it is clicked: a card that is a link (a vehicle, a plugin, a tile of Home), a record that opens its form on a tap
+   (a fill-up, a job, a part), a trip or a group of the equipment that folds open. While the pointer is on it, its fill rises a little and its contour shows (--hover-fill,
+   --hover-line - built from the foreground colour of the design, so a light design darkens it instead). Only where there is a mouse: a finger leaves nothing lit behind.
+   Nothing moves, grows or changes its colours of its own. A window that is being edited (.editing) does not light up. */
+:is(a.card, a.wd, .rec-tap, .trip-card, details.eq, details.card) { transition: background-color .15s ease, border-color .15s ease; }
+@media (hover: hover) {
+  :is(a.card, a.wd, .rec-tap:not(.editing)):hover,
+  :is(.trip-card, details.eq, details.card):has(> summary:hover, > details.trip > summary:hover) { background: var(--hover-fill); border-color: var(--hover-line); text-decoration: none; }
+}
+:is(a.card, a.wd, .rec-tap:not(.editing)):focus-visible { background: var(--hover-fill); border-color: var(--hover-line); }  /* (the keyboard sees the same) */

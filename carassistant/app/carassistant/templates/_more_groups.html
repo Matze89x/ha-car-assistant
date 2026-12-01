@@ -19,7 +19,6 @@
     <a class="mi {{ 'sel' if more_cur and (more_cur in it.get('paths', [it.href.split('#')[0]])) }}" href="{{ base }}{{ it.href }}">
       <span class="mi-ic {{ it.chip }}">{{ icon(it.icon, 19) }}</span>
       <span class="mi-t">{{ it.title }}</span>
-      {% if it.hint %}<span class="mi-v">{{ it.hint }}</span>{% endif %}
       {{ icon('chevron', 20) }}
     </a>
     {% endif %}

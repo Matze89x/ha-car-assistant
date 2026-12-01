@@ -2,7 +2,7 @@
 @font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/space-grotesk-variable.woff2") format("woff2"); }
 @font-face { font-family: "Space Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/space-mono-regular.woff2") format("woff2"); }
 @font-face { font-family: "Space Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/space-mono-bold.woff2") format("woff2"); }
-:root { color-scheme: dark; --bg: #0d1016; --card: #181c24; --card2: #1e222b; --line: #282d38; --line2: #343a47; --text: #f2f3f5; --muted: #9ba1ac; --dim: #878e9b; --accent: #e2001a; --accent-rgb: 226, 0, 26; --accent-hi: #ff6575; --accent-top: #f3213b; --accent-bot: #d4001b; --accent-top-h: #ff2f49; --accent-bot-h: #e0001d; --accent-text: #ffffff; --ok: #4ade80; --soon: #fbbf24; --overdue: #fa7a7a; --ok-rgb: 74, 222, 128; --soon-rgb: 251, 191, 36; --overdue-rgb: 250, 122, 122; --ok-bg: rgba(74,222,128,.12); --soon-bg: rgba(251,191,36,.12); --overdue-bg: rgba(250,122,122,.14); --radius: 12px; --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-surface: var(--r-l); --fg-rgb: 255, 255, 255; --strong: #fff; --shade-rgb: 0, 0, 0; --panel-rgb: 30, 34, 43; --panel-deep-rgb: 16, 19, 27; --glass: rgba(27,31,41,.68); --glass2: rgba(var(--fg-rgb),.055); --glass-b: rgba(var(--fg-rgb),.085); --hi-rgb: 255, 255, 255; --btn-edge: rgba(var(--fg-rgb), .2); --on-dark: #fff; --black: #000; --retro: #4f8cff; --on-ok: #06210f; --btn-hi: rgba(var(--hi-rgb), .14); --tabh: 58px; --sw: 84px; --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom); --ok-line: rgba(var(--ok-rgb), .3); }
+:root { color-scheme: dark; --bg: #0d1016; --card: #181c24; --card2: #1e222b; --line: #282d38; --line2: #343a47; --text: #f2f3f5; --muted: #9ba1ac; --dim: #878e9b; --accent: #e2001a; --accent-rgb: 226, 0, 26; --accent-hi: #ff6575; --accent-top: #f3213b; --accent-bot: #d4001b; --accent-top-h: #ff2f49; --accent-bot-h: #e0001d; --accent-text: #ffffff; --ok: #4ade80; --soon: #fbbf24; --overdue: #fa7a7a; --ok-rgb: 74, 222, 128; --soon-rgb: 251, 191, 36; --overdue-rgb: 250, 122, 122; --ok-bg: rgba(74,222,128,.12); --soon-bg: rgba(251,191,36,.12); --overdue-bg: rgba(250,122,122,.14); --radius: 12px; --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-surface: var(--r-l); --fg-rgb: 255, 255, 255; --strong: #fff; --shade-rgb: 0, 0, 0; --panel-rgb: 30, 34, 43; --panel-deep-rgb: 16, 19, 27; --glass: rgba(27,31,41,.68); --glass2: rgba(var(--fg-rgb),.055); --glass-b: rgba(var(--fg-rgb),.085); --hi-rgb: 255, 255, 255; --btn-edge: rgba(var(--fg-rgb), .2); --on-dark: #fff; --black: #000; --retro: #4f8cff; --on-ok: #06210f; --btn-hi: rgba(var(--hi-rgb), .14); --tabh: 58px; --sw: 84px; --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom); --ok-line: rgba(var(--ok-rgb), .3); --hover-fill: rgba(var(--fg-rgb), .105); --hover-line: rgba(var(--fg-rgb), .24); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }  /* no grey rectangle flashing behind a rounded card when it is tapped on a phone */
 body { margin: 0; font: 15px/1.45 "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; min-height: 100vh; }
 a { color: var(--text); text-decoration: none; }
@@ -13,7 +13,7 @@ small { font-weight: 400; color: var(--muted); }
 .card.empty { text-align: center; padding: 28px 14px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .vehicle-card { display: block; color: inherit; margin: 0; }
-.vehicle-card:hover { text-decoration: none; border-color: var(--accent); }
+.vehicle-card:hover { text-decoration: none; }
 .vehicle-card img { width: 100%; height: 140px; object-fit: cover; border-radius: var(--r-s); margin-bottom: 8px; }
 .vehicle-card .big { font-size: 1.4rem; font-weight: 600; margin: .2rem 0; }
 .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -82,8 +82,8 @@ footer { padding: 0 0 20px; font-size: .75rem; color: var(--dim); }
 
 /* cards = glass */
 .card { position: relative; overflow: hidden; background: var(--glass); border: 1px solid var(--glass-b); border-radius: var(--r-l); padding: var(--sp-card, 18px); margin: var(--sp-win, 14px) 0; box-shadow: 0 1px 0 rgba(var(--fg-rgb),.05) inset, 0 12px 32px rgba(0,0,0,.28); }
-a.card.vehicle-card { transition: transform .14s ease, background .14s ease; }
-a.card.vehicle-card:hover { background: rgba(var(--fg-rgb),.07); border-color: var(--glass-b); text-decoration: none; }
+a.card.vehicle-card { transition: transform .14s ease; }
+a.card.vehicle-card:hover { text-decoration: none; }
 a.card.vehicle-card:active { transform: scale(.985); }
 .card > h2:first-child, .card > .row-between:first-child h2 { margin-top: 0; }
 h1 { font-size: 32px; font-weight: 700; letter-spacing: -.025em; line-height: 1.1; margin: 6px 0 14px; display: flex; align-items: center; gap: 10px; }

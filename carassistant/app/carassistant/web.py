@@ -479,19 +479,6 @@ def forget_home_assistant_address(request: Request) -> bool:
     return True
 
 
-def ha_panel_url(request: Request) -> str | None:
-    """The address of this app as the Home Assistant panel (``https://<the host Home Assistant was opened by>/<slug of the app>``), for a person who uses the app
-    only through Home Assistant: open it on the phone and put it on the home screen. None on direct access, without the host header or without the slug."""
-    if getattr(request.state, "external", False):
-        return None
-    host = (request.headers.get("X-Forwarded-Host") or "").split(",")[0].strip()
-    slug = ha.self_slug()
-    if not host or not slug or not re.fullmatch(r"[A-Za-z0-9.\-:\[\]]{1,200}", host):
-        return None
-    proto = "https" if (request.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip() == "https" else "http"
-    return f"{proto}://{host}/{slug}"
-
-
 def render(request: Request, name: str, status: int = 200, **ctx):
     page_lang = ctx.pop("force_lang", None) or config.language()  # the first-start language choice is always English
     regional.apply()  # the process follows the time zone of the system (summer / winter time included)
@@ -647,8 +634,10 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         if ctx.get("v")
         else f"{request.state.base}/manifest.webmanifest",
         icon_rev=appicon.revision(ctx["v"]["id"] if ctx.get("v") else None),
-        logo_custom=appicon.has_custom(ctx["v"]["id"] if ctx.get("v") else None)
-        or appicon.themed(ctx["v"]["id"] if ctx.get("v") else None),
+        logo_custom=appicon.has_custom(
+            ctx["v"]["id"] if ctx.get("v") else None
+        ),  # (an own picture; a design with a colour of its own recolours the animated logo instead)
+        logo_key=appicon._colour_key(appicon.frame_colours(ctx["v"]["id"] if ctx.get("v") else None)),
         icon_rev_of=appicon.revision,
         has_icon=appicon.has_custom,
         energy_icon=entities.fuel_icon,
@@ -1447,6 +1436,27 @@ async def vehicle_delete(request: Request, vid: int):
     appicon.reset(vid)
     publisher.remove_vehicle(vid)
     return go(request, _after_vehicle_change(form), "deleted")
+
+
+@app.get("/about-logo.svg")
+def about_logo_svg(request: Request, c: str = ""):
+    """The animated logo of the About page and the login in the colours of the design: the red of the frame becomes the colour of the design, the green its partner
+    (the classic design stays as it is). The picture is the same in every other way - the moving lines included."""
+    svg = (Path(__file__).parent / "static" / "about-logo.svg").read_text(encoding="utf-8")
+    first, second = appicon.frame_colours(None)
+    if (first, second) != appicon.CLASSIC:
+
+        def hex_(rgb):
+            return "#{:02x}{:02x}{:02x}".format(*rgb)
+
+        light = tuple(min(255, int(v + (255 - v) * 0.2)) for v in first)
+        svg = (
+            svg.replace("#e2001a", hex_(first))
+            .replace("#ff2d46", hex_(light))
+            .replace("#ffd166", hex_(tuple((a + b) // 2 for a, b in zip(first, second, strict=True))))
+            .replace("#4ade80", hex_(second))
+        )
+    return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
 
 
 @app.get("/v/{vid}/photo")
@@ -2956,7 +2966,6 @@ def _settings_section(request: Request, section: str):
         ha_available=ha.available(),
         has_key=bool(config.tankerkoenig_key()),
         external_url=config.external_url(),
-        ha_panel_url=ha_panel_url(request),
         has_users=has_users,
         direct_state=_direct_state(has_users),
         published_port=ha.published_port(),
