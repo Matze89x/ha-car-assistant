@@ -2524,6 +2524,7 @@ details.trip[open] .trip-chev { transform: rotate(180deg); }
 .trip-body .rec-edit { margin: 4px -18px 0; padding: 10px 18px 0; }  /* its line runs through the whole card */
 .trip-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-col); margin: 0 0 var(--sp-col); }
 .trip-kpis.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }  /* the four figures of the charging: in one row on a wide screen, two by two on a phone ("Spitzenleistung" does not fit a third of it) */
+@media (max-width: 900px) { .trip-kpis.four { grid-template-columns: repeat(3, minmax(0, 1fr)); } }  /* a narrow window beside the side bar: three, so that no label is broken */
 @media (max-width: 480px) { .trip-kpis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .trip-kpis .tg { padding: 12px 14px; border-radius: var(--r-m); background: var(--glass); border: 1px solid var(--glass-b); display: grid; gap: 2px; }
 .trip-kpis i { font-style: normal; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
@@ -3447,6 +3448,7 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .rcpt-line { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px dashed var(--glass-b); }
 .rcpt-line h3 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .rcpt-price { flex: 0 0 auto; font-family: "Space Mono", monospace; font-size: 15px; font-weight: 700; }
+.rcpt-sub { flex: 0 1 auto; font-family: "Space Mono", monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }  /* a figure of the card beside its main one (the charge: the percent and the power next to the energy) */
 .rcpt-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 0 10px; border-top: 1px dashed rgba(var(--fg-rgb), .28); font-family: "Space Mono", monospace; font-size: 12px; color: var(--muted); }
 .rcpt-meta:empty { display: none; }
 .rcpt-meta .ok { color: var(--ok); }
