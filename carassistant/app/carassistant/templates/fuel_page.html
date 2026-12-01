@@ -69,8 +69,8 @@
     <div class="tg"><i>{{ _('cs.power') }}</i><b>{{ (fnum(cs.avg_kw, 0) ~ ' kW') if cs.avg_kw else '–' }}</b></div>
     <div class="tg"><i>{{ _('cs.loss') }}</i><b>{{ (fnum(cs.loss_pct, 0) ~ ' %') if cs.loss_pct is not none else '–' }}</b><small>{{ _('cs.loss_hint') }}</small></div>
     <div class="tg"><i>{{ _('cs.time') }}</i><b>{{ (cs.minutes // 60) }} h {{ '%02d'|format(cs.minutes % 60) }}</b></div>
-    {% if view.electric and energy_stats and energy_stats.avg_per_100 %}<div class="tg"><i>{{ _('fuel2.avg') }}</i><b>{{ fnum(units.c(energy_stats.avg_per_100, unit), 1) }} {{ units.consumption_unit(unit) }}</b></div>{% endif %}
-    {% if view.electric and energy_stats and energy_stats.cost_per_100 %}<div class="tg"><i>{{ _('fuel2.cost100') }}</i><b>{{ fnum(energy_stats.cost_per_100, 2) }} {{ units.cur }}/100 km</b></div>{% endif %}
+    {% if view.electric and energy_stats and energy_stats.avg_per_100 %}<div class="tg"><i>{{ _('fuel2.avg') }}</i><b>{{ fnum(units.c(energy_stats.avg_per_100, unit), 1) }}</b><small>{{ units.consumption_unit(unit) }}</small></div>{% endif %}
+    {% if view.electric and energy_stats and energy_stats.cost_per_100 %}<div class="tg"><i>{{ _('fuel2.cost100') }}</i><b>{{ fnum(energy_stats.cost_per_100, 2) }}</b><small>{{ units.cur }}/100 km</small></div>{% endif %}
   </div>
   {% if view.electric and energy_stats and energy_stats.avg_per_100 %}<p class="hint">{{ icon('info', 14) }} {{ _('fuel2.note_mixed' if both else 'fuel2.note') }}</p>{% endif %}
 </section>
