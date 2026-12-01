@@ -295,7 +295,7 @@ MEASURE = r"""
   /* a window that is a block of its own (.blk) stands --sp-block from whatever follows it: the distance the notice tile above it stands - not the 14 px of a stack (a card's own margin) */
   document.querySelectorAll('.blk').forEach(function (a) {
     var b = nextCard(a);
-    if (!b || !vis(a) || a.closest('[hidden], dialog')) { return; }
+    if (!b || !vis(a) || a.closest('[hidden], dialog') || b.matches('.vd-group-h, .rec-month')) { return; }  /* a section label that follows has its own distance (--sp-label-top) */
     var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
     if (rb.left > ra.right - 10 || ra.left > rb.right - 10 || rb.top < ra.bottom - 1) { return; }  /* side by side, or not one under the other */
     var gap = Math.round(rb.top - ra.bottom);
