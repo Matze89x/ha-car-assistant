@@ -1957,7 +1957,7 @@ EN: dict[str, str] = {
     "fi.example": "e.g. {v}",
     "fi.opts_h": "Units and date",
     "fi.order": "Order of the date",
-    "fi.order_auto": "Recognised automatically",
+    "fi.order_auto": "Detected automatically",
     "fi.order_ymd": "Year-month-day (2024-09-16)",
     "fi.order_dmy": "Day.month.year (16.09.2024)",
     "fi.order_mdy": "Month/day/year (09/16/2024)",
