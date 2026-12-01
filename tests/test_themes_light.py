@@ -55,9 +55,11 @@ def test_a_page_change_without_reload_forgets_the_colours_of_a_live_design_switc
 
 def test_the_live_switch_judges_by_the_design_that_is_shown_not_by_the_empty_value_of_like_the_system(client):
     js = client.get("/static/app.js").text
-    assert 'var custom = name.indexOf("custom-") === 0' in js  # "like the system" with a design of its own colour loaded a file that does not exist and stayed half painted
+    assert (
+        'var custom = name.indexOf("custom-") === 0' in js
+    )  # "like the system" with a design of its own colour loaded a file that does not exist and stayed half painted
 
 
 def test_a_switch_to_the_design_that_is_shown_neither_reloads_its_file_nor_fades(client):
     js = client.get("/static/app.js").text
-    assert "keep it - replacing it flashed" in js and "if (!same) { root.classList.add(\"theme-fade\"); }" in js
+    assert "keep it - replacing it flashed" in js and 'if (!same) { root.classList.add("theme-fade"); }' in js
