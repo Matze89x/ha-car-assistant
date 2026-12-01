@@ -1044,7 +1044,7 @@ EN: dict[str, str] = {
     "charge.empty": "No charging sessions yet. Enter odometer and energy to get consumption statistics.",
     "f.charged_full": "Charged completely",
     "f.charge_point": "Charging point",
-    "f.energy_kwh": "Energy (kWh)",
+    "f.energy_kwh": "Energy",  # (the label of a field gets its unit from flabel: "Energy (kWh)")
     "tile.charge_level": "Battery level",
     "f.energy_mode": "Energy view",
     "energy.auto": "Automatic",
@@ -4032,7 +4032,7 @@ DE: dict[str, str] = {
     "charge.empty": "Noch keine Ladevorgänge. Trage Kilometerstand und Energie ein, um eine Verbrauchsstatistik zu bekommen.",
     "f.charged_full": "Voll geladen",
     "f.charge_point": "Ladepunkt",
-    "f.energy_kwh": "Energie (kWh)",
+    "f.energy_kwh": "Energie",
     "tile.charge_level": "Ladezustand",
     "f.energy_mode": "Energie-Ansicht",
     "energy.auto": "Automatisch",
