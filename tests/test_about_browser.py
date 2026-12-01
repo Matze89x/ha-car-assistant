@@ -84,7 +84,10 @@ def test_the_about_page_keeps_one_distance_above_its_labels_and_pairs_the_note_w
         for gap in win["gaps"]:  # the sub-windows (a car, the services of the app) stand the distance of windows in windows apart
             assert abs(gap - win["sub"]) <= 1.5, ("two sub-windows are not --sp-sub apart", win)
         for band in win["bands"]:  # ... and each has its header band: 34 px high, as wide as the window (inside its border)
-            assert band is not None and abs(band["high"] - 34) <= 1 and abs(band["wide"] + 2) <= 1.5, ("a sub-window has no header band like those of the settings", win)
+            assert band is not None and abs(band["high"] - 34) <= 1 and abs(band["wide"] + 2) <= 1.5, (
+                "a sub-window has no header band like those of the settings",
+                win,
+            )
         assert abs(got["buttonRight"]) <= 1.5, ("the button of the closing card is not at the right edge of its card", got)
         assert got["sideBySide"] == (width >= 400), (
             "the note and the button are one row from a wide card on, one under the other on a phone",
