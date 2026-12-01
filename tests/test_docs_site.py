@@ -246,6 +246,13 @@ def test_the_workflow_publishes_the_site_and_the_tools_are_pinned():
             assert re.fullmatch(r"[A-Za-z0-9_.-]+==[0-9][0-9A-Za-z.]*", line.strip()), f"{line}: an exact version"
 
 
+def test_the_ci_installs_what_builds_the_site_so_that_the_strict_build_is_not_skipped():
+    """The strict build of the whole site is a test (test_zensical_builds_both_languages_strictly_when_it_is_installed): without Zensical it is skipped, and a page the
+    build refuses was found only on main - after the push. The CI installs the pinned tools of the site."""
+    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "-r docs-site/requirements.txt" in workflow
+
+
 def test_the_start_pages_link_the_website():
     from carassistant import links
 
