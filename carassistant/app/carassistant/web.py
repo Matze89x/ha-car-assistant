@@ -2251,7 +2251,9 @@ def fuel_report(request: Request, vid: int):
         count = int(count) if count.isdigit() and int(count) in fuelstats.PERIODS[group] else fuelstats.PERIODS[group][0]
         both = energy.kinds(vehicle)
         two = len(both) == 2  # a car with two energies: the money of each is a category of its own (the first stays the colour it was)
-        first_name = t_("report.c_charge" if both[0]["electric"] else "report.c_fuel")
+        first_name = t_(
+            "report.c_charge" if two and both[0]["electric"] else "report.c_fuel"
+        )  # (a range extender's first energy is electricity; one energy: as ever)
         second_name = (t_("report.c_charge") if both[1]["electric"] else t_("fuel_type." + both[1]["fuel"])) if two else ""
         by_colour = ["fuel", "service", "mods", "parts", "fixed"] + (["fuel2"] if two else [])  # the order of the colours b1 ... b6
         label = {
