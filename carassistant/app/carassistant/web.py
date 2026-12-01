@@ -1039,7 +1039,9 @@ def vehicle_overview(request: Request, vid: int):
             vehicle["battery_kwh"] if vehicle["fuel_type"] == "electric" else vehicle["tank_l"],
             unit_for(vehicle["fuel_type"]),
             energy.mode(vehicle),
-            level["main"],
+            level["main"]
+            if level["main"] is not None or len(energy.kinds(vehicle)) == 1
+            else {"pct": None, "amount": None},  # two energies: the first one is never read from the other one's value
         )
         tank_info = level["main"]
         second_info = None  # the second energy next to the first: the battery of a plug-in hybrid, the petrol tank of a range extender
@@ -1056,6 +1058,11 @@ def vehicle_overview(request: Request, vid: int):
             hero = {"km": est["km"], "pct": None, "liters": None, "unit": unit_for(vehicle["fuel_type"]), "when": None, "estimated": True}
         if hero:
             hero["state"] = energy.state(vehicle, hero["pct"], hero["km"])
+            both = energy.kinds(vehicle)
+            if (
+                len(both) == 2 and both[0]["electric"]
+            ):  # a range extender: its battery is the big figure, so the range on the battery alone belongs to it
+                hero["electric_range"] = vehicle_status.electric_range(live_rows)
         return render(
             request,
             "vehicle.html",
@@ -2329,7 +2336,9 @@ def fuel_report(request: Request, vid: int):
             km_chart=km_chart,
             km_total=shown.d(km_total),
             unit=unit,
-            unit2=both[1]["unit"] if two else unit,  # (the amounts of the second energy's fill-ups: kWh for the electricity of a plug-in hybrid)
+            unit2=both[1]["unit"]
+            if two
+            else unit,  # (the amounts of the second energy's fill-ups: kWh for the electricity of a plug-in hybrid)
             cost_label=label,
             second_icon=entities.fuel_icon(both[1]["fuel"], "second") if two else "",
             first_icon=entities.fuel_icon(both[0]["fuel"]) if two else "",

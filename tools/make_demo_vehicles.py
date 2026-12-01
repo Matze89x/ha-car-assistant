@@ -1,6 +1,9 @@
-"""Build the two demo vehicles (a diesel and an electric car) as vehicle backups for the sources repository.
+"""Build the demo vehicles (a diesel, an electric car and a plug-in hybrid) as vehicle backups for the sources repository.
 
-Usage: python tools/make_demo_vehicles.py <output folder>      (writes demo-diesel.zip and demo-electric.zip)
+Usage: python tools/make_demo_vehicles.py <output folder>      (writes demo-diesel.zip, demo-electric.zip and demo-hybrid.zip)
+
+The app brings the first two (stdsource/vehicles) and the public sources repository has them; ``demo-hybrid.zip`` joins them there - and in the standard source of
+the app - when the owner says so (a push to the public repository is his decision): until then it is only made here, for a look and for the tests.
 
 Runs against a temporary data folder and the app's own export, so the files always have the current backup format. When the app has changed
 a lot, restore a demo vehicle, adjust it and download its backup again - that new file replaces the old one.
@@ -24,9 +27,13 @@ with tempfile.TemporaryDirectory() as tmp:
     from carassistant import config, db, summary, vehiclebackup
 
     db.migrate()
-    for electric, name, file in ((False, "Demo Diesel", "demo-diesel.zip"), (True, "Demo Electric", "demo-electric.zip")):
+    for electric, name, file in (
+        (False, "Demo Diesel", "demo-diesel.zip"),
+        (True, "Demo Electric", "demo-electric.zip"),
+        ("phev", "Demo Hybrid", "demo-hybrid.zip"),
+    ):
         with db.tx() as conn:
-            vid = demo.create(conn, electric=electric)
+            vid = demo.create(conn, electric=electric is True, phev=electric == "phev")
             conn.execute("UPDATE vehicles SET name = ? WHERE id = ?", (name, vid))
             if not conn.execute("SELECT 1 FROM tasks WHERE vehicle_id = ?", (vid,)).fetchone():
                 summary.seed_default_tasks(conn, vid)

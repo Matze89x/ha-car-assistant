@@ -200,6 +200,9 @@ def sweep(
                     + [
                         f"/v/{ms.PHEV}/e/fuel",  # a plug-in hybrid has two energies: a tab for the fuel ...
                         f"/v/{ms.PHEV}/e/fuel?kind=second",  # ... and one for the charging (its wallbox figures, the charging points, the charges in kWh)
+                        f"/v/{ms.PHEV}/report",  # the money of each energy: two categories, the sixth colour
+                        f"/v/{ms.PHEV}/edit",  # the passport of a car with two energies: the warning levels of the second one
+                        f"/settings/user?car={ms.PHEV}",  # the messages of a car with two energies (Settings -> User -> Notifications)
                         f"/v/{ms.DIESEL}/e/trips",
                         f"/v/{ms.DIESEL}/e/fuel",
                         f"/v/{ms.DIESEL}/invoices",

@@ -17,6 +17,10 @@ WALLBOX = {  # what a wallbox integration brings (tools/demo_data.wallbox_live),
     "charge_temp_c", "charge_mode", "charge_fault",
 }  # fmt: skip
 EV_ONLY = {"battery_pct", "charge_power_kw", "charge_limit_pct", "charge_minutes_left", "charging", "plugged", "charge_state"}
+HYBRID_ONLY = {
+    "electric_range_km",
+    "consumption_kwh",
+}  # the electric part of a car with TWO energies: only the demo plug-in hybrid reports them (see test_plug_in_hybrid.py)
 DIESEL_ONLY = {
     "adblue_level_pct", "adblue_range_km", "oil_level_pct", "oil_temp_c", "coolant_temp_c", "oil_warning", "oil_change_due_days", "oil_change_due_km", "service_due_km",
 }  # fmt: skip
@@ -74,7 +78,7 @@ def test_demo_data_fills_every_area(client):
         for row in conn.execute("SELECT id FROM documents WHERE vehicle_id = ?", (vid,)):
             assert (config.files_dir() / str(vid) / f"{row['id']}.pdf").read_bytes().startswith(b"%PDF-")  # real files
         live = {r["key"] for r in conn.execute("SELECT key FROM live WHERE vehicle_id = ?", (vid,))}
-        assert not (VOCAB - WALLBOX - EV_ONLY - live), "the diesel demo car leaves no field of the live vocabulary empty"
+        assert not (VOCAB - WALLBOX - EV_ONLY - HYBRID_ONLY - live), "the diesel demo car leaves no field of the live vocabulary empty"
     for path in (
         "/docs",
         "/invoices",
@@ -125,7 +129,7 @@ def test_the_electric_demo_car_has_a_history_of_charging_sessions_and_a_glass_ro
     assert "sunroof" in windows  # the picture of the car shows the roof
     with db.tx() as conn:
         live = {r["key"] for r in conn.execute("SELECT key FROM live WHERE vehicle_id = ?", (vid,))}
-    assert not (VOCAB - WALLBOX - DIESEL_ONLY - live), "the electric demo car leaves no field of the live vocabulary empty"
+    assert not (VOCAB - WALLBOX - DIESEL_ONLY - HYBRID_ONLY - live), "the electric demo car leaves no field of the live vocabulary empty"
     assert client.get(f"/v/{vid}/e/fuel").status_code == 200
     page = client.get(f"/v/{vid}/security").text
     assert (

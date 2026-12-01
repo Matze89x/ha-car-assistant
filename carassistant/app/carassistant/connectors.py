@@ -267,8 +267,16 @@ NUMBERS = {
     "target_temp_c": ("target_temp_c", 5, 40),
     "heading_deg": ("heading_deg", 0, 360),
     "consumption_l_100km": ("consumption", 0, 100),  # l/100 km, or kWh/100 km for an electric car
-    "consumption_kwh_100km": ("consumption_kwh", 0, 100),  # kWh/100 km of the ELECTRIC part of a car with two energies (a plug-in hybrid); its fuel is ``consumption_l_100km``
-    "electric_range_km": ("electric_range_km", 0, 3000),  # the range on the battery alone (a plug-in hybrid, a range extender); ``range_km`` stays the range the car reports
+    "consumption_kwh_100km": (
+        "consumption_kwh",
+        0,
+        100,
+    ),  # kWh/100 km of the ELECTRIC part of a car with two energies (a plug-in hybrid); its fuel is ``consumption_l_100km``
+    "electric_range_km": (
+        "electric_range_km",
+        0,
+        3000,
+    ),  # the range on the battery alone (a plug-in hybrid, a range extender); ``range_km`` stays the range the car reports
     "service_due_days": ("service_due_days", -3650, 3650),  # reported by the car; negative = overdue
     "service_due_km": ("service_due_km", -100000, 100000),
     "oil_change_due_days": ("oil_change_due_days", -3650, 3650),  # reported by the car; negative = overdue
@@ -713,7 +721,7 @@ def ingest_refuel(conn: sqlite3.Connection, vehicle_id: int, data: dict, source:
         from .energy import electric_kind, tank_kind
 
         if wanted not in ("fuel", "electric"):
-            raise ApiError("invalid_value", "'energy' must be \"fuel\" or \"electric\".", 422)
+            raise ApiError("invalid_value", '\'energy\' must be "fuel" or "electric".', 422)
         car = conn.execute("SELECT fuel_type, fuel2_type FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
         kind = (electric_kind(car) if wanted == "electric" else tank_kind(car)) if car else None
         if kind is None:

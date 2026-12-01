@@ -95,7 +95,7 @@ Neben der *Weiteres*-Liste beginnt das erste Element der Seite auf derselben Lin
 
 ## 4a. Farben, die nicht der Akzent sind
 
-Jede Farbe, die nicht die des Designs ist, kommt aus einer Stelle, dem `:root`-Block in `pc-core.css`: die sieben Chip-Farben der Module (`--chip-1` … `--chip-7`), Start und Ziel einer Route (`--map-start`, `--map-end`) und die vierte Diagrammfarbe `--chart-4`. Die letzte folgt dem Design: `themes.accent_css()` wählt aus wenigen Kandidaten den Farbton, der am weitesten vom Akzent, vom Grün für „in Ordnung“ und vom Bernstein für „bald“ entfernt ist, damit ein Diagramm nie zwei ähnliche Farben zeigt. Schreibe keine Hex-Farbe in eine Regel.
+Jede Farbe, die nicht die des Designs ist, kommt aus einer Stelle, dem `:root`-Block in `pc-core.css`: die sieben Chip-Farben der Module (`--chip-1` … `--chip-7`), Start und Ziel einer Route (`--map-start`, `--map-end`), die vierte Diagrammfarbe `--chart-4` und die festen fünfte und sechste (`--chart-5`: die Fixkosten, `--chart-6`: der Strom – die zweite Energie – eines Autos mit zwei). Die letzte folgt dem Design: `themes.accent_css()` wählt aus wenigen Kandidaten den Farbton, der am weitesten vom Akzent, vom Grün für „in Ordnung“ und vom Bernstein für „bald“ entfernt ist, damit ein Diagramm nie zwei ähnliche Farben zeigt. Schreibe keine Hex-Farbe in eine Regel.
 
 ## 4b. Die festen Bausteine (je eine Definition, überall genutzt)
 

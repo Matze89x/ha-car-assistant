@@ -91,6 +91,9 @@ def test_the_demo_hybrid_has_both_energies_and_the_start_page_shows_tank_and_bat
     assert (
         "<dt>Charges</dt>" in charge and "Electricity (plug)" in charge
     )  # ... the second tab the electricity, with its own card and its own words
+    assert (
+        "38 km on the battery alone" in home
+    )  # what only a car with two energies reports: the range on the battery and the electric consumption
     form = client.get(f"/v/{slug(vid)}/edit?mode=form").text
     assert 'name="fuel2_type" value="electric" checked' in form
 

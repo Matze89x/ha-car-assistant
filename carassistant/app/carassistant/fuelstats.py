@@ -318,9 +318,7 @@ def costs(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, tod
     one apart in ``fuel2`` (``fuel`` is then the first energy's alone); for any other car it is 0."""
     today = today or date.today()
     wins = windows(group, count, today)
-    rows = {
-        key: {"key": key, "fuel": 0.0, "fuel2": 0.0, "service": 0.0, "mods": 0.0, "parts": 0.0, "fixed": 0.0} for key, _a, _b in wins
-    }
+    rows = {key: {"key": key, "fuel": 0.0, "fuel2": 0.0, "service": 0.0, "mods": 0.0, "parts": 0.0, "fixed": 0.0} for key, _a, _b in wins}
     parts = list(COST_PARTS)
     if has_second(conn, vehicle_id):
         parts[0] = ("fuel", FUEL_COST_SQL + " AND COALESCE(fuel_kind, 'main') = 'main'")

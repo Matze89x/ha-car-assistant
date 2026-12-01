@@ -369,6 +369,8 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
         _store(conn, vid, "climate_on", "no")
     elif phev:
         _store(conn, vid, "battery_pct", "72")  # the high-voltage battery: the second tank
+        _store(conn, vid, "electric_range_km", "38")  # the range on the battery alone
+        _store(conn, vid, "consumption_kwh", "14.2")  # the electric consumption of the trip computer (the fuel's is "consumption")
         _store(conn, vid, "plugged", "no")
         _store(conn, vid, "charging", "no")
         _store(conn, vid, "charge_power_kw", "0")
@@ -473,7 +475,7 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
     _fixed_costs(conn, vid)
     _manual(conn, vid, electric)
     _photos(conn, vid)
-    _summaries_events_logs(conn, vid, electric, rnd)
+    _summaries_events_logs(conn, vid, electric, rnd, phev)
     if electric or phev:
         _charging(conn, vid, rnd, phev=phev)
     _icon(vid)
@@ -732,18 +734,21 @@ def _photos(conn: sqlite3.Connection, vid: int) -> None:
         )
 
 
-def _summaries_events_logs(conn: sqlite3.Connection, vid: int, electric: bool, rnd: random.Random) -> None:
-    """Trip summaries, the events a plugin reported and the lines of its log - what the plugin pages and the activity lists show."""
+def _summaries_events_logs(conn: sqlite3.Connection, vid: int, electric: bool, rnd: random.Random, phev: bool = False) -> None:
+    """Trip summaries, the events a plugin reported and the lines of its log - what the plugin pages and the activity lists show. A plug-in hybrid's trip computer
+    says two consumptions: the fuel's (little: it drives on electricity first) and the electric one."""
     now = datetime.now(UTC)
     for n in range(12):
         day = datetime.combine(summary.today() - timedelta(days=n), time(8, 30), tzinfo=UTC)
+        kwh = round(rnd.uniform(9, 17), 1) if phev else None
         conn.execute(
-            "INSERT INTO trip_summaries(vehicle_id, ts, distance_km, consumption, avg_kmh, minutes) VALUES(?,?,?,?,?,?)",
+            "INSERT INTO trip_summaries(vehicle_id, ts, distance_km, consumption, consumption_kwh, avg_kmh, minutes) VALUES(?,?,?,?,?,?,?)",
             (
                 vid,
                 day.isoformat(timespec="seconds"),
                 round(rnd.uniform(6, 48), 1),
-                round(rnd.uniform(15, 19) if electric else rnd.uniform(4.8, 6.4), 1),
+                round(rnd.uniform(15, 19) if electric else rnd.uniform(1.2, 3.4) if phev else rnd.uniform(4.8, 6.4), 1),
+                kwh,
                 round(rnd.uniform(24, 61)),
                 rnd.choice((22, 31, 38, 45, 52)),
             ),

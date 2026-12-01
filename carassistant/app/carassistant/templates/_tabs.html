@@ -39,6 +39,7 @@
       <div class="range-sub">{% if hero_range.liters %}{{ _('hero.liters', l=fnum(units.v(hero_range.liters, hero_range.unit), 1), u=units.vol_unit(hero_range.unit)) }} · {% endif %}{% if hero_range.estimated %}{{ _('hero.estimated') }}{% elif hero_range.liters %}{{ _('hero.src_short') }}{% else %}{{ _('hero.range_src') }}{% endif %}</div>
       {% if hero_range.when %}<div class="range-sub range-last">{{ _('hero.last', when=fshort(hero_range.when)) }}</div>{% endif %}
     </div>
+    {% if hero_range.electric_range is defined and hero_range.electric_range is not none %}<div class="range-foot"><div class="range-sub">{{ _('hero.electric_range', n=fnum(units.d(hero_range.electric_range)), u=units.dist_unit) }}</div></div>{% endif %}
   </div>
   {% endif %}
   {% if second_info %}{# the second energy of a car with two: the battery of a plug-in hybrid (with its own range), the petrol tank of a range extender #}

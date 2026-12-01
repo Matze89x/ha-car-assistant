@@ -226,7 +226,9 @@ def _second_choice(vehicle, own) -> dict:
         "two": len(both) == 2,
         "first_electric": both[0]["electric"],
         "second_electric": len(both) == 2 and both[1]["electric"],
-        "energy2_pct": own["energy2_pct"] if own else None,  # (0 = not used stays a 0 in the field: the form posts what it shows on every change)
+        "energy2_pct": own["energy2_pct"]
+        if own
+        else None,  # (0 = not used stays a 0 in the field: the form posts what it shows on every change)
         "pct2_ph": energy.levels2(vehicle)["warn_pct"],  # what an empty field means
     }
 
