@@ -23,6 +23,7 @@ import sqlite3
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
+from typing import BinaryIO
 
 from . import __version__, appicon, backupsecrets, config, slugs, vault, zipsource
 
@@ -134,7 +135,13 @@ def _safe(name: str) -> bool:
 
 
 def export(
-    conn: sqlite3.Connection, vid: int, with_codes: bool = False, passphrase: str | None = None, local: bool = False, files: bool = True
+    conn: sqlite3.Connection,
+    vid: int,
+    with_codes: bool = False,
+    passphrase: str | None = None,
+    local: bool = False,
+    files: bool = True,
+    out: BinaryIO | None = None,
 ) -> bytes:
     """The backup of one car as a zip. Without ``passphrase`` it holds no secret (no kept token, no password, no key, no access code unless the older
     ``with_codes`` is asked for); with one, all of them travel in the block ``secrets.enc``. ``local`` is for the safety copy that stays on this system:
@@ -251,7 +258,7 @@ def export(
     if secret is not None:
         secret["modules"] = pagemods.export(conn, vid, True)  # the same entries WITH their access codes
     data["secrets"] = secret is not None
-    buffer = io.BytesIO()
+    buffer = out if out is not None else io.BytesIO()  # (a file to write into: nothing is held in memory, the result is empty)
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("vehicle.json", json.dumps(data, ensure_ascii=False))
         if secret is not None:
@@ -267,9 +274,7 @@ def export(
                 zf.write(
                     path,
                     f"files/explorer/{item['id']}",
-                    compress_type=zipfile.ZIP_STORED
-                    if filestore.kind_of(item["name"]) in ("image", "pdf", "video", "audio", "archive")
-                    else zipfile.ZIP_DEFLATED,
+                    compress_type=filestore.zip_type(item["name"]),
                 )
         for doc in data["tables"]["documents"]:
             if doc.get("file_id"):
@@ -292,7 +297,7 @@ def export(
             zf.write(appicon.custom_path(vid), "files/icon.png")
     if not local:  # (a copy kept for safety before a restore is not worth a line)
         log.info("Backup of vehicle %s created", vid)
-    return buffer.getvalue()
+    return b"" if out is not None else buffer.getvalue()
 
 
 def _clean(row: dict, columns: set[str]) -> dict:
@@ -468,13 +473,20 @@ def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphras
         safety.mkdir(exist_ok=True)
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         wipes_files = bool(data.get("with_files"))  # only a backup that carries files takes the ones that are there
+        kept = safety / f"vehicle-{row['slug'] or vid}-before-restore-{stamp}.zip"
         try:
-            before = export(conn, vid, with_codes=True, local=True)
-        except VehicleBackupError as error:
-            if error.args[0] != "err.vb_files_big" or wipes_files:
-                raise  # (the files would be gone with no copy: the person makes a zip of them first)
-            before = export(conn, vid, with_codes=True, local=True, files=False)
-        (safety / f"vehicle-{row['slug'] or vid}-before-restore-{stamp}.zip").write_bytes(before)
+            with kept.open("wb") as fh:  # (on the disk, piece by piece: the files of a car may be many)
+                try:
+                    export(conn, vid, with_codes=True, local=True, out=fh)
+                except VehicleBackupError as error:
+                    if error.args[0] != "err.vb_files_big" or wipes_files:
+                        raise  # (the files would be gone with no copy: the person makes a zip of them first)
+                    fh.seek(0)
+                    fh.truncate()
+                    export(conn, vid, with_codes=True, local=True, files=False, out=fh)
+        except BaseException:
+            kept.unlink(missing_ok=True)
+            raise
         for old in sorted(safety.glob(f"vehicle-{row['slug'] or vid}-before-restore-*.zip"))[:-3]:
             old.unlink()
         values = _clean(data["vehicle"], _columns(conn, "vehicles"))

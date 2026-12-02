@@ -191,6 +191,9 @@ def migrate() -> int:
 
         ha_legacy.migrate(conn)  # the entities of the removed card of the Car tab -> the Home Assistant plugin (or a note)
         docfiles.adopt(conn)  # the files of the papers move into the folder Documents of the explorer
+        from . import filestore
+
+        filestore.clean_partials()  # what an upload left behind when the app stopped in the middle of it
         conn.commit()
         return len(MIGRATIONS)
     finally:

@@ -16,7 +16,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from starlette.middleware.gzip import GZipMiddleware
+from starlette.concurrency import run_in_threadpool
+from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from . import (
     __version__,
@@ -70,6 +71,7 @@ from . import (
     userprefs,
     wallbox,
     wallbox_control,
+    zipdownload,
 )
 from . import addons as addons_mod
 from . import fuel_export as fuel_export_mod
@@ -109,26 +111,45 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="Car Assist
 
 
 class _FreshStatic(StaticFiles):
-    """Our own CSS / scripts / images: the browser asks again every time (a cheap "not modified" when nothing changed), so a new build never shows old styles."""
+    """Our own CSS / scripts / images. A file that is asked for WITH its fingerprint (``?v=<version>-<hash of every file>``, which changes with every build: the pages
+    write it into every address) is kept for good - the browser does not even ask again, so a page opens without a dozen "not modified" round trips through Home
+    Assistant. Anything else (and everything while developing) is asked for every time: a cheap "not modified" when nothing changed, so a new build never shows old
+    styles. The fonts never change in place: a week."""
 
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
-        response.headers["Cache-Control"] = "no-cache"
+        fingerprinted = b"v=" in scope.get("query_string", b"")
+        if config.dev_mode():
+            response.headers["Cache-Control"] = "no-cache"
+        elif fingerprinted and response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        elif path.startswith("fonts/") and response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=604800"
+        else:
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
 
 def _asset_version() -> str:
     """The version plus a short fingerprint of the files in ``static``: every build changes the address of its CSS and scripts (also developer builds, which keep the version number)."""
     stamp = hashlib.sha1(usedforsecurity=False)
-    for f in sorted((HERE / "static").iterdir()):
+    root = HERE / "static"
+    for f in sorted(
+        root.rglob("*")
+    ):  # every file, also the designs and the fonts, by what is IN it (an address kept for good must change with any change)
         if f.is_file():
-            info = f.stat()
-            stamp.update(f"{f.name}{info.st_size}{int(info.st_mtime)}".encode())
+            stamp.update(f.relative_to(root).as_posix().encode())
+            stamp.update(f.read_bytes())
     return f"{__version__}-{stamp.hexdigest()[:6]}"
 
 
 app.mount("/static", _FreshStatic(directory=HERE / "static"), name="static")
-app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)  # pages and styles shrink to about a fifth
+app.add_middleware(
+    GZipMiddleware,
+    minimum_size=1000,
+    compresslevel=5,
+    exclude_content_types=(*DEFAULT_EXCLUDED_CONTENT_TYPES, "application/octet-stream", "application/pdf", "image/heic", "image/heif"),
+)  # pages and styles shrink to about a fifth; what is packed already (a download of the Files, a PDF, a photo) is left as it is
 app.add_middleware(BodyLimit)  # no request body larger than its ceiling, counted while it arrives (a streamed one has no Content-Length)
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["asset_v"] = _asset_version()
@@ -3407,13 +3428,13 @@ def settings_refresh_live(request: Request):
 
 
 @app.get("/settings/backup.zip")
-def settings_backup():
+def settings_backup(request: Request):
     """The plain backup: the secrets stay sealed with this system's key (useless anywhere else)."""
-    data = backup.create()
     name = f"car-assistant-backup-{date.today().isoformat()}.zip"
-    return Response(
-        data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"}
-    )
+    try:
+        return zipdownload.respond(lambda out: backup.create(out=out), f'attachment; filename="{name}"')
+    except backup.BackupError as exc:  # the files are larger than a restore may read
+        return go(request, "/settings/system#backup", exc.args[0])
 
 
 @app.post("/settings/backup.zip")
@@ -3421,14 +3442,13 @@ async def settings_backup_secure(request: Request):
     """The backup; with a passphrase typed in the form the secrets (tokens, passwords, keys, access codes) travel in an encrypted block, so a restore on
     another system brings them back. A passphrase never belongs into an address, so this is a form."""
     passphrase = (await form_dict(request)).get("passphrase", "")
-    try:
-        data = backup.create(passphrase or None)
+    name = f"car-assistant-backup-{date.today().isoformat()}{'-with-secrets' if passphrase else ''}.zip"
+    try:  # (in a thread of its own: a backup takes a while and must not hold up every other page)
+        return await run_in_threadpool(
+            zipdownload.respond, lambda out: backup.create(passphrase or None, out=out), f'attachment; filename="{name}"'
+        )
     except backup.BackupError as exc:
         return go(request, "/settings/system#backup", exc.args[0])
-    name = f"car-assistant-backup-{date.today().isoformat()}{'-with-secrets' if passphrase else ''}.zip"
-    return Response(
-        data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"}
-    )
 
 
 @app.post("/settings/restore")

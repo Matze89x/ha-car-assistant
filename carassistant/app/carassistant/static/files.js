@@ -108,7 +108,7 @@
       add("", say("top"), 0, "");
       data.folders.forEach(function (f) { add(f.id, f.name, f.level, f.path); });
       open(el("fx-mv"));
-    });
+    }).catch(function () { problem(say("failed")); });
   }
 
   root.addEventListener("click", function (event) {

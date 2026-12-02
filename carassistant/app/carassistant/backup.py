@@ -21,8 +21,9 @@ import tempfile
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
+from typing import BinaryIO
 
-from . import __version__, backupsecrets, config, db, zipsource
+from . import __version__, backupsecrets, config, db, filestore, zipsource
 
 log = logging.getLogger(__name__)
 
@@ -46,12 +47,16 @@ def secrets_state(data: zipsource.Source) -> str:
         return "none"
 
 
-def create(passphrase: str | None = None, safety: bool = False) -> bytes:
+def create(passphrase: str | None = None, safety: bool = False, out: BinaryIO | None = None) -> bytes:
     """The backup as a zip. With a ``passphrase`` (at least ``backupsecrets.MIN_LENGTH`` characters) the secrets travel in the block ``secrets.enc``.
-    ``safety``: the copy the app keeps for itself before a restore - not worth a line in the log."""
+    ``safety``: the copy the app keeps for itself before a restore - not worth a line in the log. ``out``: a file to write the zip into, piece by piece (nothing
+    is held in memory; the result is empty then). A backup of more than a restore may read (``MAX_RESTORE_BYTES``) is refused - Home Assistant's own backup
+    holds the whole data folder; a safety copy is always made."""
     if passphrase and len(backupsecrets.clean(passphrase)) < backupsecrets.MIN_LENGTH:
         raise BackupError("err.bk_short")
-    buffer = io.BytesIO()
+    if not safety and _files_size() > MAX_RESTORE_BYTES - 64 * 1024 * 1024:
+        raise BackupError("err.bk_files_big")
+    buffer = out if out is not None else io.BytesIO()
     block = None
     with tempfile.TemporaryDirectory() as tmp:
         snapshot = Path(tmp) / "carassistant.db"
@@ -85,10 +90,15 @@ def create(passphrase: str | None = None, safety: bool = False) -> bytes:
             zf.write(snapshot, "carassistant.db")
             for path in sorted(config.files_dir().rglob("*")):
                 if path.is_file() and "icons/cache" not in path.as_posix():
-                    zf.write(path, f"files/{path.relative_to(config.files_dir()).as_posix()}")
+                    zf.write(path, f"files/{path.relative_to(config.files_dir()).as_posix()}", compress_type=filestore.zip_type(path.name))
     if not safety:
         log.info("System backup created%s", " (secrets sealed with a passphrase)" if block else "")
-    return buffer.getvalue()
+    return b"" if out is not None else buffer.getvalue()
+
+
+def _files_size() -> int:
+    """What the files of the app take (the pictures of the icons that are made again are no part of a backup)."""
+    return sum(p.stat().st_size for p in config.files_dir().rglob("*") if p.is_file() and "icons/cache" not in p.as_posix())
 
 
 def _safe_member(name: str) -> bool:
@@ -221,7 +231,8 @@ def restore(data: zipsource.Source, passphrase: str = "") -> None:
             safety_dir = config.data_dir() / "backups"
             safety_dir.mkdir(exist_ok=True)
             stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-            (safety_dir / f"pre-restore-{stamp}.zip").write_bytes(create(safety=True))
+            with (safety_dir / f"pre-restore-{stamp}.zip").open("wb") as kept:
+                create(safety=True, out=kept)  # (on the disk, piece by piece: the files of the app may be many)
             for old in sorted(safety_dir.glob("pre-restore-*.zip"))[:-3]:
                 old.unlink()
 
@@ -236,7 +247,8 @@ def restore(data: zipsource.Source, passphrase: str = "") -> None:
                 if name.startswith("files/") and not name.endswith("/"):
                     dest = files / PurePosixPath(name).relative_to("files")
                     dest.parent.mkdir(parents=True, exist_ok=True)
-                    dest.write_bytes(zf.read(name))
+                    with zf.open(name) as source, dest.open("wb") as written:
+                        shutil.copyfileobj(source, written, 1024 * 1024)  # (a file of 500 MB is no block in memory)
     db.migrate()
     from . import connectors
 

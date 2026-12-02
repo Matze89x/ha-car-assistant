@@ -14,9 +14,9 @@ from datetime import date
 from urllib.parse import quote
 
 from fastapi import Request
-from fastapi.responses import Response
+from starlette.concurrency import run_in_threadpool
 
-from . import backupsecrets, config, db, restoresetup, sources, vehiclebackup, zipsource
+from . import backupsecrets, config, db, restoresetup, sources, vehiclebackup, zipdownload, zipsource
 from .connectors_web import _may_manage
 from .web import after_vehicle_created, app, form_dict, go, render, vehicle_or_404
 
@@ -33,12 +33,16 @@ def _pending_dir():
     return path
 
 
-def _file(data: bytes, name: str) -> Response:
-    return Response(
-        data,
-        media_type="application/zip",
-        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}", "Cache-Control": "no-store"},
-    )
+def _download(vid: int, with_codes: bool, passphrase: str | None, files: bool):
+    """The backup of a car as an answer that reads from a file on the disk (nothing of it is held in memory)."""
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        stem = f"car-{vehicle['slug'] or vid}-{date.today().isoformat()}"
+        suffix = "-with-codes" if with_codes else ("-with-secrets" if passphrase else "")
+        disposition = f"attachment; filename*=UTF-8''{quote(stem + suffix + '.zip')}"
+        return zipdownload.respond(
+            lambda out: vehiclebackup.export(conn, vid, with_codes=with_codes, passphrase=passphrase, files=files, out=out), disposition
+        )
 
 
 @app.get("/v/{vid}/backup.zip")
@@ -46,15 +50,10 @@ def vehicle_backup_download(request: Request, vid: int):
     """The plain backup of a car: no secret in it. (``?codes=1``, from before the passphrase, adds the access codes in plain text.)"""
     if not _may_manage(request):
         return go(request, f"/v/{vid}/edit", "acct.need_admin")
-    with db.tx() as conn:
-        vehicle = vehicle_or_404(conn, vid)
-        codes = request.query_params.get("codes") == "1"
-        try:
-            data = vehiclebackup.export(conn, vid, with_codes=codes, files=request.query_params.get("files") != "0")
-        except vehiclebackup.VehicleBackupError as error:
-            return go(request, f"/settings/car?car={vid}#vbackup", str(error))
-        name = f"car-{vehicle['slug'] or vid}-{date.today().isoformat()}{'-with-codes' if codes else ''}.zip"
-    return _file(data, name)
+    try:
+        return _download(vid, request.query_params.get("codes") == "1", None, request.query_params.get("files") != "0")
+    except vehiclebackup.VehicleBackupError as error:
+        return go(request, f"/settings/car?car={vid}#vbackup", str(error))
 
 
 @app.post("/v/{vid}/backup.zip")
@@ -64,16 +63,12 @@ async def vehicle_backup_download_secure(request: Request, vid: int):
         return go(request, f"/v/{vid}/edit", "acct.need_admin")
     form = await form_dict(request)
     passphrase = form.get("passphrase", "")
-    try:
-        with db.tx() as conn:
-            vehicle = vehicle_or_404(conn, vid)
-            data = vehiclebackup.export(conn, vid, passphrase=passphrase or None, files=form.get("files") != "0")
-            name = f"car-{vehicle['slug'] or vid}-{date.today().isoformat()}{'-with-secrets' if passphrase else ''}.zip"
+    try:  # (in a thread of its own: a backup takes a while and must not hold up every other page)
+        return await run_in_threadpool(_download, vid, False, passphrase or None, form.get("files") != "0")
     except backupsecrets.PassphraseTooShort:
         return go(request, f"/settings/car?car={vid}#vbackup", "err.bk_short")
     except vehiclebackup.VehicleBackupError as error:  # (the files are larger than a backup may be)
         return go(request, f"/settings/car?car={vid}#vbackup", str(error))
-    return _file(data, name)
 
 
 def _opened(request: Request, new_id: int, created: bool = True, message: str = "vb_restored", to_plugins: bool = False):

@@ -52,7 +52,7 @@
     <div class="fx-row{{ ' dir' if dir }}" data-token="{{ r.kind }}{{ r.id }}" data-name="{{ r.name }}" data-href="{{ href }}" data-kind="{{ 'dir' if dir else ('view' if media_type(r.name) else 'file') }}" data-view="{{ '' if dir else view_of(r.name) }}" data-size="{{ r.size if not dir else '' }}" draggable="true">
       <label class="fx-chk"><input type="checkbox" class="fx-tick" name="sel" value="{{ r.kind }}{{ r.id }}" aria-label="{{ r.name }}"></label>
       <a class="fx-main" href="{{ href }}"{% if not dir %} target="_blank" rel="noopener"{% endif %}>
-        <span class="mi-ic {{ 'c4' if dir else kind_chip[kind] }}{{ ' fx-thumb' if kind == 'image' and media_type(r.name) }}">{{ icon('folder' if dir else kind_icon[kind], 20) }}{% if kind == 'image' and media_type(r.name) %}<img src="{{ files_url }}/f/{{ r.id }}/thumb" alt="" loading="lazy" draggable="false">{% endif %}</span>
+        <span class="mi-ic {{ 'c4' if dir else kind_chip[kind] }}{{ ' fx-thumb' if kind == 'image' and media_type(r.name) }}">{{ icon('folder' if dir else kind_icon[kind], 20) }}{% if kind == 'image' and media_type(r.name) %}<img src="{{ files_url }}/f/{{ r.id }}/thumb{{ '?v=' ~ r.v if r.v }}" alt="" loading="lazy" draggable="false">{% endif %}</span>
         <span class="fx-t"><b class="fx-name">{{ r.name }}</b>
           <small class="fx-meta">{% if dir %}{{ _('files.entries', n=r.n) }}{% else %}{{ fsize(r.size) }}{% endif %} · {{ fdate(r.created_at) }}</small></span>
       </a>

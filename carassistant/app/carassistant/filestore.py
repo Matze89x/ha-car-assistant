@@ -85,6 +85,11 @@ def _ext(name: str) -> str:
     return os.path.splitext(name)[1].lower()
 
 
+def zip_type(name: str) -> int:
+    """How a file goes into a zip: what is packed already (a photo, a video, a PDF, a zip) is only stored - packing it again costs time and gains nothing."""
+    return zipfile.ZIP_STORED if _ext(name) in PACKED else zipfile.ZIP_DEFLATED
+
+
 def kind_of(name: str) -> str:
     """What a file is (for its symbol): image | pdf | text | video | audio | archive | other."""
     ext = _ext(name)
@@ -166,6 +171,12 @@ def clean_name(raw: object, fallback: str = "file") -> str:
     return name or fallback
 
 
+def begin(conn: sqlite3.Connection) -> None:
+    """Take the write lock of the database BEFORE anything is read. Two uploads of the same name at once would otherwise both see the name free, and the second one's
+    entry would fail (the name is unique): this way one waits for the other and then takes the next free name. Call it first in a unit of work that changes files."""
+    conn.execute("BEGIN IMMEDIATE")
+
+
 def _taken(conn: sqlite3.Connection, vid: int, folder_id: int | None, name: str, ignore: tuple[str, int] | None = None) -> bool:
     where = folder_id or 0
     for table, column, kind in (("file_folders", "parent_id", "d"), ("file_items", "folder_id", "f")):
@@ -209,11 +220,30 @@ def thumb_path(vid: int, item_id: int) -> Path:
     return root(vid) / ".thumbs" / f"{int(item_id)}.jpg"
 
 
+def _no_thumb(vid: int, item_id: int) -> Path:
+    return thumb_path(vid, item_id).with_suffix(".none")
+
+
+def clean_partials(max_age: float = 6 * 3600) -> int:
+    """Upload leftovers: a file that was being received when the app stopped (``.up-*.part``) is never entered anywhere. Called at every start; returns how many went."""
+    gone = 0
+    now = time.time()
+    for part in config.files_dir().glob("*/explorer/.up-*.part"):
+        try:
+            if now - part.stat().st_mtime > max_age:
+                part.unlink()
+                gone += 1
+        except OSError:
+            continue
+    return gone
+
+
 def remove_files(vid: int, ids: list[int]) -> None:
     """The bytes of files whose rows are gone (called AFTER the database commit: a failed delete never loses a file)."""
     for item_id in ids:
         path_of(vid, item_id).unlink(missing_ok=True)
         thumb_path(vid, item_id).unlink(missing_ok=True)
+        _no_thumb(vid, item_id).unlink(missing_ok=True)
 
 
 def make_thumb(vid: int, item_id: int) -> Path | None:
@@ -221,10 +251,15 @@ def make_thumb(vid: int, item_id: int) -> Path | None:
     out = thumb_path(vid, item_id)
     if out.is_file():
         return out
+    if _no_thumb(vid, item_id).is_file():  # tried before and not readable (a HEIC photo, a broken file): not tried again at every page
+        return None
     try:
         from PIL import Image, ImageOps
 
         with Image.open(path_of(vid, item_id)) as img:
+            img.draft(
+                "RGB", (THUMB * 2, THUMB * 2)
+            )  # a JPEG is decoded at a fraction of its size: a photo of 12 megapixels takes a few milliseconds
             img = ImageOps.exif_transpose(img)
             img.thumbnail((THUMB, THUMB))
             out.parent.mkdir(parents=True, exist_ok=True)
@@ -232,7 +267,12 @@ def make_thumb(vid: int, item_id: int) -> Path | None:
             img.convert("RGB").save(tmp, "JPEG", quality=78)
             os.replace(tmp, out)
         return out
-    except Exception:
+    except Exception:  # a picture that cannot be read is no reason for an error page: the symbol stays
+        try:
+            _no_thumb(vid, item_id).parent.mkdir(parents=True, exist_ok=True)
+            _no_thumb(vid, item_id).touch()
+        except OSError:
+            pass
         return None
 
 
@@ -456,10 +496,11 @@ def listing(conn: sqlite3.Connection, vid: int, folder_id: int | None, limit: in
     rows = conn.execute(
         """SELECT * FROM (
                 SELECT 'd' AS kind, f.id, f.name, 0 AS size, f.created_at,
-                       (SELECT COUNT(*) FROM file_folders c WHERE c.parent_id = f.id) + (SELECT COUNT(*) FROM file_items i WHERE i.folder_id = f.id) AS n
+                       (SELECT COUNT(*) FROM file_folders c WHERE c.parent_id = f.id) + (SELECT COUNT(*) FROM file_items i WHERE i.folder_id = f.id) AS n,
+                       '' AS v
                   FROM file_folders f WHERE f.vehicle_id = ? AND COALESCE(f.parent_id, 0) = ?
                 UNION ALL
-                SELECT 'f', id, name, size, created_at, 0 FROM file_items WHERE vehicle_id = ? AND COALESCE(folder_id, 0) = ?
+                SELECT 'f', id, name, size, created_at, 0, COALESCE(substr(sha256, 1, 8), '') FROM file_items WHERE vehicle_id = ? AND COALESCE(folder_id, 0) = ?
             ) ORDER BY kind, name COLLATE NOCASE, id LIMIT ? OFFSET ?""",
         (vid, where, vid, where, limit, offset),
     ).fetchall()

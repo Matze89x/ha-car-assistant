@@ -98,3 +98,44 @@ def test_a_restore_that_would_take_files_without_a_copy_of_them_is_refused(clien
         vehiclebackup.replace(conn, data, car)  # the safety copy cannot hold the files that would be replaced
     with db.tx() as conn:
         assert set(_tree(conn, car)) == {"Diagnostics/Scans/report.txt", "photo.jpg"}  # nothing was touched
+
+
+def test_a_backup_is_built_on_the_disk_and_sent_from_there(client, car):
+    import tempfile
+    from pathlib import Path
+
+    from carassistant import backup
+
+    before = set(Path(tempfile.gettempdir()).glob("ca-backup-*.zip"))
+    for got in (
+        client.get("/settings/backup.zip"),
+        client.get(f"/v/{slug(car)}/backup.zip"),
+        client.post(f"/v/{slug(car)}/backup.zip", data={"files": "1"}),
+    ):
+        assert got.status_code == 200 and got.headers["content-type"] == "application/zip" and got.content[:2] == b"PK"
+    assert set(Path(tempfile.gettempdir()).glob("ca-backup-*.zip")) == before  # (the files for the answers are gone when the answers are)
+    with db.tx() as conn:  # the same zip whether it goes into memory or into a file
+        in_memory = vehiclebackup.export(conn, car)
+        with tempfile.TemporaryFile() as fh:
+            assert vehiclebackup.export(conn, car, out=fh) == b""
+            fh.seek(0)
+            names_file = sorted(zipfile.ZipFile(fh).namelist())
+    assert names_file == sorted(zipfile.ZipFile(io.BytesIO(in_memory)).namelist()) and backup.create(out=io.BytesIO()) == b""
+
+
+def test_a_photo_a_video_and_a_pdf_are_stored_in_a_zip_not_packed_again():
+    import zipfile as zf
+
+    assert all(filestore.zip_type(n) == zf.ZIP_STORED for n in ("a.JPG", "b.mp4", "c.pdf", "d.zip", "e.heic"))
+    assert all(filestore.zip_type(n) == zf.ZIP_DEFLATED for n in ("a.txt", "b.csv", "c.log", "d"))
+
+
+def test_a_system_backup_that_a_restore_could_not_read_is_refused_and_a_safety_copy_is_not(client, car, monkeypatch):
+    from carassistant import backup
+
+    monkeypatch.setattr(backup, "MAX_RESTORE_BYTES", 64 * 1024 * 1024 + 4)  # (room for four bytes of files; the picture alone is more)
+    got = client.get("/settings/backup.zip")
+    assert got.status_code == 303 and "err.bk_files_big" in got.headers["location"]
+    with pytest.raises(backup.BackupError):
+        backup.create()
+    assert backup.create(safety=True)[:2] == b"PK"  # (before a restore the copy is always made: the files would be replaced)

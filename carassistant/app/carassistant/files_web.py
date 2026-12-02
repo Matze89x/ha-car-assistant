@@ -91,9 +91,16 @@ async def files_upload(request: Request, vid: int):
         name, segments = (parts[-1], parts[:-1]) if parts else (upload.filename, [])
         try:
             tmp, size, digest = await run_in_threadpool(filestore.receive, vid, upload.file)
-            with db.tx() as conn:
-                target = filestore.ensure_path(conn, vid, folder_id, segments) if segments else folder_id
-                _, final = filestore.place(conn, vid, target, name, tmp, size, digest)
+            try:
+                with db.tx() as conn:
+                    filestore.begin(conn)
+                    target = filestore.ensure_path(conn, vid, folder_id, segments) if segments else folder_id
+                    _, final = filestore.place(conn, vid, target, name, tmp, size, digest)
+            except BaseException:
+                tmp.unlink(
+                    missing_ok=True
+                )  # (a folder too deep, a name that is no name, a database that is busy: the bytes received are not left lying around)
+                raise
             saved.append(final)
         except FileError as error:
             return _fail(request, vid, folder_id, error)
@@ -108,6 +115,7 @@ async def files_new_folder(request: Request, vid: int):
     folder_id = _folder_id(form.get("folder"))
     try:
         with db.tx() as conn:
+            filestore.begin(conn)
             vehicle_or_404(conn, vid)
             made = filestore.create_folder(conn, vid, folder_id, str(form.get("name") or ""))
     except FileError as error:
@@ -123,6 +131,7 @@ async def files_rename(request: Request, vid: int):
     folder_id = _folder_id(form.get("folder"))
     try:
         with db.tx() as conn:
+            filestore.begin(conn)
             vehicle_or_404(conn, vid)
             filestore.rename(conn, vid, str(form.get("sel") or ""), str(form.get("name") or ""))
     except FileError as error:
@@ -137,6 +146,7 @@ async def files_move(request: Request, vid: int):
     target = _folder_id(form.get("to"))
     try:
         with db.tx() as conn:
+            filestore.begin(conn)
             vehicle_or_404(conn, vid)
             filestore.move(conn, vid, [str(s) for s in form.getlist("sel")], target)
     except FileError as error:
@@ -152,6 +162,7 @@ async def files_delete(request: Request, vid: int):
     folder_id = _folder_id(form.get("folder"))
     try:
         with db.tx() as conn:
+            filestore.begin(conn)
             vehicle_or_404(conn, vid)
             gone = filestore.delete(conn, vid, [str(s) for s in form.getlist("sel")])
     except FileError as error:
