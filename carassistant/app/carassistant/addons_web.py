@@ -7,6 +7,7 @@ import time
 
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 from . import (
     addons,
@@ -777,7 +778,7 @@ async def addon_guide_token(request: Request, vid: int, aid: int):
         token = addons.new_token(conn, vid, addon)
     if pluginsvc.service_of(addon):
         pluginsvc.write_token(addon, token)
-        pluginsvc.restart(addon["id"])
+        await run_in_threadpool(pluginsvc.restart, addon["id"])
     return _guide_page(request, vid, aid, 2, token, fresh=True)
 
 
@@ -891,7 +892,7 @@ async def addon_guide_next(request: Request, vid: int, aid: int):
     if made and pluginsvc.service_of(addon):
         pluginsvc.write_token(addon, made)
     if pluginsvc.service_of(addon):
-        pluginsvc.restart(addon["id"])  # settings.json is written again at the start
+        await run_in_threadpool(pluginsvc.restart, addon["id"])  # settings.json is written again at the start
     events.changed()
     return _guide_page(request, vid, aid, 3, made or carried, fresh=bool(made))
 
@@ -1151,7 +1152,7 @@ async def addons_setup(request: Request, vid: int, aid: int):
     if pluginsvc.service_of(addon):
         if token:
             pluginsvc.write_token(addon, token)  # the same token for the car's file and for the service
-        pluginsvc.restart(addon["id"])  # settings.json is written again at the start
+        await run_in_threadpool(pluginsvc.restart, addon["id"])  # settings.json is written again at the start
     events.changed()
     if token:
         return _token_page(request, token, addon["m"]["name"], vid, addon)
@@ -1169,7 +1170,7 @@ async def addons_token(request: Request, vid: int, aid: int):
         token = addons.new_token(conn, vid, addon)
     if pluginsvc.service_of(addon):
         pluginsvc.write_token(addon, token)
-        pluginsvc.restart(addon["id"])  # the service starts again with the new token
+        await run_in_threadpool(pluginsvc.restart, addon["id"])  # the service starts again with the new token
     return _token_page(request, token, addon["m"]["name"], vid, addon)
 
 
@@ -1255,8 +1256,10 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         payload = {"vehicle": vid, "button": bid, "language": config.language()}
         if command:
             payload["command"] = command
-        ok, message = pluginsvc.call(
-            addon["id"], button["action"], payload, vid, str(who["id"]) if who else "ha", timeout=float(button.get("timeout", 10.0))
+        ok, message = await run_in_threadpool(  # (the service may take its time: not on the thread that serves every page)
+            lambda: pluginsvc.call(
+                addon["id"], button["action"], payload, vid, str(who["id"]) if who else "ha", timeout=float(button.get("timeout", 10.0))
+            )
         )
         if not ok and message in ("not running", "no answer"):
             message = "addon.button_down"
@@ -1296,7 +1299,9 @@ async def addons_delete(request: Request, vid: int, aid: int):
         if addon:
             addons.remove(conn, addon)
     if addon and addons.needs_package(addon["m"]):
-        pluginsvc.forget(addon)  # stops the service and deletes its data, environment, files and (when no other car uses it) its code
+        await run_in_threadpool(
+            pluginsvc.forget, addon
+        )  # stops the service and deletes its data, environment, files and (when no other car uses it) its code
     events.changed()
     return go(request, _where(kind, vid), "addon.removed")
 

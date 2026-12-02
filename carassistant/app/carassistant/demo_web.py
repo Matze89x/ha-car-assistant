@@ -8,6 +8,7 @@ Switch the plugin off (*Start / Stop* on its card) and the car stands still.
 from __future__ import annotations
 
 from fastapi import Request
+from starlette.concurrency import run_in_threadpool
 
 from . import addons, db, events, sources, vehiclebackup
 from .connectors_web import _may_manage
@@ -33,6 +34,10 @@ async def vehicle_demo_load(request: Request):
         return go(request, "/vehicles/new", "acct.need_admin")
     form = await form_dict(request)
     kind = form.get("kind") if form.get("kind") in DEMOS else "combustion"
+    return await run_in_threadpool(_load_demo, request, kind)  # (in a thread: the source is read over the network and the car is restored)
+
+
+def _load_demo(request: Request, kind: str):
     pkg = DEMOS[kind]
     with db.tx() as conn:
         if not sources.demo_offered(conn):  # the standard source was removed: no connection, no demo

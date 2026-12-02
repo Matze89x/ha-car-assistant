@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from . import addons, config, db, events, ha, habridge, halive, i18n
 from . import habridge_slots as cat
@@ -38,7 +39,7 @@ async def bridge_save(request: Request, vid: int, aid: int):
     if addon is None:
         return go(request, f"/v/{vid}/plugins", "addon.err_id")
     form = await form_dict(request)
-    states = ha.all_states()
+    states = await run_in_threadpool(ha.all_states)
     with db.tx() as conn:
         errors, taken = habridge.save(conn, addon, form, states)
     t = i18n.translator(config.language())
@@ -69,7 +70,7 @@ async def bridge_preview(request: Request, vid: int, aid: int):
     if addon is None:
         return JSONResponse({"ok": False, "error": "gone"}, status_code=404)
     form = await form_dict(request)
-    states = ha.all_states()
+    states = await run_in_threadpool(ha.all_states)
     t = i18n.translator(config.language())
     rows = habridge.preview(form, addon["m"], states, t)
     with db.tx() as conn:

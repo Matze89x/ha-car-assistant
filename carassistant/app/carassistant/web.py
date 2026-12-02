@@ -3098,13 +3098,19 @@ async def settings_sources_auto(request: Request):
 async def settings_app_update(request: Request):
     """Opt-in: look once a day (or now) at the public release file for a newer Car Assistant."""
     form = await form_dict(request)
-    with db.tx() as conn:
-        if "now" in form:
-            ok = appupdate.check(conn)
-            for kind in sources.KINDS:  # the person pressed the button: the package sources are read as well
-                sources.refresh_all(conn, kind)
+    if "now" in form:
+
+        def check_now() -> bool:  # (in a thread: the release file and the sources are read over the network)
+            with db.tx() as conn:
+                ok = appupdate.check(conn)
+                for kind in sources.KINDS:  # the person pressed the button: the package sources are read as well
+                    sources.refresh_all(conn, kind)
             appupdate.forget()
-            return go(request, "/settings/system#updates", "saved" if ok else "err.update_check")
+            return ok
+
+        ok = await run_in_threadpool(check_now)
+        return go(request, "/settings/system#updates", "saved" if ok else "err.update_check")
+    with db.tx() as conn:
         db.set_setting(conn, appupdate.SETTING, "1" if form.get("check") else None)
     appupdate.forget()
     if form.get("ajax"):
@@ -3375,14 +3381,21 @@ async def settings_notifications_test(request: Request):
     """A test message to the person's own devices."""
     t = i18n.translator(config.language())
     back = "/settings/user#notifications"
-    with db.tx() as conn:
-        me = auth_web._acting_user(request, conn)
-        if me is None:
-            return go(request, back, "err.required")
-        service = notify.prefs(conn, me["id"])["service"]
-        if (not notify.push_mode() and not service) or (notify.push_mode() and not push.devices(conn, me["id"])):
-            return go(request, back, "err.required")
-        ok, _error = notify._deliver(conn, me["id"], service, "Car Assistant", t("notify.test"), "")
+
+    def send() -> bool | None:  # (in a thread: the message goes out over the network)
+        with db.tx() as conn:
+            me = auth_web._acting_user(request, conn)
+            if me is None:
+                return None
+            service = notify.prefs(conn, me["id"])["service"]
+            if (not notify.push_mode() and not service) or (notify.push_mode() and not push.devices(conn, me["id"])):
+                return None
+            ok, _error = notify._deliver(conn, me["id"], service, "Car Assistant", t("notify.test"), "")
+            return bool(ok)
+
+    ok = await run_in_threadpool(send)
+    if ok is None:
+        return go(request, back, "err.required")
     return go(request, back, "notify_ok" if ok else "notify_fail")
 
 

@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 from fastapi import Request
 from fastapi.responses import Response
+from starlette.concurrency import run_in_threadpool
 
 from . import addons, assets, auth_web, config, connectors, db, events, i18n, oauth, pluginsvc
 from .connectors_web import _may_manage
@@ -324,7 +325,7 @@ async def flow_post(request: Request, vid: int, aid: int):
             token = addons.new_token(conn, vid, addon)
         if pluginsvc.service_of(addon):
             pluginsvc.write_token(addon, token)
-            pluginsvc.restart(addon["id"])
+            await run_in_threadpool(pluginsvc.restart, addon["id"])
         return page(request, vid, aid, step, token, fresh=True)
 
     if cur["type"] in ("form", "check", "download") and do in ("next", "check", "make"):
@@ -408,7 +409,7 @@ async def flow_post(request: Request, vid: int, aid: int):
         if refused:
             return page(request, vid, aid, step, carried, shown=form, result={"ok": False, "message": refused[:200]}, status=422)
         if keys and pluginsvc.service_of(addon):
-            pluginsvc.restart(addon["id"])  # settings.json is written again at the start
+            await run_in_threadpool(pluginsvc.restart, addon["id"])  # settings.json is written again at the start
         events.changed()
         if cur["type"] == "download":
             ctype = (headers.get("content-type") or "").split(";")[0].strip().lower()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import Request
+from starlette.concurrency import run_in_threadpool
 
 from . import db, sources
 from .connectors_web import _may_manage
@@ -66,11 +67,15 @@ async def sources_add(request: Request):
     form, kind, vid = await _form(request)
     if not _may_manage(request):
         return _reply(request, kind, vid, "acct.need_admin")
-    try:
+
+    def work() -> str | None:  # (in a thread: the source is read over the network)
         with db.tx() as conn:
             new_id = sources.add(conn, form.get("name", ""), form.get("url", ""), form.get("token", ""), kind)
         with db.tx() as conn:
-            error = sources.refresh(conn, new_id)  # a new source is read once so its packages show up right away
+            return sources.refresh(conn, new_id)  # a new source is read once so its packages show up right away
+
+    try:
+        error = await run_in_threadpool(work)
     except sources.SourceError as exc:
         return _reply(request, kind, vid, str(exc))
     return _reply(request, kind, vid, error or "src_added")
@@ -82,13 +87,19 @@ async def sources_refresh_all(request: Request):
     back = form.get("back", "")
     if not _may_manage(request):
         return _reply(request, kind, vid, "acct.need_admin", back)
-    with db.tx() as conn:
-        failed = sources.refresh_all(conn, kind)
+
+    def work() -> tuple[bool, bool]:  # (in a thread: every source is read over the network)
+        with db.tx() as conn:
+            failed = sources.refresh_all(conn, kind)
+        if failed or not (back == "manage" and vid):
+            return bool(failed), False
+        with db.tx() as conn:
+            return False, bool(sources.updates_for(conn, int(vid), kind))
+
+    failed, found = await run_in_threadpool(work)
     if failed:
         return _reply(request, kind, vid, "err.src_some", back)
     if back == "manage" and vid:  # "Check for updates": say what was found
-        with db.tx() as conn:
-            found = sources.updates_for(conn, int(vid), kind)
         return _reply(request, kind, vid, "src_updates_found" if found else "src_up_to_date", back)
     return _reply(request, kind, vid, "src_refreshed", back)
 
@@ -108,8 +119,12 @@ async def sources_refresh(request: Request, source_id: int):
     _, kind, vid = await _form(request)
     if not _may_manage(request):
         return _reply(request, kind, vid, "acct.need_admin")
-    with db.tx() as conn:
-        error = sources.refresh(conn, source_id)
+
+    def work() -> str | None:  # (in a thread: the source is read over the network)
+        with db.tx() as conn:
+            return sources.refresh(conn, source_id)
+
+    error = await run_in_threadpool(work)
     return _reply(request, kind, vid, error or "src_refreshed")
 
 

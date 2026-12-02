@@ -5,6 +5,7 @@ are the system's, not the car's)."""
 from __future__ import annotations
 
 from fastapi import Request
+from starlette.concurrency import run_in_threadpool
 
 from . import db, ha, wallbox_control
 from .connectors_web import _may_manage
@@ -17,10 +18,13 @@ async def wallbox_command(request: Request, vid: int, action: str):
     if not _may_manage(request):
         return go(request, back, "acct.need_admin")
     form = await form_dict(request)
-    with db.tx() as conn:
-        vehicle_or_404(conn, vid)
-        try:
-            message = wallbox_control.do(conn, vid, action, form, ha.all_states())
-        except wallbox_control.ControlError as exc:
-            message = str(exc)
-    return go(request, back, message)
+
+    def work() -> str:  # (in a thread: Home Assistant is asked, and may be slow)
+        with db.tx() as conn:
+            vehicle_or_404(conn, vid)
+            try:
+                return wallbox_control.do(conn, vid, action, form, ha.all_states())
+            except wallbox_control.ControlError as exc:
+                return str(exc)
+
+    return go(request, back, await run_in_threadpool(work))
