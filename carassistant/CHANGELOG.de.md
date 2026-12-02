@@ -4,6 +4,10 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.7.7 Beta
+- Fix: **ein großes Bild des Autos wird verkleinert, bevor es gesendet wird** – ein Bild von 15 MB oder mehr braucht beim Hochladen nicht mehr Minuten: der Browser verkleinert es zuerst auf 1920 px an der längsten Seite (ein PNG bleibt ein PNG, Transparenz bleibt erhalten), und der Server tut dasselbe, wenn der Browser es nicht konnte; ein PNG bis 40 MB wird jetzt angenommen (vorher: 10 MB).
+- Fix: **Fotos von Belegen, Kilometerständen und Fahrzeugscheinen werden vor dem Lesen verkleinert** – ein Bild über 12 MB wurde vom Server abgelehnt, weil die Verkleinerung im Browser nie lief; jetzt läuft sie, und der Text wird so gut gelesen wie vorher.
+
 ## 0.7.6 Beta
 - Fix: **das Zeichen zum Wechseln des Autos ist auf jeder Seite wieder da** – im Browser, in Home Assistant und in einer installierten App für alle Autos; nur die App für ein Auto (gestartet bei `/app/<Auto>`) blendet es aus. Die Auto-Karte unter Weiteres bricht *Fahrzeugpass* nicht mehr in zwei Zeilen um.
 - Neu: **Coding – Log eines Diagnoseprogramms importieren** – lege einen Scan oder ein Änderungsprotokoll in ein Fenster; Car Assistant erkennt selbst, was es ist, zeigt, was es gefunden hat, und schreibt es – Steuergeräte, Untergeräte, Auslesungen und Verlauf – erst nach einer Prüfung in einem Lauf (ganz oder gar nicht). Ein Log, das es noch nicht kennt, kommt mit einer vorbereiteten Notiz für das Projekt. Mehr an jedem Steuergerät: Seriennummer, Datensatz, Betriebsnummer, Gelesen am; neue Seiten *Untergeräte* und *Auslesungen* (Paket *Coding* 7, angeboten von der Standard-Quelle).

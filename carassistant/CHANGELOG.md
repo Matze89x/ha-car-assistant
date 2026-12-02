@@ -4,6 +4,10 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.7.7 Beta
+- Fix: **a big picture of the car is scaled down before it is sent** - a picture of 15 MB or more no longer takes minutes to upload: the browser first scales it to 1920 px on the longest side (a PNG stays a PNG, transparency is kept), and the server does the same when the browser could not; a PNG up to 40 MB is accepted now (before: 10 MB).
+- Fix: **photos of a receipt, an odometer or a registration certificate are scaled down before they are read** - a picture over 12 MB was refused by the server because the scaling in the browser never ran; now it does, and the text is read as well as before.
+
 ## 0.7.6 Beta
 - Fix: **the sign to change the car is back on every page** - in the browser, in Home Assistant and in an installed app of all cars; only the app of one car (started at `/app/<car>`) hides it. The car card in More no longer breaks *Vehicle passport* into two lines.
 - New: **Coding - import a log of a diagnostic program** - put a scan or a change log into one window; Car Assistant sees by itself what it is, shows what it found and writes it - control units, sub-units, readings and history - only after a check, in one run (all or nothing). A log it does not know yet comes with a prepared note for the project. More on every control unit: serial number, data set, shop code, read on; new pages *Sub-units* and *Readings* (package *Coding* 7, offered by the standard source).
