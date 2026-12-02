@@ -297,12 +297,83 @@ def test_big_jpeg_is_scaled_down_upright_and_without_metadata(client, monkeypatc
     assert turned.size == (200, 300)  # turned upright (camera orientation applied)
 
 
-def test_png_is_never_touched(client):
+def _cutout(size, mode="RGBA", compress_level=6):
+    """A made-up cut-out: a picture with fine detail inside an ellipse, transparent around it."""
+    from PIL import ImageDraw
+
+    image = Image.merge(
+        "RGB", [Image.effect_noise(size, 30) for _ in range(3)]
+    )  # fine detail: a real photo does not pack to nothing either
+    mask = Image.new("L", size, 0)
+    ImageDraw.Draw(mask).ellipse((size[0] // 8, size[1] // 4, size[0] * 7 // 8, size[1] * 3 // 4), fill=255)
+    image.putalpha(mask)
+    if mode == "P":
+        image = image.convert("RGBA").quantize(64, method=Image.Quantize.FASTOCTREE)
+    buf = io.BytesIO()
+    image.save(buf, "PNG", compress_level=compress_level)
+    return buf.getvalue()
+
+
+def test_a_small_png_is_not_touched(client):
     vid = _vehicle(client)
-    big = io.BytesIO()
-    Image.new("RGBA", (3000, 2000), (0, 0, 0, 0)).save(big, "PNG")
-    client.post(f"/v/{vid}/media", files={"file": ("cut.png", big.getvalue(), "image/png")})
-    assert client.get(f"/v/{vid}/photo").content == big.getvalue()
+    small = _cutout((700, 450))  # below the longest side and below 2 MB
+    assert len(small) < media.SHRINK_FROM
+    client.post(f"/v/{vid}/media", files={"file": ("cut.png", small, "image/png")})
+    assert client.get(f"/v/{vid}/photo").content == small
+
+
+def test_a_big_png_cutout_is_scaled_down_and_keeps_its_transparency(client):
+    vid = _vehicle(client)
+    big = _cutout((3000, 2000))
+    client.post(f"/v/{vid}/media", files={"file": ("cut.png", big, "image/png")})
+    body = client.get(f"/v/{vid}/photo").content
+    stored = Image.open(io.BytesIO(body))
+    assert (
+        stored.format == "PNG" and stored.mode == "RGBA" and stored.size == (1920, 1280)
+    )  # still a PNG: the page puts the glow under a PNG
+    assert stored.getpixel((5, 5))[3] == 0 and stored.getpixel((960, 640))[3] == 255  # the transparent corner and the opaque middle
+    assert len(body) < len(big)
+    with db.tx() as conn:
+        assert conn.execute("SELECT mime FROM vehicle_media").fetchone()[0] == "image/png"
+
+
+def test_a_palette_png_is_scaled_without_losing_its_transparency(client):
+    vid = _vehicle(client)
+    client.post(f"/v/{vid}/media", files={"file": ("cut.png", _cutout((3000, 2000), mode="P"), "image/png")})
+    stored = Image.open(io.BytesIO(client.get(f"/v/{vid}/photo").content))
+    assert stored.size == (1920, 1280) and stored.mode == "RGBA" and stored.getpixel((5, 5))[3] == 0
+
+
+def test_a_png_from_2_mb_on_is_saved_again_smaller(client, monkeypatch):
+    monkeypatch.setattr(media, "SHRINK_FROM", 1)  # treat this small test picture as a big one
+    vid = _vehicle(client)
+    loose = _cutout((800, 600), compress_level=0)  # a PNG that was not compressed (some programs save them like that)
+    client.post(f"/v/{vid}/media", files={"file": ("cut.png", loose, "image/png")})
+    body = client.get(f"/v/{vid}/photo").content
+    assert len(body) < len(loose) and Image.open(io.BytesIO(body)).size == (800, 600)  # not scaled: the same picture, packed better
+    assert list(Image.open(io.BytesIO(body)).getdata()) == list(Image.open(io.BytesIO(loose)).getdata())  # nothing lost
+    tight = body
+    client.post(f"/v/{vid}/media", files={"file": ("again.png", tight, "image/png")})
+    with db.tx() as conn:
+        newest = conn.execute("SELECT file FROM vehicle_media ORDER BY id DESC LIMIT 1").fetchone()[0]
+    assert (media.folder(vid) / newest).read_bytes() == tight  # already packed as well as it goes: kept as uploaded
+
+
+def test_a_png_that_stays_too_big_is_refused(client, monkeypatch):
+    vid = _vehicle(client)
+    monkeypatch.setattr(media, "MAX_PHOTO", 100)  # even the scaled picture is more than this
+    r = client.post(f"/v/{vid}/media", files={"file": ("cut.png", _cutout((3000, 2000)), "image/png")})
+    assert "err.file_big" in r.headers["location"]
+    assert not list(media.folder(vid).iterdir())  # nothing is left behind
+
+
+def test_a_picture_with_too_many_pixels_is_refused(client, monkeypatch):
+    vid = _vehicle(client)
+    monkeypatch.setattr(media, "MAX_PIXELS", 1000)
+    monkeypatch.setattr(media, "SHRINK_FROM", 1)
+    r = client.post(f"/v/{vid}/media", files={"file": ("cut.png", _cutout((100, 100)), "image/png")})
+    assert "err.file_big" in r.headers["location"]
+    assert not list(media.folder(vid).iterdir())
 
 
 def test_a_photo_above_the_stored_limit_is_shrunk_not_refused(client, monkeypatch):

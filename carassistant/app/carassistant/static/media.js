@@ -2,7 +2,7 @@
 // Home: the car's video plays ONCE and then stands still on its last frame (it is copied into a canvas, so leaving and coming back never
 // shows the start again); tapping it plays it again. It starts when the picture is really visible, pauses when it is not, and falls back to the
 // photo when it cannot play (power saving, errors, "reduce motion").
-// Library page: thumbnails of videos load their first frame only when they are scrolled into view; a chosen file uploads at once.
+// Library page: thumbnails of videos load their first frame only when they are scrolled into view; a chosen file uploads at once (a big picture is scaled down first).
 (function () {
   // ---- what Home shows and the car's photo: every choice is saved at once (no Save button)
   var choose = document.getElementById("mediasel");
@@ -33,11 +33,48 @@
       setTimeout(end, 4000); vid.src = url;
     } catch (e) { end(); }
   }
+  // A chosen picture is scaled down in the browser before it is sent: a big one (a cut-out of 4000 px is 10 MB and more) would take long to upload, and the
+  // app shows a car about 500 px wide at most (MAX_SIDE = 1920 in media.py, which scales again when this does not run). The picture keeps its type - a PNG stays a PNG with its
+  // transparency, the page puts the glow under a PNG - and what is sent is the new one only when it is really smaller; any failure sends the original.
+  var MAX_SIDE = 1920, SHRINK_FROM = 2 * 1024 * 1024;
+  function shrinkPhoto(file, el, done) {
+    var type = file.type;
+    if (!/^image\/(png|jpeg|webp)$/.test(type) || !window.DataTransfer || !window.File) { done(); return; }
+    var img = new Image(), finished = false;
+    function end() { if (finished) { return; } finished = true; done(); }
+    img.onload = function () {
+      try {
+        var w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, MAX_SIDE / Math.max(w, h));
+        if (!w || !h || (k === 1 && file.size < SHRINK_FROM)) { end(); return; }  // small already: as it is
+        var c = document.createElement("canvas"), x;
+        c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+        x = c.getContext("2d"); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+        x.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) {
+          try {
+            if (b && b.type === type && b.size < file.size) {  // a browser that cannot write this type gives another one: then the original goes
+              var dt = new DataTransfer(); dt.items.add(new File([b], file.name, { type: type })); el.files = dt.files;
+            }
+          } catch (e) { /* the original goes */ }
+          end();
+        }, type, 0.9);
+      } catch (e) { end(); }
+    };
+    img.onerror = end;  // a format the browser cannot draw: as it is
+    // The picture is read as a data address, not as a blob address: the page's rules (img-src 'self' data:) do not let it draw a blob. An <img> also turns a
+    // camera photo upright by itself (its orientation), which the canvas then copies.
+    try {
+      var rd = new FileReader(); rd.onload = function () { img.src = String(rd.result); }; rd.onerror = end; rd.readAsDataURL(file);
+      setTimeout(end, 20000);
+    } catch (e) { end(); }
+  }
   Array.prototype.forEach.call(document.querySelectorAll("[data-autosubmit]"), function (el) {
     el.addEventListener("change", function () {
       var go = function () { if (el.form) { el.form.submit(); } else { el.submit(); } };
       var f = el.files && el.files[0], slot = el.form && el.form.querySelector(".poster-slot");
-      if (el.hasAttribute("data-poster") && f && slot && /^video\//.test(f.type)) { takePoster(f, slot, go); } else { go(); }
+      if (el.hasAttribute("data-poster") && f && slot && /^video\//.test(f.type)) { takePoster(f, slot, go); }
+      else if (el.hasAttribute("data-shrink") && f) { shrinkPhoto(f, el, go); }
+      else { go(); }
     });
   });
   var thumbs = document.querySelectorAll(".media-pick video[data-src]");

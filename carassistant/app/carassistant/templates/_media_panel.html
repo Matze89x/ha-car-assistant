@@ -3,7 +3,7 @@
   <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/media" class="media-add">
     <input type="hidden" name="back" value="{{ media_back }}">
     <label class="photo-drop">{{ icon('camera', 22) }}<span>{{ _('media.add') }}</span>
-      <input type="file" name="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" required data-autosubmit data-poster></label>
+      <input type="file" name="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" required data-autosubmit data-poster data-shrink></label>
     <input type="file" name="poster" class="poster-slot" hidden tabindex="-1" aria-hidden="true">
   </form>
 </section>

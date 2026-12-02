@@ -15,10 +15,13 @@ from . import config
 
 KEEP = 10
 MAX_PHOTO = 10 * 1024 * 1024  # what is stored
-MAX_PHOTO_UPLOAD = 40 * 1024 * 1024  # what may be uploaded: a big photo is shrunk, not refused
-SHRINK_FROM = 2 * 1024 * 1024  # photos from this size on are shrunk (not PNG, never videos)
+MAX_PHOTO_UPLOAD = 40 * 1024 * 1024  # what may be uploaded: a big picture is shrunk, not refused
+SHRINK_FROM = 2 * 1024 * 1024  # photos from this size on are shrunk (never videos); a PNG also when its longest side is above MAX_SIDE
 MAX_VIDEO = 40 * 1024 * 1024
-MAX_SIDE = 1920  # longest side of a stored JPEG / WebP photo; PNG (cut-outs with transparency) is never touched
+MAX_SIDE = 1920  # longest side of a stored picture: the app shows a car about 500 px wide at most (1000-1500 px on a 2x / 3x phone); static/media.js scales to the same size before sending
+MAX_PIXELS = (
+    64_000_000  # a PNG / WebP with more pixels than this is refused whatever its file size (decoding it would take too much memory)
+)
 KINDS = ("adapt", "black", "alpha")  # how a video's own background blends into the page
 CHUNK = 1024 * 1024
 PHOTO_EXT = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
@@ -151,28 +154,47 @@ def _check_photo(path: Path) -> None:
 
 
 def _shrink(path: Path, ext: str) -> int:
-    """Photos from ``SHRINK_FROM`` (2 MB) on: turn upright (camera orientation), scale down to ``MAX_SIDE`` and drop the metadata (GPS position,
-    camera); the quality is lowered step by step until the result fits ``MAX_PHOTO``. Smaller photos, every PNG (cut-outs with transparency)
-    and all videos are kept exactly as they were uploaded. Returns the final size in bytes."""
+    """Scale a big picture down to ``MAX_SIDE`` and drop its metadata (GPS position, camera); returns the final size in bytes.
+
+    JPEG and WebP from ``SHRINK_FROM`` (2 MB) on: turned upright (camera orientation), scaled, the quality lowered step by step until the result fits
+    ``MAX_PHOTO``. A PNG (a cut-out with transparency) stays a PNG - lossless, the transparency kept - and is scaled when its longest side is above
+    ``MAX_SIDE`` (or saved again, smaller, when it is 2 MB or more); a PNG that is already small is not touched. Videos are kept exactly as they were
+    uploaded."""
     from PIL import Image, ImageOps
 
     original = path.stat().st_size
-    if ext == "png" or original < SHRINK_FROM:
-        return original
+    out = path.with_suffix(".shrunk")
     with Image.open(path) as image:
+        if original < SHRINK_FROM and (ext != "png" or max(image.size) <= MAX_SIDE):
+            return original  # small: exactly as uploaded
+        if ext != "jpg" and image.width * image.height > MAX_PIXELS:
+            raise MediaError("err.file_big")
         if ext == "jpg":
             image.draft("RGB", (MAX_SIDE * 2, MAX_SIDE * 2))  # the decoder reads a smaller version: little memory even for a 100 MP photo
         upright = ImageOps.exif_transpose(image)
         upright.load()
-        if max(upright.size) > MAX_SIDE:
+        scaled = max(upright.size) > MAX_SIDE
+        if ext == "png" and upright.mode not in (
+            "RGB",
+            "RGBA",
+            "L",
+            "LA",
+        ):  # a palette picture is not scaled well: a plain one, its transparency kept
+            upright = upright.convert("RGBA" if "transparency" in upright.info else "RGB")
+        if scaled:
             upright.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
-        if ext == "jpg":
-            upright = upright.convert("RGB")
-        out = path.with_suffix(".shrunk")
-        for quality in (88, 80, 70, 60, 50):
-            upright.save(out, "JPEG" if ext == "jpg" else "WEBP", quality=quality, **({"optimize": True} if ext == "jpg" else {}))
-            if out.stat().st_size <= MAX_PHOTO:
-                break
+        if ext == "png":
+            upright.save(out, "PNG", optimize=True)
+        else:
+            if ext == "jpg":
+                upright = upright.convert("RGB")
+            for quality in (88, 80, 70, 60, 50):
+                upright.save(out, "JPEG" if ext == "jpg" else "WEBP", quality=quality, **({"optimize": True} if ext == "jpg" else {}))
+                if out.stat().st_size <= MAX_PHOTO:
+                    break
+    if ext == "png" and not scaled and out.stat().st_size >= original and original <= MAX_PHOTO:
+        out.unlink(missing_ok=True)  # saved again but no smaller: the upload stays as it is
+        return original
     if out.stat().st_size > MAX_PHOTO:
         out.unlink(missing_ok=True)
         raise MediaError("err.file_big")
@@ -196,9 +218,7 @@ async def store(conn: sqlite3.Connection, vid: int, upload, select: bool = True)
                     if found is None:
                         raise MediaError("err.file_type")
                 total += len(chunk)
-                if total > (
-                    MAX_PHOTO_UPLOAD if found[0] == "photo" and found[1] != "png" else MAX_PHOTO if found[1] == "png" else MAX_VIDEO
-                ):
+                if total > (MAX_PHOTO_UPLOAD if found[0] == "photo" else MAX_VIDEO):
                     raise MediaError("err.file_big")
                 fh.write(chunk)
         if found is None or total < 16:
