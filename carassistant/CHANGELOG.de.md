@@ -4,6 +4,11 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.7.6 Beta
+- Fix: **das Zeichen zum Wechseln des Autos ist auf jeder Seite wieder da** – im Browser, in Home Assistant und in einer installierten App für alle Autos; nur die App für ein Auto (gestartet bei `/app/<Auto>`) blendet es aus. Die Auto-Karte unter Weiteres bricht *Fahrzeugpass* nicht mehr in zwei Zeilen um.
+- Neu: **Coding – Log eines Diagnoseprogramms importieren** – lege einen Scan oder ein Änderungsprotokoll in ein Fenster; Car Assistant erkennt selbst, was es ist, zeigt, was es gefunden hat, und schreibt es – Steuergeräte, Untergeräte, Auslesungen und Verlauf – erst nach einer Prüfung in einem Lauf (ganz oder gar nicht). Ein Log, das es noch nicht kennt, kommt mit einer vorbereiteten Notiz für das Projekt. Mehr an jedem Steuergerät: Seriennummer, Datensatz, Betriebsnummer, Gelesen am; neue Seiten *Untergeräte* und *Auslesungen* (Paket *Coding* 7, angeboten von der Standard-Quelle).
+- Verbesserung: **aufgeräumtere Formulare auf den Seiten der Integrationen** – Felder lassen sich gruppieren (`group`, `group_icon` in der `plugin.json`); jede Gruppe ist ein kleines Fenster, nie mehr als zwei Spalten breit (auf einem kleinen Handy eine). Die Suchfelder auf den Coding-Seiten sind weg.
+
 ## 0.7.5 Beta
 - Fix: **die Listen auf dem Dashboard (Fahrzeugmeldungen, fällige Arbeiten) auf dem Handy** – ein Status-Chip neben einer Zeile quetscht ihren Text nicht mehr zusammen, sodass Wörter auseinanderbrachen; in einer schmalen Kachel rutscht der Chip unter den Text. Titel von Widgets trennen an Silben statt mitten im Wort.
 - Fix: **die Geräte der Benachrichtigungen** (Einstellungen → Benutzer) – die Liste nennt, wessen Gerät es ist (*iPhone Anna*): ein Browser kennt den Namen seines Geräts nicht, deshalb steht der Name der Person dabei.

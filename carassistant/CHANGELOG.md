@@ -4,6 +4,11 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.7.6 Beta
+- Fix: **the sign to change the car is back on every page** - in the browser, in Home Assistant and in an installed app of all cars; only the app of one car (started at `/app/<car>`) hides it. The car card in More no longer breaks *Vehicle passport* into two lines.
+- New: **Coding - import a log of a diagnostic program** - put a scan or a change log into one window; Car Assistant sees by itself what it is, shows what it found and writes it - control units, sub-units, readings and history - only after a check, in one run (all or nothing). A log it does not know yet comes with a prepared note for the project. More on every control unit: serial number, data set, shop code, read on; new pages *Sub-units* and *Readings* (package *Coding* 7, offered by the standard source).
+- Improvement: **tidier forms on the pages of integrations** - fields can be grouped (`group`, `group_icon` in the `plugin.json`); every group is a small window, never more than two columns wide (one on a small phone). The search boxes on the Coding pages are gone.
+
 ## 0.7.5 Beta
 - Fix: **the lists on the dashboard (messages of the car, due jobs) on a phone** - a status chip beside a row no longer squeezes its text so that words broke apart; the chip moves under the text when the tile is narrow. Widget titles break at syllables instead of in the middle of a word.
 - Fix: **the devices of the notifications** (Settings -> User) - the list says whose device it is (*iPhone Anna*): a browser cannot tell the name its device carries, so the name of the person is added.
