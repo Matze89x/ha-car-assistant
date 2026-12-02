@@ -4,6 +4,10 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.7.5 Beta
+- Fix: **the lists on the dashboard (messages of the car, due jobs) on a phone** - a status chip beside a row no longer squeezes its text so that words broke apart; the chip moves under the text when the tile is narrow. Widget titles break at syllables instead of in the middle of a word.
+- Fix: **the devices of the notifications** (Settings -> User) - the list says whose device it is (*iPhone Anna*): a browser cannot tell the name its device carries, so the name of the person is added.
+
 ## 0.7.4 Beta
 - Fix: **Files on a narrow phone screen** - the buttons of the header stay on one line (a folder is dropped onto the page; the extra button for choosing one is gone).
 - Improvement: **uploads are more robust** - several files at once, also with the same name, all arrive (the second one becomes *name (2)*); a file that is refused after it came in, or an upload that is cut off, leaves nothing behind.

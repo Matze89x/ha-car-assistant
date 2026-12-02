@@ -4,6 +4,10 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.7.5 Beta
+- Fix: **die Listen auf dem Dashboard (Fahrzeugmeldungen, fällige Arbeiten) auf dem Handy** – ein Status-Chip neben einer Zeile quetscht ihren Text nicht mehr zusammen, sodass Wörter auseinanderbrachen; in einer schmalen Kachel rutscht der Chip unter den Text. Titel von Widgets trennen an Silben statt mitten im Wort.
+- Fix: **die Geräte der Benachrichtigungen** (Einstellungen → Benutzer) – die Liste nennt, wessen Gerät es ist (*iPhone Anna*): ein Browser kennt den Namen seines Geräts nicht, deshalb steht der Name der Person dabei.
+
 ## 0.7.4 Beta
 - Fix: **Dateien auf einem schmalen Handy-Bildschirm** – die Knöpfe der Kopfzeile bleiben in einer Zeile (ein Ordner wird auf die Seite gezogen; der zusätzliche Knopf zum Auswählen ist weg).
 - Verbesserung: **Uploads sind robuster** – mehrere Dateien auf einmal, auch mit gleichem Namen, kommen alle an (die zweite heißt dann *Name (2)*); eine Datei, die nach dem Empfang abgelehnt wird, oder ein abgebrochener Upload hinterlässt nichts.
