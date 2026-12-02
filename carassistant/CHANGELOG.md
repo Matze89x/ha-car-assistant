@@ -4,6 +4,13 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.7.4 Beta
+- Fix: **Files on a narrow phone screen** - the buttons of the header stay on one line (a folder is dropped onto the page; the extra button for choosing one is gone).
+- Improvement: **uploads are more robust** - several files at once, also with the same name, all arrive (the second one becomes *name (2)*); a file that is refused after it came in, or an upload that is cut off, leaves nothing behind.
+- Improvement: **faster lists of pictures** - the small pictures of the Files are made from a fraction of the photo and kept by the browser; a picture that cannot be read is not tried again and again.
+- Improvement: **backups with many files** are built on the disk piece by piece and sent from there, so the app stays light while a big backup is made or restored; a system backup that a restore could not read any more is refused with a hint.
+- Improvement: **smoother pages** - restoring a backup, importing a manual, reading the sources, looking for an update, the test message, a button of a plugin and the Home Assistant buttons no longer hold up the other pages while they work; styles, scripts, designs and fonts are kept by the browser until they change, and downloads that are packed already are not packed twice.
+
 ## 0.7.3 Beta
 - **Files: one folder for everything of your car.** Papers, photos, texts, the logs of a diagnostic tool: put anything in folders of your own, from a computer or a phone, and open it right in the app. The old page Documents moved into it.
 - New: **Files** - a tab of the *Documents* entry, next to the manual. Any kind of file in folders you make yourself: upload (also several at once, also whole folders dragged onto the page), rename, move (also by dragging), delete, download one file or a folder, or tick rows and download them as a **zip** (made while it is sent, so even gigabytes work). Always sorted by name, folders first. Files belong to the car: everyone who may open the car sees the same files.

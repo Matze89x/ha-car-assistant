@@ -4,6 +4,13 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.7.4 Beta
+- Fix: **Dateien auf einem schmalen Handy-Bildschirm** – die Knöpfe der Kopfzeile bleiben in einer Zeile (ein Ordner wird auf die Seite gezogen; der zusätzliche Knopf zum Auswählen ist weg).
+- Verbesserung: **Uploads sind robuster** – mehrere Dateien auf einmal, auch mit gleichem Namen, kommen alle an (die zweite heißt dann *Name (2)*); eine Datei, die nach dem Empfang abgelehnt wird, oder ein abgebrochener Upload hinterlässt nichts.
+- Verbesserung: **schnellere Bilderlisten** – die kleinen Bilder der Dateien entstehen aus einem Bruchteil des Fotos und bleiben im Browser; ein Bild, das sich nicht lesen lässt, wird nicht immer wieder versucht.
+- Verbesserung: **Sicherungen mit vielen Dateien** werden Stück für Stück auf der Platte gebaut und von dort gesendet, die App bleibt also schlank, während eine große Sicherung entsteht oder eingespielt wird; eine Systemsicherung, die ein Einspielen nicht mehr lesen könnte, wird mit einem Hinweis abgelehnt.
+- Verbesserung: **flüssigere Seiten** – Sicherung einspielen, ein Handbuch importieren, die Quellen lesen, nach einem Update suchen, die Testnachricht, ein Knopf eines Plugins und die Home-Assistant-Knöpfe halten die anderen Seiten nicht mehr auf, solange sie arbeiten; Stile, Skripte, Designs und Schriften bleiben im Browser, bis sie sich ändern, und schon gepackte Downloads werden nicht noch einmal gepackt.
+
 ## 0.7.3 Beta
 - **Dateien: ein Ordner für alles deines Autos.** Papiere, Fotos, Texte, die Logs eines Diagnosegeräts: leg alles in eigene Ordner, vom Computer oder vom Handy, und öffne es gleich in der App. Die alte Seite Dokumente ist darin aufgegangen.
 - Neu: **Dateien** – ein Reiter des Eintrags *Dokumente*, neben dem Handbuch. Jede Art von Datei in Ordnern, die du selbst anlegst: hochladen (auch mehrere auf einmal, auch ganze Ordner, die du auf die Seite ziehst), umbenennen, verschieben (auch per Ziehen), löschen, eine Datei oder einen Ordner herunterladen oder Zeilen anhaken und als **Zip** laden (es entsteht beim Senden, auch Gigabytes gehen). Immer nach Name sortiert, Ordner zuerst. Dateien gehören zum Auto: alle, die das Auto öffnen dürfen, sehen dieselben Dateien.
