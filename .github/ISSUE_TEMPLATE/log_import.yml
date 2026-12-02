@@ -1,0 +1,41 @@
+name: Log for the import / Log für den Import
+description: The Import window did not know a log - help the project to learn it / Das Import-Fenster kannte ein Log nicht - hilf dem Projekt, es zu lernen
+title: "Import: a log the app does not know"
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The Import window of Car Assistant prepared this note. Please read every field before you send it - **nothing private belongs here** (no vehicle number, no licence plate, no names, no addresses).
+        Das Import-Fenster von Car Assistant hat diese Notiz vorbereitet. Lies bitte jedes Feld, bevor du sie sendest - **nichts Privates gehört hierher** (keine Fahrgestellnummer, kein Kennzeichen, keine Namen, keine Adressen).
+  - type: input
+    id: version
+    attributes:
+      label: Version (Settings -> About / Einstellungen -> Über)
+    validations:
+      required: true
+  - type: input
+    id: program
+    attributes:
+      label: Program that wrote the log (name, version) / Programm, das das Log geschrieben hat (Name, Version)
+      description: And the make of the car, if you like - not the licence plate, not the vehicle number. / Und die Automarke, wenn du magst - nicht das Kennzeichen, nicht die Fahrgestellnummer.
+    validations:
+      required: true
+  - type: textarea
+    id: excerpt
+    attributes:
+      label: The first lines of the log (numbers and names blanked by the app) / Die ersten Zeilen des Logs (Zahlen und Namen von der App geschwärzt)
+      description: Check that nothing private is left, change what is. / Prüfe, dass nichts Privates übrig ist, ändere, was es ist.
+      render: text
+  - type: textarea
+    id: file
+    attributes:
+      label: The whole file (optional) / Die ganze Datei (optional)
+      description: Drag the file into this box only after you removed everything private from it. A text file can be renamed to .txt first. / Ziehe die Datei erst in dieses Feld, nachdem du alles Private daraus entfernt hast. Eine Textdatei kannst du vorher in .txt umbenennen.
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Nothing private / Nichts Privates
+      options:
+        - label: I checked that no vehicle number, licence plate, name or address is in it. / Ich habe geprüft, dass keine Fahrgestellnummer, kein Kennzeichen, kein Name und keine Adresse darin steht.
+          required: true

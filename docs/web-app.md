@@ -83,6 +83,7 @@ With a VPN ([WireGuard](https://www.wireguard.com/), [Tailscale](https://tailsca
 ### Step 5 - use it
 
 - *Settings → User → Web app for one car* shows a link for each car: `https://car.example.com/app/<car>`. Open it in Safari on the phone, then *Share → Add to Home Screen*. Use exactly this link.
+- Only the app started from the home screen is the app of **one** car: it shows that car and has no *Change vehicle* sign. In a browser tab and in Home Assistant the sign is always there - also on a device where you once opened the link in a tab. *Settings → User* has *Show all cars* to take the one-car setting off the device.
 - A link to a page, for example the fuel page: `https://car.example.com/v/<car>/e/fuel`.
 - Notifications: *Settings → User → Notifications* → *Enable on this device* (on an iPhone the app must be on the home screen first).
 

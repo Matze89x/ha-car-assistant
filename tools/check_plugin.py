@@ -15,11 +15,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "carassistant" / "app"))
 
-from carassistant import addons, i18n, icons
+from carassistant import addons, codingimport, i18n, icons
 
 KNOWN = {
     "id", "kind", "name", "version", "description", "author", "homepage", "icon", "nav", "settings", "pages", "reminders", "tiles", "interfaces", "docs", "downloads",
-    "l10n", "connection_file", "simulation", "service", "setup", "bundles", "files", "capabilities", "settings_page", "buttons", "connector", "bridge", "claims",
+    "l10n", "connection_file", "simulation", "service", "setup", "bundles", "files", "capabilities", "settings_page", "buttons", "connector", "bridge", "claims", "import",
 }  # fmt: skip
 READABLE = {
     ".py",
@@ -99,7 +99,7 @@ def check(target: Path) -> tuple[list[str], list[str]]:
     def long_texts(node, where: str) -> None:
         """Warn about a label / help that is longer than the app keeps (also inside l10n)."""
         if isinstance(node, dict):
-            for key, limit in (("label", 60), ("help", 300)):
+            for key, limit in (("label", 60), ("help", 300), ("group", 40)):
                 value = node.get(key)
                 if isinstance(value, str) and len(" ".join(value.split())) > limit:
                     notes.append(
@@ -131,6 +131,13 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         notes.append("No version: updates cannot be offered.")
     if folder is not None:
         notes += changelog_notes(folder, str(data.get("version", "")))
+    wanted = data.get("import")
+    if wanted is not None:
+        if "import" not in manifest:
+            notes.append("import: the app drops it - only an integration with pages can offer an import.")
+        for name in manifest.get("import") or []:
+            if name not in codingimport.IMPORTERS:
+                notes.append(f"import: the app has no reader '{name}' (it has: {', '.join(sorted(codingimport.IMPORTERS))}) - no Import button for it.")
     if data.get("icon") and data["icon"] not in icons.ICONS:
         notes.append(f"Icon '{data['icon']}' is not in the icon set (docs/icons.md) - the default icon is shown.")
     if not data.get("icon"):

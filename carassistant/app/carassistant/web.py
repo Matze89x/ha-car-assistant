@@ -623,7 +623,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
             else {}
         )  # (where "change vehicle" leads, car by car)
     ctx["app_car"] = app_car
-    ctx["switch_vehicles"] = active if len(active) > 1 and not app_car else []  # a car's own web app shows that car only
+    ctx["switch_vehicles"] = (
+        active if len(active) > 1 else []
+    )  # (a car's own web app only HIDES the sign: ``html.car-app`` + ``html.is-app`` in pc-core.css)
     ctx["switch_suffix"] = _switch_suffix(request.url.path, on_more)
     ctx.update(
         nav=_nav_section(request.url.path),
@@ -3506,6 +3508,7 @@ from . import (  # noqa: E402,F401
     assets_web,
     auth_web,
     calendar_web,
+    codingimport_web,
     connectors_web,
     demo_web,
     equipment_web,

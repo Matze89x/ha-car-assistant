@@ -1,0 +1,32 @@
+{# Step 3 of the import window, after the pages were written (or not): what came of it. A piece of a page, every text escaped. #}
+{% from "_macros.html" import icon, sub_h with context %}
+{% set PG = {'units': _('ci.pg_units'), 'subunits': _('ci.pg_subunits'), 'readings': _('ci.pg_readings'), 'history': _('ci.pg_history')} %}
+{% if state == 'done' %}
+<div data-imp="done" data-ok="1" data-problems="{{ report.problems|length }}">
+  <div class="sub-card">
+    {{ sub_h('clipboard-check-outline', _('ci.h_result')) }}
+    <p class="imp-verdict ok">{{ icon('check-circle-outline', 22) }}<b>{{ _('ci.done_title' if not report.problems else 'ci.done_problems', n=report.problems|length) }}</b></p>
+    {% if report.changed == 0 %}<p class="hint">{{ icon('info', 14) }} {{ _('ci.nothing_new') }}</p>{% endif %}
+    <ul class="imp-counts">
+      {% for key in ('units', 'subunits', 'readings', 'history') %}{% set c = report.pages[key] %}{% if c.added or c.updated or c.same or c.known %}
+      <li><b>{{ PG[key] }}</b><span>{% if c.added %}<i class="imp-chip">{{ c.added }} {{ _('ci.c_added') }}</i>{% endif %}{% if c.updated %}<i class="imp-chip">{{ c.updated }} {{ _('ci.c_updated') }}</i>{% endif %}{% if c.same %}<i class="imp-chip">{{ c.same }} {{ _('ci.c_same') }}</i>{% endif %}{% if c.known %}<i class="imp-chip">{{ c.known }} {{ _('ci.c_known') }}</i>{% endif %}</span></li>
+      {% endif %}{% endfor %}
+    </ul>
+    {% if report.problems or report.warnings %}<div class="imp-notes">
+      {% for p in report.problems %}<p class="imp-warn">{{ icon('alert-circle-outline', 14) }}<span>{{ p }}</span></p>{% endfor %}
+      {% for w in report.warnings %}<p class="imp-warn">{{ icon('alert-circle-outline', 14) }}<span>{{ w }}</span></p>{% endfor %}
+    </div>{% endif %}
+  </div>
+  <div class="form-bar"><button type="button" class="primary" data-imp-close>{{ icon('check', 18) }}<span>{{ _('ci.close') }}</span></button></div>
+</div>
+{% else %}
+<div data-imp="done" data-ok="0">
+  <div class="sub-card">
+    {{ sub_h('alert', _('ci.h_result')) }}
+    <p class="imp-verdict err">{{ icon('alert', 22) }}<b>{{ _('ci.failed_title') }}</b></p>
+    <div class="imp-notes"><p class="imp-warn">{{ icon('alert-circle-outline', 14) }}<span>{{ _(error) }}</span></p></div>
+    <p class="hint">{{ icon('info', 14) }} {{ _('ci.failed_nothing') }}</p>
+  </div>
+  <div class="form-bar"><button type="button" data-imp-close>{{ _('ci.close') }}</button></div>
+</div>
+{% endif %}

@@ -640,6 +640,8 @@ def _frame_page(page: dict, service: dict | None) -> dict:
 def clean_pages(raw, service: dict | None = None) -> list[dict]:
     """The pages a package describes: lists of entries with typed fields, plans, or - for a package with a service - frames (a page of that service
     shown inside the app). Only descriptions - the app draws and stores them."""
+    from . import icons
+
     pages: list[dict] = []
     for page in (raw if isinstance(raw, list) else [])[:MAX_PAGES]:
         if not isinstance(page, dict) or not isinstance(page.get("id"), str) or not KEY.match(page["id"]):
@@ -661,10 +663,16 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
                 "label": _text(f, "label", 60) or f["key"],
                 "type": f.get("type") if f.get("type") in PAGE_FIELD_TYPES else "text",
                 "help": _text(f, "help", 200),
+                "group": _text(
+                    f, "group", 40
+                ),  # a short name: the fields that follow under the same one stand together in a sub-window of the forms
+                "group_icon": f.get("group_icon")
+                if f.get("group_icon") in icons.ICONS
+                else "",  # (the first field of a group names its symbol)
                 "required": bool(f.get("required")),
                 "once": bool(f.get("once")),  # written once, then fixed (e.g. an original value)
                 "role": f.get("role") if f.get("role") in ("title", "subtitle") else "",
-                "l10n": _l10n(f.get("l10n"), {"label": 60, "help": 200}),
+                "l10n": _l10n(f.get("l10n"), {"label": 60, "help": 200, "group": 40}),
             }
             if field["type"] == "select":
                 opts = [
@@ -722,6 +730,22 @@ def _order(raw, fields: list[dict]) -> dict | None:
     if isinstance(raw, dict) and isinstance(raw.get("by"), str) and any(f["key"] == raw["by"] and f["type"] != "secret" for f in fields):
         return {"by": raw["by"], "dir": "asc" if raw.get("dir") == "asc" else "desc"}
     return None
+
+
+IMPORTER = re.compile(r"^[a-z][a-z0-9_-]{0,20}$")
+MAX_IMPORTERS = 6
+
+
+def clean_importers(raw) -> list[str]:
+    """``"import": ["logs"]`` on an integration with pages: the readers of files the app offers for it behind an *Import* button (``codingimport.py``). Only
+    the ids are kept; an id the app does not know is simply not offered (an older or newer app version)."""
+    if not isinstance(raw, list):
+        return []
+    out: list[str] = []
+    for item in raw:
+        if isinstance(item, str) and IMPORTER.match(item) and item not in out:
+            out.append(item)
+    return out[:MAX_IMPORTERS]
 
 
 MAX_INTERFACES = 40
@@ -1537,6 +1561,7 @@ def parse_package(raw: bytes) -> dict:
     pages = clean_pages(data.get("pages"), service)
     reminders = clean_reminders(data.get("reminders"))
     interfaces = clean_interfaces(data.get("interfaces"))
+    importers = clean_importers(data.get("import")) if data.get("kind") == "integration" else []
     tiles = clean_tiles(data.get("tiles"))
     files = clean_files(data.get("files"))
     bundles = clean_bundles(data.get("bundles"), files)
@@ -1585,6 +1610,7 @@ def parse_package(raw: bytes) -> dict:
         **({"docs": docs} if docs else {}),
         **({"reminders": reminders} if reminders else {}),
         **({"pages": pages, "nav": data.get("nav") is not False} if pages else {}),
+        **({"import": importers} if importers and pages else {}),
         **({"l10n": _package_l10n(data.get("l10n"))} if data.get("l10n") else {}),
         **(
             {"settings_page": data["settings_page"]}

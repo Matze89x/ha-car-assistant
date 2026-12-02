@@ -1,6 +1,6 @@
 {% from "_macros.html" import icon, page_head with context %}
 <!doctype html>
-<html lang="{{ lang }}" dir="{{ text_dir }}"{% if theme_attr %} data-theme="{{ theme_attr }}"{% endif %}>
+<html lang="{{ lang }}" dir="{{ text_dir }}"{% if app_car %} class="car-app"{% endif %}{% if theme_attr %} data-theme="{{ theme_attr }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

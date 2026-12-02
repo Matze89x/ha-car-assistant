@@ -1,6 +1,7 @@
 // Loaded in the <head> without defer, so the class is set before the first paint (no layout jump on every page).
 // Embedded in Home Assistant (iframe): the surrounding app already handles the notch, so drop our own safe-area margins.
-// An installed web app (home screen): the little "change car" sign is not needed there - every car has its own web app.
+// An installed web app (home screen): ``is-app`` (spacing below the status bar). Only the web app OF ONE CAR (``car-app`` on <html>, from the cookie of /app/<car>) also drops the
+// "change car" sign and the car line; everywhere else - Home Assistant, a browser tab, the system web app - the car can be switched.
 try { if (window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)) { document.documentElement.classList.add("is-app"); } } catch (e) { /* no class */ }
 try { if (window.self !== window.top) { document.documentElement.classList.add("embedded"); } } catch (e) { document.documentElement.classList.add("embedded"); }
 // Instant page changes (softnav.js) replace the page without a browser reload. For that every listener a page script puts on the document /

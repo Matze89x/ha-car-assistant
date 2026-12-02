@@ -1,0 +1,18 @@
+{# Step 1 of the import window, when no reader knows the file: it says so and offers a prepared note for the project. A piece of a page, every text escaped; the link is a plain link to GitHub (the app sends nothing), the text in it is the shape of the first lines - what the person sees right here. #}
+{% from "_macros.html" import icon, sub_h with context %}
+<div data-imp="unknown">
+  <div class="imp-notes"><p class="imp-warn">{{ icon('alert-circle-outline', 14) }}<span>{{ _('ci.err_unknown') }}</span></p></div>
+  <div class="sub-card">
+    {{ sub_h('bug', _('ci.h_note')) }}
+    <p class="hint">{{ icon('info', 14) }} {{ _('ci.note_hint') }}</p>
+    {% if excerpt %}
+    <pre class="imp-excerpt" tabindex="0" aria-label="{{ _('ci.note_text') }}">{{ excerpt }}</pre>
+    {% else %}
+    <p class="imp-warn">{{ icon('alert-circle-outline', 14) }}<span>{{ _('ci.note_binary') }}</span></p>
+    {% endif %}
+    <div class="act-row">
+      <span class="nm-t">{{ _('ci.note_open') }}<small class="muted">{{ _('ci.note_open_hint') }}</small></span>
+      <a class="ghost-btn" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ icon('open-in-new', 18) }}<span>{{ _('ci.note_btn') }}</span></a>
+    </div>
+  </div>
+</div>

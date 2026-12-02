@@ -550,3 +550,46 @@ def test_the_order_of_the_navigation_editor_rules_bar_and_more_for_every_kind_of
     with db.tx() as conn:
         assert next(k for k, _i in navigation.slots(conn, vid)) == "x-coding-demo"
     assert client.get(f"/v/{slug}/more").text.count("/m/coding-demo") == 1  # only the bar link, not repeated in More
+
+
+def test_the_groups_of_a_package_become_the_windows_of_its_forms():
+    """``group`` (a short name) and ``group_icon`` (read from the first field of a group) are optional keys of a field; the forms show every group as a sub-window."""
+    fields = [
+        {"key": "a", "label": "A", "group": "One", "group_icon": "memory", "l10n": {"de": {"group": "Eins"}}},
+        {"key": "b", "label": "B", "group": "One", "group_icon": "no-such-icon"},
+        {"key": "c", "label": "C", "group": "Two", "group_icon": "no-such-icon"},
+        {"key": "d", "label": "D", "type": "hex", "compare": "e", "group": "Two"},
+        {"key": "e", "label": "E", "type": "hex"},
+        {"key": "notes", "label": "N", "type": "textarea"},
+    ]
+    manifest = addons.parse_package(
+        json.dumps(
+            {"id": "grouped", "kind": "integration", "name": "Grouped", "pages": [{"id": "p", "title": "P", "fields": fields}]}
+        ).encode()
+    )
+    cleaned = manifest["pages"][0]["fields"]
+    assert [f["group"] for f in cleaned] == ["One", "One", "Two", "Two", "", ""]
+    assert [f["group_icon"] for f in cleaned] == ["memory", "", "", "", "", ""]  # an icon the app does not have is dropped
+    assert cleaned[0]["l10n"]["de"]["group"] == "Eins"
+    assert [g["label"] for g in pagemods.group_fields(cleaned)] == ["One", "Two", ""]
+    assert [g["icon"] for g in pagemods.group_fields(cleaned)] == ["memory", "", ""]
+    assert [[f["key"] for f in g["fields"]] for g in pagemods.group_fields(cleaned)] == [["a", "b"], ["c", "d"], ["e", "notes"]]
+    rest = pagemods.group_fields(
+        cleaned, rest_only=True
+    )  # what an entry shows above its form (the byte table, the notes) is not in the form again
+    assert [[f["key"] for f in g["fields"]] for g in rest] == [["a", "b"], ["c"], ["e"]]
+    de = pagemods.localize({"pages": [{"fields": cleaned}]}, "de")
+    assert (
+        de["pages"][0]["fields"][0]["group"] == "Eins" and de["pages"][0]["fields"][2]["group"] == "Two"
+    )  # a missing translation keeps the name
+    long = addons.parse_package(
+        json.dumps(
+            {
+                "id": "g2",
+                "kind": "integration",
+                "name": "G",
+                "pages": [{"id": "p", "title": "P", "fields": [{"key": "a", "label": "A", "group": "x" * 80}]}],
+            }
+        ).encode()
+    )
+    assert len(long["pages"][0]["fields"][0]["group"]) == 40

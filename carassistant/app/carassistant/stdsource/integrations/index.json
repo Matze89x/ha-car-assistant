@@ -3,8 +3,8 @@
     {
       "id": "coding",
       "name": "Coding",
-      "description": "Coding of the control units: factory value next to current, changed bytes marked, notes, an access code per unit and a history.",
-      "version": "6",
+      "description": "Coding of the control units: factory value next to current, changed bytes marked, notes, an access code per unit, sub-units, readings, a history and an import of diagnostic logs.",
+      "version": "7",
       "icon": "memory"
     },
     {

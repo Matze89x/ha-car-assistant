@@ -1299,11 +1299,20 @@ def test_car_web_app_shows_one_car_only_and_can_be_left(client):
     assert 'class="ph-s" data-car' in client.get(f"/v/{one}/e/service").text  # ... and the name is shown under the title
     page = client.get(f"/app/{one}")  # the car's own address: shown there, no redirect, device remembers it
     assert page.status_code == 200 and "ca_car" in page.headers.get("set-cookie", "")
-    assert 'class="cur-switch"' not in client.get(f"/v/{one}").text and f"/v/{two}" not in client.get(f"/v/{one}").text.split("<main")[1]
+    home = client.get(f"/v/{one}").text
+    assert 'class="car-app"' in home.split("<body")[0]  # the page says it is the car's own app ...
+    assert (
+        'class="cur-switch"' in home and f"/v/{two}" in home
+    )  # ... the sign stays in the page: only the installed app hides it (``html.is-app.car-app``, CSS), a tab with a left-over cookie keeps it
     assert "app-all" not in client.get(f"/v/{one}/more").text  # nothing about it at the bottom of More
-    assert 'class="ph-s' not in client.get(f"/v/{one}/e/service").text  # the car's own app does not repeat the car's name under every title
+    assert (
+        'class="ph-s" data-car' in client.get(f"/v/{one}/e/service").text
+    )  # (the name line holds the sign; the CSS drops it in the car's own app)
     assert 'href="/app-all"' in client.get("/settings/user").text  # the way back to all cars is on the User tab
-    assert "is-app" in client.get("/static/embed.js").text  # an installed web app hides the "change car" sign
+    assert "is-app" in client.get("/static/embed.js").text
+    css = client.get("/static/pc-core.css").text
+    assert "html.is-app.car-app .cur-switch { display: none" in css  # ONLY the installed app of one car drops the "change car" sign ...
+    assert "html.is-app .cur-switch" not in css  # ... never every installed app (Home Assistant itself can be one)
     assert "--app-gap: 30px" in client.get("/static/pc-core.css").text  # ... and starts below the status bar with one adjustable distance
     root = client.get("/", follow_redirects=False)
     assert root.status_code == 303 and root.headers["location"].endswith(f"/v/{one}")
@@ -1311,7 +1320,7 @@ def test_car_web_app_shows_one_car_only_and_can_be_left(client):
     left = client.get("/app-all", follow_redirects=False)
     assert left.status_code == 303 and "ca_car" in left.headers.get("set-cookie", "")
     client.cookies.clear()
-    assert 'class="cur-switch"' in client.get(f"/v/{one}").text
+    assert 'class="cur-switch"' in client.get(f"/v/{one}").text and 'class="car-app"' not in client.get(f"/v/{one}").text.split("<body")[0]
 
 
 def test_a_tyre_set_needs_a_name_when_saved_from_the_edit_page(client):

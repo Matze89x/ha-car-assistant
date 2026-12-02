@@ -1,0 +1,53 @@
+{# Step 2 of the import window: what the file holds and what would happen to every control unit. A piece of a page: every text escaped, nothing of the file is markup. Nothing has been written yet. #}
+{% from "_macros.html" import icon, sub_h, switch_row with context %}
+{% set ST = {'new': _('ci.st_new'), 'update': _('ci.st_update'), 'same': _('ci.st_same'), 'unreachable': _('ci.st_unreachable'), 'twice': _('ci.st_twice'), 'skipped': _('ci.st_skipped')} %}
+{% set CO = {'new': _('ci.co_new'), 'changed': _('ci.co_changed'), 'older': _('ci.co_older')} %}
+{% set PG = {'units': _('ci.pg_units'), 'subunits': _('ci.pg_subunits'), 'readings': _('ci.pg_readings'), 'history': _('ci.pg_history')} %}
+<div data-imp="check" data-token="{{ token }}">
+<p class="imp-from">{{ icon('file-document-outline', 18) }}<b>{{ filename }}</b></p>
+<p class="hint">{{ icon('info', 14) }} <span>{% if summary.scan %}{{ _('ci.found_scan', tool=summary.tool or _('ci.the_log'), units=summary.units, coding=summary.coding, subs=summary.subs, faults=summary.faults, changes=summary.changes) }}{% else %}{{ _('ci.found_changes', n=summary.changes) }}{% endif %}</span></p>
+{% if summary.gone or report.warnings %}
+<div class="imp-notes">
+  {% if summary.gone %}<p class="imp-warn">{{ icon('alert-circle-outline', 14) }}<span>{{ _('ci.found_gone', n=summary.gone) }}</span></p>{% endif %}
+  {% for w in report.warnings %}<p class="imp-warn">{{ icon('alert-circle-outline', 14) }}<span>{{ w }}</span></p>{% endfor %}
+</div>
+{% endif %}
+<form method="post" class="imp-check" data-imp-run>
+  <input type="hidden" name="token" value="{{ token }}"><input type="hidden" name="sel" value="1">
+  {% if report.units %}
+  <div class="sub-card">
+    {{ sub_h('memory', PG.units) }}
+    <p class="hint">{{ icon('info', 14) }} {{ _('ci.units_hint') }}</p>
+    <ul class="imp-units">
+      {% for u in report.units %}
+      <li class="imp-u st-{{ u.status }}">
+        <input type="checkbox" id="imp-u-{{ u.key }}" name="u_{{ u.key }}" value="1"{{ ' checked' if u.status in ('new', 'update', 'same') else ' disabled' }} aria-label="{{ u.addr }} {{ u.existing or u.name }}">
+        <span class="imp-addr">{{ u.addr }}</span>
+        {% if u.status == 'new' %}<input type="text" class="imp-name" name="n_{{ u.key }}" value="{{ u.name }}" maxlength="200" aria-label="{{ _('ci.name') }} {{ u.addr }}">
+        {% else %}<span class="imp-name">{{ u.existing or u.name }}</span>{% endif %}
+        <span class="imp-chips"><span class="imp-chip st-{{ u.status }}">{{ ST[u.status] }}</span>{% if u.coding in ('new', 'changed', 'older') %}<span class="imp-chip co-{{ u.coding }}">{{ CO[u.coding] }}</span>{% endif %}{% if u.subs %}<span class="imp-chip">{{ _('ci.n_subs', n=u.subs) }}</span>{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  <div class="sub-card imp-opts">
+    {{ sub_h('check-circle-outline', _('ci.also')) }}
+    {% if summary.scan %}
+    {{ switch_row('opt_subs', _('ci.opt_subs', n=summary.subs), True) }}
+    {{ switch_row('opt_readings', _('ci.opt_readings'), True) }}
+    {% endif %}
+    {{ switch_row('opt_history', _('ci.opt_history', n=summary.changes), True) }}
+  </div>
+  <div class="sub-card imp-will">
+    {{ sub_h('swap', _('ci.will')) }}
+    <ul class="imp-counts">
+      {% for key in ('units', 'subunits', 'readings', 'history') %}{% set c = report.pages[key] %}{% if c.added or c.updated or c.same or c.known %}
+      <li><b>{{ PG[key] }}</b><span>{% if c.added %}<i class="imp-chip">{{ c.added }} {{ _('ci.c_added') }}</i>{% endif %}{% if c.updated %}<i class="imp-chip">{{ c.updated }} {{ _('ci.c_updated') }}</i>{% endif %}{% if c.same %}<i class="imp-chip">{{ c.same }} {{ _('ci.c_same') }}</i>{% endif %}{% if c.known %}<i class="imp-chip">{{ c.known }} {{ _('ci.c_known') }}</i>{% endif %}</span></li>
+      {% endif %}{% endfor %}
+    </ul>
+    {% if report.problems %}<div class="imp-notes">{% for p in report.problems %}<p class="imp-warn">{{ icon('alert-circle-outline', 14) }}<span>{{ p }}</span></p>{% endfor %}</div>{% endif %}
+  </div>
+  <div class="form-bar"><button type="button" data-imp-back>{{ _('ci.back') }}</button><button type="submit" class="primary">{{ icon('check', 18) }}<span>{{ _('ci.run') }}</span></button></div>
+</form>
+</div>

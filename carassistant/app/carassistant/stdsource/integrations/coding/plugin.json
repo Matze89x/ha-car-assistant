@@ -2,15 +2,15 @@
   "id": "coding",
   "kind": "integration",
   "name": "Coding",
-  "version": "6",
-  "description": "Keep the coding of the control units of the car: the factory value (written once) next to the current one, changed bytes marked, with notes. With an access code per control unit and a history of changes.",
+  "version": "7",
+  "description": "Keep the coding of the control units of the car: the factory value (written once) next to the current one, changed bytes marked, with notes. With an access code per control unit, sub-units, a history of changes, readings of the car and an import of diagnostic logs.",
   "author": "Matze89x",
   "icon": "memory",
   "nav": true,
   "l10n": {
     "de": {
       "name": "Coding",
-      "description": "Die Codierung der Steuergeräte des Autos festhalten: der Werkswert (einmal geschrieben) neben dem aktuellen, geänderte Bytes markiert, mit Notizen. Mit Zugangscode je Steuergerät und einem Verlauf der Änderungen."
+      "description": "Die Codierung der Steuergeräte des Autos festhalten: der Werkswert (einmal geschrieben) neben dem aktuellen, geänderte Bytes markiert, mit Notizen. Mit Zugangscode je Steuergerät, Untergeräten, einem Verlauf der Änderungen, Auslesungen des Autos und einem Import von Diagnose-Logs."
     }
   },
   "pages": [
@@ -33,11 +33,230 @@
           "type": "text",
           "required": true,
           "role": "title",
-          "help": "For example 09 or 09-01",
+          "help": "For example 09, 09-01 or 7D0",
           "l10n": {
             "de": {
               "label": "Adresse",
-              "help": "Zum Beispiel 09 oder 09-01"
+              "help": "Zum Beispiel 09, 09-01 oder 7D0",
+              "group": "Steuergerät"
+            }
+          },
+          "group": "Control unit",
+          "group_icon": "memory"
+        },
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "role": "title",
+          "l10n": {
+            "de": {
+              "label": "Name",
+              "group": "Steuergerät"
+            }
+          },
+          "group": "Control unit"
+        },
+        {
+          "key": "component",
+          "label": "Component",
+          "type": "text",
+          "role": "subtitle",
+          "l10n": {
+            "de": {
+              "label": "Bauteil",
+              "group": "Steuergerät"
+            }
+          },
+          "group": "Control unit"
+        },
+        {
+          "key": "revision",
+          "label": "Revision",
+          "type": "text",
+          "l10n": {
+            "de": {
+              "label": "Revision",
+              "group": "Steuergerät"
+            }
+          },
+          "group": "Control unit"
+        },
+        {
+          "key": "sw",
+          "label": "Part number (software)",
+          "type": "text",
+          "l10n": {
+            "de": {
+              "label": "Teilenummer Software",
+              "group": "Teilenummern und Daten"
+            }
+          },
+          "group": "Part numbers and data",
+          "group_icon": "identifier"
+        },
+        {
+          "key": "hw",
+          "label": "Part number (hardware)",
+          "type": "text",
+          "l10n": {
+            "de": {
+              "label": "Teilenummer Hardware",
+              "group": "Teilenummern und Daten"
+            }
+          },
+          "group": "Part numbers and data"
+        },
+        {
+          "key": "serial",
+          "label": "Serial number",
+          "type": "text",
+          "l10n": {
+            "de": {
+              "label": "Seriennummer",
+              "group": "Teilenummern und Daten"
+            }
+          },
+          "group": "Part numbers and data"
+        },
+        {
+          "key": "dataset",
+          "label": "Data set",
+          "type": "text",
+          "help": "The name of the data set, as the diagnostic tool shows it",
+          "l10n": {
+            "de": {
+              "label": "Datensatz",
+              "help": "Der Name des Datensatzes, wie ihn das Diagnosewerkzeug zeigt",
+              "group": "Teilenummern und Daten"
+            }
+          },
+          "group": "Part numbers and data"
+        },
+        {
+          "key": "shop_code",
+          "label": "Shop code",
+          "type": "text",
+          "help": "The workshop or tester code stored in the control unit",
+          "l10n": {
+            "de": {
+              "label": "Betriebsnummer",
+              "help": "Der Werkstatt- oder Testercode im Steuergerät",
+              "group": "Zuletzt ausgelesen"
+            }
+          },
+          "group": "Last read",
+          "group_icon": "calendar-clock"
+        },
+        {
+          "key": "read_on",
+          "label": "Read on",
+          "type": "date",
+          "help": "The day this control unit was last read",
+          "l10n": {
+            "de": {
+              "label": "Gelesen am",
+              "help": "Der Tag, an dem dieses Steuergerät zuletzt gelesen wurde",
+              "group": "Zuletzt ausgelesen"
+            }
+          },
+          "group": "Last read"
+        },
+        {
+          "key": "coding_old",
+          "label": "Factory coding (hex)",
+          "type": "hex",
+          "once": true,
+          "help": "Written once, then fixed.",
+          "l10n": {
+            "de": {
+              "label": "Werks-Codierung (Hex)",
+              "help": "Wird einmal geschrieben, danach fest.",
+              "group": "Codierung"
+            }
+          },
+          "group": "Coding",
+          "group_icon": "cog"
+        },
+        {
+          "key": "coding_new",
+          "label": "Current coding (hex)",
+          "type": "hex",
+          "compare": "coding_old",
+          "l10n": {
+            "de": {
+              "label": "Aktuelle Codierung (Hex)",
+              "group": "Codierung"
+            }
+          },
+          "group": "Coding"
+        },
+        {
+          "key": "info",
+          "label": "Info",
+          "type": "textarea",
+          "l10n": {
+            "de": {
+              "label": "Infos",
+              "group": "Notizen und Zugang"
+            }
+          },
+          "group": "Notes and access",
+          "group_icon": "key-variant"
+        },
+        {
+          "key": "notes",
+          "label": "Adaptations and notes",
+          "type": "textarea",
+          "l10n": {
+            "de": {
+              "label": "Anpassungen und Notizen",
+              "group": "Notizen und Zugang"
+            }
+          },
+          "group": "Notes and access"
+        },
+        {
+          "key": "access_code",
+          "label": "Access code",
+          "type": "secret",
+          "help": "Log-in or unlock code of the control unit. Hidden until you press Show.",
+          "l10n": {
+            "de": {
+              "label": "Zugangscode",
+              "help": "Anmelde- oder Entsperrcode des Steuergeräts. Verborgen, bis du Anzeigen drückst.",
+              "group": "Notizen und Zugang"
+            }
+          },
+          "group": "Notes and access"
+        }
+      ]
+    },
+    {
+      "id": "subunits",
+      "title": "Sub-units",
+      "item": "Sub-unit",
+      "empty": "No sub-units yet. A control unit can have parts of its own, each with a coding of its own. Add one with the plus.",
+      "l10n": {
+        "de": {
+          "title": "Untergeräte",
+          "item": "Untergerät",
+          "empty": "Noch keine Untergeräte. Ein Steuergerät kann Teile mit eigener Codierung haben. Füge mit dem Plus eins hinzu."
+        }
+      },
+      "fields": [
+        {
+          "key": "unit",
+          "label": "Control unit",
+          "type": "text",
+          "required": true,
+          "role": "title",
+          "help": "The address of the control unit it belongs to",
+          "l10n": {
+            "de": {
+              "label": "Steuergerät",
+              "help": "Die Adresse des Steuergeräts, zu dem es gehört"
             }
           }
         },
@@ -65,32 +284,22 @@
           }
         },
         {
-          "key": "sw",
-          "label": "Part number (software)",
+          "key": "part",
+          "label": "Part number",
           "type": "text",
           "l10n": {
             "de": {
-              "label": "Teilenummer Software"
+              "label": "Teilenummer"
             }
           }
         },
         {
-          "key": "hw",
-          "label": "Part number (hardware)",
+          "key": "serial",
+          "label": "Serial number",
           "type": "text",
           "l10n": {
             "de": {
-              "label": "Teilenummer Hardware"
-            }
-          }
-        },
-        {
-          "key": "revision",
-          "label": "Revision",
-          "type": "text",
-          "l10n": {
-            "de": {
-              "label": "Revision"
+              "label": "Seriennummer"
             }
           }
         },
@@ -119,39 +328,107 @@
           }
         },
         {
-          "key": "info",
-          "label": "Info",
+          "key": "notes",
+          "label": "Notes",
           "type": "textarea",
           "l10n": {
             "de": {
-              "label": "Infos"
+              "label": "Notizen"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "readings",
+      "title": "Readings",
+      "item": "Reading",
+      "empty": "No readings yet. A reading is one scan of the car: the day, the odometer and the fault codes it found.",
+      "order": {
+        "by": "date",
+        "dir": "desc"
+      },
+      "l10n": {
+        "de": {
+          "title": "Auslesungen",
+          "item": "Auslesung",
+          "empty": "Noch keine Auslesungen. Eine Auslesung ist ein Scan des Autos: der Tag, der Kilometerstand und die gefundenen Fehlercodes."
+        }
+      },
+      "fields": [
+        {
+          "key": "date",
+          "label": "Date",
+          "type": "date",
+          "required": true,
+          "role": "title",
+          "l10n": {
+            "de": {
+              "label": "Datum"
+            }
+          }
+        },
+        {
+          "key": "tool",
+          "label": "Tool",
+          "type": "text",
+          "role": "subtitle",
+          "help": "The diagnostic tool and its version",
+          "l10n": {
+            "de": {
+              "label": "Werkzeug",
+              "help": "Das Diagnosewerkzeug und seine Version"
+            }
+          }
+        },
+        {
+          "key": "odometer",
+          "label": "Odometer",
+          "type": "text",
+          "role": "subtitle",
+          "help": "As the tool shows it",
+          "l10n": {
+            "de": {
+              "label": "Kilometerstand",
+              "help": "Wie ihn das Werkzeug zeigt"
+            }
+          }
+        },
+        {
+          "key": "battery",
+          "label": "Battery voltage",
+          "type": "text",
+          "help": "At the start and at the end of the scan",
+          "l10n": {
+            "de": {
+              "label": "Batteriespannung",
+              "help": "Am Anfang und am Ende des Scans"
+            }
+          }
+        },
+        {
+          "key": "faults",
+          "label": "Fault codes",
+          "type": "textarea",
+          "help": "One per line: control unit, code, text, state",
+          "l10n": {
+            "de": {
+              "label": "Fehlercodes",
+              "help": "Einer pro Zeile: Steuergerät, Code, Text, Zustand"
             }
           }
         },
         {
           "key": "notes",
-          "label": "Adaptations and notes",
+          "label": "Notes",
           "type": "textarea",
           "l10n": {
             "de": {
-              "label": "Anpassungen und Notizen"
-            }
-          }
-        },
-        {
-          "key": "access_code",
-          "label": "Access code",
-          "type": "secret",
-          "help": "Log-in or unlock code of the control unit. Hidden until you press Show.",
-          "l10n": {
-            "de": {
-              "label": "Zugangscode",
-              "help": "Anmelde- oder Entsperrcode des Steuergeräts. Verborgen, bis du Anzeigen drückst."
+              "label": "Notizen"
             }
           }
         }
-      ],
-      "search": true
+      ]
     },
     {
       "id": "history",
@@ -162,7 +439,6 @@
         "by": "date",
         "dir": "desc"
       },
-      "search": true,
       "l10n": {
         "de": {
           "title": "Verlauf",
@@ -242,7 +518,7 @@
       ]
     }
   ],
-  "docs": "Keeps the coding of the car's control units: for each unit the factory value (fixed once written) next to the current one, changed bytes marked, bits viewable, notes. Entries are written by hand or delivered by a plugin that reads the car. Every control unit is a collapsible row (address badge, name, changed bytes); the byte grid, the new value and the notes are edited right there, 'New = factory' puts the factory value into the current coding (saved with Save).",
+  "docs": "Keeps the coding of the car's control units: for each unit the factory value (fixed once written) next to the current one, changed bytes marked, bits viewable, notes. A unit also holds its serial number, data set, shop code and the day it was read; its sub-units (parts with a coding of their own) are a page of their own, as are the history of changes and the readings of the car (date, odometer, battery voltage, fault codes). Entries are written by hand, imported from the logs of a diagnostic program (the button Import: put a log in, the app recognises it) or delivered by a plugin that reads the car. Every control unit is a collapsible row (address badge, name, changed bytes); the byte grid, the new value and the notes are edited right there, 'New = factory' puts the factory value into the current coding (saved with Save).",
   "interfaces": [
     {
       "direction": "offers",
@@ -255,6 +531,27 @@
       "name": "Control units (write)",
       "path": "/api/v1/vehicles/<id>/modules/coding/units",
       "note": "POST: a plugin may add, change and delete entries; fields marked once keep their first value"
+    },
+    {
+      "direction": "offers",
+      "name": "Sub-units",
+      "path": "/api/v1/vehicles/<id>/modules/coding/subunits",
+      "note": "GET: the entries; POST: add, change and delete entries (fields marked once keep their first value)"
+    },
+    {
+      "direction": "offers",
+      "name": "Readings",
+      "path": "/api/v1/vehicles/<id>/modules/coding/readings",
+      "note": "GET: the entries; POST: add, change and delete entries"
+    },
+    {
+      "direction": "offers",
+      "name": "History",
+      "path": "/api/v1/vehicles/<id>/modules/coding/history",
+      "note": "GET: the entries; POST: add, change and delete entries"
     }
+  ],
+  "import": [
+    "logs"
   ]
 }

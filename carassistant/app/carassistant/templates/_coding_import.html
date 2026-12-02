@@ -1,0 +1,33 @@
+{# The import window of a page of an integration that offers an import (codingimport_web.py, static/codingimport.js): three steps in one popup, built from the blocks of the design book - the step dots of the guide, a sub-window with its header band, the bar of the update window. There is nothing to choose: a log is put into the field (dropped or chosen) and the app finds out what it is. Step 2, a log nobody can read yet and the end of step 3 are pieces of a page the server sends (_coding_import_check.html, _coding_import_unknown.html, _coding_import_done.html). #}
+{% from "_macros.html" import icon, sub_h with context %}
+<dialog id="cimp" class="vsw addon-dlg cimp-dlg" aria-labelledby="cimp-t" data-base="{{ base }}/v/{{ v.slug }}/data-import/{{ mod.addon_id }}" data-error="{{ _('ci.err_failed') }}" data-reading="{{ _('ci.reading_file') }}">
+  <div class="vsw-head"><h2 id="cimp-t">{{ icon('upload', 20) }} {{ _('ci.title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <nav class="steps imp-steps" aria-label="{{ _('ci.steps') }}"><i class="on" data-imp-dot="1" data-label="{{ _('setup.step', n=1, total=3) }} · {{ _('ci.s1') }}"></i><i data-imp-dot="2" data-label="{{ _('setup.step', n=2, total=3) }} · {{ _('ci.s2') }}"></i><i data-imp-dot="3" data-label="{{ _('setup.step', n=3, total=3) }} · {{ _('ci.s3') }}"></i><span data-imp-label aria-live="polite">{{ _('setup.step', n=1, total=3) }} · {{ _('ci.s1') }}</span></nav>
+  <div class="addon-dlg-body">
+    <section data-imp-step="1">
+      <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/data-import/{{ mod.addon_id }}/check" class="imp-pick">
+        <p class="hint">{{ icon('info', 14) }} {{ _('ci.drop_hint') }}</p>
+        <div class="sub-card">
+          {{ sub_h('file-document-outline', _('ci.file')) }}
+          <div class="imp-drop" data-imp-drop>
+            {{ icon('upload', 28) }}
+            <b class="imp-fname" data-imp-fname data-none="{{ _('ci.drop') }}">{{ _('ci.drop') }}</b>
+            <button type="button" class="button small" data-imp-pick>{{ icon('file-document-outline', 18) }}<span>{{ _('ci.choose_file') }}</span></button>
+            <input type="file" name="file" hidden>
+          </div>
+        </div>
+        <div class="imp-unknown" data-imp-unknown hidden></div>
+        <p class="flash err imp-msg" role="alert" hidden></p>
+        <div class="form-bar"><button type="button" data-close>{{ _('btn.cancel') }}</button></div>
+      </form>
+    </section>
+    <section data-imp-step="2" hidden></section>
+    <section data-imp-step="3" hidden>
+      <div class="upd-prog imp-prog" data-state="running">
+        <div class="upd-prog-top"><span class="upd-prog-label" aria-live="polite">{{ _('ci.working') }}</span><b class="upd-prog-pct">0 %</b></div>
+        <div class="bar" role="progressbar" aria-label="{{ _('ci.working') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="bar-fill"></i></div>
+      </div>
+      <div class="imp-result"></div>
+    </section>
+  </div>
+</dialog>

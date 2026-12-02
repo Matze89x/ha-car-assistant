@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from . import addons, auth_web, config, db, events, framehead, frametheme, navigation, pagemods
+from . import addons, auth_web, codingimport, config, db, events, framehead, frametheme, navigation, pagemods
 from .web import app, form_dict, go, render, vehicle_ctx, vehicle_or_404
 
 
@@ -102,7 +102,9 @@ def _context(conn, vehicle, mod: dict, page: dict, reveal: int | None = None):
         **vehicle_ctx(conn, vehicle, navigation.X + mod["addon_id"]),
         "hide_hero": True,
         "mod": mod,
+        "importers": [{"id": i, **codingimport.IMPORTERS[i]} for i in mod.get("import") or [] if i in codingimport.IMPORTERS],
         "page": page,
+        "pm_groups": pagemods.group_fields,
         "base_url": base + "/" + page["id"],
         "section_tabs": tabs,
         "reveal": reveal,

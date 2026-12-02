@@ -35,7 +35,8 @@ An integration may describe **pages** in its `plugin.json`. Car Assistant draws 
 - **Page**: `id`, `title`, `item`, `empty` (text of the empty list), `sortable` (up / down), `order` (`{"by": "date", "dir": "desc"}`: the list is sorted by that field, newest first with `desc`; then there is no manual up / down), `fields` (up to 20), up to 6 pages (several pages get a tab bar).
 - **Field**: `key`, `label`, `help`, `required`, `role` (`title` or `subtitle`: the head of an entry) and a `type`: `text`, `textarea`, `number`, `bool`, `select` (with `options`), `url` (http/https), `hex` (pairs of 0-9 A-F), `date` (a date picker, saved as `YYYY-MM-DD`, shown in the server's date format) and `secret` (see below).
 - **`once`**: when a plugin writes the entry, the field keeps its first value (for example an original value); a person can change it at any time. **`compare`** (on a `hex` field): shown byte by byte against another hex field, the changed bytes marked.
-- **`l10n`**: texts per language (`name`, `description`, page `title` / `item` / `empty`, field `label` / `help`); a missing translation shows the original.
+- **`group`** (a short name, up to 40 characters) and **`group_icon`** (an icon name, read from the first field of a group): fields that follow each other with the same `group` stand together in the form for a new entry and in *Edit data*. Each group is a sub-window with a header band (its icon and name); the fields inside are never wider than two columns (one column on a small phone). A page whose fields have no, or only one, group shows its fields without sub-windows. Order the fields the way the groups should read.
+- **`l10n`**: texts per language (`name`, `description`, page `title` / `item` / `empty`, field `label` / `help` / `group`); a missing translation shows the original.
 - An integration has an **on/off switch** on its card (and in the list under *Manage navigation*): switched off, its page and its entry in *More* are gone and the card offers no *Open*; the entries are kept and come back when it is switched on again. Whether it sits in the bar or in *More* is chosen under *Manage navigation*.
 - The **settings page** of an integration holds only its settings. It has no log (nothing of an integration without a `service` runs), no card for the bar (the order of the bar and *More* is chosen under *Manage navigation*) and no *Uninstall* (that is on its card in the list). A plugin keeps all three.
 - A plugin of the same car reads the entries with `GET /api/v1/vehicles/<id>/modules/<integration>/<page>` ([Plugin API](api.md)).
@@ -51,6 +52,23 @@ A `secret` field holds a code that must not lie around: a log-in or unlock code,
 - A page with **two `title` fields** shows the first as a short badge in front (an address, a number) and the second as the name; `subtitle` fields form the second line.
 - A page with a **`compare`** field gets, for every entry, a collapsible row: the original (shown as *factory*) as ONE line, below it the current bytes (only a changed byte shows its old value), and for a tapped byte - one under the other - its factory and current bits, the eight **bits with a tick box and a note each** (the first byte is chosen when the row opens), and **groups** of bits that belong together: their rows join into one block with ONE note (the name of the group) in the middle, a value as a number and *Dissolve*; a byte may hold several groups. Notes and groups are kept with the entry, the count of changed bytes, **New = factory**, a search box and **Only changed**. Changes are saved only by the entry's own **Save**; **Reset** takes back what is not saved. `search: true` adds the search box to any page.
 - Fields named `notes` (a `textarea`) and the compared `hex` field are edited right in the row; every other field sits behind *Edit data*.
+
+### Import (`import`)
+An integration with pages may offer an **import**: `"import": ["logs"]` (integrations only; `logs` is the one id today: "the diagnostic logs the app can read"). The page then gets an **Import** button that opens one window with three steps:
+
+1. **Your log**: the file is dropped into the window or chosen - there is nothing else to decide. The app finds out **by the content** what kind of log it is.
+2. **Check**: what the file holds and what would happen to every entry (new, completed, unchanged, did not answer); a new entry can be renamed, any entry can be left out, and the extra pages (sub-units, readings, history) can be switched off. Nothing has been written yet.
+3. **Import** with a progress bar, then what came of it - and a message on the page: all there, all there with notes, or failed (then nothing was changed).
+
+A log no reader knows is not just an error: the window offers a **prepared note on GitHub** (a plain link, the app sends nothing). It holds only the first lines of the file with every number turned into zeros and every name, address and long code blanked; the person reads it in the window first and again on GitHub, where they send it themselves. That is how a reader for a new format gets built: from such a note and a made-up example of the format.
+
+How it works, so a package can be written for it:
+
+- **The reader is in the app, the data model is yours.** The app has one reader today, for the text logs of a diagnostic program (a scan of all control units, a log of changes of codings and adaptations); the pages and fields it fills are the ones of your package, found by **page id**: `units` (control units), `subunits`, `readings` and `history`, with the field keys of the official *Coding* integration. A package without such a page still imports what it has and says what it left out. Another reader is one more format in the app: every package that offers `logs` has it with the next version of the app, nothing to change in your package.
+- **One run, once.** What the check shows is what the import does (the same function runs both ways). All of it is written in **one transaction**: it succeeds completely or leaves the car as it was.
+- **Nothing is emptied or deleted.** An existing entry is completed, never emptied: its name, notes, access code and factory value stay; technical facts follow the *newer* reading, an *older* reading changes nothing. A changed coding is kept as a history line dated like the reading. The same file twice changes nothing the second time.
+- **The file is not kept.** It waits at most 2 hours in a folder of its own, bound to the car and the integration, and is deleted after a successful import. Its vehicle number is only compared with the car's (a warning) and never stored.
+- At most 200 entries and 3000 changes per file, 6 MiB; a page that is full leaves the rest out and says so.
 
 ## Reminders and widgets
 

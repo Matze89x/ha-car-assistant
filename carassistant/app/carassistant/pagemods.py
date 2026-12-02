@@ -43,6 +43,7 @@ def active_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
                     "nav": m.get("nav", True),
                     "pages": m["pages"],
                     "version": m.get("version") or "",
+                    "import": m.get("import") or [],
                 }
             )
     out.extend(_frame_modules(conn, vehicle_id))
@@ -87,6 +88,23 @@ def module(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> dict | N
     return localize(found, config.language()) if found else None
 
 
+def group_fields(fields: list[dict], rest_only: bool = False) -> list[dict]:
+    """The fields of a form in the order of the page, in the groups the package gave them (consecutive fields with the same ``group``): ``[{"label", "icon",
+    "fields"}]``. A form with two or more groups shows each as a sub-window (the design book, 4c), one group stands in the card without a frame.
+    ``rest_only``: leave out what an entry shows in its own place above the form (the byte table and the notes)."""
+    out: list[dict] = []
+    for f in fields:
+        if rest_only and f["type"] in ("hex", "textarea") and (f.get("compare") or f["key"] == "notes"):
+            continue
+        label = f.get("group") or ""
+        if not out or out[-1]["label"] != label:
+            out.append({"label": label, "icon": "", "fields": []})
+        if not out[-1]["icon"]:
+            out[-1]["icon"] = f.get("group_icon") or ""
+        out[-1]["fields"].append(f)
+    return out
+
+
 def localize(mod: dict, lang: str) -> dict:
     """The module with the names, titles and labels in the language (a missing translation keeps the original text)."""
 
@@ -96,7 +114,8 @@ def localize(mod: dict, lang: str) -> dict:
 
     out = {**mod, **pick(mod, "name")}
     out["pages"] = [
-        {**p, **pick(p, "title", "item", "empty"), "fields": [{**f, **pick(f, "label", "help")} for f in p["fields"]]} for p in mod["pages"]
+        {**p, **pick(p, "title", "item", "empty"), "fields": [{**f, **pick(f, "label", "help", "group")} for f in p["fields"]]}
+        for p in mod["pages"]
     ]
     return out
 
