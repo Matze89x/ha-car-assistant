@@ -6,18 +6,29 @@
 (function () {
   var FIELDS = ['date', 'amount', 'price_per_unit', 'price_total', 'station', 'notes', 'odometer', 'odometer_km', 'fuel_kind'];
 
-  function shrink(file, done) { /* longest side 2000 px, as JPEG: a small upload; the server cleans it up again. A PDF goes as it is. */
-    if (file.type === 'application/pdf') { done(file); return; }
-    var url = URL.createObjectURL(file), img = new Image();
+  /* A picture longer than 2600 px goes as a JPEG of 2000 px: exactly what the server does with it anyway (receipt.clean brings every photo to 2000 px unless
+     it is within 0.7 ... 1.3 times of that), so the reading is the same and the upload small. What is shorter, a PDF and every format the browser cannot
+     draw go as they are. The picture is read with a FileReader (a data: address): the page's rules (CSP) do not let an <img> load a blob: address, so a
+     picture that was made from one never loaded and nothing was ever scaled. */
+  var SIDE = 2000, ABOVE = 2600, KEEP = 8 * 1024 * 1024; /* (a picture within the limits is only made smaller when it comes near what the server takes: 12 MB) */
+  function shrink(file, done) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || !window.FileReader) { done(file); return; }
+    var finished = false, reader = new FileReader(), img = new Image(), timer = setTimeout(function () { end(file); }, 20000);
+    function end(out) { if (finished) return; finished = true; clearTimeout(timer); done(out); }
+    reader.onerror = function () { end(file); };
+    reader.onload = function () { img.src = reader.result; };
+    img.onerror = function () { end(file); };
     img.onload = function () {
-      var k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      var side = Math.max(img.naturalWidth, img.naturalHeight), k = side > ABOVE ? SIDE / side : 1, c = document.createElement('canvas'), g;
+      if (k === 1 && file.size < KEEP) { end(file); return; } /* as the server would take it: no second JPEG pass for nothing */
       c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      c.toBlob(function (b) { done(b || file); }, 'image/jpeg', 0.88);
+      g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); /* (a PNG with a see-through part would turn black in a JPEG) */
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(function (b) { end(b && b.type === 'image/jpeg' && b.size < file.size ? b : file); }, 'image/jpeg', 0.88);
     };
-    img.onerror = function () { URL.revokeObjectURL(url); done(file); }; /* a format the browser cannot draw: send it as it is */
-    img.src = url;
+    reader.readAsDataURL(file);
   }
 
   function show(note, text, tone) {
