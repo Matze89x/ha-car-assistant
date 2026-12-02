@@ -309,4 +309,10 @@ def test_a_start_that_is_refused_before_the_picture_has_arrived_waits_for_the_pi
     )  # the picture arrives (after the video was refused) and stands
     time.sleep(0.3)
     s = hero.state()
+    end = time.time() + 5
+    while (
+        s["stillOpacity"] or 0
+    ) < 0.99 and time.time() < end:  # a busy machine may still be in the middle of the fade (0.97 seen): wait for its end
+        time.sleep(0.1)
+        s = hero.state()
     assert s["still"] == "IMG" and "failed" not in s["classes"] and "vplay" in s["classes"] and s["stillOpacity"] >= 0.99 and s["h"] > 100
