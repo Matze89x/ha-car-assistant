@@ -50,3 +50,43 @@ def test_a_list_widget_of_one_grid_column_keeps_one_column_on_a_wide_screen(app,
         )
         if item["wide"]["w"] >= 420 and item["wide"]["items"] >= 2:
             assert item["wide"]["cols"] == 2, ("a wide tile shows its list in two columns", width, item)
+
+
+ROWS = """[].slice.call(document.querySelectorAll('.wd-slot')).forEach(function (slot) {
+  if (slot.querySelector('.wd-list .wd-li')) { slot.classList.remove('m'); slot.classList.add('s'); }  /* the person made the widget ONE column of the grid (the half tile of a phone) */
+});
+JSON.stringify([].slice.call(document.querySelectorAll('.wd-slot .wd-list .wd-li')).map(function (row) {
+  var t = row.querySelector('.wd-li-t'), b = row.querySelector('.badge'), strong = t.querySelector('strong');
+  return {text: strong.textContent.trim().slice(0, 40), width: Math.round(t.getBoundingClientRect().width), tile: Math.round(row.closest('.wd-slot').getBoundingClientRect().width),
+    beside: !!b && b.getBoundingClientRect().top < t.getBoundingClientRect().bottom - 2, cut: strong.scrollWidth > strong.clientWidth + 1};
+}))"""
+
+
+def _say(base, language):
+    import urllib.parse
+    import urllib.request
+
+    request = urllib.request.Request(
+        f"{base}/settings/language", data=urllib.parse.urlencode({"language": language}).encode(), method="POST"
+    )
+    urllib.request.urlopen(request, timeout=20).read()  # (the demo installation has no sign-in)
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+@pytest.mark.parametrize("width", [360, 390, 430, 475, 768, 1280])
+def test_a_row_of_a_list_widget_is_never_squeezed_by_its_chip(app, width, language):
+    """Found by the owner in a screenshot (iPhone, German): "Sporadisch" - the chip of a message - took all but 56 px of a half tile, so the text beside it broke in
+    the middle of its words ("batte-ry volta-ge low"). The text keeps a width it can be read in; a chip that does not fit beside it moves under it."""
+    b, base = app
+    _say(base, language)
+    try:
+        b.open(f"{base}/v/demo-diesel", width, 1200, 1, settle=1.0)
+        rows = json.loads(b.run(ROWS))
+        assert len(rows) >= 3, ("the messages and the due jobs of this car are lists", rows)
+        for row in rows:
+            assert row["width"] >= min(100, row["tile"] - 40), ("a row squeezed beside its chip", width, language, row)
+            assert not row["cut"], ("a title that runs out of its row", width, language, row)
+            if row["beside"]:
+                assert row["width"] >= 100, ("the chip stays beside the text only while the text keeps its room", width, language, row)
+    finally:
+        _say(base, "en")

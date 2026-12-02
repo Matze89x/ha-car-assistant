@@ -444,7 +444,7 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
 .wd-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 480px) {
   .wd.s .wd-h > .ico:last-child:not(.mi-ic .ico) { display: none; }  /* a half tile on a phone: the tile is the link, the arrow would take the room of the title */
-  .wd-t { letter-spacing: .05em; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }  /* two lines at most: "Average consumption" is longer than a half tile */
+  .wd-t { letter-spacing: .05em; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }  /* two lines at most: "Average consumption" is longer than a half tile */
 }
 @media (max-width: 340px) { .wd-t { font-size: 10px; letter-spacing: .03em; } }  /* the smallest phones: a half tile has about 76 px for its title */
 /* the widget of a refuel plan: it stands out while there is something to do (the question, an additive to have ready), is calm when the range is low and there is nothing
@@ -3091,10 +3091,10 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
   .wd-v { font-size: 24px; }
   .wd .spark, .wd .minibars { height: 52px; }
 }
-.wd-li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--glass-b); }
+.wd-li { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--glass-b); }
 .wd-list:has(.wd-li) { gap: 0; }
 .wd-list .wd-li:first-child { border-top: 0; padding-top: 0; }
-.wd-li-t { display: grid; gap: 2px; min-width: 0; }
+.wd-li-t { display: grid; gap: 2px; flex: 1 1 9em; min-width: min(9em, 100%); overflow-wrap: break-word; }  /* never squeezed to a few letters beside the chip ("Sporadisch" took all but 56 px of a half tile on a phone: "batte-ry volta-ge"): the chip moves to the next line instead, like .ar-v */
 .wd-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted); font-size: 12px; }
 .wd-code { font-family: var(--mono, "Space Mono", ui-monospace, monospace); letter-spacing: .02em; }  /* a fault code: the way a mechanic reads it */
 @media (min-width: 900px) {
@@ -3613,7 +3613,7 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 }
 
 /* widget lists: the text on the left, its status chip on the right */
-.wd-li > .badge { justify-self: end; align-self: start; white-space: nowrap; }
+.wd-li > .badge { flex: 0 0 auto; margin-left: auto; align-self: flex-start; white-space: nowrap; }
 .wd .spark, .wd .minibars { overflow: visible; }
 
 /* live car data: when the car last reported - always shown under the values */
