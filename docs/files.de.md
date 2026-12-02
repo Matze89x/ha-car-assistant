@@ -8,7 +8,7 @@
 
 - **Hochladen** (der runde Knopf im Seitenkopf) nimmt jede Art von Datei, auch mehrere auf einmal. Auf dem **Handy** bietet derselbe Knopf deine Fotomediathek, *Foto oder Video aufnehmen* und die Dateien-App an.
 - **Foto aufnehmen** (der Kamera-Knopf, auf Handy und Tablet) öffnet gleich die Kamera; das Foto wird als *Foto 2026-12-01 10-15-30.jpg* – ein Name mit Tag und Uhrzeit – im geöffneten Ordner gespeichert.
-- **Dateien ablegen:** zieh sie vom Computer auf die Seite. Ein abgelegter **Ordner** behält seine Form: seine Ordner werden angelegt, die Dateien kommen dorthin, wo sie waren. *Ordner hochladen* (am Computer) tut dasselbe.
+- **Dateien ablegen:** zieh sie vom Computer auf die Seite. Ein abgelegter **Ordner** behält seine Form: seine Ordner werden angelegt, die Dateien kommen dorthin, wo sie waren.
 - Ein Name, den es schon gibt, wird nicht überschrieben: die neue Datei heißt *Name (2).endung*.
 - Eine Datei darf bis zu 500 MB groß sein; ein Upload, der den Datenträger füllen würde, wird abgelehnt (256 MB bleiben immer frei).
 

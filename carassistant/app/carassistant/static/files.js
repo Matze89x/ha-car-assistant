@@ -188,7 +188,6 @@
   }
   el("fx-up-reload").addEventListener("click", reload);
 
-  var pickDir = el("fx-pickdir");
   Array.prototype.forEach.call(document.querySelectorAll("input[data-fx-pick]"), function (input) {
     input.addEventListener("change", function (event) {
       event.stopImmediatePropagation();  /* (app.js would send the form: the files go one by one, with a bar) */
@@ -209,12 +208,6 @@
       input.value = "";
     });
   });
-  if (pickDir) {
-    pickDir.addEventListener("change", function () {
-      add(Array.prototype.map.call(pickDir.files, function (f) { return { file: f, rel: f.webkitRelativePath || "" }; }), here);
-      pickDir.value = "";
-    });
-  }
 
   /* ---------------------------------------------------------------- drag and drop: files from outside go in, rows go into a folder */
   var INNER = "application/x-ca-files";

@@ -4437,7 +4437,6 @@ body.fx-dragging .fx-dropnote { display: flex; }
 .fx-dlg button.mi:disabled { opacity: .45; cursor: default; }
 .fx-targets { max-height: 52vh; overflow: auto; }
 .fx-dlg .vsw-head h2 { overflow-wrap: anywhere; }
-@media (pointer: coarse) { .fx-dirpick { display: none !important; } }
 dialog.fx-viewer { width: min(980px, calc(100% - 20px)); height: min(88vh, 920px); max-height: 94vh; padding: 10px; overflow: hidden; }
 dialog.fx-viewer[open] { display: flex; flex-direction: column; gap: 10px; }
 .fx-view-head { display: flex; align-items: center; gap: 10px; min-height: 44px; }

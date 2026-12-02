@@ -8,7 +8,7 @@
 
 - **Upload** (the round button in the page header) takes any kind of file, several at once. On a **phone** the same button offers your photo library, *Take Photo or Video* and the Files app.
 - **Take a photo** (the camera button, on phones and tablets) opens the camera at once; the photo is saved as *Photo 2026-12-01 10-15-30.jpg* - a name with the day and the time - in the folder you have open.
-- **Drop files** on the page from your computer. A dropped **folder** keeps its shape: its folders are made and the files go where they were. *Upload a folder* (desktop) does the same.
+- **Drop files** on the page from your computer. A dropped **folder** keeps its shape: its folders are made and the files go where they were.
 - A name that is already there is not overwritten: the new file becomes *name (2).ext*.
 - One file may be up to 500 MB; an upload that would fill the disk is refused (256 MB always stay free).
 
