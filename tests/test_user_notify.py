@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 from tests.test_web import create_vehicle
 
-from carassistant import accounts, db, ha, notify
+from carassistant import accounts, config, db, ha, notify
 
 
 class Form:
@@ -289,3 +289,20 @@ def test_two_cars_with_different_plugins_each_get_their_own_odometer_rule_and_th
     ).text  # (the list of readings: a window of the trips page, or a page of its own while the trips are off)
     ev_page = client.get(f"/v/{electric}/odometer", follow_redirects=True).text
     assert 'class="odo-entry"' not in van_page and 'class="odo-entry"' in ev_page
+
+
+def test_a_device_says_whose_it_is(client, monkeypatch):
+    """A browser cannot tell the name its device carries: the list names the person ("iPhone Anna"), the shown name, else the username."""
+    with db.tx() as conn:
+        uid = accounts.create_user(conn, "anna_k", "correct horse battery staple", display_name="Anna", admin=True)
+        conn.execute(
+            "INSERT INTO push_devices(user_id, endpoint, p256dh, auth, label, created_at) VALUES(?,?,?,?,?,?)",
+            (uid, "https://push.example.com/phone-0001", "x" * 20, "y" * 10, "iPhone", "2026-12-02T08:00:00"),
+        )
+    monkeypatch.setattr(ha, "network_port", lambda: (True, 9000))  # a port is set (people sign in) ...
+    monkeypatch.setattr(config, "external_url", lambda: "https://car.example.com")  # ... and the address is saved: the devices are listed
+    page = " ".join(client.get("/settings/user").text.split())
+    assert "iPhone Anna <small" in page
+    with db.tx() as conn:
+        conn.execute("UPDATE users SET display_name = NULL WHERE id = ?", (uid,))
+    assert "iPhone anna_k <small" in " ".join(client.get("/settings/user").text.split())

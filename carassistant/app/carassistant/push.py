@@ -72,9 +72,15 @@ def remove_device(conn: sqlite3.Connection, user_id: int, device_id: int | None 
 
 
 def devices(conn: sqlite3.Connection, user_id: int) -> list[dict]:
-    """The devices of a person: ``id``, ``endpoint``, ``label``, ``created_at``."""
+    """The devices of a person: ``id``, ``endpoint``, ``label`` (what the browser is: iPhone, Mac, ...), ``owner`` (the name the person is shown with)
+    and ``created_at``. A browser cannot tell the name its device carries, so the list says whose device it is: *iPhone Anna*."""
     return [
-        dict(d) for d in conn.execute("SELECT id, endpoint, label, created_at FROM push_devices WHERE user_id = ? ORDER BY id", (user_id,))
+        dict(d)
+        for d in conn.execute(
+            "SELECT d.id, d.endpoint, d.label, d.created_at, COALESCE(NULLIF(TRIM(u.display_name), ''), u.username) AS owner "
+            "FROM push_devices d JOIN users u ON u.id = d.user_id WHERE d.user_id = ? ORDER BY d.id",
+            (user_id,),
+        )
     ]
 
 
