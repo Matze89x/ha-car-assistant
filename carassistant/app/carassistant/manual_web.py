@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 from . import config, db, events, i18n, manual, userprefs
 from .web import app, go, render, vehicle_ctx, vehicle_or_404
@@ -90,20 +91,19 @@ async def manual_import(request: Request, vid: int):
     upload = form.get("file")
     if upload is None or not getattr(upload, "filename", ""):
         return go(request, f"/v/{vid}/manual", "err.required")
-    if upload.filename.lower().endswith(".zip"):  # a ready-made package: read from the temporary file, not into memory
-        try:
-            with db.tx() as conn:
-                vehicle_or_404(conn, vid)
-                manual.import_package(conn, vid, upload.filename, upload.file)
-        except manual.ManualError as exc:
-            return go(request, f"/v/{vid}/manual", exc.args[0])
-        events.changed()
-        return go(request, f"/v/{vid}/manual", "saved")
-    data = await upload.read(manual.MAX_BYTES + 1)
-    try:
+    zipped = upload.filename.lower().endswith(".zip")  # a ready-made package: read from the temporary file, not into memory
+    data = None if zipped else await upload.read(manual.MAX_BYTES + 1)
+
+    def work() -> None:  # (in a thread: unpacking a manual and building its pages take a while)
         with db.tx() as conn:
             vehicle_or_404(conn, vid)
-            manual.import_file(conn, vid, upload.filename, data)
+            if zipped:
+                manual.import_package(conn, vid, upload.filename, upload.file)
+            else:
+                manual.import_file(conn, vid, upload.filename, data)
+
+    try:
+        await run_in_threadpool(work)
     except manual.ManualError as exc:
         return go(request, f"/v/{vid}/manual", exc.args[0])
     events.changed()

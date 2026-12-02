@@ -138,9 +138,9 @@ async def vehicle_restore(request: Request):
     if upload is None or not getattr(upload, "filename", ""):
         return go(request, back, "err.required")
     passphrase = form.get("passphrase")
-    return handle_backup(
-        request, upload.file, back, passphrase if isinstance(passphrase, str) else ""
-    )  # (the file on disk: not held in memory as a whole)
+    return await run_in_threadpool(
+        handle_backup, request, upload.file, back, passphrase if isinstance(passphrase, str) else ""
+    )  # (the file on disk, not held in memory as a whole; a restore in a thread of its own, so it does not hold up every other page)
 
 
 @app.post("/vehicles/from-source/{source_id}/{pkg_id}")
@@ -196,6 +196,11 @@ async def vehicle_restore_confirm(request: Request):
     if mode not in ("replace", "copy", "new"):
         path.unlink(missing_ok=True)
         return go(request, "/vehicles", "vb_cancelled")
+    return await run_in_threadpool(_confirmed, request, form, token, path, mode)
+
+
+def _confirmed(request: Request, form: dict, token: str, path, mode: str):
+    """The answer to the question of a restore (in a thread: reading, restoring and fetching the packages take a while)."""
     passphrase = "" if form.get("no_secrets") == "1" else form.get("passphrase", "")
     setup = form.get("setup") == "1"
     try:

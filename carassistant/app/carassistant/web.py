@@ -3459,10 +3459,13 @@ async def settings_restore(request: Request):
         return go(request, "/settings/system", "err.required")
     raw = upload.file  # (the file on disk: a restore reads it member by member, not as one block in memory)
     passphrase = "" if form.get("no_secrets") == "1" else str(form.get("passphrase") or "")
-    if backup.secrets_state(raw) == "passphrase" and not passphrase and form.get("no_secrets") != "1":
+    locked = await run_in_threadpool(
+        backup.secrets_state, raw
+    )  # (a restore reads and writes a lot: in a thread of its own, the other pages stay served)
+    if locked == "passphrase" and not passphrase and form.get("no_secrets") != "1":
         return go(request, "/settings/system#backup", "err.bk_need_passphrase")  # nothing is replaced before the person chose
     try:
-        backup.restore(raw, passphrase)
+        await run_in_threadpool(backup.restore, raw, passphrase)
     except backup.BackupError as exc:
         return go(request, "/settings/system#backup", exc.args[0])
     import threading
