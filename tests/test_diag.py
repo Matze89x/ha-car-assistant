@@ -28,7 +28,7 @@ def _clean_diag():
         diag.clear()
         diag._seen_logs.clear()
         diag._decided.clear()
-        diag._last_trim[0] = 0.0
+        diag._last_trim[0] = float("-inf")
         diag.forget()
 
     wipe()

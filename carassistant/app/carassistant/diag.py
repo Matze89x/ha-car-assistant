@@ -65,7 +65,7 @@ _plug_lines: dict[tuple, int] = {}  # (car, plugin, level, source, own) -> how m
 _file_lock = threading.RLock()
 _stop = threading.Event()
 _thread: threading.Thread | None = None
-_last_trim = [0.0]
+_last_trim = [float("-inf")]  # never trimmed yet (time.monotonic() may be small on a machine that has just started)
 _seen_logs: dict[tuple, list] = {}
 _decided: set[tuple] = set()
 
