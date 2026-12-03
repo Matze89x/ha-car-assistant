@@ -573,7 +573,7 @@ def test_tyre_edit_saves_everything_at_once(client):
     page = client.get(f"{base}?ps=winter").text
     assert '<b class="mono">2.5</b>' in page and '<b class="mono">2.7</b>' in page  # the label of the set shows the recommended pressures
     assert "received from the vehicle" not in page  # no readings from the car: that block is not there at all
-    client.post(f"{base}/save", data={"mounted": str(wid), f"t{wid}_name": "Winter set", f"t{sid}_name": "Summer set", f"t{sid}_del": "1"})
+    client.post(f"{base}/save", data={"mounted": str(wid), f"t{wid}_name": "Winter set", f"t{sid}_name": "Summer set", "clear": str(sid)})
     with db.tx() as conn:
         left = [(x["name"], x["mounted"]) for x in conn.execute("SELECT name, mounted FROM tires WHERE vehicle_id = ?", (vid,))]
     assert left == [("Winter set", 1)]

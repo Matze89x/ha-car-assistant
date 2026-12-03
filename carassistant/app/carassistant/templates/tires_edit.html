@@ -26,15 +26,17 @@
   </div>
   <label class="tg tv-store tv-in"><i>{{ _('f.storage') }}</i><input name="{{ pre }}storage" value="{{ (r['storage'] if r else '') or '' }}" placeholder="{{ _('tires.ph_storage') }}"></label>
   <label class="tg tv-note tv-in"><i>{{ _('f.notes') }}</i><textarea name="{{ pre }}notes" rows="2" placeholder="{{ _('tires.ph_notes') }}">{{ (r['notes'] if r else '') or '' }}</textarea></label>
+  {# A set that is not mounted offers the button of its own - a row, the whole width; a mounted set has none (the card says it is mounted). It saves what is typed and
+     mounts the set. Under it the bottom right: *Clear* (asks first; removes the set, the type with it) and *Save*. #}
+  {% if r and not r['mounted'] %}<button type="submit" class="button mount-set" name="mounted" value="{{ r['id'] }}">{{ icon('check', 18) }}<span>{{ _('tires.mount_btn') }}</span></button>{% endif %}
   <div class="nm-actions">
-    {% if r %}<label class="te-check del"><input type="checkbox" name="t{{ r['id'] }}_del" value="1"><span>{{ icon('delete', 16) }}{{ _('btn.delete') }}</span></label>
-    <label class="te-check"><input type="radio" name="mounted" value="{{ r['id'] }}" {{ 'checked' if r['mounted'] }}><span>{{ icon('check', 16) }}{{ _('tires.mounted') }}</span></label>{% endif %}
+    {% if r %}<button type="submit" class="small" name="clear" value="{{ r['id'] }}" formnovalidate data-confirm="{{ _('tires.clear_confirm') }}">{{ icon('delete', 16) }}<span>{{ _('tires.clear') }}</span></button>{% endif %}
     <button class="primary small">{{ icon("check", 16) }}<span>{{ _("btn.save") }}</span></button>
   </div>
 </article>
 {% endmacro %}
 
-<form method="post" action="{{ vurl }}/save" id="tf" class="tire-edit" data-tabs>
+<form method="post" action="{{ vurl }}/save" id="tf" class="tire-edit" data-tabs data-confirm-title="{{ _('tires.clear_title') }}" data-confirm-ok="{{ _('tires.clear') }}">
   <input type="hidden" name="view" value="{{ tp.season }}" data-view>
   <nav class="seg-tabs tv-tabs" aria-label="{{ _('f.season') }}">
     {% for sn in tp.seasons %}<a href="{{ vurl }}?edit=1&ps={{ sn }}" class="{{ 'on' if sn == tp.season }}" data-tab="{{ sn }}">{{ icon(season_icon.get(sn, 'sync'), 18) }}<span>{{ _('season.' ~ sn) }}</span></a>{% endfor %}

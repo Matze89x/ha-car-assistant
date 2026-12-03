@@ -3042,12 +3042,6 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
 .tire-edit .tv-tabs { margin-bottom: 0; }
 .tire-edit .tire-card { margin: 0; }
 
-.te-check { display: inline-flex; cursor: pointer; }
-.te-check input { position: absolute; opacity: 0; pointer-events: none; }
-.te-check span { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r-s); font-weight: 600; font-size: 14px; color: var(--muted); background: rgba(var(--fg-rgb), .06); border: 1px solid var(--glass-b); }
-.te-check input:checked + span { color: var(--ok); background: rgba(var(--ok-rgb), .16); border-color: rgba(var(--ok-rgb), .4); }
-.te-check.del input:checked + span { color: var(--overdue); background: rgba(var(--overdue-rgb), .14); border-color: rgba(var(--overdue-rgb), .4); }
-.te-check input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tv-card .tv-pressure .tg small { display: inline; margin: 0; }
 
 /* Documents: the upload button in the page header is a label around the file input; the form itself adds no box */
@@ -3423,10 +3417,9 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .tv-in input, .tv-in textarea { width: 100%; min-height: 44px; font-size: 15px; background: transparent; border: 0; padding: 4px 0 0; box-shadow: none; }
 .tv-in textarea { resize: vertical; }
 
-/* Buttons at the bottom right of a block: all in one size, one type style, one shape - the main action filled, every other one light (Delete and Mounted are choices drawn as buttons) */
-.nm-actions .te-check span { box-sizing: border-box; min-height: 36px; padding: 0 14px; /* the size of every small button (app.css) */ gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: .01em; text-transform: none; line-height: 1; border-radius: var(--r-s); display: inline-flex; align-items: center; color: var(--text); background: linear-gradient(180deg, rgba(var(--fg-rgb), .09) 0%, rgba(var(--fg-rgb), .04) 100%); border: 1px solid var(--btn-edge); box-shadow: 0 1px 0 var(--btn-hi) inset; }
-.nm-actions .te-check input:checked + span { color: var(--ok); background: rgba(var(--ok-rgb), .16); border-color: rgba(var(--ok-rgb), .4); }
-.nm-actions .te-check.del input:checked + span { color: var(--overdue); background: rgba(var(--overdue-rgb), .14); border-color: rgba(var(--overdue-rgb), .4); }
+/* The mounting of a set (tires_edit.html): a light button of a row of its own, the whole width of the card - only on a set that is not mounted yet. Under it, bottom right:
+   Clear (light) and Save (filled), the one size of every small button. */
+.tire-card .mount-set { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
 
 /* appointments: ONE column of compact rows - date, title with its kind, status and an Edit button; the edit form opens inside the row */
 .rec-grid.ap-list { grid-template-columns: minmax(0, 1fr); gap: var(--sp-win); }

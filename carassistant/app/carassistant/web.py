@@ -2216,7 +2216,7 @@ _TIRE_FIELDS = ("name", "size", "rear_size", "storage", "notes")
 
 @app.post("/v/{vid}/e/tires/save")
 async def tire_save_all(request: Request, vid: int):
-    """The one Save of the tyre edit page: the pressures and the sets of all three seasons, which set is mounted, sets to remove."""
+    """The one Save of the tyre edit page: the pressures and the sets of all three seasons; the button *The tyres were mounted* of a set mounts it (and saves); *Clear* of a set removes it."""
     form = await form_dict(request)
     shown = form.get("view", "")
     shown = shown if shown in ("summer", "winter", "allseason") else "summer"
@@ -2232,15 +2232,18 @@ async def tire_save_all(request: Request, vid: int):
                 if not has_set and any(v.strip() for v in fresh.values()):  # one set per season
                     # the name (the heading of the set) is a must: no made-up default, the form says so
                     entities.insert(conn, ENTITIES["tires"], vid, entities.parse_form(ENTITIES["tires"], {**fresh, "season": season}))
+            cleared = form.get("clear", "")  # the id of the set whose *Clear* was pressed (the page asked first)
             for row in conn.execute("SELECT id, season FROM tires WHERE vehicle_id = ?", (vid,)).fetchall():
                 key = f"t{row['id']}_"
-                if form.get(key + "del") == "1":
+                if cleared == str(row["id"]):
+                    # everything of the set goes: the set itself (so its type is gone, and with it "mounted", which is a column of the set) and the pressures of its season
                     entities.delete(conn, ENTITIES["tires"], vid, row["id"])
+                    _save_pressure(conn, vid, row["season"], {})
                 elif key + "name" in form:
                     given = {**{n: form.get(key + n, "") for n in _TIRE_FIELDS}, "season": row["season"]}
                     entities.update(conn, ENTITIES["tires"], vid, row["id"], entities.parse_form(ENTITIES["tires"], given))
             chosen = form.get("mounted", "")
-            if chosen.isdigit():
+            if chosen.isdigit() and chosen != cleared:
                 current = conn.execute("SELECT id FROM tires WHERE vehicle_id = ? AND mounted = 1", (vid,)).fetchone()
                 if conn.execute("SELECT 1 FROM tires WHERE id = ? AND vehicle_id = ?", (int(chosen), vid)).fetchone() and (
                     current is None or current["id"] != int(chosen)
