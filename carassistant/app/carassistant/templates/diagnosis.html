@@ -7,7 +7,7 @@
     <p class="hint">{{ icon('info', 14) }} {{ _('diag.page_hint') }}</p>
     <form method="get" action="{{ base }}/settings/diagnosis">
       <label>{{ _('diag.window') }}<select name="minutes">{% for m, label in windows %}<option value="{{ m }}" {{ 'selected' if m == minutes }}>{{ label }}</option>{% endfor %}</select></label>
-      <div class="addon-bar ad-clear">
+      <div class="diag-actions">
         <button type="submit" class="ghost-btn" aria-label="{{ _('diag.look') }}" title="{{ _('diag.look') }}">{{ icon('refresh', 18) }}<span>{{ _('diag.look') }}</span></button>
         <button type="submit" formaction="{{ base }}/settings/diagnosis.txt" class="button" aria-label="{{ _('diag.download') }}" title="{{ _('diag.download') }}">{{ icon('download', 18) }}<span>{{ _('diag.download') }}</span></button>
       </div>

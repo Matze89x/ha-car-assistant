@@ -220,7 +220,7 @@
   <form method="get" action="{{ base }}/settings/diagnosis" id="diag-form">
     <label>{{ _('diag.window') }}<select name="minutes">{% for m, label in diag_windows %}<option value="{{ m }}" {{ 'selected' if m == 360 }}>{{ label }}</option>{% endfor %}</select></label>
   </form>
-  <div class="addon-bar ad-clear">
+  <div class="diag-actions">
     {% if diag_stats.rows %}<button type="submit" form="diag-clear" class="danger ico-only" aria-label="{{ _('diag.clear') }}" title="{{ _('diag.clear') }}">{{ icon('delete-outline', 18) }}</button>{% endif %}
     <button type="submit" form="diag-form" class="ghost-btn" aria-label="{{ _('diag.look') }}" title="{{ _('diag.look') }}">{{ icon('eye', 18) }}<span>{{ _('diag.look') }}</span></button>
     <button type="submit" form="diag-form" formaction="{{ base }}/settings/diagnosis.txt" class="button" aria-label="{{ _('diag.download') }}" title="{{ _('diag.download') }}">{{ icon('download', 18) }}<span>{{ _('diag.download') }}</span></button>

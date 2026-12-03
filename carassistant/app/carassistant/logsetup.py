@@ -85,7 +85,9 @@ def setup(text: str) -> int:
     option says: at ``debug`` an image library or an upload parser would otherwise write a line for every chunk it touches."""
     number = LEVELS[level_name(text)]
     root = logging.getLogger()
-    for old in [h for h in root.handlers if getattr(h, "_carassistant", False)]:  # (set up twice in one process: one handler only)
+    for old in [
+        h for h in root.handlers if getattr(h, "_carassistant", False) or getattr(h, "_carassistant_tap", False)
+    ]:  # (set up twice in one process: one handler only)
         root.removeHandler(old)
     handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter(FORMAT, DATE_FORMAT))
@@ -95,7 +97,7 @@ def setup(text: str) -> int:
     from . import diag
 
     tap = diag.LogTap()  # warnings and errors for the diagnosis report (it records nothing while that is switched off)
-    tap._carassistant = True  # type: ignore[attr-defined]
+    tap._carassistant_tap = True  # type: ignore[attr-defined]  # (not ``_carassistant``: that mark is the one handler that writes the log)
     root.addHandler(tap)
     root.setLevel(max(number, logging.WARNING))
     logging.getLogger("carassistant").setLevel(number)

@@ -213,4 +213,11 @@ def test_a_request_handed_to_a_plugin_service_is_named_by_the_plugin_not_by_its_
 
 
 def test_the_server_puts_the_request_line_around_the_plugin_proxy():
-    assert isinstance(asgi.app, logsetup.RequestLog) and isinstance(asgi.app.app, proxy.PluginProxy)
+    """Outermost the diagnosis (it counts every request, the plugins' too), then the request line of the log, then the proxy of the plugin services, then the app."""
+    from carassistant import diag
+
+    assert (
+        isinstance(asgi.app, diag.Watch)
+        and isinstance(asgi.app.app, logsetup.RequestLog)
+        and isinstance(asgi.app.app.app, proxy.PluginProxy)
+    )

@@ -4540,4 +4540,12 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 
 /* Diagnosis (settings > System, and the page of the report) */
 .diag-state { margin: 4px 0 6px; }
+/* the buttons of the diagnosis: bottom right in ONE line; on a narrow phone the words lose their icons and some padding (German words are long) instead of a second line */
+.diag-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.diag-actions > button { flex: 0 0 auto; width: auto; white-space: nowrap; }  /* the size and the look are the one rule of every button (app.css) */
+.diag-actions > .ico-only { width: 44px; padding: 0; margin-right: auto; }
+@media (max-width: 400px) {
+  .diag-actions > button:not(.ico-only) { padding: 0 10px; }
+  .diag-actions > button:not(.ico-only) .ico { display: none; }
+}
 .diag-pre { max-height: 70vh; overflow: auto; margin: 10px 0 0; padding: 12px; border-radius: var(--r-s); background: var(--card2); font-family: "Space Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.5; white-space: pre; tab-size: 4; }

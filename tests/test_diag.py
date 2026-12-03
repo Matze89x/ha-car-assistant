@@ -311,7 +311,7 @@ def test_the_report_holds_nothing_private(recording):
     logger.addHandler(tap)
     try:
         logger.warning(
-            "Request to https://%s/api/x?token=abc failed; vin %s; user %s; ip 192.168.178.20; token ca_%s; password %s; Bearer abcdef.ghijkl-123456",
+            "Request to https://%s/api/x?token=abc failed; vin %s; user %s; ip 192.0.2.20; token ca_%s; password %s; Bearer abcdef.ghijkl-123456",
             SECRETS["address"],
             SECRETS["vin"],
             SECRETS["user"],
@@ -328,7 +328,7 @@ def test_the_report_holds_nothing_private(recording):
     for private in (
         "52.52437",
         "13.41053",
-        "192.168.178.20",
+        "192.0.2.20",
         "abcdef.ghijkl",
         "mycar.example.org",
         "/Users/maria",
