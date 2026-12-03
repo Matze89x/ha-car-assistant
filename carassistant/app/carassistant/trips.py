@@ -119,13 +119,16 @@ def import_gpx(conn: sqlite3.Connection, vehicle_id: int, data: bytes, category:
 
 TRIP_GAP = timedelta(minutes=10)  # no point for this long = the drive is over
 TRIP_MIN_KM = 0.3
-TRIP_MIN_POINTS = 3
+TRIP_MIN_POINTS = (
+    2  # the start and the arrival: a tracker that reports now and then gives no more for a short leg (the way back from the shop)
+)
 
 
 def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> int:
     """Turn the positions a plugin delivered (``vehicle_track``) into trips of the log book. A drive is a run of points with no gap
-    over ten minutes; it becomes a trip once nothing new has come for that long. Runs that are too short are dropped. Returns the number of
-    trips made. Safe to call as often as you like."""
+    over ten minutes; it becomes a trip once nothing new has come for that long (or the ignition went off). Two positions are enough for a leg, but
+    a hop under 300 m or a single position is left out - and only when nothing new has come for ten minutes, never at the first moment the ignition says
+    off. Returns the number of trips made. Safe to call as often as you like."""
     now = now or datetime.now(UTC)
     # first only the ids and times: a drive that is still going (or a tracker that never stops reporting) is a run of thousands of points, and it was read
     # and measured again at every look at the trips page; the coordinates are fetched for the runs that are over
@@ -148,7 +151,8 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
         parked = bool(
             ign and ign["value"] == "off" and (_parse_ts(ign["updated"]) or now) >= datetime.fromisoformat(last_ts)
         )  # the ignition went off after the last point: the drive is over now
-        if now - datetime.fromisoformat(last_ts) <= TRIP_GAP and not parked:
+        quiet = now - datetime.fromisoformat(last_ts) > TRIP_GAP  # nothing new for ten minutes: the drive is over for certain
+        if not quiet and not parked:
             continue  # still driving (or just stopped): wait
         ids = [(rid,) for rid, _ts in run]
         where = {
@@ -161,8 +165,9 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
         points = [(where[rid]["lat"], where[rid]["lon"], where[rid]["ts"]) for rid, _ts in run]
         distance = round(track_distance_km(points), 2)
         if len(run) < TRIP_MIN_POINTS or distance < TRIP_MIN_KM:
-            conn.executemany("UPDATE vehicle_track SET trip_id = 0 WHERE id = ?", ids)
-            continue
+            if quiet:  # only now it is certain that nothing more comes: a hop that is too short is left out
+                conn.executemany("UPDATE vehicle_track SET trip_id = 0 WHERE id = ?", ids)
+            continue  # (closed early by the ignition alone, it may be the first moments of a drive whose ignition signal came late: it waits for the rest)
         first, last = datetime.fromisoformat(points[0][2]).astimezone(), datetime.fromisoformat(points[-1][2]).astimezone()
         trip_id = conn.execute(
             """INSERT INTO trips(vehicle_id, date, start_time, end_time, start_place, end_place, category, source, distance_km)

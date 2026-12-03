@@ -373,3 +373,39 @@ def test_the_script_of_the_window_keeps_the_page_and_only_asks_for_the_bar():
     js = (Path(web.__file__).parent / "static" / "app.js").read_text(encoding="utf-8")
     assert 'form.closest("dialog.upd-dlg")' in js and '"X-Requested-With": "fetch"' in js and "data-progress" in js
     assert "window.location.reload()" in js  # whatever goes wrong: the page as it is
+
+
+def test_the_arrival_of_a_big_package_does_not_hold_the_write_lock_of_the_database(client, monkeypatch):
+    """While the files of a package come (seconds, on a small machine much more) everything else of the app must be able to WRITE: the readings of a plugin, the
+    clock of a signed-in person, the poll of the update bar. The index that was read a moment before wrote its copy; that is kept before the package is asked for."""
+    import hashlib
+    import sqlite3
+
+    car = _car(client)
+    package = b"PK-the-package"
+    sha = hashlib.sha256(package).hexdigest()
+    index = json.dumps({"packages": [{"id": "demo-one", "name": "Demo One", "version": "2", "sha256": sha}]}).encode()
+    locked = []
+
+    def answer(url, headers, check_host, limit=sources.MAX_FILE):
+        if limit > sources.MAX_FILE:  # the package arrives: somebody else writes to the database at this moment
+            other = sqlite3.connect(config.db_path(), timeout=0.2)
+            try:
+                other.execute("BEGIN IMMEDIATE")
+                other.rollback()
+                locked.append(False)
+            except sqlite3.OperationalError:
+                locked.append(True)
+            finally:
+                other.close()
+            return sources.Body(package)
+        body = sources.Body(index)  # the index, with the ETag a server names: its copy is written to the database
+        body.etag = '"index-1"'
+        return body
+
+    monkeypatch.setattr(sources, "_http", answer)
+    with db.tx() as conn:
+        conn.execute("DELETE FROM source_cache")
+        raw, got = sources.fetch_package(conn, car.sid, "plugin", "demo-one")
+    assert (raw, got) == (package, sha)
+    assert locked == [False]  # (the write lock was free while the package came)

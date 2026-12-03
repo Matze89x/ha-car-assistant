@@ -169,6 +169,7 @@ document.addEventListener("submit", function (event) {
   dlg.addEventListener("cancel", function (e) { e.preventDefault(); });  // Escape does not close the window while it works ...
   dlg.addEventListener("close", function () { if (dlg.hasAttribute("data-busy") && !dlg.open && dlg.showModal) { dlg.showModal(); } });  // ... and where a browser does not let it be refused, the window comes back
   box.hidden = false;
+  box.setAttribute("data-live", "1");  // a light runs over the bar while the update works, also in a stage that has no number to say (checking, saving, restarting)
   var timer = setInterval(ask, 400);
   ask();
   fetch(form.getAttribute("action"), { method: "POST", body: new FormData(form), credentials: "same-origin", headers: { "X-Requested-With": "fetch", "X-Update-Run": mark } })
@@ -176,6 +177,7 @@ document.addEventListener("submit", function (event) {
     .then(function (answer) {
       clearInterval(timer);
       over = true;
+      box.removeAttribute("data-live");
       return fetch(url, { credentials: "same-origin", cache: "no-store" })  // the last word of the update: done (100 %) or not
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {

@@ -36,7 +36,7 @@ LOOK = """JSON.stringify((function () {
     open: dlg.open, busy: dlg.hasAttribute('data-busy'), shown: !box.hidden && visible(box),
     pct: Number(meter.getAttribute('aria-valuenow')), width: fill.style.width,
     label: box.querySelector('.upd-prog-label').textContent, number: box.querySelector('.upd-prog-pct').textContent,
-    detail: box.querySelector('.upd-prog-detail').textContent, state: box.getAttribute('data-state'),
+    detail: box.querySelector('.upd-prog-detail').textContent, state: box.getAttribute('data-state'), live: box.hasAttribute('data-live'),
     buttons: visible(bar), close: getComputedStyle(x).pointerEvents,
     side: document.documentElement.scrollWidth > window.innerWidth + 1,
     out: dlg.scrollWidth > dlg.clientWidth + 1 || box.getBoundingClientRect().right > dlg.getBoundingClientRect().right + 1
@@ -196,6 +196,7 @@ def test_the_bar_follows_the_update_and_the_page_is_read_again_when_it_is_over(w
             )  # the buttons gave way; it cannot be closed
             counted = [s["pct"] for s in running]
             assert counted == sorted(counted), counted  # it never goes back
+            assert any(s["live"] for s in running)  # a light runs over the bar while it works
             words = {s["label"] for s in running}
             assert {"Loading the package", "Checking and unpacking the files"} <= words, words
             mid = next(s for s in running if s["detail"])  # the bytes that have come

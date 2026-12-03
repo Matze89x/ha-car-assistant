@@ -549,6 +549,7 @@ def fetch_package(conn: sqlite3.Connection, source_id: int, kind: str, pkg_id: s
         }
         if any((f["name"], f["sha256"], f["size"]) not in listed for f in files or []):
             raise SourceError("err.src_hash")  # the index must name every file with the same checksum and size
+        conn.commit()  # what the index just wrote is kept now: the arrival of a big package takes a while and must not hold the write lock of the whole database
         raw = _read(conn, source, f"{FOLDER[kind]}/{pkg_id}/package.zip", MAX_PACKAGE_ZIP)
         digest = hashlib.sha256(raw).hexdigest()
         if digest == wanted.lower():

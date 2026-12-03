@@ -2682,10 +2682,13 @@ dialog.upd-dlg > .addon-dlg-body > .upd-news { display: flex; flex-direction: co
 .upd-prog .bar { margin-top: 0; }
 .upd-prog .bar-fill { width: 0; transition: width .35s ease; }
 .upd-prog-detail { min-height: 1.2em; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* while the update works a light runs over the bar - it says "working" in a stage that has no number to give, and never claims progress */
+.upd-prog[data-live] .bar-fill { background-image: linear-gradient(90deg, transparent, rgba(var(--fg-rgb), .38), transparent), linear-gradient(90deg, rgba(var(--ok-rgb), .72), var(--ok)); background-size: 45% 100%, 100% 100%; background-repeat: no-repeat; animation: upd-sheen 1.3s linear infinite; }
+@keyframes upd-sheen { from { background-position: -45% 0, 0 0; } to { background-position: 145% 0, 0 0; } }
 .upd-prog[data-state="failed"] .bar-fill { background: linear-gradient(90deg, rgba(var(--overdue-rgb), .7), var(--overdue)); }
 dialog.upd-dlg[data-busy] form .form-bar { display: none; }
 dialog.upd-dlg[data-busy] .vsw-x { opacity: .35; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .upd-prog .bar-fill { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .upd-prog .bar-fill { transition: none; animation: none; } }
 .upd-log > .hint, .upd-md > .hint { margin: 0; }
 .upd-md > :first-child { margin-top: 0; }
 .upd-md > :last-child { margin-bottom: 0; }
