@@ -4,6 +4,11 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.7.8 Beta
+- Fix: **a safety copy of the database is kept before an update changes it** - the app makes a whole copy first (the two newest are kept; it is skipped with a note in the log when the disk is nearly full, and it never stops the update); the newest copy can be downloaded in Settings -> System -> Backup.
+- Fix: **pages open faster** - the odometer page reads only the newest readings, the trips page no longer loads every point of a long drive, and the pages open fewer database connections.
+- Fix: **the cards "Fuel stations nearby" and "Charging stations nearby" are now called "Fuel stations" and "Charging stations"**, so the sort tabs (Distance / Power / Price) sit at the top right in every variant - symbol and word on wide screens, the symbol alone on a phone.
+
 ## 0.7.7 Beta
 - Fix: **a big picture of the car is scaled down before it is sent** - a picture of 15 MB or more no longer takes minutes to upload: the browser first scales it to 1920 px on the longest side (a PNG stays a PNG, transparency is kept), and the server does the same when the browser could not; a PNG up to 40 MB is accepted now (before: 10 MB).
 - Fix: **photos of a receipt, an odometer or a registration certificate are scaled down before they are read** - a picture over 12 MB was refused by the server because the scaling in the browser never ran; now it does, and the text is read as well as before.

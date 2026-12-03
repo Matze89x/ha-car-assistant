@@ -4,6 +4,11 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.7.8 Beta
+- Fix: **vor einem Update, das die Datenbank ändert, wird eine Sicherheitskopie angelegt** – die App macht zuerst eine ganze Kopie (die zwei neuesten bleiben; bei fast vollem Speicher wird sie mit einem Hinweis im Log übersprungen und stoppt das Update nie); die neueste Kopie lässt sich unter Einstellungen -> System -> Backup herunterladen.
+- Fix: **Seiten öffnen schneller** – die Kilometerstand-Seite liest nur die neuesten Stände, die Fahrten-Seite lädt nicht mehr jeden Punkt einer langen Fahrt, und die Seiten öffnen weniger Datenbankverbindungen.
+- Fix: **die Karten „Tankstellen in der Nähe“ und „Ladesäulen in der Nähe“ heißen jetzt „Tankstellen“ und „Ladesäulen“**, damit die Sort-Tabs (Entfernung / Leistung / Preis) in jeder Variante oben rechts sitzen – Symbol und Wort auf breiten Bildschirmen, nur das Symbol auf dem Handy.
+
 ## 0.7.7 Beta
 - Fix: **ein großes Bild des Autos wird verkleinert, bevor es gesendet wird** – ein Bild von 15 MB oder mehr braucht beim Hochladen nicht mehr Minuten: der Browser verkleinert es zuerst auf 1920 px an der längsten Seite (ein PNG bleibt ein PNG, Transparenz bleibt erhalten), und der Server tut dasselbe, wenn der Browser es nicht konnte; ein PNG bis 40 MB wird jetzt angenommen (vorher: 10 MB).
 - Fix: **Fotos von Belegen, Kilometerständen und Fahrzeugscheinen werden vor dem Lesen verkleinert** – ein Bild über 12 MB wurde vom Server abgelehnt, weil die Verkleinerung im Browser nie lief; jetzt läuft sie, und der Text wird so gut gelesen wie vorher.
