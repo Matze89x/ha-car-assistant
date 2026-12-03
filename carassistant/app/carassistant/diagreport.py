@@ -374,7 +374,10 @@ def build(minutes: int, now: float | None = None) -> str:
             )
         out += _table(table, ["when", "car", "outcome", "positions", "km", "minutes", "gap before min", "closed by", "ignition"])
         add(
-            "  (outcome: trip = a trip of the log book was made; left out = a single position or under 300 m; stop = the reports kept coming from one place for a quarter of an hour, the standing around is in no trip; waiting = a run that has not ended for a long time)"
+            "  (outcome: trip = a trip of the log book was made; left out = a single position or under 300 m; stop = the reports kept coming from one place for a quarter of an hour, the standing around is in no trip; waiting = a run that has not ended for a long time; "
+            "track: rare = the car showed up far away after a long silence; track: parked = it moves while the ignition entity says off; "
+            "track: late ignition = the ignition turned on after the drive had begun, the start was kept; "
+            "track: far start = the way to a far report was added when the car drove on from there)"
         )
     else:
         add("  (no decision in this window)")

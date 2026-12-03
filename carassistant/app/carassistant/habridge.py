@@ -26,7 +26,7 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from . import addons, claims, config, connectors, db, events, ha, halive, i18n, linkmap, modules, summary, trips
+from . import addons, claims, config, connectors, db, diag, events, ha, halive, i18n, linkmap, modules, summary, trips
 from . import habridge_slots as cat
 from . import vin as vin_info
 
@@ -55,6 +55,10 @@ START_JOIN_M = (
 START_JOIN_FAR_M = 20000  # ... and, when the silence is not longer than START_JOIN_FAR_S, from within this distance: a short drive of a tracker that reports every
 START_JOIN_FAR_S = 3600.0  # few minutes gives ONE report (the way back from the shop, five kilometres): after an hour or more nothing says how the car got there
 ARRIVED_M = 300  # ... and only for a car that ARRIVED where it stood (the last point of its route is this close): a tracker that reports every quarter of an hour is no drive
+HOLD_S = 360.0  # an ignition entity that says off while the car clearly drives is a few minutes late (a cloud): what the car did meanwhile is kept this long, and is the
+# start of the drive when the ignition turns on after all (nothing of it is kept when the ignition stays off: a phone on a bus)
+PENDING_S = 3600.0  # the first report after a long silence is far away (up to START_JOIN_FAR_M) and the car arrived where it stood: it may be the end of a drive nobody
+# reported - it is remembered this long, and is the way there when the car drives on from that place
 # An ignition entity that goes off is believed only when it STAYS off (seconds): a Bluetooth connection that drops for a moment, or the engine of a car with a
 # start-stop system at a red light, must not end a drive and cut it into several trips.
 IGNITION_HOLD = 90.0
@@ -772,12 +776,28 @@ def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, park
     st["seen"] = {"lat": lat, "lon": lon, "at": when}
     if seen is None or when <= seen["at"]:
         return [], None, ""  # the first report since the start (nothing to compare with), or an old one
+    held = st.get("held") or []
+    if held and when - held[-1]["at"] > trips.TRIP_GAP:
+        held = st["held"] = []  # (what the car did while the ignition said off is no longer a start)
+    pending = st.get("pending")
+    if pending and (when - pending["at"]).total_seconds() > PENDING_S:
+        pending = st["pending"] = None
     if when - seen["at"] > trips.TRIP_GAP:
         silence = (when - seen["at"]).total_seconds()
         arrived = last is not None and trips.haversine_km(last["lat"], last["lon"], seen["lat"], seen["lon"]) * 1000 <= ARRIVED_M
         reach = START_JOIN_FAR_M if silence <= START_JOIN_FAR_S and arrived else START_JOIN_M
-        if parked or not TRACK_STEP_M <= metres <= reach:
+        near = TRACK_STEP_M <= metres <= reach
+        if parked and near:
+            # (the ignition entity may be late: the start of the drive is kept for a while - see below)
+            lead = min(120.0, max(5.0, metres / 10)) if metres <= START_JOIN_M else min(metres / 15, max(120.0, silence - 60))
+            began = when - timedelta(seconds=min(lead, silence - 1, trips.TRIP_GAP.total_seconds() - 1))
+            st["held"] = [{"at": began, "lat": seen["lat"], "lon": seen["lon"]}, {"at": when, "lat": lat, "lon": lon}]
+        if parked or not near:
             # the report before is long ago and the car is elsewhere (or has not moved): nothing says how it got there - no line through the night
+            if not parked and arrived and TRACK_STEP_M <= metres <= START_JOIN_FAR_M:
+                # ... but a car that stood where its route ended and shows up far away may well have DRIVEN there (a phone that sends only now and then): the way there
+                # is kept in mind, and is made a part of the route when the car drives on from this place (an isolated report stays what it is)
+                st["pending"] = {"from": {"lat": seen["lat"], "lon": seen["lon"], "at": seen["at"]}, "lat": lat, "lon": lon, "at": when}
             return [], None, "rare" if driving else ""
         # A tracker that reports only when it moves says nothing while the car stands: the first report of the drive comes from near the place where it
         # stood. That place is the start; the time of the start is a guess from the distance (10 m/s, at most two minutes before this report; a drive of
@@ -789,11 +809,21 @@ def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, park
             {"ts": began.isoformat(timespec="seconds"), "lat": seen["lat"], "lon": seen["lon"]},
             {"ts": when.isoformat(timespec="seconds"), "lat": lat, "lon": lon},
         ]
-        return points, {"lat": lat, "lon": lon, "at": when}, ""
+        way_there = _way_there(st, seen)
+        return way_there + points, {"lat": lat, "lon": lon, "at": when}, "far start" if way_there else ""
     if speed > MAX_SPEED_MS:
         st["track"] = None  # the report is where it is from now on, but no line leads there: the next points begin a drive of their own
         return [], None, "jump"
     if parked:
+        if driving:
+            # the ignition entity says off, but the car clearly drives: it may be a few minutes late. Keep what the car does for a while (the place it stood first)
+            if not held:
+                held = [{"at": seen["at"], "lat": seen["lat"], "lon": seen["lon"]}]
+            if trips.haversine_km(held[-1]["lat"], held[-1]["lon"], lat, lon) * 1000 >= TRACK_STEP_M:
+                held.append({"at": when, "lat": lat, "lon": lon})
+            while len(held) > 2 and (when - held[1]["at"]).total_seconds() > HOLD_S:
+                held.pop(0)
+            st["held"] = held[-60:]
         return [], None, "parked" if driving else ""
     if last is not None and when <= last["at"]:
         return [], None, ""
@@ -801,10 +831,58 @@ def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, park
     origin = seen if new_drive else last
     if trips.haversine_km(origin["lat"], origin["lon"], lat, lon) * 1000 < TRACK_STEP_M:
         return [], None, ""
+    if held:
+        # the ignition turned on after all: what the car did while it said off was the start of this drive
+        st["held"] = []
+        early = [h for h in held if last is None or h["at"] > last["at"]]
+        if early and (when - early[0]["at"]).total_seconds() <= HOLD_S + trips.TRIP_GAP.total_seconds():
+            points = [{"ts": h["at"].isoformat(timespec="seconds"), "lat": h["lat"], "lon": h["lon"]} for h in early]
+            points.append({"ts": when.isoformat(timespec="seconds"), "lat": lat, "lon": lon})
+            return points, {"lat": lat, "lon": lon, "at": when}, "late ignition"
     points = [{"ts": when.isoformat(timespec="seconds"), "lat": lat, "lon": lon}]
+    way_there: list[dict] = []
     if new_drive:
         points.insert(0, {"ts": seen["at"].isoformat(timespec="seconds"), "lat": seen["lat"], "lon": seen["lon"]})
-    return points, {"lat": lat, "lon": lon, "at": when}, ""
+        way_there = _way_there(st, seen)
+    return way_there + points, {"lat": lat, "lon": lon, "at": when}, "far start" if way_there else ""
+
+
+def _diag_note(vehicle_id: int, note: str, kept: int, when: datetime, ignition: Reading | None) -> None:
+    """For the diagnosis report: what the rules of a drive noticed about a report that came - only the kinds that explain a missing start (not the quiet ones), at most
+    one line of a kind in ten minutes. Never a place."""
+    if note not in ("rare", "parked", "far start", "late ignition", "jump", "inexact") or not diag.on():
+        return
+    says = None if ignition is None or not ignition.ok else ("on" if ignition.value else "off")
+    diag.trip(
+        vehicle_id,
+        (note, int(when.timestamp() // 600)),
+        outcome=f"track: {note}",
+        pts=kept,
+        km=0.0,
+        span=0.0,
+        gap=None,
+        closed="-",
+        ign=says,
+    )
+
+
+def _way_there(st: dict, here: dict) -> list[dict]:
+    """The way to a far report that came after a long silence (``st["pending"]``), when the car now drives on from that very place: two points - where the car stood
+    and where it arrived - and the time of the start a guess from the distance (15 m/s, at most ``TRIP_GAP`` before the arrival). Used once."""
+    pending = st.get("pending")
+    if not pending:
+        return []
+    st["pending"] = None
+    if trips.haversine_km(pending["lat"], pending["lon"], here["lat"], here["lon"]) * 1000 > ARRIVED_M or here["at"] < pending["at"]:
+        return []  # (the car drives on from somewhere else: the far report was something else)
+    metres = trips.haversine_km(pending["from"]["lat"], pending["from"]["lon"], pending["lat"], pending["lon"]) * 1000
+    silence = (pending["at"] - pending["from"]["at"]).total_seconds()
+    lead = min(metres / 15, max(120.0, silence - 60), trips.TRIP_GAP.total_seconds() - 1, silence - 1)
+    began = pending["at"] - timedelta(seconds=max(1.0, lead))
+    return [
+        {"ts": began.isoformat(timespec="seconds"), "lat": pending["from"]["lat"], "lon": pending["from"]["lon"]},
+        {"ts": pending["at"].isoformat(timespec="seconds"), "lat": pending["lat"], "lon": pending["lon"]},
+    ]
 
 
 def _trip_notes(conn, addon: dict, st: dict, bound: dict, note: str, kept: bool, now: float) -> None:
@@ -842,6 +920,15 @@ def _record_track(
     reading = readings.get("position")
     if reading is None or not reading.ok:
         return 0
+    if not st.get("track_loaded"):
+        # after a start of the app the route has no "last point" in memory: it is the last one stored (the place where the car stood - the far start needs it)
+        st["track_loaded"] = True
+        row = conn.execute(
+            "SELECT ts, lat, lon FROM vehicle_track WHERE vehicle_id = ? ORDER BY ts DESC, id DESC LIMIT 1", (addon["vehicle_id"],)
+        ).fetchone()
+        stored = _moment(row["ts"]) if row else None
+        if stored is not None and st.get("track") is None:
+            st["track"] = {"lat": row["lat"], "lon": row["lon"], "at": stored}
     lat, lon = reading.value
     when = _moment(reading.at) if reading.at else datetime.now(UTC)
     if when is None:
@@ -851,6 +938,7 @@ def _record_track(
     parked = ignition is not None and ignition.ok and not ignition.value
     points, track, note = _track_step(st, lat, lon, when, _accuracy_of((states or {}).get(entity)), parked)
     _trip_notes(conn, addon, st, bound, note, bool(points), time.monotonic() if now is None else now)
+    _diag_note(addon["vehicle_id"], note, len(points), when, ignition)
     if not points:
         return 0
     try:

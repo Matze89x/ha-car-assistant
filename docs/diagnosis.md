@@ -16,7 +16,7 @@ It is *made to be anonymous*: no position, no name, no plate, no address, no key
 | **The database** | every unit of work that is slow (over 250 ms), failed or was locked, with the *place in the code* that asked for it; and, summed up per place, the number, the time and how many wrote | which rows, which values, the words of an error (only its kind: `OperationalError:locked`) |
 | **The log of the add-on** | every warning and error, once a minute (a repeat only counts), with where an error came from (the last three places in the code) | - (the text is cleaned like everything else, see below) |
 | **Plugins** | the lines the *app* writes into a plugin's log (readings, runs, commands, the life of a service), the warnings and errors a plugin sends, and how many other lines it sent | the words of a plugin's information and debug lines (only counted) |
-| **Trips** | for every run of positions: how many, how many minutes, how long after the one before, who closed it (ten quiet minutes, or the ignition), and what became of it - *trip*, *left out*, or *waiting* (a run that has not ended for half an hour) | every position, every place, every time of day |
+| **Trips** | for every run of positions: how many, how many minutes, how long after the one before, who closed it (ten quiet minutes, or the ignition), and what became of it - *trip*, *left out*, *stop*, or *waiting* (a run that has not ended for half an hour); and when the app handled a position in a special way, a line *track: ...* (*rare*, *parked*, *late ignition*, *far start*) | every position, every place, every time of day |
 | **Updates** | the stages (read, download, check, save, restart) and where an update stood | the package's files |
 | **What leaves the app** | for requests to a source, Home Assistant, a connector's service or the look for a new version: what kind of request, the host as a *mark* (`github.com` stays, any other host becomes `host-3dd4`), the status, the time, the bytes | the address, the headers, the answer |
 
@@ -52,7 +52,7 @@ The report is built when you ask and kept nowhere. It has these parts:
 | Database | per place in the code: units, total and average time, the longest, how many wrote, how many failed - and the slow or failed units one by one |
 | Warnings and errors | grouped (the same text with other numbers counts together), with the first and last time and where an error came from |
 | Plugins | per car and plugin the number of lines by level and by who wrote them, and the lines worth reading |
-| Trips | one row per decision: positions, kilometres, minutes, the gap before, who closed the run, the state of the ignition |
+| Trips | one row per decision: positions, kilometres, minutes, the gap before, who closed the run, the state of the ignition; a line *track: ...* where the app took a position in a special way |
 | Updates, what leaves the app | the stages; per kind of request and host the status, the number, the time |
 | Timeline | what is not routine, in order, the newest 300 lines |
 

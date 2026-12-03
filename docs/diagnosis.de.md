@@ -16,7 +16,7 @@ Sie ist *von Anfang an anonym gebaut*: Keine Position, kein Name, kein Kennzeich
 | **Die Datenbank** | jeder Arbeitsgang, der langsam ist (über 250 ms), scheiterte oder gesperrt war, mit der *Stelle im Code*, die ihn wollte; und, je Stelle zusammengezählt, die Zahl, die Zeit und wie viele schrieben | welche Zeilen, welche Werte, die Worte eines Fehlers (nur seine Art: `OperationalError:locked`) |
 | **Das Protokoll des Add-ons** | jede Warnung und jeder Fehler, einmal pro Minute (eine Wiederholung zählt nur), mit der Herkunft eines Fehlers (die letzten drei Stellen im Code) | - (der Text wird wie alles andere bereinigt, siehe unten) |
 | **Plugins** | die Zeilen, die die *App* in das Protokoll eines Plugins schreibt (Lesungen, Läufe, Befehle, das Leben eines Dienstes), die Warnungen und Fehler, die ein Plugin schickt, und wie viele andere Zeilen es schickte | die Worte der Info- und Debug-Zeilen eines Plugins (nur gezählt) |
-| **Fahrten** | für jeden Lauf von Positionen: wie viele, wie viele Minuten, wie lange nach dem vorigen, wer ihn abschloss (zehn ruhige Minuten oder die Zündung), und was daraus wurde - *Fahrt*, *weggelassen* oder *wartet* (ein Lauf, der seit einer halben Stunde nicht endet) | jede Position, jeder Ort, jede Uhrzeit |
+| **Fahrten** | für jeden Lauf von Positionen: wie viele, wie viele Minuten, wie lange nach dem vorigen, wer ihn abschloss (zehn ruhige Minuten oder die Zündung), und was daraus wurde - *Fahrt*, *weggelassen*, *Halt* oder *wartet* (ein Lauf, der seit einer halben Stunde nicht endet); und wenn die App eine Position besonders behandelt hat, eine Zeile *track: ...* (*rare*, *parked*, *late ignition*, *far start*) | jede Position, jeder Ort, jede Uhrzeit |
 | **Updates** | die Schritte (Lesen, Laden, Prüfen, Speichern, Neustart) und wo ein Update stand | die Dateien des Pakets |
 | **Was die App verlässt** | bei Anfragen an eine Quelle, an Home Assistant, an den Dienst eines Connectors oder bei der Suche nach einer neuen Version: welche Art Anfrage, der Host als *Markierung* (`github.com` bleibt, jeder andere Host wird zu `host-3dd4`), der Status, die Zeit, die Bytes | die Adresse, die Header, die Antwort |
 
@@ -52,7 +52,7 @@ Der Bericht wird gebaut, wenn du ihn willst, und nirgends aufbewahrt. Er hat die
 | Datenbank | je Stelle im Code: Arbeitsgänge, Gesamt- und Durchschnittszeit, die längste, wie viele schrieben, wie viele scheiterten - und die langsamen oder gescheiterten einzeln |
 | Warnungen und Fehler | gruppiert (derselbe Text mit anderen Zahlen zählt zusammen), mit erster und letzter Zeit und der Herkunft eines Fehlers |
 | Plugins | je Auto und Plugin die Zahl der Zeilen nach Stufe und nach Schreiber, und die lesenswerten Zeilen |
-| Fahrten | eine Zeile je Entscheidung: Positionen, Kilometer, Minuten, die Lücke davor, wer den Lauf abschloss, der Stand der Zündung |
+| Fahrten | eine Zeile je Entscheidung: Positionen, Kilometer, Minuten, die Lücke davor, wer den Lauf abschloss, der Stand der Zündung; eine Zeile *track: ...*, wo die App eine Position besonders behandelt hat |
 | Updates, was die App verlässt | die Schritte; je Art Anfrage und Host der Status, die Zahl, die Zeit |
 | Zeitleiste | was nicht Routine ist, der Reihe nach, die neuesten 300 Zeilen |
 
