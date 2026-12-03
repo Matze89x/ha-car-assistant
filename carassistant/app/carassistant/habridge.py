@@ -52,6 +52,9 @@ DRIVING_MS = 4.0  # metres per second between two reports (about 15 km/h): faste
 START_JOIN_M = (
     3000  # the first report after a long silence from within this distance of where the car stood is the start of a drive from there
 )
+START_JOIN_FAR_M = 20000  # ... and, when the silence is not longer than START_JOIN_FAR_S, from within this distance: a short drive of a tracker that reports every
+START_JOIN_FAR_S = 3600.0  # few minutes gives ONE report (the way back from the shop, five kilometres): after an hour or more nothing says how the car got there
+ARRIVED_M = 300  # ... and only for a car that ARRIVED where it stood (the last point of its route is this close): a tracker that reports every quarter of an hour is no drive
 # An ignition entity that goes off is believed only when it STAYS off (seconds): a Bluetooth connection that drops for a moment, or the engine of a car with a
 # start-stop system at a red light, must not end a drive and cut it into several trips.
 IGNITION_HOLD = 90.0
@@ -764,12 +767,17 @@ def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, park
     if seen is None or when <= seen["at"]:
         return [], None, ""  # the first report since the start (nothing to compare with), or an old one
     if when - seen["at"] > trips.TRIP_GAP:
-        if parked or not TRACK_STEP_M <= metres <= START_JOIN_M:
+        silence = (when - seen["at"]).total_seconds()
+        arrived = last is not None and trips.haversine_km(last["lat"], last["lon"], seen["lat"], seen["lon"]) * 1000 <= ARRIVED_M
+        reach = START_JOIN_FAR_M if silence <= START_JOIN_FAR_S and arrived else START_JOIN_M
+        if parked or not TRACK_STEP_M <= metres <= reach:
             # the report before is long ago and the car is elsewhere (or has not moved): nothing says how it got there - no line through the night
             return [], None, "rare" if driving else ""
         # A tracker that reports only when it moves says nothing while the car stands: the first report of the drive comes from near the place where it
-        # stood. That place is the start; the time of the start is a guess from the distance (10 m/s, at most two minutes before this report).
-        began = when - timedelta(seconds=min(120.0, max(5.0, metres / 10)))
+        # stood. That place is the start; the time of the start is a guess from the distance (10 m/s, at most two minutes before this report; a drive of
+        # more than START_JOIN_M, 15 m/s, but never before the silence began).
+        lead = min(120.0, max(5.0, metres / 10)) if metres <= START_JOIN_M else min(metres / 15, max(120.0, silence - 60))
+        began = when - timedelta(seconds=lead)
         points = [
             {"ts": began.isoformat(timespec="seconds"), "lat": seen["lat"], "lon": seen["lon"]},
             {"ts": when.isoformat(timespec="seconds"), "lat": lat, "lon": lon},

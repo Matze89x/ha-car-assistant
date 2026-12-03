@@ -122,17 +122,20 @@ TRIP_MIN_KM = 0.3
 TRIP_MIN_POINTS = (
     2  # the start and the arrival: a tracker that reports now and then gives no more for a short leg (the way back from the shop)
 )
-
+STOP_MIN = timedelta(
+    minutes=15
+)  # reports that keep coming from one place for this long are a STOP between two drives (a phone that walks about in a shop)
+STOP_RADIUS_M = 250.0  # "one place": the shop and its car park
+WALK_MS = 3.0  # slower than this between two reports is somebody walking about (the end of a stop); faster is the car setting off
 
 WAITING_NOTE_S = 1800  # a run that has gone on this long without ending is worth a line of the diagnosis (a tracker that never rests makes ONE endless drive)
 
 
-def _note(vehicle_id, runs, at, now, ign, parked, quiet, outcome, km=None) -> None:
+def _note(vehicle_id, run, prev, now, ign, parked, quiet, outcome, km=None, closed_by=None) -> None:
     """For the diagnosis report: what became of one run of positions and why - how many positions, how long, how long after the one before, who closed it. Only
     counts and seconds, never a place. (A decision is noted once; a run that is still open once an hour, and only when it has gone on for half an hour.)"""
     if not diag.on():
         return
-    run = runs[at]
     first, last = datetime.fromisoformat(run[0][1]), datetime.fromisoformat(run[-1][1])
     span = (last - first).total_seconds()
     key: tuple = (run[0][1], run[-1][1], outcome)
@@ -140,7 +143,7 @@ def _note(vehicle_id, runs, at, now, ign, parked, quiet, outcome, km=None) -> No
         if span < WAITING_NOTE_S:
             return
         key = (run[0][1], outcome, int(now.timestamp() // 3600))
-    gap = (first - datetime.fromisoformat(runs[at - 1][-1][1])).total_seconds() if at else None
+    gap = (first - datetime.fromisoformat(prev[-1][1])).total_seconds() if prev else None
     diag.trip(
         vehicle_id,
         key,
@@ -149,16 +152,108 @@ def _note(vehicle_id, runs, at, now, ign, parked, quiet, outcome, km=None) -> No
         km=km if km is not None else 0.0,
         span=span,
         gap=gap,
-        closed="quiet" if quiet else "ignition" if parked else "open",
+        closed=closed_by or ("quiet" if quiet else "ignition" if parked else "open"),
         ign=(ign["value"] if ign else None),
     )
+
+
+def _near(a, b, metres: float = STOP_RADIUS_M) -> bool:
+    return haversine_km(a[0], a[1], b[0], b[1]) * 1000 <= metres
+
+
+def _load(conn: sqlite3.Connection, ids: list[int]) -> list[tuple[float, float, str]]:
+    """The positions ``(lat, lon, ts)`` of these rows of the track, in the order of the ids."""
+    where = {
+        r["id"]: r
+        for r in conn.execute("SELECT id, lat, lon, ts FROM vehicle_track WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(ids),))
+    }
+    return [(where[i]["lat"], where[i]["lon"], where[i]["ts"]) for i in ids]
+
+
+def find_stops(points: list[tuple[float, float, str]]) -> list[tuple[int, int]]:
+    """The stops in a run of positions, as ``(first, last)`` indexes: reports that keep coming from within ``STOP_RADIUS_M`` of one place for ``STOP_MIN``.
+    A phone that is taken into a shop keeps reporting - without this the way there, the time in the shop and the way back are ONE endless drive."""
+    stops: list[tuple[int, int]] = []
+    n, i = len(points), 0
+    while i < n - 1:
+        j = i
+        while j + 1 < n and _near(points[i], points[j + 1]):
+            j += 1
+        if j > i and datetime.fromisoformat(points[j][2]) - datetime.fromisoformat(points[i][2]) >= STOP_MIN:
+            stops.append((i, j))
+            i = j
+        else:
+            i += 1
+    return stops
+
+
+def _legs(n: int, stops: list[tuple[int, int]]) -> tuple[list[list[int]], list[int]]:
+    """The drives between the stops (the first report of a stop ends the drive before it, the last one begins the drive after it) and the reports in between
+    that are only standing around."""
+    legs: list[list[int]] = []
+    dropped: list[int] = []
+    start = 0
+    for a, b in stops:
+        legs.append(list(range(start, a + 1)))
+        dropped.extend(range(a + 1, b))
+        start = b
+    legs.append(list(range(start, n)))
+    return legs, dropped
+
+
+def _tail_is_stop(conn: sqlite3.Connection, run: list[tuple[int, str]]) -> bool:
+    """Does a run that has not ended finish in a stop (the last ``STOP_MIN`` of its reports all from one place)? Only the end of the run is looked at - a drive
+    that still goes on is thousands of positions and must not be read again at every report."""
+    last = datetime.fromisoformat(run[-1][1])
+    if last - datetime.fromisoformat(run[0][1]) < STOP_MIN:
+        return False
+    anchor, end = None, len(run)
+    while end > 0:
+        pts = _load(conn, [rid for rid, _ in run[max(0, end - 60) : end]])
+        anchor = anchor or pts[-1]
+        for point in reversed(pts):
+            if not _near(anchor, point, 2 * STOP_RADIUS_M):  # (twice as wide as a stop: the exact test comes with the whole run)
+                return False
+            if last - datetime.fromisoformat(point[2]) >= STOP_MIN:
+                return True
+        end -= 60
+    return False
+
+
+def _trim_leading_stop(conn: sqlite3.Connection, vehicle_id: int, run: list[tuple[int, str]]) -> None:
+    """A stop was cut from the reports before this run (its standing-around reports are marked ``trip_id = 0``): those that go on coming from the same place
+    are the same stop. All but the newest are dropped, so that the drive after the stop begins where the car stood last - not in the middle of the shop."""
+    first_id, first_ts = run[0]
+    pred = conn.execute(
+        "SELECT lat, lon, ts, trip_id FROM vehicle_track WHERE vehicle_id = ? AND trip_id IS NOT NULL AND (ts < ? OR (ts = ? AND id < ?)) "
+        "ORDER BY ts DESC, id DESC LIMIT 1",
+        (vehicle_id, first_ts, first_ts, first_id),
+    ).fetchone()
+    if pred is None or pred["trip_id"] != 0:
+        return
+    if datetime.fromisoformat(first_ts) - datetime.fromisoformat(pred["ts"]) > TRIP_GAP:
+        return
+    head = _load(conn, [rid for rid, _ in run[:60]])
+    if not _near((pred["lat"], pred["lon"]), head[0], 2 * STOP_RADIUS_M):
+        return
+    k = 0
+    while k + 1 < len(head):
+        a, b = head[k], head[k + 1]
+        seconds = max(1.0, (datetime.fromisoformat(b[2]) - datetime.fromisoformat(a[2])).total_seconds())
+        if not _near(head[0], b, 2 * STOP_RADIUS_M) or haversine_km(a[0], a[1], b[0], b[1]) * 1000 / seconds >= WALK_MS:
+            break  # (the car sets off: this is where the next drive begins)
+        k += 1
+    if k:
+        conn.executemany("UPDATE vehicle_track SET trip_id = 0 WHERE id = ?", [(rid,) for rid, _ts in run[:k]])
+        del run[:k]
 
 
 def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> int:
     """Turn the positions a plugin delivered (``vehicle_track``) into trips of the log book. A drive is a run of points with no gap
     over ten minutes; it becomes a trip once nothing new has come for that long (or the ignition went off). Two positions are enough for a leg, but
     a hop under 300 m or a single position is left out - and only when nothing new has come for ten minutes, never at the first moment the ignition says
-    off. Returns the number of trips made. Safe to call as often as you like."""
+    off. A run in which the reports keep coming from one place for a quarter of an hour (a phone in a shop) is cut at that stop: the way there and the way
+    back are two trips and the standing around is in neither. Returns the number of trips made. Safe to call as often as you like."""
     now = now or datetime.now(UTC)
     # first only the ids and times: a drive that is still going (or a tracker that never stops reporting) is a run of thousands of points, and it was read
     # and measured again at every look at the trips page; the coordinates are fetched for the runs that are over
@@ -175,56 +270,73 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
         else:
             runs.append([(rid, ts)])
         before = when
+    if runs:
+        _trim_leading_stop(conn, vehicle_id, runs[0])
     made = 0
     for at, run in enumerate(runs):
         last_ts = run[-1][1]
+        prev = runs[at - 1] if at else None
         parked = bool(
             ign and ign["value"] == "off" and (_parse_ts(ign["updated"]) or now) >= datetime.fromisoformat(last_ts)
         )  # the ignition went off after the last point: the drive is over now
         quiet = now - datetime.fromisoformat(last_ts) > TRIP_GAP  # nothing new for ten minutes: the drive is over for certain
-        if not quiet and not parked:
-            _note(vehicle_id, runs, at, now, ign, parked, quiet, "waiting")
+        open_run = not quiet and not parked
+        if open_run and not _tail_is_stop(conn, run):
+            _note(vehicle_id, run, prev, now, ign, parked, quiet, "waiting")
             continue  # still driving (or just stopped): wait
-        ids = [(rid,) for rid, _ts in run]
-        where = {
-            r["id"]: r
-            for r in conn.execute(
-                "SELECT id, lat, lon, ts FROM vehicle_track WHERE id IN (SELECT value FROM json_each(?))",
-                (json.dumps([rid for rid, _ts in run]),),
+        points = _load(conn, [rid for rid, _ts in run])
+        stops = find_stops(points)
+        if open_run and not (stops and stops[-1][1] == len(points) - 1):
+            _note(vehicle_id, run, prev, now, ign, parked, quiet, "waiting")
+            continue  # (it looked like a stop, but the exact test says it is not one yet)
+        legs, dropped = _legs(len(points), stops)
+        if open_run:
+            legs.pop()  # the last report of the stop stays: the next drive begins there (the ones before it are only standing around)
+        for a, b in stops:
+            _note(vehicle_id, run[a : b + 1], None, now, ign, parked, quiet, "stop", closed_by="stop")
+        if dropped:
+            conn.executemany("UPDATE vehicle_track SET trip_id = 0 WHERE id = ?", [(run[i][0],) for i in dropped])
+        before_leg = prev
+        for k, leg in enumerate(legs):
+            rows_of = [run[i] for i in leg]
+            ids = [(rid,) for rid, _ts in rows_of]
+            leg_points = [points[i] for i in leg]
+            ends_the_run = k == len(legs) - 1 and not open_run  # only the last drive of a run waits for what may still come
+            closed = quiet or not ends_the_run or open_run
+            by = None if ends_the_run else "stop"
+            distance = round(track_distance_km(leg_points), 2)
+            if len(leg_points) < TRIP_MIN_POINTS or distance < TRIP_MIN_KM:
+                _note(vehicle_id, rows_of, before_leg, now, ign, parked, quiet, "left out", distance, closed_by=by)
+                if closed:  # only now it is certain that nothing more comes: a hop that is too short is left out
+                    conn.executemany("UPDATE vehicle_track SET trip_id = 0 WHERE id = ?", ids)
+                before_leg = rows_of
+                continue  # (closed early by the ignition alone, it may be the first moments of a drive whose ignition signal came late: it waits for the rest)
+            _note(vehicle_id, rows_of, before_leg, now, ign, parked, quiet, "trip", distance, closed_by=by)
+            before_leg = rows_of
+            first, last = datetime.fromisoformat(leg_points[0][2]).astimezone(), datetime.fromisoformat(leg_points[-1][2]).astimezone()
+            trip_id = conn.execute(
+                """INSERT INTO trips(vehicle_id, date, start_time, end_time, start_place, end_place, category, source, distance_km)
+                   VALUES(?,?,?,?,?,?, 'private', 'track', ?)""",
+                (
+                    vehicle_id,
+                    first.date().isoformat(),
+                    first.strftime("%H:%M"),
+                    last.strftime("%H:%M"),
+                    _place(leg_points[0][0], leg_points[0][1]),
+                    _place(leg_points[-1][0], leg_points[-1][1]),
+                    distance,
+                ),
+            ).lastrowid
+            step = max(1, len(leg_points) // 2000)
+            sampled = leg_points[::step]
+            if sampled[-1] != leg_points[-1]:
+                sampled.append(leg_points[-1])
+            conn.executemany(
+                "INSERT INTO trip_points(trip_id, seq, lat, lon, ts) VALUES(?,?,?,?,?)",
+                [(trip_id, i, p[0], p[1], p[2]) for i, p in enumerate(sampled)],
             )
-        }
-        points = [(where[rid]["lat"], where[rid]["lon"], where[rid]["ts"]) for rid, _ts in run]
-        distance = round(track_distance_km(points), 2)
-        if len(run) < TRIP_MIN_POINTS or distance < TRIP_MIN_KM:
-            _note(vehicle_id, runs, at, now, ign, parked, quiet, "left out", distance)
-            if quiet:  # only now it is certain that nothing more comes: a hop that is too short is left out
-                conn.executemany("UPDATE vehicle_track SET trip_id = 0 WHERE id = ?", ids)
-            continue  # (closed early by the ignition alone, it may be the first moments of a drive whose ignition signal came late: it waits for the rest)
-        _note(vehicle_id, runs, at, now, ign, parked, quiet, "trip", distance)
-        first, last = datetime.fromisoformat(points[0][2]).astimezone(), datetime.fromisoformat(points[-1][2]).astimezone()
-        trip_id = conn.execute(
-            """INSERT INTO trips(vehicle_id, date, start_time, end_time, start_place, end_place, category, source, distance_km)
-               VALUES(?,?,?,?,?,?, 'private', 'track', ?)""",
-            (
-                vehicle_id,
-                first.date().isoformat(),
-                first.strftime("%H:%M"),
-                last.strftime("%H:%M"),
-                _place(points[0][0], points[0][1]),
-                _place(points[-1][0], points[-1][1]),
-                distance,
-            ),
-        ).lastrowid
-        step = max(1, len(points) // 2000)
-        sampled = points[::step]
-        if sampled[-1] != points[-1]:
-            sampled.append(points[-1])
-        conn.executemany(
-            "INSERT INTO trip_points(trip_id, seq, lat, lon, ts) VALUES(?,?,?,?,?)",
-            [(trip_id, i, p[0], p[1], p[2]) for i, p in enumerate(sampled)],
-        )
-        conn.executemany(f"UPDATE vehicle_track SET trip_id = {int(trip_id)} WHERE id = ?", ids)
-        made += 1
+            conn.executemany(f"UPDATE vehicle_track SET trip_id = {int(trip_id)} WHERE id = ?", ids)
+            made += 1
     attach_summaries(conn, vehicle_id, now)
     if made:
         from . import places

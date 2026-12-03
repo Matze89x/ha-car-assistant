@@ -243,10 +243,12 @@ def test_a_run_that_never_ends_is_noted_once_an_hour(recording):
     base = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
     with db.tx() as conn:
         vid = conn.execute("INSERT INTO vehicles(name, fuel_type) VALUES('Car', 'petrol')").lastrowid
-        for i in range(12):  # a tracker that reports every five minutes: one run of an hour, never quiet for ten minutes
+        for i in range(
+            12
+        ):  # a tracker that reports every five minutes while the car goes on: one run of an hour, never quiet for ten minutes
             conn.execute(
                 "INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, speed_kmh) VALUES(?,?,?,?,0)",
-                (vid, (base + timedelta(minutes=5 * i)).isoformat(timespec="seconds"), 52.5, 13.4),
+                (vid, (base + timedelta(minutes=5 * i)).isoformat(timespec="seconds"), 52.5 + 0.009 * i, 13.4),
             )
         now = base + timedelta(minutes=57)
         trips.from_track(conn, vid, now)
