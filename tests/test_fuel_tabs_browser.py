@@ -77,7 +77,11 @@ def test_a_charge_that_is_added_stays_on_the_charging_tab(hybrid):
         "(function () { var f = document.querySelector('#fuel-add form'); f.querySelector('[name=date]').value = '2026-12-01'; f.querySelector('[name=odometer_km]').value = '86000';"
         " f.querySelector('[name=amount]').value = '9,5'; f.querySelector('[name=price_total]').value = '3,10'; f.requestSubmit(); })()"
     )
-    b.wait_for("/kind=second/.test(location.search) && /saved/.test(location.search)", seconds=20)
+    # The address changes when the new page STARTS: on a slow machine the list is not in the page yet (the CI found the tabs but no first row). Wait for the page itself.
+    b.wait_for(
+        "/kind=second/.test(location.search) && /saved/.test(location.search) && document.readyState === 'complete' && document.querySelector('.fuel-grid .rcpt-line h3')",
+        seconds=20,
+    )
     got = json.loads(b.run(STATE))
     assert got["tabs"][1]["on"] and got["first"] == "9.5 kWh", got  # back on the tab it was typed on, the new entry on top, in kWh
 

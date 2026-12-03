@@ -67,7 +67,9 @@ import json, sys
 for a in json.load(sys.stdin):
     t, m = a.get("title") or "", a.get("message") or ""
     if t.startswith("FAILED") or "exit code" not in m:
-        print("  " + t); print("    " + m[:900].replace("\n", "\n    "))
+        if len(m) > 1500:  # a long traceback: its start says where, its END says what failed (the assert / the error line) - keep both
+            m = m[:500] + "\n   [...]\n" + m[-950:]
+        print("  " + t); print("    " + m.replace("\n", "\n    "))
 '
       exit 1 ;;
     LIMIT*)  # the API limit is used up: the normal web page of the runs has no such limit and says green / red / running for the commit's title
