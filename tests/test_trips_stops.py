@@ -56,9 +56,12 @@ def test_a_phone_in_the_shop_makes_two_trips_and_the_standing_around_is_in_neith
     made = _finish(vid, clock)
     assert len(made) == 2, _desc(made)
     there, back = made
-    assert (
-        there["end_time"] <= "09:07" and back["start_time"] >= "09:29"
-    )  # (the trips are shown in the local time of the test machine: +1 h)
+
+    def local(minute):  # the trips show the local time of the machine
+        return (datetime(2026, 11, 26, 8, 0, tzinfo=UTC) + timedelta(minutes=minute)).astimezone().strftime("%H:%M")
+
+    assert there["end_time"] == local(6)  # the arrival, not the end of the time in the shop
+    assert back["start_time"] == local(30)  # the last report from the shop, when the car set off
     assert 1.8 < there["distance_km"] < 2.3 and 1.8 < back["distance_km"] < 2.5  # no walking about in the distance
     points, _made = _route(vid)
     assert sum(1 for p in points if p["trip_id"] is None) == 0  # nothing is left over
