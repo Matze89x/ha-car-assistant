@@ -71,6 +71,9 @@ def test_the_plus_of_the_counters_tab_opens_its_form(trips, width):
 def test_an_old_address_with_the_id_of_a_former_window_leads_to_its_tab(trips, old, tab):
     """The parts of the trips page were folded windows before they became tabs: a bookmark or a link that still ends in their id lands on the right tab."""
     b, page = trips
+    # A person opens a bookmark in a fresh page. From the SAME page, only the part after # would change - Chrome keeps the page then and its scripts do not run
+    # again (the redirect would never happen): so the test always starts from an empty page, whatever test ran before it on this browser.
+    b.open("about:blank", 390, 900, 1, settle=0)
     b.open(page + old, 390, 900, 1, settle=1.5)
     b.wait_for(f"location.search.indexOf('tab={tab}') >= 0", seconds=15)
     assert b.run("location.pathname.endsWith('/e/trips')") is True
