@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import os
+import shutil
 import sqlite3
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 
 from . import config
@@ -154,11 +157,73 @@ def tx() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+KEEP_COPIES = 2  # the copies from before an update that changes the database: two, so that a second update does not wipe out the good one
+COPY_NAME = "pre-update-{stamp}-s{schema}.db"
+COPY_ROOM = 64 * 1024 * 1024  # the free room that has to be left on the disk besides the copy itself
+
+
+def copies_dir() -> Path:
+    return config.data_dir() / "backups"
+
+
+def update_copies() -> list[Path]:
+    """The copies of the database from before an update (newest first): ``data/backups/pre-update-<date>-<time>-s<schema>.db``."""
+    return sorted(copies_dir().glob("pre-update-*.db"), reverse=True)
+
+
+def copy_info(path: Path) -> dict:
+    """What a person needs to know about one copy: when it was made, which schema it has (the one BEFORE the update) and how big it is."""
+    stamp, _sep, rest = path.stem.removeprefix("pre-update-").partition("-s")
+    day, _dash, clock = stamp.partition("-")
+    try:
+        when = f"{day[:4]}-{day[4:6]}-{day[6:8]}T{clock[:2]}:{clock[2:4]}"
+        schema = int(rest)
+    except ValueError:
+        when, schema = "", 0
+    return {"path": path, "when": when, "schema": schema, "mb": path.stat().st_size / 1048576}
+
+
+def _keep_copy(conn: sqlite3.Connection, schema: int) -> None:
+    """Before an update that CHANGES an existing database: a whole copy of it, next to it (``data/backups``), so that a migration that went through but
+    turned the data into something wrong is not the end of it - the copy is what the update started from. Never in the way of the start: no room on the
+    disk, or any other trouble, only says so in the log and the update goes on (every migration is applied whole or not at all anyway)."""
+    part = None
+    try:
+        folder = copies_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        for left in folder.glob("pre-update-*.part"):  # a copy that a power cut broke off
+            left.unlink(missing_ok=True)
+        size = config.db_path().stat().st_size
+        wal = Path(str(config.db_path()) + "-wal")
+        size += wal.stat().st_size if wal.exists() else 0
+        if shutil.disk_usage(folder).free < size + COPY_ROOM:
+            log.warning("No copy of the database before the update: not enough room on the disk (%d MB needed)", size // 1048576)
+            return
+        final = folder / COPY_NAME.format(stamp=datetime.now(UTC).strftime("%Y%m%d-%H%M%S"), schema=schema)
+        part = final.with_suffix(".part")
+        target = sqlite3.connect(part)
+        try:
+            conn.backup(target)  # (the way SQLite copies a database that is open: a consistent state, the write-ahead log included)
+        finally:
+            target.close()
+        os.replace(part, final)
+        part = None
+        for old in update_copies()[KEEP_COPIES:]:
+            old.unlink(missing_ok=True)
+        log.info("Copy of the database before the update (schema %d): %s", schema, final.name)
+    except Exception:
+        log.warning("The copy of the database before the update could not be made - the update goes on", exc_info=True)
+        if part is not None:
+            part.unlink(missing_ok=True)
+
+
 def migrate() -> int:
     conn = connect()
     try:
         conn.execute("PRAGMA journal_mode = WAL")  # stays in the file: set once here, not on every connection
         current = conn.execute("PRAGMA user_version").fetchone()[0]
+        if 0 < current < len(MIGRATIONS):  # a database that exists and is about to change (a new one has nothing to lose)
+            _keep_copy(conn, current)
         for version, script in enumerate(MIGRATIONS, start=1):
             if version <= current:
                 continue

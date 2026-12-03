@@ -218,6 +218,11 @@
     <label>{{ _('vb.passphrase_new') }}<input type="password" name="passphrase" minlength="8" autocomplete="new-password"></label>
     <div class="form-bar"><button>{{ icon('download', 16) }}<span>{{ _('settings.download') }}</span></button></div>
   </form>
+  {% if pre_update %}
+  {{ sub_h('database', _('settings.pre_update')) }}
+  <p class="hint">{{ icon('info', 14) }} {{ _('settings.pre_update_hint', when=fdate(pre_update.when[:10]), schema=pre_update.schema, size=fnum(pre_update.mb, 1)) }}</p>
+  <div class="form-bar"><a class="button" href="{{ base }}/settings/pre-update.db" download>{{ icon('download', 16) }}<span>{{ _('settings.download') }}</span></a></div>
+  {% endif %}
   {{ sub_h('upload', _('settings.restore')) }}
   <form method="post" enctype="multipart/form-data" action="{{ base }}/settings/restore" class="acct-form" data-confirm="{{ _('confirm.restore') }}" autocomplete="off">
     <label><input type="file" name="backup" accept=".zip" required></label>

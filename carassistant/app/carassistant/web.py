@@ -2883,6 +2883,7 @@ def _settings_section(request: Request, section: str):
         **design_ctx,
         my_design=my_design,
         my_nav=my_nav or "",
+        pre_update=(db.copy_info(db.update_copies()[0]) if section == "system" and db.update_copies() else None),
         nav_system_name=nav_system,
         picker_icons=icon_set.PICKER_ICONS,
         section_tabs=_settings_tabs(section),
@@ -3459,6 +3460,21 @@ async def settings_backup_secure(request: Request):
     passphrase = (await form_dict(request)).get("passphrase", "")
     name = f"car-assistant-backup-{date.today().isoformat()}{'-with-secrets' if passphrase else ''}.zip"
     try:  # (in a thread of its own: a backup takes a while and must not hold up every other page)
+@app.get("/settings/pre-update.db")
+def settings_pre_update(request: Request):
+    """The copy of the database from before the last update that changed it (db._keep_copy): the file as it was, sealed secrets as they were."""
+    copies = db.update_copies()
+    if not copies:
+        return go(request, "/settings/system#backup", "err.not_found")
+    info = db.copy_info(copies[0])
+    name = f"car-assistant-before-update-{info['when'][:10]}-schema{info['schema']}.db"
+    return FileResponse(
+        copies[0],
+        media_type="application/vnd.sqlite3",
+        headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"},
+    )
+
+
         return await run_in_threadpool(
             zipdownload.respond, lambda out: backup.create(passphrase or None, out=out), f'attachment; filename="{name}"'
         )
