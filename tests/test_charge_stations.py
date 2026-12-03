@@ -266,11 +266,7 @@ def test_the_charging_page_of_an_electric_car_searches_and_filters(client, monke
     monkeypatch.setattr(stations, "nearby_charge", fake)
     page = client.get(base).text
     assert 'id="stations"' in page and asked == []  # nothing is looked up before a person presses search
-    assert (
-        "Charging station search" in page
-        and "Fuel stations nearby" not in page
-        and "gas-station" not in page.split('id="stations"')[1][:600]
-    )
+    assert "Charging station search" in page and "Fuel stations" not in page and "gas-station" not in page.split('id="stations"')[1][:600]
     client.post(
         f"/v/{vid}/edit", data={"name": "Stromer", "fuel_type": "electric", "plug_dc": "ccs"}
     )  # the plug is the car's: from its passport
@@ -361,7 +357,7 @@ def test_the_charging_sources_have_their_own_key_and_default(client):
 def test_a_fuel_car_still_gets_the_fuel_stations(client, monkeypatch):
     vid = create_vehicle(client, "Diesel One")
     page = client.get(f"/v/{slug(vid)}/e/fuel").text
-    assert "Fuel stations nearby" in page and "Charging station search" not in page
+    assert "Fuel stations" in page and "Charging station search" not in page
 
 
 def test_the_home_price_estimates_slow_charging_without_a_bill_and_says_so(client):

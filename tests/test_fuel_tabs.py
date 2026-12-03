@@ -196,8 +196,15 @@ def test_the_search_is_for_the_energy_that_is_open(client, monkeypatch):
     vid = _car(client, "Hybrid", "petrol", "electric", plug_ac="type2")
     fuel = client.get(f"/v/{vid}/e/fuel").text
     charge = client.get(f"/v/{vid}/e/fuel?kind=second").text
-    assert "Fuel stations nearby" in fuel and "Charging station search" not in fuel
-    assert "Charging station search" in charge and "Fuel stations nearby" not in charge
+    assert "Fuel stations" in fuel and "Charging station search" not in fuel
+    assert "Charging station search" in charge and "Fuel stations" not in charge
+    assert (
+        "<h2>Fuel stations</h2>" in fuel and "<h2>Charging stations</h2>" in charge
+    )  # one short word as the title: the sort tabs keep the top right
+    found_fuel = client.get(f"/v/{vid}/e/fuel?go=1&lat=50.0&lon=8.0").text
+    assert (
+        'title="Distance"' in found_fuel and 'title="Price"' in found_fuel
+    )  # on a phone the tabs show the symbol alone: the word is the tooltip
     assert (
         'name="kind" value="second"' in charge and 'name="kind"' not in fuel.split('id="stform"')[1].split("</form>")[0]
     )  # the form of the search keeps the tab

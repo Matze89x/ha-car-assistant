@@ -3766,13 +3766,13 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .stn-more > summary::-webkit-details-marker, .stn-more[open] > summary { display: none; }
 .stn-more .stn-list { margin-top: 0; }
 
-/* the sort of the station search (price | distance | power): the tab bar with a symbol AND a word, small, at the right of the card head; on a phone it takes a row of its own */
-.card-head:has(> .seg-tabs.sort) { flex-wrap: wrap; }
-.stn-card .card-head > .seg-tabs.sort { flex: 0 0 auto; margin-left: auto; }
+/* the sort of the station search (price | distance | power): the tab bar with a symbol AND a word, small, at the right of the card head - on a phone with the symbol
+   ALONE (the word stays for a screen reader and as the tooltip), so that it keeps its place at the top right and the title is one short word */
+.stn-card .card-head > .seg-tabs.sort { flex: 0 0 auto; margin-left: auto; align-self: flex-start; }  /* at the TOP right, also when a long title takes two lines */
 .seg-tabs.sort a { flex: 0 0 auto; min-height: 34px; padding: 0 12px; font-size: 13px; }
 @media (max-width: 520px) {
-  .stn-card .card-head > .seg-tabs.sort { flex: 1 0 100%; margin-top: 4px; }
-  .seg-tabs.sort a { flex: 1 1 0; }
+  .seg-tabs.sort a { padding: 0 9px; }
+  .seg-tabs.sort a > span { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 .page-head h2 { font-weight: 700; letter-spacing: -.025em; line-height: 1.1; gap: 10px; }
 

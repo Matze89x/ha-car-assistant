@@ -8,12 +8,12 @@
     <div class="card-ht"><h2>{{ _('chg.title' if s.electric else 'stn.title') }}</h2><small>{{ ('15 ' ~ units.dist_unit) if s.electric else (s.fuel|upper ~ ' · 15 ' ~ units.dist_unit) }}</small></div>
     {# the sort: the tab bar (symbol AND word - a symbol alone is not understood at once), small, at the right of the head #}
     {% if s.searched and s.electric %}<nav class="seg-tabs sort" aria-label="{{ _('stations.sort') }}">
-      <a href="{{ vurl }}{{ s.link(sort='distance')|e }}" class="{{ 'on' if s.sort == 'distance' }}">{{ icon('map-marker-distance', 16) }}<span>{{ _('stations.sort_distance') }}</span></a>
-      <a href="{{ vurl }}{{ s.link(sort='power')|e }}" class="{{ 'on' if s.sort == 'power' }}">{{ icon('ev-station', 16) }}<span>{{ _('chg.sort_power') }}</span></a>
+      <a href="{{ vurl }}{{ s.link(sort='distance')|e }}" class="{{ 'on' if s.sort == 'distance' }}" title="{{ _('stations.sort_distance') }}">{{ icon('map-marker-distance', 16) }}<span>{{ _('stations.sort_distance') }}</span></a>
+      <a href="{{ vurl }}{{ s.link(sort='power')|e }}" class="{{ 'on' if s.sort == 'power' }}" title="{{ _('chg.sort_power') }}">{{ icon('ev-station', 16) }}<span>{{ _('chg.sort_power') }}</span></a>
     </nav>
     {% elif s.searched %}<nav class="seg-tabs sort" aria-label="{{ _('stations.sort') }}">
-      <a href="{{ vurl }}?go=1&amp;sort=price{{ (keep ~ kq)|e }}#stations" class="{{ 'on' if s.sort == 'price' }}">{{ icon('cash-multiple', 16) }}<span>{{ _('stations.sort_price') }}</span></a>
-      <a href="{{ vurl }}?go=1&amp;sort=distance{{ (keep ~ kq)|e }}#stations" class="{{ 'on' if s.sort == 'distance' }}">{{ icon('map-marker-distance', 16) }}<span>{{ _('stations.sort_distance') }}</span></a>
+      <a href="{{ vurl }}?go=1&amp;sort=price{{ (keep ~ kq)|e }}#stations" class="{{ 'on' if s.sort == 'price' }}" title="{{ _('stations.sort_price') }}">{{ icon('cash-multiple', 16) }}<span>{{ _('stations.sort_price') }}</span></a>
+      <a href="{{ vurl }}?go=1&amp;sort=distance{{ (keep ~ kq)|e }}#stations" class="{{ 'on' if s.sort == 'distance' }}" title="{{ _('stations.sort_distance') }}">{{ icon('map-marker-distance', 16) }}<span>{{ _('stations.sort_distance') }}</span></a>
     </nav>{% endif %}
   </div>
   <form method="get" action="{{ vurl }}" id="stform" data-no-car="{{ _('stations.no_car_pos') }}" data-denied="{{ _('stations.geo_denied') }}">
