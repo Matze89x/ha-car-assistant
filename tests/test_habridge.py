@@ -756,6 +756,34 @@ def test_a_drive_after_a_long_stand_begins_where_the_car_stood(client, home, mon
     assert 1.3 < trip["distance_km"] < 1.8 and trip["start_time"] != "08:00"  # from where the car stood, not from the evening
 
 
+@pytest.mark.parametrize(("every", "jitter"), [(1, False), (2, False), (3, False), (6, False), (1, True), (3, True)])
+def test_the_way_back_from_a_shop_is_a_trip_as_well(client, home, monkeypatch, every, jitter):
+    """A shopping trip with a tracker that reports every `every` minutes while it moves: the way there, twenty-five minutes in the shop (a parked tracker that
+    jitters now and then), the way back - the same distance, with few reports (every 6 minutes:
+    ONE report per leg, so the start and the arrival are all there is). Both legs are trips of the log book, none is swallowed by the stop."""
+    vid, moves, clock = _story(client, home, monkeypatch, **{"o.position.track": "on"})
+    moves(52.5200, 13.4050, 0)  # at home
+    lat, minute = 52.5200, 0
+    for _ in range(6 // every):  # the way there: about two kilometres
+        minute += every
+        lat += 0.003 * every
+        moves(lat, 13.4050, minute)
+    shop = lat
+    if jitter:
+        moves(shop + 0.00004, 13.40502, minute + 12)  # a parked tracker reports a few metres off
+    leave = minute + 25
+    for i in range(1, 6 // every + 1):  # the way back
+        moves(shop - 0.003 * every * i, 13.4050, leave + i * every)
+    clock["now"] = clock["now"] + timedelta(minutes=30)
+    with db.tx() as conn:
+        trips.from_track(conn, vid)
+    made = sorted(_route(vid)[1], key=lambda r: r["start_time"])
+    assert len(made) == 2, [(r["start_time"], r["end_time"], r["distance_km"]) for r in made]
+    there, back = made
+    assert 1.5 < there["distance_km"] < 2.5 and 1.5 < back["distance_km"] < 2.5
+    assert back["start_time"] > there["end_time"]  # (the stop is between them)
+
+
 def test_nothing_of_the_route_is_kept_without_the_option(client, home, monkeypatch):
     vid, moves, _clock = _story(client, home, monkeypatch)  # the default: only the position of the car is kept
     moves(52.5200, 13.4050, 0)
