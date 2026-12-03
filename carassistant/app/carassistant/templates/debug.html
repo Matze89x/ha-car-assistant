@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, form_bar, switch_row with context %}
 {% block content %}
-{{ page_head('bug', _('dbg.title')) }}
+{{ page_head('bug', _('dbg.title'), help='logs') }}
 <section class="card">
   <p class="hint">{{ icon('info', 14) }} {{ _('dbg.intro', car=v.name) }}</p>
   <form method="post" action="{{ base }}/v/{{ v.slug }}/debug" class="dbg-form">

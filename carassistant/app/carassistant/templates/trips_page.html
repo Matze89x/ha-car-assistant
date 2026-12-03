@@ -40,7 +40,7 @@
 
 {% macro minutes(a, b) %}{% if a and b and ':' in a and ':' in b %}{% set m = (b.split(':')[0]|int * 60 + b.split(':')[1]|int) - (a.split(':')[0]|int * 60 + a.split(':')[1]|int) %}{% if m > 0 %}{{ m }}{% endif %}{% endif %}{% endmacro %}
 
-{% call page_head('route', _('trips.title')) %}
+{% call page_head('route', _('trips.title'), help='trips') %}
   {% if trips_tab == 'trips' %}<button type="button" class="icon-btn{{ ' on' if q }}" data-toggle-panel="#trip-search" aria-label="{{ _('tp.search') }}" title="{{ _('tp.search') }}">{{ icon('magnify', 18) }}</button>
   <button type="button" class="icon-btn" data-toggle-panel="#trip-export" aria-label="{{ _('trips.export') }} / GPX">{{ icon('download', 18) }}</button>
   <button type="button" class="button primary" data-toggle-panel="#trip-add" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>

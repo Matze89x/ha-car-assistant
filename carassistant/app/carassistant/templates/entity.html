@@ -6,8 +6,10 @@
 {% if entity.key == 'tasks' %}{% set shown = shown|rejectattr('name', 'in', ['last_date', 'last_km'])|list %}{% endif %}
 {% set extra_cols = {'appointments': 1, 'tasks': 3, 'tires': 1}.get(entity.key, 0) %}
 {% set ncols = shown|length + entity.list_extra|length + extra_cols + 1 %}
+{# the pages of this kind that have a place in the manual (helplinks.py): a (?) behind the title #}
+{% set help_of = {'fixed': 'fixed-costs', 'tires': 'tyres', 'service': 'workshop', 'mods': 'workshop', 'parts': 'workshop', 'appointments': 'appointments', 'counters': 'trips'} %}
 
-{% call page_head('chart' if entity.key == 'fixed' else module_icon.get(entity.key, 'car'), _('tab.report') if entity.key == 'fixed' else _(entity.title)) %}
+{% call page_head('chart' if entity.key == 'fixed' else module_icon.get(entity.key, 'car'), _('tab.report') if entity.key == 'fixed' else _(entity.title), help=help_of.get(entity.key)) %}
     {% if entity.key == 'appointments' %}<a class="icon-btn" href="{{ base }}/v/{{ v.slug }}/calendar.ics" aria-label="{{ _('appt.export') }}">{{ icon('download', 18) }}</a>{% endif %}
     {% if entity.key == 'tires' %}
       {% if tp_edit %}<button class="button primary" form="tf">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>

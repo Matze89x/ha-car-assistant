@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
-{{ page_head('plug', _('api.token_title')) }}
+{{ page_head('plug', _('api.token_title'), help='api') }}
 <section class="card">
   <p>{{ _('api.token_for') }} <strong>{{ conn_name }}</strong></p>
   <p class="hint">{{ icon('info', 14) }} {{ _('api.token_once') }}</p>

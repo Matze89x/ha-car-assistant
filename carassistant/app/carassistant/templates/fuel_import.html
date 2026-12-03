@@ -4,7 +4,7 @@
 {% block content %}
 {% set names = {'date': _('f.date'), 'amount': _('f.amount'), 'odometer_km': _('f.odometer'), 'price_total': _('f.price_total'), 'price_per_unit': _('f.price_unit'), 'full_tank': _('f.full_tank'), 'station': _('f.station'), 'notes': _('f.notes')} %}
 {% set targets = ['date', 'amount', 'odometer_km', 'price_total', 'price_per_unit', 'full_tank', 'station', 'notes'] %}
-{{ page_head('upload', _('fi.title')) }}
+{{ page_head('upload', _('fi.title'), help='fuel-import') }}
 <ol class="guide-bar">
   <li class="{{ 'cur' if step == 1 }}{{ ' done' if step > 1 }}"><span class="gnum">1</span><b>{{ _('fi.s1') }}</b></li>
   <li class="{{ 'cur' if step == 2 }}{{ ' done' if step > 2 }}"><span class="gnum">2</span><b>{{ _('fi.s2') }}</b></li>

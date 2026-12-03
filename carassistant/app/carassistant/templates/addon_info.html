@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
-{{ page_head(addon.m.icon or ('plug' if addon.kind == 'plugin' else 'puzzle'), addon.m.name) }}
+{{ page_head(addon.m.icon or ('plug' if addon.kind == 'plugin' else 'puzzle'), addon.m.name, help=('plugins' if addon.kind == 'plugin' else 'integrations')) }}
 {% if info_tab == 'overview' %}
 {% set desc = addon.m.description or '' %}
 {% set sentences = desc.split('. ') %}

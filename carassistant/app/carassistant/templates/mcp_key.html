@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
-{{ page_head('shield', _('mcp.new_title')) }}
+{{ page_head('shield', _('mcp.new_title'), help='mcp') }}
 {% macro field(label, value) %}
 <div class="mk-field"><span class="mk-fl">{{ label }}</span>
   <div class="fld mono"><input readonly data-select value="{{ value }}" aria-label="{{ label }}">

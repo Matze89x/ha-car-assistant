@@ -5,7 +5,7 @@
 {# The import of trips from a CSV file (tripimport_web.py): the same four steps as the import of fill-ups (fuel_import.html). #}
 {% set names = {'date': _('f.date'), 'start_time': _('f.start_time'), 'end_time': _('f.end_time'), 'start_km': _('f.start_km'), 'end_km': _('f.end_km'), 'distance_km': _('f.distance'), 'start_place': _('f.start_place'), 'end_place': _('f.end_place'), 'category': _('f.category'), 'purpose': _('f.purpose')} %}
 {% set targets = ['date', 'start_time', 'end_time', 'start_km', 'end_km', 'distance_km', 'start_place', 'end_place', 'category', 'purpose'] %}
-{{ page_head('upload', _('ti.title')) }}
+{{ page_head('upload', _('ti.title'), help='trips') }}
 <ol class="guide-bar">
   <li class="{{ 'cur' if step == 1 }}{{ ' done' if step > 1 }}"><span class="gnum">1</span><b>{{ _('fi.s1') }}</b></li>
   <li class="{{ 'cur' if step == 2 }}{{ ' done' if step > 2 }}"><span class="gnum">2</span><b>{{ _('fi.s2') }}</b></li>

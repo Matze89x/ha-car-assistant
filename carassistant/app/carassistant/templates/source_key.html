@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
-{{ page_head('lock', source.name) }}
+{{ page_head('lock', source.name, help='sources') }}
 <section class="card">
   <h2>{{ icon('lock', 20) }} {{ _('src.key_change') }}</h2>
   <form method="post" action="{{ base }}/sources/{{ source.id }}/token" class="grid">

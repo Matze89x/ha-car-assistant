@@ -8,7 +8,7 @@
 {% set kicons = {'service': 'wrench', 'parts': 'cog', 'mods': 'tires', 'fixed': 'calendar-clock', 'fuel': 'gas-station'} %}
 {% set kchips = {'service': 'c4', 'parts': 'c2', 'mods': 'c3', 'fixed': 'c7', 'fuel': 'c6'} %}
 {% set iurl = base ~ '/v/' ~ v.slug ~ '/invoices/' ~ doc.id %}
-{% call page_head('chart', _('tab.report')) %}{% endcall %}
+{% call page_head('chart', _('tab.report'), help='costs') %}{% endcall %}
 {% if booked %}
 {% call msg_card('check-circle-outline', _('inv.booked_as', k=kn[booked.key], d=fdate(booked.day)), _('inv.booked_note'), small=booked.title, chip='c2') %}<form method="post" action="{{ iurl }}/unlink" class="inline"><button class="button">{{ icon('close', 16) }}<span>{{ _('inv.unlink') }}</span></button></form>{% endcall %}
 {% endif %}

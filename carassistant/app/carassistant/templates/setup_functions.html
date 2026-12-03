@@ -9,7 +9,7 @@
 {% endmacro %}
 {% block content %}
 {{ steps(4) }}
-{{ page_head('puzzle', _('setup.fn_title'), vehicle.name) }}
+{{ page_head('puzzle', _('setup.fn_title'), vehicle.name, help='first-start') }}
 <p class="hint">{{ icon('info', 14) }} {{ _('setup.fn_intro') }}</p>{# the introduction of the page: the page turns the hint under the header into the info tile (notices.js) #}
 <form method="post" action="{{ base }}/setup/functions" class="setup-form">
   <div class="fn-list">

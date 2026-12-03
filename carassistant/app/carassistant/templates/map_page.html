@@ -4,11 +4,11 @@
 {% block scripts %}{% if map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4"></script><script src="{{ base }}/static/map_full.js?v={{ asset_v }}"></script>{% endif %}{% endblock %}
 {% block content %}
 {% if not map_tiles %}
-{{ page_head('map-marker-radius', _('mod.map.name')) }}
+{{ page_head('map-marker-radius', _('mod.map.name'), help='map') }}
 {# the map is off at the start (it loads its pictures from the internet): the empty state of the design - the symbol of the online connection, a light explanation, the one way on #}
 <div class="card empty-state">{{ icon('globe', 36) }}<p>{{ _('map.off') }}</p><div class="es-act"><a class="button primary" href="{{ base }}/settings/system#online">{{ icon('settings', 18) }}<span>{{ _('map.open_settings') }}</span></a></div></div>
 {% else %}
-{% call page_head('map-marker-radius', _('mod.map.name')) %}
+{% call page_head('map-marker-radius', _('mod.map.name'), help='map') %}
   <button type="button" class="icon-btn" data-map-act="me" aria-pressed="false" aria-label="{{ _('map.my_pos') }}" title="{{ _('map.my_pos') }}">{{ icon('map-marker-radius', 18) }}</button>
   {% if place %}<button type="button" class="icon-btn" data-map-act="car" aria-label="{{ _('loc.pin') }}" title="{{ _('loc.pin') }}">{{ icon('car', 18) }}</button>{% endif %}
   <button type="button" class="icon-btn" data-map-act="theme" aria-label="{{ _('map.dark') }}" title="{{ _('map.dark') }}">{{ icon('weather-night', 18) }}</button>

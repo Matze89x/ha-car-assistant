@@ -97,8 +97,39 @@ def monthly(conn: sqlite3.Connection, vehicle_id: int) -> list[Month]:
     return sorted(months.values(), key=lambda m: m.month, reverse=True)
 
 
-# the period filter of the report: how many periods can be chosen per grouping (the first one is the default)
-PERIODS = {"day": (30, 60, 90, 180, 365), "week": (4, 8, 12, 26, 52), "month": (6, 12, 24, 36, 60)}
+# the period filter of the report: how many periods can be chosen per grouping - short spans as well as long ones (a day or three, a week or two, a month)
+PERIODS = {"day": (1, 3, 7, 14, 30, 60, 90), "week": (1, 2, 4, 8, 12, 26, 52), "month": (1, 3, 6, 12, 24, 36, 60)}
+DEFAULT_COUNT = {"day": 30, "week": 4, "month": 6}  # what a grouping opens with when nothing was chosen (the MCP tool uses the same)
+UNIT_DAYS = {"day": 1.0, "week": 7.0, "month": 30.4375}  # the length of a period, to carry a span from one grouping to another
+
+
+def same_span(count: int, group: str, to: str) -> int:
+    """The choice of grouping ``to`` that covers about the time ``count`` periods of ``group`` do (30 days -> 4 weeks -> 1 month): switching the grouping keeps
+    the span instead of starting again at the first choice. The longest span a grouping offers is the limit (more than 90 days is a matter of weeks / months)."""
+    span = count * UNIT_DAYS[group]
+    return min(PERIODS[to], key=lambda c: (abs(c * UNIT_DAYS[to] - span), c))
+
+
+def default_months(conn: sqlite3.Connection, vehicle_id: int, today: date | None = None) -> int:
+    """What the report opens on when nothing was chosen: the shortest of 3, 6 and 12 months that holds ALL the entries with a price (a car that is two months in
+    the book is not shown on six months with four empty ones); no entry at all: the usual six."""
+    today = today or date.today()
+    firsts = []
+    for _name, sql in COST_PARTS:
+        row = conn.execute(f"SELECT MIN(date) FROM ({sql})", (vehicle_id,)).fetchone()
+        firsts.append(row[0])
+    firsts.append(conn.execute("SELECT MIN(start_date) FROM fixed_costs WHERE vehicle_id = ?", (vehicle_id,)).fetchone()[0])
+    dates = []
+    for first in firsts:
+        try:
+            dates.append(date.fromisoformat(str(first)[:10]))
+        except ValueError:
+            continue
+    if not dates:
+        return DEFAULT_COUNT["month"]
+    first = min(dates)
+    months = (today.year * 12 + today.month) - (first.year * 12 + first.month) + 1
+    return next((c for c in (3, 6, 12) if c >= months), 12)
 
 
 def period_key(day: date, group: str) -> str:

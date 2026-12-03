@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
-{{ page_head(button.icon or 'play-circle-outline', button.label) }}
+{{ page_head(button.icon or 'play-circle-outline', button.label, help=('plugins' if addon.kind == 'plugin' else 'integrations')) }}
 <section class="card addon-result">
   <h2>{{ icon(addon.m.icon or ('plug' if addon.kind == 'plugin' else 'puzzle'), 20) }} {{ addon.m.name }}</h2>
   {% if ok %}<p class="addon-status ok" role="status">{{ icon('check', 16) }}<span>{{ message or _('addon.button_done') }}</span></p>

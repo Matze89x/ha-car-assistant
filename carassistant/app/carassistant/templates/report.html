@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, msg_card with context %}
 {% block content %}
-{{ page_head('chart', _('tab.report')) }}
+{{ page_head('chart', _('tab.report'), help='costs') }}
 {% if inv_sums and inv_sums.open %}{% call msg_card('file-document-outline', _('tab.invoices'), _('inv.cost_text'), small=_('inv.waiting', n=inv_sums.open, a=fnum(inv_sums.open_amount, 2) ~ ' ' ~ units.cur), chip='c3') %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/invoices">{{ icon('chevron', 16) }}<span>{{ _('inv.cost_link') }}</span></a>{% endcall %}{% endif %}
 {% set gnames = {'day': _('report.days'), 'week': _('report.weeks'), 'month': _('report.months')} %}
 {% set per_names = {'day': _('report.per_day'), 'week': _('report.per_week'), 'month': _('report.per_month')} %}
@@ -10,10 +10,10 @@
 {% set kicon = {'fuel': first_icon, 'fuel2': second_icon} if second_icon else {} %}
 {% set rurl = base ~ '/v/' ~ v.slug ~ '/report' %}
 <form method="get" action="{{ rurl }}" class="rp-bar" data-autosubmit>
-  <nav class="seg-tabs" aria-label="{{ _('report.monthly') }}">{% for g in period_groups %}<a href="{{ rurl }}?g={{ g }}{{ '&c=' ~ kind if kind }}" class="{{ 'on' if g == group }}"{% if g == group %} aria-current="page"{% endif %}>{{ icon({'day': 'calendar-today', 'week': 'calendar', 'month': 'calendar-clock'}.get(g, 'calendar'), 18) }}<span>{{ gnames[g] }}</span></a>{% endfor %}</nav>
+  <nav class="seg-tabs" aria-label="{{ _('report.monthly') }}">{% for g in period_groups %}<a href="{{ rurl }}?g={{ g }}&n={{ span_counts[g] }}{{ '&c=' ~ kind if kind }}" class="{{ 'on' if g == group }}"{% if g == group %} aria-current="page"{% endif %}>{{ icon({'day': 'calendar-today', 'week': 'calendar', 'month': 'calendar-clock'}.get(g, 'calendar'), 18) }}<span>{{ gnames[g] }}</span></a>{% endfor %}</nav>
   <input type="hidden" name="g" value="{{ group }}">
   {% if kind %}<input type="hidden" name="c" value="{{ kind }}">{% endif %}
-  <select name="n" aria-label="{{ _('report.shown') }}">{% for c in counts %}<option value="{{ c }}" {{ 'selected' if c == count }}>{{ c }}</option>{% endfor %}</select>
+  <select name="n" aria-label="{{ _('report.shown') }}">{% for c in counts %}<option value="{{ c }}" {{ 'selected' if c == count }}>{{ count_names[c] }}</option>{% endfor %}</select>
 </form>
 
 <div class="rp-hero">

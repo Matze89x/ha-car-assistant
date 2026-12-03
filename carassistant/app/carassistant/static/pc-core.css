@@ -612,6 +612,9 @@ html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *
   .page-head .actions:has(> :nth-child(3)) { gap: 4px; }
   .page-head .actions:has(> :nth-child(3)) :is(.button, .icon-btn) { width: 36px; height: 36px; }
 }
+@media (max-width: 340px) {  /* four round actions (a page with the (?) as well) on a 320 px phone would squeeze the line under the title to two words: the actions take a row of their own, at the right */
+  .page-head .actions:has(> :nth-child(4)) { flex-basis: 100%; justify-content: flex-end; }
+}
 @media (min-width: 760px) {
   .page-head :is(h1, h2) { font-size: 32px; }
 }
@@ -3316,6 +3319,9 @@ html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head
 .help-link, .sub-h .help-link { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: -6px 0 -6px 2px; vertical-align: middle; border-radius: 50%; color: var(--dim); text-transform: none; letter-spacing: 0; }
 .help-link .ico, .sub-h .help-link .ico { color: inherit; }
 .help-link:hover, .help-link:focus-visible, .sub-h .help-link:hover, .sub-h .help-link:focus-visible { color: var(--accent); background: rgba(var(--fg-rgb), .08); }
+/* The (?) of a page (macro help_btn): the last round button of the page head, but a quiet one - no glass, a grey symbol, a thin edge (the other round buttons are glass; the main action of a page stays the only filled one). */
+.icon-btn.help-btn { color: var(--dim); background: transparent; box-shadow: none; border-color: var(--glass-b); }
+.icon-btn.help-btn:hover, .icon-btn.help-btn:focus-visible { color: var(--text); background: rgba(var(--fg-rgb), .08); border-color: rgba(var(--fg-rgb), .22); }
 .sub-card .hint { margin: 6px 0 0; }
 .sub-card > .hint:first-of-type { margin-top: 0; }
 .sub-card .seg-tabs a { min-height: 36px; }

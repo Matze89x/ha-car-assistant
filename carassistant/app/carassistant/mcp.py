@@ -269,7 +269,7 @@ def t_get_costs(conn, args):
     group = str(args.get("group", "month"))
     if group not in fuelstats.PERIODS:
         raise ToolError(f"'group' must be one of: {', '.join(fuelstats.PERIODS)}.")
-    count = _int(args, "count", fuelstats.PERIODS[group][0], 1, 120)
+    count = _int(args, "count", fuelstats.DEFAULT_COUNT[group], 1, 120)
     return {
         "group": group,
         "count": count,

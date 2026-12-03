@@ -2375,10 +2375,15 @@ def fuel_report(request: Request, vid: int):
         unit = unit_for(vehicle["fuel_type"])
         shown = units.of(vehicle)
         series = [(label, shown.c(value, unit)) for label, value in fuelstats.consumption_series(conn, vid)]
-        group = request.query_params.get("g", "month")
-        group = group if group in fuelstats.PERIODS else "month"
-        count = request.query_params.get("n", "")
-        count = int(count) if count.isdigit() and int(count) in fuelstats.PERIODS[group] else fuelstats.PERIODS[group][0]
+        asked_group, asked_count = request.query_params.get("g", ""), request.query_params.get("n", "")
+        group = asked_group if asked_group in fuelstats.PERIODS else "month"
+        if asked_count.isdigit() and int(asked_count) > 0:
+            # a number from an old address (180 days, 5 weeks) is carried to the nearest choice instead of being thrown away
+            count = fuelstats.same_span(int(asked_count), group, group)
+        elif not asked_group:  # opened without a choice: the shortest span that holds all the entries
+            count = fuelstats.default_months(conn, vid)
+        else:  # a grouping was chosen (a link without a number): its usual span
+            count = fuelstats.DEFAULT_COUNT[group]
         both = energy.kinds(vehicle)
         two = len(both) == 2  # a car with two energies: the money of each is a category of its own (the first stays the colour it was)
         first_name = t_(
@@ -2447,6 +2452,8 @@ def fuel_report(request: Request, vid: int):
             group=group,
             count=count,
             counts=fuelstats.PERIODS[group],
+            count_names={c: t_(f"report.span_{group}_{'one' if c == 1 else 'other'}", n=c) for c in fuelstats.PERIODS[group]},
+            span_counts={g: fuelstats.same_span(count, group, g) for g in fuelstats.PERIODS},  # (switching the grouping keeps the span)
             period_groups=tuple(fuelstats.PERIODS),
             stats=stats,
             chart=charts.line_svg(series[-40:], unit=f" {shown.consumption_unit(unit)}", trend=5),

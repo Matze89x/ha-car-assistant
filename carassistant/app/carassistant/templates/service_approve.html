@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, page_head with context %}
 {% from "_addon_files.html" import file_rows with context %}
 {% block content %}
-{{ page_head('shield', _('svc.title')) }}
+{{ page_head('shield', _('svc.title'), help='plugins-service') }}
 <section class="card">
   <h2>{{ icon('alert') }} {{ addon.m.name }}</h2>
   <p class="flash warn">{{ _('svc.warning') if service else _('fil.warning') }}</p>

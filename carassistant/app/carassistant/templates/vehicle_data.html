@@ -13,7 +13,7 @@
 {% set ccm = (fnum(v.displacement_ccm) ~ ' cm³') if v.displacement_ccm else None %}
 {% set engine_line = [v.engine, power, ccm]|select|join(' · ') %}
 {% set year = v.year or vin_year %}
-{% call page_head('car', _('vd.title')) %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/edit?mode=form" title="{{ _('btn.edit') }}" aria-label="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}<span class="lbl">{{ _('btn.edit') }}</span></a>{% endcall %}
+{% call page_head('car', _('vd.title'), help='vehicle-data') %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/edit?mode=form" title="{{ _('btn.edit') }}" aria-label="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}<span class="lbl">{{ _('btn.edit') }}</span></a>{% endcall %}
 <div class="vd">
   <div class="card vd-hero">
     <div class="vd-head">

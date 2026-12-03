@@ -59,6 +59,8 @@ def test_every_topic_the_templates_ask_for_exists_and_every_topic_is_used():
             used.add(topic)
         for topic in re.findall(r"help=\([^)]*'([a-z0-9-]+)' if [^)]*else '([a-z0-9-]+)'\)", path.read_text(encoding="utf-8")):
             used.update(topic)
+        for block in re.findall(r"help_of = \{([^}]*)\}", path.read_text(encoding="utf-8")):  # (entity.html: a page of each kind of entry)
+            used.update(re.findall(r": '([a-z0-9-]+)'", block))
     assert used <= set(helplinks.TOPICS), used - set(helplinks.TOPICS)
     assert set(helplinks.TOPICS) <= used, f"topics no heading asks for: {set(helplinks.TOPICS) - used}"
 
@@ -92,3 +94,63 @@ def test_the_heading_shows_a_question_mark_that_opens_the_manual_in_a_new_window
     assert found and all(href.startswith(f"{links.SITE_URL}de/") for href in found)
     assert any(href.endswith("#2-system-sicherung-alles") for href in found)
     assert "neuen Fenster" in german
+
+
+# The title of a page: a (?) behind it that leads to the section of the guide about that page - in English and, with the system language, in German.
+PAGES = [
+    ("e/fuel", "fuel", "tanken"),
+    ("e/trips", "trips", "fahrten"),
+    ("report", "costs", "kostensicht"),
+    ("e/fixed", "fixed-costs", "fixkosten"),
+    ("e/tires", "tyres", "reifen"),
+    ("edit", "vehicle-data", "fahrzeugdaten"),
+    ("more", "navigation", "navigation"),
+    ("e/service", "workshop", "werkstatt"),
+    ("e/tasks", "workshop", "werkstatt"),
+    ("e/parts", "workshop", "werkstatt"),
+    ("e/mods", "workshop", "werkstatt"),
+    ("e/appointments", "appointments", "termine"),
+]
+
+
+def _title_links(page: str) -> list[str]:
+    """The (?) buttons of the page head (the round button at its right end; not the small ones behind the headings of a card)."""
+    head = page[page.index('<div class="page-head">') :]
+    head = head[: head.index('<div class="notice-slot"')] if '<div class="notice-slot"' in head else head[:4000]
+    return re.findall(r'<a class="icon-btn help-btn" href="([^"]+)"', head)
+
+
+def test_the_title_of_a_page_has_a_question_mark_to_its_section_of_the_guide(client):
+    from tests.test_web import create_vehicle, slug
+
+    vid = create_vehicle(client, "Helped")
+    for path, anchor_en, _anchor_de in PAGES:
+        found = _title_links(client.get(f"/v/{slug(vid)}/{path}").text)
+        assert found == [f"{links.SITE_URL}guide.html#{anchor_en}"], (path, found)
+    files = _title_links(client.get(f"/v/{slug(vid)}/files").text)
+    assert files == [f"{links.SITE_URL}files.html"], files  # (a page of its own in the manual: its start)
+    assert client.post("/settings/language", data={"language": "de"}).status_code == 303
+    for path, _en, anchor_de in PAGES:
+        found = _title_links(client.get(f"/v/{slug(vid)}/{path}").text)
+        assert found == [f"{links.SITE_URL}de/guide.html#{anchor_de}"], (path, found)  # the language of the system, the German pages
+
+
+def test_the_button_is_a_quiet_round_button_at_the_end_of_the_page_head_and_has_a_name(client):
+    from tests.test_web import create_vehicle, slug
+
+    vid = create_vehicle(client, "Helped")
+    page = client.get(f"/v/{slug(vid)}/report").text
+    assert "<span>Costs</span></h1>" in page  # the title stays what it was: the button is not part of the heading
+    button = re.search(r'<a class="icon-btn help-btn"[^>]*>', page).group(0)
+    assert 'target="_blank"' in button and 'rel="noopener noreferrer"' in button
+    assert 'title="Help: opens the matching place of the manual in a new window"' in button and 'aria-label="Help: opens' in button
+    css = client.get("/static/pc-core.css").text
+    assert ".icon-btn.help-btn { color: var(--dim); background: transparent;" in css  # (a light button: no glass, a grey symbol)
+
+
+def test_the_pages_without_a_car_have_one_as_well(client):
+    for tab, anchor in (("car", "settings-of-a-car"), ("user", "the-three-levels"), ("system", "the-three-levels")):
+        assert _title_links(client.get(f"/settings/{tab}").text) == [f"{links.SITE_URL}guide.html#{anchor}"], tab
+    assert client.post("/settings/language", data={"language": "de"}).status_code == 303
+    for tab, anchor in (("car", "einstellungen-eines-autos"), ("system", "die-drei-ebenen")):
+        assert _title_links(client.get(f"/settings/{tab}").text) == [f"{links.SITE_URL}de/guide.html#{anchor}"], tab

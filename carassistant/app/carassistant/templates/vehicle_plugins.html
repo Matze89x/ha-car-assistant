@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, page_head with context %}
 {% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script>{% if ptab == 'links' %}<script src="{{ base }}/static/linkmap.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/linkmap_zoom.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
-{% call page_head('plug', _('addon.plugins')) %}
+{% call page_head('plug', _('addon.plugins'), help='plugins') %}
   {% if ptab == 'manage' %}<form method="post" action="{{ base }}/sources/refresh"><input type="hidden" name="kind" value="plugin"><input type="hidden" name="vid" value="{{ v.id }}"><input type="hidden" name="back" value="manage"><button class="button" aria-label="{{ _('pk.check') }}">{{ icon('refresh', 18) }}<span class="lbl">{{ _('pk.check') }}</span></button></form>
   <a class="button primary" href="{{ base }}/v/{{ v.slug }}/plugins/add" aria-label="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></a>
   {% elif ptab == 'add' %}<form method="post" action="{{ base }}/sources/refresh"><input type="hidden" name="kind" value="plugin"><input type="hidden" name="vid" value="{{ v.id }}"><input type="hidden" name="back" value="add"><button class="button primary" aria-label="{{ _('pk.list') }}">{{ icon('refresh', 18) }}<span class="lbl">{{ _('pk.list') }}</span></button></form>
