@@ -442,7 +442,9 @@ def test_recording_ten_thousand_entries_is_quick(recording):
     diag.flush()
     written = time.perf_counter() - started
     assert queued < 1.0 and written < 3.0  # (about 3 microseconds an entry, and 0.1 second for the batch; the bounds are for a slow runner)
-    assert diag.stats()["rows"] == 10000
+    assert (
+        len(_kinds()["req"]) == 10000
+    )  # (only the requests: a slow unit of work of ANOTHER thread on a busy machine is an entry of its own kind, too)
 
 
 # ------------------------------------------------------------------ the pages
