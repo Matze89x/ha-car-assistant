@@ -54,7 +54,8 @@ elif any(r["status"] != "completed" for r in runs):
 elif all(r["conclusion"] == "success" for r in runs):
     print("GREEN")
 else:
-    print("RED " + str(next(r["id"] for r in runs if r["conclusion"] != "success")))
+    bad = [r for r in runs if r["conclusion"] != "success"]
+    print("RED " + str(next((r["id"] for r in bad if r["name"] != "test"), bad[0]["id"])))  # (a part of the tests before the check "test" that only sums them up)
 ')
   case "$verdict" in
     GREEN) echo "CI green for $SHA"; exit 0 ;;

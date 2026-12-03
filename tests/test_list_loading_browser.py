@@ -4,6 +4,7 @@ An observer alone did not see the end of a list that was still a screen away ins
 had scrolled to its very end (and a batch was only 5 cards). The list now looks at where its end is on the screen, fetches ahead of the person, and the count under
 it is the number of ENTRIES (the headings between the cards were counted too). Needs a real browser (tools/cdp.py); skipped without one."""
 
+import contextlib
 import json
 import re
 import sys
@@ -48,6 +49,13 @@ SCROLL_ON = """(async function () {  /* the person scrolls on by one screen */
 
 AHEAD = 600  # the end of the list stays at least this far below the screen while more is coming (the list looks 900 px ahead)
 
+# True once the list has done what it does after a scroll: the end of it lies AHEAD below the screen again, or nothing more is coming. How long a batch needs
+# depends on the machine (a busy one answers after the old fixed 600 ms), so the test waits for that state - a list that never fetches ahead never gets there.
+SETTLED = """(function () {
+  var w = document.getElementById("fr").contentWindow, d = w.document, nav = d.querySelector("nav.pager");
+  return !nav || !nav.getAttribute("data-more") || nav.getBoundingClientRect().top - w.innerHeight >= AHEAD_PX;
+})()""".replace("AHEAD_PX", str(AHEAD))
+
 
 def _numbers(text: str) -> tuple[int, int]:
     """The two numbers of "20 of 40 entries" / "20 von 40 Einträgen"."""
@@ -66,6 +74,7 @@ def test_a_list_in_a_frame_loads_ahead_of_the_person_and_counts_its_entries(widt
     with running_app(None) as (base, slug, _pk), Browser() as b:
         b.open(f"{base}/v/{slug}", width, height, 1, settle=0.5)
         b.run(FRAME % f"{base}/v/{slug}/e/fuel")
+        b.wait_for(SETTLED, seconds=20)
         state = json.loads(b.run(STATE))
         assert state["live"], state  # the script took the pager over (the Next button is the fallback without it)
         assert state["more"], ("the whole list came at once - the test needs more entries than that", state)
@@ -75,6 +84,8 @@ def test_a_list_in_a_frame_loads_ahead_of_the_person_and_counts_its_entries(widt
         for _ in range(40):  # the person scrolls on, one screen at a time, to the end of the list
             assert state["navTop"] - state["height"] >= AHEAD, ("the end of the list is on the screen: nothing was fetched ahead", state)
             b.run(SCROLL_ON)
+            with contextlib.suppress(RuntimeError):  # (the state below says what the list was doing)
+                b.wait_for(SETTLED, seconds=20)
             state = json.loads(b.run(STATE))
             assert _numbers(state["count"])[0] == state["cards"], ("the count is not the number of entries", state)
             if not state["more"]:

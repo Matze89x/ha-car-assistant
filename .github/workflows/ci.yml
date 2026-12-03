@@ -5,8 +5,24 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  test:
+  # the style: a few seconds, and a red one says so at once
+  lint:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check . && ruff format --check .
+  # the tests in four parts AT THE SAME TIME, each on a machine of its own (which test file is in which part: tools/ci_shards.py)
+  shard:
+    name: tests (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false  # every part says how it ended
+      matrix:
+        shard: [pages, browser-1, browser-2, rest]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -16,6 +32,14 @@ jobs:
           cache-dependency-path: |
             carassistant/requirements.txt
             docs-site/requirements.txt
-      - run: pip install -r carassistant/requirements.txt -r docs-site/requirements.txt pytest pytest-xdist ruff httpx pyyaml  # (Zensical: the strict build of the documentation site is one of the tests)
-      - run: ruff check . && ruff format --check .
-      - run: pytest -q -n auto
+      - run: pip install -r carassistant/requirements.txt -r docs-site/requirements.txt pytest pytest-xdist ruff httpx pyyaml  # (Zensical: the strict build of the documentation)
+      - run: pytest -q -n auto $(python tools/ci_shards.py ${{ matrix.shard }})
+  # ONE check that stands for all of them: the name "test" stays what it always was (a rule of the repository may ask for it)
+  test:
+    needs: [lint, shard]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "lint: ${{ needs.lint.result }}, tests: ${{ needs.shard.result }}"
+          test "${{ needs.lint.result }}" = success && test "${{ needs.shard.result }}" = success
