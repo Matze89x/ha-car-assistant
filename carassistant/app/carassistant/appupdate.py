@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from datetime import UTC, datetime
 
-from . import __version__, addons, db, sources
+from . import __version__, addons, db, diag, sources
 
 log = logging.getLogger(__name__)
 
@@ -32,7 +32,8 @@ def check(conn: sqlite3.Connection) -> bool:
     """Read the file and remember the version; False when it could not be read (the old value stays)."""
     try:
         request = urllib.request.Request(URL, headers={"User-Agent": "car-assistant-update-check"})
-        with urllib.request.urlopen(request, timeout=10) as answer:  # noqa: S310 (a fixed https address)
+        with diag.out("app-update", URL) as seen, urllib.request.urlopen(request, timeout=10) as answer:  # noqa: S310 (a fixed https address)
+            seen.status = getattr(answer, "status", None)
             data = json.loads(answer.read(200_000).decode("utf-8"))
         version = str(data.get("version", "")).strip()
         if not version or not all(p.isdigit() for p in version.split(".")):

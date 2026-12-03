@@ -17,7 +17,7 @@ from pathlib import Path
 from defusedxml import ElementTree as ET  # a GPX file is untrusted input: no entity tricks
 from defusedxml.common import DefusedXmlException
 
-from . import csvtext
+from . import csvtext, diag
 
 MAX_GPX_BYTES = 10 * 1024 * 1024
 
@@ -124,6 +124,36 @@ TRIP_MIN_POINTS = (
 )
 
 
+WAITING_NOTE_S = 1800  # a run that has gone on this long without ending is worth a line of the diagnosis (a tracker that never rests makes ONE endless drive)
+
+
+def _note(vehicle_id, runs, at, now, ign, parked, quiet, outcome, km=None) -> None:
+    """For the diagnosis report: what became of one run of positions and why - how many positions, how long, how long after the one before, who closed it. Only
+    counts and seconds, never a place. (A decision is noted once; a run that is still open once an hour, and only when it has gone on for half an hour.)"""
+    if not diag.on():
+        return
+    run = runs[at]
+    first, last = datetime.fromisoformat(run[0][1]), datetime.fromisoformat(run[-1][1])
+    span = (last - first).total_seconds()
+    key: tuple = (run[0][1], run[-1][1], outcome)
+    if outcome == "waiting":
+        if span < WAITING_NOTE_S:
+            return
+        key = (run[0][1], outcome, int(now.timestamp() // 3600))
+    gap = (first - datetime.fromisoformat(runs[at - 1][-1][1])).total_seconds() if at else None
+    diag.trip(
+        vehicle_id,
+        key,
+        outcome=outcome,
+        pts=len(run),
+        km=km if km is not None else 0.0,
+        span=span,
+        gap=gap,
+        closed="quiet" if quiet else "ignition" if parked else "open",
+        ign=(ign["value"] if ign else None),
+    )
+
+
 def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> int:
     """Turn the positions a plugin delivered (``vehicle_track``) into trips of the log book. A drive is a run of points with no gap
     over ten minutes; it becomes a trip once nothing new has come for that long (or the ignition went off). Two positions are enough for a leg, but
@@ -146,13 +176,14 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
             runs.append([(rid, ts)])
         before = when
     made = 0
-    for run in runs:
+    for at, run in enumerate(runs):
         last_ts = run[-1][1]
         parked = bool(
             ign and ign["value"] == "off" and (_parse_ts(ign["updated"]) or now) >= datetime.fromisoformat(last_ts)
         )  # the ignition went off after the last point: the drive is over now
         quiet = now - datetime.fromisoformat(last_ts) > TRIP_GAP  # nothing new for ten minutes: the drive is over for certain
         if not quiet and not parked:
+            _note(vehicle_id, runs, at, now, ign, parked, quiet, "waiting")
             continue  # still driving (or just stopped): wait
         ids = [(rid,) for rid, _ts in run]
         where = {
@@ -165,9 +196,11 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
         points = [(where[rid]["lat"], where[rid]["lon"], where[rid]["ts"]) for rid, _ts in run]
         distance = round(track_distance_km(points), 2)
         if len(run) < TRIP_MIN_POINTS or distance < TRIP_MIN_KM:
+            _note(vehicle_id, runs, at, now, ign, parked, quiet, "left out", distance)
             if quiet:  # only now it is certain that nothing more comes: a hop that is too short is left out
                 conn.executemany("UPDATE vehicle_track SET trip_id = 0 WHERE id = ?", ids)
             continue  # (closed early by the ignition alone, it may be the first moments of a drive whose ignition signal came late: it waits for the rest)
+        _note(vehicle_id, runs, at, now, ign, parked, quiet, "trip", distance)
         first, last = datetime.fromisoformat(points[0][2]).astimezone(), datetime.fromisoformat(points[-1][2]).astimezone()
         trip_id = conn.execute(
             """INSERT INTO trips(vehicle_id, date, start_time, end_time, start_place, end_place, category, source, distance_km)

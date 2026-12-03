@@ -28,6 +28,7 @@ Auch als Webseite mit Menü, Suche und Sprachumschalter: **[matze89x.github.io/h
 | [Sicherungen](backup.de.md) | ein Auto oder das ganze System sichern und wiederherstellen |
 | [Dateien](files.de.md) | der Datenordner eines Autos: hochladen, öffnen, verschieben, zippen – auch vom Handy |
 | [Protokolle](logs.de.md) | das Protokoll des Add-ons in Home Assistant und die Seite Protokoll eines Plugins: was jedes sagt, was nie darin steht |
+| [Diagnose](diagnosis.de.md) | ein Bericht zum Finden von Fehlern: was die App über sich aufzeichnet, wie er anonym gemacht wird, was er kostet |
 | [MCP-Zugriff](mcp.de.md) | Claude Code Einträge lesen und korrigieren lassen (standardmäßig aus) |
 | [Handbuch-Paket](manual-package.de.md) | ein Handbuch mit Seitenbildern importieren |
 | [Fahrzeugdatei](vehicle-file.de.md) | ein Auto aus einem anderen Programm übernehmen |

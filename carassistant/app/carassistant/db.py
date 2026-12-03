@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import config
+from . import config, diag
 
 log = logging.getLogger(__name__)
 
@@ -145,15 +145,20 @@ def connect() -> sqlite3.Connection:
 @contextlib.contextmanager
 def tx() -> Iterator[sqlite3.Connection]:
     conn = connect()
+    watch = diag.tx_begin()  # None while the diagnosis is off: then this costs a clock and a comparison
+    failed: BaseException | None = None
     try:
         yield conn
         conn.commit()
         if conn.total_changes:  # something was WRITTEN: the remembered settings may be stale. (A unit of work that only read - every page has half a dozen - leaves
             config.forget_settings()  # them alone; dropping them after each one made the next question open a connection of its own and read the whole table again.)
-    except Exception:
+    except Exception as exc:
+        failed = exc
         conn.rollback()
         raise
     finally:
+        if watch is not None:
+            diag.tx_end(watch, conn.total_changes, failed)
         conn.close()
 
 

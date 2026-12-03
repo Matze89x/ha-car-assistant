@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 from datetime import UTC, datetime
 
-from . import db, messages, status, summary
+from . import db, diag, messages, status, summary
 from . import vin as vin_info
 
 log = logging.getLogger(__name__)
@@ -845,9 +845,13 @@ def addon_for_token(conn: sqlite3.Connection, token_id: int | None) -> str | Non
     return row["addon_id"] if row else None
 
 
-def write_logs(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, rows: list[tuple]) -> None:
-    """Keep log lines (``ts, level, source, message``) of one plugin of one car and cut that plugin's lines down to the limit."""
+def write_logs(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, rows: list[tuple], own: bool = False) -> None:
+    """Keep log lines (``ts, level, source, message``) of one plugin of one car and cut that plugin's lines down to the limit. ``own``: the app wrote them."""
     added = _now()
+    for row in (
+        rows if diag.on() else ()
+    ):  # the diagnosis counts them (the words of a warning or an error and of the app's own lines are kept, cleaned at the report)
+        diag.plugin_line(vehicle_id, addon_id, str(row[1]), str(row[2]), row[3], own)
     conn.executemany(
         "INSERT INTO vehicle_logs(vehicle_id, addon_id, ts, level, source, message, added) VALUES(?,?,?,?,?,?,?)",
         [(vehicle_id, addon_id, *row, added) for row in rows],
@@ -876,7 +880,7 @@ def app_log(
     Only for text the app made. What a plugin sends or prints (``POST .../logs``, the output of its service) goes through ``write_logs`` and stays in
     the log of the plugin: it may hold anything, and the log of the add-on is what people copy into a forum. ``mirror`` is what is said in the log of
     the add-on when that must differ from the line of the plugin (without the name of a person, without a text a service answered); ``""`` says nothing."""
-    write_logs(conn, vehicle_id, addon_id, [(ts or _now(), level, source, text)])
+    write_logs(conn, vehicle_id, addon_id, [(ts or _now(), level, source, text)], own=True)
     said = text if mirror is None else mirror
     if said:
         plugin_log.log(_PYTHON_LEVELS.get(level, logging.INFO), "[car %s] %s: %s", vehicle_id, addon_id or "app", said)

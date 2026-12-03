@@ -19,6 +19,8 @@ import re
 import threading
 import time
 
+from . import diag
+
 WEIGHTS = {"read": 10, "download": 55, "check": 15, "save": 10, "restart": 10}  # the share of every stage in the whole bar
 KEEP_SECONDS = 120  # a finished update is remembered this long (the page asks once more after it is done)
 STALE_SECONDS = 900  # an update that has said nothing for this long is forgotten
@@ -84,8 +86,13 @@ class Run:
             run = self._mine()
             if run is None or name not in run["plan"]:
                 return
+            before = run["stage"]
             run.update(stage=name, fraction=min(1.0, max(0.0, fraction)), at=_now(), got=got, total=total)
             run["pct"] = max(run["pct"], _percent(run))
+            if name != before:
+                diag.record(
+                    "upd", ev="stage", stage=name, pct=round(run["pct"])
+                )  # (the diagnosis: where an update stands still shows in the stage it stood in)
 
     def replan(self, plan: tuple[str, ...]) -> None:
         """The new version needs other stages than the installed one did (it brings files, or no longer a service)."""
@@ -104,6 +111,7 @@ class Run:
             run.update(done=True, ok=ok, at=_now(), got=None, total=None)
             if ok:
                 run["pct"] = 100.0
+            diag.record("upd", ev="finish", stage=run["stage"], pct=round(run["pct"]), ok=ok)
 
 
 def begin(pk: int, plan: tuple[str, ...], token: str = "") -> Run:
@@ -126,6 +134,7 @@ def begin(pk: int, plan: tuple[str, ...], token: str = "") -> Run:
             "total": None,
             "token": token,
         }
+    diag.record("upd", ev="begin", stage=plan[0], pct=0, plan=",".join(plan))
     return Run(pk, serial)
 
 

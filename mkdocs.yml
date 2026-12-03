@@ -69,6 +69,7 @@ plugins:
             Backups: Sicherungen
             Files: Dateien
             Logs: Protokolle
+            Diagnosis: Diagnose
             MCP access: MCP-Zugriff
             Manual package: Handbuch-Paket
             Vehicle file: Fahrzeugdatei
@@ -139,6 +140,7 @@ nav:
       - Backups: backup.md
       - Files: files.md
       - Logs: logs.md
+      - Diagnosis: diagnosis.md
       - MCP access: mcp.md
       - Manual package: manual-package.md
       - Vehicle file: vehicle-file.md

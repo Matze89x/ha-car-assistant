@@ -15,6 +15,7 @@ from . import (
     auth_web,
     config,
     db,
+    diag,
     energy,
     events,
     i18n,
@@ -501,6 +502,7 @@ async def factory_reset(request: Request):
     folder = config.files_dir()
     for child in folder.iterdir() if folder.is_dir() else []:
         shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink(missing_ok=True)
+    diag.clear()  # what the diagnosis recorded belongs to the data that is gone
     events.changed()
     return RedirectResponse(f"{request.state.base}/", status_code=303)
 

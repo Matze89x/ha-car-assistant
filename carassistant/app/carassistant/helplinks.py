@@ -49,6 +49,7 @@ TOPICS: dict[str, tuple[str, dict[str, str] | None]] = {
     "additive-plan": ("guide", {"en": "additive-plan", "de": "additiv-plan"}),
     "api": ("api", None),
     "logs": ("logs", None),
+    "diagnosis": ("diagnosis", None),
     "plugins-service": ("plugins", {"en": "plugins-with-a-service", "de": "plugins-mit-dienst"}),
     "integration-pages": ("integrations", {"en": "pages-an-integration-without-code", "de": "seiten-eine-integration-ohne-code"}),
     "files": ("files", None),

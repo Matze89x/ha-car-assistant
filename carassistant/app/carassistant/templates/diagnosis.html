@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head with context %}
+{% block content %}
+{{ page_head('bug', _('diag.page_title'), sub=_('diag.page_sub', window=window_label), help='diagnosis') }}
+<section class="tp-sec">
+  <div class="card">
+    <p class="hint">{{ icon('info', 14) }} {{ _('diag.page_hint') }}</p>
+    <form method="get" action="{{ base }}/settings/diagnosis">
+      <label>{{ _('diag.window') }}<select name="minutes">{% for m, label in windows %}<option value="{{ m }}" {{ 'selected' if m == minutes }}>{{ label }}</option>{% endfor %}</select></label>
+      <div class="addon-bar ad-clear">
+        <button type="submit" class="ghost-btn" aria-label="{{ _('diag.look') }}" title="{{ _('diag.look') }}">{{ icon('refresh', 18) }}<span>{{ _('diag.look') }}</span></button>
+        <button type="submit" formaction="{{ base }}/settings/diagnosis.txt" class="button" aria-label="{{ _('diag.download') }}" title="{{ _('diag.download') }}">{{ icon('download', 18) }}<span>{{ _('diag.download') }}</span></button>
+      </div>
+    </form>
+    <pre class="diag-pre" tabindex="0">{{ report }}</pre>
+  </div>
+</section>
+{% endblock %}

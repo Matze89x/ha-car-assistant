@@ -14,7 +14,7 @@ try:
 except ImportError:  # tools/check_plugin.py reads packages without the rest of the app's requirements; nothing here is called then
     requests = None  # type: ignore[assignment]
 
-from . import config
+from . import config, diag
 
 log = logging.getLogger(__name__)
 TIMEOUT = 8
@@ -48,7 +48,11 @@ def _get(path: str):
     if not available():
         return None
     try:
-        resp = requests.get(f"{config.ha_api_base()}{path}", headers=_headers(), timeout=TIMEOUT)
+        with diag.out(
+            "ha " + path.split("/")[1][:20], "supervisor"
+        ) as seen:  # (the diagnosis report: which part of Home Assistant, the status, the time)
+            resp = requests.get(f"{config.ha_api_base()}{path}", headers=_headers(), timeout=TIMEOUT)
+            seen.status, seen.nbytes = resp.status_code, len(resp.content)
         if resp.status_code == 404:
             return None
         resp.raise_for_status()
@@ -184,7 +188,9 @@ def call_service(domain: str, service: str, data: dict) -> tuple[bool, str]:
     if not available():
         return False, "Home Assistant API not available (no supervisor token)"
     try:
-        resp = requests.post(f"{config.ha_api_base()}/services/{domain}/{service}", json=data, headers=_headers(), timeout=TIMEOUT)
+        with diag.out("ha service", "supervisor") as seen:
+            resp = requests.post(f"{config.ha_api_base()}/services/{domain}/{service}", json=data, headers=_headers(), timeout=TIMEOUT)
+            seen.status = resp.status_code
         if resp.status_code >= 400:
             return False, f"HTTP {resp.status_code}: {resp.text[:200]}"
         return True, ""

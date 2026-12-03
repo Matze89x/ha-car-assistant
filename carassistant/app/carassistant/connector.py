@@ -16,7 +16,7 @@ import threading
 import time
 import urllib.parse
 
-from . import addons, connectors, db, events, linkmap, oauth
+from . import addons, connectors, db, diag, events, linkmap, oauth
 from .sources import _public_host
 
 log = logging.getLogger("carassistant")
@@ -154,13 +154,17 @@ def _send_get(url: str, headers: dict[str, str]) -> tuple[int, bytes]:
     import urllib.request
 
     request = urllib.request.Request(url, headers=headers, method="GET")  # noqa: S310 - https only, checked by the caller
-    try:
-        with oauth._opener().open(request, timeout=TIMEOUT) as answer:
-            return answer.status, answer.read(LIMIT + 1)
-    except urllib.error.HTTPError as exc:
-        return exc.code, exc.read(LIMIT + 1)
-    except (urllib.error.URLError, OSError, TimeoutError) as exc:
-        raise ConnectorError("the service could not be reached") from exc
+    with diag.out("connector", url) as seen:  # (the diagnosis report: a mark for the host, the status, the time)
+        try:
+            with oauth._opener().open(request, timeout=TIMEOUT) as answer:
+                body = answer.read(LIMIT + 1)
+                seen.status, seen.nbytes = answer.status, len(body)
+                return answer.status, body
+        except urllib.error.HTTPError as exc:
+            seen.status = exc.code
+            return exc.code, exc.read(LIMIT + 1)
+        except (urllib.error.URLError, OSError, TimeoutError) as exc:
+            raise ConnectorError("the service could not be reached") from exc
 
 
 def fetch(url: str, headers: dict[str, str]):

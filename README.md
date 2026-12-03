@@ -81,6 +81,7 @@ Everything exists in English and in German. Read it as a **[website](https://mat
 | [Backups](docs/backup.md) | back up and restore one car or everything |
 | [Files](docs/files.md) | the folder of a car: upload, open, move, zip - also from a phone |
 | [Logs](docs/logs.md) | the log of the app in Home Assistant and the Logs page of a plugin: what each says, what is never in it |
+| [Diagnosis](docs/diagnosis.md) | a report for finding errors: what the app records about itself, how it is made anonymous, what it costs |
 | [MCP access](docs/mcp.md) | let Claude Code read and correct your records (off by default) |
 | [Manual package](docs/manual-package.md) | import a manual with page images |
 | [Vehicle file](docs/vehicle-file.md) | bring a car in from another program |

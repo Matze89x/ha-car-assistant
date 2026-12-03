@@ -31,7 +31,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-from . import addons, db, icons, updprogress, vault
+from . import addons, db, diag, icons, updprogress, vault
 
 log = logging.getLogger(__name__)
 
@@ -253,22 +253,28 @@ def _http(url: str, headers: dict[str, str], check_host: bool, limit: int = MAX_
     if check_host and not _public_host(host):
         raise SourceError("err.src_host")
     request = urllib.request.Request(url, headers={"User-Agent": "car-assistant", **headers})  # noqa: S310 - https only, see clean_url
-    try:
-        with urllib.request.build_opener(_NoRedirect).open(request, timeout=TIMEOUT) as response:
-            data = Body(_read_body(response, limit))
-            data.etag = response.headers.get("ETag")
-    except urllib.error.HTTPError as exc:
-        if exc.code == 304:
-            same = Body()
-            same.not_modified = True
-            return same
-        if exc.code == 404:
-            raise SourceError("err.src_missing") from exc
-        if exc.code == 429 or (exc.code == 403 and exc.headers is not None and exc.headers.get("X-RateLimit-Remaining") == "0"):
-            raise SourceError("err.src_rate") from exc  # not a wrong key: GitHub allows only 60 anonymous API requests an hour per address
-        raise SourceError("err.src_auth" if exc.code in (401, 403) else "err.src_net") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise SourceError("err.src_net") from exc
+    with diag.out("source", url) as seen:  # (the diagnosis report: which kind of host, the status, the time - never the address)
+        try:
+            with urllib.request.build_opener(_NoRedirect).open(request, timeout=TIMEOUT) as response:
+                seen.status = getattr(response, "status", None)
+                data = Body(_read_body(response, limit))
+                data.etag = response.headers.get("ETag")
+                seen.nbytes = len(data)
+        except urllib.error.HTTPError as exc:
+            seen.status = exc.code
+            if exc.code == 304:
+                same = Body()
+                same.not_modified = True
+                return same
+            if exc.code == 404:
+                raise SourceError("err.src_missing") from exc
+            if exc.code == 429 or (exc.code == 403 and exc.headers is not None and exc.headers.get("X-RateLimit-Remaining") == "0"):
+                raise SourceError(
+                    "err.src_rate"
+                ) from exc  # not a wrong key: GitHub allows only 60 anonymous API requests an hour per address
+            raise SourceError("err.src_auth" if exc.code in (401, 403) else "err.src_net") from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise SourceError("err.src_net") from exc
     if len(data) > limit:
         raise SourceError("err.src_format")
     return data

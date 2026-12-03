@@ -92,6 +92,11 @@ def setup(text: str) -> int:
     handler.addFilter(RepeatFilter())
     handler._carassistant = True  # type: ignore[attr-defined]
     root.addHandler(handler)
+    from . import diag
+
+    tap = diag.LogTap()  # warnings and errors for the diagnosis report (it records nothing while that is switched off)
+    tap._carassistant = True  # type: ignore[attr-defined]
+    root.addHandler(tap)
     root.setLevel(max(number, logging.WARNING))
     logging.getLogger("carassistant").setLevel(number)
     return number

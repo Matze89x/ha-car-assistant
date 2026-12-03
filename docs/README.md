@@ -28,6 +28,7 @@ Also as a website with a menu, a search and a language switch: **[matze89x.githu
 | [Backups](backup.md) | back up and restore one car or everything |
 | [Files](files.md) | the folder of a car: upload, open, move, zip - also from a phone |
 | [Logs](logs.md) | the log of the add-on in Home Assistant and the Logs page of a plugin: what each says, what is never in it |
+| [Diagnosis](diagnosis.md) | a report for finding errors: what the app records about itself, how it is made anonymous, what it costs |
 | [MCP access](mcp.md) | let Claude Code read and correct your records (off by default) |
 | [Manual package](manual-package.md) | import a manual with page images |
 | [Vehicle file](vehicle-file.md) | bring a car in from another program |

@@ -5,7 +5,7 @@ import signal
 
 import uvicorn
 
-from . import config, db, events, logsetup, pluginsvc, sources, worker
+from . import config, db, diag, events, logsetup, pluginsvc, sources, worker
 from .mqtt_ha import publisher
 
 
@@ -13,6 +13,7 @@ def _end_with_the_services(signum, frame) -> None:
     """uvicorn stops the server on SIGTERM / SIGINT and then raises the signal AGAIN with the old handler back: the process ends on the spot and the lines after
     ``uvicorn.run`` never run - the plugin services (each one a process of its own session) stayed behind as orphans (128 of them after a few days of test runs).
     This is the old handler: it stops them first. (A container that stops takes its processes with it; on a development machine nothing does.)"""
+    diag.stop()
     pluginsvc.stop_all()
     events.stop.set()
     publisher.stop()
@@ -40,6 +41,7 @@ def main() -> None:
         log.exception("MQTT could not be started")
     worker.start()
     pluginsvc.start_supervisor()
+    diag.start()  # the thread that writes the diagnosis to its file (it records only while the switch is on)
     signal.signal(signal.SIGTERM, _end_with_the_services)
     signal.signal(signal.SIGINT, _end_with_the_services)
     try:
@@ -53,6 +55,7 @@ def main() -> None:
             access_log=False,
         )
     finally:
+        diag.stop()
         pluginsvc.stop_all()
         events.stop.set()
         publisher.stop()
