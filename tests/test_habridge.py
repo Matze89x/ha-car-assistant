@@ -1754,3 +1754,55 @@ def test_the_line_about_the_trips_comes_with_the_readings_of_the_page(client, ho
     assert habridge.tick(1000.0) == 1
     answer = client.post(f"/v/{vid}/integrations/{pk}/bridge/preview", data=FORM).json()
     assert answer["trip"]["level"] == "ok" and answer["trip"]["text"].startswith("Trips: recording.")
+
+
+def test_a_missing_entity_is_not_said_while_home_assistant_is_still_starting(client, home, monkeypatch):
+    """After the restart of Home Assistant (or the boot of the machine) it answers before its helpers are there: "this entity does not exist" would be untrue.
+    Found with a real Home Assistant that was restarted while the app ran: five such lines at once, and nothing wrong."""
+    starting = {"now": True}
+    monkeypatch.setattr(ha, "core_starting", lambda: starting["now"])
+    vid, pk = install(client)
+    assert save(client, vid, pk).status_code == 303
+    del home.states["sensor.car_battery"]  # (Home Assistant has just been restarted: the entity is not there yet)
+    for tick in (1000.0, 1100.0):
+        habridge.tick(tick)
+    assert not [m for lvl, m in log_of(vid) if "does not exist" in m]
+    starting["now"] = False  # Home Assistant is up: now it is true
+    habridge.tick(1200.0)
+    assert [m for lvl, m in log_of(vid) if m.startswith("battery_pct (sensor.car_battery): This entity does not exist")]
+
+
+def test_core_starting_reads_the_state_of_the_configuration(monkeypatch):
+    for answer, expected in (
+        ({"state": "RUNNING"}, False),
+        ({"state": "NOT_RUNNING"}, True),
+        ({"state": "starting"}, True),
+        ({}, False),
+        (None, False),
+    ):
+        ha._cache.clear()
+        monkeypatch.setattr(ha, "_get", lambda path, answer=answer: answer)
+        assert ha.core_starting() is expected, answer
+    ha._cache.clear()
+
+
+def test_a_failed_request_to_home_assistant_is_said_in_a_few_words_and_the_same_every_time():
+    """The log folds the same line that comes again and again during an outage - not when every line carries the address and the objects of the library."""
+    import requests
+
+    refused = requests.exceptions.ConnectionError(
+        ConnectionRefusedError(61, "Connection refused")  # (what urllib3 wraps: a chain of three)
+    )
+    assert ha._why(refused) == "connection refused"
+    assert ha._why(requests.exceptions.ReadTimeout("HTTPConnectionPool(host='x', port=1): Read timed out. (read timeout=8)")) == "timed out"
+    assert (
+        ha._why(requests.exceptions.ConnectionError("Failed to resolve 'supervisor' ([Errno 8] nodename nor servname provided)"))
+        == "name not known"
+    )
+    response = requests.Response()
+    response.status_code = 502
+    assert (
+        ha._why(requests.exceptions.HTTPError("502 Server Error: Bad Gateway for url: http://x/api/states", response=response))
+        == "HTTP 502"
+    )
+    assert ha._why(ValueError("boom")) == "ValueError"

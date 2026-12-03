@@ -155,7 +155,7 @@ Die Einheit darf `km`, `mi` oder `m` sein; eine Zahl ohne Einheit zählt als Kil
 | Home Assistant lehnt den Wert ab, den du in den Helfer tippst | das Maximum des Helfers ist 100 | in den Einstellungen des Helfers das *Maximum* auf `1000000` setzen |
 | Der Stand ist 1,6-mal zu groß oder zu klein | Meilen ohne Einheit | dem Helfer oder Sensor die Einheit `mi` geben, oder in den *Optionen* der Zeile die Einheit wählen |
 | *Belegt durch ...* an der Zeile | ein anderes Plugin dieses Autos liefert den Kilometerstand schon | eine Quelle je Schnittstelle - siehe [Eine Schnittstelle, ein Plugin](#eine-schnittstelle-ein-plugin) |
-| *Diese Entität gibt es in Home Assistant nicht* | ein Tippfehler, oder die Entität wurde entfernt | aus der Liste wählen |
+| *Diese Entität gibt es in Home Assistant nicht* | ein Tippfehler, oder die Entität wurde entfernt (das Protokoll sagt das nicht, solange Home Assistant noch startet - seine Helfer sind dann noch nicht da; es sieht mit dem nächsten Messwert wieder nach) | aus der Liste wählen |
 
 ### Die Fahrten
 

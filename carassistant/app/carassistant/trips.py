@@ -157,8 +157,8 @@ def _note(vehicle_id, run, prev, now, ign, parked, quiet, outcome, km=None, clos
     )
 
 
-def _near(a, b, metres: float = STOP_RADIUS_M) -> bool:
-    return haversine_km(a[0], a[1], b[0], b[1]) * 1000 <= metres
+def _near(a, b, metres: float | None = None) -> bool:
+    return haversine_km(a[0], a[1], b[0], b[1]) * 1000 <= (STOP_RADIUS_M if metres is None else metres)
 
 
 def _load(conn: sqlite3.Connection, ids: list[int]) -> list[tuple[float, float, str]]:

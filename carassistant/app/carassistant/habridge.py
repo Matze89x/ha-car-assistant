@@ -707,10 +707,16 @@ def _problem_words(problem: str, detail: str) -> str:
 
 def _report(conn, addon: dict, st: dict, bound: dict, readings: dict[str, Reading], now: float) -> None:
     """What is wrong with the entities goes into the log of the plugin: a typing error, a unit that does not fit - not a car that is asleep."""
+    starting: bool | None = None  # asked at most once per reading, and only when an entity is missing
     for key, reading in readings.items():
         if reading.ok or reading.problem in ("unavailable", "ha"):
             st["said"].pop(key, None)
             continue
+        if reading.problem == "gone":
+            if starting is None:
+                starting = ha.core_starting()
+            if starting:
+                continue  # Home Assistant is still starting (after its restart, or the boot of the machine): its helpers are not there yet - the next reading looks again
         entity = (bound.get(key) or {}).get("entity", "?")
         _say(conn, addon, st, key, "warn", f"{key} ({entity}): {_problem_words(reading.problem, reading.detail)}", now)
 
@@ -777,7 +783,8 @@ def _track_step(st: dict, lat: float, lon: float, when: datetime, accuracy, park
         # stood. That place is the start; the time of the start is a guess from the distance (10 m/s, at most two minutes before this report; a drive of
         # more than START_JOIN_M, 15 m/s, but never before the silence began).
         lead = min(120.0, max(5.0, metres / 10)) if metres <= START_JOIN_M else min(metres / 15, max(120.0, silence - 60))
-        began = when - timedelta(seconds=lead)
+        # (never before the report that says where the car stood - and never so early that the two points are no longer ONE run: a gap over TRIP_GAP cuts it)
+        began = when - timedelta(seconds=min(lead, silence - 1, trips.TRIP_GAP.total_seconds() - 1))
         points = [
             {"ts": began.isoformat(timespec="seconds"), "lat": seen["lat"], "lon": seen["lon"]},
             {"ts": when.isoformat(timespec="seconds"), "lat": lat, "lon": lon},

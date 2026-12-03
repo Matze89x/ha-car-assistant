@@ -36,6 +36,30 @@ def _cached(key: str, seconds: float, fetch):
     return value
 
 
+def _why(exc: BaseException) -> str:
+    """The reason of a failed request in a few words - the class of the real cause (a refused connection, a name that is not known, a timeout), not the chain of
+    the library with its address and its objects (which also made every line of an outage a different one, so that the log could not fold them)."""
+    seen: BaseException = exc
+    for _ in range(8):
+        inner = getattr(seen, "reason", None)
+        if not isinstance(inner, BaseException) and seen.args and isinstance(seen.args[0], BaseException):
+            inner = seen.args[0]
+        if not isinstance(inner, BaseException):
+            inner = seen.__cause__ or seen.__context__
+        if not isinstance(inner, BaseException) or inner is seen:
+            break
+        seen = inner
+    if isinstance(seen, ConnectionRefusedError):
+        return "connection refused"
+    if isinstance(seen, TimeoutError) or "timed out" in str(seen).lower() or type(seen).__name__.endswith("Timeout"):
+        return "timed out"
+    if "nodename nor servname" in str(seen) or "Name or service not known" in str(seen) or "Failed to resolve" in str(seen):
+        return "name not known"
+    if isinstance(exc, requests.HTTPError if requests else ()) and getattr(exc.response, "status_code", None):  # type: ignore[union-attr]
+        return f"HTTP {exc.response.status_code}"  # type: ignore[union-attr]
+    return type(seen).__name__
+
+
 def _headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {config.supervisor_token()}", "Content-Type": "application/json"}
 
@@ -58,7 +82,7 @@ def _get(path: str):
         resp.raise_for_status()
         return resp.json()
     except (requests.RequestException, ValueError) as exc:
-        log.warning("HA API GET %s failed: %s", path, exc)
+        log.warning("HA API GET %s failed: %s", path, _why(exc))
         return None
 
 
@@ -69,7 +93,7 @@ def _self_info() -> dict | None:
         resp.raise_for_status()
         data = resp.json().get("data", {})
     except (requests.RequestException, ValueError) as exc:
-        log.warning("Supervisor info failed: %s", exc)
+        log.warning("Supervisor info failed: %s", _why(exc))
         return None
     return data if isinstance(data, dict) else None
 
@@ -167,6 +191,14 @@ def history(entity_ids: list[str], start: datetime, end: datetime) -> dict[str, 
 
 def get_config() -> dict:
     return _cached("config", 300, lambda: _get("/config") or {})  # country, currency, home location: change almost never
+
+
+def core_starting() -> bool:
+    """Is Home Assistant up, but not finished starting (the ``state`` of ``/api/config`` is not ``RUNNING``)? Then its helpers and many of its entities are not
+    there yet: "this entity does not exist" would not be true. False when it cannot be told (no answer, an answer without a state)."""
+    config = _cached("core_state", 5, lambda: _get("/config") or {})
+    state = config.get("state") if isinstance(config, dict) else None
+    return isinstance(state, str) and state.strip().upper() not in ("", "RUNNING")
 
 
 def list_entities(domains: tuple[str, ...] = ("sensor", "device_tracker", "number")) -> list[dict]:

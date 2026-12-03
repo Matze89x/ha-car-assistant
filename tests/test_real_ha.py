@@ -343,3 +343,147 @@ def test_a_drive_the_app_did_not_see_is_read_from_the_history_of_home_assistant(
     (distance,) = car.trips()[0]
     assert 0.7 < distance < 1.3  # (8 steps of about 120 m)
     assert any(line.startswith("caught up from the history of Home Assistant") for line in car.log())
+
+
+# ------------------------------------------------------------------ a stop between two drives (a shop)
+
+
+def walk(car, entity, steps, accuracy=8, pause=1.05):
+    """A phone that is taken into a shop keeps reporting: a few steps (55 m) this way and that around the place where it is now."""
+    here = real_ha.api("GET", f"/api/states/{entity}")["attributes"]
+    for i in range(1, steps + 1):
+        real_ha.set_state(
+            entity,
+            "not_home",
+            latitude=round(here["latitude"] + (0.0005 if i % 2 else 0), 6),
+            longitude=here["longitude"],
+            gps_accuracy=accuracy,
+        )
+        car.pump(lambda: False, pause)
+
+
+@pytest.fixture()
+def quick(monkeypatch):
+    """The rules of a drive in seconds instead of minutes: a silence of six seconds ends a drive, five seconds within 100 m are a stop (and walking is slower than
+    70 m a second - the steps of these tests are 55 m and about a second apart)."""
+    monkeypatch.setattr(trips, "TRIP_GAP", timedelta(seconds=6))
+    monkeypatch.setattr(trips, "STOP_MIN", timedelta(seconds=5))
+    monkeypatch.setattr(trips, "WALK_MS", 70.0)
+    monkeypatch.setattr(trips, "STOP_RADIUS_M", 100.0)  # (and "one place" is 100 m, not 250: the steps of a drive here are 118 m a second)
+
+
+def close_the_drive(car, seconds=7.5):
+    """Nothing new for longer than the silence that ends a drive; then whatever the loop of the app does at its next look."""
+    car.pump(lambda: False, seconds)
+    with db.tx() as conn:
+        trips.from_track(conn, car.vid)
+
+
+def test_a_phone_in_a_shop_makes_the_way_there_and_the_way_back_two_trips(car, quick):
+    """The phone has no ignition entity: it reports all the time it is in the shop. Before, the way there, the shop and the way back were ONE drive."""
+    park("device_tracker.ca_car", 52.3, 13.2)
+    car.bind(position=("device_tracker.ca_car", {"track": "1"}))
+    car.pump(lambda: False, 1.5)
+    drive(car, "device_tracker.ca_car", 6, 0.0010, 0.0006)  # the way there: about 0.7 km
+    walk(car, "device_tracker.ca_car", 9)  # in the shop
+    assert car.pump(lambda: len(car.trips()[0]) == 1, 6)  # the way there is a trip while the phone is still in the shop
+    drive(car, "device_tracker.ca_car", 6, -0.0010, -0.0006)  # the way back
+    close_the_drive(car)
+    distances, _points = car.trips()
+    assert len(distances) == 2 and all(0.45 < d < 0.9 for d in distances), distances
+    with db.tx() as conn:
+        open_rows = conn.execute("SELECT COUNT(*) FROM vehicle_track WHERE vehicle_id = ? AND trip_id IS NULL", (car.vid,)).fetchone()[0]
+    assert open_rows == 0
+
+
+def test_with_an_ignition_entity_the_stop_is_the_ignition_and_nothing_changes(car, quick):
+    park("device_tracker.ca_car", 52.4, 13.3)
+    car.bind(position=("device_tracker.ca_car", {"track": "1"}), ignition="input_boolean.car_ignition")
+    real_ha.call("input_boolean", "turn_on", entity_id="input_boolean.car_ignition")
+    car.pump(lambda: False, 1.5)
+    drive(car, "device_tracker.ca_car", 6, 0.0010, 0.0006)
+    real_ha.call("input_boolean", "turn_off", entity_id="input_boolean.car_ignition")
+    assert car.pump(lambda: len(car.trips()[0]) == 1, 10)  # the ignition ends the way there at once
+    walk(car, "device_tracker.ca_car", 6)  # the ignition is off: nothing of the walking is kept
+    assert car.trips()[1] <= 8
+    real_ha.call("input_boolean", "turn_on", entity_id="input_boolean.car_ignition")
+    car.pump(lambda: False, 1.5)
+    drive(car, "device_tracker.ca_car", 6, -0.0010, -0.0006)
+    real_ha.call("input_boolean", "turn_off", entity_id="input_boolean.car_ignition")
+    assert car.pump(lambda: len(car.trips()[0]) == 2, 10)
+    assert all(0.45 < d < 0.9 for d in car.trips()[0]), car.trips()[0]
+
+
+def test_a_tracker_that_reports_once_on_the_way_back_keeps_a_way_back_of_four_kilometres(car, quick):
+    """A car integration that reports now and then: ONE report on the way back, more than three kilometres from the shop. The car had arrived at the shop, so
+    that report is the end of a drive from there."""
+    park("device_tracker.ca_car", 52.5, 13.5)
+    car.bind(position=("device_tracker.ca_car", {"track": "1"}))
+    car.pump(lambda: False, 1.5)
+    drive(car, "device_tracker.ca_car", 6, 0.0010, 0.0006)  # the way there
+    car.pump(lambda: False, 7.5)  # the stop: nothing reported, longer than the silence that ends a drive
+    here = real_ha.api("GET", "/api/states/device_tracker.ca_car")["attributes"]
+    real_ha.set_state(
+        "device_tracker.ca_car", "not_home", latitude=round(here["latitude"] + 0.036, 6), longitude=here["longitude"], gps_accuracy=8
+    )
+    car.pump(lambda: False, 1.5)
+    close_the_drive(car)
+    distances, _points = car.trips()
+    assert len(distances) == 2 and 3.5 < distances[1] < 4.5, distances
+
+
+def test_a_tracker_that_is_unavailable_for_a_moment_does_not_cut_the_drive(car, quick):
+    park("device_tracker.ca_car", 52.55, 13.55)
+    car.bind(position=("device_tracker.ca_car", {"track": "1"}), ignition="input_boolean.car_ignition")
+    real_ha.call("input_boolean", "turn_on", entity_id="input_boolean.car_ignition")
+    car.pump(lambda: False, 1.5)
+    drive(car, "device_tracker.ca_car", 4, 0.0010, 0.0006)
+    here = real_ha.api("GET", "/api/states/device_tracker.ca_car")["attributes"]
+    real_ha.set_state("device_tracker.ca_car", "unavailable")  # the phone loses its connection ...
+    car.pump(lambda: False, 2.0)
+    real_ha.set_state(
+        "device_tracker.ca_car", "not_home", latitude=here["latitude"] + 0.0010, longitude=here["longitude"] + 0.0006, gps_accuracy=8
+    )
+    car.pump(lambda: False, 1.0)  # ... and is back
+    drive(car, "device_tracker.ca_car", 4, 0.0010, 0.0006)
+    real_ha.call("input_boolean", "turn_off", entity_id="input_boolean.car_ignition")
+    assert car.pump(lambda: car.trips()[0], 10)
+    distances, _points = car.trips()
+    assert len(distances) == 1 and 0.7 < distances[0] < 1.5, distances
+
+
+@pytest.mark.skipif(
+    not real_ha.running() or not has_a_recorder(),
+    reason="this test Home Assistant keeps no history (restart it: python tools/real_ha.py stop; start)",
+)
+def test_a_shopping_trip_the_app_did_not_see_is_read_from_the_history_as_two_trips(car, quick):
+    """The app looks away (an update, a restart) for the whole of it: the way there, the shop, the way back. The recorder has every report."""
+    park("device_tracker.ca_car", 52.35, 13.35)
+    car.bind(position=("device_tracker.ca_car", {"track": "1"}))
+    assert car.pump(lambda: habridge._state[car.pk].get("seen"))
+    with db.tx() as conn:  # (a car whose drives were recorded before)
+        conn.execute(
+            "INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, trip_id) VALUES(?, ?, 52.35, 13.35, 0)",
+            (car.vid, "2020-01-01T00:00:00+00:00"),
+        )
+    # the app does not look from here on: nothing is pumped
+    time.sleep(1.1)
+    entity = "device_tracker.ca_car"
+    for i in range(1, 7):  # the way there
+        real_ha.set_state(entity, "not_home", latitude=round(52.35 + i * 0.0010, 6), longitude=round(13.35 + i * 0.0006, 6), gps_accuracy=8)
+        time.sleep(1.05)
+    for i in range(1, 10):  # the shop
+        real_ha.set_state(entity, "not_home", latitude=round(52.356 + (0.0005 if i % 2 else 0), 6), longitude=13.3536, gps_accuracy=8)
+        time.sleep(1.05)
+    for i in range(1, 7):  # the way back
+        real_ha.set_state(
+            entity, "not_home", latitude=round(52.356 - i * 0.0010, 6), longitude=round(13.3536 - i * 0.0006, 6), gps_accuracy=8
+        )
+        time.sleep(1.05)
+    time.sleep(6.5)  # the recorder writes to its database every five seconds
+    assert car.trips() == ([], 1)  # (the point put there by hand, nothing else)
+    assert car.pump(lambda: car.trips()[0], 20)
+    close_the_drive(car)
+    distances, _points = car.trips()
+    assert len(distances) == 2 and all(0.45 < d < 0.9 for d in distances), distances
+    assert any(line.startswith("caught up from the history of Home Assistant") for line in car.log())

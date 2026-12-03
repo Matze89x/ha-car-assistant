@@ -213,3 +213,15 @@ def test_a_car_that_never_arrived_where_it_stood_is_no_drive_after_a_silence(cli
     moves(52.5200, 13.4050, 0)
     moves(52.5650, 13.4050, 30)
     assert _finish(vid, clock) == []
+
+
+@pytest.mark.parametrize("km", [12, 17])
+def test_one_report_far_away_after_an_arrival_is_still_one_drive(client, home, monkeypatch, km):
+    """The two points of such a start (where the car stood, and the report) must stay ONE run: with the time of the start guessed from the distance the
+    first of them was more than ten minutes before the second for 10 km and more - and both were left out as single points."""
+    vid, moves, clock = _story(client, home, monkeypatch, **{"o.position.track": "on"})
+    shop, minute = _there(moves)
+    moves(shop + km / 111.2, 13.4050, minute + 30)  # half an hour later, ONE report, `km` kilometres away
+    made = _finish(vid, clock)
+    assert len(made) == 2, _desc(made)
+    assert km * 0.9 < made[1]["distance_km"] < km * 1.1

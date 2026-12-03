@@ -155,7 +155,7 @@ The unit may be `km`, `mi` or `m`; a figure without a unit counts as kilometres.
 | Home Assistant refuses the value you type into the helper | the maximum of the helper is 100 | set *Maximum* to `1000000` in the settings of the helper |
 | The figure is 1.6 times too big or too small | miles without a unit | give the helper or sensor the unit `mi`, or choose the unit in the *Options* of the row |
 | *Taken by ...* on the row | another plugin of this car already delivers the odometer | one source for each interface - see [One interface, one plugin](#one-interface-one-plugin) |
-| *This entity does not exist in Home Assistant* | a typo, or the entity was removed | choose it from the list |
+| *This entity does not exist in Home Assistant* | a typo, or the entity was removed (the log does not say so while Home Assistant is still starting - its helpers are not there yet; it looks again with the next reading) | choose it from the list |
 
 ### The trips
 
