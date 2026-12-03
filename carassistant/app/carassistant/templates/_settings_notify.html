@@ -86,7 +86,7 @@
     {% if not notify_matrix.cars %}<p class="muted">{{ _('notify.no_cars') }}</p>{% endif %}
   </div>
   <div class="sub-card" id="notify-general">
-    {{ sub_h('bell-outline', _('notify.general_title')) }}
+    {{ sub_h('bell-outline', _('notify.general_title'), help='notifications') }}
     <p class="hint nm-gen-hint">{{ icon('info', 14) }} {{ _('notify.general_hint') }}</p>
     {% for key in notify_general %}{{ switch_row('gen', GEN[key], key in notify_matrix.general, key) }}{% endfor %}
   </div>

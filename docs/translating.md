@@ -20,3 +20,5 @@ A language is **one file**: `carassistant/app/carassistant/locales/<code>.json` 
 - The code is lower-case, 2–3 letters, optionally with a region (`pt-br`).
 
 Check your file with `pytest tests/test_i18n.py`: it verifies that every key exists in English and that the placeholders match.
+
+**The manual.** The (?) behind a heading opens the matching place of this manual in the language of the system. A language without manual pages of its own opens the English ones, so nothing is needed for it. To translate the manual too: make `docs/<page>.<code>.md` for every page, add the code to `DOCS_LANGUAGES` in `carassistant/app/carassistant/links.py` and write the anchor of the translated heading next to the English one in `carassistant/app/carassistant/helplinks.py` (the anchor is the heading in lower case, spaces as hyphens, without punctuation); `pytest tests/test_help_links.py` says which heading is missing.

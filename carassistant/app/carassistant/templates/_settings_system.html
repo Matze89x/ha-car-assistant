@@ -120,7 +120,7 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('sys.ext_intro') }}</p>
   {# two steps, in the order a person needs them: first the port (the page in the home network by IP address), then the https address (from outside, for notifications and the web app) #}
   <div class="sub-card" id="ext-net">
-    {{ sub_h('server', _('sys.ext_net_title')) }}
+    {{ sub_h('server', _('sys.ext_net_title'), help='web-port') }}
     <p class="hint">{{ icon('info', 14) }} {{ _('sys.ext_net_hint') }}</p>
     <dl class="facts">
       {% set DS = {'off': _('settings.direct_off'), 'accounts': _('settings.direct_accounts'), 'locked': _('settings.direct_locked'), 'unknown': _('settings.direct_unknown')} %}
@@ -129,7 +129,7 @@
     </dl>
   </div>
   <div class="sub-card" id="ext-url">
-    {{ sub_h('lock', _('sys.ext_url_title')) }}
+    {{ sub_h('lock', _('sys.ext_url_title'), help='web-address') }}
     <p class="hint">{{ icon('info', 14) }} <span>{{ _('sys.ext_url_hint') }} <a href="{{ docs_web_app }}" target="_blank" rel="noopener noreferrer">{{ _('webapp.docs') }}</a></span></p>
     {% if ext_removed_ha %}<form method="post" action="{{ base }}/settings/external-url/ack" class="sys-ext-gone">
       <p class="acct-warn" role="status">{{ icon('alert', 14) }} <span>{{ _('sys.ext_ha_removed', host=ext_removed_ha) }}</span></p>
@@ -219,11 +219,11 @@
     <div class="form-bar"><button>{{ icon('download', 16) }}<span>{{ _('settings.download') }}</span></button></div>
   </form>
   {% if pre_update %}
-  {{ sub_h('database', _('settings.pre_update')) }}
+  {{ sub_h('database', _('settings.pre_update'), help='backup-copy') }}
   <p class="hint">{{ icon('info', 14) }} {{ _('settings.pre_update_hint', when=fdate(pre_update.when[:10]), schema=pre_update.schema, size=fnum(pre_update.mb, 1)) }}</p>
   <div class="form-bar"><a class="button" href="{{ base }}/settings/pre-update.db" download>{{ icon('download', 16) }}<span>{{ _('settings.download') }}</span></a></div>
   {% endif %}
-  {{ sub_h('upload', _('settings.restore')) }}
+  {{ sub_h('upload', _('settings.restore'), help='backup-system') }}
   <form method="post" enctype="multipart/form-data" action="{{ base }}/settings/restore" class="acct-form" data-confirm="{{ _('confirm.restore') }}" autocomplete="off">
     <label><input type="file" name="backup" accept=".zip" required></label>
     <label>{{ _('vb.passphrase_open') }}<input type="password" name="passphrase" autocomplete="off"></label>

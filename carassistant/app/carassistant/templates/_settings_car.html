@@ -41,7 +41,7 @@
   <h2>{{ icon('settings', 20) }} {{ _('vb.manage_title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('vb.manage_hint') }}</p>
   <div class="sub-card">
-    {{ sub_h('download', _('vb.row_backup')) }}
+    {{ sub_h('download', _('vb.row_backup'), help='backup-vehicle') }}
     <p class="hint">{{ icon('info', 14) }} {{ _('vb.row_backup_hint') }}</p>
     <form method="post" action="{{ base }}/v/{{ car.slug }}/backup.zip" class="acct-form" autocomplete="off">
       <label>{{ _('vb.passphrase_new') }}<input type="password" name="passphrase" minlength="8" autocomplete="new-password"></label>

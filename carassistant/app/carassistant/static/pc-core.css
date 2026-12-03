@@ -3316,6 +3316,12 @@ html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head
 .sub-h { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 var(--sp-sub-label); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .sub-h .ico { flex: none; color: var(--accent); }  /* the symbol in front of the name of every sub-window: always the main colour */
 .sub-h small { text-transform: none; letter-spacing: 0; font-weight: 400; margin-left: 6px; }
+/* The (?) behind a heading (docs/design.md, "Help link"): the place of the manual that explains the heading - a quiet grey symbol (--dim: greyer than the heading in the dark
+   and in the light designs, still 3 : 1 on the card), a tap area of 28 px, the accent colour when it is touched. `.sub-h a` makes links in a heading look like it: the
+   rule below names `.sub-h` as well, so the grey wins there too. */
+.help-link, .sub-h .help-link { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: -6px 0 -6px 2px; vertical-align: middle; border-radius: 50%; color: var(--dim); text-transform: none; letter-spacing: 0; }
+.help-link .ico, .sub-h .help-link .ico { color: inherit; }
+.help-link:hover, .help-link:focus-visible, .sub-h .help-link:hover, .sub-h .help-link:focus-visible { color: var(--accent); background: rgba(var(--fg-rgb), .08); }
 .sub-card .hint { margin: 6px 0 0; }
 .sub-card > .hint:first-of-type { margin-top: 0; }
 .sub-card .seg-tabs a { min-height: 36px; }

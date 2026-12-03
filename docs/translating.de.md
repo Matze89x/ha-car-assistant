@@ -20,3 +20,5 @@ Eine Sprache ist **eine Datei**: `carassistant/app/carassistant/locales/<code>.j
 - Der Code besteht aus 2–3 Kleinbuchstaben, optional mit Region (`pt-br`).
 
 Prüfe deine Datei mit `pytest tests/test_i18n.py`: Es wird geprüft, dass jeder Schlüssel auch auf Englisch existiert und die Platzhalter übereinstimmen.
+
+**Das Handbuch.** Das (?) hinter einer Überschrift öffnet die passende Stelle dieses Handbuchs in der Sprache des Systems. Eine Sprache ohne eigene Handbuchseiten öffnet die englischen, dafür ist also nichts nötig. Um auch das Handbuch zu übersetzen: `docs/<seite>.<code>.md` für jede Seite anlegen, den Code in `DOCS_LANGUAGES` in `carassistant/app/carassistant/links.py` eintragen und in `carassistant/app/carassistant/helplinks.py` den Anker der übersetzten Überschrift neben den englischen schreiben (der Anker ist die Überschrift in Kleinbuchstaben, Leerzeichen als Bindestriche, ohne Satzzeichen); `pytest tests/test_help_links.py` sagt, welche Überschrift fehlt.

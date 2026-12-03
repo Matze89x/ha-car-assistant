@@ -7,8 +7,13 @@
 <a class="button small route-btn" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ icon('map-marker-radius', 16) }}<span>{{ _('nav.start') }}</span></a>
 {%- endmacro %}
 {# The label of a sub-window (docs/design.md, 4c): ALWAYS a symbol in the main colour in front of the name - one definition, so every window looks the same #}
-{% macro sub_h(ic, text, id=none, href=none, note='') -%}
-<h3 class="sub-h"{% if id %} id="{{ id }}"{% endif %}>{{ icon(ic, 16) }}<span>{% if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% if note %} <small>{{ note }}</small>{% endif %}</span></h3>
+{% macro sub_h(ic, text, id=none, href=none, note='', help=none) -%}
+<h3 class="sub-h"{% if id %} id="{{ id }}"{% endif %}>{{ icon(ic, 16) }}<span>{% if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% if note %} <small>{{ note }}</small>{% endif %}{% if help %}{{ help_link(help) }}{% endif %}</span></h3>
+{%- endmacro %}
+{# The (?) behind a heading (docs/design.md, "Help link"): the matching place of the manual, in the language of the system, in a NEW window. ``topic`` is a key of
+   helplinks.TOPICS (a test checks every one against the pages of the manual). ONE definition: a heading takes ``help='topic'`` (sub_h), nothing else draws it. #}
+{% macro help_link(topic) -%}
+<a class="help-link" href="{{ help_url(topic) }}" target="_blank" rel="noopener noreferrer" title="{{ _('help.open') }}" aria-label="{{ _('help.open') }}">{{ icon('help-circle-outline', 16) }}</a>
 {%- endmacro %}
 
 {# The short weekday of a date in the language of the page: "Thu" / "Do" (nothing if the text is no date) #}

@@ -42,6 +42,7 @@ from . import (
     ha_legacy,
     habridge,
     hacheck,
+    helplinks,
     i18n,
     icons,
     integrations,
@@ -647,6 +648,8 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         text_dir=i18n.LANGUAGES.get(page_lang, {}).get("dir", "ltr"),
         version=config.app_version(),  # (the side bar: the number this installation really has)
         docs_url=links.docs_url(page_lang),
+        # the (?) behind a heading: the place of the manual for a topic, in the language of the app
+        help_url=lambda topic: helplinks.url(page_lang, topic),
         docs_web_app=links.docs_url(page_lang, "web-app"),  # the page about the phone and the way from outside, in the language of the app
         project_url=links.PROJECT_URL,
         fdate=fdate,

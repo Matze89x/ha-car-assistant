@@ -4,7 +4,7 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('chg.settings_intro' if stn.electric else 'fs.intro') }}</p>
 
   <div class="sub-card">
-    {{ sub_h('plug' if stn.electric else 'gas-station', _('chg.sources' if stn.electric else 'fs.sources')) }}
+    {{ sub_h('plug' if stn.electric else 'gas-station', _('chg.sources' if stn.electric else 'fs.sources'), help=('charge-sources' if stn.electric else 'fuel-sources')) }}
     {% for o in stn.sources %}
     <div class="fs-src">
       <div class="fs-name"><b>{{ o.name }}</b>{% if o.id == stn.source %}<span class="badge ok">{{ _('fs.in_use') }}</span>{% endif %}
