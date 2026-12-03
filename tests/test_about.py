@@ -107,3 +107,19 @@ def test_the_about_page_uses_the_empty_states_and_the_note_and_action_row_of_the
         'class="empty-state"' in with_car or "about-row" in with_car
     )  # a car without anything installed says so with the compact empty state, not a hint
     assert "1 entries" not in with_car and "1 Einträge" not in with_car  # (one entry is "1 entry")
+
+
+def test_the_version_chip_is_left_out_when_there_is_no_version(client, monkeypatch):
+    """The pictures of the guide are made with a version of nothing (``tools/demo_server.py``): the chip is gone, not an empty "v"."""
+    from carassistant import about
+
+    page = client.get("/about").text
+    assert 'class="badge ok">v' in page  # the number this installation has
+    real = about.collect
+
+    def without_version(conn):
+        return {**real(conn), "version": "", "stage": ""}
+
+    monkeypatch.setattr(about, "collect", without_version)
+    page = client.get("/about").text
+    assert 'class="badge ok">v' not in page and "GitHub" in page  # the other chips stay

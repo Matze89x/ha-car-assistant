@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The app, started exactly like ``python -m carassistant`` - with ONE difference: the charging points around a place come from a short made-up list
-instead of the Overpass API. ``tools/make_screenshots.py`` starts the app this way, so the picture of the Charging page shows results without anything
+instead of the Overpass API, and the About page shows no version chip. ``tools/make_screenshots.py`` starts the app this way, so the picture of the Charging page shows results without anything
 going online and without a real operator or a real street in it.
 
 Needs ``PYTHONPATH`` to hold ``carassistant/app`` and the usual ``CARASSISTANT_*`` variables (the data folder, the port); nothing here is part of the app.
@@ -9,7 +9,9 @@ Needs ``PYTHONPATH`` to hold ``carassistant/app`` and the usual ``CARASSISTANT_*
 from __future__ import annotations
 
 from carassistant import __main__ as app_main
-from carassistant import stations
+from carassistant import about, stations
+
+_collect = about.collect
 
 # name, address, operator, (north, east) offset in degrees from the place searched around, points, plugs (type, kW, count), what the fee is (text), free
 MADE_UP = (
@@ -50,8 +52,16 @@ def made_up_charging_points(lat: float, lon: float, radius: float) -> list[stati
     return [s for s in found if s.distance_km <= radius]
 
 
+def _about_without_version(conn):
+    """The About page of the pictures has NO version chip: the number changes with every release and would make the picture stale (the owner's wish)."""
+    info = _collect(conn)
+    info["version"] = info["stage"] = ""
+    return info
+
+
 def main() -> None:
     stations.fetch_osm_charge = made_up_charging_points  # only in the process that serves the pictures: importing this file changes nothing
+    about.collect = _about_without_version
     app_main.main()
 
 
