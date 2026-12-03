@@ -52,18 +52,20 @@ def has_custom(vid: int | None) -> bool:
     return vid is not None and custom_path(vid).is_file()
 
 
-def frame_colours(vid: int | None) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+def frame_colours(vid: int | None, conn=None) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
     """The colours of the frame: red to green in the classic design, otherwise the colour of the design and its partner (a car with a design of its
-    own wears that one)."""
+    own wears that one). ``conn``: a connection the caller has open already (every new one costs a good millisecond on every page)."""
+    import contextlib
+
     from . import db, themes
 
-    with db.tx() as conn:
+    with contextlib.nullcontext(conn) if conn is not None else db.tx() as use:
         own = None
         if vid is not None:
-            row = conn.execute("SELECT theme FROM vehicles WHERE id = ?", (vid,)).fetchone()
+            row = use.execute("SELECT theme FROM vehicles WHERE id = ?", (vid,)).fetchone()
             own = row["theme"] if row else None
-        theme = own if own in themes.available() else themes.current(conn)
-        accent = db.get_setting(conn, themes.ACCENT_SETTING, "")
+        theme = own if own in themes.available() else themes.current(use)
+        accent = db.get_setting(use, themes.ACCENT_SETTING, "")
     return themes.frame_colours(accent) if themes.is_custom(theme) else CLASSIC
 
 
@@ -76,7 +78,7 @@ def _colour_key(colours) -> str:
     return "".join(f"{r:02x}{g:02x}{b:02x}" for r, g, b in colours)
 
 
-def revision(vid: int | None) -> int:
+def revision(vid: int | None, colours=None) -> int:
     """Changes whenever the icon changes (used as cache buster). The built-in icon changes with the app version: a phone and every cache in
     between must fetch it again after an update, whatever the date of the file in the image says."""
     import zlib
@@ -84,7 +86,7 @@ def revision(vid: int | None) -> int:
     from . import __version__
 
     path = source(vid)
-    colours = frame_colours(vid)
+    colours = colours if colours is not None else frame_colours(vid)  # (a caller that has them already saves a connection to the database)
     if path == DEFAULT:
         return zlib.crc32((__version__ + _colour_key(colours)).encode())
     try:

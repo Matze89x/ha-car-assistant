@@ -261,32 +261,36 @@ async def guard(request: Request, call_next):
             request
         )  # (cheap: the saved address is remembered for a few seconds; it writes only when it is Home Assistant's own)
     shown = re.match(r"^/v/([^/]+)(/.*)?$", request.url.path)
-    if shown and not shown.group(1).isdigit():  # /v/<name>/... works like /v/<id>/... (numeric addresses keep working, too)
-        with db.tx() as conn:
+    named = bool(shown and not shown.group(1).isdigit())  # /v/<name>/... works like /v/<id>/... (numeric addresses keep working, too)
+    found, off, owner = True, False, None
+    with db.tx() as conn:  # ONE connection for everything the guard asks the database: each one costs a good millisecond on every page
+        if named:
             vid = slugs.id_for(conn, shown.group(1))
-        if vid is None:
-            return render(request, "error.html", status=404, nf_path=request.url.path[:120])
-        if vid is not None:
-            rewritten = f"/v/{vid}{shown.group(2) or ''}"
-            request.scope["path"], request.scope["raw_path"] = rewritten, rewritten.encode()
-    module_key = modules.module_for_path(request.scope["path"])  # the numeric form: /v/<name>/... was rewritten above
-    if module_key:
-        owner = re.match(r"^/v/(\d+)/", request.scope["path"])
-        with db.tx() as conn:
+            if vid is None:
+                found = False
+            else:
+                rewritten = f"/v/{vid}{shown.group(2) or ''}"
+                request.scope["path"], request.scope["raw_path"] = rewritten, rewritten.encode()
+        module_key = (
+            modules.module_for_path(request.scope["path"]) if found else None
+        )  # the numeric form: /v/<name>/... was rewritten above
+        if module_key:
+            owner = re.match(r"^/v/(\d+)/", request.scope["path"])
             off = modules.is_enabled(conn, module_key, int(owner.group(1)) if owner else None) is False
-        if off:
-            return render(
-                request,
-                "error.html",
-                status=404,
-                module_off=module_key,
-                module_car=shown.group(1) if shown else (owner.group(1) if owner else None),
-            )
-    if not request.scope["path"].startswith("/static"):
-        with db.tx() as conn:
+        if found and not off and not request.scope["path"].startswith("/static"):
             lists.use(
                 conn, request.state.user["id"] if request.state.user else None
             )  # how many cards a list loads at a time (the person's choice)
+    if not found:
+        return render(request, "error.html", status=404, nf_path=request.url.path[:120])
+    if off:
+        return render(
+            request,
+            "error.html",
+            status=404,
+            module_off=module_key,
+            module_car=shown.group(1) if shown else (owner.group(1) if owner else None),
+        )
     response = await call_next(request)
     last = shown and not shown.group(1).isdigit() and request.method == "GET" and response.status_code < 400
     if last and request.cookies.get(LAST_CAR) != shown.group(1):  # the car chosen last: the Car tab of the settings is about this one
@@ -622,6 +626,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
             if len(active) > 1
             else {}
         )  # (where "change vehicle" leads, car by car)
+        frame = appicon.frame_colours(
+            ctx["v"]["id"] if ctx.get("v") else None, conn
+        )  # (the colours of the frame: asked once, with this connection)
     ctx["app_car"] = app_car
     ctx["switch_vehicles"] = (
         active if len(active) > 1 else []
@@ -657,11 +664,11 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         manifest_url=f"{request.state.base}/v/{ctx['v']['slug'] or ctx['v']['id']}/manifest.webmanifest"
         if ctx.get("v")
         else f"{request.state.base}/manifest.webmanifest",
-        icon_rev=appicon.revision(ctx["v"]["id"] if ctx.get("v") else None),
+        icon_rev=appicon.revision(ctx["v"]["id"] if ctx.get("v") else None, frame),
         logo_custom=appicon.has_custom(
             ctx["v"]["id"] if ctx.get("v") else None
         ),  # (an own picture; a design with a colour of its own recolours the animated logo instead)
-        logo_key=appicon._colour_key(appicon.frame_colours(ctx["v"]["id"] if ctx.get("v") else None)),
+        logo_key=appicon._colour_key(frame),
         icon_rev_of=appicon.revision,
         has_icon=appicon.has_custom,
         energy_icon=entities.fuel_icon,
@@ -2876,6 +2883,7 @@ def _settings_section(request: Request, section: str):
         nav_providers=[(k, n) for k, n, _t in navproviders.PROVIDERS],
         nav_chosen=config.stored_setting(navproviders.SETTING) or "",
         geocoder_url=config.stored_setting("map.geocoder_url") or "",
+        pre_update=(db.copy_info(db.update_copies()[0]) if section == "system" and db.update_copies() else None),
         server=server,
         lock_after=auth_web.lock_after(),
         lock_minutes=auth_web.lock_seconds() // 60,
@@ -2883,7 +2891,6 @@ def _settings_section(request: Request, section: str):
         **design_ctx,
         my_design=my_design,
         my_nav=my_nav or "",
-        pre_update=(db.copy_info(db.update_copies()[0]) if section == "system" and db.update_copies() else None),
         nav_system_name=nav_system,
         picker_icons=icon_set.PICKER_ICONS,
         section_tabs=_settings_tabs(section),
@@ -3453,13 +3460,6 @@ def settings_backup(request: Request):
         return go(request, "/settings/system#backup", exc.args[0])
 
 
-@app.post("/settings/backup.zip")
-async def settings_backup_secure(request: Request):
-    """The backup; with a passphrase typed in the form the secrets (tokens, passwords, keys, access codes) travel in an encrypted block, so a restore on
-    another system brings them back. A passphrase never belongs into an address, so this is a form."""
-    passphrase = (await form_dict(request)).get("passphrase", "")
-    name = f"car-assistant-backup-{date.today().isoformat()}{'-with-secrets' if passphrase else ''}.zip"
-    try:  # (in a thread of its own: a backup takes a while and must not hold up every other page)
 @app.get("/settings/pre-update.db")
 def settings_pre_update(request: Request):
     """The copy of the database from before the last update that changed it (db._keep_copy): the file as it was, sealed secrets as they were."""
@@ -3475,6 +3475,13 @@ def settings_pre_update(request: Request):
     )
 
 
+@app.post("/settings/backup.zip")
+async def settings_backup_secure(request: Request):
+    """The backup; with a passphrase typed in the form the secrets (tokens, passwords, keys, access codes) travel in an encrypted block, so a restore on
+    another system brings them back. A passphrase never belongs into an address, so this is a form."""
+    passphrase = (await form_dict(request)).get("passphrase", "")
+    name = f"car-assistant-backup-{date.today().isoformat()}{'-with-secrets' if passphrase else ''}.zip"
+    try:  # (in a thread of its own: a backup takes a while and must not hold up every other page)
         return await run_in_threadpool(
             zipdownload.respond, lambda out: backup.create(passphrase or None, out=out), f'attachment; filename="{name}"'
         )

@@ -112,7 +112,9 @@ def odometer_readings(conn: sqlite3.Connection, vehicle_id: int, limit: int = 80
     than the readings around it."""
     rows: list[dict] = []
     for kind, sql in ODOMETER_SOURCES:
-        for r in conn.execute(sql, (vehicle_id,)):
+        # only the newest ``limit`` of each source can be among the newest ``limit`` of all: a car that reports its counter every few minutes has
+        # thousands of readings, and this runs for every page that shows the counter
+        for r in conn.execute(f"{sql} ORDER BY date DESC, km DESC LIMIT {int(limit)}", (vehicle_id,)):
             rows.append({"kind": kind, "id": r["id"], "date": r["date"], "km": int(r["km"]), "source": r["source"]})
     rows.sort(key=lambda r: (r["date"], r["km"]))
     rows = rows[-limit:]

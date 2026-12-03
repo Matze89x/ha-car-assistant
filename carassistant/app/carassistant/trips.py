@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import math
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
@@ -126,28 +127,39 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
     over ten minutes; it becomes a trip once nothing new has come for that long. Runs that are too short are dropped. Returns the number of
     trips made. Safe to call as often as you like."""
     now = now or datetime.now(UTC)
+    # first only the ids and times: a drive that is still going (or a tracker that never stops reporting) is a run of thousands of points, and it was read
+    # and measured again at every look at the trips page; the coordinates are fetched for the runs that are over
     rows = conn.execute(
-        "SELECT id, ts, lat, lon FROM vehicle_track WHERE vehicle_id = ? AND trip_id IS NULL ORDER BY ts, id", (vehicle_id,)
+        "SELECT id, ts FROM vehicle_track WHERE vehicle_id = ? AND trip_id IS NULL ORDER BY ts, id", (vehicle_id,)
     ).fetchall()
     ign = conn.execute("SELECT value, updated FROM live WHERE vehicle_id = ? AND key = 'ignition'", (vehicle_id,)).fetchone()
-    runs: list[list[sqlite3.Row]] = []
-    for row in rows:
-        when = datetime.fromisoformat(row["ts"])
-        if runs and when - datetime.fromisoformat(runs[-1][-1]["ts"]) <= TRIP_GAP:
-            runs[-1].append(row)
+    runs: list[list[tuple[int, str]]] = []
+    before: datetime | None = None
+    for rid, ts in rows:
+        when = datetime.fromisoformat(ts)
+        if runs and before is not None and when - before <= TRIP_GAP:
+            runs[-1].append((rid, ts))
         else:
-            runs.append([row])
+            runs.append([(rid, ts)])
+        before = when
     made = 0
     for run in runs:
-        last_ts = run[-1]["ts"]
+        last_ts = run[-1][1]
         parked = bool(
             ign and ign["value"] == "off" and (_parse_ts(ign["updated"]) or now) >= datetime.fromisoformat(last_ts)
         )  # the ignition went off after the last point: the drive is over now
         if now - datetime.fromisoformat(last_ts) <= TRIP_GAP and not parked:
             continue  # still driving (or just stopped): wait
-        points = [(r["lat"], r["lon"], r["ts"]) for r in run]
+        ids = [(rid,) for rid, _ts in run]
+        where = {
+            r["id"]: r
+            for r in conn.execute(
+                "SELECT id, lat, lon, ts FROM vehicle_track WHERE id IN (SELECT value FROM json_each(?))",
+                (json.dumps([rid for rid, _ts in run]),),
+            )
+        }
+        points = [(where[rid]["lat"], where[rid]["lon"], where[rid]["ts"]) for rid, _ts in run]
         distance = round(track_distance_km(points), 2)
-        ids = [(r["id"],) for r in run]
         if len(run) < TRIP_MIN_POINTS or distance < TRIP_MIN_KM:
             conn.executemany("UPDATE vehicle_track SET trip_id = 0 WHERE id = ?", ids)
             continue
