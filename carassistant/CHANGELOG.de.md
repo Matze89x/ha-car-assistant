@@ -4,6 +4,13 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.7.9 Beta
+- Fix: **der Rückweg nach einem Halt geht in den Fahrten nicht mehr verloren** – eine kurze Teilstrecke, für die der Tracker nur Start und Ankunft meldete, ist jetzt eine Fahrt (vorher waren drei Positionen nötig), und eine Fahrt, die die Zündung früh abgeschlossen hat, wartet auf die folgenden Positionen, statt als „zu kurz“ weggeworfen zu werden; nur ein Hüpfer unter 300 m oder eine einzelne Position fällt weg, und erst nach zehn ruhigen Minuten.
+- Fix: **das Update-Fenster hält die Datenbank nicht mehr fest, während ein Paket ankommt** – alles andere der App (die Messwerte der Plugins, die Abfrage des Balkens selbst) konnte darauf warten; und über dem Balken läuft ein Licht, solange ein Update arbeitet, auch in einem Schritt ohne Zahl (prüfen, speichern, neu starten).
+- Fix: **ein kleines (?) am rechten Ende der Kopfzeile öffnet die Stelle im Handbuch zu dieser Seite** – in einem neuen Fenster und in der Sprache der App; dasselbe (?) steht hinter Überschriften der Einstellungen (Sicherung, Adresse von außen, Web-App, Benachrichtigungen, MCP-Zugriff, Quellen). Das Handbuch hat kurze neue Abschnitte zu Kostensicht, Werkstatt, Terminen, Reifen und Kilometerstand.
+- Fix: **die Kostensicht bietet bessere Zeiträume** – 1 / 3 / 7 / 14 / 30 / 60 / 90 Tage, 1 / 2 / 4 / 8 / 12 / 26 / 52 Wochen und 1 / 3 / 6 / 12 / 24 / 36 / 60 Monate, mit der Einheit im Feld; beim Wechsel zwischen Tagen, Wochen und Monaten bleibt etwa dieselbe Spanne, und die Seite öffnet mit dem kürzesten der Zeiträume 3, 6 und 12 Monate, der alle deine Einträge enthält.
+- Fix: **Reifensätze: eine klarere Bearbeiten-Seite** – ein Satz, der nicht montiert ist, hat einen Button über die ganze Breite, *Die Reifen wurden montiert*; *Leeren* (fragt vorher nach) und *Speichern* stehen unten rechts; die alten Kästchen *Löschen* und *Montiert* gibt es nicht mehr.
+
 ## 0.7.8 Beta
 - Fix: **vor einem Update, das die Datenbank ändert, wird eine Sicherheitskopie angelegt** – die App macht zuerst eine ganze Kopie (die zwei neuesten bleiben; bei fast vollem Speicher wird sie mit einem Hinweis im Log übersprungen und stoppt das Update nie); die neueste Kopie lässt sich unter Einstellungen -> System -> Backup herunterladen.
 - Fix: **Seiten öffnen schneller** – die Kilometerstand-Seite liest nur die neuesten Stände, die Fahrten-Seite lädt nicht mehr jeden Punkt einer langen Fahrt, und die Seiten öffnen weniger Datenbankverbindungen.

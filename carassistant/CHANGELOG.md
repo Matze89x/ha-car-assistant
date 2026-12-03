@@ -4,6 +4,13 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.7.9 Beta
+- Fix: **the way back after a stop is no longer lost in the trips** - a short leg for which the tracker gave only the start and the arrival is a trip now (before: three positions were needed), and a drive that the ignition closed early waits for the positions that follow instead of being thrown away as "too short"; only a hop under 300 m or a single position is left out, and only after ten quiet minutes.
+- Fix: **the update window no longer holds the database while a package arrives** - everything else of the app (the readings of plugins, the poll of the bar itself) could wait for it; and a light runs over the bar while an update works, also in a stage that has no number to give (checking, saving, restarting).
+- Fix: **a small (?) at the right end of the page head opens the place of the guide about that page** - in a new window and in the language of the app; the same (?) stands behind headings of the settings (backup, address from outside, web app, notifications, MCP access, sources). The guide got short sections for Costs, Workshop, Appointments, Tyres and Odometer.
+- Fix: **the cost page offers better periods** - 1 / 3 / 7 / 14 / 30 / 60 / 90 days, 1 / 2 / 4 / 8 / 12 / 26 / 52 weeks and 1 / 3 / 6 / 12 / 24 / 36 / 60 months, with the unit in the field; switching between days, weeks and months keeps about the same span, and the page opens on the shortest of 3, 6 and 12 months that holds all your entries.
+- Fix: **tyre sets: a clearer edit page** - a set that is not mounted has a button across the width, *The tyres were mounted*; *Clear* (it asks first) and *Save* sit at the bottom right; the old boxes *Delete* and *Mounted* are gone.
+
 ## 0.7.8 Beta
 - Fix: **a safety copy of the database is kept before an update changes it** - the app makes a whole copy first (the two newest are kept; it is skipped with a note in the log when the disk is nearly full, and it never stops the update); the newest copy can be downloaded in Settings -> System -> Backup.
 - Fix: **pages open faster** - the odometer page reads only the newest readings, the trips page no longer loads every point of a long drive, and the pages open fewer database connections.
