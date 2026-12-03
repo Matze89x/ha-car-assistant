@@ -95,7 +95,7 @@ Der **Maximalstrom** und der **Modus** brauchen keine eigene Zeile: Ist *Eingest
 
 ## Sonderfälle: Home Assistant das Denken überlassen
 
-Jedes Auto, jede Wallbox und jede Integration ist ein wenig anders. Die Optionen einer Zeile decken ab, was eine einzelne Entität anders sagen kann (Einheit, Faktor, Attribut, Ja-Wörter); alles, was **Logik** braucht, gehört dorthin, wo es zu Hause ist: in Home Assistant selbst. Ein Template-Sensor oder ein Helfer ist eine Entität mehr, und das Plugin liest sie wie jede andere. Vier Rezepte, die immer wieder vorkommen:
+Jedes Auto, jede Wallbox und jede Integration ist ein wenig anders. Die Optionen einer Zeile decken ab, was eine einzelne Entität anders sagen kann (Einheit, Faktor, Attribut, Ja-Wörter); alles, was **Logik** braucht, gehört dorthin, wo es zu Hause ist: in Home Assistant selbst. Ein Template-Sensor oder ein Helfer ist eine Entität mehr, und das Plugin liest sie wie jede andere. Fünf Rezepte, die immer wieder vorkommen:
 
 - **Der Tank in Litern, die Schnittstelle will Prozent.** Kein Template nötig: wähle bei der **Einheit** der Zeile *Unverändert* und trage als **Faktor** `100 ÷ Tankgröße` ein (`1,818` bei 55 Litern). Dasselbe gilt für eine Batterie in kWh (`100 ÷ Kapazität`).
 - **Eine Wallbox, zwei Autos.** Ein Helfer (*Einstellungen → Geräte & Dienste → Helfer → Auswahlliste*, etwa `input_select.wallbox_car`) sagt, welches Auto angesteckt ist; jedes Auto bekommt ein eigenes Paar Template-Entitäten, und das Plugin dieses Autos liest diese statt der Wallbox selbst:
@@ -125,6 +125,10 @@ Jedes Auto, jede Wallbox und jede Integration ist ein wenig anders. Die Optionen
   ```
 
 - **Eine Zahl mit Einheit im Text** (`"12,5 km"`): das Plugin will eine Zahl, also schneidet ein Template die Einheit ab: `{{ states('sensor.fahrt_text').split(' ')[0] | replace(',', '.') | float(0) }}`.
+- **Alles ist ein Attribut EINER Tracker-Entität** (Traccar und andere GPS-Tracker: Kilometerstand, Zündung und Batteriespannung sind Attribute eines einzigen `device_tracker`, keine eigenen Entitäten). Ein Template-Sensor ist nicht nötig: Wähle für jede Zeile **dieselbe Entität** und trage den Namen des Attributs unter *Attribut* ein (eingeklappt, bis eine Entität gewählt ist). Ein Attribut hat keine eigene Einheit, also ist die *Einheit* der Zeile der einzige Weg, sie zu sagen; ohne Angabe wird die Zahl so genommen, wie sie kommt (beim Kilometerstand als Kilometer - eine Strecke in Metern wäre dann viel zu groß, und das Plugin lehnt sie ab). Die genauen Namen stehen unter *Entwicklerwerkzeuge → Zustände*, sie hängen von der Integration ab - die folgenden sind nur Beispiele:
+    - **Kilometerstand:** Entität `device_tracker.mein_auto`, Attribut `totalDistance` (Traccar zählt in **Metern**) - wähle bei der *Einheit* der Zeile *m*, das Plugin macht daraus Kilometer. Oder lass die Einheit und trage den *Faktor* `0.001` ein.
+    - **Zündung:** dieselbe Entität, Attribut `ignition`; `true` / `false` und `on` / `off` werden so verstanden, jedes andere Wort (zum Beispiel `engine on`) kommt unter *Zustände, die Ja bedeuten*.
+    - **Position und Fahrten:** Wähle für die Zeile *Position* den Tracker selbst (sie liest `latitude` und `longitude`); die Attribute brauchen dort nichts. Siehe [Die Fahrten](#die-fahrten).
 
 Das Plugin liest nur, was Home Assistant als Wert meldet; es wertet selbst nie Templates aus, ein Template kann also nichts in Car Assistant ausführen.
 

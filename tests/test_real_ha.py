@@ -414,6 +414,25 @@ def test_with_an_ignition_entity_the_stop_is_the_ignition_and_nothing_changes(ca
     assert all(0.45 < d < 0.9 for d in car.trips()[0]), car.trips()[0]
 
 
+def test_an_ignition_that_says_on_late_does_not_lose_the_way_there(car, quick, monkeypatch):
+    """A cloud entity says ON some minutes (seconds here) after the car set off: what the car did while the entity still read off is kept for a while and is the
+    start of the drive. Before, the way there was dropped and only the rest of the drive was a trip."""
+    monkeypatch.setattr(habridge, "HOLD_S", 8.0)  # (six minutes in the app)
+    park("device_tracker.ca_car", 52.45, 13.45)
+    car.bind(position=("device_tracker.ca_car", {"track": "1"}), ignition="input_boolean.car_ignition")
+    car.pump(lambda: False, 2.5)  # (the ignition has been off for longer than the hold: the car stands)
+    drive(car, "device_tracker.ca_car", 3, 0.0010, 0.0006)  # the car sets off, the entity still says off
+    assert car.trips()[1] == 0  # (nothing is stored yet)
+    real_ha.call("input_boolean", "turn_on", entity_id="input_boolean.car_ignition")
+    car.pump(lambda: False, 1.2)
+    drive(car, "device_tracker.ca_car", 4, 0.0010, 0.0006)
+    real_ha.call("input_boolean", "turn_off", entity_id="input_boolean.car_ignition")
+    assert car.pump(lambda: car.trips()[0], 10)
+    (distance,) = car.trips()[0]
+    # seven steps of about 118 m: the way there is in it (the four after the ignition alone are 0.47 km)
+    assert 0.7 < distance < 1.0, distance
+
+
 def test_a_tracker_that_reports_once_on_the_way_back_keeps_a_way_back_of_four_kilometres(car, quick):
     """A car integration that reports now and then: ONE report on the way back, more than three kilometres from the shop. The car had arrived at the shop, so
     that report is the end of a drive from there."""

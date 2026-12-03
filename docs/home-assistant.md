@@ -95,7 +95,7 @@ The **current limit** and the **mode** need no row of their own: when *Current l
 
 ## Special cases: let Home Assistant do the thinking
 
-Every car, wallbox and integration is a little different. The options of a row cover what a single entity can say differently (unit, factor, attribute, yes-words); everything that needs **logic** is best done where it belongs, in Home Assistant itself: a template sensor or a helper is one entity more, and the plugin reads it like any other. Four recipes that come up again and again:
+Every car, wallbox and integration is a little different. The options of a row cover what a single entity can say differently (unit, factor, attribute, yes-words); everything that needs **logic** is best done where it belongs, in Home Assistant itself: a template sensor or a helper is one entity more, and the plugin reads it like any other. Five recipes that come up again and again:
 
 - **The tank in litres, the interface wants a percentage.** No template needed: choose *As it is* for the *Unit* of the row and enter the **Factor** `100 ÷ tank size` (`1.818` for a 55 litre tank). The same works for a battery in kWh (`100 ÷ capacity`).
 - **One wallbox, two cars.** A helper (*Settings → Devices & services → Helpers → Dropdown*, called `input_select.wallbox_car`) says which car is plugged in; every car gets its own pair of template entities, and the plugin of that car reads those instead of the wallbox itself:
@@ -125,6 +125,10 @@ Every car, wallbox and integration is a little different. The options of a row c
   ```
 
 - **A number with its unit in the text** (`"12.5 km"`): the plugin wants a number, so a template cuts the unit off: `{{ states('sensor.trip_text').split(' ')[0] | float(0) }}`.
+- **Everything is an attribute of ONE tracker entity** (Traccar and other GPS trackers: the odometer, the ignition, the battery voltage are attributes of a single `device_tracker`, not entities of their own). No template sensor is needed: for every row choose the **same entity** and enter the name of the attribute under *Attribute* (folded away until an entity is chosen). An attribute has no unit of its own, so the *Unit* of the row is the only way to say it; without one the number is taken as it comes (as kilometres for the odometer - a distance in metres would then be far too large, and the plugin refuses it). Look the exact names up in *Developer tools → States*, they depend on the integration - the ones below are only examples:
+    - **Odometer:** entity `device_tracker.my_car`, attribute `totalDistance` (Traccar counts in **metres**) - choose *m* for the *Unit* of the row, the plugin turns it into kilometres. Or leave the unit and enter the *Factor* `0.001`.
+    - **Ignition:** the same entity, attribute `ignition`; `true` / `false` and `on` / `off` are understood as they are, any other word (for example `engine on`) goes under *States that mean yes*.
+    - **Position and trips:** choose the tracker itself for the *Position* row (it reads `latitude` and `longitude`); the attributes need nothing there. See [The trips](#the-trips).
 
 The plugin reads only what Home Assistant says is a value; it never evaluates templates itself, so a template can never run anything inside Car Assistant.
 
