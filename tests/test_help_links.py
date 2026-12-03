@@ -135,7 +135,7 @@ def test_the_title_of_a_page_has_a_question_mark_to_its_section_of_the_guide(cli
         assert found == [f"{links.SITE_URL}de/guide.html#{anchor_de}"], (path, found)  # the language of the system, the German pages
 
 
-def test_the_button_is_a_quiet_round_button_at_the_end_of_the_page_head_and_has_a_name(client):
+def test_the_button_is_a_quiet_round_button_in_the_page_head_and_has_a_name(client):
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "Helped")
@@ -154,3 +154,16 @@ def test_the_pages_without_a_car_have_one_as_well(client):
     assert client.post("/settings/language", data={"language": "de"}).status_code == 303
     for tab, anchor in (("car", "einstellungen-eines-autos"), ("system", "die-drei-ebenen")):
         assert _title_links(client.get(f"/settings/{tab}").text) == [f"{links.SITE_URL}de/guide.html#{anchor}"], tab
+
+
+def test_the_question_mark_is_the_first_of_the_buttons_of_the_page_head_not_the_last(client):
+    """The actions of a page (upload, new folder ...) keep the right edge; the (?) stands in front of them, where it is not in the way."""
+    from tests.test_web import create_vehicle, slug
+
+    vid = create_vehicle(client, "Helped")
+    page = client.get(f"/v/{slug(vid)}/files").text
+    actions = page[page.index('<div class="actions">') :]
+    actions = actions[: actions.index('<div class="notice-slot"')] if '<div class="notice-slot"' in actions else actions[:4000]
+    assert actions.index('class="icon-btn help-btn"') < min(
+        i for i in (actions.find("<form"), actions.find("<label"), actions.find('<a class="button')) if i > 0
+    )

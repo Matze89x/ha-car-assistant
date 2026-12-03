@@ -3322,7 +3322,7 @@ html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head
 .help-link, .sub-h .help-link { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: -6px 0 -6px 2px; vertical-align: middle; border-radius: 50%; color: var(--dim); text-transform: none; letter-spacing: 0; }
 .help-link .ico, .sub-h .help-link .ico { color: inherit; }
 .help-link:hover, .help-link:focus-visible, .sub-h .help-link:hover, .sub-h .help-link:focus-visible { color: var(--accent); background: rgba(var(--fg-rgb), .08); }
-/* The (?) of a page (macro help_btn): the last round button of the page head, but a quiet one - no glass, a grey symbol, a thin edge (the other round buttons are glass; the main action of a page stays the only filled one). */
+/* The (?) of a page (macro help_btn): the FIRST button of the page head's actions (the actions of the page stay at the right edge, the (?) is the one that is not in the way), a quiet one - no glass, a grey symbol, a thin edge (the other round buttons are glass; the main action of a page stays the only filled one). */
 .icon-btn.help-btn { color: var(--dim); background: transparent; box-shadow: none; border-color: var(--glass-b); }
 .icon-btn.help-btn:hover, .icon-btn.help-btn:focus-visible { color: var(--text); background: rgba(var(--fg-rgb), .08); border-color: rgba(var(--fg-rgb), .22); }
 .sub-card .hint { margin: 6px 0 0; }
