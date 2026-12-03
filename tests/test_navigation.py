@@ -324,3 +324,47 @@ def test_no_two_entries_of_one_list_share_a_symbol(client):
     with db.tx() as conn:
         navigation.put_in_bar(conn, vid, "service", True)  # ... and when the Workshop stands in the bar it wears the same symbol
         assert dict((item["key"], item["icon"]) for item in navigation.bar(conn, vid, "overview"))["service"] == "toolbox"
+
+
+def _marked(html: str) -> list[str]:
+    """The entries of the side list (``more-pane``) that are marked as the open one: their addresses."""
+    pane = html.split('class="more-pane"')[1].split("</aside>")[0]
+    return re.findall(r'<a class="(?:mi|cur-txt) sel" href="([^"]+)"', pane) or re.findall(r'<a class="cur-txt sel" href="([^"]+)"', pane)
+
+
+def test_the_side_list_marks_where_a_page_belongs(client):
+    """A page that hangs under another one keeps THAT entry marked - the diagnosis under Settings, the debug page of a car under Plugins, the add-car page under
+    Vehicles; the about page and the passport pages mark themselves."""
+    vid = create_vehicle(client)
+    car = f"/v/{slug(vid)}"
+    for path, entry in (
+        ("/settings/diagnosis", "/settings/car"),
+        ("/settings/system", "/settings/car"),
+        ("/about", "/about"),
+        ("/vehicles", "/vehicles"),
+        ("/vehicles/new", "/vehicles"),
+        (f"{car}/debug", f"{car}/plugins"),
+        (f"{car}/media", f"{car}/edit"),
+        (f"{car}/plugins", f"{car}/plugins"),
+    ):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert _marked(response.text) == [entry], (path, _marked(response.text))
+
+
+def test_marked_path_prefers_the_page_then_what_is_above_it_then_where_back_leads():
+    from carassistant.nav_web import marked_path
+
+    groups = [
+        {
+            "current": {"href": "/v/x/edit"},
+            "items": [{"href": "/v/x/plugins", "paths": ["/v/x/plugins", "/v/x/plugins/add"]}, {"open": "vsw"}],
+        },
+        {"items": [{"href": "/settings/car", "paths": ["/settings", "/settings/car"]}, {"href": "/about"}]},
+    ]
+    assert marked_path(groups, "/v/x/plugins/add", None) == "/v/x/plugins/add"  # the page itself
+    assert marked_path(groups, "/settings/diagnosis", None) == "/settings"  # the place above it
+    assert marked_path(groups, "/about/", None) == "/about"
+    assert marked_path(groups, "/v/x/debug", "/v/x/plugins") == "/v/x/plugins"  # where Back leads
+    assert marked_path(groups, "/v/x/debug", "/elsewhere") == "/v/x/debug"  # nothing fits: nothing is marked
+    assert marked_path(groups, "/v/x/debug", None) == "/v/x/debug"

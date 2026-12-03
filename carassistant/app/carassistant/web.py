@@ -617,12 +617,12 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         )  # deeper than More: Back stays visible on wide screens
         ctx["nav_choices"] = navigation.choices()
         if on_more:  # wide screens: "More" is a second navigation next to the page
-            from .nav_web import more_groups
+            from .nav_web import marked_path, more_groups
 
             ctx["more_pane"] = more_groups(conn, nav_vid, t)
-            ctx["more_cur"] = slugs.pretty(
-                conn, area or request.url.path
-            )  # inside the plugins / integrations area their entry stays marked
+            ctx["more_cur"] = marked_path(
+                ctx["more_pane"], slugs.pretty(conn, area or request.url.path), ctx.get("back_href")
+            )  # inside the plugins / integrations area their entry stays marked; a page under another one (the diagnosis under Settings) marks that one
         ctx["switch_suffixes"] = (
             {sv["id"]: _switch_suffix_for(conn, sv["id"], _switch_suffix(request.url.path, on_more)) for sv in active}
             if len(active) > 1

@@ -237,6 +237,28 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t) -> list[dict]:
     return groups
 
 
+def marked_path(groups: list[dict], path: str, back: str | None) -> str:
+    """The place of the side list that stays marked while ``path`` is open: the page itself; else the nearest place above it (``/settings/diagnosis`` ->
+    ``/settings``, ``/vehicles/new`` -> ``/vehicles``); else where its Back leads (a page that hangs under another one, like the debug page of a car under
+    Plugins). A page that is none of these keeps its own path - nothing is marked then."""
+    shown: set[str] = set()
+    for group in groups:
+        if group.get("current"):
+            shown.add(group["current"]["href"])
+        for item in group["items"]:
+            if "href" in item:
+                shown.update(item.get("paths", [item["href"].split("#")[0]]))
+    path = path.rstrip("/") or path
+    if path in shown:
+        return path
+    parts = path.split("/")
+    while len(parts) > 2:
+        parts.pop()
+        if "/".join(parts) in shown:
+            return "/".join(parts)
+    return back if back in shown else path
+
+
 def _current_vid(conn: sqlite3.Connection) -> int | None:
     row = conn.execute("SELECT id FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE LIMIT 1").fetchone()
     return row["id"] if row else None
