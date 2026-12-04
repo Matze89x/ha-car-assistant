@@ -19,6 +19,7 @@ _INTRO = re.compile(
     re.S,
 )
 _SVG = re.compile(r"^\s*<svg\b.*?</svg>\s*", re.S)
+_HELP = re.compile(r'<a class="help-link"[^>]*>.*?</a>', re.S)  # the (?) of the manual (macro help_link): no other link nests in it
 
 
 def _icon(kind: str) -> str:
@@ -30,7 +31,9 @@ def _icon(kind: str) -> str:
 
 def tile(kind: str, body: str) -> str:
     role = "alert" if kind in ("err", "warn") else "status"
-    return f'<div class="notice {kind}" role="{role}">{_icon(kind)}<span>{body.strip()}</span></div>'
+    # the (?) of the introduction is a column of its own at the right end of the tile, in the middle of its height (docs/design.md, "Help link")
+    helps = "".join(_HELP.findall(body))
+    return f'<div class="notice {kind}" role="{role}">{_icon(kind)}<span>{_HELP.sub("", body).strip()}</span>{helps}</div>'
 
 
 def place(html: str) -> str:

@@ -171,3 +171,54 @@ def test_the_question_mark_is_the_first_of_the_buttons_of_the_page_head_not_the_
     assert actions.index('class="icon-btn help-btn"') < min(
         i for i in (actions.find("<form"), actions.find("<label"), actions.find('<a class="button')) if i > 0
     )
+
+
+def test_the_question_mark_of_a_heading_is_a_column_of_its_row_at_the_right_end():
+    """The (?) of a card title, of the band of a sub-window and of the info tile stands at the RIGHT END of its row, in the middle of its height (docs/design.md,
+    "Help link"): in the band it is a child of the band - not a word of its text - and the style names the three places (the browser check, tools/check_ui.py,
+    measures the result on every page)."""
+    macros = (TEMPLATES / "_macros.html").read_text(encoding="utf-8")
+    band = re.search(r"\{% macro sub_h\(.*?\{%- endmacro %\}", macros, re.S).group(0)
+    assert "</span>{% if help %}{{ help_link(help) }}{% endif %}</h3>" in band  # (after the text, inside the band)
+    css = (ROOT / "carassistant" / "app" / "carassistant" / "static" / "pc-core.css").read_text(encoding="utf-8")
+    rule = re.search(
+        r"\n\.card > h2 > \.help-link:last-child, \.sub-h > \.help-link:last-child, \.notice > \.help-link:last-child \{([^}]*)\}", css
+    )
+    assert rule, "the rule for the three places is missing"
+    assert "align-self: center" in rule.group(1) and "margin: -6px -6px -6px auto" in rule.group(
+        1
+    )  # (the right end, the middle; the bottom margin the style would zero)
+
+
+def test_the_question_mark_of_a_hint_or_a_label_stands_in_the_room_the_text_leaves_it():
+    """The (?) of a hint (`<p class="hint">`) and of a label (`.nm-thr-l`) stands at the RIGHT END, in the middle of the height of the whole text (docs/design.md,
+    "Help link"): the text keeps 30 px of room and the (?) is put in it - never behind the last word, so no script has to glue it to a word (`.hl-glue` is gone)."""
+    css = (ROOT / "carassistant" / "app" / "carassistant" / "static" / "pc-core.css").read_text(encoding="utf-8")
+    room = re.search(r"\n:is\(p\.hint, \.nm-thr-l\):has\(> \.help-link:last-child\) \{([^}]*)\}", css)
+    assert room and "position: relative" in room.group(1) and "padding-right: 30px" in room.group(1)
+    put = re.search(r"\n:is\(p\.hint, \.nm-thr-l\) > \.help-link:last-child \{([^}]*)\}", css)
+    assert put and "position: absolute" in put.group(1) and "right: -6px" in put.group(1)
+    assert "top: 50%" in put.group(1) and "translateY(-50%)" in put.group(1)
+    js = (ROOT / "carassistant" / "app" / "carassistant" / "static" / "notices.js").read_text(encoding="utf-8")
+    assert "hl-glue" not in css and "hl-glue" not in js
+
+
+def test_every_question_mark_of_a_template_is_the_last_thing_of_its_heading_hint_or_label():
+    """A (?) is never a word of a running text (docs/design.md, "Help link"): in a template it is written as the LAST child of the `<h2>` of a card, of a hint
+    (`<p class="hint">`, `<span class="hint">` inside the bar of the plugins page) or of a label (`.nm-thr-l`) - so the style can put it at the right end of its row.
+    (The band of a sub-window and the head of a page get theirs through the macros `sub_h` and `page_head`.)"""
+    hosts = {"</h2>": ("<h2",), "</p>": ('<p class="hint',), "</span>": ('<span class="nm-thr-l">', '<span class="hint">')}
+    found = 0
+    for path in sorted(TEMPLATES.rglob("*.html")):
+        if path.name == "_macros.html":
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for call in re.finditer(r"\{\{ help_link\([^)]*\) \}\}(</\w+>)?", line):
+                found += 1
+                where = f"{path.name}:{number}"
+                close = call.group(1)
+                assert close in hosts, f"{where}: the (?) must be the LAST thing of its heading, hint or label"
+                assert any(opening in line[: call.start()] for opening in hosts[close]), (
+                    f"{where}: the (?) stands in {close}, which is not a heading, a hint or a label"
+                )
+    assert found >= 25, found  # (the guard really looked)

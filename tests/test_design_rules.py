@@ -173,6 +173,22 @@ def test_the_server_places_notices_in_the_slot_before_the_page_is_sent():
     assert notices.place("<main>no slot</main>") == "<main>no slot</main>"
 
 
+def test_the_help_link_of_an_introduction_is_a_column_of_its_tile():
+    """The (?) of the introduction (docs/design.md, "Help link") is not a word of the text: the tile is [symbol][text][(?)], the (?) the LAST child, so the style
+    puts it at the right end in the middle of the tile's height (also for the tile of the plugins page: a bar with the hint inside)."""
+    from carassistant import notices
+
+    link = '<a class="help-link" href="https://example.com/x" target="_blank" rel="noopener noreferrer" title="Help" aria-label="Help"><svg class="ico"><path d="y"></path></svg></a>'
+    for hint in (
+        f'<p class="hint"><svg class="ico"><path d="x"></path></svg> Intro text{link}</p>',
+        f'<div class="pk-bar"><span class="hint">Intro text{link}</span>\n</div>',
+    ):
+        out = notices.place(f'<main>{notices.SLOT}{hint}<div class="card">x</div></main>')
+        tile = out[out.index('<div class="notice info"') : out.index('<div class="card">')]
+        assert tile.endswith(f"</span>{link}</div></div>"), tile  # the (?) after the text, as the last child of the tile
+        assert "<span>Intro text</span>" in tile and tile.count("help-link") == 1, tile
+
+
 def test_every_linked_widget_shows_its_arrow():
     """A widget that is a link carries the arrow at the top right - also the small ones (no rule may hide it)."""
     from pathlib import Path

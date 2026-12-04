@@ -3321,8 +3321,20 @@ html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head
    rule below names `.sub-h` as well, so the grey wins there too. */
 .help-link, .sub-h .help-link { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: -6px 0 -6px 2px; vertical-align: middle; border-radius: 50%; color: var(--dim); text-transform: none; letter-spacing: 0; }
 .help-link .ico, .sub-h .help-link .ico { color: inherit; }
-.hl-glue { white-space: nowrap; }  /* the last word of a text and its (?): one piece (notices.js) */
 .help-link:hover, .help-link:focus-visible, .sub-h .help-link:hover, .sub-h .help-link:focus-visible { color: var(--accent); background: rgba(var(--fg-rgb), .08); }
+/* The (?) of a HEADING stands at the RIGHT END of its row, in the middle of the row's height (docs/design.md, "Help link"): the title of a window, the band of a sub-window and
+   the info tile on top of a page - one place everywhere, away from the text, so a title that wraps stays one block and the symbol is found without reading. These rules name
+   only the heads that are as wide as their window: a head with something else at its right end (a switch, arrows) keeps the (?) behind its title. The negative margins let the
+   28 px tap area reach beyond the circle, so the CIRCLE ends on the edge of the content, like the controls below it. The rule "no space below the last thing in a window" (end
+   of this file) would take the bottom margin away and the symbol would sit 3 px too high: these selectors are the more specific. */
+.card > h2 > .help-link:last-child, .sub-h > .help-link:last-child, .notice > .help-link:last-child { flex: none; align-self: center; margin: -6px -6px -6px auto; }
+.notice > span:has(+ .help-link:last-child) { min-width: 0; flex: 1 1 auto; }  /* (the text of the tile takes the room, the (?) is a column of its own) */
+.notice .help-link .ico { color: inherit; }  /* (a tile tints its symbols - the (?) stays the quiet grey, the accent colour only on touch) */
+/* The (?) in a TEXT BLOCK stands at the right end as well, in the middle of the block's height, however many lines its text has: a hint (p.hint) and a label (.nm-thr-l). The block keeps a
+   column free for it - like the info symbol has one at the left - and the symbol is taken out of the line: a text that wraps ends before the column, never under the symbol, and the
+   symbol can never stand alone on a line of its own. A (?) in any other place is a mistake (tools/check_ui.py measures every one on every page). */
+:is(p.hint, .nm-thr-l):has(> .help-link:last-child) { position: relative; padding-right: 30px; }
+:is(p.hint, .nm-thr-l) > .help-link:last-child { position: absolute; right: -6px; top: 50%; margin: 0; transform: translateY(-50%); }
 /* The (?) of a page (macro help_btn): the FIRST button of the page head's actions (the actions of the page stay at the right edge, the (?) is the one that is not in the way), a quiet one - no glass, a grey symbol, a thin edge (the other round buttons are glass; the main action of a page stays the only filled one). */
 .icon-btn.help-btn { color: var(--dim); background: transparent; box-shadow: none; border-color: var(--glass-b); }
 .icon-btn.help-btn:hover, .icon-btn.help-btn:focus-visible { color: var(--text); background: rgba(var(--fg-rgb), .08); border-color: rgba(var(--fg-rgb), .22); }

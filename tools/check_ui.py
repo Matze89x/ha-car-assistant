@@ -602,18 +602,20 @@ MEASURE = r"""
     });
   })();
 
-  /* a (?) never stands alone on a line of its own: it stays with the last word of its text (notices.js, docs/design.md "Help link") */
+  /* EVERY (?) stands at the right end of its row, in the middle of its height (docs/design.md, "Help link"): in the title of a window, in the band of a sub-window, in the info tile on top of a
+     page, at the end of a hint and of a label - never behind a word, never alone on a line of its own. The right end is the edge of the content of its window (card, sub-window, tile, dialog),
+     the middle that of the block it belongs to (the heading, the whole text of a hint). */
   document.querySelectorAll('.help-link').forEach(function (a) {
-    if (!vis(a)) { return; }
-    var prev = a.previousSibling;
-    if (!prev || prev.nodeType !== 3 || !(prev.nodeValue || '').trim()) { return; }
-    var range = document.createRange(); range.selectNodeContents(prev);
-    var rects = range.getClientRects();
-    if (!rects.length) { return; }
-    if (a.getBoundingClientRect().top >= rects[rects.length - 1].bottom - 1) { out.push('a (?) stands alone on a line of its own, away from the last word of its text ("' + (prev.nodeValue || '').trim().slice(-30) + '")'); }
+    if (!vis(a) || a.closest('[hidden]')) { return; }
+    var host = a.parentElement, hr = host.getBoundingClientRect(), g = (a.querySelector('svg') || a).getBoundingClientRect();
+    var win = a.closest('.notice, .sub-card, .card, .addon-dlg-body, dialog, main') || host, wr = win.getBoundingClientRect(), ws = getComputedStyle(win);  /* a hint that stands on the page itself: its right end is the edge of the page content */
+    var edge = wr.right - (parseFloat(ws.paddingRight) || 0) - (parseFloat(ws.borderRightWidth) || 0), dx = edge - g.right, dy = (g.top + g.height / 2) - (hr.top + hr.height / 2);
+    var what = (host.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (Math.abs(dx) > 3) { out.push('a (?) is not at the right end of its window (' + Math.round(dx) + ' px off): "' + what + '"'); }
+    if (Math.abs(dy) > 1.5) { out.push('a (?) is not in the middle of the height of its row (' + dy.toFixed(1) + ' px off): "' + what + '"'); }
   });
 
-  /* every window of the settings begins with a short explanation (docs/design.md, 4c): an info line right under its heading, before anything to touch - or, where the manual explains the window, the (?) behind its title instead */
+  /* every window of the settings begins with a short explanation (docs/design.md, 4c): an info line right under its heading, before anything to touch - or, where the manual explains the window, the (?) in its title instead */
   if (location.pathname.indexOf('/settings/') === 0) {
     document.querySelectorAll('.card').forEach(function (c) {
       var h = c.querySelector(':scope > h2');
@@ -621,7 +623,7 @@ MEASURE = r"""
       var hint = Array.prototype.slice.call(c.querySelectorAll(':scope > p.hint')).filter(function (p) { return vis(p) && (p.textContent || '').trim(); })[0];
       var ctl = c.querySelector('input:not([type=hidden]), select, textarea, .fld, button, .nm-row, .mk-field, .form-bar, .switch, .sub-card, .season-pick');
       var helped = !!h.querySelector('.help-link');  /* the (?) of the manual stands for the explanation */
-      if (!hint ? !helped : (ctl && !(hint.compareDocumentPosition(ctl) & Node.DOCUMENT_POSITION_FOLLOWING))) { out.push('a window has no short explanation at its top and no (?) behind its title ("' + (h.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30) + '")'); }
+      if (!hint ? !helped : (ctl && !(hint.compareDocumentPosition(ctl) & Node.DOCUMENT_POSITION_FOLLOWING))) { out.push('a window has no short explanation at its top and no (?) in its title ("' + (h.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30) + '")'); }
     });
   }
 
