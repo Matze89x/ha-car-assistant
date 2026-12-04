@@ -30,7 +30,7 @@ Type it or photograph it: the odometer on the dashboard, a fuel receipt on the *
 
 Use it when **Home Assistant already knows your car**: the integration of the car maker, a tracker (for example the Companion App on your phone), a wallbox, a tyre sensor, a helper into which you type the odometer. For every value you tell Car Assistant which entity of Home Assistant delivers it. It works while Car Assistant runs as an app in Home Assistant, and only an administrator chooses the entities.
 
-1. Open the car and go to *More → Plugins* (the introduction at the first start also offers *Home Assistant* under *Extras*).
+1. Open the car and open *Plugins* (the introduction at the first start also offers *Home Assistant* under *Extras*).
 2. Tab *Add*: tap **Home Assistant**, read what it does and press *Allow*. If it starts switched off, switch it to *Active*.
 3. Open its *Settings*. The values are listed in groups - *Vehicle*, *Fuel and range*, *Battery and charging*, *Wallbox*, *Position* ...
 4. Click into a field, for example the odometer. A list of **likely entities** opens: type a part of the name to narrow it down and click one.
@@ -44,8 +44,8 @@ From then on the values arrive at once, not every few minutes. Choose only the v
 
 A plugin that somebody wrote for **your car or service** is offered by a *source*.
 
-1. *More → Plugins → Add*. The tiles show what the sources offer (press *Update* if there is nothing: nothing is fetched before you do).
-2. Tap a tile. **What it does** says what the package sends to Car Assistant and reads from it. A package that brings **its own program** or **files** also shows what it may do: read it, then *Approve and install*. You approve exactly that description - a later version that changes it asks again.
+1. *Plugins → Add*. The tiles show what the sources offer (press *Update* if there is nothing: nothing is fetched before you do).
+2. Tap a tile. **What it does** says what the package sends to Car Assistant and reads from it. A package that brings **its own program** or **files** also shows what it may do: read it, then *Approve and install*. You approve exactly that description. An *Update* that you press yourself keeps this approval - nothing updates on its own.
 3. Switch it to *Active*, then *Set up*. A guide in three steps follows: *Check* (is everything ready?), *Token* (a token is made and shown **once** - copy it) and *Files* (the connection file for the device that sends the data, with instructions).
 4. Put the file where the instructions say. The first values arrive when the device sends them.
 
@@ -55,9 +55,9 @@ A plugin that somebody wrote for **your car or service** is offered by a *source
 
 Anything that can send an HTTPS request can report to Car Assistant: a box in the car, a script on a small computer, an automation. You need the **address** of the app from outside (see [outside access](web-app.md)), a **token** and the field names of the [Plugin API](api.md).
 
-1. Install a plugin for the car (*More → Plugins → Add*, or *Install a file* with your own `plugin.json`) - it gives the car its token.
+1. Install a plugin for the car (*Plugins → Add*, or *Install a file* with your own `plugin.json`) - it gives the car its token.
 2. In its set-up (step *Token*) make the token. It is shown **once**: copy it now and give it to your program as `Authorization: Bearer <token>`.
-3. Send values to the app - the [Plugin API](api.md) lists every field and gives examples. [Start here](start-here.md) gets a first plugin running in ten minutes.
+3. Send values to the app - the [Plugin API](api.md) lists every field and gives examples. [Start here](start-here.md) gets a first plugin running in ten minutes. An AI assistant can write the script for you: [Write a plugin with an AI assistant](plugin-ai.md).
 
 If you lose the token, make a new one: the old one stops working at once, and the new connection file replaces the old.
 

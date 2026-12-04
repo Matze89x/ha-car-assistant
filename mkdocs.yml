@@ -78,6 +78,7 @@ plugins:
             Architecture: Architektur
             Start here: Hier anfangen
             Plugin guide: Plugin-Anleitung
+            Plugin with an AI assistant: Plugin mit KI-Assistent
             Plugins: Plugins
             Home Assistant plugin: Home-Assistant-Plugin
             Fuel price providers: Spritpreis-Anbieter
@@ -85,6 +86,7 @@ plugins:
             Integrations: Integrationen
             Plugin API: Plugin-API
             Sources and packages: Quellen und Pakete
+            Share your plugin: Plugin teilen
             Examples: Beispiele
             Design: Design
             Design contract: Design-Vertrag
@@ -151,6 +153,7 @@ nav:
       - Architecture: architecture.md
       - Start here: start-here.md
       - Plugin guide: plugin-guide.md
+      - Plugin with an AI assistant: plugin-ai.md
       - Plugins: plugins.md
       - Home Assistant plugin: home-assistant.md
       - Fuel price providers: fuel-providers.md
@@ -158,6 +161,7 @@ nav:
       - Integrations: integrations.md
       - Plugin API: api.md
       - Sources and packages: sources.md
+      - Share your plugin: publish.md
       - Examples: examples/README.md
   - Work on the app itself:
       - Design: design.md

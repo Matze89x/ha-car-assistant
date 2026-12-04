@@ -2,7 +2,7 @@
 
 🇬🇧 English · [🇩🇪 Deutsch](start-here.de.md)
 
-You do not have to know how Car Assistant works inside. This page takes you from nothing to a package that runs in a **real Car Assistant on your computer** - in about ten minutes - and then to a *source* other people can add. The other pages hold the details; this one tells you which to read when.
+You do not have to know how Car Assistant works inside. This page takes you from nothing to a package that runs in a **real Car Assistant on your computer** - in about ten minutes - and then to a *source* other people can add. The other pages hold the details; this one tells you which to read when. An AI assistant can write the plugin for you: [Write a plugin with an AI assistant](plugin-ai.md).
 
 ## 1. What do you want to build?
 
@@ -123,7 +123,7 @@ Run it: the call shows up in the tool as `api ... POST /data -> 200`. A script o
 4. Put `my-source` into a GitHub repository (public, or private with an access key). In the app: *Plugins* (or *Integrations*) *→ Sources*: add the address of the repository. Then *Add → Update list*, tap your package, install. A service waits for the approval: *Manage → Review and approve*.
 5. A new version: raise `version` in `plugin.json` and in the list, add a section `## 1.2.0 - date` to `CHANGELOG.md` (people read it in the update window, [how](sources.md#the-changelog-of-a-package)), rebuild the zip, push. People press *Check for updates*.
 
-All of it is explained in [sources.md](sources.md); a repository can also check itself every week ([docs/examples/source-ci.yml](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/examples/source-ci.yml)).
+All of it is explained in [sources.md](sources.md); a repository can also check itself every week ([docs/examples/source-ci.yml](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/examples/source-ci.yml)). How to hand your package out to other people, step by step: [Share your plugin](publish.md).
 
 ## When something does not work
 
@@ -154,6 +154,8 @@ All of it is explained in [sources.md](sources.md); a repository can also check 
 ## Where to go next
 
 - [plugin-guide.md](plugin-guide.md) - the whole path in one page, as a reference.
+- [plugin-ai.md](plugin-ai.md) - let an AI assistant write the plugin: the brief to copy and the rules it must follow.
+- [publish.md](publish.md) - hand your package out through a source and keep it up to date.
 - [plugins.md](plugins.md) - every key of `plugin.json`: settings, set-up flow, services, files, tiles.
 - [integrations.md](integrations.md) - pages, reminders, plans.
 - [api.md](api.md) - every field and way to send values.

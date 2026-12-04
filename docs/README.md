@@ -43,6 +43,7 @@ Also as a website with a menu, a search and a language switch: **[matze89x.githu
 | [Architecture](architecture.md) | how everything fits together, as diagrams |
 | [Start here](start-here.md) | your first integration or plugin, running in ten minutes |
 | [Plugin guide](plugin-guide.md) | the whole path on one page, for reference |
+| [Plugin with an AI assistant](plugin-ai.md) | let an AI assistant write your plugin: the brief to copy, the rules, how to check the result |
 | [Plugins](plugins.md) | package format, settings page, services, files, tiles |
 | [Home Assistant plugin](home-assistant.md) | entities of Home Assistant as values of a car (wallbox, tracker, sensors), live, per car |
 | [Fuel price providers](fuel-providers.md) | an open JSON file per country for fuel prices |
@@ -50,6 +51,7 @@ Also as a website with a menu, a search and a language switch: **[matze89x.githu
 | [Integrations](integrations.md) | pages without code, reminders, plans |
 | [Plugin API](api.md) | all fields and ways to send values to the app |
 | [Sources and packages](sources.md) | offer a repository as a source |
+| [Share your plugin](publish.md) | hand your package out through a source on GitHub and keep it up to date |
 | [Examples](examples/README.md) | complete starting points to copy |
 
 **Work on the app itself**

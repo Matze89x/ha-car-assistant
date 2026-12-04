@@ -235,6 +235,11 @@ def test_zensical_builds_both_languages_strictly_when_it_is_installed(tmp_path):
     for name in ("index.html", "guide.html", "de/index.html", "de/guide.html", "examples/index.html", "de/examples/index.html"):
         assert (out / name).is_file(), name
     assert 'hreflang="de" class="md-select__link"' in (out / "guide.html").read_text(encoding="utf-8")
+    for name in (
+        "llms.txt",
+        "de/llms.txt",
+    ):  # the index for assistants (docs/llms.txt) is not a page: it is copied as it is, next to the pages of both languages
+        assert (out / name).read_bytes() == (DOCS / "llms.txt").read_bytes(), name
 
 
 def test_the_workflow_publishes_the_site_and_the_tools_are_pinned():

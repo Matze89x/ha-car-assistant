@@ -95,6 +95,7 @@ Everything exists in English and in German. Read it as a **[website](https://mat
 | [Architecture](docs/architecture.md) | how everything fits together, as diagrams |
 | [Start here](docs/start-here.md) | your first integration or plugin, running in ten minutes |
 | [Plugin guide](docs/plugin-guide.md) | the whole path on one page, for reference |
+| [Plugin with an AI assistant](docs/plugin-ai.md) | let an AI assistant write your plugin: the brief to copy, the rules, how to check the result |
 | [Plugins](docs/plugins.md) | package format, settings page, services, files, tiles |
 | [Home Assistant plugin](docs/home-assistant.md) | entities of Home Assistant as values of a car (wallbox, tracker, sensors), live, per car |
 | [Fuel price providers](docs/fuel-providers.md) | an open JSON file per country for fuel prices |
@@ -102,6 +103,7 @@ Everything exists in English and in German. Read it as a **[website](https://mat
 | [Integrations](docs/integrations.md) | pages without code, reminders, plans |
 | [Plugin API](docs/api.md) | all fields and ways to send values to the app |
 | [Sources and packages](docs/sources.md) | offer a repository as a source |
+| [Share your plugin](docs/publish.md) | hand your package out through a source on GitHub and keep it up to date |
 | [Examples](docs/examples/README.md) | complete starting points to copy |
 
 **Work on the app itself**

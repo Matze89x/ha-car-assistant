@@ -95,6 +95,7 @@ Alles gibt es auf Englisch und auf Deutsch. Lies es als **[Webseite](https://mat
 | [Architektur](docs/architecture.de.md) | wie alles zusammenhängt, als Diagramme |
 | [Hier anfangen](docs/start-here.de.md) | deine erste Integration oder dein erstes Plugin, in zehn Minuten am Laufen |
 | [Plugin-Anleitung](docs/plugin-guide.de.md) | der ganze Weg auf einer Seite, zum Nachschlagen |
+| [Plugin mit KI-Assistent](docs/plugin-ai.de.md) | ein Plugin von einem KI-Assistenten schreiben lassen: der Auftrag zum Kopieren, die Regeln, die Prüfung |
 | [Plugins](docs/plugins.de.md) | Paketformat, Einstellungsseite, Dienste, Dateien, Kacheln |
 | [Home-Assistant-Plugin](docs/home-assistant.de.md) | Entitäten aus Home Assistant als Werte eines Fahrzeugs (Wallbox, Tracker, Sensoren), live, je Fahrzeug |
 | [Spritpreis-Anbieter](docs/fuel-providers.de.md) | eine offene JSON-Datei pro Land für Spritpreise |
@@ -102,6 +103,7 @@ Alles gibt es auf Englisch und auf Deutsch. Lies es als **[Webseite](https://mat
 | [Integrationen](docs/integrations.de.md) | Seiten ohne Code, Erinnerungen, Pläne |
 | [Plugin-API](docs/api.de.md) | alle Felder und Wege, Werte an die App zu schicken |
 | [Quellen und Pakete](docs/sources.de.md) | ein Repository als Quelle anbieten |
+| [Dein Plugin teilen](docs/publish.de.md) | ein Paket über eine Quelle auf GitHub weitergeben und aktuell halten |
 | [Beispiele](docs/examples/README.de.md) | fertige Ausgangspunkte zum Kopieren |
 
 **An der App mitbauen**

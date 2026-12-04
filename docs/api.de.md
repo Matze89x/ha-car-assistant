@@ -2,7 +2,7 @@
 
 [🇬🇧 English](api.md) · 🇩🇪 Deutsch
 
-So schickt ein Plugin oder eine Integration Fahrzeugdaten an Car Assistant. Car Assistant spricht nie selbst mit einem Auto: **Das Plugin tut es** (im Auto, auf einem Raspberry Pi, in einer Cloud-Brücke, …) und liefert die Werte mit einer HTTP-Anfrage. Nichts wird aus dem Internet geholt und nichts erfunden – eine Seite zeigt nur, was ein Plugin geliefert hat.
+So schickt ein Plugin oder eine Integration Fahrzeugdaten an Car Assistant. Car Assistant spricht nie selbst mit einem Auto: **Das Plugin tut es** (im Auto, auf einem Raspberry Pi, in einer Cloud-Brücke, …) und liefert die Werte mit einer HTTP-Anfrage. Nichts wird aus dem Internet geholt und nichts erfunden – eine Seite zeigt nur, was ein Plugin geliefert hat. Lässt du den Sender von einem KI-Assistenten schreiben? [Plugin mit einem KI-Assistenten schreiben](plugin-ai.de.md) enthält den Auftrag zum Kopieren – mit den Regeln für Fahrten und Zündung.
 
 ## Ein Token = ein Auto
 Alles gilt pro Fahrzeug, weil jedes Auto anders angebunden sein kann. Ein Plugin richtest du unter *Auto → Weiteres → Integrationen* ein (siehe [plugins.de.md](plugins.de.md)); ein **Plugin** bekommt dabei sein eigenes Token (wird einmal angezeigt, lässt sich ersetzen und wird durch Entfernen des Plugins ungültig). Ein Token gilt **nur für sein Auto** – jede andere Fahrzeug-ID antwortet mit `403`.

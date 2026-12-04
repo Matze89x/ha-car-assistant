@@ -30,7 +30,7 @@ Tippen oder fotografieren: den Kilometerstand im Dashboard, einen Tankbeleg auf 
 
 Nimm ihn, wenn **Home Assistant dein Auto schon kennt**: die Integration des Herstellers, ein Tracker (zum Beispiel die Companion App auf deinem Handy), eine Wallbox, ein Reifensensor, ein Helfer, in den du den Kilometerstand tippst. Für jeden Wert sagst du Car Assistant, welche Entität aus Home Assistant ihn liefert. Das geht, solange Car Assistant als App in Home Assistant läuft, und nur ein Verwalter wählt die Entitäten.
 
-1. Öffne das Auto und gehe auf *Weiteres → Plugins* (die Einführung beim ersten Start bietet *Home Assistant* auch unter *Extras* an).
+1. Öffne das Auto und dann *Plugins* (die Einführung beim ersten Start bietet *Home Assistant* auch unter *Extras* an).
 2. Reiter *Hinzufügen*: Tippe auf **Home Assistant**, lies, was es tut, und drücke *Erlauben*. Startet es ausgeschaltet, schalte es auf *Aktiv*.
 3. Öffne seine *Einstellungen*. Die Werte stehen in Gruppen - *Fahrzeug*, *Kraftstoff und Reichweite*, *Batterie und Laden*, *Wallbox*, *Position* ...
 4. Klicke in ein Feld, zum Beispiel den Kilometerstand. Eine Liste **wahrscheinlicher Entitäten** öffnet sich: Tippe einen Teil des Namens, um sie einzugrenzen, und klicke eine an.
@@ -44,8 +44,8 @@ Ab dann kommen die Werte sofort an, nicht erst alle paar Minuten. Wähle nur die
 
 Ein Plugin, das jemand für **dein Auto oder deinen Dienst** geschrieben hat, bietet eine *Quelle* an.
 
-1. *Weiteres → Plugins → Hinzufügen*. Die Kacheln zeigen, was die Quellen anbieten (tippe auf *Aktualisieren*, wenn nichts da ist: Vorher wird nichts geholt).
-2. Tippe eine Kachel an. **Was es tut** sagt, was das Paket an Car Assistant sendet und von ihm liest. Ein Paket mit **eigenem Programm** oder **eigenen Dateien** zeigt außerdem, was es darf: Lies es, dann *Freigeben und installieren*. Du gibst genau diese Beschreibung frei - eine spätere Version, die sie ändert, fragt neu.
+1. *Plugins → Hinzufügen*. Die Kacheln zeigen, was die Quellen anbieten (tippe auf *Aktualisieren*, wenn nichts da ist: Vorher wird nichts geholt).
+2. Tippe eine Kachel an. **Was es tut** sagt, was das Paket an Car Assistant sendet und von ihm liest. Ein Paket mit **eigenem Programm** oder **eigenen Dateien** zeigt außerdem, was es darf: Lies es, dann *Freigeben und installieren*. Du gibst genau diese Beschreibung frei. Ein *Aktualisieren*, das du selbst drückst, behält diese Freigabe - nichts aktualisiert sich von allein.
 3. Schalte es auf *Aktiv*, dann *Einrichten*. Es folgt eine Anleitung in drei Schritten: *Prüfen* (ist alles bereit?), *Token* (ein Token wird gemacht und **einmal** gezeigt - kopiere es) und *Dateien* (die Verbindungsdatei für das Gerät, das die Daten sendet, mit Anleitung).
 4. Lege die Datei dorthin, wo die Anleitung es sagt. Die ersten Werte kommen, sobald das Gerät sie sendet.
 
@@ -55,9 +55,9 @@ Ein Plugin, das jemand für **dein Auto oder deinen Dienst** geschrieben hat, bi
 
 Alles, was eine HTTPS-Anfrage senden kann, kann an Car Assistant melden: eine Box im Auto, ein Skript auf einem kleinen Rechner, eine Automation. Du brauchst die **Adresse** der App von außen (siehe [Zugriff von außen](web-app.de.md)), ein **Token** und die Feldnamen der [Plugin-API](api.de.md).
 
-1. Installiere ein Plugin für das Auto (*Weiteres → Plugins → Hinzufügen*, oder *Datei installieren* mit deiner eigenen `plugin.json`) - es gibt dem Auto sein Token.
+1. Installiere ein Plugin für das Auto (*Plugins → Hinzufügen*, oder *Datei installieren* mit deiner eigenen `plugin.json`) - es gibt dem Auto sein Token.
 2. Mache in seiner Einrichtung (Schritt *Token*) das Token. Es wird **einmal** gezeigt: Kopiere es jetzt und gib es deinem Programm als `Authorization: Bearer <Token>`.
-3. Sende Werte an die App - die [Plugin-API](api.de.md) listet jedes Feld auf und gibt Beispiele. Mit [Start hier](start-here.de.md) läuft ein erstes Plugin in zehn Minuten.
+3. Sende Werte an die App - die [Plugin-API](api.de.md) listet jedes Feld auf und gibt Beispiele. Mit [Start hier](start-here.de.md) läuft ein erstes Plugin in zehn Minuten. Ein KI-Assistent kann das Skript für dich schreiben: [Plugin mit einem KI-Assistenten schreiben](plugin-ai.de.md).
 
 Verlierst du das Token, mache ein neues: Das alte funktioniert sofort nicht mehr, und die neue Verbindungsdatei ersetzt die alte.
 

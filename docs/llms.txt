@@ -1,0 +1,45 @@
+# Car Assistant
+
+> Car Assistant is a logbook and dashboard for cars that runs as a Home Assistant app. It never talks to a car itself: a plugin - a small package, optionally with a program of its own - connects a car, a charger or an online service and delivers the values to the Plugin API, a plain HTTP interface with one token per car. This file is for AI assistants that help a person write such a plugin or a sender script. Read the pages below in the order given. Do not guess field names: the API refuses unknown fields (HTTP 422).
+
+The rules that matter most. The pages linked below have the details; where this file and a page differ, the page is right.
+
+- Send only the fields the Plugin API lists, in base units (kilometres, litres, bar, degrees Celsius, money as a plain number). Times are ISO 8601; send `measured_at` - the moment the car measured the value - not the time of the request.
+- Drives: send positions with `POST /track`, each point once, in order, at most 500 points per request. A gap of more than 10 minutes ends a drive. A drive of less than 0.3 km or with a single point is dropped. Reports that keep coming from within 250 m for 15 minutes are a stop between two drives. Send an offline drive in one request. Positions in `POST /data` alone make no trips.
+- Ignition: send `ignition` with `POST /data` only when it changes. `false` after the last point ends the drive at once. Send the real ignition (the key), never the engine speed, a start-stop engine or a connection that drops, and report `false` only after it has stayed off for a minute or two.
+- A program that is updated apart from its package says who it is with the header `X-Plugin-Version`.
+- Never put a password, a token, a VIN or the position of a real car into a package, an example or a repository.
+- A plugin with a program of its own (a service) runs only when it comes from a source, only as readable text files, and only after an administrator has approved its description. Start with the smallest kind that works: a connector (no code), then a plugin without a service, then a service.
+- Whatever the assistant writes is checked by `tools/check_plugin.py`, `tools/check_source.py` and `tools/plugin_dev.py` (a real Car Assistant on the person's computer). Give the assistant what they print until nothing is left.
+
+## Start here
+
+- [Write a plugin with an AI assistant](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugin-ai.md): the brief to copy, the rules for drives and ignition, how to check the result
+- [Start here](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/start-here.md): a first integration or plugin, running in ten minutes
+- [Plugin guide](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugin-guide.md): the whole path on one page
+
+## The contract
+
+- [Plugin API](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/api.md): every field, unit and endpoint; how a drive becomes a trip; how the ignition is read
+- [Plugins](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugins.md): the package format (`plugin.json`), settings pages, set-up flows, connectors, services
+- [Integrations](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/integrations.md): pages without code, reminders and plans
+- [Icons](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/icons.md): the symbols a package may use
+
+## Share it
+
+- [Sources and packages](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/sources.md): the layout of a source (a GitHub repository), the lists, the changelog
+- [Share your plugin](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/publish.md): hand a package out, keep it up to date, public or private
+
+## Examples
+
+- [push_data.py](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/push_data.py): a complete sender in one file
+- [carassistant_sdk.py](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/sdk/carassistant_sdk.py): the helper library for a service
+- [source-ci.yml](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/examples/source-ci.yml): a workflow that checks a source every week
+
+## Optional
+
+- [Connect your car](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/connect.md): the four ways to connect a car, for people
+- [Home Assistant plugin](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/home-assistant.md): entities of Home Assistant as values of a car, without new code
+- [Architecture](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/architecture.md): how everything fits together
+- [User guide](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/guide.md): what every page of the app does
+- [The manual as a website](https://matze89x.github.io/ha-car-assistant/): the same pages, in English and German

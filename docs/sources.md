@@ -2,7 +2,7 @@
 
 🇬🇧 English · [🇩🇪 Deutsch](sources.de.md)
 
-A **source** is a place packages (integrations and plugins) are offered from: a GitHub repository or any https address that serves the same files. The list of sources is **one list for the whole server** (*Integrations / Plugins → Sources*). *Add* and *Manage* work per vehicle.
+A **source** is a place packages (integrations and plugins) are offered from: a GitHub repository or any https address that serves the same files. The list of sources is **one list for the whole server** (*Integrations / Plugins → Sources*). *Add* and *Manage* work per vehicle. Do you want to offer a package of your own? [Share your plugin](publish.md) shows it step by step.
 
 Nothing is requested from a source on its own - only when you add it, press *Update*, open a package, open the update window of a package (its changelog), install or update it. Only descriptions are read, **nothing from a package is executed** - except the service of a plugin that you approved yourself ([plugins.md](plugins.md#plugins-with-a-service)). Such a package is a readable folder plus a `package.zip`, and the index names its `sha256`.
 

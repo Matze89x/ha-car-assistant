@@ -43,6 +43,7 @@ Auch als Webseite mit Menü, Suche und Sprachumschalter: **[matze89x.github.io/h
 | [Architektur](architecture.de.md) | wie alles zusammenhängt, als Diagramme |
 | [Hier anfangen](start-here.de.md) | deine erste Integration oder dein erstes Plugin, in zehn Minuten am Laufen |
 | [Plugin-Anleitung](plugin-guide.de.md) | der ganze Weg auf einer Seite, zum Nachschlagen |
+| [Plugin mit KI-Assistent](plugin-ai.de.md) | ein Plugin von einem KI-Assistenten schreiben lassen: der Auftrag zum Kopieren, die Regeln, die Prüfung |
 | [Plugins](plugins.de.md) | Paketformat, Einstellungsseite, Dienste, Dateien, Kacheln |
 | [Home-Assistant-Plugin](home-assistant.de.md) | Entitäten aus Home Assistant als Werte eines Fahrzeugs (Wallbox, Tracker, Sensoren), live, je Fahrzeug |
 | [Spritpreis-Anbieter](fuel-providers.de.md) | eine offene JSON-Datei pro Land für Spritpreise |
@@ -50,6 +51,7 @@ Auch als Webseite mit Menü, Suche und Sprachumschalter: **[matze89x.github.io/h
 | [Integrationen](integrations.de.md) | Seiten ohne Code, Erinnerungen, Pläne |
 | [Plugin-API](api.de.md) | alle Felder und Wege, Werte an die App zu schicken |
 | [Quellen und Pakete](sources.de.md) | ein Repository als Quelle anbieten |
+| [Dein Plugin teilen](publish.de.md) | ein Paket über eine Quelle auf GitHub weitergeben und aktuell halten |
 | [Beispiele](examples/README.de.md) | fertige Ausgangspunkte zum Kopieren |
 
 **An der App mitbauen**

@@ -2,7 +2,7 @@
 
 [🇬🇧 English](plugin-guide.md) · 🇩🇪 Deutsch
 
-> **Zum ersten Mal?** [start-here.de.md](start-here.de.md) macht dasselbe in Schritten zum Ausführen: `tools/new_plugin.py` legt den Ordner an, `tools/plugin_dev.py` startet ihn in einem echten Car Assistant auf deinem Computer. Diese Seite ist zum Nachschlagen.
+> **Zum ersten Mal?** [start-here.de.md](start-here.de.md) macht dasselbe in Schritten zum Ausführen: `tools/new_plugin.py` legt den Ordner an, `tools/plugin_dev.py` startet ihn in einem echten Car Assistant auf deinem Computer. Diese Seite ist zum Nachschlagen. **Mit einem KI-Assistenten?** [plugin-ai.de.md](plugin-ai.de.md) enthält den Auftrag zum Kopieren und die Regeln für Fahrten und Zündung.
 
 Ein Plugin ist eine **Verbindung nach außen**: zu einem Auto, einem Webdienst, bei dem du dich anmeldest, einem Cloud-Konto, einem Gerät. Diese Seite führt dich von Null zu einem funktionierenden Plugin in einer Quelle. Einzelheiten: [plugins.de.md](plugins.de.md) (das Paket), [api.de.md](api.de.md) (die Plugin-API), [icons.de.md](icons.de.md), [sources.de.md](sources.de.md).
 
@@ -70,6 +70,7 @@ Ein Plugin mit Anbindungsdatei kann eine **Einrichtungsanleitung** (`setup`) mit
 3. In der App: *Plugins → Hinzufügen → Liste aktualisieren*, dein Plugin antippen, installieren. Mit Dienst: *Verwaltung → Prüfen und freigeben*.
 4. Beobachten: *Verwaltung → Debug* (nur dieses Plugin) und *Protokoll*: Protokollzeilen, was das Add-on mit dem Dienst tut, und der Verkehr. Protokolle bleiben 1, 7 oder 30 Tage.
 5. Neue Version: `version` in `plugin.json` und Index erhöhen, in `CHANGELOG.md` einen Abschnitt `## 1.2.0 - Datum` ergänzen ([was das Update-Fenster zeigt](sources.de.md#der-changelog-eines-pakets)), Zip neu bauen, committen; die Leute drücken *Nach Updates suchen* und lesen, was neu ist, bevor sie aktualisieren. Ein Update, das der Administrator drückt, behält die Freigabe vom Installieren.
+6. An andere weitergeben - eine öffentliche Quelle, eine private, eine einzelne Datei: [publish.de.md](publish.de.md).
 
 ## 9. Integrationen ohne Code: Seiten, Erinnerungen, Pläne
 Eine *Integration* hat kein Programm und keinen Token: sie beschreibt nur, was die App zeichnen soll. Seiten mit typisierten Feldern (auch der Byte-für-Byte-Vergleich für Codierungen), Erinnerungen nach Kilometern oder Tankungen, **Pläne** (ein Wechsel, der mit jeder Tankung weiterrückt), Wert-Kacheln für die Startseite und Widgets stehen alle in der `plugin.json` – siehe [integrations.de.md](integrations.de.md). Ein Plugin desselben Autos kann die Einträge einer Integrationsseite über die [Plugin-API](api.de.md) lesen und schreiben.
@@ -95,6 +96,6 @@ Jedes Plugin sieht für die Person gleich aus, egal mit welchem Auto, Cloud-Kont
 4. **Mach jede Route, die etwas tut, nicht öffentlich** (`public: false`): `check`, `download`, die `action` eines Knopfs und die Routen der Frame-Seiten müssen unter einem nicht öffentlichen Präfix liegen, sonst verwirft die App sie. Eine Route, die das Auto selbst aufrufen muss, bleibt öffentlich; ergänze dort `token_header` (siehe [plugins.de.md](plugins.de.md)): die App prüft dann das Token des Plugins, bevor dein Dienst die Anfrage sieht.
 5. **Protokolliere, was zählt**: `POST /api/v1/vehicles/<id>/logs` mit einem `level` (`warn` / `error` für das, was die Person zuerst ansehen soll - die Log-Seite filtert danach). Jedes Plugin hat sein eigenes Protokoll; nichts von dir steht im Protokoll eines anderen und nichts von ihnen in deinem.
 6. **Prüfe das Paket**: `python tools/check_plugin.py <Ordner>` nennt jeden Schlüssel, den die App stillschweigend ignorieren würde (ein falsch geschriebener Schlüssel, ein Knopf ohne gültige Seite / Route, ein Schritt, der nicht zu seinem Typ passt). Dann in einem **Demo-Auto** (*Nur mal ansehen*) oder auf einer Entwicklungsinstanz installieren und *Einrichten*, jeden Knopf und die Log-Seite bei 320 px und in Desktop-Breite durchgehen.
-7. **Veröffentliche**: `package.zip` bauen (Dienst-Plugins), `version` und `sha256` in `index.json` erhöhen, `python tools/check_source.py <Quelle>`. Ein *Aktualisieren*, das der Administrator drückt, behält die Freigabe; eine geänderte Dienstbeschreibung fragt erneut.
+7. **Veröffentliche**: `package.zip` bauen (Dienst-Plugins), `version` und `sha256` in `index.json` erhöhen, `python tools/check_source.py <Quelle>`. Ein *Aktualisieren*, das der Administrator drückt, behält die Freigabe vom Installieren (nichts aktualisiert sich von allein) - eine neue Version darf also nicht mehr tun, als die frühere gesagt hat; nenne jede Neuerung im Changelog.
 
 Nichts davon berührt die autospezifischen Teile: Wie du mit dem Auto, der Cloud oder dem Gerät sprichst, bleibt ganz deine Sache.

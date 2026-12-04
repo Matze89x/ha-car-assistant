@@ -2,7 +2,7 @@
 
 [🇬🇧 English](start-here.md) · 🇩🇪 Deutsch
 
-Du musst nicht wissen, wie Car Assistant innen funktioniert. Diese Seite führt dich in etwa zehn Minuten von Null zu einem Paket, das in einem **echten Car Assistant auf deinem Computer** läuft - und danach zu einer *Quelle*, die andere hinzufügen können. Die Einzelheiten stehen auf den anderen Seiten; diese hier sagt dir, welche du wann liest.
+Du musst nicht wissen, wie Car Assistant innen funktioniert. Diese Seite führt dich in etwa zehn Minuten von Null zu einem Paket, das in einem **echten Car Assistant auf deinem Computer** läuft - und danach zu einer *Quelle*, die andere hinzufügen können. Die Einzelheiten stehen auf den anderen Seiten; diese hier sagt dir, welche du wann liest. Ein KI-Assistent kann das Plugin für dich schreiben: [Plugin mit einem KI-Assistenten schreiben](plugin-ai.de.md).
 
 ## 1. Was willst du bauen?
 
@@ -123,7 +123,7 @@ Führ ihn aus: Der Aufruf erscheint im Werkzeug als `api ... POST /data -> 200`.
 4. Leg `my-source` in ein GitHub-Repository (öffentlich, oder privat mit Zugangsschlüssel). In der App: *Plugins* (oder *Integrationen*) *→ Quellen*: die Adresse des Repositorys eintragen. Dann *Hinzufügen → Liste aktualisieren*, dein Paket antippen, installieren. Ein Dienst wartet auf die Freigabe: *Verwaltung → Prüfen und freigeben*.
 5. Eine neue Version: `version` in `plugin.json` und in der Liste erhöhen, in `CHANGELOG.md` einen Abschnitt `## 1.2.0 - Datum` ergänzen (die Leute lesen ihn im Update-Fenster, [so geht es](sources.de.md#der-changelog-eines-pakets)), das Zip neu bauen, pushen. Die Leute drücken *Nach Updates suchen*.
 
-Alles steht in [sources.de.md](sources.de.md); ein Repository kann sich auch jede Woche selbst prüfen ([docs/examples/source-ci.yml](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/examples/source-ci.yml)).
+Alles steht in [sources.de.md](sources.de.md); ein Repository kann sich auch jede Woche selbst prüfen ([docs/examples/source-ci.yml](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/examples/source-ci.yml)). Wie du dein Paket an andere weitergibst, Schritt für Schritt: [Dein Plugin teilen](publish.de.md).
 
 ## Wenn etwas nicht funktioniert
 
@@ -154,6 +154,8 @@ Alles steht in [sources.de.md](sources.de.md); ein Repository kann sich auch jed
 ## Wie es weitergeht
 
 - [plugin-guide.de.md](plugin-guide.de.md) - der ganze Weg auf einer Seite, zum Nachschlagen.
+- [plugin-ai.de.md](plugin-ai.de.md) - ein Plugin von einem KI-Assistenten schreiben lassen: der Auftrag zum Kopieren und die Regeln, die er einhalten muss.
+- [publish.de.md](publish.de.md) - ein Paket über eine Quelle weitergeben und aktuell halten.
 - [plugins.de.md](plugins.de.md) - jeder Schlüssel der `plugin.json`: Einstellungen, Einrichtungsablauf, Dienste, Dateien, Kacheln.
 - [integrations.de.md](integrations.de.md) - Seiten, Erinnerungen, Pläne.
 - [api.de.md](api.de.md) - alle Felder und Wege, Werte zu senden.

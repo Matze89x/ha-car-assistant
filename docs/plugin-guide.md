@@ -2,7 +2,7 @@
 
 🇬🇧 English · [🇩🇪 Deutsch](plugin-guide.de.md)
 
-> **Your first time?** [start-here.md](start-here.md) does the same in steps you can run: `tools/new_plugin.py` makes the folder, `tools/plugin_dev.py` runs it in a real Car Assistant on your computer. This page is the reference.
+> **Your first time?** [start-here.md](start-here.md) does the same in steps you can run: `tools/new_plugin.py` makes the folder, `tools/plugin_dev.py` runs it in a real Car Assistant on your computer. This page is the reference. **With an AI assistant?** [plugin-ai.md](plugin-ai.md) holds the brief to copy and the rules for drives and ignition.
 
 A plugin is a **connection to the outside**: a car, a web service you log in to, a cloud account, a device. This page walks you from nothing to a working plugin in a source. Details: [plugins.md](plugins.md) (the package), [api.md](api.md) (the Plugin API), [icons.md](icons.md), [sources.md](sources.md).
 
@@ -70,6 +70,7 @@ A plugin with a connection file can bring a **set-up guide** (`setup`): three fi
 3. In the app: *Plugins → Add → Update list*, tap your plugin, install. With a service: *Manage → Review and approve*.
 4. Watch it: *Manage → Debug* (this plugin only) and *Logs*: log lines, what the add-on does with the service, and the traffic. Logs are kept 1, 7 or 30 days.
 5. New version: raise `version` in `plugin.json` and the index, add a section `## 1.2.0 - date` to `CHANGELOG.md` ([what the update window shows](sources.md#the-changelog-of-a-package)), rebuild the zip, commit; people press *Check for updates* and read what is new before they update. An update the administrator presses keeps the approval given when installing.
+6. Hand it out to other people - a public source, a private one, a single file: [publish.md](publish.md).
 
 ## 9. Integrations without code: pages, reminders, plans
 An *integration* has no program and no token: it only describes what the app should draw. Pages with typed fields (also the byte-by-byte comparison for codings), reminders after kilometres or refuels, **plans** (a rotation that moves on with every refuel), value tiles for Home and widgets are all described in `plugin.json` - see [integrations.md](integrations.md). A plugin of the same car can read and write the entries of an integration page through the [Plugin API](api.md).
@@ -95,6 +96,6 @@ Every plugin looks the same to the person, whatever car, cloud account, app or H
 4. **Make every route that does something private** (`public: false`): `check`, `download`, button `action` and frame page routes must all lie under a non-public prefix, otherwise the app drops them. A route the car itself must call stays public, but add `token_header` to it (see [plugins.md](plugins.md)): the app then checks the plugin's token before your service sees the request.
 5. **Log what matters**: `POST /api/v1/vehicles/<id>/logs` with a `level` (`warn` / `error` for what the person should look at first - the log page filters on them). Every plugin has its own log; nothing of yours appears in another plugin's and nothing of theirs in yours.
 6. **Check the package**: `python tools/check_plugin.py <folder>` names every key the app would silently ignore (a misspelt key, a button without a valid page / route, a step that does not fit its type). Then install it in a **demo car** (*Just have a look*) or on a dev instance and walk through *Set up*, every button and the log page at 320 px and at desktop width.
-7. **Publish**: build `package.zip` (service plugins), raise `version` and the `sha256` in `index.json`, `python tools/check_source.py <source>`. An *Update* the administrator presses keeps the approval; a changed service description asks again.
+7. **Publish**: build `package.zip` (service plugins), raise `version` and the `sha256` in `index.json`, `python tools/check_source.py <source>`. An *Update* the administrator presses keeps the approval given when installing (nothing updates on its own) - so a new version must not do more than the earlier one said; say what is new in the changelog.
 
 Nothing here touches the car-specific parts: how you talk to the car, the cloud or the device stays entirely your business.
