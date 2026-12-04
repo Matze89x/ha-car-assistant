@@ -104,6 +104,7 @@ def test_the_heading_shows_a_question_mark_that_opens_the_manual_in_a_new_window
 PAGES = [
     ("e/fuel", "fuel", "tanken"),
     ("e/trips", "trips", "fahrten"),
+    ("security", "security", "sicherheit"),
     ("report", "costs", "kostensicht"),
     ("e/fixed", "fixed-costs", "fixkosten"),
     ("e/tires", "tyres", "reifen"),

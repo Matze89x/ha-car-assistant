@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import due_card, icon, message_card, ok_ring, page_head, status_tile with context %}
 {% block content %}
-{{ page_head('security', _('tab.security')) }}
+{{ page_head('security', _('tab.security'), help='security') }}
 {% if view and (view.headline or view.lock) %}
 {% set car %}{% if view.headline %}{% include "_car_top.html" %}{% endif %}{% endset %}
 {# the chips of the tile: what is open (only when there are several - one is named in the headline) and the state of the central locking, ONE row under the words - the tile is a picture and its words, the pair stands in the middle (no list beside it, no empty half) #}

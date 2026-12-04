@@ -32,6 +32,7 @@ TOPICS: dict[str, tuple[str, dict[str, str] | None]] = {
     # behind the title of a page (page_head(..., help=...)): the section of the guide about that page
     "fuel": ("guide", {"en": "fuel", "de": "tanken"}),
     "trips": ("guide", {"en": "trips", "de": "fahrten"}),
+    "security": ("guide", {"en": "security", "de": "sicherheit"}),
     "costs": ("guide", {"en": "costs", "de": "kostensicht"}),
     "fixed-costs": ("guide", {"en": "fixed-costs", "de": "fixkosten"}),
     "tyres": ("guide", {"en": "tyres", "de": "reifen"}),
@@ -48,7 +49,7 @@ TOPICS: dict[str, tuple[str, dict[str, str] | None]] = {
     "odometer": ("guide", {"en": "odometer", "de": "kilometerstand"}),
     "workshop": ("guide", {"en": "workshop", "de": "werkstatt"}),
     "appointments": ("guide", {"en": "appointments", "de": "termine"}),
-    "fuel-import": ("guide", {"en": "quick-entry-the-odometer-and-fill-ups", "de": "schnell-eintragen-kilometerstand-und-tanken"}),
+    "fuel-import": ("guide", {"en": "bring-in-fill-ups-from-another-app", "de": "tankungen-aus-einer-anderen-app-holen"}),
     "additive-plan": ("guide", {"en": "additive-plan", "de": "additiv-plan"}),
     # the account and the sign-in (Settings -> User)
     "account": ("guide", {"en": "sign-in-passkeys-and-passcode", "de": "anmeldung-passkeys-und-passcode"}),
