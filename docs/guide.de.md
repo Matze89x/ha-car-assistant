@@ -738,6 +738,17 @@ Darunter **hat jedes Auto einen Reiter** (das Auto, mit dem du gerade arbeitest,
 
 Die Meldungen sind: *Wartung fällig*, *Termine*, *Erinnerungen von Integrationen*, *Tankplan*, *Meldungen des Autos*, *Türen oder Fenster offen*, *Tank wird knapp* (bei einem Elektroauto *Batterie wird knapp*), *Reifendruck zu niedrig*, *Eine Fahrt ist zu Ende* und *Ein Tanken oder Laden wurde erkannt*.
 
+### Wann du Bescheid bekommst
+**Termine und Wartung** folgen dem Kalender, darum kommen sie **einmal am Tag zu einer Uhrzeit, die du wählst**: *Uhrzeit* unter den Meldungen (6:00 bis 22:00 Uhr, in der Zeitzone des Systems; vorgegeben ist 8:00 Uhr). Was gerade passiert, wird nicht zurückgehalten: Eine Fahrt, die endet, ein erkanntes Tanken oder Laden und ein knapper Tank oder Akku kommen sofort; alles andere, was die App von selbst bemerkt (Warnungen des Autos, offene Türen, Reifendruck), kommt zur nächsten vollen Stunde. Vor der gewählten Uhrzeit werden Termine und Wartung nicht gemeldet.
+
+Jeder Termin und jede Wartung wird **in Stufen gemeldet, jede Stufe einmal**:
+
+1. **Vor der Fälligkeit** – die erste Meldung kommt, wenn es so nah ist, wie du gewählt hast: *1 Tag*, *3 Tage*, *1 Woche*, *2 Wochen* oder *30 Tage vorher* (vorgegeben sind 30 Tage). Jede Person wählt das für jedes Auto selbst, unter den Meldungen dieses Autos (und für später hinzugefügte Autos unter *Weitere Autos*). Eine Wartung in Kilometern rechnet die App wie die Kachel Werkstatt mit dem Tempo des Autos in Tage um.
+2. **Am Tag selbst** – eine Meldung an dem Tag, an dem es fällig ist.
+3. **Eine Woche überfällig** – noch eine Meldung, wenn es sieben Tage überfällig ist. Danach nichts mehr: Ein Termin, der monatelang offen bleibt, erinnert nicht alle paar Tage. Er bleibt auf Home und in der Liste *Alles Fällige*, bis du ihn als erledigt markierst.
+
+Was zum ersten Mal schon überfällig auftaucht, wird einmal gemeldet, nicht dreimal. Ein **wiederkehrender Termin** hat diese Stufen für jedes Datum der Reihe, mit einer Ausnahme: Ist sein nächstes Datum nie weiter weg als die gewählte Zeit (die Autowäsche jeden Samstag bei *30 Tage vorher*), entfällt die frühe Meldung – sie würde nur sagen, was die letzte gesagt hat – und er wird am Tag selbst gemeldet.
+
 ### Nur, was ein Auto liefern kann
 Ein Auto bietet nur die Meldungen an, die seine Daten liefern können: keine Reifendruck-Meldung, bevor ein Plugin oder eine Entität Reifendrücke meldet, keine Meldung für offene Türen ohne Türdaten und so weiter. Weitere erscheinen, sobald die Daten ankommen; was schon eingeschaltet ist, bleibt sichtbar.
 

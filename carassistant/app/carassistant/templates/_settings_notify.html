@@ -1,6 +1,7 @@
 {% from "_macros.html" import icon, sub_h, form_bar, switch_row, help_link with context %}
 {% set EV = {'maint_due': _('notify.ev_maint_due'), 'appointment': _('notify.ev_appointment'), 'reminder': _('notify.ev_reminder'), 'plan': _('notify.ev_plan'), 'car_message': _('notify.ev_car_message'), 'open_closure': _('notify.ev_open_closure'), 'low_energy': _('notify.ev_low_energy'), 'low_energy2': _('notify.ev_low_energy2'), 'tyre_pressure': _('notify.ev_tyre_pressure'), 'trip_end': _('notify.ev_trip_end'), 'refuel': _('notify.ev_refuel')} %}
 {% set GEN = {'addon_update': _('notify.ev_addon_update')} %}
+{% set LEAD = {1: _('notify.lead_1'), 3: _('notify.lead_3'), 7: _('notify.lead_7'), 14: _('notify.lead_14'), 30: _('notify.lead_30')} %}
 {# The threshold of the low tank / battery message: right under its switch, shown while the switch is on. Empty = the yellow level of the car. #}
 {% macro thr_block(id, mode, pct, km, pct_ph, km_ph) %}
 <div class="nm-thr">
@@ -28,6 +29,14 @@
   <span class="nm-thr-l">{{ _('notify.thr_title') }}{{ help_link('notify-plan') }}</span>
   <label class="nm-thr-km">{{ _('notify.thr_km') }} ({{ units.dist_unit }})<input name="pk_{{ id }}" inputmode="numeric" maxlength="4" placeholder="{{ km_ph }}" value="{{ km if km is not none else '' }}"></label>
   <p class="hint">{{ icon('info', 14) }} {{ _('notify.plan_thr_hint') }}</p>
+</div>
+{% endmacro %}
+{# The first message about a date or a job of the plan: how many days before it is due (per person and car; the usual is 30). Shown while the switch of the dates or of the jobs is on. #}
+{% macro lead_block(id, lead, leads) %}
+<div class="nm-thr nm-lead">
+  <span class="nm-thr-l">{{ _('notify.lead_title') }}{{ help_link('notify-when') }}</span>
+  <label class="nm-lead-pick">{{ _('notify.lead_label') }}<select name="lead_{{ id }}">{% for d in leads %}<option value="{{ d }}" {{ 'selected' if d == lead }}>{{ LEAD[d] }}</option>{% endfor %}</select></label>
+  <p class="hint">{{ icon('info', 14) }} {{ _('notify.lead_hint') }}</p>
 </div>
 {% endmacro %}
 <section class="card" id="notifications">
@@ -76,14 +85,21 @@
         {% set shown = notify_events|select('in', c.offered|list)|list %}  {# ONLY what this car can tell: judged by what its plugins and entities delivered. A message that was switched on for a car that never delivers it (the start value of a new car) is not shown - it never fires; it appears as soon as a plugin or an entity delivers it #}
         {% if shown|length < notify_events|length %}<p class="hint nm-later">{{ icon('info', 14) }} {{ _('notify.more_later') }}</p>{% endif %}
         {% for key in shown %}{% set label = _('notify.ev_low_battery' if (c.first_electric if key == 'low_energy' else c.second_electric) else 'notify.ev_low_tank') if (c.two and key in ('low_energy', 'low_energy2')) else EV[key] %}{{ switch_row('ev_' ~ c.id, label, key in c.events, key) }}{% if key == 'low_energy' %}{{ thr_block(c.id, c.mode, c.energy_pct, c.energy_km, c.pct_ph, c.km_ph) }}{% elif key == 'low_energy2' %}{{ thr2_block(c.id, c.energy2_pct, c.pct2_ph) }}{% elif key == 'plan' %}{{ plan_thr_block(c.id, c.plan_km, c.plan_km_ph) }}{% endif %}{% endfor %}
+        {{ lead_block(c.id, c.lead, notify_matrix.leads) }}
       </div>
       {% endfor %}
       <div class="nm-panel" id="nm-pnew" data-panel="pnew" role="tabpanel" aria-labelledby="nm-t-pnew" {{ 'hidden' if nm_on != 'pnew' }}>
         <p class="hint nm-new-hint">{{ icon('info', 14) }} {{ _('notify.col_new_hint') }}</p>
         {% for key in notify_events %}{{ switch_row('ev_new', EV[key], key in notify_matrix.default, key) }}{% if key == 'low_energy' %}{{ thr_block('new', notify_matrix.energy_mode, notify_matrix.energy_pct, notify_matrix.energy_km, notify_matrix.pct_ph, '') }}{% elif key == 'plan' %}{{ plan_thr_block('new', notify_matrix.plan_km, '') }}{% endif %}{% endfor %}
+        {{ lead_block('new', notify_matrix.lead, notify_matrix.leads) }}
       </div>
     </div>
     {% if not notify_matrix.cars %}<p class="muted">{{ _('notify.no_cars') }}</p>{% endif %}
+  </div>
+  <div class="sub-card" id="notify-when">
+    {{ sub_h('clock', _('notify.when_title'), help='notify-when') }}
+    <p class="hint nm-when-hint">{{ icon('info', 14) }} {{ _('notify.hour_hint') }}</p>
+    <label class="nm-hour">{{ _('notify.hour_label') }}<select name="at_hour">{% for h in notify_matrix.hours %}<option value="{{ h }}" {{ 'selected' if h == notify_matrix.hour }}>{{ ftime('%02d:00' % h) }}</option>{% endfor %}</select></label>
   </div>
   <div class="sub-card" id="notify-general">
     {{ sub_h('bell-outline', _('notify.general_title')) }}

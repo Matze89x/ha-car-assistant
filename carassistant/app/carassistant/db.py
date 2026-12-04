@@ -132,6 +132,9 @@ MIGRATIONS: list[str] = [
         encoding="utf-8"
     ),  # which plugin (and version) delivered the points of a drive: vehicle_track.src, trips.via
     (SCHEMA_DIR / "migrations_81.sql").read_text(encoding="utf-8"),  # repeating appointments (appointments.repeat_*, series_id)
+    (SCHEMA_DIR / "migrations_82.sql").read_text(
+        encoding="utf-8"
+    ),  # when a person is told about a date or a job: the lead time and the hour
 ]
 
 

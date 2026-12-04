@@ -72,6 +72,7 @@ TOPICS: dict[str, tuple[str, dict[str, str] | None]] = {
     # what a message tells and when
     "notify-level": ("guide", {"en": "low-tank-or-battery", "de": "tank-oder-batterie-wird-knapp"}),
     "notify-plan": ("guide", {"en": "refuel-plan", "de": "tankplan"}),
+    "notify-when": ("guide", {"en": "when-you-are-told", "de": "wann-du-bescheid-bekommst"}),
     # pages of a car that had no (?) yet
     "invoices": ("guide", {"en": "invoices", "de": "rechnungen"}),
     "manual": ("guide", {"en": "manual", "de": "handbuch"}),

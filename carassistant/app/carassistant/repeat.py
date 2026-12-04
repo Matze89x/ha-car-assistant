@@ -21,6 +21,13 @@ UNITS = ("day", "week", "month", "year")
 MAX_EVERY = 99  # "every 99 weeks" is already a rule nobody needs; above it a typo is more likely than a wish
 STEPS = 20000  # what one search may count (a daily rule that is a century behind is 36500); the end of the calendar stops it anyway
 _STEP_DAYS = {"day": 1, "week": 7}
+_PERIOD_DAYS = {"day": 1, "week": 7, "month": 30, "year": 365}
+
+
+def period_days(unit: str, every: int) -> int | None:
+    """About how many days lie between two dates of a rule (a month counts 30 days, a year 365); ``None`` for a rule that is none. For what only needs to know
+    whether the next date is near - the reminders: a message long before a date that comes every week would only say what the last one said."""
+    return _PERIOD_DAYS[unit] * every if unit in _PERIOD_DAYS and every >= 1 else None
 
 
 def _last_day(year: int, month: int) -> int:

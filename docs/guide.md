@@ -738,6 +738,17 @@ Below, **every car has a tab** (the car you are working with is open first; with
 
 The messages are: *Maintenance due*, *Appointments*, *Reminders of integrations*, *Refuel plan*, *Messages from the car*, *Doors or windows open*, *Tank is getting low* (*Battery is getting low* for an electric car), *Tyre pressure too low*, *A trip has ended* and *A refuel or a charging session was noticed*.
 
+### When you are told
+**Appointments and maintenance** follow the calendar, so they are told **once a day at an hour you choose**: *Time of day* under the messages (6:00 to 22:00, in the time zone of the system; it starts with 8:00). Nothing that happens right now is held back: a trip that ends, a fill-up or a charge that was noticed and a low tank or battery come at once; everything else the app notices by itself (warnings of the car, open doors, tyre pressure) comes at the next full hour. Before the hour you chose, appointments and maintenance are not told.
+
+Every appointment and every maintenance job is told **in stages, each stage once**:
+
+1. **Before it is due** - the first message comes when it is as near as you chose: *1 day*, *3 days*, *1 week*, *2 weeks* or *30 days before* (it starts with 30 days). Every person chooses it for each car on their own, under the messages of that car (and for the cars added later under *More cars*). Maintenance in kilometres is counted in days at the pace of the car, as the Workshop tile does.
+2. **On the day** - one message on the day it is due.
+3. **A week late** - one more message when it is seven days late. Then nothing more: a date that stays open for months does not remind you every few days. It stays on Home and in the list *Everything due* until you mark it as done.
+
+A thing that is seen for the first time already late is told once, not three times. A **repeating appointment** has these stages for every date of the series, with one exception: when its next date is never further away than the time you chose (a car wash every Saturday with *30 days before*), the early message is left out - it would only say what the last one said - and it is told on the day.
+
 ### Only what a car can tell
 A car offers only the messages its data can deliver: no tyre message before a plugin or an entity reports tyre pressures, no open-door message without door data, and so on. More appear as soon as the data arrives; what is switched on stays visible.
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from datetime import datetime
 
 from . import appupdate, config, connector, db, events, habridge, notify, regional, simulator
 from .mqtt_ha import publisher
@@ -12,7 +13,7 @@ from .mqtt_ha import publisher
 log = logging.getLogger(__name__)
 
 PUBLISH_SECONDS = 3600
-NOTIFY_SECONDS = 6 * 3600
+NOTIFY_SECONDS = 3600  # the regular check of the reminders: at the turn of every hour of the clock (the hour a person chose for the dates and jobs comes on the dot)
 MAINTENANCE_SECONDS = 24 * 3600
 
 
@@ -74,9 +75,12 @@ def run_once(state: dict[str, float], now: float) -> None:
             except Exception:
                 log.exception("Low tank / battery notification failed")
         if now - state["notify"] >= NOTIFY_SECONDS:
-            state["notify"] = now
+            clock = datetime.now()  # (the process follows the zone of the system, see regional.apply)
+            state["notify"] = now - (
+                clock.minute * 60 + clock.second
+            )  # the next check at the turn of the next hour, not an hour after this one
             try:
-                notify.check_all(conn)
+                notify.check_all(conn, scheduled=True)  # the dates and jobs of the day wait for the hour each person chose
             except Exception:
                 log.exception("Reminder check failed")
 

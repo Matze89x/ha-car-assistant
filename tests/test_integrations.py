@@ -20,7 +20,7 @@ def test_mqtt_values_and_payloads(conn, vehicle, monkeypatch):
     assert mqtt_ha.discovery_topic(vehicle, sensor).startswith("homeassistant/sensor/carassistant_")
 
 
-def test_notify_sends_once_per_repeat_window(conn, vehicle, monkeypatch):
+def test_a_date_that_is_long_overdue_is_told_once_and_never_again(conn, vehicle, monkeypatch):
     from carassistant import accounts, ha
 
     uid = accounts.create_user(conn, "owner", "correct horse battery staple", admin=True)
@@ -35,7 +35,10 @@ def test_notify_sends_once_per_repeat_window(conn, vehicle, monkeypatch):
     assert notify.check_all(conn, now) == 1
     assert calls[0][:2] == ("notify", "mobile_app_x") and "HU" in calls[0][2]["message"]
     assert notify.check_all(conn, now + timedelta(days=1)) == 0
-    assert notify.check_all(conn, now + timedelta(days=4)) == 1
+    assert (
+        notify.check_all(conn, now + timedelta(days=4)) == 0
+    )  # it used to come again every three days, for ever: now each stage is told once
+    assert notify.check_all(conn, now + timedelta(days=400)) == 0
 
 
 def test_a_notification_opens_the_page_of_its_topic_in_that_car(conn, vehicle, monkeypatch):

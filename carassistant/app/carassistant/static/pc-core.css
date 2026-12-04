@@ -1631,6 +1631,8 @@ label.button.pk-btn { position: relative; }
 .nm-panel:has(.sw-row input[value="low_energy"]:not(:checked)) .nm-thr:not(.nm-thr-plan, .nm-thr-second) { display: none; }
 .nm-panel:has(.sw-row input[value="low_energy2"]:not(:checked)) .nm-thr-second { display: none; }  /* the level of the message about the second energy: shown while ITS switch is on */
 .nm-panel:has(.sw-row input[value="plan"]:not(:checked)) .nm-thr-plan { display: none; }  /* the range of the refuel plan: shown while its switch is on */
+.nm-thr label.nm-lead-pick, .nm-hour { display: grid; gap: 6px; min-width: 0; }  /* the first message of a date or a job, the hour of the day: ONE select with its words above */
+.nm-panel:not(:has(.sw-row input[value="appointment"]:checked, .sw-row input[value="maint_due"]:checked)) .nm-lead { display: none; }  /* shown while the switch of the dates or of the jobs is on */
 /* status lines of a plugin (a `value` setting, the tab General): the name on the left, the value on the right; the help is folded behind the line (a tap opens it, the chevron says so).
    A run of lines is ONE list (.av-list): one column with the lines between the rows on a phone, two columns from a tablet on - there the rows stand beside each other and are
    spaced by a gap (a line under each would not run through the window). */
@@ -3402,6 +3404,7 @@ html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head
 .nm-tabs { margin: 0 0 2px; }  /* one tab per car (it scrolls sideways when there are many, the edge with more behind it fades: app.js) */
 .nm-tabs a > span { max-width: 16em; overflow: hidden; text-overflow: ellipsis; }  /* a long car name does not push the other tabs away */
 .sub-card :is(.nm-later, .nm-new-hint, .nm-gen-hint) { margin: 0 0 6px; }  /* the first line of EVERY panel starts at the same height under the tab bar: the car panels had the 6 px of a hint above it, the last tab none - the content jumped 4 px up when paging through the tabs */
+.sub-card .nm-when-hint { margin: 0 0 12px; }  /* the explanation of the window Time of day stands above its select, with the air a text above a field has */
 .push-box [hidden] { display: none !important; }  /* the buttons carry their own display: without this the script's hidden did nothing and a switch that cannot work stayed on the page */
 .nm-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .nm-actions form { margin: 0; }

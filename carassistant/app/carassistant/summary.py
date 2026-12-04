@@ -369,6 +369,12 @@ class Attention:
     km_left: int | None = None
     item_id: int | None = None
     appt_kind: str | None = None  # of an appointment: what it is (inspection, insurance ...)
+    due_date: str | None = (
+        None  # the day it is due (ISO text) and the odometer reading it is due at: they name THIS occasion - a date that was moved or a job that was done
+    )
+    due_km: int | None = (
+        None  # again is another one, and the reminders remember what they told by it (the number of a row can be used again after it was deleted)
+    )
 
 
 def attention_items(conn: sqlite3.Connection, vehicle_id: int, ref: date | None = None) -> list[Attention]:
@@ -380,13 +386,16 @@ def attention_items(conn: sqlite3.Connection, vehicle_id: int, ref: date | None 
         for row in conn.execute("SELECT * FROM appointments WHERE vehicle_id = ? AND done = 0", (vehicle_id,)):
             info = appointment_due(row, ref)
             if info.status in ("soon", "overdue"):
-                items.append(Attention("appointment", info.status, row["title"], info.days_left, None, row["id"], row["kind"]))
+                items.append(
+                    Attention("appointment", info.status, row["title"], info.days_left, None, row["id"], row["kind"], row["due_date"])
+                )
     if "tasks" not in off:
         index = service_index(conn, vehicle_id)
         for row in conn.execute("SELECT * FROM tasks WHERE vehicle_id = ? AND muted = 0", (vehicle_id,)):
             info = task_due(conn, vehicle_id, row, odo, ref, index)
             if info.status in ("soon", "overdue"):
-                items.append(Attention("task", info.status, row["title"], info.days_left, info.km_left, row["id"]))
+                due = info.due_date.isoformat() if info.due_date else None
+                items.append(Attention("task", info.status, row["title"], info.days_left, info.km_left, row["id"], None, due, info.due_km))
     items.sort(key=lambda a: (a.severity != "overdue", a.days_left if a.days_left is not None else 10**6))
     return items
 

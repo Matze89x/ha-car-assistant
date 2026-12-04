@@ -1,6 +1,11 @@
 """Reminders for every person who asked for them: through a Home Assistant ``notify.*`` service (no port set) or as web push (a port is set).
-Each item is announced at most every REPEAT_DAYS days. The low tank / battery message is different: it is told ONCE when the level falls to the
-person's threshold - right when the new reading arrives - and again only after the level was back above it by a margin (see ``energy_decision``)."""
+
+What follows the calendar - the dates (appointments) and the jobs of the plan (maintenance) - is told in STAGES, each of them once for that date or job (the
+stage is part of the key): the first message ``lead_days`` before it is due (the person's choice, per car), one on the day itself, and one more when it is
+``LATE_DAYS`` late - then never again, however long it stays open (see ``due_stage``). The person's hour of the day (``at_hour``) holds these back until it has
+come (the worker's regular check says ``scheduled``). Everything else is announced at most every REPEAT_DAYS days. The low tank / battery message is different:
+it is told ONCE when the level falls to the person's threshold - right when the new reading arrives - and again only after the level was back above it by a
+margin (see ``energy_decision``)."""
 
 from __future__ import annotations
 
@@ -12,10 +17,19 @@ import threading
 import time
 from datetime import UTC, datetime, timedelta
 
-from . import config, energy, events, ha, i18n, push, status, summary, units
+from . import config, energy, events, ha, i18n, push, repeat, status, summary, units
 
 log = logging.getLogger(__name__)
 REPEAT_DAYS = 3
+
+LEAD_CHOICES = (1, 3, 7, 14, 30)  # days before a date or a job is due: what a person can choose for the first message
+LEAD_DEFAULT = summary.SOON_DAYS  # no choice = 30 days, what has always counted as "coming"
+LATE_DAYS = 7  # a date or a job that is this many days late is told ONE more time - then never again
+HOURS = tuple(range(6, 23))  # the hours of the day (6:00 ... 22:00) a person can choose for the dates and jobs of the day
+HOUR_DEFAULT = 8
+DATE_EVENTS = frozenset(
+    {"appointment", "maint_due"}
+)  # the messages that follow the calendar and so wait for the person's hour; the rest tells what happens now
 
 
 def describe(item: summary.Attention, lang: str) -> str:
@@ -154,7 +168,9 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
     """What the person gets, for the settings page: the choice for ``default`` (new cars), every car of the installation with its events and its
     low tank / battery threshold, and the general events. Cars come and go by themselves: a new car starts with the choice for new cars, a removed
     one disappears. Distances are given in the units of the system."""
-    row = conn.execute("SELECT events, general, energy_pct, energy_km, plan_km FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
+    row = conn.execute(
+        "SELECT events, general, energy_pct, energy_km, plan_km, lead_days, at_hour FROM user_notify WHERE user_id = ?", (user_id,)
+    ).fetchone()
     default = set(_events_of(row["events"])) if row else set()
 
     def shown(km):
@@ -164,7 +180,7 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
     cars = []
     for v in conn.execute("SELECT * FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall():
         own = conn.execute(
-            "SELECT events, energy_pct, energy_km, plan_km, energy2_pct FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?",
+            "SELECT events, energy_pct, energy_km, plan_km, energy2_pct, lead_days FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?",
             (user_id, v["id"]),
         ).fetchone()
         base = own if own else row
@@ -184,6 +200,8 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
                 "plan_km_ph": shown(_plan_range(conn, v["id"]))
                 if "plan" in offered
                 else "",  # what an empty field means: the range the plan shows under
+                "lead": _lead_of(base["lead_days"] if base else None)
+                or LEAD_DEFAULT,  # days before a date or a job is due: the first message
             }
         )
     return {
@@ -195,6 +213,10 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
         "energy_km": default_choice["energy_km"],
         "pct_ph": energy.DEFAULT_WARN_PCT,
         "plan_km": shown(row["plan_km"]) if row and row["plan_km"] is not None else None,
+        "lead": _lead_of(row["lead_days"] if row else None) or LEAD_DEFAULT,  # ... for the cars added later
+        "leads": LEAD_CHOICES,
+        "hour": at_hour(conn, user_id),  # the hour of the day the dates and jobs are told (one for the person)
+        "hours": HOURS,
     }
 
 
@@ -216,6 +238,71 @@ def plan_threshold(conn: sqlite3.Connection, user_id: int, vehicle) -> int | Non
     if row is None:  # a car that came later: the choice for new cars
         row = conn.execute("SELECT plan_km FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
     return row["plan_km"] if row and row["plan_km"] is not None else None
+
+
+def _lead_of(raw) -> int | None:
+    """A lead time of the form or of the database: one of ``LEAD_CHOICES``; anything else is no choice (None = the usual)."""
+    try:
+        value = int(str(raw).strip())
+    except ValueError:
+        return None
+    return value if value in LEAD_CHOICES else None
+
+
+def _hour_of(raw) -> int | None:
+    """An hour of the day of the form or of the database: one of ``HOURS``; anything else is no choice (None = the usual)."""
+    try:
+        value = int(str(raw).strip())
+    except ValueError:
+        return None
+    return value if value in HOURS else None
+
+
+def lead_days(conn: sqlite3.Connection, user_id: int | None, vehicle_id: int) -> int:
+    """How many days before a date or a job is due one person wants the first message for this car: their own choice, else the choice for new cars, else the
+    usual 30. The sensor of Home Assistant (no person) has the usual."""
+    if user_id is None:
+        return LEAD_DEFAULT
+    row = conn.execute("SELECT lead_days FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?", (user_id, vehicle_id)).fetchone()
+    if row is None:  # a car that came later: the choice for new cars
+        row = conn.execute("SELECT lead_days FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
+    return _lead_of(row["lead_days"] if row else None) or LEAD_DEFAULT
+
+
+def at_hour(conn: sqlite3.Connection, user_id: int) -> int:
+    """The hour of the day (in the zone of the system) from which one person is told the dates and jobs of the day."""
+    row = conn.execute("SELECT at_hour FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
+    chosen = _hour_of(row["at_hour"] if row else None)
+    return HOUR_DEFAULT if chosen is None else chosen
+
+
+def due_stage(days: float | None, lead: int) -> str:
+    """Where a date or a job stands: ``"soon"`` (the lead time has begun), ``"day"`` (due today, or late for less than ``LATE_DAYS``), ``"overdue"`` (late for
+    ``LATE_DAYS`` or more) - ``""`` = not yet. ``days`` are the days until it is due (negative = late). A stage is told once for each OCCASION (a date and the
+    reading of a job; see ``_lines_for``): what is long overdue is told one more time and then left alone. Only the stage it is in now counts, so a thing that
+    is first seen late is told once, not three times."""
+    if days is None:
+        return ""
+    if days <= -LATE_DAYS:
+        return "overdue"
+    if days <= 0:
+        return "day"
+    return "soon" if days <= lead else ""
+
+
+def _days_until(item: summary.Attention, pace: float | None) -> float | None:
+    """The days until a date or a job is due - for a job in kilometres the days those kilometres take at the pace of the car, as the tile Workshop counts them
+    (negative = late)."""
+    reach = summary.days_to_limit(item.days_left, item.km_left, pace)
+    return reach[0] if reach else None
+
+
+def _comes_again_within(conn: sqlite3.Connection, appointment_id: int | None, days: int) -> bool:
+    """A repeating date whose next one is never further away than ``days``: a message that early would only say what the last one said (a car wash every
+    Saturday is told on the day, not a week ahead)."""
+    row = conn.execute("SELECT repeat_unit, repeat_every FROM appointments WHERE id = ?", (appointment_id,)).fetchone()
+    period = repeat.period_days(row["repeat_unit"], row["repeat_every"] or 1) if row and row["repeat_unit"] else None
+    return period is not None and period <= days
 
 
 def _second_choice(vehicle, own) -> dict:
@@ -274,7 +361,8 @@ def _plan_form(form, key: str) -> int | None:
 
 def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
     """The whole matrix from one form: ``ev_new`` (the choice for new cars), ``ev_<car id>`` per car, ``gen`` (general events), and the low tank /
-    battery threshold per car (``em_`` / ``ep_`` / ``ek_<car id>``, ``new`` for new cars; see ``_energy_form``) - only when the form carries them."""
+    battery threshold per car (``em_`` / ``ep_`` / ``ek_<car id>``, ``new`` for new cars; see ``_energy_form``), the days before a date or a job is due
+    (``lead_<car id>``, ``lead_new``) and the hour of the day it is told (``at_hour``) - only when the form carries them."""
     conn.execute("INSERT OR IGNORE INTO user_notify(user_id, service, events) VALUES(?, '', '[]')", (user_id,))
     default = [e for e in EVENTS if e in form.getlist("ev_new")]
     general = [e for e in GENERAL if e in form.getlist("gen")]
@@ -283,6 +371,10 @@ def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
         conn.execute("UPDATE user_notify SET energy_pct = ?, energy_km = ? WHERE user_id = ?", (*_energy_form(form, "new"), user_id))
     if "pk_new" in form:
         conn.execute("UPDATE user_notify SET plan_km = ? WHERE user_id = ?", (_plan_form(form, "new"), user_id))
+    if "lead_new" in form:  # days before a date or a job is due, for the cars added later (anything but one of the choices = the usual)
+        conn.execute("UPDATE user_notify SET lead_days = ? WHERE user_id = ?", (_lead_of(form.get("lead_new")), user_id))
+    if "at_hour" in form:  # the hour of the day the dates and jobs are told (one for the person)
+        conn.execute("UPDATE user_notify SET at_hour = ? WHERE user_id = ?", (_hour_of(form.get("at_hour")), user_id))
     for v in conn.execute("SELECT id FROM vehicles WHERE archived = 0").fetchall():
         chosen = [e for e in EVENTS if e in form.getlist(f"ev_{v['id']}")]
         conn.execute(
@@ -299,6 +391,11 @@ def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
             conn.execute(
                 "UPDATE user_notify_vehicle SET plan_km = ? WHERE user_id = ? AND vehicle_id = ?",
                 (_plan_form(form, str(v["id"])), user_id, v["id"]),
+            )
+        if f"lead_{v['id']}" in form:  # days before a date or a job is due: the first message of this car
+            conn.execute(
+                "UPDATE user_notify_vehicle SET lead_days = ? WHERE user_id = ? AND vehicle_id = ?",
+                (_lead_of(form.get(f"lead_{v['id']}")), user_id, v["id"]),
             )
         if f"e2p_{v['id']}" in form:  # the level of the message about the second energy: empty = the car's yellow level, 0 = not used
             conn.execute(
@@ -358,16 +455,27 @@ def _lines_for(
     conn: sqlite3.Connection, vehicle, events: set[str], now: datetime, user_key: str, t, user_id: int | None = None
 ) -> tuple[list[str], list[str], set[str]]:
     """The lines one user gets for one vehicle (only what they asked for and was not told in the last days), the keys to remember
-    and the pages the lines are about. ``user_id`` is the person (their own range for a refuel plan); the sensor of Home Assistant has none."""
+    and the pages the lines are about. ``user_id`` is the person (their own range for a refuel plan and their own lead time for dates and jobs); the sensor of
+    Home Assistant has none. A date or a job is told in stages, each once (``due_stage``)."""
     from . import reminders
 
     lines, keys, pages = [], [], set()
     lang = config.language()
     vid = vehicle["id"]
-    for item in summary.attention_items(conn, vid):
+    due = summary.attention_items(conn, vid)
+    lead = lead_days(conn, user_id, vid)
+    pace = summary.job_pace(conn, vid, summary.current_odometer(conn, vid)) if any(i.km_left is not None for i in due) else None
+    for item in due:
         event = "appointment" if item.kind == "appointment" else "maint_due"
-        key = f"{user_key}:{item.kind}:{vid}:{item.item_id}:{item.severity}"
-        if event in events and not _recently_sent(conn, key, now):
+        if event not in events:
+            continue
+        days = _days_until(item, pace)
+        stage = due_stage(days, lead) if days is not None else ("day" if item.severity == "overdue" else "soon")
+        if not stage or (stage == "soon" and item.kind == "appointment" and _comes_again_within(conn, item.item_id, lead)):
+            continue
+        occasion = f"{item.due_date or ''}/{'' if item.due_km is None else item.due_km}"  # THIS due date and reading: a date that was moved, a job that was done again is a new occasion (its stages are told again), and the number of a deleted row may come back
+        key = f"{user_key}:{item.kind}:{vid}:{item.item_id}:{occasion}:{stage}"
+        if not _recently_sent(conn, key, now, ONCE_DAYS):
             keys.append(key)
             lines.append(describe(item, lang))
             pages.add(PAGE_OF[event])
@@ -760,25 +868,33 @@ def _addon_updates(conn: sqlite3.Connection) -> list[tuple[str, str, str]]:
     return out
 
 
-def check_users(conn: sqlite3.Connection, now: datetime | None = None, only: set[str] | None = None) -> int:
-    """Everyone who set up a way to be told gets what they chose in the matrix (per car) and the general events. Returns the number sent."""
+def check_users(conn: sqlite3.Connection, now: datetime | None = None, only: set[str] | None = None, scheduled: bool = False) -> int:
+    """Everyone who set up a way to be told gets what they chose in the matrix (per car) and the general events. Returns the number sent. ``scheduled``: the
+    regular check of the worker - the dates and jobs of the day wait until the hour the person chose (``at_hour``) has come in the zone of the system; without
+    it (a test, a person pressing a button) everything that is due is told."""
     with _run_lock:
-        return _check_users(conn, now, only)
+        return _check_users(conn, now, only, scheduled)
 
 
-def _check_users(conn: sqlite3.Connection, now: datetime | None, only: set[str] | None) -> int:
+def _check_users(conn: sqlite3.Connection, now: datetime | None, only: set[str] | None, scheduled: bool = False) -> int:
     now = now or datetime.now(UTC)
     t = i18n.translator(config.language())
     sent = 0
     by_push = push_mode()
     updates = _addon_updates(conn) if only is None else []
-    for row in conn.execute("SELECT user_id, service, events, general FROM user_notify").fetchall():
+    hour = now.astimezone().hour  # the hour of the day in the zone of the system (the worker follows it, see regional.apply)
+    for row in conn.execute("SELECT user_id, service, events, general, at_hour FROM user_notify").fetchall():
         if (not by_push and not row["service"]) or (by_push and not push.devices(conn, row["user_id"])):
             continue
+        waits = scheduled and hour < (
+            _hour_of(row["at_hour"]) or HOUR_DEFAULT
+        )  # the hour of this person has not come: the dates and jobs of the day wait
         for vehicle in conn.execute("SELECT * FROM vehicles WHERE archived = 0").fetchall():
             wanted = set(prefs(conn, row["user_id"], vehicle["id"])["events"])
             if only is not None:
                 wanted &= only
+            if waits:
+                wanted -= DATE_EVENTS
             if not wanted:
                 continue
             lines, keys, pages = _lines_for(conn, vehicle, wanted, now, f"u{row['user_id']}", t, row["user_id"])
@@ -816,21 +932,23 @@ def _check_users(conn: sqlite3.Connection, now: datetime | None, only: set[str] 
                 if ok:
                     sent += 1
                     _remember(conn, [k for k, _n, _v in fresh], now)
-    sent += _feed_home_assistant(conn, now, t, only)
+    sent += _feed_home_assistant(conn, now, t, only, scheduled)
     if only is None:
         sent += _check_energy(conn, None, now)  # the safety net: a reading that arrived while the app was off; told once, never repeated
     return sent
 
 
-def _feed_home_assistant(conn: sqlite3.Connection, now: datetime, t, only: set[str] | None) -> int:
+def _feed_home_assistant(conn: sqlite3.Connection, now: datetime, t, only: set[str] | None, scheduled: bool = False) -> int:
     """Home Assistant is one more recipient that needs no person to sign up: whatever the app announces for a car - every kind of message - is put
     on the car's sensor *Last notification* (MQTT), so an automation there can pass it on. Nothing is remembered while MQTT is not connected: the
-    messages wait and are put on the sensor at the next check."""
+    messages wait and are put on the sensor at the next check. The dates and jobs of the day follow the usual hour (``HOUR_DEFAULT``) like a person's."""
     from . import mqtt_ha
 
     if not config.ha_notice_sensor_enabled() or not config.mqtt_discovery_enabled() or not mqtt_ha.publisher.connected:
         return 0
     wanted = set(EVENTS) if only is None else set(EVENTS) & only
+    if scheduled and now.astimezone().hour < HOUR_DEFAULT:
+        wanted -= DATE_EVENTS
     sent = 0
     for vehicle in conn.execute("SELECT * FROM vehicles WHERE archived = 0").fetchall():
         lines, keys, _pages = _lines_for(conn, vehicle, wanted, now, "ha", t)
@@ -851,6 +969,6 @@ def _remember(conn: sqlite3.Connection, keys: list[str], now: datetime) -> None:
         )
 
 
-def check_all(conn: sqlite3.Connection, now: datetime | None = None) -> int:
-    """Send what is due to everybody who asked for it. Returns the number sent."""
-    return check_users(conn, now)
+def check_all(conn: sqlite3.Connection, now: datetime | None = None, scheduled: bool = False) -> int:
+    """Send what is due to everybody who asked for it. Returns the number sent. ``scheduled``: see :func:`check_users` (the regular check of the worker)."""
+    return check_users(conn, now, scheduled=scheduled)
