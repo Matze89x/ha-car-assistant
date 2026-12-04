@@ -57,6 +57,10 @@ def test_every_topic_the_templates_ask_for_exists_and_every_topic_is_used():
             continue
         for topic in re.findall(r"help=\(?'([a-z0-9-]+)'", path.read_text(encoding="utf-8")):
             used.add(topic)
+        for topic in re.findall(
+            r"help_link\('([a-z0-9-]+)'\)", path.read_text(encoding="utf-8")
+        ):  # (the (?) behind the title of a card: {{ help_link('topic') }})
+            used.add(topic)
         for topic in re.findall(r"help=\([^)]*'([a-z0-9-]+)' if [^)]*else '([a-z0-9-]+)'\)", path.read_text(encoding="utf-8")):
             used.update(topic)
         for block in re.findall(r"help_of = \{([^}]*)\}", path.read_text(encoding="utf-8")):  # (entity.html: a page of each kind of entry)
@@ -149,10 +153,10 @@ def test_the_button_is_a_quiet_round_button_in_the_page_head_and_has_a_name(clie
 
 
 def test_the_pages_without_a_car_have_one_as_well(client):
-    for tab, anchor in (("car", "settings-of-a-car"), ("user", "the-three-levels"), ("system", "the-three-levels")):
+    for tab, anchor in (("car", "settings-of-a-car"), ("user", "the-three-levels"), ("system", "the-system-tab-card-by-card")):
         assert _title_links(client.get(f"/settings/{tab}").text) == [f"{links.SITE_URL}guide.html#{anchor}"], tab
     assert client.post("/settings/language", data={"language": "de"}).status_code == 303
-    for tab, anchor in (("car", "einstellungen-eines-autos"), ("system", "die-drei-ebenen")):
+    for tab, anchor in (("car", "einstellungen-eines-autos"), ("system", "der-reiter-system-karte-für-karte")):
         assert _title_links(client.get(f"/settings/{tab}").text) == [f"{links.SITE_URL}de/guide.html#{anchor}"], tab
 
 

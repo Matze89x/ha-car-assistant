@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head with context %}
+{% from "_macros.html" import icon, page_head, help_link with context %}
 {% block content %}
 {{ page_head('plug', _('api.token_title'), help='api') }}
 <section class="card">
   <p>{{ _('api.token_for') }} <strong>{{ conn_name }}</strong></p>
-  <p class="hint">{{ icon('info', 14) }} {{ _('api.token_once') }}</p>
+  <p class="hint">{{ icon('info', 14) }} {{ _('api.token_once') }}{{ help_link('connect-own') }}</p>
   <ul class="codes"><li class="mono token-line">{{ token }}</li></ul>
   {% if conn_file and addon_pk %}
   <form method="post" action="{{ base }}/v/{{ vid }}/integrations/{{ addon_pk }}/connection-file" class="inline">

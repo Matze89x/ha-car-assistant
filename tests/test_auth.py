@@ -352,7 +352,7 @@ def test_account_status_depends_on_the_port(ing, monkeypatch):
 
     monkeypatch.setattr(ha, "network_port", lambda: (True, None))  # no port: only the Home Assistant panel
     page = ing.get("/settings/user").text
-    assert "needs none" in page and "direct access from outside is locked" not in page
+    assert "no account is needed" in page and "direct access from outside is locked" not in page
     make_admin(ing)
     page = ing.get("/settings/user").text
     assert (

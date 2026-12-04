@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon, form_bar, switch_row with context %}
+{% from "_macros.html" import icon, form_bar, switch_row, help_link with context %}
 {# The bindings of a plugin with ``bridge`` (habridge.py, docs/home-assistant.md): one fold for each group, one row for each interface of the Plugin API,
    a field for the entity of Home Assistant and a line saying what it delivers right now. The script habridge.js asks for the entities and the readings. #}
 {% macro status(row) -%}
@@ -89,7 +89,7 @@
     <h2>{{ icon('sitemap', 20) }} {{ _('hab.title') }}</h2>
     {% if hb_errors %}<p class="flash err">{{ _('addon.fix_errors') }}</p>{% endif %}
     {% if hb_taken %}<p class="flash err">{{ _('hab.err_taken') }} {% for f, who in hb_taken.items() %}{{ f }} ({{ who }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
-    <p class="hint">{{ icon('info', 14) }} {{ _('hab.intro') }}</p>
+    <p class="hint">{{ icon('info', 14) }} {{ _('hab.intro') }}{{ help_link('connect-ha') }}</p>
     <p class="hint hb-live" data-live="{{ 1 if hb.live else 0 }}">{{ icon('info', 14) }} {{ _('hab.live_on') if hb.live else _('hab.live_off', n=hb.seconds) }}</p>
     <p class="hint hb-warn" data-hb-noha{{ '' if not hb.ha else ' hidden' }}>{{ icon('info', 14) }} {{ _('hab.no_ha') }}</p>
     {% if hb.every %}<label class="hb-every">{{ hb.every.label }}<select name="every">{% for o in hb.every.options %}<option value="{{ o.value }}" {{ 'selected' if o.value == hb.every_now }}>{{ o.label }}</option>{% endfor %}</select></label>{% endif %}

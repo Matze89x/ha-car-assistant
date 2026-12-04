@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon, no_car_state, sub_h, switch_row with context %}
+{% from "_macros.html" import icon, no_car_state, sub_h, switch_row, help_link with context %}
 {% if not car %}
 {{ no_car_state('car.none') }}
 {% else %}
@@ -14,8 +14,7 @@
 </section>
 {% endif %}
 <section class="card" id="icons">
-  <h2>{{ icon('edit') }} {{ _('settings.icon') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('car.icon_hint') }}</p>
+  <h2>{{ icon('edit') }} {{ _('settings.icon') }}{{ help_link('car-icon') }}</h2>
   <div class="icon-row">
     <img class="icon-prev" src="{{ base }}/v/{{ car.slug }}/icon/128.png?v={{ icon_rev_of(car.id) }}" alt="" width="56" height="56">
     <strong class="ir-name">{{ car.name }}</strong>
@@ -27,8 +26,7 @@
 </section>
 
 <section class="card" id="media">
-  <h2>{{ icon('camera') }} {{ _('pe.picture') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('car.media_hint') }}</p>
+  <h2>{{ icon('camera') }} {{ _('pe.picture') }}{{ help_link('car-media') }}</h2>
   {% with library=media_library, photos=media_photos, videos=media_videos, keep=media_keep, kinds=media_kinds, kind=media_kind, media_back='car' %}{% include "_media_panel.html" %}{% endwith %}
 </section>
 
@@ -38,8 +36,7 @@
 {% include "_design_picker.html" %}
 
 <section class="card" id="vbackup">
-  <h2>{{ icon('settings', 20) }} {{ _('vb.manage_title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('vb.manage_hint') }}</p>
+  <h2>{{ icon('settings', 20) }} {{ _('vb.manage_title') }}{{ help_link('car-backup') }}</h2>
   <div class="sub-card">
     {{ sub_h('download', _('vb.row_backup'), help='backup-vehicle') }}
     <p class="hint">{{ icon('info', 14) }} {{ _('vb.row_backup_hint') }}</p>
@@ -50,7 +47,7 @@
     </form>
   </div>
   <div class="sub-card">
-    {{ sub_h('archive', _('vehicle.archive')) }}
+    {{ sub_h('archive', _('vehicle.archive'), help='archive-delete') }}
     <p class="hint">{{ icon('info', 14) }} {{ _('vehicle.archive_hint') }}</p>
     <form method="post" action="{{ base }}/v/{{ car.slug }}/archive" class="form-bar"><button class="small">{{ icon('archive', 16) }}<span>{{ _('vehicle.archive') }}</span></button></form>
   </div>

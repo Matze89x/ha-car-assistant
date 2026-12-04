@@ -1,10 +1,10 @@
-{% from "_macros.html" import icon, sub_h, form_bar, switch_row with context %}
+{% from "_macros.html" import icon, sub_h, form_bar, switch_row, help_link with context %}
 {% set EV = {'maint_due': _('notify.ev_maint_due'), 'appointment': _('notify.ev_appointment'), 'reminder': _('notify.ev_reminder'), 'plan': _('notify.ev_plan'), 'car_message': _('notify.ev_car_message'), 'open_closure': _('notify.ev_open_closure'), 'low_energy': _('notify.ev_low_energy'), 'low_energy2': _('notify.ev_low_energy2'), 'tyre_pressure': _('notify.ev_tyre_pressure'), 'trip_end': _('notify.ev_trip_end'), 'refuel': _('notify.ev_refuel')} %}
 {% set GEN = {'addon_update': _('notify.ev_addon_update')} %}
 {# The threshold of the low tank / battery message: right under its switch, shown while the switch is on. Empty = the yellow level of the car. #}
 {% macro thr_block(id, mode, pct, km, pct_ph, km_ph) %}
 <div class="nm-thr">
-  <span class="nm-thr-l">{{ _('notify.thr_title') }}</span>
+  <span class="nm-thr-l">{{ _('notify.thr_title') }}{{ help_link('notify-level') }}</span>
   <div class="nm-thr-pick">
     <label class="sp"><input type="radio" name="em_{{ id }}" value="pct" {{ 'checked' if mode != 'km' }}><span>{{ icon('gauge', 20) }}<b>{{ _('notify.thr_by_pct') }}</b></span></label>
     <label class="sp"><input type="radio" name="em_{{ id }}" value="km" {{ 'checked' if mode == 'km' }}><span>{{ icon('speedometer', 20) }}<b>{{ _('notify.thr_by_km') }}</b></span></label>
@@ -17,7 +17,7 @@
 {# The level of the message about the SECOND energy of a car with two (the battery of a plug-in hybrid, the tank of a range extender): the level only - the range is the first energy's. Empty = the yellow level of the second energy; 0 = not used. #}
 {% macro thr2_block(id, pct, pct_ph) %}
 <div class="nm-thr nm-thr-second">
-  <span class="nm-thr-l">{{ _('notify.thr_title') }}</span>
+  <span class="nm-thr-l">{{ _('notify.thr_title') }}{{ help_link('notify-level') }}</span>
   <label class="nm-thr-pct">{{ _('notify.thr_pct') }}<input name="e2p_{{ id }}" inputmode="numeric" maxlength="2" placeholder="{{ pct_ph }}" value="{{ pct if pct is not none else '' }}"></label>
   <p class="hint">{{ icon('info', 14) }} {{ _('notify.thr2_hint') }}</p>
 </div>
@@ -25,13 +25,13 @@
 {# The range under which the message of a refuel plan comes (the plan on its page has its own; empty here = that one, 0 = as soon as an additive is next) #}
 {% macro plan_thr_block(id, km, km_ph) %}
 <div class="nm-thr nm-thr-plan">
-  <span class="nm-thr-l">{{ _('notify.thr_title') }}</span>
+  <span class="nm-thr-l">{{ _('notify.thr_title') }}{{ help_link('notify-plan') }}</span>
   <label class="nm-thr-km">{{ _('notify.thr_km') }} ({{ units.dist_unit }})<input name="pk_{{ id }}" inputmode="numeric" maxlength="4" placeholder="{{ km_ph }}" value="{{ km if km is not none else '' }}"></label>
   <p class="hint">{{ icon('info', 14) }} {{ _('notify.plan_thr_hint') }}</p>
 </div>
 {% endmacro %}
 <section class="card" id="notifications">
-  <h2>{{ icon('bell-outline') }} {{ _('notify.user_title') }}</h2>
+  <h2>{{ icon('bell-outline') }} {{ _('notify.user_title') }}{{ help_link('notifications') }}</h2>
   {% if not acct_me %}
     <p class="hint">{{ icon('info', 14) }} {{ _('notify.user_need') }}</p>
   {% else %}
@@ -86,7 +86,7 @@
     {% if not notify_matrix.cars %}<p class="muted">{{ _('notify.no_cars') }}</p>{% endif %}
   </div>
   <div class="sub-card" id="notify-general">
-    {{ sub_h('bell-outline', _('notify.general_title'), help='notifications') }}
+    {{ sub_h('bell-outline', _('notify.general_title')) }}
     <p class="hint nm-gen-hint">{{ icon('info', 14) }} {{ _('notify.general_hint') }}</p>
     {% for key in notify_general %}{{ switch_row('gen', GEN[key], key in notify_matrix.general, key) }}{% endfor %}
   </div>

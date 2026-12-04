@@ -220,7 +220,7 @@ Auf der Laden-Seite eines Elektroautos, sobald eine Wallbox Car Assistant sagt, 
 
 ## Einstellungen: Benutzer, Auto, System
 
-Die Einstellungen haben drei Reiter. **Auto** betrifft das Auto unter dem Titel (Icon, Foto und Video, Design, Home-Assistant-Entitäten, Sicherung); **Benutzer** betrifft dich (Login, deine Geräte und Benachrichtigungen, EIN Fenster *Persönliche Einstellungen* mit Start-Auto, Design, Listengröße und deiner Navigations-App, ein Startlink je Auto für eine Web-App); **System** betrifft die ganze App (Sprache, Einheiten, Design, Sensoren, MCP-Zugang, Quellen, Adresse, Sicherung).
+Die Einstellungen haben drei Reiter. **Auto** betrifft das Auto unter dem Titel (Icon, Foto und Video, Design, Sicherung); **Benutzer** betrifft dich (Login, deine Geräte und Benachrichtigungen, EIN Fenster *Persönliche Einstellungen* mit Start-Auto, Design, Listengröße und deiner Navigations-App, ein Startlink je Auto für eine Web-App); **System** betrifft die ganze App (Sprache, Einheiten, Design, Sensoren, MCP-Zugang, Quellen, Adresse, Sicherung).
 
 ![Einstellungen: Benutzer](screenshots/de/settings-user.png)
 

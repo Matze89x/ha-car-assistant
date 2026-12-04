@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon with context %}
+{% from "_macros.html" import icon, help_link with context %}
 {# The packages of the sources as tiles: tap one to read about it and install it; the last two tiles add your own file or another source. #}
 <div class="pk-bar">
   <span class="hint">{{ _('pk.last', when=fdatetime(last_read)) if last_read else _('pk.never') }}</span>
@@ -20,4 +20,4 @@
   </form>
   <a class="button pk-btn" href="{{ base }}/v/{{ v.slug }}/{{ kind }}s/sources">{{ icon('download', 18) }}<span>{{ _('pk.source_t') }}</span></a>
 </div>
-<p class="hint">{{ icon('info', 14) }} {{ _('addon.available_help') }} <a href="https://github.com/Matze89x/ha-car-assistant/blob/main/docs/plugins.md" target="_blank" rel="noopener noreferrer">docs/plugins.md</a></p>
+<p class="hint">{{ icon('info', 14) }} {{ _('addon.available_help') }}{{ help_link('connect-source' if kind == 'plugin' else 'integrations') }}</p>

@@ -220,7 +220,7 @@ On the Charging page of an electric car, as soon as a wallbox tells Car Assistan
 
 ## Settings: User, Car, System
 
-The settings have three tabs. **Car** is about the car shown under the title (icon, photo and video, design, Home Assistant entities, backup); **User** is about you (login, your devices and notifications, ONE window *Personal settings* with the start car, the design, the list size and your navigation app, a start link per car for a web app); **System** is about the whole app (language, units, design, sensors, MCP access, sources, address, backup).
+The settings have three tabs. **Car** is about the car shown under the title (icon, photo and video, design, backup); **User** is about you (login, your devices and notifications, ONE window *Personal settings* with the start car, the design, the list size and your navigation app, a start link per car for a web app); **System** is about the whole app (language, units, design, sensors, MCP access, sources, address, backup).
 
 ![Settings: User](screenshots/en/settings-user.png)
 

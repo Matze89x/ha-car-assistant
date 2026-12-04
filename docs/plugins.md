@@ -3,6 +3,8 @@
 🇬🇧 English · [🇩🇪 Deutsch](plugins.de.md)
 
 > **New here?** Start with [start-here.md](start-here.md) - a first integration or plugin running on your computer in ten minutes. The guide for reference: [plugin-guide.md](plugin-guide.md).
+>
+> **Only want to connect your car?** [Connect your car](connect.md) is the simple way - no code, step by step.
 
 Everything here belongs to **one car**: each car can be connected differently, and which integrations are possible can depend on the plugin. You manage it under *Car → More → Integrations*.
 

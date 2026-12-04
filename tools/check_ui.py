@@ -602,14 +602,26 @@ MEASURE = r"""
     });
   })();
 
-  /* every window of the settings begins with a short explanation (docs/design.md, 4c): an info line right under its heading, before anything to touch */
+  /* a (?) never stands alone on a line of its own: it stays with the last word of its text (notices.js, docs/design.md "Help link") */
+  document.querySelectorAll('.help-link').forEach(function (a) {
+    if (!vis(a)) { return; }
+    var prev = a.previousSibling;
+    if (!prev || prev.nodeType !== 3 || !(prev.nodeValue || '').trim()) { return; }
+    var range = document.createRange(); range.selectNodeContents(prev);
+    var rects = range.getClientRects();
+    if (!rects.length) { return; }
+    if (a.getBoundingClientRect().top >= rects[rects.length - 1].bottom - 1) { out.push('a (?) stands alone on a line of its own, away from the last word of its text ("' + (prev.nodeValue || '').trim().slice(-30) + '")'); }
+  });
+
+  /* every window of the settings begins with a short explanation (docs/design.md, 4c): an info line right under its heading, before anything to touch - or, where the manual explains the window, the (?) behind its title instead */
   if (location.pathname.indexOf('/settings/') === 0) {
     document.querySelectorAll('.card').forEach(function (c) {
       var h = c.querySelector(':scope > h2');
       if (!h || !vis(c) || c.closest('dialog, [hidden]')) { return; }
       var hint = Array.prototype.slice.call(c.querySelectorAll(':scope > p.hint')).filter(function (p) { return vis(p) && (p.textContent || '').trim(); })[0];
       var ctl = c.querySelector('input:not([type=hidden]), select, textarea, .fld, button, .nm-row, .mk-field, .form-bar, .switch, .sub-card, .season-pick');
-      if (!hint || (ctl && !(hint.compareDocumentPosition(ctl) & Node.DOCUMENT_POSITION_FOLLOWING))) { out.push('a window has no short explanation at its top ("' + (h.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30) + '")'); }
+      var helped = !!h.querySelector('.help-link');  /* the (?) of the manual stands for the explanation */
+      if (!hint ? !helped : (ctl && !(hint.compareDocumentPosition(ctl) & Node.DOCUMENT_POSITION_FOLLOWING))) { out.push('a window has no short explanation at its top and no (?) behind its title ("' + (h.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30) + '")'); }
     });
   }
 

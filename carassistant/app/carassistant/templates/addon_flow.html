@@ -3,7 +3,7 @@
 {% from "_addon_files.html" import file_rows with context %}
 {% from "_addon_fields.html" import addon_field with context %}
 {% block content %}
-{{ page_head(addon.m.icon or 'plug', (addon.m.setup.title or _('guide.title')) ~ ' · ' ~ addon.m.name, help=('plugins' if addon.kind == 'plugin' else 'integrations')) }}
+{{ page_head(addon.m.icon or 'plug', (addon.m.setup.title or _('guide.title')) ~ ' · ' ~ addon.m.name, help=('connect-source' if addon.kind == 'plugin' else 'integrations')) }}
 {% set base_url = base ~ '/v/' ~ v.slug ~ '/integrations/' ~ addon.id %}
 {% if done %}
 <section class="card guide-step">

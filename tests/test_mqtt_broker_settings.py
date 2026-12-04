@@ -59,7 +59,7 @@ def test_the_system_page_still_opens_with_such_options_and_shows_the_reason(env,
     assert client.get("/settings/system").status_code == 200
     monkeypatch.setattr(mqtt_ha.publisher, "last_error", "dns")
     page = client.get("/settings/system")
-    assert "Use the IP address of the broker" in page.text and "mqtt://192.168.1.5:1883" in page.text
+    assert "Use the IP address of the broker" in page.text and "192.168.1.5" in page.text  # the reason, with the address as an example
     monkeypatch.setattr(mqtt_ha.publisher, "last_error", "")
     assert "Use the IP address of the broker" not in client.get("/settings/system").text
 

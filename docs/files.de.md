@@ -39,7 +39,7 @@ Dateien gehören zum **Auto**, nicht zu einer Person: Alle, die das Auto öffnen
 
 ## Sicherung
 
-Die Sicherung eines Autos (*Einstellungen → Auto → Sichern und verwalten*) nimmt die Dateien mit – der Schalter *Dateien mitnehmen* schaltet das für eine kleine Sicherung ab. Ein Auto, dessen Dateien größer sind, als eine Sicherungsdatei sein darf (500 MB), muss ohne sie gesichert werden: lade sie stattdessen von dieser Seite als Zip herunter. Eine Wiederherstellung einer Sicherung **ohne** Dateien rührt die vorhandenen Dateien nie an. Die Dateien liegen auch im Datenordner des Add-ons, also hat sie die Sicherung von Home Assistant selbst (siehe [Sicherungen](backup.de.md)).
+Die Sicherung eines Autos (*Einstellungen → Auto → Sichern & verwalten*) nimmt die Dateien mit – der Schalter *Dateien mitnehmen* schaltet das für eine kleine Sicherung ab. Ein Auto, dessen Dateien größer sind, als eine Sicherungsdatei sein darf (500 MB), muss ohne sie gesichert werden: lade sie stattdessen von dieser Seite als Zip herunter. Eine Wiederherstellung einer Sicherung **ohne** Dateien rührt die vorhandenen Dateien nie an. Die Dateien liegen auch im Datenordner des Add-ons, also hat sie die Sicherung von Home Assistant selbst (siehe [Sicherungen](backup.de.md)).
 
 ## Was aus der Seite Dokumente wurde
 

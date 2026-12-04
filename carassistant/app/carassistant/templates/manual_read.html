@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
 {% set mu = base ~ '/v/' ~ v.slug ~ '/manual' %}
-{{ page_head('book-open-page', chapter or meta['title']) }}
+{{ page_head('book-open-page', chapter or meta['title'], help='manual') }}
 <div class="mn-nav"><a class="ghost-btn small {{ 'dis' if page <= 1 }}" href="{{ mu }}/read?page={{ page - 1 }}{{ '&view=' ~ view if has_image }}{{ '&q=' ~ q|urlencode if q }}" {{ 'aria-disabled=true' if page <= 1 }}>{{ icon('chevron-left', 16) }}<span>{{ _('manual.prev') }}</span></a>
   <span class="mn-cur">{{ _('manual.page_of', n=shown, total=meta['pages'] - meta['page_offset']) }}</span>
   <a class="ghost-btn small {{ 'dis' if page >= meta['pages'] }}" href="{{ mu }}/read?page={{ page + 1 }}{{ '&view=' ~ view if has_image }}{{ '&q=' ~ q|urlencode if q }}" {{ 'aria-disabled=true' if page >= meta['pages'] }}><span>{{ _('manual.next') }}</span>{{ icon('chevron-right', 16) }}</a></div>

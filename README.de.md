@@ -77,6 +77,7 @@ Alles gibt es auf Englisch und auf Deutsch. Lies es als **[Webseite](https://mat
 | [Benutzerhandbuch](docs/guide.de.md) | alle Seiten eines Autos Schritt für Schritt |
 | [Screenshots](docs/screenshots.de.md) | die App im Einsatz |
 | [Installation](docs/install.de.md) | in Home Assistant, aus dem Repository oder als lokale App |
+| [Auto anbinden](docs/connect.de.md) | der einfache Weg: mit nichts, mit Home Assistant, mit einem Plugin aus einer Quelle oder mit einem eigenen Skript |
 | [Die App auf dem Handy und von außen](docs/web-app.de.md) | die Wege, sie zu öffnen: über Home Assistant, eigene Adresse – Schritt für Schritt |
 | [Sicherungen](docs/backup.de.md) | ein Auto oder das ganze System sichern und wiederherstellen |
 | [Dateien](docs/files.de.md) | der Datenordner eines Autos: hochladen, öffnen, verschieben, zippen – auch vom Handy |

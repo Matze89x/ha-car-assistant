@@ -150,7 +150,6 @@
   <div class="pl-top"><i>{{ _('plan.next') }}</i><span class="badge {{ 'ok' if pl.on else '' }}">{{ _('plan.reminder_on') if pl.on else _('plan.reminder_off') }}</span></div>
   <b class="pl-name">{{ rs.title }}</b>
   <div class="pl-steps">{% for st in pl.steps %}<div class="pl-step {{ 'on' if loop.index0 == pl.current }} {{ 'dose' if st.dose }}"><b>{{ loop.index }}</b><small>{{ st.label if st.dose else _('plan.clean') }}</small></div>{% endfor %}</div>
-  <p class="hint">{{ icon('info', 14) }} {{ _('plan.hint') }}</p>
   {% if addon %}<a class="ghost-btn small pl-settings" href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/settings">{{ icon('settings', 16) }}<span>{{ _('plan.settings') }}</span></a>{% endif %}
 </section>
 

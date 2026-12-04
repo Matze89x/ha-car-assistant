@@ -26,6 +26,12 @@ If it does not appear, `config.yaml` may be invalid – check Settings → Syste
 - **Own port** (optional): App → Configuration → *Network*: the host port for `8099` is empty by default - enter any free port of your choice; create an account under *Settings → User* to unlock it (login page, optional passkey). If the port is already used, the app does not start and the app log says so – pick another one.
 - **From outside:** reverse proxy with HTTPS to that port (see [DOCS.md](https://github.com/Matze89x/ha-car-assistant/blob/main/carassistant/DOCS.md)), or simply use your normal Home Assistant remote access – the sidebar panel works there too. Step by step, with every way: [The app on your phone and from outside](web-app.md).
 
+## What next?
+1. Open the app (*Car Assistant* in the side bar). A short introduction of five steps shows you around and asks for your first car - a name is enough.
+2. Enter the odometer and your first fill-up: [Quick entry in the user guide](guide.md#quick-entry-the-odometer-and-fill-ups). It works without any connection.
+3. Let values arrive by themselves: [Connect your car](connect.md) - four ways, from "with nothing" to your own script.
+4. Open it from your phone and from outside: [The app on your phone and from outside](web-app.md).
+
 ## Support
 Free and made in spare time – [Ko-fi](https://ko-fi.com/matze89x).
 

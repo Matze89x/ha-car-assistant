@@ -1,8 +1,8 @@
-{% from "_macros.html" import icon, sub_h, form_bar with context %}
+{% from "_macros.html" import icon, sub_h, form_bar, help_link with context %}
 {% set pwmin = 12 if acct_strict else 10 %}
 <section class="card acct" id="account">
   {% if not acct_has_users %}
-    <h2>{{ icon('account') }} {{ _('account.title') }}</h2>
+    <h2>{{ icon('account') }} {{ _('account.title') }}{{ help_link('account') }}</h2>
     {% if acct_port == 'off' %}<p class="hint">{{ icon('info', 14) }} {{ _('account.status_none_off') }}</p>{% else %}<p class="acct-warn">{{ icon('lock', 14) }} {{ _('account.status_blocked') }}</p>{% endif %}
     <form method="post" action="{{ base }}/account/create" class="acct-form">
       <label>{{ _('login.username') }}<input type="text" name="username" autocomplete="username" autocapitalize="off" required></label>
@@ -11,11 +11,11 @@
       <div class="form-bar"><button class="primary">{{ icon('plus', 18) }}<span>{{ _('account.create_first') }}</span></button></div>
     </form>
   {% else %}
-    <h2>{{ icon('account') }} {{ _('account.title') }} {% if acct_me %}{% if acct_port == 'off' %}<span class="badge">{{ _('account.badge_off') }}</span>{% else %}<span class="badge ok">{{ _('account.badge_on') }}</span>{% endif %}{% endif %}</h2>
-    <p class="hint">{{ icon('info', 14) }} {{ _('account.intro_strict' if acct_strict else 'account.intro') }}</p>
+    <h2>{{ icon('account') }} {{ _('account.title') }} {% if acct_me %}{% if acct_port == 'off' %}<span class="badge">{{ _('account.badge_off') }}</span>{% else %}<span class="badge ok">{{ _('account.badge_on') }}</span>{% endif %}{% endif %}{{ help_link('account') }}</h2>
+    {% if acct_strict %}<p class="hint">{{ icon('info', 14) }} {{ _('account.intro_strict') }}</p>{% endif %}
     {% if acct_me %}
     <div class="sub-card">
-      {{ sub_h('account', _('account.you')) }}
+      {{ sub_h('account', _('account.you'), help='account-name') }}
       <div class="acct-head">
         <i class="acct-av" aria-hidden="true">{{ acct_me.username[:1]|upper }}</i>
         <div class="acct-who"><b>{{ acct_me.username }}</b><small>{{ _('account.admin') if acct_me.is_admin else _('account.user') }}</small></div>
@@ -33,7 +33,7 @@
     </div>
     {% if ext_set or not acct_external %}
     <div class="sub-card" id="passkeys">
-      {{ sub_h('key-variant', _('account.passkeys')) }}
+      {{ sub_h('key-variant', _('account.passkeys'), help='account-passkeys') }}
       {% if not acct_external %}<p class="hint ar-hint">{{ icon('info', 14) }} {{ _('account.passkey_ingress') }}</p>{% endif %}
         {% if acct_passkeys %}<div class="ar-line ar-pk"><span class="ar-v">{% for p in acct_passkeys %}<span class="chip-pk">{{ icon('key-variant', 14) }} <span class="pk-l" title="{{ p.label }}">{{ p.label }}</span>
             <form method="post" action="{{ base }}/account/passkey/{{ p.id }}/delete" class="inline" data-confirm="{{ _('confirm.delete') }}"><button class="x" aria-label="{{ _('btn.delete') }}">{{ icon('close', 14) }}</button></form></span>{% endfor %}</span>
@@ -45,7 +45,7 @@
     {% endif %}
     {% if acct_signed_in %}
     <div class="sub-card" id="passcode">
-      {{ sub_h('lock', _('account.passcode')) }}
+      {{ sub_h('lock', _('account.passcode'), help='account-passcode') }}
         <div class="ar-line">{% if acct_has_pin %}<span class="ar-v"><span class="badge ok">{{ _('settings.on') }}</span> <small class="muted">{{ _('account.passcode_on', n=acct_lock_minutes) }}</small></span>{% else %}<div class="empty-state">{{ icon('lock', 20) }}<p>{{ _('account.passcode_none') }}</p></div>{% endif %}
           <div class="ar-edit{{ '' if acct_has_pin else ' ar-new' }}"><button type="button" class="small" data-open="acct-pin-dlg" aria-label="{{ _('account.passcode_set') if not acct_has_pin else _('account.edit') }}">{{ icon('pencil' if acct_has_pin else 'plus', 16) }}<span>{{ _('account.edit') if acct_has_pin else _('btn.create') }}</span></button></div></div>
       {% if acct_has_pin %}<div class="form-bar"><form method="post" action="{{ base }}/account/lock" class="inline"><button class="small">{{ icon('lock', 16) }} {{ _('account.lock_now') }}</button></form></div>{% endif %}
@@ -54,7 +54,7 @@
     {% endif %}
     {% if acct_is_admin %}
     <div class="sub-card" id="users">
-      {{ sub_h('account-group', _('account.users')) }}
+      {{ sub_h('account-group', _('account.users'), help='account-users') }}
       {% if acct_users|length > 1 %}
       <ul class="acct-users">
         {% for u in acct_users %}<li>
@@ -74,7 +74,8 @@
   <div class="vsw-head"><h2>{{ icon('lock', 20) }} {{ _('account.pw') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="addon-dlg-body">
     <form method="post" action="{{ base }}/account/password" class="acct-form">
-      <label>{{ _('account.old_pw') }}<input type="password" name="current" autocomplete="current-password" required></label>
+      <label>{{ _('account.old_pw') }}<input type="password" name="current" autocomplete="current-password"{{ ' required' if acct_external }}></label>
+      {% if not acct_external %}<p class="hint">{{ icon('info', 14) }} {{ _('account.old_pw_panel') }}</p>{% endif %}
       <label>{{ _('account.new') }}<input type="password" name="new" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
       <label>{{ _('login.new_pw2') }}<input type="password" name="new2" autocomplete="new-password" minlength="{{ pwmin }}" maxlength="128" required></label>
       <div class="form-bar"><button type="button" class="button" data-close>{{ _('btn.cancel') }}</button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>

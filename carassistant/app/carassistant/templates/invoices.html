@@ -3,7 +3,7 @@
 {% block content %}
 {% set money = units.cur %}
 {% set kn = {'service': _('inv.k_service'), 'parts': _('inv.k_parts'), 'mods': _('inv.k_mods'), 'fixed': _('inv.k_fixed'), 'fuel': _('inv.k_fuel')} %}
-{% call page_head('chart', _('tab.report'), help='costs') %}{% endcall %}
+{% call page_head('chart', _('tab.report'), help='invoices') %}{% endcall %}
 <p class="hint">{{ icon('info', 14) }} {{ _('inv.intro') }}</p>
 <section class="card inv-up">
   <div class="inv-up-row">

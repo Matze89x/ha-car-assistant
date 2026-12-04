@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon, sub_h, form_bar, switch_row with context %}
+{% from "_macros.html" import icon, sub_h, form_bar, switch_row, help_link with context %}
 <div class="sys-cols">
 <div class="sys-col">
 {% include "_account.html" %}
@@ -28,12 +28,12 @@
   </form>
 </section>
 <section class="card" id="webapp">
-  <h2>{{ icon('home') }} {{ _('webapp.title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} <span>{{ _('webapp.text') }} <a href="{{ docs_web_app }}" target="_blank" rel="noopener noreferrer">{{ _('webapp.docs') }}</a></span></p>
+  <h2>{{ icon('home') }} {{ _('webapp.title') }}{{ help_link('web-app-car') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('webapp.text') }}</p>
   {% if app_car %}<p class="acct-warn">{{ icon('alert', 14) }} <span>{{ _('webapp.only', name=app_car.name) }} <a href="{{ base }}/app-all">{{ _('webapp.all') }}</a></span></p>{% endif %}
   {% set ext = external_url.rstrip('/') if external_url else '' %}
   <div class="sub-card wa-own">
-    {{ sub_h('globe', _('webapp.own_title'), help='web-app-car') }}
+    {{ sub_h('globe', _('webapp.own_title')) }}
     {% if not ext %}<p class="hint">{{ icon('info', 14) }} <span>{{ _('webapp.own_text') }} <a href="{{ base }}/settings/system#external">{{ _('set.system') }}</a></span></p>{% else %}
     <div class="wa-list">
       {% for car in vehicle_rows if not car.archived and car.slug %}
@@ -48,8 +48,8 @@
 <div class="sys-col">
 {% if ext_set or not port_on %}{% include "_settings_notify.html" %}{% endif %}  {# with a port, notifications and passkeys need the address saved under System #}
 <section class="card" id="blocked">
-  <h2>{{ icon('shield') }} {{ _('user.blocked_title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('user.blocked_hint') }}{% if port_on %} {{ _('user.rule_lock', n=lock_after, m=lock_minutes) }}{% endif %}</p>
+  <h2>{{ icon('shield') }} {{ _('user.blocked_title') }}{{ help_link('account-blocked') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('user.rule_lock', n=lock_after, m=lock_minutes) if port_on else _('user.blocked_hint') }}</p>
   {% if acct_blocked %}
   <ul class="plain acct-blocked">
     {% for b in acct_blocked %}<li><span class="badge overdue">{{ _('user.kind_ip') if b.kind == 'ip' else _('user.kind_name') }}</span> <code>{{ b.key }}</code> <small class="muted">· {{ _('user.minutes_left', n=b.minutes) }}</small>

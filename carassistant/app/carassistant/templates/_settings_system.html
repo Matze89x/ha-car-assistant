@@ -1,9 +1,8 @@
-{% from "_macros.html" import icon, sub_h, switch_row, form_bar with context %}
+{% from "_macros.html" import icon, sub_h, switch_row, form_bar, help_link with context %}
 <div class="sys-cols">
 <div class="sys-col">
 <section class="card" id="server">
-  <h2>{{ icon('settings') }} {{ _('sys.title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('sys.tiles_hint') }}</p>
+  <h2>{{ icon('settings') }} {{ _('sys.title') }}{{ help_link('sys-tiles') }}</h2>
   <div class="sys-tiles">
     <div class="tg"><i>{{ _('sys.version') }}</i><b>{{ server.version }}</b></div>
     <div class="tg"><i>{{ _('sys.data') }}</i><b>{{ server.db }}</b><small>{{ server.files }}</small></div>
@@ -19,7 +18,7 @@
 {% include "_settings_design.html" %}
 
 <section class="card" id="updates">
-  <h2>{{ icon('refresh') }} {{ _('sys.updates_title') }}</h2>
+  <h2>{{ icon('refresh') }} {{ _('sys.updates_title') }}{{ help_link('sys-updates') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('sys.updates_hint') }}</p>
   <form method="post" action="{{ base }}/settings/sources-auto" data-live="1">
     {{ switch_row('auto', _('sys.updates_auto'), sources_auto) }}
@@ -37,8 +36,7 @@
 </div>
 <div class="sys-col">
 <section class="card" id="mqtt">
-  <h2>{{ icon('mqtt') }} {{ _('mqtt.title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('mqtt.intro') }}</p>
+  <h2>{{ icon('mqtt') }} {{ _('mqtt.title') }}{{ help_link('mqtt') }}</h2>
   <form method="post" action="{{ base }}/integrations/mqtt" data-live id="mqtt-toggle">
     <input type="hidden" name="back" value="system"><input type="hidden" name="toggle_only" value="1">
     {{ switch_row('enabled', _('mqtt.enable'), mqtt_enabled) }}
@@ -116,8 +114,7 @@
 {% include "_settings_mcp.html" %}
 
 <section class="card" id="external">
-  <h2>{{ icon('globe') }} {{ _('sys.ext_title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('sys.ext_intro') }}</p>
+  <h2>{{ icon('globe') }} {{ _('sys.ext_title') }}{{ help_link('outside-access') }}</h2>
   {# two steps, in the order a person needs them: first the port (the page in the home network by IP address), then the https address (from outside, for notifications and the web app) #}
   <div class="sub-card" id="ext-net">
     {{ sub_h('server', _('sys.ext_net_title'), help='web-port') }}
@@ -130,7 +127,7 @@
   </div>
   <div class="sub-card" id="ext-url">
     {{ sub_h('lock', _('sys.ext_url_title'), help='web-address') }}
-    <p class="hint">{{ icon('info', 14) }} <span>{{ _('sys.ext_url_hint') }} <a href="{{ docs_web_app }}" target="_blank" rel="noopener noreferrer">{{ _('webapp.docs') }}</a></span></p>
+    <p class="hint">{{ icon('info', 14) }} {{ _('sys.ext_url_hint') }}</p>
     {% if ext_removed_ha %}<form method="post" action="{{ base }}/settings/external-url/ack" class="sys-ext-gone">
       <p class="acct-warn" role="status">{{ icon('alert', 14) }} <span>{{ _('sys.ext_ha_removed', host=ext_removed_ha) }}</span></p>
       <div class="form-bar"><button class="ghost-btn small">{{ icon('check', 16) }}<span>{{ _('btn.got_it') }}</span></button></div>
@@ -146,7 +143,7 @@
 
 {% if calfeed %}
 <section class="card" id="calendar">
-  <h2>{{ icon('calendar') }} {{ _('calfeed.title') }}</h2>
+  <h2>{{ icon('calendar') }} {{ _('calfeed.title') }}{{ help_link('calendar-feed') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('calfeed.intro') }}</p>
   <form method="post" action="{{ base }}/settings/calendar-feed" data-live data-reload id="calfeed-toggle">
     {{ switch_row('enabled', _('calfeed.enable'), calfeed.on) }}
@@ -167,11 +164,6 @@
           <button type="button" class="fld-act" data-copy="{{ car.address }}" data-done="{{ _('btn.copied') }}" aria-label="{{ _('btn.copy') }}" title="{{ _('btn.copy') }}">{{ icon('content-copy', 18) }}</button></div></div>{% endfor %}
     </div>
   </details>{% endif %}
-  <details class="sys-spoiler">
-    <summary class="button">{{ icon('info', 18) }}<span>{{ _('calfeed.how_title') }}</span></summary>
-    <p class="hint mqtt-what">{{ icon('info', 14) }} {{ _('calfeed.how_apple') }}</p>
-    <p class="hint mqtt-what">{{ icon('info', 14) }} {{ _('calfeed.how_google') }}</p>
-  </details>
   <form method="post" action="{{ base }}/settings/calendar-feed/renew" class="mqtt-bar" data-confirm="{{ _('calfeed.confirm_new') }}"><button class="ghost-btn">{{ icon('refresh', 18) }}<span>{{ _('calfeed.new') }}</span></button></form>
   {% endif %}
   {% endif %}
@@ -179,8 +171,8 @@
 {% endif %}
 
 <section class="card" id="security">
-  <h2>{{ icon('shield') }} {{ _('sys.security') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('sys.security_hint') }} <a href="{{ base }}/settings/user#blocked">{{ _('sys.blocked_link') }}</a></p>
+  <h2>{{ icon('shield') }} {{ _('sys.security') }}{{ help_link('account-blocked') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} <a href="{{ base }}/settings/user#blocked">{{ _('sys.blocked_link') }}</a></p>
   <form method="post" action="{{ base }}/settings/security" data-live class="grid">
     <label>{{ _('sys.lock_after') }}<select name="lock_after">{% for n in (3, 5, 8, 10) %}<option value="{{ n }}" {{ 'selected' if n == lock_after }}>{{ n }}</option>{% endfor %}</select></label>
     <label>{{ _('sys.lock_minutes') }}<select name="lock_minutes">{% for n in (5, 15, 30, 60, 240) %}<option value="{{ n }}" {{ 'selected' if n == lock_minutes }}>{{ n }}</option>{% endfor %}</select></label>
@@ -188,7 +180,7 @@
 </section>
 
 <section class="card" id="navigation">
-  <h2>{{ icon('map-marker-radius') }} {{ _('nav.set_title') }}</h2>
+  <h2>{{ icon('map-marker-radius') }} {{ _('nav.set_title') }}{{ help_link('nav-app') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('nav.set_hint') }}</p>
   <form method="post" action="{{ base }}/settings/navigation" data-live id="navprov">
     <label>{{ _('nav.set_label') }}<select name="provider"><option value="">{{ _('nav.set_auto') }}</option>{% for k, n in nav_providers %}<option value="{{ k }}" {{ 'selected' if nav_chosen == k }}>{{ n }}</option>{% endfor %}</select></label>
@@ -196,7 +188,7 @@
 </section>
 
 <section class="card" id="online">
-  <h2>{{ icon('map-marker-radius') }} {{ _('sys.online') }}</h2>
+  <h2>{{ icon('map-marker-radius') }} {{ _('sys.online') }}{{ help_link('sys-online') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('sys.online_hint') }}</p>
   <form method="post" action="{{ base }}/settings/map" data-live id="map">
     {{ switch_row('tiles', _('settings.map_tiles'), map_tiles, hint=_('settings.map_hint')) }}
@@ -205,7 +197,7 @@
     <label>{{ _('settings.geocoder') }}<input type="url" name="url" value="{{ geocoder_url }}" maxlength="300" placeholder="https://nominatim.openstreetmap.org/reverse"></label>
   </form>
   <form method="post" action="{{ base }}/settings/google" data-live id="google">
-    {{ switch_row('help', _('settings.google_help'), google_help, hint=_('settings.google_hint')) }}
+    {{ switch_row('help', _('settings.google_help'), google_help) }}
   </form>
 </section>
 
@@ -253,7 +245,7 @@
 </section>
 
 <section class="card sys-reset" id="reset">
-  <h2>{{ icon('delete') }} {{ _('settings.reset') }}</h2>
+  <h2>{{ icon('delete') }} {{ _('settings.reset') }}{{ help_link('sys-reset') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('settings.reset_hint') }}</p>
   <form method="post" action="{{ base }}/settings/reset" class="acct-form" data-confirm="{{ _('settings.reset_confirm') }}">
     <label>{{ _('settings.reset_type') }}<input name="confirm" autocomplete="off" placeholder="RESET" required></label>

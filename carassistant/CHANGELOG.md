@@ -1870,7 +1870,7 @@ Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it be
 
 ## 0.3.28
 - Home Assistant add-on page: English only, no image and no links (they cannot be used there).
-- CI repariert: Die Tests finden ihren Importpfad in der pyproject (die CI ruft `pytest` direkt auf), und `pyyaml` wird installiert.
+- CI repaired: the tests find their import path in `pyproject` (the CI calls `pytest` directly), and `pyyaml` is installed.
 
 ## 0.3.27
 - **Integrations and plugins per car:** *Car → More → Integrations*. Upload a package (`plugin.json` or zip; only the description is read, nothing is executed), set it up, change its settings, replace a plugin's token or remove it. Optional extras (e.g. Webradio) are offered, never added by themselves. The global page is now "Services" (Tankerkönig, MQTT, notifications).

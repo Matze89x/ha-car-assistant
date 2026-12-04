@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head with context %}
+{% from "_macros.html" import icon, page_head, help_link with context %}
 {% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script>{% if ptab == 'links' %}<script src="{{ base }}/static/linkmap.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/linkmap_zoom.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% call page_head('plug', _('addon.plugins'), help='plugins') %}
@@ -9,7 +9,7 @@
   {% elif ptab == 'sources' %}<button type="button" class="button primary" data-add-toggle="addcard" aria-label="{{ _('src.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('src.add') }}</span></button>{% endif %}
 {% endcall %}
 {% if ptab == 'manage' %}
-<div class="pk-bar"><span class="hint">{{ _('plug.intro', car=v.name) }}</span>
+<div class="pk-bar"><span class="hint">{{ _('plug.intro', car=v.name) }}{{ help_link('connect') }}</span>
 </div>
 <div class="pk-grid one">{% with rows=items, empty=_('plug.none') %}{% include "_addon_cards.html" %}{% endwith %}</div>
 {% elif ptab == 'links' %}

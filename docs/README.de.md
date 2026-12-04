@@ -14,7 +14,8 @@ Auch als Webseite mit Menü, Suche und Sprachumschalter: **[matze89x.github.io/h
 |---|---|
 | die App benutzen | das [Benutzerhandbuch](guide.de.md): alle Seiten eines Autos Schritt für Schritt |
 | sie installieren | [Installation](install.de.md): in Home Assistant, aus dem Repository oder als lokale App |
-| mein eigenes Auto, meine Wallbox oder meinen Dienst anbinden | [Hier anfangen](start-here.de.md) (in zehn Minuten am Laufen), dann die [Plugin-Anleitung](plugin-guide.de.md) |
+| mein Auto anbinden, damit Werte von selbst ankommen | [Auto anbinden](connect.de.md): der einfache Weg, ohne Code |
+| ein eigenes Plugin für ein Auto, eine Wallbox oder einen Dienst schreiben | [Hier anfangen](start-here.de.md) (in zehn Minuten am Laufen), dann die [Plugin-Anleitung](plugin-guide.de.md) |
 | bei der App mithelfen | [Mitmachen](community/contributing.de.md) und das [Design](design.de.md) |
 
 **Benutzen**
@@ -24,6 +25,7 @@ Auch als Webseite mit Menü, Suche und Sprachumschalter: **[matze89x.github.io/h
 | [Benutzerhandbuch](guide.de.md) | alle Seiten eines Autos Schritt für Schritt |
 | [Screenshots](screenshots.de.md) | die App im Einsatz |
 | [Installation](install.de.md) | in Home Assistant, aus dem Repository oder als lokale App |
+| [Auto anbinden](connect.de.md) | der einfache Weg: mit nichts, mit Home Assistant, mit einem Plugin aus einer Quelle oder mit einem eigenen Skript |
 | [Die App auf dem Handy und von außen](web-app.de.md) | die Wege, sie zu öffnen: über Home Assistant, eigene Adresse – Schritt für Schritt |
 | [Sicherungen](backup.de.md) | ein Auto oder das ganze System sichern und wiederherstellen |
 | [Dateien](files.de.md) | der Datenordner eines Autos: hochladen, öffnen, verschieben, zippen – auch vom Handy |

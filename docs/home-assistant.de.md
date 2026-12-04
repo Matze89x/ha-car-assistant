@@ -13,6 +13,8 @@ Es arbeitet im **Home-Assistant-Add-on** (die App spricht über den Supervisor m
 
 ## Einrichten
 
+Neu dabei? [Auto anbinden](connect.de.md#weg-1-das-home-assistant-plugin) führt Einsteiger Schritt für Schritt durch. Die Kurzfassung:
+
 1. *Fahrzeug → Weiteres → Plugins → Hinzufügen* und **Home Assistant** aus deiner Quelle nehmen (oder das Beispiel [`examples/home-assistant/plugin.json`](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/examples/home-assistant/plugin.json) hochladen).
 2. Die Einstellungen öffnen. Die Seite listet die Schnittstellen in Gruppen: *Fahrzeug*, *Kraftstoff und Reichweite*, *Batterie und Laden*, *Wallbox*, *Türen, Fenster und Schloss*, *Position*, *Reifen*, *Temperaturen und Klima*, *Service und Warnungen*.
 3. In das Feld einer Schnittstelle klicken: Es öffnet sich eine Liste **wahrscheinlicher Entitäten**. Zum Eingrenzen tippen, eine anklicken.

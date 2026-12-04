@@ -2,7 +2,7 @@
 
 🇬🇧 English · [🇩🇪 Deutsch](vehicle-file.de.md)
 
-A **vehicle file** is the zip that *Settings → Car → Backup and manage* makes (see [backup.md](backup.md)). The same format is the way to bring a car in from any other program or spreadsheet: build the zip, then *Vehicles → Restore a vehicle*. The car arrives as a new car and looks as if you had entered everything by hand.
+A **vehicle file** is the zip that *Settings → Car → Back up & manage* makes (see [backup.md](backup.md)). The same format is the way to bring a car in from any other program or spreadsheet: build the zip, then *Vehicles → Restore a vehicle*. The car arrives as a new car and looks as if you had entered everything by hand.
 
 ## What goes into the zip
 - `vehicle.json` - required. Everything else is optional.

@@ -7,7 +7,7 @@
 {% set rest = (sentences[1:]|join('. ')) if sentences|length > 1 else '' %}
 {% set n_set = (manifest.settings or [])|rejectattr('type', 'in', ['section', 'info'])|list|length if manifest else 0 %}
 {% set n_files = ((manifest.files or [])|length + (manifest.bundles or [])|length) if manifest else 0 %}
-{{ page_head('download', entry.name, help=('plugins' if kind == 'plugin' else 'integrations')) }}
+{{ page_head('download', entry.name, help=('connect-source' if kind == 'plugin' else 'integrations')) }}
 {% if needs_review %}<p class="flash warn">{{ _('svc.warning') if service else _('fil.warning') }}</p>{% endif %}
 {% if problem %}<p class="flash err">{{ _(problem) }}</p>{% endif %}
 

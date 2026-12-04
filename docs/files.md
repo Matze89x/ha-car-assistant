@@ -39,7 +39,7 @@ Files belong to the **car**, not to a person: everyone who may open the car sees
 
 ## Backup
 
-The backup of a car (*Settings → Car → Backup and manage*) takes the files with it - the switch *Include the files* turns that off for a small backup. A car whose files are larger than a backup file may be (500 MB) must be backed up without them: download them as a zip from this page instead. A restore of a backup **without** files never touches the files that are there. The files also live in the data folder of the add-on, so Home Assistant's own backup holds them (see [backups](backup.md)).
+The backup of a car (*Settings → Car → Back up & manage*) takes the files with it - the switch *Include the files* turns that off for a small backup. A car whose files are larger than a backup file may be (500 MB) must be backed up without them: download them as a zip from this page instead. A restore of a backup **without** files never touches the files that are there. The files also live in the data folder of the add-on, so Home Assistant's own backup holds them (see [backups](backup.md)).
 
 ## What became of the page Documents
 

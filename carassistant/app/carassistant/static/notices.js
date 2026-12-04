@@ -1,4 +1,18 @@
 (function () {
+  /* The (?) behind a text stays with the LAST WORD of that text: a line that is full takes the word and the symbol down together, never the symbol alone
+     (docs/design.md, "Help link"). Done here, before the notice tiles are built, because they move these nodes along. */
+  document.querySelectorAll(".help-link").forEach(function (a) {
+    var prev = a.previousSibling, host = a.parentNode, m = prev && prev.nodeType === 3 ? /(\S+)$/.exec(prev.nodeValue) : null;
+    if (!m || host.classList.contains("hl-glue") || /flex|grid/.test(window.getComputedStyle(host).display)) { return; }  /* (in a flex row the symbol is a box of its own already: the title text must stay ONE box) */
+    var glue = document.createElement("span");
+    glue.className = "hl-glue";
+    glue.appendChild(document.createTextNode(m[1]));
+    prev.nodeValue = prev.nodeValue.slice(0, m.index);
+    host.insertBefore(glue, a);
+    glue.appendChild(a);
+  });
+})();
+(function () {
   /* ONE place for every notice: the slot under the page header. Page introductions (the hint under the header), "saved" messages, warnings and errors
      all land there in the same tile, with an icon and the tint of their kind. */
   var main = document.querySelector("main"), slot = main && main.querySelector(".notice-slot"), icons = document.getElementById("notice-icons");

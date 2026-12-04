@@ -11,7 +11,7 @@
 <h3 class="sub-h"{% if id %} id="{{ id }}"{% endif %}>{{ icon(ic, 16) }}<span>{% if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% if note %} <small>{{ note }}</small>{% endif %}{% if help %}{{ help_link(help) }}{% endif %}</span></h3>
 {%- endmacro %}
 {# The (?) behind a heading (docs/design.md, "Help link"): the matching place of the manual, in the language of the system, in a NEW window. ``topic`` is a key of
-   helplinks.TOPICS (a test checks every one against the pages of the manual). ONE definition: a heading takes ``help='topic'`` (sub_h), nothing else draws it. #}
+   helplinks.TOPICS (a test checks every one against the pages of the manual). ONE definition: a sub-window heading takes ``help='topic'`` (sub_h), the title of a card ``{{ help_link('topic') }}`` right behind its text, a hint or a label the same behind its last word; nothing else draws it. #}
 {% macro help_link(topic) -%}
 <a class="help-link" href="{{ help_url(topic) }}" target="_blank" rel="noopener noreferrer" title="{{ _('help.open') }}" aria-label="{{ _('help.open') }}">{{ icon('help-circle-outline', 16) }}</a>
 {%- endmacro %}

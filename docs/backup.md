@@ -18,7 +18,7 @@ With a **passphrase** (at least 8 characters, chosen when the backup is made, ne
 
 The file format is described in [vehicle-file.md](vehicle-file.md) - it is also the way to import a car from another program.
 
-*Settings → Car → Backup and manage* downloads one zip with everything that belongs to **that car only**:
+*Settings → Car → Back up & manage* downloads one zip with everything that belongs to **that car only**:
 
 - the vehicle and all its lists (service, fuel and charging, **charging sessions**, trips with their route and summaries, appointments, tasks, tyres, modifications, parts, counters, the **files** of the page [Files](files.md) with their folders, photos and videos - the switch *Include the files* leaves the files out for a small backup), its live values, and the events, positions and signals its plugins reported
 - the **manual** with its page images, when it was imported as a package (see [manual-package.md](manual-package.md); the images add their size to the file, up to the 500 MB limit)

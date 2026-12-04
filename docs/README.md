@@ -14,7 +14,8 @@ Also as a website with a menu, a search and a language switch: **[matze89x.githu
 |---|---|
 | use the app | the [User guide](guide.md): every page of a car, step by step |
 | install it | [Install](install.md): in Home Assistant, from the repository or as a local app |
-| connect my own car, charger or service | [Start here](start-here.md) (running in ten minutes), then the [Plugin guide](plugin-guide.md) |
+| connect my car, so values arrive by themselves | [Connect your car](connect.md): the simple way, no code needed |
+| write my own plugin for a car, charger or service | [Start here](start-here.md) (running in ten minutes), then the [Plugin guide](plugin-guide.md) |
 | help with the app | [Contributing](https://github.com/Matze89x/ha-car-assistant/blob/main/CONTRIBUTING.md) and the [Design](design.md) |
 
 **Use it**
@@ -24,6 +25,7 @@ Also as a website with a menu, a search and a language switch: **[matze89x.githu
 | [User guide](guide.md) | every page of a car, step by step |
 | [Screenshots](screenshots.md) | the app in use |
 | [Install](install.md) | in Home Assistant, from the repository or as a local app |
+| [Connect your car](connect.md) | the simple way: with nothing, with Home Assistant, with a plugin from a source, or with your own script |
 | [The app on your phone and from outside](web-app.md) | the ways to open it: through Home Assistant, an address of your own - step by step |
 | [Backups](backup.md) | back up and restore one car or everything |
 | [Files](files.md) | the folder of a car: upload, open, move, zip - also from a phone |

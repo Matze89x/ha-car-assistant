@@ -13,7 +13,7 @@
 {%- endmacro %}
 {% block scripts %}{% if importers %}<script src="{{ base }}/static/codingimport.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
-{% call page_head(mod.icon, page.title, v.name, help='integration-pages') %}
+{% call page_head(mod.icon, page.title, v.name, help=('coding' if importers else 'integration-pages')) %}
   {% if importers %}<button type="button" class="button" data-open="cimp" aria-label="{{ _('ci.btn') }}" title="{{ _('ci.btn') }}">{{ icon('upload', 18) }}<span class="lbl">{{ _('ci.btn') }}</span></button>{% endif %}
   <button type="button" class="button primary" data-add-toggle="addcard" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>
 {% endcall %}

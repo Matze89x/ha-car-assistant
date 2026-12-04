@@ -205,7 +205,7 @@ def test_only_what_a_car_really_delivers_is_offered_for_notifications(client):
     assert (
         f'name="ev_{vid}" value="tyre_pressure"' not in page and f'name="ev_{vid}" value="open_closure"' not in page
     )  # no tyre system, no door data
-    assert "Only what this car delivers is offered" in page
+    assert "More notifications appear here as soon as a plugin or an entity reports the data" in page
     assert 'name="ev_new" value="tyre_pressure"' in page  # the choice for new cars offers everything
     with db.tx() as conn:  # a plugin reports tyre pressures and the doors
         connectors._store(conn, vid, "tyre_pressure_bar", '{"fl": 2.4, "fr": 2.4, "rl": 2.4, "rr": 2.4}')

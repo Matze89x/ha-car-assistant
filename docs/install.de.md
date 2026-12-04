@@ -26,6 +26,12 @@ Erscheint sie nicht, ist evtl. die `config.yaml` ungültig – prüfe Einstellun
 - **Eigener Port** (optional): App → Konfiguration → *Netzwerk*: der Host-Port für `8099` ist standardmäßig leer - trage einen beliebigen freien Port deiner Wahl ein; lege unter *Einstellungen → Benutzer* ein Konto an, um ihn freizuschalten (Login-Seite, optional Passkey). Ist der Port schon belegt, startet die App nicht und das App-Protokoll sagt es – dann einen anderen wählen.
 - **Von außen:** Reverse-Proxy mit HTTPS auf diesen Port (siehe [DOCS.de.md](https://github.com/Matze89x/ha-car-assistant/blob/main/carassistant/DOCS.de.md)) oder einfach den normalen Home-Assistant-Fernzugriff nutzen – das Seitenleisten-Panel funktioniert auch dort. Schritt für Schritt, mit allen Wegen: [Die App auf dem Handy und von außen](web-app.de.md).
 
+## Wie geht es weiter?
+1. Öffne die App (*Car Assistant* in der Seitenleiste). Eine kurze Einführung in fünf Schritten zeigt dir alles und fragt nach deinem ersten Auto - ein Name genügt.
+2. Trage den Kilometerstand und die erste Tankung ein: [Schnell eintragen im Benutzerhandbuch](guide.de.md#schnell-eintragen-kilometerstand-und-tanken). Das geht ganz ohne Anbindung.
+3. Lass Werte von selbst ankommen: [Auto anbinden](connect.de.md) - vier Wege, vom „mit nichts“ bis zum eigenen Skript.
+4. Öffne sie vom Handy und von außen: [Die App auf dem Handy und von außen](web-app.de.md).
+
 ## Unterstützen
 Kostenlos und in der Freizeit gemacht – [Ko-fi](https://ko-fi.com/matze89x).
 

@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
 {% set mu = base ~ '/v/' ~ v.slug ~ '/manual' %}
-{% call page_head('book-open-page', _('manual.title')) %}
+{% call page_head('book-open-page', _('manual.title'), help='manual') %}
   {% if meta %}<a class="button" href="{{ mu }}/export.epub" aria-label="{{ _('manual.export') }}">{{ icon('download', 18) }}<span class="lbl">{{ _('manual.export') }}</span></a>
   <form method="post" enctype="multipart/form-data" action="{{ mu }}/import" data-autosubmit><label class="button" aria-label="{{ _('manual.replace') }}">{{ icon('upload', 18) }}<span class="lbl">{{ _('manual.replace') }}</span><input type="file" name="file" accept=".pdf,.epub,.zip,application/pdf,application/epub+zip,application/zip" hidden></label></form>
   <form method="post" action="{{ mu }}/delete" data-confirm="{{ _('manual.confirm_delete') }}"><button class="button danger" aria-label="{{ _('btn.delete') }}">{{ icon('delete-outline', 18) }}<span class="lbl">{{ _('btn.delete') }}</span></button></form>

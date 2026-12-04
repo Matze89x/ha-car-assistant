@@ -77,6 +77,7 @@ Everything exists in English and in German. Read it as a **[website](https://mat
 | [User guide](docs/guide.md) | every page of a car, step by step |
 | [Screenshots](docs/screenshots.md) | the app in use |
 | [Install](docs/install.md) | in Home Assistant, from the repository or as a local app |
+| [Connect your car](docs/connect.md) | the simple way: with nothing, with Home Assistant, with a plugin from a source, or with your own script |
 | [The app on your phone and from outside](docs/web-app.md) | the ways to open it: through Home Assistant, an address of your own - step by step |
 | [Backups](docs/backup.md) | back up and restore one car or everything |
 | [Files](docs/files.md) | the folder of a car: upload, open, move, zip - also from a phone |

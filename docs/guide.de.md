@@ -7,9 +7,9 @@ Car Assistant ist ein Fahrtenbuch und Dashboard für deine Autos. Das meiste erk
 ## Die drei Ebenen
 Jede Einstellung liegt auf genau einer Ebene, du weißt also immer, wo du suchen musst. *Einstellungen* hat drei Reiter - zuerst das Auto, dann du, dann die ganze App:
 
-- **Auto** – nur das Auto, das unter dem Titel steht (wechsle es mit dem Zeichen neben seinem Namen): Foto, Video, Design und Icon, Home-Assistant-Entitäten, Sicherung, Archivieren und Löschen.
-- **Benutzer** – du: dein Login (Name, Passwort, Passcode, Passkeys), deine Geräte und alle deine Benachrichtigungen (eine Liste für jedes Auto) und EIN Fenster *Persönliche Einstellungen* mit dem Start-Auto, dem Design und dem sanften Tipp (nur mit Port), wie viele Einträge eine Liste auf einmal lädt (10, 25, 50 oder 100) und der **Navigations-App**, die der Knopf *Route starten* überall öffnet (bis du eine andere wählst: Google Maps); dazu die Startlinks für eine [Web-App je Auto](#eine-web-app-je-auto).
-- **System** – die ganze App, für jedes Auto und jede Person: eine Karte **Region**: Sprache, Datum und Uhrzeit (Reihenfolge des Datums, 12 / 24 Stunden), **Zeitzone** (automatisch = die von Home Assistant; Sommer-/Winterzeit folgt) sowie Einheiten und Währung, Design, Karte und Spritpreise, Sensoren in Home Assistant, [MCP-Zugriff](mcp.de.md), Quellen und Updates (auf Wunsch einmal am Tag ein Blick auf ein neues Car Assistant und auf Paket-Updates – der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist), Protokolle, die Adresse der App, Sicherung von allem.
+- **Auto** – nur das Auto, das unter dem Titel steht (wechsle es mit dem Zeichen neben seinem Namen): Foto, Video, Design und Icon, Sicherung, Archivieren und Löschen.
+- **Benutzer** – du: dein Login (Name, Passwort, Passcode, Passkeys - [so geht's](#anmeldung-passkeys-und-passcode)), deine Geräte und alle deine Benachrichtigungen (eine Liste für jedes Auto) und EIN Fenster *Persönliche Einstellungen* mit dem Start-Auto, dem Design und dem sanften Tipp (nur mit Port), wie viele Einträge eine Liste auf einmal lädt (10, 25, 50 oder 100) und der **Navigations-App**, die der Knopf *Route starten* überall öffnet (bis du eine andere wählst: Google Maps); dazu die Startlinks für eine [Web-App je Auto](#eine-web-app-je-auto).
+- **System** – die ganze App, für jedes Auto und jede Person ([Karte für Karte](#der-reiter-system-karte-für-karte)): eine Karte **Region**: Sprache, Datum und Uhrzeit (Reihenfolge des Datums, 12 / 24 Stunden), **Zeitzone** (automatisch = die von Home Assistant; Sommer-/Winterzeit folgt) sowie Einheiten und Währung, Design, Karte und Spritpreise, Sensoren in Home Assistant, [MCP-Zugriff](mcp.de.md), Quellen und Updates (auf Wunsch einmal am Tag ein Blick auf ein neues Car Assistant und auf Paket-Updates – der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist), Protokolle, die Adresse der App, Sicherung von allem.
 
 ## Jede Seite sieht gleich aus
 Jede Seite beginnt mit demselben Kopf: Symbol und Name der Seite, darunter der Name des Autos, rechts runde Symbolknöpfe (Hinzufügen, Bearbeiten, Export ...; fahre mit dem Zeiger darüber, um den Namen zu lesen) – der letzte, ein hellgraues **(?)**, öffnet in einem neuen Fenster die Stelle dieses Handbuchs zu der Seite. Direkt darunter, an **einer festen Stelle**, steht die *Hinweis-Kachel*: die kurze Einleitung der Seite mit einem ⓘ und – wenn nötig – die Meldungen: *Gespeichert* (grün, blendet aus), Warnungen (gelb) und Fehler (rot). Alles Weitere folgt auf jeder Seite in derselben Reihenfolge mit demselben Abstand. Hinter vielen Überschriften der Einstellungen öffnet ein kleines **(?)** die passende Stelle dieses Handbuchs in einem neuen Fenster, in der Sprache der App.
@@ -56,8 +56,21 @@ Dieselbe Datei kann zweimal importiert werden: Eine Zeile mit demselben Tag und 
 
 Beide Fotos werden **auf deinem eigenen Server** gelesen (Texterkennung mit Tesseract, nichts geht ins Internet) und nie gespeichert. Das Add-on hat die Texterkennung eingebaut; bei einer manuellen Installation erscheinen die Knöpfe, wenn Tesseract installiert ist.
 
+**Sollen die Werte von selbst ankommen?** Kilometerstand, Tankfüllung, Position - eine Anbindung bringt sie ohne Tippen. [Auto anbinden](connect.de.md) erklärt die vier Wege Schritt für Schritt, auch für Einsteiger.
+
 ## Fahrzeugdaten
-*Weiteres → Fahrzeugdaten* zeigt alles zum Auto; der Stift öffnet das Formular. Das Formular ist in Kästen geteilt (*Dein Fahrzeug, Identifikation, Technik, Energie, Papiere*) und hat ein **Speichern** im Seitenkopf. Foto, Video, Design, Icon, Home-Assistant-Entitäten und Sicherung stehen nicht auf dieser Seite: Sie sind im Reiter **Auto** der Einstellungen.
+*Weiteres → Fahrzeugdaten* zeigt alles zum Auto; der Stift öffnet das Formular. Das Formular ist in Kästen geteilt (*Dein Fahrzeug, Identifikation, Technik, Energie, Papiere*) und hat ein **Speichern** im Seitenkopf. Foto, Video, Design, Icon und Sicherung stehen nicht auf dieser Seite: Sie sind im Reiter **Auto** der Einstellungen.
+
+### Die Boxen des Formulars
+Ein neues Auto fragt nur nach den **Grundlagen**: dem *Namen* (das einzige Muss), Kennzeichen, Energie und Kilometerstand. Alles Weitere trägst du hier ein, in Boxen, die sich aufklappen:
+
+- **Dein Fahrzeug** - Name, Kennzeichen, Baujahr, Marke, Modell, der **Kraftstoff / die Energie** und, wenn das Auto zwei hat, die *zweite Energie* (siehe [Autos mit zwei Energien](#autos-mit-zwei-energien)).
+- **Identifikation** - Variante, Herstelldatum, **Erstzulassung** (daraus wird die nächste Hauptuntersuchung geschätzt - die erste nach 3 Jahren, danach alle 2 -, bis du einen Termin einträgst), Typ / Bauart, HSN, TSN und die **FIN**. Trage die FIN selbst ein: Ein Plugin, das sich später verbindet, muss genau diese FIN melden.
+- **Technik** - Motor, Leistung, Hubraum, Motor- und Getriebe-Kennbuchstabe, Antrieb, Getriebe, Sitzplätze, zulässiges Gesamtgewicht, Motoröl-Spezifikation und -Menge, Karosserie.
+- **Energie** - Tankgröße, Akkukapazität, der AC- und der DC-Stecker, die 12-V-Batterie, die *Energie-Ansicht* und die **Warnstufen**.
+- **Papiere & Optik** - Farbe, Farbcode, Schlüsselnummern und Notizen.
+
+**Warnstufen.** Der Balken und das Symbol des Tank- oder Akkustands werden gelb, dann rot. Leer heißt der Standard: **25 % gelb, 10 % rot**. Die beiden *Reichweiten*-Werte gelten nur, wenn du sie einträgst, und der schlechtere von beiden zählt. Die *Energie-Ansicht* ist *Automatisch* (Elektroautos sagen Laden, alles andere Tanken - es ändern sich nur die Wörter) oder deine Wahl. Auch ein Auto mit zweiter Energie hat dafür Stufen: Der Akku eines Plug-in-Hybrids ist absichtlich leer, er wird deshalb bei 20 % gelb und rot nur, wo du eine Stufe einträgst.
 
 ### Fahrzeugschein scannen
 Der Knopf **Scannen** im Kopf des Fahrzeugpasses (*Weiteres → Fahrzeugdaten*, der Stift; ein neues Auto fragt nur nach dem Wichtigsten) öffnet das Fenster **Fahrzeugschein scannen**. Es liest die *Zulassungsbescheinigung Teil I* eines deutschen Autos und trägt ein, was darin steht. *Scannen* nimmt ein Foto auf (das Handy öffnet die Kamera), *Datei laden* nimmt ein Foto aus der Mediathek oder ein PDF. Die Datei wird **auf deinem eigenen Server** gelesen (Texterkennung mit Tesseract, nichts geht ins Internet) und sofort weggeworfen; Name und Anschrift des Halters werden nie gelesen. Ist das Lesen vorbei, sagt das Fenster, was eingetragen wurde; *Schließen* bringt dich zurück ins Formular, zum ersten Feld, das ausgefüllt wurde. Auf dem Handy sind *Scannen* und *Speichern* im Kopf runde Symbole; auf Tablet und Web tragen sie ihre Wörter. Ein Foto, das länger als 3000 px ist, wird in deinem Browser verkleinert, bevor es gesendet wird (das Kleingedruckte bleibt lesbar); ein PDF und ein kleineres Foto gehen unverändert.
@@ -76,13 +89,26 @@ Der Fahrzeugschein unten ist **ausgedacht** - jeder Wert ist erfunden, wie im Bi
 ![Ein ausgedachter Fahrzeugschein, fotografiert](screenshots/de/registration-sample.jpg)
 
 ## Einstellungen eines Autos
-*Einstellungen → Auto* (das Auto unter dem Titel):
+*Einstellungen → Auto* (das Auto unter dem Titel) hat vier Karten.
 
-- **Icon** – das eigene Icon des Autos für Weiteres, den Browser-Tab und den Home-Bildschirm.
-- **Foto und Video** – bis zu **10 Dateien pro Auto**, Fotos und Videos zusammen; beim elften Hinzufügen fällt die älteste heraus. Zwei Auswahlen, sofort gespeichert: *Für die Startseite* (ein Foto oder ein Video; ein Video läuft bei jedem Besuch einmal und bleibt dann auf seinem letzten Bild stehen - dieses Bild wird auf dem Gerät behalten, damit die Startseite auch dann ein Bild zeigt, wenn das Handy das Video nicht startet, zum Beispiel im Stromsparmodus, und ein Tipp spielt es wieder ab; lehnt der Video-Player des Handys die Adresse des Videos ab, lädt die Seite die Datei selbst und spielt sie aus dem Speicher ab, und lässt es sich trotzdem nicht abspielen, nennt ein Tipp den Grund) und *Als Foto des Autos* (für die Autoauswahl und alle Listen). Ein Video braucht zuerst ein Foto. Ein großes Bild wird vor dem Speichern verkleinert - schon im Browser, während es gesendet wird, damit ein Freisteller mit 4000 px nicht lange hochlädt - auf **1920 px an der längsten Seite** (die App zeigt ein Auto höchstens etwa 500 px breit, auf einem Handy mit sehr scharfem Bildschirm 1500 px); ein PNG bleibt ein PNG, verlustfrei und mit seiner Transparenz (ein Freisteller behält sein Leuchten), ein JPEG oder WebP verliert seine Ortsdaten (GPS, Kamera), und ein Bild, das schon klein ist, bleibt genau so, wie es war.
-- **Design** – das eigene Design des Autos mit eigenem Farbrad; *Wie das System* folgt dem Design von System.
-- **Home-Assistant-Entitäten** – optionale Entitäten, die Kilometerstand, Tankstand, Reichweite und Position liefern (hier gibt es ein **Speichern**).
-- **Sichern & verwalten** – dieses Auto sichern, archivieren oder löschen.
+### Das Icon eines Autos
+Das eigene Icon des Autos für *Weiteres*, den Browser-Tab und den Home-Bildschirm.
+
+### Foto und Video eines Autos
+Bis zu **10 Dateien pro Auto**, Fotos und Videos zusammen; beim elften Hinzufügen fällt die älteste heraus. Zwei Auswahlen, sofort gespeichert:
+
+- **Für die Startseite** - ein Foto oder ein Video. Ein Video läuft bei jedem Besuch einmal und bleibt dann auf seinem letzten Bild stehen. Dieses Bild wird auf dem Gerät behalten, damit die Startseite auch dann ein Bild zeigt, wenn das Handy das Video nicht startet (zum Beispiel im Stromsparmodus); ein Tipp spielt es wieder ab. Lehnt der Video-Player des Handys die Adresse des Videos ab, lädt die Seite die Datei selbst und spielt sie aus dem Speicher ab; lässt es sich trotzdem nicht abspielen, nennt ein Tipp den Grund.
+- **Als Foto des Autos** - für die Autoauswahl und alle Listen.
+
+Ein Video braucht zuerst ein Foto.
+
+**Große Bilder werden verkleinert**, bevor sie gespeichert werden - schon im Browser, während sie gesendet werden, damit ein Freisteller mit 4000 px nicht lange hochlädt - auf **1920 px an der längsten Seite** (die App zeigt ein Auto höchstens etwa 500 px breit, auf einem Handy mit sehr scharfem Bildschirm 1500 px). Ein PNG bleibt ein PNG, verlustfrei und mit seiner Transparenz (ein Freisteller behält sein Leuchten); ein JPEG oder WebP verliert seine Ortsdaten (GPS, Kamera); ein Bild, das schon klein ist, bleibt genau so, wie es war.
+
+### Das Design eines Autos
+Das eigene Design des Autos mit eigenem Farbrad; *Wie das System* folgt dem Design von System.
+
+### Ein Auto sichern und verwalten
+Dieses Auto sichern, archivieren oder löschen - siehe [Sicherungen](backup.de.md) und [Archivieren und löschen](#archivieren-und-löschen). Werte aus Home Assistant (Kilometerstand, Tankstand, Reichweite, Position, Wallbox ...) wählst du im [Home-Assistant-Plugin](home-assistant.de.md), nicht hier.
 
 ## Seiten eines Autos
 **Fahrzeugpass** (*Weiteres → erste Zeile des Autos*). Der Kopf zeigt Name, Kennzeichen, *Marke Modell Variante*, die Fakten, die man ständig braucht, als Chips (Baujahr, Kraftstoff, Leistung, Getriebe, Kilometerstand) und die FIN mit Kopierknopf. Darunter: die Daten in Gruppen (nur was du eingetragen hast), die Notizen und die Liste **Ausstattungsmerkmale**. Die Ausstattung hat zwölf feste Bereiche (Komfort, Sitze, Bedienelemente, Licht, Linien & Pakete, Interieur, Räder & Reifen, Technik & Sicherheit, Exterieur, Infotainment, Assistenzsysteme, Verglasung & Dach); du kannst sie nur nach oben und unten sortieren. Jedes Merkmal hat einen Status – Serie, Sonderausstattung, nachgerüstet (blauer Haken) oder nicht verbaut (rotes Kreuz) – und einen optionalen Code wie eine PR-Nummer; der Stift bearbeitet ein Merkmal und verschiebt es auch in einen anderen Bereich.
@@ -97,27 +123,63 @@ Der Fahrzeugschein unten ist **ausgedacht** - jeder Wert ist erfunden, wie im Bi
 
 ### Kostensicht
 
-Die **Kostenseite** (*Weiteres → Kostensicht*) zeigt, wohin das Geld geht. Die Übersicht nennt die Ausgaben eines Zeitraums – Tage, Wochen oder Monate und wie viele davon – mit dem Durchschnitt je Tag, Woche oder Monat, den *Alle Kosten je 100 km* und dem teuersten Eintrag. *Wohin das Geld geht* ist ein Balken und eine Liste nach Art (Tanken oder Strom, Service, Umbauten, Teile, Fixkosten); ein Tipp auf eine Art listet darunter ihre Einträge. Neben der Übersicht liegen die Reiter *Fixkosten* und *Rechnungen*. Den Zeitraum wählst du neben den Reitern: *Tage*, *Wochen* oder *Monate* und wie viele (von 1, 3 oder 7 Tagen bis 90, von 1 Woche bis 52, von 1 Monat bis 60). Beim Wechsel dazwischen bleibt etwa dieselbe Spanne, und die Seite öffnet mit dem kürzesten der Zeiträume 3, 6 und 12 Monate, der alle deine Einträge enthält.
+Die **Kostenseite** (*Weiteres → Kostensicht*) zeigt, wohin das Geld geht. Die Übersicht nennt die Ausgaben eines Zeitraums – Tage, Wochen oder Monate und wie viele davon – mit dem Durchschnitt je Tag, Woche oder Monat, den *Alle Kosten je 100 km* und dem teuersten Eintrag. *Wohin das Geld geht* ist ein Balken und eine Liste nach Art (Tanken oder Strom, Service, Umbauten, Teile, Fixkosten); ein Tipp auf eine Art listet darunter ihre Einträge. Danach folgen ein Diagramm je Zeitraum und eine Liste jedes Eintrags mit Preis - tippe auf eine Kategorie, um zu filtern; darunter kommen Verbrauch, Preis je Liter und Kilometer. Neben der Übersicht liegen die Reiter *Fixkosten* und *Rechnungen*. Den Zeitraum wählst du neben den Reitern: *Tage*, *Wochen* oder *Monate* und wie viele (von 1, 3 oder 7 Tagen bis 90, von 1 Woche bis 52, von 1 Monat bis 60). Beim Wechsel dazwischen bleibt etwa dieselbe Spanne, und die Seite öffnet mit dem kürzesten der Zeiträume 3, 6 und 12 Monate, der alle deine Einträge enthält.
 
 ### Fixkosten
 
-**Fixkosten** (der zweite Reiter der Kostenseite, neben der Übersicht) sind alles, was du immer wieder zahlst: KFZ-Steuer, Versicherung, Parken, eine Mitgliedschaft, oder einmalig eine Vignette. Ein Eintrag hat Art, Betrag je Zahlung, Rhythmus (jährlich, halbjährlich, vierteljährlich, monatlich, einmalig), die erste Fälligkeit und optional ein Ende. Die Kostenseite zählt jede Zahlung an dem Tag, an dem sie fällig ist – nie im Voraus; ein Monatstag, den der Monat nicht hat (der 31.), fällt auf dessen letzten Tag. Ändert sich der Betrag (ein neuer Versicherungstarif), lege einen neuen Eintrag an und gib dem alten ein Enddatum. **Rechnungen** (der dritte Reiter der Kostenseite) sind für das Papier, das die Kosten macht: eine Rechnung *Fotografieren* oder ein PDF, ein Bild oder einen Scan *Hochladen*. Car Assistant liest sie **auf diesem Server - nichts wird irgendwohin gesendet** (den Text eines PDFs, bei einem Foto per Texterkennung; deutsche und englische Rechnungen) und findet Datum, Gesamtbetrag, Absender, Rechnungsnummer, Kilometerstand und worum es geht (Service, Teile, Umbau, Fixkosten oder ein Tankbeleg). Zeigt die Rechnung Netto, MwSt und Gesamtbetrag, werden die Zahlen gegeneinander geprüft (ein Haken); ein Betrag, der nur geraten ist, sagt das. *Prüfen und buchen* öffnet das gewohnte Formular dieser Art Eintrag, ausgefüllt: du siehst nach, änderst, was nicht stimmt, und speicherst - **nichts wird von selbst gebucht**. Die Rechnung bleibt als Dokument erhalten (Kategorie *Rechnung*, auch auf der Seite Dokumente) und der Eintrag zeigt auf sie zurück; dieselbe Datei zweimal hochgeladen wird bemerkt. Ein Kostenvoranschlag, ein Lieferschein oder eine Mahnung wird erkannt und markiert. Fotos und Scans brauchen Texterkennung auf dem Server (die App bringt sie mit); eine Datei, die sich nicht lesen lässt, wird aufbewahrt und lässt sich trotzdem buchen, indem du die Werte tippst. **Kostensicht** ist die Kostenseite: das ausgegebene Geld im gewählten Zeitraum (Tage, Wochen oder Monate), der Anteil von Tanken, Service, Umbauten, Teilen und **Fixkosten**, ein Diagramm je Zeitraum und eine Liste jedes Eintrags mit Preis - tippe auf eine Kategorie, um zu filtern. Darunter folgen Verbrauch, Preis je Liter und Kilometer.
+**Fixkosten** (der zweite Reiter der Kostenseite, neben der Übersicht) sind alles, was du immer wieder zahlst: KFZ-Steuer, Versicherung, Parken, eine Mitgliedschaft – oder einmalig eine Vignette.
+
+1. Lege einen Eintrag an: eine **Art**, den **Betrag je Zahlung**, **wie oft** gezahlt wird (jährlich, halbjährlich, vierteljährlich, monatlich, einmalig), die **erste Fälligkeit** und, wenn du magst, ein **Ende**.
+2. Die Kostenseite zählt jede Zahlung an dem Tag, an dem sie fällig ist – nie im Voraus. Ein Monatstag, den der Monat nicht hat (der 31.), fällt auf dessen letzten Tag.
+3. Ändert sich der Betrag (ein neuer Versicherungstarif), lege einen neuen Eintrag an und gib dem alten ein Enddatum.
+
+### Rechnungen
+
+**Rechnungen** (der dritte Reiter der Kostenseite) sind für das Papier, das die Kosten macht. Alles wird **auf diesem Server gelesen – nichts wird irgendwohin gesendet**.
+
+1. Eine Rechnung *Fotografieren* oder ein PDF, ein Bild oder einen Scan *Hochladen* (deutsche und englische Rechnungen).
+2. Car Assistant liest den Text (den Text eines PDFs, bei einem Foto per Texterkennung) und findet Datum, Gesamtbetrag, Absender, Rechnungsnummer, Kilometerstand und worum es geht: Service, Teile, Umbau, Fixkosten oder ein Tankbeleg. Zeigt die Rechnung Netto, MwSt und Gesamtbetrag, werden die Zahlen gegeneinander geprüft (ein Haken); ein Betrag, der nur geraten ist, sagt das.
+3. *Prüfen und buchen* öffnet das gewohnte Formular dieser Art Eintrag, ausgefüllt: du siehst nach, änderst, was nicht stimmt, und speicherst – **nichts wird von selbst gebucht**.
+
+Die Rechnung bleibt als Dokument erhalten (Kategorie *Rechnung*, auch in den [Dateien](files.de.md) des Autos) und der Eintrag zeigt auf sie zurück; dieselbe Datei zweimal hochgeladen wird bemerkt. Ein Kostenvoranschlag, ein Lieferschein oder eine Mahnung wird erkannt und markiert. Fotos und Scans brauchen Texterkennung auf dem Server (die App bringt sie mit); eine Datei, die sich nicht lesen lässt, wird aufbewahrt und lässt sich trotzdem buchen, indem du die Werte tippst.
 
 ### Werkstatt
 
-**Werkstatt** (*Weiteres → Werkstatt*) ist ein Eintrag mit vier Reitern. *Service* ist die Geschichte dessen, was am Auto gemacht wurde: Datum, Kilometerstand, die Arbeit, die Werkstatt und was es gekostet hat. *Zusatzarbeiten* listet Aufgaben, die wiederkehren: Eine Aufgabe hat ein Intervall in Kilometern, in Monaten oder beides und Datum und Kilometerstand des letzten Mals; die Seite zeigt, was überfällig oder bald fällig ist, und *Heute erledigt* nimmt das heutige Datum und den Kilometerstand als letztes Mal. *Teile* hält fest, was du gekauft hast – Name, Teilenummer, Geschäft, Menge, Kosten – und ob es eingebaut ist. *Umbauten* hält fest, was du am Auto verändert hast (Datum, Kilometerstand, die Arbeit, Kosten). Jede Ausgabe erscheint in der Kostensicht.
+**Werkstatt** (*Weiteres → Werkstatt*) ist ein Eintrag mit vier Reitern. Jede Ausgabe erscheint in der Kostensicht.
+
+- **Service** ist die Geschichte dessen, was am Auto gemacht wurde: Datum, Kilometerstand, die Arbeit, die Werkstatt und was es gekostet hat.
+- **Zusatzarbeiten** listet Aufgaben, die wiederkehren. Eine Aufgabe hat ein Intervall in Kilometern, in Monaten oder beides und Datum und Kilometerstand des letzten Mals. Eine Karte je Aufgabe (ihr Symbol passt zur Arbeit) zeigt das Intervall, einen Fortschrittsbalken und *zuletzt* / *nächste*, und die Seite zeigt, was überfällig oder bald fällig ist. *Heute erledigt* nimmt das heutige Datum und den Kilometerstand als letztes Mal; *Bearbeiten* (unten rechts in der Karte) öffnet *Jetzt erledigt – bei Kilometerstand* mit *Zurücksetzen* oben und darunter das Formular. Vorgegebene Aufgaben gibt es nicht, weil jedes Auto anders ist.
+- **Teile** hält fest, was du gekauft hast – Name, Teilenummer, Geschäft, Menge, Kosten – und ob es eingebaut ist. Die Karten sehen aus wie Kassenzettel: Datum und Shop, Teil und Preis, Details.
+- **Umbauten** hält fest, was du am Auto verändert hast (Datum, Kilometerstand, die Arbeit, Kosten), als Karten nach Jahr gruppiert mit der Summe des Jahres; der Plus-Knopf öffnet das Formular wie auf jeder anderen Seite.
 
 ### Termine
 
-**Termine** (*Weiteres → Termine*) sind die Daten, die kommen: die nächste Hauptuntersuchung, ein Service, die Versicherung, die Steuer oder etwas anderes. Ein Termin hat eine Art, einen Titel und einen Monat oder einen Tag; erledigte rutschen ans Ende der Liste. Die App erinnert dich vor der Fälligkeit (die Meldungen schaltest du unter *Einstellungen → Benutzer → Benachrichtigungen* ein), und der kleine Kalender-Knopf übergibt eine Datei für deinen Kalender – siehe *Termine in deinem Kalender* weiter unten.
+**Termine** (*Weiteres → Termine*) sind die Daten, die kommen: die nächste Hauptuntersuchung, ein Service, die Versicherung, die Steuer oder etwas anderes.
+
+- Oben steht ein **Kalender**: ein Monat als Raster der Tage (Montag zuerst), heute umrandet, die Termine auf dem Handy als bunte Punkte und auf breiten Bildschirmen mit Namen, nach Dringlichkeit gefärbt. Ein Tipp auf einen Tag zeigt seine Termine, und *Termin hinzufügen* legt einen an diesem Tag an.
+- Darunter listet eine kompakte Spalte sie, jeder mit einem *Bearbeiten*-Knopf. Die Gruppen *Kommende* und *Abgeschlossene Termine* (als erledigt markiert) erscheinen nur, wenn es solche gibt.
+- Ein Termin hat eine Art, einen Titel und einen Monat oder einen Tag, geschrieben wie unter *Einstellungen → System → Region* eingestellt.
+- Die App erinnert dich vor der Fälligkeit (die Meldungen schaltest du unter *Einstellungen → Benutzer → Benachrichtigungen* ein), und der kleine Kalender-Knopf übergibt eine Datei für deinen Kalender – siehe [Termine in deinem Kalender](#termine-in-deinem-kalender).
 
 ### Reifen
 
-**Reifen** (*Weiteres → Reifen*) führt je Saison einen Satz – Sommer, Winter, Ganzjahr – auf drei Reitern. Ein Satz hat einen Namen, seine Größen (vorn und hinten), den Lagerort und Notizen; die empfohlenen Drücke (normal und voll beladen, Vorder- und Hinterachse) gehören zur Saison. Der Stift öffnet ein Formular für alle drei Saisons mit einem *Speichern*. Ein Satz, der nicht montiert ist, hat den Button *Die Reifen wurden montiert*: Er speichert, was du getippt hast, und markiert den Satz als den am Auto – Datum und Kilometerstand werden vermerkt und seine Karte bekommt einen Rahmen. *Leeren* entfernt einen Satz nach einer Rückfrage, mit seinen Drücken und der Markierung *montiert*.
+**Reifen** (*Weiteres → Reifen*) führt je Saison einen Satz – Sommer, Winter, Ganzjahr – auf drei Reitern. Ein Satz hat einen Namen, seine Größen (vorn und hinten), den Lagerort und Notizen; die empfohlenen Drücke (normal und voll beladen, Vorder- und Hinterachse) gehören zur Saison. Der Stift öffnet ein Formular für alle drei Saisons mit einem *Speichern*. Ein Satz, der nicht montiert ist, hat den Button *Die Reifen wurden montiert*: Er speichert, was du getippt hast, und markiert den Satz als den am Auto – Datum und Kilometerstand werden vermerkt und seine Karte bekommt einen Rahmen. *Leeren* entfernt einen Satz nach einer Rückfrage, mit seinen Drücken und der Markierung *montiert*. Der montierte Satz trägt ein Schild-Symbol, und der letzte Messwert des Autos steht neben den empfohlenen Drücken.
+
+### Handbuch
+
+Das **Handbuch** (*Weiteres → Dokumente*, der Reiter *Handbuch*) hält das Handbuch deines Autos in der App, damit du es Seite für Seite lesen kannst - auch ohne Verbindung zum Internet.
+
+1. Tippe auf *Handbuch importieren* und wähle die Datei: ein **PDF** (mit Textebene, kein Scan - sonst findet die Suche nichts), ein **EPUB**, eine Text- oder **Markdown**-Datei oder ein [Paket mit Seitenbildern](manual-package.de.md).
+2. Die App liest die Datei **auf deinem eigenen Server** - nichts wird irgendwohin gesendet - und baut die Liste der Kapitel.
+3. Die Seite listet die Kapitel; ein Tipp öffnet die Seite. Das Suchfeld findet ein Wort im ganzen Handbuch und zeigt es in seinem Satz, und *Weiterlesen* führt dahin zurück, wo du aufgehört hast. Seiten zeigen sich als Bild oder als Text.
+
+*Export* schreibt ein EPUB davon, *Ersetzen* importiert eine andere Datei, und der Papierkorb-Knopf entfernt das ganze Handbuch mit Seiten, Kapiteln und Leseposition.
 
 ### Tanken
 
-**Tanken** enthält oben die **Tankstellensuche** und darunter die Tankungen, nach Monaten. Die Suche ist bewusst einfach: Sie weiß, was dein Auto braucht (Diesel oder Benzin), sucht im Umkreis von 15 km und zeigt jede Tankstelle in einer Zeile – Name, Entfernung und Preis, die günstigste grün markiert; zwei Knöpfe wählen *rund ums Auto* oder *meine Position* (bis du einen drückst, stehen beide in Grau, danach leuchtet der gewählte grün); jede Tankstelle hat den Knopf *Route starten*, der deine Navigations-App öffnet. **Reifen** hat einen Tab je Jahreszeit (Sommer, Winter, Ganzjahr) mit **einem Satz je Jahreszeit**: Der Name ist die Überschrift (Pflicht), dazu Größe, empfohlener Luftdruck (normal und voll beladen), der letzte Messwert des Autos und der Lagerort; der montierte Satz trägt ein Schild-Symbol. **Zusatzarbeiten** zeigt den Kilometerstand und eine Karte je Arbeit (das Symbol passt zur Arbeit) mit Intervall, Fortschrittsbalken und *zuletzt* / *nächste*; vorgegebene Arbeiten gibt es nicht, weil jedes Auto anders ist. *Bearbeiten* (unten rechts in der Karte) öffnet *Jetzt erledigt – bei Kilometerstand* mit *Zurücksetzen* oben und darunter das Formular. **Umbauten** sind Karten, nach Jahr gruppiert mit der Summe des Jahres; der Plus-Knopf öffnet das Formular wie auf jeder anderen Seite. **Termine** haben oben einen **Kalender** – ein Monat als Raster (Montag zuerst), heute umrandet, die Termine auf dem Handy als Punkte und auf breiten Bildschirmen mit Namen, nach Dringlichkeit gefärbt; ein Tipp auf einen Tag zeigt seine Termine, und *Termin hinzufügen* legt einen an diesem Tag an – und darunter in einer kompakten Spalte mit je einem *Bearbeiten*-Knopf; die Gruppen *Kommende* und *Abgeschlossene Termine* erscheinen nur, wenn es solche gibt (abgeschlossen = als erledigt markiert); das Datum kann ein Monat oder ein Tag sein, geschrieben wie unter Einstellungen → System → Datum & Uhrzeit eingestellt. **Teile & Einkäufe** sehen aus wie Kassenzettel (Datum und Shop, Teil und Preis, Details). **Dokumente** sind Karten mit *Öffnen* und *Bearbeiten*: Titel, Kategorie, Datum des Dokuments, gültig bis (ein Badge zeigt, wann es abläuft) und Notiz. Das **Handbuch** importiert eine PDF (mit Textebene), eine EPUB-, eine Text- / Markdown-Datei oder ein [Paket mit Seitenbildern](manual-package.de.md), zeigt die Seiten als Bild oder Text, listet die Kapitel, durchsucht, merkt sich, wo du aufgehört hast, und exportiert eine EPUB – die Datei bleibt auf deinem Server. **Bei einem Elektroauto sucht dieselbe Seite Ladepunkte** (*Ladesäulensuche*): rund ums Auto oder um dich, mit Steckern und Leistung, sortiert nach Entfernung oder Leistung und gefiltert nach *mindestens 22 / 50 / 150 kW* und nach Stecker (CCS, Typ 2, CHAdeMO, NACS); ein Tipp öffnet die gewählte Navigation. Die Quelle ist OpenStreetMap (ohne Schlüssel) oder Open Charge Map (ein eigener Schlüssel, am Zahnrad einzustellen); ob ein Ladepunkt gerade frei ist, ist nicht bekannt - siehe [Ladepunkt-Anbieter](charge-providers.de.md). Das Zahnrad enthält auch *Strom zu Hause*: dein Preis je kWh, mit dem langsames Laden ohne Rechnung als Schätzung (mit ~ gekennzeichnet) gerechnet wird.
+**Tanken** enthält oben die **Tankstellensuche** und darunter die Tankungen, nach Monaten. Die Suche ist bewusst einfach: Sie weiß, was dein Auto braucht (Diesel oder Benzin), sucht im Umkreis von 15 km und zeigt jede Tankstelle in einer Zeile – Name, Entfernung und Preis, die günstigste grün markiert; zwei Knöpfe wählen *rund ums Auto* oder *meine Position* (bis du einen drückst, stehen beide in Grau, danach leuchtet der gewählte grün); jede Tankstelle hat den Knopf *Route starten*, der deine Navigations-App öffnet. Die Einstellungen der Spritpreise (Preisquellen je Land, deine eigenen Keys, Startwerte) liegen hinter dem Zahnrad oben.
+
+**Bei einem Elektroauto sucht dieselbe Seite Ladepunkte** (*Ladesäulensuche*): rund ums Auto oder um dich, mit Steckern und Leistung, sortiert nach Entfernung oder Leistung und gefiltert nach *mindestens 22 / 50 / 150 kW* und nach Stecker (CCS, Typ 2, CHAdeMO, NACS); ein Tipp öffnet die gewählte Navigation. Die Quelle ist OpenStreetMap (ohne Schlüssel) oder Open Charge Map (ein eigener Schlüssel, am Zahnrad einzustellen); ob ein Ladepunkt gerade frei ist, ist nicht bekannt - siehe [Ladepunkt-Anbieter](charge-providers.de.md). Das Zahnrad enthält auch *Strom zu Hause*: dein Preis je kWh, mit dem langsames Laden ohne Rechnung als Schätzung (mit ~ gekennzeichnet) gerechnet wird.
 
 **Die Wallbox-Karte.** Auf der Laden-Seite eines Elektroautos zeigt eine Karte die Ladung, wie sie gerade läuft - sobald etwas Car Assistant sagt, was eine Wallbox tut (ein Plugin oder das [Home-Assistant-Plugin](home-assistant.de.md#eine-wallbox)): ein **Ring** mit dem Akku und dem Ziel als Marke, Punkte, die um ihn laufen, solange Strom fließt, die **Leistung in kW** gegen das, was die Wallbox mit dem eingestellten Limit geben darf, Volt und Ampere, die **Kurve der Leistung** und die Zahlen der Ladung - die Energie, wie lange, die Kosten zu deinem Preis zu Hause, wann sie fertig ist, der Anteil, der nicht im Akku ankam. Es gibt einen Zustand für jeden Moment (*Kein Auto, Angesteckt, Wartet, Lädt, Fertig, Störung*) und eine Kachel auf Home. Eine Ladung an einer Wallbox, die ihre Energie zählt, wird am Ende **mit den genauen kWh gebucht** (und den Kosten zum Hauspreis) - nichts zu tippen. Was nicht bekannt ist, wird nicht gezeichnet, und die Klappe *Woher die Werte kommen* nennt die Entitäten von Home Assistant dahinter. Hat das Home-Assistant-Plugin Entitäten dafür, hat die Karte auch **Knöpfe** für das, was man an einer Wallbox tun will: pausieren oder fortsetzen, jetzt laden, eine Störung quittieren, den Maximalstrom um einen Schritt ändern und den Modus wählen - nur für Administratoren und nur, was die für dieses Auto gebundenen Entitäten können ([so geht's](home-assistant.de.md#die-wallbox-steuern)).
 
@@ -174,16 +236,89 @@ In einem Plugin oder einer Integration - ihren Einstellungen, dem Log, der Einri
 
 *Weiteres → Integrationen → Navigation verwalten*: Die ersten vier Seiten stehen in der Leiste, der Rest unter *Weiteres*, in derselben Reihenfolge. **Die Standard-Reihenfolge** ist überall dieselbe – in der Einführung, unter Integrationen, in der Leiste und unter Weiteres: **Fahrten, Sicherheit, Karte, Tanken** (*Laden* bei einem Elektroauto) in der Leiste; **Werkstatt, Reifen, Termine, Kostensicht, Dokumente** unter *Weiteres*. Eine Seite heißt überall gleich. Verschiebst du eine Seite, gehört die Reihenfolge dir; *Zurücksetzen* bringt den Standard zurück. (Das Update, das diese Reihenfolge brachte, hat jedes Auto einmal neu sortiert; danach wird nichts mehr neu sortiert.) Integrationen und Plugins stehen immer am Ende. Schaltest du eine feste Integration aus, verschwindet ihre Seite aus der Navigation; die Listen bleiben synchron.
 
+## Anmeldung, Passkeys und Passcode
+*Einstellungen → Benutzer* beginnt mit der Karte **Konto & Login**: wie du die App öffnest - und wie sonst niemand.
+
+**Brauche ich ein Konto?** Nicht, solange du Car Assistant nur innerhalb von Home Assistant öffnest (über dessen Seitenleiste): Home Assistant hat dich schon angemeldet, und die Karte sagt *Nur Home Assistant*. Ein Konto brauchst du, wenn die App **direkt** aufgehen soll - über die IP-Adresse deines Home Assistant und einen Port im Heimnetz oder über eine eigene https-Adresse von außen (siehe [Handy und Zugriff von außen](web-app.de.md)). Solange es kein erstes Konto gibt, bleibt dieser Direktzugriff gesperrt.
+
+### Das erste Konto anlegen
+
+1. *Einstellungen → Benutzer → Konto & Login*: Tippe einen **Benutzernamen**, ein **Passwort** und das Passwort noch einmal und drücke *Konto anlegen*.
+2. Dieses erste Konto ist der **Administrator** (in der App *Admin*); es kann nicht gelöscht werden. Das Abzeichen sagt jetzt *Login aktiv*, und die direkte Adresse fragt nach Name und Passwort.
+
+**Die Regeln.** Ein Benutzername hat 3 bis 32 Zeichen - Buchstaben, Ziffern, Punkt, Unterstrich oder Bindestrich - und beginnt mit einem Buchstaben oder einer Ziffer. Ein Passwort hat mindestens 10 Zeichen und beginnt und endet nicht mit einem Leerzeichen. Sobald die App **von außen** erreichbar ist (unter *Einstellungen → System* ist eine https-Adresse gespeichert), gelten strenge Regeln: mindestens 12 Zeichen, mindestens drei der vier Arten (Kleinbuchstaben, Großbuchstaben, Ziffern, Sonderzeichen) und nichts Einfaches - kein gängiges Wort, nicht dein Name, nicht nur wenige verschiedene Zeichen. Die Seite sagt dir, was nicht stimmt.
+
+### Name und Passwort
+
+Die Stifte neben *Benutzername* und *Passwort* öffnen ein kleines Fenster. Ein neues Passwort fragt nach dem alten; von außen fragt auch ein neuer Name nach dem Passwort. *Andere Geräte abmelden* beendet jede andere Anmeldung von dir und lässt diese bestehen; *Abmelden* beendet diese.
+
+**Passwort vergessen?** Öffne Car Assistant **innerhalb von Home Assistant**, gehe auf *Einstellungen → Benutzer → Konto & Login*, tippe auf den Stift neben *Passwort* und lasse das alte Passwort leer: Home Assistant hat dich schon angemeldet, deshalb fragt dort niemand danach. Die Anmeldeseite sagt dasselbe.
+
+### Passkeys
+
+Ein Passkey meldet dich an, **ohne dass du ein Passwort tippst**: Das Handy oder der Computer prüft, dass du es bist (Fingerabdruck, Gesicht oder der Gerätecode). Er ist freiwillig, du kannst mehrere haben, und das Passwort funktioniert weiter.
+
+1. Öffne Car Assistant **direkt** über deine eigene https-Adresse - ein Passkey lässt sich im Home-Assistant-Panel nicht anlegen.
+2. *Einstellungen → Benutzer → Konto & Login → Passkeys*: Tippe auf das Plus (*Anlegen*) und beantworte, was das Gerät fragt.
+3. Ab jetzt bietet die Anmeldeseite *Mit Passkey anmelden* an.
+
+Jedes Gerät bekommt einen eigenen Eintrag; das Kreuz neben einem Eintrag entfernt ihn. Der Administrator kann alle Passkeys einer Person entfernen (siehe *Benutzer und der Administrator*).
+
+### Passcode
+
+Ein Passcode ist eine kurze Zahl mit **6 bis 12 Ziffern**. Er sperrt **dieses Gerät** nach einigen Minuten Untätigkeit (1, 5, 15 oder 60; 15, bis du etwas wählst) und öffnet es wieder - schneller als das Passwort. Ein neues Gerät braucht zum Anmelden weiter das Passwort.
+
+1. *Konto & Login → Passcode → Anlegen*: Tippe die Zahl zweimal, wähle die Minuten und tippe dein aktuelles Passwort (damit sicher ist, dass du es bist).
+2. *Jetzt sperren* sperrt sofort. Die Sperrseite sagt *Hallo ... – gib deinen Passcode ein*; *Stattdessen mit dem Passwort anmelden* ist der Ausweg, wenn du ihn vergisst.
+3. *Ändern* ändert die Zahl oder die Minuten, *Passcode entfernen* schaltet ihn aus.
+
+Der Passcode gehört dir und dem Gerät. Es gibt ihn nur, wenn du direkt angemeldet bist, nicht im Home-Assistant-Panel.
+
+### Benutzer und der Administrator
+
+*Konto & Login → Benutzer* listet alle, die sich anmelden dürfen, mit ihren Passkeys und dem Tag der letzten Anmeldung.
+
+1. *Benutzer hinzufügen*: ein Name und ein erstes Passwort. Sag es der Person - sie kann beides unter *Einstellungen → Benutzer* ändern.
+2. *Verwalten* neben einer Person: ein **neues Passwort** setzen (jede Anmeldung dieser Person endet), die **Passkeys entfernen** oder die Person **löschen**. Der Administrator kann nicht gelöscht werden.
+
+Ein Benutzer arbeitet mit den Autos; nur der Administrator ändert von außen, was für die ganze App gilt: die *System*-Einstellungen, Quellen, Plugins und ihre Tokens, die Sicherungen eines Autos und die Benutzer.
+
+### Gesperrte Anmeldungen
+
+Beim Direktzugriff wird jedes falsche Passwort gezählt - je Adresse und je Name. Nach **3, 5, 8 oder 10** falschen Versuchen (5, bis du etwas wählst) wird die Adresse oder der Name für **5, 15, 30, 60 oder 240** Minuten gesperrt (15, bis du etwas wählst). Beides stellst du unter *Einstellungen → System → Schutz der Anmeldung* ein.
+
+*Einstellungen → Benutzer → Gesperrte Anmeldungen* listet, was gesperrt ist, mit den Minuten, die noch bleiben. *Freigeben* lässt eine Sperre los, *Alle freigeben* jede - der schnellste Weg hinaus, wenn du dich selbst ausgesperrt hast.
+
 ## Benachrichtigungen
-Benachrichtigungen sind **ein System pro Person** unter *Einstellungen → Benutzer* – unter *Auto* oder *System* wird dazu nichts eingestellt. Dort schaltest du sie auf dem iPhone, iPad oder Computer ein, den du gerade benutzt (oder trägst den Namen deines Home-Assistant-Benachrichtigungsdienstes ein, wenn kein Port gesetzt ist) und siehst deine Geräte. Darunter **hat jedes Auto einen Reiter** (das Auto, mit dem du gerade arbeitest, ist zuerst offen; bei vielen Autos scrollen die Reiter zur Seite) und darunter schaltest du jede Art von Meldung dieses Autos mit runden Schaltern ein oder aus (*Ja* / *Nein*) - nur, was dieses Auto wirklich liefern kann. Der letzte Reiter, *Weitere Autos*, ist das, womit ein später hinzugefügtes Auto startet. Ein neues Auto bekommt von selbst seinen Reiter, ein entferntes verliert ihn. *Allgemein* ist ein eigenes Fenster für Meldungen, die nicht zu einem Auto gehören (zum Beispiel eine neue Version eines installierten Plugins). Dieselben Worte gehen an eine Person nur einmal, und gleiche Meldungen ersetzen sich auf einem Gerät.
+Benachrichtigungen sind **ein System pro Person** unter *Einstellungen → Benutzer* – unter *Auto* oder *System* wird dazu nichts eingestellt. Zwei Schritte: Sag der App zuerst, **wohin sie senden soll** (einmal je Gerät), und wähle dann, **was du hören willst** (je Auto).
 
-**Nur, was ein Auto liefern kann.** Ein Auto bietet nur die Meldungen an, die seine Daten liefern können: keine Reifendruck-Meldung, bevor ein Plugin oder eine Entität Reifendrücke meldet, keine Meldung für offene Türen ohne Türdaten und so weiter. Weitere erscheinen, sobald die Daten ankommen; was schon eingeschaltet ist, bleibt sichtbar.
+### Schritt 1: für dein Gerät einschalten
 
-**Tank oder Batterie wird knapp.** *Tank wird knapp* (bei einem Elektroauto *Batterie wird knapp*) wird **einmal** gemeldet, sobald das Auto einen Wert an oder unter deiner Schwelle meldet - nicht alle paar Stunden, solange er niedrig bleibt. Unter dem Schalter wählst du *einen Stand* (%) oder *eine Reichweite* (km), bei der du informiert wirst; leer gilt der gelbe Stand des Autos. Die nächste Meldung kommt erst, nachdem der Wert um einen Abstand (5 Prozentpunkte oder ein Fünftel der Reichweite) wieder über der Schwelle war, zum Beispiel nach dem Tanken oder Laden. Jede Person stellt die Schwelle für jedes Auto selbst ein.
+- **Mit einem Port oder einer eigenen Adresse** (Direktzugriff, siehe [Handy und Zugriff von außen](web-app.de.md)): Die https-Adresse muss vorher unter *Einstellungen → System* gespeichert sein. Öffne Car Assistant **auf dem Gerät** über diese Adresse, gehe auf *Einstellungen → Benutzer → Benachrichtigungen* und tippe auf *Auf diesem Gerät aktivieren*; der Browser fragt einmal, ob er Mitteilungen zeigen darf - sag ja. Auf einem iPhone oder iPad füge die App zuerst zum Home-Bildschirm hinzu (Safari: *Teilen → Zum Home-Bildschirm*) und öffne sie von dort. *Test senden* zeigt, dass es klappt; die Liste nennt deine Geräte, das Kreuz entfernt eines.
+- **Nur innerhalb von Home Assistant** (kein Port gesetzt): Trage den Namen des *Benachrichtigungsdienstes* deines Handys ein - mit der Companion App ist es `mobile_app_` und der Name des Handys, zum Beispiel `mobile_app_mein_handy` - und tippe auf *Test senden*.
 
-**Tankplan.** *Tankplan* (erscheint bei einem Auto, dessen Integration einen Plan hat, den du selbst machst, wie der Additiv-Plan) meldet zwei Dinge: die Frage *Wurde es eingefüllt?* gleich nach einer Tankung, bei der etwas geplant war – und alle paar Tage wieder, bis du geantwortet hast – und **einmal je Tankung**, was die nächste Tankung braucht, wenn die Reichweite unter deinen Wert fällt (*Zur nächsten Tankung bereithalten*). Unter dem Schalter stellst du diese Reichweite in km ein; leer gilt die Reichweite, bei der der Plan selbst erscheint (die graue Zahl), *0* meldet, sobald ein Additiv als nächstes dran ist. Ein Plan, bei dem nichts zuzugeben ist, sagt nichts. Jede Person stellt die Reichweite für jedes Auto selbst ein.
+### Schritt 2: wählen, was du hörst
 
-**Ohne Push, über Home Assistant.** Sind die MQTT-Sensoren an, hat jedes Auto in Home Assistant auch den Sensor **Letzte Benachrichtigung** (*Einstellungen → System*, standardmäßig an). Er zeigt, was die App für das Auto meldet - immer, ohne dass jemand Benachrichtigungen eingerichtet haben muss - und eine Automation dort kann es weitergeben, zum Beispiel:
+Darunter **hat jedes Auto einen Reiter** (das Auto, mit dem du gerade arbeitest, ist zuerst offen; bei vielen Autos scrollen die Reiter zur Seite). Darunter schaltest du jede Art von Meldung dieses Autos mit runden Schaltern ein oder aus (*Ja* / *Nein*). Der letzte Reiter, *Weitere Autos*, ist das, womit ein später hinzugefügtes Auto startet; ein neues Auto bekommt von selbst seinen Reiter, ein entferntes verliert ihn. *Allgemein* ist ein eigenes Fenster für Meldungen, die nicht zu einem Auto gehören (zum Beispiel eine neue Version eines Plugins). Dieselbe Meldung erreicht eine Person nur einmal, und gleiche Meldungen ersetzen sich auf einem Gerät.
+
+Die Meldungen sind: *Wartung fällig*, *Termine*, *Erinnerungen von Integrationen*, *Tankplan*, *Meldungen des Autos*, *Türen oder Fenster offen*, *Tank wird knapp* (bei einem Elektroauto *Batterie wird knapp*), *Reifendruck zu niedrig*, *Eine Fahrt ist zu Ende* und *Ein Tanken oder Laden wurde erkannt*.
+
+### Nur, was ein Auto liefern kann
+Ein Auto bietet nur die Meldungen an, die seine Daten liefern können: keine Reifendruck-Meldung, bevor ein Plugin oder eine Entität Reifendrücke meldet, keine Meldung für offene Türen ohne Türdaten und so weiter. Weitere erscheinen, sobald die Daten ankommen; was schon eingeschaltet ist, bleibt sichtbar.
+
+### Tank oder Batterie wird knapp
+*Tank wird knapp* (bei einem Elektroauto *Batterie wird knapp*) wird **einmal** gemeldet, sobald das Auto einen Wert an oder unter deiner Schwelle meldet - nicht alle paar Stunden, solange er niedrig bleibt.
+
+1. Schalte die Meldung ein. Unter dem Schalter wählst du *Nach Füllstand* (ein Prozentwert) oder *Nach Reichweite* (Kilometer) und tippst die Zahl. Leer gilt der gelbe Stand des Autos (siehe [Fahrzeugdaten](#fahrzeugdaten)).
+2. Die nächste Meldung kommt erst, nachdem der Wert um einen Abstand wieder über der Schwelle war - zum Beispiel nach dem Tanken oder Laden: **5 Prozentpunkte** über einem Stand oder - bei einer Reichweite - **ein Fünftel der eingestellten Reichweite, mindestens 10 km**.
+
+Jede Person stellt die Schwelle für jedes Auto selbst ein.
+
+### Tankplan
+*Tankplan* (erscheint bei einem Auto, dessen Integration einen Plan hat, den du selbst machst, wie der Additiv-Plan) meldet zwei Dinge: die Frage *Wurde es eingefüllt?* gleich nach einer Tankung, bei der etwas geplant war – und alle paar Tage wieder, bis du geantwortet hast – und **einmal je Tankung**, was die nächste Tankung braucht, wenn die Reichweite unter deinen Wert fällt (*Zur nächsten Tankung bereithalten*). Unter dem Schalter stellst du diese Reichweite in km ein; leer gilt die Reichweite, bei der der Plan selbst erscheint (die graue Zahl), *0* meldet, sobald ein Additiv als nächstes dran ist. Ein Plan, bei dem nichts zuzugeben ist, sagt nichts. Jede Person stellt die Reichweite für jedes Auto selbst ein.
+
+### Ohne Push über Home Assistant
+Sind die MQTT-Sensoren an, hat jedes Auto in Home Assistant auch den Sensor **Letzte Benachrichtigung** (*Einstellungen → System → Sensoren in Home Assistant*, standardmäßig an). Er zeigt, was die App für das Auto meldet - immer, ohne dass jemand Benachrichtigungen eingerichtet haben muss - und eine Automation dort kann es weitergeben, zum Beispiel:
 
 ```yaml
 triggers:
@@ -201,12 +336,84 @@ Der Name der Entität hängt vom Namen deines Autos ab (suche unter Entwicklerwe
 ## Eine Web-App je Auto
 *Einstellungen → Benutzer → Web-App für ein Auto* listet je Auto einen Startlink. Öffne den Link eines Autos in Safari, tippe auf *Teilen* und *Zum Home-Bildschirm*: Die App öffnet direkt dieses Auto und zeigt nur dieses - ohne Fahrzeugwechsel und ohne Liste der anderen. Sie braucht deine eigene https-Adresse (*Einstellungen → System*).
 
+## Der Reiter System, Karte für Karte
+*Einstellungen → System* enthält, was für **jedes Auto und jede Person** gleich ist. Innerhalb von Home Assistant darf es jeder ändern, der die App öffnet; beim Direktzugriff (ein Port oder eine eigene Adresse) nur der Administrator. Eine Karte speichert sofort (es gibt kein *Speichern*), außer sie hat einen eigenen Knopf.
+
+- **System** (die Kacheln oben), **Region**, **Updates**, **Sensoren in Home Assistant**, **Navigations-App**, **Online-Dienste** und **Neuinstallation des Systems** - weiter unten.
+- **Design** - die Farben der ganzen App. Ein Auto kann ein eigenes haben (*Einstellungen → Auto*), und mit einem Port jede Person (*Einstellungen → Benutzer → Persönliche Einstellungen*); *Wie das System* folgt diesem.
+- **MCP-Zugriff** - [MCP-Zugriff](mcp.de.md).
+- **Außerhalb von Home Assistant erreichbar** - der Port und die https-Adresse der App: [Handy und Zugriff von außen](web-app.de.md).
+- **Kalender zum Abonnieren** - [Termine in deinem Kalender](#ein-kalender-der-sich-selbst-aktualisiert).
+- **Schutz der Anmeldung** - [Gesperrte Anmeldungen](#gesperrte-anmeldungen).
+- **Diagnose** - ein Bericht zum Finden von Fehlern: [Diagnose](diagnosis.de.md).
+- **Sicherung & Wiederherstellung** - eine .zip mit allem dieses Servers: [Sicherungen](backup.de.md#2-system-sicherung-alles).
+
+### Die Kacheln oben
+Die Version, die Größe der Daten, die Zahl der Autos und Einträge und ob Home Assistant und MQTT verbunden sind.
+
+### Region
+Alles, was davon abhängt, wo du lebst. Es gilt für die ganze App.
+
+- **Sprache** - Englisch oder Deutsch (weitere Sprachen sind Dateien: [Übersetzen](translating.de.md)). Die Seite lädt neu.
+- **Datum** - die Reihenfolge von Tag, Monat und Jahr, oder *Automatisch* (die übliche Reihenfolge der Sprache). **Uhrzeit** - 24 oder 12 Stunden, oder *Automatisch*.
+- **Zeitzone** - *Automatisch* ist die Zeitzone von Home Assistant; Sommer- und Winterzeit folgen von selbst. Die Zeile darunter zeigt die Zeit, wie die App sie jetzt hat.
+- **Einheiten** - *Metrisch* (km, L, °C), *US* (mi, gal, °F) oder *UK* (mi, gal, °C) und die **Währung**. Alles wird in Kilometern, Litern und schlichten Zahlen **gespeichert** und nur in deinen Einheiten *angezeigt* - du kannst also jederzeit umstellen, ohne etwas umzurechnen oder zu verlieren.
+
+### Updates
+Nichts wird von selbst geholt, außer du schaltest es hier ein.
+
+- **Quellen einmal am Tag prüfen** schaut in deinen Quellen nach, ob ein Plugin oder eine Integration eine neue Version hat ([Quellen und Pakete](sources.de.md)).
+- **Einmal am Tag nach einem neuen Car Assistant suchen** liest eine kleine öffentliche Datei mit der neuesten Versionsnummer.
+- **Jetzt prüfen** macht beides sofort.
+
+Die Zeile unter den Schaltern nennt die neueste bekannte Version, wann zuletzt nachgesehen wurde und welche Pakete ein Update haben. Der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist (siehe [Navigation](#navigation)). Car Assistant selbst wird in Home Assistant aktualisiert, wie jede App.
+
+### Sensoren in Home Assistant
+**Optional.** Jedes Auto wird in Home Assistant ein Gerät mit Sensoren (Kilometerstand, Füllstand, nächster Termin, Kosten ...) für deine Dashboards und Automationen. Es braucht einen MQTT-Broker - in Home Assistant die App *Mosquitto broker*.
+
+1. Schalte *Sensoren in Home Assistant anlegen* ein.
+2. Lass *MQTT von Home Assistant verwenden* an: Der Broker wird von selbst gefunden, und die Zeile sagt *Es wird der Broker von Home Assistant benutzt (automatisch)*. Sagt sie, dass keiner gefunden wurde, installiere die App *Mosquitto broker* in Home Assistant - oder schalte die Auswahl aus und trage deinen **eigenen Broker** ein: Die Adresse allein reicht (`192.168.1.5` oder `mqtt://192.168.1.5:1883`); Port 8883 oder `mqtts://` ist verschlüsselt; ohne Anmeldung lässt du Benutzer und Passwort leer.
+3. *Was gesendet wird* (Klappe) wählt die Gruppen: Werte vom Auto, Wartung und Termine, Verbrauch und Tankkosten, mehr Statistiken, die Position auf der Karte von Home Assistant. Gesendet wird nur, was die App wirklich kennt; eine Gruppe, die du ausschaltest, verschwindet wieder aus Home Assistant.
+4. *Benachrichtigungen als Sensor* gibt jedem Auto den Sensor *Letzte Benachrichtigung* - siehe [Benachrichtigungen](#ohne-push-über-home-assistant).
+
+*Prüfen und warten* (Klappe) hat vier Helfer, jeder mit seiner Erklärung neben dem Knopf:
+
+- *Home Assistant prüfen* schickt eine Testnachricht, sieht nach, ob sie angekommen ist, und zeigt die Entitäts-IDs, die Home Assistant den Sensoren gegeben hat.
+- *Neu senden* schickt alle Sensoren noch einmal.
+- *Neu einlesen* liest die Live-Werte des [Home-Assistant-Plugins](home-assistant.de.md) jetzt noch einmal.
+- *Sensoren neu aufbauen* nimmt alle Sensoren aus Home Assistant und legt sie neu an. **Vorsicht:** Home Assistant bildet **neue Entitäts-IDs**, der Verlauf der alten und jede Automation, die ihre IDs nutzt, gehen verloren. Ein Auto, das du umbenennst, wird von selbst neu aufgebaut.
+
+### Navigations-App
+Wohin ein Ziel geht, wenn du *Route starten* drückst - auf der Karte, an einer Tankstelle, an einem Ladepunkt: *Automatisch* (das Plugin des Autos, wenn es navigiert; sonst Google Maps) oder eine der Apps der Liste. Jede Person kann unter *Einstellungen → Benutzer → Persönliche Einstellungen* ihre eigene wählen; diese Karte gilt für alle, die das nicht getan haben.
+
+### Online-Dienste
+**Aus, bis du sie einschaltest** - nichts wird von selbst aus dem Internet geladen.
+
+- **Karteninfos anzeigen (Karte und Ortsnamen)** lädt die Kartenkacheln von OpenStreetMap.
+- **Adresse für Ortsnamen** (optional) ist ein Nominatim-kompatibler Server (https), der auch die Straße des Autos liefert; leer heißt nur die Offline-Liste der Städte.
+- **Google-Suche neben den Fahrzeugfeldern anbieten** setzt einen Link zur Websuche neben Felder, die man selten auswendig kennt.
+
+Die Einstellungen der Spritpreise sind auf der Tanken-Seite, hinter dem Zahnrad.
+
+### Neuinstallation des Systems
+*Neuinstallation des Systems* löscht **alle Daten dieser App endgültig** und beginnt wie neu. **Lade vorher eine Sicherung herunter** (*Sicherung & Wiederherstellung*, direkt darüber). Tippe dann `RESET` und drücke *Alles löschen*; der Browser fragt noch einmal nach.
+
 ## Termine in deinem Kalender
-**Ein Termin.** Der kleine Kalender-Knopf an einem Termin gibt eine `.ics`-Datei mit allem, was die App darüber weiß: das Auto mit Kennzeichen, die Art, der Tag (ein Termin, der nur einen Monat nennt, ist der letzte Tag dieses Monats - der Text sagt es), ob er erledigt ist, und deine Notizen - mit zwei Erinnerungen, 14 Tage und einen Tag vorher, um 9:00 Uhr. Öffne sie auf dem Handy oder dem Computer, und Apple Kalender, Google Kalender, Outlook oder ein anderer Kalender bietet an, sie hinzuzufügen (Google Kalender im Web: *Einstellungen → Importieren*). Der Termin behält in der Datei seine Identität: Fügst du ihn nach einer Änderung noch einmal hinzu, wird der Eintrag aktualisiert, statt dass ein zweiter entsteht. Der Knopf oben auf der Seite lädt alle offenen Termine des Autos herunter.
 
-**Ein Kalender, der sich selbst aktualisiert (optional, standardmäßig aus).** *Einstellungen → System → Kalender zum Abonnieren* bietet die offenen Termine aller deiner Autos als EINEN Kalender an, den Apple Kalender, Google Kalender oder Outlook abonnieren und von allein aktuell halten (Apple Kalender: *Einstellungen → Kalender → Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen*; Google Kalender im Web: *Weitere Kalender → + → Per URL*). Eine Kalender-App kann sich nicht anmelden, darum geht das nur über die Adresse, die du unter *Extern von HA erreichbar* gespeichert hast - ohne sie erreicht nichts außerhalb deines Heimnetzes die App, und die Karte sagt es. Google ruft die Adresse aus dem Internet ab und schaut nur alle paar Stunden neu nach; Apple Kalender ruft sie vom Gerät aus ab. In der Adresse steckt ein Geheimnis: **Wer sie hat, liest die Termine aller Autos samt Notizen.** *Neue Adresse* beendet die alte (jeder Kalender, der abonniert hat, muss neu abonnieren), und Ausschalten beendet sie für immer; das Geheimnis wird wie jedes andere versiegelt gehalten und wandert in einer Sicherung nur mit Passphrase mit. *Adresse je Fahrzeug* gibt einen Kalender nur dieses Autos.
+### Ein Termin
+Der kleine Kalender-Knopf an einem Termin gibt eine `.ics`-Datei mit allem, was die App darüber weiß: das Auto mit Kennzeichen, die Art, der Tag (ein Termin, der nur einen Monat nennt, ist der letzte Tag dieses Monats - der Text sagt es), ob er erledigt ist, und deine Notizen - mit zwei Erinnerungen, 14 Tage und einen Tag vorher, um 9:00 Uhr. Öffne sie auf dem Handy oder dem Computer, und Apple Kalender, Google Kalender, Outlook oder ein anderer Kalender bietet an, sie hinzuzufügen (Google Kalender im Web: *Einstellungen → Importieren*). Der Termin behält in der Datei seine Identität: Fügst du ihn nach einer Änderung noch einmal hinzu, wird der Eintrag aktualisiert, statt dass ein zweiter entsteht. Der Knopf oben auf der Seite lädt alle offenen Termine des Autos herunter.
 
-**Nur solange die Funktion an ist.** Der Knopf und die Dateien gibt es nur, solange *Termine* beim Auto an ist: Ein Auto, das sie ausgeschaltet hat, steht in keiner Datei und keinem Kalender, und ist die Funktion in jedem Auto aus, ist die Karte weg und die Adressen antworten *nicht gefunden*.
+### Ein Kalender, der sich selbst aktualisiert
+*Optional, standardmäßig aus.* Die offenen Termine aller deiner Autos als EIN Kalender, den Apple Kalender, Google Kalender oder Outlook abonnieren und von allein aktuell halten.
+
+1. Speichere zuerst die https-Adresse der App unter *Einstellungen → System → Außerhalb von Home Assistant erreichbar* ([so geht's](web-app.de.md)). Eine Kalender-App kann sich nicht anmelden, darum kann sie nur über diese Adresse kommen - ohne sie erreicht nichts außerhalb deines Heimnetzes die App, und die Karte sagt es.
+2. *Einstellungen → System → Kalender zum Abonnieren* (Administratoren): Schalte *Kalender zum Abonnieren anbieten* ein. Die Adresse erscheint mit einem Kopieren-Knopf; *Adresse je Fahrzeug* gibt einen Kalender nur eines Autos.
+3. Abonniere mit dieser Adresse. Apple Kalender: *Einstellungen → Kalender → Accounts → Account hinzufügen → Andere → Kalenderabo hinzufügen*. Google Kalender im Web: *Weitere Kalender → + → Per URL*. Google ruft die Adresse aus dem Internet ab und schaut nur alle paar Stunden neu nach; Apple Kalender ruft sie vom Gerät aus ab.
+
+**In der Adresse steckt ein Geheimnis: Wer sie hat, liest die Termine aller Autos samt Notizen.** Poste sie nirgends. *Neue Adresse* beendet die alte (jeder Kalender, der abonniert hat, muss neu abonnieren), und Ausschalten beendet sie für immer. Das Geheimnis wird wie jedes andere versiegelt gehalten und wandert in einer Sicherung nur mit Passphrase mit.
+
+### Nur solange die Funktion an ist
+Der Knopf und die Dateien gibt es nur, solange *Termine* beim Auto an ist: Ein Auto, das sie ausgeschaltet hat, steht in keiner Datei und keinem Kalender, und ist die Funktion in jedem Auto aus, ist die Karte weg und die Adressen antworten *nicht gefunden*.
 
 ## Claude und MCP
 Mit dem **MCP-Zugriff** unter *Einstellungen → System* lässt du Claude von überall deine Einträge lesen - und, wenn du es erlaubst, korrigieren: siehe [MCP-Zugriff](mcp.de.md).
@@ -217,8 +424,24 @@ Mit dem **MCP-Zugriff** unter *Einstellungen → System* lässt du Claude von ü
 ## Optionale Dienste (standardmäßig aus)
 Nichts verlässt deinen Server, wenn du es nicht unter *Einstellungen* einschaltest:
 
-- **Karteninfos** (*System*): zeigt die Standort-Karte mit OpenStreetMap-Kacheln, über die App geladen, **und** benennt Start und Ziel jeder Fahrt (aus einer Offline-Liste der Städte der Welt; mit eingetragener Adresse für Ortsnamen: von diesem Nominatim-kompatiblen Server), sodass das Fahrtenbuch Namen statt Koordinaten zeigt. Die Karte ist standardmäßig aus. Die Ortsnamen brauchen kein Internet; eine Adresse für Ortsnamen (ein Nominatim-kompatibler Server, nur https) ist optional, wird dann nur bei eingeschalteten Karteninfos gefragt und liefert auch die Straße des Autos.
-- **Spritpreise**: werden auf der Tanken-Seite mit dem Zahnrad oben eingestellt (Preisquellen je Land, deine eigenen Keys, Startwerte) – für Deutschland brauchst du **deinen eigenen** kostenlosen Key von tankerkoenig.de, es gibt keinen eingebauten Key. **Tanken** wird am Tankstand erkannt: springt er um 15 Punkte oder mehr, erscheint ein unfertiger Tank-Eintrag (Datum, Kilometerstand und der Anstieg sind da) und eine Karte auf der Tanken-Seite mit einem Knopf *Ergänzen*. Er öffnet den Eintrag: *Scannen* oder *Datei laden*, die ausgefüllten Felder ansehen (die grobe Menge aus der Tankgröße steht nur als Hinweis im Mengenfeld), speichern - fertig, und der Hinweis ist weg. Er verschwindet auch von selbst nach drei Fahrten oder drei Tagen; der Eintrag bleibt und lässt sich jederzeit von seiner Karte aus ergänzen. Die Markierung, dass ein Eintrag erkannt wurde, steht in den eigenen Daten des Eintrags, nie in deinen Notizen. Du kannst unter *Einstellungen → Benutzer* darüber benachrichtigt werden; die Mitteilung öffnet den Eintrag direkt (eine zu einer Fahrt öffnet diese Fahrt, eine zu einer Tür oder Fahrzeugwarnung die Statusseite) - ein Web-Push braucht dafür keine gespeicherte Adresse. Bei Autos mit Batterie geht dasselbe für das **Laden**: Beginnt das Auto zu laden, eröffnet die App einen Ladevorgang (Zeit, Batteriestand, höchste Leistung) und legt am Ende einen unfertigen Eintrag an (Energie und Preis von der Rechnung fehlen; eine ungefähre Energie schätzt sie aus der Batteriegröße) und listet die Ladevorgänge auf der Seite. Ergänzt du den Eintrag von der Rechnung, zeigt der Ladevorgang die echte Energie, die Kosten, den Preis je kWh und den **Ladeverlust** (abgerechnet gegenüber dem, was in der Batterie ankam), und eine Zusammenfassung der letzten 90 Tage addiert Ladevorgänge, Energie, Kosten, Durchschnittspreis und Spitzenleistung sowie schnelles gegenüber langsamem Laden.
+- **Karteninfos** (*System*): zeigt die Standort-Karte mit OpenStreetMap-Kacheln, über die App geladen, **und** benennt Start und Ziel jeder Fahrt, sodass das Fahrtenbuch Namen statt Koordinaten zeigt. Die Karte ist standardmäßig aus.
+- **Ortsnamen**: Sie kommen aus einer Offline-Liste der Städte der Welt und brauchen kein Internet. Eine Adresse für Ortsnamen (ein Nominatim-kompatibler Server, nur https) ist optional: Sie wird nur bei eingeschalteten Karteninfos gefragt, benennt Orte genauer und liefert auch die Straße des Autos.
+- **Spritpreise**: werden auf der Tanken-Seite mit dem Zahnrad oben eingestellt (Preisquellen je Land, deine eigenen Keys, Startwerte). Für Deutschland brauchst du **deinen eigenen** kostenlosen Key von tankerkoenig.de - es gibt keinen eingebauten Key.
+
+## Tanken und Laden werden erkannt
+Bei einem Auto, das seinen Tankstand oder seine Batterie meldet, erkennt die App ein Tanken oder Laden von selbst.
+
+### Ein Tanken
+Springt der Tankstand um 15 Punkte oder mehr, erscheint ein unfertiger Tank-Eintrag (Datum, Kilometerstand und der Anstieg sind ausgefüllt) und eine Karte auf der Tanken-Seite mit einem Knopf *Ergänzen*.
+
+1. Drücke *Ergänzen*: Der Eintrag öffnet sich.
+2. *Scannen* oder *Datei laden*, dann sieh dir die ausgefüllten Felder an (die grobe Menge aus der Tankgröße steht nur als Hinweis im Mengenfeld).
+3. Speichern - fertig, und der Hinweis ist weg.
+
+Der Hinweis verschwindet auch von selbst nach drei Fahrten oder drei Tagen; der Eintrag bleibt und lässt sich jederzeit von seiner Karte aus ergänzen. Die Markierung, dass ein Eintrag erkannt wurde, steht in den eigenen Daten des Eintrags, nie in deinen Notizen. Du kannst unter *Einstellungen → Benutzer* darüber benachrichtigt werden: Die Mitteilung öffnet den Eintrag direkt (eine zu einer Fahrt öffnet diese Fahrt, eine zu einer Tür oder Fahrzeugwarnung die Statusseite), und ein Web-Push braucht dafür keine gespeicherte Adresse.
+
+### Laden (Autos mit Batterie)
+Beginnt das Auto zu laden, eröffnet die App einen *Ladevorgang* (Zeit, Batteriestand, höchste Leistung). Am Ende legt sie einen unfertigen Eintrag an (Energie und Preis von der Rechnung fehlen; eine ungefähre Energie schätzt sie aus der Batteriegröße) und listet die Ladevorgänge auf der Seite. Ergänze den Eintrag von der Rechnung, und der Ladevorgang zeigt die echte Energie, die Kosten, den Preis je kWh und den **Ladeverlust** (abgerechnet gegenüber dem, was in der Batterie ankam). Eine Zusammenfassung der letzten 90 Tage addiert Ladevorgänge, Energie, Kosten, Durchschnittspreis und Spitzenleistung und vergleicht schnelles mit langsamem Laden.
 
 ## Backup
-*Einstellungen → System* lädt ein Backup von allem herunter und spielt es zurück; *Einstellungen → Auto → Sichern & verwalten* sichert ein einzelnes Auto (siehe [Sicherungen](backup.de.md)).
+*Einstellungen → System → Sicherung & Wiederherstellung* lädt ein Backup von allem herunter und spielt es zurück; *Einstellungen → Auto → Sichern & verwalten* sichert ein einzelnes Auto (siehe [Sicherungen](backup.de.md)).

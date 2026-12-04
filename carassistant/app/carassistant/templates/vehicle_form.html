@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, steps, form_bar, step_nav, switch_row with context %}
+{% from "_macros.html" import icon, page_head, steps, form_bar, step_nav, switch_row, help_link with context %}
 {% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/vform_energy.js?v={{ asset_v }}" defer></script>{% if google_help %}<script src="{{ base }}/static/lookup.js?v={{ asset_v }}" defer></script>{% endif %}{% if reg_scan_on and vehicle %}<script src="{{ base }}/static/registration.js?v={{ asset_v }}" defer></script>{% endif %}{% if odo_scan_on and not vehicle %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% macro fgroup(ic, chip, title, hint='', open=False, key='') %}
@@ -64,7 +64,7 @@
 <dialog id="regdlg" class="vsw addon-dlg regdlg" aria-labelledby="regdlg-t" data-regscan="{{ base }}/registration/scan" data-has-inspection="{{ 1 if has_inspection else 0 }}" data-t-busy="{{ _('reg.busy') }}" data-t-ok="{{ _('reg.ok') }}" data-t-same="{{ _('reg.same') }}" data-t-diff="{{ _('reg.diff') }}" data-t-applied="{{ _('reg.applied') }}" data-t-none="{{ _('reg.none') }}" data-t-err="{{ _('reg.err') }}" data-t-unsure="{{ _('reg.unsure') }}" data-t-inspection="{{ _('reg.inspection') }}" data-t-inspection_unsure="{{ _('reg.inspection_unsure') }}" data-t-inspection_have="{{ _('reg.inspection_have') }}">
   <div class="vsw-head"><h2 id="regdlg-t">{{ icon('card-text-outline', 20) }} {{ _('reg.title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="addon-dlg-body">
-    <p class="hint">{{ icon('info', 14) }} {{ _('reg.hint') }}</p>
+    <p class="hint">{{ icon('info', 14) }} {{ _('reg.hint') }}{{ help_link('registration-scan') }}</p>
     <div class="fuel-scan">
       <button type="button" class="primary" data-reg-btn="camera">{{ icon('camera', 18) }}<span>{{ _('reg.camera') }}</span></button>
       <button type="button" class="button" data-reg-btn="file">{{ icon('upload', 18) }}<span>{{ _('reg.file') }}</span></button>
@@ -145,7 +145,7 @@
   {% endcall %}
 
   {% call fgroup('gas-station', 'c2', _('vd.group_energy'), '', keep_open, 'energy') %}
-    <p class="hint wide">{{ icon('info', 14) }} {{ _('energy.hint') }}</p>
+    <p class="hint wide">{{ icon('info', 14) }} {{ _('energy.hint') }}{{ help_link('vehicle-boxes') }}</p>
     <label class="vf-tank">{{ _('f.tank') }}<input form="vform" name="tank_l" inputmode="decimal" value="{{ form.get('tank_l') if form.get('tank_l') is not none else '' }}"></label>
     <label class="vf-battery">{{ _('f.battery_kwh') }}<input form="vform" name="battery_kwh" inputmode="decimal" value="{{ form.get('battery_kwh') if form.get('battery_kwh') is not none else '' }}"></label>
     <label class="vf-plug">{{ _('f.plug_ac') }}<select form="vform" name="plug_ac"><option value="">–</option>{% for o in plugs_ac %}<option value="{{ o }}" {{ 'selected' if form.get('plug_ac') == o }}>{{ _('plug.' ~ o) }}</option>{% endfor %}</select></label>

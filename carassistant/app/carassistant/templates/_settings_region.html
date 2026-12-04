@@ -1,7 +1,6 @@
-{% from "_macros.html" import icon with context %}
+{% from "_macros.html" import icon, help_link with context %}
 <section class="card rg" id="region">
-  <h2>{{ icon('globe') }} {{ _('region.title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('region.hint') }}</p>
+  <h2>{{ icon('globe') }} {{ _('region.title') }}{{ help_link('region') }}</h2>
   <form class="rg-row" method="post" action="{{ base }}/settings/language" data-live data-reload>
     <label for="rg-lang">{{ _('settings.language') }}</label>
     <select id="rg-lang" name="language">{% for code, meta in languages.items() %}<option value="{{ code }}" {{ 'selected' if lang == code }}>{{ meta.name }}</option>{% endfor %}</select>
