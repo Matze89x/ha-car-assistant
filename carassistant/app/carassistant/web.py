@@ -110,7 +110,16 @@ DOC_EXT = {
 MAX_PHOTO = 5 * 1024 * 1024
 MAX_DOC = 25 * 1024 * 1024
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, title="Car Assistant", version=__version__)
+# The app uses no OpenTelemetry: FastAPI's own telemetry (spans, metrics, logs of every request) stays OFF, so that a new version of a package nobody asked for
+# (opentelemetry-api, 2026-12-04) cannot break a request (tests/test_requirements_pins.py).
+app = FastAPI(
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+    title="Car Assistant",
+    version=__version__,
+    telemetry={"tracing": False, "metrics": False, "logs": False},
+)
 
 
 class _FreshStatic(StaticFiles):
