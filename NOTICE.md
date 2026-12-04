@@ -17,6 +17,7 @@ Car Assistant itself is licensed under the **GNU General Public License v3.0 onl
 | Library | License |
 |---|---|
 | FastAPI | MIT |
+| opentelemetry-api (installed with FastAPI, pinned) | Apache-2.0 |
 | uvicorn | BSD-3-Clause |
 | Jinja2 | BSD-3-Clause |
 | python-multipart | Apache-2.0 |
