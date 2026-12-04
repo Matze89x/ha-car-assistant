@@ -64,7 +64,7 @@ Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 **Anordnen** mit *Dashboard anpassen*:
 
 - Widgets verschieben, ausblenden und in der Größe ändern.
-- Der Stift eines Widgets öffnet seine Einstellungen, zum Beispiel das Aussehen des Kilometerstands.
+- Der Stift eines Widgets öffnet seine Einstellungen, zum Beispiel das Aussehen des Kilometerstands – oder, bei den Kacheln *Sicherheit*, *Werkstatt*, *Termine* und *Alles Fällige*, wie viel sie sagen.
 - *Video oder Foto bearbeiten* öffnet das Bild-Fenster.
 - Jede Änderung wird sofort gespeichert. Tippe auf die Seite neben den Widgets (oder drücke Escape): Das Bearbeiten ist beendet. Es gibt nichts zu bestätigen.
 
@@ -84,7 +84,12 @@ Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 - **Werkstatt** zeigt, was von deinem Plan ansteht (die Aufgaben der *Inspektionen*): die Aufgabe, die als Erste kommt, mit ihren Tagen oder Kilometern und einem Balken dafür, wie viel ihres Intervalls verbraucht ist – und, nur wenn sie nah an ihrer Grenze sind, bis zu zwei weitere. Kilometer werden mit dem Tempo deines Autos in Tage umgerechnet, damit Tage und Kilometer in EINER Reihenfolge stehen. Ohne Plan nennt die Kachel den letzten Eintrag des Servicebuchs. Ein Termin zeigt sich hier nie.
 - **Termine** zeigt nur Termine: den nächsten als große Zahl von Tagen, darunter bis zu zwei weitere kleine Zeilen – höchstens drei. Was in den nächsten Tagen kommt, steht zuerst. Was erst kurz überfällig ist, folgt. Was schon länger als 30 Tage überfällig ist, wird zurückgestellt: Es wird nicht versteckt, es ist eine Zeile *n überfällig* am Ende.
 - **Sicherheit** zeigt, was das Auto meldet, und – der einzige Termin, der eine Sache der Sicherheit ist – die Hauptuntersuchung (HU / TÜV), wenn sie bald fällig oder überfällig ist. Ein Verbandskasten, eine Versicherung oder ein anderer Termin gehört nicht in diese Kachel.
-- **Wartung & Termine** ist die eine Liste, in der alles Fällige steht, in derselben Reihenfolge. Jede Zeile führt zu der Seite, auf der die Sache zu Hause ist.
+- **Alles Fällige** ist die eine Liste, in der alles Fällige steht, in derselben Reihenfolge. Jede Zeile führt zu der Seite, auf der die Sache zu Hause ist. Ein neues Dashboard zeigt sie nicht – die Kacheln darüber sagen dasselbe; schalte sie unter *Dashboard anpassen* ein, wenn du eine Liste über alle haben möchtest.
+
+**Wie viel eine Kachel sagt:** Der Stift von *Sicherheit*, *Werkstatt*, *Termine* und *Alles Fällige* hat die Einstellung *Umfang der Angaben*. Eine Änderung zeigt sich sofort; *Standard* ist das, was oben beschrieben ist.
+
+- **Einfach** – nur das Wichtigste: *Sicherheit* den Zustand (alles in Ordnung oder n offen), *Werkstatt* die Aufgabe, die als Erste kommt, *Termine* den nächsten Termin, *Alles Fällige* zwei Zeilen.
+- **Ausführlich** – mehr Zeilen: *Sicherheit* die Zentralverriegelung, jede offene Tür und jedes offene Fenster und jede Meldung des Autos (höchstens vier Zeilen) sowie die Tage bis zur HU; *Werkstatt* die ersten sechs Aufgaben deines Plans, nah an ihrer Grenze oder nicht; *Termine* bis zu sechs Termine; *Alles Fällige* acht Zeilen. Eine Zeile *+ n weitere* sagt, was noch fehlt.
 
 **Die Liste *Los geht's*** steht auf dem Dashboard eines Autos, bei dem noch etwas zu tun ist. Sie zeigt, was offen ist – und eine Zeile verschwindet, sobald du sie erledigt hast:
 

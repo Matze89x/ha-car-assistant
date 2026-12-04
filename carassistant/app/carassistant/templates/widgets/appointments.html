@@ -1,8 +1,11 @@
 {% from "_macros.html" import widget, wday with context %}
 {# The Appointments tile: only dates (summary.appointment_outlook). The next appointment as a big number of days (coloured like its state), its title and day, and - small -
-   the ones after it, three at most: what is coming in the next days first, what has just been missed next, what has been late for a long time last. #}
+   the ones after it, three at most: what is coming in the next days first, what has just been missed next, what has been late for a long time last.
+   The amount of information is the widget setting "detail": simple = the next date only, standard = what is said above, detailed = up to six dates (wd-lv2: from
+   the standard level up, wd-lv3: detailed only, wd-lvn: standard only - the tile carries every row, the stylesheet hides what the level does not show). #}
 {% if appt and appt.shown %}{% call widget('calendar', 'c6', _('tab.appointments'), '/e/appointments', w.size) %}
   {% set first = appt.shown[0] %}
+  {% set std = appt.shown|map(attribute='id')|list %}
   {% set n = first.days_left|abs %}
   <div class="wd-count {{ first.status }}">
     {% if first.days_left == 0 %}<b>{{ _('per.today') }}</b><span>{{ _('wd.due') }}</span>
@@ -10,8 +13,9 @@
   </div>
   <div class="wd-v">{{ first.title }}</div>
   <div class="wd-s">{{ wday(first.due_date) }}, {{ fdate(first.due_date) }}</div>
-  {% for it in appt.shown[1:] %}
-  <div class="wd-next"><span>{{ it.title }}</span><b class="{{ it.status }}">{% if it.days_left < 0 %}{{ _('due.overdue_days', n=-it.days_left) }}{% else %}{{ _('due.in_days', n=it.days_left) }}{% endif %}{% if loop.last and appt.more %}<i>+{{ appt.more }}</i>{% endif %}</b></div>
+  {% for it in appt.deep[1:] %}
+  <div class="wd-next {{ 'wd-lv2' if it.id in std else 'wd-lv3' }}"><span>{{ it.title }}</span><b class="{{ it.status }}">{% if it.days_left < 0 %}{{ _('due.overdue_days', n=-it.days_left) }}{% else %}{{ _('due.in_days', n=it.days_left) }}{% endif %}{% if appt.more and it.id == appt.shown[-1].id %}<i class="wd-lvn">+{{ appt.more }}</i>{% endif %}{% if appt.deep_more and loop.last %}<i class="wd-lv3">+{{ appt.deep_more }}</i>{% endif %}</b></div>
   {% endfor %}
-  {% if appt.more_late %}<div class="wd-next"><span>{{ _('dash.overdue', n=appt.more_late) }}</span><b class="overdue">!</b></div>{% endif %}
+  {% if appt.more_late %}<div class="wd-next wd-lvn"><span>{{ _('dash.overdue', n=appt.more_late) }}</span><b class="overdue">!</b></div>{% endif %}
+  {% if appt.deep_more_late %}<div class="wd-next wd-lv3"><span>{{ _('dash.overdue', n=appt.deep_more_late) }}</span><b class="overdue">!</b></div>{% endif %}
 {% endcall %}{% endif %}

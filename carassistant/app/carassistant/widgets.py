@@ -48,13 +48,18 @@ class Widget:
         return json.dumps([{"key": k, "choices": list(c), "value": self.opts[k]} for k, c in self.options])
 
 
+# The amount of information a tile shows: the standard first (it is the default), the essentials only, or every row there is. The tile carries all its rows,
+# the level hides some of them in the stylesheet (``.wd-lv2`` ...), so a change shows at once.
+DETAIL = ("normal", "simple", "detailed")
+LEVELS = (("detail", DETAIL),)
+
 REGISTRY: tuple[Widget, ...] = (
     Widget("messages", "m", "alert", "c6", "vm.title", options=(("columns", ("auto", "one", "two")),)),
-    Widget("security", "s", "security", "c2", "tab.security", "security"),
+    Widget("security", "s", "security", "c2", "tab.security", "security", options=LEVELS),
     Widget(
-        "service", "s", "toolbox", "c4", "bundle.service", "service"
+        "service", "s", "toolbox", "c4", "bundle.service", "service", options=LEVELS
     ),  # the Workshop: what is coming of the plan (the key stays: saved layouts keep their place)
-    Widget("appointments", "s", "calendar", "c6", "tab.appointments", "appointments"),
+    Widget("appointments", "s", "calendar", "c6", "tab.appointments", "appointments", options=LEVELS),
     Widget(
         "odometer", "m", "counter", "c3", "f.odometer", on=False, options=(("design", ("tile", "drums", "plate")),)
     ),  # the plate under the car is the odometer; the widget is an extra look. The first look is the standard: the plain figure ("tile", shown as *Text*)
@@ -64,7 +69,16 @@ REGISTRY: tuple[Widget, ...] = (
     Widget(
         "wallbox", "s", "plug", "c6", "wb.title", "fuel"
     ),  # a charging point and a car that charges (a card of the Charging page, a tile here); nothing without data
-    Widget("attention", "m", "calendar-clock", "c6", "overview.attention", fixed=True, options=(("columns", ("auto", "one", "two")),)),
+    Widget(
+        "attention",
+        "m",
+        "calendar-clock",
+        "c6",
+        "overview.attention",
+        on=False,  # the same things already stand in the tiles of their own pages; this list over all of them is for those who want it
+        fixed=True,
+        options=(("columns", ("auto", "one", "two")), *LEVELS),
+    ),
     Widget("car_data", "m", "gauge", "c5", "cd.title", fixed=True),
     Widget("location", "m", "map-marker-radius", "c7", "loc.title", fixed=True),
 )
@@ -186,7 +200,9 @@ def layout(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
         if "d" in item:  # older saves kept the look as "d"
             saved_opts = {"design": item["d"], **saved_opts}
         values = tuple((k, saved_opts[k]) for k, choices in base.options if saved_opts.get(k) in choices)
-        size = item.get("s") if item.get("s") in ("s", "m") and (not base.options or "o" in item or "d" in item) else base.size
+        # an older save of a widget whose looks came later has no size of its own to keep - but the amount of information is no look: those tiles had their size long before
+        looks = [k for k, _choices in base.options if k != "detail"]
+        size = item.get("s") if item.get("s") in ("s", "m") and (not looks or "o" in item or "d" in item) else base.size
         if base.fixed:
             size = "m"
         out.append(replace(base, size=size, on=bool(item.get("on", True)), values=values))

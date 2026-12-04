@@ -3107,6 +3107,11 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
 .wd-next b.overdue { color: var(--overdue); }
 .wd-next i { font-style: normal; color: var(--dim); }
 .wd-next b i { margin-left: 6px; font-weight: 400; }  /* the count of what is left out sits at the end of the LAST state - it wraps with it, never alone on a line */
+/* The amount of information of a tile (the widget setting "detail": standard, simple, detailed). A tile carries every row it can show; its level hides the rows it does not
+   show - at once, with no new page. lv2: from the standard level up | lv3: only the detailed level | lvn: only the standard level (the "+ n more" of that level) | lvs: only the simple level */
+.wd-slot[data-opt-detail="simple"] :is(.wd-lv2, .wd-lv3, .wd-lvn),
+.wd-slot[data-opt-detail="normal"] :is(.wd-lv3, .wd-lvs),
+.wd-slot[data-opt-detail="detailed"] :is(.wd-lvn, .wd-lvs) { display: none; }
 @media (min-width: 900px) {
   .wd { padding: 16px 18px; }
   .wd-v { font-size: 24px; }

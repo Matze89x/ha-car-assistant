@@ -141,7 +141,11 @@ def test_the_appointments_tile_colours_the_number_like_the_state_and_shows_the_d
     assert f", {day.strftime('%d.%m.%Y')}" in tile or f", {day.strftime('%Y-%m-%d')}" in tile or f", {day.strftime('%m/%d/%Y')}" in tile
     assert day.strftime("%a") in tile  # Mon ... Sun in English
     assert (
-        tile.count('class="wd-next"') == 2 and "Inspection" in tile and "in 120 days" in tile and "Tyres" in tile and "in 200 days" in tile
+        tile.count('class="wd-next wd-lv2"') == 2
+        and "Inspection" in tile
+        and "in 120 days" in tile
+        and "Tyres" in tile
+        and "in 200 days" in tile
     )
     assert "<i>+" not in tile  # all three fit: nothing is left out
 
@@ -153,7 +157,7 @@ def test_the_appointments_tile_for_one_day_today_and_overdue(client):
         'class="wd-count soon"' in tile and "<b>1</b>" in tile and "day left" in tile
     )  # what is coming comes first: due tomorrow, in the colour of "soon"
     assert (
-        'class="wd-next"' in tile and 'class="overdue"' in tile and "3 days overdue" in tile
+        'class="wd-next wd-lv2"' in tile and 'class="overdue"' in tile and "3 days overdue" in tile
     )  # what was missed three days ago is the line under it
     vid0 = create_vehicle(client, name="Late")
     tile = _appointments_tile(client, slug(vid0), [("Old", -3)])
@@ -207,7 +211,7 @@ def test_the_odometer_is_locked_only_while_the_plugin_that_reported_it_exists(cl
 
 
 def test_the_two_list_widgets_let_the_person_choose_the_columns(client):
-    """Vehicle messages and Maintenance & appointments: automatic (two columns when there is room), one column, or two - chosen in the widget's settings like the look
+    """Vehicle messages and Everything due: automatic (two columns when there is room), one column, or two - chosen in the widget's settings like the look
     of the odometer."""
     from tests.conftest import demo_car
 
@@ -215,7 +219,7 @@ def test_the_two_list_widgets_let_the_person_choose_the_columns(client):
     base = f"/v/{slug(vid)}"
     for key in ("messages", "attention"):
         w = next(w for w in widgets.REGISTRY if w.key == key)
-        assert w.options == (("columns", ("auto", "one", "two")),) and w.opts == {"columns": "auto"}
+        assert w.options[0] == ("columns", ("auto", "one", "two")) and w.opts["columns"] == "auto"
     page = client.get(base).text
     assert 'data-k="attention"' in page and 'data-opt-columns="auto"' in page
     order = [w.key for w in widgets.REGISTRY]

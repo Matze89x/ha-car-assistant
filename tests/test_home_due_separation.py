@@ -81,12 +81,13 @@ def test_the_workshop_tile_shows_what_is_coming_of_the_plan_and_no_date(client):
     _date(vid, "First aid kit", -55)
     work = _slot(client.get(f"/v/{slug(vid)}").text, "service")
     assert '<div class="wd-v">Oil change</div>' in work and f"in {first} days" in work and "Workshop" in work
-    rows = re.findall(r'<div class="wd-next"><span>(.*?)</span><b class="(\w+)">([^<]*)', work)
+    rows = re.findall(r'<div class="wd-next wd-lv2"><span>(.*?)</span><b class="(\w+)">([^<]*)', work)  # the rows of the standard level
     assert [r[0] for r in rows] == ["Wipers", "Brake fluid"] and rows[0][
         2
     ] == f"in {second} days"  # the first and two more that are near - not all
-    assert "<i>+1</i>" in work  # one more is left out
-    assert "Cabin filter" not in work and "First aid kit" not in work
+    assert '<i class="wd-lvn">+1</i>' in work  # one more is left out
+    assert re.findall(r'<div class="wd-next wd-lv3"><span>(.*?)</span>', work) == ["Cabin filter"]  # the detailed level has it, too
+    assert "First aid kit" not in work
 
 
 def test_the_workshop_tile_takes_its_colour_from_what_it_names_first_and_links_to_the_inspections(client):
@@ -100,7 +101,9 @@ def test_the_workshop_tile_takes_its_colour_from_what_it_names_first_and_links_t
     )  # ... a job that is coming takes the first place and the colour; the one that was missed is a red line under it
     work = _slot(client.get(base).text, "service")
     assert "st-soon" in work and '<div class="wd-v">Oil change</div>' in work
-    assert re.findall(r'<div class="wd-next"><span>(.*?)</span><b class="(\w+)">([^<]*)', work) == [("Wipers", "overdue", "5 days overdue")]
+    assert re.findall(r'<div class="wd-next wd-lv2"><span>(.*?)</span><b class="(\w+)">([^<]*)', work) == [
+        ("Wipers", "overdue", "5 days overdue")
+    ]
 
 
 def test_the_workshop_tile_without_a_plan_names_the_last_visit(client):
@@ -119,14 +122,20 @@ def test_the_appointments_tile_shows_what_is_coming_first_and_three_at_most(clie
     assert (
         'class="wd-count soon"' in tile and "<b>12</b>" in tile and '<div class="wd-v">Inspection</div>' in tile
     )  # what is coming: on top
-    rows = re.findall(r'<div class="wd-next"><span>(.*?)</span><b class="(\w+)">([^<]*)', tile)
+    rows = re.findall(
+        r'<div class="wd-next wd-(?:lv2|lvn)"><span>(.*?)</span><b class="(\w+)">([^<]*)', tile
+    )  # what the standard level shows
     assert rows == [
         ("Tyres", "overdue", "4 days overdue"),
         ("Insurance", "ok", "in 120 days"),
         ("2 overdue", "overdue", "!"),
     ]  # just missed, further ahead
-    assert "<i>+1</i>" in tile  # one more to come is left out; the two that have been late for long are one line
-    assert "First aid kit" not in tile and "Old" not in tile
+    assert '<i class="wd-lvn">+1</i>' in tile  # one more to come is left out; the two that have been late for long are one line
+    assert re.findall(r'<div class="wd-next wd-lv3"><span>(.*?)</span>', tile) == [
+        "Tax",
+        "First aid kit",
+        "Old",
+    ]  # (the detailed level has them, too)
 
 
 def test_the_attention_list_follows_the_same_order_and_every_row_leads_to_its_own_page(client):

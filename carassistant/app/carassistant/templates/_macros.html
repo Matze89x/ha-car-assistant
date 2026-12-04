@@ -53,8 +53,8 @@
 
 {# One row of what needs a person's attention (a due job, an appointment): the title, the days and the kilometres under it, the severity at the right. ONE row for
    Home (the widget) and the Security page - a list of them is ``ul.wd-list`` #}
-{% macro attention_row(a) -%}
-<li class="wd-li"><div class="wd-li-t"><strong><a href="{{ base }}/v/{{ v.slug }}{{ ('/e/tasks#job-' ~ a.item_id) if a.kind == 'task' else '/e/appointments' }}">{{ a.title }}</a></strong>
+{% macro attention_row(a, cls='') -%}
+<li class="wd-li{{ ' ' ~ cls if cls }}"><div class="wd-li-t"><strong><a href="{{ base }}/v/{{ v.slug }}{{ ('/e/tasks#job-' ~ a.item_id) if a.kind == 'task' else '/e/appointments' }}">{{ a.title }}</a></strong>
   <small class="wd-meta"><span>{{ due_meta(a) }}</span></small></div>
   <span class="badge {{ a.severity }}">{{ _('sev.' ~ a.severity) }}</span></li>
 {%- endmacro %}
@@ -253,7 +253,7 @@
 {%- endmacro %}
 
 {# Labels of the widget settings (one entry per option and choice; add the next widget's options here) #}
-{% set WD_LABELS = {'design': _('wd.design'), 'design.drums': _('wd.design_drums'), 'design.tile': _('wd.design_tile'), 'design.plate': _('wd.design_plate'), 'columns': _('wd.columns'), 'columns.auto': _('wd.columns_auto'), 'columns.one': _('wd.columns_one'), 'columns.two': _('wd.columns_two')} %}
+{% set WD_LABELS = {'design': _('wd.design'), 'design.drums': _('wd.design_drums'), 'design.tile': _('wd.design_tile'), 'design.plate': _('wd.design_plate'), 'columns': _('wd.columns'), 'columns.auto': _('wd.columns_auto'), 'columns.one': _('wd.columns_one'), 'columns.two': _('wd.columns_two'), 'detail': _('wd.detail'), 'detail.simple': _('wd.detail_simple'), 'detail.normal': _('wd.detail_normal'), 'detail.detailed': _('wd.detail_detailed')} %}
 
 {# The odometer as drums (one cell per digit, the last in the accent colour); needs `odometer`. #}
 {% macro odo_drum() -%}

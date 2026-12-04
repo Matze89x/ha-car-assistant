@@ -64,7 +64,7 @@ The dashboard is the start page of your car. It shows your widgets.
 **Arrange it** with *Customise dashboard*:
 
 - Move, hide and resize the widgets.
-- The pencil of a widget opens its settings, for example the look of the odometer.
+- The pencil of a widget opens its settings, for example the look of the odometer - or, for the tiles *Security*, *Workshop*, *Appointments* and *Everything due*, how much they say.
 - *Edit video or photo* opens the picture window.
 - Every change is saved at once. Tap on the page beside the widgets (or press Escape) and the editing is finished. There is nothing to confirm.
 
@@ -84,7 +84,12 @@ The dashboard is the start page of your car. It shows your widgets.
 - **Workshop** shows what is coming of your plan (the jobs of *Inspections*): the job that comes first, with its days or kilometres and a bar for how much of its interval is used - and, only when they are near their limit, up to two more. Kilometres are counted in days at the pace of your car, so days and kilometres stand in one order. Without a plan the tile names the last entry of the service book. A date never shows here.
 - **Appointments** shows only dates: the next one as a big number of days, then up to two more small lines - three at most. What is coming in the next days comes first. What was missed a short time ago follows. What has been late for more than 30 days is set back: it is not hidden, it is one line *n overdue* at the end.
 - **Security** shows what the car reports and - the one date that is a matter of safety - the inspection (MOT / TÜV) when it is due soon or overdue. A first aid kit, an insurance or another date is no matter for this tile.
-- **Maintenance & appointments** is the one list that has everything that is due, in the same order. Every line leads to the page where the thing lives.
+- **Everything due** is the one list that has everything that is due, in the same order. Every line leads to the page where the thing lives. A new dashboard does not show it - the tiles above say the same things; switch it on in *Customise dashboard* if you like a list over all of them.
+
+**How much a tile says:** the pencil of *Security*, *Workshop*, *Appointments* and *Everything due* has the setting *Amount of information*. A change shows at once; *Standard* is what is described above.
+
+- **Simple** - the essentials: *Security* the state (all good or n open), *Workshop* the job that comes first, *Appointments* the next date, *Everything due* two lines.
+- **Detailed** - more rows: *Security* the central locking, every open door and window and every message of the car (four rows at most) and the days until the inspection; *Workshop* the first six jobs of your plan, near their limit or not; *Appointments* up to six dates; *Everything due* eight lines. A line *+ n more* says what is still left out.
 
 **The list *Get started*** is on the dashboard of a car that still has something to do. It shows what is open - and a line leaves as soon as you have done it:
 

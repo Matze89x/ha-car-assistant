@@ -146,11 +146,11 @@ def test_a_job_that_is_overdue_for_long_does_not_cover_what_is_coming(conn, vehi
 def test_a_muted_job_and_a_plan_that_is_switched_off_show_nothing(conn, vehicle):
     _task(conn, vehicle, "Soon", months=12, last_date=summary.add_months(REF + timedelta(days=9), -12).isoformat())
     conn.execute("UPDATE tasks SET muted = 1")
-    assert summary.workshop_outlook(conn, vehicle, None, REF) == {"shown": [], "more": 0}
+    assert summary.workshop_outlook(conn, vehicle, None, REF) == {"shown": [], "more": 0, "deep": [], "deep_more": 0}
     conn.execute("UPDATE tasks SET muted = 0")
     assert [i.title for i in summary.workshop_outlook(conn, vehicle, None, REF)["shown"]] == ["Soon"]
     modules.set_vehicle_enabled(conn, vehicle, "tasks", False)
-    assert summary.workshop_outlook(conn, vehicle, None, REF) == {"shown": [], "more": 0}
+    assert summary.workshop_outlook(conn, vehicle, None, REF) == {"shown": [], "more": 0, "deep": [], "deep_more": 0}
 
 
 def test_the_list_of_what_needs_attention_follows_the_same_order(conn, vehicle):

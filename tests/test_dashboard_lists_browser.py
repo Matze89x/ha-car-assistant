@@ -1,4 +1,4 @@
-"""The list widgets of Home (the messages of the car, the due jobs): their columns follow the width of the TILE, not that of the screen. A widget the person made
+"""The list widgets of Home (the messages of the car, Everything due): their columns follow the width of the TILE, not that of the screen. A widget the person made
 one column of the grid (size S) stays ONE column on a wide screen - two columns of 85 px broke every word into single letters (found by the owner in a screenshot).
 A wide tile (size M) shows two. Needs a real browser (tools/cdp.py); skipped without one."""
 
@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT / "carassistant" / "app"))
 
 LISTS = """JSON.stringify([].slice.call(document.querySelectorAll('.wd-slot')).filter(function (s) { return s.querySelector('.wd-list .wd-li'); }).map(function (slot) {
+  slot.classList.remove('off');  /* the list of everything due is off on a new dashboard: here it is on, as the person can make it */
   var list = slot.querySelector('.wd-list'), cols = function () { return getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length; };
   var wide = {w: Math.round(slot.getBoundingClientRect().width), cols: cols(), items: list.querySelectorAll('.wd-li').length};
   var was = slot.className;
@@ -53,9 +54,10 @@ def test_a_list_widget_of_one_grid_column_keeps_one_column_on_a_wide_screen(app,
 
 
 ROWS = """[].slice.call(document.querySelectorAll('.wd-slot')).forEach(function (slot) {
-  if (slot.querySelector('.wd-list .wd-li')) { slot.classList.remove('m'); slot.classList.add('s'); }  /* the person made the widget ONE column of the grid (the half tile of a phone) */
+  if (slot.querySelector('.wd-list .wd-li')) { slot.classList.remove('off', 'm'); slot.classList.add('s'); }  /* the person switched the widget on and made it ONE column of the grid (the half tile of a phone) */
+  if (slot.hasAttribute('data-opt-detail')) { slot.setAttribute('data-opt-detail', 'detailed'); }  /* ... and chose the detailed level: every row is there to look at */
 });
-JSON.stringify([].slice.call(document.querySelectorAll('.wd-slot .wd-list .wd-li')).map(function (row) {
+JSON.stringify([].slice.call(document.querySelectorAll('.wd-slot .wd-list .wd-li')).filter(function (row) { return row.offsetParent !== null; }).map(function (row) {
   var t = row.querySelector('.wd-li-t'), b = row.querySelector('.badge'), strong = t.querySelector('strong');
   return {text: strong.textContent.trim().slice(0, 40), width: Math.round(t.getBoundingClientRect().width), tile: Math.round(row.closest('.wd-slot').getBoundingClientRect().width),
     beside: !!b && b.getBoundingClientRect().top < t.getBoundingClientRect().bottom - 2, cut: strong.scrollWidth > strong.clientWidth + 1};

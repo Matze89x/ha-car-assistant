@@ -276,7 +276,7 @@ def test_the_empty_lists_of_the_security_page_are_calm_tiles_and_stand_side_by_s
     other = client.get(url).text
     assert "sec-pair" not in other and "No messages" in other and other.count("sh-calm") == 1
     assert '<div class="vd-group-h">Inspection (TÜV / MOT)</div>' in other  # the list holds the inspection only: it is named so ...
-    assert "Maintenance &amp; appointments" not in other and "Nothing due" not in other  # ... and no other due thing is its business
+    assert "Everything due" not in other and "Nothing due" not in other  # ... and no other due thing is its business
 
 
 def test_the_security_page_says_nothing_twice(client):

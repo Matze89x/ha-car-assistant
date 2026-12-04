@@ -346,6 +346,19 @@ def security_view(live: Live, t: Translator, now: datetime | None = None) -> dic
     return view
 
 
+def security_tile(live: Live, t: Translator) -> dict:
+    """What the Security tile lists in its detailed level: the central locking (when the car reports it) and, one row each, every open door and window and every
+    message of the car (``text``, ``state``, ``tone`` - the word and the colour at the right)."""
+    locked = lock(live)
+    rows = [{"text": closure_label(group, name, t), "state": t("sec.is_open"), "tone": "soon"} for group, name in open_closures(live)]
+    rows += [
+        {"text": m["text"], "state": t("vm.warning") if m["kind"] == "warning" else t("sev." + m["severity"]), "tone": m["severity"]}
+        for m in car_messages(live, t)
+    ]
+    state = None if locked is None else {"state": t("sec.locked") if locked else t("sec.unlocked"), "tone": "ok" if locked else "soon"}
+    return {"lock": state, "rows": rows}
+
+
 LIGHT_NAMES = ("low_beam", "high_beam", "hazard", "parking")
 
 

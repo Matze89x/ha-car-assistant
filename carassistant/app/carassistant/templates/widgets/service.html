@@ -1,14 +1,17 @@
 {% from "_macros.html" import widget, due_when, due_lead with context %}
 {# The Workshop tile: what is coming of the plan (the jobs of Inspections) - the one that comes first and, only when they are near their limit, up to two more
-   (summary.workshop_outlook: days and kilometres in one order). Without a plan: the last visit. Never an appointment or a message of the car. #}
+   (summary.workshop_outlook: days and kilometres in one order). Without a plan: the last visit. Never an appointment or a message of the car.
+   The amount of information is the widget setting "detail": simple = the first job only, standard = what is said above, detailed = the first jobs of the plan.
+   The tile carries every row, the stylesheet hides what the level does not show (wd-lv2: from the standard level up, wd-lv3: detailed only, wd-lvn: standard only). #}
 {% if work and work.shown %}
 {% set first = work.shown[0] %}
+{% set std = work.shown|map(attribute='id')|list %}
 {% call widget('toolbox', 'c4', _('bundle.service'), '/e/tasks', w.size, {'ok': 'st-ok', 'soon': 'st-soon', 'overdue': 'st-warn'}.get(first.status, 'st-ok')) %}
   <div class="wd-v">{{ first.title }}</div>
   <div class="wd-s">{{ due_when(first) }}</div>
   {% if first.pct is not none %}<div class="wd-bar {{ 'over' if first.status == 'overdue' else ('soon' if first.status == 'soon' else '') }}" role="img" aria-label="{{ first.title }}"><i style="width: {{ first.pct }}%"></i></div>{% endif %}
-  {% for it in work.shown[1:] %}
-  <div class="wd-next"><span>{{ it.title }}</span><b class="{{ it.status }}">{{ due_lead(it) }}{% if loop.last and work.more %}<i>+{{ work.more }}</i>{% endif %}</b></div>
+  {% for it in work.deep[1:] %}
+  <div class="wd-next {{ 'wd-lv2' if it.id in std else 'wd-lv3' }}"><span>{{ it.title }}</span><b class="{{ it.status }}">{{ due_lead(it) }}{% if work.more and it.id == work.shown[-1].id %}<i class="wd-lvn">+{{ work.more }}</i>{% endif %}{% if work.deep_more and loop.last %}<i class="wd-lv3">+{{ work.deep_more }}</i>{% endif %}</b></div>
   {% endfor %}
 {% endcall %}
 {% elif recent_service %}

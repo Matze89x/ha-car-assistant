@@ -1187,6 +1187,7 @@ def vehicle_overview(request: Request, vid: int):
             fresh_connected=vehicle_status.connected(live_rows),
             closure_open=len(vehicle_status.open_closures(live_rows)) + len(vehicle_status.car_messages(live_rows, t)),
             car_warnings=messages.annotate(conn, vid, vehicle_status.car_messages(live_rows, t), t, live_rows)[0],
+            sec_tile=vehicle_status.security_tile(live_rows, t),  # the Security tile in its detailed level
             car_data=vehicle_status.car_data(live_rows, t, unit_for(vehicle["fuel_type"])),
             place=_place_with_route(conn, _place_with_names(conn, vehicle_status.location(live_rows, t)), request),
             map_tiles=vehicle_status.map_tiles_enabled(conn),

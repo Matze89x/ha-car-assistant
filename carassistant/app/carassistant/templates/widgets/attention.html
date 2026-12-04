@@ -1,11 +1,17 @@
 {% from "_macros.html" import attention_row, widget with context %}
+{# "Everything due": the list over all of it - jobs and dates in one order (summary.rank_attention); every row leads to the page where the thing lives.
+   The amount of information is the widget setting "detail": simple = two rows, standard = four, detailed = eight. The list carries every row, the stylesheet hides what
+   the level does not show (wd-lv2: from the standard level up, wd-lv3: detailed only; the note "+ n more" is there once for each level: wd-lvs, wd-lvn, wd-lv3). #}
 {% if s.attention %}
+{% set total = s.attention|length %}
 {% call widget('calendar-clock', 'c6', _('overview.attention'), none, w.size) %}
   <ul class="wd-list">
-  {% for a in s.attention[:4] %}
-    {{ attention_row(a) }}
+  {% for a in s.attention[:8] %}
+    {{ attention_row(a, '' if loop.index <= 2 else ('wd-lv2' if loop.index <= 4 else 'wd-lv3')) }}
   {% endfor %}
   </ul>
-  {% if s.attention|length > 4 %}<span class="wd-more">{{ _('wd.more', n=s.attention|length - 4) }}</span>{% endif %}
+  {% if total > 2 %}<span class="wd-more wd-lvs">{{ _('wd.more', n=total - 2) }}</span>{% endif %}
+  {% if total > 4 %}<span class="wd-more wd-lvn">{{ _('wd.more', n=total - 4) }}</span>{% endif %}
+  {% if total > 8 %}<span class="wd-more wd-lv3">{{ _('wd.more', n=total - 8) }}</span>{% endif %}
 {% endcall %}
 {% endif %}
