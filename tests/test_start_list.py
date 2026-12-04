@@ -10,7 +10,7 @@ from tests.test_web import slug as slug_of
 
 from carassistant import connectors, db, helplinks, i18n, startlist, web
 
-PAGES = {"fuel", "service"}  # the pages a car has switched on by default (the ones the list asks for)
+PAGES = {"fuel", "service", "appointments"}  # the pages a car has switched on by default (the ones the list asks for)
 EVERYTHING = ("odometer", "fuel", "service", "mods", "parts", "tasks", "appointments", "trips")
 
 
@@ -40,7 +40,7 @@ def section(client, vid):
 
 def test_every_step_is_open_on_a_car_with_nothing(client):
     vid = bare_car(client)
-    assert keys(vid) == ["odometer", "passport", "fuel", "service", "connect", "plugin-ai", "guide"]
+    assert keys(vid) == ["odometer", "passport", "fuel", "service", "appointment", "connect", "plugin-ai", "guide"]
 
 
 def test_the_odometer_row_leaves_when_a_reading_is_in(client):
@@ -91,6 +91,8 @@ def test_the_passport_row_says_scan_only_where_the_scan_is_installed(client):
     assert with_scan.path == without.path == "/edit"  # the same page: the form and its Scan button
     assert "scan" in i18n.EN[with_scan.label].lower() and "scan" not in i18n.EN[without.label].lower()
     assert "scan" in i18n.DE[with_scan.label].lower() and "scan" not in i18n.DE[without.label].lower()
+    assert i18n.DE[with_scan.label] == "Fahrzeugpass scannen oder vervollständigen"  # the owner's words (2026-12-04)
+    assert i18n.DE[without.label] == "Fahrzeugpass vervollständigen"
 
 
 def test_the_first_fill_up_and_the_first_service_entry_leave_the_list_and_a_page_that_is_off_is_not_asked_for(client):
@@ -110,6 +112,20 @@ def test_the_first_fill_up_and_the_first_service_entry_leave_the_list_and_a_page
     with db.tx() as conn:
         conn.execute("INSERT INTO service(vehicle_id, date, title) VALUES (?, '2026-12-02', 'Oil')", (vid,))
     assert "service" not in keys(vid)
+
+
+def test_the_appointment_row_leaves_with_the_first_appointment_and_a_page_that_is_off_is_not_asked_for(client):
+    vid = bare_car(client)
+    assert "appointment" in keys(vid)
+    assert "appointment" not in keys(vid, pages={"fuel", "service"})  # no page, no question
+    with db.tx() as conn:
+        conn.execute("INSERT INTO appointments(vehicle_id, title, due_date) VALUES (?, 'Inspection', '2027-05-01')", (vid,))
+    after = keys(vid)
+    assert "appointment" not in after
+    assert "odometer" in after and "connect" in after  # only that row: a date says nothing about how the log is kept
+    with db.tx() as conn:
+        conn.execute("UPDATE appointments SET done = 1 WHERE vehicle_id = ?", (vid,))
+    assert "appointment" not in keys(vid)  # a completed one has been entered, too
 
 
 def test_connect_leaves_with_a_token_a_live_value_a_plugin_or_a_log_kept_by_hand(client):
@@ -148,6 +164,7 @@ def test_the_list_is_gone_when_every_step_is_done_and_the_two_ways_to_learn_more
     with db.tx() as conn:
         conn.execute("INSERT INTO fuel(vehicle_id, date, amount, odometer_km) VALUES (?, '2026-12-01', 40, 60000)", (vid,))
         conn.execute("INSERT INTO service(vehicle_id, date, title) VALUES (?, '2026-12-02', 'Oil')", (vid,))
+        conn.execute("INSERT INTO appointments(vehicle_id, title, due_date) VALUES (?, 'Inspection', '2027-05-01')", (vid,))
     assert keys(vid) == []  # nothing open: not even the last two rows
     assert section(client, vid) is None
 
@@ -157,15 +174,17 @@ def test_the_home_page_shows_the_open_rows_in_order_with_the_manual_in_a_new_win
     slug = slug_of(vid)
     html = section(client, vid)
     assert html is not None
+    assert "notice" not in html and not re.search(r"<p[\s>]", html)  # no line of explanation (the owner took it away)
     hrefs = re.findall(r'<a class="mi" href="([^"]+)"', html)
-    assert hrefs[:5] == [
+    assert hrefs[:6] == [
         f"/v/{slug}#odometer",
         f"/v/{slug}/edit",
         f"/v/{slug}/e/fuel#fuel-add",
         f"/v/{slug}/e/service",
+        f"/v/{slug}/e/appointments",
         f"/v/{slug}/plugins",
     ]
-    assert hrefs[5:] == [helplinks.url("en", "plugin-ai"), helplinks.url("en", "user-guide")]
+    assert hrefs[6:] == [helplinks.url("en", "plugin-ai"), helplinks.url("en", "user-guide")]
     manual = re.findall(r'<a class="mi" href="https://[^"]+"[^>]*>', html)
     assert len(manual) == 2 and all(
         'target="_blank"' in a and 'rel="noopener noreferrer"' in a for a in manual
@@ -195,13 +214,12 @@ def test_a_car_that_is_charged_asks_for_its_first_charging_session(client):
 def test_every_text_of_every_row_exists_in_english_and_german():
     labels = {row.label for row in vars(startlist).values() if isinstance(row, startlist.Row)} | {
         "home.start_title",
-        "home.start_text",
         "home.start_charge",
     }
     for catalog in (i18n.EN, i18n.DE):
         assert not [key for key in labels if not catalog.get(key)], catalog.get("home.start_title")
+        assert "home.start_text" not in catalog  # the line of explanation above the list is gone: nothing keeps its text alive
     assert i18n.CHARGE_KEYS["home.start_fuel"] == "home.start_charge"
-    assert i18n.EN["home.start_text"] != i18n.DE["home.start_text"]
 
 
 def test_the_rows_of_the_list_ask_for_places_of_the_manual_that_exist():

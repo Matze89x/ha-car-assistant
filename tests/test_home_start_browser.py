@@ -1,9 +1,8 @@
-"""The first steps on the dashboard of a car that has no data yet - its Home shows a section label, the info tile and a list of four rows instead of tiles.
+"""The first steps on the dashboard of a car that has no data yet - its Home shows a section label and a list of rows instead of tiles.
 
-The explanation above the list is the info tile of the design book (never a bare line of text with a symbol), standing on the grid of the rows under it: its symbol is
-centred over their chips and its text begins where their titles begin; it stands ``--sp-block`` above the list and the label ``--sp-label-bottom`` above it. The design
-crawl (tools/check_ui.py) has nothing to say about the page - and it does catch the old form: a bare line of text over such a list. Needs a real browser (tools/cdp.py);
-skipped without one."""
+The list stands directly under its label (``--sp-label-bottom``) with no line of explanation in between: the owner took the info line away on 2026-12-04, and how the
+list works is written in the user guide. The design crawl (tools/check_ui.py) has nothing to say about the page - and it does catch the old form: a bare line of text
+over such a list. Needs a real browser (tools/cdp.py); skipped without one."""
 
 import json
 import sys
@@ -21,47 +20,30 @@ sys.path.insert(0, str(ROOT / "carassistant" / "app"))
 MEASURE = """JSON.stringify((function () {
   var start = document.querySelector('.wd-start');
   if (!start) { return {start: false}; }
-  var label = start.querySelector(':scope > .vd-group-h'), tile = start.querySelector(':scope > .notice.info'), list = start.querySelector(':scope > .mgroup');
-  if (!label || !tile || !list) { return {start: true, label: !!label, tile: !!tile, list: !!list}; }
-  var row = list.querySelector('.mi'), icon = tile.querySelector('svg.ico'), chip = row.querySelector('.mi-ic'), title = row.querySelector('.mi-t');
-  function textLeft(host) {
-    var w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), n;
-    while ((n = w.nextNode())) {
-      if (!n.textContent.trim()) { continue; }
-      var at = n.textContent.search(/\\S/), r = document.createRange();
-      r.setStart(n, at); r.setEnd(n, at + 1);
-      var q = r.getBoundingClientRect();
-      if (q.width > 0) { return q.left; }
-    }
-    return null;
-  }
-  var rd = function (x) { return Math.round(x * 10) / 10; }, ib = icon.getBoundingClientRect(), cb = chip.getBoundingClientRect(), tb = tile.getBoundingClientRect(),
-      lb = list.getBoundingClientRect(), ab = label.getBoundingClientRect(), ls = getComputedStyle(label),
+  var label = start.querySelector(':scope > .vd-group-h'), list = start.querySelector(':scope > .mgroup');
+  if (!label || !list) { return {start: true, label: !!label, list: !!list}; }
+  var rd = function (x) { return Math.round(x * 10) / 10; }, lb = list.getBoundingClientRect(), ab = label.getBoundingClientRect(), ls = getComputedStyle(label),
       px = function (token) { var d = document.createElement('div'); d.style.cssText = 'position:absolute;visibility:hidden;margin-top:var(' + token + ')'; document.body.appendChild(d); var v = parseFloat(getComputedStyle(d).marginTop); d.remove(); return v; };  /* a token may be a calc(): ask what it is worth */
   return {
-    start: true, label: true, tile: true, list: true,
+    start: true, label: true, list: true,
     rows: list.querySelectorAll('.mi').length,
-    oldForm: !!start.querySelector(':scope > h2, :scope > p.hint'),
-    symbolOff: rd((ib.left + ib.right) / 2 - (cb.left + cb.right) / 2),  /* the symbol is centred over the chips of the rows */
-    textOff: rd(textLeft(tile) - textLeft(title)),  /* ... and the text begins where their titles begin */
-    tileToList: rd(lb.top - tb.bottom), labelToTile: rd(tb.top - ab.bottom),
-    leftOff: rd(tb.left - lb.left), rightOff: rd(tb.right - lb.right),  /* the tile is as wide as the list */
-    blockGap: px('--sp-block'), labelGap: px('--sp-label-bottom'),
+    parts: start.children.length,  /* the label and the list - no line of explanation in between */
+    labelToList: rd(lb.top - ab.bottom), labelGap: px('--sp-label-bottom'),
     labelSize: ls.fontSize, labelCase: ls.textTransform,
   };
 })())"""
 
 BARE_LINE = """(function () {  /* the old form: a bare line of text with the info symbol over the list */
-  var tile = document.querySelector('.wd-start > .notice.info'), p = document.createElement('p');
+  var list = document.querySelector('.wd-start > .mgroup'), p = document.createElement('p');
   p.className = 'hint';
   p.innerHTML = '<svg class="ico" viewBox="0 0 24 24" width="14" height="14"><path d="__INFO_PATH__"></path></svg> Tiles appear as soon as there is something to show.';
-  tile.replaceWith(p);
+  list.before(p);
   return true;
 })()"""
 
 
 @pytest.mark.parametrize(("width", "lang"), [(320, "de"), (390, "de"), (1200, "en")])
-def test_the_first_steps_of_a_car_without_data_stand_on_the_grid_of_their_rows(width, lang):
+def test_the_first_steps_of_a_car_without_data_are_a_label_over_a_list_of_rows(width, lang):
     import check_ui
     import pagecheck
     from cdp import Browser, find_chrome
@@ -80,11 +62,9 @@ def test_the_first_steps_of_a_car_without_data_stand_on_the_grid_of_their_rows(w
         b.open(f"{base}{page}", width, 900, 1, settle=0.8)
         b.run(pagecheck.FONTS_READY)
         got = json.loads(b.run(MEASURE))
-        assert got.get("list"), got  # the first steps are there: label, info tile and list
-        assert got["rows"] >= 3 and not got["oldForm"], got  # (and not a title with a bare line of text)
-        assert abs(got["symbolOff"]) <= 1.5 and abs(got["textOff"]) <= 1.5, ("the info tile is not on the grid of the rows under it", got)
-        assert abs(got["tileToList"] - got["blockGap"]) <= 1 and abs(got["labelToTile"] - got["labelGap"]) <= 1, ("distances", got)
-        assert abs(got["leftOff"]) <= 1 and abs(got["rightOff"]) <= 1, ("the tile is not as wide as the list", got)
+        assert got.get("list"), got  # the first steps are there: label and list
+        assert got["rows"] >= 3 and got["parts"] == 2, got  # a label and the rows - no line of explanation
+        assert abs(got["labelToList"] - got["labelGap"]) <= 1, ("the list does not stand --sp-label-bottom under its label", got)
         assert got["labelSize"] == "11px" and got["labelCase"] == "uppercase", ("the label is a section label", got)
         slips = json.loads(b.run(rules))
         assert not slips, (lang, width, slips)  # the design rules of every page
