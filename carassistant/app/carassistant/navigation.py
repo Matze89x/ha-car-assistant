@@ -124,7 +124,8 @@ def reset(conn: sqlite3.Connection, vehicle_id: int | None = None) -> None:
 def open_points(conn: sqlite3.Connection, vehicle_id: int | None) -> list[set[str]]:
     """Every open point (overdue or due soon) of a vehicle with the pages that show a dot for it.
 
-    Security collects every open point, Service and Maintenance the due maintenance tasks, Appointments the due appointments.
+    Every kind of point has its own page, and nothing is told twice: a due job of the plan lands on the Workshop (Service and Inspections), a due date on
+    Appointments - the inspection (TÜV / HU) also on Security, the one date that is a matter of safety - and what the car reports on Security.
     Disabled modules never raise a dot; a point whose pages are all disabled is dropped.
     """
     if not vehicle_id:
@@ -135,7 +136,10 @@ def open_points(conn: sqlite3.Connection, vehicle_id: int | None) -> list[set[st
     if (status.open_closures(live) or status.car_messages(live, lambda key, **kw: key)) and "security" not in off:
         points.append({"security"})
     for item in summary.attention_items(conn, vehicle_id):
-        pages = {"security", *(("service", "tasks") if item.kind == "task" else ("appointments",))} - off
+        if item.kind == "task":
+            pages = {"service", "tasks"} - off
+        else:
+            pages = {"appointments", *(("security",) if item.appt_kind == "inspection" else ())} - off
         if pages:
             points.append(pages)
     return points
@@ -192,7 +196,7 @@ def bar(conn: sqlite3.Connection, vehicle_id: int | None, active: str) -> list[d
         active = _stand_in(conn, vehicle_id, active, {key for key, _icon in in_bar})
         for key, icon in in_bar:
             page = more_pages.get(key)
-            path = page["path"] if page else modules.BY_KEY[key].path
+            path = page["path"] if page else modules.entry_path(conn, vehicle_id, key)
             items.append(
                 {
                     "key": key,

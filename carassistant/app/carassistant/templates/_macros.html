@@ -54,7 +54,7 @@
 {# One row of what needs a person's attention (a due job, an appointment): the title, the days and the kilometres under it, the severity at the right. ONE row for
    Home (the widget) and the Security page - a list of them is ``ul.wd-list`` #}
 {% macro attention_row(a) -%}
-<li class="wd-li"><div class="wd-li-t"><strong>{{ a.title }}</strong>
+<li class="wd-li"><div class="wd-li-t"><strong><a href="{{ base }}/v/{{ v.slug }}{{ ('/e/tasks#job-' ~ a.item_id) if a.kind == 'task' else '/e/appointments' }}">{{ a.title }}</a></strong>
   <small class="wd-meta"><span>{{ due_meta(a) }}</span></small></div>
   <span class="badge {{ a.severity }}">{{ _('sev.' ~ a.severity) }}</span></li>
 {%- endmacro %}
@@ -132,6 +132,15 @@
   {%- if info.days_left is not none and info.km_left is not none %} · {% endif -%}
   {%- if info.km_left is not none -%}
     {%- if info.km_left < 0 %}{{ _('due.ago_km', n=fnum(units.d(-info.km_left)) ~ ' ' ~ units.dist_unit) }}{% else %}{{ _('due.in_km', n=fnum(units.d(info.km_left)) ~ ' ' ~ units.dist_unit) }}{% endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{# The limit of a job that comes first, as a short phrase: "in 12 days", "3 days overdue", "in 800 km", "200 km overdue" (a DueItem of summary.py) #}
+{% macro due_lead(it) -%}
+  {%- if it.lead == 'km' -%}
+    {%- if it.km_left < 0 %}{{ _('due.overdue_km', n=fnum(units.d(-it.km_left)) ~ ' ' ~ units.dist_unit) }}{% else %}{{ _('due.in_km', n=fnum(units.d(it.km_left)) ~ ' ' ~ units.dist_unit) }}{% endif -%}
+  {%- else -%}
+    {%- if it.days_left < 0 %}{{ _('due.overdue_days', n=-it.days_left) }}{% else %}{{ _('due.in_days', n=it.days_left) }}{% endif -%}
   {%- endif -%}
 {%- endmacro %}
 

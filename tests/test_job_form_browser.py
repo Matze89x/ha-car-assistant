@@ -1,4 +1,4 @@
-"""The form of a job (Extra work) in a real browser: the lines of its switch row run through the WHOLE window - the panel of a new job and the edit form of a card (they
+"""The form of a job (Inspections) in a real browser: the lines of its switch row run through the WHOLE window - the panel of a new job and the edit form of a card (they
 stopped short of the edge, or reached past the edit form's own box) - and the symbol picker in front of the title opens, offers many symbols and takes a choice.
 Needs a real browser (tools/cdp.py); skipped without one."""
 

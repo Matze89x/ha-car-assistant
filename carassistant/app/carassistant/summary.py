@@ -12,6 +12,13 @@ from . import modules
 
 SOON_DAYS = 30
 SOON_KM = 1000
+LATE_DAYS = 30  # overdue for longer than this: set back behind everything that is coming (see ``due_tier``)
+SHOWN_DUE = 3  # what a tile of due things shows at most
+DEFAULT_KM_PER_DAY = (
+    40.0  # about 14,600 km a year: the pace a job in kilometres is turned into days by while the car's own readings are too few to say
+)
+RATE_DAYS = 180  # how far back the pace of the car is taken from
+RATE_MIN_DAYS = 14  # readings closer together than this say nothing about a pace
 
 
 def today() -> date:
@@ -337,6 +344,10 @@ def task_due(
 ) -> DueInfo:
     ref = ref or today()
     last_date, last_km = task_last(conn, vehicle_id, task, index)
+    return _task_status(task, last_date, last_km, odometer, ref)
+
+
+def _task_status(task: sqlite3.Row, last_date: str | None, last_km: int | None, odometer: int | None, ref: date) -> DueInfo:
     due_date = due_km = days_left = km_left = None
     if task["interval_months"] and last_date:
         due_date = add_months(date.fromisoformat(last_date), task["interval_months"])
@@ -356,6 +367,7 @@ class Attention:
     days_left: int | None = None
     km_left: int | None = None
     item_id: int | None = None
+    appt_kind: str | None = None  # of an appointment: what it is (inspection, insurance ...)
 
 
 def attention_items(conn: sqlite3.Connection, vehicle_id: int, ref: date | None = None) -> list[Attention]:
@@ -367,7 +379,7 @@ def attention_items(conn: sqlite3.Connection, vehicle_id: int, ref: date | None 
         for row in conn.execute("SELECT * FROM appointments WHERE vehicle_id = ? AND done = 0", (vehicle_id,)):
             info = appointment_due(row, ref)
             if info.status in ("soon", "overdue"):
-                items.append(Attention("appointment", info.status, row["title"], info.days_left, None, row["id"]))
+                items.append(Attention("appointment", info.status, row["title"], info.days_left, None, row["id"], row["kind"]))
     if "tasks" not in off:
         index = service_index(conn, vehicle_id)
         for row in conn.execute("SELECT * FROM tasks WHERE vehicle_id = ? AND muted = 0", (vehicle_id,)):
@@ -421,6 +433,149 @@ def next_service_km(conn: sqlite3.Connection, vehicle_id: int, odometer: int | N
     return best
 
 
+@dataclass
+class DueItem:
+    """One line of a tile of due things (Appointments, Workshop). ``when`` is the number of days until it is due (negative: overdue) - for a job that is
+    measured in kilometres the days those kilometres take at the car's pace - so that days and kilometres stand in ONE order."""
+
+    id: int
+    title: str
+    status: str  # ok | soon | overdue
+    when: float
+    days_left: int | None = None
+    km_left: int | None = None
+    due_date: str | None = None  # an appointment: its day
+    pct: int | None = None  # a job: how much of its interval is used
+    lead: str = "days"  # a job: what limits first - days | km
+    month_only: bool = False
+
+
+def due_tier(item: DueItem) -> int:
+    """Where a due thing stands: 0 coming (due within the next ``SOON_DAYS`` days), 1 overdue but not for long, 2 further ahead, 3 overdue for longer than
+    ``LATE_DAYS``. What is coming comes first; what has been late for a long time is set back - it is still there, in the last place."""
+    if item.status == "overdue" or item.when < 0:
+        return 3 if item.when < -LATE_DAYS else 1
+    return 0 if item.status == "soon" or item.when <= SOON_DAYS else 2
+
+
+def due_order(item: DueItem) -> tuple[int, float]:
+    tier = due_tier(item)
+    return (tier, -item.when if tier == 3 else item.when)  # the soonest first - and of the long-overdue ones the one that is least late
+
+
+def km_per_day(conn: sqlite3.Connection, vehicle_id: int, ref: date | None = None) -> float | None:
+    """How far the car goes in a day: the first and the last reading of the past ``RATE_DAYS`` days (a day counts with its highest reading, a typo that breaks
+    the order does not count) set against the days between them. None while those are less than ``RATE_MIN_DAYS`` apart or the car has not moved."""
+    ref = ref or today()
+    rows = conn.execute(
+        """
+        SELECT date, MAX(km) AS km FROM (
+            SELECT date, odometer_km AS km FROM odometer WHERE vehicle_id = :v AND date >= :s
+            UNION ALL SELECT date, odometer_km FROM fuel WHERE vehicle_id = :v AND odometer_km IS NOT NULL AND date >= :s
+            UNION ALL SELECT date, odometer_km FROM service WHERE vehicle_id = :v AND odometer_km IS NOT NULL AND date >= :s
+            UNION ALL SELECT date, odometer_km FROM mods WHERE vehicle_id = :v AND odometer_km IS NOT NULL AND date >= :s
+            UNION ALL SELECT date, end_km FROM trips WHERE vehicle_id = :v AND end_km IS NOT NULL AND date >= :s
+        ) GROUP BY date ORDER BY date
+        """,
+        {"v": vehicle_id, "s": (ref - timedelta(days=RATE_DAYS)).isoformat()},
+    ).fetchall()
+    days = [(r["date"][:10], int(r["km"])) for r in rows]
+    bad = outliers([km for _day, km in days])
+    days = [d for i, d in enumerate(days) if i not in bad]
+    if len(days) < 2:
+        return None
+    span = (date.fromisoformat(days[-1][0]) - date.fromisoformat(days[0][0])).days
+    driven = days[-1][1] - days[0][1]
+    return driven / span if span >= RATE_MIN_DAYS and driven > 0 else None
+
+
+def days_to_limit(days_left: int | None, km_left: int | None, pace: float | None) -> tuple[float, str] | None:
+    """When a job reaches its first limit: the days left or the kilometres left at the pace of the car (:func:`km_per_day`) - whichever comes first - as
+    ``(days, "days" | "km")``, so that days and kilometres stand in ONE order. None when nothing can be told."""
+    ahead = [(float(days_left), "days")] if days_left is not None else []
+    if km_left is not None and pace:
+        ahead.append((km_left / pace, "km"))
+    return min(ahead) if ahead else None
+
+
+def rank_attention(conn: sqlite3.Connection, vehicle_id: int, items: list[Attention], ref: date | None = None) -> list[Attention]:
+    """The list of what needs attention (Home) in the order of a tile: what is coming first, what was missed a short time ago next, what has been late for a long
+    time last (:func:`due_order`) - the list of :func:`attention_items` itself stays the plain one (overdue first) for the reminders and the interfaces."""
+    ref = ref or today()
+    pace = (km_per_day(conn, vehicle_id, ref) or DEFAULT_KM_PER_DAY) if any(a.km_left is not None for a in items) else None
+
+    def when(a: Attention) -> float:
+        lead = days_to_limit(a.days_left, a.km_left, pace)
+        return lead[0] if lead else 0.0
+
+    return sorted(items, key=lambda a: due_order(DueItem(a.item_id or 0, a.title, a.severity, when(a))))
+
+
+def job_pace(conn: sqlite3.Connection, vehicle_id: int, odometer: int | None, ref: date | None = None) -> float | None:
+    """The pace to count the kilometres of the jobs of a car in days: its own (:func:`km_per_day`), an ordinary one while it has none - and None when there is
+    nothing to count (no odometer reading: no job can tell its kilometres)."""
+    if odometer is None:
+        return None
+    return km_per_day(conn, vehicle_id, ref) or DEFAULT_KM_PER_DAY
+
+
+def appointment_outlook(conn: sqlite3.Connection, vehicle_id: int, ref: date | None = None) -> dict:
+    """What the Appointments tile shows: the open appointments in the order of :func:`due_order`, at most ``SHOWN_DUE`` of them, and what was left out
+    (``more`` further ones, ``more_late`` of them overdue). Only appointments - a job of the Workshop or a message of the car is never in it."""
+    ref = ref or today()
+    items = []
+    for row in conn.execute("SELECT * FROM appointments WHERE vehicle_id = ? AND done = 0", (vehicle_id,)):
+        info = appointment_due(row, ref)
+        items.append(
+            DueItem(
+                row["id"],
+                row["title"],
+                info.status,
+                float(info.days_left or 0),
+                info.days_left,
+                None,
+                row["due_date"],
+                month_only=bool(row["month_only"]),
+            )
+        )
+    items.sort(key=due_order)
+    rest = items[SHOWN_DUE:]
+    return {"shown": items[:SHOWN_DUE], "more": sum(1 for i in rest if i.when >= 0), "more_late": sum(1 for i in rest if i.when < 0)}
+
+
+def workshop_outlook(conn: sqlite3.Connection, vehicle_id: int, odometer: int | None, ref: date | None = None) -> dict:
+    """What the Workshop tile shows: the jobs of the plan (Inspections), the one that comes first on top and - only when they are near their limit - up to two
+    more (``more`` further ones are left out). Days and kilometres stand in one order: a job in kilometres counts at the car's own pace (:func:`km_per_day`).
+    A job that has never been done (nothing to measure from) is not in it."""
+    ref = ref or today()
+    if "tasks" in modules.disabled(conn, vehicle_id):
+        return {"shown": [], "more": 0}
+    tasks = conn.execute("SELECT * FROM tasks WHERE vehicle_id = ? AND muted = 0", (vehicle_id,)).fetchall()
+    pace = job_pace(conn, vehicle_id, odometer, ref) if any(t["interval_km"] for t in tasks) else None
+    index = service_index(conn, vehicle_id)
+    items: list[DueItem] = []
+    for task in tasks:
+        last_date, last_km = task_last(conn, vehicle_id, task, index)
+        info = _task_status(task, last_date, last_km, odometer, ref)
+        if info.status == "unknown":
+            continue
+        limit = days_to_limit(info.days_left, info.km_left, pace)
+        if limit is None:
+            continue
+        when, lead = limit
+        used = []
+        if info.due_date is not None and last_date:
+            total = (info.due_date - date.fromisoformat(last_date)).days
+            used.append((total - info.days_left) / total if total > 0 else 1.0)
+        if info.due_km is not None and last_km is not None and odometer is not None and task["interval_km"]:
+            used.append((odometer - last_km) / task["interval_km"])
+        pct = max(0, min(100, round(max(used) * 100))) if used else None
+        items.append(DueItem(task["id"], task["title"], info.status, when, info.days_left, info.km_left, None, pct, lead))
+    items.sort(key=due_order)
+    near = [i for i in items[1:] if i.status != "ok"]
+    return {"shown": items[:1] + near[:2], "more": max(0, len(near) - 2)}
+
+
 def vehicle_summary(conn: sqlite3.Connection, vehicle: sqlite3.Row, ref: date | None = None) -> dict:
     ref = ref or today()
     vid = vehicle["id"]
@@ -438,9 +593,14 @@ def vehicle_summary(conn: sqlite3.Connection, vehicle: sqlite3.Row, ref: date | 
         "odometer": current_odometer(conn, vid),
         "inspection": insp,
         "inspection_info": insp_info,
-        "attention": attention,
+        "attention": rank_attention(conn, vid, attention, ref),
         "overdue": sum(1 for a in attention if a.severity == "overdue"),
         "soon": sum(1 for a in attention if a.severity == "soon"),
+        # every kind of due thing has ONE home: the jobs of the plan count under Inspections, the dates under Appointments; the only date that is a matter of
+        # safety (the inspection) is the Security page's
+        "tasks_overdue": sum(1 for a in attention if a.kind == "task" and a.severity == "overdue"),
+        "tasks_soon": sum(1 for a in attention if a.kind == "task" and a.severity == "soon"),
+        "safety_due": [a for a in attention if a.kind == "appointment" and a.appt_kind == "inspection"],
         "live": live,
         "tires": mounted,
         "horizon": ref + timedelta(days=SOON_DAYS),

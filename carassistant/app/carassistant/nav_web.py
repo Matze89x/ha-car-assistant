@@ -110,7 +110,7 @@ def section_tabs(conn: sqlite3.Connection, vid: int | None, current: str | None,
 
 def bundle_head(current: str | None, t) -> dict | None:
     """The head of a page that belongs to a bundle (``modules.BUNDLES``): the name of the WHOLE group and its symbol - the same on every one of its pages
-    (Workshop above Service, Extra work, Parts and Modifications), so switching between the tabs changes the tab and not the title. None for any other page."""
+    (Workshop above Inspections, Service, Parts and Modifications), so switching between the tabs changes the tab and not the title. None for any other page."""
     name = modules.BUNDLE_OF.get(current or "")
     if name is None:
         return None

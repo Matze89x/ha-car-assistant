@@ -112,15 +112,15 @@ Tippe auf eine Fahrt, und ihre Karte öffnet sich mit Strecke, Dauer, Durchschni
 
 ## Service
 
-Wartung mit Kilometerstand, Kosten und Notizen; tippe auf eine Karte, um sie zu bearbeiten. *Service*, *Zusatzarbeiten*, *Teile* und *Umbauten* sind ein Eintrag unter *Weiteres* mit einer Leiste aus Reitern - wie *Kosten* (Übersicht, Fixkosten, Rechnungen) und *Dokumente & Handbuch*.
+Wartung mit Kilometerstand, Kosten und Notizen; tippe auf eine Karte, um sie zu bearbeiten. *Inspektionen*, *Service*, *Teile* und *Umbauten* sind ein Eintrag unter *Weiteres* mit einer Leiste aus Reitern - wie *Kosten* (Übersicht, Fixkosten, Rechnungen) und *Dokumente & Handbuch*.
 
 ![Service](screenshots/de/service.png)
 
-## Zusatzarbeiten und Termine
+## Inspektionen und Termine
 
 Arbeiten mit Intervall, Fortschritt und *Zurücksetzen*; Termine mit ihrem Countdown.
 
-![Zusatzarbeiten](screenshots/de/tasks.png)
+![Inspektionen](screenshots/de/tasks.png)
 
 ![Termine](screenshots/de/appointments.png)
 

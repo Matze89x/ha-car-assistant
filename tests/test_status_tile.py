@@ -1,4 +1,4 @@
-"""The status tile (docs/design.md): the ring, the tile of the due jobs on the Extra work page and the tile of the doors and windows ON TOP of the Security page."""
+"""The status tile (docs/design.md): the ring, the tile of the due jobs on the Inspections page and the tile of the doors and windows ON TOP of the Security page."""
 
 import json
 import math
@@ -60,6 +60,30 @@ def test_the_tile_of_the_due_jobs_leads_the_extra_work_page_and_lists_the_due_on
         conn.execute("UPDATE tasks SET last_date = ? WHERE vehicle_id = ?", (today.isoformat(), vid))
     fine = client.get(f"{base}/e/tasks").text
     assert 'class="card sh st-ok' in fine and "All in order" in fine and "sh-ring-c b" not in fine
+
+
+def test_the_tile_of_the_due_jobs_puts_days_and_kilometres_in_one_order_at_the_pace_of_the_car(client):
+    """A job in kilometres counts at the car's own pace: 500 km are ten days for a car that drives 50 km a day and fifty days for one that drives 10."""
+    from carassistant import summary
+
+    vid = create_vehicle(client)
+    base = f"/v/{slug(vid)}"
+    with db.tx() as conn:
+        conn.execute("INSERT INTO tasks(vehicle_id, title, interval_km, last_km) VALUES(?, 'Oil', 15000, 10000)", (vid,))
+        last = summary.add_months(date.today() + timedelta(days=16), -12).isoformat()
+        conn.execute("INSERT INTO tasks(vehicle_id, title, interval_months, last_date) VALUES(?, 'Wipers', 12, ?)", (vid, last))
+
+    def order(first: int, now: int) -> list[str]:
+        with db.tx() as conn:
+            conn.execute("DELETE FROM odometer WHERE vehicle_id = ?", (vid,))
+            summary.add_odometer(conn, vid, first, (date.today() - timedelta(days=100)).isoformat())
+            summary.add_odometer(conn, vid, now, date.today().isoformat())
+        page = client.get(f"{base}/e/tasks").text
+        tile = page[page.index('class="sh-list"') : page.index("</ul>", page.index('class="sh-list"'))]
+        return sorted(("Oil", "Wipers"), key=tile.index)
+
+    assert order(19500, 24500) == ["Oil", "Wipers"]  # 50 km a day: the oil is due in ten days, the wipers in sixteen
+    assert order(23500, 24500) == ["Wipers", "Oil"]  # 10 km a day: the oil is fifty days away
 
 
 def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_with_the_car_from_above(client):

@@ -26,8 +26,8 @@
       {% if show_insp %}<div class="schip {{ 'ok' if hi and hi.status == 'ok' else ('soon' if hi and hi.status == 'soon' else ('bad' if hi and hi.status == 'overdue' else '')) }}">
         {{ icon('calendar', 15) }}<span class="sc-t"><span>{{ _('tile.inspection') }}</span><b>{{ fdate(s.inspection.due_date) }}</b></span>
       </div>{% endif %}
-      {% if show_task %}<div class="schip {{ 'bad' if s.overdue else ('soon' if s.soon else 'ok') }}">
-        {{ icon('wrench', 15) }}<span class="sc-t"><span>{{ _('tab.tasks') }}</span><b>{% if s.overdue %}{{ _('dash.overdue', n=s.overdue) }}{% elif s.soon %}{{ _('dash.soon', n=s.soon) }}{% else %}{{ _('dash.all_ok') }}{% endif %}</b></span>
+      {% if show_task %}<div class="schip {{ 'bad' if s.tasks_overdue else ('soon' if s.tasks_soon else 'ok') }}">
+        {{ icon('wrench', 15) }}<span class="sc-t"><span>{{ _('tab.tasks') }}</span><b>{% if s.tasks_overdue %}{{ _('dash.overdue', n=s.tasks_overdue) }}{% elif s.tasks_soon %}{{ _('dash.soon', n=s.tasks_soon) }}{% else %}{{ _('dash.all_ok') }}{% endif %}</b></span>
       </div>{% endif %}
     </div>{% endif %}
   </div>

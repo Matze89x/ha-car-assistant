@@ -1,6 +1,6 @@
 {% from "_macros.html" import attention_row, widget with context %}
 {% if s.attention %}
-{% call widget('calendar-clock', 'c6', _('overview.attention'), ('/security' if 'security' in fn_on else none), w.size) %}
+{% call widget('calendar-clock', 'c6', _('overview.attention'), none, w.size) %}
   <ul class="wd-list">
   {% for a in s.attention[:4] %}
     {{ attention_row(a) }}

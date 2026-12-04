@@ -274,8 +274,9 @@ def test_the_empty_lists_of_the_security_page_are_calm_tiles_and_stand_side_by_s
         conn.execute("INSERT INTO appointments(vehicle_id, title, due_date, kind) VALUES(?, 'HU', '2000-01-01', 'inspection')", (vid,))
     seed(vid, warnings="{}")
     other = client.get(url).text
-    assert "sec-pair" not in other and "No messages" in other and other.count("sh-calm") == 1 and "Maintenance &amp; appointments" in other
-    assert "Nothing due" not in other
+    assert "sec-pair" not in other and "No messages" in other and other.count("sh-calm") == 1
+    assert '<div class="vd-group-h">Inspection (TÜV / MOT)</div>' in other  # the list holds the inspection only: it is named so ...
+    assert "Maintenance &amp; appointments" not in other and "Nothing due" not in other  # ... and no other due thing is its business
 
 
 def test_the_security_page_says_nothing_twice(client):

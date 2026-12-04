@@ -198,7 +198,9 @@ def test_more_group_current_vehicle_holds_only_what_the_bar_lacks(client):
     assert current.index("integrations") < current.index("plugins")  # Integrations, then Plugins
     for page_key in ("e/trips", "e/fuel", "security", "map"):  # the pages of the bar are not repeated
         assert f'href="/v/{slug(first)}/{page_key}"' not in current
-    assert f'href="/v/{slug(first)}/e/service"' in current  # (what the bar lacks is here: the Workshop)
+    assert (
+        f'href="/v/{slug(first)}/e/tasks"' in current
+    )  # (what the bar lacks is here: the Workshop - it opens on its first tab, the Inspections)
     for href in ("/vehicles", "/settings/car"):
         assert f'href="{href}"' in general  # server level: settings, all vehicles, about
     assert 'href="/account"' not in general and 'href="/integrations"' not in page

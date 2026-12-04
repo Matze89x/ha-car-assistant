@@ -1,6 +1,8 @@
 {% from "_macros.html" import widget with context %}
-{% if s.attention or closure_open or s.inspection or (hero_badges and hero_badges.right) %}{% call widget('security', 'c2', _('tab.security'), ('/security' if 'security' in fn_on else none), w.size, 'st-ok' if not (s.attention or closure_open) else ('st-warn' if s.overdue else 'st-soon')) %}
-  <div class="wd-v wd-fixed">{% if s.attention or closure_open %}{{ _('sec.open', n=s.attention|length + closure_open) }}{% else %}{{ _('sec.all_ok') }}{% endif %}</div>
+{# The Security tile: what the car reports (doors, windows, messages) and the inspection when it is soon or overdue - no job of the Workshop, no other date (s.safety_due) #}
+{% set safety = s.safety_due %}
+{% set open_n = safety|length + closure_open %}
+{% if open_n or s.inspection or (hero_badges and hero_badges.right) %}{% call widget('security', 'c2', _('tab.security'), ('/security' if 'security' in fn_on else none), w.size, 'st-ok' if not open_n else ('st-warn' if safety|selectattr('severity', 'equalto', 'overdue')|list else 'st-soon')) %}
+  <div class="wd-v wd-fixed">{% if open_n %}{{ _('sec.open', n=open_n) }}{% else %}{{ _('sec.all_ok') }}{% endif %}</div>
   {% if s.inspection %}<div class="wd-s">{{ _('tile.inspection') }} {{ fdate(s.inspection.due_date) }}</div>{% endif %}
-  
 {% endcall %}{% endif %}

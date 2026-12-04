@@ -20,10 +20,10 @@
     <p class="big">{% if s.odometer is not none %}{{ fnum(uof(v).d(s.odometer)) }} {{ uof(v).dist_unit }}{% else %}–{% endif %}</p>
     <dl class="vc-facts">
       {% if s.inspection %}<div><dt>{{ icon('calendar', 15) }}{{ _('tile.inspection') }}</dt><dd>{{ fdate(s.inspection.due_date) }} {{ badge(s.inspection_info) }}</dd></div>{% endif %}
-      {% if s.overdue or s.soon or s.has_tasks %}<div><dt>{{ icon('wrench', 15) }}{{ _('tab.tasks') }}</dt><dd>
-        {% if s.overdue %}<span class="badge overdue">{{ _('dash.overdue', n=s.overdue) }}</span>{% endif %}
-        {% if s.soon %}<span class="badge soon">{{ _('dash.soon', n=s.soon) }}</span>{% endif %}
-        {% if not s.overdue and not s.soon %}<span class="badge ok">{{ _('dash.all_ok') }}</span>{% endif %}</dd></div>{% endif %}
+      {% if s.tasks_overdue or s.tasks_soon or s.has_tasks %}<div><dt>{{ icon('wrench', 15) }}{{ _('tab.tasks') }}</dt><dd>
+        {% if s.tasks_overdue %}<span class="badge overdue">{{ _('dash.overdue', n=s.tasks_overdue) }}</span>{% endif %}
+        {% if s.tasks_soon %}<span class="badge soon">{{ _('dash.soon', n=s.tasks_soon) }}</span>{% endif %}
+        {% if not s.tasks_overdue and not s.tasks_soon %}<span class="badge ok">{{ _('dash.all_ok') }}</span>{% endif %}</dd></div>{% endif %}
     </dl>
   </a>
   {% if manage %}<a class="icon-btn vehicle-save" href="{{ base }}/v/{{ v.slug }}/backup.zip" title="{{ _('vb.download') }}" aria-label="{{ _('vb.download') }}">{{ icon('download', 18) }}</a>

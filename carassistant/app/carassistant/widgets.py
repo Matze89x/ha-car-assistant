@@ -51,7 +51,9 @@ class Widget:
 REGISTRY: tuple[Widget, ...] = (
     Widget("messages", "m", "alert", "c6", "vm.title", options=(("columns", ("auto", "one", "two")),)),
     Widget("security", "s", "security", "c2", "tab.security", "security"),
-    Widget("service", "s", "wrench", "c4", "nav.service", "service"),
+    Widget(
+        "service", "s", "toolbox", "c4", "bundle.service", "service"
+    ),  # the Workshop: what is coming of the plan (the key stays: saved layouts keep their place)
     Widget("appointments", "s", "calendar", "c6", "tab.appointments", "appointments"),
     Widget(
         "odometer", "m", "counter", "c3", "f.odometer", on=False, options=(("design", ("tile", "drums", "plate")),)

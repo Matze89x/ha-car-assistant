@@ -1,5 +1,6 @@
 """Home widgets: one uniform grid, arranged per vehicle (order, size, visibility)."""
 
+import re
 from pathlib import Path
 
 from tests.test_web import create_vehicle, slug
@@ -128,8 +129,8 @@ def _appointments_tile(client, slug_, days: list[tuple[str, int]]) -> str:
 
 
 def test_the_appointments_tile_colours_the_number_like_the_state_and_shows_the_day(client):
-    """37 days left is fine, so the number is green (it used to fall back to the red of the tile); the weekday stands before the date; the one after
-    it is a small line of its own, and the number does not repeat itself as a chip."""
+    """37 days left is fine, so the number is green (it used to fall back to the red of the tile); the weekday stands before the date; the ones after
+    it are small lines of their own (three dates in all), and the number does not repeat itself as a chip."""
     from datetime import date, timedelta
 
     vid = create_vehicle(client)
@@ -139,14 +140,26 @@ def test_the_appointments_tile_colours_the_number_like_the_state_and_shows_the_d
     day = date.today() + timedelta(days=37)
     assert f", {day.strftime('%d.%m.%Y')}" in tile or f", {day.strftime('%Y-%m-%d')}" in tile or f", {day.strftime('%m/%d/%Y')}" in tile
     assert day.strftime("%a") in tile  # Mon ... Sun in English
-    assert 'class="wd-next"' in tile and "Inspection" in tile and "in 120 d" in tile and "+1" in tile
+    assert (
+        tile.count('class="wd-next"') == 2 and "Inspection" in tile and "in 120 days" in tile and "Tyres" in tile and "in 200 days" in tile
+    )
+    assert "<i>+" not in tile  # all three fit: nothing is left out
 
 
 def test_the_appointments_tile_for_one_day_today_and_overdue(client):
     vid = create_vehicle(client)
     tile = _appointments_tile(client, slug(vid), [("Old", -3), ("Soon", 1)])
-    assert 'class="wd-count overdue"' in tile and "<b>3</b>" in tile and "days overdue" in tile
-    assert 'class="wd-next"' in tile and 'class="soon"' in tile  # the one after: due tomorrow, in the colour of "soon"
+    assert (
+        'class="wd-count soon"' in tile and "<b>1</b>" in tile and "day left" in tile
+    )  # what is coming comes first: due tomorrow, in the colour of "soon"
+    assert (
+        'class="wd-next"' in tile and 'class="overdue"' in tile and "3 days overdue" in tile
+    )  # what was missed three days ago is the line under it
+    vid0 = create_vehicle(client, name="Late")
+    tile = _appointments_tile(client, slug(vid0), [("Old", -3)])
+    assert (
+        'class="wd-count overdue"' in tile and "<b>3</b>" in tile and "days overdue" in tile and "wd-next" not in tile
+    )  # alone it leads, in red
     vid2 = create_vehicle(client, name="Second")
     tile = _appointments_tile(client, slug(vid2), [("Tomorrow", 1)])
     assert 'class="wd-count soon"' in tile and "<b>1</b>" in tile and "day left" in tile and "days left" not in tile
@@ -247,14 +260,21 @@ def test_the_plate_is_there_once_under_the_car_or_in_its_tile_never_twice(client
     assert page.count(live) == 1 and page.index(live) < page.index('class="wd-slot')  # another look: the plate stays under the car
 
 
-def test_the_widgets_vehicle_messages_and_maintenance_lead_to_the_security_page_where_both_lists_are_shown(client):
-    """The two list widgets are links to the page that lists everything (Security), and the note "+ n more" is no second link inside the link."""
+def test_the_vehicle_messages_lead_to_the_security_page_and_the_rows_of_the_attention_list_to_the_pages_where_their_things_live(client):
+    """The messages of the car are a link to the page that lists them (Security), and the note "+ n more" is no second link inside the link. The list of what
+    needs attention is no link itself: each of its rows leads to where the thing lives - a job to the Inspections, a date to the Appointments."""
     from tests.conftest import demo_car
 
     vid = demo_car(client)
     page = client.get(f"/v/{slug(vid)}").text
-    for key in ("messages", "attention"):
-        tile = page[page.index(f'data-k="{key}"') :]
-        tile = tile[tile.index('<a class="wd') : tile.index("</a>", tile.index('<a class="wd')) + 4] if '<a class="wd' in tile[:600] else ""
-        assert f'href="/v/{slug(vid)}/security"' in tile, key
-        assert "<a" not in tile[tile.index(">") + 1 :], key  # no link inside the link
+    tile = page[page.index('data-k="messages"') :]
+    tile = tile[tile.index('<a class="wd') : tile.index("</a>", tile.index('<a class="wd')) + 4] if '<a class="wd' in tile[:600] else ""
+    assert f'href="/v/{slug(vid)}/security"' in tile
+    assert "<a" not in tile[tile.index(">") + 1 :]  # no link inside the link
+    attention = page[page.index('data-k="attention"') :]
+    attention = attention[: attention.index('data-k="', 10)] if 'data-k="' in attention[10:] else attention
+    assert '<a class="wd' not in attention[:600]  # the tile is no link ...
+    links = re.findall(r'<a href="([^"]+)"', attention)
+    assert links and all(
+        link.startswith((f"/v/{slug(vid)}/e/tasks#job-", f"/v/{slug(vid)}/e/appointments")) for link in links
+    )  # ... its rows are

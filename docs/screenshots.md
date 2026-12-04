@@ -112,15 +112,15 @@ Tap a trip and its card opens with the distance, duration, average speed, an est
 
 ## Service
 
-Maintenance with odometer, costs and notes; tap a card to edit it. *Service*, *extra work*, *parts* and *modifications* are one entry in *More* with a bar of tabs - like *Costs* (overview, fixed costs, invoices) and *Documents & manual*.
+Maintenance with odometer, costs and notes; tap a card to edit it. *Inspections*, *service*, *parts* and *modifications* are one entry in *More* with a bar of tabs - like *Costs* (overview, fixed costs, invoices) and *Documents & manual*.
 
 ![Service](screenshots/en/service.png)
 
-## Extra work and appointments
+## Inspections and appointments
 
 Jobs with interval, progress and *Reset*; appointments with their countdown.
 
-![Extra work](screenshots/en/tasks.png)
+![Inspections](screenshots/en/tasks.png)
 
 ![Appointments](screenshots/en/appointments.png)
 

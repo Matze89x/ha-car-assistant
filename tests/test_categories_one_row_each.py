@@ -1,6 +1,6 @@
 """Every place that lists the functions of a car shows a group ONCE, with ONE switch - never its parts as rows of their own.
 
-The Workshop (service, extra work, parts, modifications) and the Documents (the manual first, then the papers) are ONE entry; the Trips (analysis, km counters, odometer
+The Workshop (inspections, service, parts, modifications) and the Documents (the manual first, then the papers) are ONE entry; the Trips (analysis, km counters, odometer
 readings) and the Costs (overview, fixed costs, invoices) have their tabs behind ONE entry; the km counters and the station search are parts of the Trips and of Fuel.
 The four lists - the introduction, Integrations > Navigation of a car, the system list of functions and More - name the same entries in the same (standard) order."""
 
@@ -22,7 +22,7 @@ STANDARD = [
     "Costs",
     "Documents",
 ]  # modules.DEFAULT_ORDER, by the names a person reads
-PARTS = ("Service", "Extra work", "Parts", "Modifications", "Manual", "Km counters", "Fuel stations")  # what lives INSIDE an entry
+PARTS = ("Inspections", "Service", "Parts", "Modifications", "Manual", "Km counters", "Fuel stations")  # what lives INSIDE an entry
 
 
 def _text(raw: str) -> str:

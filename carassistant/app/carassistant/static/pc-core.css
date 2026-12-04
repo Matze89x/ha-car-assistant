@@ -3106,6 +3106,7 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
 .wd-next b.soon { color: var(--soon); }
 .wd-next b.overdue { color: var(--overdue); }
 .wd-next i { font-style: normal; color: var(--dim); }
+.wd-next b i { margin-left: 6px; font-weight: 400; }  /* the count of what is left out sits at the end of the LAST state - it wraps with it, never alone on a line */
 @media (min-width: 900px) {
   .wd { padding: 16px 18px; }
   .wd-v { font-size: 24px; }

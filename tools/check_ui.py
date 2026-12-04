@@ -714,7 +714,7 @@ MEASURE = r"""
     if (corner && visible) { out.push('square corners inside a rounded box (a tap or hover shows a rectangle): ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ').slice(0, 2).join('.') + ' in ' + p.tagName.toLowerCase() + '.' + String(p.className).split(' ').slice(0, 2).join('.')); }
   });
   /* an empty state is a card of the whole width of the place it stands in: in a grid of cards it spans every column (it once sat in ONE cell of the grid of the
-     Extra work, a third of the width, while the empty state of every other page fills its page) */
+     Inspections, a third of the width, while the empty state of every other page fills its page) */
   document.querySelectorAll('.card.empty-state').forEach(function (e) {
     var p = e.parentElement;
     if (!vis(e) || !p || getComputedStyle(p).display !== 'grid') { return; }

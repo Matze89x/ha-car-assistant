@@ -421,8 +421,7 @@ def test_a_dashboard_tile_breaks_its_lines_at_gaps_only():
     rule = re.search(r"\n\.wd-v\.wd-fixed \{([^}]*)\}", css)
     assert rule and "hyphens: manual" in rule.group(1) and "overflow-wrap: normal" in rule.group(1)
     security = (TEMPLATES / "widgets" / "security.html").read_text(encoding="utf-8")
-    service = (TEMPLATES / "widgets" / "service.html").read_text(encoding="utf-8")
-    assert 'class="wd-v wd-fixed"' in security and "wd-fixed" in service
+    assert 'class="wd-v wd-fixed"' in security  # (the Workshop tile names a job the person wrote: free text, not a fixed phrase)
 
 
 def test_every_sub_window_label_has_its_symbol_in_the_main_colour():

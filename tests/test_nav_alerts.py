@@ -1,4 +1,5 @@
-"""Alert dots on the tabs: a page with an open point (overdue / due soon) gets a dot, Home never does."""
+"""Alert dots on the tabs: a page with an open point (overdue / due soon) gets a dot, Home never does. Every kind of point has its own page: a job of the plan
+the Workshop, a date the Appointments - the inspection also Security, the one date that is a matter of safety - and what the car reports Security."""
 
 import re
 
@@ -42,11 +43,20 @@ def test_open_appointment_marks_security_but_not_home_or_service(client):
         assert alert_tabs(client.get(path).text) == {f"/v/{slug(vid)}/security"}, path
 
 
-def test_due_maintenance_marks_security_and_service(client):
+def test_due_maintenance_marks_the_workshop_and_not_security(client):
     vid = create_vehicle(client)
     set_bar(client, vid, ["security", "service", "trips", "fuel"])  # (both in the bar)
     add_overdue_task(vid)
-    assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {f"/v/{slug(vid)}/security", f"/v/{slug(vid)}/e/service"}
+    assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {
+        f"/v/{slug(vid)}/e/tasks"
+    }  # the item of the Workshop (it opens on the Inspections)
+
+
+def test_a_date_that_is_no_inspection_marks_the_appointments_and_not_security(client):
+    vid = create_vehicle(client)
+    set_bar(client, vid, ["security", "appointments", "trips", "fuel"])
+    add_appointment(vid, kind="other")  # a first aid kit, an insurance ...: a date, nothing of safety
+    assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {f"/v/{slug(vid)}/e/appointments"}
 
 
 def test_more_gets_the_dot_when_the_page_sits_in_more(client):
@@ -75,8 +85,14 @@ def test_alerts_function(client):
     vid = create_vehicle(client)
     add_appointment(vid, kind="service")
     with db.tx() as conn:
-        assert navigation.alerts(conn, vid) == {"security", "appointments"}
+        assert navigation.alerts(conn, vid) == {"appointments"}  # a date of any other kind: its own page only
         assert navigation.alerts(conn, None) == set()
+    add_appointment(vid, kind="inspection")
+    with db.tx() as conn:
+        assert navigation.alerts(conn, vid) == {"security", "appointments"}  # the inspection is Security's, too
+    add_overdue_task(vid)
+    with db.tx() as conn:
+        assert navigation.alerts(conn, vid) == {"security", "appointments", "service", "tasks"}
 
 
 def test_dot_is_announced_to_screen_readers(client):

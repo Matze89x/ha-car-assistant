@@ -1079,8 +1079,8 @@ def vehicle_overview(request: Request, vid: int):
         )  # the picture that stands in for the video
         recent_service = conn.execute("SELECT * FROM service WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 5", (vid,)).fetchall()
         stats = fuelstats.overall(conn, vid)
-        upcoming = conn.execute("SELECT * FROM appointments WHERE vehicle_id = ? AND done = 0 ORDER BY due_date LIMIT 5", (vid,)).fetchall()
-        upcoming_info = {r["id"]: summary.appointment_due(r) for r in upcoming}
+        appt = summary.appointment_outlook(conn, vid)  # the Appointments tile: only dates, what is coming first, three at most
+        work = summary.workshop_outlook(conn, vid, s["odometer"])  # the Workshop tile: the jobs of the plan
         last_trip = conn.execute(
             "SELECT date, distance_km, start_km, end_km, start_time, end_time FROM trips WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 1",
             (vid,),
@@ -1197,8 +1197,8 @@ def vehicle_overview(request: Request, vid: int):
             s=s,
             recent_service=recent_service,
             stats=stats,
-            upcoming=upcoming,
-            upcoming_info=upcoming_info,
+            appt=appt,
+            work=work,
             unit=unit_for(vehicle["fuel_type"]),
         )
 
@@ -1898,11 +1898,16 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 "SELECT date, source FROM odometer WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 1", (vid,)
             ).fetchone()
 
-            def urgency(c: dict) -> tuple[int, int]:  # the one that waits longest first: days, then kilometres
-                d = c["due"]
-                return (d.days_left if d.days_left is not None else 10**6, d.km_left if d.km_left is not None else 10**9)
-
             active = [c for c in cards if not c["row"]["muted"]]
+            pace = summary.job_pace(conn, vid, odo) if any(c["row"]["interval_km"] for c in active) else None
+
+            def urgency(
+                c: dict,
+            ) -> float:  # the one that waits longest first - days and kilometres in one order, the kilometres at the pace of the car
+                d = c["due"]
+                limit = summary.days_to_limit(d.days_left, d.km_left, pace)
+                return limit[0] if limit else 10.0**6
+
             overdue = sorted((c for c in active if c["due"].status == "overdue"), key=urgency)
             soon = sorted((c for c in active if c["due"].status == "soon"), key=urgency)
             fine = sum(1 for c in active if c["due"].status in ("ok", "unknown"))

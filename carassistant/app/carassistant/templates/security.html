@@ -11,9 +11,9 @@
 {% endif %}
 {# the two lists: with something in them a card of rows; EMPTY a calm tile (a ring with a check) - and when both are empty the two tiles stand side by side #}
 {% set msgs_calm = not car_msgs and car_reports %}
-{% set due_calm = not s.attention %}
+{% set due_calm = not s.safety_due %}
 {% macro calm_messages() %}{{ status_tile('ok', _('vm.title'), _('vm.none'), _('vm.none_t'), ok_ring(), 'alert', '', 'sh-calm') }}{% endmacro %}
-{% macro calm_due() %}{{ status_tile('ok', _('overview.attention'), _('due.none'), _('due.none_hu', date=fdate(s.inspection.due_date)) if s.inspection else _('due.none_t'), ok_ring(), 'calendar-clock', '', 'sh-calm') }}{% endmacro %}
+{% macro calm_due() %}{{ status_tile('ok', _('kind.inspection'), _('due.none'), _('due.none_hu', date=fdate(s.inspection.due_date)) if s.inspection else _('due.none_t'), ok_ring(), 'calendar-clock', '', 'sh-calm') }}{% endmacro %}
 {% if msgs_calm and due_calm and not car_stored %}
 <div class="sec-pair">{{ calm_messages() }}{{ calm_due() }}</div>
 {% else %}
@@ -25,9 +25,9 @@
 <div class="vd-group-h">{{ _('vm.stored_title') }}</div>
 <div class="rec-grid">{% for m in car_stored %}{{ message_card(m) }}{% endfor %}</div>
 {% endif %}
-{% if s.attention %}
-<div class="vd-group-h">{{ _('overview.attention') }}</div>
-<div class="rec-grid">{% for a in s.attention %}{{ due_card(a) }}{% endfor %}</div>
+{% if s.safety_due %}
+<div class="vd-group-h">{{ _('kind.inspection') }}</div>
+<div class="rec-grid">{% for a in s.safety_due %}{{ due_card(a) }}{% endfor %}</div>
 {% else %}{{ calm_due() }}{% endif %}
 {% endif %}
 {% endblock %}

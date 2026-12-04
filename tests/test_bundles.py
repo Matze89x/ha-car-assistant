@@ -53,7 +53,12 @@ def test_each_bundle_is_one_line_in_more_and_every_page_of_it_has_the_tabs(clien
         (f"{base}/e/tasks", "/e/tasks"),
     ):
         tabs = _tabs(client, url)
-        assert [href for href, _on in tabs] == [f"{base}/e/service", f"{base}/e/tasks", f"{base}/e/parts", f"{base}/e/mods"]
+        assert [href for href, _on in tabs] == [
+            f"{base}/e/tasks",
+            f"{base}/e/service",
+            f"{base}/e/parts",
+            f"{base}/e/mods",
+        ]  # the Inspections FIRST
         assert [href for href, on in tabs if on] == [f"{base}{current}"]  # exactly the open page is marked
     docs = _tabs(client, f"{base}/files")
     assert [href for href, _on in docs] == [f"{base}/manual", f"{base}/files"]  # the manual is the FIRST tab (the entry opens on it)
@@ -99,12 +104,16 @@ def test_a_bundle_page_in_the_bar_keeps_its_tabs_and_has_no_second_link_in_more(
     assert len(_tabs(client, f"{base}/e/parts")) == 4  # the page in the bar shows the tabs all the same
     more = client.get(f"{base}/more").text
     assert "Workshop" not in re.findall(r'<span class="mi-t">(.*?)</span>', more)  # ONE link: the bar item, not a second one in More
-    assert f'href="{base}/e/tasks"' not in more and f'href="{base}/e/mods"' not in more
+    listed = re.findall(
+        r'<a class="mi[^"]*" href="([^"]+)"', more
+    )  # the lines of the More list (the bar item leads to the first tab, the Inspections)
+    assert f"{base}/e/tasks" not in listed and f"{base}/e/mods" not in listed and f"{base}/e/service" not in listed
 
 
 def test_a_bundle_page_whose_other_page_is_in_the_bar_is_a_tab_of_that_bar_item(client):
-    """Extra work, Parts and Modifications are tabs of Service: while one of them is open the bar item Service stays marked (not More) and the page has the
-    header of the Service page - no back arrow, no More list beside it - so switching between the tabs does not make the page jump."""
+    """Service, Parts and Modifications are tabs of the Workshop, like the Inspections: while one of them is open the bar item of the Workshop stays marked (not
+    More) and the page has the same header - no back arrow, no More list beside it - so switching between the tabs does not make the page jump. The item
+    opens on the FIRST tab, the Inspections."""
     from tests.test_navigation import active_tabs
 
     from carassistant import navigation
@@ -118,14 +127,14 @@ def test_a_bundle_page_whose_other_page_is_in_the_bar_is_a_tab_of_that_bar_item(
     assert "service" in in_bar and not ({"tasks", "parts", "mods"} & in_bar)
     for path in ("service", "tasks", "parts", "mods"):
         html = client.get(f"{base}/e/{path}").text
-        assert active_tabs(html) == [f"{base}/e/service"], path  # the bar item of the bundle stays marked
+        assert active_tabs(html) == [f"{base}/e/tasks"], path  # the bar item of the bundle stays marked - and leads to its first tab
         assert 'class="back-btn' not in html and 'class="more-pane"' not in html, path
     docs = client.get(f"{base}/files").text  # a bundle with no page in the bar stays a page of More: a way back, the More list beside it
     assert active_tabs(docs) == [f"{base}/more"] and 'class="back-btn' in docs and 'class="more-pane"' in docs
 
 
 def test_every_page_of_a_bundle_has_the_name_of_the_whole_group_as_its_title(client):
-    """Switching between the tabs changes the tab, not the title: Workshop above Service, Extra work, Parts and Modifications - and the same for the costs and
+    """Switching between the tabs changes the tab, not the title: Workshop above Inspections, Service, Parts and Modifications - and the same for the costs and
     the papers. The item of the bar carries the name of the group, too."""
     vid = create_vehicle(client, "Title Car")
     _all_on(vid)
@@ -178,7 +187,9 @@ def test_the_standard_order_shows_the_workshop_and_the_documents_as_one_entry_ea
     )  # (the list stands twice on a wide page: once is enough)
     shown = [e for e in entries if e in ("Workshop", "Tyres", "Appointments", "Costs", "Documents")]
     assert shown == ["Workshop", "Tyres", "Appointments", "Costs", "Documents"], entries  # THE order of More
-    assert f'href="{base}/e/service"' in more and f'href="{base}/manual"' in more and f'href="{base}/files"' not in more
+    assert (
+        f'href="{base}/e/tasks"' in more and f'href="{base}/manual"' in more and f'href="{base}/files"' not in more
+    )  # each entry opens on its FIRST tab
     bar = client.get(base).text.split('id="tabbar"')[1].split("</nav>")[0]
     assert [bar.index(page) for page in (f"{base}/e/trips", f"{base}/security", f"{base}/map", f"{base}/e/fuel")] == sorted(
         bar.index(page) for page in (f"{base}/e/trips", f"{base}/security", f"{base}/map", f"{base}/e/fuel")
