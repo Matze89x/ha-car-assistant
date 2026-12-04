@@ -58,7 +58,9 @@ def app():
 def _sent(b, selector, w, h, type_):
     b.run(HOLD)
     before = b.run(f"{CHOOSE}('{selector}', {w}, {h}, '{type_}')")
-    b.wait_for("window.__body")
+    b.wait_for(
+        "window.__body", seconds=120
+    )  # (a picture of grain of several million pixels is made and shrunk here: a loaded machine needs its time - the full check ran it into 40 s once)
     return before, json.loads(b.run(LOOK))
 
 

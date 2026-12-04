@@ -6,6 +6,7 @@ over such a list. Needs a real browser (tools/cdp.py); skipped without one."""
 
 import json
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -170,3 +171,109 @@ def test_the_design_crawl_catches_a_line_of_text_that_runs_under_its_symbol():
             ).replace("__INFO_PATH__", ICONS["info"])
         )  # a heading in a row of its own (flex, the symbol a column of its own): what wraps wraps beside the symbol - no slip
         assert not any("runs under the symbol in front of it" in s for s in json.loads(b.run(rules)))
+
+
+ROW_KEYS = """JSON.stringify([].map.call(document.querySelectorAll('.wd-start a.mi[data-start]'), function (a) { return a.getAttribute('data-start'); }))"""
+
+STAY = """(function () {  /* nothing may navigate: these checks look at the page only (the addresses of the rows are tested on their own, with the server) */
+  [].forEach.call(document.querySelectorAll('.wd-start a.mi[data-start]'), function (a) { a.setAttribute('href', '#'); a.removeAttribute('target'); });
+  return true;
+})()"""
+
+AUX = """(function (key, button) {  /* another button than the first: the middle one opens a link in a new tab, the right one only asks for the menu */
+  document.querySelector('.wd-start a.mi[data-start=' + key + ']').dispatchEvent(new MouseEvent('auxclick', {bubbles: true, cancelable: true, button: button}));
+  return true;
+})(%s, %s)"""
+
+TEACH = ("plugin-ai", "guide")  # the two rows that open the manual: they are no steps
+
+
+def _keys(b):
+    return json.loads(b.run(ROW_KEYS))
+
+
+def _until(b, check, what, seconds=15):
+    """Waits until ``check()`` holds. The page may be in the middle of a navigation: a script that cannot run yet counts as "not yet"."""
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if check():
+                return
+        except RuntimeError:
+            pass
+        time.sleep(0.2)
+    raise AssertionError(f"timed out: {what}")
+
+
+def test_a_click_takes_a_row_off_the_page_at_once_and_the_list_goes_with_its_last_step():
+    import pagecheck
+    from cdp import Browser, find_chrome
+
+    from browser_app import click, running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with running_app(None) as (base, _slug, _pk), Browser() as b:
+        page = pagecheck.add_bare_car(base)
+        b.open(f"{base}{page}", 390, 900, 1, settle=0.8)
+        b.run(pagecheck.FONTS_READY)
+        keys = _keys(b)
+        steps = [k for k in keys if k not in TEACH]
+        assert len(steps) >= 3 and tuple(keys[-2:]) == TEACH, keys
+        b.run(STAY)
+        click(b, ".wd-start a.mi[data-start=guide]")  # a row that teaches: gone at its click, the steps and the other row stay
+        _until(b, lambda: _keys(b) == [*steps, "plugin-ai"], "the row of the guide left the list")
+        for i, key in enumerate(steps):
+            click(b, f".wd-start a.mi[data-start={key}]")
+            left = steps[i + 1 :]
+            if left:
+                _until(b, lambda left=left: _keys(b) == [*left, "plugin-ai"], f"{key} left the list")
+            else:  # the last step: the list goes with it, the row of the manual that nobody opened included
+                _until(b, lambda: b.run("!document.querySelector('.wd-start')"), "the list went with its last step")
+        assert b.run("document.querySelectorAll('.wd-start a.mi').length") == 0
+        time.sleep(0.5)  # (the server was told with every click, the way it is when the page is left at once)
+        b.open(f"{base}{page}", 390, 900, 1, settle=0.8)
+        assert (
+            b.run("!document.querySelector('.wd-start')") is True
+        )  # read again: nothing of the list is there - none of the steps is done, all were opened
+
+
+def test_a_middle_click_takes_a_row_off_the_page_too_and_a_click_of_the_right_button_does_not():
+    import pagecheck
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with running_app(None) as (base, _slug, _pk), Browser() as b:
+        page = pagecheck.add_bare_car(base)
+        b.open(f"{base}{page}", 390, 900, 1, settle=0.8)
+        keys = _keys(b)
+        b.run(STAY)
+        assert b.run(AUX % (json.dumps(keys[0]), 2)) is True  # the right button
+        time.sleep(0.4)
+        assert _keys(b) == keys  # nothing left
+        assert b.run(AUX % (json.dumps(keys[0]), 1)) is True  # the middle button
+        _until(b, lambda: _keys(b) == keys[1:], "the row left with a middle click")
+
+
+def test_a_real_click_leads_to_the_page_of_the_row_and_the_row_is_not_there_when_the_person_comes_back():
+    import pagecheck
+    from cdp import Browser, find_chrome
+
+    from browser_app import click, running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with running_app(None) as (base, _slug, _pk), Browser() as b:
+        page = pagecheck.add_bare_car(base)
+        b.open(f"{base}{page}", 1200, 900, 1, settle=0.8)
+        keys = _keys(b)
+        assert "passport" in keys
+        click(b, ".wd-start a.mi[data-start=passport]")  # nothing is changed in the page: the link is followed, as it is
+        _until(b, lambda: b.run("location.pathname") == f"{page}/edit", "the page of the vehicle passport opened")
+        b.run("history.back()")
+        _until(b, lambda: b.run("location.pathname") == page and "passport" not in _keys(b), "the row is still on the page that came back")
+        b.open(f"{base}{page}", 1200, 900, 1, settle=0.8)  # and the server agrees: read again, the row is not there, the others are
+        assert _keys(b) == [k for k in keys if k != "passport"]

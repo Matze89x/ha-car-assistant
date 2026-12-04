@@ -131,6 +131,7 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_80.sql").read_text(
         encoding="utf-8"
     ),  # which plugin (and version) delivered the points of a drive: vehicle_track.src, trips.via
+    (SCHEMA_DIR / "migrations_81.sql").read_text(encoding="utf-8"),  # repeating appointments (appointments.repeat_*, series_id)
 ]
 
 

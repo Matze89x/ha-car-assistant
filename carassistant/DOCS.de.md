@@ -7,7 +7,7 @@
 ## Erste Schritte
 1. Öffne **Car Assistant** in der Seitenleiste von Home Assistant. Dafür ist nichts einzurichten.
 2. Lege dein erstes Auto an (oder wähle ein Demo-Auto - **Verbrenner**, **Elektro** oder **Hybrid** -, um dich mit erfundenen Daten umzusehen; jederzeit löschbar).
-3. Arbeite die Liste *Los geht's* auf Home ab: Kilometerstand, Fahrzeugpass (scannen oder vervollständigen), erste Tankung, ein Service-Eintrag, ein Termin, Auto verbinden.
+3. Arbeite die Liste *Los geht's* auf Home ab: Kilometerstand, Fahrzeugpass (scannen oder vervollständigen), erste Tankung, ein Service-Eintrag, ein Termin, Auto verbinden. Eine Zeile verschwindet für immer, sobald du sie einmal öffnest oder ihr Schritt erledigt ist.
 
 Weitere Autos: *Einstellungen → Fahrzeuge → Fahrzeug hinzufügen*; oben erscheint dann das Menü **Auto wechseln**.
 

@@ -9,6 +9,20 @@ from tests.test_web import create_vehicle
 from carassistant import accounts, db, modules, vehiclebackup
 
 PREFIXES = (*vehiclebackup.SETTINGS, *vehiclebackup.SETTINGS_SKIPPED)
+# The keys that existed when migration 74 was written: it takes away the leftovers of exactly these. A key that came later is taken along from its first day when a
+# car is deleted (the loop over PREFIXES above), so no older version can have left it behind and the migration has nothing to say about it.
+PREFIXES_AT_74 = (
+    "home.widgets",
+    "nav.slots",
+    "modules.off",
+    "debug",
+    "interval",
+    "equipment.order",
+    "charge.home_price",
+    "manual.last",
+    "sim.token",
+    "mqtt.notice",
+)
 
 
 def _car_settings(conn, vid: int) -> list[str]:
@@ -17,8 +31,8 @@ def _car_settings(conn, vid: int) -> list[str]:
     ]
 
 
-def _give_a_car_every_setting(conn, vid: int) -> None:
-    for prefix in PREFIXES:
+def _give_a_car_every_setting(conn, vid: int, prefixes=PREFIXES) -> None:
+    for prefix in prefixes:
         db.set_setting(conn, f"{prefix}.{vid}", "x")
     db.set_setting(conn, f"debug.{vid}.7", "x")  # a key may carry more behind the number (the install of a plugin)
 
@@ -80,12 +94,15 @@ def test_migration_74_takes_away_what_older_versions_left_and_nothing_else(clien
     assert len(db.MIGRATIONS) >= 74
     script = (db.SCHEMA_DIR / "migrations_74.sql").read_text(encoding="utf-8")
     assert db.MIGRATIONS[73] == script  # (it is the 74th)
-    for prefix in PREFIXES:  # every per-car setting of the code is cleaned (tests/test_backup_compat.py keeps that list complete)
+    assert set(PREFIXES_AT_74) <= set(PREFIXES)  # (a key of that time is still a key of a car)
+    for (
+        prefix
+    ) in PREFIXES_AT_74:  # every per-car setting of that time is cleaned (tests/test_backup_compat.py keeps the list of the code complete)
         assert f"'{prefix}.[0-9]*'" in script, prefix
     with db.tx() as conn:
         uid = accounts.create_user(conn, "carol", "yet another long passphrase", admin=False)
-        _give_a_car_every_setting(conn, car)
-        _give_a_car_every_setting(conn, 990)  # the leftovers of a car that is gone
+        _give_a_car_every_setting(conn, car, PREFIXES_AT_74)
+        _give_a_car_every_setting(conn, 990, PREFIXES_AT_74)  # the leftovers of a car that is gone
         db.set_setting(conn, "debug.level", "x")  # (a key of the same family that is no car's: it stays)
         db.set_setting(conn, "ui.page_size", "10")
         for vid, who in (
@@ -119,7 +136,7 @@ def test_migration_74_takes_away_what_older_versions_left_and_nothing_else(clien
         assert not {"push_device_cars", "recovery_codes"} & names  # dropped: nothing reads them, they are empty
 
         assert _car_settings(conn, 990) == []
-        assert len(_car_settings(conn, car)) >= len(PREFIXES) + 1
+        assert len(_car_settings(conn, car)) >= len(PREFIXES_AT_74) + 1
         assert db.get_setting(conn, "debug.level") == "x" and db.get_setting(conn, "ui.page_size") == "10"
         rows = sorted(tuple(r) for r in conn.execute("SELECT user_id, vehicle_id FROM user_notify_vehicle"))
         assert rows == sorted([(0, car), (uid, car)])  # the gone car and the gone person are away, Home Assistant's own stays

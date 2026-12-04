@@ -329,6 +329,25 @@
 <label class="nm-row sw-row"><span class="nm-t">{{ label }}{% if hint %}<small class="muted">{{ hint }}</small>{% endif %}</span><span class="nm-state"><i class="y">{{ _('notify.yes') }}</i><i class="n">{{ _('notify.no') }}</i></span><span class="switch"><input type="checkbox" name="{{ name }}" value="{{ value }}" {{ 'checked' if on }}{{ ' required' if required }}{{ ' form="' ~ form_id ~ '"' if form_id }}><span></span></span></label>
 {% endmacro %}
 
+{# The repetition of an appointment (repeat.py): ONE select ("Never" ... "Yearly") and, only while it is not "Never" (pc-core.css hides .rep-more then), the
+   interval, the end and the switch "count from the day it was done". ``src`` is the appointment (a row) or the values of a form that came back with an
+   error; nothing at all for a new one. The fields are part of the form that holds them. #}
+{% macro repeat_fields(src) %}
+  {% set unit = (src['repeat_unit'] if src else '') or '' %}
+  <label>{{ _('f.repeat') }}
+    <select name="repeat_unit">
+      <option value=""{{ ' selected' if not unit }}>{{ _('rep.never') }}</option>
+      {% for u in repeat_units %}<option value="{{ u }}"{{ ' selected' if unit == u }}>{{ _('repeat_unit.' ~ u) }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="rep-more">{{ _('f.repeat_every') }}
+    <span class="rep-every"><input type="number" inputmode="numeric" min="1" max="99" step="1" name="repeat_every" value="{{ (src['repeat_every'] if src else '') or 1 }}">
+    <span class="rep-u rep-u-day">{{ _('rep.u_day') }}</span><span class="rep-u rep-u-week">{{ _('rep.u_week') }}</span><span class="rep-u rep-u-month">{{ _('rep.u_month') }}</span><span class="rep-u rep-u-year">{{ _('rep.u_year') }}</span></span>
+  </label>
+  <label class="rep-more">{{ _('f.repeat_until') }}<input type="date" name="repeat_until" value="{{ (src['repeat_until'] if src else '') or '' }}"></label>
+  <div class="wide rep-more">{{ switch_row('repeat_from_done', _('f.repeat_from_done'), src['repeat_from_done'] if src else 0) }}</div>
+{% endmacro %}
+
 {# The count line at the very bottom of a page with many entries: faint, centred, one line ("6 entries · 838,90 €"). One building block for all data pages. #}
 {% macro page_foot(n, what='', extra='') -%}
 <p class="page-foot">{{ (_('page.count_one', n=n) if n == 1 else _('page.count_n', n=n)) if n else '' }}{% if what %} {{ what }}{% endif %}{% if extra %}{{ ' · ' if n }}{{ extra }}{% endif %}</p>

@@ -83,6 +83,26 @@ def _description(row: sqlite3.Row, t, lang: str) -> str:
     return "\n".join(lines)
 
 
+_FREQ = {"day": "DAILY", "week": "WEEKLY", "month": "MONTHLY", "year": "YEARLY"}
+
+
+def _rrule(row: sqlite3.Row, due: date) -> str | None:
+    """The repetition of an open appointment as a rule of the calendar file, so a calendar app shows the dates that follow, too - only where its rule says
+    the same as the app's: the planned rhythm (not "from the day it was done"), a day (not a month), and no day of the month that a shorter month lacks."""
+    unit = row["repeat_unit"]
+    if not unit or unit not in _FREQ or row["done"] or row["month_only"] or row["repeat_from_done"]:
+        return None
+    if unit in ("month", "year") and due.day > 28:
+        return None
+    rule = f"FREQ={_FREQ[unit]};INTERVAL={max(1, row['repeat_every'] or 1)}"
+    if row["repeat_until"]:
+        try:
+            rule += f";UNTIL={date.fromisoformat(row['repeat_until']).strftime('%Y%m%d')}"
+        except ValueError:
+            return None
+    return rule
+
+
 def _event(row: sqlite3.Row, t, lang: str, stamp: str, base: str) -> list[str]:
     due = date.fromisoformat(row["due_date"])
     kind = t("kind." + row["kind"])
@@ -98,6 +118,9 @@ def _event(row: sqlite3.Row, t, lang: str, stamp: str, base: str) -> list[str]:
         "STATUS:CONFIRMED",
         "TRANSP:TRANSPARENT",  # a reminder, not a meeting: it does not make the day "busy"
     ]
+    rule = _rrule(row, due)
+    if rule:
+        lines.insert(5, f"RRULE:{rule}")  # (after DTEND, before the texts)
     if base and row["slug"]:  # only with the address the owner saved for the outside: a way back to the appointment in the app
         lines.append(f"URL:{base}/v/{row['slug']}/e/appointments?edit={row['id']}")
     if not row["done"]:

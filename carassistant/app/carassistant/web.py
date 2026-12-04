@@ -60,6 +60,7 @@ from . import (
     notify,
     push,
     regional,
+    repeat,
     slugs,
     sources,
     startlist,
@@ -169,6 +170,7 @@ templates.env.globals["form_fields"] = (
     entities.form_fields
 )  # the order of a form: the field that names the entry first, on a row of its own
 templates.env.globals["wide_field"] = entities.wide_field
+templates.env.globals["repeat_units"] = repeat.UNITS  # the choices of "Repeat" in the form of an appointment
 templates.env.globals["list_cell_fits"] = (
     addons_mod.cell_fits
 )  # does a stored cell of a plugin list fit its column (else the page shows it as an old value)
@@ -1220,6 +1222,18 @@ def receipt_available() -> bool:
     return _receipt.available()
 
 
+@app.post("/v/{vid}/start/{key}")
+def start_opened(vid: int, key: str):
+    """A row of the Get started list on Home was opened (app.js tells the server in the moment of the click, and takes the row off the page): it leaves the list for
+    good (startlist.py). The link of the row stays what it was - a page of the car, or a place of the manual that opens in a new window."""
+    if key not in startlist.ROWS:
+        raise HTTPException(404)
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        startlist.mark_seen(conn, vid, key)
+    return Response(status_code=204)
+
+
 @app.post("/v/{vid}/odometer")
 async def odometer_add(request: Request, vid: int):
     form = await form_dict(request)
@@ -1691,8 +1705,10 @@ def entity_context(
     odo = summary.current_odometer(conn, vehicle["id"])
     extras: dict[int, dict] = {}
     if entity.key == "appointments":
+        say = i18n.translator(config.language())
         for r in rows:
-            extras[r["id"]] = {"due": summary.appointment_due(r) if not r["done"] else None}
+            rule = "" if r["done"] else repeat.says(r, say, regional.fdate)  # "Every 2 weeks": only an open one is still going to repeat
+            extras[r["id"]] = {"due": summary.appointment_due(r) if not r["done"] else None, "rule": rule}
     elif entity.key == "tasks":
         book = summary.service_index(conn, vehicle["id"])
         for r in rows:
@@ -2373,6 +2389,16 @@ async def task_done(request: Request, vid: int, row_id: int):
         )
     events.changed()
     return go(request, f"/v/{vid}/e/tasks", "saved")
+
+
+@app.post("/v/{vid}/e/appointments/{row_id}/done")
+def appointment_done(request: Request, vid: int, row_id: int):
+    """The check mark on the row of an appointment: it is done now. One that repeats makes the next one (entities.py: the hook after a save)."""
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        entities.update(conn, entities.APPOINTMENTS, vid, row_id, {"done": 1})
+    events.changed()
+    return go(request, f"/v/{vid}/e/appointments", "saved")
 
 
 @app.post("/v/{vid}/e/tires/{row_id}/mount")

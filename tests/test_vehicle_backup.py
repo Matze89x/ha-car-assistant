@@ -5,7 +5,7 @@ import zipfile
 
 import pytest
 
-from carassistant import addons, backup, config, connectors, db, docfiles, sources, vehiclebackup
+from carassistant import addons, backup, config, connectors, db, docfiles, sources, startlist, vehiclebackup
 
 
 @pytest.fixture(autouse=True)
@@ -173,6 +173,27 @@ def test_old_and_unknown_things_do_not_break_a_restore(client):
     assert _restore(client, out.getvalue()).status_code == 303
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM vehicles").fetchone()[0] == 2
+
+
+def test_the_rows_of_the_start_list_that_were_opened_stay_gone_on_a_copy_and_an_older_backup_has_none_opened(client):
+    car = _car(client)
+    with db.tx() as conn:
+        startlist.mark_seen(conn, car["id"], "odometer")
+        startlist.mark_seen(conn, car["id"], "guide")
+        data = vehiclebackup.export(conn, car["id"])
+    doc = json.loads(zipfile.ZipFile(io.BytesIO(data)).read("vehicle.json"))
+    assert (
+        doc["settings"]["home.start_seen"] == "guide,odometer"
+    )  # it travels with the car: the rows of the Get started list do not come back on a copy
+    assert _restore(client, data).status_code == 303
+    del doc["settings"]["home.start_seen"]  # a backup from before the list remembered anything
+    older = io.BytesIO()
+    with zipfile.ZipFile(older, "w") as z:
+        z.writestr("vehicle.json", json.dumps(doc))
+    assert _restore(client, older.getvalue()).status_code == 303
+    with db.tx() as conn:  # the car, its copy, the copy of the old file
+        ids = [r[0] for r in conn.execute("SELECT id FROM vehicles ORDER BY id")]
+        assert [startlist.seen(conn, vid) for vid in ids] == [{"odometer", "guide"}, {"odometer", "guide"}, set()]
 
 
 def test_wrong_files_are_refused(client):

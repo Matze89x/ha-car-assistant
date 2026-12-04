@@ -70,6 +70,7 @@ LISTS = (
 )
 SETTINGS = (
     "home.widgets",
+    "home.start_seen",
     "nav.slots",
     "modules.off",
     "debug",
@@ -565,7 +566,10 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
         "mods": {},
         "parts": {},
         "fixed_costs": {},
+        "appointments": {},
     }
+    # a repeating appointment (its old number) -> the old number of the FIRST one of its series; set again below, with the new numbers
+    series: dict[int, int] = {}
     explorer = _fill_explorer(conn, zf, tables, new_id)  # (before the papers: a paper points to its file)
     for table in LISTS:
         columns = _columns(conn, table)
@@ -582,6 +586,10 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
                 clean["file_id"] = explorer.get(
                     row.get("file_id")
                 )  # its file in the explorer has a new number now (none: it came without files)
+            if table == "appointments":  # the first one of its series has a new number now: set below, when all of them are in
+                if isinstance(row.get("id"), int) and isinstance(row.get("series_id"), int):
+                    series[row["id"]] = row["series_id"]
+                clean["series_id"] = None
             if table == "live":
                 conn.execute("INSERT OR REPLACE INTO live (vehicle_id, key, value, updated) VALUES (?,?,?,?)",
                              (new_id, clean.get("key"), clean.get("value"), clean.get("updated") or ""))  # fmt: skip
@@ -589,6 +597,12 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
             new_row = _insert(conn, table, clean)
             if table in ids and isinstance(row.get("id"), int):
                 ids[table][row["id"]] = new_row
+    # (a series whose first appointment is not in the backup - deleted - starts again with the next one that is saved)
+    for old_row, old_series in series.items():
+        if old_row in ids["appointments"] and old_series in ids["appointments"]:
+            conn.execute(
+                "UPDATE appointments SET series_id = ? WHERE id = ?", (ids["appointments"][old_series], ids["appointments"][old_row])
+            )
     point_cols = _columns(conn, "trip_points")
     for row in (tables.get("trip_points") or [])[:MAX_ROWS]:
         if isinstance(row, dict) and row.get("trip_id") in ids["trips"]:

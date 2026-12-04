@@ -2898,6 +2898,8 @@ form.set-form > .form-bar { display: flex; justify-content: space-between; align
 .cal-dot.soon, .cal-it.soon i { background: var(--soon); }
 .cal-dot.overdue, .cal-it.overdue i { background: var(--overdue); }
 .cal-dot.done, .cal-it.done i { background: var(--dim); }
+.cal-dot.later, .cal-it.later i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }  /* a date that follows a repeating appointment: only drawn, not made yet */
+.cal-it.later { border-style: dashed; }
 .cal-t, .cal-more { display: none; }
 @media (min-width: 760px) {
   .cal-d { min-height: 76px; justify-items: stretch; align-content: start; padding: 8px 6px; }
@@ -2907,6 +2909,7 @@ form.set-form > .form-bar { display: flex; justify-content: space-between; align
   .cal-t.soon { border-left-color: var(--soon); }
   .cal-t.overdue { border-left-color: var(--overdue); }
   .cal-t.done { border-left-color: var(--dim); opacity: .7; }
+  .cal-t.later { border-left-color: var(--muted); border-left-style: dashed; opacity: .75; }
   .cal-more { display: block; padding-left: 4px; color: var(--muted); font-size: 11px; }
 }
 .cal-month { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 12px 0 0; color: var(--muted); font-size: 13px; }
@@ -3484,7 +3487,22 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .ap-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .ap-main .rec-title { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
 .ap-kind { font-size: 12px; color: var(--muted); }
+.ap-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 10px; min-width: 0; }  /* the kind and, when it repeats, how */
+.ap-rep { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.ap-done { display: inline-flex; margin: 0; }
+/* The repetition of an appointment (repeat_fields in _macros.html): only the choice while it is "Never"; then the interval (with the word of the chosen unit),
+   the end and the switch. The form decides - no script. */
+.grid:has(select[name="repeat_unit"] option[value=""]:checked) .rep-more { display: none; }
+.rep-every { display: flex; align-items: center; gap: 8px; }
+.rep-every input { flex: 0 0 5.5em; width: 5.5em; }
+.rep-u { display: none; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.grid:has(select[name="repeat_unit"] option[value="day"]:checked) .rep-u-day,
+.grid:has(select[name="repeat_unit"] option[value="week"]:checked) .rep-u-week,
+.grid:has(select[name="repeat_unit"] option[value="month"]:checked) .rep-u-month,
+.grid:has(select[name="repeat_unit"] option[value="year"]:checked) .rep-u-year { display: inline; }
 .ap-side { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; }
+.ap-side .ghost-btn { width: auto; flex: 0 0 auto; white-space: nowrap; }  /* (.ghost-btn is 100% wide on its own: in a line that may break it would take a whole line) */
+.ap-side .ghost-btn.ib { width: 36px; }
 .ap-notes { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .rec-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; color: var(--muted); }  /* the notes of a record, written out: the symbol, then the text as it was typed (line breaks kept) */
 .rec-note .ico { flex: 0 0 auto; margin-top: 2px; color: var(--dim); }
@@ -3493,7 +3511,8 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
   .ap-top { flex-wrap: wrap; row-gap: 6px; }
   .ap-date { order: 1; min-width: 0; }
   .ap-main { order: 3; flex: 1 0 100%; }
-  .ap-side { order: 2; margin-left: auto; }
+  /* the status, the check button, the calendar file and Edit may break into a second line instead of reaching past the card (a small phone, a long word) */
+  .ap-side { order: 2; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; row-gap: 6px; }
 }
 
 /* About: compact and centred */

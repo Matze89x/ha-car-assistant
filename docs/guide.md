@@ -91,16 +91,16 @@ The dashboard is the start page of your car. It shows your widgets.
 - **Simple** - the essentials: *Security* the state (all good or n open), *Workshop* the job that comes first, *Appointments* the next date, *Everything due* two lines.
 - **Detailed** - more rows: *Security* the central locking, every open door and window and every message of the car (four rows at most) and the days until the inspection; *Workshop* the first six jobs of your plan, near their limit or not; *Appointments* up to six dates; *Everything due* eight lines. A line *+ n more* says what is still left out.
 
-**The list *Get started*** is on the dashboard of a car that still has something to do. It shows what is open - and a line leaves as soon as you have done it:
+**The list *Get started*** is on the dashboard of a car that still has something to do. A line leaves for good the first time you open it - there is nothing to save or to finish - or as soon as its step is done, whichever comes first:
 
 - *Enter the odometer reading* leaves when any reading is known.
 - *Scan or complete the vehicle passport* leaves when the VIN, the first registration or the HSN / TSN is in the vehicle passport. Where the scan is not installed on your server, the line says *Complete the vehicle passport* only.
 - *Add your first fill-up* (a car that is charged: *Add your first charging session*) and *Add a service entry* are there only while that page is on. Each leaves with its first entry.
 - *Add an appointment - for example MOT / TÜV* is there only while the page *Appointments* is on. It leaves with the first appointment - the reminders come from that page.
 - *Connect the car - install a plugin* leaves when a plugin is installed or live values arrive - and when you keep the log by hand (a fill-up or a service entry is in).
-- *Write your own plugin - an AI assistant can help* opens the page for plugin authors in a new window. *Read the user guide* opens this guide. Both stand under the open lines and go with them.
+- *Write your own plugin - an AI assistant can help* opens the page for plugin authors in a new window. *Read the user guide* opens this guide. Both stand under the open lines and go with them; each also leaves when you open it.
 
-When every line is done, the whole list is gone. There is nothing to switch off.
+When every step is opened or done, the whole list is gone - the two lines that teach go with it. There is nothing to switch off and nothing to save.
 
 **A car with two energies:** the first energy is the big figure, with its range. The second energy is a bar under it: the battery of a plug-in hybrid (with *the range on the battery alone*, when the car reports it), or the petrol tank of a range extender - whose battery is the big figure.
 
@@ -413,7 +413,12 @@ The notes of an entry are written out under its facts.
     - A tap on a day shows its appointments. *Add appointment* starts a new one on that day.
 - Below it, one compact list shows the appointments. Each has an *Edit* button. The groups *Upcoming* and *Completed* (marked done) show only when there is such an appointment.
 - An appointment has a **kind**, a **title** and a **month or a day**. The date is written the way you set it in the region settings.
-- **Reminders:** the app can remind you before an appointment is due. Switch the message on under *Settings → User → Notifications*.
+- **Repeat:** under the date, *Repeat* makes an appointment come back - *Daily*, *Weekly*, *Monthly* or *Yearly*, every n of them (*every 2 weeks*), optionally *Until* a day. It stays a reminder, not a calendar full of dates: only the NEXT date is an appointment of its own, so the tile, the reminders and the list work as before. The check button on the row (*Mark as done*), the switch *Done* in the form or an appointment that is saved as done keep it under *Completed* and make the next one with the same title, kind, notes and rule. In the list the rule stands under the title (*Every 2 weeks*).
+    - **The rhythm stays.** A weekly appointment on Saturday is on Saturday again, even when you ticked it off on Monday. A series that is behind does not pile up: the next date is the first one after today. The switch *Count from the day it is done* counts from the day you ticked it off instead (*three months after the service*).
+    - **Months and years** keep the day the series began on: an appointment on the 31st is on 28 February and on 31 March again. An appointment that names only a month stays at the end of its month and repeats monthly or yearly, not daily or weekly.
+    - The calendar draws the dates that follow the open one lighter (a ring instead of a dot, a dashed edge) - only drawn, not made yet. A series counted from the day it is done has none, because its future depends on the day you tick it off.
+    - **To stop:** *Until* ends the series after that day; *Repeat → Never* on the open appointment ends it at once. The dates that are done stay in the list.
+- **Reminders:** the app can remind you before an appointment is due. Switch the message on under *Settings → User → Notifications*. The next date of a series is an appointment of its own and so a message of its own.
 - **Your own calendar:** the small calendar button hands over a file for your calendar. See [Appointments in your calendar](#appointments-in-your-calendar).
 
 ### Tyres
@@ -836,6 +841,8 @@ The settings of the fuel prices are on the Fuel page, behind the cog.
 
 ### One appointment
 The small calendar button on an appointment hands over a `.ics` file with everything the app knows about it: the car with its plate, the kind, the day (an appointment that names only a month is the last day of that month, and the text says so), whether it is done, and your notes - with two reminders, 14 days and a day before, at 9:00. Open it on the phone or the computer and Apple Calendar, Google Calendar, Outlook or any other calendar offers to add it (Google Calendar on the web: *Settings → Import*). The appointment keeps its identity in the file, so adding it again after a change updates the event instead of adding a second one. The button at the top of the page downloads all open appointments of the car.
+
+A repeating appointment carries its rule (`RRULE`), so the calendar app shows the dates that follow as well - but only where the rule says the same as the app does: counted from the planned rhythm (not from the day it is done), a day (not only a month) and, for months and years, no day after the 28th (a shorter month lacks it). Otherwise the file holds the one open date and the next one comes with the next download or update. The calendar app repeats such an event by itself: ticking an appointment off in Car Assistant does not change an event you already added.
 
 ### A calendar that updates itself
 *Optional, off by default.* The open appointments of all your cars as ONE calendar that Apple Calendar, Google Calendar or Outlook subscribe to and keep up to date by themselves.

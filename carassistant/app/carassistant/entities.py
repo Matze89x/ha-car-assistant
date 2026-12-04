@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
-from . import lists, regional
+from . import lists, regional, repeat
 
 
 class FormError(ValueError):
@@ -33,6 +33,7 @@ class Field:
     money: bool = (
         False  # an amount of money: its label names the currency of Settings -> Region, like "(km)" or "(L)" name the unit of the others
     )
+    grouped: bool = False  # drawn with its fellows by a template of its own (the repetition of an appointment): a form loop skips it
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,7 @@ class Entity:
     fields: tuple[Field, ...]
     order: str = "date DESC, id DESC"
     prepare: Callable[[dict], dict] | None = None
+    after: Callable[[sqlite3.Connection, int, int, bool | None], None] | None = None  # (conn, vehicle, row, done before?) after a save
     row_actions: tuple[str, ...] = ()  # names of extra per-row POST actions handled in web.py
     empty_hint: str = ""
     list_extra: tuple[str, ...] = ()  # derived columns shown in the list but not editable
@@ -187,7 +189,83 @@ def _fuel_prepare(values: dict) -> dict:
 def _appointment_prepare(values: dict) -> dict:
     values.setdefault("month_only", 0)
     values["month_only"] = 1 if values["month_only"] else 0
+    unit = values.get("repeat_unit")
+    if not unit:  # "never": the other fields of the repetition mean nothing then
+        values.update(repeat_unit=None, repeat_every=None, repeat_until=None, repeat_from_done=0)
+        return values
+    every = 1 if values.get("repeat_every") is None else values["repeat_every"]  # (no number: every one; a typed 0 is a mistake)
+    if not 1 <= every <= repeat.MAX_EVERY:
+        raise FormError("err.repeat_every", "f.repeat_every")
+    if values["month_only"] and unit in ("day", "week"):
+        raise FormError("err.repeat_month_only", "f.repeat")  # a month has no day to count days or weeks from
+    if values.get("repeat_until") and values.get("due_date") and values["repeat_until"] < values["due_date"]:
+        raise FormError("err.repeat_until", "f.repeat_until")
+    values["repeat_every"] = every
     return values
+
+
+def _appointment_after(conn: sqlite3.Connection, vehicle_id: int, row_id: int, was_done: bool | None) -> None:
+    """The bookkeeping of a repeating appointment after a save: the first of a series names itself as its series, and one that was JUST marked done (a tick
+    in its form, the button on its row, a new row that comes done) makes the next one. A row that was done before and is saved again makes nothing."""
+    row = conn.execute("SELECT * FROM appointments WHERE id = ? AND vehicle_id = ?", (row_id, vehicle_id)).fetchone()
+    if row is None or not row["repeat_unit"]:
+        return
+    series = row["series_id"]
+    if series is None:
+        series = row_id
+        conn.execute("UPDATE appointments SET series_id = ? WHERE id = ?", (series, row_id))
+    if row["done"] and not was_done:
+        _next_appointment(conn, vehicle_id, row, series)
+
+
+def _next_appointment(conn: sqlite3.Connection, vehicle_id: int, row: sqlite3.Row, series: int) -> int | None:
+    """The appointment that follows ``row`` (a repeating one that is done): the same title, kind, notes and rule on the date ``repeat.next_date`` names.
+    None when the series ends there (the end date is passed) or already has an open appointment (the person made the next one by hand)."""
+    from . import summary
+
+    if conn.execute(
+        "SELECT 1 FROM appointments WHERE vehicle_id = ? AND series_id = ? AND done = 0 AND id != ? LIMIT 1",
+        (vehicle_id, series, row["id"]),
+    ).fetchone():
+        return None
+    first = conn.execute("SELECT due_date FROM appointments WHERE id = ? AND vehicle_id = ?", (series, vehicle_id)).fetchone()
+    try:
+        due = date.fromisoformat(row["due_date"])
+        # the day the series began on: a shorter month does not move the later ones
+        anchor = date.fromisoformat((first or row)["due_date"]).day
+        until = date.fromisoformat(row["repeat_until"]) if row["repeat_until"] else None
+    except ValueError:
+        return None  # a date that is no date: nothing to count from
+    found = repeat.next_date(
+        due,
+        row["repeat_unit"],
+        row["repeat_every"] or 1,
+        today=summary.today(),
+        from_done=bool(row["repeat_from_done"]),
+        month_only=bool(row["month_only"]),
+        anchor_day=anchor,
+        until=until,
+    )
+    if found is None:
+        return None
+    return insert(
+        conn,
+        APPOINTMENTS,
+        vehicle_id,
+        {
+            "kind": row["kind"],
+            "title": row["title"],
+            "due_date": found.isoformat(),
+            "month_only": row["month_only"],
+            "notes": row["notes"],
+            "done": 0,
+            "repeat_unit": row["repeat_unit"],
+            "repeat_every": row["repeat_every"],
+            "repeat_until": row["repeat_until"],
+            "repeat_from_done": row["repeat_from_done"],
+            "series_id": series,
+        },
+    )
 
 
 MAX_TRIP_KM = 3000
@@ -287,11 +365,17 @@ APPOINTMENTS = Entity(
         Field("kind", "choice", "f.kind", choices=KINDS, default="inspection"),
         Field("title", "text", "f.title", required=True),
         Field("due_date", "month_or_date", "f.due", required=True),
+        # the four fields of a repetition are drawn as ONE block under the date (_macros.html: repeat_fields)
+        Field("repeat_unit", "choice", "f.repeat", choices=repeat.UNITS, show=False, grouped=True),
+        Field("repeat_every", "int", "f.repeat_every", show=False, step="1", grouped=True),
+        Field("repeat_until", "date", "f.repeat_until", show=False, grouped=True),
+        Field("repeat_from_done", "bool", "f.repeat_from_done", show=False, grouped=True),
         Field("notes", "textarea", "f.notes", show=False),
         Field("done", "bool", "f.done"),
     ),
     order="done ASC, due_date ASC",
     prepare=_appointment_prepare,
+    after=_appointment_after,
     empty_hint="appointments.empty",
 )
 
@@ -477,15 +561,24 @@ ENTITIES: dict[str, Entity] = {e.key: e for e in (SERVICE, APPOINTMENTS, MODS, F
 def insert(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, values: dict) -> int:
     cols = ["vehicle_id", *values.keys()]
     sql = f"INSERT INTO {entity.table} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})"
-    return conn.execute(sql, [vehicle_id, *values.values()]).lastrowid
+    new_id = conn.execute(sql, [vehicle_id, *values.values()]).lastrowid
+    if entity.after:
+        entity.after(conn, vehicle_id, new_id, None)
+    return new_id
 
 
 def update(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, row_id: int, values: dict) -> None:
+    was_done = None
+    if entity.after:  # what the row was before this save: the hook acts on a CHANGE (done just now), not on a row that was saved again
+        before = conn.execute(f"SELECT done FROM {entity.table} WHERE id = ? AND vehicle_id = ?", (row_id, vehicle_id)).fetchone()
+        was_done = bool(before["done"]) if before else None
     sets = ", ".join(f"{k} = ?" for k in values)
     conn.execute(
         f"UPDATE {entity.table} SET {sets} WHERE id = ? AND vehicle_id = ?",
         [*values.values(), row_id, vehicle_id],
     )
+    if entity.after and was_done is not None:
+        entity.after(conn, vehicle_id, row_id, was_done)
 
 
 def delete(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, row_id: int) -> None:

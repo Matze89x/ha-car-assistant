@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -35,6 +36,32 @@ OFFER = (  # the source offers a newer version of a package and keeps its change
     "        conn.execute('INSERT INTO source_cache(source_id, path, etag, body, checked_at) VALUES(?,?,?,?,?) "
     "ON CONFLICT(source_id, path) DO UPDATE SET body = excluded.body, checked_at = excluded.checked_at', (source, path, 'x', body.encode(), now))\n"
 )
+
+
+CLICK_AT = """new Promise(function (resolve) {
+  var el = document.querySelector(%s);
+  if (!el) { resolve(null); return; }
+  el.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    var r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y);
+    resolve(JSON.stringify({x: x, y: y, hit: !!top && (top === el || el.contains(top)), on: top ? top.tagName + '.' + String(top.className).slice(0, 40) : null}));
+  }); });
+})"""
+
+
+def click(b, selector: str) -> None:
+    """A real click with the mouse at the middle of the element - what a person does - once nothing covers it."""
+    got = None
+    for _ in range(25):
+        raw = b.run(CLICK_AT % json.dumps(selector))
+        assert raw, f"{selector}: not on the page"
+        got = json.loads(raw)
+        if got["hit"]:
+            break
+        time.sleep(0.2)
+    assert got and got["hit"], f"{selector}: something else is in the way ({got and got['on']})"
+    for kind in ("mouseMoved", "mousePressed", "mouseReleased"):
+        b.call("Input.dispatchMouseEvent", type=kind, x=got["x"], y=got["y"], button="left", clickCount=1)
 
 
 QUIET = (  # the first demo car has nothing to report: no message of the car, no job and no appointment due (the calm tiles of the Security page)

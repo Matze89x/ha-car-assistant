@@ -1,9 +1,11 @@
 """The *Get started* list on the Home of a car: what is still open, and two ways to learn more.
 
-The list is the person's own to-do list. A row is there while its step is open and leaves in the moment the step is done: the odometer reading is in, the first
-fill-up is in, ... When no step is left the whole list goes - there is nothing to nag about, and nothing to switch off. It is made of what the car HAS, never of
-what a person clicked (nothing is remembered about the list itself). It has no line of explanation above it: its rows say what to do, and the user guide says how
-the list works.
+The list is the person's own to-do list. A row leaves for good the FIRST TIME IT IS OPENED - there is nothing to save or to finish (the owner's wish, 2026-12-04:
+"the first call of the link is enough") - or in the moment its step is done, whichever comes first: the odometer reading is in, the first fill-up is in, ... When no
+row is left the whole list goes - there is nothing to nag about, and nothing to switch off. The script of the page (``app.js``) tells the server in the moment of
+the click - ``POST /v/<car>/start/<key>`` (``web.py``) - and takes the row off the page at once; the server notes it (the setting ``home.start_seen.<car>``, per car,
+the one thing the list remembers about itself; it travels with the car backup). The links stay what they were: a page of the car, or a place of the manual. The list
+has no line of explanation above it: its rows say what to do, and the user guide says how it works.
 
 * **Kilometerstand** - open until any odometer reading is known (a reading of its own, a fill-up, a service entry, a trip ... :func:`summary.current_odometer`).
 * **Vehicle passport** - open until the papers of the car are in: the VIN, the first registration or the HSN / TSN. A scan of the registration certificate fills
@@ -14,8 +16,9 @@ the list works.
 * **Connect the car** - open until a plugin is installed or live values arrive - and it is no first step any more for a person who keeps the log by hand
   (a fill-up or a service entry is in).
 
-Two rows are always the last ones and only stand while at least one step above is open: the manual of plugin authors (a plugin written by oneself or with an
-AI assistant) and the user guide. Both open the website in a new window; they are never "done", so they never keep the list alive.
+Two rows are always the last ones and only stand while at least one step above is left: the manual of plugin authors (a plugin written by oneself or with an
+AI assistant) and the user guide. Both open the website in a new window; they are never "done", so they never keep the list alive - but each of them is opened
+away like any other row.
 """
 
 from __future__ import annotations
@@ -23,7 +26,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 
-from . import connectors, summary
+from . import connectors, db, summary
 
 PASSPORT_FIELDS = ("vin", "first_reg", "hsn", "tsn")  # what the registration certificate says and its scan fills in
 
@@ -51,6 +54,10 @@ CONNECT = Row("connect", "home.start_connect", "puzzle", "c5", "/plugins")
 PLUGIN_AI = Row("plugin-ai", "home.start_plugin_ai", "tools", "c6", help="plugin-ai")
 GUIDE = Row("guide", "home.start_guide", "book-open-page", "c7", help="user-guide")
 
+# by key: where the address of a row leads (the passport has two texts but one page)
+ROWS = {row.key: row for row in (ODOMETER, PASSPORT, FUEL, SERVICE, APPOINTMENT, CONNECT, PLUGIN_AI, GUIDE)}
+MORE = (PLUGIN_AI, GUIDE)  # the two ways to learn more: they stand under the steps and never keep the list alive
+
 
 def _has(conn: sqlite3.Connection, table: str, vehicle_id: int) -> bool:
     return conn.execute(f"SELECT 1 FROM {table} WHERE vehicle_id = ? LIMIT 1", (vehicle_id,)).fetchone() is not None
@@ -66,6 +73,21 @@ def connected(conn: sqlite3.Connection, vehicle_id: int) -> bool:
 def passport_filled(conn: sqlite3.Connection, vehicle_id: int) -> bool:
     car = conn.execute(f"SELECT {', '.join(PASSPORT_FIELDS)} FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
     return car is not None and any((car[f] or "").strip() for f in PASSPORT_FIELDS)
+
+
+def _seen_key(vehicle_id: int) -> str:
+    return f"home.start_seen.{vehicle_id}"  # per car: vehiclebackup.SETTINGS carries it with the car and takes it along when the car is deleted
+
+
+def seen(conn: sqlite3.Connection, vehicle_id: int) -> set[str]:
+    """The keys of the rows that were opened: they never come back (also not when their step is still open)."""
+    return {key for key in (db.get_setting(conn, _seen_key(vehicle_id)) or "").split(",") if key}
+
+
+def mark_seen(conn: sqlite3.Connection, vehicle_id: int, key: str) -> None:
+    """A row was opened: it leaves the list for good. Opening it again changes nothing; a key the list does not know is not kept."""
+    if key in ROWS:
+        db.set_setting(conn, _seen_key(vehicle_id), ",".join(sorted(seen(conn, vehicle_id) | {key})))
 
 
 def open_steps(conn: sqlite3.Connection, vehicle_id: int, pages_on: set[str], scan_on: bool) -> list[Row]:
@@ -89,6 +111,8 @@ def open_steps(conn: sqlite3.Connection, vehicle_id: int, pages_on: set[str], sc
 
 
 def rows(conn: sqlite3.Connection, vehicle_id: int, pages_on: set[str], scan_on: bool) -> list[Row]:
-    """What the list shows: the open steps and, under them, the two ways to learn more - or nothing at all when every step is done."""
-    todo = open_steps(conn, vehicle_id, pages_on, scan_on)
-    return [*todo, PLUGIN_AI, GUIDE] if todo else []
+    """What the list shows: the open steps that were not opened yet and, under them, the two ways to learn more that were not opened yet - or nothing at all
+    when no step is left."""
+    opened = seen(conn, vehicle_id)
+    todo = [row for row in open_steps(conn, vehicle_id, pages_on, scan_on) if row.key not in opened]
+    return [*todo, *(row for row in MORE if row.key not in opened)] if todo else []

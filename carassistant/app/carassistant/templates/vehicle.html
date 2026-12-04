@@ -25,10 +25,10 @@
 {% if start_rows %}
 <section class="wd-start">
   <div class="vd-group-h">{{ _('home.start_title') }}</div>
-  <div class="mgroup">{# the steps that are still open (startlist.py): a row leaves when its step is done; the last two open the manual in a new window #}
+  <div class="mgroup" data-start-url="{{ base }}/v/{{ v.slug }}/start/">{# the steps that are still open (startlist.py): a row leaves for good when it is opened (app.js tells the server and takes it off the page at once) or when its step is done; the last two open the manual in a new window #}
     {% for r in start_rows %}
-    {% if r.help %}<a class="mi" href="{{ help_url(r.help) }}" target="_blank" rel="noopener noreferrer"><span class="mi-ic {{ r.chip }}">{{ icon(r.icon, 19) }}</span><span class="mi-t">{{ _(r.label) }}</span>{{ icon('open-in-new', 20) }}</a>
-    {% else %}<a class="mi" href="{{ base }}/v/{{ v.slug }}{{ r.path }}"><span class="mi-ic {{ r.chip }}">{{ icon(r.icon, 19) }}</span><span class="mi-t">{{ _(r.label) }}</span>{{ icon('chevron', 20) }}</a>{% endif %}
+    {% if r.help %}<a class="mi" href="{{ help_url(r.help) }}" data-start="{{ r.key }}" data-start-more target="_blank" rel="noopener noreferrer"><span class="mi-ic {{ r.chip }}">{{ icon(r.icon, 19) }}</span><span class="mi-t">{{ _(r.label) }}</span>{{ icon('open-in-new', 20) }}</a>
+    {% else %}<a class="mi" href="{{ base }}/v/{{ v.slug }}{{ r.path }}" data-start="{{ r.key }}"><span class="mi-ic {{ r.chip }}">{{ icon(r.icon, 19) }}</span><span class="mi-t">{{ _(r.label) }}</span>{{ icon('chevron', 20) }}</a>{% endif %}
     {% endfor %}
   </div>
 </section>

@@ -91,16 +91,16 @@ Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 - **Einfach** – nur das Wichtigste: *Sicherheit* den Zustand (alles in Ordnung oder n offen), *Werkstatt* die Aufgabe, die als Erste kommt, *Termine* den nächsten Termin, *Alles Fällige* zwei Zeilen.
 - **Ausführlich** – mehr Zeilen: *Sicherheit* die Zentralverriegelung, jede offene Tür und jedes offene Fenster und jede Meldung des Autos (höchstens vier Zeilen) sowie die Tage bis zur HU; *Werkstatt* die ersten sechs Aufgaben deines Plans, nah an ihrer Grenze oder nicht; *Termine* bis zu sechs Termine; *Alles Fällige* acht Zeilen. Eine Zeile *+ n weitere* sagt, was noch fehlt.
 
-**Die Liste *Los geht's*** steht auf dem Dashboard eines Autos, bei dem noch etwas zu tun ist. Sie zeigt, was offen ist – und eine Zeile verschwindet, sobald du sie erledigt hast:
+**Die Liste *Los geht's*** steht auf dem Dashboard eines Autos, bei dem noch etwas zu tun ist. Eine Zeile verschwindet für immer, sobald du sie zum ersten Mal öffnest – du musst nichts speichern oder fertig machen – oder sobald ihr Schritt erledigt ist, je nachdem, was zuerst kommt:
 
 - *Kilometerstand eintragen* verschwindet, sobald ein Stand bekannt ist.
 - *Fahrzeugpass scannen oder vervollständigen* verschwindet, sobald die Fahrgestellnummer, die Erstzulassung oder HSN / TSN im Fahrzeugpass stehen. Wo das Scannen auf deinem Server nicht installiert ist, heißt die Zeile nur *Fahrzeugpass vervollständigen*.
 - *Erste Tankung eintragen* (bei einem Auto, das geladen wird: *Erste Ladung eintragen*) und *Service-Eintrag anlegen* gibt es nur, solange die Seite eingeschaltet ist. Jede verschwindet mit dem ersten Eintrag.
 - *Termin anlegen – zum Beispiel TÜV / HU* gibt es nur, solange die Seite *Termine* eingeschaltet ist. Die Zeile verschwindet mit dem ersten Termin – von dieser Seite kommen die Erinnerungen.
 - *Auto verbinden – Plugin installieren* verschwindet, sobald ein Plugin installiert ist oder Live-Werte ankommen – und wenn du das Fahrtenbuch von Hand führst (eine Tankung oder ein Service-Eintrag ist da).
-- *Eigenes Plugin entwickeln – auch mit KI-Hilfe* öffnet die Seite für Plugin-Autoren in einem neuen Fenster. *Benutzerhandbuch lesen* öffnet dieses Handbuch. Beide stehen unter den offenen Zeilen und gehen mit ihnen.
+- *Eigenes Plugin entwickeln – auch mit KI-Hilfe* öffnet die Seite für Plugin-Autoren in einem neuen Fenster. *Benutzerhandbuch lesen* öffnet dieses Handbuch. Beide stehen unter den offenen Zeilen und gehen mit ihnen; jede verschwindet auch, sobald du sie öffnest.
 
-Ist jede Zeile erledigt, ist die ganze Liste weg. Es gibt nichts auszuschalten.
+Ist jeder Schritt geöffnet oder erledigt, ist die ganze Liste weg – die beiden Zeilen zum Lernen gehen mit. Es gibt nichts auszuschalten und nichts zu speichern.
 
 **Ein Auto mit zwei Energien:** Die erste Energie ist die große Zahl, mit ihrer Reichweite. Die zweite Energie steht als Balken darunter: der Akku eines Plug-in-Hybrids (mit *der Reichweite allein mit dem Akku*, wenn das Auto sie meldet) oder der Benzintank eines Range Extenders – dessen Akku ist die große Zahl.
 
@@ -413,7 +413,12 @@ Die Notizen eines Eintrags stehen ausgeschrieben unter seinen Angaben.
     - Ein Tipp auf einen Tag zeigt seine Termine. *Termin hinzufügen* legt einen an diesem Tag an.
 - Darunter zeigt eine kompakte Liste die Termine. Jeder hat einen *Bearbeiten*-Knopf. Die Gruppen *Kommende* und *Abgeschlossene Termine* (als erledigt markiert) erscheinen nur, wenn es solche gibt.
 - Ein Termin hat eine **Art**, einen **Titel** und einen **Monat oder einen Tag**. Das Datum wird so geschrieben, wie du es in den Regions-Einstellungen eingestellt hast.
-- **Erinnerungen:** Die App kann dich vor der Fälligkeit eines Termins erinnern. Schalte die Meldung unter *Einstellungen → Benutzer → Benachrichtigungen* ein.
+- **Wiederholen:** Unter dem Datum lässt *Wiederholen* einen Termin wiederkommen - *Täglich*, *Wöchentlich*, *Monatlich* oder *Jährlich*, alle n davon (*alle 2 Wochen*), auf Wunsch *Bis* zu einem Tag. Es bleibt eine Erinnerung und kein Kalender voller Daten: Nur der NÄCHSTE Termin ist ein eigener Termin, darum arbeiten die Kachel, die Erinnerungen und die Liste wie bisher. Der Haken-Knopf in der Zeile (*Als erledigt markieren*), der Schalter *Erledigt* im Formular oder ein Termin, der schon erledigt gespeichert wird, halten ihn unter *Abgeschlossene Termine* fest und legen den nächsten an - mit gleichem Titel, gleicher Art, gleichen Notizen und gleicher Regel. In der Liste steht die Regel unter dem Titel (*Alle 2 Wochen*).
+    - **Der Rhythmus bleibt.** Ein wöchentlicher Termin am Samstag liegt wieder auf einem Samstag, auch wenn du ihn am Montag abgehakt hast. Eine Reihe, die im Rückstand ist, staut sich nicht: Der nächste Termin ist der erste nach heute. Der Schalter *Ab dem Tag zählen, an dem es erledigt ist* zählt stattdessen ab dem Tag, an dem du abgehakt hast (*drei Monate nach dem Service*).
+    - **Monate und Jahre** behalten den Tag, an dem die Reihe begann: Ein Termin am 31. liegt am 28. Februar und am 31. März wieder auf dem 31. Ein Termin, der nur einen Monat nennt, bleibt am Ende seines Monats und wiederholt sich monatlich oder jährlich, nicht täglich oder wöchentlich.
+    - Der Kalender zeichnet die Termine, die auf den offenen folgen, blasser (ein Ring statt eines Punktes, ein gestrichelter Rand) - nur gezeichnet, noch nicht angelegt. Eine Reihe, die ab dem Tag des Erledigens zählt, hat keine, weil ihre Zukunft vom Tag des Abhakens abhängt.
+    - **Aufhören:** *Bis* beendet die Reihe nach diesem Tag; *Wiederholen → Nie* am offenen Termin beendet sie sofort. Die erledigten Termine bleiben in der Liste.
+- **Erinnerungen:** Die App kann dich vor der Fälligkeit eines Termins erinnern. Schalte die Meldung unter *Einstellungen → Benutzer → Benachrichtigungen* ein. Der nächste Termin einer Reihe ist ein eigener Termin und damit eine eigene Meldung.
 - **Dein eigener Kalender:** Der kleine Kalender-Knopf übergibt eine Datei für deinen Kalender. Siehe [Termine in deinem Kalender](#termine-in-deinem-kalender).
 
 ### Reifen
@@ -836,6 +841,8 @@ Die Einstellungen der Spritpreise sind auf der Tanken-Seite, hinter dem Zahnrad.
 
 ### Ein Termin
 Der kleine Kalender-Knopf an einem Termin gibt eine `.ics`-Datei mit allem, was die App darüber weiß: das Auto mit Kennzeichen, die Art, der Tag (ein Termin, der nur einen Monat nennt, ist der letzte Tag dieses Monats - der Text sagt es), ob er erledigt ist, und deine Notizen - mit zwei Erinnerungen, 14 Tage und einen Tag vorher, um 9:00 Uhr. Öffne sie auf dem Handy oder dem Computer, und Apple Kalender, Google Kalender, Outlook oder ein anderer Kalender bietet an, sie hinzuzufügen (Google Kalender im Web: *Einstellungen → Importieren*). Der Termin behält in der Datei seine Identität: Fügst du ihn nach einer Änderung noch einmal hinzu, wird der Eintrag aktualisiert, statt dass ein zweiter entsteht. Der Knopf oben auf der Seite lädt alle offenen Termine des Autos herunter.
+
+Ein wiederkehrender Termin trägt seine Regel (`RRULE`), damit die Kalender-App auch die folgenden Termine zeigt - aber nur dort, wo die Regel dasselbe sagt wie die App: gezählt vom geplanten Rhythmus (nicht ab dem Tag des Erledigens), ein Tag (nicht nur ein Monat) und bei Monaten und Jahren kein Tag nach dem 28. (ein kürzerer Monat hat ihn nicht). Sonst enthält die Datei den einen offenen Termin, und der nächste kommt mit dem nächsten Herunterladen oder der nächsten Aktualisierung. Die Kalender-App wiederholt so einen Eintrag von selbst: Abhaken in Car Assistant ändert einen Eintrag nicht, den du schon hinzugefügt hast.
 
 ### Ein Kalender, der sich selbst aktualisiert
 *Optional, standardmäßig aus.* Die offenen Termine aller deiner Autos als EIN Kalender, den Apple Kalender, Google Kalender oder Outlook abonnieren und von allein aktuell halten.

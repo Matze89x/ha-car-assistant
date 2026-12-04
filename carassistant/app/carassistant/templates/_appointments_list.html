@@ -1,4 +1,4 @@
-{% from "_macros.html" import badge, field_input, cell, disp, flabel, del_form, icon, switch_row with context %}
+{% from "_macros.html" import badge, field_input, cell, disp, flabel, del_form, icon, switch_row, repeat_fields with context %}
 {% set lead_f = entity.fields|selectattr('name', 'equalto', 'due_date')|first %}
 <div class="rec-grid ap-list">
   {% for head, r in items %}
@@ -7,15 +7,16 @@
   <article class="rec ap-row {{ 'muted-row' if r['done'] }}{{ ' editing' if edit_id == r['id'] }}" data-rec-edit data-cal-month="{{ r['due_date'][:7] }}"{% if not r['month_only'] %} data-cal-day="{{ r['due_date'] }}"{% endif %}>
     <header class="ap-top">
       <span class="ap-date">{{ cell(lead_f, r) }}</span>
-      <div class="ap-main"><h3 class="rec-title">{{ r['title'] }}</h3><span class="ap-kind">{{ _('kind.' ~ r['kind']) }}</span></div>
-      <div class="ap-side">{% if r['done'] %}<span class="badge ok">{{ _('f.done') }}</span>{% else %}{{ badge(ex.get('due')) }}{% endif %}
+      <div class="ap-main"><h3 class="rec-title">{{ r['title'] }}</h3><span class="ap-sub"><span class="ap-kind">{{ _('kind.' ~ r['kind']) }}</span>{% if ex.get('rule') %}<span class="ap-rep">{{ icon('repeat', 13) }}{{ ex.get('rule') }}</span>{% endif %}</span></div>
+      <div class="ap-side">{% if r['done'] %}<span class="badge ok">{{ _('f.done') }}</span>{% else %}{{ badge(ex.get('due')) }}
+        <form method="post" action="{{ vurl }}/{{ r['id'] }}/done" class="inline ap-done"><button class="ghost-btn small ib" aria-label="{{ _('appt.mark_done') }}" title="{{ _('appt.mark_done') }}">{{ icon('check', 16) }}</button></form>{% endif %}
         <a class="ghost-btn small ib" href="{{ vurl }}/{{ r['id'] }}/calendar.ics" aria-label="{{ _('appt.to_calendar') }}" title="{{ _('appt.to_calendar') }}">{{ icon('calendar-plus', 16) }}</a>
         <button type="button" class="ghost-btn small" data-rec-open>{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
     </header>
     {% if r['notes'] %}<p class="ap-notes">{{ r['notes'] }}</p>{% endif %}
     <div class="rec-inline">
       <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid">
-        {% for f in form_fields(entity) %}
+        {% for f in form_fields(entity) if not f.grouped %}
           {% set own = form if edit_id == r['id'] else none %}
           {% if own %}{% set val = own.get(f.name) %}
           {% elif f.kind == 'month_or_date' and r['month_only'] %}{% set val = r[f.name][:7] %}
@@ -23,6 +24,7 @@
           {% if f.kind == 'bool' %}<div class="wide">{{ switch_row(f.name, _(f.label), val) }}</div>
           {% else %}<label class="{{ 'wide' if wide_field(f) }}">{{ flabel(f) }}
             {{ field_input(f, val, true) }}</label>{% endif %}
+          {% if f.name == 'due_date' %}{{ repeat_fields(form if edit_id == r['id'] else r) }}{% endif %}
         {% endfor %}
         <div class="wide"><div class="form-bar"><button type="button" class="ghost-btn small" data-rec-cancel>{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button type="submit" form="del-{{ r['id'] }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div></div>
       </form>

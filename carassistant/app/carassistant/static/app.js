@@ -204,6 +204,26 @@ document.addEventListener("change", function (event) {
   });
 })();
 
+// The Get started list on Home: a row leaves for good the moment it is opened (a click, a middle click, Enter). The server is told on the way - POST /v/<car>/start/<key>,
+// sent so that it survives the page being left - and the row is taken off the page at once, which matters for the two rows that open the manual in a new window (this
+// page stays). The whole list goes with its last step: the two rows that teach never keep it alive.
+(function () {
+  function opened(event) {
+    var row = event.target.closest && event.target.closest(".wd-start a.mi[data-start]");
+    if (!row || (event.type === "auxclick" && event.button !== 1)) { return; }
+    var list = row.closest(".wd-start"), url = row.closest("[data-start-url]").getAttribute("data-start-url");
+    if (window.fetch) {
+      fetch(url + encodeURIComponent(row.getAttribute("data-start")), { method: "POST", credentials: "same-origin", keepalive: true }).catch(function () {});
+    }
+    setTimeout(function () {  /* the click is handled first: the link is followed all the same; and a page that is left and comes back from the cache has the row gone */
+      row.remove();
+      if (!list.querySelector("a.mi[data-start]:not([data-start-more])")) { list.remove(); }
+    }, 0);
+  }
+  document.addEventListener("click", opened);
+  document.addEventListener("auxclick", opened);
+})();
+
 // Live saving without a reload (the page keeps its scroll position): the navigation editor of a vehicle and the on/off switches of its fixed integrations.
 (function () {
   var timer = null;

@@ -8,7 +8,7 @@ import calendar
 import sqlite3
 from datetime import date, timedelta
 
-from . import summary, trips
+from . import repeat, summary, trips
 
 MIN_YEAR, MAX_YEAR = 1900, 2100  # what a link may ask for (anything else shows this month)
 
@@ -25,6 +25,39 @@ def _month(raw: str | None, today: date) -> date:
 def _shift(first: date, months: int) -> str:
     index = first.year * 12 + first.month - 1 + months
     return f"{index // 12:04d}-{index % 12 + 1:02d}"
+
+
+def _dotted(conn, vehicle_id, today, first, last, start, end, on_day, by_month) -> None:
+    """The dates that FOLLOW a repeating appointment that is still open (repeat.py: only the planned rhythm), as items with the state ``later``: drawn, never
+    stored - the next one is made when this one is marked done. Nothing before today: a series that is behind catches up with the first date after it."""
+    for row in conn.execute(
+        "SELECT a.id, a.kind, a.title, a.due_date, a.month_only, a.repeat_unit, a.repeat_every, a.repeat_until, f.due_date AS first_due "
+        "FROM appointments a LEFT JOIN appointments f ON f.id = a.series_id AND f.vehicle_id = a.vehicle_id "
+        "WHERE a.vehicle_id = ? AND a.done = 0 AND a.repeat_unit IS NOT NULL AND a.repeat_from_done = 0 AND a.due_date <= ?",
+        (vehicle_id, end.isoformat()),
+    ):
+        try:
+            due = date.fromisoformat(row["due_date"])
+            anchor = date.fromisoformat(row["first_due"]).day if row["first_due"] else due.day
+            until = date.fromisoformat(row["repeat_until"]) if row["repeat_until"] else None
+        except ValueError:
+            continue
+        for day in repeat.occurrences(
+            due,
+            row["repeat_unit"],
+            row["repeat_every"] or 1,
+            start=max(start, due + timedelta(days=1), today + timedelta(days=1)),
+            end=end,
+            month_only=bool(row["month_only"]),
+            anchor_day=anchor,
+            until=until,
+        ):
+            item = {"id": row["id"], "kind": row["kind"], "title": row["title"], "status": "later"}
+            if row["month_only"]:
+                if first <= day <= last:
+                    by_month.append(item)
+            else:
+                on_day.setdefault(day.isoformat(), []).append(item)
 
 
 def build(
@@ -51,6 +84,7 @@ def build(
                 by_month.append(item)
         else:
             on_day.setdefault(row["due_date"], []).append(item)
+    _dotted(conn, vehicle_id, today, first, last, start, end, on_day, by_month)
     days = []
     day = start
     while day <= end:

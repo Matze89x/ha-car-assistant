@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row with context %}
+{% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields with context %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ v.id ~ '/e/' ~ entity.key %}
 {% set shown = entity.fields|selectattr('show')|list %}
@@ -29,12 +29,13 @@
   <summary><span class="add-ic">{{ icon('plus', 18) }}</span><span>{{ _('btn.add') }}</span></summary>
   <form method="post" action="{{ vurl }}" class="grid">
     {% if booking %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
-    {% for f in form_fields(entity) %}
+    {% for f in form_fields(entity) if not f.grouped %}
       {% if f.kind == 'bool' %}<div class="wide">{{ switch_row(f.name, _(f.label), (form.get(f.name) if form and not edit_id else f.default)) }}</div>
       {% else %}<label class="{{ 'wide' if wide_field(f) }}">
         {{ flabel(f) }}
         {{ field_input(f, form.get(f.name) if not edit_id else none, form and not edit_id) }}
       </label>{% endif %}
+      {% if entity.key == 'appointments' and f.name == 'due_date' %}{{ repeat_fields(form if form and not edit_id else none) }}{% endif %}
     {% endfor %}
     <div class="wide">{{ form_bar() }}</div>
   </form>
@@ -103,7 +104,7 @@
     </div>
     <div class="rec-inline">
       <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid">
-        {% for f in form_fields(entity) %}
+        {% for f in form_fields(entity) if not f.grouped %}
           {% set own = form if edit_id == r['id'] else none %}
           {% if own %}{% set val = own.get(f.name) %}
           {% elif f.kind == 'month_or_date' and r['month_only'] %}{% set val = r[f.name][:7] %}

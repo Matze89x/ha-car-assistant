@@ -1,6 +1,7 @@
-"""The *Get started* list on the Home of a car (``startlist.py``, ``vehicle.html``): a row is there while its step is open and leaves the moment the step is
-done; when nothing is open the whole list goes. The two rows at the end (the page for plugin authors with an AI assistant, the user guide) open the manual in a
-new window and never keep the list alive."""
+"""The *Get started* list on the Home of a car (``startlist.py``, ``vehicle.html``): a row is there while its step is open and leaves for good the first time it is
+OPENED - nothing has to be saved (the owner's wish, 2026-12-04) - or the moment the step is done; when nothing is left the whole list goes. The script of the page
+tells the server (``POST /v/<car>/start/<key>``). The two rows at the end (the page for plugin authors with an AI assistant, the user guide) open the manual in a new
+window and never keep the list alive."""
 
 import re
 
@@ -8,7 +9,7 @@ import pytest
 from tests.test_web import create_vehicle
 from tests.test_web import slug as slug_of
 
-from carassistant import connectors, db, helplinks, i18n, startlist, web
+from carassistant import connectors, db, helplinks, i18n, startlist, vehiclebackup, web
 
 PAGES = {"fuel", "service", "appointments"}  # the pages a car has switched on by default (the ones the list asks for)
 EVERYTHING = ("odometer", "fuel", "service", "mods", "parts", "tasks", "appointments", "trips")
@@ -95,6 +96,102 @@ def test_the_passport_row_says_scan_only_where_the_scan_is_installed(client):
     assert i18n.DE[without.label] == "Fahrzeugpass vervollständigen"
 
 
+def test_saving_the_passport_page_with_nothing_in_it_does_not_end_the_step(client):
+    """Nothing has to be saved any more (the owner's wish, 2026-12-04): the row goes when it is OPENED - a Save of the page is no reason for it to go."""
+    vid = bare_car(client)
+    saved = client.post(f"/v/{slug_of(vid)}/edit", data={"name": "Start Car", "fuel_type": "diesel"})  # nothing of the papers in it
+    assert saved.status_code == 303
+    assert "passport" in keys(vid)
+
+
+ALL = ["odometer", "passport", "fuel", "service", "appointment", "connect", "plugin-ai", "guide"]
+STEPS = ["odometer", "passport", "fuel", "service", "appointment", "connect"]  # the rows that are steps; the last two only teach
+
+
+def opened(client, vid, key):
+    """What the script of the page does in the moment of the click: tells the server that the row was opened."""
+    return client.post(f"/v/{slug_of(vid)}/start/{key}")
+
+
+@pytest.mark.parametrize("key", ALL)
+def test_a_row_that_was_opened_leaves_the_list_for_good_although_its_step_is_still_open(client, key):
+    vid = bare_car(client)
+    assert keys(vid) == ALL
+    told = opened(client, vid, key)
+    assert told.status_code == 204 and not told.content
+    assert keys(vid) == [k for k in ALL if k != key]  # that row only
+    html = section(client, vid)
+    assert f'data-start="{key}"' not in html and all(f'data-start="{k}"' in html for k in ALL if k != key)
+    assert opened(client, vid, key).status_code == 204 and keys(vid) == [k for k in ALL if k != key]  # opened again: nothing changes
+
+
+def test_a_row_that_was_opened_is_gone_for_that_car_only(client):
+    first, second = bare_car(client, "First Car"), bare_car(client, "Second Car")
+    opened(client, first, "odometer")
+    assert "odometer" not in keys(first) and "odometer" in keys(second)
+    with db.tx() as conn:
+        assert startlist.seen(conn, first) == {"odometer"} and startlist.seen(conn, second) == set()
+
+
+def test_the_list_is_gone_when_every_step_was_opened_and_the_two_rows_that_teach_do_not_keep_it(client):
+    vid = bare_car(client)
+    for key in STEPS:
+        assert section(client, vid) is not None  # as long as a step is left ...
+        opened(client, vid, key)
+    assert keys(vid) == [] and section(client, vid) is None  # ... the last one takes the whole list with it, "Read the user guide" included
+
+
+def test_the_two_rows_that_teach_can_be_opened_away_first_and_the_steps_stay(client):
+    vid = bare_car(client)
+    opened(client, vid, "guide")
+    opened(client, vid, "plugin-ai")
+    assert keys(vid) == STEPS  # the steps are still there - nobody opened them
+    assert section(client, vid) is not None
+
+
+def test_a_step_that_is_done_leaves_with_its_row_unopened_and_the_list_goes_when_the_rest_was_opened(client):
+    vid = bare_car(client, vin="WXYZ1234567890123")
+    with db.tx() as conn:
+        conn.execute("INSERT INTO odometer(vehicle_id, date, odometer_km, source) VALUES (?, '2026-12-01', 51200, 'manual')", (vid,))
+    assert keys(vid) == [
+        "fuel",
+        "service",
+        "appointment",
+        "connect",
+        "plugin-ai",
+        "guide",
+    ]  # done: odometer and passport, nobody opened them
+    for key in ("fuel", "service", "appointment"):
+        opened(client, vid, key)
+    assert keys(vid) == ["connect", "plugin-ai", "guide"]
+    opened(client, vid, "connect")
+    assert keys(vid) == [] and section(client, vid) is None
+
+
+def test_a_row_that_does_not_exist_or_a_car_that_does_not_exist_is_refused_and_nothing_is_noted(client):
+    vid = bare_car(client)
+    assert opened(client, vid, "nope").status_code == 404
+    assert client.post("/v/9999/start/odometer").status_code == 404  # no such car
+    with db.tx() as conn:
+        assert startlist.seen(conn, vid) == set()
+        startlist.mark_seen(conn, vid, "nope")  # the code does not keep what the list does not know either
+        assert startlist.seen(conn, vid) == set()
+        assert db.get_setting(conn, f"home.start_seen.{vid}") is None
+
+
+def test_what_was_opened_is_a_per_car_setting_that_the_backup_and_the_deletion_of_the_car_know(client):
+    assert (
+        "home.start_seen" in vehiclebackup.SETTINGS
+    )  # (tests/test_backup_complete.py finds every key of the code; the round trip is in test_vehicle_backup.py)
+    vid = bare_car(client)
+    opened(client, vid, "passport")
+    with db.tx() as conn:
+        assert db.get_setting(conn, f"home.start_seen.{vid}") == "passport"
+    assert client.post(f"/v/{vid}/delete").status_code == 303
+    with db.tx() as conn:
+        assert db.get_setting(conn, f"home.start_seen.{vid}") is None  # nothing is left for the next car that gets the number
+
+
 def test_the_first_fill_up_and_the_first_service_entry_leave_the_list_and_a_page_that_is_off_is_not_asked_for(client):
     vid = bare_car(client)
     assert keys(vid, pages={"service"}) == [
@@ -175,20 +272,23 @@ def test_the_home_page_shows_the_open_rows_in_order_with_the_manual_in_a_new_win
     html = section(client, vid)
     assert html is not None
     assert "notice" not in html and not re.search(r"<p[\s>]", html)  # no line of explanation (the owner took it away)
-    hrefs = re.findall(r'<a class="mi" href="([^"]+)"', html)
-    assert hrefs[:6] == [
-        f"/v/{slug}#odometer",
-        f"/v/{slug}/edit",
-        f"/v/{slug}/e/fuel#fuel-add",
-        f"/v/{slug}/e/service",
-        f"/v/{slug}/e/appointments",
-        f"/v/{slug}/plugins",
-    ]
-    assert hrefs[6:] == [helplinks.url("en", "plugin-ai"), helplinks.url("en", "user-guide")]
-    manual = re.findall(r'<a class="mi" href="https://[^"]+"[^>]*>', html)
+    links = re.findall(r'<a class="mi" href="([^"]+)" data-start="([^"]+)"([^>]*)>', html)
+    assert [(href, key) for href, key, _rest in links] == [
+        (f"/v/{slug}#odometer", "odometer"),
+        (f"/v/{slug}/edit", "passport"),
+        (f"/v/{slug}/e/fuel#fuel-add", "fuel"),
+        (f"/v/{slug}/e/service", "service"),
+        (f"/v/{slug}/e/appointments", "appointment"),
+        (f"/v/{slug}/plugins", "connect"),
+        (helplinks.url("en", "plugin-ai"), "plugin-ai"),
+        (helplinks.url("en", "user-guide"), "guide"),
+    ]  # the links are what they always were; the key is what the script tells the server
+    manual = [rest for _href, key, rest in links if key in ("plugin-ai", "guide")]
     assert len(manual) == 2 and all(
-        'target="_blank"' in a and 'rel="noopener noreferrer"' in a for a in manual
-    )  # they leave the app: a new window
+        "data-start-more" in rest and 'target="_blank"' in rest and 'rel="noopener noreferrer"' in rest for rest in manual
+    )  # they leave the app: a new window - and they are the ones the script does not count as a step
+    assert not [rest for _href, key, rest in links if key not in ("plugin-ai", "guide") and ("data-start-more" in rest or "_blank" in rest)]
+    assert f'<div class="mgroup" data-start-url="/v/{slug}/start/">' in client.get(f"/v/{slug}").text  # where the script tells the server
 
 
 def test_a_row_leaves_the_home_page_when_its_step_is_done(client):
