@@ -1,0 +1,88 @@
+"""The *Get started* list on the Home of a car: what is still open, and two ways to learn more.
+
+The list is the person's own to-do list. A row is there while its step is open and leaves in the moment the step is done: the odometer reading is in, the first
+fill-up is in, ... When no step is left the whole list goes - there is nothing to nag about, and nothing to switch off. It is made of what the car HAS, never of
+what a person clicked (nothing is remembered about the list itself).
+
+* **Kilometerstand** - open until any odometer reading is known (a reading of its own, a fill-up, a service entry, a trip ... :func:`summary.current_odometer`).
+* **Vehicle passport** - open until the papers of the car are in: the VIN, the first registration or the HSN / TSN. A scan of the registration certificate fills
+  them; a car of a country without HSN / TSN is done with the VIN alone. The row says *scan or enter* only where the scan is installed on the server.
+* **First fill-up / service entry** - only for a car that has the page switched on, open until the first entry.
+* **Connect the car** - open until a plugin is installed or live values arrive - and it is no first step any more for a person who keeps the log by hand
+  (a fill-up or a service entry is in).
+
+Two rows are always the last ones and only stand while at least one step above is open: the manual of plugin authors (a plugin written by oneself or with an
+AI assistant) and the user guide. Both open the website in a new window; they are never "done", so they never keep the list alive.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from dataclasses import dataclass
+
+from . import connectors, summary
+
+PASSPORT_FIELDS = ("vin", "first_reg", "hsn", "tsn")  # what the registration certificate says and its scan fills in
+
+
+@dataclass(frozen=True)
+class Row:
+    """One line of the list: a chip (symbol + colour), the key of its text, and where it leads - a page of the car (``path``, after ``/v/<car>``) or a place of the manual
+    (``help``, a topic of ``helplinks``; it opens in a new window)."""
+
+    key: str
+    label: str
+    icon: str
+    chip: str
+    path: str = ""
+    help: str = ""
+
+
+ODOMETER = Row("odometer", "home.start_odometer", "counter", "c3", "#odometer")
+PASSPORT_SCAN = Row("passport", "home.start_passport", "card-text-outline", "c2", "/edit")
+PASSPORT = Row("passport", "home.start_passport_enter", "card-text-outline", "c2", "/edit")
+FUEL = Row("fuel", "home.start_fuel", "fuel", "c1", "/e/fuel#fuel-add")
+SERVICE = Row("service", "home.start_service", "wrench", "c4", "/e/service")
+CONNECT = Row("connect", "home.start_connect", "puzzle", "c5", "/plugins")
+PLUGIN_AI = Row("plugin-ai", "home.start_plugin_ai", "tools", "c6", help="plugin-ai")
+GUIDE = Row("guide", "home.start_guide", "book-open-page", "c7", help="user-guide")
+
+
+def _has(conn: sqlite3.Connection, table: str, vehicle_id: int) -> bool:
+    return conn.execute(f"SELECT 1 FROM {table} WHERE vehicle_id = ? LIMIT 1", (vehicle_id,)).fetchone() is not None
+
+
+def connected(conn: sqlite3.Connection, vehicle_id: int) -> bool:
+    """A plugin is installed for the car, or it already gets live values / has a token of the Plugin API."""
+    return connectors.has_live_source(conn, vehicle_id) or (
+        conn.execute("SELECT 1 FROM vehicle_addons WHERE vehicle_id = ? AND kind = 'plugin' LIMIT 1", (vehicle_id,)).fetchone() is not None
+    )
+
+
+def passport_filled(conn: sqlite3.Connection, vehicle_id: int) -> bool:
+    car = conn.execute(f"SELECT {', '.join(PASSPORT_FIELDS)} FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+    return car is not None and any((car[f] or "").strip() for f in PASSPORT_FIELDS)
+
+
+def open_steps(conn: sqlite3.Connection, vehicle_id: int, pages_on: set[str], scan_on: bool) -> list[Row]:
+    """The steps of this car that are still open, in the order a person goes through them. ``pages_on`` are the keys of the pages the car has switched on
+    (a fill-up or a service entry is only asked for where the page is there); ``scan_on``: the scan of the registration certificate is installed."""
+    todo: list[Row] = []
+    if summary.current_odometer(conn, vehicle_id) is None:
+        todo.append(ODOMETER)
+    if not passport_filled(conn, vehicle_id):
+        todo.append(PASSPORT_SCAN if scan_on else PASSPORT)
+    fuel, service = _has(conn, "fuel", vehicle_id), _has(conn, "service", vehicle_id)
+    if "fuel" in pages_on and not fuel:
+        todo.append(FUEL)
+    if "service" in pages_on and not service:
+        todo.append(SERVICE)
+    if not (fuel or service or connected(conn, vehicle_id)):
+        todo.append(CONNECT)
+    return todo
+
+
+def rows(conn: sqlite3.Connection, vehicle_id: int, pages_on: set[str], scan_on: bool) -> list[Row]:
+    """What the list shows: the open steps and, under them, the two ways to learn more - or nothing at all when every step is done."""
+    todo = open_steps(conn, vehicle_id, pages_on, scan_on)
+    return [*todo, PLUGIN_AI, GUIDE] if todo else []

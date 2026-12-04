@@ -22,15 +22,15 @@
 {% for it in shown %}
 <div class="wd-slot {{ it.w.size }}{{ ' locked' if it.w.fixed else '' }}{{ '' if it.w.on else ' off' }}{{ ' idle' if it.idle else '' }}{{ ' fill' if it.w.key in fills else '' }}" data-k="{{ it.w.key }}"{% if it.w.options %} data-opts="{{ it.w.options_json|forceescape }}" data-title="{{ _(it.w.title) }}"{% for key, value in it.w.opts.items() %} data-opt-{{ key }}="{{ value }}"{% endfor %}{% endif %}>{{ it.out }}</div>
 {% endfor %}
-{% if not vis %}
+{% if start_rows %}
 <section class="wd-start">
   <div class="vd-group-h">{{ _('home.start_title') }}</div>
   <div class="notice info">{{ icon('info') }}<span>{{ _('home.start_text') }}</span></div>{# the explanation above a list of rows is the info tile, standing on the grid of those rows (docs/design.md, "Explanation above a list") #}
-  <div class="mgroup">
-    <a class="mi" href="{{ base }}/v/{{ v.slug }}#odometer"><span class="mi-ic c3">{{ icon('counter', 19) }}</span><span class="mi-t">{{ _('home.start_odometer') }}</span>{{ icon('chevron', 20) }}</a>
-    {% if 'fuel' in fn_on %}<a class="mi" href="{{ base }}/v/{{ v.slug }}/e/fuel#fuel-add"><span class="mi-ic c1">{{ icon('fuel', 19) }}</span><span class="mi-t">{{ _('home.start_fuel') }}</span>{{ icon('chevron', 20) }}</a>{% endif %}
-    {% if 'service' in fn_on %}<a class="mi" href="{{ base }}/v/{{ v.slug }}/e/service"><span class="mi-ic c4">{{ icon('wrench', 19) }}</span><span class="mi-t">{{ _('home.start_service') }}</span>{{ icon('chevron', 20) }}</a>{% endif %}
-    <a class="mi" href="{{ base }}/v/{{ v.slug }}/plugins"><span class="mi-ic c5">{{ icon('puzzle', 19) }}</span><span class="mi-t">{{ _('home.start_connect') }}</span>{{ icon('chevron', 20) }}</a>
+  <div class="mgroup">{# the steps that are still open (startlist.py): a row leaves when its step is done; the last two open the manual in a new window #}
+    {% for r in start_rows %}
+    {% if r.help %}<a class="mi" href="{{ help_url(r.help) }}" target="_blank" rel="noopener noreferrer"><span class="mi-ic {{ r.chip }}">{{ icon(r.icon, 19) }}</span><span class="mi-t">{{ _(r.label) }}</span>{{ icon('open-in-new', 20) }}</a>
+    {% else %}<a class="mi" href="{{ base }}/v/{{ v.slug }}{{ r.path }}"><span class="mi-ic {{ r.chip }}">{{ icon(r.icon, 19) }}</span><span class="mi-t">{{ _(r.label) }}</span>{{ icon('chevron', 20) }}</a>{% endif %}
+    {% endfor %}
   </div>
 </section>
 {% endif %}

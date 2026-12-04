@@ -90,6 +90,48 @@ def test_the_first_steps_of_a_car_without_data_stand_on_the_grid_of_their_rows(w
         assert not slips, (lang, width, slips)  # the design rules of every page
 
 
+UNDER_TILE = """JSON.stringify((function () {
+  var start = document.querySelector('.wd-start');
+  if (!start) { return {start: false}; }
+  var shown = Array.prototype.filter.call(document.querySelectorAll('.wd-slot'), function (el) { return el.getClientRects().length > 0; }), tile = shown[shown.length - 1],
+      label = start.querySelector(':scope > .vd-group-h'),
+      d = document.createElement('div');
+  d.style.cssText = 'position:absolute;visibility:hidden;margin-top:var(--sp-label-top)';
+  document.body.appendChild(d);
+  var want = parseFloat(getComputedStyle(d).marginTop);
+  d.remove();
+  if (!tile || !label) { return {start: true, tiles: shown.length}; }
+  return {start: true, tiles: shown.length, gap: Math.round((label.getBoundingClientRect().top - tile.getBoundingClientRect().bottom) * 10) / 10, want: want,
+          wide: Math.abs(start.getBoundingClientRect().width - document.getElementById('wgrid').getBoundingClientRect().width) <= 1};
+})())"""
+
+
+@pytest.mark.parametrize("width", [390, 1200])
+def test_the_list_that_stays_under_the_tiles_keeps_the_distance_of_a_section_label(width):
+    """A step is still open (the passport) while Home already has a tile: the list stands under it, its label the same 28 px under the window above it as every other
+    section label - the 12 px row gap of the tile grid is part of that distance, not on top of it - and it is as wide as the grid."""
+    import check_ui
+    import pagecheck
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+    from carassistant.icons import ICONS
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    rules = check_ui.MEASURE.replace("__INFO_PATH__", ICONS["info"])
+    with running_app(None) as (base, _slug, _pk), Browser() as b:
+        page = pagecheck.add_bare_car(base)
+        fill_up = {"date": "2026-12-01", "amount": "40", "price_total": "60", "odometer_km": "42000"}
+        urllib.request.urlopen(urllib.request.Request(f"{base}{page}/e/fuel", data=urllib.parse.urlencode(fill_up).encode()))
+        b.open(f"{base}{page}", width, 900, 1, settle=0.8)
+        b.run(pagecheck.FONTS_READY)
+        got = json.loads(b.run(UNDER_TILE))
+        assert got.get("start") and got.get("tiles", 0) >= 1 and "gap" in got, got  # a tile and the list under it
+        assert abs(got["gap"] - got["want"]) <= 1 and got["wide"], ("the label of the list is not --sp-label-top under the tile", got)
+        assert not json.loads(b.run(rules))  # the design rules of every page
+
+
 def test_the_design_crawl_catches_a_bare_line_of_text_over_a_list_of_rows():
     import check_ui
     import pagecheck

@@ -463,6 +463,8 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
 /* live editing of the widgets on Home */
 .wgrid:not(.editing) .wd-slot.off { display: none; }
 .wgrid:not(.editing) .wd-start { grid-column: 1 / -1; display: grid; }  /* the first steps of a car without data: its label, the info tile and the list stand the distances of the design (--sp-label-*, --sp-block) - none of its own */
+.wgrid:not(.editing) .wd-slot:not(.off):not(.idle) ~ .wd-start { margin-top: -12px; }  /* the list stays under the tiles while a step is open: the row gap of the grid (12 px) is part of the 28 px its label stands under the window above it (--sp-label-top), not on top of it */
+.wgrid.editing .wd-start { display: none; }  /* it is no widget: while the widgets are arranged it is not in the way */
 .wd-addtile, .wd-ctl, .wd-rs { display: none; }
 .wgrid.editing .wd-ctl { display: flex; position: absolute; top: 8px; right: 8px; gap: 6px; z-index: 3; }
 .wgrid.editing .wd-rs { display: block; position: absolute; right: -4px; top: 50%; width: 8px; height: 48px; margin-top: -24px; border-radius: var(--r-s); background: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .25); cursor: ew-resize; touch-action: none; z-index: 3; }

@@ -65,6 +65,8 @@ def test_every_topic_the_templates_ask_for_exists_and_every_topic_is_used():
             used.update(topic)
         for block in re.findall(r"help_of = \{([^}]*)\}", path.read_text(encoding="utf-8")):  # (entity.html: a page of each kind of entry)
             used.update(re.findall(r": '([a-z0-9-]+)'", block))
+    startlist = (ROOT / "carassistant" / "app" / "carassistant" / "startlist.py").read_text(encoding="utf-8")
+    used.update(re.findall(r'help="([a-z0-9-]+)"', startlist))  # (the last rows of the Get started list on Home open the manual too)
     assert used <= set(helplinks.TOPICS), used - set(helplinks.TOPICS)
     assert set(helplinks.TOPICS) <= used, f"topics no heading asks for: {set(helplinks.TOPICS) - used}"
 

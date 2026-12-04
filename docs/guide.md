@@ -53,7 +53,7 @@ A short introduction of **five steps** shows you around.
     - Extras are downloaded separately. What you switch on is fetched fresh from the public source on the internet when you continue. Without a connection, the copy that came with the app is used, so the introduction never stops. Nothing is loaded before.
 5. **Who may open Car Assistant?** - only inside Home Assistant, or also from outside with a login.
 
-At the end, a **finish** page suggests the first steps: enter the odometer reading, add a fill-up, note your last service, connect the car.
+At the end, a **finish** page suggests the first steps: enter the odometer reading, add a fill-up, note your last service, connect the car. The same steps wait on the dashboard in the list *Get started*.
 
 You can change everything later. A function you switch off is only hidden - your entries stay.
 
@@ -78,6 +78,16 @@ The dashboard is the start page of your car. It shows your widgets.
 
 - *Car data live* shows one slim line per value.
 - *Position* shows the place, whether the car stands or drives here, the map and three navigation links.
+
+**The list *Get started*** is on the dashboard of a car that still has something to do. It shows what is open - and a line leaves as soon as you have done it:
+
+- *Enter the odometer reading* leaves when any reading is known.
+- *Scan or enter the vehicle passport data* leaves when the VIN, the first registration or the HSN / TSN is in the vehicle passport. Where the scan is not installed on your server, the line says *Enter* only.
+- *Add your first fill-up* (a car that is charged: *Add your first charging session*) and *Add a service entry* are there only while that page is on. Each leaves with its first entry.
+- *Connect the car - install a plugin* leaves when a plugin is installed or live values arrive - and when you keep the log by hand (a fill-up or a service entry is in).
+- *Write your own plugin - an AI assistant can help* opens the page for plugin authors in a new window. *Read the user guide* opens this guide. Both stand under the open lines and go with them.
+
+When every line is done, the whole list is gone. There is nothing to switch off.
 
 **A car with two energies:** the first energy is the big figure, with its range. The second energy is a bar under it: the battery of a plug-in hybrid (with *the range on the battery alone*, when the car reports it), or the petrol tank of a range extender - whose battery is the big figure.
 

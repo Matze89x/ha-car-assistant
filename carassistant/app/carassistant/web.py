@@ -62,6 +62,7 @@ from . import (
     regional,
     slugs,
     sources,
+    startlist,
     stations,
     status,
     statustile,
@@ -1168,6 +1169,9 @@ def vehicle_overview(request: Request, vid: int):
             wallbox=wallbox_card,
             hero_range=hero,
             odo_scan_on=receipt_available(),
+            start_rows=startlist.rows(
+                conn, vid, {m.key for m in modules.vehicle_tabs(conn, vid)}, receipt_available()
+            ),  # the Get started list: the steps that are still open (nothing when all are done)
             odo_from_car=summary.odometer_from_car(conn, vid),
             odo_in_widget=summary.current_odometer(conn, vid) is not None
             and any(w.key == "odometer" and w.on and w.design == "plate" for w in layout),  # the plate lives in its tile, not under the car

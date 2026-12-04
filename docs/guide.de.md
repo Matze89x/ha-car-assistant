@@ -53,7 +53,7 @@ Eine kurze Einführung in **fünf Schritten** zeigt dir, wie alles zusammenhäng
     - Extras werden extra heruntergeladen. Was du einschaltest, wird beim Weiterklicken frisch aus der öffentlichen Quelle im Internet geladen. Ohne Verbindung gilt die Kopie, die mit der App kam – so bleibt die Einführung nie stehen. Vorher wird nichts geladen.
 5. **Wer darf Car Assistant öffnen?** – nur innerhalb von Home Assistant oder auch von außen mit Login.
 
-Zum Schluss schlägt ein **Abschluss** die ersten Schritte vor: Kilometerstand eintragen, eine Tankung eintragen, den letzten Service notieren, das Auto verbinden.
+Zum Schluss schlägt ein **Abschluss** die ersten Schritte vor: Kilometerstand eintragen, eine Tankung eintragen, den letzten Service notieren, das Auto verbinden. Dieselben Schritte warten auf dem Dashboard in der Liste *Los geht's*.
 
 Alles lässt sich später ändern. Eine ausgeschaltete Funktion wird nur ausgeblendet – deine Einträge bleiben erhalten.
 
@@ -78,6 +78,16 @@ Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 
 - *Fahrzeugdaten live* zeigt eine schlanke Zeile je Wert.
 - *Standort* zeigt den Ort, ob das Auto hier steht oder fährt, die Karte und drei Navigations-Links.
+
+**Die Liste *Los geht's*** steht auf dem Dashboard eines Autos, bei dem noch etwas zu tun ist. Sie zeigt, was offen ist – und eine Zeile verschwindet, sobald du sie erledigt hast:
+
+- *Kilometerstand eintragen* verschwindet, sobald ein Stand bekannt ist.
+- *Fahrzeugpass-Daten scannen oder eintragen* verschwindet, sobald die Fahrgestellnummer, die Erstzulassung oder HSN / TSN im Fahrzeugpass stehen. Wo das Scannen auf deinem Server nicht installiert ist, heißt die Zeile nur *eintragen*.
+- *Erste Tankung eintragen* (bei einem Auto, das geladen wird: *Erste Ladung eintragen*) und *Service-Eintrag anlegen* gibt es nur, solange die Seite eingeschaltet ist. Jede verschwindet mit dem ersten Eintrag.
+- *Auto verbinden – Plugin installieren* verschwindet, sobald ein Plugin installiert ist oder Live-Werte ankommen – und wenn du das Fahrtenbuch von Hand führst (eine Tankung oder ein Service-Eintrag ist da).
+- *Eigenes Plugin entwickeln – auch mit KI-Hilfe* öffnet die Seite für Plugin-Autoren in einem neuen Fenster. *Benutzerhandbuch lesen* öffnet dieses Handbuch. Beide stehen unter den offenen Zeilen und gehen mit ihnen.
+
+Ist jede Zeile erledigt, ist die ganze Liste weg. Es gibt nichts auszuschalten.
 
 **Ein Auto mit zwei Energien:** Die erste Energie ist die große Zahl, mit ihrer Reichweite. Die zweite Energie steht als Balken darunter: der Akku eines Plug-in-Hybrids (mit *der Reichweite allein mit dem Akku*, wenn das Auto sie meldet) oder der Benzintank eines Range Extenders – dessen Akku ist die große Zahl.
 

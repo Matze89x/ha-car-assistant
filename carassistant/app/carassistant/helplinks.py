@@ -93,6 +93,9 @@ TOPICS: dict[str, tuple[str, dict[str, str] | None]] = {
     "integrations": ("integrations", None),
     "plugins": ("plugins", None),
     "sources": ("sources", None),
+    # the last two rows of the Get started list on Home (startlist.py): the user guide and the page for plugin authors with an AI assistant
+    "user-guide": ("guide", None),
+    "plugin-ai": ("plugin-ai", None),
 }
 
 
