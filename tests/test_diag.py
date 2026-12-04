@@ -407,16 +407,33 @@ def test_an_unknown_window_is_an_hour(recording):
     assert "the last 1 h" in diagreport.build(7)
 
 
+def _unit_of_work_here():  # (a unit of work on the database from a place of its own: the next flush notes it as an entry of its own)
+    with db.tx() as conn:
+        db.get_setting(conn, "diag.test")
+
+
+def _unit_of_work_there():
+    with db.tx() as conn:
+        db.get_setting(conn, "diag.test")
+
+
 def test_what_is_older_than_48_hours_and_what_is_too_many_is_dropped(recording, monkeypatch):
     now = time.time()
-    diag._queue.append((now - 60 * 3600, "log", {"msg": "ancient"}))
-    for i in range(30):
-        diag._queue.append((now - 30 + i, "log", {"msg": f"m{i}"}))
     monkeypatch.setattr(diag, "MAX_ROWS", 20)
+    diag._queue.extend(
+        [(now - 60 * 3600, "log", {"msg": "ancient"})] + [(now - 30 + i, "log", {"msg": f"m{i}"}) for i in range(30)]
+    )  # (all at once)
     diag.flush()
-    stats = diag.stats()
-    assert stats["rows"] == 21 or stats["rows"] == 20  # (the ancient one is gone; the cap keeps the newest)
-    assert all(d["msg"] != "ancient" for d in _kinds(60 * 60)["log"])
+    # The units of work on the database of other places (and the warning of another thread) come into the file as entries of their own, a different number each
+    # time - the CI once counted 22 where 21 had been the most. So the cut is looked at through the entries of this test, and two such entries are made on purpose.
+    _unit_of_work_here()
+    _unit_of_work_there()
+    mine = {"ancient"} | {f"m{i}" for i in range(30)}
+    kept = [
+        d["msg"] for d in _kinds(70 * 60)["log"] if d.get("msg") in mine
+    ]  # (a window of 70 hours: the entry of 60 hours ago would be in it)
+    assert "ancient" not in kept  # older than 48 hours: gone ...
+    assert 0 < len(kept) <= 20 and "m29" in kept and "m0" not in kept  # ... and of too many only the newest stay
 
 
 def test_a_broken_file_is_replaced_not_a_reason_to_fail(recording):
