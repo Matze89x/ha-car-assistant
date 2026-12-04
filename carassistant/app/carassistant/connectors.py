@@ -579,9 +579,10 @@ def _iso(ts: object) -> str:
     return (when if when.tzinfo else when.replace(tzinfo=UTC)).astimezone(UTC).isoformat(timespec="seconds")
 
 
-def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> int:
+def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str | None = None) -> int:
     """Store positions of a drive: ``{"points": [{"ts", "lat", "lon", "speed_kmh"}]}`` (``ts`` optional = now). The newest point also
-    becomes the car's current position and speed."""
+    becomes the car's current position and speed. ``src``: who delivers them (``deliverer`` - plugin and version); every point keeps it, and a trip
+    made from the points says it."""
     points = data.get("points") if isinstance(data, dict) else None
     if not isinstance(points, list) or not 0 < len(points) <= MAX_TRACK_POINTS:
         raise ApiError("invalid_value", f"'points' must be a list of 1 to {MAX_TRACK_POINTS} items.", 422)
@@ -597,7 +598,10 @@ def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> int:
         except ValueError as exc:
             raise ApiError("invalid_value", "'ts' must be an ISO time like 2026-11-15T08:30:00Z.", 422) from exc
         rows.append((vehicle_id, ts, round(lat, 6), round(lon, 6), speed))
-    conn.executemany("INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, speed_kmh) VALUES(?,?,?,?,?)", rows)
+    conn.executemany(
+        "INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, speed_kmh, src) VALUES(?,?,?,?,?,?)",
+        [(*row, src[:SRC_MAX] if src else None) for row in rows],
+    )
     conn.execute(
         "DELETE FROM vehicle_track WHERE vehicle_id = ? AND id NOT IN (SELECT id FROM vehicle_track WHERE vehicle_id = ? ORDER BY id DESC LIMIT ?)",
         (vehicle_id, vehicle_id, MAX_TRACK_KEEP),
@@ -843,6 +847,52 @@ def _cutoff(conn: sqlite3.Connection) -> str:
 def addon_for_token(conn: sqlite3.Connection, token_id: int | None) -> str | None:
     row = conn.execute("SELECT addon_id FROM vehicle_addons WHERE token_id = ?", (token_id,)).fetchone() if token_id else None
     return row["addon_id"] if row else None
+
+
+PLUGIN_VERSION = re.compile(
+    r"[0-9A-Za-z][0-9A-Za-z._+~-]{0,39}"
+)  # what a plugin may call its own version: "8.1", "v8.1", "8.1-beta2", "2026.12+b5"
+SRC_MAX = 80  # characters of "<plugin> <version>"
+
+
+def reported_version(value: object) -> str | None:
+    """The version a plugin says it RUNS (the header ``X-Plugin-Version``), or None when it said nothing usable. Never an error: a wrong header must not cost a drive."""
+    text = value.strip() if isinstance(value, str) else ""
+    return text if PLUGIN_VERSION.fullmatch(text) else None
+
+
+def source_text(name: object, version: object) -> str | None:
+    """``"<name> <version>"`` as the trips show it, or just the name; None when there is no name."""
+    name = " ".join(str(name or "").split())
+    version = " ".join(str(version or "").split())
+    if not name:
+        return None
+    return f"{name} {version}"[:SRC_MAX].rstrip() if version else name[:SRC_MAX]
+
+
+def deliverer_of_manifest(manifest: dict | str | None, reported: str | None = None) -> str | None:
+    """Who a package is, for the points it delivers: its name and the version that is installed (what an *Update* changes) - or the version the
+    plugin itself says it runs, when it says one (a program on the car is updated apart from its package). The manifest as it is stored (a text) or read."""
+    if isinstance(manifest, str):
+        try:
+            manifest = json.loads(manifest)
+        except ValueError:
+            manifest = None
+    if not isinstance(manifest, dict):
+        return None
+    return source_text(manifest.get("name") or manifest.get("id"), reported or manifest.get("version"))
+
+
+def deliverer(conn: sqlite3.Connection, token_id: int | None, reported: object = None) -> str | None:
+    """Who is behind a token (see ``deliverer_of_manifest``); a token that belongs to no package is known by its own name."""
+    if not token_id:
+        return None
+    version = reported_version(reported)
+    row = conn.execute("SELECT manifest FROM vehicle_addons WHERE token_id = ?", (token_id,)).fetchone()
+    if row is not None:
+        return deliverer_of_manifest(row["manifest"], version)
+    token = conn.execute("SELECT name FROM api_tokens WHERE id = ?", (token_id,)).fetchone()
+    return source_text(token["name"], version) if token else None
 
 
 def write_logs(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, rows: list[tuple], own: bool = False) -> None:

@@ -128,6 +128,9 @@ MIGRATIONS: list[str] = [
     ),  # the electric consumption of a drive (kWh/100 km) next to the fuel's, from the trip computer of a plug-in hybrid
     (SCHEMA_DIR / "migrations_78.sql").read_text(encoding="utf-8"),  # the files of a car: folders and files (the explorer)
     (SCHEMA_DIR / "migrations_79.sql").read_text(encoding="utf-8"),  # the file of a paper is an entry of the explorer (documents.file_id)
+    (SCHEMA_DIR / "migrations_80.sql").read_text(
+        encoding="utf-8"
+    ),  # which plugin (and version) delivered the points of a drive: vehicle_track.src, trips.via
 ]
 
 

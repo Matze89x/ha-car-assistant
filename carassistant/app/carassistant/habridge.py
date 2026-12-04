@@ -942,7 +942,7 @@ def _record_track(
     if not points:
         return 0
     try:
-        connectors.ingest_track(conn, addon["vehicle_id"], {"points": points})
+        connectors.ingest_track(conn, addon["vehicle_id"], {"points": points}, connectors.deliverer_of_manifest(addon.get("manifest")))
     except connectors.ApiError as exc:
         log.debug("track of %s for vehicle %s refused: %s", addon["addon_id"], addon["vehicle_id"], exc.code)
         return 0
@@ -1054,7 +1054,9 @@ def _catch_up(addon: dict, st: dict, bound: dict, readings: dict[str, Reading], 
         new = [p for p in points if connectors._iso(p["ts"]) not in have]  # (the form the points are stored in)
         for i in range(0, len(new), connectors.MAX_TRACK_POINTS):
             try:
-                connectors.ingest_track(conn, vid, {"points": new[i : i + connectors.MAX_TRACK_POINTS]})
+                connectors.ingest_track(
+                    conn, vid, {"points": new[i : i + connectors.MAX_TRACK_POINTS]}, connectors.deliverer_of_manifest(addon.get("manifest"))
+                )
             except connectors.ApiError as exc:
                 log.debug("catching up %s: %s", addon["addon_id"], exc.code)
                 break

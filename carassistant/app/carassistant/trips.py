@@ -248,6 +248,17 @@ def _trim_leading_stop(conn: sqlite3.Connection, vehicle_id: int, run: list[tupl
         del run[:k]
 
 
+def _delivered_by(conn: sqlite3.Connection, vehicle_id: int, first_ts: str, last_ts: str) -> str | None:
+    """Who delivered the points of a drive (``vehicle_track.src``: plugin and version), in the order they came: one text, or ``A 8.0 → A 8.1`` when a plugin
+    was updated while the car drove (never more than three, so it stays a line). None when the points do not say - the trip then shows no name, as before."""
+    rows = conn.execute(
+        "SELECT src, MIN(ts) AS first FROM vehicle_track WHERE vehicle_id = ? AND trip_id IS NULL AND ts BETWEEN ? AND ? AND src IS NOT NULL "
+        "GROUP BY src ORDER BY first LIMIT 3",
+        (vehicle_id, first_ts, last_ts),
+    ).fetchall()
+    return " → ".join(r["src"] for r in rows) or None
+
+
 def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> int:
     """Turn the positions a plugin delivered (``vehicle_track``) into trips of the log book. A drive is a run of points with no gap
     over ten minutes; it becomes a trip once nothing new has come for that long (or the ignition went off). Two positions are enough for a leg, but
@@ -315,8 +326,8 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
             before_leg = rows_of
             first, last = datetime.fromisoformat(leg_points[0][2]).astimezone(), datetime.fromisoformat(leg_points[-1][2]).astimezone()
             trip_id = conn.execute(
-                """INSERT INTO trips(vehicle_id, date, start_time, end_time, start_place, end_place, category, source, distance_km)
-                   VALUES(?,?,?,?,?,?, 'private', 'track', ?)""",
+                """INSERT INTO trips(vehicle_id, date, start_time, end_time, start_place, end_place, category, source, distance_km, via)
+                   VALUES(?,?,?,?,?,?, 'private', 'track', ?, ?)""",
                 (
                     vehicle_id,
                     first.date().isoformat(),
@@ -325,6 +336,7 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
                     _place(leg_points[0][0], leg_points[0][1]),
                     _place(leg_points[-1][0], leg_points[-1][1]),
                     distance,
+                    _delivered_by(conn, vehicle_id, rows_of[0][1], rows_of[-1][1]),
                 ),
             ).lastrowid
             step = max(1, len(leg_points) // 2000)

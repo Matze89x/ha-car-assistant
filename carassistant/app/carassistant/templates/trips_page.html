@@ -82,7 +82,7 @@
     <article class="rec trip-card">
       <details class="trip" {{ 'open' if (edit_id == r['id'] or open_id == r['id']) }}>
         <summary class="trip-sum">
-          <span class="trip-when">{{ fdate(r['date']) }}{% if r['start_time'] %} · {{ ftime(r['start_time']) }}{% if r['end_time'] %}–{{ ftime(r['end_time']) }}{% endif %}{% endif %}{% if r['id'] in has_points %} {{ icon('map-marker-radius', 13) }}{% endif %}{% if r['source'] == 'track' %} <span class="trip-src" title="{{ _('trips.src_track') }}">{{ icon('plug', 13) }}</span>{% endif %}</span>
+          <span class="trip-when">{{ fdate(r['date']) }}{% if r['start_time'] %} · {{ ftime(r['start_time']) }}{% if r['end_time'] %}–{{ ftime(r['end_time']) }}{% endif %}{% endif %}{% if r['id'] in has_points %} {{ icon('map-marker-radius', 13) }}{% endif %}{% if r['source'] == 'track' %} <span class="trip-src" title="{{ _('trips.src_track_via', plugin=r['via']) if r['via'] else _('trips.src_track') }}">{{ icon('plug', 13) }}</span>{% endif %}</span>
           <b class="trip-title">{{ r['start_place'] or '–' }} <span class="rec-arrow">→</span> {{ r['end_place'] or '–' }}</b>
           <span class="trip-km">{% if dist is not none %}{{ fnum(units.d(dist), 1) }}<small>{{ units.dist_unit }}</small>{% else %}–{% endif %}</span>
           <span class="trip-chev">{{ icon('chevron-down', 18) }}</span>
@@ -94,7 +94,7 @@
             {% if mins and dist %}<div><dt>{{ _('tp.avg') }}</dt><dd>{{ fnum(units.d(dist) / (mins|int / 60), 0) }} {{ units.speed_unit }}</dd></div>{% endif %}
             {% if r['start_km'] is not none and r['end_km'] is not none %}<div><dt>{{ _('f.odometer') }}</dt><dd>{{ fnum(units.d(r['start_km']), 0) }} → {{ fnum(units.d(r['end_km']), 0) }}</dd></div>{% endif %}
             {% if r['purpose'] %}<div><dt>{{ _('f.purpose') }}</dt><dd>{{ r['purpose'] }}</dd></div>{% endif %}
-            <div><dt>{{ _('trips.src') }}</dt><dd>{{ {'track': _('trips.src_track'), 'gpx': _('trips.src_gpx'), 'csv': _('trips.src_csv')}.get(r['source'], _('trips.src_manual')) }}</dd></div>
+            <div><dt>{{ _('trips.src') }}</dt><dd>{{ (_('trips.src_track_via', plugin=r['via']) if r['via'] else _('trips.src_track')) if r['source'] == 'track' else {'gpx': _('trips.src_gpx'), 'csv': _('trips.src_csv')}.get(r['source'], _('trips.src_manual')) }}</dd></div>
           </dl>
           {% if r['id'] in has_points %}
           <div class="tp-card" hidden data-track="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.json" data-has="1" data-tiles="{{ base }}/tiles" data-maps="{{ 1 if map_tiles else 0 }}" data-unit="{{ units.speed_unit }}" data-factor="{{ 0.621371 if units.imperial else 1 }}" data-km="{{ dist if dist is not none else '' }}" data-note="{{ _('tp.points') }}" data-hard="{{ _('tp.hard') }}" data-peak="{{ _('tp.peak') }}" data-inmotion="{{ _('tp.in_motion') }}" data-legend="{{ _('tp.legend') }}" data-start-word="{{ _('tp.start') }}" data-end-word="{{ _('tp.end') }}">

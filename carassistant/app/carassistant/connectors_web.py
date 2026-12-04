@@ -132,6 +132,7 @@ def api_root(request: Request):
             "connection",
             "warning-details",
             "two-energies",
+            "plugin-version",
         ],  # what a plugin can check before it uses it
     }
 
@@ -347,7 +348,10 @@ async def api_track(request: Request, vehicle_id: int):
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
         try:
-            stored = connectors.ingest_track(conn, vehicle_id, data)
+            who = connectors.deliverer(
+                conn, request.state.api_token["id"], request.headers.get("x-plugin-version")
+            )  # the plugin and its version: the trips say it
+            stored = connectors.ingest_track(conn, vehicle_id, data, who)
         except connectors.ApiError as exc:
             return _err(exc.code, exc.message, exc.status)
         control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
