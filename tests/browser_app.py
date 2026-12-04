@@ -57,9 +57,11 @@ def running_app(
     guide: bool | str = False,
     quiet: bool = False,
     phev: bool = False,
+    prepare: str | None = None,
 ):
     """Yields ``(base, slug, pk)``: the address of the app, the slug of the first demo car and the id of the installed package (or None).
-    ``phev``: a third demo car, a plug-in hybrid (``demo-hybrid``: petrol AND electricity). ``quiet``: the first demo car has no message and nothing due. ``guide``: ``True``: the demo cars without an account, the first-start guide still going on; ``"empty"``: a really fresh installation - no car, no account (the guide's own page for the first car). ``extra_env``: more variables for the app (for example the address and token of a made-up Home Assistant). ``offer``: the source offers a newer
+    ``phev``: a third demo car, a plug-in hybrid (``demo-hybrid``: petrol AND electricity). ``quiet``: the first demo car has no message and nothing due. ``guide``: ``True``: the demo cars without an account, the first-start guide still going on; ``"empty"``: a really fresh installation - no car, no account (the guide's own page for the first car). ``extra_env``: more variables for the app (for example the address and token of a made-up Home Assistant). ``prepare``: a Python snippet run after the package is installed and before the app starts - it gets the slug of the car and the id of the package
+    (``sys.argv[1]``, ``sys.argv[2]``) and may set the package up further (a token, stored values, the approval). ``offer``: the source offers a newer
     version of a package - ``{"kind", "id", "name", "version", "files": {path of the source: text}}`` (the files are kept as if read a minute ago)."""
     import make_screenshots as ms
 
@@ -92,6 +94,10 @@ def running_app(
                 text=True,
             )
             pk = int(done.stdout.strip().splitlines()[-1])
+            if prepare:
+                subprocess.run(
+                    [sys.executable, "-c", prepare, ms.DIESEL, str(pk)], check=True, env=env, capture_output=True, timeout=60, cwd=ROOT
+                )
         port = ms.free_port()
         server = subprocess.Popen(
             [sys.executable, "-m", "carassistant"],

@@ -1389,6 +1389,13 @@ dialog.addon-dlg .form-bar { justify-content: flex-end; }  /* the buttons of a p
 .addon-token { padding-top: 14px; border-top: 1px solid var(--glass-b); }
 .addon-token h3 { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 4px; font-size: 15px; }
 .addon-token .hint { margin: 0 0 10px; }
+/* the token window: the token (a field with Copy) and the new one side by side; one under the other on a phone, the button at the right */
+.tok-cols { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 16px; }
+.tok-col { min-width: 0; margin: 0; }
+.tok-col:only-child { grid-column: 1 / -1; }
+.tok-new { justify-self: end; }
+.tok-fp { margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+@media (max-width: 560px) { .tok-cols { grid-template-columns: minmax(0, 1fr); } }
 
 /* System settings: tight groups, tools and how-to folded away */
 
@@ -1624,18 +1631,36 @@ label.button.pk-btn { position: relative; }
 .nm-panel:has(.sw-row input[value="low_energy"]:not(:checked)) .nm-thr:not(.nm-thr-plan, .nm-thr-second) { display: none; }
 .nm-panel:has(.sw-row input[value="low_energy2"]:not(:checked)) .nm-thr-second { display: none; }  /* the level of the message about the second energy: shown while ITS switch is on */
 .nm-panel:has(.sw-row input[value="plan"]:not(:checked)) .nm-thr-plan { display: none; }  /* the range of the refuel plan: shown while its switch is on */
-.addon-value { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--glass-b); }
+/* status lines of a plugin (a `value` setting, the tab General): the name on the left, the value on the right; the help is folded behind the line (a tap opens it, the chevron says so).
+   A run of lines is ONE list (.av-list): one column with the lines between the rows on a phone, two columns from a tablet on - there the rows stand beside each other and are
+   spaced by a gap (a line under each would not run through the window). */
+.addon-value { padding: 10px 0; border-top: 1px solid var(--glass-b); }
 .addon-value:first-child { border-top: 0; padding-top: 0; }
+.addon-value .av-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; }
+.addon-value summary.av-row { align-items: center; flex-wrap: nowrap; list-style: none; cursor: pointer; }
+.addon-value summary.av-row::-webkit-details-marker { display: none; }
 .addon-value .av-l { color: var(--muted); }
 .addon-value .av-v { min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.addon-value summary.av-row > .av-l { flex: 1 1 auto; min-width: 0; }
+.addon-value summary.av-row > .ico { flex: 0 0 auto; color: var(--dim); transition: transform .18s ease; }
+.av-list:has(.av-fold) > .addon-value:not(.av-fold) > .av-row { padding-right: 30px; }  /* a line without help has no chevron: its value still stands where the others do (symbol 16 px + the gap) */
+.addon-value[open] summary.av-row > .ico { transform: rotate(180deg); }
+.addon-value .addon-help { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }  /* small and muted, no symbol: a row says what it is for in its small line (docs/design.md, 5) */
+.av-list { display: grid; }
+@media (min-width: 640px) {
+  .av-list { --bleed: 0px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 28px; align-items: start; }  /* (no line, so nothing has to reach the edges of the window: the rule that lets a row reach them reads --bleed) */
+  .av-list > .addon-value { padding-block: 0; border-top: 0; }
+}
 .av-dot { display: inline-block; width: 8px; height: 8px; margin: 0 8px 1px 0; border-radius: 50%; background: var(--dim); vertical-align: middle; }  /* a coloured dot in front of a value: the text says the same */
 .av-dot.ok { background: var(--ok); }
 .av-dot.warn { background: var(--soon); }
 .av-dot.bad { background: var(--overdue); }
-.addon-value .addon-help { flex-basis: 100%; margin: 0; }
 .fv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: .85rem; color: var(--muted); }
 .fv b { color: var(--text); font-weight: 600; }
 .ifc-row { padding: 12px 0; border-top: 1px solid var(--glass-b); display: grid; gap: 6px; }
+.ifc-row.cp { gap: 4px; }  /* the tab General: title with its marks, ONE line of facts, the button - three lines instead of six */
+.ifc-row.cp .pk-actions { margin: 6px 0 0; }
+.ifc-st { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; margin-left: auto; }  /* the marks of a file (update, up to date, settings changed) at the right end of its title */
 .ifc-row:first-of-type { border-top: 0; }
 .ifc-row:last-child { padding-bottom: 0; }  /* the last row of a card: the card's own padding is the space below it */
 .ifc-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

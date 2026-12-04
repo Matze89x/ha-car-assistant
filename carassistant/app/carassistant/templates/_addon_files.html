@@ -1,7 +1,17 @@
 {% from "_macros.html" import icon with context %}
-{# Files and bundles of a package: a button (while approved), name, size, short checksum, the note, and for a bundle what goes into it. #}
-{% macro file_rows(rows) %}
+{# Files and bundles of a package: a button (while approved), name, size, short checksum, the note, and for a bundle what goes into it.
+   ``compact`` (the tab General of a plugin's settings): the title with its marks on the right (update / up to date / settings changed since), ONE line of facts (name, size, the
+   versions, the last download), the note, and ONE button at the bottom right - what the approval page lists (checksum, entries) is not repeated there. #}
+{% macro file_rows(rows, compact=False) %}
 {% for f in rows %}
+{% if compact %}
+<div class="ifc-row cp">
+  <div class="ifc-head"><b>{{ f.label }}</b>{% if f.kind == 'bundle' %}<span class="badge">{{ _('fil.bundle') }}</span>{% endif %}{% if f.hidden %}<span class="badge">{{ _('fil.hidden') }}</span>{% endif %}<span class="ifc-st">{% if f.state == 'update' %}<span class="badge soon">{{ _('addon.fv_update') }}</span>{% elif f.state == 'current' %}<span class="badge ok">{{ _('addon.fv_current') }}</span>{% elif f.state == 'newer' %}<span class="badge">{{ _('addon.fv_newer') }}</span>{% endif %}{% if f.stale %}<span class="badge soon">{{ _('addon.fv_stale') }}</span>{% endif %}</span></div>
+  <div class="fv"><span><code class="ifc-path"{% if f.sha256 %} title="sha256 {{ f.sha256 }}"{% endif %}>{{ f.name }}</code>{% if f.size %} · {{ f.size|filesizeformat }}{% elif not f.sha256 %} · {{ _('fil.on_demand') }}{% endif %}</span>{% if f.version %}<span>{{ _('addon.fv_ready') }} <b>{{ f.version }}</b></span>{% endif %}{% if f.have %}<span>{{ _('addon.fv_car') }} <b>{{ f.have }}</b></span>{% endif %}{% if f.last_at %}<span>{{ _('addon.fv_last') }} <b>{{ f.last_version or '–' }}</b> · {{ f.last_at }}</span>{% endif %}</div>
+  {% if f.note %}<small class="muted">{{ f.note }}</small>{% endif %}
+  {% if f.href %}<div class="actions pk-actions"><a class="button pk-btn" href="{{ base }}{{ f.href }}" download title="{{ f.name }}">{{ icon('download', 18) }}<span>{{ _('addon.dl_again' if f.last_at else 'addon.dl_get') }}</span></a></div>{% endif %}
+</div>
+{% else %}
 <div class="ifc-row">
   <div class="ifc-head"><b>{{ f.label }}</b>{% if f.kind == 'bundle' %}<span class="badge">{{ _('fil.bundle') }}</span>{% endif %}{% if f.hidden %}<span class="badge">{{ _('fil.hidden') }}</span>{% endif %}</div>
   <div class="actions pk-actions">{% if f.href %}<a class="button pk-btn" href="{{ base }}{{ f.href }}" download>{{ icon('download', 18) }}<span>{{ f.name }}</span></a>{% else %}<code class="ifc-path">{{ f.name }}</code>{% endif %}</div>
@@ -11,5 +21,6 @@
   {% if f.note %}<small class="muted">{{ f.note }}</small>{% endif %}
   {% if f.entries %}<div class="ifc-fields">{% for e in f.entries %}<code>{{ e }}</code> {% endfor %}</div>{% endif %}
 </div>
+{% endif %}
 {% endfor %}
 {% endmacro %}

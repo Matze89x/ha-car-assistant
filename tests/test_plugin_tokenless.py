@@ -94,7 +94,7 @@ def test_the_guide_of_a_plugin_without_a_token_has_only_the_settings_and_gives_t
         assert addons.get(conn, vid, item["id"])["setup_open"] is False  # handed out once: the set-up button is gone
     assert "Set up" not in client.get(f"/v/{vid}/plugins").text.split('class="abar-box"')[1].split("</div></div>")[0]
     general = client.get(f"{base}/settings").text
-    assert "Last downloaded" in general and "Connection token" not in general  # no token card for a plugin without a token
+    assert "Last downloaded" in general and "tok-win" not in general  # no token window for a plugin without a token
     assert "Settings changed since" not in general
     with db.tx() as conn:  # the person changes a setting after that package was made
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"mode": "sport"}), item["id"]))
@@ -114,8 +114,8 @@ def test_a_package_that_carries_the_token_comes_from_general_only_when_the_app_k
         conn.execute("UPDATE vehicle_addons SET status = 'configured' WHERE id = ?", (item["id"],))
     general = client.get(f"{base}/settings").text
     assert (
-        f"{base.split('/integrations')[0]}" and "/get/install.zip" not in general and "set-up guide" in general
-    )  # no kept token: the guide builds it
+        "/get/install.zip" not in general and "made in the set-up" in general and f"/integrations/{item['id']}/guide" in general
+    )  # no kept token: the guide builds it, and the card says so and leads there (the page links with the slug of the car, not its number)
     assert client.get(f"{base}/get/install.zip", follow_redirects=False).status_code == 303  # sent to the guide
     with db.tx() as conn:
         token = connectors.create_token(conn, "t", vid)

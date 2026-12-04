@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% from "_addon_files.html" import file_rows with context %}
-{% from "_addon_fields.html" import addon_field with context %}
+{% from "_addon_fields.html" import addon_fields with context %}
 {% block content %}
 {{ page_head(addon.m.icon or 'plug', (addon.m.setup.title or _('guide.title')) ~ ' · ' ~ addon.m.name, help=('connect-source' if addon.kind == 'plugin' else 'integrations')) }}
 {% set base_url = base ~ '/v/' ~ v.slug ~ '/integrations/' ~ addon.id %}
@@ -61,10 +61,10 @@
   {% if main_fields or adv_fields %}
   <section class="addon-fields set-form guide-set">
     {% if not tokenless %}<h2>{{ icon('settings', 20) }} {{ _('addon.settings') }}</h2>{% endif %}
-    {% for f in main_fields %}{{ addon_field(f, shown.get(f.key, ''), errors.get(f.key, ''), shown, addon) }}{% endfor %}
+    {{ addon_fields(main_fields, shown, errors, addon) }}
     {% if adv_fields %}
     <details class="guide-adv"{{ ' open' if adv_fields|selectattr('key', 'in', errors)|list }}><summary class="button">{{ icon('chevron-down', 18) }}<span>{{ _('guide.advanced') }}</span></summary>
-      {% for f in adv_fields %}{{ addon_field(f, shown.get(f.key, ''), errors.get(f.key, ''), shown, addon) }}{% endfor %}
+      {{ addon_fields(adv_fields, shown, errors, addon) }}
     </details>
     {% endif %}
   </section>

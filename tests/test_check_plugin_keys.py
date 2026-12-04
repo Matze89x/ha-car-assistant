@@ -31,3 +31,48 @@ def test_the_checker_says_what_the_app_does_with_an_import_key(tmp_path):
     assert "import:" not in notes_for(folder="ok-one", pages=[page], **{"import": ["logs"]})
     assert "no reader 'nothing'" in notes_for(folder="odd-one", pages=[page], **{"import": ["nothing"]})
     assert "the app drops it" in notes_for(folder="no-pages", **{"import": ["logs"]})
+
+
+def test_the_checker_names_a_download_icon_the_app_does_not_know_and_the_tests_a_when_can_use(tmp_path):
+    """A download may carry an ``icon`` (the app's symbols) and a ``when`` with the same tests as ``show_if``: an unknown icon is a note (the arrow stays), an
+    unreadable ``when`` drops the download and the note names the tests that can be used."""
+    folder = tmp_path / "dl-plug"
+    (folder / "service").mkdir(parents=True)
+    (folder / "service/main.py").write_text("print(1)", encoding="utf-8")
+    (folder / "CHANGELOG.md").write_text("## 1 - 2026-12-04\n- First version\n", encoding="utf-8")
+    mode = {
+        "key": "mode",
+        "type": "select",
+        "label": "Mode",
+        "options": [{"value": "eco", "label": "Eco"}, {"value": "sport", "label": "Sport"}],
+    }
+
+    def notes_for(downloads):
+        manifest = {
+            "id": "dl-plug",
+            "name": "X",
+            "version": "1",
+            "description": "d",
+            "icon": "puzzle",
+            "service": {"entry": "service/main.py", "routes": [{"prefix": "/svc/", "public": False}]},
+            "settings": [mode],
+            "downloads": downloads,
+        }
+        (folder / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+        errors, notes = check_plugin.check(folder)
+        assert not errors, errors
+        return " ".join(notes)
+
+    fine = notes_for(
+        [
+            {"label": "Log", "path": "/svc/log.txt", "icon": "bug"},
+            {"label": "Eco", "path": "/svc/eco.zip", "when": {"key": "mode", "in": ["eco", "sport"]}},
+        ]
+    )
+    assert "is not in the icon set" not in fine and "were dropped" not in fine
+    odd = notes_for([{"label": "Pack", "path": "/svc/pack.zip", "icon": "no-such-icon"}])
+    assert (
+        "Download 'Pack': the icon 'no-such-icon' is not in the icon set" in odd and "were dropped" not in odd
+    )  # kept, with the arrow down
+    gone = notes_for([{"label": "Eco", "path": "/svc/eco.zip", "when": {"key": "mode", "in": []}}])
+    assert "were dropped" in gone and "not_in" in gone  # the note names the tests a when can use

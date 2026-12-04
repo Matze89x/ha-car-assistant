@@ -166,9 +166,12 @@ DOWNLOAD_PATH = re.compile(r"/[A-Za-z0-9_./~%+-]{1,150}")
 
 
 def clean_downloads(raw, service: dict | None, setting_types: dict[str, str] | None = None) -> list[dict]:
-    """Files a plugin's service offers for download: ``[{"label", "path", "note", "place", "when"}]``. The path must lie under one of the service's
-    routes (the app shows a button; the file itself comes from the service). ``place`` is ``tile`` (default) or ``settings`` (the tab *General* of the
-    settings page); ``when`` says when the button shows (``clean_when``). Anything else is dropped."""
+    """Files a plugin's service offers for download: ``[{"label", "path", "note", "icon", "place", "when"}]``. The path must lie under one of the
+    service's routes (the app shows a button; the file itself comes from the service). ``icon`` (optional, one of the app's symbols) tells two
+    downloads apart where the tile shows symbols only; without it the symbol is the arrow down. ``place`` is ``tile`` (default) or ``settings`` (the tab
+    *General* of the settings page); ``when`` says when the button shows (``clean_when``). Anything else is dropped."""
+    from . import icons
+
     prefixes = [r["prefix"] for r in (service or {}).get("routes", [])]
     out: list[dict] = []
     for item in (raw if isinstance(raw, list) else [])[:10]:
@@ -183,6 +186,7 @@ def clean_downloads(raw, service: dict | None, setting_types: dict[str, str] | N
                 "label": _text(item, "label", 60) or path.rsplit("/", 1)[-1],
                 "path": path,
                 "note": _text(item, "note", 200),
+                **({"icon": item["icon"]} if isinstance(item.get("icon"), str) and item["icon"] in icons.ICONS else {}),
                 **({"place": "settings"} if item.get("place") == "settings" else {}),
                 **({"when": when} if when else {}),
                 **(
@@ -197,9 +201,31 @@ def clean_downloads(raw, service: dict | None, setting_types: dict[str, str] | N
 WHEN_TESTS = 5  # at most this many tests in one ``when`` (all must hold)
 
 
+def _when_key_test(t: dict) -> dict | None:
+    """One test of ONE setting of a ``when``: ``equals`` (a value; a switch is ``true`` / ``false``) and ``set`` (filled in / empty) are the first forms
+    and stay as they were; like ``show_if`` it also knows ``not`` (another value), ``in`` / ``not_in`` (a list of up to 12 values) and ``has`` (a
+    ``multiselect`` with this box ticked). Whatever cannot be read gives None."""
+    key = t["key"]
+    if isinstance(t.get("equals"), str | int | bool):
+        return {"key": key, "equals": _show_text(t["equals"])}
+    if isinstance(t.get("set"), bool):
+        return {"key": key, "set": t["set"]}
+    for op in ("not", "has"):
+        if op in t:
+            value = _show_text(t[op])
+            return {"key": key, op: value} if value is not None else None
+    for op in ("in", "not_in"):
+        if op in t:
+            raw = t[op]
+            values = [_show_text(v) for v in raw] if isinstance(raw, list) and 1 <= len(raw) <= SHOW_MAX_VALUES else []
+            return {"key": key, op: values} if values and None not in values else None
+    return None
+
+
 def clean_when(raw, setting_types: dict[str, str], allow_setup: bool = True) -> list[dict] | None:
     """The ``when`` of a button, a download or the ``done_when`` of the set-up: ONE test or a list of up to 5 (all must hold). A test is
-    ``{"setup": "done" | "open"}``, ``{"token": true | false}``, ``{"key": "<setting>", "equals": value}`` or ``{"key": "<setting>", "set": true | false}``.
+    ``{"setup": "done" | "open"}``, ``{"token": true | false}``, ``{"downloaded": ...}`` or a test of one setting (``_when_key_test``): ``{"key": "<setting>",
+    "equals": value}``, ``"set": true | false``, ``"not": value``, ``"in": [values]``, ``"not_in": [values]``, ``"has": value``.
     No ``when`` gives ``[]``; a ``when`` that cannot be read gives ``None`` - the caller then drops the thing it belongs to (a condition that is
     silently ignored would show what the plugin meant to hide)."""
     if raw is None:
@@ -225,13 +251,10 @@ def clean_when(raw, setting_types: dict[str, str], allow_setup: bool = True) -> 
                 return None
             out.append({"downloaded": what})
         elif isinstance(t.get("key"), str) and t["key"] in setting_types and setting_types[t["key"]] not in NO_VALUE:
-            if isinstance(t.get("equals"), str | int | bool):
-                value = t["equals"]
-                out.append({"key": t["key"], "equals": ("1" if value else "0") if isinstance(value, bool) else str(value)[:40]})
-            elif isinstance(t.get("set"), bool):
-                out.append({"key": t["key"], "set": t["set"]})
-            else:
+            test = _when_key_test(t)
+            if test is None:
                 return None
+            out.append(test)
         else:
             return None
     return out
@@ -252,11 +275,20 @@ def when_holds(
             ok = (what in delivered) if isinstance(what, str) else (bool(delivered) == what)
         else:
             have = values.get(t["key"], "")
+            have = "" if have is None else str(have)
+            picked = have.split(",") if have and types.get(t["key"]) == "multiselect" else [have]  # the ticked boxes of a multiselect
             if "equals" in t:
-                ok = str(have) == t["equals"]
+                ok = have == t["equals"]
+            elif "set" in t:
+                ok = (have != "" and not (types.get(t["key"]) == "bool" and have == "0")) == t["set"]
+            elif "not" in t:
+                ok = have != t["not"]
+            elif "in" in t:
+                ok = any(p in t["in"] for p in picked)
+            elif "not_in" in t:
+                ok = not any(p in t["not_in"] for p in picked)
             else:
-                filled = have not in ("", None) and not (types.get(t["key"]) == "bool" and str(have) == "0")
-                ok = filled == t["set"]
+                ok = t["has"] in picked
         if not ok:
             return False
     return True

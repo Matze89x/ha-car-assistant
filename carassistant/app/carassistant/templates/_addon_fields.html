@@ -14,8 +14,11 @@
   <div class="set-sec" {{ showif(f) }}><h3>{{ f.label }}</h3>{% if f.help %}<p class="hint">{{ icon('info', 14) }} {{ f.help }}</p>{% endif %}</div>
 {% elif f.type == 'info' %}
   <p class="hint set-info" {{ showif(f) }}>{{ icon('info', 14) }} {% if f.label %}<b>{{ f.label }}</b> {% endif %}{{ f.help }}</p>
-{% elif f.type == 'value' %}
-  <div class="addon-field addon-value" {{ showif(f) }}>{% set st = namespace(level='') %}{% for lv in ['ok', 'warn', 'bad'] %}{% if val in (f.state or {}).get(lv, []) %}{% set st.level = lv %}{% endif %}{% endfor %}<span class="av-l">{{ f.label }}</span><b class="av-v">{% if st.level %}<i class="av-dot {{ st.level }}" aria-hidden="true"></i>{% endif %}{{ (fdatetime(val) if f.format == 'datetime' else fdate(val) if f.format == 'date' else val) or '–' }}</b>{% if f.help %}<p class="hint addon-help">{{ icon('info', 14) }} {{ f.help }}</p>{% endif %}</div>
+{% elif f.type == 'value' %}{% set st = namespace(level='') %}{% for lv in ['ok', 'warn', 'bad'] %}{% if val in (f.state or {}).get(lv, []) %}{% set st.level = lv %}{% endif %}{% endfor %}
+  {# A status line: the name on the left, the value on the right. Its help is folded away (a tap on the line opens it), so a tab of many lines stays calm. #}
+  {% set line %}<span class="av-l">{{ f.label }}</span><b class="av-v">{% if st.level %}<i class="av-dot {{ st.level }}" aria-hidden="true"></i>{% endif %}{{ (fdatetime(val) if f.format == 'datetime' else fdate(val) if f.format == 'date' else val) or '–' }}</b>{% endset %}
+  {% if f.help %}<details class="addon-field addon-value av-fold" {{ showif(f) }}><summary class="av-row">{{ line }}{{ icon('chevron-down', 16) }}</summary><p class="addon-help">{{ f.help }}</p></details>
+  {% else %}<div class="addon-field addon-value" {{ showif(f) }}><div class="av-row">{{ line }}</div></div>{% endif %}
 {% else %}
 <div class="addon-field{{ ' has-err' if err }}" {{ showif(f) }}>
   {% if f.type == 'bool' %}{{ switch_row(f.key, f.label, val == '1') }}
@@ -36,3 +39,5 @@
 </div>
 {% endif %}
 {% endmacro %}
+{# The fields of a page in their order. A run of status lines (``value``) stands together in ONE list: one column on a phone, two where there is room (``.av-list``). #}
+{% macro addon_fields(fields, shown, errors, a) %}{% set run = namespace(open=false) %}{% for f in fields %}{% if f.type == 'value' and not run.open %}<div class="av-list">{% set run.open = true %}{% elif f.type != 'value' and run.open %}</div>{% set run.open = false %}{% endif %}{{ addon_field(f, shown.get(f.key, ''), errors.get(f.key, ''), shown, a) }}{% endfor %}{% if run.open %}</div>{% endif %}{% endmacro %}

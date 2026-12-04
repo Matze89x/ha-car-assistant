@@ -318,3 +318,126 @@ def test_a_switch_can_decide_when_a_button_shows():
         base = {"setup_done": False, "has_token": False, "types": types}
         assert addons.when_holds(when, values=on, **base) and not addons.when_holds(when, values=off, **base)
         assert not addons.when_holds(when, values={}, **base)  # never saved = off
+
+
+TYPES_MORE = {**TYPES, "tags": "multiselect"}
+
+
+def test_a_when_knows_the_tests_of_show_if_too_so_one_entry_does_the_work_of_two():
+    """``not``, ``in``, ``not_in`` and ``has`` next to ``equals`` and ``set`` (docs/plugins.md, "When things show"): a button that shows in two modes is ONE entry."""
+    ok = addons.clean_when
+    assert ok({"key": "mode", "in": ["debug", "discover"]}, TYPES_MORE) == [{"key": "mode", "in": ["debug", "discover"]}]
+    assert ok({"key": "mode", "not": "eco"}, TYPES_MORE) == [{"key": "mode", "not": "eco"}]
+    assert ok({"key": "mode", "not_in": ["a", "b"]}, TYPES_MORE) == [{"key": "mode", "not_in": ["a", "b"]}]
+    assert ok({"key": "tags", "has": "x"}, TYPES_MORE) == [{"key": "tags", "has": "x"}]
+    assert ok({"key": "flag", "in": [True]}, TYPES_MORE) == [{"key": "flag", "in": ["1"]}]  # a switch is 1 / 0, like show_if
+    assert ok({"key": "mode", "equals": "eco", "not": "x"}, TYPES_MORE) == [
+        {"key": "mode", "equals": "eco"}
+    ]  # the older forms come first and stay as they were
+    assert ok([{"setup": "done"}, {"key": "mode", "in": ["a"]}], TYPES_MORE) == [{"setup": "done"}, {"key": "mode", "in": ["a"]}]
+    assert ok({"key": "mode", "in": [str(n) for n in range(12)]}, TYPES_MORE) is not None  # twelve values are fine
+    for bad in (
+        {"key": "mode", "in": []},  # nothing to be in
+        {"key": "mode", "in": "debug"},  # not a list
+        {"key": "mode", "in": [{"a": 1}]},  # a value that is no text
+        {"key": "mode", "in": [str(n) for n in range(13)]},  # more than twelve values
+        {"key": "mode", "not": [1]},
+        {"key": "tags", "has": None},
+        {"key": "head", "in": ["a"]},  # a heading holds no value
+        {"key": "nope", "not": "a"},  # no such setting
+    ):
+        assert ok(bad, TYPES_MORE) is None, bad
+    assert ok({"key": "mode", "in": ["a"]}, TYPES_MORE, allow_setup=False) == [{"key": "mode", "in": ["a"]}]  # done_when may use them
+
+
+def test_when_holds_judges_not_in_not_in_and_has_like_show_if():
+    def holds(test, **values):
+        tests = addons.clean_when(test, TYPES_MORE)
+        assert tests, test
+        return addons.when_holds(tests, setup_done=False, has_token=False, values=values, types=TYPES_MORE)
+
+    modes = {"key": "mode", "in": ["debug", "discover"]}
+    assert holds(modes, mode="debug") and holds(modes, mode="discover") and not holds(modes, mode="eco")
+    assert not holds(modes)  # never saved = no value = not in the list
+    eco = {"key": "mode", "not": "eco"}
+    assert holds(eco) and holds(eco, mode="x") and not holds(eco, mode="eco")
+    assert holds({"key": "mode", "not_in": ["a", "b"]}, mode="c") and not holds({"key": "mode", "not_in": ["a", "b"]}, mode="b")
+    has = {"key": "tags", "has": "x"}
+    assert holds(has, tags="a,x") and not holds(has, tags="a,y") and not holds(has)  # a multiselect is stored as its ticked boxes, joined
+    assert holds({"key": "tags", "in": ["x", "y"]}, tags="a,y")  # one of the ticked boxes is in the list
+    assert holds({"key": "tags", "not_in": ["x"]}, tags="a,y") and not holds({"key": "tags", "not_in": ["x"]}, tags="a,x")
+    assert holds({"key": "flag", "in": [True]}, flag="1") and not holds({"key": "flag", "in": [True]}, flag="0")
+    both = addons.clean_when([{"key": "mode", "in": ["debug"]}, {"key": "flag", "set": True}], TYPES_MORE)
+    judge = {"setup_done": False, "has_token": False, "types": TYPES_MORE}
+    assert addons.when_holds(both, values={"mode": "debug", "flag": "1"}, **judge)
+    assert not addons.when_holds(both, values={"mode": "debug", "flag": "0"}, **judge)  # every test of the list must hold
+
+
+def test_buttons_downloads_and_done_when_take_the_new_tests_and_drop_what_cannot_be_read():
+    button = {"label": "Log in", "page": "docs"}
+    got = addons.clean_buttons(
+        [
+            {"id": "a", **button, "when": {"key": "mode", "in": ["debug", "discover"]}},
+            {"id": "b", **button, "when": {"key": "mode", "in": []}},  # unreadable: the button stays away
+        ],
+        PAGES,
+        SERVICE,
+        TYPES_MORE,
+    )
+    assert [b["id"] for b in got] == ["a"] and got[0]["when"] == [{"key": "mode", "in": ["debug", "discover"]}]
+    got = addons.clean_downloads(
+        [
+            {"label": "Log", "path": "/priv/car.log", "when": {"key": "mode", "not": "eco"}},
+            {"label": "Bad", "path": "/priv/bad.zip", "when": {"key": "mode", "has": None}},
+        ],
+        SERVICE,
+        TYPES_MORE,
+    )
+    assert [d["label"] for d in got] == ["Log"] and got[0]["when"] == [{"key": "mode", "not": "eco"}]
+    done = addons.clean_setup(_setup(done_when={"key": "mode", "in": ["on"]}), [], False, {"mode"}, set(), None, {"mode": "text"})
+    assert done["done_when"] == [{"key": "mode", "in": ["on"]}]
+
+
+def test_a_download_may_carry_an_icon_and_without_one_it_keeps_the_arrow():
+    from carassistant import icons
+
+    got = addons.clean_downloads(
+        [
+            {"label": "Log", "path": "/priv/car.log", "icon": "file-document-outline"},
+            {"label": "Data", "path": "/priv/data.zip", "icon": "no-such-symbol"},  # not one of the app's symbols: dropped
+            {"label": "Odd", "path": "/priv/odd.zip", "icon": ["list"]},  # not even a text: dropped, never an error
+            {"label": "Plain", "path": "/priv/plain.zip"},
+        ],
+        SERVICE,
+        TYPES,
+    )
+    assert [d.get("icon") for d in got] == ["file-document-outline", None, None, None] and "file-document-outline" in icons.ICONS
+
+
+def test_the_symbol_of_a_download_stands_on_the_tile_and_on_the_settings_page(client, monkeypatch):
+    from carassistant import icons, pluginsvc
+
+    monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
+    manifest = {
+        **FULL,
+        "id": "icon-demo",
+        "downloads": [
+            {"label": "Car log", "path": "/priv/car.log", "icon": "file-document-outline"},
+            {"label": "Data", "path": "/priv/data.zip"},
+            {"label": "Full export", "path": "/priv/export.zip", "place": "settings", "icon": "database"},
+        ],
+    }
+    vid = create_vehicle(client)
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()), source, "0" * 64)
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+    tile = _tile(client, vid)
+    arrow, log = icons.ICONS["download"], icons.ICONS["file-document-outline"]
+    buttons = re.findall(r'<a class="button lite-lbl" href="[^"]*" download[^>]*>.*?</a>', tile, re.S)
+    assert len(buttons) == 2
+    assert log in buttons[0] and arrow not in buttons[0]  # the log has its own symbol
+    assert arrow in buttons[1] and log not in buttons[1]  # the other keeps the arrow down
+    settings = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    export = re.search(r'<a class="button" href="[^"]*export.zip" download[^>]*>.*?</a>', settings, re.S).group(0)
+    assert icons.ICONS["database"] in export and arrow not in export

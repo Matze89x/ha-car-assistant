@@ -225,8 +225,15 @@ def check(target: Path) -> tuple[list[str], list[str]]:
     if len(asked) != len(manifest.get("downloads", [])):
         notes.append(
             "Some 'downloads' were dropped: a path must start with one of the service routes (service.routes[].prefix) and use plain characters, "
-            "and a 'when' must be readable (a setup / token / key test, see docs/plugins.md)."
+            "and a 'when' must be readable (setup, token, downloaded, or a setting of yours with equals / set / not / in / not_in / has - see docs/plugins.md)."
         )
+    for item in asked:
+        icon = item.get("icon") if isinstance(item, dict) else None
+        if icon is not None and not (isinstance(icon, str) and icon in icons.ICONS):
+            notes.append(
+                f"Download '{str(item.get('label') or item.get('path'))[:30]}': the icon '{str(icon)[:30]}' is not in the icon set (docs/icons.md) - "
+                "the arrow down is shown."
+            )
     asked_buttons = data.get("buttons") if isinstance(data.get("buttons"), list) else []
     kept_buttons = {b["id"] for b in manifest.get("buttons", [])}
     lost = [
@@ -238,7 +245,8 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         notes.append(
             f"Buttons dropped: {', '.join(lost) or 'the ones after the ninth'} - a button needs a unique id (a-z0-9_-), a label and EITHER a 'page' "
             f"(the id of one of your frame pages) OR an 'action' (a route under a NON-public service route prefix); a 'when' must be readable "
-            f"(a key that is a setting of yours); at most {addons.MAX_BUTTONS} on the tile and {addons.MAX_SETTINGS_BUTTONS} with 'place': 'settings'."
+            f"(setup, token, downloaded, or a setting of yours with equals / set / not / in / not_in / has); at most {addons.MAX_BUTTONS} on the tile "
+            f"and {addons.MAX_SETTINGS_BUTTONS} with 'place': 'settings'."
         )
     for kind in ("files", "bundles"):
         for item in data.get(kind) if isinstance(data.get(kind), list) else []:
