@@ -63,9 +63,9 @@ def test_each_bundle_is_one_line_in_more_and_every_page_of_it_has_the_tabs(clien
     docs = _tabs(client, f"{base}/files")
     assert [href for href, _on in docs] == [f"{base}/manual", f"{base}/files"]  # the manual is the FIRST tab (the entry opens on it)
     assert (
-        len(_tabs(client, f"{base}/invoices")) == 3
-        and len(_tabs(client, f"{base}/e/fixed")) == 3
-        and len(_tabs(client, f"{base}/report")) == 3
+        len(_tabs(client, f"{base}/invoices")) == 2  # the invoices are part of the second tab of the costs ...
+        and len(_tabs(client, f"{base}/e/fixed")) == 2
+        and len(_tabs(client, f"{base}/report")) == 2  # ... Overview | Fixed costs
     )
 
 
@@ -170,9 +170,10 @@ def test_two_tabs_keep_both_names_on_a_phone_and_three_or_more_fold_the_others_a
     papers = client.get(f"{base}/manual").text.split('<nav class="seg-tabs')[1].split("</nav>")[0]
     assert papers.startswith('"') and " fold" not in papers.split(">")[0]  # two tabs: no fold ...
     assert papers.index("Manual") < papers.index("Files")  # ... the manual first, both names in the bar
-    for url in (f"{base}/e/service", f"{base}/report"):
-        bar = client.get(url).text.split('<nav class="seg-tabs')[1].split(">")[0]
-        assert " fold" in bar, url  # four tabs (Workshop), three (Costs): the others fold away on a phone
+    costs = client.get(f"{base}/report").text.split('<nav class="seg-tabs')[1].split(">")[0]
+    assert " fold" not in costs  # the costs have two tabs: both names fit
+    bar = client.get(f"{base}/e/service").text.split('<nav class="seg-tabs')[1].split(">")[0]
+    assert " fold" in bar  # four tabs (Workshop): the others fold away on a phone
 
 
 def test_the_standard_order_shows_the_workshop_and_the_documents_as_one_entry_each_in_more(client):

@@ -34,6 +34,8 @@ class Field:
         False  # an amount of money: its label names the currency of Settings -> Region, like "(km)" or "(L)" name the unit of the others
     )
     grouped: bool = False  # drawn with its fellows by a template of its own (the repetition of an appointment): a form loop skips it
+    only: str = ""  # meaningful only for this ``cost_kind`` (a fixed cost): the form hides the field for any other kind (``.fx-<kind>``)
+    blank: bool = False  # a choice that may stay unanswered: the list starts with an empty line ("-") and nothing is stored for it
 
 
 @dataclass(frozen=True)
@@ -60,6 +62,7 @@ WIDE_TEXT = (
     "manufacturer",
     "station",
     "purpose",
+    "provider",
     "start_place",
     "end_place",
 )  # names of things, businesses and places: they are not short
@@ -68,6 +71,7 @@ WIDE_CHOICE = (
     "category",
     "cost_kind",
     "every",
+    "cover",
 )  # a choice with long words ("Hauptuntersuchung (TÜV / MOT)", "Geschäftlich"): half a row cut them off
 
 
@@ -524,9 +528,39 @@ PARTS = Entity(
 )
 
 
+INSURANCE_FIELDS = (  # what only an insurance has (migration 84); another kind of cost keeps none of it
+    "provider",
+    "contract_no",
+    "cover",
+    "deductible_partial",
+    "deductible_full",
+    "sf_class",
+    "annual_km",
+    "contract_end",
+    "notice_months",
+    "tariff",
+    "parking",
+    "usage",
+    "workshop_tie",
+    "protected",
+)
+INSURANCE_COVER = ("liability", "partial", "full")
+
+
+def cancel_by(row) -> str | None:
+    """The last day to give notice of an insurance (the end of its term, ``notice_months`` before), as an ISO date; None when either is not known."""
+    from . import invoice_insurance
+
+    end, months = row["contract_end"], row["notice_months"]
+    return invoice_insurance.before(end, months) if end and months else None
+
+
 def _fixed_prepare(values: dict) -> dict:
     if values.get("cost") is None or values["cost"] <= 0:
         raise FormError("err.positive", "f.fixed_cost")
+    if values.get("cost_kind") != "insurance":  # the insurance details belong to an insurance only
+        for name in INSURANCE_FIELDS:
+            values[name] = 0 if name in ("workshop_tie", "protected") else None
     if values.get("every") == "once":
         values["end_date"] = None  # a single payment has no end
     elif values.get("end_date") and values.get("start_date") and values["end_date"] < values["start_date"]:
@@ -548,6 +582,20 @@ FIXED = Entity(
         Field("every", "choice", "f.every", choices=FIXED_EVERY, default="year"),
         Field("start_date", "date", "f.first_due", required=True),
         Field("end_date", "date", "f.last_due", show=False),
+        Field("provider", "text", "f.provider", only="insurance"),
+        Field("contract_no", "text", "f.contract_no", only="insurance"),
+        Field("cover", "choice", "f.cover", choices=INSURANCE_COVER, only="insurance", blank=True),
+        Field("deductible_partial", "float", "f.deductible_partial", step="0.01", money=True, only="insurance"),
+        Field("deductible_full", "float", "f.deductible_full", step="0.01", money=True, only="insurance"),
+        Field("sf_class", "text", "f.sf_class", only="insurance"),
+        Field("annual_km", "int", "f.annual_km", dim="dist", only="insurance"),
+        Field("contract_end", "date", "f.contract_end", only="insurance"),
+        Field("notice_months", "int", "f.notice_months", only="insurance", show=False),
+        Field("tariff", "text", "f.tariff", only="insurance", show=False),
+        Field("parking", "text", "f.parking", only="insurance", show=False),
+        Field("usage", "text", "f.usage", only="insurance", show=False),
+        Field("workshop_tie", "bool", "f.workshop_tie", only="insurance"),
+        Field("protected", "bool", "f.protected", only="insurance"),
         Field("notes", "textarea", "f.notes", show=False),
     ),
     order="start_date DESC, id DESC",

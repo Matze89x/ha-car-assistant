@@ -346,7 +346,7 @@ More details: [Map](integrations.md#map).
 
 ### Costs
 
-**Costs** shows where your money goes. It has three tabs: the overview, *Fixed costs* and *Invoices*.
+**Costs** shows where your money goes. It has two tabs: the overview and *Fixed costs*.
 
 **The overview**
 
@@ -364,15 +364,17 @@ More details: [Map](integrations.md#map).
 
 ### Fixed costs
 
-**Fixed costs** is everything you pay again and again: vehicle tax, insurance, parking, a membership - or, once, a toll sticker.
+**Fixed costs** is the money you pay again and again (vehicle tax, insurance, parking, a membership - or, once, a toll sticker) and the paper that proves it - one tab. At the top you *Photograph* or *Upload* a document; what you have not booked yet waits right under it; the fixed costs come after.
 
-1. Add an entry: a **type**, the **amount per payment**, **how often** it is paid (yearly, half-yearly, quarterly, monthly or once), the **first due date** and, if you like, an **end**.
+1. Add an entry - or let a document fill it in (see [Invoices](#invoices)): a **type**, the **amount per payment**, **how often** it is paid (yearly, half-yearly, quarterly, monthly or once), the **first due date** and, if you like, an **end**.
 2. Every payment is counted on the day it is due, never in advance. A day that the month does not have (the 31st) falls on the last day of the month.
 3. When the amount changes (a new insurance rate), start a new entry and give the old one an end date.
 
+**An insurance** has more fields - what you need to compare it or to change the insurer: the **insurer** and the **policy number**, the **cover** (liability only, with partial cover, with fully comprehensive) and its **excess**, the **no-claims class**, the **mileage per year** the premium is based on, the **tariff**, **where the car stands at night**, the **use**, a **workshop tie** and **no-claims protection**, the day the **current term ends** and the **notice** (months before the end). The card says *Cancel by* - the last day to give notice. The fields show only while the type is *Insurance*; every other type keeps none of them. All of them are optional.
+
 ### Invoices
 
-**Invoices** is for the paper that makes the costs. Everything is read **on your own server**. Nothing is sent anywhere.
+**Invoices** is for the paper that makes the costs. It is the top of the tab *Fixed costs*, and *All invoices* under the fixed costs lists every one, booked or not. Everything is read **on your own server**. Nothing is sent anywhere.
 
 1. *Photograph* an invoice, or *Upload* a PDF, a picture or a scan. German and English invoices work.
 2. Car Assistant reads the text (the text of a PDF, or text recognition for a photo). It finds the date, the total, the sender, the invoice number, the odometer and what it is: service, parts, modification, fixed cost or a fuel receipt.
@@ -381,6 +383,7 @@ More details: [Map](integrations.md#map).
 - If the invoice shows net, VAT and total, the figures are checked against each other (a tick). A total that was only guessed says so.
 - The invoice is kept as a document (the category *Invoice*), and the entry points back at it. The same file uploaded twice is noticed.
 - An estimate, a delivery note or a reminder is recognised and marked.
+- **An insurance policy** (or a letter that changes the contract) is read whole, up to 14 pages: the premium of ONE payment and how often it is paid, the term, the policy number, the cover and its excess, the no-claims class, the mileage per year, where the car stands, the use, the notice and the day to cancel by. *Check and book* then opens the fixed cost *Insurance* with all of that filled in. The invoice page lists what was read, so you can compare it with the paper. What is not sure is left empty.
 - Photos and scans need text recognition on the server (the add-on has it). A file that cannot be read is kept. You can still book it by typing the values.
 
 ### Workshop
@@ -595,7 +598,7 @@ The introduction and a new car ask the same two questions and only the basics (n
 
 When you add a car you choose its **energy** - petrol, diesel, gas, natural gas or electricity - and the **second energy** (or *None*). Nothing is preselected: the car is only created when you have chosen both.
 
-**After that the energy cannot be changed.** The vehicle data still show it - small, in two columns (*First energy*, *Second energy*) with one tile each, a little transparent and with a lock - and the tile no longer reacts. Press the **(?)** next to it to come back to this page.
+**After that the energy cannot be changed.** The vehicle data still show it - as a folded card *Energy of the car* (like *Identification*; open it to see it): small, in two columns (*First energy*, *Second energy*) with one tile each, a little transparent and with a lock - and the tile no longer reacts. Press the **(?)** next to it to come back to this page.
 
 **Why?** Almost everything the app calculates and offers follows from the energy:
 

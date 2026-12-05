@@ -86,6 +86,39 @@ def sums(conn: sqlite3.Connection, vid: int) -> dict:
     return {"total": len(docs), "open": len(open_), "open_amount": round(sum(d["amount"] or 0 for d in open_), 2)}
 
 
+def waiting(conn: sqlite3.Connection, vid: int, limit: int = 5) -> dict:
+    """What the page of the fixed costs shows of the invoices (it is also where they are uploaded): the newest ``limit`` that wait to be booked, with what was
+    read from each, and the counts (``sums``) behind the link to all of them."""
+    docs = conn.execute(
+        "SELECT * FROM documents WHERE vehicle_id = ? AND category = 'invoice' ORDER BY COALESCE(doc_date, substr(created_at, 1, 10)) DESC, id DESC",
+        (vid,),
+    ).fetchall()
+    done = booked(conn, vid, docs)
+    open_ = [d for d in docs if d["id"] not in done][:limit]
+    return {"docs": open_, "extracts": {d["id"]: extract_of(d) for d in open_}, "booked": {}, "sums": sums(conn, vid)}
+
+
+def _insurance_form(ins: dict, vendor: str, u: units.Units) -> dict[str, str]:
+    """The fields of an insurance among the fixed costs (migration 84), as text for the form, from what the policy said (invoice_insurance.read)."""
+    form: dict[str, str] = {"provider": vendor}
+    if ins.get("start"):  # the first payment is due when the contract begins; without a start the date of the document stays
+        form["start_date"] = ins["start"]
+    for name in ("contract_no", "cover", "sf_class", "tariff", "parking", "usage"):
+        form[name] = str(ins.get(name) or "")
+    for name in ("deductible_partial", "deductible_full"):
+        if ins.get(name) is not None:
+            form[name] = f"{ins[name]:.2f}"
+    if ins.get("annual_km"):
+        form["annual_km"] = str(round(u.d(ins["annual_km"])))
+    form["contract_end"] = ins.get("end") or ""
+    if ins.get("notice_months"):
+        form["notice_months"] = str(ins["notice_months"])
+    for name in ("workshop_tie", "protected"):
+        if ins.get(name):
+            form[name] = "1"
+    return form
+
+
 def prefill(key: str, extract: dict, doc: sqlite3.Row, u: units.Units, base: str, last_km: int | None, t) -> dict[str, str]:
     """The fields of a new entry of kind ``key`` as text for the form (typed in the units shown), from what the reading found. Fields nothing was found
     for are left out: an empty form field says nothing is claimed."""
@@ -115,6 +148,8 @@ def prefill(key: str, extract: dict, doc: sqlite3.Row, u: units.Units, base: str
             cost=cost,
             every=extract.get("every") or "once",
         )
+        if kind == "insurance":
+            form.update(_insurance_form(extract.get("insurance") or {}, vendor, u))
     elif key == "fuel":
         pump = extract.get("fuel") or {}
         if pump.get("amount") is not None:

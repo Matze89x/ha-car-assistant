@@ -61,7 +61,6 @@ BUNDLES: tuple[tuple[str, tuple[Page, ...]], ...] = (
         (
             Page("report", "report", "/report", "chart"),
             Page("fixed", "report", "/e/fixed", "calendar-clock"),
-            Page("invoices", "report", "/invoices", "file-document-outline"),
         ),
     ),
     (

@@ -51,8 +51,7 @@ def test_the_table_of_the_combinations_says_what_exists():
 def test_the_form_marks_every_second_energy_with_the_firsts_it_belongs_to(client):
     import re
 
-    vid = demo_car(client)
-    form = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    form = client.get("/vehicles/new").text  # the choice is made here; a car that has its energy shows only that one (locked)
     for second in entities.SECOND_FUELS:
         classes = (
             re.search(rf'<label class="sp([^"]*)"><input form="vform" type="radio" name="fuel2_type" value="{second}"', form)

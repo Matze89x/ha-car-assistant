@@ -78,13 +78,13 @@ A car with two energies - a plug-in hybrid, a range extender, petrol plus gas - 
 
 ## Evaluation (costs)
 
-What the car costs in the chosen period: the total, the share of fuel, service, modifications, parts and fixed costs, a chart per period and a list of every priced entry. The page has three tabs: *Overview*, *Fixed costs* and *Invoices*.
+What the car costs in the chosen period: the total, the share of fuel, service, modifications, parts and fixed costs, a chart per period and a list of every priced entry. The page has two tabs: *Overview* and *Fixed costs*.
 
 ![Evaluation](screenshots/en/report.png)
 
 ## Invoices
 
-The third tab of the cost page: *Photograph* an invoice or *Upload* a PDF, a picture or a scan (up to ten files at once). Car Assistant reads it on this server - nothing is sent anywhere - and shows what it found: date, total (net + VAT = total is checked), sender, invoice number, odometer and what kind of cost it is. *Check and book* opens the ordinary form of a service, parts, modification, fixed cost or fill-up entry, filled in; nothing is booked before you save.
+The upload sits at the top of the tab *Fixed costs* (here the list of all invoices): *Photograph* an invoice or *Upload* a PDF, a picture or a scan (up to ten files at once). Car Assistant reads it on this server - nothing is sent anywhere - and shows what it found: date, total (net + VAT = total is checked), sender, invoice number, odometer and what kind of cost it is. *Check and book* opens the ordinary form of a service, parts, modification, fixed cost or fill-up entry, filled in; nothing is booked before you save.
 
 ![Invoices](screenshots/en/invoices.png)
 
@@ -112,7 +112,7 @@ Tap a trip and its card opens with the distance, duration, average speed, an est
 
 ## Service book
 
-Workshop visits and repairs with odometer, costs and notes; tap a card to edit it. *Maintenance*, *service book*, *parts* and *modifications* are one entry in *More*, the *Workshop*, with a bar of tabs - like *Costs* (overview, fixed costs, invoices) and *Documents & manual*.
+Workshop visits and repairs with odometer, costs and notes; tap a card to edit it. *Maintenance*, *service book*, *parts* and *modifications* are one entry in *More*, the *Workshop*, with a bar of tabs - like *Costs* (overview, fixed costs) and *Documents & manual*.
 
 ![Service book](screenshots/en/service.png)
 

@@ -78,13 +78,13 @@ Ein Auto mit zwei Energien - ein Plug-in-Hybrid, ein Range Extender, Benzin plus
 
 ## Kostensicht
 
-Was das Auto im gewählten Zeitraum kostet: die Summe, der Anteil von Tanken, Service, Umbauten, Teilen und Fixkosten, ein Diagramm je Zeitraum und eine Liste jedes Eintrags mit Preis. Die Seite hat drei Reiter: *Übersicht*, *Fixkosten* und *Rechnungen*.
+Was das Auto im gewählten Zeitraum kostet: die Summe, der Anteil von Tanken, Service, Umbauten, Teilen und Fixkosten, ein Diagramm je Zeitraum und eine Liste jedes Eintrags mit Preis. Die Seite hat zwei Reiter: *Übersicht* und *Fixkosten*.
 
 ![Kostensicht](screenshots/de/report.png)
 
 ## Rechnungen
 
-Der dritte Reiter der Kostenseite: eine Rechnung *Fotografieren* oder ein PDF, ein Bild oder einen Scan *Hochladen* (bis zu zehn Dateien auf einmal). Car Assistant liest sie auf diesem Server - nichts wird verschickt - und zeigt, was es gefunden hat: Datum, Summe (Netto + MwSt = Summe wird geprüft), Absender, Rechnungsnummer, Kilometerstand und welche Art Kosten es ist. *Prüfen und buchen* öffnet das ganz normale Formular eines Service-, Teile-, Umbau-, Fixkosten- oder Tankeintrags, ausgefüllt; gebucht wird erst mit Speichern.
+Der Upload steht oben im Reiter *Fixkosten* (hier die Liste aller Rechnungen): eine Rechnung *Fotografieren* oder ein PDF, ein Bild oder einen Scan *Hochladen* (bis zu zehn Dateien auf einmal). Car Assistant liest sie auf diesem Server - nichts wird verschickt - und zeigt, was es gefunden hat: Datum, Summe (Netto + MwSt = Summe wird geprüft), Absender, Rechnungsnummer, Kilometerstand und welche Art Kosten es ist. *Prüfen und buchen* öffnet das ganz normale Formular eines Service-, Teile-, Umbau-, Fixkosten- oder Tankeintrags, ausgefüllt; gebucht wird erst mit Speichern.
 
 ![Rechnungen](screenshots/de/invoices.png)
 
@@ -112,7 +112,7 @@ Tippe auf eine Fahrt, und ihre Karte öffnet sich mit Strecke, Dauer, Durchschni
 
 ## Servicebuch
 
-Werkstattbesuche und Reparaturen mit Kilometerstand, Kosten und Notizen; tippe auf eine Karte, um sie zu bearbeiten. *Wartung*, *Servicebuch*, *Teile* und *Umbauten* sind ein Eintrag unter *Weiteres*, die *Werkstatt*, mit einer Leiste aus Reitern - wie *Kosten* (Übersicht, Fixkosten, Rechnungen) und *Dokumente & Handbuch*.
+Werkstattbesuche und Reparaturen mit Kilometerstand, Kosten und Notizen; tippe auf eine Karte, um sie zu bearbeiten. *Wartung*, *Servicebuch*, *Teile* und *Umbauten* sind ein Eintrag unter *Weiteres*, die *Werkstatt*, mit einer Leiste aus Reitern - wie *Kosten* (Übersicht, Fixkosten) und *Dokumente & Handbuch*.
 
 ![Servicebuch](screenshots/de/service.png)
 

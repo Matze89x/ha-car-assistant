@@ -346,7 +346,7 @@ Mehr dazu: [Karte](integrations.de.md#karte).
 
 ### Kostensicht
 
-Die **Kostensicht** zeigt, wohin dein Geld geht. Sie hat drei Reiter: die Übersicht, *Fixkosten* und *Rechnungen*.
+Die **Kostensicht** zeigt, wohin dein Geld geht. Sie hat zwei Reiter: die Übersicht und *Fixkosten*.
 
 **Die Übersicht**
 
@@ -364,15 +364,17 @@ Die **Kostensicht** zeigt, wohin dein Geld geht. Sie hat drei Reiter: die Übers
 
 ### Fixkosten
 
-**Fixkosten** ist alles, was du immer wieder zahlst: KFZ-Steuer, Versicherung, Parken, eine Mitgliedschaft – oder einmalig eine Vignette.
+**Fixkosten** ist das Geld, das du immer wieder zahlst (KFZ-Steuer, Versicherung, Parken, eine Mitgliedschaft – oder einmalig eine Vignette), und das Papier dazu – ein Reiter. Oben *Fotografierst* oder *Lädst* du ein Dokument *hoch*; was noch nicht gebucht ist, wartet direkt darunter; danach kommen die Fixkosten.
 
-1. Lege einen Eintrag an: eine **Art**, den **Betrag je Zahlung**, **wie oft** gezahlt wird (jährlich, halbjährlich, vierteljährlich, monatlich oder einmalig), die **erste Fälligkeit** und, wenn du magst, ein **Ende**.
+1. Lege einen Eintrag an – oder lass ihn von einem Dokument ausfüllen (siehe [Rechnungen](#rechnungen)): eine **Art**, den **Betrag je Zahlung**, **wie oft** gezahlt wird (jährlich, halbjährlich, vierteljährlich, monatlich oder einmalig), die **erste Fälligkeit** und, wenn du magst, ein **Ende**.
 2. Jede Zahlung wird an dem Tag gezählt, an dem sie fällig ist – nie im Voraus. Ein Monatstag, den der Monat nicht hat (der 31.), fällt auf dessen letzten Tag.
 3. Ändert sich der Betrag (ein neuer Versicherungstarif), lege einen neuen Eintrag an und gib dem alten ein Enddatum.
 
+**Eine Versicherung** hat mehr Felder – das, was du für einen Vergleich oder einen Wechsel brauchst: **Versicherer** und **Vertragsnummer**, den **Umfang** (nur Haftpflicht, mit Teilkasko, mit Vollkasko) samt **Selbstbeteiligung**, die **Schadenfreiheitsklasse**, die **Fahrleistung pro Jahr**, auf der der Beitrag beruht, den **Tarif**, den **Stellplatz nachts**, die **Nutzung**, eine **Werkstattbindung** und den **Rabattschutz**, dazu den Tag, an dem die **Laufzeit endet**, und die **Kündigung** (Monate vor Ablauf). Die Karte nennt *Kündigen bis* – den letzten Tag für die Kündigung. Die Felder erscheinen nur, solange die Art *Versicherung* ist; jede andere Art behält keines davon. Alle sind freiwillig.
+
 ### Rechnungen
 
-**Rechnungen** sind für das Papier, das die Kosten macht. Alles wird **auf deinem eigenen Server** gelesen. Nichts wird irgendwohin gesendet.
+**Rechnungen** sind für das Papier, das die Kosten macht. Sie stehen oben im Reiter *Fixkosten*, und *Alle Rechnungen* unter den Fixkosten listet jede, gebucht oder nicht. Alles wird **auf deinem eigenen Server** gelesen. Nichts wird irgendwohin gesendet.
 
 1. Fotografiere eine Rechnung (*Fotografieren*) oder lade ein PDF, ein Bild oder einen Scan hoch (*Hochladen*). Deutsche und englische Rechnungen funktionieren.
 2. Car Assistant liest den Text (den Text eines PDFs, bei einem Foto per Texterkennung). Er findet Datum, Gesamtbetrag, Absender, Rechnungsnummer, Kilometerstand und worum es geht: Service, Teile, Umbau, Fixkosten oder ein Tankbeleg.
@@ -381,6 +383,7 @@ Die **Kostensicht** zeigt, wohin dein Geld geht. Sie hat drei Reiter: die Übers
 - Zeigt die Rechnung Netto, MwSt und Gesamtbetrag, werden die Zahlen gegeneinander geprüft (ein Haken). Ein Betrag, der nur geraten ist, sagt das.
 - Die Rechnung bleibt als Dokument erhalten (Kategorie *Rechnung*), und der Eintrag zeigt auf sie zurück. Dieselbe Datei zweimal hochgeladen wird bemerkt.
 - Ein Kostenvoranschlag, ein Lieferschein oder eine Mahnung wird erkannt und markiert.
+- **Ein Versicherungsschein** (oder ein Brief, der den Vertrag ändert) wird ganz gelesen, bis zu 14 Seiten: der Beitrag EINER Zahlung und wie oft gezahlt wird, die Laufzeit, die Vertragsnummer, der Umfang samt Selbstbeteiligung, die Schadenfreiheitsklasse, die Fahrleistung pro Jahr, der Stellplatz, die Nutzung, die Kündigungsfrist und der Tag, bis zu dem du kündigen musst. *Prüfen und buchen* öffnet dann die Fixkosten *Versicherung* mit all dem ausgefüllt. Die Rechnungsseite listet, was gelesen wurde – so vergleichst du es mit dem Papier. Was nicht sicher ist, bleibt leer.
 - Fotos und Scans brauchen Texterkennung auf dem Server (die App bringt sie mit). Eine Datei, die sich nicht lesen lässt, wird aufbewahrt. Du kannst sie trotzdem buchen, indem du die Werte tippst.
 
 ### Werkstatt
@@ -595,7 +598,7 @@ Die Einführung und ein neues Auto fragen dasselbe und nur das Wichtigste (Name,
 
 Beim Anlegen eines Autos wählst du seine **Energie** – Benzin, Diesel, Gas, Erdgas oder Strom – und die **zweite Energie** (oder *Keine*). Nichts ist vorausgewählt: Das Auto wird erst angelegt, wenn du beides gewählt hast.
 
-**Danach lässt sich die Energie nicht mehr ändern.** Die Fahrzeugdaten zeigen sie weiter an – klein, in zwei Spalten (*Erste Energie*, *Zweite Energie*) mit je einer Kachel, etwas durchsichtig und mit einem Schloss – und die Kachel reagiert nicht mehr. Mit dem **(?)** daneben kommst du auf diese Seite.
+**Danach lässt sich die Energie nicht mehr ändern.** Die Fahrzeugdaten zeigen sie weiter an – als eingeklappte Karte *Energie des Autos* (wie *Identifikation*; zum Ansehen aufklappen): klein, in zwei Spalten (*Erste Energie*, *Zweite Energie*) mit je einer Kachel, etwas durchsichtig und mit einem Schloss – und die Kachel reagiert nicht mehr. Mit dem **(?)** daneben kommst du auf diese Seite.
 
 **Warum?** Fast alles, was die App berechnet und anbietet, folgt aus der Energie:
 
@@ -766,7 +769,7 @@ Die Intervalle im Plan sind **Richtwerte**: Das letzte Wort haben das Auto und d
 
 **Seiten mit Reitern**
 
-- *Kostensicht* (Übersicht, Fixkosten, Rechnungen), *Werkstatt* (Wartung, Servicebuch, Teile, Umbauten) und *Dokumente* (zuerst das Handbuch, dann deine [Dateien](files.de.md)) sind je ein Eintrag mit Reitern.
+- *Kostensicht* (Übersicht, Fixkosten), *Werkstatt* (Wartung, Servicebuch, Teile, Umbauten) und *Dokumente* (zuerst das Handbuch, dann deine [Dateien](files.de.md)) sind je ein Eintrag mit Reitern.
 - Jedes ist EIN Link. Jede Seite davon trägt den Namen der ganzen Gruppe als Titel. Eine Reiterleiste mit je einem Symbol führt zu den anderen. Am Handy zeigt nur der offene Reiter seinen Namen.
 - Jedes ist EINE Integration mit EINEM Schalter: alles oder nichts. Für einen Teil davon gibt es keinen Schalter. Die Km-Zähler und die Auswertung gehören zu den Fahrten und haben keinen eigenen Schalter.
 

@@ -1,0 +1,9 @@
+{# the upload of invoices (a photo, or files): on the page of the fixed costs and on the list of the invoices. Needs ``ocr`` (is text recognition installed). #}
+{% from "_macros.html" import icon with context %}
+<section class="card inv-up">
+  <div class="inv-up-row">
+    <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/invoices" class="up-form"><label class="button primary">{{ icon('camera', 18) }}<span>{{ _('inv.photo') }}</span><input type="file" name="file" required hidden data-send accept="image/*" capture="environment"></label></form>
+    <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/invoices" class="up-form"><label class="button">{{ icon('upload', 18) }}<span>{{ _('inv.upload') }}</span><input type="file" name="file" required hidden multiple data-send accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.txt,image/*"></label></form>
+  </div>
+  {% if not ocr %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ _('inv.no_ocr') }}</span></p>{% endif %}
+</section>

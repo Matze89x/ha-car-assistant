@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields with context %}
+{% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields, sub_h with context %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ v.id ~ '/e/' ~ entity.key %}
 {% set shown = entity.fields|selectattr('show')|list %}
@@ -22,6 +22,9 @@
 {% if entity.key == 'fixed' %}<p class="hint">{{ icon('info', 14) }} {{ _('fixed.hint') }}</p>{% endif %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 
+{% if entity.key == 'fixed' and not booking %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.up_hint') }}</p>{% include "_invoice_up.html" %}
+{% if inv_wait and inv_wait.docs %}<div class="vd-group-h">{{ _('inv.waiting', n=inv_wait.sums.open, a=fnum(inv_wait.sums.open_amount, 2) ~ ' ' ~ units.cur) }}</div>
+{% set inv = inv_wait %}{% include "_invoice_cards.html" %}{% endif %}{% endif %}
 {% if stn %}{% include "_stations_card.html" %}{% endif %}
 {% if entity.key == 'tires' %}{% include "tires_edit.html" if tp_edit else "tires_view.html" %}{% else %}
 {% include "_invoice_booking.html" %}
@@ -30,8 +33,9 @@
   <form method="post" action="{{ vurl }}" class="grid">
     {% if booking %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
     {% for f in form_fields(entity) if not f.grouped %}
-      {% if f.kind == 'bool' %}<div class="wide">{{ switch_row(f.name, _(f.label), (form.get(f.name) if form and not edit_id else f.default)) }}</div>
-      {% else %}<label class="{{ 'wide' if wide_field(f) }}">
+      {% if f.only and not (loop.previtem and loop.previtem.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
+      {% if f.kind == 'bool' %}<div class="wide{{ ' fx-' ~ f.only if f.only }}">{{ switch_row(f.name, _(f.label), (form.get(f.name) if form and not edit_id else f.default)) }}</div>
+      {% else %}<label class="{{ 'wide' if wide_field(f) }}{{ ' fx-' ~ f.only if f.only }}">
         {{ flabel(f) }}
         {{ field_input(f, form.get(f.name) if not edit_id else none, form and not edit_id) }}
       </label>{% endif %}
@@ -62,7 +66,7 @@
 
 {% if rows %}
 {% set d = ' ' ~ units.dist_unit %}
-{% set sfx = {'odometer_km': d, 'start_km': d, 'end_km': d, 'interval_km': d, 'last_km': d, 'installed_km': d, 'cost': ' ' ~ units.cur, 'price_total': ' ' ~ units.cur, 'price_per_unit': ' ' ~ units.cur ~ '/' ~ units.vol_unit(unit), 'amount': ' ' ~ units.vol_unit(unit)} %}
+{% set sfx = {'annual_km': d, 'deductible_partial': ' ' ~ units.cur, 'deductible_full': ' ' ~ units.cur, 'odometer_km': d, 'start_km': d, 'end_km': d, 'interval_km': d, 'last_km': d, 'installed_km': d, 'cost': ' ' ~ units.cur, 'price_total': ' ' ~ units.cur, 'price_per_unit': ' ' ~ units.cur ~ '/' ~ units.vol_unit(unit), 'amount': ' ' ~ units.vol_unit(unit)} %}
 {% set lead_f = shown|selectattr('kind', 'in', ['date', 'month_or_date'])|first %}
 {% set title_f = shown|selectattr('name', 'in', ['title', 'name'])|first %}
 {% if entity.key == 'appointments' %}{% include "_appointments_list.html" %}{% elif entity.key == 'parts' %}{% include "_parts_list.html" %}{% else %}
@@ -88,6 +92,7 @@
       <div><dt>{{ _(f.label) }}</dt><dd>{{ cell(f, r) }}{{ sfx.get(f.name, '') }}</dd></div>
       {% endif %}{% endfor %}
       {% for f in shown %}{% if f.kind == 'bool' and r[f.name] and f.name != 'done' %}<div><dt>{{ _(f.label) }}</dt><dd>✓</dd></div>{% endif %}{% endfor %}
+      {% if entity.key == 'fixed' and cancel_by(r) %}<div><dt>{{ _('f.cancel_by') }}</dt><dd>{{ fdate(cancel_by(r)) }}</dd></div>{% endif %}
       {% if entity.key == 'trips' %}{% if r['consumption_l100'] is not none %}<div><dt>{{ _('trips.consumption') }}</dt><dd>{{ fnum(units.c(r['consumption_l100'], unit), 1) }} {{ units.consumption_unit(unit) }}</dd></div>{% endif %}{% if r['consumption_kwh100'] is not none %}<div><dt>{{ _('trips.consumption_electric') }}</dt><dd>{{ fnum(units.c(r['consumption_kwh100'], 'kWh'), 1) }} {{ units.consumption_unit('kWh') }}</dd></div>{% endif %}{% if r['avg_kmh'] is not none %}<div><dt>{{ _('trips.avg_speed') }}</dt><dd>{{ fnum(units.d(r['avg_kmh']), 0) }} {{ units.speed_unit }}</dd></div>{% endif %}{% if r['bc_minutes'] is not none %}<div><dt>{{ _('trips.duration') }}</dt><dd>{{ r['bc_minutes'] }} min</dd></div>{% endif %}{% endif %}
       {% for c in entity.list_extra %}{% if ex.get('distance') is not none %}<div><dt>{{ _('f.distance') }}</dt><dd>{{ fnum(units.d(ex.get('distance')), 1) }} {{ units.dist_unit }}</dd></div>{% endif %}{% endfor %}
       {% if entity.key == 'tasks' %}
@@ -105,13 +110,14 @@
     <div class="rec-inline">
       <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid">
         {% for f in form_fields(entity) if not f.grouped %}
+          {% if f.only and not (loop.previtem and loop.previtem.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
           {% set own = form if edit_id == r['id'] else none %}
           {% if own %}{% set val = own.get(f.name) %}
           {% elif f.kind == 'month_or_date' and r['month_only'] %}{% set val = r[f.name][:7] %}
           {% elif f.dim %}{% set val = disp(f, r[f.name]) %}
           {% else %}{% set val = r[f.name] %}{% endif %}
-          {% if f.kind == 'bool' %}<div class="wide">{{ switch_row(f.name, _(f.label), val) }}</div>
-          {% else %}<label class="{{ 'wide' if wide_field(f) }}">{{ flabel(f) }}
+          {% if f.kind == 'bool' %}<div class="wide{{ ' fx-' ~ f.only if f.only }}">{{ switch_row(f.name, _(f.label), val) }}</div>
+          {% else %}<label class="{{ 'wide' if wide_field(f) }}{{ ' fx-' ~ f.only if f.only }}">{{ flabel(f) }}
             {{ field_input(f, val, true) }}</label>{% endif %}
         {% endfor %}
         <div class="wide"><div class="form-bar"><button type="button" class="ghost-btn small" data-rec-cancel>{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button type="submit" form="del-{{ r['id'] }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div></div>
@@ -126,6 +132,7 @@
 {% else %}
   <div class="card empty-state">{{ icon(module_icon.get(entity.key, 'car'), 36) }}<p>{{ _(entity.empty_hint) }}</p></div>
 {% endif %}
+{% if entity.key == 'fixed' and inv_wait and inv_wait.sums.total %}<p class="inv-all"><a class="button" href="{{ base }}/v/{{ v.slug }}/invoices">{{ icon('file-document-outline', 16) }}<span>{{ _('inv.all', n=inv_wait.sums.total) }}</span></a></p>{% endif %}
 {% endif %}
 {% endblock %}
 {% block scripts %}{% if entity.key == 'tires' and tp_edit %}<script src="{{ base }}/static/tires.js?v={{ asset_v }}" defer></script>{% endif %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}

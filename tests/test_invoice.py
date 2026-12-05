@@ -280,7 +280,7 @@ def test_an_invoice_is_uploaded_read_and_booked_as_a_service_entry(client):
 
     vid = create_vehicle(client, "Invoice Car")
     base = f"/v/{slug(vid)}"
-    assert "Invoices" in client.get(f"{base}/invoices").text  # the tab, and an empty page that says what to do
+    assert "No invoices yet" in client.get(f"{base}/invoices").text  # an empty page that says what to do
     done = _upload(client, vid, "scan.pdf", _invoice_pdf())
     assert done.status_code == 303 and "/invoices/" in done.headers["location"]
     with db.tx() as conn:
@@ -421,7 +421,9 @@ def test_the_invoice_file_is_shown_with_its_own_type_and_the_tab_follows_the_cos
         got.status_code == 200 and got.headers["content-type"] == "application/pdf" and got.headers["x-content-type-options"] == "nosniff"
     )
     tabs = client.get(f"{base}/invoices").text.split('<nav class="seg-tabs')[1].split("</nav>")[0]
-    assert tabs.count("<svg") == 3 and f'href="{base}/invoices" class="on"' in tabs  # Overview | Fixed costs | Invoices
+    assert (
+        tabs.count("<svg") == 2 and f'href="{base}/e/fixed" class="on"' in tabs
+    )  # Overview | Fixed costs: the invoices are part of the second tab
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "report", False)
     assert client.get(f"{base}/invoices").status_code == 404
@@ -461,7 +463,13 @@ def test_the_cost_page_points_at_invoices_that_wait_to_be_booked(client):
     assert "waiting to be booked" not in client.get(f"{base}/report").text
     _upload(client, vid, "r.pdf", _invoice_pdf())
     page = client.get(f"{base}/report").text
-    assert "1 waiting to be booked" in page and "277.03" in page and f'href="{base}/invoices"' in page
+    assert "1 waiting to be booked" in page and "277.03" in page and f'href="{base}/e/fixed"' in page
+    fixed = client.get(
+        f"{base}/e/fixed"
+    ).text  # ... and the page of the fixed costs is where they wait: the upload, the invoice, the way to all of them
+    assert (
+        "1 waiting to be booked" in fixed and 'name="file"' in fixed and f'href="{base}/invoices"' in fixed and "All invoices (1)" in fixed
+    )
 
 
 def test_a_shop_that_names_only_an_order_number_gives_that_one():

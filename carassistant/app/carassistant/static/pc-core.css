@@ -1071,6 +1071,8 @@ form[action$="/delete"] .round-del:hover { background: rgba(var(--overdue-rgb), 
 @media (min-width: 700px) {
   .rec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* A card that is being edited has the whole row: its form is as wide as the list, in several columns - never squeezed into half of it (an insurance has 20 fields) */
+.rec-grid > .rec.editing { grid-column: 1 / -1; }
 .rec { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 12px; border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); min-width: 0; }
 .rec.muted-row { opacity: .62; }
 .rec.muted-row { --muted: var(--text); --dim: var(--text); }  /* faded as a whole: the secondary text takes the full text colour, so that what is left of it after the fade still reads (4.5 : 1) ... */
@@ -4636,3 +4638,9 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
   .diag-actions > button:not(.ico-only) .ico { display: none; }
 }
 .diag-pre { max-height: 70vh; overflow: auto; margin: 10px 0 0; padding: 12px; border-radius: var(--r-s); background: var(--card2); font-family: "Space Mono", ui-monospace, monospace; font-size: 12px; line-height: 1.5; white-space: pre; tab-size: 4; }
+/* A fixed cost of the kind "Insurance" has details a comparison or a change of the insurer needs (fixed_costs, migration 84): they show only while the type says
+   Insurance - the form decides, no script. Another type keeps none of them (entities._fixed_prepare). */
+.grid:has(select[name="cost_kind"] option:checked:not([value="insurance"])) .fx-insurance { display: none; }
+.grid > .fx-insurance > .sub-h { margin: 6px 0 0; }
+.inv-doc .sub-h { margin-top: 14px; }  /* what was read from a policy: a band of its own under the facts of the invoice */
+.energy-card > .sub-h { margin: 16px 0 0; }  /* the card of a locked energy is folded like the other groups; opened, its band (locked, with the (?)) leads to the two small tiles */

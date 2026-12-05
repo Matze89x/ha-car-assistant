@@ -170,6 +170,7 @@ templates.env.globals["form_fields"] = (
     entities.form_fields
 )  # the order of a form: the field that names the entry first, on a row of its own
 templates.env.globals["wide_field"] = entities.wide_field
+templates.env.globals["cancel_by"] = entities.cancel_by  # the last day to give notice of an insurance (its row)
 templates.env.globals["repeat_units"] = repeat.UNITS  # the choices of "Repeat" in the form of an appointment
 templates.env.globals["list_cell_fits"] = (
     addons_mod.cell_fits
@@ -1821,8 +1822,11 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
         page = request.query_params.get("page", "1")
         ctx = entity_context(conn, vehicle, entity, int(page) if page.isdigit() else 1, edit_id)
         ctx.update(vehicle_ctx(conn, vehicle, "report" if key == "fixed" else key))
-        if key == "fixed":  # a tab of the cost page
+        if key == "fixed":  # a tab of the cost page; the upload of invoices is here, too (what waits to be booked, the link to all of them)
             from .nav_web import section_tabs
+
+            ctx["inv_wait"] = invoice_book.waiting(conn, vid)
+            ctx["ocr"] = receipt_available()
 
             ctx["section_tabs"] = section_tabs(conn, vid, "fixed", i18n.translator(config.language()))
         if key == "appointments":  # the calendar above the list; a day chosen in it can start a new appointment on that day (?add=1)

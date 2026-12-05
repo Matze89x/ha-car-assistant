@@ -15,10 +15,11 @@ import io
 import re
 from datetime import date, timedelta
 
-from . import receipt
+from . import invoice_insurance, receipt
 
 MAX_BYTES = receipt.MAX_BYTES  # a larger photo is kept but not read
 PDF_PAGES = 3  # the pages of a PDF that are read: an invoice has its figures on the first ones
+PDF_PAGES_INSURANCE = 14  # ... an insurance policy has the table of what is insured after the covering letter
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".tif", ".tiff", ".bmp")
 KINDS = ("service", "parts", "mods", "fixed", "fuel")  # what an invoice can be booked as (the entries of the cost page)
 FIXED_KINDS = ("insurance", "tax", "club", "parking", "toll")  # a fixed cost this can be (entities.FIXED_KINDS, "other" otherwise)
@@ -427,6 +428,7 @@ def parse(text: str, today: date | None = None) -> dict:
         "work": "",
         "doc_type": None,
         "fuel": None,
+        "insurance": {},
         "found": [],
     }
     if not lines:
@@ -441,6 +443,14 @@ def parse(text: str, today: date | None = None) -> dict:
     if pump["checked"] and pump["notes"] and not pump["derived"]:  # amount x price = total and a fuel named: a fuel receipt
         out["fuel"] = {k: pump[k] for k in ("date", "amount", "price_per_unit", "price_total", "station", "notes", "odometer")}
     out.update(_kind(whole, out["fuel"]))
+    if out["kind"] == "fixed" and out["fixed_kind"] == "insurance" and invoice_insurance.is_insurance(whole):
+        ins = invoice_insurance.read(whole)  # a policy: the premium, the period, the cover ... (invoice_insurance.py)
+        out["insurance"] = ins
+        if ins.get("payment"):  # what is paid each time, not a figure that only looks like a total
+            out.update(amount=ins["payment"], guess=False)
+        out["every"] = ins.get("every") or out["every"]
+        out["odometer"] = None  # "Fahrleistung 12.000 km" is the mileage the premium is based on, not a reading of the odometer
+        out["number"] = out["number"] or ins.get("contract_no", "")
     if not re.search(r"rechnung|invoice|quittung|beleg|receipt", whole, re.I):
         for name, pattern in _DOCTYPE:
             if re.search(pattern, whole, re.I):
@@ -470,6 +480,13 @@ def pdf_texts(data: bytes) -> list[str]:
     if reader.is_encrypted and not reader.decrypt(""):  # many invoices are "protected" with an empty password
         return []
     pages = list(reader.pages[:PDF_PAGES])
+    if len(reader.pages) > PDF_PAGES:
+        try:
+            head = "\n".join(page.extract_text() or "" for page in pages)
+        except Exception:
+            head = ""
+        if invoice_insurance.is_insurance(head):
+            pages = list(reader.pages[:PDF_PAGES_INSURANCE])
     out = []
     for layout in (True, False):
         parts = []
@@ -543,6 +560,10 @@ def read(data: bytes, filename: str, today: date | None = None) -> dict:
         for key in ("date", "vendor", "number", "odometer"):
             if not best[key] and other[key]:
                 best[key] = other[key]
+    # the readings of a policy are the same pages, laid out in two ways: what one of them missed is taken from the other
+    for other in parsed:
+        for key, value in other.get("insurance", {}).items():
+            best.setdefault("insurance", {}).setdefault(key, value)
     best["found"] = [k for k in FIELDS if best[k]]
     best["how"] = how
     return best

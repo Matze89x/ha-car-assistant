@@ -77,10 +77,11 @@ def test_the_tiles_of_the_energy_choice_sit_as_many_as_there_are(width):
 
 
 CARD = """(function () {
-  var card = document.querySelector('.energy-card'), cols = card.querySelectorAll('.energy-cols > .tf-field');
+  var card = document.querySelector('.energy-card'), cols = card.querySelectorAll('.energy-cols > .tf-field'), folded = card.tagName === 'DETAILS' && !card.open;
+  if (card.tagName === 'DETAILS') card.open = true; /* a locked energy is folded like "Identification": opened to measure the tiles */
   var rect = function (e) { var b = e.getBoundingClientRect(); return {x: Math.round(b.left), y: Math.round(b.top), right: Math.round(b.right), h: Math.round(b.height)}; };
   return JSON.stringify({
-    card: rect(card), over: document.documentElement.scrollWidth - innerWidth,
+    folded: folded, card: rect(card), over: document.documentElement.scrollWidth - innerWidth,
     tiles: [].filter.call(card.querySelectorAll('.sp'), function (l) { return l.offsetParent !== null; }).length,
     cols: [].map.call(cols, function (f) {
       var tile = f.querySelector('.sp span'), name = tile.querySelector('b');
@@ -111,6 +112,7 @@ def test_the_energy_of_a_locked_car_is_a_small_card_with_one_tile_per_column(wid
         for slug, first, second in (("plug-in-hybrid", "Petrol", "Electricity (plug)"), ("old-hybrid", "Hybrid", "None")):
             b.open(f"{base}/v/{slug}/edit?mode=form", width, 1400, 1, settle=1.0)
             got = json.loads(b.run(CARD))
+            assert got["folded"], got  # the energy of a car that has it is folded away like the identification
             assert got["tiles"] == 2 and [c["head"] for c in got["cols"]] == ["First energy", "Second energy"], (
                 got
             )  # one tile per column, not the whole choice

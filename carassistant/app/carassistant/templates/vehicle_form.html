@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, steps, form_bar, step_nav, switch_row, help_link with context %}
+{% from "_macros.html" import icon, page_head, steps, form_bar, step_nav, switch_row, help_link, sub_h with context %}
 {% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/vform_energy.js?v={{ asset_v }}" defer></script>{% if google_help %}<script src="{{ base }}/static/lookup.js?v={{ asset_v }}" defer></script>{% endif %}{% if reg_scan_on and vehicle %}<script src="{{ base }}/static/registration.js?v={{ asset_v }}" defer></script>{% endif %}{% if odo_scan_on and not vehicle %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% macro fgroup(ic, chip, title, hint='', open=False, key='') %}
@@ -98,14 +98,21 @@
     </div>{% endif %}
   </section>
 
+  {# The energy is chosen ONCE, when the car is created, and cannot be changed afterwards (energy.py, locked): nothing is preselected and both questions have to be answered
+     (the second with "None" if the car has only one). A car that has it folds the card up like the other groups (what it has stands under the title) and, opened, shows only WHAT IT
+     HAS, small: two columns (the first and the second energy) with ONE tile each, half transparent and out of reach - there is nothing left to choose, so the whole choice is not
+     offered again; what is sent for it is ignored by the server #}
+  {% set cur_fuel = eform.get('fuel_type') or '' %}
+  {% set cur2 = eform.get('fuel2_type') or '' %}
+  {% if energy_locked %}
+  <details class="card fgroup energy-card">
+    <summary><span class="mi-ic c2">{{ icon('gas-station', 17) }}</span><span class="fg-t">{{ _('energy.title') }}<small>{% if cur_fuel %}{{ _('fuel_type.' ~ cur_fuel) }}{% if cur2 %} + {{ _('fuel2.electric') if cur2 == 'electric' else _('fuel_type.' ~ cur2) }}{% endif %}{% else %}-{% endif %}</small></span>{{ icon('chevron-down', 20) }}</summary>
+  {% else %}
   <section class="card fgroup energy-card">
     <h2 class="fg-head"><span class="mi-ic c2">{{ icon('gas-station', 17) }}</span><span class="fg-t">{{ _('energy.title') }}</span>{{ help_link('energy-locked') }}</h2>
-    {# The energy is chosen ONCE, when the car is created, and cannot be changed afterwards (energy.py, locked): nothing is preselected and both questions have to be answered
-       (the second with "None" if the car has only one). A car that has it shows only WHAT IT HAS, small: two columns (the first and the second energy) with ONE tile each, half
-       transparent and out of reach - there is nothing left to choose, so the whole choice is not offered again; what is sent for it is ignored by the server #}
-    {% set cur_fuel = eform.get('fuel_type') or '' %}
-    {% set cur2 = eform.get('fuel2_type') or '' %}
+  {% endif %}
     {% if energy_locked %}
+    {{ sub_h('lock', _('energy.locked_band'), help='energy-locked') }}
     <div class="season-pick energy-cols">
       <div class="tf-field energy-locked" id="energy-choice" title="{{ _('energy.locked_tip') }}"><span class="tf-l">{{ icon('lock', 13) }} {{ _('energy.first') }}</span>
         <label class="sp"><input form="vform" type="radio" name="fuel_type" value="{{ cur_fuel }}" checked disabled><span>{% if cur_fuel %}{{ icon(energy_icon(cur_fuel), 22) }}<b>{{ _('fuel_type.' ~ cur_fuel) }}</b>{% else %}<b>-</b>{% endif %}</span></label>
@@ -135,7 +142,7 @@
       <p class="energy-note">{{ icon('alert-outline', 15) }}<span>{{ _('energy.pick_hint') }}</span></p>
     </div>
     {% endif %}
-  </section>
+  {% if energy_locked %}</details>{% else %}</section>{% endif %}
 
   {% if not editing %}
   <p class="hint vf-later">{{ icon('info', 14) }} {{ _('vf.later') }}</p>{# a new car asks for the basics only (name, plate, energy, odometer): everything else is filled in at the vehicle passport - no photo, no folded groups here #}

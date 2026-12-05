@@ -43,4 +43,4 @@ The backup of a car (*Settings → Car → Back up & manage*) takes the files wi
 
 ## What became of the page Documents
 
-The page *Documents* is gone. At the update every file that was there - insurance, registration, invoices - moved into a folder **Documents** here (a paper with a title of its own keeps that title as its file name). The **invoices** stay a function of their own: *Costs → Invoices* reads them and books them as costs; their files are in the folder **Documents**, too. The dates and notes of the other papers are kept in the database, but nothing shows them any more.
+The page *Documents* is gone. At the update every file that was there - insurance, registration, invoices - moved into a folder **Documents** here (a paper with a title of its own keeps that title as its file name). The **invoices** stay a function of their own: *Costs → Fixed costs* reads them and books them as costs; their files are in the folder **Documents**, too. The dates and notes of the other papers are kept in the database, but nothing shows them any more.

@@ -43,4 +43,4 @@ Die Sicherung eines Autos (*Einstellungen → Auto → Sichern & verwalten*) nim
 
 ## Was aus der Seite Dokumente wurde
 
-Die Seite *Dokumente* gibt es nicht mehr. Beim Update ist jede Datei, die dort lag – Versicherung, Zulassung, Rechnungen –, in einen Ordner **Documents** hier gewandert (ein Papier mit eigenem Titel behält ihn als Dateinamen). Die **Rechnungen** bleiben eine eigene Funktion: *Kosten → Rechnungen* liest sie und bucht sie als Kosten; ihre Dateien liegen ebenfalls im Ordner **Documents**. Die Daten und Notizen der übrigen Papiere bleiben in der Datenbank erhalten, aber nichts zeigt sie mehr an.
+Die Seite *Dokumente* gibt es nicht mehr. Beim Update ist jede Datei, die dort lag – Versicherung, Zulassung, Rechnungen –, in einen Ordner **Documents** hier gewandert (ein Papier mit eigenem Titel behält ihn als Dateinamen). Die **Rechnungen** bleiben eine eigene Funktion: *Kosten → Fixkosten* liest sie und bucht sie als Kosten; ihre Dateien liegen ebenfalls im Ordner **Documents**. Die Daten und Notizen der übrigen Papiere bleiben in der Datenbank erhalten, aber nichts zeigt sie mehr an.

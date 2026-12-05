@@ -81,7 +81,7 @@ def _hint(conn: sqlite3.Connection, vid: int, key: str, t) -> str:
     return ""
 
 
-TAB_TITLE = {"report": "report.tab_overview", "fixed": "tab.fixed", "invoices": "tab.invoices"}  # the other pages are called tab.<key>
+TAB_TITLE = {"report": "report.tab_overview", "fixed": "tab.fixed"}  # the other pages are called tab.<key>
 
 
 def section_tabs(conn: sqlite3.Connection, vid: int | None, current: str | None, t) -> list[dict] | None:

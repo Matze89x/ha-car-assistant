@@ -543,7 +543,11 @@ def test_the_start_list_opens_the_odometer_plate_and_the_fill_up_form(client):
             conn.execute(f"DELETE FROM {table} WHERE vehicle_id = ?", (vid,))
     page = client.get(f"/v/{slug(vid)}").text
     assert "wd-start" in page
-    assert f"/v/{slug(vid)}#odometer" in page and f"/v/{slug(vid)}/e/fuel#fuel-add" in page
+    assert (
+        f"/v/{slug(vid)}/start/odometer" in page and f"/v/{slug(vid)}/start/fuel" in page
+    )  # the server notes the row, then leads on (test_start_list.py)
+    assert client.get(f"/v/{slug(vid)}/start/odometer", follow_redirects=False).headers["location"] == f"/v/{slug(vid)}#odometer"
+    assert client.get(f"/v/{slug(vid)}/start/fuel", follow_redirects=False).headers["location"] == f"/v/{slug(vid)}/e/fuel#fuel-add"
 
 
 def test_photos_are_read_by_the_real_text_recognition_when_it_is_installed():

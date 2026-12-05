@@ -1,4 +1,4 @@
-"""The invoices tab of the cost page: upload or photograph an invoice, see what was read from it, book it as a cost (see invoice.py and invoice_book.py).
+"""The invoices part of the fixed-costs tab: upload or photograph an invoice, see what was read from it, book it as a cost (see invoice.py and invoice_book.py).
 
 An invoice is a document of the category ``invoice``: the file lives where the other documents live and shows up on the Documents page as well. What
 the reading found is kept next to it; booking opens the ordinary form of a service, parts, modification, fixed cost or refuel entry, filled in
@@ -56,7 +56,8 @@ async def _read(vid: int, doc_id: int) -> dict | None:
 def _ctx(conn, vehicle) -> dict:
     from .nav_web import section_tabs
 
-    tabs = section_tabs(conn, vehicle["id"], "invoices", i18n.translator(config.language()))
+    # the invoices are part of the tab of the fixed costs
+    tabs = section_tabs(conn, vehicle["id"], "fixed", i18n.translator(config.language()))
     return {**vehicle_ctx(conn, vehicle, "report"), "section_tabs": tabs, "ocr": receipt.available()}
 
 

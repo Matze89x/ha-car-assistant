@@ -158,6 +158,7 @@
     <input type="checkbox" name="{{ f.name }}" value="1" {{ 'checked' if val }}>
   {%- elif f.kind == 'choice' -%}
     <select name="{{ f.name }}">
+      {%- if f.blank %}<option value="">–</option>{% endif -%}
       {%- for c in f.choices %}<option value="{{ c }}" {{ 'selected' if (val or f.default) == c }}>{{ _(f.name ~ '.' ~ c) }}</option>{% endfor -%}
     </select>
   {%- elif f.kind == 'date' -%}

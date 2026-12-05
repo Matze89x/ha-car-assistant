@@ -138,6 +138,9 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_83.sql").read_text(
         encoding="utf-8"
     ),  # the energy of a car is chosen once and then locked (vehicles.energy_locked); cars that only have the old default must be decided
+    (SCHEMA_DIR / "migrations_84.sql").read_text(
+        encoding="utf-8"
+    ),  # insurance among the fixed costs: the insurer, the contract, the cover and its excess, the class, the mileage, the end and the notice
 ]
 
 
