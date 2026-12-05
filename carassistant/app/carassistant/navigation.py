@@ -178,14 +178,16 @@ def _stand_in(conn: sqlite3.Connection, vehicle_id: int, active: str, bar_keys: 
     return next((page.key for page in modules.bundle_pages(conn, vehicle_id, bundle) if page.key in bar_keys), active)
 
 
-def bar(conn: sqlite3.Connection, vehicle_id: int | None, active: str) -> list[dict]:
+def bar(conn: sqlite3.Connection, vehicle_id: int | None, active: str, points: list[set[str]] | None = None) -> list[dict]:
     """Items of the bar. ``active`` is a module key, ``overview`` (Home) or ``more``.
 
     Every item carries ``alert``: the tab shows a dot. More shows one only when an open point is not already shown
-    by a tab in the bar, i.e. every page that carries it sits in More.
+    by a tab in the bar, i.e. every page that carries it sits in More - and the list of More puts the same dot on the row of that page
+    (``nav_web.more_groups``). ``points`` are the open points when they were looked up already (``open_points``): one look per page.
     """
     base = f"/v/{slugs.slug_of(conn, vehicle_id) or vehicle_id}" if vehicle_id else ""
-    points = open_points(conn, vehicle_id)
+    if points is None:
+        points = open_points(conn, vehicle_id)
     flagged = set().union(*points)
     more_pages = integration_pages(conn, vehicle_id)
     items = [

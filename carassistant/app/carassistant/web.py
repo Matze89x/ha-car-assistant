@@ -596,7 +596,8 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         )  # the name of the whole group is the title of each of its pages
         # the start page "/" is Home (also without a vehicle); every other page without a vehicle belongs to More
         current = (ctx.get("tab") or "more") if vehicle else ("overview" if request.url.path.rstrip("/") == "" else "more")
-        ctx["nav_items"] = navigation.bar(conn, nav_vid, current)
+        open_points = navigation.open_points(conn, nav_vid)  # one look for the bar AND the side list of More
+        ctx["nav_items"] = navigation.bar(conn, nav_vid, current, open_points)
         if ctx["energy_mode"] == "charge":  # the plug instead of the fuel pump
             for item in ctx["nav_items"]:
                 if item["key"] == "fuel":
@@ -631,7 +632,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         if on_more:  # wide screens: "More" is a second navigation next to the page
             from .nav_web import marked_path, more_groups
 
-            ctx["more_pane"] = more_groups(conn, nav_vid, t)
+            ctx["more_pane"] = more_groups(conn, nav_vid, t, open_points)
             ctx["more_cur"] = marked_path(
                 ctx["more_pane"], slugs.pretty(conn, area or request.url.path), ctx.get("back_href")
             )  # inside the plugins / integrations area their entry stays marked; a page under another one (the diagnosis under Settings) marks that one

@@ -744,6 +744,7 @@ The intervals in the plan are **guideline values**: the car and your workshop ha
 - Move a page and the order is yours. *Reset* brings the standard back.
 - **The standard order** is the same everywhere (in the introduction, in the integrations, in the bar and in *More*): **Trips, Security, Map, Fuel** (*Charging* for an electric car) in the bar. **Workshop, Tyres, Appointments, Costs, Documents** in *More*. A page has the same name everywhere. Integrations and Plugins are always last.
 - A page you switch off disappears from the navigation.
+- A red dot on a page in the bar means that something is open on that page: a job that is due, a date or a message of the car. The dot on *More* means the same for the pages inside *More*. Open *More*: the same dot stands on the row of the page that has something open.
 
 **Pages with tabs**
 

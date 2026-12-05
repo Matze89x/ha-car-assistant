@@ -16,9 +16,9 @@
     {% if it.open %}
     <button type="button" class="mi" data-open="{{ it.open }}"><span class="mi-ic {{ it.chip }}">{{ icon(it.icon, 19) }}</span><span class="mi-t">{{ it.title }}</span>{{ icon('chevron', 20) }}</button>
     {% else %}
-    <a class="mi {{ 'sel' if more_cur and (more_cur in it.get('paths', [it.href.split('#')[0]])) }}" href="{{ base }}{{ it.href }}">
+    <a class="mi {{ 'sel' if more_cur and (more_cur in it.get('paths', [it.href.split('#')[0]])) }}" href="{{ base }}{{ it.href }}"{% if it.alert %} data-alert="1"{% endif %}>{# an open point behind this page: the dot of the bar, on the row #}
       <span class="mi-ic {{ it.chip }}">{{ icon(it.icon, 19) }}</span>
-      <span class="mi-t">{{ it.title }}</span>
+      <span class="mi-t">{{ it.title }}{% if it.alert %}<span class="sr"> – {{ _('nav.alert') }}</span>{% endif %}</span>
       {{ icon('chevron', 20) }}
     </a>
     {% endif %}

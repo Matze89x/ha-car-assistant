@@ -744,6 +744,7 @@ Die Intervalle im Plan sind **Richtwerte**: Das letzte Wort haben das Auto und d
 - Verschiebst du eine Seite, gehört die Reihenfolge dir. *Zurücksetzen* bringt den Standard zurück.
 - **Die Standard-Reihenfolge** ist überall dieselbe (in der Einführung, unter Integrationen, in der Leiste und unter Weiteres): **Fahrten, Sicherheit, Karte, Tanken** (*Laden* bei einem Elektroauto) in der Leiste. **Werkstatt, Reifen, Termine, Kostensicht, Dokumente** unter *Weiteres*. Eine Seite heißt überall gleich. Integrationen und Plugins stehen immer am Ende.
 - Schaltest du eine Seite aus, verschwindet sie aus der Navigation.
+- Ein roter Punkt an einer Seite in der Leiste heißt: Auf dieser Seite ist etwas offen – eine Aufgabe, die fällig ist, ein Termin oder eine Meldung des Autos. Der Punkt an *Weiteres* heißt dasselbe für die Seiten in *Weiteres*. Öffne *Weiteres*: Derselbe Punkt steht an der Zeile der Seite, auf der etwas offen ist.
 
 **Seiten mit Reitern**
 

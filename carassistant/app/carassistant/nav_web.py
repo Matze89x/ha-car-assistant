@@ -117,8 +117,11 @@ def bundle_head(current: str | None, t) -> dict | None:
     return {"title": t(modules.BUNDLE_TITLE[name]), "icon": modules.BUNDLE_ICON[name]}
 
 
-def more_groups(conn: sqlite3.Connection, vid: int | None, t) -> list[dict]:
+def more_groups(conn: sqlite3.Connection, vid: int | None, t, points: list[set[str]] | None = None) -> list[dict]:
+    """The groups of the list of More. A row says ``alert`` when an open point (``navigation.open_points``) sits behind one of its pages - the same dot the
+    bar puts on More, now on the row it belongs to (the person sees WHERE the thing is). ``points`` are the open points when they were looked up already."""
     off = modules.disabled(conn, vid)
+    flagged = set().union(*(navigation.open_points(conn, vid) if points is None else points)) if vid else set()
     base = f"/v/{slugs.slug_of(conn, vid) or vid}" if vid else ""
     groups: list[dict] = []
     if vid:  # everything in this group belongs to the CURRENT vehicle only; the bar's pages are not repeated here
@@ -168,6 +171,7 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t) -> list[dict]:
                         "chip": CHIP.get(lead.module, "c1"),
                         "title": t(modules.BUNDLE_TITLE[bundle]),
                         "hint": "",
+                        "alert": any(p.key in flagged for p in pages),  # one entry for the whole group: a point on any of its pages
                     }
                 )
                 continue
@@ -179,6 +183,7 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t) -> list[dict]:
                     "chip": CHIP.get(key, "c1"),
                     "title": t(f"mod.{key}.name"),
                     "hint": _hint(conn, vid, key, t) if key in TABLE or key == "appointments" else "",
+                    "alert": key in flagged,
                 }
             )
         for key, ic, title in (

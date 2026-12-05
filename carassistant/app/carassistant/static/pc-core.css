@@ -59,8 +59,11 @@ a.ov:hover { background:var(--glass); text-decoration:none; }
 .mi-ic.c6 { background:linear-gradient(145deg,rgba(255,100,114,.86),rgba(210,28,44,.86)); }
 .mi-ic.c7 { background:linear-gradient(145deg,rgba(69,205,217,.86),rgba(31,147,164,.86)); }
 
-/* alert dot on a tab (open point behind that page): bottom bar, narrow sidebar, wide sidebar */
-.tab[data-alert="1"]::after { content: ''; position: absolute; top: 9px; left: calc(50% + 9px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2.5px rgb(var(--panel-rgb)); }
+/* alert dot (open point behind a page): ONE look - on a tab (bottom bar, narrow sidebar, wide sidebar) and on the symbol of a row of More; only the place differs */
+.tab[data-alert="1"]::after, .mi[data-alert="1"] .mi-ic::after { content: ''; position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2.5px rgb(var(--panel-rgb)); }
+.tab[data-alert="1"]::after { top: 9px; left: calc(50% + 9px); }
+.mi[data-alert="1"] .mi-ic { overflow: visible; }  /* a symbol chip clips what sticks out (.mi-ic below); the dot sits on its corner */
+.mi[data-alert="1"] .mi-ic::after { top: -3px; right: -3px; }
 @media (min-width: 760px) {
   .tab[data-alert="1"]::after { top: 11px; left: auto; right: 12px; }
 }
