@@ -30,8 +30,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # The folder of the Developer add-on. A name that starts with a dot HIDES it from the add-on store: the Supervisor skips every path with a part that starts with "." when it
-# looks for add-ons. "Paused" (2026-12-05) = this name; to switch it on again: the name without the dot (git mv), here, and tools/publish_dev.sh does the rest.
-DEV_DIR = ".carassistant-dev"
+# looks for add-ons. That is how it was PAUSED for a day (2026-12-05, name ".carassistant-dev", while the install of the released app was repaired). To pause it again:
+# the name with a dot (git mv), here, and tests/test_store_lists.py follows by itself.
+DEV_DIR = "carassistant-dev"
 RELEASE = ROOT / "release.json"
 START, END = "<!-- release:start -->", "<!-- release:end -->"
 PAGES = {  # file -> how the block looks there ("rich" = badge + text, "plain" = text only: the add-on page cannot show images)
