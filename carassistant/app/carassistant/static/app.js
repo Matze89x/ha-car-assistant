@@ -1260,7 +1260,7 @@ document.addEventListener("click", function (e) {
     if (!card) return;
     if (e.target.closest('[data-rec-cancel]')) { close(card); return; }
     if (e.target.closest('[data-rec-open]')) { open(card); return; }
-    if (card.classList.contains('editing') || e.target.closest('a, button, input, select, textarea, label, form')) return;
+    if (card.classList.contains('editing') || e.target.closest('a, button, input, select, textarea, label, form, summary')) return;  // (the summary of "Details" opens and closes the details only)
     open(card);
   });
   document.addEventListener('keydown', function (e) {

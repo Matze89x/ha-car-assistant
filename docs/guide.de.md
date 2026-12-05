@@ -364,11 +364,14 @@ Die **Kostensicht** zeigt, wohin dein Geld geht. Sie hat zwei Reiter: die Übers
 
 ### Fixkosten
 
-**Fixkosten** ist das Geld, das du immer wieder zahlst (KFZ-Steuer, Versicherung, Parken, eine Mitgliedschaft – oder einmalig eine Vignette), und das Papier dazu – ein Reiter. Oben *Fotografierst* oder *Lädst* du ein Dokument *hoch*; was noch nicht gebucht ist, wartet direkt darunter; danach kommen die Fixkosten.
+**Fixkosten** ist das Geld, das du immer wieder zahlst (KFZ-Steuer, Versicherung, **Leasing**, eine **Finanzierungs**rate, **Miete** oder ein Auto-Abo, ein Wartungs- oder Garantievertrag, Parken, eine Mitgliedschaft, Apps und Ladekarten – oder einmalig eine Vignette), und das Papier dazu – ein Reiter. Oben *Fotografierst* oder *Lädst* du ein Dokument *hoch*; was noch nicht gebucht ist, wartet direkt darunter; danach kommen die Fixkosten.
 
-1. Lege einen Eintrag an – oder lass ihn von einem Dokument ausfüllen (siehe [Rechnungen](#rechnungen)): eine **Art**, den **Betrag je Zahlung**, **wie oft** gezahlt wird (jährlich, halbjährlich, vierteljährlich, monatlich oder einmalig), die **erste Fälligkeit** und, wenn du magst, ein **Ende**.
+1. Lege einen Eintrag an – oder lass ihn von einem Dokument ausfüllen (Versicherungsschein, Rechnung oder Beleg: *Fotografieren* oder die Datei *Hochladen*, siehe [Rechnungen](#rechnungen); es wird auf diesem Server gelesen und füllt das Formular zum Prüfen aus – **nichts wird von selbst gebucht**): eine **Art**, den **Betrag je Zahlung**, **wie oft** gezahlt wird (jährlich, halbjährlich, vierteljährlich, monatlich oder einmalig), die **erste Fälligkeit** (die erste Zahlung, danach jeden Monat, jedes Quartal, jedes halbe Jahr oder jedes Jahr) und, wenn du magst, ein **Ende**.
 2. Jede Zahlung wird an dem Tag gezählt, an dem sie fällig ist – nie im Voraus. Ein Monatstag, den der Monat nicht hat (der 31.), fällt auf dessen letzten Tag.
 3. Ändert sich der Betrag (ein neuer Versicherungstarif), lege einen neuen Eintrag an und gib dem alten ein Enddatum.
+4. **Ein Auto, das geleast, finanziert oder gemietet ist:** Trage die Monatsrate als Fixkosten der Art *Leasing*, *Finanzierung* oder *Miete / Auto-Abo* ein (mit dem Ende des Vertrags als **Ende**). Eine Sonderzahlung, eine Schlussrate oder die Miete für eine einzelne Fahrt ist ein Eintrag derselben Art mit Zahlung **einmalig**.
+
+Jede Karte zeigt das Datum, den Namen, die Art und den Betrag; alles andere steht hinter **Details**.
 
 **Eine Versicherung** hat mehr Felder – das, was du für einen Vergleich oder einen Wechsel brauchst: **Versicherer** und **Vertragsnummer**, den **Umfang** (nur Haftpflicht, mit Teilkasko, mit Vollkasko) samt **Selbstbeteiligung**, die **Schadenfreiheitsklasse**, die **Fahrleistung pro Jahr**, auf der der Beitrag beruht, den **Tarif**, den **Stellplatz nachts**, die **Nutzung**, eine **Werkstattbindung** und den **Rabattschutz**, dazu den Tag, an dem die **Laufzeit endet**, und die **Kündigung** (Monate vor Ablauf). Die Karte nennt *Kündigen bis* – den letzten Tag für die Kündigung. Die Felder erscheinen nur, solange die Art *Versicherung* ist; jede andere Art behält keines davon. Alle sind freiwillig.
 

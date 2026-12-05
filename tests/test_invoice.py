@@ -476,3 +476,9 @@ def test_a_shop_that_names_only_an_order_number_gives_that_one():
     assert invoice.parse("Autodoc\nBestellung Nr. 98123123 vom 15.10.2026\nGesamtbetrag 84,97 EUR", TODAY)["number"] == "98123123"
     both = invoice.parse("Foo GmbH\nBestellnummer 555-1\nRechnungsnummer RE-9\nGesamtbetrag 10,00", TODAY)
     assert both["number"] == "RE-9"  # the number of the invoice wins over the order's
+
+
+def test_a_leasing_or_rent_invoice_is_a_monthly_fixed_cost():
+    for word, kind in (("Leasingrate", "leasing"), ("Finanzierung Ratenzahlung", "finance"), ("Mietvertrag Auto-Abo", "rent")):
+        r = invoice.parse(f"Example Bank GmbH\nRechnungsdatum 01.11.2026\n{word} November\nGesamtbetrag 299,00 EUR", TODAY)
+        assert (r["kind"], r["fixed_kind"], r["every"]) == ("fixed", kind, "month"), word

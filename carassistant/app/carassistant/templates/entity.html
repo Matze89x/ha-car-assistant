@@ -19,7 +19,6 @@
 
 {% if entity.key == 'tasks' %}<p class="hint">{{ icon('info', 14) }} {{ _('tasks.hint') }}</p>{% endif %}
 {% if entity.key == 'counters' %}<p class="hint">{{ icon('info', 14) }} {{ _('counters.hint') }}</p>{% endif %}
-{% if entity.key == 'fixed' %}<p class="hint">{{ icon('info', 14) }} {{ _('fixed.hint') }}</p>{% endif %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 
 {% if entity.key == 'fixed' and not booking %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.up_hint') }}</p>{% include "_invoice_up.html" %}
@@ -87,12 +86,14 @@
         {% if entity.key == 'tires' and r['mounted'] %}<span class="badge ok">{{ _('tires.mounted') }}{% if r['mounted_date'] %} {{ fdate(r['mounted_date']) }}{% endif %}</span>{% endif %}
       </div>
     </header>
+    {% for part in (['main', 'more'] if entity.key == 'fixed' else ['all']) %}  {# a fixed cost: date, name, kind and amount; everything else (it can be a dozen insurance values) behind "Details" #}
+    {% if part == 'more' %}<details class="rec-more"><summary>{{ icon('chevron-down', 16) }}<span>{{ _('svc.details') }}</span></summary>{% endif %}
     <dl class="rec-facts">
-      {% for f in shown %}{% if f.name != (lead_f.name if lead_f else '') and f.name != (title_f.name if title_f else '') and f.kind != 'bool' and not (entity.key == 'trips' and f.name in ('start_place', 'end_place')) and not (entity.key == 'fuel' and f.name == 'amount') and r[f.name] not in (none, '') %}
+      {% for f in shown %}{% if (part == 'all' or (f.name in ('cost_kind', 'cost')) == (part == 'main')) and f.name != (lead_f.name if lead_f else '') and f.name != (title_f.name if title_f else '') and f.kind != 'bool' and not (entity.key == 'trips' and f.name in ('start_place', 'end_place')) and not (entity.key == 'fuel' and f.name == 'amount') and r[f.name] not in (none, '') %}
       <div><dt>{{ _(f.label) }}</dt><dd>{{ cell(f, r) }}{{ sfx.get(f.name, '') }}</dd></div>
       {% endif %}{% endfor %}
-      {% for f in shown %}{% if f.kind == 'bool' and r[f.name] and f.name != 'done' %}<div><dt>{{ _(f.label) }}</dt><dd>✓</dd></div>{% endif %}{% endfor %}
-      {% if entity.key == 'fixed' and cancel_by(r) %}<div><dt>{{ _('f.cancel_by') }}</dt><dd>{{ fdate(cancel_by(r)) }}</dd></div>{% endif %}
+      {% for f in shown %}{% if f.kind == 'bool' and r[f.name] and f.name != 'done' and part != 'main' %}<div><dt>{{ _(f.label) }}</dt><dd>✓</dd></div>{% endif %}{% endfor %}
+      {% if entity.key == 'fixed' and part != 'main' and cancel_by(r) %}<div><dt>{{ _('f.cancel_by') }}</dt><dd>{{ fdate(cancel_by(r)) }}</dd></div>{% endif %}
       {% if entity.key == 'trips' %}{% if r['consumption_l100'] is not none %}<div><dt>{{ _('trips.consumption') }}</dt><dd>{{ fnum(units.c(r['consumption_l100'], unit), 1) }} {{ units.consumption_unit(unit) }}</dd></div>{% endif %}{% if r['consumption_kwh100'] is not none %}<div><dt>{{ _('trips.consumption_electric') }}</dt><dd>{{ fnum(units.c(r['consumption_kwh100'], 'kWh'), 1) }} {{ units.consumption_unit('kWh') }}</dd></div>{% endif %}{% if r['avg_kmh'] is not none %}<div><dt>{{ _('trips.avg_speed') }}</dt><dd>{{ fnum(units.d(r['avg_kmh']), 0) }} {{ units.speed_unit }}</dd></div>{% endif %}{% if r['bc_minutes'] is not none %}<div><dt>{{ _('trips.duration') }}</dt><dd>{{ r['bc_minutes'] }} min</dd></div>{% endif %}{% endif %}
       {% for c in entity.list_extra %}{% if ex.get('distance') is not none %}<div><dt>{{ _('f.distance') }}</dt><dd>{{ fnum(units.d(ex.get('distance')), 1) }} {{ units.dist_unit }}</dd></div>{% endif %}{% endfor %}
       {% if entity.key == 'tasks' %}
@@ -100,7 +101,9 @@
         <div><dt>{{ _('f.next_due') }}</dt><dd>{% if ex.due.due_date or ex.due.due_km %}{% if ex.due.due_date %}{{ fdate(ex.due.due_date.isoformat()) }}{% endif %}{% if ex.due.due_km %} · {{ fnum(units.d(ex.due.due_km)) }} {{ units.dist_unit }}{% endif %}{% else %}–{% endif %}</dd></div>
       {% endif %}
     </dl>
-    {% if 'notes' in r.keys() and r['notes'] %}<p class="rec-note">{{ icon('card-text-outline', 15) }}<span>{{ r['notes'] }}</span></p>{% endif %}  {# the notes are written out under the facts - they used to be in the edit form only #}
+    {% if part == 'more' %}{% if 'notes' in r.keys() and r['notes'] %}<p class="rec-note">{{ icon('card-text-outline', 15) }}<span>{{ r['notes'] }}</span></p>{% endif %}</details>{% endif %}
+    {% endfor %}
+    {% if entity.key != 'fixed' and 'notes' in r.keys() and r['notes'] %}<p class="rec-note">{{ icon('card-text-outline', 15) }}<span>{{ r['notes'] }}</span></p>{% endif %}  {# the notes are written out under the facts - they used to be in the edit form only #}
     <div class="rec-actions md-acts">
       {% if entity.key == 'tasks' %}<form method="post" action="{{ vurl }}/{{ r['id'] }}/done" class="inline"><button class="small">{{ _('tasks.done') }}</button></form>{% endif %}
       {% if entity.key == 'trips' %}<a class="button small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}">{{ _('btn.view') }}</a>{% endif %}

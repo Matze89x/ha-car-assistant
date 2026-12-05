@@ -2628,7 +2628,7 @@ details.trip[open] .trip-chev { transform: rotate(180deg); }
 .rec-tap { cursor: pointer; }
 .rec-tap.editing { cursor: default; }
 .rec-inline { display: none; margin-top: auto; }
-.rec.editing > .rec-top, .rec.editing > .rec-facts, .rec.editing > .rec-note, .rec.editing > .rec-actions, .rec.editing > .ap-top, .rec.editing > .ap-notes { display: none; }
+.rec.editing > .rec-top, .rec.editing > .rec-facts, .rec.editing > .rec-more, .rec.editing > .rec-note, .rec.editing > .rec-actions, .rec.editing > .ap-top, .rec.editing > .ap-notes { display: none; }
 .rec.editing > .rec-inline { display: block; }
 .rec-inline .form-bar { justify-content: flex-end; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--glass-b); }
 .rec-inline .form-bar .primary { order: 3; }
@@ -4644,3 +4644,10 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .grid > .fx-insurance > .sub-h { margin: 6px 0 0; }
 .inv-doc .sub-h { margin-top: 14px; }  /* what was read from a policy: a band of its own under the facts of the invoice */
 .energy-card > .sub-h { margin: 16px 0 0; }  /* the card of a locked energy is folded like the other groups; opened, its band (locked, with the (?)) leads to the two small tiles */
+
+/* A card with a long list of values (a fixed cost: an insurance has a dozen): the main facts, then "Details" as a spoiler - one quiet line with a chevron */
+.rec-more > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.rec-more > summary::-webkit-details-marker { display: none; }
+.rec-more > summary .ico { transition: transform .15s ease; }
+.rec-more[open] > summary .ico { transform: rotate(180deg); }
+.rec-more > .rec-facts, .rec-more > .rec-note { margin-top: 10px; }

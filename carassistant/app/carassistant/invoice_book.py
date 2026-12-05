@@ -141,7 +141,7 @@ def prefill(key: str, extract: dict, doc: sqlite3.Row, u: units.Units, base: str
     elif key == "parts":
         form.update(name=work or vendor, shop=vendor, cost=cost)
     elif key == "fixed":
-        kind = extract.get("fixed_kind") if extract.get("fixed_kind") in ("tax", "insurance", "parking", "toll", "club") else "other"
+        kind = extract.get("fixed_kind") if extract.get("fixed_kind") in invoice.FIXED_KINDS else "other"
         form.update(
             title=" ".join(x for x in (t(f"cost_kind.{kind}"), vendor) if x),
             cost_kind=kind,

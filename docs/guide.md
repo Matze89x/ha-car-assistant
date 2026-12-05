@@ -364,11 +364,14 @@ More details: [Map](integrations.md#map).
 
 ### Fixed costs
 
-**Fixed costs** is the money you pay again and again (vehicle tax, insurance, parking, a membership - or, once, a toll sticker) and the paper that proves it - one tab. At the top you *Photograph* or *Upload* a document; what you have not booked yet waits right under it; the fixed costs come after.
+**Fixed costs** is the money you pay again and again (vehicle tax, insurance, **leasing**, a **financing** rate, **rent** or a car subscription, a service plan or warranty, parking, a membership, apps and charging cards - or, once, a toll sticker) and the paper that proves it - one tab. At the top you *Photograph* or *Upload* a document; what you have not booked yet waits right under it; the fixed costs come after.
 
-1. Add an entry - or let a document fill it in (see [Invoices](#invoices)): a **type**, the **amount per payment**, **how often** it is paid (yearly, half-yearly, quarterly, monthly or once), the **first due date** and, if you like, an **end**.
+1. Add an entry - or let a document fill it in (a policy, an invoice or a receipt: *Photograph* it or *Upload* the file, see [Invoices](#invoices); it is read on this server and fills the form for you to check - **nothing is booked by itself**): a **type**, the **amount per payment**, **how often** it is paid (yearly, half-yearly, quarterly, monthly or once), the **first due date** (the first payment, then every month, quarter, half year or year) and, if you like, an **end**.
 2. Every payment is counted on the day it is due, never in advance. A day that the month does not have (the 31st) falls on the last day of the month.
 3. When the amount changes (a new insurance rate), start a new entry and give the old one an end date.
+4. **A car that is leased, financed or rented:** enter the monthly rate as a fixed cost of the type *Leasing*, *Financing* or *Rent / car subscription* (with the end of the contract as the **end**). A special payment, a final instalment or the rental of a single trip is an entry of the same type paid **once**.
+
+Each card shows the date, the name, the type and the amount; everything else is behind **Details**.
 
 **An insurance** has more fields - what you need to compare it or to change the insurer: the **insurer** and the **policy number**, the **cover** (liability only, with partial cover, with fully comprehensive) and its **excess**, the **no-claims class**, the **mileage per year** the premium is based on, the **tariff**, **where the car stands at night**, the **use**, a **workshop tie** and **no-claims protection**, the day the **current term ends** and the **notice** (months before the end). The card says *Cancel by* - the last day to give notice. The fields show only while the type is *Insurance*; every other type keeps none of them. All of them are optional.
 

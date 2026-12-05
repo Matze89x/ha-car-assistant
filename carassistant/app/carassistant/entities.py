@@ -568,7 +568,7 @@ def _fixed_prepare(values: dict) -> dict:
     return values
 
 
-FIXED_KINDS = ("tax", "insurance", "parking", "toll", "club", "other")
+FIXED_KINDS = ("tax", "insurance", "leasing", "finance", "rent", "plan", "services", "parking", "toll", "club", "other")
 FIXED_EVERY = ("year", "halfyear", "quarter", "month", "once")  # how often it is paid; "once" = a single payment on the first due date
 
 FIXED = Entity(
@@ -581,7 +581,7 @@ FIXED = Entity(
         Field("cost", "float", "f.fixed_cost", required=True, step="0.01", money=True),
         Field("every", "choice", "f.every", choices=FIXED_EVERY, default="year"),
         Field("start_date", "date", "f.first_due", required=True),
-        Field("end_date", "date", "f.last_due", show=False),
+        Field("end_date", "date", "f.last_due"),
         Field("provider", "text", "f.provider", only="insurance"),
         Field("contract_no", "text", "f.contract_no", only="insurance"),
         Field("cover", "choice", "f.cover", choices=INSURANCE_COVER, only="insurance", blank=True),

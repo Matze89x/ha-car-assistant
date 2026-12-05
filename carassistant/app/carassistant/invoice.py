@@ -22,7 +22,16 @@ PDF_PAGES = 3  # the pages of a PDF that are read: an invoice has its figures on
 PDF_PAGES_INSURANCE = 14  # ... an insurance policy has the table of what is insured after the covering letter
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".tif", ".tiff", ".bmp")
 KINDS = ("service", "parts", "mods", "fixed", "fuel")  # what an invoice can be booked as (the entries of the cost page)
-FIXED_KINDS = ("insurance", "tax", "club", "parking", "toll")  # a fixed cost this can be (entities.FIXED_KINDS, "other" otherwise)
+FIXED_KINDS = (
+    "insurance",
+    "tax",
+    "club",
+    "parking",
+    "toll",
+    "leasing",
+    "finance",
+    "rent",
+)  # a fixed cost this can be (entities.FIXED_KINDS, "other" otherwise)
 
 # ------------------------------------------------------------------ amounts
 
@@ -313,6 +322,9 @@ _FIXED_WORDS = {
     "club": r"\badac\b|mitgliedsbeitrag|mitgliedschaft|membership|automobilclub|\bavd\b",
     "parking": r"parkgeb[uü]hr|parkhaus|stellplatz|dauerparker|parking|tiefgarage",
     "toll": r"vignette|\bmaut\b|\btoll\b|asfinag|autobahngeb",
+    "leasing": r"leasing|leasingrate|leasingvertrag|\blease\b",
+    "finance": r"finanzierung|darlehen|kreditrate|kreditvertrag|ratenzahlung|\bloan\b|financing",
+    "rent": r"\bmiete\b|mietvertrag|mietwagen|auto-?abo|abonnement|subscription|car\s+rental|\brental\b",
 }
 _LABOUR = re.compile(
     r"arbeitslohn|arbeitszeit|arbeitswert|\baw\b|\blohn\b|montage|einbau|werkstatt|inspektion|wartung|kundendienst|reparatur|labou?r|workshop|fitting|"
@@ -393,7 +405,11 @@ def _kind(text: str, fuel: dict | None) -> dict:
                 out["every"] = name
                 break
         else:
-            out["every"] = "year" if out["fixed_kind"] in ("insurance", "tax", "club") else "once"
+            out["every"] = (
+                "year"
+                if out["fixed_kind"] in ("insurance", "tax", "club")
+                else ("month" if out["fixed_kind"] in ("leasing", "finance", "rent") else "once")
+            )
     for key, pattern in _WORK:
         if re.search(pattern, text, re.I):
             out["work"] = key

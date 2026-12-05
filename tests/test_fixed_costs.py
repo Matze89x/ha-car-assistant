@@ -118,3 +118,51 @@ def test_the_cost_page_has_two_tabs_with_symbols_and_the_fixed_costs_are_no_page
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "report", False)
     assert client.get(f"{base}/e/fixed").status_code == 404  # they follow the switch of the cost page
+
+
+def test_a_card_shows_date_name_kind_and_amount_and_the_rest_sits_behind_details(client):
+    """A fixed cost - an insurance has a dozen values - shows only what makes it recognisable; everything else is a spoiler ("Details") on the card."""
+    from tests.test_web import create_vehicle, slug
+
+    vid = create_vehicle(client, "Card Car")
+    url = f"/v/{slug(vid)}/e/fixed"
+    data = {
+        "title": "Example insurance",
+        "cost_kind": "insurance",
+        "cost": "612.80",
+        "every": "year",
+        "start_date": "2026-03-01",
+        "provider": "Example Insurer",
+        "sf_class": "12",
+        "notes": "A note of mine",
+    }
+    assert client.post(url, data=data).status_code in (200, 303)
+    page = client.get(url).text
+    card = page[page.index('<article class="rec') :]
+    card = card[: card.index("</article>")]
+    main, more = card.split('<details class="rec-more">')
+    assert "Example insurance" in main and "Insurance" in main and "612.80" in main  # the kind and the amount stay in sight
+    assert "Example Insurer" not in main and "A note of mine" not in main and "Yearly" not in main
+    assert ">Details<" in more and "Example Insurer" in more and "A note of mine" in more and "Yearly" in more
+
+
+def test_leasing_financing_and_rent_are_kinds_of_fixed_costs(client):
+    from tests.test_web import create_vehicle, slug
+
+    vid = create_vehicle(client, "Lease Car")
+    url = f"/v/{slug(vid)}/e/fixed"
+    for kind in ("leasing", "finance", "rent", "plan", "services"):
+        data = {"title": f"A {kind}", "cost_kind": kind, "cost": "299", "every": "month", "start_date": "2026-01-15"}
+        assert client.post(url, data=data).status_code in (200, 303), kind
+    page = client.get(url).text
+    assert all(
+        w in page for w in ("Leasing", "Financing", "Rent / car subscription", "Service plan / warranty", "Services (app, charging card)")
+    )
+    with db.tx() as conn:
+        assert [r[0] for r in conn.execute("SELECT cost_kind FROM fixed_costs WHERE vehicle_id = ? ORDER BY id", (vid,))] == [
+            "leasing",
+            "finance",
+            "rent",
+            "plan",
+            "services",
+        ]
