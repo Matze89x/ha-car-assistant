@@ -1,4 +1,4 @@
-"""Done on the card of a job (Maintenance): it writes today as the last completion AND a line into the service book - always, there is no switch (owner's order
+"""Done of a job (Maintenance), at the top of the window of Edit: it writes today as the last completion AND a line into the service book - always, there is no switch (owner's order
 2026-12-05: what was done stands in the book) - unless the book has an entry of today that counts for this job already (it names a keyword of the job or carries
 its title): then that entry is the line. The cards stand in the order of the tile on top: overdue, soon, the rest - each the one that waits longest first - and the
 jobs whose reminders are off last."""
@@ -109,17 +109,22 @@ def test_done_changes_only_the_job_of_its_own_car(client):
     assert _book(a) == [] and _book(b) == []
 
 
-def test_the_card_has_a_done_button_and_a_little_form_with_only_the_odometer(client):
+def test_done_stands_once_at_the_top_of_the_window_of_edit(client):
+    """Owner's order 2026-12-05: no Done button next to Edit - it said Done twice. The line of the card holds Edit only; its window starts with Done (the odometer and
+    ONE button, nothing to switch), then the form of the job."""
     vid = create_vehicle(client)
     oil = _job(vid, "Engine oil", last_days_ago=500)  # (overdue by months: one badge says how long)
     page = client.get(f"/v/{slug(vid)}/e/tasks").text
     card = page.split(f'id="job-{oil}"')[1].split("</article>")[0]
-    assert card.index("data-za-done") < card.index("data-za-edit")  # Done stands in front of Edit, both in the line of the card
-    done = card[card.index('class="za-done"') : card.index('class="za-edit"')]
-    assert f"/e/tasks/{oil}/done" in done  # (the little form posts to the Done of this job)
-    assert 'name="km"' in done  # the odometer ...
+    assert "data-za-done" not in card and 'class="za-done"' not in card  # no Done button next to Edit, no second window
+    acts = card[card.index('class="za-acts"') : card.index('class="za-edit"')]
+    assert "data-za-edit" in acts and acts.count("<button") == 1  # the line of the card holds the Edit button and nothing else
+    edit = card[card.index('class="za-edit"') :]
+    assert edit.count(f"/e/tasks/{oil}/done") == 1 and card.count("<span>Done</span>") == 1  # Done: ONE form, ONE button on the whole card
+    done = edit[: edit.index('class="eq-edit tp-form"')]  # (the form of the job comes second)
+    assert f"/e/tasks/{oil}/done" in done  # Done is on top ...
+    assert 'name="km"' in done and done.count("<button") == 1  # ... the odometer and one button ...
     assert 'name="book"' not in done and 'type="checkbox"' not in done  # ... and nothing to switch: the book always gets its line
-    assert "/done" not in card[card.index('class="za-edit"') :]  # (the form of the job itself has no Done in it any more)
     assert card.count("days overdue") == 1  # how long it is late: said once (the badge), not again in the line of the due point
     assert "due on" in card  # the point it is due at stays
 

@@ -64,13 +64,13 @@
       <span>{% if c.last_km is not none or c.last_date %}{{ _('za.last') }} {% if c.last_km is not none %}{{ fnum(units.d(c.last_km), 0) }} {{ d }}{% endif %}{% if c.last_date %} · {{ fdate(c.last_date) }}{% endif %}{% else %}{{ _('za.none_yet') }}{% endif %}</span>
       <b>{% if due.due_km is not none %}{{ _('za.next_km', km=fnum(units.d(due.due_km), 0) ~ ' ' ~ d) }}{% elif due.due_date %}{{ _('za.next_date', date=fdate(due.due_date.isoformat())) }}{% endif %}</b>{# the point it is due at; how long it is to go is the badge on top #}
     </div>
-    <div class="za-acts"><button type="button" class="ghost-btn small" data-za-done aria-expanded="false">{{ icon('check', 16) }}<span>{{ _('za.reset') }}</span></button>
-      <button type="button" class="ghost-btn small" data-za-edit aria-expanded="false">{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
-    <div class="za-done" hidden>
-      <form method="post" action="{{ ku }}/{{ r['id'] }}/done" class="eq-edit tp-form">
-        <label>{{ _('za.reset_title') }} ({{ d }})<input type="number" name="km" inputmode="numeric" min="0" step="1" value="{{ units.d(odometer)|round|int if odometer is not none else '' }}"></label>
-        <div class="eq-acts"><button class="ghost-btn small">{{ icon('check', 16) }}<span>{{ _('za.reset') }}</span></button></div></form></div>
-    <div class="za-edit" hidden>{{ taskform(r, ku ~ '/' ~ r['id']) }}</div>
+    <div class="za-acts"><button type="button" class="ghost-btn small" data-za-edit aria-expanded="false">{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
+    <div class="za-edit" hidden>
+      <form method="post" action="{{ ku }}/{{ r['id'] }}/done" class="za-reset">{# Done: the ONE place of it - at the top of the window of Edit; it also writes the line into the service book #}
+        <span class="za-reset-t">{{ _('za.reset_title') }}</span>
+        <input type="number" name="km" inputmode="numeric" min="0" step="1" value="{{ units.d(odometer)|round|int if odometer is not none else '' }}" aria-label="{{ _('f.last_km') }}"><span>{{ d }}</span>
+        <button class="ghost-btn small">{{ icon('check', 16) }}<span>{{ _('za.reset') }}</span></button></form>
+      {{ taskform(r, ku ~ '/' ~ r['id']) }}</div>
   </article>
 {% else %}
   <div class="card empty-state">{{ icon('wrench', 36) }}<p>{{ _('tasks.empty') }}</p></div>

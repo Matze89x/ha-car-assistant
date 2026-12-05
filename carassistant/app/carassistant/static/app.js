@@ -1224,23 +1224,12 @@ document.addEventListener("click", function (e) {
   window.addEventListener("hashchange", openTarget);
 })();
 
-// maintenance: on the card of a job Done opens its little form (odometer, service book) and Edit the form of the job; one of the two is open at a time
+// maintenance: the Edit button of a job opens its window (at the top Done with the odometer, below it the form of the job) and shuts it again
 document.addEventListener("click", function (e) {
-  var b = e.target && e.target.closest && e.target.closest("[data-za-done], [data-za-edit]");
+  var b = e.target && e.target.closest && e.target.closest("[data-za-edit]");
   if (!b) { return; }
-  var card = b.closest(".za-card");
-  if (!card) { return; }
-  var which = b.hasAttribute("data-za-done") ? "done" : "edit";
-  var opens = card.querySelector(which === "done" ? ".za-done" : ".za-edit");
-  if (!opens) { return; }
-  var show = opens.hidden;  // shut now: this tap opens it, an open one is shut by it
-  ["done", "edit"].forEach(function (name) {
-    var box = card.querySelector(name === "done" ? ".za-done" : ".za-edit"), btn = card.querySelector(name === "done" ? "[data-za-done]" : "[data-za-edit]");
-    var on = show && name === which;
-    if (box) { box.hidden = !on; }
-    if (btn) { btn.setAttribute("aria-expanded", on ? "true" : "false"); }
-  });
-  if (show && which === "done") { focusFirstField(opens); }  // the cursor into the odometer where there is a mouse (not on a phone: the keyboard would cover the card)
+  var card = b.closest(".za-card"), box = card && card.querySelector(".za-edit");
+  if (box) { box.hidden = !box.hidden; b.setAttribute("aria-expanded", box.hidden ? "false" : "true"); }
 });
 
 /* record cards: a tap opens the card for editing in place; Cancel or Escape closes it */

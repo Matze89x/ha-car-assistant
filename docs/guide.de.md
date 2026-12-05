@@ -391,8 +391,8 @@ Die **Werkstatt** hält fest, was für dein Auto ansteht und was alles daran gem
     - Für jede Aufgabe legst du fest, wie oft sie fällig ist: alle so viele Kilometer, alle so viele Monate oder beides. Du trägst auch ein, wann sie zuletzt gemacht wurde (Datum und Kilometerstand).
     - Der Reiter beginnt mit den Aufgaben, die dich brauchen: ein Ring (überfällig, bald fällig, in Ordnung) und eine Überschrift wie *1 überfällig*. Ein Tipp auf eine Aufgabe öffnet sie.
     - Jede Aufgabe ist eine Karte: das Intervall, ein Fortschrittsbalken und *zuletzt* / *fällig*. Die Karten stehen in der Reihenfolge des Rings oben: erst, was überfällig ist, dann, was bald fällig ist, dann der Rest – in jeder Gruppe die Aufgabe, die als Erste kommt. Aufgaben, deren Erinnerungen aus sind, stehen zuletzt.
-    - *Erledigt* (unten rechts in der Karte, neben *Bearbeiten*) öffnet ein kleines Formular mit dem Kilometerstand. *Erledigt* darin nimmt das heutige Datum und diesen Kilometerstand als letztes Mal und schreibt dazu immer eine Zeile ins *Servicebuch* – ohne Kosten und Werkstatt; die kannst du später an der Zeile ergänzen. Steht im Servicebuch für diese Aufgabe heute schon ein Eintrag (er nennt ein Stichwort der Aufgabe oder trägt ihren Titel), ist dieser die Zeile, und es kommt keine zweite dazu.
-    - *Bearbeiten* (unten rechts in der Karte) öffnet das Formular der Aufgabe.
+    - *Bearbeiten* (unten rechts in der Karte) öffnet ein Fenster: oben *Jetzt erledigt – bei Kilometerstand* mit dem Knopf *Erledigt*, darunter das Formular der Aufgabe.
+    - *Erledigt* nimmt das heutige Datum und den Kilometerstand aus dem Fenster als letztes Mal und schreibt dazu immer eine Zeile ins *Servicebuch* – ohne Kosten und Werkstatt; die kannst du später an der Zeile ergänzen. Steht im Servicebuch für diese Aufgabe heute schon ein Eintrag (er nennt ein Stichwort der Aufgabe oder trägt ihren Titel), ist dieser die Zeile, und es kommt keine zweite dazu.
     - Eine Aufgabe bekommt das Symbol, das zu ihrem Titel passt (eine Bremsenarbeit das Bremsen-Symbol). Willst du selbst eines wählen, tippe auf das Symbol vor dem Titel: Ein Raster mit über hundert Symbolen öffnet sich. *Automatisch* lässt wieder den Titel entscheiden.
     - Der Schalter unten im Formular, *Erinnerungen aktivieren*, bestimmt, ob du an diese Aufgabe erinnert wirst.
     - Vorgegebene Aufgaben gibt es nicht, weil jedes Auto anders ist.
@@ -677,8 +677,8 @@ Die Reiter arbeiten zusammen. Eine Aufgabe im Plan gilt als *erledigt*, wenn das
 
 **Du hast die Arbeit selbst gemacht** (Scheibenwischer, eine Glühlampe, Scheibenwaschwasser, Reifendruck):
 
-1. Öffne in der Werkstatt *Wartung*, such die Aufgabe und drücke *Erledigt*.
-2. Sieh dir im kleinen Formular den Kilometerstand an (es bietet den aktuellen des Autos an) und drücke noch einmal *Erledigt*.
+1. Öffne in der Werkstatt *Wartung*, such die Aufgabe und drücke *Bearbeiten*.
+2. Sieh dir oben im Fenster (*Jetzt erledigt – bei Kilometerstand*) den Kilometerstand an (er bietet den aktuellen des Autos an) und drücke *Erledigt*.
 
 Die Aufgabe beginnt von heute an neu, und das *Servicebuch* bekommt im selben Moment ihre Zeile. Was der Zeile fehlt, ergänzt du später mit *Bearbeiten*: die Kosten, eine Notiz wie die Marke des Öls. *Erledigt* heißt immer **heute**: Für Arbeit von vor ein paar Tagen trägst du stattdessen eine Zeile mit ihrem echten Datum ins Servicebuch ein (wie im nächsten Fall).
 

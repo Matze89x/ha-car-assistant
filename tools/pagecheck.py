@@ -56,11 +56,11 @@ def add_bare_car(base: str) -> str:
     urllib.request.urlopen(urllib.request.Request(f"{base}/vehicles", data=form), timeout=20).read()  # noqa: S310 (the app of this check, on this machine)
     return f"/v/{BARE_CAR}"
 
-# what is folded away until somebody taps it: the add form, the edit form of a card, the Done and Edit windows of a maintenance card, the panel of a new entry
+# what is folded away until somebody taps it: the add form, the edit form of a card, the Edit window of a maintenance card (Done + the form of the job), the panel of a new entry
 OPEN_ALL = (
     "document.querySelectorAll('details').forEach(function (d) { d.open = true; });"
     "document.querySelectorAll('[data-rec-edit]').forEach(function (c) { c.classList.add('editing'); });"
-    "document.querySelectorAll('.za-edit[hidden], .za-done[hidden]').forEach(function (e) { e.hidden = false; });"
+    "document.querySelectorAll('.za-edit[hidden]').forEach(function (e) { e.hidden = false; });"
     "document.querySelectorAll('.tp-add[hidden], .tp-add .tp-form[hidden]').forEach(function (e) { e.hidden = false; });"  # the form of a new entry
 )
 

@@ -1,6 +1,6 @@
-"""Done on the card of a job (Maintenance) in a real browser, with real clicks - on a phone and on a wide screen: Done stands next to Edit, bottom right, in ONE line, without
-opening anything first; a tap on it opens the little form (the odometer, nothing else: there is no switch, the service book always gets its line) and shuts the form of the
-job (one of the two is open at a time); Done in the little form resets the job and writes the line into the service book.
+"""Done of a job (Maintenance) in a real browser, with real clicks - on a phone and on a wide screen: the line of the card holds the Edit button only (owner's order
+2026-12-05: a Done next to Edit said Done twice); Done stands ONCE, at the top of the window of Edit (the odometer and one button, no switch - the service book always
+gets its line), above the form of the job; Done there resets the job and writes the line into the service book.
 Needs a real browser (tools/cdp.py); skipped without one."""
 
 import json
@@ -21,24 +21,30 @@ TAG = """(function (title) {
   var card = Array.prototype.filter.call(document.querySelectorAll('.za-card'), function (c) { var b = c.querySelector('b'); return b && b.textContent.trim() === title; })[0];
   if (!card) { return false; }
   card.id = 'tmp-card';
-  card.querySelector('[data-za-done]').id = 'tmp-done';
   card.querySelector('[data-za-edit]').id = 'tmp-edit';
-  card.querySelector('.za-done').id = 'tmp-done-box';
   card.querySelector('.za-edit').id = 'tmp-edit-box';
-  card.querySelector('.za-done form').id = 'tmp-done-form';
+  card.querySelector('.za-edit .za-reset').id = 'tmp-done-form';
+  card.querySelector('.za-edit form.eq-edit').id = 'tmp-job-form';
   return true;
 })(%s)"""
 
 LAYOUT = """JSON.stringify((function () {
   function box(id) { var r = document.getElementById(id).getBoundingClientRect(); return {left: r.left, right: r.right, top: r.top, height: r.height}; }
-  return {done: box('tmp-done'), edit: box('tmp-edit'), card: box('tmp-card')};
+  return {edit: box('tmp-edit'), card: box('tmp-card'), acts_buttons: document.querySelectorAll('#tmp-card .za-acts button').length};
+})())"""
+
+# the buttons of the card that say Done: how many there are, and how many are in view (a button in a shut window has no size)
+DONE_BUTTONS = """JSON.stringify((function () {
+  var all = Array.prototype.filter.call(document.querySelectorAll('#tmp-card button'), function (b) { return /^(Done|Erledigt)$/.test(b.textContent.trim()); });
+  var shown = all.filter(function (b) { var r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  return {all: all.length, shown: shown.length};
 })())"""
 
 STATE = """JSON.stringify({
-  done_open: !document.getElementById('tmp-done-box').hidden, edit_open: !document.getElementById('tmp-edit-box').hidden,
-  done_exp: document.getElementById('tmp-done').getAttribute('aria-expanded'), edit_exp: document.getElementById('tmp-edit').getAttribute('aria-expanded'),
+  edit_open: !document.getElementById('tmp-edit-box').hidden, edit_exp: document.getElementById('tmp-edit').getAttribute('aria-expanded'),
   km: document.querySelector('#tmp-done-form input[name=km]').value,
-  fields: document.querySelectorAll('#tmp-done-form input, #tmp-done-form select, #tmp-done-form textarea').length
+  fields: document.querySelectorAll('#tmp-done-form input, #tmp-done-form select, #tmp-done-form textarea').length,
+  done_above_form: document.getElementById('tmp-done-form').getBoundingClientRect().top < document.getElementById('tmp-job-form').getBoundingClientRect().top
 })"""
 
 # the last completion of a job on its card, once the page has come back from the post: "last 123,456 km - 2026-12-05"
@@ -55,7 +61,7 @@ def _state(b):
 
 
 @pytest.mark.parametrize(("width", "lang"), [(390, "de"), (1200, "en")])
-def test_done_on_the_card_opens_a_little_form_and_writes_the_job_and_the_service_book(width, lang):
+def test_done_stands_once_in_the_window_of_edit_and_writes_the_job_and_the_service_book(width, lang):
     import pagecheck
     from cdp import Browser, find_chrome
     from tests.test_job_form_browser import _click, _type  # a real mouse click; typing into a field
@@ -74,37 +80,35 @@ def test_done_on_the_card_opens_a_little_form_and_writes_the_job_and_the_service
         b.run(pagecheck.FONTS_READY)
         assert b.run(TAG % json.dumps("Done test")) is True
 
-        # Done and Edit: both there at once, in ONE line, at the bottom right of the card - nothing has to be opened first
-        b.run("document.getElementById('tmp-done').scrollIntoView({block: 'center', behavior: 'instant'})")
+        # the line of the card: the Edit button only, at the bottom right; Done is not in view (it sits in the window of Edit, which is shut) - but it exists, once
+        b.run("document.getElementById('tmp-edit').scrollIntoView({block: 'center', behavior: 'instant'})")
         got = json.loads(b.run(LAYOUT))
-        done, edit, card = got["done"], got["edit"], got["card"]
-        assert done["height"] > 0 and edit["height"] > 0, got
-        assert abs(done["top"] - edit["top"]) <= 2, ("one line", got)
-        assert done["right"] <= edit["left"] and edit["left"] - done["right"] <= 16, ("Done in front of Edit", got)
-        assert 0 <= card["right"] - edit["right"] <= 40, ("at the right edge of the card", got)
+        edit, card = got["edit"], got["card"]
+        assert edit["height"] > 0 and 0 <= card["right"] - edit["right"] <= 40, ("Edit at the right edge of the card", got)
+        assert got["acts_buttons"] == 1, ("the line of the card holds one button", got)
+        assert json.loads(b.run(DONE_BUTTONS)) == {"all": 1, "shown": 0}, "one Done on the card, and none in view while the window is shut"
         state = _state(b)
-        assert not state["done_open"] and not state["edit_open"] and state["done_exp"] == "false" and state["edit_exp"] == "false", state
+        assert not state["edit_open"] and state["edit_exp"] == "false", state
 
-        # a tap on Done: the little form opens with the odometer in it and nothing else (no switch); the form of the job stays shut
-        _click(b, "#tmp-done")
-        b.wait_for("!document.getElementById('tmp-done-box').hidden")
-        state = _state(b)
-        assert state["done_open"] and not state["edit_open"] and state["done_exp"] == "true", state
-        assert re.fullmatch(r"\d+", state["km"]) and state["fields"] == 1, state  # (the odometer of the car - the only field of the form)
-
-        # Edit shuts it and opens the form of the job; Done again turns it round - one of the two at a time
+        # a tap on Edit: the window opens, Done on top (the odometer of the car in it - the only field), the form of the job below it; Done is in view ONCE
         _click(b, "#tmp-edit")
         b.wait_for("!document.getElementById('tmp-edit-box').hidden")
         state = _state(b)
-        assert state["edit_open"] and not state["done_open"] and state["edit_exp"] == "true" and state["done_exp"] == "false", state
-        _click(b, "#tmp-done")
-        b.wait_for("!document.getElementById('tmp-done-box').hidden")
-        state = _state(b)
-        assert state["done_open"] and not state["edit_open"] and state["done_exp"] == "true" and state["edit_exp"] == "false", state
+        assert state["edit_open"] and state["edit_exp"] == "true", state
+        assert re.fullmatch(r"\d+", state["km"]) and state["fields"] == 1, state
+        assert state["done_above_form"], state
+        assert json.loads(b.run(DONE_BUTTONS)) == {"all": 1, "shown": 1}, "ONE Done in view - not two"
 
-        # a typed odometer and Done: the card says it, and the line is in the service book
+        # Edit again shuts the window
+        _click(b, "#tmp-edit")
+        b.wait_for("document.getElementById('tmp-edit-box').hidden")
+        assert _state(b)["edit_exp"] == "false"
+
+        # open it again, a typed odometer and Done: the card says it, and the line is in the service book
+        _click(b, "#tmp-edit")
+        b.wait_for("!document.getElementById('tmp-edit-box').hidden")
         _type(b, "#tmp-done-form input[name=km]", "123456")
-        _click(b, "#tmp-done-form .eq-acts button")
+        _click(b, "#tmp-done-form button")
         b.wait_for(LAST_KM % (json.dumps("Done test"), json.dumps("123456")))
         service = urllib.request.urlopen(f"{base}/v/{slug}/e/service").read().decode()
         assert "Done test" in service and re.search(r"123[.,   ]?456", service), "the line is in the service book"

@@ -391,8 +391,8 @@ The **Workshop** keeps what is coming for your car and everything that was done 
     - For each job you set how often it is due: every so many kilometres, every so many months, or both. You also enter when it was last done (date and odometer).
     - The tab opens with the jobs that need you: a ring (overdue, due soon, in order) and a headline such as *1 overdue*. A tap on a job opens it.
     - Each job is a card: the interval, a progress bar and *last* / *due*. The cards stand in the order of the ring on top: what is overdue first, then what is due soon, then the rest - in each group the job that comes first. Jobs whose reminders are off stand last.
-    - *Done* (bottom right of the card, next to *Edit*) opens a little form with the odometer. *Done* in it takes today's date and that odometer as the last time and always writes a line for it into the *Service book* as well - without cost and workshop; you can add them to the line later. If the service book already has an entry of today for this job (it names a keyword of the job or carries its title), that entry is the line and no second one is written.
-    - *Edit* (bottom right of the card) opens the form of the job.
+    - *Edit* (bottom right of the card) opens a window: *Done now - at odometer* with the *Done* button on top, and the form of the job below it.
+    - *Done* takes today's date and the odometer in the window as the last time and always writes a line for it into the *Service book* as well - without cost and workshop; you can add them to the line later. If the service book already has an entry of today for this job (it names a keyword of the job or carries its title), that entry is the line and no second one is written.
     - A job gets the symbol that fits its title (a brake job gets the brake symbol). To choose one yourself, tap the symbol in front of the title: a grid with more than a hundred symbols opens. *Automatic* lets the title decide again.
     - The switch at the bottom of the form, *Activate reminders*, says whether you are reminded of this job.
     - There are no ready-made jobs, because every car is different.
@@ -677,8 +677,8 @@ The tabs work together. A job in the plan counts as *done* when the **service bo
 
 **You did the job yourself** (wiper blades, a bulb, washer fluid, tyre pressure):
 
-1. In the Workshop, open *Maintenance*, find the job and press *Done*.
-2. Look at the odometer in the little form (it offers the current one of the car) and press *Done* again.
+1. In the Workshop, open *Maintenance*, find the job and press *Edit*.
+2. At the top of the window (*Done now - at odometer*) look at the odometer (it offers the current one of the car) and press *Done*.
 
 The job starts again from today, and the *Service book* gets its line at the same moment. Add what the line lacks later with *Edit*: the cost, a note such as the make of the oil. *Done* always means **today**: for work you did some days ago, add a line with its real date to the service book instead (as in the next case).
 
