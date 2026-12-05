@@ -335,6 +335,18 @@ def task_last(
     return best_date, best_km
 
 
+def task_in_book(conn: sqlite3.Connection, vehicle_id: int, task: sqlite3.Row, day: str) -> bool:
+    """Does the service book already have an entry of ``day`` that counts for this job? It names one of the job's keywords (the way :func:`task_last` reads the
+    book) or carries the title of the job. A second line for the same work would only be a copy of it."""
+    keywords = [k.strip().lower() for k in (task["keywords"] or "").split(",") if k.strip()]
+    title = (task["title"] or "").strip().lower()
+    for row in conn.execute("SELECT title, notes FROM service WHERE vehicle_id = ? AND date = ?", (vehicle_id, day)):
+        name = (row["title"] or "").strip().lower()
+        if (title and name == title) or any(k in f"{name} {(row['notes'] or '').lower()}" for k in keywords):
+            return True
+    return False
+
+
 def task_due(
     conn: sqlite3.Connection,
     vehicle_id: int,

@@ -2236,14 +2236,8 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .za-bar.overdue i { background: var(--overdue); }
 .za-facts { display: grid; gap: 2px; font-size: 13px; color: var(--dim); }
 .za-facts b { color: var(--text); font-weight: 500; }
-.za-reset { display: flex; align-items: center; gap: 8px; margin: 0; }
-.za-reset input { width: 104px; flex: 0 0 auto; min-width: 0; text-align: right; }
-
-/* the odometer for the reset: a fixed, short field - not the widest thing in the card */
-.za-reset > span { color: var(--muted); font-size: 13px; }
-.za-reset .ghost-btn { width: auto; flex: 0 0 auto; white-space: nowrap; }
-.za-edit { padding-top: 4px; }
-.za-edit[hidden] { display: none; }
+.za-edit, .za-done { padding-top: 4px; }  /* the two little windows under the buttons of a card: Done (odometer, service book) and Edit (the form of the job) */
+.za-edit[hidden], .za-done[hidden] { display: none; }
 .za-edit .eq-edit[hidden] { display: grid; }
 .za-foot { margin: var(--sp-col) 6px 0; font-size: 12px; }
 
@@ -3086,7 +3080,7 @@ svg .trend { fill: none; stroke: var(--ok); stroke-width: 2; stroke-dasharray: 5
 .up-form { display: contents; }
 .up-form label.busy { opacity: .6; pointer-events: none; }
 
-/* Extra work card: the odometer field, Reset and Edit in ONE line at the bottom of the tile (Edit is icon-only) */
+/* Maintenance cards: the buttons of a card in one line, the cards in one column (two on a wide page) */
 .za-acts { align-items: center; }
 .za-grid { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) {
@@ -3535,12 +3529,10 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 /* a switch row already ends in a line: the button bar below it gets no second one */
 .wide:has(> .sw-row) + .wide .form-bar, .sw-row + .form-bar, .sw-row + .eq-acts, .wide:has(> .sw-row) + .eq-acts { border-top: 0; padding-top: 0; margin-top: 8px; }
 
-/* extra-work card: the Edit button sits bottom right; the edit panel starts with "done now" (odometer + Reset), then the form */
+/* maintenance card: Done and Edit sit bottom right, in one line; each opens a little window under them (Done: odometer + service book, Edit: the form of the job) */
 .za-acts { display: flex; justify-content: flex-end; gap: 8px; }
-.za-reset { flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--glass-b); }
-.za-reset .za-reset-t { flex: 1 1 100%; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.za-reset .ghost-btn { margin-left: auto; }
-.za-edit .eq-acts { justify-content: flex-end; }
+.za-edit .eq-acts, .za-done .eq-acts { justify-content: flex-end; }
+.za-done .eq-acts .ghost-btn { flex: 0 0 auto; }  /* the one button keeps its size, at the right - it is not stretched over the window */
 .za-acts .ghost-btn { width: auto; flex: 0 0 auto; }
 
 /* Umbauten: one card per modification, grouped by year with the sum of the year; the Edit button sits bottom right */
@@ -4262,7 +4254,7 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
    text. The row reaches out by the padding of its window (--bleed) and pads its content back in, so the text stays where it was. tools/check_ui.py measures every line. */
 .card, dialog.addon-dlg .addon-dlg-body { --bleed: var(--sp-card); }
 .tp-add, .eq-edit { --bleed: var(--sp-sub-pad-x); }  /* the panel of a new entry and the edit form of a card are windows of their own (--sp-sub-pad-x of padding): their lines reach THEIR edges - not those of the card around them */
-:is(.card, .sub-card, dialog.addon-dlg .addon-dlg-body, .tp-add, .eq-edit) :is(.nm-row, label.nm-row.sw-row, .act-row, .about-row, .icon-row, .rg-row, .odo-hrow, .odo-add, .ad-row, .ifc-row, .addon-value, .acct-head, .dlg-more, .za-reset, .vc-facts > div, .pl-addrow),
+:is(.card, .sub-card, dialog.addon-dlg .addon-dlg-body, .tp-add, .eq-edit) :is(.nm-row, label.nm-row.sw-row, .act-row, .about-row, .icon-row, .rg-row, .odo-hrow, .odo-add, .ad-row, .ifc-row, .addon-value, .acct-head, .dlg-more, .vc-facts > div, .pl-addrow),
 .sub-card .mk-field, .wa-list .mk-field, .sub-card .acct-fields + .form-bar {
   margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed);
 }

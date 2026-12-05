@@ -390,9 +390,9 @@ The **Workshop** keeps what is coming for your car and everything that was done 
 - **Maintenance** is the plan of your car: jobs that come back again and again, for example *change the wiper blades*.
     - For each job you set how often it is due: every so many kilometres, every so many months, or both. You also enter when it was last done (date and odometer).
     - The tab opens with the jobs that need you: a ring (overdue, due soon, in order) and a headline such as *1 overdue*. A tap on a job opens it.
-    - Each job is a card: the interval, a progress bar and *last* / *due*.
-    - *Done today* takes today's date and the odometer as the last time.
-    - *Edit* (bottom right of the card) opens *Done now - at odometer*, with *Done* on top and the form below.
+    - Each job is a card: the interval, a progress bar and *last* / *due*. The cards stand in the order of the ring on top: what is overdue first, then what is due soon, then the rest - in each group the job that comes first. Jobs whose reminders are off stand last.
+    - *Done* (bottom right of the card, next to *Edit*) opens a little form with the odometer. *Done* in it takes today's date and that odometer as the last time. The switch *Also add it to the service book* (on) writes a line for it into the *Service book* as well - without cost and workshop; you can add them to the line later. If the service book already has an entry of today for this job (it names a keyword of the job or carries its title), no second line is written.
+    - *Edit* (bottom right of the card) opens the form of the job.
     - A job gets the symbol that fits its title (a brake job gets the brake symbol). To choose one yourself, tap the symbol in front of the title: a grid with more than a hundred symbols opens. *Automatic* lets the title decide again.
     - The switch at the bottom of the form, *Activate reminders*, says whether you are reminded of this job.
     - There are no ready-made jobs, because every car is different.
