@@ -274,15 +274,9 @@ def test_the_home_page_shows_the_open_rows_in_order_with_the_manual_in_a_new_win
     assert "notice" not in html and not re.search(r"<p[\s>]", html)  # no line of explanation (the owner took it away)
     links = re.findall(r'<a class="mi" href="([^"]+)" data-start="([^"]+)"([^>]*)>', html)
     assert [(href, key) for href, key, _rest in links] == [
-        (f"/v/{slug}#odometer", "odometer"),
-        (f"/v/{slug}/edit", "passport"),
-        (f"/v/{slug}/e/fuel#fuel-add", "fuel"),
-        (f"/v/{slug}/e/service", "service"),
-        (f"/v/{slug}/e/appointments", "appointment"),
-        (f"/v/{slug}/plugins", "connect"),
-        (helplinks.url("en", "plugin-ai"), "plugin-ai"),
-        (helplinks.url("en", "user-guide"), "guide"),
-    ]  # the links are what they always were; the key is what the script tells the server
+        (f"/v/{slug}/start/{key}", key)
+        for key in ("odometer", "passport", "fuel", "service", "appointment", "connect", "plugin-ai", "guide")
+    ]  # every link goes through the server, which notes the row as opened and sends the person on (no script is needed for that)
     manual = [rest for _href, key, rest in links if key in ("plugin-ai", "guide")]
     assert len(manual) == 2 and all(
         "data-start-more" in rest and 'target="_blank"' in rest and 'rel="noopener noreferrer"' in rest for rest in manual
@@ -294,10 +288,10 @@ def test_the_home_page_shows_the_open_rows_in_order_with_the_manual_in_a_new_win
 def test_a_row_leaves_the_home_page_when_its_step_is_done(client):
     vid = bare_car(client)
     slug = slug_of(vid)
-    assert f"/v/{slug}#odometer" in section(client, vid)
+    assert 'data-start="odometer"' in section(client, vid)
     client.post(f"/v/{slug}/odometer", data={"odometer_km": "51200", "date": "2026-12-01"})
     html = section(client, vid)
-    assert f"/v/{slug}#odometer" not in html and f"/v/{slug}/edit" in html  # the reading is in; the passport is still to do
+    assert 'data-start="odometer"' not in html and 'data-start="passport"' in html  # the reading is in; the passport is still to do
 
 
 def test_a_car_that_is_charged_asks_for_its_first_charging_session(client):
@@ -337,3 +331,41 @@ def test_the_page_uses_the_same_signal_for_the_scan_as_the_form_of_the_passport(
     assert i18n.EN["home.start_passport_enter"] in section(client, vid)
     monkeypatch.setattr(web, "receipt_available", lambda: True)
     assert i18n.EN["home.start_passport"] in section(client, vid)
+
+
+LEADS_TO = {
+    "odometer": "/v/{slug}#odometer",
+    "passport": "/v/{slug}/edit",
+    "fuel": "/v/{slug}/e/fuel#fuel-add",
+    "service": "/v/{slug}/e/service",
+    "appointment": "/v/{slug}/e/appointments",
+    "connect": "/v/{slug}/plugins",
+}
+
+
+@pytest.mark.parametrize("key", [*LEADS_TO, "plugin-ai", "guide"])
+def test_the_link_of_a_row_notes_it_on_the_server_and_leads_on(client, key):
+    """The row of the Get started list that does not go away although it was opened (reported 2026-12-05, from a phone): the server itself notes the row when its link is
+    followed - the page, or the place of the manual - so nothing depends on a script or on a request that has to survive the page being left."""
+    vid = bare_car(client)
+    slug = slug_of(vid)
+    r = client.get(f"/v/{slug}/start/{key}")
+    assert r.status_code == 303
+    assert r.headers["location"] == (
+        LEADS_TO[key].format(slug=slug) if key in LEADS_TO else helplinks.url("en", key if key == "plugin-ai" else "user-guide")
+    )
+    assert f'data-start="{key}"' not in (section(client, vid) or "")  # gone, for good
+    assert client.get(f"/v/9999/start/{key}").status_code == 404 and client.get(f"/v/{slug}/start/nothing").status_code == 404
+
+
+@pytest.mark.parametrize(
+    "page, key",
+    [("edit", "passport"), ("e/fuel", "fuel"), ("e/service", "service"), ("e/appointments", "appointment"), ("plugins", "connect")],
+)
+def test_a_visit_of_the_page_takes_the_row_off_the_list_too(client, page, key):
+    """The row leaves when the person looks at its page by whatever way (tab bar, the More list, a bookmark) - not only through the row."""
+    vid = bare_car(client)
+    slug = slug_of(vid)
+    assert f'data-start="{key}"' in section(client, vid)
+    assert client.get(f"/v/{slug}/{page}").status_code == 200
+    assert f'data-start="{key}"' not in (section(client, vid) or "")

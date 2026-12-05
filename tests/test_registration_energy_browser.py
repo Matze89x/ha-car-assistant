@@ -51,8 +51,11 @@ def _page(js: str, locked: bool, canned: dict = CANNED) -> str:
     def radio(name: str, value: str, checked: bool) -> str:
         return f'<label class="sp"><input type="radio" name="{name}" value="{value}"{" checked" if checked else ""}{dis}><span>{value or "none"}</span></label>'
 
-    firsts = "".join(radio("fuel_type", v, locked and v == "petrol") for v in ("petrol", "diesel"))
-    seconds = radio("fuel2_type", "", locked) + "".join(radio("fuel2_type", v, False) for v in ("lpg", "electric"))
+    if locked:  # the compact card: ONE disabled, checked radio per energy (the choice it was made from is not offered again)
+        firsts, seconds = radio("fuel_type", "petrol", True), radio("fuel2_type", "", True)
+    else:
+        firsts = "".join(radio("fuel_type", v, False) for v in ("petrol", "diesel"))
+        seconds = radio("fuel2_type", "", False) + "".join(radio("fuel2_type", v, False) for v in ("lpg", "electric"))
     answer = json.dumps(canned)
     return (
         '<!doctype html><meta charset="utf-8">'
@@ -98,8 +101,8 @@ def test_a_locked_energy_is_only_named_and_nothing_is_offered_for_it(tmp_path):
             "",
         )  # the car has petrol and no second energy; the certificate says diesel and lpg: nothing moved
         assert (
-            got["disabled"] == 5 and got["firstChecked"] and got["secondChecked"]
-        )  # (the tiles are still locked and still show their choice)
+            got["disabled"] == 2 and got["firstChecked"] and got["secondChecked"]
+        )  # (the two tiles are still locked and still show their choice)
         assert "scan-hit" not in got["tileMarks"][0] and "scan-hit" not in got["tileMarks"][1]
         assert got["vin"] == "WAB1234567890" and "vin" in got["marked"]  # the empty field next to them is filled as always
         assert "First energy" in got["note"] and "Second energy" in got["note"] and "not changed" in got["note"]  # both are named ...
@@ -112,7 +115,7 @@ def test_the_button_takes_over_the_other_values_and_leaves_the_energy_alone(tmp_
         b.run("document.querySelector('[data-reg-apply]').click()")
         after = json.loads(b.run(READ))
         assert after["make"] == "Newmake" and after["apply"] is False
-        assert (after["first"], after["second"]) == ("petrol", "") and after["disabled"] == 5  # the energy was never part of it
+        assert (after["first"], after["second"]) == ("petrol", "") and after["disabled"] == 2  # the energy was never part of it
 
 
 def test_a_car_whose_energy_was_never_chosen_gets_it_from_the_certificate(tmp_path):

@@ -13,7 +13,7 @@
 
   function t(k) { return root.getAttribute('data-t-' + k) || ''; }
   function field(name) { return form.elements[name] || null; }
-  function isGroup(el) { return !el.tagName; } /* a RadioNodeList (the radio buttons of one name) has no tag */
+  function isGroup(el) { return !el.tagName; } /* a RadioNodeList (the radio buttons of one name) has no tag; ONE radio button alone (a locked energy) is the element itself */
   function span(radio) { return radio.nextElementSibling; } /* the tile of a radio button: <input><span> */
 
   /* A picture longer than 3000 px (the small print of the certificate stays legible) goes as a JPEG of that size; what is small enough, a PDF and every format
@@ -53,13 +53,14 @@
   function empty(name) {
     var el = field(name);
     if (!el) return false;
-    if (locked(el)) return false; /* the energy of a car that has it is locked: the certificate is never put into it (disabled tiles) */
+    if (locked(el)) return false; /* the energy of a car that has it is locked: the certificate is never put into it (one disabled, checked tile per energy) */
     return String(el.value || '').trim() === '';
   }
   function locked(el) { return !!(isGroup(el) ? el[0] && el[0].disabled : el.disabled); }
 
   function labelOf(name) {
-    var el = field(name), box = el && (isGroup(el) ? el[0].closest('.tf-field') : el.closest('label'));
+    var el = field(name), first = el && (isGroup(el) ? el[0] : el); /* the name of a radio choice is the heading of its field: "First energy" - also for the one tile of a locked energy */
+    var box = first && (first.type === 'radio' ? first.closest('.tf-field') : first.closest('label'));
     var text = box && (box.querySelector('.tf-l') ? box.querySelector('.tf-l').textContent : (box.childNodes[0] && box.childNodes[0].textContent));
     return (text || name).replace(/\*/g, '').trim();
   }

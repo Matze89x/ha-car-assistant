@@ -595,7 +595,7 @@ Die Einführung und ein neues Auto fragen dasselbe und nur das Wichtigste (Name,
 
 Beim Anlegen eines Autos wählst du seine **Energie** – Benzin, Diesel, Gas, Erdgas oder Strom – und die **zweite Energie** (oder *Keine*). Nichts ist vorausgewählt: Das Auto wird erst angelegt, wenn du beides gewählt hast.
 
-**Danach lässt sich die Energie nicht mehr ändern.** Die Fahrzeugdaten zeigen sie weiter an, etwas durchsichtig und mit einem Schloss, aber die Kacheln reagieren nicht mehr. Mit dem **(?)** daneben kommst du auf diese Seite.
+**Danach lässt sich die Energie nicht mehr ändern.** Die Fahrzeugdaten zeigen sie weiter an – klein, in zwei Spalten (*Erste Energie*, *Zweite Energie*) mit je einer Kachel, etwas durchsichtig und mit einem Schloss – und die Kachel reagiert nicht mehr. Mit dem **(?)** daneben kommst du auf diese Seite.
 
 **Warum?** Fast alles, was die App berechnet und anbietet, folgt aus der Energie:
 

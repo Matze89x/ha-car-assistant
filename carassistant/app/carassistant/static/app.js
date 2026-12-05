@@ -222,6 +222,9 @@ document.addEventListener("change", function (event) {
   }
   document.addEventListener("click", opened);
   document.addEventListener("auxclick", opened);
+  window.addEventListener("pageshow", function (event) {  /* a page that comes back from the memory of the browser (back button of a phone app) shows the list as it was: ask again */
+    if (event.persisted && document.querySelector(".wd-start")) { location.reload(); }
+  });
 })();
 
 // Live saving without a reload (the page keeps its scroll position): the navigation editor of a vehicle and the on/off switches of its fixed integrations.

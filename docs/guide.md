@@ -595,7 +595,7 @@ The introduction and a new car ask the same two questions and only the basics (n
 
 When you add a car you choose its **energy** - petrol, diesel, gas, natural gas or electricity - and the **second energy** (or *None*). Nothing is preselected: the car is only created when you have chosen both.
 
-**After that the energy cannot be changed.** The vehicle data still show it, a little transparent and with a lock, but the tiles no longer react. Press the **(?)** next to it to come back to this page.
+**After that the energy cannot be changed.** The vehicle data still show it - small, in two columns (*First energy*, *Second energy*) with one tile each, a little transparent and with a lock - and the tile no longer reacts. Press the **(?)** next to it to come back to this page.
 
 **Why?** Almost everything the app calculates and offers follows from the energy:
 

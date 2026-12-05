@@ -125,10 +125,37 @@ def test_the_form_of_a_locked_car_shows_its_energy_dimmed_and_out_of_reach(clien
     assert i18n.EN["energy.open_notice"] not in html
 
 
+def _energy_columns(html):
+    """The two columns of the compact energy card as ``[(heading, what it shows)]`` - [] when the card is the full choice."""
+    card = re.search(r'<div class="season-pick energy-cols">(.*?)</div>\s*</div>\s*<p class="energy-note">', html, re.S)
+    if not card:
+        return []
+    cols = re.findall(r'<span class="tf-l">(.*?)</span>\s*<label class="sp">.*?<b>(.*?)</b>', card.group(1), re.S)
+    return [(re.sub(r"<[^>]+>", "", head).strip(), shown.strip()) for head, shown in cols]
+
+
+def test_a_locked_car_shows_its_energy_in_two_small_columns_with_one_tile_each(client):
+    """The card of a car that has its energy is small: "First energy" and "Second energy", ONE tile under each - the choice it was made from is not offered again."""
+    html = client.get(f"/v/{slug(create_vehicle(client, fuel='petrol', second='electric'))}/edit?mode=form").text
+    assert _energy_columns(html) == [("First energy", "Petrol"), ("Second energy", "Electricity (plug)")]
+    assert len(_radios(html)) == 2  # one (checked, disabled) radio per energy - not the five and six of the open choice
+    assert "fuel-pick" not in html and "vf-fuel" not in html and "Diesel" not in html
+
+
 def test_a_locked_car_with_one_energy_shows_none_as_chosen(client):
     vid = create_vehicle(client, fuel="diesel")
-    radios = _radios(client.get(f"/v/{slug(vid)}/edit?mode=form").text)
+    html = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    radios = _radios(html)
     assert [k for k, attrs in radios.items() if "checked" in attrs] == [("fuel_type", "diesel"), ("fuel2_type", "")]
+    assert _energy_columns(html) == [("First energy", "Diesel"), ("Second energy", i18n.EN["fuel2.none"])]
+
+
+def test_a_car_with_the_old_hybrid_energy_shows_it_in_the_first_column(client):
+    vid = create_vehicle(client, fuel="petrol")
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicles SET fuel_type = 'hybrid' WHERE id = ?", (vid,))
+    columns = _energy_columns(client.get(f"/v/{slug(vid)}/edit?mode=form").text)
+    assert columns == [("First energy", i18n.EN["fuel_type.hybrid"]), ("Second energy", i18n.EN["fuel2.none"])]
 
 
 def test_a_refused_save_of_a_locked_car_still_shows_its_energy(client):

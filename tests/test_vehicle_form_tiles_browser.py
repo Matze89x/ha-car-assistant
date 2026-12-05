@@ -1,7 +1,7 @@
-"""The tiles of the energy choice. The FIRST energy: petrol and diesel - the two fuels almost every car has - as a row of two, the other three (gas, natural gas,
-electricity) together as a row of three (an older car that is still a "hybrid" has a sixth tile in a row of its own). The SECOND energy (what the chosen first allows, and
+"""The tiles of the energy choice (of a car that has none yet) and the small card of a car that has it. The FIRST energy: petrol and diesel - the two fuels almost every car has - as a row of two, the other three (gas, natural gas,
+electricity) together as a row of three. The SECOND energy (what the chosen first allows, and
 "none": two or four tiles) sits as many as there are, never more than three in a row - in two columns, never a lone tile in a last row. Nothing sticks out at any width.
-Needs a real browser (tools/cdp.py); skipped without one."""
+A car that has its energy shows two small columns with one tile each (below). Needs a real browser (tools/cdp.py); skipped without one."""
 
 import json
 import sys
@@ -76,8 +76,29 @@ def test_the_tiles_of_the_energy_choice_sit_as_many_as_there_are(width):
             assert got["over"] <= 0, got
 
 
-def test_an_older_hybrid_has_a_sixth_tile_in_a_row_of_its_own():
-    """A car that was entered as *Hybrid* keeps that choice and is shown it: the five tiles stay as they are, the sixth takes a row of its own."""
+CARD = """(function () {
+  var card = document.querySelector('.energy-card'), cols = card.querySelectorAll('.energy-cols > .tf-field');
+  var rect = function (e) { var b = e.getBoundingClientRect(); return {x: Math.round(b.left), y: Math.round(b.top), right: Math.round(b.right), h: Math.round(b.height)}; };
+  return JSON.stringify({
+    card: rect(card), over: document.documentElement.scrollWidth - innerWidth,
+    tiles: [].filter.call(card.querySelectorAll('.sp'), function (l) { return l.offsetParent !== null; }).length,
+    cols: [].map.call(cols, function (f) {
+      var tile = f.querySelector('.sp span'), name = tile.querySelector('b');
+      return {head: f.querySelector('.tf-l').textContent.trim(), shown: name.textContent.trim(), tile: rect(tile), name: rect(name), lines: Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight))};
+    })
+  });
+})()"""
+
+
+def _car(base, name, fuel, second=""):
+    form = urllib.parse.urlencode({"name": name, "fuel_type": fuel, "fuel2_type": second}).encode()
+    urllib.request.urlopen(urllib.request.Request(f"{base}/vehicles", data=form), timeout=20).read()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1200])
+def test_the_energy_of_a_locked_car_is_a_small_card_with_one_tile_per_column(width):
+    """A car that has its energy shows a SMALL card: "First energy" and "Second energy", one tile under each - side by side on a tablet and on the web, one under the other
+    on a phone (two columns looked squeezed there). The name stays inside its tile, nothing sticks out, the two tiles are equally high, and an older "hybrid" shows as such."""
     from cdp import Browser, find_chrome
 
     from browser_app import running_app
@@ -85,12 +106,37 @@ def test_an_older_hybrid_has_a_sixth_tile_in_a_row_of_its_own():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(None) as (base, _slug, _pk), Browser() as b:
-        form = urllib.parse.urlencode({"name": "Old hybrid", "fuel_type": "hybrid", "fuel2_type": ""}).encode()
-        urllib.request.urlopen(urllib.request.Request(f"{base}/vehicles", data=form), timeout=20).read()
-        b.open(f"{base}/v/old-hybrid/edit?mode=form", 390, 1400, 1, settle=1.0)
-        got = json.loads(b.run(f"({MEASURE})('hybrid')"))
-        rows = _rows(got["first"])
-        assert [len(r) for r in rows] == [2, 3, 1] and rows[2][0]["v"] == "hybrid", got["first"]
-        assert rows[2][0]["x"] == rows[0][0]["x"] and rows[2][0]["right"] == rows[0][-1]["right"], got[
-            "first"
-        ]  # the lone tile is as wide as the card
+        _car(base, "Plug-in hybrid", "petrol", "electric")  # the longest names: "Electricity (plug)"
+        _car(base, "Old hybrid", "hybrid")
+        for slug, first, second in (("plug-in-hybrid", "Petrol", "Electricity (plug)"), ("old-hybrid", "Hybrid", "None")):
+            b.open(f"{base}/v/{slug}/edit?mode=form", width, 1400, 1, settle=1.0)
+            got = json.loads(b.run(CARD))
+            assert got["tiles"] == 2 and [c["head"] for c in got["cols"]] == ["First energy", "Second energy"], (
+                got
+            )  # one tile per column, not the whole choice
+            assert [c["shown"] for c in got["cols"]] == [first, second], got
+            one, two = (c["tile"] for c in got["cols"])
+            if width > 520:  # side by side, in the same height
+                assert one["y"] == two["y"] and one["right"] < two["x"] and one["h"] == two["h"], got
+                assert got["card"]["h"] < 230, got  # the whole card, heading and note included (the open choice is several times as high)
+            else:  # one under the other
+                assert one["x"] == two["x"] and one["right"] == two["right"] and one["y"] < two["y"], got
+                assert got["card"]["h"] < 340, got
+            for col in got["cols"]:
+                assert col["tile"]["x"] <= col["name"]["x"] and col["name"]["right"] <= col["tile"]["right"], (
+                    got
+                )  # the name stays inside its tile
+                assert col["lines"] <= 2, got
+            assert two["right"] <= got["card"]["right"] and got["over"] <= 0, got
+            span, inner = two["right"] - one["x"], got["card"]["right"] - got["card"]["x"]
+            wide = one["right"] - one["x"] if width <= 520 else span
+            assert wide > 0.8 * inner, got  # the tiles use the width of the card (two columns of a third each would leave a third empty)
+            if width > 520:
+                assert abs((one["right"] - one["x"]) - (two["right"] - two["x"])) <= 1, got  # two equal columns
+    with running_app(None) as (base, _slug, _pk), Browser() as b:  # a long name that wraps in one tile: both tiles stay equally high
+        _car(base, "Plug-in hybrid", "petrol", "electric")
+        b.open(f"{base}/v/plug-in-hybrid/edit?mode=form", 1200, 1400, 1, settle=1.0)
+        b.run("document.querySelector('.energy-cols').style.width = '250px'")
+        got = json.loads(b.run(CARD))
+        one, two = (c["tile"] for c in got["cols"])
+        assert got["cols"][1]["lines"] >= 2 and one["h"] == two["h"], got

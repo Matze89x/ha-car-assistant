@@ -31,6 +31,7 @@ from . import (
     regional,
     restoresetup,
     sources,
+    startlist,
     updprogress,
 )
 from . import icons as icon_set
@@ -247,6 +248,9 @@ def integrations_sources(request: Request, vid: int):
 
 @app.get("/v/{vid}/plugins")
 def plugins_manage(request: Request, vid: int):
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        startlist.visited(conn, vid, "plugins")  # a row of the Get started list on Home leads here: a visit counts like opening the row
     return _plugins_page(request, vid, "manage")
 
 

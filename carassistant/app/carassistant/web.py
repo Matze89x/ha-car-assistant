@@ -1247,6 +1247,21 @@ def receipt_available() -> bool:
     return _receipt.available()
 
 
+@app.get("/v/{vid}/start/{key}")
+def start_open(request: Request, vid: int, key: str):
+    """The LINK of a row of the Get started list: the server notes the row as opened (startlist.py) and sends the person on to the page of the row (or the place of the manual,
+    which opens in a new window). So it does not depend on a script, or on a request that has to survive the page being left (a phone app, a webview ...)."""
+    row = startlist.ROWS.get(key)
+    if row is None:
+        raise HTTPException(404)
+    with db.tx() as conn:
+        slug = vehicle_or_404(conn, vid)["slug"]
+        startlist.mark_seen(conn, vid, key)
+    if row.help:
+        return RedirectResponse(helplinks.url(config.language(), row.help), status_code=303)
+    return go(request, f"/v/{slug}{row.path}")
+
+
 @app.post("/v/{vid}/start/{key}")
 def start_opened(vid: int, key: str):
     """A row of the Get started list on Home was opened (app.js tells the server in the moment of the click, and takes the row off the page): it leaves the list for
@@ -1375,6 +1390,7 @@ async def odometer_delete(request: Request, vid: int, row_id: int):
 def vehicle_edit(request: Request, vid: int):
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
+        startlist.visited(conn, vid, "edit")
         if request.query_params.get("mode") == "form":
             return vehicle_form_page(request, vehicle)
         return render(
@@ -2221,6 +2237,10 @@ def tire_pressure_context(conn: sqlite3.Connection, vid: int, chosen: str | None
 
 @app.get("/v/{vid}/e/{key}")
 def entity_list(request: Request, vid: int, key: str):
+    if key in startlist.VISITS:  # a visit of the page of a row of the Get started list counts like opening the row
+        with db.tx() as conn:
+            vehicle_or_404(conn, vid)
+            startlist.visited(conn, vid, key)
     if key == "counters":  # the km counters live on the trips page now
         with db.tx() as conn:
             slug = vehicle_or_404(conn, vid)["slug"]

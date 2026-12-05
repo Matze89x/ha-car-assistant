@@ -90,6 +90,16 @@ def mark_seen(conn: sqlite3.Connection, vehicle_id: int, key: str) -> None:
         db.set_setting(conn, _seen_key(vehicle_id), ",".join(sorted(seen(conn, vehicle_id) | {key})))
 
 
+# the page a row leads to -> the row: a VISIT of the page (the tab bar, the More list, a bookmark ...) counts like opening the row (the owner, 2026-12-05: "the rows do not go when I visit the pages")
+VISITS = {"edit": "passport", "fuel": "fuel", "service": "service", "appointments": "appointment", "plugins": "connect"}
+
+
+def visited(conn: sqlite3.Connection, vehicle_id: int, page: str) -> None:
+    """The person looked at the page of a row (by whatever way): the row leaves the list for good, like an opened one."""
+    if page in VISITS:
+        mark_seen(conn, vehicle_id, VISITS[page])
+
+
 def open_steps(conn: sqlite3.Connection, vehicle_id: int, pages_on: set[str], scan_on: bool) -> list[Row]:
     """The steps of this car that are still open, in the order a person goes through them. ``pages_on`` are the keys of the pages the car has switched on
     (a fill-up, a service entry or an appointment is only asked for where the page is there); ``scan_on``: the scan of the registration certificate is installed."""
