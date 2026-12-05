@@ -17,7 +17,7 @@ from urllib.parse import quote
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse
 
-from . import config, db, docfiles, filestore, i18n, invoice, invoice_book, lists, receipt
+from . import config, db, docfiles, filestore, i18n, invoice, invoice_book, receipt
 from .web import DOC_EXT, MAX_DOC, _doc_path, app, clean_filename, go, render, vehicle_ctx, vehicle_or_404
 
 ALLOWED = (".pdf", *invoice.IMAGE_EXT, ".txt")  # what can be an invoice: a PDF, a photo or scan, a text
@@ -63,27 +63,10 @@ def _ctx(conn, vehicle) -> dict:
 
 @app.get("/v/{vid}/invoices")
 def invoices_page(request: Request, vid: int):
+    """There is no list of papers: an open one waits on the page of the fixed costs, a booked one is gone (it was only read). An old address ends up there."""
     with db.tx() as conn:
-        vehicle = vehicle_or_404(conn, vid)
-        total = conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ? AND category = 'invoice'", (vid,)).fetchone()[0]
-        pages = max(1, -(-total // lists.size()))
-        asked = request.query_params.get("page", "1")
-        page = min(max(int(asked) if asked.isdigit() else 1, 1), pages)
-        docs = conn.execute(
-            "SELECT * FROM documents WHERE vehicle_id = ? AND category = 'invoice' "
-            "ORDER BY (booked_table IS NOT NULL), COALESCE(doc_date, substr(created_at, 1, 10)) DESC, id DESC LIMIT ? OFFSET ?",
-            (vid, lists.size(), (page - 1) * lists.size()),
-        ).fetchall()
-        return render(
-            request,
-            "invoices.html",
-            **_ctx(conn, vehicle),
-            docs=docs,
-            extracts={d["id"]: invoice_book.extract_of(d) for d in docs},
-            booked=invoice_book.booked(conn, vid, docs),
-            sums=invoice_book.sums(conn, vid),
-            pager={"page": page, "pages": pages, "total": total, "size": lists.size()},
-        )
+        vehicle_or_404(conn, vid)
+    return go(request, f"/v/{vid}/e/fixed")
 
 
 @app.post("/v/{vid}/invoices")
@@ -123,7 +106,7 @@ async def invoices_upload(request: Request, vid: int):
         return go(request, f"/v/{vid}/invoices", "err.file_type")
     if len(uploads) == 1 and last:
         return go(request, f"/v/{vid}/invoices/{last}", "inv_again" if again else None)
-    return go(request, f"/v/{vid}/invoices", "inv_many" if not refused else "inv_some")
+    return go(request, f"/v/{vid}/e/fixed", "inv_many" if not refused else "inv_some")
 
 
 @app.get("/v/{vid}/invoices/{doc_id}")

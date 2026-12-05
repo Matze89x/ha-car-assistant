@@ -379,17 +379,17 @@ Jede Karte zeigt das Datum, den Namen, die Art und den Betrag; alles andere steh
 
 ### Rechnungen
 
-**Rechnungen** sind für das Papier, das die Kosten macht. Sie beginnen mit dem Knopf *Scannen* oben rechts im Reiter *Fixkosten*, und *Alle Rechnungen* unter den Fixkosten listet jede, gebucht oder nicht. Alles wird **auf deinem eigenen Server** gelesen. Nichts wird irgendwohin gesendet.
+**Rechnungen** sind für das Papier, das die Kosten macht. Sie beginnen mit dem Knopf *Scannen* oben rechts im Reiter *Fixkosten*. Ein Papier, das noch nicht gebucht ist, wartet oben in diesem Reiter. **Car Assistant liest das Papier nur – es hebt es nicht auf:** Hast du den Eintrag gespeichert, ist das Papier weg. Wer es behalten will, legt es selbst unter *Dokumente* (die Seite *Dateien*) ab. Alles wird **auf deinem eigenen Server** gelesen. Nichts wird irgendwohin gesendet.
 
 1. Tippe oben rechts auf *Scannen*. Ein Fenster erklärt es in wenigen Worten und bietet zwei Wege: eine Rechnung *Fotografieren* oder ein PDF, ein Bild oder einen Scan *Hochladen*. Deutsche und englische Rechnungen funktionieren.
 2. Car Assistant liest den Text (den Text eines PDFs, bei einem Foto per Texterkennung). Er findet Datum, Gesamtbetrag, Absender, Rechnungsnummer, Kilometerstand und worum es geht: Service, Teile, Umbau, Fixkosten oder ein Tankbeleg.
 3. *Prüfen und buchen* öffnet das gewohnte Formular dieser Art Eintrag, ausgefüllt. Du siehst nach, änderst, was nicht stimmt, und speicherst. **Nichts wird von selbst gebucht.**
 
 - Zeigt die Rechnung Netto, MwSt und Gesamtbetrag, werden die Zahlen gegeneinander geprüft (ein Haken). Ein Betrag, der nur geraten ist, sagt das.
-- Die Rechnung bleibt als Dokument erhalten (Kategorie *Rechnung*), und der Eintrag zeigt auf sie zurück. Dieselbe Datei zweimal hochgeladen wird bemerkt.
+- Das Papier wird gelesen und geht dann: Mit dem Speichern des Eintrags wird es samt Datei gelöscht. Dieselbe Datei zweimal hochgeladen wird bemerkt, solange sie wartet.
 - Ein Kostenvoranschlag, ein Lieferschein oder eine Mahnung wird erkannt und markiert.
 - **Ein Versicherungsschein** (oder ein Brief, der den Vertrag ändert) wird ganz gelesen, bis zu 14 Seiten: der Beitrag EINER Zahlung und wie oft gezahlt wird, die Laufzeit, die Vertragsnummer, der Umfang samt Selbstbeteiligung, die Schadenfreiheitsklasse, die Fahrleistung pro Jahr, der Stellplatz, die Nutzung, die Kündigungsfrist und der Tag, bis zu dem du kündigen musst. *Prüfen und buchen* öffnet dann die Fixkosten *Versicherung* mit all dem ausgefüllt. Die Rechnungsseite listet, was gelesen wurde – so vergleichst du es mit dem Papier. Was nicht sicher ist, bleibt leer.
-- Fotos und Scans brauchen Texterkennung auf dem Server (die App bringt sie mit). Eine Datei, die sich nicht lesen lässt, wird aufbewahrt. Du kannst sie trotzdem buchen, indem du die Werte tippst.
+- Fotos und Scans brauchen Texterkennung auf dem Server (die App bringt sie mit). Eine Datei, die sich nicht lesen lässt, wartet ebenfalls. Du kannst sie trotzdem buchen, indem du die Werte tippst – oder sie löschen.
 
 ### Werkstatt
 
@@ -710,7 +710,7 @@ Die Aufgabe beginnt von heute an neu, und das *Servicebuch* bekommt im selben Mo
 
 **Eine Werkstatt hat die Arbeit gemacht** (Service, Inspektion, Reparatur):
 
-1. **Am selben Tag**, solange du die Rechnung noch in der Hand hast, öffne das *Servicebuch* und drücke den Plus-Knopf. (Nutzt du [Rechnungen](#rechnungen)? Lade die Rechnung dort hoch: Sie füllt dieses Formular zum Prüfen für dich aus, bewahrt die Rechnung als Dokument auf, und der Eintrag zeigt auf sie zurück.)
+1. **Am selben Tag**, solange du die Rechnung noch in der Hand hast, öffne das *Servicebuch* und drücke den Plus-Knopf. (Nutzt du [Rechnungen](#rechnungen)? Lade die Rechnung dort hoch: Sie füllt dieses Formular zum Prüfen für dich aus und wird nur gelesen, nicht aufbewahrt.)
 2. Trage ein: **Datum**, **Kilometerstand**, **Durchgeführte Arbeit**, **Werkstatt**, **Kosten** (den Gesamtbetrag der Rechnung) und in den **Notizen** die Einzelheiten: Marken, Teilenummern, was die Werkstatt gefunden oder geraten hat.
 3. Schreib die **Arbeit mit Wörtern, die deine Aufgaben kennen**: *Öl- und Filterservice, Innenraumfilter, Bremsflüssigkeit*. Jede Aufgabe, deren Stichwort im Titel oder in den Notizen steht, gilt an diesem Datum und bei diesem Kilometerstand als erledigt. Ein Besuch ist **ein Eintrag**, wie viele Aufgaben er auch hatte.
 4. Sieh in *Wartung* nach: Die Aufgaben des Besuchs haben neu begonnen. Hat eine nicht neu begonnen, steht ihr Stichwort nicht in der Zeile – schreib das Wort in die Notizen der Zeile oder trag das Stichwort bei der Aufgabe ein.
@@ -740,7 +740,7 @@ Die Aufgabe beginnt von heute an neu, und das *Servicebuch* bekommt im selben Mo
 3. **Keine Arbeit ohne Eintrag** – auch die kleinen Dinge nicht: Reifendruck, Scheibenwaschwasser, eine Glühlampe. Sie kosten zwanzig Sekunden, und sie machen das Buch zum Nachweis.
 4. **Ein Besuch, ein Eintrag.** Teile einen Besuch nicht auf mehrere Zeilen auf und trage dieselbe Arbeit nicht zweimal ein: Hat das Servicebuch für dieselbe Aufgabe schon einen Eintrag von heute, schreibt *Erledigt* keine zweite Zeile.
 5. **Schreib die Arbeit mit den Wörtern der Stichwörter** (siehe oben).
-6. **Bewahre die Rechnung auf** – auf Papier oder als Dokument mit [Rechnungen](#rechnungen) –, damit jede Zeile ihren Beleg hat.
+6. **Bewahre die Rechnung auf** – auf Papier oder als Datei unter *Dokumente* –, damit jede Zeile ihren Beleg hat. (Der Scan unter [Rechnungen](#rechnungen) liest ein Papier nur; er hebt es nicht auf.)
 7. **Berichtige, statt zu löschen.** Bearbeite eine falsche Zeile. Löschst du eine Zeile, die *Erledigt* geschrieben hat, behält die Aufgabe das Datum, das *Erledigt* ihr gab: Berichtige die Aufgabe selbst (*Bearbeiten* auf ihrer Karte, *Zuletzt erledigt*).
 
 ### Behalte es im Blick

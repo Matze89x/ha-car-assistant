@@ -11,6 +11,7 @@ from itertools import pairwise
 from . import modules
 
 SOON_DAYS = 30
+CONTRACT_SOON_DAYS = 61  # the end of a contract (an appointment of the kind ``contract``) is coming two months ahead: the time to look for a new one or to give notice
 SOON_KM = 1000
 LATE_DAYS = 30  # overdue for longer than this: set back behind everything that is coming (see ``due_tier``)
 SHOWN_DUE = 3  # what a tile of due things shows at most
@@ -287,10 +288,10 @@ class DueInfo:
     due_km: int | None = None
 
 
-def _status(days_left: int | None, km_left: int | None) -> str:
+def _status(days_left: int | None, km_left: int | None, soon_days: int = SOON_DAYS) -> str:
     candidates = []
     if days_left is not None:
-        candidates.append("overdue" if days_left < 0 else "soon" if days_left <= SOON_DAYS else "ok")
+        candidates.append("overdue" if days_left < 0 else "soon" if days_left <= soon_days else "ok")
     if km_left is not None:
         candidates.append("overdue" if km_left < 0 else "soon" if km_left <= SOON_KM else "ok")
     if not candidates:
@@ -305,7 +306,7 @@ def appointment_due(row: sqlite3.Row, ref: date | None = None) -> DueInfo:
     ref = ref or today()
     due = date.fromisoformat(row["due_date"])
     days = (due - ref).days
-    return DueInfo(_status(days, None), days_left=days, due_date=due)
+    return DueInfo(_status(days, None, CONTRACT_SOON_DAYS if row["kind"] == "contract" else SOON_DAYS), days_left=days, due_date=due)
 
 
 def service_index(conn: sqlite3.Connection, vehicle_id: int) -> list[tuple[str, int | None, str]]:

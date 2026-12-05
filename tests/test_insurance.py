@@ -155,11 +155,11 @@ def test_the_page_of_the_fixed_costs_has_the_upload_and_what_waits_to_be_booked(
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     page = client.get(f"{base}/e/fixed").text
-    assert 'name="file"' in page and f'action="{base}/invoices"' in page and "All invoices" not in page  # no invoice yet: nothing to list
+    assert 'name="file"' in page and f'action="{base}/invoices"' in page and "All invoices" not in page
     r = client.post(f"{base}/invoices", files={"file": ("policy.txt", POLICY.encode(), "text/plain")}, follow_redirects=False)
     assert r.status_code == 303
     page = client.get(f"{base}/e/fixed").text
-    assert "1 waiting to be booked" in page and "612.80" in page and "All invoices (1)" in page
+    assert "1 waiting to be booked" in page and "612.80" in page and "All invoices" not in page
     booking = client.get(f"{base}/e/fixed?invoice=1").text
     assert (
         'value="XY12345678"' in booking and 'value="2027-03-01"' in booking and 'name="file"' not in booking

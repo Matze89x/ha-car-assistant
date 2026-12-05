@@ -4652,6 +4652,7 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .grid > .fx-insurance > .sub-h { margin: 6px 0 0; }
 .grid:has(select[name="cost_kind"] option:checked:not([value="leasing"]):not([value="finance"]):not([value="rent"])) .fx-contract { display: none; }  /* the contract of a leasing, a financing, a rent */
 .grid > .fx-contract > .sub-h { margin: 6px 0 0; }
+.grid:has(select[name="cost_kind"] option:checked:not([value="insurance"]):not([value="leasing"]):not([value="finance"]):not([value="rent"])) .fx-end { display: none; }  /* the reminder of the end of a contract: an insurance, a leasing, a financing, a rent */
 .inv-doc .sub-h { margin-top: 14px; }  /* what was read from a policy: a band of its own under the facts of the invoice */
 .energy-card > .sub-h { margin: 16px 0 0; }  /* the card of a locked energy is folded like the other groups; opened, its band (locked, with the (?)) leads to the two small tiles */
 

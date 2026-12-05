@@ -62,11 +62,7 @@ def test_each_bundle_is_one_line_in_more_and_every_page_of_it_has_the_tabs(clien
         assert [href for href, on in tabs if on] == [f"{base}{current}"]  # exactly the open page is marked
     docs = _tabs(client, f"{base}/files")
     assert [href for href, _on in docs] == [f"{base}/manual", f"{base}/files"]  # the manual is the FIRST tab (the entry opens on it)
-    assert (
-        len(_tabs(client, f"{base}/invoices")) == 2  # the invoices are part of the second tab of the costs ...
-        and len(_tabs(client, f"{base}/e/fixed")) == 2
-        and len(_tabs(client, f"{base}/report")) == 2  # ... Overview | Fixed costs
-    )
+    assert len(_tabs(client, f"{base}/e/fixed")) == 2 and len(_tabs(client, f"{base}/report")) == 2  # the costs: Overview | Fixed costs
 
 
 def test_a_switched_off_function_leaves_the_tabs_and_a_single_page_stands_alone(client):
@@ -143,7 +139,7 @@ def test_every_page_of_a_bundle_has_the_name_of_the_whole_group_as_its_title(cli
     for path in ("e/service", "e/tasks", "e/parts", "e/mods"):
         html = client.get(f"{base}/{path}").text
         assert "<span>Workshop</span></h1>" in html, path
-    for path in ("report", "e/fixed", "invoices"):
+    for path in ("report", "e/fixed"):
         assert "<span>Costs</span></h1>" in client.get(f"{base}/{path}").text, path
     for path in ("manual", "files"):
         assert "<span>Documents</span></h1>" in client.get(f"{base}/{path}").text, path

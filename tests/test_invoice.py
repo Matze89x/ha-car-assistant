@@ -280,7 +280,7 @@ def test_an_invoice_is_uploaded_read_and_booked_as_a_service_entry(client):
 
     vid = create_vehicle(client, "Invoice Car")
     base = f"/v/{slug(vid)}"
-    assert "No invoices yet" in client.get(f"{base}/invoices").text  # an empty page that says what to do
+    assert client.get(f"{base}/invoices", follow_redirects=False).headers["location"].endswith("/e/fixed")  # there is no list of papers
     done = _upload(client, vid, "scan.pdf", _invoice_pdf())
     assert done.status_code == 303 and "/invoices/" in done.headers["location"]
     with db.tx() as conn:
@@ -293,7 +293,9 @@ def test_an_invoice_is_uploaded_read_and_booked_as_a_service_entry(client):
     )
     page = client.get(f"{base}/invoices/{doc['id']}")
     assert page.status_code == 200 and "277.03" in page.text and "the figures add up" in page.text and "Book as" in page.text
-    assert f'class="back-btn deep" href="{base}/invoices"' in page.text  # one invoice: Back to the list of them, on wide screens as well
+    assert (
+        f'class="back-btn deep" href="{base}/e/fixed"' in page.text
+    )  # one paper that waits: Back to the fixed costs, on wide screens as well
     # booking opens the form of the kind, filled in
     form = client.get(f"{base}/e/service?invoice={doc['id']}").text
     assert f'class="back-btn deep" href="{base}/invoices/{doc["id"]}"' in form  # booking: Back is the invoice it comes from
@@ -309,18 +311,17 @@ def test_an_invoice_is_uploaded_read_and_booked_as_a_service_entry(client):
         },
         follow_redirects=False,
     )
-    assert saved.status_code == 303 and f"/invoices/{doc['id']}" in saved.headers["location"]
+    assert saved.status_code == 303 and saved.headers["location"].split("?")[0].endswith(
+        "/e/service"
+    )  # back to the list it was booked into
     with db.tx() as conn:
         entry = conn.execute("SELECT id, cost FROM service WHERE vehicle_id = ?", (vid,)).fetchone()
-        linked = conn.execute("SELECT booked_table, booked_id FROM documents WHERE id = ?", (doc["id"],)).fetchone()
-    assert entry["cost"] == 277.03 and (linked["booked_table"], linked["booked_id"]) == ("service", entry["id"])
-    assert "Booked as Service" in client.get(f"{base}/invoices/{doc['id']}").text
-    assert "Booked" in client.get(f"{base}/invoices").text
-    # the entry is deleted: the invoice is to be booked again
-    client.post(f"{base}/e/service/{entry['id']}/delete")
-    with db.tx() as conn:
-        assert conn.execute("SELECT booked_table FROM documents WHERE id = ?", (doc["id"],)).fetchone()[0] is None
-    assert "To book" in client.get(f"{base}/invoices").text
+        left = conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0]
+        files = conn.execute("SELECT COUNT(*) FROM file_items WHERE vehicle_id = ?", (vid,)).fetchone()[0]
+    assert entry["cost"] == 277.03
+    assert left == 0 and files == 0  # the paper was only READ: its row and its file (in the explorer, too) went with the booking
+    assert client.get(f"{base}/invoices/{doc['id']}").status_code == 404
+    assert "m=inv_booked" in saved.headers["location"]  # ... and the person is told so
 
 
 def test_the_same_file_is_not_stored_twice_and_odd_files_are_refused(client):
@@ -389,7 +390,8 @@ def test_a_fixed_cost_and_a_refuel_are_booked_from_their_invoices(client):
         == 303
     )
     with db.tx() as conn:
-        assert conn.execute("SELECT booked_table FROM documents WHERE id = ?", (ids["ins.txt"],)).fetchone()[0] == "fixed_costs"
+        assert conn.execute("SELECT 1 FROM documents WHERE id = ?", (ids["ins.txt"],)).fetchone() is None  # read, booked, gone
+        assert conn.execute("SELECT 1 FROM documents WHERE id = ?", (ids["tank.txt"],)).fetchone()  # the other one still waits
     bought = client.post(
         f"{base}/e/fuel",
         data={
@@ -402,10 +404,10 @@ def test_a_fixed_cost_and_a_refuel_are_booked_from_their_invoices(client):
         },
         follow_redirects=False,
     )
-    assert bought.status_code == 303 and f"/invoices/{ids['tank.txt']}" in bought.headers["location"]
+    assert bought.status_code == 303 and "m=inv_booked" in bought.headers["location"]
     with db.tx() as conn:
-        row = conn.execute("SELECT booked_table, booked_id FROM documents WHERE id = ?", (ids["tank.txt"],)).fetchone()
-        assert row["booked_table"] == "fuel" and conn.execute("SELECT 1 FROM fuel WHERE id = ?", (row["booked_id"],)).fetchone()
+        assert conn.execute("SELECT 1 FROM documents WHERE id = ?", (ids["tank.txt"],)).fetchone() is None
+        assert conn.execute("SELECT 1 FROM fuel WHERE vehicle_id = ?", (vid,)).fetchone()
 
 
 def test_the_invoice_file_is_shown_with_its_own_type_and_the_tab_follows_the_cost_page_switch(client):
@@ -422,16 +424,16 @@ def test_the_invoice_file_is_shown_with_its_own_type_and_the_tab_follows_the_cos
     assert (
         got.status_code == 200 and got.headers["content-type"] == "application/pdf" and got.headers["x-content-type-options"] == "nosniff"
     )
-    tabs = client.get(f"{base}/invoices").text.split('<nav class="seg-tabs')[1].split("</nav>")[0]
+    tabs = client.get(f"{base}/invoices/{doc_id}").text.split('<nav class="seg-tabs')[1].split("</nav>")[0]
     assert (
         tabs.count("<svg") == 2 and f'href="{base}/e/fixed" class="on"' in tabs
-    )  # Overview | Fixed costs: the invoices are part of the second tab
+    )  # Overview | Fixed costs: a paper that waits belongs to the second tab
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "report", False)
     assert client.get(f"{base}/invoices").status_code == 404
 
 
-def test_deleting_an_invoice_keeps_the_entry_and_the_backup_keeps_the_link(client):
+def test_a_paper_that_waits_is_in_the_backup_and_a_booked_one_is_gone(client):
     from tests.test_web import create_vehicle, slug
 
     from carassistant import db, vehiclebackup
@@ -441,20 +443,16 @@ def test_deleting_an_invoice_keeps_the_entry_and_the_backup_keeps_the_link(clien
     _upload(client, vid, "r.pdf", _invoice_pdf())
     with db.tx() as conn:
         doc_id = conn.execute("SELECT id FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0]
-    client.post(f"{base}/e/service", data={"invoice": str(doc_id), "date": "2026-03-12", "title": "Inspection", "cost": "10"})
-    with db.tx() as conn:
         raw = vehiclebackup.export(conn, vid)
-    # the car comes back under new numbers: the invoice still points at its entry
-    with db.tx() as conn:
+    with db.tx() as conn:  # the car comes back: the paper still waits, with what was read from it
         new_vid = vehiclebackup.restore(conn, raw)
     with db.tx() as conn:
         doc = conn.execute("SELECT * FROM documents WHERE vehicle_id = ?", (new_vid,)).fetchone()
-        entry = conn.execute("SELECT id FROM service WHERE vehicle_id = ?", (new_vid,)).fetchone()
-    assert doc["booked_table"] == "service" and doc["booked_id"] == entry["id"] and doc["amount"] == 277.03
-    client.post(f"{base}/invoices/{doc_id}/delete")
+    assert doc["booked_table"] is None and doc["amount"] == 277.03
+    client.post(f"{base}/e/service", data={"invoice": str(doc_id), "date": "2026-03-12", "title": "Inspection", "cost": "10"})
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM service WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 1
-        assert conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0  # read, booked, gone
 
 
 def test_the_cost_page_points_at_invoices_that_wait_to_be_booked(client):
@@ -468,9 +466,12 @@ def test_the_cost_page_points_at_invoices_that_wait_to_be_booked(client):
     assert "1 waiting to be booked" in page and "277.03" in page and f'href="{base}/e/fixed"' in page
     fixed = client.get(
         f"{base}/e/fixed"
-    ).text  # ... and the page of the fixed costs is where they wait: the upload, the invoice, the way to all of them
+    ).text  # ... and the page of the fixed costs is where they wait: the upload and the invoices that wait
     assert (
-        "1 waiting to be booked" in fixed and 'name="file"' in fixed and f'href="{base}/invoices"' in fixed and "All invoices (1)" in fixed
+        "1 waiting to be booked" in fixed
+        and 'name="file"' in fixed
+        and f'action="{base}/invoices"' in fixed
+        and "All invoices" not in fixed
     )
 
 

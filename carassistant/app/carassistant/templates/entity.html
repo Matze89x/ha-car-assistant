@@ -33,7 +33,7 @@
   <form method="post" action="{{ vurl }}" class="grid">
     {% if booking %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
     {% for f in form_fields(entity) if not f.grouped %}
-      {% if f.only and not (loop.previtem and loop.previtem.only == f.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('file-document-outline' if f.only == 'contract' else 'shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
+      {% if f.only and f.only != 'end' and not (loop.previtem and loop.previtem.only == f.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('file-document-outline' if f.only == 'contract' else 'shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
       {% if f.kind == 'bool' %}<div class="wide{{ ' fx-' ~ f.only if f.only }}">{{ switch_row(f.name, _(f.label), (form.get(f.name) if form and not edit_id else f.default)) }}</div>
       {% else %}<label class="{{ 'wide' if wide_field(f) }}{{ ' fx-' ~ f.only if f.only }}">
         {{ flabel(f) }}
@@ -114,7 +114,7 @@
     <div class="rec-inline">
       <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid">
         {% for f in form_fields(entity) if not f.grouped %}
-          {% if f.only and not (loop.previtem and loop.previtem.only == f.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('file-document-outline' if f.only == 'contract' else 'shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
+          {% if f.only and f.only != 'end' and not (loop.previtem and loop.previtem.only == f.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('file-document-outline' if f.only == 'contract' else 'shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
           {% set own = form if edit_id == r['id'] else none %}
           {% if own %}{% set val = own.get(f.name) %}
           {% elif f.kind == 'month_or_date' and r['month_only'] %}{% set val = r[f.name][:7] %}
@@ -136,7 +136,6 @@
 {% else %}
   <div class="card empty-state">{{ icon(module_icon.get(entity.key, 'car'), 36) }}<p>{{ _(entity.empty_hint) }}</p></div>
 {% endif %}
-{% if entity.key == 'fixed' and inv_wait and inv_wait.sums.total %}<p class="inv-all"><a class="button" href="{{ base }}/v/{{ v.slug }}/invoices">{{ icon('file-document-outline', 16) }}<span>{{ _('inv.all', n=inv_wait.sums.total) }}</span></a></p>{% endif %}
 {% endif %}
 {% endblock %}
 {% block scripts %}{% if entity.key == 'tires' and tp_edit %}<script src="{{ base }}/static/tires.js?v={{ asset_v }}" defer></script>{% endif %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}

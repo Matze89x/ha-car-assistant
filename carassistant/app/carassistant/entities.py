@@ -308,7 +308,7 @@ def _counter_prepare(values: dict) -> dict:
 COUNTER_KINDS = ("tax", "business", "private", "other")
 SEASONS = ("summer", "winter", "allseason")
 TRIP_CATEGORIES = ("private", "business", "commute")
-KINDS = ("inspection", "service", "insurance", "tax", "other")
+KINDS = ("inspection", "service", "insurance", "tax", "contract", "other")
 FUEL_TYPES = ("petrol", "diesel", "lpg", "cng", "hybrid", "electric")
 # The energies of a car. FUEL_CHOICES is what the form offers as the FIRST energy; "hybrid" is an older choice (a hybrid is a petrol or diesel car - and a plug-in hybrid has
 # electricity as its second energy), it stays valid for the cars that have it and is shown in the form only for them.
@@ -546,6 +546,10 @@ INSURANCE_FIELDS = (  # what only an insurance has (migration 84); another kind 
 )
 INSURANCE_COVER = ("liability", "partial", "full")
 CONTRACT_KINDS = ("leasing", "finance", "rent")  # the kinds of fixed costs that have a contract of their own (migration 85)
+END_KINDS = (
+    "insurance",
+    *CONTRACT_KINDS,
+)  # the kinds of fixed costs whose contract has an end that can be kept as an appointment (migration 86)
 CONTRACT_FIELDS = ("lessor", "lease_no", "lease_end", "lease_km", "excess_km_price", "down_payment", "final_payment")
 
 
@@ -557,12 +561,55 @@ def cancel_by(row) -> str | None:
     return invoice_insurance.before(end, months) if end and months else None
 
 
+def fixed_end(row) -> tuple[str, str] | None:
+    """The day a contract of a fixed cost has to be thought of, and what it is: ``(ISO day, "end" | "cancel")`` - the end of a leasing, a financing, a rent; for an
+    insurance the last day to give notice (``cancel_by``), else the end of its term. None when the contract names no day."""
+    if row["cost_kind"] in CONTRACT_KINDS:
+        return (row["lease_end"], "end") if row["lease_end"] else None
+    if row["cost_kind"] == "insurance":
+        by = cancel_by(row)
+        if by:
+            return by, "cancel"
+        return (row["contract_end"], "end") if row["contract_end"] else None
+    return None
+
+
+def sync_end_appointment(conn: sqlite3.Connection, vehicle_id: int, fixed_id: int) -> None:
+    """Keep the appointment of the end of a contract (``fixed_costs.remind``): made when the cost says so and names a day that has not passed, made again (date,
+    title) when the cost is saved again, taken away when the switch goes off or the day goes. A done one stays as it is. Its kind is ``contract``: the reminders
+    tell it two months and one month before (summary.CONTRACT_SOON_DAYS, notify)."""
+    from . import config, i18n
+
+    row = conn.execute("SELECT * FROM fixed_costs WHERE id = ? AND vehicle_id = ?", (fixed_id, vehicle_id)).fetchone()
+    link = conn.execute("SELECT * FROM appointments WHERE vehicle_id = ? AND fixed_id = ?", (vehicle_id, fixed_id)).fetchone()
+    found = fixed_end(row) if row is not None and row["remind"] else None
+    if found is None:
+        if link is not None and not link["done"]:
+            conn.execute("DELETE FROM appointments WHERE id = ?", (link["id"],))
+        return
+    day, which = found
+    title = i18n.translator(config.language())("fixed.appt_cancel" if which == "cancel" else "fixed.appt_end", title=row["title"])
+    if link is not None:
+        reopen = link["due_date"] != day  # a new day is a new occasion
+        conn.execute(
+            "UPDATE appointments SET title = ?, due_date = ?, done = CASE WHEN ? THEN 0 ELSE done END WHERE id = ?",
+            (title, day, reopen, link["id"]),
+        )
+    elif day >= date.today().isoformat():
+        conn.execute(
+            "INSERT INTO appointments(vehicle_id, kind, title, due_date, fixed_id) VALUES (?, 'contract', ?, ?, ?)",
+            (vehicle_id, title, day, fixed_id),
+        )
+
+
 def _fixed_prepare(values: dict) -> dict:
     if values.get("cost") is None or values["cost"] <= 0:
         raise FormError("err.positive", "f.fixed_cost")
     if values.get("cost_kind") != "insurance":  # the insurance details belong to an insurance only
         for name in INSURANCE_FIELDS:
             values[name] = 0 if name in ("workshop_tie", "protected") else None
+    if values.get("cost_kind") not in END_KINDS:  # only a contract has an end to be reminded of
+        values["remind"] = 0
     if values.get("cost_kind") not in CONTRACT_KINDS:  # the contract details belong to a leasing, a financing or a rent only
         for name in CONTRACT_FIELDS:
             values[name] = None
@@ -608,6 +655,7 @@ FIXED = Entity(
         Field("down_payment", "float", "f.down_payment", step="0.01", money=True, only="contract"),
         Field("final_payment", "float", "f.final_payment", step="0.01", money=True, only="contract"),
         Field("lease_end", "date", "f.lease_end", only="contract"),
+        Field("remind", "bool", "f.remind_end", only="end", default=True),
         Field("notes", "textarea", "f.notes", show=False),
     ),
     order="start_date DESC, id DESC",
@@ -624,6 +672,8 @@ def insert(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, values: di
     new_id = conn.execute(sql, [vehicle_id, *values.values()]).lastrowid
     if entity.after:
         entity.after(conn, vehicle_id, new_id, None)
+    if entity.table == "fixed_costs":
+        sync_end_appointment(conn, vehicle_id, new_id)
     return new_id
 
 
@@ -639,10 +689,15 @@ def update(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, row_id: in
     )
     if entity.after and was_done is not None:
         entity.after(conn, vehicle_id, row_id, was_done)
+    if entity.table == "fixed_costs":
+        sync_end_appointment(conn, vehicle_id, row_id)
 
 
 def delete(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, row_id: int) -> None:
     conn.execute(f"DELETE FROM {entity.table} WHERE id = ? AND vehicle_id = ?", (row_id, vehicle_id))
+    if entity.table == "fixed_costs":  # the open appointment of its contract goes with it; a done one stays (no longer linked)
+        conn.execute("DELETE FROM appointments WHERE vehicle_id = ? AND fixed_id = ? AND done = 0", (vehicle_id, row_id))
+        conn.execute("UPDATE appointments SET fixed_id = NULL WHERE vehicle_id = ? AND fixed_id = ?", (vehicle_id, row_id))
     conn.execute(  # an invoice booked as this entry is not booked any more (a new entry may get the number again)
         "UPDATE documents SET booked_table = NULL, booked_id = NULL WHERE vehicle_id = ? AND booked_table = ? AND booked_id = ?",
         (vehicle_id, entity.table, row_id),

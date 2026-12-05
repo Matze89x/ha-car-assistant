@@ -144,6 +144,9 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_85.sql").read_text(
         encoding="utf-8"
     ),  # the contract of a leasing, a financing or a rent: the lessor, the number, the end, the kilometres, the price of an extra one, the first and the last payment
+    (SCHEMA_DIR / "migrations_86.sql").read_text(
+        encoding="utf-8"
+    ),  # the end of a contract as an appointment (fixed_costs.remind, appointments.fixed_id)
 ]
 
 

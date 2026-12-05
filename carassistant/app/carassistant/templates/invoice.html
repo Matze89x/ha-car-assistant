@@ -46,9 +46,21 @@
     {% if ins.get('protected') %}<div><dt>{{ _('f.protected') }}</dt><dd>✓</dd></div>{% endif %}
   </dl>
   {% endif %}
+  {% set con = ex.get('contract') or {} %}
+  {% if con %}{{ sub_h('file-document-outline', _('inv.contract_read')) }}
+  <dl class="rec-facts">
+    {% if con.get('start') %}<div><dt>{{ _('inv.i_period') }}</dt><dd>{{ fdate(con.start) }}{% if con.get('end') %} – {{ fdate(con.end) }}{% endif %}</dd></div>{% endif %}
+    {% if con.get('payment') %}<div><dt>{{ _('inv.c_rate') }}</dt><dd>{{ fnum(con.payment, 2) }} {{ money }}</dd></div>{% endif %}
+    {% if con.get('contract_no') %}<div><dt>{{ _('f.lease_no') }}</dt><dd>{{ con.contract_no }}</dd></div>{% endif %}
+    {% if con.get('lease_km') %}<div><dt>{{ _('f.lease_km') }}</dt><dd>{{ fnum(units.d(con.lease_km)) }} {{ units.dist_unit }}</dd></div>{% endif %}
+    {% if con.get('excess_km_price') is not none %}<div><dt>{{ _('f.excess_km_price') }}</dt><dd>{{ fnum(con.excess_km_price, 2) }} {{ money }}</dd></div>{% endif %}
+    {% if con.get('down_payment') is not none %}<div><dt>{{ _('f.down_payment') }}</dt><dd>{{ fnum(con.down_payment, 2) }} {{ money }}</dd></div>{% endif %}
+    {% if con.get('final_payment') is not none %}<div><dt>{{ _('f.final_payment') }}</dt><dd>{{ fnum(con.final_payment, 2) }} {{ money }}</dd></div>{% endif %}
+  </dl>
+  {% endif %}
   {% if not ex.get('how') %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ _('inv.not_read') }}</span></p>
   {% elif ex.get('guess') %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ _('inv.guess') }}</span></p>
-  {% elif ex.get('amount') and not ex.get('checked') and not (ex.get('insurance') or {}).get('payment') %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ _('inv.unchecked') }}</span></p>{% endif %}
+  {% elif ex.get('amount') and not ex.get('checked') and not (ex.get('insurance') or {}).get('payment') and not (ex.get('contract') or {}).get('payment') %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ _('inv.unchecked') }}</span></p>{% endif %}
   {% if ex.get('doc_type') %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ docs_t[ex.doc_type] }}</span></p>{% endif %}
   <div class="form-bar">
     <form method="post" action="{{ iurl }}/read" class="inline"><button class="ghost-btn small" title="{{ _('inv.read_again') }}" aria-label="{{ _('inv.read_again') }}">{{ icon('refresh', 16) }}<span>{{ _('inv.read_again') }}</span></button></form>

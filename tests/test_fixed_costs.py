@@ -176,7 +176,7 @@ def test_the_scan_button_in_the_header_opens_a_window_that_says_what_happens_to_
 
     vid = create_vehicle(client, "Scan Car")
     base = f"/v/{slug(vid)}"
-    for url in (f"{base}/e/fixed", f"{base}/invoices"):
+    for url in (f"{base}/e/fixed",):
         page = client.get(url).text
         assert 'data-open="invdlg"' in page and 'aria-haspopup="dialog"' in page, url
         assert "inv-up" not in page, url  # (the card is gone)

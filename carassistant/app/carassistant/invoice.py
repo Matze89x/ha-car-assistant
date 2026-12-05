@@ -15,11 +15,13 @@ import io
 import re
 from datetime import date, timedelta
 
-from . import invoice_insurance, receipt
+from . import invoice_contract, invoice_insurance, receipt
 
 MAX_BYTES = receipt.MAX_BYTES  # a larger photo is kept but not read
 PDF_PAGES = 3  # the pages of a PDF that are read: an invoice has its figures on the first ones
-PDF_PAGES_INSURANCE = 14  # ... an insurance policy has the table of what is insured after the covering letter
+PDF_PAGES_INSURANCE = (
+    14  # ... an insurance policy has the table of what is insured after the covering letter (a contract of a leasing the same)
+)
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".tif", ".tiff", ".bmp")
 KINDS = ("service", "parts", "mods", "fixed", "fuel")  # what an invoice can be booked as (the entries of the cost page)
 FIXED_KINDS = (
@@ -445,6 +447,7 @@ def parse(text: str, today: date | None = None) -> dict:
         "doc_type": None,
         "fuel": None,
         "insurance": {},
+        "contract": {},
         "found": [],
     }
     if not lines:
@@ -467,6 +470,16 @@ def parse(text: str, today: date | None = None) -> dict:
         out["every"] = ins.get("every") or out["every"]
         out["odometer"] = None  # "Fahrleistung 12.000 km" is the mileage the premium is based on, not a reading of the odometer
         out["number"] = out["number"] or ins.get("contract_no", "")
+    if out["kind"] == "fixed" and out["fixed_kind"] in invoice_contract.KINDS and invoice_contract.is_contract(whole):
+        con = invoice_contract.read(
+            whole
+        )  # a leasing, a financing, a rent: the rate, the term, the kilometres, the payments (invoice_contract.py)
+        out["contract"] = con
+        if con.get("payment"):  # what is paid each month, not a figure that only looks like a total
+            out.update(amount=con["payment"], guess=False)
+        out["every"] = con.get("every") or out["every"]
+        out["odometer"] = None  # "10.000 km" is the kilometres of the contract, not a reading of the odometer
+        out["number"] = out["number"] or con.get("contract_no", "")
     if not re.search(r"rechnung|invoice|quittung|beleg|receipt", whole, re.I):
         for name, pattern in _DOCTYPE:
             if re.search(pattern, whole, re.I):
@@ -501,7 +514,7 @@ def pdf_texts(data: bytes) -> list[str]:
             head = "\n".join(page.extract_text() or "" for page in pages)
         except Exception:
             head = ""
-        if invoice_insurance.is_insurance(head):
+        if invoice_insurance.is_insurance(head) or invoice_contract.is_contract(head):
             pages = list(reader.pages[:PDF_PAGES_INSURANCE])
     out = []
     for layout in (True, False):
@@ -580,6 +593,8 @@ def read(data: bytes, filename: str, today: date | None = None) -> dict:
     for other in parsed:
         for key, value in other.get("insurance", {}).items():
             best.setdefault("insurance", {}).setdefault(key, value)
+        for key, value in other.get("contract", {}).items():
+            best.setdefault("contract", {}).setdefault(key, value)
     best["found"] = [k for k in FIELDS if best[k]]
     best["how"] = how
     return best

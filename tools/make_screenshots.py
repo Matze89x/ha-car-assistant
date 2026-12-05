@@ -35,10 +35,7 @@ DIESEL, EV, PHEV = (
     "demo-electric",
     "demo-hybrid",
 )  # (the plug-in hybrid exists only where seed() is asked for it: the design checks do)
-INVOICE_OPEN, INVOICE_BOOKED = (
-    4,
-    5,
-)  # the two invoices of the first demo car (they come right after the three invoices of tools/demo_data.py: the other papers are plain files)
+INVOICE_OPEN = 1  # the first of the two papers that wait to be booked in the first demo car (the papers of tools/demo_data.py are plain files)
 COMPACT = "demo-compact"  # a plain car with no data from the car: its dashboard shows the odometer plate you can turn over and type on
 SCENES = (
     "odometer-photo",
@@ -102,7 +99,6 @@ DESKTOP = (
     ("appointments", f"/v/{DIESEL}/e/appointments", 1200, 1000),
     ("parts", f"/v/{DIESEL}/e/parts", 1200, 1000),
     ("report", f"/v/{DIESEL}/report?g=month&n=12", 1200, 2000),
-    ("invoices", f"/v/{DIESEL}/invoices", 1200, 880),  # the third tab of the cost page: upload, and the invoices waiting or booked
     ("invoice", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}", 1200, 920),  # one invoice: what was read from it and the ways to book it
     ("files", f"/v/{DIESEL}/files", 1200, 900),
     ("security", f"/v/{DIESEL}/security", 1200, 1200),
@@ -336,7 +332,6 @@ def seed(data: Path, lang: str, phev: bool = False) -> None:
         for electric, name in ((False, "Demo Diesel"), (True, "Demo Electric"), *((("phev", "Demo Hybrid"),) if phev else ())):
             vid = demo_data.create(conn, electric=electric is True, phev=electric == "phev")
             conn.execute("UPDATE vehicles SET name = ?, slug = ? WHERE id = ?", (name, slugs.unique(conn, name, vid), vid))
-            booked_service = conn.execute("SELECT id FROM service WHERE vehicle_id = ? ORDER BY id LIMIT 1", (vid,)).fetchone()
             for n, (number, day_ago, total, work) in enumerate(
                 (("2026-0042", 12, 184.50, "inspection"), ("2026-0017", 40, 96.80, "oil")), start=1
             ):
@@ -349,7 +344,6 @@ def seed(data: Path, lang: str, phev: bool = False) -> None:
                 docfiles.add(
                     conn, vid, "invoice.txt", ("Example invoice.\n" * 6).encode("utf-8"), category="invoice", title=f"Example Garage GmbH {number}",
                     mime="text/plain", doc_date=found["date"], amount=total, extract=json.dumps(found),
-                    booked_table="service" if n == 2 and booked_service else None, booked_id=booked_service["id"] if n == 2 and booked_service else None,
                 )  # fmt: skip
             conn.execute(  # a refuel the car noticed and that waits for its receipt: the reminder on the fuel page and an entry that is still unfinished
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, full_tank, auto_kind, auto_rise, auto_at, auto_open) VALUES(?,?,?,1,?,62,?,1)",
@@ -799,8 +793,8 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             )  # the form behind it: the marked fields (down to the VIN with its hint)
             print(lang, "registration-scan", flush=True)
         if not only or "invoice-window" in only:
-            # the window of the button Scan (top right of the invoices and the fixed costs): what happens to a document, and the two ways in
-            b.open(f"{base}/v/{DIESEL}/invoices", 1200, 900, 1, settle=1.0)
+            # the window of the button Scan (top right of the fixed costs): what happens to a document, and the two ways in
+            b.open(f"{base}/v/{DIESEL}/e/fixed", 1200, 900, 1, settle=1.0)
             b.run("document.querySelector('[data-open=invdlg]').click()")
             time.sleep(0.8)
             x, y, w, h = b.run(

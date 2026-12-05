@@ -450,7 +450,7 @@ BACK_RULES = (
     (r"(/v/[^/]+)/integrations/\d+/(?:service|setup|token)", r"\1/plugins"),
     (r"(/v/[^/]+)/debug", r"\1/plugins"),
     (r"(/v/[^/]+)/trips/\d+", r"\1/e/trips"),
-    (r"(/v/[^/]+)/invoices/\d+", r"\1/invoices"),  # one invoice: Back to the list of them
+    (r"(/v/[^/]+)/invoices/\d+", r"\1/e/fixed"),  # one paper that waits: Back to the fixed costs, where it waits
     (r"(/v/[^/]+)/media", r"\1/edit"),
     (r"(/v/[^/]+)/widgets", r"\1"),
     (r"(/v/[^/]+)/packages/\d+/(plugin|integration)/[^/]+", r"\1/\2s/add"),
@@ -2413,15 +2413,15 @@ async def entity_add(request: Request, vid: int, key: str):
                 and conn.execute("SELECT 1 FROM tires WHERE vehicle_id = ? AND season = ?", (vid, values.get("season"))).fetchone()
             ):
                 raise FormError("err.tires_one_per_season")  # summer, winter and all-season: one set each
-            new_id = entities.insert(conn, entity, vid, values)
+            entities.insert(conn, entity, vid, values)
             asked = (form.get("invoice") or "").strip()
-            from_invoice = asked.isdigit() and invoice_book.link(conn, vid, int(asked), entity.table, new_id)  # booked from an invoice
+            from_invoice = asked.isdigit() and invoice_book.finish(
+                conn, vid, int(asked), entity.table
+            )  # booked from a paper: it was only read, it goes
     except FormError as exc:
         return entity_page(request, vid, "trips" if key == "counters" else key, form, exc.args, status=400)
     events.changed()
-    if from_invoice:
-        return go(request, f"/v/{vid}/invoices/{asked}", "inv_booked")
-    return go(request, f"/v/{vid}/e/{entry_back(key, values)}", "saved")
+    return go(request, f"/v/{vid}/e/{entry_back(key, values)}", "inv_booked" if from_invoice else "saved")
 
 
 @app.post("/v/{vid}/e/{key}/{row_id}")

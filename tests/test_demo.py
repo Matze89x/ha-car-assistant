@@ -47,7 +47,7 @@ def test_demo_data_fills_every_area(client):
         assert conn.execute("SELECT COUNT(*) FROM equipment WHERE vehicle_id = ? AND note != ''", (vid,)).fetchone()[0] > 5
         assert summary.current_odometer(conn, vid) > 80000
         for table in (
-            "documents",
+            "file_items",
             "fixed_costs",
             "vehicle_media",
             "vehicle_events",
@@ -63,23 +63,16 @@ def test_demo_data_fills_every_area(client):
             ).fetchone()[0]
             >= 8
         )
-        assert {r["category"] for r in conn.execute("SELECT category FROM documents WHERE vehicle_id = ?", (vid,))} == {
-            "invoice"
-        }  # (the other papers are files)
         assert (
-            conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ? AND booked_table = 'service'", (vid,)).fetchone()[0] == 3
-        )  # three invoices booked
-        from carassistant import docfiles
-
-        for row in conn.execute("SELECT * FROM documents WHERE vehicle_id = ?", (vid,)):
-            assert docfiles.path(vid, row).read_bytes().startswith(b"%PDF-")  # real files, in the explorer
+            conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0
+        )  # (a paper is a file: nothing is kept that was only read)
         assert (
             conn.execute(
                 "SELECT COUNT(*) FROM file_items i JOIN file_folders f ON f.id = i.folder_id WHERE i.vehicle_id = ? AND f.name = 'Documents'",
                 (vid,),
             ).fetchone()[0]
             == 8
-        )  # the three invoices and the five other papers
+        )  # the papers, the invoices among them, are files of the folder Documents
         assert {r["name"] for r in conn.execute("SELECT name FROM file_folders WHERE vehicle_id = ?", (vid,))} >= {
             "Documents",
             "Diagnostics",
@@ -90,7 +83,6 @@ def test_demo_data_fills_every_area(client):
         assert not (VOCAB - WALLBOX - EV_ONLY - HYBRID_ONLY - live), "the diesel demo car leaves no field of the live vocabulary empty"
     for path in (
         "/files",
-        "/invoices",
         "/e/fixed",
         "/manual",
         "/media",
@@ -160,7 +152,7 @@ def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_fi
             def count(table: str, car: int = vid) -> int:
                 return conn.execute(f"SELECT COUNT(*) FROM {table} WHERE vehicle_id = ?", (car,)).fetchone()[0]
 
-            assert count("documents") == 8 and count("fixed_costs") == 7 and count("vehicle_media") == 3 and count("trips") >= 30
+            assert count("file_items") >= 8 and count("fixed_costs") == 7 and count("vehicle_media") == 3 and count("trips") >= 30
             assert count("vehicle_events") > 50 and count("trip_summaries") >= 12  # (the lines of a plugin log are not part of a backup)
             assert count("manual_pages") >= 5 and (count("charge_sessions") >= 15) == charges
             linked = conn.execute("SELECT COUNT(*) FROM charge_sessions WHERE vehicle_id = ? AND fuel_id IS NOT NULL", (vid,)).fetchone()[0]
@@ -175,5 +167,5 @@ def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_fi
             docfiles.path(vid, d).is_file() for d in docs
         )  # the papers came with their files (a car of an older format: into the folder Documents)
         assert all((config.files_dir() / "media" / str(vid) / f).is_file() for f in media_files)  # ... and the photos
-        for path in ("/files", "/invoices", "/e/fixed", "/manual", "/media", "/security", "/e/trips"):
+        for path in ("/files", "/e/fixed", "/manual", "/media", "/security", "/e/trips"):
             assert client.get(f"/v/{vid}{path}").status_code == 200, (name, path)

@@ -588,60 +588,29 @@ def _pdf(lines: list[str]) -> bytes:
 
 
 def _documents(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
-    """Papers as small real PDFs in the folder Documents of the explorer; the three invoices are booked to the service entries they belong to."""
+    """Papers as small real PDFs in the folder Documents of the explorer (the invoices too: the Costs only READ a paper, whoever keeps one puts it there)."""
     import io
 
     from carassistant import docfiles, filestore
 
     plate = "EF-GH 456" if electric else "AB-CD 123"
-
-    def service_id(title: str, days_ago: int) -> int | None:
-        row = conn.execute(
-            "SELECT id FROM service WHERE vehicle_id = ? AND title = ? AND date = ?", (vid, title, _d(days_ago).isoformat())
-        ).fetchone()
-        return row[0] if row else None
-
-    papers = [  # (category, title, date, valid until, amount, notes, lines, booked to)
-        ("registration", "Registration certificate (example)", _d(DAYS + 900), None, None, "Original in the glove box", [
-            "Registration certificate - example", f"Plate: {plate}", "Holder: Example Owner, 1 Example Street", "Make / model: Example Tourer"], None),
-        ("insurance", "Insurance policy (example)", _d(120), _d(120) + timedelta(days=365), 612.0, "Comprehensive cover, excess 300", [
-            "Insurance policy - example", "Comprehensive cover, excess 300", "Annual premium: 612.00 EUR", "No-claims class: SF 12"], None),
-        ("inspection", "Roadworthiness report (example)", _d(670), summary.today() + timedelta(days=19), None, "No defects", [
-            "Roadworthiness report - example", "Result: passed, no defects", "Next inspection due in about three weeks"], None),
-        ("invoice", "Invoice oil service (example)", _d(95), None, 205.40, "Oil and filter, cabin filter included", [
-            "Invoice - example", "Example Garage", "Oil and filter service", "Total: 205.40 EUR"], ("Oil & filter service", 95)),
-        ("invoice", "Invoice brake pads (example)", _d(300), None, 276.50, "Pads and discs, front", [
-            "Invoice - example", "City Workshop", "Brake pads and discs, front axle", "Total: 276.50 EUR"], ("Brake pads front", 300)),
-        ("invoice", "Invoice tyre change (example)", _d(200), None, 49.90, "Winter to summer", [
-            "Invoice - example", "City Workshop", "Tyre change, four wheels", "Total: 49.90 EUR"], ("Tyre change", 200)),
-        ("manual", "Quick guide (example)", _d(DAYS), None, None, "", [
-            "Quick guide - example vehicle", "Start: press the brake and the start button.", "Service: every 15,000 km or once a year."], None),
-        ("other", "Warranty card (example)", _d(DAYS + 880), _d(DAYS + 880) + timedelta(days=730), None, "Two years, expired", [
-            "Warranty card - example", "Two years from the first registration"], None),
+    papers = [  # (title, lines)
+        ("Registration certificate (example)", [
+            "Registration certificate - example", f"Plate: {plate}", "Holder: Example Owner, 1 Example Street", "Make / model: Example Tourer"]),
+        ("Insurance policy (example)", [
+            "Insurance policy - example", "Comprehensive cover, excess 300", "Annual premium: 612.00 EUR", "No-claims class: SF 12"]),
+        ("Roadworthiness report (example)", [
+            "Roadworthiness report - example", "Result: passed, no defects", "Next inspection due in about three weeks"]),
+        ("Invoice oil service (example)", ["Invoice - example", "Example Garage", "Oil and filter service", "Total: 205.40 EUR"]),
+        ("Invoice brake pads (example)", ["Invoice - example", "City Workshop", "Brake pads and discs, front axle", "Total: 276.50 EUR"]),
+        ("Invoice tyre change (example)", ["Invoice - example", "City Workshop", "Tyre change, four wheels", "Total: 49.90 EUR"]),
+        ("Quick guide (example)", [
+            "Quick guide - example vehicle", "Start: press the brake and the start button.", "Service: every 15,000 km or once a year."]),
+        ("Warranty card (example)", ["Warranty card - example", "Two years from the first registration"]),
     ]  # fmt: skip
-    for category, title, doc_date, valid_until, amount, notes, lines, booked in papers:
-        data = _pdf(lines)
-        booked_id = service_id(*booked) if booked else None
-        name = title.lower().replace(" ", "-").replace("(", "").replace(")", "") + ".pdf"
-        if category != "invoice":  # (a paper that is no invoice is only a file in the folder Documents: the page Documents is gone)
-            tmp, size, digest = filestore.receive(vid, io.BytesIO(data))
-            filestore.place(conn, vid, docfiles.folder_id(conn, vid), title + ".pdf", tmp, size, digest)
-            continue
-        docfiles.add(  # (an invoice: the Costs read it and book it; its file is in the folder Documents of the explorer, too)
-            conn,
-            vid,
-            name,
-            data,
-            category=category,
-            title=title,
-            mime="application/pdf",
-            notes=notes,
-            doc_date=doc_date.isoformat(),
-            amount=amount,
-            extract=" ".join(lines),
-            booked_table="service" if booked_id else None,
-            booked_id=booked_id,
-        )
+    for title, lines in papers:
+        tmp, size, digest = filestore.receive(vid, io.BytesIO(_pdf(lines)))
+        filestore.place(conn, vid, docfiles.folder_id(conn, vid), title + ".pdf", tmp, size, digest)
     _files(conn, vid)
 
 

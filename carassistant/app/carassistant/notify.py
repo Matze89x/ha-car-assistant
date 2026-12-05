@@ -470,7 +470,16 @@ def _lines_for(
         if event not in events:
             continue
         days = _days_until(item, pace)
-        stage = due_stage(days, lead) if days is not None else ("day" if item.severity == "overdue" else "soon")
+        contract = (
+            item.kind == "appointment" and item.appt_kind == "contract"
+        )  # the end of a contract: two months ahead, and again one month ahead
+        stage = (
+            due_stage(days, max(lead, summary.CONTRACT_SOON_DAYS) if contract else lead)
+            if days is not None
+            else ("day" if item.severity == "overdue" else "soon")
+        )
+        if contract and stage == "soon" and days is not None and days <= summary.SOON_DAYS + 1:
+            stage = "near"  # (its own stage: told once more, a month before)
         if not stage or (stage == "soon" and item.kind == "appointment" and _comes_again_within(conn, item.item_id, lead)):
             continue
         occasion = f"{item.due_date or ''}/{'' if item.due_km is None else item.due_km}"  # THIS due date and reading: a date that was moved, a job that was done again is a new occasion (its stages are told again), and the number of a deleted row may come back

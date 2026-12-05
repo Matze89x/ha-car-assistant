@@ -34,7 +34,6 @@ BARE_PAGES = (  # the lists of the car without data: what each page shows when t
     "/e/trips?tab=counters",
     "/e/trips?tab=odometer",
     "/e/fixed",
-    "/invoices",
     "/files",
     "/manual",
     "/report",
@@ -206,13 +205,11 @@ def sweep(
                         f"/settings/user?car={ms.PHEV}",  # the messages of a car with two energies (Settings -> User -> Notifications)
                         f"/v/{ms.DIESEL}/e/trips",
                         f"/v/{ms.DIESEL}/e/fuel",
-                        f"/v/{ms.DIESEL}/invoices",
                         f"/v/{ms.DIESEL}/invoices/{ms.INVOICE_OPEN}",
-                        f"/v/{ms.DIESEL}/invoices/{ms.INVOICE_BOOKED}",
                         f"/v/{ms.DIESEL}/e/service?invoice={ms.INVOICE_OPEN}",
                         *import_pages(base, ms.DIESEL),
                         *trip_import_pages(base, ms.DIESEL),
-                    ]  # the main tabs of a car: trips (a card per trip) and the fill-ups; the invoices (list, one open, one booked) and an entry being booked
+                    ]  # the main tabs of a car: trips (a card per trip) and the fill-ups; the papers that wait (one open) and an entry being booked
                     + ([f"/v/{ms.DIESEL}", f"/v/{ms.PHEV}", f"/v/{ms.COMPACT}", add_bare_car(base), "/login", "/page-that-does-not-exist"] if home else [])  # (a car without data: its first steps; the login and the error page)
                     + ([f"/v/{BARE_CAR}{page}" for page in BARE_PAGES] if home else [])  # (and every list of it, EMPTY: the empty state of each page)
                     + [f"/v/{car}{page.path}" for car in (ms.DIESEL, ms.COMPACT) for page in bundle_pages()]  # (every tab of every group of pages, FILLED and nearly empty: the More list names only the first)

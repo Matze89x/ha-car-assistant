@@ -298,7 +298,7 @@ def test_the_cost_pages_lead_back_to_more_like_every_other_page_of_it(client):
     opened from - and, like on every page of More, it does not stay beside the More list of a wide screen (only a page DEEPER than More keeps its arrow)."""
     vid = create_vehicle(client)
     more = f"/v/{slug(vid)}/more"
-    for path in ("report", "e/fixed", "invoices"):
+    for path in ("report", "e/fixed"):
         html = client.get(f"/v/{slug(vid)}/{path}").text
         back = re.search(r'class="back-btn( deep)?" href="([^"]*)"', html)
         assert back and back.group(2) == more and not back.group(1), (path, back and back.group(0))

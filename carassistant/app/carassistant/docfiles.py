@@ -1,6 +1,6 @@
 """The page Documents is gone: what a person put there lives in the explorer (the page Files), in the folder ``Documents`` of the car.
 
-What stays is the row of ``documents`` for an INVOICE (the tab Invoices of the Costs: what was read from it, the cost it was booked as); its file is an entry of
+What stays is the row of ``documents`` for a paper that WAITS to be read and booked (the Scan of the fixed costs; the paper is deleted when its entry is saved); its file is an entry of
 the explorer (``documents.file_id``), so a person finds, renames, moves, downloads and zips it with every other file. The rows of the other papers (insurance,
 registration ...) are kept as they are - nothing is deleted, no date or note is lost - but nothing shows them any more; their files are in the explorer.
 

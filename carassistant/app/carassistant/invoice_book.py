@@ -2,7 +2,7 @@
 
 An invoice is a document of the category ``invoice`` (documents.py of the pages: ``web.py``) that has been read (``invoice.py``). Booking it means
 opening the ordinary form of a service, parts, modification, fixed cost or refuel entry, filled in from what the reading found; the person checks it
-and saves, and the entry then points back at the invoice (``documents.booked_table`` / ``booked_id``). Nothing is booked without that save.
+and saves, and the paper is then deleted (``finish``): it was only READ. Nothing is booked without that save.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from . import invoice, odometer_scan, units
+from . import docfiles, invoice, invoice_contract, odometer_scan, units
 
 TABLE_OF = {"service": "service", "mods": "mods", "parts": "parts", "fixed": "fixed_costs", "fuel": "fuel"}  # entity key -> table
 KEY_OF = {table: key for key, table in TABLE_OF.items()}
@@ -36,11 +36,14 @@ def extract_of(doc: sqlite3.Row) -> dict:
     return got if isinstance(got, dict) else {}
 
 
-def link(conn: sqlite3.Connection, vid: int, doc_id: int, table: str, row_id: int) -> bool:
-    """The invoice was booked as the entry ``row_id`` of ``table``. False when it is no invoice of this car."""
-    if table not in KEY_OF or document(conn, vid, doc_id) is None:
+def finish(conn: sqlite3.Connection, vid: int, doc_id: int, table: str) -> bool:
+    """The entry ``table`` was saved from this paper: the paper was only READ, so it goes now - its file (and its place in the explorer) and its row. Whoever wants
+    to keep it puts it into the Documents himself. False for a paper that is not there or a table that has no papers."""
+    doc = document(conn, vid, doc_id)
+    if doc is None or table not in KEY_OF:
         return False
-    conn.execute("UPDATE documents SET booked_table = ?, booked_id = ? WHERE id = ?", (table, row_id, doc_id))
+    docfiles.drop(conn, vid, doc)
+    conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
     return True
 
 
@@ -64,18 +67,6 @@ def booked(conn: sqlite3.Connection, vid: int, docs) -> dict[int, dict]:
     return out
 
 
-def invoices_of(conn: sqlite3.Connection, vid: int, table: str, ids: list[int]) -> dict[int, int]:
-    """The invoice of each of these entries (``{entry id: document id}``): for the paperclip in a list."""
-    if not ids or table not in KEY_OF:
-        return {}
-    marks = ",".join("?" for _ in ids)
-    rows = conn.execute(
-        f"SELECT booked_id, id FROM documents WHERE vehicle_id = ? AND booked_table = ? AND booked_id IN ({marks}) ORDER BY id",
-        (vid, table, *ids),
-    ).fetchall()
-    return {r["booked_id"]: r["id"] for r in rows}
-
-
 def sums(conn: sqlite3.Connection, vid: int) -> dict:
     """How many invoices wait to be booked and what they come to (an entry that was deleted does not count as booked)."""
     docs = conn.execute(
@@ -95,7 +86,7 @@ def waiting(conn: sqlite3.Connection, vid: int, limit: int = 5) -> dict:
     ).fetchall()
     done = booked(conn, vid, docs)
     open_ = [d for d in docs if d["id"] not in done][:limit]
-    return {"docs": open_, "extracts": {d["id"]: extract_of(d) for d in open_}, "booked": {}, "sums": sums(conn, vid)}
+    return {"docs": open_, "extracts": {d["id"]: extract_of(d) for d in open_}, "sums": sums(conn, vid)}
 
 
 def _insurance_form(ins: dict, vendor: str, u: units.Units) -> dict[str, str]:
@@ -116,6 +107,21 @@ def _insurance_form(ins: dict, vendor: str, u: units.Units) -> dict[str, str]:
     for name in ("workshop_tie", "protected"):
         if ins.get(name):
             form[name] = "1"
+    return form
+
+
+def _contract_form(con: dict, vendor: str, u: units.Units) -> dict[str, str]:
+    """The fields of a leasing, a financing or a rent among the fixed costs (migration 85), as text for the form, from what the contract said (invoice_contract.read)."""
+    form: dict[str, str] = {"lessor": vendor, "lease_no": str(con.get("contract_no") or ""), "lease_end": con.get("end") or ""}
+    if con.get("start"):  # the first rate is due when the contract begins; without a start the date of the document stays
+        form["start_date"] = con["start"]
+    if con.get("end"):
+        form["end_date"] = con["end"]  # the last rate is paid by the end of the contract
+    if con.get("lease_km"):
+        form["lease_km"] = str(round(u.d(con["lease_km"])))
+    for name in ("excess_km_price", "down_payment", "final_payment"):
+        if con.get(name) is not None:
+            form[name] = f"{con[name]:.2f}"
     return form
 
 
@@ -150,6 +156,8 @@ def prefill(key: str, extract: dict, doc: sqlite3.Row, u: units.Units, base: str
         )
         if kind == "insurance":
             form.update(_insurance_form(extract.get("insurance") or {}, vendor, u))
+        elif kind in invoice_contract.KINDS:
+            form.update(_contract_form(extract.get("contract") or {}, vendor, u))
     elif key == "fuel":
         pump = extract.get("fuel") or {}
         if pump.get("amount") is not None:

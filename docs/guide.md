@@ -379,17 +379,17 @@ Each card shows the date, the name, the type and the amount; everything else is 
 
 ### Invoices
 
-**Invoices** is for the paper that makes the costs. It starts with the button *Scan* at the top right of the tab *Fixed costs*, and *All invoices* under the fixed costs lists every one, booked or not. Everything is read **on your own server**. Nothing is sent anywhere.
+**Invoices** is for the paper that makes the costs. It starts with the button *Scan* at the top right of the tab *Fixed costs*. A paper that is not booked yet waits at the top of that tab. **Car Assistant only reads the paper - it does not keep it:** when you have saved the entry, the paper is gone. Whoever wants to keep it puts it into the *Documents* (the page *Files*) himself. Everything is read **on your own server**. Nothing is sent anywhere.
 
 1. Press *Scan* at the top right. A window explains it in a few words and offers two ways: *Photograph* an invoice, or *Upload* a PDF, a picture or a scan. German and English invoices work.
 2. Car Assistant reads the text (the text of a PDF, or text recognition for a photo). It finds the date, the total, the sender, the invoice number, the odometer and what it is: service, parts, modification, fixed cost or a fuel receipt.
 3. *Check and book* opens the ordinary form of that kind of entry, filled in. You look, change what is wrong and save. **Nothing is booked by itself.**
 
 - If the invoice shows net, VAT and total, the figures are checked against each other (a tick). A total that was only guessed says so.
-- The invoice is kept as a document (the category *Invoice*), and the entry points back at it. The same file uploaded twice is noticed.
+- The paper is read and then it goes: when you save the entry it is deleted, with its file. The same file uploaded twice is noticed while it waits.
 - An estimate, a delivery note or a reminder is recognised and marked.
 - **An insurance policy** (or a letter that changes the contract) is read whole, up to 14 pages: the premium of ONE payment and how often it is paid, the term, the policy number, the cover and its excess, the no-claims class, the mileage per year, where the car stands, the use, the notice and the day to cancel by. *Check and book* then opens the fixed cost *Insurance* with all of that filled in. The invoice page lists what was read, so you can compare it with the paper. What is not sure is left empty.
-- Photos and scans need text recognition on the server (the add-on has it). A file that cannot be read is kept. You can still book it by typing the values.
+- Photos and scans need text recognition on the server (the add-on has it). A file that cannot be read waits as well. You can still book it by typing the values - or delete it.
 
 ### Workshop
 
@@ -710,7 +710,7 @@ The job starts again from today, and the *Service book* gets its line at the sam
 
 **A workshop did the job** (service, inspection, repair):
 
-1. **The same day**, while the invoice is still in your hand, open the *Service book* and press the plus button. (Do you use [Invoices](#invoices)? Upload the invoice there: it fills in this form for you to check, keeps the invoice as a document, and the entry points back at it.)
+1. **The same day**, while the invoice is still in your hand, open the *Service book* and press the plus button. (Do you use [Invoices](#invoices)? Upload the invoice there: it fills in this form for you to check and is only read, not kept.)
 2. Fill in **Date**, **Odometer**, **Work done**, **Workshop**, **Cost** (the total of the invoice) and, in the **Notes**, the details: makes, part numbers, what the workshop found or advised.
 3. Write the **work in words your jobs know**: *Oil & filter service, cabin filter, brake fluid*. Every job whose keyword stands in the title or in the notes counts as done on that date and at that odometer. A visit is **one entry**, however many jobs it held.
 4. Look at *Maintenance*: the jobs of the visit have started again. If one has not, its keyword is not in the line - put the word into the notes of the line, or the keyword into the job.
@@ -740,7 +740,7 @@ Open *Modifications* and press the plus button: **Date**, **Odometer**, **Work d
 3. **No work without an entry** - the small things, too: tyre pressure, washer fluid, a bulb. They take twenty seconds, and they make the book a proof.
 4. **One visit, one entry.** Do not split a visit into several lines and do not enter the same work twice: when the service book already has an entry of today for the same job, *Done* writes no second line.
 5. **Write the work with the words of the keywords** (see above).
-6. **Keep the invoice** - on paper, or as a document with [Invoices](#invoices) - so that every line has its proof.
+6. **Keep the invoice** - on paper, or as a file in the *Documents* - so that every line has its proof. (The scan of [Invoices](#invoices) only reads a paper; it does not keep it.)
 7. **Correct, do not delete.** Edit a wrong line. If you delete a line that *Done* wrote, the job keeps the date *Done* gave it: correct the job itself (*Edit* on its card, *Last done*).
 
 ### Keep an eye on it

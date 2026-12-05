@@ -595,6 +595,8 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
                 clean["file_id"] = explorer.get(
                     row.get("file_id")
                 )  # its file in the explorer has a new number now (none: it came without files)
+            if table == "appointments":  # the fixed cost it was made for has a new number now (the cost lists come first in LISTS)
+                clean["fixed_id"] = ids["fixed_costs"].get(row.get("fixed_id"))
             if table == "appointments":  # the first one of its series has a new number now: set below, when all of them are in
                 if isinstance(row.get("id"), int) and isinstance(row.get("series_id"), int):
                     series[row["id"]] = row["series_id"]
