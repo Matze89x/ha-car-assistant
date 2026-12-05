@@ -387,7 +387,7 @@ def seed(data: Path, lang: str, phev: bool = False) -> None:
         mcp.renew_key(conn)
 
 
-def wait_for(url: str, seconds: float = 40) -> None:
+def wait_for(url: str, seconds: float = 90) -> None:
     end = time.time() + seconds
     while time.time() < end:
         try:
