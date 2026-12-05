@@ -3,7 +3,13 @@ says how far the update is - as the server says it, stage by stage and with the 
 update is over the page is read again with its message. At the width of a phone nothing runs out of the screen.
 
 The page is the real one of the app, with the real update window of a package; between it and the browser stands a small server that plays the update with the real
-``updprogress`` (the numbers and the words are the ones the app would send). Skipped without a browser (tools/cdp.py)."""
+``updprogress`` (the numbers and the words are the ones the app would send). Skipped without a browser (tools/cdp.py).
+
+Nothing in here runs by the clock. The page asks how far the update is only every 0.4 s, and the test looks at it through a browser that may be busy with a lot else (a
+full check runs many things at once): an update that played every word for a third of a second lost a word now and then. So the update that is played WAITS: for every
+word until the page has shown it (the test tells the server what it saw), a failing one in the middle of the download until the test lets it fail, and the page that is
+read again after it until the test has looked at the window. A test that never looks does not hang: after ``Server.PATIENCE`` seconds the update goes on and the asserts
+say what was not seen."""
 
 import json
 import mimetypes
@@ -25,7 +31,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 STATIC = ROOT / "carassistant" / "app" / "carassistant" / "static"
-STEP = 0.35  # seconds between two words of the update that is played
 
 # What the person sees while it runs: sampled every moment, from the page itself.
 LOOK = """JSON.stringify((function () {
@@ -47,15 +52,19 @@ LOOK = """JSON.stringify((function () {
 class Server:
     """The app, as far as the window needs it: the page, the static files, the update that is played and the answers about how far it is."""
 
-    def __init__(self, page: str, slug: str, pk: int, ok: bool = True, hold: float = 0.0):
-        self.page, self.slug, self.pk, self.ok, self.hold = (
-            page,
-            slug,
-            pk,
-            ok,
-            hold,
-        )  # (hold: how long a failing update stands still in the middle of the download)
-        self.done = threading.Event()
+    PATIENCE = 15  # seconds the update waits for the test before it goes on without it
+
+    def __init__(self, page: str, slug: str, pk: int, ok: bool = True):
+        self.page, self.slug, self.pk, self.ok = page, slug, pk, ok
+        self.done = threading.Event()  # the update has been answered
+        self.stopped = threading.Event()  # the test is over: nothing waits any more
+        self.fail = threading.Event()  # a failing update stands still in the middle of the download until this is set
+        self.reread = threading.Event()  # the page that is read again after a failing update is held back until this is set
+        self.unseen: list[tuple[str, str]] = []  # the words the page did not show in time: (label, detail)
+        self._shown: list[tuple[str, str]] = []
+        self._looked = threading.Condition()
+        if ok:
+            self.reread.set()  # (an update that works is simply read again)
         owner = self
         t = i18n.translator("en")
 
@@ -74,6 +83,8 @@ class Server:
             def do_GET(self):
                 path = self.path.split("?")[0]
                 if path == f"/v/{owner.slug}/plugins":
+                    if "m=" in urlsplit(self.path).query:  # the page that is read again when the update is over
+                        owner.reread.wait(owner.PATIENCE)
                     self.reply(200, owner.page.encode(), "text/html; charset=utf-8")
                 elif path == f"/v/{owner.slug}/integrations/{owner.pk}/update-progress":
                     run = parse_qs(urlsplit(self.path).query).get("run", [""])[0]
@@ -93,7 +104,8 @@ class Server:
                     return
                 self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 pk = owner.pk
-                run = updprogress.begin(pk, updprogress.plan_for(True, False), updprogress.token_of(self.headers.get("X-Update-Run")))
+                token = updprogress.token_of(self.headers.get("X-Update-Run"))
+                run = updprogress.begin(pk, updprogress.plan_for(True, False), token)
                 for name, fraction, got, total in (
                     ("read", 0, None, None),
                     ("download", 0.5, 5_000_000, 10_000_000),
@@ -102,11 +114,12 @@ class Server:
                     ("save", 0, None, None),
                 ):
                     run.stage(name, fraction, got, total)
-                    time.sleep(STEP)
-                    if name == "download" and fraction == 0.5 and not owner.ok:
-                        time.sleep(
-                            owner.hold
-                        )  # the test looks at the window while it works: a loaded machine needs more than a third of a second
+                    if owner.ok:
+                        said = updprogress.describe(updprogress.read(pk, token), t, numbers)
+                        owner.wait_shown(said["label"], said["detail"])  # every word is played until the page has shown it
+                    elif name == "download" and fraction == 0.5:
+                        # the test looks at the window while it works: the update stands still here until the test lets it fail
+                        owner.fail.wait(owner.PATIENCE)
                         break
                 run.finish(owner.ok)
                 to = f"/v/{owner.slug}/plugins?m=" + ("addon.updated" if owner.ok else "err.src_net")
@@ -120,7 +133,25 @@ class Server:
         self.address = f"http://127.0.0.1:{self.httpd.server_address[1]}"
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
+    def looked(self, sample: dict) -> None:
+        """The test says what the page showed at one look."""
+        with self._looked:
+            self._shown.append((sample["label"], sample["detail"]))
+            self._looked.notify_all()
+
+    def wait_shown(self, label: str, detail: str) -> None:
+        """The update waits until the page has shown this word with these bytes; one that does not come in ``PATIENCE`` seconds is written down in ``unseen``."""
+        with self._looked:
+            seen = self._looked.wait_for(lambda: (label, detail) in self._shown or self.stopped.is_set(), self.PATIENCE)
+        if not seen:
+            self.unseen.append((label, detail))
+
     def stop(self) -> None:
+        self.stopped.set()  # nothing waits for a test that is over
+        self.fail.set()
+        self.reread.set()
+        with self._looked:
+            self._looked.notify_all()
         self.httpd.shutdown()
         self.httpd.server_close()
 
@@ -155,28 +186,31 @@ def window(client, fake_source):
     return standalone(client.get(f"/v/{car.slug}/plugins").text), car.slug, _pk(car.vid)
 
 
-def _run(b, server, slug, pk, width):
-    """Open the window and press *Update now*; the samples of what the person sees until the page has been read again."""
+def _run(b, server, slug, pk, width, lag=0.0):
+    """Open the window and press *Update now*; the samples of what the person sees until the page has been read again. ``lag``: every look takes that much
+    longer (a machine that has a lot to do) - the update waits for the looks, so no word is lost."""
     b.open(f"{server.address}/v/{slug}/plugins", width, 900, settle=0.6)
     b.run(f"document.querySelector('[data-open=\"upd-{pk}\"]').click()")
     b.wait_for("document.querySelector('dialog.upd-dlg').open", seconds=5)
     before = json.loads(b.run(LOOK))
     b.run("document.querySelector('dialog.upd-dlg .form-bar .primary').click()")
     samples = []
-    end = time.time() + 12
+    end = time.time() + 60
     while time.time() < end:
         if "m=" in (b.run("location.search") or ""):
             break
         try:
-            samples.append(json.loads(b.run(LOOK)))
+            sample = json.loads(b.run(LOOK))
         except RuntimeError:  # the page is being read again
             break
-        time.sleep(0.03)
+        samples.append(sample)
+        server.looked(sample)
+        time.sleep(0.03 + lag)
     return before, samples
 
 
-@pytest.mark.parametrize("width", [320, 1000])
-def test_the_bar_follows_the_update_and_the_page_is_read_again_when_it_is_over(window, width):
+@pytest.mark.parametrize(("width", "lag"), [(320, 0.0), (1000, 0.0), (1000, 1.0)], ids=["320", "1000", "1000-slow"])
+def test_the_bar_follows_the_update_and_the_page_is_read_again_when_it_is_over(window, width, lag):
     from cdp import Browser, find_chrome
 
     if find_chrome() is None:
@@ -185,11 +219,13 @@ def test_the_bar_follows_the_update_and_the_page_is_read_again_when_it_is_over(w
     server = Server(page, slug, pk)
     try:
         with Browser() as b:
-            before, samples = _run(b, server, slug, pk, width)
+            before, samples = _run(b, server, slug, pk, width, lag)
             assert (
                 before["open"] and not before["shown"] and before["buttons"] and not before["busy"]
             )  # the window is as it was: the bar waits
             assert samples, "the page did not stay"
+            # every word of the update came to the window, however slow the looks
+            assert not server.unseen, f"the page did not show: {server.unseen}"
             running = [s for s in samples if s["shown"]]
             assert running and all(
                 s["open"] and s["busy"] and not s["buttons"] and s["close"] == "none" for s in running
@@ -198,9 +234,10 @@ def test_the_bar_follows_the_update_and_the_page_is_read_again_when_it_is_over(w
             assert counted == sorted(counted), counted  # it never goes back
             assert any(s["live"] for s in running)  # a light runs over the bar while it works
             words = {s["label"] for s in running}
-            assert {"Loading the package", "Checking and unpacking the files"} <= words, words
+            assert {"Reading the new version", "Loading the package", "Checking and unpacking the files", "Saving"} <= words, words
             mid = next(s for s in running if s["detail"])  # the bytes that have come
             assert mid["detail"] == "5.0 of 10.0 MB" and mid["number"] == f"{mid['pct']} %" and mid["width"] == f"{mid['pct']}%"
+            assert "10.0 of 10.0 MB" in {s["detail"] for s in running}  # ... up to the last
             assert not any(s["side"] or s["out"] for s in running), "something runs out of the window"
             server.done.wait(5)
             b.wait_for("location.search.indexOf('m=addon.updated') >= 0", seconds=8)  # read again, with its message
@@ -215,21 +252,23 @@ def test_the_window_stays_open_when_escape_is_pressed_while_it_works_and_a_failu
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     page, slug, pk = window
-    server = Server(page, slug, pk, ok=False, hold=2.5)
+    server = Server(page, slug, pk, ok=False)
     try:
         with Browser() as b:
             b.open(f"{server.address}/v/{slug}/plugins", 390, 900, settle=0.6)
             b.run(f"document.querySelector('[data-open=\"upd-{pk}\"]').click()")
             b.wait_for("document.querySelector('dialog.upd-dlg').open", seconds=5)
             b.run("document.querySelector('dialog.upd-dlg .form-bar .primary').click()")
-            b.wait_for("document.querySelector('.upd-prog .upd-prog-detail').textContent", seconds=10)  # it works now
+            b.wait_for("document.querySelector('.upd-prog .upd-prog-detail').textContent", seconds=10)  # it works now - and stands still
             b.call("Input.dispatchKeyEvent", type="keyDown", key="Escape", code="Escape", windowsVirtualKeyCode=27)
             b.call("Input.dispatchKeyEvent", type="keyUp", key="Escape", code="Escape", windowsVirtualKeyCode=27)
             time.sleep(0.1)
             assert b.run("document.querySelector('dialog.upd-dlg').open") is True  # Escape did not close it
+            server.fail.set()  # now it fails
             b.wait_for("document.querySelector('.upd-prog').getAttribute('data-state') === 'failed'", seconds=8)
-            failed = json.loads(b.run(LOOK))
+            failed = json.loads(b.run(LOOK))  # (the page is held back: it is not read again before the test has looked)
             assert failed["label"] == "The update did not finish." and failed["pct"] < 100 and failed["state"] == "failed"
+            server.reread.set()
             b.wait_for("location.search.indexOf('m=err.src_net') >= 0", seconds=8)  # the page says what went wrong
     finally:
         server.stop()
