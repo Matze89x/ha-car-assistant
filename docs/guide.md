@@ -721,7 +721,7 @@ Open *Modifications* and press the plus button: **Date**, **Odometer**, **Work d
 
 - **At every fill-up, or once a month:** a look at the *Workshop* tile of the dashboard or at the *Maintenance* tab. The ring shows what is overdue and what is due soon (within 30 days or 1000 km). Plan the workshop for what is *soon*.
 - **Reminders on.** Under *Settings → User → Notifications* the app tells you *before* a job is due (1 day to 30 days, as you choose), on the day and a week late - see [When you are told](#when-you-are-told).
-- **Once a year**, for example at the inspection: lay the invoices and the booklet of the workshop next to the *Service book*. Is every visit in? The overview under [Costs](#costs) shows what service, parts and modifications cost in a period; the sums should match what you paid.
+- **Once a year**, for example at the inspection: lay the invoices and the service booklet next to the *Service book*. Is every visit in? The overview under [Costs](#costs) shows what service, parts and modifications cost in a period; the sums should match what you paid.
 - **Before you sell the car:** the *Service book* with its invoices is the proof of a complete history. A [backup of the car](#back-up-and-manage-a-car) keeps the book and its documents.
 
 ### Where do I find the intervals for my car?

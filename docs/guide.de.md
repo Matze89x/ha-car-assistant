@@ -651,14 +651,14 @@ Die Werkstatt hilft dir nur, wenn sie **vollständig** ist. Dieses Kapitel zeigt
 
 ### Die Idee in einer Minute
 
-Es gibt vier Reiter und eine Regel: **Jede Angabe lebt an einem Ort.**
+Es gibt vier Reiter und eine Regel: **Jede Angabe steht an genau einem Ort.**
 
 - **Wartung** beantwortet *Was ist fällig?* Sie ist dein Plan: die Aufgaben, die immer wiederkehren. Sie schaut nach vorn.
 - **Servicebuch** beantwortet *Was wurde gemacht?* Eine Zeile für jeden Besuch oder jede Aufgabe: Datum, Kilometerstand, Arbeit, Werkstatt und Kosten. Es schaut zurück, und es ist dein Nachweis.
 - **Teile** beantwortet *Was habe ich gekauft, und ist es verbaut?*
 - **Umbauten** beantwortet *Was habe ich am Auto verändert?* Eine Anhängerkupplung, eine Dashcam – Dinge, die weder Verschleiß noch Wartung sind.
 
-Die Reiter arbeiten zusammen. Eine Aufgabe im Plan gilt als *erledigt*, wenn das **Servicebuch es sagt** (ein Eintrag nennt eines der Stichwörter der Aufgabe) oder wenn du auf ihrer Karte *Erledigt* drückst – und *Erledigt* schreibt seine Zeile ins Servicebuch. Also: **Das Servicebuch ist die Aufzeichnung, der Plan ist die Ansicht darauf.**
+Die Reiter arbeiten zusammen. Eine Aufgabe im Plan gilt als *erledigt*, wenn das **Servicebuch es sagt** (ein Eintrag nennt eines der Stichwörter der Aufgabe) oder wenn du auf ihrer Karte *Erledigt* drückst – und *Erledigt* schreibt dazu eine Zeile ins Servicebuch. Also: **Das Servicebuch ist die Aufzeichnung, der Plan ist die Ansicht darauf.**
 
 ![Wartung: der Plan des Autos, die Aufgaben in der Reihenfolge des Rings](screenshots/de/tasks.png)
 
@@ -668,7 +668,7 @@ Die Reiter arbeiten zusammen. Eine Aufgabe im Plan gilt als *erledigt*, wenn das
 2. Öffne *Wartung*, drücke den Plus-Knopf und fülle eine Aufgabe nach der anderen aus:
     - **Titel** – wie du sie nennst, zum Beispiel *Bremsflüssigkeit*.
     - **Intervall** in Kilometern, **Intervall (Monate)** oder beides. Bei beidem ist die Aufgabe fällig, wenn das **Erste** von beiden erreicht ist – wie *alle 15.000 km oder 12 Monate, was zuerst eintritt*. Nennt die Anleitung nur eines, trägst du nur eines ein.
-    - **Zuletzt erledigt (Datum)** und **Zuletzt erledigt** (der Kilometerstand von damals). Von ihnen aus läuft der Zähler: Ohne das Datum kann eine Aufgabe in Monaten nicht zählen, ohne den Kilometerstand eine in Kilometern nicht. Eine Aufgabe ganz ohne letztes Mal wird nie fällig.
+    - **Zuletzt erledigt (Datum)** und **Zuletzt erledigt** (der Kilometerstand von damals). Von da an läuft der Zähler: Ohne das Datum kann eine Aufgabe in Monaten nicht zählen, ohne den Kilometerstand eine in Kilometern nicht. Eine Aufgabe ganz ohne letztes Mal wird nie fällig.
     - **Stichwörter im Servicebuch** – die Wörter, an denen die App erkennt: *Die Arbeit für diese Aufgabe steht im Servicebuch.* Je genauer, desto besser: *Bremsflüssigkeit* findet Arbeit an der Bremsflüssigkeit, *Bremse* würde auch die Bremsbeläge finden. Mehrere trennst du mit Kommas. Groß- und Kleinschreibung ist egal. **Eine Aufgabe ohne Stichwörter liest das Servicebuch nie** – sie lässt sich nur mit *Erledigt* oder durch Bearbeiten setzen.
     - Lass **Erinnerungen aktivieren** an bei dem, wovon du hören willst ([Benachrichtigungen](#benachrichtigungen)).
 3. Trage **die Vergangenheit** ins *Servicebuch* nach: die Besuche, die du noch kennst, jeden mit seinem echten Datum und Kilometerstand. Die Aufgaben finden sie über ihre Stichwörter, und der Plan beginnt bei der Wahrheit statt bei einer Schätzung.
@@ -687,7 +687,7 @@ Die Aufgabe beginnt von heute an neu, und das *Servicebuch* bekommt im selben Mo
 1. **Am selben Tag**, solange du die Rechnung noch in der Hand hast, öffne das *Servicebuch* und drücke den Plus-Knopf. (Nutzt du [Rechnungen](#rechnungen)? Lade die Rechnung dort hoch: Sie füllt dieses Formular zum Prüfen für dich aus, bewahrt die Rechnung als Dokument auf, und der Eintrag zeigt auf sie zurück.)
 2. Trage ein: **Datum**, **Kilometerstand**, **Durchgeführte Arbeit**, **Werkstatt**, **Kosten** (den Gesamtbetrag der Rechnung) und in den **Notizen** die Einzelheiten: Marken, Teilenummern, was die Werkstatt gefunden oder geraten hat.
 3. Schreib die **Arbeit mit Wörtern, die deine Aufgaben kennen**: *Öl- und Filterservice, Innenraumfilter, Bremsflüssigkeit*. Jede Aufgabe, deren Stichwort im Titel oder in den Notizen steht, gilt an diesem Datum und bei diesem Kilometerstand als erledigt. Ein Besuch ist **ein Eintrag**, wie viele Aufgaben er auch hatte.
-4. Sieh in *Wartung* nach: Die Aufgaben des Besuchs haben neu begonnen. Hat eine nicht neu begonnen, steht ihr Stichwort nicht in der Zeile – schreib das Wort in die Notizen der Zeile oder das Stichwort an die Aufgabe.
+4. Sieh in *Wartung* nach: Die Aufgaben des Besuchs haben neu begonnen. Hat eine nicht neu begonnen, steht ihr Stichwort nicht in der Zeile – schreib das Wort in die Notizen der Zeile oder trag das Stichwort bei der Aufgabe ein.
 
 ![Servicebuch: eine Zeile für jeden Besuch, mit Datum, Kilometerstand, Werkstatt und Kosten](screenshots/de/service.png)
 
@@ -721,7 +721,7 @@ Die Aufgabe beginnt von heute an neu, und das *Servicebuch* bekommt im selben Mo
 
 - **Bei jedem Tanken oder einmal im Monat:** ein Blick auf die Kachel *Werkstatt* des Dashboards oder auf den Reiter *Wartung*. Der Ring zeigt, was überfällig ist und was bald fällig ist (in 30 Tagen oder 1000 km). Plane die Werkstatt für das, was *bald* kommt.
 - **Erinnerungen an.** Unter *Einstellungen → Benutzer → Benachrichtigungen* sagt dir die App *vor* der Fälligkeit Bescheid (1 Tag bis 30 Tage, wie du wählst), am Tag selbst und eine Woche zu spät – siehe [Wann du Bescheid bekommst](#wann-du-bescheid-bekommst).
-- **Einmal im Jahr**, zum Beispiel bei der HU: Leg die Rechnungen und das Heft der Werkstatt neben das *Servicebuch*. Ist jeder Besuch drin? Die Übersicht in der [Kostensicht](#kostensicht) zeigt, was Service, Teile und Umbauten in einem Zeitraum gekostet haben; die Summen sollten zu dem passen, was du gezahlt hast.
+- **Einmal im Jahr**, zum Beispiel zur Hauptuntersuchung (HU): Leg die Rechnungen und das Serviceheft neben das *Servicebuch*. Ist jeder Besuch drin? Die Übersicht in der [Kostensicht](#kostensicht) zeigt, was Service, Teile und Umbauten in einem Zeitraum gekostet haben; die Summen sollten zu dem passen, was du gezahlt hast.
 - **Bevor du das Auto verkaufst:** Das *Servicebuch* mit seinen Rechnungen ist der Nachweis einer lückenlosen Geschichte. Eine [Sicherung des Autos](#ein-auto-sichern-und-verwalten) bewahrt das Buch und seine Dokumente auf.
 
 ### Wo finde ich die Intervalle meines Autos?
