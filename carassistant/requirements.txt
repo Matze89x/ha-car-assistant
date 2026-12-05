@@ -1,10 +1,11 @@
 # Every package is EXACT (and constraints.txt names every package they bring along, too): the app is built on the device of whoever installs it, and a lower
 # limit (>=) or no limit means the newest version of that day - not the one the app was tested with. A new version is tried first, then written here AND in constraints.txt.
-fastapi==0.165.0
+-c constraints.txt  # (pip reads it from here, so EVERY install of this file - the build, a venv, the CI - uses the exact versions of everything)
+fastapi==0.165.2
 # FastAPI needs opentelemetry-api but names only a lower limit (>=1.44.0). 1.46.0 (2026-12-04) changed get_logger(), and every request of FastAPI 0.165.0 then
 # ended in a TypeError: exact, until FastAPI is moved on purpose (and tried). tests/test_requirements_pins.py checks it.
 opentelemetry-api==1.45.3
-uvicorn==0.54.0
+uvicorn==0.55.0
 jinja2==3.1.6
 python-multipart==0.0.34
 paho-mqtt==2.2.0

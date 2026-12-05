@@ -114,5 +114,5 @@ def test_the_notice_names_every_library_the_add_on_installs():
     notice = (ROOT / "NOTICE.md").read_text(encoding="utf-8").lower()
     for line in (ROOT / "carassistant" / "requirements.txt").read_text().splitlines():
         name = re.split(r"[=<>!~ ]", line.strip(), maxsplit=1)[0].lower()
-        if name and not name.startswith("#"):  # (a comment line names no library)
+        if name and not name.startswith(("#", "-")):  # (a comment line or a pip option like -c names no library)
             assert name in notice, f"NOTICE.md does not name {name}"

@@ -22,7 +22,9 @@ CONSTRAINTS = APP / "constraints.txt"
 
 
 def _lines(path: Path) -> list[str]:
-    return [line.split("#")[0].strip() for line in path.read_text(encoding="utf-8").splitlines() if line.split("#")[0].strip()]
+    """The packages of a requirements file: no comments, no pip options (``-c constraints.txt``)."""
+    lines = [line.split("#")[0].strip() for line in path.read_text(encoding="utf-8").splitlines()]
+    return [line for line in lines if line and not line.startswith("-")]
 
 
 def _name(name: str) -> str:
@@ -57,6 +59,13 @@ def _closure(names) -> set[str]:
 
 def test_the_package_that_fastapi_pulls_in_without_an_upper_limit_is_pinned():
     assert "opentelemetry-api" in _pins(REQUIREMENTS)
+
+
+def test_requirements_carry_the_constraints_themselves():
+    """``pip install -r requirements.txt`` alone installs the exact versions of everything (the build, a venv, the CI): pip reads constraints.txt from the line
+    ``-c constraints.txt`` - and a tool that updates versions (Dependabot) follows that line to the second file."""
+    options = [line.split("#")[0].strip() for line in REQUIREMENTS.read_text(encoding="utf-8").splitlines() if line.startswith("-")]
+    assert options == ["-c constraints.txt"]
 
 
 def test_every_package_the_app_asks_for_is_pinned_exactly():

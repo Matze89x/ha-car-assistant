@@ -16,7 +16,7 @@ charset-normalizer==3.5.3
 click==8.5.1
 cryptography==51.0.1
 defusedxml==0.7.1
-fastapi==0.165.0
+fastapi==0.165.2
 fonttools==4.69.1
 fpdf2==2.9.0
 frozenlist==1.8.0
@@ -45,7 +45,7 @@ starlette==1.10.0
 typing-extensions==4.16.0
 typing-inspection==0.4.5
 urllib3==2.8.0
-uvicorn==0.54.0
+uvicorn==0.55.0
 webauthn==3.0.1
 websocket-client==1.9.2
 yarl==1.25.1
