@@ -913,7 +913,7 @@ def test_extra_work_page_cards_and_reset(client):
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     page = client.get(f"{base}/e/tasks").text
-    assert "Inspections" in page and "card sh" not in page  # no job yet: no tile on top
+    assert "Maintenance" in page and "card sh" not in page  # no job yet: no tile on top
     client.post(f"{base}/e/tasks", data={"title": "Oil change", "interval_km": "30000", "interval_months": "12", "keywords": "oil"})
     with db.tx() as conn:
         oil = conn.execute("SELECT id FROM tasks WHERE vehicle_id = ? AND title = 'Oil change'", (vid,)).fetchone()["id"]

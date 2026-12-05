@@ -563,7 +563,7 @@ def appointment_outlook(conn: sqlite3.Connection, vehicle_id: int, ref: date | N
 
 
 def workshop_outlook(conn: sqlite3.Connection, vehicle_id: int, odometer: int | None, ref: date | None = None) -> dict:
-    """What the Workshop tile shows: the jobs of the plan (Inspections), the one that comes first on top and - only when they are near their limit - up to two
+    """What the Workshop tile shows: the jobs of the plan (Maintenance), the one that comes first on top and - only when they are near their limit - up to two
     more (``more`` further ones are left out). Days and kilometres stand in one order: a job in kilometres counts at the car's own pace (:func:`km_per_day`).
     A job that has never been done (nothing to measure from) is not in it. ``deep`` is the same for the detailed level: the first :data:`DEEP_DUE` jobs of the
     plan (and what ``shown`` has, too), ``deep_more`` the ones left out."""
@@ -621,7 +621,7 @@ def vehicle_summary(conn: sqlite3.Connection, vehicle: sqlite3.Row, ref: date | 
         "attention": rank_attention(conn, vid, attention, ref),
         "overdue": sum(1 for a in attention if a.severity == "overdue"),
         "soon": sum(1 for a in attention if a.severity == "soon"),
-        # every kind of due thing has ONE home: the jobs of the plan count under Inspections, the dates under Appointments; the only date that is a matter of
+        # every kind of due thing has ONE home: the jobs of the plan count under Maintenance, the dates under Appointments; the only date that is a matter of
         # safety (the inspection) is the Security page's
         "tasks_overdue": sum(1 for a in attention if a.kind == "task" and a.severity == "overdue"),
         "tasks_soon": sum(1 for a in attention if a.kind == "task" and a.severity == "soon"),

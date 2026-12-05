@@ -124,7 +124,7 @@ def reset(conn: sqlite3.Connection, vehicle_id: int | None = None) -> None:
 def open_points(conn: sqlite3.Connection, vehicle_id: int | None) -> list[set[str]]:
     """Every open point (overdue or due soon) of a vehicle with the pages that show a dot for it.
 
-    Every kind of point has its own page, and nothing is told twice: a due job of the plan lands on the Workshop (Service and Inspections), a due date on
+    Every kind of point has its own page, and nothing is told twice: a due job of the plan lands on the Workshop (Service book and Maintenance), a due date on
     Appointments - the inspection (TÜV / HU) also on Security, the one date that is a matter of safety - and what the car reports on Security.
     Disabled modules never raise a dot; a point whose pages are all disabled is dropped.
     """

@@ -53,7 +53,7 @@ Available: *Classic red* (dark, the default) and *Light*, *Dark* and *Auto* (fol
 | Guide buttons | `.step-nav` | *Back* left, the one main action right, one line |
 
 ## 5. Page patterns
-- **List page** (service, parts, fuel, appointments ...): header with the add button at the right, a search field, the cards under period headings, the next batch on scroll.
+- **List page** (service book, parts, fuel, appointments ...): header with the add button at the right, a search field, the cards under period headings, the next batch on scroll.
 - **Settings page:** header, tabs, cards with a heading (18 px) and a hint (14 px).
 - **Guide step:** step bar, the page header, the explanation as the info tile (it stands on the grid of the rows under it: its symbol over their chips, its text where their titles begin), the choices, `.step-nav`.
 - **Package page** (`kind: "frame"`): the usual header with the package's version on the right, the package's own page below it, using the kit (`/frame-kit.css`) so it matches the design.

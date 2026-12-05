@@ -1224,7 +1224,7 @@ document.addEventListener("click", function (e) {
   window.addEventListener("hashchange", openTarget);
 })();
 
-// inspections: the dots button of a job opens its edit area
+// maintenance: the dots button of a job opens its edit area
 document.addEventListener("click", function (e) {
   var b = e.target && e.target.closest && e.target.closest("[data-za-edit]");
   if (!b) { return; }

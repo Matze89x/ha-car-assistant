@@ -81,7 +81,7 @@ The dashboard is the start page of your car. It shows your widgets.
 
 **Every due thing has ONE place on the dashboard** - a date is never a job, and a job is never a date:
 
-- **Workshop** shows what is coming of your plan (the jobs of *Inspections*): the job that comes first, with its days or kilometres and a bar for how much of its interval is used - and, only when they are near their limit, up to two more. Kilometres are counted in days at the pace of your car, so days and kilometres stand in one order. Without a plan the tile names the last entry of the service book. A date never shows here.
+- **Workshop** shows what is coming of your plan (the jobs of *Maintenance*): the job that comes first, with its days or kilometres and a bar for how much of its interval is used - and, only when they are near their limit, up to two more. Kilometres are counted in days at the pace of your car, so days and kilometres stand in one order. Without a plan the tile names the last entry of the service book. A date never shows here.
 - **Appointments** shows only dates: the next one as a big number of days, then up to two more small lines - three at most. What is coming in the next days comes first. What was missed a short time ago follows. What has been late for more than 30 days is set back: it is not hidden, it is one line *n overdue* at the end.
 - **Security** shows what the car reports and - the one date that is a matter of safety - the inspection (MOT / TÜV) when it is due soon or overdue. A first aid kit, an insurance or another date is no matter for this tile.
 - **Everything due** is the one list that has everything that is due, in the same order. Every line leads to the page where the thing lives. A new dashboard does not show it - the tiles above say the same things; switch it on in *Customise dashboard* if you like a list over all of them.
@@ -385,19 +385,19 @@ More details: [Map](integrations.md#map).
 
 ### Workshop
 
-The **Workshop** keeps what is coming for your car and everything that was done to it. It has four tabs, and each has a plus button for a new entry. The entry opens on the first tab, *Inspections*.
+The **Workshop** keeps what is coming for your car and everything that was done to it. It has four tabs, and each has a plus button for a new entry. The entry opens on the first tab, *Maintenance*.
 
-- **Inspections** is the plan of your car: inspections and jobs that come back again and again, for example *change the wiper blades*.
+- **Maintenance** is the plan of your car: jobs that come back again and again, for example *change the wiper blades*.
     - For each job you set how often it is due: every so many kilometres, every so many months, or both. You also enter when it was last done (date and odometer).
     - The tab opens with the jobs that need you: a ring (overdue, due soon, in order) and a headline such as *1 overdue*. A tap on a job opens it.
-    - Each job is a card: the interval, a progress bar and *last* / *next*.
+    - Each job is a card: the interval, a progress bar and *last* / *due*.
     - *Done today* takes today's date and the odometer as the last time.
-    - *Edit* (bottom right of the card) opens *Done now - at odometer*, with *Reset* on top and the form below.
+    - *Edit* (bottom right of the card) opens *Done now - at odometer*, with *Done* on top and the form below.
     - A job gets the symbol that fits its title (a brake job gets the brake symbol). To choose one yourself, tap the symbol in front of the title: a grid with more than a hundred symbols opens. *Automatic* lets the title decide again.
     - The switch at the bottom of the form, *Activate reminders*, says whether you are reminded of this job.
     - There are no ready-made jobs, because every car is different.
     - Days and kilometres are one order: a job in kilometres counts at the pace of your car (the kilometres it drove in the past six months), so the job that comes first is on top - on this tab and on the *Workshop* tile of the dashboard.
-- **Service** is the history of what was done: date, odometer, the work, the workshop and what it cost.
+- **Service book** is the history of what was done: date, odometer, the work, the workshop and what it cost.
 - **Parts** keeps what you bought: name, part number, shop, quantity, cost - and whether it is installed. The cards look like till receipts: date and shop, item and price, details.
 - **Modifications** keeps what you changed on the car: date, odometer, the work and the cost. The cards are grouped by year, with the sum of the year.
 
@@ -655,7 +655,7 @@ A **log** is the diary of a plugin: what it did and which calls it made.
 
 **Pages with tabs**
 
-- *Costs* (overview, fixed costs, invoices), *Workshop* (inspections, service, parts, modifications) and *Documents* (the manual first, then your [files](files.md)) are one entry with tabs each.
+- *Costs* (overview, fixed costs, invoices), *Workshop* (maintenance, service book, parts, modifications) and *Documents* (the manual first, then your [files](files.md)) are one entry with tabs each.
 - Each is ONE link. Every page of it carries the name of the whole group as its title. A bar of tabs, a symbol each, leads to the others. On a phone only the open tab shows its name.
 - Each is ONE integration with ONE switch: all of it or none of it. There is no switch for a part. The km counters and the analysis belong to the Trips and have no switch of their own.
 

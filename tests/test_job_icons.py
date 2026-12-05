@@ -1,4 +1,4 @@
-"""A job of the Workshop (Inspections): the symbol the person gives it in the picker in front of its title, and the switch of its form.
+"""A job of the Workshop (Maintenance): the symbol the person gives it in the picker in front of its title, and the switch of its form.
 
 The symbol follows the title by itself (a brake job gets the brake symbol); the picker lets the person choose any symbol about the car, its parts, fluids, electrics
 and the tools instead. The switch of the form says what it does - *Activate reminders*, yes / no - and posts the right way round."""

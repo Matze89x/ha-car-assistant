@@ -90,7 +90,7 @@ def test_the_workshop_tile_shows_what_is_coming_of_the_plan_and_no_date(client):
     assert "First aid kit" not in work
 
 
-def test_the_workshop_tile_takes_its_colour_from_what_it_names_first_and_links_to_the_inspections(client):
+def test_the_workshop_tile_takes_its_colour_from_what_it_names_first_and_links_to_the_maintenance(client):
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     _job(vid, "Wipers", -5)  # only a job that was just missed: the tile is red ...

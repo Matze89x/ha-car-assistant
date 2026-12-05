@@ -49,7 +49,7 @@ def test_due_maintenance_marks_the_workshop_and_not_security(client):
     add_overdue_task(vid)
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {
         f"/v/{slug(vid)}/e/tasks"
-    }  # the item of the Workshop (it opens on the Inspections)
+    }  # the item of the Workshop (it opens on Maintenance)
 
 
 def test_a_date_that_is_no_inspection_marks_the_appointments_and_not_security(client):

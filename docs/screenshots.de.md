@@ -110,17 +110,17 @@ Tippe auf eine Fahrt, und ihre Karte öffnet sich mit Strecke, Dauer, Durchschni
 
 ![Eine Fahrt auf der Karte](screenshots/de/trip-map.png)
 
-## Service
+## Servicebuch
 
-Wartung mit Kilometerstand, Kosten und Notizen; tippe auf eine Karte, um sie zu bearbeiten. *Inspektionen*, *Service*, *Teile* und *Umbauten* sind ein Eintrag unter *Weiteres* mit einer Leiste aus Reitern - wie *Kosten* (Übersicht, Fixkosten, Rechnungen) und *Dokumente & Handbuch*.
+Werkstattbesuche und Reparaturen mit Kilometerstand, Kosten und Notizen; tippe auf eine Karte, um sie zu bearbeiten. *Wartung*, *Servicebuch*, *Teile* und *Umbauten* sind ein Eintrag unter *Weiteres*, die *Werkstatt*, mit einer Leiste aus Reitern - wie *Kosten* (Übersicht, Fixkosten, Rechnungen) und *Dokumente & Handbuch*.
 
-![Service](screenshots/de/service.png)
+![Servicebuch](screenshots/de/service.png)
 
-## Inspektionen und Termine
+## Wartung und Termine
 
-Arbeiten mit Intervall, Fortschritt und *Zurücksetzen*; Termine mit ihrem Countdown.
+Aufgaben mit Intervall, Fortschritt und *Erledigt*; Termine mit ihrem Countdown.
 
-![Inspektionen](screenshots/de/tasks.png)
+![Wartung](screenshots/de/tasks.png)
 
 ![Termine](screenshots/de/appointments.png)
 

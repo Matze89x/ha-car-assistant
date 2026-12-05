@@ -266,7 +266,7 @@ def test_the_plate_is_there_once_under_the_car_or_in_its_tile_never_twice(client
 
 def test_the_vehicle_messages_lead_to_the_security_page_and_the_rows_of_the_attention_list_to_the_pages_where_their_things_live(client):
     """The messages of the car are a link to the page that lists them (Security), and the note "+ n more" is no second link inside the link. The list of what
-    needs attention is no link itself: each of its rows leads to where the thing lives - a job to the Inspections, a date to the Appointments."""
+    needs attention is no link itself: each of its rows leads to where the thing lives - a job to Maintenance, a date to the Appointments."""
     from tests.conftest import demo_car
 
     vid = demo_car(client)

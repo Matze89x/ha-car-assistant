@@ -1,4 +1,4 @@
-"""Functions that belong together are ONE choice: the Workshop (Inspections, Service, Parts, Modifications) has one switch under the Integrations of a car - all or nothing - and the
+"""Functions that belong together are ONE choice: the Workshop (Maintenance, Service book, Parts, Modifications) has one switch under the Integrations of a car - all or nothing - and the
 km counters follow the Trips (they are a tab of that page)."""
 
 from tests.test_web import create_vehicle, slug

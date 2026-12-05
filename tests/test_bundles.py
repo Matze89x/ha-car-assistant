@@ -58,7 +58,7 @@ def test_each_bundle_is_one_line_in_more_and_every_page_of_it_has_the_tabs(clien
             f"{base}/e/service",
             f"{base}/e/parts",
             f"{base}/e/mods",
-        ]  # the Inspections FIRST
+        ]  # Maintenance FIRST
         assert [href for href, on in tabs if on] == [f"{base}{current}"]  # exactly the open page is marked
     docs = _tabs(client, f"{base}/files")
     assert [href for href, _on in docs] == [f"{base}/manual", f"{base}/files"]  # the manual is the FIRST tab (the entry opens on it)
@@ -106,14 +106,14 @@ def test_a_bundle_page_in_the_bar_keeps_its_tabs_and_has_no_second_link_in_more(
     assert "Workshop" not in re.findall(r'<span class="mi-t">(.*?)</span>', more)  # ONE link: the bar item, not a second one in More
     listed = re.findall(
         r'<a class="mi[^"]*" href="([^"]+)"', more
-    )  # the lines of the More list (the bar item leads to the first tab, the Inspections)
+    )  # the lines of the More list (the bar item leads to the first tab, Maintenance)
     assert f"{base}/e/tasks" not in listed and f"{base}/e/mods" not in listed and f"{base}/e/service" not in listed
 
 
 def test_a_bundle_page_whose_other_page_is_in_the_bar_is_a_tab_of_that_bar_item(client):
-    """Service, Parts and Modifications are tabs of the Workshop, like the Inspections: while one of them is open the bar item of the Workshop stays marked (not
+    """Service book, Parts and Modifications are tabs of the Workshop, like Maintenance: while one of them is open the bar item of the Workshop stays marked (not
     More) and the page has the same header - no back arrow, no More list beside it - so switching between the tabs does not make the page jump. The item
-    opens on the FIRST tab, the Inspections."""
+    opens on the FIRST tab, Maintenance."""
     from tests.test_navigation import active_tabs
 
     from carassistant import navigation
@@ -134,7 +134,7 @@ def test_a_bundle_page_whose_other_page_is_in_the_bar_is_a_tab_of_that_bar_item(
 
 
 def test_every_page_of_a_bundle_has_the_name_of_the_whole_group_as_its_title(client):
-    """Switching between the tabs changes the tab, not the title: Workshop above Inspections, Service, Parts and Modifications - and the same for the costs and
+    """Switching between the tabs changes the tab, not the title: Workshop above Maintenance, Service book, Parts and Modifications - and the same for the costs and
     the papers. The item of the bar carries the name of the group, too."""
     vid = create_vehicle(client, "Title Car")
     _all_on(vid)

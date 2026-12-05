@@ -1,4 +1,4 @@
-"""The status tile (docs/design.md): the ring, the tile of the due jobs on the Inspections page and the tile of the doors and windows ON TOP of the Security page."""
+"""The status tile (docs/design.md): the ring, the tile of the due jobs on the Maintenance page and the tile of the doors and windows ON TOP of the Security page."""
 
 import json
 import math

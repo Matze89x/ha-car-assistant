@@ -200,7 +200,7 @@ def test_more_group_current_vehicle_holds_only_what_the_bar_lacks(client):
         assert f'href="/v/{slug(first)}/{page_key}"' not in current
     assert (
         f'href="/v/{slug(first)}/e/tasks"' in current
-    )  # (what the bar lacks is here: the Workshop - it opens on its first tab, the Inspections)
+    )  # (what the bar lacks is here: the Workshop - it opens on its first tab, Maintenance)
     for href in ("/vehicles", "/settings/car"):
         assert f'href="{href}"' in general  # server level: settings, all vehicles, about
     assert 'href="/account"' not in general and 'href="/integrations"' not in page

@@ -81,7 +81,7 @@ Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 
 **Alles Fällige hat EINEN Platz auf dem Dashboard** – ein Termin ist nie eine Arbeit, und eine Arbeit ist nie ein Termin:
 
-- **Werkstatt** zeigt, was von deinem Plan ansteht (die Aufgaben der *Inspektionen*): die Aufgabe, die als Erste kommt, mit ihren Tagen oder Kilometern und einem Balken dafür, wie viel ihres Intervalls verbraucht ist – und, nur wenn sie nah an ihrer Grenze sind, bis zu zwei weitere. Kilometer werden mit dem Tempo deines Autos in Tage umgerechnet, damit Tage und Kilometer in EINER Reihenfolge stehen. Ohne Plan nennt die Kachel den letzten Eintrag des Servicebuchs. Ein Termin zeigt sich hier nie.
+- **Werkstatt** zeigt, was von deinem Plan ansteht (die Aufgaben der *Wartung*): die Aufgabe, die als Erste kommt, mit ihren Tagen oder Kilometern und einem Balken dafür, wie viel ihres Intervalls verbraucht ist – und, nur wenn sie nah an ihrer Grenze sind, bis zu zwei weitere. Kilometer werden mit dem Tempo deines Autos in Tage umgerechnet, damit Tage und Kilometer in EINER Reihenfolge stehen. Ohne Plan nennt die Kachel den letzten Eintrag des Servicebuchs. Ein Termin zeigt sich hier nie.
 - **Termine** zeigt nur Termine: den nächsten als große Zahl von Tagen, darunter bis zu zwei weitere kleine Zeilen – höchstens drei. Was in den nächsten Tagen kommt, steht zuerst. Was erst kurz überfällig ist, folgt. Was schon länger als 30 Tage überfällig ist, wird zurückgestellt: Es wird nicht versteckt, es ist eine Zeile *n überfällig* am Ende.
 - **Sicherheit** zeigt, was das Auto meldet, und – der einzige Termin, der eine Sache der Sicherheit ist – die Hauptuntersuchung (HU / TÜV), wenn sie bald fällig oder überfällig ist. Ein Verbandskasten, eine Versicherung oder ein anderer Termin gehört nicht in diese Kachel.
 - **Alles Fällige** ist die eine Liste, in der alles Fällige steht, in derselben Reihenfolge. Jede Zeile führt zu der Seite, auf der die Sache zu Hause ist. Ein neues Dashboard zeigt sie nicht – die Kacheln darüber sagen dasselbe; schalte sie unter *Dashboard anpassen* ein, wenn du eine Liste über alle haben möchtest.
@@ -385,19 +385,19 @@ Die **Kostensicht** zeigt, wohin dein Geld geht. Sie hat drei Reiter: die Übers
 
 ### Werkstatt
 
-Die **Werkstatt** hält fest, was für dein Auto ansteht und was alles daran gemacht wurde. Sie hat vier Reiter, und jeder hat einen Plus-Knopf für einen neuen Eintrag. Der Eintrag öffnet sich auf dem ersten Reiter, den *Inspektionen*.
+Die **Werkstatt** hält fest, was für dein Auto ansteht und was alles daran gemacht wurde. Sie hat vier Reiter, und jeder hat einen Plus-Knopf für einen neuen Eintrag. Der Eintrag öffnet sich auf dem ersten Reiter, *Wartung*.
 
-- **Inspektionen** ist der Plan deines Autos: Inspektionen und Aufgaben, die immer wiederkehren, zum Beispiel *Scheibenwischer wechseln*.
+- **Wartung** ist der Plan deines Autos: Aufgaben, die immer wiederkehren, zum Beispiel *Scheibenwischer wechseln*.
     - Für jede Aufgabe legst du fest, wie oft sie fällig ist: alle so viele Kilometer, alle so viele Monate oder beides. Du trägst auch ein, wann sie zuletzt gemacht wurde (Datum und Kilometerstand).
     - Der Reiter beginnt mit den Aufgaben, die dich brauchen: ein Ring (überfällig, bald fällig, in Ordnung) und eine Überschrift wie *1 überfällig*. Ein Tipp auf eine Aufgabe öffnet sie.
-    - Jede Aufgabe ist eine Karte: das Intervall, ein Fortschrittsbalken und *zuletzt* / *nächste*.
+    - Jede Aufgabe ist eine Karte: das Intervall, ein Fortschrittsbalken und *zuletzt* / *fällig*.
     - *Heute erledigt* nimmt das heutige Datum und den Kilometerstand als letztes Mal.
-    - *Bearbeiten* (unten rechts in der Karte) öffnet *Jetzt erledigt – bei Kilometerstand*, mit *Zurücksetzen* oben und darunter dem Formular.
+    - *Bearbeiten* (unten rechts in der Karte) öffnet *Jetzt erledigt – bei Kilometerstand*, mit *Erledigt* oben und darunter dem Formular.
     - Eine Aufgabe bekommt das Symbol, das zu ihrem Titel passt (eine Bremsenarbeit das Bremsen-Symbol). Willst du selbst eines wählen, tippe auf das Symbol vor dem Titel: Ein Raster mit über hundert Symbolen öffnet sich. *Automatisch* lässt wieder den Titel entscheiden.
     - Der Schalter unten im Formular, *Erinnerungen aktivieren*, bestimmt, ob du an diese Aufgabe erinnert wirst.
     - Vorgegebene Aufgaben gibt es nicht, weil jedes Auto anders ist.
     - Tage und Kilometer stehen in einer Reihenfolge: Eine Aufgabe in Kilometern zählt mit dem Tempo deines Autos (den Kilometern, die es in den letzten sechs Monaten gefahren ist), sodass die Aufgabe, die als Erste kommt, oben steht – auf diesem Reiter und in der Kachel *Werkstatt* des Dashboards.
-- **Service** ist die Geschichte dessen, was gemacht wurde: Datum, Kilometerstand, die Arbeit, die Werkstatt und was es gekostet hat.
+- **Servicebuch** ist die Geschichte dessen, was gemacht wurde: Datum, Kilometerstand, die Arbeit, die Werkstatt und was es gekostet hat.
 - **Teile** hält fest, was du gekauft hast: Name, Teilenummer, Geschäft, Menge, Kosten – und ob es eingebaut ist. Die Karten sehen aus wie Kassenzettel: Datum und Shop, Teil und Preis, Details.
 - **Umbauten** hält fest, was du am Auto verändert hast: Datum, Kilometerstand, die Arbeit und die Kosten. Die Karten sind nach Jahr gruppiert, mit der Summe des Jahres.
 
@@ -655,7 +655,7 @@ Ein **Protokoll** ist das Tagebuch eines Plugins: was es getan hat und welche Au
 
 **Seiten mit Reitern**
 
-- *Kostensicht* (Übersicht, Fixkosten, Rechnungen), *Werkstatt* (Inspektionen, Service, Teile, Umbauten) und *Dokumente* (zuerst das Handbuch, dann deine [Dateien](files.de.md)) sind je ein Eintrag mit Reitern.
+- *Kostensicht* (Übersicht, Fixkosten, Rechnungen), *Werkstatt* (Wartung, Servicebuch, Teile, Umbauten) und *Dokumente* (zuerst das Handbuch, dann deine [Dateien](files.de.md)) sind je ein Eintrag mit Reitern.
 - Jedes ist EIN Link. Jede Seite davon trägt den Namen der ganzen Gruppe als Titel. Eine Reiterleiste mit je einem Symbol führt zu den anderen. Am Handy zeigt nur der offene Reiter seinen Namen.
 - Jedes ist EINE Integration mit EINEM Schalter: alles oder nichts. Für einen Teil davon gibt es keinen Schalter. Die Km-Zähler und die Auswertung gehören zu den Fahrten und haben keinen eigenen Schalter.
 

@@ -301,7 +301,7 @@ PICKER_ICONS: list[str] = [
     "weather-cloudy",
 ]
 
-# The symbols a job of the Workshop (Inspections) may be given: everything about the car, its parts, fluids and electrics, and the tools - the order a person looks for them in
+# The symbols a job of the Workshop (Maintenance) may be given: everything about the car, its parts, fluids and electrics, and the tools - the order a person looks for them in
 # (the picker in front of the title of a job). All of them are Material Design Icons; a job without a choice keeps the symbol that follows its title (entities.task_icon).
 JOB_ICONS: list[str] = [
     "wrench",

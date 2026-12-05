@@ -72,7 +72,7 @@ BUNDLES: tuple[tuple[str, tuple[Page, ...]], ...] = (
             Page("parts", "parts", "/e/parts", "parts"),
             Page("mods", "mods", "/e/mods", "mods"),
         ),
-    ),  # the Inspections first: the entry opens on what is coming, then the book of what was done
+    ),  # Maintenance first: the entry opens on what is coming, then the book of what was done
     (
         "papers",
         (
@@ -92,7 +92,7 @@ BUNDLE_ICON = {
 
 def entry_path(conn: sqlite3.Connection, vehicle_id: int | None, key: str) -> str:
     """Where the bar item of the page ``key`` leads: the page itself - or, when it belongs to a bundle that has its tabs on, the FIRST tab of the bundle (the item
-    stands for the whole group, like its name and symbol: the Workshop opens on its Inspections, the Documents on the manual)."""
+    stands for the whole group, like its name and symbol: the Workshop opens on its Maintenance, the Documents on the manual)."""
     bundle = BUNDLE_OF.get(key)
     if bundle:
         pages = bundle_pages(conn, vehicle_id, bundle)
