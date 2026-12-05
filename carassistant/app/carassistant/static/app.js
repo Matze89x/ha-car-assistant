@@ -1233,11 +1233,15 @@ document.addEventListener("click", function (e) {
   if (!b) { return; }
   var card = b.closest(".za-card"), box = card && card.querySelector(".za-edit");
   if (box) { box.hidden = !box.hidden; b.setAttribute("aria-expanded", box.hidden ? "false" : "true"); }
+  var arrow = document.querySelector("[data-rec-back]"), head = arrow && arrow.closest(".page-head");  // an open job has the Back arrow in the header, like an open record card
+  if (head) { head.classList.toggle("rec-open", !!document.querySelector("[data-rec-edit].editing, .za-edit:not([hidden])")); }
 });
 
 /* record cards: a tap opens the card for editing in place; Cancel or Escape closes it */
 (function () {
-  function close(card) { card.classList.remove('editing'); }
+  var arrow = document.querySelector('[data-rec-back]'), head = arrow && arrow.closest('.page-head');  // an open card puts a Back arrow into the header (the macro page_head has it hidden): on every screen, at the top
+  function sync() { if (head) { head.classList.toggle('rec-open', !!document.querySelector('[data-rec-edit].editing, .za-edit:not([hidden])')); } }
+  function close(card) { card.classList.remove('editing'); sync(); }
   function calJump(card) {  // an appointment is opened: the calendar above shows its day (its month, for one that names only the month) - the calendar is plain markup, read again
     var cal = document.getElementById('cal'), month = card.getAttribute('data-cal-month'), day = card.getAttribute('data-cal-day');
     if (!cal || !month || !window.fetch || !window.DOMParser) { return; }
@@ -1250,6 +1254,7 @@ document.addEventListener("click", function (e) {
   }
   function open(card) {  // the card turns into its form; the form is brought into view (it is taller than the card was), the cursor only where a mouse is
     card.classList.add('editing');
+    sync();
     calJump(card);
     var inline = card.querySelector('.rec-inline');
     if (inline && card.scrollIntoView) { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
@@ -1267,8 +1272,24 @@ document.addEventListener("click", function (e) {
     var card = e.target.closest && e.target.closest('[data-rec-edit]');
     if (!card) return;
     if (e.key === 'Escape') close(card);
-    else if (e.key === 'Enter' && e.target === card && !card.classList.contains('editing')) card.classList.add('editing');
+    else if (e.key === 'Enter' && e.target === card && !card.classList.contains('editing')) { card.classList.add('editing'); sync(); }
   });
+  document.addEventListener('click', function (e) {  // the arrow in the header: the open card closes, the list is there again (an address with ?edit= loses it, so a reload does not open the card again)
+    if (!(e.target.closest && e.target.closest('[data-rec-back]'))) return;
+    var open = document.querySelectorAll('[data-rec-edit].editing');
+    Array.prototype.forEach.call(open, close);
+    Array.prototype.forEach.call(document.querySelectorAll('.za-edit:not([hidden])'), function (box) {  // the jobs of the maintenance page: their window shuts, their button says so
+      var card = box.closest('.za-card'), button = card && card.querySelector('[data-za-edit]');
+      box.hidden = true;
+      if (button) { button.setAttribute('aria-expanded', 'false'); }
+    });
+    sync();
+    if (/[?&]edit=/.test(location.search) && window.history && history.replaceState) {
+      history.replaceState(null, '', location.pathname + location.search.replace(/([?&])edit=[^&]*&?/, '$1').replace(/[?&]$/, '') + location.hash);
+    }
+    if (open[0] && open[0].scrollIntoView) { open[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  });
+  sync();  // a card that comes open from the server (a saved entry that had an error, ?edit=) has the arrow from the start
 })();
 
 // Region card: how far this device's clock is from the server's (a wrong clock confuses times shown "like on the device")

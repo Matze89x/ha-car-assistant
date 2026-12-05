@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 from tests.test_web import create_vehicle, slug
 
@@ -370,3 +371,52 @@ def test_marked_path_prefers_the_page_then_what_is_above_it_then_where_back_lead
     assert marked_path(groups, "/v/x/debug", "/v/x/plugins") == "/v/x/plugins"  # where Back leads
     assert marked_path(groups, "/v/x/debug", "/elsewhere") == "/v/x/debug"  # nothing fits: nothing is marked
     assert marked_path(groups, "/v/x/debug", None) == "/v/x/debug"
+
+
+def test_an_open_entry_has_a_back_arrow_to_its_list_on_every_screen(client):
+    """Whatever is clicked open - an entry of a list (the cost entries, the workshop, the fuel page ...), the booking of an invoice, one invoice - has a Back arrow
+    at the top that leads to where it came from. It is a page DEEPER than More: the arrow stays on wide screens (where the More list stands beside the page) and
+    on the phone alike, and it says *Back*. The list itself keeps its way to More."""
+    from tests.test_web import create_vehicle
+
+    from carassistant import db
+
+    vid = create_vehicle(client, "Back Car")
+    base = f"/v/{slug(vid)}"
+    with db.tx() as conn:
+        fixed = conn.execute(
+            "INSERT INTO fixed_costs(vehicle_id, title, cost_kind, cost, every, start_date) VALUES(?,?,?,?,?,?)",
+            (vid, "Tax", "tax", 120, "year", "2026-03-01"),
+        ).lastrowid
+        entry = conn.execute("INSERT INTO service(vehicle_id, date, title) VALUES(?,?,?)", (vid, "2026-03-01", "Inspection")).lastrowid
+
+    def back_of(url):
+        found = re.search(r'class="back-btn( deep)?" href="([^"]*)" aria-label="([^"]*)"', client.get(url).text)
+        return found and (bool(found.group(1)), found.group(2).removeprefix("/v/"), found.group(3))
+
+    assert back_of(f"{base}/e/fixed") == (False, f"{slug(vid)}/more", "More")  # the list: back to More, hidden beside the More list
+    assert back_of(f"{base}/e/fixed?edit={fixed}") == (True, f"{slug(vid)}/e/fixed", "Back")
+    assert back_of(f"{base}/e/service?edit={entry}&page=2") == (True, f"{slug(vid)}/e/service?page=2", "Back")  # the same page of the list
+    assert back_of(f"{base}/e/fuel?edit=1")[:2] == (True, f"{slug(vid)}/e/fuel")  # a page that is no part of More has it as well
+    assert back_of(f"{base}/e/tires?edit=1")[:2] == (True, f"{slug(vid)}/e/tires")  # the pressures are being edited
+    # a failed save comes back on the same page, with the same arrow
+    bad = client.post(
+        f"{base}/e/fixed/{fixed}", data={"title": "Tax", "cost_kind": "tax", "cost": "0", "every": "year", "start_date": "2026-03-01"}
+    )
+    assert bad.status_code == 400 and f'class="back-btn deep" href="{base}/e/fixed"' in bad.text
+    # ?page= is a number, ?kind= is the word second - nothing else of the address is carried over
+    evil = client.get(f"{base}/e/service?edit={entry}&page=%22%3E%3Cx&kind=%22%3E%3Cx").text
+    assert f'class="back-btn deep" href="{base}/e/service"' in evil
+
+
+def test_the_pages_with_cards_that_open_in_place_have_the_hidden_back_arrow_in_their_header(client):
+    """A card that is tapped open turns into its form on the same page (static/app.js, "record cards"): the header of such a page carries the Back arrow that
+    closes it (hidden until a card is open: tests/test_record_back_browser.py looks at it in a browser)."""
+    vid = create_vehicle(client, "Cards Car")
+    for page in ("e/fixed", "e/service", "e/parts", "e/appointments", "e/fuel"):
+        html = client.get(f"/v/{slug(vid)}/{page}").text
+        assert html.count("data-rec-back") == 1, page
+    css = (Path(__file__).resolve().parents[1] / "carassistant" / "app" / "carassistant" / "static" / "pc-core.css").read_text(
+        encoding="utf-8"
+    )
+    assert ".page-head > .back-btn.rec-back { display: none; }" in css and ".page-head.rec-open { position: sticky;" in css

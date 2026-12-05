@@ -293,8 +293,10 @@ def test_an_invoice_is_uploaded_read_and_booked_as_a_service_entry(client):
     )
     page = client.get(f"{base}/invoices/{doc['id']}")
     assert page.status_code == 200 and "277.03" in page.text and "the figures add up" in page.text and "Book as" in page.text
+    assert f'class="back-btn deep" href="{base}/invoices"' in page.text  # one invoice: Back to the list of them, on wide screens as well
     # booking opens the form of the kind, filled in
     form = client.get(f"{base}/e/service?invoice={doc['id']}").text
+    assert f'class="back-btn deep" href="{base}/invoices/{doc["id"]}"' in form  # booking: Back is the invoice it comes from
     assert 'name="invoice"' in form and 'value="Autohaus Beispiel GmbH"' in form and 'value="277.03"' in form and "2026-03-12" in form
     saved = client.post(
         f"{base}/e/service",

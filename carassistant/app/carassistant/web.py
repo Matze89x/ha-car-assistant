@@ -450,6 +450,7 @@ BACK_RULES = (
     (r"(/v/[^/]+)/integrations/\d+/(?:service|setup|token)", r"\1/plugins"),
     (r"(/v/[^/]+)/debug", r"\1/plugins"),
     (r"(/v/[^/]+)/trips/\d+", r"\1/e/trips"),
+    (r"(/v/[^/]+)/invoices/\d+", r"\1/invoices"),  # one invoice: Back to the list of them
     (r"(/v/[^/]+)/media", r"\1/edit"),
     (r"(/v/[^/]+)/widgets", r"\1"),
     (r"(/v/[^/]+)/packages/\d+/(plugin|integration)/[^/]+", r"\1/\2s/add"),
@@ -1813,6 +1814,21 @@ def entity_context(
     }
 
 
+def _entity_list_href(vid: int, key: str, request: Request) -> str:
+    """The list of an entity as Back from one of its open entries: the same page of the list, the same energy tab of the fuel page, the same season of the tyres -
+    only what is a plain number or a short word is carried over (never an address taken from the link)."""
+    keep = []
+    for name in ("page", "kind", "ps"):
+        value = request.query_params.get(name, "")
+        if (
+            (name == "page" and value.isdigit() and value != "1")
+            or (name == "kind" and value == "second")
+            or (name == "ps" and re.fullmatch(r"[a-z]{1,12}", value))
+        ):
+            keep.append(f"{name}={value}")
+    return f"/v/{vid}/e/{key}" + (("?" + "&".join(keep)) if keep else "")
+
+
 def entity_page(request: Request, vid: int, key: str, form: dict | None = None, error=None, edit_id: int | None = None, status: int = 200):
     entity = ENTITIES.get(key)
     if entity is None:
@@ -1822,6 +1838,8 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
         page = request.query_params.get("page", "1")
         ctx = entity_context(conn, vehicle, entity, int(page) if page.isdigit() else 1, edit_id)
         ctx.update(vehicle_ctx(conn, vehicle, "report" if key == "fixed" else key))
+        if edit_id is not None:  # an entry is open: Back leads to the list it belongs to (also on wide screens and on the phone)
+            ctx["back_to"] = _entity_list_href(vid, key, request)
         if key == "fixed":  # a tab of the cost page; the upload of invoices is here, too (what waits to be booked, the link to all of them)
             from .nav_web import section_tabs
 
@@ -1850,6 +1868,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
             doc = invoice_book.document(conn, vid, int(asked_invoice))
             if doc is not None:
                 ctx["booking"] = {"doc": doc}
+                ctx["back_to"] = f"/v/{vid}/invoices/{doc['id']}"  # booking an invoice: Back is the invoice it comes from
                 if not form:
                     form = invoice_book.prefill(
                         key,
@@ -1863,6 +1882,8 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
         extra: dict = {}
         if key == "tires":
             tp_edit = bool(request.query_params.get("edit")) or bool(form) or edit_id is not None
+            if tp_edit:
+                ctx["back_to"] = _entity_list_href(vid, key, request)  # the pressures are being edited: Back is the view of them
             extra["tp"] = tire_pressure_context(conn, vid, request.query_params.get("ps"), ctx["rows"], tp_edit)
             extra["tp_edit"] = tp_edit
         if key == "trips":

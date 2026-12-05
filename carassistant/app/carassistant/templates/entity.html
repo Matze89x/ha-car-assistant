@@ -9,7 +9,7 @@
 {# the pages of this kind that have a place in the manual (helplinks.py): a (?) behind the title #}
 {% set help_of = {'fixed': 'fixed-costs', 'tires': 'tyres', 'service': 'workshop', 'mods': 'workshop', 'parts': 'workshop', 'appointments': 'appointments', 'counters': 'trips'} %}
 
-{% call page_head('chart' if entity.key == 'fixed' else module_icon.get(entity.key, 'car'), _('tab.report') if entity.key == 'fixed' else _(entity.title), help=help_of.get(entity.key)) %}
+{% call page_head('chart' if entity.key == 'fixed' else module_icon.get(entity.key, 'car'), _('tab.report') if entity.key == 'fixed' else _(entity.title), help=help_of.get(entity.key), rec_back=entity.key != 'tires') %}
     {% if entity.key == 'fixed' and not booking %}{{ inv_scan_btn() }}{% endif %}
     {% if entity.key == 'appointments' %}<a class="icon-btn" href="{{ base }}/v/{{ v.slug }}/calendar.ics" aria-label="{{ _('appt.export') }}">{{ icon('download', 18) }}</a>{% endif %}
     {% if entity.key == 'tires' %}
