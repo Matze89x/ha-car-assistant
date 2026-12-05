@@ -169,7 +169,7 @@
   {%- elif f.kind == 'int' -%}
     <input type="number" inputmode="numeric" min="0" step="1" name="{{ f.name }}" value="{{ val if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}>
   {%- elif f.kind == 'float' -%}
-    <input type="text" inputmode="decimal" name="{{ f.name }}" value="{{ val if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}>
+    <input type="text" inputmode="decimal" name="{{ f.name }}" value="{{ (money_in(val) if f.money else val) if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}>
   {%- else -%}
     <input type="text" name="{{ f.name }}" value="{{ val or '' }}" {{ 'required' if f.required }} maxlength="200">
   {%- endif -%}

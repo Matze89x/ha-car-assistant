@@ -8,7 +8,7 @@
     <label>{{ _('f.work') }} *<input type="text" name="title" maxlength="200" required value="{{ (r['title'] if r else form.get('title')) or '' }}"></label>
     <div class="eq-two"><label>{{ _('f.date') }}<input type="date" name="date" required value="{{ (r['date'] if r else (form.get('date') or today)) }}"></label>
       <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<input type="number" inputmode="numeric" min="0" step="1" name="odometer_km" value="{{ (units.d(r['odometer_km'])|round|int if r and r['odometer_km'] is not none else form.get('odometer_km')) or '' }}"></label></div>
-    <label>{{ _('f.cost') }} ({{ units.cur }})<input type="text" inputmode="decimal" name="cost" value="{{ (r['cost'] if r and r['cost'] is not none else form.get('cost')) or '' }}"></label>
+    <label>{{ _('f.cost') }} ({{ units.cur }})<input type="text" inputmode="decimal" name="cost" value="{{ money_in(r['cost']) if r and r['cost'] is not none else (form.get('cost') or '') }}"></label>
     <label>{{ _('f.notes') }}<textarea name="notes" rows="2">{{ (r['notes'] if r else form.get('notes')) or '' }}</textarea></label>
     <div class="eq-acts"><button class="ghost-btn small ib">{{ icon('check', 16) }}<span class="sr">{{ _('btn.save') }}</span></button>
       {% if r or lazy %}<button class="ghost-btn small warn ib" data-del formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete-outline', 16) }} <span class="sr">{{ _('btn.delete') }}</span></button>

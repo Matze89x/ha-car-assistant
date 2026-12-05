@@ -395,6 +395,17 @@ def fnum(value, digits: int = 0) -> str:
     return text
 
 
+def money_in(value) -> str:
+    """An amount for an INPUT field: always two decimals (88.80, never 88.8), the decimal sign of the language, no thousands sign (the field is read back as it stands)."""
+    if value is None or value == "":
+        return ""
+    try:
+        text = f"{float(value):.2f}"
+    except (TypeError, ValueError):
+        return str(value)
+    return text.replace(".", ",") if config.language() == "de" else text
+
+
 def _nav_section(path: str) -> str:
     for key in ("integrations", "settings", "stations"):
         if path.startswith("/" + key):
@@ -676,6 +687,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         field_value=regional.field_value,
         date_placeholder=regional.placeholder,
         fnum=fnum,
+        money_in=money_in,
         msg=request.query_params.get("m"),
         icon_base=f"{request.state.base}/v/{ctx['v']['slug'] or ctx['v']['id']}/icon" if ctx.get("v") else f"{request.state.base}/icon",
         manifest_url=f"{request.state.base}/v/{ctx['v']['slug'] or ctx['v']['id']}/manifest.webmanifest"
