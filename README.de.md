@@ -31,7 +31,7 @@ Car Assistant besteht aus kleinen **Funktionen**, und **jedes Auto wählt seine 
 | ⛽ **nur Tankungen oder Ladevorgänge festhalten** | Tanken / Laden |
 | 📅 **TÜV und Versicherung nie verpassen** | Termine |
 | 🔧 **das Servicebuch eines Autos, mit den Belegen** | Service · Kosten · Dateien |
-| 💰 **wissen, was ein Auto wirklich kostet** | Kostensicht · Tanken / Laden · Service |
+| 💰 **wissen, was ein Auto wirklich kostet** | Kosten · Tanken / Laden · Service |
 | 🗺️ **ein Fahrtenbuch mit der Route auf der Karte** | Fahrten · Km-Zähler |
 | 🚗 **alles zu einem Auto an einem Ort** | alles – und Plugins für Live-Daten |
 

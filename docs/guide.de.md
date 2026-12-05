@@ -344,9 +344,9 @@ Die **Karte** ist eine große Karte. Sie zeigt dein Auto und – wenn du es erla
 
 Mehr dazu: [Karte](integrations.de.md#karte).
 
-### Kostensicht
+### Kosten
 
-Die **Kostensicht** zeigt, wohin dein Geld geht. Sie hat zwei Reiter: die Übersicht und *Fixkosten*.
+Die Seite **Kosten** zeigt, wohin dein Geld geht. Sie hat zwei Reiter: die Übersicht und *Fixkosten*.
 
 **Die Übersicht**
 
@@ -719,7 +719,7 @@ Die Aufgabe beginnt von heute an neu, und das *Servicebuch* bekommt im selben Mo
 
 1. Öffne *Teile* und drücke den Plus-Knopf: **Gekauft am**, **Teil**, **Teilenummer**, **Shop / Lieferant**, **Menge**, **Kosten**.
 2. Sitzt das Teil im Auto, schalte **Verbaut** ein und trage **Verbaut bei** (den Kilometerstand) ein. Jahre später weißt du, welches Teil seit wann drin ist und was du nachbestellen musst.
-3. **Zähle jeden Euro nur einmal.** Die Kosten aus *Servicebuch*, *Teile* und *Umbauten* werden in der [Kostensicht](#kostensicht) alle zusammengezählt. Teile, die du selbst gekauft und eingebaut hast, bekommen ihren Preis in *Teile*, und die Aufgabe buchst du mit *Erledigt* (ihre Zeile hat keine Kosten). Steht ein Teil auf der Rechnung einer Werkstatt, geht der **ganze Gesamtbetrag ins Servicebuch**; das Teil darfst du trotzdem unter *Teile* aufführen (wegen der Teilenummer) – aber ohne Preis.
+3. **Zähle jeden Euro nur einmal.** Die Kosten aus *Servicebuch*, *Teile* und *Umbauten* werden in der [Kosten](#kosten) alle zusammengezählt. Teile, die du selbst gekauft und eingebaut hast, bekommen ihren Preis in *Teile*, und die Aufgabe buchst du mit *Erledigt* (ihre Zeile hat keine Kosten). Steht ein Teil auf der Rechnung einer Werkstatt, geht der **ganze Gesamtbetrag ins Servicebuch**; das Teil darfst du trotzdem unter *Teile* aufführen (wegen der Teilenummer) – aber ohne Preis.
 
 ![Teile: was gekauft wurde, mit Preis, Menge und Einbau](screenshots/de/parts.png)
 
@@ -745,7 +745,7 @@ Die Aufgabe beginnt von heute an neu, und das *Servicebuch* bekommt im selben Mo
 
 - **Bei jedem Tanken oder einmal im Monat:** ein Blick auf die Kachel *Werkstatt* des Dashboards oder auf den Reiter *Wartung*. Der Ring zeigt, was überfällig ist und was bald fällig ist (in 30 Tagen oder 1000 km). Plane die Werkstatt für das, was *bald* kommt.
 - **Erinnerungen an.** Unter *Einstellungen → Benutzer → Benachrichtigungen* sagt dir die App *vor* der Fälligkeit Bescheid (1 Tag bis 30 Tage, wie du wählst), am Tag selbst und eine Woche zu spät – siehe [Wann du Bescheid bekommst](#wann-du-bescheid-bekommst).
-- **Einmal im Jahr**, zum Beispiel zur Hauptuntersuchung (HU): Leg die Rechnungen und das Serviceheft neben das *Servicebuch*. Ist jeder Besuch drin? Die Übersicht in der [Kostensicht](#kostensicht) zeigt, was Service, Teile und Umbauten in einem Zeitraum gekostet haben; die Summen sollten zu dem passen, was du gezahlt hast.
+- **Einmal im Jahr**, zum Beispiel zur Hauptuntersuchung (HU): Leg die Rechnungen und das Serviceheft neben das *Servicebuch*. Ist jeder Besuch drin? Die Übersicht in der [Kosten](#kosten) zeigt, was Service, Teile und Umbauten in einem Zeitraum gekostet haben; die Summen sollten zu dem passen, was du gezahlt hast.
 - **Bevor du das Auto verkaufst:** Das *Servicebuch* mit seinen Rechnungen ist der Nachweis einer lückenlosen Geschichte. Eine [Sicherung des Autos](#ein-auto-sichern-und-verwalten) bewahrt das Buch und seine Dokumente auf.
 
 ### Wo finde ich die Intervalle meines Autos?
@@ -766,13 +766,13 @@ Die Intervalle im Plan sind **Richtwerte**: Das letzte Wort haben das Auto und d
 - Die Leiste enthält *Dashboard*, bis zu vier Seiten, die du wählst, und *Weiteres*. Alles andere steht unter *Weiteres*.
 - *Integrationen → Navigation verwalten* legt die Reihenfolge fest: Die ersten vier Seiten stehen in der Leiste, der Rest unter *Weiteres*, in derselben Reihenfolge.
 - Verschiebst du eine Seite, gehört die Reihenfolge dir. *Zurücksetzen* bringt den Standard zurück.
-- **Die Standard-Reihenfolge** ist überall dieselbe (in der Einführung, unter Integrationen, in der Leiste und unter Weiteres): **Fahrten, Sicherheit, Karte, Tanken** (*Laden* bei einem Elektroauto) in der Leiste. **Werkstatt, Reifen, Termine, Kostensicht, Dokumente** unter *Weiteres*. Eine Seite heißt überall gleich. Integrationen und Plugins stehen immer am Ende.
+- **Die Standard-Reihenfolge** ist überall dieselbe (in der Einführung, unter Integrationen, in der Leiste und unter Weiteres): **Fahrten, Sicherheit, Karte, Tanken** (*Laden* bei einem Elektroauto) in der Leiste. **Werkstatt, Reifen, Termine, Kosten, Dokumente** unter *Weiteres*. Eine Seite heißt überall gleich. Integrationen und Plugins stehen immer am Ende.
 - Schaltest du eine Seite aus, verschwindet sie aus der Navigation.
 - Ein roter Punkt an einer Seite in der Leiste heißt: Auf dieser Seite ist etwas offen – eine Aufgabe, die fällig ist, ein Termin oder eine Meldung des Autos. Der Punkt an *Weiteres* heißt dasselbe für die Seiten in *Weiteres*. Öffne *Weiteres*: Derselbe Punkt steht an der Zeile der Seite, auf der etwas offen ist.
 
 **Seiten mit Reitern**
 
-- *Kostensicht* (Übersicht, Fixkosten), *Werkstatt* (Wartung, Servicebuch, Teile, Umbauten) und *Dokumente* (zuerst das Handbuch, dann deine [Dateien](files.de.md)) sind je ein Eintrag mit Reitern.
+- *Kosten* (Übersicht, Fixkosten), *Werkstatt* (Wartung, Servicebuch, Teile, Umbauten) und *Dokumente* (zuerst das Handbuch, dann deine [Dateien](files.de.md)) sind je ein Eintrag mit Reitern.
 - Jedes ist EIN Link. Jede Seite davon trägt den Namen der ganzen Gruppe als Titel. Eine Reiterleiste mit je einem Symbol führt zu den anderen. Am Handy zeigt nur der offene Reiter seinen Namen.
 - Jedes ist EINE Integration mit EINEM Schalter: alles oder nichts. Für einen Teil davon gibt es keinen Schalter. Die Km-Zähler und die Auswertung gehören zu den Fahrten und haben keinen eigenen Schalter.
 

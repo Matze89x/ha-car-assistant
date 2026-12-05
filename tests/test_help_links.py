@@ -107,7 +107,7 @@ PAGES = [
     ("e/fuel", "fuel", "tanken"),
     ("e/trips", "trips", "fahrten"),
     ("security", "security", "sicherheit"),
-    ("report", "costs", "kostensicht"),
+    ("report", "costs", "kosten"),
     ("e/fixed", "fixed-costs", "fixkosten"),
     ("e/tires", "tyres", "reifen"),
     ("edit", "vehicle-data", "fahrzeugdaten"),

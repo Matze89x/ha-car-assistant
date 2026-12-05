@@ -76,11 +76,11 @@ Ein Auto mit zwei Energien - ein Plug-in-Hybrid, ein Range Extender, Benzin plus
 
 ![Die Anbindungskarte mit einem geöffneten Kanal](screenshots/de/connections-map.png)
 
-## Kostensicht
+## Kosten
 
 Was das Auto im gewählten Zeitraum kostet: die Summe, der Anteil von Tanken, Service, Umbauten, Teilen und Fixkosten, ein Diagramm je Zeitraum und eine Liste jedes Eintrags mit Preis. Die Seite hat zwei Reiter: *Übersicht* und *Fixkosten*.
 
-![Kostensicht](screenshots/de/report.png)
+![Kosten](screenshots/de/report.png)
 
 ## Rechnungen
 
@@ -246,9 +246,9 @@ Auf dem Handy wird die Seitenleiste zu einer Leiste unten (Home, bis zu vier Sei
 |---|---|---|
 | <img src="screenshots/de/mobile-dashboard.png" alt="Dashboard" width="260"> | <img src="screenshots/de/mobile-fuel.png" alt="Tanken" width="260"> | <img src="screenshots/de/mobile-trips.png" alt="Fahrten" width="260"> |
 
-| Kostensicht | Weiteres | Einstellungen: Auto |
+| Kosten | Weiteres | Einstellungen: Auto |
 |---|---|---|
-| <img src="screenshots/de/mobile-report.png" alt="Kostensicht" width="260"> | <img src="screenshots/de/mobile-more.png" alt="Weiteres" width="260"> | <img src="screenshots/de/mobile-settings-car.png" alt="Einstellungen: Auto" width="260"> |
+| <img src="screenshots/de/mobile-report.png" alt="Kosten" width="260"> | <img src="screenshots/de/mobile-more.png" alt="Weiteres" width="260"> | <img src="screenshots/de/mobile-settings-car.png" alt="Einstellungen: Auto" width="260"> |
 
 | Eine Fahrt auf der Karte | Reifen | Eine Rechnung |
 |---|---|---|

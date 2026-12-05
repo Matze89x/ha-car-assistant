@@ -34,7 +34,7 @@ TOPICS: dict[str, tuple[str, dict[str, str] | None]] = {
     "fuel": ("guide", {"en": "fuel", "de": "tanken"}),
     "trips": ("guide", {"en": "trips", "de": "fahrten"}),
     "security": ("guide", {"en": "security", "de": "sicherheit"}),
-    "costs": ("guide", {"en": "costs", "de": "kostensicht"}),
+    "costs": ("guide", {"en": "costs", "de": "kosten"}),
     "fixed-costs": ("guide", {"en": "fixed-costs", "de": "fixkosten"}),
     "tyres": ("guide", {"en": "tyres", "de": "reifen"}),
     "map": ("guide", {"en": "map", "de": "karte"}),
