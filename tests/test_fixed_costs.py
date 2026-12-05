@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from carassistant import db, fuelstats
+from carassistant import db, entities, fuelstats
 
 
 def add(conn, vid, title, cost, every, start, end=None, kind="tax"):
@@ -185,3 +185,48 @@ def test_the_scan_button_in_the_header_opens_a_window_that_says_what_happens_to_
         assert "Photograph" in dialog and "Upload" in dialog and dialog.count('type="file"') == 2, url
         assert 'capture="environment"' in dialog and f'action="{base}/invoices"' in dialog, url
         assert "Photograph or upload a document - nothing is booked" not in page, url  # (the second hint is gone: the window says it)
+
+
+def test_a_leasing_a_financing_and_a_rent_have_a_contract_that_no_other_kind_keeps(client):
+    """The contract of a leasing, a financing or a rent (migration 85): the provider, the number, the kilometres per year that are included, the price of an extra
+    kilometre, the down payment, the final payment / residual value and the end. The form offers them (in a block of its own); only these three kinds keep
+    them - a cost that is changed to another kind (or comes with them from another kind) has none of it."""
+    from tests.test_web import create_vehicle, slug
+
+    vid = create_vehicle(client, "Contract Car")
+    url = f"/v/{slug(vid)}/e/fixed"
+    page = client.get(url).text
+    assert "Contract details - for the end of the contract and a comparison" in page and page.count("fx-contract") >= 8
+    for name in ("lessor", "lease_no", "lease_km", "excess_km_price", "down_payment", "final_payment", "lease_end"):
+        assert f'name="{name}"' in page, name
+    contract = {
+        "lessor": "Example Leasing GmbH",
+        "lease_no": "LS-123456",
+        "lease_km": "10000",
+        "excess_km_price": "0.12",
+        "down_payment": "2500",
+        "final_payment": "9800.50",
+        "lease_end": "2029-01-31",
+    }
+    base = {"title": "Car lease", "cost_kind": "leasing", "cost": "299", "every": "month", "start_date": "2026-02-01", **contract}
+    assert client.post(url, data=base).status_code in (200, 303)
+    with db.tx() as conn:
+        row = conn.execute("SELECT * FROM fixed_costs WHERE vehicle_id = ?", (vid,)).fetchone()
+    assert (row["lessor"], row["lease_no"], row["lease_km"], row["lease_end"]) == ("Example Leasing GmbH", "LS-123456", 10000, "2029-01-31")
+    assert (row["excess_km_price"], row["down_payment"], row["final_payment"]) == (0.12, 2500, 9800.5)
+    shown = client.get(url).text
+    assert "Example Leasing GmbH" in shown and "LS-123456" in shown and "9,800.50" in shown
+    # the same entry changed to a tax: the contract is gone; a tax saved with the fields keeps none of them
+    assert client.post(f"{url}/{row['id']}", data={**base, "cost_kind": "tax"}).status_code in (200, 303)
+    assert client.post(url, data={**base, "title": "Tax", "cost_kind": "tax"}).status_code in (200, 303)
+    with db.tx() as conn:
+        rows = conn.execute("SELECT * FROM fixed_costs WHERE vehicle_id = ?", (vid,)).fetchall()
+    assert len(rows) == 2
+    for r in rows:
+        assert r["cost_kind"] == "tax" and all(r[name] is None for name in entities.CONTRACT_FIELDS), r["title"]
+    # a financing and a rent keep theirs
+    for kind in ("finance", "rent"):
+        assert client.post(url, data={**base, "title": kind, "cost_kind": kind}).status_code in (200, 303)
+    with db.tx() as conn:
+        kept = conn.execute("SELECT lessor, final_payment FROM fixed_costs WHERE cost_kind IN ('finance', 'rent')").fetchall()
+    assert [tuple(r) for r in kept] == [("Example Leasing GmbH", 9800.5)] * 2

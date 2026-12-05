@@ -75,7 +75,7 @@ a.ov:hover { background:var(--glass); text-decoration:none; }
 .page-head > .back-btn.rec-back { display: none; }
 .page-head.rec-open > .back-btn.rec-back, .vpage.with-more > main > .page-head.rec-open > .back-btn.rec-back { display: inline-grid; }
 .page-head.rec-open > a.back-btn { display: none !important; }
-.page-head.rec-open { position: sticky; top: 0; z-index: 40; margin-inline: -10px; padding: 4px 10px; border-radius: 22px; background: rgba(var(--panel-deep-rgb), .86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }  /* a long list: the open card is far below the header - the header (with the arrow) stays at the top of the screen while a card is open */
+.page-head.rec-open { position: sticky; top: 0; z-index: 40; margin-inline: -10px; padding: 4px 10px; border-radius: var(--r-l); background: rgba(var(--panel-deep-rgb), .86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }  /* a long list: the open card is far below the header - the header (with the arrow) stays at the top of the screen while a card is open */
 
 /* back link to "More" */
 .page-head:has(> .back-btn) { justify-content: flex-start; }
@@ -4651,6 +4651,8 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
    Insurance - the form decides, no script. Another type keeps none of them (entities._fixed_prepare). */
 .grid:has(select[name="cost_kind"] option:checked:not([value="insurance"])) .fx-insurance { display: none; }
 .grid > .fx-insurance > .sub-h { margin: 6px 0 0; }
+.grid:has(select[name="cost_kind"] option:checked:not([value="leasing"]):not([value="finance"]):not([value="rent"])) .fx-contract { display: none; }  /* the contract of a leasing, a financing, a rent */
+.grid > .fx-contract > .sub-h { margin: 6px 0 0; }
 .inv-doc .sub-h { margin-top: 14px; }  /* what was read from a policy: a band of its own under the facts of the invoice */
 .energy-card > .sub-h { margin: 16px 0 0; }  /* the card of a locked energy is folded like the other groups; opened, its band (locked, with the (?)) leads to the two small tiles */
 

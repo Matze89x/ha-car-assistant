@@ -33,7 +33,7 @@
   <form method="post" action="{{ vurl }}" class="grid">
     {% if booking %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
     {% for f in form_fields(entity) if not f.grouped %}
-      {% if f.only and not (loop.previtem and loop.previtem.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
+      {% if f.only and not (loop.previtem and loop.previtem.only == f.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('file-document-outline' if f.only == 'contract' else 'shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
       {% if f.kind == 'bool' %}<div class="wide{{ ' fx-' ~ f.only if f.only }}">{{ switch_row(f.name, _(f.label), (form.get(f.name) if form and not edit_id else f.default)) }}</div>
       {% else %}<label class="{{ 'wide' if wide_field(f) }}{{ ' fx-' ~ f.only if f.only }}">
         {{ flabel(f) }}
@@ -114,7 +114,7 @@
     <div class="rec-inline">
       <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid">
         {% for f in form_fields(entity) if not f.grouped %}
-          {% if f.only and not (loop.previtem and loop.previtem.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
+          {% if f.only and not (loop.previtem and loop.previtem.only == f.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('file-document-outline' if f.only == 'contract' else 'shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
           {% set own = form if edit_id == r['id'] else none %}
           {% if own %}{% set val = own.get(f.name) %}
           {% elif f.kind == 'month_or_date' and r['month_only'] %}{% set val = r[f.name][:7] %}

@@ -545,6 +545,8 @@ INSURANCE_FIELDS = (  # what only an insurance has (migration 84); another kind 
     "protected",
 )
 INSURANCE_COVER = ("liability", "partial", "full")
+CONTRACT_KINDS = ("leasing", "finance", "rent")  # the kinds of fixed costs that have a contract of their own (migration 85)
+CONTRACT_FIELDS = ("lessor", "lease_no", "lease_end", "lease_km", "excess_km_price", "down_payment", "final_payment")
 
 
 def cancel_by(row) -> str | None:
@@ -561,6 +563,9 @@ def _fixed_prepare(values: dict) -> dict:
     if values.get("cost_kind") != "insurance":  # the insurance details belong to an insurance only
         for name in INSURANCE_FIELDS:
             values[name] = 0 if name in ("workshop_tie", "protected") else None
+    if values.get("cost_kind") not in CONTRACT_KINDS:  # the contract details belong to a leasing, a financing or a rent only
+        for name in CONTRACT_FIELDS:
+            values[name] = None
     if values.get("every") == "once":
         values["end_date"] = None  # a single payment has no end
     elif values.get("end_date") and values.get("start_date") and values["end_date"] < values["start_date"]:
@@ -596,6 +601,13 @@ FIXED = Entity(
         Field("usage", "text", "f.usage", only="insurance", show=False),
         Field("workshop_tie", "bool", "f.workshop_tie", only="insurance"),
         Field("protected", "bool", "f.protected", only="insurance"),
+        Field("lessor", "text", "f.lessor", only="contract"),
+        Field("lease_no", "text", "f.lease_no", only="contract"),
+        Field("lease_km", "int", "f.lease_km", dim="dist", only="contract"),
+        Field("excess_km_price", "float", "f.excess_km_price", step="0.01", money=True, only="contract"),
+        Field("down_payment", "float", "f.down_payment", step="0.01", money=True, only="contract"),
+        Field("final_payment", "float", "f.final_payment", step="0.01", money=True, only="contract"),
+        Field("lease_end", "date", "f.lease_end", only="contract"),
         Field("notes", "textarea", "f.notes", show=False),
     ),
     order="start_date DESC, id DESC",

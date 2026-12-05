@@ -141,6 +141,9 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_84.sql").read_text(
         encoding="utf-8"
     ),  # insurance among the fixed costs: the insurer, the contract, the cover and its excess, the class, the mileage, the end and the notice
+    (SCHEMA_DIR / "migrations_85.sql").read_text(
+        encoding="utf-8"
+    ),  # the contract of a leasing, a financing or a rent: the lessor, the number, the end, the kilometres, the price of an extra one, the first and the last payment
 ]
 
 
