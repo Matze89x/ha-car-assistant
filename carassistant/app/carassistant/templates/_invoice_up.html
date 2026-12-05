@@ -2,7 +2,7 @@
    (macro inv_scan_btn) opens it. A photo or a file goes to the server, which reads it (``ocr``: is text recognition installed) and fills a form to check. #}
 {% from "_macros.html" import icon, help_link with context %}
 <dialog id="invdlg" class="vsw addon-dlg invdlg" aria-labelledby="invdlg-t">
-  <div class="vsw-head"><h2 id="invdlg-t">{{ icon('camera', 20) }} {{ _('inv.dlg_title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <div class="vsw-head"><h2 id="invdlg-t">{{ icon('upload', 20) }} {{ _('inv.dlg_title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="addon-dlg-body">
     <p class="hint">{{ icon('info', 14) }} {{ _('inv.dlg_hint') }}{{ help_link('invoices') }}</p>
     <div class="fuel-scan">

@@ -179,10 +179,16 @@ def test_the_scan_button_in_the_header_opens_a_window_that_says_what_happens_to_
     for url in (f"{base}/e/fixed",):
         page = client.get(url).text
         assert 'data-open="invdlg"' in page and 'aria-haspopup="dialog"' in page, url
+        from carassistant import icons
+
+        button = page.split('data-open="invdlg"')[1].split("</button>")[0]
+        assert "Upload document" in button and icons.ICONS["upload"] in button and icons.ICONS["camera"] not in button, (
+            url
+        )  # the word and the symbol
         assert "inv-up" not in page, url  # (the card is gone)
         dialog = page.split('<dialog id="invdlg"')[1].split("</dialog>")[0]
         assert "nothing leaves your system" in dialog and "Nothing is booked by itself" in dialog, url
-        assert "Photograph" in dialog and "Upload" in dialog and dialog.count('type="file"') == 2, url
+        assert "Scan" in dialog and "Upload" in dialog and dialog.count('type="file"') == 2, url
         assert 'capture="environment"' in dialog and f'action="{base}/invoices"' in dialog, url
         assert "Photograph or upload a document - nothing is booked" not in page, url  # (the second hint is gone: the window says it)
 

@@ -249,7 +249,7 @@
 
 {# The button of the page header that opens the window to scan or upload an invoice (templates/_invoice_up.html): the same look as the Scan button of the vehicle pass. #}
 {% macro inv_scan_btn() -%}
-<button type="button" class="button labelled" data-open="invdlg" aria-haspopup="dialog" title="{{ _('inv.dlg_title') }}" aria-label="{{ _('inv.dlg_title') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('inv.scan') }}</span></button>
+<button type="button" class="button labelled" data-open="invdlg" aria-haspopup="dialog" title="{{ _('inv.dlg_title') }}" aria-label="{{ _('inv.dlg_title') }}">{{ icon('upload', 18) }}<span class="lbl">{{ _('inv.scan') }}</span></button>
 {%- endmacro %}
 
 {# ``rec_back``: the page has record cards that open in place (a tap on a card turns it into its form): while one is open the header shows a Back arrow that closes it (static/app.js, "record cards"). #}

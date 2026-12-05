@@ -84,9 +84,9 @@ What the car costs in the chosen period: the total, the share of fuel, service, 
 
 ## Invoices
 
-The button *Scan* sits at the top right of the tab *Fixed costs* and opens a window: *Photograph* an invoice or *Upload* a PDF, a picture or a scan (up to ten files at once). Car Assistant reads it on this server - nothing is sent anywhere - and shows what it found: date, total (net + VAT = total is checked), sender, invoice number, odometer and what kind of cost it is. *Check and book* opens the ordinary form of a service, parts, modification, fixed cost or fill-up entry, filled in; nothing is booked before you save.
+The button *Upload document* sits at the top right of the tab *Fixed costs* and opens a window: *Scan* a paper or *Upload* a PDF, a picture or a scan (up to ten files at once). Car Assistant reads it on this server - nothing is sent anywhere - and shows what it found: date, total (net + VAT = total is checked), sender, invoice number, odometer and what kind of cost it is. *Check and book* opens the ordinary form of a service, parts, modification, fixed cost or fill-up entry, filled in; nothing is booked before you save.
 
-![The window of the button Scan: what happens to a document, and the two ways in](screenshots/en/invoice-window.png)
+![The window of the button Upload document: what happens to a document, and the two ways in](screenshots/en/invoice-window.png)
 
 ![One invoice: what was read and the ways to book it](screenshots/en/invoice.png)
 
