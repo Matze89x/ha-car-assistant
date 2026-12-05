@@ -69,7 +69,6 @@
     <div class="za-done" hidden>
       <form method="post" action="{{ ku }}/{{ r['id'] }}/done" class="eq-edit tp-form">
         <label>{{ _('za.reset_title') }} ({{ d }})<input type="number" name="km" inputmode="numeric" min="0" step="1" value="{{ units.d(odometer)|round|int if odometer is not none else '' }}"></label>
-        {{ switch_row('book', _('za.to_book'), true) }}
         <div class="eq-acts"><button class="ghost-btn small">{{ icon('check', 16) }}<span>{{ _('za.reset') }}</span></button></div></form></div>
     <div class="za-edit" hidden>{{ taskform(r, ku ~ '/' ~ r['id']) }}</div>
   </article>

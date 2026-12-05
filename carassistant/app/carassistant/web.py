@@ -2380,8 +2380,9 @@ def entity_delete(request: Request, vid: int, key: str, row_id: int):
 
 @app.post("/v/{vid}/e/tasks/{row_id}/done")
 async def task_done(request: Request, vid: int, row_id: int):
-    """A job is done: today's date and the odometer (or the km typed in the shown unit) become its last completion. With ``book`` (the switch of the little form
-    on its card) the service book gets a line for it as well - unless it has one of today that counts for this job already. A post without ``book`` writes none."""
+    """A job is done: today's date and the odometer (or the km typed in the shown unit) become its last completion - and the service book gets a line for it,
+    ALWAYS: what was done stands in the book (owner's order 2026-12-05; there is no switch, a posted ``book`` means nothing). Only when the book has an entry of
+    today that counts for this job already (a visit entered first, or the second press of the day) is that entry the line and no second one is written."""
     form = await form_dict(request)
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
@@ -2397,7 +2398,7 @@ async def task_done(request: Request, vid: int, row_id: int):
             (today, typed, odo, row_id, vid),
         )
         job = conn.execute("SELECT * FROM tasks WHERE id = ? AND vehicle_id = ?", (row_id, vid)).fetchone()
-        if job and form.get("book") in ("1", "on", "true") and not summary.task_in_book(conn, vid, job, today):
+        if job and not summary.task_in_book(conn, vid, job, today):
             entities.insert(  # no cost and no workshop: the person adds them to the line when there are some
                 conn, entities.SERVICE, vid, {"date": today, "odometer_km": typed if typed is not None else odo, "title": job["title"]}
             )

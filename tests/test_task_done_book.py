@@ -1,6 +1,7 @@
-"""Done on the card of a job (Maintenance): it writes today as the last completion - and, with the switch of its little form, a line into the service book as well,
-unless the book has an entry of today that counts for this job already (it names a keyword of the job or carries its title). The cards stand in the order of the tile
-on top: overdue, soon, the rest - each the one that waits longest first - and the jobs whose reminders are off last."""
+"""Done on the card of a job (Maintenance): it writes today as the last completion AND a line into the service book - always, there is no switch (owner's order
+2026-12-05: what was done stands in the book) - unless the book has an entry of today that counts for this job already (it names a keyword of the job or carries
+its title): then that entry is the line. The cards stand in the order of the tile on top: overdue, soon, the rest - each the one that waits longest first - and the
+jobs whose reminders are off last."""
 
 import re
 from datetime import date, timedelta
@@ -30,10 +31,10 @@ def _done(client, vid, job, **form):
     assert client.post(f"/v/{vid}/e/tasks/{job}/done", data=form).status_code == 303
 
 
-def test_done_with_the_switch_also_writes_a_line_into_the_service_book(client):
+def test_done_writes_the_job_and_a_line_into_the_service_book(client):
     vid = create_vehicle(client)
     oil = _job(vid, "Oil change", keywords="oil")
-    _done(client, vid, oil, km="51000", book="1")
+    _done(client, vid, oil, km="51000")
     with db.tx() as conn:
         job = conn.execute("SELECT * FROM tasks WHERE id = ?", (oil,)).fetchone()
         assert (job["last_date"], job["last_km"]) == (TODAY, 51000)  # the job is done ...
@@ -47,21 +48,22 @@ def test_done_with_the_switch_also_writes_a_line_into_the_service_book(client):
 def test_done_without_a_km_takes_the_odometer_for_the_line_too(client):
     vid = create_vehicle(client)  # (a car at 50 000 km)
     job = _job(vid, "Wiper blades")
-    _done(client, vid, job, book="1")
+    _done(client, vid, job)
     with db.tx() as conn:
         assert conn.execute("SELECT last_km FROM tasks WHERE id = ?", (job,)).fetchone()["last_km"] == 50000
     assert [(r["title"], r["odometer_km"]) for r in _book(vid)] == [("Wiper blades", 50000)]
 
 
-def test_done_without_the_switch_writes_no_line(client):
-    """The old way stays as it was (a page from before this version posts no switch at all): the job is reset, the book is left alone - and a switch that says no is no."""
+def test_done_always_writes_the_line_there_is_no_switch(client):
+    """What was done stands in the book, whatever a post says: an old page (it posted no ``book``, or ``book=0`` with its switch off) gets the line as well."""
     vid = create_vehicle(client)
     oil = _job(vid, "Oil change", keywords="oil")
-    _done(client, vid, oil, km="51000")
-    _done(client, vid, oil, km="52000", book="0")
-    with db.tx() as conn:
-        assert conn.execute("SELECT last_km FROM tasks WHERE id = ?", (oil,)).fetchone()["last_km"] == 52000
-    assert _book(vid) == []
+    brake = _job(vid, "Brake fluid")
+    wipers = _job(vid, "Wiper blades")
+    _done(client, vid, oil, km="51000", book="0")
+    _done(client, vid, brake, km="51000", book="")
+    _done(client, vid, wipers, km="51000", book="1")
+    assert [r["title"] for r in _book(vid)] == ["Oil change", "Brake fluid", "Wiper blades"]
 
 
 def test_no_second_line_when_the_book_has_an_entry_of_today_for_the_job(client):
@@ -71,16 +73,16 @@ def test_no_second_line_when_the_book_has_an_entry_of_today_for_the_job(client):
     client.post(
         base, data={"date": TODAY, "title": "Oil + filter service", "workshop": "Example Garage", "cost": "120"}
     )  # the person entered it first
-    _done(client, vid, oil, km="51000", book="1")
-    assert [r["title"] for r in _book(vid)] == ["Oil + filter service"]  # a keyword of the job is in it: the book has it
+    _done(client, vid, oil, km="51000")
+    assert [r["title"] for r in _book(vid)] == ["Oil + filter service"]  # a keyword of the job is in it: that entry is the line
     brake = _job(vid, "Brake fluid")  # no keywords: the same title does it, whatever the case
     client.post(base, data={"date": TODAY, "title": "brake FLUID"})
-    _done(client, vid, brake, km="51000", book="1")
+    _done(client, vid, brake, km="51000")
     assert len(_book(vid)) == 2
     wipers = _job(vid, "Wiper blades")  # nothing of today for this one: its line is written ...
-    _done(client, vid, wipers, km="51000", book="1")
+    _done(client, vid, wipers, km="51000")
     assert len(_book(vid)) == 3
-    _done(client, vid, wipers, km="51000", book="1")  # ... once: the second press of the day finds it
+    _done(client, vid, wipers, km="51000")  # ... once: the second press of the day finds it
     assert [r["title"] for r in _book(vid)] == ["Oil + filter service", "brake FLUID", "Wiper blades"]
 
 
@@ -90,7 +92,7 @@ def test_an_entry_of_another_day_or_for_another_job_does_not_stand_in(client):
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     client.post(f"/v/{vid}/e/service", data={"date": yesterday, "title": "Oil change"})  # the same work - but yesterday
     client.post(f"/v/{vid}/e/service", data={"date": TODAY, "title": "Tyre pressure check"})  # today - but another job
-    _done(client, vid, oil, km="51000", book="1")
+    _done(client, vid, oil, km="51000")
     assert [(r["title"], r["date"]) for r in _book(vid)] == [
         ("Oil change", yesterday),
         ("Tyre pressure check", TODAY),
@@ -101,13 +103,13 @@ def test_an_entry_of_another_day_or_for_another_job_does_not_stand_in(client):
 def test_done_changes_only_the_job_of_its_own_car(client):
     a, b = create_vehicle(client, "A"), create_vehicle(client, "B")
     oil = _job(a, "Engine oil")
-    _done(client, b, oil, km="51000", book="1")  # the job belongs to A: nothing of it is done through B
+    _done(client, b, oil, km="51000")  # the job belongs to A: nothing of it is done through B
     with db.tx() as conn:
         assert conn.execute("SELECT last_date, last_km FROM tasks WHERE id = ?", (oil,)).fetchone()["last_date"] is None
     assert _book(a) == [] and _book(b) == []
 
 
-def test_the_card_has_a_done_button_and_a_little_form_with_the_switch_on(client):
+def test_the_card_has_a_done_button_and_a_little_form_with_only_the_odometer(client):
     vid = create_vehicle(client)
     oil = _job(vid, "Engine oil", last_days_ago=500)  # (overdue by months: one badge says how long)
     page = client.get(f"/v/{slug(vid)}/e/tasks").text
@@ -115,7 +117,8 @@ def test_the_card_has_a_done_button_and_a_little_form_with_the_switch_on(client)
     assert card.index("data-za-done") < card.index("data-za-edit")  # Done stands in front of Edit, both in the line of the card
     done = card[card.index('class="za-done"') : card.index('class="za-edit"')]
     assert f"/e/tasks/{oil}/done" in done  # (the little form posts to the Done of this job)
-    assert 'name="km"' in done and 'name="book"' in done and "checked" in done  # the odometer, and the switch - on
+    assert 'name="km"' in done  # the odometer ...
+    assert 'name="book"' not in done and 'type="checkbox"' not in done  # ... and nothing to switch: the book always gets its line
     assert "/done" not in card[card.index('class="za-edit"') :]  # (the form of the job itself has no Done in it any more)
     assert card.count("days overdue") == 1  # how long it is late: said once (the badge), not again in the line of the due point
     assert "due on" in card  # the point it is due at stays
