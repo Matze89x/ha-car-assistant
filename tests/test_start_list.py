@@ -273,10 +273,14 @@ def test_the_home_page_shows_the_open_rows_in_order_with_the_manual_in_a_new_win
     assert html is not None
     assert "notice" not in html and not re.search(r"<p[\s>]", html)  # no line of explanation (the owner took it away)
     links = re.findall(r'<a class="mi" href="([^"]+)" data-start="([^"]+)"([^>]*)>', html)
-    assert [(href, key) for href, key, _rest in links] == [
-        (f"/v/{slug}/start/{key}", key)
-        for key in ("odometer", "passport", "fuel", "service", "appointment", "connect", "plugin-ai", "guide")
-    ]  # every link goes through the server, which notes the row as opened and sends the person on (no script is needed for that)
+    assert (
+        [(href, key) for href, key, _rest in links]
+        == [
+            *((f"/v/{slug}/start/{key}", key) for key in ("odometer", "passport", "fuel", "service", "appointment", "connect")),
+            (helplinks.url("en", "plugin-ai"), "plugin-ai"),
+            (helplinks.url("en", "user-guide"), "guide"),
+        ]
+    )  # the pages of the car go through the server, which notes the row as opened and sends the person on; the two places of the manual open in a new window (the script notes them)
     manual = [rest for _href, key, rest in links if key in ("plugin-ai", "guide")]
     assert len(manual) == 2 and all(
         "data-start-more" in rest and 'target="_blank"' in rest and 'rel="noopener noreferrer"' in rest for rest in manual

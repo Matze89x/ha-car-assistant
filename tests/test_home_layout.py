@@ -13,14 +13,14 @@ def test_empty_home_offers_first_steps_and_a_lone_tile_fills_its_row(client):
         conn.execute("DELETE FROM tasks WHERE vehicle_id = ?", (vid,))
         conn.execute("DELETE FROM service WHERE vehicle_id = ?", (vid,))
     page = client.get(f"/v/{slug}").text
-    assert "wd-start" in page and f"/v/{slug}/e/fuel" in page  # nothing to show yet: first steps instead of a hole
+    assert "wd-start" in page and f"/v/{slug}/start/fuel" in page  # nothing to show yet: first steps instead of a hole
     client.post(f"/v/{slug}/e/fuel", data={"date": "2026-11-01", "amount": "40", "price_total": "60", "odometer_km": "42000"})
     page = client.get(f"/v/{slug}").text
     assert 'wd-slot s fill" data-k="fuel"' in page  # a single small tile spans the row
     start = page.split('<section class="wd-start">')[1].split("</section>")[
         0
     ]  # the list stays while a step is open - but what is done has left it
-    assert f"/v/{slug}/e/fuel#fuel-add" not in start and f"/v/{slug}#odometer" not in start and f"/v/{slug}/edit" in start
+    assert f"/v/{slug}/start/fuel" not in start and f"/v/{slug}/start/odometer" not in start and f"/v/{slug}/start/passport" in start
 
 
 def test_boxes_reach_into_a_photo_but_the_photo_never_covers_the_name():
