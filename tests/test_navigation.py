@@ -419,4 +419,7 @@ def test_the_pages_with_cards_that_open_in_place_have_the_hidden_back_arrow_in_t
     css = (Path(__file__).resolve().parents[1] / "carassistant" / "app" / "carassistant" / "static" / "pc-core.css").read_text(
         encoding="utf-8"
     )
-    assert ".page-head > .back-btn.rec-back { display: none; }" in css and ".page-head.rec-open { position: sticky;" in css
+    assert (
+        ".page-head > .back-btn.rec-back { display: none; }" in css
+        and "position: sticky" not in css.split(".page-head > .back-btn.rec-back")[1].split("/* back link")[0]
+    )

@@ -1,6 +1,6 @@
 """A card that is tapped open (the entries of the cost page, the workshop, the fuel page ...) turns into its form in place - and the header of the page then has
-a Back arrow that closes it again: on the phone, on the tablet and on a wide screen, and wherever the page is scrolled to (the open card of a long list is far
-below the header, so the header stays at the top while a card is open). Needs a real browser (tools/cdp.py); skipped without one."""
+a Back arrow that closes it again: on the phone, on the tablet and on a wide screen. The header stays what it is on every page (no box of its own, no floating
+bar): the arrow sits at its left like the arrow of every other page. Needs a real browser (tools/cdp.py); skipped without one."""
 
 import json
 import sys
@@ -52,10 +52,8 @@ def test_an_open_card_has_a_back_arrow_at_the_top_that_closes_it(width, page, op
         assert not before["shown"], before  # no card is open: no arrow of this kind
         got = json.loads(b.run(opener))
         assert got["arrow"] and got["editing"] and got["cards"] >= 1, got
-        b.run("window.scrollTo(0, document.body.scrollHeight)")  # wherever the page is scrolled to ...
+        b.run("window.scrollTo(0, 0)")
         opened = json.loads(b.run(MEASURE))
-        assert opened["shown"] and opened["more_hidden"] and opened["inside"] and abs(opened["top"]) <= 1.5, (
-            opened
-        )  # ... the arrow is at the top
+        assert opened["shown"] and opened["more_hidden"] and opened["inside"], opened  # the arrow is in the header at the top of the page
         closed = json.loads(b.run(CLOSE))
         assert closed == {"editing": 0, "shown": False}, closed
