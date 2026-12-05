@@ -366,7 +366,7 @@ Die **Kostensicht** zeigt, wohin dein Geld geht. Sie hat zwei Reiter: die Übers
 
 **Fixkosten** ist das Geld, das du immer wieder zahlst (KFZ-Steuer, Versicherung, **Leasing**, eine **Finanzierungs**rate, **Miete** oder ein Auto-Abo, ein Wartungs- oder Garantievertrag, Parken, eine Mitgliedschaft, Apps und Ladekarten – oder einmalig eine Vignette), und das Papier dazu – ein Reiter. Oben *Fotografierst* oder *Lädst* du ein Dokument *hoch*; was noch nicht gebucht ist, wartet direkt darunter; danach kommen die Fixkosten.
 
-1. Lege einen Eintrag an – oder lass ihn von einem Dokument ausfüllen (Versicherungsschein, Rechnung oder Beleg: *Fotografieren* oder die Datei *Hochladen*, siehe [Rechnungen](#rechnungen); es wird auf diesem Server gelesen und füllt das Formular zum Prüfen aus – **nichts wird von selbst gebucht**): eine **Art**, den **Betrag je Zahlung**, **wie oft** gezahlt wird (jährlich, halbjährlich, vierteljährlich, monatlich oder einmalig), die **erste Fälligkeit** (die erste Zahlung, danach jeden Monat, jedes Quartal, jedes halbe Jahr oder jedes Jahr) und, wenn du magst, ein **Ende**.
+1. Lege einen Eintrag an – oder lass ihn von einem Dokument ausfüllen (Versicherungsschein, Rechnung oder Beleg: Der Knopf *Scannen* oben rechts öffnet ein Fenster, in dem du *Fotografieren* oder die Datei *Hochladen* kannst, siehe [Rechnungen](#rechnungen); es wird auf diesem Server gelesen und füllt das Formular zum Prüfen aus – **nichts wird von selbst gebucht**): eine **Art**, den **Betrag je Zahlung**, **wie oft** gezahlt wird (jährlich, halbjährlich, vierteljährlich, monatlich oder einmalig), die **erste Fälligkeit** (die erste Zahlung, danach jeden Monat, jedes Quartal, jedes halbe Jahr oder jedes Jahr) und, wenn du magst, ein **Ende**.
 2. Jede Zahlung wird an dem Tag gezählt, an dem sie fällig ist – nie im Voraus. Ein Monatstag, den der Monat nicht hat (der 31.), fällt auf dessen letzten Tag.
 3. Ändert sich der Betrag (ein neuer Versicherungstarif), lege einen neuen Eintrag an und gib dem alten ein Enddatum.
 4. **Ein Auto, das geleast, finanziert oder gemietet ist:** Trage die Monatsrate als Fixkosten der Art *Leasing*, *Finanzierung* oder *Miete / Auto-Abo* ein (mit dem Ende des Vertrags als **Ende**). Eine Sonderzahlung, eine Schlussrate oder die Miete für eine einzelne Fahrt ist ein Eintrag derselben Art mit Zahlung **einmalig**.
@@ -377,9 +377,9 @@ Jede Karte zeigt das Datum, den Namen, die Art und den Betrag; alles andere steh
 
 ### Rechnungen
 
-**Rechnungen** sind für das Papier, das die Kosten macht. Sie stehen oben im Reiter *Fixkosten*, und *Alle Rechnungen* unter den Fixkosten listet jede, gebucht oder nicht. Alles wird **auf deinem eigenen Server** gelesen. Nichts wird irgendwohin gesendet.
+**Rechnungen** sind für das Papier, das die Kosten macht. Sie beginnen mit dem Knopf *Scannen* oben rechts im Reiter *Fixkosten*, und *Alle Rechnungen* unter den Fixkosten listet jede, gebucht oder nicht. Alles wird **auf deinem eigenen Server** gelesen. Nichts wird irgendwohin gesendet.
 
-1. Fotografiere eine Rechnung (*Fotografieren*) oder lade ein PDF, ein Bild oder einen Scan hoch (*Hochladen*). Deutsche und englische Rechnungen funktionieren.
+1. Tippe oben rechts auf *Scannen*. Ein Fenster erklärt es in wenigen Worten und bietet zwei Wege: eine Rechnung *Fotografieren* oder ein PDF, ein Bild oder einen Scan *Hochladen*. Deutsche und englische Rechnungen funktionieren.
 2. Car Assistant liest den Text (den Text eines PDFs, bei einem Foto per Texterkennung). Er findet Datum, Gesamtbetrag, Absender, Rechnungsnummer, Kilometerstand und worum es geht: Service, Teile, Umbau, Fixkosten oder ein Tankbeleg.
 3. *Prüfen und buchen* öffnet das gewohnte Formular dieser Art Eintrag, ausgefüllt. Du siehst nach, änderst, was nicht stimmt, und speicherst. **Nichts wird von selbst gebucht.**
 

@@ -1,9 +1,15 @@
-{# the upload of invoices (a photo, or files): on the page of the fixed costs and on the list of the invoices. Needs ``ocr`` (is text recognition installed). #}
-{% from "_macros.html" import icon with context %}
-<section class="card inv-up">
-  <div class="inv-up-row">
-    <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/invoices" class="up-form"><label class="button primary">{{ icon('camera', 18) }}<span>{{ _('inv.photo') }}</span><input type="file" name="file" required hidden data-send accept="image/*" capture="environment"></label></form>
-    <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/invoices" class="up-form"><label class="button">{{ icon('upload', 18) }}<span>{{ _('inv.upload') }}</span><input type="file" name="file" required hidden multiple data-send accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.txt,image/*"></label></form>
+{# The upload of invoices is a WINDOW of its own (like the scan of the registration certificate in the vehicle pass): the button *Scan* in the header of the page
+   (macro inv_scan_btn) opens it. A photo or a file goes to the server, which reads it (``ocr``: is text recognition installed) and fills a form to check. #}
+{% from "_macros.html" import icon, help_link with context %}
+<dialog id="invdlg" class="vsw addon-dlg invdlg" aria-labelledby="invdlg-t">
+  <div class="vsw-head"><h2 id="invdlg-t">{{ icon('camera', 20) }} {{ _('inv.dlg_title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <div class="addon-dlg-body">
+    <p class="hint">{{ icon('info', 14) }} {{ _('inv.dlg_hint') }}{{ help_link('invoices') }}</p>
+    <div class="fuel-scan">
+      <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/invoices" class="up-form"><label class="button primary">{{ icon('camera', 18) }}<span>{{ _('inv.photo') }}</span><input type="file" name="file" required hidden data-send accept="image/*" capture="environment"></label></form>
+      <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/invoices" class="up-form"><label class="button">{{ icon('upload', 18) }}<span>{{ _('inv.upload') }}</span><input type="file" name="file" required hidden multiple data-send accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.txt,image/*"></label></form>
+    </div>
+    {% if not ocr %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ _('inv.no_ocr') }}</span></p>{% endif %}
+    <div class="form-bar"><button type="button" class="button" data-close>{{ icon('close', 18) }}<span>{{ _('btn.close') }}</span></button></div>
   </div>
-  {% if not ocr %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ _('inv.no_ocr') }}</span></p>{% endif %}
-</section>
+</dialog>

@@ -19,7 +19,7 @@ GAPS = """JSON.stringify((function () {
   var gap = function (a, b) { a = q(a); b = q(b); if (!a || !b) { return null; } var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return rb.height ? Math.round((rb.top - ra.bottom) * 10) / 10 : null; };
   var cards = [].slice.call(main.querySelectorAll('.rp-hero ~ section.card'));  /* the windows of the report (a message card of the car stands above its hero) */
   var between = cards.slice(1).map(function (c, i) { return Math.round((c.getBoundingClientRect().top - cards[i].getBoundingClientRect().bottom) * 10) / 10; });
-  return {hero: gap('.rp-hero', '.rp-hero ~ section.card'), cards: between, sources: gap('.pk-grid.one', '#addcard'), connections: gap('#lmz', '.card.empty-state'), invoices: gap('.inv-up', '.empty-state'),
+  return {hero: gap('.rp-hero', '.rp-hero ~ section.card'), cards: between, sources: gap('.pk-grid.one', '#addcard'), connections: gap('#lmz', '.card.empty-state'),
           win: px('--sp-win'), over: document.documentElement.scrollWidth - innerWidth};
 })())"""
 
@@ -59,9 +59,3 @@ def test_the_card_that_adds_a_source_stands_the_one_distance_under_the_list(app,
 def test_the_message_under_the_map_of_the_connections_stands_the_one_distance_from_it(app):
     got = _gaps(app, "/v/demo-compact/plugins/connections", 900)  # (a wide screen shows the map; the car has no plugin)
     assert got["connections"] is not None and abs(got["connections"] - got["win"]) <= 1.5, got
-
-
-@pytest.mark.parametrize("width", [375, 900])
-def test_the_upload_card_of_the_invoices_stands_the_one_distance_from_the_empty_state_under_it(app, width):
-    got = _gaps(app, "/v/demo-compact/invoices", width)
-    assert got["invoices"] is not None and abs(got["invoices"] - got["win"]) <= 1.5, got

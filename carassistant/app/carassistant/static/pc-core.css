@@ -3616,8 +3616,11 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 }
 .rec-grid.doc-grid { grid-template-columns: minmax(0, 1fr); }
 /* Invoices, the third tab of the cost page: the upload card and the page of one invoice */
-.inv-up-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-.inv-up .acct-warn { margin-top: 12px; }
+/* the window to scan or upload an invoice: the two buttons side by side, like in the scan window of the registration certificate (the forms only carry the files) */
+.invdlg .addon-dlg-body > .hint { margin: 0; }
+.invdlg .fuel-scan .up-form { display: contents; }
+.invdlg .fuel-scan .button { min-height: 44px; }
+.invdlg .acct-warn { margin: 0; }
 .inv-ok { color: var(--ok); vertical-align: -2px; }
 .inv-doc .rec-facts { margin-top: 14px; }
 .inv-doc .acct-warn { margin-top: 12px; }

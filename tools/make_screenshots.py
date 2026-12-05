@@ -44,6 +44,7 @@ SCENES = (
     "odometer-photo",
     "fuel-scan",
     "registration-scan",
+    "invoice-window",
     "connections-map",
     "coding",
     "additive-plan",
@@ -797,6 +798,16 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
                 out_root / lang / "registration-scan.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 30), scale=1
             )  # the form behind it: the marked fields (down to the VIN with its hint)
             print(lang, "registration-scan", flush=True)
+        if not only or "invoice-window" in only:
+            # the window of the button Scan (top right of the invoices and the fixed costs): what happens to a document, and the two ways in
+            b.open(f"{base}/v/{DIESEL}/invoices", 1200, 900, 1, settle=1.0)
+            b.run("document.querySelector('[data-open=invdlg]').click()")
+            time.sleep(0.8)
+            x, y, w, h = b.run(
+                "(function(){var r=document.getElementById('invdlg').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
+            )
+            b.shot(out_root / lang / "invoice-window.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
+            print(lang, "invoice-window", flush=True)
         if not only or "coding" in only:
             # the Coding page: the first control unit is opened and its first changed byte chosen (the window ends right below the list of the changes)
             b.open(f"{base}/v/{EV}/m/coding", 1200, 1470, 1, settle=1.0)

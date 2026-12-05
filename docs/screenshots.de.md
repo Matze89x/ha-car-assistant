@@ -84,9 +84,11 @@ Was das Auto im gewählten Zeitraum kostet: die Summe, der Anteil von Tanken, Se
 
 ## Rechnungen
 
-Der Upload steht oben im Reiter *Fixkosten* (hier die Liste aller Rechnungen): eine Rechnung *Fotografieren* oder ein PDF, ein Bild oder einen Scan *Hochladen* (bis zu zehn Dateien auf einmal). Car Assistant liest sie auf diesem Server - nichts wird verschickt - und zeigt, was es gefunden hat: Datum, Summe (Netto + MwSt = Summe wird geprüft), Absender, Rechnungsnummer, Kilometerstand und welche Art Kosten es ist. *Prüfen und buchen* öffnet das ganz normale Formular eines Service-, Teile-, Umbau-, Fixkosten- oder Tankeintrags, ausgefüllt; gebucht wird erst mit Speichern.
+Der Knopf *Scannen* steht oben rechts im Reiter *Fixkosten* (hier die Liste aller Rechnungen) und öffnet ein Fenster: eine Rechnung *Fotografieren* oder ein PDF, ein Bild oder einen Scan *Hochladen* (bis zu zehn Dateien auf einmal). Car Assistant liest sie auf diesem Server - nichts wird verschickt - und zeigt, was es gefunden hat: Datum, Summe (Netto + MwSt = Summe wird geprüft), Absender, Rechnungsnummer, Kilometerstand und welche Art Kosten es ist. *Prüfen und buchen* öffnet das ganz normale Formular eines Service-, Teile-, Umbau-, Fixkosten- oder Tankeintrags, ausgefüllt; gebucht wird erst mit Speichern.
 
 ![Rechnungen](screenshots/de/invoices.png)
+
+![Das Fenster des Knopfes Scannen: was mit einem Beleg geschieht und die zwei Wege hinein](screenshots/de/invoice-window.png)
 
 ![Eine Rechnung: was gelesen wurde und die Wege, sie zu buchen](screenshots/de/invoice.png)
 

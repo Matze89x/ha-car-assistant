@@ -366,7 +366,7 @@ More details: [Map](integrations.md#map).
 
 **Fixed costs** is the money you pay again and again (vehicle tax, insurance, **leasing**, a **financing** rate, **rent** or a car subscription, a service plan or warranty, parking, a membership, apps and charging cards - or, once, a toll sticker) and the paper that proves it - one tab. At the top you *Photograph* or *Upload* a document; what you have not booked yet waits right under it; the fixed costs come after.
 
-1. Add an entry - or let a document fill it in (a policy, an invoice or a receipt: *Photograph* it or *Upload* the file, see [Invoices](#invoices); it is read on this server and fills the form for you to check - **nothing is booked by itself**): a **type**, the **amount per payment**, **how often** it is paid (yearly, half-yearly, quarterly, monthly or once), the **first due date** (the first payment, then every month, quarter, half year or year) and, if you like, an **end**.
+1. Add an entry - or let a document fill it in (a policy, an invoice or a receipt: the button *Scan* at the top right opens a window where you *Photograph* it or *Upload* the file, see [Invoices](#invoices); it is read on this server and fills the form for you to check - **nothing is booked by itself**): a **type**, the **amount per payment**, **how often** it is paid (yearly, half-yearly, quarterly, monthly or once), the **first due date** (the first payment, then every month, quarter, half year or year) and, if you like, an **end**.
 2. Every payment is counted on the day it is due, never in advance. A day that the month does not have (the 31st) falls on the last day of the month.
 3. When the amount changes (a new insurance rate), start a new entry and give the old one an end date.
 4. **A car that is leased, financed or rented:** enter the monthly rate as a fixed cost of the type *Leasing*, *Financing* or *Rent / car subscription* (with the end of the contract as the **end**). A special payment, a final instalment or the rental of a single trip is an entry of the same type paid **once**.
@@ -377,9 +377,9 @@ Each card shows the date, the name, the type and the amount; everything else is 
 
 ### Invoices
 
-**Invoices** is for the paper that makes the costs. It is the top of the tab *Fixed costs*, and *All invoices* under the fixed costs lists every one, booked or not. Everything is read **on your own server**. Nothing is sent anywhere.
+**Invoices** is for the paper that makes the costs. It starts with the button *Scan* at the top right of the tab *Fixed costs*, and *All invoices* under the fixed costs lists every one, booked or not. Everything is read **on your own server**. Nothing is sent anywhere.
 
-1. *Photograph* an invoice, or *Upload* a PDF, a picture or a scan. German and English invoices work.
+1. Press *Scan* at the top right. A window explains it in a few words and offers two ways: *Photograph* an invoice, or *Upload* a PDF, a picture or a scan. German and English invoices work.
 2. Car Assistant reads the text (the text of a PDF, or text recognition for a photo). It finds the date, the total, the sender, the invoice number, the odometer and what it is: service, parts, modification, fixed cost or a fuel receipt.
 3. *Check and book* opens the ordinary form of that kind of entry, filled in. You look, change what is wrong and save. **Nothing is booked by itself.**
 

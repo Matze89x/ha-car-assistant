@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields, sub_h with context %}
+{% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields, sub_h, inv_scan_btn with context %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ v.id ~ '/e/' ~ entity.key %}
 {% set shown = entity.fields|selectattr('show')|list %}
@@ -10,6 +10,7 @@
 {% set help_of = {'fixed': 'fixed-costs', 'tires': 'tyres', 'service': 'workshop', 'mods': 'workshop', 'parts': 'workshop', 'appointments': 'appointments', 'counters': 'trips'} %}
 
 {% call page_head('chart' if entity.key == 'fixed' else module_icon.get(entity.key, 'car'), _('tab.report') if entity.key == 'fixed' else _(entity.title), help=help_of.get(entity.key)) %}
+    {% if entity.key == 'fixed' and not booking %}{{ inv_scan_btn() }}{% endif %}
     {% if entity.key == 'appointments' %}<a class="icon-btn" href="{{ base }}/v/{{ v.slug }}/calendar.ics" aria-label="{{ _('appt.export') }}">{{ icon('download', 18) }}</a>{% endif %}
     {% if entity.key == 'tires' %}
       {% if tp_edit %}<button class="button primary" form="tf">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>
@@ -21,7 +22,7 @@
 {% if entity.key == 'counters' %}<p class="hint">{{ icon('info', 14) }} {{ _('counters.hint') }}</p>{% endif %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 
-{% if entity.key == 'fixed' and not booking %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.up_hint') }}</p>{% include "_invoice_up.html" %}
+{% if entity.key == 'fixed' and not booking %}{% include "_invoice_up.html" %}
 {% if inv_wait and inv_wait.docs %}<div class="vd-group-h">{{ _('inv.waiting', n=inv_wait.sums.open, a=fnum(inv_wait.sums.open_amount, 2) ~ ' ' ~ units.cur) }}</div>
 {% set inv = inv_wait %}{% include "_invoice_cards.html" %}{% endif %}{% endif %}
 {% if stn %}{% include "_stations_card.html" %}{% endif %}
