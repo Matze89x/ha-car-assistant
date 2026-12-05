@@ -120,7 +120,7 @@ def test_settings_window_has_all_field_types_and_keeps_values_only_after_save(cl
         addons.clean_settings(clean, {"mode": "evil", "limit": "abc"}, {"mode": "eco"})["mode"] == "eco"
     )  # unknown choice keeps the old value
 
-    client.post("/vehicles", data={"name": "Rich Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Rich Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles").fetchone()["id"]
         addons.add(conn, vid, clean)

@@ -4,6 +4,7 @@
 {% block scripts %}<script src="{{ base }}/static/widgets.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script>{% if odo_scan_on %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% if place and map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4"></script><script src="{{ base }}/static/map.js?v={{ asset_v }}"></script>{% endif %}{% endblock %}
 {% block content %}
 {% set tk = tabs|map(attribute='key')|list %}
+{% if energy_open %}<div class="notice-slot"><div class="notice warn" role="alert">{{ icon('alert-outline', 20) }}<span>{{ _('energy.open_home') }} <a href="{{ base }}/v/{{ v.slug }}/edit?mode=form#energy-choice">{{ _('energy.open_link') }}</a></span></div></div>{% endif %}
 <div class="wgrid" id="wgrid" data-save="{{ base }}/v/{{ v.slug }}/widgets" data-edit="{{ _('wd.edit') }}" data-done="{{ _('wd.done') }}" data-labels="{{ WD_LABELS|tojson|forceescape }}">
 {% set shown = [] %}
 {% for w in widgets %}{% if not w.module or w.module in tk %}

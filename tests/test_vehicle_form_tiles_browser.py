@@ -85,7 +85,7 @@ def test_an_older_hybrid_has_a_sixth_tile_in_a_row_of_its_own():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(None) as (base, _slug, _pk), Browser() as b:
-        form = urllib.parse.urlencode({"name": "Old hybrid", "fuel_type": "hybrid"}).encode()
+        form = urllib.parse.urlencode({"name": "Old hybrid", "fuel_type": "hybrid", "fuel2_type": ""}).encode()
         urllib.request.urlopen(urllib.request.Request(f"{base}/vehicles", data=form), timeout=20).read()
         b.open(f"{base}/v/old-hybrid/edit?mode=form", 390, 1400, 1, settle=1.0)
         got = json.loads(b.run(f"({MEASURE})('hybrid')"))

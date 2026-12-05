@@ -12,6 +12,7 @@
 {# the Scan and the Save of the pass: round icons on a phone, with their word on a tablet and the web (docs/design.md, "Page header actions") #}
 {% call page_head('edit' if vehicle else 'plus', _('vd.title') if vehicle else _('vehicle.add'), help='vehicle-data') %}{% if reg_scan_on and vehicle %}<button type="button" class="button labelled" data-open="regdlg" aria-haspopup="dialog" title="{{ _('reg.title') }}" aria-label="{{ _('reg.title') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('reg.open') }}</span></button>{% endif %}{% if vehicle %}<button class="button primary labelled" form="vform" title="{{ _('btn.save') }}" aria-label="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>{% endif %}{% endcall %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
+{% if energy_open %}<p class="flash warn">{{ _('energy.open_notice') }}</p>{% endif %}
 {% set editing = vehicle is not none %}
 {% set keep_open = error is not none %}  {# groups stay closed; only a failed save opens them so the error is visible #}
 
@@ -80,31 +81,13 @@
 {% endif %}
 <div class="vform">
   <section class="card fgroup basics">
-    <div class="fg-head"><span class="mi-ic c1">{{ icon('car-side', 17) }}</span><span class="fg-t">{{ _('vf.basics') }}</span></div>
+    <h2 class="fg-head"><span class="mi-ic c1">{{ icon('car-side', 17) }}</span><span class="fg-t">{{ _('vf.basics') }}</span></h2>
     <div class="grid">
       <label class="wide vf-name">{{ _('f.name') }} *<input form="vform" name="name" required maxlength="80" value="{{ form.get('name') or '' }}" placeholder="{{ _('vf.ph_name') }}" autofocus></label>
       <label>{{ _('f.plate') }}<input form="vform" name="plate" class="mono" placeholder="AB-CD 123" value="{{ form.get('plate') or '' }}"></label>
       {% if not setup_flow %}<label>{{ _('f.year') }}<input form="vform" name="year" inputmode="numeric" maxlength="4" placeholder="2020" value="{{ form.get('year') or '' }}"></label>
       <label>{{ _('f.make') }}<input form="vform" name="make" value="{{ form.get('make') or '' }}"></label>
       <label>{{ _('f.model') }}<input form="vform" name="model" value="{{ form.get('model') or '' }}"></label>{% endif %}
-    </div>
-    <div class="tf-field vf-fuel"><span class="tf-l">{{ _('f.fuel_type') }}</span>
-      <div class="season-pick fuel-pick">
-        {% set cur_fuel = form.get('fuel_type') or 'petrol' %}
-        {% for ft in fuel_types %}
-        <label class="sp"><input form="vform" type="radio" name="fuel_type" value="{{ ft }}" data-n2="{{ second_of.get(ft, ())|length + 1 }}" {{ 'checked' if cur_fuel == ft }}><span>{{ icon(energy_icon(ft), 22) }}<b>{{ _('fuel_type.' ~ ft) }}</b></span></label>
-        {% endfor %}
-      </div>
-    </div>
-    <div class="tf-field vf-fuel2"><span class="tf-l">{{ _('f.fuel2_type') }}</span>
-      <div class="season-pick fuel-pick">
-        {% set cur2 = form.get('fuel2_type') or '' %}
-        <label class="sp sp-none"><input form="vform" type="radio" name="fuel2_type" value="" {{ 'checked' if not cur2 }}><span>{{ icon('close', 22) }}<b>{{ _('fuel2.none') }}</b></span></label>
-        {% for ft in second_fuels %}
-        <label class="sp{% for first, seconds in second_of.items() if ft in seconds %} for-{{ first }}{% endfor %}"><input form="vform" type="radio" name="fuel2_type" value="{{ ft }}" {{ 'checked' if cur2 == ft }}><span>{{ icon(energy_icon(ft, 'second'), 22) }}<b>{{ _('fuel2.electric') if ft == 'electric' else _('fuel_type.' ~ ft) }}</b></span></label>
-        {% endfor %}
-      </div>
-      <small class="muted">{{ _('fuel2.hint') }}</small>
     </div>
     {% if not editing %}<div class="grid">
       <div class="vf-odo wide"{% if odo_scan_on %} data-scan="{{ base }}/odometer/scan" data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t-none="{{ _('odo.scan_none') }}" data-t-err="{{ _('odo.scan_err') }}" data-t-odd="{{ _('odo.scan_odd') }}"{% endif %}>
@@ -113,6 +96,33 @@
         <p class="hint scan-note" data-scan-note role="status" hidden></p>{% endif %}
       </div>
     </div>{% endif %}
+  </section>
+
+  <section class="card fgroup energy-card">
+    <h2 class="fg-head"><span class="mi-ic c2">{{ icon('gas-station', 17) }}</span><span class="fg-t">{{ _('energy.title') }}</span>{{ help_link('energy-locked') }}</h2>
+    {# The energy is chosen ONCE, when the car is created, and cannot be changed afterwards (energy.py, locked): nothing is preselected and both questions have to be answered
+       (the second with "None" if the car has only one); a car that has it shows it dimmed and out of reach - what is sent for it is ignored by the server #}
+    {% set elock = energy_locked %}
+    <div class="tf-field vf-fuel{{ ' energy-locked' if elock }}" id="energy-choice"{% if elock %} title="{{ _('energy.locked_tip') }}"{% endif %}><span class="tf-l">{% if elock %}{{ icon('lock', 13) }} {% endif %}{{ _('energy.first') }} *</span>
+      <div class="season-pick fuel-pick">
+        {% set cur_fuel = eform.get('fuel_type') or '' %}
+        {% for ft in fuel_types %}
+        <label class="sp"><input form="vform" type="radio" name="fuel_type" value="{{ ft }}" data-n2="{{ second_of.get(ft, ())|length + 1 }}" {{ 'checked' if cur_fuel == ft }}{{ ' disabled' if elock else ' required' }}><span>{{ icon(energy_icon(ft), 22) }}<b>{{ _('fuel_type.' ~ ft) }}</b></span></label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="tf-field vf-fuel2{{ ' energy-locked' if elock }}"{% if elock %} title="{{ _('energy.locked_tip') }}"{% endif %}><span class="tf-l">{% if elock %}{{ icon('lock', 13) }} {% endif %}{{ _('f.fuel2_type') }} *</span>
+      <div class="season-pick fuel-pick">
+        {% set picked2 = 'fuel2_type' in eform %}{# sent at all (an empty value is "none"), or not chosen yet #}
+        {% set cur2 = eform.get('fuel2_type') or '' %}
+        <label class="sp sp-none"><input form="vform" type="radio" name="fuel2_type" value="" {{ 'checked' if picked2 and not cur2 }}{{ ' disabled' if elock else ' required' }}><span>{{ icon('close', 22) }}<b>{{ _('fuel2.none') }}</b></span></label>
+        {% for ft in second_fuels %}
+        <label class="sp{% for first, seconds in second_of.items() if ft in seconds %} for-{{ first }}{% endfor %}"><input form="vform" type="radio" name="fuel2_type" value="{{ ft }}" {{ 'checked' if cur2 == ft }}{{ ' disabled' if elock else ' required' }}><span>{{ icon(energy_icon(ft, 'second'), 22) }}<b>{{ _('fuel2.electric') if ft == 'electric' else _('fuel_type.' ~ ft) }}</b></span></label>
+        {% endfor %}
+      </div>
+      {% if not elock %}<small class="muted">{{ _('fuel2.hint') }}</small>{% endif %}
+      <p class="energy-note">{{ icon('lock' if elock else 'alert-outline', 15) }}<span>{{ _('energy.locked_hint' if elock else 'energy.pick_hint') }}</span></p>
+    </div>
   </section>
 
   {% if not editing %}

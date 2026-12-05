@@ -4,7 +4,7 @@
 def test_vehicle_messages_through_the_interface_and_home_widget(client):
     import re
 
-    client.post("/vehicles", data={"name": "Msg", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Msg", "fuel_type": "petrol"})
     from carassistant import connectors, db
 
     with db.tx() as conn:
@@ -25,7 +25,7 @@ def test_vehicle_messages_through_the_interface_and_home_widget(client):
 def test_more_read_fields_and_the_debug_channel(client):
     from carassistant import connectors, db
 
-    client.post("/vehicles", data={"name": "Dbg", "fuel_type": "electric"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Dbg", "fuel_type": "electric"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles WHERE name = 'Dbg'").fetchone()["id"]
         token = connectors.create_token(conn, "Plugin", vid)
@@ -67,7 +67,7 @@ def test_more_read_fields_and_the_debug_channel(client):
 def test_the_typical_vehicle_signals(client):
     from carassistant import connectors, db
 
-    client.post("/vehicles", data={"name": "Sig", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Sig", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles WHERE name = 'Sig'").fetchone()["id"]
         token = connectors.create_token(conn, "Plugin", vid)
@@ -99,7 +99,7 @@ def test_the_typical_vehicle_signals(client):
 def test_car_messages_and_service_count_as_open_points(client):
     from carassistant import connectors, db
 
-    client.post("/vehicles", data={"name": "Cnt", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Cnt", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles WHERE name = 'Cnt'").fetchone()["id"]
         token = connectors.create_token(conn, "Plugin", vid)
@@ -119,7 +119,7 @@ def test_logs_belong_to_their_plugin_are_limited_by_the_setting_and_go_with_it(c
 
     from carassistant import addons, connectors, db
 
-    client.post("/vehicles", data={"name": "Log Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Log Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
     tokens = {}
@@ -158,7 +158,7 @@ def test_logs_belong_to_their_plugin_are_limited_by_the_setting_and_go_with_it(c
 def test_every_plugin_keeps_its_own_number_of_lines(client):
     from carassistant import connectors, db
 
-    client.post("/vehicles", data={"name": "Cap Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Cap Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
         db.set_setting(conn, "logs.max_lines", "200")
@@ -186,7 +186,7 @@ def test_debug_button_of_one_plugin_and_retention_by_days(client):
 
     from carassistant import addons, connectors, db
 
-    client.post("/vehicles", data={"name": "Dbg Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Dbg Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
     tokens, pks = {}, {}

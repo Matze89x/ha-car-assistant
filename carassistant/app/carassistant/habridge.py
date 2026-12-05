@@ -26,7 +26,7 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from . import addons, claims, config, connectors, db, diag, events, ha, halive, i18n, linkmap, modules, summary, trips
+from . import addons, claims, config, connectors, db, diag, energy, events, ha, halive, i18n, linkmap, modules, summary, trips
 from . import habridge_slots as cat
 from . import vin as vin_info
 
@@ -539,6 +539,15 @@ def offered(manifest: dict) -> list[cat.Slot]:
     if spec.get("groups"):
         return [s for s in cat.SLOTS if s.group in spec["groups"]]
     return list(cat.SLOTS)
+
+
+def relevant(slot: cat.Slot, vehicle, bound: dict[str, dict]) -> bool:
+    """Is the slot shown on the page of the plugin of this car? Only what its energy has (AdBlue for a diesel, the battery and the charging for a car that is charged,
+    the tank and the oil for a car with a tank); what is bound already always stays, and a car whose energy is not decided yet shows everything (energy.has)."""
+    need = cat.needs(slot)
+    if need is None or vehicle is None or energy.has(vehicle, need):
+        return True
+    return any(key == slot.key or key.startswith(slot.key + ".") for key in bound)
 
 
 def bindings(conn, addon_pk: int) -> dict[str, dict]:
@@ -1638,11 +1647,12 @@ def page_model(
     held = claims.owners(conn, addon["vehicle_id"])
     bound = typed if typed is not None else bindings(conn, addon["id"])
     shown = offered(addon["m"])
+    car = conn.execute("SELECT fuel_type, fuel2_type, energy_locked FROM vehicles WHERE id = ?", (addon["vehicle_id"],)).fetchone()
     groups = []
     for group in cat.groups({s.group for s in shown}):
         slots = []
         for slot in group["slots"]:
-            if slot not in shown:
+            if slot not in shown or not relevant(slot, car, bound):
                 continue
             owner = held.get(slot.field)
             entry = {
@@ -1679,6 +1689,8 @@ def page_model(
                     entry["row"]["trip"] = trip_status(conn, addon, bound, states, t)
                 entry["count"] = 1 if binding and binding["entity"] else 0
             slots.append(entry)
+        if not slots:  # a group the energy of the car has no use for (the wallbox of a diesel): not drawn at all
+            continue
         count = sum(s["count"] for s in slots)
         groups.append(
             {

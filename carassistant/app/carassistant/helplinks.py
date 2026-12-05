@@ -30,6 +30,7 @@ TOPICS: dict[str, tuple[str, dict[str, str] | None]] = {
     "fuel-sources": ("fuel-providers", None),
     "charge-sources": ("charge-providers", {"en": "sources", "de": "quellen"}),
     # behind the title of a page (page_head(..., help=...)): the section of the guide about that page
+    "energy-locked": ("guide", {"en": "the-energy-of-a-car-is-fixed", "de": "die-energie-eines-autos-ist-festgelegt"}),
     "fuel": ("guide", {"en": "fuel", "de": "tanken"}),
     "trips": ("guide", {"en": "trips", "de": "fahrten"}),
     "security": ("guide", {"en": "security", "de": "sicherheit"}),

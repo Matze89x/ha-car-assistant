@@ -20,7 +20,7 @@ FUELIO = (
 
 
 def _car(client) -> int:
-    client.post("/vehicles", data={"name": "Import Car", "fuel_type": "diesel"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Import Car", "fuel_type": "diesel"})
     with db.tx() as conn:
         return conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()[0]
 
@@ -164,7 +164,7 @@ def test_a_file_that_is_no_table_is_refused_on_the_first_page(client):
 def test_a_token_of_another_car_or_an_old_one_leads_nowhere(client):
     first, second = _car(client), None
     token = _token(_upload(client, first))
-    client.post("/vehicles", data={"name": "Other Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Other Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         second = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()[0]
     assert client.get(f"/v/{second}/fuel/import/{token}").status_code == 404  # the file belongs to the first car

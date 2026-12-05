@@ -74,7 +74,9 @@ def test_the_addon_asks_the_supervisor_to_stream_what_is_posted_through_home_ass
 
 def test_a_streamed_form_comes_in_like_any_other_without_a_content_length(client):
     r = client.post(
-        "/vehicles", content=chunked(b"name=Chunked+Car&fuel_type=petrol"), headers={"content-type": "application/x-www-form-urlencoded"}
+        "/vehicles",
+        content=chunked(b"name=Chunked+Car&fuel_type=petrol&fuel2_type="),
+        headers={"content-type": "application/x-www-form-urlencoded"},
     )
     assert r.status_code == 303
     with db.tx() as conn:

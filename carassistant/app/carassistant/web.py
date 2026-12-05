@@ -827,7 +827,27 @@ def parse_build_date(raw: str, label: str) -> str:
     return entities.parse_date(raw, label)
 
 
-def parse_vehicle(form: dict[str, str]) -> dict:
+def parse_energy(form: dict[str, str], vehicle: sqlite3.Row | None = None) -> dict:
+    """The energies of a car as the form says them. They are chosen ONCE and then locked (``energy.locked``): a car that is locked keeps what it has - what is posted
+    is ignored, so a crafted request changes nothing - and a new car, or one of before whose energy was never decided, has to name BOTH: the first energy and the second
+    one (``fuel2_type`` is sent empty for "none" and not at all when nothing was chosen). Nothing is assumed."""
+    if vehicle is not None and energy.locked(vehicle):
+        return {"fuel_type": vehicle["fuel_type"], "fuel2_type": vehicle["fuel2_type"]}
+    fuel_type = (form.get("fuel_type") or "").strip()
+    if not fuel_type:
+        raise FormError("err.required", "f.fuel_type")
+    if fuel_type not in entities.FUEL_TYPES:
+        raise FormError("err.choice", "f.fuel_type")
+    if "fuel2_type" not in form:
+        raise FormError("err.fuel2_pick", "f.fuel2_type")
+    second = (form.get("fuel2_type") or "").strip()
+    if second and second not in entities.SECOND_OF.get(fuel_type, ()):  # only what the first energy allows (entities.SECOND_OF)
+        raise FormError("err.choice", "f.fuel2_type")
+    return {"fuel_type": fuel_type, "fuel2_type": second or None, "energy_locked": 1}
+
+
+def parse_vehicle(form: dict[str, str], vehicle: sqlite3.Row | None = None) -> dict:
+    """The values of the vehicle form; ``vehicle`` is the car that is saved (None: a new one)."""
     name = form.get("name", "").strip()
     if not name:
         raise FormError("err.required", "f.name")
@@ -846,14 +866,7 @@ def parse_vehicle(form: dict[str, str]) -> dict:
         values["year"] = int(year)
     else:
         values["year"] = None
-    fuel_type = form.get("fuel_type") or "petrol"
-    if fuel_type not in entities.FUEL_TYPES:
-        raise FormError("err.choice", "f.fuel_type")
-    values["fuel_type"] = fuel_type
-    second = form.get("fuel2_type") or ""
-    values["fuel2_type"] = (
-        second if second in entities.SECOND_OF.get(fuel_type, ()) else None
-    )  # only what the first energy allows (entities.SECOND_OF)
+    values.update(parse_energy(form, vehicle))
     tank = (form.get("tank_l") or "").strip()
     values["tank_l"] = entities.parse_float(tank, "f.tank") if tank else None
     kwh = (form.get("battery_kwh") or "").strip()
@@ -968,17 +981,27 @@ def vehicle_form_page(request: Request, vehicle: sqlite3.Row | None, form: dict 
         with db.tx() as conn:
             odometer = summary.current_odometer(conn, vehicle["id"])
             has_inspection = _open_inspection(conn, vehicle["id"])
-    shown = form or (_shown_vehicle(vehicle) if vehicle else {"fuel_type": "petrol"})
+    shown = form or (_shown_vehicle(vehicle) if vehicle else {})  # a new car preselects nothing: the energy has to be chosen
+    is_locked = vehicle is not None and energy.locked(vehicle)
+    if is_locked:  # the energy of a car is chosen once: the form shows what the car has, whatever was typed before
+        chosen = {"fuel_type": vehicle["fuel_type"], "fuel2_type": vehicle["fuel2_type"]}
+    elif vehicle is not None and not form:  # a car of before, energy never decided: nothing is preselected
+        chosen = {}
+    else:
+        chosen = shown
     return render(
         request,
         "vehicle_form.html",
         status=status,
         vehicle=vehicle,
         form=shown,
+        energy_locked=is_locked,
+        energy_open=vehicle is not None and not is_locked,  # the person still has to choose it
+        eform=chosen,  # the energy as the tiles show it: ``fuel2_type`` is present once the second energy was chosen ("" = none)
         error=error,
         fuel_types=(
             *entities.FUEL_CHOICES,
-            *(("hybrid",) if shown.get("fuel_type") == "hybrid" else ()),
+            *(("hybrid",) if chosen.get("fuel_type") == "hybrid" else ()),
         ),  # "hybrid" is an older choice: offered only to a car that has it
         second_fuels=entities.SECOND_FUELS,
         second_of=entities.SECOND_OF,
@@ -1164,6 +1187,7 @@ def vehicle_overview(request: Request, vid: int):
         return render(
             request,
             "vehicle.html",
+            energy_open=not energy.locked(vehicle),  # the energy of the car was never chosen: a tile asks for it
             odo_next=odo_next,
             reminders=reminders,
             tile_values=home_widgets.tile_values(conn, vid),
@@ -1357,6 +1381,7 @@ def vehicle_edit(request: Request, vid: int):
             request,
             "vehicle_data.html",
             v=vehicle,
+            energy_open=not energy.locked(vehicle),
             tab="edit",
             hide_hero=True,  # the page has its own hero card
             odometer=summary.current_odometer(conn, vid),
@@ -1376,7 +1401,7 @@ async def vehicle_update(request: Request, vid: int):
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         try:
-            values = parse_vehicle(form)
+            values = parse_vehicle(form, vehicle)
             values["vin_verified"] = (
                 vehicle["vin_verified"] if values["vin"] == vehicle["vin"] else 0
             )  # another VIN: the car has not confirmed it yet

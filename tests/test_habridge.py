@@ -414,8 +414,9 @@ def home(monkeypatch):
     habridge._state.clear()
 
 
-def install(client, **change):
-    vid = create_vehicle(client)
+def install(client, fuel="diesel", second="", **change):
+    """A car with the bridge installed; its energy is chosen once and then locked, so a test that needs the battery or the wallbox names it here."""
+    vid = create_vehicle(client, fuel=fuel, second=second)
     manifest = {**BRIDGE, **change}
     with db.tx() as conn:
         source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
@@ -487,6 +488,9 @@ def test_the_claims_of_a_package_are_cleaned():
 
 def test_the_page_of_a_bridge_lists_the_interfaces_by_group(client, home):
     vid, pk = install(client)
+    # a car whose energy is not decided yet shows the WHOLE catalogue (nothing is hidden from a car that is not known)
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicles SET energy_locked = 0 WHERE id = ?", (vid,))
     page = client.get(f"/v/{vid}/integrations/{pk}/settings")
     assert page.status_code == 200
     html = page.text

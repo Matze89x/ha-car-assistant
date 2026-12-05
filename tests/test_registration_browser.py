@@ -1,6 +1,6 @@
 """The scan window of the vehicle pass in a real browser (it opens from the Scan button of the page header; only the pass of a car has it - a new car
 asks for the basics only): a made-up certificate (tools/practice_registration.py) fills the EMPTY fields of a car that has just its basics and marks them,
-a car that already has its values keeps every one of them (what differs - the energy included - is only named, and one button takes it over), a picture
+a car that already has its values keeps every one of them (what differs is only named, and one button takes it over - except the energy: it is fixed), a picture
 of something else changes nothing; the header buttons are round icons on a phone and carry their words on a tablet. Needs Chrome and Tesseract: skipped
 without them."""
 
@@ -64,8 +64,8 @@ def _add_car(b, base, name, fuel):
         + json.dumps(name)
         + ";Array.prototype.forEach.call(f.elements['fuel_type'],function(r){r.checked=(r.value==="
         + json.dumps(fuel)
-        + ");});f.requestSubmit();})()"
-    )
+        + ");});Array.prototype.forEach.call(f.elements['fuel2_type'],function(r){r.checked=(r.value==='');});f.requestSubmit();})()"
+    )  # (nothing is preselected and both questions are required: the second is answered with "none")
     b.wait_for("/^\\/v\\/[^/]+$/.test(location.pathname)", seconds=20)  # (the page of the new car: /v/<its slug>)
     return b.run("location.pathname.split('/')[2]")
 
@@ -139,18 +139,16 @@ def test_a_car_with_values_keeps_every_one_and_the_certificate_only_names_what_d
     assert "vin" in after["marked"] and not after["apply"] and "taken over" in after["note"]
 
 
-def test_an_energy_that_differs_from_the_certificate_is_named_and_one_button_takes_it_over(card, petrol_car):
+def test_an_energy_that_differs_from_the_certificate_is_only_named_because_the_energy_of_a_car_is_fixed(card, petrol_car):
     b, base, _slug, sample = card
     b.open(f"{base}/v/{petrol_car}/edit?mode=form", 390, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
     got = _scan(b, sample.data)
-    assert got["values"]["fuel_type"] == "petrol"  # what the person chose is never replaced by itself ...
-    assert (
-        got["values"]["vin"] == sample.truth["vin"] and got["apply"] and "warn" in got["tone"]
-    )  # ... the empty fields are filled, the energy is named
-    b.run("document.querySelector('[data-reg-apply]').click()")  # one button takes the values of the certificate over
-    after = json.loads(b.run(READ))
-    assert after["values"]["fuel_type"] == "diesel" and after["values"]["fuel2_type"] == "" and not after["apply"]
+    assert got["values"]["fuel_type"] == "petrol"  # what the person chose when adding the car stays: the tiles are locked ...
+    assert got["values"]["vin"] == sample.truth["vin"] and "warn" in got["tone"]  # ... the empty fields are filled, the energy is named
+    assert "First energy" in got["note"] and "not changed" in got["note"]
+    assert not got["apply"]  # nothing is left that the button could take over: it stays away
+    assert b.run("document.querySelectorAll('input[name=\"fuel_type\"]:disabled').length > 0") is True
 
 
 def test_a_picture_of_something_else_changes_nothing(card, basics_car):

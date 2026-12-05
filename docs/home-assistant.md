@@ -17,6 +17,7 @@ New to this? [Connect your car](connect.md#way-1-the-home-assistant-plugin) walk
 
 1. *Car → More → Plugins → Add* and take **Home Assistant** from your source (or upload the example [`examples/home-assistant/plugin.json`](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/examples/home-assistant/plugin.json)).
 2. Open its settings. The page lists the interfaces in groups - *Vehicle*, *Fuel and range*, *Battery and charging*, *Wallbox*, *Doors, windows and lock*, *Position*, *Tyres*, *Temperatures and climate*, *Service and warnings*.
+   The page offers only what the **energy** of the car has: the *AdBlue* rows only for a diesel, the battery level, charging and the whole *Wallbox* group only for a car that is charged, the tank, the fuel and the oil only for a car with a tank (the 12 V battery, the range, doors, tyres and the like are for every car). A row you have bound already always stays. (The energy is chosen once, when the car is added: [The energy of a car is fixed](guide.md#the-energy-of-a-car-is-fixed).)
 3. Click into the field of an interface: a list of **likely entities** opens. Type to narrow it down, click one.
 4. The line under the field says **what it delivers right now** (`64 %`, `7.4 kW from 7400 W`, `Locked`). Save.
 

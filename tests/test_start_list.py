@@ -301,7 +301,7 @@ def test_a_row_leaves_the_home_page_when_its_step_is_done(client):
 
 
 def test_a_car_that_is_charged_asks_for_its_first_charging_session(client):
-    r = client.post("/vehicles", data={"name": "Volt Car", "fuel_type": "electric"})
+    r = client.post("/vehicles", data={"fuel2_type": "", "name": "Volt Car", "fuel_type": "electric"})
     assert r.status_code == 303
     with db.tx() as conn:
         vid = conn.execute("SELECT MAX(id) FROM vehicles").fetchone()[0]

@@ -8,11 +8,18 @@ import json
 
 import pytest
 from fake_ha import FakeHA, Wallbox
-from tests.test_habridge import install, state, stored, world
+from tests.test_habridge import install as install_on_a_car
+from tests.test_habridge import state, stored, world
 from tests.test_web import create_vehicle
 
 from carassistant import claims, connectors, db, ha, habridge, i18n
 from carassistant import habridge_slots as cat
+
+
+def install(client, **change):
+    """A wallbox belongs to a car that is charged: an electric car."""
+    return install_on_a_car(client, fuel="electric", **change)
+
 
 T = i18n.translator("en")
 MAKE = {

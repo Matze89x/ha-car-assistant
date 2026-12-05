@@ -135,6 +135,9 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_82.sql").read_text(
         encoding="utf-8"
     ),  # when a person is told about a date or a job: the lead time and the hour
+    (SCHEMA_DIR / "migrations_83.sql").read_text(
+        encoding="utf-8"
+    ),  # the energy of a car is chosen once and then locked (vehicles.energy_locked); cars that only have the old default must be decided
 ]
 
 

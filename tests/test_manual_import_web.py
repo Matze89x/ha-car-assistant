@@ -9,7 +9,7 @@ from carassistant import db, manual
 
 
 def _car(client, name="Manual Car"):
-    client.post("/vehicles", data={"name": name, "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": name, "fuel_type": "petrol"})
     with db.tx() as conn:
         return conn.execute("SELECT id, slug FROM vehicles WHERE name = ?", (name,)).fetchone()
 

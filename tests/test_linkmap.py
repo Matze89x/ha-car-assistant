@@ -134,7 +134,9 @@ def test_the_middleware_notes_a_real_call_of_a_plugin_by_its_token(env):
     from carassistant import web
 
     client = TestClient(web.app, client=("172.30.32.2", 1), follow_redirects=False)
-    assert client.post("/vehicles", data={"name": "Token Car", "odometer": "100"}).status_code == 303
+    assert (
+        client.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "Token Car", "odometer": "100"}).status_code == 303
+    )
     page = client.post("/integrations/api/tokens", data={"name": "p-one", "vehicle_id": "1"})
     secret = re.search(r"ca_[A-Za-z0-9_-]{20,}", page.text).group(0)
     with db.tx() as c:

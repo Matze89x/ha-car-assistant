@@ -16,7 +16,7 @@ def _mp4():
 
 
 def _vehicle(client):
-    client.post("/vehicles", data={"name": "Media Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Media Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         return conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()[0]
 
@@ -141,7 +141,7 @@ def test_home_editor_window_and_return_to_home(client):
 
 
 def test_settings_are_three_tabs_car_user_system(client):
-    create = client.post("/vehicles", data={"name": "A", "fuel_type": "petrol"})
+    create = client.post("/vehicles", data={"fuel2_type": "", "name": "A", "fuel_type": "petrol"})
     assert create.status_code in (200, 303)
     assert client.get("/settings").headers["location"].endswith("/settings/car")  # the first tab is the start page
     for section in ("car", "user", "system"):
@@ -180,7 +180,7 @@ def test_settings_are_three_tabs_car_user_system(client):
 def test_units_and_currency_belong_to_the_server(client):
     from carassistant import units
 
-    client.post("/vehicles", data={"name": "A", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "A", "fuel_type": "petrol"})
     assert units.of(None).system == "metric"
     assert "units_" not in client.get("/settings/region").text  # no per-vehicle choice: it is one setting for the whole server
     client.post("/settings/units", data={"units": "us", "currency": "USD"})

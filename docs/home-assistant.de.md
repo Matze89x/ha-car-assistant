@@ -17,6 +17,7 @@ Neu dabei? [Auto anbinden](connect.de.md#weg-1-das-home-assistant-plugin) führt
 
 1. *Fahrzeug → Weiteres → Plugins → Hinzufügen* und **Home Assistant** aus deiner Quelle nehmen (oder das Beispiel [`examples/home-assistant/plugin.json`](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/examples/home-assistant/plugin.json) hochladen).
 2. Die Einstellungen öffnen. Die Seite listet die Schnittstellen in Gruppen: *Fahrzeug*, *Kraftstoff und Reichweite*, *Batterie und Laden*, *Wallbox*, *Türen, Fenster und Schloss*, *Position*, *Reifen*, *Temperaturen und Klima*, *Service und Warnungen*.
+   Die Seite bietet nur an, was die **Energie** des Autos hat: die *AdBlue*-Zeilen nur bei einem Diesel, den Ladestand der Batterie, das Laden und die ganze Gruppe *Wallbox* nur bei einem Auto, das geladen wird, den Tank, den Kraftstoff und das Öl nur bei einem Auto mit Tank (die 12-V-Batterie, die Reichweite, Türen, Reifen und Ähnliches gibt es bei jedem Auto). Eine Zeile, die du schon verbunden hast, bleibt immer. (Die Energie wird einmal gewählt, wenn das Auto angelegt wird: [Die Energie eines Autos ist festgelegt](guide.de.md#die-energie-eines-autos-ist-festgelegt).)
 3. In das Feld einer Schnittstelle klicken: Es öffnet sich eine Liste **wahrscheinlicher Entitäten**. Zum Eingrenzen tippen, eine anklicken.
 4. Die Zeile unter dem Feld sagt, **was die Entität jetzt liefert** (`64 %`, `7,4 kW aus 7400 W`, `Verriegelt`). Speichern.
 

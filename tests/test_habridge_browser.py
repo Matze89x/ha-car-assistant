@@ -62,7 +62,9 @@ def test_the_page_fits_the_screen_and_says_the_connection_is_live(page, width):
     b.open(address, width, 900, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
     got = json.loads(b.run(STATE))
-    assert got["groups"] == 9 and not got["sideScroll"] and got["outside"] == 0, got
+    # the demo car is a diesel: the nine groups of the page minus the wallbox, which only an electric car has - not one of its rows is drawn
+    assert got["groups"] == 8 and not got["sideScroll"] and got["outside"] == 0, got
+    assert b.run("document.querySelector('[data-hb-slot=charge_state]') === null") is True
     assert b.run("document.querySelector('.hb-live').getAttribute('data-live')") == "1"  # the live connection stands
 
 
@@ -79,16 +81,17 @@ def test_choosing_an_entity_from_the_list(page):
     got = json.loads(b.run(STATE))
     assert got["value"] == "sensor.family_car_odometer" and not got["panel"] and got["options"], got
     assert got["text"] == "48210.5 km", got  # what Home Assistant says, converted if need be
-    # the words typed are looked for in the device and the area, too
+    # the words typed are looked for in the device and the area, too (the wallbox of the demo stands in the garage; the demo car is a diesel and has
+    # no charging fields, so the words go into the field of the range, which every car has)
     b.run(
-        "var i = document.querySelector('[data-hb-slot=charge_power_kw] [data-hb-entity]'); i.focus(); i.value = 'garage'; i.dispatchEvent(new Event('input', {bubbles: true}))"
+        "var i = document.querySelector('[data-hb-slot=range_km] [data-hb-entity]'); i.focus(); i.value = 'garage'; i.dispatchEvent(new Event('input', {bubbles: true}))"
     )
     b.wait_for("document.querySelectorAll('[data-hb-panel] .hb-opt').length === 2", seconds=10)
     assert "Wallbox" in b.run("document.querySelector('[data-hb-panel]').textContent") and "Garage" in b.run(
         "document.querySelector('[data-hb-panel]').textContent"
     )
     assert (
-        b.run("document.querySelector('[data-hb-slot=charge_power_kw] [data-hb-status]').getAttribute('data-level')") == "idle"
+        b.run("document.querySelector('[data-hb-slot=range_km] [data-hb-status]').getAttribute('data-level')") == "idle"
     )  # words for the list: no error for them
 
 

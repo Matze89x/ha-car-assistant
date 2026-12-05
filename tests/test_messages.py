@@ -175,7 +175,7 @@ def test_a_german_page_writes_the_kilometres_and_the_words_the_german_way(conn, 
 
 
 def _car(client, name="Msgs"):
-    client.post("/vehicles", data={"name": name, "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": name, "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles WHERE name = ?", (name,)).fetchone()["id"]
         token = connectors.create_token(conn, "Plugin", vid)

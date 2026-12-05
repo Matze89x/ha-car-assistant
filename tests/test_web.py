@@ -5,8 +5,9 @@ import zipfile
 from carassistant import backup, db
 
 
-def create_vehicle(client, name="My Car"):
-    r = client.post("/vehicles", data={"name": name, "fuel_type": "diesel", "odometer": "50000", "plate": "B-XY 1"})
+def create_vehicle(client, name="My Car", fuel="diesel", second=""):
+    """A car as the form creates it: the energy is chosen once and then locked, so a test that needs another one names it HERE."""
+    r = client.post("/vehicles", data={"fuel2_type": second, "name": name, "fuel_type": fuel, "odometer": "50000", "plate": "B-XY 1"})
     assert r.status_code == 303, r.text
     from carassistant import db
 
@@ -32,7 +33,7 @@ def test_ingress_prefix_is_applied_to_links_and_redirects(client):
     prefix = "/api/hassio_ingress/abc123_-X"
     r = client.get("/", headers={"X-Ingress-Path": prefix})
     assert f'href="{prefix}/vehicles/new"' in r.text and f"{prefix}/static/app.css" in r.text
-    r = client.post("/vehicles", data={"name": "Car"}, headers={"X-Ingress-Path": prefix})
+    r = client.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "Car"}, headers={"X-Ingress-Path": prefix})
     assert r.headers["location"] == f"{prefix}/setup/functions"
     # a forged prefix must never be reflected
     r = client.get("/", headers={"X-Ingress-Path": '"><script>alert(1)</script>'})
@@ -53,9 +54,9 @@ def test_vehicle_lifecycle_and_validation(client):
     vid = create_vehicle(client)
     page = client.get(f"/v/{vid}")
     assert page.status_code == 200 and "50,000" in page.text and "My Car" in page.text
-    bad = client.post("/vehicles", data={"name": "", "fuel_type": "petrol"})
+    bad = client.post("/vehicles", data={"fuel2_type": "", "name": "", "fuel_type": "petrol"})
     assert bad.status_code == 400 and "Required field missing" in bad.text
-    bad = client.post("/vehicles", data={"name": "x", "vin": "!!"})
+    bad = client.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "x", "vin": "!!"})
     assert bad.status_code == 400
     r = client.post(f"/v/{vid}/edit", data={"name": "Renamed", "fuel_type": "petrol"})
     assert r.status_code == 303 and "Renamed" in client.get(f"/v/{vid}").text
@@ -277,7 +278,7 @@ def test_single_vehicle_skips_list_and_switcher(client, conn, vehicle):
 
 def test_second_vehicle_shows_switcher(client, conn, vehicle):
     conn.commit()
-    client.post("/vehicles", data={"name": "Zweitwagen", "fuel_type": "petrol"}, follow_redirects=False)
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Zweitwagen", "fuel_type": "petrol"}, follow_redirects=False)
     page = client.get(f"/v/{vehicle}/more").text
     assert "cur-switch" in page and "Zweitwagen" in page
     assert client.get("/", follow_redirects=False).status_code == 200
@@ -457,7 +458,8 @@ def test_factory_reset_needs_confirmation_and_wipes_everything(client, env):
     assert client.get("/").headers["location"].endswith("/setup/language")  # like new: the first start asks for the language again
     client.post("/setup/language", data={"language": "en"})
     assert "Welcome to Car Assistant" in client.get("/").text
-    assert client.post("/vehicles", data={"name": "Again", "fuel_type": "petrol"}).status_code == 303  # can be set up again
+    # can be set up again
+    assert client.post("/vehicles", data={"fuel2_type": "", "name": "Again", "fuel_type": "petrol"}).status_code == 303
 
 
 def test_first_start_asks_for_the_language(env, client):
@@ -979,7 +981,7 @@ def test_attention_vehicle_data_and_position_stay_one_full_row(client):
 def test_a_new_car_starts_with_every_function_on(client):
     from carassistant import db, modules
 
-    client.post("/vehicles", data={"name": "First", "fuel_type": "diesel"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "First", "fuel_type": "diesel"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id").fetchone()["id"]
         assert (
@@ -991,7 +993,7 @@ def test_a_new_car_starts_with_every_function_on(client):
 def test_setup_functions_step_follows_the_default_order_and_everything_is_on(client):
     from carassistant import modules
 
-    client.post("/vehicles", data={"name": "First", "fuel_type": "diesel"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "First", "fuel_type": "diesel"})
     page = client.get("/setup/functions").text
     assert "Recommended" not in page and "When you need it" not in page  # one list, no group headings
     shown = re.findall(r'name="(?:on|group)" value="([a-z]+)"', page)
@@ -1023,7 +1025,7 @@ def test_every_function_of_the_first_start_says_in_one_short_sentence_what_it_is
 
 
 def test_the_first_start_of_an_electric_car_uses_the_charging_words_under_its_functions(client):
-    client.post("/vehicles", data={"name": "Plug", "fuel_type": "electric"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Plug", "fuel_type": "electric"})
     page = client.get("/setup/functions").text
     assert "Every charging session" in page and "Every fill-up" not in page
 

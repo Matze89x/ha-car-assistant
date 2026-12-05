@@ -106,3 +106,28 @@ def tank_kind(vehicle) -> str | None:
         return "main"
     second = _get(vehicle, "fuel2_type")
     return "second" if second and second != "electric" else None
+
+
+def locked(vehicle) -> bool:
+    """The energy of the car is decided and cannot be changed any more (``vehicles.energy_locked``): every car that was created with the form that asks for it. A
+    car of before that only has the old default ("petrol", no second energy) is open: the person has to decide it. A row without the column counts as open."""
+    return bool(_get(vehicle, "energy_locked"))
+
+
+def on_diesel(vehicle) -> bool:
+    """A car that has diesel as one of its energies (AdBlue). An older "hybrid" does not say which fuel it burns: it counts, so that nothing is hidden by mistake."""
+    return "diesel" in (_get(vehicle, "fuel_type"), _get(vehicle, "fuel2_type")) or _get(vehicle, "fuel_type") == "hybrid"
+
+
+def has(vehicle, what: str) -> bool:
+    """Does the car have this - ``"tank"`` (fuel or gas in a tank), ``"electric"`` (a battery that is charged from a socket), ``"diesel"`` (AdBlue)? A car whose
+    energy is not decided yet has everything: nothing may be hidden from a car whose real energy is not known."""
+    if not locked(vehicle):
+        return True
+    if what == "tank":
+        return tank_kind(vehicle) is not None
+    if what == "electric":
+        return electric_kind(vehicle) is not None
+    if what == "diesel":
+        return on_diesel(vehicle)
+    raise ValueError(what)

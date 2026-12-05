@@ -567,8 +567,8 @@ Some cars use two kinds of energy: petrol and gas (bi-fuel), a plug-in hybrid or
 
 **Choose the energies**
 
-1. Open the vehicle data and choose the **first energy**.
-2. If the car has a second one, choose the **second energy**. The second row only offers what fits the first. When you choose another first energy, the second goes back to *None*.
+1. When you add the car, choose the **first energy**. Nothing is preselected, and the car is only created when both questions are answered. (The energy is fixed afterwards: see the next section.)
+2. Choose the **second energy** - or *None* if the car has only one. The second row only offers what fits the first, and it waits until the first is chosen. When you choose another first energy, the choice of the second is cleared and you choose it again.
 
 These pairs are possible:
 
@@ -590,6 +590,24 @@ The introduction and a new car ask the same two questions and only the basics (n
 
 - A charge of a plug-in hybrid is an entry of the second energy (kWh, price per kWh). It is noticed from the battery level and the charging signal, like the charge of an electric car.
 - The consumption of the first fuel is not touched by the fill-ups of the other energy.
+
+### The energy of a car is fixed
+
+When you add a car you choose its **energy** - petrol, diesel, gas, natural gas or electricity - and the **second energy** (or *None*). Nothing is preselected: the car is only created when you have chosen both.
+
+**After that the energy cannot be changed.** The vehicle data still show it, a little transparent and with a lock, but the tiles no longer react. Press the **(?)** next to it to come back to this page.
+
+**Why?** Almost everything the app calculates and offers follows from the energy:
+
+- the units (litres, kilograms, kWh), the consumption and the costs per 100 km,
+- the fuel page and its tabs (*Fuel* or *Charging*), the prices and the levels that warn you,
+- the fields a page offers: a tank or a battery, plugs, the AdBlue level only for a diesel, charging only for a car with a plug.
+
+If the energy could be changed afterwards, old entries would be counted in the wrong unit and many choices could no longer be offered cleanly. So it is decided once, at the start.
+
+**A car from before.** A car that was added with an older version and still has the standard *Petrol* with no second energy may never have been chosen on purpose. For such a car the vehicle data ask for the energy now: the car shows a note, the choice is required, and after you save, it is fixed. Until then everything is shown as before and nothing is hidden. A car that already has another energy, or a second one, keeps it as it is - it counts as chosen.
+
+**Chosen wrong?** Add the car again with the right energy. You can bring the fill-ups over with the CSV export and import of the *Fuel* page.
 
 ### Additive plan
 

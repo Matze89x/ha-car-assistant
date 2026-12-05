@@ -104,7 +104,7 @@ def test_typed_values_are_read_leniently():
         2000,
     ]
     assert parse_build_date("03.05.2020", "x") == parse_build_date("2020-05-03", "x") == "2020-05-03"
-    assert parse_vehicle({"name": "T", "vin": "test 1234-abcd"})["vin"] == "TEST1234ABCD"
+    assert parse_vehicle({"name": "T", "fuel_type": "petrol", "fuel2_type": "", "vin": "test 1234-abcd"})["vin"] == "TEST1234ABCD"
 
 
 def test_nonsense_is_still_rejected_with_a_message():
@@ -124,12 +124,12 @@ def test_nonsense_is_still_rejected_with_a_message():
         with pytest.raises(FormError):
             call(value, "x")
     with pytest.raises(FormError):
-        parse_vehicle({"name": "T", "vin": "TEST$1234"})
+        parse_vehicle({"name": "T", "fuel_type": "petrol", "fuel2_type": "", "vin": "TEST$1234"})
 
 
 def test_failed_creation_leaves_no_vehicle_behind(client):
     """A rejected form shows the message and must not create a vehicle (also not when the error comes after the insert)."""
-    r = client.post("/vehicles", data={"name": "Broken", "fuel_type": "petrol", "odometer": "50 000"})
+    r = client.post("/vehicles", data={"fuel2_type": "", "name": "Broken", "fuel_type": "petrol", "odometer": "50 000"})
     assert r.status_code == 400 and "Broken" in r.text
     assert "50 000" in r.text  # what was typed stays in the form
     from carassistant import db

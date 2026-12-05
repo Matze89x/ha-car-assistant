@@ -90,7 +90,7 @@ def test_one_rule_for_every_button():
 
 
 def test_haptics_switch_is_in_design_and_controls_the_hidden_switch(client):
-    client.post("/vehicles", data={"name": "Tap Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Tap Car", "fuel_type": "petrol"})
     assert 'data-haptics="1"' in client.get("/settings/design", follow_redirects=True).text  # on by default
     assert 'name="haptics"' in client.get("/settings/design").text
     client.post("/settings/haptics", data={})  # switch off: the checkbox sends nothing

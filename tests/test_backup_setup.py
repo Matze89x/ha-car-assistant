@@ -59,8 +59,9 @@ def _car_with_packages(client, monkeypatch, started):
     passphrase and a plain one. Then the car, its packages and the source are gone: a fresh system."""
     files, sha = _files()
     _serve(monkeypatch, files)
-    client.post("/vehicles", data={"name": "Other Car", "fuel_type": "petrol"})  # (the restored car is not the first car of a fresh system)
-    client.post("/vehicles", data={"name": "Setup Car", "fuel_type": "petrol"})
+    # (the restored car is not the first car of a fresh system)
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Other Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Setup Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
         sid = sources.add(conn, "Example", SOURCE, "key-of-example")
@@ -211,7 +212,7 @@ def test_the_plan_names_only_what_is_missing_and_has_a_source(client, monkeypatc
 def _install_service(client, monkeypatch, started):
     files, sha = _files()
     _serve(monkeypatch, files)
-    client.post("/vehicles", data={"name": "Repair Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Repair Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
         sid = conn.execute("SELECT id FROM sources WHERE is_default = 1").fetchone()[0]

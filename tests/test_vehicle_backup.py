@@ -30,7 +30,7 @@ def fake_source(monkeypatch):
 
 
 def _car(client, name="Backup Car"):
-    client.post("/vehicles", data={"name": name, "fuel_type": "petrol", "plate": "AB-CD 123"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": name, "fuel_type": "petrol", "plate": "AB-CD 123"})
     with db.tx() as conn:
         return conn.execute("SELECT id, slug FROM vehicles WHERE name = ?", (name,)).fetchone()
 
@@ -232,7 +232,7 @@ def test_backup_download_and_cards(client):
 
 def test_start_list_is_a_plain_choice_and_manage_lives_under_vehicles(client):
     car = _car(client)
-    _car2 = client.post("/vehicles", data={"name": "Second Car", "fuel_type": "petrol"})
+    _car2 = client.post("/vehicles", data={"fuel2_type": "", "name": "Second Car", "fuel_type": "petrol"})
     plain = client.get("/").text  # two cars: the list to choose from
     assert "Second Car" in plain and "/vehicles/new" not in plain and "/vehicles/restore" not in plain and "round-del" not in plain
     assert f"/v/{car['slug']}/backup.zip" not in plain

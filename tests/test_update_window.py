@@ -71,7 +71,7 @@ def _text(parsed: dict) -> str:
 
 def _car(client):
     """A new car (``vid``, ``slug``) and the standard source (``sid``)."""
-    client.post("/vehicles", data={"name": "Window Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Window Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         row = conn.execute("SELECT id, slug FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()
         sid = conn.execute("SELECT id FROM sources WHERE is_default = 1").fetchone()[0]

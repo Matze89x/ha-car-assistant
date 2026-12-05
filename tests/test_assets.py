@@ -64,7 +64,7 @@ def _install(client, monkeypatch, manifest=None, jar=JAR, index_files="auto"):
             "plugins/files-pkg/package.zip": raw,
         },
     )
-    client.post("/vehicles", data={"name": "Asset Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Asset Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
         sid = conn.execute("SELECT id FROM sources WHERE is_default = 1").fetchone()[0]
@@ -188,7 +188,7 @@ def test_the_download_works_without_a_running_service(client, monkeypatch):
             "plugins/files-pkg/package.zip": raw,
         },
     )
-    client.post("/vehicles", data={"name": "Svc Asset Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Svc Asset Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
         sid = conn.execute("SELECT id FROM sources WHERE is_default = 1").fetchone()[0]

@@ -33,7 +33,7 @@ def test_a_real_server_takes_and_restores_a_chunked_backup_of_more_than_16_mib()
         with urllib.request.urlopen(base + "/settings/backup.zip") as answer:
             system_backup = answer.read()
         urllib.request.urlopen(
-            urllib.request.Request(base + "/vehicles", data=b"name=Added+after+the+backup&fuel_type=petrol")
+            urllib.request.Request(base + "/vehicles", data=b"name=Added+after+the+backup&fuel_type=petrol&fuel2_type=")
         )  # (the restore takes it away)
         with urllib.request.urlopen(base + "/v/added-after-the-backup") as page:
             assert page.status == 200

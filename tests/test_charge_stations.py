@@ -247,7 +247,7 @@ def test_a_source_with_a_key_needs_it_and_the_key_is_never_logged(env, monkeypat
 
 
 def _ev(client):
-    client.post("/vehicles", data={"name": "Stromer", "fuel_type": "electric"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Stromer", "fuel_type": "electric"})
     with db.tx() as conn:
         vid = conn.execute("SELECT MAX(id) FROM vehicles").fetchone()[0]
     return vid

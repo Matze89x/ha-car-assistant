@@ -17,7 +17,7 @@ def _no_network(monkeypatch):
 
 
 def _car(client, name, first, second=None, **fields):
-    r = client.post("/vehicles", data={"name": name, "fuel_type": first, "odometer": "50000", **({"fuel2_type": second} if second else {})})
+    r = client.post("/vehicles", data={"name": name, "fuel_type": first, "fuel2_type": second or "", "odometer": "50000"})
     assert r.status_code == 303, r.text
     with db.tx() as conn:
         vid = conn.execute("SELECT MAX(id) FROM vehicles").fetchone()[0]

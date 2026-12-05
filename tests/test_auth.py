@@ -78,7 +78,7 @@ def test_lockout_after_failures(ing, ext):
 
 
 def test_setup_wizard_after_first_car(ing):
-    r = ing.post("/vehicles", data={"name": "Car"})
+    r = ing.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "Car"})
     assert r.headers["location"] == "/setup/functions"  # step 3: which fixed integrations does the car need
     page = ing.get("/setup/functions").text
     assert "Step 4 of 5" in page and 'action="/setup/functions"' in page and "Integrations" in page
@@ -101,7 +101,7 @@ def test_setup_wizard_after_first_car(ing):
 
 
 def test_setup_wizard_creates_account(ing, ext):
-    ing.post("/vehicles", data={"name": "Car"})
+    ing.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "Car"})
     r = ing.post("/setup/access", data={"choice": "external", "username": "owner", "password": PW, "password2": PW, "next": "/"})
     assert r.status_code == 303
     assert ext.get("/").status_code == 303
@@ -208,7 +208,8 @@ def test_passcode_locks_an_idle_device_and_unlocks_it(ing, ext):
         conn.execute("UPDATE sessions SET unlocked_at = '2000-01-01T00:00:00+00:00'")
     locked = ext.get("/")
     assert locked.status_code == 303 and locked.headers["location"].startswith("/unlock")
-    assert ext.post("/vehicles", data={"name": "x"}).status_code == 401  # nothing else works while locked
+    # nothing else works while locked
+    assert ext.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "x"}).status_code == 401
     wrong = ext.post("/unlock", data={"code": "000000", "next": "/"})
     assert wrong.status_code == 401
     assert ext.post("/unlock", data={"code": "493817", "next": "/"}).status_code == 303

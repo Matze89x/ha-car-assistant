@@ -153,7 +153,7 @@ def test_the_tile_counts_the_downloads_too_so_the_bar_never_overflows(client, mo
 
 
 def test_a_plugin_without_free_buttons_has_the_same_tile_with_fb0(client):
-    client.post("/vehicles", data={"name": "Plain", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Plain", "fuel_type": "petrol"})
     vid = create_vehicle(client, name="Plain two")
     assert upload(client, vid, json.dumps(MANIFEST).encode()).status_code == 303
     page = client.get(f"/v/{slug(vid)}/plugins").text

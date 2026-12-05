@@ -43,7 +43,7 @@ def test_the_update_window_of_a_package_from_the_app_shows_what_is_new_in_the_la
         raise sources.SourceError("err.src_net")
 
     monkeypatch.setattr(sources, "_http", no_net)
-    client.post("/vehicles", data={"name": "Changelog Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Changelog Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         sources.seed_bundled(conn)
         sid = conn.execute("SELECT id FROM sources WHERE is_default = 1").fetchone()[0]

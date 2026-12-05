@@ -141,8 +141,7 @@ def test_a_bi_fuel_car_has_a_consumption_per_fuel_and_the_first_fuel_is_unchange
 
     from carassistant import db, fuelstats
 
-    vid = create_vehicle(client)
-    client.post(f"/v/{slug(vid)}/edit", data={"name": "Gas car", "fuel_type": "petrol", "fuel2_type": "lpg"})
+    vid = create_vehicle(client, "Gas car", "petrol", "lpg")
     with db.tx() as conn:
         assert conn.execute("SELECT fuel2_type FROM vehicles WHERE id = ?", (vid,)).fetchone()[0] == "lpg"
         rows = [  # petrol: 0 -> 500 km uses 40 L; LPG: 100 -> 400 km uses 30 L
@@ -178,8 +177,7 @@ def test_a_bi_fuel_car_keeps_the_prices_of_the_two_fuels_apart_and_its_last_fill
 
     from carassistant import db, fuelstats, regional
 
-    vid = create_vehicle(client)
-    client.post(f"/v/{slug(vid)}/edit", data={"name": "Gas car", "fuel_type": "petrol", "fuel2_type": "lpg"})
+    vid = create_vehicle(client, "Gas car", "petrol", "lpg")
     with db.tx() as conn:
         for day, km, amount, price, kind in (
             ("2026-01-01", 1000, 40.0, 1.80, "main"),
@@ -205,8 +203,7 @@ def test_a_bi_fuel_car_tells_the_fuels_apart_in_the_export_and_in_home_assistant
 
     from carassistant import db, mqtt_ha
 
-    vid = create_vehicle(client)
-    client.post(f"/v/{vid}/edit", data={"name": "Gas car", "fuel_type": "petrol", "fuel2_type": "lpg"})
+    vid = create_vehicle(client, "Gas car", "petrol", "lpg")
     with db.tx() as conn:
         for day, km, amount, kind in (
             ("2026-01-01", 1000, 40.0, "main"),

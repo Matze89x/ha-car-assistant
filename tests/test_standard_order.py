@@ -77,7 +77,7 @@ def test_a_page_has_the_same_name_everywhere_in_both_languages_and_both_energies
 
 def test_fuel_is_called_charging_for_an_electric_car_everywhere(client):
     petrol = create_vehicle(client, "Petrol Car")
-    assert client.post("/vehicles", data={"name": "Volt Car", "fuel_type": "electric"}).status_code == 303
+    assert client.post("/vehicles", data={"fuel2_type": "", "name": "Volt Car", "fuel_type": "electric"}).status_code == 303
     with db.tx() as conn:
         electric = conn.execute("SELECT id FROM vehicles WHERE name = 'Volt Car'").fetchone()["id"]
     for vid, name, other in ((petrol, "Fuel", "Charging"), (electric, "Charging", "Fuel")):

@@ -673,6 +673,16 @@ main:has(input[name="fuel_type"][value="electric"]:checked) .vf-fuel2 .sp:not(.s
    the number is data-n2 of the chosen first energy (the table of entities.py plus "none") */
 main:has(input[name="fuel_type"][data-n2="2"]:checked) .vf-fuel2 .fuel-pick,
 main:has(input[name="fuel_type"][data-n2="4"]:checked) .vf-fuel2 .fuel-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* The energy is chosen ONCE and then locked (energy.py, locked; docs/guide.md, "The energy of a car is fixed"): a car that has it shows its tiles dimmed and out of reach (the radios
+   are disabled, the server ignores what is sent); the second energy waits for the first (nothing is preselected, so "none" is a choice like the others). */
+.energy-locked .fuel-pick { opacity: .5; pointer-events: none; }
+.energy-locked { cursor: not-allowed; }
+.energy-locked > .tf-l .ico { vertical-align: -2px; margin-right: 2px; }
+main:not(:has(input[name="fuel_type"]:checked)) .vf-fuel2:not(.energy-locked) .fuel-pick { opacity: .45; pointer-events: none; }
+/* the line under the tiles: what the energy IS now (a state or a warning, not an explanation - those stand at the top of a window or in the manual) */
+.energy-note { display: flex; align-items: flex-start; gap: var(--ico-gap, 8px); margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.energy-note > .ico { flex: 0 0 auto; margin-top: 1px; color: var(--dim); }
+.energy-note > span { min-width: 0; }
 .vform { grid-template-columns: minmax(0, 1fr); }  /* one column that is never wider than the screen (a child with a long minimum - the step bar - used to widen it and the card was cut off at the edge) */
 .vform .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .vform .grid .wide { grid-column: 1 / -1; }
@@ -1194,7 +1204,7 @@ body.page-editing .hero-pic { outline: 2px dashed rgba(var(--accent-rgb), .5); o
 .fgroup.live .mg-head { margin: 6px 0 4px; }
 .fgroup.live .mg-head h2 { font-size: 15px; }
 .fgroup.live summary small { color: var(--ok); }
-.vform .basics > .grid, .vform .basics > .tf-field { margin: var(--sp-field) 0 0; }  /* the card of the basics has ONE rhythm: a field and the next thing under it stand --sp-field apart (the second fuel sat right on the tiles above it) */
+.vform :is(.basics, .energy-card) > .grid, .vform :is(.basics, .energy-card) > .tf-field { margin: var(--sp-field) 0 0; }  /* the card of the basics has ONE rhythm: a field and the next thing under it stand --sp-field apart (the second fuel sat right on the tiles above it) */
 
 .arch-box { margin-top: 28px; padding: 18px; border-radius: var(--r-l); border: 1px dashed rgba(var(--fg-rgb), .18); opacity: .82; }
 .arch-h { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 16px; }

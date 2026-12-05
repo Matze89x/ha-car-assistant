@@ -52,7 +52,7 @@ def bundle_pages() -> list:
 def add_bare_car(base: str) -> str:
     """Puts a car without any data into the running installation and returns the address of its dashboard (the demo cars all have data, so none of
     them ever shows the first steps of an empty dashboard)."""
-    form = urllib.parse.urlencode({"name": "Bare car", "fuel_type": "diesel", "odometer": "1000"}).encode()
+    form = urllib.parse.urlencode({"name": "Bare car", "fuel_type": "diesel", "fuel2_type": "", "odometer": "1000"}).encode()
     urllib.request.urlopen(urllib.request.Request(f"{base}/vehicles", data=form), timeout=20).read()  # noqa: S310 (the app of this check, on this machine)
     return f"/v/{BARE_CAR}"
 

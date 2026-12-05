@@ -14,7 +14,9 @@ def world(env):
     from carassistant import web
 
     client = TestClient(web.app, client=("172.30.32.2", 1), follow_redirects=False)  # inside Home Assistant: an administrator
-    assert client.post("/vehicles", data={"name": "Zoom Car", "odometer": "100"}).status_code == 303
+    assert (
+        client.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "Zoom Car", "odometer": "100"}).status_code == 303
+    )
     linkmap._seen.clear()
     return client
 

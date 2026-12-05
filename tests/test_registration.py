@@ -507,7 +507,7 @@ def test_the_scan_route_hands_the_fields_over_and_keeps_nothing(client, monkeypa
 
 
 def test_the_form_of_the_pass_offers_the_scan_only_where_text_recognition_is_installed(client, monkeypatch):
-    client.post("/vehicles", data={"name": "Scan Car", "fuel_type": "diesel"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Scan Car", "fuel_type": "diesel"})
     monkeypatch.setattr(receipt, "available", lambda: True)
     new = client.get("/vehicles/new").text
     assert (
@@ -536,7 +536,7 @@ def _appointments(vid):
 
 
 def test_the_next_inspection_of_the_certificate_becomes_an_appointment_when_the_car_has_none(client):
-    client.post("/vehicles", data={"name": "Cert Car", "fuel_type": "petrol", "reg_inspection": "2027-06"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Cert Car", "fuel_type": "petrol", "reg_inspection": "2027-06"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles WHERE name = 'Cert Car'").fetchone()["id"]
     got = _appointments(vid)
@@ -560,14 +560,15 @@ def test_the_next_inspection_of_the_certificate_becomes_an_appointment_when_the_
 
 def test_a_month_that_is_none_adds_no_appointment(client):
     for n, bad in enumerate(("", "2027-13", "abc", "2027-6", "1850-01", "2027-06-15", "20270600")):
-        client.post("/vehicles", data={"name": f"Bad {n}", "fuel_type": "petrol", "reg_inspection": bad})
+        client.post("/vehicles", data={"fuel2_type": "", "name": f"Bad {n}", "fuel_type": "petrol", "reg_inspection": bad})
         with db.tx() as conn:
             vid = conn.execute("SELECT id FROM vehicles WHERE name = ?", (f"Bad {n}",)).fetchone()["id"]
         assert _appointments(vid) == [], bad
 
 
 def test_a_form_that_fails_adds_no_appointment(client):
-    r = client.post("/vehicles", data={"name": "", "fuel_type": "petrol", "reg_inspection": "2027-06"})  # the name is a must
+    # the name is a must
+    r = client.post("/vehicles", data={"fuel2_type": "", "name": "", "fuel_type": "petrol", "reg_inspection": "2027-06"})
     assert r.status_code == 400
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM appointments").fetchone()[0] == 0

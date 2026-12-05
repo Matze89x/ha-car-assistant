@@ -53,8 +53,10 @@
   function empty(name) {
     var el = field(name);
     if (!el) return false;
+    if (locked(el)) return false; /* the energy of a car that has it is locked: the certificate is never put into it (disabled tiles) */
     return String(el.value || '').trim() === '';
   }
+  function locked(el) { return !!(isGroup(el) ? el[0] && el[0].disabled : el.disabled); }
 
   function labelOf(name) {
     var el = field(name), box = el && (isGroup(el) ? el[0].closest('.tf-field') : el.closest('label'));
@@ -130,7 +132,7 @@
               if (put(name, value)) { filled.push(name); opened(name); }
             } else if (norm(field(name).value) !== norm(value)) {
               differs.push(name);
-              pending.push([name, value]);
+              if (!locked(field(name))) pending.push([name, value]); /* a locked energy is only NAMED: there is nothing the button could take over */
             }
           });
           if (!(d.found || []).length && !d.inspection) { show(t('none'), 'warn'); return; }
@@ -139,7 +141,7 @@
           var doubtful = filled.some(function (name) { return unsure.indexOf(name) >= 0; });
           if (doubtful) text += ' ' + t('unsure');
           show(offerInspection(d.inspection, text), differs.length || doubtful ? 'warn' : 'ok');
-          apply.hidden = !differs.length;
+          apply.hidden = !pending.length;
         })
         .catch(function () { show(t('err'), 'warn'); })
         .then(function () {

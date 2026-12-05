@@ -567,8 +567,8 @@ Manche Autos nutzen zwei Arten von Energie: Benzin und Gas, ein Plug-in-Hybrid o
 
 **Die Energien wählen**
 
-1. Öffne die Fahrzeugdaten und wähle die **erste Energie**.
-2. Hat das Auto eine zweite, wähle die **zweite Energie**. Die zweite Zeile bietet nur an, was zur ersten passt. Wählst du eine andere erste Energie, springt die zweite auf *Keiner*.
+1. Wähle beim Anlegen des Autos die **erste Energie**. Nichts ist vorausgewählt, und das Auto wird erst angelegt, wenn beide Fragen beantwortet sind. (Danach ist die Energie festgelegt: siehe den nächsten Abschnitt.)
+2. Wähle die **zweite Energie** – oder *Keine*, wenn das Auto nur eine hat. Die zweite Zeile bietet nur an, was zur ersten passt, und sie wartet, bis die erste gewählt ist. Wählst du eine andere erste Energie, wird die Wahl der zweiten gelöscht und du wählst sie neu.
 
 Diese Paare sind möglich:
 
@@ -590,6 +590,24 @@ Die Einführung und ein neues Auto fragen dasselbe und nur das Wichtigste (Name,
 
 - Eine Ladung eines Plug-in-Hybrids ist ein Eintrag der zweiten Energie (kWh, Preis je kWh). Sie wird am Akkustand und am Ladesignal bemerkt, wie die Ladung eines Elektroautos.
 - Der Verbrauch des ersten Kraftstoffs bleibt von den Tankungen der anderen Energie unberührt.
+
+### Die Energie eines Autos ist festgelegt
+
+Beim Anlegen eines Autos wählst du seine **Energie** – Benzin, Diesel, Gas, Erdgas oder Strom – und die **zweite Energie** (oder *Keine*). Nichts ist vorausgewählt: Das Auto wird erst angelegt, wenn du beides gewählt hast.
+
+**Danach lässt sich die Energie nicht mehr ändern.** Die Fahrzeugdaten zeigen sie weiter an, etwas durchsichtig und mit einem Schloss, aber die Kacheln reagieren nicht mehr. Mit dem **(?)** daneben kommst du auf diese Seite.
+
+**Warum?** Fast alles, was die App berechnet und anbietet, folgt aus der Energie:
+
+- die Einheiten (Liter, Kilogramm, kWh), der Verbrauch und die Kosten pro 100 km,
+- die Seite *Tanken* mit ihren Reitern (*Tanken* oder *Laden*), die Preise und die Stufen, die dich warnen,
+- die Felder, die eine Seite anbietet: ein Tank oder ein Akku, Stecker, der AdBlue-Stand nur bei einem Diesel, das Laden nur bei einem Auto mit Stecker.
+
+Ließe sich die Energie später ändern, würden alte Einträge in der falschen Einheit gezählt, und viele Auswahlfelder ließen sich nicht mehr sauber anbieten. Darum wird sie einmal festgelegt, ganz am Anfang.
+
+**Ein Auto von früher.** Ein Auto, das mit einer älteren Version angelegt wurde und noch den Standard *Benzin* ohne zweite Energie hat, wurde vielleicht nie bewusst gewählt. Für so ein Auto fragen die Fahrzeugdaten jetzt nach der Energie: Es zeigt einen Hinweis, die Wahl ist Pflicht, und nach dem Speichern ist sie festgelegt. Bis dahin wird alles wie bisher angezeigt und nichts wird ausgeblendet. Ein Auto, das schon eine andere Energie oder eine zweite hat, behält sie, wie sie ist – sie zählt als gewählt.
+
+**Falsch gewählt?** Lege das Auto noch einmal mit der richtigen Energie an. Die Tankungen kannst du mit dem CSV-Export und -Import der Seite *Tanken* mitnehmen.
 
 ### Additiv-Plan
 

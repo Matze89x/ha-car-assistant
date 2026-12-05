@@ -311,6 +311,13 @@ def _insert(conn: sqlite3.Connection, table: str, values: dict) -> int:
     return conn.execute(f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})", list(values.values())).lastrowid
 
 
+def _energy_decided(values: dict) -> None:
+    """A backup from before the energy was locked has no ``energy_locked``: the car counts as decided unless it only has the old default (petrol, no second energy -
+    the form used to preselect it), which the person has to confirm once, like a car of before in the database (migrations_83.sql)."""
+    if "energy_locked" not in values:
+        values["energy_locked"] = 0 if (values.get("fuel_type") or "petrol") == "petrol" and not values.get("fuel2_type") else 1
+
+
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
     return {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
 
@@ -407,6 +414,7 @@ def restore(conn: sqlite3.Connection, raw: zipsource.Source, passphrase: str = "
         values = _clean(data["vehicle"], vcols)
         for forbidden in ("slug", "media_id", "photo_id", "uid"):
             values.pop(forbidden, None)
+        _energy_decided(values)
         name = str(values.get("name") or "").strip()[:80]
         if not name:
             raise VehicleBackupError("err.vb_invalid")
@@ -493,6 +501,7 @@ def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphras
         values = _clean(data["vehicle"], _columns(conn, "vehicles"))
         for forbidden in ("slug", "media_id", "photo_id", "uid", "created_at"):
             values.pop(forbidden, None)
+        _energy_decided(values)
         if values.get("name"):
             conn.execute("UPDATE vehicles SET " + ", ".join(f"{k} = ?" for k in values) + " WHERE id = ?", [*values.values(), vid])
         _wipe(conn, vid, files=wipes_files)

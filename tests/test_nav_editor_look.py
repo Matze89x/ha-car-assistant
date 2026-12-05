@@ -30,7 +30,7 @@ def test_an_integration_card_has_the_switch_and_no_dead_open_button(client):
             }
         ],
     }
-    client.post("/vehicles", data={"name": "Switch Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Switch Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
         slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()["slug"]

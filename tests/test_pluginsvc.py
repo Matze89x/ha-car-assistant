@@ -69,7 +69,7 @@ def make_zip(files: dict[str, str]) -> tuple[bytes, str]:
 
 
 def _install(client, files=None, manifest=MANIFEST):
-    client.post("/vehicles", data={"name": "Svc Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Svc Car", "fuel_type": "petrol"})
     raw, sha = make_zip(files or {"service/main.py": ECHO})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
@@ -129,7 +129,7 @@ def test_the_service_description_is_checked():
 
 
 def test_an_uploaded_package_with_a_service_is_refused(client):
-    r = client.post("/vehicles", data={"name": "Up Car", "fuel_type": "petrol"})
+    r = client.post("/vehicles", data={"fuel2_type": "", "name": "Up Car", "fuel_type": "petrol"})
     assert r.status_code in (200, 303)
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
@@ -323,7 +323,7 @@ def test_install_from_a_source_checks_the_checksum_and_needs_the_approval_page(c
         "plugins/echo-svc/package.zip": raw,
     }
     _serve(monkeypatch, files)
-    client.post("/vehicles", data={"name": "Http Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Http Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
         sid = conn.execute("SELECT id FROM sources WHERE is_default = 1").fetchone()[0]
@@ -374,7 +374,7 @@ def test_one_click_reads_trusts_and_installs_a_package_with_a_service(client, mo
     )
     started = []
     monkeypatch.setattr(pluginsvc, "install_async", lambda pk: started.append(pk))
-    client.post("/vehicles", data={"name": "One Click", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "One Click", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
         sid = conn.execute("SELECT id FROM sources WHERE is_default = 1").fetchone()[0]
@@ -398,7 +398,7 @@ def test_a_package_without_code_keeps_its_plain_install_button(client, monkeypat
         monkeypatch,
         {"integrations/index.json": json.dumps(index).encode(), "integrations/plain-one/plugin.json": json.dumps(plain).encode()},
     )
-    client.post("/vehicles", data={"name": "Plain Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Plain Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
         sid = conn.execute("SELECT id FROM sources WHERE is_default = 1").fetchone()[0]
@@ -430,7 +430,7 @@ def test_the_install_page_says_what_a_plugin_sends_offers_and_brings_before_it_i
     }
     index = {"packages": [{"id": "tell-me", "name": "Tell me", "version": "1"}]}
     _serve(monkeypatch, {"plugins/index.json": json.dumps(index).encode(), "plugins/tell-me/plugin.json": json.dumps(plugin).encode()})
-    client.post("/vehicles", data={"name": "Tell Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Tell Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
         sid = conn.execute("SELECT id FROM sources WHERE is_default = 1").fetchone()[0]

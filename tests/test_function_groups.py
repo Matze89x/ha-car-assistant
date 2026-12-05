@@ -115,7 +115,7 @@ def test_the_bar_and_more_see_one_entry_for_the_workshop(client):
 
 
 def test_the_first_start_shows_the_workshop_as_ONE_row_with_one_switch_and_none_for_the_counters(client):
-    client.post("/vehicles", data={"name": "First", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "First", "fuel_type": "petrol"})
     page = client.get("/setup/functions").text
     assert page.count('name="group" value="service"') == 1 and "Workshop" in page  # ONE row, one switch, on to begin with ...
     assert 'name="group" value="service" checked' in page

@@ -2,7 +2,7 @@ from carassistant import connectors, db, energy
 
 
 def _make(client, name, fuel, **extra):
-    client.post("/vehicles", data={"name": name, "fuel_type": fuel, **extra})
+    client.post("/vehicles", data={"fuel2_type": "", "name": name, "fuel_type": fuel, **extra})
     with db.tx() as conn:
         return conn.execute("SELECT id FROM vehicles WHERE name = ?", (name,)).fetchone()["id"]
 
@@ -51,9 +51,11 @@ def test_the_range_bar_turns_yellow_then_red(client):
 
 
 def test_level_inputs_are_validated(client):
-    r = client.post("/vehicles", data={"name": "Bad", "fuel_type": "petrol", "warn_pct": "abc"})
+    r = client.post("/vehicles", data={"fuel2_type": "", "name": "Bad", "fuel_type": "petrol", "warn_pct": "abc"})
     assert r.status_code == 400
-    assert client.post("/vehicles", data={"name": "Bad2", "fuel_type": "petrol", "energy_mode": "steam"}).status_code == 400
+    assert (
+        client.post("/vehicles", data={"fuel2_type": "", "name": "Bad2", "fuel_type": "petrol", "energy_mode": "steam"}).status_code == 400
+    )
 
 
 def test_charging_view_uses_the_plug_icon(client):
@@ -78,8 +80,8 @@ def test_logo_is_an_inline_icon_and_leads_home_or_to_the_list(client):
 
 
 def test_fuel_page_holds_the_station_search_and_the_history(client):
-    client.post("/vehicles", data={"name": "Diesel One", "fuel_type": "diesel"})
-    client.post("/vehicles", data={"name": "Volt One", "fuel_type": "electric"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Diesel One", "fuel_type": "diesel"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Volt One", "fuel_type": "electric"})
     page = client.get("/v/diesel-one/e/fuel").text
     assert 'id="stations"' in page and page.index('id="stations"') < page.index('id="fuel"')  # the stations come first, the history below
     assert 'id="fuel-add"' in page and "static/stations.js" in page

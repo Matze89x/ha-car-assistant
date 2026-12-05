@@ -11,10 +11,16 @@ from carassistant import status as vehicle_status
 
 
 def _second(client, fuel_type, second):
-    r = client.post("/vehicles", data={"name": f"Car {fuel_type} {second}", "fuel_type": fuel_type, "fuel2_type": second})
-    assert r.status_code == 303, r.text
+    """The second energy the car ended up with - or None when the form REFUSED the pair (then there is no car at all)."""
+    name = f"Car {fuel_type} {second}"
+    r = client.post("/vehicles", data={"name": name, "fuel_type": fuel_type, "fuel2_type": second})
     with db.tx() as conn:
-        return conn.execute("SELECT fuel2_type FROM vehicles WHERE id = (SELECT MAX(id) FROM vehicles)").fetchone()[0]
+        row = conn.execute("SELECT fuel2_type FROM vehicles WHERE name = ?", (name,)).fetchone()
+    if r.status_code == 400:
+        assert row is None, "a refused pair must not leave a car behind"
+        return None
+    assert r.status_code == 303, r.text
+    return row[0]
 
 
 NOT_ALLOWED = [  # nothing else is kept: a car cannot have the same energy twice, a hybrid is not a second energy
@@ -27,8 +33,8 @@ NOT_ALLOWED = [  # nothing else is kept: a car cannot have the same energy twice
     ("first", "second", "kept"),
     [(f, s, True) for f, seconds in entities.SECOND_OF.items() for s in seconds] + [(f, s, False) for f, s in NOT_ALLOWED],
 )
-def test_the_form_keeps_only_a_second_energy_that_the_first_one_allows(client, first, second, kept):
-    assert (_second(client, first, second) == second) is kept
+def test_the_form_takes_only_a_second_energy_that_the_first_one_allows(client, first, second, kept):
+    assert (_second(client, first, second) == second) is kept  # a pair that does not exist is refused (400), not silently thinned out
 
 
 def test_the_table_of_the_combinations_says_what_exists():
@@ -110,7 +116,7 @@ def test_hybrid_is_no_longer_offered_as_a_first_energy_except_to_a_car_that_has_
     assert (
         'name="fuel_type" value="electric"' in new and 'name="fuel_type" value="hybrid"' not in new
     )  # a hybrid is petrol or diesel (plus electricity if it has a plug)
-    r = client.post("/vehicles", data={"name": "Old hybrid", "fuel_type": "hybrid"})  # an older car: still valid ...
+    r = client.post("/vehicles", data={"fuel2_type": "", "name": "Old hybrid", "fuel_type": "hybrid"})  # an older car: still valid ...
     assert r.status_code == 303
     with db.tx() as conn:
         vid = conn.execute("SELECT MAX(id) FROM vehicles").fetchone()[0]

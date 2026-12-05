@@ -6,7 +6,7 @@ def test_light_themes_exist_and_declare_their_scheme(client):
     assert not {"ocean", "sunset", "frost", "light", "auto"} & set(themes.available())  # the base files are not offered on their own
     assert themes.meta("light")[0] == "light" and themes.meta("light")[1] == "#eef0f4"
     assert themes.meta("custom-dark")[0] == "dark" and themes.meta("default") == ("dark", "#0d1016")
-    client.post("/vehicles", data={"name": "A", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "A", "fuel_type": "petrol"})
     client.post("/settings/theme", data={"theme": "custom-light"})
     page = client.get("/settings/design").text
     assert 'data-theme="light"' in page and 'content="light"' in page and "#eef0f4" in page
@@ -30,7 +30,7 @@ def test_auto_theme_follows_the_device(client):
 
     assert themes.meta("auto")[0] == "auto"
     assert (Path(carassistant.__file__).parent / "static" / "themes" / "auto.css").read_text().startswith("/* scheme: auto */")
-    client.post("/vehicles", data={"name": "A", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "A", "fuel_type": "petrol"})
     client.post("/settings/theme", data={"theme": "custom-auto"})
     page = client.get("/settings/design").text
     assert 'data-theme="auto"' in page and 'content="light dark"' in page and "prefers-color-scheme: light" in page

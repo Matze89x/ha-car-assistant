@@ -133,6 +133,34 @@ CLOSURE_NAMES = {
 }
 
 
+# What the energy of a car has to offer for a slot to make sense (energy.has): ``tank`` (fuel or gas in a tank), ``electric`` (a battery that is charged), ``diesel`` (AdBlue).
+# A slot that is not named here is for every car - the odometer, the range, the 12 V battery, the doors, the tyres, the position ...
+NEEDS: dict[str, str] = {
+    "fuel_level_pct": "tank",
+    "fuel_amount": "tank",
+    "consumption_l_100km": "tank",
+    "adblue_level_pct": "diesel",
+    "adblue_range_km": "diesel",
+    "consumption_kwh_100km": "electric",
+    "electric_range_km": "electric",
+    "battery_pct": "electric",
+    "charge_power_kw": "electric",
+    "charge_limit_pct": "electric",
+    "charge_minutes_left": "electric",
+    "charging": "electric",
+    "plugged": "electric",
+    "oil_change_due_days": "tank",
+    "oil_change_due_km": "tank",
+    "oil_level_pct": "tank",
+    "oil_warning": "tank",
+}
+
+
+def needs(slot: Slot) -> str | None:
+    """What a car must have for this slot to make sense - see ``NEEDS``; everything about the wallbox needs a car that is charged. None: every car."""
+    return "electric" if slot.group == "wallbox" else NEEDS.get(slot.key)
+
+
 def groups(keys=None) -> list[dict]:
     """The groups in order, each with its slots - only the groups named in ``keys`` when given (a package may offer a part of the catalogue)."""
     out = []

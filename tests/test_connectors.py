@@ -12,7 +12,7 @@ def api(env):
 
 
 def setup(api):
-    r = api.post("/vehicles", data={"name": "Car", "odometer": "50000"})
+    r = api.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "Car", "odometer": "50000"})
     assert r.status_code == 303
     r = api.post("/integrations/api/tokens", data={"name": "my-plugin", "vehicle_id": "1"})
     assert r.status_code == 200
@@ -65,8 +65,8 @@ def test_validation(api):
 
 
 def test_vehicle_scope_and_revoke(api):
-    api.post("/vehicles", data={"name": "A"})
-    api.post("/vehicles", data={"name": "B"})
+    api.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "A"})
+    api.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "B"})
     import re
 
     r = api.post("/integrations/api/tokens", data={"name": "only-b", "vehicle_id": "2"})

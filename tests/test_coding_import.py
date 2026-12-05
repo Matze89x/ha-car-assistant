@@ -262,7 +262,7 @@ def test_a_file_that_is_no_log_is_refused():
 
 
 def _car(client):
-    client.post("/vehicles", data={"name": "Import Car", "fuel_type": "petrol"})
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Import Car", "fuel_type": "petrol"})
     with db.tx() as conn:
         row = conn.execute("SELECT id, slug FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()
     return row["id"], row["slug"]

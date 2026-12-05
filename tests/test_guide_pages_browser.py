@@ -93,7 +93,7 @@ def test_the_main_button_of_every_guide_step_sits_bottom_right_and_nothing_runs_
         assert b.run(
             "!!document.querySelector('.steps') && !document.querySelector('details.fgroup')"
         )  # the guide's page: step dots, the basics only
-        post(base, "/vehicles", name="Guide Car", fuel_type="petrol")  # the first car, as the page of the first car sends it
+        post(base, "/vehicles", name="Guide Car", fuel_type="petrol", fuel2_type="")  # the first car, as the page of the first car sends it
         for page in AFTER_THE_CAR:
             measure(b, base, page)
     assert len(set(seen)) >= 4, (
@@ -135,7 +135,9 @@ def test_the_access_step_is_two_rows_like_the_function_list_with_a_radio_at_the_
     with running_app(None, guide="empty") as (base, _slug, _pk), Browser() as b:
         urllib.request.urlopen(urllib.request.Request(f"{base}/setup/language", data=urllib.parse.urlencode({"language": lang}).encode()))
         urllib.request.urlopen(
-            urllib.request.Request(f"{base}/vehicles", data=urllib.parse.urlencode({"name": "Access Car", "fuel_type": "petrol"}).encode())
+            urllib.request.Request(
+                f"{base}/vehicles", data=urllib.parse.urlencode({"name": "Access Car", "fuel_type": "petrol", "fuel2_type": ""}).encode()
+            )
         )
         b.open(f"{base}/setup/access", width, 900, 1, settle=0.8)
         b.run(pagecheck.FONTS_READY)
@@ -190,7 +192,9 @@ def test_an_explanation_above_the_list_stands_on_the_grid_of_its_rows(width, lan
     with running_app(None, guide="empty") as (base, _slug, _pk), Browser() as b:
         urllib.request.urlopen(urllib.request.Request(f"{base}/setup/language", data=urllib.parse.urlencode({"language": lang}).encode()))
         urllib.request.urlopen(
-            urllib.request.Request(f"{base}/vehicles", data=urllib.parse.urlencode({"name": "Grid Car", "fuel_type": "petrol"}).encode())
+            urllib.request.Request(
+                f"{base}/vehicles", data=urllib.parse.urlencode({"name": "Grid Car", "fuel_type": "petrol", "fuel2_type": ""}).encode()
+            )
         )
         for page, wanted in (("/setup/functions", {"introduction", "extras"}), ("/setup/access", {"introduction"})):
             b.open(f"{base}{page}", width, 900, 1, settle=0.8)
