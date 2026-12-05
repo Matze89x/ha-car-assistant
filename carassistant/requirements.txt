@@ -1,3 +1,5 @@
+# Every package is EXACT (and constraints.txt names every package they bring along, too): the app is built on the device of whoever installs it, and a lower
+# limit (>=) or no limit means the newest version of that day - not the one the app was tested with. A new version is tried first, then written here AND in constraints.txt.
 fastapi==0.165.0
 # FastAPI needs opentelemetry-api but names only a lower limit (>=1.44.0). 1.46.0 (2026-12-04) changed get_logger(), and every request of FastAPI 0.165.0 then
 # ended in a TypeError: exact, until FastAPI is moved on purpose (and tried). tests/test_requirements_pins.py checks it.
@@ -10,8 +12,8 @@ requests==2.34.2
 fpdf2==2.9.0
 pillow==13.0.0
 webauthn==3.0.1
-cryptography>=50.0.2
+cryptography==51.0.1
 pywebpush==2.5.0
-pypdf>=7.1.1
-defusedxml>=0.7.1
+pypdf==7.2.0
+defusedxml==0.7.1
 websocket-client==1.9.2

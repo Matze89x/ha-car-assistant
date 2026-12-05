@@ -114,7 +114,9 @@ def test_the_two_apps_use_no_topic_in_common(conn, vehicle, monkeypatch):
 
 
 def test_the_developer_dockerfile_marks_the_developer_addon():
-    dockerfile = (Path(__file__).resolve().parents[1] / "carassistant-dev" / "Dockerfile").read_text(encoding="utf-8")
+    import release
+
+    dockerfile = (Path(__file__).resolve().parents[1] / release.DEV_DIR / "Dockerfile").read_text(encoding="utf-8")
     assert "ENV CARASSISTANT_INSTANCE=dev" in dockerfile
     released = (Path(__file__).resolve().parents[1] / "carassistant" / "Dockerfile").read_text(encoding="utf-8")
     assert "CARASSISTANT_INSTANCE" not in released  # the released app keeps its names

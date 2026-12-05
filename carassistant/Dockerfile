@@ -1,15 +1,22 @@
-# syntax=docker/dockerfile:1
+# The app is built on the device of the person who installs it, from several internet sources (the base image, Alpine packages, PyPI): each step that needs
+# the internet is therefore tried again a few times - one lost connection must not end in "Unknown error, see supervisor logs".
+# There is no "syntax" line at the top on purpose: it makes every build fetch a Dockerfile front end from Docker Hub first - one more place that can fail
+# on the device (a rate limit, a hiccup), and nothing in this file needs it.
 ARG BUILD_FROM=ghcr.io/home-assistant/base:3.23
 FROM ${BUILD_FROM}
 
 ARG BUILD_VERSION
 ARG BUILD_ARCH
 
-RUN apk add --no-cache python3 py3-pip tzdata tesseract-ocr tesseract-ocr-data-deu tesseract-ocr-data-eng \
+# retry (defined in each step that needs it): runs a command up to 5 times, with a growing pause in between
+RUN retry() { n=0; until "$@"; do n=$((n + 1)); [ "$n" -ge 5 ] && return 1; echo "attempt $n failed, again in $((n * 5)) s: $*"; sleep $((n * 5)); done; } \
+ && retry apk add --no-cache python3 py3-pip tzdata curl tesseract-ocr tesseract-ocr-data-deu tesseract-ocr-data-eng \
  && python3 -m venv /opt/venv
 
-COPY requirements.txt /tmp/requirements.txt
-RUN /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.txt
+# constraints.txt: the exact version of EVERY package (the ones asked for and the ones they bring along): a new installation gets what the tests ran with
+COPY requirements.txt constraints.txt /tmp/
+RUN retry() { n=0; until "$@"; do n=$((n + 1)); [ "$n" -ge 5 ] && return 1; echo "attempt $n failed, again in $((n * 5)) s: $*"; sleep $((n * 5)); done; } \
+ && retry /opt/venv/bin/pip install --no-cache-dir --retries 8 --timeout 60 -c /tmp/constraints.txt -r /tmp/requirements.txt && rm /tmp/requirements.txt /tmp/constraints.txt
 
 COPY app /app
 COPY run.sh /run.sh

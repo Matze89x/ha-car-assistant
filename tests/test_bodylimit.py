@@ -66,7 +66,9 @@ def test_the_ceiling_for_files_is_above_every_limit_a_page_sets():
 def test_the_addon_asks_the_supervisor_to_stream_what_is_posted_through_home_assistant():
     """Without ``ingress_stream`` the Supervisor reads a POST body into memory first and refuses more than 16 MiB: the restore of a large backup, a manual of 40 MB
     or a video could not come in. Both add-ons (the release and the Developer one) say it."""
-    for folder in ("carassistant", "carassistant-dev"):
+    import release
+
+    for folder in ("carassistant", release.DEV_DIR):
         config = yaml.safe_load((ROOT / folder / "config.yaml").read_text(encoding="utf-8"))
         assert config["ingress"] is True
         assert config.get("ingress_stream") is True, folder

@@ -29,6 +29,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# The folder of the Developer add-on. A name that starts with a dot HIDES it from the add-on store: the Supervisor skips every path with a part that starts with "." when it
+# looks for add-ons. "Paused" (2026-12-05) = this name; to switch it on again: the name without the dot (git mv), here, and tools/publish_dev.sh does the rest.
+DEV_DIR = ".carassistant-dev"
 RELEASE = ROOT / "release.json"
 START, END = "<!-- release:start -->", "<!-- release:end -->"
 PAGES = {  # file -> how the block looks there ("rich" = badge + text, "plain" = text only: the add-on page cannot show images)
@@ -98,7 +101,7 @@ def expected(data: dict) -> dict[Path, str]:
     out[p] = text
 
     dev = data.get("dev")
-    p = ROOT / "carassistant-dev" / "config.yaml"
+    p = ROOT / DEV_DIR / "config.yaml"
     if dev and p.exists():  # the Developer add-on: next version + the number of development steps
         out[p] = re.sub(r'(?m)^version: ".*"$', f'version: "{dev_version(data)}"', p.read_text(encoding="utf-8"), count=1)
 
@@ -141,14 +144,14 @@ def problems(data: dict) -> list[str]:
     # the mark into the released app would rename every entity of every user in Home Assistant; a Developer add-on without it takes the entities of the released
     # app away again. Nothing has to be switched back at a release - the code is the same, the mark sits in the Dockerfile of the Developer add-on only.
     mark = "CARASSISTANT_INSTANCE"
-    if f"ENV {mark}=dev" not in (ROOT / "carassistant-dev" / "Dockerfile").read_text(encoding="utf-8"):
-        bad.append(f"carassistant-dev/Dockerfile: the Developer add-on must say ENV {mark}=dev (its own names on the MQTT broker)")
-    for name in ("carassistant/Dockerfile", "carassistant/run.sh", "carassistant/config.yaml", "carassistant-dev/config.yaml"):
+    if f"ENV {mark}=dev" not in (ROOT / DEV_DIR / "Dockerfile").read_text(encoding="utf-8"):
+        bad.append(f"{DEV_DIR}/Dockerfile: the Developer add-on must say ENV {mark}=dev (its own names on the MQTT broker)")
+    for name in ("carassistant/Dockerfile", "carassistant/run.sh", "carassistant/config.yaml", f"{DEV_DIR}/config.yaml"):
         if mark in (ROOT / name).read_text(encoding="utf-8"):
             bad.append(f"{name}: must NOT carry {mark} (only the Dockerfile of the Developer add-on does: the released app keeps its MQTT names)")
     # Every page shows the number the installation REALLY has: the Developer add-on counts further (0.7.1.7) than the release its source is made for (0.7.0), and only
     # Home Assistant knows it - so BOTH Dockerfiles hand the version of the add-on (BUILD_VERSION) to the app (config.app_version).
-    for name in ("carassistant/Dockerfile", "carassistant-dev/Dockerfile"):
+    for name in ("carassistant/Dockerfile", f"{DEV_DIR}/Dockerfile"):
         if "ENV CARASSISTANT_BUILD_VERSION=${BUILD_VERSION}" not in (ROOT / name).read_text(encoding="utf-8"):
             bad.append(f"{name}: must say ENV CARASSISTANT_BUILD_VERSION=${{BUILD_VERSION}} (the pages show the number of the add-on, config.app_version)")
     return bad

@@ -33,7 +33,7 @@ du und deine Familie  -->  Car Assistant     die App: Seiten, Daten, Backups, Be
 
 ## Was du brauchst
 
-- Eine Kopie dieses Repositorys, Python 3.12 und die Voraussetzungen der App: `pip install -r carassistant/requirements.txt`.
+- Eine Kopie dieses Repositorys, Python 3.12 und die Voraussetzungen der App: `pip install -c carassistant/constraints.txt -r carassistant/requirements.txt`.
 - Sonst nichts. Du brauchst kein Home Assistant, um ein Paket auszuprobieren: Das Werkzeug unten startet einen echten Car Assistant mit vorläufigen Daten und löscht sie, wenn du es beendest.
 
 Alle Befehle laufen im Ordner des Repositorys. `my-source` ist ein beliebiger Ordner: Er wird deine Quelle.

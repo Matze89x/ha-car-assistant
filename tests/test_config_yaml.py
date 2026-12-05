@@ -31,7 +31,9 @@ def test_version_scheme():
 def test_the_stage_for_home_assistant_is_stable_for_the_release_and_experimental_for_the_developer_add_on():
     """``stage`` is the flag of Home Assistant itself (stable | experimental | deprecated) - not our Alpha / Beta label, which stays in the version and the description:
     the released add-on says ``stable`` even as a Beta, the Developer add-on says ``experimental`` (the experimental notice of Home Assistant)."""
-    dev = yaml.safe_load((Path(__file__).resolve().parents[1] / "carassistant-dev" / "config.yaml").read_text())
+    import release
+
+    dev = yaml.safe_load((Path(__file__).resolve().parents[1] / release.DEV_DIR / "config.yaml").read_text())
     assert CONFIG["stage"] == "stable"
     assert dev["stage"] == "experimental"
     assert CONFIG["description"].startswith("Beta")  # (the Beta of ours is not what Home Assistant's flag says)
@@ -65,8 +67,10 @@ def test_mqtt_sensors_are_on_until_switched_off_in_the_app(env, monkeypatch):
 
 def test_developer_addon_matches_the_main_addon():
     """The Developer add-on (carassistant-dev) is the same app: same options, own slug, version = next release + counter."""
+    import release
+
     root = Path(__file__).resolve().parents[1]
-    dev = yaml.safe_load((root / "carassistant-dev" / "config.yaml").read_text())
+    dev = yaml.safe_load((root / release.DEV_DIR / "config.yaml").read_text())
     assert dev["slug"] != CONFIG["slug"] and dev["name"] != CONFIG["name"]
     for key in ("options", "schema", "ingress_port", "arch", "services", "map", "watchdog"):
         assert dev[key] == CONFIG[key], key
@@ -74,4 +78,4 @@ def test_developer_addon_matches_the_main_addon():
     assert len(parts) == 4 and all(p.isdigit() for p in parts)
     now = tuple(int(x) for x in CONFIG["version"].split("."))
     assert tuple(int(x) for x in parts[:3]) > now, "the Developer version must be ahead of the released one"
-    assert (root / "carassistant-dev" / "Dockerfile").exists()
+    assert (root / release.DEV_DIR / "Dockerfile").exists()

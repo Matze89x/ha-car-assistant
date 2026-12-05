@@ -77,7 +77,7 @@ def test_both_dockerfiles_hand_the_version_of_the_add_on_to_the_app():
     import release
 
     line = "ENV CARASSISTANT_BUILD_VERSION=${BUILD_VERSION}"
-    for name in ("carassistant/Dockerfile", "carassistant-dev/Dockerfile"):
+    for name in ("carassistant/Dockerfile", f"{release.DEV_DIR}/Dockerfile"):
         text = (ROOT / name).read_text(encoding="utf-8")
         assert line in text and text.index("ARG BUILD_VERSION") < text.index(line), name  # (the argument is known before it is used)
     assert release.problems(json.loads((ROOT / "release.json").read_text(encoding="utf-8"))) == []

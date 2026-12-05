@@ -27,7 +27,7 @@ RUN retry() { n=0; until "$@"; do n=$((n + 1)); [ "$n" -ge 5 ] && return 1; echo
  && retry apk add --no-cache --virtual .source-deps git \
  && retry sh -c 'rm -rf /tmp/src && git clone --quiet --depth 1 --filter=blob:none --sparse --branch "$SOURCE_BRANCH" https://github.com/Matze89x/ha-car-assistant.git /tmp/src' \
  && retry git -C /tmp/src sparse-checkout set carassistant \
- && retry /opt/venv/bin/pip install --no-cache-dir --retries 8 --timeout 60 -r /tmp/src/carassistant/requirements.txt \
+ && retry /opt/venv/bin/pip install --no-cache-dir --retries 8 --timeout 60 $(test -f /tmp/src/carassistant/constraints.txt && echo "-c /tmp/src/carassistant/constraints.txt") -r /tmp/src/carassistant/requirements.txt \
  && cp -r /tmp/src/carassistant/app /app \
  && cp /tmp/src/carassistant/run.sh /run.sh \
  && chmod a+x /run.sh \

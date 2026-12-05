@@ -129,7 +129,7 @@ Everything exists in English and in German. Read it as a **[website](https://mat
 
 ## Development
 ```
-pip install -r carassistant/requirements.txt pytest ruff httpx pyyaml
+pip install -c carassistant/constraints.txt -r carassistant/requirements.txt pytest ruff httpx pyyaml
 CARASSISTANT_DEV=1 pytest
 ruff check . && ruff format --check .
 ```

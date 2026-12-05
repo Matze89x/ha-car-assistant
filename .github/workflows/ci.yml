@@ -31,8 +31,9 @@ jobs:
           cache: pip
           cache-dependency-path: |
             carassistant/requirements.txt
+            carassistant/constraints.txt
             docs-site/requirements.txt
-      - run: pip install -r carassistant/requirements.txt -r docs-site/requirements.txt pytest pytest-xdist ruff httpx pyyaml  # (Zensical: the strict build of the documentation)
+      - run: pip install -c carassistant/constraints.txt -r carassistant/requirements.txt -r docs-site/requirements.txt pytest pytest-xdist ruff httpx pyyaml  # (Zensical: the strict build of the documentation)
       - run: pytest -q -n auto $(python tools/ci_shards.py ${{ matrix.shard }})
   # ONE check that stands for all of them: the name "test" stays what it always was (a rule of the repository may ask for it)
   test:
