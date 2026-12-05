@@ -403,6 +403,8 @@ The **Workshop** keeps what is coming for your car and everything that was done 
 
 The notes of an entry are written out under its facts.
 
+How to use the Workshop day by day, so that no service is missing from the record: [Workshop in daily use](#workshop-in-daily-use).
+
 ### Appointments
 
 **Appointments** are the dates that are coming: the next inspection, a service, the insurance, the tax or anything else.
@@ -642,6 +644,96 @@ A **log** is the diary of a plugin: what it did and which calls it made.
 - The *Logs* button on its tile shows the log.
 - For more detail, switch the detail setting on (tab *General* of its settings). It goes off by itself after 1, 3 or 7 days.
 - When you remove the plugin, its log goes too.
+
+## Workshop in daily use
+
+The Workshop only helps you when it is **complete**. This chapter shows what goes where, what to do after each kind of job and a short routine that lets no service slip through. What each tab shows is described under [Workshop](#workshop).
+
+### The idea in one minute
+
+There are four tabs and one rule: **every fact lives in one place.**
+
+- **Maintenance** answers *What is due?* It is your plan: the jobs that come back again and again. It looks ahead.
+- **Service book** answers *What was done?* One line for every visit or job: date, odometer, work, workshop and cost. It looks back, and it is your proof.
+- **Parts** answers *What did I buy, and is it installed?*
+- **Modifications** answers *What did I change on the car?* A tow bar, a dash camera - things that are neither wear nor maintenance.
+
+The tabs work together. A job in the plan counts as *done* when the **service book says so** (an entry names one of the job's keywords) or when you press *Done* on its card - and *Done* writes its line into the service book. So **the service book is the record; the plan is the view of it.**
+
+![Maintenance: the plan of the car, the jobs in the order of the ring](screenshots/en/tasks.png)
+
+### Set up the plan once
+
+1. Take the **owner's manual or the service booklet** of your car and pick the jobs that come back: oil and filter, brake fluid, air filter, cabin filter, spark plugs, coolant, gearbox oil, the belt, the battery, wiper blades, tyres ... Only what applies to *your* car. ([Where do I find the intervals for my car?](#where-do-i-find-the-intervals-for-my-car) says where to look.)
+2. Open *Maintenance*, press the plus button and fill in one job after the other:
+    - **Title** - what you call it, for example *Brake fluid*.
+    - **Interval** in kilometres, **Interval (months)**, or both. With both, the job is due when the **first** of the two is reached - like *every 15,000 km or 12 months, whichever comes first*. If the manual names only one, enter only one.
+    - **Last done (date)** and **Last done** (the odometer of that day). The counter starts from them: without the date a job in months cannot count, without the odometer a job in kilometres cannot. A job with no last time at all is never due.
+    - **Keywords in service book** - the words by which the app knows *the work for this job is in the service book*. The more exact, the better: *brake fluid* finds work on the brake fluid, whereas *brake* would find the brake pads, too. Separate several with commas. Capital letters do not matter. **A job without keywords never reads the service book** - it can only be set with *Done* or by editing it.
+    - Leave **Activate reminders** on for what you want to hear about ([Notifications](#notifications)).
+3. Put **the past** into the *Service book*: the visits you still know, each with its real date and odometer. The jobs find them by their keywords, so the plan starts from the truth and not from a guess.
+
+### What to do in each case
+
+**You did the job yourself** (wiper blades, a bulb, washer fluid, tyre pressure):
+
+1. In the Workshop, open *Maintenance*, find the job and press *Done*.
+2. Look at the odometer in the little form (it offers the current one of the car) and press *Done* again.
+
+The job starts again from today, and the *Service book* gets its line at the same moment. Add what the line lacks later with *Edit*: the cost, a note such as the make of the oil. *Done* always means **today**: for work you did some days ago, add a line with its real date to the service book instead (as in the next case).
+
+**A workshop did the job** (service, inspection, repair):
+
+1. **The same day**, while the invoice is still in your hand, open the *Service book* and press the plus button. (Do you use [Invoices](#invoices)? Upload the invoice there: it fills in this form for you to check, keeps the invoice as a document, and the entry points back at it.)
+2. Fill in **Date**, **Odometer**, **Work done**, **Workshop**, **Cost** (the total of the invoice) and, in the **Notes**, the details: makes, part numbers, what the workshop found or advised.
+3. Write the **work in words your jobs know**: *Oil & filter service, cabin filter, brake fluid*. Every job whose keyword stands in the title or in the notes counts as done on that date and at that odometer. A visit is **one entry**, however many jobs it held.
+4. Look at *Maintenance*: the jobs of the visit have started again. If one has not, its keyword is not in the line - put the word into the notes of the line, or the keyword into the job.
+
+![Service book: one line for every visit, with date, odometer, workshop and cost](screenshots/en/service.png)
+
+**You bought parts:**
+
+1. Open *Parts* and press the plus button: **Purchased**, **Part**, **Part number**, **Shop / supplier**, **Quantity**, **Cost**.
+2. When the part sits in the car, switch **Installed** on and enter **Installed at** (the odometer). Years later you know which part has been in since when, and what to order again.
+3. **Count every euro once.** The costs of the *Service book*, *Parts* and *Modifications* are all added up in [Costs](#costs). So: parts that you bought and fitted yourself get their price in *Parts*, and the job is booked with *Done* (its line has no cost). When a part is on the invoice of a workshop, the **whole total goes into the service book entry**; you may still list the part under *Parts* (for the part number) - but without a price.
+
+![Parts: what was bought, with price, quantity and where it sits](screenshots/en/parts.png)
+
+**You changed the car** (a tow bar, a dash camera, other wheels):
+
+Open *Modifications* and press the plus button: **Date**, **Odometer**, **Work done**, **Cost** and, in the **Notes**, what it is, where you bought it and who fitted it. A modification is not maintenance, so it does not belong in the service book.
+
+![Modifications: what was changed on the car, grouped by year](screenshots/en/mods.png)
+
+**A fixed date is coming** (the legal inspection, a booked workshop visit): that is an [appointment](#appointments), not a maintenance job. Keep it there. The Workshop is for what comes back and for what was done.
+
+### Rules that keep it complete
+
+1. **Enter it the same day.** The odometer, the details and the invoice are still at hand. Tomorrow they are not.
+2. **Always with the odometer.** A line without it cannot move a job in kilometres, and the history has a hole. The odometer of an entry also counts as a reading of the car, so type the number with care.
+3. **No work without an entry** - the small things, too: tyre pressure, washer fluid, a bulb. They take twenty seconds, and they make the book a proof.
+4. **One visit, one entry.** Do not split a visit into several lines and do not enter the same work twice: when the service book already has an entry of today for the same job, *Done* writes no second line.
+5. **Write the work with the words of the keywords** (see above).
+6. **Keep the invoice** - on paper, or as a document with [Invoices](#invoices) - so that every line has its proof.
+7. **Correct, do not delete.** Edit a wrong line. If you delete a line that *Done* wrote, the job keeps the date *Done* gave it: correct the job itself (*Edit* on its card, *Last done*).
+
+### Keep an eye on it
+
+- **At every fill-up, or once a month:** a look at the *Workshop* tile of the dashboard or at the *Maintenance* tab. The ring shows what is overdue and what is due soon (within 30 days or 1000 km). Plan the workshop for what is *soon*.
+- **Reminders on.** Under *Settings → User → Notifications* the app tells you *before* a job is due (1 day to 30 days, as you choose), on the day and a week late - see [When you are told](#when-you-are-told).
+- **Once a year**, for example at the inspection: lay the invoices and the booklet of the workshop next to the *Service book*. Is every visit in? The overview under [Costs](#costs) shows what service, parts and modifications cost in a period; the sums should match what you paid.
+- **Before you sell the car:** the *Service book* with its invoices is the proof of a complete history. A [backup of the car](#back-up-and-manage-a-car) keeps the book and its documents.
+
+### Where do I find the intervals for my car?
+
+The app has no ready-made jobs, because every car is different. Look here:
+
+- **In the service booklet or the owner's manual** of your car. They are the authoritative source - for your engine and your model year. Many manufacturers also put the manual on their website for free (often you need the vehicle identification number); search for the make, the model and *owner's manual*.
+- **On the display of the car.** Many newer cars work out the next service themselves (from the way you drive, the oil quality, the trips) and show it in the instrument cluster. Then the interval in your plan is a guideline: follow what the car says.
+- **At your workshop.** Ask for the service plan of your model, your engine and your year - the workshop has the tables of the manufacturer.
+- **On websites that list maintenance schedules by make and model.** Handy for a quick comparison, but they describe a typical car: engine, gearbox, market and model year change the numbers. Check them against the booklet. We know of no single free and complete list for all makes in all languages.
+
+The intervals in the plan are **guideline values**: the car and your workshop have the last word.
 
 ## Navigation
 
