@@ -836,7 +836,11 @@ Beim Direktzugriff wird jedes falsche Passwort gezählt - je Adresse und je Name
 *Einstellungen → Benutzer → Gesperrte Anmeldungen* listet, was gesperrt ist, mit den Minuten, die noch bleiben. *Freigeben* lässt eine Sperre los, *Alle freigeben* jede - der schnellste Weg hinaus, wenn du dich selbst ausgesperrt hast.
 
 ## Benachrichtigungen
-Benachrichtigungen sind **ein System pro Person** unter *Einstellungen → Benutzer* – unter *Auto* oder *System* wird dazu nichts eingestellt. Zwei Schritte: Sag der App zuerst, **wohin sie senden soll** (einmal je Gerät), und wähle dann, **was du hören willst** (je Auto).
+Benachrichtigungen sind **ein System pro Person** unter *Einstellungen → Benutzer → Benachrichtigungen für dich* – unter *Auto* oder *System* wird dazu nichts eingestellt. Du entscheidest zwei Dinge: **wohin** die App sie senden darf (einmal je Gerät) und **was** du hören willst (für jedes Auto einzeln). Alles ist freiwillig: Es wird nichts gesendet, bis ein Gerät eingerichtet und eine Meldung eingeschaltet ist.
+
+![Einstellungen → Benutzer: rechts die Karte Benachrichtigungen für dich – das Gerät, die Reiter je Auto, die Uhrzeit und die allgemeinen Meldungen](screenshots/de/settings-user.png)
+
+Eine Benachrichtigung trägt den **Namen des Autos** als Titel und eine Zeile für alles, was sie sagt. Ein Tipp öffnet die Seite, um die es geht – *Wartung*, *Termine*, *Reifen*, *Fahrten*, *Tanken* oder *Sicherheit* – oder die Übersicht des Autos, wenn es um mehrere Dinge geht. Was zu keinem Auto gehört, kommt mit dem Titel *Car Assistant*.
 
 ### Schritt 1: für dein Gerät einschalten
 
@@ -847,10 +851,25 @@ Benachrichtigungen sind **ein System pro Person** unter *Einstellungen → Benut
 
 Darunter **hat jedes Auto einen Reiter** (das Auto, mit dem du gerade arbeitest, ist zuerst offen; bei vielen Autos scrollen die Reiter zur Seite). Darunter schaltest du jede Art von Meldung dieses Autos mit runden Schaltern ein oder aus (*Ja* / *Nein*). Der letzte Reiter, *Weitere Autos*, ist das, womit ein später hinzugefügtes Auto startet; ein neues Auto bekommt von selbst seinen Reiter, ein entferntes verliert ihn. *Allgemein* ist ein eigenes Fenster für Meldungen, die nicht zu einem Auto gehören (zum Beispiel eine neue Version eines Plugins). Dieselbe Meldung erreicht eine Person nur einmal, und gleiche Meldungen ersetzen sich auf einem Gerät.
 
-Die Meldungen sind: *Wartung fällig*, *Termine*, *Erinnerungen von Integrationen*, *Tankplan*, *Meldungen des Autos*, *Türen oder Fenster offen*, *Tank wird knapp* (bei einem Elektroauto *Batterie wird knapp*), *Reifendruck zu niedrig*, *Eine Fahrt ist zu Ende* und *Ein Tanken oder Laden wurde erkannt*.
+Was jede Meldung sagt und was du dafür einstellen kannst, steht in der Tabelle [weiter unten](#was-jede-meldung-sagt). Unter dem Schalter einer Meldung mit Einstellung – der knappe Tank, der Tankplan – erscheint ihr Feld, solange der Schalter an ist; *Vor der Fälligkeit* erscheint unter den Schaltern der Termine und der Wartung.
+
+### Was jede Meldung sagt
+
+| Meldung | Wann du sie hörst | Was du einstellen kannst |
+| --- | --- | --- |
+| *Wartung fällig* | für jede Aufgabe des Plans in Stufen: vor der Fälligkeit, am Tag selbst, eine Woche überfällig ([Wann du Bescheid bekommst](#wann-du-bescheid-bekommst)); öffnet *Wartung* | *Vor der Fälligkeit* |
+| *Termine (Prüfung, Versicherung ...)* | dieselben Stufen für jedes Datum des Kalenders; öffnet *Termine* | *Vor der Fälligkeit* |
+| *Erinnerungen von Integrationen (zum Beispiel Kraftstoff-Additiv)* | wenn eine Erinnerung einer Integration fällig ist, und alle drei Tage wieder, solange sie fällig bleibt | - |
+| *Tankplan* | die Frage *Wurde es eingefüllt?* nach einer Tankung und was die nächste Tankung braucht ([Tankplan](#tankplan)) | die Reichweite |
+| *Meldungen des Autos* | jede Meldung, die das Auto meldet, jede höchstens alle drei Tage wieder, solange sie bleibt; öffnet *Sicherheit* | - |
+| *Türen oder Fenster offen* | *2 Türen oder Fenster sind offen*, höchstens alle drei Tage wieder, solange etwas offen bleibt; öffnet *Sicherheit* | - |
+| *Tank wird knapp* / *Batterie wird knapp* | einmal, wenn der Wert auf deine Schwelle fällt ([Tank oder Batterie wird knapp](#tank-oder-batterie-wird-knapp)) | der Stand oder die Reichweite |
+| *Reifendruck zu niedrig (gegenüber dem empfohlenen Wert)* | *2 Reifen haben weniger als den empfohlenen Druck* und welche – wieder, wenn andere Reifen zu weich sind, sonst höchstens alle drei Tage; öffnet *Reifen* | - |
+| *Eine Fahrt ist zu Ende* | einmal für jede Fahrt, die die App selbst aufgezeichnet hat (eine eingetippte Fahrt wird nicht gemeldet); öffnet die Fahrt | - |
+| *Ein Tanken oder Laden wurde erkannt – Eintrag vervollständigen* | einmal für jedes Tanken oder Laden, das die App bemerkt hat, mit dem Anstieg von Tank oder Batterie; der Tipp öffnet seine Karte, auf der du den Beleg scannst oder die Zahlen ergänzt | - |
 
 ### Wann du Bescheid bekommst
-**Termine und Wartung** folgen dem Kalender, darum kommen sie **einmal am Tag zu einer Uhrzeit, die du wählst**: *Uhrzeit* unter den Meldungen (6:00 bis 22:00 Uhr, in der Zeitzone des Systems; vorgegeben ist 8:00 Uhr). Was gerade passiert, wird nicht zurückgehalten: Eine Fahrt, die endet, ein erkanntes Tanken oder Laden und ein knapper Tank oder Akku kommen sofort; alles andere, was die App von selbst bemerkt (Warnungen des Autos, offene Türen, Reifendruck), kommt zur nächsten vollen Stunde. Vor der gewählten Uhrzeit werden Termine und Wartung nicht gemeldet.
+**Termine und Wartung** folgen dem Kalender, darum kommen sie **einmal am Tag zu einer Uhrzeit, die du wählst**: *Uhrzeit* unter den Meldungen (6:00 bis 22:00 Uhr, in der Zeitzone des Systems; vorgegeben ist 8:00 Uhr). Was gerade passiert, wird nicht zurückgehalten: Eine Fahrt, die endet, ein erkanntes Tanken oder Laden und ein knapper Tank oder Akku kommen sofort; alles andere, was die App von selbst bemerkt (Warnungen des Autos, offene Türen, Reifendruck), kommt zur nächsten vollen Stunde. Vor der gewählten Uhrzeit werden Termine und Wartung nicht gemeldet. Eine Warnung, die bleibt – eine Meldung des Autos, eine offene Tür, ein zu weicher Reifen, die Erinnerung einer Integration –, wird **nicht öfter als alle drei Tage wiederholt**.
 
 Jeder Termin und jede Wartung wird **in Stufen gemeldet, jede Stufe einmal**:
 
@@ -875,6 +894,17 @@ Jede Person stellt die Schwelle für jedes Auto selbst ein.
 
 ### Tankplan
 *Tankplan* (erscheint bei einem Auto, dessen Integration einen Plan hat, den du selbst machst, wie der Additiv-Plan) meldet zwei Dinge: die Frage *Wurde es eingefüllt?* gleich nach einer Tankung, bei der etwas geplant war – und alle paar Tage wieder, bis du geantwortet hast – und **einmal je Tankung**, was die nächste Tankung braucht, wenn die Reichweite unter deinen Wert fällt (*Zur nächsten Tankung bereithalten*). Unter dem Schalter stellst du diese Reichweite in km ein; leer gilt die Reichweite, bei der der Plan selbst erscheint (die graue Zahl), *0* meldet, sobald ein Additiv als nächstes dran ist. Ein Plan, bei dem nichts zuzugeben ist, sagt nichts. Jede Person stellt die Reichweite für jedes Auto selbst ein.
+
+### Allgemeine Meldungen
+Das Fenster *Allgemein* enthält, was zu keinem Auto gehört. Im Moment hat es eine Meldung: *Für ein installiertes Plugin oder eine Integration gibt es eine neue Version* (*Beispiel-Plugin: neue Version 1.2.0 verfügbar*). Sie kommt, wenn die Quelle die neue Version anbietet – zur nächsten vollen Stunde, nicht zu deiner Uhrzeit – und nach drei Tagen noch einmal, solange du nicht aktualisiert hast.
+
+### Wenn nichts ankommt
+1. Tippe auf **Test senden**. Es ist grau, solange kein Gerät (oder kein Benachrichtigungsdienst) eingerichtet ist. Kommt der Test an, ist der Weg in Ordnung, und der Grund liegt in deiner Auswahl (Punkte 4 bis 6).
+2. Die Karte sagt **Braucht ein Konto: lege zuerst einen Benutzer an**: Benachrichtigungen gehören zu einer Person mit Konto. Lege unter *Einstellungen → Benutzer → Konto & Login* das erste Konto an ([Das erste Konto anlegen](#das-erste-konto-anlegen)) und öffne die App damit.
+3. **Mit eigener Adresse**: *Auf diesem Gerät aktivieren* ist grau, bis die https-Adresse unter *Einstellungen → System* gespeichert ist. Öffne die App auf dem Gerät über diese Adresse. *Dieser Browser kann keine Benachrichtigungen empfangen*: nimm Safari, Chrome oder Edge. *Benachrichtigungen sind für diese Seite in den Browser-Einstellungen blockiert*: erlaube sie für die Seite in den Einstellungen des Browsers und tippe noch einmal auf *Auf diesem Gerät aktivieren*. Auf einem iPhone oder iPad muss die App über ihr Symbol auf dem Home-Bildschirm geöffnet werden. *Zu viele Geräte – entferne zuerst eins*: entferne ein altes Gerät mit dem Kreuz in der Liste.
+4. **Innerhalb von Home Assistant**: Der Name muss ein Benachrichtigungsdienst sein, den es gibt – suche unter *Entwicklerwerkzeuge → Aktionen* nach `notify.mobile_app_...` und trage den Namen ohne `notify.` ein.
+5. **Der Test kommt an, die Meldungen nicht**: Öffne den Reiter des Autos und schau nach – ist die Meldung *für dieses Auto* eingeschaltet? Bietet das Auto sie überhaupt an ([Nur, was ein Auto liefern kann](#nur-was-ein-auto-liefern-kann))? Über ein archiviertes Auto wird nichts gemeldet.
+6. **Termine und Wartung** warten auf deine *Uhrzeit*, und ein Datum oder eine Aufgabe, die weiter weg ist als *Vor der Fälligkeit*, sagt noch nichts. Eine Stufe, die gemeldet wurde, wird nie noch einmal gemeldet.
 
 ### Ohne Push über Home Assistant
 Sind die MQTT-Sensoren an, hat jedes Auto in Home Assistant auch den Sensor **Letzte Benachrichtigung** (*Einstellungen → System → Sensoren in Home Assistant*, standardmäßig an). Er zeigt, was die App für das Auto meldet - immer, ohne dass jemand Benachrichtigungen eingerichtet haben muss - und eine Automation dort kann es weitergeben, zum Beispiel:

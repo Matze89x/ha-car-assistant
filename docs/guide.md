@@ -836,7 +836,11 @@ For direct access every wrong password is counted - per address and per name. Af
 *Settings → User → Blocked sign-ins* lists what is blocked with the minutes left. *Release* lets one go, *Release all* every one - the quickest way out when you locked yourself out.
 
 ## Notifications
-Notifications are **one system per person**, under *Settings → User* – nothing about them is set under *Car* or *System*. Two steps: first tell the app **where to send** (once per device), then choose **what you want to hear** (per car).
+Notifications are **one system per person**, under *Settings → User → Notifications for you* – nothing about them is set under *Car* or *System*. You decide two things: **where** the app may send them (once per device) and **what** you want to hear (for every car on its own). Everything is optional: nothing is sent until a device is set up and a message is switched on.
+
+![Settings → User: on the right the card Notifications for you - the device, the tabs per car, the time of day and the general messages](screenshots/en/settings-user.png)
+
+A notification carries the **name of the car** as its title and one line for everything it tells. A tap opens the page it is about - *Maintenance*, *Appointments*, *Tyres*, *Trips*, *Fuel* or *Security* - or the overview of the car when it is about several things. What belongs to no car comes with the title *Car Assistant*.
 
 ### Step 1: switch them on for your device
 
@@ -847,10 +851,25 @@ Notifications are **one system per person**, under *Settings → User* – nothi
 
 Below, **every car has a tab** (the car you are working with is open first; with many cars the tabs scroll sideways). Under it you switch every kind of message of that car on or off with round switches (*Yes* / *No*). The last tab, *More cars*, is what a car you add later starts with; a car you add gets its tab by itself, a removed one loses it. *General* is a window of its own for messages that are not about one car (a new version of a plugin, for example). An identical message reaches a person only once, and identical messages replace each other on a device.
 
-The messages are: *Maintenance due*, *Appointments*, *Reminders of integrations*, *Refuel plan*, *Messages from the car*, *Doors or windows open*, *Tank is getting low* (*Battery is getting low* for an electric car), *Tyre pressure too low*, *A trip has ended* and *A refuel or a charging session was noticed*.
+What each message tells you, and what you can set for it, is in the table [below](#what-each-message-tells-you). Under the switch of a message that has a setting - the low tank, the refuel plan - its field appears while the switch is on; *Before it is due* appears under the switches of the appointments and of the maintenance.
+
+### What each message tells you
+
+| Message | When you hear it | What you can set |
+| --- | --- | --- |
+| *Maintenance due* | for every job of the plan, in stages: before it is due, on the day, a week late ([When you are told](#when-you-are-told)); opens *Maintenance* | *Before it is due* |
+| *Appointments (inspection, insurance ...)* | the same stages for every date of the calendar; opens *Appointments* | *Before it is due* |
+| *Reminders of integrations (for example fuel additive)* | when a reminder of an integration is due, and again every three days while it stays due | - |
+| *Refuel plan* | the question *Was it added?* after a refuel, and what the next refuel needs ([Refuel plan](#refuel-plan)) | the range |
+| *Messages from the car* | every message the car reports, each again at most every three days while it stays; opens *Security* | - |
+| *Doors or windows open* | *2 doors or windows are open*, again at most every three days while something stays open; opens *Security* | - |
+| *Tank is getting low* / *Battery is getting low* | once, when the value falls to your threshold ([Low tank or battery](#low-tank-or-battery)) | the level or the range |
+| *Tyre pressure too low (against the recommended value)* | *2 tyres are under the recommended pressure* and which ones - again when another set of tyres is too low, otherwise at most every three days; opens *Tyres* | - |
+| *A trip has ended* | once for every trip the app recorded by itself (a trip you typed in is not told); opens the trip | - |
+| *A refuel or a charging session was noticed - complete the entry* | once for every refuel or charge the app noticed, with the rise of the tank or battery; the tap opens its card, where you scan the receipt or add the figures | - |
 
 ### When you are told
-**Appointments and maintenance** follow the calendar, so they are told **once a day at an hour you choose**: *Time of day* under the messages (6:00 to 22:00, in the time zone of the system; it starts with 8:00). Nothing that happens right now is held back: a trip that ends, a fill-up or a charge that was noticed and a low tank or battery come at once; everything else the app notices by itself (warnings of the car, open doors, tyre pressure) comes at the next full hour. Before the hour you chose, appointments and maintenance are not told.
+**Appointments and maintenance** follow the calendar, so they are told **once a day at an hour you choose**: *Time of day* under the messages (6:00 to 22:00, in the time zone of the system; it starts with 8:00). Nothing that happens right now is held back: a trip that ends, a fill-up or a charge that was noticed and a low tank or battery come at once; everything else the app notices by itself (warnings of the car, open doors, tyre pressure) comes at the next full hour. Before the hour you chose, appointments and maintenance are not told. A warning that stays - a message of the car, an open door, a tyre that is too soft, a reminder of an integration - is **not repeated more often than every three days**.
 
 Every appointment and every maintenance job is told **in stages, each stage once**:
 
@@ -875,6 +894,17 @@ Every person sets the threshold for each car on their own.
 
 ### Refuel plan
 *Refuel plan* (it appears for a car whose integration has a plan you make yourself, like the additive plan) tells you two things: the question *Was it added?* right after a refuel at which something was planned - and again every few days until you have answered - and, **once for each refuel**, what the next refuel needs when the range falls under your value (*Have it ready for the next refuel*). Under the switch you set that range in km; left empty it is the range the plan itself shows under (the grey number), *0* tells you as soon as an additive is next. A plan that has nothing to add says nothing. Every person sets the range for each car on their own.
+
+### General messages
+The window *General* holds what is not about one car. At the moment it has one message: *A new version of an installed plugin or integration is available* (*Example plugin: new version 1.2.0 available*). It comes when the source offers the new version - at the next full hour, not at your hour of the day - and once more after three days as long as you have not updated.
+
+### If nothing arrives
+1. Press **Send a test**. It is grey as long as no device (or no notify service) is set up. If the test arrives, the way is fine and the reason is in your choices (points 4 to 6).
+2. The card says **Needs a login: create a user first**: notifications belong to a person with an account. Create the first account under *Settings → User → Account & login* ([Create the first account](#create-the-first-account)) and open the app with it.
+3. **With an address of your own**: *Enable on this device* is grey until the https address is saved under *Settings → System*. Open the app by that address on the device. *This browser cannot receive notifications*: use Safari, Chrome or Edge. *Notifications are blocked for this site in the browser settings*: allow them for the site in the settings of the browser and press *Enable on this device* again. On an iPhone or iPad the app has to be opened from its icon on the home screen. *Too many devices - remove one first*: remove an old device with the cross in the list.
+4. **Inside Home Assistant**: the name has to be a notify service that exists - look under *Developer tools → Actions* for `notify.mobile_app_...` and type the name without `notify.`.
+5. **The test arrives, the messages do not**: open the tab of the car and look - is the message switched on *for that car*? Does the car offer it at all ([Only what a car can tell](#only-what-a-car-can-tell))? A car that is archived is not told about.
+6. **Appointments and maintenance** wait for your *Time of day*, and a date or a job that is further away than *Before it is due* says nothing yet. A stage that was told is never told again.
 
 ### Without a push through Home Assistant
 With the MQTT sensors on, every car also has the sensor **Last notification** in Home Assistant (*Settings → System → Sensors in Home Assistant*, on by default). It shows what the app announces for the car - always, without anybody having set up notifications - so an automation there can pass it on, for example:
