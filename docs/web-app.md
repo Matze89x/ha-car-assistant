@@ -12,6 +12,8 @@ You can open Car Assistant in three ways. Which one fits depends on what you wan
 
 If you want to look at the app and tap *Fuel* once, way 1 is enough and needs nothing. If you want a link on the home screen that opens *Fuel* at once, or notifications, you need way 2.
 
+Which phones and browsers work (an old Safari shows the pages broken): [System requirements](install.md#system-requirements).
+
 ## 1. Through Home Assistant (nothing to set up)
 
 The app is part of Home Assistant: it has its own panel in the sidebar. The address of the panel is

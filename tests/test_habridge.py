@@ -2,6 +2,7 @@
 to the Plugin API, the schedule, saving the bindings (and the interfaces they take), the page and its routes."""
 
 import json
+import re
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -509,6 +510,54 @@ def test_the_page_of_a_bridge_lists_the_interfaces_by_group(client, home):
     assert "0 of" in html  # nothing chosen yet
     assert 'action="/v/' not in html.split("hbform")[0] or True  # (the generic settings form is replaced)
     assert 'id="aform"' not in html
+
+
+def _slot_block(html, key):
+    """The markup of ONE row of the page (from its ``data-hb-slot`` to the next row)."""
+    return html.split(f'data-hb-slot="{key}"')[1].split("data-hb-slot=")[0]
+
+
+def test_the_attribute_stands_open_under_the_entity_and_the_rest_stays_folded(client, home):
+    """A GPS tracker keeps its odometer, ignition and voltage as ATTRIBUTES of one entity (forum request): the field for it must not hide in a fold."""
+    vid, pk = install(client)
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicles SET energy_locked = 0 WHERE id = ?", (vid,))
+    html = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    for key in ("odometer_km", "locked", "charging"):  # a number, a yes / no, a state of charging
+        opts = _slot_block(html, key).split('<div class="hb-opts"')[1]
+        shown, folded_marker, folded = opts.partition('<details class="hb-more">')
+        assert folded_marker, key
+        assert f'name="o.{key}.attribute"' in shown and "hb-attr" in shown, key
+        assert f'name="o.{key}.attribute"' not in folded, key
+    folded = _slot_block(html, "odometer_km").split('<details class="hb-more">')[1]
+    assert 'name="o.odometer_km.unit"' in folded and 'name="o.odometer_km.scale"' in folded and 'name="o.odometer_km.offset"' in folded
+    # a row that has nothing but the attribute has no fold at all
+    plain = next(s for s in cat.SLOTS if s.kind == "label")
+    block = _slot_block(html, plain.key)
+    assert f'name="o.{plain.key}.attribute"' in block and "hb-more" not in block
+
+
+def test_the_groups_are_named_after_what_the_car_has(client, home):
+    """A diesel has no battery to charge, an electric car no tank: the group says what is in it (Range / Battery), a car not decided yet keeps the long names."""
+    vid, pk = install(client)
+
+    def groups(**car):
+        with db.tx() as conn:
+            conn.execute(
+                "UPDATE vehicles SET fuel_type = ?, fuel2_type = ?, energy_locked = ? WHERE id = ?",
+                (car["a"], car["b"], car["locked"], vid),
+            )
+        html = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+        return re.findall(r'<span class="fg-t">([^<]+)<small>', html)
+
+    diesel = groups(a="diesel", b="", locked=1)
+    assert "Fuel and range" in diesel and "Battery" in diesel and "Battery and charging" not in diesel
+    electric = groups(a="electric", b="", locked=1)
+    assert "Range" in electric and "Battery and charging" in electric and "Fuel and range" not in electric
+    plug_in = groups(a="petrol", b="electric", locked=1)
+    assert "Fuel and range" in plug_in and "Battery and charging" in plug_in
+    open_car = groups(a="petrol", b="", locked=0)
+    assert "Fuel and range" in open_car and "Battery and charging" in open_car
 
 
 def test_saving_binds_the_entities_takes_the_interfaces_and_the_values_flow(client, home):

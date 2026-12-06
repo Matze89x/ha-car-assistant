@@ -4,6 +4,17 @@
 // "change car" sign and the car line; everywhere else - Home Assistant, a browser tab, the system web app - the car can be switched.
 try { if (window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)) { document.documentElement.classList.add("is-app"); } } catch (e) { /* no class */ }
 try { if (window.self !== window.top) { document.documentElement.classList.add("embedded"); } } catch (e) { document.documentElement.classList.add("embedded"); }
+// A browser that is too old for the pages (docs/install.md, "System requirements"): the pages need :has(), container queries and color-mix(). A browser that cannot
+// answer CSS.supports("selector(...)") at all is older than every one of them. The class shows the notice at the top of the page (pc-core.css, .ob-note);
+// "Understood" (oldbrowser.js) keeps it away for good in this browser. Plain old JavaScript only: it has to run exactly where the rest does not.
+(function () {
+  try {
+    var css = window.CSS && window.CSS.supports ? window.CSS : null, seen = false;
+    var old = !css || !css.supports("selector(:has(*))") || !css.supports("container-type", "inline-size") || !css.supports("color", "color-mix(in srgb, red, blue)");
+    try { seen = window.localStorage.getItem("ca-old-browser") === "1"; } catch (e) { /* no storage: the notice comes with every page */ }
+    if (old && !seen) { document.documentElement.classList.add("old-browser"); }
+  } catch (e) { /* no notice */ }
+})();
 // Instant page changes (softnav.js) replace the page without a browser reload. For that every listener a page script puts on the document /
 // window and every timer it starts is remembered here, so the next page can start from a clean state (no handler runs twice, no old timer goes on).
 (function () {

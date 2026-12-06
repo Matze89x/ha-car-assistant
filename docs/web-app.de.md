@@ -12,6 +12,8 @@ Car Assistant lässt sich auf drei Wegen öffnen. Welcher passt, hängt davon ab
 
 Willst du die App nur ansehen und einmal auf *Tanken* tippen, genügt Weg 1 und braucht nichts. Willst du einen Link auf dem Home-Bildschirm, der gleich *Tanken* öffnet, oder Benachrichtigungen, brauchst du Weg 2.
 
+Welche Handys und Browser funktionieren (ein altes Safari zeigt die Seiten kaputt): [Systemvoraussetzungen](install.de.md#systemvoraussetzungen).
+
 ## 1. Über Home Assistant (nichts einzurichten)
 
 Die App ist Teil von Home Assistant: Sie hat ein eigenes Panel in der Seitenleiste. Die Adresse des Panels ist

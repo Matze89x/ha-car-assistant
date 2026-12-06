@@ -24,7 +24,7 @@ def test_the_addon_pages_use_full_addresses_only():
             assert link.startswith(("https://", "#")) or (link in ("DOCS.md", "DOCS.de.md") and name.startswith("DOCS")), (name, link)
         assert "![" not in text, name  # no pictures on the add-on page
         for url in re.findall(r"https://github\.com/Matze89x/ha-car-assistant/blob/main/([^\s)]+)", text):
-            assert (ROOT / url).exists(), (name, url)
+            assert (ROOT / url.split("#")[0]).exists(), (name, url)  # a link to a heading (#anchor) leads to the file
 
 
 def test_the_screenshot_pages_point_to_existing_pictures():

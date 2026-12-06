@@ -84,11 +84,21 @@ What the car costs in the chosen period: the total, the share of fuel, service, 
 
 ## Invoices
 
-The button *Upload document* sits at the top right of the tab *Fixed costs* and opens a window: *Scan* a paper or *Upload* a PDF, a picture or a scan (up to ten files at once). Car Assistant reads it on this server - nothing is sent anywhere - and shows what it found: date, total (net + VAT = total is checked), sender, invoice number, odometer and what kind of cost it is. *Check and book* opens the ordinary form of a service, parts, modification, fixed cost or fill-up entry, filled in; nothing is booked before you save.
+The button *Upload document* sits at the top right of the tab *Fixed costs* and opens a window: *Scan* a paper or *Upload* a PDF, a picture or a scan (up to ten files at once). Car Assistant reads it on this server - nothing is sent anywhere - and takes you through **three steps**. *Cancel* at the left of every step throws the paper away (after a question); *Next* - on the last step *Save* - stands at the right. Nothing is saved before the last step.
 
 ![The window of the button Upload document: what happens to a document, and the two ways in](screenshots/en/invoice-window.png)
 
-![One invoice: what was read and the ways to book it](screenshots/en/invoice.png)
+**Step 1 of 3 - What was read?** Everything that was found, to look at - nothing to type: date, total (a check mark when net + VAT = total), net and VAT, sender, number, odometer - and what a policy, a contract or a receipt has in addition.
+
+![Step 1 of 3: what was read from the invoice, to look at](screenshots/en/invoice.png)
+
+**Step 2 of 3 - In which category should it be saved?** One of the one-time costs or one kind of fixed cost; the one the words on the paper point to is tagged *Suggested*.
+
+![Step 2 of 3: the category the paper is saved in](screenshots/en/invoice-category.png)
+
+**Step 3 of 3** is the ordinary form of that category with all its fields - the empty ones too - filled in from the paper (what was read is framed). *Save* stands at the right.
+
+![Step 3 of 3: the form of a service entry, filled in from the invoice](screenshots/en/invoice-save.png)
 
 ## Trips and trip analysis
 
@@ -248,8 +258,12 @@ On a phone the sidebar becomes a bar at the bottom (Home, up to four pages of yo
 |---|---|---|
 | <img src="screenshots/en/mobile-report.png" alt="Evaluation" width="260"> | <img src="screenshots/en/mobile-more.png" alt="More" width="260"> | <img src="screenshots/en/mobile-settings-car.png" alt="Settings: Car" width="260"> |
 
-| A trip on the map | Tyres | An invoice |
+| A trip on the map | Tyres | An invoice, step 1 |
 |---|---|---|
-| <img src="screenshots/en/mobile-trip-map.png" alt="A trip on the map" width="260"> | <img src="screenshots/en/mobile-tires.png" alt="Tyres" width="260"> | <img src="screenshots/en/mobile-invoice.png" alt="An invoice" width="260"> |
+| <img src="screenshots/en/mobile-trip-map.png" alt="A trip on the map" width="260"> | <img src="screenshots/en/mobile-tires.png" alt="Tyres" width="260"> | <img src="screenshots/en/mobile-invoice.png" alt="An invoice, step 1: what was read" width="260"> |
+
+| An invoice, step 2 | An invoice, step 3 |
+|---|---|
+| <img src="screenshots/en/mobile-invoice-category.png" alt="An invoice, step 2: the category" width="260"> | <img src="screenshots/en/mobile-invoice-save.png" alt="An invoice, step 3: the form, filled in" width="260"> |
 
 More: [User guide](guide.md) · [Install](install.md) · [MCP access](mcp.md)

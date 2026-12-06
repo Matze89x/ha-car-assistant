@@ -1,7 +1,7 @@
 {% from "_macros.html" import icon, route_btn with context %}
 {% with s = stn %}
 <section class="stn-card{{ '' if inline else ' card' }}" id="stations{{ '-body' if inline else '' }}">
-  {% set keep = ('&lat=' ~ request.query_params.get('lat', '') ~ '&lon=' ~ request.query_params.get('lon', '')) if s.where == 'me' else '' %}
+  {% set keep = s.keep %}{# the place of this search (the phone's position or the typed address) for the links of the sort #}
   {% set kq = '&kind=second' if view.query else '' %}{# a car with two energies: the search of the open tab stays on that tab #}
   <div class="card-head">
     <span class="mi-ic c6">{{ icon('plug' if s.electric else 'gas-station', 20) }}</span>
@@ -16,30 +16,42 @@
       <a href="{{ vurl }}?go=1&amp;sort=distance{{ (keep ~ kq)|e }}#stations" class="{{ 'on' if s.sort == 'distance' }}" title="{{ _('stations.sort_distance') }}">{{ icon('map-marker-distance', 16) }}<span>{{ _('stations.sort_distance') }}</span></a>
     </nav>{% endif %}
   </div>
-  <form method="get" action="{{ vurl }}" id="stform" data-no-car="{{ _('stations.no_car_pos') }}" data-denied="{{ _('stations.geo_denied') }}">
+  {# a country whose source needs a key of its own that is not saved yet: the search below (the field alone, grey) waits until it is (the gear symbol of the page opens the place for it): a warning (yellow, as every warning), the id keeps it in the card #}
+  {% if s.blocked %}<div class="flash warn" id="st-key"><span>{{ _('chg.key_first' if s.electric else 'stn.key_first', name=s.blocked.name) }}{% if s.blocked.key_url %} <a href="{{ s.blocked.key_url }}" target="_blank" rel="noopener" title="{{ _('settings.tk_link_title') }}">{{ _('settings.tk_link') }}</a>{% endif %}</span></div>{% endif %}
+  {# every other message stands ABOVE the tabs and the field: the key that is missing, the plugs of the car, the position the car has not reported #}
+  {% if s.electric and s.searched %}
+  {% set plug_txt %}{% for p in s.plugs %}{{ _('plug.' ~ p) }}{{ ' · ' if not loop.last }}{% endfor %}{% endset %}
+  <p class="hint">{{ icon('info', 14) }} {% if s.plugs %}{{ _('chg.plugs_car', plugs=plug_txt|trim) }} <a href="{{ base }}/v/{{ v.slug }}/edit?mode=form&amp;open=energy">{{ _('chg.plugs_change') }}</a>{% else %}{{ _('chg.plugs_missing') }} <a href="{{ base }}/v/{{ v.slug }}/edit?mode=form&amp;open=energy">{{ _('chg.plugs_set') }}</a>{% endif %}</p>
+  {% endif %}
+  {% if not s.car_pos and not s.blocked and s.where != 'addr' %}<p class="hint" id="st-nocar">{{ icon('info', 14) }} <span>{{ _('stations.no_car_pos') }}</span></p>{% endif %}
+  <form method="get" action="{{ vurl }}#stations" id="stform" data-no-car="{{ _('stations.no_car_pos') }}" data-denied="{{ _('stations.geo_denied') }}" data-nogeo="{{ _('stations.geo_unavailable') }}" data-none="{{ _('stations.no_pos_at_all') }}">
     <input type="hidden" name="go" value="1">{% if view.query %}<input type="hidden" name="kind" value="second">{% endif %}
     <input type="hidden" name="sort" value="{{ s.sort }}">{% if s.electric %}<input type="hidden" name="kw" value="{{ s.min_kw or '' }}">{% endif %}
-    <input type="hidden" name="lat" id="st-lat" value="{{ request.query_params.get('lat', '') }}">
-    <input type="hidden" name="lon" id="st-lon" value="{{ request.query_params.get('lon', '') }}">
-    {# nothing chosen yet (no search so far): BOTH tabs stand in a grey tone (.idle); after the choice the chosen one is lit (green) #}
-    <nav class="seg-tabs{{ ' idle' if not s.searched }}" aria-label="{{ _('stn.where') }}">
-      <a href="{{ vurl }}{{ s.link(lat='', lon='')|e if s.electric else '?go=1&amp;sort=' ~ s.sort ~ (kq|e) ~ '#stations' }}" id="st-car" class="{{ 'on' if s.searched and s.where == 'car' }}{{ '' if s.car_pos else ' off' }}">{{ icon('car', 18) }}<span>{{ v.name }}</span></a>
-      <a href="#stations" id="st-me" class="{{ 'on' if s.searched and s.where == 'me' }}">{{ icon('pin', 18) }}<span>{{ _('stn.me') }}</span></a>
+    <input type="hidden" name="lat" id="st-lat" value="{{ request.query_params.get('lat', '') if s.where == 'me' else '' }}">
+    <input type="hidden" name="lon" id="st-lon" value="{{ request.query_params.get('lon', '') if s.where == 'me' else '' }}">
+    {# nothing chosen yet (no search so far): BOTH tabs stand in a grey tone (.idle); after the choice the chosen one is lit (green). While the search waits for a key neither tab can be pressed: the bar is not shown, the (grey) field stands alone #}
+    <nav class="seg-tabs{{ ' idle' if not s.searched }}" id="st-bar" aria-label="{{ _('stn.where') }}"{{ ' hidden' if s.blocked }}>
+      <a href="{{ vurl }}{{ s.link(lat='', lon='', addr='')|e if s.electric else '?go=1&amp;sort=' ~ s.sort ~ (kq|e) ~ '#stations' }}" id="st-car" class="{{ 'on' if s.searched and s.where == 'car' }}{{ '' if s.car_pos and not s.blocked else ' off' }}"{% if s.blocked or not s.car_pos %} aria-disabled="true" tabindex="-1"{% endif %}>{{ icon('car', 18) }}<span>{{ v.name }}</span></a>
+      <a href="#stations" id="st-me" class="{{ 'on' if s.searched and s.where == 'me' }}{{ ' off' if s.blocked }}"{% if s.blocked %} aria-disabled="true" tabindex="-1"{% endif %}>{{ icon('pin', 18) }}<span>{{ _('stn.me') }}</span></a>
     </nav>
+    {# an address, where the car has no position (or the phone cannot tell its own: the script shows it then): the field has its own button, like the search of the map. Where there is no car position AND the phone cannot tell its own, the bar of the two tabs has nothing to offer: the script takes it away and the field stands alone #}
+    <div class="eq-searchbox go{{ ' off' if s.blocked }}" id="st-addr"{{ '' if (s.blocked or not s.car_pos or s.where == 'addr') else ' hidden' }}>
+      <span class="sb-ic">{{ icon('pin', 18) }}</span>
+      <input type="search" name="addr" id="st-addr-in" value="{{ s.address }}" maxlength="120" required placeholder="{{ _('stn.addr_ph') }}" aria-label="{{ _('stn.addr') }}" autocomplete="off" enterkeyhint="search"{{ ' disabled' if s.blocked }}>
+      <button class="icon-btn" aria-label="{{ _('map.search_btn') }}" title="{{ _('map.search_btn') }}"{{ ' disabled' if s.blocked }}>{{ icon('magnify', 20) }}</button>
+    </div>
   </form>
+  {# what the search says AFTER the field (the position could not be read, no place for the address ...) stands right under it - the id keeps it out of the notice slot at the top of the page #}
+  <div class="flash err" id="st-msg" hidden></div>
+  {% if s.error %}<div class="flash err" id="st-err"><span>{{ _(s.error) }}{% if s.error == 'err.address_map_off' %} <a href="{{ base }}/settings/system#online">{{ _('map.open_settings') }}</a>{% endif %}</span></div>{% endif %}
   {% if s.electric and s.searched %}
   <nav class="seg-tabs stn-filter" aria-label="{{ _('chg.min_power') }}">
     <a href="{{ vurl }}{{ s.link(kw='')|e }}" class="{{ 'on' if not s.min_kw }}">{{ icon('lightning-bolt', 16) }}<span>{{ _('chg.any_power') }}</span></a>
     {% for kw in (22, 50, 150) %}<a href="{{ vurl }}{{ s.link(kw=kw)|e }}" class="{{ 'on' if s.min_kw == kw }}"><span>≥ {{ kw }} kW</span></a>{% endfor %}
   </nav>
-  {# the plugs are the car's: they come from its passport, nobody picks them in the search #}
-  {% set plug_txt %}{% for p in s.plugs %}{{ _('plug.' ~ p) }}{{ ' · ' if not loop.last }}{% endfor %}{% endset %}
-  <p class="hint">{{ icon('info', 14) }} {% if s.plugs %}{{ _('chg.plugs_car', plugs=plug_txt|trim) }} <a href="{{ base }}/v/{{ v.slug }}/edit?mode=form&amp;open=energy">{{ _('chg.plugs_change') }}</a>{% else %}{{ _('chg.plugs_missing') }} <a href="{{ base }}/v/{{ v.slug }}/edit?mode=form&amp;open=energy">{{ _('chg.plugs_set') }}</a>{% endif %}</p>
   {% endif %}
-  {% if not s.car_pos %}<p class="hint">{{ icon('info', 14) }} {{ _('stations.no_car_pos') }}</p>{% endif %}
-  <div class="flash err" id="st-msg" hidden></div>
-  {% if s.error %}<div class="flash err">{{ _(s.error) }}</div>{% endif %}
   {% if s.searched and not s.error %}
+    {% if s.where == 'addr' and s.place %}<p class="muted stn-at">{{ icon('pin', 14) }} {{ _('stn.addr_at', place=s.place) }}</p>{% endif %}
     {% if s.results %}
     {% set prices = s.results|rejectattr('is_open', 'equalto', false)|selectattr('price')|map(attribute='price')|list %}
     {% set evs = s.results|rejectattr('is_open', 'equalto', false)|selectattr('max_kw')|sort(attribute='max_kw', reverse=true)|list %}

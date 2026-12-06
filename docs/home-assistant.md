@@ -16,7 +16,7 @@ It works in the **Home Assistant add-on** (the app talks to Home Assistant throu
 New to this? [Connect your car](connect.md#way-1-the-home-assistant-plugin) walks through it for beginners. The short version:
 
 1. *Car → More → Plugins → Add* and take **Home Assistant** from your source (or upload the example [`examples/home-assistant/plugin.json`](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/examples/home-assistant/plugin.json)).
-2. Open its settings. The page lists the interfaces in groups - *Vehicle*, *Fuel and range*, *Battery and charging*, *Wallbox*, *Doors, windows and lock*, *Position*, *Tyres*, *Temperatures and climate*, *Service and warnings*.
+2. Open its settings. The page lists the interfaces in groups - *Vehicle*, *Fuel and range*, *Battery and charging* (a car without a tank sees *Range*, a car that is not charged sees *Battery*), *Wallbox*, *Doors, windows and lock*, *Position*, *Tyres*, *Temperatures and climate*, *Service and warnings*.
    The page offers only what the **energy** of the car has: the *AdBlue* rows only for a diesel, the battery level, charging and the whole *Wallbox* group only for a car that is charged, the tank, the fuel and the oil only for a car with a tank (the 12 V battery, the range, doors, tyres and the like are for every car). A row you have bound already always stays. (The energy is chosen once, when the car is added: [The energy of a car is fixed](guide.md#the-energy-of-a-car-is-fixed).)
 3. Click into the field of an interface: a list of **likely entities** opens. Type to narrow it down, click one.
 4. The line under the field says **what it delivers right now** (`64 %`, `7.4 kW from 7400 W`, `Locked`). Save.
@@ -58,7 +58,7 @@ Where the entity does not say it in words Car Assistant knows, the options of th
 
 ### Options of a row
 
-Rarely needed, folded away until you have chosen an entity: **Attribute** (read this attribute of the entity instead of its state - the temperature of a climate entity, the course of a tracker), **Unit**, **Factor** and **Offset** (`value × factor + offset`, applied last), **States that mean yes**, **Yes above**, **Turn round**, and for a warning the **Text shown**.
+As soon as you have chosen an entity, the field **Attribute** stands open under it (read this attribute of the entity instead of its state - the temperature of a climate entity, the course of a tracker, the odometer of a GPS tracker). Rarely needed, folded away behind *Options*: **Unit**, **Factor** and **Offset** (`value × factor + offset`, applied last), **States that mean yes**, **Yes above**, **Turn round**, and for a warning the **Text shown**.
 
 ### A wallbox
 

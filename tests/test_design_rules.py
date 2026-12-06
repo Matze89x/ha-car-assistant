@@ -550,7 +550,11 @@ def test_message_cards_come_from_one_macro():
     """docs/design.md, 4e: a message card is msg_card() - no template builds its own."""
     macros = (TEMPLATES / "_macros.html").read_text(encoding="utf-8")
     assert "{% macro msg_card(" in macros
-    for name in ("fuel_page.html", "_invoice_booking.html", "invoice.html", "report.html"):
+    for name in (
+        "fuel_page.html",
+        "invoice.html",
+        "report.html",
+    ):  # (the third step of a paper has no message card: the hint under the header says it)
         text = (TEMPLATES / name).read_text(encoding="utf-8")
         assert "msg_card(" in text and "fs-todo" not in text, name
     css = _css()

@@ -169,9 +169,9 @@ def test_leasing_financing_and_rent_are_kinds_of_fixed_costs(client):
 
 
 def test_the_scan_button_in_the_header_opens_a_window_that_says_what_happens_to_a_document(client):
-    """Scan / upload is a button at the top right of the page (like the Scan button of the vehicle pass) that opens a window of its own: a short explanation (the
-    document is read on this server, the details are filled into a form, nothing is booked by itself) and the two ways in - photograph, or upload a file. There is
-    no card with two buttons on the page itself any more."""
+    """Scan / upload is a button at the top right of the page (like the Scan button of the vehicle pass) that opens a window of its own: ONE short hint (the
+    document is only read, on this server, and deleted when the entry is saved - the rest is in the manual, one (?) behind the title of the window) and the two
+    ways in - photograph, or upload a file. There is no card with two buttons on the page itself any more."""
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "Scan Car")
@@ -187,7 +187,12 @@ def test_the_scan_button_in_the_header_opens_a_window_that_says_what_happens_to_
         )  # the word and the symbol
         assert "inv-up" not in page, url  # (the card is gone)
         dialog = page.split('<dialog id="invdlg"')[1].split("</dialog>")[0]
-        assert "nothing leaves your system" in dialog and "Nothing is booked by itself" in dialog, url
+        hint = dialog.split('<p class="hint">')[1].split("</p>")[0]
+        assert "only read, on this server" in hint and "deleted when you save the entry" in hint, url
+        assert len(hint.split("</svg>")[1].strip()) < 120 and "help-link" not in hint, (
+            url
+        )  # one short line or two; the (?) is not in it ...
+        assert "help-link" in dialog.split("</h2>")[0].split('<h2 id="invdlg-t">')[1], url  # ... but behind the title of the window
         assert "Scan" in dialog and "Upload" in dialog and dialog.count('type="file"') == 2, url
         assert 'capture="environment"' in dialog and f'action="{base}/invoices"' in dialog, url
         assert "Photograph or upload a document - nothing is booked" not in page, url  # (the second hint is gone: the window says it)

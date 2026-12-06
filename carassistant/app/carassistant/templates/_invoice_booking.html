@@ -1,4 +1,3 @@
-{% from "_macros.html" import icon, msg_card with context %}
-{% if booking %}
-{% call msg_card('file-document-outline', _('inv.booking_from'), _('inv.booking_hint'), small=booking.doc.title, chip='c3') %}<a class="button" href="{{ base }}/v/{{ v.slug }}/invoices/{{ booking.doc.id }}">{{ icon('chevron-left', 16) }}<span>{{ _('inv.back') }}</span></a>{% endcall %}
-{% endif %}
+{# The third step of a paper: the hidden form behind Cancel (macro wizard_cancel) - it stands before the form of the entry, a form cannot sit inside another. #}
+{% from "_macros.html" import wizard_cancel with context %}
+{% if booking %}{{ wizard_cancel(booking.doc.id) }}{% endif %}

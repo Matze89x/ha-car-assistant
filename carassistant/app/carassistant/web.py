@@ -1867,18 +1867,28 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
         if asked_invoice.isdigit() and key in invoice_book.TABLE_OF and edit_id is None:  # an invoice is being booked as this kind of entry
             doc = invoice_book.document(conn, vid, int(asked_invoice))
             if doc is not None:
-                ctx["booking"] = {"doc": doc}
-                ctx["back_to"] = f"/v/{vid}/invoices/{doc['id']}"  # booking an invoice: Back is the invoice it comes from
+                # the third step of a paper: the kind of fixed cost was chosen in the second step (the form that comes back with an error carries it as cost_kind)
+                kind = (form or {}).get("cost_kind") or request.query_params.get("kind", "")
+                kind = kind if key == "fixed" and kind in entities.FIXED_KINDS else ""
+                ctx["booking"] = {"doc": doc, "kind": kind, "marks": {}}
+                ctx["back_to"] = f"/v/{vid}/invoices/{doc['id']}/category?pick=" + quote(
+                    f"fixed:{kind}" if kind else key
+                )  # Back: the step before
                 if not form:
+                    extract = invoice_book.extract_of(doc)
                     form = invoice_book.prefill(
                         key,
-                        invoice_book.extract_of(doc),
+                        extract,
                         doc,
                         units.of(vehicle),
                         unit_for(vehicle["fuel_type"]),
                         summary.current_odometer(conn, vid),
                         i18n.translator(config.language()),
+                        kind,
                     )
+                    ctx["booking"]["marks"] = invoice_book.prefill_marks(
+                        form, extract
+                    )  # what came from the paper is framed (like the vehicle pass)
         extra: dict = {}
         if key == "tires":
             tp_edit = bool(request.query_params.get("edit")) or bool(form) or edit_id is not None
@@ -2792,6 +2802,11 @@ def stations_legacy(request: Request):
     return RedirectResponse(f"{request.state.base}{target}", status_code=303)
 
 
+def station_country() -> str:
+    """The country of the installation (Home Assistant knows it); empty where there is none: then no source is "the one of the country"."""
+    return ha.country() if ha.available() else ""
+
+
 def station_context(request: Request, vehicle: sqlite3.Row, view: dict | None = None) -> dict | None:
     """What the station search needs for THIS vehicle: its last known position (or the phone's, the browser asks for it) and the result when
     the user pressed search. Nothing is requested online until then. ``view`` is the energy the page shows (``fuel_view``): the search follows it - fuel
@@ -2813,8 +2828,13 @@ def station_context(request: Request, vehicle: sqlite3.Row, view: dict | None = 
     origin = car_pos
     where = "car"
     error = None
+    address = " ".join((q.get("addr") or "").split())[
+        :120
+    ]  # a typed address (``addr``: ``q`` is the search of the list below): where the phone cannot tell its position, or the car has none
     try:
-        if q.get("lat") and q.get("lon"):
+        if address:
+            origin, where = None, "addr"  # found below, when the search is pressed
+        elif q.get("lat") and q.get("lon"):
             origin, where = (entities.parse_float(q["lat"], "f.lat"), entities.parse_float(q["lon"], "f.lon")), "me"
     except FormError:
         error = "err.number"
@@ -2823,7 +2843,31 @@ def station_context(request: Request, vehicle: sqlite3.Row, view: dict | None = 
     fuel = "diesel" if view["fuel"] == "diesel" else "e5"  # what the car needs: no question about it
     radius = 15.0  # kilometres, fixed
     radius_km = radius
-    country = ha.country() if ha.available() else ""
+    country = station_country()
+    blocked = stations.key_gap(
+        country, electric
+    )  # the country has a source that needs a key, and there is none yet: the search waits for it
+    if blocked:
+        searched = False
+    place = ""
+    if searched and where == "addr" and error is None:
+        from . import places
+
+        with db.tx() as conn:
+            map_on = vehicle_status.map_tiles_enabled(conn)
+        near = None
+        if car_pos:  # the area of the car first: "Main Street 1" is meant in the town the car is in
+            near = (car_pos[0] - 0.5, car_pos[1] - 0.7, car_pos[0] + 0.5, car_pos[1] + 0.7)
+        # the typed text goes to the search service of the map - the same door as the search of the map page: only while *Show map info* is on (nothing goes online on its own)
+        found = places.search(address, config.language(), near) if map_on else []
+        if not map_on:
+            error = "err.address_map_off"
+        elif found is None:
+            error = "err.address_failed"
+        elif not found:
+            error = "err.address_none"
+        else:
+            origin, place = (found[0]["lat"], found[0]["lon"]), found[0]["address"] or found[0]["name"]
     results: list[stations.Station] = []
     min_kw, plugs = 0, ()
     if electric:  # charging points: distance or power first, at least 22 / 50 / 150 kW; the plugs are the car's (its passport)
@@ -2852,19 +2896,29 @@ def station_context(request: Request, vehicle: sqlite3.Row, view: dict | None = 
         me = auth_web._acting_user(request, conn)
         nav_key = navproviders.for_person(conn, me["id"] if me else None)  # the navigation app of THIS person (Settings -> User)
 
+    def keep() -> str:
+        """The place of this search as the end of an address: the position of the phone, or the typed address (the car needs nothing)."""
+        if where == "me":
+            return f"&lat={quote(q.get('lat', ''))}&lon={quote(q.get('lon', ''))}"
+        return f"&addr={quote(address)}" if where == "addr" else ""
+
     def link(**change) -> str:
-        """The address of this search with something changed (the sort, the power): the same position stays."""
+        """The address of this search with something changed (the sort, the power): the same place stays - unless the change names another one
+        (``lat='', lon='', addr=''`` is the car)."""
         now = {"sort": sort, "kw": str(min_kw) if min_kw else "", "kind": "second" if view["query"] else ""}
-        now.update({k: ("" if v is None else str(v)) for k, v in change.items()})
         if where == "me":
             now.update({"lat": q.get("lat", ""), "lon": q.get("lon", "")})
-        return "?go=1" + "".join(f"&{k}={v}" for k, v in now.items() if v) + "#stations"
+        elif where == "addr":
+            now["addr"] = address
+        now.update({k: ("" if v is None else str(v)) for k, v in change.items()})
+        return "?go=1" + "".join(f"&{k}={quote(v)}" for k, v in now.items() if v) + "#stations"
 
     return {
         "car_pos": car_pos, "origin": origin, "where": where, "results": results, "error": error, "electric": electric, "fuel": fuel,
         "sort": sort, "radius": radius, "source": source, "searched": searched, "has_key": next((s["has_key"] for s in source_list if s["id"] == source), False),
         "sources": source_list, "info": next((s for s in source_list if s["id"] == source), source_list[0]),
         "min_kw": min_kw, "plugs": plugs, "link": link, "nav": lambda r: navproviders.url(nav_key, r.lat, r.lon, r.name) or "",
+        "blocked": blocked, "address": address, "place": place, "keep": keep(),
     }  # fmt: skip
 
 

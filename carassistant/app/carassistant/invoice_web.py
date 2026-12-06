@@ -1,8 +1,10 @@
-"""The invoices part of the fixed-costs tab: upload or photograph an invoice, see what was read from it, book it as a cost (see invoice.py and invoice_book.py).
+"""The invoices part of the fixed-costs tab: upload or photograph an invoice, check what was read from it, save it as a cost (see invoice.py and invoice_book.py).
 
-An invoice is a document of the category ``invoice``: the file lives where the other documents live and shows up on the Documents page as well. What
-the reading found is kept next to it; booking opens the ordinary form of a service, parts, modification, fixed cost or refuel entry, filled in
-(``web.entity_page``), and the save of that form links the entry to the invoice.
+An invoice is a document of the category ``invoice``: the file lives where the other documents live. What the reading found is kept next to it. A paper goes
+through three steps, each a page of its own - 1. *What was read?* (everything the reading found, to look at: ``invoice_page``), 2. *In which category should
+it be saved?* (``invoice_category``), 3. the ordinary form of a service, parts, modification, fixed cost or refuel entry with ALL its fields, filled in as far as
+the paper said (``web.entity_page``); the save of that form deletes the paper (it was only read). Every step has Cancel at the left, which asks and then throws
+the paper away (``invoice_delete``), and Next (at the end Save) at the right.
 """
 
 from __future__ import annotations
@@ -18,7 +20,7 @@ from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse
 
 from . import config, db, docfiles, filestore, i18n, invoice, invoice_book, receipt
-from .web import DOC_EXT, MAX_DOC, _doc_path, app, clean_filename, go, render, vehicle_ctx, vehicle_or_404
+from .web import DOC_EXT, MAX_DOC, _doc_path, app, clean_filename, form_dict, go, render, unit_for, vehicle_ctx, vehicle_or_404
 
 ALLOWED = (".pdf", *invoice.IMAGE_EXT, ".txt")  # what can be an invoice: a PDF, a photo or scan, a text
 MAX_FILES = 10  # one upload
@@ -109,33 +111,72 @@ async def invoices_upload(request: Request, vid: int):
     return go(request, f"/v/{vid}/e/fixed", "inv_many" if not refused else "inv_some")
 
 
-@app.get("/v/{vid}/invoices/{doc_id}")
-async def invoice_page(request: Request, vid: int, doc_id: int):
+async def _unread(vid: int, doc_id: int) -> None:
+    """A paper that was uploaded on the Documents page, or whose reading did not fit into the time of the upload, is read when its page is opened."""
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         doc = invoice_book.document(conn, vid, doc_id)
         if doc is None:
             raise HTTPException(404)
         unread = doc["extract"] is None
-    if unread:  # uploaded on the Documents page, or the reading did not fit into the time of the upload
+    if unread:
         await _read(vid, doc_id)
+
+
+@app.get("/v/{vid}/invoices/{doc_id}")
+async def invoice_page(request: Request, vid: int, doc_id: int):
+    """The first step: what was read - everything the reading found, to look at. There is nothing to type here: the fields to check and change are the ones of the
+    form in the third step."""
+    await _unread(vid, doc_id)
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         doc = invoice_book.document(conn, vid, doc_id)
-        extract = invoice_book.extract_of(doc)
-        kinds = invoice_book.kinds_open(conn, vid)
         return render(
             request,
             "invoice.html",
             **_ctx(conn, vehicle),
             doc=doc,
-            ex=extract,
-            kinds=kinds,
-            suggested=extract.get("kind") if extract.get("kind") in kinds else None,
+            ex=invoice_book.extract_of(doc),
+            unit=unit_for(vehicle["fuel_type"]),  # (the unit of the litres or kWh of a refuel that was read)
             booked=invoice_book.booked(conn, vid, [doc]).get(doc_id),
             is_image=Path(doc["filename"]).suffix.lower() in invoice.IMAGE_EXT,
             has_file=_doc_path(vid, doc).is_file(),
         )
+
+
+@app.get("/v/{vid}/invoices/{doc_id}/category")
+async def invoice_category(request: Request, vid: int, doc_id: int):
+    """The second step: in which category the paper is saved - one place out of the entries and the fixed costs, the one its words point to is marked."""
+    await _unread(vid, doc_id)
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        doc = invoice_book.document(conn, vid, doc_id)
+        cats = invoice_book.categories(conn, vid, invoice_book.extract_of(doc))
+        asked = request.query_params.get("pick", "")  # (coming back from the third step: the choice made there stays)
+        return render(
+            request,
+            "invoice_category.html",
+            **_ctx(conn, vehicle),
+            doc=doc,
+            cats=cats,
+            chosen=asked if invoice_book.choice_of(conn, vid, asked) else cats["suggested"],
+            back_to=f"/v/{vid}/invoices/{doc_id}",
+        )
+
+
+@app.post("/v/{vid}/invoices/{doc_id}/category")
+async def invoice_category_chosen(request: Request, vid: int, doc_id: int):
+    """The second step is passed: the form of that entry opens, filled in from the paper (``web.entity_page``)."""
+    form = await form_dict(request)
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        if invoice_book.document(conn, vid, doc_id) is None:
+            raise HTTPException(404)
+        got = invoice_book.choice_of(conn, vid, form.get("choice", ""))
+    if got is None:
+        return go(request, f"/v/{vid}/invoices/{doc_id}/category", "err.required")
+    key, kind = got
+    return go(request, f"/v/{vid}/e/{key}?invoice={doc_id}" + (f"&kind={kind}" if kind else ""))
 
 
 @app.get("/v/{vid}/invoices/{doc_id}/file")
@@ -155,13 +196,6 @@ def invoice_file(vid: int, doc_id: int):
     )
 
 
-@app.post("/v/{vid}/invoices/{doc_id}/read")
-async def invoice_read(request: Request, vid: int, doc_id: int):
-    if await _read(vid, doc_id) is None:
-        raise HTTPException(404)
-    return go(request, f"/v/{vid}/invoices/{doc_id}", "inv_read")
-
-
 @app.post("/v/{vid}/invoices/{doc_id}/unlink")
 def invoice_unlink(request: Request, vid: int, doc_id: int):
     with db.tx() as conn:
@@ -174,6 +208,7 @@ def invoice_unlink(request: Request, vid: int, doc_id: int):
 
 @app.post("/v/{vid}/invoices/{doc_id}/delete")
 def invoice_delete(request: Request, vid: int, doc_id: int):
+    """*Cancel*, at the left of every step (it asked first): the paper is thrown away - the file and its row. Nothing was saved before."""
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         doc = invoice_book.document(conn, vid, doc_id)
@@ -181,4 +216,4 @@ def invoice_delete(request: Request, vid: int, doc_id: int):
             raise HTTPException(404)
         docfiles.drop(conn, vid, doc)  # the cost entry it was booked as stays: only the invoice goes
         conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
-    return go(request, f"/v/{vid}/invoices", "deleted")
+    return go(request, f"/v/{vid}/e/fixed", "deleted")  # (straight to the page the papers wait on: a detour loses the message)

@@ -150,29 +150,31 @@
   {%- endif -%}
 {%- endmacro %}
 
-{% macro field_input(f, value, has_form, ph='') -%}
+{# ``mark``: a class that frames the field as read from a paper (``scan-hit``, the first and third step of an invoice); ``locked``: a choice that was made before (the kind of fixed cost the second step chose) - shown, but not to be changed here. #}
+{% macro field_input(f, value, has_form, ph='', mark='', locked=false) -%}
   {%- set val = value if has_form else f.default -%}
+  {%- set cls = (' class="' ~ mark ~ '"')|safe if mark else '' -%}
   {%- if f.kind == 'textarea' -%}
-    <textarea name="{{ f.name }}" rows="2">{{ val or '' }}</textarea>
+    <textarea name="{{ f.name }}" rows="2"{{ cls }}>{{ val or '' }}</textarea>
   {%- elif f.kind == 'bool' -%}
     <input type="checkbox" name="{{ f.name }}" value="1" {{ 'checked' if val }}>
   {%- elif f.kind == 'choice' -%}
-    <select name="{{ f.name }}">
+    <select name="{{ f.name }}"{{ cls }}{{ ' disabled' if locked }}>
       {%- if f.blank %}<option value="">–</option>{% endif -%}
       {%- for c in f.choices %}<option value="{{ c }}" {{ 'selected' if (val or f.default) == c }}>{{ _(f.name ~ '.' ~ c) }}</option>{% endfor -%}
-    </select>
+    </select>{% if locked %}<input type="hidden" name="{{ f.name }}" value="{{ val or f.default }}">{% endif %}
   {%- elif f.kind == 'date' -%}
-    <input type="date" name="{{ f.name }}" value="{{ val or '' }}" {{ 'required' if f.required }}>
+    <input type="date" name="{{ f.name }}" value="{{ val or '' }}" {{ 'required' if f.required }}{{ cls }}>
   {%- elif f.kind == 'time' -%}
-    <input type="time" name="{{ f.name }}" value="{{ val or '' }}">
+    <input type="time" name="{{ f.name }}" value="{{ val or '' }}"{{ cls }}>
   {%- elif f.kind == 'month_or_date' -%}
-    <input type="text" name="{{ f.name }}" value="{{ field_value(val) }}" placeholder="{{ date_placeholder() }}" {{ 'required' if f.required }}>
+    <input type="text" name="{{ f.name }}" value="{{ field_value(val) }}" placeholder="{{ date_placeholder() }}" {{ 'required' if f.required }}{{ cls }}>
   {%- elif f.kind == 'int' -%}
-    <input type="number" inputmode="numeric" min="0" step="1" name="{{ f.name }}" value="{{ val if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}>
+    <input type="number" inputmode="numeric" min="0" step="1" name="{{ f.name }}" value="{{ val if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}{{ cls }}>
   {%- elif f.kind == 'float' -%}
-    <input type="text" inputmode="decimal" name="{{ f.name }}" value="{{ (money_in(val) if f.money else val) if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}>
+    <input type="text" inputmode="decimal" name="{{ f.name }}" value="{{ (money_in(val) if f.money else val) if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}{{ cls }}>
   {%- else -%}
-    <input type="text" name="{{ f.name }}" value="{{ val or '' }}" {{ 'required' if f.required }} maxlength="200">
+    <input type="text" name="{{ f.name }}" value="{{ val or '' }}" {{ 'required' if f.required }} maxlength="200"{{ cls }}>
   {%- endif -%}
 {%- endmacro %}
 
@@ -245,6 +247,23 @@
   <p class="msg-text">{{ text }}</p>
   <div class="form-bar">{{ caller() }}</div>
 </section>
+{%- endmacro %}
+
+{# The notice of a browser that is too old for the pages (docs/install.md, "System requirements"): one notice tile on top of the content - the text, the button at the bottom
+   right, the (?) at the right end like every notice. Hidden by default; static/embed.js shows it (html.old-browser), static/oldbrowser.js closes it. #}
+{% macro old_browser_note(help, wide=false, home=false) -%}
+<div class="ob-note{{ ' ob-wide' if wide }}{{ ' ob-home' if home }}"><div class="notice warn" role="alert">{{ icon('alert-outline', 20) }}<span><span class="ob-t">{{ _('oldbrowser.text') }}</span><span class="form-bar"><button type="button" class="button small" data-old-browser-ok>{{ _('oldbrowser.ok') }}</button></span></span>{{ help_link(help) }}</div></div>
+{%- endmacro %}
+
+{# The steps of a paper (docs/design.md, "The steps of a paper"): every step ends with the same two buttons - Cancel at the left (it asks, then throws the paper away), the
+   one main action at the right (Next; at the end Save). ``wizard_cancel`` is the hidden form behind Cancel: a form cannot sit inside another, so it stands BEFORE the form
+   of the step and the button points to it with form="inv-cancel". #}
+{% macro wizard_cancel(doc_id) -%}
+{{ del_form('inv-cancel', base ~ '/v/' ~ v.slug ~ '/invoices/' ~ doc_id ~ '/delete', message=_('inv.confirm_cancel'), ok=_('inv.discard')) }}
+{%- endmacro %}
+{# ``href``: a step with nothing to send (the first one only shows what was read): Next is a link there, the same button to look at. #}
+{% macro wizard_bar(label, ic='chevron', form_id=none, href=none) -%}
+<div class="step-nav"><button type="submit" form="inv-cancel" class="button" aria-label="{{ _('btn.cancel') }}">{{ icon('close', 18) }}<span>{{ _('btn.cancel') }}</span></button>{% if href %}<a class="button primary" href="{{ href }}"><span>{{ label }}</span>{{ icon(ic, 18) }}</a>{% else %}<button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}><span>{{ label }}</span>{{ icon(ic, 18) }}</button>{% endif %}</div>
 {%- endmacro %}
 
 {# The button of the page header that opens the window to scan or upload an invoice (templates/_invoice_up.html): the same look as the Scan button of the vehicle pass. #}

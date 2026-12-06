@@ -97,6 +97,8 @@ TOPICS: dict[str, tuple[str, dict[str, str] | None]] = {
     "sources": ("sources", None),
     # the last two rows of the Get started list on Home (startlist.py): the user guide and the page for plugin authors with an AI assistant
     "user-guide": ("guide", None),
+    # the notice for a browser that is too old (templates/base.html, static/embed.js): the table of the browsers on the install page
+    "browser": ("install", {"en": "system-requirements", "de": "systemvoraussetzungen"}),
     "plugin-ai": ("plugin-ai", None),
 }
 

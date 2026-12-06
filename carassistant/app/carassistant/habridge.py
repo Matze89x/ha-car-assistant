@@ -1639,6 +1639,17 @@ def typed_rows(form: dict, manifest: dict) -> dict[str, dict]:
     return rows
 
 
+def _group_key(group_id: str, car) -> str:
+    """The name of a group says what the car has: a car without a tank sees *Range* instead of *Fuel and range* (it has the range and nothing else of the
+    group), a car that is not charged sees *Battery* (the 12 V battery) instead of *Battery and charging*. A car whose energy is not decided yet keeps the long
+    names (``energy.has`` says yes to everything)."""
+    if car is not None and group_id == "fuel" and not energy.has(car, "tank"):
+        return "hab.group.range"
+    if car is not None and group_id == "battery" and not energy.has(car, "electric"):
+        return "hab.group.battery12"
+    return f"hab.group.{group_id}"
+
+
 def page_model(
     conn, addon: dict, states: dict[str, dict] | None, t, typed: dict[str, dict] | None = None, err_slots: frozenset[str] = frozenset()
 ) -> dict:
@@ -1696,7 +1707,7 @@ def page_model(
             {
                 "id": group["id"],
                 "icon": group["icon"],
-                "name": t(f"hab.group.{group['id']}"),
+                "name": t(_group_key(group["id"], car)),
                 "slots": slots,
                 "bound": count,
                 "total": len(slots),

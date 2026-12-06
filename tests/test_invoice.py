@@ -291,14 +291,26 @@ def test_an_invoice_is_uploaded_read_and_booked_as_a_service_entry(client):
         and doc["doc_date"] == "2026-03-12"
         and doc["title"].startswith("Autohaus Beispiel")
     )
+    # step 1 of 3: what was read, to look at (nothing to type)
     page = client.get(f"{base}/invoices/{doc['id']}")
-    assert page.status_code == 200 and "277.03" in page.text and "the figures add up" in page.text and "Book as" in page.text
+    assert page.status_code == 200 and "Step 1 of 3" in page.text and "What was read?" in page.text
+    assert "277.03" in page.text and "the figures add up" in page.text and 'name="amount"' not in page.text
+    assert "Book as" not in page.text and "Read again" not in page.text  # one way on: Next - or Cancel
     assert (
         f'class="back-btn deep" href="{base}/e/fixed"' in page.text
     )  # one paper that waits: Back to the fixed costs, on wide screens as well
-    # booking opens the form of the kind, filled in
+    # step 2 of 3: in which category it is saved (the one the words point to is marked)
+    assert f'href="{base}/invoices/{doc["id"]}/category"' in page.text  # Next
+    cat = client.get(f"{base}/invoices/{doc['id']}/category")
+    assert cat.status_code == 200 and "Step 2 of 3" in cat.text and 'value="service" checked' in cat.text
+    chosen = client.post(f"{base}/invoices/{doc['id']}/category", data={"choice": "service"}, follow_redirects=False)
+    assert chosen.status_code == 303 and chosen.headers["location"].endswith(f"/e/service?invoice={doc['id']}")
+    # step 3 of 3: the form of the kind, filled in
     form = client.get(f"{base}/e/service?invoice={doc['id']}").text
-    assert f'class="back-btn deep" href="{base}/invoices/{doc["id"]}"' in form  # booking: Back is the invoice it comes from
+    assert "Step 3 of 3" in form and 'form="inv-cancel"' in form
+    assert (
+        f'class="back-btn deep" href="{base}/invoices/{doc["id"]}/category?pick=service"' in form
+    )  # booking: Back is the step it comes from, with the choice kept
     assert 'name="invoice"' in form and 'value="Autohaus Beispiel GmbH"' in form and 'value="277.03"' in form and "2026-03-12" in form
     saved = client.post(
         f"{base}/e/service",
@@ -464,6 +476,9 @@ def test_the_cost_page_points_at_invoices_that_wait_to_be_booked(client):
     _upload(client, vid, "r.pdf", _invoice_pdf())
     page = client.get(f"{base}/report").text
     assert "1 waiting to be booked" in page and "277.03" in page and f'href="{base}/e/fixed"' in page
+    assert (
+        "<span>Open the fixed costs</span>" in page and "Open the invoices" not in page
+    )  # the button names where it leads: no list of invoices exists any more
     fixed = client.get(
         f"{base}/e/fixed"
     ).text  # ... and the page of the fixed costs is where they wait: the upload and the invoices that wait

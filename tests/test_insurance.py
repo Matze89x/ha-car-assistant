@@ -166,10 +166,17 @@ def test_the_page_of_the_fixed_costs_has_the_upload_and_what_waits_to_be_booked(
     )  # the form, nothing else in the way
 
 
-def test_the_invoice_page_shows_what_was_read_from_the_policy(client):
+def test_the_steps_of_a_policy_show_what_was_read_from_it(client):
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     client.post(f"{base}/invoices", files={"file": ("policy.txt", POLICY.encode(), "text/plain")})
-    page = client.get(f"{base}/invoices/1").text
-    assert "Read from the policy" in page and "2027-03-01" in page and "Liability + fully comprehensive" in page and "2028-01-28" in page
-    assert "Please compare the total" not in page  # the premium stands in the policy as such: nothing to compare with a net and a tax
+    one = client.get(f"{base}/invoices/1").text  # step 1: everything that was read, to look at - what only a policy has too
+    assert "Step 1 of 3" in one and "Read from the policy" in one and "612.80" in one and "XY12345678" in one
+    assert '<input type="text"' not in one  # (nothing to type here: the form of the last step has the fields)
+    assert "Please compare the total" not in one  # the premium stands in the policy as such: nothing to compare with a net and a tax
+    two = client.get(f"{base}/invoices/1/category").text  # step 2: the words on the paper point to the insurance
+    assert "Step 2 of 3" in two and 'value="fixed:insurance" checked' in two
+    three = client.get(f"{base}/e/fixed?invoice=1&kind=insurance").text  # step 3: the form of an insurance, with the policy's details in it
+    assert "Step 3 of 3" in three and '<input type="hidden" name="cost_kind" value="insurance">' in three  # (the kind was chosen in step 2)
+    for value in ('value="2027-03-01"', 'value="2028-02-28"', 'value="XY12345678"', 'value="12"', '<option value="full" selected>'):
+        assert value in three, value

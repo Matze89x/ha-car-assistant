@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head, steps, wizard_cancel, wizard_bar with context %}
+{# The second step of a paper (docs/design.md, "The steps of a paper"): in which category it is saved - one of the entries, or one kind of fixed cost. Next opens the
+   form of that entry (the third step). Cancel at the left, Next at the right. #}
+{% block content %}
+{% set kn = {'service': _('inv.k_service'), 'parts': _('inv.k_parts'), 'mods': _('inv.k_mods'), 'fuel': _('inv.k_fuel')} %}
+{% set once_ic = {'service': ('wrench', 'c4'), 'parts': ('cog', 'c2'), 'mods': ('tires', 'c3'), 'fuel': (module_icon.get('fuel', 'gas-station'), 'c6')} %}
+{% set fixed_ic = {'tax': 'cash', 'insurance': 'shield-check-outline', 'leasing': 'file-document-outline', 'finance': 'cash-multiple', 'rent': 'key-variant', 'plan': 'wrench-clock', 'services': 'car-connected', 'parking': 'garage', 'toll': 'sticker-check-outline', 'club': 'account-group', 'other': 'dots-horizontal'} %}
+{% set iurl = base ~ '/v/' ~ v.slug ~ '/invoices/' ~ doc.id %}
+{% macro choice(value, ic, chip, title) %}
+<label class="fn-row"><span class="mi-ic {{ chip }}">{{ icon(ic, 17) }}</span><span class="fn-t">{{ title }}{% if value == cats.suggested %}<small>{{ _('inv.suggested_tag') }}</small>{% endif %}</span><span class="radio"><input type="radio" name="choice" value="{{ value }}" {{ 'checked' if value == chosen }} required><span></span></span></label>
+{% endmacro %}
+{% call page_head('chart', _('tab.report'), help='invoices') %}{% endcall %}
+<p class="hint">{{ icon('info', 14) }} {{ _('inv.cat_hint') }}</p>{# the question of the step: the page turns the hint under the header into the info tile (notices.js) #}
+{{ steps(2, 3) }}
+{{ wizard_cancel(doc.id) }}
+<form method="post" action="{{ iurl }}/category" class="setup-form">
+  {% if cats.once %}
+  <div class="vd-group-h">{{ _('inv.g_once') }}</div>
+  <div class="fn-list cols" role="radiogroup" aria-label="{{ _('inv.g_once') }}">
+    {% for k in cats.once %}{{ choice(k, once_ic[k][0], once_ic[k][1], kn[k]) }}{% endfor %}
+  </div>
+  {% endif %}
+  {% if cats.fixed %}
+  <div class="vd-group-h">{{ _('fixed.title') }}</div>
+  <div class="fn-list cols" role="radiogroup" aria-label="{{ _('fixed.title') }}">
+    {% for k in cats.fixed %}{{ choice('fixed:' ~ k, fixed_ic[k], 'c7', _('cost_kind.' ~ k)) }}{% endfor %}
+  </div>
+  {% endif %}
+  {% if not (cats.once or cats.fixed) %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.no_kinds') }}</p>
+  {% else %}{{ wizard_bar(_('btn.next')) }}{% endif %}
+</form>
+{% endblock %}

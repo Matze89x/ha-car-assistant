@@ -84,11 +84,21 @@ Was das Auto im gewählten Zeitraum kostet: die Summe, der Anteil von Tanken, Se
 
 ## Rechnungen
 
-Der Knopf *Dokument hochladen* steht oben rechts im Reiter *Fixkosten* und öffnet ein Fenster: ein Papier *Scannen* oder ein PDF, ein Bild oder einen Scan *Hochladen* (bis zu zehn Dateien auf einmal). Car Assistant liest sie auf diesem Server - nichts wird verschickt - und zeigt, was es gefunden hat: Datum, Summe (Netto + MwSt = Summe wird geprüft), Absender, Rechnungsnummer, Kilometerstand und welche Art Kosten es ist. *Prüfen und buchen* öffnet das ganz normale Formular eines Service-, Teile-, Umbau-, Fixkosten- oder Tankeintrags, ausgefüllt; gebucht wird erst mit Speichern.
+Der Knopf *Dokument hochladen* steht oben rechts im Reiter *Fixkosten* und öffnet ein Fenster: ein Papier *Scannen* oder ein PDF, ein Bild oder einen Scan *Hochladen* (bis zu zehn Dateien auf einmal). Car Assistant liest sie auf diesem Server - nichts wird verschickt - und führt dich durch **drei Schritte**. *Abbrechen* links in jedem Schritt wirft das Papier weg (nach einer Rückfrage); *Weiter* - im letzten Schritt *Speichern* - steht rechts. Vor dem letzten Schritt wird nichts gespeichert.
 
 ![Das Fenster des Knopfes Dokument hochladen: was mit einem Beleg geschieht und die zwei Wege hinein](screenshots/de/invoice-window.png)
 
-![Eine Rechnung: was gelesen wurde und die Wege, sie zu buchen](screenshots/de/invoice.png)
+**Schritt 1 von 3 - Was wurde ausgelesen?** Alles, was gefunden wurde, zum Ansehen - nichts zu tippen: Datum, Gesamtbetrag (ein Haken, wenn Netto + MwSt = Gesamt stimmt), Netto und MwSt, Absender, Nummer, Kilometerstand - und, was nur eine Police, ein Vertrag oder ein Beleg hat.
+
+![Schritt 1 von 3: was aus der Rechnung gelesen wurde, zum Ansehen](screenshots/de/invoice.png)
+
+**Schritt 2 von 3 - In welche Kategorie soll es gespeichert werden?** Eine der einmaligen Kosten oder eine Art Fixkosten; die, auf die die Wörter des Papiers zeigen, ist mit *Vorschlag* beschriftet.
+
+![Schritt 2 von 3: die Kategorie, in die das Papier gespeichert wird](screenshots/de/invoice-category.png)
+
+**Schritt 3 von 3** ist das gewohnte Formular dieser Kategorie mit allen seinen Feldern - auch den leeren - aus dem Papier ausgefüllt (was gelesen wurde, ist gerahmt). *Speichern* steht rechts.
+
+![Schritt 3 von 3: das Formular eines Service-Eintrags, aus der Rechnung ausgefüllt](screenshots/de/invoice-save.png)
 
 ## Fahrten und Fahrten-Auswertung
 
@@ -248,8 +258,12 @@ Auf dem Handy wird die Seitenleiste zu einer Leiste unten (Home, bis zu vier Sei
 |---|---|---|
 | <img src="screenshots/de/mobile-report.png" alt="Kosten" width="260"> | <img src="screenshots/de/mobile-more.png" alt="Weiteres" width="260"> | <img src="screenshots/de/mobile-settings-car.png" alt="Einstellungen: Auto" width="260"> |
 
-| Eine Fahrt auf der Karte | Reifen | Eine Rechnung |
+| Eine Fahrt auf der Karte | Reifen | Eine Rechnung, Schritt 1 |
 |---|---|---|
-| <img src="screenshots/de/mobile-trip-map.png" alt="Eine Fahrt auf der Karte" width="260"> | <img src="screenshots/de/mobile-tires.png" alt="Reifen" width="260"> | <img src="screenshots/de/mobile-invoice.png" alt="Eine Rechnung" width="260"> |
+| <img src="screenshots/de/mobile-trip-map.png" alt="Eine Fahrt auf der Karte" width="260"> | <img src="screenshots/de/mobile-tires.png" alt="Reifen" width="260"> | <img src="screenshots/de/mobile-invoice.png" alt="Eine Rechnung, Schritt 1: was gelesen wurde" width="260"> |
+
+| Eine Rechnung, Schritt 2 | Eine Rechnung, Schritt 3 |
+|---|---|
+| <img src="screenshots/de/mobile-invoice-category.png" alt="Eine Rechnung, Schritt 2: die Kategorie" width="260"> | <img src="screenshots/de/mobile-invoice-save.png" alt="Eine Rechnung, Schritt 3: das Formular, ausgefüllt" width="260"> |
 
 Mehr: [Benutzerhandbuch](guide.de.md) · [Installation](install.de.md) · [MCP-Zugriff](mcp.de.md)

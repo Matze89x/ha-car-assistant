@@ -11,6 +11,11 @@
 
 Weitere Autos: *Einstellungen → Fahrzeuge → Fahrzeug hinzufügen*; oben erscheint dann das Menü **Auto wechseln**.
 
+## Voraussetzungen
+- Home Assistant OS oder Supervised mit **Supervisor 2024.01 oder neuer** (Home Assistant 2024.1 oder neuer) auf einem **64-Bit**-System (`aarch64` oder `amd64`).
+- Ein aktueller Browser, weil die Seiten aktuelle Web-Funktionen nutzen: **iPhone / iPad / Mac ab iOS oder Safari 16.2**, **Android und Desktop ab Chrome / Edge 111**, **Firefox ab 121**. Ältere Versionen zeigen die Seiten kaputt (ein iPhone 7 oder älter bleibt bei iOS 15 oder niedriger: teilweise oder gar nicht). Web-Push-Benachrichtigungen auf dem iPhone brauchen iOS 16.4 und die App auf dem Home-Bildschirm.
+- Einzelheiten und die Tabelle: [Systemvoraussetzungen](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/install.de.md#systemvoraussetzungen).
+
 ## Was sie kann
 - **Je Auto:** Fahrzeugpass mit Ausstattung, Tanken oder Laden, Service, Termine, Aufgaben, Teile, Reifen, Umbauten, Dokumente, Fahrten mit Km-Zählern, das Handbuch, Fotos und Videos. Alles funktioniert für Verbrenner, Hybride und Elektroautos.
 - **Schnell eintragen:** Tippe auf den Kilometerstand im Dashboard, um die Zahl zu tippen oder den Tacho zu fotografieren; *Beleg scannen* auf der Tank-Seite füllt eine Tankung aus einem Foto des Belegs (Datum, Tankstelle, Sorte, Menge, Preis, Betrag, Kilometerstand). Auf deinem eigenen Server gelesen, nie gespeichert, kein Plugin nötig. *Fahrzeugschein scannen* im Fahrzeugformular füllt die leeren Felder des Fahrzeugpasses aus einem Foto der Zulassungsbescheinigung - was schon eingetragen ist, bleibt.

@@ -62,6 +62,8 @@ Anyone can write a plugin and dock it on with one HTTP request – start with [S
 
 The button adds the repository to your Home Assistant; install *Car Assistant* from the app store. The same store also lists *Car Assistant Developer* (the newest development state, version like `0.5.1.3`, own data, for testing). More ways (also without GitHub): [docs/install.md](docs/install.md).
 
+**Requirements:** Home Assistant OS or Supervised with Supervisor 2024.01 or newer on a 64-bit system, and an up-to-date browser - iPhone / iPad / Mac from iOS or Safari 16.2, Android and desktop from Chrome / Edge 111, Firefox from 121. Older browsers show the pages broken: [System requirements](docs/install.md#system-requirements).
+
 ## Documentation
 
 Everything exists in English and in German. Read it as a **[website](https://matze89x.github.io/ha-car-assistant/)** with a menu, a search and a language switch, or start here:

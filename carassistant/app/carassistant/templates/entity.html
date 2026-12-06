@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields, sub_h, inv_scan_btn with context %}
+{% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields, sub_h, inv_scan_btn, steps, wizard_bar with context %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ v.id ~ '/e/' ~ entity.key %}
 {% set shown = entity.fields|selectattr('show')|list %}
@@ -15,8 +15,9 @@
     {% if entity.key == 'tires' %}
       {% if tp_edit %}<button class="button primary" form="tf">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>
       {% else %}<a class="button primary" href="{{ vurl }}?edit=1&ps={{ tp.season }}">{{ icon('pencil', 18) }}<span class="lbl">{{ _('btn.edit') }}</span></a>{% endif %}
-    {% else %}<button type="button" class="button primary" data-add-toggle="addcard" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}
+    {% elif not booking %}<button type="button" class="button primary" data-add-toggle="addcard" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}
 {% endcall %}
+{% if booking %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.save_hint') }}</p>{# the page turns the hint under the header into the info tile (notices.js) #}{{ steps(3, 3) }}{% endif %}
 
 {% if entity.key == 'tasks' %}<p class="hint">{{ icon('info', 14) }} {{ _('tasks.hint') }}</p>{% endif %}
 {% if entity.key == 'counters' %}<p class="hint">{{ icon('info', 14) }} {{ _('counters.hint') }}</p>{% endif %}
@@ -37,11 +38,11 @@
       {% if f.kind == 'bool' %}<div class="wide{{ ' fx-' ~ f.only if f.only }}">{{ switch_row(f.name, _(f.label), (form.get(f.name) if form and not edit_id else f.default)) }}</div>
       {% else %}<label class="{{ 'wide' if wide_field(f) }}{{ ' fx-' ~ f.only if f.only }}">
         {{ flabel(f) }}
-        {{ field_input(f, form.get(f.name) if not edit_id else none, form and not edit_id) }}
+        {{ field_input(f, form.get(f.name) if not edit_id else none, form and not edit_id, '', booking.marks.get(f.name, '') if booking else '', booking and f.name == 'cost_kind') }}
       </label>{% endif %}
       {% if entity.key == 'appointments' and f.name == 'due_date' %}{{ repeat_fields(form if form and not edit_id else none) }}{% endif %}
     {% endfor %}
-    <div class="wide">{{ form_bar() }}</div>
+    <div class="wide">{% if booking %}{{ wizard_bar(_('btn.save'), 'check') }}{% else %}{{ form_bar() }}{% endif %}</div>
   </form>
 </details>
 {% if entity.key == 'appointments' %}{% include "_appointments_calendar.html" %}{% endif %}
@@ -64,7 +65,8 @@
 </details>
 {% endif %}
 
-{% if rows %}
+{% if booking %}{# (the third step of a paper shows its form and nothing else) #}
+{% elif rows %}
 {% set d = ' ' ~ units.dist_unit %}
 {% set sfx = {'annual_km': d, 'deductible_partial': ' ' ~ units.cur, 'deductible_full': ' ' ~ units.cur, 'odometer_km': d, 'start_km': d, 'end_km': d, 'interval_km': d, 'last_km': d, 'installed_km': d, 'cost': ' ' ~ units.cur, 'price_total': ' ' ~ units.cur, 'price_per_unit': ' ' ~ units.cur ~ '/' ~ units.vol_unit(unit), 'amount': ' ' ~ units.vol_unit(unit)} %}
 {% set lead_f = shown|selectattr('kind', 'in', ['date', 'month_or_date'])|first %}

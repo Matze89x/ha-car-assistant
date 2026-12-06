@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon, page_head with context %}
+{% from "_macros.html" import icon, page_head, old_browser_note with context %}
 <!doctype html>
 <html lang="{{ lang }}" dir="{{ text_dir }}"{% if app_car %} class="car-app"{% endif %}{% if theme_attr %} data-theme="{{ theme_attr }}"{% endif %}>
 <head>
@@ -28,6 +28,7 @@
   {% elif theme_file %}<link rel="stylesheet" href="{{ base }}/static/themes/{{ theme_file }}.css?v={{ asset_v }}">{% endif %}
   <style id="accent-custom">{{ accent_css|safe }}</style>
   <script src="{{ base }}/static/app.js?v={{ asset_v }}" defer></script>
+  <script src="{{ base }}/static/oldbrowser.js?v={{ asset_v }}" defer></script>
   {% if live_poll %}<script src="{{ base }}/static/livepoll.js?v={{ asset_v }}" defer></script>{% endif %}
   {% block head %}{% endblock %}
 </head>
@@ -53,6 +54,7 @@
     {% endif %}
   </aside>{% endif %}
   <div class="content">
+    {{ old_browser_note(help='browser', wide=more_pane, home=(v and tab == 'overview' and not hide_hero)) }}{# only shown to a browser that is too old (static/embed.js sets html.old-browser, static/oldbrowser.js closes it) #}
     {% if switch_vehicles %}
     <dialog id="vsw" class="vsw" aria-label="{{ _('nav.switch') }}">
       <div class="vsw-head"><h2>{{ icon('swap', 20) }} {{ _('nav.switch') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>

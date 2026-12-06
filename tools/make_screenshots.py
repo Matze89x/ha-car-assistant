@@ -99,7 +99,9 @@ DESKTOP = (
     ("appointments", f"/v/{DIESEL}/e/appointments", 1200, 1000),
     ("parts", f"/v/{DIESEL}/e/parts", 1200, 1000),
     ("report", f"/v/{DIESEL}/report?g=month&n=12", 1200, 2000),
-    ("invoice", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}", 1200, 920),  # one invoice: what was read from it and the ways to book it
+    ("invoice", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}", 1200, 820),  # a paper, step 1 of 3: what was read from it, to look at
+    ("invoice-category", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}/category", 1200, 900),  # step 2: the category it is saved in
+    ("invoice-save", f"/v/{DIESEL}/e/service?invoice={INVOICE_OPEN}", 1200, 830),  # step 3: the form of that entry, filled in from the paper
     ("files", f"/v/{DIESEL}/files", 1200, 900),
     ("security", f"/v/{DIESEL}/security", 1200, 1200),
     ("passport", f"/v/{DIESEL}/edit", 1200, 1700),
@@ -118,7 +120,9 @@ MOBILE = (
     ("mobile-trips", f"/v/{DIESEL}/e/trips", 500, 1500),
     ("mobile-trip-map", f"/v/{DIESEL}/e/trips?open=1", 500, 2400, (300, 1500)),
     ("mobile-tires", f"/v/{DIESEL}/e/tires", 500, 1100),
-    ("mobile-invoice", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}", 500, 844),
+    ("mobile-invoice", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}", 500, 760),
+    ("mobile-invoice-category", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}/category", 500, 1380),
+    ("mobile-invoice-save", f"/v/{DIESEL}/e/service?invoice={INVOICE_OPEN}", 500, 940),
     ("mobile-report", f"/v/{DIESEL}/report?g=month&n=12", 500, 1500),
     ("mobile-more", f"/v/{DIESEL}/more", 500, 844),
     ("mobile-settings-car", f"/settings/car?car={DIESEL}", 500, 1500),

@@ -282,6 +282,23 @@ def default_source(country: str = "") -> str:
     return "osm"
 
 
+def key_gap(country: str, electric: bool = False) -> dict | None:
+    """The search waits for a key: the country of the installation has a source of its own that needs a key, none of the sources for that country has
+    one yet, and nobody chose a source by hand (choosing OpenStreetMap under the gear is the way around it). ``{"id", "name", "key_url"}`` of that
+    source, else None (no country known, no source of its own for it, a key saved, a source chosen)."""
+    if not country:
+        return None
+    listed = charge_sources(country) if electric else sources(country)
+    wanted = preferred_charge_source() if electric else preferred_source()
+    if wanted and any(s["id"] == wanted and s["has_key"] for s in listed):
+        return None
+    own = [s for s in listed if country.upper() in s["countries"]]
+    if not own or any(s["has_key"] for s in own):
+        return None
+    first = next(s for s in own if s["needs_key"])
+    return {"id": first["id"], "name": first["name"], "key_url": first["key_url"]}
+
+
 def nearby(lat: float, lon: float, radius: float, fuel: str, source: str, sort: str) -> tuple[list[Station], str]:
     """``source``: ``tankerkoenig`` | ``osm`` | the id of a provider (fuelproviders.py). Returns (stations, source_used)."""
     if fuel not in FUELS:

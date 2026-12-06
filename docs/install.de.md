@@ -2,9 +2,33 @@
 
 [🇬🇧 English](install.md) · 🇩🇪 Deutsch
 
-Voraussetzung: Home Assistant OS oder Supervised (Apps). Eine reine „Home Assistant Container“-Installation kennt keine Apps.
+Voraussetzung: Home Assistant OS oder Supervised (Apps). Eine reine „Home Assistant Container“-Installation kennt keine Apps. Genaueres: [Systemvoraussetzungen](#systemvoraussetzungen).
 
 > Home Assistant nennt Add-ons jetzt **Apps**. Car Assistant läuft als eine davon; in dieser Dokumentation bedeuten *Add-on* und *App* in Bezug auf Home Assistant dasselbe (*die App* allein ist Car Assistant selbst).
+
+## Systemvoraussetzungen
+
+**Home Assistant**
+
+- Home Assistant OS oder Supervised mit **Supervisor 2024.01 oder neuer** (das ist Home Assistant 2024.1 oder neuer; der Supervisor aktualisiert sich selbst). Ältere Versionen verstehen den Ordner-Eintrag der App-Datei (`map` mit einem `type`) nicht. Getestet mit Home Assistant 2026.11 und Supervisor 2026.12.
+- Ein **64-Bit**-System: `aarch64` (zum Beispiel ein Raspberry Pi 3, 4 oder 5 mit 64-Bit-Home-Assistant-OS) oder `amd64`. 32-Bit-Systeme (`armv7`, `i386`) werden nicht angeboten.
+- Einmal Internet, während die App auf deinem Home Assistant gebaut wird (und für die Dienste, die du selbst einschaltest).
+
+**Browser und Handy** - Car Assistant ist eine Webseite, ihr Aussehen kommt also vom Browser, nicht von Home Assistant:
+
+| Gerät und Browser | Funktioniert gut | Teilweise (manche Farben und Anordnungen fehlen) | Funktioniert nicht |
+|---|---|---|---|
+| iPhone und iPad: Safari, die Home-Assistant-App und jeder andere Browser dort (sie alle nutzen die Engine von Safari) | iOS / iPadOS **16.2** oder neuer | 15.4 bis 16.1 | 15.3 und älter |
+| Mac: Safari | Safari **16.2** oder neuer | 15.4 bis 16.1 | älter |
+| Android: Chrome, Edge, Samsung Internet, Opera, die Home-Assistant-App | Chromium **111** oder neuer | 105 bis 110 | älter als 105 |
+| Windows, Mac, Linux: Chrome, Edge | **111** oder neuer | 105 bis 110 | älter als 105 |
+| Firefox (alle Systeme) | **121** oder neuer | - | älter als 121 |
+
+- Ein iPhone 8, X oder neuer kann iOS 16 bekommen; ein iPhone 6s, 7 oder SE (1. Generation) endet bei iOS 15 (*teilweise*), ein iPhone 6 oder älter bei iOS 12 (*funktioniert nicht*). Auf dem iPhone hilft ein anderer Browser nicht: alle nutzen die Engine von iOS.
+- Benachrichtigungen auf dem iPhone (Web-Push) brauchen iOS **16.4** oder neuer und die App auf dem Home-Bildschirm ([Die App auf dem Handy](web-app.de.md)).
+- Ein zu alter Browser sagt es: Car Assistant zeigt oben auf der Seite einen Hinweis (mit einem (?) zu dieser Tabelle); *Verstanden* schließt ihn in diesem Browser für immer. Der Hinweis erscheint, wenn der Browser nicht kann, was die Seiten brauchen (siehe unten).
+- Nicht unterstützt: Internet Explorer, das alte Edge (vor 2020) und Browser, die Seiten auf einem Server umbauen (Opera Mini).
+- Woher die Grenzen kommen: Sie folgen aus den Web-Funktionen, die die Seiten nutzen (`:has()` braucht Safari 15.4 / Chrome 105 / Firefox 121, Container-Abfragen Safari 16.0 / Chrome 105 / Firefox 110, `color-mix()` Safari 16.2 / Chrome 111 / Firefox 113, das Element `<dialog>` Safari 15.4), so wie die Unterstützungstabellen der Browser sie nennen. Die automatischen Tests des Projekts laufen in einem aktuellen Chromium; ältere Versionen werden nicht ausprobiert. Sieht eine Seite kaputt aus, hilft zuerst ein Update des Browsers oder von iOS.
 
 ## Aus dem Repository installieren
 [![Repository zu meinem Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FMatze89x%2Fha-car-assistant)

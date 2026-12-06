@@ -13,6 +13,11 @@
 
 More cars: *Settings → Vehicles → Add vehicle*; a **Switch vehicle** menu then appears at the top.
 
+## Requirements
+- Home Assistant OS or Supervised with **Supervisor 2024.01 or newer** (Home Assistant 2024.1 or newer) on a **64-bit** system (`aarch64` or `amd64`).
+- An up-to-date browser, because the pages use current web functions: **iPhone / iPad / Mac from iOS or Safari 16.2**, **Android and desktop from Chrome / Edge 111**, **Firefox from 121**. Older versions show the pages broken (an iPhone 7 or older stays on iOS 15 or lower: partly or not at all). Web-push notifications on an iPhone need iOS 16.4 and the app on the home screen.
+- Details and the table: [System requirements](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/install.md#system-requirements).
+
 ## What it does
 - **Per car:** vehicle passport with equipment, fuel or charging, service, appointments, tasks, parts, tyres, modifications, files (folders, upload, camera, zip), trips with km counters, the manual, photos and videos. Everything works for combustion, hybrid and electric cars.
 - **Quick entry:** tap the odometer on the dashboard to type the number or photograph the cluster; *Scan receipt* on the fuel page fills in a fill-up from a photo of the receipt (date, station, fuel, amount, price, total, odometer). Read on your own server, never stored, no plugin needed. *Scan registration certificate* in the vehicle form fills in the empty fields of the passport from a photo of the German registration certificate (Fahrzeugschein) - what is written already stays.

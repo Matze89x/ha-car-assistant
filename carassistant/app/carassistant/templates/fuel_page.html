@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot, field_input, flabel, disp, switch_row, del_form, msg_card, sub_h, plan_ask with context %}
+{% from "_macros.html" import icon, page_head, page_foot, field_input, flabel, disp, switch_row, del_form, msg_card, sub_h, plan_ask, steps, wizard_bar with context %}
 {% block scripts %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% if receipt_on %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ v.id ~ '/e/fuel' %}
@@ -10,7 +10,8 @@
   {# one form for a new refuel and for the card of an entry: the scan row above the fields, the bar of every other list below (close, delete, save) #}
   <form class="fuel-form tp-form" method="post" action="{{ url }}">
     {% if booking and not r %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
-    {% if receipt_on %}
+    {% set bk = booking and not r %}{% set mk = booking.marks if bk else {} %}{# a paper is being booked: the fields that were read from it are framed #}
+    {% if receipt_on and not bk %}
     {% if not r %}<p class="hint">{{ icon('info', 14) }} {{ _('fuel.scan_hint') }}</p>{% endif %}
     <div class="fuel-scan">
       <button type="button" class="button small" data-scan-btn="camera">{{ icon('camera', 16) }}<span>{{ _('fuel.scan_camera') }}</span></button>
@@ -21,30 +22,32 @@
     </div>
     {% endif %}
     {% if view.two %}<input type="hidden" name="fuel_kind" value="{{ view.kind }}">{# the energy is the tab: the amount below is in ITS unit #}{% endif %}
-    <div class="eq-two">{% for name in ('date', 'odometer_km') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if r else (form.get(name) or (today if name == 'date' else '')), true) }}</label>{% endfor %}</div>
-    <div class="eq-two">{% for name in ('amount', 'price_per_unit') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if r else form.get(name), true, ('~' ~ fnum(units.v(est, unit), 0)) if (est and name == 'amount') else '') }}</label>{% endfor %}</div>
-    <div class="eq-two">{% set f = entity.fields|selectattr('name', 'equalto', 'price_total')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['price_total'] if r else form.get('price_total'), true) }}</label>
-      {% set f = entity.fields|selectattr('name', 'equalto', 'station')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['station'] if r else form.get('station'), true) }}</label></div>
+    <div class="eq-two">{% for name in ('date', 'odometer_km') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if r else (form.get(name) or (today if name == 'date' else '')), true, '', mk.get(name, '')) }}</label>{% endfor %}</div>
+    <div class="eq-two">{% for name in ('amount', 'price_per_unit') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if r else form.get(name), true, ('~' ~ fnum(units.v(est, unit), 0)) if (est and name == 'amount') else '', mk.get(name, '')) }}</label>{% endfor %}</div>
+    <div class="eq-two">{% set f = entity.fields|selectattr('name', 'equalto', 'price_total')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['price_total'] if r else form.get('price_total'), true, '', mk.get('price_total', '')) }}</label>
+      {% set f = entity.fields|selectattr('name', 'equalto', 'station')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['station'] if r else form.get('station'), true, '', mk.get('station', '')) }}</label></div>
     {{ switch_row('full_tank', T('f.full_tank'), (r['full_tank'] if r else 1)) }}
-    {% set f = entity.fields|selectattr('name', 'equalto', 'notes')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['notes'] if r else form.get('notes'), true) }}</label>
-    <div class="form-bar">
+    {% set f = entity.fields|selectattr('name', 'equalto', 'notes')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['notes'] if r else form.get('notes'), true, '', mk.get('notes', '')) }}</label>
+    {% if bk %}{{ wizard_bar(_('btn.save'), 'check') }}{% else %}<div class="form-bar">
       {% if r %}<button type="button" class="ghost-btn small" data-rec-cancel aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button type="submit" form="del-{{ r['id'] }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>
       {% else %}<button type="button" class="ghost-btn small" data-toggle-panel="#fuel-add" aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}
       <button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button>
-    </div>
+    </div>{% endif %}
   </form>
 {% endmacro %}
 
 {% set both = view.two and view.energies|selectattr('electric')|list|length == 1 %}
 {# a plug-in hybrid or a range extender: filling up AND charging (set above) #}
 {% call page_head(module_icon.get('fuel', 'gas-station'), _('fuel.title_both') if both else _('fuel.title'), help='fuel', rec_back=true) %}
-  {% if stn %}<button type="button" class="icon-btn" data-toggle-panel="#fuel-settings" aria-label="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}" title="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}">{{ icon('settings', 18) }}</button>{% endif %}
+  {% if booking %}{% else %}{% if stn %}<button type="button" class="icon-btn" data-toggle-panel="#fuel-settings" aria-label="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}" title="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}">{{ icon('settings', 18) }}</button>{% endif %}
   <button type="button" class="icon-btn" data-toggle-panel="#fuel-export" aria-label="{{ _('fx.title') }}" title="{{ _('fx.title') }}">{{ icon('swap-vertical', 18) }}</button>
-  <button type="button" class="button primary" data-toggle-panel="#fuel-add" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>
+  <button type="button" class="button primary" data-toggle-panel="#fuel-add" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}
 {% endcall %}
-{% if stn %}<p class="hint">{{ icon('info', 14) }} {% if stn.electric %}{{ _('chg.intro') }}{% if not stn.has_key %} {{ _('chg.no_key_hint') }}{% endif %}{% else %}{{ _('stations.intro') }}{% if not stn.has_key %} {{ _('stations.no_key_hint') }}{% endif %}{% endif %}</p>{% endif %}
+{% if booking %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.save_hint') }}</p>{{ steps(3, 3) }}{% endif %}
+{% if stn and not stn.blocked and not booking %}{# (waiting for a key: the card of the search says so itself) #}<p class="hint">{{ icon('info', 14) }} {% if stn.electric %}{{ _('chg.intro') }}{% if not stn.has_key %} {{ _('chg.no_key_hint') }}{% endif %}{% else %}{{ _('stations.intro') }}{% if not stn.has_key %} {{ _('stations.no_key_hint') }}{% endif %}{% endif %}</p>{% endif %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 
+{% if not booking %}{# (the third step of a paper shows its form and nothing else: no cards before it, no stats and list after it) #}
 {% for rs in reminders or [] if rs.mode == 'plan' and rs.plan.ask %}{{ plan_ask(rs, 'fuel') }}{% endfor %}
 {% set est_of = {} %}{% for it in refuel_todo %}{% if it.litres %}{% set _x = est_of.update({it.id: it.litres}) %}{% endif %}{% endfor %}
 {% for it in refuel_todo %}
@@ -82,6 +85,7 @@
   {% if es and es.avg_per_100 %}<p class="hint">{{ icon('info', 14) }} {{ _('fuel2.note_mixed' if both else 'fuel2.note') }}</p>{% endif %}
 </section>
 {% endif %}
+{% endif %}
 
 <section class="tp-sec" id="fuel"{% if receipt_on %} data-scan="{{ base }}/v/{{ v.id }}/fuel/scan{{ view.query }}" data-t-busy="{{ _('fuel.scan_busy') }}" data-t-ok="{{ _('fuel.scan_ok') }}" data-t-fit="{{ _('fuel.scan_fit') }}" data-t-nofit="{{ _('fuel.scan_nofit') }}" data-t-station="{{ _('fuel.scan_station') }}" data-t-derived="{{ _('fuel.scan_derived') }}" data-t-derived_price_per_unit="{{ _('fuel.scan_derived_price') }}" data-t-derived_amount="{{ _('fuel.scan_derived_amount') }}" data-t-derived_price_total="{{ _('fuel.scan_derived_total') }}" data-t-none="{{ _('fuel.scan_none') }}" data-t-err="{{ _('fuel.scan_err') }}"{% endif %}>
   {% include "_invoice_booking.html" %}
@@ -106,7 +110,7 @@
     <div class="nm-actions"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/fuel/import">{{ icon('upload', 16) }}<span>{{ _('fx.import_btn') }}</span></a></div>
     </div>
   </div>
-  {% if view.two and energy_stats and energy_stats.fills and not (view.electric and charge_stats) %}{# a car with two energies: what the open one adds up to (with charges it is part of the figures above) #}
+  {% if not booking and view.two and energy_stats and energy_stats.fills and not (view.electric and charge_stats) %}{# a car with two energies: what the open one adds up to (with charges it is part of the figures above) #}
   <section class="card fuel-stats{{ ' fuel-second' if view.kind == 'second' }}">
     <h2>{{ icon(view.icon) }} {{ _('fuel2.electric' if (view.electric and view.kind == 'second') else 'fuel_type.' ~ view.fuel) }}</h2>
     <dl class="rec-facts">
@@ -117,7 +121,8 @@
     <p class="hint">{{ icon('info', 14) }} {{ _('fuel2.note_mixed' if both else 'fuel2.note') }}</p>
   </section>
   {% endif %}
-  {% if fuel_items %}
+  {% if booking %}
+  {% elif fuel_items %}
   <div class="rec-grid fuel-grid">
     {% for head, r in fuel_items %}
     {% if head %}<h2 class="rec-month"><span>{{ head.title }}</span></h2>{% endif %}
@@ -145,6 +150,6 @@
   {% else %}
   <div class="card empty-state">{{ icon(view.icon if view.two else module_icon.get('fuel', 'gas-station'), 36) }}<p>{{ T('fuel.empty') }}</p></div>
   {% endif %}
-  {{ page_foot(total_rows) }}
+  {% if not booking %}{{ page_foot(total_rows) }}{% endif %}
 </section>
 {% endblock %}

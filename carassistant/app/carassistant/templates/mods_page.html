@@ -1,22 +1,25 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot with context %}
+{% from "_macros.html" import icon, page_head, page_foot, steps, wizard_bar with context %}
 {% block content %}
 {% set mu = base ~ '/v/' ~ v.id ~ '/e/mods' %}
 {% macro modform(r, url, lazy=false) %}
-  <form class="eq-edit tp-form" method="post" action="{{ url }}" {{ 'hidden' if (r or lazy) else '' }}>
+  <form class="{{ '' if (booking and not r and not lazy) else 'eq-edit ' }}tp-form" method="post" action="{{ url }}" {{ 'hidden' if (r or lazy) else '' }}>{# (the third step of a paper: the form itself is the card, not a box in a card - like every other entry) #}
     {% if booking and not r and not lazy %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
-    <label>{{ _('f.work') }} *<input type="text" name="title" maxlength="200" required value="{{ (r['title'] if r else form.get('title')) or '' }}"></label>
-    <div class="eq-two"><label>{{ _('f.date') }}<input type="date" name="date" required value="{{ (r['date'] if r else (form.get('date') or today)) }}"></label>
-      <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<input type="number" inputmode="numeric" min="0" step="1" name="odometer_km" value="{{ (units.d(r['odometer_km'])|round|int if r and r['odometer_km'] is not none else form.get('odometer_km')) or '' }}"></label></div>
-    <label>{{ _('f.cost') }} ({{ units.cur }})<input type="text" inputmode="decimal" name="cost" value="{{ money_in(r['cost']) if r and r['cost'] is not none else (form.get('cost') or '') }}"></label>
-    <label>{{ _('f.notes') }}<textarea name="notes" rows="2">{{ (r['notes'] if r else form.get('notes')) or '' }}</textarea></label>
-    <div class="eq-acts"><button class="ghost-btn small ib">{{ icon('check', 16) }}<span class="sr">{{ _('btn.save') }}</span></button>
+    {% set mk = booking.marks if (booking and not r and not lazy) else {} %}{# a paper is being booked: the fields that were read from it are framed #}
+    <label>{{ _('f.work') }} *<input type="text" name="title" maxlength="200" required value="{{ (r['title'] if r else form.get('title')) or '' }}"{% if mk.get('title') %} class="{{ mk.title }}"{% endif %}></label>
+    <div class="eq-two"><label>{{ _('f.date') }}<input type="date" name="date" required value="{{ (r['date'] if r else (form.get('date') or today)) }}"{% if mk.get('date') %} class="{{ mk.date }}"{% endif %}></label>
+      <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<input type="number" inputmode="numeric" min="0" step="1" name="odometer_km" value="{{ (units.d(r['odometer_km'])|round|int if r and r['odometer_km'] is not none else form.get('odometer_km')) or '' }}"{% if mk.get('odometer_km') %} class="{{ mk.odometer_km }}"{% endif %}></label></div>
+    <label>{{ _('f.cost') }} ({{ units.cur }})<input type="text" inputmode="decimal" name="cost" value="{{ money_in(r['cost']) if r and r['cost'] is not none else (form.get('cost') or '') }}"{% if mk.get('cost') %} class="{{ mk.cost }}"{% endif %}></label>
+    <label>{{ _('f.notes') }}<textarea name="notes" rows="2"{% if mk.get('notes') %} class="{{ mk.notes }}"{% endif %}>{{ (r['notes'] if r else form.get('notes')) or '' }}</textarea></label>
+    {% if booking and not r and not lazy %}{{ wizard_bar(_('btn.save'), 'check') }}
+    {% else %}<div class="eq-acts"><button class="ghost-btn small ib">{{ icon('check', 16) }}<span class="sr">{{ _('btn.save') }}</span></button>
       {% if r or lazy %}<button class="ghost-btn small warn ib" data-del formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete-outline', 16) }} <span class="sr">{{ _('btn.delete') }}</span></button>
-      <button type="button" class="ghost-btn small ib" data-eqe-cancel>{{ icon('close', 16) }}<span class="sr">{{ _('btn.cancel') }}</span></button>{% endif %}</div>
+      <button type="button" class="ghost-btn small ib" data-eqe-cancel>{{ icon('close', 16) }}<span class="sr">{{ _('btn.cancel') }}</span></button>{% endif %}</div>{% endif %}
   </form>
 {% endmacro %}
 
-{% call page_head(module_icon.get('mods', 'wrench'), _('mods.title'), help='workshop') %}<button type="button" class="button primary" data-add-toggle="addcard" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endcall %}
+{% call page_head(module_icon.get('mods', 'wrench'), _('mods.title'), help='workshop') %}{% if not booking %}<button type="button" class="button primary" data-add-toggle="addcard" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}{% endcall %}
+{% if booking %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.save_hint') }}</p>{{ steps(3, 3) }}{% endif %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 
 {% include "_invoice_booking.html" %}
@@ -25,6 +28,7 @@
   {{ modform(none, mu) }}
 </details>
 
+{% if not booking %}{# (the third step of a paper shows its form and nothing else) #}
 <section class="tp-sec">
   {% if rows_all %}
   <template id="eq-edit-tpl">{{ modform(none, '', true) }}</template>
@@ -47,4 +51,5 @@
   {{ page_foot(rows_all|length, extra=(fnum(total_cost, 2) ~ ' ' ~ units.cur) if total_cost else '') }}
   {% else %}<div class="card empty-state">{{ icon(module_icon.get('mods', 'wrench'), 36) }}<p>{{ _('mods.empty') }}</p></div>{% endif %}
 </section>
+{% endif %}
 {% endblock %}

@@ -1,8 +1,10 @@
 """Invoices and the cost entries: what the form of a new entry is filled with when an invoice is booked, and the link between the two.
 
-An invoice is a document of the category ``invoice`` (documents.py of the pages: ``web.py``) that has been read (``invoice.py``). Booking it means
-opening the ordinary form of a service, parts, modification, fixed cost or refuel entry, filled in from what the reading found; the person checks it
-and saves, and the paper is then deleted (``finish``): it was only READ. Nothing is booked without that save.
+An invoice is a document of the category ``invoice`` (documents.py of the pages: ``web.py``) that has been read (``invoice.py``). It goes through three
+steps, each its own page: 1. *What was read?* - everything the reading found, to look at (no input fields: ``invoice_web.invoice_page``); 2. *In which
+category should it be saved?* - one place out of the entries and the fixed costs (``categories``, ``choice_of``); 3. the ordinary form of that entry, filled
+in from what the reading found (``prefill``) - ALL its fields, the empty ones too, like when an entry is edited; the person checks and changes them and saves,
+and the paper is then deleted (``finish``): it was only READ. Nothing is booked without that save, and every step can be cancelled (the paper is thrown away).
 """
 
 from __future__ import annotations
@@ -10,7 +12,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from . import docfiles, invoice, invoice_contract, odometer_scan, units
+from . import docfiles, entities, invoice, invoice_contract, odometer_scan, units
 
 TABLE_OF = {"service": "service", "mods": "mods", "parts": "parts", "fixed": "fixed_costs", "fuel": "fuel"}  # entity key -> table
 KEY_OF = {table: key for key, table in TABLE_OF.items()}
@@ -34,6 +36,10 @@ def extract_of(doc: sqlite3.Row) -> dict:
     except ValueError:
         return {}
     return got if isinstance(got, dict) else {}
+
+
+# How often a kind of fixed cost is usually paid: the form of the third step starts with it when the paper did not say (the person chose the kind in the second step)
+USUAL_EVERY = {"leasing": "month", "finance": "month", "rent": "month", "insurance": "year", "tax": "year"}
 
 
 def finish(conn: sqlite3.Connection, vid: int, doc_id: int, table: str) -> bool:
@@ -125,9 +131,12 @@ def _contract_form(con: dict, vendor: str, u: units.Units) -> dict[str, str]:
     return form
 
 
-def prefill(key: str, extract: dict, doc: sqlite3.Row, u: units.Units, base: str, last_km: int | None, t) -> dict[str, str]:
+def prefill(
+    key: str, extract: dict, doc: sqlite3.Row, u: units.Units, base: str, last_km: int | None, t, fixed_kind: str = ""
+) -> dict[str, str]:
     """The fields of a new entry of kind ``key`` as text for the form (typed in the units shown), from what the reading found. Fields nothing was found
-    for are left out: an empty form field says nothing is claimed."""
+    for are left out: an empty form field says nothing is claimed. ``fixed_kind``: the kind of fixed cost the person chose in the second step (else the
+    one the reading suggests)."""
     form: dict[str, str] = {}
     day = extract.get("date") or doc["doc_date"]
     if day:
@@ -139,7 +148,8 @@ def prefill(key: str, extract: dict, doc: sqlite3.Row, u: units.Units, base: str
     amount = extract.get("amount") if extract.get("amount") is not None else doc["amount"]
     cost = f"{amount:.2f}" if amount else ""
     work = t(f"inv.w.{extract['work']}") if extract.get("work") else ""
-    note = t("inv.note", n=extract["number"]) if extract.get("number") else ""
+    note = t("inv.note", n=extract["number"]) if extract.get("number") and not (extract.get("insurance") or extract.get("contract")) else ""
+    # (the number of a policy or a contract is its contract number: it has a field of its own and is no invoice number)
     if key == "service":
         form.update(title=work or vendor, workshop=vendor, cost=cost)
     elif key == "mods":
@@ -147,12 +157,12 @@ def prefill(key: str, extract: dict, doc: sqlite3.Row, u: units.Units, base: str
     elif key == "parts":
         form.update(name=work or vendor, shop=vendor, cost=cost)
     elif key == "fixed":
-        kind = extract.get("fixed_kind") if extract.get("fixed_kind") in invoice.FIXED_KINDS else "other"
+        kind = next((k for k in (fixed_kind, extract.get("fixed_kind")) if k in entities.FIXED_KINDS), "other")
         form.update(
             title=" ".join(x for x in (t(f"cost_kind.{kind}"), vendor) if x),
             cost_kind=kind,
             cost=cost,
-            every=extract.get("every") or "once",
+            every=_said_every(extract) or USUAL_EVERY.get(kind, "once"),
         )
         if kind == "insurance":
             form.update(_insurance_form(extract.get("insurance") or {}, vendor, u))
@@ -174,6 +184,45 @@ def prefill(key: str, extract: dict, doc: sqlite3.Row, u: units.Units, base: str
     elif note:
         form["notes"] = " · ".join(x for x in (form.get("notes"), note) if x)
     return {k: v for k, v in form.items() if v}
+
+
+def _said_every(extract: dict) -> str | None:
+    """How often it is paid, when the paper said so (a monthly rate, a yearly premium); the reading says "once" when it found nothing."""
+    return extract["every"] if extract.get("every") not in (None, "", "once") else None
+
+
+def prefill_marks(form: dict[str, str], extract: dict) -> dict[str, str]:
+    """The class that frames a field of the third step as read from the paper (static/pc-core.css, ``.scan-hit``): every field ``prefill`` filled, except the
+    ones that were not read - the kind the person chose (it is locked) and how often it is paid while the paper did not say. The total stands in yellow while
+    it is only the biggest figure of the page (the first step said so): the person is asked to compare it."""
+    skip = {"cost_kind"} | (set() if _said_every(extract) else {"every"})
+    unsure = bool(extract.get("guess"))
+    return {
+        name: "scan-hit scan-unsure" if (unsure and name in ("cost", "price_total")) else "scan-hit" for name in form if name not in skip
+    }
+
+
+def categories(conn: sqlite3.Connection, vid: int, extract: dict) -> dict:
+    """The places a paper can be saved in (the second step): ``once`` - the entries of the functions that are on - and ``fixed`` - every kind of fixed cost - and
+    ``suggested``: the one the words on the paper point to (``"service"``, ``"fixed:leasing"``), None when it said nothing."""
+    open_kinds = kinds_open(conn, vid)
+    once = [k for k in invoice.KINDS if k != "fixed" and k in open_kinds]
+    fixed = list(entities.FIXED_KINDS) if "fixed" in open_kinds else []
+    kind = extract.get("kind")
+    if kind == "fixed":
+        suggested = "fixed:" + (extract["fixed_kind"] if extract.get("fixed_kind") in entities.FIXED_KINDS else "other")
+    else:
+        suggested = kind
+    return {"once": once, "fixed": fixed, "suggested": suggested if suggested in (*once, *("fixed:" + k for k in fixed)) else None}
+
+
+def choice_of(conn: sqlite3.Connection, vid: int, raw: str) -> tuple[str, str] | None:
+    """What a radio button of the second step says -> (the key of the entry, the kind of fixed cost or ""); None for anything that is not offered."""
+    offered = categories(conn, vid, {})
+    if raw in offered["once"]:
+        return raw, ""
+    kind = raw.removeprefix("fixed:") if raw.startswith("fixed:") else ""
+    return ("fixed", kind) if kind and kind in offered["fixed"] else None
 
 
 def kinds_open(conn: sqlite3.Connection, vid: int) -> list[str]:

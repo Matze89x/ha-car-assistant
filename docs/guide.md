@@ -382,14 +382,17 @@ Each card shows the date, the name, the type and the amount; everything else is 
 **Invoices** is for the paper that makes the costs. It starts with the button *Upload document* at the top right of the tab *Fixed costs*. A paper that is not booked yet waits at the top of that tab. **Car Assistant only reads the paper - it does not keep it:** when you have saved the entry, the paper is gone. Whoever wants to keep it puts it into the *Documents* (the page *Files*) himself. Everything is read **on your own server**. Nothing is sent anywhere.
 
 1. Press *Upload document* at the top right. A window explains it in a few words and offers two ways: *Scan* a paper with the camera, or *Upload* a PDF, a picture or a scan. German and English invoices work.
-2. Car Assistant reads the text (the text of a PDF, or text recognition for a photo). It finds the date, the total, the sender, the invoice number, the odometer and what it is: service, parts, modification, fixed cost or a fuel receipt.
-3. *Check and book* opens the ordinary form of that kind of entry, filled in. You look, change what is wrong and save. **Nothing is booked by itself.**
+2. Car Assistant reads the text (the text of a PDF, or text recognition for a photo). Then it takes you through **three steps** - the dots under the header show where you are:
+   1. **Step 1 of 3 - What was read?** Everything it found, to look at - there is nothing to type here: the sender, the invoice number, the date, the total (a small check mark says that net + VAT = total), net and VAT, the odometer, and what only a policy, a contract or a fuel receipt has. A total that could only be guessed is noted. Then *Next*.
+   2. **Step 2 of 3 - In which category should it be saved?** One of the one-time costs (service, parts, modification, fill-up) or one kind of fixed cost (tax, insurance, leasing, financing, rent ... *Other* is there too). The one the words on the paper point to is tagged *Suggested* and already chosen - you can choose another. A function you have switched off is not offered. Then *Next*.
+   3. **Step 3 of 3** - the ordinary form of that category with all its fields - the empty ones too, as when you edit an entry - filled in from the paper (what was read is framed). A leasing has other fields than a vehicle tax: the form has what its category has, nothing else. Check and change what is wrong here, then press *Save*.
+3. On every step **Cancel** stands at the left (it asks first, then throws the paper away) and **Next** - on the last step **Save** - at the right. **Nothing is saved before the last step**, and the arrow at the top left of the page goes back one step; what you chose stays.
 
-- If the invoice shows net, VAT and total, the figures are checked against each other (a tick). A total that was only guessed says so.
+- A total that was only guessed (the biggest figure of the page) is noted in step 1 and framed in yellow in the form of step 3.
 - The paper is read and then it goes: when you save the entry it is deleted, with its file. The same file uploaded twice is noticed while it waits.
 - An estimate, a delivery note or a reminder is recognised and marked.
-- **An insurance policy** (or a letter that changes the contract) is read whole, up to 14 pages: the premium of ONE payment and how often it is paid, the term, the policy number, the cover and its excess, the no-claims class, the mileage per year, where the car stands, the use, the notice and the day to cancel by. *Check and book* then opens the fixed cost *Insurance* with all of that filled in. The invoice page lists what was read, so you can compare it with the paper. What is not sure is left empty.
-- Photos and scans need text recognition on the server (the add-on has it). A file that cannot be read waits as well. You can still book it by typing the values - or delete it.
+- **An insurance policy** (or a letter that changes the contract) is read whole, up to 14 pages: the premium of ONE payment and how often it is paid, the term, the policy number, the cover and its excess, the no-claims class, the mileage per year, where the car stands, the use, the notice and the day to cancel by. Step 1 shows all of it, the policy's values in a band of their own; **step 3** is the fixed cost *Insurance* with all of that filled in, so you can compare it with the paper and change it. What is not sure is left empty. A leasing, a financing or a rent contract is read the same way.
+- Photos and scans need text recognition on the server (the add-on has it). A file that cannot be read waits as well. You can still go through the steps and type the values - or cancel.
 
 ### Workshop
 
@@ -483,6 +486,8 @@ You can also:
 - It knows what your car needs (diesel or petrol) and looks within 15 km.
 - Each station is one line: name, distance and price. The cheapest one is marked green.
 - Two buttons choose *around the car* or *my position*. Both are grey until you press one. Then the chosen one lights up green.
+- Where the country of your Home Assistant has a price source that needs a key of your own (Germany: Tankerkönig) and you have not saved it yet, the card says so in a yellow note, the two buttons are not shown and the field for an address stands there grey. Get the free key (the link in the card) and enter it under the cog - then the search is open. Under the cog you can also choose *OpenStreetMap* as the source (no prices) and search at once.
+- Where the car has not reported a position and your device cannot tell its own (a connection that is not secure, a frame that may not ask), the two buttons go away and a field for an **address** stands alone: type it and press Enter or the magnifier. The text goes to the search service of the map (OpenStreetMap's, or the one set under *System*) - only when you press it, only while *Show map info* is on (otherwise the card says so and nothing is sent), and nothing else of you.
 - *Start route* on a station opens your navigation app.
 - The cog at the top holds the settings of the fuel prices: price sources per country, your own keys, start values.
 

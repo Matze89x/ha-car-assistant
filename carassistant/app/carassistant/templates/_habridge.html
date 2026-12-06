@@ -8,10 +8,17 @@
 <span class="fld hb-fld"><input type="text" name="{{ name }}" value="{{ row.entity }}" placeholder="{{ _('hab.placeholder') }}" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="{{ label }}" data-hb-entity data-slot="{{ slot }}"><button type="button" class="fld-act" data-hb-pick aria-label="{{ _('hab.choose') }}" title="{{ _('hab.choose') }}">{{ icon('magnify', 18) }}</button></span>
 {%- endmacro %}
 {% macro options(s, row, prefix) -%}
-<details class="hb-opts"{{ ' hidden' if not row.entity }}>
+{# The attribute stands OPEN under the entity as soon as one is chosen (people with an attribute-rich tracker look for exactly this); unit, factor and the rest stay folded. #}
+{% set extra = s.number or s.flag or s.state or s.fault or (s.kind == 'position' and s.key == 'position') %}
+{% set hint = 'hab.opt.hint_number' if s.number else ('hab.opt.hint_track' if s.kind == 'position' and s.key == 'position' else ('hab.opt.hint_state' if s.state else ('hab.opt.hint_fault' if s.fault else ('hab.opt.hint_label' if s.kind == 'label' else 'hab.opt.hint_flag')))) %}
+<div class="hb-opts"{{ ' hidden' if not row.entity }}>
+  <div class="hb-og hb-attr">
+    <label>{{ _('hab.opt.attribute') }}<input type="text" name="{{ prefix }}attribute" value="{{ row.opts.attribute if row.opts.attribute is defined else '' }}" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="{{ _('hab.opt.attribute_ph') }}"></label>
+  </div>
+  {% if extra %}
+  <details class="hb-more">
   <summary>{{ icon('cog', 14) }}<span>{{ _('hab.options') }}</span></summary>
   <div class="hb-og">
-    <label>{{ _('hab.opt.attribute') }}<input type="text" name="{{ prefix }}attribute" value="{{ row.opts.attribute if row.opts.attribute is defined else '' }}" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="{{ _('hab.opt.attribute_ph') }}"></label>
     {% if s.number %}
     <label>{{ _('hab.opt.unit') }}<select name="{{ prefix }}unit"><option value="auto">{{ _('hab.opt.unit_auto') }}</option><option value="raw" {{ 'selected' if row.opts.unit == 'raw' }}>{{ _('hab.opt.unit_raw') }}</option>{% for u in s.units %}<option value="{{ u }}" {{ 'selected' if row.opts.unit == u }}>{{ u }}</option>{% endfor %}</select></label>
     <label>{{ _('hab.opt.scale') }}<input type="text" inputmode="decimal" name="{{ prefix }}scale" value="{{ row.opts.scale if row.opts.scale is defined else '' }}" maxlength="14" autocomplete="off" placeholder="1"></label>
@@ -29,9 +36,12 @@
     {{ switch_row(prefix ~ 'track', _('hab.opt.track'), row.opts.track) }}
     {% endif %}
   </div>
-  {% set hint = 'hab.opt.hint_number' if s.number else ('hab.opt.hint_track' if s.kind == 'position' and s.key == 'position' else ('hab.opt.hint_state' if s.state else ('hab.opt.hint_fault' if s.fault else ('hab.opt.hint_label' if s.kind == 'label' else 'hab.opt.hint_flag')))) %}
   <p class="hint">{{ icon('info', 14) }} {{ _(hint) }}</p>
-</details>
+  </details>
+  {% else %}
+  <p class="hint">{{ icon('info', 14) }} {{ _(hint) }}</p>
+  {% endif %}
+</div>
 {%- endmacro %}
 {% macro value_row(s) %}
 {% set row = s.row %}{% set field = 'e.' ~ s.key %}

@@ -1,19 +1,21 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, msg_card, sub_h with context %}
+{% from "_macros.html" import icon, page_head, msg_card, sub_h, steps, wizard_cancel, wizard_bar with context %}
+{# The first step of a paper (docs/design.md, "The steps of a paper"): what was read - everything the reading found, to look at, nothing to type: the fields to check and change are the ones of the form in the last step. Cancel at the left, Next at the right. #}
 {% block content %}
 {% set money = units.cur %}
 {% set kn = {'service': _('inv.k_service'), 'parts': _('inv.k_parts'), 'mods': _('inv.k_mods'), 'fixed': _('inv.k_fixed'), 'fuel': _('inv.k_fuel')} %}
 {% set docs_t = {'estimate': _('inv.doc_estimate'), 'delivery': _('inv.doc_delivery'), 'reminder': _('inv.doc_reminder')} %}
 {% set read_t = {'pdf': _('inv.read_pdf'), 'ocr': _('inv.read_ocr'), 'text': _('inv.read_text')} %}
-{% set kicons = {'service': 'wrench', 'parts': 'cog', 'mods': 'tires', 'fixed': 'calendar-clock', 'fuel': 'gas-station'} %}
-{% set kchips = {'service': 'c4', 'parts': 'c2', 'mods': 'c3', 'fixed': 'c7', 'fuel': 'c6'} %}
 {% set iurl = base ~ '/v/' ~ v.slug ~ '/invoices/' ~ doc.id %}
 {% call page_head('chart', _('tab.report'), help='invoices') %}{% endcall %}
 {% if booked %}
 {% call msg_card('check-circle-outline', _('inv.booked_as', k=kn[booked.key], d=fdate(booked.day)), _('inv.booked_note'), small=booked.title, chip='c2') %}<form method="post" action="{{ iurl }}/unlink" class="inline"><button class="button">{{ icon('close', 16) }}<span>{{ _('inv.unlink') }}</span></button></form>{% endcall %}
 {% endif %}
+{{ steps(1, 3) }}
+{{ wizard_cancel(doc.id) }}
 <section class="card inv-doc">
-  <h2>{{ icon('file-document-outline', 20) }} {{ doc.title }}</h2>
+  <h2>{{ icon('file-document-outline', 20) }} {{ _('inv.read_title') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('inv.read_hint') }}</p>
   {% if is_image and has_file %}<a class="inv-preview" href="{{ iurl }}/file" target="_blank" rel="noopener"><img src="{{ iurl }}/file" alt="{{ doc.filename }}" loading="lazy"></a>{% endif %}
   <dl class="rec-facts">
     <div><dt>{{ _('inv.f_date') }}</dt><dd>{{ fdate(ex.date) if ex.get('date') else (fdate(doc.doc_date) if doc.doc_date else '–') }}</dd></div>
@@ -26,6 +28,15 @@
     {% if ex.get('kind') %}<div><dt>{{ _('inv.f_looks') }}</dt><dd>{{ kn[ex.kind] }}</dd></div>{% endif %}
     {% if ex.get('how') %}<div><dt>{{ _('inv.f_read') }}</dt><dd>{{ read_t[ex.how] }}</dd></div>{% endif %}
   </dl>
+  {% set pump = ex.get('fuel') or {} %}
+  {% if pump %}{{ sub_h('gas-station', _('inv.fuel_read')) }}
+  <dl class="rec-facts">
+    {% if pump.get('station') %}<div><dt>{{ _('f.station') }}</dt><dd>{{ pump.station }}</dd></div>{% endif %}
+    {% if pump.get('notes') %}<div><dt>{{ _('f.fuel_kind') }}</dt><dd>{{ pump.notes }}</dd></div>{% endif %}
+    {% if pump.get('amount') is not none %}<div><dt>{{ _('f.amount') }}</dt><dd>{{ fnum(units.v(pump.amount, unit), 2) }} {{ units.vol_unit(unit) }}</dd></div>{% endif %}
+    {% if pump.get('price_per_unit') is not none %}<div><dt>{{ _('f.price_unit') }}</dt><dd>{{ fnum(units.price_vol(pump.price_per_unit, unit), 3) }} {{ money }}/{{ units.vol_unit(unit) }}</dd></div>{% endif %}
+  </dl>
+  {% endif %}
   {% set ins = ex.get('insurance') or {} %}
   {% if ins %}{{ sub_h('shield-check-outline', _('inv.insurance_read')) }}
   <dl class="rec-facts">
@@ -62,28 +73,6 @@
   {% elif ex.get('guess') %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ _('inv.guess') }}</span></p>
   {% elif ex.get('amount') and not ex.get('checked') and not (ex.get('insurance') or {}).get('payment') and not (ex.get('contract') or {}).get('payment') %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ _('inv.unchecked') }}</span></p>{% endif %}
   {% if ex.get('doc_type') %}<p class="acct-warn">{{ icon('alert', 14) }}<span>{{ docs_t[ex.doc_type] }}</span></p>{% endif %}
-  <div class="form-bar">
-    <form method="post" action="{{ iurl }}/read" class="inline"><button class="ghost-btn small" title="{{ _('inv.read_again') }}" aria-label="{{ _('inv.read_again') }}">{{ icon('refresh', 16) }}<span>{{ _('inv.read_again') }}</span></button></form>
-    {% if has_file %}<a class="ghost-btn small" href="{{ iurl }}/file" target="_blank" rel="noopener" title="{{ _('docs.open') }}" aria-label="{{ _('docs.open') }}">{{ icon('open-in-new', 16) }}<span>{{ _('docs.open') }}</span></a>{% endif %}
-    <form method="post" action="{{ iurl }}/delete" class="inline"><button class="danger small" title="{{ _('btn.delete') }}" aria-label="{{ _('btn.delete') }}" data-confirm="{{ _('inv.confirm_delete') }}" data-confirm-ok="{{ _('btn.delete') }}">{{ icon('delete', 16) }}<span>{{ _('btn.delete') }}</span></button></form>
-  </div>
+  {{ wizard_bar(_('btn.next'), href=iurl ~ '/category') }}
 </section>
-{% if not booked %}
-<section class="mgroup-wrap inv-book">
-  <div class="mg-head"><h2>{{ _('inv.book_as') }}</h2></div>
-  {% if kinds %}
-  <div class="notice info">{{ icon('info') }}<span>{{ _('inv.book_hint') }}{% if suggested %} {{ _('inv.suggested', k=kn[suggested]) }}{% endif %}</span></div>{# the explanation above a list of rows is the info tile (docs/design.md, "Explanation above a list") #}
-  <div class="mgroup">
-    {% for k in kinds %}
-    <a class="mi{{ ' sel' if k == suggested }}" href="{{ base }}/v/{{ v.slug }}/e/{{ k }}?invoice={{ doc.id }}">
-      <span class="mi-ic {{ kchips[k] }}">{{ icon(kicons[k], 19) }}</span>
-      <span class="mi-t">{{ kn[k] }}</span>
-      {% if k == suggested %}<span class="mi-v">{{ _('inv.suggested_tag') }}</span>{% endif %}
-      {{ icon('chevron', 20) }}
-    </a>
-    {% endfor %}
-  </div>
-  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.no_kinds') }}</p>{% endif %}
-</section>
-{% endif %}
 {% endblock %}
