@@ -9,8 +9,8 @@ own gets that title as the name of its file - and ``retire_page`` takes the old 
 until then.
 
 The folder a new invoice goes into is the one the newest paper lies in - so a person who renames or moves the folder ``Documents`` does not get a second one - and
-else the folder ``Documents`` at the top (made when it is not there). Deleting a file in the explorer leaves the invoice without a file; deleting an invoice
-deletes its file."""
+else the folder ``Documents`` at the top (made when it is not there). A paper IS its file: deleting a file in the explorer deletes the paper (its row) with it, and
+deleting an invoice deletes its file (``filestore.delete``; nothing is left half)."""
 
 from __future__ import annotations
 
@@ -84,7 +84,7 @@ def attach(conn: sqlite3.Connection, vid: int, doc_id: int, name: str, source: B
 
 
 def drop(conn: sqlite3.Connection, vid: int, doc: sqlite3.Row) -> None:
-    """Remove the file of a paper (and its entry in the explorer); the row of the paper is the caller's to delete."""
+    """Remove the file of a paper (and its entry in the explorer). ``filestore.delete`` takes the row of the paper with its file; a caller deletes it again (harmless)."""
     file_id = doc["file_id"] if "file_id" in doc.keys() else None  # noqa: SIM118
     if file_id:
         filestore.remove_files(vid, filestore.delete(conn, vid, [f"f{file_id}"]))

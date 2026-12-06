@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
-from . import lists, regional, repeat
+from . import docfiles, lists, regional, repeat
 
 
 class FormError(ValueError):
@@ -695,13 +695,16 @@ def update(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, row_id: in
 
 def delete(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, row_id: int) -> None:
     conn.execute(f"DELETE FROM {entity.table} WHERE id = ? AND vehicle_id = ?", (row_id, vehicle_id))
-    if entity.table == "fixed_costs":  # the open appointment of its contract goes with it; a done one stays (no longer linked)
-        conn.execute("DELETE FROM appointments WHERE vehicle_id = ? AND fixed_id = ? AND done = 0", (vehicle_id, row_id))
-        conn.execute("UPDATE appointments SET fixed_id = NULL WHERE vehicle_id = ? AND fixed_id = ?", (vehicle_id, row_id))
-    conn.execute(  # an invoice booked as this entry is not booked any more (a new entry may get the number again)
-        "UPDATE documents SET booked_table = NULL, booked_id = NULL WHERE vehicle_id = ? AND booked_table = ? AND booked_id = ?",
-        (vehicle_id, entity.table, row_id),
-    )
+    # What was made from a contract goes with it: its appointment of the end, open or done (owner 2026-12-06: delete completely).
+    if entity.table == "fixed_costs":
+        conn.execute("DELETE FROM appointments WHERE vehicle_id = ? AND fixed_id = ?", (vehicle_id, row_id))
+    # A paper that an older version kept next to this entry (it was booked as it) goes WITH it: what is deleted is deleted and gone (owner 2026-12-06). It must not
+    # become a paper that waits to be booked again - a paper is only read, and it is thrown away when its entry is saved or the person cancels (invoice_book.finish).
+    for doc in conn.execute(
+        "SELECT * FROM documents WHERE vehicle_id = ? AND booked_table = ? AND booked_id = ?", (vehicle_id, entity.table, row_id)
+    ).fetchall():
+        docfiles.drop(conn, vehicle_id, doc)  # its file and its place in the explorer
+        conn.execute("DELETE FROM documents WHERE id = ?", (doc["id"],))
 
 
 def count(conn: sqlite3.Connection, entity: Entity, vehicle_id: int) -> int:

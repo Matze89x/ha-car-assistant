@@ -440,7 +440,10 @@ def delete(conn: sqlite3.Connection, vid: int, tokens: list[str]) -> list[int]:
             r["id"] for r in conn.execute(f"SELECT id FROM file_items WHERE vehicle_id = ? AND folder_id IN ({marks})", (vid, *chunk))
         )
     for chunk in _chunks(sorted(item_ids)):
-        conn.execute(f"DELETE FROM file_items WHERE vehicle_id = ? AND id IN ({','.join('?' * len(chunk))})", (vid, *chunk))
+        marks = ",".join("?" * len(chunk))
+        # a paper IS its file (docfiles.py): when the file goes, the row of the paper goes with it - it must not stay behind as a paper that waits to be booked, without its file
+        conn.execute(f"DELETE FROM documents WHERE vehicle_id = ? AND file_id IN ({marks})", (vid, *chunk))
+        conn.execute(f"DELETE FROM file_items WHERE vehicle_id = ? AND id IN ({marks})", (vid, *chunk))
     for chunk in _chunks(sorted(folder_ids)):
         conn.execute(f"DELETE FROM file_folders WHERE vehicle_id = ? AND id IN ({','.join('?' * len(chunk))})", (vid, *chunk))
     return sorted(item_ids)

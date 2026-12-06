@@ -79,24 +79,31 @@ def test_an_invoice_is_a_file_in_the_folder_documents_and_follows_its_folder(cli
         ]  # ... no second Documents
 
 
-def test_deleting_the_file_in_the_explorer_leaves_the_invoice_without_a_file_and_deleting_the_invoice_removes_the_file(client):
+def test_deleting_the_file_in_the_explorer_deletes_the_paper_and_deleting_the_paper_removes_the_file(client):
+    """A paper IS its file: whichever of the two is deleted, the other goes with it (owner 2026-12-06: delete completely, not half)."""
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     _invoice(client, vid, "a.pdf", b"%PDF-a")
     _invoice(client, vid, "b.pdf", b"%PDF-b")
+    _invoice(client, vid, "c.pdf", b"%PDF-c")
     with db.tx() as conn:
-        a, b = conn.execute("SELECT * FROM documents WHERE vehicle_id = ? ORDER BY id", (vid,)).fetchall()
+        a, b, c = conn.execute("SELECT * FROM documents WHERE vehicle_id = ? ORDER BY id", (vid,)).fetchall()
     client.post(f"{base}/files/delete", data={"sel": f"f{a['file_id']}"})
     with db.tx() as conn:
-        assert (
-            conn.execute("SELECT file_id FROM documents WHERE id = ?", (a["id"],)).fetchone()["file_id"] is None
-        )  # the invoice is still there
+        assert conn.execute("SELECT 1 FROM documents WHERE id = ?", (a["id"],)).fetchone() is None  # the paper went with its file
+        assert conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 2  # the others are untouched
     kept = filestore.path_of(vid, b["file_id"])
     assert kept.is_file()
     client.post(f"{base}/invoices/{b['id']}/delete")
     assert not kept.exists()
     with db.tx() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM file_items WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 1
+        folder = conn.execute("SELECT id FROM file_folders WHERE vehicle_id = ?", (vid,)).fetchone()["id"]
+    client.post(f"{base}/files/delete", data={"sel": f"d{folder}"})  # the whole folder Documents: every paper in it goes
+    with db.tx() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM file_items WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0
+    assert not filestore.path_of(vid, c["file_id"]).exists()
 
 
 def test_a_file_called_documents_at_the_top_does_not_block_the_folder(client):

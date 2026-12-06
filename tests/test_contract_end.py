@@ -65,6 +65,23 @@ def test_a_leasing_keeps_an_appointment_for_the_end_of_its_contract(client):
     assert _appointments(vid) == []
 
 
+def test_deleting_a_contract_takes_its_appointment_with_it_even_a_done_one(client):
+    """Owner 2026-12-06: what is deleted is deleted completely, not half - a DONE appointment of the end of the contract must not stay behind as a leftover of a
+    contract that is gone (an appointment that has nothing to do with a contract is not touched)."""
+    vid = create_vehicle(client, "Done Car")
+    url = f"/v/{slug(vid)}/e/fixed"
+    _lease(url, client, _end(400), remind="1")
+    got = _appointments(vid)
+    assert len(got) == 1
+    fixed_id = got[0]["fixed_id"]
+    with db.tx() as conn:
+        conn.execute("UPDATE appointments SET done = 1 WHERE id = ?", (got[0]["id"],))  # the person has dealt with it: done
+        conn.execute("INSERT INTO appointments(vehicle_id, kind, title, due_date) VALUES (?, 'other', 'Own date', ?)", (vid, _end(30)))
+    client.post(f"{url}/{fixed_id}/delete")
+    left = _appointments(vid)
+    assert [a["title"] for a in left] == ["Own date"]  # the contract's date went, done or not; the person's own date stays
+
+
 def test_no_appointment_without_the_switch_without_an_end_or_for_a_day_that_has_passed(client):
     vid = create_vehicle(client, "No End Car")
     url = f"/v/{slug(vid)}/e/fixed"

@@ -467,6 +467,41 @@ def test_a_paper_that_waits_is_in_the_backup_and_a_booked_one_is_gone(client):
         assert conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0  # read, booked, gone
 
 
+def test_deleting_an_entry_takes_the_paper_it_was_booked_from_with_it(client):
+    """An older version kept the paper next to the entry it was booked as (linked, and no longer waiting). When that entry is deleted the paper goes WITH it - it
+    must not come back as a paper that waits to be booked (owner 2026-12-06: what is deleted is deleted and gone). A paper that only waits is not touched."""
+    from tests.test_web import create_vehicle, slug
+
+    from carassistant import db
+
+    vid = create_vehicle(client, "Gone Car")
+    base = f"/v/{slug(vid)}"
+    _upload(client, vid, "ins.txt", INSURANCE.encode(), "text/plain")
+    _upload(client, vid, "tank.txt", ARAL.encode(), "text/plain")
+    made = client.post(
+        f"{base}/e/fixed",
+        data={"title": "Insurance", "cost_kind": "insurance", "cost": "415.31", "every": "year", "start_date": "2026-01-02"},
+        follow_redirects=False,
+    )
+    assert made.status_code == 303
+    with db.tx() as conn:
+        ids = {r["filename"]: r["id"] for r in conn.execute("SELECT id, filename FROM documents WHERE vehicle_id = ?", (vid,))}
+        entry = conn.execute("SELECT id FROM fixed_costs WHERE vehicle_id = ?", (vid,)).fetchone()["id"]
+        # the way an older version left it: the entry exists and the paper stays next to it, linked - it does not wait any more
+        conn.execute("UPDATE documents SET booked_table = 'fixed_costs', booked_id = ? WHERE id = ?", (entry, ids["ins.txt"]))
+        assert conn.execute("SELECT COUNT(*) FROM file_items WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 2
+    assert "1 waiting to be booked" in client.get(f"{base}/report").text  # only the receipt waits
+    gone = client.post(f"{base}/e/fixed/{entry}/delete", follow_redirects=False)
+    assert gone.status_code == 303 and "m=deleted" in gone.headers["location"]
+    with db.tx() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM fixed_costs WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0
+        assert conn.execute("SELECT 1 FROM documents WHERE id = ?", (ids["ins.txt"],)).fetchone() is None  # gone with its entry
+        assert conn.execute("SELECT 1 FROM documents WHERE id = ?", (ids["tank.txt"],)).fetchone()  # the one that only waits stays
+        assert conn.execute("SELECT COUNT(*) FROM file_items WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 1  # its file went, too
+    assert "1 waiting to be booked" in client.get(f"{base}/report").text  # still only the receipt: nothing came back
+    assert client.get(f"{base}/invoices/{ids['ins.txt']}").status_code == 404
+
+
 def test_the_cost_page_points_at_invoices_that_wait_to_be_booked(client):
     from tests.test_web import create_vehicle, slug
 
