@@ -96,7 +96,10 @@ def test_the_trip_card_has_a_legend_a_wide_map_and_driving_style_in_one_column_o
     import re
 
     assert re.search(
-        r"min-width: 700px\)\s*\{\s*\.tp-tiles \{ grid-template-columns: minmax\(0, 1fr\); \}\s*\}", css
-    )  # one column from a tablet on
+        r"@container tpcard \(min-width: 640px\)\s*\{\s*\.tp-tiles \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}\s*\}", css
+    )  # ONE row of four where the CARD is wide (a container query: the width of the card, not of the screen) ...
+    assert re.search(
+        r"@container tpcard \(max-width: 259px\)\s*\{\s*\.tp-tiles \{ grid-template-columns: minmax\(0, 1fr\); \}\s*\}", css
+    )  # ... one column only in a very narrow place; two by two in between
     js = (app / "static" / "trips.js").read_text()
     assert "pos-map" in js and "data-map" in js and "fitBounds" in js  # light / dark like the location map, the route in the middle

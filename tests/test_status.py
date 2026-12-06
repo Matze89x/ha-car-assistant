@@ -79,12 +79,12 @@ def test_the_time_since_is_written_out_with_one_and_many_forms():
     de = i18n.translator("de")
     one = [status.ago(NOW - d, de, NOW) for d in (timedelta(minutes=1), timedelta(hours=1), timedelta(days=1))]
     many = [status.ago(NOW - d, de, NOW) for d in (timedelta(minutes=5), timedelta(hours=3), timedelta(days=5))]
-    assert one == ["vor 1 Minute", "vor 1 Stunde", "vor einem Tag"]
+    assert one == ["vor 1 Minute", "vor 1 Stunde", "vor 1 Tag"]
     assert many == ["vor 5 Minuten", "vor 3 Stunden", "vor 5 Tagen"]
     from datetime import UTC, datetime
 
     live = {"speed": ("0", datetime.now(UTC) - timedelta(days=1, minutes=5))}
-    assert status.freshness(live, de) == "Vor einem Tag"  # on its own at the car: a capital letter
+    assert status.freshness(live, de) == "Vor 1 Tag"  # on its own at the car: a capital letter
     assert status.freshness({}, de) == ""
     # a language file that only knows the short forms keeps them
     short = lambda key, **kw: {"ago.hours": "{n} h"}.get(key, key).format(**kw)  # noqa: E731
@@ -252,31 +252,30 @@ def test_a_fault_code_stands_under_the_message_of_the_car_a_plain_word_key_does_
     assert not status.is_fault_code("battery_12v") and not status.is_fault_code("tyre 2")  # (a word with a number in it is no code)
 
 
-def test_the_empty_lists_of_the_security_page_are_calm_tiles_and_stand_side_by_side_when_both_are_empty(client):
-    """No messages of the car and nothing due: a calm tile each (a ring with a check), the two in one row from a tablet on. The car must send something for "no
-    messages" to be a statement; with a message or a due job the list is a card of rows again."""
+def test_the_security_page_is_the_car_itself_a_calm_tile_only_when_the_car_reports_and_never_a_date(client):
+    """The page shows what the car reports: its locking, doors and windows, its messages. A car that sends nothing says nothing (the page is the empty card, no claim
+    about its messages); a car that reports and has nothing to say gets a calm tile (a ring with a check); no date - the inspection neither - lives here."""
     vid = create_vehicle(client)
     url = f"/v/{slug(vid)}/security"
     quiet = client.get(url).text
-    assert 'class="card sh st-ok sh-calm' in quiet and "Nothing due" in quiet  # nothing due is true for any car
-    assert (
-        "No messages" not in quiet and "sec-pair" not in quiet
-    )  # ... but a car that sends nothing says nothing: no claim about its messages
+    assert 'class="card empty-state"' in quiet and "Your car does not report anything yet." in quiet
+    assert "sh-calm" not in quiet and "No messages" not in quiet and "Nothing due" not in quiet and "sec-pair" not in quiet
     seed(vid, doors=json.dumps({"front_left": False}), warnings="{}")  # now the car reports - and has nothing to say
-    both = client.get(url).text
+    calm = client.get(url).text
     assert (
-        'class="sec-pair"' in both and both.count("sh-calm") == 2 and "No messages" in both and "The car reports nothing right now." in both
+        calm.count("sh-calm") == 1 and "No messages" in calm and "The car reports nothing right now." in calm and "empty-state" not in calm
     )
     seed(vid, warnings=json.dumps({"P0420": "Catalyst efficiency below threshold"}))
     one = client.get(url).text
-    assert "sec-pair" not in one and "Catalyst efficiency below threshold" in one and one.count("sh-calm") == 1 and "Nothing due" in one
+    assert "Catalyst efficiency below threshold" in one and "sh-calm" not in one
     with db.tx() as conn:
         conn.execute("INSERT INTO appointments(vehicle_id, title, due_date, kind) VALUES(?, 'HU', '2000-01-01', 'inspection')", (vid,))
     seed(vid, warnings="{}")
     other = client.get(url).text
-    assert "sec-pair" not in other and "No messages" in other and other.count("sh-calm") == 1
-    assert '<div class="vd-group-h">Inspection (TÜV / MOT)</div>' in other  # the list holds the inspection only: it is named so ...
-    assert "Everything due" not in other and "Nothing due" not in other  # ... and no other due thing is its business
+    assert "No messages" in other and other.count("sh-calm") == 1
+    assert (
+        "Inspection (TÜV / MOT)" not in other and "Everything due" not in other and "Nothing due" not in other
+    )  # a date is the Appointments' business
 
 
 def test_the_security_page_says_nothing_twice(client):
@@ -298,6 +297,7 @@ def test_the_security_page_says_nothing_twice(client):
         conn.execute("INSERT INTO tasks(vehicle_id, title, interval_months, last_date) VALUES(?, 'Oil', 12, '2000-01-01')", (vid,))
     page = client.get(url).text
     assert 'class="tiles"' not in page and "Security</span>" not in page.split("</h1>")[1]  # no tile named like the page, no sum
+    assert "Inspection (TÜV / MOT)" not in page  # (and no date: the inspection stands in the Appointments)
     assert (
         ">Car</span>" not in page and ">Permanent</span>" in page
     )  # a message of the car says what the car says about it (its status) - not "Car" on every one
@@ -308,7 +308,7 @@ def test_the_security_page_says_nothing_twice(client):
     assert cards and all("overdue" not in re.sub(r"<span class=\"badge[^>]*>.*?</span>", "", card).lower() for card in cards), (
         cards
     )  # ... and the words in the card do not
-    assert re.search(r"for \d+ days", page) and re.search(r"\d+ days ago", page)  # they say how long
+    assert re.search(r"for \d+ days", page)  # it says how long
     with db.tx() as conn:
         conn.execute("DELETE FROM tasks WHERE vehicle_id = ?", (vid,))
         conn.execute("DELETE FROM appointments WHERE vehicle_id = ?", (vid,))
@@ -317,5 +317,5 @@ def test_the_security_page_says_nothing_twice(client):
         )
     calm = client.get(url).text
     assert (
-        "Nothing due" in calm and "Next inspection: " in calm and calm.count("2099") == 1
-    )  # nothing due: the next inspection is said, once
+        "Nothing due" not in calm and "Next inspection" not in calm and "2099" not in calm
+    )  # the next inspection is the Appointments' to say

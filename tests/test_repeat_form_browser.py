@@ -11,7 +11,7 @@ import urllib.request
 from datetime import date, timedelta
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,7 +89,7 @@ def _series(base, slug, title):
     """(day, done) of every appointment with this title - over ALL pages of the list - the oldest first."""
     found: set[tuple[str, bool]] = set()
     for page in range(1, 15):
-        html = httpx.get(f"{base}/v/{slug}/e/appointments?page={page}", timeout=30).text
+        html = httpx2.get(f"{base}/v/{slug}/e/appointments?page={page}", timeout=30).text
         before = len(found)
         found |= {(day, "muted-row" in classes) for classes, day, name in ARTICLE.findall(html) if name.strip() == title}
         if page > 1 and len(ARTICLE.findall(html)) == 0:
@@ -100,7 +100,7 @@ def _series(base, slug, title):
 
 
 def _add(base, slug, **fields):
-    done = httpx.post(f"{base}/v/{slug}/e/appointments", data=fields, follow_redirects=False, timeout=30)
+    done = httpx2.post(f"{base}/v/{slug}/e/appointments", data=fields, follow_redirects=False, timeout=30)
     assert done.status_code == 303, done.text[:300]
 
 

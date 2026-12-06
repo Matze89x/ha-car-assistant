@@ -6,7 +6,7 @@
 </section>
 {% set GROUPS = [('sends', _('ifc.sends'), _('ifc.sends_hint')), ('reads', _('ifc.reads'), _('ifc.reads_hint')), ('offers', _('ifc.offers'), _('ifc.offers_hint'))] %}
 {% set any_rows = data.rows.sends or data.rows.reads or data.rows.offers %}
-{% if not any_rows %}<p class="hint">{{ icon('info', 14) }} {{ _('ifc.none') }}</p>{% endif %}
+{% if not any_rows %}<div class="card empty-state">{{ icon('swap-vertical', 36) }}<p>{{ _('ifc.none') }}</p></div>{% endif %}
 {% for key, title, hint in GROUPS if data.rows[key] %}
 <section class="card">
   <h2>{{ title }}</h2><p class="hint">{{ icon('info', 14) }} {{ hint }}</p>
@@ -20,7 +20,7 @@
     {% if r.extra %}<div class="ifc-fields"><small class="muted">{{ _('ifc.also') }}</small> {% for f in r.extra %}<code>{{ f }}</code> {% endfor %}</div>{% endif %}
     {% if r.note %}<small class="muted">{{ r.note }}</small>{% endif %}
   </div>
-  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('ifc.none') }}</p>{% endfor %}
+  {% endfor %}
 </section>
 {% endfor %}
 {% if data.settings %}

@@ -40,7 +40,7 @@
   <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/setup" class="addon-fields set-form" id="aform">
     {% if set_tabs %}{% for g in set_tabs %}<div class="set-panel" data-tab-panel="{{ g.id }}"{% if g.id != set_tab_on %} hidden{% endif %}>{{ addon_fields(g.fields, shown, errors, addon) }}</div>{% endfor %}
     {% elif addon.m.settings %}{{ addon_fields(addon.m.settings, shown, errors, addon) }}
-    {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('addon.no_settings') }}</p>{% endif %}
+    {% else %}<div class="empty-state es-in">{{ icon('settings', 20) }}<p>{{ _('addon.no_settings') }}</p></div>{% endif %}
     <div class="form-bar">{{ form_bar(label=(_('addon.save_short') if addon.status == 'configured' else _('addon.setup'))) }}</div>
   </form>
 </section>

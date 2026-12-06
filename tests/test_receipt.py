@@ -740,3 +740,37 @@ def test_the_fast_search_of_the_odd_readings_gives_exactly_what_the_plain_search
             values[rng.randrange(len(values))] = rng.choice((rng.randint(0, km), km * 10, rng.randint(0, 100)))
         assert outliers(values) == _reference_outliers(values), values
     assert outliers([]) == set() and outliers([5]) == set() and outliers([5, 5, 5]) == set()
+
+
+def test_a_view_that_was_read_before_is_not_read_again_while_one_photo_is_read(monkeypatch):
+    """Tesseract gives the same text for the same picture and options, so ``remembering`` reads each view once per photo - and forgets it afterwards."""
+    asked: list[tuple[bytes, int, bool]] = []
+
+    def fake_run(data: bytes, psm: int, digits: bool) -> str:
+        asked.append((data, psm, digits))
+        return f"text {len(data)} {psm} {digits}"
+
+    monkeypatch.setattr(receipt, "_run", fake_run)
+    with receipt.remembering():
+        first = receipt.read_text(b"view-a")
+        assert receipt.read_text(b"view-a") == first  # the same view, the same options: from memory
+        assert (
+            receipt.read_text(b"view-a", psm=4) != first and receipt.read_text(b"view-a", digits=True) != first
+        )  # other options are other reads
+        receipt.read_text(b"view-b")
+    assert len(asked) == 4
+    assert receipt._memo is None  # nothing is kept after the photo
+    receipt.read_text(b"view-a")
+    receipt.read_text(b"view-a")
+    assert len(asked) == 6  # outside of a photo every call reads
+
+
+def test_the_memory_of_a_photo_is_dropped_when_the_reading_fails(monkeypatch):
+    monkeypatch.setattr(receipt, "_run", lambda data, psm, digits: "x")
+    try:
+        with receipt.remembering():
+            receipt.read_text(b"view")
+            raise RuntimeError("the photo broke")
+    except RuntimeError:
+        pass
+    assert receipt._memo is None

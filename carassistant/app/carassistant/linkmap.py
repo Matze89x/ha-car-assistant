@@ -100,6 +100,9 @@ def entries(method: str, parts: list[str], data) -> list[tuple[str, str, str, ob
         return [(direction, "trip-summary", "trips", None if get else body)]
     if what == "refuel":
         return [("set", "refuel", "energy", body)]
+    if what in ("scan", "scans"):
+        units = body.get("units") if isinstance(body.get("units"), list) else []
+        return [(direction, "scan", "security", None if get else {"units": len(units)})]
     if what == "events":
         events = body.get("events") if isinstance(body.get("events"), list) else []
         return [(direction, "events", "dashboard", None if get else {"events": len(events), "last": events[-1] if events else None})]

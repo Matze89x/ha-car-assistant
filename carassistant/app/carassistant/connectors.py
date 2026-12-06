@@ -127,13 +127,6 @@ def has_live_source(conn: sqlite3.Connection, vehicle_id: int) -> bool:
     )
 
 
-def list_tokens(conn: sqlite3.Connection) -> list[sqlite3.Row]:
-    return conn.execute(
-        "SELECT t.id, t.name, t.vehicle_id, t.created_at, t.last_used, v.name AS vehicle_name "
-        "FROM api_tokens t LEFT JOIN vehicles v ON v.id = t.vehicle_id ORDER BY t.id"
-    ).fetchall()
-
-
 def delete_token(conn: sqlite3.Connection, token_id: int) -> None:
     conn.execute("DELETE FROM api_tokens WHERE id = ?", (token_id,))
 

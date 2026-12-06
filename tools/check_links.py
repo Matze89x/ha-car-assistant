@@ -144,10 +144,10 @@ def main() -> int:
     ap.add_argument("--base", help="an app that runs already (default: start one with the demo cars)")
     ap.add_argument("--max", type=int, default=1500)
     args = ap.parse_args()
-    import httpx
+    import httpx2
 
     if args.base:
-        client = httpx.Client(base_url=args.base, timeout=60)
+        client = httpx2.Client(base_url=args.base, timeout=60)
         starts = ["/", "/vehicles", "/more", "/about", "/settings/car", "/settings/user", "/settings/system"]
         for slug in re.findall(r"/v/([a-z0-9-]+)", client.get("/vehicles").text):
             starts += [f"/v/{slug}", f"/v/{slug}/more"]
@@ -181,7 +181,7 @@ def main() -> int:
                 import pagecheck
 
                 pagecheck.add_bare_car(base)
-                client = httpx.Client(base_url=base, timeout=60)
+                client = httpx2.Client(base_url=base, timeout=60)
                 time.sleep(0.5)
                 slugs = [ms.DIESEL, ms.EV, ms.COMPACT, pagecheck.BARE_CAR]
                 broken, pages = crawl_variants(client, slugs, args.max)

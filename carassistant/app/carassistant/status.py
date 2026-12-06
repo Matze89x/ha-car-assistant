@@ -217,7 +217,7 @@ def hero_badges(live: Live, t: Translator) -> dict[str, list[dict]]:
 
 
 def _count_text(t: Translator, base: str, n: int) -> str:
-    """ "1 hour ago" / "3 hours ago", "vor einem Tag" / "vor 5 Tagen": a word of its own for one and for many. A language file that only has the
+    """ "1 hour ago" / "3 hours ago", "vor 1 Tag" / "vor 5 Tagen": a word of its own for one and for many. A language file that only has the
     short forms ("{n} h ago") keeps them."""
     one_many = f"{base}_one" if n == 1 else f"{base}_other"
     has = getattr(t, "has", None)

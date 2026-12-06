@@ -7,7 +7,7 @@ import time
 from datetime import date, timedelta
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +40,7 @@ def home():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(None) as (base, slug, _pk):
-        with httpx.Client(follow_redirects=False, timeout=30) as c:
+        with httpx2.Client(follow_redirects=False, timeout=30) as c:
             for n in range(8):  # enough dates for the tile to have more than its standard rows
                 day = (date.today() + timedelta(days=2 + n * 3)).isoformat()
                 r = c.post(f"{base}/v/{slug}/e/appointments", data={"title": f"Date {n}", "due_date": day, "kind": "other"})

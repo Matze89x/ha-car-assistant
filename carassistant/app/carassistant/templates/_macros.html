@@ -68,20 +68,7 @@
     <div class="rec-main">{% if m.lead %}<span class="rec-lead">{{ m.lead }}</span>{% endif %}<h3 class="rec-title">{{ m.text }}</h3></div>
     <div class="rec-badges"><span class="badge {{ m.tone if m.badge else m.severity }}">{{ m.badge if m.badge else (_('sev.' ~ m.severity) if m.kind == 'service' else _('vm.warning')) }}</span></div>
   </header>
-  {% if m.facts %}<dl class="rec-facts">{% for label, value in m.facts %}<div><dt>{{ label }}</dt><dd{% if label == _('vm.f.code') %} class="wd-code"{% endif %}>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
-</article>
-{%- endmacro %}
-
-{# The same for a job or an appointment that is due: the kind above the title, the title, the badge Soon / Overdue, under it WHEN it is due ("58 days ago", "in 17 days"),
-   at the bottom right the way to it #}
-{% macro due_card(a) -%}
-<article class="rec">
-  <header class="rec-top">
-    <div class="rec-main"><span class="rec-lead">{{ _('tab.tasks') if a.kind == 'task' else _('tab.appointments') }}</span><h3 class="rec-title">{{ a.title }}</h3></div>
-    <div class="rec-badges"><span class="badge {{ a.severity }}">{{ _('sev.' ~ a.severity) }}</span></div>
-  </header>
-  <dl class="rec-facts"><div><dt>{{ _('due.when') }}</dt><dd>{{ due_when(a) }}</dd></div></dl>
-  <div class="rec-actions md-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}{{ ('/e/tasks#job-' ~ a.item_id) if a.kind == 'task' else '/e/appointments' }}">{{ icon('chevron-right', 16) }}<span>{{ _('btn.view') }}</span></a></div>
+  {% if m.facts %}<dl class="rec-facts{% if m.facts|map('first')|map('length')|max > 12 %} rec-facts-long{% endif %}">{% for label, value in m.facts %}<div><dt>{{ label }}</dt><dd{% if label == _('vm.f.code') %} class="wd-code"{% endif %}>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
 </article>
 {%- endmacro %}
 

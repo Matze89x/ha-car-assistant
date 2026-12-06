@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,7 +49,7 @@ def page():
         with running_app(BRIDGE, {"CARASSISTANT_HA_API": fake.api, "SUPERVISOR_TOKEN": fake.token}) as (base, slug, pk), Browser() as b:
             address = f"{base}/v/{slug}/integrations/{pk}/settings"
             end = time.time() + 20
-            while time.time() < end and "Live connection to Home Assistant" not in httpx.get(address, timeout=20).text:
+            while time.time() < end and "Live connection to Home Assistant" not in httpx2.get(address, timeout=20).text:
                 time.sleep(0.3)  # the app builds up its live connection a moment after it starts
             yield b, address
     finally:
@@ -110,7 +110,7 @@ def test_a_row_more_in_a_list_and_a_save_that_sticks(page):
         "f.requestSubmit()"
     )
     b.wait_for("location.search.indexOf('m=saved') > -1", seconds=15)
-    saved = httpx.get(address, timeout=20).text
+    saved = httpx2.get(address, timeout=20).text
     assert (
         'value="sensor.family_car_range"' in saved
         and 'value="binary_sensor.family_car_door_front_left"' in saved

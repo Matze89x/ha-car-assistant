@@ -10,7 +10,6 @@ import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from tests.test_web import slug
 
 from carassistant import connectors, db, i18n, messages, regional, status, summary
 
@@ -291,7 +290,8 @@ def test_an_older_report_does_not_overwrite_what_a_newer_one_said(client):
 
 
 def test_the_security_page_lists_use_the_record_cards_of_the_other_pages(client):
-    """The messages and the due jobs are record cards (the cards of Trips, Fuel ...) under the label of a group - not rows of their own making."""
+    """The messages of the car are record cards (the cards of Trips, Fuel ...) under the label of a group - not rows of their own making. Dates are not on this page: a due
+    appointment lives on Appointments (and on Home) only."""
     vid, h = _car(client)
     client.post(f"/api/v1/vehicles/{vid}/data", json={"warnings": {"p0420": "Catalyst efficiency below threshold"}}, headers=h)
     with db.tx() as conn:
@@ -299,12 +299,9 @@ def test_the_security_page_lists_use_the_record_cards_of_the_other_pages(client)
             "INSERT INTO appointments(vehicle_id, title, due_date, kind) VALUES(?, 'Inspection', '2000-01-01', 'inspection')", (vid,)
         )
     page = client.get(f"/v/{vid}/security").text
-    assert page.count('class="rec-grid"') == 2 and 'class="vd-group-h"' in page
+    assert page.count('class="rec-grid"') == 1 and 'class="vd-group-h"' in page
     assert 'class="wd-li"' not in page and "wd-list" not in page  # the rows are the ones of the widgets on Home
+    assert "Inspection" not in page and "days ago" not in page  # no dates on Security
     cards = _cards(page)
-    assert set(cards) == {"Catalyst efficiency below threshold", "Inspection"}
-    due = cards["Inspection"]
-    assert (
-        "rec-actions md-acts" in due and f"/v/{slug(vid)}/e/appointments" in due and "days ago" in due
-    )  # the way to it at the bottom right
+    assert set(cards) == {"Catalyst efficiency below threshold"}
     assert "rec-facts" in cards["Catalyst efficiency below threshold"]

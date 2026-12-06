@@ -40,28 +40,6 @@ def test_the_length_classes_follow_the_units_shown(conn, vehicle):
     assert tripstats.length_labels() == ["<5", "5-10", "10-25", "25-50", "50-100", "100-200", ">200"]
 
 
-def test_the_driving_style_comes_from_recorded_drives_with_times(conn, vehicle):
-    tid = _trip(conn, vehicle, "2026-11-20", "07:00", "07:10", None, source="gps")
-    # a straight drive north at 54 km/h that ends with a hard stop; 15 m per second
-    from datetime import UTC, datetime, timedelta
-
-    t0 = datetime(2026, 11, 20, 7, 0, tzinfo=UTC)
-    lat = 50.0
-    speeds = [0.00013] * 40 + [0.00013, 0.00004, 0.0] + [0.0] * 5  # degrees of latitude per second (about 14.5 m/s, then braking)
-    for seq, step in enumerate([0.0, *speeds]):
-        lat += step
-        conn.execute(
-            "INSERT INTO trip_points(trip_id, seq, lat, lon, ts) VALUES(?,?,?,?,?)",
-            (tid, seq, lat, 8.0, (t0 + timedelta(seconds=seq)).isoformat()),
-        )
-    style = tripstats.driving_style(conn, [tid])
-    assert style and style["trips"] == 1 and style["km"] > 0.4 and style["top_kmh"] > 40
-    assert style["idle_pct"] is not None and 0 <= style["idle_pct"] <= 100
-    assert tripstats.driving_style(conn, []) is None
-    manual = _trip(conn, vehicle, "2026-11-19", "07:00", "07:10", 5, source="manual")
-    assert tripstats.driving_style(conn, [manual]) is None  # no points: nothing to say
-
-
 def test_the_trips_page_shows_the_analysis_and_the_period_choice(client):
     from tests.test_web import create_vehicle, slug
 
@@ -110,8 +88,8 @@ def test_the_trips_page_is_a_page_of_tabs_and_shows_one_group_at_a_time(client):
     counters = client.get(url + "?tab=counters").text
     assert 'id="counters"' in counters and 'id="trips"' not in counters
     assert (
-        "leasing or insurance year" in counters and "No counters yet" in counters
-    )  # it says what a counter is for, and that there is none yet
+        'class="card empty-state" id="counters"' in counters and "No counters yet" in counters and "tax year, the leasing year" in counters
+    )  # nothing yet: the empty card says that there is none AND what a counter is for
     assert (
         'data-toggle-panel="#counter-add"' in counters.split('class="page-head"')[1].split('class="notice-slot"')[0]
     )  # the plus lies in the header

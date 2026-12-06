@@ -108,7 +108,7 @@ def test_a_streamed_upload_larger_than_the_16_mib_of_the_ingress_is_taken_and_re
 def test_a_body_that_grows_past_its_ceiling_is_cut_off_with_or_without_a_content_length(client, monkeypatch):
     monkeypatch.setattr(bodylimit, "MAX_MULTIPART", 200_000)
     body = multipart("backup", "big.zip", bytes(300_000), confirm="1")
-    announced = client.post("/settings/restore", content=body, headers=FORM)  # httpx sends the length
+    announced = client.post("/settings/restore", content=body, headers=FORM)  # httpx2 sends the length
     streamed = client.post("/settings/restore", content=chunked(body), headers=FORM)  # no length: counted while it comes
     assert announced.status_code == 413 and streamed.status_code == 413
     monkeypatch.setattr(bodylimit, "MAX_PLAIN", 1000)
@@ -135,3 +135,14 @@ def test_a_scan_photo_is_counted_while_it_arrives_not_by_its_content_length(clie
     photo = bytes(5000)
     assert client.post(url, content=photo, headers={"content-type": "image/jpeg"}).status_code == 413  # announced
     assert client.post(url, content=chunked(photo, 1000), headers={"content-type": "image/jpeg"}).status_code == 413  # streamed, no length
+
+
+def test_the_refusal_speaks_the_language_the_browser_asks_for(client, monkeypatch):
+    monkeypatch.setattr(bodylimit, "MAX_PLAIN", 1000)
+    huge = b"name=" + b"x" * 5000
+    form = {"content-type": "application/x-www-form-urlencoded"}
+    english = client.post("/vehicles", content=huge, headers={**form, "accept-language": "en-GB,en;q=0.9"})
+    german = client.post("/vehicles", content=huge, headers={**form, "accept-language": "de-DE,de;q=0.9,en;q=0.5"})
+    assert english.status_code == german.status_code == 413
+    assert "too large" in english.text and "zu groß" in german.text
+    assert bodylimit.too_large("") == "The request body is too large." and bodylimit.too_large("fr") == bodylimit.too_large("en")

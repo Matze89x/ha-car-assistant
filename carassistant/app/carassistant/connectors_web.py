@@ -9,7 +9,7 @@ import zlib
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from . import __version__, auth_web, config, connectors, db, deprecations, events, linkmap, summary
+from . import __version__, auth_web, config, connectors, db, deprecations, events, linkmap, scans, summary
 from .web import app, form_dict, go, render
 
 MAX_BODY = 20_000
@@ -133,6 +133,7 @@ def api_root(request: Request):
             "warning-details",
             "two-energies",
             "plugin-version",
+            "scan-report",
         ],  # what a plugin can check before it uses it
     }
 
@@ -394,6 +395,37 @@ def api_events_read(request: Request, vehicle_id: int, since: str | None = None,
             return gate
         try:
             return {"ok": True, "events": connectors.read_events(conn, vehicle_id, since, type, limit)}
+        except connectors.ApiError as exc:
+            return _err(exc.code, exc.message, exc.status)
+
+
+@app.post("/api/v1/vehicles/{vehicle_id}/scan")
+async def api_scan(request: Request, vehicle_id: int):
+    """The report of a diagnostic scan (the control units that answered, their fault codes, a few live values): kept, shown on the Security page and
+    compared with the scan before. The same scan sent again (the same ``ts``) is answered ``duplicate`` and kept once."""
+    data, failed = await _json(request, MAX_BIG_BODY)
+    if failed:
+        return failed
+    with db.tx() as conn:
+        if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
+            return gate
+        try:
+            who = connectors.deliverer(conn, request.state.api_token["id"], request.headers.get("x-plugin-version"))
+            result = scans.ingest(conn, vehicle_id, data, who)
+        except connectors.ApiError as exc:
+            return _err(exc.code, exc.message, exc.status)
+        control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
+    events.changed()
+    return {"ok": True, **result, "control": control}
+
+
+@app.get("/api/v1/vehicles/{vehicle_id}/scans")
+def api_scans_read(request: Request, vehicle_id: int, since: str | None = None, limit: int = 20):
+    with db.tx() as conn:
+        if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
+            return gate
+        try:
+            return {"ok": True, "scans": scans.read(conn, vehicle_id, limit, since)}
         except connectors.ApiError as exc:
             return _err(exc.code, exc.message, exc.status)
 

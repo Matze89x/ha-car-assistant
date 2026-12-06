@@ -32,6 +32,7 @@ from . import (
     restoresetup,
     sources,
     startlist,
+    status,
     updprogress,
 )
 from . import icons as icon_set
@@ -1250,8 +1251,17 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         recent = [t for t in _command_times.get(vid, []) if now - t < COMMAND_WINDOW]
         limited = len(recent) >= COMMAND_LIMIT
         _command_times[vid] = recent if limited else [*recent, now]
+    if (
+        command == "scan" and not hidden
+    ):  # a scan reads the control units: with the ignition OFF the car does not answer (and wakes up its bus for nothing)
+        with db.tx() as conn:
+            off = status.ignition(status.rows(conn, vid)) is False
+    else:
+        off = False
     if hidden:
         ok, message = False, "addon.button_when"
+    elif off:
+        ok, message = False, "addon.scan_ignition"
     elif limited:
         ok, message = False, "addon.button_rate"
     elif not addon["active"] or not pluginsvc.approved(addon):

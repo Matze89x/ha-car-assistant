@@ -9,9 +9,11 @@ that ``amount x price = total`` (to the cent): with that check a misread digit i
 
 from __future__ import annotations
 
+import contextlib
 import difflib
 import functools
 import gzip
+import hashlib
 import io
 import os
 import re
@@ -28,6 +30,23 @@ MAX_PIXELS = 40_000_000
 TIMEOUT = 45
 _one_at_a_time = threading.Semaphore(1)  # a small device reads one photo at a time
 _langs: list[str] | None = None
+_memo: dict[tuple[bytes, int, bool], str] | None = (
+    None  # the texts of the photo that is being read now (only while ``remembering`` is open)
+)
+runs = 0  # how many times Tesseract really ran (the bench counts them: the fewer the better, the answers must stay the same)
+
+
+@contextlib.contextmanager
+def remembering():
+    """While a photo is read (inside ``_one_at_a_time``): a view that was read before is not read again. Tesseract gives the same text for the same picture and
+    the same options, so the answer is the same - only the minute of work is saved (the second round of tries often asks for views the first round has read)."""
+    global _memo
+    _memo = {}
+    try:
+        yield
+    finally:
+        _memo = None
+
 
 FIELDS = (
     "date",
@@ -250,6 +269,18 @@ def variant(data: bytes, kind: str) -> bytes:
 
 def read_text(data: bytes, psm: int = 6, digits: bool = False) -> str:
     """The text Tesseract finds in a cleaned photo ('' when it fails or takes too long); ``digits`` lets it answer with digits only."""
+    key = (hashlib.blake2s(data, digest_size=16).digest(), psm, digits)
+    if _memo is not None and key in _memo:
+        return _memo[key]
+    text = _run(data, psm, digits)
+    if _memo is not None:
+        _memo[key] = text
+    return text
+
+
+def _run(data: bytes, psm: int, digits: bool) -> str:
+    global runs
+    runs += 1
     with tempfile.TemporaryDirectory(prefix="ca-receipt-") as tmp:
         path = os.path.join(tmp, "r.png")
         with open(path, "wb") as fh:
@@ -305,7 +336,7 @@ def scan(data: bytes, today: date | None = None) -> dict:
             seen[result["odometer"]] = seen.get(result["odometer"], 0) + 1
         return result
 
-    with _one_at_a_time:
+    with _one_at_a_time, remembering():
         best = note(parse(read_text(cleaned, 6), today))
         if not _good(best):
             tries = ((None, 4), ("sharp", 6), ("bin", 6), ("left", 6), ("right", 6), ("left2", 6), ("right2", 6))

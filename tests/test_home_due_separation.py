@@ -1,5 +1,5 @@
-"""Every kind of due thing has ONE home on Home: a date is a thing of the Appointments tile (the inspection also of the Security tile, the one date that is a matter
-of safety), a job of the plan a thing of the Workshop tile - never of all three (a first aid kit that was 55 days overdue once stood in every one of them)."""
+"""Every kind of due thing has ONE home on Home: a date is a thing of the Appointments tile (the inspection too - Security is the car itself, no date), a job of the
+plan a thing of the Workshop tile - never of all three (a first aid kit that was 55 days overdue once stood in every one of them)."""
 
 import re
 from datetime import date, timedelta
@@ -48,27 +48,24 @@ def test_a_date_that_is_overdue_is_in_the_appointments_tile_and_nowhere_else(cli
     tile = _slot(page, "appointments")
     assert "First aid kit" in tile and 'class="wd-count overdue"' in tile and "<b>55</b>" in tile and "days overdue" in tile
     assert 'data-k="service"' not in page  # no job of the plan, no visit: the Workshop has nothing to say
-    assert (
-        'data-k="security"' not in page and "1 open" not in page
-    )  # nothing the car reports and no inspection: the Security tile is not there
+    assert 'data-k="security"' not in page and "1 open" not in page  # nothing the car reports: the Security tile is not there
     assert "1 overdue" not in page  # and no count anywhere calls it a job
     security = client.get(f"{base}/security").text
-    assert "First aid kit" not in security and "No inspection is due." in security  # the Security page lists the inspection only
+    assert "First aid kit" not in security and "No inspection is due." not in security  # the Security page lists no date at all
     assert "First aid kit" in client.get(f"{base}/e/appointments").text  # its home
 
 
-def test_the_inspection_is_a_matter_of_safety_and_counts_in_the_security_tile_too(client):
+def test_the_inspection_is_a_date_like_every_other_and_no_matter_of_the_security_page(client):
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     _date(vid, "Main inspection", 10, "inspection")
-    _date(vid, "Insurance", 5, "insurance")  # a date, but of no concern to the Security page
+    _date(vid, "Insurance", 5, "insurance")
     page = client.get(base).text
-    security = _slot(page, "security")
-    assert "1 open" in security and "Next inspection" in security
-    assert "Main inspection" in client.get(f"{base}/security").text and "Insurance" not in client.get(f"{base}/security").text
-    assert "Main inspection" in _slot(page, "appointments") or "Insurance" in _slot(
-        page, "appointments"
-    )  # (and both are dates of the Appointments)
+    assert 'data-k="security"' not in page and "1 open" not in page  # no date makes the Security tile (the car reports nothing here)
+    security = client.get(f"{base}/security").text
+    assert "Main inspection" not in security and "Insurance" not in security
+    tile = _slot(page, "appointments")
+    assert "Main inspection" in tile or "Insurance" in tile  # both are dates of the Appointments
     assert 'data-k="service"' not in page
 
 

@@ -547,6 +547,10 @@ COMMANDS = {  # the commands towards the car the app knows by name: (needs a con
     "open_trunk": (True, "car-back"),
     "close_windows": (False, "window-closed-variant"),
     "wake": (False, "power"),
+    "scan": (
+        False,
+        "car-wrench",
+    ),  # reads the control units for fault codes - reads only; refused while the car says its ignition is off; the report comes back with ``POST /scan``
 }
 MAX_BUTTONS = 3  # what fits in the ONE line of the tile on the smallest phone (docs/plugins.md, Buttons)
 MAX_SETTINGS_BUTTONS = 6  # buttons that live in the tab *General* of the settings page instead (``place: "settings"``)

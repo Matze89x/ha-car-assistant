@@ -1303,9 +1303,11 @@ document.addEventListener("click", function (e) {
   }
 })();
 (function () {
-  /* header actions are round icons without text: the name goes into aria-label / title */
-  document.querySelectorAll(".page-head .actions .button, .page-head .actions button").forEach(function (el) {
-    if (el.getAttribute("aria-label")) { if (!el.title) { el.title = el.getAttribute("aria-label"); } return; }
+  /* round icon buttons (the header actions above all) show no text on a narrow screen: their name is in aria-label (screen readers) AND in title (the hover text) - a button that has only one of the two gets the other, one with neither takes its own text */
+  document.querySelectorAll(".page-head .actions .button, .page-head .actions button, .icon-btn, .back-btn, .cur-switch, .round-del, .wd-eye, .wd-edit-btn, .vsw-x").forEach(function (el) {
+    var label = el.getAttribute("aria-label");
+    if (label) { if (!el.title) { el.title = label; } return; }
+    if (el.title) { el.setAttribute("aria-label", el.title); return; }
     var text = (el.textContent || "").replace(/\s+/g, " ").trim();
     if (text) { el.setAttribute("aria-label", text); el.title = text; }
   });

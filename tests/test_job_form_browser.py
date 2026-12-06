@@ -161,7 +161,7 @@ def test_a_job_can_be_added_with_a_symbol_changed_and_saved_with_real_clicks(wid
         _click(b, '#jp-new label:has(input[value="car-battery"])')  # ... one of them is chosen
         b.wait_for("document.getElementById('jp-new').hidden")
         assert b.run("document.querySelector('#task-add input[name=icon]').value") == "car-battery"
-        _click(b, "#task-add .eq-acts button")  # save
+        _click(b, "#task-add .form-bar .primary")  # save
         b.wait_for(HAS_CARD % json.dumps(first))  # the page comes back with the card of the new job
         chip = b.run(CARD_ICON % json.dumps(first))
         assert chip == ICONS["car-battery"], "the chosen symbol is on the card"
@@ -171,7 +171,7 @@ def test_a_job_can_be_added_with_a_symbol_changed_and_saved_with_real_clicks(wid
             "document.getElementById('tmp-edit-form').getBoundingClientRect().height > 0"
         )  # (shown: its box opens - the form's own hidden attribute is overridden by the CSS)
         _type(b, '#tmp-edit-form input[name="title"]', second)  # ... the title is changed ...
-        _click(b, "#tmp-edit-form .eq-acts button")  # ... and saved
+        _click(b, "#tmp-edit-form .form-bar .primary")  # ... and saved
         b.wait_for(HAS_CARD % json.dumps(second))
         assert b.run(HAS_CARD % json.dumps(first)) is False  # the card has the new title
         assert b.run("document.querySelectorAll('.za-card').length") == jobs + 1  # one job more than before: changed, not added twice

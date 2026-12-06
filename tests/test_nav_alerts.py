@@ -1,9 +1,11 @@
 """Alert dots on the tabs: a page with an open point (overdue / due soon) gets a dot, Home never does. Every kind of point has its own page: a job of the plan
-the Workshop, a date the Appointments - the inspection also Security, the one date that is a matter of safety - and what the car reports Security.
+the Workshop, a date the Appointments (the inspection too: no date belongs to Security) and what the car reports Security.
 The list of More puts the same dot on the ROW of every page that carries an open point (owner's order 2026-12-05: the dot on More said that something is
 open, but not where)."""
 
+import json
 import re
+from datetime import UTC, datetime
 
 from tests.test_web import create_vehicle, slug
 
@@ -41,6 +43,15 @@ def add_appointment(vid: int, due: str = "2000-01-01", kind: str = "inspection")
         conn.execute("INSERT INTO appointments(vehicle_id, title, due_date, kind) VALUES(?, 'HU', ?, ?)", (vid, due, kind))
 
 
+def add_open_door(vid: int) -> None:
+    """What the car itself reports on Security: a door that is open."""
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?, 'doors', ?, ?)",
+            (vid, json.dumps({"front_left": True}), datetime.now(UTC).isoformat(timespec="seconds")),
+        )
+
+
 def add_overdue_task(vid: int) -> None:
     with db.tx() as conn:
         conn.execute("DELETE FROM tasks WHERE vehicle_id = ?", (vid,))
@@ -54,11 +65,13 @@ def test_no_dots_without_open_points(client):
     assert 'data-alert="1"' not in html
 
 
-def test_open_appointment_marks_security_but_not_home_or_service(client):
+def test_an_open_inspection_marks_the_appointments_and_not_security_home_or_service(client):
     vid = create_vehicle(client)
-    add_appointment(vid)
+    add_appointment(
+        vid
+    )  # the inspection is a date like every other: Appointments (a page of More in the standard order) - Security stays quiet
     for path in (f"/v/{slug(vid)}", f"/v/{slug(vid)}/e/fuel", f"/v/{slug(vid)}/more"):  # the dot is on every page of the vehicle
-        assert alert_tabs(client.get(path).text) == {f"/v/{slug(vid)}/security"}, path
+        assert alert_tabs(client.get(path).text) == {f"/v/{slug(vid)}/more"}, path
 
 
 def test_due_maintenance_marks_the_workshop_and_not_security(client):
@@ -70,7 +83,7 @@ def test_due_maintenance_marks_the_workshop_and_not_security(client):
     }  # the item of the Workshop (it opens on Maintenance)
 
 
-def test_a_date_that_is_no_inspection_marks_the_appointments_and_not_security(client):
+def test_a_date_marks_the_appointments_and_not_security(client):
     vid = create_vehicle(client)
     set_bar(client, vid, ["security", "appointments", "trips", "fuel"])
     add_appointment(vid, kind="other")  # a first aid kit, an insurance ...: a date, nothing of safety
@@ -79,7 +92,7 @@ def test_a_date_that_is_no_inspection_marks_the_appointments_and_not_security(cl
 
 def test_more_gets_the_dot_when_the_page_sits_in_more(client):
     vid = create_vehicle(client)
-    add_appointment(vid)
+    add_open_door(vid)  # what the car reports: Security
     order = ["service", "trips", "fuel", "tires", "security"]  # security is pushed out of the bar
     assert client.post(f"/v/{slug(vid)}/navigation", data={"m": order, "i": [""] * len(order)}).status_code == 303
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {f"/v/{slug(vid)}/more"}
@@ -107,7 +120,10 @@ def test_alerts_function(client):
         assert navigation.alerts(conn, None) == set()
     add_appointment(vid, kind="inspection")
     with db.tx() as conn:
-        assert navigation.alerts(conn, vid) == {"security", "appointments"}  # the inspection is Security's, too
+        assert navigation.alerts(conn, vid) == {"appointments"}  # the inspection too: no date is Security's
+    add_open_door(vid)
+    with db.tx() as conn:
+        assert navigation.alerts(conn, vid) == {"security", "appointments"}  # what the car reports is
     add_overdue_task(vid)
     with db.tx() as conn:
         assert navigation.alerts(conn, vid) == {"security", "appointments", "service", "tasks"}
@@ -152,13 +168,13 @@ def test_only_the_row_of_the_page_that_carries_the_point_gets_the_dot(client):
     assert sum(rows.values()) == 1, rows
 
 
-def test_the_dot_stays_on_the_row_when_the_page_is_in_the_bar_too(client):
+def test_each_point_has_one_page_and_the_row_of_a_page_in_more_says_so(client):
     vid = create_vehicle(client)
-    add_appointment(vid)  # an inspection: Appointments AND Security carry it; Security is in the bar, so More has no dot of its own ...
+    add_open_door(vid)  # the car reports an open door: Security, which is in the bar ...
+    add_appointment(vid)  # ... and an inspection date: Appointments, a page of More
     html = client.get(f"/v/{slug(vid)}/more").text
-    assert alert_tabs(html) == {f"/v/{slug(vid)}/security"}
-    # ... but the row of Appointments still says that its page has something open
-    assert row_with(more_rows(html), "/e/appointments") is True
+    assert alert_tabs(html) == {f"/v/{slug(vid)}/security", f"/v/{slug(vid)}/more"}
+    assert row_with(more_rows(html), "/e/appointments") is True  # the row of Appointments says that its page has something open
 
 
 def test_a_page_that_is_in_the_bar_has_no_row_and_no_second_dot(client):
@@ -184,7 +200,8 @@ def test_the_workshop_in_the_bar_has_no_row_in_more_and_the_dot_stays_on_its_tab
 
 def test_the_security_row_gets_the_dot_when_security_sits_in_more(client):
     vid = create_vehicle(client)
-    add_appointment(vid)  # the inspection: Appointments and Security carry it
+    add_open_door(vid)  # the car reports: Security
+    add_appointment(vid)  # a date: Appointments
     order = ["service", "trips", "fuel", "tires", "security"]  # Security is pushed out of the bar
     assert client.post(f"/v/{slug(vid)}/navigation", data={"m": order, "i": [""] * len(order)}).status_code == 303
     html = client.get(f"/v/{slug(vid)}/more").text

@@ -8,9 +8,8 @@ from importlib import metadata
 from pathlib import Path
 
 from . import STAGE, addons, config, integrations, regional
-from .links import AUTHOR_URL, PROJECT_URL
+from .links import PROJECT_URL
 
-AUTHOR = "Matze89x"
 SUPPORT_URL = "https://ko-fi.com/matze89x"  # a coffee; shown only on this page
 
 # every table holding entries of a car (counted for the "entries" figure)
@@ -152,8 +151,6 @@ def collect(conn: sqlite3.Connection) -> dict:
         "libraries": _versions(),
         "global": _global(),
         "credits": CREDITS,
-        "author": AUTHOR,
-        "author_url": AUTHOR_URL,
         "project_url": PROJECT_URL,
         "support_url": SUPPORT_URL,
     }

@@ -141,7 +141,7 @@ def read(data: bytes, last: int | None = None) -> dict:
                 return True
         return False
 
-    with receipt._one_at_a_time:
+    with receipt._one_at_a_time, receipt.remembering():
         low = receipt.lower(cleaned, LOWER)
         done = False
         for part, weight in ((low, 2), (cleaned, 1)):

@@ -4,7 +4,7 @@
 {% block content %}
 {% set pu = base ~ '/v/' ~ v.slug ~ '/reminders/' ~ mod.addon_id ~ '/' ~ page.reminder ~ '/plan' %}
 {# the (i) at the top right of a plan you make yourself opens the window "How it works" #}
-{% call page_head(mod.icon, page.title, help='additive-plan') %}{% if rs and rs.plan.editable %}<button type="button" class="button" data-open="plan-info" aria-haspopup="dialog" title="{{ _('plan.info_title') }}" aria-label="{{ _('plan.info_title') }}">{{ icon('info', 18) }}</button>{% endif %}{% endcall %}
+{% call page_head(mod.icon, page.title, help='additive-plan') %}{% if rs and rs.plan.editable %}<button type="button" class="button" data-open="plan-info" aria-haspopup="dialog" title="{{ _('plan.info_title') }}" aria-label="{{ _('plan.info_title') }}">{{ icon('info', 18) }}<span class="lbl">{{ _('plan.info_title') }}</span></button>{% endif %}{% endcall %}
 {% if not rs %}
 <div class="card empty-state">{{ icon(mod.icon, 36) }}<p>{{ _('plan.off') }}</p></div>
 {% elif rs.plan.editable %}

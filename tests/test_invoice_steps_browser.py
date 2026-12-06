@@ -91,7 +91,7 @@ def test_the_bar_stays_in_its_card_in_german_on_every_step(width):
     """German has the longest words ("Abbrechen", "Speichern"): with the two buttons side by side the row was 299 px wide in a card that has 250 px on a 320 px
     phone, and "Speichern" stuck out of the card (and, on a 340 px phone, out of the screen). A phone brings the buttons closer; below 350 px Cancel shows its cross
     only (and keeps its name) so that the main button keeps its word. Never a button outside the bar, never two rows, never a page that scrolls sideways."""
-    import httpx
+    import httpx2
     import make_screenshots as ms
     from cdp import Browser
 
@@ -100,7 +100,7 @@ def test_the_bar_stays_in_its_card_in_german_on_every_step(width):
     _chrome()
     doc = ms.INVOICE_OPEN
     with running_app(None) as (base, slug, _pk), Browser() as b:
-        assert httpx.post(f"{base}/settings/language", data={"language": "de"}, follow_redirects=False).status_code == 303
+        assert httpx2.post(f"{base}/settings/language", data={"language": "de"}, follow_redirects=False).status_code == 303
         for path, main in (
             (f"/invoices/{doc}", "Weiter"),
             (f"/invoices/{doc}/category", "Weiter"),

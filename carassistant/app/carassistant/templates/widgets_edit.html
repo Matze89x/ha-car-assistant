@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, WD_LABELS with context %}
 {% block content %}
-{% call page_head('view-dashboard', _('wd.edit'), v.name, help='dashboard') %}<a class="button" href="{{ base }}/v/{{ v.slug }}">{{ icon('check', 16) }}<span class="lbl">{{ _('wd.done') }}</span></a>{% endcall %}
+{% call page_head('view-dashboard', _('wd.edit'), v.name, help='dashboard') %}<a class="button labelled" href="{{ base }}/v/{{ v.slug }}" title="{{ _('wd.done') }}" aria-label="{{ _('wd.done') }}">{{ icon('check', 16) }}<span class="lbl">{{ _('wd.done') }}</span></a>{% endcall %}
 <p class="hint">{{ icon('info', 14) }} {{ _('wd.edit_hint') }}</p>
 <form method="post" action="{{ base }}/v/{{ v.slug }}/widgets" class="wd-edit-list" data-sortable data-sort-save>
   {% for w in items %}

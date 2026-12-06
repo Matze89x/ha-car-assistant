@@ -9,9 +9,9 @@
 <div class="card empty-state">{{ icon('globe', 36) }}<p>{{ _('map.off') }}</p><div class="es-act"><a class="button primary" href="{{ base }}/settings/system#online">{{ icon('settings', 18) }}<span>{{ _('map.open_settings') }}</span></a></div></div>
 {% else %}
 {% call page_head('map-marker-radius', _('mod.map.name'), help='map') %}
-  <button type="button" class="icon-btn" data-map-act="me" aria-pressed="false" aria-label="{{ _('map.my_pos') }}" title="{{ _('map.my_pos') }}">{{ icon('map-marker-radius', 18) }}</button>
-  {% if place %}<button type="button" class="icon-btn" data-map-act="car" aria-label="{{ _('loc.pin') }}" title="{{ _('loc.pin') }}">{{ icon('car', 18) }}</button>{% endif %}
-  <button type="button" class="icon-btn" data-map-act="theme" aria-label="{{ _('map.dark') }}" title="{{ _('map.dark') }}">{{ icon('weather-night', 18) }}</button>
+  <button type="button" class="icon-btn" data-map-act="me" aria-pressed="false" aria-label="{{ _('map.my_pos') }}" title="{{ _('map.my_pos') }}">{{ icon('map-marker-radius', 18) }}<span class="lbl">{{ _('map.my_pos') }}</span></button>
+  {% if place %}<button type="button" class="icon-btn" data-map-act="car" aria-label="{{ _('loc.pin') }}" title="{{ _('loc.pin') }}">{{ icon('car', 18) }}<span class="lbl">{{ _('loc.pin') }}</span></button>{% endif %}
+  <button type="button" class="icon-btn" data-map-act="theme" aria-label="{{ _('map.dark') }}" title="{{ _('map.dark') }}"><span class="mt-moon">{{ icon('weather-night', 18) }}</span><span class="mt-sun">{{ icon('white-balance-sunny', 18) }}</span><span class="lbl">{{ _('map.dark') }}</span></button>
 {% endcall %}
 <div class="map-stage" id="mapstage" data-tiles="{{ base }}/tiles" data-car="{{ base }}/v/{{ v.id }}/map/car.json" data-search="{{ base }}/v/{{ v.id }}/map/search" data-send="{{ base }}/v/{{ v.id }}/map/send"
   {% if place %}data-lat="{{ place.lat }}" data-lon="{{ place.lon }}" data-car-title="{{ place.title }}"{% endif %}

@@ -449,7 +449,7 @@ def test_an_empty_sub_window_shows_the_compact_empty_state_and_a_create_button()
     assert (
         len(
             re.findall(
-                r"\n\.sub-card \.empty-state, \.card > \.empty-state, \.lm-detail \.empty-state, \.lmz-detail \.empty-state, \.push-box \.empty-state, \.sys-state\.empty-state \{",
+                r"\n\.sub-card \.empty-state, \.card > \.empty-state, \.lm-detail \.empty-state, \.lmz-detail \.empty-state, \.push-box \.empty-state, \.sys-state\.empty-state, \.empty-state\.es-in \{",
                 css,
             )
         )
@@ -598,3 +598,75 @@ def test_every_button_recipe_has_the_card_colour_under_its_gradient():
     for name in ("app.css", "pc-core.css", "frame-kit.css"):
         found = recipe.findall((static / name).read_text(encoding="utf-8"))
         assert not found, f"{name}: a button gradient without the card colour under it: {found[:2]}"
+
+
+def test_every_save_button_is_the_red_primary_button_with_its_word():
+    """Saving looks the same on every page and in every panel of a page (docs/design.md, 4a): the red button with the word *Save* - never a bare arrow, never a
+    light button (the new entry of the trips, the counters, the jobs, the conversions and the equipment had a plain symbol once). A form bar built by hand names
+    ``primary`` on its Save button; the macro ``form_bar`` does it for the rest."""
+    found = 0
+    for path in sorted(TEMPLATES.rglob("*.html")):
+        for m in re.finditer(r"<button\b([^>]*)>(.*?)</button>", path.read_text(encoding="utf-8"), flags=re.S):
+            if "btn.save" not in m.group(2):
+                continue
+            found += 1
+            cls = re.search(r'class="([^"]*)"', m.group(1))
+            assert cls and "primary" in cls.group(1).split(), f"{path.name}: a Save button is the red primary one: {m.group(0)[:140]!r}"
+    assert found >= 20, "the scan found the Save buttons"
+
+
+# the "nothing here yet" sentences of a page or of a list: each stands on the empty card (a big one for a whole page, the compact one inside a window)
+NOTHING_YET = (
+    "tasks.empty", "mods.empty", "trips.empty", "tp.counters_none", "ta.none", "ta.no_style", "odo.history_empty", "stations.none", "chg.none",
+    "manual.no_hits", "manual.no_text", "push.no_devices", "notify.no_cars", "ifc.none", "log.problems_empty", "dbg.empty", "dbg.traffic_empty",
+    "dbg.signals_empty", "addon.no_settings", "cal.no_appt", "fuel.empty", "sec.empty", "src.empty", "about.none", "about.none_car",
+    "account.passkeys_none", "account.passcode_none", "media.none", "media.none_photo", "report.no_costs", "report.no_list", "plan.no_history",
+    "files.empty", "user.blocked_none", "lm.none", "lm.quiet", "map.off", "plan.off",
+)  # fmt: skip
+
+
+def test_a_nothing_here_sentence_stands_on_the_empty_card_with_its_symbol():
+    """Where a page or a list has nothing yet, the app says so on the shared empty card - a symbol and ONE centred sentence (docs/design.md, 4c) - and never as a
+    bare grey line (the counters tab and the lists of the stations, the logs and the notifications were bare lines once)."""
+    texts = {p: p.read_text(encoding="utf-8") for p in sorted(TEMPLATES.rglob("*.html"))}
+    for key in NOTHING_YET:
+        places = [(p, m.start()) for p, t in texts.items() for m in re.finditer(r"['\"]" + re.escape(key) + r"['\"]", t)]
+        assert places, f"{key}: no template says it any more - take it out of the list"
+        for p, at in places:
+            before = texts[p][max(0, at - 220) : at]
+            assert "empty-state" in before, f"{p.name}: {key} stands on the empty card (class empty-state)"
+    for p, t in texts.items():
+        for m in re.finditer(r'class="[^"]*\bempty-state\b[^"]*"[^>]*>', t):
+            after = t[m.end() : m.end() + 240]
+            assert "icon(" in after or "es-car" in m.group(0), f"{p.name}: the empty card carries its symbol in front of the sentence"
+
+
+def test_every_header_action_but_the_help_says_its_word_and_its_name():
+    """The actions of a page header carry their word from 1100 px on (the main one from 760 px) and are round icons on a phone (docs/design.md, *Page header actions*): each
+    one is written ONCE with its word in ``<span class="lbl">`` and with a name (``aria-label``: screen readers, and the hover text that ``static/app.js`` copies into
+    ``title``). Only the (?) Help is the round icon on every width."""
+    found, slips = 0, []
+    for path in sorted(TEMPLATES.rglob("*.html")):
+        text = path.read_text(encoding="utf-8")
+        for block in re.finditer(r"\{%-?\s*call\s+page_head\((.*?)\)\s*-?%\}(.*?)\{%-?\s*endcall\s*-?%\}", text, flags=re.S):
+            for m in re.finditer(r"<(a|button|label)\b([^>]*)>(.*?)</\1>", block.group(2), flags=re.S):
+                attrs, inner = m.group(2), m.group(3)
+                if "help-btn" in attrs or "rec-back" in attrs:  # the (?) Help stays the round icon; the Back arrow of a record is no action
+                    continue
+                found += 1
+                where = f"{path.name}: {m.group(0)[:150]!r}"
+                if 'class="lbl"' not in inner:
+                    slips.append(f'{where} - a header action carries its word in <span class="lbl">')
+                if "aria-label=" not in attrs:
+                    slips.append(f"{where} - a header action has a name (aria-label)")
+    assert not slips, "\n".join(slips)
+    assert found >= 25, "the scan found the header actions"
+    css = (TEMPLATES.parent / "static" / "pc-core.css").read_text(encoding="utf-8")
+    assert re.search(r"@media \(min-width: 760px\) \{\s*\.page-head \.actions \.button:is\(\.primary, \.labelled\) \{", css), (
+        "a tablet: the main action has its word"
+    )
+    assert re.search(
+        r"@media \(min-width: 1100px\) \{\s*\.page-head \.actions :is\(\.button, \.icon-btn\):not\(\.help-btn\):has\(\.lbl\) \{", css
+    ), "Full: every action but the Help"
+    js = (TEMPLATES.parent / "static" / "app.js").read_text(encoding="utf-8")
+    assert ".page-head .actions .button, .page-head .actions button, .icon-btn," in js, "the hover text of every round icon button"

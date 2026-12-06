@@ -15,7 +15,7 @@
 {% if q %}
   <div class="vd-group-h eq-head">{{ _('manual.hits') }} <span class="eq-total">{{ hits|length }}</span></div>
   {% if hits %}<div class="card mn-hits">{% for h in hits %}<a href="{{ mu }}/read?page={{ h.page }}&amp;q={{ q|urlencode }}" class="mn-hit"><span class="mn-pg">{{ _('manual.page_short', n=pg(h.page)) }}</span><span class="mn-tx">{{ h.before }}<mark>{{ h.hit }}</mark>{{ h.after }}{% if h.chapter %}<small>{{ h.chapter }}</small>{% endif %}</span></a>{% endfor %}</div>
-  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('manual.no_hits') }}</p>{% endif %}
+  {% else %}<div class="card empty-state">{{ icon('magnify', 36) }}<p>{{ _('manual.no_hits') }}</p></div>{% endif %}
 {% else %}
   {% for g in chapter_groups %}
   {% if g.title %}<div class="vd-group-h">{{ g.title }}</div>{% endif %}

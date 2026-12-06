@@ -698,6 +698,13 @@ def delete(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, row_id: in
     # What was made from a contract goes with it: its appointment of the end, open or done (owner 2026-12-06: delete completely).
     if entity.table == "fixed_costs":
         conn.execute("DELETE FROM appointments WHERE vehicle_id = ? AND fixed_id = ?", (vehicle_id, row_id))
+    # What the car MEASURED for the entry goes with it, too (owner 2026-12-06, 'Ja, auch weg'): the charge behind a charge entry (its power curve goes by the foreign
+    # key) and the positions a trip was made from. Nothing in these tables has a foreign key to the entry, and its number comes again for a NEW entry or trip - a
+    # leftover would attach to that one.
+    if entity.table == "fuel":
+        conn.execute("DELETE FROM charge_sessions WHERE vehicle_id = ? AND fuel_id = ?", (vehicle_id, row_id))
+    elif entity.table == "trips":
+        conn.execute("DELETE FROM vehicle_track WHERE vehicle_id = ? AND trip_id = ?", (vehicle_id, row_id))
     # A paper that an older version kept next to this entry (it was booked as it) goes WITH it: what is deleted is deleted and gone (owner 2026-12-06). It must not
     # become a paper that waits to be booked again - a paper is only read, and it is thrown away when its entry is saved or the person cancels (invoice_book.finish).
     for doc in conn.execute(

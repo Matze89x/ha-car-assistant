@@ -531,7 +531,11 @@ def test_the_form_of_the_pass_offers_the_scan_only_where_text_recognition_is_ins
 def _appointments(vid):
     with db.tx() as conn:
         return [
-            dict(r) for r in conn.execute("SELECT kind, title, due_date, month_only, done FROM appointments WHERE vehicle_id = ?", (vid,))
+            dict(r)
+            for r in conn.execute(
+                "SELECT kind, title, due_date, month_only, done, repeat_unit, repeat_every, repeat_from_done FROM appointments WHERE vehicle_id = ?",
+                (vid,),
+            )
         ]
 
 
@@ -548,6 +552,8 @@ def test_the_next_inspection_of_the_certificate_becomes_an_appointment_when_the_
         and got[0]["done"] == 0
     )
     assert got[0]["title"] == "Inspection (TÜV / MOT)"
+    # it comes back by itself: every 2 years, counted from the day it is done (the rhythm of the estimate of the next inspection)
+    assert (got[0]["repeat_unit"], got[0]["repeat_every"], got[0]["repeat_from_done"]) == ("year", 2, 1)
     # saving the pass again with the same month adds nothing: there is an open inspection appointment
     client.post(f"/v/{vid}/edit", data={"name": "Cert Car", "fuel_type": "petrol", "reg_inspection": "2028-01"})
     assert len(_appointments(vid)) == 1 and _appointments(vid)[0]["due_date"] == "2027-06-30"  # what is there stays

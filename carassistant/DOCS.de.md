@@ -54,6 +54,8 @@ Standardmäßig an, **wenn ein Broker gefunden wird** (zum Beispiel die Mosquitt
 
 **Namen der Entitäten.** Home Assistant bildet eine Entitäts-ID wie `sensor.mein_auto_kilometerstand` aus dem Namen des Autos und des Sensors **einmal, wenn es die Entität zum ersten Mal anlegt**, und ändert sie danach nie mehr. Damit die IDs den Namen folgen, **baut Car Assistant die Sensoren eines Autos von selbst neu auf, wenn das Auto umbenannt wird**, und *Einstellungen → System → Sensoren neu aufbauen* macht es für alle Autos (zum Beispiel nach einem Sprachwechsel: auf Deutsch heißen die Sensoren *Kilometerstand*, und die IDs werden `sensor.mein_auto_kilometerstand`). Das Neuaufbauen nimmt die Entitäten aus Home Assistant und legt sie ein paar Sekunden später neu an: ihr Verlauf und Automationen mit den alten IDs gehen verloren.
 
+**Die Developer-App neben dieser betreiben.** Beide können denselben MQTT-Broker nutzen: Die App *Car Assistant Developer* hat eigene Topics, IDs und ein eigenes Verfügbarkeits-Topic (`carassistant_dev…`) und zeigt ihre Autos als eigene Geräte mit dem Namen „… (Developer)“, sodass keine die Entitäten der anderen aus Home Assistant nimmt.
+
 **Was gesendet wird.** Nur, was die App wirklich kennt - es gibt keine leeren Sensoren. Unter *Einstellungen → System* wählen fünf Schalter die Gruppen: *Werte vom Auto* (was ein Plugin oder eine verknüpfte Entität liefert: Zündung, Türen, Verriegelung, Reifen, Batterie, Temperaturen ...), *Wartung, Termine und offene Punkte* (HU, nächste Aufgabe und nächster Termin, montierte Reifen), *Verbrauch und Tankkosten*, *Mehr Statistiken* (letzte Tankung, Kosten dieses Jahr und je 100 km, Strecke diesen Monat und dieses Jahr, letzte Fahrt; **aus**, bis du es willst) und die *Position* für die Karte von Home Assistant. Der Kilometerstand wird immer gesendet. Eine ausgeschaltete Gruppe nimmt ihre Sensoren wieder aus Home Assistant.
 
 **Home Assistant prüfen.** Der Knopf *Home Assistant prüfen* (wie der Test-Push) schickt eine Testnachricht an den Sensor *Letzte Benachrichtigung* jedes Autos und sieht in Home Assistant nach, ob sie angekommen ist. Er sagt dir Schritt für Schritt, wo es hakt (Home Assistant erreichbar, Broker gefunden und verbunden, Nachricht angekommen), und listet die Entitäts-IDs, die Home Assistant den Sensoren gegeben hat.
@@ -74,7 +76,9 @@ Ein Plugin oder eine Integration kann ein kleines Programm mitbringen (einen *Di
 ## Backup
 - **Ein Auto:** *Einstellungen → Auto → Sichern & verwalten* (alles von diesem Auto; die Wiederherstellung legt ein neues Auto an).
 - **Alles:** *Einstellungen → System → Sichern* (alle Autos, Benutzer, Einstellungen). Eine Wiederherstellung macht vorher eine Sicherheitskopie.
+- **Geheimnisse:** Ein Backup enthält keinen Token, kein Passwort, keinen Schlüssel und keinen Zugangscode - außer du gibst beim Erstellen eine Passphrase ein; dann reisen sie in einem verschlüsselten Block mit und kommen nach einer Wiederherstellung zurück, auch auf einem anderen System.
 - Die App ist außerdem Teil jedes Home-Assistant-Backups (`backup: cold`).
+- **Große Dateien:** Die App bittet den Supervisor, Uploads als Datenstrom durchzureichen (`ingress_stream`); so lässt sich ein Backup oder Handbuch über 16 MiB auch im Seitenpanel hochladen (ein Backup bis 500 MB). Meldet Home Assistant trotzdem *Maximum request body size 16777216 exceeded*, aktualisiere die App (ein Neustart genügt nicht) oder öffne sie über ihren eigenen Port.
 
 ## Weitere Dokumente auf GitHub
 Die ausführlichen Beschreibungen liegen im Repository:

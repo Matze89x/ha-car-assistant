@@ -37,7 +37,7 @@ pycparser==3.12
 pydantic==2.14.4
 pydantic-core==2.50.5
 pyopenssl==26.5.1
-pypdf==7.2.0
+pypdf==7.3.0
 python-multipart==0.0.34
 pywebpush==2.5.0
 requests==2.34.2

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import os
 import re
 import sqlite3
 import time
@@ -17,6 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import Headers
 from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 
 from . import (
@@ -34,6 +36,7 @@ from . import (
     db,
     diag,
     docfiles,
+    drivestyle,
     energy,
     entities,
     equipment,
@@ -48,6 +51,7 @@ from . import (
     icons,
     integrations,
     invoice_book,
+    leancss,
     links,
     lists,
     mcp,
@@ -124,13 +128,17 @@ app = FastAPI(
 
 
 class _FreshStatic(StaticFiles):
-    """Our own CSS / scripts / images. A file that is asked for WITH its fingerprint (``?v=<version>-<hash of every file>``, which changes with every build: the pages
+    """Our own CSS / scripts / images. A file that is asked for WITH its fingerprint (``?v=<hash of every file>``, which changes with every change of a file: the pages
     write it into every address) is kept for good - the browser does not even ask again, so a page opens without a dozen "not modified" round trips through Home
     Assistant. Anything else (and everything while developing) is asked for every time: a cheap "not modified" when nothing changed, so a new build never shows old
     styles. The fonts never change in place: a week."""
 
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
+        if path.endswith(".css") and response.status_code == 200 and isinstance(response, FileResponse):
+            response = _lean_css_response(
+                response, scope
+            )  # without the comments (a quarter of the file): the same rules, a lot less to load
         fingerprinted = b"v=" in scope.get("query_string", b"")
         if config.dev_mode():
             response.headers["Cache-Control"] = "no-cache"
@@ -143,9 +151,32 @@ class _FreshStatic(StaticFiles):
         return response
 
 
+_lean_css_cache: dict[str, tuple[tuple[int, int], bytes, str]] = {}  # file -> (its time and size, the lean text, its ETag)
+
+
+def _lean_css_response(response: FileResponse, scope) -> Response:
+    """The style sheet of ``response`` without its comments (``leancss``), made once per file and kept in memory; asked again with its ETag it is "not modified"."""
+    path = str(response.path)
+    stat = os.stat(path)
+    key = (stat.st_mtime_ns, stat.st_size)
+    hit = _lean_css_cache.get(path)
+    if hit is None or hit[0] != key:
+        body = leancss.lean(Path(path).read_text(encoding="utf-8")).encode("utf-8")
+        hit = (key, body, '"' + hashlib.sha1(body, usedforsecurity=False).hexdigest()[:20] + '"')
+        _lean_css_cache[path] = hit
+    _, body, etag = hit
+    if Headers(scope=scope).get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag})
+    if scope.get("method") == "HEAD":
+        return Response(content=b"", media_type="text/css", headers={"ETag": etag, "Content-Length": str(len(body))})
+    return Response(content=body, media_type="text/css", headers={"ETag": etag})
+
+
 def _asset_version() -> str:
-    """The version plus a short fingerprint of the files in ``static``: every build changes the address of its CSS and scripts (also developer builds, which keep the version number)."""
+    """A short fingerprint of the files in ``static`` (and of the way the style sheets are made lean): every change of a style or a script changes the address of its CSS and
+    scripts - also a developer build, which keeps the version number. A build that changed none of them (only Python, texts) keeps the address: nothing is loaded again."""
     stamp = hashlib.sha1(usedforsecurity=False)
+    stamp.update(f"lean{leancss.REVISION}".encode())
     root = HERE / "static"
     for f in sorted(
         root.rglob("*")
@@ -153,7 +184,7 @@ def _asset_version() -> str:
         if f.is_file():
             stamp.update(f.relative_to(root).as_posix().encode())
             stamp.update(f.read_bytes())
-    return f"{__version__}-{stamp.hexdigest()[:6]}"
+    return stamp.hexdigest()[:8]
 
 
 app.mount("/static", _FreshStatic(directory=HERE / "static"), name="static")
@@ -170,6 +201,9 @@ templates.env.globals["form_fields"] = (
     entities.form_fields
 )  # the order of a form: the field that names the entry first, on a row of its own
 templates.env.globals["wide_field"] = entities.wide_field
+templates.env.globals["ring_svg"] = charts.ring_svg  # a ring for a figure out of 100 (the driving style)
+templates.env.globals["ds_tone"] = drivestyle.tone
+templates.env.globals["ds_parts"] = drivestyle.PARTS
 templates.env.globals["cancel_by"] = entities.cancel_by  # the last day to give notice of an insurance (its row)
 templates.env.globals["repeat_units"] = repeat.UNITS  # the choices of "Repeat" in the form of an appointment
 templates.env.globals["list_cell_fits"] = (
@@ -984,7 +1018,10 @@ def add_certificate_inspection(conn: sqlite3.Connection, vid: int, form: dict[st
     if not re.fullmatch(r"(?:19|20)\d\d-(?:0[1-9]|1[0-2])", month) or _open_inspection(conn, vid):
         return
     title = i18n.translator(config.language())("kind.inspection")
-    values = entities.parse_form(entities.APPOINTMENTS, {"kind": "inspection", "title": title, "due_date": month})
+    values = entities.parse_form(
+        entities.APPOINTMENTS,
+        {"kind": "inspection", "title": title, "due_date": month, "repeat_unit": "year", "repeat_every": "2", "repeat_from_done": "1"},
+    )  # (every 2 years from the day it is done: the same rule as the estimate of the next one, summary.inspection_estimate)
     entities.insert(conn, entities.APPOINTMENTS, vid, values)
 
 
@@ -1157,6 +1194,11 @@ def vehicle_overview(request: Request, vid: int):
         odo_wd = (
             _odometer_stats(conn, vid) if any(w.key == "odometer" and w.on for w in layout) else None
         )  # only worked out for a widget that is shown
+        ds_wd = (
+            {**drivestyle.report(conn, vid, 30, budget=40), "days": 30}
+            if any(w.key == "drivestyle" and w.on for w in layout) and any(m.key == "trips" for m in modules.vehicle_tabs(conn, vid))
+            else None
+        )  # the driving style of the last 30 days: only for a tile that is shown, from the figures kept per drive
         wallbox_card = (
             wallbox.page(conn, vid, vehicle_status.rows(conn, vid), i18n.translator(config.language(), charge=True))
             if energy.mode(vehicle) == "charge" and any(w.key == "wallbox" and w.on for w in layout)
@@ -1216,6 +1258,7 @@ def vehicle_overview(request: Request, vid: int):
             hero_badges=vehicle_status.hero_badges(live_rows, t),
             widgets=layout,
             odo_wd=odo_wd,
+            ds_wd=ds_wd,
             wallbox=wallbox_card,
             hero_range=hero,
             odo_scan_on=receipt_available(),
@@ -1962,6 +2005,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 period = period if period in tripstats.PERIODS else tripstats.DEFAULT_PERIOD
                 extra.update(
                     ta=tripstats.analyse(conn, vid, period, units.of(vehicle).d),
+                    ds=drivestyle.report(conn, vid, tripstats.PERIODS[period], budget=200),
                     ta_period=period,
                     ta_periods=tuple(tripstats.PERIODS),
                     ta_labels=tripstats.length_labels(),

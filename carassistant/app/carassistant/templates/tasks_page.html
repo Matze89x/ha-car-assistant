@@ -21,9 +21,8 @@
     {% set remind = (form.get('muted') != '1') if (form and not r) else not (r and r['muted']) %}
     <input type="hidden" name="muted" value="1">{# the answer "no" ... and "yes" (the switch) posts muted = 0 after it: reminders ARE on #}
     {{ switch_row('muted', _('f.remind'), remind, value='0') }}
-    <div class="eq-acts"><button class="ghost-btn small ib">{{ icon('check', 16) }}<span class="sr">{{ _('btn.save') }}</span></button>
-      {% if r %}<button class="ghost-btn small warn ib" formaction="{{ ku }}/{{ r['id'] }}/delete" formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete-outline', 16) }} <span class="sr">{{ _('btn.delete') }}</span></button>
-      <button type="button" class="ghost-btn small ib" data-eqe-cancel>{{ icon('close', 16) }}<span class="sr">{{ _('btn.cancel') }}</span></button>{% endif %}</div>
+    <div class="form-bar">{% if r %}<button type="button" class="ghost-btn small" data-eqe-cancel aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button class="danger" formaction="{{ ku }}/{{ r['id'] }}/delete" formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>{% else %}<button type="button" class="ghost-btn small" data-toggle-panel="#task-add" aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}
+      <button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
   </form>
 {% endmacro %}
 

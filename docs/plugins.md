@@ -508,7 +508,7 @@ Like everything in the interface this is an addition: a package without `buttons
 
 ### Commands to the car (`command` on a button)
 
-A button with an `action` may carry a `command` from the vocabulary the app knows: `lock`, `unlock`, `climate_on`, `climate_off`, `charge_start`, `charge_stop`, `flash_lights`, `honk`, `open_trunk`, `close_windows`, `wake`.
+A button with an `action` may carry a `command` from the vocabulary the app knows: `lock`, `unlock`, `climate_on`, `climate_off`, `charge_start`, `charge_stop`, `flash_lights`, `honk`, `open_trunk`, `close_windows`, `wake`, `scan` (read the control units for fault codes: the plugin delivers the report with `POST /scan`, see [api](api.md); the app refuses the button while the car says its ignition is off).
 ```json
 { "id": "unlock", "label": "Unlock", "action": "/priv/unlock", "command": "unlock", "timeout": 30 }
 ```

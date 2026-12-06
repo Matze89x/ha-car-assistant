@@ -11,10 +11,10 @@
 
 {% call page_head('chart' if entity.key == 'fixed' else module_icon.get(entity.key, 'car'), _('tab.report') if entity.key == 'fixed' else _(entity.title), help=help_of.get(entity.key), rec_back=entity.key != 'tires') %}
     {% if entity.key == 'fixed' and not booking %}{{ inv_scan_btn() }}{% endif %}
-    {% if entity.key == 'appointments' %}<a class="icon-btn" href="{{ base }}/v/{{ v.slug }}/calendar.ics" aria-label="{{ _('appt.export') }}">{{ icon('download', 18) }}</a>{% endif %}
+    {% if entity.key == 'appointments' %}<a class="icon-btn" href="{{ base }}/v/{{ v.slug }}/calendar.ics" aria-label="{{ _('btn.export') }}" title="{{ _('appt.export') }}">{{ icon('download', 18) }}<span class="lbl">{{ _('btn.export') }}</span></a>{% endif %}
     {% if entity.key == 'tires' %}
-      {% if tp_edit %}<button class="button primary" form="tf">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>
-      {% else %}<a class="button primary" href="{{ vurl }}?edit=1&ps={{ tp.season }}">{{ icon('pencil', 18) }}<span class="lbl">{{ _('btn.edit') }}</span></a>{% endif %}
+      {% if tp_edit %}<button class="button primary" form="tf" aria-label="{{ _('btn.save') }}" title="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>
+      {% else %}<a class="button primary" href="{{ vurl }}?edit=1&ps={{ tp.season }}" aria-label="{{ _('btn.edit') }}" title="{{ _('btn.edit') }}">{{ icon('pencil', 18) }}<span class="lbl">{{ _('btn.edit') }}</span></a>{% endif %}
     {% elif not booking %}<button type="button" class="button primary" data-add-toggle="addcard" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}
 {% endcall %}
 {% if booking %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.save_hint') }}</p>{# the page turns the hint under the header into the info tile (notices.js) #}{{ steps(3, 3) }}{% endif %}

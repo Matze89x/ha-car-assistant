@@ -20,6 +20,7 @@ BUTTONS = [
     {"id": "lock", "label": "Lock", "action": "/priv/lock", "command": "lock"},
     {"id": "unlock", "label": "Unlock", "action": "/priv/unlock", "command": "unlock", "timeout": 500},
     {"id": "wash", "label": "Wash", "action": "/priv/wash", "command": "wash_the_car"},  # not in the vocabulary
+    {"id": "scan", "label": "Scan", "action": "/priv/scan", "command": "scan", "place": "settings"},
 ]
 
 
@@ -108,3 +109,20 @@ def test_a_failure_is_written_down_and_a_storm_is_stopped(client, car, monkeypat
     stopped = client.post(f"{base}/lock")
     assert "Too many commands" in stopped.text and len(sent) == addons_web.COMMAND_LIMIT - 1  # not sent: the car is not flooded
     assert _log(vid)[-1][0] == "warn" and "failed - " in _log(vid)[-1][1]
+
+
+def test_a_scan_is_refused_while_the_car_says_its_ignition_is_off(client, car):
+    vid, pk, sent = car
+    base = f"/v/{slug(vid)}/integrations/{pk}/button"
+    unknown = client.post(f"{base}/scan")  # the car says nothing about its ignition: the scan is sent (reads only)
+    assert unknown.status_code == 200 and sent[-1][1]["command"] == "scan" and "addon-status ok" in unknown.text
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?,?,?,?)", (vid, "ignition", "off", "2026-12-06T10:00:00+00:00")
+        )
+    sent.clear()
+    off = client.post(f"{base}/scan")
+    assert off.status_code == 200 and sent == [] and "ignition is off" in off.text  # nothing goes to the car
+    with db.tx() as conn:
+        conn.execute("UPDATE live SET value = 'on' WHERE vehicle_id = ? AND key = 'ignition'", (vid,))
+    assert client.post(f"{base}/scan").status_code == 200 and len(sent) == 1

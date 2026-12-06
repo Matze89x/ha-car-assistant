@@ -1,0 +1,18 @@
+{% from "_macros.html" import widget with context %}
+{# The Driving style tile (drivestyle.py): the figure out of 100 in a ring, the name of the style, the period; the amount of information is the widget setting
+   "detail": simple = ring and name, standard = and the trend with the calmest part, detailed = the five parts as bars and the tip (wd-lv2: standard and up, wd-lv3:
+   detailed only, wd-lvs: simple only). It stands only while there are drives to say something about. #}
+{% if ds_wd and ds_wd.ready %}{% call widget('steering', 'c3', _('ds.title'), '/e/trips?tab=analysis&ap=30', w.size) %}
+  <div class="ds-w">
+    <div class="ds-ring" role="img" aria-label="{{ ds_wd.score }} {{ _('ds.of') }}">{{ ring_svg(ds_wd.score, ds_wd.tone)|safe }}<b>{{ ds_wd.score }}</b></div>
+    <div class="ds-t">
+      <div class="wd-v wd-fixed">{{ _('ds.level.' ~ ds_wd.level) }}</div>
+      <div class="wd-s">{{ _('ds.window', n=ds_wd.days, t=ds_wd.n) }}</div>
+      {% if ds_wd.trend %}<div class="wd-s wd-lv2" title="{{ _('ds.trend') }}"><span class="wd-delta {{ 'down' if ds_wd.trend > 0 else 'up' }}">{{ '▲' if ds_wd.trend > 0 else '▼' }} {{ ds_wd.trend|abs }}</span></div>{% endif %}
+    </div>
+  </div>
+  <div class="ds-rows wd-lv3">{% for k in ds_parts %}{% if ds_wd.parts[k] is not none %}
+    <div class="ds-row"><span>{{ _('ds.p.' ~ k) }}</span><i class="ds-bar"><u class="{{ ds_tone(ds_wd.parts[k]) }}" style="width: {{ ds_wd.parts[k] }}%"></u></i><b>{{ ds_wd.parts[k] }}</b></div>{% endif %}{% endfor %}
+  </div>
+  {% if ds_wd.weakest %}<div class="wd-s wd-lv3 ds-tip">{{ _('ds.tip.' ~ ds_wd.weakest) }}</div>{% endif %}
+{% endcall %}{% endif %}

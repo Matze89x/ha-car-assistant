@@ -12,7 +12,7 @@
 # A tree that has passed is remembered (.git/verified-tree): the same committed tree is not tested a second time (the push guard asks for the same
 # check right after you ran it by hand). Needs a Python with the project's requirements plus pytest, pytest-xdist and ruff - by default the venv
 # ~/.venvs/car-assistant (outside iCloud and outside the repository), or the one named in CA_VENV:
-#   python3.12 -m venv ~/.venvs/car-assistant && ~/.venvs/car-assistant/bin/pip install -c carassistant/constraints.txt -r carassistant/requirements.txt pytest pytest-xdist ruff httpx pyyaml
+#   python3.12 -m venv ~/.venvs/car-assistant && ~/.venvs/car-assistant/bin/pip install -c carassistant/constraints.txt -r carassistant/requirements.txt pytest pytest-xdist ruff httpx22 pyyaml
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 VENV=${CA_VENV:-$HOME/.venvs/car-assistant}

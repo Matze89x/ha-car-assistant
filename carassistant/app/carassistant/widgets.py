@@ -64,6 +64,9 @@ REGISTRY: tuple[Widget, ...] = (
         "odometer", "m", "counter", "c3", "f.odometer", on=False, options=(("design", ("tile", "drums", "plate")),)
     ),  # the plate under the car is the odometer; the widget is an extra look. The first look is the standard: the plain figure ("tile", shown as *Text*)
     Widget("trips", "s", "route", "c7", "tile.last_trip", "trips"),
+    Widget(
+        "drivestyle", "s", "steering", "c3", "ds.title", "trips", options=LEVELS
+    ),  # how the car is driven (drivestyle.py); nothing until there are recorded drives
     Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel"),
     Widget("fuel_avg", "s", "chart", "c5", "tile.avg", "fuel"),
     Widget(

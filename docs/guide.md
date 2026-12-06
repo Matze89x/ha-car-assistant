@@ -29,8 +29,8 @@ Every setting lives on exactly one level, so you always know where to look. *Set
 Each page starts with the same header:
 
 - the symbol and the name of the page, with the name of the car below it
-- round icon buttons on the right (add, edit, export ...). Hold the pointer over one to read its name.
-- the last one, a light grey **(?)**. It opens the place of this guide about the page, in a new window.
+- the buttons on the right (add, edit, export ...). On a phone they are round icons, on a tablet the main one (the red one) carries its word, on a wide screen every one does. Hold the pointer over one to read its name.
+- the light grey **(?)** among them, always a round icon. It opens the place of this guide about the page, in a new window.
 
 Right under the header, always in the same place, sits the *notice tile*. It holds the short introduction of the page (with an ⓘ) and, when needed, messages: *Saved* (green, fades away), warnings (yellow) and errors (red).
 
@@ -83,13 +83,13 @@ The dashboard is the start page of your car. It shows your widgets.
 
 - **Workshop** shows what is coming of your plan (the jobs of *Maintenance*): the job that comes first, with its days or kilometres and a bar for how much of its interval is used - and, only when they are near their limit, up to two more. Kilometres are counted in days at the pace of your car, so days and kilometres stand in one order. Without a plan the tile names the last entry of the service book. A date never shows here.
 - **Appointments** shows only dates: the next one as a big number of days, then up to two more small lines - three at most. What is coming in the next days comes first. What was missed a short time ago follows. What has been late for more than 30 days is set back: it is not hidden, it is one line *n overdue* at the end.
-- **Security** shows what the car reports and - the one date that is a matter of safety - the inspection (MOT / TÜV) when it is due soon or overdue. A first aid kit, an insurance or another date is no matter for this tile.
+- **Security** shows what the car reports: the doors, the windows, the lock and its messages. No date belongs to this tile - the inspection (MOT / TÜV) included: every date is on *Appointments*.
 - **Everything due** is the one list that has everything that is due, in the same order. Every line leads to the page where the thing lives. A new dashboard does not show it - the tiles above say the same things; switch it on in *Customise dashboard* if you like a list over all of them.
 
 **How much a tile says:** the pencil of *Security*, *Workshop*, *Appointments* and *Everything due* has the setting *Amount of information*. A change shows at once; *Standard* is what is described above.
 
 - **Simple** - the essentials: *Security* the state (all good or n open), *Workshop* the job that comes first, *Appointments* the next date, *Everything due* two lines.
-- **Detailed** - more rows: *Security* the central locking, every open door and window and every message of the car (four rows at most) and the days until the inspection; *Workshop* the first six jobs of your plan, near their limit or not; *Appointments* up to six dates; *Everything due* eight lines. A line *+ n more* says what is still left out.
+- **Detailed** - more rows: *Security* the central locking, every open door and window and every message of the car (four rows at most); *Workshop* the first six jobs of your plan, near their limit or not; *Appointments* up to six dates; *Everything due* eight lines. A line *+ n more* says what is still left out.
 
 **The list *Get started*** is on the dashboard of a car that still has something to do. A line leaves for good the first time you open it - there is nothing to save or to finish - or as soon as its step is done, whichever comes first:
 
@@ -304,7 +304,8 @@ Each part below explains one page, and only that page. If you switched a page of
 - The small tabs at its top choose the time span.
 - It shows the number and the length of your trips and their share by kind.
 - It shows a bar chart of the trip lengths and a heat map of weekday and time of day.
-- It shows your driving style over all recorded drives: hard brakes per 100 km, average speed while moving, standing and top speed.
+- It shows your **driving style**: a rating from 0 to 100 and a name (*Glider*, *Composed*, *Brisk*, *Dynamic* or *Hotshot*), made of five parts (throttle, braking, bends, flow and speed), each with its bar, a tip for the weakest one and the trend against the 30 days before. It needs recorded drives with times: until there are 3 drives and 15 km it says what is missing instead of guessing. The same ring is the tile *Driving style* on Home.
+- It also shows hard brakes per 100 km, the average speed while moving, the share of standing and the top speed.
 
 **The tab Odometer readings**
 
@@ -312,7 +313,7 @@ Each part below explains one page, and only that page. If you switched a page of
 
 ### Security
 
-**Security** shows what your car says about itself right now - and what is due. It only shows what your car reported. Nothing is guessed.
+**Security** shows what your car says about itself right now. It only shows what your car reported. Nothing is guessed.
 
 - **The car from above.**
     - An open door or window is red and swung out. The rest stays quiet.
@@ -327,8 +328,12 @@ Each part below explains one page, and only that page. If you switched a page of
     - A **service** or an **oil change** that is due within 30 days or 1000 km, or overdue, is listed here too.
     - A message that goes away stays for a while under *Stored messages* (the newest ten).
     - *No messages* is shown only when the car reports something at all. A car that says nothing is not declared healthy.
-- **Inspection (MOT / TÜV).** The one date that is a matter of safety: the next inspection when it is due within 30 days or overdue. It shows WHEN it is due (*58 days ago*, *in 17 days*). A tap opens it. When nothing is due, the tile says so and names the next inspection. Other dates (an insurance, a first aid kit ...) are on *Appointments*, the jobs of your plan on the *Workshop*.
-- A list with nothing in it is a calm tile with a green ring. Two calm lists stand side by side.
+- **Scans of the car.** A plug-in that can read the control units (a plug in the diagnostic socket) sends a whole scan; the app keeps the newest ones.
+    - A ring says *2 fault codes* or *Nothing found*, with chips for what is *new*, what is *still there* and what is *gone* since the scan before.
+    - Every control unit has its own card with its codes in words and, when the car gave them, the values at the moment of the fault.
+    - A code that was there last time and is gone now gets a card of its own, so a repair can be seen.
+    - You can start a scan with the button *Scan* when the ignition is on (the plug-in does the reading; the app refuses it with the ignition off).
+- A list with nothing in it is a calm tile with a green ring.
 
 **Nothing there?** The page only shows what your car reports. If nothing reports the doors, the windows, the lock or messages, that part is missing. This is no fault of the car. [Connect your car](connect.md) explains how the data arrives.
 
@@ -420,13 +425,13 @@ How to use the Workshop day by day, so that no service is missing from the recor
 
 **Appointments** are the dates that are coming: the next inspection, a service, the insurance, the tax or anything else.
 
-- On the dashboard the tile *Appointments* shows three at most: what is coming first, what was missed a short time ago next, what has been late for long last. A date is shown only here (and the inspection on *Security*): never as a job of the *Workshop*.
+- On the dashboard the tile *Appointments* shows three at most: what is coming first, what was missed a short time ago next, what has been late for long last. A date is shown only here - the inspection too: never on *Security* and never as a job of the *Workshop*.
 - A **calendar** stands on top. It shows one month as a grid of days (Monday first). Today is ringed.
     - On a phone the appointments are coloured dots. On a wide screen they show their names. The colour tells how urgent they are.
     - A tap on a day shows its appointments. *Add appointment* starts a new one on that day.
 - Below it, one compact list shows the appointments. Each has an *Edit* button. The groups *Upcoming* and *Completed* (marked done) show only when there is such an appointment.
 - An appointment has a **kind**, a **title** and a **month or a day**. The date is written the way you set it in the region settings.
-- **Repeat:** under the date, *Repeat* makes an appointment come back - *Daily*, *Weekly*, *Monthly* or *Yearly*, every n of them (*every 2 weeks*), optionally *Until* a day. It stays a reminder, not a calendar full of dates: only the NEXT date is an appointment of its own, so the tile, the reminders and the list work as before. The check button on the row (*Mark as done*), the switch *Done* in the form or an appointment that is saved as done keep it under *Completed* and make the next one with the same title, kind, notes and rule. In the list the rule stands under the title (*Every 2 weeks*).
+- **Repeat:** under the date, *Repeat* makes an appointment come back - *Every … days / weeks / months / years*: choose the unit, then the number (*every 2 years* for an inspection, *every 2 months* for a check), optionally *Until* a day. It stays a reminder, not a calendar full of dates: only the NEXT date is an appointment of its own, so the tile, the reminders and the list work as before. The check button on the row (*Mark as done*), the switch *Done* in the form or an appointment that is saved as done keep it under *Completed* and make the next one with the same title, kind, notes and rule. In the list the rule stands under the title (*Every 2 weeks*).
     - **The rhythm stays.** A weekly appointment on Saturday is on Saturday again, even when you ticked it off on Monday. A series that is behind does not pile up: the next date is the first one after today. The switch *Count from the day it is done* counts from the day you ticked it off instead (*three months after the service*).
     - **Months and years** keep the day the series began on: an appointment on the 31st is on 28 February and on 31 March again. An appointment that names only a month stays at the end of its month and repeats monthly or yearly, not daily or weekly.
     - The calendar draws the dates that follow the open one lighter (a ring instead of a dot, a dashed edge) - only drawn, not made yet. A series counted from the day it is done has none, because its future depends on the day you tick it off.
@@ -1026,6 +1031,8 @@ With the **MCP access** of *Settings → System* you can let Claude read - and, 
 
 ## Archive and delete
 *Settings → Car → Back up & manage*. **Archive** hides the car from the car choice and the Dashboard; it stays greyed out at the bottom of the *Vehicles* page, where **Reactivate** brings it back. **Delete** removes the car and all its data for good.
+
+**Deleting an entry** is complete, too: it takes with it everything that was made for it - the paper it was booked from, the charge the car measured for a charging entry (with its power curve), the positions a trip was made from and, for a fixed cost, all the appointments of its contract; a file deleted in *Files* takes its paper. Nothing stays behind unseen, and nothing comes back by itself.
 
 ## Optional services (off by default)
 Nothing leaves your server unless you switch it on under *Settings*:

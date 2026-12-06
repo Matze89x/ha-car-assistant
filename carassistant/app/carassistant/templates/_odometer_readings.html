@@ -45,5 +45,5 @@
     {% endfor %}
     </div>
     {% with pager=odo_pager, pager_url=odo_url, pager_into='#odo-list', pager_param='opage', pager_count='odo.months_shown' %}{% include "_pager.html" %}{% endwith %}
-  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('odo.history_empty') }}</p>{% endif %}
+  {% else %}<div class="empty-state es-in">{{ icon('counter', 20) }}<p>{{ _('odo.history_empty') }}</p></div>{% endif %}
 </div>

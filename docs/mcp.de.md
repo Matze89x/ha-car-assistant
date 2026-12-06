@@ -25,7 +25,7 @@ Fällt später eines davon weg (Adresse entfernt, Port geschlossen), ist MCP sof
    - **Aus** - nichts funktioniert (Standard; die Adresse antwortet nicht einmal).
    - **Lesen** - der Client kann alles unten Beschriebene ansehen, aber nichts ändern.
    - **Lesen und schreiben** - der Client darf zusätzlich Einträge der Autos anlegen, ändern und löschen.
-3. Erstelle den **Zugriffsschlüssel** (ein Schlüssel für alles). Die Stufe oben entscheidet, was er darf - eine zweite Einstellung gibt es nicht.
+3. Erstelle den **Zugangsschlüssel** (ein Schlüssel für alles). Die Stufe oben entscheidet, was er darf - eine zweite Einstellung gibt es nicht.
 4. Kopiere den Schlüssel **jetzt** - er wird nur einmal angezeigt, gespeichert wird nur ein Hash. Ist er weg oder geleakt, tippe auf **Schlüssel erneuern**: Es entsteht ein neuer, und der alte gilt sofort nicht mehr (ändere ihn dann auch in Claude).
 
 ## Claude Code verbinden
@@ -84,7 +84,7 @@ Werte sind in Basiseinheiten (km, Liter oder kWh, bar, °C, Geld als reine Zahl)
 ## Was nie geht
 
 - Einstellungen, Benutzer, Passwörter, Schlüssel, Plugins, Quellen oder die Adresse der App ändern;
-- Geheimnisse zeigen (Passwörter, Tokens, Zugriffsschlüssel, die externe Adresse);
+- Geheimnisse zeigen (Passwörter, Tokens, Zugangsschlüssel, die externe Adresse);
 - aus dem Home-Assistant-Panel, von einer anderen Webseite (der `Origin` wird geprüft) oder ohne Schlüssel genutzt werden.
 
 ## Sicherheit

@@ -23,6 +23,12 @@ BODY_METHODS = frozenset({"POST", "PUT", "PATCH"})
 PLAIN_TYPES = ("application/json", "application/x-www-form-urlencoded", "text/plain")
 
 
+def too_large(accept_language: str = "") -> str:
+    """The refusal in the language of the browser (this layer has no login and no setting yet, only what the browser said it reads)."""
+    first = (accept_language or "").split(",")[0].strip().lower()
+    return "Die Anfrage ist zu groß." if first.startswith("de") else "The request body is too large."
+
+
 def limit_for(content_type: str) -> int:
     kind = (content_type or "").split(";")[0].strip().lower()
     if kind == "multipart/form-data":
@@ -46,7 +52,9 @@ class BodyLimit:
         limit = limit_for(headers.get(b"content-type", b"").decode("latin-1"))
         announced = headers.get(b"content-length", b"")
         if announced.isdigit() and int(announced) > limit:  # (this layer is outside the app's own error handling: it answers itself)
-            await PlainTextResponse("The request body is too large.", status_code=413)(scope, receive, send)
+            await PlainTextResponse(too_large(headers.get(b"accept-language", b"").decode("latin-1")), status_code=413)(
+                scope, receive, send
+            )
             return
         seen = 0
 
@@ -56,7 +64,7 @@ class BodyLimit:
             if message["type"] == "http.request":
                 seen += len(message.get("body", b""))
                 if seen > limit:
-                    raise HTTPException(413, "The request body is too large.")
+                    raise HTTPException(413, too_large(headers.get(b"accept-language", b"").decode("latin-1")))
             return message
 
         await self.app(scope, counted, send)
@@ -66,13 +74,14 @@ async def read_limited(request, limit: int) -> bytes:
     """The whole body of ``request`` as bytes, at most ``limit`` of them - counted while it arrives, so that a body without ``Content-Length`` (a chunked one)
     cannot slip past. Raises ``HTTPException(413)`` when it is larger."""
     announced = request.headers.get("content-length", "")
+    refusal = too_large(request.headers.get("accept-language", ""))
     if announced.isdigit() and int(announced) > limit:
-        raise HTTPException(413, "The request body is too large.")
+        raise HTTPException(413, refusal)
     chunks: list[bytes] = []
     seen = 0
     async for chunk in request.stream():
         seen += len(chunk)
         if seen > limit:
-            raise HTTPException(413, "The request body is too large.")
+            raise HTTPException(413, refusal)
         chunks.append(chunk)
     return b"".join(chunks)

@@ -634,11 +634,9 @@ def vehicle_summary(conn: sqlite3.Connection, vehicle: sqlite3.Row, ref: date | 
         "attention": rank_attention(conn, vid, attention, ref),
         "overdue": sum(1 for a in attention if a.severity == "overdue"),
         "soon": sum(1 for a in attention if a.severity == "soon"),
-        # every kind of due thing has ONE home: the jobs of the plan count under Maintenance, the dates under Appointments; the only date that is a matter of
-        # safety (the inspection) is the Security page's
+        # every kind of due thing has ONE home: the jobs of the plan count under Maintenance, the dates (the inspection too) under Appointments
         "tasks_overdue": sum(1 for a in attention if a.kind == "task" and a.severity == "overdue"),
         "tasks_soon": sum(1 for a in attention if a.kind == "task" and a.severity == "soon"),
-        "safety_due": [a for a in attention if a.kind == "appointment" and a.appt_kind == "inspection"],
         "live": live,
         "tires": mounted,
         "horizon": ref + timedelta(days=SOON_DAYS),

@@ -94,7 +94,7 @@
         {{ lead_block('new', notify_matrix.lead, notify_matrix.leads) }}
       </div>
     </div>
-    {% if not notify_matrix.cars %}<p class="muted">{{ _('notify.no_cars') }}</p>{% endif %}
+    {% if not notify_matrix.cars %}<div class="empty-state es-in">{{ icon('car', 20) }}<p>{{ _('notify.no_cars') }}</p></div>{% endif %}
   </div>
   <div class="sub-card" id="notify-when">
     {{ sub_h('clock', _('notify.when_title'), help='notify-when') }}

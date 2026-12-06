@@ -7,7 +7,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +33,7 @@ def cal():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app() as (base, slug, _pk), Browser() as b:
-        done = httpx.post(
+        done = httpx2.post(
             f"{base}/v/{slug}/e/appointments",
             data={"kind": "service", "title": "Brake check", "due_date": date.today().isoformat()},
             follow_redirects=False,

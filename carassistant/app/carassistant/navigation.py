@@ -125,7 +125,7 @@ def open_points(conn: sqlite3.Connection, vehicle_id: int | None) -> list[set[st
     """Every open point (overdue or due soon) of a vehicle with the pages that show a dot for it.
 
     Every kind of point has its own page, and nothing is told twice: a due job of the plan lands on the Workshop (Service book and Maintenance), a due date on
-    Appointments - the inspection (TÜV / HU) also on Security, the one date that is a matter of safety - and what the car reports on Security.
+    Appointments (the inspection too) - and what the car reports on Security.
     Disabled modules never raise a dot; a point whose pages are all disabled is dropped.
     """
     if not vehicle_id:
@@ -136,10 +136,7 @@ def open_points(conn: sqlite3.Connection, vehicle_id: int | None) -> list[set[st
     if (status.open_closures(live) or status.car_messages(live, lambda key, **kw: key)) and "security" not in off:
         points.append({"security"})
     for item in summary.attention_items(conn, vehicle_id):
-        if item.kind == "task":
-            pages = {"service", "tasks"} - off
-        else:
-            pages = {"appointments", *(("security",) if item.appt_kind == "inspection" else ())} - off
+        pages = ({"service", "tasks"} if item.kind == "task" else {"appointments"}) - off
         if pages:
             points.append(pages)
     return points

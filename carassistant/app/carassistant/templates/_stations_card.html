@@ -80,7 +80,7 @@
       {% if s.results|length > 10 %}<details class="stn-more"><summary class="button">{{ icon('chevron-down', 18) }}<span>{{ _('stn.more', n=s.results|length - 10) }}</span></summary>
         <div class="stn-list">{% for r in s.results[10:] %}{{ crow(r) if s.electric else row(r) }}{% endfor %}</div></details>{% endif %}
     </div>
-    {% else %}<p class="muted">{{ _('chg.none' if s.electric else 'stations.none') }}</p>{% endif %}
+    {% else %}<div class="empty-state es-in">{{ icon('ev-station' if s.electric else 'gas-station', 20) }}<p>{{ _('chg.none' if s.electric else 'stations.none') }}</p></div>{% endif %}
     <p class="hint">{{ icon('info', 14) }} {{ _('chg.attr_osm') if (s.electric and s.source == 'osm') else (_('stations.attr_tk') if s.source == 'tankerkoenig' else (s.info.attribution or _('stations.attr_osm'))) }}</p>
   {% endif %}
 </section>

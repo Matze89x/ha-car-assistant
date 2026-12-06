@@ -45,9 +45,9 @@ Fällt die Verbindung aus (Home Assistant startet neu, das Netz hakt), baut die 
 
 ### Ja und Nein
 
-Ein Ja / Nein wird danach gelesen, was die Entität ist: ein **Schloss** (`locked`), ein **Binärsensor** nach seiner Geräteklasse (*Tür*, *Fenster* oder *Öffnung* heißt offen; *Stecker* heißt eingesteckt; *Batterie lädt* heißt lädt; bei der Klasse *Schloss* meint Home Assistant `an` = entriegelt - das wird für dich umgedreht), eine **Abdeckung** (`open`, `opening`, `closing` = offen), eine **Klima**-Entität (alles außer `off` = an), ein **Schalter** oder **Licht** oder ein Status-**Text** (`locked`, `plugged_in`, `Charging` ...). Eine Entität, die von etwas anderem handelt als die Schnittstelle (ein Türsensor für *Verriegelt*), wird mit einem Hinweis abgelehnt.
+Ein Ja / Nein wird danach gelesen, was die Entität ist: ein **Schloss** (`locked`), ein **Binärsensor** nach seiner Geräteklasse (*Tür*, *Fenster* oder *Öffnung* heißt offen; *Stecker* heißt angesteckt; *Batterie lädt* heißt lädt; bei der Klasse *Schloss* meint Home Assistant `an` = entriegelt - das wird für dich umgedreht), eine **Abdeckung** (`open`, `opening`, `closing` = offen), eine **Klima**-Entität (alles außer `off` = an), ein **Schalter** oder **Licht** oder ein Status-**Text** (`locked`, `plugged_in`, `Charging` ...). Eine Entität, die von etwas anderem handelt als die Schnittstelle (ein Türsensor für *Verriegelt*), wird mit einem Hinweis abgelehnt.
 
-Wo die Entität es nicht in Worten sagt, die Car Assistant kennt, helfen die Optionen der Zeile: **Zustände, die Ja bedeuten** (bei einem Wallbox-Statussensor: `Preparing, Charging, SuspendedEV` für *Eingesteckt*, `Charging` für *Lädt* - jeder andere Zustand ist Nein), **Ja über** (eine Ladeleistung über 0 heißt lädt) und **Umkehren**.
+Wo die Entität es nicht in Worten sagt, die Car Assistant kennt, helfen die Optionen der Zeile: **Zustände, die Ja bedeuten** (bei einem Wallbox-Statussensor: `Preparing, Charging, SuspendedEV` für *Angesteckt*, `Charging` für *Lädt* - jeder andere Zustand ist Nein), **Ja über** (eine Ladeleistung über 0 heißt lädt) und **Umkehren**.
 
 ### Position, Reifen, Türen, Warnungen
 
@@ -264,7 +264,7 @@ Die Regel berührt nie die anderen Fahrzeuge und zwingt kein Plugin, das nicht d
 
 ## Mehrere Fahrzeuge, eine Wallbox
 
-Installiere das Plugin bei jedem Fahrzeug und wähle, was dieses Fahrzeug bekommt: die Wallbox, die das Familienauto lädt, als *Lädt*, *Eingesteckt* und *Ladeleistung* dieses Autos, die eigene Integration des Herstellers für Kilometerstand und Reifen. Ein anderes Fahrzeug behält seine eigenen Entitäten. Eine Wallbox, die schon in Home Assistant ist, braucht nichts weiter.
+Installiere das Plugin bei jedem Fahrzeug und wähle, was dieses Fahrzeug bekommt: die Wallbox, die das Familienauto lädt, als *Lädt*, *Angesteckt* und *Ladeleistung* dieses Autos, die eigene Integration des Herstellers für Kilometerstand und Reifen. Ein anderes Fahrzeug behält seine eigenen Entitäten. Eine Wallbox, die schon in Home Assistant ist, braucht nichts weiter.
 
 ## Sicherung
 

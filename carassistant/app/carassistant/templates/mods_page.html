@@ -12,9 +12,8 @@
     <label>{{ _('f.cost') }} ({{ units.cur }})<input type="text" inputmode="decimal" name="cost" value="{{ money_in(r['cost']) if r and r['cost'] is not none else (form.get('cost') or '') }}"{% if mk.get('cost') %} class="{{ mk.cost }}"{% endif %}></label>
     <label>{{ _('f.notes') }}<textarea name="notes" rows="2"{% if mk.get('notes') %} class="{{ mk.notes }}"{% endif %}>{{ (r['notes'] if r else form.get('notes')) or '' }}</textarea></label>
     {% if booking and not r and not lazy %}{{ wizard_bar(_('btn.save'), 'check') }}
-    {% else %}<div class="eq-acts"><button class="ghost-btn small ib">{{ icon('check', 16) }}<span class="sr">{{ _('btn.save') }}</span></button>
-      {% if r or lazy %}<button class="ghost-btn small warn ib" data-del formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete-outline', 16) }} <span class="sr">{{ _('btn.delete') }}</span></button>
-      <button type="button" class="ghost-btn small ib" data-eqe-cancel>{{ icon('close', 16) }}<span class="sr">{{ _('btn.cancel') }}</span></button>{% endif %}</div>{% endif %}
+    {% else %}<div class="form-bar">{% if r or lazy %}<button type="button" class="ghost-btn small" data-eqe-cancel aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button class="danger" data-del formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>{% else %}<button type="button" class="ghost-btn small" data-add-toggle="addcard" aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}
+      <button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>{% endif %}
   </form>
 {% endmacro %}
 

@@ -101,9 +101,7 @@ def test_the_words_follow_the_language_and_the_dates_the_region(client):
         db.set_setting(conn, regional.DATE_SETTING, "ymd_dash")
     config.forget_settings()
     description = _props(_unfold(client.get(f"/v/{vid}/e/appointments/{rid}/calendar.ics").content), "DESCRIPTION")[0]
-    assert (
-        "Fahrzeug: " in description and "Art: TÜV / HU" in description and "Fällig: 2027-12-31" in description and "Notizen:" in description
-    )
+    assert "Auto: " in description and "Art: TÜV / HU" in description and "Fällig: 2027-12-31" in description and "Notizen:" in description
 
 
 def test_a_title_with_an_umlaut_gets_a_plain_file_name(conn, vehicle):

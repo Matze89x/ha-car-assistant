@@ -39,8 +39,8 @@
 {% set both = view.two and view.energies|selectattr('electric')|list|length == 1 %}
 {# a plug-in hybrid or a range extender: filling up AND charging (set above) #}
 {% call page_head(module_icon.get('fuel', 'gas-station'), _('fuel.title_both') if both else _('fuel.title'), help='fuel', rec_back=true) %}
-  {% if booking %}{% else %}{% if stn %}<button type="button" class="icon-btn" data-toggle-panel="#fuel-settings" aria-label="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}" title="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}">{{ icon('settings', 18) }}</button>{% endif %}
-  <button type="button" class="icon-btn" data-toggle-panel="#fuel-export" aria-label="{{ _('fx.title') }}" title="{{ _('fx.title') }}">{{ icon('swap-vertical', 18) }}</button>
+  {% if booking %}{% else %}{% if stn %}<button type="button" class="icon-btn" data-toggle-panel="#fuel-settings" aria-label="{{ _('nav.settings') }}" title="{{ _('chg.settings_title' if stn.electric else 'fs.title') }}">{{ icon('settings', 18) }}<span class="lbl">{{ _('nav.settings') }}</span></button>{% endif %}
+  <button type="button" class="icon-btn" data-toggle-panel="#fuel-export" aria-label="{{ _('fx.title') }}" title="{{ _('fx.title') }}">{{ icon('swap-vertical', 18) }}<span class="lbl">{{ _('fx.title') }}</span></button>
   <button type="button" class="button primary" data-toggle-panel="#fuel-add" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}
 {% endcall %}
 {% if booking %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.save_hint') }}</p>{{ steps(3, 3) }}{% endif %}

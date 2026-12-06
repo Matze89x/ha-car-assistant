@@ -1,13 +1,10 @@
 {% from "_macros.html" import widget with context %}
-{# The Security tile: what the car reports (doors, windows, messages) and the inspection when it is soon or overdue - no job of the Workshop, no other date (s.safety_due).
-   The amount of information is the widget setting "detail": simple = the state only, standard = the state and the day of the next inspection, detailed = the central
-   locking, what exactly is open (four rows at most) and the days to the inspection (wd-lv2: from the standard level up, wd-lv3: detailed only - the tile carries every
-   row, the stylesheet hides what the level does not show). #}
-{% set safety = s.safety_due %}
-{% set open_n = safety|length + closure_open %}
-{% if open_n or s.inspection or (hero_badges and hero_badges.right) %}{% call widget('security', 'c2', _('tab.security'), ('/security' if 'security' in fn_on else none), w.size, 'st-ok' if not open_n else ('st-warn' if safety|selectattr('severity', 'equalto', 'overdue')|list else 'st-soon')) %}
+{# The Security tile: what the car reports (doors, windows, messages) - nothing else: no date, not even the inspection (that is the Appointments tile's).
+   The amount of information is the widget setting "detail": simple = the state only, detailed = the central locking and what exactly is open (four rows at most)
+   (wd-lv3: detailed only - the tile carries every row, the stylesheet hides what the level does not show). #}
+{% set open_n = closure_open %}
+{% if open_n or (hero_badges and hero_badges.right) %}{% call widget('security', 'c2', _('tab.security'), ('/security' if 'security' in fn_on else none), w.size, 'st-ok' if not open_n else 'st-soon') %}
   <div class="wd-v wd-fixed">{% if open_n %}{{ _('sec.open', n=open_n) }}{% else %}{{ _('sec.all_ok') }}{% endif %}</div>
-  {% if s.inspection %}<div class="wd-s wd-lv2">{{ _('tile.inspection') }} {{ fdate(s.inspection.due_date) }}{% if s.inspection_info and s.inspection_info.days_left is not none %}<span class="wd-lv3"> · {% if s.inspection_info.days_left < 0 %}{{ _('due.overdue_days', n=-s.inspection_info.days_left) }}{% else %}{{ _('due.in_days', n=s.inspection_info.days_left) }}{% endif %}</span>{% endif %}</div>{% endif %}
   {% if sec_tile.lock %}<div class="wd-next wd-lv3"><span>{{ _('sec.central_locking') }}</span><b class="{{ sec_tile.lock.tone }}">{{ sec_tile.lock.state }}</b></div>{% endif %}
   {% for r in sec_tile.rows[:4] %}<div class="wd-next wd-lv3"><span>{{ r.text }}</span><b class="{{ r.tone }}">{{ r.state }}{% if loop.last and sec_tile.rows|length > 4 %}<i>+{{ sec_tile.rows|length - 4 }}</i>{% endif %}</b></div>{% endfor %}
 {% endcall %}{% endif %}

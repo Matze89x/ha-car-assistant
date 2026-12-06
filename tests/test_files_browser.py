@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +44,7 @@ def app():
     with running_app(None) as (base, slug, _pk), Browser() as b:
         name = "A rather long folder name number "
         for relpath in (f"{name}1/{name}2/{name}3/{name}4/note.txt",):  # a deep, long path
-            httpx.post(
+            httpx2.post(
                 f"{base}/v/{slug}/files/upload",
                 files={"file": ("note.txt", b"first line\nsecond line\n")},
                 data={"folder": "", "relpath": relpath},

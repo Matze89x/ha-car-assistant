@@ -17,7 +17,28 @@ Es gibt keinen eingebauten Schlüssel: Du trägst deinen unter dem Zahnrad auf d
 
 ## Eine eigene Quelle (eine JSON-Datei)
 
-Wie die Spritpreis-Anbieter ([fuel-providers.de.md](fuel-providers.de.md)) ist eine Quelle **eine JSON-Datei** - Daten, nie Code - in `<Datenordner>/chargeproviders/`. Die mitgelieferte `chargeproviders/ocm.json` ist das Vorbild; das Beispiel steht in der [englischen Fassung](charge-providers.md). Die Felder:
+Wie die Spritpreis-Anbieter ([fuel-providers.de.md](fuel-providers.de.md)) ist eine Quelle **eine JSON-Datei** - Daten, nie Code - in `<Datenordner>/chargeproviders/`. Die mitgelieferte `chargeproviders/ocm.json` ist das Vorbild:
+
+```json
+{
+  "id": "x",
+  "name": "Example register",
+  "countries": ["NO"],
+  "license": "CC BY 4.0",
+  "attribution": "Charging points: Example register, CC BY 4.0",
+  "url": "https://api.example.com/charging",
+  "params": { "lat": "{lat}", "lon": "{lon}", "km": "{radius_km}" },
+  "key": { "header": "X-API-Key", "url": "https://example.com/get-a-key" },
+  "items": "results",
+  "fields": {
+    "lat": "position.lat", "lon": "position.lon", "name": "{title}", "address": "{street}, {zip} {town}",
+    "operator": "operator.name", "points": "numberOfPoints", "fee": "usageCost", "hours": "openingHours",
+    "access": "access", "provider": "{dataProvider}", "operational": "status.operational"
+  },
+  "connections": { "path": "connectors", "type": "type", "kw": "powerKW", "count": "quantity" },
+  "max_radius_km": 25
+}
+```
 
 - `id` (`a-z`, `0-9`, `-`, `_`; nicht `osm`), `name`, `countries` (ISO-Codes: dort wird die Quelle zuerst angeboten), `license` und `attribution` (**stehen bei den Ergebnissen - halte ein, was der Datenhalter verlangt**).
 - `url` (nur https), `method` (`GET` oder `POST`), `params`, `headers`: Werte dürfen `{lat}`, `{lon}`, `{radius_km}`, `{radius_m}` und `{key}` enthalten.

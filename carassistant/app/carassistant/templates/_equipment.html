@@ -29,7 +29,7 @@
           <div class="eq-er new"><input name="title" maxlength="120" required placeholder="{{ _('eq.feature') }}" aria-label="{{ _('eq.feature') }}">
             <input name="code" maxlength="24" placeholder="{{ _('eq.code') }}" class="eq-codein" aria-label="{{ _('eq.code') }}">
             <select name="status" aria-label="{{ _('eq.status') }}">{% for st in equip_status %}<option value="{{ st }}">{{ GT[st] }}</option>{% endfor %}</select></div>
-          <div class="eq-acts"><button class="ghost-btn small ib">{{ icon('check', 16) }}<span class="sr">{{ _('btn.save') }}</span></button></div>
+          <div class="form-bar"><button type="button" class="ghost-btn small" data-eqpanel="feat" aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
         </form>
       </div>
     </details>
@@ -41,9 +41,7 @@
     <div class="eq-two"><label>{{ _('eq.code') }}<input name="code" maxlength="24"></label>
       <label>{{ _('eq.status') }}<select name="status">{% for st in equip_status %}<option value="{{ st }}">{{ GT[st] }}</option>{% endfor %}</select></label></div>
     <label>{{ _('eq.move') }}<select name="category">{% for o in equip %}<option value="{{ o.key }}">{{ o.name }}</option>{% endfor %}</select></label>
-    <div class="eq-acts"><button class="ghost-btn small ib">{{ icon('check', 16) }}<span class="sr">{{ _('btn.save') }}</span></button>
-      <button class="ghost-btn small warn ib" name="del" value="1" formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete-outline', 16) }} <span class="sr">{{ _('btn.delete') }}</span></button>
-      <button type="button" class="ghost-btn small ib" data-eqe-cancel>{{ icon('close', 16) }}<span class="sr">{{ _('btn.cancel') }}</span></button></div>
+    <div class="form-bar"><button type="button" class="ghost-btn small" data-eqe-cancel aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button class="danger" name="del" value="1" formnovalidate data-confirm="{{ _('confirm.delete') }}">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
   </form>
 </template>
 

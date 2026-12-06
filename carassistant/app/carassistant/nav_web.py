@@ -24,10 +24,12 @@ from . import (
     modules,
     navigation,
     pkginstall,
+    scans,
     slugs,
     sources,
     status,
     summary,
+    units,
 )
 from .connectors_web import _may_manage
 from .web import app, form_dict, go, render, vehicle_or_404
@@ -289,8 +291,8 @@ def _more(request: Request, conn: sqlite3.Connection, vid: int | None):
 
 
 @app.get("/v/{vid}/security")
-def security_page(request: Request, vid: int):
-    from .web import vehicle_ctx
+def security_page(request: Request, vid: int, scan: int | None = None):
+    from .web import fnum, vehicle_ctx
 
     t = i18n.translator(config.language())
     with db.tx() as conn:
@@ -299,12 +301,18 @@ def security_page(request: Request, vid: int):
         live = status.rows(conn, vid)
         view = status.security_view(live, t)
         car_msgs, car_stored = messages.annotate(conn, vid, status.car_messages(live, t), t, live)
+        scan_view = scans.view(
+            conn, vid, scan
+        )  # the newest diagnostic scan a plugin delivered (or the one the person chose), set against the one before
+        if scan_view:
+            scans.words(scan_view, t, units.of(vehicle), fnum)
         return render(
             request,
             "security.html",
             **vehicle_ctx(conn, vehicle, "security"),
             s=s,
             view=view,
+            scan_view=scan_view,
             car_msgs=car_msgs,
             car_stored=car_stored,
             car_reports=bool(

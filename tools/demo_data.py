@@ -7,15 +7,15 @@ Everything is invented and neutral (no brand, no real place of a person). Dates 
 
 from __future__ import annotations
 
-import hashlib
 import json
+import math
 import random
 import secrets
 import sqlite3
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
-from carassistant import slugs, summary
+from carassistant import scans, slugs, summary
 
 DEMO_NAME = "Demo Car"
 DEMO_CONNECTOR = "Demo connector"
@@ -50,6 +50,40 @@ DEMO_TASKS = (
     ("Battery check", None, 24, "battery,batterie"),
     ("Brake pads / discs", 40000, None, "brake pad,bremsbelag,bremsbeläge,bremsscheibe"),
 )
+
+
+def _recorded_drive(a: tuple, b: tuple, leave: datetime, dist_km: float, temper: float, seed: int) -> list[tuple[float, float, str]]:
+    """The positions of a drive of ``dist_km`` kilometres from place ``a`` towards place ``b`` (a position every two seconds, as a phone would send them), with a
+    speed that fits the ``temper`` of the drive: 0.6 is a calm driver, 1.0 a normal one, 1.6 a hard one. Its own random generator: the rest of the demo does not move."""
+    rnd = random.Random(seed)
+    north, east = (b[1] - a[1]) * 111_195, (b[2] - a[2]) * 111_195 * math.cos(math.radians(a[1]))
+    length = math.hypot(north, east) or 1.0
+    un, ue = north / length, east / length
+    s = v = 0.0  # metres done, m/s now
+    target, hold = 0.0, 0
+    points = []
+    for step in range(3000):
+        if hold <= 0:  # a new aim every half minute or so: a stop at a light, a town road, a country road, a fast road
+            target = rnd.choices((0.0, 11.0, 17.0, 24.0, 31.0), weights=(2, 3, 3, 3, 1.5 if temper > 1.1 else 0.7))[0] * min(
+                1.2, 0.85 + temper * 0.2
+            )
+            hold = rnd.randint(8, 30)
+        hold -= 1
+        accel = temper * 1.5 * rnd.uniform(0.7, 1.15) * (1.5 if rnd.random() < 0.05 * temper else 1.0)
+        brake = temper * 1.5 * rnd.uniform(0.9, 1.5) * (2.0 if rnd.random() < 0.04 * temper else 1.0)
+        v = min(target, v + accel * 2) if v < target else max(target, v - brake * 2)
+        if v > 1:
+            v = max(0.0, v + rnd.gauss(0, 0.4))  # a foot is never quite still
+        if s / 1000 > dist_km - 0.15:  # the last stretch: roll out and stop
+            v = max(0.0, v - 1.2 * 2)
+        s += v * 2
+        weave = 140 * math.sin(s / 650.0) + 20 * math.sin(s / 80.0)  # the road is not straight: long curves and now and then a bend
+        lat = a[1] + (s * un - weave * ue) / 111_195
+        lon = a[2] + (s * ue + weave * un) / (111_195 * math.cos(math.radians(a[1])))
+        points.append((lat, lon, (leave + timedelta(seconds=step * 2)).isoformat(timespec="seconds")))
+        if s / 1000 >= dist_km - 0.01 and v == 0.0:
+            break
+    return points
 
 
 def _d(days_ago: int) -> date:
@@ -347,20 +381,11 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
         ).lastrowid
         if n < 8:
             leave = datetime.combine(day, time(7, 45), tzinfo=UTC)
-            for seq in range(12):
-                f = seq / 11
-                conn.execute(
-                    "INSERT INTO trip_points(trip_id, seq, lat, lon, ts) VALUES(?,?,?,?,?)",
-                    (
-                        trip_id,
-                        seq,
-                        a[1] + (b[1] - a[1]) * f + 0.004 * (f * (1 - f)),
-                        a[2] + (b[2] - a[2]) * f,
-                        (leave + timedelta(seconds=seq * 245)).isoformat(
-                            timespec="seconds"
-                        ),  # times: the speeds and the driving style can be worked out
-                    ),
-                )
+            temper = (1.1, 1.25, 1.35, 1.1, 1.7, 1.3, 1.15, 1.25)[n]  # mostly calm, one hard drive: the driving style has something to say
+            conn.executemany(
+                "INSERT INTO trip_points(trip_id, seq, lat, lon, ts) VALUES(?,?,?,?,?)",
+                [(trip_id, seq, lat, lon, ts) for seq, (lat, lon, ts) in enumerate(_recorded_drive(a, b, leave, dist, temper, 9000 + n))],
+            )  # (with times: the speeds and the driving style can be worked out)
         day -= timedelta(days=rnd.choice((1, 2, 3, 4)))
 
     # live values, as a connector would deliver them. The two demo cars are set up so that every kind of message has something to say
@@ -485,6 +510,7 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
     _manual(conn, vid, electric)
     _photos(conn, vid)
     _summaries_events_logs(conn, vid, electric, rnd, phev)
+    _scans(conn, vid, electric)
     if electric or phev:
         _charging(conn, vid, rnd, phev=phev)
     _icon(vid)
@@ -787,6 +813,74 @@ def _summaries_events_logs(conn: sqlite3.Connection, vid: int, electric: bool, r
         conn.execute(
             "INSERT INTO vehicle_logs(vehicle_id, ts, level, source, message, addon_id, added) VALUES(?,?,?,?,?,?,?)",
             (vid, at.isoformat(timespec="seconds"), level, "plugin", message, "demo-connector", at.isoformat(timespec="seconds")),
+        )
+
+
+def _scans(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
+    """Two diagnostic scans the demo plugin delivered (scans.py): the first finds a few codes, the second - after a visit to the garage - fewer and a new one."""
+    now = datetime.now(UTC)
+    drive = "Drive" if electric else "Engine"
+    for days, units in (
+        (
+            23,
+            [
+                {
+                    "id": "01",
+                    "name": drive,
+                    "codes": [
+                        {
+                            "code": "P0A80" if electric else "P0420",
+                            "text": "Battery pack deterioration" if electric else "Catalyst efficiency below threshold",
+                            "status": "permanent",
+                            "count": 4,
+                        },
+                        {
+                            "code": "P0171",
+                            "text": "Fuel system too lean",
+                            "status": "stored",
+                            "freeze": {"rpm": 2050, "coolant_temp_c": 86, "load_pct": 41},
+                        },
+                    ],
+                },
+                {"id": "03", "name": "Brakes", "codes": [{"code": "C0035", "text": "Wheel speed sensor, front left", "status": "stored"}]},
+                {"id": "08", "name": "Climate", "codes": []},
+                {"id": "17", "name": "Instruments", "codes": []},
+            ],
+        ),
+        (
+            3,
+            [
+                {
+                    "id": "01",
+                    "name": drive,
+                    "codes": [
+                        {
+                            "code": "P0171",
+                            "text": "Fuel system too lean",
+                            "status": "pending",
+                            "count": 2,
+                            "freeze": {"rpm": 2210, "coolant_temp_c": 91, "load_pct": 38, "speed_kmh": 82},
+                        },
+                        {"code": "P0300", "text": "Random misfire detected", "status": "sporadic", "count": 5},
+                    ],
+                },
+                {"id": "03", "name": "Brakes", "codes": []},
+                {"id": "08", "name": "Climate", "codes": []},
+                {"id": "17", "name": "Instruments", "codes": []},
+            ],
+        ),
+    ):
+        when = (now - timedelta(days=days, hours=2)).isoformat(timespec="seconds")
+        scans.ingest(
+            conn,
+            vid,
+            {
+                "ts": when,
+                "odometer_km": _km_at(summary.today() - timedelta(days=days)),
+                "units": units,
+                "values": {"battery_12v_v": 12.6, "rpm": 0, "coolant_temp_c": 24},
+            },
+            "Demo connector",
         )
 
 

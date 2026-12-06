@@ -15,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,7 +131,7 @@ def hero():
             base = f"http://127.0.0.1:{port}"
             ms.wait_for(base + "/healthz")
             car = f"{base}/v/{ms.DIESEL}"
-            with httpx.Client(follow_redirects=False, timeout=60) as c:
+            with httpx2.Client(follow_redirects=False, timeout=60) as c:
                 up = c.post(
                     f"{car}/media",
                     files={

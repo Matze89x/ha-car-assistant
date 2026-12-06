@@ -17,7 +17,7 @@
   var themeBtn = document.querySelector('[data-map-act="theme"]');
   function applyMode(m) {
     document.documentElement.setAttribute('data-map', m);
-    if (themeBtn) { var t = m === 'light' ? a('dark') : a('light'); themeBtn.title = t; themeBtn.setAttribute('aria-label', t); }
+    if (themeBtn) { var t = m === 'light' ? a('dark') : a('light'), w = themeBtn.querySelector('.lbl'); themeBtn.title = t; themeBtn.setAttribute('aria-label', t); if (w) { w.textContent = t; } }
   }
   applyMode(mode());
 

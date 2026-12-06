@@ -100,6 +100,11 @@ INTERFACES: dict[str, tuple[str, tuple[str, ...], str, str, str, str]] = {
         "POST /refuel: a fill-up the plugin saw (amount, price, place); it becomes an entry of the fuel log - without an amount an unfinished entry.",
         "POST /refuel: eine Tankung, die das Plugin gesehen hat (Menge, Preis, Ort); sie wird ein Eintrag im Tanklog - ohne Menge ein unfertiger Eintrag.",
     ),
+    "scan": (
+        "security", ("set", "get"), "Diagnostic scan", "Diagnose-Scan",
+        "POST /scan: the report of a scan of the control units (their fault codes, a few live values); the app keeps it and compares it with the scan before. GET /scans reads them back.",
+        "POST /scan: der Bericht eines Scans der Steuergeräte (ihre Fehlercodes, einige Live-Werte); die App hebt ihn auf und vergleicht ihn mit dem Scan davor. GET /scans liest sie zurück.",
+    ),
     "signals": (
         "signals", ("get",), "Read free signals", "Freie Signale lesen",
         "GET /signals: the plugin reads the free values it stored before.",
@@ -319,10 +324,6 @@ def light(body: dict) -> dict:
         ],
         "edges": [{"plugin": e["plugin"], "channel": e["channel"], "dir": e["dir"], "state": e["state"]} for e in body["edges"]],
     }
-
-
-def _matches(channel_key: str, area: str, name: str) -> bool:
-    return channel_of(area, name) == channel_key
 
 
 def detail(conn: sqlite3.Connection, vehicle_id: int, kind: str, ident: str, sub: str, raw_ok: bool) -> dict:

@@ -147,6 +147,13 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_86.sql").read_text(
         encoding="utf-8"
     ),  # the end of a contract as an appointment (fixed_costs.remind, appointments.fixed_id)
+    (SCHEMA_DIR / "migrations_87.sql").read_text(
+        encoding="utf-8"
+    ),  # once: the charges and positions that older versions left behind when their entry or trip was deleted
+    (SCHEMA_DIR / "migrations_88.sql").read_text(
+        encoding="utf-8"
+    ),  # the driving style of a recorded drive (drivestyle.py), kept so that it is worked out once
+    (SCHEMA_DIR / "migrations_89.sql").read_text(encoding="utf-8"),  # the reports of diagnostic scans a plugin delivers (scans.py)
 ]
 
 

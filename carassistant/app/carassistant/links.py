@@ -8,7 +8,6 @@ without pages of its own reads the English ones.
 from __future__ import annotations
 
 PROJECT_URL = "https://github.com/Matze89x/ha-car-assistant"
-AUTHOR_URL = "https://github.com/Matze89x"
 SITE_URL = "https://matze89x.github.io/ha-car-assistant/"  # the documentation website; mkdocs.yml names the same address (site_url)
 DOCS_LANGUAGES = ("de",)  # the languages that have pages of their own: docs/<page>.<code>.md, on the site under <code>/
 

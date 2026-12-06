@@ -175,5 +175,5 @@ def test_every_kind_of_due_thing_has_one_home_in_the_summary(conn, vehicle):
     car = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vehicle,)).fetchone()
     s = summary.vehicle_summary(conn, car, REF)
     assert s["tasks_overdue"] == 1 and s["tasks_soon"] == 1  # the jobs of the plan, and only they, count as jobs
-    assert [a.title for a in s["safety_due"]] == ["HU"]  # the one date that is a matter of safety
+    assert "safety_due" not in s  # no date belongs to the Security page - the inspection is an appointment like the others
     assert s["overdue"] == 2 and s["soon"] == 3 and len(s["attention"]) == 5  # the list of everything stays whole (reminders, interfaces)

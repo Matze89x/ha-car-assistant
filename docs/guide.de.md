@@ -29,8 +29,8 @@ Jede Einstellung liegt auf genau einer Ebene, du weißt also immer, wo du suchen
 Jede Seite beginnt mit demselben Kopf:
 
 - das Symbol und der Name der Seite, darunter der Name des Autos
-- rechts runde Symbolknöpfe (Hinzufügen, Bearbeiten, Export ...). Fahre mit dem Zeiger darüber, um den Namen zu lesen.
-- der letzte Knopf, ein hellgraues **(?)**. Es öffnet in einem neuen Fenster die Stelle dieses Handbuchs zu der Seite.
+- rechts die Knöpfe (Hinzufügen, Bearbeiten, Export ...). Auf dem Handy sind es runde Symbole, auf dem Tablet trägt der wichtigste (der rote) sein Wort, auf einem breiten Bildschirm jeder. Fahre mit dem Zeiger darüber, um den Namen zu lesen.
+- das hellgraue **(?)** unter ihnen, immer ein rundes Symbol. Es öffnet in einem neuen Fenster die Stelle dieses Handbuchs zu der Seite.
 
 Direkt darunter, immer an derselben Stelle, steht die *Hinweis-Kachel*. Sie zeigt die kurze Einleitung der Seite (mit einem ⓘ) und – wenn nötig – Meldungen: *Gespeichert* (grün, blendet aus), Warnungen (gelb) und Fehler (rot).
 
@@ -83,13 +83,13 @@ Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 
 - **Werkstatt** zeigt, was von deinem Plan ansteht (die Aufgaben der *Wartung*): die Aufgabe, die als Erste kommt, mit ihren Tagen oder Kilometern und einem Balken dafür, wie viel ihres Intervalls verbraucht ist – und, nur wenn sie nah an ihrer Grenze sind, bis zu zwei weitere. Kilometer werden mit dem Tempo deines Autos in Tage umgerechnet, damit Tage und Kilometer in EINER Reihenfolge stehen. Ohne Plan nennt die Kachel den letzten Eintrag des Servicebuchs. Ein Termin zeigt sich hier nie.
 - **Termine** zeigt nur Termine: den nächsten als große Zahl von Tagen, darunter bis zu zwei weitere kleine Zeilen – höchstens drei. Was in den nächsten Tagen kommt, steht zuerst. Was erst kurz überfällig ist, folgt. Was schon länger als 30 Tage überfällig ist, wird zurückgestellt: Es wird nicht versteckt, es ist eine Zeile *n überfällig* am Ende.
-- **Sicherheit** zeigt, was das Auto meldet, und – der einzige Termin, der eine Sache der Sicherheit ist – die Hauptuntersuchung (HU / TÜV), wenn sie bald fällig oder überfällig ist. Ein Verbandskasten, eine Versicherung oder ein anderer Termin gehört nicht in diese Kachel.
+- **Sicherheit** zeigt, was das Auto meldet: die Türen, die Fenster, die Verriegelung und seine Meldungen. Kein Termin gehört in diese Kachel – auch die Hauptuntersuchung (HU / TÜV) nicht: jeder Termin steht bei den *Terminen*.
 - **Alles Fällige** ist die eine Liste, in der alles Fällige steht, in derselben Reihenfolge. Jede Zeile führt zu der Seite, auf der die Sache zu Hause ist. Ein neues Dashboard zeigt sie nicht – die Kacheln darüber sagen dasselbe; schalte sie unter *Dashboard anpassen* ein, wenn du eine Liste über alle haben möchtest.
 
 **Wie viel eine Kachel sagt:** Der Stift von *Sicherheit*, *Werkstatt*, *Termine* und *Alles Fällige* hat die Einstellung *Umfang der Angaben*. Eine Änderung zeigt sich sofort; *Standard* ist das, was oben beschrieben ist.
 
 - **Einfach** – nur das Wichtigste: *Sicherheit* den Zustand (alles in Ordnung oder n offen), *Werkstatt* die Aufgabe, die als Erste kommt, *Termine* den nächsten Termin, *Alles Fällige* zwei Zeilen.
-- **Ausführlich** – mehr Zeilen: *Sicherheit* die Zentralverriegelung, jede offene Tür und jedes offene Fenster und jede Meldung des Autos (höchstens vier Zeilen) sowie die Tage bis zur HU; *Werkstatt* die ersten sechs Aufgaben deines Plans, nah an ihrer Grenze oder nicht; *Termine* bis zu sechs Termine; *Alles Fällige* acht Zeilen. Eine Zeile *+ n weitere* sagt, was noch fehlt.
+- **Ausführlich** – mehr Zeilen: *Sicherheit* die Zentralverriegelung, jede offene Tür und jedes offene Fenster und jede Meldung des Autos (höchstens vier Zeilen); *Werkstatt* die ersten sechs Aufgaben deines Plans, nah an ihrer Grenze oder nicht; *Termine* bis zu sechs Termine; *Alles Fällige* acht Zeilen. Eine Zeile *+ n weitere* sagt, was noch fehlt.
 
 **Die Liste *Los geht's*** steht auf dem Dashboard eines Autos, bei dem noch etwas zu tun ist. Eine Zeile verschwindet für immer, sobald du sie zum ersten Mal öffnest – du musst nichts speichern oder fertig machen – oder sobald ihr Schritt erledigt ist, je nachdem, was zuerst kommt:
 
@@ -304,7 +304,8 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 - Die kleinen Reiter oben darin wählen den Zeitraum.
 - Er zeigt Anzahl und Länge deiner Fahrten und ihren Anteil nach Art.
 - Er zeigt ein Balkendiagramm der Fahrtlängen und eine Heatmap aus Wochentag und Tageszeit.
-- Er zeigt deinen Fahrstil über alle aufgezeichneten Fahrten: starke Bremsungen je 100 km, Durchschnittstempo in Bewegung, Stillstand und Spitze.
+- Er zeigt deinen **Fahrstil**: eine Note von 0 bis 100 und einen Namen (*Gleiter*, *Souverän*, *Zügig*, *Dynamisch* oder *Heißsporn*), zusammengesetzt aus fünf Teilen (Gas, Bremse, Kurven, Fluss und Tempo), jeder mit Balken, einem Tipp für den schwächsten und dem Trend gegenüber den 30 Tagen davor. Er braucht aufgezeichnete Fahrten mit Zeiten: bis es 3 Fahrten und 15 km sind, sagt er, was fehlt, statt zu raten. Derselbe Ring ist die Kachel *Fahrstil* auf Home.
+- Außerdem zeigt er starke Bremsungen je 100 km, das Durchschnittstempo in Bewegung, den Standanteil und die Spitze.
 
 **Der Reiter Kilometerstände**
 
@@ -312,7 +313,7 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 
 ### Sicherheit
 
-**Sicherheit** zeigt, was dein Auto gerade über sich selbst meldet – und was fällig ist. Es zeigt nur, was dein Auto gemeldet hat. Nichts wird geraten.
+**Sicherheit** zeigt, was dein Auto gerade über sich selbst meldet. Es zeigt nur, was dein Auto gemeldet hat. Nichts wird geraten.
 
 - **Das Auto von oben.**
     - Eine offene Tür oder ein offenes Fenster ist rot und aufgeschwungen. Der Rest bleibt ruhig.
@@ -327,8 +328,12 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
     - Ein **Service** oder ein **Ölwechsel**, der in 30 Tagen oder 1000 km fällig wird oder schon überfällig ist, steht hier ebenfalls.
     - Eine Meldung, die weggeht, bleibt eine Weile unter *Gespeicherte Meldungen* (die neuesten zehn).
     - *Keine Meldungen* steht nur da, wenn das Auto überhaupt etwas meldet. Ein Auto, das nichts sagt, wird nicht für gesund erklärt.
-- **Hauptuntersuchung (HU / TÜV).** Der eine Termin, der eine Sache der Sicherheit ist: die nächste HU, wenn sie in 30 Tagen fällig wird oder überfällig ist. Sie zeigt, WANN sie fällig ist (*vor 58 Tagen*, *in 17 Tagen*). Ein Tipp öffnet sie. Ist nichts fällig, sagt die Kachel das und nennt die nächste HU. Andere Termine (eine Versicherung, ein Verbandskasten ...) stehen bei den *Terminen*, die Aufgaben deines Plans in der *Werkstatt*.
-- Eine Liste ohne Eintrag ist eine ruhige Kachel mit grünem Ring. Zwei ruhige Listen stehen nebeneinander.
+- **Scans des Autos.** Ein Plugin, das die Steuergeräte lesen kann (ein Stecker in der Diagnosebuchse), schickt einen ganzen Scan; die App behält die neuesten.
+    - Ein Ring sagt *2 Fehlercodes* oder *Nichts gefunden*, mit Chips für das, was *neu*, *noch da* und *weg* ist gegenüber dem Scan davor.
+    - Jedes Steuergerät hat eine eigene Karte mit seinen Codes in Worten und, wenn das Auto sie lieferte, den Werten im Moment des Fehlers.
+    - Ein Code, der beim letzten Mal da war und jetzt fehlt, bekommt eine eigene Karte, so sieht man eine Reparatur.
+    - Mit der Schaltfläche *Scan* kannst du einen Scan starten, wenn die Zündung an ist (das Lesen macht das Plugin; die App lehnt es bei ausgeschalteter Zündung ab).
+- Eine Liste ohne Eintrag ist eine ruhige Kachel mit grünem Ring.
 
 **Nichts da?** Die Seite zeigt nur, was dein Auto meldet. Meldet nichts die Türen, die Fenster, die Verriegelung oder Meldungen, fehlt dieser Teil. Das liegt nicht am Auto. [Auto anbinden](connect.de.md) erklärt, wie die Daten ankommen.
 
@@ -420,13 +425,13 @@ Wie du die Werkstatt Tag für Tag nutzt, damit keine Arbeit in der Aufzeichnung 
 
 **Termine** sind die Daten, die kommen: die nächste Hauptuntersuchung, ein Service, die Versicherung, die Steuer oder etwas anderes.
 
-- Auf dem Dashboard zeigt die Kachel *Termine* höchstens drei: zuerst, was kommt, dann, was erst kurz überfällig ist, zuletzt, was schon lange überfällig ist. Ein Termin steht nur hier (und die HU bei der *Sicherheit*): nie als Aufgabe der *Werkstatt*.
+- Auf dem Dashboard zeigt die Kachel *Termine* höchstens drei: zuerst, was kommt, dann, was erst kurz überfällig ist, zuletzt, was schon lange überfällig ist. Ein Termin steht nur hier – auch die HU: nie bei der *Sicherheit* und nie als Aufgabe der *Werkstatt*.
 - Oben steht ein **Kalender**. Er zeigt einen Monat als Raster der Tage (Montag zuerst). Heute ist umrandet.
     - Auf dem Handy sind die Termine bunte Punkte. Auf breiten Bildschirmen zeigen sie ihre Namen. Die Farbe sagt, wie dringend sie sind.
     - Ein Tipp auf einen Tag zeigt seine Termine. *Termin hinzufügen* legt einen an diesem Tag an.
 - Darunter zeigt eine kompakte Liste die Termine. Jeder hat einen *Bearbeiten*-Knopf. Die Gruppen *Kommende* und *Abgeschlossene Termine* (als erledigt markiert) erscheinen nur, wenn es solche gibt.
 - Ein Termin hat eine **Art**, einen **Titel** und einen **Monat oder einen Tag**. Das Datum wird so geschrieben, wie du es in den Regions-Einstellungen eingestellt hast.
-- **Wiederholen:** Unter dem Datum lässt *Wiederholen* einen Termin wiederkommen - *Täglich*, *Wöchentlich*, *Monatlich* oder *Jährlich*, alle n davon (*alle 2 Wochen*), auf Wunsch *Bis* zu einem Tag. Es bleibt eine Erinnerung und kein Kalender voller Daten: Nur der NÄCHSTE Termin ist ein eigener Termin, darum arbeiten die Kachel, die Erinnerungen und die Liste wie bisher. Der Haken-Knopf in der Zeile (*Als erledigt markieren*), der Schalter *Erledigt* im Formular oder ein Termin, der schon erledigt gespeichert wird, halten ihn unter *Abgeschlossene Termine* fest und legen den nächsten an - mit gleichem Titel, gleicher Art, gleichen Notizen und gleicher Regel. In der Liste steht die Regel unter dem Titel (*Alle 2 Wochen*).
+- **Wiederholen:** Unter dem Datum lässt *Wiederholen* einen Termin wiederkommen - *Alle … Tage / Wochen / Monate / Jahre*: erst die Einheit wählen, dann die Zahl (*alle 2 Jahre* für die HU, *alle 2 Monate* für eine Kontrolle), auf Wunsch *Bis* zu einem Tag. Es bleibt eine Erinnerung und kein Kalender voller Daten: Nur der NÄCHSTE Termin ist ein eigener Termin, darum arbeiten die Kachel, die Erinnerungen und die Liste wie bisher. Der Haken-Knopf in der Zeile (*Als erledigt markieren*), der Schalter *Erledigt* im Formular oder ein Termin, der schon erledigt gespeichert wird, halten ihn unter *Abgeschlossene Termine* fest und legen den nächsten an - mit gleichem Titel, gleicher Art, gleichen Notizen und gleicher Regel. In der Liste steht die Regel unter dem Titel (*Alle 2 Wochen*).
     - **Der Rhythmus bleibt.** Ein wöchentlicher Termin am Samstag liegt wieder auf einem Samstag, auch wenn du ihn am Montag abgehakt hast. Eine Reihe, die im Rückstand ist, staut sich nicht: Der nächste Termin ist der erste nach heute. Der Schalter *Ab dem Tag zählen, an dem es erledigt ist* zählt stattdessen ab dem Tag, an dem du abgehakt hast (*drei Monate nach dem Service*).
     - **Monate und Jahre** behalten den Tag, an dem die Reihe begann: Ein Termin am 31. liegt am 28. Februar und am 31. März wieder auf dem 31. Ein Termin, der nur einen Monat nennt, bleibt am Ende seines Monats und wiederholt sich monatlich oder jährlich, nicht täglich oder wöchentlich.
     - Der Kalender zeichnet die Termine, die auf den offenen folgen, blasser (ein Ring statt eines Punktes, ein gestrichelter Rand) - nur gezeichnet, noch nicht angelegt. Eine Reihe, die ab dem Tag des Erledigens zählt, hat keine, weil ihre Zukunft vom Tag des Abhakens abhängt.
@@ -1026,6 +1031,8 @@ Mit dem **MCP-Zugriff** unter *Einstellungen → System* lässt du Claude von ü
 
 ## Archivieren und löschen
 *Einstellungen → Auto → Sichern & verwalten*. **Archivieren** blendet das Auto aus der Autoauswahl und vom Dashboard aus; es steht ausgegraut ganz unten auf der Seite *Fahrzeuge*, wo **Wieder aktivieren** es zurückholt. **Löschen** entfernt das Auto samt aller Daten endgültig.
+
+**Auch ein Eintrag wird ganz gelöscht:** Er nimmt alles mit, was für ihn entstanden ist – das Papier, aus dem er gebucht wurde, bei einer Ladung den Ladevorgang, den das Auto dazu gemessen hat (mit seiner Leistungskurve), bei einer Fahrt die Positionen, aus denen sie entstand, und bei Fixkosten alle Termine des Vertrags; eine in *Dateien* gelöschte Datei nimmt ihr Papier mit. Nichts bleibt unsichtbar zurück, und nichts kommt von allein wieder.
 
 ## Optionale Dienste (standardmäßig aus)
 Nichts verlässt deinen Server, wenn du es nicht unter *Einstellungen* einschaltest:

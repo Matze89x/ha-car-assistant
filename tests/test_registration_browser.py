@@ -172,6 +172,8 @@ HEAD = """JSON.stringify((function () {
     var l = b.querySelector('.lbl'), r = b.getBoundingClientRect();
     out.buttons.push({w: Math.round(r.width), h: Math.round(r.height), word: !!l && getComputedStyle(l).display !== 'none', name: b.getAttribute('aria-label')});
   });
+  var help = document.querySelector('.page-head .actions .help-btn'), hr = help && help.getBoundingClientRect();
+  out.help = hr ? {w: Math.round(hr.width), h: Math.round(hr.height)} : null;
   out.cut = h.scrollWidth > h.clientWidth + 1;
   out.over = document.documentElement.scrollWidth - innerWidth;
   return out;
@@ -182,10 +184,11 @@ def test_the_header_buttons_are_round_icons_on_a_phone_and_carry_their_words_on_
     b, base, slug, _sample = card
     b.open(f"{base}/v/{slug}/edit?mode=form", 390, 900, 1, settle=1.0)
     phone = json.loads(b.run(HEAD))
-    assert [(x["w"], x["h"], x["word"]) for x in phone["buttons"]] == [
-        (40, 40, False),
-        (40, 40, False),
-    ]  # the Scan and the Save: icons only
+    assert [x["word"] for x in phone["buttons"]] == [False, False]  # the Scan and the Save: icons only ...
+    assert phone["help"] and phone["help"]["w"] in (36, 40)  # (three round actions on a phone are 36 px each, two are 40 px) ...
+    assert all((x["w"], x["h"]) == (phone["help"]["w"], phone["help"]["h"]) for x in phone["buttons"]), (
+        phone
+    )  # ... and they are as big as the (?) beside them
     assert all(x["name"] for x in phone["buttons"])  # (the name stays for a screen reader)
     assert (
         phone["over"] <= 0

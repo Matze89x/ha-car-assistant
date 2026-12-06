@@ -1,7 +1,8 @@
 import io
 import json
+import re
 
-from carassistant import __version__, appupdate, db
+from carassistant import appupdate, db
 
 
 def test_nothing_is_fetched_by_default_and_the_indicator_is_calm(client):
@@ -48,7 +49,8 @@ def test_a_failed_look_keeps_the_old_value(client, monkeypatch):
 
 def test_assets_get_a_fingerprint_and_are_revalidated(client):
     page = client.get("/about").text
-    assert "pc-core.css?v=" in page and "?v=" + __version__ + "-" in page
+    # the address of a style sheet carries a fingerprint of the FILES (eight hex letters, no version number): only a change of a style or a script gives it a new address
+    assert re.search(r"pc-core\.css\?v=[0-9a-f]{8}\"", page)
     assert client.get("/static/pc-core.css").headers["cache-control"] == "no-cache"
 
 

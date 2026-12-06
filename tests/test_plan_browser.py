@@ -9,7 +9,7 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,7 +41,7 @@ def plan():
 
 
 def _post(base, slug, path, data):
-    return httpx.post(f"{base}/v/{slug}/{path}", data=data, follow_redirects=False, timeout=30)
+    return httpx2.post(f"{base}/v/{slug}/{path}", data=data, follow_redirects=False, timeout=30)
 
 
 def _make(base, slug, stops="0,1,0,2", on="1"):

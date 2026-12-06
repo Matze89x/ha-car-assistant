@@ -166,3 +166,20 @@ def mini_bars_svg(rows: list[tuple[str, float]], width: int = 160, height: int =
             f"<title>{escape(label)}: {v:.0f}</title></rect>"
         )
     return f'<svg class="minibars" role="img" xmlns="http://www.w3.org/2000/svg">{body}</svg>'
+
+
+def ring_svg(value: float, tone: str = "ok", size: int = 64, stroke: int = 6) -> str:
+    """A ring that is filled up to ``value`` per cent (0 to 100), for a figure out of one hundred (the driving style). It starts at the top and runs clockwise;
+    ``tone`` is ``ok``, ``soon`` or ``overdue`` (the status colours of the app). The size is fixed: nothing is stretched. The number stands beside it in the page."""
+    value = max(0.0, min(100.0, float(value)))
+    r = (size - stroke) / 2
+    c = size / 2
+    arc = (
+        f'<circle class="rg-arc {tone}" cx="{c:g}" cy="{c:g}" r="{r:g}" pathLength="100" stroke-width="{stroke}" stroke-dasharray="{value:.1f} 100"/>'
+        if value > 0
+        else ""
+    )
+    return (
+        f'<svg class="ring" width="{size}" height="{size}" viewBox="0 0 {size} {size}" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'
+        f'<circle class="rg-track" cx="{c:g}" cy="{c:g}" r="{r:g}" stroke-width="{stroke}"/>{arc}</svg>'
+    )

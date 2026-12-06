@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import due_card, icon, message_card, ok_ring, page_head, status_tile with context %}
+{% from "_macros.html" import icon, message_card, ok_ring, page_head, status_tile with context %}
 {% block content %}
 {{ page_head('security', _('tab.security'), help='security') }}
 {% if view and (view.headline or view.lock) %}
@@ -9,14 +9,10 @@
 {% set tone = view.tone if view.headline else view.lock.tone %}
 {{ status_tile(tone if tone in ('ok', 'warn') else 'off', view.title or _('sec.central_locking'), view.headline or view.lock.text, view.stamp or view.lock.ago, car, 'car-door' if view.headline else 'lock', chips) }}
 {% endif %}
-{# the two lists: with something in them a card of rows; EMPTY a calm tile (a ring with a check) - and when both are empty the two tiles stand side by side #}
+{# what the car reports: with something in it a card of rows, EMPTY a calm tile (a ring with a check). Dates - the inspection too - live only in Appointments; this page
+   is the car itself: its locking, doors and windows, its messages. #}
 {% set msgs_calm = not car_msgs and car_reports %}
-{% set due_calm = not s.safety_due %}
 {% macro calm_messages() %}{{ status_tile('ok', _('vm.title'), _('vm.none'), _('vm.none_t'), ok_ring(), 'alert', '', 'sh-calm') }}{% endmacro %}
-{% macro calm_due() %}{{ status_tile('ok', _('kind.inspection'), _('due.none'), _('due.none_hu', date=fdate(s.inspection.due_date)) if s.inspection else _('due.none_t'), ok_ring(), 'calendar-clock', '', 'sh-calm') }}{% endmacro %}
-{% if msgs_calm and due_calm and not car_stored %}
-<div class="sec-pair">{{ calm_messages() }}{{ calm_due() }}</div>
-{% else %}
 {% if car_msgs %}
 <div class="vd-group-h">{{ _('vm.title') }}</div>
 <div class="rec-grid">{% for m in car_msgs %}{{ message_card(m) }}{% endfor %}</div>
@@ -25,9 +21,44 @@
 <div class="vd-group-h">{{ _('vm.stored_title') }}</div>
 <div class="rec-grid">{% for m in car_stored %}{{ message_card(m) }}{% endfor %}</div>
 {% endif %}
-{% if s.safety_due %}
-<div class="vd-group-h">{{ _('kind.inspection') }}</div>
-<div class="rec-grid">{% for a in s.safety_due %}{{ due_card(a) }}{% endfor %}</div>
-{% else %}{{ calm_due() }}{% endif %}
+{# the diagnostic scan a plugin delivered (scans.py): the tile says how it went - a ring with the number of fault codes, or the calm ring -, the chips say what changed since the scan
+   before, the list is the scans one can open; below it the codes of every control unit as the messages above, and what is gone. #}
+{% if scan_view %}
+{% set sv = scan_view %}{% set sc = sv.scan %}
+{% set art %}{% if not sc.n_codes %}{{ ok_ring() }}{% else %}<div class="sh-ring"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc {{ sv.tone }}" cx="60" cy="60" r="52" stroke-dasharray="326.73 326.73" stroke-dashoffset="0" transform="rotate(-90 60 60)"/></svg><span class="sh-ring-c"><b>{{ sc.n_codes }}</b><small>{{ _('scan.ring') }}</small></span></div>{% endif %}{% endset %}
+{% set chips %}<ul class="sh-chips">
+  {% if sv.before %}
+  {% if sv.new %}<li class="sh-chip st-warn"><span>{{ _('scan.new', n=sv.new) }}</span></li>{% endif %}
+  {% if sv.same %}<li class="sh-chip st-soon"><span>{{ _('scan.same', n=sv.same) }}</span></li>{% endif %}
+  {% if sv.gone %}<li class="sh-chip st-ok"><span>{{ _('scan.gone', n=sv.gone|length) }}</span></li>{% endif %}
+  {% endif %}
+  <li class="sh-chip"><span>{{ _('scan.unit_one') if sc.n_units == 1 else _('scan.units', n=sc.n_units) }}</span></li>
+</ul>{% endset %}
+{% set headline = _('scan.none') if not sc.n_codes else (_('scan.one') if sc.n_codes == 1 else _('scan.many', n=sc.n_codes)) %}
+{% set sub = fdatetime(sc.ts) ~ ((' · ' ~ fnum(units.d(sc.odometer_km)) ~ ' ' ~ units.dist_unit) if sc.odometer_km else '') ~ ((' · ' ~ sc.source) if sc.source else '') %}
+{% call status_tile('warn' if sv.tone == 'overdue' else sv.tone, _('scan.title'), headline, sub, art, 'car-wrench', chips) %}
+  {% if sv.list|length > 1 %}<ul class="sh-list">
+    {% for s in sv.list[:6] %}<li><a href="{{ base }}/v/{{ v.slug }}/security{{ '' if loop.first and s.current else '?scan=' ~ s.id }}"{% if s.current %} aria-current="true"{% endif %} class="st-{{ s.tone }}"><span class="mi-ic c2">{{ icon('car-wrench', 17) }}</span><span class="sh-li-t"><b>{{ fdatetime(s.ts) }}</b><small>{{ _('scan.unit_one') if s.n_units == 1 else _('scan.units', n=s.n_units) }}</small></span><span class="badge {{ s.tone }}">{{ _('scan.none_b') if not s.n_codes else _('scan.n_b', n=s.n_codes) }}</span><span class="sh-go">{{ icon('chevron-right', 16) }}</span></a></li>{% endfor %}
+  </ul>{% if sv.list|length > 6 %}<p class="sh-more">{{ _('scan.more', n=sv.list|length - 6) }}</p>{% endif %}{% endif %}
+{% endcall %}
+{% for u in sc.units if u.codes %}
+<div class="vd-group-h">{{ u.name or u.id }}</div>
+<div class="rec-grid">{% for c in u.codes %}{{ message_card(c) }}{% endfor %}</div>
+{% endfor %}
+{% if sv.gone %}
+<div class="vd-group-h">{{ _('scan.gone_h') }}</div>
+<div class="rec-grid">{% for g in sv.gone %}{{ message_card(g) }}{% endfor %}</div>
+{% endif %}
+{% if sv.live %}
+<div class="vd-group-h">{{ _('scan.live') }}</div>
+<article class="rec"><dl class="rec-facts rec-facts-long">{% for label, value in sv.live %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></article>
+{% endif %}
+{% if sv.clean %}
+<div class="vd-group-h">{{ _('scan.clean') }}</div>
+<ul class="sh-chips">{% for n in sv.clean %}<li class="sh-chip st-ok">{{ icon('check', 14) }}<span>{{ n }}</span></li>{% endfor %}</ul>
+{% endif %}
+{% endif %}
+{% if not (view and (view.headline or view.lock)) and not car_msgs and not msgs_calm and not car_stored and not scan_view %}
+<div class="card empty-state">{{ icon('security', 36) }}<p>{{ _('sec.empty') }}</p></div>
 {% endif %}
 {% endblock %}

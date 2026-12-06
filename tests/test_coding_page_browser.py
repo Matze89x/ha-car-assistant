@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,7 +52,7 @@ def coding():
 
     with running_app(PKG) as (base, slug, _pk):
         page = f"{base}/v/{slug}/m/coding-demo"
-        with httpx.Client(follow_redirects=False, timeout=30) as c:
+        with httpx2.Client(follow_redirects=False, timeout=30) as c:
             for addr, name, old, new, notes in (
                 ("09", "Central electronics (a name that is rather long for a small screen)", OLD, NEW, "A long note " * 12),
                 ("5F", "Information electronics 1", "0A 0B 0C 0D", "0A 0B 0C 0D", ""),

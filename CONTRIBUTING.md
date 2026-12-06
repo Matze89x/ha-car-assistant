@@ -15,7 +15,7 @@ Be friendly: see the [code of conduct](CODE_OF_CONDUCT.md). Questions and ideas 
 ## Run it and test it
 
 ```
-pip install -c carassistant/constraints.txt -r carassistant/requirements.txt pytest ruff httpx pyyaml
+pip install -c carassistant/constraints.txt -r carassistant/requirements.txt pytest ruff httpx2 pyyaml
 CARASSISTANT_DATA=/tmp/cd CARASSISTANT_DEV=1 CARASSISTANT_PORT=8123 PYTHONPATH=carassistant/app python -m carassistant
 ```
 

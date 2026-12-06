@@ -131,7 +131,7 @@ Alles gibt es auf Englisch und auf Deutsch. Lies es als **[Webseite](https://mat
 
 ## Entwicklung
 ```
-pip install -c carassistant/constraints.txt -r carassistant/requirements.txt pytest ruff httpx pyyaml
+pip install -c carassistant/constraints.txt -r carassistant/requirements.txt pytest ruff httpx2 pyyaml
 CARASSISTANT_DEV=1 pytest
 ruff check . && ruff format --check .
 ```

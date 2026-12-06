@@ -30,7 +30,7 @@
     {% for l in lines %}<div class="dbg-line lv-{{ l.level }}"><span class="dbg-ts">{{ flog(l.ts) }}</span><span class="dbg-lv">{{ l.level }}</span>{% if not plugin and l.source %}<span class="dbg-lv">{{ l.source }}</span>{% endif %}<span class="dbg-msg">{{ l.message }}</span></div>{% endfor %}
   </div>
   <p class="hint">{{ icon('info', 14) }} {{ _('dbg.keep', n=keep) }}</p>
-  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('dbg.empty') }}</p>{% endif %}
+  {% else %}<div class="empty-state es-in">{{ icon('list', 20) }}<p>{{ _('dbg.empty') }}</p></div>{% endif %}
 </section>
 <section class="card">
   <h2>{{ icon('swap-vertical', 20) }} {{ _('dbg.traffic') }}</h2>
@@ -39,7 +39,7 @@
   <div class="dbg-log">
     {% for t in traffic %}<div class="dbg-line {{ 'lv-error' if t.status >= 400 else '' }}"><span class="dbg-ts">{{ flog(t.ts) }}</span><span class="dbg-lv">{{ _('dbg.kind_car') if t.kind == 'car' else _('dbg.kind_api') }}</span><span class="dbg-lv">{{ t.status }}</span><span class="dbg-msg">{{ t.method }} {{ t.path }} · {{ t.bytes }} B · {{ t.ms }} ms{% if t.detail %} · {{ t.detail }}{% endif %}</span></div>{% endfor %}
   </div>
-  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('dbg.traffic_empty') }}</p>{% endif %}
+  {% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.traffic_empty') }}</p></div>{% endif %}
 </section>
 
 <section class="card">
@@ -48,7 +48,7 @@
   <div class="dbg-log">
     {% for name, s in signals.items() %}<div class="dbg-line"><span class="dbg-ts">{{ s.updated[11:19] }}</span><span class="dbg-lv">{{ name }}</span><span class="dbg-msg">{{ s.value }}</span></div>{% endfor %}
   </div>
-  {% else %}<p class="hint">{{ icon('info', 14) }} {{ _('dbg.signals_empty') }}</p>{% endif %}
+  {% else %}<div class="empty-state es-in">{{ icon('database', 20) }}<p>{{ _('dbg.signals_empty') }}</p></div>{% endif %}
   <p class="hint">{{ icon('info', 14) }} {{ _('dbg.track', n=track_points) }} {{ _('dbg.events', n=event_count) }}</p>
 </section>
 {% endblock %}

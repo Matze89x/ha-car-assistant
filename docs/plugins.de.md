@@ -511,7 +511,7 @@ Wie alles in der Schnittstelle ist das eine Ergänzung: Ein Paket ohne `buttons`
 
 ### Befehle an das Auto (`command` an einem Knopf)
 
-Ein Knopf mit einer `action` darf einen `command` aus dem Wortschatz tragen, den die App kennt: `lock`, `unlock`, `climate_on`, `climate_off`, `charge_start`, `charge_stop`, `flash_lights`, `honk`, `open_trunk`, `close_windows`, `wake`.
+Ein Knopf mit einer `action` darf einen `command` aus dem Wortschatz tragen, den die App kennt: `lock`, `unlock`, `climate_on`, `climate_off`, `charge_start`, `charge_stop`, `flash_lights`, `honk`, `open_trunk`, `close_windows`, `wake`, `scan` (die Steuergeräte auf Fehlercodes lesen: das Plugin liefert den Bericht mit `POST /scan`, siehe [API](api.de.md); die App lehnt den Knopf ab, solange das Auto meldet, dass die Zündung aus ist).
 ```json
 { "id": "unlock", "label": "Aufsperren", "action": "/priv/unlock", "command": "unlock", "timeout": 30 }
 ```
