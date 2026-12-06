@@ -67,18 +67,24 @@ def _car_without_position(base):
         return r.geturl().split("/v/")[1].split("/")[0].split("?")[0]
 
 
-def _try(b, url, stand_in):
-    """Open the page with the stand-in for the phone, press *Around me*, and tell what the page shows afterwards."""
+def _try(b, url, stand_in, until=None):
+    """Open the page with the stand-in for the phone, press *Around me*, and tell what the page shows afterwards (``until``: what to wait for in the page, where
+    the answer of the stand-in comes a moment later - a slow machine must not make the test flaky)."""
     script = b.call("Page.addScriptToEvaluateOnNewDocument", source=stand_in)
     try:
         b.open(url, 390, 900, 1, settle=0.6)
         b.run(CATCH_SUBMIT)
         before = json.loads(b.run(STATE))
         b.run("document.getElementById('st-me').click()")
-        b.run("new Promise(function (done) { setTimeout(done, 400); })")  # (the stand-in answers after 10 ms)
+        if until:
+            b.wait_for(until, 15)
         return before, json.loads(b.run(STATE))
     finally:
         b.call("Page.removeScriptToEvaluateOnNewDocument", identifier=script["identifier"])
+
+
+SENT = "window.__sent"
+ANSWERED = "window.__asked > 0 && !document.getElementById('st-msg').hidden"
 
 
 @pytest.fixture(scope="module")
@@ -95,7 +101,7 @@ def pages():
 
 def test_the_position_the_browser_gives_is_the_place_of_the_search(pages):
     b, with_pos, _without = pages
-    before, after = _try(b, with_pos, POSITION_OK)
+    before, after = _try(b, with_pos, POSITION_OK, SENT)
     assert before["bar"] and not before["addr"], "the car has a position: the two tabs, the field waits"
     assert after["asked"] == 1 and after["sent"] == ["50.10000", "8.20000", ""], (
         "the search is sent with the position of the phone",
@@ -105,7 +111,7 @@ def test_the_position_the_browser_gives_is_the_place_of_the_search(pages):
 
 def test_a_refused_position_opens_the_address_and_says_so(pages):
     b, with_pos, _without = pages
-    _before, after = _try(b, with_pos, POSITION_REFUSED)
+    _before, after = _try(b, with_pos, POSITION_REFUSED, ANSWERED)
     assert after["asked"] == 1 and after["sent"] is None, after
     assert after["addr"] and after["bar"], "the field opens next to the tabs"
     assert "Allow location access" in after["msg"] and "type an address" in after["msg"], after
@@ -138,6 +144,6 @@ def test_a_car_without_a_position_that_may_not_ask_has_the_field_alone(pages, st
 
 def test_a_car_without_a_position_keeps_both_ways_where_the_page_may_ask(pages):
     b, _with, without = pages
-    before, after = _try(b, without, POSITION_OK)
+    before, after = _try(b, without, POSITION_OK, SENT)
     assert before["bar"] and before["addr"], ("the tabs AND the field: the phone may still tell its position", before)
     assert after["asked"] == 1 and after["sent"] == ["50.10000", "8.20000", ""], after
