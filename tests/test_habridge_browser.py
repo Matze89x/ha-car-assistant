@@ -149,6 +149,26 @@ def _status(slot):
     return f"document.querySelector('[data-hb-slot={slot}] [data-hb-status]')"
 
 
+# what the page looks like when a wait ran out (a red run on a slow machine says WHERE the list went)
+WHERE = """JSON.stringify((function () {
+  var p = document.querySelector('[data-hb-panel]'), a = document.activeElement;
+  return {panelHidden: p.hidden, panelIn: p.parentElement.className, panelText: p.textContent.slice(0, 200),
+    active: a ? a.tagName + '.' + a.className + '[' + (a.name || a.getAttribute('aria-label') || '') + ']' : null,
+    entities: Array.prototype.map.call(document.querySelectorAll('[data-hb-entity]'), function (i) { return i.name + '=' + i.value; }).filter(function (x) { return !/=$/.test(x); })};
+})())"""
+
+
+IN_THE_LIST = "document.querySelector('[data-hb-panel]').textContent.indexOf('device_tracker.family_car') > -1"
+
+
+def _wait(b, js, seconds=10):
+    """``b.wait_for`` that says what the page looked like when it ran out."""
+    try:
+        b.wait_for(js, seconds=seconds)
+    except RuntimeError as exc:
+        raise RuntimeError(f"{exc}\n{b.run(WHERE)}") from None
+
+
 def _open_group(b, slot):
     """A group of the page is closed while nothing in it is chosen and something is chosen elsewhere: a person opens it before using a row of it."""
     b.run(f"document.querySelector('[data-hb-slot={slot}]').closest('details').open = true")
@@ -161,18 +181,18 @@ def test_the_attribute_of_a_tracker_is_chosen_from_the_list_it_offers(page):
 
     b, address = page
     b.open(address, 1000, 900, 1, settle=1.0)
-    b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
+    _wait(b, "document.querySelector('[data-hb-form]')", seconds=15)
     b.run(FOCUS_FIRES)
     _open_group(b, "odometer_km")
     b.run(TYPE_INTO % (json.dumps("[data-hb-slot=odometer_km] [data-hb-entity]"), json.dumps("device_tracker.family_car")))
-    b.wait_for(_status("odometer_km") + ".getAttribute('data-level') === 'bad'", seconds=10)
+    _wait(b, _status("odometer_km") + ".getAttribute('data-level') === 'bad'", seconds=10)
     got = json.loads(b.run(STATE))
     assert got["options"] and "is not a number. Maybe the value is in an attribute of the entity" in got["text"], got
-    # the tracker is in the list although a tracker is no odometer: its id was typed in full
-    assert "device_tracker.family_car" in b.run("document.querySelector('[data-hb-panel]').textContent")
+    # the tracker is in the list although a tracker is no odometer: its id was typed in full (and the list is drawn - it moves what stands under it)
+    _wait(b, IN_THE_LIST)
     # the button of the field Attribute lists the attributes of the tracker, with what each says now
     click(b, "[data-hb-slot=odometer_km] .hb-attr [data-hb-pick]")
-    b.wait_for("document.querySelectorAll('[data-hb-panel] .hb-opt[data-id=total_distance]').length === 1", seconds=10)
+    _wait(b, "document.querySelectorAll('[data-hb-panel] .hb-opt[data-id=total_distance]').length === 1", seconds=10)
     items = json.loads(
         b.run(
             "JSON.stringify(Array.prototype.map.call(document.querySelectorAll('[data-hb-panel] .hb-opt'), "
@@ -187,11 +207,11 @@ def test_the_attribute_of_a_tracker_is_chosen_from_the_list_it_offers(page):
     assert b.run(under) is True
     # words typed narrow the list; the row says nothing about a name that is not complete yet
     b.run(TYPE_INTO % (json.dumps("[data-hb-slot=odometer_km] [data-hb-attr]"), json.dumps("total")))
-    b.wait_for("document.querySelectorAll('[data-hb-panel] .hb-opt').length === 1", seconds=10)
-    b.wait_for(_status("odometer_km") + ".getAttribute('data-level') === 'idle'", seconds=10)
+    _wait(b, "document.querySelectorAll('[data-hb-panel] .hb-opt').length === 1", seconds=10)
+    _wait(b, _status("odometer_km") + ".getAttribute('data-level') === 'idle'", seconds=10)
     # the name taken from the list: the figure is in metres, an attribute has no unit - the line says so
     click(b, "[data-hb-panel] .hb-opt")
-    b.wait_for(_status("odometer_km") + ".textContent.indexOf('has no unit of its own') > -1", seconds=10)
+    _wait(b, _status("odometer_km") + ".textContent.indexOf('has no unit of its own') > -1", seconds=10)
     assert b.run("document.querySelector('[data-hb-slot=odometer_km] [data-hb-attr]').value") == "total_distance"
     assert b.run("document.querySelector('[data-hb-panel]').hidden") is True
     assert "48210500 (1 … 2000000): outside what this interface takes" in b.run(_status("odometer_km") + ".textContent")
@@ -199,7 +219,7 @@ def test_the_attribute_of_a_tracker_is_chosen_from_the_list_it_offers(page):
     b.run(
         "var s = document.querySelector('[name=\"o.odometer_km.unit\"]'); s.value = 'm'; s.dispatchEvent(new Event('change', {bubbles: true}))"
     )
-    b.wait_for(_status("odometer_km") + ".getAttribute('data-level') === 'ok'", seconds=10)
+    _wait(b, _status("odometer_km") + ".getAttribute('data-level') === 'ok'", seconds=10)
     assert b.run(_status("odometer_km") + ".textContent.trim()").startswith("48210.5 km")
 
 
@@ -209,18 +229,20 @@ def test_the_button_of_a_field_opens_its_list_and_closes_it_again(page):
 
     b, address = page
     b.open(address, 1000, 900, 1, settle=1.0)
-    b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
+    _wait(b, "document.querySelector('[data-hb-form]')", seconds=15)
     b.run(FOCUS_FIRES)
     _open_group(b, "speed_kmh")
     button = "[data-hb-slot=speed_kmh] [data-hb-pick]"
     click(b, button)
-    b.wait_for(
-        "!document.querySelector('[data-hb-panel]').hidden && document.querySelectorAll('[data-hb-panel] .hb-opt').length > 0", seconds=10
+    _wait(
+        b,
+        "!document.querySelector('[data-hb-panel]').hidden && document.querySelectorAll('[data-hb-panel] .hb-opt').length > 0",
+        seconds=10,
     )
     click(b, button)
-    b.wait_for("document.querySelector('[data-hb-panel]').hidden", seconds=5)
+    _wait(b, "document.querySelector('[data-hb-panel]').hidden", seconds=5)
     click(b, button)  # (and again)
-    b.wait_for("!document.querySelector('[data-hb-panel]').hidden", seconds=5)
+    _wait(b, "!document.querySelector('[data-hb-panel]').hidden", seconds=5)
 
 
 @pytest.mark.parametrize("width", [320, 390, 1000])
@@ -229,13 +251,14 @@ def test_the_field_attribute_and_its_list_fit_the_screen(page, width):
 
     b, address = page
     b.open(address, width, 900, 1, settle=1.0)
-    b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
+    _wait(b, "document.querySelector('[data-hb-form]')", seconds=15)
     b.run(FOCUS_FIRES)
     _open_group(b, "odometer_km")
     b.run(TYPE_INTO % (json.dumps("[data-hb-slot=odometer_km] [data-hb-entity]"), json.dumps("device_tracker.family_car")))
-    b.wait_for(_status("odometer_km") + ".getAttribute('data-level') === 'bad'", seconds=10)
+    _wait(b, _status("odometer_km") + ".getAttribute('data-level') === 'bad'", seconds=10)
+    _wait(b, IN_THE_LIST)  # (the list of entities is drawn: nothing moves under the mouse any more)
     click(b, "[data-hb-slot=odometer_km] .hb-attr [data-hb-pick]")
-    b.wait_for("document.querySelectorAll('[data-hb-panel] .hb-opt[data-id=total_distance]').length === 1", seconds=10)
+    _wait(b, "document.querySelectorAll('[data-hb-panel] .hb-opt[data-id=total_distance]').length === 1", seconds=10)
     got = json.loads(b.run(STATE))
     assert got["options"] and got["panel"] and not got["sideScroll"] and got["outside"] == 0, got
     # the line that says where to look may be long: it breaks, it does not run out of its column
@@ -243,11 +266,9 @@ def test_the_field_attribute_and_its_list_fit_the_screen(page, width):
 
 
 def test_a_row_more_in_a_list_has_a_field_attribute_that_works(page):
-    from browser_app import click
-
     b, address = page
     b.open(address, 1000, 900, 1, settle=1.0)
-    b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
+    _wait(b, "document.querySelector('[data-hb-form]')", seconds=15)
     b.run(FOCUS_FIRES)
     _open_group(b, "doors")
     b.run("document.querySelector('[data-hb-slot=doors] [data-hb-add]').click()")
@@ -264,9 +285,12 @@ def test_a_row_more_in_a_list_has_a_field_attribute_that_works(page):
     )  # (the number of the row is in it)
     assert mark["name"] == mark["id"][len("hb-at-") :] + "attribute", mark
     b.run(TYPE_INTO % (json.dumps(last + " [data-hb-entity]"), json.dumps("device_tracker.family_car")))
-    b.wait_for(f"!document.querySelector({json.dumps(last + ' .hb-opts')}).hidden", seconds=10)
-    click(b, last + " .hb-attr [data-hb-pick]")
-    b.wait_for("document.querySelectorAll('[data-hb-panel] .hb-opt[data-id=power]').length === 1", seconds=10)
+    _wait(b, f"!document.querySelector({json.dumps(last + ' .hb-opts')}).hidden", seconds=10)
+    _wait(b, IN_THE_LIST)
+    # (the button is pressed by the page's own script: this row has no status line to wait for, and a mouse aimed at the place where the field stood
+    # before the list of entities was drawn under the entity would hit an entity of that list)
+    b.run(f"document.querySelector({json.dumps(last + ' .hb-attr [data-hb-pick]')}).click()")
+    _wait(b, "document.querySelectorAll('[data-hb-panel] .hb-opt[data-id=power]').length === 1", seconds=10)
     assert (
         b.run(f"document.querySelector({json.dumps(last)}).contains(document.querySelector('[data-hb-panel]'))") is True
     )  # (under its own field)
