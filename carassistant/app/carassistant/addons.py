@@ -20,6 +20,22 @@ from . import connectors, vault
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,40}$")
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,30}$")
 KINDS = ("plugin", "integration")
+MIN_APP = re.compile(r"^\d{1,4}(\.\d{1,4}){1,3}$")
+
+
+def clean_min_app(raw) -> str:
+    """``min_app``: the oldest Car Assistant a package runs on ("0.7.22"); anything that is no version number counts as none (docs/sources.md)."""
+    return raw.strip() if isinstance(raw, str) and MIN_APP.match(raw.strip()) else ""
+
+
+def check_min_app(manifest: dict) -> None:
+    """A package that asks for a newer Car Assistant than this one is neither installed nor updated (the list does not offer it either)."""
+    from .sources import app_ok
+
+    if not app_ok(manifest.get("min_app", "")):
+        raise AddonError("addon.err_min_app")
+
+
 PAGE_FIELD_TYPES = (
     "text",
     "textarea",
@@ -1628,6 +1644,7 @@ def parse_package(raw: bytes) -> dict:
     if service and service.get("token") is False:
         _check_tokenless(service, conn_file, bundles, tiles, fields, setup)
     docs = _docs_text(data.get("docs"))  # a longer description for the Interfaces page (paragraphs and line breaks stay)
+    min_app = clean_min_app(data.get("min_app"))  # the oldest Car Assistant this package runs on
     icon = data.get("icon") if data.get("icon") in icons.ICONS else ""  # one of the app's icons (docs/icons.md); shown on the plugin's tile
     return {
         **({"icon": icon} if icon else ({"icon": "puzzle"} if pages else {})),
@@ -1644,6 +1661,7 @@ def parse_package(raw: bytes) -> dict:
         **({"bridge": bridge} if bridge else {}),
         **({"claims": claims} if claims else {}),
         **({"docs": docs} if docs else {}),
+        **({"min_app": min_app} if min_app else {}),
         **({"reminders": reminders} if reminders else {}),
         **({"pages": pages, "nav": data.get("nav") is not False} if pages else {}),
         **({"import": importers} if importers and pages else {}),
@@ -1667,6 +1685,7 @@ def parse_package(raw: bytes) -> dict:
 
 
 def add(conn: sqlite3.Connection, vehicle_id: int, manifest: dict, source_id: int | None = None, pkg_sha: str | None = None) -> int:
+    check_min_app(manifest)
     if needs_package(manifest) and (source_id is None or not pkg_sha):
         raise AddonError("addon.err_service_upload")  # a package with a service only ever comes from a source, checked by its sha256
     existing = conn.execute(
@@ -1788,7 +1807,9 @@ def restore_all(conn: sqlite3.Connection, vehicle_id: int, entries: list, token_
 
 
 def _newer_versions(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> dict[int, str]:
-    """For installed packages that came from a source: the version that source offers now (by addon row id)."""
+    """For installed packages that came from a source: the version that source offers now (by addon row id) - only one this Car Assistant can run."""
+    from .sources import app_ok
+
     out: dict[int, str] = {}
     for r in rows:
         if r["source_id"] is None:  # installed without a source (a file, an older built-in offer): a source that offers it can update it
@@ -1797,10 +1818,10 @@ def _newer_versions(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> dict[i
                 out[r["id"]] = offer["version"]
             continue
         found = conn.execute(
-            "SELECT version FROM source_packages WHERE source_id = ? AND kind = ? AND pkg_id = ?",
+            "SELECT version, min_app FROM source_packages WHERE source_id = ? AND kind = ? AND pkg_id = ?",
             (r["source_id"], r["kind"], r["addon_id"]),
         ).fetchone()
-        if found:
+        if found and app_ok(found["min_app"]):  # an update that asks for a newer Car Assistant is not shown until this one is new enough
             out[r["id"]] = found["version"]
     return out
 
@@ -1808,15 +1829,15 @@ def _newer_versions(conn: sqlite3.Connection, rows: list[sqlite3.Row]) -> dict[i
 def unlinked_offer(conn: sqlite3.Connection, r) -> sqlite3.Row | None:
     """For a package installed WITHOUT a source (a file, an older built-in offer): the newest version that any source of its list offers
     (``source_id``, ``version``, ``name`` of the source), or None. An update takes the package from there - and links it to that source."""
-    from .sources import version_key
+    from .sources import app_ok, version_key
 
     flag = "for_plugin" if r["kind"] == "plugin" else "for_integration"
     found = conn.execute(
-        f"SELECT p.source_id, p.version, s.name FROM source_packages p JOIN sources s ON s.id = p.source_id "
+        f"SELECT p.source_id, p.version, p.min_app, s.name FROM source_packages p JOIN sources s ON s.id = p.source_id "
         f"WHERE p.kind = ? AND p.pkg_id = ? AND s.{flag} = 1 AND p.version != ''",
         (r["kind"], r["addon_id"]),
     ).fetchall()
-    return max(found, key=lambda o: version_key(o["version"]), default=None)
+    return max((o for o in found if app_ok(o["min_app"])), key=lambda o: version_key(o["version"]), default=None)
 
 
 def _need(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
@@ -2575,6 +2596,7 @@ def update_manifest(
     """A newer version from the source: replace the description, keep the settings, the token and the state. When the service description
     changed, the approval no longer matches (service_fingerprint) and the service waits for a new one. A package that had NO source is linked
     to ``source_id`` (the source the update came from), so its next updates come from there."""
+    check_min_app(manifest)
     if needs_package(manifest) and not pkg_sha:
         raise AddonError("addon.err_service_upload")
     conn.execute(

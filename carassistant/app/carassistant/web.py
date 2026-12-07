@@ -203,6 +203,7 @@ templates.env.globals["form_fields"] = (
 templates.env.globals["wide_field"] = entities.wide_field
 templates.env.globals["ring_svg"] = charts.ring_svg  # a ring for a figure out of 100 (the driving style)
 templates.env.globals["ds_tone"] = drivestyle.tone
+templates.env.globals["app_ok"] = sources.app_ok  # (a package of a source that asks for a newer Car Assistant: docs/sources.md, min_app)
 templates.env.globals["ds_parts"] = drivestyle.PARTS
 templates.env.globals["cancel_by"] = entities.cancel_by  # the last day to give notice of an insurance (its row)
 templates.env.globals["repeat_units"] = repeat.UNITS  # the choices of "Repeat" in the form of an appointment

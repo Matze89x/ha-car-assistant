@@ -67,9 +67,14 @@ def check_source(root: Path) -> tuple[list[str], list[str], int]:
             errors += [f"{kind}/{pid}: {p}" for p in problems]
             hints += [f"{kind}/{pid}: {n}" for n in notes]
             try:
-                version = str(json.loads((target / "plugin.json").read_text(encoding="utf-8")).get("version", ""))
+                manifest = json.loads((target / "plugin.json").read_text(encoding="utf-8"))
+                version = str(manifest.get("version", ""))
             except ValueError:
                 continue
+            if str(item.get("min_app", "")) != str(manifest.get("min_app", "")):  # the list hides an update by the index, the install checks the file
+                errors.append(
+                    f"{kind}/{pid}: min_app differs between index.json ({item.get('min_app', '')!r}) and plugin.json ({manifest.get('min_app', '')!r})"
+                )
             if version != str(item.get("version", "")):
                 errors.append(
                     f"{kind}/{pid}: the version differs between index.json ({item.get('version', '')!r}) and plugin.json ({version!r})"

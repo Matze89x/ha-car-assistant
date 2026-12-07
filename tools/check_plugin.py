@@ -19,7 +19,7 @@ from carassistant import addons, codingimport, i18n, icons
 
 KNOWN = {
     "id", "kind", "name", "version", "description", "author", "homepage", "icon", "nav", "settings", "pages", "reminders", "tiles", "interfaces", "docs", "downloads",
-    "l10n", "connection_file", "simulation", "service", "setup", "bundles", "files", "capabilities", "settings_page", "buttons", "connector", "bridge", "claims", "import",
+    "l10n", "connection_file", "simulation", "service", "setup", "bundles", "files", "capabilities", "settings_page", "buttons", "connector", "bridge", "claims", "import", "min_app",
 }  # fmt: skip
 READABLE = {
     ".py",
@@ -129,6 +129,8 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         notes.append("No description: the tile shows nothing under the name.")
     if not data.get("version"):
         notes.append("No version: updates cannot be offered.")
+    if "min_app" in data and not addons.clean_min_app(data["min_app"]):
+        errors.append(f"min_app is {data['min_app']!r}: write the oldest Car Assistant the package runs on as a number like \"0.7.22\" - the app would read it as none.")
     if folder is not None:
         notes += changelog_notes(folder, str(data.get("version", "")))
     wanted = data.get("import")

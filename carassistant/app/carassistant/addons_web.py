@@ -462,6 +462,8 @@ def _update(request: Request, vid: int, aid: int) -> Response:
         worked = True
     except sources.SourceError as exc:
         return go(request, _manage(addon["kind"], vid), str(exc))
+    except addons.AddonError as exc:  # (a package that asks for a newer Car Assistant: nothing was changed)
+        return go(request, _manage(addon["kind"], vid), exc.key)
     finally:
         run.finish(worked)
     events.changed()

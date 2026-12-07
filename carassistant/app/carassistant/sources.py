@@ -421,6 +421,7 @@ def _clean_entries(entries: list, kind: str) -> tuple[list[dict], list[dict]]:
                     "description": _text(item.get("description"), 300),
                     "version": _text(item.get("version"), 20),
                     "icon": item.get("icon") if item.get("icon") in icons.ICONS else "",
+                    "min_app": addons.clean_min_app(item.get("min_app")),
                 }
             )
     return good, skipped
@@ -503,14 +504,14 @@ def refresh(conn: sqlite3.Connection, source_id: int, offline: bool = False) -> 
     if error is None:
         conn.execute("DELETE FROM source_packages WHERE source_id = ? AND kind = 'vehicle'", (source_id,))
         conn.executemany(
-            "INSERT INTO source_packages(source_id, kind, pkg_id, name, description, version, icon) VALUES(?,?,?,?,?,?,?)",
-            [(source_id, "vehicle", p["id"], p["name"], p["description"], p["version"], p["icon"]) for p in vehicles],
+            "INSERT INTO source_packages(source_id, kind, pkg_id, name, description, version, icon, min_app) VALUES(?,?,?,?,?,?,?,?)",
+            [(source_id, "vehicle", p["id"], p["name"], p["description"], p["version"], p["icon"], p["min_app"]) for p in vehicles],
         )
         for kind, packages in found.items():
             conn.execute("DELETE FROM source_packages WHERE source_id = ? AND kind = ?", (source_id, kind))
             conn.executemany(
-                "INSERT INTO source_packages(source_id, kind, pkg_id, name, description, version, icon) VALUES(?,?,?,?,?,?,?)",
-                [(source_id, kind, p["id"], p["name"], p["description"], p["version"], p["icon"]) for p in packages],
+                "INSERT INTO source_packages(source_id, kind, pkg_id, name, description, version, icon, min_app) VALUES(?,?,?,?,?,?,?,?)",
+                [(source_id, kind, p["id"], p["name"], p["description"], p["version"], p["icon"], p["min_app"]) for p in packages],
             )
         if new_name:
             conn.execute("UPDATE sources SET name = ? WHERE id = ?", (new_name, source_id))
@@ -642,6 +643,14 @@ def version_key(text: str) -> tuple:
 
 def is_newer(candidate: str, installed: str) -> bool:
     return bool(candidate) and version_key(candidate) > version_key(installed)
+
+
+def app_ok(min_app: str) -> bool:
+    """Is this Car Assistant at least as new as a package asks (``min_app``, docs/sources.md)? No number = every version. The Developer add-on counts
+    further than its release (0.7.22.3 is newer than 0.7.22), so a package for the next release can be tried there first."""
+    from . import config
+
+    return not min_app or version_key(config.app_version()) >= version_key(min_app)
 
 
 # ------------------------------------------------------------------ vehicles (car backups) offered by sources

@@ -56,6 +56,7 @@ A `plugin.json`, or a `.zip` with a `plugin.json` at its root (max. 100 kB). Onl
 | `kind` | `plugin` (default) or `integration` |
 | `name`, `description`, `author`, `version` | text, shortened if too long |
 | `homepage` | only `https://` links are kept |
+| `min_app` | optional: the oldest Car Assistant the package runs on (`"0.7.22"`); an older installation neither offers the update nor installs the package - also give it in the `index.json` of the source ([sources.md](sources.md)) |
 | `settings` | up to 12 fields: `key` (`a-z0-9_`), `label`, `type` `text` / `password` / `bool`, optional `help` |
 
 A package can be added once per car. Passwords are stored but never shown again; leaving a password field empty keeps the stored one. Settings are available to the plugin only through its own configuration – Car Assistant does not hand them out through the API.

@@ -73,6 +73,7 @@
 {% endif %}
 
 {% if installed %}<div class="pkg-foot"><span class="badge ok">{{ icon('check', 14) }} {{ _('addon.installed_badge') }}</span></div>
+{% elif (manifest and manifest.min_app and not app_ok(manifest.min_app)) or (entry.min_app and not app_ok(entry.min_app)) %}<p class="hint">{{ icon('info', 14) }} {{ _('pk.needs_app', v=(manifest.min_app if manifest and manifest.min_app else entry.min_app)) }}</p>
 {% elif needs_review and not may %}<p class="hint">{{ icon('info', 14) }} {{ _('acct.need_admin') }}</p>
 {% else %}
 <p class="hint">{{ icon('info', 14) }} {{ _('pkg.allow_hint' if needs_review else 'pkg.allow_hint_safe') }}</p>
