@@ -35,6 +35,12 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(
         sources, "BUNDLE", tmp_path / "no-stdsource"
     )  # the tests read the sources they fake, not the copy that came with the app
+
+    def no_internet(*_args, **_kwargs):
+        raise sources.SourceError("err.src_net")
+
+    if sources._http.__name__ == "_http":  # (a test file that fakes the sources has done so already)
+        monkeypatch.setattr(sources, "_http", no_internet)  # no test reaches the real internet by accident
     addons_web._token_tries.clear()  # the memory of wrong token guesses belongs to one test
     from carassistant import notify
 

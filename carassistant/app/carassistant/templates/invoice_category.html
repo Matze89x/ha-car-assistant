@@ -27,7 +27,7 @@
     {% for k in cats.fixed %}{{ choice('fixed:' ~ k, fixed_ic[k], 'c7', _('cost_kind.' ~ k)) }}{% endfor %}
   </div>
   {% endif %}
-  {% if not (cats.once or cats.fixed) %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.no_kinds') }}</p>
+  {% if not (cats.once or cats.fixed) %}<div class="card empty-state">{{ icon('cash', 36) }}<p>{{ _('inv.no_kinds') }}</p></div>
   {% else %}{{ wizard_bar(_('btn.next')) }}{% endif %}
 </form>
 {% endblock %}

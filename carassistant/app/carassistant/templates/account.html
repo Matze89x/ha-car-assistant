@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
-{{ page_head('lock', _('account.title'), help='account') }}
+{{ page_head('lock', _('account.title'), help='account', about=_('ph.personal', name=acct_me.username) if acct_me else _('ph.personal_anon')) }}
 {% include "_account.html" %}
 {% endblock %}

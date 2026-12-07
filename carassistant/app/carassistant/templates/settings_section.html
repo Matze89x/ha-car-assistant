@@ -6,7 +6,10 @@
 {% set icons_of = {'user': 'account', 'car': 'car', 'system': 'settings'} %}
 {# the place of the manual of each tab (helplinks.py): the car has its own section, the user and the system are told in the three levels #}
 {% set help_of = {'car': 'settings-car', 'user': 'settings-levels', 'system': 'sys-tab'} %}
-{{ page_head(icons_of[section], titles[section], help=help_of[section]) }}
+{# no car belongs to the User and the System tab: the user tab says it is the personal page OF THIS PERSON (name again), the system tab says what it covers #}
+{% set me_about = _('ph.personal', name=acct_me.username) if acct_me else _('ph.personal_anon') %}
+{% set about_of = {'user': me_about, 'car': '', 'system': _('ph.set_system')} %}
+{{ page_head(icons_of[section], titles[section], help=help_of[section], about=about_of[section]) }}
 {% set scope = {'user': _('set.scope_user'), 'car': (_('set.scope_car', name=car.name) if car else ''), 'system': _('set.scope_system')} %}
 {% if scope[section] %}<p class="hint set-scope">{{ icon('info', 14) }} {{ scope[section] }}</p>{% endif %}
 {% if section == 'user' %}

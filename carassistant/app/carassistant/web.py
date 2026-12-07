@@ -655,9 +655,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         ctx["setup_flow"] = request.url.path.startswith("/setup") or (
             request.url.path.rstrip("/") == "/vehicles/new" and not active
         )  # first-start pages: no navigation at all
-        ctx["hide_nav"] = request.url.path.startswith(
-            "/setup"
-        )  # only the guide's own pages have no navigation; the first "Add vehicle" keeps it
+        ctx["hide_nav"] = request.url.path.startswith("/setup") or bool(
+            re.fullmatch(r"/v/[^/]+/setup", request.url.path.rstrip("/"))
+        )  # only the guide's own pages - and the same step of a further car - have no navigation; the first "Add vehicle" keeps it
         on_more = any(i["key"] == "more" and i["on"] for i in ctx["nav_items"]) and not ctx["hide_nav"]
         ctx["back_href"] = slugs.pretty(conn, more_href) if on_more and request.url.path.rstrip("/") not in ("/more", more_href) else None
         # a page that leads somewhere has a FIXED Back: from the page itself (back_to) or from BACK_RULES - never an address from the link (Home Assistant answers 400)
@@ -1101,10 +1101,11 @@ async def vehicle_create(request: Request):
     except FormError as exc:
         return vehicle_form_page(request, None, form, exc.args, 400)
     events.changed()
-    return after_vehicle_created(request, vid)
+    return after_vehicle_created(request, vid, ask=True)
 
 
-def after_vehicle_created(request: Request, vid: int):
+def after_vehicle_created(request: Request, vid: int, ask: bool = False):
+    """Where a new car goes next. ``ask``: a car made with the form is asked what it needs, like the first one in the guide (a restored car brings its own choice)."""
     with db.tx() as conn:
         first_run = (
             auth_web.setup_pending(conn)
@@ -1113,6 +1114,12 @@ def after_vehicle_created(request: Request, vid: int):
         )
     if first_run:  # first car created: ask how the UI will be used (only in Home Assistant, or also from outside with a login)
         return go(request, "/setup/functions")  # step 3 of the guide; then the access step; after setup "/" leads to the only vehicle
+    if ask:
+        with db.tx() as conn:
+            db.set_setting(
+                conn, f"setup.new.{vid}", str(int(time.time()))
+            )  # the car is still in its first step: its *Cancel* may take it away again
+        return go(request, f"/v/{vid}/setup")  # the same step as the first car has in the guide: functions and extras
     return go(request, f"/v/{vid}", "saved")
 
 
@@ -1558,19 +1565,19 @@ async def vehicle_archive(request: Request, vid: int):
     return go(request, _after_vehicle_change(form), "saved")
 
 
-@app.post("/v/{vid}/delete")
-async def vehicle_delete(request: Request, vid: int):
+def remove_vehicle(vid: int) -> None:
+    """A car and EVERYTHING that belongs to it, for good: the delete button of the vehicles page and the *Cancel* of the first step of a new car."""
     from . import manual, oauth, vehiclebackup
 
-    form = await form_dict(request)
     with db.tx() as conn:
-        vehicle_or_404(conn, vid)
         conn.execute("DELETE FROM vehicles WHERE id = ?", (vid,))
         conn.execute(
             "DELETE FROM user_notify_vehicle WHERE vehicle_id = ?", (vid,)
         )  # the car disappears from everybody's notification matrix
         conn.execute("DELETE FROM notify_energy WHERE vehicle_id = ?", (vid,))
-        vehiclebackup.forget_settings(conn, vid)  # its switches, order and dashboard: the next car may get the same number
+        vehiclebackup.forget_settings(
+            conn, vid
+        )  # its switches, order and dashboard (and the mark of a car in its first step): the next car may get the same number
         oauth.prune(conn)  # the logins of its installs went with them; an account nobody uses any more goes now
     import shutil
 
@@ -1581,6 +1588,14 @@ async def vehicle_delete(request: Request, vid: int):
         photo.unlink(missing_ok=True)
     appicon.reset(vid)
     publisher.remove_vehicle(vid)
+
+
+@app.post("/v/{vid}/delete")
+async def vehicle_delete(request: Request, vid: int):
+    form = await form_dict(request)
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+    remove_vehicle(vid)
     return go(request, _after_vehicle_change(form), "deleted")
 
 

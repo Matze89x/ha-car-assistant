@@ -342,9 +342,30 @@ button.mi { display: flex; align-items: center; background: none; border: 0; bor
   .nf-road i, .nf-car { animation: none; }
 }
 
-/* Vehicles: delete button in the corner of each card (the whole card is a link, the form sits beside it) */
-.vehicle-wrap { position: relative; }
-.vehicle-del { position: absolute; top: 10px; right: 10px; margin: 0; }
+/* Vehicles: the whole card is a link, so the actions (download, delete) are not inside it. They sit on a second "card" that lies BEHIND the first one and looks out
+   under it like a card in a hand (.vc-foot): as wide as the first, its background IS the colour of the contour (--line: the outline of the front card, the free part of
+   its round corners and this card are one colour, so no line shows between them), the light buttons with their words at its right. Its top lies under the front
+   card; only what the round corners of the front card leave free, and everything below it, is drawn (the mask), so nothing shines through the glass. */
+.vehicle-wrap { position: relative; display: flex; flex-direction: column; }
+.vehicle-wrap > .vehicle-card.card { z-index: 1; }
+.vehicle-wrap:has(> .vc-foot) > .vehicle-card.card { border-color: var(--line); }  /* the outline of the front card is ONE colour all round: a see-through outline looked brighter where the card behind lies under it (the round corners) */
+.vc-foot {
+  --vc-m: radial-gradient(circle at 100% 0, transparent calc(var(--r-l) - 1px), var(--black) calc(var(--r-l) - .5px)) 0 0 / var(--r-l) var(--r-l) no-repeat,
+          radial-gradient(circle at 0 0, transparent calc(var(--r-l) - 1px), var(--black) calc(var(--r-l) - .5px)) 100% 0 / var(--r-l) var(--r-l) no-repeat,
+          linear-gradient(var(--black), var(--black)) 0 var(--r-l) / 100% calc(100% - var(--r-l)) no-repeat;
+  position: relative; z-index: 0; display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 8px; margin: calc(-1 * var(--r-l)) 0 0; padding: calc(var(--r-l) + 10px) 12px 10px;
+  background: var(--line); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-l) var(--r-l);  /* ONE colour: the outline of the front card, what its round corners leave free and this card */
+  -webkit-mask: var(--vc-m); mask: var(--vc-m);
+}
+.vc-foot form { margin: 0; }
+.vc-foot .ghost-btn.small { width: auto; flex: 0 0 auto; }
+/* Restore a car: no window, one light button over the whole width (the arrow of an upload); the form opens in a card below it. */
+.vrestore { margin-top: var(--sp-win); }
+.vrestore > summary { list-style: none; width: 100%; }
+.vrestore > summary::-webkit-details-marker { display: none; }
+.vrestore[open] > summary { margin-bottom: var(--sp-win); }
+/* the line under a page title where no car belongs to the page: one short sentence, one line */
+.ph-s.ph-about { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plain li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
 /* confirmation dialog */
@@ -361,7 +382,7 @@ dialog.cdlg { width: min(440px, calc(100% - 28px)); }
 /* A grid that spaces its cards by a gap spaces them ITSELF: a card in it has no margin of its own. In the flow of a page the margin of a card merges with the one above it;
    in a grid it comes ON TOP of the gap (an empty state under a tab bar was 28 px away instead of 16, one under a panel 34 instead of 20). */
 :is(.cards, .rec-grid, .za-grid, .tire-wrap, .pk-grid) > .card { margin: 0; }
-.vehicle-wrap > .vehicle-card.card { margin: 0; height: 100%; }
+.vehicle-wrap > .vehicle-card.card { margin: 0; flex: 1 1 auto; }
 .vehicle-card .vc-img { display: block; width: 100%; height: 150px; margin: 0 0 12px; border-radius: var(--r-s); object-fit: cover; }
 .vehicle-card .vc-img.default { object-fit: contain; padding: 4px 18px 0; filter: drop-shadow(0 10px 10px rgba(0,0,0,.45)); }
 .vehicle-card h2 { margin: 0 0 4px; }
@@ -1168,8 +1189,6 @@ body.page-editing .hero-pic { outline: 2px dashed rgba(var(--accent-rgb), .5); o
 #navset .pickgrid { max-width: 100%; }
 
 /* the round delete button of a vehicle card: solid danger red with a white bin - clearly visible on every design */
-.vehicle-wrap .vehicle-del button.round-del { width: 38px; height: 38px; color: var(--on-dark); background: var(--overdue); border: 1px solid var(--overdue); box-shadow: 0 4px 14px rgba(var(--overdue-rgb), .45); }
-.vehicle-wrap .vehicle-del button.round-del:hover { background: rgba(var(--overdue-rgb), .82); border-color: var(--overdue); }
 .token-line { grid-column: 1 / -1; word-break: break-all; }
 .curl-box { white-space: pre-wrap; word-break: break-all; font-size: 12px; }
 
@@ -1371,8 +1390,6 @@ input[type=date], input[type=time] { height: 48px; }
   .stn-p b { font-size: 20px; }
 }
 .seg-tabs a.off { opacity: .5; pointer-events: none; }
-.vehicle-save { position: absolute; top: 10px; right: 56px; width: 38px; height: 38px; color: var(--bg); background: var(--ok); border: 1px solid var(--ok); box-shadow: 0 4px 14px rgba(var(--ok-rgb), .45); }
-.vehicle-save:hover { background: rgba(var(--ok-rgb), .82); }
 .vb-choice { display: grid; gap: 6px; margin-top: 12px; }
 .vb-choice .hint { margin: 0 0 10px; }
 .pkg-form { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); margin: 0; }
@@ -2462,7 +2479,7 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-addview li:last-child { padding-bottom: 0; }
 .pl-addview b { font-size: 15px; overflow-wrap: break-word; min-width: 0; }
 .pl-addview span { color: var(--muted); font-size: 14px; white-space: nowrap; }
-.pl-addview li.none { color: var(--dim); font-size: 14px; }
+.pl-addview li.empty-state { margin-inline: 0; }  /* (nothing chosen yet: the empty card line stands where the rows would, not bled out to the edge) */
 .pl-remview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
 .pl-track { list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: 8px; overflow-x: auto; position: relative; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }  /* the stops share the whole width; when it is too narrow for them the row scrolls (plan.js brings the next stop into view) */
 .pl-tile { position: relative; margin: 0; padding: 0; min-width: 0; display: flex; flex: 1 0 136px; scroll-snap-align: start; }

@@ -12,7 +12,7 @@
 <p class="hint">{{ icon('info', 14) }} {{ _('int.intro', car=v.name) }}</p>
 {% include "_nav_editor.html" %}
 {% if items %}<section class="mgroup-wrap"><div class="mg-head"><h2>{{ _('int.installed') }}</h2></div>
-<div class="pk-grid one">{% with rows=items, empty=_('int.none') %}{% include "_addon_cards.html" %}{% endwith %}</div></section>{% endif %}
+<div class="pk-grid one">{% with rows=items, empty=_('int.none'), empty_icon='puzzle' %}{% include "_addon_cards.html" %}{% endwith %}</div></section>{% endif %}
 {% elif itab == 'add' %}
 {% with kind='integration' %}{% include "_available_card.html" %}{% endwith %}
 {% else %}

@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, page_head, steps, step_nav with context %}
 {% block content %}
 {{ steps(5) }}
-{{ page_head('shield', _('setup.title'), help='first-start') }}
+{{ page_head('shield', _('setup.title'), help='first-start', about=_('ph.setup_access')) }}
 <p class="hint">{{ icon('info', 14) }} {{ _('setup.intro') }}</p>{# the introduction of the page: the page turns the hint under the header into the info tile (notices.js) #}
 <form method="post" action="{{ base }}/setup/access" class="setup-form">
   <input type="hidden" name="next" value="{{ next }}">

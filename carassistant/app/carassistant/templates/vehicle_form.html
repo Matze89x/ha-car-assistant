@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, steps, form_bar, step_nav, switch_row, help_link, sub_h with context %}
+{% from "_macros.html" import icon, page_head, steps, form_bar, step_nav, switch_row, help_link, sub_h, restore_vehicle with context %}
 {% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/vform_energy.js?v={{ asset_v }}" defer></script>{% if google_help %}<script src="{{ base }}/static/lookup.js?v={{ asset_v }}" defer></script>{% endif %}{% if reg_scan_on and vehicle %}<script src="{{ base }}/static/registration.js?v={{ asset_v }}" defer></script>{% endif %}{% if odo_scan_on and not vehicle %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% macro fgroup(ic, chip, title, hint='', open=False, key='') %}
@@ -10,7 +10,7 @@
 {% endmacro %}
 {% if setup_flow %}{{ steps(3) }}{% endif %}
 {# the Scan and the Save of the pass: round icons on a phone, with their word on a tablet and the web (docs/design.md, "Page header actions") #}
-{% call page_head('edit' if vehicle else 'plus', _('vd.title') if vehicle else _('vehicle.add'), help='vehicle-data') %}{% if reg_scan_on and vehicle %}<button type="button" class="button labelled" data-open="regdlg" aria-haspopup="dialog" title="{{ _('reg.title') }}" aria-label="{{ _('reg.title') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('reg.open') }}</span></button>{% endif %}{% if vehicle %}<button class="button primary labelled" form="vform" title="{{ _('btn.save') }}" aria-label="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>{% endif %}{% endcall %}
+{% call page_head('edit' if vehicle else 'plus', _('vd.title') if vehicle else _('vehicle.add'), help='vehicle-data', about=_('ph.vehicle_new')) %}{% if reg_scan_on and vehicle %}<button type="button" class="button labelled" data-open="regdlg" aria-haspopup="dialog" title="{{ _('reg.title') }}" aria-label="{{ _('reg.title') }}">{{ icon('camera', 18) }}<span class="lbl">{{ _('reg.open') }}</span></button>{% endif %}{% if vehicle %}<button class="button primary labelled" form="vform" title="{{ _('btn.save') }}" aria-label="{{ _('btn.save') }}">{{ icon('check', 18) }}<span class="lbl">{{ _('btn.save') }}</span></button>{% endif %}{% endcall %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 {% if energy_open %}<p class="flash warn">{{ _('energy.open_notice') }}</p>{% endif %}
 {% set editing = vehicle is not none %}
@@ -47,15 +47,7 @@
   </div>
 </section>
 {% endif %}
-<details class="card add-card" id="vrestore">
-  <summary><span class="add-ic">{{ icon('download', 18) }}</span><span>{{ _('vb.restore') }}</span></summary>
-  <p class="hint">{{ icon('info', 14) }} {{ _('vb.restore_hint') }}</p>
-  <form method="post" enctype="multipart/form-data" action="{{ base }}/vehicles/restore" class="grid">
-    <label class="wide">{{ _('vb.file') }}<input type="file" name="backup" accept=".zip,application/zip" required></label>
-    <label class="wide">{{ _('vb.passphrase_open') }}<input type="password" name="passphrase" autocomplete="off"></label>
-    <div class="wide">{{ form_bar(label=_('vb.restore_btn')) }}</div>
-  </form>
-</details>
+{{ restore_vehicle(base) }}
 {% endif %}
 
 

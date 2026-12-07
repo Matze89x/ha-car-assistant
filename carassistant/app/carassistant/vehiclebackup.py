@@ -83,6 +83,7 @@ SETTINGS = (
 SETTINGS_SKIPPED = {
     "sim.token": "the token of the demo player: made again when it is switched on",
     "mqtt.notice": "what was last announced to Home Assistant: made again",
+    "setup.new": "the time a car was made by the form while it is still in its first step (two hours, gone when it passes): a restored car has passed it",
 }
 
 # Every table of the database is named in exactly one of these places (a test checks it, so a new table cannot be forgotten):

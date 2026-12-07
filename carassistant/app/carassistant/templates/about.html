@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, page_head, sub_h with context %}
 {% block scripts %}<script src="{{ base }}/static/egg.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block content %}
-{{ page_head('info', _('about.title')) }}
+{{ page_head('info', _('about.title'), about=_('ph.about')) }}
 <div class="about-wrap"><div class="about-page">
 <div class="ab-col">
 

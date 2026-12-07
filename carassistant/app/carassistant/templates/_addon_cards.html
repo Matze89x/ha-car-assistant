@@ -88,5 +88,5 @@
 </dialog>
 {% endif %}
 {% else %}
-<section class="card"><p class="hint">{{ icon('info', 14) }} {{ empty }}</p></section>
+<div class="card empty-state">{{ icon(empty_icon|default('plug'), 36) }}<p>{{ empty }}</p></div>
 {% endfor %}

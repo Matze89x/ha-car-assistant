@@ -68,10 +68,9 @@ def test_the_main_button_of_every_guide_step_sits_bottom_right_and_nothing_runs_
         assert not slips, (page, lang, width, slips)  # the design rules of every page
         got = json.loads(b.run(MEASURE))
         assert got["overflow"] <= 1, (page, "reaches out of the screen by", got["overflow"], "px")
-        if (
-            page == "/setup/functions"
-        ):  # the three extras (Home Assistant, Coding, the additive) at the very bottom: two side by side from a tablet on, one under the other on a phone
-            assert len(got["extras"]) == 3, got["extras"]
+        if page == "/setup/functions" or page.endswith("/setup"):
+            # the extras of the official source (at least Home Assistant, Coding, the additive) at the very bottom: two side by side from a tablet on, one under the other on a phone
+            assert len(got["extras"]) >= 3, got["extras"]
             (left_a, top_a), (left_b, top_b) = got["extras"][:2]
             assert (abs(top_a - top_b) <= 1 and left_b > left_a) == (width >= 640), (width, got["extras"])
         for bar in got["bars"]:
@@ -96,6 +95,12 @@ def test_the_main_button_of_every_guide_step_sits_bottom_right_and_nothing_runs_
         post(base, "/vehicles", name="Guide Car", fuel_type="petrol", fuel2_type="")  # the first car, as the page of the first car sends it
         for page in AFTER_THE_CAR:
             measure(b, base, page)
+        post(
+            base, "/vehicles", name="Second Car", fuel_type="petrol", fuel2_type=""
+        )  # a further car goes through the same step (no Back, no Skip)
+        measure(b, base, "/v/second-car/setup")
+        bar = json.loads(b.run(MEASURE))["bars"][0]
+        assert bar["back"] and abs(bar["left"]) <= 1.5, "the step of a further car has its Cancel flush left (next to the way on)"
     assert len(set(seen)) >= 4, (
         seen
     )  # (the access step may lead on to the next one when somebody can sign in already: enough other steps are measured)

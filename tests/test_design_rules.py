@@ -621,8 +621,11 @@ NOTHING_YET = (
     "manual.no_hits", "manual.no_text", "push.no_devices", "notify.no_cars", "ifc.none", "log.problems_empty", "dbg.empty", "dbg.traffic_empty",
     "dbg.signals_empty", "addon.no_settings", "cal.no_appt", "fuel.empty", "sec.empty", "src.empty", "about.none", "about.none_car",
     "account.passkeys_none", "account.passcode_none", "media.none", "media.none_photo", "report.no_costs", "report.no_list", "plan.no_history",
-    "files.empty", "user.blocked_none", "lm.none", "lm.quiet", "map.off", "plan.off",
+    "files.empty", "user.blocked_none", "lm.none", "lm.quiet", "map.off", "plan.off", "plan.additives_none", "updwin.none", "updwin.nothing",
+    "setup.extras_none", "inv.no_kinds",
 )  # fmt: skip
+# the lists of what a car has (plugins, integrations): the sentence is handed to the one card macro, which draws it on the empty card
+NOTHING_YET_BY_MACRO = ("plug.none", "int.none")
 
 
 def test_a_nothing_here_sentence_stands_on_the_empty_card_with_its_symbol():
@@ -635,10 +638,40 @@ def test_a_nothing_here_sentence_stands_on_the_empty_card_with_its_symbol():
         for p, at in places:
             before = texts[p][max(0, at - 220) : at]
             assert "empty-state" in before, f"{p.name}: {key} stands on the empty card (class empty-state)"
+    cards = texts[TEMPLATES / "_addon_cards.html"]
+    assert re.search(
+        r'<div class="card empty-state">\{\{ icon\(empty_icon\|default\(\'plug\'\), 36\) \}\}<p>\{\{ empty \}\}</p></div>', cards
+    ), "_addon_cards.html: the sentence it is handed (empty) stands on the empty card"
+    for key in NOTHING_YET_BY_MACRO:
+        assert any(f"empty=_('{key}')" in t for t in texts.values()), (
+            f"{key}: no page hands it to the card list any more - take it out of the list"
+        )
     for p, t in texts.items():
         for m in re.finditer(r'class="[^"]*\bempty-state\b[^"]*"[^>]*>', t):
             after = t[m.end() : m.end() + 240]
             assert "icon(" in after or "es-car" in m.group(0), f"{p.name}: the empty card carries its symbol in front of the sentence"
+
+
+def test_the_main_action_of_a_page_header_stands_last():
+    """The colour of the design (the accent: the one ``.primary`` button) always stands at the END of a row of actions - the Documents had *Upload files*
+    in front of *New folder* once (owner, 2026-12-07: "rot immer am Schluss")."""
+    found = 0
+    for path in sorted(TEMPLATES.rglob("*.html")):
+        for block in re.finditer(
+            r"\{%-?\s*call\s+page_head\((.*?)\)\s*-?%\}(.*?)\{%-?\s*endcall\s*-?%\}", path.read_text(encoding="utf-8"), flags=re.S
+        ):
+            acts = []
+            for m in re.finditer(r"<(a|button|label)\b([^>]*)>", block.group(2)):
+                if "help-btn" in m.group(2) or "rec-back" in m.group(2):
+                    continue
+                cls = re.search(r'class="([^"]*)"', m.group(2))
+                acts.append("primary" in (cls.group(1).split() if cls else []))
+            if True in acts:
+                found += 1
+                assert all(acts[acts.index(True) :]), (
+                    f"{path.name}: the main action of the header is the last one (no light button after it): {acts}"
+                )
+    assert found >= 10, "the scan found the headers with a main action"
 
 
 def test_every_header_action_but_the_help_says_its_word_and_its_name():

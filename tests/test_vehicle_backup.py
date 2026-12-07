@@ -234,7 +234,7 @@ def test_start_list_is_a_plain_choice_and_manage_lives_under_vehicles(client):
     car = _car(client)
     _car2 = client.post("/vehicles", data={"fuel2_type": "", "name": "Second Car", "fuel_type": "petrol"})
     plain = client.get("/").text  # two cars: the list to choose from
-    assert "Second Car" in plain and "/vehicles/new" not in plain and "/vehicles/restore" not in plain and "round-del" not in plain
+    assert "Second Car" in plain and "/vehicles/new" not in plain and "/vehicles/restore" not in plain and "vc-foot" not in plain
     assert f"/v/{car['slug']}/backup.zip" not in plain
     manage = client.get("/vehicles").text  # Weiteres -> Vehicles: everything
     assert "/vehicles/new" in manage and "/vehicles/restore" in manage and f"/v/{car['slug']}/backup.zip" in manage

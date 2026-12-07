@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import time
 
 from fastapi import Request
 from fastapi.responses import RedirectResponse
@@ -32,7 +33,7 @@ from . import (
     units,
 )
 from .connectors_web import _may_manage
-from .web import app, form_dict, go, render, vehicle_or_404
+from .web import app, form_dict, go, remove_vehicle, render, vehicle_or_404
 
 # tint of the icon chip per entry
 CHIP = {
@@ -351,22 +352,107 @@ def _guide_modules() -> list:
     return modules.ordered([m for m in modules.MODULES if m.scope == "vehicle" and not m.core and m.key not in ("counters", "stations")])
 
 
+def _function_rows(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
+    """The rows of the page *What do you want to use?* with their switches as the car has them (everything is on until somebody switches it off)."""
+    off = modules.vehicle_off(conn, vehicle_id)
+    rows = []
+    for entry in modules.chooser(_guide_modules()):  # the Workshop is ONE row with ONE switch (all or nothing)
+        on = entry["m"].key not in off if entry["group"] is None else modules.group_is_on(off, entry["group"])
+        rows.append({**entry, "on": on})
+    return rows
+
+
+def _apply_functions(conn: sqlite3.Connection, vehicle_id: int, keep: set[str], groups: set[str]) -> None:
+    """What the page turned on or off (only what it showed: the km counters follow the Trips, the station search stays as it is)."""
+    for m in _guide_modules():
+        if m.key not in modules.GROUP_OF:
+            modules.set_vehicle_enabled(conn, vehicle_id, m.key, m.key in keep)
+    for name in modules.GROUP_SWITCH:  # a group is on or off as a whole
+        modules.set_group_vehicle_enabled(conn, vehicle_id, name, name in groups)
+
+
 @app.get("/setup/functions")
 def setup_functions_page(request: Request):
     """Step 4 of the first-start guide: which functions does the first car need? Everything is on; switch off what is not needed. At the very bottom the
-    two extras - Home Assistant and Coding - both off until you want them (nothing is read from the internet)."""
+    extras: everything the sources offer (read when the step opens), all off until you want them."""
+    pending = False
     with db.tx() as conn:
         vehicle = _first_vehicle(conn)
         if vehicle is None:
             return RedirectResponse(f"{request.state.base}/vehicles/new", status_code=303)
-        off = modules.vehicle_off(conn, vehicle["id"])
-        listed = _guide_modules()
-        rows = []
-        for entry in modules.chooser(listed):  # the Workshop is ONE row with ONE switch (all or nothing)
-            on = entry["m"].key not in off if entry["group"] is None else modules.group_is_on(off, entry["group"])
-            rows.append({**entry, "on": on})
-        extras = _guide_extras(conn, vehicle["id"]) if _guide_pending(conn) else []
-    return render(request, "setup_functions.html", rows=rows, extras=extras, chips=CHIP, vehicle=vehicle, tab=None, v=None)
+        pending = _guide_pending(conn)
+    return _functions_page(request, vehicle, per_car=False, extras_on=pending)
+
+
+@app.get("/v/{vid}/setup")
+def car_setup_page(request: Request, vid: int):
+    """The same step for every further car, right after it was created (what the guide asks for the first one): which functions does it need and which
+    extras. There is no way round it - it ends with *Continue*; every choice can be made again under More -> Integrations."""
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        fresh = _fresh_car(conn, vehicle["id"])
+    return _functions_page(request, vehicle, per_car=True, extras_on=True, can_cancel=fresh)
+
+
+def _functions_page(request: Request, vehicle: sqlite3.Row, per_car: bool, extras_on: bool, can_cancel: bool = False):
+    """The page *What do you want to use?* (the first car in the guide, every further car after it was created). Its extras are what the sources
+    offer THIS moment: they are asked when the page opens; offline, the list that was known before stays and a notice says so."""
+    note = _read_sources() if extras_on else None
+    with db.tx() as conn:
+        rows = _function_rows(conn, vehicle["id"])
+        extras = _guide_extras(conn, vehicle["id"]) if extras_on else []
+    return render(
+        request,
+        "setup_functions.html",
+        rows=rows,
+        extras=extras,
+        extras_on=extras_on,
+        extras_note=note,
+        chips=CHIP,
+        vehicle=vehicle,
+        per_car=per_car,
+        can_cancel=can_cancel,
+        tab=None,
+        v=None,
+    )
+
+
+FRESH_SECONDS = 2 * 3600  # a car that was made a moment ago is still "in its first step": only then its Cancel takes it away again
+
+
+def _fresh_car(conn: sqlite3.Connection, vehicle_id: int) -> bool:
+    """Was this car made by the form a moment ago and has it not been through its step yet? (``setup.new.<id>`` holds the time it was made.)"""
+    raw = db.get_setting(conn, f"setup.new.{vehicle_id}", "") or ""
+    return raw.isdigit() and 0 <= time.time() - int(raw) <= FRESH_SECONDS
+
+
+@app.post("/v/{vid}/setup/cancel")
+async def car_setup_cancel(request: Request, vid: int):
+    """*Cancel* of the step: the car that was just made is taken away again, with everything of it - as if it had never been made. A car that is not
+    in its first step (an older one, or one that went through the step) is never touched: the answer is just its own page."""
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        fresh = _fresh_car(conn, vehicle["id"])
+    if not fresh:
+        return go(request, f"/v/{vid}")
+    remove_vehicle(vid)
+    events.changed()
+    return go(request, "/vehicles")
+
+
+@app.post("/v/{vid}/setup")
+async def car_setup_submit(request: Request, vid: int):
+    form = await request.form()
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        _apply_functions(conn, vehicle["id"], set(form.getlist("on")), set(form.getlist("group")))
+        conn.execute("DELETE FROM settings WHERE key = ?", (f"setup.new.{vehicle['id']}",))  # the step is passed: the car stays
+    events.changed()
+    failed = await run_in_threadpool(
+        _install_guide_extras, vehicle["id"], [str(v) for v in form.getlist("pkg")]
+    )  # (it may ask the internet)
+    events.changed()
+    return go(request, f"/v/{vid}", failed or "saved")
 
 
 @app.post("/setup/functions")
@@ -379,11 +465,7 @@ async def setup_functions_submit(request: Request):
         vehicle = _first_vehicle(conn)
         if vehicle is None:
             return go(request, "/vehicles/new")
-        for m in _guide_modules():  # (only what the page showed: the km counters follow the Trips, the station search stays as it is)
-            if m.key not in modules.GROUP_OF:
-                modules.set_vehicle_enabled(conn, vehicle["id"], m.key, m.key in keep)
-        for name in modules.GROUP_SWITCH:  # a group is on or off as a whole
-            modules.set_group_vehicle_enabled(conn, vehicle["id"], name, name in groups)
+        _apply_functions(conn, vehicle["id"], keep, groups)
         pending = _guide_pending(conn)
     events.changed()
     if not pending:
@@ -397,10 +479,11 @@ async def setup_functions_submit(request: Request):
 
 # The extras the guide offers at the bottom of the functions: id -> (kind, what it is, for whom, the tint of its symbol, the name in the language of the page - or
 # "" for the name the package gives). All of them stay OFF until the person turns them on. Any other package of a source is found under More -> Plugins / Integrations.
-GUIDE_EXTRAS = {
+GUIDE_EXTRAS = {  # what the guide knows to say about a package of the official source (its own words, who it is for); any other package is shown with what its list says
     "home-assistant": ("plugin", "conn.ha_t", "conn.ha_for", "c2", ""),
     "coding": ("integration", "conn.cod_t", "conn.cod_for", "c3", ""),
     "additive": ("integration", "conn.add_t", "conn.add_for", "c6", "conn.add_n"),
+    "emergency": ("integration", "conn.em_t", "conn.em_for", "c1", "conn.em_n"),
 }
 FUEL_ONLY = frozenset({"additive"})  # an electric car has no tank: the guide does not offer these to it
 
@@ -409,66 +492,95 @@ def _guide_pending(conn: sqlite3.Connection) -> bool:
     return auth_web.setup_pending(conn) and not accounts.has_users(conn)
 
 
+def _read_sources() -> str | None:
+    """The moment the step opens: every source of the app (the official one and the ones somebody added - sources are for ALL cars) is asked on the internet,
+    so the list shows what is offered NOW (a new package, a new version, one for a newer Car Assistant). Without a connection the list that was known before
+    stays; the answer is the key of a notice (the first problem), or None."""
+    note = None
+    with db.tx() as conn:
+        for row in conn.execute(
+            "SELECT id FROM sources WHERE for_integration = 1 OR for_plugin = 1 ORDER BY is_default DESC, id"
+        ).fetchall():
+            note = note or sources.refresh(conn, row["id"])
+    return note
+
+
 def _guide_candidates(conn: sqlite3.Connection, vehicle_id: int) -> list:
-    """The packages the guide offers the first car: those of GUIDE_EXTRAS that its source lists and the car does not have yet (and that suit it: no additive for an
-    electric car)."""
+    """What the sources offer a car: every plugin and integration they list that the car does not have yet, that suits it (no additive for an electric car)
+    and that this Car Assistant can run (``min_app``). The same package in two sources is offered once - from the official one when it is there."""
     car = conn.execute("SELECT fuel_type, energy_mode FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
     electric = car is not None and energy.mode(car) == "charge"
-    out = []
+    order = {row["id"]: n for n, row in enumerate(conn.execute("SELECT id FROM sources ORDER BY is_default DESC, name COLLATE NOCASE, id"))}
+    out, taken = [], set()
     for kind in ("plugin", "integration"):
-        for p in sources.available(conn, kind, vehicle_id):
-            if GUIDE_EXTRAS.get(p["pkg_id"], ("",))[0] == kind and not p["installed"] and not (electric and p["pkg_id"] in FUEL_ONLY):
-                out.append(p)
-    return out
+        for p in sorted(sources.available(conn, kind, vehicle_id), key=lambda r: order.get(r["source_id"], 99)):
+            key = (kind, p["pkg_id"])
+            if key in taken or p["installed"] or (electric and p["pkg_id"] in FUEL_ONLY) or not sources.app_ok(p["min_app"]):
+                continue
+            taken.add(key)
+            out.append(p)
+    return sorted(out, key=lambda r: (r["name"] or "").casefold())
 
 
 def _guide_extras(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
-    return [
-        {
-            "kind": p["kind"],
-            "id": p["pkg_id"],
-            "name": p["name"],
-            "name_key": GUIDE_EXTRAS[p["pkg_id"]][4],
-            "description": p["description"],
-            "icon": p["icon"] or "puzzle",
-            "text": GUIDE_EXTRAS[p["pkg_id"]][1],
-            "who": GUIDE_EXTRAS[p["pkg_id"]][2],
-            "chip": GUIDE_EXTRAS[p["pkg_id"]][3],
-        }
-        for p in _guide_candidates(conn, vehicle_id)
-    ]
+    official = sources.official(conn)
+    official_id = official["id"] if official is not None else None
+    out = []
+    for p in _guide_candidates(conn, vehicle_id):
+        known = (
+            GUIDE_EXTRAS.get(p["pkg_id"]) if p["source_id"] == official_id else None
+        )  # (the guide's own words only for the official source's package)
+        known = known if known and known[0] == p["kind"] else None
+        out.append(
+            {
+                "kind": p["kind"],
+                "id": p["pkg_id"],
+                "name": p["name"],
+                "name_key": known[4] if known else "",
+                "description": p["description"],
+                "icon": p["icon"] or "puzzle",
+                "text": known[1] if known else "",
+                "who": known[2] if known else "",
+                "chip": known[3] if known else f"c{1 + sum(map(ord, p['pkg_id'])) % 6}",
+                "source": ""
+                if p["source_id"] == official_id
+                else p["source_name"],  # (a package of a source somebody added says where it comes from)
+            }
+        )
+    return out
 
 
 def _install_guide_extras(vehicle_id: int, chosen: list[str]) -> str:
-    """Install what was turned on for the first car (a plain description of a package: nothing runs). The step says what is switched on is fetched FRESH from the
-    source on the internet, so the source is asked first - the list the person chose from came with the app. Without a connection (or at the limit of the source)
-    the copy that came with the app answers, so the guide never stops for want of one. Returns the key of an error text, or an empty string."""
+    """Install what was turned on for a car (a plain description of a package: nothing runs). The step says what is switched on is fetched FRESH from the
+    source on the internet, so the source is asked first. Without a connection (or at the limit of the source) the list that was known answers, so the
+    guide never stops for want of one. Returns the key of a notice (an error, or the hint that packages with their own code wait for an approval), or an empty string."""
     failed = ""
+    review = False
+    if not chosen:
+        return ""
+    _read_sources()  # the person switched something on: this is the moment the source is asked again (what the page listed may have changed since)
     with db.tx() as conn:
-        wanted = {p["pkg_id"]: p for p in _guide_candidates(conn, vehicle_id)}
-    picks = []
-    for token in chosen:
-        kind, _, pkg_id = token.partition(":")
-        pick = wanted.get(pkg_id)
-        if pick is not None and GUIDE_EXTRAS[pkg_id][0] == kind:  # only what the guide offered
-            picks.append((kind, pkg_id, pick))
-    for source_id in dict.fromkeys(pick["source_id"] for _kind, _id, pick in picks):
-        with db.tx() as conn:
-            sources.refresh(conn, source_id)  # the person switched something on: this is the moment the source is asked
-    for kind, pkg_id, pick in picks:
+        wanted = {(p["kind"], p["pkg_id"]): p for p in _guide_candidates(conn, vehicle_id)}
+    picks = [
+        pick for token in chosen if (pick := wanted.get(tuple(token.partition(":")[::2]))) is not None
+    ]  # only what the source offers a car like this
+    if not picks:
+        return "addon.err_id"
+    for pick in picks:
         try:
             with db.tx() as conn:
-                manifest = sources.fetch_manifest(conn, pick["source_id"], kind, pkg_id)
+                manifest = sources.fetch_manifest(conn, pick["source_id"], pick["kind"], pick["pkg_id"])
             if addons.needs_package(
                 manifest
             ):  # a package with a service waits for its approval on its own page - never installed from here
+                review = True
                 continue
-            sha = pkginstall.fetch_files(manifest, pick["source_id"], kind, pkg_id)
+            sha = pkginstall.fetch_files(manifest, pick["source_id"], pick["kind"], pick["pkg_id"])
             with db.tx() as conn:
                 addons.add(conn, vehicle_id, manifest, pick["source_id"], sha)
         except (sources.SourceError, addons.AddonError):
             failed = "addon.err_id"
-    return failed
+    return failed or ("setup.extras_review" if review else "")
 
 
 @app.get("/setup/language")

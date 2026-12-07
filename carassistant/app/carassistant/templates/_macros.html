@@ -206,6 +206,20 @@
 {% macro form_bar(del_id=none, label=none, form_id=none, open_key=none) -%}
 <div class="form-bar"><button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}{% if open_key %} name="open" value="{{ open_key }}"{% endif %}>{{ icon('check', 18) }}<span>{{ label or _('btn.save') }}</span></button>{% if del_id %}<button type="submit" form="{{ del_id }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>{% endif %}</div>
 {%- endmacro %}
+{# Restore a car from a backup file: NOT a card but one light button, centred under the cars, with the arrow of an upload (the cars carry the arrow of a download); it opens the form (file, passphrase) in a card below it. #}
+{% macro restore_vehicle(base) -%}
+<details class="vrestore" id="vrestore">
+  <summary class="ghost-btn">{{ icon('upload', 18) }}<span>{{ _('vb.restore') }}</span></summary>
+  <div class="card vr-form">
+    <p class="hint">{{ icon('info', 14) }} {{ _('vb.restore_hint') }}</p>
+    <form method="post" enctype="multipart/form-data" action="{{ base }}/vehicles/restore" class="grid">
+      <label class="wide">{{ _('vb.file') }}<input type="file" name="backup" accept=".zip,application/zip" required></label>
+      <label class="wide">{{ _('vb.passphrase_open') }}<input type="password" name="passphrase" autocomplete="off"></label>
+      <div class="wide">{{ form_bar(label=_('vb.restore_btn')) }}</div>
+    </form>
+  </div>
+</details>
+{%- endmacro %}
 {# A hidden form that asks before it deletes. ``message`` / ``title`` / ``ok``: what the question says, its heading and the red button (else the plain one). #}
 {% macro del_form(id, action, confirm_key='confirm.delete', message='', title='', ok='') -%}
 <form method="post" action="{{ action }}" id="{{ id }}" data-confirm="{{ message or _(confirm_key) }}"{% if title %} data-confirm-title="{{ title }}"{% endif %}{% if ok %} data-confirm-ok="{{ ok }}"{% endif %} hidden></form>
@@ -259,8 +273,9 @@
 {%- endmacro %}
 
 {# ``rec_back``: the page has record cards that open in place (a tap on a card turns it into its form): while one is open the header shows a Back arrow that closes it (static/app.js, "record cards"). #}
-{% macro page_head(ic, title, sub=none, tabs=true, tag='h1', help=none, rec_back=false) -%}
-<div class="page-head">{% if rec_back %}<button type="button" class="rec-back back-btn" data-rec-back aria-label="{{ _('btn.back') }}" title="{{ _('btn.back') }}">{{ icon('chevron-left', 22) }}</button>{% endif %}{% if back_href %}<a class="back-btn{{ ' deep' if back_deep }}" href="{{ base }}{{ back_href }}" aria-label="{{ _('btn.back') if back_deep else _('nav.more') }}" title="{{ _('btn.back') if back_deep else _('nav.more') }}">{{ icon('chevron-left', 22) }}</a>{% endif %}<div class="ph-t">{% set hd = bundle_head if (tabs and section_tabs and bundle_head) else none %}<{{ tag }}>{{ icon(hd.icon if hd else ic, 26) }}<span>{{ hd.title if hd else title }}</span></{{ tag }}>{% set subline = (v.name if v else none) if sub is none else sub %}{% if subline %}<div class="ph-s"{{ ' data-car' if sub is none }}>{{ subline }}{% if sub is none and switch_vehicles %}<button type="button" class="cur-switch" data-open="vsw" aria-label="{{ _('nav.change') }}" title="{{ _('nav.change') }}">{{ icon('swap', 15) }}</button>{% endif %}</div>{% endif %}</div>{% if caller or help %}<div class="actions">{% if help %}{{ help_btn(help) }}{% endif %}{% if caller %}{{ caller() }}{% endif %}</div>{% endif %}</div>
+{# The line under the title: the name of the car; where no car belongs to the page (the cars themselves, About, the account ...) ``about`` = ONE short sentence says what the page is for. #}
+{% macro page_head(ic, title, sub=none, tabs=true, tag='h1', help=none, rec_back=false, about=none) -%}
+<div class="page-head">{% if rec_back %}<button type="button" class="rec-back back-btn" data-rec-back aria-label="{{ _('btn.back') }}" title="{{ _('btn.back') }}">{{ icon('chevron-left', 22) }}</button>{% endif %}{% if back_href %}<a class="back-btn{{ ' deep' if back_deep }}" href="{{ base }}{{ back_href }}" aria-label="{{ _('btn.back') if back_deep else _('nav.more') }}" title="{{ _('btn.back') if back_deep else _('nav.more') }}">{{ icon('chevron-left', 22) }}</a>{% endif %}<div class="ph-t">{% set hd = bundle_head if (tabs and section_tabs and bundle_head) else none %}<{{ tag }}>{{ icon(hd.icon if hd else ic, 26) }}<span>{{ hd.title if hd else title }}</span></{{ tag }}>{% set subline = (v.name if v else none) if sub is none else sub %}{% if subline %}<div class="ph-s"{{ ' data-car' if sub is none }}>{{ subline }}{% if sub is none and switch_vehicles %}<button type="button" class="cur-switch" data-open="vsw" aria-label="{{ _('nav.change') }}" title="{{ _('nav.change') }}">{{ icon('swap', 15) }}</button>{% endif %}</div>{% elif about %}<div class="ph-s ph-about">{{ about }}</div>{% endif %}</div>{% if caller or help %}<div class="actions">{% if help %}{{ help_btn(help) }}{% endif %}{% if caller %}{{ caller() }}{% endif %}</div>{% endif %}</div>
 {% if section_tabs and tabs %}<nav class="seg-tabs{{ ' fold' if section_tabs[0].fold and section_tabs|selectattr('icon')|list|length == section_tabs|length }}" aria-label="{{ v.name }}">{% for st in section_tabs %}<a href="{{ base }}{{ st.href }}" class="{{ 'on' if st.on }}" title="{{ st.title }}" aria-label="{{ st.title }}"{% if st.on %} aria-current="page"{% endif %}>{% if st.icon %}{{ icon(st.icon, 18) }}{% endif %}<span>{{ st.title }}</span></a>{% endfor %}</nav>{% endif %}
 {% if tabs %}<div class="notice-slot" aria-live="polite"></div>{% endif %}
 {%- endmacro %}
@@ -334,8 +349,8 @@
 
 {# Step indicator of the first-start guide: n of total #}
 {# the buttons under a step of the guide: Back on the left (if there is a step before), the one main action on the right, always ONE line #}
-{% macro step_nav(label, back=none, form_id=none, next_icon='chevron') -%}
-<div class="step-nav">{% if back %}<a class="button" href="{{ base }}{{ back }}" aria-label="{{ _('btn.back') }}">{{ icon('chevron-left', 18) }}<span>{{ _('btn.back') }}</span></a>{% endif %}<button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}><span>{{ label }}</span>{{ icon(next_icon, 18) }}</button></div>
+{% macro step_nav(label, back=none, form_id=none, next_icon='chevron', cancel=none) -%}
+<div class="step-nav">{% if cancel %}<button type="submit" class="button" formaction="{{ base }}{{ cancel }}" formnovalidate aria-label="{{ _('btn.cancel') }}">{{ icon('close', 18) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}{% if back %}<a class="button" href="{{ base }}{{ back }}" aria-label="{{ _('btn.back') }}">{{ icon('chevron-left', 18) }}<span>{{ _('btn.back') }}</span></a>{% endif %}<button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}><span>{{ label }}</span>{{ icon(next_icon, 18) }}</button></div>
 {%- endmacro %}
 
 {% macro steps(n, total=5) -%}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, form_bar, icon, no_car_state, page_head with context %}
+{% from "_macros.html" import badge, form_bar, icon, no_car_state, page_head, restore_vehicle with context %}
 {% block content %}
-{% call page_head('car', _('nav.vehicles')) %}{% if manage and (active or archived) %}<a class="button primary" href="{{ base }}/vehicles/new" title="{{ _('vehicle.add') }}" aria-label="{{ _('vehicle.add') }}">{{ icon('plus', 16) }}<span class="lbl">{{ _('vehicle.add') }}</span></a>{% endif %}{% endcall %}
+{% call page_head('car', _('nav.vehicles'), about=_('ph.vehicles')) %}{% if manage and (active or archived) %}<a class="button primary" href="{{ base }}/vehicles/new" title="{{ _('vehicle.add') }}" aria-label="{{ _('vehicle.add') }}">{{ icon('plus', 16) }}<span class="lbl">{{ _('vehicle.add') }}</span></a>{% endif %}{% endcall %}
 
 {% if not active and not archived %}
   {{ no_car_state('welcome.text', _('welcome.title')) }}
@@ -26,8 +26,10 @@
         {% if not s.tasks_overdue and not s.tasks_soon %}<span class="badge ok">{{ _('dash.all_ok') }}</span>{% endif %}</dd></div>{% endif %}
     </dl>
   </a>
-  {% if manage %}<a class="icon-btn vehicle-save" href="{{ base }}/v/{{ v.slug }}/backup.zip" title="{{ _('vb.download') }}" aria-label="{{ _('vb.download') }}">{{ icon('download', 18) }}</a>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/delete" class="vehicle-del" data-confirm="{{ _('confirm.delete_vehicle') }}" data-confirm-ok="{{ _('btn.delete') }}"><input type="hidden" name="back" value="vehicles"><button class="round-del" title="{{ _('vehicle.delete_btn') }}" aria-label="{{ _('vehicle.delete_btn') }}">{{ icon('delete', 18) }}</button></form>{% endif %}
+  {% if manage %}<div class="vc-foot">{# the two actions of a car sit on a second card behind the first one that looks out under it, as wide as the first: Download and Delete (the question comes first) #}
+    <a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/backup.zip" title="{{ _('vb.download') }}" aria-label="{{ _('vb.download') }}">{{ icon('download', 16) }}<span>{{ _('vb.download_short') }}</span></a>
+    <form method="post" action="{{ base }}/v/{{ v.slug }}/delete" data-confirm="{{ _('confirm.delete_vehicle') }}" data-confirm-ok="{{ _('btn.delete') }}"><input type="hidden" name="back" value="vehicles"><button class="ghost-btn small warn" title="{{ _('vehicle.delete_btn') }}" aria-label="{{ _('vehicle.delete_btn') }}">{{ icon('delete', 16) }}<span>{{ _('btn.delete') }}</span></button></form>
+  </div>{% endif %}
   </div>
 {% endfor %}
 </div>
@@ -49,14 +51,6 @@
 
 
 {% if manage and not setup_flow %}
-<details class="card add-card" id="vrestore">
-  <summary><span class="add-ic">{{ icon('download', 18) }}</span><span>{{ _('vb.restore') }}</span></summary>
-  <p class="hint">{{ icon('info', 14) }} {{ _('vb.restore_hint') }}</p>
-  <form method="post" enctype="multipart/form-data" action="{{ base }}/vehicles/restore" class="grid">
-    <label class="wide">{{ _('vb.file') }}<input type="file" name="backup" accept=".zip,application/zip" required></label>
-    <label class="wide">{{ _('vb.passphrase_open') }}<input type="password" name="passphrase" autocomplete="off"></label>
-    <div class="wide">{{ form_bar(label=_('vb.restore_btn')) }}</div>
-  </form>
-</details>
+{{ restore_vehicle(base) }}
 {% endif %}
 {% endblock %}

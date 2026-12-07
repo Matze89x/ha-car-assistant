@@ -70,7 +70,7 @@
       <div class="pl-plan-h"><h2>{{ icon('oil', 20) }} {{ _('plan.additives') }}</h2><button type="button" class="ghost-btn small" data-win-edit>{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
       <p class="hint">{{ icon('info', 14) }} {{ _('plan.additives_hint', max=pl.choices|length) }}</p>
       <ul class="pl-addview">
-        {% for c in pl.choices if c.defined %}<li><b>{{ c.name or _('plan.additive_n', n=c.slot) }}</b><span>{% if c.amount %}{{ c.amount_shown }} {{ c.unit }}{% endif %}</span></li>{% else %}<li class="none">{{ _('plan.additives_none') }}</li>{% endfor %}
+        {% for c in pl.choices if c.defined %}<li><b>{{ c.name or _('plan.additive_n', n=c.slot) }}</b><span>{% if c.amount %}{{ c.amount_shown }} {{ c.unit }}{% endif %}</span></li>{% else %}<li class="none empty-state es-in">{{ icon('oil', 20) }}<p>{{ _('plan.additives_none') }}</p></li>{% endfor %}
       </ul>
       <div class="pl-edit">
         <div class="pl-addrows" data-addrows>

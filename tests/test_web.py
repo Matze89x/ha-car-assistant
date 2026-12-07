@@ -497,7 +497,7 @@ def test_vehicle_can_be_deleted_from_its_edit_page_not_from_a_tiny_icon(client):
 
     vid = create_vehicle(client, "Delete Me")
     cards = client.get("/vehicles").text
-    assert f'action="/v/{slug(vid)}/delete"' in cards and 'class="round-del"' in cards  # the manage list (Weiteres -> Vehicles)
+    assert f'action="/v/{slug(vid)}/delete"' in cards and 'class="vc-foot"' in cards  # the manage list (Weiteres -> Vehicles)
     edit = client.get(f"/settings/car?car={slug(vid)}").text
     assert f'action="/v/{slug(vid)}/delete"' in edit and 'class="small danger"' in edit
     assert client.post(f"/v/{slug(vid)}/delete", follow_redirects=False).status_code == 303

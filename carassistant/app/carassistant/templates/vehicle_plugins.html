@@ -11,7 +11,7 @@
 {% if ptab == 'manage' %}
 <div class="pk-bar"><span class="hint">{{ _('plug.intro', car=v.name) }}{{ help_link('connect') }}</span>
 </div>
-<div class="pk-grid one">{% with rows=items, empty=_('plug.none') %}{% include "_addon_cards.html" %}{% endwith %}</div>
+<div class="pk-grid one">{% with rows=items, empty=_('plug.none'), empty_icon='plug' %}{% include "_addon_cards.html" %}{% endwith %}</div>
 {% elif ptab == 'links' %}
 {% include "_linkmap.html" %}
 {% elif ptab == 'add' %}

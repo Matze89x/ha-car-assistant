@@ -15,5 +15,6 @@
 {% if log.cut %}<p class="hint">{{ icon('info', 14) }} {{ _('updwin.cut') }}</p>{% endif %}
 </div>
 {% else %}
-<p class="hint upd-none" data-state="{{ state }}">{{ icon('info', 14) }} {{ _('updwin.none') if state == 'none' else (_('updwin.nothing') if state == 'nothing' else _('updwin.error')) }}</p>
+{% if state == 'error' %}<p class="hint upd-none" data-state="error">{{ icon('info', 14) }} {{ _('updwin.error') }}</p>
+{% else %}<div class="empty-state es-in upd-none" data-state="{{ state }}">{{ icon('file-document-outline', 20) }}<p>{{ _('updwin.none') if state == 'none' else _('updwin.nothing') }}</p></div>{% endif %}
 {% endif %}
