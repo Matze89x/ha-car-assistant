@@ -33,6 +33,7 @@ def main() -> None:
     try:
         with db.tx() as conn:
             sources.seed_bundled(conn)  # the standard source as it came with this version: its list needs no connection
+            sources.take_starting_point(conn)  # what the lists offer now is not news (only here: a page that is drawn never writes it)
     except Exception:
         log.exception("The packages that came with this version could not be listed")
     try:

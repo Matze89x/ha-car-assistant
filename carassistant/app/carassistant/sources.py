@@ -628,6 +628,11 @@ def available(conn: sqlite3.Connection, kind: str, vehicle_id: int) -> list[sqli
     ).fetchall()
 
 
+def official(conn: sqlite3.Connection) -> sqlite3.Row | None:
+    """The official source (the standard source of this Car Assistant), or None when somebody removed it."""
+    return conn.execute("SELECT * FROM sources WHERE url = ? AND (for_integration = 1 OR for_plugin = 1)", (DEFAULT_URL,)).fetchone()
+
+
 def package(conn: sqlite3.Connection, source_id: int, kind: str, pkg_id: str) -> sqlite3.Row | None:
     return conn.execute(
         "SELECT p.*, s.name AS source_name FROM source_packages p JOIN sources s ON s.id = p.source_id "
@@ -688,14 +693,22 @@ def _remember(conn: sqlite3.Connection, keys: set[str]) -> None:
     )  # ("-": the starting point was taken, and nothing was offered that this app can run)
 
 
+def take_starting_point(conn: sqlite3.Connection) -> None:
+    """At the start of the app, once: what the lists offer now - and this Car Assistant can run - is not news (a new installation stays calm, and an update does
+    not announce what it brings itself: the release notes do). Never while a page is drawn: that page may already hold the write lock of the database, and a
+    write of its own would wait for it - for ever (the page waited 30 seconds and then said *Internal Server Error*)."""
+    if _seen(conn) is None:
+        _remember(conn, _starting_point(conn))
+
+
 def new_offers(conn: sqlite3.Connection) -> list[dict]:
     """Packages a list offers that are NEW here: not installed on any car, not seen before and one this Car Assistant can run (``min_app``) -
-    ``[{"kind", "id", "name"}]``. The first look only takes the starting point. They are shown at the foot of the side bar until the Add tab is opened."""
+    ``[{"kind", "id", "name"}]``. They are shown at the foot of the side bar until the Add tab is opened. Only READS (every page asks): the starting point
+    is taken at the start of the app (``take_starting_point``); until then nothing is news."""
     if not _offered(conn):
         return []
     seen = _seen(conn)
     if seen is None:
-        _remember(conn, _starting_point(conn))
         return []
     out: list[dict] = []
     for r in _offered(conn):

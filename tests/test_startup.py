@@ -4,10 +4,12 @@ import os
 import re
 import shutil
 import socket
+import sqlite3
 import subprocess
 import sys
 import time
 import urllib.request
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -88,6 +90,10 @@ def test_server_really_starts_and_migrates_a_fresh_data_folder(tmp_path):
         opener = urllib.request.build_opener(urllib.request.HTTPRedirectHandler())
         with opener.open(f"http://127.0.0.1:{port}/", timeout=5) as page:
             assert page.status == 200 and re.search(r"English|Deutsch", page.read().decode())  # first start: the language question
+        with closing(sqlite3.connect(tmp_path / "carassistant.db")) as db:
+            taken = db.execute("SELECT value FROM settings WHERE key = 'sources.offers.seen'").fetchone()
+        # the start takes the starting point of the packages on offer: a page that is drawn must never do it (it may hold the write lock of the database)
+        assert taken and taken[0], "the start did not take the starting point of the packages on offer"
     finally:
         proc.terminate()
         try:
