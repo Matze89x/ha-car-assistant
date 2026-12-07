@@ -14,7 +14,7 @@ Jede Einstellung liegt auf genau einer Ebene, du weißt also immer, wo du suchen
 - **Benutzer** – du.
     - dein Login: Name, Passwort, Passcode und Passkeys ([so geht's](#anmeldung-passkeys-und-passcode))
     - deine Geräte und alle deine Benachrichtigungen (eine Liste für jedes Auto)
-    - *Persönliche Einstellungen*: das Start-Auto, das Design und der sanfte Tipp (nur mit Port), wie viele Einträge eine Liste auf einmal lädt (10, 25, 50 oder 100) und die **Navigations-App**, die der Knopf *Route starten* überall öffnet (bis du eine andere wählst: Google Maps)
+    - *Persönliche Einstellungen*: das Start-Auto, das Design und der sanfte Tipp (nur mit Port), wie viele Einträge eine Liste auf einmal lädt (10, 25, 50 oder 100), die **Navigations-App**, die der Knopf *Route starten* überall öffnet (bis du eine andere wählst: Google Maps), und ob die Seiten [gezoomt](#zoomen-auf-dem-handy) werden dürfen (aus: sie bleiben bei 100 %)
     - die Startlinks für eine [Web-App je Auto](#eine-web-app-je-auto)
 - **System** – die ganze App, für jedes Auto und jede Person ([Karte für Karte](#der-reiter-system-karte-für-karte)).
     - eine Karte **Region**: Sprache, Datum und Uhrzeit (Reihenfolge des Datums, 12 / 24 Stunden), **Zeitzone** (automatisch = die von Home Assistant; Sommer- und Winterzeit folgen), Einheiten und Währung
@@ -540,7 +540,7 @@ Außerdem:
 
 - Dieselbe Seite sucht Ladepunkte (*Ladesäulensuche*): rund ums Auto oder um dich.
 - Sie zeigt die Stecker und ihre Leistung. Du kannst nach Entfernung oder Leistung sortieren und nach *mindestens 22 / 50 / 150 kW* und nach Stecker (CCS, Typ 2, CHAdeMO, NACS) filtern. Ein Tipp öffnet die gewählte Navigation.
-- Die Quelle ist OpenStreetMap (ohne Schlüssel) oder Open Charge Map (ein eigener Schlüssel, am Zahnrad einzustellen). Ob ein Ladepunkt gerade frei ist, ist nicht bekannt. Siehe [Ladepunkt-Anbieter](charge-providers.de.md).
+- Die Suche wartet auf ihre Quelle, wie die Tankstellensuche: Bis der kostenlose Schlüssel von Open Charge Map am Zahnrad gespeichert ist (er wird dann zuerst genutzt) oder du dort OpenStreetMap wählst (ohne Schlüssel), sagt die Karte das in einem gelben Hinweis und ihre Knöpfe lassen sich nicht drücken. Ob ein Ladepunkt gerade frei ist, ist nicht bekannt. Siehe [Ladepunkt-Anbieter](charge-providers.de.md).
 - Das Zahnrad enthält auch *Strom zu Hause*: dein Preis je kWh. Damit wird langsames Laden ohne Rechnung als Schätzung gerechnet (mit ~ gekennzeichnet).
 
 **Die Wallbox-Karte.** Auf der Laden-Seite eines Elektroautos zeigt eine Karte die Ladung, wie sie gerade läuft – sobald etwas Car Assistant sagt, was eine Wallbox tut (ein Plugin oder das [Home-Assistant-Plugin](home-assistant.de.md#eine-wallbox)).
@@ -973,6 +973,13 @@ Der Name der Entität hängt vom Namen deines Autos ab (suche unter Entwicklerwe
 
 ## Eine Web-App je Auto
 *Einstellungen → Benutzer → Web-App für ein Auto* listet je Auto einen Startlink. Öffne den Link eines Autos in Safari, tippe auf *Teilen* und *Zum Home-Bildschirm*: Die App öffnet direkt dieses Auto und zeigt nur dieses - ohne Fahrzeugwechsel und ohne Liste der anderen. Sie braucht deine eigene https-Adresse (*Einstellungen → System*).
+
+## Zoomen auf dem Handy
+Die Seiten bleiben bei 100 %: Mit zwei Fingern auseinanderziehen und zweimal tippen zoomt nichts, so verrutscht nichts aus Versehen - im Browser und in einer Web-App auf dem Home-Bildschirm. Wer zoomen möchte, schaltet *Zoomen erlauben* unter *Einstellungen → Benutzer → Persönliche Einstellungen* ein. Die Seite folgt sofort, und es gilt auch in Web-Apps, die schon auf dem Home-Bildschirm liegen - du musst nichts neu einrichten. Mit einem Port gehört die Wahl nur dir, sonst ist es eine Einstellung für alle.
+
+- Die Anmeldeseite lässt sich immer zoomen.
+- Die Lupe des Handys selbst funktioniert weiter (iPhone: *Einstellungen → Bedienungshilfen → Zoom*; Android: *Einstellungen → Bedienungshilfen → Vergrößerung*), ebenso die Chrome-Einstellung unter Android, die das Zoomen auf jeder Seite erzwingt (*Einstellungen → Bedienungshilfen*).
+- Die Karten behalten ihre eigenen Zoom-Knöpfe.
 
 ## Der Reiter System, Karte für Karte
 *Einstellungen → System* enthält, was für **jedes Auto und jede Person** gleich ist. Innerhalb von Home Assistant darf es jeder ändern, der die App öffnet; beim Direktzugriff (ein Port oder eine eigene Adresse) nur der Administrator. Eine Karte speichert sofort (es gibt kein *Speichern*), außer sie hat einen eigenen Knopf.

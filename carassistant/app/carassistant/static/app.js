@@ -439,6 +439,16 @@ document.addEventListener("focusin", function (e) { var t = e.target; if (t && t
     });
   });
 
+  // The zoom switch (Settings -> User) works at once: the lock is a mark on the page (body[data-nozoom], app.css and embed.js read it) and a part of the viewport tag,
+  // so the page you are on follows without a reload; the next page comes from the server with the same state (softnav.js copies the tag over).
+  Array.prototype.forEach.call(document.querySelectorAll('form[data-live] input[name="zoom"]'), function (box) {
+    box.addEventListener("change", function () {
+      var lock = ", minimum-scale=1, maximum-scale=1, user-scalable=no", meta = document.querySelector('meta[name="viewport"]');
+      if (box.checked) { document.body.removeAttribute("data-nozoom"); } else { document.body.setAttribute("data-nozoom", "1"); }
+      if (meta) { var c = (meta.getAttribute("content") || "").replace(lock, ""); meta.setAttribute("content", box.checked ? c : c.replace(", viewport-fit", lock + ", viewport-fit")); }
+    });
+  });
+
   // Soft tap on iPhone: a real, invisible system switch lies over the tab, so the finger itself toggles it (iOS gives the haptic click only for
   // real touches on such a switch; clicking it from script no longer works on the newest iOS). The tap then opens the page as usual.
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

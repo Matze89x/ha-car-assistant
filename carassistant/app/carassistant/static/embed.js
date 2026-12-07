@@ -15,6 +15,10 @@ try { if (window.self !== window.top) { document.documentElement.classList.add("
     if (old && !seen) { document.documentElement.classList.add("old-browser"); }
   } catch (e) { /* no notice */ }
 })();
+// No zoom until a person allows it (Settings -> User): the iPhone ignores the viewport tag, so the two-finger gesture itself is stopped while the page carries
+// body[data-nozoom]. (The tag and app.css do the same for the other browsers.) It is put on the document BEFORE the next block on purpose: a listener added after it
+// is taken away with every instant page change, and this one has to stay.
+document.addEventListener("gesturestart", function (e) { if (document.body && document.body.hasAttribute("data-nozoom")) { e.preventDefault(); } }, { passive: false });
 // Instant page changes (softnav.js) replace the page without a browser reload. For that every listener a page script puts on the document /
 // window and every timer it starts is remembered here, so the next page can start from a clean state (no handler runs twice, no old timer goes on).
 (function () {

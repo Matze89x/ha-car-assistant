@@ -10,10 +10,12 @@ Electric cars find charging points around the car (or around you) on the **Charg
 
 | Source | Key | Data | Licence |
 |---|---|---|---|
-| **OpenStreetMap** (built in, the start value) | none | position, name, operator, plugs and power as far as the map has them (`amenity=charging_station`, `socket:*`), fee, opening hours, access | ODbL - *© OpenStreetMap contributors* is shown under the list. Asked through the public Overpass API, one request per area every five minutes, with an identifying User-Agent |
+| **OpenStreetMap** (built in) | none | position, name, operator, plugs and power as far as the map has them (`amenity=charging_station`, `socket:*`), fee, opening hours, access | ODbL - *© OpenStreetMap contributors* is shown under the list. Asked through the public Overpass API, one request per area every five minutes, with an identifying User-Agent |
 | **Open Charge Map** (shipped as a file) | a free key **of your own** (openchargemap.org -> profile -> *my apps*) | worldwide register: plugs, power, operator, points, usage cost, status | The data has **mixed licences**. Car Assistant asks only for data with an open licence (`opendata=true`) and names the **data provider of each point** under it. Contributions by people are CC BY 4.0 |
 
 There is no built-in key: you enter yours under the cog on the Charging page. Without it, nothing is asked from Open Charge Map.
+
+**The search waits for its source** - like the fuel search ([fuel-providers.md](fuel-providers.md)). Where Home Assistant tells its country, the search is not open until a source is ready: the card says so in a yellow note, and the two tabs, the address field and the filters cannot be pressed. A source is ready when its **key is saved** (it is then used first, before OpenStreetMap), when it needs no key (a file of your own for your country, see below) or when you **choose OpenStreetMap** under the cog (*The page starts with*), which needs no key. Where Home Assistant does not tell its country, nothing waits and OpenStreetMap is used.
 
 ## Your own source (a JSON file)
 

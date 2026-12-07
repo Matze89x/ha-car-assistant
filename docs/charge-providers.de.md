@@ -10,10 +10,12 @@ Elektroautos finden Ladesäulen rund ums Auto (oder um dich) auf der Seite **Lad
 
 | Quelle | Schlüssel | Daten | Lizenz |
 |---|---|---|---|
-| **OpenStreetMap** (eingebaut, die Voreinstellung) | keiner | Position, Name, Betreiber, Stecker und Leistung, soweit die Karte sie kennt (`amenity=charging_station`, `socket:*`), Gebühr, Öffnungszeiten, Zugang | ODbL - *© OpenStreetMap-Mitwirkende* steht unter der Liste. Abgefragt über die öffentliche Overpass-Schnittstelle, eine Anfrage je Gebiet alle fünf Minuten, mit erkennbarer Kennung |
+| **OpenStreetMap** (eingebaut) | keiner | Position, Name, Betreiber, Stecker und Leistung, soweit die Karte sie kennt (`amenity=charging_station`, `socket:*`), Gebühr, Öffnungszeiten, Zugang | ODbL - *© OpenStreetMap-Mitwirkende* steht unter der Liste. Abgefragt über die öffentliche Overpass-Schnittstelle, eine Anfrage je Gebiet alle fünf Minuten, mit erkennbarer Kennung |
 | **Open Charge Map** (als Datei mitgeliefert) | ein kostenloser Schlüssel **von dir** (openchargemap.org -> Profil -> *my apps*) | weltweites Register: Stecker, Leistung, Betreiber, Anzahl, Nutzungskosten, Status | Die Daten haben **gemischte Lizenzen**. Car Assistant fragt nur Daten mit offener Lizenz ab (`opendata=true`) und nennt den **Datenlieferanten jeder Ladesäule** darunter. Beiträge von Personen stehen unter CC BY 4.0 |
 
 Es gibt keinen eingebauten Schlüssel: Du trägst deinen unter dem Zahnrad auf der Seite Laden ein. Ohne ihn wird bei Open Charge Map nichts abgefragt.
+
+**Die Suche wartet auf ihre Quelle** – wie die Tankstellensuche ([fuel-providers.de.md](fuel-providers.de.md)). Sagt Home Assistant sein Land, ist die Suche erst offen, wenn eine Quelle bereit ist: Die Karte sagt das in einem gelben Hinweis, und die zwei Tabs, das Adressfeld und die Filter lassen sich nicht drücken. Bereit ist eine Quelle, wenn ihr **Schlüssel gespeichert** ist (sie wird dann zuerst genutzt, vor OpenStreetMap), wenn sie keinen braucht (eine eigene Datei für dein Land, siehe unten) oder wenn du unter dem Zahnrad **OpenStreetMap wählst** (*Die Seite startet mit*), das keinen Schlüssel braucht. Sagt Home Assistant sein Land nicht, wartet nichts und OpenStreetMap wird genutzt.
 
 ## Eine eigene Quelle (eine JSON-Datei)
 

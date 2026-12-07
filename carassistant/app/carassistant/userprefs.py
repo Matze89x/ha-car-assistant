@@ -4,7 +4,25 @@ from __future__ import annotations
 
 import sqlite3
 
-KEYS = ("start_car", "haptics", "design", "page_size", "manual_view", "nav")  # nav: the navigation app of this person (navproviders.py)
+from . import db
+
+ZOOM_SETTING = "ui.zoom"  # the system's choice: the one for everybody while nobody signs in, the start for everybody who has not chosen
+KEYS = (
+    "start_car",
+    "haptics",
+    "design",
+    "page_size",
+    "manual_view",
+    "nav",  # the navigation app of this person (navproviders.py)
+    "zoom",  # "1": this person may zoom the pages with two fingers or a double tap; "0" / missing: the pages stay at 100 % (the system's choice, see zoom_allowed)
+)
+
+
+def zoom_allowed(conn: sqlite3.Connection, user_id: int | None) -> bool:
+    """May this person zoom the pages? Their own choice wins, then the system's (``ui.zoom``, the one setting for everyone while nobody signs in); until someone
+    allows it the pages stay at 100 %: no pinch, no double tap (``body[data-nozoom]``, the viewport tag, ``embed.js``). Only reads - a page asks this while it is drawn."""
+    mine = get(conn, user_id, "zoom")
+    return (mine if mine is not None else db.get_setting(conn, ZOOM_SETTING, "0")) == "1"
 
 
 def get(conn: sqlite3.Connection, user_id: int | None, key: str) -> str | None:

@@ -243,7 +243,9 @@ def test_a_source_with_a_key_needs_it_and_the_key_is_never_logged(env, monkeypat
     monkeypatch.setattr(stations.requests, "request", boom)
     with caplog.at_level(logging.DEBUG), pytest.raises(stations.StationsError) as exc:
         stations.fetch_charge_provider(d, 50.0, 8.0, 15)
-    assert exc.value.args[0] == "err.stations_failed" and "super-secret-key" not in caplog.text
+    assert (
+        exc.value.args[0] == "err.charge_failed" and "super-secret-key" not in caplog.text
+    )  # (the words of charging points, not of fuel stations)
 
 
 def _ev(client):

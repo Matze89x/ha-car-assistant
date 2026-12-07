@@ -618,6 +618,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         ctx["haptics"] = (
             mine if mine is not None else db.get_setting(conn, "ui.haptics", "1")
         ) == "1"  # a soft tap when the bottom bar is used (iPhone)
+        ctx["zoom_ok"] = userprefs.zoom_allowed(
+            conn, me_id
+        )  # False until a person allows it: the pages stay at 100 % (no pinch, no double tap) - base.html, app.css, embed.js
         active = conn.execute(
             "SELECT id, name, slug, plate, photo FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE"
         ).fetchall()
@@ -3431,11 +3434,13 @@ async def settings_app_update(request: Request):
 
 @app.post("/settings/prefs")
 async def settings_prefs(request: Request):
-    """Everything that is only for the person who is signed in: the start car, the design and the touch feedback (only with a port), the size of the lists and the
-    navigation app. Without a sign-in (Home Assistant only) the size of the lists and the navigation are ONE setting for the whole system."""
+    """Everything that is only for the person who is signed in: the start car, the design and the touch feedback (only with a port), the size of the lists, the
+    navigation app and whether the pages may be zoomed (that one only with a port as well). Without a sign-in (Home Assistant only) the size of the lists, the
+    navigation and the zoom are ONE setting for the whole system."""
     form = await form_dict(request)
     size = lists.clean(form.get("page_size")) if "page_size" in form else None
     nav = str(form.get("nav") or "")
+    zoom = "zoom_set" in form  # the switch is in the form (an unticked switch sends nothing: this tells 'off' from 'not in this form')
     with db.tx() as conn:
         me = auth_web._acting_user(request, conn)
         if me is None:  # nobody to keep their own settings: the system's
@@ -3458,6 +3463,13 @@ async def settings_prefs(request: Request):
                 userprefs.put(conn, me["id"], "page_size", str(size))
             if "nav" in form:
                 userprefs.put(conn, me["id"], "nav", nav if nav in navproviders.BY_KEY else None)  # '' = like the system
+        if zoom:
+            if (
+                me is not None and ha.network_port()[1] is not None
+            ):  # people sign in over a port: the choice is theirs (a page asks the same way: render)
+                userprefs.put(conn, me["id"], "zoom", "1" if form.get("zoom") else "0")
+            else:  # nobody signs in (or Home Assistant only): ONE setting for everybody
+                db.set_setting(conn, userprefs.ZOOM_SETTING, "1" if form.get("zoom") else None)
     config.forget_settings()
     if form.get("ajax"):
         return Response(status_code=204)

@@ -14,7 +14,7 @@ Every setting lives on exactly one level, so you always know where to look. *Set
 - **User** - you.
     - your login: name, password, passcode and passkeys ([how it works](#sign-in-passkeys-and-passcode))
     - your devices and all your notifications (one list for every car)
-    - *Personal settings*: the start car, the design and the soft tap (only with a port), how many entries a list loads at a time (10, 25, 50 or 100) and the **navigation app** that the button *Start route* opens everywhere (Google Maps until you choose another)
+    - *Personal settings*: the start car, the design and the soft tap (only with a port), how many entries a list loads at a time (10, 25, 50 or 100), the **navigation app** that the button *Start route* opens everywhere (Google Maps until you choose another) and whether the pages may be [zoomed](#zoom-on-the-phone) (off: they stay at 100 %)
     - the start links for a [web app per car](#a-web-app-per-car)
 - **System** - the whole app, for every car and every person ([card by card](#the-system-tab-card-by-card)).
     - one **Region** card: language, date and time (order of the date, 12 / 24 hours), **time zone** (automatic = the one of Home Assistant; summer and winter time follow), units and currency
@@ -540,7 +540,7 @@ You can also:
 
 - The same page searches charging stations (*Charging station search*): around the car or around you.
 - It shows the plugs and their power. You can sort by distance or power, and filter by *at least 22 / 50 / 150 kW* and by plug (CCS, Type 2, CHAdeMO, NACS). A tap opens the navigation you chose.
-- The source is OpenStreetMap (no key) or Open Charge Map (a key of your own, set at the cog). Whether a point is free right now is not known. See [Charging point providers](charge-providers.md).
+- The search waits for its source, like the fuel search: until the free key of Open Charge Map is saved at the cog (it is then used first) or you choose OpenStreetMap there (no key), the card says so in a yellow note and its buttons cannot be pressed. Whether a point is free right now is not known. See [Charging point providers](charge-providers.md).
 - The cog also holds *Electricity at home*: your price per kWh. With it, slow charging without a bill is counted as an estimate (marked ~).
 
 **The wallbox card.** On the charging page of an electric car, a card shows the charge as it happens - as soon as something tells Car Assistant what a wallbox does (a plugin, or the [Home Assistant plugin](home-assistant.md#a-wallbox)).
@@ -973,6 +973,13 @@ The entity name depends on the name of your car (look for *last notification* un
 
 ## A web app per car
 *Settings → User → Web app for one car* lists a start link per car. Open the link of a car in Safari, tap *Share* and *Add to Home Screen*: the app opens straight on that car and shows only that car - no car switch, no list of the others. It needs your own https address (*Settings → System*).
+
+## Zoom on the phone
+The pages stay at 100 %: pinching with two fingers and tapping twice do not zoom, so nothing slips out of place by accident - in the browser and in a web app on the home screen alike. Whoever wants to zoom switches *Allow zooming* on under *Settings → User → Personal settings*. The page follows at once, and it works in web apps that are already on the home screen - nothing has to be set up again. With a port the choice is yours alone, otherwise it is one setting for everybody.
+
+- The sign-in page can always be zoomed.
+- The magnifier of the phone itself keeps working (iPhone: *Settings → Accessibility → Zoom*; Android: *Settings → Accessibility → Magnification*), and so does the Chrome setting on Android that forces zoom on every page (*Settings → Accessibility*).
+- The maps keep their own zoom buttons.
 
 ## The System tab, card by card
 *Settings → System* holds what is the same for **every car and every person**. Inside Home Assistant everybody who opens the app may change it; with direct access (a port or an address of your own) only the administrator. A card saves at once - there is no *Save* - unless it has a button of its own.

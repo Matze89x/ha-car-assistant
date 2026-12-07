@@ -1,12 +1,15 @@
 """The station search on the fuel page waits for a key where the country of the installation has a source of its own that needs one (both tabs grey, one
 hint above says why), and it takes an ADDRESS where neither the car nor the phone can tell a position (the field has its own button, like the search of
-the map). Nothing is asked online before a person presses search."""
+the map). The search for charging points waits the same way (its source: Open Charge Map, which is the source of every country). Nothing is asked online
+before a person presses search."""
 
+import json
 import re
 
+import pytest
 from tests.test_web import create_vehicle, slug
 
-from carassistant import config, db, places, stations, status, web
+from carassistant import chargeproviders, config, db, places, stations, status, web
 
 
 def _country(monkeypatch, code):
@@ -50,9 +53,7 @@ def test_a_country_with_a_source_that_needs_a_key_waits_for_it(env, monkeypatch)
     assert stations.key_gap("de") is not None  # (the country is written either way)
     assert stations.key_gap("FR") is None and stations.key_gap("AT") is None  # their sources need no key
     assert stations.key_gap("NL") is None  # no source of its own: OpenStreetMap does it
-    assert (
-        stations.key_gap("DE", electric=True) is None
-    )  # charging points: OpenStreetMap needs nothing, Open Charge Map is no country's own
+    assert stations.key_gap("DE", electric=True)  # (the charging points wait, too: see the end of this file)
 
 
 def test_a_saved_key_or_a_chosen_source_opens_the_search(client, monkeypatch):
@@ -295,3 +296,147 @@ def test_the_script_takes_the_bar_away_where_neither_the_car_nor_the_phone_can_t
         'getElementById("st-bar")' in js and "bar.hidden = true" in js and 'car.classList.contains("off")' in js
     )  # only where the car has no position
     assert "locked" in js and "isSecureContext" in js and "allowsFeature" in js  # the way to know the phone cannot tell
+
+
+# ------------------------------------------------------------------ the charging points wait for their source, too
+
+
+def _ev(client, name="Stromer"):
+    client.post("/vehicles", data={"fuel2_type": "", "name": name, "fuel_type": "electric"})
+    with db.tx() as conn:
+        return conn.execute("SELECT MAX(id) FROM vehicles").fetchone()[0]
+
+
+def _gear_choice(client, vid, source):
+    """What the person picks under the gear as *The page starts with* for the charging points ('' = automatic)."""
+    data = {"kind": "charge", "source": source, "back": f"/v/{slug(vid)}/e/fuel"}
+    assert client.post("/settings/fuel-defaults", data=data, follow_redirects=False).status_code in (200, 204, 303)
+    config.forget_settings()
+
+
+def _in_use(page):
+    """The names of the sources the settings card of the search calls *in use*."""
+    blocks = page.split('id="fuel-settings"')[1].split('<div class="fs-src">')[1:]
+    return [re.search(r"<b>(.*?)</b>", b).group(1) for b in blocks if '<span class="badge ok">in use</span>' in b.split("</div>")[0]]
+
+
+def test_charging_points_wait_for_a_key_in_every_country_that_is_known(env):
+    """Open Charge Map is worldwide (it names no country): it is the source of EVERY country, so the search waits for its key the way the fuel search
+    waits for the key of the country - not only where a file names the country."""
+    assert stations.key_gap("", electric=True) is None  # no country known (a development machine): nothing waits
+    for country in ("DE", "de", "NL", "FR", "NO"):
+        gap = stations.key_gap(country, electric=True)
+        assert gap and gap["id"] == "ocm" and gap["name"] == "Open Charge Map" and gap["key_url"].startswith("https://")
+    assert stations.key_gap("NL") is None  # (the fuel rule is as it was: a country without a source of its own is never held back)
+
+
+def test_a_saved_key_or_a_chosen_source_opens_the_charging_search_and_the_key_is_used(client):
+    vid = _ev(client)
+    assert stations.key_gap("DE", electric=True) and stations.default_charge_source("DE") == "osm"
+    _gear_choice(client, vid, "osm")
+    assert stations.key_gap("DE", electric=True) is None  # OpenStreetMap chosen under the gear: the way around the key
+    assert stations.key_gap("DE")  # (the fuel search keeps waiting for its own key: the choice is for the charging points)
+    _gear_choice(client, vid, "")
+    assert stations.key_gap("DE", electric=True)
+    _key(client, vid, "ocm", kind="charge")
+    assert stations.key_gap("DE", electric=True) is None
+    assert stations.default_charge_source("DE") == "ocm"  # the key a person saved is meant to be used - not OpenStreetMap behind their back
+    _gear_choice(client, vid, "osm")
+    assert stations.default_charge_source("DE") == "osm"  # ... unless they chose OpenStreetMap
+
+
+def test_a_file_for_the_country_decides_what_the_charging_search_waits_for(env):
+    folder = chargeproviders.user_dir()
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "open.json").write_text(
+        json.dumps(
+            {
+                "id": "open",
+                "name": "Open register",
+                "countries": ["NL"],
+                "url": "https://open.example.com/api",
+                "fields": {"lat": "lat", "lon": "lon"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    (folder / "nordic.json").write_text(
+        json.dumps(
+            {
+                "id": "nordic",
+                "name": "Nordic register",
+                "countries": ["NO"],
+                "url": "https://nordic.example.com/api",
+                "key": {"header": "X-Key", "url": "https://nordic.example.com/key"},
+                "fields": {"lat": "lat", "lon": "lon"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert (
+        stations.key_gap("NL", electric=True) is None and stations.default_charge_source("NL") == "open"
+    )  # nothing to enter: ready at once, used first
+    gap = stations.key_gap("NO", electric=True)
+    assert gap and gap["id"] == "nordic"  # the source of the country is named first (Open Charge Map would open the search, too)
+    assert stations.key_gap("DE", electric=True)["id"] == "ocm"  # a file for ANOTHER country does not matter here
+
+
+def test_the_charging_card_is_grey_with_one_warning_until_the_key_is_there(client, monkeypatch):
+    _country(monkeypatch, "DE")
+    asked = []
+    monkeypatch.setattr(stations, "nearby_charge", lambda *a, **k: asked.append(a) or ([], "osm"))
+    vid = _ev(client)
+    base = f"/v/{slug(vid)}/e/fuel"
+    page = client.get(base).text
+    tabs = _tabs(page)
+    assert tabs["st-car"].endswith("off") and "off" in tabs["st-me"].split()  # neither tab can be pressed ...
+    assert page.count('aria-disabled="true"') >= 2 and re.search(r'id="st-bar"[^>]*\shidden', page)  # ... and the bar is not shown
+    box = page.split('id="st-addr"')[1].split("</div>")[0]
+    assert box.count("disabled") == 2  # the field stands alone, grey (the field, its button)
+    warn = re.search(r'<div class="flash warn" id="st-key">(.*?)</div>', page, re.S)  # a warning: yellow, as every warning, inside the card
+    assert warn and "Open Charge Map" in warn.group(1) and "openchargemap.org" in warn.group(1)
+    hint = re.sub(r"<[^>]+>", "", warn.group(1))
+    assert "charging points" in hint and "free key of your own" in hint and "gear symbol" in hint and "Get a key" in hint
+    assert "Plugs of your car" not in page  # nothing that belongs to a search that can be pressed
+    # a search that is asked by hand anyway starts nothing: no request, no results, no filter, no sort
+    page = client.get(f"{base}?go=1&lat=50.0&lon=8.0&kw=50").text
+    assert not asked and "stn-list" not in page and 'class="seg-tabs stn-filter"' not in page and 'class="seg-tabs sort"' not in page
+    _key(client, vid, "ocm", kind="charge")
+    page = client.get(base).text
+    assert "off" not in _tabs(page)["st-me"].split() and not re.search(r'id="st-bar"[^>]*\shidden', page)  # the bar is back
+    assert 'id="st-key"' not in page  # the warning is gone
+    client.get(f"{base}?go=1&lat=50.0&lon=8.0")
+    assert asked and asked[0][3] == "ocm"  # with the key the same address searches - and asks the source the person set up
+
+
+def test_the_sources_card_names_no_source_in_use_while_the_search_waits(client, monkeypatch):
+    _country(monkeypatch, "DE")
+    vid = _ev(client)
+    base = f"/v/{slug(vid)}/e/fuel"
+    assert "Open Charge Map" in client.get(base).text and _in_use(client.get(base).text) == []  # nothing is in use: the search waits
+    _gear_choice(client, vid, "osm")
+    assert _in_use(client.get(base).text) == ["OpenStreetMap"]  # the one that was chosen
+    _gear_choice(client, vid, "")
+    _key(client, vid, "ocm", kind="charge")
+    assert _in_use(client.get(base).text) == ["Open Charge Map"]  # the key was saved: the search uses it
+
+
+def test_a_charging_service_that_does_not_answer_says_charging_not_stations(client, monkeypatch):
+    _country(monkeypatch, "")
+    vid = _ev(client)
+
+    def down(*a, **k):
+        raise stations.StationsError("err.charge_failed")
+
+    monkeypatch.setattr(stations, "nearby_charge", down)
+    page = client.get(f"/v/{slug(vid)}/e/fuel?go=1&lat=50.0&lon=8.0").text
+    assert "The charging point service did not answer" in page and "station service" not in page
+
+    def refused(*a, **k):
+        raise stations.requests.ConnectionError("down")
+
+    monkeypatch.setattr(stations.requests, "post", refused)
+    stations.clear_cache()
+    with pytest.raises(stations.StationsError) as exc:
+        stations.fetch_osm_charge(50.0, 8.0, 15)
+    assert exc.value.args[0] == "err.charge_failed"  # (the fuel stations keep their own words)

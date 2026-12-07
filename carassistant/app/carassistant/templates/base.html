@@ -3,7 +3,7 @@
 <html lang="{{ lang }}" dir="{{ text_dir }}"{% if app_car %} class="car-app"{% endif %}{% if theme_attr %} data-theme="{{ theme_attr }}"{% endif %}>
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1{% if not zoom_ok %}, minimum-scale=1, maximum-scale=1, user-scalable=no{% endif %}, viewport-fit=cover">
   <meta name="color-scheme" content="{{ 'light dark' if theme_scheme == 'auto' else theme_scheme }}">
   {% if theme_scheme == 'auto' %}<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef0f4">
   {% endif %}<meta name="theme-color" content="{{ theme_bg }}">
@@ -32,7 +32,7 @@
   {% if live_poll %}<script src="{{ base }}/static/livepoll.js?v={{ asset_v }}" defer></script>{% endif %}
   {% block head %}{% endblock %}
 </head>
-<body{% if haptics and not hide_nav %} data-haptics="1"{% endif %}{% if live_poll %} data-live-poll="{{ base }}{{ live_poll }}"{% endif %}>
+<body{% if haptics and not hide_nav %} data-haptics="1"{% endif %}{% if not zoom_ok %} data-nozoom="1"{% endif %}{% if live_poll %} data-live-poll="{{ base }}{{ live_poll }}"{% endif %}>
 <div class="shell{{ ' setup' if hide_nav }}">
   {% if not hide_nav %}<aside class="side">
     <{{ 'div' if logo_only else 'a' }} class="sb-brand"{% if not logo_only %} href="{{ base }}/" title="{{ _('nav.home') }}" aria-label="{{ _('nav.home') }}"{% endif %}><i class="brand-mark"><img src="{{ base }}/static/logo-car.svg?v={{ asset_v }}" alt="" width="54" height="54"></i><span><b>Car <em>Assistant</em></b><small class="sb-slogan">Drive · Log · Go</small></span></{{ 'div' if logo_only else 'a' }}>

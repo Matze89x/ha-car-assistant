@@ -284,15 +284,19 @@ def default_source(country: str = "") -> str:
 
 def key_gap(country: str, electric: bool = False) -> dict | None:
     """The search waits for a key: the country of the installation has a source of its own that needs a key, none of the sources for that country has
-    one yet, and nobody chose a source by hand (choosing OpenStreetMap under the gear is the way around it). ``{"id", "name", "key_url"}`` of that
-    source, else None (no country known, no source of its own for it, a key saved, a source chosen)."""
+    one yet, and nobody chose a source by hand (choosing OpenStreetMap under the gear is the way around it). Charging points wait the same way, with one
+    difference: no country has a charging source of its own, so a source that names no country (Open Charge Map: worldwide) is the source of EVERY
+    country. ``{"id", "name", "key_url"}`` of the source to wait for, else None (no country known, no source for it, a key saved, a source chosen)."""
     if not country:
         return None
     listed = charge_sources(country) if electric else sources(country)
     wanted = preferred_charge_source() if electric else preferred_source()
     if wanted and any(s["id"] == wanted and s["has_key"] for s in listed):
         return None
-    own = [s for s in listed if country.upper() in s["countries"]]
+    if electric:  # (OpenStreetMap is the way around, never what the search waits for)
+        own = [s for s in listed if s["id"] != "osm" and _covers(s, country)]
+    else:
+        own = [s for s in listed if country.upper() in s["countries"]]
     if not own or any(s["has_key"] for s in own):
         return None
     first = next(s for s in own if s["needs_key"])
@@ -394,7 +398,7 @@ def fetch_osm_charge(lat: float, lon: float, radius: float) -> list[Station]:
         data = resp.json()
     except (requests.RequestException, ValueError) as exc:
         log.warning("Overpass request failed: %s", type(exc).__name__)
-        raise StationsError("err.stations_failed") from None
+        raise StationsError("err.charge_failed") from None
     return _store(cache_key, normalize_overpass_charge(data, (lat, lon)))
 
 
@@ -418,7 +422,7 @@ def fetch_charge_provider(defn: dict, lat: float, lon: float, radius: float) -> 
             log.warning(
                 "Charging provider %s failed: %s", defn["id"], type(exc).__name__
             )  # never log the URL or the headers (they may hold a key)
-            raise StationsError("err.stations_failed") from None
+            raise StationsError("err.charge_failed") from None
         _store(cache_key, items)
     out = []
     for s in items:
@@ -490,13 +494,22 @@ def preferred_charge_source() -> str:
     return (config.stored_setting("charge.source") or "").strip()
 
 
+def _covers(source: dict, country: str) -> bool:
+    """Does this charging source serve the country? One that names no country serves every country (Open Charge Map is worldwide); with no country
+    known, any source may be asked."""
+    return not source["countries"] or not country or country.upper() in source["countries"]
+
+
 def default_charge_source(country: str = "") -> str:
-    """The source used when none is chosen: the one the person prefers (when it can be used), else OpenStreetMap - it needs nothing."""
+    """The source used when none is chosen: the one the person prefers (when it can be used), else the first source that serves the country and is ready
+    - a key a person saved is meant to be used, and so is a file for their country that needs none - else OpenStreetMap, which needs nothing."""
     wanted = preferred_charge_source()
-    if wanted:
-        for s in charge_sources(country):
-            if s["id"] == wanted and s["has_key"]:
-                return wanted
+    listed = charge_sources(country)
+    if wanted and any(s["id"] == wanted and s["has_key"] for s in listed):
+        return wanted
+    for s in listed:
+        if s["id"] != "osm" and s["has_key"] and _covers(s, country):
+            return s["id"]
     return "osm"
 
 
