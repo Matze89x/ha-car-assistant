@@ -100,3 +100,16 @@ def bridge_entities(request: Request, vid: int, aid: int, slot: str = "", q: str
     if states is None:
         return JSONResponse({"ok": True, "ha": False, "entities": []})
     return JSONResponse({"ok": True, "ha": True, "entities": habridge.suggest(found, q[:80], bool(all), states, context=halive.registry())})
+
+
+@app.get("/v/{vid}/integrations/{aid}/bridge/attributes")
+def bridge_attributes(request: Request, vid: int, aid: int, entity: str = "", q: str = ""):
+    """The attributes of ONE entity of Home Assistant that a row can read instead of its state, with what each says now (the list under the field Attribute)."""
+    if (denied := _refused(request)) is not None:
+        return denied
+    if _bridge(vid, aid) is None:
+        return JSONResponse({"ok": False, "error": "gone"}, status_code=404)
+    states = ha.all_states()
+    if states is None:
+        return JSONResponse({"ok": True, "ha": False, "attributes": []})
+    return JSONResponse({"ok": True, "ha": True, "attributes": habridge.attributes_of(states.get(entity.strip()[:120]), q[:80])})

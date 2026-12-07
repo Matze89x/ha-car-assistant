@@ -4364,6 +4364,10 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
 .hb-st small { color: var(--muted); }
 .hb-st[data-level="warn"] b { color: var(--soon); }
 .hb-st[data-level="bad"] b { color: var(--overdue); }
+/* a line that says what is wrong may be long (it points to the place to look): the dot stays at its first line and the words wrap in a column of their own */
+.hb-st[data-level="warn"], .hb-st[data-level="bad"] { flex-wrap: nowrap; align-items: flex-start; }
+.hb-st[data-level="warn"] b, .hb-st[data-level="bad"] b { flex: 1 1 0; min-width: 0; }
+.hb-st[data-level="warn"] .av-dot, .hb-st[data-level="bad"] .av-dot { flex: 0 0 auto; margin: 5px 0 0; }
 .hb-st .av-dot { margin: 0 2px 0 0; }
 .hb-trip { margin: 6px 0 0; display: flex; align-items: flex-start; gap: 0 8px; min-height: 18px; font-size: 13px; }
 .hb-trip b { flex: 1 1 0; min-width: 0; font-weight: 600; }
@@ -4375,7 +4379,8 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
 .hb-more > summary { display: inline-flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; color: var(--muted); font-size: 12px; }
 .hb-more > summary::-webkit-details-marker { display: none; }
 .hb-more[open] > summary { color: var(--text); }
-.hb-opts > .hb-attr { grid-template-columns: minmax(0, 320px); margin-bottom: 10px; }  /* the attribute: open, one field, under the entity */
+.hb-opts > .hb-attr { display: grid; grid-template-columns: minmax(0, 320px); gap: 6px; margin: 12px 0 10px; }  /* the attribute: open, one field with its list, under the entity */
+.hb-attr > label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .hb-og { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-field) 12px; margin: 12px 0 8px; align-items: start; }
 .hb-og > label { display: grid; gap: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .hb-og > label input, .hb-og > label select { text-transform: none; letter-spacing: 0; font-weight: 400; }

@@ -1,12 +1,14 @@
 // The page of the Home Assistant plugin (habridge.py, docs/home-assistant.md): choose the entity of Home Assistant for every interface and see at once what it
-// delivers. The app asks Home Assistant, this page only asks the app (an administrator only): entities to choose from, and a reading of what is typed.
+// delivers. The app asks Home Assistant, this page only asks the app (an administrator only): entities to choose from, the attributes of the chosen one (the
+// field Attribute offers them in the same list), and a reading of what is typed.
 (function () {
   var form = document.querySelector("[data-hb-form]");
   if (!form || !window.fetch) { return; }
   var panel = form.querySelector("[data-hb-panel]");
-  var previewUrl = form.getAttribute("data-preview"), entitiesUrl = form.getAttribute("data-entities");
-  var T = { all: form.getAttribute("data-all") || "", none: form.getAttribute("data-none") || "", noha: form.getAttribute("data-noha") || "" };
-  var active = null, showAll = false, typing = null, asking = 0, checking = null, busy = false;
+  var previewUrl = form.getAttribute("data-preview"), entitiesUrl = form.getAttribute("data-entities"), attributesUrl = form.getAttribute("data-attributes");
+  var T = { all: form.getAttribute("data-all") || "", none: form.getAttribute("data-none") || "", noha: form.getAttribute("data-noha") || "", noattr: form.getAttribute("data-noattr") || "" };
+  var PICKABLE = "[data-hb-entity], [data-hb-attr]";  // the two fields that open the list: the entity, and the attribute of it
+  var active = null, showAll = false, typing = null, settling = null, asking = 0, checking = null, busy = false;
   var ENTITY = /^[a-z][a-z0-9_]*\.[a-z0-9_]+$/i;  // what an entity of Home Assistant looks like: while only words are typed, the field is searching, not wrong
 
   function el(tag, cls, text) {
@@ -14,6 +16,14 @@
     if (cls) { n.className = cls; }
     if (text !== undefined && text !== null) { n.textContent = text; }
     return n;
+  }
+
+  function isAttr(input) { return input.hasAttribute("data-hb-attr"); }
+
+  // the entity of the row a field belongs to (the attribute is read from it)
+  function entityOf(input) {
+    var box = input.closest(".hb-in, .hb-lrow");
+    return box && box.querySelector("[data-hb-entity]");
   }
 
   // the options of a row are there once an entity is chosen
@@ -36,6 +46,13 @@
     line.appendChild(dot);
     line.appendChild(el("b", "", info ? info.text : ""));
     if (info && info.from) { line.appendChild(document.createTextNode(" ")); line.appendChild(el("small", "", info.from)); }
+  }
+
+  // the attribute of a row is being typed and is not one of the names of the list yet: nothing is said about the row until it is
+  function lookingFor(input) {
+    if (!active || !isAttr(active) || entityOf(active) !== input) { return false; }
+    var name = active.value.trim();
+    return name !== "" && !Array.prototype.some.call(panel.querySelectorAll(".hb-opt"), function (b) { return b.getAttribute("data-id") === name; });
   }
 
   // ---- the line about the trips under the tracker row: about the plugin as it is saved, so it goes while another tracker is typed
@@ -66,7 +83,7 @@
         if (note) { note.hidden = data.ha !== false; }  // (Home Assistant cannot be reached: the line says so)
         Array.prototype.forEach.call(form.querySelectorAll("[data-hb-entity]"), function (input) {
           var typed = input.value.trim();
-          var searching = input === active && !ENTITY.test(typed);  // (words for the list below, no entity yet: nothing to say about it)
+          var searching = (input === active && !ENTITY.test(typed)) || lookingFor(input);  // (words for the list below, no entity or attribute yet: nothing to say about it)
           setStatus(input, typed && !searching ? (data.rows || {})[input.name] : null);
         });
         setTrip(data.trip);
@@ -76,9 +93,14 @@
   }
 
   function later() { clearTimeout(typing); typing = setTimeout(check, 450); }
+  function settle() { clearTimeout(settling); settling = setTimeout(check, 450); }  // (a timer of its own: a word that is being typed keeps its own)
 
   // ---- the list of entities to choose from
-  function close() { panel.hidden = true; active = null; }
+  function close() {
+    var was = active;
+    panel.hidden = true; active = null;
+    if (was && isAttr(was)) { settle(); }  // (what was not said about a row while its attribute was typed comes back)
+  }
 
   function open(input) {
     active = input;
@@ -90,15 +112,24 @@
 
   function ask() {
     if (!active) { return; }
-    var mine = ++asking;
-    var url = entitiesUrl + "?slot=" + encodeURIComponent(active.getAttribute("data-slot")) + "&q=" + encodeURIComponent(active.value.trim()) + "&all=" + (showAll ? 1 : 0);
+    var mine = ++asking, attr = isAttr(active), typed = active.value.trim(), url;
+    if (attr) {
+      var entity = entityOf(active);
+      url = attributesUrl + "?entity=" + encodeURIComponent(entity ? entity.value.trim() : "") + "&q=" + encodeURIComponent(typed);
+    } else {
+      url = entitiesUrl + "?slot=" + encodeURIComponent(active.getAttribute("data-slot")) + "&q=" + encodeURIComponent(typed) + "&all=" + (showAll ? 1 : 0);
+    }
     fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { if (mine === asking && data) { draw(data); } })
+      .then(function (data) {
+        if (mine !== asking || !data) { return; }
+        draw(attr ? { entities: data.attributes, ha: data.ha } : data, attr, typed);  // (the attributes are listed like entities: the name, what it says now)
+        if (attr) { settle(); }  // (a name that is typed in full is in the list now)
+      })
       .catch(function () { /* the list stays as it is */ });
   }
 
-  function draw(data) {
+  function draw(data, attr, typed) {
     panel.textContent = "";
     var list = el("div", "hb-list-opts");
     (data.entities || []).forEach(function (e) {
@@ -113,8 +144,9 @@
       b.appendChild(el("i", "", (e.state + (e.unit ? " " + e.unit : "")).trim()));
       list.appendChild(b);
     });
-    if (!(data.entities || []).length) { list.appendChild(el("p", "hint hb-none", data.ha === false ? T.noha : T.none)); }
+    if (!(data.entities || []).length) { list.appendChild(el("p", "hint hb-none", data.ha === false ? T.noha : (attr && !typed ? T.noattr : T.none))); }
     panel.appendChild(list);
+    if (attr) { return; }  // (every attribute of the entity is in the list: there is no "all" to show)
     var foot = el("label", "check hb-all");
     var box = document.createElement("input");
     box.type = "checkbox"; box.checked = showAll;
@@ -130,21 +162,23 @@
     if (!b || !active) { return; }
     var input = active;
     input.value = b.getAttribute("data-id");
-    syncOptions(input);
+    if (!isAttr(input)) { syncOptions(input); }
     close();
+    clearTimeout(settling);  // (the check below says it already)
     input.dispatchEvent(new Event("change", { bubbles: true }));
     check();
   });
 
-  form.addEventListener("focusin", function (e) { if (e.target.matches && e.target.matches("[data-hb-entity]") && active !== e.target) { open(e.target); } });
+  form.addEventListener("focusin", function (e) { if (e.target.matches && e.target.matches(PICKABLE) && active !== e.target) { open(e.target); } });
   form.addEventListener("input", function (e) {
-    if (e.target.matches && e.target.matches("[data-hb-entity]")) { syncOptions(e.target); }
-    if (e.target.matches && e.target.matches("[data-hb-entity]")) { if (active !== e.target) { open(e.target); } else { clearTimeout(typing); typing = setTimeout(function () { ask(); check(); }, 250); } }
+    if (!e.target.matches || !e.target.matches(PICKABLE)) { return; }
+    if (!isAttr(e.target)) { syncOptions(e.target); }
+    if (active !== e.target) { open(e.target); } else { clearTimeout(typing); typing = setTimeout(function () { ask(); check(); }, 250); }
   });
   form.addEventListener("change", function (e) { if (!panel.contains(e.target)) { later(); } });
   form.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && active) { close(); }
-    if (e.key === "Enter" && e.target.matches && e.target.matches("[data-hb-entity], .hb-n")) { e.preventDefault(); }  // Enter picks nothing and does not save by accident
+    if (e.key === "Enter" && e.target.matches && e.target.matches(PICKABLE + ", .hb-n")) { e.preventDefault(); }  // Enter picks nothing and does not save by accident
     if (e.key === "ArrowDown" && active && e.target === active) { var first = panel.querySelector(".hb-opt"); if (first) { e.preventDefault(); first.focus(); } }
   });
   panel.addEventListener("keydown", function (e) {
@@ -155,7 +189,12 @@
   });
   form.addEventListener("click", function (e) {
     var pick = e.target.closest && e.target.closest("[data-hb-pick]");
-    if (pick) { var input = pick.closest(".hb-fld").querySelector("[data-hb-entity]"); input.focus(); if (active !== input) { open(input); } else { close(); } return; }
+    if (pick) {  // the button opens the list, or closes it when it is open (the focus alone may open it first: look before)
+      var input = pick.closest(".hb-fld").querySelector(PICKABLE), wasOpen = active === input;
+      input.focus();
+      if (wasOpen) { close(); } else if (active !== input) { open(input); }
+      return;
+    }
     var add = e.target.closest && e.target.closest("[data-hb-add]");
     if (add) { addRow(add.closest(".hb-in").querySelector("[data-hb-list]")); return; }
     var del = e.target.closest && e.target.closest("[data-hb-del]");

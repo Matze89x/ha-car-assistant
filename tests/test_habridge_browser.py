@@ -1,6 +1,7 @@
 """The page of the Home Assistant plugin on a real browser, against a made-up Home Assistant (tools/fake_ha.py): the list of entities opens at a click, a click on
-an entity fills the field and the line under it says what the entity delivers, the options come once an entity is chosen, a row can be added, a save sticks - and at
-the width of a phone nothing runs out of the screen. Needs a real browser (tools/cdp.py); skipped without one."""
+an entity fills the field and the line under it says what the entity delivers, the options come once an entity is chosen, the field Attribute lists the attributes
+of that entity, a row can be added, a save sticks - and at the width of a phone nothing runs out of the screen. Needs a real browser (tools/cdp.py); skipped
+without one."""
 
 import json
 import sys
@@ -16,6 +17,17 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 # (a page that is not the focused window of a headless browser does not fire the focus events by itself: they are sent here)
 OPEN = "(function (slot) { var i = document.querySelector('[data-hb-slot=' + slot + '] [data-hb-entity]'); i.focus(); i.dispatchEvent(new FocusEvent('focusin', {bubbles: true})); })('%s')"
+
+# (a window that is in front fires focusin when a script focuses a field; the page of a headless browser does not - here it does, as in life)
+FOCUS_FIRES = (
+    "(function () { var f = HTMLElement.prototype.focus; "
+    "HTMLElement.prototype.focus = function () { f.apply(this, arguments); this.dispatchEvent(new FocusEvent('focusin', {bubbles: true})); }; })()"
+)
+# (typing: the field is in front, the value changes, the page hears "input" - the "change" of a field comes when it is left, not while words are typed)
+TYPE_INTO = (
+    "(function (sel, text) { var i = document.querySelector(sel); i.focus(); i.value = text; "
+    "i.dispatchEvent(new Event('input', {bubbles: true})); })(%s, %s)"
+)
 
 STATE = """JSON.stringify((function () {
   var box = document.querySelector('[data-hb-slot="odometer_km"]'), input = box.querySelector('[data-hb-entity]');
@@ -45,6 +57,19 @@ def page():
         pytest.skip("no Chrome / Chromium installed")
     fake = FakeHA().start()
     demo(fake)
+    # a GPS tracker as such integrations make it: the odometer (in metres), the voltage and the ignition are attributes of the ONE entity
+    fake.set(
+        "device_tracker.family_car",
+        "not_home",
+        latitude=52.52,
+        longitude=13.405,
+        gps_accuracy=8,
+        friendly_name="Family car",
+        total_distance=48210500.0,
+        power=12.4,
+        ignition=True,
+        motion=False,
+    )
     try:
         with running_app(BRIDGE, {"CARASSISTANT_HA_API": fake.api, "SUPERVISOR_TOKEN": fake.token}) as (base, slug, pk), Browser() as b:
             address = f"{base}/v/{slug}/integrations/{pk}/settings"
@@ -118,3 +143,130 @@ def test_a_row_more_in_a_list_and_a_save_that_sticks(page):
     )
     b.wait_for("document.querySelector('[data-hb-slot=range_km] [data-hb-status]').getAttribute('data-level') === 'ok'", seconds=10)
     assert b.run("document.querySelector('[data-hb-slot=range_km] [data-hb-status]').textContent.trim()") == "281 km"
+
+
+def _status(slot):
+    return f"document.querySelector('[data-hb-slot={slot}] [data-hb-status]')"
+
+
+def _open_group(b, slot):
+    """A group of the page is closed while nothing in it is chosen and something is chosen elsewhere: a person opens it before using a row of it."""
+    b.run(f"document.querySelector('[data-hb-slot={slot}]').closest('details').open = true")
+
+
+def test_the_attribute_of_a_tracker_is_chosen_from_the_list_it_offers(page):
+    """The forum request: a GPS tracker keeps its odometer as an attribute of ONE entity. The tracker is typed into the odometer row, its state is no number -
+    the line says where to look; the field Attribute lists what the tracker has; the figure is in metres and an attribute has no unit - the unit comes next."""
+    from browser_app import click
+
+    b, address = page
+    b.open(address, 1000, 900, 1, settle=1.0)
+    b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
+    b.run(FOCUS_FIRES)
+    _open_group(b, "odometer_km")
+    b.run(TYPE_INTO % (json.dumps("[data-hb-slot=odometer_km] [data-hb-entity]"), json.dumps("device_tracker.family_car")))
+    b.wait_for(_status("odometer_km") + ".getAttribute('data-level') === 'bad'", seconds=10)
+    got = json.loads(b.run(STATE))
+    assert got["options"] and "is not a number. Maybe the value is in an attribute of the entity" in got["text"], got
+    # the tracker is in the list although a tracker is no odometer: its id was typed in full
+    assert "device_tracker.family_car" in b.run("document.querySelector('[data-hb-panel]').textContent")
+    # the button of the field Attribute lists the attributes of the tracker, with what each says now
+    click(b, "[data-hb-slot=odometer_km] .hb-attr [data-hb-pick]")
+    b.wait_for("document.querySelectorAll('[data-hb-panel] .hb-opt[data-id=total_distance]').length === 1", seconds=10)
+    items = json.loads(
+        b.run(
+            "JSON.stringify(Array.prototype.map.call(document.querySelectorAll('[data-hb-panel] .hb-opt'), "
+            "function (o) { return [o.getAttribute('data-id'), o.querySelector('i').textContent]; }))"
+        )
+    )
+    assert ["total_distance", "48210500.0"] in items and ["ignition", "true"] in items and ["power", "12.4"] in items, items
+    assert "friendly_name" not in [name for name, _ in items]  # (what every entity carries is no value)
+    assert b.run("document.querySelector('[data-hb-panel] .hb-all') === null") is True  # (all of them are there: no "all" to show)
+    # the list stands under the field Attribute, not under the entity
+    under = "document.querySelector('[data-hb-slot=odometer_km] .hb-attr .hb-fld').nextElementSibling === document.querySelector('[data-hb-panel]')"
+    assert b.run(under) is True
+    # words typed narrow the list; the row says nothing about a name that is not complete yet
+    b.run(TYPE_INTO % (json.dumps("[data-hb-slot=odometer_km] [data-hb-attr]"), json.dumps("total")))
+    b.wait_for("document.querySelectorAll('[data-hb-panel] .hb-opt').length === 1", seconds=10)
+    b.wait_for(_status("odometer_km") + ".getAttribute('data-level') === 'idle'", seconds=10)
+    # the name taken from the list: the figure is in metres, an attribute has no unit - the line says so
+    click(b, "[data-hb-panel] .hb-opt")
+    b.wait_for(_status("odometer_km") + ".textContent.indexOf('has no unit of its own') > -1", seconds=10)
+    assert b.run("document.querySelector('[data-hb-slot=odometer_km] [data-hb-attr]').value") == "total_distance"
+    assert b.run("document.querySelector('[data-hb-panel]').hidden") is True
+    assert "48210500 (1 … 2000000): outside what this interface takes" in b.run(_status("odometer_km") + ".textContent")
+    # the unit, and the row reads the odometer
+    b.run(
+        "var s = document.querySelector('[name=\"o.odometer_km.unit\"]'); s.value = 'm'; s.dispatchEvent(new Event('change', {bubbles: true}))"
+    )
+    b.wait_for(_status("odometer_km") + ".getAttribute('data-level') === 'ok'", seconds=10)
+    assert b.run(_status("odometer_km") + ".textContent.trim()").startswith("48210.5 km")
+
+
+def test_the_button_of_a_field_opens_its_list_and_closes_it_again(page):
+    """The focus a script gives the field may open the list by itself - the button must look before, or it closes what it has just opened."""
+    from browser_app import click
+
+    b, address = page
+    b.open(address, 1000, 900, 1, settle=1.0)
+    b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
+    b.run(FOCUS_FIRES)
+    _open_group(b, "speed_kmh")
+    button = "[data-hb-slot=speed_kmh] [data-hb-pick]"
+    click(b, button)
+    b.wait_for(
+        "!document.querySelector('[data-hb-panel]').hidden && document.querySelectorAll('[data-hb-panel] .hb-opt').length > 0", seconds=10
+    )
+    click(b, button)
+    b.wait_for("document.querySelector('[data-hb-panel]').hidden", seconds=5)
+    click(b, button)  # (and again)
+    b.wait_for("!document.querySelector('[data-hb-panel]').hidden", seconds=5)
+
+
+@pytest.mark.parametrize("width", [320, 390, 1000])
+def test_the_field_attribute_and_its_list_fit_the_screen(page, width):
+    from browser_app import click
+
+    b, address = page
+    b.open(address, width, 900, 1, settle=1.0)
+    b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
+    b.run(FOCUS_FIRES)
+    _open_group(b, "odometer_km")
+    b.run(TYPE_INTO % (json.dumps("[data-hb-slot=odometer_km] [data-hb-entity]"), json.dumps("device_tracker.family_car")))
+    b.wait_for(_status("odometer_km") + ".getAttribute('data-level') === 'bad'", seconds=10)
+    click(b, "[data-hb-slot=odometer_km] .hb-attr [data-hb-pick]")
+    b.wait_for("document.querySelectorAll('[data-hb-panel] .hb-opt[data-id=total_distance]').length === 1", seconds=10)
+    got = json.loads(b.run(STATE))
+    assert got["options"] and got["panel"] and not got["sideScroll"] and got["outside"] == 0, got
+    # the line that says where to look may be long: it breaks, it does not run out of its column
+    assert b.run(_status("odometer_km") + ".getBoundingClientRect().right <= window.innerWidth") is True
+
+
+def test_a_row_more_in_a_list_has_a_field_attribute_that_works(page):
+    from browser_app import click
+
+    b, address = page
+    b.open(address, 1000, 900, 1, settle=1.0)
+    b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
+    b.run(FOCUS_FIRES)
+    _open_group(b, "doors")
+    b.run("document.querySelector('[data-hb-slot=doors] [data-hb-add]').click()")
+    rows = int(b.run("document.querySelectorAll('[data-hb-list=doors] [data-hb-lrow]').length"))
+    last = f"[data-hb-list=doors] [data-hb-lrow]:nth-of-type({rows})"
+    mark = json.loads(
+        b.run(
+            f"(function () {{ var r = document.querySelector({json.dumps(last)}), a = r.querySelector('[data-hb-attr]'), l = r.querySelector('.hb-attr > label'); "
+            "return JSON.stringify({id: a.id, name: a.name, label: l.getAttribute('for')}); })()"
+        )
+    )
+    assert mark["id"] == mark["label"] and mark["id"].startswith("hb-at-l.doors.") and "#" not in mark["id"] + mark["name"], (
+        mark
+    )  # (the number of the row is in it)
+    assert mark["name"] == mark["id"][len("hb-at-") :] + "attribute", mark
+    b.run(TYPE_INTO % (json.dumps(last + " [data-hb-entity]"), json.dumps("device_tracker.family_car")))
+    b.wait_for(f"!document.querySelector({json.dumps(last + ' .hb-opts')}).hidden", seconds=10)
+    click(b, last + " .hb-attr [data-hb-pick]")
+    b.wait_for("document.querySelectorAll('[data-hb-panel] .hb-opt[data-id=power]').length === 1", seconds=10)
+    assert (
+        b.run(f"document.querySelector({json.dumps(last)}).contains(document.querySelector('[data-hb-panel]'))") is True
+    )  # (under its own field)

@@ -537,6 +537,23 @@ def test_the_attribute_stands_open_under_the_entity_and_the_rest_stays_folded(cl
     assert f'name="o.{plain.key}.attribute"' in block and "hb-more" not in block
 
 
+def test_the_field_attribute_is_a_field_to_choose_from_like_the_entity(client, home):
+    """The field offers what the chosen entity has, in the list of the entity field: the same field with its button, a label that belongs to it, the address of
+    the list on the form - also in the template of a row more of a list (the script puts the number of the row into the id)."""
+    vid, pk = install(client)
+    html = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    assert re.search(rf'data-attributes="/v/[^"/]+/integrations/{pk}/bridge/attributes"', html)
+    assert 'data-noattr="This entity has no attributes to choose from"' in html
+    block = _slot_block(html, "odometer_km")
+    assert '<label for="hb-at-o.odometer_km.">Attribute</label>' in block
+    field = block.split('<div class="hb-attr">')[1].split("</div>")[0]
+    assert 'id="hb-at-o.odometer_km."' in field and 'name="o.odometer_km.attribute"' in field and "data-hb-attr" in field
+    assert 'class="fld-act" data-hb-pick aria-label="Choose attribute"' in field  # the button of the entity field, for this one
+    assert "data-hb-entity" not in field  # (the script tells the two apart)
+    assert "hb-at-l.doors.#." in html  # (the template of a row more: the script writes the number of the row where the # is)
+    assert "choose the attribute under the entity" in html  # the page says it from the start, where people look first
+
+
 def test_the_groups_are_named_after_what_the_car_has(client, home):
     """A diesel has no battery to charge, an electric car no tank: the group says what is in it (Range / Battery), a car not decided yet keeps the long names."""
     vid, pk = install(client)
@@ -1227,6 +1244,110 @@ def test_removing_the_plugin_gives_the_interfaces_back(client, home):
         assert claims.owners(conn, vid) == {} and conn.execute("SELECT COUNT(*) FROM ha_bindings").fetchone()[0] == 0
 
 
+# ------------------------------------------------------------------ the attribute of an entity
+
+
+def test_the_attributes_of_an_entity_are_what_a_row_can_read_instead_of_its_state():
+    """A GPS tracker keeps its odometer, its voltage and its ignition as attributes of ONE entity (forum request): the field Attribute lists them, with what each
+    says now - numbers, words and yes / no; not what every entity carries to describe itself, not a list or a table, not a name the field could not take."""
+    tracker = state(
+        "device_tracker.car",
+        "not_home",
+        latitude=52.5,
+        longitude=13.4,
+        total_distance=48210500.0,
+        power=12.4,
+        ignition=True,
+        motion=False,
+        source_type="gps",
+        friendly_name="Car",
+        icon="mdi:car",
+        entity_picture="/local/car.png",
+        supported_features=0,
+        route=[[1, 2]],
+        extras={"a": 1},
+        empty=None,
+    )
+    tracker["attributes"]["bad name"] = 1  # (the field takes letters, digits and _ only)
+    got = habridge.attributes_of(tracker)
+    assert [a["id"] for a in got] == ["ignition", "latitude", "longitude", "motion", "power", "source_type", "total_distance"]
+    says = {a["id"]: a["state"] for a in got}
+    assert says["ignition"] == "true" and says["motion"] == "false"  # (yes / no the way Home Assistant writes it)
+    assert says["total_distance"] == "48210500.0" and says["power"] == "12.4" and says["source_type"] == "gps"
+    assert [a["id"] for a in habridge.attributes_of(tracker, "TOTAL dist")] == [
+        "total_distance"
+    ]  # the words typed: all of them, in the name
+    assert habridge.attributes_of(tracker, "nothing like it") == []
+    assert len(habridge.attributes_of(tracker, limit=2)) == 2
+    assert habridge.attributes_of(None) == [] and habridge.attributes_of(state("sensor.r", "5", "km", "distance", friendly_name="R")) == []
+    long = state("sensor.t", "1", text="word " * 40)
+    assert habridge.attributes_of(long)[0]["state"] == ("word " * 8).strip()  # (blanks collapse, 40 characters at most)
+
+
+def test_a_row_points_to_the_attribute_where_the_state_is_not_what_it_needs():
+    """The reporter of the forum request did not find the field: where the state of the entity is no number (or no known state) and the entity HAS attributes,
+    the line under the row says where to look - and says it only then."""
+    tracker = state("device_tracker.car", "not_home", total_distance=48210500.0, ignition=True)
+    odometer = habridge.read(cat.BY_KEY["odometer_km"], "device_tracker.car", {}, world(tracker))
+    assert odometer.problem == "number" and odometer.hint == "attribute"
+    said = habridge.describe(cat.BY_KEY["odometer_km"], odometer, T)
+    assert said["level"] == "bad"
+    assert said["text"] == "“not_home” is not a number. Maybe the value is in an attribute of the entity - choose it under Attribute."
+    german = habridge.describe(cat.BY_KEY["odometer_km"], odometer, i18n.translator("de"))["text"]
+    assert german.startswith("„not_home“ ist keine Zahl. Vielleicht steht der Wert in einem Attribut") and german.endswith(
+        "unter Attribut."
+    )
+    ignition = one("ignition", tracker)
+    assert ignition.problem == "state" and ignition.hint == "attribute"  # (a yes / no: the same way)
+    # nothing to look at - an entity with nothing but its description - or the person already chose an attribute: no hint
+    assert one("range_km", state("sensor.r", "far away", "km", "distance", friendly_name="R")).hint == ""
+    assert one("odometer_km", tracker, attribute="ignition").hint == ""
+    assert one("range_km", state("sensor.r", "far away", mode="x"), attribute="mode").hint == ""
+    # the other problems are not about the place to look
+    assert one("fuel_level_pct", state("sensor.f", "250", mode="x")).hint == ""
+    assert one("range_km", state("sensor.r", "unavailable", mode="x")).hint == ""
+    assert (
+        habridge.describe(cat.BY_KEY["range_km"], one("range_km", state("sensor.r", "far away")), T)["text"] == "“far away” is not a number"
+    )
+
+
+def test_the_figure_of_an_attribute_that_is_outside_the_row_says_that_it_has_no_unit():
+    """A tracker counts its distance in METRES and an attribute has no unit of its own: 48 210 500 is no odometer. The line says so - and goes when the person
+    chose the unit (or a factor), whatever the figure is then."""
+    tracker = state("device_tracker.car", "not_home", total_distance=48210500.0)
+    reading = habridge.read(cat.BY_KEY["odometer_km"], "device_tracker.car", {"attribute": "total_distance"}, world(tracker))
+    assert reading.problem == "range" and reading.hint == "unit"
+    assert reading.detail == "48210500 (1 … 2000000)"  # (in full, not as 4.82105e+07)
+    said = habridge.describe(cat.BY_KEY["odometer_km"], reading, T)["text"]
+    assert said == (
+        "48210500 (1 … 2000000): outside what this interface takes. An attribute has no unit of its own - choose the unit (or a factor) under Options."
+    )
+    ok = one("odometer_km", tracker, attribute="total_distance", unit="m")
+    assert ok.ok and ok.value == 48210.5 and ok.hint == ""
+    assert one("odometer_km", tracker, attribute="total_distance", scale=0.001).value == 48210.5
+    assert (
+        one("odometer_km", tracker, attribute="total_distance", scale=1).hint == ""
+    )  # (the person said something about it: no more advice)
+    assert one("fuel_level_pct", state("sensor.f", "250")).hint == ""  # a state has its unit: the advice is about attributes
+
+
+def test_an_id_typed_in_full_is_offered_whatever_its_kind():
+    """A tracker is no odometer, so the list of an odometer row does not offer it - except when its id is typed: the person knows what they want, and its
+    attributes may be what the row reads."""
+    states = world(
+        state("device_tracker.car", "not_home", total_distance=1.0, friendly_name="Car"),
+        state("sensor.car_odometer", "5", "km", "distance", friendly_name="Odometer"),
+    )
+    odometer = cat.BY_KEY["odometer_km"]
+    assert [e["id"] for e in habridge.suggest(odometer, "", False, states)] == ["sensor.car_odometer"]
+    assert [e["id"] for e in habridge.suggest(odometer, "device_tracker.car", False, states)] == ["device_tracker.car"]
+    assert [e["id"] for e in habridge.suggest(odometer, " Device_Tracker.Car ", False, states)] == ["device_tracker.car"]
+    assert habridge.suggest(odometer, "device_tracker", False, states) == []  # (part of an id is a word: the kind counts)
+    assert habridge.suggest(odometer, "car", False, states) == [  # (so are words)
+        {"id": "sensor.car_odometer", "name": "Odometer", "state": "5", "unit": "km", "device": "", "area": ""}
+    ]
+
+
 # ------------------------------------------------------------------ the routes of the page
 
 
@@ -1279,6 +1400,34 @@ def test_the_page_script_asks_what_the_entities_deliver_and_for_entities_to_choo
     }
 
 
+def test_the_page_script_asks_for_the_attributes_of_the_chosen_entity(client, home):
+    vid, pk = install(client)
+    home.states["device_tracker.car"] = state(
+        "device_tracker.car", "not_home", total_distance=48210500.0, power=12.4, ignition=True, friendly_name="Car", route=[[1, 2]]
+    )
+    url = f"/v/{vid}/integrations/{pk}/bridge/attributes"
+    got = client.get(url, params={"entity": "device_tracker.car"}).json()
+    assert got == {
+        "ok": True,
+        "ha": True,
+        "attributes": [
+            {"id": "ignition", "state": "true"},
+            {"id": "power", "state": "12.4"},
+            {"id": "total_distance", "state": "48210500.0"},
+        ],
+    }
+    assert [a["id"] for a in client.get(url, params={"entity": " device_tracker.car ", "q": "POW"}).json()["attributes"]] == ["power"]
+    assert client.get(url, params={"entity": "sensor.nothing"}).json() == {
+        "ok": True,
+        "ha": True,
+        "attributes": [],
+    }  # (an entity that is not there has none)
+    assert client.get(url).json()["attributes"] == []
+    assert client.get(f"/v/{vid}/integrations/{pk + 99}/bridge/attributes", params={"entity": "device_tracker.car"}).status_code == 404
+    home.down = True
+    assert client.get(url, params={"entity": "device_tracker.car"}).json() == {"ok": True, "ha": False, "attributes": []}
+
+
 def test_the_entities_to_choose_from_are_ranked_by_what_they_say_about_themselves():
     """An odometer is a distance that only grows (``total_increasing``), a range goes up and down; a trip meter and the distance to the next service are
     distances too - the picker puts the likeliest first so that nobody has to know the names an integration chose."""
@@ -1314,6 +1463,7 @@ def test_the_entities_are_for_administrators_only(client, home, monkeypatch):
     monkeypatch.setattr(habridge_web, "_may_manage", lambda request: False)
     assert client.post(f"/v/{vid}/integrations/{pk}/bridge/preview", data={}).status_code == 403
     assert client.get(f"/v/{vid}/integrations/{pk}/bridge/entities", params={"slot": "range_km"}).status_code == 403
+    assert client.get(f"/v/{vid}/integrations/{pk}/bridge/attributes", params={"entity": "lock.car"}).status_code == 403
     assert save(client, vid, pk).status_code == 303  # (it goes back to the list of integrations, with the reason)
     assert client.post(f"/v/{vid}/integrations/{pk}/bridge", data=FORM, headers={"X-Requested-With": "fetch"}).status_code == 403
     with db.tx() as conn:

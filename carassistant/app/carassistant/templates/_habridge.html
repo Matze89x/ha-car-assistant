@@ -8,12 +8,14 @@
 <span class="fld hb-fld"><input type="text" name="{{ name }}" value="{{ row.entity }}" placeholder="{{ _('hab.placeholder') }}" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="{{ label }}" data-hb-entity data-slot="{{ slot }}"><button type="button" class="fld-act" data-hb-pick aria-label="{{ _('hab.choose') }}" title="{{ _('hab.choose') }}">{{ icon('magnify', 18) }}</button></span>
 {%- endmacro %}
 {% macro options(s, row, prefix) -%}
-{# The attribute stands OPEN under the entity as soon as one is chosen (people with an attribute-rich tracker look for exactly this); unit, factor and the rest stay folded. #}
+{# The attribute stands OPEN under the entity as soon as one is chosen (people with an attribute-rich tracker look for exactly this) and offers the attributes the entity has,
+   as the field of the entity offers entities; unit, factor and the rest stay folded. #}
 {% set extra = s.number or s.flag or s.state or s.fault or (s.kind == 'position' and s.key == 'position') %}
 {% set hint = 'hab.opt.hint_number' if s.number else ('hab.opt.hint_track' if s.kind == 'position' and s.key == 'position' else ('hab.opt.hint_state' if s.state else ('hab.opt.hint_fault' if s.fault else ('hab.opt.hint_label' if s.kind == 'label' else 'hab.opt.hint_flag')))) %}
 <div class="hb-opts"{{ ' hidden' if not row.entity }}>
-  <div class="hb-og hb-attr">
-    <label>{{ _('hab.opt.attribute') }}<input type="text" name="{{ prefix }}attribute" value="{{ row.opts.attribute if row.opts.attribute is defined else '' }}" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="{{ _('hab.opt.attribute_ph') }}"></label>
+  <div class="hb-attr">
+    <label for="hb-at-{{ prefix }}">{{ _('hab.opt.attribute') }}</label>
+    <span class="fld hb-fld"><input type="text" id="hb-at-{{ prefix }}" name="{{ prefix }}attribute" value="{{ row.opts.attribute if row.opts.attribute is defined else '' }}" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="{{ _('hab.opt.attribute_ph') }}" data-hb-attr><button type="button" class="fld-act" data-hb-pick aria-label="{{ _('hab.choose_attr') }}" title="{{ _('hab.choose_attr') }}">{{ icon('magnify', 18) }}</button></span>
   </div>
   {% if extra %}
   <details class="hb-more">
@@ -94,7 +96,8 @@
 {% else %}
 <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge" class="hb-form set-form" id="hbform" data-hb-form
       data-preview="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/preview" data-entities="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/entities"
-      data-all="{{ _('hab.show_all') }}" data-none="{{ _('hab.no_entities') }}" data-noha="{{ _('hab.no_ha') }}">
+      data-all="{{ _('hab.show_all') }}" data-none="{{ _('hab.no_entities') }}" data-noha="{{ _('hab.no_ha') }}"
+      data-attributes="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/attributes" data-noattr="{{ _('hab.no_attributes') }}">
   <section class="card hb-intro">
     <h2>{{ icon('sitemap', 20) }} {{ _('hab.title') }}</h2>
     {% if hb_errors %}<p class="flash err">{{ _('addon.fix_errors') }}</p>{% endif %}

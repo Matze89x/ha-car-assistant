@@ -35,6 +35,13 @@ log = logging.getLogger("carassistant")
 ENTITY = re.compile(r"[a-z][a-z0-9_]{0,40}\.[a-z0-9_]{1,100}")  # <domain>.<object id> as Home Assistant writes it
 ATTRIBUTE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
 GONE = {"unavailable", "unknown", "none", "null", "nan", ""}  # states that carry no value
+# the problems that say "the state is something else than the row needs": the value may be an attribute of the entity
+POINTS_TO_ATTRIBUTE = frozenset({"number", "state", "words", "vin"})
+HINTS = {"attribute": "hab.p.try_attribute", "unit": "hab.p.try_unit"}  # (see ``_hint``)
+NOT_AN_ATTRIBUTE = frozenset(  # what Home Assistant puts on nearly every entity to describe it: nothing a row would read
+    {"friendly_name", "icon", "entity_picture", "supported_features", "attribution", "editable", "restored", "id"}
+    | {"unit_of_measurement", "device_class", "state_class"}
+)
 EVERY = (10, 3600, 30)  # seconds between two readings: least, most, default
 MAX_BACKOFF = 600  # when Home Assistant cannot be asked, or a round fails: the longest wait before the next try
 MAX_YES = 12  # states a person may name as "yes"
@@ -147,6 +154,7 @@ class Reading:
     detail: str = ""
     converted: bool = False  # the number was changed on the way (unit, scale, offset)
     text: str = ""  # a warning: the words it shows
+    hint: str = ""  # what the page says on after what is wrong (see ``_hint``): attribute | unit
 
 
 def _source(state: dict, opts: dict) -> tuple[object, str]:
@@ -260,7 +268,8 @@ def read_number(slot: cat.Slot, state: dict, opts: dict) -> Reading:
         number %= 360
     low, high = _limits(slot)
     if not low <= number <= high:
-        raise _Problem("range", f"{number:g} ({low:g} … {high:g})")
+        # (a figure in metres is no kilometre: say it in full, not as 4.82e+07)
+        raise _Problem("range", f"{number:.10g} ({low:.10g} … {high:.10g})")
     number = round(number, 2 if slot.kind == "tyre" else 6 if slot.kind == "coord" else 3)
     raw = f"{value} {entity_unit}".strip() if converted else ""
     return Reading(ok=True, value=number, raw=raw, converted=converted)
@@ -503,6 +512,17 @@ READERS = {
 }
 
 
+def _hint(problem: str, state: dict, opts: dict) -> str:
+    """The word for what the page says on after what is wrong, where the person is likely to look in the wrong place: ``attribute`` - the state is not what
+    the row needs and the entity has attributes nobody looked at (a tracker keeps its odometer there); ``unit`` - the number of an attribute is outside what
+    the row takes and nothing was said about its unit (an attribute has none of its own: metres are no kilometres)."""
+    if problem in POINTS_TO_ATTRIBUTE and not opts.get("attribute") and attributes_of(state, limit=1):
+        return "attribute"
+    if problem == "range" and opts.get("attribute") and not any(name in opts for name in ("unit", "scale", "offset")):
+        return "unit"
+    return ""
+
+
 def read(slot: cat.Slot, entity: str, opts: dict, states: dict[str, dict] | None, name: str = "") -> Reading:
     """What one entity says for one slot. Never raises: a reading that is not usable says why (``problem``)."""
     if states is None:
@@ -514,7 +534,7 @@ def read(slot: cat.Slot, entity: str, opts: dict, states: dict[str, dict] | None
     try:
         reading = READERS[slot.kind](slot, state, opts)
     except _Problem as exc:
-        return Reading(problem=exc.problem, detail=exc.detail, at=at)
+        return Reading(problem=exc.problem, detail=exc.detail, at=at, hint=_hint(exc.problem, state, opts))
     reading.at = at
     if slot.kind == "warning":
         friendly = str((state.get("attributes") or {}).get("friendly_name") or "")
@@ -1354,7 +1374,8 @@ def describe(slot: cat.Slot, reading: Reading | None, t) -> dict:
         return {"level": "idle", "text": "", "from": ""}
     if not reading.ok:
         level = "warn" if reading.problem in ("unavailable", "ha") else "bad"
-        return {"level": level, "text": t(f"hab.p.{reading.problem}", detail=_detail(reading.problem, reading.detail, t)), "from": ""}
+        text = t(f"hab.p.{reading.problem}", detail=_detail(reading.problem, reading.detail, t))
+        return {"level": level, "text": f"{text}. {t(HINTS[reading.hint])}" if reading.hint else text, "from": ""}
     if slot.kind in ("number", "tyre", "coord"):
         text = f"{_fmt(reading.value)} {slot.unit}".strip()
         origin = t("hab.from", raw=reading.raw) if reading.converted and reading.raw else ""
@@ -1568,7 +1589,8 @@ def suggest(
         domain = entity_id.split(".")[0]
         attrs = state.get("attributes") or {}
         name = str(attrs.get("friendly_name") or "")
-        if not show_all and domain not in slot.domains:
+        # (an id typed in full is there, whatever its kind: its attributes may be what the row reads)
+        if not show_all and domain not in slot.domains and words != [entity_id]:
             continue
         where = (context or {}).get(entity_id) or {}
         haystack = f"{entity_id} {name} {where.get('device', '')} {where.get('area', '')}".lower()
@@ -1598,6 +1620,24 @@ def suggest(
         out.append((-score, entity_id, shown))
     out.sort(key=lambda item: (item[0], item[1]))
     return [item[2] for item in out[:limit]]
+
+
+def attributes_of(state: dict | None, query: str = "", limit: int = 60) -> list[dict]:
+    """The attributes of ONE entity a row can read instead of its state, with what each says now - ``[{"id": name, "state": text}]`` by name. Numbers, words and
+    yes / no only (a list or a table is nothing a row reads), no name Home Assistant gives to every entity (friendly name, icon ...), none the field could not
+    take (``ATTRIBUTE``). ``query``: words that must all be in the name."""
+    words = [w for w in re.split(r"\s+", query.strip().lower()) if w]
+    out: list[dict] = []
+    for name, value in sorted(((state or {}).get("attributes") or {}).items(), key=lambda item: str(item[0]).lower()):
+        if not isinstance(name, str) or name in NOT_AN_ATTRIBUTE or not ATTRIBUTE.fullmatch(name):
+            continue
+        if value is None or isinstance(value, dict | list | tuple) or any(w not in name.lower() for w in words):
+            continue
+        shown = ("true" if value else "false") if isinstance(value, bool) else " ".join(str(value).split())[:40].rstrip()
+        out.append({"id": name, "state": shown})
+        if len(out) >= limit:
+            break
+    return out
 
 
 # ------------------------------------------------------------------ the page

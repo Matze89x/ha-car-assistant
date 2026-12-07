@@ -29,6 +29,8 @@ The list is made for the interface you click into: entities of the right kind co
 
 The line under a chosen field is checked live: *This entity does not exist*, *The unit "l" does not fit*, *Not available right now* tell you at once what is wrong.
 
+**A value that is an attribute.** A GPS tracker keeps its odometer, its voltage and its ignition as *attributes* of one entity. Choose that entity - an id typed in full is offered whatever its kind (a tracker is no odometer, but here it is what you want) - and the field **Attribute** under it lists the attributes the entity has, with what each says now; choose one or type its name. Where the state of the entity is no number (or no known state) and the entity has attributes, the line under the row says where to look: *Maybe the value is in an attribute of the entity*.
+
 ## Live and asking
 
 Car Assistant keeps a **live connection** to Home Assistant (its WebSocket API, through the Supervisor, like the REST access). It follows **exactly the entities you chose** - nothing else of your Home Assistant - and a change arrives at once; a burst of changes becomes one reading a second at most. The page says *Live connection to Home Assistant: changes arrive at once.* while it stands.
@@ -58,7 +60,7 @@ Where the entity does not say it in words Car Assistant knows, the options of th
 
 ### Options of a row
 
-As soon as you have chosen an entity, the field **Attribute** stands open under it (read this attribute of the entity instead of its state - the temperature of a climate entity, the course of a tracker, the odometer of a GPS tracker). Rarely needed, folded away behind *Options*: **Unit**, **Factor** and **Offset** (`value × factor + offset`, applied last), **States that mean yes**, **Yes above**, **Turn round**, and for a warning the **Text shown**.
+As soon as you have chosen an entity, the field **Attribute** stands open under it (read this attribute of the entity instead of its state - the temperature of a climate entity, the course of a tracker, the odometer of a GPS tracker). Its button opens a list of the attributes the entity has, with what each says now; what you type narrows it down, like the list of entities. An attribute has no unit of its own: a figure that is outside what the row takes (a distance in metres for the odometer) is flagged, and the line says to choose the *Unit* or a *Factor*. Rarely needed, folded away behind *Options*: **Unit**, **Factor** and **Offset** (`value × factor + offset`, applied last), **States that mean yes**, **Yes above**, **Turn round**, and for a warning the **Text shown**.
 
 ### A wallbox
 
@@ -128,7 +130,7 @@ Every car, wallbox and integration is a little different. The options of a row c
   ```
 
 - **A number with its unit in the text** (`"12.5 km"`): the plugin wants a number, so a template cuts the unit off: `{{ states('sensor.trip_text').split(' ')[0] | float(0) }}`.
-- **Everything is an attribute of ONE tracker entity** (Traccar and other GPS trackers: the odometer, the ignition, the battery voltage are attributes of a single `device_tracker`, not entities of their own). No template sensor is needed: for every row choose the **same entity** and enter the name of the attribute under *Attribute* (folded away until an entity is chosen). An attribute has no unit of its own, so the *Unit* of the row is the only way to say it; without one the number is taken as it comes (as kilometres for the odometer - a distance in metres would then be far too large, and the plugin refuses it). Look the exact names up in *Developer tools → States*, they depend on the integration - the ones below are only examples:
+- **Everything is an attribute of ONE tracker entity** (Traccar and other GPS trackers: the odometer, the ignition, the battery voltage are attributes of a single `device_tracker`, not entities of their own). No template sensor is needed: for every row choose the **same entity** and choose the attribute under *Attribute* (the field appears as soon as an entity is chosen, and its list shows the names the entity has). An attribute has no unit of its own, so the *Unit* of the row is the only way to say it; without one the number is taken as it comes (as kilometres for the odometer - a distance in metres would then be far too large, and the plugin refuses it). The names depend on the integration (the list of the field shows them; *Developer tools → States* does, too) - the ones below are only examples:
     - **Odometer:** entity `device_tracker.my_car`, attribute `totalDistance` (Traccar counts in **metres**) - choose *m* for the *Unit* of the row, the plugin turns it into kilometres. Or leave the unit and enter the *Factor* `0.001`.
     - **Ignition:** the same entity, attribute `ignition`; `true` / `false` and `on` / `off` are understood as they are, any other word (for example `engine on`) goes under *States that mean yes*.
     - **Position and trips:** choose the tracker itself for the *Position* row (it reads `latitude` and `longitude`); the attributes need nothing there. See [The trips](#the-trips).
