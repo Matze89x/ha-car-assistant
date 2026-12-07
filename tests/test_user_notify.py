@@ -192,7 +192,7 @@ def test_only_what_a_car_really_delivers_is_offered_for_notifications(client):
     from carassistant import connectors, notify
 
     uid = _admin(client)
-    vid = create_vehicle(client, "Plain Car")
+    vid = create_vehicle(client, "Plain Car", fuel="petrol")  # (a diesel is also offered the short-trips message: tests/test_shorttrips.py)
     client.post("/settings/notifications", data={"service": "mobile_app_x"})
     with db.tx() as conn:
         car = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()

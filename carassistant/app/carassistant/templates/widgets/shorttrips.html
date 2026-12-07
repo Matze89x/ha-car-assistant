@@ -1,0 +1,10 @@
+{% from "_macros.html" import widget, warm_line with context %}
+{# The Short trips tile of a DIESEL car (shorttrips.py): how it is used - mixed well, many short trips, mostly short trips - with the share of short trips; the amount of
+   information is the widget setting "detail": simple = the word, standard = and the share and the last long drive, detailed = and what helps. It stands only while
+   there are enough trips to say something about. Never a diagnosis. #}
+{% if st_wd and st_wd.ready %}{% call widget('map-marker-distance', 'c4', _('kt.title'), '/e/trips?tab=analysis&ap=30', w.size, 'st-' ~ ('warn' if st_wd.tone == 'overdue' else st_wd.tone)) %}
+  <div class="wd-v wd-fixed">{{ _('kt.head.' ~ st_wd.tone) }}</div>
+  <div class="wd-s wd-lv2">{{ _('kt.share', s=st_wd.short, n=st_wd.n) }}</div>
+  <div class="wd-s wd-lv2">{{ warm_line(st_wd) }}</div>
+  {% if st_wd.tone != 'ok' %}<div class="wd-s wd-lv3">{{ _('kt.tip.' ~ st_wd.tone, min=st_wd.warm_min) }}</div>{% endif %}
+{% endcall %}{% endif %}

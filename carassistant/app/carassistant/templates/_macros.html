@@ -320,6 +320,11 @@
 </div>
 {%- endmacro %}
 
+{# the line under the short trips of a diesel (shorttrips.py): when the last long drive was; ``bare``: only the time, for a tile that is headed "Last long drive" already #}
+{% macro warm_line(st, bare=false) -%}
+{%- if st.since_warm is none %}{{ _('kt.warm_none', days=st.days) }}{% elif bare %}{% if st.since_warm == 0 %}{{ _('kt.ago_today') }}{% elif st.since_warm == 1 %}{{ _('kt.ago_yesterday') }}{% else %}{{ _('kt.ago', n=st.since_warm) }}{% endif %}{% elif st.since_warm == 0 %}{{ _('kt.warm_today') }}{% elif st.since_warm == 1 %}{{ _('kt.warm_yesterday') }}{% else %}{{ _('kt.warm_ago', n=st.since_warm) }}{% endif -%}
+{%- endmacro %}
+
 {% macro widget(ic, chip, title, href=none, size='s', tone='', id=none, meta='', meta_title='') -%}
 {% if href %}<a class="wd {{ size }} {{ tone }} wc-{{ chip }}"{% if id %} id="{{ id }}"{% endif %} href="{{ base }}/v/{{ v.slug }}{{ href }}">{% else %}<section class="wd {{ size }} {{ tone }} wc-{{ chip }}"{% if id %} id="{{ id }}"{% endif %}>{% endif %}
   <div class="wd-h"><span class="mi-ic {{ chip }}">{{ icon(ic, 17) }}</span><span class="wd-t">{{ title }}</span>{% if meta %}<span class="wd-meta-r"{% if meta_title %} title="{{ meta_title }}"{% endif %}>{{ icon('clock', 12) }} {{ meta }}</span>{% endif %}{% if href %}{{ icon('chevron', 16) }}{% endif %}</div>

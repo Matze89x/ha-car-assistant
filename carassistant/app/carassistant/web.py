@@ -65,6 +65,7 @@ from . import (
     push,
     regional,
     repeat,
+    shorttrips,
     slugs,
     sources,
     startlist,
@@ -1200,6 +1201,11 @@ def vehicle_overview(request: Request, vid: int):
             if any(w.key == "drivestyle" and w.on for w in layout) and any(m.key == "trips" for m in modules.vehicle_tabs(conn, vid))
             else None
         )  # the driving style of the last 30 days: only for a tile that is shown, from the figures kept per drive
+        st_wd = (
+            shorttrips.report(conn, vid)
+            if any(w.key == "shorttrips" and w.on for w in layout) and any(m.key == "trips" for m in modules.vehicle_tabs(conn, vid))
+            else None
+        )  # the short trips of a diesel: only for a tile that is shown
         wallbox_card = (
             wallbox.page(conn, vid, vehicle_status.rows(conn, vid), i18n.translator(config.language(), charge=True))
             if energy.mode(vehicle) == "charge" and any(w.key == "wallbox" and w.on for w in layout)
@@ -1260,6 +1266,7 @@ def vehicle_overview(request: Request, vid: int):
             widgets=layout,
             odo_wd=odo_wd,
             ds_wd=ds_wd,
+            st_wd=st_wd,
             wallbox=wallbox_card,
             hero_range=hero,
             odo_scan_on=receipt_available(),
@@ -2007,6 +2014,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 extra.update(
                     ta=tripstats.analyse(conn, vid, period, units.of(vehicle).d),
                     ds=drivestyle.report(conn, vid, tripstats.PERIODS[period], budget=200),
+                    st=shorttrips.report(conn, vid),
                     ta_period=period,
                     ta_periods=tuple(tripstats.PERIODS),
                     ta_labels=tripstats.length_labels(),

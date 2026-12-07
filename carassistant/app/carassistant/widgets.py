@@ -67,6 +67,9 @@ REGISTRY: tuple[Widget, ...] = (
     Widget(
         "drivestyle", "s", "steering", "c3", "ds.title", "trips", options=LEVELS
     ),  # how the car is driven (drivestyle.py); nothing until there are recorded drives
+    Widget(
+        "shorttrips", "s", "map-marker-distance", "c4", "kt.title", "trips", options=LEVELS
+    ),  # the short trips of a DIESEL car (shorttrips.py); not offered to any other car, nothing until there are trips
     Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel"),
     Widget("fuel_avg", "s", "chart", "c5", "tile.avg", "fuel"),
     Widget(
@@ -177,7 +180,13 @@ def tile_values(conn: sqlite3.Connection, vehicle_id: int) -> dict[str, dict]:
 
 
 def registry(conn: sqlite3.Connection, vehicle_id: int) -> tuple[Widget, ...]:
-    return (*REGISTRY, *dynamic(conn, vehicle_id), *tiles(conn, vehicle_id))
+    from . import energy
+
+    vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+    shown = tuple(
+        w for w in REGISTRY if w.key != "shorttrips" or (vehicle is not None and energy.has(vehicle, "diesel"))
+    )  # (only a diesel has short trips to watch)
+    return (*shown, *dynamic(conn, vehicle_id), *tiles(conn, vehicle_id))
 
 
 def _setting(vehicle_id: int) -> str:

@@ -2632,7 +2632,7 @@ details.trip[open] .trip-chev { transform: rotate(180deg); }
 .trip-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-col); margin: 0 0 var(--sp-col); }
 .trip-kpis.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }  /* the four figures of the charging: in one row on a wide screen, two by two on a phone ("Spitzenleistung" does not fit a third of it) */
 @media (max-width: 900px) { .trip-kpis.four { grid-template-columns: repeat(3, minmax(0, 1fr)); } }  /* a narrow window beside the side bar: three, so that no label is broken */
-@media (max-width: 480px) { .trip-kpis.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .trip-kpis.four, .ta-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ta-kpis .tg:last-child:nth-child(odd) { grid-column: 1 / -1; } }  /* two by two on a phone: a label such as "Standing" is not broken in a third of it; a last tile on its own takes the whole row */
 .trip-kpis .tg { padding: 12px 14px; border-radius: var(--r-m); background: var(--glass); border: 1px solid var(--glass-b); display: grid; gap: 2px; }
 .trip-kpis i { font-style: normal; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .trip-kpis b { font-size: 20px; }

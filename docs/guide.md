@@ -305,6 +305,7 @@ Each part below explains one page, and only that page. If you switched a page of
 - It shows the number and the length of your trips and their share by kind.
 - It shows a bar chart of the trip lengths and a heat map of weekday and time of day.
 - It shows your **driving style**: a rating from 0 to 100 and a name (*Glider*, *Composed*, *Brisk*, *Dynamic* or *Hotshot*), made of five parts (throttle, braking, bends, flow and speed), each with its bar, a tip for the weakest one and the trend against the 30 days before. It needs recorded drives with times: until there are 3 drives and 15 km it says what is missing instead of guessing. The same ring is the tile *Driving style* on Home.
+- For a **diesel** it also shows **short trips** in a window of its own: how many of the last 30 days' trips were short (under 10 km or under 15 minutes), how many were short one after the other and when the last long drive was (at least 25 minutes at a steady speed). A diesel engine that is only driven short distances never gets fully warm - the block says so as a hint, never as a diagnosis, and gives a tip. It needs at least 5 trips in the window. The same figure is the tile *Short trips* on Home (only on a diesel), and you can ask for one message a week in *Settings → User → Notifications* (*Mostly short trips*) - it comes only in the red state.
 - It also shows hard brakes per 100 km, the average speed while moving, the share of standing and the top speed.
 
 **The tab Odometer readings**

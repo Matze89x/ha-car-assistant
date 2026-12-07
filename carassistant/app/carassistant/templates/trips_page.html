@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot with context %}
+{% from "_macros.html" import icon, page_head, page_foot, warm_line with context %}
 {% block head %}{% if map_tiles %}<link rel="stylesheet" href="{{ base }}/static/vendor/leaflet/leaflet.min.css?v=1.9.4">{% endif %}{% endblock %}
 {% block scripts %}{% if map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4" defer></script>{% endif %}<script src="{{ base }}/static/trips.js?v={{ asset_v }}" defer></script>{% if odo_scan_on and not odo_from_car %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
@@ -146,9 +146,12 @@
     {% if ta.longest %}<div class="tg"><i>{{ _('ta.longest') }}</i><b>{{ fnum(units.d(ta.longest.km), 0) }} <small>{{ units.dist_unit }}</small></b><small class="ta-sub">{{ fdate(ta.longest.date) }}{% if ta.longest.to %} · {{ ta.longest.to }}{% endif %}</small></div>{% endif %}
   </div>
 
+</section>
+<section class="card ta" id="drivestyle">
   <h2 class="ta-h">{{ _('ds.title') }}</h2>
   {% if ds.ready %}
-  {# The driving style (drivestyle.py): the figure out of 100 in a ring, the name of the style, the five parts, where most is to gain, the numbers behind it #}
+  {# The driving style (drivestyle.py): the figure out of 100 in a ring, the name of the style, the five parts, where most is to gain, the numbers behind it. ONE explanation at the top of the window; the tips are lines of their own #}
+  <p class="hint">{{ icon('info', 14) }} {{ _('ds.how') }}</p>
   <div class="ds-hero">
     <div class="ds-ring big" role="img" aria-label="{{ ds.score }} {{ _('ds.of') }}">{{ ring_svg(ds.score, ds.tone, 104, 9)|safe }}<b>{{ ds.score }}<small>{{ _('ds.of') }}</small></b></div>
     <div class="ds-hero-t">
@@ -165,8 +168,8 @@
   <div class="ds-parts">{% for k in ds_parts %}{% if ds.parts[k] is not none %}
     <div class="ds-part"><div class="ds-pt"><b>{{ _('ds.p.' ~ k) }}</b><small>{{ _('ds.p.' ~ k ~ '.d') }}</small></div><i class="ds-bar"><u class="{{ ds_tone(ds.parts[k]) }}" style="width: {{ ds.parts[k] }}%"></u></i><span class="ds-pv">{{ ds.parts[k] }}</span></div>{% endif %}{% endfor %}
   </div>
-  {% if ds.weakest %}<p class="hint ds-tipline">{{ icon('info', 14) }} <b>{{ _('ds.tip_h') }}: {{ _('ds.p.' ~ ds.weakest) }}.</b> {{ _('ds.tip.' ~ ds.weakest) }}</p>{% endif %}
-  {% if ds.saving_pct %}<p class="hint ds-tipline">{{ icon('info', 14) }} {{ _('ds.saving', n=ds.saving_pct) }}</p>{% endif %}
+  {% if ds.weakest %}<p class="sh-foot ds-tipline"><b>{{ _('ds.tip_h') }}: {{ _('ds.p.' ~ ds.weakest) }}.</b> {{ _('ds.tip.' ~ ds.weakest) }}</p>{% endif %}
+  {% if ds.saving_pct %}<p class="sh-foot ds-tipline">{{ _('ds.saving', n=ds.saving_pct) }}</p>{% endif %}
   <h2 class="ta-h">{{ _('ds.facts') }}</h2>
   <div class="trip-kpis ta-kpis">
     {% if ds.best %}<div class="tg"><i>{{ _('ds.best') }}</i><b>{{ ds.best.score }} <small>{{ _('ds.of') }}</small></b><small class="ta-sub">{{ fdate(ds.best.date) }} · {{ fnum(units.d(ds.best.km), 0) }} {{ units.dist_unit }}</small></div>{% endif %}
@@ -175,10 +178,27 @@
     {% if ds.idle_pct is not none %}<div class="tg"><i>{{ _('ta.idle') }}</i><b>{{ ds.idle_pct }} <small>%</small></b></div>{% endif %}
     {% if ds.top_kmh %}<div class="tg"><i>{{ _('ta.top') }}</i><b>{{ fnum(units.d(ds.top_kmh), 0) }} <small>{{ units.speed_unit }}</small></b></div>{% endif %}
   </div>
-  <p class="hint">{{ icon('info', 14) }} {{ _('ds.how') }}</p>
   {% elif ds.n %}<div class="empty-state es-in">{{ icon('steering', 32) }}<p>{{ _('ds.need', need=ds.need_drives, km=fnum(units.d(ds.need_km), 0), u=units.dist_unit, n=ds.n, done=fnum(units.d(ds.km), 0)) }}</p></div>
   {% else %}<div class="empty-state es-in">{{ icon('steering', 32) }}<p>{{ _('ta.no_style') }}</p></div>{% endif %}
 
+</section>
+{% if st %}
+{# The short trips of a diesel (shorttrips.py): a hint how the car is used, not a diagnosis. ONE explanation at the top of the window, the tip is a line of its own #}
+<section class="card ta" id="shorttrips">
+  <h2 class="ta-h">{{ _('kt.title') }}</h2>
+  {% if st.ready %}
+  <p class="hint">{{ icon('info', 14) }} {{ _('kt.how', km=fnum(units.d(st.short_km), 0), u=units.dist_unit, min=st.short_min, warm=st.warm_min) }}</p>
+  <div class="ds-chips"><span class="badge {{ st.tone }}">{{ _('kt.head.' ~ st.tone) }}</span><span class="badge">{{ _('kt.window', days=st.days) }}</span></div>
+  <div class="trip-kpis ta-kpis">
+    <div class="tg"><i>{{ _('kt.f.short') }}</i><b>{{ st.short }} <small>{{ _('kt.of', n=st.n) }}</small></b><small class="ta-sub">{{ st.share }} %</small></div>
+    <div class="tg"><i>{{ _('kt.f.row') }}</i><b>{{ st.streak }}</b></div>
+    <div class="tg"><i>{{ _('kt.f.warm') }}</i><b>{{ fdate(st.last_warm) if st.last_warm else '–' }}</b><small class="ta-sub">{{ warm_line(st, true) }}</small></div>
+  </div>
+  <p class="sh-foot ds-tipline">{{ _('kt.tip.' ~ st.tone, min=st.warm_min) }}</p>
+  {% else %}<div class="empty-state es-in">{{ icon('map-marker-distance', 32) }}<p>{{ _('kt.need', n=st.need, days=st.days, have=st.n) }}</p></div>{% endif %}
+</section>
+{% endif %}
+<section class="card ta">
   <h2 class="ta-h">{{ _('ta.cats') }}</h2>
   <div class="rp-share" role="img" aria-label="{{ _('ta.cats') }}">{% for c in ta.cats %}<i class="b{{ [1, 3, 4][loop.index0] if loop.index0 < 3 else 4 }}" style="width: {{ c.pct|round(1) }}%"></i>{% endfor %}</div>
   <div class="rp-legend">{% for c in ta.cats %}<span><i class="b{{ [1, 3, 4][loop.index0] if loop.index0 < 3 else 4 }}"></i>{{ catn.get(c.key, c.key) }} <b>{{ fnum(units.d(c.km), 0) }} {{ units.dist_unit }}</b> · {{ c.n }}×</span>{% endfor %}</div>

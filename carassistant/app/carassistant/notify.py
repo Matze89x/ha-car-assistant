@@ -17,7 +17,7 @@ import threading
 import time
 from datetime import UTC, datetime, timedelta
 
-from . import config, energy, events, ha, i18n, push, repeat, status, summary, units
+from . import config, energy, events, ha, i18n, push, repeat, shorttrips, status, summary, units
 
 log = logging.getLogger(__name__)
 REPEAT_DAYS = 3
@@ -64,6 +64,7 @@ EVENTS = (
     "appointment",
     "reminder",
     "plan",
+    "short_trips",
     "car_message",
     "open_closure",
     "low_energy",
@@ -156,6 +157,10 @@ def offered_events(conn: sqlite3.Connection, vehicle) -> set[str]:
         or conn.execute("SELECT 1 FROM vehicle_track WHERE vehicle_id = ? LIMIT 1", (vid,)).fetchone()
     ):
         out.add("trip_end")
+    if energy.locked(vehicle) and energy.on_diesel(vehicle):
+        out.add(
+            "short_trips"
+        )  # a decided diesel can be told when it is only driven short distances (shorttrips.py); an open car is not offered anything on a guess
     rules = reminders.running(conn, vid)
     if any(not r.get("editable") for r in rules):
         out.add("reminder")
@@ -488,6 +493,13 @@ def _lines_for(
             keys.append(key)
             lines.append(describe(item, lang))
             pages.add(PAGE_OF[event])
+    if "short_trips" in events:
+        st = shorttrips.report(conn, vid)
+        key = f"{user_key}:short:{vid}:{now.isocalendar()[0]}-{now.isocalendar()[1]:02d}"  # at most once a week, and only for the red state
+        if st and st["tone"] == "overdue" and not _recently_sent(conn, key, now, 7):
+            keys.append(key)
+            lines.append(t("notify.short_trips", min=st["warm_min"]))
+            pages.add(PAGE_OF["trip_end"])
     if "reminder" in events:
         for r in reminders.status(conn, vid):
             if r["mode"] == "plan" and r["plan"]["editable"]:
