@@ -1,8 +1,9 @@
-"""Is there a newer Car Assistant, and are there package updates? (shown as the indicator at the foot of the side bar)
+"""Is there a newer Car Assistant, are there package updates, is there a NEW package? (shown as the indicator at the foot of the side bar)
 
 Opt-in (Settings > System > Updates): once a day - or when the person presses *Check now* - the app reads ONE small file of the public project
 (``release.json`` on the main branch) and remembers its version. Nothing else is sent; no data about the installation leaves it.
-Package updates (plugins, integrations) come from the sources the app already reads (``sources.auto``); this module only counts them.
+Package updates (plugins, integrations) and new packages come from the sources the app already reads (``sources.auto``, and the copy of the standard source
+that came with the version); this module only counts them - a package that needs a newer Car Assistant (``min_app``) is neither an update nor new.
 """
 
 from __future__ import annotations
@@ -103,6 +104,7 @@ def status(conn: sqlite3.Connection) -> dict:
         "newer": bool(latest) and sources.is_newer(latest, __version__),
         "plugins": plugin_updates(conn),
         "packages": package_updates(conn),
+        "new": sources.new_offers(conn),
     }
 
 
@@ -123,6 +125,7 @@ def pending() -> dict:
         if _cache["value"] is None or now - _cache["at"] > 60 or _cache.get("installed") != installed:
             s = status(conn)
             cars = {p["car_slug"] for p in s["packages"]}
+            first = conn.execute("SELECT id, slug FROM vehicles ORDER BY id LIMIT 1").fetchone() if s["new"] else None
             _cache.update(
                 at=now,
                 installed=installed,
@@ -131,6 +134,10 @@ def pending() -> dict:
                     "plugins": s["plugins"],
                     "plugin_list": "\n".join(f"{p['name']} · {p['car']}: {p['installed']} → {p['latest']}" for p in s["packages"]),
                     "plugins_car": next(iter(cars)) if len(cars) == 1 else "",
+                    "new": len(s["new"]),  # packages a source offers that are new here (a car's Add tab shows them)
+                    "new_list": "\n".join(p["name"] for p in s["new"]),
+                    "new_kind": "plugin" if s["new"] and all(p["kind"] == "plugin" for p in s["new"]) else "integration",
+                    "new_car": (first["slug"] or str(first["id"])) if first else "",
                 },
             )
     return _cache["value"]

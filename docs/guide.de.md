@@ -21,7 +21,7 @@ Jede Einstellung liegt auf genau einer Ebene, du weißt also immer, wo du suchen
     - Design, Karte und Spritpreise
     - Sensoren in Home Assistant
     - [MCP-Zugriff](mcp.de.md)
-    - Quellen und Updates: auf Wunsch einmal am Tag ein Blick auf ein neues Car Assistant und auf Paket-Updates (der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist)
+    - Quellen und Updates: auf Wunsch einmal am Tag ein Blick auf ein neues Car Assistant, auf Paket-Updates und auf neue Pakete (der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist)
     - Protokolle, die Adresse der App und die Sicherung von allem
 
 ## Jede Seite sieht gleich aus
@@ -1003,7 +1003,7 @@ Nichts wird von selbst geholt, außer du schaltest es hier ein.
 - **Einmal am Tag nach einem neuen Car Assistant suchen** liest eine kleine öffentliche Datei mit der neuesten Versionsnummer.
 - **Jetzt prüfen** macht beides sofort.
 
-Die Zeile unter den Schaltern nennt die neueste bekannte Version, wann zuletzt nachgesehen wurde und welche Pakete ein Update haben. Der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist (siehe [Navigation](#navigation)). Car Assistant selbst wird in Home Assistant aktualisiert, wie jede App.
+Die Zeile unter den Schaltern nennt die neueste bekannte Version, wann zuletzt nachgesehen wurde und welche Pakete ein Update haben. Der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist (siehe [Navigation](#navigation)). Ein Paket, das eine Quelle zum ersten Mal anbietet – etwa eine neue Integration –, steht dort ebenfalls (*Neu: 1 Paket*), bis du den Reiter *Hinzufügen* öffnest; was beim Start schon angeboten wird, ist keine Neuigkeit, und ein Paket, das ein neueres Car Assistant braucht (`min_app`), wird erst gemeldet, wenn deines neu genug ist. Die Kopie der Standard-Quelle, die mit der App kam, braucht keine Verbindung; jede andere Quelle wird einmal am Tag gelesen, solange der Schalter an ist. Car Assistant selbst wird in Home Assistant aktualisiert, wie jede App.
 
 ### Sensoren in Home Assistant
 **Optional.** Jedes Auto wird in Home Assistant ein Gerät mit Sensoren (Kilometerstand, Füllstand, nächster Termin, Kosten ...) für deine Dashboards und Automationen. Es braucht einen MQTT-Broker - in Home Assistant die App *Mosquitto broker*.

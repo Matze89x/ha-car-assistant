@@ -11,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import (
     addons,
+    appupdate,
     assets,
     auth_web,
     changelog,
@@ -237,8 +238,16 @@ def integrations_navigation(request: Request, vid: int):
     return _integrations_page(request, vid, "navigation")
 
 
+def _looked_at(kind: str) -> None:
+    """The Add tab of a kind is opened: what it offers is no longer news at the foot of the side bar (done before the page is drawn, so the page agrees)."""
+    with db.tx() as conn:
+        sources.mark_seen(conn, kind)
+    appupdate.forget()
+
+
 @app.get("/v/{vid}/integrations/add")
 def integrations_add(request: Request, vid: int):
+    _looked_at("integration")
     return _integrations_page(request, vid, "add")
 
 
@@ -262,6 +271,7 @@ def plugins_connections(request: Request, vid: int):
 
 @app.get("/v/{vid}/plugins/add")
 def plugins_add(request: Request, vid: int):
+    _looked_at("plugin")
     return _plugins_page(request, vid, "add")
 
 

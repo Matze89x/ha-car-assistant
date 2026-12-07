@@ -21,7 +21,7 @@ Every setting lives on exactly one level, so you always know where to look. *Set
     - design, map and fuel prices
     - sensors in Home Assistant
     - [MCP access](mcp.md)
-    - sources and updates: if you want, a daily look for a new Car Assistant and for package updates (the dot at the foot of the side bar turns amber when something is new)
+    - sources and updates: if you want, a daily look for a new Car Assistant, for package updates and for new packages (the dot at the foot of the side bar turns amber when something is new)
     - logs, the address of the app and the backup of everything
 
 ## Every page looks the same
@@ -1003,7 +1003,7 @@ Nothing is fetched by itself unless you switch it on here.
 - **Look for a new Car Assistant once a day** reads one small public file with the newest version number.
 - **Check now** does both at once.
 
-The line under the switches names the newest version known, when it was looked and which packages have an update. The dot at the foot of the side bar turns amber when something is new (see [Navigation](#navigation)). Car Assistant itself is updated in Home Assistant, like every app.
+The line under the switches names the newest version known, when it was looked and which packages have an update. The dot at the foot of the side bar turns amber when something is new (see [Navigation](#navigation)). A package that a source offers for the first time - a new integration, say - is named there too (*New: 1 package*) until you open the *Add* tab; what is on offer when you start is not news, and a package that needs a newer Car Assistant (`min_app`) is announced only once yours is new enough. The copy of the standard source that came with the app needs no connection; any other source is read once a day while the switch is on. Car Assistant itself is updated in Home Assistant, like every app.
 
 ### Sensors in Home Assistant
 **Optional.** Every car becomes a device in Home Assistant with sensors (odometer, fuel level, next appointment, costs ...) for your dashboards and automations. It needs an MQTT broker - in Home Assistant the app *Mosquitto broker*.

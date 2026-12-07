@@ -653,6 +653,66 @@ def app_ok(min_app: str) -> bool:
     return not min_app or version_key(config.app_version()) >= version_key(min_app)
 
 
+SEEN = "sources.offers.seen"  # the packages that were there from the start or that the person has had in front of them: "kind/id", one per line
+
+
+def _offered(conn: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Every package a list offers that no car has installed (the demo plugin is no offer), by name."""
+    return conn.execute(
+        "SELECT p.kind, p.pkg_id, p.name, p.min_app FROM source_packages p JOIN sources s ON s.id = p.source_id "
+        "WHERE p.kind IN ('integration', 'plugin') AND (CASE p.kind WHEN 'plugin' THEN s.for_plugin ELSE s.for_integration END) = 1 "
+        "AND NOT (s.url = ? AND p.kind = 'plugin' AND p.pkg_id = ?) "
+        "AND NOT EXISTS (SELECT 1 FROM vehicle_addons a WHERE a.addon_id = p.pkg_id AND a.kind = p.kind AND a.status != 'missing') "
+        "ORDER BY p.name COLLATE NOCASE",
+        (DEFAULT_URL, DEMO_PLUGIN),
+    ).fetchall()
+
+
+def _key(row: sqlite3.Row) -> str:
+    return f"{row['kind']}/{row['pkg_id']}"
+
+
+def _starting_point(conn: sqlite3.Connection) -> set[str]:
+    """What is offered now - and this Car Assistant can run - is not news (a new installation stays calm); a package for a newer app is news later."""
+    return {_key(r) for r in _offered(conn) if app_ok(r["min_app"])}
+
+
+def _seen(conn: sqlite3.Connection) -> set[str] | None:
+    raw = db.get_setting(conn, SEEN, "")
+    return {line for line in raw.split("\n") if line} if raw else None
+
+
+def _remember(conn: sqlite3.Connection, keys: set[str]) -> None:
+    db.set_setting(
+        conn, SEEN, "\n".join(sorted(keys)) or "-"
+    )  # ("-": the starting point was taken, and nothing was offered that this app can run)
+
+
+def new_offers(conn: sqlite3.Connection) -> list[dict]:
+    """Packages a list offers that are NEW here: not installed on any car, not seen before and one this Car Assistant can run (``min_app``) -
+    ``[{"kind", "id", "name"}]``. The first look only takes the starting point. They are shown at the foot of the side bar until the Add tab is opened."""
+    if not _offered(conn):
+        return []
+    seen = _seen(conn)
+    if seen is None:
+        _remember(conn, _starting_point(conn))
+        return []
+    out: list[dict] = []
+    for r in _offered(conn):
+        if _key(r) not in seen and app_ok(r["min_app"]) and not any(o["kind"] == r["kind"] and o["id"] == r["pkg_id"] for o in out):
+            out.append({"kind": r["kind"], "id": r["pkg_id"], "name": r["name"]})
+    return out
+
+
+def mark_seen(conn: sqlite3.Connection, kind: str) -> None:
+    """The Add tab of a kind was opened: what it shows (and this Car Assistant can run) is no longer news."""
+    seen = _seen(conn)
+    first = seen is None
+    shown = {_key(r) for r in _offered(conn) if r["kind"] == kind and app_ok(r["min_app"])}
+    if first or shown - seen:
+        _remember(conn, (_starting_point(conn) if first else seen) | shown)
+
+
 # ------------------------------------------------------------------ vehicles (car backups) offered by sources
 
 
