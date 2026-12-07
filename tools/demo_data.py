@@ -500,7 +500,7 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
         (vid,),
     )
     conn.execute(
-        "UPDATE tires SET rear_size = '255/40 R18 99Y', rear_name = 'Rear axle: wider tyre' WHERE vehicle_id = ? AND season = 'summer'",
+        "UPDATE tires SET rear_size = '255/40 R18 99Y' WHERE vehicle_id = ? AND season = 'summer'",
         (vid,),
     )
     _equipment(conn, vid, electric)

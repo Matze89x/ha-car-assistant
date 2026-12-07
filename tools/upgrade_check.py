@@ -169,7 +169,9 @@ def seed(data: str, out: str, big: bool) -> int:
 # ---------------------------------------------------------------------------------------------------------------- the new code starts on the copy
 
 DROPPED = {"push_device_cars", "recovery_codes"}  # tables an update drops ON PURPOSE (migration 74: unused and empty)
-KNOWN_UNUSED: dict[str, str] = {}  # a table or column nothing reads or writes any more that is kept on purpose and EMPTY: what it is and why it stays (none today: migration 74 dropped the last two)
+KNOWN_UNUSED: dict[str, str] = {  # a table or column nothing reads or writes any more that is kept on purpose: what it is and why it stays
+    "tires.rear_name": "the name of the rear axle of a set of tyres (migration 40): no field shows it since migration 54, what was typed there moved into the notes; the column stays, unused",
+}
 LISTS = (  # (function, table, page, the opening of a card of its list, whether the page loads in batches): every entry of these must be on a page
     ("service", "service", "/e/service", '<article class="rec', True),
     ("tasks", "tasks", "/e/tasks", '<article class="card za-card', False),
