@@ -5,14 +5,26 @@
       "name": "Coding",
       "description": "Coding of the control units: factory value next to current, changed bytes marked, notes, an access code per unit, sub-units, readings, a history and an import of diagnostic logs.",
       "version": "7",
-      "icon": "memory"
+      "icon": "memory",
+      "l10n": {
+        "de": {
+          "name": "Coding",
+          "description": "Die Codierung der Steuergeräte des Autos festhalten: der Werkswert (einmal geschrieben) neben dem aktuellen, geänderte Bytes markiert, mit Notizen. Mit Zugangscode je Steuergerät, Untergeräten, einem Verlauf der Änderungen, Auslesungen des Autos und einem Import von Diagnose-Logs."
+        }
+      }
     },
     {
       "id": "additive",
       "name": "Additive",
       "description": "Your own plan for fuel additives: which refuel gets which additive (up to four, with name and amount), a question after each refuel - was it added? -, a reminder when the range gets low, and a history with dates and times. Optional, off until you switch it on. Needs Car Assistant 0.5.48.",
       "version": "5",
-      "icon": "oil"
+      "icon": "oil",
+      "l10n": {
+        "de": {
+          "name": "Additivzusatz",
+          "description": "Dein eigener Plan für Kraftstoff-Additive: welche Tankung welches Additiv bekommt (bis zu vier, mit Name und Menge), eine Frage nach jeder Tankung – wurde es eingefüllt? –, eine Erinnerung bei knapper Reichweite und ein Verlauf. Freiwillig, aus, bis du ihn einschaltest. Braucht Car Assistant 0.5.48."
+        }
+      }
     },
     {
       "id": "emergency",
@@ -20,7 +32,13 @@
       "description": "An emergency card of your car (plate, chassis number, the people to call, the emergency numbers of your region) as an image and a PDF, checklists for an accident, a breakdown, a fire and a high-voltage battery, your contacts and a record of what happened. Optional, not installed until you add it. Needs Car Assistant 0.7.22.",
       "version": "1",
       "icon": "car-emergency",
-      "min_app": "0.7.22"
+      "min_app": "0.7.22",
+      "l10n": {
+        "de": {
+          "name": "Panne & Unfall",
+          "description": "Eine Notfallkarte deines Autos (Kennzeichen, Fahrgestellnummer, die Personen zum Anrufen, die Notrufnummern deiner Region) als Bild und PDF, Checklisten für einen Unfall, eine Panne, einen Brand und die Hochvolt-Batterie, deine Kontakte und ein Protokoll dessen, was passiert ist. Freiwillig, nicht installiert, bis du es hinzufügst. Braucht Car Assistant 0.7.22."
+        }
+      }
     }
   ]
 }

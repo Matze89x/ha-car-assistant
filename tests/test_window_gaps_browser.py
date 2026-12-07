@@ -36,9 +36,12 @@ def app():
         yield b, base
 
 
-def _gaps(app, path, width):
+def _gaps(app, path, width, press=None):
+    """The distances of the page; ``press``: a selector of a button to press first (the card of the page that a button in the header opens)."""
     b, base = app
     b.open(f"{base}{path}", width, 1100, 1, settle=0.8)
+    if press:
+        b.run(f"document.querySelector({json.dumps(press)}).click()")
     return json.loads(b.run(GAPS))
 
 
@@ -52,7 +55,8 @@ def test_the_report_stands_its_hero_and_every_window_the_one_distance_apart(app,
 
 @pytest.mark.parametrize("width", [375, 900])
 def test_the_card_that_adds_a_source_stands_the_one_distance_under_the_list(app, width):
-    got = _gaps(app, "/v/demo-diesel/plugins/sources", width)
+    assert _gaps(app, "/v/demo-diesel/plugins/sources", width)["sources"] is None  # closed: no tile at the foot of the list ...
+    got = _gaps(app, "/v/demo-diesel/plugins/sources", width, press="[data-add-toggle=addcard]")  # ... the button in the header opens it
     assert got["sources"] is not None and abs(got["sources"] - got["win"]) <= 1.5, got
 
 

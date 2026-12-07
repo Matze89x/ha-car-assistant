@@ -278,6 +278,27 @@ def test_the_security_page_is_the_car_itself_a_calm_tile_only_when_the_car_repor
     )  # a date is the Appointments' business
 
 
+def test_the_doors_and_the_calm_messages_are_one_pair_only_when_both_are_there(client):
+    """Security: the tile of the doors and - the car having no message - the calm tile of its messages are ONE pair (`.sec-pair`: side by side from a tablet on, one under
+    the other on a phone; the doors first). A car with messages to list has its tile alone and the cards below; a car that sends no doors and no locking has the calm tile alone."""
+    vid = create_vehicle(client)
+    url = f"/v/{slug(vid)}/security"
+    seed(vid, doors=json.dumps({"front_left": False}), warnings="{}")
+    both = client.get(url).text
+    assert both.count('class="sec-pair"') == 1
+    tiles = re.findall(r'<section class="card sh ([^"]*)"', both[both.index('class="sec-pair"') :])
+    assert len(tiles) >= 2 and "sh-calm" not in tiles[0] and "sh-calm" in tiles[1], tiles  # the doors, and beside them the calm tile
+    seed(vid, warnings=json.dumps({"P0420": "Catalyst efficiency below threshold"}))
+    cards = client.get(url).text
+    assert (
+        "sec-pair" not in cards and "Catalyst efficiency below threshold" in cards
+    )  # something to list: the tile alone, the cards below it
+    other = create_vehicle(client, name="Only Messages")
+    seed(other, warnings="{}")  # the car reports, but sends neither doors nor locking
+    alone = client.get(f"/v/{slug(other)}/security").text
+    assert alone.count("sh-calm") == 1 and "sec-pair" not in alone
+
+
 def test_the_security_page_says_nothing_twice(client):
     """The owner: "alles doppelt gemoppelt". No tile that counts the rows below (under the title *Security*), a message of the car is a *Warning* (not "Car" on
     every row of *Vehicle messages*), what is past says HOW LONG next to its badge (not "overdue" a second time), and the next inspection is named where nothing

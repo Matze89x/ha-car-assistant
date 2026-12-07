@@ -287,7 +287,7 @@ Each part below explains one page, and only that page. If you switched a page of
 **Bring trips in and take them out**
 
 - *Export* writes a PDF or a CSV file.
-- *Import* reads a GPX file. One file is one trip.
+- *Import GPX* reads a GPX file. One file is one trip.
 - *Import CSV* brings in the trips of a logbook app, a spreadsheet or an export of this app. It takes three steps:
     1. **File:** choose the file. Nothing is written yet.
     2. **Columns:** Car Assistant guesses which column is the date, the times, the places, the odometer readings, the distance, the category and the purpose. Change what is wrong. A date and a distance are needed - or the odometer at the start and at the end.

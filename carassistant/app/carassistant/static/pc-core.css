@@ -269,7 +269,7 @@ dialog.vsw::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter: bl
 .more-pane { display: none; }
 @media (min-width: 1000px) {
   /* the original switches to list + page at 1000 px; below that "More" is the plain list */
-  .vpage.with-more { max-width: 1280px; padding: 0 var(--sp-edge); display: grid; grid-template-columns: clamp(280px, 22vw, 300px) minmax(0, 1fr); column-gap: var(--sp-col); align-items: start; }
+  .vpage.with-more { max-width: var(--page-w); padding: 0 var(--sp-edge); display: grid; grid-template-columns: clamp(280px, 22vw, 300px) minmax(0, 1fr); column-gap: var(--sp-col); align-items: start; }
 
   /* the More list needs little room (an icon, a name, a short note): about 300 px, a little wider on a very wide screen; the page gets the rest */
   .more-pane .mi { min-height: 50px; padding: 8px 12px; gap: 12px; }
@@ -359,11 +359,9 @@ button.mi { display: flex; align-items: center; background: none; border: 0; bor
 }
 .vc-foot form { margin: 0; }
 .vc-foot .ghost-btn.small { width: auto; flex: 0 0 auto; }
-/* Restore a car: no window, one light button over the whole width (the arrow of an upload); the form opens in a card below it. */
+/* Restore a car: one light button over the whole width (the arrow of an upload); it opens a window. */
 .vrestore { margin-top: var(--sp-win); }
-.vrestore > summary { list-style: none; width: 100%; }
-.vrestore > summary::-webkit-details-marker { display: none; }
-.vrestore[open] > summary { margin-bottom: var(--sp-win); }
+.vrestore > .ghost-btn { width: 100%; }
 /* the line under a page title where no car belongs to the page: one short sentence, one line */
 .ph-s.ph-about { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plain li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -390,7 +388,7 @@ dialog.cdlg { width: min(440px, calc(100% - 28px)); }
 
 /* Home on tablet / desktop: car on the left, cards on the right - same edge, gap and top line as the More layout */
 @media (min-width: 1000px) {
-  .vpage.vhome { max-width: 1000px; padding: 0 var(--sp-edge); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-col); align-items: start; }
+  .vpage.vhome { max-width: var(--page-w); padding: 0 var(--sp-edge); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--sp-col); align-items: start; }
   .vhome .vehicle-hero { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 0; padding: var(--sp-top) 0 12px; }
   .vhome main { grid-column: 2; margin: 0; padding: var(--sp-top) 0 32px; }
   .vhome .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -458,6 +456,8 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
 
 /* edit widgets */
 .wd-edit { text-align: center; margin: var(--sp-block) 0 8px; }
+.wd-edit-top { display: none; margin: 0 0 var(--sp-win); }  /* the "Done" at the top: only while the dashboard is edited */
+body.page-editing .wd-edit-top { display: block; }
 .wd-edit-list { display: grid; gap: 10px; }
 .wd-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); }
 .wd-row.off { opacity: .55; }
@@ -793,10 +793,9 @@ button.sp:focus-visible span { outline: 2px solid var(--strong); outline-offset:
 /* The notice of a browser that is too old (static/embed.js puts html.old-browser; templates/base.html). Only plain rules, no :has(), container query or color-mix(): it has to work
    exactly where those do not. It is the one notice tile (.notice.warn) at the top of the content, above the page, with the button at the bottom right like a message card. */
 .ob-note { display: none; }
-html.old-browser .ob-note { display: block; box-sizing: border-box; max-width: 1000px; margin: 0 auto; padding: var(--sp-win) 16px 0; }  /* 16 px at the sides like the page below it (main, app.css) */
-@media (min-width: 1000px) {  /* a page of two columns (the More list + the page; Home) has its 14 px on the page itself (.vpage), and a page with the More list is 1280 px wide: the tile begins where the list begins */
+html.old-browser .ob-note { display: block; box-sizing: border-box; max-width: var(--page-w); margin: 0 auto; padding: var(--sp-win) 16px 0; }  /* as wide as every page (--page-w), 16 px at the sides like the page below it (main, app.css) */
+@media (min-width: 1000px) {  /* a page of two columns (the More list + the page; Home) has its 14 px on the page itself (.vpage): the tile begins where the list begins */
   html.old-browser .ob-note.ob-wide, html.old-browser .ob-note.ob-home { padding-left: var(--sp-edge); padding-right: var(--sp-edge); }
-  html.old-browser .ob-note.ob-wide { max-width: 1280px; }
 }
 .ob-note .notice > span { min-width: 0; flex: 1 1 auto; }  /* (the rule for a tile with a (?) at its end needs a selector this browser does not know) */
 .ob-note .ob-t { display: block; }
@@ -1631,6 +1630,7 @@ label.pk-tile b, label.pk-tile small { text-transform: none; letter-spacing: 0; 
 .pk-add { align-self: start; justify-content: flex-start; }
 .pk-add > .pk-head { min-height: 48px; }
 details.pk-add:not([open]) { gap: 0; }
+details.src-add:not([open]) { display: none; }  /* Sources: no "Add a source" tile at the foot - the button in the page header opens the form */
 
 /* closed: the flex gap would add a strip below the one row, so the padding is the same above and below */
 .pk-tile, .pk-tile b, .pk-tile small, .pk-tile span { text-transform: none; letter-spacing: 0; }
@@ -1649,6 +1649,7 @@ details.pk-add:not([open]) { gap: 0; }
 .pk-tile.pk-add:not(.pk-grid > *) { margin-top: 6px; }
 .pk-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin: 6px 0 12px; }
 .pk-actions > form { margin: 0; }
+.page-head .actions .pk-up { margin: 0; }
 label.button.pk-btn { position: relative; }
 .pk-grid.one { grid-template-columns: 1fr; }
 .mg-head + .pk-grid { margin-top: 0; }  /* the first window of a group sits --sp-label-bottom under its label (a margin would merge with the label's and win) */
@@ -2243,15 +2244,25 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .car-top { display: block; width: 76px; height: auto; }  /* the car of the security tile: as tall as the words beside it - 76 px on a phone, 64 on the smallest, 96 on a tablet, 104 on a wide screen */
 @media (max-width: 359px) { .car-top { width: 64px; } .sh:has(> .sh-art > .car-top) { column-gap: 14px; } }
 .ct-wheel { fill: rgba(var(--fg-rgb), .34); }
-.ct-body { fill: rgba(var(--fg-rgb), .1); stroke: rgba(var(--fg-rgb), .4); stroke-width: 1.5; stroke-linejoin: miter; }
+.ct-body { stroke: rgba(var(--fg-rgb), .4); stroke-width: 1.5; stroke-linejoin: round; }  /* (no fill here: the body and the glass take the gradients of the markup, an attribute - a rule of the style sheet would beat it) */
 .ct-light { fill: rgba(var(--fg-rgb), .3); }
-.ct-glass { fill: rgba(var(--fg-rgb), .16); }
-.ct-roof { fill: rgba(var(--fg-rgb), .07); stroke: rgba(var(--fg-rgb), .2); stroke-width: 1; }
+.ct-light.hi { fill: rgba(var(--fg-rgb), .55); }
+.ct-sheen { fill: rgba(var(--fg-rgb), .1); }
+.ct-roof { fill: rgba(var(--fg-rgb), .07); stroke: rgba(var(--fg-rgb), .2); stroke-width: 1; stroke-linejoin: round; }
 .ct-mirror { fill: rgba(var(--fg-rgb), .3); }
-.ct-zone { fill: rgba(var(--fg-rgb), .06); stroke: rgba(var(--fg-rgb), .3); stroke-width: 1; }
+.ct-zone { fill: rgba(var(--fg-rgb), .06); stroke: rgba(var(--fg-rgb), .3); stroke-width: 1; stroke-linejoin: round; }
 .ct-zone.shut { fill: rgba(var(--ok-rgb), .22); stroke: rgba(var(--ok-rgb), .6); }
 .ct-zone.open { fill: rgba(var(--overdue-rgb), .55); stroke: var(--overdue); stroke-width: 1.5; }
 .ct-zone.unk { opacity: .4; }
+.ct-line { fill: none; stroke: rgba(var(--fg-rgb), .14); stroke-width: 1; }
+.ct-handle { fill: rgba(var(--fg-rgb), .6); }
+.ct-door.unk .ct-handle { opacity: .4; }
+.ct-arc { fill: none; stroke: var(--overdue); stroke-opacity: .55; stroke-width: 1; stroke-dasharray: 2 2; }  /* where an open door has swung out from */
+.ct-s { stop-color: rgb(var(--fg-rgb)); }
+.ct-s.a { stop-opacity: .05; } .ct-s.b { stop-opacity: .17; } .ct-s.c { stop-opacity: .3; } .ct-s.d { stop-opacity: .1; }
+.ct-glow stop { stop-color: rgb(var(--ok-rgb)); stop-opacity: 0; }
+.ct-glow stop:first-child { stop-opacity: .3; }
+.ct-glow.open stop { stop-color: rgb(var(--overdue-rgb)); }  /* the soft light behind the car: green, red as soon as something is open */
 .sh:not(:has(> .sh-art)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "body"; }
 /* A calm tile (nothing to report): the ring with its check above the words, all in the middle - and two of them side by side from a tablet on. */
 .sh.sh-calm:not(.has-body):has(> .sh-art) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "main"; justify-items: center; text-align: center; gap: 14px; padding-block: 26px; }
@@ -2259,7 +2270,7 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .sh-calm .sh-ring { width: 96px; height: 96px; filter: drop-shadow(0 0 16px rgba(var(--ok-rgb), .3)); animation: sh-breathe 4s ease-in-out infinite alternate; }
 @keyframes sh-breathe { from { filter: drop-shadow(0 0 8px rgba(var(--ok-rgb), .16)); } to { filter: drop-shadow(0 0 22px rgba(var(--ok-rgb), .42)); } }
 @media (prefers-reduced-motion: reduce) { .sh-calm .sh-ring { animation: none; } }
-.sec-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: var(--sp-col); margin: 0 0 var(--sp-block); }
+.sec-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-col); margin: 0 0 var(--sp-block); }  /* the doors and the messages of the car (page Security): one column on a phone, two from a tablet on - below */
 .rec-grid + .sh { margin-top: var(--sp-win); }  /* a tile under a grid of cards stands one window distance below it (the tile has only a bottom margin) */
 .sec-pair > .sh { margin: 0; }  /* no picture: the text takes the whole tile */
 .sh:not(.has-body):has(> .sh-art) { grid-template-columns: auto minmax(0, max-content); justify-content: center; }  /* a picture and its words, no list: the PAIR stands in the middle of the tile - not pushed to the left with the rest left empty */
@@ -2271,6 +2282,31 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
   .car-top { width: 96px; }
 }
 @media (min-width: 1100px) { .car-top { width: 104px; } }
+/* The two tiles of the page Security - the doors and the messages of the car - side by side from a tablet on (a phone: one column, the doors tile keeps its picture beside its
+   words). Each is a column of its own: the picture above its words, all in the middle and BIGGER than a tile that stands alone; the pictures stand in a stage of ONE height
+   (the height of the car). The two tiles are as tall as the taller one; the content of the other stands in the middle of its tile (a status tile is padded the same above and
+   below - `tools/check_ui.py` measures it), also a tile without a picture (only the locking is known).
+   ONE number sizes the pictures: `--pair-art`, the height of the stage = the height of the car (2.4 : 1 - 1.6 times its width); the car, the ring and the check in it follow from it. */
+@media (min-width: 700px) {
+  .sec-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); --pair-art: 224px; }
+  .sec-pair > .sh { align-content: center; text-align: center; }
+  .sec-pair > .sh:not(.has-body):has(> .sh-art) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "main"; justify-items: center; gap: 20px; padding-block: 34px; }
+  .sec-pair .sh-art { height: var(--pair-art); }
+  .sec-pair .sh-main { justify-items: center; gap: 8px; }
+  .sec-pair .sh-chips { justify-content: center; }
+  .sec-pair .sh-title { text-wrap: balance; }
+  .sec-pair .sh-eyebrow { font-size: 12px; }
+  .sec-pair .sh-sub { font-size: 15px; }
+  .sec-pair .car-top { width: calc(var(--pair-art) / 1.6); }
+  .sec-pair .sh-ring { width: calc(var(--pair-art) * 11 / 16); height: calc(var(--pair-art) * 11 / 16); }
+  .sec-pair .sh-ring-c .ico { width: calc(var(--pair-art) * .23); height: calc(var(--pair-art) * .23); }
+}
+@media (min-width: 900px) { .sec-pair { --pair-art: 256px; } }
+@media (min-width: 1100px) {
+  .sec-pair { --pair-art: 288px; }
+  .sec-pair > .sh:not(.has-body):has(> .sh-art) { gap: 24px; padding-block: 40px; }
+  .sec-pair .sh-sub { font-size: 16px; }
+}
 /* A tile with a list (the call block) lets the TILE decide, not the screen: the list stands beside the headline while there is room for it (a screen as wide as the
    page can be with the list of More beside it is not), else below. Picture and words are one block that never breaks apart. */
 .sh.has-body { display: flex; flex-wrap: wrap; }
@@ -3310,8 +3346,7 @@ html.is-app.car-app .cur-switch { display: none !important; }
 .more-head .page-head { margin-bottom: 0; }
 .more-main .mgroup-wrap:first-child { margin-top: 8px; }
 
-/* A car's own web app is that car: the line with its name (and the sign to change it) under every title is not needed there */
-html.is-app .ph-s[data-car]:not(:has(.cur-switch)), html.is-app.car-app .ph-s[data-car] { display: none; }  /* (an installed app of several cars keeps the line: it holds the sign to change the car) */
+/* The line under every title says which car the page is about - in the installed web app of one car too (only the sign to change the car is dropped there, above). */
 
 /* Trip analysis (Trips page): tiles, kind share, length classes, weekday x time heat map */
 .ta .ta-tabs { margin: 4px 0 14px; }

@@ -1,24 +1,35 @@
-{# The car from above, front up, ANGULAR like the car of our icon (straight edges, chamfered corners): hood, windshield, roof (the sunroof - only when the car
-   reports one), rear window, trunk, the four doors with their windows. Every part wears the colour of its state: closed - quiet green, open - red (a door
-   swings out), not reported - dim. Needs ``view.zones`` (status.security_view). Decorative: the words say it. #}
+{# The car from above, front up, SOFT (rounded corners, a little shading; the owner chose this draft on 2026-12-07 - before it was angular like the icon), and SHORT (2.4 : 1 like a real
+   car - the first picture was 3.1 : 1 and looked pulled apart): hood, windshield, roof (the sunroof - only when the car reports one), rear window, trunk, the four doors with
+   their windows and handles. Every part wears the colour of its state: closed - quiet green, open - red (a door swings out, a dashed arc shows where), not reported - dim; a soft light
+   behind the car takes the colour of the whole (red as soon as something is open). Needs ``view.zones`` (status.security_view). Decorative: the words say it. #}
 {% set z = view.zones %}
 {% macro zone(group, name) %}{{ 'open' if z[group].get(name) else ('shut' if name in z[group] else 'unk') }}{% endmacro %}
-{% macro door(name, x, y, left) %}<rect class="ct-zone {{ zone('doors', name) }}" x="{{ x }}" y="{{ y }}" width="7" height="{{ 44 if y < 100 else 40 }}" rx="1"{% if z.doors.get(name) %} transform="rotate({{ 28 if left else -28 }} {{ x + 3.5 }} {{ y }})"{% endif %}/>{% endmacro %}
-<svg class="car-top" viewBox="0 0 120 240" focusable="false" aria-hidden="true">
-  <defs><mask id="ct-outside"><rect width="120" height="240" fill="#fff"/><path fill="#000" d="M44 6 H76 L90 14 L95 30 L97 54 V188 L95 212 L90 228 L76 236 H44 L30 228 L25 212 L23 188 V54 L25 30 L30 14 Z"/></mask></defs>
-  <g mask="url(#ct-outside)"><rect class="ct-wheel" x="19" y="46" width="11" height="30" rx="3"/><rect class="ct-wheel" x="90" y="46" width="11" height="30" rx="3"/>
-  <rect class="ct-wheel" x="19" y="164" width="11" height="30" rx="3"/><rect class="ct-wheel" x="90" y="164" width="11" height="30" rx="3"/></g>
-  <path class="ct-body" d="M44 6 H76 L90 14 L95 30 L97 54 V188 L95 212 L90 228 L76 236 H44 L30 228 L25 212 L23 188 V54 L25 30 L30 14 Z"/>
-  <path class="ct-light" d="M31 15 L44 11 V17 L33 21 Z"/><path class="ct-light" d="M89 15 L76 11 V17 L87 21 Z"/>
-  <path class="ct-light" d="M31 225 L44 229 V223 L33 219 Z"/><path class="ct-light" d="M89 225 L76 229 V223 L87 219 Z"/>
-  <path class="ct-zone {{ zone('doors', 'hood') }}" d="M39 24 H81 L87 64 H33 Z"/>
-  <path class="ct-glass" d="M33 68 H87 L83 98 H37 Z"/>
-  <rect class="ct-roof" x="38" y="100" width="44" height="58" rx="2"/>
-  {% if 'sunroof' in z.windows %}<rect class="ct-zone {{ zone('windows', 'sunroof') }}" x="46" y="112" width="28" height="32" rx="1"/>{% endif %}
-  <path class="ct-glass" d="M37 160 H83 L87 188 H33 Z"/>
-  <path class="ct-zone {{ zone('doors', 'trunk') }}" d="M35 192 H85 L81 224 H39 Z"/>
-  <rect class="ct-zone {{ zone('windows', 'front_left') }}" x="30" y="79" width="5" height="34" rx="1"/><rect class="ct-zone {{ zone('windows', 'front_right') }}" x="85" y="79" width="5" height="34" rx="1"/>
-  <rect class="ct-zone {{ zone('windows', 'rear_left') }}" x="30" y="123" width="5" height="34" rx="1"/><rect class="ct-zone {{ zone('windows', 'rear_right') }}" x="85" y="123" width="5" height="34" rx="1"/>
-  {{ door('front_left', 20, 74, true) }}{{ door('rear_left', 20, 120, true) }}{{ door('front_right', 93, 74, false) }}{{ door('rear_right', 93, 120, false) }}
-  <path class="ct-mirror" d="M20 78 L10 82 V88 L20 90 Z"/><path class="ct-mirror" d="M100 78 L110 82 V88 L100 90 Z"/>
+{% set any_open = (z.doors.values()|select|list|length) + (z.windows.values()|select|list|length) > 0 %}
+{% macro door(name, x, y, h, left) %}{% set hx = x + 3.5 %}{% set op = z.doors.get(name) %}
+{%- if op %}<path class="ct-arc" d="M{{ hx }} {{ y + h }} A{{ h }} {{ h }} 0 0 {{ 1 if left else 0 }} {{ (hx + (-0.4695 if left else 0.4695) * h)|round(1) }} {{ (y + h * 0.8829)|round(1) }}"/>{% endif -%}
+<g class="ct-door {{ zone('doors', name) }}"{% if op %} transform="rotate({{ 28 if left else -28 }} {{ hx }} {{ y }})"{% endif %}><rect class="ct-zone {{ zone('doors', name) }}" x="{{ x }}" y="{{ y }}" width="7" height="{{ h }}" rx="3"/><rect class="ct-handle" x="{{ x + 4.6 if left else x + 0.8 }}" y="{{ y + h - 11 }}" width="1.6" height="5" rx=".8"/></g>
+{%- endmacro %}
+<svg class="car-top" viewBox="0 0 120 192" focusable="false" aria-hidden="true">
+  <defs>
+    <mask id="ct-outside"><rect width="120" height="192" fill="#fff"/><path fill="#000" d="M46 6 H74 Q88 6 92 20 Q97 34 97 52 V140 Q97 158 92 172 Q88 186 74 186 H46 Q32 186 28 172 Q23 158 23 140 V52 Q23 34 28 20 Q32 6 46 6 Z"/></mask>
+    <linearGradient id="ct-bodyg" x1="0" x2="1" y1="0" y2="0"><stop class="ct-s a" offset="0"/><stop class="ct-s b" offset=".5"/><stop class="ct-s a" offset="1"/></linearGradient>
+    <linearGradient id="ct-glassg" x1="0" x2="1" y1="0" y2="1"><stop class="ct-s c" offset="0"/><stop class="ct-s d" offset="1"/></linearGradient>
+    <radialGradient id="ct-glow" class="ct-glow{{ ' open' if any_open }}"><stop offset="0"/><stop offset="1"/></radialGradient>
+  </defs>
+  <ellipse cx="60" cy="96" rx="64" ry="96" fill="url(#ct-glow)"/>
+  <g mask="url(#ct-outside)"><rect class="ct-wheel" x="20" y="28" width="10" height="27" rx="4"/><rect class="ct-wheel" x="90" y="28" width="10" height="27" rx="4"/>
+  <rect class="ct-wheel" x="20" y="137" width="10" height="27" rx="4"/><rect class="ct-wheel" x="90" y="137" width="10" height="27" rx="4"/></g>
+  <path class="ct-body" d="M46 6 H74 Q88 6 92 20 Q97 34 97 52 V140 Q97 158 92 172 Q88 186 74 186 H46 Q32 186 28 172 Q23 158 23 140 V52 Q23 34 28 20 Q32 6 46 6 Z" fill="url(#ct-bodyg)"/>
+  <path class="ct-light hi" d="M32 17 Q34 12 45 10 V15 Q38 16 34 21 Z"/><path class="ct-light hi" d="M88 17 Q86 12 75 10 V15 Q82 16 86 21 Z"/>
+  <path class="ct-light" d="M32 175 Q34 180 45 182 V177 Q38 176 34 171 Z"/><path class="ct-light" d="M88 175 Q86 180 75 182 V177 Q82 176 86 171 Z"/>
+  <path class="ct-glass" d="M33 53 Q60 49 87 53 L83 77 Q60 74 37 77 Z" fill="url(#ct-glassg)"/><path class="ct-sheen" d="M40 54 L50 54 L46 76 L38 76 Z"/>
+  <path class="ct-glass" d="M37 127 Q60 130 83 127 L87 148 Q60 152 33 148 Z" fill="url(#ct-glassg)"/>
+  <rect class="ct-roof" x="38" y="80" width="44" height="45" rx="7"/>
+  <path class="ct-zone {{ zone('doors', 'hood') }}" d="M41 21 H79 Q84 21 85 27 L87 50 Q60 46 33 50 L35 27 Q36 21 41 21 Z"/><path class="ct-line" d="M51 23 L49 47 M69 23 L71 47"/>
+  {% if 'sunroof' in z.windows %}<rect class="ct-zone {{ zone('windows', 'sunroof') }}" x="46" y="89" width="28" height="26" rx="5"/>{% endif %}
+  <path class="ct-zone {{ zone('doors', 'trunk') }}" d="M35 152 Q60 155 85 152 L81 174 Q60 178 39 174 Z"/>
+  <rect class="ct-zone {{ zone('windows', 'front_left') }}" x="30" y="63" width="5" height="26" rx="2.5"/><rect class="ct-zone {{ zone('windows', 'front_right') }}" x="85" y="63" width="5" height="26" rx="2.5"/>
+  <rect class="ct-zone {{ zone('windows', 'rear_left') }}" x="30" y="97" width="5" height="27" rx="2.5"/><rect class="ct-zone {{ zone('windows', 'rear_right') }}" x="85" y="97" width="5" height="27" rx="2.5"/>
+  {{ door('front_left', 20, 59, 35, true) }}{{ door('rear_left', 20, 95, 32, true) }}{{ door('front_right', 93, 59, 35, false) }}{{ door('rear_right', 93, 95, 32, false) }}
+  <path class="ct-mirror" d="M20 63 Q12 64 10 67 Q10 70 12 71 L20 73 Z"/><path class="ct-mirror" d="M100 63 Q108 64 110 67 Q110 70 108 71 L100 73 Z"/>
 </svg>

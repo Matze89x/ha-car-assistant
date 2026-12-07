@@ -99,6 +99,9 @@
     e.preventDefault();
     if (grid.classList.contains("editing")) { leave(); } else { enter(); }
   });
+  // The same "Done" stands at the TOP while the dashboard is being edited (the list of widgets can be long): it only ends the editing.
+  var doneTop = document.getElementById("wd-done-top");
+  if (doneTop) { doneTop.addEventListener("click", function (e) { e.preventDefault(); if (grid.classList.contains("editing")) { leave(); } }); }
   // A tap beside the widgets ends the editing (and saves): on the page behind, in a gap of the grid - not on a widget with its controls, a button,
   // a link, a field or a window. Pointer events, not "click": a phone does not send a click for an empty area. A drag (moving, resizing, scrolling) is no tap.
   var tapStart = null, lastDrag = 0;

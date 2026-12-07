@@ -287,8 +287,8 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 **Fahrten hereinholen und herausgeben**
 
 - *Export* schreibt eine PDF- oder CSV-Datei.
-- *Import* liest eine GPX-Datei. Eine Datei ist eine Fahrt.
-- *CSV importieren* holt die Fahrten einer Fahrtenbuch-App, einer Tabelle oder eines Exports dieser App herein. Es geht in drei Schritten:
+- *GPX-Import* liest eine GPX-Datei. Eine Datei ist eine Fahrt.
+- *CSV-Import* holt die Fahrten einer Fahrtenbuch-App, einer Tabelle oder eines Exports dieser App herein. Es geht in drei Schritten:
     1. **Datei:** Wähle die Datei. Es wird noch nichts geschrieben.
     2. **Spalten:** Car Assistant rät, welche Spalte das Datum, die Zeiten, die Orte, die Kilometerstände, die Strecke, die Kategorie und der Zweck ist. Ändere, was nicht stimmt. Gebraucht werden ein Datum und eine Strecke – oder der Kilometerstand bei Start und Ende.
     3. **Importieren:** Die Seite zeigt, was bereit ist, was übersprungen wird (es steht schon im Fahrtenbuch) und welche Zeilen nicht gelesen werden konnten. Vor dem Druck auf *Importieren* wird nichts geschrieben.

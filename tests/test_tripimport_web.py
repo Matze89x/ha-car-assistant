@@ -1,8 +1,10 @@
 """The import of trips from a CSV file, page by page (tripimport_web.py): the file, the columns, the check, the one that says it worked."""
 
+import re
+
 from tests.test_fuelimport_web import FUELIO, _car, _form, _mapping, _token
 
-from carassistant import db
+from carassistant import db, i18n
 
 TRIPS = (
     "Datum;Startzeit;Endzeit;Von;Nach;Start-km;End-km;Strecke;Kategorie;Zweck\n"
@@ -30,6 +32,28 @@ def test_the_trips_page_offers_the_import_and_the_first_page_asks_for_a_file(cli
     with db.tx() as conn:
         slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()[0]
     assert f'href="/v/{slug}/trips-csv"' in client.get(f"/v/{vid}/e/trips").text  # the way in: Export / import of the trips page
+
+
+def test_the_two_imports_of_the_trips_page_stand_in_one_row_of_two_equal_columns(client):
+    """A row of buttons is ONE line on every width (the rule of the design book: the words are shortened, never the row wrapped - on the narrowest phone a button is 125 px wide
+    beside its arrow); the two columns are equal, like PDF | CSV above them."""
+    vid = _car(client)
+    page = client.get(f"/v/{vid}/e/trips").text
+    start = page.index("/trips-import")  # the form of the GPX file ...
+    form = page[start : page.index("</form>", start)]
+    row = form[form.rindex('<div class="eq-acts">') :]
+    assert (
+        "<button" in row and 'href="/v/' in row and "trips-csv" in row
+    )  # ... holds the GPX button, and the link to the CSV import stands beside it: ONE row
+    arrows = re.findall(r'<path d="([^"]+)"', row)
+    assert len(arrows) == 2 and arrows[0] == arrows[1]  # both are imports: the same arrow (export is the one that downloads)
+    css = client.get("/static/pc-core.css").text
+    assert (
+        ".eq-acts { display: flex; flex-wrap: nowrap; gap: 8px; }" in css and ".eq-acts .ghost-btn { flex: 1 1 0;" in css
+    )  # one line, equal columns ...
+    assert ".tp-imp" not in css  # ... on a phone too: no rule of its own wraps the two buttons one under the other
+    for words in (i18n.EN, i18n.DE):  # (the words are short: 13 px beside the 16 px arrow fit 125 px up to 12 letters)
+        assert max(len(words["trips.import_gpx_btn"]), len(words["trips.import_csv"])) <= 12
 
 
 def test_a_file_goes_through_all_the_pages_and_the_trips_are_written(client):

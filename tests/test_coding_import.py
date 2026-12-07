@@ -306,6 +306,17 @@ def _import_all(client, vid, text, **form):
     return _run(client, vid, _token(page), **{**fields, **form})
 
 
+def test_the_coding_page_shows_the_sign_to_change_the_car_beside_the_car_name(client):
+    """The line under the title of every page of a car is the name with the sign to change the car (from two cars on); the Coding page once passed the name itself and had none."""
+    vid, slug = _car(client)
+    _install(client, vid)
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Other Car", "fuel_type": "petrol"})
+    page = client.get(f"/v/{slug}/m/coding/units").text
+    main = page[page.index("<main") :]
+    line = main.split('class="ph-s" data-car>', 1)[1].split("</div>")[0]
+    assert line.startswith("Import Car") and 'class="cur-switch"' in line
+
+
 def test_the_check_step_says_what_would_happen_and_writes_nothing(client):
     vid, _slug = _car(client)
     _install(client, vid)

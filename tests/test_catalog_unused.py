@@ -111,7 +111,6 @@ UNPROVEN = frozenset(
         "tr.same",
         "vb.hint",
         "vb.title",
-        "vehicle.manage",
         "window.front_left",
         "window.front_right",
         "window.rear_left",

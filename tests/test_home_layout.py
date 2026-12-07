@@ -151,3 +151,14 @@ def test_the_two_small_charts_say_what_they_show(client):
     page = client.get(f"/v/{s}").text
     assert "Price per L:" in page and "1.800 €" in page and "fill-ups" not in page.split("Price per L:")[0][-40:]  # 72.0 / 40
     assert "Per fill-up:" in page and "last 4" not in page and "–" in page.split("Per fill-up:")[1][:80]
+
+
+def test_the_dashboard_editor_has_its_done_button_at_the_top_too(client):
+    """Editing the dashboard (``Dashboard anpassen``): "Done" stands at the bottom AND at the top (the list of widgets can be long); the top one only shows while editing."""
+    vid = create_vehicle(client, "Top Done Car")
+    page = client.get(f"/v/{slug_of(vid)}").text
+    assert page.index('id="wd-done-top"') < page.index('id="wgrid"') < page.index('id="wd-toggle"')
+    css = (Path(__file__).parents[1] / "carassistant/app/carassistant/static/pc-core.css").read_text()
+    assert "body.page-editing .wd-edit-top { display: block; }" in css and ".wd-edit-top { display: none;" in css
+    js = (Path(__file__).parents[1] / "carassistant/app/carassistant/static/widgets.js").read_text()
+    assert 'getElementById("wd-done-top")' in js

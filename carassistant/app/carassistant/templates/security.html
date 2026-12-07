@@ -2,21 +2,24 @@
 {% from "_macros.html" import icon, message_card, ok_ring, page_head, status_tile with context %}
 {% block content %}
 {{ page_head('security', _('tab.security'), help='security') }}
-{% if view and (view.headline or view.lock) %}
+{# what the car reports: with something in it a card of rows, EMPTY a calm tile (a ring with a check). Dates - the inspection too - live only in Appointments; this page
+   is the car itself: its locking, doors and windows, its messages. #}
+{% set msgs_calm = not car_msgs and car_reports %}
+{% set has_doors = view and (view.headline or view.lock) %}
+{% macro calm_messages() %}{{ status_tile('ok', _('vm.title'), _('vm.none'), _('vm.none_t'), ok_ring(), 'alert', '', 'sh-calm') }}{% endmacro %}
+{% if has_doors %}
 {% set car %}{% if view.headline %}{% include "_car_top.html" %}{% endif %}{% endset %}
 {# the chips of the tile: what is open (only when there are several - one is named in the headline) and the state of the central locking, ONE row under the words - the tile is a picture and its words, the pair stands in the middle (no list beside it, no empty half) #}
 {% set chips %}{% if view.headline and ((view.open_items|length > 1) or view.lock) %}<ul class="sh-chips">{% if view.open_items|length > 1 %}{% for o in view.open_items %}<li class="sh-chip st-warn">{{ icon('car-door' if o.group == 'doors' else 'window-closed-variant', 14) }}<span>{{ o.label }}</span></li>{% endfor %}{% endif %}{% if view.lock %}<li class="sh-chip st-{{ view.lock.tone }}">{{ icon('lock' if view.lock.tone == 'ok' else 'lock-open-variant', 14) }}<span>{{ view.lock.text }}</span></li>{% endif %}</ul>{% endif %}{% endset %}
 {% set tone = view.tone if view.headline else view.lock.tone %}
-{{ status_tile(tone if tone in ('ok', 'warn') else 'off', view.title or _('sec.central_locking'), view.headline or view.lock.text, view.stamp or view.lock.ago, car, 'car-door' if view.headline else 'lock', chips) }}
+{% set doors_tile %}{{ status_tile(tone if tone in ('ok', 'warn') else 'off', view.title or _('sec.central_locking'), view.headline or view.lock.text, view.stamp or view.lock.ago, car, 'car-door' if view.headline else 'lock', chips) }}{% endset %}
+{# the doors and - the car reporting nothing - the calm tile of its messages stand side by side from a tablet on (.sec-pair: one column on a phone); with messages to list, these are the cards below #}
+{% if msgs_calm %}<div class="sec-pair">{{ doors_tile }}{{ calm_messages() }}</div>{% else %}{{ doors_tile }}{% endif %}
 {% endif %}
-{# what the car reports: with something in it a card of rows, EMPTY a calm tile (a ring with a check). Dates - the inspection too - live only in Appointments; this page
-   is the car itself: its locking, doors and windows, its messages. #}
-{% set msgs_calm = not car_msgs and car_reports %}
-{% macro calm_messages() %}{{ status_tile('ok', _('vm.title'), _('vm.none'), _('vm.none_t'), ok_ring(), 'alert', '', 'sh-calm') }}{% endmacro %}
 {% if car_msgs %}
 <div class="vd-group-h">{{ _('vm.title') }}</div>
 <div class="rec-grid">{% for m in car_msgs %}{{ message_card(m) }}{% endfor %}</div>
-{% elif msgs_calm %}{{ calm_messages() }}{% endif %}
+{% elif msgs_calm and not has_doors %}{{ calm_messages() }}{% endif %}
 {% if car_stored %}
 <div class="vd-group-h">{{ _('vm.stored_title') }}</div>
 <div class="rec-grid">{% for m in car_stored %}{{ message_card(m) }}{% endfor %}</div>

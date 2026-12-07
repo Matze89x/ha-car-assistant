@@ -155,6 +155,9 @@ MIGRATIONS: list[str] = [
     ),  # the driving style of a recorded drive (drivestyle.py), kept so that it is worked out once
     (SCHEMA_DIR / "migrations_89.sql").read_text(encoding="utf-8"),  # the reports of diagnostic scans a plugin delivers (scans.py)
     (SCHEMA_DIR / "migrations_90.sql").read_text(encoding="utf-8"),  # source_packages.min_app: the oldest Car Assistant a package runs on
+    (SCHEMA_DIR / "migrations_91.sql").read_text(
+        encoding="utf-8"
+    ),  # source_packages.l10n: name and description of an offered package in other languages
 ]
 
 

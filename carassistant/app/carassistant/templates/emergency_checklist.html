@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
-{{ page_head(mod.icon, page.title, v.name, help='emergency') }}
+{{ page_head(mod.icon, page.title, help='emergency') }}
 {# What to do NOW (emergency.py): one list at a time, big steps one can tick off - a tick is only for the moment (nothing is stored), the numbers to call are at the end of the list and the record
    of the accident one tap away. The lists are data of the region (the packs of the package, ``emergency.regions``). #}
 {% if current %}

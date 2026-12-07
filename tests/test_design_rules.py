@@ -660,17 +660,20 @@ def test_the_main_action_of_a_page_header_stands_last():
         for block in re.finditer(
             r"\{%-?\s*call\s+page_head\((.*?)\)\s*-?%\}(.*?)\{%-?\s*endcall\s*-?%\}", path.read_text(encoding="utf-8"), flags=re.S
         ):
-            acts = []
-            for m in re.finditer(r"<(a|button|label)\b([^>]*)>", block.group(2)):
-                if "help-btn" in m.group(2) or "rec-back" in m.group(2):
-                    continue
-                cls = re.search(r'class="([^"]*)"', m.group(2))
-                acts.append("primary" in (cls.group(1).split() if cls else []))
-            if True in acts:
-                found += 1
-                assert all(acts[acts.index(True) :]), (
-                    f"{path.name}: the main action of the header is the last one (no light button after it): {acts}"
-                )
+            for branch in re.split(
+                r"\{%-?\s*(?:if|elif|else|endif)\b[^%]*-?%\}", block.group(2)
+            ):  # (one branch of the page = one row of actions)
+                acts = []
+                for m in re.finditer(r"<(a|button|label)\b([^>]*)>", branch):
+                    if "help-btn" in m.group(2) or "rec-back" in m.group(2):
+                        continue
+                    cls = re.search(r'class="([^"]*)"', m.group(2))
+                    acts.append("primary" in (cls.group(1).split() if cls else []))
+                if True in acts:
+                    found += 1
+                    assert all(acts[acts.index(True) :]), (
+                        f"{path.name}: the main action of the header is the last one (no light button after it): {acts}"
+                    )
     assert found >= 10, "the scan found the headers with a main action"
 
 

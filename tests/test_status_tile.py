@@ -131,10 +131,10 @@ def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_wi
 
 
 def _polygon(path: str) -> list[tuple[float, float]]:
-    """The corners of a path of straight lines only (M, H, V, L, Z)."""
+    """The outline of a closed path of straight lines (M, H, V, L, Z) and quadratic curves (Q): every curve is cut into ten short straight pieces."""
     points: list[tuple[float, float]] = []
     x = y = 0.0
-    for command, numbers in re.findall(r"([MHVLZ])\s*([-\d. ]*)", path):
+    for command, numbers in re.findall(r"([MHVLQZ])\s*([-\d. ]*)", path):
         values = [float(n) for n in numbers.split()]
         if command in "ML":
             x, y = values
@@ -142,6 +142,13 @@ def _polygon(path: str) -> list[tuple[float, float]]:
             x = values[0]
         elif command == "V":
             y = values[0]
+        elif command == "Q":
+            cx, cy, ex, ey = values
+            for step in range(1, 11):
+                t = step / 10
+                points.append(((1 - t) ** 2 * x + 2 * (1 - t) * t * cx + t * t * ex, (1 - t) ** 2 * y + 2 * (1 - t) * t * cy + t * t * ey))
+            x, y = ex, ey
+            continue
         if command != "Z":
             points.append((x, y))
     return points
@@ -157,7 +164,7 @@ def _reach(points: list[tuple[float, float]], y: float) -> tuple[float, float]:
     return min(xs), max(xs)
 
 
-def test_the_car_from_above_is_angular_and_its_tyres_stick_out_only_a_little(client):
+def test_the_car_from_above_is_soft_short_and_its_tyres_stick_out_only_a_little(client):
     vid = create_vehicle(client)
     seed(
         vid,
@@ -169,7 +176,10 @@ def test_the_car_from_above_is_angular_and_its_tyres_stick_out_only_a_little(cli
     start = page.index('<svg class="car-top"')
     svg = page[start : page.index("</svg>", start)]
     body = re.search(r'<path class="ct-body" d="([^"]+)"', svg).group(1)
-    assert re.fullmatch(r"[MHVLZ0-9 .\-]+", body)  # straight edges and corners only (no curve command): angular like the icon
+    assert (
+        re.fullmatch(r"[MHVLQZ0-9 .\-]+", body) and "Q" in body
+    )  # straight edges and quadratic curves only, the corners ROUNDED (the owner chose the soft draft, 2026-12-07)
+    assert 'viewBox="0 0 120 192"' in svg  # and SHORT: 2.4 : 1 like a real car (it was 3.1 : 1 and looked pulled apart)
     assert re.search(r'<mask id="ct-outside">.*?d="' + re.escape(body) + '"', svg, re.S)  # the tyres are drawn only OUTSIDE the body ...
     wheels = re.findall(
         r'<rect class="ct-wheel" x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"', svg.split('mask="url(#ct-outside)"')[1]

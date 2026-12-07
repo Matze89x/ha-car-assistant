@@ -206,19 +206,26 @@
 {% macro form_bar(del_id=none, label=none, form_id=none, open_key=none) -%}
 <div class="form-bar"><button class="primary"{% if form_id %} form="{{ form_id }}"{% endif %}{% if open_key %} name="open" value="{{ open_key }}"{% endif %}>{{ icon('check', 18) }}<span>{{ label or _('btn.save') }}</span></button>{% if del_id %}<button type="submit" form="{{ del_id }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>{% endif %}</div>
 {%- endmacro %}
-{# Restore a car from a backup file: NOT a card but one light button, centred under the cars, with the arrow of an upload (the cars carry the arrow of a download); it opens the form (file, passphrase) in a card below it. #}
+{# Restore a car from a backup file - the arrow of an upload (the cars carry the arrow of a download). It opens a WINDOW (file, nothing else: a passphrase is asked only when the file has secrets, on the next page).
+   The page Vehicles has the button in its HEADER (a light action like every other: round icon, its word from 1100 px - written there, in index.html) and puts ``restore_dialog`` under its cars;
+   the page Add vehicle has ``restore_vehicle``: one light button over the whole width under the page, with the window. #}
 {% macro restore_vehicle(base) -%}
-<details class="vrestore" id="vrestore">
-  <summary class="ghost-btn">{{ icon('upload', 18) }}<span>{{ _('vb.restore') }}</span></summary>
-  <div class="card vr-form">
+<div class="vrestore">
+  <button type="button" class="ghost-btn" data-open="vrestore-dlg" aria-haspopup="dialog">{{ icon('upload', 18) }}<span>{{ _('vb.restore') }}</span></button>
+</div>
+{{ restore_dialog(base) }}
+{%- endmacro %}
+{% macro restore_dialog(base) -%}
+<dialog id="vrestore-dlg" class="vsw addon-dlg" aria-labelledby="vrestore-t">
+  <div class="vsw-head"><h2 id="vrestore-t">{{ icon('upload', 20) }} {{ _('vb.restore') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+  <div class="addon-dlg-body">
     <p class="hint">{{ icon('info', 14) }} {{ _('vb.restore_hint') }}</p>
     <form method="post" enctype="multipart/form-data" action="{{ base }}/vehicles/restore" class="grid">
       <label class="wide">{{ _('vb.file') }}<input type="file" name="backup" accept=".zip,application/zip" required></label>
-      <label class="wide">{{ _('vb.passphrase_open') }}<input type="password" name="passphrase" autocomplete="off"></label>
       <div class="wide">{{ form_bar(label=_('vb.restore_btn')) }}</div>
     </form>
   </div>
-</details>
+</dialog>
 {%- endmacro %}
 {# A hidden form that asks before it deletes. ``message`` / ``title`` / ``ok``: what the question says, its heading and the red button (else the plain one). #}
 {% macro del_form(id, action, confirm_key='confirm.delete', message='', title='', ok='') -%}

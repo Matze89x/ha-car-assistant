@@ -1315,6 +1315,9 @@ def test_car_web_app_shows_one_car_only_and_can_be_left(client):
     css = client.get("/static/pc-core.css").text
     assert "html.is-app.car-app .cur-switch { display: none" in css  # ONLY the installed app of one car drops the "change car" sign ...
     assert "html.is-app .cur-switch" not in css  # ... never every installed app (Home Assistant itself can be one)
+    assert (
+        ".ph-s[data-car]" not in css
+    )  # the line with the name of the car stays in the installed app too: only the sign goes (a hidden line was the "car is missing" of the web app)
     assert "--app-gap: 30px" in client.get("/static/pc-core.css").text  # ... and starts below the status bar with one adjustable distance
     root = client.get("/", follow_redirects=False)
     assert root.status_code == 303 and root.headers["location"].endswith(f"/v/{one}")

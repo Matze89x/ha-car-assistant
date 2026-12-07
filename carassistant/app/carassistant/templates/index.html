@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, form_bar, icon, no_car_state, page_head, restore_vehicle with context %}
+{% from "_macros.html" import badge, form_bar, icon, no_car_state, page_head, restore_dialog with context %}
 {% block content %}
-{% call page_head('car', _('nav.vehicles'), about=_('ph.vehicles')) %}{% if manage and (active or archived) %}<a class="button primary" href="{{ base }}/vehicles/new" title="{{ _('vehicle.add') }}" aria-label="{{ _('vehicle.add') }}">{{ icon('plus', 16) }}<span class="lbl">{{ _('vehicle.add') }}</span></a>{% endif %}{% endcall %}
+{# the header: Manage vehicles (the chooser) - or, on the page Vehicles, the light Restore (the upload arrow: a round icon on a phone and a tablet, its word from 1100 px) and the main action Add, last #}
+{% call page_head('car', _('nav.vehicles'), about=_('ph.vehicles')) %}{% if not manage %}<a class="button labelled" href="{{ base }}/vehicles" title="{{ _('vehicle.manage_all') }}" aria-label="{{ _('vehicle.manage_all') }}">{{ icon('settings', 16) }}<span class="lbl">{{ _('vehicle.manage_all') }}</span></a>{% endif %}{% if manage and not setup_flow %}<button type="button" class="button" data-open="vrestore-dlg" aria-haspopup="dialog" title="{{ _('vb.restore') }}" aria-label="{{ _('vb.restore') }}">{{ icon('upload', 18) }}<span class="lbl">{{ _('vb.restore') }}</span></button>{% endif %}{% if manage and (active or archived) %}<a class="button primary" href="{{ base }}/vehicles/new" title="{{ _('vehicle.add') }}" aria-label="{{ _('vehicle.add') }}">{{ icon('plus', 16) }}<span class="lbl">{{ _('vehicle.add') }}</span></a>{% endif %}{% endcall %}
 
 {% if not active and not archived %}
   {{ no_car_state('welcome.text', _('welcome.title')) }}
@@ -51,6 +52,6 @@
 
 
 {% if manage and not setup_flow %}
-{{ restore_vehicle(base) }}
+{{ restore_dialog(base) }}  {# the window of the Restore in the header #}
 {% endif %}
 {% endblock %}

@@ -1,4 +1,4 @@
-{% from "_macros.html" import icon, help_link with context %}
+{% from "_macros.html" import icon with context %}
 {# The packages of the sources as tiles: tap one to read about it and install it; the last two tiles add your own file or another source. #}
 <div class="pk-bar">
   <span class="hint">{{ _('pk.last', when=fdatetime(last_read)) if last_read else _('pk.never') }}</span>
@@ -15,10 +15,3 @@
   {% endfor %}
 </div>
 {% if not available %}<div class="card empty-state">{{ icon('download', 36) }}<p>{{ _('addon.available_unknown') }}</p></div>{% endif %}
-<div class="actions pk-actions">
-  <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/integrations/upload" class="inline">
-    <label class="button pk-btn">{{ icon('plus', 18) }}<span>{{ _('pk.upload_t') }}</span><input type="file" name="package" accept=".zip,.json,application/json,application/zip" required data-autosubmit class="pk-file"></label>
-  </form>
-  <a class="button pk-btn" href="{{ base }}/v/{{ v.slug }}/{{ kind }}s/sources">{{ icon('download', 18) }}<span>{{ _('pk.source_t') }}</span></a>
-</div>
-<p class="hint">{{ icon('info', 14) }} {{ _('addon.available_help') }}{{ help_link('connect-source' if kind == 'plugin' else 'integrations') }}</p>

@@ -38,7 +38,7 @@
 </section>
 {% endfor %}
 </div>
-<details class="card pk-tile pk-add" id="addcard" {{ 'open' if not rows }}>
+<details class="card pk-tile pk-add src-add" id="addcard" {{ 'open' if not rows }}>
   <summary class="pk-head"><span class="mi-ic c2 pk-ic">{{ icon('plus', 26) }}</span><span class="pk-t"><b>{{ _('src.add') }}</b><small>{{ _('src.add_short') }}</small></span></summary>
   <p class="hint">{{ icon('info', 14) }} {{ _('src.add_hint') }}</p>
   <form method="post" action="{{ base }}/sources" class="grid">

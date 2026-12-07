@@ -160,7 +160,7 @@ Der Datenordner eines Autos: eigene Ordner, Upload vom Computer oder Handy (auch
 
 ## Sicherheit
 
-Türen, Fenster und Verriegelung, wie das Auto sie meldet.
+Türen, Fenster und Verriegelung, wie das Auto sie meldet, seine eigenen Meldungen und der neueste Diagnose-Scan.
 
 ![Sicherheit](screenshots/de/security.png)
 

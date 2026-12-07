@@ -1,5 +1,6 @@
 import json
 import logging
+from pathlib import Path
 
 import pytest
 
@@ -428,6 +429,69 @@ def test_the_demo_plugin_is_never_offered_to_pick(conn, vehicle):
         "example-plugin"
     ]  # the demo cars still fetch the demo plugin
     assert sources.package(conn, sid, "plugin", "demo-connector") is not None
+
+
+def test_an_offered_package_is_shown_in_the_language_of_the_app(conn, vehicle, fake_source, monkeypatch):
+    from carassistant import config
+
+    index = {
+        "packages": [
+            {
+                "id": "demo-one",
+                "name": "Demo One",
+                "description": "First",
+                "version": "1.9",
+                "l10n": {"de": {"name": "Demo Eins", "description": "Erstes"}},
+            }
+        ]
+    }
+    fake_source["files"]["plugins/index.json"] = json.dumps(index)
+    sid = conn.execute("SELECT id FROM sources WHERE url = ?", (sources.DEFAULT_URL,)).fetchone()["id"]
+    sources.refresh(conn, sid)
+    monkeypatch.setattr(config, "language", lambda: "de")
+    row = next(r for r in sources.available(conn, "plugin", vehicle) if r["pkg_id"] == "demo-one")
+    assert (row["name"], row["description"]) == ("Demo Eins", "Erstes")
+    monkeypatch.setattr(config, "language", lambda: "fr")  # a language the index does not bring: the plain text
+    row = next(r for r in sources.available(conn, "plugin", vehicle) if r["pkg_id"] == "demo-one")
+    assert row["name"] == "Demo One"
+
+
+def test_the_standard_source_is_shown_in_german_even_when_its_list_is_older_than_the_app(conn, vehicle, monkeypatch):
+    from carassistant import config
+
+    sid = conn.execute("SELECT id FROM sources WHERE url = ?", (sources.DEFAULT_URL,)).fetchone()["id"]
+    conn.executemany(
+        "INSERT INTO source_packages(source_id, kind, pkg_id, name, description, version, icon) VALUES(?,?,?,?,?,?,?)",
+        [
+            (sid, "plugin", "home-assistant", "Home Assistant", "Brings entities", "1", ""),
+            (sid, "integration", "coding", "Coding", "Coding of the control units", "7", ""),
+        ],
+    )  # a list read before this app knew the language: no l10n stored
+    monkeypatch.setattr(sources, "BUNDLE", Path(sources.__file__).parent / "stdsource")  # (the tests keep the bundle away by default)
+    monkeypatch.setattr(config, "language", lambda: "de")
+    plugin = next(r for r in sources.available(conn, "plugin", vehicle) if r["pkg_id"] == "home-assistant")
+    assert plugin["description"] != "Brings entities" and plugin["description"].startswith("Bring")
+    integration = next(r for r in sources.available(conn, "integration", vehicle) if r["pkg_id"] == "coding")
+    assert integration["description"] != "Coding of the control units"
+    monkeypatch.setattr(config, "language", lambda: "en")
+    assert (
+        next(r for r in sources.available(conn, "plugin", vehicle) if r["pkg_id"] == "home-assistant")["description"] == "Brings entities"
+    )
+
+
+def test_the_add_pages_have_no_buttons_below_the_list_but_upload_package_in_the_header(client):
+    _, slug = _car(client)
+    for kind in ("integrations", "plugins"):
+        html = client.get(f"/v/{slug}/{kind}/add").text
+        head = html.split("<main>")[1].split("notice-slot")[0]
+        assert (
+            'class="pk-up"' in head and 'name="package"' in head
+        )  # Upload package: in the header, left of the button that updates the list
+        assert head.index('class="pk-up"') < head.index("sources/refresh")
+        assert "pk-actions" not in html and "Press Update and check" not in html  # nothing below the list any more
+        assert (
+            "src-add" in client.get(f"/v/{slug}/{kind}/sources").text
+        )  # the add tile of Sources is hidden until the header button opens it (CSS)
 
 
 def test_github_rate_limit_is_not_reported_as_a_wrong_key(monkeypatch, client):

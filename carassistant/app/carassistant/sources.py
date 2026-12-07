@@ -422,6 +422,9 @@ def _clean_entries(entries: list, kind: str) -> tuple[list[dict], list[dict]]:
                     "version": _text(item.get("version"), 20),
                     "icon": item.get("icon") if item.get("icon") in icons.ICONS else "",
                     "min_app": addons.clean_min_app(item.get("min_app")),
+                    "l10n": json.dumps(texts, ensure_ascii=False)
+                    if (texts := addons._l10n(item.get("l10n"), {"name": 80, "description": 300}))
+                    else "",
                 }
             )
     return good, skipped
@@ -504,14 +507,20 @@ def refresh(conn: sqlite3.Connection, source_id: int, offline: bool = False) -> 
     if error is None:
         conn.execute("DELETE FROM source_packages WHERE source_id = ? AND kind = 'vehicle'", (source_id,))
         conn.executemany(
-            "INSERT INTO source_packages(source_id, kind, pkg_id, name, description, version, icon, min_app) VALUES(?,?,?,?,?,?,?,?)",
-            [(source_id, "vehicle", p["id"], p["name"], p["description"], p["version"], p["icon"], p["min_app"]) for p in vehicles],
+            "INSERT INTO source_packages(source_id, kind, pkg_id, name, description, version, icon, min_app, l10n) VALUES(?,?,?,?,?,?,?,?,?)",
+            [
+                (source_id, "vehicle", p["id"], p["name"], p["description"], p["version"], p["icon"], p["min_app"], p["l10n"])
+                for p in vehicles
+            ],
         )
         for kind, packages in found.items():
             conn.execute("DELETE FROM source_packages WHERE source_id = ? AND kind = ?", (source_id, kind))
             conn.executemany(
-                "INSERT INTO source_packages(source_id, kind, pkg_id, name, description, version, icon, min_app) VALUES(?,?,?,?,?,?,?,?)",
-                [(source_id, kind, p["id"], p["name"], p["description"], p["version"], p["icon"], p["min_app"]) for p in packages],
+                "INSERT INTO source_packages(source_id, kind, pkg_id, name, description, version, icon, min_app, l10n) VALUES(?,?,?,?,?,?,?,?,?)",
+                [
+                    (source_id, kind, p["id"], p["name"], p["description"], p["version"], p["icon"], p["min_app"], p["l10n"])
+                    for p in packages
+                ],
             )
         if new_name:
             conn.execute("UPDATE sources SET name = ? WHERE id = ?", (new_name, source_id))
@@ -606,14 +615,47 @@ def fetch_changelog(conn: sqlite3.Connection, source_id: int, kind: str, pkg_id:
 DEMO_PLUGIN = "demo-connector"
 
 
-def available(conn: sqlite3.Connection, kind: str, vehicle_id: int) -> list[sqlite3.Row]:
+def _bundled_l10n(kind: str) -> dict[str, dict]:
+    """The other-language texts of the packages of the standard source as THIS version brings them (``stdsource/<kind>s/index.json``, id -> {lang: texts}).
+    The list read from the internet may be older than the app and not know a language yet."""
+    try:
+        data = json.loads((BUNDLE / f"{kind}s" / "index.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {
+        e["id"]: e["l10n"]
+        for e in _entries(data)
+        if isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("l10n"), dict)
+    }
+
+
+def _in_language(row: sqlite3.Row) -> dict:
+    """An offered package with its name and description in the language of the app: from the index of its source when that brings the language,
+    else - for the standard source - from the index that came with this app."""
+    from . import config
+
+    out = dict(row)
+    lang = config.language()
+    try:
+        own = (json.loads(out.get("l10n") or "{}") or {}).get(lang) or {}
+    except ValueError:
+        own = {}
+    if not own and out.get("source_url") == DEFAULT_URL:
+        own = (_bundled_l10n(out["kind"]).get(out["pkg_id"]) or {}).get(lang) or {}
+    for key in ("name", "description"):
+        if isinstance(own.get(key), str) and own[key]:
+            out[key] = own[key]
+    return out
+
+
+def available(conn: sqlite3.Connection, kind: str, vehicle_id: int) -> list[dict]:
     """Packages of the known indexes; ``installed`` marks the ones this vehicle already has - whatever they came from. ``origin`` says where the
     installed one came from: ``here`` (this source), ``other`` (another source) or ``none`` (a file, or no source at all); None when it is not installed.
     A package waiting for its files after a restore (``missing``) does not count as installed."""
-    return conn.execute(
+    rows = conn.execute(
         "SELECT q.*, (q.origin IS NOT NULL) AS installed FROM ("
         # three plain EXISTS tests (older SQLite versions cannot refer to the outer row inside an ORDER BY): from here, from no source, from another one
-        "SELECT p.*, s.name AS source_name, CASE "
+        "SELECT p.*, s.name AS source_name, s.url AS source_url, CASE "
         "WHEN EXISTS (SELECT 1 FROM vehicle_addons a WHERE a.vehicle_id = ?2 AND a.addon_id = p.pkg_id AND a.kind = p.kind AND a.status != 'missing' "
         "AND a.source_id = p.source_id) THEN 'here' "
         "WHEN EXISTS (SELECT 1 FROM vehicle_addons a WHERE a.vehicle_id = ?2 AND a.addon_id = p.pkg_id AND a.kind = p.kind AND a.status != 'missing' "
@@ -626,6 +668,7 @@ def available(conn: sqlite3.Connection, kind: str, vehicle_id: int) -> list[sqli
         ") q ORDER BY q.name COLLATE NOCASE",
         (kind, vehicle_id, DEFAULT_URL, DEMO_PLUGIN),
     ).fetchall()
+    return [_in_language(r) for r in rows]
 
 
 def official(conn: sqlite3.Connection) -> sqlite3.Row | None:

@@ -2,7 +2,7 @@
 @font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("fonts/space-grotesk-variable.woff2") format("woff2"); }
 @font-face { font-family: "Space Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/space-mono-regular.woff2") format("woff2"); }
 @font-face { font-family: "Space Mono"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/space-mono-bold.woff2") format("woff2"); }
-:root { color-scheme: dark; --bg: #0d1016; --card: #181c24; --card2: #1e222b; --line: #282d38; --line2: #343a47; --text: #f2f3f5; --muted: #9ba1ac; --dim: #878e9b; --accent: #e2001a; --accent-rgb: 226, 0, 26; --accent-hi: #ff6575; --accent-top: #f3213b; --accent-bot: #d4001b; --accent-top-h: #ff2f49; --accent-bot-h: #e0001d; --accent-text: #ffffff; --ok: #4ade80; --soon: #fbbf24; --overdue: #fa7a7a; --ok-rgb: 74, 222, 128; --soon-rgb: 251, 191, 36; --overdue-rgb: 250, 122, 122; --ok-bg: rgba(74,222,128,.12); --soon-bg: rgba(251,191,36,.12); --overdue-bg: rgba(250,122,122,.14); --radius: 12px; --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-surface: var(--r-l); --fg-rgb: 255, 255, 255; --strong: #fff; --shade-rgb: 0, 0, 0; --panel-rgb: 30, 34, 43; --panel-deep-rgb: 16, 19, 27; --glass: rgba(27,31,41,.68); --glass2: rgba(var(--fg-rgb),.055); --glass-b: rgba(var(--fg-rgb),.085); --hi-rgb: 255, 255, 255; --btn-edge: rgba(var(--fg-rgb), .2); --on-dark: #fff; --black: #000; --retro: #4f8cff; --on-ok: #06210f; --btn-hi: rgba(var(--hi-rgb), .14); --tabh: 58px; --sw: 84px; --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom); --ok-line: rgba(var(--ok-rgb), .3); --hover-fill: rgba(var(--fg-rgb), .105); --hover-line: rgba(var(--fg-rgb), .24); }
+:root { color-scheme: dark; --bg: #0d1016; --card: #181c24; --card2: #1e222b; --line: #282d38; --line2: #343a47; --text: #f2f3f5; --muted: #9ba1ac; --dim: #878e9b; --accent: #e2001a; --accent-rgb: 226, 0, 26; --accent-hi: #ff6575; --accent-top: #f3213b; --accent-bot: #d4001b; --accent-top-h: #ff2f49; --accent-bot-h: #e0001d; --accent-text: #ffffff; --ok: #4ade80; --soon: #fbbf24; --overdue: #fa7a7a; --ok-rgb: 74, 222, 128; --soon-rgb: 251, 191, 36; --overdue-rgb: 250, 122, 122; --ok-bg: rgba(74,222,128,.12); --soon-bg: rgba(251,191,36,.12); --overdue-bg: rgba(250,122,122,.14); --radius: 12px; --r-s: 8px; --r-m: 12px; --r-l: 16px; --r-surface: var(--r-l); --fg-rgb: 255, 255, 255; --strong: #fff; --shade-rgb: 0, 0, 0; --panel-rgb: 30, 34, 43; --panel-deep-rgb: 16, 19, 27; --glass: rgba(27,31,41,.68); --glass2: rgba(var(--fg-rgb),.055); --glass-b: rgba(var(--fg-rgb),.085); --hi-rgb: 255, 255, 255; --btn-edge: rgba(var(--fg-rgb), .2); --on-dark: #fff; --black: #000; --retro: #4f8cff; --on-ok: #06210f; --btn-hi: rgba(var(--hi-rgb), .14); --tabh: 58px; --page-w: 1280px; --sw: 84px; --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom); --ok-line: rgba(var(--ok-rgb), .3); --hover-fill: rgba(var(--fg-rgb), .105); --hover-line: rgba(var(--fg-rgb), .24); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }  /* no grey rectangle flashing behind a rounded card when it is tapped on a phone */
 body { margin: 0; font: 15px/1.45 "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; min-height: 100vh; }
 a { color: var(--text); text-decoration: none; }
@@ -216,7 +216,7 @@ fieldset { border-color: var(--glass-b); border-radius: var(--r-m); }
   .tab-ind { height: 50px; transform: translateY(calc(var(--id, var(--i, 0)) * 56px)); }
   .side .sb-foot { justify-content: flex-start; padding-left: 8px; }
   .side .sb-foot .sb-ver { display: inline; }
-  main { max-width: 1000px; }
+  main { max-width: var(--page-w); }
 }
 @media (prefers-reduced-motion: reduce) {
   .tab-ind { transition: none; }
@@ -265,14 +265,14 @@ fieldset { border-color: var(--glass-b); border-radius: var(--r-m); }
 .card .big, .vehicle-card .big { font-weight: 700; letter-spacing: -.02em; }
 
 /* two column home on wide screens */
-.vpage { max-width: 1000px; margin: 0 auto; }
+.vpage { max-width: var(--page-w); margin: 0 auto; }
 .vpage > .vehicle-hero, .vpage > main { max-width: none; }
 .vsub .vehicle-hero { padding-bottom: 0; }
 .vsub .vehicle-hero .hero-car { display: none; }
 .vsub .vehicle-hero h1 { font-size: 24px; }
 .vsub .vehicle-hero .hero-chips { margin-top: 10px; }
 @media (min-width: 1100px) {
-  .vpage.vhome { max-width: 1240px; display: grid; grid-template-columns: minmax(360px, .85fr) minmax(0, 1.15fr); column-gap: 14px; align-items: start; }
+  .vpage.vhome { max-width: var(--page-w); display: grid; grid-template-columns: minmax(360px, .85fr) minmax(0, 1.15fr); column-gap: 14px; align-items: start; }
   .vhome .vehicle-hero { grid-column: 1; grid-row: 1 / span 6; position: sticky; top: 0; padding: 24px 12px 12px; }
   .vhome main { grid-column: 2; }
   .vhome .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }

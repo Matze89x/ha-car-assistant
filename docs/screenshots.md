@@ -160,7 +160,7 @@ The folder of a car: folders of your own, upload from a computer or a phone (als
 
 ## Security
 
-Doors, windows and locking as the car reports them.
+Doors, windows and locking as the car reports them, its own messages and the newest diagnostic scan.
 
 ![Security](screenshots/en/security.png)
 

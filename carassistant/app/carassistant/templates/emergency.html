@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, ok_ring, page_head, status_tile with context %}
 {% block content %}
-{% call page_head(mod.icon, page.title, v.name, help='emergency') %}{% if settings_href %}<a class="button" href="{{ base }}{{ settings_href }}" aria-label="{{ _('em.settings') }}" title="{{ _('em.settings') }}">{{ icon('settings', 18) }}<span class="lbl">{{ _('em.settings') }}</span></a>{% endif %}{% endcall %}
+{% call page_head(mod.icon, page.title, help='emergency') %}{% if settings_href %}<a class="button" href="{{ base }}{{ settings_href }}" aria-label="{{ _('em.settings') }}" title="{{ _('em.settings') }}">{{ icon('settings', 18) }}<span class="lbl">{{ _('em.settings') }}</span></a>{% endif %}{% endcall %}
 {# the emergency card of the integration Breakdown & accident (emergency.py): the tile says whether the card can be handed out - a ring with what is still missing, or the calm ring -, the list under it says WHAT is missing and where to put it,
    the buttons (image, PDF, print) are there only when it is complete; below it the card as it will look and the three choices that are not data of the car. #}
 {% set miss = ready.missing %}

@@ -5,6 +5,7 @@
 {% block content %}
 {% set tk = tabs|map(attribute='key')|list %}
 {% if energy_open %}<div class="notice-slot"><div class="notice warn" role="alert">{{ icon('alert-outline', 20) }}<span>{{ _('energy.open_home') }} <a href="{{ base }}/v/{{ v.slug }}/edit?mode=form#energy-choice">{{ _('energy.open_link') }}</a></span></div></div>{% endif %}
+<p class="wd-edit wd-edit-top"><button type="button" class="button" id="wd-done-top">{{ icon('check', 16) }} <span class="lbl">{{ _('wd.done') }}</span></button></p>
 <div class="wgrid" id="wgrid" data-save="{{ base }}/v/{{ v.slug }}/widgets" data-edit="{{ _('wd.edit') }}" data-done="{{ _('wd.done') }}" data-labels="{{ WD_LABELS|tojson|forceescape }}">
 {% set shown = [] %}
 {% for w in widgets %}{% if not w.module or w.module in tk %}

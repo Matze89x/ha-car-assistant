@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
-{{ page_head('alert', _('odo.confirm_title'), v.name, help='odometer') }}
+{{ page_head('alert', _('odo.confirm_title'), help='odometer') }}
 <section class="card">
   <p>{% if why == 'lower' %}{{ _('odo.confirm_lower', new=new_shown, last=last_shown, unit=units.dist_unit) }}{% else %}{{ _('odo.confirm_high', new=new_shown, last=last_shown, unit=units.dist_unit) }}{% endif %}</p>
   <p class="hint">{{ icon('info', 14) }} {{ _('odo.confirm_note') }}</p>
