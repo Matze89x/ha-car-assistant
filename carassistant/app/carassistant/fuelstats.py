@@ -174,8 +174,9 @@ def periods(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, t
     return sorted(found.values(), key=lambda m: m.month, reverse=True)
 
 
-def overall(conn: sqlite3.Connection, vehicle_id: int, kind: str = "main") -> dict:
-    ivs = intervals(conn, vehicle_id, kind)
+def overall(conn: sqlite3.Connection, vehicle_id: int, kind: str = "main", ivs: list[Interval] | None = None) -> dict:
+    """The figures of ONE fuel. ``ivs``: its intervals, when the caller has them already (one pass over the fill-ups then serves the figures and the chart)."""
+    ivs = intervals(conn, vehicle_id, kind) if ivs is None else ivs
     km = sum(i.km for i in ivs)
     amount = sum(i.amount for i in ivs)
     priced = [i for i in ivs if i.cost is not None]

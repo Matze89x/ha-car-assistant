@@ -1163,6 +1163,27 @@ def _odometer_stats(conn: sqlite3.Connection, vid: int) -> dict | None:
     return {"bars": bars, "months": [names[int(key[5:7]) - 1][:3] for key, _km in months]}
 
 
+def _recent_service(conn: sqlite3.Connection, vid: int) -> list[sqlite3.Row]:
+    """The Workshop tile: the last five jobs that were done."""
+    return conn.execute("SELECT * FROM service WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 5", (vid,)).fetchall()
+
+
+def _last_trip(conn: sqlite3.Connection, vid: int) -> sqlite3.Row | None:
+    """The Trips tile: the last trip."""
+    return conn.execute(
+        "SELECT date, distance_km, start_km, end_km, start_time, end_time FROM trips WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 1",
+        (vid,),
+    ).fetchone()
+
+
+def _last_fill_up(conn: sqlite3.Connection, vid: int) -> sqlite3.Row | None:
+    """The Fuel tile: the last fill-up of the FIRST fuel (the unit of the tile is its unit - a gas fill-up of a bi-fuel car is no "last fill-up" here)."""
+    return conn.execute(
+        "SELECT date, amount, odometer_km, price_total FROM fuel WHERE vehicle_id = ? AND COALESCE(fuel_kind, 'main') = 'main' ORDER BY date DESC, id DESC LIMIT 1",
+        (vid,),
+    ).fetchone()
+
+
 @app.get("/v/{vid}")
 def vehicle_overview(request: Request, vid: int):
     with db.tx() as conn:
@@ -1172,54 +1193,52 @@ def vehicle_overview(request: Request, vid: int):
         hero_poster = bool(
             hero_media and hero_media["kind"] == "video" and media.poster_of(vid, hero_media).is_file()
         )  # the picture that stands in for the video
-        recent_service = conn.execute("SELECT * FROM service WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 5", (vid,)).fetchall()
-        stats = fuelstats.overall(conn, vid)
-        appt = summary.appointment_outlook(conn, vid)  # the Appointments tile: only dates, what is coming first, three at most
-        work = summary.workshop_outlook(conn, vid, s["odometer"])  # the Workshop tile: the jobs of the plan
-        last_trip = conn.execute(
-            "SELECT date, distance_km, start_km, end_km, start_time, end_time FROM trips WHERE vehicle_id = ? ORDER BY date DESC, id DESC LIMIT 1",
-            (vid,),
-        ).fetchone()
-        last_fuel = conn.execute(
-            "SELECT date, amount, odometer_km, price_total FROM fuel WHERE vehicle_id = ? AND COALESCE(fuel_kind, 'main') = 'main' ORDER BY date DESC, id DESC LIMIT 1",
-            (
-                vid,
-            ),  # (the last fill-up of the FIRST fuel: the unit of the tile is its unit - a gas fill-up of a bi-fuel car is no "last fill-up" here)
-        ).fetchone()
+        layout = home_widgets.layout(conn, vid)
+        # The tiles this page DRAWS: vehicle.html leaves out the tile of a function that is switched off (the rule of its first loop), so nothing is worked out for
+        # such a tile - a car that does not use a function pays nothing for it. ``shown``: the drawn ones the person has on (a hidden tile has no data, not even
+        # in the edit mode).
+        tabs = {m.key for m in modules.vehicle_tabs(conn, vid)}
+        drawn = {w.key for w in layout if not w.module or w.module in tabs}
+        shown = {w.key for w in layout if w.on} & drawn
+        recent_service = _recent_service(conn, vid) if "service" in drawn else []
+        appt = (
+            summary.appointment_outlook(conn, vid) if "appointments" in drawn else None
+        )  # the Appointments tile: only dates, what is coming first, three at most
+        work = summary.workshop_outlook(conn, vid, s["odometer"]) if "service" in drawn else None  # the Workshop tile: the jobs of the plan
+        last_trip = _last_trip(conn, vid) if "trips" in drawn else None
+        last_fuel = _last_fill_up(conn, vid) if "fuel" in drawn else None
         has_tasks = conn.execute("SELECT 1 FROM tasks WHERE vehicle_id = ? LIMIT 1", (vid,)).fetchone() is not None
         odo_next = summary.next_service_km(conn, vid, s["odometer"])
         from . import reminders as _rem
 
         reminders = _rem.status(conn, vid)
         trip_time = _trip_duration(last_trip)
-        cons_pts = [v for _d, v in fuelstats.consumption_series(conn, vid)][-10:]
-        price_pts = [v for _d, v in fuelstats.price_series(conn, vid)][-10:]
+        # the two fuel tiles: ONE pass over the fill-ups serves the figures and the small chart of the consumption
+        intervals = fuelstats.intervals(conn, vid) if "fuel_avg" in drawn else []
+        stats = fuelstats.overall(conn, vid, ivs=intervals) if "fuel_avg" in drawn else {}
+        cons_pts = [i.per_100 for i in intervals][-10:]
+        price_pts = [v for _d, v in fuelstats.price_series(conn, vid)][-10:] if "fuel" in drawn else []
         spark_cons = charts.spark_svg(cons_pts)
         spark_price = charts.spark_svg(price_pts)
         # what the small charts say, in a line under each (the widgets Fuel and Average consumption): how many fill-ups, the last price / the range
         price_cap = {"n": len(price_pts), "last": price_pts[-1]} if len(price_pts) >= 2 else None
         cons_cap = {"n": len(cons_pts), "lo": min(cons_pts), "hi": max(cons_pts)} if len(cons_pts) >= 2 else None
-        layout = home_widgets.layout(conn, vid)
-        odo_wd = (
-            _odometer_stats(conn, vid) if any(w.key == "odometer" and w.on for w in layout) else None
-        )  # only worked out for a widget that is shown
+        odo_wd = _odometer_stats(conn, vid) if "odometer" in shown else None  # only worked out for a widget that is shown
         ds_wd = (
-            {**drivestyle.report(conn, vid, 30, budget=40), "days": 30}
-            if any(w.key == "drivestyle" and w.on for w in layout) and any(m.key == "trips" for m in modules.vehicle_tabs(conn, vid))
-            else None
+            {**drivestyle.report(conn, vid, 30, budget=40), "days": 30} if "drivestyle" in shown else None
         )  # the driving style of the last 30 days: only for a tile that is shown, from the figures kept per drive
         st_wd = (
-            shorttrips.report(conn, vid)
-            if any(w.key == "shorttrips" and w.on for w in layout) and any(m.key == "trips" for m in modules.vehicle_tabs(conn, vid))
-            else None
+            shorttrips.report(conn, vid) if "shorttrips" in shown else None
         )  # the short trips of a diesel: only for a tile that is shown
         wallbox_card = (
             wallbox.page(conn, vid, vehicle_status.rows(conn, vid), i18n.translator(config.language(), charge=True))
-            if energy.mode(vehicle) == "charge" and any(w.key == "wallbox" and w.on for w in layout)
+            if energy.mode(vehicle) == "charge" and "wallbox" in shown
             else None
         )  # the tile of the wallbox: worked out only for a car that is charged and a Home that shows it
-        week_rows, week_km = _week_km(conn, vid)
-        week_bars = charts.mini_bars_svg([(label, units.of().d(km)) for label, km in week_rows])
+        week_bars, week_km = "", 0.0
+        if "trips" in drawn:
+            week_rows, week_km = _week_km(conn, vid)
+            week_bars = charts.mini_bars_svg([(label, units.of().d(km)) for label, km in week_rows])
         cons_delta = (stats["last_per_100"] - stats["avg_per_100"]) if stats.get("last_per_100") and stats.get("avg_per_100") else None
         live_rows = vehicle_status.rows(conn, vid)
         t = i18n.translator(config.language(), charge=energy.mode(vehicle) == "charge")
@@ -1278,7 +1297,7 @@ def vehicle_overview(request: Request, vid: int):
             hero_range=hero,
             odo_scan_on=receipt_available(),
             start_rows=startlist.rows(
-                conn, vid, {m.key for m in modules.vehicle_tabs(conn, vid)}, receipt_available()
+                conn, vid, tabs, receipt_available()
             ),  # the Get started list: the steps that are still open (nothing when all are done)
             odo_from_car=summary.odometer_from_car(conn, vid),
             odo_in_widget=summary.current_odometer(conn, vid) is not None

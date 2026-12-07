@@ -50,6 +50,16 @@ def test_monthly_and_overall(conn, vehicle):
     assert fuelstats.month_spent(conn, vehicle, "2026-02") == 72
 
 
+def test_the_figures_are_the_same_from_intervals_the_caller_already_has(conn, vehicle):
+    add(conn, vehicle, "2026-01-01", 1000, 40, 60)
+    add(conn, vehicle, "2026-01-25", 1500, 40, 60)
+    add(conn, vehicle, "2026-02-10", 2100, 48, None)
+    ivs = fuelstats.intervals(conn, vehicle)  # Home reads the fill-ups ONCE for the figures and the small chart
+    assert fuelstats.overall(conn, vehicle, ivs=ivs) == fuelstats.overall(conn, vehicle)
+    assert [round(i.per_100, 2) for i in ivs] == [round(v, 2) for _day, v in fuelstats.consumption_series(conn, vehicle)]
+    assert fuelstats.overall(conn, vehicle, ivs=[])["avg_per_100"] is None  # no interval: no average (a car without fuel tiles)
+
+
 def _car(conn, vid, tank=50, fuel="petrol"):
     conn.execute("UPDATE vehicles SET tank_l = ?, fuel_type = ? WHERE id = ?", (tank, fuel, vid))
     return conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()
