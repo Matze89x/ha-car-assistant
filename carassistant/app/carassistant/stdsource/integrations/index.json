@@ -17,7 +17,7 @@
     {
       "id": "emergency",
       "name": "Breakdown & accident",
-      "description": "An emergency card of your car (plate, chassis number, the people to call, the emergency numbers of your region) as an image and a PDF, checklists for an accident, a breakdown, a fire and a high-voltage battery, your contacts and a record of what happened. Optional, not installed until you add it.",
+      "description": "An emergency card of your car (plate, chassis number, the people to call, the emergency numbers of your region) as an image and a PDF, checklists for an accident, a breakdown, a fire and a high-voltage battery, your contacts and a record of what happened. Optional, not installed until you add it. Needs Car Assistant 0.7.22.",
       "version": "1",
       "icon": "car-emergency",
       "min_app": "0.7.22"
