@@ -179,6 +179,50 @@ def test_a_row_that_does_not_exist_or_a_car_that_does_not_exist_is_refused_and_n
         assert db.get_setting(conn, f"home.start_seen.{vid}") is None
 
 
+@pytest.mark.parametrize("before", [None, "guide"])
+def test_two_rows_opened_in_the_same_moment_both_leave_the_list(client, monkeypatch, before):
+    """Two requests that open two rows at once (two clicks, or a click and the visit of the page it leads to) must not wipe out each other's mark. The one that wrote
+    last used to write back the set it had READ - without the mark of the other - and the row came back on the next visit (it showed as a flake of the browser test of the
+    list on the CI). Here the second request notes its row completely between the read and the write of the first."""
+    vid = bare_car(client)
+    name = f"home.start_seen.{vid}"
+    if before:
+        with db.tx() as conn:
+            startlist.mark_seen(conn, vid, before)
+    real, raced = db.get_setting, []
+
+    def get_setting(conn, key, default=None):
+        value = real(conn, key, default)
+        if key == name and not raced:  # the first request has READ the set: now a second one notes its row, from its read to its commit
+            raced.append(True)
+            with db.tx() as other:
+                startlist.mark_seen(other, vid, "fuel")
+        return value
+
+    monkeypatch.setattr(db, "get_setting", get_setting)
+    with db.tx() as conn:
+        startlist.mark_seen(conn, vid, "passport")
+    assert raced  # (the race did happen)
+    monkeypatch.setattr(db, "get_setting", real)
+    with db.tx() as conn:
+        want = {"fuel", "passport", *([before] if before else [])}
+        assert startlist.seen(conn, vid) == want
+        assert db.get_setting(conn, name) == ",".join(
+            sorted(want)
+        )  # the stored text stays what it was: the keys, sorted, with a comma between
+
+
+def test_opening_a_row_again_writes_nothing(client):
+    """A visit of a page whose row is gone already costs no write (a page that is drawn does not write to the database for nothing)."""
+    vid = bare_car(client)
+    with db.tx() as conn:
+        startlist.mark_seen(conn, vid, "passport")
+    with db.tx() as conn:
+        written = conn.total_changes
+        startlist.mark_seen(conn, vid, "passport")
+        assert conn.total_changes == written
+
+
 def test_what_was_opened_is_a_per_car_setting_that_the_backup_and_the_deletion_of_the_car_know(client):
     assert (
         "home.start_seen" in vehiclebackup.SETTINGS

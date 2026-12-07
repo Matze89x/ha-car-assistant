@@ -26,7 +26,7 @@ from __future__ import annotations
 import sqlite3
 from dataclasses import dataclass
 
-from . import connectors, db, summary
+from . import config, connectors, db, summary
 
 PASSPORT_FIELDS = ("vin", "first_reg", "hsn", "tsn")  # what the registration certificate says and its scan fills in
 
@@ -84,10 +84,40 @@ def seen(conn: sqlite3.Connection, vehicle_id: int) -> set[str]:
     return {key for key in (db.get_setting(conn, _seen_key(vehicle_id)) or "").split(",") if key}
 
 
+TRIES = (
+    20  # how often a mark is merged again when another request was quicker (a handful of requests at the same moment need a few at most)
+)
+
+
 def mark_seen(conn: sqlite3.Connection, vehicle_id: int, key: str) -> None:
-    """A row was opened: it leaves the list for good. Opening it again changes nothing; a key the list does not know is not kept."""
-    if key in ROWS:
-        db.set_setting(conn, _seen_key(vehicle_id), ",".join(sorted(seen(conn, vehicle_id) | {key})))
+    """A row was opened: it leaves the list for good. Opening it again changes nothing; a key the list does not know is not kept.
+
+    Two rows can be opened in the very same moment - two clicks are two requests, and so are a click and the visit of the page it leads to. Reading the set, adding
+    the key and writing it all back lets the request that writes last wipe out the mark of the other (the row then comes back on the next visit), so the new set is
+    written only where the old one still stands (``WHERE value = <what was read>``) and, when another request was quicker, read and merged again. A key that is
+    there already writes nothing at all."""
+    if key not in ROWS:
+        return
+    name = _seen_key(vehicle_id)
+    for _ in range(TRIES):
+        old = db.get_setting(conn, name)
+        have = {k for k in (old or "").split(",") if k}
+        if key in have:
+            return
+        new = ",".join(sorted(have | {key}))
+        config.forget_settings()  # (db.set_setting does the same before it writes)
+        if old is None:  # nothing noted yet (no row, or an empty one): written only while that still holds
+            changed = conn.execute(
+                "INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE settings.value IS NULL OR settings.value = ''",
+                (name, new),
+            ).rowcount
+        else:
+            changed = conn.execute("UPDATE settings SET value = ? WHERE key = ? AND value = ?", (new, name, old)).rowcount
+        if changed:
+            return
+    db.set_setting(
+        conn, name, ",".join(sorted(seen(conn, vehicle_id) | {key}))
+    )  # (never reached in practice: the last word of the last request)
 
 
 # the page a row leads to -> the row: a VISIT of the page (the tab bar, the More list, a bookmark ...) counts like opening the row (the owner, 2026-12-05: "the rows do not go when I visit the pages")

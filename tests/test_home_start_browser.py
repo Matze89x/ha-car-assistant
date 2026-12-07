@@ -231,11 +231,12 @@ def test_a_click_takes_a_row_off_the_page_at_once_and_the_list_goes_with_its_las
             else:  # the last step: the list goes with it, the row of the manual that nobody opened included
                 _until(b, lambda: b.run("!document.querySelector('.wd-start')"), "the list went with its last step")
         assert b.run("document.querySelectorAll('.wd-start a.mi').length") == 0
-        time.sleep(0.5)  # (the server was told with every click, the way it is when the page is left at once)
-        b.open(f"{base}{page}", 390, 900, 1, settle=0.8)
-        assert (
-            b.run("!document.querySelector('.wd-start')") is True
-        )  # read again: nothing of the list is there - none of the steps is done, all were opened
+
+        def read_again():  # the server was told with every click, the way it is when the page is left at once - on a busy machine it may still be at the last ones
+            b.open(f"{base}{page}", 390, 900, 1, settle=0.8)
+            return b.run("!document.querySelector('.wd-start')") is True
+
+        _until(b, read_again, "read again, nothing of the list is there - none of the steps is done, all were opened", seconds=30)
 
 
 def test_a_middle_click_takes_a_row_off_the_page_too_and_a_click_of_the_right_button_does_not():
