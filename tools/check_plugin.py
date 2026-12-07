@@ -19,7 +19,7 @@ from carassistant import addons, codingimport, i18n, icons
 
 KNOWN = {
     "id", "kind", "name", "version", "description", "author", "homepage", "icon", "nav", "settings", "pages", "reminders", "tiles", "interfaces", "docs", "downloads",
-    "l10n", "connection_file", "simulation", "service", "setup", "bundles", "files", "capabilities", "settings_page", "buttons", "connector", "bridge", "claims", "import", "min_app",
+    "l10n", "connection_file", "simulation", "service", "setup", "bundles", "files", "capabilities", "settings_page", "buttons", "connector", "bridge", "claims", "import", "min_app", "emergency",
 }  # fmt: skip
 READABLE = {
     ".py",
@@ -140,6 +140,11 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         for name in manifest.get("import") or []:
             if name not in codingimport.IMPORTERS:
                 notes.append(f"import: the app has no reader '{name}' (it has: {', '.join(sorted(codingimport.IMPORTERS))}) - no Import button for it.")
+    if "emergency" in data and "emergency" not in manifest:
+        notes.append("emergency: the app drops it - only an integration with a page of kind 'emergency' or 'checklist' carries the data of an emergency card (docs/emergency.md).")
+    for page in data.get("pages") or []:
+        if isinstance(page, dict) and page.get("kind") in addons.DRAWN_KINDS and not manifest.get("emergency", {}).get("regions"):
+            notes.append(f"pages: '{page.get('id')}' is drawn by the app from the regions of the package ('emergency'.'regions'), and there are none.")
     if data.get("icon") and data["icon"] not in icons.ICONS:
         notes.append(f"Icon '{data['icon']}' is not in the icon set (docs/icons.md) - the default icon is shown.")
     if not data.get("icon"):

@@ -85,6 +85,7 @@ Alles gibt es auf Englisch und auf Deutsch. Lies es als **[Webseite](https://mat
 | [Dateien](docs/files.de.md) | der Datenordner eines Autos: hochladen, öffnen, verschieben, zippen – auch vom Handy |
 | [Protokolle](docs/logs.de.md) | das Protokoll der App in Home Assistant und die Seite Protokoll eines Plugins: was jedes sagt, was nie darin steht |
 | [Diagnose](docs/diagnosis.de.md) | ein Bericht zum Finden von Fehlern: was die App über sich aufzeichnet, wie er anonym gemacht wird, was er kostet |
+| [Regionen für die Notfallkarte](docs/emergency.de.md) | ein Land zur Notfallkarte und zu den Checklisten hinzufügen: Daten im Paket der Integration |
 | [MCP-Zugriff](docs/mcp.de.md) | Claude Code Einträge lesen und korrigieren lassen (standardmäßig aus) |
 | [Handbuch-Paket](docs/manual-package.de.md) | ein Handbuch mit Seitenbildern importieren |
 | [Fahrzeugdatei](docs/vehicle-file.de.md) | ein Auto aus einem anderen Programm übernehmen |

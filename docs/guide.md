@@ -338,6 +338,35 @@ Each part below explains one page, and only that page. If you switched a page of
 
 **Nothing there?** The page only shows what your car reports. If nothing reports the doors, the windows, the lock or messages, that part is missing. This is no fault of the car. [Connect your car](connect.md) explains how the data arrives.
 
+### Breakdown and accident
+
+**Breakdown and accident** is for the moment something goes wrong. It is an **integration you add yourself**: it is offered under *Integrations → Add* (it needs Car Assistant 0.7.22 or newer, the page says so) and is not installed until you press *Allow*. Once installed it is one entry in *More* with four tabs - *Emergency card*, *Checklist*, *Contacts* and *Records* - and it is updated like every integration.
+
+**The tab Emergency card**
+
+- The **emergency card** holds everything somebody needs when the car stands still or has been in an accident: plate, chassis number, kind of energy, tyres, the people to call and the emergency numbers of your country.
+- Nothing is typed twice. The car comes from the vehicle data, the people from *Contacts*, the policy number from the fixed costs.
+- The tile on top says what is still missing. The plate, the chassis number, **a person to tell** and **the insurer with a phone number** are required; the breakdown service is advised. A card with holes in it is worse than none, so the downloads appear only when the required parts are in.
+- **Get image** gives a picture for your lock screen or your photos. **Get PDF** gives one page for the glove box. Both are made on your server; nothing is sent anywhere.
+- Every phone number on the page is a button that calls it.
+- *Region and notes* (the button at the top, the settings of the integration) holds the region (it decides the emergency numbers and the checklists), an optional **medical note** (blood group, allergies, medication) and a free note. The medical note stands only on the card you hand out, and only if you write one.
+
+**The tab Checklist**
+
+- *What to do now*: after an accident, in a breakdown, at a fire and, for an electric car, with a high-voltage battery. One list at a time, big steps you can tick off. A tick is for the moment only; nothing is stored.
+- The numbers of your region are at the end of every list, and one button opens the record of what happened.
+- These are general guidance, not legal advice. Rules differ by country; in doubt follow the police and the rescue service.
+
+**The tab Contacts**
+
+- Whom to call: the breakdown service, the insurer, the workshop and a person to tell. The people come first on the card.
+
+**The tab Records**
+
+- One record per accident, breakdown, damage or theft: date and place, what happened in your words, the other party with plate and insurer, witnesses, the police reference and the claim number. The status goes from *Open* over *Reported* to *Settled*.
+
+**Regions are data of the package.** There are three: *International*, *Europe* and *Germany* (Germany builds on Europe, Europe on International; what a region names replaces what it builds on), in as many languages as the author wrote, English as the fallback. A new country comes with an update of the package. See [Regions for the emergency card](emergency.md) to add yours. The entries of *Contacts* and *Records* are, like those of every integration, part of the vehicle backup and can be read by a plugin of the same car ([Integrations](integrations.md)).
+
 ### Map
 
 The **Map** is one big map. It shows your car and, if you allow it, your own position.

@@ -71,6 +71,7 @@ plugins:
             Files: Dateien
             Logs: Protokolle
             Diagnosis: Diagnose
+            Emergency regions: Regionen für die Notfallkarte
             MCP access: MCP-Zugriff
             Manual package: Handbuch-Paket
             Vehicle file: Fahrzeugdatei
@@ -145,6 +146,7 @@ nav:
       - Files: files.md
       - Logs: logs.md
       - Diagnosis: diagnosis.md
+      - Emergency regions: emergency.md
       - MCP access: mcp.md
       - Manual package: manual-package.md
       - Vehicle file: vehicle-file.md

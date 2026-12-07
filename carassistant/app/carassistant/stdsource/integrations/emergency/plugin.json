@@ -1,0 +1,879 @@
+{
+ "id": "emergency",
+ "kind": "integration",
+ "name": "Breakdown & accident",
+ "version": "1",
+ "min_app": "0.7.22",
+ "description": "An emergency card of your car (plate, chassis number, the people to call, the emergency numbers of your region) as an image and a PDF, checklists for an accident, a breakdown, a fire and a high-voltage battery, your contacts and a record of what happened. Optional, not installed until you add it.",
+ "author": "Matze89x",
+ "icon": "car-emergency",
+ "l10n": {
+  "de": {
+   "name": "Panne & Unfall",
+   "description": "Eine Notfallkarte deines Autos (Kennzeichen, Fahrgestellnummer, die Personen zum Anrufen, die Notrufnummern deiner Region) als Bild und PDF, Checklisten für einen Unfall, eine Panne, einen Brand und die Hochvolt-Batterie, deine Kontakte und ein Protokoll dessen, was passiert ist. Freiwillig, nicht installiert, bis du es hinzufügst."
+  }
+ },
+ "nav": true,
+ "pages": [
+  {
+   "id": "card",
+   "kind": "emergency",
+   "title": "Emergency card",
+   "l10n": {
+    "de": {
+     "title": "Notfallkarte"
+    }
+   }
+  },
+  {
+   "id": "checklist",
+   "kind": "checklist",
+   "title": "Checklist",
+   "l10n": {
+    "de": {
+     "title": "Checkliste"
+    }
+   }
+  },
+  {
+   "id": "contacts",
+   "title": "Contacts",
+   "item": "Contact",
+   "empty": "No contacts yet. Add the breakdown service, your insurer with its phone number and a person to tell: the emergency card is made from them.",
+   "l10n": {
+    "de": {
+     "title": "Kontakte",
+     "item": "Kontakt",
+     "empty": "Noch keine Kontakte. Trage den Pannendienst, deine Versicherung mit Telefonnummer und eine Person ein, die Bescheid bekommt: daraus entsteht die Notfallkarte."
+    }
+   },
+   "fields": [
+    {
+     "key": "role",
+     "label": "Role",
+     "type": "select",
+     "required": true,
+     "options": [
+      {
+       "value": "person",
+       "label": "Contact person",
+       "l10n": {
+        "de": {
+         "label": "Kontaktperson"
+        }
+       }
+      },
+      {
+       "value": "breakdown",
+       "label": "Breakdown service",
+       "l10n": {
+        "de": {
+         "label": "Pannendienst"
+        }
+       }
+      },
+      {
+       "value": "insurance",
+       "label": "Insurer",
+       "l10n": {
+        "de": {
+         "label": "Versicherung"
+        }
+       }
+      },
+      {
+       "value": "workshop",
+       "label": "Workshop",
+       "l10n": {
+        "de": {
+         "label": "Werkstatt"
+        }
+       }
+      },
+      {
+       "value": "other",
+       "label": "Other",
+       "l10n": {
+        "de": {
+         "label": "Sonstige"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Rolle"
+      }
+     }
+    },
+    {
+     "key": "name",
+     "label": "Name",
+     "type": "text",
+     "required": true,
+     "role": "title",
+     "l10n": {
+      "de": {
+       "label": "Name"
+      }
+     }
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "type": "text",
+     "role": "subtitle",
+     "help": "With the country code, for example +49 30 123456",
+     "l10n": {
+      "de": {
+       "label": "Telefon",
+       "help": "Mit Landesvorwahl, zum Beispiel +49 30 123456"
+      }
+     }
+    },
+    {
+     "key": "number",
+     "label": "Number (contract, customer)",
+     "type": "text",
+     "help": "The insurer: the policy number. Left empty, the number of the insurance in the fixed costs is used.",
+     "l10n": {
+      "de": {
+       "label": "Nummer (Vertrag, Kunde)",
+       "help": "Bei der Versicherung: die Versicherungsnummer. Leer gelassen, gilt die Nummer der Versicherung aus den Fixkosten."
+      }
+     }
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "type": "textarea",
+     "l10n": {
+      "de": {
+       "label": "Notizen"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "records",
+   "title": "Records",
+   "item": "Record",
+   "search": true,
+   "order": {
+    "by": "date",
+    "dir": "desc"
+   },
+   "empty": "Nothing recorded. If something happens, write it down here: where, who, the police reference and the claim.",
+   "l10n": {
+    "de": {
+     "title": "Protokolle",
+     "item": "Protokoll",
+     "empty": "Nichts erfasst. Wenn etwas passiert, schreibe es hier auf: wo, wer, Aktenzeichen der Polizei und Schadenmeldung."
+    }
+   },
+   "fields": [
+    {
+     "key": "what",
+     "label": "What happened",
+     "type": "select",
+     "required": true,
+     "role": "title",
+     "options": [
+      {
+       "value": "accident",
+       "label": "Accident",
+       "l10n": {
+        "de": {
+         "label": "Unfall"
+        }
+       }
+      },
+      {
+       "value": "breakdown",
+       "label": "Breakdown",
+       "l10n": {
+        "de": {
+         "label": "Panne"
+        }
+       }
+      },
+      {
+       "value": "damage",
+       "label": "Damage",
+       "l10n": {
+        "de": {
+         "label": "Schaden"
+        }
+       }
+      },
+      {
+       "value": "theft",
+       "label": "Theft",
+       "l10n": {
+        "de": {
+         "label": "Diebstahl"
+        }
+       }
+      }
+     ],
+     "group": "What happened",
+     "group_icon": "car-brake-alert",
+     "l10n": {
+      "de": {
+       "label": "Was ist passiert",
+       "group": "Was passiert ist"
+      }
+     }
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "type": "date",
+     "required": true,
+     "role": "title",
+     "group": "What happened",
+     "l10n": {
+      "de": {
+       "label": "Datum",
+       "group": "Was passiert ist"
+      }
+     }
+    },
+    {
+     "key": "place",
+     "label": "Place",
+     "type": "text",
+     "role": "subtitle",
+     "group": "What happened",
+     "l10n": {
+      "de": {
+       "label": "Ort",
+       "group": "Was passiert ist"
+      }
+     }
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "type": "select",
+     "options": [
+      {
+       "value": "open",
+       "label": "Open",
+       "l10n": {
+        "de": {
+         "label": "Offen"
+        }
+       }
+      },
+      {
+       "value": "reported",
+       "label": "Reported",
+       "l10n": {
+        "de": {
+         "label": "Gemeldet"
+        }
+       }
+      },
+      {
+       "value": "settled",
+       "label": "Settled",
+       "l10n": {
+        "de": {
+         "label": "Erledigt"
+        }
+       }
+      }
+     ],
+     "group": "What happened",
+     "l10n": {
+      "de": {
+       "label": "Stand",
+       "group": "Was passiert ist"
+      }
+     }
+    },
+    {
+     "key": "injured",
+     "label": "Someone was injured",
+     "type": "bool",
+     "group": "What happened",
+     "l10n": {
+      "de": {
+       "label": "Jemand wurde verletzt",
+       "group": "Was passiert ist"
+      }
+     }
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "type": "textarea",
+     "group": "What happened",
+     "l10n": {
+      "de": {
+       "label": "Hergang",
+       "group": "Was passiert ist"
+      }
+     }
+    },
+    {
+     "key": "police_ref",
+     "label": "Police reference",
+     "type": "text",
+     "group": "Police and insurer",
+     "group_icon": "shield-car",
+     "l10n": {
+      "de": {
+       "label": "Aktenzeichen der Polizei",
+       "group": "Polizei und Versicherung"
+      }
+     }
+    },
+    {
+     "key": "claim_no",
+     "label": "Claim number",
+     "type": "text",
+     "group": "Police and insurer",
+     "l10n": {
+      "de": {
+       "label": "Schadennummer",
+       "group": "Polizei und Versicherung"
+      }
+     }
+    },
+    {
+     "key": "other_name",
+     "label": "Other party",
+     "type": "text",
+     "group": "The other party",
+     "group_icon": "account",
+     "l10n": {
+      "de": {
+       "label": "Unfallgegner",
+       "group": "Der Unfallgegner"
+      }
+     }
+    },
+    {
+     "key": "other_plate",
+     "label": "Their plate",
+     "type": "text",
+     "group": "The other party",
+     "l10n": {
+      "de": {
+       "label": "Kennzeichen des Gegners",
+       "group": "Der Unfallgegner"
+      }
+     }
+    },
+    {
+     "key": "other_phone",
+     "label": "Phone",
+     "type": "text",
+     "group": "The other party",
+     "l10n": {
+      "de": {
+       "label": "Telefon",
+       "group": "Der Unfallgegner"
+      }
+     }
+    },
+    {
+     "key": "other_insurer",
+     "label": "Their insurer",
+     "type": "text",
+     "group": "The other party",
+     "l10n": {
+      "de": {
+       "label": "Versicherung des Gegners",
+       "group": "Der Unfallgegner"
+      }
+     }
+    },
+    {
+     "key": "other_policy",
+     "label": "Their policy number",
+     "type": "text",
+     "group": "The other party",
+     "l10n": {
+      "de": {
+       "label": "Versicherungsnummer des Gegners",
+       "group": "Der Unfallgegner"
+      }
+     }
+    },
+    {
+     "key": "witnesses",
+     "label": "Witnesses",
+     "type": "textarea",
+     "group": "Witnesses and notes",
+     "group_icon": "account-multiple",
+     "l10n": {
+      "de": {
+       "label": "Zeugen",
+       "group": "Zeugen und Notizen"
+      }
+     }
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "type": "textarea",
+     "group": "Witnesses and notes",
+     "l10n": {
+      "de": {
+       "label": "Notizen",
+       "group": "Zeugen und Notizen"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "settings": [
+  {
+   "key": "region",
+   "type": "select",
+   "label": "Region",
+   "default": "auto",
+   "help": "The region decides the emergency numbers and the checklists. By default it follows the language of the app: Germany for German, Europe otherwise.",
+   "options": [
+    {
+     "value": "auto",
+     "label": "According to the language of the app",
+     "l10n": {
+      "de": {
+       "label": "Nach der Sprache der App"
+      }
+     }
+    },
+    {
+     "value": "world",
+     "label": "International (any country)",
+     "l10n": {
+      "de": {
+       "label": "International (jedes Land)"
+      }
+     }
+    },
+    {
+     "value": "eu",
+     "label": "Europe",
+     "l10n": {
+      "de": {
+       "label": "Europa"
+      }
+     }
+    },
+    {
+     "value": "de",
+     "label": "Germany",
+     "l10n": {
+      "de": {
+       "label": "Deutschland"
+      }
+     }
+    }
+   ],
+   "l10n": {
+    "de": {
+     "label": "Region",
+     "help": "Die Region bestimmt die Notrufnummern und die Checklisten. Voreingestellt folgt sie der Sprache der App: Deutschland für Deutsch, sonst Europa."
+    }
+   }
+  },
+  {
+   "key": "medical",
+   "type": "textarea",
+   "label": "Medical note",
+   "rows": 3,
+   "help": "Optional, for example blood group, allergies, medication. It stands only on the card you hand out (image and PDF) and in this page - nowhere else.",
+   "l10n": {
+    "de": {
+     "label": "Medizinischer Hinweis",
+     "help": "Freiwillig, zum Beispiel Blutgruppe, Allergien, Medikamente. Er steht nur auf der Karte, die du ausgibst (Bild und PDF), und auf dieser Seite - sonst nirgends."
+    }
+   }
+  },
+  {
+   "key": "note",
+   "type": "textarea",
+   "label": "Note",
+   "rows": 2,
+   "help": "Optional, for example child seat in the back, dog in the car. It stands on the card.",
+   "l10n": {
+    "de": {
+     "label": "Notiz",
+     "help": "Freiwillig, zum Beispiel Kindersitz hinten, Hund im Auto. Sie steht auf der Karte."
+    }
+   }
+  }
+ ],
+ "emergency": {
+  "regions": [
+   {
+    "id": "world",
+    "name": {
+     "en": "International (any country)",
+     "de": "International (jedes Land)"
+    },
+    "note": {
+     "en": "General guidance that fits almost everywhere. Rules differ by country: follow the instructions of the emergency services.",
+     "de": "Allgemeine Hinweise, die fast überall passen. Die Regeln unterscheiden sich je nach Land: Folge den Anweisungen der Rettungskräfte."
+    },
+    "numbers": [
+     {
+      "id": "emergency",
+      "number": "112",
+      "label": {
+       "en": "Emergency number (works on mobile networks in many countries; elsewhere use the local number)",
+       "de": "Notruf (geht in vielen Ländern über das Handynetz; sonst die örtliche Nummer)"
+      }
+     }
+    ],
+    "lists": {
+     "accident": {
+      "title": {
+       "en": "After an accident",
+       "de": "Nach einem Unfall"
+      },
+      "steps": [
+       {
+        "en": "Stop where it is safe and switch on the hazard lights. Put on a high-visibility vest if you have one.",
+        "de": "Halte an einer sicheren Stelle an und schalte die Warnblinkanlage ein. Zieh eine Warnweste an, wenn du eine hast."
+       },
+       {
+        "en": "Look after people first: check yourself and the others. Call the emergency number if anyone is hurt or the road is blocked.",
+        "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf den Notruf, wenn jemand verletzt ist oder die Straße blockiert ist."
+       },
+       {
+        "en": "Secure the place: set up the warning triangle at a safe distance and leave the car. On a motorway wait behind the guard rail.",
+        "de": "Sichere die Stelle: Stell das Warndreieck in sicherem Abstand auf und steig aus. Auf der Autobahn wartest du hinter der Leitplanke."
+       },
+       {
+        "en": "Do not admit fault and do not sign anything you do not understand. Stay calm and polite.",
+        "de": "Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst. Bleib ruhig und höflich."
+       },
+       {
+        "en": "Exchange details: names, addresses, phone numbers, number plates and insurers of everyone involved.",
+        "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten."
+       },
+       {
+        "en": "Take photos: the whole scene, the number plates, all damage, the road and any traces.",
+        "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren."
+       },
+       {
+        "en": "Write down witnesses: name and phone number.",
+        "de": "Notiere Zeugen: Name und Telefonnummer."
+       },
+       {
+        "en": "Call the police when someone is hurt, when the other person leaves, refuses to give details or when you are unsure.",
+        "de": "Ruf die Polizei, wenn jemand verletzt ist, der andere wegfährt, keine Angaben macht oder du unsicher bist."
+       },
+       {
+        "en": "Report the accident to your insurer soon - the number is on your emergency card.",
+        "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte."
+       },
+       {
+        "en": "Have the car checked before you drive on if anything could be damaged. Keep the invoice.",
+        "de": "Lass das Auto prüfen, bevor du weiterfährst, wenn etwas beschädigt sein könnte. Heb die Rechnung auf."
+       }
+      ]
+     },
+     "breakdown": {
+      "title": {
+       "en": "Breakdown",
+       "de": "Panne"
+      },
+      "steps": [
+       {
+        "en": "Switch on the hazard lights and roll to a safe place (hard shoulder, lay-by, car park).",
+        "de": "Schalte die Warnblinkanlage ein und rolle an eine sichere Stelle (Standstreifen, Parkbucht, Parkplatz)."
+       },
+       {
+        "en": "Everyone gets out on the side away from the traffic and waits in a safe place - on a motorway behind the guard rail.",
+        "de": "Alle steigen auf der verkehrsabgewandten Seite aus und warten an einem sicheren Ort – auf der Autobahn hinter der Leitplanke."
+       },
+       {
+        "en": "Put on the high-visibility vest and set up the warning triangle at a safe distance.",
+        "de": "Zieh die Warnweste an und stell das Warndreieck in sicherem Abstand auf."
+       },
+       {
+        "en": "Call your breakdown service (the number is on your emergency card). Say where you are, the number plate and what is wrong.",
+        "de": "Ruf deinen Pannendienst (die Nummer steht auf deiner Notfallkarte). Sag, wo du bist, das Kennzeichen und was los ist."
+       },
+       {
+        "en": "Do not repair on the road side of a busy road. Do not stay inside a car that stands in a dangerous place.",
+        "de": "Repariere nicht auf der Fahrbahnseite einer befahrenen Straße. Bleib nicht in einem Auto, das an einer gefährlichen Stelle steht."
+       },
+       {
+        "en": "Keep the key and your papers with you and note the time and place.",
+        "de": "Behalte Schlüssel und Papiere bei dir und notiere Zeit und Ort."
+       },
+       {
+        "en": "Afterwards write the fault and the invoice into the record of the car.",
+        "de": "Trag danach den Fehler und die Rechnung in die Aufzeichnung des Autos ein."
+       }
+      ]
+     },
+     "fire": {
+      "title": {
+       "en": "Fire or smoke",
+       "de": "Feuer oder Rauch"
+      },
+      "steps": [
+       {
+        "en": "Stop at a safe place, switch off the engine and get everyone out at once.",
+        "de": "Halte an einer sicheren Stelle an, schalte den Motor aus und lass sofort alle aussteigen."
+       },
+       {
+        "en": "Move away from the car and from the traffic. Do not go back for belongings.",
+        "de": "Geh vom Auto und vom Verkehr weg. Hol keine Sachen zurück."
+       },
+       {
+        "en": "Call the emergency number. Say where you are and that a car is burning.",
+        "de": "Ruf den Notruf. Sag, wo du bist und dass ein Auto brennt."
+       },
+       {
+        "en": "Do not open the bonnet: the fresh air feeds the fire. Use an extinguisher only if it is safe and the fire is small.",
+        "de": "Öffne die Motorhaube nicht: die frische Luft facht das Feuer an. Lösche nur, wenn es ungefährlich und das Feuer klein ist."
+       },
+       {
+        "en": "If the car is electric, tell the emergency services at once.",
+        "de": "Ist das Auto ein Elektroauto, sag das den Rettungskräften sofort."
+       }
+      ]
+     },
+     "electric": {
+      "title": {
+       "en": "Electric car",
+       "de": "Elektroauto"
+      },
+      "only": "electric",
+      "steps": [
+       {
+        "en": "A red warning for the high-voltage system: stop safely, switch the car off and leave it.",
+        "de": "Eine rote Warnung zum Hochvoltsystem: Halte sicher an, schalte das Auto aus und verlasse es."
+       },
+       {
+        "en": "Do not touch orange cables or parts. Keep a safe distance from a damaged battery.",
+        "de": "Fass orangefarbene Kabel und Teile nicht an. Halte Abstand zu einer beschädigten Batterie."
+       },
+       {
+        "en": "Tell the emergency services and the breakdown service that the car is electric.",
+        "de": "Sag den Rettungskräften und dem Pannendienst, dass das Auto elektrisch ist."
+       },
+       {
+        "en": "Usually an electric car is moved only on a flatbed truck. Check the manual of your car.",
+        "de": "Ein Elektroauto wird meist nur auf einem Tieflader transportiert. Prüfe das Handbuch deines Autos."
+       },
+       {
+        "en": "After an accident do not charge a damaged car and let a workshop check the battery.",
+        "de": "Lade ein beschädigtes Auto nach einem Unfall nicht und lass die Batterie in einer Werkstatt prüfen."
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "eu",
+    "extends": "world",
+    "name": {
+     "en": "Europe (EU)",
+     "de": "Europa (EU)"
+    },
+    "note": {
+     "en": "General guidance for the countries of the European Union. Rules differ a little from country to country.",
+     "de": "Allgemeine Hinweise für die Länder der Europäischen Union. Die Regeln unterscheiden sich von Land zu Land ein wenig."
+    },
+    "numbers": [
+     {
+      "id": "emergency",
+      "number": "112",
+      "label": {
+       "en": "Emergency number (free in every EU country, fire, ambulance and police)",
+       "de": "Notruf (in jedem EU-Land kostenlos, Feuerwehr, Rettung und Polizei)"
+      }
+     }
+    ],
+    "lists": {
+     "accident": {
+      "title": {
+       "en": "After an accident",
+       "de": "Nach einem Unfall"
+      },
+      "steps": [
+       {
+        "en": "Stop where it is safe and switch on the hazard lights. Put on a high-visibility vest.",
+        "de": "Halte an einer sicheren Stelle an und schalte die Warnblinkanlage ein. Zieh die Warnweste an."
+       },
+       {
+        "en": "Look after people first: check yourself and the others. Call 112 if anyone is hurt or the road is blocked.",
+        "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf die 112, wenn jemand verletzt ist oder die Straße blockiert ist."
+       },
+       {
+        "en": "Secure the place: set up the warning triangle at a safe distance and leave the car. On a motorway wait behind the guard rail.",
+        "de": "Sichere die Stelle: Stell das Warndreieck in sicherem Abstand auf und steig aus. Auf der Autobahn wartest du hinter der Leitplanke."
+       },
+       {
+        "en": "Do not admit fault and do not sign anything you do not understand.",
+        "de": "Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst."
+       },
+       {
+        "en": "Exchange details: names, addresses, phone numbers, number plates and insurers of everyone involved.",
+        "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten."
+       },
+       {
+        "en": "Take photos: the whole scene, the number plates, all damage, the road and any traces.",
+        "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren."
+       },
+       {
+        "en": "Write down witnesses: name and phone number.",
+        "de": "Notiere Zeugen: Name und Telefonnummer."
+       },
+       {
+        "en": "Fill in the European accident statement together with the other driver - it is the same form in all EU countries. Both sign it and each keeps a copy. Only sign when you agree on what happened.",
+        "de": "Füllt gemeinsam den Europäischen Unfallbericht aus – er ist in allen EU-Ländern derselbe. Beide unterschreiben, jeder behält eine Kopie. Unterschreib nur, wenn ihr euch über den Hergang einig seid."
+       },
+       {
+        "en": "Call the police when someone is hurt, when the other person leaves, refuses to give details or when you are unsure.",
+        "de": "Ruf die Polizei, wenn jemand verletzt ist, der andere wegfährt, keine Angaben macht oder du unsicher bist."
+       },
+       {
+        "en": "Report the accident to your insurer soon - the number is on your emergency card.",
+        "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte."
+       }
+      ]
+     }
+    }
+   },
+   {
+    "id": "de",
+    "extends": "eu",
+    "name": {
+     "en": "Germany",
+     "de": "Deutschland"
+    },
+    "note": {
+     "en": "Guidance for Germany. It does not replace the instructions of the police and the emergency services.",
+     "de": "Hinweise für Deutschland. Sie ersetzen nicht die Anweisungen von Polizei und Rettungskräften."
+    },
+    "numbers": [
+     {
+      "id": "police",
+      "number": "110",
+      "label": {
+       "en": "Police",
+       "de": "Polizei"
+      }
+     },
+     {
+      "id": "emergency",
+      "number": "112",
+      "label": {
+       "en": "Fire brigade and ambulance (also the European emergency number)",
+       "de": "Feuerwehr und Rettungsdienst (auch der europäische Notruf)"
+      }
+     },
+     {
+      "id": "doctor",
+      "number": "116117",
+      "label": {
+       "en": "Medical on-call service (not an emergency)",
+       "de": "Ärztlicher Bereitschaftsdienst (kein Notfall)"
+      }
+     }
+    ],
+    "lists": {
+     "accident": {
+      "title": {
+       "en": "After an accident",
+       "de": "Nach einem Unfall"
+      },
+      "steps": [
+       {
+        "en": "Stop where it is safe, switch on the hazard lights and put on the high-visibility vest before you get out.",
+        "de": "Halte an einer sicheren Stelle an, schalte die Warnblinkanlage ein und zieh die Warnweste an, bevor du aussteigst."
+       },
+       {
+        "en": "Look after people first: check yourself and the others. Call 112 if anyone is hurt or the road is blocked; first aid is a duty.",
+        "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf die 112, wenn jemand verletzt ist oder die Straße blockiert ist; Erste Hilfe ist Pflicht."
+       },
+       {
+        "en": "Set up the warning triangle: about 50 m in town, about 100 m outside of town, 150 to 400 m on a motorway. On a motorway wait behind the guard rail and use the emergency phone (orange posts, about every 2 km).",
+        "de": "Stell das Warndreieck auf: etwa 50 m innerorts, etwa 100 m außerorts, 150 bis 400 m auf der Autobahn. Auf der Autobahn wartest du hinter der Leitplanke und nutzt die Notrufsäule (orange, etwa alle 2 km)."
+       },
+       {
+        "en": "On a jammed motorway form a rescue lane (Rettungsgasse) for the emergency vehicles.",
+        "de": "Bilde im Stau auf der Autobahn eine Rettungsgasse für die Einsatzfahrzeuge."
+       },
+       {
+        "en": "Stay at the place until the details are taken - leaving the place of an accident is a crime. Do not admit fault and do not sign anything you do not understand.",
+        "de": "Bleib am Unfallort, bis die nötigen Feststellungen möglich sind – sich vom Unfallort zu entfernen ist strafbar. Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst."
+       },
+       {
+        "en": "Exchange details: names, addresses, phone numbers, number plates and insurers of everyone involved.",
+        "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten."
+       },
+       {
+        "en": "Take photos: the whole scene, the number plates, all damage, the road and any traces.",
+        "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren."
+       },
+       {
+        "en": "Write down witnesses: name and phone number.",
+        "de": "Notiere Zeugen: Name und Telefonnummer."
+       },
+       {
+        "en": "Call the police (110) when someone is hurt, when there is damage to other people's property and you cannot agree, when the other person leaves or when you are unsure. With a minor damage you can agree on the details with the other driver.",
+        "de": "Ruf die Polizei (110), wenn jemand verletzt ist, bei Schaden an fremdem Eigentum, wenn ihr euch nicht einigt, der andere wegfährt oder du unsicher bist. Bei einem kleinen Schaden könnt ihr die Angaben unter euch klären."
+       },
+       {
+        "en": "Fill in the accident report (Europäischer Unfallbericht) together with the other driver. Both sign it and each keeps a copy. Only sign when you agree on what happened.",
+        "de": "Füllt gemeinsam den Unfallbericht (Europäischer Unfallbericht) aus. Beide unterschreiben, jeder behält eine Kopie. Unterschreib nur, wenn ihr euch über den Hergang einig seid."
+       },
+       {
+        "en": "Report the accident to your insurer soon - the number is on your emergency card.",
+        "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte."
+       }
+      ]
+     },
+     "breakdown": {
+      "title": {
+       "en": "Breakdown",
+       "de": "Panne"
+      },
+      "steps": [
+       {
+        "en": "Switch on the hazard lights and roll to a safe place (hard shoulder, lay-by, car park).",
+        "de": "Schalte die Warnblinkanlage ein und rolle an eine sichere Stelle (Standstreifen, Parkbucht, Parkplatz)."
+       },
+       {
+        "en": "Put on the high-visibility vest before you get out, everyone leaves on the side away from the traffic.",
+        "de": "Zieh die Warnweste an, bevor du aussteigst; alle steigen auf der verkehrsabgewandten Seite aus."
+       },
+       {
+        "en": "Set up the warning triangle (about 50 m in town, about 100 m outside of town, 150 to 400 m on a motorway) - not on a motorway when it would put you in danger.",
+        "de": "Stell das Warndreieck auf (etwa 50 m innerorts, etwa 100 m außerorts, 150 bis 400 m auf der Autobahn) – nicht, wenn du dich dabei in Gefahr bringst."
+       },
+       {
+        "en": "On a motorway wait behind the guard rail and call from the emergency phone or your mobile phone.",
+        "de": "Auf der Autobahn wartest du hinter der Leitplanke und rufst von der Notrufsäule oder deinem Handy an."
+       },
+       {
+        "en": "Call your breakdown service (the number is on your emergency card). Say where you are, the number plate and what is wrong.",
+        "de": "Ruf deinen Pannendienst (die Nummer steht auf deiner Notfallkarte). Sag, wo du bist, das Kennzeichen und was los ist."
+       },
+       {
+        "en": "Afterwards write the fault and the invoice into the record of the car.",
+        "de": "Trag danach den Fehler und die Rechnung in die Aufzeichnung des Autos ein."
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "docs": "The card is made from what the app already knows - the vehicle pass, the fixed costs and your contacts - so nothing is typed twice. It is handed out as an image (for a lock screen) and as a PDF (for the glove box) only when the plate, the chassis number, a person to tell and the insurer with a phone number are in. The checklists are general guidance, not legal advice; the regions (International, Europe, Germany) are data of this package."
+}

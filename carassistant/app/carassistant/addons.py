@@ -48,6 +48,10 @@ PAGE_FIELD_TYPES = (
     "secret",
 )  # what an integration page may hold per entry
 MAX_PAGES = 6
+DRAWN_KINDS = (
+    "emergency",
+    "checklist",
+)  # pages the app draws by itself (the emergency card and its checklists, ``emergency.py``); the data is in the ``emergency`` key
 MAX_PAGE_FIELDS = 20
 FIELD_TYPES = (  # what a plugin may ask the user for in its settings page (docs/plugins.md)
     "text", "password", "textarea", "number", "slider", "bool", "select", "radio", "multiselect", "list", "url", "email", "time", "date", "color",
@@ -728,7 +732,13 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
             }
             if field["type"] == "select":
                 opts = [
-                    {"value": _text(o, "value", 40), "label": _text(o, "label", 60) or _text(o, "value", 40)}
+                    {
+                        "value": _text(o, "value", 40),
+                        "label": _text(o, "label", 60) or _text(o, "value", 40),
+                        **(
+                            {"l10n": _l10n(o.get("l10n"), {"label": 60})} if _l10n(o.get("l10n"), {"label": 60}) else {}
+                        ),  # the label per language
+                    }
                     for o in (f.get("options") if isinstance(f.get("options"), list) else [])[:MAX_OPTIONS]
                     if isinstance(o, dict) and _text(o, "value", 40)
                 ]
@@ -760,6 +770,22 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
                     "fields": [],
                 }
             )
+        elif (
+            page.get("kind") in DRAWN_KINDS
+        ):  # a page the app draws itself from the data of the car (emergency.py): the card and the checklists
+            pages.append(
+                {
+                    "id": page["id"],
+                    "kind": page["kind"],
+                    "title": _text(page, "title", 60) or page["id"],
+                    "item": "",
+                    "empty": "",
+                    "sortable": False,
+                    "search": False,
+                    "l10n": _l10n(page.get("l10n"), {"title": 60}),
+                    "fields": [],
+                }
+            )
         elif fields:
             pages.append(
                 {
@@ -782,6 +808,70 @@ def _order(raw, fields: list[dict]) -> dict | None:
     if isinstance(raw, dict) and isinstance(raw.get("by"), str) and any(f["key"] == raw["by"] and f["type"] != "secret" for f in fields):
         return {"by": raw["by"], "dir": "asc" if raw.get("dir") == "asc" else "desc"}
     return None
+
+
+MAX_REGIONS = 16
+MAX_REGION_NUMBERS = 12
+MAX_REGION_LISTS = 8
+MAX_LIST_STEPS = 24
+REGION_NUMBER = re.compile(r"[+\d][\d\s()./-]{1,28}")
+
+
+def _words(raw, limit: int, many: bool = False) -> dict[str, str]:
+    """A text in several languages, ``{"en": "...", "de": "..."}`` (only short texts, at most 12 languages). English is the fallback of the app."""
+    out: dict[str, str] = {}
+    for lang, text in list((raw if isinstance(raw, dict) else {}).items())[:12]:
+        if isinstance(lang, str) and LANG.match(lang) and isinstance(text, str):
+            one = text.strip()[:limit] if many else " ".join(text.split())[:limit]
+            if one:
+                out[lang] = one
+    return out
+
+
+def clean_emergency(raw) -> dict:
+    """``"emergency": {"regions": [...]}`` - the data of the emergency card and its checklists (docs/emergency.md): one pack per region with the numbers to call
+    and the lists of steps, every text in as many languages as the author wrote. A pack builds on another one (``extends``). Only data: the app draws it."""
+    regions: list[dict] = []
+    for item in (raw.get("regions") if isinstance(raw, dict) and isinstance(raw.get("regions"), list) else [])[:MAX_REGIONS]:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("id"), str)
+            or not KEY.match(item["id"])
+            or any(r["id"] == item["id"] for r in regions)
+        ):
+            continue
+        numbers = []
+        for n in (item.get("numbers") if isinstance(item.get("numbers"), list) else [])[:MAX_REGION_NUMBERS]:
+            if isinstance(n, dict) and isinstance(n.get("id"), str) and KEY.match(n["id"]) and isinstance(n.get("number"), str):
+                number = n["number"].strip()
+                if REGION_NUMBER.fullmatch(number) and not any(x["id"] == n["id"] for x in numbers):
+                    numbers.append({"id": n["id"], "number": number, "label": _words(n.get("label"), 200)})
+        lists: dict[str, dict] = {}
+        for key, one in list((item.get("lists") if isinstance(item.get("lists"), dict) else {}).items())[:MAX_REGION_LISTS]:
+            if not (isinstance(key, str) and KEY.match(key) and isinstance(one, dict)):
+                continue
+            steps = [
+                w
+                for w in (_words(st, 400) for st in (one.get("steps") if isinstance(one.get("steps"), list) else [])[:MAX_LIST_STEPS])
+                if w
+            ]
+            if steps:
+                lists[key] = {
+                    "title": _words(one.get("title"), 60),
+                    "steps": steps,
+                    **({"only": "electric"} if one.get("only") == "electric" else {}),
+                }
+        regions.append(
+            {
+                "id": item["id"],
+                **({"extends": item["extends"]} if isinstance(item.get("extends"), str) and KEY.match(item["extends"]) else {}),
+                "name": _words(item.get("name"), 80),
+                "note": _words(item.get("note"), 300),
+                "numbers": numbers,
+                "lists": lists,
+            }
+        )
+    return {"regions": regions} if regions else {}
 
 
 IMPORTER = re.compile(r"^[a-z][a-z0-9_-]{0,20}$")
@@ -1489,8 +1579,8 @@ def clean_setting_fields(raw) -> list[dict]:
             field["default"] = _text(f, "default", 200)  # what the setting is until the user changes it
         if _l10n(f.get("l10n"), {"label": 60, "help": 300}):
             field["l10n"] = _l10n(f.get("l10n"), {"label": 60, "help": 300})
-        if kind in CHOICE:  # [{"value": "eco", "label": "Economy"}, ...]
-            opts = _options(f)
+        if kind in CHOICE:  # [{"value": "eco", "label": "Economy", "l10n": {"de": {"label": "Sparsam"}}}, ...]
+            opts = _options(f, l10n=True)
             if not opts:
                 field["type"] = kind = "text"
             else:
@@ -1614,6 +1704,11 @@ def parse_package(raw: bytes) -> dict:
     reminders = clean_reminders(data.get("reminders"))
     interfaces = clean_interfaces(data.get("interfaces"))
     importers = clean_importers(data.get("import")) if data.get("kind") == "integration" else []
+    emergency = (  # the data of an emergency card (only for an integration that has such a page)
+        clean_emergency(data.get("emergency"))
+        if data.get("kind") == "integration" and any(p.get("kind") in DRAWN_KINDS for p in pages)
+        else {}
+    )
     tiles = clean_tiles(data.get("tiles"))
     files = clean_files(data.get("files"))
     bundles = clean_bundles(data.get("bundles"), files)
@@ -1665,6 +1760,7 @@ def parse_package(raw: bytes) -> dict:
         **({"reminders": reminders} if reminders else {}),
         **({"pages": pages, "nav": data.get("nav") is not False} if pages else {}),
         **({"import": importers} if importers and pages else {}),
+        **({"emergency": emergency} if emergency else {}),
         **({"l10n": _package_l10n(data.get("l10n"))} if data.get("l10n") else {}),
         **(
             {"settings_page": data["settings_page"]}
@@ -1918,6 +2014,8 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
         for f in manifest["settings"]:
             if f.get("templates"):  # the ready-made rows of a list in the language of the page
                 f["templates"] = [{**t, "label": ((t.get("l10n") or {}).get(lang) or {}).get("label", t["label"])} for t in f["templates"]]
+            if f.get("options") and any(o.get("l10n") for o in f["options"]):  # the choices of a select in the language of the page
+                f["options"] = [{**o, "label": ((o.get("l10n") or {}).get(lang) or {}).get("label", o["label"])} for o in f["options"]]
             if f.get("value_options"):  # the choices of the value cell
                 f["value_options"] = [
                     {**o, "label": ((o.get("l10n") or {}).get(lang) or {}).get("label", o["label"])} for o in f["value_options"]

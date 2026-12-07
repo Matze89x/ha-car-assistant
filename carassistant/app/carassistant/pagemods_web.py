@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from . import addons, auth_web, codingimport, config, db, events, framehead, frametheme, navigation, pagemods
+from . import addons, auth_web, codingimport, config, db, emergency_web, events, framehead, frametheme, navigation, pagemods
 from .web import app, form_dict, go, render, vehicle_ctx, vehicle_or_404
 
 
@@ -16,6 +16,14 @@ def _view(page: dict, rows: list[dict], reveal: int | None = None) -> list[dict]
     hidden = pagemods.secret_keys(page)
     title_keys = [f["key"] for f in fields if f["role"] == "title"] or [fields[0]["key"]]
     sub_keys = [f["key"] for f in fields if f["role"] == "subtitle"]
+    choices = {  # the words of a select, in the language of the page (what is stored is the short name of the choice)
+        f["key"]: {o["value"]: o["label"] for o in f.get("options", [])} for f in fields if f["type"] == "select"
+    }
+
+    def said(d: dict, key: str) -> str:
+        value = d.get(key, "")
+        return choices[key].get(value, value) if key in choices else value
+
     for r in rows:
         d = r["data"]
         facts, diffs = [], []
@@ -45,6 +53,8 @@ def _view(page: dict, rows: list[dict], reveal: int | None = None) -> list[dict]
             if value not in ("", "0") or f["type"] != "bool":
                 if f["type"] == "bool":
                     value = "✓"
+                elif f["type"] == "select" and value:
+                    value = said(d, f["key"])
                 if value and f["type"] == "secret":  # the code itself is in the page only after "Show" for this entry
                     facts.append(
                         {"key": f["key"], "label": f["label"], "value": value if reveal == r["id"] else "••••••", "kind": "secret"}
@@ -57,9 +67,9 @@ def _view(page: dict, rows: list[dict], reveal: int | None = None) -> list[dict]
                 "q": " ".join(str(v) for k, v in d.items() if isinstance(v, str) and k not in hidden).lower()[:3000],
                 "changed": sum(len(x["diff"]["changed"]) for x in diffs),
                 "data": d,
-                "badge": d.get(title_keys[0], "") if len(title_keys) > 1 else "",  # a short code in front (an address, a number)
-                "title": " · ".join(d.get(k, "") for k in (title_keys[1:] if len(title_keys) > 1 else title_keys) if d.get(k)) or "–",
-                "subtitle": " · ".join(d.get(k, "") for k in sub_keys if d.get(k)),
+                "badge": said(d, title_keys[0]) if len(title_keys) > 1 else "",  # a short code in front (an address, a number)
+                "title": " · ".join(said(d, k) for k in (title_keys[1:] if len(title_keys) > 1 else title_keys) if d.get(k)) or "–",
+                "subtitle": " · ".join(said(d, k) for k in sub_keys if d.get(k)),
                 "facts": facts,
                 "diffs": diffs,
                 "bits_json": d.get("_bits", ""),
@@ -91,13 +101,19 @@ def _frame_address(request: Request, conn, vehicle, page: dict) -> str:
     return f"{base}{page['route']}{sep}lang={config.language()}&car={vehicle['id']}&units={units.of().system}&theme={theme}&css={css}&kit={kit}&tiles={tiles}"
 
 
-def _context(conn, vehicle, mod: dict, page: dict, reveal: int | None = None):
+def section_tabs(vehicle, mod: dict, page: dict) -> list[dict] | None:
+    """The tab bar of an integration with several pages (one page: none)."""
     base = f"/v/{vehicle['slug']}/m/{mod['addon_id']}"
-    tabs = (
+    return (
         [{"href": f"{base}/{p['id']}", "title": p["title"], "on": p["id"] == page["id"]} for p in mod["pages"]]
         if len(mod["pages"]) > 1
         else None
     )
+
+
+def _context(conn, vehicle, mod: dict, page: dict, reveal: int | None = None):
+    base = f"/v/{vehicle['slug']}/m/{mod['addon_id']}"
+    tabs = section_tabs(vehicle, mod, page)
     return {
         **vehicle_ctx(conn, vehicle, navigation.X + mod["addon_id"]),
         "hide_hero": True,
@@ -123,6 +139,8 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             page.get("kind") == "frame"
         ):  # the page of the package IS the page: opened as a whole window with the head of Car Assistant on it
             return RedirectResponse(_frame_address(request, conn, vehicle, page), status_code=303)
+        if page.get("kind") in addons.DRAWN_KINDS:  # the emergency card and its checklists: drawn by the app from the data of the car
+            return emergency_web.show(request, conn, vehicle, mod, page, section_tabs(vehicle, mod, page))
         if page.get("kind") == "plan":
             from . import reminders
 

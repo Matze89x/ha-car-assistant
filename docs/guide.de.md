@@ -338,6 +338,35 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 
 **Nichts da?** Die Seite zeigt nur, was dein Auto meldet. Meldet nichts die Türen, die Fenster, die Verriegelung oder Meldungen, fehlt dieser Teil. Das liegt nicht am Auto. [Auto anbinden](connect.de.md) erklärt, wie die Daten ankommen.
 
+### Panne und Unfall
+
+**Panne und Unfall** ist für den Moment, in dem etwas schiefgeht. Es ist eine **Integration, die du selbst hinzufügst**: Sie wird unter *Integrationen → Hinzufügen* angeboten (sie braucht Car Assistant 0.7.22 oder neuer, die Seite sagt es) und ist nicht installiert, bis du *Erlauben* drückst. Danach ist sie ein Eintrag unter *Weiteres* mit vier Reitern – *Notfallkarte*, *Checkliste*, *Kontakte* und *Protokolle* – und wird wie jede Integration aktualisiert.
+
+**Der Reiter Notfallkarte**
+
+- Die **Notfallkarte** enthält alles, was jemand braucht, wenn das Auto steht oder einen Unfall hatte: Kennzeichen, Fahrgestellnummer, Energieart, Reifen, die Personen zum Anrufen und die Notrufnummern deines Landes.
+- Nichts wird doppelt getippt. Das Auto kommt aus den Fahrzeugdaten, die Personen aus *Kontakte*, die Versicherungsnummer aus den Fixkosten.
+- Die Kachel oben sagt, was noch fehlt. Kennzeichen, Fahrgestellnummer, **eine Person zum Benachrichtigen** und **die Versicherung mit Telefonnummer** sind Pflicht; der Pannendienst wird empfohlen. Eine Karte mit Lücken ist schlechter als keine, darum erscheinen die Downloads erst, wenn das Nötige drin ist.
+- **Bild laden** gibt ein Bild für den Sperrbildschirm oder deine Fotos. **PDF laden** gibt eine Seite fürs Handschuhfach. Beides entsteht auf deinem Server; nichts wird irgendwohin gesendet.
+- Jede Telefonnummer auf der Seite ist eine Schaltfläche, die anruft.
+- *Region und Notizen* (die Schaltfläche oben, die Einstellungen der Integration) enthält die Region (sie bestimmt die Notrufnummern und die Checklisten), einen freiwilligen **medizinischen Hinweis** (Blutgruppe, Allergien, Medikamente) und eine freie Notiz. Der medizinische Hinweis steht nur auf der Karte, die du weitergibst, und nur wenn du einen schreibst.
+
+**Der Reiter Checkliste**
+
+- *Was jetzt zu tun ist*: nach einem Unfall, bei einer Panne, bei einem Brand und, bei einem Elektroauto, mit der Hochvolt-Batterie. Immer eine Liste, große Schritte zum Abhaken. Ein Haken gilt nur für den Moment; nichts wird gespeichert.
+- Die Nummern deiner Region stehen am Ende jeder Liste, und eine Schaltfläche öffnet das Protokoll dessen, was passiert ist.
+- Das sind allgemeine Hinweise, keine Rechtsberatung. Die Regeln unterscheiden sich je nach Land; im Zweifel gilt, was Polizei und Rettungsdienst sagen.
+
+**Der Reiter Kontakte**
+
+- Wen du anrufst: Pannendienst, Versicherung, Werkstatt und eine Person, die Bescheid bekommt. Die Personen stehen auf der Karte zuerst.
+
+**Der Reiter Protokolle**
+
+- Ein Protokoll je Unfall, Panne, Schaden oder Diebstahl: Datum und Ort, was passiert ist in deinen Worten, der Unfallgegner mit Kennzeichen und Versicherung, Zeugen, Aktenzeichen der Polizei und Schadennummer. Der Stand geht von *Offen* über *Gemeldet* zu *Erledigt*.
+
+**Regionen sind Daten des Pakets.** Es gibt drei: *International*, *Europa* und *Deutschland* (Deutschland baut auf Europa auf, Europa auf International; was eine Region nennt, ersetzt, worauf sie aufbaut), in so vielen Sprachen, wie der Autor geschrieben hat, Englisch als Rückfall. Ein neues Land kommt mit einem Update des Pakets. Siehe [Regionen für die Notfallkarte](emergency.de.md), um deines hinzuzufügen. Die Einträge von *Kontakte* und *Protokolle* gehören, wie die jeder Integration, zur Fahrzeug-Sicherung und können von einem Plugin desselben Autos gelesen werden ([Integrationen](integrations.de.md)).
+
 ### Karte
 
 Die **Karte** ist eine große Karte. Sie zeigt dein Auto und – wenn du es erlaubst – deinen eigenen Standort.

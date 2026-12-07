@@ -3802,6 +3802,7 @@ from . import (  # noqa: E402,F401
     connectors_web,
     demo_web,
     diag_web,
+    emergency_web,
     equipment_web,
     files_web,
     fuelimport_web,

@@ -41,7 +41,7 @@ An integration may describe **pages** in its `plugin.json`. Car Assistant draws 
 - The **settings page** of an integration holds only its settings. It has no log (nothing of an integration without a `service` runs), no card for the bar (the order of the bar and *More* is chosen under *Manage navigation*) and no *Uninstall* (that is on its card in the list). A plugin keeps all three.
 - A plugin of the same car reads the entries with `GET /api/v1/vehicles/<id>/modules/<integration>/<page>` ([Plugin API](api.md)).
 
-Official examples live in the [sources repository](https://github.com/Matze89x/ha-car-assistant-sources): *Coding* (control units, factory value next to current coding) and *Additive* (a plan for the fuel additive).
+Official examples live in the [sources repository](https://github.com/Matze89x/ha-car-assistant-sources): *Coding* (control units, factory value next to current coding), *Additive* (a plan for the fuel additive) and *Breakdown & accident* (an emergency card, checklists, contacts and records).
 
 
 ### Access codes (`secret`)
@@ -136,6 +136,14 @@ A plan does not have to be fixed by the package. With **`"plan": {"editable": tr
 - Needs Car Assistant 0.5.48 or newer: older versions ignore an editable plan.
 
 **Rule:** an integration may carry a `service` only when it needs it for a page of its own inside the app (a tool in the add-on, `kind: "frame"` in [plugins](plugins.md)), never to connect a device or a car - that stays a plugin. It gets no token and no Plugin API.
+
+### The emergency card (`emergency`, `checklist`)
+
+Two more page kinds are drawn by the app itself from the data of the car, like the plan of a reminder: **`"kind": "emergency"`** (an emergency card with the plate, the chassis number, the people to call and the emergency numbers of a region, as a page, an image and a PDF) and **`"kind": "checklist"`** (what to do after an accident, in a breakdown, at a fire and with a high-voltage battery). Neither has fields. The package brings the **data**: the key **`"emergency": {"regions": [...]}`** holds one object per region (numbers and lists of steps in as many languages as you write, `extends` to build on another region - see [Regions for the emergency card](emergency.md)). The people to call are the entries of a page of your package with the id **`contacts`** (fields `role`: `person`, `breakdown`, `insurance`, `workshop` or `other`; `name`; `phone`; `number`; `notes`), the choices of the person are the **settings** `region`, `medical` and `note`. The official package *Breakdown & accident* is the example. The key `emergency` is ignored for a package that has no such page.
+
+### Choices that speak the language of the page
+
+A `select` field of a page - and a `select` setting - may give every option its words per language: `{"value": "person", "label": "Contact person", "l10n": {"de": {"label": "Kontaktperson"}}}`. An entry shows the words of the choice (in the language of the page), what is stored is its `value`.
 
 ## Map
 

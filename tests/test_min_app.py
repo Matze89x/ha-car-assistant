@@ -113,15 +113,23 @@ def test_a_package_for_a_newer_app_is_marked_and_not_installed(client, source, m
     _app(monkeypatch, "0.7.21")
     client.post(f"/sources/{sid}/refresh", data={"kind": "plugin"})
     tile = client.get(f"/v/{slug}/plugins/add").text
-    assert "Needs Car Assistant 0.7.22 or newer." in tile
+    assert (
+        'aria-disabled="true" title="Needs Car Assistant 0.7.22 or newer."' in tile
+    )  # no message on the tile: the button says it on hover
+    assert f'href="/v/{slug}/packages/{sid}/plugin/demo-one"' not in tile  # and nothing to open
+    assert '<span class="pk-d"><svg' not in tile.split("Demo One")[1].split("</div>")[0]
     detail = client.get(f"/v/{slug}/packages/{sid}/plugin/demo-one").text
-    assert "Needs Car Assistant 0.7.22 or newer." in detail and f"/packages/{sid}/plugin/demo-one/install" not in detail
+    assert (
+        'aria-disabled="true" title="Needs Car Assistant 0.7.22 or newer."' in detail
+        and f"/packages/{sid}/plugin/demo-one/install" not in detail
+    )
     answer = client.post(f"/v/{vid}/packages/{sid}/plugin/demo-one/install")  # (by hand: the server refuses as well)
     assert "addon.err_min_app" in answer.headers["location"] or "newer" in answer.headers["location"]
     with db.tx() as conn:
         assert addons.list_for(conn, vid) == []
     _app(monkeypatch, "0.7.22.1")
     assert "Needs Car Assistant" not in client.get(f"/v/{slug}/plugins/add").text
+    assert f'href="/v/{slug}/packages/{sid}/plugin/demo-one"' in client.get(f"/v/{slug}/plugins/add").text
     client.post(f"/v/{vid}/packages/{sid}/plugin/demo-one/install")
     with db.tx() as conn:
         assert [a["addon_id"] for a in addons.list_for(conn, vid)] == ["demo-one"]

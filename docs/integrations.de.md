@@ -41,7 +41,7 @@ Eine Integration kann in ihrer `plugin.json` **Seiten** beschreiben. Car Assista
 - Die **Einstellungsseite** einer Integration zeigt nur ihre Einstellungen. Sie hat kein Protokoll (bei einer Integration ohne `service` läuft nichts), keine Karte für die Leiste (die Reihenfolge von Leiste und *Weiteres* stellst du unter *Navigation verwalten* ein) und kein *Deinstallieren* (das steht auf ihrer Karte in der Liste). Ein Plugin behält alle drei.
 - Ein Plugin desselben Autos liest die Einträge mit `GET /api/v1/vehicles/<id>/modules/<integration>/<page>` ([Plugin-API](api.de.md)).
 
-Offizielle Beispiele liegen im [Quellen-Repository](https://github.com/Matze89x/ha-car-assistant-sources): *Coding* (Steuergeräte, Werkswert neben aktueller Codierung) und *Additiv* (ein Additiv-Plan für den Kraftstoff).
+Offizielle Beispiele liegen im [Quellen-Repository](https://github.com/Matze89x/ha-car-assistant-sources): *Coding* (Steuergeräte, Werkswert neben aktueller Codierung), *Additiv* (ein Additiv-Plan für den Kraftstoff) und *Panne & Unfall* (eine Notfallkarte, Checklisten, Kontakte und Protokolle).
 
 
 ### Zugangscodes (`secret`)
@@ -136,6 +136,14 @@ Ein Plan muss nicht vom Paket festgelegt sein. Mit **`"plan": {"editable": true,
 - Braucht Car Assistant 0.5.48 oder neuer: ältere Versionen ignorieren einen bearbeitbaren Plan.
 
 **Regel:** Eine Integration darf einen `service` nur tragen, wenn sie ihn für eine eigene Seite in der App braucht (ein Werkzeug im Add-on, `kind: "frame"` in [Plugins](plugins.de.md)), nie um ein Gerät oder Auto anzubinden – das bleibt ein Plugin. Sie bekommt kein Token und keine Plugin-API.
+
+### Die Notfallkarte (`emergency`, `checklist`)
+
+Zwei weitere Seitenarten zeichnet die App selbst aus den Daten des Autos, wie den Plan einer Erinnerung: **`"kind": "emergency"`** (eine Notfallkarte mit Kennzeichen, Fahrgestellnummer, den Personen zum Anrufen und den Notrufnummern einer Region, als Seite, Bild und PDF) und **`"kind": "checklist"`** (was nach einem Unfall, bei einer Panne, bei einem Brand und mit einer Hochvolt-Batterie zu tun ist). Beide haben keine Felder. Das Paket bringt die **Daten**: Der Schlüssel **`"emergency": {"regions": [...]}`** hält ein Objekt je Region (Nummern und Listen von Schritten in so vielen Sprachen, wie du schreibst, `extends`, um auf einer anderen Region aufzubauen – siehe [Regionen für die Notfallkarte](emergency.de.md)). Die Personen zum Anrufen sind die Einträge einer Seite deines Pakets mit der id **`contacts`** (Felder `role`: `person`, `breakdown`, `insurance`, `workshop` oder `other`; `name`; `phone`; `number`; `notes`), die Wahl der Person sind die **Einstellungen** `region`, `medical` und `note`. Das offizielle Paket *Panne & Unfall* ist das Beispiel. Der Schlüssel `emergency` wird bei einem Paket ohne so eine Seite ignoriert.
+
+### Auswahlen in der Sprache der Seite
+
+Ein `select`-Feld einer Seite – und eine `select`-Einstellung – darf jeder Option ihre Worte je Sprache geben: `{"value": "person", "label": "Contact person", "l10n": {"de": {"label": "Kontaktperson"}}}`. Ein Eintrag zeigt die Worte der Auswahl (in der Sprache der Seite), gespeichert wird ihr `value`.
 
 ## Karte
 

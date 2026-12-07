@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, ok_ring, page_head, status_tile with context %}
+{% block content %}
+{% call page_head(mod.icon, page.title, v.name, help='emergency') %}{% if settings_href %}<a class="button" href="{{ base }}{{ settings_href }}" aria-label="{{ _('em.settings') }}" title="{{ _('em.settings') }}">{{ icon('settings', 18) }}<span class="lbl">{{ _('em.settings') }}</span></a>{% endif %}{% endcall %}
+{# the emergency card of the integration Breakdown & accident (emergency.py): the tile says whether the card can be handed out - a ring with what is still missing, or the calm ring -, the list under it says WHAT is missing and where to put it,
+   the buttons (image, PDF, print) are there only when it is complete; below it the card as it will look and the three choices that are not data of the car. #}
+{% set miss = ready.missing %}
+{% set art %}{% if ready.ok %}{{ ok_ring() }}{% else %}<div class="sh-ring"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc soon" cx="60" cy="60" r="52" stroke-dasharray="326.73 326.73" stroke-dashoffset="0" transform="rotate(-90 60 60)"/></svg><span class="sh-ring-c"><b>{{ miss|length }}</b><small>{{ _('em.ring') }}</small></span></div>{% endif %}{% endset %}
+{% call status_tile('ok' if ready.ok else 'soon', _('em.card_title'), _('em.ready_h') if ready.ok else _('em.not_ready_h'), _('em.ready_s') if ready.ok else _('em.not_ready_s'), art, 'car-emergency') %}
+  <ul class="sh-list">
+    {% for i in ready['items'] %}<li><a href="{{ base }}{{ '/v/' ~ v.slug ~ '/edit' if i.where == 'edit' else pages_base ~ '/contacts' }}" class="st-{{ 'ok' if i.ok else ('soon' if i.required else 'off') }}"><span class="mi-ic c1">{{ icon('check' if i.ok else 'alert', 17) }}</span><span class="sh-li-t"><b>{{ _('em.req.' ~ i.key) }}</b></span><span class="badge {{ 'ok' if i.ok else ('soon' if i.required else '') }}">{{ _('em.done') if i.ok else (_('em.needed') if i.required else _('em.advised')) }}</span><span class="sh-go">{{ icon('chevron-right', 16) }}</span></a></li>{% endfor %}
+  </ul>
+  {% if ready.ok %}<div class="em-get">
+    <a class="button primary" href="{{ base }}{{ pages_base }}/{{ page.id }}/card.png" download>{{ icon('download', 18) }}<span>{{ _('em.get_image') }}</span></a>
+    <a class="button" href="{{ base }}{{ pages_base }}/{{ page.id }}/card.pdf" download>{{ icon('file-pdf-box', 18) }}<span>{{ _('em.get_pdf') }}</span></a>
+  </div>
+  <p class="hint">{{ icon('info', 14) }} {{ _('em.get_hint') }}</p>{% endif %}
+{% endcall %}
+
+<div class="vd-group-h">{{ _('em.preview') }}</div>
+<section class="card em-card">
+  <header class="em-top"><span class="plate">{{ card.plate or card.name }}</span><span class="em-car">{{ card.name }}{% if card.car %} · {{ card.car }}{% endif %}</span></header>
+  <dl class="rec-facts em-facts">
+    {% if card.vin %}<div><dt>{{ _('em.vin') }}</dt><dd class="wd-code">{{ card.vin }}</dd></div>{% endif %}
+    <div><dt>{{ _('f.fuel_type') }}</dt><dd>{{ card.energy }}</dd></div>
+    {% if card.tyres %}<div><dt>{{ _('em.tyres') }}</dt><dd>{{ card.tyres }}</dd></div>{% endif %}
+  </dl>
+  {% for sec in card.rows %}
+  <div class="em-sec">
+    <h3 class="em-h">{{ sec.title }}</h3>
+    {% for it in sec['items'] %}<div class="em-row">
+      <div class="em-who"><b>{{ it.name }}</b>{% if it.number or it.notes %}<small>{{ [it.number, it.notes]|select|join(' · ') }}</small>{% endif %}</div>
+      {% if it.phone %}<a class="em-call" href="tel:{{ tel(it.phone) }}">{{ icon('phone', 16) }}<span>{{ it.phone }}</span></a>{% endif %}
+    </div>{% endfor %}
+  </div>
+  {% endfor %}
+  <div class="em-sec">
+    <h3 class="em-h">{{ _('em.numbers') }} · {{ card.region }}</h3>
+    {% for n in card.numbers %}<div class="em-row"><div class="em-who"><small>{{ n.label }}</small></div><a class="em-call" href="tel:{{ tel(n.number) }}">{{ icon('phone', 16) }}<span>{{ n.number }}</span></a></div>{% endfor %}
+  </div>
+  {% if card.medical %}<div class="em-sec"><h3 class="em-h">{{ _('em.medical') }}</h3><p class="em-text">{{ card.medical }}</p></div>{% endif %}
+  {% if card.note %}<div class="em-sec"><h3 class="em-h">{{ _('em.note') }}</h3><p class="em-text">{{ card.note }}</p></div>{% endif %}
+</section>
+
+{% endblock %}

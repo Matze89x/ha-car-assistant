@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head with context %}
+{% block content %}
+{{ page_head(mod.icon, page.title, v.name, help='emergency') }}
+{# What to do NOW (emergency.py): one list at a time, big steps one can tick off - a tick is only for the moment (nothing is stored), the numbers to call are at the end of the list and the record
+   of the accident one tap away. The lists are data of the region (the packs of the package, ``emergency.regions``). #}
+{% if current %}
+<nav class="seg-tabs fold" aria-label="{{ page.title }}">{% for x in lists %}<a href="{{ base }}{{ pages_base }}/{{ page.id }}?show={{ x.key }}" class="{{ 'on' if x.key == current.key }}" title="{{ x.title }}" aria-label="{{ x.title }}">{{ icon({'accident': 'car-brake-alert', 'breakdown': 'tow-truck', 'fire': 'fire-extinguisher', 'electric': 'bolt'}.get(x.key, 'clipboard-check-outline'), 16) }}<span>{{ x.title }}</span></a>{% endfor %}</nav>
+<section class="card em-list">
+  <h2 class="em-list-h">{{ current.title }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ region_note }} {{ _('em.disclaimer') }}</p>
+  <ol class="em-steps">{% for step in current.steps %}<li><label><input type="checkbox"><span class="em-n">{{ loop.index }}</span><span class="em-t">{{ step }}</span></label></li>{% endfor %}</ol>
+  <div class="em-sec">
+    <h3 class="em-h">{{ _('em.numbers') }} · {{ region_name }}</h3>
+    {% for n in numbers %}<div class="em-row"><div class="em-who"><small>{{ n.label }}</small></div><a class="em-call" href="tel:{{ tel(n.number) }}">{{ icon('phone', 16) }}<span>{{ n.number }}</span></a></div>{% endfor %}
+  </div>
+  <div class="em-get">
+    {% if has_records_page %}<a class="button primary" href="{{ base }}{{ pages_base }}/records">{{ icon('car-brake-alert', 18) }}<span>{{ _('em.open_record') }}</span></a>{% endif %}
+    {% if card_page %}<a class="button" href="{{ base }}{{ pages_base }}/{{ card_page }}">{{ icon('car-emergency', 18) }}<span>{{ _('em.show_card') }}</span></a>{% endif %}
+  </div>
+</section>
+{% else %}
+<div class="card empty-state">{{ icon('clipboard-check-outline', 36) }}<p>{{ _('em.no_lists') }}</p></div>
+{% endif %}
+{% endblock %}

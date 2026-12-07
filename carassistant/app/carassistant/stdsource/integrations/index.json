@@ -13,6 +13,14 @@
       "description": "Your own plan for fuel additives: which refuel gets which additive (up to four, with name and amount), a question after each refuel - was it added? -, a reminder when the range gets low, and a history with dates and times. Optional, off until you switch it on. Needs Car Assistant 0.5.48.",
       "version": "5",
       "icon": "oil"
+    },
+    {
+      "id": "emergency",
+      "name": "Breakdown & accident",
+      "description": "An emergency card of your car (plate, chassis number, the people to call, the emergency numbers of your region) as an image and a PDF, checklists for an accident, a breakdown, a fire and a high-voltage battery, your contacts and a record of what happened. Optional, not installed until you add it.",
+      "version": "1",
+      "icon": "car-emergency",
+      "min_app": "0.7.22"
     }
   ]
 }

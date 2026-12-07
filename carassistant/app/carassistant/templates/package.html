@@ -73,7 +73,10 @@
 {% endif %}
 
 {% if installed %}<div class="pkg-foot"><span class="badge ok">{{ icon('check', 14) }} {{ _('addon.installed_badge') }}</span></div>
-{% elif (manifest and manifest.min_app and not app_ok(manifest.min_app)) or (entry.min_app and not app_ok(entry.min_app)) %}<p class="hint">{{ icon('info', 14) }} {{ _('pk.needs_app', v=(manifest.min_app if manifest and manifest.min_app else entry.min_app)) }}</p>
+{% elif (manifest and manifest.min_app and not app_ok(manifest.min_app)) or (entry.min_app and not app_ok(entry.min_app)) %}{% set need = _('pk.needs_app', v=(manifest.min_app if manifest and manifest.min_app else entry.min_app)) %}<div class="pkg-foot">
+  <a class="button" href="{{ base }}/v/{{ v.slug }}/{{ kind }}s/add">{{ _('pkg.deny') }}</a>
+  <button type="button" class="primary" aria-disabled="true" title="{{ need }}" aria-label="{{ _('pkg.allow') }} - {{ need }}">{{ icon('download', 18) }}<span>{{ _('pkg.allow') }}</span></button>
+</div>
 {% elif needs_review and not may %}<p class="hint">{{ icon('info', 14) }} {{ _('acct.need_admin') }}</p>
 {% else %}
 <p class="hint">{{ icon('info', 14) }} {{ _('pkg.allow_hint' if needs_review else 'pkg.allow_hint_safe') }}</p>

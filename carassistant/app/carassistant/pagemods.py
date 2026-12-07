@@ -44,6 +44,7 @@ def active_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
                     "pages": m["pages"],
                     "version": m.get("version") or "",
                     "import": m.get("import") or [],
+                    "emergency": m.get("emergency") or {},
                 }
             )
     out.extend(_frame_modules(conn, vehicle_id))
@@ -113,10 +114,14 @@ def localize(mod: dict, lang: str) -> dict:
         return {k: texts[k] for k in keys if k in texts}
 
     out = {**mod, **pick(mod, "name")}
-    out["pages"] = [
-        {**p, **pick(p, "title", "item", "empty"), "fields": [{**f, **pick(f, "label", "help", "group")} for f in p["fields"]]}
-        for p in mod["pages"]
-    ]
+
+    def field(f: dict) -> dict:
+        out = {**f, **pick(f, "label", "help", "group")}
+        if f.get("options"):  # the choices of a select in the language of the page
+            out["options"] = [{**o, **pick(o, "label")} for o in f["options"]]
+        return out
+
+    out["pages"] = [{**p, **pick(p, "title", "item", "empty"), "fields": [field(f) for f in p["fields"]]} for p in mod["pages"]]
     return out
 
 

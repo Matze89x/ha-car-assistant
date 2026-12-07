@@ -5,13 +5,13 @@
 </div>
 <div class="pk-grid">
   {% for p in available %}
-  <{{ 'div' if p.installed else 'a' }} class="card pk-tile{{ ' done' if p.installed }}"{% if not p.installed %} href="{{ base }}/v/{{ v.slug }}/packages/{{ p.source_id }}/{{ kind }}/{{ p.pkg_id }}"{% endif %}>
+  {% set too_old = p.min_app and not app_ok(p.min_app) %}
+  <{{ 'div' if (p.installed or too_old) else 'a' }} class="card pk-tile{{ ' done' if p.installed }}{{ ' too-old' if too_old }}"{% if not (p.installed or too_old) %} href="{{ base }}/v/{{ v.slug }}/packages/{{ p.source_id }}/{{ kind }}/{{ p.pkg_id }}"{% endif %}>
     <span class="pk-head"><span class="mi-ic c{{ loop.index0 % 4 + 1 }} pk-ic">{{ icon(p.icon or ('plug' if kind == 'plugin' else 'puzzle'), 26) }}</span>
       <span class="pk-t"><b>{{ p.name }}</b><small class="pk-src">{{ p.source_name }}{% if p.version %} · v{{ p.version }}{% endif %}</small></span></span>
     {% if p.description %}<span class="pk-d">{{ p.description }}</span>{% endif %}
-    {% if p.min_app and not app_ok(p.min_app) %}<span class="pk-d">{{ icon('info', 14) }} {{ _('pk.needs_app', v=p.min_app) }}</span>{% endif %}
-    <span class="pk-foot">{% if p.installed %}<span class="badge ok">{{ icon('check', 12) }} {{ _('pk.installed') if p.origin == 'here' else (_('pk.installed_nosrc') if p.origin == 'none' else _('pk.installed_other')) }}</span>{% else %}<span class="button small primary pk-go">{{ icon('download', 16) }}<span>{{ _('addon.install') }}</span></span>{% endif %}</span>
-  </{{ 'div' if p.installed else 'a' }}>
+    <span class="pk-foot">{% if p.installed %}<span class="badge ok">{{ icon('check', 12) }} {{ _('pk.installed') if p.origin == 'here' else (_('pk.installed_nosrc') if p.origin == 'none' else _('pk.installed_other')) }}</span>{% elif too_old %}<span class="button small primary pk-go" role="button" tabindex="0" aria-disabled="true" title="{{ _('pk.needs_app', v=p.min_app) }}" aria-label="{{ _('addon.install') }} - {{ _('pk.needs_app', v=p.min_app) }}">{{ icon('download', 16) }}<span>{{ _('addon.install') }}</span></span>{% else %}<span class="button small primary pk-go">{{ icon('download', 16) }}<span>{{ _('addon.install') }}</span></span>{% endif %}</span>
+  </{{ 'div' if (p.installed or too_old) else 'a' }}>
   {% endfor %}
 </div>
 {% if not available %}<div class="card empty-state">{{ icon('download', 36) }}<p>{{ _('addon.available_unknown') }}</p></div>{% endif %}
