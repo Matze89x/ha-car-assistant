@@ -123,6 +123,9 @@ def test_a_scan_is_refused_while_the_car_says_its_ignition_is_off(client, car):
     sent.clear()
     off = client.post(f"{base}/scan")
     assert off.status_code == 200 and sent == [] and "ignition is off" in off.text  # nothing goes to the car
+    assert _log(vid)[-1][1].endswith(
+        "failed - The ignition is off. Switch it on, then scan again."
+    )  # the log says it in words, not as a key
     with db.tx() as conn:
         conn.execute("UPDATE live SET value = 'on' WHERE vehicle_id = ? AND key = 'ignition'", (vid,))
     assert client.post(f"{base}/scan").status_code == 200 and len(sent) == 1

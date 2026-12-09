@@ -1318,7 +1318,10 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
             message = "addon.button_down"
     if command and not hidden and not bad:  # the trail: who sent which command to the car, and what came of it (in the log of the plugin)
         by = (who["username"] if who else None) or "Home Assistant"
-        outcome = "sent" if ok else f"failed - {(message or '')[:120]}"
+        reason = (
+            i18n.translator("en")(message) if (message or "").startswith("addon.") else (message or "")
+        )  # (a key of ours says it in words; the log is English)
+        outcome = "sent" if ok else f"failed - {reason[:120]}"
         shown_command = f"{command} ({target['id']})" if target else command  # (the unit is no secret: it says WHICH memory was cleared)
         with db.tx() as conn:
             connectors.app_log(
