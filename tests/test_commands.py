@@ -33,7 +33,7 @@ def test_the_vocabulary_is_read_with_its_icons_and_limits():
         addons.clean_buttons([{"id": "p", "label": "P", "page": "docs", "command": "lock"}], [{"id": "docs"}], SERVICE)[0].get("command")
         is None
     )  # only a service route can send one
-    assert {n for n, (danger, _icon) in addons.COMMANDS.items() if danger} == {"unlock", "climate_on", "open_trunk"}
+    assert {n for n, (danger, _icon) in addons.COMMANDS.items() if danger} == {"unlock", "climate_on", "open_trunk", "clear_faults"}
 
 
 @pytest.fixture()

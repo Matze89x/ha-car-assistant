@@ -52,7 +52,7 @@ def test_the_car_and_its_words_are_one_pair_and_the_chips_stand_in_one_row_under
     with running_app(None, phev=True) as (base, _slug, _pk), Browser() as b:
         data = urllib.parse.urlencode({"language": lang}).encode()
         urllib.request.urlopen(urllib.request.Request(f"{base}/setup/language", data=data))
-        b.open(f"{base}/v/demo-hybrid/security", width, 900, 1, settle=0.8)
+        b.open(f"{base}/v/demo-hybrid/security?tab=security", width, 900, 1, settle=0.8)
         b.run(pagecheck.FONTS_READY)
         slips = json.loads(b.run(rules))
         assert not slips, (lang, width, slips)  # the design rules of every page

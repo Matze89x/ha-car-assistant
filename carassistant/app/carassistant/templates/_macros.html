@@ -69,6 +69,16 @@
     <div class="rec-badges"><span class="badge {{ m.tone if m.badge else m.severity }}">{{ m.badge if m.badge else (_('sev.' ~ m.severity) if m.kind == 'service' else _('vm.warning')) }}</span></div>
   </header>
   {% if m.facts %}<dl class="rec-facts{% if m.facts|map('first')|map('length')|max > 12 %} rec-facts-long{% endif %}">{% for label, value in m.facts %}<div><dt>{{ label }}</dt><dd{% if label == _('vm.f.code') %} class="wd-code"{% endif %}>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
+  {% if m.more %}{# what the catalog of fault codes tells (faultcodes.py): the description, what it may be caused by, what one notices, a first hint on the repair #}
+  <details class="rec-more fc-more"><summary>{{ icon('information-outline', 18) }}<span>{{ _('fc.open') }}</span><span class="fc-chev">{{ icon('chevron-down', 18) }}</span></summary>
+    <p class="rec-note fc-desc">{{ icon('card-text-outline', 15) }}<span>{{ m.more.description }}</span></p>
+    <dl class="rec-facts rec-facts-wide fc-parts{{ ' fc-two' if m.more.causes and (m.more.notes or m.more.symptoms or m.more.repair_bits) }}">
+      {% if m.more.notes %}<div class="fc-rest"><dt class="fc-dt">{{ icon('information-outline', 14) }}{{ _('fc.notes') }}</dt><dd><ul class="fc-flags">{% for n in m.more.notes %}<li class="{{ n.tone }}">{{ icon(n.icon, 16) }}<span>{{ n.text }}</span></li>{% endfor %}</ul></dd></div>{% endif %}
+      {% if m.more.causes %}<div class="fc-causes-p"><dt class="fc-dt">{{ icon('help-circle-outline', 14) }}{{ _('fc.causes') }}</dt><dd><ul class="fc-causes">{% for text, how, level in m.more.causes %}<li><span>{{ text }}</span><span class="fc-lik fc-lik-{{ level }}"><span class="fc-bars" aria-hidden="true"><i></i><i></i><i></i></span><small>{{ how }}</small></span></li>{% endfor %}</ul></dd></div>{% endif %}
+      {% if m.more.symptoms %}<div class="fc-rest"><dt class="fc-dt">{{ icon('alert-circle-outline', 14) }}{{ _('fc.symptoms') }}</dt><dd><ul class="fc-dots">{% for s in m.more.symptoms %}<li>{{ s }}</li>{% endfor %}</ul></dd></div>{% endif %}
+      {% if m.more.repair_bits %}<div class="fc-rest"><dt class="fc-dt">{{ icon('wrench-outline', 14) }}{{ _('fc.repair') }}</dt><dd><ul class="sh-chips">{% for b in m.more.repair_bits %}<li class="sh-chip{{ ' st-' ~ b.tone if b.tone }}">{{ icon(b.icon, 14) }}<span>{{ b.text }}</span></li>{% endfor %}</ul></dd></div>{% endif %}
+    </dl>
+  </details>{% endif %}
 </article>
 {%- endmacro %}
 

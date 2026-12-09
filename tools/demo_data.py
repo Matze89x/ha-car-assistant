@@ -817,9 +817,17 @@ def _summaries_events_logs(conn: sqlite3.Connection, vid: int, electric: bool, r
 
 
 def _scans(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
-    """Two diagnostic scans the demo plugin delivered (scans.py): the first finds a few codes, the second - after a visit to the garage - fewer and a new one."""
+    """Two diagnostic scans the demo plugin delivered (scans.py): the first finds a few codes, the second - after a visit to the garage - fewer and new ones.
+    Most codes come WITHOUT a text on purpose: the app explains them itself (faultcodes.py); one code is a code of a manufacturer (made up), which the app
+    shows with its code and area only; one carries a fault type as its text, the way a plug-in adds it."""
     now = datetime.now(UTC)
     drive = "Drive" if electric else "Engine"
+    facts = {  # what the demo plugin read from each control unit (made up)
+        "01": {"model": "EX-DRV 400" if electric else "EX-ECM 4200", "part_number": "EX 906 018 A", "software": "SW 0042", "hardware": "HW 03", "protocol": "CAN 500 kbit/s"},
+        "03": {"model": "EX-ABS 21", "part_number": "EX 614 517 C", "software": "SW 0310", "hardware": "HW 01", "protocol": "CAN 500 kbit/s"},
+        "08": {"model": "EX-CLM 7", "part_number": "EX 907 044 B", "software": "SW 1105", "hardware": "HW 02", "protocol": "CAN 500 kbit/s"},
+        "17": {"model": "EX-CLU 9", "part_number": "EX 920 880 D", "software": "SW 0714", "hardware": "HW 05", "protocol": "CAN 500 kbit/s"},
+    }
     for days, units in (
         (
             23,
@@ -828,21 +836,16 @@ def _scans(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
                     "id": "01",
                     "name": drive,
                     "codes": [
+                        {"code": "P0A80" if electric else "P0420", "status": "permanent", "count": 4},
                         {
-                            "code": "P0A80" if electric else "P0420",
-                            "text": "Battery pack deterioration" if electric else "Catalyst efficiency below threshold",
-                            "status": "permanent",
-                            "count": 4,
-                        },
-                        {
-                            "code": "P0171",
-                            "text": "Fuel system too lean",
+                            "code": "P0AFA" if electric else "P0171",
+                            "text": "Voltage 11.9 V" if electric else "Fuel trim +22 %",
                             "status": "stored",
-                            "freeze": {"rpm": 2050, "coolant_temp_c": 86, "load_pct": 41},
+                            "freeze": {"voltage_v": 11.9, "speed_kmh": 0} if electric else {"rpm": 2050, "coolant_temp_c": 86, "load_pct": 41},
                         },
                     ],
                 },
-                {"id": "03", "name": "Brakes", "codes": [{"code": "C0035", "text": "Wheel speed sensor, front left", "status": "stored"}]},
+                {"id": "03", "name": "Brakes", "codes": [{"code": "C0035", "status": "stored"}]},
                 {"id": "08", "name": "Climate", "codes": []},
                 {"id": "17", "name": "Instruments", "codes": []},
             ],
@@ -855,22 +858,25 @@ def _scans(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
                     "name": drive,
                     "codes": [
                         {
-                            "code": "P0171",
-                            "text": "Fuel system too lean",
+                            "code": "P0A80" if electric else "P0171",
+                            "text": "" if electric else "Fuel trim +25 %",
                             "status": "pending",
                             "count": 2,
-                            "freeze": {"rpm": 2210, "coolant_temp_c": 91, "load_pct": 38, "speed_kmh": 82},
+                            "freeze": {"voltage_v": 12.1, "speed_kmh": 0} if electric else {"rpm": 2210, "coolant_temp_c": 91, "load_pct": 38, "speed_kmh": 82},
                         },
-                        {"code": "P0300", "text": "Random misfire detected", "status": "sporadic", "count": 5},
+                        {"code": "P0AA6" if electric else "P0300", "status": "sporadic", "count": 5},
+                        {"code": "P1A2B-00", "status": "stored"},  # a code of a manufacturer (made up): the app shows its code and area, nothing guessed
                     ],
                 },
                 {"id": "03", "name": "Brakes", "codes": []},
                 {"id": "08", "name": "Climate", "codes": []},
-                {"id": "17", "name": "Instruments", "codes": []},
+                {"id": "17", "name": "Instruments", "codes": [{"code": "U0121-87", "status": "sporadic", "count": 1}]},
             ],
         ),
     ):
         when = (now - timedelta(days=days, hours=2)).isoformat(timespec="seconds")
+        for unit in units:
+            unit["info"] = facts[unit["id"]]
         scans.ingest(
             conn,
             vid,

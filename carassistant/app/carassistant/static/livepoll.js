@@ -105,7 +105,7 @@
       var changed = last !== null && d.v !== last;
       last = d.v;
       if (!changed) { return null; }
-      return fetch(location.pathname, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(apply);
+      return fetch(location.pathname + location.search, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(apply);
     }).catch(function () { /* offline: try again next time */ }).then(function () { busy = false; });
   }, 4000);
 })();

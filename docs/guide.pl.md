@@ -317,6 +317,8 @@ Każda część poniżej wyjaśnia jedną stronę i tylko ją. Jeśli wyłączy�
 
 **Bezpieczeństwo** pokazuje to, co twój samochód mówi o sobie w tej chwili. Pokazuje tylko to, co zgłosił samochód. Nic nie jest zgadywane.
 
+Gdy samochód coś zgłasza **i** wtyczka go zeskanowała (albo może), strona ma trzy zakładki: **Przegląd** (dwa duże kafelki: samochód z drzwiami i oknami oraz skan diagnostyczny - obok siebie na tablecie lub komputerze, jeden pod drugim na telefonie, każdy z linkiem *Szczegóły* do swojej zakładki), **Bezpieczeństwo** (wszystko, co samochód zgłasza sam) i **Diagnostyka** (skan jego sterowników). Samochód, który ma tylko jedno z dwóch, pokazuje stronę bez zakładek. Kafelek *Bezpieczeństwo* na stronie głównej liczy też kody usterek najnowszego skanu (młodszego niż 30 dni), a kropka na zakładce *Bezpieczeństwo* świeci dla nich.
+
 - **Samochód z góry.**
     - Otwarte drzwi albo okno są czerwone i wychylone. Reszta zostaje spokojna.
     - Nagłówek mówi, co jest otwarte (*Okno z przodu po lewej otwarte*, albo *3 otwarte* ze znacznikiem dla każdej części) albo *Wszystko zamknięte*.
@@ -324,17 +326,22 @@ Każda część poniżej wyjaśnia jedną stronę i tylko ją. Jeśli wyłączy�
     - *Zaktualizowano 5 minut temu* to czas, w którym zgłosił to **samochód**, a nie czas, w którym otworzyłeś stronę. Zaparkowany samochód, który śpi, zachowuje swój ostatni stan. Wiek mówi, jak świeży on jest.
     - Ten kafelek jest tam, gdy tylko samochód zgłosi drzwi, okno albo zamek.
 - **Komunikaty pojazdu.** To, co sam samochód mówi, że wymaga uwagi.
+    - Każde drzwi i każde okno są wymienione osobno, zamknięte lub otwarte.
     - Kod błędu, taki jak *P0420*, jest pokazany jako karta.
     - Karta pokazuje status, który podaje narzędzie diagnostyczne: *Stały* (jest teraz i nigdy nie zniknął), *Sporadyczny* (przychodzi i odchodzi) albo *Oczekujący*.
     - Pokazuje też, od kiedy komunikat jest, jak często się pojawiał i przy jakim przebiegu. Tę historię aplikacja zapisuje sama.
     - **Serwis** albo **wymiana oleju**, które przypadają w ciągu 30 dni lub 1000 km albo są zaległe, są tu również wymienione.
     - Komunikat, który znika, zostaje przez jakiś czas w *Zapisanych komunikatach* (najnowsze dziesięć).
     - *Brak komunikatów* jest pokazywane tylko wtedy, gdy samochód w ogóle coś zgłasza. Samochód, który nic nie mówi, nie jest uznawany za zdrowy.
-- **Skany samochodu.** Wtyczka, która potrafi czytać sterowniki (wtyczka w gnieździe diagnostycznym), wysyła cały skan; aplikacja zachowuje najnowsze.
+- **Skany samochodu** (zakładka *Diagnostyka*). Wtyczka, która potrafi czytać sterowniki (wtyczka w gnieździe diagnostycznym), wysyła cały skan; aplikacja zachowuje najnowsze.
+    - Na górze jest duży przycisk **Rozpocznij diagnostykę**, a przed nim kroki: *1 Włącz zapłon, 2 Rozpocznij diagnostykę, 3 Zobacz wynik* (a gdy wtyczka potrafi czyścić, *4 Po naprawie: wyczyść i sprawdź ponownie*). Przy wyłączonym zapłonie przycisk czeka i mówi dlaczego. Gdy jest już skan, kroki chowają się za *Jak to działa*.
     - Pierścień mówi *2 kody błędów* albo *Nic nie znaleziono*, ze znacznikami dla tego, co jest *nowe*, co *nadal jest* i co *zniknęło* od poprzedniego skanu.
-    - Każdy sterownik ma własną kartę z kodami słowami i, gdy samochód je podał, z wartościami w chwili usterki.
+    - Każdy sterownik ma nagłówek z nazwą i identyfikatorem oraz - gdy wtyczka je odczytała - modelem, numerem części, oprogramowaniem, sprzętem i protokołem. Jego kody to karty poniżej, opisane słowami i - gdy samochód je podał - z wartościami z chwili usterki.
+    - Aplikacja sama objaśnia popularne kody, po angielsku lub niemiecku i całkiem bez sieci: tytuł na karcie, a pod *Objaśnienie, przyczyny i naprawa* (wyróżniony wiersz, który otwiera kartę na całą szerokość, w jednej kolumnie) co oznacza, co warto wiedzieć (czy zapala kontrolkę, czy ma znaczenie dla badania spalin), możliwe przyczyny (najbardziej prawdopodobne najpierw), objawy i jak trudna jest naprawa. Kod producenta pokazuje tylko swój kod i obszar – nic nie jest zgadywane. To, co wtyczka mówi słowami, zostaje jako *Szczegół*. Objaśnienia są wskazówką, a nie instrukcją naprawy: kod usterki opisuje objaw, a nie pewną usterkę.
+    - Kod, który jest **nowy** od poprzedniego skanu, jest zgłaszany raz wiadomością, jeśli w powiadomieniach włączyłeś *Komunikaty z samochodu*.
     - Kod, który był poprzednio, a teraz zniknął, dostaje własną kartę, więc widać naprawę.
-    - Skan możesz uruchomić przyciskiem *Skanuj*, gdy zapłon jest włączony (odczyt wykonuje wtyczka; aplikacja odmawia przy wyłączonym zapłonie).
+    - Skan startuje dużym przyciskiem, gdy zapłon jest włączony (odczyt wykonuje wtyczka; aplikacja odmawia przy wyłączonym zapłonie); odpowiedź prowadzi z powrotem do zakładki, a nowy skan pojawia się sam.
+    - Jeśli wtyczka potrafi wyczyścić pamięć błędów, każdy sterownik z kodami w najnowszym skanie ma przycisk *Wyczyść pamięć błędów*. Aplikacja najpierw pyta i wymienia kody; działa tylko przy włączonym zapłonie i zostawia linię w dzienniku wtyczki. Usterka, która nadal istnieje, wróci.
 - Lista, w której nic nie ma, to spokojny kafelek z zielonym pierścieniem.
 
 **Nic tam nie ma?** Strona pokazuje tylko to, co zgłasza twój samochód. Jeśli nic nie zgłasza drzwi, okien, zamka ani komunikatów, tej części brakuje. To nie jest usterka samochodu. [Połącz swój samochód](connect.pl.md) wyjaśnia, jak docierają dane.

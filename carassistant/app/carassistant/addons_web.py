@@ -31,6 +31,7 @@ from . import (
     pluginsvc,
     regional,
     restoresetup,
+    scans,
     sources,
     startlist,
     status,
@@ -1216,17 +1217,34 @@ COMMAND_LIMIT, COMMAND_WINDOW = 6, 60.0  # commands per car per minute: a button
 _command_times: dict[int, list[float]] = {}
 
 
-def _command_page(request: Request, vid: int, aid: int, bid: str):
+def _command_page(request: Request, vid: int, aid: int, bid: str, target: dict | None = None):
     """The question before a command that cannot be taken back lightly (unlock, open the trunk, ...): enforced HERE, not by a dialog of the browser -
-    the command runs only from the form of this page (``confirmed``)."""
+    the command runs only from the form of this page (``confirmed``). ``target``: the control unit of a command that needs one (``clear_faults``) with the
+    codes the person saw - the question names them and the form carries the unit and their number on."""
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         addon = addons.get(conn, vid, aid)
         button = next((b for b in addon["m"].get("buttons", []) if b["id"] == bid and b.get("dangerous")), None) if addon else None
-        if button is None:
+        if button is None or (button.get("per_unit") and target is None):
             raise HTTPException(404)
         ctx = vehicle_ctx(conn, vehicle, "integrations")
-    return render(request, "addon_command.html", **ctx, hide_hero=True, addon=addon, button=button, back_to=_manage(addon["kind"], vid))
+    back = f"/v/{vid}/security?tab=diagnosis" if target else _manage(addon["kind"], vid)
+    return render(request, "addon_command.html", **ctx, hide_hero=True, addon=addon, button=button, back_to=back, target=target)
+
+
+def _unit_target(vid: int, form: dict) -> tuple[str | None, dict | None]:
+    """The control unit a ``clear_faults`` is about, from the form of the Security page: ``(None, unit)`` when the unit is in the newest scan and the person saw
+    as many codes as it has now, else ``(the key of the reason, None)`` - nothing is sent for a unit the person did not see."""
+    unit, expect = str(form.get("unit") or ""), str(form.get("expect") or "")
+    if not scans.UNIT_ID.fullmatch(unit) or not expect.isdigit():
+        return "addon.clear_bad", None
+    with db.tx() as conn:
+        target = scans.unit_view(conn, vid, unit, config.language())
+    if target is None:
+        return "addon.clear_gone", None
+    if target["n"] != int(expect):
+        return "addon.clear_changed", None
+    return None, target
 
 
 @app.get("/v/{vid}/integrations/{aid}/button/{bid}")
@@ -1255,25 +1273,30 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         ctx = vehicle_ctx(conn, vehicle, "integrations")
         who = auth_web._acting_user(request, conn)
     command = button.get("command")
-    if command and button.get("dangerous") and form.get("confirmed") != "1" and not hidden:
-        return _command_page(request, vid, aid, bid)  # nothing is sent before the person has said yes on that page
+    bad, target = (
+        _unit_target(vid, form) if button.get("per_unit") and not hidden else (None, None)
+    )  # the unit the person chose (clear_faults)
+    if command and button.get("dangerous") and form.get("confirmed") != "1" and not hidden and not bad:
+        return _command_page(request, vid, aid, bid, target)  # nothing is sent before the person has said yes on that page
     limited = False
-    if command:
+    if command and not bad:
         now = time.monotonic()
         recent = [t for t in _command_times.get(vid, []) if now - t < COMMAND_WINDOW]
         limited = len(recent) >= COMMAND_LIMIT
         _command_times[vid] = recent if limited else [*recent, now]
     if (
-        command == "scan" and not hidden
-    ):  # a scan reads the control units: with the ignition OFF the car does not answer (and wakes up its bus for nothing)
+        command in ("scan", "clear_faults") and not hidden and not bad
+    ):  # a scan reads the control units, a clearing writes to one: with the ignition OFF the car does not answer (and wakes up its bus for nothing)
         with db.tx() as conn:
             off = status.ignition(status.rows(conn, vid)) is False
     else:
         off = False
     if hidden:
         ok, message = False, "addon.button_when"
+    elif bad:
+        ok, message = False, bad
     elif off:
-        ok, message = False, "addon.scan_ignition"
+        ok, message = False, "addon.scan_ignition" if command == "scan" else "addon.clear_ignition"
     elif limited:
         ok, message = False, "addon.button_rate"
     elif not addon["active"] or not pluginsvc.approved(addon):
@@ -1282,6 +1305,10 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         payload = {"vehicle": vid, "button": bid, "language": config.language()}
         if command:
             payload["command"] = command
+        if (
+            target
+        ):  # clear_faults: the control unit and how many codes the person saw - the plugin clears only when its own reading says the same
+            payload["unit"], payload["expect"] = target["id"], target["n"]
         ok, message = await run_in_threadpool(  # (the service may take its time: not on the thread that serves every page)
             lambda: pluginsvc.call(
                 addon["id"], button["action"], payload, vid, str(who["id"]) if who else "ha", timeout=float(button.get("timeout", 10.0))
@@ -1289,9 +1316,10 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         )
         if not ok and message in ("not running", "no answer"):
             message = "addon.button_down"
-    if command and not hidden:  # the trail: who sent which command to the car, and what came of it (in the log of the plugin)
+    if command and not hidden and not bad:  # the trail: who sent which command to the car, and what came of it (in the log of the plugin)
         by = (who["username"] if who else None) or "Home Assistant"
         outcome = "sent" if ok else f"failed - {(message or '')[:120]}"
+        shown_command = f"{command} ({target['id']})" if target else command  # (the unit is no secret: it says WHICH memory was cleared)
         with db.tx() as conn:
             connectors.app_log(
                 conn,
@@ -1299,8 +1327,8 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
                 addon["addon_id"],
                 "warn" if button.get("dangerous") or not ok else "info",
                 "app",
-                f"command {command} by {by}: {outcome}",
-                mirror=f"command {command}: {'sent' if ok else 'failed'}",  # (neither the person nor the text the service answered)
+                f"command {shown_command} by {by}: {outcome}",
+                mirror=f"command {shown_command}: {'sent' if ok else 'failed'}",  # (neither the person nor the text the service answered)
             )
     return render(
         request,
@@ -1311,7 +1339,7 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         button=button,
         ok=ok,
         message=message,
-        back_to=_manage(addon["kind"], vid),
+        back_to=f"/v/{vid}/security?tab=diagnosis" if command in ("scan", "clear_faults") else _manage(addon["kind"], vid),
     )
 
 

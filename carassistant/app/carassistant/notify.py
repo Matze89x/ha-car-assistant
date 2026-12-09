@@ -17,7 +17,7 @@ import threading
 import time
 from datetime import UTC, datetime, timedelta
 
-from . import config, energy, events, ha, i18n, push, repeat, shorttrips, status, summary, units
+from . import config, energy, events, ha, i18n, push, repeat, scans, shorttrips, status, summary, units
 
 log = logging.getLogger(__name__)
 REPEAT_DAYS = 3
@@ -46,6 +46,7 @@ def describe(item: summary.Attention, lang: str) -> str:
     return f"{item.title}: {', '.join(parts)}" if parts else item.title
 
 
+MAX_FAULT_LINES = 6  # new fault codes of ONE scan that get a line each; the rest is counted in one more line
 ONCE_DAYS = 3650  # a message that is told once (the key names the occasion): "recently" lasts, for all practical purposes, for ever
 
 
@@ -133,8 +134,8 @@ def offered_events(conn: sqlite3.Connection, vehicle) -> set[str]:
         return any(k in live for k in keys)
 
     out = {"maint_due", "appointment"}
-    if has("warnings"):
-        out.add("car_message")
+    if has("warnings") or conn.execute("SELECT 1 FROM vehicle_scans WHERE vehicle_id = ? LIMIT 1", (vid,)).fetchone():
+        out.add("car_message")  # what the car says: its messages, and the new codes of a diagnostic scan
     if has("doors", "windows"):
         out.add("open_closure")
     both = energy.kinds(vehicle)
@@ -546,6 +547,21 @@ def _lines_for(
                 keys.append(key)
                 lines.append(m["text"])
                 pages.add(PAGE_OF["car_message"])
+        news = scans.fresh(
+            conn, vid, lang, now
+        )  # a code that was not in the scan before: told once, with the control unit and the words of the catalog
+        told = 0
+        for code in news:
+            key = f"{user_key}:scan:{vid}:{code['scan']}:{code['unit_id']}:{code['code']}"
+            if _recently_sent(conn, key, now, ONCE_DAYS):
+                continue
+            keys.append(key)
+            pages.add(PAGE_OF["car_message"])
+            if told < MAX_FAULT_LINES:
+                lines.append(t("notify.new_fault", what=f"{code['unit']} {code['code']}" + (f" - {code['text']}" if code["text"] else "")))
+            told += 1
+        if told > MAX_FAULT_LINES:
+            lines.append(t("notify.new_faults_more", n=told - MAX_FAULT_LINES))
     if "open_closure" in events:
         opened = status.open_closures(live)
         key = f"{user_key}:open:{vid}"

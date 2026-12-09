@@ -4,9 +4,13 @@
 {{ page_head(button.icon or 'play-circle-outline', button.label, help=('plugins' if addon.kind == 'plugin' else 'integrations')) }}
 <section class="card addon-result">
   <h2>{{ icon(addon.m.icon or ('plug' if addon.kind == 'plugin' else 'puzzle'), 20) }} {{ addon.m.name }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ button.confirm or _('cmd.ask') }}</p>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/button/{{ button.id }}" class="addon-bar">
+  {% if target %}{# clear_faults: WHICH control unit, how many codes, and what they are - what the person saw on the Security page #}
+  <p class="hint">{{ icon('info', 14) }} {{ button.confirm or _('scan.clear_ask', unit=target.name, n=target.n) }}</p>
+  <ul class="sh-chips">{% for c in target.codes %}<li class="sh-chip"><span class="wd-code">{{ c.code }}</span>{% if c.text != c.code %}<span>{{ c.text }}</span>{% endif %}</li>{% endfor %}</ul>
+  {% else %}<p class="hint">{{ icon('info', 14) }} {{ button.confirm or _('cmd.ask') }}</p>{% endif %}
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/button/{{ button.id }}" class="addon-bar addon-ask">
     <input type="hidden" name="confirmed" value="1">
+    {% if target %}<input type="hidden" name="unit" value="{{ target.id }}"><input type="hidden" name="expect" value="{{ target.n }}">{% endif %}
     <a class="button" href="{{ base }}{{ back_to }}">{{ icon('close', 18) }}<span>{{ _('btn.cancel') }}</span></a>
     <button class="primary">{{ icon(button.icon or 'play-circle-outline', 18) }}<span>{{ button.label }}</span></button>
   </form>

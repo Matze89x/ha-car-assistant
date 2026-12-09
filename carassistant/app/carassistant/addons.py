@@ -571,7 +571,14 @@ COMMANDS = {  # the commands towards the car the app knows by name: (needs a con
         False,
         "car-wrench",
     ),  # reads the control units for fault codes - reads only; refused while the car says its ignition is off; the report comes back with ``POST /scan``
+    "clear_faults": (
+        True,
+        "delete",
+    ),  # clears the fault memory of ONE control unit: asked first, refused while the ignition is off; its button is not on the tile (it needs the unit): the Security page offers it per control unit
 }
+PER_UNIT = frozenset(
+    {"clear_faults"}
+)  # the commands that need a control unit: ``unit`` and ``expect`` (how many fault codes the person saw) go with the call
 MAX_BUTTONS = 3  # what fits in the ONE line of the tile on the smallest phone (docs/plugins.md, Buttons)
 MAX_SETTINGS_BUTTONS = 6  # buttons that live in the tab *General* of the settings page instead (``place: "settings"``)
 BUTTON_ID = re.compile(r"[a-z][a-z0-9_-]{0,30}")
@@ -601,7 +608,10 @@ def clean_buttons(
         if not label:
             continue
         place = "settings" if item.get("place") == "settings" else "tile"
-        if sum(1 for b in out if b.get("place", "tile") == place) >= (MAX_SETTINGS_BUTTONS if place == "settings" else MAX_BUTTONS):
+        per_unit = item.get("command") in PER_UNIT  # not on a tile, so it takes no room of it
+        if not per_unit and sum(1 for b in out if b.get("place", "tile") == place and b.get("command") not in PER_UNIT) >= (
+            MAX_SETTINGS_BUTTONS if place == "settings" else MAX_BUTTONS
+        ):
             continue
         when = clean_when(item.get("when"), setting_types or {})
         if when is None:  # a condition that cannot be read: the button stays away rather than show when it should not
@@ -2046,6 +2056,8 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
                 **b,
                 "shown": when_holds(b.get("when", []), **judge),
                 "dangerous": bool(b.get("command") and COMMANDS[b["command"]][0]),  # unlock, open the trunk ...: a page asks first
+                "per_unit": b.get("command")
+                in PER_UNIT,  # needs a control unit: not on the tile, the Security page offers it for each unit
                 **({"step_n": flow_ids.index(b["step"]) + 1} if b.get("step") in flow_ids else {}),
             }
             for b in manifest.get("buttons", [])
@@ -2088,6 +2100,18 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
             }
         )
     return out
+
+
+def command_button(conn: sqlite3.Connection, vehicle_id: int, command: str) -> dict | None:
+    """The first RUNNING package of the car that has a button for a command of the standard vocabulary (the Security page asks for ``clear_faults``): ``{"addon": id,
+    "button": id of the button}``, else ``None``. A button of a package that is switched off or whose condition (``when``) does not hold is not offered."""
+    for a in list_for(conn, vehicle_id):
+        if not a.get("active"):
+            continue
+        for b in a["m"].get("buttons", []):
+            if b.get("command") == command and b.get("action") and b.get("shown", True):
+                return {"addon": a["id"], "button": b["id"]}
+    return None
 
 
 def get(conn: sqlite3.Connection, vehicle_id: int, addon_pk: int) -> dict | None:

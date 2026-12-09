@@ -509,19 +509,43 @@ Jak wszystko w interfejsie, jest to dodatek: pakiet bez `buttons` ma ten sam kaf
 
 ### Polecenia do samochodu (`command` na przycisku)
 
-Przycisk z `action` może nieść `command` ze słownika, który zna aplikacja: `lock`, `unlock`, `climate_on`, `climate_off`, `charge_start`, `charge_stop`, `flash_lights`, `honk`, `open_trunk`, `close_windows`, `wake`, `scan` (odczytaj sterowniki w poszukiwaniu kodów usterek: wtyczka dostarcza raport przez `POST /scan`, patrz [api](api.pl.md); aplikacja odrzuca przycisk, gdy samochód mówi, że jego zapłon jest wyłączony).
+Przycisk z `action` może nieść `command` ze słownika, który zna aplikacja: `lock`, `unlock`, `climate_on`, `climate_off`, `charge_start`, `charge_stop`, `flash_lights`, `honk`, `open_trunk`, `close_windows`, `wake`, `scan` (odczytaj sterowniki w poszukiwaniu kodów usterek: wtyczka dostarcza raport przez `POST /scan`, patrz [api](api.pl.md); aplikacja odrzuca przycisk, gdy samochód mówi, że jego zapłon jest wyłączony), `clear_faults` (wyczyść pamięć błędów JEDNEGO sterownika, patrz niżej).
 ```json
 { "id": "unlock", "label": "Unlock", "action": "/priv/unlock", "command": "unlock", "timeout": 30 }
 ```
 Aplikacja nie wie, JAK twoja usługa dociera do samochodu – dba tylko o to, żeby polecenie było **wysłane świadomie i dawało się prześledzić**:
 
 - ścieżka usługi jest wywoływana z `{"vehicle": 3, "button": "unlock", "command": "unlock", "language": "en"}` (i nagłówkami tożsamości); odpowiada w ciągu `timeout` sekund (od 5 do 60, domyślnie 20 – samochód w chmurze może potrzebować się obudzić): **2xx** = wysłano, wszystko inne albo `{"ok": false, "message": "The car is asleep."}` = nie udało się, a osoba czyta komunikat;
-- polecenia, których nie da się lekko cofnąć – `unlock`, `climate_on`, `open_trunk` – są **pytane przez serwer**: kafelek linkuje do strony z pytaniem, a polecenie działa tylko z formularza tej strony; żądanie, które pomija stronę, dostaje w odpowiedzi stronę, nie polecenie. Twój własny tekst `confirm` zastępuje pytanie aplikacji;
+- polecenia, których nie da się lekko cofnąć – `unlock`, `climate_on`, `open_trunk`, `clear_faults` – są **pytane przez serwer**: kafelek linkuje do strony z pytaniem, a polecenie działa tylko z formularza tej strony; żądanie, które pomija stronę, dostaje w odpowiedzi stronę, nie polecenie. Twój własny tekst `confirm` zastępuje pytanie aplikacji;
 - **każde polecenie zostawia linię w dzienniku wtyczki** – *polecenie unlock od <osoba>: wysłano* (albo *nie udało się – <dlaczego>*), ostrzeżenie dla tych, o które najpierw zapytano, i dla każdego niepowodzenia – więc każdy widzi, kto co wysłał i kiedy;
 - najwyżej **6 poleceń na minutę dla jednego samochodu**: przycisk naciskany w pętli nie staje się burzą w stronę samochodu;
 - jak każdy przycisk, tylko dla osób, które mogą zarządzać, tylko dla działającej wtyczki, której usługa została zatwierdzona, i tylko dopóki jej `when` obowiązuje – więc przycisk *Zamknij* może się pokazywać tylko wtedy, gdy samochód jest otwarty.
 
 Przycisk bez `command` jest zwykłym przyciskiem i nie jest pytany, ograniczany ani notowany. Nic tutaj nie pozwala wtyczce wysłać polecenia na własną rękę: zawsze jest to osoba naciskająca przycisk.
+
+**`clear_faults` potrzebuje sterownika**, więc jego przycisk **nie jest na kafelku**: strona *Bezpieczeństwo* oferuje *Wyczyść pamięć błędów* pod każdym sterownikiem, który ma kody usterek w NAJNOWSZYM skanie – dla osób, które mogą zarządzać, dopóki działająca wtyczka samochodu ma taki przycisk (pakiet, który go deklaruje, nie zajmuje miejsca przycisków kafelka). Zadeklaruj go jak każdy przycisk: `{ "id": "clear_faults", "label": "Clear faults", "action": "/priv/clear_faults", "command": "clear_faults" }`. Serwer najpierw pyta – strona nazywa sterownik i wymienia kody, które osoba widziała – i wywołuje twoją ścieżkę z
+
+```json
+{"vehicle": 3, "button": "clear_faults", "command": "clear_faults", "language": "pl", "unit": "7E0", "expect": 2}
+```
+
+`unit` to identyfikator sterownika dokładnie taki, jak dostarczył go twój skan (`POST /scan`), `expect` to liczba kodów usterek, które osoba tam widziała. Dla sterownika, którego nie ma w najnowszym skanie, który nie ma w nim kodów albo ma teraz inną liczbę, aplikacja nic nie wysyła (osoba dostaje prośbę, by spojrzeć jeszcze raz). Jak `scan`, polecenie jest **odrzucane, gdy samochód mówi, że jego zapłon jest wyłączony**. Aplikacja tylko je zapisuje (*command clear_faults (7E0) by <osoba>: sent*, linia ostrzeżenia); **bezpieczeństwo zostaje we wtyczce**: odczytaj sterownik jeszcze raz przed czyszczeniem, odpowiedz `{"ok": false, "message": "..."}`, gdy `expect` nie zgadza się z tym, co sterownik zgłasza teraz, albo samochód nie jest w stanie do czyszczenia, i dostarcz następny skan przez `POST /scan`, żeby strona pokazała, co zostało (usterka, która nadal istnieje, wróci).
+
+### Kody usterek: co wtyczka dostarcza i co może wyczyścić
+
+Zasady dla wtyczki, która czyta sterowniki samochodu (szczegóły: [api](api.pl.md), *Skan diagnostyczny*; polecenie: wyżej):
+
+1. **Najpierw sprawdź.** `GET /api/v1` wymienia `fault-catalog` i `clear-faults` w `features`; aplikacja bez nich nie zna polecenia. Podaj `min_app` dla pierwszego wydania, które je ma.
+2. **Czytaj przy włączonym zapłonie, raz na skan.** (Duży przycisk *Rozpocznij diagnostykę* na zakładce *Diagnostyka* strony Bezpieczeństwo to twój przycisk z poleceniem `scan` - to samo wywołanie, ta sama odmowa przy wyłączonym zapłonie.) Zapytanie diagnostyczne budzi magistralę zaparkowanego samochodu i może rozładować jego akumulator: aplikacja odrzuca przycisk `scan`, gdy samochód mówi, że zapłon jest wyłączony, a wtyczka, która skanuje sama, trzyma się tej samej zasady. Jeden raport na skan przez `POST /scan`; `ts` to czas odczytu samochodu (to samo `ts` to ten sam skan).
+3. **Dostarcz KOMPLETNY skan.** Sterownik, który odpowiedział bez kodów, to `"codes": []` (czysty); ten, który nie odpowiedział, jest pominięty. Nigdy nie wysyłaj połowy skanu tak, jakby był cały: kody brakującego sterownika wyglądają na *zniknęły*, a gdy następny skan znów je ma, są **nowe** – osoba dostaje drugą wiadomość. Jeśli sterownik zawiedzie, spróbuj jeszcze raz albo nie wysyłaj skanu.
+4. **Powiedz aplikacji, który to sterownik.** Obok `id` (pokazywane jako *ID sterownika*) i `name` sterownik może nieść `info` - do dziesięciu krótkich danych, które wtyczka z niego odczytała. Aplikacja pokazuje te nazwy własnymi słowami, w tej kolejności: `model`, `part_number`, `software`, `hardware`, `odx`, `serial`, `coding`, `manufacturer`, `protocol`; każda inna nazwa jest pokazana tak, jak została zapisana.
+5. **Wyślij kod, nie katalog.** Kod tak, jak podał go samochód (`P0420-11` jest w porządku). Aplikacja sama objaśnia ogólne kody (tytuł, znaczenie, przyczyny, objawy, po angielsku i niemiecku); nie kopiuj takich tekstów do `text`. Używaj `text` tylko dla tego, co samochód mówi dodatkowo – rodzaj usterki, podstatus – i nigdy go nie wymyślaj. Kod producenta nie potrzebuje tekstu od ciebie; bez tekstu aplikacja pokazuje tylko kod i obszar.
+6. **Czyszczenie: jeden sterownik, tylko gdy osoba tego chciała.** Wywołanie niesie `unit` i `expect` (patrz wyżej). **Odrzuć wywołanie bez nich** – aplikacja, która nie zna polecenia, pokazuje przycisk jako zwykły, bez pytania i bez sterownika. Nigdy nie czyść wszystkich sterowników, nigdy nie czyść sama (ani po skanie, ani według czasu).
+7. **Sprawdź przed czyszczeniem.** Odczytaj sterownik jeszcze raz: jeśli zgłasza inną liczbę kodów niż `expect` albo samochód nie jest w stanie, który pozwala czyścić (silnik pracuje, jazda trwa ...), odpowiedz `{"ok": false, "message": "..."}` i nic nie czyść. Aplikacja nie widzi samochodu; to sprawdzenie jest twoje.
+8. **Bądź uczciwa co do wyniku.** Czyszczenie kasuje kody i ich zapisy oraz uruchamia od nowa testy gotowości badania spalin; usterka, która nadal istnieje, wróci. Odpowiedz *wysłano* tylko wtedy, gdy sterownik to potwierdził, i **od razu dostarcz świeży skan**, żeby strona pokazała, co zostało. Krótką wiadomość w `language` wywołania czyta osoba.
+9. **Własny dziennik prowadź krótko i bez danych prywatnych:** sterownik i liczba kodów, nie numer VIN ani pozycja.
+
+Źródło, które zna tylko kod, może nadal wysyłać go jako komunikat pojazdu (`"warnings": {"P0420": "P0420"}`): komunikat, którego tekstem jest sam kod, dostaje tytuł z katalogu.
 
 ## Kiedy co się pokazuje i zakładka *Ogólne*
 

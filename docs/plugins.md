@@ -509,19 +509,43 @@ Like everything in the interface this is an addition: a package without `buttons
 
 ### Commands to the car (`command` on a button)
 
-A button with an `action` may carry a `command` from the vocabulary the app knows: `lock`, `unlock`, `climate_on`, `climate_off`, `charge_start`, `charge_stop`, `flash_lights`, `honk`, `open_trunk`, `close_windows`, `wake`, `scan` (read the control units for fault codes: the plugin delivers the report with `POST /scan`, see [api](api.md); the app refuses the button while the car says its ignition is off).
+A button with an `action` may carry a `command` from the vocabulary the app knows: `lock`, `unlock`, `climate_on`, `climate_off`, `charge_start`, `charge_stop`, `flash_lights`, `honk`, `open_trunk`, `close_windows`, `wake`, `scan` (read the control units for fault codes: the plugin delivers the report with `POST /scan`, see [api](api.md); the app refuses the button while the car says its ignition is off), `clear_faults` (clear the fault memory of ONE control unit, see below).
 ```json
 { "id": "unlock", "label": "Unlock", "action": "/priv/unlock", "command": "unlock", "timeout": 30 }
 ```
 The app does not know HOW your service reaches the car - it only makes sure the command is **sent knowingly and can be traced**:
 
 - the service route is called with `{"vehicle": 3, "button": "unlock", "command": "unlock", "language": "en"}` (and the identity headers); it answers within `timeout` seconds (5 to 60, default 20 - a car in the cloud may need to wake up): **2xx** = sent, anything else or `{"ok": false, "message": "The car is asleep."}` = failed, and the person reads the message;
-- the commands that cannot be taken back lightly - `unlock`, `climate_on`, `open_trunk` - are **asked by the server**: the tile links to a page with the question, and the command runs only from the form of that page; a request that skips the page is answered with the page, not with the command. Your own `confirm` text replaces the app's question;
+- the commands that cannot be taken back lightly - `unlock`, `climate_on`, `open_trunk`, `clear_faults` - are **asked by the server**: the tile links to a page with the question, and the command runs only from the form of that page; a request that skips the page is answered with the page, not with the command. Your own `confirm` text replaces the app's question;
 - **every command leaves a line in the log of the plugin** - *command unlock by <person>: sent* (or *failed - <why>*), a warning for the ones that were asked first and for every failure - so anyone can see who sent what, and when;
 - at most **6 commands a minute for one car**: a button pressed in a loop does not become a storm towards the car;
 - like every button, only for people who may manage, only for a running plugin whose service was approved, and only while its `when` holds - so a *Lock* button can show only while the car is unlocked.
 
 A button without `command` is an ordinary button and is not asked, limited or noted. Nothing here lets a plugin send a command on its own: it is always a person pressing a button.
+
+**`clear_faults` needs a control unit**, so its button is **not on the tile**: the *Security* page offers *Clear fault memory* under each control unit that has fault codes in the NEWEST scan, for people who may manage, while a running plugin of the car has such a button (a package that declares it takes no room of the tile buttons). Declare it like any button: `{ "id": "clear_faults", "label": "Clear faults", "action": "/priv/clear_faults", "command": "clear_faults" }`. The server asks first - the page names the unit and lists the codes the person saw - and calls your route with
+
+```json
+{"vehicle": 3, "button": "clear_faults", "command": "clear_faults", "language": "en", "unit": "7E0", "expect": 2}
+```
+
+`unit` is the id of the control unit exactly as your scan delivered it (`POST /scan`), `expect` the number of fault codes the person saw there. The app sends nothing for a unit that is not in the newest scan, has no codes in it, or has another number now (the person is told to look again). Like `scan`, the command is **refused while the car says its ignition is off**. The app only writes it down (*command clear_faults (7E0) by <person>: sent*, a warning line); **the safety stays in the plugin**: read the unit again before you clear, answer `{"ok": false, "message": "..."}` when `expect` does not match what the unit reports now or the car is not in a state to clear, and deliver the next scan with `POST /scan` so the page shows what is left (a fault that is still there comes back).
+
+### Fault codes: what a plugin delivers and what it may clear
+
+The rules for a plugin that reads the control units of a car (details: [api](api.md), *Diagnostic scan*; the command: above):
+
+1. **Check first.** `GET /api/v1` lists `fault-catalog` and `clear-faults` in `features`; an app without them does not know the command. Give `min_app` for the first release that has them.
+2. **Read with the ignition on, once per scan.** (The big button *Start diagnosis* on the tab *Diagnosis* of the page Security is your button with the command `scan` - the same call, the same refusal with the ignition off.) A diagnostic request wakes the bus of a parked car and can drain its battery: the app refuses the button `scan` while the car says its ignition is off, and a plugin that scans on its own keeps the same rule. One report per scan with `POST /scan`; `ts` is the time the car was read (the same `ts` is the same scan).
+3. **Deliver a COMPLETE scan.** A unit that answered with no codes is `"codes": []` (clean); a unit that did not answer is left out. Never send a half scan as if it were whole: the codes of the missing unit look *gone*, and when the next scan has them again they are **new** - the person gets a second message. If a unit fails, try again or send no scan.
+4. **Tell the app which control unit it is.** Besides `id` (shown as *Control unit ID*) and `name`, a unit may carry `info`, up to ten short facts the plug-in read from it. The app shows these names in its own words, in this order: `model`, `part_number`, `software`, `hardware`, `odx`, `serial`, `coding`, `manufacturer`, `protocol`; any other name is shown as it is written.
+5. **Send the code, not the catalog.** The code the way the car gave it (`P0420-11` is fine). The app explains the generic codes itself (title, meaning, causes, symptoms, in English and German); do not copy such texts into `text`. Use `text` only for what the car says in addition - the fault type, a sub-status - and never invent one. A code of a manufacturer needs no text from you; without one the app shows its code and area only.
+6. **Clearing: one unit, only when the person asked.** The call carries `unit` and `expect` (see above). **Refuse a call without them** - an app that does not know the command shows the button as an ordinary one, without the question and without a unit. Never clear all units, never clear on your own (not after a scan, not on a timer).
+7. **Check before you clear.** Read the unit again: if it reports another number of codes than `expect`, or the car is not in a state that allows clearing (the engine running, a drive in progress ...), answer `{"ok": false, "message": "..."}` and clear nothing. The app cannot see the car; this check is yours.
+8. **Be honest about the result.** Clearing erases the codes and their freeze frames and starts the readiness tests of the emissions inspection over; a fault that is still there comes back. Answer *sent* only when the unit confirmed it, then **deliver a fresh scan at once** so the page shows what is left. A short message in the `language` of the call is what the person reads.
+9. **Keep your own log short and free of private data:** the unit and the number of codes, not the VIN or the position.
+
+A source that only knows a code may keep sending it as a vehicle message (`"warnings": {"P0420": "P0420"}`): a message whose text is only its code gets the title of the catalog.
 
 ## When things show, and the tab *General*
 

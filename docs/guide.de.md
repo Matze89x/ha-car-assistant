@@ -317,6 +317,8 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 
 **Sicherheit** zeigt, was dein Auto gerade über sich selbst meldet. Es zeigt nur, was dein Auto gemeldet hat. Nichts wird geraten.
 
+Meldet das Auto etwas **und** hat ein Plugin es gescannt (oder kann es), hat die Seite drei Tabs: **Übersicht** (die zwei großen Kacheln: das Auto mit seinen Türen und Fenstern und der Diagnose-Scan - auf einem Tablet oder Computer nebeneinander, auf dem Handy untereinander, jede mit einem Link *Details* zu ihrem Tab), **Sicherheit** (alles, was das Auto selbst meldet) und **Diagnose** (der Scan seiner Steuergeräte). Ein Auto, das nur eines von beiden hat, zeigt die Seite ohne Tabs. Die Kachel *Sicherheit* auf Home zählt auch die Fehlercodes des neuesten Scans (jünger als 30 Tage), und der Punkt am Tab *Sicherheit* leuchtet für sie.
+
 - **Das Auto von oben.**
     - Eine offene Tür oder ein offenes Fenster ist rot und aufgeschwungen. Der Rest bleibt ruhig.
     - Die Überschrift nennt, was offen ist (*Fenster vorne links offen*, oder *3 offen* mit einem Chip je Teil) oder sagt *Alles zu*.
@@ -324,17 +326,22 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
     - *Stand vor 5 Minuten* ist die Zeit, zu der das **Auto** es gemeldet hat – nicht die, zu der du die Seite öffnest. Ein parkendes, schlafendes Auto behält seinen letzten Zustand. Das Alter sagt dir, wie frisch er ist.
     - Diese Kachel ist da, sobald das Auto eine Tür, ein Fenster oder die Verriegelung gemeldet hat.
 - **Fahrzeugmeldungen.** Was das Auto selbst als beachtenswert meldet.
+    - Jede Tür und jedes Fenster steht einzeln da, zu oder offen.
     - Ein Fehlercode wie *P0420* steht als Karte da.
     - Die Karte zeigt den Status, den auch ein Diagnosegerät nennt: *Dauerhaft* (jetzt da und nie weg gewesen), *Sporadisch* (kommt und geht) oder *Ausstehend*.
     - Sie zeigt auch, seit wann die Meldung da ist, wie oft sie kam und bei welchem Kilometerstand. Den Verlauf schreibt die App selbst mit.
     - Ein **Service** oder ein **Ölwechsel**, der in 30 Tagen oder 1000 km fällig wird oder schon überfällig ist, steht hier ebenfalls.
     - Eine Meldung, die weggeht, bleibt eine Weile unter *Gespeicherte Meldungen* (die neuesten zehn).
     - *Keine Meldungen* steht nur da, wenn das Auto überhaupt etwas meldet. Ein Auto, das nichts sagt, wird nicht für gesund erklärt.
-- **Scans des Autos.** Ein Plugin, das die Steuergeräte lesen kann (ein Stecker in der Diagnosebuchse), schickt einen ganzen Scan; die App behält die neuesten.
+- **Scans des Autos** (Tab *Diagnose*). Ein Plugin, das die Steuergeräte lesen kann (ein Stecker in der Diagnosebuchse), schickt einen ganzen Scan; die App behält die neuesten.
+    - Oben steht ein großer Knopf **Diagnose beginnen**, davor die Schritte: *1 Zündung einschalten, 2 Diagnose beginnen, 3 Ergebnis ansehen* (und, wenn das Plugin löschen kann, *4 Nach der Reparatur: löschen und neu prüfen*). Bei ausgeschalteter Zündung wartet der Knopf und sagt warum. Sobald es einen Scan gibt, klappen die Schritte hinter *So geht's* weg.
     - Ein Ring sagt *2 Fehlercodes* oder *Nichts gefunden*, mit Chips für das, was *neu*, *noch da* und *weg* ist gegenüber dem Scan davor.
-    - Jedes Steuergerät hat eine eigene Karte mit seinen Codes in Worten und, wenn das Auto sie lieferte, den Werten im Moment des Fehlers.
+    - Jedes Steuergerät hat einen Kopf mit seinem Namen und seiner ID und, wenn das Plugin sie gelesen hat, seinem Modell, seiner Teilenummer, Software, Hardware und seinem Protokoll. Seine Codes sind die Karten darunter, in Worten und, wenn das Auto sie lieferte, mit den Werten im Moment des Fehlers.
+    - Die App erklärt die gängigen Codes selbst, auf Englisch oder Deutsch und ganz ohne Netz: ein Titel auf der Karte und unter *Erklärung, Ursachen und Reparatur* (eine hervorgehobene Zeile, die die Karte auf die ganze Breite öffnet, einspaltig), was er bedeutet, was man wissen sollte (leuchtet die Warnlampe, zählt er für die Abgasuntersuchung), mögliche Ursachen (die wahrscheinlichsten zuerst), Symptome und wie schwer eine Reparatur ist. Ein Code des Herstellers zeigt nur seinen Code und den Bereich - es wird nichts geraten. Was das Plugin in Worten sagt, bleibt als *Zusatz* stehen. Die Erklärungen sind ein Hinweis, keine Reparaturanleitung: Ein Fehlercode beschreibt ein Symptom, keinen sicheren Fehler.
+    - Ein Code, der seit dem Scan davor **neu** ist, wird einmal mit einer Nachricht gemeldet, wenn du in deinen Benachrichtigungen *Meldungen des Autos* eingeschaltet hast.
     - Ein Code, der beim letzten Mal da war und jetzt fehlt, bekommt eine eigene Karte, so sieht man eine Reparatur.
-    - Mit der Schaltfläche *Scan* kannst du einen Scan starten, wenn die Zündung an ist (das Lesen macht das Plugin; die App lehnt es bei ausgeschalteter Zündung ab).
+    - Der Scan startet mit dem großen Knopf, wenn die Zündung an ist (das Lesen macht das Plugin; die App lehnt es bei ausgeschalteter Zündung ab); die Antwort führt zurück auf den Tab, und der neue Scan erscheint von selbst.
+    - Kann das Plugin einen Fehlerspeicher löschen, hat jedes Steuergerät mit Codes im neuesten Scan eine Schaltfläche *Fehlerspeicher löschen*. Die App fragt zuerst und nennt die Codes; es geht nur bei eingeschalteter Zündung und hinterlässt eine Zeile im Protokoll des Plugins. Ein Fehler, der noch da ist, kommt wieder.
 - Eine Liste ohne Eintrag ist eine ruhige Kachel mit grünem Ring.
 
 **Nichts da?** Die Seite zeigt nur, was dein Auto meldet. Meldet nichts die Türen, die Fenster, die Verriegelung oder Meldungen, fehlt dieser Teil. Das liegt nicht am Auto. [Auto anbinden](connect.de.md) erklärt, wie die Daten ankommen.

@@ -45,7 +45,7 @@ def test_the_calm_messages_tile_and_the_doors_tile_are_one_pair(width, lang):
     with running_app(None, quiet=True) as (base, slug, _pk), Browser() as b:
         data = urllib.parse.urlencode({"language": lang}).encode()
         urllib.request.urlopen(urllib.request.Request(f"{base}/setup/language", data=data))
-        b.open(f"{base}/v/{slug}/security", width, 900, 1, settle=0.8)
+        b.open(f"{base}/v/{slug}/security?tab=security", width, 900, 1, settle=0.8)
         b.run(pagecheck.FONTS_READY)
         slips = json.loads(b.run(rules))
         assert not slips, (lang, width, slips)  # the design rules of every page

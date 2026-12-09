@@ -67,6 +67,7 @@ from . import (
     push,
     regional,
     repeat,
+    scans,
     shorttrips,
     slugs,
     sources,
@@ -1146,7 +1147,10 @@ def live_state(request: Request, vid: int):
         vehicle_or_404(conn, vid)
         rows = conn.execute("SELECT key, value FROM live WHERE vehicle_id = ? ORDER BY key", (vid,)).fetchall()
         odo = summary.current_odometer(conn, vid)
-    raw = repr([(r["key"], r["value"]) for r in rows]) + str(odo)
+        scan = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vid,)).fetchone()[
+            "n"
+        ]  # (a report that arrives is news too)
+    raw = repr([(r["key"], r["value"]) for r in rows]) + str(odo) + f"|{scan}"
     return JSONResponse({"v": hashlib.sha1(raw.encode()).hexdigest()[:12]})  # noqa: S324 (a change marker, not security)
 
 
@@ -1331,6 +1335,9 @@ def vehicle_overview(request: Request, vid: int):
             fresh_at=vehicle_status.last_signal(live_rows),
             fresh_connected=vehicle_status.connected(live_rows),
             closure_open=len(vehicle_status.open_closures(live_rows)) + len(vehicle_status.car_messages(live_rows, t)),
+            scan_attn=scans.attention(conn, vid)
+            if "security" not in modules.disabled(conn, vid)
+            else None,  # the fault codes of the newest scan
             car_warnings=messages.annotate(conn, vid, vehicle_status.car_messages(live_rows, t), t, live_rows)[0],
             sec_tile=vehicle_status.security_tile(live_rows, t),  # the Security tile in its detailed level
             car_data=vehicle_status.car_data(live_rows, t, unit_for(vehicle["fuel_type"])),

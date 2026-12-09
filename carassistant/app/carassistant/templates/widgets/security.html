@@ -1,10 +1,13 @@
 {% from "_macros.html" import widget with context %}
-{# The Security tile: what the car reports (doors, windows, messages) - nothing else: no date, not even the inspection (that is the Appointments tile's).
-   The amount of information is the widget setting "detail": simple = the state only, detailed = the central locking and what exactly is open (four rows at most)
-   (wd-lv3: detailed only - the tile carries every row, the stylesheet hides what the level does not show). #}
+{# The Security tile: what the car reports (doors, windows, messages) and the fault codes of its newest diagnostic scan (scan_attn) - nothing else: no date, not even
+   the inspection (that is the Appointments tile's). The amount of information is the widget setting "detail": simple = the state only (open things first; the fault
+   codes when nothing else is open), standard = + the scan, detailed = the central locking and what exactly is open (four rows at most)
+   (wd-lv2: standard and detailed; wd-lv3: detailed only - the tile carries every row, the stylesheet hides what the level does not show). #}
 {% set open_n = closure_open %}
-{% if open_n or (hero_badges and hero_badges.right) %}{% call widget('security', 'c2', _('tab.security'), ('/security' if 'security' in fn_on else none), w.size, 'st-ok' if not open_n else 'st-soon') %}
-  <div class="wd-v wd-fixed">{% if open_n %}{{ _('sec.open', n=open_n) }}{% else %}{{ _('sec.all_ok') }}{% endif %}</div>
+{% set sa = scan_attn %}
+{% if open_n or sa or (hero_badges and hero_badges.right) %}{% call widget('security', 'c2', _('tab.security'), ('/security' if 'security' in fn_on else none), w.size, 'st-ok' if not (open_n or sa) else ('st-warn' if sa and sa.tone == 'overdue' else 'st-soon')) %}
+  <div class="wd-v wd-fixed">{% if open_n %}{{ _('sec.open', n=open_n) }}{% elif sa %}{{ _('scan.one') if sa.n == 1 else _('scan.many', n=sa.n) }}{% else %}{{ _('sec.all_ok') }}{% endif %}</div>
+  {% if sa and (sa.new or open_n or sa.before) %}<div class="wd-next wd-lv2"><span>{{ _('scan.title') }}</span><b class="{{ sa.tone }}">{% if sa.new %}{{ _('scan.new', n=sa.new) }}{% elif open_n %}{{ _('scan.one') if sa.n == 1 else _('scan.many', n=sa.n) }}{% else %}{{ _('scan.same', n=sa.n) }}{% endif %}</b></div>{% endif %}
   {% if sec_tile.lock %}<div class="wd-next wd-lv3"><span>{{ _('sec.central_locking') }}</span><b class="{{ sec_tile.lock.tone }}">{{ sec_tile.lock.state }}</b></div>{% endif %}
   {% for r in sec_tile.rows[:4] %}<div class="wd-next wd-lv3"><span>{{ r.text }}</span><b class="{{ r.tone }}">{{ r.state }}{% if loop.last and sec_tile.rows|length > 4 %}<i>+{{ sec_tile.rows|length - 4 }}</i>{% endif %}</b></div>{% endfor %}
 {% endcall %}{% endif %}

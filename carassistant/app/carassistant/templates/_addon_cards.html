@@ -38,7 +38,7 @@
       <button class="danger icon-lbl" form="adel-{{ a.id }}" aria-label="{{ _('addon.uninstall') }}" title="{{ _('addon.uninstall') }}">{{ icon('delete', 18) }}<span class="lbl2">{{ _('addon.uninstall') }}</span></button>
     </div>
   {% else %}
-    {% set free = ((a.m.buttons or [])|rejectattr('place', 'equalto', 'settings')|selectattr('shown')|list) if a.active else [] %}
+    {% set free = ((a.m.buttons or [])|rejectattr('place', 'equalto', 'settings')|rejectattr('per_unit')|selectattr('shown')|list) if a.active else [] %}
     {% set dls = ((a.m.downloads or [])|rejectattr('place', 'equalto', 'settings')|selectattr('shown')|list) if a.active else [] %}
     {% set extra = free|length + dls|length %}
     <div class="abar-box"><div class="addon-bar fb{{ [extra, 9]|min }}">

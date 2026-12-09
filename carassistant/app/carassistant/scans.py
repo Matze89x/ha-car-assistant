@@ -3,8 +3,9 @@
 The app never talks to a car. A plugin does, and delivers ONE report per scan (``POST /api/v1/vehicles/<id>/scan``, docs/api.md): the control units that
 answered, the fault codes of each with what the plugin knows about them (status, how often, the freeze frame) and a few live values of that moment. The app
 only keeps the reports (the newest ``KEEP`` per car), shows them on the Security page and compares a scan with the one before - *new*, *still there*,
-*gone* - so that a garage visit or a repair can be seen in the list. Nothing here is guessed: a code the plugin did not describe is shown as the code with
-the family it belongs to (powertrain, chassis, body, network), as every diagnostic tool does.
+*gone* - so that a garage visit or a repair can be seen in the list. Nothing here is guessed: a generic code is explained by the catalog that ships with the
+app (``faultcodes.py``: title, description, causes ...); a code that neither the plugin nor the catalog describes (a manufacturer code) is shown as the code
+with the family it belongs to (powertrain, chassis, body, network), as every diagnostic tool does.
 """
 
 from __future__ import annotations
@@ -12,7 +13,9 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from datetime import UTC, datetime, timedelta
 
+from . import faultcodes
 from .connectors import MAX_ODOMETER_KM, SRC_MAX, ApiError, _iso, _now, _num
 from .messages import ALIASES, TONE
 
@@ -212,6 +215,53 @@ def read(conn: sqlite3.Connection, vehicle_id: int, limit: int = 20, since: str 
     return [_report(r) for r in rows]
 
 
+FRESH_HOURS = 48  # a scan older than this is no news any more (a person who switches the message on later, an app that was off)
+
+
+def fresh(conn: sqlite3.Connection, vehicle_id: int, lang: str = "en", now: datetime | None = None) -> list[dict]:
+    """The codes of the newest scan that were NOT in the scan before - what a person is told about (``notify.py``): ``[{"scan", "unit", "code", "text"}]``,
+    ``text`` being the words for the message (the title of the catalog, what the plugin says, else nothing). The first scan of a car has nothing to be
+    compared with, so it tells nothing; a code that is still there in the next scan is no longer new, one that went and came back is new again."""
+    got = read(conn, vehicle_id, 2)
+    if len(got) < 2:
+        return []
+    scan, before = got[0], got[1]
+    try:
+        age = (now or datetime.now(UTC)) - datetime.fromisoformat(scan["ts"])
+    except ValueError:
+        return []
+    if age > timedelta(hours=FRESH_HOURS):
+        return []
+    old = _keys(before)
+    out = []
+    for unit in scan["units"]:
+        for c in unit["codes"]:
+            if (unit["id"], c["code"]) in old:
+                continue
+            text, detail, _known = headline(c["code"], c.get("text") or "", lang)
+            words = "" if text == c["code"] else text + (f" ({detail})" if detail else "")
+            out.append(
+                {"scan": scan["id"], "unit": unit.get("name") or unit["id"], "unit_id": unit["id"], "code": c["code"], "text": words}
+            )
+    return out
+
+
+def unit_view(conn: sqlite3.Connection, vehicle_id: int, unit_id: str, lang: str = "en") -> dict | None:
+    """One control unit of the NEWEST scan with fault codes, for the question before its fault memory is cleared (``clear_faults``): ``{"id", "name", "n",
+    "scan", "codes": [{"code", "text"}]}``; ``None`` when the newest scan does not have it (or it has no codes): then there is nothing to clear that the person saw."""
+    got = read(conn, vehicle_id, 1)
+    for unit in got[0]["units"] if got else ():
+        if unit["id"] == unit_id and unit["codes"]:
+            return {
+                "id": unit["id"],
+                "name": unit.get("name") or unit["id"],
+                "n": len(unit["codes"]),
+                "scan": got[0]["id"],
+                "codes": [{"code": c["code"], "text": headline(c["code"], c.get("text") or "", lang)[0]} for c in unit["codes"]],
+            }
+    return None
+
+
 def family(code: str) -> str | None:
     """``powertrain`` / ``chassis`` / ``body`` / ``network`` for a code that begins with P, C, B or U (the standard families), else None."""
     return FAMILIES.get(code[:1])
@@ -231,6 +281,43 @@ def _worst(units: list[dict]) -> str | None:
 
 def _keys(scan: dict) -> set[tuple[str, str]]:
     return {(u["id"], c["code"]) for u in scan["units"] for c in u["codes"]}
+
+
+OPEN_DAYS = 30  # the codes of the newest scan ask for a look this long (Home tile, dot on the tab); the app cannot see the car, so an old scan stops nagging
+
+
+def has_open(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> bool:
+    """Does the NEWEST scan of the car have fault codes and is it younger than ``OPEN_DAYS``? One light query (no report is read): the dot on the tab of the
+    Security page asks it on every page."""
+    row = conn.execute(
+        "SELECT n_codes, ts FROM vehicle_scans WHERE vehicle_id = ? ORDER BY ts DESC, id DESC LIMIT 1", (vehicle_id,)
+    ).fetchone()
+    if row is None or not row["n_codes"]:
+        return False
+    try:
+        return (now or datetime.now(UTC)) - datetime.fromisoformat(row["ts"]) <= timedelta(days=OPEN_DAYS)
+    except ValueError:
+        return False
+
+
+def attention(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> dict | None:
+    """What the Home tile *Security* says about the newest scan: ``{"scan", "n", "new", "before", "tone", "ts"}`` - the fault codes now there, how many are new
+    against the scan before (none when it is the first scan: ``before`` says whether there was one to compare with) and the colour (``tone``). ``None`` when
+    there is nothing to say."""
+    if not has_open(conn, vehicle_id, now):
+        return None
+    got = read(conn, vehicle_id, 2)
+    scan = got[0]
+    old = _keys(got[1]) if len(got) > 1 else None
+    new = 0 if old is None else len(_keys(scan) - old)
+    return {
+        "scan": scan["id"],
+        "n": scan["n_codes"],
+        "new": new,
+        "before": old is not None,
+        "tone": tone(scan["n_codes"], _worst(scan["units"])),
+        "ts": scan["ts"],
+    }
 
 
 def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None) -> dict | None:
@@ -333,17 +420,112 @@ def _label(name: str, t) -> str:
     return text if text != key else name.replace("_", " ").capitalize()
 
 
-def words(v: dict, t, u, fnum) -> dict:
-    """Give the codes and the live values of ``view`` the words the page shows, in the shape of ``message_card``: a text (what the car says, else the
-    code), the family as its lead, the badge of its status and the facts under it. ``t`` translates, ``u`` are the units of the car, ``fnum`` writes a
-    number the way the person reads it."""
+def _hours(span, fnum) -> str:
+    """``[0.5, 3]`` -> ``0.5-3 h`` in the way the person reads numbers (one value when both are the same)."""
+    try:
+        low, high = float(span[0]), float(span[1])
+    except (TypeError, ValueError, IndexError):
+        return ""
+    one = lambda x: fnum(x, 0 if x == int(x) else 1)  # noqa: E731
+    return f"{one(low)} h" if low == high else f"{one(low)}-{one(high)} h"
+
+
+UNIT_INFO = (
+    "model",
+    "part_number",
+    "software",
+    "hardware",
+    "odx",
+    "serial",
+    "coding",
+    "manufacturer",
+    "protocol",
+)  # the names of a control unit's facts the page knows in words
+
+
+def _unit_facts(info: dict, t) -> list[tuple[str, str]]:
+    """The facts a plugin read from a control unit (``info``) as ``(label, value)``: the known names first, in this order, with the words of the page; any other
+    name after them, written as it came (underscores to blanks)."""
+    known = [(t(f"scan.i.{k}"), info[k]) for k in UNIT_INFO if info.get(k)]
+    other = [(k.replace("_", " ").capitalize(), v) for k, v in info.items() if k not in UNIT_INFO and v]
+    return known + other
+
+
+FLAG_ICON = {
+    "mil": "engine-outline",
+    "emissions_relevant": "cloud-outline",
+    "drive_cycle_required": "route",
+    "limp_mode_possible": "car-speed-limiter",
+}
+FLAG_TONE = {"mil": "soon", "limp_mode_possible": "warn"}  # what the notes of a code may light up (the symbol of the note takes the colour)
+REPAIR_TONE = {"easy": "ok", "medium": "soon", "hard": "warn"}
+
+
+def explain(known: dict, t, fnum) -> dict:
+    """What the catalog tells about a code, in the words of the page, for the *Details* of a card: the description, the common causes (with how likely they
+    are), the symptoms, the notes the flags give and a first hint on the repair."""
+    repair = known.get("repair") or {}
+    bits = []  # the hint on the repair, one chip each: how hard it is, how long it takes, whether one can do it oneself
+    if repair.get("difficulty"):
+        bits.append(
+            {
+                "icon": "toolbox-outline" if repair["difficulty"] == "shop_only" else "wrench-outline",
+                "text": t(f"fc.diff.{repair['difficulty']}"),
+                "tone": REPAIR_TONE.get(repair["difficulty"], ""),
+            }
+        )
+    if repair.get("hours"):
+        bits.append({"icon": "timer-outline", "text": _hours(repair["hours"], fnum), "tone": ""})
+    if repair.get("diy") and repair.get("difficulty") != "shop_only":
+        bits.append({"icon": "check", "text": t("fc.diy"), "tone": "ok"})
+    return {
+        "description": known["description"],
+        "causes": [
+            (c["text"], t(f"fc.lik.{c['likelihood']}"), c["likelihood"]) for c in known["causes"]
+        ],  # (the words, how likely in words, how likely as a key: the bars)
+        "symptoms": known["symptoms"],
+        "notes": [
+            {"icon": FLAG_ICON.get(f, "information-outline"), "text": t(f"fc.flag.{f}"), "tone": FLAG_TONE.get(f, "")}
+            for f in known["flags"]
+        ],
+        "repair": " · ".join(b["text"] for b in bits),
+        "repair_bits": bits,
+    }
+
+
+def headline(code: str, said: str, lang: str) -> tuple[str, str, dict | None]:
+    """The text of a code and what the plugin added to it: ``(text, detail, catalog entry)``. The title of the catalog (in the language of the page) leads;
+    a plugin that says the title already - in either language - keeps its own words and adds nothing; what else it says is the detail (the fault type,
+    say). Without an entry the plugin's text is the text, and without that the code - never a guess."""
+    said = said if said and said.strip().upper() != code else ""
+    known = faultcodes.lookup(code, lang)
+    if known is None:
+        return said or code, "", None
+    titles = {x.casefold() for x in (known["title"], faultcodes.title(code, "en"), faultcodes.title(code, "de")) if x}
+    if (
+        not said or said.strip().casefold() in titles
+    ):  # nothing, or exactly a title (of ANY language): the title in the language of the page
+        return known["title"], "", known
+    if any(title in said.casefold() for title in titles):  # a longer text that says the title: the plugin's own words
+        return said, "", known
+    return known["title"], said, known
+
+
+def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
+    """Give the codes and the live values of ``view`` the words the page shows, in the shape of ``message_card``: a text (the title of the catalog, else what
+    the car says, else the code), the family as its lead, the badge of its status and the facts under it. ``t`` translates, ``u`` are the units of the car,
+    ``fnum`` writes a number the way the person reads it, ``lang`` is the language of the page (the catalog has English and German, else English)."""
     for unit in v["scan"]["units"]:
+        unit["facts"] = _unit_facts(unit.get("info") or {}, t)
         for c in unit["codes"]:
             fam = c["family"]
             c["lead"] = t(f"scan.fam.{fam}") if fam else ""
-            c["text"] = c.get("text") or c["code"]
+            c["text"], detail, known = headline(c["code"], c.get("text") or "", lang)
+            c["more"] = explain(known, t, fnum) if known else None
             c["badge"] = t(f"vm.st.{c['status']}")
             facts = [(t("vm.f.code"), c["code"])]
+            if detail:
+                facts.append((t("scan.f.detail"), detail))
             if c["change"]:
                 facts.append((t("scan.f.since"), t(f"scan.c.{c['change']}")))
             if c.get("count"):
@@ -355,4 +537,7 @@ def words(v: dict, t, u, fnum) -> dict:
     ]
     v["live"] = [(_label(k, t), _shown(k, val, u, fnum)) for k, val in (v["scan"].get("values") or {}).items()]
     v["clean"] = [x.get("name") or x["id"] for x in v["scan"]["units"] if not x["codes"]]
+    v["explained"] = any(
+        c["more"] for unit in v["scan"]["units"] for c in unit["codes"]
+    )  # the page adds ONE hint (not a repair manual) when it explained a code
     return v

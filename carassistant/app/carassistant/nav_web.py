@@ -292,7 +292,7 @@ def _more(request: Request, conn: sqlite3.Connection, vid: int | None):
 
 
 @app.get("/v/{vid}/security")
-def security_page(request: Request, vid: int, scan: int | None = None):
+def security_page(request: Request, vid: int, scan: int | None = None, tab: str | None = None):
     from .web import fnum, vehicle_ctx
 
     t = i18n.translator(config.language())
@@ -306,7 +306,17 @@ def security_page(request: Request, vid: int, scan: int | None = None):
             conn, vid, scan
         )  # the newest diagnostic scan a plugin delivered (or the one the person chose), set against the one before
         if scan_view:
-            scans.words(scan_view, t, units.of(vehicle), fnum)
+            scans.words(scan_view, t, units.of(vehicle), fnum, config.language())
+        clear = (
+            addons.command_button(conn, vid, "clear_faults") if _may_manage(request) else None
+        )  # a plugin that can clear the fault memory of a unit
+        scan_btn = (
+            addons.command_button(conn, vid, "scan") if _may_manage(request) else None
+        )  # a plugin that can read the control units: the big button *Start diagnosis* (tab Diagnosis)
+        ign = status.ignition(live)  # True / False / None (unknown)
+        car_reports = bool(live)  # the car sends something: then "no messages" is what it says (a car without a live source says nothing)
+        has_car = bool(view and (view.get("headline") or view.get("lock"))) or bool(car_msgs) or bool(car_stored) or car_reports
+        chosen, tabs = _security_tabs(vehicle["slug"], tab, scan, has_car, bool(scan_view or scan_btn), t)
         return render(
             request,
             "security.html",
@@ -314,12 +324,37 @@ def security_page(request: Request, vid: int, scan: int | None = None):
             s=s,
             view=view,
             scan_view=scan_view,
+            clear=clear,
             car_msgs=car_msgs,
             car_stored=car_stored,
-            car_reports=bool(
-                live
-            ),  # the car sends something: then "no messages" is what it says (a car without a live source says nothing)
+            car_reports=car_reports,
+            scan_btn=scan_btn,
+            ign=ign,
+            sec_tab=chosen,  # (``tab`` is the page of the navigation)
+            section_tabs=tabs,
         )
+
+
+SECURITY_TABS = (
+    ("overview", "sec.tab_overview", "car-info"),
+    ("security", "tab.security", "shield-check-outline"),
+    ("diagnosis", "scan.tab", "car-wrench"),
+)
+
+
+def _security_tabs(slug: str, tab: str | None, scan: int | None, has_car: bool, has_scan: bool, t) -> tuple[str, list[dict] | None]:
+    """The tabs of the Security page - Overview (the two big tiles), Security (what the car itself reports) and Diagnosis (the scan of its control units) - and
+    the one that is open. A car that has only one of the two sources has nothing to sort: no tabs, the page shows what there is (``all``). A chosen scan
+    (``?scan=``) is on the Diagnosis tab; an unknown tab is the Overview."""
+    if not (has_car and has_scan):
+        return "all", None
+    keys = [k for k, _title, _icon in SECURITY_TABS]
+    chosen = tab if tab in keys else ("diagnosis" if scan else "overview")
+    base = f"/v/{slug}/security"
+    return chosen, [
+        {"key": k, "href": base if k == "overview" else f"{base}?tab={k}", "title": t(title), "on": k == chosen, "icon": icon, "fold": True}
+        for k, title, icon in SECURITY_TABS
+    ]
 
 
 # ------------------------------------------------------------------ account & login (its own page, not part of the settings)

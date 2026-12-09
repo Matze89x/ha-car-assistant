@@ -504,6 +504,8 @@ def test_a_service_may_read_and_change_only_the_settings_the_package_marks_writa
         "two-energies",
         "plugin-version",
         "scan-report",
+        "fault-catalog",
+        "clear-faults",
     ]
     got = client.get(f"/api/v1/vehicles/{vid}/plugin-settings", headers=h).json()
     assert got["writable"] == ["debug", "interval", "mode", "secret", "status"] and got["settings"]["owner_only"] == ""

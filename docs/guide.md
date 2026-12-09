@@ -317,6 +317,8 @@ Each part below explains one page, and only that page. If you switched a page of
 
 **Security** shows what your car says about itself right now. It only shows what your car reported. Nothing is guessed.
 
+When the car reports something **and** a plug-in has scanned it (or can), the page has three tabs: **Overview** (the two big tiles: the car with its doors and windows, and the diagnostic scan - side by side on a tablet or a computer, one under the other on a phone, each with a *Details* link to its tab), **Security** (everything the car reports itself) and **Diagnosis** (the scan of its control units). A car that has only one of the two shows the page without tabs. The tile *Security* on Home counts the fault codes of the newest scan (younger than 30 days) too, and the dot on the tab *Security* lights for them.
+
 - **The car from above.**
     - An open door or window is red and swung out. The rest stays quiet.
     - The headline says what is open (*Window front left open*, or *3 open* with a chip for each part) or *All closed*.
@@ -324,17 +326,22 @@ Each part below explains one page, and only that page. If you switched a page of
     - *Updated 5 minutes ago* is the time the **car** reported it, not the time you opened the page. A parked car that sleeps keeps its last state. The age tells you how fresh that is.
     - This tile is there as soon as the car has reported a door, a window or the lock.
 - **Vehicle messages.** What the car itself says needs attention.
+    - Every door and window is listed one by one, shut or open.
     - A fault code such as *P0420* is shown as a card.
     - The card shows the status that a diagnostic tool gives: *Permanent* (there now and never gone), *Sporadic* (it comes and goes) or *Pending*.
     - It also shows since when the message is there, how often it came and at which odometer reading. The app writes this history itself.
     - A **service** or an **oil change** that is due within 30 days or 1000 km, or overdue, is listed here too.
     - A message that goes away stays for a while under *Stored messages* (the newest ten).
     - *No messages* is shown only when the car reports something at all. A car that says nothing is not declared healthy.
-- **Scans of the car.** A plug-in that can read the control units (a plug in the diagnostic socket) sends a whole scan; the app keeps the newest ones.
+- **Scans of the car** (tab *Diagnosis*). A plug-in that can read the control units (a plug in the diagnostic socket) sends a whole scan; the app keeps the newest ones.
+    - A big button **Start diagnosis** sits on top, with the steps in front of it: *1 Switch the ignition on, 2 Start the diagnosis, 3 See the result* (and, when the plug-in can clear, *4 After the repair: clear and check again*). With the ignition off the button waits and says why. Once there is a scan the steps fold away behind *How it works*.
     - A ring says *2 fault codes* or *Nothing found*, with chips for what is *new*, what is *still there* and what is *gone* since the scan before.
-    - Every control unit has its own card with its codes in words and, when the car gave them, the values at the moment of the fault.
+    - Every control unit has a header with its name and its ID and, when the plug-in read them, its model, part number, software, hardware and protocol. Its codes are the cards below, in words and, when the car gave them, with the values at the moment of the fault.
+    - The app explains the common codes itself, in English or German, without any network: a title on the card and, under *Explanation, causes and repair* (a lit row that opens the card to the whole width, in one column), what it means, what to know (does it light the warning lamp, does it matter for the emissions test), possible causes (most likely first), symptoms and how hard a repair is. A code of the manufacturer shows its code and the area only - nothing is guessed. Whatever the plug-in says in words is kept as *Detail*. The explanations are a hint, not a repair manual: a fault code describes a symptom, not a sure fault.
+    - A code that is **new** since the scan before is announced once with a message, if you switched on *Messages from the car* in your notifications.
     - A code that was there last time and is gone now gets a card of its own, so a repair can be seen.
-    - You can start a scan with the button *Scan* when the ignition is on (the plug-in does the reading; the app refuses it with the ignition off).
+    - The scan starts with the big button when the ignition is on (the plug-in does the reading; the app refuses it with the ignition off); the answer leads back to the tab, and the new scan appears by itself.
+    - If the plug-in can clear a fault memory, every control unit with codes in the newest scan has a button *Clear fault memory*. The app asks first and names the codes; it only works with the ignition on and leaves a line in the log of the plug-in. A fault that is still there comes back.
 - A list with nothing in it is a calm tile with a green ring.
 
 **Nothing there?** The page only shows what your car reports. If nothing reports the doors, the windows, the lock or messages, that part is missing. This is no fault of the car. [Connect your car](connect.md) explains how the data arrives.

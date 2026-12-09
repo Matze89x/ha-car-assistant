@@ -9,7 +9,7 @@ import zlib
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from . import __version__, auth_web, config, connectors, db, deprecations, events, linkmap, scans, summary
+from . import __version__, auth_web, config, connectors, db, deprecations, events, linkmap, notify, scans, summary
 from .web import app, form_dict, go, render
 
 MAX_BODY = 20_000
@@ -134,6 +134,8 @@ def api_root(request: Request):
             "two-energies",
             "plugin-version",
             "scan-report",
+            "fault-catalog",
+            "clear-faults",
         ],  # what a plugin can check before it uses it
     }
 
@@ -416,6 +418,8 @@ async def api_scan(request: Request, vehicle_id: int):
             return _err(exc.code, exc.message, exc.status)
         control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
     events.changed()
+    if result.get("result") == "stored":
+        notify.event_now()  # a new fault code is told at once (the person who wants the car's messages), not at the next hourly check
     return {"ok": True, **result, "control": control}
 
 

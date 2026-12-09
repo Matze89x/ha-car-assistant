@@ -121,6 +121,7 @@ button.danger, .button.danger, .ghost-btn.danger, .ghost-btn.warn { color: var(-
 
 /* delete is always the danger red of the design (not its accent colour) */
 button.danger:hover, .button.danger:hover, .ghost-btn.danger:hover, .ghost-btn.warn:hover { background: rgba(var(--overdue-rgb), .14); border-color: var(--overdue); }
+button.big, .button.big, .ghost-btn.big { min-height: 56px; padding: 0 28px; font-size: 18px; }  /* the ONE start action of a page (Start diagnosis) */
 button.small, .button.small, .ghost-btn.small { min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: var(--r-s); }
 
 /* icon-only: a button that shows just its icon (add +, delete, save, cancel, edit); the text stays in the page for screen readers (.sr), there is no hover tooltip */

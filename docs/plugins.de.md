@@ -512,19 +512,43 @@ Wie alles in der Schnittstelle ist das eine Ergänzung: Ein Paket ohne `buttons`
 
 ### Befehle an das Auto (`command` an einem Knopf)
 
-Ein Knopf mit einer `action` darf einen `command` aus dem Wortschatz tragen, den die App kennt: `lock`, `unlock`, `climate_on`, `climate_off`, `charge_start`, `charge_stop`, `flash_lights`, `honk`, `open_trunk`, `close_windows`, `wake`, `scan` (die Steuergeräte auf Fehlercodes lesen: das Plugin liefert den Bericht mit `POST /scan`, siehe [API](api.de.md); die App lehnt den Knopf ab, solange das Auto meldet, dass die Zündung aus ist).
+Ein Knopf mit einer `action` darf einen `command` aus dem Wortschatz tragen, den die App kennt: `lock`, `unlock`, `climate_on`, `climate_off`, `charge_start`, `charge_stop`, `flash_lights`, `honk`, `open_trunk`, `close_windows`, `wake`, `scan` (die Steuergeräte auf Fehlercodes lesen: das Plugin liefert den Bericht mit `POST /scan`, siehe [API](api.de.md); die App lehnt den Knopf ab, solange das Auto meldet, dass die Zündung aus ist), `clear_faults` (den Fehlerspeicher EINES Steuergeräts löschen, siehe unten).
 ```json
 { "id": "unlock", "label": "Aufsperren", "action": "/priv/unlock", "command": "unlock", "timeout": 30 }
 ```
 Die App weiß nicht, WIE dein Dienst das Auto erreicht - sie sorgt nur dafür, dass der Befehl **bewusst gesendet wird und nachvollziehbar bleibt**:
 
 - Die Route des Dienstes wird mit `{"vehicle": 3, "button": "unlock", "command": "unlock", "language": "de"}` (und den Identitäts-Headern) aufgerufen; sie antwortet binnen `timeout` Sekunden (5 bis 60, Standard 20 - ein Auto in der Cloud muss vielleicht erst aufwachen): **2xx** = gesendet, alles andere oder `{"ok": false, "message": "Das Auto schläft."}` = fehlgeschlagen, und die Person liest die Meldung;
-- die Befehle, die man nicht leichtfertig zurücknimmt - `unlock`, `climate_on`, `open_trunk` - werden **vom Server gefragt**: Die Kachel verweist auf eine Seite mit der Frage, und der Befehl läuft nur aus dem Formular dieser Seite; eine Anfrage, die die Seite überspringt, wird mit der Seite beantwortet, nicht mit dem Befehl. Dein eigener `confirm`-Text ersetzt die Frage der App;
+- die Befehle, die man nicht leichtfertig zurücknimmt - `unlock`, `climate_on`, `open_trunk`, `clear_faults` - werden **vom Server gefragt**: Die Kachel verweist auf eine Seite mit der Frage, und der Befehl läuft nur aus dem Formular dieser Seite; eine Anfrage, die die Seite überspringt, wird mit der Seite beantwortet, nicht mit dem Befehl. Dein eigener `confirm`-Text ersetzt die Frage der App;
 - **jeder Befehl hinterlässt eine Zeile im Protokoll des Plugins** - *command unlock by <Person>: sent* (oder *failed - <warum>*), eine Warnung bei den zuerst gefragten und bei jedem Fehlschlag - so kann jeder sehen, wer was wann geschickt hat;
 - höchstens **6 Befehle pro Minute und Auto**: Ein Knopf, der in einer Schleife gedrückt wird, wird kein Sturm Richtung Auto;
 - wie jeder Knopf nur für Leute, die verwalten dürfen, nur für ein laufendes Plugin mit freigegebenem Dienst und nur, solange sein `when` gilt - ein *Abschließen*-Knopf kann also nur erscheinen, solange das Auto offen ist.
 
 Ein Knopf ohne `command` ist ein gewöhnlicher Knopf und wird nicht gefragt, begrenzt oder vermerkt. Nichts hier lässt ein Plugin von sich aus einen Befehl senden: Es drückt immer eine Person einen Knopf.
+
+**`clear_faults` braucht ein Steuergerät**, darum steht sein Knopf **nicht auf der Kachel**: Die Seite *Sicherheit* bietet *Fehlerspeicher löschen* unter jedem Steuergerät an, das im NEUESTEN Scan Fehlercodes hat - für Leute, die verwalten dürfen, solange ein laufendes Plugin des Autos so einen Knopf hat (ein Paket, das ihn deklariert, nimmt keinen Platz der Kachel-Knöpfe weg). Deklariere ihn wie jeden Knopf: `{ "id": "clear_faults", "label": "Fehler löschen", "action": "/priv/clear_faults", "command": "clear_faults" }`. Der Server fragt zuerst - die Seite nennt das Steuergerät und listet die Codes, die die Person gesehen hat - und ruft deine Route auf mit
+
+```json
+{"vehicle": 3, "button": "clear_faults", "command": "clear_faults", "language": "de", "unit": "7E0", "expect": 2}
+```
+
+`unit` ist die Kennung des Steuergeräts genau so, wie dein Scan sie geliefert hat (`POST /scan`), `expect` die Zahl der Fehlercodes, die die Person dort gesehen hat. Für ein Steuergerät, das nicht im neuesten Scan steht, darin keine Codes hat oder jetzt eine andere Zahl hat, sendet die App nichts (die Person wird gebeten, noch einmal hinzusehen). Wie `scan` wird der Befehl **abgelehnt, solange das Auto meldet, dass die Zündung aus ist**. Die App schreibt ihn nur auf (*command clear_faults (7E0) by <Person>: sent*, eine Warnzeile); **die Sicherheit bleibt im Plugin**: Lies das Steuergerät vor dem Löschen noch einmal, antworte `{"ok": false, "message": "..."}`, wenn `expect` nicht zu dem passt, was das Steuergerät jetzt meldet, oder das Auto nicht in einem Zustand zum Löschen ist, und liefere den nächsten Scan mit `POST /scan`, damit die Seite zeigt, was übrig ist (ein Fehler, der noch da ist, kommt wieder).
+
+### Fehlercodes: was ein Plugin liefert und was es löschen darf
+
+Die Regeln für ein Plugin, das die Steuergeräte eines Autos liest (Einzelheiten: [API](api.de.md), *Diagnose-Scan*; der Befehl: oben):
+
+1. **Zuerst prüfen.** `GET /api/v1` nennt `fault-catalog` und `clear-faults` in `features`; eine App ohne sie kennt den Befehl nicht. Gib `min_app` für die erste Version an, die sie hat.
+2. **Mit eingeschalteter Zündung lesen, einmal pro Scan.** (Der große Knopf *Diagnose beginnen* auf dem Tab *Diagnose* der Seite Sicherheit ist dein Knopf mit dem Befehl `scan` - derselbe Aufruf, dieselbe Ablehnung bei ausgeschalteter Zündung.) Eine Diagnose-Anfrage weckt den Bus eines geparkten Autos und kann seine Batterie leeren: Die App lehnt den Knopf `scan` ab, solange das Auto meldet, dass die Zündung aus ist, und ein Plugin, das von selbst scannt, hält dieselbe Regel ein. Ein Bericht pro Scan mit `POST /scan`; `ts` ist die Zeit, zu der das Auto gelesen wurde (dasselbe `ts` ist derselbe Scan).
+3. **Einen VOLLSTÄNDIGEN Scan liefern.** Ein Steuergerät, das ohne Codes geantwortet hat, ist `"codes": []` (sauber); eines, das nicht geantwortet hat, bleibt weg. Schick nie einen halben Scan, als wäre er ganz: Die Codes des fehlenden Geräts sehen *weg* aus, und wenn der nächste Scan sie wieder hat, sind sie **neu** - die Person bekommt eine zweite Meldung. Fällt ein Gerät aus, versuche es noch einmal oder sende keinen Scan.
+4. **Der App sagen, welches Steuergerät es ist.** Neben `id` (steht als *Steuergerät-ID* da) und `name` kann ein Steuergerät `info` tragen, bis zu zehn kurze Angaben, die das Plugin von ihm gelesen hat. Die App zeigt diese Namen in ihren eigenen Worten, in dieser Reihenfolge: `model`, `part_number`, `software`, `hardware`, `odx`, `serial`, `coding`, `manufacturer`, `protocol`; jeder andere Name steht so da, wie er geschrieben wurde.
+5. **Den Code senden, nicht den Katalog.** Den Code so, wie das Auto ihn gab (`P0420-11` ist in Ordnung). Die App erklärt die allgemeinen Codes selbst (Titel, Bedeutung, Ursachen, Symptome, auf Englisch und Deutsch); kopiere solche Texte nicht in `text`. Nutze `text` nur für das, was das Auto zusätzlich sagt - die Fehlerart, einen Unterstatus - und erfinde nie einen. Ein Herstellercode braucht keinen Text von dir; ohne Text zeigt die App nur Code und Bereich.
+6. **Löschen: ein Steuergerät, nur wenn die Person es wollte.** Der Aufruf trägt `unit` und `expect` (siehe oben). **Lehne einen Aufruf ohne sie ab** - eine App, die den Befehl nicht kennt, zeigt den Knopf als gewöhnlichen, ohne Frage und ohne Steuergerät. Nie alle Steuergeräte löschen, nie von selbst löschen (nicht nach einem Scan, nicht nach Zeit).
+7. **Vor dem Löschen prüfen.** Lies das Steuergerät noch einmal: Meldet es eine andere Zahl an Codes als `expect`, oder ist das Auto nicht in einem Zustand, der das Löschen erlaubt (Motor läuft, eine Fahrt ist im Gang ...), antworte `{"ok": false, "message": "..."}` und lösche nichts. Die App sieht das Auto nicht; diese Prüfung ist deine.
+8. **Ehrlich über das Ergebnis sein.** Löschen entfernt die Codes und ihre Standbilder und startet die Bereitschaftstests der Abgasuntersuchung neu; ein Fehler, der noch da ist, kommt wieder. Antworte nur *gesendet*, wenn das Steuergerät es bestätigt hat, und **liefere sofort einen frischen Scan**, damit die Seite zeigt, was übrig ist. Eine kurze Nachricht in der `language` des Aufrufs liest die Person.
+9. **Dein eigenes Protokoll kurz und ohne Privates halten:** Steuergerät und Zahl der Codes, nicht die Fahrgestellnummer oder die Position.
+
+Eine Quelle, die nur einen Code kennt, darf ihn weiter als Fahrzeugmeldung senden (`"warnings": {"P0420": "P0420"}`): Eine Meldung, deren Text nur ihr Code ist, bekommt den Titel des Katalogs.
 
 ## Wann etwas erscheint, und der Reiter *Allgemein*
 

@@ -65,7 +65,7 @@ def run_once(state: dict[str, float], now: float) -> None:
             maintain(conn)
         if notify.take_trip_flag():
             try:
-                notify.check_users(conn, only={"trip_end", "refuel"})
+                notify.check_users(conn, only={"trip_end", "refuel", "car_message"})
             except Exception:
                 log.exception("Trip notification failed")
         pending = notify.take_energy_vehicles()

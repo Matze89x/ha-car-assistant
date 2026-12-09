@@ -2215,6 +2215,7 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .sh-sub { margin: 0; color: var(--muted); font-size: 13px; }
 .sh-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 2px 0 0; padding: 0; list-style: none; }
 .sh-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(var(--fg-rgb), .16); background: rgba(var(--fg-rgb), .05); font-size: 12px; font-weight: 600; }
+.sh-chip .wd-code { flex: 0 0 auto; white-space: nowrap; }  /* a code never breaks inside (P0420-11) */
 .sh-chip.st-ok { color: var(--ok); border-color: rgba(var(--ok-rgb), .35); background: rgba(var(--ok-rgb), .1); }
 .sh-chip.st-soon { color: var(--soon); border-color: rgba(var(--soon-rgb), .35); background: rgba(var(--soon-rgb), .1); }
 .sh-chip.st-warn { color: var(--overdue); border-color: rgba(var(--overdue-rgb), .4); background: rgba(var(--overdue-rgb), .1); }
@@ -2239,6 +2240,8 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .sh-li-t small { color: var(--muted); font-size: 12px; }
 .sh-go { display: inline-grid; color: var(--dim); }
 .sh-more { margin: 0 2px; color: var(--muted); font-size: 12px; }
+.sh-open { display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }  /* the way from a tile of the Overview (page Security) to its tab */
+.sh-open:hover { color: var(--text); }
 .sh-foot { margin: 0 2px; color: var(--muted); font-size: 12px; }
 .sh-foot b { color: var(--text); font-weight: 600; }
 .car-top { display: block; width: 76px; height: auto; }  /* the car of the security tile: as tall as the words beside it - 76 px on a phone, 64 on the smallest, 96 on a tablet, 104 on a wide screen */
@@ -2753,6 +2756,10 @@ body { cursor: default; }
 .addon-bar > a.button, .addon-bar > button, .addon-bar > details > summary { flex: 0 0 auto; min-width: 44px; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; white-space: nowrap; cursor: pointer; }
 .addon-bar > a.button > span, .addon-bar > button > span, .addon-bar > form > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .addon-bar button.go { color: var(--bg); background: var(--ok); border-color: var(--ok); }
+/* The question before a command (unlock, clear the fault memory ...): both buttons keep their WORDS - a red symbol alone is no way to confirm something that cannot be taken back; the bar takes a second line instead */
+.addon-bar.addon-ask { flex-wrap: wrap; }
+.addon-bar.addon-ask > form, .addon-bar.addon-ask > button.primary { flex: 0 0 auto; }
+.addon-bar.addon-ask > button.primary > span { display: inline; overflow: visible; text-overflow: clip; }  /* (beats the rule that makes the main button a symbol on the smallest tile) */
 
 /* The head of an installed plugin: name (opens the info), and top right ONE switch that starts / stops it */
 .addon-t { color: inherit; text-decoration: none; }
@@ -4744,6 +4751,80 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .rec-more > summary .ico { transition: transform .15s ease; }
 .rec-more[open] > summary .ico { transform: rotate(180deg); }
 .rec-more > .rec-facts, .rec-more > .rec-note { margin-top: 10px; }
+.rec-facts.rec-facts-wide { grid-template-columns: minmax(0, 1fr); }  /* the explanation of a fault code: every part (notes, causes, symptoms, repair) in a row of its own, as wide as the card */
+.rec-list { margin: 3px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.rec-list li { min-width: 0; font-size: 13px; font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; }
+.rec-list li small { color: var(--muted); }
+/* the explanation of a fault code (Details of a card on the tab Diagnosis): the description in a quiet block, the notes as lit rows, the causes with how likely they are (three bars), the symptoms with a dot, the repair as chips */
+.fc-desc { margin-top: 10px; padding: 12px 14px; border: 1px solid rgba(var(--fg-rgb), .1); border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); line-height: 1.5; }
+.fc-desc .ico { color: var(--muted); }
+.fc-parts > div + div { padding-top: 10px; border-top: 1px solid rgba(var(--fg-rgb), .08); }
+.fc-dt { display: flex; align-items: center; gap: 6px; }
+.fc-dt .ico { color: var(--dim); }
+.fc-flags, .fc-causes, .fc-dots { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.fc-flags li { display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px; border-radius: var(--r-m); border: 1px solid rgba(var(--fg-rgb), .1); background: rgba(var(--fg-rgb), .04); font-size: 13px; font-weight: 500; line-height: 1.4; }
+.fc-flags li .ico { flex: 0 0 auto; margin-top: 1px; color: var(--muted); }
+.fc-flags li.soon { border-color: rgba(var(--soon-rgb), .3); background: rgba(var(--soon-rgb), .07); }
+.fc-flags li.soon .ico { color: var(--soon); }
+.fc-flags li.warn { border-color: rgba(var(--overdue-rgb), .35); background: rgba(var(--overdue-rgb), .08); }
+.fc-flags li.warn .ico { color: var(--overdue); }
+.fc-causes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 8px 10px; border-radius: var(--r-m); border: 1px solid rgba(var(--fg-rgb), .08); background: rgba(var(--fg-rgb), .04); font-size: 13px; font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; }
+.fc-lik { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.fc-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.fc-bars i { width: 4px; border-radius: 999px; background: rgba(var(--fg-rgb), .2); }
+.fc-bars i:nth-child(1) { height: 5px; } .fc-bars i:nth-child(2) { height: 8px; } .fc-bars i:nth-child(3) { height: 12px; }
+.fc-lik-high .fc-bars i, .fc-lik-medium .fc-bars i:nth-child(-n+2), .fc-lik-low .fc-bars i:nth-child(1) { background: var(--soon); }
+.fc-lik-high { color: var(--text); }
+.fc-dots li { position: relative; padding-left: 16px; font-size: 13px; font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; }
+.fc-dots li::before { content: ""; position: absolute; left: 3px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+@media (max-width: 480px) { .fc-causes li { grid-template-columns: minmax(0, 1fr); } }
+/* The way into the explanation of a code is a row of its own (not a small word): lit, the whole width of the card, with the arrow at the right. Opened, the card takes the whole width of the page and
+   stays ONE column - the person reads about the problem and nothing else beside it. */
+.rec-more.fc-more > summary { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid rgba(var(--fg-rgb), .18); background: rgba(var(--fg-rgb), .07); color: var(--text); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; transition: background .15s ease, border-color .15s ease; }
+.rec-more.fc-more > summary:hover { background: rgba(var(--fg-rgb), .11); border-color: rgba(var(--fg-rgb), .28); }
+.rec-more.fc-more > summary > .ico { flex: 0 0 auto; color: var(--muted); transform: none; }
+.rec-more.fc-more[open] > summary > .ico { transform: none; }
+.rec-more.fc-more > summary > span:not(.fc-chev) { flex: 1 1 auto; min-width: 0; }
+.fc-chev { display: inline-grid; flex: 0 0 auto; color: var(--muted); }
+.fc-chev .ico { transition: transform .15s ease; }
+.rec-more.fc-more[open] > summary { border-color: rgba(var(--fg-rgb), .3); background: rgba(var(--fg-rgb), .1); }
+.rec-more.fc-more[open] > summary .fc-chev .ico { transform: rotate(180deg); }
+.fc-flags li { padding: 5px 10px; }
+.fc-causes li { padding: 6px 10px; }
+@media (min-width: 900px) {
+  .rec-facts.fc-two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; gap: 14px 28px; align-items: start; }  /* (two EQUAL columns: beats .rec-facts-wide, which makes one) */
+  .fc-parts.fc-two > .fc-causes-p { grid-column: 1; grid-row: 1 / span 4; padding-top: 0; border-top: 0; }  /* the causes stand left, their heading level with the first one on the right */
+  .fc-two > .fc-rest { grid-column: 2; }
+}
+/* the control unit above its codes (tab Diagnosis): its name and ID, what the plugin read from it (model, part number, software ...) */
+.dg-unit { margin: var(--sp-win) 0 var(--sp-col); padding: 14px 16px; display: grid; gap: 12px; }
+.dg-unit-h { display: flex; align-items: center; gap: 12px; }
+.dg-unit-t { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.dg-unit-s { margin: 1px 0 0; color: var(--muted); font-size: 13px; }
+.dg-unit-facts { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 16px; margin: 0 -16px; padding: 12px 16px 0; border-top: 1px solid rgba(var(--fg-rgb), .08); }  /* the line runs through the whole card */
+.dg-unit-facts dd { font-size: 14px; }
+/* the start of a diagnosis (tab Diagnosis): the steps, then the one big button */
+.dg-start { display: grid; gap: 16px; padding: 20px; margin: 0 0 var(--sp-block); }
+.dg-head { display: flex; align-items: center; gap: 14px; }
+.dg-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.dg-sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.dg-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+/* the steps never leave one alone in a row: 3 steps side by side from 760 px; 4 steps two by two from 560 px and all four from 1320 px (a step needs about 260 px for its words) */
+@media (min-width: 560px) { .dg-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 760px) { .dg-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1320px) { .dg-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dg-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid rgba(var(--fg-rgb), .1); background: rgba(var(--fg-rgb), .04); }
+.dg-n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(var(--fg-rgb), .25); background: rgba(var(--fg-rgb), .08); font-size: 14px; font-weight: 700; }
+.dg-step b { display: block; font-size: 15px; font-weight: 600; }
+.dg-step p { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.dg-step .sh-chip { margin-top: 8px; }
+.dg-start > .rec-more > summary { margin-top: 0; }
+.dg-start > .rec-more > .dg-steps { margin-top: 12px; }
+.dg-act { display: grid; gap: 8px; }
+.dg-act .big { width: 100%; }
+.dg-hint { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--soon); font-size: 13px; }
+.rec-grid > .rec:has(> .rec-more.fc-more[open]) { grid-column: 1 / -1; }
+.rec-facts dd.rec-plain { font-size: 13px; font-weight: 400; }
 
 /* Driving style (drivestyle.py): the ring with the figure, the name, the five parts. The Home tile and the analysis use the same pieces. The figure's colour is a status colour
    (calm = ok, in the middle = soon, strong = overdue), the track under it is a veil of the text colour - both follow the theme. */

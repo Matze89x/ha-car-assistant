@@ -15,7 +15,7 @@ import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from . import db, energy, regional, units
+from . import config, db, energy, faultcodes, regional, units
 
 Translator = Callable[..., str]
 Live = dict[str, tuple[str | None, datetime | None]]
@@ -471,10 +471,18 @@ def is_fault_code(code: str) -> bool:
     return any(ch.isdigit() for ch in code) and "_" not in code and " " not in code
 
 
+def _worded(code: str, text: str) -> str:
+    """A source that only knows the code (its text IS the code: ``P0420``) gets the title of the catalog of fault codes in the language of the page (``faultcodes.py``);
+    a text that says something is never replaced."""
+    if text.strip().upper() == code.upper():
+        return faultcodes.title(code, config.language()) or text
+    return text
+
+
 def car_messages(live: Live, t: Translator) -> list[dict]:
     """What the car itself says needs attention: its messages (warnings) and a service that is due soon or overdue. ``show_code``: the code is one to show with the text."""
     out = [
-        {"code": code, "text": text, "severity": "overdue", "show_code": is_fault_code(code), "kind": "warning"}
+        {"code": code, "text": _worded(code, text), "severity": "overdue", "show_code": is_fault_code(code), "kind": "warning"}
         for code, text in warnings(live)
     ]
 

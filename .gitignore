@@ -7,6 +7,8 @@ venv/
 *.db
 *.db-wal
 *.db-shm
+# the shipped catalog of fault codes is data, not a database of ours
+!carassistant/app/carassistant/faultdata/*.db
 .env
 data
 data.nosync
