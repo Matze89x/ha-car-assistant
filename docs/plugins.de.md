@@ -96,6 +96,21 @@ Ein Plugin, das **aus einer Quelle** installiert ist, darf in seiner `plugin.jso
 
 Mindestens zwei `places`; alles ist begrenzt, unbekannte Schlüssel werden verworfen. Der Spieler richtet sich nach dem Auto, das er spielt: Ein Verbrenner leert seinen Tank, ein Elektroauto seinen Akku (und steckt sich an, wenn er niedrig ist); ein Auto mit **zwei Energien** – ein Plug-in-Hybrid, ein Range Extender – fährt zuerst mit dem Akku, lässt den Motor übernehmen, wenn der Akku leer ist, steckt sich an, wenn er niedrig ist, und meldet Tank und Akku jeweils für sich (`fuel_level_pct`, `battery_pct`, `electric_range_km`, den Verbrauch jeder Energie). Die `electric`-Werte sind für ein Auto mit großem Akku gemacht; ein kleiner Akku füllt und leert sich in Prozent schneller. Siehe den *Demo connector* in der [Quellen-Repo](https://github.com/Matze89x/ha-car-assistant-sources).
 
+Ein Szenario darf auch einen **`scan`** tragen: Das Auto liefert dann ab und zu einen ausgedachten Diagnose-Scan, über die Schnittstelle, die auch ein echtes Plugin nutzt (`POST /api/v1/vehicles/<id>/scan`, siehe [Plugin-API](api.de.md)). So lassen sich die Seite Sicherheit, der Vergleich mit dem Scan davor und die Meldung bei einem neuen Fehlercode ausprobieren.
+
+```json
+"scan": {
+  "every": 6,
+  "units": [
+    { "id": "01", "name": "Engine", "only": "fuel", "info": { "model": "EX-ECM 4200", "odx": "EX_ECU_0042" },
+      "script": [ [ { "code": "P0171", "status": "pending", "count": 1 } ], [ { "code": "P0171", "status": "stored", "count": 4 } ], [] ] },
+    { "id": "08", "name": "Climate", "script": [ [] ] }
+  ]
+}
+```
+
+Am Ende jeder `every`-ten Fahrt (1 - 50, Standard 6; die erste Fahrt zählt mit) - das Auto ist angekommen, die Zündung ist noch an - sendet der Spieler einen Scan: die Steuergeräte, die antworten, ein paar Live-Werte und den Kilometerstand. `script` ist das, was ein Steuergerät im ersten Scan meldet, im zweiten und so weiter - eine Liste von Fehlercodes, geschrieben wie in einem echten Scan, `[]` für einen sauberen - und beginnt nach dem letzten von vorn. `only` (`"fuel"` oder `"electric"`) behält ein Steuergerät nur für diese Art Auto: Ein Elektroauto hat einen Antrieb, wo ein anderes Auto einen Motor hat; ein Plug-in-Hybrid zählt als Auto mit Kraftstoff. Jeder Schritt eines Skripts folgt den Regeln eines echten Scans (Id, `info`, Codes, Status, Freeze-Frame); was die Schnittstelle ablehnen würde, wird beim Lesen des Pakets weggelassen. Eine App, die `scan` nicht kennt, spielt die Fahrt wie bisher.
+
 ## Dateien eines Pakets (Downloads ohne Dienst)
 Ein Paket darf geprüfte **Binärdateien** mitbringen, die die App selbst ausliefert - zum Beispiel das Programm für das Gerät im Auto oder ein fertiges Datenpaket. Dafür muss kein Dienst laufen. Das Paket bleibt lesbar; die Binärdateien sind nur Material zum Herunterladen und werden **nie ausgeführt**. Lade nur aus Quellen, denen du vertraust.
 

@@ -2,7 +2,7 @@
   "id": "demo-connector",
   "kind": "plugin",
   "name": "Demo connector",
-  "version": "3",
+  "version": "4",
   "description": "Plays a made-up drive for a demo car: it parks, gets in, drives (the position moves, the level changes), stops and gets out, sometimes with a fault - one report every 5 seconds through the normal interface, like a real connected car. Switch it off (Start / Stop) and the car stands still.",
   "author": "Matze89x",
   "homepage": "",
@@ -106,7 +106,168 @@
         "code": "engine_check",
         "text": "Engine fault - drive to a workshop"
       }
-    ]
+    ],
+    "scan": {
+      "every": 6,
+      "units": [
+        {
+          "id": "01",
+          "name": "Engine",
+          "only": "fuel",
+          "info": {
+            "model": "EX-ECM 4200",
+            "part_number": "EX 906 018 A",
+            "software": "SW 0042",
+            "hardware": "HW 03",
+            "odx": "EX_ECU_0042",
+            "protocol": "CAN 500 kbit/s"
+          },
+          "script": [
+            [
+              {
+                "code": "P0171",
+                "status": "pending",
+                "count": 1,
+                "freeze": {
+                  "rpm": 2050,
+                  "coolant_temp_c": 86,
+                  "load_pct": 41
+                }
+              }
+            ],
+            [
+              {
+                "code": "P0171",
+                "status": "stored",
+                "count": 4,
+                "freeze": {
+                  "rpm": 2210,
+                  "coolant_temp_c": 91,
+                  "load_pct": 38,
+                  "speed_kmh": 82
+                }
+              }
+            ],
+            [
+              {
+                "code": "P0171",
+                "status": "stored",
+                "count": 6
+              }
+            ],
+            []
+          ]
+        },
+        {
+          "id": "01",
+          "name": "Drive",
+          "only": "electric",
+          "info": {
+            "model": "EX-DRV 400",
+            "part_number": "EX 906 018 A",
+            "software": "SW 0042",
+            "hardware": "HW 03",
+            "odx": "EX_ECU_0042",
+            "protocol": "CAN 500 kbit/s"
+          },
+          "script": [
+            [
+              {
+                "code": "P0AFA",
+                "status": "pending",
+                "count": 1,
+                "freeze": {
+                  "voltage_v": 11.9,
+                  "speed_kmh": 0
+                }
+              }
+            ],
+            [
+              {
+                "code": "P0AFA",
+                "status": "stored",
+                "count": 3,
+                "freeze": {
+                  "voltage_v": 12.1,
+                  "speed_kmh": 0
+                }
+              }
+            ],
+            [
+              {
+                "code": "P0AFA",
+                "status": "stored",
+                "count": 5
+              }
+            ],
+            []
+          ]
+        },
+        {
+          "id": "03",
+          "name": "Brakes",
+          "info": {
+            "model": "EX-ABS 21",
+            "part_number": "EX 614 517 C",
+            "software": "SW 0310",
+            "hardware": "HW 01",
+            "odx": "EX_ABS_0310",
+            "protocol": "CAN 500 kbit/s"
+          },
+          "script": [
+            [],
+            [
+              {
+                "code": "C0035",
+                "status": "sporadic",
+                "count": 2
+              }
+            ],
+            [],
+            []
+          ]
+        },
+        {
+          "id": "08",
+          "name": "Climate",
+          "info": {
+            "model": "EX-CLM 7",
+            "part_number": "EX 907 044 B",
+            "software": "SW 1105",
+            "hardware": "HW 02",
+            "odx": "EX_CLM_1105",
+            "protocol": "CAN 500 kbit/s"
+          },
+          "script": [
+            []
+          ]
+        },
+        {
+          "id": "17",
+          "name": "Instruments",
+          "info": {
+            "model": "EX-CLU 9",
+            "part_number": "EX 920 880 D",
+            "software": "SW 0714",
+            "hardware": "HW 05",
+            "odx": "EX_CLU_0714",
+            "protocol": "CAN 500 kbit/s"
+          },
+          "script": [
+            [],
+            [],
+            [
+              {
+                "code": "U0121-87",
+                "status": "sporadic",
+                "count": 1
+              }
+            ],
+            []
+          ]
+        }
+      ]
+    }
   },
   "icon": "car-side",
   "l10n": {
@@ -119,7 +280,7 @@
       "description": "Odtwarza dla samochodu demo zmyśloną jazdę: parkuje, ktoś wsiada, jedzie (pozycja się zmienia, zmienia się poziom), zatrzymuje się, ktoś wysiada, czasem z usterką - jeden raport co 5 sekund przez zwykły interfejs, jak prawdziwy podłączony samochód. Wyłącz (Start / Stop), a samochód stoi w miejscu."
     }
   },
-  "docs": "A demo plugin: it plays a made-up drive (parked, enter, start, drive, stop, leave) for a demo car and delivers the values through the normal Connector API, exactly like a real connection would. It needs no device and no settings. Start and stop it with the buttons on its tile. Look at the page Interfaces after a few minutes to see what it really sent.",
+  "docs": "A demo plugin: it plays a made-up drive (parked, enter, start, drive, stop, leave) for a demo car and delivers the values through the normal Connector API, exactly like a real connection would. It needs no device and no settings. Start and stop it with the buttons on its tile. Every few drives it also delivers a made-up diagnostic scan - the control units that answer, a fault code that appears, stays and goes away again - so the Security page has something to show. Look at the page Interfaces after a few minutes to see what it really sent.",
   "interfaces": [
     {
       "direction": "sends",
@@ -140,6 +301,17 @@
         "warnings"
       ],
       "note": "every 5 seconds while it runs"
+    },
+    {
+      "direction": "sends",
+      "name": "Diagnostic scan",
+      "path": "/api/v1/vehicles/<id>/scan",
+      "fields": [
+        "units",
+        "values",
+        "odometer_km"
+      ],
+      "note": "at the end of every sixth drive"
     },
     {
       "direction": "reads",

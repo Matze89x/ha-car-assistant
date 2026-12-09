@@ -96,6 +96,21 @@ A plugin that is installed **from a source** may carry a `simulation` object in 
 
 At least two `places`; everything is bounded and unknown keys are dropped. The player adapts to the car it plays: a combustion car drains its tank, an electric car its battery (and plugs in when it is low); a car with **two energies** - a plug-in hybrid, a range extender - drives on the battery first, lets the engine take over when the battery is down and plugs in when it is low, and reports the tank and the battery each on its own (`fuel_level_pct`, `battery_pct`, `electric_range_km`, the consumption of each). The `electric` rates are made for a car with a big battery; a small battery fills and empties faster in percent. See the *Demo connector* in the [sources repository](https://github.com/Matze89x/ha-car-assistant-sources).
 
+A scenario may also carry a **`scan`**: the car then delivers a made-up diagnostic scan now and then, through the interface a real plugin uses (`POST /api/v1/vehicles/<id>/scan`, see the [Plugin API](api.md)), so the Security page, the comparison with the scan before and the message for a new fault code can be tried.
+
+```json
+"scan": {
+  "every": 6,
+  "units": [
+    { "id": "01", "name": "Engine", "only": "fuel", "info": { "model": "EX-ECM 4200", "odx": "EX_ECU_0042" },
+      "script": [ [ { "code": "P0171", "status": "pending", "count": 1 } ], [ { "code": "P0171", "status": "stored", "count": 4 } ], [] ] },
+    { "id": "08", "name": "Climate", "script": [ [] ] }
+  ]
+}
+```
+
+At the end of every `every`-th drive (1 - 50, default 6; the first drive is one) - the car has arrived and its ignition is still on - the player sends one scan: the control units that answer, a few live values and the odometer. `script` is what a unit reports in the first scan, in the second and so on - a list of fault codes written as in a real scan, `[]` for a clean one - and it starts again after the last. `only` (`"fuel"` or `"electric"`) keeps a unit for that kind of car: an electric car has a drive where another car has an engine; a plug-in hybrid counts as a car with fuel. Every step of a script follows the rules of a real scan (id, `info`, codes, status, freeze frame); what the interface would refuse is left out when the package is read. An app that does not know `scan` plays the drive as before.
+
 ## Files of a package (downloads without a service)
 A package may bring checked **binary files** that the app hands out itself - for example the program for the device in the car or a ready data package. No service has to run. The package stays readable; the binaries are only material to download and are **never executed**. Download only from sources you trust.
 

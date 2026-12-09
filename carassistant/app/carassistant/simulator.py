@@ -9,6 +9,8 @@ Rules (docs/plugins.md):
 - It runs while the plugin is switched ON (*Start / Stop* on the plugin card). Switched off = the car is parked for good: nothing is sent.
 - Every 5 seconds (``interval_s``) one report: parked, get in, start, drive (position moves, odometer and level change), stop, get out; sometimes a
   fault that goes away again; an electric car plugs in when its battery is low.
+- A scenario with a ``scan`` part also delivers a diagnostic scan (``POST /api/v1/vehicles/<id>/scan``) at the end of every few drives: the control units
+  that answer and what each of them finds in THIS scan - a fault that appears, stays, goes away again - so the Security page has something to show.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ import sqlite3
 import threading
 import urllib.request
 
-from . import addons, config, connectors, db, events, summary, trips
+from . import addons, config, connectors, db, events, scans, summary, trips
 
 log = logging.getLogger(__name__)
 
@@ -37,6 +39,9 @@ REFERENCE_KWH = (
 FLOOR_PCT = 5.0  # a car with two energies drives on the battery down to here, then its engine takes over
 KWH_PER_100KM = 20.0  # ... what it needs on the battery (mixed driving)
 PLUG_KW = 3.7  # ... and the plug it charges at (the charger on board of a plug-in hybrid)
+SCAN_UNITS = 12  # control units of a scan scenario
+SCAN_ROUNDS = 8  # scans a unit's script runs through before it starts again
+SCAN_CODES = 6  # fault codes of one unit in one scan
 
 
 def _num(value, low: float, high: float, default: float) -> float:
@@ -44,6 +49,48 @@ def _num(value, low: float, high: float, default: float) -> float:
         return min(high, max(low, float(value)))
     except (TypeError, ValueError):
         return default
+
+
+def _clean_scan(raw) -> dict | None:
+    """The cleaned ``scan`` part of a scenario, or None: how often the car is scanned and what each control unit finds, scan after scan.
+
+    ``units`` is a list of ``{"id", "name", "info", "only", "script"}``; ``script`` is a list with one entry per scan - the fault codes the unit reports in that
+    scan, ``[]`` for a clean one - and it starts again after the last. ``only`` (``"fuel"`` or ``"electric"``) keeps a unit for that kind of car: an electric car
+    has a drive instead of an engine. Every script entry goes through the rules of a real scan (``scans.clean``), so the player never sends what the interface
+    would refuse; a unit that does not pass is left out."""
+    if not isinstance(raw, dict):
+        return None
+    units = []
+    for item in (raw.get("units") if isinstance(raw.get("units"), list) else [])[:SCAN_UNITS]:
+        script = item.get("script") if isinstance(item, dict) and isinstance(item.get("script"), list) and item["script"] else [[]]
+        try:
+            rounds = [
+                scans.clean(
+                    {
+                        "units": [
+                            {
+                                "id": item.get("id"),
+                                "name": item.get("name"),
+                                "info": item.get("info"),
+                                "codes": codes[:SCAN_CODES] if isinstance(codes, list) else [],
+                            }
+                        ]
+                    }
+                )["report"]["units"][0]
+                for codes in script[:SCAN_ROUNDS]
+            ]
+        except (AttributeError, connectors.ApiError):  # (not an object, or an id / a code that is no id / no code)
+            continue
+        unit = {
+            "id": rounds[0]["id"],
+            "name": rounds[0].get("name", ""),
+            "info": rounds[0].get("info", {}),
+            "script": [r["codes"] for r in rounds],
+        }
+        if item.get("only") in ("fuel", "electric"):
+            unit["only"] = item["only"]
+        units.append(unit)
+    return {"every": int(_num(raw.get("every"), 1, 50, 6)), "units": units} if units else None
 
 
 def clean_scenario(raw) -> dict | None:
@@ -70,7 +117,7 @@ def clean_scenario(raw) -> dict | None:
         for w in (raw.get("warnings") if isinstance(raw.get("warnings"), list) else [])[:12]
         if isinstance(w, dict) and isinstance(w.get("code"), str) and isinstance(w.get("text"), str)
     ]
-    return {
+    scenario = {
         "interval_s": int(_num(raw.get("interval_s"), 1, 60, 5)),
         "timelapse": _num(raw.get("timelapse"), 1, 100, 12),  # a drive covers this many times the route length in odometer and level
         "places": places,
@@ -86,6 +133,9 @@ def clean_scenario(raw) -> dict | None:
         },
         "warnings": warnings,
     }
+    if scan := _clean_scan(raw.get("scan")):  # (a scenario without it plays as before)
+        scenario["scan"] = scan
+    return scenario
 
 
 def energies(conn: sqlite3.Connection, vid: int) -> tuple[bool, bool, float]:
@@ -104,8 +154,38 @@ def _live(conn: sqlite3.Connection, vid: int, key: str) -> str | None:
     return row["value"] if row else None
 
 
+def _scan_body(scan: dict, st: dict, electric: bool, data: dict, rnd: random.Random) -> dict | None:
+    """The diagnostic scan the car delivers at the end of every ``every``-th drive (the first drive is one), or None between two scans: the control units that
+    answer - an electric car has a drive where another has an engine - each with what its script finds in THIS scan, and a few live values of the moment."""
+    drive = st.get("drives", 0)
+    st["drives"] = drive + 1
+    if drive % scan["every"]:
+        return None
+    k = st.get("scans", 0)  # the number of this scan: the script of every unit moves on by one
+    st["scans"] = k + 1
+    units: list[dict] = []
+    for u in scan["units"]:
+        if any(done["id"] == u["id"] for done in units) or ("only" in u and (u["only"] == "electric") != electric):
+            continue
+        units.append(
+            {
+                "id": u["id"],
+                **({"name": u["name"]} if u["name"] else {}),
+                **({"info": u["info"]} if u["info"] else {}),
+                "codes": u["script"][k % len(u["script"])],
+            }
+        )
+    if not units:
+        return None
+    values = {"battery_12v_v": 13.9, "coolant_temp_c": data["coolant_temp_c"], "speed_kmh": data["speed_kmh"]}
+    if not electric:
+        values["rpm"] = round(rnd.uniform(1700, 2100), -1)
+    return {"odometer_km": data["odometer_km"], "units": units, "values": values}
+
+
 def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | None = None) -> tuple[str, dict]:
-    """Advance one car by one step; returns (phase, the report a connector would send). Reads the car's current values, writes nothing."""
+    """Advance one car by one step; returns (phase, the report a connector would send). Reads the car's current values, writes nothing.
+    A diagnostic scan that falls due in this step (``_scan_body``) is left in the car's memory as ``_state[vid]["scan"]`` for the player to send."""
     rnd = rnd or random.Random()  # noqa: S311 (made-up data, not a secret)
     st = _state.setdefault(vid, {"i": 0, "n": 0})
     cycle = scn["cycle"]
@@ -196,6 +276,10 @@ def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | Non
         if not duo:
             consumption["consumption_l_100km"] = round(rnd.uniform(14.5, 19.5), 1) if ev else round(rnd.uniform(5.2, 6.8), 1)
         data.update(coolant_temp_c=min(92, 55 + n * 6), oil_temp_c=min(98, 50 + n * 6), cabin_temp_c=min(21, 14 + n), **consumption)
+        # the car arrives and its ignition is still on: this is when a diagnostic dongle reads the control units (the player sends the scan with the
+        # report of this step and takes it from the memory of the car)
+        if scn.get("scan") and n == length - 1 and (scan := _scan_body(scn["scan"], st, ev, data, rnd)):
+            st["scan"] = scan
     elif phase == "stop":
         data.update(ignition=False, doors={"front_left": True}, speed_kmh=0, battery_12v_v=12.6, climate_on=False, parking_brake=True)
         data["lights"] = {"low_beam": False}
@@ -219,6 +303,18 @@ def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | Non
 # ------------------------------------------------------------------ who is played, and how the reports are sent
 
 
+# plugin row -> (the manifest it was read from, its scenario): the player asks every second what it may play
+_scenarios: dict[int, tuple[str, dict | None]] = {}
+
+
+def _scenario(row: sqlite3.Row) -> dict | None:
+    """The scenario of an installed plugin, cleaned once per manifest (cleaning the scripts of a scan is more than a glance)."""
+    known = _scenarios.get(row["id"])
+    if known is None or known[0] != row["manifest"]:
+        known = _scenarios[row["id"]] = (row["manifest"], clean_scenario(json.loads(row["manifest"]).get("simulation")))
+    return known[1]
+
+
 def playing(conn: sqlite3.Connection) -> list[tuple[int, dict, dict]]:
     """(vehicle id, the plugin's row, its scenario) for every plugin that may be played: from a source, switched on, with a scenario."""
     out = []
@@ -226,7 +322,7 @@ def playing(conn: sqlite3.Connection) -> list[tuple[int, dict, dict]]:
         "SELECT a.vehicle_id, a.id, a.manifest FROM vehicle_addons a JOIN vehicles v ON v.id = a.vehicle_id "
         "WHERE a.kind = 'plugin' AND a.active = 1 AND a.source_id IS NOT NULL AND a.status != 'missing' AND v.archived = 0"
     ):
-        scn = clean_scenario(json.loads(r["manifest"]).get("simulation"))
+        scn = _scenario(r)
         if scn:
             out.append((r["vehicle_id"], dict(r), scn))
     return out
@@ -278,13 +374,34 @@ def _debug_lines(data: dict) -> list[dict]:
     return lines
 
 
+def _scan_lines(scan: dict) -> list[dict]:
+    units = scan["units"]
+    return [{"level": "info", "message": f"scan sent: {len(units)} control units, {sum(len(u['codes']) for u in units)} fault codes"}]
+
+
+def deliver(vid: int, token: str, data: dict, scan: dict | None = None) -> None:
+    """Send what one step produced the way a real plugin does: the report, and - at the end of some drives - the diagnostic scan."""
+    if data:
+        answer = _post(vid, token, data)
+        if answer is None:
+            log.warning("Scenario report for vehicle %s was not accepted", vid)
+        elif (answer.get("control") or {}).get("debug"):
+            _post(vid, token, {"lines": _debug_lines(data)}, "logs")
+    if scan:
+        answer = _post(vid, token, scan, "scan")
+        if answer is None:
+            log.warning("Scenario scan for vehicle %s was not accepted", vid)
+        elif (answer.get("control") or {}).get("debug"):
+            _post(vid, token, {"lines": _scan_lines(scan)}, "logs")
+
+
 def loop() -> None:
     due: dict[int, float] = {}
     clock = 0.0
     while not events.stop.wait(1.0):
         clock += 1.0
         try:
-            work: list[tuple[int, str, dict]] = []
+            work: list[tuple[int, str, dict, dict | None]] = []
             with db.tx() as conn:
                 alive = set()
                 for vid, row, scn in playing(conn):
@@ -293,17 +410,14 @@ def loop() -> None:
                         continue
                     due[vid] = clock + scn["interval_s"]
                     _, data = step(conn, vid, scn)
-                    if data:
-                        work.append((vid, _token(conn, vid, row), data))
+                    scan = _state[vid].pop("scan", None)
+                    if data or scan:
+                        work.append((vid, _token(conn, vid, row), data, scan))
                 for gone in set(_state) - alive:  # switched off: the car is parked, its drive is forgotten
                     _state.pop(gone, None)
                     due.pop(gone, None)
-            for vid, token, data in work:  # after the commit: the server writes with its own connection
-                answer = _post(vid, token, data)
-                if answer is None:
-                    log.warning("Scenario report for vehicle %s was not accepted", vid)
-                elif (answer.get("control") or {}).get("debug"):
-                    _post(vid, token, {"lines": _debug_lines(data)}, "logs")
+            for vid, token, data, scan in work:  # after the commit: the server writes with its own connection
+                deliver(vid, token, data, scan)
         except Exception:  # keep the player running whatever one step does
             log.exception("Scenario step failed")
 

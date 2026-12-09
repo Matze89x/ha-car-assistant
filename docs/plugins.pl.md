@@ -96,6 +96,21 @@ Wtyczka zainstalowana **ze źródła** może nieść w swoim `plugin.json` obiek
 
 Co najmniej dwa `places`; wszystko jest ograniczone, a nieznane klucze są odrzucane. Odtwarzacz dopasowuje się do samochodu, który odtwarza: samochód spalinowy opróżnia zbiornik, elektryczny baterię (i podłącza się do ładowania, gdy jest nisko); samochód z **dwiema energiami** – hybryda plug-in, range extender – jedzie najpierw na baterii, pozwala silnikowi przejąć, gdy bateria jest wyczerpana, i podłącza się do ładowania, gdy jest nisko, a zbiornik i baterię zgłasza każde osobno (`fuel_level_pct`, `battery_pct`, `electric_range_km`, zużycie każdego). Stawki `electric` są zrobione dla samochodu z dużą baterią; mała bateria napełnia się i opróżnia szybciej w procentach. Patrz *Demo connector* w [repozytorium źródeł](https://github.com/Matze89x/ha-car-assistant-sources).
 
+Scenariusz może też nieść **`scan`**: samochód dostarcza wtedy od czasu do czasu zmyślony skan diagnostyczny, przez ten sam interfejs, którego używa prawdziwa wtyczka (`POST /api/v1/vehicles/<id>/scan`, zobacz [API wtyczek](api.pl.md)). Dzięki temu można wypróbować stronę Bezpieczeństwo, porównanie z poprzednim skanem i komunikat o nowym kodzie usterki.
+
+```json
+"scan": {
+  "every": 6,
+  "units": [
+    { "id": "01", "name": "Engine", "only": "fuel", "info": { "model": "EX-ECM 4200", "odx": "EX_ECU_0042" },
+      "script": [ [ { "code": "P0171", "status": "pending", "count": 1 } ], [ { "code": "P0171", "status": "stored", "count": 4 } ], [] ] },
+    { "id": "08", "name": "Climate", "script": [ [] ] }
+  ]
+}
+```
+
+Na końcu każdej `every`-tej jazdy (1 - 50, domyślnie 6; pierwsza jazda się liczy) - samochód dojechał, a zapłon jest jeszcze włączony - odtwarzacz wysyła jeden skan: sterowniki, które odpowiadają, kilka wartości na żywo i przebieg. `script` to to, co sterownik zgłasza w pierwszym skanie, w drugim i tak dalej - lista kodów usterek zapisanych jak w prawdziwym skanie, `[]` dla czystego - i zaczyna się od nowa po ostatnim. `only` (`"fuel"` lub `"electric"`) zostawia sterownik tylko dla tego rodzaju samochodu: samochód elektryczny ma napęd tam, gdzie inny ma silnik; hybryda plug-in liczy się jako samochód z paliwem. Każdy krok skryptu podlega regułom prawdziwego skanu (id, `info`, kody, status, ramka zamrożona); to, co interfejs by odrzucił, jest pomijane przy czytaniu pakietu. Aplikacja, która nie zna `scan`, odtwarza jazdę jak dotąd.
+
 ## Pliki pakietu (pobrania bez usługi)
 Pakiet może przynieść sprawdzone **pliki binarne**, które aplikacja sama wydaje – na przykład program dla urządzenia w samochodzie albo gotowy pakiet danych. Żadna usługa nie musi działać. Pakiet pozostaje czytelny; pliki binarne są tylko materiałem do pobrania i **nigdy nie są wykonywane**. Pobieraj tylko ze źródeł, którym ufasz.
 

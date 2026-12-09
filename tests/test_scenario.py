@@ -4,11 +4,12 @@ import io
 import json
 import random
 import zipfile
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
-from carassistant import addons, connectors, db, simulator, sources, vehiclebackup
+from carassistant import addons, connectors, db, faultcodes, scans, simulator, sources, vehiclebackup
 from conftest import demo_car
 
 SCENARIO = {
@@ -32,6 +33,21 @@ SCENARIO = {
     "warnings": [{"code": "washer_fluid", "text": "Washer fluid low"}],
 }
 PLUGIN = {"id": "demo-connector", "kind": "plugin", "name": "Demo connector", "version": "1", "settings": [], "simulation": SCENARIO}
+SCAN = {  # a scan after every second drive: an engine (a drive in an electric car) that finds a fault, keeps it and is clean again
+    "every": 2,
+    "units": [
+        {
+            "id": "01",
+            "name": "Engine",
+            "only": "fuel",
+            "info": {"model": "EX-ECM 4200", "odx": "EX_ECU_0042"},
+            "script": [[{"code": "P0171", "status": "pending", "count": 1}], [{"code": "P0171", "status": "stored", "count": 4}], []],
+        },
+        {"id": "01", "name": "Drive", "only": "electric", "script": [[{"code": "P0AFA", "status": "pending"}], []]},
+        {"id": "08", "name": "Climate", "script": [[]]},
+    ],
+}
+BUNDLED = Path(sources.__file__).parent / "stdsource" / "plugins" / "demo-connector" / "plugin.json"
 
 
 def _demo_zip(client, electric=False):
@@ -363,3 +379,167 @@ def test_demo_cars_always_have_every_function_on(client):
         vid = demo_car(client, electric=electric)
         with db.tx() as conn:
             assert modules.vehicle_off(conn, vid) == set()  # the recommended set is only for a car made on the page
+
+
+# ------------------------------------------------------------------ the diagnostic scans of a scenario
+
+
+def test_the_scan_of_a_scenario_is_cleaned_like_a_real_scan():
+    assert "scan" not in simulator.clean_scenario(SCENARIO)  # a scenario without one plays as before
+    scn = simulator.clean_scenario({**SCENARIO, "scan": SCAN})
+    engine, drive, climate = scn["scan"]["units"]
+    assert scn["scan"]["every"] == 2 and (engine["id"], drive["id"], climate["id"]) == ("01", "01", "08")
+    assert engine["only"] == "fuel" and drive["only"] == "electric" and "only" not in climate
+    assert engine["info"] == {"model": "EX-ECM 4200", "odx": "EX_ECU_0042"} and climate["info"] == {} and climate["name"] == "Climate"
+    assert engine["script"][1] == [{"code": "P0171", "status": "stored", "count": 4}] and engine["script"][2] == []
+    assert simulator.clean_scenario(scn) == scn  # (an installed plugin keeps the cleaned scenario, and it is read again and again)
+    assert (
+        addons.parse_package(json.dumps({**PLUGIN, "simulation": {**SCENARIO, "scan": SCAN}}).encode())["simulation"]["scan"] == scn["scan"]
+    )
+
+
+def test_a_scan_scenario_cannot_ask_for_more_than_a_scan_may_hold():
+    def cleaned(scan):
+        return simulator.clean_scenario({**SCENARIO, "scan": scan}).get("scan")
+
+    unit = {"id": "01", "script": [[]]}
+    assert cleaned({"units": [unit]})["every"] == 6  # the default
+    assert cleaned({"units": [unit], "every": 0})["every"] == 1 and cleaned({"units": [unit], "every": 9999})["every"] == 50
+    for junk in (
+        None,
+        "x",
+        [],
+        {},
+        {"units": "x"},
+        {"units": []},
+        {"units": ["x", 5, None]},
+        {"units": [{"id": "no good!"}]},
+        {"units": [{"script": [[]]}]},
+    ):
+        assert cleaned(junk) is None, junk  # nothing to scan with: the scenario plays without a scan, it never breaks
+    bad_code = {"id": "01", "script": [[{"code": "!!"}]]}
+    assert [u["id"] for u in cleaned({"units": [bad_code, {"id": "02", "script": [[]]}]})["units"]] == [
+        "02"
+    ]  # a unit the interface would refuse is left out
+    assert "only" not in cleaned({"units": [{**unit, "only": "boat"}]})["units"][0]
+    long = cleaned({"units": [{"id": "01", "script": [[{"code": f"P01{n:02d}"} for n in range(20)]] * 20}]})["units"][0]["script"]
+    assert len(long) == 8 and len(long[0]) == 6
+    assert len(cleaned({"units": [{"id": f"{n:02d}", "script": [[]]} for n in range(30)]})["units"]) == 12
+
+
+def _drive_scans(client, vid, headers, scn, rnd, drives):
+    """Whole drives of the player, every report and every scan that falls due sent through the interface a plugin uses. The scans are an hour apart (a
+    second scan in the same second is the same scan). Returns [(phase, report, scan), ...]."""
+    simulator._state.pop(vid, None)  # (the memory of the player belongs to one test: ids repeat)
+    out = []
+    start = datetime.now(UTC) - timedelta(hours=48)
+    for _ in range(drives * sum(n for _, n in scn["cycle"])):
+        with db.tx() as conn:
+            phase, data = simulator.step(conn, vid, scn, rnd)
+        if data:
+            assert client.post(f"/api/v1/vehicles/{vid}/data", json=data, headers=headers).status_code == 200, (phase, data)
+        if scan := simulator._state[vid].pop("scan", None):
+            scan = {**scan, "ts": (start + timedelta(hours=len(out))).isoformat(timespec="seconds")}
+            res = client.post(f"/api/v1/vehicles/{vid}/scan", json=scan, headers=headers)
+            assert res.status_code == 200 and res.json()["result"] == "stored", (phase, scan, res.text)
+            out.append((phase, data, scan))
+    return out
+
+
+def _headers(vid):
+    with db.tx() as conn:
+        return {"Authorization": f"Bearer {connectors.create_token(conn, 'Demo connector', vid)}"}
+
+
+def test_a_scan_falls_due_at_the_end_of_every_second_drive_and_goes_through_the_scan_interface(client):
+    vid = demo_car(client)  # a diesel
+    scn = simulator.clean_scenario({**SCENARIO, "scan": SCAN})
+    sent = _drive_scans(client, vid, _headers(vid), scn, random.Random(1), drives=3)
+    assert len(sent) == 2  # after the first drive and after the third: one every second drive, the first drive is one of them
+    for phase, report, scan in sent:
+        assert phase == "drive" and scan["odometer_km"] == report["odometer_km"]  # the car arrives, its ignition is still on
+        assert [u["id"] for u in scan["units"]] == ["01", "08"] and scan["units"][0][
+            "name"
+        ] == "Engine"  # an engine, not the drive of an electric car
+        assert scan["units"][0]["info"] == {"model": "EX-ECM 4200", "odx": "EX_ECU_0042"}
+        assert {"battery_12v_v", "coolant_temp_c", "speed_kmh", "rpm"} <= set(scan["values"])
+    assert [u["codes"] for u in sent[0][2]["units"]] == [[{"code": "P0171", "status": "pending", "count": 1}], []]
+    assert [u["codes"] for u in sent[1][2]["units"]] == [
+        [{"code": "P0171", "status": "stored", "count": 4}],
+        [],
+    ]  # the script moved on by one
+    with db.tx() as conn:
+        assert len(scans.read(conn, vid)) == 2 + 2  # the demo car has two of its own already
+        view = scans.view(conn, vid)
+    assert (view["new"], view["same"], view["gone"]) == (0, 1, [])  # the fault of the first scan is still there in the second
+
+
+def test_an_electric_car_is_scanned_with_its_drive_instead_of_an_engine(client):
+    vid = demo_car(client, electric=True)
+    scn = simulator.clean_scenario({**SCENARIO, "scan": SCAN})
+    (_, _, scan) = _drive_scans(client, vid, _headers(vid), scn, random.Random(2), drives=1)[0]
+    assert [(u["id"], u["name"]) for u in scan["units"]] == [("01", "Drive"), ("08", "Climate")]
+    assert scan["units"][0]["codes"] == [{"code": "P0AFA", "status": "pending"}] and "rpm" not in scan["values"]
+
+
+def test_a_car_that_no_unit_of_the_scenario_is_made_for_is_not_scanned(client):
+    vid = demo_car(client)
+    scn = simulator.clean_scenario({**SCENARIO, "scan": {"units": [{"id": "01", "only": "electric", "script": [[]]}]}})
+    assert _drive_scans(client, vid, _headers(vid), scn, random.Random(3), drives=2) == []
+
+
+def test_the_player_sends_the_scan_after_the_report_and_writes_debug_lines_only_while_asked(monkeypatch, caplog):
+    calls, answer = [], {"debug": True}
+
+    def fake_post(vid, token, data, path="data"):
+        calls.append((path, data))
+        return None if answer.get("fail") else {"control": {"debug": answer["debug"]}}
+
+    monkeypatch.setattr(simulator, "_post", fake_post)
+    scan = {"units": [{"id": "01", "codes": [{"code": "P0171"}, {"code": "P0300"}]}, {"id": "08", "codes": []}]}
+    simulator.deliver(7, "token", {"speed_kmh": 50}, scan)
+    assert [path for path, _ in calls] == ["data", "logs", "scan", "logs"]
+    assert calls[2][1] == scan and calls[3][1]["lines"] == [{"level": "info", "message": "scan sent: 2 control units, 2 fault codes"}]
+    calls.clear()
+    answer["debug"] = False
+    simulator.deliver(7, "token", {"speed_kmh": 50}, scan)
+    assert [path for path, _ in calls] == ["data", "scan"]  # no lines while the debug switch is off
+    calls.clear()
+    simulator.deliver(7, "token", {}, None)
+    assert calls == []  # nothing to say
+    answer["fail"] = True
+    with caplog.at_level("WARNING", logger=simulator.log.name):
+        simulator.deliver(7, "token", {"speed_kmh": 1}, scan)
+    assert "report for vehicle 7 was not accepted" in caplog.text and "scan for vehicle 7 was not accepted" in caplog.text
+
+
+def test_the_player_cleans_the_scenario_of_a_plugin_once_and_again_when_the_package_is_updated(client, standard_source, monkeypatch):
+    client.post("/vehicles/demo/load", data={"kind": "combustion"})
+    calls, real = [], simulator.clean_scenario
+    monkeypatch.setattr(simulator, "clean_scenario", lambda raw: calls.append(1) or real(raw))
+    monkeypatch.setattr(simulator, "_scenarios", {})  # (the player asks every second: what it knows already is kept per plugin)
+    with db.tx() as conn:
+        for _ in range(3):
+            assert len(simulator.playing(conn)) == 1
+        assert len(calls) == 1
+        conn.execute("UPDATE vehicle_addons SET manifest = ? WHERE addon_id = 'demo-connector'", (json.dumps({**PLUGIN, "version": "2"}),))
+        assert len(simulator.playing(conn)) == 1 and len(calls) == 2  # another manifest: read again
+
+
+@pytest.mark.parametrize("electric", [False, True])
+def test_the_bundled_demo_plugin_tells_a_story_of_faults_to_every_kind_of_car(client, electric):
+    """The standard source's own demo plugin: what it scans is accepted by the interface, the app explains every code itself and the scans have
+    something new, something that stays and something that goes away - until the car is clean, and the story begins again."""
+    scn = simulator.clean_scenario(json.loads(BUNDLED.read_text(encoding="utf-8"))["simulation"])
+    assert scn["scan"]["every"] >= 1
+    for unit in scn["scan"]["units"]:
+        for codes in unit["script"]:
+            assert all(faultcodes.lookup(c["code"]) for c in codes), codes  # (a code of a maker would be shown with its code and area only)
+    scn["scan"]["every"] = 1  # (a scan after every drive keeps the test short: the pace of the plugin itself is its own)
+    vid = demo_car(client, electric=electric)
+    assert len(_drive_scans(client, vid, _headers(vid), scn, random.Random(5), drives=5)) == 5
+    with db.tx() as conn:
+        mine = [s["id"] for s in scans.read(conn, vid)[:5]][::-1]  # the five scans of the player, the oldest first
+        views = [scans.view(conn, vid, sid) for sid in mine]
+    assert any(v["new"] for v in views[1:]) and any(v["same"] for v in views[1:]) and any(v["gone"] for v in views[1:])
+    assert [v["scan"]["n_codes"] > 0 for v in views] == [True, True, True, False, True]  # faults, a garage visit (clean), and again

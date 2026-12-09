@@ -177,6 +177,24 @@ def test_the_security_page_explains_a_code_in_the_language_of_the_page(api):
     )  # the data has no Polish: its English, with the words of the page in Polish
 
 
+def test_one_code_and_one_time_are_said_in_the_singular_in_every_language(api):
+    token = setup(api)
+    for body in (_scan(2, {"code": "P0300", "count": 1}, {"code": "P0301", "count": 4}), _scan(1, {"code": "P0300"})):
+        assert api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=body).status_code == 200
+    for lang, once, many, one_code in (
+        ("en", "once", "4 times", "1 code"),
+        ("de", "einmal", "4-mal", "1 Code"),
+        ("pl", "raz", "4 razy", "1 kod"),
+    ):
+        api.post("/settings/language", data={"language": lang})
+        older = api.get(
+            f"/v/{slug(1)}/security?tab=diagnosis&scan=1", follow_redirects=True
+        ).text  # the first scan: the frequency of its codes
+        assert re.search(rf"<dd>{once}</dd>", older) and re.search(rf"<dd>{many}</dd>", older), lang  # (never '1 times')
+        page = api.get(f"/v/{slug(1)}/security?tab=diagnosis", follow_redirects=True).text  # the list of scans: how many codes each had
+        assert re.search(rf'class="badge[^"]*">{one_code}</span>', page), lang  # (never '1 codes')
+
+
 def test_the_hint_is_only_there_when_a_code_was_explained(api):
     token = setup(api)
     assert (

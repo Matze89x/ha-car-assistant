@@ -1,3 +1,7 @@
+## 4 - 2026-12-09
+### Added
+- **Diagnostic scans**: at the end of every sixth drive the car delivers a made-up scan through the normal interface (`POST /scan`) - the control units that answer, a fault code that appears, stays and goes away again - so the Security page has something to show and the message for a new fault code can be tried. An electric car has a drive instead of an engine. An app older than 0.7.25 plays the drive as before and leaves the scan out.
+
 ## 3 - 2026-12-09
 ### Added
 - **Polish**: the name and the description speak Polish when the app does.
