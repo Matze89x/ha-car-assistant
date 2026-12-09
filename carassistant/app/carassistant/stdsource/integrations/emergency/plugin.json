@@ -2,7 +2,7 @@
  "id": "emergency",
  "kind": "integration",
  "name": "Breakdown & accident",
- "version": "1",
+ "version": "2",
  "min_app": "0.7.22",
  "description": "An emergency card of your car (plate, chassis number, the people to call, the emergency numbers of your region) as an image and a PDF, checklists for an accident, a breakdown, a fire and a high-voltage battery, your contacts and a record of what happened. Optional, not installed until you add it. Needs Car Assistant 0.7.22.",
  "author": "Matze89x",
@@ -11,6 +11,10 @@
   "de": {
    "name": "Panne & Unfall",
    "description": "Eine Notfallkarte deines Autos (Kennzeichen, Fahrgestellnummer, die Personen zum Anrufen, die Notrufnummern deiner Region) als Bild und PDF, Checklisten für einen Unfall, eine Panne, einen Brand und die Hochvolt-Batterie, deine Kontakte und ein Protokoll dessen, was passiert ist. Freiwillig, nicht installiert, bis du es hinzufügst. Braucht Car Assistant 0.7.22."
+  },
+  "pl": {
+   "name": "Awaria i wypadek",
+   "description": "Karta awaryjna samochodu (tablica, numer VIN, osoby do powiadomienia, numery alarmowe regionu) jako obraz i PDF, listy kontrolne na wypadek, awarię, pożar i akumulator wysokiego napięcia, kontakty i protokół zdarzenia. Opcjonalnie, dodajesz ją, gdy jej potrzebujesz. Wymaga Car Assistant 0.7.22."
   }
  },
  "nav": true,
@@ -22,6 +26,9 @@
    "l10n": {
     "de": {
      "title": "Notfallkarte"
+    },
+    "pl": {
+     "title": "Karta awaryjna"
     }
    }
   },
@@ -32,6 +39,9 @@
    "l10n": {
     "de": {
      "title": "Checkliste"
+    },
+    "pl": {
+     "title": "Lista kontrolna"
     }
    }
   },
@@ -45,6 +55,11 @@
      "title": "Kontakte",
      "item": "Kontakt",
      "empty": "Noch keine Kontakte. Trage den Pannendienst, deine Versicherung mit Telefonnummer und eine Person ein, die Bescheid bekommt: daraus entsteht die Notfallkarte."
+    },
+    "pl": {
+     "title": "Kontakty",
+     "item": "Kontakt",
+     "empty": "Brak kontaktów. Dodaj pomoc drogową, swojego ubezpieczyciela z numerem telefonu i osobę do powiadomienia: z nich powstaje karta awaryjna."
     }
    },
    "fields": [
@@ -60,6 +75,9 @@
        "l10n": {
         "de": {
          "label": "Kontaktperson"
+        },
+        "pl": {
+         "label": "Osoba kontaktowa"
         }
        }
       },
@@ -69,6 +87,9 @@
        "l10n": {
         "de": {
          "label": "Pannendienst"
+        },
+        "pl": {
+         "label": "Pomoc drogowa"
         }
        }
       },
@@ -78,6 +99,9 @@
        "l10n": {
         "de": {
          "label": "Versicherung"
+        },
+        "pl": {
+         "label": "Ubezpieczyciel"
         }
        }
       },
@@ -87,6 +111,9 @@
        "l10n": {
         "de": {
          "label": "Werkstatt"
+        },
+        "pl": {
+         "label": "Warsztat"
         }
        }
       },
@@ -96,6 +123,9 @@
        "l10n": {
         "de": {
          "label": "Sonstige"
+        },
+        "pl": {
+         "label": "Inne"
         }
        }
       }
@@ -103,6 +133,9 @@
      "l10n": {
       "de": {
        "label": "Rolle"
+      },
+      "pl": {
+       "label": "Rola"
       }
      }
     },
@@ -115,6 +148,9 @@
      "l10n": {
       "de": {
        "label": "Name"
+      },
+      "pl": {
+       "label": "Nazwa"
       }
      }
     },
@@ -128,6 +164,10 @@
       "de": {
        "label": "Telefon",
        "help": "Mit Landesvorwahl, zum Beispiel +49 30 123456"
+      },
+      "pl": {
+       "label": "Telefon",
+       "help": "Z numerem kierunkowym kraju, na przykład +48 22 123 45 67"
       }
      }
     },
@@ -140,6 +180,10 @@
       "de": {
        "label": "Nummer (Vertrag, Kunde)",
        "help": "Bei der Versicherung: die Versicherungsnummer. Leer gelassen, gilt die Nummer der Versicherung aus den Fixkosten."
+      },
+      "pl": {
+       "label": "Numer (umowa, klient)",
+       "help": "Ubezpieczyciel: numer polisy. Jeśli pole jest puste, używany jest numer ubezpieczenia z kosztów stałych."
       }
      }
     },
@@ -150,6 +194,9 @@
      "l10n": {
       "de": {
        "label": "Notizen"
+      },
+      "pl": {
+       "label": "Notatki"
       }
      }
     }
@@ -170,6 +217,11 @@
      "title": "Protokolle",
      "item": "Protokoll",
      "empty": "Nichts erfasst. Wenn etwas passiert, schreibe es hier auf: wo, wer, Aktenzeichen der Polizei und Schadenmeldung."
+    },
+    "pl": {
+     "title": "Protokoły",
+     "item": "Protokół",
+     "empty": "Nic nie zapisano. Jeśli coś się stanie, zapisz tutaj: gdzie, kto, numer sprawy policji i zgłoszenie szkody."
     }
    },
    "fields": [
@@ -186,6 +238,9 @@
        "l10n": {
         "de": {
          "label": "Unfall"
+        },
+        "pl": {
+         "label": "Wypadek"
         }
        }
       },
@@ -195,6 +250,9 @@
        "l10n": {
         "de": {
          "label": "Panne"
+        },
+        "pl": {
+         "label": "Awaria"
         }
        }
       },
@@ -204,6 +262,9 @@
        "l10n": {
         "de": {
          "label": "Schaden"
+        },
+        "pl": {
+         "label": "Szkoda"
         }
        }
       },
@@ -213,6 +274,9 @@
        "l10n": {
         "de": {
          "label": "Diebstahl"
+        },
+        "pl": {
+         "label": "Kradzież"
         }
        }
       }
@@ -223,6 +287,10 @@
       "de": {
        "label": "Was ist passiert",
        "group": "Was passiert ist"
+      },
+      "pl": {
+       "label": "Co się stało",
+       "group": "Co się stało"
       }
      }
     },
@@ -237,6 +305,10 @@
       "de": {
        "label": "Datum",
        "group": "Was passiert ist"
+      },
+      "pl": {
+       "label": "Data",
+       "group": "Co się stało"
       }
      }
     },
@@ -250,6 +322,10 @@
       "de": {
        "label": "Ort",
        "group": "Was passiert ist"
+      },
+      "pl": {
+       "label": "Miejsce",
+       "group": "Co się stało"
       }
      }
     },
@@ -264,6 +340,9 @@
        "l10n": {
         "de": {
          "label": "Offen"
+        },
+        "pl": {
+         "label": "Otwarte"
         }
        }
       },
@@ -273,6 +352,9 @@
        "l10n": {
         "de": {
          "label": "Gemeldet"
+        },
+        "pl": {
+         "label": "Zgłoszone"
         }
        }
       },
@@ -282,6 +364,9 @@
        "l10n": {
         "de": {
          "label": "Erledigt"
+        },
+        "pl": {
+         "label": "Załatwione"
         }
        }
       }
@@ -291,6 +376,10 @@
       "de": {
        "label": "Stand",
        "group": "Was passiert ist"
+      },
+      "pl": {
+       "label": "Status",
+       "group": "Co się stało"
       }
      }
     },
@@ -303,6 +392,10 @@
       "de": {
        "label": "Jemand wurde verletzt",
        "group": "Was passiert ist"
+      },
+      "pl": {
+       "label": "Ktoś został ranny",
+       "group": "Co się stało"
       }
      }
     },
@@ -315,6 +408,10 @@
       "de": {
        "label": "Hergang",
        "group": "Was passiert ist"
+      },
+      "pl": {
+       "label": "Opis zdarzenia",
+       "group": "Co się stało"
       }
      }
     },
@@ -328,6 +425,10 @@
       "de": {
        "label": "Aktenzeichen der Polizei",
        "group": "Polizei und Versicherung"
+      },
+      "pl": {
+       "label": "Numer sprawy policji",
+       "group": "Policja i ubezpieczyciel"
       }
      }
     },
@@ -340,6 +441,10 @@
       "de": {
        "label": "Schadennummer",
        "group": "Polizei und Versicherung"
+      },
+      "pl": {
+       "label": "Numer szkody",
+       "group": "Policja i ubezpieczyciel"
       }
      }
     },
@@ -353,6 +458,10 @@
       "de": {
        "label": "Unfallgegner",
        "group": "Der Unfallgegner"
+      },
+      "pl": {
+       "label": "Druga strona",
+       "group": "Druga strona"
       }
      }
     },
@@ -365,6 +474,10 @@
       "de": {
        "label": "Kennzeichen des Gegners",
        "group": "Der Unfallgegner"
+      },
+      "pl": {
+       "label": "Jej tablica rejestracyjna",
+       "group": "Druga strona"
       }
      }
     },
@@ -377,6 +490,10 @@
       "de": {
        "label": "Telefon",
        "group": "Der Unfallgegner"
+      },
+      "pl": {
+       "label": "Telefon",
+       "group": "Druga strona"
       }
      }
     },
@@ -389,6 +506,10 @@
       "de": {
        "label": "Versicherung des Gegners",
        "group": "Der Unfallgegner"
+      },
+      "pl": {
+       "label": "Jej ubezpieczyciel",
+       "group": "Druga strona"
       }
      }
     },
@@ -401,6 +522,10 @@
       "de": {
        "label": "Versicherungsnummer des Gegners",
        "group": "Der Unfallgegner"
+      },
+      "pl": {
+       "label": "Jej numer polisy",
+       "group": "Druga strona"
       }
      }
     },
@@ -414,6 +539,10 @@
       "de": {
        "label": "Zeugen",
        "group": "Zeugen und Notizen"
+      },
+      "pl": {
+       "label": "Świadkowie",
+       "group": "Świadkowie i notatki"
       }
      }
     },
@@ -426,6 +555,10 @@
       "de": {
        "label": "Notizen",
        "group": "Zeugen und Notizen"
+      },
+      "pl": {
+       "label": "Notatki",
+       "group": "Świadkowie i notatki"
       }
      }
     }
@@ -438,14 +571,17 @@
    "type": "select",
    "label": "Region",
    "default": "auto",
-   "help": "The region decides the emergency numbers and the checklists. By default it follows the language of the app: Germany for German, Europe otherwise.",
+   "help": "The region decides the emergency numbers and the checklists. By default it follows the country of the app (Settings → System → Region): Germany, Poland, Europe otherwise.",
    "options": [
     {
      "value": "auto",
-     "label": "According to the language of the app",
+     "label": "According to the country of the app",
      "l10n": {
       "de": {
-       "label": "Nach der Sprache der App"
+       "label": "Nach dem Land der App"
+      },
+      "pl": {
+       "label": "Zgodnie z krajem aplikacji"
       }
      }
     },
@@ -455,6 +591,9 @@
      "l10n": {
       "de": {
        "label": "International (jedes Land)"
+      },
+      "pl": {
+       "label": "Międzynarodowo (dowolny kraj)"
       }
      }
     },
@@ -463,6 +602,9 @@
      "label": "Europe",
      "l10n": {
       "de": {
+       "label": "Europa"
+      },
+      "pl": {
        "label": "Europa"
       }
      }
@@ -473,6 +615,21 @@
      "l10n": {
       "de": {
        "label": "Deutschland"
+      },
+      "pl": {
+       "label": "Niemcy"
+      }
+     }
+    },
+    {
+     "value": "pl",
+     "label": "Poland",
+     "l10n": {
+      "de": {
+       "label": "Polen"
+      },
+      "pl": {
+       "label": "Polska"
       }
      }
     }
@@ -480,7 +637,11 @@
    "l10n": {
     "de": {
      "label": "Region",
-     "help": "Die Region bestimmt die Notrufnummern und die Checklisten. Voreingestellt folgt sie der Sprache der App: Deutschland für Deutsch, sonst Europa."
+     "help": "Die Region bestimmt die Notrufnummern und die Checklisten. Voreingestellt folgt sie dem Land der App (Einstellungen → System → Region): Deutschland, Polen, sonst Europa."
+    },
+    "pl": {
+     "label": "Region",
+     "help": "Region decyduje o numerach alarmowych i listach kontrolnych. Domyślnie wynika z kraju aplikacji (Ustawienia → System → Region): Niemcy, Polska, w pozostałych przypadkach Europa."
     }
    }
   },
@@ -494,6 +655,10 @@
     "de": {
      "label": "Medizinischer Hinweis",
      "help": "Freiwillig, zum Beispiel Blutgruppe, Allergien, Medikamente. Er steht nur auf der Karte, die du ausgibst (Bild und PDF), und auf dieser Seite - sonst nirgends."
+    },
+    "pl": {
+     "label": "Uwaga medyczna",
+     "help": "Opcjonalnie, na przykład grupa krwi, alergie, leki. Znajduje się tylko na wydawanej karcie (obraz i PDF) oraz na tej stronie - nigdzie indziej."
     }
    }
   },
@@ -507,6 +672,10 @@
     "de": {
      "label": "Notiz",
      "help": "Freiwillig, zum Beispiel Kindersitz hinten, Hund im Auto. Sie steht auf der Karte."
+    },
+    "pl": {
+     "label": "Notatka",
+     "help": "Opcjonalnie, na przykład fotelik dziecięcy z tyłu, pies w samochodzie. Znajduje się na karcie."
     }
    }
   }
@@ -517,11 +686,13 @@
     "id": "world",
     "name": {
      "en": "International (any country)",
-     "de": "International (jedes Land)"
+     "de": "International (jedes Land)",
+     "pl": "Międzynarodowo (dowolny kraj)"
     },
     "note": {
      "en": "General guidance that fits almost everywhere. Rules differ by country: follow the instructions of the emergency services.",
-     "de": "Allgemeine Hinweise, die fast überall passen. Die Regeln unterscheiden sich je nach Land: Folge den Anweisungen der Rettungskräfte."
+     "de": "Allgemeine Hinweise, die fast überall passen. Die Regeln unterscheiden sich je nach Land: Folge den Anweisungen der Rettungskräfte.",
+     "pl": "Ogólne wskazówki, które pasują prawie wszędzie. Przepisy różnią się w zależności od kraju: stosuj się do poleceń służb ratunkowych."
     },
     "numbers": [
      {
@@ -529,7 +700,8 @@
       "number": "112",
       "label": {
        "en": "Emergency number (works on mobile networks in many countries; elsewhere use the local number)",
-       "de": "Notruf (geht in vielen Ländern über das Handynetz; sonst die örtliche Nummer)"
+       "de": "Notruf (geht in vielen Ländern über das Handynetz; sonst die örtliche Nummer)",
+       "pl": "Numer alarmowy (działa w sieciach komórkowych w wielu krajach; gdzie indziej użyj numeru lokalnego)"
       }
      }
     ],
@@ -537,141 +709,172 @@
      "accident": {
       "title": {
        "en": "After an accident",
-       "de": "Nach einem Unfall"
+       "de": "Nach einem Unfall",
+       "pl": "Po wypadku"
       },
       "steps": [
        {
         "en": "Stop where it is safe and switch on the hazard lights. Put on a high-visibility vest if you have one.",
-        "de": "Halte an einer sicheren Stelle an und schalte die Warnblinkanlage ein. Zieh eine Warnweste an, wenn du eine hast."
+        "de": "Halte an einer sicheren Stelle an und schalte die Warnblinkanlage ein. Zieh eine Warnweste an, wenn du eine hast.",
+        "pl": "Zatrzymaj się w bezpiecznym miejscu i włącz światła awaryjne. Załóż kamizelkę odblaskową, jeśli ją masz."
        },
        {
         "en": "Look after people first: check yourself and the others. Call the emergency number if anyone is hurt or the road is blocked.",
-        "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf den Notruf, wenn jemand verletzt ist oder die Straße blockiert ist."
+        "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf den Notruf, wenn jemand verletzt ist oder die Straße blockiert ist.",
+        "pl": "Najpierw ludzie: sprawdź siebie i innych. Zadzwoń pod numer alarmowy, jeśli ktoś jest ranny lub droga jest zablokowana."
        },
        {
         "en": "Secure the place: set up the warning triangle at a safe distance and leave the car. On a motorway wait behind the guard rail.",
-        "de": "Sichere die Stelle: Stell das Warndreieck in sicherem Abstand auf und steig aus. Auf der Autobahn wartest du hinter der Leitplanke."
+        "de": "Sichere die Stelle: Stell das Warndreieck in sicherem Abstand auf und steig aus. Auf der Autobahn wartest du hinter der Leitplanke.",
+        "pl": "Zabezpiecz miejsce: ustaw trójkąt ostrzegawczy w bezpiecznej odległości i wysiądź z samochodu. Na autostradzie czekaj za barierą ochronną."
        },
        {
         "en": "Do not admit fault and do not sign anything you do not understand. Stay calm and polite.",
-        "de": "Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst. Bleib ruhig und höflich."
+        "de": "Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst. Bleib ruhig und höflich.",
+        "pl": "Nie przyznawaj się do winy i nie podpisuj niczego, czego nie rozumiesz. Zachowaj spokój i uprzejmość."
        },
        {
         "en": "Exchange details: names, addresses, phone numbers, number plates and insurers of everyone involved.",
-        "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten."
+        "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten.",
+        "pl": "Wymień się danymi: imiona i nazwiska, adresy, numery telefonów, tablice rejestracyjne i ubezpieczyciele wszystkich uczestników."
        },
        {
         "en": "Take photos: the whole scene, the number plates, all damage, the road and any traces.",
-        "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren."
+        "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren.",
+        "pl": "Zrób zdjęcia: całego miejsca, tablic rejestracyjnych, wszystkich uszkodzeń, drogi i śladów."
        },
        {
         "en": "Write down witnesses: name and phone number.",
-        "de": "Notiere Zeugen: Name und Telefonnummer."
+        "de": "Notiere Zeugen: Name und Telefonnummer.",
+        "pl": "Zapisz świadków: imię i nazwisko oraz numer telefonu."
        },
        {
         "en": "Call the police when someone is hurt, when the other person leaves, refuses to give details or when you are unsure.",
-        "de": "Ruf die Polizei, wenn jemand verletzt ist, der andere wegfährt, keine Angaben macht oder du unsicher bist."
+        "de": "Ruf die Polizei, wenn jemand verletzt ist, der andere wegfährt, keine Angaben macht oder du unsicher bist.",
+        "pl": "Wezwij policję, gdy ktoś jest ranny, gdy druga osoba odjeżdża, odmawia podania danych lub gdy masz wątpliwości."
        },
        {
         "en": "Report the accident to your insurer soon - the number is on your emergency card.",
-        "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte."
+        "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte.",
+        "pl": "Zgłoś wypadek wkrótce swojemu ubezpieczycielowi - numer jest na Twojej karcie awaryjnej."
        },
        {
         "en": "Have the car checked before you drive on if anything could be damaged. Keep the invoice.",
-        "de": "Lass das Auto prüfen, bevor du weiterfährst, wenn etwas beschädigt sein könnte. Heb die Rechnung auf."
+        "de": "Lass das Auto prüfen, bevor du weiterfährst, wenn etwas beschädigt sein könnte. Heb die Rechnung auf.",
+        "pl": "Zanim pojedziesz dalej, daj sprawdzić samochód, jeśli coś mogło zostać uszkodzone. Zachowaj rachunek."
        }
       ]
      },
      "breakdown": {
       "title": {
        "en": "Breakdown",
-       "de": "Panne"
+       "de": "Panne",
+       "pl": "Awaria"
       },
       "steps": [
        {
         "en": "Switch on the hazard lights and roll to a safe place (hard shoulder, lay-by, car park).",
-        "de": "Schalte die Warnblinkanlage ein und rolle an eine sichere Stelle (Standstreifen, Parkbucht, Parkplatz)."
+        "de": "Schalte die Warnblinkanlage ein und rolle an eine sichere Stelle (Standstreifen, Parkbucht, Parkplatz).",
+        "pl": "Włącz światła awaryjne i zjedź w bezpieczne miejsce (pobocze, zatoka, parking)."
        },
        {
         "en": "Everyone gets out on the side away from the traffic and waits in a safe place - on a motorway behind the guard rail.",
-        "de": "Alle steigen auf der verkehrsabgewandten Seite aus und warten an einem sicheren Ort – auf der Autobahn hinter der Leitplanke."
+        "de": "Alle steigen auf der verkehrsabgewandten Seite aus und warten an einem sicheren Ort – auf der Autobahn hinter der Leitplanke.",
+        "pl": "Wszyscy wysiadają po stronie odwróconej od ruchu i czekają w bezpiecznym miejscu - na autostradzie za barierą ochronną."
        },
        {
         "en": "Put on the high-visibility vest and set up the warning triangle at a safe distance.",
-        "de": "Zieh die Warnweste an und stell das Warndreieck in sicherem Abstand auf."
+        "de": "Zieh die Warnweste an und stell das Warndreieck in sicherem Abstand auf.",
+        "pl": "Załóż kamizelkę odblaskową i ustaw trójkąt ostrzegawczy w bezpiecznej odległości."
        },
        {
         "en": "Call your breakdown service (the number is on your emergency card). Say where you are, the number plate and what is wrong.",
-        "de": "Ruf deinen Pannendienst (die Nummer steht auf deiner Notfallkarte). Sag, wo du bist, das Kennzeichen und was los ist."
+        "de": "Ruf deinen Pannendienst (die Nummer steht auf deiner Notfallkarte). Sag, wo du bist, das Kennzeichen und was los ist.",
+        "pl": "Zadzwoń do pomocy drogowej (numer jest na Twojej karcie awaryjnej). Podaj, gdzie jesteś, numer rejestracyjny i co się stało."
        },
        {
         "en": "Do not repair on the road side of a busy road. Do not stay inside a car that stands in a dangerous place.",
-        "de": "Repariere nicht auf der Fahrbahnseite einer befahrenen Straße. Bleib nicht in einem Auto, das an einer gefährlichen Stelle steht."
+        "de": "Repariere nicht auf der Fahrbahnseite einer befahrenen Straße. Bleib nicht in einem Auto, das an einer gefährlichen Stelle steht.",
+        "pl": "Nie naprawiaj samochodu od strony jezdni ruchliwej drogi. Nie zostawaj w samochodzie stojącym w niebezpiecznym miejscu."
        },
        {
         "en": "Keep the key and your papers with you and note the time and place.",
-        "de": "Behalte Schlüssel und Papiere bei dir und notiere Zeit und Ort."
+        "de": "Behalte Schlüssel und Papiere bei dir und notiere Zeit und Ort.",
+        "pl": "Zachowaj przy sobie kluczyk i dokumenty oraz zanotuj czas i miejsce."
        },
        {
         "en": "Afterwards write the fault and the invoice into the record of the car.",
-        "de": "Trag danach den Fehler und die Rechnung in die Aufzeichnung des Autos ein."
+        "de": "Trag danach den Fehler und die Rechnung in die Aufzeichnung des Autos ein.",
+        "pl": "Potem wpisz usterkę i rachunek do zapisów samochodu."
        }
       ]
      },
      "fire": {
       "title": {
        "en": "Fire or smoke",
-       "de": "Feuer oder Rauch"
+       "de": "Feuer oder Rauch",
+       "pl": "Pożar lub dym"
       },
       "steps": [
        {
         "en": "Stop at a safe place, switch off the engine and get everyone out at once.",
-        "de": "Halte an einer sicheren Stelle an, schalte den Motor aus und lass sofort alle aussteigen."
+        "de": "Halte an einer sicheren Stelle an, schalte den Motor aus und lass sofort alle aussteigen.",
+        "pl": "Zatrzymaj się w bezpiecznym miejscu, wyłącz silnik i natychmiast wyprowadź wszystkich z samochodu."
        },
        {
         "en": "Move away from the car and from the traffic. Do not go back for belongings.",
-        "de": "Geh vom Auto und vom Verkehr weg. Hol keine Sachen zurück."
+        "de": "Geh vom Auto und vom Verkehr weg. Hol keine Sachen zurück.",
+        "pl": "Odejdź od samochodu i od ruchu. Nie wracaj po rzeczy."
        },
        {
         "en": "Call the emergency number. Say where you are and that a car is burning.",
-        "de": "Ruf den Notruf. Sag, wo du bist und dass ein Auto brennt."
+        "de": "Ruf den Notruf. Sag, wo du bist und dass ein Auto brennt.",
+        "pl": "Zadzwoń pod numer alarmowy. Podaj, gdzie jesteś i że płonie samochód."
        },
        {
         "en": "Do not open the bonnet: the fresh air feeds the fire. Use an extinguisher only if it is safe and the fire is small.",
-        "de": "Öffne die Motorhaube nicht: die frische Luft facht das Feuer an. Lösche nur, wenn es ungefährlich und das Feuer klein ist."
+        "de": "Öffne die Motorhaube nicht: die frische Luft facht das Feuer an. Lösche nur, wenn es ungefährlich und das Feuer klein ist.",
+        "pl": "Nie otwieraj maski: świeże powietrze podsyca ogień. Gaś gaśnicą tylko wtedy, gdy jest to bezpieczne, a pożar niewielki."
        },
        {
         "en": "If the car is electric, tell the emergency services at once.",
-        "de": "Ist das Auto ein Elektroauto, sag das den Rettungskräften sofort."
+        "de": "Ist das Auto ein Elektroauto, sag das den Rettungskräften sofort.",
+        "pl": "Jeśli samochód jest elektryczny, od razu powiedz o tym służbom ratunkowym."
        }
       ]
      },
      "electric": {
       "title": {
        "en": "Electric car",
-       "de": "Elektroauto"
+       "de": "Elektroauto",
+       "pl": "Samochód elektryczny"
       },
       "only": "electric",
       "steps": [
        {
         "en": "A red warning for the high-voltage system: stop safely, switch the car off and leave it.",
-        "de": "Eine rote Warnung zum Hochvoltsystem: Halte sicher an, schalte das Auto aus und verlasse es."
+        "de": "Eine rote Warnung zum Hochvoltsystem: Halte sicher an, schalte das Auto aus und verlasse es.",
+        "pl": "Czerwone ostrzeżenie dotyczące układu wysokiego napięcia: zatrzymaj się bezpiecznie, wyłącz samochód i opuść go."
        },
        {
         "en": "Do not touch orange cables or parts. Keep a safe distance from a damaged battery.",
-        "de": "Fass orangefarbene Kabel und Teile nicht an. Halte Abstand zu einer beschädigten Batterie."
+        "de": "Fass orangefarbene Kabel und Teile nicht an. Halte Abstand zu einer beschädigten Batterie.",
+        "pl": "Nie dotykaj pomarańczowych przewodów ani części. Zachowaj bezpieczną odległość od uszkodzonego akumulatora."
        },
        {
         "en": "Tell the emergency services and the breakdown service that the car is electric.",
-        "de": "Sag den Rettungskräften und dem Pannendienst, dass das Auto elektrisch ist."
+        "de": "Sag den Rettungskräften und dem Pannendienst, dass das Auto elektrisch ist.",
+        "pl": "Powiedz służbom ratunkowym i pomocy drogowej, że samochód jest elektryczny."
        },
        {
         "en": "Usually an electric car is moved only on a flatbed truck. Check the manual of your car.",
-        "de": "Ein Elektroauto wird meist nur auf einem Tieflader transportiert. Prüfe das Handbuch deines Autos."
+        "de": "Ein Elektroauto wird meist nur auf einem Tieflader transportiert. Prüfe das Handbuch deines Autos.",
+        "pl": "Samochód elektryczny zwykle przewozi się wyłącznie na lawecie. Sprawdź instrukcję swojego samochodu."
        },
        {
         "en": "After an accident do not charge a damaged car and let a workshop check the battery.",
-        "de": "Lade ein beschädigtes Auto nach einem Unfall nicht und lass die Batterie in einer Werkstatt prüfen."
+        "de": "Lade ein beschädigtes Auto nach einem Unfall nicht und lass die Batterie in einer Werkstatt prüfen.",
+        "pl": "Po wypadku nie ładuj uszkodzonego samochodu i daj sprawdzić akumulator w warsztacie."
        }
       ]
      }
@@ -682,11 +885,13 @@
     "extends": "world",
     "name": {
      "en": "Europe (EU)",
-     "de": "Europa (EU)"
+     "de": "Europa (EU)",
+     "pl": "Europa (UE)"
     },
     "note": {
      "en": "General guidance for the countries of the European Union. Rules differ a little from country to country.",
-     "de": "Allgemeine Hinweise für die Länder der Europäischen Union. Die Regeln unterscheiden sich von Land zu Land ein wenig."
+     "de": "Allgemeine Hinweise für die Länder der Europäischen Union. Die Regeln unterscheiden sich von Land zu Land ein wenig.",
+     "pl": "Ogólne wskazówki dla krajów Unii Europejskiej. Przepisy różnią się nieco w zależności od kraju."
     },
     "numbers": [
      {
@@ -694,7 +899,8 @@
       "number": "112",
       "label": {
        "en": "Emergency number (free in every EU country, fire, ambulance and police)",
-       "de": "Notruf (in jedem EU-Land kostenlos, Feuerwehr, Rettung und Polizei)"
+       "de": "Notruf (in jedem EU-Land kostenlos, Feuerwehr, Rettung und Polizei)",
+       "pl": "Numer alarmowy (bezpłatny w każdym kraju UE: straż pożarna, pogotowie i policja)"
       }
      }
     ],
@@ -702,48 +908,59 @@
      "accident": {
       "title": {
        "en": "After an accident",
-       "de": "Nach einem Unfall"
+       "de": "Nach einem Unfall",
+       "pl": "Po wypadku"
       },
       "steps": [
        {
         "en": "Stop where it is safe and switch on the hazard lights. Put on a high-visibility vest.",
-        "de": "Halte an einer sicheren Stelle an und schalte die Warnblinkanlage ein. Zieh die Warnweste an."
+        "de": "Halte an einer sicheren Stelle an und schalte die Warnblinkanlage ein. Zieh die Warnweste an.",
+        "pl": "Zatrzymaj się w bezpiecznym miejscu i włącz światła awaryjne. Załóż kamizelkę odblaskową."
        },
        {
         "en": "Look after people first: check yourself and the others. Call 112 if anyone is hurt or the road is blocked.",
-        "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf die 112, wenn jemand verletzt ist oder die Straße blockiert ist."
+        "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf die 112, wenn jemand verletzt ist oder die Straße blockiert ist.",
+        "pl": "Najpierw ludzie: sprawdź siebie i innych. Zadzwoń pod 112, jeśli ktoś jest ranny lub droga jest zablokowana."
        },
        {
         "en": "Secure the place: set up the warning triangle at a safe distance and leave the car. On a motorway wait behind the guard rail.",
-        "de": "Sichere die Stelle: Stell das Warndreieck in sicherem Abstand auf und steig aus. Auf der Autobahn wartest du hinter der Leitplanke."
+        "de": "Sichere die Stelle: Stell das Warndreieck in sicherem Abstand auf und steig aus. Auf der Autobahn wartest du hinter der Leitplanke.",
+        "pl": "Zabezpiecz miejsce: ustaw trójkąt ostrzegawczy w bezpiecznej odległości i wysiądź z samochodu. Na autostradzie czekaj za barierą ochronną."
        },
        {
         "en": "Do not admit fault and do not sign anything you do not understand.",
-        "de": "Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst."
+        "de": "Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst.",
+        "pl": "Nie przyznawaj się do winy i nie podpisuj niczego, czego nie rozumiesz."
        },
        {
         "en": "Exchange details: names, addresses, phone numbers, number plates and insurers of everyone involved.",
-        "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten."
+        "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten.",
+        "pl": "Wymień się danymi: imiona i nazwiska, adresy, numery telefonów, tablice rejestracyjne i ubezpieczyciele wszystkich uczestników."
        },
        {
         "en": "Take photos: the whole scene, the number plates, all damage, the road and any traces.",
-        "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren."
+        "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren.",
+        "pl": "Zrób zdjęcia: całego miejsca, tablic rejestracyjnych, wszystkich uszkodzeń, drogi i śladów."
        },
        {
         "en": "Write down witnesses: name and phone number.",
-        "de": "Notiere Zeugen: Name und Telefonnummer."
+        "de": "Notiere Zeugen: Name und Telefonnummer.",
+        "pl": "Zapisz świadków: imię i nazwisko oraz numer telefonu."
        },
        {
         "en": "Fill in the European accident statement together with the other driver - it is the same form in all EU countries. Both sign it and each keeps a copy. Only sign when you agree on what happened.",
-        "de": "Füllt gemeinsam den Europäischen Unfallbericht aus – er ist in allen EU-Ländern derselbe. Beide unterschreiben, jeder behält eine Kopie. Unterschreib nur, wenn ihr euch über den Hergang einig seid."
+        "de": "Füllt gemeinsam den Europäischen Unfallbericht aus – er ist in allen EU-Ländern derselbe. Beide unterschreiben, jeder behält eine Kopie. Unterschreib nur, wenn ihr euch über den Hergang einig seid.",
+        "pl": "Wypełnijcie razem z drugim kierowcą europejski formularz zgłoszenia wypadku - jest taki sam we wszystkich krajach UE. Obaj podpisują, każdy zachowuje kopię. Podpisz tylko wtedy, gdy zgadzacie się co do przebiegu zdarzenia."
        },
        {
         "en": "Call the police when someone is hurt, when the other person leaves, refuses to give details or when you are unsure.",
-        "de": "Ruf die Polizei, wenn jemand verletzt ist, der andere wegfährt, keine Angaben macht oder du unsicher bist."
+        "de": "Ruf die Polizei, wenn jemand verletzt ist, der andere wegfährt, keine Angaben macht oder du unsicher bist.",
+        "pl": "Wezwij policję, gdy ktoś jest ranny, gdy druga osoba odjeżdża, odmawia podania danych lub gdy masz wątpliwości."
        },
        {
         "en": "Report the accident to your insurer soon - the number is on your emergency card.",
-        "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte."
+        "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte.",
+        "pl": "Zgłoś wypadek wkrótce swojemu ubezpieczycielowi - numer jest na Twojej karcie awaryjnej."
        }
       ]
      }
@@ -754,11 +971,13 @@
     "extends": "eu",
     "name": {
      "en": "Germany",
-     "de": "Deutschland"
+     "de": "Deutschland",
+     "pl": "Niemcy"
     },
     "note": {
      "en": "Guidance for Germany. It does not replace the instructions of the police and the emergency services.",
-     "de": "Hinweise für Deutschland. Sie ersetzen nicht die Anweisungen von Polizei und Rettungskräften."
+     "de": "Hinweise für Deutschland. Sie ersetzen nicht die Anweisungen von Polizei und Rettungskräften.",
+     "pl": "Wskazówki dla Niemiec. Nie zastępują poleceń policji i służb ratunkowych."
     },
     "numbers": [
      {
@@ -766,7 +985,8 @@
       "number": "110",
       "label": {
        "en": "Police",
-       "de": "Polizei"
+       "de": "Polizei",
+       "pl": "Policja"
       }
      },
      {
@@ -774,7 +994,8 @@
       "number": "112",
       "label": {
        "en": "Fire brigade and ambulance (also the European emergency number)",
-       "de": "Feuerwehr und Rettungsdienst (auch der europäische Notruf)"
+       "de": "Feuerwehr und Rettungsdienst (auch der europäische Notruf)",
+       "pl": "Straż pożarna i pogotowie ratunkowe (także europejski numer alarmowy)"
       }
      },
      {
@@ -782,7 +1003,8 @@
       "number": "116117",
       "label": {
        "en": "Medical on-call service (not an emergency)",
-       "de": "Ärztlicher Bereitschaftsdienst (kein Notfall)"
+       "de": "Ärztlicher Bereitschaftsdienst (kein Notfall)",
+       "pl": "Dyżur lekarski (to nie jest nagły wypadek)"
       }
      }
     ],
@@ -790,90 +1012,161 @@
      "accident": {
       "title": {
        "en": "After an accident",
-       "de": "Nach einem Unfall"
+       "de": "Nach einem Unfall",
+       "pl": "Po wypadku"
       },
       "steps": [
        {
         "en": "Stop where it is safe, switch on the hazard lights and put on the high-visibility vest before you get out.",
-        "de": "Halte an einer sicheren Stelle an, schalte die Warnblinkanlage ein und zieh die Warnweste an, bevor du aussteigst."
+        "de": "Halte an einer sicheren Stelle an, schalte die Warnblinkanlage ein und zieh die Warnweste an, bevor du aussteigst.",
+        "pl": "Zatrzymaj się w bezpiecznym miejscu, włącz światła awaryjne i załóż kamizelkę odblaskową, zanim wysiądziesz."
        },
        {
         "en": "Look after people first: check yourself and the others. Call 112 if anyone is hurt or the road is blocked; first aid is a duty.",
-        "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf die 112, wenn jemand verletzt ist oder die Straße blockiert ist; Erste Hilfe ist Pflicht."
+        "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf die 112, wenn jemand verletzt ist oder die Straße blockiert ist; Erste Hilfe ist Pflicht.",
+        "pl": "Najpierw ludzie: sprawdź siebie i innych. Zadzwoń pod 112, jeśli ktoś jest ranny lub droga jest zablokowana; udzielenie pierwszej pomocy jest obowiązkiem."
        },
        {
         "en": "Set up the warning triangle: about 50 m in town, about 100 m outside of town, 150 to 400 m on a motorway. On a motorway wait behind the guard rail and use the emergency phone (orange posts, about every 2 km).",
-        "de": "Stell das Warndreieck auf: etwa 50 m innerorts, etwa 100 m außerorts, 150 bis 400 m auf der Autobahn. Auf der Autobahn wartest du hinter der Leitplanke und nutzt die Notrufsäule (orange, etwa alle 2 km)."
+        "de": "Stell das Warndreieck auf: etwa 50 m innerorts, etwa 100 m außerorts, 150 bis 400 m auf der Autobahn. Auf der Autobahn wartest du hinter der Leitplanke und nutzt die Notrufsäule (orange, etwa alle 2 km).",
+        "pl": "Ustaw trójkąt ostrzegawczy: około 50 m w terenie zabudowanym, około 100 m poza nim, 150 do 400 m na autostradzie. Na autostradzie czekaj za barierą ochronną i skorzystaj ze słupka alarmowego (pomarańczowy, mniej więcej co 2 km)."
        },
        {
         "en": "On a jammed motorway form a rescue lane (Rettungsgasse) for the emergency vehicles.",
-        "de": "Bilde im Stau auf der Autobahn eine Rettungsgasse für die Einsatzfahrzeuge."
+        "de": "Bilde im Stau auf der Autobahn eine Rettungsgasse für die Einsatzfahrzeuge.",
+        "pl": "W korku na autostradzie utwórz korytarz życia (Rettungsgasse) dla pojazdów uprzywilejowanych."
        },
        {
         "en": "Stay at the place until the details are taken - leaving the place of an accident is a crime. Do not admit fault and do not sign anything you do not understand.",
-        "de": "Bleib am Unfallort, bis die nötigen Feststellungen möglich sind – sich vom Unfallort zu entfernen ist strafbar. Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst."
+        "de": "Bleib am Unfallort, bis die nötigen Feststellungen möglich sind – sich vom Unfallort zu entfernen ist strafbar. Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst.",
+        "pl": "Zostań na miejscu, dopóki nie zostaną dokonane niezbędne ustalenia - oddalenie się z miejsca wypadku jest przestępstwem. Nie przyznawaj się do winy i nie podpisuj niczego, czego nie rozumiesz."
        },
        {
         "en": "Exchange details: names, addresses, phone numbers, number plates and insurers of everyone involved.",
-        "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten."
+        "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten.",
+        "pl": "Wymień się danymi: imiona i nazwiska, adresy, numery telefonów, tablice rejestracyjne i ubezpieczyciele wszystkich uczestników."
        },
        {
         "en": "Take photos: the whole scene, the number plates, all damage, the road and any traces.",
-        "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren."
+        "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren.",
+        "pl": "Zrób zdjęcia: całego miejsca, tablic rejestracyjnych, wszystkich uszkodzeń, drogi i śladów."
        },
        {
         "en": "Write down witnesses: name and phone number.",
-        "de": "Notiere Zeugen: Name und Telefonnummer."
+        "de": "Notiere Zeugen: Name und Telefonnummer.",
+        "pl": "Zapisz świadków: imię i nazwisko oraz numer telefonu."
        },
        {
         "en": "Call the police (110) when someone is hurt, when there is damage to other people's property and you cannot agree, when the other person leaves or when you are unsure. With a minor damage you can agree on the details with the other driver.",
-        "de": "Ruf die Polizei (110), wenn jemand verletzt ist, bei Schaden an fremdem Eigentum, wenn ihr euch nicht einigt, der andere wegfährt oder du unsicher bist. Bei einem kleinen Schaden könnt ihr die Angaben unter euch klären."
+        "de": "Ruf die Polizei (110), wenn jemand verletzt ist, bei Schaden an fremdem Eigentum, wenn ihr euch nicht einigt, der andere wegfährt oder du unsicher bist. Bei einem kleinen Schaden könnt ihr die Angaben unter euch klären.",
+        "pl": "Wezwij policję (110), gdy ktoś jest ranny, przy szkodzie w cudzej własności, gdy nie możecie się porozumieć, gdy druga osoba odjeżdża lub gdy masz wątpliwości. Przy niewielkiej szkodzie możecie ustalić dane między sobą."
        },
        {
         "en": "Fill in the accident report (Europäischer Unfallbericht) together with the other driver. Both sign it and each keeps a copy. Only sign when you agree on what happened.",
-        "de": "Füllt gemeinsam den Unfallbericht (Europäischer Unfallbericht) aus. Beide unterschreiben, jeder behält eine Kopie. Unterschreib nur, wenn ihr euch über den Hergang einig seid."
+        "de": "Füllt gemeinsam den Unfallbericht (Europäischer Unfallbericht) aus. Beide unterschreiben, jeder behält eine Kopie. Unterschreib nur, wenn ihr euch über den Hergang einig seid.",
+        "pl": "Wypełnijcie razem z drugim kierowcą protokół wypadku (Europäischer Unfallbericht). Obaj podpisują, każdy zachowuje kopię. Podpisz tylko wtedy, gdy zgadzacie się co do przebiegu zdarzenia."
        },
        {
         "en": "Report the accident to your insurer soon - the number is on your emergency card.",
-        "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte."
+        "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte.",
+        "pl": "Zgłoś wypadek wkrótce swojemu ubezpieczycielowi - numer jest na Twojej karcie awaryjnej."
        }
       ]
      },
      "breakdown": {
       "title": {
        "en": "Breakdown",
-       "de": "Panne"
+       "de": "Panne",
+       "pl": "Awaria"
       },
       "steps": [
        {
         "en": "Switch on the hazard lights and roll to a safe place (hard shoulder, lay-by, car park).",
-        "de": "Schalte die Warnblinkanlage ein und rolle an eine sichere Stelle (Standstreifen, Parkbucht, Parkplatz)."
+        "de": "Schalte die Warnblinkanlage ein und rolle an eine sichere Stelle (Standstreifen, Parkbucht, Parkplatz).",
+        "pl": "Włącz światła awaryjne i zjedź w bezpieczne miejsce (pobocze, zatoka, parking)."
        },
        {
         "en": "Put on the high-visibility vest before you get out, everyone leaves on the side away from the traffic.",
-        "de": "Zieh die Warnweste an, bevor du aussteigst; alle steigen auf der verkehrsabgewandten Seite aus."
+        "de": "Zieh die Warnweste an, bevor du aussteigst; alle steigen auf der verkehrsabgewandten Seite aus.",
+        "pl": "Załóż kamizelkę odblaskową, zanim wysiądziesz; wszyscy wysiadają po stronie odwróconej od ruchu."
        },
        {
         "en": "Set up the warning triangle (about 50 m in town, about 100 m outside of town, 150 to 400 m on a motorway) - not on a motorway when it would put you in danger.",
-        "de": "Stell das Warndreieck auf (etwa 50 m innerorts, etwa 100 m außerorts, 150 bis 400 m auf der Autobahn) – nicht, wenn du dich dabei in Gefahr bringst."
+        "de": "Stell das Warndreieck auf (etwa 50 m innerorts, etwa 100 m außerorts, 150 bis 400 m auf der Autobahn) – nicht, wenn du dich dabei in Gefahr bringst.",
+        "pl": "Ustaw trójkąt ostrzegawczy (około 50 m w terenie zabudowanym, około 100 m poza nim, 150 do 400 m na autostradzie) - nie na autostradzie, gdy naraziłbyś się na niebezpieczeństwo."
        },
        {
         "en": "On a motorway wait behind the guard rail and call from the emergency phone or your mobile phone.",
-        "de": "Auf der Autobahn wartest du hinter der Leitplanke und rufst von der Notrufsäule oder deinem Handy an."
+        "de": "Auf der Autobahn wartest du hinter der Leitplanke und rufst von der Notrufsäule oder deinem Handy an.",
+        "pl": "Na autostradzie czekaj za barierą ochronną i zadzwoń ze słupka alarmowego lub z telefonu komórkowego."
        },
        {
         "en": "Call your breakdown service (the number is on your emergency card). Say where you are, the number plate and what is wrong.",
-        "de": "Ruf deinen Pannendienst (die Nummer steht auf deiner Notfallkarte). Sag, wo du bist, das Kennzeichen und was los ist."
+        "de": "Ruf deinen Pannendienst (die Nummer steht auf deiner Notfallkarte). Sag, wo du bist, das Kennzeichen und was los ist.",
+        "pl": "Zadzwoń do pomocy drogowej (numer jest na Twojej karcie awaryjnej). Podaj, gdzie jesteś, numer rejestracyjny i co się stało."
        },
        {
         "en": "Afterwards write the fault and the invoice into the record of the car.",
-        "de": "Trag danach den Fehler und die Rechnung in die Aufzeichnung des Autos ein."
+        "de": "Trag danach den Fehler und die Rechnung in die Aufzeichnung des Autos ein.",
+        "pl": "Potem wpisz usterkę i rachunek do zapisów samochodu."
        }
       ]
      }
     }
+   },
+   {
+    "id": "pl",
+    "extends": "eu",
+    "name": {
+     "en": "Poland",
+     "de": "Polen",
+     "pl": "Polska"
+    },
+    "note": {
+     "en": "Guidance for Poland. It does not replace the instructions of the police and the emergency services.",
+     "de": "Hinweise für Polen. Sie ersetzen nicht die Anweisungen von Polizei und Rettungskräften.",
+     "pl": "Wskazówki dla Polski. Nie zastępują poleceń policji i służb ratunkowych."
+    },
+    "numbers": [
+     {
+      "id": "police",
+      "number": "997",
+      "label": {
+       "en": "Police",
+       "de": "Polizei",
+       "pl": "Policja"
+      }
+     },
+     {
+      "id": "fire",
+      "number": "998",
+      "label": {
+       "en": "Fire brigade",
+       "de": "Feuerwehr",
+       "pl": "Straż pożarna"
+      }
+     },
+     {
+      "id": "ambulance",
+      "number": "999",
+      "label": {
+       "en": "Ambulance",
+       "de": "Rettungsdienst",
+       "pl": "Pogotowie ratunkowe"
+      }
+     },
+     {
+      "id": "emergency",
+      "number": "112",
+      "label": {
+       "en": "European emergency number (reaches the fire brigade, the ambulance and the police)",
+       "de": "Europäischer Notruf (erreicht Feuerwehr, Rettungsdienst und Polizei)",
+       "pl": "Europejski numer alarmowy (łączy ze strażą pożarną, pogotowiem i policją)"
+      }
+     }
+    ]
    }
   ]
  },
- "docs": "The card is made from what the app already knows - the vehicle pass, the fixed costs and your contacts - so nothing is typed twice. It is handed out as an image (for a lock screen) and as a PDF (for the glove box) only when the plate, the chassis number, a person to tell and the insurer with a phone number are in. The checklists are general guidance, not legal advice; the regions (International, Europe, Germany) are data of this package."
+ "docs": "The card is made from what the app already knows - the vehicle pass, the fixed costs and your contacts - so nothing is typed twice. It is handed out as an image (for a lock screen) and as a PDF (for the glove box) only when the plate, the chassis number, a person to tell and the insurer with a phone number are in. The checklists are general guidance, not legal advice; the regions (International, Europe, Germany, Poland) are data of this package."
 }

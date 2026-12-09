@@ -1,6 +1,6 @@
 # Auto anbinden - der einfache Weg
 
-[🇬🇧 English](connect.md) · 🇩🇪 Deutsch
+[🇬🇧 English](connect.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](connect.pl.md)
 
 **Du musst nichts anbinden.** Car Assistant funktioniert auch für ein Auto, das mit nichts verbunden ist: Du tippst Kilometerstand, Tankungen und Termine ein - oder fotografierst sie (siehe [Schnell eintragen](guide.de.md#schnell-eintragen-kilometerstand-und-tanken)). Eine *Anbindung* erspart dir nur das Tippen: Das Auto, eine Ladestation oder ein Dienst **sagt Car Assistant** Kilometerstand, Tankstand oder Position von selbst. Diese Seite zeigt die Wege, vom einfachsten zum anspruchsvollsten. Nichts davon geht ins Internet, außer du richtest es ein.
 

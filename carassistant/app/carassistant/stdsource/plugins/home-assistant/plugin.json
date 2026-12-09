@@ -2,7 +2,7 @@
   "id": "home-assistant",
   "kind": "plugin",
   "name": "Home Assistant",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Matze89x",
   "homepage": "",
   "icon": "home",
@@ -10,6 +10,9 @@
   "l10n": {
     "de": {
       "description": "Bringt Entitäten aus deinem Home Assistant in Car Assistant, für jedes Fahrzeug einzeln: die Integration deines Autos, eine Wallbox, einen Tracker, einen Sensor. Du wählst für jede Schnittstelle die Entität; Einheiten werden umgerechnet, Änderungen kommen sofort an. Braucht Car Assistant ab Version 0.5.37."
+    },
+    "pl": {
+        "description": "Przenosi encje Twojego Home Assistanta do Car Assistant, osobno dla każdego samochodu: integrację samochodu, wallbox, tracker, czujnik. Dla każdego interfejsu wybierasz encję; jednostki są przeliczane, a zmiany docierają od razu. Wymaga Car Assistant 0.5.37 lub nowszego."
     }
   },
   "bridge": { "type": "home_assistant" },
@@ -30,6 +33,10 @@
         "de": {
           "label": "Mindestens nachsehen alle",
           "help": "Eine Änderung kommt sofort an, solange die Live-Verbindung zu Home Assistant steht. So oft wird Home Assistant zusätzlich gefragt (und immer, wenn es keine Live-Verbindung gibt)."
+        },
+        "pl": {
+            "label": "Sprawdzaj co najmniej co",
+            "help": "Zmiana dociera od razu, dopóki trwa połączenie na żywo z Home Assistantem. Tak często Home Assistant jest dodatkowo odpytywany (i zawsze, gdy nie ma połączenia na żywo)."
         }
       }
     }

@@ -1365,7 +1365,7 @@ def start() -> threading.Thread:
 def _fmt(value: float) -> str:
     """A number as the page shows it: no zeros at the end, a decimal comma in German."""
     text = f"{int(value)}" if float(value).is_integer() else f"{value:.3f}".rstrip("0").rstrip(".")
-    return text.replace(".", ",") if config.language() == "de" else text
+    return i18n.decimal_text(text, config.language())
 
 
 def describe(slot: cat.Slot, reading: Reading | None, t) -> dict:

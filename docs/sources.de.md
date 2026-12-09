@@ -1,6 +1,6 @@
 # Quellen und Pakete
 
-[🇬🇧 English](sources.md) · 🇩🇪 Deutsch
+[🇬🇧 English](sources.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](sources.pl.md)
 
 Eine **Quelle** ist ein Ort, aus dem Pakete (Integrationen und Plugins) angeboten werden: ein GitHub-Repository oder eine beliebige https-Adresse, die dieselben Dateien liefert. Die Liste der Quellen ist **eine Liste für den ganzen Server** (*Integrationen / Plugins → Quellen*). *Hinzufügen* und *Verwalten* gelten je Fahrzeug. Willst du ein eigenes Paket anbieten? [Dein Plugin teilen](publish.de.md) zeigt es Schritt für Schritt.
 

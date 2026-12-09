@@ -1,6 +1,6 @@
 # Ein Plugin bauen - die Anleitung
 
-[🇬🇧 English](plugin-guide.md) · 🇩🇪 Deutsch
+[🇬🇧 English](plugin-guide.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](plugin-guide.pl.md)
 
 > **Zum ersten Mal?** [start-here.de.md](start-here.de.md) macht dasselbe in Schritten zum Ausführen: `tools/new_plugin.py` legt den Ordner an, `tools/plugin_dev.py` startet ihn in einem echten Car Assistant auf deinem Computer. Diese Seite ist zum Nachschlagen. **Mit einem KI-Assistenten?** [plugin-ai.de.md](plugin-ai.de.md) enthält den Auftrag zum Kopieren und die Regeln für Fahrten und Zündung.
 

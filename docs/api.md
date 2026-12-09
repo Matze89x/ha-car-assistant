@@ -1,6 +1,6 @@
 # Plugin API
 
-🇬🇧 English · [🇩🇪 Deutsch](api.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](api.de.md) · [🇵🇱 Polski](api.pl.md)
 
 How a plugin or integration sends vehicle data to Car Assistant. Car Assistant never talks to a car itself: **the plugin does** (in the car, on a Raspberry Pi, in a cloud bridge, …) and delivers the values with one HTTP request. Nothing is fetched from the internet and nothing is invented – a page shows only what a plugin has delivered. Do you let an AI assistant write the sender? [Write a plugin with an AI assistant](plugin-ai.md) holds the brief to copy - with the rules for drives and ignition.
 

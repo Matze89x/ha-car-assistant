@@ -1,6 +1,6 @@
 # Installation
 
-[🇬🇧 English](install.md) · 🇩🇪 Deutsch
+[🇬🇧 English](install.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](install.pl.md)
 
 Voraussetzung: Home Assistant OS oder Supervised (Apps). Eine reine „Home Assistant Container“-Installation kennt keine Apps. Genaueres: [Systemvoraussetzungen](#systemvoraussetzungen).
 

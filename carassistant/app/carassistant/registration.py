@@ -235,7 +235,16 @@ def _words(img, scale: float, psm: int) -> list[dict]:
         big.save(path)
         try:
             run = subprocess.run(  # noqa: S603 (a fixed program, a file of our own and fixed options)
-                [receipt._binary() or "tesseract", path, "stdout", "-l", "+".join(receipt.languages()), "--psm", str(psm), "tsv"],
+                [
+                    receipt._binary() or "tesseract",
+                    path,
+                    "stdout",
+                    "-l",
+                    "+".join(receipt.languages(local=False)),
+                    "--psm",
+                    str(psm),
+                    "tsv",
+                ],
                 capture_output=True,
                 text=True,
                 timeout=receipt.TIMEOUT,

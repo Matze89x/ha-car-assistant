@@ -12,7 +12,7 @@ import sqlite3
 import unicodedata
 from datetime import UTC, date, datetime, timedelta
 
-from . import config, i18n, modules, regional, trips
+from . import config, i18n, modules, regional
 
 MEDIA_TYPE = "text/calendar; charset=utf-8"
 ALARMS = (
@@ -67,7 +67,7 @@ def _description(row: sqlite3.Row, t, lang: str) -> str:
     """Everything the app knows about the appointment, one fact per line: the car (with its plate), the kind, the day (or the month), the state, the notes."""
     due = date.fromisoformat(row["due_date"])
     if row["month_only"]:
-        names = trips.MONTHS.get(lang, trips.MONTHS["en"])
+        names = i18n.month_names(lang)
         when = t("ics.month_only", month=f"{names[due.month - 1]} {due.year}")
     else:
         when = regional.fdate(due)

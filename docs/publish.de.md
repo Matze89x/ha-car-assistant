@@ -1,6 +1,6 @@
 # Dein Plugin teilen
 
-[🇬🇧 English](publish.md) · 🇩🇪 Deutsch
+[🇬🇧 English](publish.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](publish.pl.md)
 
 Du hast ein Plugin oder eine Integration gebaut, und andere könnten sie auch brauchen – für dasselbe Auto, dieselbe Wallbox, denselben Online-Dienst. Diese Seite zeigt, wie du es so weitergibst, dass jeder es aus Car Assistant heraus installieren kann, und wie du es aktuell hältst. Du brauchst ein kostenloses GitHub-Konto; git musst du nicht kennen.
 

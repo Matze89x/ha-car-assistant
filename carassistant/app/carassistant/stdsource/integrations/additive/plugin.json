@@ -2,7 +2,7 @@
   "id": "additive",
   "kind": "integration",
   "name": "Additive",
-  "version": "5",
+  "version": "6",
   "description": "Your own plan for fuel additives: which refuel gets which additive (up to four, with name and amount), a question after each refuel - was it added? -, a reminder when the range gets low, and a history with dates and times. Optional, off until you switch it on. Needs Car Assistant 0.5.48.",
   "author": "Matze89x",
   "icon": "oil",
@@ -10,6 +10,10 @@
     "de": {
       "name": "Additivzusatz",
       "description": "Dein eigener Plan für Kraftstoff-Additive: welche Tankung welches Additiv bekommt (bis zu vier, mit Name und Menge), eine Frage nach jeder Tankung – wurde es eingefüllt? –, eine Erinnerung bei knapper Reichweite und ein Verlauf. Freiwillig, aus, bis du ihn einschaltest. Braucht Car Assistant 0.5.48."
+    },
+    "pl": {
+      "name": "Dodatki do paliwa",
+      "description": "Twój własny plan dodatków do paliwa: które tankowanie dostaje który dodatek (do czterech, z nazwą i ilością), pytanie po każdym tankowaniu - czy dodano? -, przypomnienie przy małym zasięgu oraz historia z datami i godzinami. Opcjonalnie, domyślnie wyłączone. Wymaga Car Assistant 0.5.48."
     }
   },
   "reminders": [
@@ -33,6 +37,9 @@
         "l10n": {
           "de": {
             "label": "Sauber"
+          },
+          "pl": {
+            "label": "Czyste"
           }
         }
       },
@@ -40,6 +47,10 @@
         "de": {
           "title": "Additivzusatz",
           "text_due": "Beim nächsten Tanken Additiv zugeben."
+        },
+        "pl": {
+          "title": "Dodatek do paliwa",
+          "text_due": "Dodaj dodatek przy następnym tankowaniu."
         }
       }
     }
@@ -55,6 +66,9 @@
       "l10n": {
         "de": {
           "title": "Additiv-Plan"
+        },
+        "pl": {
+          "title": "Plan dodatków"
         }
       }
     }

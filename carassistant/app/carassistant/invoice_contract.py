@@ -1,7 +1,7 @@
 """What the contract of a leasing, a financing or a rent (a car subscription) says: the values that matter for the cost AND for the end of the contract - the
 rate, the term, the kilometres per year that are included, the price of an extra kilometre, the down payment and the final payment or residual value.
 
-It works on the plain text of the document (``invoice.parse`` calls it for a document that looks like such a contract), understands German and English, and
+It works on the plain text of the document (``invoice.parse`` calls it for a document that looks like such a contract), understands German, English and Polish, and
 only *finds*: a value it is not sure of is left out - the person looks at the form and saves, nothing is booked by itself.
 """
 
@@ -12,65 +12,72 @@ from datetime import date, timedelta
 
 from .invoice_insurance import _DATE, _day, _money
 
-_NUM = r"(\d{1,3}(?:,\d{3})+\.\d{2}|\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{2}|\d+\.\d{2})(?!\d)"  # 1,234.56 | 1.234,56 | 234,56 | 234.56 (the English writing first: 3,000.00 is not 3,00)
+_NUM = r"(\d{1,3}(?:,\d{3})+\.\d{2}|\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,3}(?:[\u00a0\u202f]\d{3})+,\d{2}|\d{1,3}(?: \d{3})+,\d{2}(?=\s*(?:z[łl]|pln))|\d+,\d{2}|\d+\.\d{2})(?!\d)"  # 1,234.56 | 1.234,56 | 234,56 | 234.56 (the English writing first: 3,000.00 is not 3,00)
 
 KINDS = ("leasing", "finance", "rent")  # the fixed costs that have a contract (entities.CONTRACT_KINDS)
 _AMOUNT_AFTER = (
     r"[^\n\d]{0,40}(?:\n[^\n\d]{0,40})?" + _NUM
 )  # the label, then (on the same or the next line) the figure with its two decimals
-_KM = r"(\d{1,3}(?:[.,]\d{3})+|\d{4,6})"
+_KM = r"(?<!\d)(\d{1,3}(?:[.,\u00a0\u202f ]\d{3})+|\d{4,6})"
 
 _NO = re.compile(
-    r"(?:vertrags-?(?:nummer|nr\.?)|vertrag\s+nr\.?|kontonummer|contract\s+(?:number|no\.?)|agreement\s+(?:number|no\.?))\s*[:.]?\s*([A-Z0-9][A-Z0-9/-]{4,24})\b",
+    r"(?:vertrags-?(?:nummer|nr\.?)|vertrag\s+nr\.?|kontonummer|contract\s+(?:number|no\.?)|agreement\s+(?:number|no\.?)|numer\s+umowy|umowa\s+(?:nr|numer)\.?|nr\s+umowy)\s*[:.]?\s*([A-Z0-9][A-Z0-9/-]{4,24})\b",
     re.I,
 )
 _START = re.compile(
-    r"(?:vertragsbeginn|leasingbeginn|laufzeitbeginn|beginn\s+der\s+laufzeit|mietbeginn|lease\s+start|(?:contract\s+)?start\s+date|commencement\s+date)[^\n\d]{0,20}"
+    r"(?:vertragsbeginn|leasingbeginn|laufzeitbeginn|beginn\s+der\s+laufzeit|mietbeginn|lease\s+start|(?:contract\s+)?start\s+date|commencement\s+date|data\s+(?:rozpocz[ęe]cia|zawarcia|podpisania)(?:\s+umowy)?|pocz[ąa]tek\s+umowy)[^\n\d]{0,20}"
     + _DATE,
     re.I,
 )
 _END = re.compile(
-    r"(?:vertragsende|laufzeitende|ende\s+der\s+laufzeit|leasingende|vertragsablauf|mietende|lease\s+end|(?:contract\s+)?end\s+date|expiry\s+date)[^\n\d]{0,20}"
+    r"(?:vertragsende|laufzeitende|ende\s+der\s+laufzeit|leasingende|vertragsablauf|mietende|lease\s+end|(?:contract\s+)?end\s+date|expiry\s+date|data\s+zako[ńn]czenia(?:\s+umowy)?|koniec\s+umowy)[^\n\d]{0,20}"
     + _DATE,
     re.I,
 )
 _TERM = re.compile(
-    r"(?:vertragslaufzeit|laufzeit|mindestlaufzeit|lease\s+term|(?:contract\s+)?term)[^\n\d]{0,25}(\d{1,3})\s*(?:monate|monaten|months?)",
+    r"(?:vertragslaufzeit|laufzeit|mindestlaufzeit|lease\s+term|(?:contract\s+)?term|okres\s+(?:umowy|leasingu|najmu|kredytowania|finansowania|trwania\s+umowy))[^\n\d]{0,25}(\d{1,3})\s*(?:monate|monaten|months?|miesi[ęe]cy|miesi[ąa]ce|m-cy|mies\.?)",
     re.I,
 )
 _RATES = re.compile(
-    r"(?:anzahl\s+(?:der\s+)?(?:monats)?raten|number\s+of\s+(?:monthly\s+)?(?:instal+ments|payments))[^\n\d]{0,25}(\d{1,3})\b", re.I
+    r"(?:anzahl\s+(?:der\s+)?(?:monats)?raten|number\s+of\s+(?:monthly\s+)?(?:instal+ments|payments)|liczba\s+rat)[^\n\d]{0,25}(\d{1,3})\b",
+    re.I,
 )
 _PAYMENT = re.compile(
-    r"(?:monatliche[rn]?\s+(?:leasing-?)?(?:rate|miete|zahlung)|leasing-?rate(?:\s+monatlich)?|monatsrate|abo-?rate|monthly\s+(?:lease\s+)?(?:payment|rental|rate|fee))"
+    r"(?:monatliche[rn]?\s+(?:leasing-?)?(?:rate|miete|zahlung)|leasing-?rate(?:\s+monatlich)?|monatsrate|abo-?rate|monthly\s+(?:lease\s+)?(?:payment|rental|rate|fee)|(?:miesi[ęe]czna\s+)?rata\s+(?:leasingowa|najmu|kredytu|po[żz]yczki)(?:\s+miesi[ęe]czna)?|miesi[ęe]czna\s+(?:rata|op[łl]ata|czynsz)|op[łl]ata\s+abonamentowa)"
     + _AMOUNT_AFTER,
     re.I,
 )
 _KM_YEAR = re.compile(
-    r"(?:jahres-?fahrleistung|fahrleistung\s+(?:pro|je)\s+jahr|(?<!gesamt)(?<!gesamt-)(?:j[aä]hrliche\s+)?(?:fahr|lauf)leistung|jahreskilometer|annual\s+mileage|mileage\s+(?:allowance|per\s+year))[^\n\d]{0,30}"
+    r"(?:jahres-?fahrleistung|fahrleistung\s+(?:pro|je)\s+jahr|(?<!gesamt)(?<!gesamt-)(?:j[aä]hrliche\s+)?(?:fahr|lauf)leistung|jahreskilometer|annual\s+mileage|mileage\s+(?:allowance|per\s+year)|roczny\s+limit\s+(?:przebiegu|kilometr[óo]w)|limit\s+(?:roczny\s+)?(?:przebiegu|kilometr[óo]w)|przebieg\s+roczny)[^\n\d]{0,30}"
     + _KM,
     re.I,
 )
 _KM_UNIT = re.compile(
-    _KM + r"\s*(?:km|kilometer|miles?)\s*(?:/\s*(?:jahr|year)|pro\s+jahr|p\.\s?a\.|j[aä]hrlich|per\s+year|a\s+year)", re.I
+    _KM + r"\s*(?:km|kilometer|miles?)\s*(?:/\s*(?:jahr|year)|pro\s+jahr|p\.\s?a\.|j[aä]hrlich|per\s+year|a\s+year|rocznie|na\s+rok)", re.I
 )
 _KM_TOTAL = re.compile(
-    r"(?:gesamt-?(?:fahr|lauf)leistung|vertragsleistung|gesamtkilometer|total\s+mileage)[^\n\d]{0,30}" + _KM,
+    r"(?:gesamt-?(?:fahr|lauf)leistung|vertragsleistung|gesamtkilometer|total\s+mileage|ca[łl]kowity\s+limit\s+(?:przebiegu|kilometr[óo]w)|limit\s+ca[łl]kowity)[^\n\d]{0,30}"
+    + _KM,
     re.I,
 )
 _EXCESS = re.compile(
-    r"(?:mehr-?kilometer|mehr-?km|excess\s+(?:mileage|km|kilometres)|extra\s+(?:mileage|km|kilometres))[^\n\d]{0,60}(\d{1,2}(?:[,.]\d{1,4})?)\s*(cent|ct|€|eur|euro)",
+    r"(?:mehr-?kilometer|mehr-?km|excess\s+(?:mileage|km|kilometres)|extra\s+(?:mileage|km|kilometres)|nadwy[żz]ka\s+(?:przebiegu|kilometr[óo]w)|dodatkowy\s+kilometr|koszt\s+(?:dodatkowego\s+)?kilometra)[^\n\d]{0,60}(\d{1,2}(?:[,.]\d{1,4})?)\s*(cent|ct|€|eur|euro|gr|gro[szy]+|z[łl]|pln)",
     re.I,
 )
-_DOWN = re.compile(r"(?:leasing-?sonderzahlung|sonderzahlung|anzahlung|down\s+payment|initial\s+payment)" + _AMOUNT_AFTER, re.I)
+_DOWN = re.compile(
+    r"(?:leasing-?sonderzahlung|sonderzahlung|anzahlung|down\s+payment|initial\s+payment|op[łl]ata\s+wst[ęe]pna|wp[łl]ata\s+(?:w[łl]asna|wst[ęe]pna)|pierwsza\s+wp[łl]ata)"
+    + _AMOUNT_AFTER,
+    re.I,
+)
 _FINAL = re.compile(
-    r"(?:schlussrate|schlusszahlung|abschlussrate|kalkulierter\s+restwert|restwert|balloon\s+payment|final\s+payment|residual\s+value)"
+    r"(?:schlussrate|schlusszahlung|abschlussrate|kalkulierter\s+restwert|restwert|balloon\s+payment|final\s+payment|residual\s+value|warto[śs][ćc]\s+(?:ko[ńn]cowa|wykupu|rezydualna)|op[łl]ata\s+ko[ńn]cowa|cena\s+wykupu|rata\s+ko[ńn]cowa)"
     + _AMOUNT_AFTER,
     re.I,
 )
 _IS = re.compile(
     r"leasing-?(?:vertrag|antrag|angebot|rate)|finanzierungs-?(?:vertrag|angebot)|darlehens-?vertrag|kreditvertrag|mietvertrag|abo-?vertrag|auto-?abo|"
-    r"lease\s+(?:agreement|contract|offer)|finance\s+agreement|loan\s+agreement|rental\s+agreement|car\s+subscription",
+    r"lease\s+(?:agreement|contract|offer)|finance\s+agreement|loan\s+agreement|rental\s+agreement|car\s+subscription|"
+    r"umowa\s+(?:leasingu|leasingowa|najmu|wynajmu|kredytu|po[żz]yczki|abonamentu)|leasing\s+operacyjny|wynajem\s+d[łl]ugoterminowy|oferta\s+leasingu",
     re.I,
 )
 
@@ -94,7 +101,7 @@ def add_months(iso: str, months: int) -> str:
 
 
 def _plain_km(token: str) -> int | None:
-    value = int(token.replace(".", "").replace(",", ""))
+    value = int(re.sub(r"\D", "", token))
     return value if 1000 <= value <= 200000 else None
 
 

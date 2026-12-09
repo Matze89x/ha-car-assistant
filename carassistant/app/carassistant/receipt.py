@@ -29,7 +29,8 @@ MAX_BYTES = 12 * 1024 * 1024
 MAX_PIXELS = 40_000_000
 TIMEOUT = 45
 _one_at_a_time = threading.Semaphore(1)  # a small device reads one photo at a time
-_langs: list[str] | None = None
+_langs: list[str] | None = None  # the language data of Tesseract that is installed (German and English first)
+LOCAL = {"pl": "pol"}  # language of the app (or country of the installation) -> the data Tesseract needs to read receipts of that country
 _memo: dict[tuple[bytes, int, bool], str] | None = (
     None  # the texts of the photo that is being read now (only while ``remembering`` is open)
 )
@@ -64,12 +65,22 @@ ODOMETER_LABEL = re.compile(
 )
 
 NUMBER = re.compile(r"(?<![\d.,])(\d{1,4})[.,](\d{1,3})(?![\d])")
-LITRE_LABEL = re.compile(r"\b(menge|liter|litre|volumen|volume|quantity|qty|zapfmenge|getankt|kraftstoffmenge|kwh)\b", re.I)
-PRICE_LABEL = re.compile(r"(preis|price|literpreis|prix|/\s*l\b|/\s*ltr|/\s*liter|je\s*liter|pro\s*liter|eur\s*/|€\s*/)", re.I)
-TOTAL_LABEL = re.compile(
-    r"\b(summe|gesamt|gesamtbetrag|betrag|endbetrag|zahlbetrag|zu\s+zahlen|total|brutto|amount|sum|bar|ec|karte|visa|mastercard)\b", re.I
+LITRE_LABEL = re.compile(
+    r"\b(menge|liter|litre|volumen|volume|quantity|qty|zapfmenge|getankt|kraftstoffmenge|kwh|ilo[śs][ćc]|litry|litr[óo]w|tankowanie)\b",
+    re.I,
 )
-SKIP_LINE = re.compile(r"\b(mwst|ust|steuer|netto|tax|vat|tel|fax|kundenkarte|punkte|bonus|iban|bic|kennzeichen)\b", re.I)
+PRICE_LABEL = re.compile(
+    r"(preis|price|literpreis|prix|/\s*l\b|/\s*ltr|/\s*liter|je\s*liter|pro\s*liter|eur\s*/|€\s*/|\bcena\b|z[łl]\s*/|pln\s*/|za\s+litr|[x×*]\s*\d+[.,]\d{2}\b)",
+    re.I,
+)
+TOTAL_LABEL = re.compile(
+    r"\b(summe|gesamt|gesamtbetrag|betrag|endbetrag|zahlbetrag|zu\s+zahlen|total|brutto|amount|sum|bar|ec|karte|visa|mastercard|razem|suma|do\s+zap[łl]aty|warto[śs][ćc]|nale[żz]no[śs][ćc]|got[óo]wka|karta)\b",
+    re.I,
+)
+SKIP_LINE = re.compile(
+    r"\b(mwst|ust|steuer|netto|tax|vat|tel|fax|kundenkarte|punkte|bonus|iban|bic|kennzeichen|ptu|nip|regon|punkty|lojalno[śs][ćc]|podatek|fiskalny)\b",
+    re.I,
+)
 
 BRANDS = (
     ("Aral", r"aral"),
@@ -84,6 +95,10 @@ BRANDS = (
     ("star", r"\bstar\s+tankstelle|\bstar\b"),
     ("Eni", r"\beni\b|agip"),
     ("Orlen", r"orlen"),
+    ("Lotos", r"\blotos\b"),
+    ("Moya", r"\bmoya\b"),
+    ("Amic", r"\bamic\b"),
+    ("Bliska", r"\bbliska\b"),
     ("Tamoil", r"tamoil"),
     ("Hoyer", r"hoyer"),
     ("Sprint", r"\bsprint\b"),
@@ -117,21 +132,21 @@ PRODUCTS = (
     ("Super E5", r"super\s*e\s*5|\be5\b"),
     ("Super Plus", r"super\s*plus"),
     ("V-Power Diesel", r"v-?power\s*diesel|ultimate\s*diesel|diesel\s*ultimate"),
-    ("V-Power", r"v-?power|ultimate\s*(?:95|100)|ultimate"),
-    ("Premium Diesel", r"premium\s*diesel|diesel\s*premium|excellium|aral\s*ultimate"),
-    ("Diesel", r"diesel|\bdsl\b|gazole|gasoil|gas[oó]leo|olej\s*nap[eę]dowy"),
-    ("Super", r"\bsuper\b|benzin|unleaded|sans\s*plomb|gasolina|benzyna|\bsp\s*9[58]\b|\b95\b"),
+    ("V-Power", r"v-?power|ultimate\s*(?:95|100)|ultimate|verva\s*(?:95|98|100)?"),
+    ("Premium Diesel", r"premium\s*diesel|diesel\s*premium|excellium|aral\s*ultimate|verva\s*on|efecta\s*(?:diesel|on)"),
+    ("Diesel", r"diesel|\bdsl\b|gazole|gasoil|gas[oó]leo|olej\s*nap[eę]dowy|ekodiesel|\bon\b"),
+    ("Super", r"\bsuper\b|benzin|unleaded|sans\s*plomb|gasolina|benzyna|\bsp\s*9[58]\b|\b95\b|\bpb\s*9[58]\b|\be\s*9[58]\b"),
     ("Autogas", r"autogas|\blpg\b"),
     ("Erdgas", r"erdgas|\bcng\b"),
     ("Strom", r"\bkwh\b|ladevorgang|charging"),
 )
 # the first line of a receipt is taken as the name of the station only when it names a business (it may just as well be the name of the person who runs it)
 BUSINESS_WORD = re.compile(
-    r"tank|station|autohof|fuel|energie|energy|\boil\b|\böl\b|mineral|service|garage|raststätte|raststaette|rasthof|markt|\bshop\b|center|centre|gmbh|\bkg\b|\bag\b|\bohg\b|\be\.?\s?k\b",
+    r"tank|station|autohof|fuel|energie|energy|\boil\b|\böl\b|mineral|service|garage|raststätte|raststaette|rasthof|markt|\bshop\b|center|centre|gmbh|\bkg\b|\bag\b|\bohg\b|\be\.?\s?k\b|stacja|paliw|sp\.?\s?z\s?o\.?\s?o",
     re.I,
 )
 NOT_A_NAME = re.compile(
-    r"^(kassenbon|beleg|rechnung|quittung|tankbeleg|tank\s*quittung|kundenbeleg|kundenquittung|tax\s+invoice|receipt|invoice|danke|vielen dank)\b",
+    r"^(kassenbon|beleg|rechnung|quittung|tankbeleg|tank\s*quittung|kundenbeleg|kundenquittung|tax\s+invoice|receipt|invoice|danke|vielen dank|paragon|faktura|dow[óo]d\s+sprzeda[żz]y|dzi[ęe]kujemy)\b",
     re.I,
 )
 
@@ -148,8 +163,20 @@ def available() -> bool:
     return _binary() is not None
 
 
-def languages() -> list[str]:
-    """German and English when installed (one of them otherwise): the recognition is much better with the right language data."""
+def _local() -> str:
+    """The extra language data the receipts of this installation need (``pol`` for a Polish app or a Polish installation), else ''."""
+    from . import config, countries
+
+    try:
+        return LOCAL.get(config.language()) or LOCAL.get({"PL": "pl"}.get(countries.current(), "")) or ""
+    except Exception:  # the settings are not readable (a start-up, a test without a database): German and English are enough
+        return ""
+
+
+def languages(local: bool = True) -> list[str]:
+    """German and English when installed (one of them otherwise), and - for a Polish app or installation - Polish: the recognition is much better with
+    the right language data, but every language added makes it slower, so only the ones this installation needs. ``local=False``: the certificate of a
+    German registration (``registration.py``) is read with German and English only."""
     global _langs
     if _langs is None:
         try:
@@ -157,8 +184,10 @@ def languages() -> list[str]:
         except (OSError, subprocess.SubprocessError):
             out = ""
         have = {line.strip() for line in out.splitlines()[1:] if line.strip()}
-        _langs = [x for x in ("deu", "eng") if x in have] or ([next(iter(sorted(have)))] if have else ["eng"])
-    return _langs
+        _langs = [x for x in ("deu", "eng", *LOCAL.values()) if x in have] or ([next(iter(sorted(have)))] if have else ["eng"])
+    extra = _local() if local else ""
+    base = [x for x in _langs if x not in LOCAL.values()]
+    return [*base, extra] if extra in _langs and extra else base
 
 
 def clean(data: bytes, target: int = 2000) -> bytes:
@@ -473,11 +502,13 @@ def _dates(lines: list[str], today: date) -> str | None:
             except ValueError:
                 continue
             if date(2000, 1, 1) <= d <= today + timedelta(days=1):
-                found.append((0 if re.search(r"datum|date|am\b", line, re.I) else 1, d))
+                found.append((0 if re.search(r"datum|date|am\b|data\b", line, re.I) else 1, d))
     return min(found, key=lambda x: x[0])[1].isoformat() if found else None
 
 
-_ZIP_TOWN = re.compile(r"(?<!\d)\d{4,5}\s+([A-ZÄÖÜ][A-Za-zÄÖÜäöüß.\-]*(?:\s+[A-Za-zÄÖÜäöüß.\-:]+){0,3})")
+_ZIP_TOWN = re.compile(
+    r"(?<!\d)(?:\d{4,5}|\d{2}-\d{3})\s+([A-ZÄÖÜĄĆĘŁŃÓŚŹŻ][A-Za-zÄÖÜäöüßąćęłńóśźżĄĆĘŁŃÓŚŹŻ.\-]*(?:\s+[A-Za-zÄÖÜäöüßąćęłńóśźżĄĆĘŁŃÓŚŹŻ.\-:]+){0,3})"
+)
 _SMALL_WORDS = {"am", "an", "im", "in", "ob", "bei", "der", "die", "den", "vor", "auf", "bad", "st", "sankt", "le", "la", "de", "du", "el"}
 
 
@@ -544,7 +575,7 @@ def _town_words(raw: str) -> list[str]:
     words: list[str] = []
     for token in raw.split():
         word = token.strip(" .,-:;")
-        letters = re.sub(r"[^A-Za-zÄÖÜäöüß]", "", word)
+        letters = re.sub(r"[^A-Za-zÄÖÜäöüßąćęłńóśźżĄĆĘŁŃÓŚŹŻ]", "", word)
         small = word.lower().rstrip(".") in _SMALL_WORDS
         if not small and (len(letters) < 3 or (len(letters) == 3 and word.islower())):
             break
@@ -589,7 +620,7 @@ def _station(lines: list[str]) -> tuple[str, bool]:
             known[town] = known.get(town, 0) + 1
         elif words := _town_words(m.group(1)):
             first = words[0]
-            if len(re.sub(r"[^A-Za-zÄÖÜäöüß]", "", first)) >= 5:
+            if len(re.sub(r"[^A-Za-zÄÖÜäöüßąćęłńóśźżĄĆĘŁŃÓŚŹŻ]", "", first)) >= 5:
                 plain[first] = plain.get(first, 0) + 1
     towns = known or {t: n for t, n in plain.items() if n >= 2}
     town = max(towns, key=lambda t: (towns[t], len(t))) if towns else ""
@@ -598,7 +629,7 @@ def _station(lines: list[str]) -> tuple[str, bool]:
     if name:
         return name, bool(town)
     for line in lines[:6]:
-        letters = re.sub(r"[^A-Za-zÄÖÜäöüß ]", "", line).strip()
+        letters = re.sub(r"[^A-Za-zÄÖÜäöüßąćęłńóśźżĄĆĘŁŃÓŚŹŻ ]", "", line).strip()
         if (
             len(letters) >= 4
             and not NOT_A_NAME.match(letters)
@@ -629,8 +660,9 @@ def _odometer(lines: list[str]) -> int | None:
     return None
 
 
-def _candidates(lines: list[str]) -> tuple[list, list, list]:
-    """Plausible amounts, prices per unit and totals: ``(value, weight)`` - the weight is higher when the line says what the number is."""
+def _candidates(lines: list[str], price_max: float = 3.6, total_max: float = 500) -> tuple[list, list, list]:
+    """Plausible amounts, prices per unit and totals: ``(value, weight)`` - the weight is higher when the line says what the number is. The limits of a
+    price per litre and of a total are those of euros and francs; a receipt in zloty (a litre costs 5 to 8) has wider ones."""
     amounts: dict[float, int] = {}
     prices: dict[float, int] = {}
     totals: dict[float, int] = {}
@@ -639,16 +671,18 @@ def _candidates(lines: list[str]) -> tuple[list, list, list]:
             continue
         has_litre = bool(LITRE_LABEL.search(line)) or bool(re.search(r"\d\s*(l|ltr|liter|kwh)\b", line, re.I))
         has_price = bool(PRICE_LABEL.search(line))
-        has_total = bool(TOTAL_LABEL.search(line)) or bool(re.search(r"(eur|€)", line, re.I))
+        has_total = bool(TOTAL_LABEL.search(line)) or bool(re.search(r"(eur|€|pln|\bz[łl]\b)", line, re.I))
         for value, decimals in _numbers(line):
             if 2 <= decimals <= 3 and 2.0 <= value <= 160 and (decimals == 2 or has_litre):
                 amounts[value] = max(amounts.get(value, 0), 3 if has_litre else 1)
-            if 0.6 <= value <= 3.6 and (decimals == 3 or (decimals == 2 and has_price)):
+            if 0.6 <= value <= price_max and (decimals == 3 or (decimals == 2 and (has_price or price_max > 3.6))):
                 prices[value] = max(prices.get(value, 0), 3 if has_price else 1)
-            if decimals == 2 and 3.0 <= value <= 500:
+            if decimals == 2 and 3.0 <= value <= total_max:
                 totals[value] = max(
                     totals.get(value, 0),
-                    3 if re.search(r"(summe|gesamt|betrag|total|zu\s+zahlen|brutto)", line, re.I) else (2 if has_total else 1),
+                    3
+                    if re.search(r"(summe|gesamt|betrag|total|zu\s+zahlen|brutto|razem|suma|do\s+zap[łl]aty)", line, re.I)
+                    else (2 if has_total else 1),
                 )
     order = lambda d: sorted(d.items(), key=lambda kv: -kv[1])[:24]  # noqa: E731
     return order(amounts), order(prices), order(totals)
@@ -690,7 +724,8 @@ def parse(text: str, today: date | None = None) -> dict:
     }
     if not lines:
         return out
-    amounts, prices, totals = _candidates(lines)
+    zloty = bool(re.search(r"\bpln\b|\bz[łl]\b", text, re.I))  # a litre costs 5 to 8 zloty: the limits of the price and the total are wider
+    amounts, prices, totals = _candidates(lines, 9.5, 900) if zloty else _candidates(lines)
     triple = _best_triple(amounts, prices, totals)
     if triple:
         out["amount"], out["price_per_unit"], out["price_total"] = triple

@@ -1,6 +1,6 @@
 # Plugin mit einem KI-Assistenten schreiben
 
-[🇬🇧 English](plugin-ai.md) · 🇩🇪 Deutsch
+[🇬🇧 English](plugin-ai.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](plugin-ai.pl.md)
 
 Du musst kein Programmierer sein, um dein eigenes Auto, deine Wallbox oder einen Online-Dienst an Car Assistant anzubinden. Beschreibe, was du hast, gib einem KI-Assistenten (jedem, der Code schreibt: Claude, ChatGPT, Gemini, Copilot, ...) die richtigen Seiten und prüfe, was er schreibt, mit den Werkzeugen dieses Repositorys. Diese Seite sagt dir, **was du ihm gibst**, **was er richtig machen muss** - vor allem bei Fahrten und Zündung - und **wie du das Ergebnis prüfst**.
 

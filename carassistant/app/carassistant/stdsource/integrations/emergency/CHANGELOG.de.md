@@ -1,3 +1,10 @@
+## 2 - 2026-12-09
+### Neu
+- **Polnisch**: Jeder Text der Karte, der Checklisten und der Seiten spricht Polnisch, wenn die App es tut.
+- Eine Region **Polen**: die Nummern 997 (Polizei), 998 (Feuerwehr), 999 (Rettungsdienst) und 112, aufgebaut auf den Checklisten für Europa.
+### Geändert
+- Die Region folgt jetzt dem **Land der App** (Einstellungen → System → Region): Deutschland, Polen, sonst Europa. Bisher folgte sie nur der Sprache. Eine Region, die du selbst gewählt hast, bleibt.
+
 ## 1 - 2026-12-07
 ### Neu
 - **Die Notfallkarte deines Autos.** Kennzeichen, Fahrgestellnummer, Energieart, Reifen, die Personen zum Anrufen und die Notrufnummern deiner Region – gemacht aus dem Fahrzeugschein, den Fixkosten und deinen Kontakten, nichts wird doppelt getippt. Eine Kachel sagt, was noch fehlt; die Karte gibt es als **Bild** (Sperrbildschirm) und als **PDF** (Handschuhfach) erst, wenn Kennzeichen, Fahrgestellnummer, eine Person zum Benachrichtigen und die Versicherung mit Telefonnummer drin sind. Jede Telefonnummer auf der Seite ist eine Anruf-Schaltfläche.

@@ -1,6 +1,6 @@
 # Die Protokolle
 
-[🇬🇧 English](logs.md) · 🇩🇪 Deutsch
+[🇬🇧 English](logs.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](logs.pl.md)
 
 Car Assistant führt **zwei Protokolle**. Sie sagen Verschiedenes, und in jedem schaust du nach seiner eigenen Art von Ärger.
 

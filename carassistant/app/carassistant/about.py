@@ -7,7 +7,7 @@ import sqlite3
 from importlib import metadata
 from pathlib import Path
 
-from . import STAGE, addons, config, integrations, regional
+from . import STAGE, addons, config, i18n, integrations, regional
 from .links import PROJECT_URL
 
 SUPPORT_URL = "https://ko-fi.com/matze89x"  # a coffee; shown only on this page
@@ -66,7 +66,7 @@ def human(num: int) -> str:
     for unit in ("B", "KB", "MB", "GB"):
         if value < 1024 or unit == "GB":
             text = f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
-            return text.replace(".", ",") if config.language() == "de" else text
+            return i18n.decimal_text(text, config.language())
         value /= 1024
     return ""
 

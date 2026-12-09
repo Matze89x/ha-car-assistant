@@ -1,6 +1,6 @@
 # Beispiele
 
-[🇬🇧 English](README.md) · 🇩🇪 Deutsch
+[🇬🇧 English](README.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](README.pl.md)
 
 Kleine, vollständige Ausgangspunkte. Kopiere eines, ändere die Namen und baue dein eigenes. Wie die Teile zusammenhängen, zeigt [architecture.de.md](../architecture.de.md).
 

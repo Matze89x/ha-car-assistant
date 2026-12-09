@@ -1,6 +1,6 @@
 # Benutzerhandbuch
 
-[🇬🇧 English](guide.md) · 🇩🇪 Deutsch
+[🇬🇧 English](guide.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](guide.pl.md)
 
 Car Assistant ist ein Fahrtenbuch und Dashboard für deine Autos. Das meiste erklärt sich auf der Seite selbst; hier die kurze Tour.
 
@@ -136,7 +136,7 @@ Die Zahl wird mit dem letzten Stand verglichen. Eine Warnung erscheint, wenn sie
 2. Tippe auf *Scannen* (die Kamera öffnet sich) oder *Datei laden* (ein Foto aus der Mediathek oder ein PDF-Beleg aus einer Tank-App oder E-Mail). Das Formular füllt sich: **Datum, Tankstelle, Sorte, Menge, Preis je Einheit, Betrag** und – wenn die Tankstelle ihn aufgedruckt hat (*KM-Stand*) – der **Kilometerstand**. Die ausgefüllten Felder sind markiert.
 3. Sieh dir die markierten Felder an und speichere. Menge × Preis = Betrag wird auf den Cent geprüft: Eine falsch gelesene Ziffer wird gefunden, ein fehlender Wert berechnet – und das Formular sagt es.
 
-- Das Foto wird **auf deinem eigenen Server** gelesen (Texterkennung mit Tesseract, nichts geht ins Internet) und nie gespeichert. Das Add-on hat die Texterkennung eingebaut. Bei einer manuellen Installation erscheinen die Knöpfe, wenn Tesseract installiert ist.
+- Das Foto wird **auf deinem eigenen Server** gelesen (Texterkennung mit Tesseract, nichts geht ins Internet) und nie gespeichert. Das Add-on hat die Texterkennung eingebaut. Bei einer manuellen Installation erscheinen die Knöpfe, wenn Tesseract installiert ist (mit den Sprachdaten für Deutsch und Englisch, und für Polnisch, wenn die App oder das Land polnisch ist).
 - Das Lesen ist geduldig. Geht der erste Versuch nicht auf, probiert es noch einmal: mit einem anderen Seitenlayout, einer schärferen und größeren Kopie, Schwarzweiß (verblasstes Thermopapier) und dem etwas zurückgedrehten Foto (ein schief gehaltener Beleg). Es behält das Beste.
 - Der Kilometerstand eines Belegs wird nur angeboten, wenn er zum letzten Stand des Autos passt.
 - Ein Foto, das länger als 2600 px ist, wird in deinem Browser verkleinert, bevor es gesendet wird (der Server bringt jedes Foto ohnehin auf 2000 px). Ein großes Bild lädt so schnell hoch und wird gleich gelesen.
@@ -182,7 +182,7 @@ Ein neues Auto fragt nur nach den **Grundlagen**: dem *Namen* (das einzige Muss)
 
 - **Dein Fahrzeug** – Name, Kennzeichen, Baujahr, Marke, Modell und der **Kraftstoff / die Energie**. Hat das Auto zwei, wählst du hier auch die *zweite Energie* (siehe [Autos mit zwei Energien](#autos-mit-zwei-energien)).
 - **Identifikation** – Variante, Herstelldatum, **Erstzulassung**, Typ / Bauart, HSN, TSN und die **FIN**.
-    - Aus der Erstzulassung schätzt die App die nächste Hauptuntersuchung: die erste nach 3 Jahren, danach alle 2. Ein Datum, das du selbst einträgst, gilt immer.
+    - Aus der Erstzulassung schätzt die App die nächste Hauptuntersuchung nach der Regel deines Landes (*Einstellungen → System → Region → Land*): Deutschland die erste nach 3 Jahren, danach alle 2; Polen die erste nach 3 und 5 Jahren, danach jedes Jahr; Großbritannien die erste nach 3 Jahren, danach jedes Jahr; und so weiter. Hat das Land keine Regel, wird kein Datum geraten. Ein Datum, das du selbst einträgst, gilt immer.
     - Trage die FIN selbst ein. Verbindet sich später ein Plugin mit deinem Auto, muss es genau diese FIN melden.
 - **Technik** – Motor, Leistung, Hubraum, Motor- und Getriebe-Kennbuchstabe, Antrieb, Getriebe, Sitzplätze, zulässiges Gesamtgewicht, Motoröl-Spezifikation und -Menge, Karosserie.
 - **Energie** – Tankgröße, Akkukapazität, der AC- und der DC-Stecker, die 12-V-Batterie, die *Energie-Ansicht* und die **Warnstufen**.
@@ -366,7 +366,7 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 
 - Ein Protokoll je Unfall, Panne, Schaden oder Diebstahl: Datum und Ort, was passiert ist in deinen Worten, der Unfallgegner mit Kennzeichen und Versicherung, Zeugen, Aktenzeichen der Polizei und Schadennummer. Der Stand geht von *Offen* über *Gemeldet* zu *Erledigt*.
 
-**Regionen sind Daten des Pakets.** Es gibt drei: *International*, *Europa* und *Deutschland* (Deutschland baut auf Europa auf, Europa auf International; was eine Region nennt, ersetzt, worauf sie aufbaut), in so vielen Sprachen, wie der Autor geschrieben hat, Englisch als Rückfall. Ein neues Land kommt mit einem Update des Pakets. Siehe [Regionen für die Notfallkarte](emergency.de.md), um deines hinzuzufügen. Die Einträge von *Kontakte* und *Protokolle* gehören, wie die jeder Integration, zur Fahrzeug-Sicherung und können von einem Plugin desselben Autos gelesen werden ([Integrationen](integrations.de.md)).
+**Regionen sind Daten des Pakets.** Es gibt vier: *International*, *Europa*, *Deutschland* und *Polen* (Deutschland und Polen bauen auf Europa auf, Europa auf International; was eine Region nennt, ersetzt, worauf sie aufbaut), in so vielen Sprachen, wie der Autor geschrieben hat, Englisch als Rückfall. Ein neues Land kommt mit einem Update des Pakets. Siehe [Regionen für die Notfallkarte](emergency.de.md), um deines hinzuzufügen. Die Einträge von *Kontakte* und *Protokolle* gehören, wie die jeder Integration, zur Fahrzeug-Sicherung und können von einem Plugin desselben Autos gelesen werden ([Integrationen](integrations.de.md)).
 
 ### Karte
 
@@ -417,7 +417,7 @@ Jede Karte zeigt das Datum, den Namen, die Art und den Betrag; alles andere steh
 
 **Rechnungen** sind für das Papier, das die Kosten macht. Sie beginnen mit dem Knopf *Dokument hochladen* oben rechts im Reiter *Fixkosten*. Ein Papier, das noch nicht gebucht ist, wartet oben in diesem Reiter. **Car Assistant liest das Papier nur – es hebt es nicht auf:** Hast du den Eintrag gespeichert, ist das Papier weg. Wer es behalten will, legt es selbst unter *Dokumente* (die Seite *Dateien*) ab. Alles wird **auf deinem eigenen Server** gelesen. Nichts wird irgendwohin gesendet.
 
-1. Tippe oben rechts auf *Dokument hochladen*. Ein Fenster erklärt es in wenigen Worten und bietet zwei Wege: ein Papier *Scannen* (mit der Kamera) oder ein PDF, ein Bild oder einen Scan *Hochladen*. Deutsche und englische Rechnungen funktionieren.
+1. Tippe oben rechts auf *Dokument hochladen*. Ein Fenster erklärt es in wenigen Worten und bietet zwei Wege: ein Papier *Scannen* (mit der Kamera) oder ein PDF, ein Bild oder einen Scan *Hochladen*. Deutsche, englische und polnische Rechnungen funktionieren.
 2. Car Assistant liest den Text (den Text eines PDFs, bei einem Foto per Texterkennung). Dann führt er dich durch **drei Schritte** – die Punkte unter dem Seitenkopf zeigen, wo du bist:
    1. **Schritt 1 von 3 – Was wurde ausgelesen?** Alles, was gefunden wurde, zum Ansehen – hier gibt es nichts zu tippen: Absender, Rechnungsnummer, Datum, Gesamtbetrag (ein kleiner Haken sagt, dass Netto + MwSt = Gesamt stimmt), Netto und MwSt, Kilometerstand und, was nur eine Police, ein Vertrag oder ein Tankbeleg hat. Ein Betrag, der nur geraten werden konnte, wird vermerkt. Dann *Weiter*.
    2. **Schritt 2 von 3 – In welche Kategorie soll es gespeichert werden?** Eine der einmaligen Kosten (Service, Teile, Umbau, Tanken) oder eine Art Fixkosten (Steuer, Versicherung, Leasing, Finanzierung, Miete ... auch *Sonstiges* ist dabei). Die, auf die die Wörter des Papiers zeigen, ist mit *Vorschlag* beschriftet und schon gewählt – du kannst eine andere wählen. Eine Funktion, die du ausgeschaltet hast, wird nicht angeboten. Dann *Weiter*.
@@ -999,7 +999,8 @@ Die Version, die Größe der Daten, die Zahl der Autos und Einträge und ob Home
 ### Region
 Alles, was davon abhängt, wo du lebst. Es gilt für die ganze App.
 
-- **Sprache** - Englisch oder Deutsch (weitere Sprachen sind Dateien: [Übersetzen](translating.de.md)). Die Seite lädt neu.
+- **Sprache** - Englisch, Deutsch oder Polnisch (weitere Sprachen sind Dateien: [Übersetzen](translating.de.md)). Die Seite lädt neu.
+- **Land** - bestimmt die Regel der Hauptuntersuchung (wann die erste fällig ist, wie oft die nächsten) und die Region der Notfallkarte. *Automatisch* ist das Land von Home Assistant, ohne es das Land der Sprache. Die Bezeichnung eines Termins bleibt allgemein (*HU / MOT / TÜV*). Hat ein Land keine Regel, wird kein Datum geschätzt.
 - **Datum** - die Reihenfolge von Tag, Monat und Jahr, oder *Automatisch* (die übliche Reihenfolge der Sprache). **Uhrzeit** - 24 oder 12 Stunden, oder *Automatisch*.
 - **Zeitzone** - *Automatisch* ist die Zeitzone von Home Assistant; Sommer- und Winterzeit folgen von selbst. Die Zeile darunter zeigt die Zeit, wie die App sie jetzt hat.
 - **Einheiten** - *Metrisch* (km, L, °C), *US* (mi, gal, °F) oder *UK* (mi, gal, °C) und die **Währung**. Alles wird in Kilometern, Litern und schlichten Zahlen **gespeichert** und nur in deinen Einheiten *angezeigt* - du kannst also jederzeit umstellen, ohne etwas umzurechnen oder zu verlieren.

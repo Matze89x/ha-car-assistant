@@ -8,7 +8,7 @@ import calendar
 import sqlite3
 from datetime import date, timedelta
 
-from . import repeat, summary, trips
+from . import i18n, repeat, summary
 
 MIN_YEAR, MAX_YEAR = 1900, 2100  # what a link may ask for (anything else shows this month)
 
@@ -99,7 +99,7 @@ def build(
         picked = None
     if picked is not None and start <= picked <= end:
         chosen = {"iso": picked.isoformat(), "weekday": weekdays[picked.weekday()], "items": on_day.get(picked.isoformat(), [])}
-    names = trips.MONTHS.get(lang, trips.MONTHS["en"])
+    names = i18n.month_names(lang)
     return {
         "title": f"{names[first.month - 1]} {first.year}",
         "month": f"{first.year:04d}-{first.month:02d}",

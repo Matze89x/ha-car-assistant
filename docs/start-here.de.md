@@ -1,6 +1,6 @@
 # Hier anfangen - deine erste Integration oder dein erstes Plugin
 
-[🇬🇧 English](start-here.md) · 🇩🇪 Deutsch
+[🇬🇧 English](start-here.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](start-here.pl.md)
 
 Du musst nicht wissen, wie Car Assistant innen funktioniert. Diese Seite führt dich in etwa zehn Minuten von Null zu einem Paket, das in einem **echten Car Assistant auf deinem Computer** läuft - und danach zu einer *Quelle*, die andere hinzufügen können. Die Einzelheiten stehen auf den anderen Seiten; diese hier sagt dir, welche du wann liest. Ein KI-Assistent kann das Plugin für dich schreiben: [Plugin mit einem KI-Assistenten schreiben](plugin-ai.de.md).
 

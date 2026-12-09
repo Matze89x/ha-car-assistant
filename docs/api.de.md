@@ -1,6 +1,6 @@
 # Plugin API
 
-[🇬🇧 English](api.md) · 🇩🇪 Deutsch
+[🇬🇧 English](api.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](api.pl.md)
 
 So schickt ein Plugin oder eine Integration Fahrzeugdaten an Car Assistant. Car Assistant spricht nie selbst mit einem Auto: **Das Plugin tut es** (im Auto, auf einem Raspberry Pi, in einer Cloud-Brücke, …) und liefert die Werte mit einer HTTP-Anfrage. Nichts wird aus dem Internet geholt und nichts erfunden – eine Seite zeigt nur, was ein Plugin geliefert hat. Lässt du den Sender von einem KI-Assistenten schreiben? [Plugin mit einem KI-Assistenten schreiben](plugin-ai.de.md) enthält den Auftrag zum Kopieren – mit den Regeln für Fahrten und Zündung.
 

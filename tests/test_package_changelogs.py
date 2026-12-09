@@ -54,11 +54,11 @@ def test_the_update_window_of_a_package_from_the_app_shows_what_is_new_in_the_la
         pk = row["id"]
         manifest = json.loads(row["manifest"])
         installed = manifest["version"]
-        manifest["version"] = "5"  # a person who installed it before version 6 (and 7)
+        manifest["version"] = "5"  # a person who installed it before version 6 (and 7, 8)
         conn.execute("UPDATE vehicle_addons SET manifest = ? WHERE id = ?", (json.dumps(manifest), pk))
-    assert installed == "7"
+    assert installed == "8"
     english = client.get(f"/v/{vid}/integrations/{pk}/changelog").text
-    assert "factory coding" in english and "access code" not in english  # versions 6 and 7 are news, version 5 is what they have
+    assert "factory coding" in english and "access code" not in english  # versions 6, 7 and 8 are news, version 5 is what they have
     assert "Import" in english
     monkeypatch.setattr(config, "language", lambda: "de")
     german = client.get(f"/v/{vid}/integrations/{pk}/changelog").text

@@ -1,3 +1,7 @@
+## 8 - 2026-12-09
+### Neu
+- **Polnisch**: Name, Beschreibung und jede Beschriftung und jeder Hinweis der Seiten (Steuergeräte, Untergeräte, Auslesungen, Verlauf) sprechen Polnisch, wenn die App es tut.
+
 ## 7 - 2026-12-02
 ### Neu
 - Ein **Import**-Knopf für die Logs eines Diagnoseprogramms: Lege das Log in das Fenster (hineinziehen oder auswählen), und Car Assistant erkennt selbst, was es ist – ein Scan aller Steuergeräte oder ein Log von Codierungs- und Anpassungsänderungen – und füllt die Steuergeräte, ihre Untergeräte, die Auslesungen und den Verlauf. Geschrieben wird erst, wenn du alles durchgesehen hast. Ein Log, das es noch nicht kennt, kommt mit einer vorbereiteten Notiz für das Projekt, damit dafür ein Leser gebaut werden kann.

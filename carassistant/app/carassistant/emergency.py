@@ -79,10 +79,14 @@ def pack(mod: dict, region: str) -> dict:
 
 
 def default_region(mod: dict, language: str) -> str:
-    """The pack a car starts with: Germany for the German language, Europe otherwise - a person who lives elsewhere chooses (one setting of the integration)."""
+    """The pack a car starts with: the pack of the country of the installation (Settings -> System -> Region: Home Assistant knows it, else the language does) when
+    the package has one - Germany, Poland -, else Europe. A person who lives elsewhere chooses (one setting of the integration)."""
+    from . import countries
+
     raw = _raw(mod)
-    wanted = {"de": "de"}.get(language, "eu")
-    return wanted if wanted in raw else (BASE if BASE in raw else next(iter(raw), BASE))
+    country = countries.current().lower()
+    wanted = country if country in raw else {"de": "de", "pl": "pl"}.get(language, "eu")
+    return wanted if wanted in raw else "eu" if "eu" in raw else (BASE if BASE in raw else next(iter(raw), BASE))
 
 
 # ------------------------------------------------------------------ what the person chose (the settings of the integration)

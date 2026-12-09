@@ -1,20 +1,21 @@
 # Regions for the emergency card
 
-🇬🇧 English · [🇩🇪 Deutsch](emergency.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](emergency.de.md) · [🇵🇱 Polski](emergency.pl.md)
 
 The **emergency card** and the **checklists** of [Breakdown and accident](guide.md#breakdown-and-accident) (an integration you add yourself) know the numbers to call and the steps to take **per region**. A region is **data in the package**, not code: adding your country means adding one object to the package. Nothing in the app has to change.
 
 ## Where the regions are
 
-In the package of the integration: the key `"emergency": {"regions": [ ... ]}` of its `plugin.json` ([Integrations](integrations.md)). Each region is one object with an **`id`**. Three come with the official package *Breakdown & accident*:
+In the package of the integration: the key `"emergency": {"regions": [ ... ]}` of its `plugin.json` ([Integrations](integrations.md)). Each region is one object with an **`id`**. Four come with the official package *Breakdown & accident*:
 
 | `id` | Name | Builds on |
 |---|---|---|
 | `world` | International (any country) | - (the base every other region builds on) |
 | `eu` | Europe (EU) | International |
 | `de` | Germany | Europe |
+| `pl` | Poland | Europe |
 
-Until somebody chooses a region, a car starts with *Germany* when the language is German and with *Europe* otherwise. The choice is made in the settings of the integration (*Region*): *According to the language of the app*, or one region. A region that is added to the package is also added to the choice `region` under `settings` in the same `plugin.json`.
+Until somebody chooses a region, a car starts with the region of the **country of the app** (*Settings → System → Region → Country*; Home Assistant knows it, otherwise the language does): *Germany*, *Poland*, and *Europe* for every other country. The choice is made in the settings of the integration (*Region*): *According to the country of the app*, or one region. A region that is added to the package is also added to the choice `region` under `settings` in the same `plugin.json`.
 
 Because the regions are data of the package, a new country arrives with an **update of the package** - without a new version of Car Assistant. The package says in `min_app` which Car Assistant it needs ([Sources](sources.md)).
 

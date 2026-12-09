@@ -1,6 +1,6 @@
 # Build a plugin - the guide
 
-🇬🇧 English · [🇩🇪 Deutsch](plugin-guide.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](plugin-guide.de.md) · [🇵🇱 Polski](plugin-guide.pl.md)
 
 > **Your first time?** [start-here.md](start-here.md) does the same in steps you can run: `tools/new_plugin.py` makes the folder, `tools/plugin_dev.py` runs it in a real Car Assistant on your computer. This page is the reference. **With an AI assistant?** [plugin-ai.md](plugin-ai.md) holds the brief to copy and the rules for drives and ignition.
 

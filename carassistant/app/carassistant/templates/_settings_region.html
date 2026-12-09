@@ -5,6 +5,14 @@
     <label for="rg-lang">{{ _('settings.language') }}</label>
     <select id="rg-lang" name="language">{% for code, meta in languages.items() %}<option value="{{ code }}" {{ 'selected' if lang == code }}>{{ meta.name }}</option>{% endfor %}</select>
   </form>
+  <form class="rg-row" id="country" method="post" action="{{ base }}/settings/country" data-live>
+    <label for="rg-country">{{ _('region.country') }}</label>
+    <select id="rg-country" name="country">
+      <option value="" {{ 'selected' if country_key == 'auto' }}>{{ _('region.country_auto', name=country_auto) }}</option>
+      {% for code, name in countries %}<option value="{{ code }}" {{ 'selected' if country_key == code }}>{{ name }}</option>{% endfor %}
+      <option value="none" {{ 'selected' if country_key == 'none' }}>{{ _('region.country_none') }}</option>
+    </select>
+  </form>
   <form class="rg-grp" id="datetime" method="post" action="{{ base }}/settings/datetime" data-live>
     <div class="rg-row">
       <label for="rg-date">{{ _('region.date_format') }}</label>

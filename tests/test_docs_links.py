@@ -73,9 +73,14 @@ def test_the_example_packages_are_readable_by_the_app():
         assert json.loads(manifest.read_text(encoding="utf-8"))["id"]
 
 
+def _english_pages(docs: Path) -> set[str]:
+    """The English pages: the files of the other languages (``page.de.md``, ``page.pl.md``) are not."""
+    return {p.name for p in docs.glob("*.md") if not p.name.endswith((".de.md", ".pl.md"))}
+
+
 def test_every_doc_page_exists_in_both_languages_and_is_linked_from_the_start_page():
     docs = ROOT / "docs"
-    english = {p.name for p in docs.glob("*.md") if not p.name.endswith(".de.md")}
+    english = _english_pages(docs)
     for name in english:
         assert (docs / name.replace(".md", ".de.md")).exists(), f"{name} has no German page"
     start = {"README.md": "", "README.de.md": ".de"}
@@ -94,19 +99,35 @@ def test_the_docs_index_lists_every_page_in_both_languages():
     docs = ROOT / "docs"
     for readme, suffix in (("README.md", ""), ("README.de.md", ".de")):
         text = (docs / readme).read_text(encoding="utf-8")
-        for page in sorted(p.name for p in docs.glob("*.md") if not p.name.endswith(".de.md") and p.name != "README.md"):
+        for page in sorted(_english_pages(docs) - {"README.md"}):
             assert f"({page[:-3]}{suffix}.md)" in text, f"docs/{readme} does not link {page[:-3]}{suffix}.md"
+
+
+def test_the_polish_pages_have_an_english_twin_and_the_polish_index_links_every_page():
+    """A Polish page (``page.pl.md``) is a translation of an English one - none stands alone. The Polish index links every page: the Polish one when it exists,
+    else the English one (on the site that page is the English page with a note, see docs-site/build_site.py)."""
+    docs = ROOT / "docs"
+    english = _english_pages(docs)
+    for page in sorted(docs.glob("*.pl.md")):
+        assert page.name.replace(".pl.md", ".md") in english, f"{page.name} has no English page"
+    text = (docs / "README.pl.md").read_text(encoding="utf-8")
+    for name in sorted(english - {"README.md"}):
+        polish = name.replace(".md", ".pl.md")
+        wanted = polish if (docs / polish).exists() else name
+        assert f"({wanted})" in text, f"docs/README.pl.md does not link {wanted}"
 
 
 def test_the_help_link_opens_the_documentation_website_in_the_language_of_the_app():
     from carassistant import links
 
     assert links.docs_url("de") == f"{links.SITE_URL}de/"
+    assert links.docs_url("pl") == f"{links.SITE_URL}pl/"
     for lang in ("en", "fr", "es"):  # a language without pages of its own reads the English ones
         assert links.docs_url(lang) == links.SITE_URL
     assert links.docs_url("de", "guide") == f"{links.SITE_URL}de/guide.html"
+    assert links.docs_url("pl", "guide") == f"{links.SITE_URL}pl/guide.html"
     assert links.docs_url("en", "guide") == f"{links.SITE_URL}guide.html"
-    for lang, suffix in (("en", ""), ("de", ".de")):  # the pages the site is built from exist
+    for lang, suffix in (("en", ""), ("de", ".de"), ("pl", ".pl")):  # the pages the site is built from exist
         assert (ROOT / "docs" / f"README{suffix}.md").is_file(), lang
 
 

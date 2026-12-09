@@ -19,7 +19,7 @@ ARG SOURCE_BRANCH=dev
 
 # retry (defined in each step that needs it): runs a command up to 5 times, with a growing pause in between
 RUN retry() { n=0; until "$@"; do n=$((n + 1)); [ "$n" -ge 5 ] && return 1; echo "attempt $n failed, again in $((n * 5)) s: $*"; sleep $((n * 5)); done; } \
- && retry apk add --no-cache python3 py3-pip tzdata curl tesseract-ocr tesseract-ocr-data-deu tesseract-ocr-data-eng \
+ && retry apk add --no-cache python3 py3-pip tzdata curl tesseract-ocr tesseract-ocr-data-deu tesseract-ocr-data-eng tesseract-ocr-data-pol \
  && python3 -m venv /opt/venv
 
 RUN retry() { n=0; until "$@"; do n=$((n + 1)); [ "$n" -ge 5 ] && return 1; echo "attempt $n failed, again in $((n * 5)) s: $*"; sleep $((n * 5)); done; } \

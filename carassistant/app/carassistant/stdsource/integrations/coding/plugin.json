@@ -2,7 +2,7 @@
   "id": "coding",
   "kind": "integration",
   "name": "Coding",
-  "version": "7",
+  "version": "8",
   "description": "Keep the coding of the control units of the car: the factory value (written once) next to the current one, changed bytes marked, with notes. With an access code per control unit, sub-units, a history of changes, readings of the car and an import of diagnostic logs.",
   "author": "Matze89x",
   "icon": "memory",
@@ -11,6 +11,10 @@
     "de": {
       "name": "Coding",
       "description": "Die Codierung der Steuergeräte des Autos festhalten: der Werkswert (einmal geschrieben) neben dem aktuellen, geänderte Bytes markiert, mit Notizen. Mit Zugangscode je Steuergerät, Untergeräten, einem Verlauf der Änderungen, Auslesungen des Autos und einem Import von Diagnose-Logs."
+    },
+    "pl": {
+      "name": "Kodowanie",
+      "description": "Zapisuj kodowanie sterowników samochodu: wartość fabryczna (zapisana raz) obok bieżącej, zmienione bajty oznaczone, z notatkami. Z kodem dostępu dla każdego sterownika, podzespołami, historią zmian, odczytami z samochodu i importem logów diagnostycznych."
     }
   },
   "pages": [
@@ -24,6 +28,11 @@
           "title": "Steuergeräte",
           "item": "Steuergerät",
           "empty": "Noch keine Steuergeräte. Füge mit dem Plus eins hinzu."
+        },
+        "pl": {
+          "title": "Sterowniki",
+          "item": "Sterownik",
+          "empty": "Brak sterowników. Dodaj pierwszy plusem."
         }
       },
       "fields": [
@@ -39,6 +48,11 @@
               "label": "Adresse",
               "help": "Zum Beispiel 09, 09-01 oder 7D0",
               "group": "Steuergerät"
+            },
+            "pl": {
+              "label": "Adres",
+              "help": "Na przykład 09, 09-01 lub 7D0",
+              "group": "Sterownik"
             }
           },
           "group": "Control unit",
@@ -54,6 +68,10 @@
             "de": {
               "label": "Name",
               "group": "Steuergerät"
+            },
+            "pl": {
+              "label": "Nazwa",
+              "group": "Sterownik"
             }
           },
           "group": "Control unit"
@@ -67,6 +85,10 @@
             "de": {
               "label": "Bauteil",
               "group": "Steuergerät"
+            },
+            "pl": {
+              "label": "Podzespół",
+              "group": "Sterownik"
             }
           },
           "group": "Control unit"
@@ -79,6 +101,10 @@
             "de": {
               "label": "Revision",
               "group": "Steuergerät"
+            },
+            "pl": {
+              "label": "Rewizja",
+              "group": "Sterownik"
             }
           },
           "group": "Control unit"
@@ -91,6 +117,10 @@
             "de": {
               "label": "Teilenummer Software",
               "group": "Teilenummern und Daten"
+            },
+            "pl": {
+              "label": "Numer części (oprogramowanie)",
+              "group": "Numery części i dane"
             }
           },
           "group": "Part numbers and data",
@@ -104,6 +134,10 @@
             "de": {
               "label": "Teilenummer Hardware",
               "group": "Teilenummern und Daten"
+            },
+            "pl": {
+              "label": "Numer części (sprzęt)",
+              "group": "Numery części i dane"
             }
           },
           "group": "Part numbers and data"
@@ -116,6 +150,10 @@
             "de": {
               "label": "Seriennummer",
               "group": "Teilenummern und Daten"
+            },
+            "pl": {
+              "label": "Numer seryjny",
+              "group": "Numery części i dane"
             }
           },
           "group": "Part numbers and data"
@@ -130,6 +168,11 @@
               "label": "Datensatz",
               "help": "Der Name des Datensatzes, wie ihn das Diagnosewerkzeug zeigt",
               "group": "Teilenummern und Daten"
+            },
+            "pl": {
+              "label": "Zestaw danych",
+              "help": "Nazwa zestawu danych, tak jak pokazuje ją narzędzie diagnostyczne",
+              "group": "Numery części i dane"
             }
           },
           "group": "Part numbers and data"
@@ -144,6 +187,11 @@
               "label": "Betriebsnummer",
               "help": "Der Werkstatt- oder Testercode im Steuergerät",
               "group": "Zuletzt ausgelesen"
+            },
+            "pl": {
+              "label": "Kod warsztatu",
+              "help": "Kod warsztatu lub testera zapisany w sterowniku",
+              "group": "Ostatni odczyt"
             }
           },
           "group": "Last read",
@@ -159,6 +207,11 @@
               "label": "Gelesen am",
               "help": "Der Tag, an dem dieses Steuergerät zuletzt gelesen wurde",
               "group": "Zuletzt ausgelesen"
+            },
+            "pl": {
+              "label": "Odczytano dnia",
+              "help": "Dzień, w którym ten sterownik był ostatnio odczytany",
+              "group": "Ostatni odczyt"
             }
           },
           "group": "Last read"
@@ -174,6 +227,11 @@
               "label": "Werks-Codierung (Hex)",
               "help": "Wird einmal geschrieben, danach fest.",
               "group": "Codierung"
+            },
+            "pl": {
+              "label": "Kodowanie fabryczne (hex)",
+              "help": "Zapisywane raz, potem stałe.",
+              "group": "Kodowanie"
             }
           },
           "group": "Coding",
@@ -188,6 +246,10 @@
             "de": {
               "label": "Aktuelle Codierung (Hex)",
               "group": "Codierung"
+            },
+            "pl": {
+              "label": "Kodowanie bieżące (hex)",
+              "group": "Kodowanie"
             }
           },
           "group": "Coding"
@@ -200,6 +262,10 @@
             "de": {
               "label": "Infos",
               "group": "Notizen und Zugang"
+            },
+            "pl": {
+              "label": "Informacje",
+              "group": "Notatki i dostęp"
             }
           },
           "group": "Notes and access",
@@ -213,6 +279,10 @@
             "de": {
               "label": "Anpassungen und Notizen",
               "group": "Notizen und Zugang"
+            },
+            "pl": {
+              "label": "Adaptacje i notatki",
+              "group": "Notatki i dostęp"
             }
           },
           "group": "Notes and access"
@@ -227,6 +297,11 @@
               "label": "Zugangscode",
               "help": "Anmelde- oder Entsperrcode des Steuergeräts. Verborgen, bis du Anzeigen drückst.",
               "group": "Notizen und Zugang"
+            },
+            "pl": {
+              "label": "Kod dostępu",
+              "help": "Kod logowania lub odblokowania sterownika. Ukryty, dopóki nie naciśniesz Pokaż.",
+              "group": "Notatki i dostęp"
             }
           },
           "group": "Notes and access"
@@ -243,6 +318,11 @@
           "title": "Untergeräte",
           "item": "Untergerät",
           "empty": "Noch keine Untergeräte. Ein Steuergerät kann Teile mit eigener Codierung haben. Füge mit dem Plus eins hinzu."
+        },
+        "pl": {
+          "title": "Podzespoły",
+          "item": "Podzespół",
+          "empty": "Brak podzespołów. Sterownik może mieć własne części, każdą z osobnym kodowaniem. Dodaj pierwszy plusem."
         }
       },
       "fields": [
@@ -257,6 +337,10 @@
             "de": {
               "label": "Steuergerät",
               "help": "Die Adresse des Steuergeräts, zu dem es gehört"
+            },
+            "pl": {
+              "label": "Sterownik",
+              "help": "Adres sterownika, do którego należy"
             }
           }
         },
@@ -269,6 +353,9 @@
           "l10n": {
             "de": {
               "label": "Name"
+            },
+            "pl": {
+              "label": "Nazwa"
             }
           }
         },
@@ -280,6 +367,9 @@
           "l10n": {
             "de": {
               "label": "Bauteil"
+            },
+            "pl": {
+              "label": "Podzespół"
             }
           }
         },
@@ -290,6 +380,9 @@
           "l10n": {
             "de": {
               "label": "Teilenummer"
+            },
+            "pl": {
+              "label": "Numer części"
             }
           }
         },
@@ -300,6 +393,9 @@
           "l10n": {
             "de": {
               "label": "Seriennummer"
+            },
+            "pl": {
+              "label": "Numer seryjny"
             }
           }
         },
@@ -313,6 +409,10 @@
             "de": {
               "label": "Werks-Codierung (Hex)",
               "help": "Wird einmal geschrieben, danach fest."
+            },
+            "pl": {
+              "label": "Kodowanie fabryczne (hex)",
+              "help": "Zapisywane raz, potem stałe."
             }
           }
         },
@@ -324,6 +424,9 @@
           "l10n": {
             "de": {
               "label": "Aktuelle Codierung (Hex)"
+            },
+            "pl": {
+              "label": "Kodowanie bieżące (hex)"
             }
           }
         },
@@ -334,6 +437,9 @@
           "l10n": {
             "de": {
               "label": "Notizen"
+            },
+            "pl": {
+              "label": "Notatki"
             }
           }
         }
@@ -353,6 +459,11 @@
           "title": "Auslesungen",
           "item": "Auslesung",
           "empty": "Noch keine Auslesungen. Eine Auslesung ist ein Scan des Autos: der Tag, der Kilometerstand und die gefundenen Fehlercodes."
+        },
+        "pl": {
+          "title": "Odczyty",
+          "item": "Odczyt",
+          "empty": "Brak odczytów. Odczyt to jedno skanowanie samochodu: dzień, stan licznika i znalezione kody usterek."
         }
       },
       "fields": [
@@ -365,6 +476,9 @@
           "l10n": {
             "de": {
               "label": "Datum"
+            },
+            "pl": {
+              "label": "Data"
             }
           }
         },
@@ -378,6 +492,10 @@
             "de": {
               "label": "Werkzeug",
               "help": "Das Diagnosewerkzeug und seine Version"
+            },
+            "pl": {
+              "label": "Narzędzie",
+              "help": "Narzędzie diagnostyczne i jego wersja"
             }
           }
         },
@@ -391,6 +509,10 @@
             "de": {
               "label": "Kilometerstand",
               "help": "Wie ihn das Werkzeug zeigt"
+            },
+            "pl": {
+              "label": "Stan licznika",
+              "help": "Tak, jak pokazuje go narzędzie"
             }
           }
         },
@@ -403,6 +525,10 @@
             "de": {
               "label": "Batteriespannung",
               "help": "Am Anfang und am Ende des Scans"
+            },
+            "pl": {
+              "label": "Napięcie akumulatora",
+              "help": "Na początku i na końcu skanowania"
             }
           }
         },
@@ -415,6 +541,10 @@
             "de": {
               "label": "Fehlercodes",
               "help": "Einer pro Zeile: Steuergerät, Code, Text, Zustand"
+            },
+            "pl": {
+              "label": "Kody usterek",
+              "help": "Jeden w wierszu: sterownik, kod, tekst, stan"
             }
           }
         },
@@ -425,6 +555,9 @@
           "l10n": {
             "de": {
               "label": "Notizen"
+            },
+            "pl": {
+              "label": "Notatki"
             }
           }
         }
@@ -444,6 +577,11 @@
           "title": "Verlauf",
           "item": "Änderung",
           "empty": "Noch keine Änderungen. Füge mit dem Plus eine hinzu."
+        },
+        "pl": {
+          "title": "Historia",
+          "item": "Zmiana",
+          "empty": "Brak zmian. Dodaj pierwszą plusem."
         }
       },
       "fields": [
@@ -456,6 +594,9 @@
           "l10n": {
             "de": {
               "label": "Datum"
+            },
+            "pl": {
+              "label": "Data"
             }
           }
         },
@@ -470,6 +611,10 @@
             "de": {
               "label": "Steuergerät",
               "help": "Zum Beispiel 09 Zentralelektrik"
+            },
+            "pl": {
+              "label": "Sterownik",
+              "help": "Na przykład 09 Elektryka centralna"
             }
           }
         },
@@ -482,6 +627,9 @@
           "l10n": {
             "de": {
               "label": "Was geändert wurde"
+            },
+            "pl": {
+              "label": "Co zmieniono"
             }
           }
         },
@@ -492,6 +640,9 @@
           "l10n": {
             "de": {
               "label": "Alter Wert"
+            },
+            "pl": {
+              "label": "Stara wartość"
             }
           }
         },
@@ -502,6 +653,9 @@
           "l10n": {
             "de": {
               "label": "Neuer Wert"
+            },
+            "pl": {
+              "label": "Nowa wartość"
             }
           }
         },
@@ -512,6 +666,9 @@
           "l10n": {
             "de": {
               "label": "Notiz"
+            },
+            "pl": {
+              "label": "Notatka"
             }
           }
         }

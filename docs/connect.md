@@ -1,6 +1,6 @@
 # Connect your car - the simple way
 
-🇬🇧 English · [🇩🇪 Deutsch](connect.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](connect.de.md) · [🇵🇱 Polski](connect.pl.md)
 
 **You do not have to connect anything.** Car Assistant works for a car that is connected to nothing: you type the odometer, the fill-ups and the appointments - or take a photo of them (see [Quick entry](guide.md#quick-entry-the-odometer-and-fill-ups)). A *connection* only saves you the typing: the car, a charger or a service **tells Car Assistant** the odometer, the fuel level or the position by itself. This page shows the ways, from the easiest to the most demanding. Nothing here goes online unless you set it up.
 

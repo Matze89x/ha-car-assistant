@@ -1,6 +1,6 @@
 # Icons for plugins and integrations
 
-🇬🇧 English · [🇩🇪 Deutsch](icons.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](icons.de.md) · [🇵🇱 Polski](icons.pl.md)
 
 A plugin, an integration, a page of an integration and an entry of a source's index may name an **icon**. Car Assistant draws every icon itself from one set - the [Material Design Icons](https://pictogrammers.com/library/mdi/) (the same names) - so nothing is loaded from the internet and a package carries no pictures.
 

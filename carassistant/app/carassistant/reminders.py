@@ -12,7 +12,7 @@ import re
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
 
-from . import summary
+from . import i18n, summary
 
 STATE_PAGE = "_state"
 
@@ -188,7 +188,7 @@ def _amount_from_text(text: str) -> tuple[str, str] | None:
 
 def _shown(amount: str, lang: str | None) -> str:
     """An amount as the language writes it (a comma in German): it is kept with a point and shown the way the person reads it."""
-    return amount.replace(".", ",") if lang == "de" else amount
+    return i18n.decimal_text(amount, lang or "en")
 
 
 def _clean_amount(raw, unit: str) -> str:

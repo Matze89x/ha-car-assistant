@@ -1,6 +1,6 @@
 # Diagnosis report
 
-🇬🇧 English · [🇩🇪 Deutsch](diagnosis.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](diagnosis.de.md) · [🇵🇱 Polski](diagnosis.pl.md)
 
 Something does not work, and the cause is not in front of you: a trip that was never made, an update bar that stands still, a page that is slow, a plugin that stopped reading. The **diagnosis** is for exactly that. While it is switched on, Car Assistant notes - in a file of its own - what goes **in and out** of the app, as short entries. When you want to know what happened, you build a **report** of the last 15 minutes up to 48 hours, **look at it**, and download it as a text file. Nothing leaves the app by itself.
 

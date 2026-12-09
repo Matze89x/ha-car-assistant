@@ -1,6 +1,6 @@
 # MCP-Zugriff (Claude Code)
 
-[🇬🇧 English](mcp.md) · 🇩🇪 Deutsch
+[🇬🇧 English](mcp.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](mcp.pl.md)
 
 Mit dem MCP-Zugriff kann **Claude Code** (oder ein anderer MCP-Client) in dein Car Assistant schauen und - wenn du es erlaubst - Einträge korrigieren. Gedacht ist es, um Fehler gemeinsam mit Claude zu finden und zu beheben: *„Warum ist der Verbrauch des Diesels so niedrig?“*, *„Korrigiere das Datum dieses Service-Eintrags“*.
 

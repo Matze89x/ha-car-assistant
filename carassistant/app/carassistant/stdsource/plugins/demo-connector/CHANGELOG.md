@@ -1,3 +1,7 @@
+## 3 - 2026-12-09
+### Added
+- **Polish**: the name and the description speak Polish when the app does.
+
 ## 2 - 2026-11-16
 ### Added
 - An icon, a German translation, a description of what it does and the list of interfaces it uses: it sends *Vehicle data* and reads *Control* (the debug switch).

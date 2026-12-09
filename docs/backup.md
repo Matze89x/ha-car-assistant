@@ -1,6 +1,6 @@
 # Backups
 
-🇬🇧 English · [🇩🇪 Deutsch](backup.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](backup.de.md) · [🇵🇱 Polski](backup.pl.md)
 
 Car Assistant has two separate backups. Each can be made and restored on its own.
 

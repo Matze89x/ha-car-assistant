@@ -1,6 +1,6 @@
 # Dokumentation
 
-[🇬🇧 English](README.md) · 🇩🇪 Deutsch
+[🇬🇧 English](README.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](README.pl.md)
 
 Alle Seiten auf einen Blick - das ist die Seite, die der Link **Hilfe** in der App öffnet. Zurück zum [Start](https://github.com/Matze89x/ha-car-assistant/blob/main/README.de.md).
 

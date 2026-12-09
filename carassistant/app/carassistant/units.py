@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import config, ha
+from . import config, ha, i18n
 
 SYSTEMS = ("metric", "us", "uk")
 DEFAULT_SYSTEM = "metric"
@@ -60,8 +60,7 @@ class Units:
 
     def dist_str(self, km) -> str:
         """A distance for a sentence in the writing of the language: '1,234 mi' - German '1.234 km'."""
-        text = f"{round(self.d(km)):,}"
-        return f"{text.replace(',', '.') if config.language() == 'de' else text} {self.dist_unit}"
+        return f"{i18n.format_number(round(self.d(km)), 0, config.language())} {self.dist_unit}"
 
     @property
     def speed_unit(self) -> str:

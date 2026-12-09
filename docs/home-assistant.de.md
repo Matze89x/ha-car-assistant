@@ -1,6 +1,6 @@
 # Das Home-Assistant-Plugin
 
-[🇬🇧 English](home-assistant.md) · 🇩🇪 Deutsch
+[🇬🇧 English](home-assistant.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](home-assistant.pl.md)
 
 Dein Home Assistant weiß wahrscheinlich schon viel über dein Auto: die Integration des Herstellers, einen Tracker, einen Reifensensor, **eine Wallbox**, die es lädt. Das Home-Assistant-Plugin bringt diese Entitäten in Car Assistant - **für jedes Fahrzeug einzeln**. Für jede Schnittstelle der [Plugin-API](api.de.md) (Kilometerstand, Tank, Batterie, Ladeleistung, Türen, Reifen, Position ...) wählst du die Entität aus Home Assistant, die sie liefert; die App liest sie, rechnet die Einheit um und behält sie wie jeden anderen Wert des Fahrzeugs.
 

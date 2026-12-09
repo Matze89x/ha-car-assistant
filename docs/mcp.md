@@ -1,6 +1,6 @@
 # MCP access (Claude Code)
 
-🇬🇧 English · [🇩🇪 Deutsch](mcp.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](mcp.de.md) · [🇵🇱 Polski](mcp.pl.md)
 
 With MCP access, **Claude Code** (or another MCP client) can look into your Car Assistant and - if you allow it - correct records. It is meant for finding and fixing mistakes together with Claude: *"why is the consumption of the diesel car so low?"*, *"fix the date of this service entry"*.
 

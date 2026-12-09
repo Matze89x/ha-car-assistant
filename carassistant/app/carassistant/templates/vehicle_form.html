@@ -143,7 +143,7 @@
   {% call fgroup('information-outline', 'c5', _('vf.group_ident'), '', keep_open, 'ident') %}
     <label>{{ _('f.variant') }}<input form="vform" name="variant" value="{{ form.get('variant') or '' }}"></label>
     <label>{{ _('f.build_date') }}<input form="vform" type="date" name="build_date" value="{{ form.get('build_date') or '' }}"></label>
-    <label class="wide">{{ _('f.first_reg') }}<input form="vform" type="date" name="first_reg" value="{{ form.get('first_reg') or '' }}"><small class="muted">{{ _('f.first_reg_hint') }}</small></label>
+    <label class="wide">{{ _('f.first_reg') }}<input form="vform" type="date" name="first_reg" value="{{ form.get('first_reg') or '' }}"><small class="muted">{{ insp_hint }}</small></label>
     <label>{{ _('f.model_type') }}<input form="vform" name="model_type" placeholder="1A" maxlength="200" value="{{ form.get('model_type') or '' }}"></label>
     <label>{{ _('f.hsn') }}<input form="vform" name="hsn" class="mono" placeholder="1234" maxlength="200" value="{{ form.get('hsn') or '' }}"></label>
     <label>{{ _('f.tsn') }}<input form="vform" name="tsn" class="mono" placeholder="ABC" maxlength="200" value="{{ form.get('tsn') or '' }}"></label>

@@ -1,14 +1,15 @@
 # The documentation as a website (GitHub Pages): the pages in docs/ - the same files GitHub shows in the repository - made into a site with a menu, a search
-# and a language switch (English / German). Nothing is copied: the pages are written once, in docs/.
+# and a language switch (English / German / Polish). Nothing is copied: the pages are written once, in docs/.
 #
 #   pip install -r docs-site/requirements.txt && python docs-site/build_site.py --serve    look at it on your computer (http://127.0.0.1:8000/ha-car-assistant/)
 #   python docs-site/build_site.py --strict                                                  what the workflow .github/workflows/docs.yml does on every change of the pages
 #
 # The site is built by Zensical (the successor of Material for MkDocs), which reads this format; docs-site/build_site.py makes one small project per language out of
-# docs/ (Zensical builds one language at a time) and reads the menu, the German names of the menu (plugins -> i18n -> nav_translations), the theme and the address
-# from this file. The i18n block is therefore the one place of the German names; Zensical itself ignores it.
+# docs/ (Zensical builds one language at a time) and reads the menu, the names of the menu in German and Polish (plugins -> i18n -> nav_translations), the theme and the address
+# from this file. The i18n block is therefore the one place of the names of the menu; Zensical itself ignores it.
 #
-# English pages are docs/<page>.md, German ones docs/<page>.de.md (docs/translating.md). Every page must appear in the nav below (tests/test_docs_site.py).
+# English pages are docs/<page>.md, German ones docs/<page>.de.md, Polish ones docs/<page>.pl.md (docs/translating.md); a page without a Polish twin
+# stays in the Polish site as the English page. Every page must appear in the nav below (tests/test_docs_site.py).
 site_name: Car Assistant
 site_description: A vehicle logbook and dashboard for the cars of a family - the documentation
 site_url: https://matze89x.github.io/ha-car-assistant/
@@ -94,6 +95,46 @@ plugins:
             Icons: Symbole
             Maintaining: Pflege
             Translating: Übersetzen
+        - locale: pl
+          name: Polski
+          build: true
+          nav_translations:  # every name of the menu below (tests/test_docs_site.py checks that none is missing)
+            Start: Start
+            Use it: Korzystanie
+            Connect your own: Podłącz własne
+            Work on the app itself: Praca nad samą aplikacją
+            User guide: Podręcznik użytkownika
+            Screenshots: Zrzuty ekranu
+            Install: Instalacja
+            Connect your car: Podłączanie auta
+            Phone and outside access: Telefon i dostęp z zewnątrz
+            Backups: Kopie zapasowe
+            Files: Pliki
+            Logs: Dzienniki
+            Diagnosis: Diagnoza
+            Emergency regions: Regiony karty awaryjnej
+            MCP access: Dostęp MCP
+            Manual package: Pakiet podręcznika
+            Vehicle file: Plik pojazdu
+            Roadmap: Plan rozwoju
+            Architecture: Architektura
+            Start here: Zacznij tutaj
+            Plugin guide: Poradnik wtyczek
+            Plugin with an AI assistant: Wtyczka z asystentem AI
+            Plugins: Wtyczki
+            Home Assistant plugin: Wtyczka Home Assistant
+            Fuel price providers: Dostawcy cen paliw
+            Charging point providers: Dostawcy punktów ładowania
+            Integrations: Integracje
+            Plugin API: API wtyczek
+            Sources and packages: Źródła i pakiety
+            Share your plugin: Udostępnij wtyczkę
+            Examples: Przykłady
+            Design: Wygląd
+            Design contract: Umowa o wyglądzie
+            Icons: Ikony
+            Maintaining: Utrzymanie
+            Translating: Tłumaczenie
 
 markdown_extensions:
   - admonition

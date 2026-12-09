@@ -104,7 +104,9 @@ def test_the_package_is_clean_and_asks_for_a_new_enough_app():
     ):  # nothing of the packs is dropped by the cleaner
         assert before["id"] == after["id"] and before.get("extends") == after.get("extends")
         assert [n["id"] for n in before["numbers"]] == [n["id"] for n in after["numbers"]]
-        assert {k: len(v["steps"]) for k, v in before["lists"].items()} == {k: len(v["steps"]) for k, v in after["lists"].items()}
+        assert {k: len(v["steps"]) for k, v in (before.get("lists") or {}).items()} == {
+            k: len(v["steps"]) for k, v in after["lists"].items()
+        }
     assert [o["value"] for o in next(f for f in manifest["settings"] if f["key"] == "region")["options"]] == [
         "auto",
         *[r["id"] for r in manifest["emergency"]["regions"]],
@@ -261,12 +263,33 @@ def test_texts_fall_back_to_english_then_to_the_first(env):
     assert emergency.say("plain", "de") == "plain" and emergency.say(None, "de") == ""
 
 
+def test_the_region_follows_the_country_of_the_app_before_the_language(client, new_app, monkeypatch):
+    """Home Assistant knows the country (or the person chose one in Settings -> System -> Region): English with Poland as the country gets the Polish pack."""
+    from carassistant import config, countries, db, emergency, ha
+
+    vid = _car(client)
+    mod = _module(vid)
+    monkeypatch.setattr(ha, "available", lambda: True)
+    monkeypatch.setattr(ha, "country", lambda: "PL")
+    assert emergency.default_region(mod, "en") == "pl"
+    monkeypatch.setattr(ha, "country", lambda: "FR")  # a country without a pack of its own: Europe, whatever the language
+    assert emergency.default_region(mod, "de") == "de" and emergency.default_region(mod, "en") == "eu"
+    with db.tx() as conn:
+        db.set_setting(conn, countries.SETTING, "DE")
+    config.forget_settings()
+    assert emergency.default_region(mod, "en") == "de"  # the choice of the person wins over Home Assistant
+
+
 def test_the_region_follows_the_language_until_one_is_chosen(client, new_app):
     from carassistant import db, emergency
 
     vid = _car(client)
     mod = _module(vid)
     assert emergency.default_region(mod, "de") == "de" and emergency.default_region(mod, "en") == "eu"
+    assert emergency.default_region(mod, "pl") == "pl"  # the pack of Poland (997, 998, 999, 112) on top of the checklists of Europe
+    numbers = {n["number"] for n in emergency.pack(mod, "pl")["numbers"]}
+    assert {"997", "998", "999", "112"} <= numbers
+    assert emergency.pack(mod, "pl")["lists"].keys() == emergency.pack(mod, "eu")["lists"].keys()
     with db.tx() as conn:
         assert emergency.settings(conn, vid, mod, "de")["region"] == "de" and emergency.settings(conn, vid, mod, "en")["region"] == "eu"
     _settings(vid, region="world", medical="  O positive \n\n  no allergies ", note="line one\n\n  line  two ")

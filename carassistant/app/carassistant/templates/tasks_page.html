@@ -57,7 +57,7 @@
     <header class="za-top"><span class="mi-ic c3">{{ icon(job_icon(r), 19) }}</span>
       <div class="za-title"><b>{{ r['title'] }}</b>{% if r['notes'] %}<small>{{ r['notes'].splitlines()[0] }}</small>{% endif %}</div>
       {{ badge(due) }}</header>
-    <div class="za-int">{% if r['interval_km'] and r['interval_months'] %}{{ _('za.every_both', km=fnum(units.d(r['interval_km']), 0) ~ ' ' ~ d, months=r['interval_months']) }}{% elif r['interval_km'] %}{{ _('za.every_km', km=fnum(units.d(r['interval_km']), 0) ~ ' ' ~ d) }}{% elif r['interval_months'] %}{{ _('za.every_months', months=r['interval_months']) }}{% endif %}</div>
+    <div class="za-int">{% if r['interval_km'] and r['interval_months'] %}{{ _('za.every_both', km=fnum(units.d(r['interval_km']), 0) ~ ' ' ~ d, months=r['interval_months'], n=r['interval_months']) }}{% elif r['interval_km'] %}{{ _('za.every_km', km=fnum(units.d(r['interval_km']), 0) ~ ' ' ~ d) }}{% elif r['interval_months'] %}{{ _('za.every_months', months=r['interval_months'], n=r['interval_months']) }}{% endif %}</div>
     {% if c.pct is not none %}<div class="za-bar {{ due.status }}"><i style="width: {{ c.pct }}%"></i></div>{% endif %}
     <div class="za-facts">
       <span>{% if c.last_km is not none or c.last_date %}{{ _('za.last') }} {% if c.last_km is not none %}{{ fnum(units.d(c.last_km), 0) }} {{ d }}{% endif %}{% if c.last_date %} · {{ fdate(c.last_date) }}{% endif %}{% else %}{{ _('za.none_yet') }}{% endif %}</span>

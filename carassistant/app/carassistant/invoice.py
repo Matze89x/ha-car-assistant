@@ -2,8 +2,8 @@
 receipt.py), then a parser that picks out what a cost needs: the date, the total, who sent it, its number, the odometer, and what kind of cost it is.
 
 Nothing leaves the server. The result only *fills in* the form of a new entry (service, parts, modification, fixed cost, refuel); the person looks at
-it and saves. ``parse`` works on plain text, so it can be tested without a file. German and English invoices are understood; for any other language
-the fields stay empty and the person types them.
+it and saves. ``parse`` works on plain text, so it can be tested without a file. German, English and Polish invoices are understood; for any other
+language the fields stay empty and the person types them.
 
 The total is checked where the invoice allows it: net + VAT = gross (to two cents). With that check a misread digit is found, and a total that was
 only guessed (the biggest amount of the page) says so.
@@ -37,43 +37,50 @@ FIXED_KINDS = (
 
 # ------------------------------------------------------------------ amounts
 
-# 1.234,56 (German) | 1,234.56 (English) | 1 234,56 with a non-breaking space or an apostrophe (Swiss) | 234,56; never a date (12.03.2026) or a rate (19,00 %)
+# 1.234,56 (German) | 1,234.56 (English) | 1 234,56 with a non-breaking space or an apostrophe (Swiss), with a plain space only before zł / PLN | 234,56; never a date (12.03.2026) or a rate (19,00 %)
 _AMOUNT = re.compile(
-    r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,3}(?:,\d{3})+\.\d{2}|\d{1,3}(?:[  ']\d{3})+[.,]\d{2}|\d+[.,]\d{2})(?!\d|[.,]\d)(?!\s*%)"
+    r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,3}(?:,\d{3})+\.\d{2}|\d{1,3}(?:[  ']\d{3})+[.,]\d{2}|\d{1,3}(?: \d{3})+,\d{2}(?=\s*(?:z[łl]|pln)\b)|\d+[.,]\d{2})(?!\d|[.,]\d)(?!\s*%)"
 )
 _RATE = re.compile(r"(?<![\d.,])(\d{1,2}(?:[.,]\d{1,2})?)\s*%")
 
 # the labels of the lines that name a total, by how sure they are
 _W4 = re.compile(
     r"gesamtbetrag|gesamtsumme|rechnungsbetrag|rechnungssumme|endbetrag|endsumme|gesamtpreis|bruttobetrag|brutto[-\s]?summe|summe\s+brutto|"
-    r"gesamt\s+brutto|grand\s+total|invoice\s+total|total\s+invoice|total\s+amount|total\s+gross|gross\s+total",
+    r"gesamt\s+brutto|grand\s+total|invoice\s+total|total\s+invoice|total\s+amount|total\s+gross|gross\s+total|"
+    r"razem\s+do\s+zap[łl]aty|warto[śs][ćc]\s+brutto|kwota\s+brutto|suma\s+brutto|razem\s+brutto|og[óo][łl]em\s+brutto|warto[śs][ćc]\s+faktury|"
+    r"nale[żz]no[śs][ćc]\s+og[óo][łl]em",
     re.I,
 )
 _W3 = re.compile(
     r"zahlbetrag|zahlungsbetrag|zu\s+zahlen|zu\s+bezahlen|amount\s+due|total\s+due|balance\s+due|amount\s+payable|insgesamt|gesamtbeitrag|zahlbeitrag|"
-    r"gesamtpr[aä]mie|jahresbeitrag|jahrespr[aä]mie",
+    r"gesamtpr[aä]mie|jahresbeitrag|jahrespr[aä]mie|"
+    r"do\s+zap[łl]aty|nale[żz]no[śs][ćc]|kwota\s+do\s+zap[łl]aty|sk[łl]adka\s+roczna|sk[łl]adka\s+og[óo][łl]em|sk[łl]adka\s+ca[łl]kowita",
     re.I,
 )
-_W2 = re.compile(r"\b(?:total|gesamt|summe|brutto|sum|gross)\b", re.I)
-_W1 = re.compile(r"\b(?:betrag|amount|beitrag|pr[aä]mie|bar|ec|ec-karte|karte|visa|mastercard|paypal|lastschrift|eur|euro)\b|€", re.I)
+_W2 = re.compile(r"\b(?:total|gesamt|summe|brutto|sum|gross|razem|suma|og[óo][łl]em)\b", re.I)
+_W1 = re.compile(
+    r"\b(?:betrag|amount|beitrag|pr[aä]mie|bar|ec|ec-karte|karte|visa|mastercard|paypal|lastschrift|eur|euro|kwota|sk[łl]adka|got[óo]wka|karta|przelew|pln|z[łl])\b|€",
+    re.I,
+)
 _NET = re.compile(
     r"\b(?:netto|nettobetrag|nettosumme|nettopreis|net|net\s+amount|net\s+total|zwischensumme|subtotal|sub-total|summe\s+netto|gesamt\s+netto|total\s+net)\b",
     re.I,
 )
-_VAT = re.compile(r"\b(?:mwst|mw\.?\s*st|ust|umsatzsteuer|mehrwertsteuer|vat|sales\s+tax|gst)\b", re.I)
+_VAT = re.compile(r"\b(?:mwst|mw\.?\s*st|ust|umsatzsteuer|mehrwertsteuer|vat|sales\s+tax|gst|ptu|podatek)\b", re.I)
 _COL = re.compile(
-    r"(netto|\bnet\b|zwischensumme|subtotal)|(mwst|mw\.?\s*st|\bust\b|umsatzsteuer|mehrwertsteuer|\bvat\b)|(brutto|gesamt\w*|total|summe|endbetrag|rechnungsbetrag)",
+    r"(netto|\bnet\b|zwischensumme|subtotal)|(mwst|mw\.?\s*st|\bust\b|umsatzsteuer|mehrwertsteuer|\bvat\b|\bptu\b)|(brutto|gesamt\w*|total|summe|endbetrag|rechnungsbetrag)",
     re.I,
 )
 _NEGATIVE = re.compile(
     r"anzahlung|vorauszahlung|bereits\s+bezahlt|abz[uü]glich|abzgl|rabatt|discount|skonto|gutschrift|credit\s+note|deposit|already\s+paid|\bpaid\b|"
-    r"r[uü]ckerstattung|refund|trinkgeld|\btip\b|pfand",
+    r"r[uü]ckerstattung|refund|trinkgeld|\btip\b|pfand|"
+    r"zaliczka|przedp[łl]ata|ju[żz]\s+zap[łl]acono|zap[łl]acono|wp[łl]acono|rabat|upust|korekta|nadp[łl]ata|napiwek|kaucja",
     re.I,
 )
 
 
 def _money(token: str) -> float:
-    t = re.sub(r"[  ']", "", token)
+    t = re.sub(r"[\s  ']", "", token)
     if "," in t and "." in t:
         t = t.replace(".", "").replace(",", ".") if t.rfind(",") > t.rfind(".") else t.replace(",", "")
     else:
@@ -94,7 +101,9 @@ def _amounts(line: str) -> list[float]:
 def _only_amount(line: str) -> bool:
     """A line that is nothing but an amount (and a currency): the figure belongs to the label above it."""
     rest = _AMOUNT.sub("", line)
-    return bool(_AMOUNT.search(line)) and not re.search(r"[A-Za-zÄÖÜäöüß]{3,}", re.sub(r"eur(?:o)?|chf|usd|gbp", "", rest, flags=re.I))
+    return bool(_AMOUNT.search(line)) and not re.search(
+        r"[A-Za-zÄÖÜäöüßąćęłńóśźżĄĆĘŁŃÓŚŹŻ]{3,}", re.sub(r"eur(?:o)?|chf|usd|gbp|pln|z[łl]otych|z[łl]", "", rest, flags=re.I)
+    )
 
 
 def _total(lines: list[str]) -> dict:
@@ -170,18 +179,25 @@ _MONTHS = {
     "apr": 4, "april": 4, "mai": 5, "may": 5, "jun": 6, "juni": 6, "june": 6, "jul": 7, "juli": 7, "july": 7, "aug": 8, "august": 8,
     "sep": 9, "sept": 9, "september": 9, "okt": 10, "oct": 10, "oktober": 10, "october": 10, "nov": 11, "november": 11,
     "dez": 12, "dec": 12, "dezember": 12, "december": 12,
+    "sty": 1, "stycznia": 1, "styczeń": 1, "luty": 2, "lutego": 2, "marca": 3, "marzec": 3, "kwi": 4, "kwietnia": 4, "kwiecień": 4, "maja": 5,
+    "cze": 6, "czerwca": 6, "czerwiec": 6, "lip": 7, "lipca": 7, "lipiec": 7, "sie": 8, "sierpnia": 8, "sierpień": 8, "wrz": 9, "września": 9, "wrzesień": 9,
+    "paź": 10, "października": 10, "październik": 10, "lis": 11, "listopada": 11, "listopad": 11, "gru": 12, "grudnia": 12, "grudzień": 12,
 }  # fmt: skip
 _NUM_DATE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)|(?<!\d)(\d{1,2})[./-]\s?(\d{1,2})[./-]\s?(\d{4}|\d{2})(?!\d)")
-_TEXT_DATE = re.compile(r"(?<!\d)(\d{1,2})\.?\s+([A-Za-zÄÖÜäöü]{3,9})\.?,?\s+(\d{4})(?!\d)")  # 12. März 2026 | 12 March 2026
+_TEXT_DATE = re.compile(
+    r"(?<!\d)(\d{1,2})\.?\s+([A-Za-zÄÖÜäöüąćęłńóśźż]{3,12})\.?,?\s+(\d{4})(?!\d)"
+)  # 12. März 2026 | 12 March 2026 | 12 marca 2026
 _TEXT_DATE_US = re.compile(r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?!\d)")  # March 12, 2026
 _DATE_TOP = re.compile(
-    r"rechnungsdatum|belegdatum|rechnung\s+vom|invoice\s+date|date\s+of\s+invoice|datum\s+der\s+rechnung|ausstellungsdatum|date\s+of\s+issue|issue\s+date",
+    r"rechnungsdatum|belegdatum|rechnung\s+vom|invoice\s+date|date\s+of\s+invoice|datum\s+der\s+rechnung|ausstellungsdatum|date\s+of\s+issue|issue\s+date|"
+    r"data\s+wystawienia|data\s+faktury|data\s+dokumentu|data\s+sprzeda[żz]y|wystawiono",
     re.I,
 )
-_DATE_LABEL = re.compile(r"\b(?:datum|date|leistungsdatum|lieferdatum|auftragsdatum)\b", re.I)
+_DATE_LABEL = re.compile(r"\b(?:datum|date|leistungsdatum|lieferdatum|auftragsdatum|data)\b", re.I)
 _DATE_SKIP = re.compile(
     r"f[aä]llig|zahlbar|\bdue\b|sp[aä]testens|payable|g[uü]ltig|\bvalid|ablauf|expir|zulassung|registration|geburt|birth|n[aä]chste|next\s+(?:hu|inspection)|"
-    r"\bhu\s+bis|t[uü]v\s+bis|\bbis\b|until|zahlungsziel|lieferung\s+bis|\bab\s+dem\b",
+    r"\bhu\s+bis|t[uü]v\s+bis|\bbis\b|until|zahlungsziel|lieferung\s+bis|\bab\s+dem\b|"
+    r"termin\s+(?:p[łl]atno[śs]ci|zap[łl]aty)|p[łl]atne\s+do|wa[żz]n[aey]\s+do|data\s+rejestracji|pierwsza\s+rejestracja|nast[ęe]pne\s+badanie|do\s+dnia",
     re.I,
 )
 
@@ -240,27 +256,31 @@ def _date(lines: list[str], today: date) -> str | None:
 # ------------------------------------------------------------------ who, which number, which kilometres
 
 _LEGAL = re.compile(
-    r"\b(?:gmbh(?:\s*&\s*co\.?\s*kg)?|mbh|ag|kg|ohg|ug|gbr|e\.?\s?k\.?|e\.?\s?v\.?|kgaa|ltd\.?|llc|inc\.?|plc|s\.?a\.?|s\.?r\.?l\.?|b\.?v\.?|n\.?v\.?|oy|a/s|co\.)(?=\s|$|[,.;])",
+    r"\b(?:gmbh(?:\s*&\s*co\.?\s*kg)?|mbh|ag|kg|ohg|ug|gbr|e\.?\s?k\.?|e\.?\s?v\.?|kgaa|ltd\.?|llc|inc\.?|plc|s\.?a\.?|s\.?r\.?l\.?|b\.?v\.?|n\.?v\.?|oy|a/s|co\.|"
+    r"sp\.?\s?z\s?o\.?\s?o\.?|sp\.\s?[jk]\.|s\.\s?c\.)(?=\s|$|[,.;])",
     re.I,
 )
 _BUSINESS = re.compile(
     r"autohaus|\bauto\b|kfz|werkstatt|garage|motors?|reifen|tyres?|tires?|karosserie|lackier|tankstelle|versicherung|insurance|automobil|"
-    r"zentrum|center|centre|parkhaus|parking|\bclub\b|adac|t[uü]v|dekra|\bgt[uü]\b|\bteile\b|\bparts\b|\bshop\b",
+    r"zentrum|center|centre|parkhaus|parking|\bclub\b|adac|t[uü]v|dekra|\bgt[uü]\b|\bteile\b|\bparts\b|\bshop\b|"
+    r"warsztat|serwis|stacja|oponiarnia|lakiernictwo|blacharstwo|ubezpieczeni|towarzystwo|centrum|autokomis|autoryzowany",
     re.I,
 )
 _NOT_NAME = re.compile(
     r"rechnung|invoice|beleg|quittung|receipt|lieferschein|kundennummer|customer|datum|\bdate\b|seite|\bpage\b|\btel\b|telefon|\bfax\b|e-?mail|www\.|http|"
-    r"\biban\b|\bbic\b|\bust\b|steuer|\bherr\b|\bfrau\b|^an\b|kennzeichen|fahrgestell|\bfin\b|\bvin\b|\d{5}\s+\w|@",
+    r"\biban\b|\bbic\b|\bust\b|steuer|\bherr\b|\bfrau\b|^an\b|kennzeichen|fahrgestell|\bfin\b|\bvin\b|\d{5}\s+\w|@|"
+    r"faktura|paragon|rachunek|\bnip\b|regon|\bkrs\b|sprzedawca|nabywca|odbiorca|strona\b|\bdata\b|\bkonto\b|numer\s+rej|dzi[ęe]kujemy|\d{2}-\d{3}\s+\w",
     re.I,
 )
 _SENDER_SPLIT = re.compile(r"\s{3,}|\s+[·•|]\s+|,\s+(?=[^,]*\d)")
 _NUMBER = re.compile(
-    r"(?:rechnungs?[-\s]*(?:nr|nummer|no)\.?|invoice\s*(?:no|number|nr|#)\.?|beleg[-\s]*(?:nr|nummer)\.?|rg[-\s]*nr\.?|rechnung\s+nr\.?)[\s:#.-]*([A-Z0-9][A-Z0-9\-/.]{2,24})",
+    r"(?:rechnungs?[-\s]*(?:nr|nummer|no)\.?|invoice\s*(?:no|number|nr|#)\.?|beleg[-\s]*(?:nr|nummer)\.?|rg[-\s]*nr\.?|rechnung\s+nr\.?|"
+    r"faktura(?:\s+vat)?\s*(?:nr|numer|no)\.?|(?:nr|numer)\s+faktury|paragon\s+(?:nr|numer)\.?)[\s:#.-]*([A-Z0-9][A-Z0-9\-/.]{2,24})",
     re.I,
 )
 _ODOMETER = re.compile(
     r"\b(?:km[\s.\-]*sta[a-z]{1,2}|kilometer[\s.\-]*sta[a-z]{1,2}|tachostand|laufleistung|fahrleistung|km[\s.\-]*leistung|kilometerleistung|odometer|"
-    r"mileage|fzg\.?[\s\-]*km)\b[\s.:=]*(\d{1,3}(?:[ .,'’]\d{3})+|\d{3,7})(?!\d)",
+    r"mileage|fzg\.?[\s\-]*km|przebieg(?:\s+pojazdu)?|stan\s+licznika|stan\s+km)\b[\s.:=]*(\d{1,3}(?:[ .,'’]\d{3})+|\d{3,7})(?!\d)",
     re.I,
 )
 
@@ -275,7 +295,7 @@ def _vendor(lines: list[str]) -> str:
         name = parts[0].strip(" ,;:-")
         if name.endswith(".") and not _LEGAL.search(name):  # a full stop ends a sentence, but belongs to e.K. / Ltd.
             name = name.rstrip(" .")
-        letters = re.sub(r"[^A-Za-zÄÖÜäöüß]", "", name)
+        letters = re.sub(r"[^A-Za-zÄÖÜäöüßąćęłńóśźżĄĆĘŁŃÓŚŹŻ]", "", name)
         if not 3 <= len(letters) <= 60 or len(name) > 70 or len(name.split()) > 7 or len(letters) < 0.6 * len(name.replace(" ", "")):
             continue
         if _NOT_NAME.search(name):
@@ -290,7 +310,7 @@ def _vendor(lines: list[str]) -> str:
 
 
 _ORDER_NUMBER = re.compile(
-    r"(?:bestell(?:ung)?s?[-\s]*(?:nr|nummer)|auftrags[-\s]*(?:nr|nummer)|order\s*(?:no|number|nr|#))\.?[\s:#.-]*([A-Z0-9][A-Z0-9\-/.]{2,24})",
+    r"(?:bestell(?:ung)?s?[-\s]*(?:nr|nummer)|auftrags[-\s]*(?:nr|nummer)|order\s*(?:no|number|nr|#)|zam[óo]wienie\s*(?:nr|numer)|(?:nr|numer)\s+zam[óo]wienia|zlecenie\s*(?:nr|numer)|(?:nr|numer)\s+zlecenia)\.?[\s:#.-]*([A-Z0-9][A-Z0-9\-/.]{2,24})",
     re.I,
 )
 
@@ -319,58 +339,75 @@ def _odometer(lines: list[str]) -> int | None:
 # ------------------------------------------------------------------ what kind of cost
 
 _FIXED_WORDS = {
-    "insurance": r"versicherung|haftpflicht|kasko|insurance|pr[aä]mie|\bpolice\b|policy",
-    "tax": r"kfz-?steuer|kraftfahrzeugsteuer|steuerbescheid|vehicle\s+tax|road\s+tax|hauptzollamt|vehicle\s+excise",
-    "club": r"\badac\b|mitgliedsbeitrag|mitgliedschaft|membership|automobilclub|\bavd\b",
-    "parking": r"parkgeb[uü]hr|parkhaus|stellplatz|dauerparker|parking|tiefgarage",
-    "toll": r"vignette|\bmaut\b|\btoll\b|asfinag|autobahngeb",
-    "leasing": r"leasing|leasingrate|leasingvertrag|\blease\b",
-    "finance": r"finanzierung|darlehen|kreditrate|kreditvertrag|ratenzahlung|\bloan\b|financing",
-    "rent": r"\bmiete\b|mietvertrag|mietwagen|auto-?abo|abonnement|subscription|car\s+rental|\brental\b",
+    "insurance": r"versicherung|haftpflicht|kasko|insurance|pr[aä]mie|\bpolice\b|policy|ubezpieczeni|polisa|\bnnw\b",
+    "tax": r"kfz-?steuer|kraftfahrzeugsteuer|steuerbescheid|vehicle\s+tax|road\s+tax|hauptzollamt|vehicle\s+excise|podatek\s+od\s+(?:[śs]rodk[óo]w\s+transportu|pojazd[óo]w)",
+    "club": r"\badac\b|mitgliedsbeitrag|mitgliedschaft|membership|automobilclub|\bavd\b|\bpzm\b|automobilklub|sk[łl]adka\s+cz[łl]onkowska|cz[łl]onkostwo",
+    "parking": r"parkgeb[uü]hr|parkhaus|stellplatz|dauerparker|parking|tiefgarage|op[łl]ata\s+parkingowa|miejsce\s+postojowe|abonament\s+parkingowy|gara[żz]",
+    "toll": r"vignette|\bmaut\b|\btoll\b|asfinag|autobahngeb|winieta|e-?toll|viatoll|op[łl]ata\s+za\s+przejazd|autostrad",
+    "leasing": r"leasing|leasingrate|leasingvertrag|\blease\b|rata\s+leasingowa|umowa\s+leasingu",
+    "finance": r"finanzierung|darlehen|kreditrate|kreditvertrag|ratenzahlung|\bloan\b|financing|kredyt|po[żz]yczka|rata\s+kredytu|finansowanie",
+    "rent": r"\bmiete\b|mietvertrag|mietwagen|auto-?abo|abonnement|subscription|car\s+rental|\brental\b|wynajem|najem|abonament\s+samochodowy|subskrypcja",
 }
 _LABOUR = re.compile(
     r"arbeitslohn|arbeitszeit|arbeitswert|\baw\b|\blohn\b|montage|einbau|werkstatt|inspektion|wartung|kundendienst|reparatur|labou?r|workshop|fitting|"
-    r"diagnose|hauptuntersuchung|\bt[uü]v\b|\bhu\b|reifenwechsel|achsvermessung|[oö]lwechsel|\bservice\b|instandsetzung",
+    r"diagnose|hauptuntersuchung|\bt[uü]v\b|\bhu\b|reifenwechsel|achsvermessung|[oö]lwechsel|\bservice\b|instandsetzung|"
+    r"robocizna|us[łl]uga\s+serwisowa|\bserwis\b|przegl[ąa]d|naprawa|diagnostyka|wymiana\s+oleju|monta[żz]|geometria|badanie\s+techniczne|wulkanizacja|wymiana\s+opon",
     re.I,
 )
 _SHOP = re.compile(
     r"artikelnummer|art\.?\s*-?\s*nr|teilenummer|bestellnummer|bestellung|order\s*(?:no|number)|versand|lieferung|shipping|delivery|ersatzteil|"
-    r"spare\s+part|zubeh[oö]r|accessor|\bsku\b|part\s*(?:no|number)|warenkorb",
+    r"spare\s+part|zubeh[oö]r|accessor|\bsku\b|part\s*(?:no|number)|warenkorb|"
+    r"numer\s+katalogowy|nr\s+kat|wysy[łl]ka|przesy[łl]ka|cz[ęe][śs]ci\s+zamienne|akcesoria|koszyk|dostawa",
     re.I,
 )
 _MODS = re.compile(
     r"umbau|nachr[uü]stung|retrofit|tuning|folierung|\bwrap\b|anh[aä]ngerkupplung|sportfahrwerk|tieferlegung|chiptuning|abgasanlage|"
-    r"teilegutachten|eintragung|spoiler|conversion",
+    r"teilegutachten|eintragung|spoiler|conversion|przer[óo]bka|hak\s+holowniczy|instalacja\s+lpg|oklejanie|zawieszenie\s+sportowe|obni[żz]enie",
     re.I,
 )
 _EVERY = (
-    ("halfyear", r"\bhalbj[aä]hrlich|semi-?annual|half[-\s]?year"),
-    ("quarter", r"\bviertelj[aä]hrlich|quarterly|per\s+quarter"),
-    ("month", r"\bmonatlich|monthly|per\s+month|pro\s+monat"),
-    ("year", r"\bj[aä]hrlich|annual|yearly|per\s+year|pro\s+jahr|jahresbeitrag|jahrespr[aä]mie"),
+    ("halfyear", r"\bhalbj[aä]hrlich|semi-?annual|half[-\s]?year|\bp[óo][łl]rocznie"),
+    ("quarter", r"\bviertelj[aä]hrlich|quarterly|per\s+quarter|\bkwartalnie"),
+    ("month", r"\bmonatlich|monthly|per\s+month|pro\s+monat|\bmiesi[ęe]cznie|co\s+miesi[ąa]c"),
+    (
+        "year",
+        r"\bj[aä]hrlich|annual|yearly|per\s+year|pro\s+jahr|jahresbeitrag|jahrespr[aä]mie|\brocznie|\bcorocznie|co\s+rok|sk[łl]adka\s+roczna",
+    ),
 )
 _WORK = (  # what the work or the goods were: the first that is named gives the title of the entry (an i18n key inv.w.<key>)
-    ("inspection", r"inspektion|wartung|kundendienst|inspection|maintenance|\bservice\s+(?:a|b|1|2)\b"),
-    ("hu", r"hauptuntersuchung|\bt[uü]v\b|\bhu\b|abgasuntersuchung|pr[uü]fplakette|\bmot\b|dekra"),
-    ("oil", r"[oö]lwechsel|motor[oö]l|oil\s+change|engine\s+oil"),
-    ("brakes", r"bremsscheibe|bremsbel[aä]g|bremsen|bremsfl[uü]ssigkeit|brake"),
-    ("tyres", r"reifenwechsel|reifen|r[aä]der|felgen|\btyres?\b|\btires?\b|wheels?"),
-    ("alignment", r"achsvermessung|spurvermessung|alignment"),
-    ("ac", r"klimaanlage|klimaservice|air\s+conditioning"),
-    ("windscreen", r"windschutzscheibe|frontscheibe|steinschlag|windscreen|windshield"),
-    ("battery", r"batterie|akku\b|battery"),
-    ("sparkplugs", r"z[uü]ndkerze|gl[uü]hkerze|spark\s+plug"),
-    ("filter", r"filter"),
-    ("wipers", r"wischer|wiper"),
-    ("bulbs", r"gl[uü]hlampe|leuchtmittel|\blampe|bulb"),
-    ("diagnosis", r"diagnose|fehlerspeicher|diagnostic"),
-    ("repair", r"reparatur|repair|instandsetzung"),
-    ("wash", r"autow[aä]sche|waschanlage|fahrzeugpflege|car\s+wash|detailing|aufbereitung"),
+    (
+        "inspection",
+        r"inspektion|wartung|kundendienst|inspection|maintenance|\bservice\s+(?:a|b|1|2)\b|przegl[ąa]d(?!\s+rejestracyjny)|serwis\s+okresowy",
+    ),
+    (
+        "hu",
+        r"hauptuntersuchung|\bt[uü]v\b|\bhu\b|abgasuntersuchung|pr[uü]fplakette|\bmot\b|dekra|badanie\s+techniczne|przegl[ąa]d\s+rejestracyjny|\bskp\b",
+    ),
+    ("oil", r"[oö]lwechsel|motor[oö]l|oil\s+change|engine\s+oil|wymiana\s+oleju|olej\s+silnikowy"),
+    (
+        "brakes",
+        r"bremsscheibe|bremsbel[aä]g|bremsen|bremsfl[uü]ssigkeit|brake|klocki\s+hamulcowe|tarcze\s+hamulcowe|p[łl]yn\s+hamulcowy|hamulc",
+    ),
+    ("tyres", r"reifenwechsel|reifen|r[aä]der|felgen|\btyres?\b|\btires?\b|wheels?|\bopon[ay]?\b|wymiana\s+k[óo][łl]|felgi|wulkanizacja"),
+    ("alignment", r"achsvermessung|spurvermessung|alignment|geometria|zbie[żz]no[śs][ćc]"),
+    ("ac", r"klimaanlage|klimaservice|air\s+conditioning|klimatyzacj"),
+    ("windscreen", r"windschutzscheibe|frontscheibe|steinschlag|windscreen|windshield|szyba\s+czo[łl]owa|przednia\s+szyba"),
+    ("battery", r"batterie|akku\b|battery|akumulator"),
+    ("sparkplugs", r"z[uü]ndkerze|gl[uü]hkerze|spark\s+plug|[śs]wiec[ae]\s+(?:zap[łl]onow|[żz]arow)"),
+    ("filter", r"filter|filtr"),
+    ("wipers", r"wischer|wiper|wycieraczk|pi[óo]ra\s+wycieraczek"),
+    ("bulbs", r"gl[uü]hlampe|leuchtmittel|\blampe|bulb|[żz]ar[óo]wk"),
+    ("diagnosis", r"diagnose|fehlerspeicher|diagnostic|diagnostyk"),
+    ("repair", r"reparatur|repair|instandsetzung|naprawa"),
+    ("wash", r"autow[aä]sche|waschanlage|fahrzeugpflege|car\s+wash|detailing|aufbereitung|myjnia|mycie\s+samochodu"),
 )
 _DOCTYPE = (
-    ("estimate", r"kostenvoranschlag|angebot|offerte|quotation|\bestimate\b|proforma"),
-    ("delivery", r"lieferschein|delivery\s+note|packing\s+slip"),
-    ("reminder", r"mahnung|zahlungserinnerung|payment\s+reminder|\breminder\b"),
+    ("estimate", r"kostenvoranschlag|angebot|offerte|quotation|\bestimate\b|proforma|pro\s+forma|kosztorys|oferta|wycena|kalkulacja"),
+    ("delivery", r"lieferschein|delivery\s+note|packing\s+slip|dow[óo]d\s+dostawy|\bwz\b"),
+    (
+        "reminder",
+        r"mahnung|zahlungserinnerung|payment\s+reminder|\breminder\b|wezwanie\s+do\s+zap[łl]aty|przypomnienie\s+o\s+p[łl]atno[śs]ci",
+    ),
 )
 
 
@@ -390,13 +427,17 @@ def _kind(text: str, fuel: dict | None) -> dict:
         out["kind"] = "fuel"
     elif fixed and fixed >= labour + shop:
         out["kind"] = "fixed"
-    elif mods >= 2 or re.search(r"umbau|nachr[uü]stung|retrofit|tuning|folierung|anh[aä]ngerkupplung|tieferlegung", text, re.I):
+    elif mods >= 2 or re.search(
+        r"umbau|nachr[uü]stung|retrofit|tuning|folierung|anh[aä]ngerkupplung|tieferlegung|przer[óo]bka|hak\s+holowniczy|instalacja\s+lpg",
+        text,
+        re.I,
+    ):
         out["kind"] = "mods"
     elif labour and labour >= shop:
         out["kind"] = "service"
     elif shop:
         out["kind"] = "parts"
-    elif _BUSINESS.search(text[:600]) and re.search(r"werkstatt|autohaus|garage|kfz|workshop", text[:600], re.I):
+    elif _BUSINESS.search(text[:600]) and re.search(r"werkstatt|autohaus|garage|kfz|workshop|warsztat|serwis", text[:600], re.I):
         out["kind"] = "service"
     if out["kind"] == "fixed":
         top = max(scores.items(), key=lambda kv: kv[1])
@@ -480,7 +521,7 @@ def parse(text: str, today: date | None = None) -> dict:
         out["every"] = con.get("every") or out["every"]
         out["odometer"] = None  # "10.000 km" is the kilometres of the contract, not a reading of the odometer
         out["number"] = out["number"] or con.get("contract_no", "")
-    if not re.search(r"rechnung|invoice|quittung|beleg|receipt", whole, re.I):
+    if not re.search(r"rechnung|invoice|quittung|beleg|receipt|faktura|paragon|rachunek|dow[óo]d\s+sprzeda[żz]y", whole, re.I):
         for name, pattern in _DOCTYPE:
             if re.search(pattern, whole, re.I):
                 out["doc_type"] = name

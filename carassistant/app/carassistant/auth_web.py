@@ -74,6 +74,7 @@ ADMIN_ONLY = frozenset(
         "/settings/refresh-live",
         "/settings/republish",
         "/settings/units",
+        "/settings/country",
         "/settings/language",
         "/settings/theme",
         "/settings/accent",

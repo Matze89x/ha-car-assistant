@@ -1,3 +1,7 @@
+## 3 - 2026-12-09
+### Neu
+- **Polnisch**: Name und Beschreibung sprechen Polnisch, wenn die App es tut.
+
 ## 2 - 2026-11-16
 ### Neu
 - Ein Icon, eine deutsche Übersetzung, eine Beschreibung dessen, was es tut, und die Liste der Schnittstellen, die es nutzt: Es sendet *Vehicle data* (Fahrzeugdaten) und liest *Control* (den Debug-Schalter).

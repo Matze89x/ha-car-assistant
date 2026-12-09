@@ -1,3 +1,7 @@
+## 8 - 2026-12-09
+### Added
+- **Polish**: the name, the description and every label and note of the pages (control units, sub-units, readings, history) speak Polish when the app does.
+
 ## 7 - 2026-12-02
 ### Added
 - An **Import** button for the logs of a diagnostic program: put the log into the window (drop it there or choose it) and Car Assistant sees by itself what it is - a scan of all control units or a log of coding and adaptation changes - and fills the control units, their sub-units, the readings and the history. Nothing is written before you have looked it over. A log it does not know yet comes with a prepared note for the project, so a reader can be built for it.

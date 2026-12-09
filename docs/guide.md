@@ -1,6 +1,6 @@
 # User guide
 
-🇬🇧 English · [🇩🇪 Deutsch](guide.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](guide.de.md) · [🇵🇱 Polski](guide.pl.md)
 
 Car Assistant is a logbook and dashboard for your cars. Everything is explained on the page itself; this is the short tour.
 
@@ -136,7 +136,7 @@ The number is compared with the last reading. A warning appears when it is lower
 2. Tap *Scan* (the camera opens) or *Load file* (a photo from the library, or a PDF receipt from a fuel app or an e-mail). The form fills in: **date, station, fuel, amount, price per unit, total** and - when the station printed it (*KM-Stand*, *Odometer*) - the **odometer**. The filled fields are marked.
 3. Look at the marked fields and save. Amount × price = total is checked to the cent: a misread digit is found, a missing value is calculated, and the form says so.
 
-- The photo is read **on your own server** (text recognition with Tesseract, nothing goes online) and is never stored. The add-on has the text recognition built in. On a manual install the buttons appear when Tesseract is installed.
+- The photo is read **on your own server** (text recognition with Tesseract, nothing goes online) and is never stored. The add-on has the text recognition built in. On a manual install the buttons appear when Tesseract is installed (with the language data for German and English, and for Polish if the app or the country is Polish).
 - The reading is patient. When the first try does not add up, it tries again: with another page layout, a sharper and bigger copy, black and white (faded thermal paper) and the photo turned back a little (a crooked receipt). It keeps the best.
 - The odometer of a receipt is only offered when it fits the last reading of the car.
 - A photo longer than 2600 px is made smaller in your browser before it is sent (the server brings every photo to 2000 px anyway). A big picture uploads fast and is read the same.
@@ -182,7 +182,7 @@ A new car only asks for the **basics**: the *name* (the one must), plate, energy
 
 - **Your vehicle** - name, plate, year, make, model and the **fuel or energy**. If the car has two, you choose the *second energy* here, too (see [Cars with two energies](#cars-with-two-energies)).
 - **Identification** - variant, build date, **first registration**, type or generation, HSN, TSN and the **VIN**.
-    - From the first registration the app estimates the next inspection: the first after 3 years, then every 2. A date you enter yourself always wins.
+    - From the first registration the app estimates the next inspection by the rule of your country (*Settings → System → Region → Country*): Germany the first after 3 years, then every 2; Poland the first after 3 and 5 years, then every year; Great Britain the first after 3 years, then every year; and so on. Where the country has no rule, no date is guessed. A date you enter yourself always wins.
     - Type the VIN yourself. If a plugin connects your car later, it has to report exactly this VIN.
 - **Technical** - engine, power, displacement, engine and gearbox code, drive, gearbox, seats, gross weight, oil specification and amount, body.
 - **Energy** - tank size, battery capacity, the AC and the DC plug, the 12 V battery, the *Energy view* and the **warning levels**.
@@ -366,7 +366,7 @@ Each part below explains one page, and only that page. If you switched a page of
 
 - One record per accident, breakdown, damage or theft: date and place, what happened in your words, the other party with plate and insurer, witnesses, the police reference and the claim number. The status goes from *Open* over *Reported* to *Settled*.
 
-**Regions are data of the package.** There are three: *International*, *Europe* and *Germany* (Germany builds on Europe, Europe on International; what a region names replaces what it builds on), in as many languages as the author wrote, English as the fallback. A new country comes with an update of the package. See [Regions for the emergency card](emergency.md) to add yours. The entries of *Contacts* and *Records* are, like those of every integration, part of the vehicle backup and can be read by a plugin of the same car ([Integrations](integrations.md)).
+**Regions are data of the package.** There are four: *International*, *Europe*, *Germany* and *Poland* (Germany and Poland build on Europe, Europe on International; what a region names replaces what it builds on), in as many languages as the author wrote, English as the fallback. A new country comes with an update of the package. See [Regions for the emergency card](emergency.md) to add yours. The entries of *Contacts* and *Records* are, like those of every integration, part of the vehicle backup and can be read by a plugin of the same car ([Integrations](integrations.md)).
 
 ### Map
 
@@ -417,7 +417,7 @@ Each card shows the date, the name, the type and the amount; everything else is 
 
 **Invoices** is for the paper that makes the costs. It starts with the button *Upload document* at the top right of the tab *Fixed costs*. A paper that is not booked yet waits at the top of that tab. **Car Assistant only reads the paper - it does not keep it:** when you have saved the entry, the paper is gone. Whoever wants to keep it puts it into the *Documents* (the page *Files*) himself. Everything is read **on your own server**. Nothing is sent anywhere.
 
-1. Press *Upload document* at the top right. A window explains it in a few words and offers two ways: *Scan* a paper with the camera, or *Upload* a PDF, a picture or a scan. German and English invoices work.
+1. Press *Upload document* at the top right. A window explains it in a few words and offers two ways: *Scan* a paper with the camera, or *Upload* a PDF, a picture or a scan. German, English and Polish invoices work.
 2. Car Assistant reads the text (the text of a PDF, or text recognition for a photo). Then it takes you through **three steps** - the dots under the header show where you are:
    1. **Step 1 of 3 - What was read?** Everything it found, to look at - there is nothing to type here: the sender, the invoice number, the date, the total (a small check mark says that net + VAT = total), net and VAT, the odometer, and what only a policy, a contract or a fuel receipt has. A total that could only be guessed is noted. Then *Next*.
    2. **Step 2 of 3 - In which category should it be saved?** One of the one-time costs (service, parts, modification, fill-up) or one kind of fixed cost (tax, insurance, leasing, financing, rent ... *Other* is there too). The one the words on the paper point to is tagged *Suggested* and already chosen - you can choose another. A function you have switched off is not offered. Then *Next*.
@@ -999,7 +999,8 @@ The version, the size of the data, the number of cars and entries, and whether H
 ### Region
 Everything that depends on where you live. It applies to the whole app.
 
-- **Language** - English or German (more languages are files: [Translating](translating.md)). The page reloads.
+- **Language** - English, German or Polish (more languages are files: [Translating](translating.md)). The page reloads.
+- **Country** - decides the rule of the periodic inspection (when the first one is due, how often the next ones) and the region of the emergency card. *Auto* is the country of Home Assistant, and without it the country of the language. The wording of an appointment stays general (*inspection / MOT / TÜV*). Where a country has no rule, no date is estimated.
 - **Date** - the order of day, month and year, or *Auto* (the usual order of the language). **Clock** - 24 or 12 hours, or *Auto*.
 - **Time zone** - *Auto* is the time zone of Home Assistant; summer and winter time follow by themselves. The line under it shows the time as the app has it now.
 - **Units** - *Metric* (km, L, °C), *US* (mi, gal, °F) or *UK* (mi, gal, °C), and the **currency**. Everything is **stored** in kilometres, litres and plain numbers and only *shown* in your units - so you can switch at any time without converting or losing anything.

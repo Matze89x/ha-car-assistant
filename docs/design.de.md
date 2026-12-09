@@ -1,6 +1,6 @@
 # Design-Handbuch
 
-[🇬🇧 English](design.md) · 🇩🇪 Deutsch
+[🇬🇧 English](design.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](design.pl.md)
 
 Das Versprechen, auf das sich jedes Design und jedes Paket verlassen kann: [Design-Vertrag](design-contract.de.md).
 

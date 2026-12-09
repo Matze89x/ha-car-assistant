@@ -1,3 +1,7 @@
+## 6 - 2026-12-09
+### Neu
+- **Polnisch**: Name, Beschreibung, Erinnerung und Planseite sprechen Polnisch, wenn die App es tut.
+
 ## 5 - 2026-11-29
 ### Geändert
 - **Du machst den Plan selbst.** Bis zu vier Additive (Name und Menge in ml oder l) und die Stopps der Runde: Jede Tankung ist eine einfache Tankung oder eines deiner Additive. Die Seite hat drei Fenster – *Additive*, *Tankstopps* und *Erinnerung* – jedes mit eigenem *Bearbeiten* und *Speichern*. Ein Plan aus Version 4 übernimmt, was seine Einstellungen enthielten.

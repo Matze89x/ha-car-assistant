@@ -33,6 +33,7 @@ from . import (
     charts,
     config,
     connectors,
+    countries,
     db,
     diag,
     docfiles,
@@ -49,6 +50,7 @@ from . import (
     helplinks,
     i18n,
     icons,
+    inspection,
     integrations,
     invoice_book,
     leancss,
@@ -424,12 +426,9 @@ def fnum(value, digits: int = 0) -> str:
     if value is None or value == "":
         return ""
     try:
-        text = f"{float(value):,.{digits}f}"
+        return i18n.format_number(value, digits, config.language())
     except (TypeError, ValueError):
         return str(value)
-    if config.language() == "de":
-        text = text.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
-    return text
 
 
 def money_in(value) -> str:
@@ -440,7 +439,7 @@ def money_in(value) -> str:
         text = f"{float(value):.2f}"
     except (TypeError, ValueError):
         return str(value)
-    return text.replace(".", ",") if config.language() == "de" else text
+    return i18n.decimal_text(text, config.language())
 
 
 def _nav_section(path: str) -> str:
@@ -1023,10 +1022,21 @@ def add_certificate_inspection(conn: sqlite3.Connection, vid: int, form: dict[st
     if not re.fullmatch(r"(?:19|20)\d\d-(?:0[1-9]|1[0-2])", month) or _open_inspection(conn, vid):
         return
     title = i18n.translator(config.language())("kind.inspection")
+    car = conn.execute("SELECT first_reg FROM vehicles WHERE id = ?", (vid,)).fetchone()
+    every = inspection.repeat_years(
+        car["first_reg"] if car else None, month
+    )  # (the rule of the country at the age of the car: the same as the estimate)
     values = entities.parse_form(
         entities.APPOINTMENTS,
-        {"kind": "inspection", "title": title, "due_date": month, "repeat_unit": "year", "repeat_every": "2", "repeat_from_done": "1"},
-    )  # (every 2 years from the day it is done: the same rule as the estimate of the next one, summary.inspection_estimate)
+        {
+            "kind": "inspection",
+            "title": title,
+            "due_date": month,
+            "repeat_unit": "year",
+            "repeat_every": str(every),
+            "repeat_from_done": "1",
+        },
+    )  # (counted from the day it is done)
     entities.insert(conn, entities.APPOINTMENTS, vid, values)
 
 
@@ -1075,6 +1085,7 @@ def vehicle_form_page(request: Request, vehicle: sqlite3.Row | None, form: dict 
         reg_scan_on=receipt_available(),  # a photo of the registration certificate fills in the empty fields (needs text recognition on the server)
         odo_scan_on=receipt_available(),  # ... and a photo of the odometer fills in the reading of a new car (the same text recognition)
         has_inspection=has_inspection,
+        insp_hint=inspection.first_reg_hint(i18n.translator(config.language())),
     )
 
 
@@ -1150,7 +1161,11 @@ def _week_km(conn: sqlite3.Connection, vid: int) -> tuple[list[tuple[str, float]
         km = r["distance_km"] if r["distance_km"] else ((r["end_km"] or 0) - (r["start_km"] or 0))
         if r["date"][:10] in per_day and km and km > 0:
             per_day[r["date"][:10]] += float(km)
-    rows = [(d.strftime("%a"), per_day[d.isoformat()]) for d in days]
+    t = i18n.translator(config.language())
+    short = [
+        t(f"ta.{day}") for day in ("mo", "tu", "we", "th", "fr", "sa", "su")
+    ]  # the short weekdays of the language, not the ones of the machine
+    rows = [(short[d.weekday()], per_day[d.isoformat()]) for d in days]
     return rows, sum(per_day.values())
 
 
@@ -1158,7 +1173,7 @@ def _odometer_stats(conn: sqlite3.Connection, vid: int) -> dict | None:
     """What the odometer widget shows besides the figure: the kilometres of the last six months as small bars (with the month names) - and nothing
     more, the tile stays calm. None when nothing is known."""
     shown = units.of()
-    names = trips.MONTHS.get(config.language(), trips.MONTHS["en"])
+    names = i18n.month_names(config.language())
     months = fuelstats.kilometres(conn, vid, "month", 6)
     bars = charts.mini_bars_svg([(names[int(key[5:7]) - 1], shown.d(km) if km else 0.0) for key, km in months], slim=True, mark_last=True)
     if not bars:
@@ -1430,7 +1445,7 @@ def odometer_ctx(conn: sqlite3.Connection, vid: int, request: Request) -> dict:
     """What the list of odometer readings needs (templates/_odometer_readings.html): the readings month by month - the months load in batches like every
     list (``?opage=``) - and, with the first batch, the small chart of the whole history."""
     readings = summary.odometer_readings(conn, vid)
-    names = trips.MONTHS.get(config.language(), trips.MONTHS["en"])
+    names = i18n.month_names(config.language())
     months = summary.odometer_months(readings, names)
     pages = max(1, -(-len(months) // ODO_MONTHS))
     try:
@@ -3156,6 +3171,9 @@ def _settings_section(request: Request, section: str):
         date_examples={k: date(2026, 12, 31).strftime(f) for k, f in regional.DATES.items()},
         auto_date=date(2026, 12, 31).strftime(i18n.LANGUAGES[config.language()]["date"]),
         default_currency=units.default_currency(),
+        country_key=countries.chosen() or "auto",
+        country_auto=inspection.auto_label(i18n.translator(config.language())),
+        countries=inspection.choices(i18n.translator(config.language())),
         section=section,
         calfeed=calfeed,
         mqtt_host=integrations.get("mqtt", "host") or "",
@@ -3301,6 +3319,19 @@ async def settings_units(request: Request):
         db.set_setting(conn, "region.units", system if system in units.SYSTEMS and system != units.DEFAULT_SYSTEM else None)
         db.set_setting(conn, "region.currency", currency if currency in units.CURRENCY else None)
     return go(request, "/settings/system#units", "saved")
+
+
+@app.post("/settings/country")
+async def settings_country(request: Request):
+    """The country whose inspection rule estimates the next inspection (server-bound; empty = automatic, ``none`` = no estimate)."""
+    form = await form_dict(request)
+    choice = form.get("country", "")
+    if choice and choice != countries.NONE and choice not in inspection.RULES:
+        return go(request, "/settings/system#country", "err.choice")
+    with db.tx() as conn:
+        db.set_setting(conn, countries.SETTING, choice or None)
+    config.forget_settings()
+    return go(request, "/settings/system#country", "saved")
 
 
 @app.post("/settings/timezone")

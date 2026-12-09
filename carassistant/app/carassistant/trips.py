@@ -504,12 +504,6 @@ def gpx_bytes(trip: sqlite3.Row, points: list[sqlite3.Row]) -> bytes:
     return "\n".join(lines).encode("utf-8")
 
 
-MONTHS = {
-    "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-    "de": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
-}
-
-
 HARD_BRAKE_MS2 = 3.0  # a deceleration from here on counts as a hard braking
 IDLE_KMH = 3.0
 

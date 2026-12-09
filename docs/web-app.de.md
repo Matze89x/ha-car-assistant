@@ -1,6 +1,6 @@
 # Die App auf dem Handy und von außen
 
-[🇬🇧 English](web-app.md) · 🇩🇪 Deutsch
+[🇬🇧 English](web-app.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](web-app.pl.md)
 
 Car Assistant lässt sich auf drei Wegen öffnen. Welcher passt, hängt davon ab, was du willst – diese Seite geht alle durch, mit den Schritten und den üblichen Wegen, **https** an die App zu bekommen.
 

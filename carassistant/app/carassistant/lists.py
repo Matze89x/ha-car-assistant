@@ -46,8 +46,7 @@ def period(day: str | None, today: date, lang: str) -> tuple[str, str]:
         d = date.fromisoformat((day or "")[:10])
     except ValueError:
         return "none", "–"
-    from . import trips
-    from .i18n import translator
+    from .i18n import month_names, translator
 
     t = translator(lang)
     delta = (today - d).days
@@ -60,7 +59,7 @@ def period(day: str | None, today: date, lang: str) -> tuple[str, str]:
         return "week", t("per.week")
     if monday - timedelta(days=7) <= d < monday:
         return "lastweek", t("per.lastweek")
-    names = trips.MONTHS.get(lang, trips.MONTHS["en"])
+    names = month_names(lang)
     return d.strftime("%Y-%m"), f"{names[d.month - 1]} {d.year}"
 
 
@@ -69,7 +68,7 @@ def with_headings(
 ) -> list[tuple[dict | None, object]]:
     """Rows (already in order) as (heading or None, row): a heading wherever the group changes. ``previous`` is the date of the row
     just before this batch, so a group that goes on over a batch border gets no second heading."""
-    from . import trips
+    from .i18n import month_names
 
     today = today or date.today()
 
@@ -79,7 +78,7 @@ def with_headings(
                 d = date.fromisoformat((day or "")[:10])
             except ValueError:
                 return "none", "–"
-            names = trips.MONTHS.get(lang, trips.MONTHS["en"])
+            names = month_names(lang)
             return d.strftime("%Y-%m"), f"{names[d.month - 1]} {d.year}"
         return period(day, today, lang)
 

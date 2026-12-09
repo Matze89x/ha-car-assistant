@@ -423,20 +423,12 @@ def next_inspection(conn: sqlite3.Connection, vehicle_id: int, ref: date | None 
     ).fetchone()
 
 
-def inspection_estimate(first_reg: str | None, ref: date | None = None) -> date | None:
-    """Next inspection derived from the first registration: the first one after 3 years, then every 2 years. A guide only -
-    an appointment entered by the user always wins."""
-    if not first_reg:
-        return None
-    try:
-        start = date.fromisoformat(first_reg[:10])
-    except ValueError:
-        return None
-    ref = ref or today()
-    due = date(start.year + 3, start.month, min(start.day, 28))
-    while due < ref:
-        due = date(due.year + 2, due.month, due.day)
-    return due
+def inspection_estimate(first_reg: str | None, ref: date | None = None, country: str | None = None) -> date | None:
+    """Next inspection derived from the first registration by the rule of the country (``inspection.RULES``: Germany first after 3 years, then every 2; Poland 3,
+    5, then every year; Great Britain 3, then every year ...). A guide only - an appointment entered by the user always wins. None where the country has no rule."""
+    from . import inspection
+
+    return inspection.estimate(first_reg, country, ref or today())
 
 
 def next_service_km(conn: sqlite3.Connection, vehicle_id: int, odometer: int | None) -> dict | None:

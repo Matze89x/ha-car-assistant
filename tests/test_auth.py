@@ -382,6 +382,7 @@ def test_a_user_who_is_not_an_administrator_cannot_touch_the_system(ing, ext):
         ("/settings/theme", {"theme": "custom-dark"}),
         ("/settings/accent", {"accent": "#ff0000"}),
         ("/settings/units", {"units": "us"}),
+        ("/settings/country", {"country": "PL"}),
         ("/settings/language", {"language": "de"}),
         ("/settings/map", {"enabled": "1"}),
         ("/settings/external-url", {"url": "https://x.example.com"}),

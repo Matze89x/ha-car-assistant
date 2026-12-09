@@ -1,6 +1,6 @@
 # Files
 
-🇬🇧 English · [🇩🇪 Deutsch](files.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](files.de.md) · [🇵🇱 Polski](files.pl.md)
 
 **Files** is the folder of a car: every file that belongs to it, in folders you make yourself - papers, photos, texts, the logs and scans of a diagnostic tool, invoices, anything. It is a tab of the **Documents** entry in *More* (next to the manual), and it works like the file manager of a computer.
 

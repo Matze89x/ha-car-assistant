@@ -1,6 +1,6 @@
 # Screenshots
 
-🇬🇧 English · [🇩🇪 Deutsch](screenshots.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](screenshots.de.md) · [🇵🇱 Polski](screenshots.pl.md)
 
 This is what Car Assistant looks like in use. All pictures show a **demo car with made-up data** (a diesel and an electric car with two years of history, and a compact car with little data); no real vehicle, no real places. You can create the demo car yourself: *Add vehicle → Just want to look around?* (*Combustion*, *Electric* or *Hybrid*).
 

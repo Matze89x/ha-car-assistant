@@ -545,6 +545,7 @@ EN: dict[str, str] = {
     "unit.hours": "hours",
     "unit.hour": "hour",
     "unit.minutes": "minutes",
+    "unit.minutes_one": "minute",
     "unit.minute": "minute",
     "unit.weeks": "weeks",
     "unit.week": "week",
@@ -1779,6 +1780,8 @@ EN: dict[str, str] = {
     "za.every_km": "every {km}",
     "za.every_months": "every {months} months",
     "za.every_both": "every {km} or {months} months",
+    "za.every_months_one": "every month",
+    "za.every_both_one": "every {km} or month",
     "za.last": "last",
     "za.none_yet": "not done yet",
     "za.next_km": "due at {km}",
@@ -2237,6 +2240,18 @@ EN: dict[str, str] = {
     "cal.wd5": "Fr",
     "cal.wd6": "Sa",
     "cal.wd7": "Su",
+    "month.1": "January",
+    "month.2": "February",
+    "month.3": "March",
+    "month.4": "April",
+    "month.5": "May",
+    "month.6": "June",
+    "month.7": "July",
+    "month.8": "August",
+    "month.9": "September",
+    "month.10": "October",
+    "month.11": "November",
+    "month.12": "December",
     "mod.files.name": "Files",
     "mod.files.desc": "Every file of the car in folders: upload, open, rename, move, download and zip.",
     "tab.files": "Files",
@@ -2490,6 +2505,28 @@ EN: dict[str, str] = {
     "region.sys_us": "US",
     "region.sys_uk": "UK",
     "region.currency": "Currency",
+    "region.country": "Country (inspection, emergency card)",
+    "region.country_none": "Other - no estimate",
+    "region.country_auto": "{name} (auto)",
+    "region.country_unknown": "not known",
+    "country.DE": "Germany",
+    "country.AT": "Austria",
+    "country.CH": "Switzerland",
+    "country.PL": "Poland",
+    "country.GB": "United Kingdom",
+    "country.IE": "Ireland",
+    "country.FR": "France",
+    "country.BE": "Belgium",
+    "country.NL": "Netherlands",
+    "country.IT": "Italy",
+    "country.ES": "Spain",
+    "country.CZ": "Czechia",
+    "country.DK": "Denmark",
+    "insp.every": "every {n} years",
+    "insp.every_one": "every year",
+    "insp.rule": "{country} ({term}): after {ages} years, then {every}",
+    "f.first_reg_hint": "From it the next inspection is estimated ({rule}) - until you enter an appointment.",
+    "f.first_reg_hint_nocountry": "Choose your country under Settings → System → Region: then the next inspection is estimated from it - until you enter an appointment.",
     "addon.integrations": "Integrations",
     "addon.plugins": "Plugins",
     "int.tab_nav": "Manage",
@@ -3171,7 +3208,6 @@ EN: dict[str, str] = {
     "vehicle.reactivate": "Reactivate",
     "vehicle.archived_hint": "Archived cars are hidden from the switcher and Home. Reactivate one to use it again - nothing is lost.",
     "f.first_reg": "First registration",
-    "f.first_reg_hint": "From it the next inspection is estimated (first after 3 years, then every 2) - until you enter an appointment.",
     "f.insp_estimate": "Next inspection (estimate)",
     "vd.src_calc": "calculated",
     "f.seats": "Seats",
@@ -3827,6 +3863,7 @@ DE: dict[str, str] = {
     "unit.hours": "Std.",
     "unit.hour": "Std.",
     "unit.minutes": "Min.",
+    "unit.minutes_one": "Min.",
     "unit.minute": "Min.",
     "unit.weeks": "Wochen",
     "unit.week": "Woche",
@@ -5056,6 +5093,8 @@ DE: dict[str, str] = {
     "za.every_km": "alle {km}",
     "za.every_months": "alle {months} Monate",
     "za.every_both": "alle {km} oder {months} Monate",
+    "za.every_months_one": "jeden Monat",
+    "za.every_both_one": "alle {km} oder jeden Monat",
     "za.last": "zuletzt",
     "za.none_yet": "noch nicht erledigt",
     "za.next_km": "fällig bei {km}",
@@ -5512,6 +5551,18 @@ DE: dict[str, str] = {
     "cal.wd5": "Fr",
     "cal.wd6": "Sa",
     "cal.wd7": "So",
+    "month.1": "Januar",
+    "month.2": "Februar",
+    "month.3": "März",
+    "month.4": "April",
+    "month.5": "Mai",
+    "month.6": "Juni",
+    "month.7": "Juli",
+    "month.8": "August",
+    "month.9": "September",
+    "month.10": "Oktober",
+    "month.11": "November",
+    "month.12": "Dezember",
     "mod.files.name": "Dateien",
     "mod.files.desc": "Alle Dateien des Autos in Ordnern: hochladen, öffnen, umbenennen, verschieben, herunterladen, zippen.",
     "tab.files": "Dateien",
@@ -5762,6 +5813,28 @@ DE: dict[str, str] = {
     "region.sys_us": "US",
     "region.sys_uk": "UK",
     "region.currency": "Währung",
+    "region.country": "Land (HU-Fristen, Notfallkarte)",
+    "region.country_none": "Anderes – ohne Schätzung",
+    "region.country_auto": "{name} (auto)",
+    "region.country_unknown": "unbekannt",
+    "country.DE": "Deutschland",
+    "country.AT": "Österreich",
+    "country.CH": "Schweiz",
+    "country.PL": "Polen",
+    "country.GB": "Vereinigtes Königreich",
+    "country.IE": "Irland",
+    "country.FR": "Frankreich",
+    "country.BE": "Belgien",
+    "country.NL": "Niederlande",
+    "country.IT": "Italien",
+    "country.ES": "Spanien",
+    "country.CZ": "Tschechien",
+    "country.DK": "Dänemark",
+    "insp.every": "alle {n} Jahre",
+    "insp.every_one": "jedes Jahr",
+    "insp.rule": "{country} ({term}): nach {ages} Jahren, danach {every}",
+    "f.first_reg_hint": "Daraus wird die nächste Hauptuntersuchung geschätzt ({rule}) – bis du einen Termin einträgst.",
+    "f.first_reg_hint_nocountry": "Wähle dein Land unter Einstellungen → System → Region: dann wird daraus die nächste Hauptuntersuchung geschätzt – bis du einen Termin einträgst.",
     "addon.integrations": "Integrationen",
     "addon.plugins": "Plugins",
     "int.tab_nav": "Verwaltung",
@@ -6443,7 +6516,6 @@ DE: dict[str, str] = {
     "vehicle.reactivate": "Wieder aktivieren",
     "vehicle.archived_hint": "Archivierte Autos sind aus der Auswahl und vom Start ausgeblendet. Mit „Wieder aktivieren“ sind sie zurück – nichts geht verloren.",
     "f.first_reg": "Erstzulassung",
-    "f.first_reg_hint": "Daraus wird die nächste Hauptuntersuchung geschätzt (erste nach 3 Jahren, danach alle 2) – bis du einen Termin einträgst.",
     "f.insp_estimate": "Nächste HU (Schätzung)",
     "vd.src_calc": "berechnet",
     "f.seats": "Sitzplätze",
@@ -6571,8 +6643,12 @@ CATALOGS: dict[str, dict[str, str]] = {"en": EN, "de": DE}
 # code -> display name (in that language), date format (strftime) and text direction ("ltr" / "rtl")
 LANGUAGES: dict[str, dict[str, str]] = {
     "en": {"name": "English", "date": "%Y-%m-%d", "dir": "ltr"},
-    "de": {"name": "Deutsch", "date": "%d.%m.%Y", "dir": "ltr"},
+    "de": {"name": "Deutsch", "date": "%d.%m.%Y", "dir": "ltr", "decimal": ",", "group": "."},
 }
+# How a language writes a number: the decimal sign, the sign between groups of three digits and from how many digits before the decimal
+# sign a group sign is written at all (Polish writes 1234 but 12 345 - ``_min_group`` 2). A language file may set ``_decimal``, ``_group``
+# and ``_min_group``; what it leaves out is written the English way, as it always was.
+NUMBER_DEFAULT = (".", ",", 1)
 LOCALES_DIR = Path(__file__).parent / "locales"
 _CODE = re.compile(r"^[a-z]{2,3}(-[a-z0-9]{2,8})?$")
 
@@ -6598,6 +6674,8 @@ def load_locales(folder: Path = LOCALES_DIR) -> list[str]:
             "name": str(data.get("_name") or code),
             "date": str(data.get("_date") or "%Y-%m-%d"),
             "dir": "rtl" if data.get("_dir") == "rtl" else "ltr",
+            **{key: text for key in ("decimal", "group") if isinstance(text := data.get("_" + key), str) and 0 < len(text) <= 2},
+            **({"min_group": str(data["_min_group"])} if data.get("_min_group") in (1, 2, 3) else {}),
         }
         added.append(code)
     return added
@@ -6627,6 +6705,51 @@ CHARGE_KEYS = {
 }
 
 
+def number_style(lang: str) -> tuple[str, str, int]:
+    """``(decimal sign, group sign, digits from which a group sign is written)`` of a language."""
+    info = LANGUAGES.get(lang) or {}
+    return (
+        info.get("decimal", NUMBER_DEFAULT[0]),
+        info.get("group", NUMBER_DEFAULT[1]),
+        int(info.get("min_group", NUMBER_DEFAULT[2])),
+    )
+
+
+def format_number(value, digits: int = 0, lang: str = "en") -> str:
+    """A number as the language writes it: ``1,234.5`` in English, ``1.234,5`` in German, ``12 345,5`` in Polish (a no-break space)."""
+    decimal, group, min_group = number_style(lang)
+    text = f"{abs(float(value)):.{digits}f}"
+    whole, _, fraction = text.partition(".")
+    if len(whole) >= 3 + min_group:
+        head = len(whole) % 3 or 3
+        whole = group.join([whole[:head], *(whole[i : i + 3] for i in range(head, len(whole), 3))])
+    sign = "-" if float(value) < 0 and any(c in "123456789" for c in text) else ""
+    return f"{sign}{whole}{decimal}{fraction}" if fraction else f"{sign}{whole}"
+
+
+def decimal_text(text: str, lang: str) -> str:
+    """A number that is written with a point (``12.5``) in the decimal sign of the language."""
+    return text.replace(".", number_style(lang)[0])
+
+
+def _plural_polish(n: int) -> str:
+    """Polish: 1 is "one"; 2-4, 22-24, 32-34 ... (but not 12-14) are "few"; everything else (0, 5-21, 25-31 ...) is "other"."""
+    n = abs(n)
+    if n == 1:
+        return "one"
+    return "few" if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else "other"
+
+
+# The plural forms of a language: ``count -> "one" | "few" | "other"``. A text with a count has the variants ``key_one``, ``key_few`` and
+# ``key_other`` (or the plain key for "other"); a language that is not listed has "one" and "other" - the way it always was.
+PLURALS: dict[str, Callable[[int], str]] = {"pl": _plural_polish}
+
+
+def plural_form(lang: str, count: int) -> str:
+    rule = PLURALS.get(lang.split("-")[0].lower())
+    return rule(count) if rule else "one" if count == 1 else "other"
+
+
 def translator(lang: str, charge: bool = False) -> Callable[..., str]:
     primary = CATALOGS.get(lang, EN)
 
@@ -6637,7 +6760,8 @@ def translator(lang: str, charge: bool = False) -> Callable[..., str]:
         if isinstance(count, int) and not isinstance(
             count, bool
         ):  # a text with a count: the language's own word for none / one / many, when it has them
-            for variant in (f"{key}_zero",) * (count == 0) + (f"{key}_one",) * (count == 1) + (f"{key}_other",) * (count != 1):
+            form = plural_form(lang, count)
+            for variant in (f"{key}_zero",) * (count == 0) + (f"{key}_{form}",) + (f"{key}_other",) * (form == "few"):
                 if variant in primary:
                     key = variant
                     break
@@ -6651,3 +6775,10 @@ def translator(lang: str, charge: bool = False) -> Callable[..., str]:
 
     t.has = lambda key: key in primary  # type: ignore[attr-defined]
     return t
+
+
+def month_names(lang: str) -> list[str]:
+    """The twelve month names of a language, January first (the headings "November 2026", the bars of the odometer, the calendar). A language file may
+    bring its own (``month.1`` ... ``month.12``); without them they are English."""
+    t = translator(lang)
+    return [t(f"month.{n}") for n in range(1, 13)]

@@ -1,3 +1,7 @@
+## 6 - 2026-12-09
+### Added
+- **Polish**: the name, the description, the reminder and the plan page speak Polish when the app does.
+
 ## 5 - 2026-11-29
 ### Changed
 - **You make the plan yourself.** Up to four additives (a name and an amount in ml or l) and the stops of the round: every refuel is a plain refuel or one of your additives. The page has three windows - *Additives*, *Refuel stops* and *Reminder* - each with its own *Edit* and *Save*. A plan from version 4 takes over what its settings held.

@@ -1,6 +1,6 @@
 # The Home Assistant plugin
 
-🇬🇧 English · [🇩🇪 Deutsch](home-assistant.de.md)
+🇬🇧 English · [🇩🇪 Deutsch](home-assistant.de.md) · [🇵🇱 Polski](home-assistant.pl.md)
 
 Your Home Assistant probably knows a lot about your car already: the integration of the car maker, a tracker, a tyre sensor, **a wallbox** that charges it. The Home Assistant plugin brings those entities into Car Assistant - **for every car on its own**. For each interface of the [Plugin API](api.md) (mileage, tank, battery, charging power, doors, tyres, position ...) you choose the entity of Home Assistant that delivers it; the app reads it, converts the unit and keeps it like any other value of the car.
 
