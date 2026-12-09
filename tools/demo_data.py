@@ -823,10 +823,10 @@ def _scans(conn: sqlite3.Connection, vid: int, electric: bool) -> None:
     now = datetime.now(UTC)
     drive = "Drive" if electric else "Engine"
     facts = {  # what the demo plugin read from each control unit (made up)
-        "01": {"model": "EX-DRV 400" if electric else "EX-ECM 4200", "part_number": "EX 906 018 A", "software": "SW 0042", "hardware": "HW 03", "protocol": "CAN 500 kbit/s"},
-        "03": {"model": "EX-ABS 21", "part_number": "EX 614 517 C", "software": "SW 0310", "hardware": "HW 01", "protocol": "CAN 500 kbit/s"},
-        "08": {"model": "EX-CLM 7", "part_number": "EX 907 044 B", "software": "SW 1105", "hardware": "HW 02", "protocol": "CAN 500 kbit/s"},
-        "17": {"model": "EX-CLU 9", "part_number": "EX 920 880 D", "software": "SW 0714", "hardware": "HW 05", "protocol": "CAN 500 kbit/s"},
+        "01": {"model": "EX-DRV 400" if electric else "EX-ECM 4200", "part_number": "EX 906 018 A", "software": "SW 0042", "hardware": "HW 03", "odx": "EX_ECU_0042", "protocol": "CAN 500 kbit/s"},
+        "03": {"model": "EX-ABS 21", "part_number": "EX 614 517 C", "software": "SW 0310", "hardware": "HW 01", "odx": "EX_ABS_0310", "protocol": "CAN 500 kbit/s"},
+        "08": {"model": "EX-CLM 7", "part_number": "EX 907 044 B", "software": "SW 1105", "hardware": "HW 02", "odx": "EX_CLM_1105", "protocol": "CAN 500 kbit/s"},
+        "17": {"model": "EX-CLU 9", "part_number": "EX 920 880 D", "software": "SW 0714", "hardware": "HW 05", "odx": "EX_CLU_0714", "protocol": "CAN 500 kbit/s"},
     }
     for days, units in (
         (

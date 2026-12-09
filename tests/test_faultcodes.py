@@ -536,7 +536,7 @@ def test_a_control_unit_says_who_it_is_and_what_the_plugin_read_from_it(api):
         ("Model", "EX-ECM 4"),
         ("Part number", "EX-17"),
         ("Software", "SW 0042"),
-        ("ODX file", "EX_ECM_V2"),
+        ("System file (ODX)", "EX_ECM_V2"),
         ("My extra fact", "yes"),
     ]  # the known ones in order, any other as written
     api.post("/settings/language", data={"language": "de"})

@@ -38,7 +38,7 @@
   "scan.i.part_number": "Numer części",
   "scan.i.software": "Oprogramowanie",
   "scan.i.hardware": "Sprzęt",
-  "scan.i.odx": "Plik ODX",
+  "scan.i.odx": "Plik systemowy (ODX)",
   "scan.i.serial": "Numer seryjny",
   "scan.i.coding": "Kodowanie",
   "scan.i.manufacturer": "Producent",
