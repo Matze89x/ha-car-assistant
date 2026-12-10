@@ -85,7 +85,12 @@ def default_region(mod: dict, language: str) -> str:
 
     raw = _raw(mod)
     country = countries.current().lower()
-    wanted = country if country in raw else {"de": "de", "pl": "pl"}.get(language, "eu")
+    if country in raw:
+        wanted = country
+    elif country or countries.chosen() == countries.NONE:
+        wanted = "eu"  # a country without a pack of its own, or "another country": Europe, whatever the language
+    else:
+        wanted = {"de": "de", "pl": "pl"}.get(language, "eu")  # no country known at all: the language
     return wanted if wanted in raw else "eu" if "eu" in raw else (BASE if BASE in raw else next(iter(raw), BASE))
 
 

@@ -273,7 +273,12 @@ def test_the_region_follows_the_country_of_the_app_before_the_language(client, n
     monkeypatch.setattr(ha, "country", lambda: "PL")
     assert emergency.default_region(mod, "en") == "pl"
     monkeypatch.setattr(ha, "country", lambda: "FR")  # a country without a pack of its own: Europe, whatever the language
-    assert emergency.default_region(mod, "de") == "de" and emergency.default_region(mod, "en") == "eu"
+    for lang in ("de", "pl", "en"):
+        assert emergency.default_region(mod, lang) == "eu"
+    with db.tx() as conn:
+        db.set_setting(conn, countries.SETTING, countries.NONE)
+    config.forget_settings()
+    assert emergency.default_region(mod, "de") == "eu"  # "another country" is a choice, too: Europe, not the pack of the language
     with db.tx() as conn:
         db.set_setting(conn, countries.SETTING, "DE")
     config.forget_settings()
