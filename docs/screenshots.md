@@ -160,7 +160,7 @@ The folder of a car: folders of your own, upload from a computer or a phone (als
 
 ## Security
 
-Doors, windows and locking as the car reports them, its own messages and the newest diagnostic scan.
+The page has three tabs: *Overview*, *Security* and *Diagnosis*. The picture shows the *Overview*: the car from above (an open door or window is red) with the state of the central locking, beside the tile of the diagnostic scan - a ring with the number of fault codes and chips for what is *new*, *still there* or *gone* since the scan before. *Security* adds every door and window one by one and the messages of the car; on the tab *Diagnosis* you start a diagnosis yourself (*Start diagnosis*) and get a window for every control unit with its fault codes.
 
 ![Security](screenshots/en/security.png)
 

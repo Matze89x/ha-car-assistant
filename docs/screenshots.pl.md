@@ -160,7 +160,7 @@ Folder samochodu: własne foldery, wczytywanie z komputera albo telefonu (także
 
 ## Bezpieczeństwo
 
-Drzwi, okna i zamknięcie tak, jak zgłasza je samochód, jego własne komunikaty i najnowszy skan diagnostyczny.
+Strona ma trzy zakładki: *Przegląd*, *Bezpieczeństwo* i *Diagnostyka*. Obraz pokazuje *Przegląd*: samochód z góry (otwarte drzwi i okna są czerwone) ze stanem centralnego zamka i obok niego kafelek skanu diagnostycznego – pierścień z liczbą kodów usterek i znaczniki tego, co od poprzedniego skanu jest *nowe*, *nadal jest* albo *zniknęło*. *Bezpieczeństwo* pokazuje dodatkowo każde drzwi i każde okno osobno oraz komunikaty samochodu; na zakładce *Diagnostyka* sam rozpoczynasz diagnostykę (*Rozpocznij diagnostykę*) i dostajesz okno dla każdego sterownika z jego kodami usterek.
 
 ![Bezpieczeństwo](screenshots/en/security.png)
 

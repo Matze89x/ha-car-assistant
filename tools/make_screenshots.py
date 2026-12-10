@@ -72,7 +72,7 @@ DESKTOP = (
         1500,
     ),  # the Charging page of the electric car with a search done (made-up charging points: tools/demo_server.py)
     ("trips", f"/v/{DIESEL}/e/trips", 1200, 1500),  # the trips by month with the last 30 days as one slim bar; the other groups are tabs
-    ("trip-analysis", f"/v/{DIESEL}/e/trips?tab=analysis&ap=all", 1200, 1300),  # the tab Analysis
+    ("trip-analysis", f"/v/{DIESEL}/e/trips?tab=analysis&ap=all", 1200, 2200),  # the tab Analysis, the whole page: figures, driving style, short trips, the charts
     (
         "trip-odometer",
         f"/v/{DIESEL}/e/trips?tab=odometer",
@@ -103,7 +103,7 @@ DESKTOP = (
     ("invoice-category", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}/category", 1200, 900),  # step 2: the category it is saved in
     ("invoice-save", f"/v/{DIESEL}/e/service?invoice={INVOICE_OPEN}", 1200, 830),  # step 3: the form of that entry, filled in from the paper
     ("files", f"/v/{DIESEL}/files", 1200, 900),
-    ("security", f"/v/{DIESEL}/security", 1200, 1200),
+    ("security", f"/v/{DIESEL}/security", 1200, 800),  # the tab Overview: the two tiles side by side, nothing below them
     ("passport", f"/v/{DIESEL}/edit", 1200, 1700),
     ("more", f"/v/{DIESEL}/more", 1200, 900),
     ("plugins", f"/v/{DIESEL}/plugins", 1200, 900),
