@@ -175,7 +175,7 @@ def _number(raw: str) -> int | float | None:
     return int(number) if number == int(number) and abs(number) < 1e15 else number
 
 
-def _read(fields: list[dict], form: dict, base: str) -> dict:
+def _read(fields: list[dict], form: dict, base: str, defaults: bool = True) -> dict:
     """The values of the small fields of one row from the form (``base`` = the start of their names). An empty field takes its ``default``; a number that is no number
     is kept as typed, so the page can show it again and ``problems`` can say what is wrong."""
     out: dict = {}
@@ -183,7 +183,7 @@ def _read(fields: list[dict], form: dict, base: str) -> dict:
         raw = str(form.get(base + fd["key"]) or "").strip()
         if fd["type"] == "text":
             raw = raw[: fd.get("max_length", TEXT_DEFAULT)]
-        if not raw and "default" in fd:
+        if not raw and defaults and "default" in fd:
             raw = str(fd["default"])
         if not raw:
             continue
@@ -212,9 +212,10 @@ def from_form(f: dict, form: dict) -> dict:
         for n in range(custom["max_rows"]):
             base = f"{key}__~{n}__"
             rid = re.sub(r"\s+", "_", str(form.get(base + "id") or "").strip().lower())[:32]
-            values = _read(custom["fields"], form, base)
-            if rid or values:
-                rows.append({"id": rid, **values})
+            if rid or _read(
+                custom["fields"], form, base, defaults=False
+            ):  # a blank row (no name, nothing typed - a default is not typed) is no row
+                rows.append({"id": rid, **_read(custom["fields"], form, base)})
         value[CUSTOM] = rows
     return value
 

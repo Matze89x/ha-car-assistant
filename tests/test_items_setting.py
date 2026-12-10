@@ -336,3 +336,18 @@ def test_the_checker_says_what_was_dropped_and_asks_for_min_app(tmp_path):
     assert "row 'beta': 'interface' is not a field" in text and "set 'min_app'" in text, notes
     (folder / "plugin.json").write_text(json.dumps({**manifest, "min_app": "0.7.25"}), encoding="utf-8")
     assert "set 'min_app'" not in "\n".join(check_plugin.check(folder)[1])  # said once is enough: with min_app there is nothing to ask for
+
+
+def test_a_blank_own_row_is_dropped_even_when_its_fields_have_defaults():
+    setting = _setting()
+    setting["custom"]["fields"] = [
+        {"key": "address", "type": "text", "label": "Address", "required": True},
+        {"key": "every", "type": "number", "label": "Every", "default": 300},
+    ]
+    field = addons.clean_setting_fields([setting])[0]
+    form = _form(
+        own=[{"id": "", "address": "", "every": ""}, {"id": "", "address": "", "every": ""}, {"id": "real", "address": "x", "every": ""}]
+    )
+    value = items.from_form(field, form)
+    assert value["_custom"] == [{"id": "real", "address": "x", "every": 300}]  # blanks vanish, a real row gets its default
+    assert items.problems(field, value) == {}
