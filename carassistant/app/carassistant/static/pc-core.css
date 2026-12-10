@@ -355,12 +355,14 @@ button.mi { display: flex; align-items: center; background: none; border: 0; bor
   --vc-m: radial-gradient(circle at 100% 0, transparent calc(var(--r-l) - 1px), var(--black) calc(var(--r-l) - .5px)) 0 0 / var(--r-l) var(--r-l) no-repeat,
           radial-gradient(circle at 0 0, transparent calc(var(--r-l) - 1px), var(--black) calc(var(--r-l) - .5px)) 100% 0 / var(--r-l) var(--r-l) no-repeat,
           linear-gradient(var(--black), var(--black)) 0 var(--r-l) / 100% calc(100% - var(--r-l)) no-repeat;
-  position: relative; z-index: 0; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin: calc(-1 * var(--r-l)) 0 0; padding: calc(var(--r-l) + 10px) 12px 10px;
+  position: relative; z-index: 0; display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 8px; margin: calc(-1 * var(--r-l)) 0 0; padding: calc(var(--r-l) + 10px) 12px 10px;
   background: var(--line); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-l) var(--r-l);  /* ONE colour: the outline of the front card, what its round corners leave free and this card */
   -webkit-mask: var(--vc-m); mask: var(--vc-m);
 }
 .vc-foot form { margin: 0; }
 .vc-foot .ghost-btn.small { width: auto; flex: 0 0 auto; }
+.vc-foot { container-type: inline-size; }
+@container (max-width: 340px) { .vc-foot > a.ghost-btn.small > span { display: none; } }  /* a narrow card: only Backup-Download turns into its icon (its title and aria-label stay); Delete keeps its word */
 /* Restore a car: one light button over the whole width (the arrow of an upload); it opens a window. */
 .vrestore { margin-top: var(--sp-win); }
 .vrestore > .ghost-btn { width: 100%; }
