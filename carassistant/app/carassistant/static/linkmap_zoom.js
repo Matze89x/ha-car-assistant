@@ -78,16 +78,20 @@
   var mo = el('marker', { id: 'lmz-mo', viewBox: '0 0 10 10', refX: '8', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto' });
   mo.appendChild(el('path', { d: 'M1 1L9 5L1 9z', fill: 'var(--dim)' }));
   defs.appendChild(mo);
+  var mok = el('marker', { id: 'lmz-mok', viewBox: '0 0 10 10', refX: '8', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse' });
+  mok.appendChild(el('path', { d: 'M1 1L9 5L1 9z', fill: 'var(--ok)' }));
+  defs.appendChild(mok);
   svg.appendChild(defs);
   var world = el('g', { 'class': 'lmz-world' });
   svg.appendChild(world);
   var layerOut = el('g', {}), layerWires = el('g', {}), layerNodes = el('g', {});
-  world.appendChild(layerOut); world.appendChild(layerWires); world.appendChild(layerNodes);
+  var layerDots = el('g', { 'class': 'lmz-dots' });
+  world.appendChild(layerOut); world.appendChild(layerWires); world.appendChild(layerNodes); world.appendChild(layerDots);
 
   function heading(x, text) { layerNodes.appendChild(el('text', { x: x, y: -16, 'class': 'lmz-col-h', 'font-size': 13 }, text)); }
   heading(0, T('plugins')); heading(GX, T('channels')); heading(DX, T('places'));
 
-  var tintOf = {}, els = { plug: {}, ch: {}, grp: {}, place: {}, wires: [], outs: {} };
+  var tintOf = {}, areaOfCh = {}, els = { plug: {}, ch: {}, grp: {}, place: {}, wires: [], outs: {} };
   model.plugins.forEach(function (p) { tintOf[p.id] = p.tint; });
 
   function node(kind, id, x, y, w, h, label) {
@@ -121,6 +125,7 @@
       });
       layerNodes.appendChild(row);
       els.ch[c.key] = row;
+      areaOfCh[c.key] = g.area;
     });
     /* the place where it lands */
     var pl = pos.place[g.area], pn = node('d', g.area, pl.x, pl.y, pl.w, pl.h, g.name);
@@ -162,11 +167,54 @@
     var d = 'M' + x1 + ' ' + y1 + ' C' + (x1 + dx) + ' ' + y1 + ' ' + (x2 - dx) + ' ' + y2 + ' ' + x2 + ' ' + y2;
     var t = tintOf[e.plugin] || 1;
     var path = el('path', { d: d, 'class': 'lmz-w t' + t + ' ' + e.state + ' ' + e.dir, 'data-plugin': e.plugin, 'data-channel': e.channel });
-    path.setAttribute(e.dir === 'get' ? 'marker-start' : 'marker-end', 'url(#lmz-m' + t + ')');
     var hit = el('path', { d: d, 'class': 'lmz-hit', 'data-kind': 'w', 'data-plugin': e.plugin, 'data-channel': e.channel });
     layerWires.appendChild(path); layerWires.appendChild(hit);
-    els.wires.push({ el: path, edge: e, idx: idx });
+    var w = { el: path, edge: e, idx: idx, geo: { x1: x1, y1: y1, x2: x2, y2: y2, dx: dx } };
+    els.wires.push(w);
+    mark(w);
   });
+
+  /* the arrow head of a line: in the colour of its plugin, green while data flows (the arrow shows the way: a write goes to the right, a read to the left) */
+  function mark(w) {
+    w.el.setAttribute(w.edge.dir === 'get' ? 'marker-start' : 'marker-end', 'url(#lmz-m' + (w.edge.state === 'live' ? 'ok' : (tintOf[w.edge.plugin] || 1)) + ')');
+  }
+
+  /* data flows: a green dot travels slowly along the line from the plugin to the channel and on to the place where it lands (a read goes the other way:
+     from the place to the channel and on to the plugin). Only lines that carried data just now; none with "reduce motion"; redrawn only when the set changes */
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, dotsKey = '', ROUND = 9, MAXDOTS = 24;
+  function pulse(d, t0, t1, begin) {  /* travels along d between the fractions t0 and t1 of one round, invisible the rest of the time */
+    var g = el('g', { 'class': 'lmz-pulse', opacity: '0' }), f = function (v) { return v.toFixed(3); }, k = 0.03;
+    g.appendChild(el('circle', { r: '8', 'class': 'halo' }));
+    g.appendChild(el('circle', { r: '3.5', 'class': 'core' }));
+    g.appendChild(el('animateMotion', { path: d, dur: ROUND + 's', begin: begin, repeatCount: 'indefinite', calcMode: 'linear', keyPoints: '0;0;1;1', keyTimes: '0;' + f(t0) + ';' + f(t1) + ';1' }));
+    g.appendChild(el('animate', { attributeName: 'opacity', dur: ROUND + 's', begin: begin, repeatCount: 'indefinite', values: '0;0;1;1;0;0', keyTimes: '0;' + f(t0) + ';' + f(t0 + k) + ';' + f(t1 - k) + ';' + f(t1) + ';1' }));
+    return g;
+  }
+  function drawDots() {
+    var live = els.wires.filter(function (w) { return w.edge.state === 'live'; }).slice(0, MAXDOTS);
+    var key = live.map(function (w) { return w.edge.plugin + '|' + w.edge.channel + '|' + w.edge.dir; }).join(',');
+    if (key === dotsKey) return;
+    dotsKey = key;
+    while (layerDots.firstChild) { layerDots.removeChild(layerDots.firstChild); }
+    if (reduce) return;
+    var landed = {};
+    live.forEach(function (w, n) {
+      var gp = w.geo, area = areaOfCh[w.edge.channel], b = pos.grp[area], pl = pos.place[area];
+      if (!b || !pl) return;
+      var begin = '-' + ((n * 2.3) % ROUND).toFixed(1) + 's', R = b.x + b.w, my = b.y + b.h / 2;
+      var wire = 'M' + gp.x1 + ' ' + gp.y1 + ' C' + (gp.x1 + gp.dx) + ' ' + gp.y1 + ' ' + (gp.x2 - gp.dx) + ' ' + gp.y2 + ' ' + gp.x2 + ' ' + gp.y2;
+      var back = 'M' + gp.x2 + ' ' + gp.y2 + ' C' + (gp.x2 - gp.dx) + ' ' + gp.y2 + ' ' + (gp.x1 + gp.dx) + ' ' + gp.y1 + ' ' + gp.x1 + ' ' + gp.y1;
+      var out = 'M' + R + ' ' + my + ' L' + (pl.x - 4) + ' ' + my, home = 'M' + (pl.x - 4) + ' ' + my + ' L' + R + ' ' + my;
+      if (w.edge.dir === 'get') {
+        layerDots.appendChild(pulse(home, 0.02, 0.22, begin));
+        layerDots.appendChild(pulse(back, 0.27, 0.75, begin));
+      } else {
+        layerDots.appendChild(pulse(wire, 0.02, 0.5, begin));
+        if (!landed[area + w.edge.dir]) { landed[area + w.edge.dir] = 1; layerDots.appendChild(pulse(out, 0.55, 0.75, begin)); }
+      }
+    });
+  }
+  drawDots();
 
   /* ------------------------------------------------------------------ zoom and move */
   var view = { k: 1, x: 0, y: 0 }, KMIN = 0.18, KMAX = 4;
@@ -354,8 +402,9 @@
         setState(n, c.state); var ago = n.querySelector('.lmz-ago'); if (ago) { ago.textContent = c.ago; }
       });
       d.edges.forEach(function (e) {
-        els.wires.forEach(function (w) { if (w.edge.plugin === e.plugin && w.edge.channel === e.channel && w.edge.dir === e.dir) { setState(w.el, e.state); w.el.classList.add('lmz-w', 't' + (tintOf[e.plugin] || 1), e.dir); } });
+        els.wires.forEach(function (w) { if (w.edge.plugin === e.plugin && w.edge.channel === e.channel && w.edge.dir === e.dir) { setState(w.el, e.state); w.el.classList.add('lmz-w', 't' + (tintOf[e.plugin] || 1), e.dir); w.edge.state = e.state; mark(w); } });
       });
+      drawDots();
     }).catch(function () { });
   }
   window.setInterval(refresh, 20000);

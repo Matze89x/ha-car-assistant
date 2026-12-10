@@ -6,7 +6,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from carassistant import connectors, db, linkmap, linkmap_zoom
+from carassistant import claims, connectors, db, linkmap, linkmap_zoom
 
 
 @pytest.fixture()
@@ -84,7 +84,7 @@ def test_the_details_show_connections_data_raw_values_and_a_history_with_dates_t
             linkmap._seen.clear()
             _call(conn, "p-one", "POST", "data", {"odometer_km": km})
     d = world.get("/v/1/plugins/connections/detail.json?kind=channel&id=odometer_km").json()
-    assert d["title"] == "Odometer" and "SENDS" in " ".join(d["extra"]) and d["raw"] is True
+    assert d["title"] == "Odometer" and "WRITES" in " ".join(d["extra"]) and d["raw"] is True
     assert d["connections"][0]["plugin_name"] == "Plugin One" and d["connections"][0]["when"]
     sig = d["signals"][0]
     assert (
@@ -143,3 +143,60 @@ def test_the_pages_of_an_integration_are_channels_in_a_group_of_their_own(world)
     )  # one page is used, the other is open
     d = world.get("/v/1/plugins/connections/detail.json?kind=group&id=int:my-int").json()
     assert d["title"] == "My Integration" and d["connections"][0]["channel_label"] == "Entries" and d["signals"][0]["name"] == "entries"
+
+
+def _pk(conn, addon_id):
+    return conn.execute("SELECT id FROM vehicle_addons WHERE addon_id = ?", (addon_id,)).fetchone()["id"]
+
+
+def test_an_interface_a_plugin_has_taken_is_connected_on_the_map_before_the_first_value_came(world):
+    with db.tx() as conn:
+        _plugin(conn, "p-one", "Plugin One")
+        _plugin(conn, "p-off", "Plugin Off")
+        claims.register(conn, 1, _pk(conn, "p-one"), ["fuel_level_pct", "range_km"])
+        claims.register(conn, 1, _pk(conn, "p-off"), ["odometer_km"])
+        conn.execute("UPDATE vehicle_addons SET active = 0 WHERE addon_id = 'p-off'")  # a plugin that is off holds nothing
+        body = linkmap_zoom.model(conn, 1)
+    edges = {(e["plugin"], e["channel"], e["dir"]): e for e in body["edges"]}
+    assert set(edges) == {("p-one", "fuel_level_pct", "set"), ("p-one", "range_km", "set")}
+    assert all(e["state"] == "none" and e["hits"] == 0 and e["last"] is None for e in edges.values())
+    by_key = {c["key"]: c for g in body["groups"] for c in g["channels"]}
+    assert by_key["fuel_level_pct"]["state"] == "none" and by_key["fuel_level_pct"]["ago"]  # connected, "no data yet" - not open
+    assert by_key["fuel_level_pct"]["users"][0]["name"] == "Plugin One"
+    assert by_key["odometer_km"]["state"] == "open"
+    assert body["n_used"] == 2
+
+
+def test_the_first_value_turns_a_connected_line_live_and_does_not_add_a_second_line(world):
+    with db.tx() as conn:
+        _plugin(conn, "p-one", "Plugin One")
+        claims.register(conn, 1, _pk(conn, "p-one"), ["fuel_level_pct"])
+        before = linkmap_zoom.model(conn, 1)
+        _call(conn, "p-one", "POST", "data", {"fuel_level_pct": 61})
+        after = linkmap_zoom.model(conn, 1)
+    assert [e["state"] for e in before["edges"]] == ["none"]
+    assert [(e["channel"], e["state"]) for e in after["edges"]] == [("fuel_level_pct", "live")]
+    assert after["edges"][0]["hits"] == 1
+    assert before["version"] == after["version"]  # the same line: the page only changes its colour, it does not reload
+
+
+def test_the_connected_channel_explains_that_nothing_came_through_yet(world):
+    with db.tx() as conn:
+        _plugin(conn, "p-one", "Plugin One")
+        claims.register(conn, 1, _pk(conn, "p-one"), ["range_km"])
+        info = linkmap_zoom.detail(conn, 1, "channel", "range_km", "", True)
+    assert any("no value has come through" in line for line in info["extra"])
+    assert [c["state"] for c in info["connections"]] == ["none"]
+    assert info["signals"] == []
+
+
+def test_the_page_names_what_is_connected_and_the_legend_says_which_way_a_write_and_a_read_go(world):
+    with db.tx() as conn:
+        _plugin(conn, "p-one", "Plugin One")
+        claims.register(conn, 1, _pk(conn, "p-one"), ["range_km"])
+    page = world.get("/v/zoom-car/plugins/connections")
+    assert page.status_code == 200
+    text = htmllib.unescape(page.text)
+    assert "a plugin writes (left to right)" in text and "a plugin reads (right to left)" in text
+    assert "connected - no data yet" in text
+    assert "Connected, but no data has flowed yet" in text  # not the "nothing seen" text: something IS connected

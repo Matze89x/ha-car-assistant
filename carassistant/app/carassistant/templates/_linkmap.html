@@ -7,9 +7,10 @@
   data-t-last_seen="{{ _('lmz.last_seen') }}" data-t-calls="{{ _('lmz.calls') }}" data-t-more_signals="{{ _('lmz.more_signals') }}">
   <div class="lmz-bar">
     <ul class="lmz-legend" aria-label="{{ _('lmz.title') }}">
-      <li><svg viewBox="0 0 40 8" aria-hidden="true"><path d="M1 4H39" class="lg set"/></svg>{{ _('lmz.legend_set') }}</li>
-      <li><svg viewBox="0 0 40 8" aria-hidden="true"><path d="M1 4H39" class="lg get"/></svg>{{ _('lmz.legend_get') }}</li>
+      <li><svg viewBox="0 0 40 8" aria-hidden="true"><path d="M1 4H37" class="lg set"/><path d="M33 1L38 4L33 7" class="lg head"/></svg>{{ _('lmz.legend_set') }}</li>
+      <li><svg viewBox="0 0 40 8" aria-hidden="true"><path d="M3 4H39" class="lg get"/><path d="M7 1L2 4L7 7" class="lg head"/></svg>{{ _('lmz.legend_get') }}</li>
       <li><i class="lm-dot open" aria-hidden="true"></i>{{ _('lmz.legend_open') }}</li>
+      <li><i class="lm-dot claimed" aria-hidden="true"></i>{{ _('lmz.legend_claimed') }}</li>
       <li><i class="lm-dot live" aria-hidden="true"></i>{{ _('lmz.legend_used') }}</li>
     </ul>
     <div class="lmz-tools">
@@ -36,7 +37,7 @@
 {% if not lm.plugins %}
 <div class="card empty-state">{{ icon('swap-vertical', 36) }}<p>{{ _('lm.none') }}</p></div>
 {% else %}
-{% if not lm.edges %}<div class="card empty-state">{{ icon('swap-vertical', 36) }}<p>{{ _('lm.quiet') }}</p></div>{% endif %}
+{% if not lm.edges %}<div class="card empty-state">{{ icon('swap-vertical', 36) }}<p>{{ _('lm.quiet_claimed' if lmz.n_used else 'lm.quiet') }}</p></div>{% endif %}
 <div class="lm" id="lm" data-version="{{ lm.version }}" data-base="{{ base }}/v/{{ v.slug }}/plugins/connections"
   data-edges='{{ lm.edges|tojson }}' data-raw="{{ 1 if can_raw else 0 }}"
   data-t-set="{{ _('lm.set') }}" data-t-get="{{ _('lm.get') }}" data-t-more="{{ _('lm.more') }}" data-t-history="{{ _('lm.history') }}"

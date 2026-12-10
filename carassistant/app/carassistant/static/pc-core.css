@@ -4123,6 +4123,7 @@ path.me-ring { stroke: #3b82f6; fill: #3b82f6; fill-opacity: .12; stroke-width: 
 .lm-legend svg, .lmz-legend svg { width: 34px; height: 8px; }
 .lm-legend .lg, .lmz-legend .lg { stroke: var(--muted); stroke-width: 2.5; fill: none; }
 .lm-legend .lg.get, .lmz-legend .lg.get { stroke-dasharray: 6 5; }
+.lmz-legend .lg.head { stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: none; }  /* the arrow head: the way it goes */
 .lm { position: relative; }
 .lm-board { position: relative; display: grid; grid-template-columns: minmax(220px, 1fr) 84px minmax(260px, 1.15fr); gap: 0 10px; align-items: start; }
 .lm-col { display: flex; flex-direction: column; gap: 12px; position: relative; z-index: 2; min-width: 0; }
@@ -4252,15 +4253,17 @@ ul.lm-rows > li.lm-row:last-child { border-bottom: 0; }
 .lmz-ch.live .lmz-dot, .lmz-ch.recent .lmz-dot, .lmz-ch.idle .lmz-dot { stroke: none; stroke-dasharray: none; }
 .lmz-ch.live .lmz-dot, .lmz-ch.recent .lmz-dot { fill: var(--ok); }
 .lmz-ch.idle .lmz-dot { fill: var(--soon); }
-.lmz-ch.live .lmz-label, .lmz-ch.recent .lmz-label, .lmz-ch.idle .lmz-label { fill: var(--text); }
+.lmz-ch.none .lmz-dot { stroke: var(--muted); stroke-dasharray: none; }  /* connected, no data yet: a solid hollow ring */
+.lmz-ch.live .lmz-label, .lmz-ch.recent .lmz-label, .lmz-ch.idle .lmz-label, .lmz-ch.none .lmz-label { fill: var(--text); }
 .lmz-dir { fill: var(--dim); }
-.lmz-ch.live .lmz-dir, .lmz-ch.recent .lmz-dir, .lmz-ch.idle .lmz-dir { fill: var(--muted); }
+.lmz-ch.live .lmz-dir, .lmz-ch.recent .lmz-dir, .lmz-ch.idle .lmz-dir, .lmz-ch.none .lmz-dir { fill: var(--muted); }
 .lmz-out { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .6; }
 .lmz-out.live, .lmz-out.recent { stroke: var(--ok); stroke-dasharray: none; stroke-width: 2; opacity: .8; }
 .lmz-out.idle { stroke: var(--soon); stroke-dasharray: none; stroke-width: 2; opacity: .6; }
 .lmz-w { fill: none; stroke: var(--tint); stroke-width: 2; opacity: .5; }
-.lmz-w.live { opacity: 1; stroke-width: 3; }
-.lmz-w.idle, .lmz-w.none { opacity: .25; }
+.lmz-w.live { stroke: var(--ok); opacity: 1; stroke-width: 3; }  /* data flows now: a green line */
+.lmz-w.idle { opacity: .25; }
+.lmz-w.none { opacity: .4; }  /* connected, nothing came through yet */
 .lmz-w.get { stroke-dasharray: 7 6; }
 .lmz-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: pointer; }
 .lmz-world.has-sel .lmz-node:not(.sel) { opacity: .3; }
@@ -4289,11 +4292,16 @@ ul.lm-rows > li.lm-row:last-child { border-bottom: 0; }
 .lmz.lmz-full .lmz-stage { flex: 0 0 auto; height: calc(100vh - 110px); }
 html.lmz-lock { overflow: hidden; }
 .lm-dot.open { background: none; border: 1.5px dashed var(--dim); box-sizing: border-box; }
+.lm-dot.claimed { background: none; border: 1.5px solid var(--muted); box-sizing: border-box; }  /* connected, nothing came through yet */
 .lmz [hidden] { display: none !important; }
 /* the zoomable map where there is room; the cards where there is not */
 @media (min-width: 861px) { .lm { display: none; } }
 @media (max-width: 860px) { .lmz { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lmz-ch.live .lmz-dot { animation: none; } }
+.lmz-pulse { pointer-events: none; }
+.lmz-world.has-sel .lmz-dots { opacity: .25; }
+.lmz-pulse .halo { fill: var(--ok); opacity: .28; }
+.lmz-pulse .core { fill: var(--ok); stroke: var(--text); stroke-width: 1; }  /* the dot that travels from the plugin through the channel to where it lands (and back for a read) */
 
 /* the tabs of a plugin's settings page: its own settings per tab; the first tab also holds the cards around the settings */
 [data-set-tabs] a.err { color: var(--warn, var(--overdue)); }

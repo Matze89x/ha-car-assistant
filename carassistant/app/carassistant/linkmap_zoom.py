@@ -15,7 +15,7 @@ import json
 import sqlite3
 from datetime import UTC, datetime
 
-from . import config, connectors, i18n, icons, linkmap, linkmap_ui, regional
+from . import claims, config, connectors, i18n, icons, linkmap, linkmap_ui, regional
 
 # every data field a plugin may send (POST /data): English, German, unit
 FIELDS: dict[str, tuple[str, str, str]] = {
@@ -242,6 +242,17 @@ def model(conn: sqlite3.Connection, vehicle_id: int) -> dict:
         edge["n"] += r["n"]
         if r["last_ts"] and (not edge["last"] or r["last_ts"] > edge["last"]):
             edge["last"] = r["last_ts"]
+    # what a plugin has taken (the interface menu, the bindings of the bridge, ``claims``) is connected even before the first value came: a line
+    # without traffic (state "none"), so the map shows what is wired and the rest stays open
+    id_of = {p["pk"]: p["id"] for p in base["plugins"]}
+    for field, who in claims.owners(conn, vehicle_id).items():
+        plugin = id_of.get(who["pk"])
+        ch = by_key.get(channel_of(linkmap.AREA_OF_KEY.get(field, "dashboard"), field))
+        if plugin is None or ch is None or ch["kind"] != "field":
+            continue
+        edges.setdefault(
+            (plugin, ch["key"], "set"), {"plugin": plugin, "channel": ch["key"], "dir": "set", "hits": 0, "last": None, "n": 0}
+        )
     names = {p["id"]: p["name"] for p in base["plugins"]}
     for edge in edges.values():
         edge["state"] = linkmap.activity(edge["last"])
@@ -262,7 +273,7 @@ def model(conn: sqlite3.Connection, vehicle_id: int) -> dict:
             ch["last"] = edge["last"]
     for ch in channels:
         ch["state"] = linkmap.activity(ch["last"]) if ch["users"] else "open"
-        ch["ago"] = linkmap_ui.ago(ch["last"], t) if ch["last"] else ""
+        ch["ago"] = linkmap_ui.ago(ch["last"], t) if ch["last"] else (t("lmz.row_nodata") if ch["users"] else "")
         ch["users"].sort(key=lambda u: (u["name"].lower(), u["dir"]))
     groups = []
     areas = {a["key"]: a for a in base["areas"]}
@@ -363,6 +374,8 @@ def detail(conn: sqlite3.Connection, vehicle_id: int, kind: str, ident: str, sub
         extra.append(t("lmz.dirs_" + "_".join(sorted(ch["dirs"]))))
         if not ch["users"]:
             extra.append(t("lmz.open_text"))
+        elif all(u["state"] == "none" for u in ch["users"]):
+            extra.append(t("lmz.claimed_text"))
     elif kind == "plugin" and ident in names:
         plugin = next(p for p in body["plugins"] if p["id"] == ident)
         title, explain = plugin["name"], t("lmz.plugin_text", meta=plugin["meta"])
