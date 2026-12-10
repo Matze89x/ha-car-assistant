@@ -5,7 +5,9 @@
   var path = location.pathname.replace(/\/+$/, "").replace(/^.*?(\/v\/)/, "/v/");
   if (!url || !window.fetch || !window.DOMParser || !/^\/v\/[^/]+(\/security|\/e\/fuel)?$/.test(path)) { return; }
   if (/[?&]msg=/.test(location.search) && history.replaceState) { history.replaceState(null, "", location.pathname); }
-  var last = null, busy = false;
+  // The marker of the moment the page was drawn (data-live-v): the very first look at the server is compared with it, so that whatever came in since - also within
+  // the first seconds - is shown. A page without it (an old one) takes the first answer for the start.
+  var last = document.body.getAttribute("data-live-v") || null, busy = false;
 
   function idle() {
     var a = document.activeElement;

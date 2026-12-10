@@ -633,6 +633,8 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         named = conn.execute("SELECT name FROM vehicles WHERE id = ?", (nav_vid,)).fetchone() if nav_vid else None
         ctx["nav_vname"] = named["name"] if named else ""  # the car the navigation belongs to (also on pages without a car in the address)
         ctx["live_poll"] = f"/v/{vehicle['id']}/live-state" if vehicle and connectors.has_live_source(conn, vehicle["id"]) else None
+        # what the page is drawn from: the first look of the poll is compared with it (without it, whatever came in during the first seconds was taken for the start)
+        ctx["live_v"] = live_fingerprint(conn, vehicle["id"]) if ctx["live_poll"] else None
         mode_row = conn.execute("SELECT fuel_type, energy_mode FROM vehicles WHERE id = ?", (nav_vid,)).fetchone() if nav_vid else None
         ctx["energy_mode"] = energy.mode(mode_row) if mode_row else "fuel"
         if ctx["energy_mode"] == "charge":  # same pages, charging wording
@@ -1139,24 +1141,27 @@ def after_vehicle_created(request: Request, vid: int, ask: bool = False):
     return go(request, f"/v/{vid}", "saved")
 
 
+def live_fingerprint(conn: sqlite3.Connection, vid: int) -> str:
+    """A short marker of everything a page with live values shows: the values, the odometer, the newest report, the state of the diagnosis and what the plugin
+    says while it waits. It changes when one of them does. A page carries the marker of the moment it was drawn (``data-live-v``) and the poll brings the marker
+    of now (``/v/<id>/live-state``): they differ when something came in after the page was drawn - also in its very first seconds."""
+    rows = conn.execute("SELECT key, value FROM live WHERE vehicle_id = ? ORDER BY key", (vid,)).fetchall()
+    odo = summary.current_odometer(conn, vid)
+    # (a report that arrives is news too)
+    scan = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vid,)).fetchone()["n"]
+    waits = scans.phase(conn, vid)  # (so is the end of a wait: the Diagnosis tab says that the car did not answer)
+    # (and what the plugin says while the tab waits: the clock, the control units that appear)
+    said = scans.progress(conn, vid) if waits in ("waiting", "silent") else None
+    raw = repr([(r["key"], r["value"]) for r in rows]) + str(odo) + f"|{scan}|{waits}|{said}"
+    return hashlib.sha1(raw.encode()).hexdigest()[:12]  # noqa: S324 (a change marker, not security)
+
+
 @app.get("/v/{vid}/live-state")
 def live_state(request: Request, vid: int):
-    """A short fingerprint of the live values; the page of a demo car polls it and reloads when it changes."""
-    import hashlib
-
+    """The marker of the live values (``live_fingerprint``); the page of a car with a live source polls it and reads itself again when it changes."""
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
-        rows = conn.execute("SELECT key, value FROM live WHERE vehicle_id = ? ORDER BY key", (vid,)).fetchall()
-        odo = summary.current_odometer(conn, vid)
-        scan = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vid,)).fetchone()[
-            "n"
-        ]  # (a report that arrives is news too)
-        waits = scans.phase(conn, vid)  # (so is the end of a wait: the Diagnosis tab says that the car did not answer)
-        said = (
-            scans.progress(conn, vid) if waits in ("waiting", "silent") else None
-        )  # (and what the plugin says while the tab waits: the clock, the control units that appear)
-    raw = repr([(r["key"], r["value"]) for r in rows]) + str(odo) + f"|{scan}|{waits}|{said}"
-    return JSONResponse({"v": hashlib.sha1(raw.encode()).hexdigest()[:12]})  # noqa: S324 (a change marker, not security)
+        return JSONResponse({"v": live_fingerprint(conn, vid)})
 
 
 def _week_km(conn: sqlite3.Connection, vid: int) -> tuple[list[tuple[str, float]], float]:

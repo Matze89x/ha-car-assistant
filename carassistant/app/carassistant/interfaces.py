@@ -130,28 +130,42 @@ def view(conn: sqlite3.Connection, vehicle_id: int, addon: dict, base_url: str) 
         (vehicle_id, addon["addon_id"]),
     )]  # fmt: skip
     used = {(r["method"], _norm(r["endpoint"], vehicle_id)): r for r in seen}
+    # (method, address) of the seen calls that a declared interface stands for: they are not listed a second time
+    matched: set[tuple[str, str]] = set()
 
     def find(direction: str, key: str):
-        """The seen call for a declared interface: a plugin sends with POST and reads with GET; an offered address is called with any method."""
+        """What was seen of a declared interface: the time of the newest call, the number of all of them and the names of the fields they carried. A
+        plugin sends with POST (or PUT) and reads with GET; an offered address is called with any method. Every call that the declaration covers counts
+        as declared (it is not listed again below)."""
+        if not key:
+            return None
         methods = {"sends": ("POST", "PUT"), "reads": ("GET",)}.get(direction)
         hits = [r for (method, endpoint), r in used.items() if endpoint == key and (methods is None or method in methods)]
-        return max(hits, key=lambda r: r["last_seen"]) if hits else None
+        if not hits:
+            return None
+        matched.update((r["method"], key) for r in hits)
+        names = dict.fromkeys(x for r in hits for x in (r["fields"] or "").split(", ") if x)
+        return {**max(hits, key=lambda r: r["last_seen"]), "hits": sum(r["hits"] for r in hits), "fields": ", ".join(names)}
 
     rows: dict[str, list[dict]] = {"sends": [], "reads": [], "offers": []}
-    matched: set[str] = set()
     for item in m.get("interfaces", []):
         key = _norm(item["path"], vehicle_id) if item["path"] else ""
-        hit = used.get(key)
-        if hit:
-            matched.add(key)
+        hit = find(item["direction"], key)
+        said = {f.split("[")[0] for f in item.get("fields", [])}
+        # fields that were really sent, but are not in the description of the package
+        extra = [f for f in (hit["fields"].split(", ") if hit else []) if f and f not in said]
         rows[item["direction"]].append(
-            {**item, "declared": True, "seen": regional.fdatetime(hit["last_seen"]) if hit else "", "hits": hit["hits"] if hit else 0}
+            {
+                **item,
+                "declared": True,
+                "seen": regional.fdatetime(hit["last_seen"]) if hit else "",
+                "hits": hit["hits"] if hit else 0,
+                **({"extra": extra} if extra else {}),
+            }
         )
     service = m.get("service") or {}
     for route in service.get("routes", []):
         hit = find("offers", route["prefix"])
-        if hit:
-            matched.add((hit["method"], route["prefix"]))
         rows["offers"].append(
             {
                 "direction": "offers",

@@ -32,7 +32,7 @@
   {% if live_poll %}<script src="{{ base }}/static/livepoll.js?v={{ asset_v }}" defer></script>{% endif %}
   {% block head %}{% endblock %}
 </head>
-<body{% if haptics and not hide_nav %} data-haptics="1"{% endif %}{% if not zoom_ok %} data-nozoom="1"{% endif %}{% if live_poll %} data-live-poll="{{ base }}{{ live_poll }}"{% endif %}>
+<body{% if haptics and not hide_nav %} data-haptics="1"{% endif %}{% if not zoom_ok %} data-nozoom="1"{% endif %}{% if live_poll %} data-live-poll="{{ base }}{{ live_poll }}"{% if live_v %} data-live-v="{{ live_v }}"{% endif %}{% endif %}>
 <div class="shell{{ ' setup' if hide_nav }}">
   {% if not hide_nav %}<aside class="side">
     <{{ 'div' if logo_only else 'a' }} class="sb-brand"{% if not logo_only %} href="{{ base }}/" title="{{ _('nav.home') }}" aria-label="{{ _('nav.home') }}"{% endif %}><i class="brand-mark"><img src="{{ base }}/static/logo-car.svg?v={{ asset_v }}" alt="" width="54" height="54"></i><span><b>Car <em>Assistant</em></b><small class="sb-slogan">Drive · Log · Go</small></span></{{ 'div' if logo_only else 'a' }}>

@@ -638,12 +638,72 @@ def test_the_interfaces_page_shows_declared_and_really_used_interfaces(client):
     ] == "odometer_km, speed_kmh"  # names, no values
     assert "40" not in rows[("POST", "/api/v1/vehicles/{id}/data")]["fields"]
     page = client.get(f"/v/{vid}/integrations/{pk}/info?tab=interfaces").text
-    assert "seen " in page and "not declared by the package" in page  # the signals call was used but not declared; the data call was both
+    # the signals call and the READ of the data were used, but not declared; the data call was both: ONE row
+    assert page.count("not declared by the package") == 2
+
+    def row(name):  # the part of the page from the name of a row up to the next row
+        return page.split(f"<b>{name}</b>")[1].split('<div class="ifc-row">')[0]
+
+    data = row("Vehicle data")
+    assert 'class="badge ok">seen ' in data and "not seen yet" not in data  # the row of the call says when it was seen
+    assert "also seen:" in data and "speed_kmh" in data  # a field that was sent but is not in the description: said in the same row
+    assert "not seen yet" in row("Control")  # the control address still waits
     assert "odometer_km" in page and "speed_kmh" in page and 'class="back-btn' in page
     client.post(f"/v/{vid}/integrations/{pk}/delete")
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM plugin_usage").fetchone()[0] == 0  # it goes with the plugin
         assert conn.execute("SELECT COUNT(*) FROM vehicle_traffic").fetchone()[0] == 0
+
+
+def test_a_declared_interface_that_was_used_is_seen_in_its_own_row_and_not_listed_a_second_time(client):
+    """The page *Interfaces*: a call the package declared stands in ITS row as seen (when, how often) and is not listed once more below as 'not
+    declared by the package' - however many ways (POST and PUT, GET and POST on a route) lead to the same address."""
+    from carassistant import connectors, interfaces
+
+    manifest = {
+        **MANIFEST,
+        "interfaces": [
+            {"direction": "sends", "name": "Vehicle data", "path": "/api/v1/vehicles/<id>/data", "fields": ["odometer_km"]},
+            {"direction": "reads", "name": "Control", "path": "/api/v1/vehicles/<id>/control"},
+            {"direction": "reads", "name": "Entries", "path": "/api/v1/vehicles/{vehicle}/entries"},
+        ],
+    }
+    vid, pk = _install(client, manifest=manifest)
+    with db.tx() as conn:
+        token = connectors.create_token(conn, "ifc", vid)
+        conn.execute("UPDATE vehicle_addons SET token_id = (SELECT id FROM api_tokens ORDER BY id DESC LIMIT 1) WHERE id = ?", (pk,))
+    head = {"Authorization": f"Bearer {token}"}
+
+    def shown():
+        with db.tx() as conn:
+            rows = interfaces.view(conn, vid, addons.get(conn, vid, pk), "")["rows"]
+        every = [r for group in rows.values() for r in group]
+        declared = {r["name"]: r for r in every if r["declared"] and r["name"] != "Service route"}
+        routes = {r["path"].removeprefix("https://<address>"): r for r in every if r["name"] == "Service route"}
+        return declared, routes, [r["name"] for r in every if not r["declared"]]
+
+    declared, routes, undeclared = shown()
+    assert not any(declared[n]["seen"] for n in ("Vehicle data", "Control", "Entries")) and undeclared == []  # nothing used yet
+    assert set(routes) == {"/svc/", "/priv/"} and not any(r["seen"] for r in routes.values())
+    for _ in range(2):
+        client.post(f"/api/v1/vehicles/{vid}/data", headers=head, json={"odometer_km": 5})
+    client.get(f"/api/v1/vehicles/{vid}/control", headers=head)
+    client.post(f"/api/v1/vehicles/{vid}/signals", headers=head, json={"signals": {"a.b": 1}})  # used, declared nowhere
+    declared, routes, undeclared = shown()
+    assert declared["Vehicle data"]["seen"] and declared["Vehicle data"]["hits"] == 2
+    assert "extra" not in declared["Vehicle data"]  # (odometer_km is the one field that was said and sent)
+    assert declared["Control"]["seen"] and declared["Control"]["hits"] == 1
+    assert declared["Entries"]["seen"] == "" and declared["Entries"]["hits"] == 0  # declared, never used
+    # only what the package did not say is listed below: the data and the control call are not listed again
+    assert undeclared == ["POST /api/v1/vehicles/{id}/signals"]
+    with db.tx() as conn:  # a second way to the same addresses: the same declarations stand for them
+        connectors.note_usage(conn, vid, "echo-svc", "PUT", "/api/v1/vehicles/{id}/data", "odometer_km")
+        connectors.note_usage(conn, vid, "echo-svc", "GET", "/svc/", "")  # a car opens the public route ...
+        connectors.note_usage(conn, vid, "echo-svc", "POST", "/svc/", "")  # ... and posts to it
+    declared, routes, undeclared = shown()
+    assert declared["Vehicle data"]["hits"] == 3  # POST 2x + PUT 1x on the one address
+    assert routes["/svc/"]["seen"] and routes["/svc/"]["hits"] == 2 and routes["/priv/"]["seen"] == ""  # GET + POST on the route: ONE row
+    assert undeclared == ["POST /api/v1/vehicles/{id}/signals"]  # still only the signals call
 
 
 def test_a_service_names_the_hosts_it_talks_to_and_passwords_stay_out_of_backups(client):

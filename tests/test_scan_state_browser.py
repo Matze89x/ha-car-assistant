@@ -130,3 +130,45 @@ def test_the_open_page_follows_the_words_of_the_plugin_from_the_clock_to_the_res
         assert _post(base, vid, "scan", scan)["result"] == "stored"
         b.wait_for("document.querySelectorAll('.sub-card.dg-unit').length === 1", 10)
         assert "fault code" in b.run(TITLE).lower() and not b.run("!!document.querySelector('.sh-spin')")
+
+
+# The poll of the page waits until the test lets it go (a person has four seconds before the page asks the server for the first time; the test makes them as long as it needs).
+HELD = (
+    "window.__held = true; (function () { var every = window.setInterval; window.setInterval = function (f, ms) {"
+    " return every.call(window, ms === 4000 ? function () { if (!window.__held) { f(); } } : f, ms === 4000 ? 40 : ms); }; })();"
+)
+LOOKS = "performance.getEntriesByType('resource').filter(function (e) { return /live-state/.test(e.name); }).length"  # how often the page asked whether anything changed
+READS = "performance.getEntriesByType('resource').filter(function (e) { return e.initiatorType === 'fetch' && /security/.test(e.name); }).length"  # ... and read itself again
+
+
+def test_what_the_plugin_says_before_the_first_look_of_the_page_is_shown_too():
+    """The page is drawn; the plug-in speaks a moment later, before the page has asked the server for the first time (it begins four seconds after the page is
+    opened). The page used to take that first answer for the start and showed the change only with the next one: a diagnosis that was cancelled right after it began stayed
+    'running'. Now the page says what it was drawn from, and its first look is compared with that - and a page where nothing happened does not read itself again for it."""
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with running_app(_package(), quiet=True, prepare=BEGUN) as (base, slug, _pk), Browser() as b:
+        b.call("Page.addScriptToEvaluateOnNewDocument", source=HELD)
+        url = f"{base}/v/{slug}/security?tab=diagnosis"
+
+        # nothing happens: the page looks at the server again and again and stays as it is - it does not read itself once more for the first look
+        b.open(url, 900, 900, settle=0.8)
+        assert b.run("window.__held") and re.fullmatch(r"[0-9a-f]{12}", b.run("document.body.dataset.liveV") or ""), (
+            "the page says what it was drawn from"
+        )
+        b.run("window.__held = false")
+        b.wait_for(f"{LOOKS} >= 3", 10)
+        assert b.run(READS) == 0 and b.run(f"{TITLE}.trim()") == "Diagnosis running ..."
+
+        # the plug-in speaks after the page was drawn and before it looked: the first look shows it
+        b.open(url, 900, 900, settle=0.8)
+        vid = int(re.search(r"/v/(\d+)/live-state", b.run("document.body.dataset.livePoll")).group(1))
+        assert b.run(f"{TITLE}.trim()") == "Diagnosis running ..." and b.run(LOOKS) == 0
+        _post(base, vid, "scan-state", {"state": "cancelled"})
+        b.run("window.__held = false")  # the page looks for the first time now
+        b.wait_for(f"{TITLE}.trim() === 'The diagnosis was cancelled'", 10)
+        assert not b.run("!!document.querySelector('.sh-spin')") and b.run(READS) == 1
