@@ -1927,6 +1927,9 @@ def test_the_interfaces_of_a_package_name_what_a_bridge_reads_and_what_a_plugin_
     assert (
         "range_km" in sends[0]["fields"] and "tyre_pressure_bar" in sends[0]["fields"] and "every other one stays free" in sends[0]["note"]
     )
+    assert "" not in sends[0]["fields"] and all(
+        sends[0]["fields"]
+    )  # a command fills no interface: no empty name (it showed as an empty pill)
     plain = {**{k: v for k, v in BRIDGE.items() if k != "bridge"}, "claims": ["range_km"]}
     sends = interfaces.preview(addons.parse_package(json.dumps(plain).encode()), T)["rows"]["sends"]
     assert [(r["name"], r["fields"]) for r in sends] == [("Takes interfaces for itself", ["range_km"])]

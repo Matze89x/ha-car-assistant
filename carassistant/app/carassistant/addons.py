@@ -2220,6 +2220,15 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
         stored = {
             k: (vault.decrypt(v) if k in secret else v) for k, v in json.loads(r["settings"] or "{}").items()
         }  # passwords are encrypted at rest
+        undecided = [f for f in manifest["settings"] if f.get("offers") and f["key"] not in stored and "default" not in f]
+        if undecided:  # a plugin that was there before the menu: nothing is ticked, it sends as before - the page says so instead of "on from the start"
+            from . import i18n
+
+            old_help = i18n.translator(lang)("iface.menu_help_old")
+            manifest["settings"] = [
+                {**f, "help": old_help if f["key"] == MENU_KEY else f"{f.get('help', '')} {old_help}".strip()} if f in undecided else f
+                for f in manifest["settings"]
+            ]  # the own menu says it instead of "on from the start"; the help of an author stays and gets the note after it
         vals = {**defaults, **stored}
         state = _ui_state(r, manifest, vals, handed.get(r["id"], frozenset()))
         judge = {k: state[k] for k in ("setup_done", "has_token", "values", "types", "delivered")}

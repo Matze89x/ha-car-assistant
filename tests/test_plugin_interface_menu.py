@@ -266,3 +266,19 @@ def test_an_update_or_a_restore_never_grabs_interfaces_on_its_own(client):
         addons._take_claims(conn, vid, a, addons.get(conn, vid, a)["m"])  # what an update does
         assert claims.held_by(conn, vid, a) == []
     assert "take" not in _stored(vid, a)
+
+
+def test_a_plugin_from_before_the_menu_says_so_instead_of_on_from_the_start(client):
+    vid = create_vehicle(client)
+    new, _ = _plugin(vid, "plugin-new", "Plugin New")
+    old, _ = _plugin(vid, "plugin-old", "Plugin Old")
+    with db.tx() as conn:  # the plugin was there before the menu: no choice stored, nothing held
+        conn.execute("UPDATE vehicle_addons SET settings = '{}' WHERE id = ?", (old,))
+        claims.release(conn, old)
+    page_new = client.get(f"/v/{slug(vid)}/integrations/{new}/settings").text
+    page_old = client.get(f"/v/{slug(vid)}/integrations/{old}/settings").text
+    assert "installed before this menu existed" not in page_new
+    assert "installed before this menu existed" in page_old
+    assert not re.search(r'name="take__[a-z_0-9]+" value="1" checked', page_old)  # nothing is ticked: it holds nothing, it sends as before
+    assert client.post(f"/v/{slug(vid)}/integrations/{old}/setup", data={"take__outside_temp_c": "1"}).status_code in (200, 303)
+    assert "installed before this menu existed" not in client.get(f"/v/{slug(vid)}/integrations/{old}/settings").text  # decided now

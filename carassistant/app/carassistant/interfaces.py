@@ -76,7 +76,7 @@ def preview(m: dict, t) -> dict:
     if m.get("bridge"):  # the APP reads entities of Home Assistant (habridge.py); which ones, the administrator chooses
         from . import habridge
 
-        add("sends", t("pkg.row_bridge"), "", sorted({slot.field for slot in habridge.offered(m)}), t("pkg.note_bridge"))
+        add("sends", t("pkg.row_bridge"), "", sorted({slot.field for slot in habridge.offered(m) if slot.field}), t("pkg.note_bridge"))
     if m.get("claims"):  # fields of the Plugin API the plugin takes for itself (claims.py)
         add("sends", t("pkg.row_claims"), "", m["claims"], t("pkg.note_claims"))
     for setting in m.get(

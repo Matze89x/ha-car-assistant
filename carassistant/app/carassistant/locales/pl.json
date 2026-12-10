@@ -1249,7 +1249,7 @@
   "iface.tyre_pressure_bar": "Ciśnienie w oponach (wszystkie cztery)",
   "iface.menu_tab": "Interfejsy",
   "iface.menu_label": "Co wypełnia ta wtyczka",
-  "iface.menu_help": "Od początku włączone: wszystko, co oferuje - oprócz tego, czego już używa inna wtyczka tego samochodu. Odznaczone = wolne dla innych.",
+  "iface.menu_help": "Zaznaczone = ta wtyczka zajmuje to dla siebie w tym samochodzie. Odznaczone = wolne dla innych wtyczek. Nowa wtyczka zaczyna ze wszystkim włączonym - poza tym, co już używa inna wtyczka.",
   "hab.row_name": "Nazwa",
   "hab.add_row": "Dodaj wiersz",
   "hab.options": "Opcje",
@@ -3471,5 +3471,6 @@
   "lmz.legend_claimed": "podłączony - jeszcze brak danych",
   "lmz.row_nodata": "jeszcze brak danych",
   "lmz.claimed_text": "Wtyczka jest tu podłączona, ale nie dotarła jeszcze żadna wartość. Linia zaświeci się na zielono, gdy tylko jedna dotrze.",
-  "lm.quiet_claimed": "Podłączone, ale dane jeszcze nie popłynęły - linie zaświecą się na zielono, gdy tylko wtyczka coś zapisze lub odczyta."
+  "lm.quiet_claimed": "Podłączone, ale dane jeszcze nie popłynęły - linie zaświecą się na zielono, gdy tylko wtyczka coś zapisze lub odczyta.",
+  "iface.menu_help_old": "Ta wtyczka była już zainstalowana, zanim pojawiło się to menu, więc nic nie jest zaznaczone: wysyła jak dotąd i nie zajmuje żadnego interfejsu. Zaznacz, co ma od teraz zajmować dla siebie."
 }
