@@ -32,6 +32,22 @@ MEASURE = """(function () {
   return JSON.stringify(out);
 })()"""
 
+# the page is there (loaded to its end, the tile with its state line drawn) - the text is measured with its own font, once that has come
+READY = "document.readyState === 'complete' && !!document.querySelector('.srcbox .src-state .badge.overdue')"
+
+
+@pytest.fixture(scope="module")
+def app():
+    """ONE app and ONE browser for the three cases (the language is a server setting, set again before each case) - a browser start is what costs most."""
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with running_app(None, source_error="err.src_stale") as (base, slug, _pk), Browser() as b:
+        yield b, base, slug
+
 
 @pytest.mark.parametrize(
     ("width", "lang", "begins"),
@@ -41,23 +57,19 @@ MEASURE = """(function () {
         (320, "en", "The source did not answer"),
     ],
 )
-def test_the_long_error_of_a_source_wraps_inside_its_tile(width, lang, begins):
-    from cdp import Browser, find_chrome
-
-    from browser_app import running_app
-
-    if find_chrome() is None:
-        pytest.skip("no Chrome / Chromium installed")
-    with running_app(None, source_error="err.src_stale") as (base, slug, _pk), Browser() as b:
-        form = urllib.parse.urlencode({"language": lang}).encode()
-        urllib.request.urlopen(urllib.request.Request(f"{base}/settings/language", data=form), timeout=20).read()
-        for kind in ("plugins", "integrations"):  # the same tile on both lists
-            b.open(f"{base}/v/{slug}/{kind}/sources", width, 900, 1, settle=1.0)
-            got = json.loads(b.run(MEASURE))
-            assert got["tiles"] >= 1 and len(got["errors"]) == got["tiles"], (kind, got)  # every source tile says what went wrong
-            for err in got["errors"]:
-                assert err["text"].startswith(begins), (kind, err)
-                assert err["inside"] >= 0 and err["screen"] >= 0, (kind, err)  # inside its tile and on the screen ...
-                assert err["cut"] <= 1, (kind, err)  # ... the whole text is there, not cut off ...
-                assert err["lines"] >= 2, (kind, err)  # ... and, being long, it took more than one line at this width
-            assert got["over"] <= 0, (kind, got)
+def test_the_long_error_of_a_source_wraps_inside_its_tile(app, width, lang, begins):
+    b, base, slug = app
+    form = urllib.parse.urlencode({"language": lang}).encode()
+    urllib.request.urlopen(urllib.request.Request(f"{base}/settings/language", data=form), timeout=20).read()
+    for kind in ("plugins", "integrations"):  # the same tile on both lists
+        b.open(f"{base}/v/{slug}/{kind}/sources", width, 900, 1, settle=0.2)
+        b.wait_for(READY, seconds=20)
+        b.run("document.fonts.ready.then(function () { return true; })")
+        got = json.loads(b.run(MEASURE))
+        assert got["tiles"] >= 1 and len(got["errors"]) == got["tiles"], (kind, got)  # every source tile says what went wrong
+        for err in got["errors"]:
+            assert err["text"].startswith(begins), (kind, err)
+            assert err["inside"] >= 0 and err["screen"] >= 0, (kind, err)  # inside its tile and on the screen ...
+            assert err["cut"] <= 1, (kind, err)  # ... the whole text is there, not cut off ...
+            assert err["lines"] >= 2, (kind, err)  # ... and, being long, it took more than one line at this width
+        assert got["over"] <= 0, (kind, got)

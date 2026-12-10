@@ -46,8 +46,48 @@ def app():
         yield b, base, slug
 
 
+def _tap(b):
+    """Tap the sign and wait for the list of cars to open. A tap on a page whose scripts have not run (yet) does nothing, so it is tried again for a short while."""
+    end = time.time() + 6
+    got = b.run(OPEN)
+    while got == "closed" and time.time() < end:
+        time.sleep(0.3)
+        got = b.run(OPEN)
+    return got
+
+
+def _state(b):
+    """What the page was - for the message of a failed assertion (a failure that does not repeat has to tell what it saw)."""
+    return b.run(
+        "location.pathname + ' ' + document.readyState + ' vsw.open=' + (document.getElementById('vsw') ? document.getElementById('vsw').open : 'none')"
+    ), b.drain()[:5]
+
+
+def _wait(b, js, seconds=30):
+    """Wait for the EFFECT (a condition of the page), not for a fixed time. A script that fails while the page is being swapped (no context for a moment)
+    is tried again."""
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if b.run(f"!!({js})"):
+                return
+        except RuntimeError:
+            pass
+        time.sleep(0.2)
+    raise AssertionError(f"timed out waiting for: {js}")
+
+
 def _look(b, url, width):
     b.open(url, width, 900, 1, settle=0.8)
+    # On a wide screen (1000 px and more) /more is only a way station: more.js sends the tab on to the vehicle passport (/edit) as soon as it has run.
+    # Wait for the page that STAYS - loaded to its end (its deferred scripts have run, so a tap is heard) and with the list of cars closed (the page
+    # before was left with it open). A fixed time is no answer: on a slow machine the second page arrives long after the first one has "settled", and
+    # a tap on a page whose scripts have not run does nothing.
+    stays = "/edit" if url.endswith("/more") and width >= 1000 else ""
+    _wait(
+        b,
+        f"document.readyState === 'complete' && location.pathname.endsWith('{stays}') && !!document.getElementById('vsw') && !document.getElementById('vsw').open",
+    )
     return json.loads(b.run(SIGNS))
 
 
@@ -58,7 +98,7 @@ def test_the_car_can_be_changed_on_every_page_in_a_browser_tab(app, width, path)
     got = _look(b, f"{base}/v/{slug}{path}", width)
     assert any(s["shown"] for s in got["signs"]), got
     assert got["cars"] >= 2 and got["noSideways"], got
-    assert b.run(OPEN) == "open"  # a tap opens the list of cars
+    assert _tap(b) == "open", _state(b)  # a tap opens the list of cars
     time.sleep(0.2)
 
 
@@ -71,7 +111,7 @@ def test_an_installed_app_of_all_cars_keeps_the_sign(app, path):
     time.sleep(0.2)
     got = json.loads(b.run(SIGNS))
     assert any(s["shown"] for s in got["signs"]), got
-    assert b.run(OPEN) == "open"
+    assert _tap(b) == "open", _state(b)
 
 
 @pytest.mark.parametrize("path", ["", "/more", "/e/fuel"])
@@ -83,7 +123,7 @@ def test_a_cookie_left_by_a_tab_does_not_take_the_sign_away(app, path):
     got = _look(b, f"{base}/v/{slug}{path}", 390)
     assert "car-app" in got["cls"] and "is-app" not in got["cls"], got
     assert any(s["shown"] for s in got["signs"]) and got["cars"] >= 2, got
-    assert b.run(OPEN) == "open"
+    assert _tap(b) == "open", _state(b)
 
 
 def test_only_the_web_app_of_one_car_drops_the_sign(app):
