@@ -28,6 +28,16 @@ SKIP = re.compile(
 )
 
 
+# The More page sends the visitor on by script at once when the screen is wide (static/more.js: the list stands next to the first page there). Chrome then
+# reports the page change it had begun (``@view-transition`` in pc-core.css) as aborted: this exception. Whether it comes depends on how fast the scripts of the
+# page run (a few bytes more in app.js decide it), not on what the page does - the visitor sees the page he is sent to and nothing is broken.
+_MORE_REDIRECT = re.compile(r"InvalidStateError: Transition was aborted because of invalid state")
+
+
+def _benign(path: str, event: dict) -> bool:
+    return event["kind"] == "exception" and path.split("?")[0].rstrip("/").endswith("/more") and bool(_MORE_REDIRECT.match(event["text"]))
+
+
 def run(limit: int = 400, width: int = 1280) -> tuple[list[str], int]:
     import make_screenshots as ms
     from cdp import Browser
@@ -78,12 +88,12 @@ def run(limit: int = 400, width: int = 1280) -> tuple[list[str], int]:
                     seen.add(key)
                     b.drain()
                     b.open(base + path, width, 900, 1, settle=0.5)
-                    events = b.drain()
+                    events = [e for e in b.drain() if not _benign(path, e)]
                     if any(
                         e["kind"] in ("exception", "console", "csp", "failed", "http") for e in events
                     ):  # a machine under load can stumble once: it counts when the page does it again
                         b.open(base + path, width, 900, 1, settle=1.0)
-                        again = {(e["kind"], e["text"]) for e in b.drain()}
+                        again = {(e["kind"], e["text"]) for e in b.drain() if not _benign(path, e)}
                         events = [e for e in events if (e["kind"], e["text"]) in again]
                     title = b.run("document.title")
                     status_bad = [e for e in events if e["kind"] == "http"]

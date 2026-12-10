@@ -166,8 +166,11 @@ def test_the_codes_are_put_in_order_of_what_matters(api):
                 ]
             },
         )
-        codes = scans.view(conn, 1)["scan"]["units"][0]["codes"]
-    assert [c["code"] for c in codes] == ["P0003", "P0002", "P0001"]
+        unit = scans.view(conn, 1)["scan"]["units"][0]
+    assert [c["code"] for c in unit["codes"]] == ["P0003", "P0002"]  # a permanent one first, then the pending one
+    assert [a["code"] for a in unit["archive"]] == ["P0001"] and unit["archive"][0][
+        "kept"
+    ]  # what the unit only keeps in memory is no fault now: its archive
 
 
 def test_the_families_of_a_code():
@@ -190,7 +193,10 @@ def test_the_security_page_shows_the_scan(api):
     assert page.status_code == 200
     html = page.text
     assert "Diagnostic scan" in html and "System too lean" in html and "P0171" in html
-    assert "Gone since the scan before" in html and "P0420" in html  # the code that is gone
+    assert (
+        "1 gone" in html and "P0420" in html and html.count('class="badge ">Gone</span>') == 1
+    )  # the code that is gone: counted on the tile, a row of the archive of its unit
+    assert "Latest read-out" in html  # (the units are one card: what was read out last)
     assert "12.4 V" in html or "12,4 V" in html  # the live values of the scan
     older = api.get(f"/v/{slug}/security?scan=1", follow_redirects=True)
     assert older.status_code == 200 and "Catalyst efficiency below limit" in older.text and "Freeze" not in older.text

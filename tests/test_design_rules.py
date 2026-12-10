@@ -236,6 +236,30 @@ def test_every_style_sheet_is_balanced_and_has_no_dead_selectors_left_over():
         assert css.count("{") == css.count("}"), f"{name}: unbalanced braces"
 
 
+def _line_of(text: str, at: int) -> int:
+    return text.count("\n", 0, at) + 1
+
+
+def test_every_comment_of_a_style_sheet_is_closed_before_the_next_one_opens():
+    """A comment that is never closed swallows every rule after it - the browser drops them without a word and the count of the braces can still match; a comment that opens inside
+    another one means a */ is missing; a */ without its /* ends nothing. Every /* has its */ before the next /*, and no */ stands alone."""
+    root = Path(__file__).resolve().parents[1] / "carassistant/app/carassistant/static"
+    for name in ("pc-core.css", "app.css", "frame-kit.css", "frame-head.css"):
+        css = (root / name).read_text(encoding="utf-8")
+        pos = 0
+        while True:
+            start, stray = css.find("/*", pos), css.find("*/", pos)
+            assert stray == -1 or (start != -1 and start < stray), f"{name}: a */ without its /* at line {_line_of(css, stray)}"
+            if start == -1:
+                break
+            end = css.find("*/", start + 2)
+            assert end != -1, f"{name}: the comment at line {_line_of(css, start)} is never closed"
+            assert "/*" not in css[start + 2 : end], (
+                f"{name}: a comment opens inside the comment of line {_line_of(css, start)} (a */ is missing)"
+            )
+            pos = end + 2
+
+
 def test_rows_are_put_in_order_with_the_sort_handle_never_with_up_and_down_arrows():
     """ONE way to sort (docs/design.md, "The sort handle"): the strip `.grip` on the left of a row. A pair of up / down buttons is a second way."""
     import re

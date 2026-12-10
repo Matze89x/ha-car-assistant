@@ -205,14 +205,14 @@
   <h2 class="ta-h">{{ _('ta.length') }} <small class="muted">{{ units.dist_unit }}</small></h2>
   {% set top = ta.buckets|max %}
   <div class="ta-bars">{% for count in ta.buckets %}
-    <div class="ta-bar"><span class="ta-l">{{ ta_labels[loop.index0] }}</span><span class="ta-t"><i style="width: {{ (count / top * 100)|round(1) if top else 0 }}%"></i></span><b>{{ count }}</b></div>{% endfor %}
+    <div class="ta-bar{{ ' top' if top and count == top }}{{ ' zero' if not count }}"><span class="ta-l">{{ ta_labels[loop.index0] }}</span><span class="ta-t"><i style="width: {{ (count / top * 100)|round(1) if top else 0 }}%"></i></span><b>{{ count }}</b></div>{% endfor %}
   </div>
 
   <h2 class="ta-h">{{ _('ta.when') }}</h2>
   <div class="ta-heat" role="img" aria-label="{{ _('ta.when') }}">
-    <span></span>{% for b in blocks %}<span class="ta-hh">{{ b }}</span>{% endfor %}
-    {% for row in ta.heat %}{% set w = loop.index0 %}
-    <span class="ta-wd">{{ wd[w] }}</span>{% for count in row %}<span class="ta-c l{{ ((count / ta.heat_max * 5)|round(0, 'ceil')|int) if count and ta.heat_max else 0 }}" title="{{ wd[w] }} · {{ blocks[loop.index0] }}: {{ count }}">{{ count if count else '' }}</span>{% endfor %}
+    <span></span>{% for w in wd %}<span class="ta-hh">{{ w }}</span>{% endfor %}
+    {% for blk in blocks %}{% set bi = loop.index0 %}
+    <span class="ta-wd">{{ blk }}</span>{% for row in ta.heat %}{% set count = row[bi] %}{% set lvl = ((count / ta.heat_max * 5)|round(0, 'ceil')|int) if count and ta.heat_max else 0 %}<span class="ta-c l{{ lvl }}{{ ' peak' if count and count == ta.heat_max }}" title="{{ wd[loop.index0] }} · {{ blk }}: {{ count }}"><i>{{ count if lvl >= 4 else '' }}</i></span>{% endfor %}
     {% endfor %}
   </div>
   <p class="hint">{{ icon('info', 14) }} {{ _('ta.when_hint') }}{% if ta.untimed %} {{ _('ta.untimed', n=ta.untimed) }}{% endif %}</p>

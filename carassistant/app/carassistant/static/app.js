@@ -32,6 +32,84 @@
   });
 })();
 
+// The warning before the fault memory of a control unit is cleared (a form with data-cmd-dialog, Diagnosis tab): a window that names the unit and its codes, and the button that
+// does it counts 3, 2, 1 before it can be pressed - "Cancel" has the focus. The window is the QUESTION OF THE SERVER (the same one it asks on a page without scripting, fetched with
+// ?fragment=1; the server checks the unit again when the command comes). Anything unexpected falls back to that page: the form is simply sent.
+(function () {
+  var timer = null, form = null;
+  function stop() { if (timer) { window.clearInterval(timer); timer = null; } }
+  function button(text, cls) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = cls; b.textContent = text;
+    return b;
+  }
+  function open(source, html) {
+    var dlg = document.getElementById("cmdlg");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "cmdlg"; dlg.className = "vsw cdlg cmdlg"; dlg.setAttribute("aria-labelledby", "cmdlg-t");
+      dlg.addEventListener("close", function () { stop(); form = null; });
+      document.body.appendChild(dlg);
+    }
+    var card = document.createElement("div");
+    card.className = "cdlg-card";
+    card.innerHTML = html;  // the server's own markup (escaped there), never a page of anybody else
+    var q = card.querySelector(".cmd-q");
+    if (!q) { throw new Error("no question"); }
+    var actions = document.createElement("div");
+    actions.className = "cdlg-actions";
+    var cancel = button(q.getAttribute("data-cancel-label") || "OK", "button");
+    cancel.setAttribute("data-cancel", "");
+    actions.appendChild(cancel);
+    var label = q.getAttribute("data-ok"), yes = null, left = parseInt(q.getAttribute("data-wait"), 10) || 3;
+    if (label) {
+      yes = button(label, "button primary danger");
+      yes.setAttribute("data-yes", ""); yes.disabled = true;
+      actions.appendChild(yes);
+    }
+    card.appendChild(actions);
+    dlg.textContent = "";
+    dlg.appendChild(card);
+    stop(); form = source;
+    dlg.showModal();
+    cancel.focus();
+    if (yes) {
+      var show = function () { yes.textContent = left > 0 ? label + " (" + left + ")" : label; yes.disabled = left > 0; };
+      show();
+      yes.style.minWidth = yes.offsetWidth + "px";  // (the button does not change its width while it counts)
+      timer = window.setInterval(function () { left -= 1; show(); if (left <= 0) { stop(); } }, 1000);
+    }
+  }
+  document.addEventListener("submit", function (event) {
+    var f = event.target;
+    if (!f || !f.hasAttribute || !f.hasAttribute("data-cmd-dialog")) { return; }
+    if (f.__confirmed) { f.__confirmed = false; return; }
+    if (!window.fetch || !window.HTMLDialogElement || !document.body.appendChild) { return; }  // the page of the server asks
+    event.preventDefault();
+    var url = new URL(f.getAttribute("action"), window.location.href);
+    new FormData(f).forEach(function (value, key) { if (key !== "confirmed") { url.searchParams.set(key, value); } });
+    url.searchParams.set("fragment", "1");
+    window.fetch(url.toString(), { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+      .then(function (r) { if (!r.ok) { throw new Error(String(r.status)); } return r.text(); })
+      .then(function (html) { open(f, html); })
+      .catch(function () { f.submit(); });  // (no event, no loop: the server answers with its own page of the question)
+  });
+  document.addEventListener("click", function (event) {
+    var dlg = document.getElementById("cmdlg"), t = event.target;
+    if (!dlg || !dlg.open || !t) { return; }
+    if (t === dlg || (t.closest && t.closest("#cmdlg [data-cancel]"))) { dlg.close(); return; }
+    var yes = t.closest && t.closest("#cmdlg [data-yes]");
+    if (yes && !yes.disabled && form) {
+      var f = form, said = document.createElement("input");
+      dlg.close();
+      said.type = "hidden"; said.name = "confirmed"; said.value = "1";
+      f.appendChild(said);
+      f.__confirmed = true;
+      if (f.requestSubmit) { f.requestSubmit(); } else { f.submit(); }
+    }
+  });
+})();
+
 // Switches (modules): submit the surrounding form as soon as the checkbox changes (inline handlers are blocked by the CSP).
 document.addEventListener("change", function (event) {
   var form = event.target && event.target.closest && event.target.closest("form[data-autosubmit]");

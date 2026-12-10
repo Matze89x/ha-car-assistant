@@ -374,6 +374,24 @@ dialog.cdlg { width: min(440px, calc(100% - 28px)); }
 .cdlg-card p { margin: 0 0 18px; color: var(--muted); line-height: 1.5; }
 .cdlg-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .cdlg-actions .danger { background: var(--overdue); border-color: var(--overdue); color: var(--on-dark); }
+/* The warning window before the fault memory of a control unit is cleared (clear_faults, app.js): the question of the server - what it is about (the unit, its codes), what happens - and an answer that
+   waits: the button that does it counts down before it works. The same markup stands on the page of the server (no scripting). */
+dialog.cmdlg { width: min(480px, calc(100% - 28px)); }
+.cmdlg .cdlg-card { border-color: rgba(var(--overdue-rgb), .55); }  /* the edge of a warning */
+.cdlg-actions .danger:disabled { opacity: .5; cursor: not-allowed; }
+.cmd-h { display: flex; align-items: center; gap: var(--ico-gap, 10px); margin: 0 0 var(--sp-sub); font-size: 20px; }
+.cmd-h .ico { flex: 0 0 auto; color: var(--overdue); }
+.cmd-unit { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
+.cmd-un { min-width: 0; }
+.cmd-un b { font-size: 16px; }
+.cmd-un small { margin-left: 8px; font-family: var(--mono, "Space Mono", ui-monospace, monospace); font-size: 12px; letter-spacing: .02em; color: var(--muted); }
+.cmd-q .cmd-codes { margin: 0 0 var(--sp-sub); }  /* (.sh-chips below in this sheet has the same weight: this one names its window) */
+.cmd-q > .hint { margin: 0 0 18px; }
+.cmd-list { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 10px; }
+.cmd-list li { display: grid; grid-template-columns: var(--ico-slot, 20px) minmax(0, 1fr); gap: var(--ico-gap, 10px); align-items: start; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.cmd-list .ico { margin-top: 1px; color: var(--dim); }
+.cmd-text { margin: 0 0 18px; }
+.cmd-page .cmd-q h2 { font-size: 18px; }
 
 /* Vehicles page: even gaps, the car picture on every card */
 .cards { gap: var(--sp-col); }
@@ -2201,6 +2219,7 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 /* the status tile on top of a page (docs/design.md, "Status tile"): how are things - a picture, the state in words, small states, a short list. Tinted by its tone. */
 .sh { --sh-rgb: var(--fg-rgb); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "art main" "body body"; align-items: center; gap: 12px 20px; margin: 0 0 var(--sp-block); padding: 18px 20px; border-color: rgba(var(--sh-rgb), .38); background: linear-gradient(135deg, rgba(var(--sh-rgb), .16), rgba(var(--sh-rgb), .03) 62%), var(--glass); }
 .sh:not(.has-body) { grid-template-areas: "art main"; }  /* a tile without a list has ONE row: with the second one (the list) in the template the gap between the two rows stood as 12 px of air under the content - it did not sit in the middle */
+.sh:has(> .sh-art > .car-top) { border-color: rgba(var(--sh-rgb), .28); background: linear-gradient(135deg, rgba(var(--sh-rgb), .1), rgba(var(--sh-rgb), .02) 62%), var(--glass); }  /* the tile with the car: the picture says what is open, the tint around it stays calm (the owner, 2026-12-09) */
 .sh.st-ok { --sh-rgb: var(--ok-rgb); }
 .sh.st-soon { --sh-rgb: var(--soon-rgb); }
 .sh.st-warn { --sh-rgb: var(--overdue-rgb); }
@@ -2254,8 +2273,8 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .ct-roof { fill: rgba(var(--fg-rgb), .07); stroke: rgba(var(--fg-rgb), .2); stroke-width: 1; stroke-linejoin: round; }
 .ct-mirror { fill: rgba(var(--fg-rgb), .3); }
 .ct-zone { fill: rgba(var(--fg-rgb), .06); stroke: rgba(var(--fg-rgb), .3); stroke-width: 1; stroke-linejoin: round; }
-.ct-zone.shut { fill: rgba(var(--ok-rgb), .22); stroke: rgba(var(--ok-rgb), .6); }
-.ct-zone.open { fill: rgba(var(--overdue-rgb), .55); stroke: var(--overdue); stroke-width: 1.5; }
+.ct-zone.shut { fill: rgba(var(--ok-rgb), .1); stroke: rgba(var(--ok-rgb), .38); }
+.ct-zone.open { fill: rgba(var(--overdue-rgb), .34); stroke: rgba(var(--overdue-rgb), .9); stroke-width: 1.5; }
 .ct-zone.unk { opacity: .4; }
 .ct-line { fill: none; stroke: rgba(var(--fg-rgb), .14); stroke-width: 1; }
 .ct-handle { fill: rgba(var(--fg-rgb), .6); }
@@ -2263,15 +2282,12 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .ct-arc { fill: none; stroke: var(--overdue); stroke-opacity: .55; stroke-width: 1; stroke-dasharray: 2 2; }  /* where an open door has swung out from */
 .ct-s { stop-color: rgb(var(--fg-rgb)); }
 .ct-s.a { stop-opacity: .05; } .ct-s.b { stop-opacity: .17; } .ct-s.c { stop-opacity: .3; } .ct-s.d { stop-opacity: .1; }
-.ct-glow stop { stop-color: rgb(var(--ok-rgb)); stop-opacity: 0; }
-.ct-glow stop:first-child { stop-opacity: .3; }
-.ct-glow.open stop { stop-color: rgb(var(--overdue-rgb)); }  /* the soft light behind the car: green, red as soon as something is open */
 .sh:not(:has(> .sh-art)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "body"; }
 /* A calm tile (nothing to report): the ring with its check above the words, all in the middle - and two of them side by side from a tablet on. */
 .sh.sh-calm:not(.has-body):has(> .sh-art) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "main"; justify-items: center; text-align: center; gap: 14px; padding-block: 26px; }
 .sh-calm .sh-main { justify-items: center; }
-.sh-calm .sh-ring { width: 96px; height: 96px; filter: drop-shadow(0 0 16px rgba(var(--ok-rgb), .3)); animation: sh-breathe 4s ease-in-out infinite alternate; }
-@keyframes sh-breathe { from { filter: drop-shadow(0 0 8px rgba(var(--ok-rgb), .16)); } to { filter: drop-shadow(0 0 22px rgba(var(--ok-rgb), .42)); } }
+.sh-calm .sh-ring { width: 96px; height: 96px; filter: drop-shadow(0 0 8px rgba(var(--ok-rgb), .14)); animation: sh-breathe 8s ease-in-out infinite alternate; }  /* a calm ring only breathes a little (the owner, 2026-12-09: the glow was too strong) */
+@keyframes sh-breathe { from { filter: drop-shadow(0 0 5px rgba(var(--ok-rgb), .08)); } to { filter: drop-shadow(0 0 11px rgba(var(--ok-rgb), .2)); } }
 @media (prefers-reduced-motion: reduce) { .sh-calm .sh-ring { animation: none; } }
 .sec-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-col); margin: 0 0 var(--sp-block); }  /* the doors and the messages of the car (page Security): one column on a phone, two from a tablet on - below */
 .rec-grid + .sh { margin-top: var(--sp-win); }  /* a tile under a grid of cards stands one window distance below it (the tile has only a bottom margin) */
@@ -3358,19 +3374,20 @@ html.is-app.car-app .cur-switch { display: none !important; }
 /* Trip analysis (Trips page): tiles, kind share, length classes, weekday x time heat map */
 .ta .ta-tabs { margin: 4px 0 14px; }
 .ta .ta-kpis { margin-bottom: 8px; }
+.ta > .ds-chips { margin: 0 0 var(--sp-col); }  /* the chips of the short trips: one window distance above the figures (they stood on them) */
 .ta .ta-sub { display: block; max-width: 100%; color: var(--muted); font-size: 11px; margin-top: 2px; overflow-wrap: anywhere; }  /* (a date and a place wrap under each other in a narrow tile) */
 .ta-h { display: block; margin: 18px 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .ta-h small { text-transform: none; letter-spacing: 0; }
 .ta-bars { display: grid; gap: 6px; }
 .ta-bar { display: grid; grid-template-columns: 4.4em minmax(0, 1fr) 2.6em; gap: 10px; align-items: center; font-size: 13px; }
 .ta-bar .ta-l { color: var(--muted); font-family: "Space Mono", monospace; font-size: 12px; }
-.ta-bar .ta-t { height: 14px; border-radius: 999px; background: var(--glass-b); overflow: hidden; }
+.ta-bar .ta-t { height: 18px; border-radius: 999px; background: rgba(var(--fg-rgb), .07); overflow: hidden; }
 .ta-bar .ta-t i { display: block; height: 100%; border-radius: 999px; }
-.ta-bar b { text-align: right; }
-.ta-heat { display: grid; grid-template-columns: 2.6em repeat(4, minmax(0, 1fr)); gap: 4px; align-items: center; }
-.ta-hh, .ta-wd { font-size: 11px; color: var(--muted); text-align: center; }
+.ta-bar b { text-align: right; font-size: 15px; }
+.ta-heat { display: grid; grid-template-columns: 3.4em repeat(7, minmax(0, 1fr)); gap: 2px 4px; align-items: center; }
+.ta-hh, .ta-wd { font-size: 11px; color: var(--muted); text-align: center; letter-spacing: .04em; }
 .ta-wd { text-align: left; }
-.ta-c { display: grid; place-items: center; min-height: 30px; border-radius: var(--r-s); font-size: 12px; font-weight: 600; background: var(--glass2); color: var(--text); }
+.ta-c { display: grid; place-items: center; height: 36px; }
 
 /* MCP card: every part is its own block with the same distance, a hairline between them */
 
@@ -3770,12 +3787,29 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .rp-share i.b5, .rp-legend i.b5 { --t: var(--chart-5); }
 .rp-share i.b6, .rp-legend i.b6 { --t: var(--chart-6); }
 .rp-share i[class], .rp-legend i[class] { background: color-mix(in srgb, var(--t, var(--accent)) 38%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t, var(--accent)) 60%, transparent); }
-.ta-bar .ta-t i { background: color-mix(in srgb, var(--accent) 38%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent); }
-.ta-c.l1 { background: rgba(var(--accent-rgb), .1); }
-.ta-c.l2 { background: rgba(var(--accent-rgb), .18); }
-.ta-c.l3 { background: rgba(var(--accent-rgb), .27); }
-.ta-c.l4 { background: rgba(var(--accent-rgb), .37); }
-.ta-c.l5 { background: rgba(var(--accent-rgb), .48); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .55); }
+.ta-bar .ta-t i { background: linear-gradient(90deg, rgba(var(--accent-rgb), .55), rgba(var(--accent-rgb), .95)); }  /* a bar has power: a gradient towards the full main colour, the longest one with a light edge, an empty one is only its quiet track */
+.ta-bar.top .ta-t i { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .9), 0 0 10px rgba(var(--accent-rgb), .35); }
+.ta-bar.top b { color: var(--accent-ink, var(--accent-hi)); }
+.ta-bar.zero { opacity: .55; }
+.ta-bar.zero .ta-t i { display: none; }
+/* When you drive: a bubble per weekday and time of day - the bigger and the stronger, the more trips (five steps); no trips is only a faint dot; the busiest spot wears a ring; the figure stands in the big ones */
+.ta-c i { display: grid; place-items: center; width: 4px; height: 4px; border-radius: 50%; background: rgba(var(--fg-rgb), .18); font-style: normal; font-size: 11px; font-weight: 700; color: var(--accent-text); }
+.ta-c.l1 i { width: 10px; height: 10px; background: rgba(var(--accent-rgb), .4); }
+.ta-c.l2 i { width: 16px; height: 16px; background: rgba(var(--accent-rgb), .55); }
+.ta-c.l3 i { width: 22px; height: 22px; background: rgba(var(--accent-rgb), .7); }
+.ta-c.l4 i { width: 28px; height: 28px; background: rgba(var(--accent-rgb), .85); }
+.ta-c.l5 i { width: 32px; height: 32px; background: rgba(var(--accent-rgb), .95); }
+.ta-c.peak i { box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .28); }
+@media (prefers-reduced-motion: no-preference) {  /* the bars grow in from the left, the bubbles pop up column by column - nothing moves for a person who asked for less motion */
+  .ta-bar .ta-t i { animation: ta-wipe .7s cubic-bezier(.2, .7, .2, 1) backwards; }
+  .ta-bar:nth-child(2) .ta-t i { animation-delay: .05s; } .ta-bar:nth-child(3) .ta-t i { animation-delay: .1s; } .ta-bar:nth-child(4) .ta-t i { animation-delay: .15s; }
+  .ta-bar:nth-child(5) .ta-t i { animation-delay: .2s; } .ta-bar:nth-child(6) .ta-t i { animation-delay: .25s; } .ta-bar:nth-child(7) .ta-t i { animation-delay: .3s; }
+  .ta-c i { animation: ta-pop .45s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+  .ta-c:nth-child(8n+3) i { animation-delay: .05s; } .ta-c:nth-child(8n+4) i { animation-delay: .1s; } .ta-c:nth-child(8n+5) i { animation-delay: .15s; }
+  .ta-c:nth-child(8n+6) i { animation-delay: .2s; } .ta-c:nth-child(8n+7) i { animation-delay: .25s; } .ta-c:nth-child(8n+8) i { animation-delay: .3s; }
+}
+@keyframes ta-wipe { from { clip-path: inset(0 100% 0 0 round 999px); } to { clip-path: inset(0 0 0 0 round 999px); } }
+@keyframes ta-pop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 /* System > Updates: the packages (plugins and integrations) that have a newer version, one row each */
 .upd-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 8px; }
@@ -4581,12 +4615,12 @@ label:is(.button, .cur-icon):has(> input[type="file"]:focus-visible) { outline: 
    (a fill-up, a job, a part), a trip or a group of the equipment that folds open. While the pointer is on it, its fill rises a little and its contour shows (--hover-fill,
    --hover-line - built from the foreground colour of the design, so a light design darkens it instead). Only where there is a mouse: a finger leaves nothing lit behind.
    Nothing moves, grows or changes its colours of its own. A window that is being edited (.editing) does not light up. */
-:is(a.card, a.wd, .rec-tap, .trip-card, details.eq, details.card) { transition: background-color .15s ease, border-color .15s ease; }
+:is(a.card, a.wd, .rec-tap, .trip-card, details.eq, details.card, details.dg-fault) { transition: background-color .15s ease, border-color .15s ease; }
 @media (hover: hover) {
   :is(a.card, a.wd, .rec-tap:not(.editing)):hover,
-  :is(.trip-card, details.eq, details.card):has(> summary:hover, > details.trip > summary:hover) { background: var(--hover-fill); border-color: var(--hover-line); text-decoration: none; }
+  :is(.trip-card, details.eq, details.card, details.dg-fault):has(> summary:hover, > details.trip > summary:hover) { background: var(--hover-fill); border-color: var(--hover-line); text-decoration: none; }
 }
-:is(a.card, a.wd, .rec-tap:not(.editing)):focus-visible { background: var(--hover-fill); border-color: var(--hover-line); }  /* (the keyboard sees the same) */
+:is(a.card, a.wd, .rec-tap:not(.editing)):focus-visible, details.dg-fault:has(> summary:focus-visible) { background: var(--hover-fill); border-color: var(--hover-line); }  /* (the keyboard sees the same) */
 .about-id > picture { display: contents; }  /* (the logo may sit in a picture: the light / dark choice of the day-night design) */
 .about-page .about-hero .about-id > picture > .about-logo { align-self: center; margin: 0 0 var(--sp-col); }
 
@@ -4795,33 +4829,124 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
   .rec-facts.fc-two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; gap: 14px 28px; align-items: start; }  /* (two EQUAL columns: beats .rec-facts-wide, which makes one) */
   .fc-parts.fc-two > .fc-causes-p { grid-column: 1; grid-row: 1 / span 4; padding-top: 0; border-top: 0; }  /* the causes stand left, their heading level with the first one on the right */
   .fc-two > .fc-rest { grid-column: 2; }
+  .dg-fault .fc-parts.fc-two > div + div { margin-inline: 0; padding-inline: 0; }  /* (two columns: the hairlines of the right one are as wide as the column) */
 }
-/* the control unit above its codes (tab Diagnosis): its name and ID, what the plugin read from it (model, part number, software ...) */
-.dg-unit { margin: var(--sp-win) 0 var(--sp-col); padding: 14px 16px; display: grid; gap: 12px; }
-.dg-unit-h { display: flex; align-items: center; gap: 12px; }
-.dg-unit-t { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
-.dg-unit-s { margin: 1px 0 0; color: var(--muted); font-size: 13px; }
-.dg-unit-facts { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 16px; margin: 0 -16px; padding: 12px 16px 0; border-top: 1px solid rgba(var(--fg-rgb), .08); }  /* the line runs through the whole card */
-.dg-unit-facts dd { font-size: 14px; }
-/* the start of a diagnosis (tab Diagnosis): the steps, then the one big button */
-.dg-start { display: grid; gap: 16px; padding: 20px; margin: 0 0 var(--sp-block); }
-.dg-head { display: flex; align-items: center; gap: 14px; }
-.dg-title { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
-.dg-sub { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
-.dg-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-/* the steps never leave one alone in a row: 3 steps side by side from 760 px; 4 steps two by two from 560 px and all four from 1320 px (a step needs about 260 px for its words) */
-@media (min-width: 560px) { .dg-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 760px) { .dg-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1320px) { .dg-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.dg-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid rgba(var(--fg-rgb), .1); background: rgba(var(--fg-rgb), .04); }
+/* The tab Diagnosis (docs/design.md, 4c), from the top down: the steps (first and open - only while there is no diagnosis to read and none is running), the tile of the scan - with the button that starts
+   it -, and with a result: the values of that moment, then ONE card of the last read-out: a sub-window for every unit the gateway found (the ones with faults first, the clean ones after them) - the band with the
+   data of the unit at its right end, the faults that are there NOW (or the calm sentence), the button that clears its fault memory, at the foot the Archive (what the unit keeps in memory without the fault being
+   there, or reported before) - and LAST a main window of its own: the scan history. ONE column at every width. A fault is a card of its own, the third window level; the hairline between two rows of a window
+   reaches both its edges (--bleed). */
+.dg-unit .sub-h small { font-family: var(--mono, "Space Mono", ui-monospace, monospace); letter-spacing: .02em; color: var(--muted); }  /* the ID of the unit, the way a mechanic reads it */
+.dg-codes { display: grid; }
+/* A fault of a unit: a CARD of its own, the THIRD window level (card > unit window > fault) - angular (the small radius), its left edge has the colour of what it is (red = permanent, amber = the
+   rest, grey = the archive). Code and family above the title, the state at the right, a chevron; a tap opens it: the values of the moment it occurred (tiles), the facts, the explanation. */
+.dg-codes { gap: var(--sp-sub); }
+.dg-fault { --tone: var(--soon); position: relative; overflow: hidden; border: 1px solid var(--glass-b); border-radius: var(--r-s); background: rgba(var(--fg-rgb), .045); }
+.dg-fault::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--tone); }  /* (a straight stripe, the card's own outline clips its corners) */
+.dg-fault.st-static { --tone: var(--overdue); }
+.dg-fault.arch { --tone: rgba(var(--fg-rgb), .28); }
+.dg-fault > :is(summary, .dg-f-sum) { display: grid; grid-template-columns: minmax(0, 1fr) auto 18px; grid-template-areas: "top badges chev" "title title chev"; align-items: center; gap: 4px 10px; padding: var(--sp-sub-pad-y) var(--sp-sub-pad-x); }
+.dg-fault > summary { cursor: pointer; list-style: none; }
+.dg-fault > summary::-webkit-details-marker { display: none; }
+.dg-f-top { grid-area: top; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.dg-f-code { font: 700 24px/1.15 var(--mono, "Space Mono", ui-monospace, monospace); letter-spacing: .01em; }  /* the code is what a fault IS (the owner, 2026-12-09: the most important thing - bigger than its words) */
+.dg-f-code { flex: 0 0 auto; white-space: nowrap; }  /* (a code never breaks; the family beside it gives way) */
+@media (max-width: 400px) { .dg-f-code { font-size: 20px; } }
+.dg-f-lead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dg-f-badges { grid-area: badges; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.dg-f-title { grid-area: title; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.dg-f-title small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.dg-f-chev { grid-area: chev; display: inline-grid; color: var(--muted); }
+.dg-f-chev .ico { transition: transform .15s ease; }
+.dg-fault > summary:hover .dg-f-chev { color: var(--text); }
+.dg-fault[open] > summary .dg-f-chev .ico { transform: rotate(180deg); }
+.dg-f-body { display: grid; gap: var(--sp-sub-pad-y); padding: 0 var(--sp-sub-pad-x) var(--sp-sub-pad-y); }
+.dg-fault .fc-parts > div + div { margin-inline: calc(-1 * var(--sp-sub-pad-x)); padding-inline: var(--sp-sub-pad-x); }  /* (the hairline between causes, symptoms and repair runs from edge to edge of the window of the fault) */
+.dg-freeze h4 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dg-freeze ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 8px; }
+.dg-freeze li { min-width: 0; padding: 8px 12px; border-radius: var(--r-s); background: rgba(var(--fg-rgb), .06); }
+.dg-freeze small { display: block; font-size: 11px; letter-spacing: .02em; color: var(--muted); }
+.dg-freeze b { font-size: 18px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.dg-freeze b span { margin-left: 3px; font-size: 12px; font-weight: 500; color: var(--muted); }
+.dg-expl > .rec-note:first-child { margin-top: 0; }
+.badge.acc { background: rgba(var(--accent-rgb), .16); border-color: rgba(var(--accent-rgb), .45); color: var(--accent-hi); }  /* *New*: the main colour of the app - a fault that was not there in the scan before */
+.dg-unit .empty-state .ico { color: var(--ok); opacity: 1; }  /* "no faults present": the check in the colour of a good state */
+/* A unit with data: its band is the summary of a details element (macro sub_h, ``fold``) - the same band as the others (the rules above name the band as the first child of its window); the whole band opens the data,
+   which stand under it with a line below */
+.sub-card:has(> .dg-head:first-child) { padding-top: 0; }
+.dg-head > .sub-h { margin: 0 calc(-1 * var(--sp-sub-pad-x)) var(--sp-sub-label); border-radius: calc(var(--r-m) - 1px) calc(var(--r-m) - 1px) 0 0; }
+:is(.dg-head, .dg-foot) > .sub-h { padding: 8px var(--sp-sub-pad-x); line-height: 18px; background: var(--glass-b); color: var(--text); list-style: none; cursor: pointer; transition: background-color .15s ease; }
+:is(.dg-head, .dg-foot) > .sub-h::-webkit-details-marker { display: none; }
+@supports (text-box: trim-both cap alphabetic) {
+  :is(.dg-head, .dg-foot) > .sub-h { box-sizing: border-box; min-height: 34px; padding-block: 0; }
+  :is(.dg-head, .dg-foot) > .sub-h > span { text-box: trim-both cap alphabetic; }
+}
+.dg-tog { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 600; letter-spacing: .06em; }
+@media (max-width: 479px) { .dg-tog-t { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }  /* (every phone: the band says the name and the chevron - the word *Device data* would push a long name (Motorsteuergerät 01 + Gerätedaten) onto a second line; it stays for screen readers) */
+.sub-h .dg-tog .ico { color: inherit; transition: transform .15s ease; }  /* (the symbol in front of a name is the main colour; this chevron is the quiet grey of the word) */
+@media (hover: hover) { :is(.dg-head, .dg-foot) > .sub-h:hover { background: rgba(var(--fg-rgb), .14); } }  /* (a band that opens something lights up a little, as every clickable window does) */
+:is(.dg-head, .dg-foot) > .sub-h:hover .dg-tog { color: var(--text); }
+:is(.dg-head, .dg-foot)[open] .dg-tog .ico { transform: rotate(180deg); }
+.dg-head > .rec-facts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); margin: 0 calc(-1 * var(--bleed)) var(--sp-sub-label); padding: 0 var(--bleed) var(--sp-sub-pad-y); border-bottom: 1px solid var(--glass-b); }
+/* The foot of a unit: the Archive as a plain ROW under a hairline - no band, no fill (the owner, 2026-12-09: only a line on top); it closes the window the way the band on top opens it; opened, the entries
+   stand under it. The action row that clears the fault memory stands above it. */
+.sub-card:has(> .dg-foot:last-child) { padding-bottom: 0; }
+.dg-act { margin: var(--sp-sub-pad-y) calc(-1 * var(--bleed)) 0; padding: 12px var(--bleed); }  /* an Action row that reaches the edges of the window: the line above it runs through */
+.dg-unit > .dg-act:last-child { margin-bottom: calc(-1 * var(--sp-sub-pad-y)); }  /* (the last row ends at the bottom of the window) */
+.dg-foot { margin: var(--sp-sub-pad-y) calc(-1 * var(--sp-sub-pad-x)) 0; border-top: 1px solid var(--glass-b); }
+.dg-act + .dg-foot { margin-top: 0; }  /* (the row above has its own air) */
+.dg-foot > .sub-h { box-sizing: border-box; min-height: 40px; margin: 0; background: none; color: var(--muted); border-radius: 0 0 calc(var(--r-m) - 1px) calc(var(--r-m) - 1px); }
+.dg-foot[open] > .sub-h { border-radius: 0; }
+@media (hover: hover) { .dg-foot > .sub-h:hover { background: var(--hover-fill); color: var(--text); } }  /* (clickable: it lights up like every window that opens something) */
+.dg-foot > .sub-h:focus-visible { background: var(--hover-fill); color: var(--text); }
+.dg-foot > .dg-codes { padding: var(--sp-sub-pad-y) var(--sp-sub-pad-x); }
+.dg-hist { margin: 0; padding: 0; list-style: none; display: grid; }
+.dg-hist li + li { margin: 0 calc(-1 * var(--bleed)); padding: 0 var(--bleed); border-top: 1px solid var(--glass-b); }
+.dg-hist a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 0; color: inherit; text-decoration: none; }
+.dg-hist li:first-child a { padding-top: 0; }
+.dg-hist li:last-child a { padding-bottom: 0; }
+.dg-hist a[aria-current] .sh-li-t b { color: var(--accent-ink, var(--accent-hi)); }  /* the scan that is shown */
+.dg-hist a:hover .sh-go { color: var(--text); }
+.dg-card > .sh-more, .dg-hist + .sh-more { margin: var(--sp-card) 0 0; text-align: center; }  /* ("4 older scans": the closing line of the card, in the middle, with the air of the card's edge above it) */
+.dg-card > .dg-steps { margin-top: var(--sp-sub); }
+.dg-card > .dg-freeze { margin-top: var(--sp-sub); }  /* (the values of the moment of the scan: the same tiles as the values of a fault) */
+/* the steps of a diagnosis: a number, the step and its words - flat, one under the other */
+.dg-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sp-sub-pad-y); }
+@media (min-width: 640px) {  /* the steps stand side by side where there is room - a row never holds a step alone (three steps: three columns, four: two by two, from a wide screen on four) */
+  .dg-steps { gap: var(--sp-sub) var(--sp-win); }
+  .dg-steps-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dg-steps-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) { .dg-steps-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dg-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; }
 .dg-n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(var(--fg-rgb), .25); background: rgba(var(--fg-rgb), .08); font-size: 14px; font-weight: 700; }
 .dg-step b { display: block; font-size: 15px; font-weight: 600; }
 .dg-step p { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .dg-step .sh-chip { margin-top: 8px; }
-.dg-start > .rec-more > summary { margin-top: 0; }
-.dg-start > .rec-more > .dg-steps { margin-top: 12px; }
-.dg-act { display: grid; gap: 8px; }
-.dg-act .big { width: 100%; }
+/* The button that starts a scan stands in the tile of the scan (the slot ``act`` of the status tile): on a phone under the picture and the words, as wide as the tile - it does not squeeze into the column
+   beside the picture, where its word would not fit -, from 560 px on under the words; with the ignition off it waits and says why */
+.sh-do { grid-area: do; display: grid; min-width: 0; }
+.sh:has(> .sh-do) { grid-template-areas: "art main" "do do"; }
+.sh-act { display: grid; justify-items: stretch; gap: 8px; margin: 0; }
+@media (min-width: 560px) {
+  .sh:has(> .sh-do) { grid-template-areas: "art main" "art do"; }
+  .sh-act { justify-items: start; }
+}
+/* the tile of the Diagnosis tab while it waits for the answer of the car: a ring that turns (scans.phase) - the calm kind, no colour of a state */
+.sh-spin > svg { animation: sh-turn 1.8s linear infinite; }
+.sh-wait .sh-arc { stroke: rgba(var(--fg-rgb), .55); stroke-linecap: round; }
+.sh-spin .sh-ring-c .ico { color: var(--muted); }
+.sh-ring-c b.dg-clock { font-size: 24px; letter-spacing: 0; font-variant-numeric: tabular-nums; }  /* the clock of *Waiting for the car*: m:ss in the ring that turns (livepoll.js counts it down) */
+@media (min-width: 700px) { .sh-ring-c b.dg-clock { font-size: 32px; } }
+/* the control units while the diagnosis runs (scans.live): a flat list under the tile - the symbol, the name, at the right what the plugin knows of the unit so far; the lines are those of the history */
+.dg-now .dg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; }  /* a long name next to a wide word: the word moves under the name whole, the name is never broken in the middle */
+.dg-now li:first-child .dg-row { padding-top: 0; }
+.dg-now li:last-child .dg-row { padding-bottom: 0; }
+.dg-now .dg-row > .ico { flex: none; color: var(--muted); }
+.dg-now .dg-row > .sh-li-t { flex: 1 1 0; min-width: min-content; }
+.dg-now .dg-row > .badge { margin-left: auto; }
+@keyframes sh-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sh-spin > svg { animation: none; } }
 .dg-hint { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--soon); font-size: 13px; }
 .rec-grid > .rec:has(> .rec-more.fc-more[open]) { grid-column: 1 / -1; }
 .rec-facts dd.rec-plain { font-size: 13px; font-weight: 400; }

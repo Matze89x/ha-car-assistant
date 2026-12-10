@@ -351,8 +351,9 @@ async def guard(request: Request, call_next):
         response.set_cookie(
             LAST_CAR, shown.group(1), max_age=365 * 86400, httponly=True, samesite="lax", secure=request.url.scheme == "https", path="/"
         )
-    if request.url.path.startswith("/static/") and request.query_params.get("v"):
-        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"  # the address carries the app version
+    if request.url.path.startswith("/static/") and request.query_params.get("v") and not config.dev_mode():
+        # the address carries the app version (while developing it stays the same for a changed file: _FreshStatic asks every time)
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     elif request.url.path.startswith("/static/fonts/"):
         response.headers["Cache-Control"] = "public, max-age=2592000"
     elif request.url.path.startswith(("/static/", "/icon/")) or request.url.path.endswith(".webmanifest"):
@@ -1150,7 +1151,11 @@ def live_state(request: Request, vid: int):
         scan = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vid,)).fetchone()[
             "n"
         ]  # (a report that arrives is news too)
-    raw = repr([(r["key"], r["value"]) for r in rows]) + str(odo) + f"|{scan}"
+        waits = scans.phase(conn, vid)  # (so is the end of a wait: the Diagnosis tab says that the car did not answer)
+        said = (
+            scans.progress(conn, vid) if waits in ("waiting", "silent") else None
+        )  # (and what the plugin says while the tab waits: the clock, the control units that appear)
+    raw = repr([(r["key"], r["value"]) for r in rows]) + str(odo) + f"|{scan}|{waits}|{said}"
     return JSONResponse({"v": hashlib.sha1(raw.encode()).hexdigest()[:12]})  # noqa: S324 (a change marker, not security)
 
 

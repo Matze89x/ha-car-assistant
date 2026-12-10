@@ -136,6 +136,7 @@ def api_root(request: Request):
             "scan-report",
             "fault-catalog",
             "clear-faults",
+            "scan-state",
         ],  # what a plugin can check before it uses it
     }
 
@@ -421,6 +422,23 @@ async def api_scan(request: Request, vehicle_id: int):
     if result.get("result") == "stored":
         notify.event_now()  # a new fault code is told at once (the person who wants the car's messages), not at the next hourly check
     return {"ok": True, **result, "control": control}
+
+
+@app.post("/api/v1/vehicles/{vehicle_id}/scan-state")
+async def api_scan_state(request: Request, vehicle_id: int):
+    """How far the diagnosis is that the person began (feature ``scan-state``): the state of the request, the seconds until the car is expected to be in touch, what the plugin does now, the
+    control units it has found so far. News of the moment - only the newest is kept, and it counts only for the diagnosis begun BEFORE it arrived (``scans.progress``). Every key is optional."""
+    data, failed = await _json(request, MAX_BODY)
+    if failed:
+        return failed
+    with db.tx() as conn:
+        if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
+            return gate
+        try:
+            scans.put_state(conn, vehicle_id, data)
+        except connectors.ApiError as exc:
+            return _err(exc.code, exc.message, exc.status)
+    return {"ok": True}  # (no wake-up of the worker: there is nothing to tell anybody - the page asks by itself, every few seconds)
 
 
 @app.get("/api/v1/vehicles/{vehicle_id}/scans")

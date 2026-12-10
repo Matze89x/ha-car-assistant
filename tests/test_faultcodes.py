@@ -16,7 +16,7 @@ from tests.test_notify_energy import _Post
 from tests.test_user_notify import _admin
 from tests.test_web import create_vehicle, slug
 
-from carassistant import addons, addons_web, db, faultcodes, ha, notify, pluginsvc, scans, status
+from carassistant import addons, addons_web, db, faultcodes, ha, notify, pluginsvc, scans, status, vehiclebackup
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("build_faultcodes_tool", ROOT / "tools" / "build_faultcodes.py")
@@ -161,7 +161,10 @@ def test_the_security_page_explains_a_code_in_the_language_of_the_page(api):
     page = api.get(f"/v/{slug(1)}/security", follow_redirects=True).text
     assert faultcodes.title("P0420", "en") in page and "Short circuit to ground" in page and "P1A2B" in page
     assert (
-        page.count('class="rec-more fc-more"') == 1
+        page.count("No description for this code") == 1
+    )  # (P1A2B: no entry in the catalog and no words from the plugin - it says so, it does not say its code twice)
+    assert (
+        page.count('class="rec-more fc-more dg-expl"') == 1
     )  # the details (description, causes, symptoms ...) only where the catalog knows the code
     assert "Possible causes" in page and "Symptoms" in page and "Can light the engine warning lamp" in page
     assert page.count("not a repair manual") == 1  # ONE hint under the codes, not one per card
@@ -314,7 +317,9 @@ def test_the_message_is_offered_when_the_car_has_scans_and_goes_out_in_the_langu
         notify.save_matrix(conn, uid, _Post({f"ev_{vid}": ["car_message"]}))
     client.post("/settings/language", data={"language": "de"})
     _put(vid, _scan(1, "P0171", "P0420-11"))
-    assert _check() == 1 and sent == [f"Neuer Fehler: Engine P0420-11 - {faultcodes.title('P0420', 'de')}"]
+    assert _check() == 1 and sent == [
+        f"Neuer Fehler: Motorsteuergerät P0420-11 - {faultcodes.title('P0420', 'de')}"
+    ]  # (a standard unit name is said in the language of the message: Engine -> Motorsteuergerät)
 
 
 # ------------------------------------------------------------------------------------------------------------- clearing the fault memory
@@ -403,8 +408,8 @@ def test_without_a_plugin_that_can_clear_nothing_is_offered(client):
     assert "clear_faults" not in client.get(f"/v/{slug(vid)}/security").text
 
 
-def test_clearing_is_asked_first_names_the_unit_and_is_sent_with_the_unit_and_the_number(client, plugin):
-    vid, pk, sent = plugin
+def test_clearing_is_asked_first_names_the_unit_and_is_sent_with_the_unit_and_the_number(client, scanner):
+    vid, pk, sent = scanner  # (a plugin that can scan too: it is the one that can begin a diagnosis, the tab waits for its answer)
     _put(vid, _scan(1, "P0420-11", "P0171"))
     url = f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults"
     ask = client.post(url, data={"unit": "7E0", "expect": "2"})  # without the answer yes: a page with the question
@@ -415,7 +420,9 @@ def test_clearing_is_asked_first_names_the_unit_and_is_sent_with_the_unit_and_th
     )
     assert client.get(url).status_code == 404  # a command with a unit has no page without one
     done = client.post(url, data={"unit": "7E0", "expect": "2", "confirmed": "1"})
-    assert done.status_code == 200 and "addon-status ok" in done.text
+    assert done.status_code == 303 and done.headers["location"].endswith(
+        "/security?tab=diagnosis"
+    )  # sent: no page in between, the tab goes on
     assert sent == [
         (
             "/priv/clear_faults",
@@ -426,7 +433,78 @@ def test_clearing_is_asked_first_names_the_unit_and_is_sent_with_the_unit_and_th
     assert (
         level == "warn" and message.startswith("command clear_faults (7E0) by ") and message.endswith(": sent")
     )  # who, what and where: in the log of the plugin
-    assert f'href="/v/{slug(vid)}/security"' in done.text  # back to the page the person came from
+    tab = client.get(done.headers["location"]).text
+    assert (
+        "Clear command sent" in tab and "Run diagnosis again" not in tab
+    )  # the tab waits for a scan that comes after the clearing (scans.phase)
+    with db.tx() as conn:
+        assert scans.phase(conn, vid) == "cleared" and scans.asked(conn, vid)["kind"] == "clear"
+
+
+def test_the_warning_window_gets_its_question_as_a_fragment_and_nothing_is_sent_from_there(client, scanner):
+    vid, pk, sent = scanner
+    _put(vid, _scan(1, "P0420-11", "P0171", extra=[{"id": "710", "name": "Gateway", "codes": []}]))
+    url = f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults"
+    ask = client.get(url, params={"unit": "7E0", "expect": "2", "fragment": "1"})
+    assert (
+        ask.status_code == 200 and ask.headers["cache-control"] == "no-store"
+    )  # (what a unit says is only true for the moment: never kept)
+    assert "<html" not in ask.text and 'class="cmd-q"' in ask.text  # only the question: the window of the tab builds itself around it
+    assert (
+        'data-ok="Yes, clear it"' in ask.text and 'data-wait="3"' in ask.text and 'data-cancel-label="Cancel"' in ask.text
+    )  # its two buttons, the yes after a wait
+    assert "Engine" in ask.text and "P0420-11" in ask.text and faultcodes.title("P0171", "en") in ask.text and "2 codes" in ask.text
+    assert ask.text.count("<li>") == 4 and "cannot be undone" in ask.text  # what happens, in four lines
+    assert sent == [] and _log(vid) == []  # a question sends nothing
+    for params, words in (
+        ({"unit": "7E0", "expect": "1"}, "number of fault codes changed"),  # the unit has other codes than the page showed
+        ({"unit": "710", "expect": "0"}, "no fault codes for this control unit"),  # a clean unit: nothing to clear
+        ({"unit": "7E9", "expect": "2"}, "no fault codes for this control unit"),
+        ({"unit": "../x", "expect": "2"}, "not valid"),
+    ):
+        said = client.get(url, params={**params, "fragment": "1"})
+        assert said.status_code == 200 and words in said.text and "data-ok" not in said.text and "cmd-list" not in said.text, (
+            params
+        )  # it says why, there is no yes
+    de = client.post("/settings/language", data={"language": "de"}) and client.get(
+        url, params={"unit": "7E0", "expect": "2", "fragment": "1"}
+    )
+    assert 'data-ok="Ja, wirklich löschen"' in de.text and "Fehlerspeicher löschen?" in de.text and "Motorsteuergerät" in de.text
+    assert (
+        client.get(f"/v/{slug(vid)}/integrations/{pk}/button/scan", params={"fragment": "1"}).status_code == 404
+    )  # only a command that asks has such a question
+    assert (
+        client.get(f"/v/{slug(vid)}/integrations/{pk}/button/nothing", params={"fragment": "1", "unit": "7E0", "expect": "2"}).status_code
+        == 404
+    )
+    assert sent == [] and _log(vid) == []
+
+
+def test_what_a_plugin_writes_into_the_question_arrives_as_text_never_as_markup(client, scanner):
+    """The window of the tab puts the question into the page with ``innerHTML`` (app.js): the name of the unit and the words of its codes come from a plugin,
+    so the fragment - and the page of the server for people without scripting - must carry them escaped, whatever they hold."""
+    vid, pk, sent = scanner
+    evil = '<img src=x onerror="alert(1)">'
+    _put(vid, _scan(1, {"code": "P1A2B-00", "text": evil}, "P0420-11", name=f'<b id="pwn">{evil}</b>'))
+    url = f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults"
+    answers = {
+        "fragment": client.get(url, params={"unit": "7E0", "expect": "2", "fragment": "1"}),
+        "page": client.post(url, data={"unit": "7E0", "expect": "2"}),  # (a form without scripting: the server asks on a page of its own)
+    }
+    for how, said in answers.items():
+        assert said.status_code == 200 and "cmd-q" in said.text, how
+        assert "&lt;b id=&#34;pwn&#34;&gt;" in said.text, how  # the markup shows as the letters it is made of
+        assert '<b id="pwn">' not in said.text and "<img src=x" not in said.text, how  # (not a tag of theirs in the page)
+    assert sent == []  # (a question only)
+
+
+def test_a_person_who_may_not_manage_gets_no_question(client, scanner, monkeypatch):
+    vid, pk, sent = scanner
+    _put(vid, _scan(1, "P0420-11"))
+    monkeypatch.setattr(addons_web, "_may_manage", lambda request: False)
+    url = f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults"
+    got = client.get(url, params={"unit": "7E0", "expect": "1", "fragment": "1"})
+    assert got.status_code in (303, 403) and "cmd-q" not in got.text and sent == []
 
 
 @pytest.mark.parametrize(
@@ -547,8 +625,11 @@ def test_a_control_unit_says_who_it_is_and_what_the_plugin_read_from_it(api):
     }
     assert api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=body).status_code == 200
     page = api.get(f"/v/{slug(1)}/security", follow_redirects=True).text
-    unit = page[page.index('class="card dg-unit"') : page.index('class="rec-grid"', page.index('class="card dg-unit"'))]
-    assert "Engine" in unit and "Control unit ID" in unit and ">7E0<" in unit and "1 fault code" in unit
+    start = page.index('class="sub-card dg-unit"')
+    unit = page[start : page.index("</details>", page.index('class="dg-head"', start))]  # the band of the unit and the data it opens
+    assert (
+        "Engine" in unit and "<small>7E0</small>" in unit and "Device data" in unit
+    )  # the name, the ID beside it, the fold at the right end
     labels = re.findall(r"<dt>([^<]*)</dt><dd>([^<]*)</dd>", unit)
     assert labels == [
         ("Model", "EX-ECM 4"),
@@ -559,12 +640,12 @@ def test_a_control_unit_says_who_it_is_and_what_the_plugin_read_from_it(api):
     ]  # the known ones in order, any other as written
     api.post("/settings/language", data={"language": "de"})
     de = api.get(f"/v/{slug(1)}/security", follow_redirects=True).text
-    assert "Steuergerät-ID" in de and "<dt>Teilenummer</dt><dd>EX-17</dd>" in de
-    other = _scan(0.5, "P0420")  # a unit that gives nothing: its header is its name and ID only
+    assert "Gerätedaten" in de and "<dt>Teilenummer</dt><dd>EX-17</dd>" in de
+    other = _scan(0.5, "P0420")  # a unit that gives nothing: its band is its name and ID only, there is nothing to open
     api.post("/settings/language", data={"language": "en"})
     assert api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=other).status_code == 200
     bare = api.get(f"/v/{slug(1)}/security", follow_redirects=True).text
-    assert "dg-unit-facts" not in bare
+    assert 'class="sub-card dg-unit"' in bare and 'class="dg-head"' not in bare
 
 
 # ------------------------------------------------------------------------------------------------------------------ the tabs of the page
@@ -614,50 +695,407 @@ def test_a_car_with_only_one_source_has_no_tabs_the_page_shows_what_there_is(cli
     assert _tab_keys(page) == [] and "Front left door · open" in page  # every door one by one
 
 
-def test_the_diagnosis_tab_offers_a_big_start_button_and_the_steps_of_a_plugin_that_can_scan(client, scanner):
+def _start_button(page: str, action: str) -> str:
+    """The button that starts the diagnosis, as written in the page (its tag up to the closing tag)."""
+    return page.split(action)[1].split("</button>")[0]
+
+
+def _in_its_slot(page: str, action: str) -> bool:
+    """The first tile of the page keeps the start button in the slot ``act`` (``.sh-do``) - after the picture and the words, never inside them."""
+    tile = page.split('<section class="card sh')[1].split("</section>")[0]
+    before, _, slot = tile.partition('class="sh-do"')
+    return bool(slot) and action in slot and action not in before and 'class="sh-main"' in before
+
+
+def test_the_diagnosis_tab_offers_a_start_button_and_the_steps_of_a_plugin_that_can_scan(client, scanner):
     vid, pk, sent = scanner
     page = client.get(f"/v/{slug(vid)}/security").text  # no scan yet, no report of the car: the page itself
     action = f'action="/v/{slug(vid)}/integrations/{pk}/button/scan"'
-    assert page.count(action) == 1 and 'class="primary big"' in page and "Start diagnosis" in page
+    assert page.count(action) == 1 and 'class="sh-act"' in page and "Start diagnosis" in page
+    assert _in_its_slot(
+        page, action
+    )  # (the button has a place of its own in the tile - not in the column of the words, where its word does not fit on a phone)
     assert (
         page.count('class="dg-step"') == 4 and "Switch the ignition on" in page and "After the repair" in page
     )  # (step 4: this plugin can clear)
-    assert "disabled" not in page.split('class="primary big"')[1].split("</button>")[0]  # the ignition is not known to be off
+    assert "dg-steps-4" in page and page.index("How it works") < page.index(
+        "Start diagnosis"
+    )  # the steps stand on top, the tile with its button under them
+    assert "disabled" not in _start_button(page, action)  # the ignition is not known to be off
     with db.tx() as conn:
         conn.execute(
             "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?,?,?,?)", (vid, "ignition", "off", "2026-12-06T10:00:00+00:00")
         )
     off = client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text  # (the car reports something now: the page has its tabs)
     assert (
-        'class="primary big" disabled' in off and "Ignition is off" in off and "Switch it on, then scan again" in off
+        "disabled" in _start_button(off, action) and "Ignition is off" in off and "Switch it on, then scan again" in off
     )  # the button waits and says why
     with db.tx() as conn:
         conn.execute("UPDATE live SET value = 'on' WHERE vehicle_id = ? AND key = 'ignition'", (vid,))
     on = client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text
-    assert "Ignition is on" in on and "disabled" not in on.split('class="primary big"')[1].split("</button>")[0]
+    assert "Ignition is on" in on and "disabled" not in _start_button(on, action)
     pressed = client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={})
-    assert pressed.status_code == 200 and sent[-1][1]["command"] == "scan"
-    assert f'href="/v/{slug(vid)}/security?tab=diagnosis"' in pressed.text  # the answer leads back to the tab
+    assert pressed.status_code == 303 and sent[-1][1]["command"] == "scan"
+    assert pressed.headers["location"].endswith(
+        f"/v/{slug(vid)}/security?tab=diagnosis"
+    )  # no page in between: the answer is the tab itself
 
 
-def test_with_scans_the_steps_are_one_tap_away_and_the_overview_invites_a_first_diagnosis(client, scanner):
+def test_the_steps_stand_on_top_until_a_diagnosis_was_done_and_the_overview_invites_a_first_one(client, scanner):
     from tests.test_nav_alerts import add_open_door
 
     vid, pk, _sent = scanner
     add_open_door(vid)
-    ov = client.get(f"/v/{slug(vid)}/security").text  # no scan yet: the car reports, the plugin can scan -> tabs, the Overview invites
-    assert _tab_keys(ov) == ["", "security", "diagnosis"] and "No diagnosis yet" in ov and "Start diagnosis" in ov and "dg-start" not in ov
-    assert "dg-start" in client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text
-    _put(vid, _scan(1, "P0420"))
-    diag = client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text
+    base = f"/v/{slug(vid)}/security"
+    action = f'action="/v/{slug(vid)}/integrations/{pk}/button/scan"'
+    ov = client.get(base).text  # no scan yet: the car reports, the plugin can scan -> tabs, the Overview invites
+    assert _tab_keys(ov) == ["", "security", "diagnosis"] and "No diagnosis yet" in ov and "Start diagnosis" in ov
+    assert "How it works" not in ov and 'class="sh-act"' not in ov  # (the steps and the button live on the tab of the diagnosis)
+    first = client.get(f"{base}?tab=diagnosis").text
+    steps = first.split("How it works")[1].split("</section>")[0]
+    assert 'class="dg-steps' in steps and "<details" not in steps and "<summary" not in steps  # open at the very top: nothing to fold
+    assert first.index("How it works") < first.index(action)
+    _put(vid, _scan(1, "P0420"))  # a scan that came from somewhere else: nobody began a diagnosis here
+    ready = client.get(f"{base}?tab=diagnosis").text
     assert (
-        'class="rec-more fc-more"><summary>' in diag.split("dg-start")[1] and "How it works" in diag
-    )  # the steps fold away once there is a scan
-    assert diag.count(f'action="/v/{slug(vid)}/integrations/{pk}/button/scan"') == 1
+        "How it works" in ready and "Ready for the diagnosis" in ready and "P0420" not in ready
+    )  # (not passed off as the state of the car now)
+    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={}).status_code == 303  # the person begins one ...
+    waiting = client.get(f"{base}?tab=diagnosis").text
+    assert (
+        "Diagnosis running" in waiting and "How it works" not in waiting and "P0420" not in waiting and action not in waiting
+    )  # ... it runs: nothing else stands there
+    _put(vid, _scan(0.0, "P0420"))  # the answer of the car
+    done = client.get(f"{base}?tab=diagnosis").text
+    assert "P0420" in done and "Run diagnosis again" in done and done.count(action) == 1
+    assert _in_its_slot(done, action)  # (with a result, too: the tile of the scan keeps the button in the same place)
+    assert "How it works" not in done  # the steps have done their work: they are gone, there is no fold to open them
 
 
 def test_without_a_plugin_that_can_scan_there_is_no_start_button(client):
     vid = create_vehicle(client)
     _put(vid, _scan(1, "P0420"))
     page = client.get(f"/v/{slug(vid)}/security").text
-    assert "dg-start" not in page and "Start diagnosis" not in page
+    assert 'class="sh-act"' not in page and "Start diagnosis" not in page and "How it works" not in page
+
+
+# ------------------------------------------------------------------------------------------------------ a diagnosis is what the person begins
+
+
+def _later(minutes: float) -> datetime:
+    return datetime.now(UTC) + timedelta(minutes=minutes)
+
+
+def test_the_tab_waits_for_a_scan_that_is_stored_after_the_request(env, client):
+    vid = create_vehicle(client)
+    with db.tx() as conn:
+        assert scans.phase(conn, vid) == "none" and scans.asked(conn, vid) is None  # nothing was ever read
+    _put(vid, _scan(5, "P0420"))
+    with db.tx() as conn:
+        assert scans.phase(conn, vid) == "ready"  # a scan is there, nobody asked for one
+        scans.ask(conn, vid)
+        note = scans.asked(conn, vid)
+        assert note["kind"] == "scan" and note["after"] == 1 and scans.phase(conn, vid) == "waiting"  # the scan that is there is no answer
+        assert scans.phase(conn, vid, now=_later(scans.WAIT_MINUTES - 1)) == "waiting"
+        assert scans.phase(conn, vid, now=_later(scans.WAIT_MINUTES + 1)) == "silent"  # the car did not answer in time
+    _put(vid, _scan(0.2, "P0420"))  # a scan that is STORED after the request is the answer - the clock of the plugin does not matter
+    with db.tx() as conn:
+        assert scans.phase(conn, vid) == "done" and scans.phase(conn, vid, now=_later(600)) == "done"
+        scans.ask(conn, vid, "clear")
+        assert scans.asked(conn, vid)["kind"] == "clear" and scans.phase(conn, vid) == "cleared"
+        assert (
+            scans.phase(conn, vid, now=_later(600)) == "cleared"
+        )  # a clearing does not run out: it says what to do next, whenever the person comes
+    _put(vid, _scan(0.1, "P0171"))
+    with db.tx() as conn:
+        assert scans.phase(conn, vid) == "done"
+        db.set_setting(conn, f"{scans.ASKED}.{vid}", "not a note")  # a note that cannot be read is no note
+        assert scans.asked(conn, vid) is None and scans.phase(conn, vid) == "ready"
+        db.set_setting(
+            conn, f"{scans.ASKED}.{vid}", "2026-12-06T10:00:00|1"
+        )  # (a note without its kind is a scan, and a time without a zone is ours)
+        assert scans.asked(conn, vid)["kind"] == "scan" and scans.asked(conn, vid)["when"].tzinfo is not None
+
+
+def test_the_page_is_made_for_the_person_who_can_begin_a_diagnosis_or_for_the_one_who_only_reads(env, client):
+    vid = create_vehicle(client)
+    _put(vid, _scan(30, "P0420"))
+    _put(vid, _scan(20, "P0171"))
+    with db.tx() as conn:
+        shown = scans.view(conn, vid)
+        assert scans.tab_phase(conn, vid, shown, None, True) == "ready"  # a plugin that reads: the tab waits for the person
+        assert scans.tab_phase(conn, vid, shown, None, False) == "done"  # nobody can begin one: the newest scan as it is
+        assert scans.tab_phase(conn, vid, None, None, False) == "none"
+        old = scans.view(conn, vid, selected=shown["list"][1]["id"])
+        assert scans.tab_phase(conn, vid, old, old["scan"]["id"], True) == "earlier"  # chosen from the list: shown as it was
+        scans.ask(conn, vid)
+    _put(vid, _scan(0.1, "P0171"))
+    with db.tx() as conn:
+        shown = scans.view(conn, vid)
+        assert scans.tab_phase(conn, vid, shown, None, True) == "done"
+        chosen = scans.view(conn, vid, selected=shown["list"][0]["id"])
+        assert scans.tab_phase(conn, vid, chosen, chosen["scan"]["id"], True) == "done"  # the result itself, opened by its own link
+        old = scans.view(conn, vid, selected=shown["list"][1]["id"])
+        assert scans.tab_phase(conn, vid, old, old["scan"]["id"], True) == "earlier"
+
+
+def test_the_tab_before_during_and_after_a_diagnosis(client, scanner):
+    vid, pk, _sent = scanner
+    _put(vid, _scan(30, "P0420"))
+    _put(vid, _scan(20, "P0171", "U0100", extra=[{"id": "710", "name": "Gateway", "codes": []}]))
+    base = f"/v/{slug(vid)}/security?tab=diagnosis"
+    action = f'action="/v/{slug(vid)}/integrations/{pk}/button/scan"'
+    ready = client.get(base).text
+    assert (
+        "Ready for the diagnosis" in ready and "dg-unit" not in ready and "P0171" not in ready
+    )  # the scans there are history, not the state of the car now
+    assert (
+        ready.count('class="dg-hist"') == 1 and ready.count("<li><a ") == 2 and ready.count(action) == 1
+    )  # the history is there, the way to a new diagnosis too
+    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={}).status_code == 303
+    waiting = client.get(base).text
+    assert "Diagnosis running" in waiting and "sh-spin" in waiting and action not in waiting and 'class="dg-hist"' not in waiting
+    assert "dg-unit" not in waiting and "How it works" not in waiting  # the ring turns, nothing else stands there
+    with db.tx() as conn:
+        scans.ask(conn, vid, "scan", now=_later(-(scans.WAIT_MINUTES + 1)))  # (the request is older than the wait)
+    silent = client.get(base).text
+    assert (
+        "No answer from the car" in silent and action in silent and "How it works" in silent
+    )  # the button is back, with the steps above it
+    answer = _scan(0.1, "P0171", "U0100", extra=[{"id": "710", "name": "Gateway", "codes": []}])
+    answer["values"] = {"battery_12v_v": 12.4}
+    _put(vid, answer)
+    done = client.get(base).text
+    assert (
+        done.count('class="sub-card dg-unit"') == 2 and "Latest read-out" in done and "Values at the time of the scan" in done
+    )  # 7E0 with codes, 710 clean
+    assert done.index("P0171") < done.index("Gateway")  # the unit with faults first
+    assert done.count("data-cmd-dialog") == 1  # the one unit with codes can be cleared; a clean one has nothing to clear
+    assert 'class="dg-hist"' in done and done.rindex('class="dg-hist"') > done.rindex(
+        'class="sub-card dg-unit"'
+    )  # the history is the last window
+    assert done.index("Values at the time of the scan") < done.index("Latest read-out")  # (the values of that moment come first)
+    older = client.get(base + "&scan=1").text
+    assert (
+        "Read out on" in older and "Earlier diagnosis" in older and "data-cmd-dialog" not in older and "How it works" not in older
+    )  # an old scan has no button of today
+
+
+def test_a_refused_command_does_not_start_the_wait_and_a_sent_one_does(client, scanner):
+    vid, pk, sent = scanner
+    _put(vid, _scan(5, "P0420"))
+    url = f"/v/{slug(vid)}/integrations/{pk}/button/scan"
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?,?,?,?)", (vid, "ignition", "off", "2026-12-06T10:00:00+00:00")
+        )
+    refused = client.post(url, data={})
+    assert refused.status_code == 200 and "ignition is off" in refused.text and sent == []
+    with db.tx() as conn:
+        assert scans.asked(conn, vid) is None and scans.phase(conn, vid) == "ready"  # nothing went out, so nothing is waited for
+        conn.execute("UPDATE live SET value = 'on' WHERE vehicle_id = ? AND key = 'ignition'", (vid,))
+    assert client.post(url, data={}).status_code == 303
+    with db.tx() as conn:
+        assert scans.asked(conn, vid)["kind"] == "scan" and scans.phase(conn, vid) == "waiting"
+
+
+def test_the_page_poll_notices_the_end_of_a_wait_and_the_answer(client, scanner):
+    vid, _pk, _sent = scanner
+    _put(vid, _scan(5, "P0420"))
+
+    def mark() -> str:
+        return client.get(f"/v/{vid}/live-state").json()["v"]
+
+    before = mark()
+    with db.tx() as conn:
+        scans.ask(conn, vid)
+    waiting = mark()
+    assert waiting != before  # asked: the page of the tab changes (the ring)
+    with db.tx() as conn:
+        scans.ask(conn, vid, "scan", now=_later(-(scans.WAIT_MINUTES + 1)))
+    assert mark() not in (before, waiting)  # the wait ran out: the page says that the car did not answer
+    _put(vid, _scan(0.1, "P0420"))
+    assert mark() not in (before, waiting)  # the answer came
+
+
+# ------------------------------------------------------------------------------------------------------ the plugin says how far the diagnosis is
+
+
+def test_a_plugin_tells_how_far_the_diagnosis_is(api):
+    token = setup(api)
+    assert "scan-state" in api.get("/api/v1", headers=hdr(token)).json()["features"]
+    url = "/api/v1/vehicles/1/scan-state"
+    assert api.post(url, json={"state": "waiting"}).status_code == 401  # a token, like for every other call
+    sent = {"state": "waiting", "expected_in_s": 72, "interval_s": 120, "since": "2026-12-10T10:00:00Z"}
+    ok = api.post(url, headers=hdr(token), json=sent)
+    assert ok.status_code == 200 and ok.json() == {"ok": True}
+    assert api.post(url, headers=hdr(token), json={}).status_code == 200  # (every key is optional)
+    assert api.post("/api/v1/vehicles/2/scan-state", headers=hdr(token), json={}).status_code == 403  # the token belongs to one car
+    assert api.post(url, headers=hdr(token), content=b"{nope").status_code == 400
+    assert api.post(url, headers=hdr(token), json=["state"]).status_code == 422  # a list is no state
+    assert api.post(url, headers=hdr(token), json={"units": [{"id": "01"}] * 3000}).status_code == 413  # (news of the moment, not a report)
+
+
+def test_what_a_plugin_says_is_cleaned_and_is_never_an_error():
+    assert scans.clean_state({}) == {"state": "reading"}  # nothing known: it runs
+    assert scans.clean_state({"state": "flying"})["state"] == "reading"
+    said = scans.clean_state(
+        {
+            "state": "waiting",
+            "expected_in_s": 72,
+            "overdue": True,
+            "phase": "dtc",
+            "n": "3 / 11",
+            "since": "2026-12-10T10:00:00Z",  # (what the app does not use is left out)
+            "interval_s": 120,
+            "units": [
+                {"id": "7E0", "name": "Engine", "state": "read", "codes": 2},
+                {"id": "7E1", "name": "  Transmission  ", "state": "reading"},
+                {"id": "7E2", "codes": 0},
+                {"id": "7E3", "state": "flying"},
+                {"id": "7E0", "name": "twice"},
+                {"id": "no good!", "name": "bad id"},
+                "not an object",
+            ],
+        }
+    )
+    assert said == {
+        "state": "waiting",
+        "left": 72,
+        "overdue": True,
+        "step": "dtc",
+        "n": "3/11",
+        "units": [
+            {"id": "7E0", "name": "Engine", "codes": 2, "state": "read"},
+            {"id": "7E1", "name": "Transmission", "state": "reading"},
+            {"id": "7E2", "codes": 0, "state": "read"},  # (a count and no word: it was read)
+            {"id": "7E3", "state": "reading"},
+        ],
+    }
+    for wrong in (99999, "72", True, -1):
+        assert "left" not in scans.clean_state({"expected_in_s": wrong})
+    assert (
+        scans.clean_state({"n": 3})["n"] == "3"
+        and "n" not in scans.clean_state({"n": "many"})
+        and "n" not in scans.clean_state({"n": True})
+    )
+    assert "overdue" not in scans.clean_state({"overdue": "yes"}) and "step" not in scans.clean_state({"phase": "all"})
+    assert len(scans.clean_state({"units": [{"id": f"U{i}"} for i in range(100)]})["units"]) == scans.MAX_UNITS
+    assert scans.clean_state({"units": [{"id": "01", "name": "x" * 200}]})["units"][0]["name"] == "x" * 60
+
+
+def test_what_a_plugin_says_counts_only_for_the_diagnosis_that_was_begun(env, client):
+    vid = create_vehicle(client)
+    _put(vid, _scan(5, "P0420"))
+    with db.tx() as conn:
+        scans.put_state(conn, vid, {"state": "reading"}, now=_later(-5))  # (nobody had asked yet)
+        assert scans.progress(conn, vid) is None
+        scans.ask(conn, vid, "scan", now=_later(-1))
+        assert scans.progress(conn, vid) is None  # a word from before the request belongs to an older diagnosis
+        scans.put_state(conn, vid, {"state": "waiting", "expected_in_s": 72})
+        said = scans.progress(conn, vid)
+        assert said["state"] == "waiting" and scans.phase(conn, vid) == "waiting"
+        at = datetime.fromisoformat(said["at"])
+        assert scans.clock(said, now=at + timedelta(seconds=30)) == 42  # the clock runs from the moment the word ARRIVED ...
+        assert scans.clock(said, now=at + timedelta(seconds=500)) == 0  # ... and never below nought
+        assert scans.clock({"state": "waiting", "at": said["at"]}) is None and scans.clock(said | {"state": "reading"}) is None
+        scans.put_state(conn, vid, {"state": "waiting", "expected_in_s": 72, "overdue": True})
+        assert scans.clock(scans.progress(conn, vid)) == 0  # the contact did not come: no figure to count down
+        for ended in scans.ENDED:  # the plugin says that nothing will come: the wait is over at once, the page says why
+            scans.put_state(conn, vid, {"state": ended})
+            assert scans.phase(conn, vid) == "silent" and scans.progress(conn, vid)["state"] == ended
+        scans.put_state(conn, vid, {"state": "reading"})
+        assert scans.phase(conn, vid) == "waiting"  # (the last word counts: the car came back)
+        assert scans.phase(conn, vid, now=_later(scans.WAIT_MINUTES + 1)) == "silent"  # the wait still runs out
+        scans.ask(conn, vid, "clear")
+        assert scans.progress(conn, vid) is None  # the clearing of a fault memory has its way of its own
+        db.set_setting(conn, f"{scans.STATE}.{vid}", "not a state")
+        scans.ask(conn, vid, "scan")
+        assert scans.progress(conn, vid) is None and scans.phase(conn, vid) == "waiting"  # what cannot be read is no word
+
+
+def test_the_tab_shows_what_the_plugin_says_while_it_waits(client, scanner):
+    vid, pk, _sent = scanner
+    _put(vid, _scan(30, "P0420"))
+    base = f"/v/{slug(vid)}/security?tab=diagnosis"
+    action = f'action="/v/{slug(vid)}/integrations/{pk}/button/scan"'
+    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={}).status_code == 303
+
+    def mark() -> str:
+        return client.get(f"/v/{vid}/live-state").json()["v"]
+
+    plain = client.get(base).text
+    assert "Diagnosis running" in plain and "dg-clock" not in plain and "dg-now" not in plain  # a plugin that says nothing: as before
+    before = mark()
+    with db.tx() as conn:
+        scans.put_state(conn, vid, {"state": "waiting", "expected_in_s": 90})
+    clock = client.get(base).text
+    shown = re.search(r'<b class="dg-clock" data-clock="(\d+)">(\d+):(\d\d)</b>', clock)
+    assert (
+        shown and 88 <= int(shown[1]) <= 90 and int(shown[2]) * 60 + int(shown[3]) == int(shown[1])
+    )  # the figure and its words say the same
+    assert "Waiting for the car" in clock and "Diagnosis running" not in clock and "sh-spin" in clock and action not in clock
+    assert mark() != before  # (the page of the tab changes with every word of the plugin)
+    with db.tx() as conn:
+        scans.put_state(conn, vid, {"state": "waiting", "expected_in_s": 90, "overdue": True})
+    assert 'data-clock="0">…</b>' in client.get(base).text  # overdue: dots, no figure
+    with db.tx() as conn:
+        scans.put_state(
+            conn,
+            vid,
+            {
+                "state": "reading",
+                "phase": "dtc",
+                "n": "1/3",
+                "units": [
+                    {"id": "7E0", "name": "Engine", "state": "read", "codes": 4},
+                    {"id": "7E1", "name": "Transmission", "state": "reading"},
+                    {"id": "7E2", "name": "Brakes", "state": "failed"},
+                    {"id": "7E3", "name": "Climate", "state": "read", "codes": 0},
+                ],
+            },
+        )
+    reading = client.get(base).text
+    assert "Diagnosis running" in reading and "Reading fault codes · 1/3" in reading and "dg-clock" not in reading
+    assert "Control units found so far" in reading and reading.count('class="dg-row"') == 4
+    assert "4 codes" in reading and "Reading ..." in reading and "No answer" in reading and "Clean" in reading
+    assert (
+        reading.index("Engine") < reading.index("Transmission") < reading.index("Brakes") < reading.index("Climate")
+    )  # as the plugin found them
+    for words, said in (
+        ("No contact to the car", "no_contact"),
+        ("The car did not accept the diagnosis", "refused"),
+        ("The diagnosis was interrupted", "aborted"),
+        ("The diagnosis was cancelled", "cancelled"),
+    ):
+        with db.tx() as conn:
+            scans.put_state(conn, vid, {"state": said})
+        ended = client.get(base).text
+        assert words in ended and action in ended and "How it works" in ended and "Diagnosis running" not in ended and "dg-now" not in ended
+    client.post("/settings/language", data={"language": "de"})
+    with db.tx() as conn:
+        scans.put_state(conn, vid, {"state": "waiting", "expected_in_s": 60})
+    de = client.get(base).text
+    assert "Warte auf das Auto" in de and "bei seinem nächsten Kontakt" in de and "Waiting for the car" not in de
+
+
+def test_a_word_the_service_says_while_it_answers_the_button_counts(client, scanner, monkeypatch):
+    vid, pk, _sent = scanner
+
+    def call(pk_, path, payload, vehicle, user="ha", timeout=10.0):
+        with db.tx() as conn:  # (the service gets the start and says at once that it waits for the car - before it has answered the app)
+            scans.put_state(conn, vehicle, {"state": "waiting", "expected_in_s": 45})
+        return True, ""
+
+    monkeypatch.setattr(pluginsvc, "call", call)
+    _put(vid, _scan(5, "P0420"))
+    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={}).status_code == 303
+    with db.tx() as conn:
+        assert scans.progress(conn, vid)["state"] == "waiting"  # it came BEFORE the app wrote the request down - and belongs to it
+
+
+def test_the_news_of_a_diagnosis_goes_with_the_car_and_is_not_backed_up():
+    # (tests/test_nothing_left_behind.py wipes exactly the keys of these two lists when a car is deleted - and the next car gets the number again)
+    assert {scans.ASKED, scans.STATE} <= set(vehiclebackup.SETTINGS_SKIPPED) and not {scans.ASKED, scans.STATE} & set(
+        vehiclebackup.SETTINGS
+    )

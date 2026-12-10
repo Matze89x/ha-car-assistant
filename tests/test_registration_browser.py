@@ -67,8 +67,8 @@ def _add_car(b, base, name, fuel):
         + ");});Array.prototype.forEach.call(f.elements['fuel2_type'],function(r){r.checked=(r.value==='');});f.requestSubmit();})()"
     )  # (nothing is preselected and both questions are required: the second is answered with "none")
     b.wait_for(
-        "/^\\/v\\/[^/]+\\/setup$/.test(location.pathname)", seconds=40
-    )  # (a new car starts with its first step: /v/<its slug>/setup)
+        "/^\\/v\\/[^/]+\\/setup$/.test(location.pathname) && !!document.querySelector('form.setup-form')", seconds=40
+    )  # (a new car starts with its first step: /v/<its slug>/setup - the address changes before the page is built: wait for its form, too)
     b.run("document.querySelector('form.setup-form').requestSubmit()")  # Continue: the car stays as the form made it (every function on)
     b.wait_for("/^\\/v\\/[^/]+$/.test(location.pathname)", seconds=20)  # (the page of the new car: /v/<its slug>)
     return b.run("location.pathname.split('/')[2]")

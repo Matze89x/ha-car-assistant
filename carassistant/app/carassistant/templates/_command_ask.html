@@ -1,0 +1,19 @@
+{# The question before the fault memory of ONE control unit is cleared (clear_faults) - the same words in the warning window of the Diagnosis tab (app.js fetches this with ?fragment=1 and builds the two
+   buttons from the data- attributes of .cmd-q) and on the page of the server (addon_command.html, for people without scripting). ``target``: the unit with the codes the person saw; ``bad``: why the question
+   cannot be asked (the unit changed since the page was drawn) - then that is all there is, and no button that does it; ``confirm``: the text a plugin gave its button - it takes the place of the list. #}
+{% from "_macros.html" import icon with context %}
+<div class="cmd-q" data-cancel-label="{{ _('btn.cancel') }}"{% if not bad %} data-ok="{{ _('cmd.sure') }}" data-wait="3"{% endif %}>
+  <h2 id="cmdlg-t" class="cmd-h">{{ icon('alert', 22) }}<span>{{ _('cmd.clear_q') }}</span></h2>
+  {% if bad %}<p class="hint">{{ icon('info', 14) }}<span>{{ _(bad) }}</span></p>
+  {% else %}
+  <div class="cmd-unit"><span class="cmd-un"><b>{{ target.name }}</b><small>{{ target.id }}</small></span><span class="badge st-warn">{{ _('scan.one_b') if target.n == 1 else _('scan.n_b', n=target.n) }}</span></div>
+  <ul class="sh-chips cmd-codes">{% for c in target.codes %}<li class="sh-chip"><span class="wd-code">{{ c.code }}</span>{% if c.text != c.code %}<span>{{ c.text }}</span>{% endif %}</li>{% endfor %}</ul>
+  {% if confirm %}<p class="cmd-text">{{ confirm }}</p>
+  {% else %}<ul class="cmd-list">
+    <li>{{ icon('delete-outline', 18) }}<span>{{ _('cmd.clear_l1') }}</span></li>
+    <li>{{ icon('refresh', 18) }}<span>{{ _('cmd.clear_l2') }}</span></li>
+    <li>{{ icon('car-wrench', 18) }}<span>{{ _('cmd.clear_l3') }}</span></li>
+    <li>{{ icon('alert-outline', 18) }}<span>{{ _('cmd.clear_l4') }}</span></li>
+  </ul>{% endif %}
+  {% endif %}
+</div>

@@ -1,18 +1,19 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
-{{ page_head(button.icon or 'play-circle-outline', button.label, help=('plugins' if addon.kind == 'plugin' else 'integrations')) }}
-<section class="card addon-result">
+{{ page_head(button.icon or 'play-circle-outline', _('scan.clear') if target else button.label, help=('plugins' if addon.kind == 'plugin' else 'integrations')) }}
+<section class="card addon-result cmd-page">
+  {% if target %}{# clear_faults: WHICH control unit, how many codes, and what they are - what the person saw on the Diagnosis tab (the same question the warning window asks) #}
+  {% include "_command_ask.html" %}
+  {% else %}
   <h2>{{ icon(addon.m.icon or ('plug' if addon.kind == 'plugin' else 'puzzle'), 20) }} {{ addon.m.name }}</h2>
-  {% if target %}{# clear_faults: WHICH control unit, how many codes, and what they are - what the person saw on the Security page #}
-  <p class="hint">{{ icon('info', 14) }} {{ button.confirm or _('scan.clear_ask', unit=target.name, n=target.n) }}</p>
-  <ul class="sh-chips">{% for c in target.codes %}<li class="sh-chip"><span class="wd-code">{{ c.code }}</span>{% if c.text != c.code %}<span>{{ c.text }}</span>{% endif %}</li>{% endfor %}</ul>
-  {% else %}<p class="hint">{{ icon('info', 14) }} {{ button.confirm or _('cmd.ask') }}</p>{% endif %}
+  <p class="hint">{{ icon('info', 14) }} {{ button.confirm or _('cmd.ask') }}</p>
+  {% endif %}
   <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/button/{{ button.id }}" class="addon-bar addon-ask">
     <input type="hidden" name="confirmed" value="1">
     {% if target %}<input type="hidden" name="unit" value="{{ target.id }}"><input type="hidden" name="expect" value="{{ target.n }}">{% endif %}
     <a class="button" href="{{ base }}{{ back_to }}">{{ icon('close', 18) }}<span>{{ _('btn.cancel') }}</span></a>
-    <button class="primary">{{ icon(button.icon or 'play-circle-outline', 18) }}<span>{{ button.label }}</span></button>
+    <button class="primary{{ ' danger' if target }}">{{ icon('delete' if target else (button.icon or 'play-circle-outline'), 18) }}<span>{{ _('cmd.sure') if target else button.label }}</span></button>
   </form>
 </section>
 {% endblock %}

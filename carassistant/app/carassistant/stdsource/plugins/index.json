@@ -4,7 +4,7 @@
       "id": "demo-connector",
       "name": "Demo connector",
       "description": "Plays a made-up drive for a demo car, once every 5 seconds, through the normal interface.",
-      "version": "4",
+      "version": "5",
       "icon": "car-side",
       "l10n": {
         "de": {

@@ -15,7 +15,7 @@ import re
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-from . import faultcodes
+from . import db, faultcodes, i18n, regional
 from .connectors import MAX_ODOMETER_KM, SRC_MAX, ApiError, _iso, _now, _num
 from .messages import ALIASES, TONE
 
@@ -26,11 +26,78 @@ MAX_CODES = 300  # fault codes of one scan
 MAX_FREEZE = 12  # values of a freeze frame
 MAX_INFO = 10  # facts of a control unit (software, hardware, part number ...)
 MAX_VALUES = 24  # live values of the moment of the scan
+ARCHIVE_MAX = 30  # old fault codes shown in the archive of ONE control unit
 UNIT_ID = re.compile(r"[0-9A-Za-z][0-9A-Za-z._-]{0,15}")
 CODE = re.compile(r"[0-9A-Z][0-9A-Z._-]{1,15}")  # P0420, U0100, B1A2B-00, 01234 ...: the way a diagnostic tool writes it
 NAME = re.compile(r"[a-z][a-z0-9_]{0,31}")
 FAMILIES = {"P": "powertrain", "C": "chassis", "B": "body", "U": "network"}  # the first letter of an OBD2 code
-ORDER = {"static": 0, "pending": 1, "sporadic": 2, "stored": 3}  # what matters first
+ORDER = {"static": 0, "pending": 1, "sporadic": 2, "": 3}  # what matters first (a code without a status last)
+
+# The standard names of control units. A plugin names a unit as it likes (``name``); a name from this list - in English, in any case, with the usual short forms -
+# is shown in the language of the page ("Engine" -> "Motorsteuergerät") with the symbol that fits it; the words are ``scan.u.<kind>`` in the language files.
+# English pages and every other name show what the plugin wrote. ``kind -> (symbol, the names that mean it)``.
+UNIT_KINDS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "engine": (
+        "engine-outline",
+        ("engine", "engine control", "engine control unit", "engine electronics", "engine management", "ecu", "ecm"),
+    ),
+    "transmission": ("drivetrain", ("transmission", "gearbox", "transmission control", "transmission control unit", "tcu", "tcm")),
+    "drive": ("car-electric", ("drive", "drive unit", "drive control", "electric drive", "electric motor", "traction motor")),
+    "brakes": ("car-brake-abs", ("brakes", "brake", "brake control", "brake system", "braking", "abs", "esp", "abs esp")),
+    "airbag": ("airbag", ("airbag", "airbags", "airbag control", "srs", "restraints", "occupant protection")),
+    "steering": ("steering", ("steering", "steering control", "power steering", "eps", "steering assist")),
+    "instruments": ("speedometer", ("instruments", "instrument cluster", "instrument panel", "cluster", "dashboard")),
+    "climate": ("air-conditioner", ("climate", "climate control", "air conditioning", "a c", "ac", "hvac", "heating and cooling")),
+    "body": (
+        "car-settings",
+        ("body", "body control", "body control module", "body electronics", "bcm", "central electrics", "comfort system"),
+    ),
+    "gateway": ("sitemap", ("gateway", "central gateway", "diagnostic gateway", "diagnostic interface")),
+    "battery": (
+        "car-battery",
+        ("battery", "battery management", "battery control", "bms", "hv battery", "high voltage battery", "traction battery"),
+    ),
+    "charger": ("ev-plug-type2", ("charger", "charging", "charging control", "on board charger", "onboard charger", "obc")),
+    "infotainment": ("car-info", ("infotainment", "radio", "head unit", "multimedia", "navigation", "entertainment")),
+    "parking": (
+        "car-parking-lights",
+        ("parking", "parking aid", "parking assist", "park assist", "parking sensors", "park distance control", "pdc"),
+    ),
+    "lighting": ("car-light-high", ("lighting", "lights", "light control", "headlights", "headlamps", "lamps")),
+    "doors": ("car-door", ("doors", "door", "door control", "door electronics")),
+    "seats": ("car-seat", ("seats", "seat", "seat control", "seat electronics", "seat memory")),
+    "tyres": ("car-tire-alert", ("tyres", "tires", "tyre pressure", "tire pressure", "tyre pressure monitoring", "tpms")),
+    "assist": ("car-cruise-control", ("driver assistance", "assistance", "driver assist", "adas")),
+}
+UNIT_ICON = "car-cog"  # a unit with a name of its own
+_UNIT_NAMES = {name: kind for kind, (_icon, names) in UNIT_KINDS.items() for name in names}
+
+
+def _plain(name: str) -> str:
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", name.casefold()).split())
+
+
+def unit_kind(name: str | None) -> str | None:
+    """The standard kind a unit's name stands for (``"Gearbox"`` -> ``"transmission"``), or ``None`` for a name of the plugin's own."""
+    return _UNIT_NAMES.get(_plain(name)) if isinstance(name, str) else None
+
+
+def unit_icon(name: str | None) -> str:
+    """The symbol of a control unit: the one of its kind, else the one of a unit with a name of its own."""
+    kind = unit_kind(name)
+    return UNIT_KINDS[kind][0] if kind else UNIT_ICON
+
+
+def unit_title(unit: dict, lang: str = "en") -> str:
+    """The name of a control unit as a page in ``lang`` shows it: a standard name in the words of that language (when the language has them), else the
+    name the plugin wrote, else the ID of the unit. An English page shows the plugin's own name."""
+    name = unit.get("name") or ""
+    kind = unit_kind(name)
+    if kind and lang.split("-")[0].lower() != "en":
+        t = i18n.translator(lang)
+        if t.has(f"scan.u.{kind}"):  # type: ignore[attr-defined]
+            return t(f"scan.u.{kind}")
+    return name or unit["id"]
 
 
 def _text(value: object, limit: int) -> str:
@@ -221,7 +288,8 @@ FRESH_HOURS = 48  # a scan older than this is no news any more (a person who swi
 def fresh(conn: sqlite3.Connection, vehicle_id: int, lang: str = "en", now: datetime | None = None) -> list[dict]:
     """The codes of the newest scan that were NOT in the scan before - what a person is told about (``notify.py``): ``[{"scan", "unit", "code", "text"}]``,
     ``text`` being the words for the message (the title of the catalog, what the plugin says, else nothing). The first scan of a car has nothing to be
-    compared with, so it tells nothing; a code that is still there in the next scan is no longer new, one that went and came back is new again."""
+    compared with, so it tells nothing; a code that is still there in the next scan is no longer new, one that went and came back is new again. A code the
+    unit only keeps in memory (``stored``) is history, not news."""
     got = read(conn, vehicle_id, 2)
     if len(got) < 2:
         return []
@@ -236,13 +304,11 @@ def fresh(conn: sqlite3.Connection, vehicle_id: int, lang: str = "en", now: date
     out = []
     for unit in scan["units"]:
         for c in unit["codes"]:
-            if (unit["id"], c["code"]) in old:
+            if not is_current(c) or (unit["id"], c["code"]) in old:  # (a code a unit only keeps in memory is history, no news)
                 continue
             text, detail, _known = headline(c["code"], c.get("text") or "", lang)
             words = "" if text == c["code"] else text + (f" ({detail})" if detail else "")
-            out.append(
-                {"scan": scan["id"], "unit": unit.get("name") or unit["id"], "unit_id": unit["id"], "code": c["code"], "text": words}
-            )
+            out.append({"scan": scan["id"], "unit": unit_title(unit, lang), "unit_id": unit["id"], "code": c["code"], "text": words})
     return out
 
 
@@ -254,7 +320,7 @@ def unit_view(conn: sqlite3.Connection, vehicle_id: int, unit_id: str, lang: str
         if unit["id"] == unit_id and unit["codes"]:
             return {
                 "id": unit["id"],
-                "name": unit.get("name") or unit["id"],
+                "name": unit_title(unit, lang),
                 "n": len(unit["codes"]),
                 "scan": got[0]["id"],
                 "codes": [{"code": c["code"], "text": headline(c["code"], c.get("text") or "", lang)[0]} for c in unit["codes"]],
@@ -267,6 +333,17 @@ def family(code: str) -> str | None:
     return FAMILIES.get(code[:1])
 
 
+def is_current(code: dict) -> bool:
+    """Is the fault there now? Every code is, except one the control unit only keeps in its memory (status ``stored``): that one belongs to the archive of its
+    unit, so that the list of a unit shows what is wrong NOW. A code without a status counts as there - nothing says it is not."""
+    return code.get("status") != "stored"
+
+
+def n_current(units: list[dict]) -> int:
+    """How many of the codes in ``units`` are there now (``is_current``)."""
+    return sum(1 for u in units for c in u.get("codes", ()) if is_current(c))
+
+
 def tone(n_codes: int, worst: str | None = None) -> str:
     """The colour of a scan: nothing found is calm (``ok``); permanent codes ask for a look (``overdue``), the rest is ``soon``."""
     if not n_codes:
@@ -275,29 +352,33 @@ def tone(n_codes: int, worst: str | None = None) -> str:
 
 
 def _worst(units: list[dict]) -> str | None:
-    found = [c.get("status") or "stored" for u in units for c in u["codes"]]
+    """The status that matters most among the faults that are there now (``None`` without one)."""
+    found = [c.get("status") or "" for u in units for c in u["codes"] if is_current(c)]
     return min(found, key=lambda s: ORDER.get(s, 9)) if found else None
 
 
 def _keys(scan: dict) -> set[tuple[str, str]]:
-    return {(u["id"], c["code"]) for u in scan["units"] for c in u["codes"]}
+    """``(unit, code)`` of every fault that is there in a scan (what a unit only keeps in its memory is not)."""
+    return {(u["id"], c["code"]) for u in scan["units"] for c in u["codes"] if is_current(c)}
 
 
 OPEN_DAYS = 30  # the codes of the newest scan ask for a look this long (Home tile, dot on the tab); the app cannot see the car, so an old scan stops nagging
 
 
 def has_open(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> bool:
-    """Does the NEWEST scan of the car have fault codes and is it younger than ``OPEN_DAYS``? One light query (no report is read): the dot on the tab of the
-    Security page asks it on every page."""
+    """Does the NEWEST scan of the car have faults that are there now and is it younger than ``OPEN_DAYS``? One query for one row: the dot on the tab of the
+    Security page asks it on every page (the age is looked at first, the report is read only for a scan that is young enough)."""
     row = conn.execute(
-        "SELECT n_codes, ts FROM vehicle_scans WHERE vehicle_id = ? ORDER BY ts DESC, id DESC LIMIT 1", (vehicle_id,)
-    ).fetchone()
-    if row is None or not row["n_codes"]:
+        "SELECT * FROM vehicle_scans WHERE vehicle_id = ? ORDER BY ts DESC, id DESC LIMIT 1", (vehicle_id,)
+    ).fetchone()  # (the whole row: _report reads it)
+    if row is None:
         return False
     try:
-        return (now or datetime.now(UTC)) - datetime.fromisoformat(row["ts"]) <= timedelta(days=OPEN_DAYS)
+        if (now or datetime.now(UTC)) - datetime.fromisoformat(row["ts"]) > timedelta(days=OPEN_DAYS):
+            return False
     except ValueError:
         return False
+    return bool(n_current(_report(row)["units"]))
 
 
 def attention(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> dict | None:
@@ -312,54 +393,259 @@ def attention(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = 
     new = 0 if old is None else len(_keys(scan) - old)
     return {
         "scan": scan["id"],
-        "n": scan["n_codes"],
+        "n": n_current(scan["units"]),
         "new": new,
         "before": old is not None,
-        "tone": tone(scan["n_codes"], _worst(scan["units"])),
+        "tone": tone(n_current(scan["units"]), _worst(scan["units"])),
         "ts": scan["ts"],
     }
 
 
+ASKED = "scan.asked"  # per car (settings, ``<prefix>.<car>``): when the person asked the car for a diagnosis - or sent the clearing of a fault memory - and what was newest then
+WAIT_MINUTES = 10  # how long the Diagnosis tab waits for the answer to a diagnosis before it says that the car did not answer (the plugin polls, the car reads)
+
+
+def ask(conn: sqlite3.Connection, vehicle_id: int, kind: str = "scan", now: datetime | None = None) -> None:
+    """The person asked the car for a diagnosis (``kind`` ``scan``) or sent the clearing of a fault memory (``clear``): the scans there are so far are no longer
+    what the Diagnosis tab shows as news - it waits for the NEWEST one (``phase``). What is written down is the scan that is the newest at this moment, not only
+    the time: the clock of a plugin may differ from ours, a scan that is STORED after the request is the answer."""
+    newest = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vehicle_id,)).fetchone()["n"] or 0
+    when = (now or datetime.now(UTC)).isoformat(timespec="seconds")
+    db.set_setting(conn, f"{ASKED}.{vehicle_id}", f"{when}|{newest}|{kind if kind == 'clear' else 'scan'}")
+
+
+def asked(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
+    """What ``ask`` wrote down - ``{"ts", "when", "after", "kind"}`` - or ``None`` (nothing asked yet, or a note that cannot be read)."""
+    parts = (db.get_setting(conn, f"{ASKED}.{vehicle_id}", "") or "").split("|")
+    try:
+        when, after = datetime.fromisoformat(parts[0]), int(parts[1])
+    except (ValueError, IndexError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=UTC)
+    return {"ts": parts[0], "when": when, "after": after, "kind": "clear" if parts[2:3] == ["clear"] else "scan"}
+
+
+STATE = "scan.state"  # per car (settings, ``<prefix>.<car>``): what a plugin last said about the diagnosis that runs (``put_state``) - only the newest
+STATES = ("waiting", "reading", "done", "refused", "aborted", "no_contact", "cancelled")
+ENDED = (
+    "no_contact",
+    "refused",
+    "aborted",
+    "cancelled",
+)  # the plugin says that the diagnosis brings no result: the wait ends at once and says why
+STEPS = ("ids", "dtc", "ident")  # what a plugin does: it looks for the control units, reads their fault codes, reads their data
+UNIT_STATES = ("pending", "reading", "read", "failed")
+MAX_WAIT_S = 3600  # the clock of the tile: the seconds until the car is expected to be in touch
+COUNT = re.compile(r"\d{1,3}(?:/\d{1,3})?")  # how far a step is: "3/11", or a number
+STEP_WORDS = {"ids": "scan.ph.ids", "dtc": "scan.ph.dtc", "ident": "scan.ph.ident"}
+UNIT_WORDS = {"pending": "scan.lv.pending", "reading": "scan.lv.reading", "failed": "scan.lv.failed"}
+END_WORDS = {
+    "no_contact": ("scan.end.no_contact", "scan.end.no_contact_sub"),
+    "refused": ("scan.end.refused", "scan.end.refused_sub"),
+    "aborted": ("scan.end.aborted", "scan.end.aborted_sub"),
+    "cancelled": ("scan.end.cancelled", "scan.end.cancelled_sub"),
+}
+
+
+def clean_state(raw: dict) -> dict:
+    """What a plugin says about the diagnosis that runs (``POST .../scan-state``), as the app keeps it: ``{"state", "left", "overdue", "step", "n", "units"}``. Every key is
+    optional and nothing here is an error - it is news of the moment, not a record: what cannot be read is left out, a state nobody knows is *reading*."""
+    state: dict = {"state": raw["state"] if raw.get("state") in STATES else "reading"}
+    if (left := _number(raw.get("expected_in_s"), 0, MAX_WAIT_S)) is not None:
+        state["left"] = int(left)
+    if raw.get("overdue") is True:
+        state["overdue"] = True
+    if raw.get("phase") in STEPS:
+        state["step"] = raw["phase"]
+    n = raw.get("n")
+    count = _text(n, 8).replace(" ", "") if isinstance(n, str | int) and not isinstance(n, bool) else ""
+    if COUNT.fullmatch(count):
+        state["n"] = count
+    units: list[dict] = []
+    for item in raw["units"][:MAX_UNITS] if isinstance(raw.get("units"), list) else ():
+        uid = _text(item.get("id"), 16).replace(" ", "") if isinstance(item, dict) else ""
+        if not UNIT_ID.fullmatch(uid) or any(u["id"] == uid for u in units):
+            continue
+        unit: dict = {"id": uid}
+        if name := _text(item.get("name"), 60):
+            unit["name"] = name
+        codes = _number(item.get("codes"), 0, 999)
+        if codes is not None:
+            unit["codes"] = int(codes)
+        unit["state"] = item["state"] if item.get("state") in UNIT_STATES else ("read" if codes is not None else "reading")
+        units.append(unit)
+    if units:
+        state["units"] = units
+    return state
+
+
+def put_state(conn: sqlite3.Connection, vehicle_id: int, data: object, now: datetime | None = None) -> None:
+    """Keep what a plugin says about the diagnosis that runs - only the newest, with the moment it ARRIVED by our clock (the clock of a plugin may differ)."""
+    if not isinstance(data, dict):
+        raise ApiError("invalid_value", "The body must be an object (state, expected_in_s, phase, n, units).", 422)
+    state = clean_state(data)
+    state["at"] = (now or datetime.now(UTC)).isoformat(timespec="seconds")
+    db.set_setting(conn, f"{STATE}.{vehicle_id}", json.dumps(state, ensure_ascii=False, separators=(",", ":")))
+
+
+def _when(text: str) -> datetime:
+    at = datetime.fromisoformat(text)
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
+
+
+def _progress(conn: sqlite3.Connection, vehicle_id: int, note: dict) -> dict | None:
+    try:
+        got = json.loads(db.get_setting(conn, f"{STATE}.{vehicle_id}", "") or "null")
+        at = _when(got["at"])
+    except (ValueError, TypeError, KeyError):
+        return None
+    return got if at >= note["when"] else None  # (a report that came before the request is the one of an older diagnosis)
+
+
+def progress(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
+    """What a plugin said about the diagnosis the person BEGAN (``put_state``), or ``None``: nothing came after the request, or what is being asked is the clearing of a fault
+    memory (that has its way of its own). Meant for the time the tab waits (``phase``: ``waiting``, ``silent``) - a scan stored after the request is the result and says it all."""
+    note = asked(conn, vehicle_id)
+    return _progress(conn, vehicle_id, note) if note is not None and note["kind"] == "scan" else None
+
+
+def clock(state: dict | None, now: datetime | None = None) -> int | None:
+    """The seconds the clock of the tile *Waiting for the car* shows now: what the plugin expected when it reported (``expected_in_s``), less the time since the report ARRIVED.
+    ``None`` without an expectation (or when the state is another one), 0 when the contact is overdue."""
+    if not state or state.get("state") != "waiting" or "left" not in state:
+        return None
+    if state.get("overdue"):
+        return 0
+    return max(0, state["left"] - int(((now or datetime.now(UTC)) - _when(state["at"])).total_seconds()))
+
+
+def live(state: dict | None, t, lang: str = "en", now: datetime | None = None) -> dict | None:
+    """What the tile of a diagnosis that runs says of ``progress``, in words: ``{"state", "clock", "clock_text", "step", "units", "end"}`` - ``clock`` the seconds the browser counts down
+    (0: overdue, ``None``: nothing expected), ``step`` what the plugin does now (*Reading fault codes · 3/11*), ``units`` the control units it has found so far with what it knows of
+    each (``title``, ``icon``, ``text``, ``tone``), ``end`` the title and the words of a diagnosis that ends without a result."""
+    if not state:
+        return None
+    secs = clock(state, now)
+    out: dict = {
+        "state": state["state"],
+        "clock": secs,
+        "clock_text": "" if secs is None else (f"{secs // 60}:{secs % 60:02d}" if secs else "…"),
+        "step": "",
+        "units": [],
+        "end": None,
+    }
+    if state["state"] in ENDED:
+        out["end"] = tuple(t(key) for key in END_WORDS[state["state"]])
+        return out
+    if state.get("step"):
+        out["step"] = t(STEP_WORDS[state["step"]]) + (f" · {state['n']}" if state.get("n") else "")
+    for u in state.get("units", ()):
+        codes = u.get("codes")
+        if u["state"] == "read":
+            text = "" if codes is None else (t("scan.none_b") if not codes else (t("scan.one_b") if codes == 1 else t("scan.n_b", n=codes)))
+            shade = "" if codes is None else tone(codes)
+        else:
+            text, shade = t(UNIT_WORDS[u["state"]]), "soon" if u["state"] == "failed" else ""
+        out["units"].append({"title": unit_title(u, lang), "icon": unit_icon(u.get("name")), "text": text, "tone": shade})
+    return out
+
+
+def phase(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> str:
+    """Where the Diagnosis tab of a car stands. A diagnosis is what the person BEGINS: until then the tab is calm and waits, and the fault codes of a scan that
+    is older than the request are not passed off as the state of the car now. ``none`` - no scan yet; ``ready`` - scans exist, none was asked for; ``waiting`` - asked,
+    the answer is not there yet; ``silent`` - asked, and nothing came for ``WAIT_MINUTES`` - or the plugin said that the diagnosis brings none (``ENDED``); ``cleared`` - a fault memory was cleared and no scan has come since;
+    ``done`` - a scan was stored after the request: that is the result."""
+    newest = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vehicle_id,)).fetchone()["n"]
+    note = asked(conn, vehicle_id)
+    if note is None:
+        return "none" if newest is None else "ready"
+    if newest is not None and newest > note["after"]:
+        return "done"
+    if note["kind"] == "clear":
+        return "cleared"
+    if (now or datetime.now(UTC)) - note["when"] >= timedelta(minutes=WAIT_MINUTES):
+        return "silent"
+    said = _progress(conn, vehicle_id, note)
+    return "silent" if said and said.get("state") in ENDED else "waiting"
+
+
+def tab_phase(conn: sqlite3.Connection, vehicle_id: int, shown: dict | None, selected: int | None, can_ask: bool) -> str:
+    """``phase`` for the page. A person who cannot begin a diagnosis (no plugin that reads, no right to manage) sees the newest scan as it is (``done``); a scan chosen
+    from the list is shown as it is too, but it is an ``earlier`` one unless it is the result of the diagnosis that was begun."""
+    state = phase(conn, vehicle_id) if can_ask else ("done" if shown else "none")
+    if shown and selected is not None:
+        return "done" if state == "done" and shown["list"][0]["current"] else "earlier"
+    return state
+
+
+def _archive(chain: list[dict]) -> dict[str, list[dict]]:
+    """The archive of every control unit: what it keeps in its memory while the fault is not there now (the ``stored`` codes of the scan that is shown) and what it
+    reported in the scans before and does not report any more. ``chain`` is the shown scan and the ones before it, the newest first. Per unit the codes, each with the
+    time it was seen last and first, in how many scans, and the words the plugin gave it - the newest sighting first."""
+    shown = chain[0]
+    live = _keys(shown)
+    found: dict[str, dict[str, dict]] = {}
+    for scan in chain:  # the newest first: the first time a code turns up is its last sighting
+        for unit in scan["units"]:
+            for c in unit["codes"]:
+                if (unit["id"], c["code"]) in live:
+                    continue
+                row = found.setdefault(unit["id"], {}).get(c["code"])
+                if row is None:
+                    row = found[unit["id"]][c["code"]] = {
+                        "code": c["code"],
+                        "text": c.get("text") or "",
+                        "last_ts": scan["ts"],
+                        "n": 0,
+                        "kept": scan is shown,  # still in the memory of the unit (stored) - or gone from it
+                        "count": c.get("count"),
+                    }
+                row["first_ts"] = scan["ts"]
+                row["n"] += 1
+    return {uid: sorted(rows.values(), key=lambda r: (r["last_ts"], r["code"]), reverse=True)[:ARCHIVE_MAX] for uid, rows in found.items()}
+
+
 def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None) -> dict | None:
-    """What the Security page shows: the chosen scan (the newest when none is chosen) with every code marked *new* or *still there* against the scan before,
-    the codes that are *gone* since then, and the list of the scans. ``None`` while no scan was ever delivered."""
+    """What the Security page shows: the chosen scan (the newest when none is chosen) with the faults that are there now, every one marked *new* or *still there*
+    against the scan before, the ones that are *gone* since then, per control unit its *archive* (what it keeps in memory without the fault being there, and
+    what it reported before and does not now) and the list of the scans. ``None`` while no scan was ever delivered."""
     scans = read(conn, vehicle_id, KEEP)
     if not scans:
         return None
     i = next((n for n, s in enumerate(scans) if s["id"] == selected), 0)
     scan, before = scans[i], (scans[i + 1] if i + 1 < len(scans) else None)
     old = _keys(before) if before else set()
+    archive = _archive(scans[i:])
     units: list[dict] = []
     for unit in scan["units"]:
         codes = []
-        for c in sorted(unit["codes"], key=lambda c: (ORDER.get(c.get("status") or "stored", 9), c["code"])):
-            status = c.get("status") or "stored"
+        for c in sorted((c for c in unit["codes"] if is_current(c)), key=lambda c: (ORDER.get(c.get("status") or "", 9), c["code"])):
+            status = c.get("status") or ""
             codes.append(
                 {
                     **c,
                     "status": status,
-                    "tone": TONE[status],
+                    "tone": TONE.get(status, ""),
                     "family": family(c["code"]),
                     "change": None if before is None else ("same" if (unit["id"], c["code"]) in old else "new"),
                 }
             )
-        units.append({**unit, "codes": codes})
+        units.append({**unit, "codes": codes, "n_all": len(unit["codes"]), "archive": archive.get(unit["id"], [])})
     now = _keys(scan)
+    names = {u["id"]: u.get("name") or "" for u in before["units"]} if before else {}
     gone = (
         sorted(
-            (
-                {"unit": next((u.get("name") or u["id"] for u in before["units"] if u["id"] == uid), uid), "code": code}
-                for uid, code in old - now
-            ),
+            ({"unit": names.get(uid) or uid, "unit_id": uid, "unit_name": names.get(uid, ""), "code": code} for uid, code in old - now),
             key=lambda g: (g["unit"], g["code"]),
         )
         if before
         else []
     )
-    worst = _worst(scan["units"])
+    n_now = n_current(scan["units"])
     return {
-        "scan": {**scan, "units": units},
-        "tone": tone(scan["n_codes"], worst),
+        "scan": {**scan, "units": units, "n_codes": n_now},
+        "tone": tone(n_now, _worst(scan["units"])),
         "before": {"id": before["id"], "ts": before["ts"]} if before else None,
         "new": sum(1 for u in units for c in u["codes"] if c["change"] == "new"),
         "same": sum(1 for u in units for c in u["codes"] if c["change"] == "same"),
@@ -368,9 +654,9 @@ def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None)
             {
                 "id": s["id"],
                 "ts": s["ts"],
-                "n_codes": s["n_codes"],
+                "n_codes": n_current(s["units"]),
                 "n_units": s["n_units"],
-                "tone": tone(s["n_codes"], _worst(s["units"])),
+                "tone": tone(n_current(s["units"]), _worst(s["units"])),
                 "current": s["id"] == scan["id"],
             }
             for s in scans
@@ -412,6 +698,15 @@ def _shown(name: str, value: float | str, u, fnum) -> str:
         return f"{fnum(u.d(value))} {u.dist_unit}"
     unit = {"rpm": " rpm", "pct": " %", "kpa": " kPa", "volt": " V"}.get(kind or "", "")
     return f"{fnum(value, 1 if kind in ('volt',) or (abs(value) < 100 and value != int(value)) else 0)}{unit}"
+
+
+def _tile(name: str, value: float | str, u, fnum, t) -> tuple[str, str, str]:
+    """A value of a freeze frame as a tile: ``(label, figure, unit)`` - 2,050 rpm -> ("Engine speed", "2,050", "rpm"). A value that is a text has no unit."""
+    shown = _shown(name, value, u, fnum)
+    figure, _, unit = shown.rpartition(" ")
+    if isinstance(value, str) or not figure:
+        figure, unit = shown, ""
+    return _label(name, t), figure, unit
 
 
 def _label(name: str, t) -> str:
@@ -511,32 +806,63 @@ def headline(code: str, said: str, lang: str) -> tuple[str, str, dict | None]:
     return known["title"], said, known
 
 
+def _archived(entry: dict, t, lang: str, fnum) -> dict:
+    """An archive entry of a control unit as a row of its archive (``fault_row``): the code, the title, the family, the badge - *Stored* while the unit still keeps
+    it, *Gone* when it does not any more -, under the title the day it was seen last, and in the open row when it was seen first, how often the unit counted it and
+    what the catalog tells about it (the same words as under a fault that is there)."""
+    fam = family(entry["code"])
+    text, _detail, known = headline(entry["code"], entry["text"], lang)
+    facts = []
+    if regional.fdatetime(entry["first_ts"]) != regional.fdatetime(entry["last_ts"]):
+        facts.append((t("vm.f.first"), regional.fdatetime(entry["first_ts"])))
+    if entry.get("count"):
+        facts.append((t("vm.f.count"), t("vm.n_times", n=entry["count"])))
+    return {
+        "code": entry["code"],
+        "text": text,
+        "lead": t(f"scan.fam.{fam}") if fam else "",
+        "badge": t("vm.st.stored") if entry["kept"] else t("scan.gone_b"),
+        "tone": "",
+        "status": "",
+        "archived": True,
+        "new": False,
+        "meta": t("scan.seen_last", when=regional.fdatetime(entry["last_ts"])),
+        "facts": facts,
+        "tiles": [],
+        "more": explain(known, t, fnum) if known else None,
+    }
+
+
 def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
     """Give the codes and the live values of ``view`` the words the page shows, in the shape of ``message_card``: a text (the title of the catalog, else what
     the car says, else the code), the family as its lead, the badge of its status and the facts under it. ``t`` translates, ``u`` are the units of the car,
     ``fnum`` writes a number the way the person reads it, ``lang`` is the language of the page (the catalog has English and German, else English)."""
-    for unit in v["scan"]["units"]:
+    units = v["scan"]["units"]
+    units.sort(key=lambda x: not x["codes"])  # (what has a fault comes first; the order of the plugin is kept within both groups)
+    for unit in units:
+        unit["title"] = unit_title(unit, lang)
+        unit["icon"] = unit_icon(unit.get("name"))
+        unit["archive"] = [
+            _archived(a, t, lang, fnum) for a in unit.get("archive") or ()
+        ]  # (what it keeps in memory or once reported: quiet rows with the day)
         unit["facts"] = _unit_facts(unit.get("info") or {}, t)
         for c in unit["codes"]:
             fam = c["family"]
             c["lead"] = t(f"scan.fam.{fam}") if fam else ""
             c["text"], detail, known = headline(c["code"], c.get("text") or "", lang)
             c["more"] = explain(known, t, fnum) if known else None
-            c["badge"] = t(f"vm.st.{c['status']}")
-            facts = [(t("vm.f.code"), c["code"])]
-            if detail:
-                facts.append((t("scan.f.detail"), detail))
+            c["badge"] = t(f"vm.st.{c['status']}") if c["status"] else ""  # (a code without a status says nothing about itself: no badge)
+            c["new"] = c["change"] == "new"  # (a chip *New* beside the state)
+            facts = []
             if c["change"]:
                 facts.append((t("scan.f.since"), t(f"scan.c.{c['change']}")))
             if c.get("count"):
                 facts.append((t("vm.f.count"), t("vm.n_times", n=c["count"])))
-            facts += [(_label(k, t), _shown(k, val, u, fnum)) for k, val in (c.get("freeze") or {}).items()]
+            if detail:
+                facts.append((t("scan.f.detail"), detail))
             c["facts"] = facts
-    v["gone"] = [
-        {"text": g["code"], "lead": g["unit"], "badge": t("scan.gone_b"), "tone": "ok", "status": "stored", "facts": []} for g in v["gone"]
-    ]
+            c["tiles"] = [_tile(k, val, u, fnum, t) for k, val in (c.get("freeze") or {}).items()]  # (the values of the moment it occurred)
     v["live"] = [(_label(k, t), _shown(k, val, u, fnum)) for k, val in (v["scan"].get("values") or {}).items()]
-    v["clean"] = [x.get("name") or x["id"] for x in v["scan"]["units"] if not x["codes"]]
     v["explained"] = any(
         c["more"] for unit in v["scan"]["units"] for c in unit["codes"]
     )  # the page adds ONE hint (not a repair manual) when it explained a code

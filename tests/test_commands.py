@@ -115,7 +115,10 @@ def test_a_scan_is_refused_while_the_car_says_its_ignition_is_off(client, car):
     vid, pk, sent = car
     base = f"/v/{slug(vid)}/integrations/{pk}/button"
     unknown = client.post(f"{base}/scan")  # the car says nothing about its ignition: the scan is sent (reads only)
-    assert unknown.status_code == 200 and sent[-1][1]["command"] == "scan" and "addon-status ok" in unknown.text
+    assert unknown.status_code == 303 and sent[-1][1]["command"] == "scan"
+    assert unknown.headers["location"].endswith(
+        "/security?tab=diagnosis"
+    )  # sent: no page in between, the Diagnosis tab waits for the answer
     with db.tx() as conn:
         conn.execute(
             "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?,?,?,?)", (vid, "ignition", "off", "2026-12-06T10:00:00+00:00")
@@ -128,4 +131,4 @@ def test_a_scan_is_refused_while_the_car_says_its_ignition_is_off(client, car):
     )  # the log says it in words, not as a key
     with db.tx() as conn:
         conn.execute("UPDATE live SET value = 'on' WHERE vehicle_id = ? AND key = 'ignition'", (vid,))
-    assert client.post(f"{base}/scan").status_code == 200 and len(sent) == 1
+    assert client.post(f"{base}/scan").status_code == 303 and len(sent) == 1

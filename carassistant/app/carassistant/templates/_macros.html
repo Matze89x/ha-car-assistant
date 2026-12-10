@@ -6,9 +6,12 @@
 {% macro route_btn(url) -%}
 <a class="button small route-btn" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ icon('map-marker-radius', 16) }}<span>{{ _('nav.start') }}</span></a>
 {%- endmacro %}
-{# The label of a sub-window (docs/design.md, 4c): ALWAYS a symbol in the main colour in front of the name - one definition, so every window looks the same #}
-{% macro sub_h(ic, text, id=none, href=none, note='', help=none) -%}
-<h3 class="sub-h"{% if id %} id="{{ id }}"{% endif %}>{{ icon(ic, 16) }}<span>{% if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% if note %} <small>{{ note }}</small>{% endif %}</span>{% if help %}{{ help_link(help) }}{% endif %}</h3>
+{# The label of a sub-window (docs/design.md, 4c): ALWAYS a symbol in the main colour in front of the name - one definition, so every window looks the same.
+   ``fold``: the band opens something under it (the data of a control unit): the band is then the <summary> of a <details> that the caller writes around it, the word
+   and a chevron stand at its right end. #}
+{% macro sub_h(ic, text, id=none, href=none, note='', help=none, fold=none) -%}
+{%- set tag = 'summary' if fold else 'h3' -%}
+<{{ tag }} class="sub-h"{% if id %} id="{{ id }}"{% endif %}>{{ icon(ic, 16) }}<span{% if fold %} role="heading" aria-level="3"{% endif %}>{% if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% if note %} <small>{{ note }}</small>{% endif %}</span>{% if fold %}<span class="dg-tog">{% if fold is string %}<span class="dg-tog-t">{{ fold }}</span>{% endif %}{{ icon('chevron-down', 16) }}</span>{% endif %}{% if help %}{{ help_link(help) }}{% endif %}</{{ tag }}>
 {%- endmacro %}
 {# The (?) of a heading, a hint or a label (docs/design.md, "Help link"): the matching place of the manual, in the language of the system, in a NEW window. ``topic`` is a key of
    helplinks.TOPICS (a test checks every one against the pages of the manual). ONE definition: a sub-window heading takes ``help='topic'`` (sub_h: the (?) is a child of the band, not of its text), the title of a card ``{{ help_link('topic') }}`` as the last thing in its <h2>,
@@ -32,7 +35,7 @@
 {# The status tile on top of a page (docs/design.md, "Status tile"): how are things - in a picture and in words. ``tone``: ok | soon | warn | off (it tints the
    tile and its headline). ``art``: the picture (an <svg> or a ring), ``chips``: a row of small states under the headline, the call block: what needs a
    look (a short list) - on a wide screen it stands to the right of the headline, on a narrow one below it. #}
-{% macro status_tile(tone, eyebrow, headline, sub='', art='', ic='', chips='', cls='') -%}
+{% macro status_tile(tone, eyebrow, headline, sub='', art='', ic='', chips='', cls='', act='') -%}
 {%- set body = (caller() | trim) if caller else '' -%}
 <section class="card sh st-{{ tone }}{{ ' has-body' if body else '' }}{{ ' ' ~ cls if cls else '' }}">
   {% if art %}<div class="sh-art" aria-hidden="true">{{ art }}</div>{% endif %}
@@ -42,6 +45,7 @@
     {% if sub %}<p class="sh-sub">{{ sub }}</p>{% endif %}
     {{ chips }}
   </div>
+  {% if act %}<div class="sh-do">{{ act }}</div>{% endif %}
   {% if body %}<div class="sh-body">{{ body }}</div>{% endif %}
 </section>
 {%- endmacro %}
@@ -63,23 +67,30 @@
    the title, at the right the status like a diagnostic tool says it (Permanent / Sporadic / Stored; a service due says Soon / Overdue), under it the facts - the code
    (P0420), how often, at which reading - as the other lists show theirs. A message that is gone again is the quieter card (``muted-row``) #}
 {% macro message_card(m) -%}
-<article class="rec{{ ' muted-row' if m.status == 'stored' }}">
+<article class="rec{{ ' muted-row' if m.status == 'stored' }}">{{ message_body(m) }}</article>
+{%- endmacro %}
+{# The parts of the explanation of a fault code (what the catalog of faultcodes.py tells: the description, what it may be caused by, what one notices, a first hint on the repair): in the card of a
+   message inside its fold, in a fault of the tab Diagnosis open under it. #}
+{% macro fault_explain(more) -%}
+    <p class="rec-note fc-desc">{{ icon('card-text-outline', 15) }}<span>{{ more.description }}</span></p>
+    <dl class="rec-facts rec-facts-wide fc-parts{{ ' fc-two' if more.causes and (more.notes or more.symptoms or more.repair_bits) }}">
+      {% if more.notes %}<div class="fc-rest"><dt class="fc-dt">{{ icon('information-outline', 14) }}{{ _('fc.notes') }}</dt><dd><ul class="fc-flags">{% for n in more.notes %}<li class="{{ n.tone }}">{{ icon(n.icon, 16) }}<span>{{ n.text }}</span></li>{% endfor %}</ul></dd></div>{% endif %}
+      {% if more.causes %}<div class="fc-causes-p"><dt class="fc-dt">{{ icon('help-circle-outline', 14) }}{{ _('fc.causes') }}</dt><dd><ul class="fc-causes">{% for text, how, level in more.causes %}<li><span>{{ text }}</span><span class="fc-lik fc-lik-{{ level }}"><span class="fc-bars" aria-hidden="true"><i></i><i></i><i></i></span><small>{{ how }}</small></span></li>{% endfor %}</ul></dd></div>{% endif %}
+      {% if more.symptoms %}<div class="fc-rest"><dt class="fc-dt">{{ icon('alert-circle-outline', 14) }}{{ _('fc.symptoms') }}</dt><dd><ul class="fc-dots">{% for s in more.symptoms %}<li>{{ s }}</li>{% endfor %}</ul></dd></div>{% endif %}
+      {% if more.repair_bits %}<div class="fc-rest"><dt class="fc-dt">{{ icon('wrench-outline', 14) }}{{ _('fc.repair') }}</dt><dd><ul class="sh-chips">{% for b in more.repair_bits %}<li class="sh-chip{{ ' st-' ~ b.tone if b.tone }}">{{ icon(b.icon, 14) }}<span>{{ b.text }}</span></li>{% endfor %}</ul></dd></div>{% endif %}
+    </dl>
+{%- endmacro %}
+{# what a message says - the parts of its card #}
+{% macro message_body(m) -%}
   <header class="rec-top">
     <div class="rec-main">{% if m.lead %}<span class="rec-lead">{{ m.lead }}</span>{% endif %}<h3 class="rec-title">{{ m.text }}</h3></div>
-    <div class="rec-badges"><span class="badge {{ m.tone if m.badge else m.severity }}">{{ m.badge if m.badge else (_('sev.' ~ m.severity) if m.kind == 'service' else _('vm.warning')) }}</span></div>
+    {% if m.badge != '' %}<div class="rec-badges"><span class="badge {{ m.tone if m.badge else m.severity }}">{{ m.badge if m.badge else (_('sev.' ~ m.severity) if m.kind == 'service' else _('vm.warning')) }}</span></div>{% endif %}
   </header>
   {% if m.facts %}<dl class="rec-facts{% if m.facts|map('first')|map('length')|max > 12 %} rec-facts-long{% endif %}">{% for label, value in m.facts %}<div><dt>{{ label }}</dt><dd{% if label == _('vm.f.code') %} class="wd-code"{% endif %}>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
   {% if m.more %}{# what the catalog of fault codes tells (faultcodes.py): the description, what it may be caused by, what one notices, a first hint on the repair #}
   <details class="rec-more fc-more"><summary>{{ icon('information-outline', 18) }}<span>{{ _('fc.open') }}</span><span class="fc-chev">{{ icon('chevron-down', 18) }}</span></summary>
-    <p class="rec-note fc-desc">{{ icon('card-text-outline', 15) }}<span>{{ m.more.description }}</span></p>
-    <dl class="rec-facts rec-facts-wide fc-parts{{ ' fc-two' if m.more.causes and (m.more.notes or m.more.symptoms or m.more.repair_bits) }}">
-      {% if m.more.notes %}<div class="fc-rest"><dt class="fc-dt">{{ icon('information-outline', 14) }}{{ _('fc.notes') }}</dt><dd><ul class="fc-flags">{% for n in m.more.notes %}<li class="{{ n.tone }}">{{ icon(n.icon, 16) }}<span>{{ n.text }}</span></li>{% endfor %}</ul></dd></div>{% endif %}
-      {% if m.more.causes %}<div class="fc-causes-p"><dt class="fc-dt">{{ icon('help-circle-outline', 14) }}{{ _('fc.causes') }}</dt><dd><ul class="fc-causes">{% for text, how, level in m.more.causes %}<li><span>{{ text }}</span><span class="fc-lik fc-lik-{{ level }}"><span class="fc-bars" aria-hidden="true"><i></i><i></i><i></i></span><small>{{ how }}</small></span></li>{% endfor %}</ul></dd></div>{% endif %}
-      {% if m.more.symptoms %}<div class="fc-rest"><dt class="fc-dt">{{ icon('alert-circle-outline', 14) }}{{ _('fc.symptoms') }}</dt><dd><ul class="fc-dots">{% for s in m.more.symptoms %}<li>{{ s }}</li>{% endfor %}</ul></dd></div>{% endif %}
-      {% if m.more.repair_bits %}<div class="fc-rest"><dt class="fc-dt">{{ icon('wrench-outline', 14) }}{{ _('fc.repair') }}</dt><dd><ul class="sh-chips">{% for b in m.more.repair_bits %}<li class="sh-chip{{ ' st-' ~ b.tone if b.tone }}">{{ icon(b.icon, 14) }}<span>{{ b.text }}</span></li>{% endfor %}</ul></dd></div>{% endif %}
-    </dl>
+    {{ fault_explain(m.more) }}
   </details>{% endif %}
-</article>
 {%- endmacro %}
 
 {# NO CAR YET: the empty state of the design with the neutral car from the side (the picture every card without a photo shows) above the sentence and the ONE thing

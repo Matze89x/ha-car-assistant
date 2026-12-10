@@ -41,7 +41,7 @@ SCAN = {  # a scan after every second drive: an engine (a drive in an electric c
             "name": "Engine",
             "only": "fuel",
             "info": {"model": "EX-ECM 4200", "odx": "EX_ECU_0042"},
-            "script": [[{"code": "P0171", "status": "pending", "count": 1}], [{"code": "P0171", "status": "stored", "count": 4}], []],
+            "script": [[{"code": "P0171", "status": "pending", "count": 1}], [{"code": "P0171", "status": "confirmed", "count": 4}], []],
         },
         {"id": "01", "name": "Drive", "only": "electric", "script": [[{"code": "P0AFA", "status": "pending"}], []]},
         {"id": "08", "name": "Climate", "script": [[]]},
@@ -391,7 +391,9 @@ def test_the_scan_of_a_scenario_is_cleaned_like_a_real_scan():
     assert scn["scan"]["every"] == 2 and (engine["id"], drive["id"], climate["id"]) == ("01", "01", "08")
     assert engine["only"] == "fuel" and drive["only"] == "electric" and "only" not in climate
     assert engine["info"] == {"model": "EX-ECM 4200", "odx": "EX_ECU_0042"} and climate["info"] == {} and climate["name"] == "Climate"
-    assert engine["script"][1] == [{"code": "P0171", "status": "stored", "count": 4}] and engine["script"][2] == []
+    assert (
+        engine["script"][1] == [{"code": "P0171", "status": "static", "count": 4}] and engine["script"][2] == []
+    )  # (confirmed = a fault that is there now: the word of the app is static)
     assert simulator.clean_scenario(scn) == scn  # (an installed plugin keeps the cleaned scenario, and it is read again and again)
     assert (
         addons.parse_package(json.dumps({**PLUGIN, "simulation": {**SCENARIO, "scan": SCAN}}).encode())["simulation"]["scan"] == scn["scan"]
@@ -465,7 +467,7 @@ def test_a_scan_falls_due_at_the_end_of_every_second_drive_and_goes_through_the_
         assert {"battery_12v_v", "coolant_temp_c", "speed_kmh", "rpm"} <= set(scan["values"])
     assert [u["codes"] for u in sent[0][2]["units"]] == [[{"code": "P0171", "status": "pending", "count": 1}], []]
     assert [u["codes"] for u in sent[1][2]["units"]] == [
-        [{"code": "P0171", "status": "stored", "count": 4}],
+        [{"code": "P0171", "status": "static", "count": 4}],
         [],
     ]  # the script moved on by one
     with db.tx() as conn:
@@ -535,11 +537,20 @@ def test_the_bundled_demo_plugin_tells_a_story_of_faults_to_every_kind_of_car(cl
     for unit in scn["scan"]["units"]:
         for codes in unit["script"]:
             assert all(faultcodes.lookup(c["code"]) for c in codes), codes  # (a code of a maker would be shown with its code and area only)
+    statuses = {c["status"] for unit in scn["scan"]["units"] for codes in unit["script"] for c in codes}
+    assert {"pending", "static", "sporadic", "stored"} <= statuses  # every kind of fault window is on show ...
+    assert any(
+        len(codes) >= 2 for unit in scn["scan"]["units"] for codes in unit["script"]
+    )  # ... and a unit with several faults in ONE scan
+    assert any(u["script"] == [[]] for u in scn["scan"]["units"])  # one unit stays clean on purpose (the calm window of a unit)
+    rounds = max(len(unit["script"]) for unit in scn["scan"]["units"])  # the story of the longest script ...
     scn["scan"]["every"] = 1  # (a scan after every drive keeps the test short: the pace of the plugin itself is its own)
     vid = demo_car(client, electric=electric)
-    assert len(_drive_scans(client, vid, _headers(vid), scn, random.Random(5), drives=5)) == 5
+    assert (
+        len(_drive_scans(client, vid, _headers(vid), scn, random.Random(5), drives=rounds + 1)) == rounds + 1
+    )  # ... and the first scan of the next round
     with db.tx() as conn:
-        mine = [s["id"] for s in scans.read(conn, vid)[:5]][::-1]  # the five scans of the player, the oldest first
+        mine = [s["id"] for s in scans.read(conn, vid)[: rounds + 1]][::-1]  # the scans of the player, the oldest first
         views = [scans.view(conn, vid, sid) for sid in mine]
     assert any(v["new"] for v in views[1:]) and any(v["same"] for v in views[1:]) and any(v["gone"] for v in views[1:])
-    assert [v["scan"]["n_codes"] > 0 for v in views] == [True, True, True, False, True]  # faults, a garage visit (clean), and again
+    assert [v["scan"]["n_codes"] > 0 for v in views] == [True] * (rounds - 1) + [False, True]  # faults, a garage visit (clean), and again

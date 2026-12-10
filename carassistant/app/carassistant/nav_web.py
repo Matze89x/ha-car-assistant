@@ -314,6 +314,13 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
             addons.command_button(conn, vid, "scan") if _may_manage(request) else None
         )  # a plugin that can read the control units: the big button *Start diagnosis* (tab Diagnosis)
         ign = status.ignition(live)  # True / False / None (unknown)
+        diag_phase = scans.tab_phase(
+            conn, vid, scan_view, scan, bool(scan_btn)
+        )  # the tab waits for the diagnosis the person begins (scans.phase): until then it shows no fault codes as the state of the car now
+        diag_asked = scans.asked(conn, vid)
+        diag_live = (
+            scans.live(scans.progress(conn, vid), t, config.language()) if diag_phase in ("waiting", "silent") else None
+        )  # what the plugin says while the tab waits: the clock, the control units that appear, why a diagnosis ended
         car_reports = bool(live)  # the car sends something: then "no messages" is what it says (a car without a live source says nothing)
         has_car = bool(view and (view.get("headline") or view.get("lock"))) or bool(car_msgs) or bool(car_stored) or car_reports
         chosen, tabs = _security_tabs(vehicle["slug"], tab, scan, has_car, bool(scan_view or scan_btn), t)
@@ -330,6 +337,9 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
             car_reports=car_reports,
             scan_btn=scan_btn,
             ign=ign,
+            diag_phase=diag_phase,
+            diag_asked=diag_asked["ts"] if diag_asked else "",
+            diag_live=diag_live,
             sec_tab=chosen,  # (``tab`` is the page of the navigation)
             section_tabs=tabs,
         )

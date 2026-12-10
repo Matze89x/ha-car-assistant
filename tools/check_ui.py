@@ -139,7 +139,7 @@ MEASURE = r"""
       if (as.overflowX === 'auto' || as.overflowX === 'scroll') { break; }  /* a scroll area: nothing is cut off, it scrolls */
       if (as.overflowX === 'hidden' || as.overflowX === 'clip') {
         var ar = a.getBoundingClientRect();
-        if (!ellipsis && (tr.right > ar.right + 1.5 || tr.left < ar.left - 1.5) && ar.width > 0) {
+        if (!ellipsis && (tr.right > ar.right + 1.5 || tr.left < ar.left - 1.5) && ar.width > 2) {  /* (a box of one pixel is a text for screen readers only: nothing to see, nothing cut off) */
           var ck = a.tagName.toLowerCase() + '.' + String(a.className).split(' ').slice(0, 2).join('.');
           if (!cut[ck]) { cut[ck] = 1; out.push('text is cut off by its box: ' + ck + ' "' + tn.textContent.trim().slice(0, 30) + '"'); }
         }
@@ -342,15 +342,17 @@ MEASURE = r"""
   document.querySelectorAll('.sub-card').forEach(function (a) {
     if (!vis(a) || a.closest('[hidden], dialog')) { return; }
     var cs = getComputedStyle(a), lab = ((a.querySelector('.sub-h') || a).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
-    var band = a.firstElementChild && a.firstElementChild.classList.contains('sub-h') ? a.firstElementChild : null;  /* the label is the header band: it sits at the top edge of the window, so the window has no padding on top (the band has its own) */
+    var first = a.firstElementChild, band = first && first.classList.contains('sub-h') ? first : null;  /* the label is the header band: it sits at the top edge of the window, so the window has no padding on top (the band has its own) */
+    if (!band && first && first.matches('details.dg-head') && first.firstElementChild && first.firstElementChild.classList.contains('sub-h')) { band = first.firstElementChild; }  /* (a band that opens the data of its window: the summary of a fold that is the first thing in it) */
     if (band) {
       var bh = band.getBoundingClientRect(), ah = a.getBoundingClientRect();
       if (Math.abs(bh.top - ah.top - 1) > 1 || Math.abs(bh.height - 34) > 1 || Math.abs(bh.width - (ah.width - 2)) > 1.5) {
         out.push('the header band of a sub-window is not 34 px high and as wide as the window (' + Math.round(bh.height) + ' x ' + Math.round(bh.width) + ' px, ' + Math.round(bh.top - ah.top) + ' px from the top): "' + lab + '"');
       }
     }
-    if (Math.abs(parseFloat(cs.paddingTop) - (band ? 0 : padY)) > .5 || Math.abs(parseFloat(cs.paddingBottom) - padY) > .5 || Math.abs(parseFloat(cs.paddingLeft) - padX) > .5 || Math.abs(parseFloat(cs.paddingRight) - padX) > .5) {
-      out.push('a sub-window is not padded by the tokens (' + cs.paddingTop + ' ' + cs.paddingRight + ' instead of ' + (band ? 0 : padY) + 'px ' + padX + 'px): "' + lab + '"');
+    var last = a.lastElementChild, foot = last && last.matches('details.dg-foot');  /* (a window that ends with its foot - the band of the Archive - has no padding below: the foot sits at the bottom edge the way the band sits at the top) */
+    if (Math.abs(parseFloat(cs.paddingTop) - (band ? 0 : padY)) > .5 || Math.abs(parseFloat(cs.paddingBottom) - (foot ? 0 : padY)) > .5 || Math.abs(parseFloat(cs.paddingLeft) - padX) > .5 || Math.abs(parseFloat(cs.paddingRight) - padX) > .5) {
+      out.push('a sub-window is not padded by the tokens (' + cs.paddingTop + ' ' + cs.paddingRight + ' ' + cs.paddingBottom + ' ' + cs.paddingLeft + ' instead of ' + (band ? 0 : padY) + 'px ' + padX + 'px ' + (foot ? 0 : padY) + 'px ' + padX + 'px): "' + lab + '"');
     }
     var b = a.nextElementSibling;
     while (b && !vis(b)) { b = b.nextElementSibling; }
@@ -369,9 +371,10 @@ MEASURE = r"""
     var lab = ((e.closest('.sub-card').querySelector('.sub-h') || e).textContent || '').trim().slice(0, 24), what = e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + name(e) + '"';
     var p = e.previousElementSibling; while (p && !vis(p)) { p = p.previousElementSibling; }
     var n = e.nextElementSibling; while (n && !vis(n)) { n = n.nextElementSibling; }
+    for (var fold = e.parentElement; !n && fold && fold.matches('details'); fold = fold.parentElement) { n = fold.nextElementSibling; while (n && !vis(n)) { n = n.nextElementSibling; } }  /* (the last thing of a fold: what follows the FOLD follows the line - the data of a unit, then its faults) */
     if (top && (!p || p.matches('.sub-h, .hint, .seg-tabs, h3'))) { out.push('a line directly under the label of a window ("' + lab + '"): ' + what); }
     if (bottom && !n) { out.push('a line at the bottom edge of a window ("' + lab + '"): ' + what); }
-    else if (bottom && n.className !== e.className && !n.matches('.form-bar, .nm-actions, details, button, a.button, .acct-fields')) { out.push('a line after the last row of a list, with no buttons after it ("' + lab + '"): ' + what); }
+    else if (bottom && n.className !== e.className && !n.matches('.form-bar, .nm-actions, details, button, a.button, .acct-fields, .dg-codes, .empty-state')) { out.push('a line after the last row of a list, with no buttons after it ("' + lab + '"): ' + what); }
   });
 
   /* a line never touches a field (docs/design.md, 4b): the line that begins a row (a switch row, a flat row) stands at least --sp-field - 6 px under the field above it; a hairline hard against the edge of a select looks like a rendering bug */

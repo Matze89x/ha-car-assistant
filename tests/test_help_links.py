@@ -192,7 +192,9 @@ def test_the_question_mark_of_a_heading_is_a_column_of_its_row_at_the_right_end(
     measures the result on every page)."""
     macros = (TEMPLATES / "_macros.html").read_text(encoding="utf-8")
     band = re.search(r"\{% macro sub_h\(.*?\{%- endmacro %\}", macros, re.S).group(0)
-    assert "</span>{% if help %}{{ help_link(help) }}{% endif %}</h3>" in band  # (after the text, inside the band)
+    assert (
+        "</span>{% endif %}{% if help %}{{ help_link(help) }}{% endif %}</{{ tag }}>" in band
+    )  # (after the text - and after the word of a band that opens something -, inside the band, whose tag is h3 or summary)
     css = (ROOT / "carassistant" / "app" / "carassistant" / "static" / "pc-core.css").read_text(encoding="utf-8")
     rule = re.search(
         r"\n\.card > h2 > \.help-link:last-child, \.sub-h > \.help-link:last-child, \.notice > \.help-link:last-child \{([^}]*)\}", css

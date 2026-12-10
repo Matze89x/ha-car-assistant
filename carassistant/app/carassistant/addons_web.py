@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import time
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -1229,7 +1230,17 @@ def _command_page(request: Request, vid: int, aid: int, bid: str, target: dict |
             raise HTTPException(404)
         ctx = vehicle_ctx(conn, vehicle, "integrations")
     back = f"/v/{vid}/security?tab=diagnosis" if target else _manage(addon["kind"], vid)
-    return render(request, "addon_command.html", **ctx, hide_hero=True, addon=addon, button=button, back_to=back, target=target)
+    return render(
+        request,
+        "addon_command.html",
+        **ctx,
+        hide_hero=True,
+        addon=addon,
+        button=button,
+        back_to=back,
+        target=target,
+        confirm=button.get("confirm"),
+    )
 
 
 def _unit_target(vid: int, form: dict) -> tuple[str | None, dict | None]:
@@ -1249,9 +1260,30 @@ def _unit_target(vid: int, form: dict) -> tuple[str | None, dict | None]:
 
 @app.get("/v/{vid}/integrations/{aid}/button/{bid}")
 def addon_command_ask(request: Request, vid: int, aid: int, bid: str):
+    """The question before a dangerous command, as a page. ``?unit=&expect=`` name the control unit of a command that needs one (clear_faults); with ``?fragment=1`` only the
+    question is answered - the warning window of the Diagnosis tab (app.js) shows it, with a short wait before its button works. Nothing is sent from here: the command runs
+    only from the POST that carries ``confirmed``, and that POST checks the unit again (``_unit_target``)."""
     if (denied := _guard(request, vid)) is not None:
         return denied
-    return _command_page(request, vid, aid, bid)
+    if request.query_params.get("fragment") != "1":
+        return _command_page(request, vid, aid, bid)
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        addon = addons.get(conn, vid, aid)
+        button = (
+            next((b for b in addon["m"].get("buttons", []) if b["id"] == bid and b.get("dangerous") and b.get("per_unit")), None)
+            if addon
+            else None
+        )
+    if button is None:
+        raise HTTPException(404)
+    bad, target = _unit_target(
+        vid, dict(request.query_params)
+    )  # (a unit the person did not see, or one that changed since: the question says so instead of asking)
+    page = templates.get_template("_command_ask.html").render(
+        _=i18n.translator(config.language()), icons=icon_set.ICONS, target=target, bad=bad, confirm=button.get("confirm")
+    )
+    return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/v/{vid}/integrations/{aid}/button/{bid}")
@@ -1291,6 +1323,9 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
             off = status.ignition(status.rows(conn, vid)) is False
     else:
         off = False
+    pressed = datetime.now(
+        UTC
+    )  # the moment of the request: what the service reports about the diagnosis from here on belongs to it - also what it says WHILE it answers (scans.progress)
     if hidden:
         ok, message = False, "addon.button_when"
     elif bad:
@@ -1316,6 +1351,11 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         )
         if not ok and message in ("not running", "no answer"):
             message = "addon.button_down"
+    if (
+        ok and command in ("scan", "clear_faults") and not hidden and not bad
+    ):  # the Diagnosis tab now waits for the NEWEST scan (scans.phase)
+        with db.tx() as conn:
+            scans.ask(conn, vid, "scan" if command == "scan" else "clear", pressed)
     if command and not hidden and not bad:  # the trail: who sent which command to the car, and what came of it (in the log of the plugin)
         by = (who["username"] if who else None) or "Home Assistant"
         reason = (
@@ -1333,6 +1373,10 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
                 f"command {shown_command} by {by}: {outcome}",
                 mirror=f"command {shown_command}: {'sent' if ok else 'failed'}",  # (neither the person nor the text the service answered)
             )
+    if ok and command in ("scan", "clear_faults") and not hidden and not bad:
+        return go(
+            request, f"/v/{vid}/security?tab=diagnosis"
+        )  # no page in between: the Diagnosis tab says what happens next (it waits for the answer, scans.phase)
     return render(
         request,
         "addon_button.html",

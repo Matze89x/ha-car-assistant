@@ -84,6 +84,8 @@ SETTINGS_SKIPPED = {
     "sim.token": "the token of the demo player: made again when it is switched on",
     "mqtt.notice": "what was last announced to Home Assistant: made again",
     "setup.new": "the time a car was made by the form while it is still in its first step (two hours, gone when it passes): a restored car has passed it",
+    "scan.asked": "when a diagnosis was asked for (the Diagnosis tab waits for its answer): a minute's news, nothing a restored car should wait for",
+    "scan.state": "what a plugin last said about the diagnosis that runs (the clock, the units found so far): news of the moment, nothing a restored car should show",
 }
 
 # Every table of the database is named in exactly one of these places (a test checks it, so a new table cannot be forgotten):
