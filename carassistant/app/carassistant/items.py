@@ -1,0 +1,334 @@
+"""A setting of the type ``items`` (docs/plugins.md, "Items"): a catalogue of rows, each with a switch (No / Yes) and, while it is Yes, a few small fields of its own.
+
+A plugin that offers many things the person may use one by one (a list of readings, a list of checks, ...) writes them as ``catalog`` rows. The settings page draws
+one window per row: the name on the left, No / Yes on the right, the fields of the row below while it says Yes. A row may name an ``interface`` of the Plugin API: Yes
+takes it for this plugin on this car, No gives it back (``claims.py``, like the menu of the type ``interfaces``). ``custom`` lets the person add rows of their own
+(a name and the same fields). Everything is stored as ONE setting - a JSON text - and a service reads it as an object::
+
+    {"volt": {"on": true, "address": "..", "factor": 1.5}, "rpm": {"on": false}, "_custom": [{"id": "my_row", "address": ".."}]}
+
+A row that was switched off carries only ``{"on": false}`` (a decided No); a row that was never decided is not there. The app knows nothing about what a row means.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+from . import connectors
+
+ID = re.compile(r"^[a-z][a-z0-9_]{0,31}$")  # the id of a row (also of an own row the person adds)
+FIELD_KEY = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
+MAX_ROWS = 60  # rows of the catalogue
+MAX_FIELDS = 8  # small fields of a row
+MAX_CUSTOM = 30  # own rows the person may add
+MAX_VALUE = 60_000  # the stored text of the whole setting
+MAX_SELECT = 16  # choices of a select field
+TEXT_DEFAULT, TEXT_MAX = 80, 200  # how long a text field may be (``max_length``)
+RESERVED = ("on", "id")  # names a field of a row may not have (the switch, the id of an own row)
+CUSTOM = "_custom"  # where the own rows are stored
+KINDS = ("text", "number", "select")
+
+
+# ------------------------------------------------------------------ the manifest
+
+
+def _num(value) -> float | None:
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
+def clean_fields(raw) -> list[dict]:
+    """The small fields of a row (or of an own row): ``key``, ``type`` (text / number / select), ``label``, ``placeholder``, ``unit``, ``min`` / ``max`` /
+    ``step`` (number), ``options`` (select, at most 16), ``max_length`` (text, 80 by default, 200 at most), ``required``, ``default``, ``l10n``."""
+    from .addons import _l10n, _options, _text
+
+    out: list[dict] = []
+    for item in (raw if isinstance(raw, list) else [])[:MAX_FIELDS]:
+        key = item.get("key") if isinstance(item, dict) else None
+        if not isinstance(key, str) or not FIELD_KEY.match(key) or key in RESERVED or any(x["key"] == key for x in out):
+            continue
+        kind = item.get("type") if item.get("type") in KINDS else "text"
+        field: dict = {"key": key, "type": kind, "label": _text(item, "label", 40) or key}
+        if kind == "select":
+            options = _options(item, "options", l10n=True)[:MAX_SELECT]
+            if options:
+                field["options"] = options
+            else:
+                field["type"] = kind = "text"
+        if kind == "text":
+            length = item.get("max_length")
+            field["max_length"] = (
+                length if isinstance(length, int) and not isinstance(length, bool) and 1 <= length <= TEXT_MAX else TEXT_DEFAULT
+            )
+        if kind == "number":
+            for bound in ("min", "max", "step"):
+                if (number := _num(item.get(bound))) is not None:
+                    field[bound] = number
+        for name, width in (("placeholder", 80), ("unit", 16)):
+            if kind != "select" and _text(item, name, width):
+                field[name] = _text(item, name, width)
+        if item.get("required") is True:
+            field["required"] = True
+        default = item.get("default")
+        if kind == "number" and _num(default) is not None:
+            field["default"] = _num(default)
+        elif kind == "text" and _text(item, "default", field["max_length"]):
+            field["default"] = _text(item, "default", field["max_length"])
+        elif kind == "select" and default in {o["value"] for o in field["options"]}:
+            field["default"] = default
+        if _l10n(item.get("l10n"), {"label": 40, "placeholder": 80, "unit": 16}):
+            field["l10n"] = _l10n(item.get("l10n"), {"label": 40, "placeholder": 80, "unit": 16})
+        out.append(field)
+    return out
+
+
+def clean_field(f: dict) -> dict:
+    """What the setting ``f`` of the type ``items`` adds to its cleaned form: ``catalog`` (the rows) and ``custom`` (own rows). Empty = nothing to show."""
+    from .addons import _l10n, _text
+
+    rows: list[dict] = []
+    for item in (f.get("catalog") if isinstance(f.get("catalog"), list) else [])[:MAX_ROWS]:
+        rid = item.get("id") if isinstance(item, dict) else None
+        if not isinstance(rid, str) or not ID.match(rid) or any(r["id"] == rid for r in rows):
+            continue
+        row: dict = {"id": rid, "label": _text(item, "label", 60) or rid, "fields": clean_fields(item.get("fields"))}
+        for name, width in (("group", 40), ("help", 200)):
+            if _text(item, name, width):
+                row[name] = _text(item, name, width)
+        if item.get("default") is True:
+            row["default"] = True
+        if item.get("interface") in connectors.KNOWN and item["interface"] != "measured_at":  # (a field of the Plugin API: Yes takes it)
+            row["interface"] = item["interface"]
+        if _l10n(item.get("l10n"), {"label": 60, "help": 200, "group": 40}):
+            row["l10n"] = _l10n(item.get("l10n"), {"label": 60, "help": 200, "group": 40})
+        rows.append(row)
+    out: dict = {"catalog": rows}
+    custom = f.get("custom")
+    if isinstance(custom, dict):
+        limit = custom.get("max_rows")
+        out["custom"] = {
+            "label": _text(custom, "label", 60),
+            "max_rows": limit if isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= MAX_CUSTOM else 20,
+            "fields": clean_fields(custom.get("fields")),
+            **({"l10n": _l10n(custom.get("l10n"), {"label": 60})} if _l10n(custom.get("l10n"), {"label": 60}) else {}),
+        }
+    return out
+
+
+def usable(f: dict) -> bool:
+    """Is there anything to show? A setting of this type without a row and without own rows is drawn as a plain text field."""
+    return bool(f.get("catalog") or f.get("custom"))
+
+
+def takes_interfaces(f: dict) -> bool:
+    return f.get("type") == "items" and any(r.get("interface") for r in f.get("catalog", []))
+
+
+def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = None) -> dict:
+    """The rows in the language of the page; a row whose interface ANOTHER plugin of the car holds says so (``taken``, ``taken_pk``) and cannot be switched on."""
+
+    def pick(obj: dict, names: tuple[str, ...]) -> dict:
+        return {k: v for k, v in ((obj.get("l10n") or {}).get(lang) or {}).items() if k in names}
+
+    def field(fd: dict) -> dict:
+        out = {**fd, **pick(fd, ("label", "placeholder", "unit"))}
+        if fd.get("options"):
+            out["options"] = [{**o, "label": ((o.get("l10n") or {}).get(lang) or {}).get("label", o["label"])} for o in fd["options"]]
+        return out
+
+    catalog = []
+    for row in f.get("catalog", []):
+        done = {**row, **pick(row, ("label", "help", "group")), "fields": [field(fd) for fd in row["fields"]]}
+        owner = (held or {}).get(row.get("interface") or "")
+        if owner and owner["pk"] != own_pk:
+            done["taken"], done["taken_pk"] = owner["name"], owner["pk"]
+        catalog.append(done)
+    out: dict = {"catalog": catalog}
+    if f.get("custom"):
+        out["custom"] = {**f["custom"], **pick(f["custom"], ("label",)), "fields": [field(fd) for fd in f["custom"]["fields"]]}
+    return out
+
+
+# ------------------------------------------------------------------ the value (one JSON text)
+
+
+def parse(raw) -> dict:
+    """The stored value as an object; anything that is no JSON object is nothing."""
+    if isinstance(raw, dict):
+        return raw
+    try:
+        data = json.loads(raw) if isinstance(raw, str) and raw.strip() else {}
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def dump(value: dict) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _number(raw: str) -> int | float | None:
+    try:
+        number = float(raw.replace(",", "."))
+    except ValueError:
+        return None
+    return int(number) if number == int(number) and abs(number) < 1e15 else number
+
+
+def _read(fields: list[dict], form: dict, base: str) -> dict:
+    """The values of the small fields of one row from the form (``base`` = the start of their names). An empty field takes its ``default``; a number that is no number
+    is kept as typed, so the page can show it again and ``problems`` can say what is wrong."""
+    out: dict = {}
+    for fd in fields:
+        raw = str(form.get(base + fd["key"]) or "").strip()
+        if fd["type"] == "text":
+            raw = raw[: fd.get("max_length", TEXT_DEFAULT)]
+        if not raw and "default" in fd:
+            raw = str(fd["default"])
+        if not raw:
+            continue
+        if fd["type"] == "number":
+            number = _number(raw)
+            out[fd["key"]] = raw if number is None else number
+        else:
+            out[fd["key"]] = raw
+    return out
+
+
+def from_form(f: dict, form: dict) -> dict:
+    """The value of the setting as the form says it: every row of the catalogue (a row that is off is ``{"on": false}``) and, when the package allows own rows, the
+    own rows that have an id or any value (``_custom``). Not checked - ``problems`` says what is wrong."""
+    key = f["key"]
+    value: dict = {}
+    for row in f.get("catalog", []):
+        base = f"{key}__{row['id']}__"
+        if form.get(base + "on") and not row.get("taken"):
+            value[row["id"]] = {"on": True, **_read(row["fields"], form, base)}
+        else:
+            value[row["id"]] = {"on": False}
+    custom = f.get("custom")
+    if custom:
+        rows = []
+        for n in range(custom["max_rows"]):
+            base = f"{key}__~{n}__"
+            rid = re.sub(r"\s+", "_", str(form.get(base + "id") or "").strip().lower())[:32]
+            values = _read(custom["fields"], form, base)
+            if rid or values:
+                rows.append({"id": rid, **values})
+        value[CUSTOM] = rows
+    return value
+
+
+def _field_problems(fields: list[dict], values: dict) -> dict[str, str]:
+    bad: dict[str, str] = {}
+    for fd in fields:
+        got = values.get(fd["key"])
+        if got in (None, ""):
+            if fd.get("required"):
+                bad[fd["key"]] = "err.required"
+        elif fd["type"] == "number":
+            if not isinstance(got, int | float) or isinstance(got, bool) or not (fd.get("min", got) <= got <= fd.get("max", got)):
+                bad[fd["key"]] = "err.number"
+        elif fd["type"] == "select" and got not in {o["value"] for o in fd.get("options", [])}:
+            bad[fd["key"]] = "err.choice"
+    return bad
+
+
+def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[str, dict[str, str]]:
+    """What is wrong with a value: ``{row: {field: i18n key}}`` - ``row`` is the id of a row of the catalogue or ``~n`` (the n-th own row); the field ``_`` is the
+    row itself (an interface another plugin holds, ``taken`` as ``interfaces_taken`` gives it). Only rows that are on are looked at. Empty = fine."""
+    bad: dict[str, dict[str, str]] = {}
+    for row in f.get("catalog", []):
+        got = value.get(row["id"])
+        if not (isinstance(got, dict) and got.get("on") is True):
+            continue
+        found = _field_problems(row["fields"], got)
+        if row.get("interface") and row["interface"] in (taken or {}):
+            found["_"] = "err.interface_taken"
+        if found:
+            bad[row["id"]] = found
+    custom = f.get("custom")
+    if custom:
+        seen = {row["id"] for row in f.get("catalog", [])}
+        for n, got in enumerate(value.get(CUSTOM) or []):
+            if not isinstance(got, dict):
+                continue
+            found = _field_problems(custom["fields"], got)
+            if not ID.match(str(got.get("id") or "")) or got["id"] in seen:
+                found["id"] = "err.items_id"
+            else:
+                seen.add(got["id"])
+            if found:
+                bad[f"~{n}"] = found
+    return bad
+
+
+# ------------------------------------------------------------------ interfaces, defaults, the service
+
+
+def chosen(f: dict, raw) -> list[str]:
+    """The interfaces of the rows that are switched on (what the plugin takes on the car), each once, in the order of the catalogue."""
+    value = parse(raw)
+    return list(
+        dict.fromkeys(
+            row["interface"]
+            for row in f.get("catalog", [])
+            if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True
+        )
+    )
+
+
+def defaults(f: dict, taken: set[str] | frozenset[str] = frozenset()) -> str | None:
+    """What a NEW install starts with: the rows with ``default: true`` are on (with the defaults of their fields) - except a row whose interface another plugin of the car
+    holds. None = no row asks for it (nothing is stored; every row shows No)."""
+    value: dict = {}
+    for row in f.get("catalog", []):
+        if row.get("default") and row.get("interface") not in taken:
+            value[row["id"]] = {"on": True, **_read(row["fields"], {}, "")}
+    return dump(value) if value else None
+
+
+def view(f: dict, raw, show_problems: bool = False) -> dict:
+    """Everything the settings page draws for the setting ``f`` (localized by ``localize``): the rows grouped by their ``group`` (in the order the groups first appear),
+    each with its fields and the value to show; the own rows; with ``show_problems`` the fields that are wrong are marked (``error`` = i18n key)."""
+    value = parse(raw)
+    bad = problems(f, value) if show_problems else {}
+
+    def fields(spec: list[dict], got: dict, errors: dict, on: bool) -> list[dict]:
+        shown = []
+        for fd in spec:
+            text = got.get(fd["key"]) if on else fd.get("default")  # a row that is off shows what it would start with
+            shown.append({**fd, "value": "" if text is None else str(text), "error": errors.get(fd["key"], "")})
+        return shown
+
+    groups: list[dict] = []
+    for row in f.get("catalog", []):
+        got = value.get(row["id"]) if isinstance(value.get(row["id"]), dict) else {}
+        on = got.get("on") is True and not row.get("taken")
+        errors = bad.get(row["id"], {})
+        item = {**row, "on": on, "fields": fields(row["fields"], got, errors, on), "error": errors.get("_", "")}
+        name = row.get("group", "")
+        block = next((g for g in groups if g["name"] == name), None)
+        if block is None:
+            block = {"name": name, "rows": []}
+            groups.append(block)
+        block["rows"].append(item)
+    out: dict = {"groups": groups, "custom": None}
+    if f.get("custom"):
+        mine = []
+        for n, got in enumerate(value.get(CUSTOM) if isinstance(value.get(CUSTOM), list) else []):
+            if isinstance(got, dict):
+                errors = bad.get(f"~{n}", {})
+                mine.append(
+                    {
+                        "id": str(got.get("id") or ""),
+                        "fields": fields(f["custom"]["fields"], got, errors, True),
+                        "error": errors.get("id", ""),
+                    }
+                )
+        out["custom"] = {
+            **f["custom"],
+            "rows": mine,
+            "blank": {"id": "", "fields": fields(f["custom"]["fields"], {}, {}, False), "error": ""},
+        }
+    return out

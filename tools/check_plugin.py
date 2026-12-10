@@ -263,6 +263,26 @@ def check(target: Path) -> tuple[list[str], list[str]]:
             notes.append(f"Setting '{field.get('key')}': 'offers' lists names that are not fields of the Plugin API and were left out: {', '.join(dict.fromkeys(lost))} (see docs/api.md; not measured_at).")
         if manifest.get("bridge"):
             notes.append(f"Setting '{field.get('key')}': a plugin with 'bridge' takes what the person binds, so a menu of interfaces changes nothing there.")
+    for field in data.get("settings", []) if isinstance(data.get("settings"), list) else []:
+        if not (isinstance(field, dict) and field.get("type") == "items"):
+            continue
+        name = field.get("key")
+        kept = next((f for f in manifest.get("settings", []) if f["key"] == name), None)
+        if kept is None or kept["type"] != "items":
+            notes.append(f"Setting '{name}': a setting of the type 'items' needs rows in 'catalog' (or 'custom' with fields); without them it becomes a plain text field.")
+            continue
+        rows = [r for r in field.get("catalog") or [] if isinstance(r, dict)]
+        if len(rows) != len(kept["catalog"]):
+            notes.append(f"Setting '{name}': some rows of 'catalog' were dropped - an id is a-z, digits and _, starts with a letter, at most 32 characters, each id once (at most 60 rows).")
+        for row, got in zip((r for r in rows if r.get("id") in {k["id"] for k in kept["catalog"]}), kept["catalog"], strict=False):
+            if len(row.get("fields") or []) != len(got["fields"]):
+                notes.append(f"Setting '{name}', row '{got['id']}': some 'fields' were dropped - a key is a-z, digits and _ (not 'on' or 'id'), each once, at most 8 fields.")
+            if row.get("interface") and "interface" not in got:
+                notes.append(f"Setting '{name}', row '{got['id']}': 'interface' is not a field of the Plugin API and was left out (see docs/api.md; not measured_at).")
+        if manifest.get("bridge") and any(r.get("interface") for r in kept["catalog"]):
+            notes.append(f"Setting '{name}': a plugin with 'bridge' takes what the person binds, so an 'interface' of a row changes nothing there.")
+        if not manifest.get("min_app"):
+            notes.append(f"Setting '{name}': the type 'items' needs a Car Assistant that knows it - an older one shows a plain text field; set 'min_app' (docs/plugins.md).")
     asked = data.get("downloads") if isinstance(data.get("downloads"), list) else []
     if len(asked) != len(manifest.get("downloads", [])):
         notes.append(

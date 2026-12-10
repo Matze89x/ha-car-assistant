@@ -3475,6 +3475,12 @@
   "iface.menu_help_old": "Ta wtyczka była już zainstalowana, zanim pojawiło się to menu, więc nic nie jest zaznaczone: wysyła jak dotąd i nie zajmuje żadnego interfejsu. Zaznacz, co ma od teraz zajmować dla siebie.",
   "hab.err_need": "Wybierz encję albo wyłącz tę wartość.",
   "hab.switch": "Weź {name} z Home Assistant",
+  "err.items": "Niektóre wiersze są źle wypełnione. Nic nie zapisano - pola do poprawy są zaznaczone.",
+  "err.items_big": "To ustawienie zawiera zbyt dużo tekstu. Nic nie zapisano - usuń kilka wierszy.",
+  "err.items_id": "Nazwa własnego wiersza: małe litery, cyfry i podkreślenia, na początku litera, każda nazwa tylko raz.",
+  "items.own": "Własne wiersze",
+  "items.own_name": "Nazwa",
+  "items.switch": "Używaj: {name}",
   "hab.conn_title": "Połączenie z Home Assistant",
   "hab.saved_auto": "Zapisano"
 }

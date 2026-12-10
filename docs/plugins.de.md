@@ -182,6 +182,7 @@ Die **Einstellungsseite** eines Plugins hält jede Karte kurz: Sie sagt eine Sac
 | `radio` | eines von wenigen, alle sichtbar | `options` |
 | `multiselect` | beliebig viele ankreuzen (Kontrollkästchen) | `options`; gespeichert als `a,b` |
 | `interfaces` | ein **Menü der Schnittstellen** der Plugin-API, die das Plugin füllt: ankreuzen, was es liefert; was ein anderes Plugin des Autos hält, ist gesperrt (siehe unten) | `offers` (Namen von Feldern der [Plugin-API](api.md); keine = alle, die einen Namen haben), `default` (Liste der von Anfang an angehakten Namen, `[]` = keine); gespeichert als `a,b`, ein Dienst bekommt eine Liste |
+| `items` | ein **Katalog aus Zeilen**, jede mit Nein / Ja und kleinen Feldern, als ein Fenster pro Zeile gezeichnet (siehe unten) | `catalog`, `custom`; gespeichert als EIN Text (JSON) |
 | `list` | Zeilen aus Name und Wert (zum Beispiel Nachrichten-Feeds und ihre Adressen), hinzufügen / entfernen und mit dem **Griff links in jeder Zeile** in die Reihenfolge bringen (mit Maus oder Finger ziehen, oder die Pfeiltasten auf ihm), höchstens 30; der Dienst bekommt sie in der angezeigten Reihenfolge als `[{"name", "value"}]` | `name_label`, `value_label`, `value_max`, `columns`, `min_rows`, `templates`, `default` (siehe unten) |
 | `url` | eine Webadresse (http / https), geprüft | `required` |
 | `email` | eine E-Mail-Adresse, geprüft | `required` |
@@ -222,7 +223,34 @@ Tests werden mit `{"any": [...]}` (einer genügt) und `{"all": [...]}` (jeder) z
 ```
 Eine Bedingung, die sich nicht verwenden lässt (falscher Schlüssel, leere Liste, zu viele Tests), wird verworfen: Die Einstellung ist dann einfach immer sichtbar, und `tools/check_plugin.py` sagt es dir. Ein Test auf eine Einstellung, die es nicht gibt, gilt als erfüllt, ein Tippfehler versteckt also nie ein Feld. Pakete, die nur `equals` benutzen, brauchen keine Änderung.
 
-**Was ein Dienst bekommt** in `settings.json` (siehe unten): Zahlen und Schieberegler als Zahlen, Schalter als `true` / `false`, eine `multiselect` als Liste der angekreuzten Werte, eine `list` als `[{"name": ..., "value": ...}]`, alles andere als Text. In der Verbindungsdatei sind alle Werte Text (ein Schalter ist `1` / `0`).
+**Was ein Dienst bekommt** in `settings.json` (siehe unten): Zahlen und Schieberegler als Zahlen, Schalter als `true` / `false`, eine `multiselect` als Liste der angekreuzten Werte, eine `list` als `[{"name": ..., "value": ...}]`, ein Katalog (`items`) als Objekt (siehe oben), alles andere als Text. In der Verbindungsdatei sind alle Werte Text (ein Schalter ist `1` / `0`).
+
+**Ein Katalog aus Zeilen (`type: "items"`).** Für ein Plugin, das viele Dinge anbietet, die die Person einzeln einschaltet - Messwerte, Prüfungen, Abfragen - und jedes braucht ein paar eigene Angaben. Die Seite zeichnet **ein Fenster pro Zeile**: links der Name, rechts **Nein / Ja**; der Hinweis und die Felder einer Zeile erscheinen nur, solange sie auf Ja steht. Die App weiß nicht, was eine Zeile bedeutet. Der Katalog zählt als **eine** der 40 Einstellungen.
+
+```json
+{"key": "queries", "type": "items", "label": "Readings",
+ "catalog": [
+   {"id": "alpha", "label": "Alpha", "group": "First", "help": "What it is.", "default": true, "interface": "speed_kmh",
+    "fields": [{"key": "address", "type": "text", "label": "Address", "required": true, "max_length": 40},
+               {"key": "factor", "type": "number", "label": "Factor", "min": 0, "max": 100, "step": 0.1, "default": 1}],
+    "l10n": {"de": {"label": "Eins", "group": "Erste", "help": "Was es ist."}}},
+   {"id": "beta", "label": "Beta", "group": "Second", "fields": [{"key": "mode", "type": "select", "label": "Mode", "options": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}]}]}],
+ "custom": {"label": "Own rows", "max_rows": 10, "fields": [{"key": "address", "type": "text", "label": "Address", "required": true}]}}
+```
+
+- **Eine Zeile** (`catalog`, höchstens 60): `id` (`a-z`, Ziffern, `_`, beginnt mit einem Buchstaben, höchstens 32 Zeichen, jede nur einmal), `label` (60 Zeichen), `group` (40; Zeilen mit derselben Gruppe stehen unter einer Überschrift zusammen), `help` (200; wird nur gezeigt, solange die Zeile auf Ja steht), `fields` (höchstens 8), `l10n` (`label`, `help`, `group`) und optional:
+    - `default: true` - die Zeile ist **beim Start einer NEUEN Installation an**; spätere Änderungen sind die der Person, ein Update schaltet nie eine Zeile ein oder aus. Eine Zeile, deren Schnittstelle ein anderes Plugin des Autos hält, ist nicht an.
+    - `interface` - ein Feld der [Plugin-API](api.de.md) (nicht `measured_at`): **Ja nimmt es für dieses Plugin an diesem Auto, Nein gibt es zurück** (wie das Menü der Schnittstellen weiter unten, `claims.py`). Solange ein anderes Plugin des Autos es hält, ist die Zeile gesperrt und sagt, wer es hält. Zeilen ohne `interface` sind in Ordnung.
+- **Ein Feld einer Zeile**: `key` (`a-z`, Ziffern, `_`, höchstens 24 Zeichen; nicht `on` oder `id`), `type` (`text`, `number` oder `select`), `label` (40), `placeholder`, `unit`, `min` / `max` / `step` (Zahl), `options` (Auswahl, höchstens 16, wie bei einer `select`-Einstellung), `max_length` (Text: 80 vorgegeben, höchstens 200), `default` (ein leeres Feld nimmt ihn), `required` (geprüft **nur, solange die Zeile auf Ja steht**), `l10n`. Die Felder erscheinen nur, solange die Zeile auf Ja steht.
+- **`custom`** (optional): die Person darf eigene Zeilen hinzufügen - `label`, `max_rows` (höchstens 30, ohne Angabe 20) und `fields` (Felder derselben Art). Eine eigene Zeile hat einen eigenen Namen (`a-z`, Ziffern und `_`, jeder nur einmal; die App schreibt Leerzeichen als `_` und Großbuchstaben klein).
+- **Was gespeichert wird und was ein Dienst bekommt** ist EINE Einstellung, ein Objekt (`settings.json` und `GET /api/v1/vehicles/{id}/plugin-settings`): eine Zeile auf Nein trägt nur `{"on": false}`, eine nie entschiedene Zeile fehlt, eigene Zeilen stehen in `_custom`, Zahlen sind Zahlen:
+
+```json
+{"alpha": {"on": true, "address": "22F40D", "factor": 1.5}, "beta": {"on": false}, "_custom": [{"id": "my_row", "address": "ABC"}]}
+```
+
+- Das Speichern wird abgelehnt (die zu ändernden Felder sind markiert), wenn einer Zeile auf **Ja** ein Pflichtfeld fehlt, eine Zahl außerhalb von `min` / `max` liegt oder eine Auswahl nicht existiert; Zeilen auf Nein werden nie geprüft.
+- Eine ältere Car Assistant, die den Typ nicht kennt, zeichnet ein einfaches Textfeld: gib dem Paket ein `min_app` (siehe *Das Paket*). `tools/check_plugin.py` sagt, was vom Katalog verworfen wurde.
 
 ## Anbindungsdatei
 

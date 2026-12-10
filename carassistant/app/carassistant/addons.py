@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
 from . import connectors, vault
+from . import items as item_rows
 
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,40}$")
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,30}$")
@@ -55,7 +56,7 @@ DRAWN_KINDS = (
 MAX_PAGE_FIELDS = 20
 FIELD_TYPES = (  # what a plugin may ask the user for in its settings page (docs/plugins.md)
     "text", "password", "textarea", "number", "slider", "bool", "select", "radio", "multiselect", "interfaces", "list", "url", "email", "time", "date",
-    "color", "section", "info", "value", "tab", "group",
+    "color", "section", "info", "value", "tab", "group", "items",
 )  # fmt: skip
 NO_VALUE = ("section", "info", "tab", "group")  # headings, texts and tabs: nothing to store
 CHOICE = ("select", "radio", "multiselect")
@@ -1352,6 +1353,8 @@ def chosen_interfaces(manifest: dict, values: dict) -> list[str]:
     for f in manifest.get("settings", []):
         if f.get("offers") and f["type"] == "multiselect":
             chosen += [x for x in (values.get(f["key"]) or "").split(",") if x in f["offers"] and x not in chosen]
+        elif f["type"] == "items":  # a row of a catalogue that names an interface takes it while it says Yes
+            chosen += [x for x in item_rows.chosen(f, values.get(f["key"])) if x not in chosen]
     return chosen
 
 
@@ -1362,10 +1365,17 @@ def wanted_claims(manifest: dict, values: dict) -> list[str]:
     return sorted({*(manifest.get("claims") or []), *chosen_interfaces(manifest, values)})
 
 
+def typed_again(manifest: dict, form: dict, errors: dict) -> dict:
+    """What was typed for the settings that have an error, so the page shows it again. A catalogue (``items``) is not here: its value is read from the form
+    by ``clean_settings`` (the fields that are wrong are marked by ``items.view``)."""
+    catalogs = {f["key"] for f in manifest.get("settings", []) if f["type"] == "items"}
+    return {k: form.get(k, "") for k in errors if k not in catalogs}
+
+
 def interfaces_taken(conn: sqlite3.Connection, addon: dict) -> dict[str, str]:
     """``{interface: name of the plugin}`` for what ANOTHER plugin (switched on) of the car holds - looked up only for a package that has a setting of
     the type ``interfaces``, else nothing."""
-    if not any(f.get("offers") for f in addon["m"].get("settings", [])):
+    if not any(f.get("offers") or item_rows.takes_interfaces(f) for f in addon["m"].get("settings", [])):
         return {}
     from . import claims
 
@@ -1667,6 +1677,9 @@ def clean_setting_fields(raw) -> list[dict]:
         )  # a menu of the interfaces of the Plugin API: stored like a multiselect, and what is ticked is TAKEN (claims.py)
         if interfaces:
             kind = "multiselect"
+        rows = item_rows.clean_field(f) if kind == "items" else {}
+        if kind == "items" and not item_rows.usable(rows):
+            kind = "text"  # a catalogue without a row and without own rows: a plain text field, as for any unknown type
         if kind == "tab":
             tab_id = f.get("id") if isinstance(f.get("id"), str) and KEY.match(f["id"]) else f"tab{i}"
             if tabs >= MAX_TABS or any(x.get("id") == tab_id for x in fields):
@@ -1712,7 +1725,7 @@ def clean_setting_fields(raw) -> list[dict]:
             field["icon"] = f["icon"]
         if kind == "group" and f.get("open") is True:  # a group of fields that folds; open from the start
             field["open"] = True
-        if f.get("service_writable") is True and kind not in (*NO_VALUE, "list", "multiselect", "value"):
+        if f.get("service_writable") is True and kind not in (*NO_VALUE, "list", "multiselect", "value", "items"):
             field["service_writable"] = True  # the plugin's service may change this setting itself (the administrator approves the list)
         if kind == "value":  # a value shown for information: how its text is written and which texts get a coloured dot
             if f.get("format") in VALUE_FORMATS:
@@ -1723,7 +1736,7 @@ def clean_setting_fields(raw) -> list[dict]:
             field["advanced"] = True  # the set-up guide shows it folded under "Advanced settings"
         if kind == "bool" and isinstance(f.get("default"), bool):
             field["default"] = "1" if f["default"] else "0"  # a switch may start as true / false (stored like every switch: 1 / 0)
-        elif _text(f, "default", 200) and kind not in NO_VALUE:
+        elif _text(f, "default", 200) and kind not in (*NO_VALUE, "items"):
             field["default"] = _text(f, "default", 200)  # what the setting is until the user changes it
         texts_limits = {
             "label": 60,
@@ -1745,6 +1758,8 @@ def clean_setting_fields(raw) -> list[dict]:
                 field["type"] = kind = "text"
             else:
                 field["options"] = opts
+        if kind == "items":  # a catalogue of rows with a switch each (items.py): the rows and the own rows the person may add
+            field.update(rows)
         if kind == "list":  # rows of a name and a value (for example stations and their addresses), at most 30
             field["name_label"] = _text(f, "name_label", 40) or "Name"
             field["value_label"] = _text(f, "value_label", 40) or "Address"
@@ -1776,7 +1791,7 @@ def clean_setting_fields(raw) -> list[dict]:
                 field.setdefault("max", 100.0)
         if kind == "textarea":
             field["rows"] = min(12, max(2, int(f["rows"]))) if isinstance(f.get("rows"), int) else 4
-        if f.get("required") is True and kind not in (*NO_VALUE, "bool", "list", "multiselect"):
+        if f.get("required") is True and kind not in (*NO_VALUE, "bool", "list", "multiselect", "items"):
             field["required"] = True
         for name, width in (("placeholder", 80), ("unit", 16)):
             if _text(f, name, width) and kind in ("text", "password", "textarea", "number", "slider", "url", "email", "select"):
@@ -1997,10 +2012,16 @@ def _take_claims(conn: sqlite3.Connection, vehicle_id: int, pk: int, manifest: d
     row = conn.execute("SELECT settings FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()
     stored = json.loads(row["settings"] or "{}") if row else {}
     menus = [f for f in manifest.get("settings", []) if f.get("offers") and f["type"] == "multiselect" and f["key"] not in stored]
-    if fresh and menus:  # a new install: everything it offers is ON from the start - except what another plugin of this car holds
+    catalogs = [f for f in manifest.get("settings", []) if f["type"] == "items" and f["key"] not in stored]
+    if fresh and (
+        menus or catalogs
+    ):  # a new install: everything it offers is ON from the start - except what another plugin of this car holds
         taken = {f for f, h in claims.owners(conn, vehicle_id).items() if h["pk"] != pk}
         for f in menus:
             stored[f["key"]] = ",".join(interface_default(f, taken))
+        for f in catalogs:  # the rows with ``default: true`` of a catalogue (a NEW install only; later changes are the person's)
+            if (start := item_rows.defaults(f, taken)) is not None:
+                stored[f["key"]] = start
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(stored), pk))
     defaults = {f["key"]: f["default"] for f in manifest.get("settings", []) if "default" in f}
     wanted = wanted_claims(manifest, {**defaults, **stored})  # the fixed ``claims`` and what the person chose in an ``interfaces`` setting
@@ -2024,8 +2045,9 @@ def restore_all(conn: sqlite3.Connection, vehicle_id: int, entries: list, token_
         except AddonError:
             continue
         manifest["kind"], manifest["id"] = kind, entry["addon_id"]
+        catalogs = {f["key"] for f in manifest.get("settings", []) if f.get("type") == "items"}  # (their value is a longer text)
         values = {
-            k: str(v)[:1000]
+            k: str(v)[: item_rows.MAX_VALUE if k in catalogs else 1000]
             for k, v in (entry.get("settings") or {}).items()
             if isinstance(k, str) and KEY.match(k) and isinstance(v, str | int | float)
         }
@@ -2189,6 +2211,14 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
         for f in manifest["settings"]:
             if f.get("templates"):  # the ready-made rows of a list in the language of the page
                 f["templates"] = [{**t, "label": ((t.get("l10n") or {}).get(lang) or {}).get("label", t["label"])} for t in f["templates"]]
+            if (
+                f["type"] == "items"
+            ):  # a catalogue: its rows in the language of the page; a row whose interface another plugin holds is marked
+                if held is None and item_rows.takes_interfaces(f):
+                    from . import claims
+
+                    held = claims.owners(conn, vehicle_id)
+                f.update(item_rows.localize(f, lang, held, r["id"]))
             if f.get(
                 "offers"
             ):  # an ``interfaces`` setting: its choices named in the language of the page; what ANOTHER plugin of the car holds is marked
@@ -2552,6 +2582,14 @@ def check_settings(manifest: dict, form: dict, old: dict, taken: dict[str, str] 
             and not list_cells_fit(key, form, f.get("columns", ()), f.get("value_options", ()), old.get(key) or "")
         ):
             errors[key] = "err.cell_type"
+        if kind == "items":
+            if form.get(f"{key}__items") and _is_shown(f, manifest, form):
+                value = item_rows.from_form(f, form)
+                if len(item_rows.dump(value)) > item_rows.MAX_VALUE:
+                    errors[key] = "err.items_big"
+                elif item_rows.problems(f, value, taken):
+                    errors[key] = "err.items"  # the page marks the fields (items.view with the problems)
+            continue
         if kind in NO_VALUE or kind in ("bool", "list", "value"):
             continue
         shown = _is_shown(f, manifest, form)
@@ -2633,6 +2671,8 @@ def clean_settings(manifest: dict, form: dict, old: dict) -> dict:
             values[key] = "1" if form.get(key) else "0"
         elif kind == "multiselect":
             values[key] = ",".join(_picked(key, f, form))
+        elif kind == "items":  # one JSON text; a form that does not carry the catalogue (no marker) leaves the stored value alone
+            values[key] = item_rows.dump(item_rows.from_form(f, form)) if form.get(f"{key}__items") else old.get(key, "")
         elif kind == "password" and not raw:
             values[key] = old.get(key, "")  # blank = keep the stored secret
         elif kind in ("select", "radio"):
@@ -2655,7 +2695,7 @@ def clean_settings(manifest: dict, form: dict, old: dict) -> dict:
 
 
 def typed_settings(manifest: dict, values: dict) -> dict:
-    """The settings as a service gets them (settings.json): numbers as numbers, switches as true / false, a multiselect and a list as lists."""
+    """The settings as a service gets them (settings.json): numbers as numbers, switches as true / false, a multiselect and a list as lists, a catalogue (``items``) as an object."""
     out: dict = {}
     for f in manifest.get("settings", []):
         key, kind, raw = f["key"], f["type"], values.get(f["key"], "")
@@ -2671,6 +2711,8 @@ def typed_settings(manifest: dict, values: dict) -> dict:
                 out[key] = None
         elif kind == "multiselect":
             out[key] = [x for x in raw.split(",") if x]
+        elif kind == "items":
+            out[key] = item_rows.parse(raw)  # an object: {"<row id>": {"on": true, ...}, "_custom": [...]}
         elif kind == "list":
             out[key] = typed_rows(list_rows(raw, f.get("columns", ())), f.get("columns", ()))
         else:
@@ -2844,7 +2886,11 @@ def _sync_chosen(conn: sqlite3.Connection, addon: dict, values: dict) -> None:
     """What the person chose in a setting of the type ``interfaces`` is TAKEN for the plugin on this car (claims.py), together with its fixed ``claims``;
     what was ticked off is free again at once. A package without such a setting, and a bridge (it takes what is bound), are left alone."""
     m = addon["m"]
-    if addon["kind"] != "plugin" or m.get("bridge") or not any(f.get("offers") for f in m.get("settings", [])):
+    if (
+        addon["kind"] != "plugin"
+        or m.get("bridge")
+        or not any(f.get("offers") or item_rows.takes_interfaces(f) for f in m.get("settings", []))
+    ):
         return
     from . import claims
 

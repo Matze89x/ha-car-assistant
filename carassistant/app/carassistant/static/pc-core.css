@@ -5064,3 +5064,28 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .em-steps label:has(input:checked) { background: rgba(var(--ok-rgb), .1); border-color: rgba(var(--ok-rgb), .4); }
 .em-steps label:has(input:checked) .em-t { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(var(--ok-rgb), .6); }
 @media (max-width: 480px) { .em-call span { font-size: 14px; } }
+
+/* ===== A setting of the type items (items.py, docs/plugins.md): a catalogue of rows, each a sub-window with No / Yes and its own small fields ===== */
+.it-set { gap: var(--sp-win); }
+.it-grp { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.it-rows { display: grid; gap: var(--sp-win); }  /* every row is a sub-window of its own: the same distance as between all windows */
+.it-rows > .it-row { margin-top: 0; }  /* (the gap of the grid spaces the sub-windows) */
+.it-row { display: grid; gap: 8px; min-width: 0; }
+.it-top { display: flex; align-items: center; gap: 12px; min-width: 0; }  /* the name at the left, the word Yes / No and the switch at the right */
+.it-h { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.it-h b { font-weight: 600; }
+.it-row .it-top .it-sw { display: flex; flex-direction: row; align-items: center; gap: 12px; margin: 0 0 0 auto; flex: none; cursor: pointer; }
+.it-sw .switch { display: block; margin: 0; flex: none; }
+.it-sw .nm-state { min-width: 34px; text-align: right; }
+.it-sw:has(input:checked) .nm-state .y { display: inline; }
+.it-sw:has(input:checked) .nm-state .n { display: none; }
+.it-row:not(.it-own):has(> .it-top .it-sw input:checked):has(> :is(.it-in, .it-help)) > .it-top { padding-bottom: 12px; border-bottom: 1px solid var(--glass-b); }  /* Yes: a line between the name and what is below it (the line of the window itself) */
+.it-row:not(.it-own):not(.is-taken):not(:has(> .it-top .it-sw input:checked)) > :is(.it-in, .it-help) { display: none; }  /* No: no note, no field (a row another plugin holds keeps its note) */
+.it-help { margin: 0; font-size: 12px; color: var(--muted); }
+.it-held { margin: 0 0 0 auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.it-in { display: grid; gap: 8px; min-width: 0; }
+.it-in .unit, .it-f .unit { white-space: nowrap; }
+.it-own > .it-top > .it-f { flex: 1 1 auto; min-width: 0; }
+.it-del { align-self: flex-end; }  /* (a button like the one of a list row: 48 px; it stands level with the input beside it) */
+.it-custom { display: grid; gap: var(--sp-win); }
+.it-add { justify-self: stretch; width: 100%; min-height: 48px; }

@@ -182,6 +182,7 @@ Wtyczka, która loguje się do usługi internetowej, trzyma dane logowania w swo
 | `radio` | wybierz jedno z kilku, wszystkie widoczne | `options` |
 | `multiselect` | zaznacz dowolne z kilku (pola wyboru) | `options`; zapisywane jako `a,b` |
 | `interfaces` | **menu interfejsów** API wtyczek, które wtyczka wypełnia: zaznacz, co dostarcza; to, co trzyma inna wtyczka samochodu, jest zablokowane (patrz niżej) | `offers` (nazwy pól [API wtyczek](api.md); brak = wszystkie, które mają nazwę), `default` (lista nazw zaznaczonych od początku, `[]` = żadne); zapisywane jako `a,b`, usługa dostaje listę |
+| `items` | **katalog wierszy**, każdy z Nie / Tak i własnymi małymi polami, rysowany jako jedno okno na wiersz (patrz niżej) | `catalog`, `custom`; zapisywany jako JEDEN tekst (JSON) |
 | `list` | wiersze nazwy i wartości (na przykład kanały wiadomości i ich adresy), dodawanie / usuwanie i ustawianie w kolejności **uchwytem po lewej stronie każdego wiersza** (przeciągnij go myszą albo palcem, albo naciśnij na nim klawisze strzałek), najwyżej 30; usługa dostaje je w pokazanej kolejności jako `[{"name", "value"}]` | `name_label`, `value_label`, `value_max`, `columns`, `min_rows`, `templates`, `default` (patrz niżej) |
 | `url` | adres internetowy (http / https), sprawdzany | `required` |
 | `email` | adres e-mail, sprawdzany | `required` |
@@ -222,7 +223,34 @@ Testy łączy się przez `{"any": [...]}` (wystarczy jeden) i `{"all": [...]}` (
 ```
 Warunek, którego nie da się użyć (zły klucz, pusta lista, zbyt wiele testów), jest odrzucany: ustawienie jest wtedy po prostu zawsze pokazywane, a `tools/check_plugin.py` ci o tym mówi. Test ustawienia, które nie istnieje, liczy się jako prawdziwy, więc literówka nigdy nie ukrywa pola. Pakiety, które używają tylko `equals`, nie potrzebują zmian.
 
-**Co dostaje usługa** w `settings.json` (patrz niżej): liczby i suwaki jako liczby, przełączniki jako `true` / `false`, `multiselect` jako listę zaznaczonych wartości, `list` jako `[{"name": ..., "value": ...}]`, wszystko inne jako tekst. W pliku połączenia wszystkie wartości są tekstem (przełącznik to `1` / `0`).
+**Co dostaje usługa** w `settings.json` (patrz niżej): liczby i suwaki jako liczby, przełączniki jako `true` / `false`, `multiselect` jako listę zaznaczonych wartości, `list` jako `[{"name": ..., "value": ...}]`, katalog (`items`) jako obiekt (patrz wyżej), wszystko inne jako tekst. W pliku połączenia wszystkie wartości są tekstem (przełącznik to `1` / `0`).
+
+**Katalog wierszy (`type: "items"`).** Dla wtyczki, która oferuje wiele rzeczy włączanych przez osobę po kolei - odczyty, kontrole, zapytania - a każda potrzebuje kilku własnych danych. Strona rysuje **jedno okno na wiersz**: po lewej nazwa, po prawej **Nie / Tak**; notatka i pola wiersza pokazują się tylko, gdy ma on Tak. Aplikacja nie wie, co oznacza wiersz. Katalog liczy się jako **jedno** z 40 ustawień.
+
+```json
+{"key": "queries", "type": "items", "label": "Readings",
+ "catalog": [
+   {"id": "alpha", "label": "Alpha", "group": "First", "help": "What it is.", "default": true, "interface": "speed_kmh",
+    "fields": [{"key": "address", "type": "text", "label": "Address", "required": true, "max_length": 40},
+               {"key": "factor", "type": "number", "label": "Factor", "min": 0, "max": 100, "step": 0.1, "default": 1}],
+    "l10n": {"de": {"label": "Eins", "group": "Erste", "help": "Was es ist."}}},
+   {"id": "beta", "label": "Beta", "group": "Second", "fields": [{"key": "mode", "type": "select", "label": "Mode", "options": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}]}]}],
+ "custom": {"label": "Own rows", "max_rows": 10, "fields": [{"key": "address", "type": "text", "label": "Address", "required": true}]}}
+```
+
+- **Wiersz** (`catalog`, najwyżej 60): `id` (`a-z`, cyfry, `_`, zaczyna się od litery, najwyżej 32 znaki, każde tylko raz), `label` (60 znaków), `group` (40; wiersze z tą samą grupą stoją razem pod nagłówkiem), `help` (200; pokazywany tylko, gdy wiersz ma Tak), `fields` (najwyżej 8), `l10n` (`label`, `help`, `group`) i opcjonalnie:
+    - `default: true` - wiersz jest **włączony od początku NOWEJ instalacji**; późniejsze zmiany należą do osoby, aktualizacja nigdy nie włącza ani nie wyłącza wiersza. Wiersz, którego interfejs trzyma inna wtyczka samochodu, nie jest włączony.
+    - `interface` - pole [API wtyczek](api.pl.md) (nie `measured_at`): **Tak zajmuje je dla tej wtyczki w tym samochodzie, Nie je oddaje** (jak menu interfejsów niżej, `claims.py`). Dopóki trzyma je inna wtyczka samochodu, wiersz jest zablokowany i mówi, kto je trzyma. Wiersze bez `interface` są w porządku.
+- **Pole wiersza**: `key` (`a-z`, cyfry, `_`, najwyżej 24 znaki; nie `on` ani `id`), `type` (`text`, `number` lub `select`), `label` (40), `placeholder`, `unit`, `min` / `max` / `step` (liczba), `options` (wybór, najwyżej 16, jak w ustawieniu `select`), `max_length` (tekst: domyślnie 80, najwyżej 200), `default` (puste pole go przyjmuje), `required` (sprawdzane **tylko, gdy wiersz ma Tak**), `l10n`. Pola pokazują się tylko, gdy wiersz ma Tak.
+- **`custom`** (opcjonalnie): osoba może dodawać własne wiersze - `label`, `max_rows` (najwyżej 30, bez podania 20) i `fields` (pola tego samego rodzaju). Własny wiersz ma własną nazwę (`a-z`, cyfry i `_`, każda tylko raz; aplikacja zamienia spacje na `_` i wielkie litery na małe).
+- **Co jest zapisywane i co dostaje usługa** to JEDNO ustawienie, obiekt (`settings.json` oraz `GET /api/v1/vehicles/{id}/plugin-settings`): wiersz z Nie niesie tylko `{"on": false}`, wiersz, o którym nigdy nie zdecydowano, nie występuje, własne wiersze są w `_custom`, liczby są liczbami:
+
+```json
+{"alpha": {"on": true, "address": "22F40D", "factor": 1.5}, "beta": {"on": false}, "_custom": [{"id": "my_row", "address": "ABC"}]}
+```
+
+- Zapis jest odrzucany (a pola do poprawy są zaznaczone), gdy wierszowi z **Tak** brakuje wymaganego pola, liczba wykracza poza `min` / `max` albo wybór nie istnieje; wiersze z Nie nigdy nie są sprawdzane.
+- Starsza aplikacja Car Assistant, która nie zna tego typu, rysuje zwykłe pole tekstowe: nadaj pakietowi `min_app` (patrz *Pakiet*). `tools/check_plugin.py` mówi, co z katalogu odrzucono.
 
 ## Plik połączenia
 

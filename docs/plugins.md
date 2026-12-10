@@ -182,6 +182,7 @@ The **settings page** of a plugin keeps every card short: it says one thing in a
 | `radio` | choose one of a few, all visible | `options` |
 | `multiselect` | tick any of a few (checkboxes) | `options`; stored as `a,b` |
 | `interfaces` | a **menu of the interfaces** of the Plugin API the plugin fills: tick what it delivers, what another plugin of the car holds is locked (see below) | `offers` (names of fields of the [Plugin API](api.md); none = all that have a name), `default` (a list of names ticked from the start, `[]` = none); stored as `a,b`, a service gets a list |
+| `items` | a **catalogue of rows**, each with No / Yes and small fields of its own, drawn as one window per row (see below) | `catalog`, `custom`; stored as ONE text (JSON) |
 | `list` | rows of a name and a value (for example news feeds and their addresses), add / remove, and put in order with the **handle on the left of each row** (drag it with the mouse or a finger, or press the arrow keys on it), at most 30; the service gets them in the order shown as `[{"name", "value"}]` | `name_label`, `value_label`, `value_max`, `columns`, `min_rows`, `templates`, `default` (see below) |
 | `url` | a web address (http / https), checked | `required` |
 | `email` | an e-mail address, checked | `required` |
@@ -222,7 +223,34 @@ Tests are put together with `{"any": [...]}` (one of them is enough) and `{"all"
 ```
 A condition that cannot be used (a wrong key, an empty list, too many tests) is dropped: the setting is then simply always shown, and `tools/check_plugin.py` tells you. A test of a setting that does not exist counts as true, so a typo never hides a field. Packages that only use `equals` need no change.
 
-**What a service gets** in `settings.json` (see below): numbers and sliders as numbers, switches as `true` / `false`, a `multiselect` as a list of the ticked values, a `list` as `[{"name": ..., "value": ...}]`, everything else as text. In the connection file all values are text (a switch is `1` / `0`).
+**What a service gets** in `settings.json` (see below): numbers and sliders as numbers, switches as `true` / `false`, a `multiselect` as a list of the ticked values, a `list` as `[{"name": ..., "value": ...}]`, a catalogue (`items`) as an object (see above), everything else as text. In the connection file all values are text (a switch is `1` / `0`).
+
+**A catalogue of rows (`type: "items"`).** For a plugin that offers many things the person turns on one by one - readings, checks, queries - and each needs a few details of its own. The page draws **one window per row**: the name at the left, **No / Yes** at the right; the note and the fields of a row show up only while it says Yes. The app knows nothing about what a row means. It counts as **one** of the 40 settings.
+
+```json
+{"key": "queries", "type": "items", "label": "Readings",
+ "catalog": [
+   {"id": "alpha", "label": "Alpha", "group": "First", "help": "What it is.", "default": true, "interface": "speed_kmh",
+    "fields": [{"key": "address", "type": "text", "label": "Address", "required": true, "max_length": 40},
+               {"key": "factor", "type": "number", "label": "Factor", "min": 0, "max": 100, "step": 0.1, "default": 1}],
+    "l10n": {"de": {"label": "Eins", "group": "Erste", "help": "Was es ist."}}},
+   {"id": "beta", "label": "Beta", "group": "Second", "fields": [{"key": "mode", "type": "select", "label": "Mode", "options": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}]}]}],
+ "custom": {"label": "Own rows", "max_rows": 10, "fields": [{"key": "address", "type": "text", "label": "Address", "required": true}]}}
+```
+
+- **A row** (`catalog`, at most 60): `id` (`a-z`, digits, `_`, starts with a letter, at most 32 characters, each once), `label` (60 characters), `group` (40; rows with the same group stand together under a heading), `help` (200; shown only while the row says Yes), `fields` (at most 8), `l10n` (`label`, `help`, `group`), and optionally:
+    - `default: true` - the row is **on from the start of a NEW install**; later changes are the person's, an update never switches a row on or off. A row whose interface another plugin of the car holds is not on.
+    - `interface` - a field of the [Plugin API](api.md) (not `measured_at`): **Yes takes it for this plugin on this car, No gives it back** (like the menu of the interfaces below, `claims.py`). While another plugin of the car holds it the row is locked and says who holds it. Rows without `interface` are fine.
+- **A field of a row**: `key` (`a-z`, digits, `_`, at most 24 characters; not `on` or `id`), `type` (`text`, `number` or `select`), `label` (40), `placeholder`, `unit`, `min` / `max` / `step` (number), `options` (select, at most 16, as in a `select` setting), `max_length` (text: 80 by default, 200 at most), `default` (an empty field takes it), `required` (checked **only while the row says Yes**), `l10n`. The fields show only while the row says Yes.
+- **`custom`** (optional): the person may add rows of their own - `label`, `max_rows` (at most 30, 20 without it) and `fields` (the same kind of fields). An own row has a name of its own (`a-z`, digits and `_`, each once; the app writes spaces as `_` and capitals as small letters).
+- **What is saved and what a service gets** is ONE setting, an object (`settings.json`, and `GET /api/v1/vehicles/{id}/plugin-settings`): a row that says No carries only `{"on": false}`, a row that was never decided is missing, own rows are listed in `_custom`, numbers are numbers:
+
+```json
+{"alpha": {"on": true, "address": "22F40D", "factor": 1.5}, "beta": {"on": false}, "_custom": [{"id": "my_row", "address": "ABC"}]}
+```
+
+- Saving is refused (and the fields to fix are marked) when a row that says **Yes** lacks a required field or has a number outside `min` / `max` or a choice that does not exist; rows that say No are never checked.
+- An older Car Assistant that does not know the type draws a plain text field: give the package a `min_app` (see *The package*). `tools/check_plugin.py` tells what of the catalogue was dropped.
 
 ## Connection file
 

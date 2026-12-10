@@ -205,6 +205,7 @@ templates.env.globals["form_fields"] = (
     entities.form_fields
 )  # the order of a form: the field that names the entry first, on a row of its own
 templates.env.globals["wide_field"] = entities.wide_field
+templates.env.globals["items_view"] = addons_mod.item_rows.view  # a setting of the type ``items``: its rows for the page (items.py)
 templates.env.globals["ring_svg"] = charts.ring_svg  # a ring for a figure out of 100 (the driving style)
 templates.env.globals["ds_tone"] = drivestyle.tone
 templates.env.globals["app_ok"] = sources.app_ok  # (a package of a source that asks for a newer Car Assistant: docs/sources.md, min_app)

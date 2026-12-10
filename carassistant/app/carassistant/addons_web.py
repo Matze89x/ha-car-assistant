@@ -860,7 +860,7 @@ async def addon_guide_next(request: Request, vid: int, aid: int):
                 2,
                 carried,
                 errors=errors,
-                shown=addons._guide_values(addon, form, keys) | {k: form.get(k, "") for k in errors},
+                shown=addons._guide_values(addon, form, keys) | addons.typed_again(addon["m"], form, errors),
                 status=400,
             )
         if (
@@ -1165,7 +1165,7 @@ async def addons_setup(request: Request, vid: int, aid: int):
                 request,
                 vid,
                 addon,
-                addons.clean_settings(addon["m"], form, addon["vals"]) | {k: form.get(k, "") for k in errors},
+                addons.clean_settings(addon["m"], form, addon["vals"]) | addons.typed_again(addon["m"], form, errors),
                 errors,
                 400,
             )

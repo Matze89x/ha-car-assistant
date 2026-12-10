@@ -1504,3 +1504,30 @@ document.addEventListener("click", function (e) {
     panel.hidden = true;
   });
 })();
+
+// Settings of the type items (items.py): the own rows of a catalogue. The plus appends a row (from the <template> of the setting), the cross takes one
+// away; the rows are numbered again after every change (their fields are named <key>__~<n>__<field>), so the order saved is the order shown.
+(function () {
+  function numbers(box) {
+    var rows = box.querySelectorAll("[data-it-own]"), add = box.querySelector(".it-add");
+    Array.prototype.forEach.call(rows, function (row, i) {
+      Array.prototype.forEach.call(row.querySelectorAll("[name]"), function (el) { el.name = el.name.replace(/__~(?:\d+|#)__/, "__~" + i + "__"); });
+    });
+    if (add) { add.setAttribute("data-n", String(rows.length)); }
+  }
+  document.addEventListener("click", function (event) {
+    var add = event.target.closest && event.target.closest(".it-add"), del = event.target.closest && event.target.closest(".it-own .it-del");
+    if (add) {
+      var box = add.closest("[data-it-custom]"), tpl = box.querySelector("template[data-it-new]"), list = box.querySelector("[data-it-list]");
+      if (!tpl || list.querySelectorAll("[data-it-own]").length >= (parseInt(box.getAttribute("data-max"), 10) || 20)) { return; }
+      var row = tpl.content.firstElementChild.cloneNode(true);
+      list.appendChild(row);
+      numbers(box);
+      row.querySelector("input").focus();
+    } else if (del) {
+      var holder = del.closest("[data-it-custom]");
+      del.closest("[data-it-own]").remove();
+      numbers(holder);
+    }
+  });
+})();
