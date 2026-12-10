@@ -107,6 +107,17 @@ def test_a_receipt_without_zloty_keeps_the_limits_of_euros():
     assert r["derived"] == ["price_per_unit"]
 
 
+def test_the_polish_word_on_is_diesel_only_on_a_receipt_in_zloty():
+    """ "ON" (olej napędowy) is the Polish word for diesel; in English "on" is a word of every receipt and must not turn petrol into diesel."""
+    polish = "ORLEN Stacja Paliw nr 1234\nPARAGON FISKALNY\nData: 2026-12-05 08:14\nON   35,00 l x 6,59   230,65 zł\nSUMA PLN   230,65\n"
+    assert receipt.parse(polish, TODAY)["notes"] == "Diesel"
+    for text in (
+        "Example Fuel Station\nPrinted on 2026-12-01\nUnleaded 95\nLitres 40.12\nTotal 62.19 EUR\n",
+        "EXAMPLE FUEL STATION\nPRINTED ON 2026-12-01\nUNLEADED 95\nLITRES 40.12\nTOTAL 62.19 EUR\n",
+    ):
+        assert receipt.parse(text, TODAY)["notes"] == "Super", text
+
+
 def test_a_polish_insurance_policy_is_read():
     assert invoice_insurance.is_insurance(INSURANCE)
     r = invoice.parse(INSURANCE, TODAY)

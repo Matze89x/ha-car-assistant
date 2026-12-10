@@ -134,12 +134,15 @@ PRODUCTS = (
     ("V-Power Diesel", r"v-?power\s*diesel|ultimate\s*diesel|diesel\s*ultimate"),
     ("V-Power", r"v-?power|ultimate\s*(?:95|100)|ultimate|verva\s*(?:95|98|100)?"),
     ("Premium Diesel", r"premium\s*diesel|diesel\s*premium|excellium|aral\s*ultimate|verva\s*on|efecta\s*(?:diesel|on)"),
-    ("Diesel", r"diesel|\bdsl\b|gazole|gasoil|gas[oó]leo|olej\s*nap[eę]dowy|ekodiesel|\bon\b"),
+    ("Diesel", r"diesel|\bdsl\b|gazole|gasoil|gas[oó]leo|olej\s*nap[eę]dowy|ekodiesel"),
     ("Super", r"\bsuper\b|benzin|unleaded|sans\s*plomb|gasolina|benzyna|\bsp\s*9[58]\b|\b95\b|\bpb\s*9[58]\b|\be\s*9[58]\b"),
     ("Autogas", r"autogas|\blpg\b"),
     ("Erdgas", r"erdgas|\bcng\b"),
     ("Strom", r"\bkwh\b|ladevorgang|charging"),
 )
+ZLOTY = re.compile(r"\bpln\b|\bz[łl]\b", re.I)  # a receipt in zloty
+# "ON" (olej napędowy) is Diesel on a Polish receipt only: in English "on" is a word of every receipt ("Printed on 2026-12-01")
+POLISH_PRODUCTS = {"Diesel": r"\bon\b"}
 # the first line of a receipt is taken as the name of the station only when it names a business (it may just as well be the name of the person who runs it)
 BUSINESS_WORD = re.compile(
     r"tank|station|autohof|fuel|energie|energy|\boil\b|\böl\b|mineral|service|garage|raststätte|raststaette|rasthof|markt|\bshop\b|center|centre|gmbh|\bkg\b|\bag\b|\bohg\b|\be\.?\s?k\b|stacja|paliw|sp\.?\s?z\s?o\.?\s?o",
@@ -643,8 +646,9 @@ def _station(lines: list[str]) -> tuple[str, bool]:
 
 def _product(lines: list[str]) -> str:
     text = "\n".join(lines)
+    polish = bool(ZLOTY.search(text))
     for label, pattern in PRODUCTS:
-        if re.search(pattern, text, re.I):
+        if re.search(pattern, text, re.I) or (polish and label in POLISH_PRODUCTS and re.search(POLISH_PRODUCTS[label], text, re.I)):
             return label
     return ""
 
@@ -724,7 +728,7 @@ def parse(text: str, today: date | None = None) -> dict:
     }
     if not lines:
         return out
-    zloty = bool(re.search(r"\bpln\b|\bz[łl]\b", text, re.I))  # a litre costs 5 to 8 zloty: the limits of the price and the total are wider
+    zloty = bool(ZLOTY.search(text))  # a litre costs 5 to 8 zloty: the limits of the price and the total are wider
     amounts, prices, totals = _candidates(lines, 9.5, 900) if zloty else _candidates(lines)
     triple = _best_triple(amounts, prices, totals)
     if triple:
