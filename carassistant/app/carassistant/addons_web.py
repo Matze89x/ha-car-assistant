@@ -849,7 +849,9 @@ async def addon_guide_next(request: Request, vid: int, aid: int):
         if addon is None or addon["kind"] != "plugin" or not addon["m"].get("setup") or addon["m"]["setup"].get("flow"):
             return go(request, f"/v/{vid}/plugins", "addon.err_id")
         keys = addons.guide_keys(addon)  # None = the package lists no settings per step: the guide shows (and saves) all of them
-        errors = addons.check_settings(addons.guide_manifest(addon, keys), addons.guide_form(addon, form, keys), addon["vals"])
+        errors = addons.check_settings(
+            addons.guide_manifest(addon, keys), addons.guide_form(addon, form, keys), addon["vals"], addons.interfaces_taken(conn, addon)
+        )
         if errors:
             return _guide_page(
                 request,
@@ -1157,7 +1159,7 @@ async def addons_setup(request: Request, vid: int, aid: int):
         addon = addons.get(conn, vid, aid)
         if addon is None:
             return go(request, f"/v/{vid}/integrations", "addon.err_id")
-        errors = addons.check_settings(addon["m"], form, addon["vals"])
+        errors = addons.check_settings(addon["m"], form, addon["vals"], addons.interfaces_taken(conn, addon))
         if errors:  # nothing is saved: the page comes back with what was typed and what is wrong
             return _settings_page(
                 request,

@@ -262,6 +262,8 @@ Interfejs, który tu wybierzesz, **należy do tej wtyczki** dla tego samochodu: 
 - **Wyłączenie** wtyczki zwalnia wszystko, co trzyma (wraca razem z nią); wtyczki, której interfejsy trzyma inna, nie można włączyć, dopóki to nie zostanie rozstrzygnięte. Usunięcie oddaje je na stałe.
 - Inne wtyczki też mogą zajmować interfejsy dla siebie (`claims` w ich `plugin.json`); strona *Interfejsy* pakietu je wymienia.
 
+**Pół na pół jest zamierzone.** Home Assistant zajmuje tylko interfejsy, dla których wybierzesz encję; każdy inny interfejs zostaje wolny. Dzięki temu jedna część samochodu może pochodzić z wtyczki (na przykład z wtyczki w gnieździe auta), a reszta z aplikacji Home Assistant: wybierz we wtyczce tylko to, co wypełnia, a tutaj tylko resztę. Interfejs trzymany przez wtyczkę jest tu zablokowany (*Zajęte przez ...*); aby oddać go Home Assistant, najpierw odznacz go w tej wtyczce (jej menu interfejsów, patrz [plugins.pl.md](plugins.pl.md)), a potem wybierz tutaj encję - i na odwrót: wyczyść tutaj encję, a wtyczka będzie mogła go zająć.
+
 Reguła nigdy nie dotyka innych samochodów i nigdy nie wymusza niczego na wtyczce, która o to nie prosi: wtyczka, która wysyła pole, którego nikt nie zajął, jest po prostu jednym ze źródeł, a wygrywa nowszy pomiar.
 
 ## Kilka samochodów, jeden wallbox

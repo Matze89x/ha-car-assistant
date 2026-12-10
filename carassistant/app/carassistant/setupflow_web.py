@@ -343,8 +343,12 @@ async def flow_post(request: Request, vid: int, aid: int):
             return page(request, vid, aid, step, carried, shown=form, carry=token, **{"asked": asked, **more})
 
         if keys or inputs:
+            with db.tx() as conn:
+                taken = addons.interfaces_taken(
+                    conn, addon
+                )  # what another plugin of the car holds cannot be chosen in an ``interfaces`` setting
             errors = (
-                addons.check_settings(addons.guide_manifest(addon, keys), addons.guide_form(addon, form, keys), addon["vals"])
+                addons.check_settings(addons.guide_manifest(addon, keys), addons.guide_form(addon, form, keys), addon["vals"], taken)
                 if keys
                 else {}
             )

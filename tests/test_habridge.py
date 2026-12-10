@@ -1923,11 +1923,9 @@ def test_the_interfaces_of_a_package_name_what_a_bridge_reads_and_what_a_plugin_
 
     manifest = addons.parse_package(json.dumps(BRIDGE).encode())
     sends = interfaces.preview(manifest, T)["rows"]["sends"]
-    assert [r["name"] for r in sends] == ["Reads entities of Home Assistant"]
+    assert [r["name"] for r in sends] == ["Can fill these interfaces from Home Assistant"]
     assert (
-        "range_km" in sends[0]["fields"]
-        and "tyre_pressure_bar" in sends[0]["fields"]
-        and "no other source of the car fills it" in sends[0]["note"]
+        "range_km" in sends[0]["fields"] and "tyre_pressure_bar" in sends[0]["fields"] and "every other one stays free" in sends[0]["note"]
     )
     plain = {**{k: v for k, v in BRIDGE.items() if k != "bridge"}, "claims": ["range_km"]}
     sends = interfaces.preview(addons.parse_package(json.dumps(plain).encode()), T)["rows"]["sends"]

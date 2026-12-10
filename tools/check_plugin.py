@@ -254,6 +254,15 @@ def check(target: Path) -> tuple[list[str], list[str]]:
             notes.append(
                 f"Setting '{field.get('key')}': a switch starts on with default true / \"1\" and off with false / \"0\"; '{field['default']}' counts as off."
             )
+    for field in data.get("settings", []) if isinstance(data.get("settings"), list) else []:
+        if not (isinstance(field, dict) and field.get("type") == "interfaces"):
+            continue
+        kept = next((f.get("offers") or [] for f in manifest.get("settings", []) if f["key"] == field.get("key")), [])
+        lost = [str(x) for x in field.get("offers") or [] if isinstance(field.get("offers"), list) and x not in kept]
+        if lost:
+            notes.append(f"Setting '{field.get('key')}': 'offers' lists names that are not fields of the Plugin API and were left out: {', '.join(dict.fromkeys(lost))} (see docs/api.md; not measured_at).")
+        if manifest.get("bridge"):
+            notes.append(f"Setting '{field.get('key')}': a plugin with 'bridge' takes what the person binds, so a menu of interfaces changes nothing there.")
     asked = data.get("downloads") if isinstance(data.get("downloads"), list) else []
     if len(asked) != len(manifest.get("downloads", [])):
         notes.append(

@@ -262,6 +262,8 @@ An interface you choose here **belongs to this plugin** for that car: while it i
 - Switching the plugin **off** frees everything it holds (it comes back with it); a plugin whose interfaces another one holds cannot be switched on until that is settled. Removing it gives them back for good.
 - Other plugins may take interfaces for themselves too (`claims` in their `plugin.json`); the *Interfaces* page of a package lists them.
 
+**Half and half is meant.** Home Assistant takes only the interfaces you choose an entity for; every other interface stays free. So one part of a car can come from a plugin (for example a plug in the car) and the rest from an app of Home Assistant: choose in the plugin only what it fills, and here only the rest. An interface a plugin holds is shown here locked (*Taken by ...*); to hand it to Home Assistant, tick it off in that plugin first (its menu of interfaces, see [plugins.md](plugins.md)), then choose the entity here - and the other way round: clear the entity here, and the plugin can take it.
+
 The rule never touches the other cars, and never forces a plugin that does not ask for it: a plugin that sends a field nobody has taken is simply one of the sources, and the newer measurement wins.
 
 ## Several cars, one wallbox

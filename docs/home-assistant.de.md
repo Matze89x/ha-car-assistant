@@ -262,6 +262,8 @@ Eine Schnittstelle, die du hier wählst, **gehört diesem Plugin** für dieses F
 - Das Plugin **auszuschalten** gibt alles frei, was es belegt (mit dem Einschalten kommt es zurück); ein Plugin, dessen Schnittstellen ein anderes belegt, lässt sich nicht einschalten, bis das geklärt ist. Entfernen gibt sie endgültig zurück.
 - Auch andere Plugins können Schnittstellen für sich beanspruchen (`claims` in ihrer `plugin.json`); die Seite *Schnittstellen* eines Pakets listet sie.
 
+**Halb und halb ist gewollt.** Home Assistant belegt nur die Schnittstellen, für die du eine Entität wählst; jede andere Schnittstelle bleibt frei. So kann ein Teil eines Autos von einem Plugin kommen (zum Beispiel einem Stecker im Auto) und der Rest aus einer App von Home Assistant: Wähle im Plugin nur, was es füllt, und hier nur den Rest. Eine Schnittstelle, die ein Plugin hält, ist hier gesperrt (*Belegt durch ...*); um sie Home Assistant zu geben, hake sie zuerst in diesem Plugin ab (sein Menü der Schnittstellen, siehe [plugins.de.md](plugins.de.md)) und wähle dann hier die Entität - und umgekehrt: Leere hier die Entität, dann kann das Plugin sie belegen.
+
 Die Regel berührt nie die anderen Fahrzeuge und zwingt kein Plugin, das nicht darum bittet: Ein Plugin, das ein Feld sendet, das niemand belegt hat, ist einfach eine der Quellen, und die neuere Messung gewinnt.
 
 ## Mehrere Fahrzeuge, eine Wallbox

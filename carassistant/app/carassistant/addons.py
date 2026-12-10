@@ -54,8 +54,8 @@ DRAWN_KINDS = (
 )  # pages the app draws by itself (the emergency card and its checklists, ``emergency.py``); the data is in the ``emergency`` key
 MAX_PAGE_FIELDS = 20
 FIELD_TYPES = (  # what a plugin may ask the user for in its settings page (docs/plugins.md)
-    "text", "password", "textarea", "number", "slider", "bool", "select", "radio", "multiselect", "list", "url", "email", "time", "date", "color",
-    "section", "info", "value", "tab", "group",
+    "text", "password", "textarea", "number", "slider", "bool", "select", "radio", "multiselect", "interfaces", "list", "url", "email", "time", "date",
+    "color", "section", "info", "value", "tab", "group",
 )  # fmt: skip
 NO_VALUE = ("section", "info", "tab", "group")  # headings, texts and tabs: nothing to store
 CHOICE = ("select", "radio", "multiselect")
@@ -63,6 +63,7 @@ MAX_OPTIONS = 30
 MAX_PACKAGE = 100_000
 MAX_MANIFEST = 60_000
 MAX_FIELDS = 40
+MAX_OFFERS = 60  # interfaces one setting of the type ``interfaces`` may offer
 MAX_TABS = 12  # tabs of a settings page; they do not count as fields
 
 
@@ -1313,6 +1314,116 @@ def clean_claims(raw) -> list[str]:
     return sorted({f for f in raw if isinstance(f, str) and f in connectors.KNOWN and f != "measured_at"})
 
 
+def clean_offers(raw) -> list[str]:
+    """The interfaces a setting of the type ``interfaces`` lets the person choose from (``offers``, docs/plugins.md): names of the Plugin API as in
+    ``claims``, each once, in the order given. None given (or none usable) = every interface that has a name of its own in the app."""
+    from . import habridge_slots
+
+    picked: list[str] = []
+    for name in raw if isinstance(raw, list) else []:
+        if isinstance(name, str) and name in connectors.KNOWN and name != "measured_at" and name not in picked:
+            picked.append(name)
+    if not picked:
+        picked = [s.field for s in habridge_slots.SLOTS if s.field in connectors.KNOWN and s.field != "measured_at"]
+        picked = list(dict.fromkeys(picked))
+    return picked[:MAX_OFFERS]
+
+
+def interface_options(names, lang: str, held: dict | None = None, own_pk: int | None = None) -> list[dict]:
+    """The choices of an ``interfaces`` setting in the language of the page: ``[{"value": field, "label": name}]``. A choice that ANOTHER plugin of the
+    car holds (``held`` as ``claims.owners`` gives it) says so in ``taken`` (that plugin's name) and cannot be ticked."""
+    from . import i18n
+
+    t = i18n.translator(lang)
+    out = []
+    for name in names:
+        label = next((x for k in (f"iface.{name}", f"hab.slot.{name}") if (x := t(k)) != k), name)
+        option = {"value": name, "label": label}
+        owner = (held or {}).get(name)
+        if owner and owner["pk"] != own_pk:
+            option["taken"], option["taken_pk"] = owner["name"], owner["pk"]  # (the pk: where it is set free again)
+        out.append(option)
+    return out
+
+
+def chosen_interfaces(manifest: dict, values: dict) -> list[str]:
+    """The interfaces the person ticked in the settings of type ``interfaces`` (what the plugin takes on top of its fixed ``claims``)."""
+    chosen: list[str] = []
+    for f in manifest.get("settings", []):
+        if f.get("offers") and f["type"] == "multiselect":
+            chosen += [x for x in (values.get(f["key"]) or "").split(",") if x in f["offers"] and x not in chosen]
+    return chosen
+
+
+def wanted_claims(manifest: dict, values: dict) -> list[str]:
+    """Everything a plugin takes on a car: its fixed ``claims`` and the interfaces chosen in its settings. A bridge takes what the person binds."""
+    if manifest.get("bridge"):
+        return []
+    return sorted({*(manifest.get("claims") or []), *chosen_interfaces(manifest, values)})
+
+
+def interfaces_taken(conn: sqlite3.Connection, addon: dict) -> dict[str, str]:
+    """``{interface: name of the plugin}`` for what ANOTHER plugin (switched on) of the car holds - looked up only for a package that has a setting of
+    the type ``interfaces``, else nothing."""
+    if not any(f.get("offers") for f in addon["m"].get("settings", [])):
+        return {}
+    from . import claims
+
+    return {f: h["name"] for f, h in claims.owners(conn, addon["vehicle_id"]).items() if h["pk"] != addon["id"]}
+
+
+MENU_KEY = "app_interfaces"  # the setting the app adds by itself to a plugin that says what it sends (with_interface_menu)
+
+
+def interface_default(field: dict, taken) -> list[str]:
+    """The interfaces of a menu that are ticked from the start: what the package names in ``default`` (a list of names; ``[]`` = none), else ALL it
+    offers - except what ANOTHER plugin of the car holds already (``taken``)."""
+    base = [x for x in (field.get("default") or "").split(",") if x] if "default" in field else list(field["offers"])
+    return [x for x in base if x not in taken]
+
+
+def auto_offers(manifest: dict) -> list[str]:
+    """What a plugin says it sends, as fields of the Plugin API: the map of its connector and the ``fields`` of its declared interfaces that send - without
+    what it takes for good by ``claims``. A plugin with a bridge has its own page (the entities), a package that says nothing offers nothing."""
+    if manifest.get("kind", "plugin") != "plugin" or manifest.get("bridge"):
+        return []
+    names = [e["field"] for e in (manifest.get("connector") or {}).get("map", [])]
+    for item in manifest.get("interfaces", []):
+        if item.get("direction") == "sends":
+            names += item.get("fields") or []
+    fixed = set(manifest.get("claims") or [])
+    return [n for n in dict.fromkeys(names) if n in connectors.KNOWN and n != "measured_at" and n not in fixed][:MAX_OFFERS]
+
+
+def with_interface_menu(manifest: dict, lang: str = "en") -> dict:
+    """The manifest as the app works with it: a plugin that says which interfaces it sends gets the MENU of them (a setting of the type ``interfaces``) at
+    the end of its settings - on a tab of its own when the settings have tabs - without having asked for it. A package with a menu of its own, a bridge
+    and a package that sends nothing it names stay as they are. Nothing is stored: the menu is added every time the package is read."""
+    settings = manifest.get("settings", [])
+    if any(f.get("offers") or f["key"] == MENU_KEY for f in settings):
+        return manifest
+    offers = auto_offers(manifest)
+    if not offers:
+        return manifest
+    from . import i18n
+
+    t = i18n.translator(lang)
+    extra: list[dict] = []
+    if any(f["type"] == "tab" for f in settings):
+        extra.append({"key": "_nmenu", "type": "tab", "id": "app-interfaces", "label": t("iface.menu_tab"), "help": ""})
+    extra.append(
+        {
+            "key": MENU_KEY,
+            "label": t("iface.menu_label"),
+            "type": "multiselect",
+            "help": t("iface.menu_help"),
+            "offers": offers,
+            "options": [{"value": name, "label": name} for name in offers],
+        }
+    )
+    return {**manifest, "settings": [*settings, *extra]}
+
+
 def clean_inputs(raw, taken: set[str] | frozenset[str] = frozenset()) -> list[dict]:
     """The one-time inputs of a ``check`` step (``inputs``, docs/plugins.md): fields the person fills in for THIS check only - a code from an SMS, an
     e-mail or an app. They travel to the service with the check and are never stored: not as a setting, not in ``settings.json``, not in a backup.
@@ -1551,6 +1662,11 @@ def clean_setting_fields(raw) -> list[dict]:
         if not isinstance(f, dict):
             continue
         kind = f.get("type") if f.get("type") in FIELD_TYPES else "text"
+        interfaces = (
+            kind == "interfaces"
+        )  # a menu of the interfaces of the Plugin API: stored like a multiselect, and what is ticked is TAKEN (claims.py)
+        if interfaces:
+            kind = "multiselect"
         if kind == "tab":
             tab_id = f.get("id") if isinstance(f.get("id"), str) and KEY.match(f["id"]) else f"tab{i}"
             if tabs >= MAX_TABS or any(x.get("id") == tab_id for x in fields):
@@ -1583,7 +1699,7 @@ def clean_setting_fields(raw) -> list[dict]:
             if f.get(flag) is True:
                 field[flag] = True
         if (
-            f.get("style") in ("segmented", "chips") and kind in CHOICE
+            f.get("style") in ("segmented", "chips") and kind in CHOICE and not interfaces
         ):  # segmented: one row of 2-6 choices (select, radio); chips: many choices (multiselect)
             field["style"] = (
                 "segmented" if f["style"] == "segmented" and kind != "multiselect" else "chips" if kind == "multiselect" else ""
@@ -1616,7 +1732,14 @@ def clean_setting_fields(raw) -> list[dict]:
         }  # a list names its two cells, too
         if _l10n(f.get("l10n"), texts_limits):
             field["l10n"] = _l10n(f.get("l10n"), texts_limits)
-        if kind in CHOICE:  # [{"value": "eco", "label": "Economy", "l10n": {"de": {"label": "Sparsam"}}}, ...]
+        if interfaces:  # the choices are the interfaces of the app (named when the page is drawn, in its language)
+            field["offers"] = clean_offers(f.get("offers"))
+            field["options"] = [{"value": name, "label": name} for name in field["offers"]]
+            field.pop("default", None)
+            if "default" in f:  # ticked from the start: a list of names ([] = none); not given = all that are free
+                given = f["default"] if isinstance(f["default"], list) else str(f["default"] or "").split(",")
+                field["default"] = ",".join(dict.fromkeys(x for x in given if x in field["offers"]))
+        elif kind in CHOICE:  # [{"value": "eco", "label": "Economy", "l10n": {"de": {"label": "Sparsam"}}}, ...]
             opts = _options(f, l10n=True)
             if not opts:
                 field["type"] = kind = "text"
@@ -1857,20 +1980,30 @@ def add(conn: sqlite3.Connection, vehicle_id: int, manifest: dict, source_id: in
         ),
     ).lastrowid
     if _take_claims(
-        conn, vehicle_id, pk, manifest
+        conn, vehicle_id, pk, manifest, fresh=True
     ):  # it takes what another plugin of this car holds: it is installed, but stays off until that is settled
         conn.execute("UPDATE vehicle_addons SET active = 0 WHERE id = ?", (pk,))
     return pk
 
 
-def _take_claims(conn: sqlite3.Connection, vehicle_id: int, pk: int, manifest: dict) -> dict[str, str]:
+def _take_claims(conn: sqlite3.Connection, vehicle_id: int, pk: int, manifest: dict, fresh: bool = False) -> dict[str, str]:
     """The interfaces a package says it takes (``claims``) are registered for the install; returns those another plugin of the car holds already
     ({field: its name}). A bridge takes what the person binds (habridge.save), nothing by itself."""
     from . import claims
 
     if manifest.get("bridge"):
         return {}
-    wanted = manifest.get("claims") or []
+    manifest = with_interface_menu(manifest)  # (the menu of a plugin that names what it sends)
+    row = conn.execute("SELECT settings FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()
+    stored = json.loads(row["settings"] or "{}") if row else {}
+    menus = [f for f in manifest.get("settings", []) if f.get("offers") and f["type"] == "multiselect" and f["key"] not in stored]
+    if fresh and menus:  # a new install: everything it offers is ON from the start - except what another plugin of this car holds
+        taken = {f for f, h in claims.owners(conn, vehicle_id).items() if h["pk"] != pk}
+        for f in menus:
+            stored[f["key"]] = ",".join(interface_default(f, taken))
+        conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(stored), pk))
+    defaults = {f["key"]: f["default"] for f in manifest.get("settings", []) if "default" in f}
+    wanted = wanted_claims(manifest, {**defaults, **stored})  # the fixed ``claims`` and what the person chose in an ``interfaces`` setting
     claims.register(conn, vehicle_id, pk, wanted)
     return claims.conflicts(conn, vehicle_id, pk, wanted)
 
@@ -2019,6 +2152,7 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
     from . import config
 
     lang = config.language()
+    held: dict | None = None  # who holds which interface on this car (claims.owners), read once and only when a setting offers interfaces
     handed: dict[int, frozenset[str]] = {}  # which files of a package the app handed out for this car, per plugin
     for d in conn.execute(
         "SELECT addon_pk, name FROM addon_deliveries WHERE addon_pk IN (SELECT id FROM vehicle_addons WHERE vehicle_id = ?)", (vehicle_id,)
@@ -2046,6 +2180,7 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
             }
             for f in manifest.get("settings", [])
         ]
+        manifest = with_interface_menu(manifest, lang)  # a plugin that names what it sends gets the menu of those interfaces
         if manifest.get("buttons"):  # the labels of the free buttons in the language of the page
             manifest["buttons"] = [
                 {**b, **{k: v for k, v in ((b.get("l10n") or {}).get(lang) or {}).items() if k in ("label", "confirm")}}
@@ -2054,7 +2189,15 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
         for f in manifest["settings"]:
             if f.get("templates"):  # the ready-made rows of a list in the language of the page
                 f["templates"] = [{**t, "label": ((t.get("l10n") or {}).get(lang) or {}).get("label", t["label"])} for t in f["templates"]]
-            if f.get("options") and any(o.get("l10n") for o in f["options"]):  # the choices of a select in the language of the page
+            if f.get(
+                "offers"
+            ):  # an ``interfaces`` setting: its choices named in the language of the page; what ANOTHER plugin of the car holds is marked
+                if held is None:
+                    from . import claims
+
+                    held = claims.owners(conn, vehicle_id)
+                f["options"] = interface_options(f["offers"], lang, held, r["id"])
+            elif f.get("options") and any(o.get("l10n") for o in f["options"]):  # the choices of a select in the language of the page
                 f["options"] = [{**o, "label": ((o.get("l10n") or {}).get(lang) or {}).get("label", o["label"])} for o in f["options"]]
             if f.get("value_options"):  # the choices of the value cell
                 f["value_options"] = [
@@ -2379,8 +2522,9 @@ def _number(raw: str, f: dict) -> str | None:
     return str(min(high if high is not None else number, max(low if low is not None else number, number)))
 
 
-def check_settings(manifest: dict, form: dict, old: dict) -> dict[str, str]:
-    """What is wrong with the entered settings: ``{key: i18n error key}`` (empty = fine). Nothing is saved while this is not empty."""
+def check_settings(manifest: dict, form: dict, old: dict, taken: dict[str, str] | None = None) -> dict[str, str]:
+    """What is wrong with the entered settings: ``{key: i18n error key}`` (empty = fine). Nothing is saved while this is not empty.
+    ``taken`` = the interfaces another plugin of the car holds (``interfaces_taken``): none of them may be chosen in a setting of the type ``interfaces``."""
     errors: dict[str, str] = {}
     for f in manifest["settings"]:
         key, kind = f["key"], f["type"]
@@ -2405,6 +2549,10 @@ def check_settings(manifest: dict, form: dict, old: dict) -> dict[str, str]:
         if not shown:
             continue
         if kind == "multiselect":
+            if taken and f.get("offers") and any(x in taken for x in _picked(key, f, form)):
+                errors[key] = (
+                    "err.interface_taken"  # an interface ANOTHER plugin of the car holds cannot be chosen (the page shows it locked)
+                )
             continue
         raw = str(form.get(key) or "").strip()
         if not raw:
@@ -2674,17 +2822,31 @@ def set_up(conn: sqlite3.Connection, vehicle_id: int, addon: dict, form: dict, o
         token = connectors.create_token(conn, f"{addon['m']['name']}", vehicle_id)
         token_id = conn.execute("SELECT id FROM api_tokens ORDER BY id DESC LIMIT 1").fetchone()["id"]
         connectors.remember(conn, token_id, token)  # every plugin token: an administrator can read it again on the tab *General*
+    values = _guide_values(addon, form, only)
     conn.execute(
         "UPDATE vehicle_addons SET status = 'configured', settings = ?, token_id = ? WHERE id = ?",
-        (json.dumps(_sealed(addon["m"], _guide_values(addon, form, only))), token_id, addon["id"]),
+        (json.dumps(_sealed(addon["m"], values)), token_id, addon["id"]),
     )
+    _sync_chosen(conn, addon, values)
     return token
+
+
+def _sync_chosen(conn: sqlite3.Connection, addon: dict, values: dict) -> None:
+    """What the person chose in a setting of the type ``interfaces`` is TAKEN for the plugin on this car (claims.py), together with its fixed ``claims``;
+    what was ticked off is free again at once. A package without such a setting, and a bridge (it takes what is bound), are left alone."""
+    m = addon["m"]
+    if addon["kind"] != "plugin" or m.get("bridge") or not any(f.get("offers") for f in m.get("settings", [])):
+        return
+    from . import claims
+
+    claims.register(conn, addon["vehicle_id"], addon["id"], wanted_claims(m, values))
 
 
 def save_flow_values(conn: sqlite3.Connection, addon: dict, form: dict, keys: set[str]) -> None:
     """A step of the set-up flow saves the settings it showed (and only those); the plugin is NOT marked as configured by it - the last step does that."""
     new = _guide_values(addon, form, keys)
     conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(_sealed(addon["m"], new)), addon["id"]))
+    _sync_chosen(conn, addon, new)
 
 
 def writable_keys(addon: dict) -> set[str]:

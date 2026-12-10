@@ -79,6 +79,11 @@ def preview(m: dict, t) -> dict:
         add("sends", t("pkg.row_bridge"), "", sorted({slot.field for slot in habridge.offered(m)}), t("pkg.note_bridge"))
     if m.get("claims"):  # fields of the Plugin API the plugin takes for itself (claims.py)
         add("sends", t("pkg.row_claims"), "", m["claims"], t("pkg.note_claims"))
+    for setting in m.get(
+        "settings", []
+    ):  # a menu of interfaces (type ``interfaces``): the person chooses, and only what is ticked is taken
+        if setting.get("offers") and not m.get("bridge"):
+            add("sends", t("pkg.row_choice"), "", setting["offers"], t("pkg.note_choice"))
     for d in m.get("downloads", []):
         add("brings", t("pkg.row_download", label=d["label"]), d["path"], None, d.get("note", ""))
     for f in m.get("files", []):
