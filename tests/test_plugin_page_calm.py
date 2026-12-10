@@ -161,4 +161,4 @@ def test_status_lines_stand_in_one_list_and_their_help_is_folded(client):
     ).group(1)
     assert 'data-showif-key="mode"' in tag and 'data-showif-eq="on"' in tag
     # the help of a setting that is not a status line is as it was
-    assert re.search(r'<p class="hint addon-help"><svg[^>]*>.*?</svg> How it runs\.</p>', page, re.S)
+    assert '<p class="addon-help addon-fhelp">How it runs.</p>' in page  # small muted text, no info symbol on a field

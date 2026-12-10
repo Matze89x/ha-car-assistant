@@ -58,7 +58,7 @@
     {{ old_browser_note(help='browser', wide=more_pane, home=(v and tab == 'overview' and not hide_hero)) }}{# only shown to a browser that is too old (static/embed.js sets html.old-browser, static/oldbrowser.js closes it) #}
     {% if switch_vehicles %}
     <dialog id="vsw" class="vsw" aria-label="{{ _('nav.switch') }}">
-      <div class="vsw-head"><h2>{{ icon('swap', 20) }} {{ _('nav.switch') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+      <div class="vsw-head"><h2>{{ icon('swap', 20) }} {{ _('nav.switch') }}</h2><div class="vsw-acts"><a class="button labelled" href="{{ base }}/vehicles" title="{{ _('vehicle.manage_all') }}" aria-label="{{ _('vehicle.manage_all') }}">{{ icon('settings', 16) }}<span class="lbl">{{ _('vsw.manage') }}</span></a><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div></div>
       <div class="vsw-grid">
         {% for sv in switch_vehicles %}
         <a class="vsw-card {{ 'current' if v and v.id == sv.id }}" href="{{ base }}/v/{{ sv.slug }}{{ switch_suffixes.get(sv.id, switch_suffix) }}">

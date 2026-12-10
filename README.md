@@ -99,6 +99,7 @@ Everything exists in English and in German, and the documentation in Polish too.
 | [Start here](docs/start-here.md) | your first integration or plugin, running in ten minutes |
 | [Plugin guide](docs/plugin-guide.md) | the whole path on one page, for reference |
 | [Plugin with an AI assistant](docs/plugin-ai.md) | let an AI assistant write your plugin: the brief to copy, the rules, how to check the result |
+| [Plugin design](docs/plugin-design.md) | how a plugin's settings page looks native: the rules, the fields for the look, a complete example |
 | [Plugins](docs/plugins.md) | package format, settings page, services, files, tiles |
 | [Home Assistant plugin](docs/home-assistant.md) | entities of Home Assistant as values of a car (wallbox, tracker, sensors), live, per car |
 | [Fuel price providers](docs/fuel-providers.md) | an open JSON file per country for fuel prices |

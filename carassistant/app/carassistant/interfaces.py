@@ -185,6 +185,8 @@ def view(conn: sqlite3.Connection, vehicle_id: int, addon: dict, base_url: str) 
             }
         )
     for page in m.get("pages", []):
+        if page.get("kind") == "frame":  # a page of the plugin's own service has no entries to read or write
+            continue
         rows["offers"].append(
             {
                 "direction": "offers",

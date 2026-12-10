@@ -255,6 +255,8 @@ dialog.vsw { border: 1px solid var(--glass-b); background: var(--bg); color: var
 dialog.vsw::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .vsw-head { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 14px; }
 .vsw-head h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 20px; }
+.vsw-acts { display: flex; align-items: center; gap: 10px; flex: none; }  /* Manage (to the vehicles page) and Close, side by side at the right end of the head */
+dialog.pe .vsw-acts .vsw-x { position: static; }
 .vsw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .vsw-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 12px 16px; overflow: hidden; border-radius: var(--r-l); border: 1px solid var(--glass-b); background: rgba(var(--panel-rgb),.72); color: var(--text); text-align: center; text-decoration: none; }
 .vsw-card:hover { text-decoration: none; border-color: rgba(var(--fg-rgb),.22); }
@@ -1657,14 +1659,14 @@ details.src-add:not([open]) { display: none; }  /* Sources: no "Add a source" ti
 /* a list setting: rows of a name and a value */
 .lf { display: grid; gap: 8px; }
 .lf-t { font-size: 12px; color: var(--muted); }
-.lf-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px 6px 0; border-radius: var(--r-m); background: rgba(var(--fg-rgb),.04); border: 1px solid var(--glass-b); }  /* the look of a row in the navigation list */
+.lf-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 12px 6px 0; border-radius: var(--r-m); background: rgba(var(--fg-rgb),.04); border: 1px solid var(--glass-b); }  /* the look of a row in the navigation list */
 .lf-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; min-width: 0; }
 .lf-cols > :last-child:nth-child(odd) { grid-column: 1 / -1; }  /* the extra cells (a second line, a logo address) go in pairs under the name and the value; a last one alone takes the whole line */
-.lf-del { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: var(--r-s); background: rgba(var(--fg-rgb),.07); color: var(--muted); align-self: start; }  /* on the first line of a row that has several (stacked cells), level with the handle */
+.lf-del { flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; align-self: center; }  /* a button like every other, as high as the input beside it, level with it (centred in the row) */
 @media (max-width: 560px) { .lf-in { grid-template-columns: minmax(0, 1fr); } }
 .lf-oldnote { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--soon); }  /* a stored value that does not fit its cell any more: kept, and said so */
 .lf-old { border-color: rgba(var(--soon-rgb), .55); }
-.lf-add { justify-self: start; }
+.lf-add { justify-self: stretch; width: 100%; min-height: 48px; }  /* the whole width, as high as an input */
 .pk-tile.pk-add:not(.pk-grid > *) { margin-top: 6px; }
 .pk-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin: 6px 0 12px; }
 .pk-actions > form { margin: 0; }
@@ -1678,6 +1680,31 @@ label.button.pk-btn { position: relative; }
 .set-form { display: grid; gap: 16px; }
 .set-sec { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--glass-b); }
 .set-sec h3 { margin: 0 0 4px; font-size: 16px; }
+.set-panel > .set-sec:first-child, .set-form > .set-sec:first-child { margin-top: 0; padding-top: 0; border-top: 0; }  /* no line directly under the title of the window (docs/design.md, lines stand between things) */
+.addon-field > .addon-fhelp { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }  /* a field's hint: small and muted, no symbol (a row says what it is for in its small line, design.md 5) */
+form.set-form .form-bar .primary { margin-left: auto; }  /* Save bottom right whatever the bar around it does; a button beside it stays left */
+form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
+.set-panel { display: grid; gap: 14px; }  /* the same distance between fields, hints, sections and lists as in the form without tabs */
+.lf-t { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }  /* a list's label looks like every other label */
+.addon-field > .addon-fhelp { margin-top: 8px; }
+.set-swgrid { display: contents; }  /* a run of switches: in one column nothing around them, in two columns ONE block (below) */
+.addon-field > .lf + .addon-fhelp { margin-top: 12px; }  /* the hint under a list: a normal gap below the add button */
+@media (min-width: 700px) { .set-panel.set-cols > .set-swgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; grid-column: 1 / -1; border-top: 1px solid var(--glass-b); border-bottom: 1px solid var(--glass-b); } .set-panel.set-cols .set-swgrid label.nm-row.sw-row { border: 0 !important; } .set-swgrid .addon-fhelp { margin: 0 0 12px; } }  /* two columns: the switches stand in ONE block with ONE line above and ONE below across both columns (a line per row would break at the gap) */
+@media (min-width: 700px) { .set-panel.set-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; } .set-panel.set-cols > .wide, .set-panel.set-cols > .av-list { grid-column: 1 / -1; } }  /* tab with columns: 2 */
+.set-fold { border-top: 1px solid var(--glass-b); padding-top: 12px; } .set-fold > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; list-style: none; } .set-fold > summary::-webkit-details-marker { display: none; } .set-fold > summary > svg:last-child { margin-left: auto; transition: transform .15s; } .set-fold[open] > summary > svg:last-child { transform: rotate(180deg); }
+.set-fold > .hint { margin: 8px 0 0; } .set-fold-body { display: grid; gap: 14px; margin-top: 12px; }
+.set-panel > .set-fold:first-child, .set-form > .set-fold:first-child { border-top: 0; padding-top: 0; }
+.addon-hfold { margin-top: 4px; } .addon-hfold > summary { cursor: pointer; list-style: none; color: var(--muted); display: inline-flex; } .addon-hfold > summary::-webkit-details-marker { display: none; } .addon-hfold[open] > summary svg { transform: rotate(180deg); }
+.set-sec h3 { display: flex; align-items: center; gap: 8px; }
+.seg-set { display: flex; gap: 4px; padding: 3px; border-radius: var(--r-l); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .075); }  /* segmented choice: the SAME look as the tab bar (.seg-tabs): 40 px, green when chosen */
+.seg-set > label { flex: 1 1 0; margin: 0; text-transform: none; letter-spacing: 0; } .seg-set input { position: absolute; opacity: 0; pointer-events: none; }
+.seg-set > label > span { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 14px; border-radius: var(--r-m); color: var(--muted); font-weight: 600; font-size: 14px; text-align: center; cursor: pointer; }
+.seg-set input:checked + span { background: rgba(var(--ok-rgb), .18); color: var(--ok); box-shadow: inset 0 0 0 1px rgba(var(--ok-rgb), .4); } .seg-set input:focus-visible + span { outline: 2px solid var(--accent); }
+.chips-set { display: flex; flex-wrap: wrap; gap: 8px; } .chips-set > label { margin: 0; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 400; } .chips-set input { position: absolute; opacity: 0; pointer-events: none; }
+.chips-set > label > span { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .05); color: var(--muted); cursor: pointer; }
+.chips-set input:checked + span { background: rgba(var(--accent-rgb), .22); border-color: rgba(var(--accent-rgb), .6); color: var(--text); } .chips-set input:focus-visible + span { outline: 2px solid var(--accent); }
+.av-copy { margin-right: 8px; min-height: 30px; padding: 0 10px; }
+@media (min-width: 700px) { .ms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; } .ms-grid > legend { grid-column: 1 / -1; } }  /* many choices: two columns where there is room */
 .set-info { display: flex; gap: 8px; align-items: flex-start; }
 .set-group { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .set-group legend { font-size: 12px; color: var(--muted); padding: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }
@@ -2220,7 +2247,7 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 /* the status tile on top of a page (docs/design.md, "Status tile"): how are things - a picture, the state in words, small states, a short list. Tinted by its tone. */
 .sh { --sh-rgb: var(--fg-rgb); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "art main" "body body"; align-items: center; gap: 12px 20px; margin: 0 0 var(--sp-block); padding: 18px 20px; border-color: rgba(var(--sh-rgb), .38); background: linear-gradient(135deg, rgba(var(--sh-rgb), .16), rgba(var(--sh-rgb), .03) 62%), var(--glass); }
 .sh:not(.has-body) { grid-template-areas: "art main"; }  /* a tile without a list has ONE row: with the second one (the list) in the template the gap between the two rows stood as 12 px of air under the content - it did not sit in the middle */
-.sh:has(> .sh-art > .car-top) { border-color: rgba(var(--sh-rgb), .28); background: linear-gradient(135deg, rgba(var(--sh-rgb), .1), rgba(var(--sh-rgb), .02) 62%), var(--glass); }  /* the tile with the car: the picture says what is open, the tint around it stays calm (the owner, 2026-12-09) */
+.sh:has(> .sh-art > :is(.car-top, .sh-ring)) { border-color: rgba(var(--sh-rgb), .28); background: linear-gradient(135deg, rgba(var(--sh-rgb), .1), rgba(var(--sh-rgb), .02) 62%), var(--glass); }  /* the tile with the car or with the ring: the picture says what is open, the tint around it stays calm - the same for both tiles side by side (the owner, 2026-12-09 and 2026-12-10) */
 .sh.st-ok { --sh-rgb: var(--ok-rgb); }
 .sh.st-soon { --sh-rgb: var(--soon-rgb); }
 .sh.st-warn { --sh-rgb: var(--overdue-rgb); }
@@ -2262,6 +2289,11 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .sh-more { margin: 0 2px; color: var(--muted); font-size: 12px; }
 .sh-open { display: inline-flex; align-items: center; gap: 2px; margin-top: 4px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }  /* the way from a tile of the Overview (page Security) to its tab */
 .sh-open:hover { color: var(--text); }
+.sh.card:has(.sh-open) { position: relative; cursor: pointer; transition: border-color .15s ease; }  /* on the Overview the whole tile is the way to its tab */
+.sh-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }  /* the link covers the tile (the chips inside are no links) */
+.sh.card:has(.sh-open:hover), .sh.card:has(.sh-open:focus-visible) { border-color: rgba(var(--fg-rgb), .34); }
+.sh-open:focus-visible { outline: none; }
+.sh.card:has(.sh-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sh-foot { margin: 0 2px; color: var(--muted); font-size: 12px; }
 .sh-foot b { color: var(--text); font-weight: 600; }
 .car-top { display: block; width: 76px; height: auto; }  /* the car of the security tile: as tall as the words beside it - 76 px on a phone, 64 on the smallest, 96 on a tablet, 104 on a wide screen */

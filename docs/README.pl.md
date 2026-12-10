@@ -45,6 +45,7 @@ Dostępna także jako strona internetowa z menu, wyszukiwarką i przełącznikie
 | [Zacznij tutaj](start-here.pl.md) | twoja pierwsza integracja lub wtyczka, działająca po dziesięciu minutach |
 | [Poradnik wtyczek](plugin-guide.pl.md) | cała droga na jednej stronie, do zajrzenia |
 | [Wtyczka z asystentem AI](plugin-ai.pl.md) | niech asystent AI napisze twoją wtyczkę: polecenie do skopiowania, zasady, sprawdzanie wyniku |
+| [Wygląd wtyczki](plugin-design.pl.md) | jak strona ustawień wtyczki pasuje do aplikacji: zasady, pola nadające wygląd, pełny przykład |
 | [Wtyczki](plugins.pl.md) | format pakietu, strona ustawień, usługi, pliki, kafelki |
 | [Wtyczka Home Assistant](home-assistant.pl.md) | encje Home Assistant jako wartości auta (wallbox, lokalizator, czujniki), na żywo, osobno dla auta |
 | [Dostawcy cen paliw](fuel-providers.pl.md) | otwarty plik JSON na kraj z cenami paliw |

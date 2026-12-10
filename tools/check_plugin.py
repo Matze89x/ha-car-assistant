@@ -114,6 +114,32 @@ def check(target: Path) -> tuple[list[str], list[str]]:
                 long_texts(v, where)
 
     long_texts({k: data[k] for k in ("settings", "pages", "l10n") if k in data}, "plugin.json")
+
+    # the look of the settings page (docs/plugin-design.md): notes only, nothing is refused
+    from carassistant import icons as _icons
+
+    fields = [f for f in data.get("settings", []) if isinstance(f, dict)]
+    tab_fields: list[list[dict]] = [[]]
+    for f in fields:
+        if f.get("type") == "tab":
+            tab_fields.append([])
+        else:
+            tab_fields[-1].append(f)
+        if f.get("type") == "tab" and f.get("icon") and f["icon"] not in _icons.ICONS:
+            notes.append(f"settings: the icon '{f['icon']}' of tab '{f.get('id', '')}' is not in the app's set - it is dropped (docs/plugin-design.md)")
+        if f.get("type") in ("section", "group") and f.get("icon") and f["icon"] not in _icons.ICONS:
+            notes.append(f"settings: the icon '{f['icon']}' of '{f.get('label', '')}' is not in the app's set - it is dropped")
+        help_text = f.get("help")
+        if f.get("type") not in ("tab", "section", "group", "info") and isinstance(help_text, str) and len(" ".join(help_text.split())) > 120:
+            notes.append(
+                f"settings: the hint of '{f.get('key', f.get('label', ''))}' has {len(' '.join(help_text.split()))} characters - one short hint (about 120), the rest into your manual page (docs/plugin-design.md)"
+            )
+    for i, group in enumerate(tab_fields):
+        shown = [f for f in group if f.get("type") not in ("section", "info")]
+        if group and i > 0 and group[0].get("type") == "section":
+            notes.append("settings: a tab starts with a section - the tab's name already is the heading (docs/plugin-design.md)")
+        if len([f for f in shown if f.get("type") != "group"]) > 8 and not any(f.get("type") == "group" for f in group):
+            notes.append("settings: a tab holds more than about eight fields without a group - fold the rare ones into a 'group' or split the tab")
     try:
         manifest = addons.parse_package(raw)
     except addons.AddonError as exc:
@@ -401,6 +427,11 @@ def check(target: Path) -> tuple[list[str], list[str]]:
 
 
 def main() -> None:
+    if sys.argv[1:] == ["--icons"]:  # the names an `icon` may have (plugin, tab, section, group)
+        from carassistant import icons
+
+        print("\n".join(sorted(icons.ICONS)))
+        return
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     errors, notes = check(Path(sys.argv[1]))

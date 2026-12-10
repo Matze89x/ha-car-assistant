@@ -81,6 +81,7 @@ plugins:
             Start here: Hier anfangen
             Plugin guide: Plugin-Anleitung
             Plugin with an AI assistant: Plugin mit KI-Assistent
+            Plugin design: Plugin-Design
             Plugins: Plugins
             Home Assistant plugin: Home-Assistant-Plugin
             Fuel price providers: Spritpreis-Anbieter
@@ -121,6 +122,7 @@ plugins:
             Start here: Zacznij tutaj
             Plugin guide: Poradnik wtyczek
             Plugin with an AI assistant: Wtyczka z asystentem AI
+            Plugin design: Wygląd wtyczki
             Plugins: Wtyczki
             Home Assistant plugin: Wtyczka Home Assistant
             Fuel price providers: Dostawcy cen paliw
@@ -197,6 +199,7 @@ nav:
       - Start here: start-here.md
       - Plugin guide: plugin-guide.md
       - Plugin with an AI assistant: plugin-ai.md
+      - Plugin design: plugin-design.md
       - Plugins: plugins.md
       - Home Assistant plugin: home-assistant.md
       - Fuel price providers: fuel-providers.md

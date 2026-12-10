@@ -8,6 +8,7 @@
 {% block content %}
 {{ page_head(addon.m.icon or ('plug' if addon.kind == 'plugin' else 'puzzle'), addon.m.name, help=('plugins' if addon.kind == 'plugin' else 'integrations')) }}
 {% if set_tabs %}<nav class="seg-tabs" aria-label="{{ _('addon.settings') }}" data-set-tabs>{% for g in set_tabs %}<a href="#tab-{{ g.id }}" data-tab="{{ g.id }}" class="{{ 'on' if g.id == set_tab_on }}{{ ' err' if g.err }}"{% if g.id == set_tab_on %} aria-current="page"{% endif %}>{% if g.icon %}{{ icon(g.icon, 18) }}{% endif %}<span>{{ g.label or _('addon.tab_general') }}</span>{% if g.err %}{{ icon('alert', 14) }}{% endif %}</a>{% endfor %}</nav>{% endif %}
+{% for g in set_tabs or [] %}{% if g.help %}<div class="notice-slot" data-tabfor="{{ g.id }}"{% if g.id != set_tab_on %} hidden{% endif %}><div class="notice info">{{ icon('info') }}<span>{{ g.help }}</span></div></div>{% endif %}{% endfor %}{# the tab's introduction: the info tile as a window of its own under the tabs, like on the app's own pages #}
 {% if addon.m.settings_page and addon.active %}
 <section class="card addon-token"{{ tabfor() }}>
   <h2>{{ icon('settings', 20) }} {{ _('addon.own_settings') }}</h2>
@@ -38,7 +39,7 @@
   <h2>{{ icon('settings', 20) }} {{ _('addon.settings') }}</h2>
   {% if errors %}<p class="flash err">{{ _('addon.fix_errors') }}</p>{% endif %}
   <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/setup" class="addon-fields set-form" id="aform">
-    {% if set_tabs %}{% for g in set_tabs %}<div class="set-panel" data-tab-panel="{{ g.id }}"{% if g.id != set_tab_on %} hidden{% endif %}>{{ addon_fields(g.fields, shown, errors, addon) }}</div>{% endfor %}
+    {% if set_tabs %}{% for g in set_tabs %}<div class="set-panel{{ ' set-cols' if g.columns == 2 }}" data-tab-panel="{{ g.id }}"{% if g.id != set_tab_on %} hidden{% endif %}>{{ addon_fields(g.fields, shown, errors, addon) }}</div>{% endfor %}
     {% elif addon.m.settings %}{{ addon_fields(addon.m.settings, shown, errors, addon) }}
     {% else %}<div class="empty-state es-in">{{ icon('settings', 20) }}<p>{{ _('addon.no_settings') }}</p></div>{% endif %}
     <div class="form-bar">{{ form_bar(label=(_('addon.save_short') if addon.status == 'configured' else _('addon.setup'))) }}</div>

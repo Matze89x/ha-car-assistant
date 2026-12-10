@@ -55,9 +55,9 @@ DRAWN_KINDS = (
 MAX_PAGE_FIELDS = 20
 FIELD_TYPES = (  # what a plugin may ask the user for in its settings page (docs/plugins.md)
     "text", "password", "textarea", "number", "slider", "bool", "select", "radio", "multiselect", "list", "url", "email", "time", "date", "color",
-    "section", "info", "value", "tab",
+    "section", "info", "value", "tab", "group",
 )  # fmt: skip
-NO_VALUE = ("section", "info", "tab")  # headings, texts and tabs: nothing to store
+NO_VALUE = ("section", "info", "tab", "group")  # headings, texts and tabs: nothing to store
 CHOICE = ("select", "radio", "multiselect")
 MAX_OPTIONS = 30
 MAX_PACKAGE = 100_000
@@ -1556,11 +1556,13 @@ def clean_setting_fields(raw) -> list[dict]:
             if tabs >= MAX_TABS or any(x.get("id") == tab_id for x in fields):
                 continue
             tabs += 1
-            tab = {"key": f"_n{i}", "type": "tab", "id": tab_id, "label": _text(f, "label", 40) or tab_id, "help": ""}
+            tab = {"key": f"_n{i}", "type": "tab", "id": tab_id, "label": _text(f, "label", 40) or tab_id, "help": _text(f, "help", 300)}
             if f.get("icon") in icons.ICONS:
                 tab["icon"] = f["icon"]
-            if _l10n(f.get("l10n"), {"label": 40}):
-                tab["l10n"] = _l10n(f.get("l10n"), {"label": 40})
+            if f.get("columns") == 2:  # two columns of fields from a tablet on (one on a phone)
+                tab["cols"] = 2  # (not "columns": the list fields use that word and the localizer reads it)
+            if _l10n(f.get("l10n"), {"label": 40, "help": 300}):
+                tab["l10n"] = _l10n(f.get("l10n"), {"label": 40, "help": 300})
             fields.append(tab)
             continue
         if sum(x["type"] != "tab" for x in fields) >= MAX_FIELDS:
@@ -1574,6 +1576,26 @@ def clean_setting_fields(raw) -> list[dict]:
             "type": kind,
             "help": _text(f, "help", 300),
         }
+        for flag in (
+            "help_fold",
+            "wide",
+        ):  # looks: the hint folds away (a tap opens it); the field takes the whole width of a two-column tab
+            if f.get(flag) is True:
+                field[flag] = True
+        if (
+            f.get("style") in ("segmented", "chips") and kind in CHOICE
+        ):  # segmented: one row of 2-6 choices (select, radio); chips: many choices (multiselect)
+            field["style"] = (
+                "segmented" if f["style"] == "segmented" and kind != "multiselect" else "chips" if kind == "multiselect" else ""
+            )
+            if not field["style"]:
+                del field["style"]
+        if f.get("copy") is True and kind == "value":  # a read-only value with a Copy button
+            field["copy"] = True
+        if kind in ("section", "group") and f.get("icon") in icons.ICONS:
+            field["icon"] = f["icon"]
+        if kind == "group" and f.get("open") is True:  # a group of fields that folds; open from the start
+            field["open"] = True
         if f.get("service_writable") is True and kind not in (*NO_VALUE, "list", "multiselect", "value"):
             field["service_writable"] = True  # the plugin's service may change this setting itself (the administrator approves the list)
         if kind == "value":  # a value shown for information: how its text is written and which texts get a coloured dot
@@ -1587,8 +1609,13 @@ def clean_setting_fields(raw) -> list[dict]:
             field["default"] = "1" if f["default"] else "0"  # a switch may start as true / false (stored like every switch: 1 / 0)
         elif _text(f, "default", 200) and kind not in NO_VALUE:
             field["default"] = _text(f, "default", 200)  # what the setting is until the user changes it
-        if _l10n(f.get("l10n"), {"label": 60, "help": 300}):
-            field["l10n"] = _l10n(f.get("l10n"), {"label": 60, "help": 300})
+        texts_limits = {
+            "label": 60,
+            "help": 300,
+            **({"name_label": 40, "value_label": 40} if kind == "list" else {}),
+        }  # a list names its two cells, too
+        if _l10n(f.get("l10n"), texts_limits):
+            field["l10n"] = _l10n(f.get("l10n"), texts_limits)
         if kind in CHOICE:  # [{"value": "eco", "label": "Economy", "l10n": {"de": {"label": "Sparsam"}}}, ...]
             opts = _options(f, l10n=True)
             if not opts:
@@ -2013,7 +2040,10 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
             **{k: texts[k] for k in ("name", "description", "docs") if k in texts},
         }  # the package's own translation, when it has one
         manifest["settings"] = [
-            {**f, **{k: v for k, v in ((f.get("l10n") or {}).get(lang) or {}).items() if k in ("label", "help")}}
+            {
+                **f,
+                **{k: v for k, v in ((f.get("l10n") or {}).get(lang) or {}).items() if k in ("label", "help", "name_label", "value_label")},
+            }
             for f in manifest.get("settings", [])
         ]
         if manifest.get("buttons"):  # the labels of the free buttons in the language of the page
@@ -2505,7 +2535,17 @@ def settings_tabs(fields: list[dict], bad: set[str] | frozenset[str] = frozenset
     lead: list[dict] = []
     for f in fields:
         if f["type"] == "tab":
-            groups.append({"id": f["id"], "label": f["label"], "icon": f.get("icon", ""), "fields": [], "implicit": False})
+            groups.append(
+                {
+                    "id": f["id"],
+                    "label": f["label"],
+                    "icon": f.get("icon", ""),
+                    "fields": [],
+                    "implicit": False,
+                    "columns": f.get("cols", 1),
+                    "help": f.get("help", ""),  # the info tile at the top of the tab
+                }
+            )
         elif groups:
             groups[-1]["fields"].append(f)
         else:
@@ -2515,7 +2555,15 @@ def settings_tabs(fields: list[dict], bad: set[str] | frozenset[str] = frozenset
     if lead:
         ids = {g["id"] for g in groups}
         groups.insert(
-            0, {"id": "general" if "general" not in ids else "_general", "label": "", "icon": "", "fields": lead, "implicit": True}
+            0,
+            {
+                "id": "general" if "general" not in ids else "_general",
+                "label": "",
+                "icon": "",
+                "fields": lead,
+                "implicit": True,
+                "columns": 1,
+            },
         )
     if len(groups) < 2:
         return []

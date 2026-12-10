@@ -15,6 +15,7 @@ The rules that matter most. The pages linked below have the details; where this 
 ## Start here
 
 - [Write a plugin with an AI assistant](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugin-ai.md): the brief to copy, the rules for drives and ignition, how to check the result
+- [Plugin design](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugin-design.md): how a plugin's settings page looks native - the rules, the fields for the look, a complete example
 - [Start here](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/start-here.md): a first integration or plugin, running in ten minutes
 - [Plugin guide](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugin-guide.md): the whole path on one page
 

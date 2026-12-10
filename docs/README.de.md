@@ -45,6 +45,7 @@ Auch als Webseite mit Menü, Suche und Sprachumschalter: **[matze89x.github.io/h
 | [Hier anfangen](start-here.de.md) | deine erste Integration oder dein erstes Plugin, in zehn Minuten am Laufen |
 | [Plugin-Anleitung](plugin-guide.de.md) | der ganze Weg auf einer Seite, zum Nachschlagen |
 | [Plugin mit KI-Assistent](plugin-ai.de.md) | ein Plugin von einem KI-Assistenten schreiben lassen: der Auftrag zum Kopieren, die Regeln, die Prüfung |
+| [Plugin-Design](plugin-design.de.md) | wie die Einstellungsseite eines Plugins zur App passt: die Regeln, die Felder für das Aussehen, ein vollständiges Beispiel |
 | [Plugins](plugins.de.md) | Paketformat, Einstellungsseite, Dienste, Dateien, Kacheln |
 | [Home-Assistant-Plugin](home-assistant.de.md) | Entitäten aus Home Assistant als Werte eines Fahrzeugs (Wallbox, Tracker, Sensoren), live, je Fahrzeug |
 | [Spritpreis-Anbieter](fuel-providers.de.md) | eine offene JSON-Datei pro Land für Spritpreise |
