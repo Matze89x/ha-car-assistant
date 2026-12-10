@@ -1369,6 +1369,7 @@ input[type=date], input[type=time] { height: 48px; }
 .pkg-t small { font-size: 12px; color: var(--muted); }
 
 .srcbox .src-state { margin: 12px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }  /* the tile of a source is a plugin tile: head, state, one line of buttons */
+.src-state .badge.overdue { white-space: normal; max-width: 100%; line-height: 1.35; padding: 4px 12px; border-radius: var(--r-m); }  /* what went wrong can be long ("the source did not answer ..."): it wraps inside its tile like the badges of the facts list and never reaches out of the screen */
 .add-card-link { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; }
 .add-card-link:hover { text-decoration: none; }
 .acl-t { flex: 1; display: flex; flex-direction: column; gap: 2px; }

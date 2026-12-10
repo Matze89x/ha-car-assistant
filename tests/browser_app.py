@@ -76,6 +76,11 @@ FRESH = (  # a fresh installation with a car: nobody has an account yet and the 
 )
 
 
+SOURCE_ERROR = (  # the sources stand in the state a failed reading leaves (set after the start: the app reads the copy that came with it when it starts and clears the error)
+    "import sqlite3, sys; db = sqlite3.connect(sys.argv[1] + '/carassistant.db'); db.execute('UPDATE sources SET error = ?', (sys.argv[2],)); db.commit()"
+)
+
+
 @contextmanager
 def running_app(
     package: dict | None = None,
@@ -85,6 +90,7 @@ def running_app(
     quiet: bool = False,
     phev: bool = False,
     prepare: str | None = None,
+    source_error: str | None = None,
 ):
     """Yields ``(base, slug, pk)``: the address of the app, the slug of the first demo car and the id of the installed package (or None).
     ``phev``: a third demo car, a plug-in hybrid (``demo-hybrid``: petrol AND electricity). ``quiet``: the first demo car has no message and nothing due. ``guide``: ``True``: the demo cars without an account, the first-start guide still going on; ``"empty"``: a really fresh installation - no car, no account (the guide's own page for the first car). ``extra_env``: more variables for the app (for example the address and token of a made-up Home Assistant). ``prepare``: a Python snippet run after the package is installed and before the app starts - it gets the slug of the car and the id of the package
@@ -138,6 +144,15 @@ def running_app(
             if offer is not None:  # after the start: the app lists the copy of the standard source when it starts
                 subprocess.run(
                     [sys.executable, "-c", OFFER, json.dumps(offer)], check=True, env=env, capture_output=True, timeout=60, cwd=ROOT
+                )
+            if source_error:  # the key of the error every source shows (``err.src_stale``: "the source did not answer ..."): no network needed to see that state
+                subprocess.run(
+                    [sys.executable, "-c", SOURCE_ERROR, str(data), source_error],
+                    check=True,
+                    env=env,
+                    capture_output=True,
+                    timeout=60,
+                    cwd=ROOT,
                 )
             yield base, ms.DIESEL, pk
         finally:
