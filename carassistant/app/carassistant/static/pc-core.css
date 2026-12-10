@@ -355,7 +355,7 @@ button.mi { display: flex; align-items: center; background: none; border: 0; bor
   --vc-m: radial-gradient(circle at 100% 0, transparent calc(var(--r-l) - 1px), var(--black) calc(var(--r-l) - .5px)) 0 0 / var(--r-l) var(--r-l) no-repeat,
           radial-gradient(circle at 0 0, transparent calc(var(--r-l) - 1px), var(--black) calc(var(--r-l) - .5px)) 100% 0 / var(--r-l) var(--r-l) no-repeat,
           linear-gradient(var(--black), var(--black)) 0 var(--r-l) / 100% calc(100% - var(--r-l)) no-repeat;
-  position: relative; z-index: 0; display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 8px; margin: calc(-1 * var(--r-l)) 0 0; padding: calc(var(--r-l) + 10px) 12px 10px;
+  position: relative; z-index: 0; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin: calc(-1 * var(--r-l)) 0 0; padding: calc(var(--r-l) + 10px) 12px 10px;
   background: var(--line); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--r-l) var(--r-l);  /* ONE colour: the outline of the front card, what its round corners leave free and this card */
   -webkit-mask: var(--vc-m); mask: var(--vc-m);
 }
