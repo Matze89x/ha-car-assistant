@@ -97,6 +97,8 @@ def test_choosing_an_entity_from_the_list(page):
     b, address = page
     b.open(address, 1000, 900, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
+    _switch_on(b, "odometer_km")
+    _switch_on(b, "range_km")
     b.run(OPEN % "odometer_km")
     b.wait_for("document.querySelectorAll('[data-hb-panel] .hb-opt').length > 0", seconds=10)
     got = json.loads(b.run(STATE))
@@ -124,6 +126,8 @@ def test_a_row_more_in_a_list_and_a_save_that_sticks(page):
     b, address = page
     b.open(address, 1000, 900, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
+    _switch_on(b, "range_km")
+    _switch_on(b, "doors")
     before = b.run("document.querySelectorAll('[data-hb-list=doors] [data-hb-lrow]').length")
     b.run("document.querySelector('[data-hb-slot=doors] [data-hb-add]').click()")
     assert b.run("document.querySelectorAll('[data-hb-list=doors] [data-hb-lrow]').length") == before + 1
@@ -169,9 +173,17 @@ def _wait(b, js, seconds=10):
         raise RuntimeError(f"{exc}\n{b.run(WHERE)}") from None
 
 
+def _switch_on(b, slot):
+    """An interface is No until a person says Yes: only then its field for the entity is there. (The state of the switch, without the click that moves the
+    focus into the field: the tests that type into the field do their own focusing.)"""
+    b.run(f"var i = document.querySelector('[data-hb-slot={slot}] [data-hb-on]'); i.checked = true")
+
+
 def _open_group(b, slot):
-    """A group of the page is closed while nothing in it is chosen and something is chosen elsewhere: a person opens it before using a row of it."""
+    """A group of the page is closed while nothing in it is chosen and something is chosen elsewhere: a person opens it, and switches the interface on, before
+    using a row of it."""
     b.run(f"document.querySelector('[data-hb-slot={slot}]').closest('details').open = true")
+    _switch_on(b, slot)
 
 
 def test_the_attribute_of_a_tracker_is_chosen_from_the_list_it_offers(page):
@@ -294,3 +306,23 @@ def test_a_row_more_in_a_list_has_a_field_attribute_that_works(page):
     assert (
         b.run(f"document.querySelector({json.dumps(last)}).contains(document.querySelector('[data-hb-panel]'))") is True
     )  # (under its own field)
+
+
+def test_a_switch_says_yes_opens_the_field_and_asks_for_the_sensor(page):
+    """The switch of an interface: No hides the field (nothing is read), Yes shows it and puts the person in it, the list of entities opens."""
+    from browser_app import click
+
+    b, address = page
+    b.open(address, 1000, 900, 1, settle=1.0)
+    _wait(b, "document.querySelector('[data-hb-form]')", seconds=15)
+    b.run(FOCUS_FIRES)
+    b.run("document.querySelector('[data-hb-slot=heading_deg]').closest('details').open = true")
+    shown = "getComputedStyle(document.querySelector('[data-hb-slot=heading_deg] .hb-in')).display !== 'none'"
+    assert b.run(shown) is False and b.run("document.querySelector('[data-hb-slot=heading_deg] [data-hb-on]').checked") is False
+    click(b, "[data-hb-slot=heading_deg] .hb-sw")
+    _wait(b, shown, seconds=5)
+    _wait(b, "document.activeElement && document.activeElement.name === 'e.heading_deg'", seconds=5)  # the sensor is asked for
+    _wait(b, "!document.querySelector('[data-hb-panel]').hidden", seconds=10)
+    assert "Yes" in b.run("document.querySelector('[data-hb-slot=heading_deg] .hb-sw .y').textContent")
+    click(b, "[data-hb-slot=heading_deg] .hb-sw")
+    _wait(b, "!(" + shown + ")", seconds=5)

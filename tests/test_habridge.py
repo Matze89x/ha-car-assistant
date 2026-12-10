@@ -2010,3 +2010,72 @@ def test_a_failed_request_to_home_assistant_is_said_in_a_few_words_and_the_same_
         == "HTTP 502"
     )
     assert ha._why(ValueError("boom")) == "ValueError"
+
+
+# ------------------------------------------------------------------ a switch for every interface (Yes: the sensor is asked for; No: nothing is read)
+
+
+def test_a_new_install_has_every_switch_off_and_a_saved_sensor_is_a_switch_on(client, home):
+    vid, pk = install(client)
+    page = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    assert 'name="menu" value="1"' in page and page.count("data-hb-on") > 5  # a switch for every interface
+    assert page.index("hb-conn") > page.rindex(
+        "hb-group"
+    )  # the state of the connection and the interval stand at the end, in a window of their own
+    assert "Connection to Home Assistant" in page and 'name="every"' in page.split("hb-conn")[1]
+    assert not re.search(r'name="on\.[a-z_0-9]+" value="1" checked', page)  # new: everything No, then the sensors are asked for
+    # an install from before the switches: its saved entities were always "taken", so they show as Yes - nothing is migrated, the rule is the same
+    with db.tx() as conn:
+        conn.execute("INSERT INTO ha_bindings(addon_pk, slot, entity, options) VALUES(?,?,?,?)", (pk, "range_km", "sensor.car_range", "{}"))
+        conn.execute(
+            "INSERT INTO ha_bindings(addon_pk, slot, entity, options) VALUES(?,?,?,?)",
+            (pk, "doors.front_left", "binary_sensor.door_fl", "{}"),
+        )
+    page = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    assert set(re.findall(r'name="on\.([a-z_0-9]+)" value="1" checked', page)) == {"range_km", "doors"}
+
+
+def test_only_what_is_switched_on_is_read_and_held(client, home):
+    vid, pk = install(client)
+    form = {"menu": "1", "e.range_km": "sensor.car_range", "e.odometer_km": "sensor.car_odometer", "on.range_km": "1"}
+    assert client.post(f"/v/{vid}/integrations/{pk}/bridge", data=form).status_code in (200, 303)
+    with db.tx() as conn:
+        assert set(habridge.bindings(conn, pk)) == {"range_km"}  # the odometer was typed, but its switch is No
+        assert claims.held_by(conn, vid, pk) == ["range_km"]
+    # switched off again: the sensor goes, the interface is free for every other source
+    assert client.post(f"/v/{vid}/integrations/{pk}/bridge", data={"menu": "1", "e.range_km": "sensor.car_range"}).status_code in (200, 303)
+    with db.tx() as conn:
+        assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []
+
+
+def test_a_switch_on_without_a_sensor_asks_for_it_and_stays_on(client, home):
+    vid, pk = install(client)
+    bad = client.post(f"/v/{vid}/integrations/{pk}/bridge", data={"menu": "1", "on.range_km": "1", "on.doors": "1", "e.range_km": ""})
+    assert bad.status_code == 400 and bad.text.count("Choose the entity, or switch this value off.") == 2  # the value and the list of doors
+    assert set(re.findall(r'name="on\.([a-z_0-9]+)" value="1" checked', bad.text)) == {
+        "range_km",
+        "doors",
+    }  # it stays on, the sensor is asked for
+    with db.tx() as conn:
+        assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []  # nothing is saved while anything is wrong
+    ok = client.post(
+        f"/v/{vid}/integrations/{pk}/bridge",
+        data={
+            "menu": "1",
+            "on.range_km": "1",
+            "on.doors": "1",
+            "e.range_km": "sensor.car_range",
+            "l.doors.0.n": "front_left",
+            "l.doors.0.e": "binary_sensor.door_fl",
+        },
+    )
+    assert ok.status_code in (200, 303)
+    with db.tx() as conn:
+        assert set(habridge.bindings(conn, pk)) == {"range_km", "doors.front_left"}
+
+
+def test_a_form_without_switches_works_as_before(client, home):
+    vid, pk = install(client)
+    assert client.post(f"/v/{vid}/integrations/{pk}/bridge", data={"e.range_km": "sensor.car_range"}).status_code in (200, 303)
+    with db.tx() as conn:
+        assert set(habridge.bindings(conn, pk)) == {"range_km"}  # (an older client, a script: the entity that is filled in says yes)

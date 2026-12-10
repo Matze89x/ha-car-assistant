@@ -45,12 +45,18 @@
   {% endif %}
 </div>
 {%- endmacro %}
+{% macro hb_switch(s) -%}
+{# The switch of an interface, at the right end of its line: Yes = it comes from Home Assistant (the field for the entity opens), No = it does not (nothing is read,
+   the interface stays free for other sources). An interface another plugin holds has no switch: it says who holds it. #}
+{% if s.taken %}<p class="hb-held">{{ icon('lock', 14) }} {{ _('hab.taken', name=s.taken) }}</p>
+{% else %}<label class="hb-sw"><span class="nm-state"><i class="y">{{ _('notify.yes') }}</i><i class="n">{{ _('notify.no') }}</i></span><span class="switch"><input type="checkbox" name="on.{{ s.key }}" value="1" {{ 'checked' if s.on }} aria-label="{{ _('hab.switch', name=s.label) }}" data-hb-on><span></span></span></label>{% endif %}
+{%- endmacro %}
 {% macro value_row(s) %}
 {% set row = s.row %}{% set field = 'e.' ~ s.key %}
-<div class="hb-row{{ ' hb-taken' if s.taken }}" data-hb-slot="{{ s.key }}">
-  <div class="hb-h"><b>{{ s.label }}</b>{% if s.unit %}<small>{{ s.unit }}</small>{% endif %}{% if s.help %}<p class="hint hb-help">{{ icon('info', 14) }} {{ s.help }}</p>{% endif %}</div>
-  {% if s.taken %}<p class="hb-held">{{ icon('lock', 14) }} {{ _('hab.taken', name=s.taken) }}</p>
-  {% else %}<div class="hb-in">
+<div class="hb-row sub-card{{ ' hb-taken' if s.taken }}" data-hb-slot="{{ s.key }}">
+  <div class="hb-top"><div class="hb-h"><b>{{ s.label }}</b>{% if s.unit %}<small>{{ s.unit }}</small>{% endif %}</div>{{ hb_switch(s) }}</div>
+  {% if s.help %}<p class="hint hb-help">{{ icon('info', 14) }} {{ s.help }}</p>{% endif %}
+  {% if not s.taken %}<div class="hb-in">
     {{ entity_field(field, row, s.key, s.label) }}
     {{ status(row) }}
     {% if row.trip %}<p class="hb-trip" data-level="{{ row.trip.level }}" data-hb-trip><i class="av-dot {{ row.trip.level if row.trip.level in ('ok', 'warn', 'bad') }}" aria-hidden="true"></i><b>{{ row.trip.text }}</b></p>{% endif %}
@@ -74,10 +80,10 @@
 {% endmacro %}
 {% macro list_block(s) %}
 {% set empty = {'entity': '', 'name': '', 'opts': {}, 'yes': '', 'status': {'level': 'idle', 'text': '', 'from': ''}} %}
-<div class="hb-row hb-list{{ ' hb-taken' if s.taken }}" data-hb-slot="{{ s.key }}">
-  <div class="hb-h"><b>{{ s.label }}</b>{% if s.help %}<p class="hint hb-help">{{ icon('info', 14) }} {{ s.help }}</p>{% endif %}</div>
-  {% if s.taken %}<p class="hb-held">{{ icon('lock', 14) }} {{ _('hab.taken', name=s.taken) }}</p>
-  {% else %}<div class="hb-in">
+<div class="hb-row sub-card hb-list{{ ' hb-taken' if s.taken }}" data-hb-slot="{{ s.key }}">
+  <div class="hb-top"><div class="hb-h"><b>{{ s.label }}</b></div>{{ hb_switch(s) }}</div>
+  {% if s.help %}<p class="hint hb-help">{{ icon('info', 14) }} {{ s.help }}</p>{% endif %}
+  {% if not s.taken %}<div class="hb-in">
     <div class="hb-lrows" data-hb-list="{{ s.key }}" data-next="{{ s.rows|length + s.spare }}" data-max="16">
       {% for row in s.rows %}{{ list_row(s, loop.index0, row) }}{% endfor %}
       {% for k in range(s.spare) %}{{ list_row(s, s.rows|length + k, empty) }}{% endfor %}
@@ -98,14 +104,12 @@
       data-preview="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/preview" data-entities="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/entities"
       data-all="{{ _('hab.show_all') }}" data-none="{{ _('hab.no_entities') }}" data-noha="{{ _('hab.no_ha') }}"
       data-attributes="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/attributes" data-noattr="{{ _('hab.no_attributes') }}">
+  <input type="hidden" name="menu" value="1">  {# the page has a switch for every interface: only what is switched on is read (habridge._wanted) #}
   <section class="card hb-intro">
     <h2>{{ icon('sitemap', 20) }} {{ _('hab.title') }}</h2>
     {% if hb_errors %}<p class="flash err">{{ _('addon.fix_errors') }}</p>{% endif %}
     {% if hb_taken %}<p class="flash err">{{ _('hab.err_taken') }} {% for f, who in hb_taken.items() %}{{ f }} ({{ who }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
     <p class="hint">{{ icon('info', 14) }} {{ _('hab.intro') }}{{ help_link('connect-ha') }}</p>
-    <p class="hint hb-live" data-live="{{ 1 if hb.live else 0 }}">{{ icon('info', 14) }} {{ _('hab.live_on') if hb.live else _('hab.live_off', n=hb.seconds) }}</p>
-    <p class="hint hb-warn" data-hb-noha{{ '' if not hb.ha else ' hidden' }}>{{ icon('info', 14) }} {{ _('hab.no_ha') }}</p>
-    {% if hb.every %}<label class="hb-every">{{ hb.every.label }}<select name="every">{% for o in hb.every.options %}<option value="{{ o.value }}" {{ 'selected' if o.value == hb.every_now }}>{{ o.label }}</option>{% endfor %}</select></label>{% endif %}
   </section>
   {% for g in hb.groups %}
   <details class="card fgroup hb-group" id="hb-{{ g.id }}" {{ 'open' if g.open }}>
@@ -115,6 +119,18 @@
     </div>
   </details>
   {% endfor %}
+  {# the state of the connection and how often Home Assistant is asked: at the end, under the interfaces - what a person looks at once, not before every choice #}
+  <section class="card hb-conn">
+    <h2>{{ icon('sync', 20) }} {{ _('hab.conn_title') }}</h2>
+    <p class="hint hb-live" data-live="{{ 1 if hb.live else 0 }}">{{ icon('info', 14) }} {{ _('hab.live_on') if hb.live else _('hab.live_off', n=hb.seconds) }}</p>
+    <p class="hint hb-warn" data-hb-noha{{ '' if not hb.ha else ' hidden' }}>{{ icon('info', 14) }} {{ _('hab.no_ha') }}</p>
+    {% if hb.every %}
+    <div class="hb-row sub-card">
+      <div class="hb-top"><div class="hb-h"><b>{{ hb.every.label }}</b></div><select name="every" aria-label="{{ hb.every.label }}">{% for o in hb.every.options %}<option value="{{ o.value }}" {{ 'selected' if o.value == hb.every_now }}>{{ o.label }}</option>{% endfor %}</select></div>
+      {% if hb.every.help %}<p class="hint hb-help">{{ icon('info', 14) }} {{ hb.every.help }}</p>{% endif %}
+    </div>
+    {% endif %}
+  </section>
   <div class="hb-panel" data-hb-panel hidden role="listbox" aria-label="{{ _('hab.choose') }}"></div>
   {{ form_bar(label=_('addon.save_short')) }}
 </form>

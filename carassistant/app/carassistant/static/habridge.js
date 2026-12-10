@@ -219,5 +219,14 @@
   }
 
   check();
+  // ---- the switch of an interface: switched on, the page asks for the sensor (the list of entities opens in its field)
+  form.addEventListener("change", function (e) {
+    var sw = e.target.closest && e.target.closest("[data-hb-on]");
+    if (!sw || !sw.checked) { return; }
+    var row = sw.closest("[data-hb-slot]");
+    var field = row && row.querySelector("[data-hb-entity]");
+    if (field) { setTimeout(function () { field.focus(); }, 0); }
+  });
+
   setInterval(function () { if (!document.hidden) { check(); } }, 15000);  // the car moves on: the lines say what Home Assistant says now
 })();

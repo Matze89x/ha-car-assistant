@@ -1232,7 +1232,7 @@
   "addon.err_service": "Opis usługi tego pakietu jest nieprawidłowy.",
   "addon.err_claims": "Inna wtyczka tego samochodu zajmuje interfejs, który ta wtyczka chce przejąć. Najpierw wyłącz tamtą lub zwolnij tam ten interfejs.",
   "hab.title": "Encje Home Assistant",
-  "hab.intro": "Wybierz encję Home Assistant dla każdej wartości; jeśli wartość jest jednym z jej atrybutów (tracker GPS przechowuje tam swój przebieg), wybierz atrybut pod encją. Interfejs wybrany tutaj należy do tej wtyczki: żadne inne źródło tego samochodu go wtedy nie wypełnia.",
+  "hab.intro": "Włącz każdą wartość, którą ma dostarczać Home Assistant, a potem wybierz jej encję; jeśli wartość jest jednym z jej atrybutów (tracker GPS przechowuje tam swój przebieg), wybierz atrybut pod encją. Wartość włączona tutaj należy do tej wtyczki: żadne inne źródło tego samochodu jej nie wypełnia.",
   "hab.live_on": "Połączenie na żywo z Home Assistant: zmiany docierają od razu.",
   "hab.live_off": "Brak połączenia na żywo - Home Assistant jest odpytywany co {n} sekund.",
   "hab.live_off_few": "Brak połączenia na żywo - Home Assistant jest odpytywany co {n} sekundy.",
@@ -3472,5 +3472,8 @@
   "lmz.row_nodata": "jeszcze brak danych",
   "lmz.claimed_text": "Wtyczka jest tu podłączona, ale nie dotarła jeszcze żadna wartość. Linia zaświeci się na zielono, gdy tylko jedna dotrze.",
   "lm.quiet_claimed": "Podłączone, ale dane jeszcze nie popłynęły - linie zaświecą się na zielono, gdy tylko wtyczka coś zapisze lub odczyta.",
-  "iface.menu_help_old": "Ta wtyczka była już zainstalowana, zanim pojawiło się to menu, więc nic nie jest zaznaczone: wysyła jak dotąd i nie zajmuje żadnego interfejsu. Zaznacz, co ma od teraz zajmować dla siebie."
+  "iface.menu_help_old": "Ta wtyczka była już zainstalowana, zanim pojawiło się to menu, więc nic nie jest zaznaczone: wysyła jak dotąd i nie zajmuje żadnego interfejsu. Zaznacz, co ma od teraz zajmować dla siebie.",
+  "hab.err_need": "Wybierz encję albo wyłącz tę wartość.",
+  "hab.switch": "Weź {name} z Home Assistant",
+  "hab.conn_title": "Połączenie z Home Assistant"
 }

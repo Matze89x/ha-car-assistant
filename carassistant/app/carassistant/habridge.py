@@ -1470,12 +1470,24 @@ def parse_options(form: dict, prefix: str, slot: cat.Slot) -> tuple[dict, str]:
 MAX_BOUND = 80  # rows an install may bind in all
 
 
+def _switched(form: dict) -> bool:
+    """The page of the plugin has a switch for every interface (the hidden field ``menu``); a form without it (an older client, a test) works by the entities alone."""
+    return str(form.get("menu") or "") == "1"
+
+
+def _wanted(form: dict, slot: cat.Slot) -> bool:
+    """Is this interface to be read from Home Assistant? Its switch says so; without any switches in the form an entity that is filled in says so."""
+    return not _switched(form) or str(form.get(f"on.{slot.key}") or "") in ("1", "on", "true")
+
+
 def parse_form(form: dict, manifest: dict, states: dict[str, dict] | None) -> tuple[dict[str, dict], dict[str, str]]:
     """The bindings a page of the plugin sent: ``({row key: {"entity", "options", "field"}}, {name of the entity field: i18n key of what is wrong})``.
     Field names: ``e.<slot>`` (and ``o.<slot>.<option>``) for a value, ``l.<slot>.<n>.e`` / ``.n`` / ``.<option>`` for the n-th row of a list."""
     rows: dict[str, dict] = {}
     errors: dict[str, str] = {}
     for slot in offered(manifest):
+        if not _wanted(form, slot):
+            continue
         if slot.kind in cat.LIST_KINDS:
             names: set[str] = set()
             candidates = [(f"l.{slot.key}.{i}.", _row_name(form.get(f"l.{slot.key}.{i}.n"))) for i in range(cat.MAX_ROWS)]
@@ -1506,6 +1518,9 @@ def parse_form(form: dict, manifest: dict, states: dict[str, dict] | None) -> tu
                 errors[field] = why
                 continue
             rows[key] = {"entity": entity, "options": opts, "field": field}
+        if _switched(form) and not any(k == slot.key or k.startswith(f"{slot.key}.") for k in rows):
+            first = f"l.{slot.key}.0.e" if slot.kind in cat.LIST_KINDS else f"e.{slot.key}"
+            errors.setdefault(first, "hab.err_need")  # switched on, but no sensor chosen yet: ask for it (or switch it off)
     if len(rows) > MAX_BOUND:
         errors["_"] = "hab.err_many"
     return rows, errors
@@ -1664,6 +1679,8 @@ def typed_rows(form: dict, manifest: dict) -> dict[str, dict]:
     """The rows of a form as they were typed, not checked (``parse_form`` says what is wrong): ``{row key: {"entity", "options", "name"}}``."""
     rows: dict[str, dict] = {}
     for slot in offered(manifest):
+        if not _wanted(form, slot):
+            continue
         if slot.kind in cat.LIST_KINDS:
             for i in range(cat.MAX_ROWS):
                 prefix = f"l.{slot.key}.{i}."
@@ -1676,6 +1693,10 @@ def typed_rows(form: dict, manifest: dict) -> dict[str, dict]:
                     }
         elif (entity := str(form.get(f"e.{slot.key}") or "").strip()) or form.get(f"o.{slot.key}.attribute"):
             rows[slot.key] = {"entity": entity, "options": _typed_options(form, f"o.{slot.key}.", slot), "name": ""}
+        if _switched(form) and not any(
+            k == slot.key or k.startswith(f"{slot.key}.") for k in rows
+        ):  # switched on, nothing typed yet: it stays on
+            rows[f"{slot.key}.~0" if slot.kind in cat.LIST_KINDS else slot.key] = {"entity": "", "options": {}, "name": ""}
     return rows
 
 
@@ -1733,12 +1754,16 @@ def page_model(
                 entry["rows"] = rows
                 entry["spare"] = min(2, cat.MAX_ROWS - len(rows))
                 entry["count"] = sum(1 for r in rows if r["entity"])
+                entry["on"] = bool(rows)
             else:
                 binding = bound.get(slot.key)
                 entry["row"] = _row(slot, "", binding, states, t, typed is None) if binding else _empty_row()
                 if slot.key == "position" and binding and typed is None:
                     entry["row"]["trip"] = trip_status(conn, addon, bound, states, t)
                 entry["count"] = 1 if binding and binding["entity"] else 0
+                entry["on"] = (
+                    binding is not None
+                )  # (an entity is there = switched on; the rule that was always true, now shown as a switch)
             slots.append(entry)
         if not slots:  # a group the energy of the car has no use for (the wallbox of a diesel): not drawn at all
             continue
