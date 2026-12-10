@@ -141,7 +141,9 @@ def test_the_way_through_the_steps_with_real_clicks_and_cancel_asks_first():
         click(b, 'label.fn-row:has(input[value="fixed:leasing"])')  # ... choose the leasing among the fixed costs ...
         assert b.run("document.querySelector('input[name=choice]:checked').value") == "fixed:leasing"
         click(b, ".step-nav .primary")  # ... Next ...
-        b.wait_for("location.pathname.endsWith('/e/fixed') && location.search.indexOf('kind=leasing') > 0")
+        b.wait_for(
+            "location.pathname.endsWith('/e/fixed') && location.search.indexOf('kind=leasing') > 0 && document.readyState === 'complete'"
+        )
         got = json.loads(b.run(SHOWN % json.dumps(["cost", "lessor", "lease_km", "provider", "sf_class"])))
         assert got["locked"] == "leasing" and got["hidden"], got  # the kind that was chosen is shown, not asked again
         assert got["cost"] and got["lessor"] and got["lease_km"] and not got["provider"] and not got["sf_class"], (
