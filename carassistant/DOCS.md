@@ -24,7 +24,7 @@ More cars: *Settings → Vehicles → Add vehicle*; a **Switch vehicle** menu th
 - **Reminders:** maintenance, appointments and your own reminders; open points show as a dot on the tab. Notifications go to your phone through your own Home Assistant notify service, per user. **What is offered:** under *Settings → User → Notifications* a car only offers the messages it can really tell - judged by what its plugins and entities delivered (no tyre message without tyre pressures, no open-door message without door data); what you enter yourself (maintenance, appointments) is always there. **Low tank / battery:** you choose the level per car under *Settings → User → Notifications* (in per cent and / or as a range; empty = the yellow level of the car). You are told **once**, as soon as the car reports a level at or below it, and again only after the level was back above it by a margin (5 percentage points, or a fifth of the range) - for example after refuelling.
 - **Plugins and integrations:** a plugin connects anything outside (a car, a cloud account, a web service) through the Plugin API; an integration adds pages (for example coding values or a fuel additive reminder). Both are installed from *sources* you add yourself; nothing is fetched on its own.
 - **Units and currency:** one choice for the whole app under *Settings → System → Region* (km / miles, litres / gallons, mpg, psi, any currency). Everything is stored in base units, so you can switch back and forth.
-- **Languages:** English and German built in; more languages are plain files.
+- **Languages:** English, German and Polish built in; more languages are plain files.
 - **Notifications and web apps per car:** *Settings → Car* turns notifications on for the device you use; *Settings → User* has a start link per car for a home screen web app.
 - **MCP access for Claude:** *Settings → System → MCP access* (off by default) lets Claude read and, if you allow it, correct your records. It needs a user, your external https address and the open port of the app - not MQTT. How to set it up: https://github.com/Matze89x/ha-car-assistant/blob/main/docs/mcp.md
 - **Backup:** one car or the whole system, each on its own.
@@ -84,7 +84,7 @@ A plugin or integration may bring a small program of its own (a *service*) that 
 
 ## More documents on GitHub
 Full descriptions are kept in the repository:
-- Documentation website (menu, search, English and German): https://matze89x.github.io/ha-car-assistant/
+- Documentation website (menu, search, English, German and Polish): https://matze89x.github.io/ha-car-assistant/
 - User guide: https://github.com/Matze89x/ha-car-assistant/blob/main/docs/guide.md
 - Installation: https://github.com/Matze89x/ha-car-assistant/blob/main/docs/install.md
 - Sources and packages: https://github.com/Matze89x/ha-car-assistant/blob/main/docs/sources.md

@@ -47,7 +47,7 @@ The first start asks what each car needs and explains every function in one sent
 - 📊 **Costs** – what each car costs, by fuel or charging, service, parts, modifications and fixed costs, and an analysis of your trips
 - 📘 **Vehicle passport** – the facts you need, the VIN at a tap, the list of equipment
 - 🔔 **Reminders** to your phone per car · 📱 a **web app per car** for the home screen · 🎨 light, dark or automatic, with a colour of your own
-- 💾 **Yours** – backups of one car or of everything, English and German (more languages as a file), metric or imperial, a demo car to just have a look
+- 💾 **Yours** – backups of one car or of everything, English, German and Polish (more languages as a file), metric or imperial, a demo car to just have a look
 
 ## Connect the outside world – if you want to
 
@@ -66,7 +66,7 @@ The button adds the repository to your Home Assistant; install *Car Assistant* f
 
 ## Documentation
 
-Everything exists in English and in German. Read it as a **[website](https://matze89x.github.io/ha-car-assistant/)** with a menu, a search and a language switch, or start here:
+Everything exists in English and in German, and the documentation in Polish too. Read it as a **[website](https://matze89x.github.io/ha-car-assistant/)** with a menu, a search and a language switch, or start here:
 **[User guide](docs/guide.md)** · **[Install](docs/install.md)** · **[Backups](docs/backup.md)** · **[Files](docs/files.md)** · **[Start here: your first plugin](docs/start-here.md)** · **[Roadmap](docs/roadmap.md)** · **[Changelog](carassistant/CHANGELOG.md)**
 
 <details>

@@ -84,12 +84,12 @@ Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 
 - **Werkstatt** zeigt, was von deinem Plan ansteht (die Aufgaben der *Wartung*): die Aufgabe, die als Erste kommt, mit ihren Tagen oder Kilometern und einem Balken dafür, wie viel ihres Intervalls verbraucht ist – und, nur wenn sie nah an ihrer Grenze sind, bis zu zwei weitere. Kilometer werden mit dem Tempo deines Autos in Tage umgerechnet, damit Tage und Kilometer in EINER Reihenfolge stehen. Ohne Plan nennt die Kachel den letzten Eintrag des Servicebuchs. Ein Termin zeigt sich hier nie.
 - **Termine** zeigt nur Termine: den nächsten als große Zahl von Tagen, darunter bis zu zwei weitere kleine Zeilen – höchstens drei. Was in den nächsten Tagen kommt, steht zuerst. Was erst kurz überfällig ist, folgt. Was schon länger als 30 Tage überfällig ist, wird zurückgestellt: Es wird nicht versteckt, es ist eine Zeile *n überfällig* am Ende.
-- **Sicherheit** zeigt, was das Auto meldet: die Türen, die Fenster, die Verriegelung und seine Meldungen. Kein Termin gehört in diese Kachel – auch die Hauptuntersuchung (HU / TÜV) nicht: jeder Termin steht bei den *Terminen*.
+- **Sicherheit** zeigt, was das Auto meldet: die Türen, die Fenster, die Verriegelung und seine Meldungen. Auch die Fehlercodes seines neuesten Diagnose-Scans, die jetzt da sind, zählen mit, solange dieser Scan nicht älter als 30 Tage ist: Ist sonst nichts offen, sagt die Kachel *n Fehlercodes* statt *Alles in Ordnung*, und ihr Wert ist rot, wenn einer davon *Dauerhaft* ist, sonst gelb. Ab der Stufe *Standard* ergänzt die Zeile *Diagnose-Scan*, was der Wert nicht sagt: *n neu* gegenüber dem Scan davor, *n weiter da* oder – solange sonst etwas offen ist – *n Fehlercodes*. Kein Termin gehört in diese Kachel – auch die Hauptuntersuchung (HU / TÜV) nicht: jeder Termin steht bei den *Terminen*.
 - **Alles Fällige** ist die eine Liste, in der alles Fällige steht, in derselben Reihenfolge. Jede Zeile führt zu der Seite, auf der die Sache zu Hause ist. Ein neues Dashboard zeigt sie nicht – die Kacheln darüber sagen dasselbe; schalte sie unter *Dashboard anpassen* ein, wenn du eine Liste über alle haben möchtest.
 
 **Wie viel eine Kachel sagt:** Der Stift von *Sicherheit*, *Werkstatt*, *Termine* und *Alles Fällige* hat die Einstellung *Umfang der Angaben*. Eine Änderung zeigt sich sofort; *Standard* ist das, was oben beschrieben ist.
 
-- **Einfach** – nur das Wichtigste: *Sicherheit* den Zustand (alles in Ordnung oder n offen), *Werkstatt* die Aufgabe, die als Erste kommt, *Termine* den nächsten Termin, *Alles Fällige* zwei Zeilen.
+- **Einfach** – nur das Wichtigste: *Sicherheit* den Zustand (alles in Ordnung, n offen oder n Fehlercodes), *Werkstatt* die Aufgabe, die als Erste kommt, *Termine* den nächsten Termin, *Alles Fällige* zwei Zeilen.
 - **Ausführlich** – mehr Zeilen: *Sicherheit* die Zentralverriegelung, jede offene Tür und jedes offene Fenster und jede Meldung des Autos (höchstens vier Zeilen); *Werkstatt* die ersten sechs Aufgaben deines Plans, nah an ihrer Grenze oder nicht; *Termine* bis zu sechs Termine; *Alles Fällige* acht Zeilen. Eine Zeile *+ n weitere* sagt, was noch fehlt.
 
 **Die Liste *Los geht's*** steht auf dem Dashboard eines Autos, bei dem noch etwas zu tun ist. Eine Zeile verschwindet für immer, sobald du sie zum ersten Mal öffnest – du musst nichts speichern oder fertig machen – oder sobald ihr Schritt erledigt ist, je nachdem, was zuerst kommt:
@@ -317,7 +317,7 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 
 **Sicherheit** zeigt, was dein Auto gerade über sich selbst meldet. Es zeigt nur, was dein Auto gemeldet hat. Nichts wird geraten.
 
-Meldet das Auto etwas **und** hat ein Plugin es gescannt (oder kann es), hat die Seite drei Tabs: **Übersicht** (die zwei großen Kacheln: das Auto mit seinen Türen und Fenstern und der Diagnose-Scan - auf einem Tablet oder Computer nebeneinander, auf dem Handy untereinander, jede mit einem Link *Details* zu ihrem Tab), **Sicherheit** (alles, was das Auto selbst meldet) und **Diagnose** (der Scan seiner Steuergeräte). Ein Auto, das nur eines von beiden hat, zeigt die Seite ohne Tabs. Die Kachel *Sicherheit* auf Home zählt auch die Fehlercodes des neuesten Scans (jünger als 30 Tage), und der Punkt am Tab *Sicherheit* leuchtet für sie.
+Meldet das Auto etwas **und** hat ein Plugin es gescannt (oder kann es), hat die Seite drei Tabs: **Übersicht** (die zwei großen Kacheln: das Auto mit seinen Türen und Fenstern und der Diagnose-Scan - auf einem Tablet oder Computer nebeneinander, auf dem Handy untereinander, jede mit einem Link *Details* zu ihrem Tab), **Sicherheit** (alles, was das Auto selbst meldet) und **Diagnose** (der Scan seiner Steuergeräte). Ein Auto, das nur eines von beiden hat, zeigt die Seite ohne Tabs. Die Kachel *Sicherheit* auf Home zählt auch die Fehlercodes des neuesten Scans (jünger als 30 Tage), und der Punkt am Tab *Sicherheit* leuchtet für sie. Der Tab *Diagnose* ist der Scan der Steuergeräte deines Autos; die Karte *Diagnose* unter *Einstellungen → System* ist etwas anderes, ein Bericht über die App selbst ([Diagnose](diagnosis.de.md)).
 
 - **Das Auto von oben.**
     - Eine offene Tür oder ein offenes Fenster ist rot und aufgeschwungen. Der Rest bleibt ruhig.
@@ -819,7 +819,7 @@ Die Intervalle im Plan sind **Richtwerte**: Das letzte Wort haben das Auto und d
 - Verschiebst du eine Seite, gehört die Reihenfolge dir. *Zurücksetzen* bringt den Standard zurück.
 - **Die Standard-Reihenfolge** ist überall dieselbe (in der Einführung, unter Integrationen, in der Leiste und unter Weiteres): **Fahrten, Sicherheit, Karte, Tanken** (*Laden* bei einem Elektroauto) in der Leiste. **Werkstatt, Reifen, Termine, Kosten, Dokumente** unter *Weiteres*. Eine Seite heißt überall gleich. Integrationen und Plugins stehen immer am Ende.
 - Schaltest du eine Seite aus, verschwindet sie aus der Navigation.
-- Ein roter Punkt an einer Seite in der Leiste heißt: Auf dieser Seite ist etwas offen – eine Aufgabe, die fällig ist, ein Termin oder eine Meldung des Autos. Der Punkt an *Weiteres* heißt dasselbe für die Seiten in *Weiteres*. Öffne *Weiteres*: Derselbe Punkt steht an der Zeile der Seite, auf der etwas offen ist.
+- Ein roter Punkt an einer Seite in der Leiste heißt: Auf dieser Seite ist etwas offen – eine Aufgabe, die fällig ist, ein Termin, eine offene Tür oder ein offenes Fenster, eine Meldung des Autos oder ein Fehlercode, der in seinem neuesten Diagnose-Scan jetzt da ist (nicht älter als 30 Tage). Der Punkt an *Weiteres* heißt dasselbe für die Seiten in *Weiteres*. Öffne *Weiteres*: Derselbe Punkt steht an der Zeile der Seite, auf der etwas offen ist.
 
 **Seiten mit Reitern**
 
@@ -918,7 +918,7 @@ Was jede Meldung sagt und was du dafür einstellen kannst, steht in der Tabelle 
 | *Termine (Prüfung, Versicherung ...)* | dieselben Stufen für jedes Datum des Kalenders; öffnet *Termine* | *Vor der Fälligkeit* |
 | *Erinnerungen von Integrationen (zum Beispiel Kraftstoff-Additiv)* | wenn eine Erinnerung einer Integration fällig ist, und alle drei Tage wieder, solange sie fällig bleibt | - |
 | *Tankplan* | die Frage *Wurde es eingefüllt?* nach einer Tankung und was die nächste Tankung braucht ([Tankplan](#tankplan)) | die Reichweite |
-| *Meldungen des Autos* | jede Meldung, die das Auto meldet, jede höchstens alle drei Tage wieder, solange sie bleibt; öffnet *Sicherheit* | - |
+| *Meldungen des Autos* | jede Meldung, die das Auto meldet, jede höchstens alle drei Tage wieder, solange sie bleibt; einmal für jeden Fehlercode, der seit dem Scan davor neu ist, mit dem Namen seines Steuergeräts; öffnet *Sicherheit* | - |
 | *Türen oder Fenster offen* | *2 Türen oder Fenster sind offen*, höchstens alle drei Tage wieder, solange etwas offen bleibt; öffnet *Sicherheit* | - |
 | *Tank wird knapp* / *Batterie wird knapp* | einmal, wenn der Wert auf deine Schwelle fällt ([Tank oder Batterie wird knapp](#tank-oder-batterie-wird-knapp)) | der Stand oder die Reichweite |
 | *Reifendruck zu niedrig (gegenüber dem empfohlenen Wert)* | *2 Reifen haben weniger als den empfohlenen Druck* und welche – wieder, wenn andere Reifen zu weich sind, sonst höchstens alle drei Tage; öffnet *Reifen* | - |

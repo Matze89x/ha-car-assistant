@@ -84,12 +84,12 @@ The dashboard is the start page of your car. It shows your widgets.
 
 - **Workshop** shows what is coming of your plan (the jobs of *Maintenance*): the job that comes first, with its days or kilometres and a bar for how much of its interval is used - and, only when they are near their limit, up to two more. Kilometres are counted in days at the pace of your car, so days and kilometres stand in one order. Without a plan the tile names the last entry of the service book. A date never shows here.
 - **Appointments** shows only dates: the next one as a big number of days, then up to two more small lines - three at most. What is coming in the next days comes first. What was missed a short time ago follows. What has been late for more than 30 days is set back: it is not hidden, it is one line *n overdue* at the end.
-- **Security** shows what the car reports: the doors, the windows, the lock and its messages. No date belongs to this tile - the inspection (MOT / TÜV) included: every date is on *Appointments*.
+- **Security** shows what the car reports: the doors, the windows, the lock and its messages. The fault codes of its newest diagnostic scan that are there now count too, as long as that scan is not older than 30 days: with nothing else open the tile says *n fault codes* instead of *All good*, and its figure is red when one of them is *Permanent*, otherwise yellow. From the *Standard* level up a row *Diagnostic scan* adds what the figure does not say: *n new* since the scan before, *n still there* or - while something else is open - *n fault codes*. No date belongs to this tile - the inspection (MOT / TÜV) included: every date is on *Appointments*.
 - **Everything due** is the one list that has everything that is due, in the same order. Every line leads to the page where the thing lives. A new dashboard does not show it - the tiles above say the same things; switch it on in *Customise dashboard* if you like a list over all of them.
 
 **How much a tile says:** the pencil of *Security*, *Workshop*, *Appointments* and *Everything due* has the setting *Amount of information*. A change shows at once; *Standard* is what is described above.
 
-- **Simple** - the essentials: *Security* the state (all good or n open), *Workshop* the job that comes first, *Appointments* the next date, *Everything due* two lines.
+- **Simple** - the essentials: *Security* the state (all good, n open or n fault codes), *Workshop* the job that comes first, *Appointments* the next date, *Everything due* two lines.
 - **Detailed** - more rows: *Security* the central locking, every open door and window and every message of the car (four rows at most); *Workshop* the first six jobs of your plan, near their limit or not; *Appointments* up to six dates; *Everything due* eight lines. A line *+ n more* says what is still left out.
 
 **The list *Get started*** is on the dashboard of a car that still has something to do. A line leaves for good the first time you open it - there is nothing to save or to finish - or as soon as its step is done, whichever comes first:
@@ -317,7 +317,7 @@ Each part below explains one page, and only that page. If you switched a page of
 
 **Security** shows what your car says about itself right now. It only shows what your car reported. Nothing is guessed.
 
-When the car reports something **and** a plug-in has scanned it (or can), the page has three tabs: **Overview** (the two big tiles: the car with its doors and windows, and the diagnostic scan - side by side on a tablet or a computer, one under the other on a phone, each with a *Details* link to its tab), **Security** (everything the car reports itself) and **Diagnosis** (the scan of its control units). A car that has only one of the two shows the page without tabs. The tile *Security* on Home counts the fault codes of the newest scan (younger than 30 days) too, and the dot on the tab *Security* lights for them.
+When the car reports something **and** a plug-in has scanned it (or can), the page has three tabs: **Overview** (the two big tiles: the car with its doors and windows, and the diagnostic scan - side by side on a tablet or a computer, one under the other on a phone, each with a *Details* link to its tab), **Security** (everything the car reports itself) and **Diagnosis** (the scan of its control units). A car that has only one of the two shows the page without tabs. The tile *Security* on Home counts the fault codes of the newest scan (younger than 30 days) too, and the dot on the tab *Security* lights for them. The tab *Diagnosis* is the scan of the control units of your car; the card *Diagnosis* in *Settings → System* is something else, a report about the app itself ([Diagnosis](diagnosis.md)).
 
 - **The car from above.**
     - An open door or window is red and swung out. The rest stays quiet.
@@ -819,7 +819,7 @@ The intervals in the plan are **guideline values**: the car and your workshop ha
 - Move a page and the order is yours. *Reset* brings the standard back.
 - **The standard order** is the same everywhere (in the introduction, in the integrations, in the bar and in *More*): **Trips, Security, Map, Fuel** (*Charging* for an electric car) in the bar. **Workshop, Tyres, Appointments, Costs, Documents** in *More*. A page has the same name everywhere. Integrations and Plugins are always last.
 - A page you switch off disappears from the navigation.
-- A red dot on a page in the bar means that something is open on that page: a job that is due, a date or a message of the car. The dot on *More* means the same for the pages inside *More*. Open *More*: the same dot stands on the row of the page that has something open.
+- A red dot on a page in the bar means that something is open on that page: a job that is due, a date, an open door or window, a message of the car or a fault code that is there now in its newest diagnostic scan (not older than 30 days). The dot on *More* means the same for the pages inside *More*. Open *More*: the same dot stands on the row of the page that has something open.
 
 **Pages with tabs**
 
@@ -918,7 +918,7 @@ What each message tells you, and what you can set for it, is in the table [below
 | *Appointments (inspection, insurance ...)* | the same stages for every date of the calendar; opens *Appointments* | *Before it is due* |
 | *Reminders of integrations (for example fuel additive)* | when a reminder of an integration is due, and again every three days while it stays due | - |
 | *Refuel plan* | the question *Was it added?* after a refuel, and what the next refuel needs ([Refuel plan](#refuel-plan)) | the range |
-| *Messages from the car* | every message the car reports, each again at most every three days while it stays; opens *Security* | - |
+| *Messages from the car* | every message the car reports, each again at most every three days while it stays; once for every fault code that is new since the scan before, with the name of its control unit; opens *Security* | - |
 | *Doors or windows open* | *2 doors or windows are open*, again at most every three days while something stays open; opens *Security* | - |
 | *Tank is getting low* / *Battery is getting low* | once, when the value falls to your threshold ([Low tank or battery](#low-tank-or-battery)) | the level or the range |
 | *Tyre pressure too low (against the recommended value)* | *2 tyres are under the recommended pressure* and which ones - again when another set of tyres is too low, otherwise at most every three days; opens *Tyres* | - |

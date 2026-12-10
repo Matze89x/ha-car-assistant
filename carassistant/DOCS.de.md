@@ -22,7 +22,7 @@ Weitere Autos: *Einstellungen → Fahrzeuge → Fahrzeug hinzufügen*; oben ersc
 - **Erinnerungen:** Wartung, Termine und eigene Erinnerungen; offene Punkte zeigen sich als Punkt auf dem Reiter. Benachrichtigungen kommen aufs Handy über deinen eigenen Home-Assistant-Notify-Dienst, je Benutzer. **Was angeboten wird:** Unter *Einstellungen → Benutzer → Benachrichtigungen* bietet ein Auto nur die Meldungen an, die es wirklich liefern kann - beurteilt nach dem, was seine Plugins und Entitäten gemeldet haben (keine Reifendruck-Meldung ohne Reifendrücke, keine Meldung für offene Türen ohne Türdaten); was du selbst einträgst (Wartung, Termine), ist immer da. **Wenig Tank / Batterie:** Den Stand legst du je Auto unter *Einstellungen → Benutzer → Benachrichtigungen* fest (in Prozent und / oder als Reichweite; leer = die gelbe Stufe des Autos). Du wirst **einmal** informiert, sobald das Auto einen Stand auf oder unter diesem Wert meldet, und erst wieder, wenn der Stand um einen Abstand darüber war (5 Prozentpunkte oder ein Fünftel der Reichweite) - zum Beispiel nach dem Tanken.
 - **Plugins und Integrationen:** Ein Plugin verbindet etwas von außen (ein Auto, ein Cloud-Konto, einen Webdienst) über die Plugin-API; eine Integration fügt Seiten hinzu (zum Beispiel Coding-Werte oder eine Kraftstoff-Additiv-Erinnerung). Beide kommen aus *Quellen*, die du selbst hinzufügst; nichts wird von allein geholt.
 - **Einheiten und Währung:** eine Wahl für die ganze App unter *Einstellungen → System → Region* (km / Meilen, Liter / Gallonen, mpg, psi, jede Währung). Gespeichert wird in Basiseinheiten, du kannst also hin- und herschalten.
-- **Sprachen:** Deutsch und Englisch eingebaut; weitere Sprachen sind einfache Dateien.
+- **Sprachen:** Deutsch, Englisch und Polnisch eingebaut; weitere Sprachen sind einfache Dateien.
 - **Benachrichtigungen und Web-Apps je Auto:** *Einstellungen → Auto* schaltet Benachrichtigungen für das Gerät ein, das du benutzt; *Einstellungen → Benutzer* hat je Auto einen Startlink für eine Web-App auf dem Home-Bildschirm.
 - **MCP-Zugriff für Claude:** *Einstellungen → System → MCP-Zugriff* (standardmäßig aus) lässt Claude deine Einträge lesen und, wenn du es erlaubst, korrigieren. Einrichtung: https://github.com/Matze89x/ha-car-assistant/blob/main/docs/mcp.de.md
 - **Backup:** ein Auto oder das ganze System, jeweils für sich.
@@ -82,7 +82,7 @@ Ein Plugin oder eine Integration kann ein kleines Programm mitbringen (einen *Di
 
 ## Weitere Dokumente auf GitHub
 Die ausführlichen Beschreibungen liegen im Repository:
-- Dokumentations-Webseite (Menü, Suche, Englisch und Deutsch): https://matze89x.github.io/ha-car-assistant/de/
+- Dokumentations-Webseite (Menü, Suche, Englisch, Deutsch und Polnisch): https://matze89x.github.io/ha-car-assistant/de/
 - Benutzerhandbuch: https://github.com/Matze89x/ha-car-assistant/blob/main/docs/guide.de.md
 - Installation: https://github.com/Matze89x/ha-car-assistant/blob/main/docs/install.de.md
 - Quellen und Pakete: https://github.com/Matze89x/ha-car-assistant/blob/main/docs/sources.de.md

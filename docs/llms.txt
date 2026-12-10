@@ -42,4 +42,4 @@ The rules that matter most. The pages linked below have the details; where this 
 - [Home Assistant plugin](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/home-assistant.md): entities of Home Assistant as values of a car, without new code
 - [Architecture](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/architecture.md): how everything fits together
 - [User guide](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/guide.md): what every page of the app does
-- [The manual as a website](https://matze89x.github.io/ha-car-assistant/): the same pages, in English and German
+- [The manual as a website](https://matze89x.github.io/ha-car-assistant/): the same pages, in English, German and Polish

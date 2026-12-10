@@ -6,7 +6,7 @@ Etwas geht nicht, und die Ursache liegt nicht auf der Hand: eine Fahrt, die nie 
 
 Sie ist *von Anfang an anonym gebaut*: Keine Position, kein Name, kein Kennzeichen, keine Adresse, kein Schlüssel wird je notiert (siehe [So bleibt sie anonym](#so-bleibt-sie-anonym)). Einen solchen Bericht kannst du jemandem schicken, der dir hilft (ein Forum, ein Entwickler), ohne ihn vorher Zeile für Zeile lesen zu müssen - aber du kannst es, und die Seite zeigt dir genau den Text, den der Download enthält.
 
-*Wo:* **Einstellungen → System → Diagnose** (der Schalter, der Zeitraum, *Ansehen*, *Herunterladen* und der Papierkorb, der das Aufgezeichnete löscht). Nur ein Administrator sieht sie.
+*Wo:* **Einstellungen → System → Diagnose** (der Schalter, der Zeitraum, *Ansehen*, *Herunterladen* und der Papierkorb, der das Aufgezeichnete löscht). Nur ein Administrator sieht sie. Verwechsle sie nicht mit dem Tab *Diagnose* der Seite *Sicherheit* (Knopf *Diagnose beginnen*): Der liest die Steuergeräte deines Autos nach Fehlercodes aus ([Sicherheit](guide.de.md#sicherheit)).
 
 ## Was aufgezeichnet wird
 

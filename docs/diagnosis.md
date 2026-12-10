@@ -6,7 +6,7 @@ Something does not work, and the cause is not in front of you: a trip that was n
 
 It is *made to be anonymous*: no position, no name, no plate, no address, no key is ever noted (see [How it is kept anonymous](#how-it-is-kept-anonymous)). You can send such a report to somebody who helps you (a forum, a developer) without having to read it line by line first - but you can, and the page shows you exactly the text that the download contains.
 
-*Where:* **Settings → System → Diagnosis** (the switch, the period, *Look*, *Download*, and the bin that deletes what was recorded). Only an administrator sees it.
+*Where:* **Settings → System → Diagnosis** (the switch, the period, *Look*, *Download*, and the bin that deletes what was recorded). Only an administrator sees it. Do not confuse it with the tab *Diagnosis* of the page *Security* (button *Start diagnosis*): that one reads the control units of your car for fault codes ([Security](guide.md#security)).
 
 ## What is recorded
 

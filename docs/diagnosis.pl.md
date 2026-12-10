@@ -6,7 +6,7 @@ Coś nie działa, a przyczyny nie widać: przejazd, który nigdy nie powstał, p
 
 Jest *zrobiona tak, żeby była anonimowa*: nigdy nie zapisuje się pozycji, nazwiska, tablicy, adresu ani klucza (patrz [Jak zachowuje się anonimowość](#jak-zachowuje-się-anonimowość)). Taki raport możesz wysłać komuś, kto ci pomaga (forum, programista), bez czytania go najpierw linia po linii – ale możesz, a strona pokazuje dokładnie ten tekst, który zawiera pobranie.
 
-*Gdzie:* **Ustawienia → System → Diagnoza** (przełącznik, okres, *Zobacz*, *Pobierz* i kosz, który usuwa to, co zapisano). Widzi to tylko administrator.
+*Gdzie:* **Ustawienia → System → Diagnoza** (przełącznik, okres, *Podgląd*, *Pobierz* i kosz, który usuwa to, co zapisano). Widzi to tylko administrator. Nie myl tego z zakładką *Diagnostyka* strony *Bezpieczeństwo* (przycisk *Rozpocznij diagnostykę*): tamta odczytuje sterowniki twojego samochodu pod kątem kodów usterek ([Bezpieczeństwo](guide.pl.md#bezpieczeństwo)).
 
 ## Co jest zapisywane
 
@@ -30,18 +30,18 @@ Rejestrator nigdy nie zapisuje miejsca: przejazdy mówią tylko, *ile* pozycji i
 * Słowa **wtyczki** (może pisać cokolwiek) tracą dodatkowo każdą liczbę dziesiętną i każdą liczbę o więcej niż trzech cyfrach (`HTTP 401` i `after 3 tries` zostają, `odometer 54321.7` staje się `odometer #.#`).
 * **Czasy** są liczone wstecz od chwili utworzenia raportu (`T-01:30:00` = 90 minut wcześniej). Nie ma w nim godziny zegarowej ani daty.
 
-Co zostaje czytelne: *identyfikatory i wersje pakietów* (`demo-plugin 1.2.0`: to nazwy publiczne), rodzaj paliwa auta, nazwy własnych tras aplikacji i miejsc w kodzie. Słowo, którego żadna reguła nie zna, zawsze może prześliznąć się w swobodnym tekście – więc **najpierw obejrzyj raport**; po to jest przycisk *Zobacz*.
+Co zostaje czytelne: *identyfikatory i wersje pakietów* (`demo-plugin 1.2.0`: to nazwy publiczne), rodzaj paliwa auta, nazwy własnych tras aplikacji i miejsc w kodzie. Słowo, którego żadna reguła nie zna, zawsze może prześliznąć się w swobodnym tekście – więc **najpierw obejrzyj raport**; po to jest przycisk *Podgląd*.
 
 ## Przełącznik i jak długo to jest przechowywane
 
 * W **dodatku Developer** nagrywanie jest **włączone** od początku; w **wydaniu** jest **wyłączone**, dopóki go nie włączysz. Twój własny wybór zawsze wygrywa.
-* Wpisy starsze niż **48 godzin** i wszystko ponad 200 000 wpisów jest porzucane. *Usuń to, co zapisano* (kosz) usuwa plik od razu; **reset do ustawień fabrycznych** też go usuwa.
+* Wpisy starsze niż **48 godzin** i wszystko ponad 200 000 wpisów jest porzucane. *Usuń zapisane dane* (kosz) usuwa plik od razu; **reset do ustawień fabrycznych** też go usuwa.
 * Plik to `diag.db` w folderze danych aplikacji – **nie** w bazie danych twoich aut, więc **nie** jest częścią kopii zapasowej i nie może spowolnić bazy.
 
 ## Oglądanie i pobieranie
 
 1. Wybierz **okres** (15 minut, 1, 3, 6, 12, 24 lub 48 godzin) – im krótszy, tym mniejszy raport.
-2. **Zobacz** otwiera stronę z raportem; **Pobierz** daje `car-assistant-diagnosis.txt`.
+2. **Podgląd** otwiera stronę z raportem; **Pobierz** daje `car-assistant-diagnosis.txt`.
 
 Raport jest tworzony na twoją prośbę i nigdzie nie jest przechowywany. Ma takie części:
 

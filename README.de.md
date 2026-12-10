@@ -47,7 +47,7 @@ Die Einführung beim ersten Start fragt, was jedes Auto braucht, und erklärt je
 - 📊 **Kosten** – was jedes Auto kostet, nach Tanken oder Laden, Service, Teilen, Umbauten und Fixkosten, und eine Auswertung deiner Fahrten
 - 📘 **Fahrzeugpass** – die wichtigen Fakten, die FIN mit einem Tipp kopieren, die Ausstattungsliste
 - 🔔 **Erinnerungen** aufs Handy je Auto · 📱 eine **Web-App je Auto** für den Home-Bildschirm · 🎨 hell, dunkel oder automatisch, mit eigener Farbe
-- 💾 **Deins** – Sicherungen für ein Auto oder für alles, Deutsch und Englisch (weitere Sprachen als Datei), metrisch oder imperial, ein Demo-Auto zum Ansehen
+- 💾 **Deins** – Sicherungen für ein Auto oder für alles, Deutsch, Englisch und Polnisch (weitere Sprachen als Datei), metrisch oder imperial, ein Demo-Auto zum Ansehen
 
 ## Die Außenwelt anbinden – wenn du willst
 
@@ -66,7 +66,7 @@ Der Button fügt das Repository in dein Home Assistant ein; installiere dann *Ca
 
 ## Dokumentation
 
-Alles gibt es auf Englisch und auf Deutsch. Lies es als **[Webseite](https://matze89x.github.io/ha-car-assistant/de/)** mit Menü, Suche und Sprachumschalter, oder fang hier an:
+Alles gibt es auf Englisch und auf Deutsch, die Dokumentation auch auf Polnisch. Lies es als **[Webseite](https://matze89x.github.io/ha-car-assistant/de/)** mit Menü, Suche und Sprachumschalter, oder fang hier an:
 **[Benutzerhandbuch](docs/guide.de.md)** · **[Installation](docs/install.de.md)** · **[Sicherungen](docs/backup.de.md)** · **[Dateien](docs/files.de.md)** · **[Hier anfangen: dein erstes Plugin](docs/start-here.de.md)** · **[Roadmap](docs/roadmap.de.md)** · **[Änderungsprotokoll](carassistant/CHANGELOG.de.md)**
 
 <details>

@@ -84,12 +84,12 @@ Pulpit to strona startowa twojego samochodu. Pokazuje twoje widżety.
 
 - **Warsztat** pokazuje to, co nadchodzi z twojego planu (zadania z *Konserwacji*): zadanie, które jest pierwsze, z jego dniami lub kilometrami i paskiem pokazującym, jak dużo jego interwału jest zużyte – a tylko gdy są blisko swojego limitu, do dwóch kolejnych. Kilometry są przeliczane na dni w tempie twojego samochodu, więc dni i kilometry stoją w jednej kolejności. Bez planu kafelek wymienia ostatni wpis książki serwisowej. Data nigdy się tu nie pokazuje.
 - **Terminy** pokazują tylko daty: najbliższą jako dużą liczbę dni, potem do dwóch kolejnych małych linii – najwyżej trzy. To, co nadchodzi w najbliższych dniach, jest pierwsze. To, co niedawno minęło, następuje potem. To, co spóźnione jest ponad 30 dni, jest odsunięte: nie jest ukryte, to jedna linia *n zaległych* na końcu.
-- **Bezpieczeństwo** pokazuje to, co zgłasza samochód: drzwi, okna, zamek i jego komunikaty. Żadna data nie należy do tego kafelka – także badanie techniczne (MOT / TÜV): każda data jest w *Terminach*.
+- **Bezpieczeństwo** pokazuje to, co zgłasza samochód: drzwi, okna, zamek i jego komunikaty. Liczą się też aktualne kody usterek z jego najnowszego skanu diagnostycznego, dopóki ten skan nie jest starszy niż 30 dni: gdy nic innego nie jest otwarte, kafelek mówi *n kodów usterek* zamiast *Wszystko w porządku*, a jego liczba jest czerwona, gdy któryś z nich ma status *Stały*, w przeciwnym razie żółta. Od poziomu *Standardowy* wiersz *Skanowanie diagnostyczne* dodaje to, czego nie mówi liczba: *Nowe: n* od poprzedniego skanu, *Nadal są: n* albo – gdy coś innego jest otwarte – *n kodów usterek*. Żadna data nie należy do tego kafelka – także badanie techniczne (MOT / TÜV): każda data jest w *Terminach*.
 - **Wszystkie terminy** to jedna lista, która ma wszystko, co ma termin, w tej samej kolejności. Każda linia prowadzi na stronę, na której ta rzecz mieszka. Nowy pulpit jej nie pokazuje – kafelki powyżej mówią to samo; włącz ją w *Dostosuj pulpit*, jeśli lubisz listę nad nimi wszystkimi.
 
 **Ile mówi kafelek:** ołówek kafelków *Bezpieczeństwo*, *Warsztat*, *Terminy* i *Wszystkie terminy* ma ustawienie *Ilość informacji*. Zmiana widać od razu; *Standardowy* to to, co opisano powyżej.
 
-- **Prosty** – to, co najważniejsze: *Bezpieczeństwo* stan (wszystko w porządku albo n otwartych), *Warsztat* zadanie, które jest pierwsze, *Terminy* najbliższą datę, *Wszystkie terminy* dwie linie.
+- **Prosty** – to, co najważniejsze: *Bezpieczeństwo* stan (wszystko w porządku, n otwartych albo n kodów usterek), *Warsztat* zadanie, które jest pierwsze, *Terminy* najbliższą datę, *Wszystkie terminy* dwie linie.
 - **Szczegółowy** – więcej wierszy: *Bezpieczeństwo* centralny zamek, każde otwarte drzwi i okno oraz każdy komunikat samochodu (najwyżej cztery wiersze); *Warsztat* pierwszych sześć zadań twojego planu, blisko limitu albo nie; *Terminy* do sześciu dat; *Wszystkie terminy* osiem linii. Linia *+ n więcej* mówi, ile jeszcze pominięto.
 
 **Lista *Na początek*** jest na pulpicie samochodu, który ma jeszcze coś do zrobienia. Linia znika na dobre przy pierwszym otwarciu – nie ma niczego do zapisania ani do dokończenia – albo gdy tylko jej krok zostanie wykonany, zależnie od tego, co nastąpi pierwsze:
@@ -317,7 +317,7 @@ Każda część poniżej wyjaśnia jedną stronę i tylko ją. Jeśli wyłączy�
 
 **Bezpieczeństwo** pokazuje to, co twój samochód mówi o sobie w tej chwili. Pokazuje tylko to, co zgłosił samochód. Nic nie jest zgadywane.
 
-Gdy samochód coś zgłasza **i** wtyczka go zeskanowała (albo może), strona ma trzy zakładki: **Przegląd** (dwa duże kafelki: samochód z drzwiami i oknami oraz skan diagnostyczny - obok siebie na tablecie lub komputerze, jeden pod drugim na telefonie, każdy z linkiem *Szczegóły* do swojej zakładki), **Bezpieczeństwo** (wszystko, co samochód zgłasza sam) i **Diagnostyka** (skan jego sterowników). Samochód, który ma tylko jedno z dwóch, pokazuje stronę bez zakładek. Kafelek *Bezpieczeństwo* na stronie głównej liczy też kody usterek najnowszego skanu (młodszego niż 30 dni), a kropka na zakładce *Bezpieczeństwo* świeci dla nich.
+Gdy samochód coś zgłasza **i** wtyczka go zeskanowała (albo może), strona ma trzy zakładki: **Przegląd** (dwa duże kafelki: samochód z drzwiami i oknami oraz skan diagnostyczny - obok siebie na tablecie lub komputerze, jeden pod drugim na telefonie, każdy z linkiem *Szczegóły* do swojej zakładki), **Bezpieczeństwo** (wszystko, co samochód zgłasza sam) i **Diagnostyka** (skan jego sterowników). Samochód, który ma tylko jedno z dwóch, pokazuje stronę bez zakładek. Kafelek *Bezpieczeństwo* na stronie głównej liczy też kody usterek najnowszego skanu (młodszego niż 30 dni), a kropka na zakładce *Bezpieczeństwo* świeci dla nich. Zakładka *Diagnostyka* to skan sterowników twojego samochodu; karta *Diagnoza* w *Ustawienia → System* to coś innego, raport o samej aplikacji ([Diagnoza](diagnosis.pl.md)).
 
 - **Samochód z góry.**
     - Otwarte drzwi albo okno są czerwone i wychylone. Reszta zostaje spokojna.
@@ -819,7 +819,7 @@ Interwały w planie to **wartości orientacyjne**: ostatnie słowo mają samoch�
 - Przesuń stronę, a kolejność jest twoja. *Resetuj* przywraca standard.
 - **Standardowa kolejność** jest wszędzie taka sama (we wprowadzeniu, w integracjach, na pasku i w *Więcej*): **Przejazdy, Bezpieczeństwo, Mapa, Paliwo** (*Ładowanie* dla samochodu elektrycznego) na pasku. **Warsztat, Opony, Terminy, Koszty, Dokumenty** w *Więcej*. Strona ma wszędzie tę samą nazwę. Integracje i Wtyczki są zawsze na końcu.
 - Strona, którą wyłączysz, znika z nawigacji.
-- Czerwona kropka na stronie na pasku oznacza, że coś jest na tej stronie otwarte: zadanie z terminem, data albo komunikat samochodu. Kropka na *Więcej* znaczy to samo dla stron wewnątrz *Więcej*. Otwórz *Więcej*: ta sama kropka stoi na wierszu strony, na której coś jest otwarte.
+- Czerwona kropka na stronie na pasku oznacza, że coś jest na tej stronie otwarte: zadanie z terminem, data, otwarte drzwi lub okno, komunikat samochodu albo aktualny kod usterki z jego najnowszego skanu diagnostycznego (nie starszego niż 30 dni). Kropka na *Więcej* znaczy to samo dla stron wewnątrz *Więcej*. Otwórz *Więcej*: ta sama kropka stoi na wierszu strony, na której coś jest otwarte.
 
 **Strony z kartami**
 
@@ -918,7 +918,7 @@ Co mówi każda wiadomość i co możesz dla niej ustawić, jest w tabeli [poni�
 | *Terminy (badanie techniczne, ubezpieczenie ...)* | te same etapy dla każdej daty kalendarza; otwiera *Terminy* | *Przed terminem* |
 | *Przypomnienia integracji (na przykład dodatek do paliwa)* | gdy przypomnienie integracji ma termin i ponownie co trzy dni, dopóki ma termin | – |
 | *Plan tankowania* | pytanie *Czy został dodany?* po tankowaniu i to, czego potrzebuje następne tankowanie ([Plan tankowania](#plan-tankowania)) | zasięg |
-| *Komunikaty z samochodu* | każdy komunikat, który zgłasza samochód, każdy ponownie najwyżej co trzy dni, dopóki trwa; otwiera *Bezpieczeństwo* | – |
+| *Komunikaty z samochodu* | każdy komunikat, który zgłasza samochód, każdy ponownie najwyżej co trzy dni, dopóki trwa; raz dla każdego kodu usterki, który jest nowy od poprzedniego skanu, z nazwą jego sterownika; otwiera *Bezpieczeństwo* | – |
 | *Otwarte drzwi lub okna* | *2 drzwi lub okna są otwarte*, ponownie najwyżej co trzy dni, dopóki coś zostaje otwarte; otwiera *Bezpieczeństwo* | – |
 | *Kończy się paliwo* / *Kończy się bateria* | raz, gdy wartość spadnie do twojego progu ([Niski zbiornik albo bateria](#niski-zbiornik-albo-bateria)) | poziom albo zasięg |
 | *Zbyt niskie ciśnienie w oponach (względem zalecanego)* | *2 opony mają ciśnienie poniżej zalecanego* i które – ponownie, gdy inny komplet opon jest za niski, w przeciwnym razie najwyżej co trzy dni; otwiera *Opony* | – |
