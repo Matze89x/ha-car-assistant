@@ -77,9 +77,16 @@ def test_the_open_page_follows_the_words_of_the_plugin_from_the_clock_to_the_res
         assert _post(base, vid, "scan-state", {"state": "waiting", "expected_in_s": 90}) == {"ok": True}
         b.wait_for(f"/^\\d:\\d\\d$/.test({CLOCK})", 10)
         assert b.run(TITLE).strip() == "Waiting for the car"
-        before = _seconds(b.run(CLOCK))
-        time.sleep(2.3)
-        assert 1 <= before - _seconds(b.run(CLOCK)) <= 4, ("the clock counts down in the browser", before, b.run(CLOCK))
+        before, started = _seconds(b.run(CLOCK)), time.time()
+        # (a clock that a poll brought in starts to count with the next beat of the browser's timer: how soon depends on the machine - ten seconds are given for a loaded one)
+        b.wait_for(f"(function (t) {{ return +t[0] * 60 + +t[1] < {before}; }})({CLOCK}.split(':'))", 10)
+        spent = time.time() - started
+        assert 1 <= before - _seconds(b.run(CLOCK)) <= spent + 2, (
+            "the clock counts down in the browser, second by second",
+            before,
+            b.run(CLOCK),
+            spent,
+        )
         _post(base, vid, "scan-state", {"state": "waiting", "expected_in_s": 2})  # (a new word: the clock begins again at the new figure)
         b.wait_for(f"{CLOCK} === '\\u2026'", 10)  # ... and when it is down, it shows dots - it never goes below nought
 
