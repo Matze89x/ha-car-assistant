@@ -5,6 +5,7 @@ import json
 import re
 import time
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 from tests.test_web import create_vehicle
@@ -2079,3 +2080,119 @@ def test_a_form_without_switches_works_as_before(client, home):
     assert client.post(f"/v/{vid}/integrations/{pk}/bridge", data={"e.range_km": "sensor.car_range"}).status_code in (200, 303)
     with db.tx() as conn:
         assert set(habridge.bindings(conn, pk)) == {"range_km"}  # (an older client, a script: the entity that is filled in says yes)
+
+
+def test_the_interval_and_the_state_of_the_connection_stand_in_a_window_of_their_own_in_the_language_of_the_page(client, home):
+    """The package says how it calls the interval in German (``l10n``): the page of a German app shows that, and the window has its own title."""
+    example = json.loads(
+        (Path(__file__).resolve().parent.parent / "docs" / "examples" / "home-assistant" / "plugin.json").read_text("utf-8")
+    )
+    vid, pk = install(client, **{"settings": example["settings"]})
+    with db.tx() as conn:
+        db.set_setting(conn, "language", "de")
+    page = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    assert "Verbindung zu Home Assistant" in page and "hab.conn_title" not in page
+    assert "Mindestens nachsehen alle" in page and "Look at least every" not in page
+
+
+# ------------------------------------------------------------------ the page saves by itself (a switch, a chosen sensor)
+
+
+def _auto(client, vid, pk, **form):
+    """What the page sends by itself: the form as it stands, with ``auto``."""
+    answer = client.post(
+        f"/v/{vid}/integrations/{pk}/bridge",
+        data={"menu": "1", "auto": "1", **form},
+        headers={"x-requested-with": "fetch"},
+    )
+    assert answer.status_code == 200 and answer.json()["ok"] is True
+    return answer.json()["saved"]
+
+
+def test_a_switch_on_with_a_sensor_that_exists_saves_by_itself_and_says_which_interface(client, home):
+    vid, pk = install(client)
+    assert _auto(client, vid, pk, **{"on.range_km": "1", "e.range_km": "sensor.car_range"}) == ["range_km"]
+    with db.tx() as conn:
+        assert set(habridge.bindings(conn, pk)) == {"range_km"} and claims.held_by(conn, vid, pk) == ["range_km"]
+    # the same again: nothing changed, nothing is written and nothing is said
+    assert _auto(client, vid, pk, **{"on.range_km": "1", "e.range_km": "sensor.car_range"}) == []
+
+
+def test_nothing_is_saved_and_nothing_said_while_the_row_is_not_finished(client, home):
+    vid, pk = install(client)
+    assert _auto(client, vid, pk, **{"on.range_km": "1", "e.range_km": ""}) == []  # switched on, no sensor yet
+    assert _auto(client, vid, pk, **{"on.range_km": "1", "e.range_km": "sensor.does_not_exist"}) == []  # a sensor that is not there
+    assert _auto(client, vid, pk, **{"on.range_km": "1", "e.range_km": "no sensor at all"}) == []  # something that is no entity
+    with db.tx() as conn:
+        assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []
+
+
+def test_a_row_that_is_not_finished_keeps_what_was_saved_and_does_not_hold_back_a_finished_one(client, home):
+    vid, pk = install(client)
+    assert _auto(client, vid, pk, **{"on.range_km": "1", "e.range_km": "sensor.car_range"}) == ["range_km"]
+    # the sensor of the range is being changed to something wrong; meanwhile the battery is chosen: the battery is saved, the range stays as it was
+    saved = _auto(
+        client,
+        vid,
+        pk,
+        **{"on.range_km": "1", "e.range_km": "sensor.typo", "on.battery_pct": "1", "e.battery_pct": "sensor.car_battery"},
+    )
+    assert saved == ["battery_pct"]
+    with db.tx() as conn:
+        bound = habridge.bindings(conn, pk)
+    assert bound["range_km"]["entity"] == "sensor.car_range" and bound["battery_pct"]["entity"] == "sensor.car_battery"
+
+
+def test_switching_off_frees_the_interface_by_itself(client, home):
+    vid, pk = install(client)
+    _auto(
+        client,
+        vid,
+        pk,
+        **{
+            "on.range_km": "1",
+            "e.range_km": "sensor.car_range",
+            "on.doors": "1",
+            "l.doors.0.n": "front_left",
+            "l.doors.0.e": "binary_sensor.door_fl",
+        },
+    )
+    assert _auto(
+        client,
+        vid,
+        pk,
+        **{"e.range_km": "sensor.car_range", "on.doors": "1", "l.doors.0.n": "front_left", "l.doors.0.e": "binary_sensor.door_fl"},
+    ) == ["range_km"]
+    with db.tx() as conn:
+        assert set(habridge.bindings(conn, pk)) == {"doors.front_left"} and claims.held_by(conn, vid, pk) == ["doors"]
+
+
+def test_an_interface_another_plugin_holds_is_left_alone_without_a_word(client, home):
+    vid, pk = install(client)
+    _other_plugin(vid, ["range_km"])  # installed first: it holds the range
+    with db.tx() as conn:
+        assert claims.owners(conn, vid)["range_km"]["name"] == "Other Plugin"
+    assert _auto(client, vid, pk, **{"on.range_km": "1", "e.range_km": "sensor.car_range"}) == []
+    with db.tx() as conn:
+        assert habridge.bindings(conn, pk) == {} and claims.owners(conn, vid)["range_km"]["name"] == "Other Plugin"
+
+
+def test_while_home_assistant_does_not_answer_a_new_sensor_waits_and_switching_off_still_works(client, home):
+    vid, pk = install(client)
+    assert _auto(client, vid, pk, **{"on.range_km": "1", "e.range_km": "sensor.car_range"}) == ["range_km"]
+    home.down = True
+    # a typo cannot be told from a sensor now: the new one waits for *Save*, the saved one stays
+    assert (
+        _auto(
+            client,
+            vid,
+            pk,
+            **{"on.range_km": "1", "e.range_km": "sensor.car_rangee", "on.battery_pct": "1", "e.battery_pct": "sensor.car_battery"},
+        )
+        == []
+    )
+    with db.tx() as conn:
+        assert {k: v["entity"] for k, v in habridge.bindings(conn, pk).items()} == {"range_km": "sensor.car_range"}
+    assert _auto(client, vid, pk) == ["range_km"]  # both switches are off: the saved sensor goes
+    with db.tx() as conn:
+        assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []

@@ -1553,6 +1553,12 @@ def save(conn, addon: dict, form: dict, states: dict[str, dict] | None) -> tuple
         if bad:
             return {"every": bad["every"]}, {}
         addons.save_flow_values(conn, addon, {"every": str(every)}, {"every"})
+    _store(conn, addon, rows)
+    return {}, {}
+
+
+def _store(conn, addon: dict, rows: dict[str, dict]) -> None:
+    """Write the bindings (all of them: what is not in ``rows`` is gone) and take the interfaces they fill."""
     conn.execute("DELETE FROM ha_bindings WHERE addon_pk = ?", (addon["id"],))
     for key, row in rows.items():
         conn.execute(
@@ -1562,7 +1568,42 @@ def save(conn, addon: dict, form: dict, states: dict[str, dict] | None) -> tuple
     claims.register(conn, addon["vehicle_id"], addon["id"], fields_bound(rows))
     fresh = addons.get(conn, addon["vehicle_id"], addon["id"]) or addon
     addons.set_up(conn, addon["vehicle_id"], fresh, {}, set())  # an install with bindings is set up
-    return {}, {}
+
+
+def autosave(conn, addon: dict, form: dict, states: dict[str, dict] | None) -> list[str]:
+    """The page saves by itself while it is used (a switch, a chosen sensor): what is finished is saved, what is not stays as it was saved and says
+    NOTHING - a switch on without a sensor, a sensor that does not exist, a wrong option, an interface another plugin holds, a new sensor while Home
+    Assistant does not answer (a typo cannot be told from a sensor then; switching off works). Returns the interfaces (slot keys) whose binding
+    changed, empty when nothing did (then nothing is written). The interval and the rest of the form wait for *Save*."""
+    rows, errors = parse_form(form, addon["m"], states)
+    if "_" in errors:
+        return []
+    old = bindings(conn, addon["id"])
+
+    def shape(bound: dict[str, dict]) -> dict[str, tuple[str, str]]:
+        return {k: (v["entity"], json.dumps(v["options"], sort_keys=True)) for k, v in bound.items()}
+
+    def leave_as_saved(keys: list[str]) -> None:
+        for key in keys:
+            if key in old:
+                rows[key] = old[key]
+            else:
+                del rows[key]
+
+    unfinished = {field.split(".")[1] for field in errors if "." in field}  # (``e.<slot>`` and ``l.<slot>.<n>.e``)
+    for key in [k for k in rows if k.partition(".")[0] in unfinished]:
+        del rows[key]
+    rows.update({k: v for k, v in old.items() if k.partition(".")[0] in unfinished})
+    if states is None:  # (an unchanged row is no news; a new or changed one waits until Home Assistant says it is there)
+        leave_as_saved([k for k in rows if k not in old or shape({k: rows[k]}) != shape({k: old[k]})])
+    held = claims.conflicts(conn, addon["vehicle_id"], addon["id"], fields_bound({k: {} for k in rows}))
+    if held:  # what another plugin of the car holds is not taken from it
+        leave_as_saved([k for k in rows if fields_bound({k: {}}) & set(held)])
+    before, after = shape(old), shape(rows)
+    if before == after:
+        return []
+    _store(conn, addon, rows)
+    return sorted({k.partition(".")[0] for k in set(before) | set(after) if before.get(k) != after.get(k)})
 
 
 # ------------------------------------------------------------------ the entities to choose from

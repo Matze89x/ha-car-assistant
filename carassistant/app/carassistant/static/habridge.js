@@ -6,7 +6,7 @@
   if (!form || !window.fetch) { return; }
   var panel = form.querySelector("[data-hb-panel]");
   var previewUrl = form.getAttribute("data-preview"), entitiesUrl = form.getAttribute("data-entities"), attributesUrl = form.getAttribute("data-attributes");
-  var T = { all: form.getAttribute("data-all") || "", none: form.getAttribute("data-none") || "", noha: form.getAttribute("data-noha") || "", noattr: form.getAttribute("data-noattr") || "" };
+  var T = { saved: form.getAttribute("data-saved") || "", all: form.getAttribute("data-all") || "", none: form.getAttribute("data-none") || "", noha: form.getAttribute("data-noha") || "", noattr: form.getAttribute("data-noattr") || "" };
   var PICKABLE = "[data-hb-entity], [data-hb-attr]";  // the two fields that open the list: the entity, and the attribute of it
   var active = null, showAll = false, typing = null, settling = null, asking = 0, checking = null, busy = false;
   var ENTITY = /^[a-z][a-z0-9_]*\.[a-z0-9_]+$/i;  // what an entity of Home Assistant looks like: while only words are typed, the field is searching, not wrong
@@ -217,6 +217,46 @@
     var name = row.querySelector(".hb-n");
     if (name) { name.focus(); }
   }
+
+  // ---- the page saves by itself: after a switch or a chosen sensor what is finished is saved (the app says which interfaces changed); a row that is
+  // not finished (no sensor yet, a sensor that does not exist) is left alone and says nothing. *Save* stays for everything else (the interval).
+  var autoTimer = null, saving = false, again = false;
+  function saved(keys) {
+    keys.forEach(function (key) {
+      var row = form.querySelector('[data-hb-slot="' + key + '"]');
+      if (!row) { return; }
+      Array.prototype.forEach.call(row.querySelectorAll("input"), function (input) {  // (the saved state is the page now: the line about the trips follows it)
+        if (input.type === "checkbox") { input.defaultChecked = input.checked; } else { input.defaultValue = input.value; }
+      });
+      var word = row.querySelector("[data-hb-saved]");
+      if (!word) { return; }
+      word.textContent = T.saved;
+      clearTimeout(word._gone);
+      word._gone = setTimeout(function () { word.textContent = ""; }, 2500);
+    });
+    setTrip(null);
+    settle();
+  }
+  function autosave() {
+    if (saving) { again = true; return; }
+    saving = true;
+    var body = new URLSearchParams(new FormData(form));
+    body.set("auto", "1");
+    fetch(form.getAttribute("action"), { method: "POST", body: body, credentials: "same-origin", headers: { "Accept": "application/json", "X-Requested-With": "fetch" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        saving = false;
+        if (data && data.saved && data.saved.length) { saved(data.saved); }
+        if (again) { again = false; autosave(); }
+      })
+      .catch(function () { saving = false; });
+  }
+  form.addEventListener("change", function (e) {
+    var t = e.target;
+    if (!t.closest || panel.contains(t) || !t.closest("[data-hb-slot]")) { return; }  // (the interval and the list's own box are not an interface)
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(autosave, 300);
+  });
 
   check();
   // ---- the switch of an interface: switched on, the page asks for the sensor (the list of entities opens in its field)

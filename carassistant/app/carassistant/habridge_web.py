@@ -40,6 +40,15 @@ async def bridge_save(request: Request, vid: int, aid: int):
         return go(request, f"/v/{vid}/plugins", "addon.err_id")
     form = await form_dict(request)
     states = await run_in_threadpool(ha.all_states)
+    if (
+        str(form.get("auto") or "") == "1"
+    ):  # the page saves by itself (a switch, a chosen sensor): what is not finished says nothing and waits
+        with db.tx() as conn:
+            changed = habridge.autosave(conn, addon, form, states)
+        if changed:
+            habridge.request_run(addon["id"])  # read at once, send everything
+            events.changed()
+        return JSONResponse({"ok": True, "saved": changed})
     with db.tx() as conn:
         errors, taken = habridge.save(conn, addon, form, states)
     t = i18n.translator(config.language())

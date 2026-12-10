@@ -3475,5 +3475,6 @@
   "iface.menu_help_old": "Ta wtyczka była już zainstalowana, zanim pojawiło się to menu, więc nic nie jest zaznaczone: wysyła jak dotąd i nie zajmuje żadnego interfejsu. Zaznacz, co ma od teraz zajmować dla siebie.",
   "hab.err_need": "Wybierz encję albo wyłącz tę wartość.",
   "hab.switch": "Weź {name} z Home Assistant",
-  "hab.conn_title": "Połączenie z Home Assistant"
+  "hab.conn_title": "Połączenie z Home Assistant",
+  "hab.saved_auto": "Zapisano"
 }

@@ -18,8 +18,8 @@ Nowy w tym temacie? [Połącz swój samochód](connect.pl.md#sposób-1-wtyczka-h
 1. *Samochód → Więcej → Wtyczki → Dodaj* i weź **Home Assistant** ze swojego źródła (albo wczytaj przykład [`examples/home-assistant/plugin.json`](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/examples/home-assistant/plugin.json)).
 2. Otwórz jej ustawienia. Strona wymienia interfejsy w grupach – *Pojazd*, *Paliwo i zasięg*, *Bateria i ładowanie* (samochód bez zbiornika widzi *Zasięg*, samochód, który nie jest ładowany, widzi *Akumulator*), *Wallbox*, *Drzwi, okna i zamek*, *Pozycja*, *Opony*, *Temperatury i klimatyzacja*, *Serwis i ostrzeżenia*.
    Strona oferuje tylko to, co ma **energia** samochodu: wiersze *AdBlue* tylko dla diesla, poziom baterii, ładowanie i całą grupę *Wallbox* tylko dla samochodu, który jest ładowany, zbiornik, paliwo i olej tylko dla samochodu ze zbiornikiem (akumulator 12 V, zasięg, drzwi, opony i tym podobne są dla każdego samochodu). Wiersz, który już powiązałeś, zawsze zostaje. (Energię wybiera się raz, przy dodawaniu samochodu: [Energia samochodu jest ustalona](guide.pl.md#energia-samochodu-jest-ustalona).)
-3. Każdy interfejs ma **przełącznik pod swoją nazwą: Nie albo Tak**. Nowa wtyczka zaczyna ze wszystkimi przełącznikami na *Nie*: nic nie jest czytane, nic nie jest zajęte. Włącz (*Tak*) to, co ma dostarczać Home Assistant, a otworzy się pole na encję – z listą **prawdopodobnych encji**. Wpisz, żeby zawęzić, kliknij jedną. Przełącznik na *Tak* bez encji zostanie zgłoszony przy zapisie (wybierz encję albo wyłącz go z powrotem).
-4. Linia pod polem mówi, **co dostarcza w tej chwili** (`64 %`, `7.4 kW from 7400 W`, `Zamknięty`). Zapisz.
+3. Każdy interfejs ma **przełącznik pod swoją nazwą: Nie albo Tak**. Nowa wtyczka zaczyna ze wszystkimi przełącznikami na *Nie*: nic nie jest czytane, nic nie jest zajęte. Włącz (*Tak*) to, co ma dostarczać Home Assistant, a otworzy się pole na encję – z listą **prawdopodobnych encji**. Wpisz, żeby zawęzić, kliknij jedną: **strona zapisuje sama**, a wiersz na chwilę mówi *Zapisano*. Przełącznik na *Tak* bez encji albo encja, której nie ma, nie jest zapisywana i na razie nic nie mówi (a dopóki Home Assistant nie odpowiada, nowa encja czeka na *Zapisz*). Ustawienie na *Nie* zapisuje od razu i zwalnia interfejs.
+4. Linia pod polem mówi, **co dostarcza w tej chwili** (`64 %`, `7.4 kW from 7400 W`, `Zamknięty`). *Zapisz* służy do reszty (jak często pytać Home Assistant) i mówi, co jest nie tak z wierszem.
 
 Od tej chwili wartości płyną; kafelek wtyczki i jej strona *Dzienniki* mówią, co robi.
 
@@ -258,7 +258,7 @@ Linia, gdy jazdy są zapisywane, i gdy samochód się porusza, ale encja zapłon
 
 Interfejs, który tu wybierzesz, **należy do tej wtyczki** dla tego samochodu: dopóki jest włączona, żadne inne źródło samochodu go nie wypełnia – inna wtyczka, konektor, starsze pola Home Assistant w formularzu pojazdu. Cokolwiek takie źródło wyśle, dostaje odpowiedź `ignored (taken by Home Assistant)` i nie jest zapisywane, więc wartość samochodu zawsze ma dokładnie **jedno pochodzenie**.
 
-- Interfejs jest zajmowany, gdy **zapiszesz**. Jeśli inna wtyczka samochodu trzyma jeden z interfejsów, które wybrałeś, nic nie jest zapisywane, a strona to nazywa; przy wierszu stoi *Zajęte przez ...*.
+- Interfejs jest zajmowany, gdy zostanie **zapisany** (sam, gdy tylko wybierzesz jego encję). Jeśli inna wtyczka samochodu trzyma jeden z interfejsów, które wybrałeś, nic nie jest zapisywane, a strona to nazywa; przy wierszu stoi *Zajęte przez ...*.
 - **Wyłączenie** wtyczki zwalnia wszystko, co trzyma (wraca razem z nią); wtyczki, której interfejsy trzyma inna, nie można włączyć, dopóki to nie zostanie rozstrzygnięte. Usunięcie oddaje je na stałe.
 - Inne wtyczki też mogą zajmować interfejsy dla siebie (`claims` w ich `plugin.json`); strona *Interfejsy* pakietu je wymienia.
 

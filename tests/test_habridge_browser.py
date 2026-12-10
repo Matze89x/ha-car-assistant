@@ -165,6 +165,19 @@ WHERE = """JSON.stringify((function () {
 IN_THE_LIST = "document.querySelector('[data-hb-panel]').textContent.indexOf('device_tracker.family_car') > -1"
 
 
+@pytest.fixture(autouse=True)
+def _nothing_saved(request):
+    """The page saves by itself, so a test that chooses an entity leaves it saved: every test starts from a plugin with every switch on No."""
+    if "page" in request.fixturenames:
+        _b, address = request.getfixturevalue("page")
+        httpx2.post(
+            address.rsplit("/settings", 1)[0] + "/bridge",
+            data={"menu": "1", "auto": "1"},
+            headers={"x-requested-with": "fetch"},
+            timeout=20,
+        )
+
+
 def _wait(b, js, seconds=10):
     """``b.wait_for`` that says what the page looked like when it ran out."""
     try:
@@ -326,3 +339,52 @@ def test_a_switch_says_yes_opens_the_field_and_asks_for_the_sensor(page):
     assert "Yes" in b.run("document.querySelector('[data-hb-slot=heading_deg] .hb-sw .y').textContent")
     click(b, "[data-hb-slot=heading_deg] .hb-sw")
     _wait(b, "!(" + shown + ")", seconds=5)
+
+
+def test_the_note_of_an_interface_shows_only_while_its_switch_says_yes(page):
+    """No: the row is the name and the switch, nothing else. Yes: the note under the name, then the field."""
+    from browser_app import click
+
+    b, address = page
+    b.open(address, 1000, 900, 1, settle=1.0)
+    _wait(b, "document.querySelector('[data-hb-form]')", seconds=15)
+    b.run("document.querySelector('[data-hb-slot=service_due_days]').closest('details').open = true")
+    note = "(function(){var h=document.querySelector('[data-hb-slot=service_due_days] > .hb-help'); return !!h && getComputedStyle(h).display !== 'none'})()"
+    assert b.run("!!document.querySelector('[data-hb-slot=service_due_days] > .hb-help')") is True  # the slot has a note at all
+    assert b.run(note) is False
+    click(b, "[data-hb-slot=service_due_days] .hb-sw")
+    _wait(b, note, seconds=5)
+    click(b, "[data-hb-slot=service_due_days] .hb-sw")
+    _wait(b, "!(" + note + ")", seconds=5)
+
+
+def test_the_page_saves_by_itself_and_says_so_only_when_something_was_saved(page):
+    """Yes and a sensor that exists: saved at once, the row says *Saved* for a moment. Yes without a sensor, or a sensor that is not there: nothing is saved
+    and nothing is said. No: saved at once, the interface is free again."""
+    from browser_app import click
+
+    b, address = page
+    b.open(address, 1000, 900, 1, settle=1.0)
+    _wait(b, "document.querySelector('[data-hb-form]')", seconds=15)
+    b.run(FOCUS_FIRES)
+    b.run("document.querySelector('[data-hb-slot=heading_deg]').closest('details').open = true")
+    word = "document.querySelector('[data-hb-slot=heading_deg] [data-hb-saved]').textContent.trim()"
+    assert b.run(word) == ""
+    click(b, "[data-hb-slot=heading_deg] .hb-sw")  # Yes, no sensor yet
+    time.sleep(1.0)
+    assert b.run(word) == ""
+    b.run(TYPE_INTO % (json.dumps("[name='e.heading_deg']"), json.dumps("sensor.nowhere")))  # a sensor that is not there
+    b.run("document.querySelector('[name=\"e.heading_deg\"]').dispatchEvent(new Event('change', {bubbles: true}))")
+    time.sleep(1.2)
+    assert b.run(word) == ""
+    assert "sensor.nowhere" not in httpx2.get(address, timeout=20).text  # nothing was saved
+    b.run(TYPE_INTO % (json.dumps("[name='e.heading_deg']"), json.dumps("sensor.family_car_battery")))
+    _wait(b, "!document.querySelector('[data-hb-panel]').hidden", seconds=10)
+    _wait(b, "document.querySelector('[data-hb-panel] .hb-opt[data-id=\"sensor.family_car_battery\"]')", seconds=10)
+    b.run("document.querySelector('[data-hb-panel] .hb-opt[data-id=\"sensor.family_car_battery\"]').click()")  # chosen from the list
+    _wait(b, f"{word} === 'Saved'", seconds=10)
+    assert 'value="sensor.family_car_battery"' in httpx2.get(address, timeout=20).text  # saved without pressing *Save*
+    _wait(b, f"{word} === ''", seconds=10)  # and the word goes by itself
+    click(b, "[data-hb-slot=heading_deg] .hb-sw")  # No: free again
+    _wait(b, f"{word} === 'Saved'", seconds=10)
+    assert 'value="sensor.family_car_battery"' not in httpx2.get(address, timeout=20).text

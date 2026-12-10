@@ -4477,6 +4477,8 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
 .hb-h small { color: var(--muted); font-size: 12px; }
 .hb-in { display: grid; gap: 8px; min-width: 0; }
 .hb-row > .hb-help { margin: 0; font-size: 12px; }
+.hb-saved { font-size: 12px; font-weight: 600; color: var(--ok); }  /* shown for a moment after the page saved by itself */
+.hb-saved:empty { display: none; }
 .hb-row .hb-top .hb-sw { display: flex; flex-direction: row; align-items: center; gap: 12px; margin: 0 0 0 auto; flex: none; cursor: pointer; }
 .hb-sw .switch { display: block; margin: 0; flex: none; }
 .hb-sw .nm-state { min-width: 34px; text-align: right; }
@@ -4485,7 +4487,8 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
 .hb-row:has(> .hb-top .hb-sw input:checked) > .hb-top { padding-bottom: 12px; border-bottom: 1px solid var(--glass-b); }  /* Yes: a line between the name and the field below it (the line of the window itself) */
 .hb-top > select { flex: 0 1 220px; min-width: 120px; margin: 0; }  /* the choice stands at the right end of its line, like a switch */
 .hb-conn > .hb-row { margin-top: var(--sp-sub); }
-.hb-row:not(:has(> .hb-top .hb-sw input:checked)) > .hb-in { display: none; }  /* No: no field, nothing is read (a held interface has no switch and no field either) */
+.hb-row:not(:has(> .hb-top .hb-sw input:checked)) > .hb-in { display: none; }
+.hb-row[data-hb-slot]:has(> .hb-top .hb-sw input:not(:checked)) > .hb-help { display: none; }  /* No: the note shows up only when the value is switched on (a held interface keeps its note: it has no switch) */  /* No: no field, nothing is read (a held interface has no switch and no field either) */
 .hb-held { margin: 0 0 0 auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .hb-st { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; min-height: 18px; font-size: 13px; }
 .hb-st[data-level="idle"] { display: none; }

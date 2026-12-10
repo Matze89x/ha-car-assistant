@@ -54,7 +54,7 @@
 {% macro value_row(s) %}
 {% set row = s.row %}{% set field = 'e.' ~ s.key %}
 <div class="hb-row sub-card{{ ' hb-taken' if s.taken }}" data-hb-slot="{{ s.key }}">
-  <div class="hb-top"><div class="hb-h"><b>{{ s.label }}</b>{% if s.unit %}<small>{{ s.unit }}</small>{% endif %}</div>{{ hb_switch(s) }}</div>
+  <div class="hb-top"><div class="hb-h"><b>{{ s.label }}</b>{% if s.unit %}<small>{{ s.unit }}</small>{% endif %}{% if not s.taken %}<span class="hb-saved" role="status" data-hb-saved></span>{% endif %}</div>{{ hb_switch(s) }}</div>
   {% if s.help %}<p class="hint hb-help">{{ icon('info', 14) }} {{ s.help }}</p>{% endif %}
   {% if not s.taken %}<div class="hb-in">
     {{ entity_field(field, row, s.key, s.label) }}
@@ -81,7 +81,7 @@
 {% macro list_block(s) %}
 {% set empty = {'entity': '', 'name': '', 'opts': {}, 'yes': '', 'status': {'level': 'idle', 'text': '', 'from': ''}} %}
 <div class="hb-row sub-card hb-list{{ ' hb-taken' if s.taken }}" data-hb-slot="{{ s.key }}">
-  <div class="hb-top"><div class="hb-h"><b>{{ s.label }}</b></div>{{ hb_switch(s) }}</div>
+  <div class="hb-top"><div class="hb-h"><b>{{ s.label }}</b>{% if not s.taken %}<span class="hb-saved" role="status" data-hb-saved></span>{% endif %}</div>{{ hb_switch(s) }}</div>
   {% if s.help %}<p class="hint hb-help">{{ icon('info', 14) }} {{ s.help }}</p>{% endif %}
   {% if not s.taken %}<div class="hb-in">
     <div class="hb-lrows" data-hb-list="{{ s.key }}" data-next="{{ s.rows|length + s.spare }}" data-max="16">
@@ -102,7 +102,7 @@
 {% else %}
 <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge" class="hb-form set-form" id="hbform" data-hb-form
       data-preview="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/preview" data-entities="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/entities"
-      data-all="{{ _('hab.show_all') }}" data-none="{{ _('hab.no_entities') }}" data-noha="{{ _('hab.no_ha') }}"
+      data-saved="{{ _('hab.saved_auto') }}" data-all="{{ _('hab.show_all') }}" data-none="{{ _('hab.no_entities') }}" data-noha="{{ _('hab.no_ha') }}"
       data-attributes="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/attributes" data-noattr="{{ _('hab.no_attributes') }}">
   <input type="hidden" name="menu" value="1">  {# the page has a switch for every interface: only what is switched on is read (habridge._wanted) #}
   <section class="card hb-intro">

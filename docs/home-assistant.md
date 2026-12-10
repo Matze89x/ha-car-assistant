@@ -18,8 +18,8 @@ New to this? [Connect your car](connect.md#way-1-the-home-assistant-plugin) walk
 1. *Car → More → Plugins → Add* and take **Home Assistant** from your source (or upload the example [`examples/home-assistant/plugin.json`](https://github.com/Matze89x/ha-car-assistant/blob/main/docs/examples/home-assistant/plugin.json)).
 2. Open its settings. The page lists the interfaces in groups - *Vehicle*, *Fuel and range*, *Battery and charging* (a car without a tank sees *Range*, a car that is not charged sees *Battery*), *Wallbox*, *Doors, windows and lock*, *Position*, *Tyres*, *Temperatures and climate*, *Service and warnings*.
    The page offers only what the **energy** of the car has: the *AdBlue* rows only for a diesel, the battery level, charging and the whole *Wallbox* group only for a car that is charged, the tank, the fuel and the oil only for a car with a tank (the 12 V battery, the range, doors, tyres and the like are for every car). A row you have bound already always stays. (The energy is chosen once, when the car is added: [The energy of a car is fixed](guide.md#the-energy-of-a-car-is-fixed).)
-3. Every interface has a **switch under its name: No or Yes**. A new plugin starts with every switch on *No*: nothing is read, nothing is held. Switch on what Home Assistant should deliver (*Yes*) and the field for the entity opens; a list of **likely entities** comes with it. Type to narrow it down, click one. A switch on *Yes* without an entity is asked for when you save (choose one, or switch it off again).
-4. The line under the field says **what it delivers right now** (`64 %`, `7.4 kW from 7400 W`, `Locked`). Save.
+3. Every interface has a **switch under its name: No or Yes**. A new plugin starts with every switch on *No*: nothing is read, nothing is held. Switch on what Home Assistant should deliver (*Yes*) and the field for the entity opens; a list of **likely entities** comes with it. Type to narrow it down, click one: **the page saves it by itself** and the row says *Saved* for a moment. A switch on *Yes* without an entity, or an entity that does not exist, is not saved and says nothing yet (and while Home Assistant does not answer, a new entity waits for *Save*). Switching to *No* saves at once and frees the interface.
+4. The line under the field says **what it delivers right now** (`64 %`, `7.4 kW from 7400 W`, `Locked`). *Save* is for the rest (how often Home Assistant is asked) and says what is wrong when a row is not right.
 
 From then on the values flow in; the plugin's tile and its *Logs* page say what it does.
 
@@ -258,7 +258,7 @@ The line while the drives are recorded, and when the car moves but the ignition 
 
 An interface you choose here **belongs to this plugin** for that car: while it is on, no other source of the car fills it - another plugin, a connector, the older Home Assistant fields of the vehicle form. Whatever such a source sends is answered with `ignored (taken by Home Assistant)` and not stored, so a value of the car always has exactly **one origin**.
 
-- The interface is taken when you **save**. If another plugin of the car holds one of the interfaces you chose, nothing is saved and the page names it; on the row it says *Taken by ...*.
+- The interface is taken when it is **saved** (by itself, as soon as you chose its entity). If another plugin of the car holds one of the interfaces you chose, nothing is saved and the page names it; on the row it says *Taken by ...*.
 - Switching the plugin **off** frees everything it holds (it comes back with it); a plugin whose interfaces another one holds cannot be switched on until that is settled. Removing it gives them back for good.
 - Other plugins may take interfaces for themselves too (`claims` in their `plugin.json`); the *Interfaces* page of a package lists them.
 
