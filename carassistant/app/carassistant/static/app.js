@@ -1531,3 +1531,20 @@ document.addEventListener("click", function (e) {
     }
   });
 })();
+// The clock of the tile *Waiting for the car* (Security, tab Diagnosis): the plugin says how many seconds the car needs until its next contact; the browser counts them down from the figure the server
+// wrote (data-clock) - at the end of the time the ring says that it is soon (dots). It lives here, not in livepoll.js: a car without a live source has no live poll, and the clock must tick there too. A page that is read again brings a new figure; the element is a new one then and starts from it.
+(function () {
+  function tick() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-clock]"), function (el) {
+      if (!el._end) { el._end = Date.now() + (parseInt(el.getAttribute("data-clock"), 10) || 0) * 1000; }
+      var s = Math.max(0, Math.ceil((el._end - Date.now()) / 1000));
+      var t = s ? Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) : "…";
+      if (el.textContent !== t) { el.textContent = t; }
+      if (!s && !document.body.hasAttribute("data-live-poll") && !el._again) {  // the time is up and nothing reads the page by itself (no live poll): read it again now and then until the state changes
+        el._again = setTimeout(function () { if (!document.hidden) { location.reload(); } else { el._again = 0; } }, 4000);
+      }
+    });
+  }
+  tick();  // a clock that is there when the page is read starts to count at once (one that a poll brings in starts with the next beat)
+  setInterval(tick, 1000);
+})();
