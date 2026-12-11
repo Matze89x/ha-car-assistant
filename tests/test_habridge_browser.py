@@ -336,7 +336,7 @@ def test_a_switch_says_yes_opens_the_field_and_asks_for_the_sensor(page):
     _wait(b, shown, seconds=5)
     _wait(b, "document.activeElement && document.activeElement.name === 'e.heading_deg'", seconds=5)  # the sensor is asked for
     _wait(b, "!document.querySelector('[data-hb-panel]').hidden", seconds=10)
-    assert "Yes" in b.run("document.querySelector('[data-hb-slot=heading_deg] .hb-sw .y').textContent")
+    assert "Connected" in b.run("document.querySelector('[data-hb-slot=heading_deg] .hb-sw .y').textContent")
     click(b, "[data-hb-slot=heading_deg] .hb-sw")
     _wait(b, "!(" + shown + ")", seconds=5)
 
