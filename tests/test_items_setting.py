@@ -387,8 +387,8 @@ def test_an_own_row_picks_an_interface_a_held_one_is_greyed_out_and_refused(clie
     assert "speed_kmh" in by_value and by_value["speed_kmh"].get("taken") == "Holder"
     assert "range_km" in by_value and "taken" not in by_value["range_km"] and "measured_at" not in by_value
     page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
-    assert re.search(r'<option value="speed_kmh"\s+disabled>[^<]*Taken by Holder', page)  # greyed out, with who holds it
-    assert re.search(r'<option value="range_km"\s*>', page)  # a free one can be picked
+    assert re.search(r'<option value="speed_kmh"\s+disabled[^>]*>[^<]*Taken by Holder', page)  # greyed out, with who holds it
+    assert re.search(r'<option value="range_km"\s*[^>]*data-note="Available"', page)  # a free one can be picked
     # a held one is refused even in a hand-made request; a free one is taken for the plugin; the empty choice (Disconnected) takes nothing
     bad = _save(
         client, vid, pk, {f"{KEY}__items": "1", f"{KEY}__~0__id": "q1", f"{KEY}__~0__request": "7E0", f"{KEY}__~0__target": "speed_kmh"}
@@ -442,5 +442,5 @@ def test_an_interface_the_plugin_itself_uses_is_greyed_out_in_its_own_rows_and_r
     ok = _save(client, vid, pk, {**row, f"{KEY}__~0__target": "range_km"})
     assert ok.status_code == 303
     page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
-    assert re.search(r'<option value="speed_kmh"\s+disabled>[^<]*Taken by Alpha row', page)  # greyed out, with the row that has it
-    assert re.search(r'<option value="range_km" selected>', page)  # its own pick stays pickable
+    assert re.search(r'<option value="speed_kmh"\s+disabled[^>]*>[^<]*Taken by Alpha row', page)  # greyed out, with the row that has it
+    assert re.search(r'<option value="range_km" selected', page)  # its own pick stays pickable

@@ -1505,6 +1505,64 @@ document.addEventListener("click", function (e) {
   });
 })();
 
+// The list of Plugin API channels of an own row (items.py, select[data-pick]): the select stays in the form (it is what is saved, and the page works without
+// this script); here it is hidden and a field with a search and a list below it stands in its place - name, group, the channel's own name and at the right
+// "available" or "taken by ...". A taken channel (a disabled option) is shown dimmed and cannot be picked.
+(function () {
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text) { e.textContent = text; } return e; }
+  function enhance(select) {
+    if (select._pk) { return; }
+    select._pk = true;
+    var box = el("div", "pk"), btn = el("button", "pk-btn"), clear = el("button", "pk-clear", "\u00d7"), pop = el("div", "pk-pop"), find = el("input", "pk-find"), list = el("div", "pk-list");
+    btn.type = "button"; clear.type = "button"; find.type = "text"; find.autocomplete = "off";
+    find.placeholder = select.getAttribute("data-search") || ""; clear.setAttribute("aria-label", select.getAttribute("data-clear") || ""); pop.hidden = true;
+    pop.appendChild(find); pop.appendChild(list);
+    select.parentNode.insertBefore(box, select); box.appendChild(select); box.appendChild(btn); box.appendChild(clear); box.appendChild(pop);
+    select.classList.add("pk-native"); select.tabIndex = -1;
+    var rows = Array.prototype.map.call(select.options, function (o) {
+      var row = el("button", "pk-row" + (o.disabled ? " is-off" : "")), left = el("span", "pk-l");
+      row.type = "button"; row.disabled = o.disabled; row.setAttribute("data-v", o.value);
+      left.appendChild(el("b", "", o.getAttribute("data-name") || o.text));
+      if (o.value) { left.appendChild(el("i", "", o.getAttribute("data-group") || "")); left.appendChild(el("code", "", o.value)); }
+      row.appendChild(left);
+      if (o.value) { row.appendChild(el("span", "pk-tag " + (o.disabled ? "no" : "ok"), o.getAttribute("data-note") || "")); }
+      row._text = ((o.getAttribute("data-name") || "") + " " + o.value + " " + (o.getAttribute("data-group") || "")).toLowerCase();
+      list.appendChild(row);
+      return row;
+    });
+    var none = el("p", "pk-none", select.getAttribute("data-none") || ""); none.hidden = true; list.appendChild(none);
+    function show() {
+      var o = select.options[select.selectedIndex];
+      btn.textContent = o ? (o.getAttribute("data-name") || o.text) : "";
+      clear.hidden = !select.value;
+      rows.forEach(function (r) { r.classList.toggle("is-sel", r.getAttribute("data-v") === select.value); });
+    }
+    function close() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+    function open() {
+      pop.hidden = false; btn.setAttribute("aria-expanded", "true"); find.value = ""; filter();
+      var cur = list.querySelector(".is-sel"); if (cur) { list.scrollTop = Math.max(0, cur.offsetTop - 60); }
+      find.focus();
+    }
+    function filter() {
+      var q = find.value.trim().toLowerCase(), seen = 0;
+      rows.forEach(function (r) { var ok = !q || r._text.indexOf(q) >= 0; r.hidden = !ok; if (ok) { seen += 1; } });
+      none.hidden = seen > 0;
+    }
+    btn.addEventListener("click", function () { if (pop.hidden) { open(); } else { close(); } });
+    clear.addEventListener("click", function () { select.value = ""; select.dispatchEvent(new Event("change", { bubbles: true })); show(); });
+    find.addEventListener("input", filter);
+    list.addEventListener("click", function (event) {
+      var row = event.target.closest(".pk-row");
+      if (!row || row.disabled) { return; }
+      select.value = row.getAttribute("data-v"); select.dispatchEvent(new Event("change", { bubbles: true })); show(); close(); btn.focus();
+    });
+    box.addEventListener("keydown", function (event) { if (event.key === "Escape" && !pop.hidden) { close(); btn.focus(); } });
+    document.addEventListener("click", function (event) { if (!pop.hidden && !box.contains(event.target)) { close(); } });
+    show();
+  }
+  window.carPick = function (root) { Array.prototype.forEach.call((root || document).querySelectorAll("select[data-pick]"), enhance); };
+  window.carPick();
+})();
 // Settings of the type items (items.py): the own rows of a catalogue. The plus appends a row (from the <template> of the setting), the cross takes one
 // away; the rows are numbered again after every change (their fields are named <key>__~<n>__<field>), so the order saved is the order shown.
 (function () {
@@ -1522,6 +1580,7 @@ document.addEventListener("click", function (e) {
       if (!tpl || list.querySelectorAll("[data-it-own]").length >= (parseInt(box.getAttribute("data-max"), 10) || 20)) { return; }
       var row = tpl.content.firstElementChild.cloneNode(true);
       list.appendChild(row);
+      if (window.carPick) { window.carPick(row); }
       numbers(box);
       row.querySelector("input").focus();
     } else if (del) {
