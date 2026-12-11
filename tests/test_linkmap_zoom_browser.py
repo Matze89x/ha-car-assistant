@@ -87,9 +87,9 @@ def test_the_map_draws_zooms_and_opens_the_details_in_a_browser():
                 )
                 assert flow == {
                     "live": 2,
-                    "dots": 3,
-                    "moving": 3,
-                }  # data flows: two green lines, a dot on each and one on the way to the place
+                    "dots": 0,
+                    "moving": 0,
+                }  # data flows: two green lines - and nothing moves along them (it kept the processor busy)
                 before = b.run("document.querySelector('.lmz-world').getAttribute('transform')")
                 b.run(
                     "(function(){var s=document.querySelector('.lmz-stage'),r=s.getBoundingClientRect();s.dispatchEvent(new WheelEvent('wheel',{deltaY:-600,clientX:r.left+200,clientY:r.top+200,bubbles:true,cancelable:true}));})()"

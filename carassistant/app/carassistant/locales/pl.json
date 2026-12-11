@@ -3157,7 +3157,7 @@
   "lmz.channels": "Plugin API - kanały",
   "lmz.places": "Gdzie trafia",
   "lmz.legend_open": "kanał otwarty - nic jeszcze nie podłączono",
-  "lmz.legend_used": "dane płyną: zielony = przed chwilą (porusza się punkt), żółty = w ciągu doby, szary = starszy",
+  "lmz.legend_used": "dane płyną: zielony = przed chwilą, żółty = w ciągu doby, szary = starszy",
   "lmz.legend_set": "wtyczka zapisuje (od lewej do prawej)",
   "lmz.legend_get": "wtyczka odczytuje (od prawej do lewej)",
   "lmz.counts": "Kanały w użyciu: {used}, otwarte: {open}",

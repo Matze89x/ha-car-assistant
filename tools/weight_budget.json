@@ -1,8 +1,8 @@
 {
- "first_visit_css_kb": 77.0,
+ "first_visit_css_kb": 76.3,
  "first_visit_js_kb": 42.3,
  "first_visit_fonts_kb": 32.9,
- "first_visit_total_kb": 152.2,
- "all_scripts_raw_kb": 343.4,
- "all_styles_raw_kb": 555.4
+ "first_visit_total_kb": 151.6,
+ "all_scripts_raw_kb": 341.3,
+ "all_styles_raw_kb": 553.3
 }

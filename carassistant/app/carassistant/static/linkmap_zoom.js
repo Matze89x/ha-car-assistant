@@ -179,41 +179,8 @@
     w.el.setAttribute(w.edge.dir === 'get' ? 'marker-start' : 'marker-end', 'url(#lmz-m' + (w.edge.state === 'live' ? 'ok' : (tintOf[w.edge.plugin] || 1)) + ')');
   }
 
-  /* data flows: a green dot travels slowly along the line from the plugin to the channel and on to the place where it lands (a read goes the other way:
-     from the place to the channel and on to the plugin). Only lines that carried data just now; none with "reduce motion"; redrawn only when the set changes */
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, dotsKey = '', ROUND = 9, MAXDOTS = 24;
-  function pulse(d, t0, t1, begin) {  /* travels along d between the fractions t0 and t1 of one round, invisible the rest of the time */
-    var g = el('g', { 'class': 'lmz-pulse', opacity: '0' }), f = function (v) { return v.toFixed(3); }, k = 0.03;
-    g.appendChild(el('circle', { r: '8', 'class': 'halo' }));
-    g.appendChild(el('circle', { r: '3.5', 'class': 'core' }));
-    g.appendChild(el('animateMotion', { path: d, dur: ROUND + 's', begin: begin, repeatCount: 'indefinite', calcMode: 'linear', keyPoints: '0;0;1;1', keyTimes: '0;' + f(t0) + ';' + f(t1) + ';1' }));
-    g.appendChild(el('animate', { attributeName: 'opacity', dur: ROUND + 's', begin: begin, repeatCount: 'indefinite', values: '0;0;1;1;0;0', keyTimes: '0;' + f(t0) + ';' + f(t0 + k) + ';' + f(t1 - k) + ';' + f(t1) + ';1' }));
-    return g;
-  }
-  function drawDots() {
-    var live = els.wires.filter(function (w) { return w.edge.state === 'live'; }).slice(0, MAXDOTS);
-    var key = live.map(function (w) { return w.edge.plugin + '|' + w.edge.channel + '|' + w.edge.dir; }).join(',');
-    if (key === dotsKey) return;
-    dotsKey = key;
-    while (layerDots.firstChild) { layerDots.removeChild(layerDots.firstChild); }
-    if (reduce) return;
-    var landed = {};
-    live.forEach(function (w, n) {
-      var gp = w.geo, area = areaOfCh[w.edge.channel], b = pos.grp[area], pl = pos.place[area];
-      if (!b || !pl) return;
-      var begin = '-' + ((n * 2.3) % ROUND).toFixed(1) + 's', R = b.x + b.w, my = b.y + b.h / 2;
-      var wire = 'M' + gp.x1 + ' ' + gp.y1 + ' C' + (gp.x1 + gp.dx) + ' ' + gp.y1 + ' ' + (gp.x2 - gp.dx) + ' ' + gp.y2 + ' ' + gp.x2 + ' ' + gp.y2;
-      var back = 'M' + gp.x2 + ' ' + gp.y2 + ' C' + (gp.x2 - gp.dx) + ' ' + gp.y2 + ' ' + (gp.x1 + gp.dx) + ' ' + gp.y1 + ' ' + gp.x1 + ' ' + gp.y1;
-      var out = 'M' + R + ' ' + my + ' L' + (pl.x - 4) + ' ' + my, home = 'M' + (pl.x - 4) + ' ' + my + ' L' + R + ' ' + my;
-      if (w.edge.dir === 'get') {
-        layerDots.appendChild(pulse(home, 0.02, 0.22, begin));
-        layerDots.appendChild(pulse(back, 0.27, 0.75, begin));
-      } else {
-        layerDots.appendChild(pulse(wire, 0.02, 0.5, begin));
-        if (!landed[area + w.edge.dir]) { landed[area + w.edge.dir] = 1; layerDots.appendChild(pulse(out, 0.55, 0.75, begin)); }
-      }
-    });
-  }
+  /* data flows: nothing moves (owner's wish, 2026-12) - a line that carried data just now is green, the arrow shows the way; moving dots along the lines kept the processor busy all the time */
+  function drawDots() { while (layerDots.firstChild) { layerDots.removeChild(layerDots.firstChild); } }
   drawDots();
 
   /* ------------------------------------------------------------------ zoom and move */

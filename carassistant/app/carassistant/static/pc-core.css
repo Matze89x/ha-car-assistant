@@ -331,19 +331,14 @@ button.mi { display: flex; align-items: center; background: none; border: 0; bor
 .nf { text-align: center; padding: 8vh 0 4vh; max-width: 560px; margin: 0 auto; }
 .nf-code { font: 700 clamp(96px, 28vw, 168px)/1 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.04em; background: linear-gradient(90deg, var(--accent), var(--ok)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 8px 40px rgba(var(--accent-rgb), .28)); }
 .nf-road { position: relative; height: 40px; margin: 6px auto 22px; max-width: 360px; overflow: hidden; }
-.nf-road i { position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: repeating-linear-gradient(90deg, rgba(var(--fg-rgb),.45) 0 18px, transparent 18px 34px); animation: nf-road 1.1s linear infinite; }
-.nf-car { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); color: var(--text); display: inline-grid; animation: nf-bump 1.1s ease-in-out infinite; }
+.nf-road i { position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: repeating-linear-gradient(90deg, rgba(var(--fg-rgb),.45) 0 18px, transparent 18px 34px); }
+.nf-car { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); color: var(--text); display: inline-grid; }
 .nf-car .ico { filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
 .nf h1 { display: block; margin: 0 0 8px; font-size: clamp(26px, 6vw, 34px); }
 .nf-text { margin: 0 auto 14px; max-width: 440px; color: var(--muted); line-height: 1.5; }
 .nf-path { display: inline-block; max-width: 100%; margin: 0 0 22px; padding: 5px 12px; border-radius: var(--r-s); background: rgba(var(--fg-rgb),.06); border: 1px solid var(--glass-b); color: var(--dim); font: 13px 'Space Mono', ui-monospace, monospace; overflow-wrap: anywhere; }
 .nf-actions { display: flex; flex-wrap: nowrap; gap: 10px; justify-content: center; }  /* a row of buttons stays on ONE line (docs/design.md, "Light buttons, one line") */
 .nf-actions .button { flex: 0 1 auto; min-width: 0; padding-inline: 14px; }
-@keyframes nf-road { to { background-position: -34px 0; } }
-@keyframes nf-bump { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-2px); } }
-@media (prefers-reduced-motion: reduce) {
-  .nf-road i, .nf-car { animation: none; }
-}
 
 /* Vehicles: the whole card is a link, so the actions (download, delete) are not inside it. They sit on a second "card" that lies BEHIND the first one and looks out
    under it like a card in a hand (.vc-foot): as wide as the first, its background IS the colour of the contour (--line: the outline of the front card, the free part of
@@ -2325,9 +2320,7 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 /* A calm tile (nothing to report): the ring with its check above the words, all in the middle - and two of them side by side from a tablet on. */
 .sh.sh-calm:not(.has-body):has(> .sh-art) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "main"; justify-items: center; text-align: center; gap: 14px; padding-block: 26px; }
 .sh-calm .sh-main { justify-items: center; }
-.sh-calm .sh-ring { width: 96px; height: 96px; filter: drop-shadow(0 0 8px rgba(var(--ok-rgb), .14)); animation: sh-breathe 8s ease-in-out infinite alternate; }  /* a calm ring only breathes a little (the owner, 2026-12-09: the glow was too strong) */
-@keyframes sh-breathe { from { filter: drop-shadow(0 0 5px rgba(var(--ok-rgb), .08)); } to { filter: drop-shadow(0 0 11px rgba(var(--ok-rgb), .2)); } }
-@media (prefers-reduced-motion: reduce) { .sh-calm .sh-ring { animation: none; } }
+.sh-calm .sh-ring { width: 96px; height: 96px; filter: drop-shadow(0 0 8px rgba(var(--ok-rgb), .14)); }  /* a calm ring only breathes a little (the owner, 2026-12-09: the glow was too strong) */
 .sec-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-col); margin: 0 0 var(--sp-block); }  /* the doors and the messages of the car (page Security): one column on a phone, two from a tablet on - below */
 .rec-grid + .sh { margin-top: var(--sp-win); }  /* a tile under a grid of cards stands one window distance below it (the tile has only a bottom margin) */
 .sec-pair > .sh { margin: 0; }  /* no picture: the text takes the whole tile */
@@ -2543,8 +2536,6 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-r-node.done { opacity: .6; }
 .pl-r-node.now .pl-r-dot { fill: var(--accent); stroke: var(--accent); }
 .pl-r-pulse { fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
-@media (prefers-reduced-motion: no-preference) { .pl-r-pulse { animation: pl-pulse 2.4s ease-out infinite; } }
-@keyframes pl-pulse { 0% { opacity: .55; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
 .pl-r-n { fill: var(--muted); font-weight: 700; }
 .pl-r-n.big { font-size: 16px; }
 .pl-r-n.mid, .pl-r-n.none { font-size: 13px; }
@@ -2872,8 +2863,7 @@ dialog.upd-dlg > .addon-dlg-body > .upd-news { display: flex; flex-direction: co
 .upd-prog .bar-fill { width: 0; transition: width .35s ease; }
 .upd-prog-detail { min-height: 1.2em; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* while the update works a light runs over the bar - it says "working" in a stage that has no number to give, and never claims progress */
-.upd-prog[data-live] .bar-fill { background-image: linear-gradient(90deg, transparent, rgba(var(--fg-rgb), .38), transparent), linear-gradient(90deg, rgba(var(--ok-rgb), .72), var(--ok)); background-size: 45% 100%, 100% 100%; background-repeat: no-repeat; animation: upd-sheen 1.3s linear infinite; }
-@keyframes upd-sheen { from { background-position: -45% 0, 0 0; } to { background-position: 145% 0, 0 0; } }
+.upd-prog[data-live] .bar-fill { background-image: linear-gradient(90deg, transparent, rgba(var(--fg-rgb), .38), transparent), linear-gradient(90deg, rgba(var(--ok-rgb), .72), var(--ok)); background-size: 45% 100%, 100% 100%; background-repeat: no-repeat; }
 .upd-prog[data-state="failed"] .bar-fill { background: linear-gradient(90deg, rgba(var(--overdue-rgb), .7), var(--overdue)); }
 dialog.upd-dlg[data-busy] form .form-bar { display: none; }
 dialog.upd-dlg[data-busy] .vsw-x { opacity: .35; pointer-events: none; }
@@ -4157,11 +4147,10 @@ path.me-ring { stroke: #3b82f6; fill: #3b82f6; fill-opacity: .12; stroke-width: 
 .lm-board.has-sel .lm-node:not(.sel) { opacity: .38; }
 .lm-node.sel { border-color: var(--accent); background: rgba(var(--accent-rgb), .09); }
 .lm-dot { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
-.lm-dot.live { background: var(--ok); animation: lm-pulse 2.2s ease-out infinite; }
+.lm-dot.live { background: var(--ok); }
 .lm-dot.recent { background: var(--ok); }
 .lm-dot.idle { background: var(--soon); }
-@keyframes lm-pulse { 0% { box-shadow: 0 0 0 0 rgba(var(--ok-rgb), .55); } 70%, 100% { box-shadow: 0 0 0 8px rgba(var(--ok-rgb), 0); } }
-@media (prefers-reduced-motion: reduce) { .lm-dot.live { animation: none; } .lm-wires path.w { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lm-wires path.w { transition: none; } }
 .lm-tiles { display: none; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0 calc(-1 * var(--sp-card)); padding: 0; list-style: none; border-top: 1px solid var(--glass-b); }  /* what a plugin talks to: flat rows through the whole width of the card, a line between the plugin and the first row and between the rows (docs/design.md, 4c) */
 .lm-card > .lm-tiles:last-child { margin-bottom: calc(-1 * var(--sp-card)); }  /* the last row reaches the lower edge of the card: its marking stands flush */
 .lm-tiles li { margin: 0; min-width: 0; }
@@ -4217,7 +4206,6 @@ ul.lm-rows > li.lm-row:last-child { border-bottom: 0; }
   .lm-card .lm-plugin:hover, .lm-card .lm-plugin:active { background: rgba(var(--fg-rgb), .06); box-shadow: none; transform: none; }
   .lm-card .lm-plugin.sel { background: var(--glass-b); }
   .lm-card:has(.lm-tile.sel) .lm-plugin.sel { background: none; }  /* one row is marked at a time: when a row of the plugin is open, the plugin's name is not marked as well */
-  .lm-tile .lm-dot.live { animation: none; }  /* only the light of the plugin itself pulses; many pulsing dots at once were restless */
   .lm-board.has-sel .lm-node:not(.sel) { opacity: 1; }
   .lm-board.has-sel .lm-card:not(:has(.sel)) { opacity: .5; }  /* what is not open steps back */
   .lm-tiles { display: grid; }
@@ -4300,11 +4288,7 @@ html.lmz-lock { overflow: hidden; }
 /* the zoomable map where there is room; the cards where there is not */
 @media (min-width: 861px) { .lm { display: none; } }
 @media (max-width: 860px) { .lmz { display: none; } }
-@media (prefers-reduced-motion: reduce) { .lmz-ch.live .lmz-dot { animation: none; } }
-.lmz-pulse { pointer-events: none; }
 .lmz-world.has-sel .lmz-dots { opacity: .25; }
-.lmz-pulse .halo { fill: var(--ok); opacity: .28; }
-.lmz-pulse .core { fill: var(--ok); stroke: var(--text); stroke-width: 1; }  /* the dot that travels from the plugin through the channel to where it lands (and back for a read) */
 
 /* the tabs of a plugin's settings page: its own settings per tab; the first tab also holds the cards around the settings */
 [data-set-tabs] a.err { color: var(--warn, var(--overdue)); }
@@ -4617,8 +4601,6 @@ label:is(.button, .cur-icon):has(> input[type="file"]:focus-visible) { outline: 
 .wb[data-st="fault"] { --wb: var(--overdue); --wb-rgb: var(--overdue-rgb); }
 .wb-pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 13px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(var(--wb-rgb), .14); color: var(--wb); border: 1px solid rgba(var(--wb-rgb), .32); white-space: nowrap; }
 .wb-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--wb); }
-.wb[data-st="charging"] .wb-pill i { animation: wb-pulse 1.6s ease-out infinite; }
-@keyframes wb-pulse { 0% { box-shadow: 0 0 0 0 rgba(var(--wb-rgb), .6); } 100% { box-shadow: 0 0 0 9px rgba(var(--wb-rgb), 0); } }
 .wb-main { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 24px; align-items: center; margin: 18px 0 4px; }
 .wb-ring { position: relative; width: 232px; height: 232px; margin: 0 auto; }
 .wb-ring > svg { width: 100%; height: 100%; display: block; overflow: visible; }  /* the ring only - not the plug in its middle */
@@ -4626,11 +4608,10 @@ label:is(.button, .cur-icon):has(> input[type="file"]:focus-visible) { outline: 
 .wb-ring .trk { stroke: rgba(var(--fg-rgb), .08); stroke-width: 13; }
 .wb-ring .arc { stroke: var(--wb); stroke-width: 13; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dasharray .7s ease; filter: drop-shadow(0 0 7px rgba(var(--wb-rgb), .4)); }
 .wb-ring .flow { stroke: rgba(var(--wb-rgb), .7); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: .35 2.85; transform: rotate(-90deg); transform-origin: 50% 50%; opacity: 0; }
-.wb[data-st="charging"] .wb-ring .flow { opacity: 1; animation: wb-flow 20s linear infinite; }  /* the more power, the faster the dots: p1 ... p4 */
+.wb[data-st="charging"] .wb-ring .flow { opacity: 1; }  /* the more power, the faster the dots: p1 ... p4 */
 .wb[data-st="charging"] .wb-ring.p2 .flow { animation-duration: 15s; }
 .wb[data-st="charging"] .wb-ring.p3 .flow { animation-duration: 11s; }
 .wb[data-st="charging"] .wb-ring.p4 .flow { animation-duration: 8s; }
-@keyframes wb-flow { to { stroke-dashoffset: -100; } }
 .wb-ring .tick { stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; opacity: .85; }
 .wb-ring .c { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; gap: 3px; }
 .wb-ring .c b { font: 700 52px/1 "Space Mono", ui-monospace, monospace; letter-spacing: -.03em; display: block; }
@@ -5032,7 +5013,7 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
   .sh-act { justify-items: start; }
 }
 /* the tile of the Diagnosis tab while it waits for the answer of the car: a ring that turns (scans.phase) - the calm kind, no colour of a state */
-.sh-spin > svg { animation: sh-turn 1.8s linear infinite; }
+.sh-spin > svg { }
 .sh-wait .sh-arc { stroke: rgba(var(--fg-rgb), .55); stroke-linecap: round; }
 .sh-spin .sh-ring-c .ico { color: var(--muted); }
 .sh-ring-c b.dg-clock { font-size: 24px; letter-spacing: 0; font-variant-numeric: tabular-nums; }  /* the clock of *Waiting for the car*: m:ss in the ring that turns (livepoll.js counts it down) */
@@ -5044,7 +5025,6 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .dg-now .dg-row > .ico { flex: none; color: var(--muted); }
 .dg-now .dg-row > .sh-li-t { flex: 1 1 0; min-width: min-content; }
 .dg-now .dg-row > .badge { margin-left: auto; }
-@keyframes sh-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .sh-spin > svg { animation: none; } }
 .dg-hint { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--soon); font-size: 13px; }
 .rec-grid > .rec:has(> .rec-more.fc-more[open]) { grid-column: 1 / -1; }
