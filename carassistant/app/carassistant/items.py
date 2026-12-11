@@ -256,7 +256,9 @@ def _field_problems(fields: list[dict], values: dict) -> dict[str, str]:
         elif fd["type"] == "number":
             if not isinstance(got, int | float) or isinstance(got, bool) or not (fd.get("min", got) <= got <= fd.get("max", got)):
                 bad[fd["key"]] = "err.number"
-        elif (fd["type"] == "select" and got not in {o["value"] for o in fd.get("options", [])}) or (fd["type"] == "interface" and got not in interface_names()):
+        elif (fd["type"] == "select" and got not in {o["value"] for o in fd.get("options", [])}) or (
+            fd["type"] == "interface" and got not in interface_names()
+        ):
             bad[fd["key"]] = "err.choice"
     return bad
 
