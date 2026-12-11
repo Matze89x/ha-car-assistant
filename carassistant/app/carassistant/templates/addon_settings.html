@@ -63,12 +63,14 @@
   {# ONE line of information: how it works while the log is off, when it ends while it is on. #}
   <p class="hint{{ ' als-left' if addon.debug_state }}">{{ icon('info', 14) }} {{ _('addon.log_until', when=fdatetime(addon.debug_state[1])) if addon.debug_state else _('addon.log_hint') }}</p>
   {# Writing more: the switch and, in the same block, for how long - the days only count while the switch is on (they wait in the form until then). #}
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/debug" data-live="1" data-reload="1" class="als-form">
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/debug" data-live="1" data-reload="1" class="als-form" id="als-form">
     <input type="hidden" name="ajax" value="1">
     {% set cur = addon.debug_state[0] if addon.debug_state else debug_default %}
     {{ switch_row('on', _('addon.log_on'), addon.debug_state is not none, '1') }}
+    <div class="als-fold" data-show-with="#als-form input[name=on]"{{ '' if addon.debug_state is not none else ' hidden' }}>
     <div class="season-pick als-days" role="radiogroup" aria-label="{{ _('addon.log_for') }}">
       {% for n in debug_days %}<label class="sp"><input type="radio" name="days" value="{{ n }}" data-live-when="[name=on]"{{ ' checked' if n == cur }}><span><b>{{ _('addon.log_day_one') if n == 1 else _('addon.log_days_n', n=n) }}</b></span></label>{% endfor %}
+    </div>
     </div>
   </form>
 </section>

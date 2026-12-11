@@ -40,35 +40,30 @@ def _reloads(b, click, then):
     b.wait_for("!window.__old && document.readyState === 'complete' && (" + then + ")")
 
 
-def test_days_chosen_while_the_log_is_off_wait_for_the_switch(page):
+def test_the_days_show_only_while_the_log_is_on_and_the_choice_is_kept(page):
     b, url = page
     b.open(url, 390, 1800, 1, settle=1.0)
-    b.run(
-        "document.querySelector('.als-days input[value=\"3\"]').click()"
-    )  # chosen while the log is off: nothing is sent, the page stays as it is
-    got = json.loads(
-        b.run(
-            "JSON.stringify({days: document.querySelector('.als-days input:checked').value, on: document.querySelector('.addon-log-set input[name=on]').checked, hint: !!document.querySelector('.als-left')})"
-        )
-    )
-    assert got == {"days": "3", "on": False, "hint": False}
+    shown = "(function () { var d = document.querySelector('.als-days'); return !!d && d.getBoundingClientRect().height > 0 && getComputedStyle(d).visibility !== 'hidden' && !d.closest('[hidden]'); })()"
+    assert b.run(shown) is False  # the switch says No: no 1 / 3 / 7 days to see
     _reloads(
         b, "document.querySelector('.addon-log-set input[name=on]').click()", "!!document.querySelector('.als-left')"
-    )  # the switch: it goes with the days, and the page is read again
-    got = json.loads(
+    )  # Yes: the page is read again ...
+    assert b.run(shown) is True  # ... and the three big tabs are there
+    tabs = json.loads(
         b.run(
-            "JSON.stringify({days: document.querySelector('.als-days input:checked').value, on: document.querySelector('.addon-log-set input[name=on]').checked})"
+            "JSON.stringify([...document.querySelectorAll('.als-days .sp span')].map(function (e) { var r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }))"
         )
     )
-    assert got == {"days": "3", "on": True}
+    assert len(tabs) == 3 and all(w > 90 and h >= 48 for w, h in tabs), tabs  # big tabs across the card
     _reloads(
         b,
         "document.querySelector('.als-days input[value=\"7\"]').click()",
         "document.querySelector('.als-days input:checked').value === '7' && !!document.querySelector('.als-left')",
-    )  # a change while it is on goes at once
+    )  # a change while it is on goes at once and is saved
     _reloads(
         b, "document.querySelector('.addon-log-set input[name=on]').click()", "!document.querySelector('.als-left')"
     )  # off again (the state stays clean for the next test)
+    assert b.run(shown) is False
 
 
 def test_uninstall_asks_with_the_name_and_a_red_button_and_cancel_changes_nothing(page):
