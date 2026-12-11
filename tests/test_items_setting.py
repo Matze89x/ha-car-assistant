@@ -700,3 +700,53 @@ def test_saving_the_settings_of_a_plugin_stays_on_its_settings_page(client):
     assert done.status_code == 303 and f"/integrations/{pk}/settings?m=saved" in done.headers["location"]
     page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings?m=saved")
     assert page.status_code == 200 and "Saved" in page.text
+
+
+def test_fields_declared_once_apply_to_every_row_and_a_row_sets_its_own_defaults():
+    setting = {
+        "key": KEY,
+        "type": "items",
+        "fields": [
+            {"key": "req", "type": "text", "label": "Request"},
+            {"key": "factor", "type": "number", "label": "Factor", "default": 1},
+            {"key": "last", "type": "value", "label": "Last", "default": "none"},
+        ],
+        "catalog": [
+            {
+                "id": "rpm",
+                "label": "Engine speed",
+                "values": {"req": "010C", "factor": 0.25, "nope": "x"},
+                "fields": [{"key": "hdr", "type": "text", "label": "Header"}],
+            },
+            {
+                "id": "temp",
+                "label": "Temperature",
+                "values": {"hdr": "7E0", "req": "x" * 500, "factor": "many"},
+                "fields": [{"key": "hdr", "type": "text", "label": "Header"}, {"key": "req", "type": "text", "label": "Again"}],
+            },
+            {"id": "plain", "label": "Plain"},
+        ],
+    }
+    field = addons.clean_setting_fields([setting])[0]
+    rpm, temp, plain = field["catalog"]
+    assert [f["key"] for f in rpm["fields"]] == ["req", "factor", "last", "hdr"]  # the shared fields first, then the row's own
+    assert [(f["key"], f.get("default")) for f in rpm["fields"]] == [("req", "010C"), ("factor", 0.25), ("last", "none"), ("hdr", None)]
+    assert [f["key"] for f in temp["fields"]] == ["req", "factor", "last", "hdr"]  # a key twice counts once, the shared one wins
+    assert (
+        temp["fields"][0]["default"] == "x" * 80 and temp["fields"][1]["default"] == 1
+    )  # a default is held to the field: the text is cut, a bad number is no default
+    assert [f["key"] for f in plain["fields"]] == ["req", "factor", "last"]
+    assert items.defaults(field) is None and field["catalog"][0]["id"] == "rpm"
+    many = {**setting, "fields": [{"key": f"s{i}", "type": "text"} for i in range(7)]}
+    assert [len(r["fields"]) for r in addons.clean_setting_fields([many])[0]["catalog"]] == [
+        8,
+        8,
+        7,
+    ]  # at most 8 in all, shared ones included
+    form = _form(rpm={"on": "1", "req": "", "factor": "", "hdr": "7E0"})
+    value = items.from_form(field, form)
+    assert value["rpm"] == {"on": True, "req": "010C", "factor": 0.25, "hdr": "7E0"}  # an empty field takes the default of ITS row
+
+
+def test_a_manifest_up_to_90_kb_is_read():
+    assert addons.MAX_MANIFEST == 90_000

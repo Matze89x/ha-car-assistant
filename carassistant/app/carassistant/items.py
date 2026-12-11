@@ -98,11 +98,25 @@ def clean_field(f: dict) -> dict:
     from .addons import _l10n, _text
 
     rows: list[dict] = []
+    shared = [
+        x for x in (f.get("fields") if isinstance(f.get("fields"), list) else []) if isinstance(x, dict)
+    ]  # the fields EVERY row has, declared once
     for item in (f.get("catalog") if isinstance(f.get("catalog"), list) else [])[:MAX_ROWS]:
         rid = item.get("id") if isinstance(item, dict) else None
         if not isinstance(rid, str) or not ID.match(rid) or any(r["id"] == rid for r in rows):
             continue
-        row: dict = {"id": rid, "label": _text(item, "label", 60) or rid, "fields": clean_fields(item.get("fields"))}
+        own = [x for x in (item.get("fields") if isinstance(item.get("fields"), list) else []) if isinstance(x, dict)]
+        values = (
+            item.get("values") if isinstance(item.get("values"), dict) else {}
+        )  # per row: the default of a field (its own or a shared one)
+        merged = [{**x, "default": values[x.get("key")]} if x.get("key") in values else x for x in (*shared, *own)]
+        row: dict = {"id": rid, "label": _text(item, "label", 60) or rid, "fields": clean_fields(merged)}
+        base = {
+            x["key"]: x for x in clean_fields([*shared, *own])
+        }  # a default that does not fit its field (a bad number) leaves the default of the field itself
+        for fd in row["fields"]:
+            if fd["key"] in values and "default" not in fd and "default" in base.get(fd["key"], {}):
+                fd["default"] = base[fd["key"]]["default"]
         for name, width in (("group", 40), ("help", 200)):
             if _text(item, name, width):
                 row[name] = _text(item, name, width)

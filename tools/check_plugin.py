@@ -275,7 +275,7 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         if len(rows) != len(kept["catalog"]):
             notes.append(f"Setting '{name}': some rows of 'catalog' were dropped - an id is a-z, digits and _, starts with a letter, at most 32 characters, each id once (at most 60 rows).")
         for row, got in zip((r for r in rows if r.get("id") in {k["id"] for k in kept["catalog"]}), kept["catalog"], strict=False):
-            if len(row.get("fields") or []) != len(got["fields"]):
+            if len(field.get("fields") or []) + len(row.get("fields") or []) != len(got["fields"]):  # (the shared fields of the setting and the own ones of the row)
                 notes.append(f"Setting '{name}', row '{got['id']}': some 'fields' were dropped - a key is a-z, digits and _ (not 'on' or 'id'), each once, at most 8 fields.")
             if row.get("interface") and "interface" not in got:
                 notes.append(f"Setting '{name}', row '{got['id']}': 'interface' is not a field of the Plugin API and was left out (see docs/api.md; not measured_at).")
