@@ -203,3 +203,119 @@ def test_the_list_of_plugin_api_channels_opens_under_its_field_a_taken_one_canno
     assert json.loads(b.run(PICKSTATE))["chosenTag"] == "Connected"  # the row that is chosen says so; the others say Open / Occupied
     click(b, ".ifp-clear")
     assert json.loads(b.run(PICKSTATE))["value"] == ""
+
+
+def test_the_channel_field_keeps_its_chevron_its_contour_and_its_size_when_the_mouse_is_over_it(page_pick):
+    """The generic hover of a button writes the whole ``background`` (the chevron of the field is a background image: it would vanish or jump) and draws a darker
+    contour; a picker that looks like a field keeps both - hover only tints it, like every field (docs/design.md: hover never recolours a contour)."""
+    from browser_app import click
+
+    b, address = page_pick
+    b.open(address, 1000, 900, 1, settle=1.0)
+    b.wait_for("document.querySelector('[data-items]')", seconds=15)
+    click(b, ".it-add")
+    b.wait_for("document.querySelector('.ifp-btn')", seconds=10)
+    click(b, ".ifp-btn")
+    b.run(
+        "document.querySelector('.ifp-row[data-v=\"battery_pct\"]').click()"
+    )  # a channel is chosen: its name, the cross and the chevron stand in the field
+    look = (
+        "(function () { var e = document.querySelector('.ifp-btn'), s = getComputedStyle(e), r = e.getBoundingClientRect();"
+        " return JSON.stringify([s.backgroundImage.slice(0, 40), s.backgroundPositionX, s.backgroundPositionY, s.backgroundRepeat, s.borderTopColor,"
+        " s.borderRightColor, s.borderBottomColor, s.borderLeftColor, Math.round(r.width), Math.round(r.height), s.transform]); })()"
+    )
+    centre = json.loads(
+        b.run(
+            "(function () { var e = document.querySelector('.ifp-btn'); e.scrollIntoView({block: 'center', behavior: 'instant'});"
+            " var r = e.getBoundingClientRect(); return JSON.stringify({x: r.left + 40, y: r.top + r.height / 2}); })()"
+        )
+    )
+    b.call("Input.dispatchMouseEvent", type="mouseMoved", x=1, y=1)
+    b.run("new Promise(r => setTimeout(r, 400))")
+    at_rest = b.run(look)
+    assert "url(" in at_rest, ("the field has no chevron at rest", at_rest)
+    b.call("Input.dispatchMouseEvent", type="mouseMoved", x=centre["x"], y=centre["y"])
+    b.run("new Promise(r => setTimeout(r, 400))")
+    hovered = b.run(look)
+    b.call("Input.dispatchMouseEvent", type="mouseMoved", x=1, y=1)
+    assert hovered == at_rest, ("the chevron, the contour or the size of the field change with the mouse", at_rest, hovered)
+
+
+LINES = {
+    "id": "lines-demo",
+    "kind": "plugin",
+    "name": "Lines demo",
+    "version": "1.0.0",
+    "settings": [
+        {
+            "key": "queries",
+            "type": "items",
+            "label": "Readings",
+            "catalog": [
+                {
+                    "id": "alpha",
+                    "label": "Alpha",
+                    "default": True,
+                    "fields": [
+                        {"key": "address", "type": "text", "label": "Address"},
+                        {
+                            "key": "source",
+                            "type": "value",
+                            "label": "Today",
+                            "default": "from the car, a text that is long enough to wrap on a narrow phone screen",
+                        },
+                        {"key": "last", "type": "value", "label": "Last value received"},
+                    ],
+                },
+                {"id": "beta", "label": "Beta", "fields": [{"key": "note", "type": "value", "default": "Only a note"}]},
+            ],
+            "custom": {
+                "label": "Own rows",
+                "name": False,
+                "max_rows": 3,
+                "fields": [
+                    {"key": "address", "type": "text", "label": "Address"},
+                    {"key": "last", "type": "value", "label": "Last value received"},
+                ],
+            },
+        }
+    ],
+}
+
+LINE_STATE = """JSON.stringify((function () {
+  var row = document.querySelector('[data-it-row]'), input = row.querySelector('input[name="queries__alpha__address"]').getBoundingClientRect();
+  var lines = Array.prototype.map.call(row.querySelectorAll('.it-ro'), function (e) { var r = e.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, left: r.left, right: r.right, text: e.textContent.trim()}; });
+  var own = document.querySelector('[data-it-own]'), hid = own && own.querySelector('input[type=hidden][data-it-id]');
+  return {input: {bottom: input.bottom, left: input.left}, lines: lines, shown: lines.length && getComputedStyle(row.querySelector('.it-ro')).display !== 'none',
+          ownHidden: !!hid, ownNameField: !!(own && own.querySelector('input[type=text][data-it-id]')), ownLines: own ? own.querySelectorAll('.it-ro').length : -1,
+          sideScroll: document.documentElement.scrollWidth > window.innerWidth + 1, outside: Array.prototype.filter.call(document.querySelectorAll('.it-ro, .it-row'), function (e) { var r = e.getBoundingClientRect(); return r.right > window.innerWidth + 1; }).length};
+})())"""
+
+
+@pytest.fixture(scope="module")
+def page_lines():
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with running_app(LINES) as (base, slug, pk), Browser() as b:
+        yield b, f"{base}/v/{slug}/integrations/{pk}/settings"
+
+
+@pytest.mark.parametrize("width", [320, 1000])
+def test_a_line_to_read_stands_below_the_input_and_an_own_row_without_a_name_has_no_name_field(page_lines, width):
+    from browser_app import click
+
+    b, address = page_lines
+    b.open(address, width, 900, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-add')", seconds=15)
+    click(b, ".it-add")
+    got = json.loads(b.run(LINE_STATE))
+    assert got["lines"][0]["text"].startswith("Today") and got["lines"][1]["text"].endswith("–"), got  # no value yet: a dash
+    assert got["lines"][0]["top"] >= got["input"]["bottom"] and got["lines"][1]["top"] >= got["lines"][0]["bottom"], (
+        got
+    )  # in the order of the fields
+    assert got["shown"] and got["ownHidden"] and not got["ownNameField"] and got["ownLines"] == 1, got
+    assert not got["sideScroll"] and got["outside"] == 0, got

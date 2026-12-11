@@ -63,7 +63,7 @@ CHOICE = ("select", "radio", "multiselect")
 MAX_OPTIONS = 30
 MAX_PACKAGE = 100_000
 MAX_MANIFEST = 60_000
-MAX_FIELDS = 40
+MAX_FIELDS = 60
 MAX_OFFERS = 60  # interfaces one setting of the type ``interfaces`` may offer
 MAX_TABS = 12  # tabs of a settings page; they do not count as fields
 
@@ -498,6 +498,31 @@ def needs_package(manifest: dict) -> bool:
     return bool(manifest.get("service") or manifest.get("files") or manifest.get("bundles"))
 
 
+def line_keys(manifest: dict, vals: dict | None = None) -> list[str]:
+    """The display lines of the rows of the ``items`` settings (a field of the type ``value`` in a row) that the service may write: ``<setting>.<row>.<field>``
+    (items.py, ``write_line``). Without ``vals`` one entry per line with the row left open (``<row>``): what an administrator approves. With the stored
+    values the keys of the rows that exist - the rows of the catalogue that are on and the own rows: what the API lists as ``writable``."""
+    out: set[str] = set()
+    for f in manifest.get("settings", []):
+        if f.get("type") != "items":
+            continue
+        key = f["key"]
+        stored = None if vals is None else item_rows.parse(vals.get(key))
+        for row in f.get("catalog", []):
+            names = [fd["key"] for fd in row["fields"] if fd["type"] == "value"]
+            if stored is None:
+                out |= {f"{key}.<row>.{n}" for n in names}
+            elif isinstance(stored.get(row["id"]), dict) and stored[row["id"]].get("on") is True:
+                out |= {f"{key}.{row['id']}.{n}" for n in names}
+        names = [fd["key"] for fd in (f.get("custom") or {}).get("fields", []) if fd["type"] == "value"]
+        if stored is None:
+            out |= {f"{key}.<row>.{n}" for n in names}
+        else:
+            ids = [str(r["id"]) for r in stored.get(item_rows.CUSTOM) or [] if isinstance(r, dict) and r.get("id")]
+            out |= {f"{key}.{i}.{n}" for i in ids for n in names}
+    return sorted(out)
+
+
 def approval_fingerprint(manifest: dict) -> str:
     """What an administrator approves: the description of the service and the list of files and bundles (names, checksums, sizes). A new
     version that changes any of it needs a new approval."""
@@ -512,7 +537,9 @@ def approval_fingerprint(manifest: dict) -> str:
             {k: v for k, v in b.items() if k not in ("version", "installed")} for b in manifest.get("bundles", [])
         ],  # the version a bundle is shown with is no part of what is approved
     }
-    writable = sorted(f["key"] for f in manifest.get("settings", []) if f.get("service_writable") or f.get("type") == "value")
+    writable = sorted(
+        [f["key"] for f in manifest.get("settings", []) if f.get("service_writable") or f.get("type") == "value"] + line_keys(manifest)
+    )
     if writable:  # only then: approvals given before the service could change settings stay valid
         thing["writable"] = writable
     frames = [(p["id"], p["route"]) for p in manifest.get("pages", []) if p.get("kind") == "frame"]
@@ -1405,7 +1432,15 @@ def auto_offers(manifest: dict) -> list[str]:
     for item in manifest.get("interfaces", []):
         if item.get("direction") == "sends":
             names += item.get("fields") or []
+    from . import claims
+
     fixed = set(manifest.get("claims") or [])
+    for f in manifest.get(
+        "settings", []
+    ):  # a row of an items catalogue that names an interface decides it itself (Yes takes it, No gives it back): no second list for it
+        for row in f.get("catalog", []) if f.get("type") == "items" else []:
+            if row.get("interface"):
+                fixed |= {row["interface"], *claims.overlapping(row["interface"])}
     return [n for n in dict.fromkeys(names) if n in connectors.KNOWN and n != "measured_at" and n not in fixed][:MAX_OFFERS]
 
 
@@ -2619,7 +2654,7 @@ def check_settings(manifest: dict, form: dict, old: dict, taken: dict[str, str] 
             errors[key] = "err.cell_type"
         if kind == "items":
             if form.get(f"{key}__items") and _is_shown(f, manifest, form):
-                value = item_rows.from_form(f, form)
+                value = item_rows.from_form(f, form, old.get(key))
                 if len(item_rows.dump(value)) > item_rows.MAX_VALUE:
                     errors[key] = "err.items_big"
                 elif item_rows.problems(f, value, taken):
@@ -2707,7 +2742,7 @@ def clean_settings(manifest: dict, form: dict, old: dict) -> dict:
         elif kind == "multiselect":
             values[key] = ",".join(_picked(key, f, form))
         elif kind == "items":  # one JSON text; a form that does not carry the catalogue (no marker) leaves the stored value alone
-            values[key] = item_rows.dump(item_rows.from_form(f, form)) if form.get(f"{key}__items") else old.get(key, "")
+            values[key] = item_rows.dump(item_rows.from_form(f, form, old.get(key))) if form.get(f"{key}__items") else old.get(key, "")
         elif kind == "password" and not raw:
             values[key] = old.get(key, "")  # blank = keep the stored secret
         elif kind in ("select", "radio"):
@@ -2844,13 +2879,14 @@ def _check_tokenless(
 ) -> None:
     """``service.token: false`` (a plugin with a service that has NO token and no Plugin API): refuse what only works with a token - a connection file with
     ``{token}``, a bundle that carries it, a public route that checks it (``token_header``), tiles (the plugin fills them through the API), settings the
-    service writes itself (``value`` fields, ``service_writable``) and a guide step that shows the token. A promise the package cannot keep is refused when it is read, never dropped quietly."""
+    service writes itself (``value`` fields, ``service_writable``, display lines in the rows of an ``items`` setting) and a guide step that shows the token. A promise the package cannot keep is refused when it is read, never dropped quietly."""
     if (
         (conn_file and "{token}" in conn_file["template"])
         or any(b.get("connection_file_to") for b in bundles)
         or any(r.get("token_header") for r in service.get("routes", []))
         or tiles
         or any(f.get("type") == "value" or f.get("service_writable") for f in fields)
+        or line_keys({"settings": fields})  # a display line of a row (items.py) is written by the service too
         or any(st.get("type") == "token" for st in (setup or {}).get("flow", []))  # a guide that asks for the token
     ):
         raise AddonError("addon.err_service_token")
@@ -2964,12 +3000,33 @@ def service_set(conn: sqlite3.Connection, addon: dict, changes: dict) -> list[st
     if not isinstance(changes, dict) or not changes:
         raise SettingError("invalid_body", "'values' must be an object with the settings to change.")
     allowed = writable_keys(addon)
+    fields = {f["key"]: f for f in addon["m"]["settings"]}
+    lines = {  # ``<setting>.<row id>.<field>``: a display line of a row of an items setting
+        k: v
+        for k, v in changes.items()
+        if isinstance(k, str) and k.count(".") == 2 and fields.get(k.split(".")[0], {}).get("type") == "items"
+    }
+    changes = {k: v for k, v in changes.items() if k not in lines}
     refused = sorted(k for k in changes if k not in allowed)
     if refused:
-        raise SettingError(
-            "not_writable", f"The service may not change: {', '.join(refused)}. Allowed: {', '.join(sorted(allowed)) or 'nothing'}."
-        )
-    fields = {f["key"]: f for f in addon["m"]["settings"]}
+        shown = sorted(allowed | set(line_keys(addon["m"])))
+        raise SettingError("not_writable", f"The service may not change: {', '.join(refused)}. Allowed: {', '.join(shown) or 'nothing'}.")
+    stored, done = dict(addon["vals"]), []
+    for line, text in lines.items():
+        if text is not None and (isinstance(text, bool) or not isinstance(text, str | int | float)):
+            raise SettingError("invalid_value", f"'{line}' must be a text or a number.", {line: "err.choice"})
+        setting, row, field = line.split(".")
+        try:
+            written = item_rows.write_line(fields[setting], stored.get(setting), row, field, text)
+        except ValueError as exc:
+            raise SettingError("not_writable", str(exc)) from exc
+        if written is not None:  # (None: the row is off or gone - nothing to show the line in, nothing stored, not listed as changed)
+            stored[setting] = item_rows.dump(written)
+            done.append(line)
+    if not changes:
+        if done:
+            conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(_sealed(addon["m"], stored)), addon["id"]))
+        return sorted(done)
     form: dict[str, str] = {}
     for key, value in changes.items():
         kind = fields[key]["type"]
@@ -2987,12 +3044,12 @@ def service_set(conn: sqlite3.Connection, addon: dict, changes: dict) -> list[st
     errors = check_settings(sub, guide_form(addon, form, only), addon["vals"])
     if errors:
         raise SettingError("invalid_value", "One or more values are not valid.", errors)
-    new = {**addon["vals"], **clean_settings(sub, form, addon["vals"])}
+    new = {**stored, **clean_settings(sub, form, addon["vals"])}
     for key in changes:
         if fields[key]["type"] == "value":
             new[key] = form.get(key, "")[:200]  # the service sets what it shows
     conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(_sealed(addon["m"], new)), addon["id"]))
-    return sorted(changes)
+    return sorted([*changes, *done])
 
 
 def _guide_values(addon: dict, form: dict, only: set[str] | None) -> dict:

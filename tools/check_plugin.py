@@ -281,6 +281,9 @@ def check(target: Path) -> tuple[list[str], list[str]]:
                 notes.append(f"Setting '{name}', row '{got['id']}': 'interface' is not a field of the Plugin API and was left out (see docs/api.md; not measured_at).")
         if manifest.get("bridge") and any(r.get("interface") for r in kept["catalog"]):
             notes.append(f"Setting '{name}': a plugin with 'bridge' takes what the person binds, so an 'interface' of a row changes nothing there.")
+        custom = kept.get("custom") or {}
+        if any(fd["type"] == "value" for r in kept["catalog"] for fd in r["fields"]) or any(fd["type"] == "value" for fd in custom.get("fields", [])) or custom.get("name") is False:
+            notes.append(f"Setting '{name}': a 'value' line in a row and 'custom.name: false' came after the type 'items' itself - an older Car Assistant draws an input / a name field instead; set 'min_app' to the first release that has them (see the changelog).")
         if not manifest.get("min_app"):
             notes.append(f"Setting '{name}': the type 'items' needs a Car Assistant that knows it - an older one shows a plain text field; set 'min_app' (docs/plugins.md).")
     asked = data.get("downloads") if isinstance(data.get("downloads"), list) else []

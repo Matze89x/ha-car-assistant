@@ -1177,6 +1177,10 @@ async def addons_setup(request: Request, vid: int, aid: int):
     events.changed()
     if token:
         return _token_page(request, token, addon["m"]["name"], vid, addon)
+    if (
+        addon["kind"] == "plugin"
+    ):  # a plugin stays on its settings page (same tab, the address keeps #tab-...) and says Saved there; an integration goes back to its list
+        return go(request, f"/v/{vid}/integrations/{aid}/settings", "saved")
     return go(request, _where(addon["kind"], vid), "saved")
 
 

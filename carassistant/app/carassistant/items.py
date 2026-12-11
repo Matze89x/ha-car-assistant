@@ -32,7 +32,9 @@ KINDS = (
     "number",
     "select",
     "interface",
-)  # ``interface``: the person picks a field of the Plugin API this row fills (the app lists them all, a held one is greyed out)
+    "value",
+)  # ``interface``: the person picks a field of the Plugin API this row fills (the app lists them all, a held one is greyed out); ``value``: a line the person only
+# READS - a label and a text (``default``) until the service writes its own per row (``<setting>.<row>.<field>``, ``write_line``)
 
 
 # ------------------------------------------------------------------ the manifest
@@ -43,8 +45,9 @@ def _num(value) -> float | None:
 
 
 def clean_fields(raw) -> list[dict]:
-    """The small fields of a row (or of an own row): ``key``, ``type`` (text / number / select), ``label``, ``placeholder``, ``unit``, ``min`` / ``max`` /
-    ``step`` (number), ``options`` (select, at most 16), ``max_length`` (text, 80 by default, 200 at most), ``required``, ``default``, ``l10n``."""
+    """The small fields of a row (or of an own row): ``key``, ``type`` (text / number / select / interface / value), ``label``, ``placeholder``, ``unit``, ``min`` / ``max`` /
+    ``step`` (number), ``options`` (select, at most 16), ``max_length`` (text, 80 by default, 200 at most), ``required``, ``default``, ``l10n``. A ``value`` is no
+    input: a line to read (its ``label``, may be empty, and its text - the ``default`` until the service writes one)."""
     from .addons import _l10n, _options, _text
 
     out: list[dict] = []
@@ -53,7 +56,7 @@ def clean_fields(raw) -> list[dict]:
         if not isinstance(key, str) or not FIELD_KEY.match(key) or key in RESERVED or any(x["key"] == key for x in out):
             continue
         kind = item.get("type") if item.get("type") in KINDS else "text"
-        field: dict = {"key": key, "type": kind, "label": _text(item, "label", 40) or key}
+        field: dict = {"key": key, "type": kind, "label": _text(item, "label", 40) or (key if kind != "value" else "")}
         if kind == "select":
             options = _options(item, "options", l10n=True)[:MAX_SELECT]
             if options:
@@ -70,9 +73,9 @@ def clean_fields(raw) -> list[dict]:
                 if (number := _num(item.get(bound))) is not None:
                     field[bound] = number
         for name, width in (("placeholder", 80), ("unit", 16)):
-            if kind != "select" and _text(item, name, width):
+            if kind not in ("select", "value") and _text(item, name, width):
                 field[name] = _text(item, name, width)
-        if item.get("required") is True:
+        if item.get("required") is True and kind != "value":
             field["required"] = True
         default = item.get("default")
         if kind == "number" and _num(default) is not None:
@@ -81,8 +84,11 @@ def clean_fields(raw) -> list[dict]:
             field["default"] = _text(item, "default", field["max_length"])
         elif kind == "select" and default in {o["value"] for o in field["options"]}:
             field["default"] = default
-        if _l10n(item.get("l10n"), {"label": 40, "placeholder": 80, "unit": 16}):
-            field["l10n"] = _l10n(item.get("l10n"), {"label": 40, "placeholder": 80, "unit": 16})
+        elif kind == "value" and _text(item, "default", TEXT_MAX):
+            field["default"] = _text(item, "default", TEXT_MAX)
+        limits = {"label": 40, "default": TEXT_MAX} if kind == "value" else {"label": 40, "placeholder": 80, "unit": 16}
+        if _l10n(item.get("l10n"), limits):
+            field["l10n"] = _l10n(item.get("l10n"), limits)
         out.append(field)
     return out
 
@@ -115,6 +121,9 @@ def clean_field(f: dict) -> dict:
         limit = custom.get("max_rows")
         out["custom"] = {
             "label": _text(custom, "label", 60),
+            **(
+                {"name": False} if custom.get("name") is False else {}
+            ),  # no name field: the app gives an own row its id itself (row_1, row_2, ...)
             "max_rows": limit if isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= MAX_CUSTOM else 20,
             "fields": clean_fields(custom.get("fields")),
             **({"l10n": _l10n(custom.get("l10n"), {"label": 60})} if _l10n(custom.get("l10n"), {"label": 60}) else {}),
@@ -201,7 +210,7 @@ def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = 
         return {k: v for k, v in ((obj.get("l10n") or {}).get(lang) or {}).items() if k in names}
 
     def field(fd: dict) -> dict:
-        out = {**fd, **pick(fd, ("label", "placeholder", "unit"))}
+        out = {**fd, **pick(fd, ("label", "placeholder", "unit", "default") if fd["type"] == "value" else ("label", "placeholder", "unit"))}
         if (
             fd["type"] == "interface"
         ):  # every interface of the Plugin API: free ones to pick, one another plugin of the car holds says so and is greyed out
@@ -266,6 +275,8 @@ def _read(fields: list[dict], form: dict, base: str, defaults: bool = True) -> d
     is kept as typed, so the page can show it again and ``problems`` can say what is wrong."""
     out: dict = {}
     for fd in fields:
+        if fd["type"] == "value":  # a line to read: nothing comes from the form
+            continue
         raw = str(form.get(base + fd["key"]) or "").strip()
         if fd["type"] == "text":
             raw = raw[: fd.get("max_length", TEXT_DEFAULT)]
@@ -281,34 +292,65 @@ def _read(fields: list[dict], form: dict, base: str, defaults: bool = True) -> d
     return out
 
 
-def from_form(f: dict, form: dict) -> dict:
+def _kept(spec: list[dict], got) -> dict:
+    """What the service wrote into the display lines (type ``value``) of a row: the form has no input for them, so a save keeps them from the stored value."""
+    got = got if isinstance(got, dict) else {}
+    return {fd["key"]: got[fd["key"]] for fd in spec if fd["type"] == "value" and isinstance(got.get(fd["key"]), str) and got[fd["key"]]}
+
+
+def _own_ids(used: set[str]):
+    """``row_1``, ``row_2`` ... for own rows without a name: always above the highest number in use, so a row that was taken away is not given to a new one at once."""
+    n = max([int(m.group(1)) for x in used if (m := re.fullmatch(r"row_(\d+)", x))] or [0])
+    while True:
+        n += 1
+        yield f"row_{n}"
+
+
+def from_form(f: dict, form: dict, old=None) -> dict:
     """The value of the setting as the form says it: every row of the catalogue (a row that is off is ``{"on": false}``) and, when the package allows own rows, the
-    own rows that have an id or any value (``_custom``). Not checked - ``problems`` says what is wrong."""
+    own rows that have an id or any value (``_custom``). ``old`` = the stored value: what the service wrote into the display lines stays, and an own row without a
+    name (``custom.name: false``) keeps its id or is given the next free ``row_n``. Not checked - ``problems`` says what is wrong."""
     key = f["key"]
+    before = parse(old)
     value: dict = {}
     for row in f.get("catalog", []):
         base = f"{key}__{row['id']}__"
         if form.get(base + "on") and not row.get("taken"):
-            value[row["id"]] = {"on": True, **_read(row["fields"], form, base)}
+            value[row["id"]] = {"on": True, **_read(row["fields"], form, base), **_kept(row["fields"], before.get(row["id"]))}
         else:
             value[row["id"]] = {"on": False}
     custom = f.get("custom")
     if custom:
-        rows = []
+        named = custom.get("name") is not False
+        posted = []
         for n in range(custom["max_rows"]):
             base = f"{key}__~{n}__"
             rid = re.sub(r"\s+", "_", str(form.get(base + "id") or "").strip().lower())[:32]
             if rid or _read(
                 custom["fields"], form, base, defaults=False
             ):  # a blank row (no name, nothing typed - a default is not typed) is no row
-                rows.append({"id": rid, **_read(custom["fields"], form, base)})
-        value[CUSTOM] = rows
+                posted.append((rid, base))
+        if not named:  # the id is bookkeeping: a valid one that is not taken is kept (the row stays itself), every other one is made new
+            seen = {row["id"] for row in f.get("catalog", [])}
+            ids = []
+            for rid, _ in posted:
+                ok = bool(ID.match(rid)) and rid not in seen
+                ids.append(rid if ok else "")
+                seen.add(rid if ok else "")
+            fresh = _own_ids(seen | {str(r.get("id") or "") for r in before.get(CUSTOM) or [] if isinstance(r, dict)})
+            posted = [(rid or next(fresh), base) for rid, (_, base) in zip(ids, posted, strict=True)]
+        stored = {str(r.get("id")): r for r in before.get(CUSTOM) or [] if isinstance(r, dict)}
+        value[CUSTOM] = [
+            {"id": rid, **_read(custom["fields"], form, base), **_kept(custom["fields"], stored.get(rid))} for rid, base in posted
+        ]
     return value
 
 
 def _field_problems(fields: list[dict], values: dict) -> dict[str, str]:
     bad: dict[str, str] = {}
     for fd in fields:
+        if fd["type"] == "value":
+            continue
         got = values.get(fd["key"])
         if got in (None, ""):
             if fd.get("required"):
@@ -370,6 +412,40 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
 # ------------------------------------------------------------------ interfaces, defaults, the service
 
 
+MAX_LINE = 200  # characters of what the service writes into a display line
+
+
+def write_line(f: dict, raw, row_id: str, key: str, text) -> dict | None:
+    """The stored value after the service wrote ``text`` into the display line ``key`` (a field of the type ``value``) of the row ``row_id``: a row of the catalogue
+    that is on, or an own row. ``None`` = nothing to store - the row is off (it shows no line) or it is an own row that is not there (the person took it away
+    while the service was writing). A row of the catalogue or a line the package does not have is a ``ValueError``: a typo in the service must be loud.
+    ``text`` None or empty takes the line back to its fixed text (``default``)."""
+    value = parse(raw)
+    text = "" if text is None else str(text)[:MAX_LINE]
+    row = next((r for r in f.get("catalog", []) if r["id"] == row_id), None)
+    custom = f.get("custom") or {}
+    if row is None and not custom:
+        raise ValueError(f"'{f['key']}' has no row '{row_id}'.")
+    spec = row["fields"] if row is not None else custom.get("fields", [])
+    if not any(fd["key"] == key and fd["type"] == "value" for fd in spec):
+        raise ValueError(
+            f"{'The row ' + repr(row_id) if row is not None else 'The own rows'} of '{f['key']}' {'has' if row is not None else 'have'} no display line '{key}'."
+        )
+    if row is not None:
+        target = value.get(row_id)
+        if not (isinstance(target, dict) and target.get("on") is True):
+            return None
+    else:
+        target = next((r for r in value.get(CUSTOM) or [] if isinstance(r, dict) and r.get("id") == row_id), None)
+        if target is None:
+            return None
+    if text:
+        target[key] = text
+    else:
+        target.pop(key, None)
+    return value
+
+
 def chosen(f: dict, raw) -> list[str]:
     """The interfaces of the rows that are switched on (what the plugin takes on the car), each once, in the order of the catalogue."""
     value = parse(raw)
@@ -406,6 +482,8 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
         shown = []
         for fd in spec:
             text = got.get(fd["key"]) if on else fd.get("default")  # a row that is off shows what it would start with
+            if fd["type"] == "value" and not (on and text):
+                text = fd.get("default")  # a display line: what the service wrote, until then the fixed text
             shown.append({**fd, "value": "" if text is None else str(text), "error": errors.get(fd["key"], "")})
         return shown
 

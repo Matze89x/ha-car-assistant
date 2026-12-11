@@ -620,8 +620,14 @@ MEASURE = r"""
       if (t) { lines.push({e: e, y: r.top, l: r.left, r: r.right, a: seeThrough(cs.borderTopColor), i: lines.length}); }
       if (b) { lines.push({e: e, y: r.bottom - parseFloat(cs.borderBottomWidth), l: r.left, r: r.right, a: seeThrough(cs.borderBottomColor), i: lines.length}); }
     });
-    var seen = {};
-    function content(el) { return Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); }) || el.matches('input, select, textarea, button, svg, img, canvas, .switch, a'); }
+    var seen = {}, scroll0 = window.scrollY;
+    function probe(px, py) {  /* what is at a point of the page: a point below the first screen is brought into view first (elementsFromPoint only sees the screen) */
+      window.scrollTo({top: Math.max(0, scroll0 + py - window.innerHeight / 2), behavior: 'instant'});
+      var found = document.elementsFromPoint(px, py + scroll0 - window.scrollY);
+      window.scrollTo({top: scroll0, behavior: 'instant'});
+      return found;
+    }
+    function content(el) { return Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); }) || el.matches('input, select, textarea, button, svg, img, canvas, .switch, a, .empty-state, .flash'); }  /* (a status block or a note between two rows is something: the lines above and below it are not a strip of air) */
     lines.forEach(function (a) {
       lines.forEach(function (b) {
         var d = b.y - a.y;
@@ -640,7 +646,7 @@ MEASURE = r"""
         var x = (Math.max(a.l, b.l) + Math.min(a.r, b.r)) / 2, filled = false;
         [0.25, 0.5, 0.75].forEach(function (f) {
           var px = Math.max(a.l, b.l) + ov * f, py = (a.y + b.y) / 2 + 0.5;
-          if (d > 2.5) { document.elementsFromPoint(px, py).forEach(function (el) { if (content(el)) { filled = true; } }); }
+          if (d > 2.5) { probe(px, py).forEach(function (el) { if (content(el)) { filled = true; } }); }
         });
         if (filled) { return; }
         var key = Math.round(a.y) + '|' + Math.round(b.y) + '|' + Math.round(a.l), win = a.e.closest('.sub-card, .card'), title = ((win.querySelector('h2, .sub-h') || win).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);

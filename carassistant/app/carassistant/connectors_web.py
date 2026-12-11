@@ -191,7 +191,10 @@ def api_plugin_settings(request: Request, vehicle_id: int):
         addon = next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == request.state.api_token["id"]), None)
         if addon is None:
             return _err("no_plugin", "This token does not belong to a plugin of this vehicle.", 404)
-        return {"ok": True, "settings": addons.service_settings(addon), "writable": sorted(addons.writable_keys(addon))}
+        writable = addons.writable_keys(addon) | set(
+            addons.line_keys(addon["m"], addon["vals"])
+        )  # (the display lines of the rows that exist, too)
+        return {"ok": True, "settings": addons.service_settings(addon), "writable": sorted(writable)}
 
 
 @app.get("/api/v1/vehicles/{vehicle_id}/connection")
@@ -258,8 +261,10 @@ async def api_plugin_settings_put(request: Request, vehicle_id: int):
             if exc.fields:
                 body["fields"] = exc.fields
             return JSONResponse(body, status_code=status)
-        connectors.app_log(conn, vehicle_id, addon["addon_id"], "info", "app", f"settings changed by the plugin: {', '.join(keys)}")
-    events.changed()
+        if keys:  # (a display line of a row that is off or gone is ignored: nothing changed)
+            connectors.app_log(conn, vehicle_id, addon["addon_id"], "info", "app", f"settings changed by the plugin: {', '.join(keys)}")
+    if keys:
+        events.changed()
     return {"ok": True, "changed": keys}
 
 

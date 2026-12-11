@@ -461,3 +461,242 @@ def test_the_single_windows_are_offered_next_to_the_group_and_exclude_it(client)
     assert _save(client, vid, pk, {**two, f"{KEY}__~1__target": "windows.front_left"}).status_code == 400  # the same window twice: no
     page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
     assert re.search(r'<option value="windows"\s+disabled', page)  # the group is greyed out while a window of it is taken
+
+
+# ------------------------------------------------------------------ a line to read in a row (type "value") and own rows without a name
+
+
+def _lines_setting():
+    return {
+        "key": KEY,
+        "type": "items",
+        "label": "Readings",
+        "catalog": [
+            {
+                "id": "alpha",
+                "label": "Alpha",
+                "default": True,
+                "fields": [
+                    {"key": "address", "type": "text", "label": "Address"},
+                    {
+                        "key": "source",
+                        "type": "value",
+                        "label": "Today",
+                        "default": "from the car",
+                        "placeholder": "ignored",
+                        "required": True,
+                        "l10n": {"de": {"label": "Heute", "default": "aus dem Auto"}},
+                    },
+                    {"key": "last", "type": "value", "label": "Last value received"},
+                ],
+            },
+            {"id": "beta", "label": "Beta", "fields": [{"key": "note", "type": "value", "default": "Only a note"}]},
+        ],
+        "custom": {
+            "label": "Own rows",
+            "name": False,
+            "max_rows": 4,
+            "fields": [
+                {"key": "address", "type": "text", "label": "Address", "required": True},
+                {"key": "last", "type": "value", "label": "Last value received"},
+            ],
+        },
+    }
+
+
+def _addon(vid, pk):
+    with db.tx() as conn:
+        return addons.get(conn, vid, pk)
+
+
+def test_a_line_to_read_is_cleaned_keeps_its_place_and_has_no_input():
+    field = addons.clean_setting_fields([_lines_setting()])[0]
+    source = field["catalog"][0]["fields"][1]
+    assert [f["type"] for f in field["catalog"][0]["fields"]] == ["text", "value", "value"]
+    assert source == {
+        "key": "source",
+        "type": "value",
+        "label": "Today",
+        "default": "from the car",
+        "l10n": {"de": {"label": "Heute", "default": "aus dem Auto"}},
+    }  # no placeholder, no unit, never required
+    assert field["catalog"][1]["fields"][0]["label"] == ""  # a line may have no label
+    assert field["custom"]["name"] is False
+    value = items.from_form(field, _form(alpha={"on": "1", "address": "x", "source": "typed", "last": "typed"}))
+    assert value["alpha"] == {"on": True, "address": "x"}  # nothing a form says reaches a line
+    assert items.problems(field, value) == {}
+    german = items.localize(field, "de")["catalog"][0]["fields"][1]
+    assert german["label"] == "Heute" and german["default"] == "aus dem Auto"
+    shown = items.view(items.localize(field, "de"), dump_ := items.dump({"alpha": {"on": True, "last": "12 V"}}))["groups"][0]["rows"][0][
+        "fields"
+    ]
+    assert [(f["key"], f["value"]) for f in shown] == [
+        ("address", ""),
+        ("source", "aus dem Auto"),
+        ("last", "12 V"),
+    ]  # the fixed text until the service writes one
+    assert dump_  # (the stored text is what the service wrote)
+
+
+def test_the_service_writes_a_line_per_row_and_a_save_of_the_page_keeps_it(client):
+    vid = create_vehicle(client)
+    pk = _plugin(vid, "items-lines", "Lines", _lines_setting())
+    key = f"{KEY}.alpha.last"
+    with db.tx() as conn:
+        assert addons.service_set(conn, addons.get(conn, vid, pk), {key: "12.5 V"}) == [key]
+    assert _value(client, vid, pk)["alpha"]["last"] == "12.5 V"
+    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    assert re.search(r'class="it-rv">12\.5 V<', page) and 'class="it-rv">from the car<' in page
+    assert page.index(f'name="{KEY}__alpha__address"') < page.index(
+        'class="it-ro"'
+    )  # the line stands where the plugin put it: below the input
+    assert _save(client, vid, pk, _form(alpha={"on": "1", "address": "AB"})).status_code == 303
+    assert _value(client, vid, pk)["alpha"] == {
+        "on": True,
+        "address": "AB",
+        "last": "12.5 V",
+    }  # a save does not wipe what the service wrote
+    with db.tx() as conn:  # empty = back to the fixed text
+        addons.service_set(conn, addons.get(conn, vid, pk), {key: ""})
+    assert "last" not in _value(client, vid, pk)["alpha"]
+    with db.tx() as conn:
+        addons.service_set(conn, addons.get(conn, vid, pk), {key: 7})
+    assert _value(client, vid, pk)["alpha"]["last"] == "7"
+    with db.tx() as conn:
+        addons.service_set(conn, addons.get(conn, vid, pk), {key: "x" * 500})
+    assert len(_value(client, vid, pk)["alpha"]["last"]) == items.MAX_LINE
+    assert _save(client, vid, pk, _form()).status_code == 303  # No: a decided No carries no line
+    assert _value(client, vid, pk)["alpha"] == {"on": False}
+
+
+def test_a_line_of_a_row_that_is_off_or_gone_is_ignored_and_a_typo_is_loud(client):
+    vid = create_vehicle(client)
+    pk = _plugin(vid, "items-lines", "Lines", _lines_setting())
+    assert _save(client, vid, pk, _form(alpha={"on": "1"}, own=[{"id": "", "address": "q"}])).status_code == 303
+    assert [r["id"] for r in _value(client, vid, pk)["_custom"]] == ["row_1"]
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, pk)
+        assert addons.service_set(conn, addon, {f"{KEY}.beta.note": "x"}) == []  # beta is off: nothing to show it in
+        assert addons.service_set(conn, addon, {f"{KEY}.row_9.last": "x"}) == []  # an own row the person took away meanwhile
+        assert addons.service_set(conn, addon, {f"{KEY}.row_1.last": "y", f"{KEY}.alpha.last": "z"}) == [
+            f"{KEY}.alpha.last",
+            f"{KEY}.row_1.last",
+        ]
+        for bad in (f"{KEY}.alpha.address", f"{KEY}.alpha.nope", f"{KEY}.row_1.address", "other.alpha.last"):
+            try:
+                addons.service_set(conn, addons.get(conn, vid, pk), {bad: "x"})
+            except addons.SettingError as exc:
+                assert exc.code == "not_writable", bad
+            else:
+                raise AssertionError(bad)
+        try:
+            addons.service_set(conn, addons.get(conn, vid, pk), {f"{KEY}.alpha.last": True})
+        except addons.SettingError as exc:
+            assert exc.code == "invalid_value"
+        else:
+            raise AssertionError("a yes / no is no text")
+    value = _value(client, vid, pk)
+    assert value["alpha"]["last"] == "z" and value["_custom"][0]["last"] == "y" and "note" not in value["beta"]
+
+
+def test_the_lines_are_part_of_what_the_administrator_approves_and_the_api_lists_them(client):
+    manifest = addons.parse_package(
+        json.dumps({"id": "items-lines", "kind": "plugin", "name": "Lines", "version": "1", "settings": [_lines_setting()]}).encode()
+    )
+    assert addons.line_keys(manifest) == [f"{KEY}.<row>.last", f"{KEY}.<row>.note", f"{KEY}.<row>.source"]
+    plain = {
+        **manifest,
+        "settings": [
+            {
+                **manifest["settings"][0],
+                "catalog": [{**r, "fields": [f for f in r["fields"] if f["type"] != "value"]} for r in manifest["settings"][0]["catalog"]],
+            }
+        ],
+    }
+    assert addons.approval_fingerprint({**manifest, "service": {"entry": "x"}}) != addons.approval_fingerprint(
+        {**plain, "service": {"entry": "x"}}
+    )
+    vid = create_vehicle(client)
+    pk = _plugin(vid, "items-lines", "Lines", _lines_setting())
+    assert _save(client, vid, pk, _form(alpha={"on": "1"}, own=[{"id": "", "address": "q"}])).status_code == 303
+    addon = _addon(vid, pk)
+    assert addons.line_keys(addon["m"], addon["vals"]) == [f"{KEY}.alpha.last", f"{KEY}.alpha.source", f"{KEY}.row_1.last"]  # beta is off
+    with db.tx() as conn:
+        token = addons.new_token(conn, vid, addons.get(conn, vid, pk))
+    h = {"Authorization": f"Bearer {token}"}
+    listed = client.get(f"/api/v1/vehicles/{vid}/plugin-settings", headers=h).json()["writable"]
+    assert f"{KEY}.row_1.last" in listed and f"{KEY}.beta.note" not in listed
+    put = client.put(f"/api/v1/vehicles/{vid}/plugin-settings", headers=h, json={"values": {f"{KEY}.row_1.last": "fine"}})
+    assert put.status_code == 200 and put.json()["changed"] == [f"{KEY}.row_1.last"]
+    nothing = client.put(f"/api/v1/vehicles/{vid}/plugin-settings", headers=h, json={"values": {f"{KEY}.beta.note": "x"}})
+    assert nothing.status_code == 200 and nothing.json()["changed"] == []
+
+
+def test_own_rows_without_a_name_get_their_ids_from_the_app():
+    field = addons.clean_setting_fields([_lines_setting()])[0]
+    form = _form(own=[{"id": "", "address": "a"}, {"id": "", "address": "b"}, {"id": "", "address": ""}])
+    first = items.from_form(field, form)
+    assert [(r["id"], r["address"]) for r in first["_custom"]] == [("row_1", "a"), ("row_2", "b")]  # a blank row is no row
+    # the ids travel with the page; a new row gets the next number above the highest one in use, an old row keeps its id (and what the service wrote)
+    stored = items.dump({"_custom": [{"id": "row_1", "address": "a", "last": "1"}, {"id": "row_2", "address": "b"}]})
+    again = _form(own=[{"id": "row_2", "address": "b"}, {"id": "row_1", "address": "a"}, {"id": "", "address": "c"}])
+    second = items.from_form(field, again, stored)
+    assert [(r["id"], r.get("last")) for r in second["_custom"]] == [("row_2", None), ("row_1", "1"), ("row_3", None)]
+    clash = items.from_form(
+        field, _form(own=[{"id": "row_1", "address": "a"}, {"id": "row_1", "address": "b"}, {"id": "Bad Id!", "address": "c"}])
+    )
+    assert [r["id"] for r in clash["_custom"]] == ["row_1", "row_2", "row_3"]  # an id that is taken or wrong is made new
+    assert items.problems(field, clash) == {}
+    named = {**_lines_setting()}
+    named["custom"] = {k: v for k, v in named["custom"].items() if k != "name"}
+    assert "name" not in addons.clean_setting_fields([named])[0]["custom"]
+
+
+def test_the_page_draws_no_name_field_for_own_rows_without_a_name(client):
+    vid = create_vehicle(client)
+    pk = _plugin(vid, "items-lines", "Lines", _lines_setting())
+    assert _save(client, vid, pk, _form(alpha={"on": "1"}, own=[{"id": "", "address": "q"}])).status_code == 303
+    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    assert f'<input type="hidden" name="{KEY}__~0__id" value="row_1" data-it-id>' in page
+    assert f'name="{KEY}__~0__id" value="row_1" maxlength' not in page and "Own row<" in page
+    assert re.search(rf'name="{KEY}__~#__id" value=""', page)  # the template of a new row: no id yet
+
+
+def test_the_checker_names_the_newer_abilities_of_items(tmp_path):
+    folder = tmp_path / "plugin-b"
+    folder.mkdir()
+    manifest = {"id": "plugin-b", "kind": "plugin", "name": "B", "version": "1", "settings": [_lines_setting()]}
+    (folder / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+    assert "'value' line in a row" in "\n".join(check_plugin.check(folder)[1])
+    plain = _setting()
+    (folder / "plugin.json").write_text(json.dumps({**manifest, "settings": [plain]}), encoding="utf-8")
+    assert "'value' line in a row" not in "\n".join(check_plugin.check(folder)[1])
+
+
+def test_the_automatic_menu_leaves_out_what_a_catalogue_row_already_decides():
+    manifest = {
+        "kind": "plugin",
+        "interfaces": [{"direction": "sends", "fields": ["speed_kmh", "range_km", "windows", "odometer_km"]}],
+        "settings": [
+            {
+                "key": KEY,
+                "type": "items",
+                "catalog": [
+                    {"id": "r", "label": "R", "interface": "range_km"},
+                    {"id": "w", "label": "W", "interface": "windows.front_left"},
+                ],
+            }
+        ],
+    }
+    assert addons.auto_offers(manifest) == ["speed_kmh", "odometer_km"]  # the row decides range_km, a single window excludes its group
+    del manifest["settings"][0]["catalog"]
+    assert addons.auto_offers(manifest) == ["speed_kmh", "range_km", "windows", "odometer_km"]
+
+
+def test_saving_the_settings_of_a_plugin_stays_on_its_settings_page(client):
+    vid = create_vehicle(client)
+    pk = _plugin(vid)
+    done = _save(client, vid, pk, _form(alpha={"on": "1", "address": "x"}))
+    assert done.status_code == 303 and f"/integrations/{pk}/settings?m=saved" in done.headers["location"]
+    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings?m=saved")
+    assert page.status_code == 200 and "Saved" in page.text

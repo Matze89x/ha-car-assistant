@@ -3494,6 +3494,7 @@
   "err.items_id": "Nazwa własnego wiersza: małe litery, cyfry i podkreślenia, na początku litera, każda nazwa tylko raz.",
   "items.own": "Własne wiersze",
   "items.own_name": "Nazwa",
+  "items.own_row": "Własny wiersz",
   "items.switch": "Używaj: {name}",
   "hab.conn_title": "Połączenie z Home Assistant",
   "hab.saved_auto": "Zapisano"
