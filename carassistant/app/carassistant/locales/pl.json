@@ -1261,8 +1261,6 @@
   "iface.free": "Dostępny",
   "iface.busy": "Zajęty",
   "iface.channel": "Kanał Plugin API",
-  "iface.search": "Szukaj",
-  "iface.none": "Nic nie znaleziono",
   "iface.clear": "Rozłącz",
   "iface.off": "Rozłączono",
   "iface.menu_help": "Zaznaczone = ta wtyczka zajmuje to dla siebie w tym samochodzie. Odznaczone = wolne dla innych wtyczek. Nowa wtyczka zaczyna ze wszystkim włączonym - poza tym, co już używa inna wtyczka.",

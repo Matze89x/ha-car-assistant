@@ -171,7 +171,7 @@ PICKSTATE = """JSON.stringify((function () {
   return {rows: document.querySelectorAll('.pk-row').length, open: !pop.hidden, inside: r.left >= -1 && r.right <= window.innerWidth + 1,
     sideScroll: document.documentElement.scrollWidth > window.innerWidth + 1, value: document.querySelector('select[data-pick]').value,
     takenOff: taken.disabled, takenTag: taken.querySelector('.pk-tag').textContent, shown: document.querySelector('.pk-btn').textContent,
-    visible: Array.prototype.filter.call(document.querySelectorAll('.pk-row'), function (x) { return !x.hidden; }).length};
+    groups: document.querySelectorAll('.pk-grp').length};
 })())"""
 
 
@@ -185,12 +185,12 @@ def test_the_list_of_plugin_api_channels_opens_under_its_field_a_taken_one_canno
     b.wait_for("document.querySelector('.pk-btn')", seconds=10)
     click(b, ".pk-btn")
     got = json.loads(b.run(PICKSTATE))
-    assert got["open"] and got["inside"] and not got["sideScroll"] and got["rows"] > 20, got
+    assert got["open"] and got["inside"] and not got["sideScroll"] and got["rows"] > 20 and 3 < got["groups"] < 12, (
+        got
+    )  # a heading per group, once
     assert got["takenOff"] and got["takenTag"] == "Taken", got  # greyed out, only "Taken" (who holds it is the tooltip)
     b.run("document.querySelector('.pk-row[data-v=\"speed_kmh\"]').click()")  # a click on a taken one changes nothing
     assert json.loads(b.run(PICKSTATE))["value"] == ""
-    b.run("var f = document.querySelector('.pk-find'); f.value = 'battery_pct'; f.dispatchEvent(new Event('input', {bubbles: true}))")
-    assert json.loads(b.run(PICKSTATE))["visible"] == 1
     b.run("document.querySelector('.pk-row[data-v=\"battery_pct\"]').click()")
     got = json.loads(b.run(PICKSTATE))
     assert got["value"] == "battery_pct" and not got["open"] and got["shown"], got

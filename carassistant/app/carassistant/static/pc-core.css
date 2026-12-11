@@ -5092,24 +5092,23 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .it-custom { display: grid; gap: var(--sp-win); }
 .it-add { justify-self: stretch; width: 100%; min-height: 48px; }
 
-/* The list of Plugin API channels of an own row (static/app.js, select[data-pick]): a field with a search and a list below it; the select stays in the form, hidden */
+/* The list of Plugin API channels of an own row (static/app.js, select[data-pick]): a field with a search and a list below it, in the flow of the page (the window around it clips what floats out of it); the select stays in the form, hidden */
 .pk { position: relative; }
 .pk-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .pk-btn { width: 100%; min-height: 48px; display: block; background-color: rgba(var(--fg-rgb), .06); border: 1px solid var(--glass-b); box-shadow: none; font-weight: 400; text-align: left; font-size: 16px; border-radius: var(--r-s); padding: 0 80px 0 14px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%239BA1AC' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 15px center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pk-clear { position: absolute; right: 38px; top: 6px; width: 36px; min-height: 36px; padding: 0; font-size: 20px; line-height: 1; background: none; border: 0; box-shadow: none; color: var(--muted); }
-.pk-pop { margin-top: 6px; background: rgba(var(--fg-rgb), .03); border: 1px solid var(--glass-b); border-radius: var(--r-m); overflow: hidden; }  /* (in the flow, not over the page: the window around it clips whatever floats out of it) */
-.pk-find { width: calc(100% - 20px); margin: 10px; }
-.pk-list { max-height: 320px; overflow-y: auto; }
-.pk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 0; padding: 11px 14px; text-align: left; border: 0; border-top: 1px solid var(--glass-b); border-radius: 0; background: none; box-shadow: none; }
+.pk-pop { margin-top: 6px; padding: 6px; background: rgba(var(--fg-rgb), .03); border: 1px solid var(--glass-b); border-radius: var(--r-m); }
+.pk-list { display: grid; gap: 1px; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+.pk-grp { margin: 8px 8px 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.pk-grp:first-child { margin-top: 2px; }
+.pk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 0; padding: 7px 10px; text-align: left; border: 0; border-radius: var(--r-s); background: none; box-shadow: none; }
 .pk-row:hover:not(:disabled) { background: rgba(var(--fg-rgb), .06); }
 .pk-row.is-sel { background: rgba(var(--accent-rgb), .12); box-shadow: inset 3px 0 0 var(--accent); }
 .pk-row.is-off { cursor: default; }
 .pk-row.is-off .pk-l { opacity: .45; }
-.pk-l { display: grid; gap: 2px; min-width: 0; text-align: left; }
-.pk-l b { font-weight: 500; font-size: 16px; }
-.pk-l i { font-style: normal; font-size: 13px; color: var(--muted); }
-.pk-l code { font-size: 12px; color: var(--muted); background: none; padding: 0; border: 0; }
-.pk-tag { flex: none; font-size: 12px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; background: var(--glass); color: var(--muted); }
+.pk-l { display: grid; gap: 0; min-width: 0; text-align: left; }
+.pk-l b { font-weight: 500; font-size: 15px; line-height: 1.25; }
+.pk-l i { font-style: normal; font-size: 11px; line-height: 1.25; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-tag { flex: none; font-size: 12px; padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: var(--glass); color: var(--muted); }
 .pk-tag.ok { color: var(--ok); }
-.pk-none { margin: 0; padding: 14px; color: var(--muted); }
-.pk-clear[hidden], .pk-pop[hidden], .pk-none[hidden], .pk-row[hidden] { display: none; }  /* (the hidden attribute loses against display) */
+.pk-clear[hidden], .pk-pop[hidden] { display: none; }  /* (the hidden attribute loses against display) */
