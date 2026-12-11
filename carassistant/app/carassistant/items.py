@@ -27,7 +27,12 @@ MAX_SELECT = 16  # choices of a select field
 TEXT_DEFAULT, TEXT_MAX = 80, 200  # how long a text field may be (``max_length``)
 RESERVED = ("on", "id")  # names a field of a row may not have (the switch, the id of an own row)
 CUSTOM = "_custom"  # where the own rows are stored
-KINDS = ("text", "number", "select")
+KINDS = (
+    "text",
+    "number",
+    "select",
+    "interface",
+)  # ``interface``: the person picks a field of the Plugin API this row fills (the app lists them all, a held one is greyed out)
 
 
 # ------------------------------------------------------------------ the manifest
@@ -115,13 +120,23 @@ def clean_field(f: dict) -> dict:
     return out
 
 
+def interface_names() -> list[str]:
+    """Every field of the Plugin API a row may fill (all it knows, apart from the time of the reading)."""
+    return sorted(connectors.KNOWN - {"measured_at"})
+
+
+def custom_interface_keys(f: dict) -> list[str]:
+    """The keys of the small fields of kind ``interface`` of the own rows."""
+    return [fd["key"] for fd in (f.get("custom") or {}).get("fields", []) if fd["type"] == "interface"]
+
+
 def usable(f: dict) -> bool:
     """Is there anything to show? A setting of this type without a row and without own rows is drawn as a plain text field."""
     return bool(f.get("catalog") or f.get("custom"))
 
 
 def takes_interfaces(f: dict) -> bool:
-    return f.get("type") == "items" and any(r.get("interface") for r in f.get("catalog", []))
+    return f.get("type") == "items" and (any(r.get("interface") for r in f.get("catalog", [])) or bool(custom_interface_keys(f)))
 
 
 def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = None) -> dict:
@@ -132,7 +147,18 @@ def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = 
 
     def field(fd: dict) -> dict:
         out = {**fd, **pick(fd, ("label", "placeholder", "unit"))}
-        if fd.get("options"):
+        if (
+            fd["type"] == "interface"
+        ):  # every interface of the Plugin API: free ones to pick, one another plugin of the car holds says so and is greyed out
+            from . import i18n
+            from .addons import interface_options
+
+            t = i18n.translator(lang)
+            out["options"] = [
+                {**o, "label": f"{o['label']} - {t('hab.taken', name=o['taken'])}"} if o.get("taken") else o
+                for o in interface_options(interface_names(), lang, held, own_pk)
+            ]
+        elif fd.get("options"):
             out["options"] = [{**o, "label": ((o.get("l10n") or {}).get(lang) or {}).get("label", o["label"])} for o in fd["options"]]
         return out
 
@@ -230,7 +256,7 @@ def _field_problems(fields: list[dict], values: dict) -> dict[str, str]:
         elif fd["type"] == "number":
             if not isinstance(got, int | float) or isinstance(got, bool) or not (fd.get("min", got) <= got <= fd.get("max", got)):
                 bad[fd["key"]] = "err.number"
-        elif fd["type"] == "select" and got not in {o["value"] for o in fd.get("options", [])}:
+        elif (fd["type"] == "select" and got not in {o["value"] for o in fd.get("options", [])}) or (fd["type"] == "interface" and got not in interface_names()):
             bad[fd["key"]] = "err.choice"
     return bad
 
@@ -255,6 +281,11 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
             if not isinstance(got, dict):
                 continue
             found = _field_problems(custom["fields"], got)
+            for key in custom_interface_keys(
+                f
+            ):  # the interface of an own row: one of the Plugin API, and not one another plugin of the car holds
+                if got.get(key) in (taken or {}):
+                    found[key] = "err.interface_taken"
             if not ID.match(str(got.get("id") or "")) or got["id"] in seen:
                 found["id"] = "err.items_id"
             else:
@@ -270,13 +301,17 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
 def chosen(f: dict, raw) -> list[str]:
     """The interfaces of the rows that are switched on (what the plugin takes on the car), each once, in the order of the catalogue."""
     value = parse(raw)
-    return list(
-        dict.fromkeys(
-            row["interface"]
-            for row in f.get("catalog", [])
-            if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True
-        )
-    )
+    names = [
+        row["interface"]
+        for row in f.get("catalog", [])
+        if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True
+    ]
+    keys = custom_interface_keys(f)
+    for got in (
+        value.get(CUSTOM) if isinstance(value.get(CUSTOM), list) else []
+    ):  # an own row that picked an interface takes it (the others hold nothing)
+        names += [got[k] for k in keys if isinstance(got, dict) and got.get(k) in interface_names()]
+    return list(dict.fromkeys(names))
 
 
 def defaults(f: dict, taken: set[str] | frozenset[str] = frozenset()) -> str | None:

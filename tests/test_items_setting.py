@@ -351,3 +351,62 @@ def test_a_blank_own_row_is_dropped_even_when_its_fields_have_defaults():
     value = items.from_form(field, form)
     assert value["_custom"] == [{"id": "real", "address": "x", "every": 300}]  # blanks vanish, a real row gets its default
     assert items.problems(field, value) == {}
+
+
+# ------------------------------------------------------------------ an own row that picks an interface (kind "interface")
+
+
+def _own_interface_setting():
+    return {
+        "key": KEY,
+        "type": "items",
+        "label": "Queries",
+        "catalog": [],
+        "custom": {
+            "label": "Own queries",
+            "max_rows": 5,
+            "fields": [
+                {"key": "request", "type": "text", "label": "Request", "required": True},
+                {"key": "target", "type": "interface", "label": "Fills"},
+                {"key": "factor", "type": "number", "label": "Factor", "default": 1},
+            ],
+        },
+    }
+
+
+def test_an_own_row_picks_an_interface_a_held_one_is_greyed_out_and_refused(client):
+    vid = create_vehicle(client)
+    _plugin(vid, "holder", "Holder", _setting())  # takes speed_kmh (alpha is on from the start)
+    pk = _plugin(vid, "items-own", "Own", _own_interface_setting())
+    field = addons.clean_setting_fields([_own_interface_setting()])[0]
+    assert items.takes_interfaces(field) and items.custom_interface_keys(field) == ["target"]
+    with db.tx() as conn:
+        held = claims.owners(conn, vid)
+    options = items.localize(field, "en", held, own_pk=pk)["custom"]["fields"][1]["options"]
+    by_value = {o["value"]: o for o in options}
+    assert (
+        "speed_kmh" in by_value and by_value["speed_kmh"].get("taken") == "Holder" and "Taken by Holder" in by_value["speed_kmh"]["label"]
+    )
+    assert "range_km" in by_value and "taken" not in by_value["range_km"] and "measured_at" not in by_value
+    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    assert re.search(r'<option value="speed_kmh"\s+disabled>[^<]*Taken by Holder', page)  # greyed out, with who holds it
+    assert re.search(r'<option value="range_km"\s*>', page)  # a free one can be picked
+    # a held one is refused even in a hand-made request; a free one is taken for the plugin; the empty choice (Disconnected) takes nothing
+    bad = _save(
+        client, vid, pk, {f"{KEY}__items": "1", f"{KEY}__~0__id": "q1", f"{KEY}__~0__request": "7E0", f"{KEY}__~0__target": "speed_kmh"}
+    )
+    assert bad.status_code == 400
+    with db.tx() as conn:
+        assert claims.held_by(conn, vid, pk) == []
+    ok = _save(
+        client, vid, pk, {f"{KEY}__items": "1", f"{KEY}__~0__id": "q1", f"{KEY}__~0__request": "7E0", f"{KEY}__~0__target": "range_km"}
+    )
+    assert ok.status_code == 303
+    with db.tx() as conn:
+        assert claims.held_by(conn, vid, pk) == ["range_km"]
+    value = _value(client, vid, pk)
+    assert value["_custom"] == [{"id": "q1", "request": "7E0", "target": "range_km", "factor": 1}]
+    off = _save(client, vid, pk, {f"{KEY}__items": "1", f"{KEY}__~0__id": "q1", f"{KEY}__~0__request": "7E0", f"{KEY}__~0__target": ""})
+    assert off.status_code == 303
+    with db.tx() as conn:
+        assert claims.held_by(conn, vid, pk) == []  # Disconnected: given back
