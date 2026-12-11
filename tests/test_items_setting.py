@@ -384,9 +384,7 @@ def test_an_own_row_picks_an_interface_a_held_one_is_greyed_out_and_refused(clie
         held = claims.owners(conn, vid)
     options = items.localize(field, "en", held, own_pk=pk)["custom"]["fields"][1]["options"]
     by_value = {o["value"]: o for o in options}
-    assert (
-        "speed_kmh" in by_value and by_value["speed_kmh"].get("taken") == "Holder" and "Taken by Holder" in by_value["speed_kmh"]["label"]
-    )
+    assert "speed_kmh" in by_value and by_value["speed_kmh"].get("taken") == "Holder"
     assert "range_km" in by_value and "taken" not in by_value["range_km"] and "measured_at" not in by_value
     page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
     assert re.search(r'<option value="speed_kmh"\s+disabled>[^<]*Taken by Holder', page)  # greyed out, with who holds it
@@ -410,3 +408,39 @@ def test_an_own_row_picks_an_interface_a_held_one_is_greyed_out_and_refused(clie
     assert off.status_code == 303
     with db.tx() as conn:
         assert claims.held_by(conn, vid, pk) == []  # Disconnected: given back
+
+
+def test_an_interface_the_plugin_itself_uses_is_greyed_out_in_its_own_rows_and_refused(client):
+    vid = create_vehicle(client)
+    setting = _own_interface_setting()
+    setting["catalog"] = [
+        {
+            "id": "alpha",
+            "label": "Alpha row",
+            "default": False,
+            "interface": "speed_kmh",
+            "fields": [{"key": "address", "type": "text", "label": "Address"}],
+        }
+    ]
+    pk = _plugin(vid, "items-self", "Own", setting)
+    row = {
+        f"{KEY}__items": "1",
+        f"{KEY}__alpha__on": "1",
+        f"{KEY}__alpha__address": "22F1",
+        f"{KEY}__~0__id": "q1",
+        f"{KEY}__~0__request": "7E0",
+    }
+    bad = _save(client, vid, pk, {**row, f"{KEY}__~0__target": "speed_kmh"})  # the row of the catalogue has it
+    assert bad.status_code == 400
+    two = _save(
+        client,
+        vid,
+        pk,
+        {**row, f"{KEY}__~0__target": "range_km", f"{KEY}__~1__id": "q2", f"{KEY}__~1__request": "7E1", f"{KEY}__~1__target": "range_km"},
+    )
+    assert two.status_code == 400  # two own rows cannot fill the same one
+    ok = _save(client, vid, pk, {**row, f"{KEY}__~0__target": "range_km"})
+    assert ok.status_code == 303
+    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    assert re.search(r'<option value="speed_kmh"\s+disabled>[^<]*Taken by Alpha row', page)  # greyed out, with the row that has it
+    assert re.search(r'<option value="range_km" selected>', page)  # its own pick stays pickable

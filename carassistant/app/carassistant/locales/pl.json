@@ -129,6 +129,7 @@
   "addon.err_size": "Plik jest pusty lub zbyt duży.",
   "addon.err_manifest": "Nie znaleziono prawidłowego pliku plugin.json.",
   "err.min_rows": "Zostaw co najmniej tyle wierszy, ile potrzebuje ta lista.",
+  "err.interface_used_here": "Ten interfejs jest już używany przez inny wiersz tej wtyczki. Wybierz wolny.",
   "err.interface_taken": "Inna wtyczka tego samochodu już używa jednego z wybranych interfejsów. Odznacz go (jest pokazany jako zablokowany).",
   "err.cell_type": "Komórka na tej liście nie pasuje do swojej kolumny (oczekiwano liczby, daty w formacie RRRR-MM-DD lub jednej z opcji). Nic nie zostało zapisane.",
   "err.cell_long": "Tekst na tej liście jest dłuższy, niż może być. Nic nie zostało zapisane - skróć zbyt długi tekst (pola kończą się na swoim limicie).",

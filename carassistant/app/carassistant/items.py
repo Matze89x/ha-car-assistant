@@ -150,14 +150,9 @@ def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = 
         if (
             fd["type"] == "interface"
         ):  # every interface of the Plugin API: free ones to pick, one another plugin of the car holds says so and is greyed out
-            from . import i18n
             from .addons import interface_options
 
-            t = i18n.translator(lang)
-            out["options"] = [
-                {**o, "label": f"{o['label']} - {t('hab.taken', name=o['taken'])}"} if o.get("taken") else o
-                for o in interface_options(interface_names(), lang, held, own_pk)
-            ]
+            out["options"] = interface_options(interface_names(), lang, held, own_pk)  # (the page adds "Taken by ..." to a taken one)
         elif fd.get("options"):
             out["options"] = [{**o, "label": ((o.get("l10n") or {}).get(lang) or {}).get("label", o["label"])} for o in fd["options"]]
         return out
@@ -279,6 +274,11 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
     custom = f.get("custom")
     if custom:
         seen = {row["id"] for row in f.get("catalog", [])}
+        used = {
+            row["interface"]
+            for row in f.get("catalog", [])
+            if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True
+        }  # what the rows of the catalogue take; an own row takes none of them and none another own row took
         for n, got in enumerate(value.get(CUSTOM) or []):
             if not isinstance(got, dict):
                 continue
@@ -288,6 +288,10 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
             ):  # the interface of an own row: one of the Plugin API, and not one another plugin of the car holds
                 if got.get(key) in (taken or {}):
                     found[key] = "err.interface_taken"
+                elif got.get(key) and got.get(key) in used:
+                    found[key] = "err.interface_used_here"
+                elif got.get(key):
+                    used.add(got[key])
             if not ID.match(str(got.get("id") or "")) or got["id"] in seen:
                 found["id"] = "err.items_id"
             else:
@@ -339,6 +343,21 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
             shown.append({**fd, "value": "" if text is None else str(text), "error": errors.get(fd["key"], "")})
         return shown
 
+    here = {
+        row["interface"]: row["label"]
+        for row in f.get("catalog", [])
+        if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True and not row.get("taken")
+    }  # the interfaces this plugin itself uses already: the lists of an own row show them greyed out, with the row that has them
+
+    def own_fields(spec: list[dict], got: dict, errors: dict, taken_here: dict[str, str]) -> list[dict]:
+        shown = fields(spec, got, errors, True)
+        for fd in shown:
+            if fd["type"] == "interface":
+                fd["options"] = [
+                    {**o, "taken": taken_here[o["value"]]} if o["value"] in taken_here and not o.get("taken") else o for o in fd["options"]
+                ]
+        return shown
+
     groups: list[dict] = []
     for row in f.get("catalog", []):
         got = value.get(row["id"]) if isinstance(value.get(row["id"]), dict) else {}
@@ -354,19 +373,30 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
     out: dict = {"groups": groups, "custom": None}
     if f.get("custom"):
         mine = []
-        for n, got in enumerate(value.get(CUSTOM) if isinstance(value.get(CUSTOM), list) else []):
+        rows = [g for g in (value.get(CUSTOM) if isinstance(value.get(CUSTOM), list) else []) if isinstance(g, dict)]
+        keys = custom_interface_keys(f)
+        for n, got in enumerate(rows):
             if isinstance(got, dict):
                 errors = bad.get(f"~{n}", {})
+                others = {
+                    r[k]: str(r.get("id") or "") for m, r in enumerate(rows) if m != n for k in keys if r.get(k)
+                }  # what the other own rows picked
                 mine.append(
                     {
                         "id": str(got.get("id") or ""),
-                        "fields": fields(f["custom"]["fields"], got, errors, True),
+                        "fields": own_fields(f["custom"]["fields"], got, errors, {**others, **here}),
                         "error": errors.get("id", ""),
                     }
                 )
         out["custom"] = {
             **f["custom"],
             "rows": mine,
-            "blank": {"id": "", "fields": fields(f["custom"]["fields"], {}, {}, False), "error": ""},
+            "blank": {
+                "id": "",
+                "fields": own_fields(
+                    f["custom"]["fields"], {}, {}, {**{r[k]: str(r.get("id") or "") for r in rows for k in keys if r.get(k)}, **here}
+                ),
+                "error": "",
+            },
         }
     return out
