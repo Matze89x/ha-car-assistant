@@ -120,6 +120,57 @@ def clean_field(f: dict) -> dict:
     return out
 
 
+CATEGORY = {
+    "drive": ("speed_kmh", "speed_limit_kmh", "heading_deg", "ignition", "odometer_km", "parking_brake", "lights"),
+    "energy": (
+        "range_km",
+        "electric_range_km",
+        "fuel_amount",
+        "fuel_level_pct",
+        "adblue_level_pct",
+        "adblue_range_km",
+        "consumption_kwh_100km",
+        "consumption_l_100km",
+    ),
+    "charge": (
+        "battery_pct",
+        "battery_12v_v",
+        "charging",
+        "plugged",
+        "charge_current_a",
+        "charge_current_limit_a",
+        "charge_fault",
+        "charge_limit_pct",
+        "charge_minutes_left",
+        "charge_mode",
+        "charge_phases",
+        "charge_power_kw",
+        "charge_session_kwh",
+        "charge_session_minutes",
+        "charge_state",
+        "charge_temp_c",
+        "charge_total_kwh",
+        "charge_voltage_v",
+    ),
+    "temp": ("cabin_temp_c", "outside_temp_c", "target_temp_c", "climate_on", "coolant_temp_c", "oil_temp_c"),
+    "service": (
+        "oil_change_due_days",
+        "oil_change_due_km",
+        "oil_level_pct",
+        "oil_warning",
+        "service_due_days",
+        "service_due_km",
+        "warnings",
+    ),
+    "body": ("doors", "windows", "locked"),
+    "tyres": ("tyre_pressure_bar",),
+}  # the groups of the list of interfaces (the rest is "info": position, vehicle number); a text ``iface.cat.<group>`` each
+
+
+def interface_category(name: str) -> str:
+    return next((cat for cat, names in CATEGORY.items() if name in names), "info")
+
+
 def interface_names() -> list[str]:
     """Every field of the Plugin API a row may fill (all it knows, apart from the time of the reading)."""
     return sorted(connectors.KNOWN - {"measured_at"})
@@ -150,9 +201,19 @@ def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = 
         if (
             fd["type"] == "interface"
         ):  # every interface of the Plugin API: free ones to pick, one another plugin of the car holds says so and is greyed out
+            from . import i18n
             from .addons import interface_options
 
-            out["options"] = interface_options(interface_names(), lang, held, own_pk)  # (the page adds "Taken by ..." to a taken one)
+            t = i18n.translator(lang)
+            out["options"] = [
+                {**o, "group": t(f"iface.cat.{interface_category(o['value'])}")}
+                for o in sorted(
+                    interface_options(interface_names(), lang, held, own_pk),
+                    key=lambda o: (
+                        list(CATEGORY).index(interface_category(o["value"])) if interface_category(o["value"]) in CATEGORY else 99
+                    ),
+                )
+            ]  # (grouped by what they are about; the page adds "Taken by ..." or "available")
         elif fd.get("options"):
             out["options"] = [{**o, "label": ((o.get("l10n") or {}).get(lang) or {}).get("label", o["label"])} for o in fd["options"]]
         return out
