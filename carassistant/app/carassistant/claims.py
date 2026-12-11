@@ -15,6 +15,42 @@ import sqlite3
 from datetime import UTC, datetime
 
 
+def single_channels(group: str) -> list[str]:
+    """The channels of the single doors / windows of a group (``doors`` / ``windows``): ``["windows.front_left", ...]``."""
+    from . import connectors
+
+    return [c for c in sorted(connectors.CLOSURE_CHANNELS) if c.startswith(group + ".")]
+
+
+def overlapping(field: str) -> list[str]:
+    """The channels that cannot be held by another plugin while ``field`` is held: a whole group (``windows``) and its single ones (``windows.front_left``)
+    exclude each other; two single ones of the same group do not."""
+    if "." in field:
+        return [field.split(".", 1)[0]]
+    return single_channels(field)
+
+
+def expand(held: dict, own_pk: int | None = None) -> dict:
+    """``held`` (field -> holder, anything per field) with the overlapping channels added: what another plugin holds of a group blocks the group and its
+    single ones. What ``own_pk`` holds itself blocks nothing (the holders are looked at as ``{"pk": ...}`` when they are dicts)."""
+    out = dict(held)
+    for field, who in held.items():
+        if isinstance(who, dict) and who.get("pk") == own_pk:
+            continue
+        for other in overlapping(field):
+            out.setdefault(other, who)
+    return out
+
+
+def blocker(held: dict, field: str, own_pk: int | None) -> dict | None:
+    """The other plugin (``{"pk", "name"}``) that holds ``field`` or a channel that overlaps it - or None."""
+    for f in (field, *overlapping(field)):
+        who = held.get(f)
+        if who and who["pk"] != own_pk:
+            return who
+    return None
+
+
 def _now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -47,7 +83,7 @@ def owners(conn: sqlite3.Connection, vehicle_id: int) -> dict[str, dict]:
 def conflicts(conn: sqlite3.Connection, vehicle_id: int, addon_pk: int, fields) -> dict[str, str]:
     """The fields among ``fields`` that another plugin (one that is on) holds: ``{field: name of that plugin}``."""
     held = owners(conn, vehicle_id)
-    return {f: held[f]["name"] for f in fields if f in held and held[f]["pk"] != addon_pk}
+    return {f: who["name"] for f in fields if (who := blocker(held, f, addon_pk))}
 
 
 def register(conn: sqlite3.Connection, vehicle_id: int, addon_pk: int, fields) -> None:
@@ -81,9 +117,21 @@ def guard(conn: sqlite3.Connection, vehicle_id: int, data: dict, caller_pk: int 
         return data, {}
     held = owners(conn, vehicle_id)
     refused = {f: held[f]["name"] for f in data if f in held and held[f]["pk"] != caller_pk and f != "measured_at"}
+    kept = {f: v for f, v in data.items() if f not in refused}
+    for group in ("doors", "windows"):  # a single door / window another plugin holds is left out of the object; the other names go on
+        names = kept.get(group)
+        if isinstance(names, dict):
+            for name in list(names):
+                who = held.get(f"{group}.{name}")
+                if who and who["pk"] != caller_pk:
+                    refused[f"{group}.{name}"] = who["name"]
+            rest = {n: v for n, v in names.items() if f"{group}.{n}" not in refused}
+            if rest:
+                kept[group] = rest
+            else:
+                del kept[group]
     if not refused:
         return data, {}
-    kept = {f: v for f, v in data.items() if f not in refused}
     if not (set(kept) - {"measured_at"}):
         kept = {}
     return kept, refused

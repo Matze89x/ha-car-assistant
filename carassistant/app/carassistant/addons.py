@@ -1312,7 +1312,7 @@ def clean_claims(raw) -> list[str]:
     source of that car fills them. Unknown names are left out."""
     if not isinstance(raw, list):
         return []
-    return sorted({f for f in raw if isinstance(f, str) and f in connectors.KNOWN and f != "measured_at"})
+    return sorted({f for f in raw if isinstance(f, str) and f in connectors.CLAIMABLE and f != "measured_at"})
 
 
 def clean_offers(raw) -> list[str]:
@@ -1322,7 +1322,7 @@ def clean_offers(raw) -> list[str]:
 
     picked: list[str] = []
     for name in raw if isinstance(raw, list) else []:
-        if isinstance(name, str) and name in connectors.KNOWN and name != "measured_at" and name not in picked:
+        if isinstance(name, str) and name in connectors.CLAIMABLE and name != "measured_at" and name not in picked:
             picked.append(name)
     if not picked:
         picked = [s.field for s in habridge_slots.SLOTS if s.field in connectors.KNOWN and s.field != "measured_at"]
@@ -1333,14 +1333,18 @@ def clean_offers(raw) -> list[str]:
 def interface_options(names, lang: str, held: dict | None = None, own_pk: int | None = None) -> list[dict]:
     """The choices of an ``interfaces`` setting in the language of the page: ``[{"value": field, "label": name}]``. A choice that ANOTHER plugin of the
     car holds (``held`` as ``claims.owners`` gives it) says so in ``taken`` (that plugin's name) and cannot be ticked."""
-    from . import i18n
+    from . import claims, i18n, status
 
     t = i18n.translator(lang)
+    held = claims.expand(held or {}, own_pk)  # (a whole group and its single doors / windows exclude each other)
     out = []
     for name in names:
         label = next((x for k in (f"iface.{name}", f"hab.slot.{name}") if (x := t(k)) != k), name)
+        if label == name and "." in name:  # one door / window: "Front left door"
+            group, part = name.split(".", 1)
+            label = status.closure_label(group, part, t)
         option = {"value": name, "label": label}
-        owner = (held or {}).get(name)
+        owner = held.get(name)
         if owner and owner["pk"] != own_pk:
             option["taken"], option["taken_pk"] = owner["name"], owner["pk"]  # (the pk: where it is set free again)
         out.append(option)
@@ -1379,7 +1383,7 @@ def interfaces_taken(conn: sqlite3.Connection, addon: dict) -> dict[str, str]:
         return {}
     from . import claims
 
-    return {f: h["name"] for f, h in claims.owners(conn, addon["vehicle_id"]).items() if h["pk"] != addon["id"]}
+    return {f: h["name"] for f, h in claims.expand(claims.owners(conn, addon["vehicle_id"]), addon["id"]).items() if h["pk"] != addon["id"]}
 
 
 MENU_KEY = "app_interfaces"  # the setting the app adds by itself to a plugin that says what it sends (with_interface_menu)
@@ -2016,7 +2020,7 @@ def _take_claims(conn: sqlite3.Connection, vehicle_id: int, pk: int, manifest: d
     if fresh and (
         menus or catalogs
     ):  # a new install: everything it offers is ON from the start - except what another plugin of this car holds
-        taken = {f for f, h in claims.owners(conn, vehicle_id).items() if h["pk"] != pk}
+        taken = {f for f, h in claims.expand(claims.owners(conn, vehicle_id), pk).items() if h["pk"] != pk}
         for f in menus:
             stored[f["key"]] = ",".join(interface_default(f, taken))
         for f in catalogs:  # the rows with ``default: true`` of a catalogue (a NEW install only; later changes are the person's)
@@ -2050,7 +2054,7 @@ def start_menus(conn: sqlite3.Connection) -> int:
             continue
         from . import claims
 
-        taken = {f for f, h in claims.owners(conn, row["vehicle_id"]).items() if h["pk"] != row["id"]}
+        taken = {f for f, h in claims.expand(claims.owners(conn, row["vehicle_id"]), row["id"]).items() if h["pk"] != row["id"]}
         for f in menus:
             stored[f["key"]] = ",".join(interface_default(f, taken))
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(stored), row["id"]))

@@ -94,3 +94,39 @@ def test_the_guard_leaves_a_delivery_alone_when_nothing_is_taken(client):
             {"range_km": "Plugin A"},
         )  # the time alone is no delivery
     assert {"fuel_level_pct", "range_km", "odometer_km"} <= connectors.KNOWN
+
+
+def test_a_single_window_and_the_whole_group_exclude_each_other_but_two_single_ones_do_not(client):
+    vid = create_vehicle(client)
+    a, token_a = _plugin(vid, "plugin-a", "Plugin A")
+    b, token_b = _plugin(vid, "plugin-b", "Plugin B")
+    c, _ = _plugin(vid, "plugin-c", "Plugin C")
+    assert "windows.front_left" in connectors.CLAIMABLE and "windows.front_left" not in connectors.KNOWN  # a channel, no key of a delivery
+    with db.tx() as conn:
+        claims.register(conn, vid, a, ["windows.front_left"])
+        assert claims.conflicts(conn, vid, b, ["windows.front_right"]) == {}  # another window of the same car: free
+        assert claims.conflicts(conn, vid, b, ["windows"]) == {"windows": "Plugin A"}  # the whole group is not: A has one of its windows
+        assert claims.conflicts(conn, vid, b, ["windows.front_left"]) == {"windows.front_left": "Plugin A"}
+        assert claims.conflicts(conn, vid, a, ["windows"]) == {}  # its own
+        claims.register(conn, vid, b, ["windows.front_right"])
+        claims.register(conn, vid, c, [])
+        claims.register(
+            conn, vid, a, ["windows"]
+        )  # A takes the whole group while B holds a window: A is the earlier claim, B's window waits
+        assert claims.conflicts(conn, vid, c, ["windows.rear_left", "doors"]) == {"windows.rear_left": "Plugin A"}
+        claims.register(conn, vid, a, [])
+        claims.register(conn, vid, c, ["doors"])
+        assert claims.conflicts(conn, vid, a, ["doors.trunk"]) == {"doors.trunk": "Plugin C"}
+        expanded = claims.expand(claims.owners(conn, vid), a)
+        assert expanded["doors.hood"]["pk"] == c and "windows" in expanded  # B's window blocks the group for the others
+    url = f"/api/v1/vehicles/{vid}/data"
+    # B owns the front right window: A's delivery of the object keeps the other names, says why the one is left out
+    got = client.post(url, headers=HDR(token_a), json={"windows": {"front_left": True, "front_right": True}}).json()["result"]
+    assert got == {"windows": "stored", "windows.front_right": "ignored (taken by Plugin B)"}
+    assert json.loads(_live(vid)["windows"]) == {"front_left": True}
+    # B fills its one window; a name nobody holds stays open for everyone
+    assert client.post(url, headers=HDR(token_b), json={"windows": {"front_right": True}}).json()["result"] == {"windows": "stored"}
+    assert json.loads(_live(vid)["windows"]) == {"front_left": True, "front_right": True}
+    only = client.post(url, headers=HDR(token_a), json={"windows": {"front_right": False}}).json()["result"]
+    assert only == {"windows.front_right": "ignored (taken by Plugin B)"}  # nothing was stored, still no error
+    assert json.loads(_live(vid)["windows"])["front_right"] is True

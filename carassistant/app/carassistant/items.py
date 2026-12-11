@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import connectors
+from . import claims, connectors
 
 ID = re.compile(r"^[a-z][a-z0-9_]{0,31}$")  # the id of a row (also of an own row the person adds)
 FIELD_KEY = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
@@ -102,7 +102,9 @@ def clean_field(f: dict) -> dict:
                 row[name] = _text(item, name, width)
         if item.get("default") is True:
             row["default"] = True
-        if item.get("interface") in connectors.KNOWN and item["interface"] != "measured_at":  # (a field of the Plugin API: Yes takes it)
+        if (
+            item.get("interface") in connectors.CLAIMABLE and item["interface"] != "measured_at"
+        ):  # (a field of the Plugin API: Yes takes it)
             row["interface"] = item["interface"]
         if _l10n(item.get("l10n"), {"label": 60, "help": 200, "group": 40}):
             row["l10n"] = _l10n(item.get("l10n"), {"label": 60, "help": 200, "group": 40})
@@ -162,7 +164,7 @@ CATEGORY = {
         "service_due_km",
         "warnings",
     ),
-    "body": ("doors", "windows", "locked"),
+    "body": ("doors", "windows", "locked", *sorted(connectors.CLOSURE_CHANNELS)),
     "tyres": ("tyre_pressure_bar",),
 }  # the groups of the list of interfaces (the rest is "info": position, vehicle number); a text ``iface.cat.<group>`` each
 
@@ -173,7 +175,7 @@ def interface_category(name: str) -> str:
 
 def interface_names() -> list[str]:
     """Every field of the Plugin API a row may fill (all it knows, apart from the time of the reading)."""
-    return sorted(connectors.KNOWN - {"measured_at"})
+    return sorted(connectors.CLAIMABLE - {"measured_at"})
 
 
 def custom_interface_keys(f: dict) -> list[str]:
@@ -192,6 +194,8 @@ def takes_interfaces(f: dict) -> bool:
 
 def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = None) -> dict:
     """The rows in the language of the page; a row whose interface ANOTHER plugin of the car holds says so (``taken``, ``taken_pk``) and cannot be switched on."""
+
+    held = claims.expand(held, own_pk) if held else held  # (a whole group and its single doors / windows exclude each other)
 
     def pick(obj: dict, names: tuple[str, ...]) -> dict:
         return {k: v for k, v in ((obj.get("l10n") or {}).get(lang) or {}).items() if k in names}
@@ -340,6 +344,7 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
             for row in f.get("catalog", [])
             if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True
         }  # what the rows of the catalogue take; an own row takes none of them and none another own row took
+        used |= {o for x in used for o in claims.overlapping(x)}
         for n, got in enumerate(value.get(CUSTOM) or []):
             if not isinstance(got, dict):
                 continue
@@ -352,7 +357,7 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
                 elif got.get(key) and got.get(key) in used:
                     found[key] = "err.interface_used_here"
                 elif got.get(key):
-                    used.add(got[key])
+                    used.update((got[key], *claims.overlapping(got[key])))
             if not ID.match(str(got.get("id") or "")) or got["id"] in seen:
                 found["id"] = "err.items_id"
             else:
@@ -409,6 +414,7 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
         for row in f.get("catalog", [])
         if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True and not row.get("taken")
     }  # the interfaces this plugin itself uses already: the lists of an own row show them greyed out, with the row that has them
+    here = claims.expand(here)
 
     def own_fields(spec: list[dict], got: dict, errors: dict, taken_here: dict[str, str]) -> list[dict]:
         shown = fields(spec, got, errors, True)
@@ -439,9 +445,9 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
         for n, got in enumerate(rows):
             if isinstance(got, dict):
                 errors = bad.get(f"~{n}", {})
-                others = {
-                    r[k]: str(r.get("id") or "") for m, r in enumerate(rows) if m != n for k in keys if r.get(k)
-                }  # what the other own rows picked
+                others = claims.expand(
+                    {r[k]: str(r.get("id") or "") for m, r in enumerate(rows) if m != n for k in keys if r.get(k)}
+                )  # what the other own rows picked
                 mine.append(
                     {
                         "id": str(got.get("id") or ""),
@@ -455,7 +461,10 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
             "blank": {
                 "id": "",
                 "fields": own_fields(
-                    f["custom"]["fields"], {}, {}, {**{r[k]: str(r.get("id") or "") for r in rows for k in keys if r.get(k)}, **here}
+                    f["custom"]["fields"],
+                    {},
+                    {},
+                    {**claims.expand({r[k]: str(r.get("id") or "") for r in rows for k in keys if r.get(k)}), **here},
                 ),
                 "error": "",
             },

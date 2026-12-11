@@ -318,6 +318,14 @@ KNOWN = {
     *NUMBERS,
     *TEXTS,
 }
+CLOSURE_PARTS = {
+    "doors": ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood"),
+    "windows": ("front_left", "front_right", "rear_left", "rear_right", "sunroof"),
+}  # the names with a label of their own (docs/api.md, "Doors and windows")
+CLOSURE_CHANNELS = {f"{group}.{name}" for group, names in CLOSURE_PARTS.items() for name in names}
+# a channel for ONE door / window: the same field (``doors`` / ``windows``), but a plugin may take just this name (claims.py) - a plugin offers it by
+# ``claims`` / an interface choice; it is no key of a delivery
+CLAIMABLE = KNOWN | CLOSURE_CHANNELS
 LOG_LEVELS = ("debug", "info", "warn", "error")
 MAX_LOG_LINES = 50  # per request
 MAX_LOG_KEEP = 1000  # the default: lines kept per plugin (a system setting, see log_keep)

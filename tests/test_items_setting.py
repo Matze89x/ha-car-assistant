@@ -444,3 +444,20 @@ def test_an_interface_the_plugin_itself_uses_is_greyed_out_in_its_own_rows_and_r
     page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
     assert re.search(r'<option value="speed_kmh"\s+disabled[^>]*>[^<]*Taken by Alpha row', page)  # greyed out, with the row that has it
     assert re.search(r'<option value="range_km" selected', page)  # its own pick stays pickable
+
+
+def test_the_single_windows_are_offered_next_to_the_group_and_exclude_it(client):
+    vid = create_vehicle(client)
+    pk = _plugin(vid, "items-win", "Own", _own_interface_setting())
+    base = {f"{KEY}__items": "1", f"{KEY}__~0__id": "q1", f"{KEY}__~0__request": "7E0"}
+    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    assert '<option value="windows"' in page and '<option value="windows.front_left"' in page and '<option value="doors.trunk"' in page
+    assert _save(client, vid, pk, {**base, f"{KEY}__~0__target": "windows.front_left"}).status_code == 303  # one window
+    two = {**base, f"{KEY}__~0__target": "windows.front_left", f"{KEY}__~1__id": "q2", f"{KEY}__~1__request": "7E1"}
+    assert _save(client, vid, pk, {**two, f"{KEY}__~1__target": "windows.front_right"}).status_code == 303  # two windows: fine
+    assert (
+        _save(client, vid, pk, {**two, f"{KEY}__~1__target": "windows"}).status_code == 400
+    )  # the whole group on top of one of its windows: no
+    assert _save(client, vid, pk, {**two, f"{KEY}__~1__target": "windows.front_left"}).status_code == 400  # the same window twice: no
+    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    assert re.search(r'<option value="windows"\s+disabled', page)  # the group is greyed out while a window of it is taken
