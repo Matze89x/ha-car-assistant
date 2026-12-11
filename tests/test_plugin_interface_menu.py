@@ -51,7 +51,7 @@ def _rows(client, vid, pk, key="take"):
     for row in re.findall(r'<label class="nm-row sw-row[^"]*">.*?</label>', page, re.S):
         name = re.search(rf'name="{key}__([a-z_0-9]+)"', row)
         if name:
-            out[name.group(1)] = ("disabled" in row, re.search(r"Taken by ([^<]+)<", row) is not None)
+            out[name.group(1)] = ("disabled" in row, re.search(r"Occupied by ([^<]+)<", row) is not None)
     return out
 
 

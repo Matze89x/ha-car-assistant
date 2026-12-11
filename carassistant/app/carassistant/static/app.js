@@ -1164,8 +1164,15 @@ document.addEventListener("sortchange", function (e) {
     if (sl && sl.hasAttribute && sl.hasAttribute("data-slider")) {
       var out = sl.parentNode.querySelector(".sl-val");
       if (out) { out.textContent = sl.value + (out.textContent.replace(/^[-0-9.,]+/, "")); }
+      fillSlider(sl);
     }
   });
+  function fillSlider(sl) {  // the part of the track in front of the thumb is drawn in the accent (--f: 0 ... 1, pc-core.css)
+    var lo = parseFloat(sl.min) || 0, hi = parseFloat(sl.max), v = parseFloat(sl.value);
+    hi = isNaN(hi) ? 100 : hi;
+    sl.style.setProperty("--f", hi > lo && !isNaN(v) ? String(Math.max(0, Math.min(1, (v - lo) / (hi - lo)))) : "0");
+  }
+  Array.prototype.forEach.call(form.querySelectorAll("[data-slider]"), fillSlider);
   apply();
 })();
 
@@ -1506,36 +1513,46 @@ document.addEventListener("click", function (e) {
 })();
 
 // The list of Plugin API channels of an own row (items.py, select[data-pick]): the select stays in the form (it is what is saved, and the page works without
-// this script); here it is hidden and a field with a list below it stands in its place - one heading per group, then a row per channel with its name, its own
-// name and at the right "available" or "taken". A taken channel (a disabled option) is dimmed and cannot be picked.
+// this script); here it is hidden and a field with a list below it stands in its place - one heading per group, then ONE line per channel: its name, after it
+// in small letters its own name (cut with "..." when the line is too long), at the right "open" or "occupied" ("connected" on the row that is chosen). An occupied
+// channel (a disabled option) is dimmed and cannot be picked.
 (function () {
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text) { e.textContent = text; } return e; }
   function enhance(select) {
     if (select._pk) { return; }
     select._pk = true;
-    var box = el("div", "pk"), btn = el("button", "pk-btn"), clear = el("button", "pk-clear", "\u00d7"), pop = el("div", "pk-pop"), list = el("div", "pk-list");
+    var box = el("div", "ifp"), btn = el("button", "ifp-btn"), clear = el("button", "ifp-clear", "\u00d7"), pop = el("div", "ifp-pop"), list = el("div", "ifp-list");
     btn.type = "button"; clear.type = "button"; clear.setAttribute("aria-label", select.getAttribute("data-clear") || ""); pop.hidden = true;
     pop.appendChild(list);
     select.parentNode.insertBefore(box, select); box.appendChild(select); box.appendChild(btn); box.appendChild(clear); box.appendChild(pop);
-    select.classList.add("pk-native"); select.tabIndex = -1;
+    select.classList.add("ifp-native"); select.tabIndex = -1;
     var last = null;
     var rows = Array.prototype.map.call(select.options, function (o) {
       var group = o.getAttribute("data-group") || "";
-      if (o.value && group !== last) { list.appendChild(el("p", "pk-grp", group)); last = group; }
-      var row = el("button", "pk-row" + (o.disabled ? " is-off" : "")), left = el("span", "pk-l");
+      if (o.value && group !== last) { list.appendChild(el("p", "ifp-grp", group)); last = group; }
+      var row = el("button", "ifp-row" + (o.disabled ? " is-off" : "")), left = el("span", "ifp-l");
       row.type = "button"; row.disabled = o.disabled; row.setAttribute("data-v", o.value);
+      if (o.title) { row.title = o.title; }  // (who holds it: the tooltip)
       left.appendChild(el("b", "", o.getAttribute("data-name") || o.text));
-      if (o.value) { left.appendChild(el("i", "", o.value)); }
+      if (o.value) { left.appendChild(document.createTextNode(" ")); left.appendChild(el("i", "", o.value)); }
       row.appendChild(left);
-      if (o.value) { row.appendChild(el("span", "pk-tag " + (o.disabled ? "no" : "ok"), o.getAttribute("data-note") || "")); }
+      if (o.value) {
+        row._note = o.getAttribute("data-note") || ""; row._cls = "ifp-tag " + (o.disabled ? "no" : "ok");
+        row._tag = el("span", row._cls, row._note); row.appendChild(row._tag);
+      }
       list.appendChild(row);
       return row;
     });
     function show() {
-      var o = select.options[select.selectedIndex];
+      var o = select.options[select.selectedIndex], on = select.getAttribute("data-on") || "";
       btn.textContent = o ? (o.getAttribute("data-name") || o.text) : "";
+      if (select.value) { btn.appendChild(document.createTextNode(" ")); btn.appendChild(el("i", "", select.value)); }
       clear.hidden = !select.value;
-      rows.forEach(function (r) { r.classList.toggle("is-sel", r.getAttribute("data-v") === select.value); });
+      rows.forEach(function (r) {
+        var chosen = r.getAttribute("data-v") === select.value;
+        r.classList.toggle("is-sel", chosen);
+        if (r._tag) { r._tag.textContent = chosen && on ? on : r._note; r._tag.className = chosen && on ? "ifp-tag me" : r._cls; }  // (the row that is chosen says "connected")
+      });
     }
     function close() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
     function fit() {  // the list ends between two rows, never in the middle of one
@@ -1544,7 +1561,7 @@ document.addEventListener("click", function (e) {
       for (var i = 0; i < kids.length; i += 1) {
         var next = kids[i].offsetTop - list.offsetTop + kids[i].offsetHeight;
         if (next > limit && i >= 4) { break; }
-        before = kids[i].className === "pk-grp" ? used : -1;
+        before = kids[i].className === "ifp-grp" ? used : -1;
         used = next;
       }
       if (before >= 0) { used = before; }  // (not on a heading whose rows are below)
@@ -1557,7 +1574,7 @@ document.addEventListener("click", function (e) {
     btn.addEventListener("click", function () { if (pop.hidden) { open(); } else { close(); } });
     clear.addEventListener("click", function () { select.value = ""; select.dispatchEvent(new Event("change", { bubbles: true })); show(); });
     list.addEventListener("click", function (event) {
-      var row = event.target.closest(".pk-row");
+      var row = event.target.closest(".ifp-row");
       if (!row || row.disabled) { return; }
       select.value = row.getAttribute("data-v"); select.dispatchEvent(new Event("change", { bubbles: true })); show(); close(); btn.focus();
     });

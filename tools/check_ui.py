@@ -374,7 +374,7 @@ MEASURE = r"""
     for (var fold = e.parentElement; !n && fold && fold.matches('details'); fold = fold.parentElement) { n = fold.nextElementSibling; while (n && !vis(n)) { n = n.nextElementSibling; } }  /* (the last thing of a fold: what follows the FOLD follows the line - the data of a unit, then its faults) */
     if (top && (!p || p.matches('.sub-h, .hint, .seg-tabs, h3'))) { out.push('a line directly under the label of a window ("' + lab + '"): ' + what); }
     if (bottom && !n) { out.push('a line at the bottom edge of a window ("' + lab + '"): ' + what); }
-    else if (bottom && n.className !== e.className && !n.matches('.form-bar, .nm-actions, details, button, a.button, .acct-fields, .dg-codes, .empty-state')) { out.push('a line after the last row of a list, with no buttons after it ("' + lab + '"): ' + what); }
+    else if (bottom && n.className !== e.className && !n.matches('.form-bar, .nm-actions, details, button, a.button, .acct-fields, .dg-codes, .empty-state, .it-in, .it-help')) { out.push('a line after the last row of a list, with no buttons after it ("' + lab + '"): ' + what); }
   });
 
   /* a line never touches a field (docs/design.md, 4b): the line that begins a row (a switch row, a flat row) stands at least --sp-field - 6 px under the field above it; a hairline hard against the edge of a select looks like a rendering bug */
@@ -559,6 +559,7 @@ MEASURE = r"""
     if (!vis(h) || h.closest('dialog, [hidden], .lm-detail, .lmz-detail') || !(h.textContent || '').trim()) { return; }
     var win = h.closest('.sub-card, .card'), title = ((win.querySelector('h2, .sub-h') || win).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24), svg = h.querySelector('svg path');
     if (!svg || svg.getAttribute('d') !== INFO) { out.push('an explanation has no info symbol in front ("' + title + '"): "' + name(h) + '"'); }
+    if (h.parentElement && h.parentElement.matches('.set-sec, .set-fold')) { return; }  /* a heading of a settings page (a section, a fold) is a part of its own: its explanation stands directly under ITS heading */
     var before = Array.prototype.slice.call(win.querySelectorAll('input:not([type=hidden]), select, textarea, .fld, button, .nm-row, .mk-field, .form-bar, .switch')).filter(function (x) { return vis(x) && !x.closest('dialog') && !x.closest('summary') && x.closest('.sub-card, .card') === win && (x.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING); });
     if (before.length) { out.push('an explanation stands below the content of its window, not at the top ("' + title + '"): "' + name(h) + '"'); }
   });
@@ -604,6 +605,61 @@ MEASURE = r"""
       });
     });
   })();
+
+  /* ONE line between two things (docs/design.md, 4c - the owner's rule): the line under a row and the line above the next one are THE SAME line. Two lines with only air between them
+     (a strip) or lines that touch (a line of two pixels) are a rendering bug the eye sees at once. */
+  (function () {
+    function seeThrough(c) { var m = /^rgba\(.*,\s*([0-9.]+)\)$/.exec(c); return m ? parseFloat(m[1]) : 1; }  /* the alpha of a line colour: a see-through line drawn twice on one pixel shows darker */
+    var lines = [];
+    document.querySelectorAll('.card *, .sub-card *').forEach(function (e) {
+      if (!vis(e) || e.closest('dialog, [hidden]') || e.matches('hr, table, td, th, tr, thead, tbody, summary, .seg-tabs, .seg-tabs *')) { return; }
+      var cs = getComputedStyle(e);
+      if (parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0) { return; }  /* a line has ONE horizontal side and no vertical one */
+      var r = e.getBoundingClientRect(), t = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== 'none', b = parseFloat(cs.borderBottomWidth) > 0 && cs.borderBottomStyle !== 'none';
+      if (r.width < 60) { return; }
+      if (t) { lines.push({e: e, y: r.top, l: r.left, r: r.right, a: seeThrough(cs.borderTopColor), i: lines.length}); }
+      if (b) { lines.push({e: e, y: r.bottom - parseFloat(cs.borderBottomWidth), l: r.left, r: r.right, a: seeThrough(cs.borderBottomColor), i: lines.length}); }
+    });
+    var seen = {};
+    function content(el) { return Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); }) || el.matches('input, select, textarea, button, svg, img, canvas, .switch, a'); }
+    lines.forEach(function (a) {
+      lines.forEach(function (b) {
+        var d = b.y - a.y;
+        if (a.i < b.i && a.e !== b.e && Math.abs(d) < 0.5 && a.a < 0.98 && b.a < 0.98) {  /* two see-through lines on the very same pixel (the bottom of one row over the top of the next): they add up to a darker one - ONE line is drawn ONCE (docs/design.md, 4c) */
+          var ov0 = Math.min(a.r, b.r) - Math.max(a.l, b.l), key0 = 'on|' + Math.round(a.y) + '|' + Math.round(a.l);
+          if (ov0 >= 0.5 * Math.min(a.r - a.l, b.r - b.l) && !seen[key0]) {
+            seen[key0] = 1;
+            var win0 = a.e.closest('.sub-card, .card'), title0 = ((win0.querySelector('h2, .sub-h') || win0).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+            out.push('two lines on one pixel, they add up to a darker one ("' + title0 + '"): "' + name(a.e) + '" / "' + name(b.e) + '"');
+          }
+          return;
+        }
+        if (a === b || a.e === b.e || d < 0.9 || d > 36) { return; }
+        var ov = Math.min(a.r, b.r) - Math.max(a.l, b.l);
+        if (ov < 0.5 * Math.min(a.r - a.l, b.r - b.l)) { return; }
+        var x = (Math.max(a.l, b.l) + Math.min(a.r, b.r)) / 2, filled = false;
+        [0.25, 0.5, 0.75].forEach(function (f) {
+          var px = Math.max(a.l, b.l) + ov * f, py = (a.y + b.y) / 2 + 0.5;
+          if (d > 2.5) { document.elementsFromPoint(px, py).forEach(function (el) { if (content(el)) { filled = true; } }); }
+        });
+        if (filled) { return; }
+        var key = Math.round(a.y) + '|' + Math.round(b.y) + '|' + Math.round(a.l), win = a.e.closest('.sub-card, .card'), title = ((win.querySelector('h2, .sub-h') || win).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+        if (seen[key]) { return; } seen[key] = 1;
+        out.push('two lines with nothing between them (' + (d > 2.5 ? Math.round(d) + ' px apart' : 'they touch: a line of two pixels') + ') ("' + title + '"): "' + name(a.e) + '" / "' + name(b.e) + '"');
+      });
+    });
+  })();
+
+  /* every control is drawn by the design (docs/design.md, "Form controls"): no slider, round choice, tick box or colour in the look of the browser, no field with the browser's own frame */
+  document.querySelectorAll('input, select, textarea').forEach(function (e) {
+    var t = (e.getAttribute('type') || 'text').toLowerCase();
+    if (!vis(e) || e.closest('dialog, [hidden]') || ['hidden', 'file', 'submit', 'button', 'reset', 'image'].indexOf(t) >= 0) { return; }
+    var cs = getComputedStyle(e), look = cs.appearance || cs.webkitAppearance;
+    if (parseFloat(cs.opacity) < 0.1 || (cs.position === 'absolute' && e.getBoundingClientRect().width < 6)) { return; }  /* (a real input that a custom control hides behind its own drawing) */
+    var what = t + ' "' + (e.getAttribute('name') || e.id || name(e)) + '"';
+    if (['range', 'radio', 'checkbox', 'color'].indexOf(t) >= 0 && look !== 'none') { out.push('a control is drawn by the browser, not by the design: ' + what); }
+    else if (['range', 'radio', 'checkbox', 'color'].indexOf(t) < 0 && (cs.borderTopStyle === 'inset' || cs.borderTopStyle === 'outset' || cs.borderTopStyle === 'groove' || cs.borderTopStyle === 'ridge')) { out.push('a field has the frame of the browser, not of the design: ' + what); }
+  });
 
   /* EVERY (?) stands at the right end of its row, in the middle of its height (docs/design.md, "Help link"): in the title of a window, in the band of a sub-window, in the info tile on top of a
      page, at the end of a hint and of a label - never behind a word, never alone on a line of its own. The right end is the edge of the content of its window (card, sub-window, tile, dialog),
@@ -743,7 +799,11 @@ def run(width: int = 360, lang: str = "de", win: int | None = None) -> list[str]
     seen: set[str] = set()
     original = pagecheck.FONTS_READY
     if win is not None:  # (the page waits for its fonts before it is measured: the new value is in place by then)
-        inject = "(function(){var s=document.createElement('style');s.textContent=':root{--sp-win:" + str(int(win)) + "px}';document.head.appendChild(s);return 1})()"
+        inject = (
+            "(function(){var s=document.createElement('style');s.textContent=':root{--sp-win:"
+            + str(int(win))
+            + "px}';document.head.appendChild(s);return 1})()"
+        )
         pagecheck.FONTS_READY = "(" + inject + ", (" + original + "))"
     try:
         for page, found in pagecheck.sweep(MEASURE.replace("__INFO_PATH__", INFO_PATH), width=width, lang=lang, open_all=True, home=True):
@@ -760,7 +820,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--width", type=int, default=360)
     ap.add_argument("--lang", default="de")
-    ap.add_argument("--win", type=int, default=None, help="run with another value of the one distance (--sp-win, px): finds what is still hard-wired")
+    ap.add_argument(
+        "--win", type=int, default=None, help="run with another value of the one distance (--sp-win, px): finds what is still hard-wired"
+    )
     args = ap.parse_args()
     found = run(args.width, args.lang, args.win)
     print("\n".join(found) if found else "every button and field follows the design rules")

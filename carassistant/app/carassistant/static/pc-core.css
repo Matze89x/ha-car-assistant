@@ -131,7 +131,8 @@ a.ov:hover { background:var(--glass); text-decoration:none; }
 /* THE SORT HANDLE (docs/design.md, "The sort handle"): a row a person may put in order has a strip on its left, as high as the row, with the same contour
    and the dots in it - drag it, or use the arrow keys while it has the focus. A row that cannot move has the same strip, without dots (a lock when it is fixed), so the edge is the same on every row. Up / down arrows are never used for sorting. A row says how far its padding reaches (--grip-x / --grip-y) so the strip sits flush with its edge. */
 .grip { display: grid; place-items: center; align-self: stretch; flex: 0 0 auto; width: 30px; min-height: 40px; margin: calc(-1 * var(--grip-y, 0px)) 0 calc(-1 * var(--grip-y, 0px)) calc(-1 * var(--grip-x, 0px)); padding: 0; border: 0; border-right: 1px solid var(--glass-b); border-radius: var(--grip-r, 0) 0 0 var(--grip-r, 0); background: rgba(var(--fg-rgb),.05); box-shadow: none; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-button.grip:hover, button.grip:focus-visible { color: var(--strong); background: rgba(var(--fg-rgb),.1); }
+button.grip:hover, button.grip:focus-visible { color: var(--strong); background: rgba(var(--fg-rgb),.1); border-color: var(--glass-b); }  /* hover and focus tint the strip, its CONTOUR stays the one of the row (the generic button hover would draw a darker one - the owner saw it) */
+button.grip:active { transform: none; }  /* (pressed, it is not shrunk like a button: it is the edge of the row) */
 .navrow { --grip-x: 8px; --grip-y: 6px; --grip-r: calc(var(--r-m) - 1px); }
 .lf-row { --grip-x: 0px; --grip-y: 6px; --grip-r: calc(var(--r-m) - 1px); }
 .wd-row { --grip-x: 12px; --grip-y: 10px; --grip-r: calc(var(--r-l) - 1px); }
@@ -1689,10 +1690,10 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 .set-panel { display: grid; gap: 14px; }  /* the same distance between fields, hints, sections and lists as in the form without tabs */
 .lf-t { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); font-weight: 600; }  /* a list's label looks like every other label */
 .addon-field > .addon-fhelp { margin-top: 8px; }
-.set-swgrid { display: contents; }  /* a run of switches: in one column nothing around them, in two columns ONE block (below) */
+.set-swgrid { display: block; }  /* a run of switches is ONE block: its rows stand directly under each other (the gap of the page grid must not part them - see LINES, below) */
 .addon-field > .lf + .addon-fhelp { margin-top: 12px; }  /* the hint under a list: a normal gap below the add button */
-@media (min-width: 700px) { .set-panel.set-cols > .set-swgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; grid-column: 1 / -1; border-top: 1px solid var(--glass-b); border-bottom: 1px solid var(--glass-b); } .set-panel.set-cols .set-swgrid label.nm-row.sw-row { border: 0 !important; } .set-swgrid .addon-fhelp { margin: 0 0 12px; } }  /* two columns: the switches stand in ONE block with ONE line above and ONE below across both columns (a line per row would break at the gap) */
-@media (min-width: 700px) { .set-panel.set-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; } .set-panel.set-cols > .wide, .set-panel.set-cols > .av-list { grid-column: 1 / -1; } }  /* tab with columns: 2 */
+@media (min-width: 700px) { .set-panel.set-cols > .set-swgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; row-gap: 0; grid-column: 1 / -1; } .set-swgrid .addon-fhelp { margin: 0 0 12px; } }  /* two columns: the switches stand in two columns, each with lines of its own (docs/design.md, 4c; see LINES, below) */
+@media (min-width: 700px) { .set-panel.set-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; } .set-panel.set-cols > .wide, .set-panel.set-cols > .av-list, .set-panel.set-cols > .set-info { grid-column: 1 / -1; } }  /* tab with columns: 2 */
 .set-fold { border-top: 1px solid var(--glass-b); padding-top: 12px; } .set-fold > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; list-style: none; } .set-fold > summary::-webkit-details-marker { display: none; } .set-fold > summary > svg:last-child { margin-left: auto; transition: transform .15s; } .set-fold[open] > summary > svg:last-child { transform: rotate(180deg); }
 .set-fold > .hint { margin: 8px 0 0; } .set-fold-body { display: grid; gap: 14px; margin-top: 12px; }
 .set-panel > .set-fold:first-child, .set-form > .set-fold:first-child { border-top: 0; padding-top: 0; }
@@ -1706,11 +1707,11 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 .chips-set > label > span { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .05); color: var(--muted); cursor: pointer; }
 .chips-set input:checked + span { background: rgba(var(--accent-rgb), .22); border-color: rgba(var(--accent-rgb), .6); color: var(--text); } .chips-set input:focus-visible + span { outline: 2px solid var(--accent); }
 .av-copy { margin-right: 8px; min-height: 30px; padding: 0 10px; }
-@media (min-width: 700px) { .ms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; } .ms-grid > legend { grid-column: 1 / -1; } }  /* many choices: two columns where there is room */
+@media (min-width: 700px) { .ms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }  /* many choices: two columns where there is room (the gap and the lines of the columns: "TWO COLUMNS" further down) */
 .iface-pick .is-taken { opacity: .6; cursor: not-allowed; }  /* a menu of interfaces: one ANOTHER plugin of the car holds is locked (it cannot be taken twice) */
 .iface-pick .is-taken .switch { pointer-events: none; }
 .iface-held { display: flex; align-items: center; gap: 6px; }
-.set-info { display: flex; gap: 8px; align-items: flex-start; }
+.set-info { display: block; }  /* (the text of an info line is ONE block: the symbol hangs beside it, a bold label stays in front of the text - never a column of its own that wraps) */
 .set-group { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
 .set-group legend { font-size: 12px; color: var(--muted); padding: 0 0 6px; text-transform: uppercase; letter-spacing: .04em; }
 .sl-row { display: flex; align-items: center; gap: 12px; }
@@ -4462,6 +4463,52 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
 .card > h2 + .icon-row { border-top: 0; }  /* none directly under the heading of a window */
 /* In a sub-window the lines of a list of switches stand BETWEEN the rows (a row carries the line ABOVE itself, the first has none): the rules above that share one line in a plain card must not take them away here. tools/check_ui.py fails when two rows stand one under the other without a line. */
 .sub-card .sw-row + .sw-row, .sub-card form + form > .sw-row:first-child, .sub-card form:has(> .sw-row:last-child) + form > .sw-row:first-child { border-top: 1px solid var(--glass-b) !important; }
+/* TWO COLUMNS (docs/design.md, 4c): a line runs through the window in ONE column only. Rows in two columns have lines of their own per column, as wide as the column, with ONE clean gap in the middle (28 px, like every two-column form) and none that reaches the edge of the window: the rows do not reach out by --bleed. A menu of switches (fieldset.ms-grid, from 700 px) follows it; its rows carry their own height, so there is no gap between them either (a gap outside would make the text look off-centre). */
+fieldset.set-group.ms-grid { row-gap: 0; }
+@media (min-width: 700px) {
+  fieldset.set-group.ms-grid { column-gap: 28px; }
+  fieldset.set-group.ms-grid > label.nm-row.sw-row { margin-inline: 0; padding-inline: 0; border-top: 0 !important; }
+  fieldset.set-group.ms-grid > label.nm-row.sw-row:nth-of-type(-n+2) { border-top: 1px solid var(--glass-b) !important; }  /* (the first row of BOTH columns begins with its line) */
+}
+
+/* LINES BETWEEN THE ROWS OF A SETTINGS PAGE (docs/design.md, 4c - owner's rule 2026-12-11: ALWAYS ONE line between two things, one at the beginning and one at the end of a run - except at the end of the window).
+   A line is drawn ONCE. The colour of a line is see-through: two lines on the very same pixel (the bottom of one row over the top of the next) add up to a darker one - the owner saw it. So every visible row of a run owns the line BELOW itself, and only the FIRST visible row (the first two in two columns) owns the line above it as well. The last row closes the run with its own line; a row that is hidden (show_if) owns nothing and does not count.
+   Rows that stand side by side in a grid end at the same height, so in two columns the lines of both columns stand on the very same pixel. */
+.set-swgrid > .addon-field > label.nm-row.sw-row { border-top: 1px solid var(--glass-b); border-bottom: 1px solid var(--glass-b); }
+.set-swgrid > .addon-field:not([hidden]) ~ .addon-field:not([hidden]) > label.nm-row.sw-row { border-top: 0; }
+@media (min-width: 700px) {
+  .set-panel.set-cols > .set-swgrid > .addon-field:not([hidden]) ~ .addon-field:not([hidden]) > label.nm-row.sw-row { border-top: 1px solid var(--glass-b); }  /* (two columns: the second row stands BESIDE the first one, it begins with its line too) */
+  .set-panel.set-cols > .set-swgrid > .addon-field:not([hidden]) ~ .addon-field:not([hidden]) ~ .addon-field:not([hidden]) > label.nm-row.sw-row { border-top: 0; }
+  .set-panel.set-cols > .set-swgrid > .addon-field > label.nm-row.sw-row { margin-inline: 0; padding-inline: 0; }  /* (the lines of a column are as wide as the column, none reaches the edge of the window) */
+  .set-panel.set-cols > .set-swgrid > .addon-field { display: flex; flex-direction: column; }  /* (a row is as tall as the row of the grid: the lines of the two columns stand at the same height) */
+  .set-panel.set-cols > .set-swgrid > .addon-field > label.nm-row.sw-row { flex: 1 1 auto; }
+}
+form:has(> .sw-row:last-child) + [hidden] + form > .sw-row:first-child { border-top: 0 !important; }  /* two switch forms with a hidden fold between them (the sensors of Home Assistant) share ONE line, like two forms that stand directly together */
+/* A heading or a fold directly after a run of rows: the run's last line IS its line (one line, not two). The lines of sections and folds run through the whole window, like every other line in one column. */
+.set-sec, .set-fold { margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }
+.set-swgrid + :is(.set-sec, .set-fold), .addon-field:has(> fieldset.ms-grid:last-child) + :is(.set-sec, .set-fold) { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* CONTROLS IN THE DESIGN (docs/design.md, "Form controls"): nothing is left to the look of the browser. A slider, a round choice and a colour are drawn like the checkbox: accent, glass, the same round thumb as the colour value of the design picker. */
+input[type=range]:not(.ac-val) { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 0; padding: 0; background: transparent; cursor: pointer; --f: 0; --thumb: 22px; }
+input[type=range]:not(.ac-val)::-webkit-slider-runnable-track { height: 8px; border: 1px solid var(--glass-b); border-radius: 999px; box-sizing: border-box; background: linear-gradient(90deg, var(--accent) calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--f)), rgba(var(--fg-rgb), .12) 0) border-box no-repeat; }
+input[type=range]:not(.ac-val)::-webkit-slider-thumb { -webkit-appearance: none; width: var(--thumb); height: var(--thumb); margin-top: -8px; border-radius: 50%; background: var(--strong); border: 2px solid rgba(var(--shade-rgb), .5); box-shadow: 0 1px 4px rgba(var(--shade-rgb), .4); }
+input[type=range]:not(.ac-val)::-moz-range-track { height: 8px; border: 1px solid var(--glass-b); border-radius: 999px; box-sizing: border-box; background: rgba(var(--fg-rgb), .12); }
+input[type=range]:not(.ac-val)::-moz-range-progress { height: 8px; border-radius: 999px; background: var(--accent); }
+input[type=range]:not(.ac-val)::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--strong); border: 2px solid rgba(var(--shade-rgb), .5); box-shadow: 0 1px 4px rgba(var(--shade-rgb), .4); }
+input[type=range]:not(.ac-val):focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 3px; border-radius: 999px; }
+input[type=range]:not(.ac-val):disabled { opacity: .45; cursor: not-allowed; }
+.addon-field input[type=radio] { -webkit-appearance: none; appearance: none; flex: 0 0 auto; width: 22px; min-width: 22px; height: 22px; min-height: 22px; margin: 0 8px 0 0; padding: 0; display: inline-grid; place-content: center; vertical-align: -6px; border-radius: 50%; cursor: pointer; border: 1.5px solid rgba(var(--fg-rgb), .3); background: rgba(var(--fg-rgb), .06); box-shadow: none; transition: background .15s ease, border-color .15s ease; }
+.addon-field input[type=radio]:hover { border-color: var(--accent); }
+.addon-field input[type=radio]:checked { border-color: transparent; background: linear-gradient(180deg, var(--accent-top), var(--accent-bot)) border-box; }
+.addon-field input[type=radio]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent-text); transform: scale(0); transition: transform .12s ease; }
+.addon-field input[type=radio]:checked::after { transform: scale(1); }
+.addon-field input[type=radio]:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+.addon-field input[type=radio]:disabled { opacity: .45; cursor: not-allowed; }
+input[type=color] { -webkit-appearance: none; appearance: none; width: 56px; min-width: 56px; height: 48px; min-height: 48px; padding: 5px; border: 1px solid var(--glass-b); border-radius: var(--r-s); background: rgba(var(--fg-rgb), .06); cursor: pointer; }
+input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+input[type=color]::-webkit-color-swatch { border: 0; border-radius: calc(var(--r-s) - 4px); }
+input[type=color]::-moz-color-swatch { border: 0; border-radius: calc(var(--r-s) - 4px); }
+input[type=color]:focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
 
 /* ===== Home Assistant plugin (habridge.py): an entity of Home Assistant for every interface of the Plugin API ===== */
 .hb-form { display: grid; gap: var(--sp-col); }
@@ -5081,34 +5128,36 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .it-sw .nm-state { min-width: 34px; text-align: right; }
 .it-sw:has(input:checked) .nm-state .y { display: inline; }
 .it-sw:has(input:checked) .nm-state .n { display: none; }
-.it-row:not(.it-own):has(> .it-top .it-sw input:checked):has(> :is(.it-in, .it-help)) > .it-top { padding-bottom: 12px; border-bottom: 1px solid var(--glass-b); }  /* Yes: a line between the name and what is below it (the line of the window itself) */
+.it-row:not(.it-own):has(> .it-top .it-sw input:checked):has(> :is(.it-in, .it-help)) > .it-top { padding: 0 var(--bleed) 12px; margin-inline: calc(-1 * var(--bleed)); border-bottom: 1px solid var(--glass-b); }  /* Yes: a line between the name and what is below it (the line of the window itself) */
 .it-row:not(.it-own):not(.is-taken):not(:has(> .it-top .it-sw input:checked)) > :is(.it-in, .it-help) { display: none; }  /* No: no note, no field (a row another plugin holds keeps its note) */
 .it-help { margin: 0; font-size: 12px; color: var(--muted); }
 .it-held { margin: 0 0 0 auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
-.it-in { display: grid; gap: 8px; min-width: 0; }
+.it-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
 .it-in .unit, .it-f .unit { white-space: nowrap; }
 .it-own > .it-top > .it-f { flex: 1 1 auto; min-width: 0; }
 .it-del { align-self: flex-end; }  /* (a button like the one of a list row: 48 px; it stands level with the input beside it) */
 .it-custom { display: grid; gap: var(--sp-win); }
 .it-add { justify-self: stretch; width: 100%; min-height: 48px; }
 
-/* The list of Plugin API channels of an own row (static/app.js, select[data-pick]): a field with a search and a list below it, in the flow of the page (the window around it clips what floats out of it); the select stays in the form, hidden */
-.pk { position: relative; }
-.pk-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.pk-btn { width: 100%; min-height: 48px; display: block; background-color: rgba(var(--fg-rgb), .06); border: 1px solid var(--glass-b); box-shadow: none; font-weight: 400; text-align: left; font-size: 16px; border-radius: var(--r-s); padding: 0 80px 0 14px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%239BA1AC' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 15px center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-clear { position: absolute; right: 38px; top: 6px; width: 36px; min-height: 36px; padding: 0; font-size: 20px; line-height: 1; background: none; border: 0; box-shadow: none; color: var(--muted); }
-.pk-pop { margin-top: 6px; padding: 6px; background: rgba(var(--fg-rgb), .03); border: 1px solid var(--glass-b); border-radius: var(--r-m); }
-.pk-list { display: grid; gap: 1px; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
-.pk-grp { margin: 8px 8px 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.pk-grp:first-child { margin-top: 2px; }
-.pk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 0; padding: 7px 10px; text-align: left; border: 0; border-radius: var(--r-s); background: none; box-shadow: none; }
-.pk-row:hover:not(:disabled) { background: rgba(var(--fg-rgb), .06); }
-.pk-row.is-sel { background: rgba(var(--accent-rgb), .12); box-shadow: inset 3px 0 0 var(--accent); }
-.pk-row.is-off { cursor: default; }
-.pk-row.is-off .pk-l { opacity: .45; }
-.pk-l { display: grid; gap: 0; min-width: 0; text-align: left; }
-.pk-l b { font-weight: 500; font-size: 15px; line-height: 1.25; }
-.pk-l i { font-style: normal; font-size: 11px; line-height: 1.25; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-tag { flex: none; font-size: 12px; padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: var(--glass); color: var(--muted); }
-.pk-tag.ok { color: var(--ok); }
-.pk-clear[hidden], .pk-pop[hidden] { display: none; }  /* (the hidden attribute loses against display) */
+/* The list of Plugin API channels of an own row (static/app.js, select[data-pick]): a field with a list below it, in the flow of the page (the window around it clips what floats out of it), ONE line per channel; the select stays in the form, hidden */
+.ifp { position: relative; }
+.ifp-native { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ifp-btn { width: 100%; min-height: 48px; display: block; background-color: rgba(var(--fg-rgb), .06); border: 1px solid var(--glass-b); box-shadow: none; font-weight: 400; text-align: left; font-size: 16px; border-radius: var(--r-s); padding: 0 80px 0 14px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.5l6 6 6-6' fill='none' stroke='%239BA1AC' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 15px center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ifp-clear { position: absolute; right: 38px; top: 6px; width: 36px; min-height: 36px; padding: 0; font-size: 20px; line-height: 1; background: none; border: 0; box-shadow: none; color: var(--muted); }
+.ifp-pop { margin-top: 6px; padding: 6px; background: rgba(var(--fg-rgb), .03); border: 1px solid var(--glass-b); border-radius: var(--r-m); }
+.ifp-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; align-content: start; overflow-y: auto; overscroll-behavior: contain; }  /* (ONE column as wide as the list: a long name is cut with dots in its row - the track must not grow to the longest name and push the list out of a phone) */
+.ifp-grp { margin: 8px 8px 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.ifp-grp:first-child { margin-top: 2px; }
+.ifp-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 0; padding: 6px 10px; text-align: left; border: 0; border-radius: var(--r-s); background: none; box-shadow: none; }
+.ifp-row:hover:not(:disabled) { background: rgba(var(--fg-rgb), .06); }
+.ifp-row.is-sel { background: rgba(var(--accent-rgb), .12); box-shadow: inset 3px 0 0 var(--accent); }
+.ifp-row.is-off { cursor: default; }
+.ifp-row.is-off .ifp-l { opacity: .45; }
+.ifp-l { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }  /* the name, then its own name in small letters, ONE line - cut with "..." at the end when it is too long */
+.ifp-l b { font-weight: 500; font-size: 15px; line-height: 1.3; }
+.ifp-l i, .ifp-btn i { font-style: normal; font-size: 12px; color: var(--muted); }
+.ifp-btn i { margin-left: 4px; }
+.ifp-tag { flex: none; font-size: 12px; padding: 2px 9px; border-radius: 999px; white-space: nowrap; background: var(--glass); color: var(--muted); }
+.ifp-tag.ok { color: var(--ok); }
+.ifp-tag.me { color: var(--accent); }
+.ifp-clear[hidden], .ifp-pop[hidden] { display: none; }  /* (the hidden attribute loses against display) */

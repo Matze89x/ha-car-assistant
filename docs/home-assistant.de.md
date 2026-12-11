@@ -163,7 +163,7 @@ Die Einheit darf `km`, `mi` oder `m` sein; eine Zahl ohne Einheit zählt als Kil
 | Das Protokoll sagt *Home Assistant meldet weniger als den Kilometerstand, den Car Assistant schon kennt* | eine Tankung, ein Service oder eine Fahrt wurde mit einem **höheren** Stand eingetragen (eine Ziffer zu viel ist typisch) | den Eintrag korrigieren - der Stand von Home Assistant zählt bei der nächsten Lesung (innerhalb der Zeit von *Mindestens nachsehen alle*), in Home Assistant muss sich nichts ändern |
 | Home Assistant lehnt den Wert ab, den du in den Helfer tippst | das Maximum des Helfers ist 100 | in den Einstellungen des Helfers das *Maximum* auf `1000000` setzen |
 | Der Stand ist 1,6-mal zu groß oder zu klein | Meilen ohne Einheit | dem Helfer oder Sensor die Einheit `mi` geben, oder in den *Optionen* der Zeile die Einheit wählen |
-| *Belegt durch ...* an der Zeile | ein anderes Plugin dieses Autos liefert den Kilometerstand schon | eine Quelle je Schnittstelle - siehe [Eine Schnittstelle, ein Plugin](#eine-schnittstelle-ein-plugin) |
+| *Besetzt durch ...* an der Zeile | ein anderes Plugin dieses Autos liefert den Kilometerstand schon | eine Quelle je Schnittstelle - siehe [Eine Schnittstelle, ein Plugin](#eine-schnittstelle-ein-plugin) |
 | *Diese Entität gibt es in Home Assistant nicht* | ein Tippfehler, oder die Entität wurde entfernt (das Protokoll sagt das nicht, solange Home Assistant noch startet - seine Helfer sind dann noch nicht da; es sieht mit dem nächsten Messwert wieder nach) | aus der Liste wählen |
 
 ### Die Fahrten

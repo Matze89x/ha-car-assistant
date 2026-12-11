@@ -1188,12 +1188,12 @@ def test_an_interface_another_plugin_holds_cannot_be_bound_and_the_page_says_who
     got = save(client, vid, pk)
     assert (
         got.status_code == 400
-        and "Another plugin of this car holds these interfaces:" in got.text
+        and "Another plugin of this car occupies these interfaces:" in got.text
         and "range_km (Other Plugin)" in got.text
     )
     with db.tx() as conn:
         assert habridge.bindings(conn, pk) == {}
-    assert "Taken by Other Plugin" in client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    assert "Occupied by Other Plugin" in client.get(f"/v/{vid}/integrations/{pk}/settings").text
     assert save(client, vid, pk, **{"e.range_km": None}).status_code == 303  # without that one it goes
     # ... and the other plugin steps back: the interface is free
     with db.tx() as conn:
