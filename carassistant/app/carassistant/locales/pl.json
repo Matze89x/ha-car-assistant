@@ -1248,6 +1248,8 @@
   "iface.tyre_pressure_bar": "Ciśnienie w oponach (wszystkie cztery)",
   "iface.menu_tab": "Interfejsy",
   "iface.menu_label": "Co wypełnia ta wtyczka",
+  "iface.on": "Połączono",
+  "iface.off": "Rozłączono",
   "iface.menu_help": "Zaznaczone = ta wtyczka zajmuje to dla siebie w tym samochodzie. Odznaczone = wolne dla innych wtyczek. Nowa wtyczka zaczyna ze wszystkim włączonym - poza tym, co już używa inna wtyczka.",
   "hab.row_name": "Nazwa",
   "hab.add_row": "Dodaj wiersz",

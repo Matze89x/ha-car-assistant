@@ -49,7 +49,7 @@
 {# The switch of an interface, at the right end of its line: Yes = it comes from Home Assistant (the field for the entity opens), No = it does not (nothing is read,
    the interface stays free for other sources). An interface another plugin holds has no switch: it says who holds it. #}
 {% if s.taken %}<p class="hb-held">{{ icon('lock', 14) }} {{ _('hab.taken', name=s.taken) }}</p>
-{% else %}<label class="hb-sw"><span class="nm-state"><i class="y">{{ _('notify.yes') }}</i><i class="n">{{ _('notify.no') }}</i></span><span class="switch"><input type="checkbox" name="on.{{ s.key }}" value="1" {{ 'checked' if s.on }} aria-label="{{ _('hab.switch', name=s.label) }}" data-hb-on><span></span></span></label>{% endif %}
+{% else %}<label class="hb-sw"><span class="nm-state"><i class="y">{{ _('iface.on') }}</i><i class="n">{{ _('iface.off') }}</i></span><span class="switch"><input type="checkbox" name="on.{{ s.key }}" value="1" {{ 'checked' if s.on }} aria-label="{{ _('hab.switch', name=s.label) }}" data-hb-on><span></span></span></label>{% endif %}
 {%- endmacro %}
 {% macro value_row(s) %}
 {% set row = s.row %}{% set field = 'e.' ~ s.key %}
