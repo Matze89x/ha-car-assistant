@@ -1,6 +1,6 @@
 # Handbuch-Paket
 
-[🇬🇧 English](manual-package.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](manual-package.pl.md)
+[🇬🇧 English](manual-package.md) · 🇩🇪 Deutsch
 
 Neben PDF, EPUB und Textdateien kann das Handbuch eines Autos als **Paket** importiert werden: eine Zip-Datei mit Seitenbildern, sodass die Seiten wie das gedruckte Buch aussehen. *Handbuch → Handbuch importieren* (oder *Neu importieren*) nimmt sie wie jede andere Datei.
 

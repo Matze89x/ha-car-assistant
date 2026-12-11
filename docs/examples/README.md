@@ -1,6 +1,6 @@
 # Examples
 
-🇬🇧 English · [🇩🇪 Deutsch](README.de.md) · [🇵🇱 Polski](README.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](README.de.md)
 
 Small, complete starting points. Copy one, change the names and build your own. How the parts fit together is drawn in [architecture.md](../architecture.md).
 

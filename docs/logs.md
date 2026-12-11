@@ -1,6 +1,6 @@
 # The logs
 
-🇬🇧 English · [🇩🇪 Deutsch](logs.de.md) · [🇵🇱 Polski](logs.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](logs.de.md)
 
 Car Assistant keeps **two logs**. They say different things, and each one is where you look for its own kind of trouble.
 

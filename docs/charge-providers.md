@@ -1,6 +1,6 @@
 # Charging point providers
 
-🇬🇧 English · [🇩🇪 Deutsch](charge-providers.de.md) · [🇵🇱 Polski](charge-providers.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](charge-providers.de.md)
 
 Electric cars find charging points around the car (or around you) on the **Charging** page of the vehicle: with the plugs and their power, sorted by distance or power, filtered by *at least 22 / 50 / 150 kW*. The plugs are the car's: enter its **AC plug** and **fast-charging plug** (*Type 2, Type 1, NACS / CCS, CHAdeMO, NACS*) once in the vehicle passport (*Energy*) and the search shows only the points that have one of them - there is nothing to pick in the search (without an entry it shows every plug and says where to enter it). Nothing is requested before you press search, and nothing is sent anywhere else than to the source you chose.
 

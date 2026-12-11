@@ -1,6 +1,6 @@
 # Fuel price providers
 
-🇬🇧 English · [🇩🇪 Deutsch](fuel-providers.de.md) · [🇵🇱 Polski](fuel-providers.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](fuel-providers.de.md)
 
 Fuel prices differ from country to country, so Car Assistant has no built-in price service for "the world". Instead there is an **open interface**: a provider is **one JSON file** that tells the app where an open HTTP/JSON service is, how to ask it for the stations around a point, and which field of the answer is what. A file is only read, never run; only `https` addresses are used; nothing is requested unless somebody searches for stations.
 

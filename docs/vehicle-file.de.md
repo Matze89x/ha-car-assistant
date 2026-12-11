@@ -1,6 +1,6 @@
 # Die Fahrzeugdatei (ein Auto aus einem anderen System holen)
 
-[🇬🇧 English](vehicle-file.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](vehicle-file.pl.md)
+[🇬🇧 English](vehicle-file.md) · 🇩🇪 Deutsch
 
 Eine **Fahrzeugdatei** ist die Zip-Datei, die *Einstellungen → Auto → Sichern & verwalten* erzeugt (siehe [backup.de.md](backup.de.md)). Dasselbe Format ist der Weg, ein Auto aus jedem anderen Programm oder jeder Tabelle zu holen: Zip bauen, dann *Fahrzeuge → Fahrzeug wiederherstellen*. Das Auto kommt als neues Auto an und sieht aus, als hättest du alles von Hand eingetragen.
 

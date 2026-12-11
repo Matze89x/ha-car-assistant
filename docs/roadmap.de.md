@@ -1,6 +1,6 @@
 # Roadmap
 
-[🇬🇧 English](roadmap.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](roadmap.pl.md)
+[🇬🇧 English](roadmap.md) · 🇩🇪 Deutsch
 
 - Fahrzeug-Integrationen für Automarken: Anmeldung mit dem Herstellerkonto, Kilometerstand, Serviceintervalle, Verriegelungsstatus auslesen
 - ✅ Plugin-API für Integrationen und Plugins ([API](api.de.md)) mit Feldern für Zündung, Türen und Fenster, Reifendruck, Position, Servicedaten und mehr; die *Verbindungskarte* zeigt jeden Kanal, auch die offenen

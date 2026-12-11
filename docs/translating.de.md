@@ -1,6 +1,6 @@
 # Eine Sprache hinzufügen
 
-[🇬🇧 English](translating.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](translating.pl.md)
+[🇬🇧 English](translating.md) · 🇩🇪 Deutsch
 
 Eine Sprache ist **eine Datei**: `carassistant/app/carassistant/locales/<code>.json` (zum Beispiel `fr.json`, `es.json`, `pt-br.json`). Sonst muss nichts geändert werden – die Sprache erscheint von selbst in der Frage beim ersten Start und unter *Einstellungen → Sprache*.
 

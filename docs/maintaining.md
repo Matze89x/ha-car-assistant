@@ -1,6 +1,6 @@
 # Maintaining: from a report to a version
 
-🇬🇧 English · [🇩🇪 Deutsch](maintaining.de.md) · [🇵🇱 Polski](maintaining.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](maintaining.de.md)
 
 How reports and contributions become the next version. Contributors never touch the version - the maintainers bundle it.
 
@@ -72,12 +72,12 @@ Four small tools in `tools/` (they need Google Chrome or Chromium; the photo too
 
 The pages in `docs/` are also a website (<https://matze89x.github.io/ha-car-assistant/>): a menu, a search and a language switch, made from the very same files - nothing is written twice. `mkdocs.yml` (the menu, the colours, the languages) and `docs-site/` (the exact versions of the tools and the script `build_site.py`) build it with *Zensical*; `.github/workflows/docs.yml` builds it on every change of the pages on `main` and publishes it (GitHub Pages). A pull request only builds it, so a broken link is found before it is merged.
 
-- Look at it on your computer: `pip install -r docs-site/requirements.txt && python docs-site/build_site.py --serve`, then open `http://127.0.0.1:8000/ha-car-assistant/` (English, German and Polish, the language selector works). `python docs-site/build_site.py --strict` fails on a broken link or anchor, like the workflow.
-- A new page: write `docs/<name>.md` and `docs/<name>.de.md` (and `docs/<name>.pl.md` for Polish: a page without it appears on the Polish site as the English page with a note), add it to the index `docs/README.md` / `README.de.md`, to the start page and to the `nav` of `mkdocs.yml` (with its German and Polish name under `nav_translations`); `tests/test_docs_site.py` checks all of it.
+- Look at it on your computer: `pip install -r docs-site/requirements.txt && python docs-site/build_site.py --serve`, then open `http://127.0.0.1:8000/ha-car-assistant/` (English and German, the language selector works). `python docs-site/build_site.py --strict` fails on a broken link or anchor, like the workflow.
+- A new page: write `docs/<name>.md` and `docs/<name>.de.md`, add it to the index `docs/README.md` / `README.de.md`, to the start page and to the `nav` of `mkdocs.yml` (with its German name under `nav_translations`); `tests/test_docs_site.py` checks all of it.
 - A link to another page of the docs stays relative (`guide.md`, also with an anchor); a link to anything else in the repository (a source file, the example packages, the changelog) is a full GitHub address - the site holds only the pages and their pictures.
 - A list is preceded by a blank line, and a list inside a list is indented by four spaces: the Markdown reader of the site is stricter than GitHub's.
 - What only makes sense in the repository stands between `<!-- repo-only:start -->` and `<!-- repo-only:end -->` (the site leaves it out). The language line at the top of a page is left out on the site too: its header has a language selector.
-- The site was built with *Material for MkDocs* until 2026-11; it gets security fixes only until May 2027, so it moved to its maintained successor, *Zensical* (it reads the same `mkdocs.yml`). Zensical builds one language at a time and has neither the language plugin nor hooks yet, so `docs-site/build_site.py` makes an English, a German and a Polish project out of `docs/` (the files `page.de.md` become `page.md` of the German one, `page.pl.md` those of the Polish one; a page that has no Polish file is taken in English with a note, and a link from it to a translated page follows the translated heading), builds all three and points the language selector at the same page in the other languages. Zensical is in beta (0.1.x) until about February 2027: update `docs-site/requirements.txt` only after a build with the new version looks right. Its theme brings the diagram library of the architecture page itself - the site asks no other server for anything.
+- The site was built with *Material for MkDocs* until 2026-11; it gets security fixes only until May 2027, so it moved to its maintained successor, *Zensical* (it reads the same `mkdocs.yml`). Zensical builds one language at a time and has neither the language plugin nor hooks yet, so `docs-site/build_site.py` makes an English and a German project out of `docs/` (the files `page.de.md` become `page.md` of the German one), builds both and points the language selector at the same page in the other languages. Zensical is in beta (0.1.x) until about February 2027: update `docs-site/requirements.txt` only after a build with the new version looks right. Its theme brings the diagram library of the architecture page itself - the site asks no other server for anything.
 
 ## Settings of the repository (once)
 

@@ -1,6 +1,6 @@
 # Design contract
 
-🇬🇧 English · [🇩🇪 Deutsch](design-contract.de.md) · [🇵🇱 Polski](design-contract.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](design-contract.de.md)
 
 What stays the same in every design, on every page and in every package - the *corporate identity* and *corporate design* of Car Assistant in one place. The details of building pages are in the [design handbook](design.md); this page is the promise: **what a theme, a page of the app and a page of a package can rely on.** Tests keep it true (`tests/test_design_contract.py`).
 

@@ -1,6 +1,6 @@
 # Sicherungen
 
-[🇬🇧 English](backup.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](backup.pl.md)
+[🇬🇧 English](backup.md) · 🇩🇪 Deutsch
 
 Car Assistant hat zwei getrennte Sicherungen. Jede lässt sich einzeln anlegen und wiederherstellen.
 

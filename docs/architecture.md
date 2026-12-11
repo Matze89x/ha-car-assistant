@@ -1,6 +1,6 @@
 # Architecture: how everything fits together
 
-🇬🇧 English · [🇩🇪 Deutsch](architecture.de.md) · [🇵🇱 Polski](architecture.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](architecture.de.md)
 
 Three pictures, from the big to the small. They are drawn straight from the text (Mermaid).
 

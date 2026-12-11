@@ -1,6 +1,6 @@
 # Manual package
 
-🇬🇧 English · [🇩🇪 Deutsch](manual-package.de.md) · [🇵🇱 Polski](manual-package.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](manual-package.de.md)
 
 Besides PDF, EPUB and text files, the manual of a car can be imported as a **package**: a zip file with page images, so the pages look like the printed book. *Manual → Import manual* (or *Import again*) accepts it like any other file.
 

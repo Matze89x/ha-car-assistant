@@ -26,14 +26,11 @@ def _anchors(page: str, lang: str) -> set[str]:
 
 
 def test_every_topic_names_an_existing_page_and_an_anchor_in_every_language_of_the_manual():
-    """German has every page; Polish only the pages that are translated (the others are the English page on the site: a Polish topic with the English anchor)."""
+    """English and German have every page (Polish reads the English manual)."""
     languages = ("en", *links.DOCS_LANGUAGES)
     for topic, (page, anchors) in helplinks.TOPICS.items():
         for lang in languages:
             path = DOCS / (f"{page}.md" if lang == "en" else f"{page}.{lang}.md")
-            if lang == "pl" and not path.is_file():
-                assert not anchors or "pl" not in anchors, f"{topic}: a Polish anchor, but {path.name} does not exist"
-                continue
             assert path.is_file(), (topic, lang, path)
             if anchors is not None:
                 assert anchors.get(lang), f"{topic}: no anchor for the language {lang}"
@@ -49,9 +46,9 @@ def test_the_address_follows_the_language_and_a_language_without_pages_reads_the
     assert helplinks.url("en", "backup-copy") == f"{links.SITE_URL}backup.html#the-copy-from-before-an-update"
     assert helplinks.url("de", "backup-copy") == f"{links.SITE_URL}de/backup.html#die-kopie-von-vor-einem-update"
     assert helplinks.url("fr", "backup-copy") == helplinks.url("en", "backup-copy")  # (no French pages: the English place)
-    assert helplinks.url("pl", "mcp").startswith(
-        f"{links.SITE_URL}pl/mcp.html"
-    )  # (Polish pages: under pl/; a page not translated is the English one there)
+    assert helplinks.url("pl", "mcp") == helplinks.url(
+        "en", "mcp"
+    )  # (Polish has a language pack in the app, but no manual: the English place)
     assert helplinks.url("de", "mcp") == f"{links.SITE_URL}de/mcp.html"  # (a topic without an anchor: the start of the page)
     with pytest.raises(KeyError):
         helplinks.url("en", "no-such-topic")

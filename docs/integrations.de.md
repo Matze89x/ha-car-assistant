@@ -1,6 +1,6 @@
 # Integrationen
 
-[🇬🇧 English](integrations.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](integrations.pl.md)
+[🇬🇧 English](integrations.md) · 🇩🇪 Deutsch
 
 Eine **Integration** ist ein Zusatz, der *dem System hinzugefügt wird*: Seiten, Erinnerungen, Kacheln und Einstellungen für ein Auto, beschrieben in einer `plugin.json`. Sie wird auf der Seite *Integrationen* eingeschaltet, eingerichtet und wieder entfernt.
 

@@ -66,7 +66,7 @@ The button adds the repository to your Home Assistant; install *Car Assistant* f
 
 ## Documentation
 
-Everything exists in English and in German, and the documentation in Polish too. Read it as a **[website](https://matze89x.github.io/ha-car-assistant/)** with a menu, a search and a language switch, or start here:
+Everything exists in English and in German, (Polish is a language pack of the app; the manual is English and German). Read it as a **[website](https://matze89x.github.io/ha-car-assistant/)** with a menu, a search and a language switch, or start here:
 **[User guide](docs/guide.md)** · **[Install](docs/install.md)** · **[Backups](docs/backup.md)** · **[Files](docs/files.md)** · **[Start here: your first plugin](docs/start-here.md)** · **[Roadmap](docs/roadmap.md)** · **[Changelog](carassistant/CHANGELOG.md)**
 
 <details>

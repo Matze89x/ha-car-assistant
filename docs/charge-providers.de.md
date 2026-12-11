@@ -1,6 +1,6 @@
 # Ladesäulen-Anbieter
 
-[🇬🇧 English](charge-providers.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](charge-providers.pl.md)
+[🇬🇧 English](charge-providers.md) · 🇩🇪 Deutsch
 
 Elektroautos finden Ladesäulen rund ums Auto (oder um dich) auf der Seite **Laden** (Ladesäulensuche) des Fahrzeugs: mit Steckern und Leistung, sortiert nach Entfernung oder Leistung, gefiltert nach *mindestens 22 / 50 / 150 kW*. Die Stecker sind die des Autos: trag einmal im Fahrzeugpass (*Energie*) den **AC-Stecker** und den **Schnelllade-Stecker** ein (*Typ 2, Typ 1, NACS / CCS, CHAdeMO, NACS*), dann zeigt die Suche nur die Säulen, die einen davon haben - in der Suche gibt es nichts mehr zu wählen (ohne Eintrag zeigt sie jeden Stecker und sagt, wo man ihn einträgt). Nichts wird abgefragt, bevor du auf Suchen drückst, und nichts geht woandershin als an die Quelle, die du gewählt hast.
 

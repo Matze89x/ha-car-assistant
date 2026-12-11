@@ -3,21 +3,18 @@
     python docs-site/build_site.py [--strict] [--out site] [--serve [port]]
 
 *Zensical* (the maintained successor of Material for MkDocs) builds ONE language per project. The pages of this repository are written once per language
-(``docs/<page>.md``, ``docs/<page>.de.md`` and ``docs/<page>.pl.md``, so that GitHub shows all of them), so this script makes one small project per language out
-of ``docs/`` in a work folder - English, German and Polish -, builds them and puts the German site under ``site/de/`` and the Polish one under ``site/pl/``. The
+(``docs/<page>.md``, and ``docs/<page>.de.md``, so that GitHub shows all of them), so this script makes one small project per language out
+of ``docs/`` in a work folder - English and German -, builds them and puts the German site under ``site/de/``. (Polish is a language pack of the app, not of the manual.) The
 structure stays where it always was, in ``mkdocs.yml`` (menu, the names of the menu in each language, theme, address): Zensical reads that format and so does this
 script.
 
 What the older tool chain did with a plugin and a hook is done here:
 
-* a German page ``guide.de.md`` becomes ``guide.md`` of the German project (a Polish ``guide.pl.md`` that of the Polish one), and the links between the pages of
+* a German page ``guide.de.md`` becomes ``guide.md`` of the German project, and the links between the pages of
   a language (``other.de.md``) follow;
-* a page that is not translated into Polish yet stays in the Polish project as the English page, with a short note under its title: the Polish menu and every
-  link of the Polish pages work (a link of such a page to the anchor of a page that IS translated follows the heading: the n-th heading of the English page is
-  the n-th of the Polish one), and the page appears in Polish the moment its ``.pl.md`` exists;
 * the line at the top of a page that switches between the languages (GitHub needs it, the site has the language selector in its header) goes, and so does
   what is marked ``<!-- repo-only:start -->`` ... ``<!-- repo-only:end -->`` (a line that points to this very site);
-* the menu of the German and the Polish project has the names of its language (``nav_translations``).
+* the menu of the German project has the names of its language (``nav_translations``).
 
 ``--strict`` makes a broken link, a missing picture or a wrong anchor fail the build (the workflow does that on every change of the pages).
 """
@@ -43,18 +40,18 @@ DOCS = ROOT / "docs"
 # The line at the top of every page that switches between the languages ("🇬🇧 English · [🇩🇪 Deutsch](guide.de.md) · [🇵🇱 Polski](guide.pl.md)"): GitHub needs it,
 # the site has the language selector in its header - and in a language project the link to the file of ANOTHER language would find no file. Only links to
 # another page of the docs go; the pages that point to the English file on GitHub (an address starting with https) keep theirs.
-_NAMES = r"🇬🇧 English|🇩🇪 Deutsch|🇵🇱 Polski"
+_NAMES = r"🇬🇧 English|🇩🇪 Deutsch"
 _ITEM = rf"(?:{_NAMES}|\[(?:{_NAMES})\]\((?!https?:)[^)]*\))"
 SWITCH = re.compile(rf"^{_ITEM}(?: · {_ITEM})+[ \t]*\n+", re.M)
 
 # What only makes sense in the repository (a line that points to this very site) stands between these two comments and does not go onto the site.
 REPO_ONLY = re.compile(r"<!-- repo-only:start -->.*?<!-- repo-only:end -->[ \t]*\n*", re.S)
 
-LANGUAGES = {"en": "English", "de": "Deutsch", "pl": "Polski"}
-SUFFIX = {"de": ".de.md", "pl": ".pl.md"}  # the end of the file name of a page of that language (English: plain .md)
-
-# What a Polish page that is not translated yet says under its title (the page itself is the English one); a blockquote reads the same on GitHub and on the site.
-NOT_TRANSLATED = "> **Ta strona nie jest jeszcze przetłumaczona.** Poniżej znajdziesz wersję angielską. · *This page is not translated into Polish yet; the English version follows.*\n"
+LANGUAGES = {
+    "en": "English",
+    "de": "Deutsch",
+}  # the manuals are English and German only; Polish is a language pack of the app, not of the manual
+SUFFIX = {"de": ".de.md"}  # the end of the file name of a page of that language (English: plain .md)
 
 
 class _Loader(yaml.SafeLoader):
@@ -91,55 +88,6 @@ def tidy(text: str, lang: str) -> str:
     return text
 
 
-def _heading_slugs(path: Path) -> list[str]:
-    """The anchors of the headings of a page, in order (what the table of contents of the site makes of them; code blocks are skipped)."""
-    from pymdownx.slugs import slugify
-
-    make = slugify(case="lower")
-    out: list[str] = []
-    used: dict[str, int] = {}
-    fenced = False
-    for line in path.read_text(encoding="utf-8").split("\n"):
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-            continue
-        found = re.match(r"^#{1,6}\s+(.*?)\s*#*\s*$", line)
-        if fenced or not found:
-            continue
-        heading = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", found.group(1))
-        slug = make(re.sub(r"[`*_]{1,3}", "", heading).strip(), "-")
-        count = used.get(slug, 0)
-        used[slug] = count + 1
-        out.append(slug if count == 0 else f"{slug}_{count}")
-    return out
-
-
-def follow_translated_anchors(text: str, page: Path) -> str:
-    """A link in an English page (shown in the Polish project) to ``other.md#anchor`` where ``other`` IS translated names an English anchor: it becomes the
-    anchor of the same heading of the Polish page. Without ``pymdownx`` or with a different number of headings the link stays as it is (a strict build says so)."""
-
-    def follow(match: re.Match) -> str:
-        prefix, name, anchor = match.groups()
-        english, polish = page.parent / f"{name}.md", page.parent / f"{name}{SUFFIX['pl']}"
-        if name.startswith(("http", "mailto")) or not (english.exists() and polish.exists()):
-            return match.group(0)
-        try:
-            slugs_en, slugs_pl = _heading_slugs(english), _heading_slugs(polish)
-        except ImportError:
-            return match.group(0)
-        if anchor in slugs_pl or anchor not in slugs_en or len(slugs_en) != len(slugs_pl):
-            return match.group(0)
-        return f"{prefix}{name}.md#{slugs_pl[slugs_en.index(anchor)]}"
-
-    return re.sub(r'(\]\(|href=")([^)"#\s]+?)\.md#([^)"\s]+)(?=[)"])', follow, text)
-
-
-def untranslated(text: str) -> str:
-    """The English page for the Polish project: the note that it is not translated yet goes under the title."""
-    title, _, rest = text.partition("\n")
-    return f"{title}\n\n{NOT_TRANSLATED}{rest}" if title.startswith("# ") else text
-
-
 def nav_of(items: list, names: dict[str, str] | None) -> list:
     """The menu with the names of the language (``names``: German names, or None for the English ones)."""
     out = []
@@ -162,19 +110,17 @@ def prepare(lang: str, work: Path, base_url: str, config: dict | None = None) ->
         rel = path.relative_to(DOCS)
         if path.is_dir() or any(part.startswith(".") for part in rel.parts):
             continue
-        if rel.parts[0] == "examples" and path.name not in ("README.md", "README.de.md", "README.pl.md"):
+        if rel.parts[0] == "examples" and path.name not in ("README.md", "README.de.md"):
             continue  # the example packages are code, not pages: they stay in the repository (the pages link to them there)
         if path.suffix == ".md":
             own = next((code for code, end in SUFFIX.items() if path.name.endswith(end)), "en")  # the language this file is written in
-            fallback = lang == "pl" and own == "en" and not path.with_name(path.name[: -len(".md")] + SUFFIX["pl"]).exists()
-            if own != lang and not fallback:
+            if own != lang:
                 continue
             name = str(rel)[: -len(SUFFIX[own])] + ".md" if own in SUFFIX else str(rel)
             target = docs / name
             target.parent.mkdir(parents=True, exist_ok=True)
             raw = path.read_text(encoding="utf-8")
-            text = tidy(follow_translated_anchors(raw, path) if fallback else raw, lang)
-            target.write_text(untranslated(text) if fallback else text, encoding="utf-8")
+            target.write_text(tidy(raw, lang), encoding="utf-8")
         else:
             target = docs / rel
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -233,8 +179,8 @@ def build(project: Path, strict: bool) -> Path:
     return project / "site"
 
 
-SELECTOR = re.compile(r'<a href="[^"]*" hreflang="(en|de|pl)" class="md-select__link">')
-ALTERNATE = re.compile(r'<link rel="alternate" href="[^"]*" hreflang="(en|de|pl)">')
+SELECTOR = re.compile(r'<a href="[^"]*" hreflang="(en|de)" class="md-select__link">')
+ALTERNATE = re.compile(r'<link rel="alternate" href="[^"]*" hreflang="(en|de)">')
 
 
 def _selector_link(links: dict, match: re.Match) -> str:
@@ -255,10 +201,10 @@ def point_the_selector(site: Path, base_url: str) -> int:
         whole = page.relative_to(site).as_posix()
         if page.name == "404.html":
             continue  # it is shown at any address: relative links would lead astray
-        rel = next((whole[3:] for code in ("de", "pl") if whole.startswith(f"{code}/")), whole)  # the page inside its own language
+        rel = next((whole[3:] for code in ("de",) if whole.startswith(f"{code}/")), whole)  # the page inside its own language
         to_root = "../" * whole.count("/")
         links = {}
-        for lang, folder in (("en", ""), ("de", "de/"), ("pl", "pl/")):
+        for lang, folder in (("en", ""), ("de", "de/")):
             name = rel if (site / folder / rel).is_file() else ""
             links[lang] = (to_root + folder + name, base + folder + name)
         text = page.read_text(encoding="utf-8")
@@ -271,7 +217,7 @@ def point_the_selector(site: Path, base_url: str) -> int:
 
 
 def make_site(out: Path, strict: bool, base_url: str, work: Path | None = None) -> Path:
-    """All languages, merged: English in ``out``, German in ``out/de``, Polish in ``out/pl``."""
+    """All languages, merged: English in ``out``, German in ``out/de``."""
     config = read_config()
     with tempfile.TemporaryDirectory() as tmp:
         folder = work or Path(tmp)
@@ -296,7 +242,7 @@ def main() -> None:
     out = (ROOT / args.out).resolve()
     if args.serve is None:
         make_site(out, args.strict, config["site_url"])
-        print(f"the site is in {out} ({sum(1 for _ in out.rglob('*.html'))} pages, English, German and Polish)")
+        print(f"the site is in {out} ({sum(1 for _ in out.rglob('*.html'))} pages, English and German)")
         return
     # for looking at it: the same address layout as on GitHub Pages (/ha-car-assistant/...), the language selector stays on this computer
     base = f"http://127.0.0.1:{args.serve}/" + config["site_url"].rstrip("/").rsplit("/", 1)[-1]

@@ -1,6 +1,6 @@
 # Spritpreis-Anbieter
 
-[🇬🇧 English](fuel-providers.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](fuel-providers.pl.md)
+[🇬🇧 English](fuel-providers.md) · 🇩🇪 Deutsch
 
 Spritpreise sind von Land zu Land verschieden, deshalb hat Car Assistant keinen eingebauten Preisdienst für „die Welt“. Stattdessen gibt es eine **offene Schnittstelle**: Ein Anbieter ist **eine JSON-Datei**, die der App sagt, wo ein offener HTTP/JSON-Dienst liegt, wie man ihn nach den Tankstellen um einen Punkt fragt und welches Feld der Antwort was ist. Eine Datei wird nur gelesen, nie ausgeführt; es werden nur `https`-Adressen benutzt; es wird nichts angefragt, solange niemand nach Tankstellen sucht.
 

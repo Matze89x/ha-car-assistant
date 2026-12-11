@@ -1,6 +1,6 @@
 # Diagnose-Bericht
 
-[🇬🇧 English](diagnosis.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](diagnosis.pl.md)
+[🇬🇧 English](diagnosis.md) · 🇩🇪 Deutsch
 
 Etwas geht nicht, und die Ursache liegt nicht auf der Hand: eine Fahrt, die nie entstand, ein Update-Balken, der stehen bleibt, eine Seite, die langsam ist, ein Plugin, das nicht mehr liest. Dafür ist die **Diagnose** da. Solange sie eingeschaltet ist, notiert Car Assistant - in einer eigenen Datei - was in die App **hinein und aus ihr heraus** geht, als kurze Einträge. Willst du wissen, was passiert ist, baust du einen **Bericht** der letzten 15 Minuten bis 48 Stunden, **siehst ihn dir an** und lädst ihn als Textdatei herunter. Nichts verlässt die App von selbst.
 

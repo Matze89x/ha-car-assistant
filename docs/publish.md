@@ -1,6 +1,6 @@
 # Share your plugin
 
-🇬🇧 English · [🇩🇪 Deutsch](publish.de.md) · [🇵🇱 Polski](publish.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](publish.de.md)
 
 You made a plugin or an integration and others could use it too - for the same car, the same charger, the same online service. This page shows how to hand it out so that anybody can install it from Car Assistant, and how to keep it up to date. You need a free GitHub account; you do not need to know git.
 

@@ -1,6 +1,6 @@
 # Design handbook
 
-🇬🇧 English · [🇩🇪 Deutsch](design.de.md) · [🇵🇱 Polski](design.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](design.de.md)
 
 The promise every design and package can rely on: [Design contract](design-contract.md).
 

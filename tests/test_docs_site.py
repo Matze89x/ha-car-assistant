@@ -49,7 +49,7 @@ def _names(locale: str) -> dict:
 
 
 def _english_pages() -> set[str]:
-    return {p.name for p in DOCS.glob("*.md") if not p.name.endswith((".de.md", ".pl.md"))}
+    return {p.name for p in DOCS.glob("*.md") if not p.name.endswith(".de.md")}
 
 
 def _outside_code(text: str):
@@ -71,7 +71,7 @@ def test_the_menu_lists_every_page_once():
         assert (DOCS / name).is_file() and (DOCS / name.replace(".md", ".de.md")).is_file(), name
 
 
-@pytest.mark.parametrize("locale", ["de", "pl"])
+@pytest.mark.parametrize("locale", ["de"])
 def test_the_menu_of_every_language_has_a_name_for_every_entry(locale):
     titles = {title for title, _ in _nav_items(_config()["nav"])}
     names = _names(locale)
@@ -140,12 +140,6 @@ def test_the_language_line_and_the_repository_lines_stay_off_the_site():
     assert tidy(english, "en") == "# Guide\n\nText\n"
     german = "# Handbuch\n\n[🇬🇧 English](guide.md) · 🇩🇪 Deutsch\n\nText\n"
     assert tidy(german, "de") == "# Handbuch\n\nText\n"
-    three = "# Guide\n\n🇬🇧 English · [🇩🇪 Deutsch](guide.de.md) · [🇵🇱 Polski](guide.pl.md)\n\nText\n"  # a page that has a Polish twin
-    assert tidy(three, "en") == "# Guide\n\nText\n"
-    assert tidy("# Handbuch\n\n[🇬🇧 English](guide.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](guide.pl.md)\n\nText\n", "de") == "# Handbuch\n\nText\n"
-    assert (
-        tidy("# Podręcznik\n\n[🇬🇧 English](guide.md) · [🇩🇪 Deutsch](guide.de.md) · 🇵🇱 Polski\n\nText\n", "pl") == "# Podręcznik\n\nText\n"
-    )
     only_german = (
         "# Mitmachen\n\n[🇬🇧 English](https://example.org/CONTRIBUTING.md) · 🇩🇪 Deutsch\n"  # the English file is on GitHub: the line stays
     )
@@ -157,17 +151,6 @@ def test_the_language_line_and_the_repository_lines_stay_off_the_site():
         'Siehe [Anleitung](guide.md#start) und [Plugins](plugins.md) und <a href="api.md">API</a>.'
     )
     assert tidy("[Guide](guide.md)", "en") == "[Guide](guide.md)"
-    # ... and in the Polish project those of the Polish pages (the English ones stay: a page that is not translated is the English page there)
-    assert tidy('Zobacz [podręcznik](guide.pl.md#start) i [API](api.md) i <a href="plugins.pl.md">wtyczki</a>.', "pl") == (
-        'Zobacz [podręcznik](guide.md#start) i [API](api.md) i <a href="plugins.md">wtyczki</a>.'
-    )
-
-
-def test_a_page_that_is_not_translated_into_polish_keeps_its_title_and_gets_a_note():
-    script = _script()
-    page = script.untranslated("# Plugin API\n\nText of the page.\n")
-    assert page.startswith("# Plugin API\n\n> **Ta strona nie jest jeszcze przetłumaczona.**") and page.endswith("Text of the page.\n")
-    assert script.untranslated("no title\n") == "no title\n"
 
 
 def test_every_page_with_a_german_twin_has_the_standard_language_line():
@@ -177,7 +160,7 @@ def test_every_page_with_a_german_twin_has_the_standard_language_line():
     older = {"charge-providers.de.md"}  # an older page whose line points to the file that is the page itself in the German project
     for page in sorted(DOCS.glob("*.md")):
         twin = DOCS / f"{page.stem}.de.md"
-        if page.name.endswith((".de.md", ".pl.md")) or not twin.exists():
+        if page.name.endswith(".de.md") or not twin.exists():
             continue
         assert switch.search(page.read_text(encoding="utf-8")), f"{page.name}: the line that switches the language is not the standard one"
         assert twin.name in older or switch.search(twin.read_text(encoding="utf-8")), (
@@ -185,22 +168,18 @@ def test_every_page_with_a_german_twin_has_the_standard_language_line():
         )
 
 
-def test_the_script_makes_an_english_a_german_and_a_polish_project_out_of_the_pages(tmp_path):
+def test_the_script_makes_an_english_and_a_german_project_out_of_the_pages(tmp_path):
     script = _script()
     config = script.read_config()
     base = "https://matze89x.github.io/ha-car-assistant/"
     english = script.prepare("en", tmp_path, base, config)
     german = script.prepare("de", tmp_path, base, config)
-    polish = script.prepare("pl", tmp_path, base, config)
     pages = _english_pages()
     assert {p.name for p in (english / "docs").glob("*.md")} == pages
     assert {p.name for p in (german / "docs").glob("*.md")} == pages  # the same names: page.de.md became page.md
-    assert {
-        p.name for p in (polish / "docs").glob("*.md")
-    } == pages  # ... and page.pl.md became page.md; a page without a Polish twin is the English one
-    for folder in (english, german, polish):
+    for folder in (english, german):
         assert not list((folder / "docs").rglob("*.de.md")) and not list((folder / "docs").rglob("*.pl.md"))
-    for folder, end in ((german, ".de.md"), (polish, ".pl.md")):
+    for folder, end in ((german, ".de.md"),):
         for page in (folder / "docs").rglob(
             "*.md"
         ):  # no link to a file that does not exist (the text of a link, or a file name in the prose, may still say .de.md)
@@ -208,47 +187,35 @@ def test_the_script_makes_an_english_a_german_and_a_polish_project_out_of_the_pa
                 r'href="(?!https?:)([^"]*)"', page.read_text(encoding="utf-8")
             )
             assert not [t for t in targets if t.split("#")[0].endswith(end)], page.name
-    for page in sorted(DOCS.glob("*.md")):  # the pages that are translated are the Polish ones, the others carry the note
-        if page.name.endswith((".de.md", ".pl.md")):
-            continue
-        text = (polish / "docs" / page.name).read_text(encoding="utf-8")
-        assert ("Ta strona nie jest jeszcze przetłumaczona" in text) == (not (DOCS / page.name.replace(".md", ".pl.md")).exists()), (
-            page.name
-        )
-    for folder in (english, german, polish):
+    for folder in (english, german):
         assert (folder / "docs" / "stylesheets" / "site.css").is_file() and (folder / "docs" / "assets" / "logo.svg").is_file()
         assert (folder / "docs" / "screenshots").is_dir() and (folder / "docs" / "examples" / "README.md").is_file()
         assert not [
             p for p in (folder / "docs" / "examples").rglob("*") if p.is_file() and p.name != "README.md"
         ]  # the example packages are code
-    for lang, folder in (("en", english), ("de", german), ("pl", polish)):
+    for lang, folder in (("en", english), ("de", german)):
         project = yaml.safe_load((folder / "mkdocs.yml").read_text(encoding="utf-8"))
         assert project["theme"]["language"] == lang and project["theme"]["variant"] == "classic"
         assert project["use_directory_urls"] is False and project["plugins"] == ["search"]
         assert project["site_url"] == base + (f"{lang}/" if lang != "en" else "")
-        assert [a["link"] for a in project["extra"]["alternate"]] == [base, base + "de/", base + "pl/"]
+        assert [a["link"] for a in project["extra"]["alternate"]] == [base, base + "de/"]
         assert "hooks" not in project
         toc = next(e["toc"] for e in project["markdown_extensions"] if isinstance(e, dict) and "toc" in e)
         assert toc["slugify"] == {"object": "pymdownx.slugs.slugify", "kwds": {"case": "lower"}}  # the anchors of GitHub: the umlauts stay
     english_menu = yaml.safe_load((english / "mkdocs.yml").read_text(encoding="utf-8"))["nav"]
     german_menu = yaml.safe_load((german / "mkdocs.yml").read_text(encoding="utf-8"))["nav"]
-    polish_menu = yaml.safe_load((polish / "mkdocs.yml").read_text(encoding="utf-8"))["nav"]
     assert next(iter(english_menu[1])) == "Use it" and next(iter(german_menu[1])) == "Benutzen"  # the menu has the German names
-    assert next(iter(polish_menu[1])) == "Korzystanie"  # ... and the Polish ones
     assert [f for _, f in _nav_items(german_menu) if f] == [f for _, f in _nav_items(english_menu) if f]  # ... for the same pages
-    assert [f for _, f in _nav_items(polish_menu) if f] == [f for _, f in _nav_items(english_menu) if f]
 
 
 def test_the_language_selector_names_the_same_page_in_the_other_language(tmp_path):
     script = _script()
     (tmp_path / "de" / "examples").mkdir(parents=True)
-    (tmp_path / "pl").mkdir()
     (tmp_path / "examples").mkdir()
-    selector = '<a href="BASE" hreflang="en" class="md-select__link"><a href="BASE" hreflang="de" class="md-select__link"><a href="BASE" hreflang="pl" class="md-select__link"><link rel="alternate" href="BASE" hreflang="de">'
+    selector = '<a href="BASE" hreflang="en" class="md-select__link"><a href="BASE" hreflang="de" class="md-select__link"><link rel="alternate" href="BASE" hreflang="de">'
     for name in (
         "guide.html",
         "de/guide.html",
-        "pl/guide.html",
         "examples/index.html",
         "de/examples/index.html",
         "only-english.html",
@@ -259,25 +226,19 @@ def test_the_language_selector_names_the_same_page_in_the_other_language(tmp_pat
     script.point_the_selector(tmp_path, "https://example.org/docs/")
 
     def links(name):
-        return re.findall(r'href="([^"]*)" hreflang="(en|de|pl)"', (tmp_path / name).read_text(encoding="utf-8"))
+        return re.findall(r'href="([^"]*)" hreflang="(en|de)"', (tmp_path / name).read_text(encoding="utf-8"))
 
     assert links("guide.html") == [
         ("guide.html", "en"),
         ("de/guide.html", "de"),
-        ("pl/guide.html", "pl"),
         ("https://example.org/docs/de/guide.html", "de"),
     ]
-    assert links("de/guide.html")[:3] == [("../guide.html", "en"), ("../de/guide.html", "de"), ("../pl/guide.html", "pl")]
-    assert links("pl/guide.html")[:3] == [
-        ("../guide.html", "en"),
-        ("../de/guide.html", "de"),
-        ("../pl/guide.html", "pl"),
-    ]  # the Polish pages have their own selector
+    assert links("de/guide.html")[:2] == [("../guide.html", "en"), ("../de/guide.html", "de")]
     assert links("examples/index.html")[:2] == [("../examples/index.html", "en"), ("../de/examples/index.html", "de")]
     assert links("de/examples/index.html")[:2] == [("../../examples/index.html", "en"), ("../../de/examples/index.html", "de")]
     assert links("only-english.html")[1] == ("de/", "de")  # no German page of that name: the start page of the other language
     assert links("de/only-german.html")[0] == ("../", "en")
-    assert links("404.html") == [("BASE", "en"), ("BASE", "de"), ("BASE", "pl"), ("BASE", "de")]  # shown at any address: left alone
+    assert links("404.html") == [("BASE", "en"), ("BASE", "de"), ("BASE", "de")]  # shown at any address: left alone
 
 
 def test_zensical_builds_every_language_strictly_when_it_is_installed(tmp_path):
@@ -288,18 +249,14 @@ def test_zensical_builds_every_language_strictly_when_it_is_installed(tmp_path):
         "guide.html",
         "de/index.html",
         "de/guide.html",
-        "pl/index.html",
-        "pl/guide.html",
         "examples/index.html",
         "de/examples/index.html",
-        "pl/examples/index.html",
     ):
         assert (out / name).is_file(), name
     assert 'hreflang="de" class="md-select__link"' in (out / "guide.html").read_text(encoding="utf-8")
     for name in (
         "llms.txt",
         "de/llms.txt",
-        "pl/llms.txt",
     ):  # the index for assistants (docs/llms.txt) is not a page: it is copied as it is, next to the pages of every language
         assert (out / name).read_bytes() == (DOCS / "llms.txt").read_bytes(), name
 
@@ -328,7 +285,6 @@ def test_the_start_pages_link_the_website():
         "README.de.md",
         "docs/README.md",
         "docs/README.de.md",
-        "docs/README.pl.md",
         "carassistant/DOCS.md",
         "carassistant/DOCS.de.md",
     ):

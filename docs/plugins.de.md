@@ -1,6 +1,6 @@
 # Plugins und Integrationen
 
-[🇬🇧 English](plugins.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](plugins.pl.md)
+[🇬🇧 English](plugins.md) · 🇩🇪 Deutsch
 
 > **Neu hier?** Beginne mit [start-here.de.md](start-here.de.md) - eine erste Integration oder ein erstes Plugin läuft in zehn Minuten auf deinem Computer. Die Anleitung zum Nachschlagen: [plugin-guide.de.md](plugin-guide.de.md).
 >

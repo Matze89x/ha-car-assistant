@@ -1,6 +1,6 @@
 # Design-Vertrag
 
-[🇬🇧 English](design-contract.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](design-contract.pl.md)
+[🇬🇧 English](design-contract.md) · 🇩🇪 Deutsch
 
 Was in jedem Design, auf jeder Seite und in jedem Paket gleich bleibt – die *Corporate Identity* und das *Corporate Design* von Car Assistant an einer Stelle. Wie man Seiten baut, steht im [Design-Handbuch](design.de.md); diese Seite ist das Versprechen: **worauf sich ein Design, eine Seite der App und eine Seite eines Pakets verlassen können.** Tests halten es wahr (`tests/test_design_contract.py`).
 

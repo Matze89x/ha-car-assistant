@@ -1,6 +1,6 @@
 # Benutzerhandbuch
 
-[🇬🇧 English](guide.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](guide.pl.md)
+[🇬🇧 English](guide.md) · 🇩🇪 Deutsch
 
 Car Assistant ist ein Fahrtenbuch und Dashboard für deine Autos. Das meiste erklärt sich auf der Seite selbst; hier die kurze Tour.
 

@@ -1,6 +1,6 @@
 # Plugin-Design
 
-[🇬🇧 English](plugin-design.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](plugin-design.pl.md)
+[🇬🇧 English](plugin-design.md) · 🇩🇪 Deutsch
 
 Die Einstellungsseite eines Plugins zeichnet Car Assistant selbst, sie sieht also **ohne eigenes CSS** wie der Rest der App aus. Diese Seite nennt die wenigen Regeln, die Felder für das Aussehen und ein vollständiges Beispiel. Sie ist für Menschen und KI-Assistenten gedacht (siehe [Plugin mit einem KI-Assistenten](plugin-ai.de.md)). Alles hier ist freiwillig: Ein Plugin, das nichts davon nutzt, läuft weiter und sieht aus wie bisher.
 

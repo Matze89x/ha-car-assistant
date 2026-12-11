@@ -1,6 +1,6 @@
 # Regions for the emergency card
 
-🇬🇧 English · [🇩🇪 Deutsch](emergency.de.md) · [🇵🇱 Polski](emergency.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](emergency.de.md)
 
 The **emergency card** and the **checklists** of [Breakdown and accident](guide.md#breakdown-and-accident) (an integration you add yourself) know the numbers to call and the steps to take **per region**. A region is **data in the package**, not code: adding your country means adding one object to the package. Nothing in the app has to change.
 

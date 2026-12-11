@@ -1,6 +1,6 @@
 # Architektur: wie alles zusammenhängt
 
-[🇬🇧 English](architecture.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](architecture.pl.md)
+[🇬🇧 English](architecture.md) · 🇩🇪 Deutsch
 
 Drei Bilder, vom Großen zum Kleinen. Sie werden direkt aus dem Text gezeichnet (Mermaid).
 

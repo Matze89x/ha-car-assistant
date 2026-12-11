@@ -1,6 +1,6 @@
 # Roadmap
 
-🇬🇧 English · [🇩🇪 Deutsch](roadmap.de.md) · [🇵🇱 Polski](roadmap.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](roadmap.de.md)
 
 - Vehicle integrations for car brands: log in with the manufacturer account, read mileage, service intervals, lock state
 - ✅ Plugin API for integrations and plugins ([api](api.md)) with fields for ignition, doors and windows, tyre pressure, position, service data and more; the *connection map* shows every channel, also the open ones

@@ -1,7 +1,7 @@
 """Where the project and its documentation live. The app only LINKS there (a plain link somebody has to click) - it never fetches anything from there.
 
-The documentation is a website (GitHub Pages, built from the pages in ``docs/`` with Zensical, see docs-site/build_site.py and docs/maintaining.md) in three languages: the English
-start page is the address of the site, the German one lies under ``de/``, the Polish one under ``pl/``. The language of the app decides which one a link opens, and every language
+The documentation is a website (GitHub Pages, built from the pages in ``docs/`` with Zensical, see docs-site/build_site.py and docs/maintaining.md) in two languages: the English
+start page is the address of the site, the German one lies under ``de/``. The language of the app decides which one a link opens, and every language
 without pages of its own reads the English ones.
 """
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 PROJECT_URL = "https://github.com/Matze89x/ha-car-assistant"
 SITE_URL = "https://matze89x.github.io/ha-car-assistant/"  # the documentation website; mkdocs.yml names the same address (site_url)
 # the languages that have pages of their own: docs/<page>.<code>.md, on the site under <code>/ (a Polish page not translated yet is the English one there)
-DOCS_LANGUAGES = ("de", "pl")
+DOCS_LANGUAGES = ("de",)
 
 
 ISSUE_URL_LIMIT = 7000  # GitHub refuses a longer address; the longest field gives way first

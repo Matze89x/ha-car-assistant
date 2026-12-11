@@ -1,6 +1,6 @@
 # User guide
 
-🇬🇧 English · [🇩🇪 Deutsch](guide.de.md) · [🇵🇱 Polski](guide.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](guide.de.md)
 
 Car Assistant is a logbook and dashboard for your cars. Everything is explained on the page itself; this is the short tour.
 

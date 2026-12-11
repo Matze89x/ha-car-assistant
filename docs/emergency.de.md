@@ -1,6 +1,6 @@
 # Regionen für die Notfallkarte
 
-[🇬🇧 English](emergency.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](emergency.pl.md)
+[🇬🇧 English](emergency.md) · 🇩🇪 Deutsch
 
 Die **Notfallkarte** und die **Checklisten** von [Panne und Unfall](guide.de.md#panne-und-unfall) (eine Integration, die du selbst hinzufügst) kennen die Nummern zum Anrufen und die Schritte **je Region**. Eine Region ist **Daten im Paket**, kein Code: Ein Land hinzuzufügen heißt, dem Paket ein Objekt hinzuzufügen. In der App muss sich nichts ändern.
 

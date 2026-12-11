@@ -66,7 +66,7 @@ Der Button fügt das Repository in dein Home Assistant ein; installiere dann *Ca
 
 ## Dokumentation
 
-Alles gibt es auf Englisch und auf Deutsch, die Dokumentation auch auf Polnisch. Lies es als **[Webseite](https://matze89x.github.io/ha-car-assistant/de/)** mit Menü, Suche und Sprachumschalter, oder fang hier an:
+Alles gibt es auf Englisch und auf Deutsch, (Polnisch ist ein Sprachpaket der App; das Handbuch gibt es auf Englisch und Deutsch). Lies es als **[Webseite](https://matze89x.github.io/ha-car-assistant/de/)** mit Menü, Suche und Sprachumschalter, oder fang hier an:
 **[Benutzerhandbuch](docs/guide.de.md)** · **[Installation](docs/install.de.md)** · **[Sicherungen](docs/backup.de.md)** · **[Dateien](docs/files.de.md)** · **[Hier anfangen: dein erstes Plugin](docs/start-here.de.md)** · **[Roadmap](docs/roadmap.de.md)** · **[Änderungsprotokoll](carassistant/CHANGELOG.de.md)**
 
 <details>

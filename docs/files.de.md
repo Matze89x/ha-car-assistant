@@ -1,6 +1,6 @@
 # Dateien
 
-[🇬🇧 English](files.md) · 🇩🇪 Deutsch · [🇵🇱 Polski](files.pl.md)
+[🇬🇧 English](files.md) · 🇩🇪 Deutsch
 
 **Dateien** ist der Datenordner eines Autos: alles, was dazugehört, in Ordnern, die du selbst anlegst – Papiere, Fotos, Texte, die Logs und Scans eines Diagnosegeräts, Rechnungen, einfach alles. Es ist ein Reiter des Eintrags **Dokumente** unter *Weiteres* (neben dem Handbuch) und funktioniert wie der Dateimanager eines Computers.
 

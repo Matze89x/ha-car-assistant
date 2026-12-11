@@ -1,6 +1,6 @@
 # Write a plugin with an AI assistant
 
-🇬🇧 English · [🇩🇪 Deutsch](plugin-ai.de.md) · [🇵🇱 Polski](plugin-ai.pl.md)
+🇬🇧 English · [🇩🇪 Deutsch](plugin-ai.de.md)
 
 You do not have to be a programmer to connect your own car, charger or online service to Car Assistant. Describe what you have, give an AI assistant (any that writes code: Claude, ChatGPT, Gemini, Copilot, ...) the right pages, and check what it writes with the tools of this repository. This page says **what to give it**, **what it has to get right** - above all drives and the ignition - and **how you check the result**.
 
