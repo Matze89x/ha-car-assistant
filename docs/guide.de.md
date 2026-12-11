@@ -326,7 +326,6 @@ Meldet das Auto etwas **und** hat ein Plugin es gescannt (oder kann es), hat die
     - *Stand vor 5 Minuten* ist die Zeit, zu der das **Auto** es gemeldet hat – nicht die, zu der du die Seite öffnest. Ein parkendes, schlafendes Auto behält seinen letzten Zustand. Das Alter sagt dir, wie frisch er ist.
     - Diese Kachel ist da, sobald das Auto eine Tür, ein Fenster oder die Verriegelung gemeldet hat.
 - **Fahrzeugmeldungen.** Was das Auto selbst als beachtenswert meldet.
-    - Jede Tür und jedes Fenster steht einzeln da, zu oder offen.
     - Ein Fehlercode wie *P0420* steht als Karte da.
     - Die Karte zeigt den Status, den auch ein Diagnosegerät nennt: *Dauerhaft* (jetzt da und nie weg gewesen), *Sporadisch* (kommt und geht) oder *Ausstehend*.
     - Sie zeigt auch, seit wann die Meldung da ist, wie oft sie kam und bei welchem Kilometerstand. Den Verlauf schreibt die App selbst mit.

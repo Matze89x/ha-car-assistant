@@ -326,7 +326,6 @@ When the car reports something **and** a plug-in has scanned it (or can), the pa
     - *Updated 5 minutes ago* is the time the **car** reported it, not the time you opened the page. A parked car that sleeps keeps its last state. The age tells you how fresh that is.
     - This tile is there as soon as the car has reported a door, a window or the lock.
 - **Vehicle messages.** What the car itself says needs attention.
-    - Every door and window is listed one by one, shut or open.
     - A fault code such as *P0420* is shown as a card.
     - The card shows the status that a diagnostic tool gives: *Permanent* (there now and never gone), *Sporadic* (it comes and goes) or *Pending*.
     - It also shows since when the message is there, how often it came and at which odometer reading. The app writes this history itself.

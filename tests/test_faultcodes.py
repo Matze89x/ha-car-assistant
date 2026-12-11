@@ -670,7 +670,7 @@ def test_the_security_page_has_overview_security_and_diagnosis_when_the_car_repo
     assert "P0420" not in ov and "dg-unit" not in ov and "Front left door" in ov  # the codes are not on the Overview
     assert "2 fault codes" in ov
     sec = client.get(f"{base}?tab=security").text
-    assert "Front left door · open" in sec and 'class="vd-group-h">Doors<' in sec  # every door one by one (the car reports no windows)
+    assert "Front left door · open" not in sec and "vd-group-h\">Doors<" not in sec  # no list of every door one by one (the tile says it)
     assert "P0420" not in sec and "dg-unit" not in sec
     diag = client.get(f"{base}?tab=diagnosis").text
     assert "P0420" in diag and "dg-unit" in diag and "sec-pair" not in diag and "Front left door" not in diag
@@ -692,7 +692,7 @@ def test_a_car_with_only_one_source_has_no_tabs_the_page_shows_what_there_is(cli
     only_car = create_vehicle(client, "Reporting")
     add_open_door(only_car)
     page = client.get(f"/v/{slug(only_car)}/security").text
-    assert _tab_keys(page) == [] and "Front left door · open" in page  # every door one by one
+    assert _tab_keys(page) == [] and "Front left door · open" not in page  # no list of every door one by one
 
 
 def _start_button(page: str, action: str) -> str:

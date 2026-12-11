@@ -326,7 +326,6 @@ Gdy samochód coś zgłasza **i** wtyczka go zeskanowała (albo może), strona m
     - *Zaktualizowano 5 minut temu* to czas, w którym zgłosił to **samochód**, a nie czas, w którym otworzyłeś stronę. Zaparkowany samochód, który śpi, zachowuje swój ostatni stan. Wiek mówi, jak świeży on jest.
     - Ten kafelek jest tam, gdy tylko samochód zgłosi drzwi, okno albo zamek.
 - **Komunikaty pojazdu.** To, co sam samochód mówi, że wymaga uwagi.
-    - Każde drzwi i każde okno są wymienione osobno, zamknięte lub otwarte.
     - Kod błędu, taki jak *P0420*, jest pokazany jako karta.
     - Karta pokazuje status, który podaje narzędzie diagnostyczne: *Stały* (jest teraz i nigdy nie zniknął), *Sporadyczny* (przychodzi i odchodzi) albo *Oczekujący*.
     - Pokazuje też, od kiedy komunikat jest, jak często się pojawiał i przy jakim przebiegu. Tę historię aplikacja zapisuje sama.

@@ -90,12 +90,6 @@
 {% if has_doors %}
 {# the doors and - the car reporting nothing - the calm tile of its messages stand side by side from a tablet on (.sec-pair: one column on a phone); with messages to list, these are the cards below #}
 {% if msgs_calm %}<div class="sec-pair">{{ doors_tile }}{{ calm_messages() }}</div>{% else %}{{ doors_tile }}{% endif %}
-{% if view.doors or view.windows %}{# every door and window one by one: shut (green) or open (red) #}
-<div class="vd-group-h">{{ view.title }}</div>
-<article class="rec"><dl class="rec-facts rec-facts-wide">
-  {% for label, items, ic in ((_('hb.doors'), view.doors, 'car-door'), (_('hb.windows'), view.windows, 'window-closed-variant')) if items %}<div><dt>{{ label }}</dt><dd><ul class="sh-chips">{% for c in items %}<li class="sh-chip st-{{ 'warn' if c.open else 'ok' }}">{{ icon(ic, 14) }}<span>{{ c.label }} · {{ _('sec.is_open') if c.open else _('sec.is_closed') }}</span></li>{% endfor %}</ul></dd></div>{% endfor %}
-</dl></article>
-{% endif %}
 {% endif %}
 {% if car_msgs %}
 <div class="vd-group-h">{{ _('vm.title') }}</div>
