@@ -30,7 +30,6 @@
   "sec.updated": "zaktualizowano {ago}",
   "sec.all_closed": "Wszystko zamknięte",
   "sec.is_open": "otwarte",
-  "sec.is_closed": "zamknięte",
   "sec.tab_overview": "Przegląd",
   "scan.tab": "Diagnostyka",
   "scan.i.model": "Model",

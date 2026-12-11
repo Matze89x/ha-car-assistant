@@ -282,3 +282,28 @@ def test_a_plugin_from_before_the_menu_says_so_instead_of_on_from_the_start(clie
     assert not re.search(r'name="take__[a-z_0-9]+" value="1" checked', page_old)  # nothing is ticked: it holds nothing, it sends as before
     assert client.post(f"/v/{slug(vid)}/integrations/{old}/setup", data={"take__outside_temp_c": "1"}).status_code in (200, 303)
     assert "installed before this menu existed" not in client.get(f"/v/{slug(vid)}/integrations/{old}/settings").text  # decided now
+
+
+def test_the_start_ticks_the_menu_of_an_active_plugin_from_before_the_menu_once(client):
+    vid = create_vehicle(client)
+    a, _ = _plugin(vid, "plugin-a", "Plugin A")  # offers fuel, range, odometer
+    b, _ = _plugin(vid, "plugin-b", "Plugin B", _menu(["fuel_level_pct", "outside_temp_c"]))
+    with db.tx() as conn:
+        for pk in (a, b):  # both were there before the menu: no choice stored, nothing held
+            conn.execute("UPDATE vehicle_addons SET settings = '{}' WHERE id = ?", (pk,))
+            claims.release(conn, pk)
+        assert addons.start_menus(conn) == 2
+        assert sorted(claims.held_by(conn, vid, a)) == ["fuel_level_pct", "odometer_km", "range_km"]  # what it delivered, now ticked
+        assert claims.held_by(conn, vid, b) == ["outside_temp_c"]  # the oldest keeps what it had; the other gets the rest
+        assert addons.start_menus(conn) == 0  # once: from now on it is the person's
+    assert sorted(_stored(vid, a)["take"].split(",")) == ["fuel_level_pct", "odometer_km", "range_km"]
+
+
+def test_the_start_leaves_a_plugin_that_is_off_alone(client):
+    vid = create_vehicle(client)
+    a, _ = _plugin(vid, "plugin-a", "Plugin A")
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicle_addons SET settings = '{}', active = 0 WHERE id = ?", (a,))
+        claims.release(conn, a)
+        assert addons.start_menus(conn) == 0
+    assert "take" not in _stored(vid, a)

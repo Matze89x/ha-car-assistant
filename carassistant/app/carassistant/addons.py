@@ -2029,6 +2029,37 @@ def _take_claims(conn: sqlite3.Connection, vehicle_id: int, pk: int, manifest: d
     return claims.conflicts(conn, vehicle_id, pk, wanted)
 
 
+def start_menus(conn: sqlite3.Connection) -> int:
+    """Plugins that were installed BEFORE the menu of interfaces existed (an active plugin whose menu has no stored choice yet): they already deliver
+    everything they name, so the menu starts the way it is - all of it ticked, except what ANOTHER plugin of the car holds - once; after that it is the
+    person's. A plugin that is switched off or restored is left alone (it takes nothing by itself). Returns the number of plugins changed."""
+    changed = 0
+    rows = conn.execute(
+        "SELECT id, vehicle_id, manifest, settings FROM vehicle_addons WHERE kind = 'plugin' AND active = 1 ORDER BY id"
+    ).fetchall()
+    for row in rows:
+        try:
+            manifest = with_interface_menu(json.loads(row["manifest"]))
+            stored = json.loads(row["settings"] or "{}")
+        except ValueError:
+            continue
+        if manifest.get("bridge"):
+            continue
+        menus = [f for f in manifest.get("settings", []) if f.get("offers") and f["type"] == "multiselect" and f["key"] not in stored]
+        if not menus:
+            continue
+        from . import claims
+
+        taken = {f for f, h in claims.owners(conn, row["vehicle_id"]).items() if h["pk"] != row["id"]}
+        for f in menus:
+            stored[f["key"]] = ",".join(interface_default(f, taken))
+        conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(stored), row["id"]))
+        defaults = {f["key"]: f["default"] for f in manifest.get("settings", []) if "default" in f}
+        claims.register(conn, row["vehicle_id"], row["id"], wanted_claims(manifest, {**defaults, **stored}))
+        changed += 1
+    return changed
+
+
 def restore_all(conn: sqlite3.Connection, vehicle_id: int, entries: list, token_ids: dict, passwords: dict | None = None) -> dict[int, int]:
     """Integrations and plugins from a vehicle backup: settings and token come back, the package itself is not part of a backup.
     Everything starts OFF. When the same package is already installed on this system it is used at once (still off, to be switched on on purpose);

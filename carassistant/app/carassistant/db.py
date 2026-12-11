@@ -290,6 +290,9 @@ def migrate() -> int:
         from . import ha_legacy
 
         ha_legacy.migrate(conn)  # the entities of the removed card of the Car tab -> the Home Assistant plugin (or a note)
+        from . import addons
+
+        addons.start_menus(conn)  # a plugin from before the menu of interfaces: the menu starts the way it delivers (all ticked), once
         docfiles.adopt(conn)  # the files of the papers move into the folder Documents of the explorer
         from . import filestore
 
