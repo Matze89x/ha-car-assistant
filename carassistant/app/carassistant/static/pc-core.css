@@ -5244,3 +5244,4 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .wd-quick > a:hover .mi-ic { transform: translateY(-2px); }
 .wd-quick > a:active .mi-ic { transform: scale(.94); }
 .wd-quick > a:focus-visible .mi-ic { outline: 2px solid var(--text); outline-offset: 3px; }
+@media (max-width: 420px) { .wd-quick { gap: 4px; } .wd-quick > a { font-size: 12px; } }  /* the longest words ("Tankowanie") still fit on a narrow phone */
