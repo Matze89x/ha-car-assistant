@@ -66,8 +66,11 @@ The dashboard is the start page of your car. It shows your widgets.
 
 - Move, hide and resize the widgets.
 - The pencil of a widget opens its settings, for example the look of the odometer - or, for the tiles *Security*, *Workshop*, *Appointments* and *Everything due*, how much they say.
+- The same window has *Show* for *Appointments*, *Workshop*, *Security* and the fuel widget: always, or only when it matters - an appointment from 90, 30, 14 or 7 days before, work that is nearly due or overdue, a security warning, or a low tank. While you edit, a widget that would be hidden is shown pale.
 - *Edit video or photo* opens the picture window.
 - Every change is saved at once. Tap on the page beside the widgets (or press Escape) and the editing is finished. There is nothing to confirm.
+
+Two widgets are off at first and are switched on with *Customise dashboard*: **Quick entry** (buttons for a fill-up - or a charge -, the odometer, a trip and a job in the Workshop) and **Costs** (what the car cost this month and this year).
 
 **Every widget looks the same:**
 
@@ -227,7 +230,11 @@ The certificate below is **made up** - every value is invented, as is the one in
 
 ## Settings of a car
 
-These four cards belong to the car shown under the title.
+These cards belong to the car shown under the title. The card *Appearance* holds the design, the icon and the photo and video of the car.
+
+### The design of a car
+
+The car's own design, with its own colour wheel. *Like the system* follows the design of the system settings.
 
 ### The icon of a car
 
@@ -237,15 +244,15 @@ The car's own icon. It shows in the menu, in the browser tab and on the home scr
 
 Up to **10 files per car**, photos and videos together. When you add an eleventh, the oldest drops out.
 
-You make two choices. Both are saved at once:
+There are two areas. Each one has its own tile to add a file: what you add there is chosen there right away.
 
 - **For the dashboard** - a photo or a video.
     - A video plays once at each visit and then stays on its last picture.
     - That picture is kept on the device. So a picture is always there, even when your phone does not start the video (for example in low power mode).
     - Tap the picture to play the video again. If it cannot be played, a tap tells you why.
-- **As the car's photo** - used when you choose a car and in every list.
+- **As the car's photo** - a photo, used when you choose a car and in every list.
 
-A video needs a photo first.
+Tap a picture to choose it; the choice is saved at once. The cross on a picture deletes it (it asks first). While a file is sent, the tile says *Uploading …*.
 
 **Big pictures are made smaller before they are stored.**
 
@@ -254,10 +261,6 @@ A video needs a photo first.
 - A PNG stays a PNG, with its transparency (a cut-out keeps its glow).
 - A JPEG or WebP loses its position data (GPS, camera).
 - A picture that is small already is kept exactly as it was.
-
-### The design of a car
-
-The car's own design, with its own colour wheel. *Like the system* follows the design of the system settings.
 
 ### Back up and manage a car
 

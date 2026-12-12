@@ -529,8 +529,8 @@ def test_the_car_settings_use_sub_windows_like_every_other_page_and_the_range_fo
     css = (tpl.parent / "static" / "pc-core.css").read_text(encoding="utf-8")
     assert "cv-list" not in car and "cv-list" not in css and "mbox" not in media and "mbox" not in css
     assert (
-        car.count("sub_h(") == 3 and media.count("sub_h(") == 3 and "form-bar" in car
-    )  # car: back up, archive, delete (the access codes travel with the passphrase backup)
+        car.count("sub_h(") == 4 and media.count("sub_h(") == 3 and "form-bar" in car
+    )  # car: icon and photo/video in "Appearance" (the design comes with its picker); back up, archive, delete
     assert "mg-head" not in media, "the labels of the sub-windows are the header bands"
     tabs = (tpl / "_tabs.html").read_text(encoding="utf-8")
     foot = tabs[tabs.index('class="range-foot"') :]
@@ -644,7 +644,7 @@ NOTHING_YET = (
     "tasks.empty", "mods.empty", "trips.empty", "tp.counters_none", "ta.none", "ta.no_style", "odo.history_empty", "stations.none", "chg.none",
     "manual.no_hits", "manual.no_text", "push.no_devices", "notify.no_cars", "ifc.none", "log.problems_empty", "dbg.empty", "dbg.traffic_empty",
     "dbg.signals_empty", "addon.no_settings", "cal.no_appt", "fuel.empty", "sec.empty", "src.empty", "about.none", "about.none_car",
-    "account.passkeys_none", "account.passcode_none", "media.none", "media.none_photo", "report.no_costs", "report.no_list", "plan.no_history",
+    "account.passkeys_none", "account.passcode_none", "report.no_costs", "report.no_list", "plan.no_history",
     "files.empty", "user.blocked_none", "lm.none", "lm.quiet", "map.off", "plan.off", "plan.additives_none", "updwin.none", "updwin.nothing",
     "setup.extras_none", "inv.no_kinds",
 )  # fmt: skip

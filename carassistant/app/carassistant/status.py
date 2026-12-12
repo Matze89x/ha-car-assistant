@@ -146,7 +146,14 @@ def hero_range(
     if km is None:
         return None
     info = level or tank(live, capacity, mode) or {"pct": None, "amount": None}
-    return {"km": round(km), "pct": info["pct"], "liters": info["amount"], "unit": unit, "when": live["range_km"][1]}
+    return {
+        "km": round(km),
+        "pct": info["pct"],
+        "liters": info["amount"],
+        "unit": unit,
+        "when": live["range_km"][1],
+        "seen": seen(live["range_km"][1], t),
+    }
 
 
 def electric_range(live: Live) -> int | None:
@@ -235,6 +242,17 @@ def ago(stamp: datetime | None, t: Translator, now: datetime | None = None) -> s
     if seconds < 86400:
         return _count_text(t, "ago.hours", seconds // 3600)
     return _count_text(t, "ago.days", seconds // 86400)
+
+
+def seen(stamp: datetime | None, t: Translator, now: datetime | None = None) -> str:
+    """When a value arrived, by the calendar: "today, 14:42", "yesterday, 14:42", then "3 days ago" (in the local time zone)."""
+    if stamp is None:
+        return ""
+    local = stamp.astimezone()
+    days = max(0, ((now or datetime.now(UTC)).astimezone().date() - local.date()).days)
+    if days > 1:
+        return _count_text(t, "ago.days", days)
+    return t("seen.yesterday" if days else "seen.today", time=local.strftime("%H:%M"))
 
 
 def _coords(raw: str | None) -> tuple[float, float] | None:

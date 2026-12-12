@@ -892,7 +892,7 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
    the frame around it is rebuilt here - a thin rim that follows the theme (accent -> ok), as big and as round as a navigation item.
    An uploaded icon is shown whole. */
 .brand-mark { position: relative; display: block; width: 54px; height: 54px; margin: 0 auto; border-radius: var(--r-m); overflow: hidden; font-style: normal; background: #171a21; box-shadow: 0 0 14px rgba(var(--accent-rgb), .16);  /* the dark tile of the logo in EVERY design */ transition: box-shadow .2s ease, transform .12s ease; }
-.brand-mark::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 6%; pointer-events: none; z-index: 1; background: linear-gradient(135deg, var(--frame-a, #e2001a), var(--frame-b, #4ade80)); -webkit-mask: linear-gradient(var(--black) 0 0) content-box, linear-gradient(var(--black) 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.brand-mark::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 4.5%; pointer-events: none; z-index: 1; background: linear-gradient(135deg, var(--frame-a, #e2001a), var(--frame-b, #4ade80)); -webkit-mask: linear-gradient(var(--black) 0 0) content-box, linear-gradient(var(--black) 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .brand-mark img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .brand-mark.custom img { object-fit: contain; }
 :root[data-theme="light"] .brand-mark:not(.custom) img { filter: none; }
@@ -997,10 +997,7 @@ a, .tab, .wd, .mi, .sb-brand, button, .icon-btn { -webkit-touch-callout: none; -
 
 /* library page */
 .media-up { margin: 12px 0 0; }
-.media-add { display: grid; gap: 10px; margin: 0; }
 .sub-card .media-grid { margin: 8px 0 0; padding: 2px 0 6px; }
-.media-add .photo-drop { min-height: 72px; cursor: pointer; }
-.media-add .photo-drop input[type=file] { display: none; }
 .media-grid { margin: 0 0 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-sub); }
 .media-item { position: relative; border-radius: var(--r-m); overflow: hidden; background: var(--glass); }
 .media-item form { margin: 0; }
@@ -1022,6 +1019,10 @@ a, .tab, .wd, .mi, .sb-brand, button, .icon-btn { -webkit-touch-callout: none; -
 /* "Edit page" window on Home */
 dialog.pe { width: min(640px, calc(100% - 20px)); }
 .pe-body { padding: 0 2px 8px; }
+#wopt-body > label + label { margin-top: var(--sp-field); }  /* the settings of one Home widget: the same distance between its fields as in every form */
+#wopt { padding: var(--sp-win); }  /* one window distance on all four sides */
+#wopt > .vsw-head { margin: 0 0 var(--sp-win); }
+#wopt-body { padding: 0; }
 .pe-body .mg-head { margin-top: 6px; }
 
 /* the "Match" background of a video reaches beyond the picture on both sides; it must never widen the page (a phone would zoom out / scroll sideways) */
@@ -1846,7 +1847,7 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 }
 
 .acct > .sub-card { margin-top: 0; }  /* the card is a grid: its gap (the same token) spaces the windows */
-.sub-card .empty-state, .card > .empty-state, .lm-detail .empty-state, .lmz-detail .empty-state, .push-box .empty-state, .sys-state.empty-state, .empty-state.es-in { display: flex; flex: 1 1 100%; align-items: center; justify-content: center; gap: 8px; padding: 6px 0; }  /* nothing there yet, inside a sub-window: the symbol in front of ONE centred sentence; the button that creates it follows bottom right */
+.sub-card .empty-state, .card > .empty-state, .lm-detail .empty-state, .lmz-detail .empty-state, .push-box .empty-state, .sys-state.empty-state, .empty-state.es-in { display: flex; flex: 1 1 100%; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 6px 0; }  /* nothing there yet, inside a sub-window: the symbol centred ABOVE ONE centred sentence; the button that creates it follows bottom right */
 .sub-card .empty-state p, .card > .empty-state p, .lm-detail .empty-state p, .lmz-detail .empty-state p, .push-box .empty-state p, .sys-state.empty-state p, .empty-state.es-in p { margin: 0; max-width: none; }
 #pk-add-box { margin-left: auto; }
 .ar-hint { margin: 6px 0 0; }
@@ -2330,7 +2331,6 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .ct-zone.shut { fill: rgba(var(--ok-rgb), .1); stroke: rgba(var(--ok-rgb), .38); }
 .ct-zone.open { fill: rgba(var(--overdue-rgb), .34); stroke: rgba(var(--overdue-rgb), .9); stroke-width: 1.5; }
 .ct-zone.unk { opacity: .4; }
-.ct-line { fill: none; stroke: rgba(var(--fg-rgb), .14); stroke-width: 1; }
 .ct-handle { fill: rgba(var(--fg-rgb), .6); }
 .ct-door.unk .ct-handle { opacity: .4; }
 .ct-arc { fill: none; stroke: var(--overdue); stroke-opacity: .55; stroke-width: 1; stroke-dasharray: 2 2; }  /* where an open door has swung out from */
@@ -3954,7 +3954,6 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 /* Region: ONE card - language, date, clock, time zone and units as slim rows (label left, choice right), no explanations */
 .rg { container: region / inline-size; }  /* the rows ask how wide the card is: label beside the choice only where its words fit (a date, "Automatisch (31.12.2026)", needs about 250 px + the label's 108) */
 .rg-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 6px 14px; padding: 8px 0; border: 0; border-top: 1px solid var(--glass-b); margin: 0; }  /* a line stands BETWEEN the rows: above every row except the first, none under the last (docs/design.md, 4c) */
-.rg > h2 + .rg-row { border-top: 0; }  /* none directly under the heading */
 .rg-units .rg-row:last-child { padding-bottom: 0; }
 @container region (min-width: 380px) { .rg-row { grid-template-columns: 7.2em minmax(0, 1fr); gap: 8px 14px; } }
 .rg-row label { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -4449,7 +4448,7 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
 :is(.wd-li, .about-row, .icon-row):not(:has(~ :not([hidden], template, dialog, script, style))) { padding-bottom: 0; }
 .about-row:first-child { padding-top: 0; }  /* ... and the first one starts with its content: nothing above it but the padding of the card (the last row of a list had it, the first one added 12 px) */
 .wd .cd-grid { margin-bottom: -7px; }  /* the last row of the live data: its 7 px of padding below are not space of their own (as specific as the rule above: it must win) */
-.card > .empty-state { padding: 10px 0 6px; }  /* a message inside a card: the card's padding is enough */
+.card > .empty-state { padding: 12px 0; }  /* a message inside a card: the card's padding is enough */
 .pkg-more p.pre { white-space: pre-line; }  /* the paragraphs and line breaks of a plugin's docs */
 .lf-tpl { display: flex; gap: 8px; margin: 6px 0 8px; }
 .lf-tpl select { flex: 1 1 auto; min-width: 0; }
@@ -5169,3 +5168,81 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .ifp-tag.me { color: var(--accent); }
 .ifp-clear[hidden], .ifp-pop[hidden] { display: none; }  /* (the hidden attribute loses against display) */
 
+
+/* a Home widget that is there only when it has something to say (widgets.SHOW_*) */
+.wgrid:not(.editing) .wd-slot[data-opt-from="d90"]:has(.wd-calm-d90),
+.wgrid:not(.editing) .wd-slot[data-opt-from="d30"]:has(.wd-calm-d30),
+.wgrid:not(.editing) .wd-slot[data-opt-from="d14"]:has(.wd-calm-d14),
+.wgrid:not(.editing) .wd-slot[data-opt-from="d7"]:has(.wd-calm-d7),
+.wgrid:not(.editing) .wd-slot[data-opt-from="w90"]:has(.wd-calm-w90),
+.wgrid:not(.editing) .wd-slot[data-opt-from="w30"]:has(.wd-calm-w30),
+.wgrid:not(.editing) .wd-slot[data-opt-from="over"]:has(.wd-calm-over),
+.wgrid:not(.editing) .wd-slot[data-opt-from="warn"]:has(.wd-calm-warn),
+.wgrid:not(.editing) .wd-slot[data-opt-from="p50"]:has(.wd-calm-p50),
+.wgrid:not(.editing) .wd-slot[data-opt-from="p25"]:has(.wd-calm-p25),
+.wgrid:not(.editing) .wd-slot[data-opt-from="p15"]:has(.wd-calm-p15) { display: none; }
+.wgrid.editing .wd-slot[data-opt-from="d90"]:has(.wd-calm-d90) .wd,
+.wgrid.editing .wd-slot[data-opt-from="d30"]:has(.wd-calm-d30) .wd,
+.wgrid.editing .wd-slot[data-opt-from="d14"]:has(.wd-calm-d14) .wd,
+.wgrid.editing .wd-slot[data-opt-from="d7"]:has(.wd-calm-d7) .wd,
+.wgrid.editing .wd-slot[data-opt-from="w90"]:has(.wd-calm-w90) .wd,
+.wgrid.editing .wd-slot[data-opt-from="w30"]:has(.wd-calm-w30) .wd,
+.wgrid.editing .wd-slot[data-opt-from="over"]:has(.wd-calm-over) .wd,
+.wgrid.editing .wd-slot[data-opt-from="warn"]:has(.wd-calm-warn) .wd,
+.wgrid.editing .wd-slot[data-opt-from="p50"]:has(.wd-calm-p50) .wd,
+.wgrid.editing .wd-slot[data-opt-from="p25"]:has(.wd-calm-p25) .wd,
+.wgrid.editing .wd-slot[data-opt-from="p15"]:has(.wd-calm-p15) .wd { opacity: .45; }
+
+/* the tile that adds a picture to its area (_media_panel.html): as big as the pictures beside it */
+.media-grid > .media-item.media-add { display: flex; margin: 0; border: 2px dashed rgba(var(--ok-rgb), .55); background: rgba(var(--ok-rgb), .07); box-shadow: none; }
+.media-add label.media-new { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 8px; aspect-ratio: 4 / 3; text-align: center; text-transform: none; letter-spacing: normal; color: var(--text); cursor: pointer; }
+.media-new .ico { color: var(--ok); }
+.media-new b { font-size: 13px; line-height: 1.3; }
+.media-new small { font-size: 11px; color: var(--muted); font-weight: 500; }
+.media-new input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.media-add:hover, .media-add:focus-within { border-color: var(--ok); }
+.sub-h + .icon-row { border-top: 0; padding-top: 0; }  /* right under the band of a sub-window: no line of its own */
+
+/* a button after a run of rows stands one window distance below the run's closing line, never on it */
+:is(.card, .sub-card) > form:has(> .sw-row:last-child) + :is(button, .ghost-btn, .btn) { margin-top: var(--sp-win); }
+
+/* two buttons that unfold something stand side by side on ONE line, each with its word on one line; what opens takes the whole width under its button */
+.sys-folds { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--sp-win) 8px; margin-top: var(--sp-win); }
+.sys-folds > .sys-spoiler { flex: 1 1 0; min-width: 0; margin: 0; }
+.sys-folds > .sys-spoiler[open] { flex-basis: 100%; }
+.sys-folds > .sys-spoiler > summary { display: flex; justify-content: center; white-space: nowrap; }
+.sys-folds > .sys-spoiler > .sub-card { margin-top: var(--sp-sub); }
+@media (max-width: 420px) { .sys-folds > .sys-spoiler > summary { padding-inline: 6px; gap: 4px; font-size: 13px; } }
+
+/* the narrow rail too says which version runs and what waits for an update: the version under the dot, one small tile per update */
+@media (min-width: 760px) and (max-width: 1279px) {
+  .side .sb-foot .sb-ver { display: inline; font-size: 10px; }
+  .side .sb-foot .sb-state { flex-direction: column; gap: 5px; }
+  .side .sb-upd { display: grid; gap: 5px; margin-top: auto; }
+  .side .sb-upd + .sb-foot { margin-top: 0; }
+  .side .sb-upd a { display: grid; justify-items: center; gap: 1px; padding: 4px 2px; border-radius: var(--r-s); border: 1px solid rgba(var(--soon-rgb), .35); background: rgba(var(--soon-rgb), .1); color: var(--text); font-size: 10px; line-height: 1.25; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+  .side .sb-upd .u-k { color: var(--muted); }
+  .side .sb-upd b { font-weight: 600; }
+}
+
+/* the add tile while its file goes up: a turning ring and the words, nothing to tap */
+.media-busy { display: none; font-size: 12px; font-weight: 700; }
+.media-add.busy { pointer-events: none; border-style: solid; }
+.media-add.busy .media-new > :is(.ico, b, small) { display: none; }
+.media-add.busy .media-busy { display: block; }
+.media-add.busy .media-new::before { content: ""; width: 22px; height: 22px; border-radius: 50%; border: 3px solid rgba(var(--ok-rgb), .25); border-top-color: var(--ok); }
+.vehicle-card .big.no-odo { font-size: 14px; font-weight: 500; color: var(--muted); }
+
+/* the quick entry tile: round coloured buttons with a small plus, side by side on ONE line, the word below each */
+.wd-quick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding-block: 4px; }
+.wd-quick > a { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.wd-quick .mi-ic { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 8px 18px -10px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.28); transition: transform .14s ease; }
+.wd-quick > a:hover { text-decoration: none; }
+.wd-quick > a:hover .mi-ic { transform: translateY(-2px); }
+.wd-quick > a:active .mi-ic { transform: scale(.94); }
+.wd-quick > a:focus-visible .mi-ic { outline: 2px solid var(--text); outline-offset: 3px; }
+.wd-quick .mi-ic.c1 { background: linear-gradient(145deg, rgb(107,149,255), rgb(55,99,218)); border: 0; }
+.wd-quick .mi-ic.c3 { background: linear-gradient(145deg, rgb(255,176,77), rgb(238,123,18)); border: 0; }
+.wd-quick .mi-ic.c4 { background: linear-gradient(145deg, rgb(181,131,255), rgb(124,79,216)); border: 0; }
+.wd-quick .mi-ic.c7 { background: linear-gradient(145deg, rgb(69,205,217), rgb(31,147,164)); border: 0; }
+.wd-quick .mi-ic .ico { color: var(--on-dark); }

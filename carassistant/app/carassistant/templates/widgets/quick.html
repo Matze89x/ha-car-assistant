@@ -1,0 +1,12 @@
+{% from "_macros.html" import icon, widget with context %}
+{# Quick entry: one button per thing that is entered often, only for the functions this car has on. All of them on ONE line. #}
+{% set acts = [] %}
+{% if 'fuel' in tk %}{% set added = acts.append(('fuel', _('wd.q_fuel'), '/e/fuel#fuel-add', 'c1')) %}{% endif %}
+{% if not odo_from_car %}{% set added = acts.append(('counter', _('wd.q_odo'), '#odometer', 'c4')) %}{% endif %}
+{% if 'trips' in tk %}{% set added = acts.append(('route', _('wd.q_trip'), '/e/trips#trip-add', 'c7')) %}{% endif %}
+{% if 'service' in tk %}{% set added = acts.append(('toolbox', _('wd.q_work'), '/e/service#addcard', 'c3')) %}{% endif %}
+{% if acts %}
+{% call widget('plus', 'c2', _('wd.quick'), none, w.size) %}
+  <div class="wd-quick">{% for ic, label, href, chip in acts %}<a href="{{ base }}/v/{{ v.slug }}{{ href }}"><span class="mi-ic {{ chip }}">{{ icon(ic, 26) }}</span><span>{{ label }}</span></a>{% endfor %}</div>
+{% endcall %}
+{% endif %}

@@ -52,14 +52,20 @@ class Widget:
 # the level hides some of them in the stylesheet (``.wd-lv2`` ...), so a change shows at once.
 DETAIL = ("normal", "simple", "detailed")
 LEVELS = (("detail", DETAIL),)
+# From when on a tile is there at all ("from"): always (the default), or only when there is something to say. The template marks a tile that has nothing
+# to say for a choice (an empty ``wd-calm-<choice>``), the stylesheet hides it - while the page is edited it stays, pale, so the choice can be changed.
+SHOW_FROM = ("always", "d90", "d30", "d14", "d7")  # Appointments: the next date at most this many days away (an overdue one always counts)
+SHOW_WORK = ("always", "w90", "w30", "over")  # Workshop: a job within 90 days / 3000 km, within 30 days / 1000 km, or only overdue ones
+SHOW_WARN = ("always", "warn")  # Security: only with something open, a message or a fault code
+SHOW_LEVEL = ("always", "p50", "p25", "p15")  # Fuel: only below this level (a car that reports no level always shows it)
 
 REGISTRY: tuple[Widget, ...] = (
     Widget("messages", "m", "alert", "c6", "vm.title", options=(("columns", ("auto", "one", "two")),)),
-    Widget("security", "s", "security", "c2", "tab.security", "security", options=LEVELS),
+    Widget("security", "s", "security", "c2", "tab.security", "security", options=(*LEVELS, ("from", SHOW_WARN))),
     Widget(
-        "service", "s", "toolbox", "c4", "bundle.service", "service", options=LEVELS
+        "service", "s", "toolbox", "c4", "bundle.service", "service", options=(*LEVELS, ("from", SHOW_WORK))
     ),  # the Workshop: what is coming of the plan (the key stays: saved layouts keep their place)
-    Widget("appointments", "s", "calendar", "c6", "tab.appointments", "appointments", options=LEVELS),
+    Widget("appointments", "s", "calendar", "c6", "tab.appointments", "appointments", options=(*LEVELS, ("from", SHOW_FROM))),
     Widget(
         "odometer", "m", "counter", "c3", "f.odometer", on=False, options=(("design", ("tile", "drums", "plate")),)
     ),  # the plate under the car is the odometer; the widget is an extra look. The first look is the standard: the plain figure ("tile", shown as *Text*)
@@ -70,11 +76,13 @@ REGISTRY: tuple[Widget, ...] = (
     Widget(
         "shorttrips", "s", "map-marker-distance", "c4", "kt.title", "trips", options=LEVELS
     ),  # the short trips of a DIESEL car (shorttrips.py); not offered to any other car, nothing until there are trips
-    Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel"),
+    Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel", options=(("from", SHOW_LEVEL),)),
     Widget("fuel_avg", "s", "chart", "c5", "tile.avg", "fuel"),
     Widget(
         "wallbox", "s", "plug", "c6", "wb.title", "fuel"
     ),  # a charging point and a car that charges (a card of the Charging page, a tile here); nothing without data
+    Widget("quick", "m", "plus", "c2", "wd.quick", on=False, fixed=True),  # buttons to enter something without looking for its page
+    Widget("costs", "s", "chart", "c4", "wd.costs", "report", on=False),  # what the car cost this month and this year
     Widget(
         "attention",
         "m",
@@ -213,7 +221,7 @@ def layout(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
             saved_opts = {"design": item["d"], **saved_opts}
         values = tuple((k, saved_opts[k]) for k, choices in base.options if saved_opts.get(k) in choices)
         # an older save of a widget whose looks came later has no size of its own to keep - but the amount of information is no look: those tiles had their size long before
-        looks = [k for k, _choices in base.options if k != "detail"]
+        looks = [k for k, _choices in base.options if k not in ("detail", "from")]
         size = item.get("s") if item.get("s") in ("s", "m") and (not looks or "o" in item or "d" in item) else base.size
         if base.fixed:
             size = "m"

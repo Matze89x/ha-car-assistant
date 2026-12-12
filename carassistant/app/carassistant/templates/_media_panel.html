@@ -1,15 +1,18 @@
-{% from "_macros.html" import icon, sub_h with context %}
-<section class="media-up">
-  <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/media" class="media-add">
-    <input type="hidden" name="back" value="{{ media_back }}">
-    <label class="photo-drop">{{ icon('camera', 22) }}<span>{{ _('media.add') }}</span>
-      <input type="file" name="file" accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm" required data-autosubmit data-poster data-shrink></label>
-    <input type="file" name="poster" class="poster-slot" hidden tabindex="-1" aria-hidden="true">
-  </form>
-</section>
+{% from "_macros.html" import icon, sub_h, help_link with context %}
+{# The first tile of each area adds a picture to THAT area (what it may be stands on it); the pictures of the car follow. #}
+{% macro media_add(target, label, types, accept) %}
+<form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/media" class="media-item media-add">
+  <input type="hidden" name="back" value="{{ media_back }}"><input type="hidden" name="for" value="{{ target }}">
+  <label class="media-new">{{ icon('upload', 24) }}<b>{{ label }}</b><small>{{ types }}</small><span class="media-busy" role="status">{{ _('media.uploading') }}</span>
+    <input type="file" name="file" accept="{{ accept }}" aria-label="{{ label }}" required data-autosubmit data-poster data-shrink></label>
+  <input type="file" name="poster" class="poster-slot" hidden tabindex="-1" aria-hidden="true">
+</form>
+{% endmacro %}
 
 {% macro media_grid(rows, name, badge_key, flag) %}
 <div class="media-grid">
+  {% if flag == 'home' %}{{ media_add('home', _('media.add_home'), 'PNG · JPG · MP4', 'image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm,.png,.jpg,.jpeg,.webp,.mp4,.mov,.webm') }}
+  {% else %}{{ media_add('photo', _('media.add_photo'), 'PNG · JPG · WEBP', 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp') }}{% endif %}
   {% for m in rows %}
   {% set on = m.home if flag == 'home' else m.pick %}
   <div class="media-item">
@@ -20,23 +23,23 @@
       {% else %}<video data-src="{{ base }}/v/{{ v.slug }}/media/{{ m.id }}/file#t=0.5" preload="none" muted playsinline tabindex="-1" aria-hidden="true"></video><span class="media-play">{{ icon('play', 22) }}</span>{% endif %}
       <span class="media-badge">{{ _(badge_key) }}</span>
     </label>
-    {% if flag == 'home' %}<button type="submit" form="mdel-{{ m.id }}" class="round-del media-x" aria-label="{{ _('btn.delete') }}">{{ icon('close', 16) }}</button>{% endif %}
+    <button type="submit" form="mdel-{{ m.id }}" class="round-del media-x" aria-label="{{ _('btn.delete') }}">{{ icon('close', 16) }}</button>
   </div>
   {% endfor %}
 </div>
 {% endmacro %}
 
 <form method="post" action="{{ base }}/v/{{ v.slug }}/media/choose" id="mediasel" class="mediasel"><input type="hidden" name="back" value="{{ media_back }}"></form>
-<div class="sub-card">
-{{ sub_h('view-dashboard', _('media.home_title')) }}
+<div class="sub-card"{% if media_back == 'car' %} id="media"{% endif %}>
+{{ sub_h('view-dashboard', _('media.home_title'), help='car-media') }}
 <p class="hint">{{ icon('info', 14) }} {{ _('media.home_hint') }}</p>
-{% if library %}{{ media_grid(library, 'home', 'media.home_badge', 'home') }}{% else %}<div class="empty-state">{{ icon('view-dashboard', 20) }}<p>{{ _('media.none') }}</p></div>{% endif %}
+{{ media_grid(library, 'home', 'media.home_badge', 'home') }}
 </div>
 
 <div class="sub-card">
 {{ sub_h('camera', _('media.photo_title')) }}
 <p class="hint">{{ icon('info', 14) }} {{ _('media.photo_hint') }}</p>
-{% if photos %}{{ media_grid(photos, 'photo', 'media.photo_badge', 'photo') }}{% else %}<div class="empty-state">{{ icon('camera', 20) }}<p>{{ _('media.none_photo') }}</p></div>{% endif %}
+{{ media_grid(photos, 'photo', 'media.photo_badge', 'photo') }}
 </div>
 {% for m in library %}<form method="post" action="{{ base }}/v/{{ v.slug }}/media/{{ m.id }}/delete" id="mdel-{{ m.id }}" data-confirm="{{ _('media.confirm_delete') }}" hidden><input type="hidden" name="back" value="{{ media_back }}"></form>{% endfor %}
 
@@ -50,4 +53,3 @@
   </form>
 </section>
 {% endif %}
-

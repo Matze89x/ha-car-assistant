@@ -225,7 +225,11 @@ def test_video_works_without_a_photo_and_two_separate_choices(client):
 def test_photo_and_video_live_on_the_car_tab_not_on_the_passport(client):
     vid = _vehicle(client)
     page = client.get(f"/settings/car?car={vid}").text
-    assert 'id="media"' in page and ("Foto und Video" in page or "Photo and video" in page)
+    assert (
+        'id="media"' in page
+        and ("For the Home page" in page or "Für die Startseite" in page or "Dashboard" in page)
+        and page.count('name="for"') == 2
+    )
     assert 'name="photo"' not in page  # the old file field is gone
     assert 'id="media"' not in client.get(f"/v/{vid}/edit?mode=form").text  # moved over: it is not on the passport any more
 
@@ -432,3 +436,15 @@ def test_home_keeps_a_still_of_the_video_when_it_is_left_and_goes_on_where_it_st
     js = client.get("/static/media.js").text
     assert 'addEventListener("ca:leave"' in js and "resumeAt" in js and '":t"' in js  # a picture is kept on leaving, the time too
     assert 'new Event("ca:leave")' in client.get("/static/softnav.js").text  # the instant page change announces that Home is left
+
+
+def test_a_picture_added_to_one_area_is_chosen_there_only(client):
+    vid = _vehicle(client)
+    client.post(f"/v/{vid}/media", data={"for": "home"}, files={"file": ("a.png", _png("red"), "image/png")})
+    client.post(f"/v/{vid}/media", data={"for": "home"}, files={"file": ("b.png", _png("blue"), "image/png")})
+    client.post(f"/v/{vid}/media", data={"for": "photo"}, files={"file": ("c.png", _png("green"), "image/png")})
+    from carassistant import db, media
+
+    with db.tx() as conn:
+        rows = media.items(conn, vid)  # newest first
+    assert [r["pick"] for r in rows] == [True, False, False] and [r["home"] for r in rows] == [False, True, False]

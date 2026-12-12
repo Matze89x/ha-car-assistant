@@ -31,10 +31,13 @@ async def media_upload(request: Request, vid: int):
     try:
         with db.tx() as conn:
             vehicle_or_404(conn, vid)
-            mid = await media.store(conn, vid, upload)
+            area = str(raw.get("for") or "")  # the area the picture was added to: "home" or "photo"; without one it is used for both
+            mid = await media.store(conn, vid, upload, select=area not in ("home", "photo"))
             still = raw.get("poster")
             if still is not None and getattr(still, "filename", ""):
                 media.store_poster(vid, mid, await still.read(media.MAX_POSTER + 1), conn)
+            if area in ("home", "photo"):
+                media.use(conn, vid, mid, area)
     except media.MediaError as exc:
         return _back(request, vid, raw, exc.args[0])
     return _back(request, vid, raw, "saved")

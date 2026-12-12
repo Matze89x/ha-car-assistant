@@ -66,8 +66,11 @@ Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 
 - Widgets verschieben, ausblenden und in der Größe ändern.
 - Der Stift eines Widgets öffnet seine Einstellungen, zum Beispiel das Aussehen des Kilometerstands – oder, bei den Kacheln *Sicherheit*, *Werkstatt*, *Termine* und *Alles Fällige*, wie viel sie sagen.
+- Im selben Fenster steht bei *Termine*, *Werkstatt*, *Sicherheit* und dem Tank-Widget *Anzeigen*: immer oder erst, wenn es wichtig wird – ein Termin ab 90, 30, 14 oder 7 Tagen vorher, eine Arbeit, die bald fällig oder überfällig ist, eine Sicherheits-Warnung oder ein niedriger Tankstand. Beim Bearbeiten ist ein Widget, das sonst ausgeblendet wäre, blass zu sehen.
 - *Video oder Foto bearbeiten* öffnet das Bild-Fenster.
 - Jede Änderung wird sofort gespeichert. Tippe auf die Seite neben den Widgets (oder drücke Escape): Das Bearbeiten ist beendet. Es gibt nichts zu bestätigen.
+
+Zwei Widgets sind anfangs aus und werden über *Dashboard anpassen* eingeschaltet: **Schnell erfassen** (Knöpfe für Tanken – oder Laden –, Kilometerstand, Fahrt und eine Arbeit in der Werkstatt) und **Kosten** (was das Auto diesen Monat und dieses Jahr gekostet hat).
 
 **Jedes Widget sieht gleich aus:**
 
@@ -227,7 +230,11 @@ Der Fahrzeugschein unten ist **ausgedacht** – jeder Wert ist erfunden, wie im 
 
 ## Einstellungen eines Autos
 
-Diese vier Karten gehören zu dem Auto, das unter dem Titel steht.
+Diese Karten gehören zu dem Auto, das unter dem Titel steht. Die Karte *Aussehen* enthält Design, Icon sowie Foto und Video des Autos.
+
+### Das Design eines Autos
+
+Das eigene Design des Autos, mit eigenem Farbrad. *Wie das System* folgt dem Design der System-Einstellungen.
 
 ### Das Icon eines Autos
 
@@ -237,15 +244,15 @@ Das eigene Icon des Autos. Es erscheint im Menü, im Browser-Tab und auf dem Hom
 
 Bis zu **10 Dateien pro Auto**, Fotos und Videos zusammen. Beim elften Hinzufügen fällt die älteste heraus.
 
-Du triffst zwei Auswahlen. Beide werden sofort gespeichert:
+Es gibt zwei Bereiche. Jeder hat seine eigene Kachel zum Hinzufügen: Was du dort hinzufügst, ist dort gleich ausgewählt.
 
 - **Für die Startseite** – ein Foto oder ein Video.
     - Ein Video läuft bei jedem Besuch einmal und bleibt dann auf seinem letzten Bild stehen.
     - Dieses Bild wird auf dem Gerät behalten. So ist immer ein Bild da, auch wenn das Handy das Video nicht startet (zum Beispiel im Stromsparmodus).
     - Tippe auf das Bild, um das Video wieder abzuspielen. Lässt es sich nicht abspielen, nennt ein Tipp den Grund.
-- **Als Foto des Autos** – für die Autoauswahl und alle Listen.
+- **Als Foto des Autos** – ein Foto, für die Autoauswahl und alle Listen.
 
-Ein Video braucht zuerst ein Foto.
+Tippe auf ein Bild, um es auszuwählen; die Auswahl wird sofort gespeichert. Das Kreuz auf einem Bild löscht es (mit Rückfrage). Während eine Datei gesendet wird, steht in der Kachel *Wird hochgeladen …*.
 
 **Große Bilder werden verkleinert**, bevor sie gespeichert werden.
 
@@ -254,10 +261,6 @@ Ein Video braucht zuerst ein Foto.
 - Ein PNG bleibt ein PNG, mit seiner Transparenz (ein Freisteller behält sein Leuchten).
 - Ein JPEG oder WebP verliert seine Ortsdaten (GPS, Kamera).
 - Ein Bild, das schon klein ist, bleibt genau so, wie es war.
-
-### Das Design eines Autos
-
-Das eigene Design des Autos, mit eigenem Farbrad. *Wie das System* folgt dem Design der System-Einstellungen.
 
 ### Ein Auto sichern und verwalten
 

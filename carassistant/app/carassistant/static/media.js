@@ -71,6 +71,8 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-autosubmit]"), function (el) {
     el.addEventListener("change", function () {
       var go = function () { if (el.form) { el.form.submit(); } else { el.submit(); } };
+      var tile = el.closest(".media-add");
+      if (tile && el.files && el.files[0]) { tile.classList.add("busy"); }  // a big file takes a while: the tile says so until the page comes back
       var f = el.files && el.files[0], slot = el.form && el.form.querySelector(".poster-slot");
       if (el.hasAttribute("data-poster") && f && slot && /^video\//.test(f.type)) { takePoster(f, slot, go); }
       else if (el.hasAttribute("data-shrink") && f) { shrinkPhoto(f, el, go); }

@@ -1,0 +1,8 @@
+{% from "_macros.html" import widget with context %}
+{% if costs_wd %}
+{% call widget('chart', 'c4', _('wd.costs'), '/e/fixed', w.size) %}
+  <div class="wd-v">{{ fnum(costs_wd.month, 2) }} <small>{{ units.cur }}</small></div>
+  <div class="wd-s">{{ _('wd.costs_month') }}</div>
+  <div class="wd-s">{{ _('wd.costs_year', year=costs_wd.year_no) }} <b>{{ fnum(costs_wd.year, 2) }} {{ units.cur }}</b></div>
+{% endcall %}
+{% endif %}

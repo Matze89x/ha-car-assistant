@@ -6,6 +6,7 @@
 {% set open_n = closure_open %}
 {% set sa = scan_attn %}
 {% if open_n or sa or (hero_badges and hero_badges.right) %}{% call widget('security', 'c2', _('tab.security'), ('/security' if 'security' in fn_on else none), w.size, 'st-ok' if not (open_n or sa) else ('st-warn' if sa and sa.tone == 'overdue' else 'st-soon')) %}
+  {% if not (open_n or sa) %}<i class="wd-calm-warn" hidden></i>{% endif %}
   <div class="wd-v wd-fixed">{% if open_n %}{{ _('sec.open', n=open_n) }}{% elif sa %}{{ _('scan.one') if sa.n == 1 else _('scan.many', n=sa.n) }}{% else %}{{ _('sec.all_ok') }}{% endif %}</div>
   {% if sa and (sa.new or open_n or sa.before) %}<div class="wd-next wd-lv2"><span>{{ _('scan.title') }}</span><b class="{{ sa.tone }}">{% if sa.new %}{{ _('scan.new', n=sa.new) }}{% elif open_n %}{{ _('scan.one') if sa.n == 1 else _('scan.many', n=sa.n) }}{% else %}{{ _('scan.same', n=sa.n) }}{% endif %}</b></div>{% endif %}
   {% if sec_tile.lock %}<div class="wd-next wd-lv3"><span>{{ _('sec.central_locking') }}</span><b class="{{ sec_tile.lock.tone }}">{{ sec_tile.lock.state }}</b></div>{% endif %}

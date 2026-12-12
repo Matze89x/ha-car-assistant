@@ -173,6 +173,7 @@ def collect(conn: sqlite3.Connection) -> dict:
         "entries": sum(v["entries"] for v in vehicles),
         "db": human(db_bytes),
         "files": human(files_bytes),
+        "total": human(db_bytes + files_bytes),
         "schema": migrations,
         "python": platform.python_version(),
         "libraries": _versions(),

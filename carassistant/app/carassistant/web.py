@@ -1209,6 +1209,14 @@ def _last_trip(conn: sqlite3.Connection, vid: int) -> sqlite3.Row | None:
     ).fetchone()
 
 
+def _costs_tile(conn: sqlite3.Connection, vid: int) -> dict:
+    """The Costs tile: what the car cost this month and since January (the figures of the cost page)."""
+    today = date.today()
+    rows = fuelstats.costs(conn, vid, "month", today.month, today)
+    sums = [sum(v for k, v in r.items() if k != "key") for r in rows]
+    return {"month": sums[-1], "year": sum(sums), "year_no": today.year}
+
+
 def _last_fill_up(conn: sqlite3.Connection, vid: int) -> sqlite3.Row | None:
     """The Fuel tile: the last fill-up of the FIRST fuel (the unit of the tile is its unit - a gas fill-up of a bi-fuel car is no "last fill-up" here)."""
     return conn.execute(
@@ -1306,9 +1314,11 @@ def vehicle_overview(request: Request, vid: int):
                 len(both) == 2 and both[0]["electric"]
             ):  # a range extender: its battery is the big figure, so the range on the battery alone belongs to it
                 hero["electric_range"] = vehicle_status.electric_range(live_rows)
+        costs_wd = _costs_tile(conn, vid) if "costs" in drawn else None
         return render(
             request,
             "vehicle.html",
+            costs_wd=costs_wd,
             energy_open=not energy.locked(vehicle),  # the energy of the car was never chosen: a tile asks for it
             odo_next=odo_next,
             reminders=reminders,
@@ -1356,6 +1366,7 @@ def vehicle_overview(request: Request, vid: int):
             map_tiles=vehicle_status.map_tiles_enabled(conn),
             last_trip=last_trip,
             last_fuel=last_fuel,
+            tank_pct=(level.get("main") or {}).get("pct"),
             has_tasks=has_tasks,
             **vehicle_ctx(conn, vehicle, "overview"),
             s=s,
@@ -3144,6 +3155,7 @@ def _settings_section(request: Request, section: str):
             "python": info["python"],
             "db": info["db"],
             "files": info["files"],
+            "total": info["total"],
             "vehicles": len(info["vehicles"]),
             "entries": info["entries"],
         }

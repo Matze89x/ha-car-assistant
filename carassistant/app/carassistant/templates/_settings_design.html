@@ -7,6 +7,6 @@
   <form method="post" action="{{ base }}/settings/haptics" data-live>
     {{ switch_row('haptics', _('settings.haptics_on'), haptics) }}
   </form>
-  {% if haptics %}<button type="button" class="ghost-btn small" data-haptic-test>{{ icon('vibrate', 16) }} {{ _('settings.haptics_test') }}</button>{% endif %}
+  {% if haptics %}<button type="button" class="ghost-btn" data-haptic-test>{{ icon('vibrate', 18) }} {{ _('settings.haptics_test') }}</button>{% endif %}
 </section>
 {% endif %}

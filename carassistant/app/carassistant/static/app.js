@@ -1034,15 +1034,15 @@ document.addEventListener("click", function (event) {
   }
 })();
 
-// A link that points at a folded part of a page opens it: #addcard (the add card of a page) and #fuel-add (the form of a new fill-up with its Scan receipt button).
+// A link that points at a folded part of a page opens it: #addcard (the add card of a page) #fuel-add (the form of a new fill-up with its Scan receipt button) and #trip-add (a new trip).
 (function () {
   function openReadings() {
     var d = location.hash === "#addcard" ? document.getElementById("addcard") : null;
     if (d && d.tagName === "DETAILS") { d.open = true; d.scrollIntoView(); }
-    var panel = location.hash === "#fuel-add" ? document.getElementById("fuel-add") : null;
+    var panel = /^#(fuel|trip)-add$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
     if (panel) {  /* after the rest of this script has set its handlers up */
       setTimeout(function () {
-        if (panel.hidden) { var b = document.querySelector('[data-toggle-panel="#fuel-add"]'); if (b) { b.click(); } }
+        if (panel.hidden) { var b = document.querySelector('[data-toggle-panel="#' + panel.id + '"]'); if (b) { b.click(); } }
         panel.scrollIntoView();
       }, 0);
     }

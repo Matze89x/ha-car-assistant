@@ -13,8 +13,12 @@
   </form>
 </section>
 {% endif %}
-<section class="card" id="icons">
-  <h2>{{ icon('edit') }} {{ _('settings.icon') }}{{ help_link('car-icon') }}</h2>
+<section class="card" id="look">
+  <h2>{{ icon('palette') }} {{ _('look.title') }}</h2>
+  {% set dp = {'id': 'theme', 'title': _('vf.group_design'), 'hint': _('vf.design_hint'), 'action': base ~ '/v/' ~ car.slug ~ '/theme', 'accent_save': base ~ '/v/' ~ car.slug ~ '/accent', 'current': car.theme or '', 'accent': car_accent, 'system_option': True, 'sub': True} %}
+  {% include "_design_picker.html" %}
+  <div class="sub-card" id="icons">
+    {{ sub_h('car', _('settings.icon'), help='car-icon') }}
   <div class="icon-row">
     <img class="icon-prev" src="{{ base }}/v/{{ car.slug }}/icon/128.png?v={{ icon_rev_of(car.id) }}" alt="" width="56" height="56">
     <strong class="ir-name">{{ car.name }}</strong>
@@ -23,18 +27,12 @@
     </form>
     {% if has_icon(car.id) %}<form method="post" action="{{ base }}/v/{{ car.slug }}/icon/reset" class="ir-form"><input type="hidden" name="back" value="/settings/car?car={{ car.slug }}#icons"><button class="icon-btn" title="{{ _('settings.icon_reset') }}" aria-label="{{ _('settings.icon_reset') }}">{{ icon('delete-outline', 20) }}</button></form>{% endif %}
   </div>
-</section>
-
-<section class="card" id="media">
-  <h2>{{ icon('camera') }} {{ _('pe.picture') }}{{ help_link('car-media') }}</h2>
+  </div>
   {% with library=media_library, photos=media_photos, videos=media_videos, keep=media_keep, kinds=media_kinds, kind=media_kind, media_back='car' %}{% include "_media_panel.html" %}{% endwith %}
 </section>
 
 </div>
 <div class="sys-col">
-{% set dp = {'id': 'theme', 'title': _('vf.group_design'), 'hint': _('vf.design_hint'), 'action': base ~ '/v/' ~ car.slug ~ '/theme', 'accent_save': base ~ '/v/' ~ car.slug ~ '/accent', 'current': car.theme or '', 'accent': car_accent, 'system_option': True} %}
-{% include "_design_picker.html" %}
-
 <section class="card" id="vbackup">
   <h2>{{ icon('settings', 20) }} {{ _('vb.manage_title') }}{{ help_link('car-backup') }}</h2>
   <div class="sub-card">

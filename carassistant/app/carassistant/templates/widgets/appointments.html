@@ -7,6 +7,8 @@
   {% set first = appt.shown[0] %}
   {% set std = appt.shown|map(attribute='id')|list %}
   {% set n = first.days_left|abs %}
+  {% set near = -1 if (appt.more_late or appt.deep_more_late) else appt.deep|map(attribute='days_left')|min %}{# the soonest of all: an overdue one counts wherever it stands #}
+  {% for d in (90, 30, 14, 7) %}{% if near > d %}<i class="wd-calm-d{{ d }}" hidden></i>{% endif %}{% endfor %}
   <div class="wd-count {{ first.status }}">
     {% if first.days_left == 0 %}<b>{{ _('per.today') }}</b><span>{{ _('wd.due') }}</span>
     {% else %}<b>{{ n }}</b><span>{% if first.days_left < 0 %}{{ _('wd.day_over') if n == 1 else _('wd.days_over') }}{% else %}{{ _('wd.day_left') if n == 1 else _('wd.days_left') }}{% endif %}</span>{% endif %}

@@ -5,7 +5,7 @@
   <h2>{{ icon('settings') }} {{ _('sys.title') }}{{ help_link('sys-tiles') }}</h2>
   <div class="sys-tiles">
     <div class="tg"><i>{{ _('sys.version') }}</i><b>{{ server.version }}</b></div>
-    <div class="tg"><i>{{ _('sys.data') }}</i><b>{{ server.db }}</b><small>{{ server.files }}</small></div>
+    <div class="tg"><i>{{ _('sys.data') }}</i><b>{{ server.total }}</b><small>{{ _('sys.data_files', size=server.files) }}</small></div>
     <div class="tg"><i>{{ _('nav.vehicles') }}</i><b>{{ server.vehicles }}</b></div>
     <div class="tg"><i>{{ _('about.entries') }}</i><b>{{ server.entries }}</b></div>
     <div class="tg"><i>Home Assistant</i><b><span class="badge {{ 'ok' if ha_available else 'overdue' }}">{{ _('settings.connected') if ha_available else _('settings.off') }}</span></b></div>
@@ -67,7 +67,9 @@
   <form method="post" action="{{ base }}/settings/mqtt-notices" data-live id="mqtt-notices">
     {{ switch_row('enabled', _('mqtt.notice_switch'), mqtt_notice_sensor, hint=_('mqtt.notice_hint')) }}
   </form>
-  <details class="sys-spoiler">
+  </div>
+  <div class="sys-folds">
+  <details class="sys-spoiler" data-show-with="#mqtt-toggle input[name=enabled]"{{ ' hidden' if not mqtt_enabled }}>
     <summary class="button">{{ icon('chevron-down', 18) }}<span>{{ _('mqtt.groups_short') }}</span></summary>
     <div class="sub-card">
       <p class="hint">{{ icon('info', 14) }} {{ _('mqtt.groups_hint') }}</p>
@@ -80,7 +82,6 @@
       </form>
     </div>
   </details>
-  </div>
   <details class="sys-spoiler"{{ ' open' if ha_check }}>
     <summary class="button">{{ icon('chevron-down', 18) }}<span>{{ _('sys.maint_short') }}</span></summary>
     <div class="sub-card">
@@ -103,6 +104,7 @@
       </form>
     </div>
   </details>
+  </div>
   {% if ha_check %}<div class="ha-check" id="mqtt-check">
     <p class="muted">{{ _('check.last', time=ha_check.time.replace('T', ' ')) }}</p>
     <ul class="plain">{% for st in ha_check.steps %}<li class="{{ 'ok' if st.ok else ('bad' if st.ok is false else '') }}">{{ icon('check' if st.ok else ('close' if st.ok is false else 'info'), 16) }} <span>{{ ha_check_text(st) }}</span></li>{% endfor %}
