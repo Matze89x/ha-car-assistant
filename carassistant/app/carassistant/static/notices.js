@@ -16,17 +16,18 @@
   }
   /* ONE feedback for every save that happens without a page load (a switch, a choice, a Save in a window): a toast at the top that leaves by itself.
      window.caSaved(true) says "Saved", window.caSaved(false) says that it failed (the caller puts the control back). */
-  var saveHost = null;
+  var saveHost = null, saveTimer = 0, saveGone = 0;
   window.caSaved = function (ok, text) {
     var msg = text || (tpl && tpl.getAttribute(ok ? "data-saved" : "data-failed")) || "";
     if (!msg) { return; }
     if (!saveHost) { saveHost = document.createElement("div"); saveHost.className = "toast-host"; document.body.appendChild(saveHost); }
-    saveHost.querySelectorAll(".notice").forEach(function (old) { old.remove(); });  /* one at a time: the newest replaces the old */
+    saveHost.querySelectorAll(".notice").forEach(function (old) { old.remove(); });  /* one at a time: the newest replaces the old - nothing is laid over another */
+    clearTimeout(saveTimer); clearTimeout(saveGone);  /* the clock of the old one must not take the new one away early, nor leave one standing */
     var box = tile(ok ? "ok" : "err", [document.createTextNode(msg)], "toast");
     saveHost.appendChild(box);
-    function leave() { box.classList.add("fading"); setTimeout(function () { box.remove(); }, 600); }
+    function leave() { box.classList.add("fading"); saveGone = setTimeout(function () { box.remove(); }, 400); }
     box.addEventListener("click", leave);
-    setTimeout(leave, ok ? 2200 : 7000);
+    saveTimer = setTimeout(leave, ok ? 1000 : 7000);  /* "Saved" stays ONE second, a failure long enough to read */
   };
   try { if (sessionStorage.getItem("ca.saved")) { sessionStorage.removeItem("ca.saved"); window.caSaved(true); } } catch (e) { /* no memory: no notice */ }
   if (!slot) {  /* a page without a header (Home): the messages float in as a toast and leave again - they take no room and stick to nothing */

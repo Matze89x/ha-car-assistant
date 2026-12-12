@@ -42,13 +42,40 @@ LIBRARIES = (
     "defusedxml",
     "python-multipart",
 )
+# who we thank (key, name, who, licence, link, symbol, colour 1-6); the sentence "what we use it for" is ``about.thx.<key>``. Symbols only (no logos of others: their marks are theirs)
 CREDITS = (
-    ("Material Design Icons", "Pictogrammers", "Apache-2.0"),
-    ("Space Grotesk · Space Mono", "Florian Karsten · Colophon", "OFL-1.1"),
-    ("Leaflet", "Vladimir Agafonkin", "BSD-2-Clause"),
-    ("OpenStreetMap", "OpenStreetMap contributors", "ODbL"),
-    ("GeoNames (place names)", "GeoNames contributors", "CC BY 4.0"),
+    ("ha", "Home Assistant", "Open Home Foundation", "Apache-2.0", "https://www.home-assistant.io/", "home", 1),
+    ("obdex", "OBDex", "foerbsnavi", "CC0-1.0", "https://github.com/foerbsnavi/obdex", "engine", 3),
+    ("osm", "OpenStreetMap", "OpenStreetMap contributors", "ODbL", "https://www.openstreetmap.org/copyright", "pin", 2),
+    ("overpass", "Overpass API", "Roland Olbricht and contributors", "ODbL", "https://overpass-api.de", "fuel", 2),
+    ("geonames", "GeoNames", "GeoNames contributors", "CC BY 4.0", "https://www.geonames.org", "globe", 2),
+    ("tankerkoenig", "Tankerkönig", "MTS-K / Markttransparenzstelle", "CC BY 4.0", "https://creativecommons.tankerkoenig.de", "fuel", 3),
+    ("ocm", "Open Charge Map", "Open Charge Map community", "CC BY 4.0", "https://openchargemap.org", "bolt", 4),
+    ("leaflet", "Leaflet", "Vladimir Agafonkin", "BSD-2-Clause", "https://leafletjs.com", "map-marker-radius", 1),
+    ("mdi", "Material Design Icons", "Pictogrammers", "Apache-2.0", "https://pictogrammers.com/library/mdi/", "palette", 4),
+    (
+        "fonts",
+        "Space Grotesk · Space Mono",
+        "Florian Karsten · Colophon",
+        "OFL-1.1",
+        "https://fonts.google.com/specimen/Space+Grotesk",
+        "docs",
+        5,
+    ),
 )
+
+# the real logo of each (a file in static/thanks/, taken from the page of the project itself); those without one show a symbol. The marks belong to their owners (NOTICE.md)
+LOGOS = {
+    "ha": "ha.png",
+    "osm": "osm.png",
+    "geonames": "geonames.svg",
+    "tankerkoenig": "tankerkoenig.png",
+    "ocm": "ocm.png",
+    "leaflet": "leaflet.svg",
+    "mdi": "mdi.svg",
+    "overpass": "overpass.png",
+    "fonts": "fonts.svg",
+}
 
 
 def _size(path: Path) -> int:
@@ -151,6 +178,7 @@ def collect(conn: sqlite3.Connection) -> dict:
         "libraries": _versions(),
         "global": _global(),
         "credits": CREDITS,
+        "logos": LOGOS,
         "project_url": PROJECT_URL,
         "support_url": SUPPORT_URL,
     }

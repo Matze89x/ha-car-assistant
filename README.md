@@ -149,5 +149,7 @@ Car Assistant is free and made in spare time. If it helps you, you can buy me a 
 ## Thanks
 Thanks to [Home Assistant](https://www.home-assistant.io/) and its community - the home of this app - and to everyone who tests, reports and improves. Car Assistant stands on many open-source projects; the full list is in [NOTICE.md](NOTICE.md). Icons: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache License 2.0), fonts Space Grotesk and Space Mono (SIL Open Font License 1.1).
 
+Built by me with Claude Code at my side - no vibe coding: I check the source code myself and watch every change.
+
 ## License
 [GNU General Public License v3.0](LICENSE) – © 2026 Matze89x. You may use, study, change and share Car Assistant; if you pass it on (changed or not), it must stay under the same license with the source code available.

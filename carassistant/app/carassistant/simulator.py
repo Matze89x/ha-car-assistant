@@ -20,6 +20,7 @@ import logging
 import random
 import sqlite3
 import threading
+import time
 import urllib.request
 
 from . import addons, config, connectors, db, events, scans, summary, trips
@@ -348,6 +349,9 @@ def _token(conn: sqlite3.Connection, vid: int, addon_row: dict) -> str:
     return raw
 
 
+_last_error: list = [""]  # why the last report was not accepted (for the log)
+
+
 def _post(vid: int, token: str, data: dict, path: str = "data") -> dict | None:
     """Send one report exactly like a real plugin: POST /api/v1/vehicles/<id>/data with the bearer token."""
     req = urllib.request.Request(
@@ -356,11 +360,15 @@ def _post(vid: int, token: str, data: dict, path: str = "data") -> dict | None:
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(req, timeout=5) as resp:  # noqa: S310 (fixed local http address)
-            return json.loads(resp.read() or b"{}") if resp.status == 200 else None
-    except Exception:
-        return None
+    for attempt in (1, 2):  # right after the start the web server may not listen yet: ask once more after a short wait
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:  # noqa: S310 (fixed local http address)
+                return json.loads(resp.read() or b"{}") if resp.status == 200 else None
+        except Exception as err:  # the reason goes to the log line of the caller (a status such as 401, or a time-out)
+            _last_error[0] = getattr(err, "code", None) or type(err).__name__
+            if attempt == 1 and getattr(err, "code", None) is None:
+                time.sleep(4)
+    return None
 
 
 def _debug_lines(data: dict) -> list[dict]:
@@ -384,13 +392,13 @@ def deliver(vid: int, token: str, data: dict, scan: dict | None = None) -> None:
     if data:
         answer = _post(vid, token, data)
         if answer is None:
-            log.warning("Scenario report for vehicle %s was not accepted", vid)
+            log.warning("Scenario report for vehicle %s was not accepted (%s)", vid, _last_error[0])
         elif (answer.get("control") or {}).get("debug"):
             _post(vid, token, {"lines": _debug_lines(data)}, "logs")
     if scan:
         answer = _post(vid, token, scan, "scan")
         if answer is None:
-            log.warning("Scenario scan for vehicle %s was not accepted", vid)
+            log.warning("Scenario scan for vehicle %s was not accepted (%s)", vid, _last_error[0])
         elif (answer.get("control") or {}).get("debug"):
             _post(vid, token, {"lines": _scan_lines(scan)}, "logs")
 

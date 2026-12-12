@@ -293,6 +293,9 @@ def migrate() -> int:
         from . import addons
 
         addons.start_menus(conn)  # a plugin from before the menu of interfaces: the menu starts the way it delivers (all ticked), once
+        if not get_setting(conn, "migr.items_start"):  # rows of a catalogue nobody decided yet start the way the author suggests - ONCE
+            addons.start_catalogs(conn)
+            set_setting(conn, "migr.items_start", "1")
         docfiles.adopt(conn)  # the files of the papers move into the folder Documents of the explorer
         from . import filestore
 

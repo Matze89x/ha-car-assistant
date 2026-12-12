@@ -6,7 +6,10 @@
     <div class="navrow fixed"><span class="grip" aria-hidden="true">{{ icon('lock', 14) }}</span><span class="mi-ic c1">{{ icon('speedometer', 19) }}</span><span class="nt">{{ _('nav.home') }}</span></div>
     <template id="pk-tpl">{% for name in picker_icons %}<label><input type="radio" name="pick-@" value="{{ name }}"><span>{{ icon(name, 22) }}</span></label>{% endfor %}</template>
     <ol class="navlist" id="navlist" data-sortable data-more="{{ _('nav.more_zone') }}">
+      {# the line "More" and the passport row stand where they belong from the first drawing - the script only keeps them there when a row is moved (it used to create them: the page jumped on load) #}
+      {% set pass_row %}<li class="navrow fixed navpass"><span class="grip" aria-hidden="true">{{ icon('lock', 14) }}</span><span class="mi-ic c1">{{ icon('car-front', 19) }}</span><span class="nt">{{ _('mod.edit.name') }}</span></li>{% endset %}
       {% for key, ic in nav_order %}
+      {% if loop.index == 5 %}<li class="navdiv">{{ _('nav.more_zone') }}</li>{{ pass_row }}{% endif %}
       <li class="navrow {{ 'inmore' if loop.index > 4 }}" data-key="{{ key }}" data-sort-item><button type="button" class="grip" aria-label="{{ _('sort.handle') }}" title="{{ _('sort.handle') }}">{{ icon('drag-vertical', 20) }}</button>
         <input type="hidden" name="m" value="{{ key }}"><input type="hidden" name="i" value="{{ ic }}">
         <details class="iconpick"><summary aria-label="{{ _('nav.icon') }}"><span class="mi-ic {{ chips.get(key, 'c4' if key in nav_extra else 'c1') }}">{{ icon(nav_groups[group_of[key]].icon if (key in group_of and ic == group_icon_default[key]) else ic, 19) }}</span></summary>
@@ -17,7 +20,7 @@
         <label class="switch" aria-label="{{ _('nav.show') }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/{{ ('modules-group/' ~ group_of[key]) if g else (('integrations/' ~ nav_aid[key] ~ '/active') if key in nav_extra else ('modules/' ~ key)) }}" checked><span></span></label>
       </li>
       {% endfor %}
-    <li class="navrow fixed navpass"><span class="grip" aria-hidden="true">{{ icon('lock', 14) }}</span><span class="mi-ic c1">{{ icon('car-front', 19) }}</span><span class="nt">{{ _('mod.edit.name') }}</span></li>
+    {% if nav_order|length <= 4 %}{{ pass_row }}{% endif %}
     </ol>
     {% set shown = nav_order|map(attribute=0)|list %}
     {% for m, on in functions if not on and m.key not in shown and m.key not in group_of %}

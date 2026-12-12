@@ -32,13 +32,33 @@
     <span class="badge">Python {{ about.python }}</span>
     {% for l in about.libraries %}<span class="badge">{{ l.name }} {{ l.version }}</span>{% endfor %}
   </div>
-  <ul class="about-credits">
-    {% for name, who, lic in about.credits %}<li><b>{{ name }}</b> <small>{{ who }} · {{ lic }}</small></li>{% endfor %}
-  </ul>
+  <p class="about-ai">{{ _('about.ai_note') }}</p>
   <p class="hint">{{ icon('info', 14) }} {{ _('about.license') }}</p>
 </section>
 
+<h2 class="vd-group-h">{{ _('about.thanks') }}</h2>
+<section class="card about-thanks">
+  <p class="hint">{{ icon('info', 14) }} {{ _('about.thanks_text') }}</p>
+  {% for key, name, who, lic, url, ic, col in about.credits %}
+  <div class="about-row">
+    {% if key in about.logos %}<span class="mi-ic thx-logo"><img src="{{ base }}/static/thanks/{{ about.logos[key] }}?v={{ asset_v }}" alt="" width="46" height="46" loading="lazy"></span>{% else %}<span class="mi-ic c{{ col }}">{{ icon(ic, 19) }}</span>{% endif %}
+    <span class="about-main"><a class="thx-link" href="{{ url }}" target="_blank" rel="noopener noreferrer"><b>{{ name }}</b> {{ icon('open-in-new', 13) }}</a>
+      <small>{{ _('about.thx.' ~ key) }} · {{ who }}</small></span>
+    <span class="badge">{{ lic }}</span>
+  </div>
+  {% endfor %}
+</section>
+
 <section class="card about-made">
+  {# the hand-drawn heart of the maker: the one picture in the app that is NOT from the icon set - drawn with the colour tokens only, so it fits every design #}
+  <svg class="about-heart" viewBox="0 0 72 66" width="76" height="70" aria-hidden="true" focusable="false">
+    <path class="ah-fill" d="M36.5 57.5C23 48 11 37.5 10 26.5 9 16.5 16 10.5 24 11.5c5.5.8 9.5 4.5 12 10.5 2.8-7 9.5-11 16-9.5 8 1.8 11.5 9.5 8.5 18.5-3.5 10.5-15 19-24 26.5z"/>
+    <path class="ah-hatch" d="M17.5 24l7-6.5M15.5 31.5l13-11.5M20 38.5l18-16M28.5 44.5l17-15M38 49l12-10.5"/>
+    <path class="ah-line" d="M36 60.5C24 50.5 8.5 38.5 6.5 24.5 5 12.5 14.5 5.5 23.5 7c5.8 1 9.8 5.2 12.3 10.5"/>
+    <path class="ah-line" d="M35.8 17.5c2.5-8.2 10.5-12.6 17.5-10.6 10 2.8 15 13 11 24.2-4.2 12-19.5 21.5-28 29.5"/>
+    <path class="ah-line ah-thin" d="M33 14.5c2.4-1.6 4.6-4.4 5.6-7.6M8.5 28c1.4 6 5 11 9.5 15.8"/>
+    <path class="ah-spark" d="M60 2.5l1.4-2.2M65 7.5l3.2-1.1M66 14l2.8 1.8"/>
+  </svg>
   <p class="about-lead">{{ _('about.made_text') }}</p>
   {% if about.support_url %}
   <div class="note-act">

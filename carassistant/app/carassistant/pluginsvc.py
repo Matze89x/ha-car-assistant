@@ -354,6 +354,45 @@ def _python_ok(service: dict) -> bool:
     return sys.version_info[:2] >= (major, minor)
 
 
+_env_locks: dict[str, threading.Lock] = {}
+
+
+def _env_lock(addon_id: str) -> threading.Lock:
+    """ONE lock per PACKAGE: the folder of the environment belongs to the package, not to the car - two cars with the same service package must not build it at once."""
+    with _lock:
+        return _env_locks.setdefault(addon_id, threading.Lock())
+
+
+def _build_env(addon: dict, addon_id: str, service: dict) -> str | None:
+    """The environment of a package, built once: the second car of the same package waits, sees the marker of the first and takes the finished one. Returns the error key or None."""
+    env = venv_dir(addon_id)
+    marker = env / f".reqs-{addons.service_fingerprint({'r': service['requirements']})[:16]}"
+    with _env_lock(addon_id):
+        if marker.exists():
+            return None
+        shutil.rmtree(env, ignore_errors=True)
+        venv.EnvBuilder(with_pip=bool(service["requirements"]), symlinks=True, clear=True).create(env)
+        if service["requirements"]:
+            cmd = [
+                str(env / "bin" / "python"),
+                "-m",
+                "pip",
+                "install",
+                "--only-binary=:all:",
+                "--no-input",
+                "--disable-pip-version-check",
+            ]
+            cmd += service["requirements"]
+            done = subprocess.run(cmd, capture_output=True, text=True, timeout=INSTALL_TIMEOUT, check=False)  # noqa: S603
+            if done.returncode != 0:
+                _event(addon, "error", "pip failed: " + " ".join(done.stderr.split())[-400:])
+                return "svc.err_install"
+        marker.write_text("ok")
+        _readable(env)
+        _event(addon, "info", "Environment ready")
+    return None
+
+
 def _install(pk: int) -> None:
     """Make the virtual environment and install the requirements from PyPI (only ready wheels - nothing is built on the way)."""
     error = None
@@ -375,30 +414,7 @@ def _install(pk: int) -> None:
                 f"This add-on has Python {sys.version_info.major}.{sys.version_info.minor}, the package needs {service.get('python')}",
             )
         else:
-            env = venv_dir(addon_id)
-            marker = env / f".reqs-{addons.service_fingerprint({'r': service['requirements']})[:16]}"
-            if not marker.exists():
-                shutil.rmtree(env, ignore_errors=True)
-                venv.EnvBuilder(with_pip=bool(service["requirements"]), symlinks=True, clear=True).create(env)
-                if service["requirements"]:
-                    cmd = [
-                        str(env / "bin" / "python"),
-                        "-m",
-                        "pip",
-                        "install",
-                        "--only-binary=:all:",
-                        "--no-input",
-                        "--disable-pip-version-check",
-                    ]
-                    cmd += service["requirements"]
-                    done = subprocess.run(cmd, capture_output=True, text=True, timeout=INSTALL_TIMEOUT, check=False)  # noqa: S603
-                    if done.returncode != 0:
-                        error = "svc.err_install"
-                        _event(addon, "error", "pip failed: " + " ".join(done.stderr.split())[-400:])
-                if not error:
-                    marker.write_text("ok")
-                    _readable(env)
-                    _event(addon, "info", "Environment ready")
+            error = _build_env(addon, addon_id, service)
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
         log.exception("installing the environment of plugin %s failed", pk)
         error = "svc.err_install"

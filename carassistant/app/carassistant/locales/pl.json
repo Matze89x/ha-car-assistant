@@ -3512,5 +3512,18 @@
   "items.own_row": "Własny wiersz",
   "items.switch": "Używaj: {name}",
   "hab.conn_title": "Połączenie z Home Assistant",
-  "hab.saved_auto": "Zapisano"
+  "hab.saved_auto": "Zapisano",
+  "about.thanks": "Dziękujemy",
+  "about.thanks_text": "Car Assistant opiera się na pracy wielu osób i projektów. Dziękujemy za udostępnienie - odwiedź ich strony.",
+  "about.thx.ha": "Dom tej aplikacji - dziękujemy za Home Assistant",
+  "about.thx.obdex": "Kody błędów słowami, po angielsku i niemiecku",
+  "about.thx.osm": "Mapy i miejsca świata",
+  "about.thx.overpass": "Stacje paliw i punkty ładowania w pobliżu",
+  "about.thx.geonames": "Nazwy miejsc, offline",
+  "about.thx.tankerkoenig": "Ceny paliw w Niemczech (z własnym kluczem)",
+  "about.thx.ocm": "Punkty ładowania (z własnym kluczem)",
+  "about.thx.leaflet": "Mapa na ekranie",
+  "about.thx.mdi": "Każdy symbol w aplikacji",
+  "about.thx.fonts": "Czcionka, którą czytasz",
+  "about.ai_note": "Zbudowane przeze mnie, z Claude Code u boku – nie vibe coding: sam sprawdzam kod źródłowy i pilnuję każdej zmiany."
 }

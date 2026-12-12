@@ -1231,3 +1231,32 @@ def test_a_switch_may_start_as_true_and_a_download_has_its_texts_in_other_langua
         with db.tx() as conn:
             first = addons.get(conn, vid, pk)["m"]["downloads"][0]
         assert (first["label"], first["note"]) == (label, note)
+
+
+def test_two_cars_with_the_same_service_package_build_its_environment_only_once(monkeypatch, tmp_path):
+    """The folder of the environment belongs to the PACKAGE: two cars asking for it at once must not tear it down under each other (2026-12-10: both ended in an error)."""
+    import threading
+    from venv import EnvBuilder
+
+    monkeypatch.setattr(pluginsvc, "root", lambda: tmp_path)
+    built = []
+
+    def slow_create(self, env_dir):
+        built.append(1)
+        time.sleep(0.3)  # the second car arrives while the first still builds
+        (tmp_path / "pkg-x" / "venv").mkdir(parents=True, exist_ok=True)
+
+    monkeypatch.setattr(EnvBuilder, "create", slow_create)
+    monkeypatch.setattr(pluginsvc, "_readable", lambda env: None)
+    monkeypatch.setattr(pluginsvc, "_event", lambda *a, **k: None)
+    service = {"requirements": []}
+    results = []
+
+    def go():
+        results.append(pluginsvc._build_env({"vehicle_id": 1, "addon_id": "pkg-x"}, "pkg-x", service))
+
+    threads = [threading.Thread(target=go) for _ in range(2)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert results == [None, None]
+    assert len(built) == 1  # the second one found the marker of the first and took the finished environment

@@ -2099,6 +2099,46 @@ def start_menus(conn: sqlite3.Connection) -> int:
     return changed
 
 
+def start_catalogs(conn: sqlite3.Connection) -> int:
+    """Rows of a catalogue (``items``) that the person never decided, in plugins that were installed BEFORE this started (owner 2026-12-12): a row with ``default: true``
+    that is not in the stored value goes on - once; after that it is the person's (a row they switch off is stored as a decided No). Except a row whose interface
+    ANOTHER plugin of the car holds. A plugin that is switched off or restored is left alone. Returns the number of plugins changed."""
+    from . import claims
+
+    changed = 0
+    rows = conn.execute(
+        "SELECT id, vehicle_id, manifest, settings FROM vehicle_addons WHERE kind = 'plugin' AND active = 1 ORDER BY id"
+    ).fetchall()
+    for row in rows:
+        try:
+            manifest = with_interface_menu(json.loads(row["manifest"]))
+            stored = json.loads(row["settings"] or "{}")
+        except ValueError:
+            continue
+        if manifest.get("bridge"):
+            continue
+        taken = {f for f, h in claims.expand(claims.owners(conn, row["vehicle_id"]), row["id"]).items() if h["pk"] != row["id"]}
+        touched = False
+        for f in manifest.get("settings", []):
+            if f.get("type") != "items":
+                continue
+            start = item_rows.defaults(f, taken)
+            if start is None:
+                continue
+            current = item_rows.parse(stored.get(f["key"]))
+            merged = {**item_rows.parse(start), **current}  # what is decided stays; only the undecided rows take the start
+            if merged != current:
+                stored[f["key"]] = item_rows.dump(merged)
+                touched = True
+        if not touched:
+            continue
+        conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(stored), row["id"]))
+        defaults = {f["key"]: f["default"] for f in manifest.get("settings", []) if "default" in f}
+        claims.register(conn, row["vehicle_id"], row["id"], wanted_claims(manifest, {**defaults, **stored}))
+        changed += 1
+    return changed
+
+
 def restore_all(conn: sqlite3.Connection, vehicle_id: int, entries: list, token_ids: dict, passwords: dict | None = None) -> dict[int, int]:
     """Integrations and plugins from a vehicle backup: settings and token come back, the package itself is not part of a backup.
     Everything starts OFF. When the same package is already installed on this system it is used at once (still off, to be switched on on purpose);

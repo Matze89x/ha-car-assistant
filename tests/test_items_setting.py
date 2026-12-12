@@ -750,3 +750,19 @@ def test_fields_declared_once_apply_to_every_row_and_a_row_sets_its_own_defaults
 
 def test_a_manifest_up_to_90_kb_is_read():
     assert addons.MAX_MANIFEST == 90_000
+
+
+def test_the_start_switches_on_the_undecided_rows_with_default_true_of_an_installed_plugin_once(client):
+    """Owner 2026-12-12: a plugin from before the start: a row with ``default: true`` that nobody decided goes ON - once; what the person decided stays."""
+    vid = create_vehicle(client)
+    pk = _plugin(vid)  # alpha has default: true
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicle_addons SET settings = '{}' WHERE id = ?", (pk,))  # installed before: nothing decided
+        claims.release(conn, pk)
+        assert addons.start_catalogs(conn) == 1
+    assert _value(client, vid, pk)["alpha"]["on"] is True
+    with db.tx() as conn:
+        assert addons.start_catalogs(conn) == 0  # nothing left undecided
+        conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({KEY: json.dumps({"alpha": {"on": False}})}), pk))
+        assert addons.start_catalogs(conn) == 0  # a decided No stays a No
+    assert _value(client, vid, pk)["alpha"] == {"on": False}
