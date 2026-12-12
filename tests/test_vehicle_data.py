@@ -129,9 +129,9 @@ def test_nonsense_is_still_rejected_with_a_message():
 
 def test_failed_creation_leaves_no_vehicle_behind(client):
     """A rejected form shows the message and must not create a vehicle (also not when the error comes after the insert)."""
-    r = client.post("/vehicles", data={"fuel2_type": "", "name": "Broken", "fuel_type": "petrol", "odometer": "50 000"})
+    r = client.post("/vehicles", data={"fuel2_type": "", "name": "Broken", "fuel_type": "petrol", "odometer": "fifty"})
     assert r.status_code == 400 and "Broken" in r.text
-    assert "50 000" in r.text  # what was typed stays in the form
+    assert "fifty" in r.text  # what was typed stays in the form
     from carassistant import db
 
     with db.tx() as conn:

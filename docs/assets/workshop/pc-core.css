@@ -5245,7 +5245,7 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .wd-quick > a { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .wd-quick .mi-ic { width: 56px; height: 56px; border-radius: var(--r-m); transition: transform .14s ease; }
 /* the glass of the symbol chips of the plugins and integrations (tint, contour, symbol in its colour), with a gloss on top */
-.wd-quick .mi-ic[class*=" c"] { background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04) 48%, transparent 50%), color-mix(in srgb, var(--ic) 24%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.3); }
+.wd-quick .mi-ic[class*=" c"] { background: linear-gradient(180deg, rgba(var(--fg-rgb), .22), rgba(var(--fg-rgb), .04) 48%, transparent 50%), color-mix(in srgb, var(--ic) 24%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ic) 55%, transparent), inset 0 1px 0 rgba(var(--fg-rgb), .3); }
 .wd-quick .mi-ic .ico { width: 26px; height: 26px; }
 .wd-quick > a:hover { text-decoration: none; }
 .wd-quick > a:hover .mi-ic { transform: translateY(-2px); }
