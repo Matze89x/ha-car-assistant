@@ -3959,6 +3959,7 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 /* Region: ONE card - language, date, clock, time zone and units as slim rows (label left, choice right), no explanations */
 .rg { container: region / inline-size; }  /* the rows ask how wide the card is: label beside the choice only where its words fit (a date, "Automatisch (31.12.2026)", needs about 250 px + the label's 108) */
 .rg-row { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 6px 14px; padding: 8px 0; border: 0; border-top: 1px solid var(--glass-b); margin: 0; }  /* a line stands BETWEEN the rows: above every row except the first, none under the last (docs/design.md, 4c) */
+.rg > h2 + .rg-row { border-top: 0; }  /* none directly under the heading */
 .rg-units .rg-row:last-child { padding-bottom: 0; }
 @container region (min-width: 380px) { .rg-row { grid-template-columns: 7.2em minmax(0, 1fr); gap: 8px 14px; } }
 .rg-row label { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -4454,6 +4455,7 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
 .about-row:first-child { padding-top: 0; }  /* ... and the first one starts with its content: nothing above it but the padding of the card (the last row of a list had it, the first one added 12 px) */
 .wd .cd-grid { margin-bottom: -7px; }  /* the last row of the live data: its 7 px of padding below are not space of their own (as specific as the rule above: it must win) */
 .card > .empty-state { padding: 12px 0; }  /* a message inside a card: the card's padding is enough */
+.card > .empty-state:last-child { padding-bottom: 0; }
 .pkg-more p.pre { white-space: pre-line; }  /* the paragraphs and line breaks of a plugin's docs */
 .lf-tpl { display: flex; gap: 8px; margin: 6px 0 8px; }
 .lf-tpl select { flex: 1 1 auto; min-width: 0; }

@@ -14,7 +14,7 @@
 </section>
 {% endif %}
 <section class="card" id="look">
-  <h2>{{ icon('palette') }} {{ _('look.title') }}</h2>
+  <h2>{{ icon('palette') }} {{ _('look.title') }}{{ help_link('car-media') }}</h2>
   {% set dp = {'id': 'theme', 'title': _('vf.group_design'), 'hint': _('vf.design_hint'), 'action': base ~ '/v/' ~ car.slug ~ '/theme', 'accent_save': base ~ '/v/' ~ car.slug ~ '/accent', 'current': car.theme or '', 'accent': car_accent, 'system_option': True, 'sub': True} %}
   {% include "_design_picker.html" %}
   <div class="sub-card" id="icons">
