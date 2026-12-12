@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields, sub_h, inv_scan_btn, steps, wizard_bar with context %}
+{% from "_macros.html" import badge, km_cut, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields, sub_h, inv_scan_btn, steps, wizard_bar with context %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ v.id ~ '/e/' ~ entity.key %}
 {% set shown = entity.fields|selectattr('show')|list %}
@@ -95,6 +95,7 @@
       {% for f in shown %}{% if (part == 'all' or (f.name in ('cost_kind', 'cost')) == (part == 'main')) and f.name != (lead_f.name if lead_f else '') and f.name != (title_f.name if title_f else '') and f.kind != 'bool' and not (entity.key == 'trips' and f.name in ('start_place', 'end_place')) and not (entity.key == 'fuel' and f.name == 'amount') and r[f.name] not in (none, '') %}
       <div><dt>{{ _(f.label) }}</dt><dd>{{ cell(f, r) }}{{ sfx.get(f.name, '') }}</dd></div>
       {% endif %}{% endfor %}
+      {% if part != 'main' and 'odometer_km' in (entity.fields|map(attribute='name')|list) %}{% set cut = km_cut(r['odometer_km'], odo_now, '?edit=' ~ r['id']) %}{% if cut|trim %}<div><dt></dt><dd>{{ cut }}</dd></div>{% endif %}{% endif %}
       {% for f in shown %}{% if f.kind == 'bool' and r[f.name] and f.name != 'done' and part != 'main' %}<div><dt>{{ _(f.label) }}</dt><dd>✓</dd></div>{% endif %}{% endfor %}
       {% if entity.key == 'fixed' and part != 'main' and cancel_by(r) %}<div><dt>{{ _('f.cancel_by') }}</dt><dd>{{ fdate(cancel_by(r)) }}</dd></div>{% endif %}
       {% if entity.key == 'trips' %}{% if r['consumption_l100'] is not none %}<div><dt>{{ _('trips.consumption') }}</dt><dd>{{ fnum(units.c(r['consumption_l100'], unit), 1) }} {{ units.consumption_unit(unit) }}</dd></div>{% endif %}{% if r['consumption_kwh100'] is not none %}<div><dt>{{ _('trips.consumption_electric') }}</dt><dd>{{ fnum(units.c(r['consumption_kwh100'], 'kWh'), 1) }} {{ units.consumption_unit('kWh') }}</dd></div>{% endif %}{% if r['avg_kmh'] is not none %}<div><dt>{{ _('trips.avg_speed') }}</dt><dd>{{ fnum(units.d(r['avg_kmh']), 0) }} {{ units.speed_unit }}</dd></div>{% endif %}{% if r['bc_minutes'] is not none %}<div><dt>{{ _('trips.duration') }}</dt><dd>{{ r['bc_minutes'] }} min</dd></div>{% endif %}{% endif %}

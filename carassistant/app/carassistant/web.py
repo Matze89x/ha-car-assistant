@@ -2205,6 +2205,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 year_groups=_year_groups(all_rows, ("cost",)),
                 today=date.today().isoformat(),
             )
+        extra["odo_now"] = summary.current_odometer(conn, vid)  # (to mark a reading that lost its last three figures)
         if key == "fuel":
             view = fuel_view(conn, vehicle, request, form, edit_id)  # a car with two energies: the tab that is open
             extra["view"] = view
