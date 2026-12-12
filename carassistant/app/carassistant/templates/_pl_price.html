@@ -8,6 +8,6 @@
   </div>
   <p class="hint">{{ icon('info', 14) }} {{ _('pl.hint') }}</p>
   <ul class="pl-addview">
-    {% for r in pl.rows %}<li><span>{{ _('pl.' ~ r.key) }}</span><span><b>{{ fnum(r.zl, 2) }} zł/l</b>{% if r.eur and units.cur == '€' %} <span class="muted">≈ {{ fnum(r.eur, 2) }} €</span>{% endif %}</span></li>{% endfor %}
+    {% for r in pl.rows %}<li><span>{{ _('pl.' ~ r.key) }}</span><span><b>{{ _('pl.max', price=fnum(r.zl, 2)) }}</b>{% if r.eur and units.cur == '€' %} <span class="muted">≈ {{ fnum(r.eur, 2) }} €</span>{% endif %}</span></li>{% endfor %}
   </ul>
 </section>
