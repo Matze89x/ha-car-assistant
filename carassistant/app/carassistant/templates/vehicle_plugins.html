@@ -17,6 +17,7 @@
 {% include "_linkmap.html" %}
 {% elif ptab == 'add' %}
 {% with kind='plugin' %}{% include "_available_card.html" %}{% endwith %}
+<section class="card"><h2>{{ icon('hammer-wrench', 20) }} {{ _('ws.open') }}</h2><p class="hint">{{ icon('info', 14) }} {{ _('ws.open_hint') }}</p><div class="actions"><a class="button" href="{{ base }}/v/{{ v.slug }}/workshop">{{ icon('chevron', 18) }}<span>{{ _('ws.open') }}</span></a></div></section>
 {% else %}
 {% include "_sources_list.html" %}
 {% endif %}

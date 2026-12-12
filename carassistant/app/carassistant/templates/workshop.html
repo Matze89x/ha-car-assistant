@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head, help_link with context %}
+{% block scripts %}<script src="{{ base }}/static/workshop.js?v={{ asset_v }}" defer></script>{% endblock %}
+{% block content %}
+{% call page_head('hammer-wrench', _('ws.title'), help='plugin-workshop') %}{% endcall %}
+<p class="hint">{{ icon('info', 14) }} {{ _('ws.intro') }}</p>
+<div class="ws" data-ws data-url="{{ base }}/v/{{ v.slug }}/workshop/preview">
+  <section class="card ws-edit">
+    <h2>{{ icon('pencil', 20) }} {{ _('ws.source') }}</h2>
+    <div class="ws-examples" role="group" aria-label="{{ _('ws.examples') }}">
+      {% for key, label in examples %}<button type="button" class="ghost-btn small" data-ws-example="{{ key }}">{{ label }}</button>{% endfor %}
+    </div>
+    <textarea class="ws-text mono" data-ws-text spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="plugin.json">{{ first }}</textarea>
+    <p class="hint">{{ icon('info', 14) }} {{ _('ws.hint_live') }}</p>
+  </section>
+  <section class="card ws-view">
+    <h2>{{ icon('eye', 20) }} {{ _('ws.preview') }}</h2>
+    <div class="ws-out" data-ws-out aria-live="polite">{% with r=initial %}{% include "_workshop_preview.html" %}{% endwith %}</div>
+  </section>
+</div>
+<script type="application/json" id="ws-examples">{{ example_texts|tojson }}</script>
+{% endblock %}

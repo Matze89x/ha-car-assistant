@@ -928,6 +928,7 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 .about-row:first-of-type { border-top: 0; }
 .about-main { flex: 1; min-width: 10em; display: flex; flex-direction: column; }
 .about-main small { color: var(--muted); }
+.sh-leave { justify-content: center; text-align: center; }  /* the note under the running diagnosis: in the middle (owner 2026-12-12) */
 .about-ai { margin: 14px 0 12px; font-weight: 600; color: var(--text); line-height: 1.5; }  /* plain text under the list, no (i): a statement, not an explanation */
 .about-thanks > .hint { margin: 0; }
 .about-thanks .about-main a { color: inherit; text-decoration: none; }
@@ -1234,6 +1235,7 @@ body.page-editing .hero-pic { outline: 2px dashed rgba(var(--accent-rgb), .5); o
 .form-bar button { flex: 0 0 auto; white-space: nowrap; margin: 0; }
 .form-bar .ghost-btn { width: auto; }  /* .ghost-btn is 100% wide on its own: beside Save it pushed the row out of the card to the left (the form of a new fill-up) */
 .form-bar .ico { flex-shrink: 0; }
+.vform .fgroup > .form-bar { justify-content: flex-end; margin: 14px calc(-1 * var(--sp-card)) 0; padding: 14px var(--sp-card) 0; border-top: 1px solid var(--glass-b); }  /* the Save of a window of the vehicle pass: a line above it from edge to edge of the window, the button at the right (owner 2026-12-12) */
 @media (max-width: 420px) {  /* the big delete button keeps only its symbol on a phone; a small one (it says what it does in a word: Sign out, Delete) keeps its word */
   .form-bar button.danger:not(.small) span { display: none; }
   .form-bar button.danger:not(.small) { width: 44px; padding: 0; }
@@ -5165,3 +5167,14 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .ifp-tag.ok { color: var(--ok); }
 .ifp-tag.me { color: var(--accent); }
 .ifp-clear[hidden], .ifp-pop[hidden] { display: none; }  /* (the hidden attribute loses against display) */
+
+/* The plugin workshop (workshop.py): the text of a plugin.json at the left, the settings page it makes at the right; one under the other on a phone. */
+.ws { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-win, 14px); align-items: start; }
+.ws > .card { margin: 0; min-width: 0; }
+@media (min-width: 1000px) { .ws { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ws-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ws-examples .ghost-btn { width: auto; }
+.ws-text { display: block; width: 100%; box-sizing: border-box; min-height: 340px; height: 58vh; resize: vertical; font-size: 13px; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; }
+.ws-name { margin: 0 0 6px; font-size: 16px; }
+.ws-detail { font-size: 12px; word-break: break-word; }
+.ws-out .set-form { margin-top: 12px; }

@@ -6,6 +6,7 @@
 <details class="card fgroup" {{ 'open' if open or (key and open_group == key) }}>
   <summary><span class="mi-ic {{ chip }}">{{ icon(ic, 17) }}</span><span class="fg-t">{{ title }}{% if hint %}<small>{{ hint }}</small>{% endif %}</span>{{ icon('chevron-down', 20) }}</summary>
   <div class="grid">{{ caller() }}</div>
+  {% if editing %}{{ form_bar(form_id='vform') }}{% endif %}{# every window has its own Save, bottom right - one form: it saves the whole pass (docs/design.md, Saving) #}
 </details>
 {% endmacro %}
 {% if setup_flow %}{{ steps(3) }}{% endif %}
@@ -88,6 +89,7 @@
         <p class="hint scan-note" data-scan-note role="status" hidden></p>{% endif %}
       </div>
     </div>{% endif %}
+    {% if editing %}{{ form_bar(form_id='vform') }}{% endif %}
   </section>
 
   {# The energy is chosen ONCE, when the car is created, and cannot be changed afterwards (energy.py, locked): nothing is preselected and both questions have to be answered

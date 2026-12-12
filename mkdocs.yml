@@ -81,6 +81,7 @@ plugins:
             Plugin guide: Plugin-Anleitung
             Plugin with an AI assistant: Plugin mit KI-Assistent
             Plugin design: Plugin-Design
+            Plugin workshop: Plugin-Werkstatt
             Plugins: Plugins
             Home Assistant plugin: Home-Assistant-Plugin
             Fuel price providers: Spritpreis-Anbieter
@@ -156,6 +157,7 @@ nav:
       - Start here: start-here.md
       - Plugin guide: plugin-guide.md
       - Plugin with an AI assistant: plugin-ai.md
+      - Plugin workshop: plugin-workshop.md
       - Plugin design: plugin-design.md
       - Plugins: plugins.md
       - Home Assistant plugin: home-assistant.md

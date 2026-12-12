@@ -1,0 +1,17 @@
+{% from "_macros.html" import icon with context %}
+{% from "_addon_fields.html" import addon_fields with context %}
+{# What the workshop draws on the right: the settings page of the text on the left. Nothing here is saved - the fields are there to be tried. ``r`` is workshop.preview(). #}
+{% if not r.ok %}
+<div class="notice warn" role="alert">{{ icon('alert-outline', 20) }}<span>{{ _(r.error) }}{% if r.detail %}<br><code class="ws-detail">{{ r.detail }}</code>{% endif %}</span></div>
+{% else %}
+<p class="ws-name"><b>{{ r.m.name }}</b>{% if r.m.version %} <span class="muted">{{ r.m.version }}</span>{% endif %}</p>
+{% if r.m.description %}<p class="hint">{{ icon('info', 14) }} {{ r.m.description }}</p>{% endif %}
+{% set stub = {'id': 0, 'addon_id': r.m.id, 'kind': r.m.kind, 'm': r.m, 'vals': r.shown, 'active': True, 'status': 'configured'} %}
+{% if r.tabs %}
+<nav class="seg-tabs" data-ws-tabs>{% for g in r.tabs %}<a href="#ws-{{ g.id }}" data-tab="{{ g.id }}" class="{{ 'on' if loop.first }}">{% if g.icon %}{{ icon(g.icon, 18) }}{% endif %}<span>{{ g.label or _('addon.tab_general') }}</span></a>{% endfor %}</nav>
+<div class="addon-fields set-form">{% for g in r.tabs %}<div class="set-panel{{ ' set-cols' if g.columns == 2 }}" data-ws-panel="{{ g.id }}"{% if not loop.first %} hidden{% endif %}>{% if g.help %}<div class="notice info">{{ icon('info') }}<span>{{ g.help }}</span></div>{% endif %}{{ addon_fields(g.fields, r.shown, {}, stub) }}</div>{% endfor %}</div>
+{% else %}
+<div class="addon-fields set-form">{{ addon_fields(r.m.settings, r.shown, {}, stub) }}</div>
+{% endif %}
+<p class="hint ws-count">{{ icon('info', 14) }} {{ _('ws.ok', n=r.counts.settings) }}</p>
+{% endif %}

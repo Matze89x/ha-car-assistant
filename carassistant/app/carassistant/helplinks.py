@@ -155,6 +155,7 @@ TOPICS: dict[str, tuple[str, dict[str, str] | None]] = {
     # the notice for a browser that is too old (templates/base.html, static/embed.js): the table of the browsers on the install page
     "browser": ("install", {"en": "system-requirements", "de": "systemvoraussetzungen"}),
     "plugin-ai": ("plugin-ai", None),
+    "plugin-workshop": ("plugin-workshop", None),
 }
 
 

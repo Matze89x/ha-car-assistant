@@ -42,6 +42,7 @@
 {% if lv and lv.state == 'waiting' %}{{ status_tile('off', _('scan.title'), _('scan.clock'), _('scan.clock_sub', when=fdatetime(asked)), wait_ring(lv.clock, lv.clock_text), 'car-wrench', '', 'sh-wait') }}
 {% else %}{{ status_tile('off', _('scan.title'), _('scan.wait'), (lv.step if lv and lv.step else _('scan.wait_sub', when=fdatetime(asked))), wait_ring(), 'car-wrench', '', 'sh-wait') }}{% endif %}
 {% if lv and lv.units %}<section class="card dg-card"><h2>{{ icon('car-cog', 20) }} {{ _('scan.units_live') }}</h2><ul class="dg-hist dg-now">{% for u in lv.units %}<li><div class="dg-row">{{ icon(u.icon, 20) }}<span class="sh-li-t"><b>{{ u.title }}</b></span>{% if u.text %}<span class="badge {{ u.tone }}">{{ u.text }}</span>{% endif %}</div></li>{% endfor %}</ul></section>{% endif %}
+<div class="notice info sh-leave">{{ icon('info') }}<span>{{ _('scan.leave_hint') }}</span></div>
 {% elif ph == 'silent' %}{% if lv and lv.end %}{{ status_tile('soon', _('scan.title'), lv.end[0], lv.end[1], art, 'car-wrench', '', '', act) }}{% else %}{{ status_tile('soon', _('scan.title'), _('scan.silent'), _('scan.silent_sub', when=fdatetime(asked)), art, 'car-wrench', '', '', act) }}{% endif %}
 {% elif ph == 'cleared' %}{{ status_tile('off', _('scan.title'), _('scan.cleared'), _('scan.cleared_sub', when=fdatetime(asked)), art, 'car-wrench', '', '', act) }}
 {% elif sv %}{{ status_tile('off', _('scan.title'), _('scan.ready'), _('scan.ready_sub', when=fdatetime(sv.scan.ts)), art, 'car-wrench', '', '', act) }}
