@@ -21,6 +21,7 @@ import hashlib
 import ipaddress
 import json
 import logging
+import os
 import re
 import socket
 import sqlite3
@@ -405,6 +406,11 @@ def _entries(data, *keys: str) -> list:
     return []
 
 
+def dev_active() -> bool:
+    """Is this the Developer add-on (its Dockerfile sets ``CARASSISTANT_INSTANCE=dev``)? An index entry with ``"dev_only": true`` is for it alone."""
+    return os.environ.get("CARASSISTANT_INSTANCE", "").strip().lower() == "dev"
+
+
 def _clean_entries(entries: list, kind: str) -> tuple[list[dict], list[dict]]:
     """Valid entries, and the ones that were left out with the reason (shown on the source so authors can fix them)."""
     good, skipped = [], []
@@ -413,6 +419,8 @@ def _clean_entries(entries: list, kind: str) -> tuple[list[dict], list[dict]]:
             skipped.append({"kind": kind, "id": "", "why": "shape"})
         elif not addons.ID.match(item["id"]):
             skipped.append({"kind": kind, "id": item["id"][:40], "why": "id"})
+        elif item.get("dev_only") is True and not dev_active():
+            continue  # a package for the Developer add-on only: the released app does not list it (and says nothing: it is not an error)
         else:
             good.append(
                 {

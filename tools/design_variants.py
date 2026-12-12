@@ -205,6 +205,7 @@ def manifest() -> dict:
         "kind": "plugin",
         "name": "Design variants",
         "version": "1.0.0",
+        "min_app": "0.8.1.3",  # shared fields and values of an items setting came with 0.8.1.3; the package is offered by the Developer add-on only (dev_only in the index)
         "description": "Every design a settings page can have, on seven tabs.",
         "l10n": {
             "de": {
