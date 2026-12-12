@@ -95,7 +95,7 @@ def test_done_stands_once_in_the_window_of_edit_and_writes_the_job_and_the_servi
         b.wait_for("!document.getElementById('tmp-edit-box').hidden")
         state = _state(b)
         assert state["edit_open"] and state["edit_exp"] == "true", state
-        assert re.fullmatch(r"\d+", state["km"]) and state["fields"] == 1, state
+        assert re.fullmatch(r"[\d.,]+", state["km"]) and state["fields"] == 1, state
         assert state["done_above_form"], state
         assert json.loads(b.run(DONE_BUTTONS)) == {"all": 1, "shown": 1}, "ONE Done in view - not two"
 

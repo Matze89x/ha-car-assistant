@@ -84,7 +84,7 @@
     </div>
     {% if not editing %}<div class="grid">
       <div class="vf-odo wide"{% if odo_scan_on %} data-scan="{{ base }}/odometer/scan" data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t-none="{{ _('odo.scan_none') }}" data-t-err="{{ _('odo.scan_err') }}" data-t-odd="{{ _('odo.scan_odd') }}"{% endif %}>
-        <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<span class="fld mono"><input form="vform" name="odometer" inputmode="numeric" placeholder="85000" value="{{ form.get('odometer') or '' }}" autocomplete="off">{% if odo_scan_on %}<button type="button" class="fld-act" data-scan-btn aria-label="{{ _('odo.photo') }}" title="{{ _('odo.photo') }}">{{ icon('camera', 18) }}</button>{% endif %}</span></label>
+        <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<span class="fld mono"><input form="vform" name="odometer" inputmode="numeric" placeholder="{{ fnum(85000) }}" value="{{ form.get('odometer') or '' }}" autocomplete="off">{% if odo_scan_on %}<button type="button" class="fld-act" data-scan-btn aria-label="{{ _('odo.photo') }}" title="{{ _('odo.photo') }}">{{ icon('camera', 18) }}</button>{% endif %}</span></label>
         {% if odo_scan_on %}<input form="vform" type="file" accept="image/*" data-scan-file hidden>
         <p class="hint scan-note" data-scan-note role="status" hidden></p>{% endif %}
       </div>

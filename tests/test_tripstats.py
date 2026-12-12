@@ -95,7 +95,7 @@ def test_the_trips_page_is_a_page_of_tabs_and_shows_one_group_at_a_time(client):
     )  # the plus lies in the header
     assert (
         f'name="start_date" required value="{date.today().isoformat()}"' in counters
-        and 'name="start_km" required value="51234"' in counters
+        and 'name="start_km" required value="51,234"' in counters
     )  # a new counter starts today, from the odometer of today
     # a failed save comes back on the counters tab with its form open and what was typed
     bad = client.post(

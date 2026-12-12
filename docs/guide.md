@@ -70,7 +70,7 @@ The dashboard is the start page of your car. It shows your widgets.
 - *Edit video or photo* opens the picture window.
 - Every change is saved at once. Tap on the page beside the widgets (or press Escape) and the editing is finished. There is nothing to confirm.
 
-Two widgets are off at first and are switched on with *Customise dashboard*: **Quick entry** (buttons for a fill-up - or a charge -, the odometer, a trip and a job in the Workshop) and **Costs** (what the car cost this month and this year).
+A car you add starts with **Quick entry** at the top. Two widgets can be switched on or off with *Customise dashboard*: **Quick entry** (buttons for a fill-up - or a charge -, the odometer, a trip and a job in the Workshop) and **Costs** (what the car cost this month and this year).
 
 **Every widget looks the same:**
 

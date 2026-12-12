@@ -177,6 +177,8 @@
     <input type="time" name="{{ f.name }}" value="{{ val or '' }}"{{ cls }}>
   {%- elif f.kind == 'month_or_date' -%}
     <input type="text" name="{{ f.name }}" value="{{ field_value(val) }}" placeholder="{{ date_placeholder() }}" {{ 'required' if f.required }}{{ cls }}>
+  {%- elif f.kind == 'int' and f.dim == 'dist' -%}
+    <input type="text" inputmode="numeric" pattern="[0-9 .,]*" name="{{ f.name }}" value="{{ (fnum(val) if val is number else val) if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}{{ cls }}>
   {%- elif f.kind == 'int' -%}
     <input type="number" inputmode="numeric" min="0" step="1" name="{{ f.name }}" value="{{ val if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}{{ cls }}>
   {%- elif f.kind == 'float' -%}
@@ -329,7 +331,7 @@
 {% macro odo_form(hidden=false) -%}
 <form class="odo-entry"{{ ' hidden' if hidden }} method="post" action="{{ base }}/v/{{ v.slug }}/odometer/quick"{% if odo_scan_on %} data-scan="{{ base }}/v/{{ v.slug }}/odometer/scan" data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t-none="{{ _('odo.scan_none') }}" data-t-err="{{ _('odo.scan_err') }}" data-t-odd="{{ _('odo.scan_odd') }}"{% endif %}>
   <div class="odo-box">
-    <input type="text" name="odometer" inputmode="numeric" pattern="[0-9 .,]*" maxlength="9" autocomplete="off" placeholder="{{ (units.d(odometer)|round|int) if odometer is not none else '000000' }}" aria-label="{{ _('f.odometer') }}" required>
+    <input type="text" name="odometer" inputmode="numeric" pattern="[0-9 .,]*" maxlength="9" autocomplete="off" placeholder="{{ fnum(units.d(odometer)|round|int) if odometer is not none else '000000' }}" aria-label="{{ _('f.odometer') }}" required>
     {% if odo_scan_on %}<span class="odo-pick"><button type="button" class="odo-cam" data-scan-btn aria-label="{{ _('odo.photo') }}" title="{{ _('odo.photo') }}">{{ icon('camera', 20) }}</button><input type="file" accept="image/*" data-scan-file hidden></span>{% endif %}
     <button class="odo-go" aria-label="{{ _('btn.save') }}" title="{{ _('btn.save') }}">{{ icon('enter', 18) }}</button>
   </div>

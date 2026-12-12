@@ -21,9 +21,9 @@
   {# every other message stands ABOVE the tabs and the field: the key that is missing, the plugs of the car, the position the car has not reported #}
   {% if s.electric and s.searched %}
   {% set plug_txt %}{% for p in s.plugs %}{{ _('plug.' ~ p) }}{{ ' · ' if not loop.last }}{% endfor %}{% endset %}
-  <p class="hint">{{ icon('info', 14) }} {% if s.plugs %}{{ _('chg.plugs_car', plugs=plug_txt|trim) }} <a href="{{ base }}/v/{{ v.slug }}/edit?mode=form&amp;open=energy">{{ _('chg.plugs_change') }}</a>{% else %}{{ _('chg.plugs_missing') }} <a href="{{ base }}/v/{{ v.slug }}/edit?mode=form&amp;open=energy">{{ _('chg.plugs_set') }}</a>{% endif %}</p>
+  <p class="hint">{{ icon('info', 14) }} {% if s.plugs %}{{ _('chg.plugs_car', plugs=plug_txt|trim) }} <a href="{{ base }}/v/{{ v.slug }}/edit?mode=form&amp;open=energy">{{ _('chg.plugs_change') }}</a>{% else %}{{ _('chg.plugs_missing') }} <a href="{{ base }}/v/{{ v.slug }}/edit?mode=form&amp;open=energy">{{ _('chg.plugs_set') }}</a>{% endif %}{% if not s.car_pos and not s.blocked and s.where != 'addr' %}<br><span id="st-nocar">{{ _('stations.no_car_pos') }}</span>{% endif %}</p>
   {% endif %}
-  {% if not s.car_pos and not s.blocked and s.where != 'addr' %}<p class="hint" id="st-nocar">{{ icon('info', 14) }} <span>{{ _('stations.no_car_pos') }}</span></p>{% endif %}
+  {% if not (s.electric and s.searched) and not s.car_pos and not s.blocked and s.where != 'addr' %}<p class="hint" id="st-nocar">{{ icon('info', 14) }} <span>{{ _('stations.no_car_pos') }}</span></p>{% endif %}
   <form method="get" action="{{ vurl }}#stations" id="stform" data-no-car="{{ _('stations.no_car_pos') }}" data-denied="{{ _('stations.geo_denied') }}" data-nogeo="{{ _('stations.geo_unavailable') }}" data-none="{{ _('stations.no_pos_at_all') }}">
     <input type="hidden" name="go" value="1">{% if view.query %}<input type="hidden" name="kind" value="second">{% endif %}
     <input type="hidden" name="sort" value="{{ s.sort }}">{% if s.electric %}<input type="hidden" name="kw" value="{{ s.min_kw or '' }}">{% endif %}
@@ -81,8 +81,8 @@
         <div class="stn-list">{% for r in s.results[10:] %}{{ crow(r) if s.electric else row(r) }}{% endfor %}</div></details>{% endif %}
     </div>
     {% else %}<div class="empty-state es-in">{{ icon('ev-station' if s.electric else 'gas-station', 20) }}<p>{{ _('chg.none' if s.electric else 'stations.none') }}</p></div>{% endif %}
-    {% if plcap %}<p class="hint">{{ icon('info', 14) }} {{ _('pl.hint', date=fdate(plcap.date)) }}</p>{% endif %}
-    <p class="hint">{{ icon('info', 14) }} {{ _('chg.attr_osm') if (s.electric and s.source == 'osm') else (_('stations.attr_tk') if s.source == 'tankerkoenig' else (s.info.attribution or _('stations.attr_osm'))) }}</p>
+    {# ONE explanation under the list (never two hints one below the other): the star of a Polish price first, then where the stations come from #}
+    <p class="hint">{{ icon('info', 14) }} <span>{% if plcap %}{{ _('pl.hint', date=fdate(plcap.date)) }}<br>{% endif %}{{ _('chg.attr_osm') if (s.electric and s.source == 'osm') else (_('stations.attr_tk') if s.source == 'tankerkoenig' else (s.info.attribution or _('stations.attr_osm'))) }}</span></p>
   {% endif %}
 </section>
 {% endwith %}

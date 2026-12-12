@@ -12,10 +12,10 @@
       <input type="hidden" name="icon" value="{{ (r['icon'] if r else form.get('icon')) or '' }}">
       <div class="pickpanel" id="{{ pid }}" data-pick="job-icons" data-cur="{{ (r['icon'] if r else form.get('icon')) or '' }}" role="radiogroup" aria-label="{{ _('job.icon') }}" hidden></div>
     </div>
-    <div class="eq-two"><label>{{ _('f.interval_km') }} ({{ d }})<input type="number" inputmode="numeric" min="0" step="1" name="interval_km" value="{{ (units.d(r['interval_km'])|round|int if r and r['interval_km'] else form.get('interval_km')) or '' }}"></label>
+    <div class="eq-two"><label>{{ _('f.interval_km') }} ({{ d }})<input type="text" pattern="[0-9 .,]*" inputmode="numeric" name="interval_km" value="{{ (fnum(units.d(r['interval_km'])|round|int) if r and r['interval_km'] else form.get('interval_km')) or '' }}"></label>
       <label>{{ _('f.interval_months') }}<input type="number" inputmode="numeric" min="0" step="1" name="interval_months" value="{{ (r['interval_months'] if r and r['interval_months'] else form.get('interval_months')) or '' }}"></label></div>
     <div class="eq-two"><label>{{ _('f.last_date') }}<input type="date" name="last_date" value="{{ (r['last_date'] if r else form.get('last_date')) or '' }}"></label>
-      <label>{{ _('f.last_km') }} ({{ d }})<input type="number" inputmode="numeric" min="0" step="1" name="last_km" value="{{ (units.d(r['last_km'])|round|int if r and r['last_km'] is not none else form.get('last_km')) or '' }}"></label></div>
+      <label>{{ _('f.last_km') }} ({{ d }})<input type="text" pattern="[0-9 .,]*" inputmode="numeric" name="last_km" value="{{ (fnum(units.d(r['last_km'])|round|int) if r and r['last_km'] is not none else form.get('last_km')) or '' }}"></label></div>
     <label>{{ _('f.keywords') }}<input type="text" name="keywords" maxlength="200" value="{{ (r['keywords'] if r else form.get('keywords')) or '' }}"></label>
     <label>{{ _('f.notes') }}<textarea name="notes" rows="2">{{ (r['notes'] if r else form.get('notes')) or '' }}</textarea></label>
     {% set remind = (form.get('muted') != '1') if (form and not r) else not (r and r['muted']) %}
@@ -67,7 +67,7 @@
     <div class="za-edit" hidden>
       <form method="post" action="{{ ku }}/{{ r['id'] }}/done" class="za-reset">{# Done: the ONE place of it - at the top of the window of Edit; it also writes the line into the service book #}
         <span class="za-reset-t">{{ _('za.reset_title') }}</span>
-        <input type="number" name="km" inputmode="numeric" min="0" step="1" value="{{ units.d(odometer)|round|int if odometer is not none else '' }}" aria-label="{{ _('f.last_km') }}"><span>{{ d }}</span>
+        <input type="text" pattern="[0-9 .,]*" name="km" inputmode="numeric" value="{{ fnum(units.d(odometer)|round|int) if odometer is not none else '' }}" aria-label="{{ _('f.last_km') }}"><span>{{ d }}</span>
         <button class="ghost-btn small">{{ icon('check', 16) }}<span>{{ _('za.reset') }}</span></button></form>
       {{ taskform(r, ku ~ '/' ~ r['id']) }}</div>
   </article>

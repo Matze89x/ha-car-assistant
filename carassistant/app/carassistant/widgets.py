@@ -280,5 +280,10 @@ def save(
     db.set_setting(conn, _setting(vehicle_id), json.dumps(items))
 
 
+def new_car(conn: sqlite3.Connection, vehicle_id: int) -> None:
+    """A car just added starts with *Quick entry* switched on and first: an empty Home then offers what to do (the person can move or hide it)."""
+    db.set_setting(conn, _setting(vehicle_id), json.dumps([{"k": "quick", "s": "m", "on": True}]))
+
+
 def reset(conn: sqlite3.Connection, vehicle_id: int) -> None:
     db.set_setting(conn, _setting(vehicle_id), None)

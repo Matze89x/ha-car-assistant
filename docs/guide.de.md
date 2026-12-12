@@ -70,7 +70,7 @@ Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 - *Video oder Foto bearbeiten* öffnet das Bild-Fenster.
 - Jede Änderung wird sofort gespeichert. Tippe auf die Seite neben den Widgets (oder drücke Escape): Das Bearbeiten ist beendet. Es gibt nichts zu bestätigen.
 
-Zwei Widgets sind anfangs aus und werden über *Dashboard anpassen* eingeschaltet: **Schnell erfassen** (Knöpfe für Tanken – oder Laden –, Kilometerstand, Fahrt und eine Arbeit in der Werkstatt) und **Kosten** (was das Auto diesen Monat und dieses Jahr gekostet hat).
+Ein neu angelegtes Auto beginnt mit **Schnell erfassen** ganz oben. Zwei Widgets lassen sich über *Dashboard anpassen* ein- und ausschalten: **Schnell erfassen** (Knöpfe für Tanken – oder Laden –, Kilometerstand, Fahrt und eine Arbeit in der Werkstatt) und **Kosten** (was das Auto diesen Monat und dieses Jahr gekostet hat).
 
 **Jedes Widget sieht gleich aus:**
 

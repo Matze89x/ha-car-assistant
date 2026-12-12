@@ -1117,8 +1117,9 @@ async def vehicle_create(request: Request):
             await save_photo(conn, vid, raw.get("photo"))
             km = (form.get("odometer") or "").strip()
             if km:
-                summary.add_odometer(conn, vid, round(units.of().from_d(entities.parse_float(km, "f.odometer"))))
+                summary.add_odometer(conn, vid, round(units.of().from_d(entities.parse_distance(km, "f.odometer"))))
             add_certificate_inspection(conn, vid, form)
+            home_widgets.new_car(conn, vid)
     except FormError as exc:
         return vehicle_form_page(request, None, form, exc.args, 400)
     events.changed()
@@ -1420,7 +1421,7 @@ def start_opened(vid: int, key: str):
 async def odometer_add(request: Request, vid: int):
     form = await form_dict(request)
     try:
-        km = int(entities.parse_float(form.get("odometer_km", ""), "f.odometer"))
+        km = int(entities.parse_distance(form.get("odometer_km", ""), "f.odometer"))
         when = entities.parse_date(form["date"], "f.date") if form.get("date") else None
     except FormError as exc:
         return go(request, f"/v/{vid}", exc.args[0])
@@ -1438,7 +1439,7 @@ async def odometer_quick(request: Request, vid: int):
     form = await form_dict(request)
     typed = (form.get("odometer") or "").replace(" ", "")
     try:
-        shown = entities.parse_float(typed, "f.odometer")
+        shown = entities.parse_distance(typed, "f.odometer")
     except FormError as exc:
         return go(request, f"/v/{vid}", exc.args[0])
     with db.tx() as conn:
@@ -2663,8 +2664,8 @@ async def task_done(request: Request, vid: int, row_id: int):
         odo = summary.current_odometer(conn, vid)
         typed = None
         try:
-            typed = round(units.of(vehicle).from_d(float(str(form.get("km", "")).replace(",", "."))))
-        except (ValueError, TypeError):
+            typed = round(units.of(vehicle).from_d(entities.parse_distance(str(form.get("km", "")), "f.odometer")))
+        except (ValueError, TypeError, FormError):
             typed = None
         today = date.today().isoformat()
         conn.execute(

@@ -7,6 +7,7 @@ render lists and forms from these definitions, so adding a record type needs no 
 from __future__ import annotations
 
 import calendar
+import re
 import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -97,6 +98,14 @@ def parse_float(raw: str, label: str) -> float:
         raise FormError("err.number", label) from None
 
 
+def parse_distance(raw: str, label: str) -> float:
+    """A distance as people write it: ``85100``, ``85.100``, ``85,100`` or ``85 100`` - marks before groups of three are thousands, not decimals."""
+    text = re.sub(r"[\s']", "", raw)
+    if re.fullmatch(r"\d{1,3}([.,]\d{3})+", text):
+        text = re.sub(r"[.,]", "", text)
+    return parse_float(text, label)
+
+
 def parse_date(raw: str, label: str) -> str:
     try:
         return date.fromisoformat(raw.strip()).isoformat()
@@ -159,7 +168,7 @@ def parse_form(entity: Entity, form: dict[str, str], units=None, base: str = "L"
         elif f.kind == "month_or_date":
             values[f.name], values["month_only"] = parse_month_or_date(raw, f.label)
         elif f.kind == "int":
-            number = parse_float(raw, f.label)
+            number = parse_distance(raw, f.label) if f.dim == "dist" else parse_float(raw, f.label)
             if number < 0:
                 raise FormError("err.negative", f.label)
             values[f.name] = round(_to_base(f, number, units, base))
