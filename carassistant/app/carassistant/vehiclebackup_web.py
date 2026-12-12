@@ -33,7 +33,7 @@ def _pending_dir():
     return path
 
 
-def _download(vid: int, with_codes: bool, passphrase: str | None, files: bool):
+def _download(vid: int, with_codes: bool, passphrase: str | None, files: bool, parts: frozenset[str] | None = None):
     """The backup of a car as an answer that reads from a file on the disk (nothing of it is held in memory)."""
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
@@ -41,7 +41,8 @@ def _download(vid: int, with_codes: bool, passphrase: str | None, files: bool):
         suffix = "-with-codes" if with_codes else ("-with-secrets" if passphrase else "")
         disposition = f"attachment; filename*=UTF-8''{quote(stem + suffix + '.zip')}"
         return zipdownload.respond(
-            lambda out: vehiclebackup.export(conn, vid, with_codes=with_codes, passphrase=passphrase, files=files, out=out), disposition
+            lambda out: vehiclebackup.export(conn, vid, with_codes=with_codes, passphrase=passphrase, files=files, out=out, parts=parts),
+            disposition,
         )
 
 
@@ -63,8 +64,9 @@ async def vehicle_backup_download_secure(request: Request, vid: int):
         return go(request, f"/v/{vid}/edit", "acct.need_admin")
     form = await form_dict(request)
     passphrase = form.get("passphrase", "")
+    parts = frozenset(p for p in vehiclebackup.PARTS if form.get(f"part_{p}") != "0")  # every part is in unless its switch says no
     try:  # (in a thread of its own: a backup takes a while and must not hold up every other page)
-        return await run_in_threadpool(_download, vid, False, passphrase or None, form.get("files") != "0")
+        return await run_in_threadpool(_download, vid, False, passphrase or None, form.get("files") != "0", parts)
     except backupsecrets.PassphraseTooShort:
         return go(request, f"/settings/car?car={vid}#vbackup", "err.bk_short")
     except vehiclebackup.VehicleBackupError as error:  # (the files are larger than a backup may be)

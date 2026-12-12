@@ -18,8 +18,9 @@ With a **passphrase** (at least 8 characters, chosen when the backup is made, ne
 
 The file format is described in [vehicle-file.md](vehicle-file.md) - it is also the way to import a car from another program.
 
-*Settings → Car → Back up & manage* downloads one zip with everything that belongs to **that car only**:
+**You choose what comes along.** The car and its lists are always in. Switches decide on the files, the **manual**, the **trips**, the **history of the car** (events, messages, diagnostic reports, the history of the values), the **settings of the car** and the **plugins, integrations and connections** (with their tokens; the passphrase protects their passwords and keys - without plugins in the file there is no secret block at all). The file says which parts it holds (`parts` in `vehicle.json`; an older file without the key held everything), and a restore brings back what is in it. The card *Vehicles* only leads to this card: there is one way to make a backup, not two.
 
+*Settings → Car → Back up & manage* downloads one zip with everything that belongs to **that car only**:
 - the vehicle and all its lists (service, fuel and charging, **charging sessions**, trips with their route and summaries, appointments, tasks, tyres, modifications, parts, counters, the **files** of the page [Files](files.md) with their folders, photos and videos - the switch *Include the files* leaves the files out for a small backup), its live values, and the events, positions and signals its plugins reported
 - the **manual** with its page images, when it was imported as a package (see [manual-package.md](manual-package.md); the images add their size to the file, up to the 500 MB limit)
 - **every setting of that car** (navigation, Home widgets, hidden functions, the price of electricity at home, ...)

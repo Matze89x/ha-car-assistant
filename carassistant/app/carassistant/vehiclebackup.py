@@ -121,6 +121,18 @@ SYSTEM_TABLES = frozenset(  # people, devices and the packages' sources: part of
     }
 )  # fmt: skip
 SCALARS = (str, int, float, type(None))
+PART_TABLES = {
+    "manual": ("manuals", "manual_chapters", "manual_pages"),  # the manual and (below) its page images
+    "trips": ("trips", "trip_summaries", "vehicle_track"),  # the recorded drives (their points follow them)
+    "history": ("vehicle_events", "vehicle_messages", "signal_history", "vehicle_scans", "plugin_usage"),  # what the car reported over time
+}
+PARTS = (
+    "manual",
+    "trips",
+    "history",
+    "settings",
+    "plugins",
+)  # what a person may leave out of a backup (the car and its other lists are always in; the files have ``files``)
 
 
 class VehicleBackupError(ValueError):
@@ -148,11 +160,14 @@ def export(
     local: bool = False,
     files: bool = True,
     out: BinaryIO | None = None,
+    parts: frozenset[str] | None = None,
 ) -> bytes:
     """The backup of one car as a zip. Without ``passphrase`` it holds no secret (no kept token, no password, no key, no access code unless the older
     ``with_codes`` is asked for); with one, all of them travel in the block ``secrets.enc``. ``local`` is for the safety copy that stays on this system:
     the same block, sealed with this system's key instead (``secrets.sys``). ``files=False`` leaves the bytes of the page Files out (the folders and files are then
-    not in the backup at all); with them a car whose files are larger than a backup may be raises ``err.vb_files_big``: they have their own zip (page Files)."""
+    not in the backup at all); with them a car whose files are larger than a backup may be raises ``err.vb_files_big``: they have their own zip (page Files).
+    ``parts`` names what comes along besides the car and its lists (``PARTS``); ``None`` = all of it (the safety copy and every older caller). The file says which parts
+    it holds (``parts``); a restore only brings back what is in it."""
     from . import filestore, manual, media
 
     vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()
@@ -168,42 +183,53 @@ def export(
         "version": __version__,
         "created": datetime.now(UTC).isoformat(timespec="seconds"),
         "with_files": bool(files),
+        "parts": [p for p in PARTS if parts is None or p in parts],
         "vehicle": {k: v for k, v in dict(vehicle).items() if k not in ("id", "slug")},
         "tables": {},
         "settings": {},
         "tokens": [],
         "addons": [],
     }
+    left_out = {t for part, names in PART_TABLES.items() if parts is not None and part not in parts for t in names}
+    plugins = parts is None or "plugins" in parts
     for table in LISTS:
-        data["tables"][table] = _rows(conn, f"SELECT * FROM {table} WHERE vehicle_id = ?", (vid,))
+        data["tables"][table] = [] if table in left_out else _rows(conn, f"SELECT * FROM {table} WHERE vehicle_id = ?", (vid,))
     if files:
         data["tables"]["file_folders"] = _rows(conn, "SELECT * FROM file_folders WHERE vehicle_id = ? ORDER BY id", (vid,))
         data["tables"]["file_items"] = _rows(conn, "SELECT * FROM file_items WHERE vehicle_id = ? ORDER BY id", (vid,))
         if sum(int(r["size"] or 0) for r in data["tables"]["file_items"]) > MAX_BYTES - FILES_ROOM:
             raise VehicleBackupError("err.vb_files_big")
-    data["tables"]["trip_points"] = _rows(
-        conn, "SELECT p.* FROM trip_points p JOIN trips t ON t.id = p.trip_id WHERE t.vehicle_id = ? ORDER BY p.trip_id, p.seq", (vid,)
+    data["tables"]["trip_points"] = (
+        []
+        if parts is not None and "trips" not in parts
+        else _rows(
+            conn, "SELECT p.* FROM trip_points p JOIN trips t ON t.id = p.trip_id WHERE t.vehicle_id = ? ORDER BY p.trip_id, p.seq", (vid,)
+        )
     )
-    for prefix in SETTINGS:
+    for prefix in SETTINGS if parts is None or "settings" in parts else ():
         row = conn.execute("SELECT value FROM settings WHERE key = ?", (f"{prefix}.{vid}",)).fetchone()
         if row:
             data["settings"][prefix] = row["value"]
-    data["tokens"] = _rows(conn, "SELECT id, name, token_hash, created_at FROM api_tokens WHERE vehicle_id = ?", (vid,))
+    data["tokens"] = _rows(conn, "SELECT id, name, token_hash, created_at FROM api_tokens WHERE vehicle_id = ?", (vid,)) if plugins else []
     from . import connectors
 
     secret: dict | None = (
         {"v": 1, "tokens": {}, "addons": {}, "source_keys": {}, "approvals": {}, "connections": {}, "modules": None}
-        if (passphrase or local)
+        if (passphrase or local) and plugins
         else None
-    )
+    )  # (the secrets belong to the plugins and their connections: a backup without them holds none)
     for tok in data["tokens"]:  # the hash is no secret (it opens nothing); the kept token itself goes into the secrets block only
         kept = connectors.remembered(conn, tok["id"])
         if kept and secret is not None:
             secret["tokens"][str(tok["id"])] = kept
-    for a in conn.execute(
-        "SELECT a.*, COALESCE(s.url, a.source_url) AS origin, s.name AS source_name FROM vehicle_addons a "
-        "LEFT JOIN sources s ON s.id = a.source_id WHERE a.vehicle_id = ? ORDER BY a.id",
-        (vid,),
+    for a in (
+        conn.execute(
+            "SELECT a.*, COALESCE(s.url, a.source_url) AS origin, s.name AS source_name FROM vehicle_addons a "
+            "LEFT JOIN sources s ON s.id = a.source_id WHERE a.vehicle_id = ? ORDER BY a.id",
+            (vid,),
+        )
+        if plugins
+        else ()
     ):
         manifest = json.loads(a["manifest"])
         if secret is not None:
@@ -250,17 +276,21 @@ def export(
                 "pkg_sha": a["pkg_sha"],
             }
         )
-    data["tables"]["addon_deliveries"] = _rows(
-        conn, "SELECT d.* FROM addon_deliveries d JOIN vehicle_addons a ON a.id = d.addon_pk WHERE a.vehicle_id = ?", (vid,)
+    data["tables"]["addon_deliveries"] = (
+        _rows(conn, "SELECT d.* FROM addon_deliveries d JOIN vehicle_addons a ON a.id = d.addon_pk WHERE a.vehicle_id = ?", (vid,))
+        if plugins
+        else []
     )
     data["tables"]["ha_bindings"] = (
         _rows(  # the entities of Home Assistant a plugin reads for this car (the interfaces they take follow from them)
             conn, "SELECT b.* FROM ha_bindings b JOIN vehicle_addons a ON a.id = b.addon_pk WHERE a.vehicle_id = ?", (vid,)
         )
+        if plugins
+        else []
     )
     from . import pagemods
 
-    data["modules"] = pagemods.export(conn, vid, with_codes)  # the entries of the pages of the car's integrations
+    data["modules"] = pagemods.export(conn, vid, with_codes) if plugins else []  # the entries of the pages of the car's integrations
     if secret is not None:
         secret["modules"] = pagemods.export(conn, vid, True)  # the same entries WITH their access codes
     data["secrets"] = secret is not None

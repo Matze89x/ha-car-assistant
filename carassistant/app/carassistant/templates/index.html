@@ -28,7 +28,7 @@
     </dl>
   </a>
   {% if manage %}<div class="vc-foot">{# the two actions of a car sit on a second card behind the first one that looks out under it, as wide as the first: Download and Delete (the question comes first) #}
-    <a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/backup.zip" title="{{ _('vb.download') }}" aria-label="{{ _('vb.download') }}">{{ icon('download', 16) }}<span>{{ _('vb.download_short') }}</span></a>
+    <a class="ghost-btn small" href="{{ base }}/settings/car?car={{ v.id }}#vbackup" title="{{ _('vb.open_tip') }}" aria-label="{{ _('vb.open_tip') }}">{{ icon('download', 16) }}<span>{{ _('vb.open') }}</span></a>
     <form method="post" action="{{ base }}/v/{{ v.slug }}/delete" data-confirm="{{ _('confirm.delete_vehicle') }}" data-confirm-ok="{{ _('btn.delete') }}"><input type="hidden" name="back" value="vehicles"><button class="ghost-btn small warn" title="{{ _('vehicle.delete_btn') }}" aria-label="{{ _('vehicle.delete_btn') }}">{{ icon('delete', 16) }}<span>{{ _('btn.delete') }}</span></button></form>
   </div>{% endif %}
   </div>

@@ -237,7 +237,9 @@ def test_start_list_is_a_plain_choice_and_manage_lives_under_vehicles(client):
     assert "Second Car" in plain and "/vehicles/new" not in plain and "/vehicles/restore" not in plain and "vc-foot" not in plain
     assert f"/v/{car['slug']}/backup.zip" not in plain
     manage = client.get("/vehicles").text  # Weiteres -> Vehicles: everything
-    assert "/vehicles/new" in manage and "/vehicles/restore" in manage and f"/v/{car['slug']}/backup.zip" in manage
+    assert (
+        "/vehicles/new" in manage and "/vehicles/restore" in manage and f"/settings/car?car={car['id']}#vbackup" in manage
+    )  # the card leads to the backup card (choice of parts), no silent download
 
 
 def test_a_car_that_is_already_here_is_asked_about(client):
@@ -369,3 +371,64 @@ def test_manual_images_travel_with_the_car_backup(client):
         assert manual.image_path(car["id"], 2).is_file()
     # the whole system backup carries them as ordinary files
     assert f"files/manual/{car['id']}/0001.avif" in zipfile.ZipFile(io.BytesIO(backup.create())).namelist()
+
+
+def _counts(vid):
+    with db.tx() as conn:
+        one = lambda sql: conn.execute(sql, (vid,)).fetchone()[0]  # noqa: E731
+        return {
+            "service": one("SELECT COUNT(*) FROM service WHERE vehicle_id = ?"),
+            "trips": one("SELECT COUNT(*) FROM trips WHERE vehicle_id = ?"),
+            "points": one("SELECT COUNT(*) FROM trip_points p JOIN trips t ON t.id = p.trip_id WHERE t.vehicle_id = ?"),
+            "plugins": one("SELECT COUNT(*) FROM vehicle_addons WHERE vehicle_id = ?"),
+            "tokens": one("SELECT COUNT(*) FROM api_tokens WHERE vehicle_id = ?"),
+            "settings": one("SELECT COUNT(*) FROM settings WHERE key LIKE '%.' || ?"),
+        }
+
+
+def test_the_page_backs_up_only_the_chosen_parts_and_a_restore_brings_back_what_is_in_the_file(client):
+    car = _car(client)
+    _fill(car["id"])
+    full = _counts(car["id"])
+    assert full["points"] == 3 and full["plugins"] == 1 and full["tokens"] >= 1 and full["settings"] >= 1
+    page = client.get(f"/settings/car?car={car['id']}").text
+    for part in ("manual", "trips", "history", "settings", "plugins"):
+        assert f'name="part_{part}"' in page  # every part has its switch on the backup card
+    assert (
+        f"/settings/car?car={car['id']}#vbackup" in client.get("/vehicles").text
+    )  # the car list sends to that card, no second way to download
+    # everything on (the switches as the browser sends them: a hidden 0, and a 1 while on)
+    res = client.post(f"/v/{car['slug']}/backup.zip", data={"files": "1", **{f"part_{p}": "1" for p in vehiclebackup.PARTS}})
+    assert res.status_code == 200 and json.loads(zipfile.ZipFile(io.BytesIO(res.content)).read("vehicle.json"))["parts"] == list(
+        vehiclebackup.PARTS
+    )
+    # trips, settings and plugins left out
+    small = client.post(
+        f"/v/{car['slug']}/backup.zip",
+        data={"files": "1", "part_manual": "1", "part_history": "1", "part_trips": "0", "part_settings": "0", "part_plugins": "0"},
+    )
+    assert small.status_code == 200
+    held = json.loads(zipfile.ZipFile(io.BytesIO(small.content)).read("vehicle.json"))
+    assert held["parts"] == ["manual", "history"] and held["tokens"] == [] and held["addons"] == [] and held["settings"] == {}
+    assert held["tables"]["trips"] == [] and held["tables"]["trip_points"] == [] and held["tables"]["service"]  # the lists stay
+    assert not any(
+        name.startswith("secrets") for name in zipfile.ZipFile(io.BytesIO(small.content)).namelist()
+    )  # no plugin, no secret block
+    res = _restore(client, small.content, "copy")
+    assert res.status_code in (302, 303)
+    with db.tx() as conn:
+        copy = conn.execute("SELECT id FROM vehicles WHERE id != ? AND name LIKE 'Backup Car%'", (car["id"],)).fetchone()
+    got = _counts(copy["id"])
+    assert got["service"] == full["service"] and got["trips"] == 0 and got["points"] == 0 and got["plugins"] == 0 and got["tokens"] == 0
+    # a file made with everything on still brings everything back (the older way)
+    again = _restore(client, res_content(client, car), "copy")
+    assert again.status_code in (302, 303)
+    with db.tx() as conn:
+        newest = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()
+    back = _counts(newest["id"])
+    assert back["trips"] == full["trips"] and back["points"] == 3 and back["plugins"] == 1
+
+
+def res_content(client, car):
+    everything = {f"part_{p}": "1" for p in vehiclebackup.PARTS}
+    return client.post(f"/v/{car['slug']}/backup.zip", data={"files": "1", **everything}).content

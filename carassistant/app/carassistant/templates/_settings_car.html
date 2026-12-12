@@ -41,8 +41,14 @@
     {{ sub_h('download', _('vb.row_backup'), help='backup-vehicle') }}
     <p class="hint">{{ icon('info', 14) }} {{ _('vb.row_backup_hint') }}</p>
     <form method="post" action="{{ base }}/v/{{ car.slug }}/backup.zip" class="acct-form" autocomplete="off">
-      <label>{{ _('vb.passphrase_new') }}<input type="password" name="passphrase" minlength="8" autocomplete="new-password"></label>
+      <p class="hint">{{ icon('info', 14) }} {{ _('vb.parts_hint') }}</p>
       <input type="hidden" name="files" value="0">{{ switch_row('files', _('vb.with_files'), true, hint=_('vb.with_files_hint')) }}
+      <input type="hidden" name="part_manual" value="0">{{ switch_row('part_manual', _('vb.part_manual'), true, hint=_('vb.part_manual_hint')) }}
+      <input type="hidden" name="part_trips" value="0">{{ switch_row('part_trips', _('vb.part_trips'), true, hint=_('vb.part_trips_hint')) }}
+      <input type="hidden" name="part_history" value="0">{{ switch_row('part_history', _('vb.part_history'), true, hint=_('vb.part_history_hint')) }}
+      <input type="hidden" name="part_settings" value="0">{{ switch_row('part_settings', _('vb.part_settings'), true, hint=_('vb.part_settings_hint')) }}
+      <input type="hidden" name="part_plugins" value="0">{{ switch_row('part_plugins', _('vb.part_plugins'), true, hint=_('vb.part_plugins_hint')) }}
+      <label>{{ _('vb.passphrase_new') }}<input type="password" name="passphrase" minlength="8" autocomplete="new-password"></label>
       <div class="form-bar"><button class="small">{{ icon('download', 16) }}<span>{{ _('vb.download_short') }}</span></button></div>
     </form>
   </div>
