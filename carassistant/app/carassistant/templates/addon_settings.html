@@ -19,7 +19,7 @@
 <section class="card addon-token"{{ tabfor() }}>
   <h2>{{ icon('play-circle-outline', 20) }} {{ addon.m.setup.title or _('addon.guide') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('addon.m_guide') }}</p>
-  <div class="actions"><a class="button" href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/guide">{{ icon('play-circle-outline', 18) }}<span>{{ addon.m.setup.title or _('addon.guide') }}</span></a></div>
+  <div class="actions"><a class="button" href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/guide">{{ icon('play-circle-outline', 18) }}<span>{{ _('addon.guide_again') if addon.status == 'configured' else (addon.m.setup.title or _('addon.guide')) }}</span></a></div>
 </section>
 {% endif %}
 {% set acts = ((addon.m.buttons or [])|selectattr('place', 'equalto', 'settings')|rejectattr('per_unit')|selectattr('shown')|list) if addon.active else [] %}

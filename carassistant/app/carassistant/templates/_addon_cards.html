@@ -44,7 +44,8 @@
     <div class="abar-box"><div class="addon-bar fb{{ [extra, 9]|min }}">
       <button class="danger ico-only" form="adel-{{ a.id }}" aria-label="{{ _('addon.uninstall') }}" title="{{ _('addon.uninstall') }}">{{ icon('delete', 18) }}</button>
       {% if plugin or a.m.service %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/integrations/{{ a.id }}/logs" aria-label="{{ _('addon.logs') }}" title="{{ _('addon.logs') }}">{{ icon('list', 18) }}<span class="lbl2">{{ _('addon.logs') }}</span></a>{% endif %}
-      {% if (a.m.settings or plugin) and a.settings_shown %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/integrations/{{ a.id }}/settings" aria-label="{{ _('addon.settings') }}" title="{{ _('addon.settings') }}">{{ icon('settings', 18) }}<span class="lbl2">{{ _('addon.settings') }}</span></a>{% endif %}
+      {% set main_btn = need_review or a.has_update or (a.m.setup and a.setup_open) or (plugin and a.status != 'configured' and not a.has_token) or (a.active and a.m.pages) %}
+      {% if (a.m.settings or plugin) and a.settings_shown %}{% if main_btn %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/integrations/{{ a.id }}/settings" aria-label="{{ _('addon.settings') }}" title="{{ _('addon.settings') }}">{{ icon('settings', 18) }}<span class="lbl2">{{ _('addon.settings') }}</span></a>{% else %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/integrations/{{ a.id }}/settings">{{ icon('settings', 18) }}<span>{{ _('addon.settings') }}</span></a>{% endif %}{% endif %}
       {% for b in free %}{% if b.page %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/m/{{ a.addon_id }}/{{ b.page }}" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></a>
       {% elif b.step %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/integrations/{{ a.id }}/guide?step={{ b.step_n }}" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></a>
       {% elif b.dangerous %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/integrations/{{ a.id }}/button/{{ b.id }}" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></a>
@@ -54,7 +55,7 @@
       {% if need_review %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/integrations/{{ a.id }}/service">{{ icon('shield', 18) }}<span>{{ _('svc.review') }}</span></a>
       {% elif a.has_update %}<button type="button" class="primary" data-open="upd-{{ a.id }}" aria-haspopup="dialog">{{ icon('refresh', 18) }}<span>{{ _('addon.update') }}</span></button>
       {% elif a.m.setup and a.setup_open %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/integrations/{{ a.id }}/guide">{{ icon('play-circle-outline', 18) }}<span>{{ a.m.setup.title or _('addon.setup') }}</span></a>
-      {% elif plugin and a.status != 'configured' %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/integrations/{{ a.id }}/settings">{{ icon('play-circle-outline', 18) }}<span>{{ _('addon.setup') }}</span></a>
+      {% elif plugin and a.status != 'configured' and not a.has_token %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/integrations/{{ a.id }}/settings">{{ icon('play-circle-outline', 18) }}<span>{{ _('addon.setup') }}</span></a>
       {% elif a.active and a.m.pages %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/m/{{ a.addon_id }}">{{ icon('chevron', 18) }}<span>{{ _('addon.open') }}</span></a>{% endif %}
     </div></div>
 

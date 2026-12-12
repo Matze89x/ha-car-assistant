@@ -2935,6 +2935,7 @@
   "guide.go_there": "Otwórz",
   "guide.not_ready": "Następne kroki otworzą się, gdy tylko wszystko powyżej będzie gotowe.",
   "addon.guide": "Konfiguracja",
+  "addon.guide_again": "Uruchom konfigurację ponownie",
   "addon.nav_title": "Dolny pasek",
   "addon.m_guide": "Krok po kroku: sprawdzenie, token, pliki, instrukcje",
   "addon.m_bar": "Przypnij jej stronę w dolnym pasku",

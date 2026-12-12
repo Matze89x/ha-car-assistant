@@ -2743,11 +2743,11 @@ details.trip[open] .trip-chev { transform: rotate(180deg); }
 .trip-kpis small { font-size: 12px; color: var(--muted); font-weight: 600; }
 
 /* the VIN like engraved in the car: centred on a plate of its own, spaced in its three groups (maker | vehicle | serial), letters pressed into the surface */
-.vin-plate { position: relative; container-type: inline-size; display: grid; gap: 8px; margin-top: 12px; padding: 12px 12px 12px; border-radius: var(--r-m); border: 1px solid var(--btn-edge); background: linear-gradient(180deg, rgba(var(--fg-rgb), .09) 0%, rgba(var(--fg-rgb), .02) 100%), var(--glass); box-shadow: 0 1px 0 var(--btn-hi) inset, 0 -14px 26px rgba(var(--shade-rgb), .22) inset; overflow: hidden; }
-.vin-ok { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; color: var(--ok); letter-spacing: .04em; text-transform: none; font-size: 11px; }
-.vin-l { display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 10px; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-.vin-slot { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px 10px 14px; border-radius: var(--r-s); background: rgba(var(--shade-rgb), .38); box-shadow: 0 2px 7px rgba(var(--shade-rgb), .65) inset, 0 -1px 0 rgba(var(--shade-rgb), .5) inset, 0 1px 0 rgba(var(--fg-rgb), .14); }
-.vin-engraved { background: none; border: 0; padding: 0; border-radius: 0; flex: 1 1 auto; min-width: 0; white-space: nowrap; font: 700 clamp(13px, 5.4cqw, 26px)/1.2 "Space Mono", ui-monospace, monospace; letter-spacing: .12em; text-align: center; color: rgba(var(--fg-rgb), .5); text-shadow: 0 -1px 0 rgba(var(--shade-rgb), .85), 0 1px 0 rgba(var(--fg-rgb), .3); }
+.vin-plate { container-type: inline-size; display: grid; gap: 6px; margin-top: 12px; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid var(--btn-edge); background: rgba(var(--fg-rgb), .04); }  /* a calm strip: the label above, the number in plain letters in three groups (maker, car, serial), copy on the right - no engraving */
+.vin-ok { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--ok); letter-spacing: .04em; text-transform: none; font-size: 11px; }
+.vin-l { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.vin-slot { display: flex; align-items: center; gap: 10px; }
+.vin-engraved { display: flex; flex-wrap: nowrap; gap: .7em; background: none; border: 0; padding: 0; border-radius: 0; flex: 1 1 auto; min-width: 0; white-space: nowrap; font: 700 clamp(14px, 5cqw, 24px)/1.3 "Space Mono", ui-monospace, monospace; letter-spacing: .04em; color: var(--text); }
 .vin-copy { flex: none; width: 30px; height: 30px; }
 
 /* a record card edits in place: tap it, its fields turn into inputs, and under a line the buttons sit on the right */
