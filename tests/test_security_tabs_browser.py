@@ -28,13 +28,13 @@ DONE = (  # a diagnosis was begun before every scan the demo car has: the result
 CALM = """JSON.stringify((function () {
   var r = function (e) { return e.getBoundingClientRect(); };
   var calm = Array.prototype.map.call(document.querySelectorAll('.dg-unit > .empty-state'), function (es) {
-    var p = es.querySelector('p'), pr = r(p), mid = (pr.top + pr.bottom) / 2, band = es.parentElement.querySelector('.sub-h'), after = es.nextElementSibling;
+    var p = es.querySelector('p'), mid = (r(es.firstElementChild).top + r(p).bottom) / 2, band = es.parentElement.querySelector('.sub-h'), after = es.nextElementSibling;
     return Math.abs((mid - r(band).bottom) - ((after ? r(after).top : r(es.parentElement).bottom - 1) - mid));
   });
   var more = document.querySelector('.dg-card > .sh-more, .dg-hist + .sh-more'), off = null;
   if (more) { var rg = document.createRange(); rg.selectNodeContents(more); var t = rg.getBoundingClientRect(), c = r(more.closest('.card')); off = Math.abs((t.left + t.right) / 2 - (c.left + c.right) / 2); }
   return {calm: calm, moreOff: off};
-})())"""  # the calm sentence of a clean unit stands in the middle between the band above it and what is under it; the note "4 older scans" in the middle of its card (docs/design.md, 4f)
+})())"""  # the calm sentence of a clean unit (the symbol above it) stands in the middle between the band above it and what is under it; the note "4 older scans" in the middle of its card (docs/design.md, 4f)
 
 MEASURE = """JSON.stringify((function () {
   var r = function (e) { return e.getBoundingClientRect(); };
