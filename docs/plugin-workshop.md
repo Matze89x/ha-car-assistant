@@ -2,15 +2,23 @@
 
 🇬🇧 English · [🇩🇪 Deutsch](plugin-workshop.de.md)
 
-The **plugin workshop** is a page inside the app for people who write plugins: you type the text of a `plugin.json` and see **the settings page Car Assistant draws from it - live, as you type** (below it on a phone, beside it on a wide screen). Nothing is saved, nothing is installed and nothing runs: the text is read and drawn, nothing else.
+The **plugin workshop** is a page of this manual for people who write plugins: you put the settings of a plugin together with buttons and fields - or write the `plugin.json` text yourself - and see **the settings page Car Assistant draws from it, live, in the look of the app**. It runs only in this page of the website: nothing is sent anywhere, nothing is saved, nothing is installed and nothing runs.
 
-**Where:** *Plugins -> Add* has a window *Plugin workshop*. Only people who may manage the app can open it.
+<div data-workshop></div>
 
-**What it checks:** the same code that checks an uploaded package. A text that the app would refuse shows the reason (for example a missing `id`, a wrong field type, or a comma too many) instead of the preview. The settings are drawn exactly as the real page draws them: tabs, headings, folds, switches, rows of a catalogue, status lines. The fields can be tried; their values are thrown away.
+<noscript>The workshop needs JavaScript. The examples below show the same texts.</noscript>
+
+<!-- repo-only:start -->
+> On GitHub the workshop is not drawn: open the manual on the website ([matze89x.github.io/ha-car-assistant](https://matze89x.github.io/ha-car-assistant/plugin-workshop.html)).
+<!-- repo-only:end -->
+
+**How it works:** the buttons *Add* put a setting at the end; every row has *More* for the start value, help text, limits and choices, and arrows to move or remove it. The code below follows every change - and when you change the code, the fields follow. The preview is the app's own look (its style sheets and fonts are copies of the app's files).
+
+**What it checks:** the first look only - the id, name and version of the package, the type and key of every setting, the choices of a selection. The app checks more when you really add a package (sizes, texts in other languages, services). A text it would refuse shows its reason under the code; the preview keeps the last good state.
 
 **What it does not do:** it does not start a service, does not talk to a car and does not know your files. Use `tools/plugin_dev.py` ([Start here](start-here.md)) to try a whole plugin.
 
-The examples below are the same ones the workshop offers as buttons. Copy one into the workshop, change a word and watch the page change. All fields are listed in [Plugins](plugins.md); the rules for a settings page that looks native are in [Plugin design](plugin-design.md).
+The examples below are the same ones the workshop offers as buttons. Copy one into the code window of the workshop, change a word and watch the page change. All fields are listed in [Plugins](plugins.md); the rules for a settings page that looks native are in [Plugin design](plugin-design.md).
 
 ## Minimal: four kinds of settings
 

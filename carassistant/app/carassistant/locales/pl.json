@@ -3526,20 +3526,5 @@
   "about.thx.mdi": "Każdy symbol w aplikacji",
   "about.thx.fonts": "Czcionka, którą czytasz",
   "about.ai_note": "Zbudowane przeze mnie, z Claude Code u boku – nie vibe coding: sam sprawdzam kod źródłowy i pilnuję każdej zmiany.",
-  "scan.leave_hint": "Możesz opuścić tę stronę: wyszukiwanie trwa w tle i zakończy się samo. Gdy wrócisz, zobaczysz aktualny stan.",
-  "ws.title": "Warsztat wtyczek",
-  "ws.intro": "Dla piszących wtyczki: wpisz tekst pliku plugin.json i od razu zobacz stronę ustawień, którą aplikacja z niego tworzy (na telefonie pod spodem, na szerokim ekranie obok). Nic nie jest zapisywane ani instalowane.",
-  "ws.source": "plugin.json",
-  "ws.examples": "Przykłady",
-  "ws.ex_minimal": "Minimalny",
-  "ws.ex_tabs": "Karty",
-  "ws.ex_items": "Wiersze",
-  "ws.ex_status": "Wiersze stanu",
-  "ws.hint_live": "Podgląd odświeża się pół sekundy po ostatnim klawiszu. Tekst, który aplikacja odrzuci, pokaże powód.",
-  "ws.preview": "Podgląd",
-  "ws.empty": "Nie ma jeszcze nic do pokazania - wpisz plugin.json lub wybierz przykład.",
-  "ws.not_json": "To nie jest jeszcze poprawny JSON. Sprawdź przecinki, cudzysłowy i nawiasy.",
-  "ws.ok": "Aplikacja przyjęłaby ten pakiet: {n} ustawień.",
-  "ws.open": "Warsztat wtyczek",
-  "ws.open_hint": "Napisz plugin.json i zobacz jego stronę ustawień na żywo."
+  "scan.leave_hint": "Możesz opuścić tę stronę: wyszukiwanie trwa w tle i zakończy się samo. Gdy wrócisz, zobaczysz aktualny stan."
 }

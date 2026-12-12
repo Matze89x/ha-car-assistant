@@ -5169,13 +5169,3 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .ifp-tag.me { color: var(--accent); }
 .ifp-clear[hidden], .ifp-pop[hidden] { display: none; }  /* (the hidden attribute loses against display) */
 
-/* The plugin workshop (workshop.py): the text of a plugin.json at the left, the settings page it makes at the right; one under the other on a phone. */
-.ws { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-win, 14px); align-items: start; }
-.ws > .card { margin: 0; min-width: 0; }
-@media (min-width: 1000px) { .ws { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.ws-examples { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.ws-examples .ghost-btn { width: auto; }
-.ws-text { display: block; width: 100%; box-sizing: border-box; min-height: 340px; height: 58vh; resize: vertical; font-size: 13px; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; }
-.ws-name { margin: 0 0 6px; font-size: 16px; }
-.ws-detail { font-size: 12px; word-break: break-word; }
-.ws-out .set-form { margin-top: 12px; }

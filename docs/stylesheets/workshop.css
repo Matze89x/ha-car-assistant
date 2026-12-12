@@ -1,0 +1,35 @@
+/* The plugin workshop of the manual (javascripts/workshop.js): the editor on the left, the preview of the app on the right (it is a page of its own in an iframe). */
+.wsb { margin: 1.2rem 0 2rem; font-size: .8rem; }
+.wsb-examples, .wsb-add { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: 0 0 .8rem; }
+.wsb-lead { opacity: .7; margin-right: .2rem; }
+.wsb-btn { font: inherit; cursor: pointer; padding: .25rem .65rem; border-radius: .5rem; border: 1px solid var(--md-default-fg-color--lighter, rgba(127, 127, 127, .35)); background: transparent; color: inherit; }
+.wsb-btn:hover { border-color: var(--md-accent-fg-color); }
+.wsb-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (min-width: 76em) { .wsb-cols { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } .wsb-right { position: sticky; top: 4rem; } }
+.wsb-left { display: grid; gap: 1rem; min-width: 0; }
+.wsb-box { border: 1px solid var(--md-default-fg-color--lightest, rgba(127, 127, 127, .25)); border-radius: .8rem; padding: .9rem 1rem; min-width: 0; }
+.wsb-box h3 { margin: 0 0 .6rem; font-size: .9rem; }
+.wsb-f { display: grid; gap: .15rem; margin: 0 0 .5rem; min-width: 0; }
+.wsb-f > span { opacity: .7; font-size: .72rem; }
+.wsb input[type="text"], .wsb input[type="number"], .wsb select, .wsb textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .3rem .5rem; border-radius: .45rem; border: 1px solid var(--md-default-fg-color--lighter, rgba(127, 127, 127, .35)); background: transparent; color: inherit; }
+.wsb-chk { display: flex; align-items: center; gap: .4rem; }
+.wsb-row { border-top: 1px solid var(--md-default-fg-color--lightest, rgba(127, 127, 127, .25)); padding: .6rem 0 .2rem; }
+.wsb-rows > .wsb-row:first-child { border-top: 0; padding-top: 0; }
+.wsb-top { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.wsb-top .wsb-f { margin: 0; }
+.wsb-grow { flex: 1 1 8rem; }
+.wsb-kind { align-self: center; font-weight: 600; min-width: 6.5rem; }
+.wsb-acts { display: flex; gap: .25rem; }
+.wsb-ico { font: inherit; cursor: pointer; width: 1.8rem; height: 1.8rem; border-radius: .45rem; border: 1px solid var(--md-default-fg-color--lighter, rgba(127, 127, 127, .35)); background: transparent; color: inherit; }
+.wsb-more { margin: .4rem 0 .3rem; }
+.wsb-more > summary { cursor: pointer; opacity: .75; }
+.wsb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0 .6rem; margin-top: .5rem; }
+.wsb-wide { grid-column: 1 / -1; }
+.wsb-hint { opacity: .7; margin: 0 0 .5rem; font-size: .75rem; }
+.wsb-code { min-height: 18rem; resize: vertical; font-family: var(--md-code-font-family, monospace); font-size: .72rem; line-height: 1.5; tab-size: 2; white-space: pre; }
+.wsb-msg { margin: .5rem 0; font-size: .75rem; }
+.wsb-msg.bad { color: #ff5a6d; }
+.wsb-msg.good { color: #4ade80; }
+.wsb-pv .wsb-frame { width: 100%; border: 0; display: block; min-height: 160px; background: transparent; color-scheme: dark; }
+.wsb-box.wsb-pv { border: 0; padding: 0; }
+.wsb-box.wsb-pv h3 { padding: 0 .2rem; }

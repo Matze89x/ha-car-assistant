@@ -137,6 +137,7 @@ def prepare(lang: str, work: Path, base_url: str, config: dict | None = None) ->
         "nav": nav_of(config["nav"], menu_names(config, lang) if lang != "en" else None),
         "markdown_extensions": _extensions(config["markdown_extensions"]),
         "extra_css": config.get("extra_css", []),
+        "extra_javascript": config.get("extra_javascript", []),
         "extra": {
             **config.get("extra", {}),
             "alternate": [

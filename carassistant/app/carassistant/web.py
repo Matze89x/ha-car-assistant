@@ -3921,5 +3921,4 @@ from . import (  # noqa: E402,F401
     vehiclebackup_web,
     wallbox_web,
     widgets_web,
-    workshop_web,
 )  # register the login, account, plugin API, navigation and page-module routes

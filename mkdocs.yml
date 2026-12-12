@@ -115,6 +115,10 @@ markdown_extensions:
 
 extra_css:
   - stylesheets/site.css
+  - stylesheets/workshop.css
+
+extra_javascript:
+  - javascripts/workshop.js
 
 extra:
   generator: false

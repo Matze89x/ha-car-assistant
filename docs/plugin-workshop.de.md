@@ -2,15 +2,23 @@
 
 [🇬🇧 English](plugin-workshop.md) · 🇩🇪 Deutsch
 
-Die **Plugin-Werkstatt** ist eine Seite in der App für alle, die Plugins schreiben: Links tippst du den Text einer `plugin.json` und siehst **die Einstellungsseite, die Car Assistant daraus zeichnet - live, während du tippst** (am Handy darunter, auf einem breiten Bildschirm daneben). Es wird nichts gespeichert, nichts installiert und nichts ausgeführt: Der Text wird nur gelesen und gezeichnet.
+Die **Plugin-Werkstatt** ist eine Seite dieses Handbuchs für alle, die Plugins schreiben: Du baust die Einstellungen eines Plugins mit Knöpfen und Feldern zusammen - oder schreibst den Text der `plugin.json` selbst - und siehst **die Einstellungsseite, die Car Assistant daraus zeichnet, live und im Aussehen der App**. Sie läuft nur auf dieser Seite der Webseite: Nichts wird irgendwohin geschickt, nichts gespeichert, nichts installiert und nichts ausgeführt.
 
-**Wo:** Unter *Plugins -> Hinzufügen* gibt es ein Fenster *Plugin-Werkstatt*. Nur wer die App verwalten darf, kann sie öffnen.
+<div data-workshop></div>
 
-**Was geprüft wird:** derselbe Code, der ein hochgeladenes Paket prüft. Lehnt die App einen Text ab, steht statt der Vorschau der Grund da (zum Beispiel eine fehlende `id`, ein falscher Feldtyp oder ein Komma zu viel). Die Einstellungen werden genau so gezeichnet wie auf der echten Seite: Reiter, Überschriften, Faltgruppen, Schalter, Zeilen eines Katalogs, Statuszeilen. Die Felder kannst du ausprobieren; ihre Werte werden verworfen.
+<noscript>Die Werkstatt braucht JavaScript. Die Beispiele unten zeigen dieselben Texte.</noscript>
+
+<!-- repo-only:start -->
+> Auf GitHub wird die Werkstatt nicht gezeichnet: Öffne das Handbuch auf der Webseite ([matze89x.github.io/ha-car-assistant](https://matze89x.github.io/ha-car-assistant/de/plugin-workshop.html)).
+<!-- repo-only:end -->
+
+**So geht es:** Die Knöpfe *Hinzufügen* setzen eine Einstellung ans Ende; jede Zeile hat *Mehr* für Startwert, Hilfetext, Grenzen und Auswahl sowie Pfeile zum Verschieben oder Entfernen. Der Code darunter folgt jeder Änderung - und wenn du den Code änderst, folgen die Felder. Die Vorschau ist das Aussehen der App selbst (ihre Style-Dateien und Schriften sind Kopien der Dateien der App).
+
+**Was geprüft wird:** nur der erste Blick - ID, Name und Version des Pakets, Art und Schlüssel jeder Einstellung, die Auswahl einer Auswahl. Die App prüft mehr, wenn du ein Paket wirklich hinzufügst (Größen, Texte in anderen Sprachen, Dienste). Ein Text, den sie ablehnen würde, zeigt den Grund unter dem Code; die Vorschau behält den letzten guten Stand.
 
 **Was sie nicht tut:** Sie startet keinen Dienst, spricht mit keinem Auto und kennt deine Dateien nicht. Um ein ganzes Plugin zu probieren, nimm `tools/plugin_dev.py` ([Hier anfangen](start-here.de.md)).
 
-Die Beispiele unten sind dieselben, die die Werkstatt als Knöpfe anbietet. Kopiere eines in die Werkstatt, ändere ein Wort und sieh zu, wie sich die Seite ändert. Alle Felder stehen in [Plugins](plugins.de.md); die Regeln für eine Einstellungsseite, die sich wie die App anfühlt, stehen in [Plugin-Design](plugin-design.de.md).
+Die Beispiele unten sind dieselben, die die Werkstatt als Knöpfe anbietet. Kopiere eines in das Code-Fenster der Werkstatt, ändere ein Wort und sieh zu, wie sich die Seite ändert. Alle Felder stehen in [Plugins](plugins.de.md); die Regeln für eine Einstellungsseite, die sich wie die App anfühlt, stehen in [Plugin-Design](plugin-design.de.md).
 
 ## Minimal: vier Arten von Einstellungen
 
