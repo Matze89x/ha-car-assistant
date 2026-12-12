@@ -1,0 +1,674 @@
+{
+  "id": "design-variants",
+  "kind": "plugin",
+  "name": "Design variants",
+  "version": "1.0.0",
+  "description": "Every design a settings page can have, on seven tabs.",
+  "l10n": {
+    "de": {
+      "name": "Gestaltungs-Varianten",
+      "description": "Jede Gestaltung, die eine Einstellungsseite haben kann, auf sieben Tabs."
+    }
+  },
+  "settings": [
+    {
+      "type": "tab",
+      "id": "fields",
+      "label": "Fields",
+      "icon": "form-textbox",
+      "help": "One column: every plain kind of field once."
+    },
+    {
+      "key": "f_text",
+      "type": "text",
+      "label": "Text",
+      "help": "One line of text with a short explanation.",
+      "placeholder": "e.g. value"
+    },
+    {
+      "key": "f_num",
+      "type": "number",
+      "label": "Number with a unit",
+      "unit": "s",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 10
+    },
+    {
+      "key": "f_slider",
+      "type": "slider",
+      "label": "Slider",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "default": 40
+    },
+    {
+      "key": "f_pass",
+      "type": "password",
+      "label": "Password",
+      "help": "Blank keeps the saved one."
+    },
+    {
+      "key": "f_url",
+      "type": "url",
+      "label": "Web address",
+      "placeholder": "https://example.com"
+    },
+    {
+      "key": "f_mail",
+      "type": "email",
+      "label": "E-mail address",
+      "placeholder": "name@example.com"
+    },
+    {
+      "key": "f_time",
+      "type": "time",
+      "label": "Time",
+      "default": "08:30"
+    },
+    {
+      "key": "f_date",
+      "type": "date",
+      "label": "Date"
+    },
+    {
+      "key": "f_color",
+      "type": "color",
+      "label": "Colour",
+      "default": "#e2001a"
+    },
+    {
+      "key": "f_area",
+      "type": "textarea",
+      "label": "Long text",
+      "rows": 3,
+      "help": "Several lines."
+    },
+    {
+      "type": "tab",
+      "id": "choices",
+      "label": "Choices",
+      "icon": "format-list-checks",
+      "help": "A choice of one, a choice of many and the interfaces."
+    },
+    {
+      "key": "c_select",
+      "type": "select",
+      "label": "A choice of one (select)",
+      "options": [
+        {
+          "value": "eco",
+          "label": "Economy"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "sport",
+          "label": "Sport"
+        },
+        {
+          "value": "auto",
+          "label": "Automatic"
+        }
+      ],
+      "default": "normal"
+    },
+    {
+      "key": "c_radio",
+      "type": "radio",
+      "label": "A choice of one (all visible)",
+      "options": [
+        {
+          "value": "eco",
+          "label": "Economy"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "sport",
+          "label": "Sport"
+        }
+      ],
+      "default": "eco"
+    },
+    {
+      "key": "c_seg",
+      "type": "radio",
+      "style": "segmented",
+      "label": "A choice of one (a bar)",
+      "options": [
+        {
+          "value": "eco",
+          "label": "Economy"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "sport",
+          "label": "Sport"
+        }
+      ],
+      "default": "normal"
+    },
+    {
+      "key": "c_many",
+      "type": "multiselect",
+      "label": "A choice of many (a menu of switches)",
+      "options": [
+        {
+          "value": "o1",
+          "label": "Choice number 1"
+        },
+        {
+          "value": "o2",
+          "label": "Choice number 2"
+        },
+        {
+          "value": "o3",
+          "label": "Choice number 3"
+        },
+        {
+          "value": "o4",
+          "label": "Choice number 4"
+        },
+        {
+          "value": "o5",
+          "label": "Choice number 5"
+        },
+        {
+          "value": "o6",
+          "label": "Choice number 6"
+        },
+        {
+          "value": "o7",
+          "label": "Choice number 7"
+        }
+      ]
+    },
+    {
+      "key": "c_menu",
+      "type": "interfaces",
+      "label": "What this plugin fills",
+      "offers": [
+        "fuel_level_pct",
+        "range_km",
+        "odometer_km",
+        "speed_kmh",
+        "windows",
+        "doors",
+        "doors.front_left",
+        "windows.front_left",
+        "battery_pct"
+      ],
+      "default": [
+        "fuel_level_pct",
+        "range_km"
+      ]
+    },
+    {
+      "type": "tab",
+      "id": "switches",
+      "label": "Switches",
+      "icon": "toggle-switch",
+      "help": "A run of switches: one line between two rows."
+    },
+    {
+      "key": "s1",
+      "type": "bool",
+      "label": "First switch",
+      "default": true
+    },
+    {
+      "key": "s2",
+      "type": "bool",
+      "label": "Second switch"
+    },
+    {
+      "key": "s3",
+      "type": "bool",
+      "label": "Third switch with a longer name",
+      "default": true
+    },
+    {
+      "key": "s4",
+      "type": "bool",
+      "label": "A label long enough to wrap on a phone and keep its switch",
+      "l10n": {
+        "de": {
+          "label": "Eine Bezeichnung, lang genug, um auf dem Telefon umzubrechen"
+        }
+      }
+    },
+    {
+      "key": "s5",
+      "type": "bool",
+      "label": "Fifth switch"
+    },
+    {
+      "key": "s6",
+      "type": "bool",
+      "label": "Sixth switch, only while the first one is on",
+      "show_if": {
+        "key": "s1",
+        "equals": true
+      }
+    },
+    {
+      "type": "tab",
+      "id": "two",
+      "label": "Two columns",
+      "icon": "view-dashboard",
+      "columns": 2,
+      "help": "Two columns from a tablet on: a hairline never runs through, every column has its own."
+    },
+    {
+      "type": "info",
+      "label": "A text only",
+      "help": "Nothing is stored here: it only explains what follows. It stands at the top, like every explanation."
+    },
+    {
+      "key": "t_text",
+      "type": "text",
+      "label": "Text",
+      "placeholder": "e.g. value"
+    },
+    {
+      "key": "t_select",
+      "type": "select",
+      "label": "A choice of one",
+      "options": [
+        {
+          "value": "eco",
+          "label": "Economy"
+        },
+        {
+          "value": "normal",
+          "label": "Normal"
+        },
+        {
+          "value": "sport",
+          "label": "Sport"
+        },
+        {
+          "value": "auto",
+          "label": "Automatic"
+        }
+      ],
+      "default": "normal"
+    },
+    {
+      "key": "t_sw1",
+      "type": "bool",
+      "label": "First switch",
+      "default": true
+    },
+    {
+      "key": "t_sw2",
+      "type": "bool",
+      "label": "Second switch"
+    },
+    {
+      "key": "t_sw3",
+      "type": "bool",
+      "label": "Third switch with a longer name",
+      "default": true
+    },
+    {
+      "key": "t_sw4",
+      "type": "bool",
+      "label": "A label long enough to wrap on a phone and keep its switch",
+      "l10n": {
+        "de": {
+          "label": "Eine Bezeichnung, lang genug, um auf dem Telefon umzubrechen"
+        }
+      }
+    },
+    {
+      "key": "t_sw5",
+      "type": "bool",
+      "label": "Fifth switch"
+    },
+    {
+      "key": "t_many",
+      "type": "multiselect",
+      "label": "A choice of many",
+      "options": [
+        {
+          "value": "o1",
+          "label": "Choice number 1"
+        },
+        {
+          "value": "o2",
+          "label": "Choice number 2"
+        },
+        {
+          "value": "o3",
+          "label": "Choice number 3"
+        },
+        {
+          "value": "o4",
+          "label": "Choice number 4"
+        },
+        {
+          "value": "o5",
+          "label": "Choice number 5"
+        },
+        {
+          "value": "o6",
+          "label": "Choice number 6"
+        },
+        {
+          "value": "o7",
+          "label": "Choice number 7"
+        }
+      ]
+    },
+    {
+      "type": "tab",
+      "id": "status",
+      "label": "Status and folds",
+      "icon": "information-outline"
+    },
+    {
+      "type": "section",
+      "label": "Status",
+      "help": "A heading with its explanation, and the values only the plugin sets."
+    },
+    {
+      "key": "v_last",
+      "type": "value",
+      "label": "Last contact"
+    },
+    {
+      "type": "group",
+      "label": "More options (a fold)",
+      "help": "A fold keeps rarely used fields out of the way.",
+      "open": true
+    },
+    {
+      "key": "g_text",
+      "type": "text",
+      "label": "Text inside the fold"
+    },
+    {
+      "key": "g_sw",
+      "type": "bool",
+      "label": "Switch inside the fold"
+    },
+    {
+      "type": "tab",
+      "id": "rows",
+      "label": "Rows and lists",
+      "icon": "format-list-bulleted"
+    },
+    {
+      "key": "feeds",
+      "type": "list",
+      "label": "A list",
+      "name_label": "Name",
+      "value_label": "Address",
+      "columns": [
+        {
+          "key": "second",
+          "label": "Second line"
+        }
+      ],
+      "max": 6,
+      "default": "One | https://example.com/one | first\nTwo | https://example.com/two | second"
+    },
+    {
+      "key": "queries",
+      "type": "items",
+      "label": "A catalogue of rows",
+      "catalog": [
+        {
+          "id": "row1",
+          "label": "Reading 1",
+          "group": "First group",
+          "help": "What this reading is, in one sentence.",
+          "default": true,
+          "interface": "speed_kmh",
+          "fields": [
+            {
+              "key": "address",
+              "type": "text",
+              "label": "Address",
+              "placeholder": "e.g. 22F40D"
+            },
+            {
+              "key": "factor",
+              "type": "number",
+              "label": "Factor",
+              "unit": "x",
+              "default": 1
+            }
+          ]
+        },
+        {
+          "id": "row2",
+          "label": "Reading 2",
+          "group": "First group",
+          "help": "What this reading is, in one sentence.",
+          "default": false,
+          "interface": "battery_pct",
+          "fields": [
+            {
+              "key": "address",
+              "type": "text",
+              "label": "Address",
+              "placeholder": "e.g. 22F40D"
+            },
+            {
+              "key": "factor",
+              "type": "number",
+              "label": "Factor",
+              "unit": "x",
+              "default": 1
+            }
+          ]
+        },
+        {
+          "id": "row3",
+          "label": "A label long enough to wrap on a phone and keep its switch",
+          "group": "First group",
+          "help": "What this reading is, in one sentence.",
+          "default": false,
+          "interface": "windows.front_right",
+          "fields": [
+            {
+              "key": "address",
+              "type": "text",
+              "label": "Address",
+              "placeholder": "e.g. 22F40D"
+            },
+            {
+              "key": "factor",
+              "type": "number",
+              "label": "Factor",
+              "unit": "x",
+              "default": 1
+            }
+          ]
+        },
+        {
+          "id": "row4",
+          "label": "Reading 4",
+          "group": "Second group",
+          "help": "What this reading is, in one sentence.",
+          "default": false,
+          "interface": "range_km",
+          "fields": [
+            {
+              "key": "address",
+              "type": "text",
+              "label": "Address",
+              "placeholder": "e.g. 22F40D"
+            },
+            {
+              "key": "factor",
+              "type": "number",
+              "label": "Factor",
+              "unit": "x",
+              "default": 1
+            }
+          ]
+        },
+        {
+          "id": "row5",
+          "label": "Reading 5",
+          "group": "Second group",
+          "help": "What this reading is, in one sentence.",
+          "default": false,
+          "interface": "doors.trunk",
+          "fields": [
+            {
+              "key": "address",
+              "type": "text",
+              "label": "Address",
+              "placeholder": "e.g. 22F40D"
+            },
+            {
+              "key": "factor",
+              "type": "number",
+              "label": "Factor",
+              "unit": "x",
+              "default": 1
+            }
+          ]
+        },
+        {
+          "id": "row6",
+          "label": "Reading 6",
+          "group": "Second group",
+          "help": "What this reading is, in one sentence.",
+          "default": false,
+          "interface": "windows",
+          "fields": [
+            {
+              "key": "address",
+              "type": "text",
+              "label": "Address",
+              "placeholder": "e.g. 22F40D"
+            },
+            {
+              "key": "factor",
+              "type": "number",
+              "label": "Factor",
+              "unit": "x",
+              "default": 1
+            }
+          ]
+        }
+      ],
+      "custom": {
+        "label": "Own rows",
+        "max_rows": 5,
+        "fields": [
+          {
+            "key": "address",
+            "type": "text",
+            "label": "Address"
+          },
+          {
+            "key": "unit",
+            "type": "text",
+            "label": "Unit"
+          },
+          {
+            "key": "target",
+            "type": "interface",
+            "label": "Channel"
+          },
+          {
+            "key": "factor",
+            "type": "number",
+            "label": "Factor",
+            "unit": "x",
+            "default": 1
+          },
+          {
+            "key": "kind",
+            "type": "select",
+            "label": "Kind",
+            "options": [
+              {
+                "value": "eco",
+                "label": "Economy"
+              },
+              {
+                "value": "normal",
+                "label": "Normal"
+              },
+              {
+                "value": "sport",
+                "label": "Sport"
+              },
+              {
+                "value": "auto",
+                "label": "Automatic"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "tab",
+      "id": "long",
+      "label": "Long words",
+      "icon": "text"
+    },
+    {
+      "key": "l_text",
+      "type": "text",
+      "label": "A label long enough to wrap on a phone and keep its switch",
+      "help": "A help text as long as a plugin can write it: it has to wrap over several lines on a phone and must still not push the field or the switch out of the window - and a very long word such as Datenabfrageintervall must not be broken in the middle.",
+      "l10n": {
+        "de": {
+          "label": "Eine Bezeichnung, lang genug, um auf dem Telefon umzubrechen",
+          "help": "Ein Hilfetext so lang, wie ein Plugin ihn schreiben kann: Er muss auf dem Telefon über mehrere Zeilen umbrechen und darf das Feld oder den Schalter nicht aus dem Fenster drücken - und ein sehr langes Wort wie Datenabfrage-Intervall darf nicht in der Mitte zerrissen werden."
+        }
+      }
+    },
+    {
+      "key": "l_sw",
+      "type": "bool",
+      "label": "Fahrzeugsteuergeräte-Datenabfrage-Intervallbeschreibung",
+      "l10n": {
+        "de": {
+          "label": "Fahrzeugsteuergeräte-Datenabfrage-Intervallbeschreibung"
+        }
+      }
+    },
+    {
+      "key": "l_sel",
+      "type": "select",
+      "label": "A label long enough to wrap on a phone and keep its switch",
+      "options": [
+        {
+          "value": "a",
+          "label": "A choice for a phone"
+        },
+        {
+          "value": "b",
+          "label": "Short"
+        }
+      ],
+      "l10n": {
+        "de": {
+          "label": "Eine Bezeichnung, lang genug, um auf dem Telefon umzubrechen"
+        }
+      }
+    }
+  ],
+  "min_app": "0.8.1.3"
+}

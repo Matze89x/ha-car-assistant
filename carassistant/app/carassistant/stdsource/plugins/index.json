@@ -31,6 +31,21 @@
           "description": "Przenosi encje Twojego Home Assistanta do Car Assistant, osobno dla każdego samochodu: integrację samochodu, wallbox, tracker, czujnik. Dla każdego interfejsu wybierasz encję; jednostki są przeliczane, a zmiany docierają od razu. Wymaga Car Assistant 0.5.37 lub nowszego."
         }
       }
+    },
+    {
+      "id": "design-variants",
+      "name": "Design variants",
+      "description": "Every design a settings page can have, on seven tabs.",
+      "version": "1.0.0",
+      "icon": "palette",
+      "min_app": "0.8.1.3",
+      "dev_only": true,
+      "l10n": {
+        "de": {
+          "name": "Gestaltungs-Varianten",
+          "description": "Jede Gestaltung, die eine Einstellungsseite haben kann, auf sieben Tabs."
+        }
+      }
     }
   ]
 }
