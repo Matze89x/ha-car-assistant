@@ -32,22 +32,22 @@ def test_shown_only_when_switched_on_and_recent(tmp_path, monkeypatch):
     db.migrate()
     car = {"id": 1, "fuel_type": "diesel", "fuel2_type": None}
     monkeypatch.setattr(plprices, "kick", lambda: None)
-    data = {"date": "2026-12-10", "prices": {"diesel": 6.99, "e95": 5.94}, "eur": 4.66, "at": 0}
+    data = {"date": "2026-12-10", "prices": {"diesel": 6.99, "e95": 5.94}, "rates": {"EUR": 4.66, "PLN": 1.0}, "at": 0}
     with db.tx() as conn:
         db.set_setting(conn, plprices.CACHE, json.dumps(data))
         assert plprices.info(conn, car, "PL", date(2026, 12, 11)) is None  # off
         db.set_setting(conn, plprices.SWITCH, "1")
         got = plprices.info(conn, car, "PL", date(2026, 12, 11))  # no position: the installation is in Poland
-        assert [r["key"] for r in got["rows"]] == ["diesel"] and round(got["rows"][0]["eur"], 2) == 1.5
+        assert [r["key"] for r in got["rows"]] == ["diesel"] and round(got["rows"][0]["home"], 2) == 1.5
         assert plprices.info(conn, car, "DE", date(2026, 12, 11)) is None
         assert plprices.info(conn, car, "PL", date(2026, 12, 30)) is None  # the notice is old
         assert plprices.info(conn, {**car, "fuel_type": "electric"}, "PL", date(2026, 12, 11)) is None
 
 
 def test_a_fill_up_typed_in_zloty_is_kept_in_both(client, monkeypatch):
-    from carassistant import db, plprices
+    from carassistant import db, money
 
-    monkeypatch.setattr(plprices, "rate", lambda code, day: 4.0)
+    monkeypatch.setattr(money, "rate", lambda home, paid, day: 0.25)
     create_vehicle(client)
     got = client.post("/v/1/e/fuel", data={"date": "2026-12-10", "amount": "40", "price_total": "280", "cur": "PLN"})
     assert got.status_code == 303
@@ -64,7 +64,7 @@ def test_every_station_in_poland_shows_the_price_with_its_footnote(client, monke
 
     vid = create_vehicle(client)
     monkeypatch.setattr(plprices, "kick", lambda: None)
-    data = {"date": date.today().isoformat(), "prices": {"diesel": 6.99}, "eur": 4.66, "at": 0}
+    data = {"date": date.today().isoformat(), "prices": {"diesel": 6.99}, "rates": {"EUR": 4.66, "PLN": 1.0}, "at": 0}
     with db.tx() as conn:
         db.set_setting(conn, plprices.SWITCH, "1")
         db.set_setting(conn, plprices.CACHE, json.dumps(data))

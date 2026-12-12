@@ -3619,6 +3619,10 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .sub-card > .fs-src { margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }  /* the line between two sources runs through the whole window */
 .fs-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .fs-key { margin-top: 8px; display: grid; gap: 4px; }
+.fs-land { margin-bottom: 4px; }
+.fs-cc > .fs-src { margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }
+.fs-cc > .fs-src:last-child { border-bottom: 0; }
+.fs-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 
 /* Charging sessions on the fuel page: one calm row per session - date and time left, levels right, energy / cost / power underneath */
 .trip-kpis .tg { align-content: start; }

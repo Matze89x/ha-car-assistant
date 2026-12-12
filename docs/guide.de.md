@@ -525,11 +525,12 @@ Außerdem:
 
 ### Tanken
 
-**Der Höchstpreis in Polen**
+**Tanken im Ausland**
 
-- Einschalten unter *Einstellungen → System* (*Höchstpreis für Kraftstoff in Polen*). Vorher ist er aus.
-- Solange das Auto in Polen ist, zeigt das Tank-Widget den amtlichen Höchstpreis, und die Tankstellensuche zeigt ihn bei jeder Tankstelle in Polen ohne eigenen Preis, in Złoty und, wenn die App in Euro rechnet, ungefähr in Euro.
-- Eine Tankfüllung lässt sich in Złoty eintragen: im Preisfeld *zł* wählen (in Polen ist es schon gewählt). Umgerechnet wird mit dem Kurs des Tages, die Liste zeigt beides, und den Euro-Betrag kannst du auf das ändern, was deine Bank abgebucht hat.
+- Einschalten unter *Einstellungen → System* (*Tanken im Ausland*). Vorher ist es aus.
+- Solange das Auto in Polen ist, zeigt das Tank-Widget den amtlichen Höchstpreis, und die Tankstellensuche zeigt ihn bei jeder Tankstelle in Polen ohne eigenen Preis, in Złoty und ungefähr in deiner Währung.
+- Steht das Auto in einem Land mit anderer Währung, trägst du die Tankfüllung in dieser Währung ein: Sie ist im Preisfeld schon gewählt, jede andere lässt sich wählen. Umgerechnet wird mit dem Kurs des Tages (polnische Nationalbank), die Liste zeigt beides, und den Betrag kannst du auf das ändern, was deine Bank abgebucht hat. Das Land erkennt die App an der Position des Autos mit vereinfachten Grenzen; nahe einer Grenze die Währung prüfen.
+- Die Einstellungen der Tankstellen (das Zahnrad) zeigen jedes Land mit Währung, Preisquelle und Links zu den Quellen.
 - Mehr darf keine Tankstelle verlangen; es ist nicht der Preis einer bestimmten Tankstelle. Die App liest ihn aus der Bekanntmachung des polnischen Energieministers. Ist seit 5 Tagen keine neue erschienen, wird nichts angezeigt.
 
 **Tanken** hält deine Tankungen fest, nach Monaten. Oben gibt es eine Suche nach Tankstellen.

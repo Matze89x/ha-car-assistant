@@ -525,11 +525,12 @@ You can also:
 
 ### Fuel
 
-**The highest price in Poland**
+**Refuelling abroad**
 
-- Switch it on under *Settings → System* (*Highest fuel price in Poland*). It is off until then.
-- While the car is in Poland, the fuel widget shows the official highest price, and the station search shows it at every station in Poland without a price of its own, in zloty and, when the app counts in euro, roughly in euro.
-- A fill-up can be typed in zloty: choose *zł* inside the price field (chosen by itself while the car is in Poland). It is converted with the rate of that day, the list shows both, and you can correct the euro amount to what your bank charged.
+- Switch it on under *Settings → System* (*Refuelling abroad*). It is off until then.
+- While the car is in Poland, the fuel widget shows the official highest price, and the station search shows it at every station in Poland without a price of its own, in zloty and roughly in your currency.
+- While the car stands in a country with another currency, a fill-up is typed in that currency: it is chosen by itself inside the price field, and any other can be picked. It is converted with the rate of that day (Polish National Bank), the list shows both, and you can correct the amount to what your bank charged. The country is told from the car's position with simplified borders; close to a border, check the currency.
+- The settings of the fuel stations (the cog) list every country with its currency, its price source and links to the sources.
 - It is the most a station may ask, not the price of one station. The app reads it from the notice of the Polish Minister of Energy; when no new notice has appeared for 5 days, nothing is shown.
 
 **Fuel** keeps your fill-ups, by month. At the top it has a search for fuel stations.

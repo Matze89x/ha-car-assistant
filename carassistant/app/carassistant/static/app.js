@@ -1659,3 +1659,18 @@ document.addEventListener("change", (e) => {
     field.placeholder = s.selectedOptions[0].dataset.ph;  // the example in the empty field, in this money
   });
 });
+
+// Stations and prices: one country at a time; the names of the countries come from the browser, in the language of the page.
+document.querySelectorAll("select[data-land]").forEach((sel) => {
+  if (window.Intl && Intl.DisplayNames) {
+    const names = new Intl.DisplayNames([document.documentElement.lang || "en"], { type: "region" });
+    const chosen = sel.value;
+    const opts = Array.from(sel.options);
+    opts.forEach((o) => { o.textContent = names.of(o.value) || o.value; });
+    opts.sort((a, b) => a.textContent.localeCompare(b.textContent)).forEach((o) => sel.appendChild(o));
+    sel.value = chosen;
+  }
+  sel.addEventListener("change", () => {
+    sel.closest(".sub-card").querySelectorAll("[data-cc]").forEach((b) => { b.hidden = b.dataset.cc !== sel.value; });
+  });
+});

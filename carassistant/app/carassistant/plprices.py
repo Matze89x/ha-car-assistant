@@ -2,7 +2,7 @@
 
 The law of 2026 lets the minister set, for some days at a time, the price no station may ask more than. The notices are public and come from the
 official API of the Sejm (no key, nothing of the person is sent); the newest one is read from its PDF. It is NOT the price of one station.
-Off until it is switched on (System -> online). The zloty are also shown in euro (the average rate of the National Bank of Poland).
+Off until it is switched on (System -> online). The zloty are also shown in the app's own money (money.py).
 Whether the car is in Poland is told from its last position with a simplified outline of the country - nobody is asked for that; within a
 kilometre or two of the border it can be wrong.
 """
@@ -21,12 +21,11 @@ from datetime import date, timedelta
 
 import requests
 
-from . import db
+from . import db, units
 
 log = logging.getLogger(__name__)
 
 API = "https://api.sejm.gov.pl/eli/acts"
-RATE_URL = "https://api.nbp.pl/api/exchangerates/rates/a/eur/?format=json"
 USER_AGENT = "ha-car-assistant"
 SWITCH = "pl.maxprice"
 CACHE = "pl.maxprice.data"
@@ -105,39 +104,14 @@ def fetch() -> dict | None:
         prices = parse("\n".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(pdf)).pages[:3]))
         if not prices:
             return None
-        out = {"date": str(item["announcementDate"])[:10], "prices": prices, "eur": None, "at": time.time()}
+        out = {"date": str(item["announcementDate"])[:10], "prices": prices, "at": time.time()}
     except Exception as exc:  # the network, a changed answer, an unreadable file: nothing is shown, the next try is later
         log.warning("Polish maximum price: %s", type(exc).__name__)
         return None
-    try:
-        out["eur"] = float(_get(RATE_URL).json()["rates"][0]["mid"])
-    except Exception as exc:  # without a rate the zloty stand alone
-        log.warning("Polish maximum price, rate: %s", type(exc).__name__)
+    from . import money
+
+    out["rates"] = money.table(date.today().isoformat())  # without rates the zloty stand alone
     return out
-
-
-def rate(code: str, day: str) -> float | None:
-    """How many zloty one unit of ``code`` cost on ``day`` (the last rate of the National Bank of Poland up to then), else None."""
-    try:
-        end = min(date.fromisoformat(day), date.today())
-        url = f"https://api.nbp.pl/api/exchangerates/rates/a/{code.lower()}/{end - timedelta(days=10)}/{end}/?format=json"
-        return float(_get(url).json()["rates"][-1]["mid"]) or None
-    except Exception as exc:  # no network, an unknown currency, a date without a rate
-        log.warning("Exchange rate: %s", type(exc).__name__)
-        return None
-
-
-def offers_zloty(conn: sqlite3.Connection, code: str) -> bool:
-    """May an amount be typed in zloty: switched on, and the app counts in another money."""
-    return enabled(conn) and code.upper() != "PLN"
-
-
-def car_in_poland(conn: sqlite3.Connection, vehicle_id: int) -> bool:
-    row = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'position'", (vehicle_id,)).fetchone()
-    try:
-        return in_poland(*(float(x) for x in row["value"].split(",")))
-    except (TypeError, ValueError, AttributeError):
-        return False
 
 
 def mark_stations(conn: sqlite3.Connection, vehicle, search: dict | None) -> dict | None:
@@ -194,7 +168,7 @@ def info(conn: sqlite3.Connection, vehicle, home_country: str = "", today: date 
     if not (here or anywhere):
         return None
     data = cached(conn)
-    if data is None or time.time() - data.get("at", 0) > FRESH_SECONDS:
+    if data is None or "rates" not in data or time.time() - data.get("at", 0) > FRESH_SECONDS:
         kick()
     if not data or not data.get("prices"):
         return None
@@ -202,6 +176,8 @@ def info(conn: sqlite3.Connection, vehicle, home_country: str = "", today: date 
     if (today or date.today()) - day > timedelta(days=MAX_AGE_DAYS):
         return None
     wanted = [k for k in ("e95", "e98", "diesel") if ("diesel" if k == "diesel" else "petrol") in fuels]
-    rate = data.get("eur")
-    rows = [{"key": k, "zl": data["prices"][k], "eur": data["prices"][k] / rate if rate else None} for k in wanted if k in data["prices"]]
+    home = units.of().currency
+    rates = data.get("rates") or {}
+    one = rates.get(home) if home != "PLN" else None  # zloty per one unit of the app's money
+    rows = [{"key": k, "zl": data["prices"][k], "home": data["prices"][k] / one if one else None} for k in wanted if k in data["prices"]]
     return {"date": day, "rows": rows} if rows else None
