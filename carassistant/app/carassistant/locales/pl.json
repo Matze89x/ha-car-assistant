@@ -1806,7 +1806,6 @@
   "odo.edit": "Zmień stan licznika",
   "odo.history_link": "Wszystkie odczyty",
   "odo.odd_link": "Odczyt nie pasuje - sprawdź",
-  "odo.cut": "Sprawdź licznik",
   "odo.history_title": "Odczyty licznika",
   "odo.history_intro": "Każda wartość licznika tego samochodu, miesiąc po miesiącu - ta, która nie pasuje do pozostałych, jest oznaczona.",
   "odo.check_one": "1 odczyt nie pasuje do pozostałych",

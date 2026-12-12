@@ -417,11 +417,3 @@
 {% macro page_foot(n, what='', extra='') -%}
 <p class="page-foot">{{ (_('page.count_one', n=n) if n == 1 else _('page.count_n', n=n)) if n else '' }}{% if what %} {{ what }}{% endif %}{% if extra %}{{ ' · ' if n }}{{ extra }}{% endif %}</p>
 {%- endmacro %}
-
-{# A reading that lost its last three figures: typed as 86.020 before the thousands mark was read, saved as 86. Nothing is changed by itself - the
-   figures are gone - the entry is marked and leads to its form. #}
-{% macro km_cut(km, now, href) -%}
-  {%- if km is not none and now and now >= 10000 and km > 0 and km < 1000 and km <= now // 1000 + 1 -%}
-    <a class="badge soon km-cut" href="{{ href }}">{{ icon('alert', 14) }} {{ _('odo.cut') }}</a>
-  {%- endif -%}
-{%- endmacro %}

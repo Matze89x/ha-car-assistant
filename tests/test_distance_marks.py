@@ -1,7 +1,7 @@
 """A distance typed with a thousands mark (85.100 km) is 85,100 km, not 85."""
 
 import pytest
-from tests.test_web import create_vehicle, slug
+from tests.test_web import create_vehicle
 
 from carassistant.entities import parse_distance
 
@@ -25,12 +25,3 @@ def test_every_entry_keeps_the_whole_distance(client):
         seen = [r[0] for r in conn.execute("SELECT odometer_km FROM odometer WHERE vehicle_id = ?", (vid,))]
         fuel = conn.execute("SELECT odometer_km FROM fuel").fetchone()[0]
     assert {50200, 50300} <= set(seen) and fuel == 50400
-
-
-def test_a_reading_that_lost_its_figures_is_marked(client):
-    vid = create_vehicle(client)  # 50,000 km
-    client.post(f"/v/{vid}/e/fuel", data={"date": "2026-12-10", "amount": "40", "odometer_km": "50"})
-    client.post(f"/v/{vid}/e/service", data={"date": "2026-12-10", "title": "Oil", "odometer_km": "50400"})
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
-    assert page.count("km-cut") == 1
-    assert "km-cut" not in client.get(f"/v/{slug(vid)}/e/service").text
