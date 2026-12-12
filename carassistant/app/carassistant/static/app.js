@@ -116,9 +116,27 @@ document.addEventListener("change", function (event) {
   if (form) {
     var hidden = form.querySelector("input[name=enabled]");
     if (hidden) { hidden.value = event.target.checked ? "1" : "0"; }
-    form.submit();
+    var plain = window.fetch && (form.getAttribute("method") || "get").toLowerCase() === "post" && !form.querySelector("input[type=file]");
+    if (plain) { window.caSend(form, true); } else { form.submit(); }  // a switch or a choice: saved in the background with the shared "Saved" notice (the page then reads itself again); files and searches go the old way
   }
 });
+
+// ONE way to save without a page of its own (docs/design.md, "Saving"): send the form in the background, say "Saved" or "Not saved" in the same toast everywhere.
+// A failure (or an answer that says error) shows the error and reads the page again, so the control shows what is really stored. reload = read the page again after a
+// success (the toast is shown again after the reload).
+window.caSend = function (form, reload) {
+  var say = function (ok) { if (window.caSaved) { window.caSaved(ok); } };
+  return fetch(form.getAttribute("action"), { method: "POST", body: new FormData(form), credentials: "same-origin" }).then(function (r) {
+    var ok = r.ok && !/[?&]m=(err\.|[a-z_.]*\.err_)/.test(r.url || "");
+    if (ok && reload) {
+      try { sessionStorage.setItem("ca.saved", "1"); } catch (e) { /* no memory for it: no toast after the reload */ }
+      location.reload(); return ok;
+    }
+    say(ok);
+    if (!ok) { setTimeout(function () { location.reload(); }, 1600); }
+    return ok;
+  }, function () { say(false); setTimeout(function () { location.reload(); }, 1600); return false; });
+};
 
 // Gliding marker of the navigation: start at the previously active entry, then slide to the current one.
 (function () {
@@ -331,7 +349,7 @@ document.addEventListener("change", function (event) {
       clearTimeout(timer);
       timer = setTimeout(function () {
         var fd = new FormData(navset); fd.append("ajax", "1");
-        post(navset.getAttribute("action"), fd).then(function () { refreshBar(true); });
+        post(navset.getAttribute("action"), fd).then(function (r) { if (window.caSaved) { window.caSaved(r.ok); } refreshBar(true); });
       }, 300);
     };
     navset.addEventListener("sortchange", function () { setTimeout(save, 0); });
@@ -349,8 +367,9 @@ document.addEventListener("change", function (event) {
     if (sw && sw.getAttribute && sw.getAttribute("data-fn") && window.fetch) {  // a switch inside the navigation editor
       var data = new FormData(); data.set("enabled", sw.checked ? "1" : "0"); data.set("ajax", "1");
       var line = sw.closest(".navrow"); if (line) { line.classList.toggle("off-row", !sw.checked); }
-      post(sw.getAttribute("data-fn"), data).then(function () {
-        if (sw.getAttribute("data-stay")) { refreshBar(false, true); } else { window.location.reload(); }
+      post(sw.getAttribute("data-fn"), data).then(function (r) {
+        if (!r.ok) { if (window.caSaved) { window.caSaved(false); } setTimeout(function () { window.location.reload(); }, 1600); return; }
+        if (sw.getAttribute("data-stay")) { if (window.caSaved) { window.caSaved(true); } refreshBar(false, true); } else { try { sessionStorage.setItem("ca.saved", "1"); } catch (e) { /* no toast */ } window.location.reload(); }
       });
       return;
     }
@@ -359,7 +378,7 @@ document.addEventListener("change", function (event) {
     var fd = new FormData(form); fd.set("enabled", box.checked ? "1" : "0"); fd.set("ajax", "1");
     var row = form.closest(".fn-row");
     if (row) { row.classList.toggle("off", !box.checked); }
-    post(form.getAttribute("action"), fd).then(function () { refreshBar(false, true); });
+    post(form.getAttribute("action"), fd).then(function (r) { if (window.caSaved) { window.caSaved(r.ok); } refreshBar(false, true); });
   });
 })();
 
@@ -438,7 +457,7 @@ document.addEventListener("focusin", function (e) { var t = e.target; if (t && t
         clearTimeout(saveTimer);
         saveTimer = setTimeout(function () {
           var body = new FormData(); body.append("accent", hex); body.append("ajax", "1");
-          fetch(accentBox.getAttribute("data-save"), { method: "POST", body: body, credentials: "same-origin" });
+          fetch(accentBox.getAttribute("data-save"), { method: "POST", body: body, credentials: "same-origin" }).then(function (r) { if (window.caSaved) { window.caSaved(r.ok); } });
         }, 250);
       }
     }
@@ -504,7 +523,7 @@ document.addEventListener("focusin", function (e) { var t = e.target; if (t && t
           document.head.appendChild(fresh);
         }
       } else { apply(); }
-      post(themeForm);
+      post(themeForm).then(function (r) { if (window.caSaved) { window.caSaved(r.ok); } });
     });
   }
 
@@ -513,7 +532,7 @@ document.addEventListener("focusin", function (e) { var t = e.target; if (t && t
       var gate = event.target && event.target.getAttribute && event.target.getAttribute("data-live-when"), on = gate && form.querySelector(gate);
       if (gate && !(on && on.checked)) { return; }  // a choice that only counts while its switch is on stays in the form until then
       if (!window.fetch) { form.submit(); return; }
-      post(form).then(function () { if (form.hasAttribute("data-reload")) { location.reload(); } });
+      window.caSend(form, form.hasAttribute("data-reload"));
     });
   });
 

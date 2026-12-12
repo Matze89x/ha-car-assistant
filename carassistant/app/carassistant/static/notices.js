@@ -3,6 +3,7 @@
      all land there in the same tile, with an icon and the tint of their kind. */
   var main = document.querySelector("main"), slot = main && main.querySelector(".notice-slot"), icons = document.getElementById("notice-icons");
   if (!main) { return; }
+  var tpl = icons;
   function icon(kind) { var s = icons && icons.content.querySelector('[data-k="' + kind + '"]'); return s ? s.firstElementChild.cloneNode(true) : null; }
   function tile(kind, nodes, cls) {
     var box = document.createElement("div"), body = document.createElement("span");
@@ -13,6 +14,21 @@
     box.appendChild(body);
     return box;
   }
+  /* ONE feedback for every save that happens without a page load (a switch, a choice, a Save in a window): a toast at the top that leaves by itself.
+     window.caSaved(true) says "Saved", window.caSaved(false) says that it failed (the caller puts the control back). */
+  var saveHost = null;
+  window.caSaved = function (ok, text) {
+    var msg = text || (tpl && tpl.getAttribute(ok ? "data-saved" : "data-failed")) || "";
+    if (!msg) { return; }
+    if (!saveHost) { saveHost = document.createElement("div"); saveHost.className = "toast-host"; document.body.appendChild(saveHost); }
+    saveHost.querySelectorAll(".notice").forEach(function (old) { old.remove(); });  /* one at a time: the newest replaces the old */
+    var box = tile(ok ? "ok" : "err", [document.createTextNode(msg)], "toast");
+    saveHost.appendChild(box);
+    function leave() { box.classList.add("fading"); setTimeout(function () { box.remove(); }, 600); }
+    box.addEventListener("click", leave);
+    setTimeout(leave, ok ? 2200 : 7000);
+  };
+  try { if (sessionStorage.getItem("ca.saved")) { sessionStorage.removeItem("ca.saved"); window.caSaved(true); } } catch (e) { /* no memory: no notice */ }
   if (!slot) {  /* a page without a header (Home): the messages float in as a toast and leave again - they take no room and stick to nothing */
     var host = null;
     main.querySelectorAll(".flash").forEach(function (el) {

@@ -626,6 +626,8 @@
   "msg.nav_saved": "Nawigacja zapisana.",
   "tile.last_trip": "Ostatni przejazd",
   "msg.saved": "Zapisano.",
+  "save.done": "Zapisano ✓",
+  "save.failed": "Nie zapisano - spróbuj ponownie.",
   "msg.deleted": "Usunięto.",
   "msg.restored": "Kopia zapasowa przywrócona.",
   "notify.closures_open": "Otwarte drzwi lub okna: {n}",
