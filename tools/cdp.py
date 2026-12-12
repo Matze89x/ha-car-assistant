@@ -261,8 +261,12 @@ class Browser:
     def wait_for(self, js: str, seconds: float = 40) -> None:
         end = time.time() + seconds
         while time.time() < end:
-            if self.run(f"!!({js})"):
-                return
+            try:
+                if self.run(f"!!({js})"):
+                    return
+            except RuntimeError as err:
+                if "TypeError" not in str(err):  # a page that is just being replaced has no body yet: wait on; any other script error is real
+                    raise
             time.sleep(0.4)
         raise RuntimeError(f"timed out waiting for: {js}")
 
