@@ -3,7 +3,7 @@
 import json
 from datetime import date
 
-from tests.test_web import create_vehicle
+from tests.test_web import create_vehicle, slug
 
 from carassistant import db, plprices
 
@@ -57,3 +57,25 @@ def test_a_fill_up_typed_in_zloty_is_kept_in_both(client, monkeypatch):
     client.post("/v/1/e/fuel/1", data={"date": "2026-12-10", "amount": "40", "price_total": "71,5"})
     with db.tx() as conn:  # the bank's own rate: the zloty stay
         assert tuple(conn.execute("SELECT price_total, paid_total FROM fuel").fetchone()) == (71.5, 280.0)
+
+
+def test_every_station_in_poland_shows_the_price_with_its_footnote(client, monkeypatch):
+    from carassistant import db, plprices, stations
+
+    vid = create_vehicle(client)
+    monkeypatch.setattr(plprices, "kick", lambda: None)
+    data = {"date": date.today().isoformat(), "prices": {"diesel": 6.99}, "eur": 4.66, "at": 0}
+    with db.tx() as conn:
+        db.set_setting(conn, plprices.SWITCH, "1")
+        db.set_setting(conn, plprices.CACHE, json.dumps(data))
+        conn.execute(
+            "INSERT OR REPLACE INTO live(vehicle_id, key, value, updated) VALUES (?, 'position', '52.3507,14.561', '2026-12-10T00:00:00+00:00')",
+            (vid,),
+        )
+    found = [
+        stations.Station("Over there", "", "", 52.352, 14.57, 0.3),
+        stations.Station("This side", "", "", 52.347, 14.54, 1.4),
+    ]
+    monkeypatch.setattr(stations, "nearby", lambda *a: (found, "osm"))
+    page = client.get(f"/v/{slug(vid)}/e/fuel?go=1").text
+    assert page.count("stn-p stn-cap") == 1 and "6.99" in page and "≈ 1.50" in page and "Polish National Bank" in page

@@ -1047,7 +1047,6 @@
   "fuel.price_unit_cur": "Cena za {u}",
   "fuel.price_total_cur": "Cena łączna",
   "fuel.currency": "Waluta",
-  "fuel.eg": "np. {v}",
   "err.rate": "Nie udało się pobrać kursu. Wpisz kwotę we własnej walucie.",
   "pl.switch": "Maksymalna cena paliwa w Polsce",
   "pl.switch_hint": "Pokazuje w Polsce urzędową cenę maksymalną i pozwala wpisywać tankowania w złotych. Odczytuje obwieszczenie rządu i kursy Narodowego Banku Polskiego; nic o tobie nie jest wysyłane.",
