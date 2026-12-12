@@ -2205,6 +2205,12 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 year_groups=_year_groups(all_rows, ("cost",)),
                 today=date.today().isoformat(),
             )
+        # a new entry and the odometer: what the car itself reports is filled in; a reading a person typed is only shown, grey (it may be weeks old)
+        now_km = summary.current_odometer(conn, vid)
+        shown_km = round(units.of(vehicle).d(now_km)) if now_km else None
+        from_car = bool(shown_km) and summary.odometer_from_car(conn, vid)
+        extra["odo_new"] = shown_km if from_car else ""
+        extra["odo_hint"] = fnum(shown_km) if shown_km and not from_car else ""
         if key == "fuel":
             view = fuel_view(conn, vehicle, request, form, edit_id)  # a car with two energies: the tab that is open
             extra["view"] = view

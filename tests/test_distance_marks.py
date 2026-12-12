@@ -1,7 +1,7 @@
 """A distance typed with a thousands mark (85.100 km) is 85,100 km, not 85."""
 
 import pytest
-from tests.test_web import create_vehicle
+from tests.test_web import create_vehicle, slug
 
 from carassistant.entities import parse_distance
 
@@ -25,3 +25,14 @@ def test_every_entry_keeps_the_whole_distance(client):
         seen = [r[0] for r in conn.execute("SELECT odometer_km FROM odometer WHERE vehicle_id = ?", (vid,))]
         fuel = conn.execute("SELECT odometer_km FROM fuel").fetchone()[0]
     assert {50200, 50300} <= set(seen) and fuel == 50400
+
+
+def test_a_new_entry_shows_the_odometer_of_now(client, monkeypatch):
+    from carassistant import summary
+
+    vid = create_vehicle(client)  # 50,000 km, typed by hand: only shown
+    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    assert 'name="odometer_km" value="" placeholder="50,000"' in page
+    monkeypatch.setattr(summary, "odometer_from_car", lambda conn, vehicle_id: True)
+    for kind in ("fuel", "service"):
+        assert 'name="odometer_km" value="50,000"' in client.get(f"/v/{slug(vid)}/e/{kind}").text, kind
