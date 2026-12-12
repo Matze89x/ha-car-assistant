@@ -205,7 +205,6 @@ def manifest() -> dict:
         "kind": "plugin",
         "name": "Design variants",
         "version": "1.0.0",
-        "min_app": "0.8.1.3",  # shared fields and values of an items setting came with 0.8.1.3; the package is offered by the Developer add-on only (dev_only in the index)
         "description": "Every design a settings page can have, on seven tabs.",
         "l10n": {
             "de": {
@@ -222,5 +221,11 @@ def manifests() -> list[dict]:
     return [manifest()]
 
 
+SOURCE_MIN_APP = "0.8.1.3"  # shared fields and values of an items setting came with 0.8.1.3
+
+
 if __name__ == "__main__":
-    print(json.dumps(manifest(), indent=2, ensure_ascii=False))
+    import sys
+
+    # ``--source``: the package as the sources repository holds it (offered by the Developer add-on only: ``dev_only`` in its index), with the oldest app it needs
+    print(json.dumps({**manifest(), **({"min_app": SOURCE_MIN_APP} if "--source" in sys.argv else {})}, indent=2, ensure_ascii=False))
