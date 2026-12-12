@@ -198,6 +198,9 @@
   <form method="post" action="{{ base }}/settings/geocoder" data-live id="geocoder">
     <label>{{ _('settings.geocoder') }}<input type="url" name="url" value="{{ geocoder_url }}" maxlength="300" placeholder="https://nominatim.openstreetmap.org/reverse"></label>
   </form>
+  <form method="post" action="{{ base }}/settings/pl-price" data-live id="pl-price">
+    {{ switch_row('on', _('pl.switch'), pl_on, hint=_('pl.switch_hint')) }}
+  </form>
   <form method="post" action="{{ base }}/settings/google" data-live id="google">
     {{ switch_row('help', _('settings.google_help'), google_help) }}
   </form>

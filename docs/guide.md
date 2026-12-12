@@ -525,6 +525,12 @@ You can also:
 
 ### Fuel
 
+**The highest price in Poland**
+
+- Switch it on under *Settings → System* (*Highest fuel price in Poland*). It is off until then.
+- While the car is in Poland, the fuel page and the fuel widget show the official highest price of petrol and diesel, in zloty and, when the app counts in euro, roughly in euro.
+- It is the most a station may ask, not the price of one station. The app reads it from the notice of the Polish Minister of Energy; when no new notice has appeared for 5 days, nothing is shown.
+
 **Fuel** keeps your fill-ups, by month. At the top it has a search for fuel stations.
 
 **The fuel station search**

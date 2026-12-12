@@ -64,6 +64,7 @@ from . import (
     navproviders,
     notices,
     notify,
+    plprices,
     push,
     regional,
     repeat,
@@ -581,6 +582,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         if name == "settings_section.html":  # the System tab tells once that a saved address of Home Assistant itself was taken out
             ctx["ext_removed_ha"] = db.get_setting(conn, "ext.removed_ha", "") or ""
         ctx["google_help"] = db.get_setting(conn, "google.help", "0") == "1"
+        ctx["pl_on"] = plprices.enabled(conn)
         ctx.setdefault("external_url", config.external_url())
         ctx["port_on"] = (
             ha.network_port()[1] is not None
@@ -1315,10 +1317,12 @@ def vehicle_overview(request: Request, vid: int):
             ):  # a range extender: its battery is the big figure, so the range on the battery alone belongs to it
                 hero["electric_range"] = vehicle_status.electric_range(live_rows)
         costs_wd = _costs_tile(conn, vid) if "costs" in drawn else None
+        pl = plprices.info(conn, vehicle, countries.current()) if "fuel" in drawn else None
         return render(
             request,
             "vehicle.html",
             costs_wd=costs_wd,
+            pl=pl,
             energy_open=not energy.locked(vehicle),  # the energy of the car was never chosen: a tile asks for it
             odo_next=odo_next,
             reminders=reminders,
@@ -2204,6 +2208,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
             view = fuel_view(conn, vehicle, request, form, edit_id)  # a car with two energies: the tab that is open
             extra["view"] = view
             extra["stn"] = station_context(request, vehicle, view)  # the fuel stations (or the charging points) are part of this page now
+            extra["pl"] = plprices.info(conn, vehicle, countries.current())
             if view["electric"]:
                 extra["home_price"] = charge_detect.home_price(conn, vid)
             extra["fs_pref"] = stations.preferred_charge_source() if view["electric"] else stations.preferred_source()
@@ -3645,6 +3650,18 @@ async def settings_geocoder(request: Request):
     with db.tx() as conn:
         db.set_setting(conn, "map.geocoder_url", value or None)
     config.forget_settings()
+    return go(request, "/settings/system#online", "saved")
+
+
+@app.post("/settings/pl-price")
+async def settings_pl_price(request: Request):
+    """The official highest fuel price of Poland (plprices.py): fetched only while this is on."""
+    form = await form_dict(request)
+    on = bool(form.get("on"))
+    with db.tx() as conn:
+        db.set_setting(conn, plprices.SWITCH, "1" if on else "0")
+    if on:
+        await run_in_threadpool(plprices.refresh)
     return go(request, "/settings/system#online", "saved")
 
 

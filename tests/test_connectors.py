@@ -227,7 +227,7 @@ def test_events_refuel_and_interval(api):
 def test_range_and_tank_amount_show_for_fuel_and_electric_cars(api):
     from carassistant import status
 
-    live = {"range_km": ("420", "2026-11-16T08:00:00+00:00"), "fuel_level": ("61", "x")}
+    live = {"range_km": ("420", datetime(2026, 11, 16, 8, tzinfo=UTC)), "fuel_level": ("61", "x")}
     t = lambda key, **k: key  # noqa: E731
     hero = status.hero_range(live, t, 50, "L")
     assert hero["km"] == 420 and hero["pct"] == 61 and hero["liters"] == 30.5  # the amount from the level and the size of the tank
