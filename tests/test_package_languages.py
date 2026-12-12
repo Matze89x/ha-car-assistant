@@ -8,7 +8,13 @@ from pathlib import Path
 import pytest
 
 BUNDLE = Path(__file__).resolve().parents[1] / "carassistant" / "app" / "carassistant" / "stdsource"
-PACKAGES = sorted(BUNDLE.glob("*/*/plugin.json"))
+_DEV_ONLY = {
+    p["id"]
+    for index in BUNDLE.glob("*/index.json")
+    for p in json.loads(index.read_text(encoding="utf-8")).get("packages", [])
+    if p.get("dev_only") is True  # tools for the Developer add-on: no pages in other languages
+}
+PACKAGES = sorted(m for m in BUNDLE.glob("*/*/plugin.json") if m.parent.name not in _DEV_ONLY)
 LANGUAGES = ("de", "pl")
 
 
@@ -54,6 +60,8 @@ def test_the_lists_of_the_source_name_the_packages_in_every_language():
     for kind in ("integrations", "plugins"):
         listed = json.loads((BUNDLE / kind / "index.json").read_text(encoding="utf-8"))["packages"]
         for item in listed:
+            if item.get("dev_only") is True:
+                continue
             assert set((item.get("l10n") or {}).get("pl", {})) == set((item.get("l10n") or {}).get("de", {})), item["id"]
             manifest = json.loads((BUNDLE / kind / item["id"] / "plugin.json").read_text(encoding="utf-8"))
             assert str(manifest["version"]) == str(item["version"]), item["id"]
