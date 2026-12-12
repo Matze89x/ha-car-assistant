@@ -1046,7 +1046,7 @@
   "pl.e98": "Benzyna 98",
   "pl.diesel": "Olej napędowy",
   "pl.since": "Cena urzędowa · {date}",
-  "pl.hint": "Żadna stacja nie może żądać więcej. To nie jest cena konkretnej stacji.",
+  "pl.hint": "* Urzędowa cena maksymalna: żadna stacja nie może żądać więcej. To nie jest cena konkretnej stacji.",
   "pl.line": "Polska: maks. {price} zł/l",
   "pl.max": "maks. {price} zł/l",
   "pl.switch": "Maksymalna cena paliwa w Polsce",

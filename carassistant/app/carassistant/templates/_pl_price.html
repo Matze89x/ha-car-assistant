@@ -1,13 +1,13 @@
 {% from "_macros.html" import icon with context %}
 {# Poland: the official highest price a station may ask (plprices.py). Not the price of one station - it says so. A window as every other: head,
-   one hint, the facts with a line above each. #}
+   the facts with a line above each, the footnote of the star under them. #}
 <section class="card pl-price">
   <div class="card-head">
     <span class="mi-ic c6">{{ icon('cash-multiple', 20) }}</span>
     <div class="card-ht"><h2>{{ _('pl.title') }}</h2><small>{{ _('pl.since', date=fdate(pl.date)) }}</small></div>
   </div>
-  <p class="hint">{{ icon('info', 14) }} {{ _('pl.hint') }}</p>
   <ul class="pl-addview">
-    {% for r in pl.rows %}<li><span>{{ _('pl.' ~ r.key) }}</span><span><b>{{ _('pl.max', price=fnum(r.zl, 2)) }}</b>{% if r.eur and units.cur == '€' %} <span class="muted">≈ {{ fnum(r.eur, 2) }} €</span>{% endif %}</span></li>{% endfor %}
+    {% for r in pl.rows %}<li><span>{{ _('pl.' ~ r.key) }}</span><span><b>{{ _('pl.max', price=fnum(r.zl, 2)) }}*</b>{% if r.eur and units.cur == '€' %} <span class="muted">≈ {{ fnum(r.eur, 2) }} €</span>{% endif %}</span></li>{% endfor %}
   </ul>
+  <p class="hint">{{ icon('info', 14) }} {{ _('pl.hint') }}</p>
 </section>
