@@ -6,7 +6,14 @@
 {% set fu = vurl %}
 {# a car with two energies: the words of the tab that is open (charging words on the tab of the electricity, fuel words on the other - whatever the page is called) #}
 {% set T = (tc if view.electric else tf) if view.two else _ %}
+{% macro cur_pick(r, eg_home, eg_zl) %}{# the money of an amount, inside the field: the app's own or zloty (chosen by itself for a new entry while the car is in Poland) #}
+  {%- set z = (form.get('cur') == 'PLN') if form.get('cur') else (zl.here and (not r or r['price_total'] is none)) -%}
+  <select name="cur" data-cur aria-label="{{ _('fuel.currency') }}"><option value="" data-ph="{{ _('fuel.eg', v=eg_home) }}">{{ units.cur }}</option><option value="PLN" data-ph="{{ _('fuel.eg', v=eg_zl) }}"{{ ' selected' if z }}>zł</option></select>
+{%- endmacro %}
+
+{# is zloty chosen for this form (the examples in the empty fields follow it) #}
 {% macro fuelform(r, url, est=none) %}
+  {% set z = zl and ((form.get('cur') == 'PLN') if form.get('cur') else (zl.here and (not r or r['price_total'] is none))) %}
   {# one form for a new refuel and for the card of an entry: the scan row above the fields, the bar of every other list below (close, delete, save) #}
   <form class="fuel-form tp-form" method="post" action="{{ url }}">
     {% if booking and not r %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
@@ -23,8 +30,8 @@
     {% endif %}
     {% if view.two %}<input type="hidden" name="fuel_kind" value="{{ view.kind }}">{# the energy is the tab: the amount below is in ITS unit #}{% endif %}
     <div class="eq-two">{% for name in ('date', 'odometer_km') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if r else (form.get(name) or (today if name == 'date' else '')), true, '', mk.get(name, '')) }}</label>{% endfor %}</div>
-    <div class="eq-two">{% for name in ('amount', 'price_per_unit') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if r else form.get(name), true, ('~' ~ fnum(units.v(est, unit), 0)) if (est and name == 'amount') else '', mk.get(name, '')) }}</label>{% endfor %}</div>
-    <div class="eq-two">{% set f = entity.fields|selectattr('name', 'equalto', 'price_total')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['price_total'] if r else form.get('price_total'), true, '', mk.get('price_total', '')) }}</label>
+    <div class="eq-two">{% for name in ('amount', 'price_per_unit') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{% if zl and name == 'price_per_unit' %}{{ _('fuel.price_unit_cur', u=units.vol_unit(unit)) }}<span class="money-cur">{{ field_input(f, disp(f, r[name]) if r else form.get(name), true, _('fuel.eg', v=fnum(6.59, 2) if z else fnum(1.679, 3)), mk.get(name, '')) }}{{ cur_pick(r, fnum(1.679, 3), fnum(6.59, 2)) }}</span>{% else %}{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if r else form.get(name), true, (('~' ~ fnum(units.v(est, unit), 0)) if est else _('fuel.eg', v=fnum(42.5, 1))) if name == 'amount' else _('fuel.eg', v=fnum(1.679, 3)), mk.get(name, '')) }}{% endif %}</label>{% endfor %}</div>
+    <div class="eq-two">{% set f = entity.fields|selectattr('name', 'equalto', 'price_total')|first %}<label>{% if zl %}{{ _('fuel.price_total_cur') }}<span class="money-cur">{{ field_input(f, r['price_total'] if r else form.get('price_total'), true, _('fuel.eg', v=fnum(300, 2) if z else fnum(70, 2)), mk.get('price_total', '')) }}{{ cur_pick(r, fnum(70, 2), fnum(300, 2)) }}</span>{% else %}{{ flabel(f, T) }}{{ field_input(f, r['price_total'] if r else form.get('price_total'), true, _('fuel.eg', v=fnum(70, 2)), mk.get('price_total', '')) }}{% endif %}</label>
       {% set f = entity.fields|selectattr('name', 'equalto', 'station')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['station'] if r else form.get('station'), true, '', mk.get('station', '')) }}</label></div>
     {{ switch_row('full_tank', T('f.full_tank'), (r['full_tank'] if r else 1)) }}
     {% set f = entity.fields|selectattr('name', 'equalto', 'notes')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['notes'] if r else form.get('notes'), true, '', mk.get('notes', '')) }}</label>
@@ -54,7 +61,6 @@
 {% call msg_card('plug' if it.charge else 'gas-station', _('fuel.todo_charge_title' if it.charge else 'fuel.todo_title'), _('fuel.todo_charge_text' if it.charge else ('fuel.todo_text' if it.rise else 'fuel.todo_text_plain'), pct=it.rise or '', litres=(' (~' ~ it.litres ~ ' ' ~ it.unit ~ ')') if it.litres else ''), small=fdate(it.date)) %}<a class="button primary" href="{{ fu }}?{{ 'kind=second&' if view.query }}edit={{ it.id }}#fuel-{{ it.id }}">{{ icon('pencil', 16) }}<span>{{ _('fuel.todo_btn') }}</span></a>{% endcall %}
 {% endfor %}
 {% if wallbox %}{% include "_wallbox_card.html" %}{% endif %}
-{% if pl %}{% include "_pl_price.html" %}{% endif %}
 {% if stn %}{% include "_fuel_settings.html" %}{% endif %}
 {% if stn %}
 <section class="tp-sec" id="stations">
@@ -132,7 +138,7 @@
     <article class="rec rcpt rec-tap{{ ' editing' if edit_id == r['id'] }}" id="fuel-{{ r['id'] }}" tabindex="0" data-rec-edit>
       <div class="rcpt-head"><span>{{ fdate(r['date']) }}</span><span>{{ r['station'] or '' }}</span></div>
       <div class="rcpt-line"><h3>{% if draft %}{{ _('fuel.todo_charge_title' if r['auto_kind'] == 'charge' else 'fuel.todo_title') }}{% else %}{{ fnum(units.v(r['amount'], ru), 1) if r['amount'] is not none else '–' }} {{ units.vol_unit(ru) }}{% endif %}</h3>
-        {% if r['price_total'] is not none %}<span class="rcpt-price">{{ fnum(r['price_total'], 2) }} {{ units.cur }}</span>{% elif draft %}<span class="badge soon">{{ _('fuel.to_complete') }}</span>{% endif %}</div>
+        {% if r['price_total'] is not none %}<span class="rcpt-price">{{ fnum(r['price_total'], 2) }} {{ units.cur }}{% if r['paid_cur'] == 'PLN' and r['paid_total'] is not none %} <small class="muted">({{ fnum(r['paid_total'], 2) }} zł)</small>{% endif %}</span>{% elif draft %}<span class="badge soon">{{ _('fuel.to_complete') }}</span>{% endif %}</div>
       {% set cs = charge_of.get(r['id']) %}
       <div class="rcpt-foot">
         <div class="rcpt-chips">

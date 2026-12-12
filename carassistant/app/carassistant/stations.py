@@ -58,6 +58,7 @@ class Station:
     access: str = ""  # restrictions (customers only, private ...)
     hours: str = ""
     provider: str = ""  # the data provider that must be named (Open Charge Map hands out data of many)
+    cap: dict | None = None  # Poland: the official highest price for a station without a price of its own (plprices.py)
 
 
 _cache: dict[tuple, tuple[float, Any]] = {}

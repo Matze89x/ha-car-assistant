@@ -16,6 +16,7 @@ import re
 import sqlite3
 import threading
 import time
+from dataclasses import replace
 from datetime import date, timedelta
 
 import requests
@@ -115,6 +116,47 @@ def fetch() -> dict | None:
     return out
 
 
+def rate(code: str, day: str) -> float | None:
+    """How many zloty one unit of ``code`` cost on ``day`` (the last rate of the National Bank of Poland up to then), else None."""
+    try:
+        end = min(date.fromisoformat(day), date.today())
+        url = f"https://api.nbp.pl/api/exchangerates/rates/a/{code.lower()}/{end - timedelta(days=10)}/{end}/?format=json"
+        return float(_get(url).json()["rates"][-1]["mid"]) or None
+    except Exception as exc:  # no network, an unknown currency, a date without a rate
+        log.warning("Exchange rate: %s", type(exc).__name__)
+        return None
+
+
+def offers_zloty(conn: sqlite3.Connection, code: str) -> bool:
+    """May an amount be typed in zloty: switched on, and the app counts in another money."""
+    return enabled(conn) and code.upper() != "PLN"
+
+
+def car_in_poland(conn: sqlite3.Connection, vehicle_id: int) -> bool:
+    row = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'position'", (vehicle_id,)).fetchone()
+    try:
+        return in_poland(*(float(x) for x in row["value"].split(",")))
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+
+def mark_stations(conn: sqlite3.Connection, vehicle, search: dict | None) -> dict | None:
+    """Give every station of a search that stands in Poland and has no price of its own the highest price (``station.cap``); returns what the
+    footnote says, None when no station got one."""
+    if not search or search.get("electric") or not search.get("results"):
+        return None
+    found = info(conn, vehicle, anywhere=True)
+    if not found:
+        return None
+    wanted = "diesel" if search.get("fuel") == "diesel" else "e95"
+    cap = next((r for r in found["rows"] if r["key"] == wanted), None)
+    if not cap:
+        return None
+    marked = [replace(s, cap=cap) if not s.price and in_poland(s.lat, s.lon) else s for s in search["results"]]
+    search["results"] = marked
+    return found if any(s.cap for s in marked) else None
+
+
 def refresh() -> None:
     """Ask once and keep the answer (a failed try keeps the old one and waits an hour)."""
     if not _busy.acquire(blocking=False):
@@ -133,8 +175,10 @@ def kick() -> None:
     threading.Thread(target=refresh, daemon=True).start()
 
 
-def info(conn: sqlite3.Connection, vehicle, home_country: str = "", today: date | None = None) -> dict | None:
-    """What a page of this car shows, else None: switched on, the car takes petrol or diesel, it is in Poland (without a position: the installation
+def info(conn: sqlite3.Connection, vehicle, home_country: str = "", today: date | None = None, anywhere: bool = False) -> dict | None:
+    """(``anywhere``: without asking where the car is - for a list of stations, each of which has its own place.)
+
+    What a page of this car shows, else None: switched on, the car takes petrol or diesel, it is in Poland (without a position: the installation
     is) and the newest notice is recent. A stale answer is asked anew in the background."""
     if not enabled(conn):
         return None
@@ -147,7 +191,7 @@ def info(conn: sqlite3.Connection, vehicle, home_country: str = "", today: date 
         here = in_poland(lat, lon)
     except (TypeError, ValueError, AttributeError):
         here = home_country.upper() == "PL"
-    if not here:
+    if not (here or anywhere):
         return None
     data = cached(conn)
     if data is None or time.time() - data.get("at", 0) > FRESH_SECONDS:

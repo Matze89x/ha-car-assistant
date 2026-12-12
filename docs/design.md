@@ -207,7 +207,7 @@ Rules: the price is always in the line, at the right - no second price look (no 
 What needs a person's attention and has one button that deals with it - a refuel the car noticed, invoices that wait to be booked - is **one card, built by one macro** (`msg_card()` in `_macros.html`; `.msg-card`). Its head is the head of the station search (`.card-head`: a symbol chip, the title in 18 px, a small muted line under it - the date, a count, a name), so the two cards one under the other look like one family:
 
 1. **Head** - the chip (`mi-ic c1…c7`), the title, the small line.
-2. **One sentence**, written out in plain text (`.msg-text`, no info symbol - a card that comes again and again does not carry one on every copy), that says what happened and what is missing.
+2. **One sentence**, the hint of the card (`p.hint` with the info symbol), with the button beside it (`.msg-foot`; on a narrow card the button stands below, at the right), that says what happened and what is asked.
 3. **The button** bottom right (`.form-bar`): the one main action (`.primary`), or a plain button when the action is only a way back.
 
 All three are `--sp-card` (18 px) from the edges and 14 px apart; no card of this kind has a second look. The card itself stands `--sp-win` (14 px) from the block under it, as far as the notice tile stands above it.

@@ -2208,7 +2208,9 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
             view = fuel_view(conn, vehicle, request, form, edit_id)  # a car with two energies: the tab that is open
             extra["view"] = view
             extra["stn"] = station_context(request, vehicle, view)  # the fuel stations (or the charging points) are part of this page now
-            extra["pl"] = plprices.info(conn, vehicle, countries.current())
+            extra["plcap"] = plprices.mark_stations(conn, vehicle, extra.get("stn"))
+            if plprices.offers_zloty(conn, units.of().currency):
+                extra["zl"] = {"here": plprices.car_in_poland(conn, vehicle["id"])}
             if view["electric"]:
                 extra["home_price"] = charge_detect.home_price(conn, vid)
             extra["fs_pref"] = stations.preferred_charge_source() if view["electric"] else stations.preferred_source()
@@ -2545,16 +2547,45 @@ def entry_back(key: str, values: dict) -> str:
     return "fuel?kind=second" if key == "fuel" and values.get("fuel_kind") == "second" else key
 
 
+async def zloty_rate(key: str, form: dict) -> float | None:
+    """The rate for an amount typed in zloty into a fill-up (asked before the database is opened), else None."""
+    code = units.of().currency
+    if key != "fuel" or form.get("cur") != "PLN" or code == "PLN":
+        return None
+    found = await run_in_threadpool(plprices.rate, code, (form.get("date") or "").strip())
+    return found if found else 0.0
+
+
+def from_zloty(values: dict, rate: float | None) -> dict:
+    """Turn zloty into the money of the app; returns what was paid, for the columns of the entry (empty when nothing was converted)."""
+    if rate is None or (values.get("price_total") is None and values.get("price_per_unit") is None):
+        return {}
+    if not rate:
+        raise FormError("err.rate")
+    paid = values.get("price_total")
+    if paid is not None:
+        values["price_total"] = round(paid / rate, 2)
+    if values.get("price_per_unit") is not None:
+        values["price_per_unit"] = round(values["price_per_unit"] / rate, 6)
+    return {"paid_total": paid, "paid_cur": "PLN"} if paid is not None else {}
+
+
+def note_paid(conn: sqlite3.Connection, row_id: int, paid: dict) -> None:
+    conn.execute("UPDATE fuel SET paid_total = ?, paid_cur = ? WHERE id = ?", (paid.get("paid_total"), paid.get("paid_cur"), row_id))
+
+
 @app.post("/v/{vid}/e/{key}")
 async def entity_add(request: Request, vid: int, key: str):
     entity = ENTITIES.get(key)
     if entity is None:
         raise HTTPException(404)
     form = await form_dict(request)
+    rate = await zloty_rate(key, form)
     try:
         with db.tx() as conn:
             vehicle = vehicle_or_404(conn, vid)
             values = entities.parse_form(entity, form, units.of(vehicle), entry_base(vehicle, key, form))  # typed in the units shown
+            paid = from_zloty(values, rate) if key == "fuel" else {}
             if key == "fuel" and not vehicle["fuel2_type"]:
                 values["fuel_kind"] = "main"  # a car with one energy has no second one to book on
             if (
@@ -2562,7 +2593,9 @@ async def entity_add(request: Request, vid: int, key: str):
                 and conn.execute("SELECT 1 FROM tires WHERE vehicle_id = ? AND season = ?", (vid, values.get("season"))).fetchone()
             ):
                 raise FormError("err.tires_one_per_season")  # summer, winter and all-season: one set each
-            entities.insert(conn, entity, vid, values)
+            new_id = entities.insert(conn, entity, vid, values)
+            if paid:
+                note_paid(conn, new_id, paid)
             asked = (form.get("invoice") or "").strip()
             from_invoice = asked.isdigit() and invoice_book.finish(
                 conn, vid, int(asked), entity.table
@@ -2579,12 +2612,21 @@ async def entity_update(request: Request, vid: int, key: str, row_id: int):
     if entity is None:
         raise HTTPException(404)
     form = await form_dict(request)
+    rate = await zloty_rate(key, form)
     try:
         with db.tx() as conn:
             vehicle = vehicle_or_404(conn, vid)
             values = entities.parse_form(entity, form, units.of(vehicle), entry_base(vehicle, key, form))
             if key == "fuel" and not vehicle["fuel2_type"]:
                 values["fuel_kind"] = "main"
+            if key == "fuel":
+                paid = from_zloty(values, rate)
+                old = conn.execute("SELECT price_total FROM fuel WHERE id = ? AND vehicle_id = ?", (row_id, vid)).fetchone()
+                was, now = (old["price_total"] if old else None), values.get("price_total")
+                if paid:
+                    note_paid(conn, row_id, paid)
+                elif not (was and now and abs(now - was) <= was * 0.1):  # a small change is the bank's own rate: the zloty stay
+                    conn.execute("UPDATE fuel SET paid_total = NULL, paid_cur = NULL WHERE id = ? AND vehicle_id = ?", (row_id, vid))
             entities.update(conn, entity, vid, row_id, values)
             if key == "fuel":  # the person has seen and saved it: a noticed refuel needs no reminder any more
                 conn.execute("UPDATE fuel SET auto_open = 0 WHERE id = ? AND vehicle_id = ?", (row_id, vid))

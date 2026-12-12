@@ -158,6 +158,7 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_91.sql").read_text(
         encoding="utf-8"
     ),  # source_packages.l10n: name and description of an offered package in other languages
+    (SCHEMA_DIR / "migrations_92.sql").read_text(encoding="utf-8"),  # fuel.paid_total / paid_cur: a fill-up paid in zloty (plprices.py)
 ]
 
 

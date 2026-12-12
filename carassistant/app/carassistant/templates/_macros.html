@@ -273,8 +273,10 @@
 {% macro msg_card(ic, title, text, small='', chip='c6') -%}
 <section class="card msg-card">
   <div class="card-head"><span class="mi-ic {{ chip }}">{{ icon(ic, 19) }}</span><div class="card-ht"><h2>{{ title }}</h2>{% if small %}<small>{{ small }}</small>{% endif %}</div></div>
-  <p class="msg-text">{{ text }}</p>
-  <div class="form-bar">{{ caller() }}</div>
+  <div class="msg-foot">
+    <p class="hint">{{ icon('info', 14) }} {{ text }}</p>
+    <div class="form-bar">{{ caller() }}</div>
+  </div>
 </section>
 {%- endmacro %}
 

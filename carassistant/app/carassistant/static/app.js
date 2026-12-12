@@ -1648,3 +1648,14 @@ document.addEventListener("click", function (e) {
   tick();  // a clock that is there when the page is read starts to count at once (one that a poll brings in starts with the next beat)
   setInterval(tick, 1000);
 })();
+
+// the two money fields of a form (price per litre, total) are typed in the same currency: choosing one chooses the other
+document.addEventListener("change", (e) => {
+  const pick = e.target.closest("select[data-cur]");
+  if (!pick) return;
+  pick.form.querySelectorAll("select[data-cur]").forEach((s) => {
+    s.value = pick.value;
+    const field = s.parentElement.querySelector("input");
+    field.placeholder = s.selectedOptions[0].dataset.ph;  // the example in the empty field, in this money
+  });
+});

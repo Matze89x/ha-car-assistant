@@ -1019,7 +1019,7 @@ a, .tab, .wd, .mi, .sb-brand, button, .icon-btn { -webkit-touch-callout: none; -
 /* "Edit page" window on Home */
 dialog.pe { width: min(640px, calc(100% - 20px)); }
 .pe-body { padding: 0 2px 8px; }
-#wopt-body > label + label { margin-top: var(--sp-field); }  /* the settings of one Home widget: the same distance between its fields as in every form */
+#wopt-body > label:not(.sw-row) + label:not(.sw-row) { margin-top: var(--sp-field); }  /* the settings of one Home widget: the same distance between its fields as in every form */
 #wopt { padding: var(--sp-win); }  /* one window distance on all four sides */
 #wopt > .vsw-head { margin: 0 0 var(--sp-win); }
 #wopt-body { padding: 0; }
@@ -3626,8 +3626,9 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 /* The message card (docs/design.md, 4e): what needs a person's attention - the head of the station search, one sentence, the button bottom right */
 .msg-card { display: grid; gap: 14px; margin: 0 0 var(--sp-block); }  /* a block of its own: the same distance below it as the notice tile has above it (--sp-block) */
 .msg-card:has(+ .msg-card) { margin-bottom: var(--sp-col); }  /* several messages one under the other are one stack */
-.msg-card > .msg-text { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text); overflow-wrap: break-word; }  /* the sentence, written out - no symbol in front of it */
-.msg-card > .form-bar { margin: 0; }
+.msg-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-win); }  /* the sentence and, beside it, the button; a narrow card puts the button below, at the right */
+.msg-foot > .hint { flex: 1 1 18em; margin: 0; overflow-wrap: break-word; }
+.msg-foot > .form-bar { margin: 0 0 0 auto; }
 
 /* the pressures the car reported sit below the label of the set */
 .tp-recv { margin-top: 14px; }
@@ -5246,4 +5247,12 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .wd-quick > a:focus-visible .mi-ic { outline: 2px solid var(--text); outline-offset: 3px; }
 @media (max-width: 420px) { .wd-quick { gap: 4px; } .wd-quick > a { font-size: 12px; } }  /* the longest words ("Tankowanie") still fit on a narrow phone */
 .wd-pl { margin-top: 2px; }
-.pl-price .pl-addview + .hint { margin-top: var(--sp-win); }
+.stn-cap small { white-space: nowrap; }  /* Poland: the highest price in the column of the price */
+/* the currency inside an amount field: ONE frame around both, nothing between them but the colour of the frame behind the choice */
+.money-cur { display: flex; align-items: stretch; overflow: hidden; background: rgba(var(--fg-rgb), .06); border: 1px solid var(--glass-b); border-radius: var(--r-s, 8px); }
+.money-cur:focus-within { border-color: rgba(var(--ok-rgb), .55); box-shadow: 0 0 0 3px rgba(var(--ok-rgb), .14); }
+.money-cur > input[type], .money-cur > select { margin: 0; border: 0; border-radius: 0; box-shadow: none; outline: 0; }
+.money-cur > input[type] { flex: 1 1 auto; min-width: 0; background: transparent; }
+.money-cur > input[type]:focus, .money-cur > select:focus { box-shadow: none; outline: 0; }
+.money-cur > select { flex: 0 0 auto; width: auto; background-color: var(--glass-b); font-weight: 600; cursor: pointer; }
+.money-cur > select:focus-visible { background-color: rgba(var(--ok-rgb), .14); }

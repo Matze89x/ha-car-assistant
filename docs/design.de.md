@@ -205,7 +205,7 @@ Regeln: Der Preis steht immer in der Zeile, rechts - kein zweites Preis-Aussehen
 Was die Aufmerksamkeit einer Person braucht und einen Knopf hat, der es erledigt - ein vom Auto erkanntes Tanken, Rechnungen, die noch gebucht werden müssen - ist **eine Karte, gebaut von einem Makro** (`msg_card()` in `_macros.html`; `.msg-card`). Ihr Kopf ist der Kopf der Tankstellensuche (`.card-head`: ein Symbol-Chip, der Titel in 18 px, darunter eine kleine gedämpfte Zeile - das Datum, eine Zahl, ein Name), damit die beiden Karten untereinander wie eine Familie aussehen:
 
 1. **Kopf** - der Chip (`mi-ic c1…c7`), der Titel, die kleine Zeile.
-2. **Ein Satz**, ausgeschrieben als einfacher Text (`.msg-text`, kein Info-Symbol – eine Karte, die immer wieder kommt, trägt es nicht an jeder Kopie), der sagt, was passiert ist und was fehlt.
+2. **Ein Satz**, als Hinweis der Karte (`p.hint` mit dem Info-Symbol), der Knopf daneben (`.msg-foot`; auf einer schmalen Karte steht er darunter, rechts), der sagt, was passiert ist und was gefragt wird.
 3. **Der Knopf** unten rechts (`.form-bar`): die eine Hauptaktion (`.primary`), oder ein schlichter Knopf, wenn die Aktion nur ein Weg zurück ist.
 
 Alle drei sind `--sp-card` (18 px) von den Rändern entfernt und 14 px voneinander; keine Karte dieser Art hat ein zweites Aussehen. Die Karte selbst steht `--sp-win` (14 px) vom Block unter ihr entfernt, so weit wie die Hinweiskachel über ihr.

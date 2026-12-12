@@ -3,6 +3,8 @@
 import json
 from datetime import date
 
+from tests.test_web import create_vehicle
+
 from carassistant import db, plprices
 
 NOTICE = """1) dla benzyny silnikowej bezołowiowej 95 (CN 2710 12 45): a) wynosi 5,50 zł za 1 dm3, b) powiększona o podatek od
@@ -40,3 +42,18 @@ def test_shown_only_when_switched_on_and_recent(tmp_path, monkeypatch):
         assert plprices.info(conn, car, "DE", date(2026, 12, 11)) is None
         assert plprices.info(conn, car, "PL", date(2026, 12, 30)) is None  # the notice is old
         assert plprices.info(conn, {**car, "fuel_type": "electric"}, "PL", date(2026, 12, 11)) is None
+
+
+def test_a_fill_up_typed_in_zloty_is_kept_in_both(client, monkeypatch):
+    from carassistant import db, plprices
+
+    monkeypatch.setattr(plprices, "rate", lambda code, day: 4.0)
+    create_vehicle(client)
+    got = client.post("/v/1/e/fuel", data={"date": "2026-12-10", "amount": "40", "price_total": "280", "cur": "PLN"})
+    assert got.status_code == 303
+    with db.tx() as conn:
+        row = conn.execute("SELECT price_total, price_per_unit, paid_total, paid_cur FROM fuel").fetchone()
+    assert tuple(row)[:3] == (70.0, 1.75, 280.0) and row["paid_cur"] == "PLN"
+    client.post("/v/1/e/fuel/1", data={"date": "2026-12-10", "amount": "40", "price_total": "71,5"})
+    with db.tx() as conn:  # the bank's own rate: the zloty stay
+        assert tuple(conn.execute("SELECT price_total, paid_total FROM fuel").fetchone()) == (71.5, 280.0)
