@@ -96,6 +96,9 @@ def test_the_guide_of_a_plugin_without_a_token_has_only_the_settings_and_gives_t
     general = client.get(f"{base}/settings").text
     assert "Last downloaded" in general and "tok-win" not in general  # no token window for a plugin without a token
     assert "Settings changed since" not in general
+    assert (
+        "Run the set-up again" in general
+    )  # once set up: the guide stays reachable in the settings, under this name (the card itself no longer says Set up)
     with db.tx() as conn:  # the person changes a setting after that package was made
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"mode": "sport"}), item["id"]))
     assert "Settings changed since - download again" in client.get(f"{base}/settings").text
