@@ -80,7 +80,7 @@ A car you add starts with **Quick entry** at the top. Two widgets can be switche
 
 *Attention*, *Vehicle data* and *Position* are always one full row. All other widgets can be small or a full row. Some widgets show only when they have something to say.
 
-- *Car data live* shows one slim line per value.
+- *Car data live* shows one slim line per value. In its settings (*Customise dashboard*, the pencil) you tick which values it shows: at least one, at most 20; every value the car has reported can be chosen. *Automatic* goes back to the usual set.
 - *Position* shows the place, whether the car stands or drives here, the map and three navigation links.
 
 **Every due thing has ONE place on the dashboard** - a date is never a job, and a job is never a date:

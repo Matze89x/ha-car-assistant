@@ -379,9 +379,70 @@ def security_tile(live: Live, t: Translator) -> dict:
 
 LIGHT_NAMES = ("low_beam", "high_beam", "hazard", "parking")
 
+# One icon for every channel of the Plugin API (connectors.CLAIMABLE; a test keeps this complete: a new field gets its icon here).
+CHANNEL_ICONS = {
+    "odometer_km": "counter",
+    "vin": "identifier",
+    "position": "map-marker-radius",
+    "heading_deg": "arrow-expand-all",
+    "ignition": "car-key",
+    "speed_kmh": "speedometer",
+    "speed_limit_kmh": "sign-limit",
+    "parking_brake": "car-brake-parking",
+    "fuel_level_pct": "fuel",
+    "fuel_amount": "fuel",
+    "range_km": "map-marker-distance",
+    "electric_range_km": "ev-station",
+    "consumption_l_100km": "gas-station",
+    "consumption_kwh_100km": "lightning-bolt",
+    "adblue_level_pct": "water-percent",
+    "adblue_range_km": "water-percent",
+    "battery_pct": "battery-charging",
+    "battery_12v_v": "car-battery",
+    "charging": "plug",
+    "plugged": "ev-plug-type2",
+    "charge_power_kw": "bolt",
+    "charge_limit_pct": "battery-charging",
+    "charge_minutes_left": "timer-outline",
+    "charge_state": "ev-station",
+    "charge_mode": "refresh-auto",
+    "charge_fault": "alert-circle-outline",
+    "charge_session_kwh": "counters",
+    "charge_session_minutes": "clock",
+    "charge_voltage_v": "fuse",
+    "charge_current_a": "fuse-blade",
+    "charge_phases": "sitemap",
+    "charge_current_limit_a": "fuse-alert",
+    "charge_total_kwh": "counter",
+    "charge_temp_c": "thermometer",
+    "outside_temp_c": "weather-cloudy",
+    "cabin_temp_c": "snowflake",
+    "target_temp_c": "thermometer",
+    "coolant_temp_c": "coolant-temperature",
+    "oil_temp_c": "oil-temperature",
+    "climate_on": "air-conditioner",
+    "oil_level_pct": "oil-level",
+    "oil_warning": "oil",
+    "service_due_days": "wrench",
+    "service_due_km": "wrench",
+    "oil_change_due_days": "wrench-clock",
+    "oil_change_due_km": "wrench-clock",
+    "warnings": "alert-outline",
+    "locked": "car-door-lock",
+    "lights": "car-light-dimmed",
+    "doors": "car-door",
+    "windows": "window-closed-variant",
+    "tyre_pressure_bar": "car-tire-alert",
+    **{f"doors.{n}": "car-door" for n in ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood")},
+    **{f"windows.{n}": "window-closed-variant" for n in ("front_left", "front_right", "rear_left", "rear_right", "sunroof")},
+}
+CAR_DATA_MAX = 20  # the most values the *Vehicle data* widget shows
 
-def car_data(live: Live, t: Translator, base: str = "L") -> list[dict]:
-    """The extra values a plugin may send (temperatures, speed, battery, charging, tyre pressures) as small label/value pairs."""
+
+def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> list[dict]:
+    """What a plugin may send, as small label/value rows of the *Vehicle data* widget. Every row has an id (``id``) and says whether it is shown (``on``):
+    without a choice the classic set (temperatures, speed, battery, charging, tyres, service ...), else the rows named in ``chosen`` (comma separated);
+    never more than ``CAR_DATA_MAX``."""
 
     def num(key: str) -> float | None:
         try:
@@ -397,21 +458,34 @@ def car_data(live: Live, t: Translator, base: str = "L") -> list[dict]:
 
     out: list[dict] = []
     if (v := num("speed_kmh")) is not None and v > 0:
-        out.append({"icon": "speedometer", "label": t("cd.speed"), "value": f"{round(shown.d(v)):g} {shown.speed_unit}"})
+        out.append(
+            {
+                "id": "speed",
+                "icon": CHANNEL_ICONS["speed_kmh"],
+                "label": t("cd.speed"),
+                "value": f"{round(shown.d(v)):g} {shown.speed_unit}",
+            }
+        )
     if (v := num("outside_temp_c")) is not None:
-        out.append({"icon": "weather-cloudy", "label": t("cd.outside"), "value": temp(v)})
+        out.append({"id": "outside", "icon": CHANNEL_ICONS["outside_temp_c"], "label": t("cd.outside"), "value": temp(v)})
     if (v := num("coolant_temp_c")) is not None:
-        out.append({"icon": "engine-outline", "label": t("cd.coolant"), "value": temp(v)})
+        out.append({"id": "coolant", "icon": CHANNEL_ICONS["coolant_temp_c"], "label": t("cd.coolant"), "value": temp(v)})
     if (v := num("oil_temp_c")) is not None:
-        out.append({"icon": "oil", "label": t("cd.oil"), "value": temp(v)})
+        out.append({"id": "oil_temp", "icon": CHANNEL_ICONS["oil_temp_c"], "label": t("cd.oil"), "value": temp(v)})
     if (v := num("consumption")) is not None:
         out.append(
-            {"icon": "gas-station", "label": t("cd.consumption"), "value": f"{round(shown.c(v, base), 1):g} {shown.consumption_unit(base)}"}
+            {
+                "id": "consumption",
+                "icon": CHANNEL_ICONS["consumption_l_100km"],
+                "label": t("cd.consumption"),
+                "value": f"{round(shown.c(v, base), 1):g} {shown.consumption_unit(base)}",
+            }
         )
     if (v := num("consumption_kwh")) is not None:  # the electric part of a car with two energies: its own figure, next to the fuel's
         out.append(
             {
-                "icon": "lightning-bolt",
+                "id": "consumption_kwh",
+                "icon": CHANNEL_ICONS["consumption_kwh_100km"],
                 "label": t("cd.consumption_electric"),
                 "value": f"{round(shown.c(v, 'kWh'), 1):g} {shown.consumption_unit('kWh')}",
             }
@@ -421,11 +495,11 @@ def car_data(live: Live, t: Translator, base: str = "L") -> list[dict]:
         text = temp(cabin) if cabin is not None else ""
         if climate == "yes":
             text = (text + " · " if text else "") + t("cd.climate_on") + (f" → {temp(target)}" if target is not None else "")
-        out.append({"icon": "snowflake", "label": t("cd.cabin"), "value": text or t("cd.climate_off")})
+        out.append({"id": "cabin", "icon": CHANNEL_ICONS["cabin_temp_c"], "label": t("cd.cabin"), "value": text or t("cd.climate_off")})
     if (v := num("battery_12v_v")) is not None:
-        out.append({"icon": "battery", "label": t("cd.battery12"), "value": f"{v:g} V"})
+        out.append({"id": "battery12", "icon": CHANNEL_ICONS["battery_12v_v"], "label": t("cd.battery12"), "value": f"{v:g} V"})
     if (v := num("battery_pct")) is not None:
-        out.append({"icon": "lightning-bolt", "label": t("cd.battery_hv"), "value": f"{v:g} %"})
+        out.append({"id": "battery", "icon": CHANNEL_ICONS["battery_pct"], "label": t("cd.battery_hv"), "value": f"{v:g} %"})
     charging, plugged = live.get("charging", (None,))[0], live.get("plugged", (None,))[0]
     if charging in ("yes", "no") or plugged in ("yes", "no"):
         power, limit, mins = num("charge_power_kw"), num("charge_limit_pct"), num("charge_minutes_left")
@@ -435,13 +509,14 @@ def car_data(live: Live, t: Translator, base: str = "L") -> list[dict]:
             text = t("cd.plugged") if plugged == "yes" else t("cd.charging_off")
         if limit is not None:
             text += f" · {t('cd.limit')} {limit:g} %"
-        out.append({"icon": "plug", "label": t("cd.charging"), "value": text})
+        out.append({"id": "charging", "icon": CHANNEL_ICONS["charging"], "label": t("cd.charging"), "value": text})
     tyres = parse_numbers(live["tyre_pressure_bar"][0]) if "tyre_pressure_bar" in live else {}
     if tyres:
         order = ("fl", "fr", "rl", "rr")
         out.append(
             {
-                "icon": "car-tire-alert",
+                "id": "tyres",
+                "icon": CHANNEL_ICONS["tyre_pressure_bar"],
                 "label": t("cd.tyres"),
                 "value": " · ".join(f"{round(units.of().p(tyres[w]), 1):g}" for w in order if w in tyres) + f" {units.of().press_unit}",
             }
@@ -450,28 +525,36 @@ def car_data(live: Live, t: Translator, base: str = "L") -> list[dict]:
     if lights:
         out.append(
             {
-                "icon": "car-light-dimmed",
+                "id": "lights",
+                "icon": CHANNEL_ICONS["lights"],
                 "label": t("cd.lights"),
                 "value": ", ".join(t("cd.light." + n) if n in LIGHT_NAMES else n for n in lights),
             }
         )
     if live.get("parking_brake", (None,))[0] == "yes":
-        out.append({"icon": "car-brake-parking", "label": t("cd.parking_brake"), "value": t("cd.on")})
+        out.append({"id": "parking_brake", "icon": CHANNEL_ICONS["parking_brake"], "label": t("cd.parking_brake"), "value": t("cd.on")})
     if (v := num("speed_limit_kmh")) is not None and v > 0:
-        out.append({"icon": "speedometer", "label": t("cd.speed_limit"), "value": f"{round(shown.d(v)):g} {shown.speed_unit}"})
+        out.append(
+            {
+                "id": "speed_limit",
+                "icon": CHANNEL_ICONS["speed_limit_kmh"],
+                "label": t("cd.speed_limit"),
+                "value": f"{round(shown.d(v)):g} {shown.speed_unit}",
+            }
+        )
     level, ad_range = num("adblue_level_pct"), num("adblue_range_km")
     if level is not None or ad_range is not None:
         text = " · ".join(
             b for b in (f"{level:g} %" if level is not None else "", units.of().dist_str(ad_range) if ad_range is not None else "") if b
         )
-        out.append({"icon": "water-percent", "label": t("cd.adblue"), "value": text})
+        out.append({"id": "adblue", "icon": CHANNEL_ICONS["adblue_level_pct"], "label": t("cd.adblue"), "value": text})
     oil_level, oil_warn = num("oil_level_pct"), live.get("oil_warning", (None,))[0]
     if oil_level is not None or oil_warn == "yes":
         text = f"{oil_level:g} %" if oil_level is not None else ""
         if oil_warn == "yes":
             text = (text + " · " if text else "") + t("cd.oil_warning")
-        out.append({"icon": "oil-level", "label": t("cd.oil_level"), "value": text})
-    for prefix, icon, label in (("service", "wrench", "cd.service"), ("oil_change", "oil-level", "cd.oil_change")):
+        out.append({"id": "oil_level", "icon": CHANNEL_ICONS["oil_level_pct"], "label": t("cd.oil_level"), "value": text})
+    for prefix, label in (("service", "cd.service"), ("oil_change", "cd.oil_change")):
         days, km = num(f"{prefix}_due_days"), num(f"{prefix}_due_km")
         if days is not None or km is not None:
             bits = []
@@ -479,7 +562,66 @@ def car_data(live: Live, t: Translator, base: str = "L") -> list[dict]:
                 bits.append(t("cd.in_days", n=int(days)) if days >= 0 else t("cd.overdue_days", n=int(-days)))
             if km is not None:
                 bits.append(t("cd.in_km", n=units.of().dist_str(km)) if km >= 0 else t("cd.overdue_km", n=units.of().dist_str(-km)))
-            out.append({"icon": icon, "label": t(label), "value": " · ".join(bits)})
+            out.append({"id": prefix, "icon": CHANNEL_ICONS[f"{prefix}_due_km"], "label": t(label), "value": " · ".join(bits)})
+    classic = {row["id"] for row in out}
+    out += _further_rows(live, t, base)
+    wanted = set(chosen.split(",")) if chosen else classic
+    free = CAR_DATA_MAX
+    for row in out:
+        row["on"] = row["id"] in wanted and free > 0
+        free -= row["on"]
+    return out
+
+
+def _further_rows(live: Live, t: Translator, base: str) -> list[dict]:
+    """The channels that have no row of their own in the classic set: they show only when somebody ticks them."""
+    shown = units.of()
+    out: list[dict] = []
+
+    def add(name: str, value: str, label: str = "") -> None:
+        out.append({"id": name, "icon": CHANNEL_ICONS[name], "label": t(label or f"hab.slot.{name}"), "value": value})
+
+    def raw(key: str) -> str:
+        return str(live[key][0]) if key in live and live[key][0] not in (None, "") else ""
+
+    for name, key, text in (
+        ("odometer_km", "odometer_km", lambda v: shown.dist_str(v)),
+        ("fuel_level_pct", "fuel_level", lambda v: f"{v:g} %"),
+        ("fuel_amount", "fuel_amount", lambda v: f"{round(shown.v(v, base), 1):g} {shown.vol_unit(base)}"),
+        ("range_km", "range_km", lambda v: shown.dist_str(v)),
+        ("electric_range_km", "electric_range_km", lambda v: shown.dist_str(v)),
+        ("heading_deg", "heading_deg", lambda v: f"{v:g}°"),
+        ("charge_session_kwh", "charge_session_kwh", lambda v: f"{v:g} kWh"),
+        ("charge_session_minutes", "charge_session_minutes", lambda v: f"{v:g} min"),
+        ("charge_voltage_v", "charge_voltage_v", lambda v: f"{v:g} V"),
+        ("charge_current_a", "charge_current_a", lambda v: f"{v:g} A"),
+        ("charge_phases", "charge_phases", lambda v: f"{v:g}"),
+        ("charge_current_limit_a", "charge_current_limit_a", lambda v: f"{v:g} A"),
+        ("charge_total_kwh", "charge_total_kwh", lambda v: f"{v:g} kWh"),
+        ("charge_temp_c", "charge_temp_c", lambda v: f"{round(shown.t(v), 1):g} {shown.temp_unit}"),
+    ):
+        try:
+            number = float(raw(key)) if raw(key) else None
+        except ValueError:
+            number = None
+        if number is not None:
+            add(name, text(number))
+    for name in ("vin", "charge_mode", "charge_fault"):
+        if raw(name):
+            add(name, raw(name))
+    if raw("charge_state"):
+        add("charge_state", t("wb.st." + raw("charge_state")))
+    if ignition(live) is not None:
+        add("ignition", t("cd.on" if ignition(live) else "cd.off"), "cd.ignition")
+    if (locked := lock(live)) is not None:
+        add("locked", t("sec.locked" if locked else "sec.unlocked"), "cd.lock")
+    known = closures(live) or {"doors": {}, "windows": {}}
+    for group in ("doors", "windows"):
+        if known[group]:
+            opened = [closure_label(group, n, t) for n, is_open in known[group].items() if is_open]
+            add(group, ", ".join(opened) if opened else t("cd.closed"))
+    if warnings(live):
+        add("warnings", str(len(warnings(live))))
     return out
 
 

@@ -1367,7 +1367,9 @@ def vehicle_overview(request: Request, vid: int):
             else None,  # the fault codes of the newest scan
             car_warnings=messages.annotate(conn, vid, vehicle_status.car_messages(live_rows, t), t, live_rows)[0],
             sec_tile=vehicle_status.security_tile(live_rows, t),  # the Security tile in its detailed level
-            car_data=vehicle_status.car_data(live_rows, t, unit_for(vehicle["fuel_type"])),
+            car_data=vehicle_status.car_data(
+                live_rows, t, unit_for(vehicle["fuel_type"]), next((w.opts["channels"] for w in layout if w.key == "car_data"), "")
+            ),
             place=_place_with_route(conn, _place_with_names(conn, vehicle_status.location(live_rows, t)), request),
             map_tiles=vehicle_status.map_tiles_enabled(conn),
             last_trip=last_trip,

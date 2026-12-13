@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import re
 import sqlite3
 from dataclasses import dataclass, replace
 
@@ -36,7 +37,7 @@ class Widget:
     def opts(self) -> dict[str, str]:
         """Every option with its current value (the default when nothing was chosen)."""
         chosen = dict(self.values)
-        return {key: chosen.get(key, choices[0]) for key, choices in self.options}
+        return {key: chosen.get(key, choices[0] if choices else "") for key, choices in self.options}
 
     @property
     def design(self) -> str:
@@ -93,7 +94,9 @@ REGISTRY: tuple[Widget, ...] = (
         fixed=True,
         options=(("columns", ("auto", "one", "two")), *LEVELS),
     ),
-    Widget("car_data", "m", "gauge", "c5", "cd.title", fixed=True),
+    Widget(
+        "car_data", "m", "gauge", "c5", "cd.title", fixed=True, options=(("channels", ()),)
+    ),  # no choices = a list the person ticks (empty: automatic)
     Widget("location", "m", "map-marker-radius", "c7", "loc.title", fixed=True),
 )
 BY_KEY = {w.key: w for w in REGISTRY}
@@ -197,6 +200,9 @@ def registry(conn: sqlite3.Connection, vehicle_id: int) -> tuple[Widget, ...]:
     return (*shown, *dynamic(conn, vehicle_id), *tiles(conn, vehicle_id))
 
 
+LIST_VALUE = re.compile(r"[a-z0-9_]{1,40}(,[a-z0-9_]{1,40})*")
+
+
 def _setting(vehicle_id: int) -> str:
     return f"home.widgets.{vehicle_id}"
 
@@ -219,7 +225,7 @@ def layout(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
         saved_opts = item.get("o") if isinstance(item.get("o"), dict) else {}
         if "d" in item:  # older saves kept the look as "d"
             saved_opts = {"design": item["d"], **saved_opts}
-        values = tuple((k, saved_opts[k]) for k, choices in base.options if saved_opts.get(k) in choices)
+        values = tuple((k, saved_opts[k]) for k, choices in base.options if _valid(saved_opts.get(k), choices))
         # an older save of a widget whose looks came later has no size of its own to keep - but the amount of information is no look: those tiles had their size long before
         looks = [k for k, _choices in base.options if k not in ("detail", "from")]
         size = item.get("s") if item.get("s") in ("s", "m") and (not looks or "o" in item or "d" in item) else base.size
@@ -241,8 +247,21 @@ def layout(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
 
 
 def _chosen(base: Widget, asked: dict[str, str], old: Widget) -> dict[str, str]:
-    """Only values the widget offers; anything else keeps the old choice."""
-    return {key: asked.get(key) if asked.get(key) in choices else old.opts[key] for key, choices in base.options}
+    """Only values the widget offers; anything else keeps the old choice. A list of ticked values: ``auto`` clears it."""
+    out = {}
+    for key, choices in base.options:
+        value = asked.get(key)
+        if not choices and value == "auto":
+            out[key] = ""
+        else:
+            out[key] = value if value and _valid(value, choices) else old.opts[key]
+    return out
+
+
+def _valid(value: object, choices: tuple[str, ...]) -> bool:
+    if choices:
+        return value in choices
+    return isinstance(value, str) and bool(LIST_VALUE.fullmatch(value)) and value.count(",") < 100
 
 
 def save(

@@ -68,6 +68,7 @@
     document.getElementById("wopt-t").textContent = slot.getAttribute("data-title") || "";
     body.textContent = "";
     JSON.parse(slot.getAttribute("data-opts")).forEach(function (o) {
+      if (!o.choices.length) { ticks(slot, o.key, body); return; }
       var label = document.createElement("label"), sel = document.createElement("select");
       label.textContent = labels[o.key] || o.key;
       o.choices.forEach(function (c) {
@@ -84,6 +85,48 @@
       body.appendChild(label);
     });
     dlg.showModal();
+  }
+
+  // A list to tick (the values of *Vehicle data*): the rows stand in the widget, hidden or not; at least one, at most twenty.
+  function ticks(slot, key, body) {
+    var rows = Array.prototype.slice.call(slot.querySelectorAll("[data-ch]")), boxes = [], max = 20;
+    var count = document.createElement("p"), auto = document.createElement("button");
+    count.className = "hint";
+    function sync() {
+      var n = boxes.filter(function (b) { return b.checked; }).length;
+      boxes.forEach(function (b) { b.disabled = b.checked ? n <= 1 : n >= max; });
+      count.textContent = (labels[key + ".count"] || "{n} / {max}").replace("{n}", n).replace("{max}", max);
+    }
+    body.appendChild(count);
+    rows.forEach(function (row) {
+      var line = document.createElement("label"), box = document.createElement("input"), text = document.createElement("span");
+      line.className = "wopt-tick";
+      box.type = "checkbox";
+      box.value = row.getAttribute("data-ch");
+      box.checked = !row.hidden;
+      text.innerHTML = row.querySelector(".cd-l").innerHTML;  // our own markup: the icon and the label of the row
+      box.addEventListener("change", function () {
+        boxes.forEach(function (b, i) { rows[i].hidden = !b.checked; });
+        slot.setAttribute("data-opt-" + key, boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; }).join(","));
+        sync();
+        save();
+      });
+      boxes.push(box);
+      line.appendChild(box);
+      line.appendChild(text);
+      body.appendChild(line);
+    });
+    auto.type = "button";
+    auto.className = "button";
+    auto.textContent = labels[key + ".auto"] || "Auto";
+    auto.addEventListener("click", function () {
+      slot.setAttribute("data-opt-" + key, "auto");
+      save();
+      send();
+      setTimeout(function () { location.reload(); }, 300);
+    });
+    body.appendChild(auto);
+    sync();
   }
 
   function enter() {

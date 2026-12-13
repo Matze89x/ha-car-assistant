@@ -3950,6 +3950,7 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
    the label instead of squeezing it. Nothing is cut off. */
 .cd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr)); gap: 0 20px; margin: 0; overflow: hidden; }  /* the line sits ABOVE a row; the first row's line is pulled out of the grid and clipped, so no row of any column count ends in a line */
 .cd-item { display: flex; flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 2px 12px; min-width: 0; padding: 7px 0; margin-top: -1px; border-top: 1px solid var(--glass-b); }
+.cd-item[hidden] { display: none; }
 .cd-l { flex: 1 1 auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); overflow-wrap: anywhere; }
 .cd-l .ico { flex: none; }
 .cd-v { flex: 0 1 auto; margin-left: auto; min-width: 0; text-align: right; font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
@@ -5265,3 +5266,7 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .money-cur > input[type]:focus, .money-cur > select:focus { box-shadow: none; outline: 0; }
 .money-cur > select { flex: 0 0 auto; width: auto; background-color: var(--glass-b); font-weight: 600; cursor: pointer; }
 .money-cur > select:focus-visible { background-color: rgba(var(--ok-rgb), .14); }
+#wopt-body > .wopt-tick { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; margin: 0; padding: 11px 0; border-top: 1px solid var(--glass-b); }  /* the values of the Vehicle data widget: one line each */
+.wopt-tick input { flex: none; width: 20px; height: 20px; margin: 0; }
+.wopt-tick span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+#wopt-body > .wopt-tick + .button { margin-top: var(--sp-field); }

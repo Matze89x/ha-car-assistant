@@ -13,7 +13,7 @@
       <option value="s" {{ 'selected' if w.size == 's' }}>{{ _('wd.size_s') }}</option>
       <option value="m" {{ 'selected' if w.size == 'm' }}>{{ _('wd.size_m') }}</option>
     </select>
-    {% for key, choices in w.options %}<select name="opt_{{ w.key }}_{{ key }}" aria-label="{{ WD_LABELS[key] }}">{% for c in choices %}<option value="{{ c }}" {{ 'selected' if w.opts[key] == c }}>{{ WD_LABELS[key ~ '.' ~ c] }}</option>{% endfor %}</select>{% endfor %}
+    {% for key, choices in w.options if choices %}<select name="opt_{{ w.key }}_{{ key }}" aria-label="{{ WD_LABELS[key] }}">{% for c in choices %}<option value="{{ c }}" {{ 'selected' if w.opts[key] == c }}>{{ WD_LABELS[key ~ '.' ~ c] }}</option>{% endfor %}</select>{% endfor %}
     <label class="switch" title="{{ _('wd.show') }}"><input type="checkbox" name="on_{{ w.key }}" value="1" {{ 'checked' if w.on }}><span></span></label>
 
   </div>
