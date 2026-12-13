@@ -4,6 +4,15 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.2 Beta
+- New: **Two new widgets on Home - *Quick entry* and *Costs*** (off until you choose them). A new car starts with *Quick entry*. The widgets for appointments, Workshop, Security and fuel can show up only when it matters (*Show*).
+- New: **Refuelling abroad** (off until you switch it on): a fill-up is typed in the money of the country your car is in and converted into yours at the day's rate. The fuel settings list every country the app knows, with its currency, its price source and the links to it. In Poland the app shows the official highest fuel price. Abroad the station search lists the stations of the map, without prices.
+- Changed: **Entries are quicker** - a new entry already shows the current mileage, *86.020* is read as 86,020, and the empty fields show an example.
+- Changed: **One card *Appearance* in the settings of a car** (design, icon, photo and video); every area adds its own picture and says *Uploading …* meanwhile.
+- Changed: **Clearer lines and windows** - the last signal reads *today / yesterday*, the *Data* tile says what its numbers mean, the narrow side bar shows the version and waiting updates, *Get key* and *Save* stand on one line.
+- New: **For plugin authors** - a row of a catalogue may suggest a Plugin API field (`default` on a field of the type `interface`); it is preselected while the field is free.
+- New: **Thanks to OBDb** on the About page (open requests and formulas from the OBD2 adapter, CC BY-SA 4.0).
+
 ## 0.8.1 Beta
 - New: **A Thanks window on the About page** - who gave us what (the fault codes in words come from OBDex; Home Assistant, OpenStreetMap, Overpass, GeoNames, Tankerkoenig, Open Charge Map, Leaflet, Material Design Icons and the fonts), each with the logo of the project, a link to its page and its licence. The *Built with* window now says plainly that Claude Code helped, and that the author checks every line of the source code himself.
 - New: **Plugin workshop in the manual** - for people who write plugins: put the settings of a plugin together with buttons and fields (or write the `plugin.json`) and see the settings page in the look of the app, live, with examples to start from. It runs only on the manual page (English and German); nothing is saved or installed.

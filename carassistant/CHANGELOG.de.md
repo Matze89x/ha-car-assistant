@@ -4,6 +4,15 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.2 Beta
+- Neu: **Zwei neue Widgets auf Home - *Schnell erfassen* und *Kosten*** (aus, bis du sie wählst). Ein neues Auto beginnt mit *Schnell erfassen*. Die Widgets für Termine, Werkstatt, Sicherheit und Tank können sich erst zeigen, wenn es wichtig wird (*Anzeigen*).
+- Neu: **Tanken im Ausland** (aus, bis du es einschaltest): Du trägst die Tankung im Geld des Landes ein, in dem dein Auto steht, und die App rechnet zum Tageskurs in deine Währung um. Die Tank-Einstellungen zeigen jedes Land, das die App kennt, mit Währung, Preisquelle und Links. In Polen zeigt die App den amtlichen Höchstpreis. Im Ausland listet die Suche die Tankstellen der Karte, ohne Preise.
+- Geändert: **Schneller eintragen** - ein neuer Eintrag zeigt schon den aktuellen Kilometerstand, *86.020* wird als 86.020 gelesen, und leere Felder zeigen ein Beispiel.
+- Geändert: **Eine Karte *Aussehen* in den Einstellungen eines Autos** (Design, Icon, Foto und Video); jeder Bereich fügt sein eigenes Bild hinzu und sagt dabei *Wird hochgeladen …*.
+- Geändert: **Klarere Linien und Fenster** - das letzte Signal heißt *heute / gestern*, die Kachel *Daten* sagt, was ihre Zahlen bedeuten, die schmale Seitenleiste zeigt Version und anstehende Updates, *Key holen* und *Speichern* stehen in einer Zeile.
+- Neu: **Für Plugin-Autoren** - eine Katalog-Zeile darf ein Feld der Plugin-API vorschlagen (`default` an einem Feld vom Typ `interface`); es ist vorausgewählt, solange das Feld frei ist.
+- Neu: **Dank an OBDb** auf der Seite Über (offene Abfragen und Umrechnungen vom OBD2-Stecker, CC BY-SA 4.0).
+
 ## 0.8.1 Beta
 - Neu: **Ein Danke-Fenster auf der Seite Über** - wer uns was gegeben hat (die Fehlercodes in Worten stammen von OBDex; Home Assistant, OpenStreetMap, Overpass, GeoNames, Tankerkoenig, Open Charge Map, Leaflet, Material Design Icons und die Schriften), jeweils mit dem Logo des Projekts, einem Link zu seiner Seite und seiner Lizenz. Das Fenster *Gebaut mit* sagt jetzt klar, dass Claude Code geholfen hat und dass der Autor jede Zeile des Quellcodes selbst prüft.
 - Neu: **Plugin-Werkstatt im Handbuch** - für alle, die Plugins schreiben: Setze die Einstellungen eines Plugins mit Knöpfen und Feldern zusammen (oder schreibe die `plugin.json`) und sieh die Einstellungsseite im Aussehen der App, live, mit Beispielen zum Loslegen. Sie läuft nur auf der Handbuchseite (Deutsch und Englisch); nichts wird gespeichert oder installiert.
