@@ -4,15 +4,16 @@
       {# nothing is "in use" while the search waits for a key (stn.blocked): the card would say the opposite of its own warning #}
       <div class="fs-name"><b>{{ o.name }}</b>{% if o.id == stn.source and not stn.blocked %}<span class="badge ok">{{ _('fs.in_use') }}</span>{% endif %}
         {% if o.needs_key %}<span class="badge {{ 'ok' if o.has_key else '' }}">{{ _('fs.key_set') if o.has_key else _('fs.key_missing') }}</span>{% endif %}</div>
-      <small class="muted">{{ (o.countries|join(', ') ~ ' · ') if o.countries else '' }}{{ (_('fs.prices') if o.prices else _('fs.no_prices')) if not stn.electric else '' }}{% if o.license %}{{ ' · ' if (o.countries or not stn.electric) }} · {{ o.license }}{% endif %}{% if o.source == 'added' %} · {{ _('fs.own_file') }}{% endif %}</small>
+      {% set facts = [o.countries|join(', ') if o.countries else '', (_('fs.prices') if o.prices else _('fs.no_prices')) if not stn.electric else '', o.license or '', _('fs.own_file') if o.source == 'added' else ''] %}
+      <small class="muted">{{ facts|select|join(' · ') }}</small>
       {% if o.attribution %}<small class="muted">{{ o.attribution }}</small>{% endif %}
       {% if o.needs_key %}
       <form method="post" action="{{ base }}/settings/fuelkey" class="fs-key">
         <input type="hidden" name="id" value="{{ o.id }}"><input type="hidden" name="back" value="/v/{{ v.slug }}/e/fuel{{ view.query }}">{% if stn.electric %}<input type="hidden" name="kind" value="charge">{% endif %}
         <input type="password" name="api_key" autocomplete="off" maxlength="200" aria-label="{{ o.name }}" placeholder="{{ _('settings.tk_set') if o.has_key else _('settings.tk_key') }}">
-        {% if o.key_url %}<div class="fs-keylink"><a class="button small" href="{{ o.key_url }}" target="_blank" rel="noopener" title="{{ _('settings.tk_link_title') }}">{{ icon('key-variant', 16) }}<span>{{ _('settings.tk_link') }}</span></a></div>{% endif %}
-        <div class="nm-actions">
-          {% if o.has_key %}<button type="submit" name="remove" value="1" class="danger small">{{ icon('delete', 16) }}<span>{{ _('settings.tk_remove') }}</span></button>{% endif %}
+        <div class="nm-actions fs-keyacts">
+          {% if o.key_url %}<a class="button small fs-keylink" href="{{ o.key_url }}" target="_blank" rel="noopener" title="{{ _('settings.tk_link_title') }}">{{ icon('key-variant', 16) }}<span>{{ _('settings.tk_link') }}</span></a>{% endif %}
+          {% if o.has_key %}<button type="submit" name="remove" value="1" class="danger small fs-keyrm" title="{{ _('settings.tk_remove') }}" aria-label="{{ _('settings.tk_remove') }}">{{ icon('delete', 16) }}<span>{{ _('settings.tk_remove') }}</span></button>{% endif %}
           <button class="primary small">{{ icon('check', 16) }}<span>{{ _('btn.save') }}</span></button>
         </div>
       </form>

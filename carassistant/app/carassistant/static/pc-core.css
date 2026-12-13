@@ -3578,8 +3578,11 @@ html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head
 .push-box [hidden] { display: none !important; }  /* the buttons carry their own display: without this the script's hidden did nothing and a switch that cannot work stayed on the page */
 .nm-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .nm-actions form { margin: 0; }
-.fs-keylink { margin-top: 10px; }  /* the link to the page where a key is got: on its own line above the bar, so that the bar stays one line on the narrowest phone */
-.fs-keylink + .nm-actions { margin-top: 10px; }
+.fs-keyacts { flex-wrap: nowrap; }  /* get a key, remove, Save: ONE line, under every source that wants a key */
+.fs-keyacts .fs-keylink { margin-right: auto; white-space: nowrap; }
+@media (max-width: 520px) { .fs-keyacts .fs-keyrm span { display: none; } }  /* a phone: remove is its icon, so the three still fit one line */
+@media (max-width: 400px) { .fs-keyacts:has(.fs-keyrm) .fs-keylink span { display: none; } }  /* a phone with a saved key: the key link is its icon too */
+@media (max-width: 359px) { .fs-keyacts .primary .ico { display: none; } }  /* the narrowest phones: Save without its tick */
 .nm-actions button { white-space: nowrap; }
 .push-box .ar-v { margin-top: 6px; }  /* the devices of this person, under the label of their window */
 
@@ -3614,11 +3617,11 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 /* Fuel page settings panel */
 .fs-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }  /* one column that may shrink: an auto track grew to the widest field and pushed the panel out of its card on a phone */
 .fs-h { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 18px; }
-.fs-src { padding: 12px 0; border-bottom: 1px solid var(--glass-b); display: grid; gap: 4px; }
+.fs-src { padding: 12px 0; border-bottom: 1px solid var(--glass-b); display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .fs-src:last-child { border-bottom: 0; }
 .sub-card > .fs-src { margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }  /* the line between two sources runs through the whole window */
 .fs-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.fs-key { margin-top: 8px; display: grid; gap: 4px; }
+.fs-key { margin-top: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .fs-land { margin-bottom: 4px; }
 .fs-cc > .fs-src { margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }
 .fs-cc > .fs-src:last-child { border-bottom: 0; }
