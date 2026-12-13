@@ -86,6 +86,8 @@ def clean_fields(raw) -> list[dict]:
             field["default"] = default
         elif kind == "value" and _text(item, "default", TEXT_MAX):
             field["default"] = _text(item, "default", TEXT_MAX)
+        elif kind == "interface" and default in interface_names():  # a WISH: preselected while that field is free
+            field["default"] = default
         limits = {"label": 40, "default": TEXT_MAX} if kind == "value" else {"label": 40, "placeholder": 80, "unit": 16}
         if _l10n(item.get("l10n"), limits):
             field["l10n"] = _l10n(item.get("l10n"), limits)
@@ -139,7 +141,10 @@ def clean_field(f: dict) -> dict:
                 {"name": False} if custom.get("name") is False else {}
             ),  # no name field: the app gives an own row its id itself (row_1, row_2, ...)
             "max_rows": limit if isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= MAX_CUSTOM else 20,
-            "fields": clean_fields(custom.get("fields")),
+            "fields": [  # (no wish in an own row: the person says what it fills)
+                {k: v for k, v in fd.items() if not (k == "default" and fd["type"] == "interface")}
+                for fd in clean_fields(custom.get("fields"))
+            ],
             **({"l10n": _l10n(custom.get("l10n"), {"label": 60})} if _l10n(custom.get("l10n"), {"label": 60}) else {}),
         }
     return out
@@ -212,7 +217,30 @@ def usable(f: dict) -> bool:
 
 
 def takes_interfaces(f: dict) -> bool:
-    return f.get("type") == "items" and (any(r.get("interface") for r in f.get("catalog", [])) or bool(custom_interface_keys(f)))
+    return f.get("type") == "items" and (
+        any(r.get("interface") or _interface_keys(r) for r in f.get("catalog", [])) or bool(custom_interface_keys(f))
+    )
+
+
+def _interface_keys(row: dict) -> list[str]:
+    """The keys of the small fields of kind ``interface`` of a row of the catalogue."""
+    return [fd["key"] for fd in row.get("fields", []) if fd["type"] == "interface"]
+
+
+def _picks(row: dict, got: dict) -> list[str]:
+    """What the person picked in those fields of a stored row."""
+    return [got[k] for k in _interface_keys(row) if got.get(k) in interface_names()]
+
+
+def _reserved(f: dict, value: dict) -> dict[str, str]:
+    """``{interface: label of the row}`` of everything the rows of the catalogue that are on take: their own ``interface`` and what was picked in them."""
+    out: dict[str, str] = {}
+    for row in f.get("catalog", []):
+        got = value.get(row["id"])
+        if isinstance(got, dict) and got.get("on") is True and not row.get("taken"):
+            for name in ([row["interface"]] if row.get("interface") else []) + _picks(row, got):
+                out.setdefault(name, row["label"])
+    return claims.expand(out)
 
 
 def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = None) -> dict:
@@ -292,6 +320,10 @@ def _read(fields: list[dict], form: dict, base: str, defaults: bool = True) -> d
         if fd["type"] == "value":  # a line to read: nothing comes from the form
             continue
         raw = str(form.get(base + fd["key"]) or "").strip()
+        if fd["type"] == "interface" and "default" in fd and base + fd["key"] in form and not raw:
+            if defaults:
+                out[fd["key"]] = ""  # "Disconnected" chosen on purpose: kept, so the wish does not come back
+            continue
         if fd["type"] == "text":
             raw = raw[: fd.get("max_length", TEXT_DEFAULT)]
         if not raw and defaults and "default" in fd:
@@ -383,6 +415,22 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
     """What is wrong with a value: ``{row: {field: i18n key}}`` - ``row`` is the id of a row of the catalogue or ``~n`` (the n-th own row); the field ``_`` is the
     row itself (an interface another plugin holds, ``taken`` as ``interfaces_taken`` gives it). Only rows that are on are looked at. Empty = fine."""
     bad: dict[str, dict[str, str]] = {}
+    used = {
+        row["interface"]
+        for row in f.get("catalog", [])
+        if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True
+    }  # what the rows of the catalogue take; no interface is filled twice
+    used |= {o for x in used for o in claims.overlapping(x)}
+
+    def check(keys: list[str], got: dict, found: dict) -> None:
+        for key in keys:  # a picked interface: not one another plugin of the car holds, not one used here already
+            if got.get(key) in (taken or {}):
+                found[key] = "err.interface_taken"
+            elif got.get(key) and got.get(key) in used:
+                found[key] = "err.interface_used_here"
+            elif got.get(key) and key not in found:
+                used.update((got[key], *claims.overlapping(got[key])))
+
     for row in f.get("catalog", []):
         got = value.get(row["id"])
         if not (isinstance(got, dict) and got.get("on") is True):
@@ -390,30 +438,17 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
         found = _field_problems(row["fields"], got)
         if row.get("interface") and row["interface"] in (taken or {}):
             found["_"] = "err.interface_taken"
+        check(_interface_keys(row), got, found)
         if found:
             bad[row["id"]] = found
     custom = f.get("custom")
     if custom:
         seen = {row["id"] for row in f.get("catalog", [])}
-        used = {
-            row["interface"]
-            for row in f.get("catalog", [])
-            if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True
-        }  # what the rows of the catalogue take; an own row takes none of them and none another own row took
-        used |= {o for x in used for o in claims.overlapping(x)}
         for n, got in enumerate(value.get(CUSTOM) or []):
             if not isinstance(got, dict):
                 continue
             found = _field_problems(custom["fields"], got)
-            for key in custom_interface_keys(
-                f
-            ):  # the interface of an own row: one of the Plugin API, and not one another plugin of the car holds
-                if got.get(key) in (taken or {}):
-                    found[key] = "err.interface_taken"
-                elif got.get(key) and got.get(key) in used:
-                    found[key] = "err.interface_used_here"
-                elif got.get(key):
-                    used.update((got[key], *claims.overlapping(got[key])))
+            check(custom_interface_keys(f), got, found)
             if not ID.match(str(got.get("id") or "")) or got["id"] in seen:
                 found["id"] = "err.items_id"
             else:
@@ -463,11 +498,11 @@ def write_line(f: dict, raw, row_id: str, key: str, text) -> dict | None:
 def chosen(f: dict, raw) -> list[str]:
     """The interfaces of the rows that are switched on (what the plugin takes on the car), each once, in the order of the catalogue."""
     value = parse(raw)
-    names = [
-        row["interface"]
-        for row in f.get("catalog", [])
-        if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True
-    ]
+    names = []
+    for row in f.get("catalog", []):
+        got = value.get(row["id"])
+        if isinstance(got, dict) and got.get("on") is True:
+            names += ([row["interface"]] if row.get("interface") else []) + _picks(row, got)
     keys = custom_interface_keys(f)
     for got in (
         value.get(CUSTOM) if isinstance(value.get(CUSTOM), list) else []
@@ -480,9 +515,18 @@ def defaults(f: dict, taken: set[str] | frozenset[str] = frozenset()) -> str | N
     """What a NEW install starts with: the rows with ``default: true`` are on (with the defaults of their fields) - except a row whose interface another plugin of the car
     holds. None = no row asks for it (nothing is stored; every row shows No)."""
     value: dict = {}
-    for row in f.get("catalog", []):
-        if row.get("default") and row.get("interface") not in taken:
-            value[row["id"]] = {"on": True, **_read(row["fields"], {}, "")}
+    on = [r for r in f.get("catalog", []) if r.get("default") and r.get("interface") not in taken]
+    used = {r["interface"] for r in on if r.get("interface")}
+    used |= set(taken) | {o for x in used for o in claims.overlapping(x)}
+    for row in on:
+        got = _read(row["fields"], {}, "")
+        for key in _interface_keys(row):  # a wish that is held or used already stays open
+            name = got.get(key)
+            if name in used:
+                del got[key]
+            elif name:
+                used.update((name, *claims.overlapping(name)))
+        value[row["id"]] = {"on": True, **got}
     return dump(value) if value else None
 
 
@@ -501,12 +545,28 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
             shown.append({**fd, "value": "" if text is None else str(text), "error": errors.get(fd["key"], "")})
         return shown
 
-    here = {
-        row["interface"]: row["label"]
-        for row in f.get("catalog", [])
-        if row.get("interface") and isinstance(value.get(row["id"]), dict) and value[row["id"]].get("on") is True and not row.get("taken")
-    }  # the interfaces this plugin itself uses already: the lists of an own row show them greyed out, with the row that has them
-    here = claims.expand(here)
+    here = _reserved(
+        f, value
+    )  # the interfaces this plugin itself uses already: every other list shows them greyed out, with the row that has them
+    wished = set(here)
+
+    def row_fields(row: dict, got: dict, errors: dict, on: bool) -> list[dict]:
+        shown = fields(row["fields"], got, errors, on)
+        for fd in shown:
+            if fd["type"] != "interface":
+                continue
+            others = {k: v for k, v in here.items() if k != fd["value"]}
+            fd["options"] = [
+                {**o, "taken": others[o["value"]]} if o["value"] in others and not o.get("taken") else o for o in fd["options"]
+            ]
+            if on and fd["key"] in got:
+                continue  # what was stored (also "Disconnected")
+            wish = fd.get("default", "")
+            held = any(o["value"] == wish and o.get("taken") for o in fd["options"])
+            fd["value"] = "" if held or wish in wished else wish  # preselected while free: the first row that wishes it gets it
+            if fd["value"]:
+                wished.update((wish, *claims.overlapping(wish)))
+        return shown
 
     def own_fields(spec: list[dict], got: dict, errors: dict, taken_here: dict[str, str]) -> list[dict]:
         shown = fields(spec, got, errors, True)
@@ -522,7 +582,7 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
         got = value.get(row["id"]) if isinstance(value.get(row["id"]), dict) else {}
         on = got.get("on") is True and not row.get("taken")
         errors = bad.get(row["id"], {})
-        item = {**row, "on": on, "fields": fields(row["fields"], got, errors, on), "error": errors.get("_", "")}
+        item = {**row, "on": on, "fields": row_fields(row, got, errors, on), "error": errors.get("_", "")}
         name = row.get("group", "")
         block = next((g for g in groups if g["name"] == name), None)
         if block is None:

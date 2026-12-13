@@ -766,3 +766,53 @@ def test_the_start_switches_on_the_undecided_rows_with_default_true_of_an_instal
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({KEY: json.dumps({"alpha": {"on": False}})}), pk))
         assert addons.start_catalogs(conn) == 0  # a decided No stays a No
     assert _value(client, vid, pk)["alpha"] == {"on": False}
+
+
+# ------------------------------------------------------------------ a row that WISHES a field of the Plugin API (a field of the type "interface" with a default)
+
+
+def _wish_setting():
+    return {
+        "key": KEY,
+        "type": "items",
+        "label": "Lines",
+        "fields": [{"key": "target", "type": "interface", "label": "Fills"}],
+        "catalog": [
+            {"id": "km", "label": "Kilometres", "default": True, "values": {"target": "odometer_km"}},
+            {"id": "km2", "label": "Kilometres again", "values": {"target": "odometer_km"}},
+            {"id": "speed", "label": "Speed", "values": {"target": "speed_kmh"}},
+            {"id": "time", "label": "Time", "values": {"target": "measured_at"}},
+        ],
+    }
+
+
+def _shown(field, stored, held=None, own_pk=1):
+    view = items.view(items.localize(field, "en", held, own_pk), stored)
+    return {r["id"]: r["fields"][0]["value"] for g in view["groups"] for r in g["rows"]}
+
+
+def test_a_wished_interface_is_preselected_while_it_is_free():
+    field = addons.clean_setting_fields([_wish_setting()])[0]
+    assert items.takes_interfaces(field)
+    # the first row that wishes a field gets it; the time of a reading is no field to wish
+    assert _shown(field, "") == {"km": "odometer_km", "km2": "", "speed": "speed_kmh", "time": ""}
+    # held by another plugin: Disconnected
+    assert _shown(field, "", {"odometer_km": {"pk": 2, "name": "Other"}})["km"] == ""
+    # switched on before, nothing stored: preselected, and taken only with the next save
+    stored = items.dump({"km": {"on": True}})
+    assert _shown(field, stored)["km"] == "odometer_km" and items.chosen(field, stored) == []
+
+
+def test_the_pick_is_what_the_plugin_takes_and_disconnected_stays():
+    field = addons.clean_setting_fields([_wish_setting()])[0]
+    start = items.defaults(field)
+    assert items.parse(start) == {"km": {"on": True, "target": "odometer_km"}} and items.chosen(field, start) == ["odometer_km"]
+    assert items.parse(items.defaults(field, {"odometer_km"})) == {"km": {"on": True}}
+    off = items.from_form(field, {f"{KEY}__km__on": "1", f"{KEY}__km__target": ""})
+    assert off["km"] == {"on": True, "target": ""} and items.chosen(field, off) == []
+    assert _shown(field, items.dump(off))["km"] == ""  # the wish does not come back
+    other = items.from_form(field, {f"{KEY}__km__on": "1", f"{KEY}__km__target": "range_km"})
+    assert items.chosen(field, other) == ["range_km"]
+    twice = {"km": {"on": True, "target": "range_km"}, "km2": {"on": True, "target": "range_km"}}
+    assert items.problems(field, twice) == {"km2": {"target": "err.interface_used_here"}}
+    assert items.problems(field, other, {"range_km": "Other"}) == {"km": {"target": "err.interface_taken"}}
