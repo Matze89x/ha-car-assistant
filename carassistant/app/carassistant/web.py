@@ -27,6 +27,7 @@ from . import (
     accounts,
     appicon,
     appupdate,
+    autoupdate,
     backup,
     calendar_feed,
     charge_detect,
@@ -66,10 +67,12 @@ from . import (
     notices,
     notify,
     plprices,
+    pluginsvc,
     push,
     regional,
     repeat,
     scans,
+    selfupdate,
     shorttrips,
     slugs,
     sources,
@@ -3229,8 +3232,9 @@ def _settings_section(request: Request, section: str):
         }
         has_users = accounts.has_users(conn)
         design_ctx = _design_context(conn)
-        sources_auto = db.get_setting(conn, "sources.auto", "") == "1"
         app_update = appupdate.status(conn)
+        auto_install = db.get_setting(conn, autoupdate.SETTING, "") == "1"
+        auto_last = autoupdate.last(conn)
         me = account.get("acct_me")
         cars = conn.execute("SELECT * FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall()
         car = _current_car(request, cars)
@@ -3328,8 +3332,11 @@ def _settings_section(request: Request, section: str):
         mcp_state=mcp_state,
         notify_matrix=notify_matrix,
         start_car=start_car,
-        sources_auto=sources_auto,
         app_update=app_update,
+        ha_update=selfupdate.info(),
+        auto_install=auto_install,
+        auto_last=auto_last,
+        may_update=addons_web._may_manage(request),
         notify_events=notify.EVENTS,
         notify_general=notify.GENERAL,
         push_devices=push_dev,
@@ -3526,20 +3533,36 @@ def _direct_state(has_users: bool) -> str:
     return "locked"
 
 
-@app.post("/settings/sources-auto")
-async def settings_sources_auto(request: Request):
-    """Opt-in: the app reads the package sources once a day (the only time it goes online by itself for packages)."""
+@app.post("/settings/auto-install")
+async def settings_auto_install(request: Request):
+    """Opt-in, off by default: package updates that ask for nothing new are installed after a look for updates (autoupdate.py)."""
     form = await form_dict(request)
     with db.tx() as conn:
-        db.set_setting(conn, "sources.auto", "1" if form.get("auto") else None)
+        db.set_setting(conn, autoupdate.SETTING, "1" if form.get("auto_install") else None)
     if form.get("ajax"):
         return Response(status_code=204)
     return go(request, "/settings/system#updates", "saved")
 
 
+@app.get("/settings/app-update/state")
+def settings_app_update_state():
+    """Asked while the updates run: the version that answers, and whether a package is still being set up."""
+    return JSONResponse({"version": __version__, **pluginsvc.progress()}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/settings/app-update/install")
+def settings_app_update_install(request: Request):
+    """Ask Home Assistant to install the newer Car Assistant - never while a package is still being set up."""
+    if not addons_web._may_manage(request):
+        return JSONResponse({"ok": False}, status_code=403)
+    if pluginsvc.progress()["busy"]:
+        return JSONResponse({"ok": False, "busy": True}, status_code=409)
+    return JSONResponse({"ok": selfupdate.install()}, headers={"Cache-Control": "no-store"})
+
+
 @app.post("/settings/app-update")
 async def settings_app_update(request: Request):
-    """Opt-in: look once a day (or now) at the public release file for a newer Car Assistant."""
+    """Look once a day (on unless switched off) or now for a newer Car Assistant and for newer packages in the sources - one switch for both."""
     form = await form_dict(request)
     if "now" in form:
 
@@ -3549,12 +3572,14 @@ async def settings_app_update(request: Request):
                 for kind in sources.KINDS:  # the person pressed the button: the package sources are read as well
                     sources.refresh_all(conn, kind)
             appupdate.forget()
+            autoupdate.start()
             return ok
 
+        selfupdate.forget()
         ok = await run_in_threadpool(check_now)
         return go(request, "/settings/system#updates", "saved" if ok else "err.update_check")
     with db.tx() as conn:
-        db.set_setting(conn, appupdate.SETTING, "1" if form.get("check") else None)
+        db.set_setting(conn, appupdate.SETTING, "1" if form.get("check") else "0")  # "0" is kept: unset means on
     appupdate.forget()
     if form.get("ajax"):
         return Response(status_code=204)

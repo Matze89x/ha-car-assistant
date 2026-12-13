@@ -5,10 +5,14 @@ import re
 from carassistant import appupdate, db
 
 
-def test_nothing_is_fetched_by_default_and_the_indicator_is_calm(client):
+def test_the_daily_look_is_on_until_switched_off_and_the_indicator_is_calm(client):
     appupdate.forget()
     with db.tx() as conn:
-        assert not appupdate.enabled(conn) and not appupdate.due(conn)
+        db.set_setting(conn, appupdate.SETTING, None)  # a fresh install
+        assert appupdate.enabled(conn) and appupdate.due(conn)
+    client.post("/settings/app-update", data={})
+    with db.tx() as conn:
+        assert not appupdate.enabled(conn) and not appupdate.due(conn)  # switched off stays off
         assert appupdate.status(conn)["newer"] is False
     page = client.get("/about").text
     assert "sb-upd" not in page and 'class="dot "' in page.replace("dot  ", "dot ")
@@ -90,3 +94,15 @@ def test_a_package_that_is_missing_is_not_counted(client, conn, vehicle):
     conn.execute("UPDATE vehicle_addons SET status = 'missing' WHERE id = ?", (pk,))
     conn.commit()
     assert appupdate.pending()["plugins"] == 0
+
+
+def test_the_updates_card_has_the_app_box_and_the_button_for_all_updates(client, conn, vehicle):
+    appupdate.forget()
+    assert "data-update-all" not in client.get("/settings/system").text  # nothing to update: no button
+    conn.execute("UPDATE vehicles SET slug = 'demo-car' WHERE id = ?", (vehicle,))
+    pk = _installed_with_newer_offer(conn, vehicle)
+    conn.commit()
+    appupdate.forget()
+    page = client.get("/settings/system").text
+    assert "data-update-all" in page and f'/v/{vehicle}/integrations/{pk}/update"' in page
+    assert 'class="upd-list upd-app"' in page

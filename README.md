@@ -55,7 +55,7 @@ Car Assistant never talks to a car by itself. **Plugins** do: a car, a manufactu
 
 Anyone can write a plugin and dock it on with one HTTP request – start with [Start here](docs/start-here.md) and the [Plugin API](docs/api.md). Plugins come from *sources* (a repository with an index). One with a small service of its own runs only after an administrator approved it – it is foreign code, so use sources you trust.
 
-**Private by default.** Your data stays local and nothing goes online unless you switch it on. Inside Home Assistant no login is needed; the port is off until you set it, and direct access always needs a user (password or passkey).
+**Private by default.** Your data stays local. Only the daily look for updates goes online by itself (one switch turns it off); everything else only when you switch it on. Inside Home Assistant no login is needed; the port is off until you set it, and direct access always needs a user (password or passkey).
 
 ## Installation
 [![Add the repository to my Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FMatze89x%2Fha-car-assistant)

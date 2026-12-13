@@ -21,7 +21,7 @@ Jede Einstellung liegt auf genau einer Ebene, du weißt also immer, wo du suchen
     - Design, Karte und Spritpreise
     - Sensoren in Home Assistant
     - [MCP-Zugriff](mcp.de.md)
-    - Quellen und Updates: auf Wunsch einmal am Tag ein Blick auf ein neues Car Assistant, auf Paket-Updates und auf neue Pakete (der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist)
+    - Quellen und Updates: einmal am Tag ein Blick auf ein neues Car Assistant (abschaltbar), auf Paket-Updates und auf neue Pakete (der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist)
     - Protokolle, die Adresse der App und die Sicherung von allem
 
 ## Jede Seite sieht gleich aus
@@ -45,7 +45,7 @@ Hinter vielen Überschriften der Einstellungen öffnet ein kleines **(?)** die p
 Eine kurze Einführung in **fünf Schritten** zeigt dir, wie alles zusammenhängt.
 
 1. **Willkommen** – wähle Sprache und Design.
-2. **Überblick** – die sechs Orte der Leiste (Dashboard, Fahrten, Sicherheit, Karte, Tanken, Weiteres) und drei Versprechen: Alles gehört zu einem Auto, nichts geht von allein ins Internet, und du schaltest aus, was du nicht brauchst.
+2. **Überblick** – die sechs Orte der Leiste (Dashboard, Fahrten, Sicherheit, Karte, Tanken, Weiteres) und drei Versprechen: Alles gehört zu einem Auto, deine Daten bleiben bei dir, und du schaltest aus, was du nicht brauchst.
 3. **Dein Auto** – ein Name reicht. Kennzeichen, Kraftstoff und Kilometerstand sind freiwillig. Du kannst auch ein Demo-Auto zum Umsehen laden. Alles Weitere trägst du später jederzeit ein: Marke, Modell, Baujahr, Identifikation, Technik, Energie und Papiere.
 4. **Was willst du nutzen?** – jede Funktion hat eine Erklärung in einem Satz und ist am Anfang an. Schalte aus, was du nicht brauchst.
     - Die Werkstatt und die Dokumente sind je eine Zeile.
@@ -1024,13 +1024,14 @@ Alles, was davon abhängt, wo du lebst. Es gilt für die ganze App.
 - **Einheiten** - *Metrisch* (km, L, °C), *US* (mi, gal, °F) oder *UK* (mi, gal, °C) und die **Währung**. Alles wird in Kilometern, Litern und schlichten Zahlen **gespeichert** und nur in deinen Einheiten *angezeigt* - du kannst also jederzeit umstellen, ohne etwas umzurechnen oder zu verlieren.
 
 ### Updates
-Nichts wird von selbst geholt, außer du schaltest es hier ein.
+Die tägliche Suche nach Updates ist von Anfang an eingeschaltet; der Schalter stellt sie ab.
 
-- **Quellen einmal am Tag prüfen** schaut in deinen Quellen nach, ob ein Plugin oder eine Integration eine neue Version hat ([Quellen und Pakete](sources.de.md)).
-- **Einmal am Tag nach einem neuen Car Assistant suchen** liest eine kleine öffentliche Datei mit der neuesten Versionsnummer.
-- **Jetzt prüfen** macht beides sofort.
+- **Car Assistant und Quellen auf Updates prüfen** schaut einmal am Tag nach: eine kleine öffentliche Datei mit der neuesten Versionsnummer von Car Assistant und deine Quellen, ob ein Plugin oder eine Integration eine neue Version hat ([Quellen und Pakete](sources.de.md)).
+- **Gefundene Updates automatisch installieren** (von Anfang an aus, zu sehen solange die Suche an ist) installiert nach jeder Suche die Updates von Plugins und Integrationen. Eine neue Version, die mehr verlangt – ein anderes Programm oder Pakete, Adressen, Dateien oder Felder –, wartet auf dein *Aktualisieren*. Car Assistant selbst wird so nie installiert.
+- **Updates suchen** macht beides sofort.
+- **Updates installieren** (erscheint nur, wenn ein Plugin oder eine Integration eines hat) aktualisiert alle nacheinander, für jedes Auto. Änderungshinweise werden dabei nicht gezeigt. Ein neueres Car Assistant kommt zuletzt: Erst wenn alle Pakete aktualisiert und eingerichtet sind, bittet die App Home Assistant, es zu installieren, mit einer Sicherung der App davor. Die App startet neu und die Seite kommt von selbst wieder. Schlägt ein Paket fehl, bleibt die App unangetastet.
 
-Die Zeile unter den Schaltern nennt die neueste bekannte Version, wann zuletzt nachgesehen wurde und welche Pakete ein Update haben. Der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist (siehe [Navigation](#navigation)). Ein Paket, das eine Quelle zum ersten Mal anbietet – etwa eine neue Integration –, steht dort ebenfalls (*Neu: 1 Paket*), bis du den Reiter *Hinzufügen* öffnest; was beim Start schon angeboten wird, ist keine Neuigkeit, und ein Paket, das ein neueres Car Assistant braucht (`min_app`), wird erst gemeldet, wenn deines neu genug ist. Die Kopie der Standard-Quelle, die mit der App kam, braucht keine Verbindung; jede andere Quelle wird einmal am Tag gelesen, solange der Schalter an ist. Car Assistant selbst wird in Home Assistant aktualisiert, wie jede App.
+Die Kästen über den Knöpfen nennen die neueste bekannte Version, wann zuletzt nachgesehen wurde und welche Pakete ein Update haben. Der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist (siehe [Navigation](#navigation)). Ein Paket, das eine Quelle zum ersten Mal anbietet – etwa eine neue Integration –, steht dort ebenfalls (*Neu: 1 Paket*), bis du den Reiter *Hinzufügen* öffnest; was beim Start schon angeboten wird, ist keine Neuigkeit, und ein Paket, das ein neueres Car Assistant braucht (`min_app`), wird erst gemeldet, wenn deines neu genug ist. Die Kopie der Standard-Quelle, die mit der App kam, braucht keine Verbindung; jede andere Quelle wird einmal am Tag gelesen, solange der Schalter an ist. Car Assistant selbst lässt sich auch in Home Assistant aktualisieren, wie jede App.
 
 ### Sensoren in Home Assistant
 **Optional.** Jedes Auto wird in Home Assistant ein Gerät mit Sensoren (Kilometerstand, Füllstand, nächster Termin, Kosten ...) für deine Dashboards und Automationen. Es braucht einen MQTT-Broker - in Home Assistant die App *Mosquitto broker*.

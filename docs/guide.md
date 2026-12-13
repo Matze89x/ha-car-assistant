@@ -45,7 +45,7 @@ A small **(?)** behind many headings of the settings opens the matching place of
 A short introduction of **five steps** shows you around.
 
 1. **Welcome** - choose the language and the design.
-2. **Overview** - the six places of the bar (Dashboard, Trips, Security, Map, Fuel, More) and three promises: everything belongs to one car, nothing goes online by itself, and you switch off what you do not need.
+2. **Overview** - the six places of the bar (Dashboard, Trips, Security, Map, Fuel, More) and three promises: everything belongs to one car, your data stays with you, and you switch off what you do not need.
 3. **Your car** - a name is enough. The plate, the fuel and the odometer are optional. You can also load a demo car for a first look. Everything else you can fill in later, any time: make, model, year, identification, technical data, energy and papers.
 4. **What do you want to use?** - every function has a one-line explanation and is on to begin with. Switch off what you do not need.
     - The Workshop and the Documents are one row each.
@@ -1024,13 +1024,14 @@ Everything that depends on where you live. It applies to the whole app.
 - **Units** - *Metric* (km, L, °C), *US* (mi, gal, °F) or *UK* (mi, gal, °C), and the **currency**. Everything is **stored** in kilometres, litres and plain numbers and only *shown* in your units - so you can switch at any time without converting or losing anything.
 
 ### Updates
-Nothing is fetched by itself unless you switch it on here.
+The daily look for updates is on from the start; the switch turns it off.
 
-- **Check the sources once a day** looks in your sources whether a plugin or an integration has a new version ([Sources and packages](sources.md)).
-- **Look for a new Car Assistant once a day** reads one small public file with the newest version number.
-- **Check now** does both at once.
+- **Check Car Assistant and sources for updates** looks once a day: one small public file with the newest version number of Car Assistant, and your sources, whether a plugin or an integration has a new version ([Sources and packages](sources.md)).
+- **Install found updates automatically** (off from the start, shown while the look is on) installs updates of plugins and integrations after each look. A new version that asks for more - another program or packages, addresses, files or fields - waits for your *Update*. Car Assistant itself is never installed this way.
+- **Find updates** does both at once.
+- **Install updates** (shown only when a plugin or an integration has one) updates all of them, for every car, one after the other. It shows no changelogs. A newer Car Assistant comes last: only when every package is updated and set up does the app ask Home Assistant to install it, with a backup of the app first. The app restarts and the page comes back by itself. If a package fails, the app is not touched.
 
-The line under the switches names the newest version known, when it was looked and which packages have an update. The dot at the foot of the side bar turns amber when something is new (see [Navigation](#navigation)). A package that a source offers for the first time - a new integration, say - is named there too (*New: 1 package*) until you open the *Add* tab; what is on offer when you start is not news, and a package that needs a newer Car Assistant (`min_app`) is announced only once yours is new enough. The copy of the standard source that came with the app needs no connection; any other source is read once a day while the switch is on. Car Assistant itself is updated in Home Assistant, like every app.
+The boxes above the buttons name the newest version known, when it was looked and which packages have an update. The dot at the foot of the side bar turns amber when something is new (see [Navigation](#navigation)). A package that a source offers for the first time - a new integration, say - is named there too (*New: 1 package*) until you open the *Add* tab; what is on offer when you start is not news, and a package that needs a newer Car Assistant (`min_app`) is announced only once yours is new enough. The copy of the standard source that came with the app needs no connection; any other source is read once a day while the switch is on. Car Assistant itself can also be updated in Home Assistant, like every app.
 
 ### Sensors in Home Assistant
 **Optional.** Every car becomes a device in Home Assistant with sensors (odometer, fuel level, next appointment, costs ...) for your dashboards and automations. It needs an MQTT broker - in Home Assistant the app *Mosquitto broker*.

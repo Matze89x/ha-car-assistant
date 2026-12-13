@@ -70,7 +70,10 @@ ADMIN_ONLY = frozenset(
         "/settings/diagnosis",  # the report holds the doings of every car (cleaned): the switch, the look, the download, the deletion
         "/settings/diagnosis.txt",
         "/settings/diagnosis/clear",
-        "/settings/sources-auto",
+        "/settings/app-update",
+        "/settings/auto-install",
+        "/settings/app-update/state",
+        "/settings/app-update/install",
         "/settings/refresh-live",
         "/settings/republish",
         "/settings/units",

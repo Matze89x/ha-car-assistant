@@ -66,10 +66,11 @@ On by default **when a broker is found** (for example the Mosquitto app); withou
 
 Switch it on in the *Configuration* tab or under *Settings → System*. The app asks the Supervisor for the broker and connects automatically; for an external broker enter host, port and credentials in the same place.
 
-## Privacy: nothing goes online on its own
+## Privacy: your data stays with you
+- **Updates:** on by default. Once a day the version number of Car Assistant and your package sources are read; one switch under *Settings → System → Updates* turns it off.
 - **Map info:** off by default. Under *Settings → System* you can switch on *Show map info* (Leaflet bundled, OpenStreetMap tiles, place names of trips). Car Assistant fetches the tiles for you and keeps them for a week, and asks OpenStreetMap once for the street and place of the start and the end of each trip so the log book shows names instead of coordinates (the answers are kept). OpenStreetMap sees your server's address, the map area you look at and those coordinates - not your phone or your Home Assistant address.
 - **Fuel prices:** the station search uses OpenStreetMap; for live prices in Germany enter **your own** free key from https://creativecommons.tankerkoenig.de (*Settings → System*). There is no built-in key. Data: CC BY 4.0, tankerkoenig.de.
-- **Sources:** a source is only asked when you add it, press *Update* or install something.
+- **Sources:** a source is asked when you add it, press *Update* or install something, and by the daily look for updates.
 - **Notifications over the web** (browser push) are only offered on a page opened through https.
 
 ## Plugins with a service

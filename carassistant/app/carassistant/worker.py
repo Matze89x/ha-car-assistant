@@ -7,7 +7,7 @@ import threading
 import time
 from datetime import datetime
 
-from . import appupdate, config, connector, db, events, habridge, notify, regional, simulator
+from . import appupdate, autoupdate, config, connector, db, events, habridge, notify, regional, simulator
 from .mqtt_ha import publisher
 
 log = logging.getLogger(__name__)
@@ -42,10 +42,7 @@ def run_once(state: dict[str, float], now: float) -> None:
                 publisher.publish_all(conn)
             except Exception:
                 log.exception("MQTT publish failed")
-        if (
-            conn.execute("SELECT 1 FROM settings WHERE key = 'sources.auto' AND value = '1'").fetchone()
-            and now - state.get("srcauto", -1e9) >= MAINTENANCE_SECONDS
-        ):
+        if appupdate.enabled(conn) and now - state.get("srcauto", -1e9) >= MAINTENANCE_SECONDS:
             state["srcauto"] = now  # opt-in (Settings -> System): read the sources once a day, so updates show up by themselves
             try:
                 from . import sources
@@ -53,6 +50,7 @@ def run_once(state: dict[str, float], now: float) -> None:
                 for kind in sources.KINDS:
                     sources.refresh_all(conn, kind)
                 changed = True
+                autoupdate.start()  # off unless an administrator switched it on
             except Exception:
                 log.exception("Reading the sources failed")
         if appupdate.due(conn):

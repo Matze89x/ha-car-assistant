@@ -1,8 +1,8 @@
 """Is there a newer Car Assistant, are there package updates, is there a NEW package? (shown as the indicator at the foot of the side bar)
 
-Opt-in (Settings > System > Updates): once a day - or when the person presses *Check now* - the app reads ONE small file of the public project
+On until switched off (Settings > System > Updates): once a day - or when the person presses *Find updates* - the app reads ONE small file of the public project
 (``release.json`` on the main branch) and remembers its version. Nothing else is sent; no data about the installation leaves it.
-Package updates (plugins, integrations) and new packages come from the sources the app already reads (``sources.auto``, and the copy of the standard source
+Package updates (plugins, integrations) and new packages come from the sources the app already reads (read by the same daily look, and the copy of the standard source
 that came with the version); this module only counts them - a package that needs a newer Car Assistant (``min_app``) is neither an update nor new.
 """
 
@@ -26,7 +26,8 @@ _cache: dict = {"at": 0.0, "value": None}
 
 
 def enabled(conn: sqlite3.Connection) -> bool:
-    return db.get_setting(conn, SETTING, "") == "1"
+    """The ONE switch for the daily look (Car Assistant and the package sources). On unless somebody switched it off ("0"): the owner's order."""
+    return db.get_setting(conn, SETTING, "1") != "0"
 
 
 def check(conn: sqlite3.Connection) -> bool:
@@ -79,6 +80,8 @@ def package_updates(conn: sqlite3.Connection) -> list[dict]:
         if sources.is_newer(offered.get(r["id"], ""), manifest.get("version", "")):
             out.append(
                 {
+                    "id": r["id"],
+                    "vid": r["vehicle_id"],
                     "kind": r["kind"],
                     "name": manifest.get("name") or r["addon_id"],
                     "car": r["car"],

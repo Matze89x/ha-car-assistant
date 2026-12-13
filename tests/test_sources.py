@@ -395,14 +395,14 @@ def _pk(vid):
         return conn.execute("SELECT id FROM vehicle_addons WHERE vehicle_id = ?", (vid,)).fetchone()["id"]
 
 
-def test_the_daily_check_is_opt_in(client):
-    client.post("/settings/sources-auto", data={"auto": "1"})
+def test_the_one_switch_of_the_daily_check(client):
+    client.post("/settings/app-update", data={"check": "1"})  # the ONE switch: Car Assistant and the sources
     with db.tx() as conn:
-        assert db.get_setting(conn, "sources.auto") == "1"
-    assert "Check the sources once a day" in client.get("/settings/system").text
-    client.post("/settings/sources-auto", data={})
+        assert db.get_setting(conn, "app.update.check") == "1"
+    assert "Check Car Assistant and sources for updates" in client.get("/settings/system").text
+    client.post("/settings/app-update", data={})
     with db.tx() as conn:
-        assert db.get_setting(conn, "sources.auto") is None
+        assert db.get_setting(conn, "app.update.check") == "0"
 
 
 def test_the_access_key_of_a_source_is_stored_encrypted_and_still_used(client, fake_source):

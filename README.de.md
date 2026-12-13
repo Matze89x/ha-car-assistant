@@ -55,7 +55,7 @@ Car Assistant spricht nie von sich aus mit einem Auto. Das tun **Plugins**: ein 
 
 Jeder kann ein Plugin schreiben und mit einer einzigen HTTP-Anfrage andocken – fang mit [Hier anfangen](docs/start-here.de.md) und der [Plugin-API](docs/api.de.md) an. Plugins kommen aus *Quellen* (ein Repository mit Index). Eines mit einem kleinen eigenen Dienst läuft erst, nachdem ein Administrator es freigegeben hat – es ist fremder Code, nimm also nur Quellen, denen du vertraust.
 
-**Standardmäßig privat.** Deine Daten bleiben lokal, und nichts geht online, solange du es nicht einschaltest. Innerhalb von Home Assistant ist kein Login nötig; der Port ist aus, bis du ihn setzt, und der Direktzugriff braucht immer einen Benutzer (Passwort oder Passkey).
+**Standardmäßig privat.** Deine Daten bleiben lokal. Von selbst geht nur die tägliche Suche nach Updates online (ein Schalter stellt sie ab), alles andere erst, wenn du es einschaltest. Innerhalb von Home Assistant ist kein Login nötig; der Port ist aus, bis du ihn setzt, und der Direktzugriff braucht immer einen Benutzer (Passwort oder Passkey).
 
 ## Installation
 [![Repository zu meinem Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FMatze89x%2Fha-car-assistant)

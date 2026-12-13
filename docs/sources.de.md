@@ -67,7 +67,7 @@ Eine Kachel, deren Quelle eine neuere Version anbietet, sagt **Update verfügbar
 
 - die **installierte** und die **verfügbare** Version und die Quelle, aus der das Update kommt,
 - **Neuigkeiten**: der Changelog des Pakets, im Fenster scrollbar,
-- *Abbrechen* und *Jetzt aktualisieren*. Vor *Jetzt aktualisieren* wird nichts aktualisiert, und von allein nie.
+- *Abbrechen* und *Jetzt aktualisieren*. Vor *Jetzt aktualisieren* wird nichts aktualisiert, und von allein nie – außer ein Administrator hat *Gefundene Updates automatisch installieren* eingeschaltet ([Handbuch](guide.de.md#updates)).
 
 Der Changelog wird gelesen, **wenn das Fenster aufgeht** (eine kleine Textdatei, zehn Minuten behalten wie jede Datei einer Quelle) - nie vorher und nie im Hintergrund. Ein Paket ohne Changelog sagt *Für dieses Paket ist kein Changelog vorhanden.* Hat der Changelog keinen Eintrag zur neuen Version, sagt das Fenster es, und ist die Quelle nicht erreichbar, steht dort, dass der Changelog nicht geladen werden konnte - das Update bleibt möglich. Ein Paket mit Dienst sagt, dass die Freigabe vom Installieren auch für die neue Version gilt; ein Paket, das noch auf seine erste Freigabe wartet, wird zuerst geprüft (*Prüfen und freigeben*) und hat kein Update-Fenster. Das Fenster ist auf der Seite Integrationen und auf der Seite Plugins dasselbe.
 

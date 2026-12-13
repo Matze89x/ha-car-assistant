@@ -870,6 +870,28 @@ def _env_ready(addon: dict) -> bool:
     return marker.exists()
 
 
+def progress() -> dict:
+    """Is a package still being set up? ``{"busy": bool, "failed": [ids of packages whose set-up failed]}`` - the app's own update waits for this."""
+    with db.tx() as conn:
+        rows = conn.execute(
+            "SELECT id, vehicle_id FROM vehicle_addons WHERE status != 'missing' AND manifest LIKE '%\"service\"%'"
+        ).fetchall()
+        found = [addons.get(conn, r["vehicle_id"], r["id"]) for r in rows]
+    with _lock:
+        busy = bool(_installing)
+    failed = []
+    for addon in found:
+        if not (addon and service_of(addon) and addon["active"] and approved(addon) and addon.get("pkg_sha")):
+            continue
+        if addon.get("svc_error"):
+            failed.append(addon["id"])
+        elif not (addons.token_by_guide(addon["m"]) and addon["status"] != "configured") and not (
+            running(addon["id"]) or _env_ready(addon)
+        ):
+            busy = True  # the supervision is about to build its environment
+    return {"busy": busy, "failed": failed}
+
+
 def _stop_unlocked(pk: int) -> None:
     info = _procs.pop(pk, None)
     if info and info["proc"].poll() is None:

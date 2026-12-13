@@ -285,6 +285,75 @@ document.addEventListener("submit", function (event) {
     .catch(function () { clearInterval(timer); window.location.reload(); });
 });
 
+// System > Updates: *Install updates* takes the listed packages one after the other, each through the same request as its own *Update* button. A row says how it went.
+// Car Assistant itself comes LAST and only when every package went well AND the server says that nothing is being set up any more (asked twice in a row). Home
+// Assistant installs it, the app restarts, and the page is read again as soon as another version answers. When a package failed, the app is not touched.
+document.addEventListener("click", function (event) {
+  var button = event.target.closest && event.target.closest("button[data-update-all]");
+  if (!button || button.disabled || !window.fetch) { return; }
+  var rows = Array.prototype.slice.call(button.closest("section").querySelectorAll("li[data-update]"));
+  var label = button.querySelector("span"), stateUrl = button.getAttribute("data-state-url"), appUrl = button.getAttribute("data-app-url");
+  var failed = 0, done = 0, ids = [];
+  function text(name) { return button.getAttribute("data-" + name + "-text"); }
+  function leave(e) { e.preventDefault(); e.returnValue = ""; }
+  function stop(message) { window.removeEventListener("beforeunload", leave); label.textContent = message; }
+  function reload() { window.removeEventListener("beforeunload", leave); window.location.reload(); }
+  function state() {
+    return fetch(stateUrl, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  }
+  function later(fn) { setTimeout(fn, 3000); }
+  function settle(quiet, tries) {  // every package is set up: asked every 3 seconds, at most 15 minutes
+    state().then(function (s) {
+      var bad = s ? s.failed.filter(function (id) { return ids.indexOf(id) !== -1; }).length : 0;
+      if (bad) { stop(text("failed").replace("{n}", String(bad))); return; }
+      quiet = s && !s.busy ? quiet + 1 : 0;
+      if (quiet >= 2) { if (appUrl) { app(s.version); } else { reload(); } return; }
+      if (tries > 300) { stop(text("app-failed")); return; }
+      later(function () { settle(quiet, tries + 1); });
+    });
+  }
+  function app(before) {
+    label.textContent = text("app");
+    fetch(appUrl, { method: "POST", credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+      .then(function (r) { return r.json(); })
+      .then(function (answer) { if (!answer.ok) { stop(text("app-failed")); return; } back(before, 0); })
+      .catch(function () { back(before, 0); });  // the app may be gone already
+  }
+  function back(before, tries) {  // the app restarts: wait until another version answers (at most 30 minutes, the backup comes first)
+    state().then(function (s) {
+      if (s && s.version !== before) { reload(); return; }
+      if (tries > 600) { stop(text("app-failed")); return; }
+      later(function () { back(before, tries + 1); });
+    });
+  }
+  button.disabled = true;
+  window.addEventListener("beforeunload", leave);
+  function next() {
+    var row = rows[done];
+    if (!row) {
+      if (failed) { stop(text("failed").replace("{n}", String(failed))); return; }
+      if (rows.length) { label.textContent = text("wait"); }
+      settle(0, 0);
+      return;
+    }
+    label.textContent = text("busy").replace("{i}", String(done + 1)).replace("{n}", String(rows.length));
+    row.setAttribute("data-state", "busy");
+    var url = row.getAttribute("data-update");
+    ids.push(Number(url.split("/").slice(-2)[0]));
+    fetch(url, { method: "POST", credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+      .then(function (r) { return r.json(); })
+      .then(function (answer) { return !!answer.ok; })
+      .catch(function () { return false; })
+      .then(function (ok) {
+        if (!ok) { failed += 1; }
+        row.setAttribute("data-state", ok ? "done" : "failed");
+        done += 1;
+        next();
+      });
+  }
+  next();
+});
+
 // First-start language page: choosing a language reloads the page in that language (inline handlers are blocked by the CSP).
 document.addEventListener("change", function (event) {
   var sel = event.target && event.target.getAttribute && event.target.getAttribute("data-lang-switch");

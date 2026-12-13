@@ -51,6 +51,7 @@ def env(tmp_path, monkeypatch):
     db.migrate()
     with db.tx() as conn:
         db.set_setting(conn, "setup.language", "1")  # tests start after the first-start language choice
+        db.set_setting(conn, "app.update.check", "0")  # on by default in the app; no test looks for updates by accident
     return tmp_path
 
 

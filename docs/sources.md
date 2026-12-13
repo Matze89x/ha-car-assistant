@@ -67,7 +67,7 @@ A tile whose source offers a newer version says **Update available: v1.2.0**. Ta
 
 - the **installed** and the **available** version, and the source the update comes from,
 - **What's new**: the changelog of the package, scrolling inside the window,
-- *Cancel* and *Update now*. Nothing is updated before *Update now*, and nothing on its own.
+- *Cancel* and *Update now*. Nothing is updated before *Update now*, and nothing on its own - unless an administrator switched on *Install found updates automatically* ([manual](guide.md#updates)).
 
 The changelog is read **when the window opens** (one small text file, kept for ten minutes like every file of a source) - never before and never in the background. A package without a changelog says *No changelog available for this package.* A changelog that has no entry for the new version says so, and when the source cannot be reached the window says that the changelog could not be loaded - the update stays possible. A package with a service says that the approval you gave when installing carries over to the new version; a package that still waits for its first approval is reviewed first (*Review and approve*) and has no update window. The window is the same on the Integrations and on the Plugins page.
 
