@@ -5266,3 +5266,7 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .money-cur > input[type]:focus, .money-cur > select:focus { box-shadow: none; outline: 0; }
 .money-cur > select { flex: 0 0 auto; width: auto; background-color: var(--glass-b); font-weight: 600; cursor: pointer; }
 .money-cur > select:focus-visible { background-color: rgba(var(--ok-rgb), .14); }
+#wopt-body > .wopt-tick { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; margin: 0; padding: 11px 0; border-top: 1px solid var(--glass-b); }  /* the values of the Vehicle data widget: one line each */
+.wopt-tick input { flex: none; width: 20px; height: 20px; margin: 0; }
+.wopt-tick span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+#wopt-body > .wopt-tick + .button { margin-top: var(--sp-field); }
