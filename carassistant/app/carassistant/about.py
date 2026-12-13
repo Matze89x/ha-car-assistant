@@ -46,6 +46,7 @@ LIBRARIES = (
 CREDITS = (
     ("ha", "Home Assistant", "Open Home Foundation", "Apache-2.0", "https://www.home-assistant.io/", "home", 1),
     ("obdex", "OBDex", "foerbsnavi", "CC0-1.0", "https://github.com/foerbsnavi/obdex", "engine", 3),
+    ("obdb", "OBDb", "OBDb contributors", "CC BY-SA 4.0", "https://github.com/OBDb", "engine", 3),
     ("osm", "OpenStreetMap", "OpenStreetMap contributors", "ODbL", "https://www.openstreetmap.org/copyright", "pin", 2),
     ("overpass", "Overpass API", "Roland Olbricht and contributors", "ODbL", "https://overpass-api.de", "fuel", 2),
     ("geonames", "GeoNames", "GeoNames contributors", "CC BY 4.0", "https://www.geonames.org", "globe", 2),
@@ -67,6 +68,7 @@ CREDITS = (
 # the real logo of each (a file in static/thanks/, taken from the page of the project itself); those without one show a symbol. The marks belong to their owners (NOTICE.md)
 LOGOS = {
     "ha": "ha.png",
+    "obdb": "obdb.png",
     "osm": "osm.png",
     "geonames": "geonames.svg",
     "tankerkoenig": "tankerkoenig.png",
