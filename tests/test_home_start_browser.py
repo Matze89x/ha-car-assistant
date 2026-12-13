@@ -224,6 +224,7 @@ def test_a_click_takes_a_row_off_the_page_at_once_and_the_list_goes_with_its_las
         click(b, ".wd-start a.mi[data-start=guide]")  # a row that teaches: gone at its click, the steps and the other row stay
         _until(b, lambda: _keys(b) == [*steps, "plugin-ai"], "the row of the guide left the list")
         for i, key in enumerate(steps):
+            time.sleep(0.4)  # the page has just lost a row: let it come to rest before the next one is aimed at (a slow machine missed it)
             click(b, f".wd-start a.mi[data-start={key}]")
             left = steps[i + 1 :]
             if left:
