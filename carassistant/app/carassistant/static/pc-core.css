@@ -161,7 +161,7 @@ details.eq > summary { --grip-x: 14px; --grip-y: 11px; }  /* a folding group cli
 /* position card: place, chips, map (OpenStreetMap tiles, dark by default), navigation buttons */
 .pos-place { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 
-.pos-map { border-radius: var(--r-m); background: var(--card2); }
+.pos-map { border-radius: var(--r-m); overflow: hidden; background: var(--card2); }
 @media (min-width: 1100px) {
   .pos-map { height: 240px; }
 }
@@ -999,7 +999,7 @@ a, .tab, .wd, .mi, .sb-brand, button, .icon-btn { -webkit-touch-callout: none; -
 .media-up { margin: 12px 0 0; }
 .sub-card .media-grid { margin: 8px 0 0; padding: 2px 0 6px; }
 .media-grid { margin: 0 0 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-sub); }
-.media-item { position: relative; border-radius: var(--r-m); background: var(--glass); }
+.media-item { position: relative; border-radius: var(--r-m); overflow: hidden; background: var(--glass); }
 .media-item form { margin: 0; }
 .media-pick { display: block; width: 100%; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: 0; position: relative; min-height: 0; }
 .media-pick img, .media-pick video { width: 100%; height: 100%; display: block; pointer-events: none; }
@@ -2222,7 +2222,7 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .tp-st[hidden] { display: none; }
 .tp-st b { font-size: 16px; }
 .tp-st small { color: var(--dim); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
-.tp-map { width: 100%; max-width: none; margin-inline: 0; aspect-ratio: 16 / 9; border-radius: var(--r-m); background: rgba(var(--fg-rgb), .06); }
+.tp-map { width: 100%; max-width: none; margin-inline: 0; aspect-ratio: 16 / 9; border-radius: var(--r-m); overflow: hidden; background: rgba(var(--fg-rgb), .06); }
 
 /* the full width of the card, 16:9: low on a phone */
 .tp-map[hidden], .tp-note[hidden] { display: none; }
@@ -3787,7 +3787,7 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .inv-ok { color: var(--ok); vertical-align: -2px; }
 .inv-doc .rec-facts { margin-top: 14px; }
 .inv-doc .acct-warn { margin-top: 12px; }
-.inv-preview { display: block; margin-top: 14px; border-radius: var(--r-m); background: var(--glass2); }
+.inv-preview { display: block; margin-top: 14px; border-radius: var(--r-m); overflow: hidden; background: var(--glass2); }
 .inv-preview img { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: inherit; }
 .about-page .about-hero .about-id .about-logo { width: 112px; min-width: 0; align-self: center; }
 .about-page .about-hero .about-id > :is(.about-logo, .brand-mark) { align-self: center; margin: 0 0 var(--sp-col); }  /* the logo stands --sp-col (14 px) above the name; between the name and the slogan there is only --bl-gap */
@@ -3893,7 +3893,7 @@ label.nm-row.sw-row, .card label.nm-row.sw-row, form label.nm-row.sw-row { borde
 .card .sub-card label.nm-row.sw-row:first-child, .card .sub-card :is(.hint, .sub-h, .seg-tabs) + label.nm-row.sw-row, form .sub-card label.nm-row.sw-row:first-child, form .sub-card :is(.hint, .sub-h, .seg-tabs) + label.nm-row.sw-row { border-top: 0; }  /* ... and none above the first one */
 .acct-users > li:first-child { border-top: 0; }
 .acct-users:has(+ .form-bar) { margin-bottom: 10px; border-bottom: 1px solid var(--glass-b); }  /* the list of people, a line, then the button that adds one */
-.sw-row + .sw-row, form + form > .sw-row:first-child, form:has(> .sw-row:last-child) + form > .sw-row:first-child { border-top: 0 !important; }
+.sw-row + .sw-row, form + form > .sw-row:first-child, form:has(> .sw-row:last-child) + form > .sw-row:first-child, form:has(> .sw-row:last-child) + .fold:not([hidden]) > form:first-child > .sw-row:first-child { border-top: 0 !important; }
 /* two rows share ONE line - but a row under a FIELD (its own form: the address of the place names) keeps its line above, and a field under a row (its line) and the row under a field stand --sp-field away from it: a line never sits on a label, and the air above a field is the air below it */
 form:has(> label:not(.nm-row), > .fld, > select) + form > label.nm-row.sw-row:first-child { border-top: 1px solid var(--glass-b) !important; margin-top: var(--sp-field); }
 form:has(> .sw-row:last-child) + form > label:not(.nm-row):first-child { margin-top: var(--sp-field); }
@@ -5292,6 +5292,7 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 fieldset.set-group:has(> .seg-set) { min-width: 0; }
 /* a tab with lines to read only */
 .addon-set.is-read .form-bar { display: none; }
+.addon-set .av-list > .addon-value:last-child { padding-bottom: 0; }  /* (the card's own padding is the air under the last line) */
 @media (min-width: 700px) { .set-panel.set-one .av-list { grid-template-columns: minmax(0, 1fr); } }
 /* rows of a catalogue: "Yes" in the colour of the text - red read like an error */
 .it-row .it-sw .nm-state .y { color: var(--text); }
