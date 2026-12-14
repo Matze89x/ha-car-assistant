@@ -5,6 +5,7 @@ Needs a real browser (tools/cdp.py); skipped without one."""
 
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -74,7 +75,9 @@ def test_a_charge_that_is_added_stays_on_the_charging_tab(hybrid):
     b.open(page + "?kind=second", 390, 900, 1, settle=1.0)
     b.run("document.querySelector('.page-head [data-toggle-panel=\"#fuel-add\"]').click()")
     b.run(
-        "(function () { var f = document.querySelector('#fuel-add form'); f.querySelector('[name=date]').value = '2026-12-01'; f.querySelector('[name=odometer_km]').value = '86000';"
+        "(function () { var f = document.querySelector('#fuel-add form'); f.querySelector('[name=date]').value = '"
+        + date.today().isoformat()
+        + "'; f.querySelector('[name=odometer_km]').value = '86000';"
         " f.querySelector('[name=amount]').value = '9,5'; f.querySelector('[name=price_total]').value = '3,10'; f.requestSubmit(); })()"
     )
     # The address changes when the new page STARTS: on a slow machine the list is not in the page yet (the CI found the tabs but no first row). Wait for the page itself.
