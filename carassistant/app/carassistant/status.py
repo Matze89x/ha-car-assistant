@@ -15,7 +15,7 @@ import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from . import config, db, energy, faultcodes, regional, units
+from . import config, db, energy, faultcodes, i18n, regional, units
 
 Translator = Callable[..., str]
 Live = dict[str, tuple[str | None, datetime | None]]
@@ -515,6 +515,11 @@ CHANNEL_SAMPLES = {
 CAR_DATA_MAX = 20  # the most values the *Vehicle data* widget shows
 
 
+def _g(value: float) -> str:
+    """A live value as the language writes it: no needless zeros, the decimal sign of the language (12,5)."""
+    return i18n.decimal_text(f"{value:g}", config.language())
+
+
 def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> list[dict]:
     """What a plugin may send, as small label/value rows of the *Vehicle data* widget. Every row has an id (``id``) and says whether it is shown (``on``):
     without a choice the classic set (temperatures, speed, battery, charging, tyres, service ...), else the rows named in ``chosen`` (comma separated);
@@ -530,7 +535,7 @@ def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> li
     deg = shown.temp_unit
 
     def temp(value: float) -> str:
-        return f"{round(shown.t(value), 1):g} {deg}"
+        return f"{_g(round(shown.t(value), 1))} {deg}"
 
     out: list[dict] = []
     if (v := num("speed_kmh")) is not None and v > 0:
@@ -539,7 +544,7 @@ def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> li
                 "id": "speed",
                 "icon": CHANNEL_ICONS["speed_kmh"],
                 "label": t("cd.speed"),
-                "value": f"{round(shown.d(v)):g} {shown.speed_unit}",
+                "value": f"{_g(round(shown.d(v)))} {shown.speed_unit}",
             }
         )
     if (v := num("outside_temp_c")) is not None:
@@ -554,7 +559,7 @@ def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> li
                 "id": "consumption",
                 "icon": CHANNEL_ICONS["consumption_l_100km"],
                 "label": t("cd.consumption"),
-                "value": f"{round(shown.c(v, base), 1):g} {shown.consumption_unit(base)}",
+                "value": f"{_g(round(shown.c(v, base), 1))} {shown.consumption_unit(base)}",
             }
         )
     if (v := num("consumption_kwh")) is not None:  # the electric part of a car with two energies: its own figure, next to the fuel's
@@ -563,7 +568,7 @@ def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> li
                 "id": "consumption_kwh",
                 "icon": CHANNEL_ICONS["consumption_kwh_100km"],
                 "label": t("cd.consumption_electric"),
-                "value": f"{round(shown.c(v, 'kWh'), 1):g} {shown.consumption_unit('kWh')}",
+                "value": f"{_g(round(shown.c(v, 'kWh'), 1))} {shown.consumption_unit('kWh')}",
             }
         )
     cabin, target, climate = num("cabin_temp_c"), num("target_temp_c"), live.get("climate_on", (None,))[0]
@@ -573,18 +578,18 @@ def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> li
             text = (text + " · " if text else "") + t("cd.climate_on") + (f" → {temp(target)}" if target is not None else "")
         out.append({"id": "cabin", "icon": CHANNEL_ICONS["cabin_temp_c"], "label": t("cd.cabin"), "value": text or t("cd.climate_off")})
     if (v := num("battery_12v_v")) is not None:
-        out.append({"id": "battery12", "icon": CHANNEL_ICONS["battery_12v_v"], "label": t("cd.battery12"), "value": f"{v:g} V"})
+        out.append({"id": "battery12", "icon": CHANNEL_ICONS["battery_12v_v"], "label": t("cd.battery12"), "value": f"{_g(v)} V"})
     if (v := num("battery_pct")) is not None:
-        out.append({"id": "battery", "icon": CHANNEL_ICONS["battery_pct"], "label": t("cd.battery_hv"), "value": f"{v:g} %"})
+        out.append({"id": "battery", "icon": CHANNEL_ICONS["battery_pct"], "label": t("cd.battery_hv"), "value": f"{_g(v)} %"})
     charging, plugged = live.get("charging", (None,))[0], live.get("plugged", (None,))[0]
     if charging in ("yes", "no") or plugged in ("yes", "no"):
         power, limit, mins = num("charge_power_kw"), num("charge_limit_pct"), num("charge_minutes_left")
         if charging == "yes":
-            text = t("cd.charging_on") + (f" · {power:g} kW" if power else "") + (f" · {mins:g} min" if mins else "")
+            text = t("cd.charging_on") + (f" · {_g(power)} kW" if power else "") + (f" · {_g(mins)} min" if mins else "")
         else:
             text = t("cd.plugged") if plugged == "yes" else t("cd.charging_off")
         if limit is not None:
-            text += f" · {t('cd.limit')} {limit:g} %"
+            text += f" · {t('cd.limit')} {_g(limit)} %"
         out.append({"id": "charging", "icon": CHANNEL_ICONS["charging"], "label": t("cd.charging"), "value": text})
     tyres = parse_numbers(live["tyre_pressure_bar"][0]) if "tyre_pressure_bar" in live else {}
     if tyres:
@@ -594,7 +599,7 @@ def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> li
                 "id": "tyres",
                 "icon": CHANNEL_ICONS["tyre_pressure_bar"],
                 "label": t("cd.tyres"),
-                "value": " · ".join(f"{round(units.of().p(tyres[w]), 1):g}" for w in order if w in tyres) + f" {units.of().press_unit}",
+                "value": " · ".join(f"{_g(round(units.of().p(tyres[w]), 1))}" for w in order if w in tyres) + f" {units.of().press_unit}",
             }
         )
     lights = [name for name, on in parse_flags(live["lights"][0] if "lights" in live else None).items() if on]
@@ -615,18 +620,18 @@ def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> li
                 "id": "speed_limit",
                 "icon": CHANNEL_ICONS["speed_limit_kmh"],
                 "label": t("cd.speed_limit"),
-                "value": f"{round(shown.d(v)):g} {shown.speed_unit}",
+                "value": f"{_g(round(shown.d(v)))} {shown.speed_unit}",
             }
         )
     level, ad_range = num("adblue_level_pct"), num("adblue_range_km")
     if level is not None or ad_range is not None:
         text = " · ".join(
-            b for b in (f"{level:g} %" if level is not None else "", units.of().dist_str(ad_range) if ad_range is not None else "") if b
+            b for b in (f"{_g(level)} %" if level is not None else "", units.of().dist_str(ad_range) if ad_range is not None else "") if b
         )
         out.append({"id": "adblue", "icon": CHANNEL_ICONS["adblue_level_pct"], "label": t("cd.adblue"), "value": text})
     oil_level, oil_warn = num("oil_level_pct"), live.get("oil_warning", (None,))[0]
     if oil_level is not None or oil_warn == "yes":
-        text = f"{oil_level:g} %" if oil_level is not None else ""
+        text = f"{_g(oil_level)} %" if oil_level is not None else ""
         if oil_warn == "yes":
             text = (text + " · " if text else "") + t("cd.oil_warning")
         out.append({"id": "oil_level", "icon": CHANNEL_ICONS["oil_level_pct"], "label": t("cd.oil_level"), "value": text})
@@ -662,19 +667,19 @@ def _further_rows(live: Live, t: Translator, base: str) -> list[dict]:
 
     for name, key, text in (
         ("odometer_km", "odometer_km", lambda v: shown.dist_str(v)),
-        ("fuel_level_pct", "fuel_level", lambda v: f"{v:g} %"),
-        ("fuel_amount", "fuel_amount", lambda v: f"{round(shown.v(v, base), 1):g} {shown.vol_unit(base)}"),
+        ("fuel_level_pct", "fuel_level", lambda v: f"{_g(v)} %"),
+        ("fuel_amount", "fuel_amount", lambda v: f"{_g(round(shown.v(v, base), 1))} {shown.vol_unit(base)}"),
         ("range_km", "range_km", lambda v: shown.dist_str(v)),
         ("electric_range_km", "electric_range_km", lambda v: shown.dist_str(v)),
-        ("heading_deg", "heading_deg", lambda v: f"{v:g}°"),
-        ("charge_session_kwh", "charge_session_kwh", lambda v: f"{v:g} kWh"),
-        ("charge_session_minutes", "charge_session_minutes", lambda v: f"{v:g} min"),
-        ("charge_voltage_v", "charge_voltage_v", lambda v: f"{v:g} V"),
-        ("charge_current_a", "charge_current_a", lambda v: f"{v:g} A"),
-        ("charge_phases", "charge_phases", lambda v: f"{v:g}"),
-        ("charge_current_limit_a", "charge_current_limit_a", lambda v: f"{v:g} A"),
-        ("charge_total_kwh", "charge_total_kwh", lambda v: f"{v:g} kWh"),
-        ("charge_temp_c", "charge_temp_c", lambda v: f"{round(shown.t(v), 1):g} {shown.temp_unit}"),
+        ("heading_deg", "heading_deg", lambda v: f"{_g(v)}°"),
+        ("charge_session_kwh", "charge_session_kwh", lambda v: f"{_g(v)} kWh"),
+        ("charge_session_minutes", "charge_session_minutes", lambda v: f"{_g(v)} min"),
+        ("charge_voltage_v", "charge_voltage_v", lambda v: f"{_g(v)} V"),
+        ("charge_current_a", "charge_current_a", lambda v: f"{_g(v)} A"),
+        ("charge_phases", "charge_phases", lambda v: f"{_g(v)}"),
+        ("charge_current_limit_a", "charge_current_limit_a", lambda v: f"{_g(v)} A"),
+        ("charge_total_kwh", "charge_total_kwh", lambda v: f"{_g(v)} kWh"),
+        ("charge_temp_c", "charge_temp_c", lambda v: f"{_g(round(shown.t(v), 1))} {shown.temp_unit}"),
     ):
         try:
             number = float(raw(key)) if raw(key) else None

@@ -88,6 +88,20 @@ def test_the_count_names_the_packages_and_follows_an_update_at_once(client, conn
     assert appupdate.pending()["plugins"] == 0
 
 
+def test_an_update_without_a_checksum_shows_at_once_too(client, conn, vehicle):
+    appupdate.forget()
+    pk = _installed_with_newer_offer(conn, vehicle)
+    conn.execute("UPDATE vehicle_addons SET pkg_sha = NULL WHERE id = ?", (pk,))
+    conn.commit()
+    assert appupdate.pending()["plugins"] == 1
+    conn.execute(
+        "UPDATE vehicle_addons SET manifest = ? WHERE id = ?",
+        (json.dumps({"id": "demo", "kind": "plugin", "name": "Demo", "version": "2"}), pk),
+    )
+    conn.commit()
+    assert appupdate.pending()["plugins"] == 0
+
+
 def test_a_package_that_is_missing_is_not_counted(client, conn, vehicle):
     appupdate.forget()
     pk = _installed_with_newer_offer(conn, vehicle)

@@ -340,3 +340,11 @@ def test_the_security_page_says_nothing_twice(client):
     assert (
         "Nothing due" not in calm and "Next inspection" not in calm and "2099" not in calm
     )  # the next inspection is the Appointments' to say
+
+
+def test_live_values_use_the_decimal_sign_of_the_language(monkeypatch):
+    from carassistant import config, i18n, status
+
+    monkeypatch.setattr(config, "language", lambda: "de")
+    rows = status.car_data({"battery_12v_v": ("14.98", None)}, i18n.translator("de"))
+    assert [r["value"] for r in rows if r["id"] == "battery12"] == ["14,98 V"]

@@ -112,8 +112,9 @@ def status(conn: sqlite3.Connection) -> dict:
 
 
 def _installed(conn: sqlite3.Connection) -> tuple:
-    """What is installed (which package, in which version - its checksum -, from which source): when it changes, the remembered answer is stale."""
-    return tuple(tuple(r) for r in conn.execute("SELECT id, pkg_sha, status, source_id FROM vehicle_addons ORDER BY id"))
+    """What is installed (which package, in which version - its description and checksum -, from which source): when it changes, the remembered answer
+    is stale. (The checksum alone is not enough: a package without files of its own has none, and its update changes only the description.)"""
+    return tuple(tuple(r) for r in conn.execute("SELECT id, manifest, pkg_sha, status, source_id FROM vehicle_addons ORDER BY id"))
 
 
 def pending() -> dict:
