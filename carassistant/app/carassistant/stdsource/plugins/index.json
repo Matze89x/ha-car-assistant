@@ -35,7 +35,7 @@
           "description": "Przenosi encje Twojego Home Assistanta do Car Assistant, osobno dla każdego samochodu: integrację samochodu, wallbox, tracker, czujnik. Dla każdego interfejsu wybierasz encję; jednostki są przeliczane, a zmiany docierają od razu. Wymaga Car Assistant 0.5.37 lub nowszego."
         },
         "fr": {
-          "description": "Intègre des entités de votre Home Assistant à un véhicule (borne, traceur, intégration de la voiture), véhicule par véhicule, en direct, unités converties. Nécessite Car Assistant 0.5.37."
+          "description": "Intègre des entités de votre Home Assistant à un véhicule (borne, traceur, intégration de la voiture), véhicule par véhicule, en direct, unités converties. Nécessite Car Assistant 0.5.37 ou plus récent."
         }
       }
     },
