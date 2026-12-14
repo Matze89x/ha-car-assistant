@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 sys.path.insert(0, str(ROOT / "carassistant" / "app"))
 
-OPEN_ALL = "document.querySelectorAll('details.fc-more, details.dg-fault, details.dg-head, details.dg-foot').forEach(function (d) { d.open = true; }); 1"
+OPEN_ALL = "document.querySelectorAll('details.fc-more, details.dg-fault, details.dg-unit, details.dg-foot').forEach(function (d) { d.open = true; }); 1"
 
 DONE = (  # a diagnosis was begun before every scan the demo car has: the result is what the tab shows (scans.phase)
     "import sys; from carassistant import db\n"

@@ -343,7 +343,6 @@ MEASURE = r"""
     if (!vis(a) || a.closest('[hidden], dialog')) { return; }
     var cs = getComputedStyle(a), lab = ((a.querySelector('.sub-h') || a).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
     var first = a.firstElementChild, band = first && first.classList.contains('sub-h') ? first : null;  /* the label is the header band: it sits at the top edge of the window, so the window has no padding on top (the band has its own) */
-    if (!band && first && first.matches('details.dg-head') && first.firstElementChild && first.firstElementChild.classList.contains('sub-h')) { band = first.firstElementChild; }  /* (a band that opens the data of its window: the summary of a fold that is the first thing in it) */
     if (band) {
       var bh = band.getBoundingClientRect(), ah = a.getBoundingClientRect();
       if (Math.abs(bh.top - ah.top - 1) > 1 || Math.abs(bh.height - 34) > 1 || Math.abs(bh.width - (ah.width - 2)) > 1.5) {

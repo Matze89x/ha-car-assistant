@@ -22,6 +22,7 @@ from .messages import ALIASES, TONE
 KEEP = 60  # scans per car
 MAX_UNITS = 64  # control units of one scan
 MAX_CODES_UNIT = 40  # fault codes of one control unit
+UNIT_SHOWN = ("part_number", "software")  # the data of a control unit the page shows
 MAX_CODES = 300  # fault codes of one scan
 MAX_FREEZE = 12  # values of a freeze frame
 MAX_INFO = 24  # facts of a control unit (software, hardware, part number ...)
@@ -860,25 +861,10 @@ def _hours(span, fnum) -> str:
     return f"{one(low)} h" if low == high else f"{one(low)}-{one(high)} h"
 
 
-UNIT_INFO = (
-    "model",
-    "part_number",
-    "software",
-    "hardware",
-    "odx",
-    "serial",
-    "coding",
-    "manufacturer",
-    "protocol",
-)  # the names of a control unit's facts the page knows in words
-
-
 def _unit_facts(info: dict, t) -> list[tuple[str, str]]:
-    """The facts a plugin read from a control unit (``info``) as ``(label, value)``: the known names first, in this order, with the words of the page; any other
-    name after them, written as it came (underscores to blanks)."""
-    known = [(t(f"scan.i.{k}"), info[k]) for k in UNIT_INFO if info.get(k)]
-    other = [((k[:1].upper() + k[1:]).replace("_", " "), v) for k, v in info.items() if k not in UNIT_INFO and v]
-    return known + other
+    """What the page shows of the data of a control unit (``info``), as ``(label, value)``: the part number and the software - what a unit is looked up
+    by. Everything else a plugin reads stays stored with the scan."""
+    return [(t(f"scan.i.{k}"), info[k]) for k in UNIT_SHOWN if info.get(k)]
 
 
 FLAG_ICON = {
@@ -960,8 +946,6 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
     for unit in units:
         unit["title"] = unit_title(unit, lang)
         unit["icon"] = unit_icon(unit.get("name"))
-        name = unit.get("name") or ""
-        unit["read_as"] = name if name and name != unit["title"] else ""  # (the name as it was read, beside the word of the page)
         for row in unit.get("aside") or ():
             _aside_word(row, t, lang)
         unit["facts"] = _unit_facts(unit.get("info") or {}, t)
@@ -982,7 +966,9 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
                 facts.append((t("scan.f.detail"), detail))
             c["facts"] = facts
             c["tiles"] = [_tile(k, val, u, fnum, t) for k, val in (c.get("freeze") or {}).items()]  # (the values of the moment it occurred)
-    v["live"] = [(_label(k, t), _shown(k, val, u, fnum)) for k, val in (v["scan"].get("values") or {}).items()]
+    v["live"] = [
+        (_label(k, t), _shown(k, val, u, fnum)) for k, val in (v["scan"].get("values") or {}).items() if KNOWN_VALUES.get(k) != "speed"
+    ]  # (a car is scanned standing still: its speed says nothing)
     v["explained"] = any(
         c["more"] for unit in v["scan"]["units"] for c in unit["codes"]
     )  # the page adds ONE hint (not a repair manual) when it explained a code

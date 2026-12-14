@@ -134,7 +134,7 @@ def test_the_page_marks_hides_deletes_and_brings_back(client, conn, vehicle):
 
 
 def test_the_real_names_are_kept_and_the_unit_data_is_open(client, conn, vehicle):
-    unit = {"id": "01", "name": "Engine", "info": {"model": "EX-1"}, "codes": []}
+    unit = {"id": "01", "name": "Engine", "info": {"part_number": "EX-1"}, "codes": []}
     conn.execute(
         "INSERT INTO vehicle_scans(vehicle_id, ts, n_units, n_codes, report) VALUES(?,?,1,0,?)",
         (vehicle, datetime.now(UTC).isoformat(timespec="seconds"), json.dumps({"units": [unit]})),
@@ -142,7 +142,7 @@ def test_the_real_names_are_kept_and_the_unit_data_is_open(client, conn, vehicle
     conn.commit()
     slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vehicle,)).fetchone()["slug"] or vehicle
     page = client.get(f"/v/{slug}/security?tab=diagnosis").text
-    assert '<details class="dg-head" open>' in page and "EX-1" in page
+    assert '<details class="sub-card dg-unit" open>' in page and "EX-1" in page
 
 
 def test_a_long_history_never_pushes_a_hidden_code_off_the_list(client, conn, vehicle, monkeypatch):

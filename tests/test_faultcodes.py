@@ -626,26 +626,18 @@ def test_a_control_unit_says_who_it_is_and_what_the_plugin_read_from_it(api):
     assert api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=body).status_code == 200
     page = api.get(f"/v/{slug(1)}/security", follow_redirects=True).text
     start = page.index('class="sub-card dg-unit"')
-    unit = page[start : page.index("</details>", page.index('class="dg-head"', start))]  # the band of the unit and the data it opens
-    assert (
-        "Engine" in unit and "<small>7E0</small>" in unit and "Device data" in unit
-    )  # the name, the ID beside it, the fold at the right end
-    labels = re.findall(r"<dt>([^<]*)</dt><dd>([^<]*)</dd>", unit)
-    assert labels == [
-        ("Model", "EX-ECM 4"),
-        ("Part number", "EX-17"),
-        ("Software", "SW 0042"),
-        ("System file (ODX)", "EX_ECM_V2"),
-        ("My extra fact", "yes"),
-    ]  # the known ones in order, any other as written
+    unit = page[start : page.index("</dl>", start)]  # the band of the unit and its data
+    assert "Engine" in unit and "<small>7E0</small>" in unit  # the name, the ID beside it
+    labels = re.findall(r"<dt>([^<]*)</dt><dd[^>]*>([^<]*)</dd>", unit)
+    assert labels == [("Part number", "EX-17"), ("Software", "SW 0042")]  # only what a unit is looked up by; the rest is kept, not shown
     api.post("/settings/language", data={"language": "de"})
     de = api.get(f"/v/{slug(1)}/security", follow_redirects=True).text
-    assert "Gerätedaten" in de and "<dt>Teilenummer</dt><dd>EX-17</dd>" in de
-    other = _scan(0.5, "P0420")  # a unit that gives nothing: its band is its name and ID only, there is nothing to open
+    assert re.search(r"<dt>Teilenummer</dt><dd[^>]*>EX-17</dd>", de)
+    other = _scan(0.5, "P0420")  # a unit that gives nothing: no data under its band
     api.post("/settings/language", data={"language": "en"})
     assert api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=other).status_code == 200
     bare = api.get(f"/v/{slug(1)}/security", follow_redirects=True).text
-    assert 'class="sub-card dg-unit"' in bare and 'class="dg-head"' not in bare
+    assert 'class="sub-card dg-unit"' in bare and "<dt>Part number</dt>" not in bare
 
 
 # ------------------------------------------------------------------------------------------------------------------ the tabs of the page
@@ -867,14 +859,13 @@ def test_the_tab_before_during_and_after_a_diagnosis(client, scanner):
     _put(vid, answer)
     done = client.get(base).text
     assert (
-        done.count('class="sub-card dg-unit"') == 2 and "Latest read-out" in done and "Values at the time of the scan" in done
+        done.count('class="sub-card dg-unit"') == 2 and "Latest read-out" in done and "Values at the time of the scan" not in done
     )  # 7E0 with codes, 710 clean
     assert done.index("P0171") < done.index("Gateway")  # the unit with faults first
     assert done.count("data-cmd-dialog") == 1  # the one unit with codes can be cleared; a clean one has nothing to clear
     assert 'class="dg-hist"' in done and done.rindex('class="dg-hist"') > done.rindex(
         'class="sub-card dg-unit"'
     )  # the history is the last window
-    assert done.index("Values at the time of the scan") < done.index("Latest read-out")  # (the values of that moment come first)
     older = client.get(base + "&scan=1").text
     assert (
         "Read out on" in older and "Earlier diagnosis" in older and "data-cmd-dialog" not in older and "How it works" not in older
