@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.4 Beta
+- Place (town) and street as two channels of the Plugin API. Own names for the start and end of trips (place alias), the street in the opened trip, a tidier trip card. Plugin settings show their values in small boxes; a long list shows its count once.
+
 ## 0.8.3 Beta
 - Plugin settings, tidier: own rows with a name and the channel's icon (sortable, delete asks first), a tab can show separate windows with status in the head, a help window with links, a converter and examples for conversion rules, and a search for known values in a field.
 - New page Raw data: what a plugin sent per field, with a conversion rule per field and a live preview. The approval page of a plugin is easier to read.

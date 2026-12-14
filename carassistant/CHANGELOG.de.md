@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.4 Beta
+- Ort und Straße als zwei eigene Kanäle der Plugin-API. Eigene Namen für Start und Ziel von Fahrten (Ortsalias), die Straße in der aufgeklappten Fahrt, eine übersichtlichere Fahrtkarte. Plugin-Einstellungen zeigen ihre Werte in kleinen Kästen; lange Listen nennen die Anzahl nur noch einmal.
+
 ## 0.8.3 Beta
 - Plugin-Einstellungen aufgeräumt: eigene Zeilen mit Name und Symbol des Kanals (sortierbar, Löschen fragt nach), ein Reiter kann getrennte Fenster mit Status im Kopf zeigen, Hilfe-Fenster mit Links, Umrechner und Beispiele für Umwandlungen und eine Suche nach bekannten Werten in einem Feld.
 - Neue Seite Rohdaten: was ein Plugin je Feld gesendet hat, mit Umwandlung je Feld und Live-Vorschau. Die Freigabeseite eines Plugins ist übersichtlicher.
