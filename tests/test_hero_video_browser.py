@@ -159,6 +159,7 @@ def test_a_refused_start_leaves_the_last_frame_of_the_earlier_visit(hero):
     hero.remember()
     hero.visit(REFUSE)
     hero.b.wait_for("document.querySelector('.hero-media .hero-frozen')", seconds=10)
+    hero.b.wait_for("+getComputedStyle(document.querySelector('.hero-media .hero-frozen')).opacity >= 0.99", seconds=5)  # it fades in
     s = hero.state()
     assert s["still"] == "IMG" and s["stillSrc"].startswith("data:image/jpeg") and s["stillOpacity"] >= 0.99 and s["stillWidth"] > 100
     assert "vplay" in s["classes"] and "failed" not in s["classes"] and s["h"] > 100
@@ -168,6 +169,7 @@ def test_a_start_that_hangs_shows_a_picture_from_the_first_moment(hero):
     hero.remember()
     hero.visit(HANGS, settle=0.3)
     hero.b.wait_for("document.querySelector('.hero-media .hero-frozen')", seconds=5)
+    hero.b.wait_for("+getComputedStyle(document.querySelector('.hero-media .hero-frozen')).opacity >= 0.99", seconds=5)  # it fades in
     s = hero.state()
     assert (
         s["still"] == "IMG" and "vplay" in s["classes"] and s["stillOpacity"] >= 0.99 and s["h"] > 100
@@ -177,6 +179,7 @@ def test_a_start_that_hangs_shows_a_picture_from_the_first_moment(hero):
 def test_the_videos_own_picture_stands_in_when_nothing_was_kept(hero):
     hero.visit(REFUSE, keep_last=False)
     hero.b.wait_for("document.querySelector('.hero-media .hero-frozen')", seconds=10)
+    hero.b.wait_for("+getComputedStyle(document.querySelector('.hero-media .hero-frozen')).opacity >= 0.99", seconds=5)  # it fades in
     s = hero.state()
     assert (
         s["still"] == "IMG"
