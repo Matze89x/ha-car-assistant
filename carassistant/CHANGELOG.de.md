@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.6 Beta
+- Diagnose-Seite am Handy aufgeräumt: jedes Steuergerät lässt sich komplett zuklappen, zeigt nur Teilenummer und Software, und die Zahl über *Fehlerspeicher löschen* zählt die Fehler, die du siehst. Die Werte des Scans stehen oben in der Kachel
+
 ## 0.8.5 Beta
 - Standortkarte während der Fahrt: eine grüne *Live*-Zeile mit Sekunden, Straße und Tempo, dazu der Balken *Fahrt wird aufgezeichnet* (seit wann, von wo, wie weit). Diagnose: einen Fehlercode als *erledigt* markieren oder *dauerhaft ausblenden* - je Steuergerät eine Liste *Erledigt / Ausgeblendet*, jede Zeile löschbar; die Gerätedaten stehen offen, mit den gelesenen Namen. Behoben: die Karte wird beim Nachladen der Live-Werte nicht mehr leer, der Hinweis *Update(s)* verschwindet nach einem Update sofort, und Live-Werte zeigen dein Dezimalzeichen
 
