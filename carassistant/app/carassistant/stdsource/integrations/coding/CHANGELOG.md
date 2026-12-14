@@ -1,3 +1,7 @@
+## 9 - 2026-12-15
+### Added
+- **French**: the name, the description and every label and note of the pages speak French when the app does.
+
 ## 8 - 2026-12-09
 ### Added
 - **Polish**: the name, the description and every label and note of the pages (control units, sub-units, readings, history) speak Polish when the app does.

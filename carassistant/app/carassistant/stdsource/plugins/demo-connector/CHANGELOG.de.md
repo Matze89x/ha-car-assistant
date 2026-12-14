@@ -1,3 +1,7 @@
+## 6 - 2026-12-15
+### Neu
+- **Französisch**: Name und Beschreibung sprechen Französisch, wenn die App es tut.
+
 ## 5 - 2026-12-10
 ### Geändert
 - **Reichere Diagnose-Scans**: Ein Steuergerät meldet jetzt mehrere Fehlercodes in einem Scan – neue (ausstehende), bestätigte, sporadische und alte, die nur noch im Speicher stehen – und über sechs Scans kommen sie, bleiben, tauchen ab und zu auf und verschwinden wieder. So ist jede Art von Fehlerfenster auf der Seite Sicherheit zu sehen, und das Archiv eines Steuergeräts füllt sich. Das Steuergerät Klima bleibt mit Absicht sauber. Eine App älter als 0.7.25 lässt den Scan weiterhin weg.

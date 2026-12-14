@@ -1,3 +1,7 @@
+## 7 - 2026-12-15
+### Added
+- **French**: the name, the description, the reminder and the plan page speak French when the app does.
+
 ## 6 - 2026-12-09
 ### Added
 - **Polish**: the name, the description, the reminder and the plan page speak Polish when the app does.

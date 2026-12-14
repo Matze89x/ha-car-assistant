@@ -1,3 +1,7 @@
+## 3 - 2026-12-15
+### Added
+- **French**: every text of the card, the checklists and the pages speaks French when the app does.
+
 ## 2 - 2026-12-09
 ### Added
 - **Polish**: every text of the card, the checklists and the pages speaks Polish when the app does.

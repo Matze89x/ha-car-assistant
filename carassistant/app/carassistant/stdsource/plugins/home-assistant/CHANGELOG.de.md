@@ -1,3 +1,7 @@
+## 1.2.0 - 2026-12-15
+### Neu
+- **Französisch**: Beschreibung und Text der Einstellung sprechen Französisch, wenn die App es tut.
+
 ## 1.1.0 - 2026-12-09
 ### Neu
 - **Polnisch**: Beschreibung und Text der Einstellung sprechen Polnisch, wenn die App es tut.

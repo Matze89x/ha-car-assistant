@@ -2,7 +2,7 @@
   "id": "coding",
   "kind": "integration",
   "name": "Coding",
-  "version": "8",
+  "version": "9",
   "description": "Keep the coding of the control units of the car: the factory value (written once) next to the current one, changed bytes marked, with notes. With an access code per control unit, sub-units, a history of changes, readings of the car and an import of diagnostic logs.",
   "author": "Matze89x",
   "icon": "memory",

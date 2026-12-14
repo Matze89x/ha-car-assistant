@@ -1,3 +1,7 @@
+## 6 - 2026-12-15
+### Added
+- **French**: the name and the description speak French when the app does.
+
 ## 5 - 2026-12-10
 ### Changed
 - **Richer diagnostic scans**: a control unit now reports several fault codes in one scan - new ones (pending), confirmed ones, sporadic ones and old ones that only sit in the memory - and over six scans they come, stay, turn up now and then and go away again, so every kind of fault window on the Security page can be seen and the Archive of a unit fills. The climate control unit stays clean on purpose. An app older than 0.7.25 still leaves the scan out.

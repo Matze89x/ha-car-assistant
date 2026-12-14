@@ -1,3 +1,7 @@
+## 1.2.0 - 2026-12-15
+### Added
+- **French**: the description and the text of the setting speak French when the app does.
+
 ## 1.1.0 - 2026-12-09
 ### Added
 - **Polish**: the description and the text of the setting speak Polish when the app does.

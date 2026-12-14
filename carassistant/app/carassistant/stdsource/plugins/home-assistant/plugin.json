@@ -2,7 +2,7 @@
   "id": "home-assistant",
   "kind": "plugin",
   "name": "Home Assistant",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "Matze89x",
   "homepage": "",
   "icon": "home",

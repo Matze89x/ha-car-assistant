@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.7 Beta
+- Französisch als neue Sprache der App, dank eines Beitrags aus der Community (Pull Request 20) - auch in den Standard-Paketen, und Fotos französischer Belege werden gelesen. Noch nicht von vielen gegengelesen: sag uns, wenn ein Wort komisch klingt
+
 ## 0.8.6 Beta
 - Diagnose-Seite am Handy aufgeräumt: jedes Steuergerät lässt sich komplett zuklappen, zeigt nur Teilenummer und Software, und die Zahl über *Fehlerspeicher löschen* zählt die Fehler, die du siehst. Die Werte des Scans stehen oben in der Kachel
 

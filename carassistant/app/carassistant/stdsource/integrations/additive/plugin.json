@@ -2,7 +2,7 @@
   "id": "additive",
   "kind": "integration",
   "name": "Additive",
-  "version": "6",
+  "version": "7",
   "description": "Your own plan for fuel additives: which refuel gets which additive (up to four, with name and amount), a question after each refuel - was it added? -, a reminder when the range gets low, and a history with dates and times. Optional, off until you switch it on. Needs Car Assistant 0.5.48.",
   "author": "Matze89x",
   "icon": "oil",

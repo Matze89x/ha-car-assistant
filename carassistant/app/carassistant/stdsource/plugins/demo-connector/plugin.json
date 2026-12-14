@@ -2,7 +2,7 @@
   "id": "demo-connector",
   "kind": "plugin",
   "name": "Demo connector",
-  "version": "5",
+  "version": "6",
   "description": "Plays a made-up drive for a demo car: it parks, gets in, drives (the position moves, the level changes), stops and gets out, sometimes with a fault - one report every 5 seconds through the normal interface, like a real connected car. Switch it off (Start / Stop) and the car stands still.",
   "author": "Matze89x",
   "homepage": "",

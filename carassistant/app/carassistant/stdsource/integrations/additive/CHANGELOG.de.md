@@ -1,3 +1,7 @@
+## 7 - 2026-12-15
+### Neu
+- **Französisch**: Name, Beschreibung, Erinnerung und Planseite sprechen Französisch, wenn die App es tut.
+
 ## 6 - 2026-12-09
 ### Neu
 - **Polnisch**: Name, Beschreibung, Erinnerung und Planseite sprechen Polnisch, wenn die App es tut.

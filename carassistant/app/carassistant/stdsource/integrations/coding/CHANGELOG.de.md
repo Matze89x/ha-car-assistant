@@ -1,3 +1,7 @@
+## 9 - 2026-12-15
+### Neu
+- **Französisch**: Name, Beschreibung und jede Beschriftung und jeder Hinweis der Seiten sprechen Französisch, wenn die App es tut.
+
 ## 8 - 2026-12-09
 ### Neu
 - **Polnisch**: Name, Beschreibung und jede Beschriftung und jeder Hinweis der Seiten (Steuergeräte, Untergeräte, Auslesungen, Verlauf) sprechen Polnisch, wenn die App es tut.

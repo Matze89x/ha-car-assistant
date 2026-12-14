@@ -1,3 +1,7 @@
+## 3 - 2026-12-15
+### Neu
+- **Französisch**: Jeder Text der Karte, der Checklisten und der Seiten spricht Französisch, wenn die App es tut.
+
 ## 2 - 2026-12-09
 ### Neu
 - **Polnisch**: Jeder Text der Karte, der Checklisten und der Seiten spricht Polnisch, wenn die App es tut.

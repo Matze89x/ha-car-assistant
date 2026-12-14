@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.7 Beta
+- French as a new language of the app, thanks to a contribution from the community (pull request 20) - also in the standard packages, and photos of French receipts are read. It has not been proofread by many yet: tell us when a word sounds wrong
+
 ## 0.8.6 Beta
 - Diagnosis page is tidier on phones: every control unit folds as a whole, shows only part number and software, and the number above *Clear fault memory* counts the codes you see. The values of the scan stand in the tile at the top
 
