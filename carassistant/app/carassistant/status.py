@@ -264,6 +264,20 @@ def _coords(raw: str | None) -> tuple[float, float] | None:
     return (lat, lon) if -90 <= lat <= 90 and -180 <= lon <= 180 else None
 
 
+LIVE_SECONDS = 180  # a driving car that has said nothing for this long is no longer shown as live
+
+
+def live_age(live: Live, now: datetime | None = None) -> int | None:
+    """Seconds since the last report of a car that is driving right now (ignition on, or a speed above zero and no word about the ignition);
+    None when it is not driving or has been silent too long."""
+    stamp = last_signal({k: live[k] for k in ("ignition", "position", "speed_kmh") if k in live})
+    ign = ignition(live)
+    if stamp is None or ign is False or (ign is None and not (_num(live, "speed_kmh") or 0) > 0):
+        return None
+    age = max(0, int(((now or datetime.now(UTC)) - stamp).total_seconds()))
+    return age if age <= LIVE_SECONDS else None
+
+
 def location(live: Live, t: Translator, now: datetime | None = None) -> dict | None:
     """The position card: title, chips (parked since, last signal) and navigation links. None without a position."""
     raw, updated = live.get("position", (None, None))
@@ -285,7 +299,14 @@ def location(live: Live, t: Translator, now: datetime | None = None) -> dict | N
         )
     if updated:
         chips.append({"text": t("loc.last_signal", ago=ago(updated, t, now)), "tone": "", "kind": "signal"})
+    age = live_age(live, now)
+    speed = _num(live, "speed_kmh")
+    stamp = live.get("speed_kmh", (None, None))[1]
+    fresh = age is not None and speed is not None and stamp and ((now or datetime.now(UTC)) - stamp).total_seconds() <= LIVE_SECONDS
+    shown = units.of()
     return {
+        "live_age": age,
+        "speed": f"{round(shown.d(speed)):g} {shown.speed_unit}" if fresh else "",
         "lat": f"{lat:.6f}",
         "lon": f"{lon:.6f}",
         "coords": f"{lat:.5f}, {lon:.5f}",

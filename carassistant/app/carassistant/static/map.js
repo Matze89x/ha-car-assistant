@@ -1,6 +1,6 @@
 /* Location map: Leaflet (local copy) with OpenStreetMap tiles. Reads lat/lon from the #posmap data attributes. */
 (function () {
-  var box = document.getElementById('posmap');
+  function draw(box) {
   if (!box || typeof L === 'undefined') return;
   var lat = parseFloat(box.getAttribute('data-lat')), lon = parseFloat(box.getAttribute('data-lon'));
   if (!isFinite(lat) || !isFinite(lon)) return;
@@ -24,7 +24,7 @@
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
   }).addTo(map);
-  L.marker([lat, lon], {
+  var car = L.marker([lat, lon], {
     title: box.getAttribute('data-pin') || '',
     zIndexOffset: 1000,
     icon: L.divIcon({ className: 'pos-pin', html: '<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5,11L6.5,6.5H17.5L19,11M17.5,16A1.5,1.5 0 0,1 16,14.5A1.5,1.5 0 0,1 17.5,13A1.5,1.5 0 0,1 19,14.5A1.5,1.5 0 0,1 17.5,16M6.5,16A1.5,1.5 0 0,1 5,14.5A1.5,1.5 0 0,1 6.5,13A1.5,1.5 0 0,1 8,14.5A1.5,1.5 0 0,1 6.5,16M18.92,6C18.7,5.39 18.12,5 17.5,5H6.5C5.88,5 5.3,5.39 5.08,6L3,12V20A1,1 0 0,0 4,21H5A1,1 0 0,0 6,20V19H18V20A1,1 0 0,0 19,21H20A1,1 0 0,0 21,20V12L18.92,6Z"/></svg></span>', iconSize: [36, 36], iconAnchor: [18, 18] })
@@ -50,4 +50,16 @@
     }
   });
   new Toggle().addTo(map);
+  box.caMove = function (la, lo) {  // the car has moved (live): the marker goes there and the map follows, with the zoom the person chose
+    if (!isFinite(la) || !isFinite(lo)) return;
+    map.invalidateSize(false);
+    if (la === lat && lo === lon) return;
+    lat = la; lon = lo;
+    car.setLatLng([la, lo]);
+    map.panTo([la, lo]);
+  };
+  }
+  window.caMap = draw;
+  var first = document.getElementById('posmap');
+  if (first) draw(first);
 })();

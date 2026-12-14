@@ -30,8 +30,18 @@
       return;
     }
     if (a.id === "wgrid") {
+      // The map stays the SAME element (its zoom, its loaded tiles): it moves into the new tile and follows the car.
+      var map = a.querySelector("#posmap"), next = b.querySelector("#posmap");
       Array.prototype.forEach.call(b.querySelectorAll(".odo-drum"), function (d) { d.classList.add("still"); });  // a rebuilt grid must not play the roll-in again
+      var at = next && next.getAttribute("data-lat") + "," + next.getAttribute("data-lon");
       a.innerHTML = b.innerHTML;
+      var drawn = a.querySelector("#posmap");
+      if (drawn && map && map.caMove) {
+        drawn.replaceWith(map);
+        var p = at.split(",");
+        map.caMove(parseFloat(p[0]), parseFloat(p[1]));
+      } else if (drawn && window.caMap) { window.caMap(drawn); }
+      tick();
       return;
     }
     if (a.tagName === b.tagName && a.children.length === b.children.length && a.children.length > 0) {
@@ -99,6 +109,18 @@
       if (m.getAttribute("data-alert")) { t.setAttribute("data-alert", m.getAttribute("data-alert")); } else { t.removeAttribute("data-alert"); }
     });
   }
+
+  // the seconds behind "Live" count on in the browser; a car that stays silent stops being live
+  function tick() {
+    Array.prototype.forEach.call(document.querySelectorAll(".wd-live b[data-age]"), function (b) {
+      if (!b.caFrom) { b.caFrom = Date.now() - 1000 * parseInt(b.getAttribute("data-age"), 10); }
+      var s = Math.max(0, Math.round((Date.now() - b.caFrom) / 1000));
+      var words = "(" + (s < 120 ? s + " s" : Math.floor(s / 60) + " min") + ")";
+      if (b.textContent !== words) { b.textContent = words; }
+      b.parentNode.classList.toggle("stale", s > 180);
+    });
+  }
+  setInterval(tick, 1000);
 
   setInterval(function () {
     if (busy || !idle()) { return; }

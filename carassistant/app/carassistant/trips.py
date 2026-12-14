@@ -259,6 +259,27 @@ def _delivered_by(conn: sqlite3.Connection, vehicle_id: int, first_ts: str, last
     return " → ".join(r["src"] for r in rows) or None
 
 
+def running(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> dict | None:
+    """The drive that is being recorded right now: since when, from where and how far. None when the newest open positions are old or there are
+    none. The same gap as ``from_track`` ends it, so this is exactly what will become the trip."""
+    now = now or datetime.now(UTC)
+    points: list[tuple[float, float, str]] = []
+    newer = now
+    rows = conn.execute(
+        "SELECT ts, lat, lon FROM vehicle_track WHERE vehicle_id = ? AND trip_id IS NULL ORDER BY ts DESC, id DESC", (vehicle_id,)
+    )
+    for r in rows:
+        when = datetime.fromisoformat(r["ts"])
+        if newer - when > TRIP_GAP:
+            break
+        points.append((r["lat"], r["lon"], r["ts"]))
+        newer = when
+    if len(points) < TRIP_MIN_POINTS:
+        return None
+    points.reverse()
+    return {"since": datetime.fromisoformat(points[0][2]), "start": points[0][:2], "km": track_distance_km(points)}
+
+
 def _keep_streets(conn: sqlite3.Connection, trip_id: int, first: tuple, last: tuple) -> None:
     from . import places
 

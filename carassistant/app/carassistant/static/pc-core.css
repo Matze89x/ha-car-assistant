@@ -3926,6 +3926,18 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .pos-head { flex-wrap: wrap; row-gap: 8px; }
 .pos-head .pos-id { flex: 1 1 9em; }
 
+/* a car that drives right now: green "Live" with the seconds since its last report, and the bar of the drive being recorded */
+.wd-live { color: var(--ok); }
+.wd-live i, .pos-rec i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.wd-live b { font-variant-numeric: tabular-nums; }
+.wd-live.stale { color: var(--muted); }
+.wd-live.stale i { background: var(--dim); }
+.pos-street { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.pos-speed { font-size: 20px; font-weight: 700; white-space: nowrap; }
+.pos-rec { display: flex; align-items: center; gap: var(--sp-sub); margin-top: 8px; padding: 8px 12px; border-radius: var(--r-m); background: color-mix(in srgb, var(--ok) 12%, transparent); font-size: 12px; }
+.pos-rec b { display: block; font-size: 14px; }
+.pos-rec span { color: var(--muted); }
+
 /* ONE widget look: icon + title on the left, a small note (last signal) or the arrow on the right, then the figure, then at most one line of text */
 .wd-meta-r { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .wd-meta-r .ico { color: var(--dim); }

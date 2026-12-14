@@ -401,6 +401,25 @@ def _place_with_names(conn, place: dict | None) -> dict | None:
     return place
 
 
+def _running_drive(conn, vid: int, place: dict | None) -> dict | None:
+    """The bar of the position card while a drive is recorded: since when, from where (the own name of the spot first), how far."""
+    if not place or place.get("live_age") is None:
+        return None
+    drive = trips.running(conn, vid)
+    if not drive:
+        return None
+    lat, lon = drive["start"]
+    own = aliases.match(aliases.rows(conn, vid), lat, lon)
+    if own:
+        start = own["name"]
+    else:
+        spot = _place_with_names(conn, {"lat": lat, "lon": lon})
+        start = ", ".join(x for x in (spot.get("street"), spot.get("town")) if x)
+    shown = units.of()
+    km = f"{i18n.format_number(shown.d(drive['km']), 1, config.language())} {shown.dist_unit}"
+    return {"since": regional.ftime(drive["since"].astimezone()), "from": start, "km": km}
+
+
 def _place_with_route(conn, place: dict | None, request: Request) -> dict | None:
     """The position card with the address behind its button *Start route*: the navigation app of the person who looks (Settings -> User)."""
     if place:
@@ -1154,14 +1173,22 @@ def live_fingerprint(conn: sqlite3.Connection, vid: int) -> str:
     """A short marker of everything a page with live values shows: the values, the odometer, the newest report, the state of the diagnosis and what the plugin
     says while it waits. It changes when one of them does. A page carries the marker of the moment it was drawn (``data-live-v``) and the poll brings the marker
     of now (``/v/<id>/live-state``): they differ when something came in after the page was drawn - also in its very first seconds."""
-    rows = conn.execute("SELECT key, value FROM live WHERE vehicle_id = ? ORDER BY key", (vid,)).fetchall()
+    rows = conn.execute("SELECT key, value, updated FROM live WHERE vehicle_id = ? ORDER BY key", (vid,)).fetchall()
+    # while the car drives, a report with unchanged values is news too: the seconds behind "Live" start again
+    beat = max((r["updated"] for r in rows), default="") if any(r["key"] == "ignition" and r["value"] == "on" for r in rows) else ""
     odo = summary.current_odometer(conn, vid)
     # (a report that arrives is news too)
     scan = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vid,)).fetchone()["n"]
     waits = scans.phase(conn, vid)  # (so is the end of a wait: the Diagnosis tab says that the car did not answer)
     # (and what the plugin says while the tab waits: the clock, the control units that appear)
     said = scans.progress(conn, vid) if waits in ("waiting", "silent") else None
-    raw = repr([(r["key"], r["value"]) for r in rows]) + str(odo) + f"|{scan}|{waits}|{said}"
+    now_live = vehicle_status.rows(conn, vid)
+    spot = vehicle_status.location(now_live, i18n.translator(config.language()))
+    if spot:
+        from . import places
+
+        beat += f"|{spot['live_age'] is not None}|{places.here_cached(conn, float(spot['lat']), float(spot['lon']))}"
+    raw = repr([(r["key"], r["value"]) for r in rows]) + beat + str(odo) + f"|{scan}|{waits}|{said}"
     return hashlib.sha1(raw.encode()).hexdigest()[:12]  # noqa: S324 (a change marker, not security)
 
 
@@ -1374,7 +1401,8 @@ def vehicle_overview(request: Request, vid: int):
             car_data=vehicle_status.car_data(
                 live_rows, t, unit_for(vehicle["fuel_type"]), next((w.opts["channels"] for w in layout if w.key == "car_data"), "")
             ),
-            place=_place_with_route(conn, _place_with_names(conn, vehicle_status.location(live_rows, t)), request),
+            drive=_running_drive(conn, vid, where := vehicle_status.location(live_rows, t)),
+            place=_place_with_route(conn, _place_with_names(conn, where), request),
             map_tiles=vehicle_status.map_tiles_enabled(conn),
             last_trip=last_trip,
             last_fuel=last_fuel,
