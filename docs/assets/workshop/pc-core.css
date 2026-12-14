@@ -3938,6 +3938,15 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .pos-rec b { display: block; font-size: 14px; }
 .pos-rec span { color: var(--muted); }
 
+/* a fault code can be put aside: the button at the foot of its opened row */
+.dg-hide { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-sub); }
+.dg-hide form { margin: 0; }
+.dg-row.dg-hid { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-sub); }
+.dg-hid form { flex: none; margin: 0; }
+.dg-acts { display: flex; flex: none; gap: 6px; }
+.dg-foot > .dg-hist { --bleed: var(--sp-sub-pad-x); padding: var(--sp-sub-pad-y) var(--sp-sub-pad-x); max-height: 320px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.dg-hid .sh-li-t { min-width: 0; overflow-wrap: anywhere; }
+
 /* ONE widget look: icon + title on the left, a small note (last signal) or the arrow on the right, then the figure, then at most one line of text */
 .wd-meta-r { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .wd-meta-r .ico { color: var(--dim); }

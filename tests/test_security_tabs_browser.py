@@ -28,7 +28,7 @@ DONE = (  # a diagnosis was begun before every scan the demo car has: the result
 CALM = """JSON.stringify((function () {
   var r = function (e) { return e.getBoundingClientRect(); };
   var calm = Array.prototype.map.call(document.querySelectorAll('.dg-unit > .empty-state'), function (es) {
-    var p = es.querySelector('p'), mid = (r(es.firstElementChild).top + r(p).bottom) / 2, band = es.parentElement.querySelector('.sub-h'), after = es.nextElementSibling;
+    var p = es.querySelector('p'), mid = (r(es.firstElementChild).top + r(p).bottom) / 2, band = es.previousElementSibling || es.parentElement.querySelector('.sub-h'), after = es.nextElementSibling;
     return Math.abs((mid - r(band).bottom) - ((after ? r(after).top : r(es.parentElement).bottom - 1) - mid));
   });
   var more = document.querySelector('.dg-card > .sh-more, .dg-hist + .sh-more'), off = null;
@@ -83,7 +83,7 @@ def test_every_tab_of_the_security_page_keeps_the_design_rules_and_its_columns(t
     ):
         b.open(f"{base}/v/{slug}/security?tab={tab}", width, 900, 1, settle=0.8)
         b.run(pagecheck.FONTS_READY)
-        if tab == "diagnosis" and state == "done":  # (as the person sees it: the data of the units closed)
+        if tab == "diagnosis" and state == "done":  # (as the person sees it: the data of the units open)
             calm = json.loads(b.run(CALM))
             assert calm["calm"] and max(calm["calm"]) <= 1.5, ("the calm sentence of a clean unit stands in the middle of its window", calm)
             assert calm["moreOff"] is None or calm["moreOff"] <= 1.5, ("the note about the older scans stands in the middle", calm)

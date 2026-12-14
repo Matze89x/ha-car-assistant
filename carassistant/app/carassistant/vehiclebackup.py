@@ -69,6 +69,8 @@ LISTS = (
     "vehicle_messages",  # the history of the messages of the car
     "vehicle_scans",  # the reports of diagnostic scans (scans.py)
     "place_aliases",  # own names for places (aliases.py)
+    "hidden_codes",  # fault codes put aside for good (scans.py)
+    "done_codes",  # fault codes marked as done, one row each time (scans.py)
 )
 SETTINGS = (
     "home.widgets",

@@ -60,7 +60,12 @@
 {# One fault of a control unit, a FLAT row of its window: the code and its family above the title, the state at the right (a fault that is new carries a chip *New*), a chevron; the left edge has the
    colour of what it is. A tap opens it: the values of the moment it occurred as tiles, the facts, the explanation. A row of the ARCHIVE (``c.archived``) is the quieter one - the day it was seen last
    stands under its title. A fault that has nothing to open (no values, no facts, no explanation) is a plain row without the chevron. #}
-{% macro fault_row(c) %}{% set body = c.tiles or c.facts or c.more %}{% set tag = 'details' if body else 'div' %}{% set top = 'summary' if body else 'div' %}
+{# where the person was: the scan shown, and whether it is an earlier one (then the page comes back to it) #}
+{% macro where() %}{% if scan_view %}<input type="hidden" name="scan" value="{{ scan_view.scan.id }}">{% if diag_phase == 'earlier' %}<input type="hidden" name="earlier" value="1">{% endif %}{% endif %}{% endmacro %}
+{# one row of *Done / Hidden*: what it is and when, the text as it was read, the way back and the bin #}
+{% macro aside_form(e, action, extra={}) %}<form method="post" action="{{ base }}/v/{{ v.slug }}/security/codes"{% if extra.ask %} data-confirm="{{ extra.ask }}"{% endif %}><input type="hidden" name="action" value="{{ action }}">{{ where() }}{% if e.id %}<input type="hidden" name="entry" value="{{ e.id }}">{% endif %}{% if extra.what %}<input type="hidden" name="what" value="{{ extra.what }}"><input type="hidden" name="ts" value="{{ e.from_ts or '' }}">{% endif %}<input type="hidden" name="unit" value="{{ e.unit_id }}"><input type="hidden" name="code" value="{{ e.code }}">{% endmacro %}
+{% macro aside_row(e, with_unit=false) %}<li><div class="dg-row dg-hid"><span class="sh-li-t"><b>{{ e.code }}</b><small>{{ e.word }}{% if e.kind != 'stored' and e.ts %} · {{ fdatetime(e.ts) }}{% endif %}{% if with_unit %} · {{ e.unit }}{% endif %}{% if e.title|upper != e.code|upper %} · {{ e.title }}{% endif %}{% if e.read %} · {{ e.read }}{% endif %}</small></span>{% if may_hide %}<span class="dg-acts">{% if e.kind in ('done', 'hidden') %}{{ aside_form(e, 'undo' if e.kind == 'done' else 'show') }}<button class="small">{{ icon('eye', 16) }}<span>{{ _('scan.undo') if e.kind == 'done' else _('scan.unhide') }}</span></button></form>{% endif %}{{ aside_form(e, 'delete', {'what': e.kind, 'ask': _('scan.del_hidden_q') if e.kind == 'hidden' else _('scan.del_q')}) }}<button class="small danger" aria-label="{{ _('btn.delete') }}" title="{{ _('btn.delete') }}">{{ icon('delete', 16) }}</button></form></span>{% endif %}</div></li>{% endmacro %}
+{% macro fault_row(c) %}{% set hide = may_hide and c.unit_id %}{% set body = c.tiles or c.facts or c.more or hide %}{% set tag = 'details' if body else 'div' %}{% set top = 'summary' if body else 'div' %}
 <{{ tag }} class="dg-fault{{ ' st-' ~ c.status if c.status }}{{ ' arch' if c.archived }}"><{{ top }}{% if not body %} class="dg-f-sum"{% endif %}>
   <span class="dg-f-top"><b class="dg-f-code">{{ c.code }}</b>{% if c.lead %}<span class="dg-f-lead">{{ c.lead }}</span>{% endif %}</span>
   <span class="dg-f-badges">{% if c.new %}<span class="badge acc">{{ _('scan.c.new') }}</span>{% endif %}{% if c.badge %}<span class="badge {{ c.tone }}">{{ c.badge }}</span>{% endif %}</span>
@@ -71,6 +76,7 @@
     {% if c.tiles %}<div class="dg-freeze"><h4>{{ _('scan.freeze') }}</h4><ul>{% for label, value, unit in c.tiles %}<li><small>{{ label }}</small><b>{{ value }}{% if unit %}<span>{{ unit }}</span>{% endif %}</b></li>{% endfor %}</ul></div>{% endif %}
     {% if c.facts %}<dl class="rec-facts">{% for label, value in c.facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
     {% if c.more %}<div class="rec-more fc-more dg-expl">{{ fault_explain(c.more) }}</div>{% endif %}
+    {% if hide %}<div class="dg-hide">{% for action, ic, word in [('hide', 'eye-off', _('scan.hide_always')), ('done', 'check', _('scan.done'))] %}<form method="post" action="{{ base }}/v/{{ v.slug }}/security/codes"><input type="hidden" name="action" value="{{ action }}">{{ where() }}<input type="hidden" name="unit" value="{{ c.unit_id }}"><input type="hidden" name="code" value="{{ c.code }}"><button class="small">{{ icon(ic, 16) }}<span>{{ word }}</span></button></form>{% endfor %}</div>{% endif %}
   </div>{% endif %}
 </{{ tag }}>{% endmacro %}
 {% if has_doors and (show_ov or show_sec) %}
@@ -128,8 +134,8 @@
   {% set can_clear = u.n_all and clear and diag_phase == 'done' %}{# a plugin that can clear the fault memory of a control unit: only for the result of the diagnosis that was begun - the question names the unit and its codes (clear_faults, addons_web.py) #}
   <div class="sub-card dg-unit">
     {% if u.facts %}{# the band opens the data of the unit (what the plugin read from it: model, part number, software ...) - at its right end, where a state would only say again what the window says #}
-    <details class="dg-head">{{ sub_h(u.icon, u.title, note=u.id, fold=_('scan.unit_data')) }}<dl class="rec-facts">{% for label, value in u.facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></details>
-    {% else %}{{ sub_h(u.icon, u.title, note=u.id) }}{% endif %}
+    <details class="dg-head" open>{{ sub_h(u.icon, u.title, note=(u.id ~ ' · ' ~ u.read_as) if u.read_as else u.id, fold=_('scan.unit_data')) }}<dl class="rec-facts">{% for label, value in u.facts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></details>
+    {% else %}{{ sub_h(u.icon, u.title, note=(u.id ~ ' · ' ~ u.read_as) if u.read_as else u.id) }}{% endif %}
     {% if u.codes %}<div class="dg-codes">{% for c in u.codes %}{{ fault_row(c) }}{% endfor %}</div>
     {% else %}<div class="empty-state es-in">{{ icon('check-circle-outline', 22) }}<p>{{ _('scan.unit_clean') }}</p></div>{% endif %}
     {% if can_clear %}{# the action of the unit - an Action row of the design (what it does at the left, the light button with its word at the right); a tap asks first: a popup with a short wait (app.js), without scripting the page of the server asks #}
@@ -139,12 +145,15 @@
       <button class="small danger">{{ icon('delete', 16) }}<span>{{ _('scan.clear') }}</span></button>
     </form>
     {% endif %}
-    {% if u.archive %}{# the foot: a band like the one on top, it closes the window the way that one opens it - what the unit keeps in memory without the fault being there, or reported before (closed; the day of every code) #}
-    <details class="dg-foot">{{ sub_h('archive', _('scan.archive'), note=u.archive|length, fold=true) }}<div class="dg-codes">{% for a in u.archive %}{{ fault_row(a) }}{% endfor %}</div></details>
+    {% if u.aside %}{# the foot: done, gone, hidden for good and only kept in memory - one row each #}
+    <details class="dg-foot">{{ sub_h('archive', _('scan.archive'), note=u.aside|length, fold=true) }}<ul class="dg-hist">{% for e in u.aside %}{{ aside_row(e) }}{% endfor %}</ul></details>
     {% endif %}
   </div>
   {% endfor %}
 </section>
+{% endif %}
+{% if sv and sv.others and diag_phase != 'waiting' %}{# rows of control units that are not in the scan shown #}
+<section class="card dg-card"><h2>{{ icon('archive', 20) }} {{ _('scan.archive') }}</h2><ul class="dg-hist">{% for e in sv.others %}{{ aside_row(e, true) }}{% endfor %}</ul></section>
 {% endif %}
 {% if sv and diag_phase != 'waiting' and (sv.list|length > 1 or not results) %}{# the history - the older scans - a main window of its own, last (the shown one is marked) #}
 <section class="card dg-card"><h2>{{ icon('clock', 20) }} {{ _('scan.history') }}</h2>{{ scan_history(sv, results, diag_phase == 'done') }}</section>

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 import time
 
-from fastapi import Request
+from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -291,6 +291,34 @@ def _more(request: Request, conn: sqlite3.Connection, vid: int | None):
     return render(request, "more.html", groups=more_groups(conn, vid, t), nav_vid=vid, tab=None, v=None, nav="more")
 
 
+@app.post("/v/{vid}/security/codes")
+async def security_codes(request: Request, vid: int):
+    """Fault codes put aside: ``done`` / ``undo`` (this occurrence), ``hide`` / ``show`` (for good). Only in the app: the fault memory of the car is not touched."""
+    from .web import form_dict, go
+
+    form = await form_dict(request)
+    if not _may_manage(request):
+        raise HTTPException(403)
+    unit, code, action = form.get("unit", ""), form.get("code", ""), form.get("action", "")
+    scan = form.get("scan", "")
+    chosen = int(scan) if scan.isdigit() else None
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        if action == "delete" and form.get("what") in ("done", "gone", "stored", "hidden"):
+            entry = form.get("entry", "")
+            scans.delete_entry(conn, vid, form["what"], unit, code, int(entry) if entry.isdigit() else 0, form.get("ts", ""))
+        elif action == "show":
+            scans.unhide(conn, vid, unit, code)
+        elif action == "undo" and form.get("entry", "").isdigit():
+            scans.undo_done(conn, vid, int(form["entry"]))
+        elif not {"done": scans.mark_done, "hide": lambda c, v, u, k, _s: scans.hide(c, v, u, k)}.get(action, lambda *_: False)(
+            conn, vid, unit, code, chosen
+        ):
+            raise HTTPException(404)
+    events.changed()
+    return go(request, f"/v/{vid}/security?tab=diagnosis" + (f"&scan={chosen}" if form.get("earlier") and chosen else ""))
+
+
 @app.get("/v/{vid}/security")
 def security_page(request: Request, vid: int, scan: int | None = None, tab: str | None = None):
     from .web import fnum, vehicle_ctx
@@ -332,6 +360,7 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
             view=view,
             scan_view=scan_view,
             clear=clear,
+            may_hide=_may_manage(request),
             car_msgs=car_msgs,
             car_stored=car_stored,
             car_reports=car_reports,

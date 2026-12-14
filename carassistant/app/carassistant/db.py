@@ -162,6 +162,7 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_93.sql").read_text(encoding="utf-8"),  # plugin_raw: what a plugin sent last, field by field (rawdata.py)
     (SCHEMA_DIR / "migrations_94.sql").read_text(encoding="utf-8"),  # vehicle_addons.rules (transform.py)
     (SCHEMA_DIR / "migrations_95.sql").read_text(encoding="utf-8"),  # place_aliases (aliases.py)
+    (SCHEMA_DIR / "migrations_96.sql").read_text(encoding="utf-8"),  # hidden_codes, done_codes (scans.py)
 ]
 
 
