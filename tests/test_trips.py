@@ -88,9 +88,7 @@ def test_the_trip_card_has_a_legend_a_wide_map_and_driving_style_in_one_column_o
 
     app = Path(__file__).resolve().parents[1] / "carassistant" / "app" / "carassistant"
     page = (app / "templates" / "trips_page.html").read_text()
-    assert (
-        'class="tp-legend"' in page and "data-legend=" in page and "data-hard=" in page
-    )  # the colours are explained, the texts are there
+    assert 'class="tp-legend"' in page and "data-legend=" in page and "data-hard=" in page  # the colours are explained, the texts are there
     css = (app / "static" / "pc-core.css").read_text()
     assert "aspect-ratio: 16 / 9" in css.split(".tp-map {")[1].split("}")[0]  # the full width, 16:9
     import re
