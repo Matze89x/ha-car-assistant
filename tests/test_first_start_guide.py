@@ -24,7 +24,7 @@ def test_the_guide_opens_with_a_welcome_and_leads_to_an_overview_of_the_six_plac
     assert [page.index(f"<b>{place}</b>") for place in places] == sorted(page.index(f"<b>{place}</b>") for place in places)
     assert "Workshop" in page  # (More says where the Workshop is)
     assert page.count('class="card intro-place"') == 6
-    assert "Everything belongs to one car" in page and "Nothing goes online by itself" in page and "Switch off what you do not need" in page
+    assert "Everything belongs to one car" in page and "only the daily update check runs by itself" in page and "Switch off what you do not need" in page
     assert 'action="/vehicles/new"' in page and 'href="/setup/language"' in page  # on to the car, back to the language
     assert 'id="tabbar"' not in page and 'class="more-pane"' not in page  # a page of the guide: no navigation
     german = client.post("/setup/language", data={"language": "de"})
