@@ -325,7 +325,11 @@ CLOSURE_PARTS = {
 CLOSURE_CHANNELS = {f"{group}.{name}" for group, names in CLOSURE_PARTS.items() for name in names}
 # a channel for ONE door / window: the same field (``doors`` / ``windows``), but a plugin may take just this name (claims.py) - a plugin offers it by
 # ``claims`` / an interface choice; it is no key of a delivery
-CLAIMABLE = KNOWN | CLOSURE_CHANNELS
+TYRE_WHEELS = ("fl", "fr", "rl", "rr")
+TYRE_CHANNELS = {
+    f"tyre_pressure_bar.{w}" for w in TYRE_WHEELS
+}  # one tyre, like one door: the same field, a plugin may take just this wheel
+CLAIMABLE = KNOWN | CLOSURE_CHANNELS | TYRE_CHANNELS
 LOG_LEVELS = ("debug", "info", "warn", "error")
 MAX_LOG_LINES = 50  # per request
 MAX_LOG_KEEP = 1000  # the default: lines kept per plugin (a system setting, see log_keep)
@@ -1059,11 +1063,17 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, c
     that ANOTHER plugin has taken for this car (claims.py) is not stored and answered ``ignored (taken by <plugin>)``.
 
     At the log level debug the log of the add-on gets one line for it - the fields and what became of each, never a value."""
+    from . import rawdata, transform
+
     try:
-        result = _take(conn, vehicle_id, data, source, caller)
+        made, skipped = transform.apply(data, transform.read(conn, caller))  # the person's rules, before every check
+        result = _take(conn, vehicle_id, made, source, caller) if made or not skipped else {}
+        result.update({field: f"ignored ({why})" for field, why in skipped.items()})
     except ApiError as exc:
         log.debug("data from %s for vehicle %s refused: %s", source, vehicle_id, exc.code)
+        rawdata.record(conn, caller, data, None, exc.message)
         raise
+    rawdata.record(conn, caller, data, result)
     if log.isEnabledFor(logging.DEBUG):
         log.debug(
             "data from %s for vehicle %s: %s",

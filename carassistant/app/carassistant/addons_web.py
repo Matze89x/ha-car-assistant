@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import time
 from datetime import UTC, datetime
 
@@ -626,9 +627,20 @@ def _settings_page(
     if addon["m"].get("bridge") and manage:
         with db.tx() as conn:
             hb = habridge.page_model(conn, addon, states, t, hb_typed, hb_slots)
+    from . import rawdata, transform
+    from .status import CHANNEL_SAMPLES  # ``status`` is the HTTP code here
+
+    conv = addon["kind"] == "plugin" and manage
+    with db.tx() as conn:
+        raw_io = rawdata.channels(conn, vid, addon["id"], t) if addon["kind"] == "plugin" else {}
+        conv_rules = transform.read(conn, addon["id"]) if conv else {}
     return render(
         request,
         "addon_settings.html",
+        raw_io=raw_io,
+        conv_rules=conv_rules,
+        conv_on=conv,
+        conv_expects=CHANNEL_SAMPLES,
         hb=hb,
         hb_manage=manage,
         hb_errors=hb_errors or {},
@@ -1150,6 +1162,146 @@ def addon_settings(request: Request, vid: int, aid: int):
     return _settings_page(request, vid, addon, addon["vals"], {})
 
 
+@app.get("/v/{vid}/integrations/{aid}/raw")
+def addon_raw(request: Request, vid: int, aid: int):
+    """Raw data: per field the last value the plugin sent and what became of it (rawdata.py)."""
+    from . import rawdata, transform
+
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        addon = addons.get(conn, vid, aid)
+        if addon is None or addon["kind"] != "plugin":
+            return go(request, f"/v/{vid}/plugins", "addon.err_id")
+        got = rawdata.read(conn, addon["id"])
+        ctx = vehicle_ctx(conn, vehicle, "integrations")
+    t = i18n.translator(config.language())
+    with db.tx() as conn:
+        io = rawdata.channels(conn, vid, addon["id"], t)
+        rules = transform.read(conn, addon["id"])
+    lines = []
+    shown = sorted(got.items(), key=lambda kv: kv[1].get("at", ""), reverse=True)
+    for n, (field, row) in enumerate(shown):
+        label = next((x for k in (f"iface.{field}", f"hab.slot.{field}") if (x := t(k)) != k), field)
+        made = io.get(field) or {"raw": row["raw"], "out": "–", "state": row["state"]}
+        icon = status.CHANNEL_ICONS.get(field, "help-circle-outline")
+        editable = field not in ("vin", "position", "warnings")
+        mine = {"rule": rules.get(field, ""), "editable": editable}
+        lines.append({**row, **made, **mine, "field": field, "label": label, "icon": icon, "tone": n % 7 + 1})
+    return render(
+        request,
+        "addon_raw.html",
+        **ctx,
+        hide_hero=True,
+        back_href=f"/v/{vehicle['slug']}/integrations/{addon['id']}/settings",
+        back_deep=True,
+        addon=addon,
+        lines=lines,
+        can=_may_manage(request),
+    )
+
+
+def _rules_from(form) -> dict[str, str]:
+    """The conversions of the page *Raw data*: inputs ``r__<field>``."""
+    return {key[3:]: value for key, value in form.items() if key.startswith("r__")}
+
+
+@app.post("/v/{vid}/integrations/{aid}/rules")
+async def addon_rules(request: Request, vid: int, aid: int):
+    if (denied := _guard(request, vid)) is not None:
+        return denied
+    form = await form_dict(request)
+    from . import transform
+
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        if addon is None or addon["kind"] != "plugin":
+            return go(request, f"/v/{vid}/integrations", "addon.err_id")
+        transform.merge(conn, addon["id"], _rules_from(form))
+    return go(request, f"/v/{vid}/integrations/{aid}/raw", "saved")
+
+
+class _Undo(Exception):
+    pass
+
+
+def _channel_error(vid: int, aid: int, data: dict) -> str:
+    """What the Plugin API channel says to ``data``: the real intake, undone again. Empty when it takes it."""
+    error = ""
+    try:
+        with db.tx() as conn:
+            addon = addons.get(conn, vid, aid)
+            try:
+                connectors._take(conn, addon["vehicle_id"], data, "preview", addon["id"])
+            except connectors.ApiError as exc:
+                error = exc.message
+            raise _Undo  # nothing of a preview is kept
+    except _Undo:
+        pass
+    return error
+
+
+@app.get("/v/{vid}/integrations/{aid}/rules/preview")
+def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
+    """What the last raw value of ``field`` becomes with the rules as typed: the real intake, undone again."""
+    from . import rawdata, transform
+
+    if not _may_manage(request):
+        return JSONResponse({"out": "", "ok": False}, status_code=403)
+    rules = transform.clean(_rules_from(request.query_params))
+    base, _, part = field.partition(".")  # a single door, window or tyre
+    t = i18n.translator(config.language())
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        row = rawdata.read(conn, addon["id"]).get(base) if addon else None
+    expects = status.CHANNEL_SAMPLES.get(field, "")
+    nothing = {"raw": t("raw.waiting"), "out": t("raw.expects", what=expects) if expects else "–", "ok": True, "state": "none"}
+    if not row:  # nothing arrived yet: say what the channel takes, and check what can be checked without a value
+        rule = rules.get(field, "")
+        try:
+            transform.check(rule or "value")
+            made = transform.one(0, rule, base) if rule and "value" not in rule else None
+        except ValueError as exc:
+            return {**nothing, "out": t("rules.error", why=str(exc)), "ok": False, "state": "refused"}
+        if made is None or made is transform.SKIP:
+            return nothing
+        group = base in ("doors", "windows", "lights", "tyre_pressure_bar")
+        value = {part or "front_left": made} if group else made
+        error = _channel_error(vid, aid, {base: value})
+        if error:
+            return {**nothing, "out": t("raw.refused", why=error), "ok": False, "state": "refused"}
+        out = json.dumps(made, ensure_ascii=False).strip('"')
+        unit = expects.partition(" ")[2]
+        if unit and isinstance(made, (int, float)) and not isinstance(made, bool):
+            out = f"{out} {unit}"
+        if group and not part:  # a bundle: the expression works on each entry the plugin sends
+            out = t("raw.each", value=out)
+        return {**nothing, "out": out, "state": "stored"}
+    try:
+        value = json.loads(row["raw"])
+        if part:
+            value = {part: value[part]}
+    except (ValueError, KeyError, TypeError):
+        return nothing
+    raw = json.dumps(value[part], ensure_ascii=False) if part else row["raw"]
+    made, skipped = transform.apply({base: value}, rules)
+    if skipped:
+        why = skipped[base]
+        return {
+            "raw": raw,
+            "out": t("rules.skipped") if why == "rule" else t("rules.error", why=why.removeprefix("rule: ")),
+            "ok": why == "rule",
+        }
+    error = _channel_error(vid, aid, made)
+    if error:
+        return {"raw": raw, "out": t("raw.refused", why=error), "ok": False}
+    shown = made[base][part] if part else made[base]
+    out = json.dumps(shown, ensure_ascii=False).strip('"')
+    unit = status.CHANNEL_SAMPLES.get(field, "").partition(" ")[2]
+    if unit and isinstance(shown, (int, float)) and not isinstance(shown, bool):
+        out = f"{out} {unit}"
+    return {"raw": raw, "out": out, "ok": True}
+
+
 @app.post("/v/{vid}/integrations/{aid}/setup")
 async def addons_setup(request: Request, vid: int, aid: int):
     if (denied := _guard(request, vid)) is not None:
@@ -1170,6 +1322,10 @@ async def addons_setup(request: Request, vid: int, aid: int):
                 400,
             )
         token = addons.set_up(conn, vid, addon, form)
+        if addon["kind"] == "plugin":
+            from . import transform
+
+            transform.merge(conn, addon["id"], _rules_from(form))
     if pluginsvc.service_of(addon):
         if token:
             pluginsvc.write_token(addon, token)  # the same token for the car's file and for the service
@@ -1438,6 +1594,10 @@ def service_page(request: Request, vid: int, aid: int):
             pkg_files=assets.listing(addon, False, with_hidden=True),
             approved=pluginsvc.approved(addon),
             problems=pluginsvc.check_routes(conn, addon) if service else [],
+            # one plain line per holder, however many addresses of it are in the way
+            blocked=list(
+                {(w["id"], w["car"]) if w else None: w for _, w in (pluginsvc.route_holders(conn, addon) if service else [])}.values()
+            ),
             files_gone=restoresetup.files_missing(addon),
             may=_may_manage(request),
         )

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head, form_bar with context %}
+{% from "_addon_fields.html" import conv_box with context %}
+{% block content %}
+{{ page_head('eye', _('raw.title'), sub=addon.m.name) }}
+<div class="notice-slot"><div class="notice info">{{ icon('info') }}<span>{{ _('raw.hint') }}</span></div></div>
+<section class="card">
+  <h2>{{ icon('eye', 20) }} {{ _('raw.title') }}</h2>
+  {% if not lines %}<p class="hint">{{ icon('info', 14) }} {{ _('raw.none') }}</p>{% else %}
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/rules">
+  <div class="raw-list">
+    {% for r in lines %}<div class="raw-row is-{{ r.state }}" data-raw-row="{{ r.field }}"><div class="raw-h"><span class="mi-ic c{{ r.tone }}">{{ icon(r.icon, 18) }}</span><b>{{ r.label }}</b></div>{{ conv_box(r.field, r.rule, r, (), can and r.editable) }}</div>
+    {% endfor %}</div>
+  {% if can %}{{ form_bar() }}{% endif %}
+  </form>{% endif %}
+</section>
+{% endblock %}

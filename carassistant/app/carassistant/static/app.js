@@ -21,12 +21,24 @@
     dlg.showModal();
     ok.focus();
   });
+  window.carAsk = function (message, done, title, danger) {  // the same window for a button that is no form (an own row of a list)
+    var dlg = document.getElementById("cdlg");
+    if (!dlg || !dlg.showModal) { if (window.confirm(message)) { done(); } return; }
+    var ok = document.getElementById("cdlg-ok"), heading = document.getElementById("cdlg-title");
+    document.getElementById("cdlg-m").textContent = message;
+    if (heading) { heading.textContent = title || heading.getAttribute("data-default"); }
+    ok.textContent = danger || ok.getAttribute("data-default"); ok.classList.toggle("danger", !!danger);
+    pending = { done: done };
+    dlg.showModal(); ok.focus();
+  };
   document.addEventListener("click", function (event) {
     var dlg = document.getElementById("cdlg");
     if (!dlg || !event.target) { return; }
     if (event.target === dlg || (event.target.closest && event.target.closest("#cdlg [data-cancel]"))) { dlg.close(); pending = null; return; }
     if (event.target.id === "cdlg-ok" && pending) {
-      var p = pending; pending = null; dlg.close(); p.form.__confirmed = true;
+      var p = pending; pending = null; dlg.close();
+      if (p.done) { p.done(); return; }
+      p.form.__confirmed = true;
       if (p.form.requestSubmit) { p.form.requestSubmit(p.submitter); } else { p.form.submit(); }
     }
   });
@@ -1244,7 +1256,18 @@ document.addEventListener("sortchange", function (e) {
       if (tree) { try { box.hidden = !holds(JSON.parse(tree)); } catch (e) { box.hidden = false; } }
       else if (key) { box.hidden = current(key) !== box.getAttribute("data-showif-eq"); }
     });
+    afterBar();
   }
+  function afterBar() {  // a heading or fold that is the first VISIBLE thing after a segmented bar needs no line: the bar already divides
+    Array.prototype.forEach.call(form.querySelectorAll(".seg-set"), function (bar) {
+      var el = bar.closest(".addon-field"), next = el && el.nextElementSibling, first = true;
+      for (; next; next = next.nextElementSibling) {
+        if (next.matches(".set-sec, .set-fold")) { next.classList.toggle("after-bar", first && !next.hidden); }
+        if (!next.hidden) { first = false; }
+      }
+    });
+  }
+  afterBar();
   form.addEventListener("input", apply);
   form.addEventListener("change", apply);
   form.addEventListener("input", function (event) {
@@ -1285,6 +1308,8 @@ document.addEventListener("sortchange", function (e) {
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab-panel],[data-tabfor]"), function (el) {
       el.hidden = (el.getAttribute("data-tab-panel") || el.getAttribute("data-tabfor")) !== id;
     });
+    var panel = document.querySelector('[data-tab-panel="' + id.replace(/"/g, "") + '"]'), card = panel && panel.closest(".addon-set");
+    if (card) { card.classList.toggle("is-read", panel.hasAttribute("data-read")); }  // lines to read only: no heading, no Save
     if (form && action) { form.setAttribute("action", action.split("#")[0] + "#tab-" + id); }
     var on = nav.querySelector("a.on");
     if (on && on.scrollIntoView) { on.scrollIntoView({ inline: "center", block: "nearest" }); }  // the shown tab is never hidden at the edge
@@ -1513,7 +1538,7 @@ document.addEventListener("click", function (e) {
 // Tab bars wider than the screen scroll sideways (a phone, German words): the active tab is brought into view first, and the edge where there is
 // more fades out, so nothing looks cut off by mistake.
 (function () {
-  var bars = document.querySelectorAll(".seg-tabs");
+  var bars = document.querySelectorAll(".seg-tabs, .seg-set");
   if (!bars.length) { return; }
   function edges(bar) {
     var max = bar.scrollWidth - bar.clientWidth;
@@ -1521,7 +1546,7 @@ document.addEventListener("click", function (e) {
     bar.classList.toggle("more-r", bar.scrollLeft < max - 2);
   }
   Array.prototype.forEach.call(bars, function (bar) {
-    var on = bar.querySelector("a.on, a[aria-current]"), pending = false;
+    var on = bar.querySelector("a.on, a[aria-current], label:has(input:checked)"), pending = false;
     if (on && bar.scrollWidth > bar.clientWidth + 1) { bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2; }
     edges(bar);
     bar.addEventListener("scroll", function () {
@@ -1609,12 +1634,23 @@ document.addEventListener("click", function (e) {
   function enhance(select) {
     if (select._pk) { return; }
     select._pk = true;
-    var box = el("div", "ifp"), btn = el("button", "ifp-btn"), clear = el("button", "ifp-clear", "\u00d7"), pop = el("div", "ifp-pop"), list = el("div", "ifp-list");
+    var box = el("div", "ifp"), btn = el("button", "ifp-btn"), clear = el("button", "ifp-clear", "\u00d7"), pop = el("dialog", "vsw ifp-pop"), list = el("div", "ifp-list");
+    var head = el("div", "vsw-head"), x = el("button", "vsw-x ifp-x"), field = select.closest("label");
     btn.type = "button"; clear.type = "button"; clear.setAttribute("aria-label", select.getAttribute("data-clear") || ""); pop.hidden = true;
-    pop.appendChild(list);
-    select.parentNode.insertBefore(box, select); box.appendChild(select); box.appendChild(btn); box.appendChild(clear); box.appendChild(pop);
+    x.type = "button"; x.setAttribute("aria-label", select.getAttribute("data-close") || "");
+    var cross = document.querySelector("template[data-ico-close]"); if (cross) { x.innerHTML = cross.innerHTML; } else { x.textContent = "\u00d7"; }
+    head.appendChild(el("h2", "", field && field.firstChild ? field.firstChild.textContent.trim() : "")); head.appendChild(x);
+    pop.appendChild(head); pop.appendChild(list);
+    select.parentNode.insertBefore(box, select); box.appendChild(select); box.appendChild(btn); box.appendChild(clear);
+    document.body.appendChild(pop);  // (outside the label of the field: a tap in the window must not press the field again)
     select.classList.add("ifp-native"); select.tabIndex = -1;
-    var last = null;
+    var last = null, holder = select.closest("[data-it-custom]"), icons = holder && holder.querySelector("template[data-ifp-icons]");
+    function chip(value) {  // the chip of the channel, in one of the seven colours of the chips
+      var i = 0, c = el("span", "mi-ic ifp-ic"), all = icons ? icons.content.children : [];
+      for (; i < all.length; i += 1) { if (all[i].getAttribute("data-v") === value) { break; } }
+      if (all[i]) { c.classList.add("c" + (i % 7 + 1)); c.innerHTML = all[i].innerHTML; } else { c.classList.add("is-none"); }
+      return c;
+    }
     var rows = Array.prototype.map.call(select.options, function (o) {
       var group = o.getAttribute("data-group") || "";
       if (o.value && group !== last) { list.appendChild(el("p", "ifp-grp", group)); last = group; }
@@ -1622,29 +1658,29 @@ document.addEventListener("click", function (e) {
       row.type = "button"; row.disabled = o.disabled; row.setAttribute("data-v", o.value);
       if (o.title) { row.title = o.title; }  // (who holds it: the tooltip)
       left.appendChild(el("b", "", o.getAttribute("data-name") || o.text));
-      if (o.value) { left.appendChild(document.createTextNode(" ")); left.appendChild(el("i", "", o.value)); }
+      if (o.disabled && o.title) { left.appendChild(el("i", "", "\uD83D\uDD12 " + o.title)); }  // (who holds it)
+      if (o.value) { row.appendChild(chip(o.value)); }
       row.appendChild(left);
-      if (o.value) {
-        row._note = o.getAttribute("data-note") || ""; row._cls = "ifp-tag " + (o.disabled ? "no" : "ok");
-        row._tag = el("span", row._cls, row._note); row.appendChild(row._tag);
-      }
+      if (o.value) { row._tag = el("span", "ifp-tag me"); row.appendChild(row._tag); }
+      if (o.getAttribute("data-eg")) { row.appendChild(el("span", "ifp-eg", o.getAttribute("data-eg"))); }  // (what the channel takes, as an example)
       list.appendChild(row);
       return row;
     });
     function show() {
       var o = select.options[select.selectedIndex], on = select.getAttribute("data-on") || "";
-      btn.textContent = o ? (o.getAttribute("data-name") || o.text) : "";
-      if (select.value) { btn.appendChild(document.createTextNode(" ")); btn.appendChild(el("i", "", select.value)); }
+      btn.textContent = "";
+      if (select.value) { btn.appendChild(chip(select.value)); }
+      btn.appendChild(el("span", "ifp-name", o ? (o.getAttribute("data-name") || o.text) : ""));
       clear.hidden = !select.value;
       rows.forEach(function (r) {
         var chosen = r.getAttribute("data-v") === select.value;
         r.classList.toggle("is-sel", chosen);
-        if (r._tag) { r._tag.textContent = chosen && on ? on : r._note; r._tag.className = chosen && on ? "ifp-tag me" : r._cls; }  // (the row that is chosen says "connected")
+        if (r._tag) { r._tag.textContent = chosen && on ? "\u2713 " + on : ""; }  // (only the chosen one says something: "connected")
       });
     }
-    function close() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+    function close() { if (pop.open) { pop.close(); } pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
     function fit() {  // the list ends between two rows, never in the middle of one
-      var limit = Math.min(420, window.innerHeight * 0.6), used = 0, before = -1, kids = list.children;
+      var limit = window.innerHeight * 0.72, used = 0, before = -1, kids = list.children;
       list.style.maxHeight = "none";
       for (var i = 0; i < kids.length; i += 1) {
         var next = kids[i].offsetTop - list.offsetTop + kids[i].offsetHeight;
@@ -1656,18 +1692,33 @@ document.addEventListener("click", function (e) {
       list.style.maxHeight = used + "px";
     }
     function open() {
-      pop.hidden = false; btn.setAttribute("aria-expanded", "true"); fit();
+      pop.hidden = false; pop.showModal(); btn.setAttribute("aria-expanded", "true"); fit();
       var cur = select.value ? list.querySelector(".is-sel") : null; list.scrollTop = cur ? Math.max(0, cur.offsetTop - list.offsetTop) : 0;
     }
     btn.addEventListener("click", function () { if (pop.hidden) { open(); } else { close(); } });
+    select.addEventListener("change", function () {  // the head of an own row is named after the channel picked, at once
+      var own = select.closest(".it-own.it-c"), head = own && own.querySelector(":scope > .it-top"), o = select.options[select.selectedIndex];
+      if (!head) { return; }
+      var name = head.querySelector(".it-h b"), old = head.querySelector(":scope > .mi-ic");
+      if (!name) {  // (the person names this row: only the chip follows the channel)
+        var own_chip = head.querySelector(".it-chip"), none = head.querySelector("template[data-ico-none]");
+        if (own_chip && none) { own_chip.innerHTML = select.value ? chip(select.value).innerHTML : none.innerHTML; }
+        return;
+      }
+      if (!select._own) { select._own = name.textContent; }
+      name.textContent = select.value ? (o.getAttribute("data-name") || o.text) : select._own;
+      if (old) { old.remove(); }
+      if (select.value) { head.insertBefore(chip(select.value), head.firstChild); }
+    });
     clear.addEventListener("click", function () { select.value = ""; select.dispatchEvent(new Event("change", { bubbles: true })); show(); });
     list.addEventListener("click", function (event) {
       var row = event.target.closest(".ifp-row");
       if (!row || row.disabled) { return; }
       select.value = row.getAttribute("data-v"); select.dispatchEvent(new Event("change", { bubbles: true })); show(); close(); btn.focus();
     });
-    box.addEventListener("keydown", function (event) { if (event.key === "Escape" && !pop.hidden) { close(); btn.focus(); } });
-    document.addEventListener("click", function (event) { if (!pop.hidden && !box.contains(event.target)) { close(); } });
+    x.addEventListener("click", function () { close(); btn.focus(); });
+    pop.addEventListener("click", function (event) { if (event.target === pop) { close(); } });  // (a tap beside the window)
+    pop.addEventListener("close", function () { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); });  // (Escape)
     show();
   }
   window.carPick = function (root) { Array.prototype.forEach.call((root || document).querySelectorAll("select[data-pick]"), enhance); };
@@ -1684,6 +1735,8 @@ document.addEventListener("click", function (e) {
     if (add) { add.setAttribute("data-n", String(rows.length)); }
   }
   document.addEventListener("click", function (event) {
+    var more = event.target.closest && event.target.closest(".it-more");
+    if (more) { more.setAttribute("aria-expanded", more.closest(".it-row").classList.toggle("is-open") ? "true" : "false"); return; }
     var add = event.target.closest && event.target.closest(".it-add"), del = event.target.closest && event.target.closest(".it-own .it-del");
     if (add) {
       var box = add.closest("[data-it-custom]"), tpl = box.querySelector("template[data-it-new]"), list = box.querySelector("[data-it-list]");
@@ -1692,11 +1745,10 @@ document.addEventListener("click", function (e) {
       list.appendChild(row);
       if (window.carPick) { window.carPick(row); }
       numbers(box);
-      row.querySelector("input").focus();
+      (row.querySelector("input:not([type=hidden]), select") || row).focus();
     } else if (del) {
-      var holder = del.closest("[data-it-custom]");
-      del.closest("[data-it-own]").remove();
-      numbers(holder);
+      var holder = del.closest("[data-it-custom]"), gone = del.closest("[data-it-own]");
+      window.carAsk(del.getAttribute("data-ask"), function () { gone.remove(); numbers(holder); }, del.getAttribute("data-ask-title"), del.getAttribute("data-ask-ok"));
     }
   });
 })();
@@ -1742,4 +1794,99 @@ document.querySelectorAll("select[data-land]").forEach((sel) => {
   sel.addEventListener("change", () => {
     sel.closest(".sub-card").querySelectorAll("[data-cc]").forEach((b) => { b.hidden = b.dataset.cc !== sel.value; });
   });
+});
+// The conversion of a plugin's value (one Jinja expression per field; settings rows and the page Raw data): *Output* follows while typing - the server
+// works it out, nothing is saved. In an own row the channel follows what is picked.
+(function () {
+  function preview(box) {
+    var list = box.querySelector(".raw-io"), input = box.querySelector("input"), field = box.getAttribute("data-conv"), q = new URLSearchParams();
+    if (!input || !field) { return; }
+    q.set("field", field); q.set("r__" + field, input.value);
+    fetch(box.getAttribute("data-preview") + "?" + q.toString(), { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (got) {
+      list.className = "raw-io is-" + (got.state || (got.ok ? "stored" : "refused"));
+      list.querySelector(".raw-val").textContent = got.raw; list.querySelector(".raw-made").textContent = got.out;
+    }).catch(function () {});
+  }
+  document.addEventListener("input", function (event) {
+    var box = event.target.closest && event.target.closest("[data-conv]");
+    if (!box) { return; }
+    clearTimeout(box.wait); box.wait = setTimeout(function () { preview(box); }, 250);
+  });
+  document.addEventListener("change", function (event) {
+    if (!event.target.matches || !event.target.matches("select[data-pick]")) { return; }
+    var row = event.target.closest("[data-it-own]"), box = row && row.querySelector("[data-conv]");
+    if (!box) { return; }
+    box.setAttribute("data-conv", event.target.value);
+    box.querySelector("input").name = "r__" + event.target.value;
+    preview(box);
+  });
+})();
+// The examples at the conversion field and the converter at a hex field: a window of their own (top layer, nothing cuts it off). It moves to the body while open - a field stands in a <label>.
+function converted(box) {  // what the field will hold, and whether there is something to add
+  var hex = box.querySelector("[data-hex]").value, input = box.__input;
+  box.querySelector("[data-res]").textContent = (input.value + hex).slice(0, input.maxLength > 0 ? input.maxLength : undefined) || "\u2013";
+  box.querySelector("[data-put]").disabled = !hex;
+}
+document.addEventListener("keydown", function (event) {
+  if (event.key !== "Enter" || !event.target.closest || !event.target.closest(".jin-conv")) { return; }
+  event.preventDefault(); event.target.closest(".jin-conv").querySelector("[data-put]").click();
+});
+document.addEventListener("click", function (event) {
+  if (!event.target.closest) { return; }
+  var open = event.target.closest(".jin-open");
+  if (open) {
+    event.preventDefault();
+    var wrap = open.parentNode, dlg = open.__dlg || wrap.querySelector("dialog");
+    open.__dlg = dlg; dlg.__input = wrap.parentNode.querySelector("input");
+    document.body.appendChild(dlg); dlg.showModal();
+    dlg.scrollTop = 0;
+    var find = dlg.querySelector("[data-find]");
+    if (find) { find.value = ""; found(dlg); find.focus(); return; }
+    var dec = dlg.querySelector("[data-dec]");
+    if (dec) { dec.value = dlg.querySelector("[data-hex]").value = ""; converted(dlg); dec.focus(); } else { dlg.querySelector("[data-jin-close]").focus(); }
+    return;
+  }
+  var box = event.target.closest(".jin-dlg");
+  if (!box) { return; }
+  if (event.target === box || event.target.closest("[data-jin-close]")) { box.close(); return; }
+  var pick = event.target.closest("[data-ins], [data-set], [data-put]"), input = box.__input;
+  if (!pick) { return; }
+  if (pick.hasAttribute("data-ins") || pick.hasAttribute("data-set")) { input.value = pick.getAttribute("data-ins") || pick.getAttribute("data-set"); }
+  else { var hex = box.querySelector("[data-hex]").value; if (!hex) { return; } input.value = (input.value + hex).slice(0, input.maxLength > 0 ? input.maxLength : undefined); }
+  box.close();
+  input.dispatchEvent(new Event("input", { bubbles: true })); input.focus();
+});
+document.addEventListener("input", function (event) {
+  var from = event.target;
+  if (!from.matches || !from.matches(".jin-conv [data-dec], .jin-conv [data-hex]")) { return; }
+  event.stopPropagation();
+  var dec = from.hasAttribute("data-dec"), other = from.closest(".jin-conv").querySelector(dec ? "[data-hex]" : "[data-dec]");
+  from.value = from.value.replace(dec ? /[^0-9]/g : /[^0-9a-fA-F]/g, "").toUpperCase();
+  var box = from.closest(".jin-conv");
+  if (!from.value) { other.value = ""; converted(box); return; }
+  var number = parseInt(from.value, dec ? 10 : 16), text = number.toString(dec ? 16 : 10).toUpperCase();
+  other.value = dec && text.length % 2 ? "0" + text : text;
+  converted(box);
+}, true);
+// The search of a field: every word typed has to stand in the entry (name, value, hint).
+function found(box) {
+  var words = box.querySelector("[data-find]").value.toLowerCase().split(/\s+/), any = false;
+  box.querySelectorAll("[data-set]").forEach(function (row) {
+    var text = row.textContent.toLowerCase();
+    row.hidden = !words.every(function (word) { return text.indexOf(word) >= 0; });
+    any = any || !row.hidden;
+  });
+  box.querySelector("[data-none]").hidden = any;
+}
+document.addEventListener("input", function (event) {
+  if (!event.target.matches || !event.target.matches(".jin-search [data-find]")) { return; }
+  event.stopPropagation(); found(event.target.closest(".jin-search"));
+}, true);
+// The "?" at a field of an own row: shows and hides its short explanation.
+document.addEventListener("click", function (event) {
+  var q = event.target.closest && event.target.closest(".it-q");
+  if (!q) { return; }
+  event.preventDefault();
+  var help = q.nextElementSibling;
+  help.hidden = !help.hidden; q.setAttribute("aria-expanded", help.hidden ? "false" : "true");
 });

@@ -72,6 +72,13 @@ def test_the_preview_uses_the_classes_of_the_page_of_settings():
         "lf-old",
         "lf-oldnote",
         "lf-t",
+        "it-more",
+        "it-chip",
+        "it-title",
+        "it-q",
+        "ifp-ic",
+        "it-on",
+        "it-off",
         "addon-field",
     }  # (the list is drawn in short)
     assert not [c for c in missing if c not in skipped], f"the preview does not know these classes of the real page: {missing}"

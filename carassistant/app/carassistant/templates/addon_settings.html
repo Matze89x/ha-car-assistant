@@ -35,11 +35,12 @@
 </section>
 {% endif %}
 {% if addon.m.bridge %}{% include "_habridge.html" %}{% else %}
-<section class="card addon-set">
-  <h2>{{ icon('settings', 20) }} {{ _('addon.settings') }}</h2>
+{% set read_on = set_tabs and (set_tabs|selectattr('id', 'equalto', set_tab_on)|first).read %}
+<section class="card addon-set{{ ' is-read' if read_on }}">
+  {% if not set_tabs %}<h2>{{ icon('settings', 20) }} {{ _('addon.settings') }}</h2>{% endif %}{% for g in set_tabs or [] if g.title %}<h2 data-tabfor="{{ g.id }}"{{ ' hidden' if g.id != set_tab_on }}>{{ icon(g.icon or 'settings', 20) }} {{ g.title }}</h2>{% endfor %}{# with tabs the marked tab names the card #}
   {% if errors %}<p class="flash err">{{ _('addon.fix_errors') }}</p>{% endif %}
   <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/setup" class="addon-fields set-form" id="aform">
-    {% if set_tabs %}{% for g in set_tabs %}<div class="set-panel{{ ' set-cols' if g.columns == 2 }}" data-tab-panel="{{ g.id }}"{% if g.id != set_tab_on %} hidden{% endif %}>{{ addon_fields(g.fields, shown, errors, addon) }}</div>{% endfor %}
+    {% if set_tabs %}{% for g in set_tabs %}<div class="set-panel{{ ' is-cards' if g.parts }}{{ ' set-cols' if g.columns == 2 }}{{ ' set-one' if g.single }}" data-tab-panel="{{ g.id }}"{% if g.read %} data-read{% endif %}{% if g.id != set_tab_on %} hidden{% endif %}>{% if g.parts %}{% for part in g.parts %}{% set heads = part|selectattr('head', 'defined')|list %}{% set rest = part|rejectattr('head', 'defined')|list %}<div class="card set-card set-panel{{ ' has-head' if heads }}">{{ addon_fields(rest[:1], shown, errors, addon) }}{% if heads %}<div class="set-head">{{ addon_fields(heads, shown, errors, addon) }}</div>{% endif %}{{ addon_fields(rest[1:], shown, errors, addon) }}</div>{% endfor %}{% else %}{{ addon_fields(g.fields, shown, errors, addon) }}{% endif %}</div>{% endfor %}
     {% elif addon.m.settings %}{{ addon_fields(addon.m.settings, shown, errors, addon) }}
     {% else %}<div class="empty-state es-in">{{ icon('settings', 20) }}<p>{{ _('addon.no_settings') }}</p></div>{% endif %}
     <div class="form-bar">{{ form_bar(label=(_('addon.save_short') if addon.status == 'configured' else _('addon.setup'))) }}</div>
@@ -80,6 +81,13 @@
   <h2>{{ icon('menu', 20) }} {{ _('addon.nav_title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('addon.m_bar_out') if in_bar else _('addon.m_bar') }}</p>
   <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bar"><button name="way" value="{{ 'out' if in_bar else 'in' }}">{{ icon('menu', 18) }}<span>{{ _('addon.nav_out') if in_bar else _('addon.nav_in') }}</span></button></form>
+</section>
+{% endif %}
+{% if addon.kind == 'plugin' and addon.status == 'configured' %}
+<section class="card"{{ tabfor() }}>
+  <h2>{{ icon('eye', 20) }} {{ _('raw.title') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('raw.hint') }}</p>
+  <a class="button small" href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/raw">{{ icon('eye', 16) }} {{ _('raw.open') }}</a>
 </section>
 {% endif %}
 {# ONE window for the token: the token itself (an administrator reads and copies it) and the new one - two columns where there is room, one under the other on a phone. #}

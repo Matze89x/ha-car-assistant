@@ -349,7 +349,9 @@ def test_a_switch_always_sits_at_the_right_end_of_its_row_no_style_moves_it():
                 assert not re.search(r"row-reverse|\border\s*:|float\s*:", body), f"{sheet.name}: {selector.strip()} moves a switch"
     macros = (TEMPLATES / "_macros.html").read_text(encoding="utf-8")
     row = macros[macros.index("macro switch_row") : macros.index("endmacro", macros.index("macro switch_row"))]
-    assert row.index('class="nm-t"') < row.index('class="nm-state"') < row.index('class="switch"')  # text, Yes / No, then the switch
+    assert (
+        row.index('class="nm-t"') < row.index('class="switch"') and "notify.yes" not in row
+    )  # text, then the switch - no Yes / No beside it
 
 
 def test_sub_windows_are_one_component_with_fixed_measures():

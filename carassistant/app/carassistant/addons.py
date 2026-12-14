@@ -430,6 +430,11 @@ def clean_files(raw) -> list[dict]:
                 "note": _text(item, "note", 300),
                 "sha256": sha.lower(),
                 "size": size,
+                **(
+                    {"l10n": _l10n(item.get("l10n"), {"label": 80, "note": 300})}
+                    if _l10n(item.get("l10n"), {"label": 80, "note": 300})
+                    else {}
+                ),
                 **({"hidden": True} if hidden else {}),  # not offered as a download; only a service that reads the files sees it
                 **_file_version(item),
             }
@@ -571,6 +576,25 @@ def _text(data: dict, key: str, limit: int) -> str:
 
 
 LANG = re.compile(r"^[a-z]{2,3}(-[A-Za-z]{2,4})?$")
+
+
+def _popup(raw) -> dict:
+    """The explanation a heading may bring: a short ``text`` and up to 6 ``links`` (https only), each translatable. Empty = no button."""
+    if not isinstance(raw, dict):
+        return {}
+    out: dict = {"text": _text(raw, "text", 1000), "links": []}
+    if _text(raw, "label", 30):  # what the button says (else "Help")
+        out["label"] = _text(raw, "label", 30)
+    for x in (raw.get("links") if isinstance(raw.get("links"), list) else [])[:6]:
+        url = _text(x, "url", 300) if isinstance(x, dict) else ""
+        if url.startswith("https://") and " " not in url and _text(x, "label", 60):
+            link = {"label": _text(x, "label", 60), "url": url}
+            if _l10n(x.get("l10n"), {"label": 60}):
+                link["l10n"] = _l10n(x.get("l10n"), {"label": 60})
+            out["links"].append(link)
+    if _l10n(raw.get("l10n"), {"text": 1000, "label": 30}):
+        out["l10n"] = _l10n(raw.get("l10n"), {"text": 1000, "label": 30})
+    return out if out["text"] or out["links"] else {}
 
 
 def _l10n(raw, limits: dict[str, int]) -> dict[str, dict[str, str]]:
@@ -1370,7 +1394,7 @@ def interface_options(names, lang: str, held: dict | None = None, own_pk: int | 
         if label == name and "." in name:  # one door / window: "Front left door"
             group, part = name.split(".", 1)
             label = status.closure_label(group, part, t)
-        option = {"value": name, "label": label}
+        option = {"value": name, "label": label, "eg": status.CHANNEL_SAMPLES.get(name, "")}
         owner = held.get(name)
         if owner and owner["pk"] != own_pk:
             option["taken"], option["taken_pk"] = owner["name"], owner["pk"]  # (the pk: where it is set free again)
@@ -1696,6 +1720,11 @@ def _options(f: dict, key: str = "options", l10n: bool = False) -> list[dict]:
         item = {"value": _text(o, "value", 40), "label": _text(o, "label", 60) or _text(o, "value", 40)}
         if l10n and _l10n(o.get("l10n"), {"label": 60}):
             item["l10n"] = _l10n(o.get("l10n"), {"label": 60})
+        if isinstance(o.get("icon"), str):
+            from . import icons
+
+            if o["icon"] in icons.ICONS:
+                item["icon"] = o["icon"]  # drawn by a segmented choice
         out.append(item)
     return out
 
@@ -1727,10 +1756,16 @@ def clean_setting_fields(raw) -> list[dict]:
             tab = {"key": f"_n{i}", "type": "tab", "id": tab_id, "label": _text(f, "label", 40) or tab_id, "help": _text(f, "help", 300)}
             if f.get("icon") in icons.ICONS:
                 tab["icon"] = f["icon"]
+            if f.get("cards") is True:  # every section of the tab is a window of its own
+                tab["cards"] = True
             if f.get("columns") == 2:  # two columns of fields from a tablet on (one on a phone)
                 tab["cols"] = 2  # (not "columns": the list fields use that word and the localizer reads it)
-            if _l10n(f.get("l10n"), {"label": 40, "help": 300}):
-                tab["l10n"] = _l10n(f.get("l10n"), {"label": 40, "help": 300})
+            elif f.get("columns") == 1:  # asked for: also the status lines stay in one column
+                tab["cols"] = 1
+            if _text(f, "title", 60):  # the heading of the card of this tab - the package decides; without one there is none
+                tab["title"] = _text(f, "title", 60)
+            if _l10n(f.get("l10n"), {"label": 40, "help": 300, "title": 60}):
+                tab["l10n"] = _l10n(f.get("l10n"), {"label": 40, "help": 300, "title": 60})
             fields.append(tab)
             continue
         if sum(x["type"] != "tab" for x in fields) >= MAX_FIELDS:
@@ -1758,6 +1793,10 @@ def clean_setting_fields(raw) -> list[dict]:
             )
             if not field["style"]:
                 del field["style"]
+        if f.get("head") is True and kind == "value":  # in a window of its own (tab "cards"): small, at the right of its heading
+            field["head"] = True
+        if kind == "section" and (popup := _popup(f.get("popup"))):  # a "Help" button at the heading
+            field["popup"] = popup
         if f.get("copy") is True and kind == "value":  # a read-only value with a Copy button
             field["copy"] = True
         if kind in ("section", "group") and f.get("icon") in icons.ICONS:
@@ -2099,43 +2138,46 @@ def start_menus(conn: sqlite3.Connection) -> int:
     return changed
 
 
+def _start_rows(conn: sqlite3.Connection, vehicle_id: int, pk: int, manifest: dict, stored: dict) -> bool:
+    """The undecided rows with ``default: true`` of the catalogues of ONE plugin go on (``start_catalogs``); True = something was stored."""
+    from . import claims
+
+    manifest = with_interface_menu(manifest)
+    if manifest.get("bridge"):
+        return False
+    taken = {f for f, h in claims.expand(claims.owners(conn, vehicle_id), pk).items() if h["pk"] != pk}
+    touched = False
+    for f in manifest.get("settings", []):
+        if f.get("type") != "items":
+            continue
+        start = item_rows.defaults(f, taken)
+        if start is None:
+            continue
+        current = item_rows.parse(stored.get(f["key"]))  # (the text of a former ``multiselect`` reads as nothing decided)
+        merged = {**item_rows.parse(start), **current}  # what is decided stays; only the undecided rows take the start
+        if merged != current:
+            stored[f["key"]] = item_rows.dump(merged)
+            touched = True
+    if touched:
+        conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(stored), pk))
+        defaults = {f["key"]: f["default"] for f in manifest.get("settings", []) if "default" in f}
+        claims.register(conn, vehicle_id, pk, wanted_claims(manifest, {**defaults, **stored}))
+    return touched
+
+
 def start_catalogs(conn: sqlite3.Connection) -> int:
     """Rows of a catalogue (``items``) that the person never decided, in plugins that were installed BEFORE this started (owner 2026-12-12): a row with ``default: true``
     that is not in the stored value goes on - once; after that it is the person's (a row they switch off is stored as a decided No). Except a row whose interface
     ANOTHER plugin of the car holds. A plugin that is switched off or restored is left alone. Returns the number of plugins changed."""
-    from . import claims
-
     changed = 0
     rows = conn.execute(
         "SELECT id, vehicle_id, manifest, settings FROM vehicle_addons WHERE kind = 'plugin' AND active = 1 ORDER BY id"
     ).fetchall()
     for row in rows:
         try:
-            manifest = with_interface_menu(json.loads(row["manifest"]))
-            stored = json.loads(row["settings"] or "{}")
+            changed += _start_rows(conn, row["vehicle_id"], row["id"], json.loads(row["manifest"]), json.loads(row["settings"] or "{}"))
         except ValueError:
             continue
-        if manifest.get("bridge"):
-            continue
-        taken = {f for f, h in claims.expand(claims.owners(conn, row["vehicle_id"]), row["id"]).items() if h["pk"] != row["id"]}
-        touched = False
-        for f in manifest.get("settings", []):
-            if f.get("type") != "items":
-                continue
-            start = item_rows.defaults(f, taken)
-            if start is None:
-                continue
-            current = item_rows.parse(stored.get(f["key"]))
-            merged = {**item_rows.parse(start), **current}  # what is decided stays; only the undecided rows take the start
-            if merged != current:
-                stored[f["key"]] = item_rows.dump(merged)
-                touched = True
-        if not touched:
-            continue
-        conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(stored), row["id"]))
-        defaults = {f["key"]: f["default"] for f in manifest.get("settings", []) if "default" in f}
-        claims.register(conn, row["vehicle_id"], row["id"], wanted_claims(manifest, {**defaults, **stored}))
-        changed += 1
     return changed
 
 
@@ -2308,10 +2350,21 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
         manifest["settings"] = [
             {
                 **f,
-                **{k: v for k, v in ((f.get("l10n") or {}).get(lang) or {}).items() if k in ("label", "help", "name_label", "value_label")},
+                **{
+                    k: v
+                    for k, v in ((f.get("l10n") or {}).get(lang) or {}).items()
+                    if k in ("label", "help", "name_label", "value_label", "title")
+                },
             }
             for f in manifest.get("settings", [])
         ]
+        for f in manifest["settings"]:
+            if pop := f.get("popup"):
+                f["popup"] = {
+                    "text": ((pop.get("l10n") or {}).get(lang) or {}).get("text", pop["text"]),
+                    "label": ((pop.get("l10n") or {}).get(lang) or {}).get("label", pop.get("label", "")),
+                    "links": [{**x, "label": ((x.get("l10n") or {}).get(lang) or {}).get("label", x["label"])} for x in pop["links"]],
+                }
         manifest = with_interface_menu(manifest, lang)  # a plugin that names what it sends gets the menu of those interfaces
         if manifest.get("buttons"):  # the labels of the free buttons in the language of the page
             manifest["buttons"] = [
@@ -2852,7 +2905,11 @@ def settings_tabs(fields: list[dict], bad: set[str] | frozenset[str] = frozenset
                     "fields": [],
                     "implicit": False,
                     "columns": f.get("cols", 1),
+                    "single": f.get("cols") == 1,
+                    "read": False,
                     "help": f.get("help", ""),  # the info tile at the top of the tab
+                    "title": f.get("title", ""),
+                    "cards": f.get("cards") is True,
                 }
             )
         elif groups:
@@ -2861,6 +2918,16 @@ def settings_tabs(fields: list[dict], bad: set[str] | frozenset[str] = frozenset
             lead.append(f)
     if not groups:
         return []
+    for g in groups:
+        if g.get("cards"):  # cut before every section
+            parts: list[list[dict]] = [[]]
+            for f in g["fields"]:
+                if f["type"] == "section" and parts[-1]:
+                    parts.append([])
+                parts[-1].append(f)
+            g["parts"] = parts
+    for g in groups:  # a tab with lines to read only: no heading "Settings" and no Save button there
+        g["read"] = bool(g["fields"]) and all(f["type"] in ("value", "info", "section") for f in g["fields"])
     if lead:
         ids = {g["id"] for g in groups}
         groups.insert(
@@ -2871,7 +2938,10 @@ def settings_tabs(fields: list[dict], bad: set[str] | frozenset[str] = frozenset
                 "icon": "",
                 "fields": lead,
                 "implicit": True,
+                "title": "",
                 "columns": 1,
+                "single": False,
+                "read": all(f["type"] in ("value", "info", "section") for f in lead),
             },
         )
     if len(groups) < 2:
@@ -3123,6 +3193,9 @@ def update_manifest(
         (json.dumps(manifest), pkg_sha, source_id, addon["id"]),
     )
     _take_claims(conn, addon["vehicle_id"], addon["id"], manifest)
+    if addon["kind"] == "plugin":  # rows the new version brings start as it asks, at once (else they show No until the app starts again)
+        row = conn.execute("SELECT settings FROM vehicle_addons WHERE id = ?", (addon["id"],)).fetchone()
+        _start_rows(conn, addon["vehicle_id"], addon["id"], manifest, json.loads(row["settings"] or "{}"))
     if (
         addon["kind"] == "plugin" and addon.get("token_id") and not needs_token(manifest)
     ):  # the new version has no token: the old one is revoked

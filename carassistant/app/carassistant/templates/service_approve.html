@@ -3,29 +3,53 @@
 {% from "_addon_files.html" import file_rows with context %}
 {% block content %}
 {{ page_head('shield', _('svc.title'), help='plugins-service') }}
+{% set m = addon.m %}{% set f_source = addon.source_name %}{% set f_version = addon.m.version %}{% set f_sha = addon.pkg_sha %}
+{# Short at the top (what, from where, the warning, the decision); everything a person may check is there, folded. #}
 <section class="card">
-  <h2>{{ icon('alert') }} {{ addon.m.name }}</h2>
-  <p class="flash warn">{{ _('svc.warning') if service else _('fil.warning') }}</p>
-  {% set m = addon.m %}{% set f_source = addon.source_name %}{% set f_version = addon.m.version %}{% set f_sha = addon.pkg_sha %}
-  {% include "_service_facts.html" %}
-  {% if service %}<p class="hint">{{ icon('info', 14) }} {{ _('svc.rights') }}</p>{% else %}<p class="hint">{{ icon('info', 14) }} {{ _('fil.rights') }}</p>{% endif %}
-  {% if problems %}<p class="flash err">{{ _('svc.err_routes') }}: {{ problems|join(', ') }}</p>{% endif %}
+  <h2>{{ icon('shield') }} {{ _('svc.ask', name=addon.m.name) }}</h2>
+  <p class="muted">{{ _('svc.source') }}: {{ f_source }} · {{ _('svc.version') }} {{ f_version or '–' }}</p>
+  {% for w in blocked %}<p class="flash err">{% if not w %}{{ _('svc.used_app') }}{% elif w.id == addon.addon_id %}{{ _('svc.used_car', car=w.car, name=addon.m.name) }}{% else %}{{ _('svc.used_addr', car=w.car, name=w.name) }}{% endif %}</p>{% endfor %}
+  <ul class="rv-plain">
+  {% if service %}
+    <li>{{ icon('cog', 20) }}<span>{{ _('svc.s_own') }}</span></li>
+    {% if service.routes|selectattr('public')|rejectattr('token_header')|list %}<li>{{ icon('alert', 20) }}<span>{{ _('svc.s_public') }}</span></li>
+    {% elif service.routes|selectattr('public')|list %}<li>{{ icon('lock', 20) }}<span>{{ _('svc.s_public_key') }}</span></li>{% endif %}
+    <li>{{ icon('list', 20) }}{% if service.connects %}<details class="rv-net"><summary>{{ _('svc.s_net') }} ({{ service.connects|length }}){{ icon('chevron-down', 16) }}</summary>{% for h in service.connects %}<div><code>{{ h }}</code></div>{% endfor %}<p class="muted">{{ _('svc.connects_hint') }}</p></details>{% else %}<span>{{ _('svc.s_nonet') }}</span>{% endif %}</li>
+    {% if service.requirements %}<li>{{ icon('download', 20) }}<span>{{ _('svc.s_pkgs') }}</span></li>{% endif %}
+  {% endif %}
+  {% if pkg_files %}<li>{{ icon('download', 20) }}<span>{{ _('svc.s_files') }} ({{ pkg_files|length }})</span></li>{% endif %}
+  </ul>
+  <p><b>{{ _('svc.trust') if service else _('fil.warning') }}</b></p>
+  {% if not may %}<p class="hint">{{ icon('info', 14) }} {{ _('acct.need_admin') }}</p>
+  {% elif approved %}<p class="hint">{{ icon('info', 14) }} {{ _('svc.is_approved') if service else _('fil.is_approved') }}</p>{% endif %}
+  <div class="form-bar rv-bar">
+    <a class="button" href="{{ base }}/v/{{ v.slug }}/plugins">{{ _('btn.close') if approved else _('btn.cancel') }}</a>
+    {% if may and approved %}<form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/service/revoke" class="inline"><button class="danger">{{ icon('close', 18) }} {{ _('svc.revoke') }}</button></form>
+    {% elif may %}<form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/service/approve" class="inline"><button class="primary" {{ 'disabled' if problems }}>{{ icon('check', 18) }} {{ _('svc.approve_short') }}</button></form>{% endif %}
+  </div>
 </section>
-{% if pkg_files %}<section class="card"><h2>{{ icon('download', 20) }} {{ _('fil.title') }}</h2><p class="hint">{{ icon('info', 14) }} {{ _('fil.approve_hint') }}</p>{{ file_rows(pkg_files) }}</section>{% endif %}
-{% if files %}<section class="card"><h2>{{ icon('list', 20) }} {{ _('svc.files') }}</h2><p class="hint">{{ icon('info', 14) }} {{ _('svc.files_hint') }}</p><div class="dbg-log">{% for f in files %}<div class="dbg-line"><span class="dbg-msg">{{ f }}</span></div>{% endfor %}</div></section>{% endif %}
+{# The technical details: one short closed line per topic, one value per line inside. Everything the package declares is here or in the card above. #}
+{% macro part(title, count=none) %}<details class="rv-part"><summary><span>{{ title }}{% if count is not none %} ({{ count }}){% endif %}</span>{{ icon('chevron-down', 18) }}</summary><div class="rv-in">{{ caller() }}</div></details>{% endmacro %}
+<section class="card">
+  <details class="set-fold"><summary><h2>{{ icon('list') }} {{ _('svc.tech') }}</h2>{{ icon('chevron-down', 18) }}</summary><div class="rv-parts">
+  {% if service %}
+    {% set frames = (m.pages or [])|selectattr('kind', 'equalto', 'frame')|list %}
+    {% if frames %}{% call part(_('svc.own_pages'), frames|length) %}<ul class="rv-files">{% for p in frames %}<li>{{ p.route }}</li>{% endfor %}</ul><p class="muted">{{ _('svc.frame_note') }}</p>{% endcall %}{% endif %}
+    {% call part(_('svc.routes'), service.routes|length) %}{% for r in service.routes %}<p><code>{{ r.prefix }}</code><br><span class="muted">{{ (_('svc.public_token', header=r.token_header) if r.token_header else _('svc.public')) if r.public else _('svc.local') }}</span></p>{% else %}<p>{{ _('svc.none') }}</p>{% endfor %}{% endcall %}
+    {% call part(_('svc.requirements'), service.requirements|length) %}{% if service.requirements %}<ul class="rv-files">{% for r in service.requirements %}<li>{{ r }}</li>{% endfor %}</ul><p class="muted">{{ _('svc.internet') }}</p>{% else %}<p>{{ _('svc.none') }}</p>{% endif %}{% endcall %}
+    {% call part(_('svc.connects'), service.connects|length) %}{% if service.connects %}<ul class="rv-files">{% for h in service.connects %}<li>{{ h }}</li>{% endfor %}</ul>{% else %}<p>{{ _('svc.connects_none') }}</p>{% endif %}<p class="muted">{{ _('svc.connects_hint') }}</p>{% endcall %}
+    {% if service.env %}{% call part(_('svc.env'), service.env|length) %}<ul class="rv-files">{% for k, val in service.env.items() %}<li>{{ k }}={{ val }}</li>{% endfor %}</ul>{% endcall %}{% endif %}
+    {% if service.files == 'read' %}{% call part(_('svc.reads_files'), (m.files or [])|length) %}<ul class="rv-files">{% for f in m.files or [] %}<li>{{ f.name }} · {{ f.size|filesizeformat }} · sha256 {{ f.sha256[:12] }}…</li>{% endfor %}</ul><p class="muted">{{ _('svc.reads_files_hint') }}</p>{% endcall %}{% endif %}
+    {% call part(_('svc.entry')) %}<p><code>{{ service.entry }}</code>{% if service.python %} · Python {{ service.python }}{% endif %}</p>{% if f_sha %}<p class="muted">{{ _('svc.sha') }}</p><p><code class="ifc-path">{{ f_sha }}</code></p>{% endif %}{% endcall %}
+  {% endif %}
+    {% call part(_('svc.rights_title')) %}<p>{{ _('svc.rights') if service else _('fil.rights') }}</p>{% endcall %}
+    {% if pkg_files %}{% call part(_('fil.title'), pkg_files|length) %}<p class="muted">{{ _('fil.approve_hint') }}</p>{{ file_rows(pkg_files) }}{% endcall %}{% endif %}
+    {% if files %}{% call part(_('svc.files'), files|length) %}<p class="muted">{{ _('svc.files_hint') }}</p><ul class="rv-files">{% for f in files %}<li>{{ f }}</li>{% endfor %}</ul>{% endcall %}{% endif %}
+  </div></details>
+</section>
 {% if files_gone and may %}<section class="card">
   <h2>{{ icon('download', 20) }} {{ _('svc.gone_title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('svc.gone_hint') }}</p>
   <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/refetch" class="form-bar"><button class="primary">{{ icon('download', 18) }}<span>{{ _('svc.refetch') }}</span></button></form>
 </section>{% endif %}
-<section class="card">
-  {% if not may %}<p class="hint">{{ icon('info', 14) }} {{ _('acct.need_admin') }}</p>
-  {% elif approved %}
-    <p class="hint">{{ icon('info', 14) }} {{ _('svc.is_approved') if service else _('fil.is_approved') }}</p>
-    <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/service/revoke" class="inline"><button class="danger">{{ icon('close', 18) }} {{ _('svc.revoke') }}</button></form>
-  {% else %}
-    <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/service/approve" class="inline"><button class="primary" {{ 'disabled' if problems }}>{{ icon('check', 18) }} {{ _('svc.approve') }}</button></form>
-  {% endif %}
-  <a class="button" href="{{ base }}/v/{{ v.slug }}/plugins">{{ _('btn.back') if False else _('btn.close') }}</a>
-</section>
 {% endblock %}

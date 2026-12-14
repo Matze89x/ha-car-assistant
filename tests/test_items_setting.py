@@ -816,3 +816,79 @@ def test_the_pick_is_what_the_plugin_takes_and_disconnected_stays():
     twice = {"km": {"on": True, "target": "range_km"}, "km2": {"on": True, "target": "range_km"}}
     assert items.problems(field, twice) == {"km2": {"target": "err.interface_used_here"}}
     assert items.problems(field, other, {"range_km": "Other"}) == {"km": {"target": "err.interface_taken"}}
+
+
+def test_a_sortable_catalogue_keeps_the_order_of_the_page():
+    from carassistant import items
+
+    spec = {"key": "q", "type": "items", **items.clean_field({"sortable": True, "catalog": [{"id": "a"}, {"id": "b"}, {"id": "c"}]})}
+    assert spec["sortable"] is True
+    value = items.from_form(spec, {"q__c__at": "1", "q__a__at": "1", "q__b__at": "1", "q__a__on": "1"})
+    assert value["_order"] == ["c", "a", "b"] and value["a"] == {"on": True}
+    assert [r["id"] for r in items.view(spec, items.dump(value))["groups"][0]["rows"]] == ["c", "a", "b"]
+    assert items.from_form(spec, {}, items.dump(value))["_order"] == ["c", "a", "b"]  # a form without the catalogue keeps it
+
+
+def test_a_tab_with_lines_to_read_only_is_marked():
+    from carassistant import addons
+
+    fields = addons.clean_setting_fields(
+        [
+            {"type": "tab", "id": "a", "columns": 1},
+            {"type": "value", "key": "v", "label": "V"},
+            {"type": "tab", "id": "b"},
+            {"type": "text", "key": "t"},
+        ]
+    )
+    first, second = addons.settings_tabs(fields)
+    assert first["read"] and first["single"] and not second["read"] and not second["single"]
+
+
+def test_an_update_starts_the_rows_it_brings_at_once(client):
+    from carassistant import addons, db, items
+
+    vid = create_vehicle(client)
+    before = [{"type": "multiselect", "key": "q", "label": "Q", "options": [{"value": "a", "label": "A"}], "default": "a"}]
+    after = [{"type": "items", "key": "q", "label": "Q", "catalog": [{"id": "a", "default": True}, {"id": "b"}]}]
+    pk = _plugin(vid, "items-update", "Update", before[0])
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", ('{"q": "a"}', pk))
+        addon = addons.get(conn, vid, pk)
+        manifest = addons.parse_package(json.dumps({"id": "items-update", "name": "Update", "version": "2", "settings": after}).encode())
+        addons.update_manifest(conn, addon, manifest)
+        stored = json.loads(conn.execute("SELECT settings FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()[0])
+    assert items.parse(stored["q"]) == {"a": {"on": True}}
+
+
+def test_a_label_of_zero_width_spaces_draws_no_legend(client):
+    vid = create_vehicle(client)
+    spec = {"type": "items", "key": "q", "label": "\u200b", "catalog": [{"id": "a"}]}
+    pk = _plugin(vid, "items-bare", "Bare", spec)
+    with db.tx() as conn:
+        slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()["slug"]
+    html = client.get(f"/v/{slug}/integrations/{pk}/settings").text
+    assert 'data-items="q" aria-label="q"' in html and "<legend>\u200b</legend>" not in html
+
+
+def test_a_row_with_a_condition_carries_it_to_the_page(client):
+    vid = create_vehicle(client)
+    cond = {"key": "plug", "equals": "x"}
+    spec = {"type": "items", "key": "q", "label": "Q", "sortable": True, "catalog": [{"id": "a", "show_if": cond}, {"id": "b"}]}
+    pk = _plugin(vid, "items-cond", "Cond", spec)
+    with db.tx() as conn:
+        slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()["slug"]
+    html = client.get(f"/v/{slug}/integrations/{pk}/settings").text
+    assert 'data-sort-id="a" data-showif-key="plug" data-showif-eq="x"' in html and 'data-sort-id="b">' in html
+
+
+def test_a_text_field_may_offer_a_search():
+    spec = [
+        {
+            "key": "hdr",
+            "label": "Unit",
+            "max_length": 3,
+            "search": [{"value": "7E0", "label": "Engine", "hint": "usual", "l10n": {"de": {"label": "Motor"}}}, {"value": "toolong"}, "x"],
+        }
+    ]
+    field = items.clean_fields(spec)[0]
+    assert field["search"] == [{"value": "7E0", "label": "Engine", "hint": "usual", "l10n": {"de": {"label": "Motor"}}}]

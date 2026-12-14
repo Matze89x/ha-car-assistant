@@ -16,10 +16,10 @@ from datetime import UTC, datetime
 
 
 def single_channels(group: str) -> list[str]:
-    """The channels of the single doors / windows of a group (``doors`` / ``windows``): ``["windows.front_left", ...]``."""
+    """The single channels of a group (``doors`` / ``windows`` / ``tyre_pressure_bar``): ``["windows.front_left", ...]``."""
     from . import connectors
 
-    return [c for c in sorted(connectors.CLOSURE_CHANNELS) if c.startswith(group + ".")]
+    return [c for c in sorted(connectors.CLOSURE_CHANNELS | connectors.TYRE_CHANNELS) if c.startswith(group + ".")]
 
 
 def overlapping(field: str) -> list[str]:
@@ -118,7 +118,11 @@ def guard(conn: sqlite3.Connection, vehicle_id: int, data: dict, caller_pk: int 
     held = owners(conn, vehicle_id)
     refused = {f: held[f]["name"] for f in data if f in held and held[f]["pk"] != caller_pk and f != "measured_at"}
     kept = {f: v for f, v in data.items() if f not in refused}
-    for group in ("doors", "windows"):  # a single door / window another plugin holds is left out of the object; the other names go on
+    for group in (
+        "doors",
+        "windows",
+        "tyre_pressure_bar",
+    ):  # a single door / window / tyre another plugin holds is left out of the object; the other names go on
         names = kept.get(group)
         if isinstance(names, dict):
             for name in list(names):

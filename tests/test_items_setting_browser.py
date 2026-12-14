@@ -130,6 +130,7 @@ def test_own_rows_are_added_and_taken_away_and_the_fields_are_numbered_again(pag
     assert got["names"] == [f"queries__~{n}__{k}" for n in range(3) for k in ("id", "address")], got
     b.run("document.querySelectorAll('[data-it-own] [data-it-id]')[2].value = 'last'")
     click(b, "[data-it-own] .it-del")  # the first one goes
+    click(b, "#cdlg-ok")  # ... after the question
     got = json.loads(b.run(OWN))
     assert got["n"] == 2 and got["count"] == "2", got
     assert got["names"] == [f"queries__~{n}__{k}" for n in range(2) for k in ("id", "address")], got
@@ -170,7 +171,7 @@ PICKSTATE = """JSON.stringify((function () {
   var pop = document.querySelector('.ifp-pop'), r = pop.getBoundingClientRect(), taken = document.querySelector('.ifp-row[data-v="speed_kmh"]');
   return {rows: document.querySelectorAll('.ifp-row').length, open: !pop.hidden, inside: r.left >= -1 && r.right <= window.innerWidth + 1, where: [Math.round(r.left), Math.round(r.right), window.innerWidth],
     sideScroll: document.documentElement.scrollWidth > window.innerWidth + 1, value: document.querySelector('select[data-pick]').value,
-    takenOff: taken.disabled, takenTag: taken.querySelector('.ifp-tag').textContent, shown: document.querySelector('.ifp-btn').textContent,
+    takenOff: taken.disabled, takenTag: (taken.querySelector(".ifp-l i") || {}).textContent, shown: document.querySelector('.ifp-btn').textContent,
     groups: document.querySelectorAll('.ifp-grp').length,
     tallest: Math.max.apply(null, Array.prototype.map.call(document.querySelectorAll('.ifp-row'), function (e) { return e.getBoundingClientRect().height; })),
     chosenTag: (document.querySelector('.ifp-row.is-sel .ifp-tag') || {}).textContent || ''};
@@ -190,17 +191,16 @@ def test_the_list_of_plugin_api_channels_opens_under_its_field_a_taken_one_canno
     assert got["open"] and got["inside"] and not got["sideScroll"] and got["rows"] > 20 and 3 < got["groups"] < 12, (
         got
     )  # a heading per group, once
-    assert got["takenOff"] and got["takenTag"] == "Occupied", got  # greyed out, only "Occupied" (who holds it is the tooltip)
-    assert got["tallest"] < 40, (
-        got
-    )  # ONE line per channel: the name, after it its own name in small letters (cut with "..." when it is too long)
+    assert got["takenOff"] and "Occupied by" in got["takenTag"], got  # greyed out, with who holds it
+    assert got["tallest"] < 52, got  # chip and name in one line (a taken one has a second line: who holds it)
     b.run("document.querySelector('.ifp-row[data-v=\"speed_kmh\"]').click()")  # a click on a taken one changes nothing
     assert json.loads(b.run(PICKSTATE))["value"] == ""
     b.run("document.querySelector('.ifp-row[data-v=\"battery_pct\"]').click()")
     got = json.loads(b.run(PICKSTATE))
     assert got["value"] == "battery_pct" and not got["open"] and got["shown"], got
     click(b, ".ifp-btn")
-    assert json.loads(b.run(PICKSTATE))["chosenTag"] == "Connected"  # the row that is chosen says so; the others say Open / Occupied
+    assert json.loads(b.run(PICKSTATE))["chosenTag"] == "\u2713 Connected"  # the row that is chosen says so; the free ones say nothing
+    click(b, ".ifp-x")  # the window closes; the cross of the field then takes the channel away
     click(b, ".ifp-clear")
     assert json.loads(b.run(PICKSTATE))["value"] == ""
 

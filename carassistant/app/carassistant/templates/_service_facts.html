@@ -15,7 +15,7 @@
   </div>
   {% else %}
   <dl class="facts">
-    {% if not f_compact %}<dt>{{ _('svc.source') }}</dt><dd>{{ f_source }}</dd>
+    {% if not f_compact and not f_bare %}<dt>{{ _('svc.source') }}</dt><dd>{{ f_source }}</dd>
     <dt>{{ _('svc.version') }}</dt><dd>{{ f_version or '–' }}</dd>{% endif %}
     {% if f_sha %}<dt>{{ _('svc.sha') }}</dt><dd><code>{{ f_sha }}</code></dd>{% endif %}
     {% if service %}<dt>{{ _('svc.entry') }}</dt><dd><code>{{ service.entry }}</code>{% if service.python %} · Python {{ service.python }}{% endif %}</dd>

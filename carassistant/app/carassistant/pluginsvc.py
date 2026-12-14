@@ -296,20 +296,30 @@ def prefix_is_free(prefix: str) -> bool:
     return first not in RESERVED and first not in app_segments()
 
 
-def check_routes(conn, addon: dict) -> list[str]:
-    """Reasons the routes of this service may not be used (empty = fine): a prefix that would cover a page of the app, or one another service has."""
-    problems: list[str] = []
-    mine = (service_of(addon) or {}).get("routes", [])
+def route_holders(conn, addon: dict) -> list[tuple[str, dict | None]]:
+    """The routes of this service that may not be used, as (prefix, who has it): another install ({"id", "name", "car"}), or None for a page of the app."""
+    problems: list[tuple[str, dict | None]] = []
     others = []
-    for row in conn.execute("SELECT id, manifest FROM vehicle_addons WHERE id != ? AND status != 'missing'", (addon["id"],)):
-        others += [r["prefix"] for r in (json.loads(row["manifest"]).get("service") or {}).get("routes", [])]
-    for route in mine:
+    for row in conn.execute(
+        "SELECT a.addon_id, a.manifest, v.name AS car FROM vehicle_addons a JOIN vehicles v ON v.id = a.vehicle_id"
+        " WHERE a.id != ? AND a.status != 'missing'",
+        (addon["id"],),
+    ):
+        m = json.loads(row["manifest"])
+        who = {"id": row["addon_id"], "name": m.get("name") or row["addon_id"], "car": row["car"]}
+        others += [(r["prefix"], who) for r in (m.get("service") or {}).get("routes", [])]
+    for route in (service_of(addon) or {}).get("routes", []):
         prefix = route["prefix"]
         if not prefix_is_free(prefix):
-            problems.append(f"{prefix} (app)")
-        elif any(prefix.startswith(o) or o.startswith(prefix) for o in others):
-            problems.append(f"{prefix} (taken)")
+            problems.append((prefix, None))
+        elif holder := next((who for o, who in others if prefix.startswith(o) or o.startswith(prefix)), None):
+            problems.append((prefix, holder))
     return problems
+
+
+def check_routes(conn, addon: dict) -> list[str]:
+    """Reasons the routes of this service may not be used (empty = fine), one text per route."""
+    return [f"{p} ({who['name']} · {who['car']})" if who else f"{p} (Car Assistant)" for p, who in route_holders(conn, addon)]
 
 
 def approve(conn, addon: dict) -> str | None:

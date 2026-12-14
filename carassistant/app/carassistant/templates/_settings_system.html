@@ -26,7 +26,7 @@
     <form method="post" action="{{ base }}/settings/auto-install" data-live="1">
       {{ switch_row('auto_install', _('upd.auto'), auto_install, hint=_('upd.auto_hint')) }}
     </form>
-    {% if auto_last %}<p class="hint">{{ icon('check', 14) }} {{ _('upd.auto_last', when=fdate(auto_last.at) ~ ' ' ~ ftime(auto_last.at[11:16])) }} {{ auto_last.lines|join(', ') }}</p>{% endif %}
+    {% if auto_last %}<p class="hint">{{ icon('info', 14) }} {{ _('upd.auto_last', when=fdate(auto_last.at) ~ ' ' ~ ftime(auto_last.at[11:16])) }} {{ auto_last.lines|join(', ') }}</p>{% endif %}
   </div>
   {% set can_app = ha_update and ha_update.newer %}
   <ul class="upd-list upd-app">

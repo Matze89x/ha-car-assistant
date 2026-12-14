@@ -115,9 +115,12 @@ def listing(addon: dict, offered: bool, with_hidden: bool = False) -> list[dict]
         have = str(vals.get(item.get("installed", ""), "") or "")
         return {"version": item.get("version", ""), "have": have, "state": addons.version_state(have, item.get("version", ""))}
 
+    lang = config.language()
     for f in addon["m"].get("files", []):
         if f.get("hidden") and not with_hidden:
             continue
+        own = (f.get("l10n") or {}).get(lang) or {}
+        f = {**f, "label": own.get("label") or f["label"], "note": own.get("note") or f["note"]}
         rows.append(
             {
                 "name": f["name"],
@@ -131,7 +134,6 @@ def listing(addon: dict, offered: bool, with_hidden: bool = False) -> list[dict]
                 **versions(f),
             }
         )
-    lang = config.language()
     for b in addon["m"].get("bundles", []):
         own = (b.get("l10n") or {}).get(lang) or {}
         b = {**b, "label": own.get("label") or b["label"], "note": own.get("note") or b["note"]}

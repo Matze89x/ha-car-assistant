@@ -161,7 +161,7 @@ details.eq > summary { --grip-x: 14px; --grip-y: 11px; }  /* a folding group cli
 /* position card: place, chips, map (OpenStreetMap tiles, dark by default), navigation buttons */
 .pos-place { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 
-.pos-map { border-radius: var(--r-m); overflow: hidden; background: var(--card2); }
+.pos-map { border-radius: var(--r-m); background: var(--card2); }
 @media (min-width: 1100px) {
   .pos-map { height: 240px; }
 }
@@ -999,7 +999,7 @@ a, .tab, .wd, .mi, .sb-brand, button, .icon-btn { -webkit-touch-callout: none; -
 .media-up { margin: 12px 0 0; }
 .sub-card .media-grid { margin: 8px 0 0; padding: 2px 0 6px; }
 .media-grid { margin: 0 0 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-sub); }
-.media-item { position: relative; border-radius: var(--r-m); overflow: hidden; background: var(--glass); }
+.media-item { position: relative; border-radius: var(--r-m); background: var(--glass); }
 .media-item form { margin: 0; }
 .media-pick { display: block; width: 100%; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: 0; position: relative; min-height: 0; }
 .media-pick img, .media-pick video { width: 100%; height: 100%; display: block; pointer-events: none; }
@@ -2222,7 +2222,7 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .tp-st[hidden] { display: none; }
 .tp-st b { font-size: 16px; }
 .tp-st small { color: var(--dim); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
-.tp-map { width: 100%; max-width: none; margin-inline: 0; aspect-ratio: 16 / 9; border-radius: var(--r-m); overflow: hidden; background: rgba(var(--fg-rgb), .06); }
+.tp-map { width: 100%; max-width: none; margin-inline: 0; aspect-ratio: 16 / 9; border-radius: var(--r-m); background: rgba(var(--fg-rgb), .06); }
 
 /* the full width of the card, 16:9: low on a phone */
 .tp-map[hidden], .tp-note[hidden] { display: none; }
@@ -3787,7 +3787,7 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .inv-ok { color: var(--ok); vertical-align: -2px; }
 .inv-doc .rec-facts { margin-top: 14px; }
 .inv-doc .acct-warn { margin-top: 12px; }
-.inv-preview { display: block; margin-top: 14px; border-radius: var(--r-m); overflow: hidden; background: var(--glass2); }
+.inv-preview { display: block; margin-top: 14px; border-radius: var(--r-m); background: var(--glass2); }
 .inv-preview img { display: block; width: 100%; max-height: 360px; object-fit: contain; border-radius: inherit; }
 .about-page .about-hero .about-id .about-logo { width: 112px; min-width: 0; align-self: center; }
 .about-page .about-hero .about-id > :is(.about-logo, .brand-mark) { align-self: center; margin: 0 0 var(--sp-col); }  /* the logo stands --sp-col (14 px) above the name; between the name and the slogan there is only --bl-gap */
@@ -5160,7 +5160,7 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .it-own > .it-top > .it-f { flex: 1 1 auto; min-width: 0; }
 .it-del { align-self: flex-end; }  /* (a button like the one of a list row: 48 px; it stands level with the input beside it) */
 .it-custom { display: grid; gap: var(--sp-win); }
-.it-add { justify-self: stretch; width: 100%; min-height: 48px; }
+.it-add { justify-self: stretch; width: 100%; }
 
 /* The list of Plugin API channels of an own row (static/app.js, select[data-pick]): a field with a list below it, in the flow of the page (the window around it clips what floats out of it), ONE line per channel; the select stays in the form, hidden */
 .ifp { position: relative; }
@@ -5280,3 +5280,205 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .wopt-tick input { flex: none; width: 20px; height: 20px; margin: 0; }
 .wopt-tick span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 #wopt-body > .wopt-tick + .button { margin-top: var(--sp-field); }
+
+/* a segmented choice with many or long words: like the tab bar - it scrolls sideways, a word is never torn apart, the edge with more behind it fades */
+.seg-set { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.seg-set::-webkit-scrollbar { display: none; }
+.seg-set > label { flex: 1 0 auto; }
+.seg-set > label > span { gap: 6px; white-space: nowrap; }
+.seg-set.more-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent); }
+.seg-set.more-l { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 30px), transparent); }
+.seg-set.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+fieldset.set-group:has(> .seg-set) { min-width: 0; }
+/* a tab with lines to read only */
+.addon-set.is-read .form-bar { display: none; }
+@media (min-width: 700px) { .set-panel.set-one .av-list { grid-template-columns: minmax(0, 1fr); } }
+/* rows of a catalogue: "Yes" in the colour of the text - red read like an error */
+.it-row .it-sw .nm-state .y { color: var(--text); }
+/* a sortable catalogue IS the list of the menu (.navrow); only what a row of it may carry besides stands below, over the whole width */
+.it-rows[data-sortable] { gap: 8px; }
+.it-nav { flex-wrap: wrap; }
+.it-nav > .it-in, .it-nav > .field-err { flex: 0 0 100%; margin: 0 0 4px; }
+.it-nav:not(.is-taken):not(:has(> .switch input:checked)) > .it-in { display: none; }
+.set-sec.after-bar, .set-fold.after-bar { margin-top: 0; padding-top: 0; border-top: 0; }  /* right after a segmented bar (static/app.js) */
+[data-it-row][hidden] { display: none; }  /* a row of a catalogue whose condition (show_if) does not hold */
+/* the approval of a plugin in plain words: one line per fact, an icon in front */
+.rv-plain { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 12px; }
+.rv-plain li { display: flex; gap: 12px; align-items: flex-start; }
+.rv-plain li > svg { flex: 0 0 auto; }
+.rv-net > summary { cursor: pointer; list-style: none; display: inline-flex; gap: 6px; align-items: center; }
+.rv-net > summary::-webkit-details-marker { display: none; }
+.rv-net > div { margin-top: 4px; overflow-wrap: anywhere; }
+.rv-bar { flex-wrap: wrap; gap: 10px; }
+.set-fold-body > h3 { margin: 6px 0 0; font-size: 15px; }
+.card > .set-fold:first-child { border-top: 0; padding-top: 0; margin-top: 0; }  /* a card that is one fold: no line above it */
+.set-fold > summary > h2 { margin: 0; }  /* a card that is one fold carries a real heading */
+/* long lists of an approval: a window of their own that scrolls up and down AND sideways - a name is one line, never broken */
+.rv-files { list-style: none; margin: 0; padding: 6px 0; max-width: 100%; max-height: 320px; overflow: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--glass-b); border-radius: var(--r-m); font: 13px/1.5 "Space Mono", monospace; }
+.rv-files li { width: max-content; min-width: 100%; box-sizing: border-box; padding: 3px 12px; white-space: nowrap; }
+.rv-files li + li { border-top: 1px solid var(--glass-b); }
+.fv-entries > summary { cursor: pointer; }
+/* the facts of a package inside the fold: the name above, the value below over the whole width - long values were squeezed into a narrow column */
+.set-fold-body dl.facts { display: block; margin: 0; }
+.set-fold-body dl.facts > dt { margin: 14px 0 4px; }
+.set-fold-body dl.facts > dt:first-child { margin-top: 0; }
+.set-fold-body dl.facts > dd { margin: 0; padding: 0; text-align: left; overflow-wrap: anywhere; }
+/* the technical details of an approval: a calm list of closed lines */
+.rv-parts { margin-top: 12px; }
+.rv-part { border-top: 1px solid var(--glass-b); }
+.rv-part > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 0; cursor: pointer; list-style: none; font-weight: 600; }
+.rv-part:last-child > summary { padding-bottom: 0; }
+.rv-part:last-child[open] > summary { padding-bottom: 14px; }
+.rv-part > summary::-webkit-details-marker { display: none; }
+.rv-part > summary > svg { flex: 0 0 auto; transition: transform .15s; }
+.rv-part[open] > summary > svg { transform: rotate(180deg); }
+.rv-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding-bottom: 14px; overflow-wrap: anywhere; }
+.rv-in > p { margin: 0; }
+.rv-in .ifc-row { min-width: 0; }
+.rv-in .ifc-row .actions { justify-content: flex-start; }
+.fv-entries { min-width: 0; }
+.fv-entries > .rv-files { margin-top: 8px; }
+/* small rows: chip, name with the last value under it, switch, arrow - the fields only when opened */
+.it-rows:has(> .it-c) { gap: 6px; }
+.it-rows > .it-row.it-c.sub-card { --bleed: 10px; padding: 6px 10px; margin: 0; gap: 8px; }
+.it-c > .it-top { min-height: 40px; gap: 10px; }
+.it-c > .it-top > .mi-ic { flex: 0 0 auto; width: 32px; height: 32px; border: 0; border-radius: var(--r-s); }
+.it-c > .it-top > .it-h { flex: 1 1 auto; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.it-c > .it-top > .it-h > small { font-size: 11px; line-height: 1.3; color: var(--muted); }
+.it-c > .it-top > .it-sw { margin-left: 0; }
+.it-c .it-more { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); }
+.it-c.is-open > .it-top .it-more .ico, .it-c.is-open > .it-top .it-more svg { transform: rotate(180deg); }
+.it-row.it-c:not(.is-open) > :is(.it-in, .it-help) { display: none; }
+.it-row.it-c:not(.it-own):not(.is-taken):not(:has(> .it-top .it-sw input:checked)) .it-more { visibility: hidden; }
+.it-rows .it-row.it-c.it-c.it-c > .it-top { padding: 0 !important; margin: 0 !important; border: 0 !important; }  /* the head is the same open and closed: nothing moves; the line stands above the fields */
+.it-row.it-c.is-open > .it-in { padding-top: 10px; border-top: 1px solid var(--line); }
+.it-c.is-open > .it-in { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.it-c.is-open > .it-in > :not(:has(input[type=number])) { grid-column: 1 / -1; }
+.it-c > .it-top > .it-h .it-on { color: var(--ok); }
+.it-c > .it-top > .it-h .it-off, .it-c:not(.it-own):has(> .it-top .it-sw input:not(:checked)) > .it-top > .it-h .it-on { display: none; }
+.it-c:not(.it-own):has(> .it-top .it-sw input:not(:checked)) > .it-top > .it-h .it-off { display: inline; }
+/* the list of channels: a chip per channel, the free ones carry no badge, the chosen one is green */
+.ifp-row { justify-content: flex-start; min-height: 40px; }
+.ifp-ic { flex: 0 0 auto; width: 28px; height: 28px; border: 0; border-radius: var(--r-s); }
+.ifp-ic.is-none { visibility: hidden; }
+.ifp-l i { display: block; }
+.ifp-row.is-off .ifp-ic { opacity: .35; filter: grayscale(1); }
+.ifp-tag.me { color: var(--ok); background: none; margin-left: auto; }
+.ifp-tag:empty { display: none; }
+.ifp-row.is-sel { background: rgba(var(--fg-rgb), .07); box-shadow: inset 3px 0 0 var(--ok); }
+.ifp-btn .ifp-ic { display: inline-grid; vertical-align: middle; margin-right: 10px; }
+.ifp-list .ifp-row { min-height: 0; padding-block: 3px; gap: 8px; }
+.ifp-list .ifp-ic { width: 22px; height: 22px; }
+.ifp-list .ifp-ic svg { width: 14px; height: 14px; }
+.ifp-list .ifp-l b { font-size: 14px; }
+.ifp-list .ifp-ic, .ifp-btn .ifp-ic { width: 18px; height: 18px; background: none; border: 0; box-shadow: none; border-radius: 0; }
+.ifp-list .ifp-ic svg, .ifp-btn .ifp-ic svg { width: 18px !important; height: 18px !important; }  /* (the icon of a chip is drawn larger: it would be cut) */
+.ifp-list .ifp-l b { font-size: 15px; }
+/* the list of channels is a window over the page */
+dialog.ifp-pop { width: min(440px, calc(100% - 24px)); max-height: 86vh; margin: auto; padding: 10px; color: var(--text); background: var(--bg); border: 1px solid var(--glass-b); border-radius: var(--r-l, 20px); }
+dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.ifp-eg { flex: 0 0 auto; margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.ifp-tag.me:not(:empty) { margin-left: auto; }
+.ifp-tag.me:not(:empty) + .ifp-eg { margin-left: 6px; }
+.ifp-row.is-off .ifp-eg { opacity: .45; }
+.ifp-list { padding-right: 14px; }  /* (the scroll bar stands beside the examples, not on them) */
+/* what the plugin sent, what it became and the expression between them: the same look in a channel row and on the page Raw data */
+.raw-row { padding: 14px 0; }
+.raw-row + .raw-row { border-top: 1px solid var(--line); }
+.raw-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.raw-io { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; grid-column: 1 / -1; }
+.raw-io > div { min-width: 0; padding: 8px 10px; border-radius: var(--r-s); background: rgba(127, 127, 127, .1); }
+.raw-io dt { font-size: 11px; color: var(--muted); }
+.raw-io dd { margin: 2px 0 0; font-family: var(--mono, monospace); font-size: 13px; overflow-wrap: anywhere; }
+.raw-io.is-stored > div:nth-child(2) dd { color: var(--ok); }
+.raw-io.is-refused > div:nth-child(2) dd { color: var(--accent-ink, var(--accent-hi)); }
+@media (max-width: 480px) { .raw-io { grid-template-columns: minmax(0, 1fr); } }
+.conv { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
+.conv-t { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+/* the braces and the help belong to the field: one frame */
+.jin { display: flex; align-items: stretch; min-height: 42px; border: 1px solid var(--glass-b); border-radius: var(--r-s); background: rgba(var(--fg-rgb), .06); }
+.jin:focus-within { border-color: var(--ok); }
+.conv .jin > input { flex: 1 1 auto; width: auto; min-width: 0; min-height: 0; margin: 0; padding: 0 12px; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0; font-family: var(--mono, monospace); font-size: 14px; }
+.jin-a { flex: 0 0 auto; display: flex; align-items: center; padding: 0 11px; background: rgba(var(--fg-rgb), .06); font-family: var(--mono, monospace); font-size: 14px; color: var(--muted); }
+.conv-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.raw-io dt small { font-size: 11px; }
+.jin-help { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); text-decoration: none; }
+/* own rows: two short fields side by side; the icon and the name in one line */
+.it-row.it-c.it-c.is-open > .it-in > .it-f.is-half { grid-column: auto; }
+.it-top > .it-title { flex: 1 1 auto; width: auto; min-width: 0; min-height: 0; height: 40px; margin: 0; font-weight: 700; }
+/* a tab whose sections are windows of their own (tab "cards"): the window around them steps back, the save bar stands under them */
+.card.addon-set:has(> form > .set-panel.is-cards:not([hidden])) { padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.card.addon-set:has(> form > .set-panel.is-cards:not([hidden])) > h2 { display: none; }
+.set-panel.is-cards { gap: 14px; }
+.set-panel.is-cards > .set-card { margin: 0; }
+.set-card > .set-sec:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.jin > .jin-a:first-child { border-radius: var(--r-s) 0 0 var(--r-s); }
+.jin-hex { position: relative; flex: 0 0 auto; display: flex; border-left: 1px solid var(--glass-b); }
+.jin-hex > .jin-open { margin: 0; border: 0; min-height: 0; box-shadow: none; gap: 4px; height: 100%; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 0 var(--r-s) var(--r-s) 0; }
+.jin.is-plain > .inp-unit { flex: 1 1 auto; min-width: 0; }
+.jin.is-plain > .inp-unit > input { width: 100%; border: 0; background: none; }
+.jin.is-plain { box-sizing: border-box; height: 48px; margin: 0; }
+.jin.is-plain > .inp-unit, .jin.is-plain > .inp-unit > input { height: 100%; min-height: 0; margin: 0; box-sizing: border-box; }
+.jin.is-plain > .jin-hex > .jin-open { box-sizing: border-box; min-height: 0; }
+/* the windows of the fields (examples, converter): the system's dialog.vsw with its head and rows - only what goes inside is new */
+.jin-list button.mi { height: auto; white-space: normal; width: 100%; border: 0; border-top: 1px solid var(--glass-b); border-radius: 0; background: none; box-shadow: none; font: inherit; text-align: start; color: var(--text); cursor: pointer; }
+.jin-list .mgroup > button.mi:first-child { border-top: 0; }
+.jin-list .mgroup { margin-bottom: 14px; }
+.jin-list .mi-t { min-width: 0; }
+.jin-list .mi-t code { white-space: normal; display: block; margin-top: 3px; font-family: var(--mono, monospace); font-size: 13px; font-weight: 400; color: var(--ok); overflow-wrap: anywhere; }
+.jin-body { display: grid; gap: 14px; padding: 0 8px 8px; }
+.jin-body label { display: grid; gap: 6px; margin: 0; }
+.jin-body input { margin: 0; font-family: var(--mono, monospace); }
+.jin-res { margin: 0; color: var(--muted); }
+.jin-res code { font-family: var(--mono, monospace); color: var(--ok); overflow-wrap: anywhere; }
+.jin-acts { display: flex; justify-content: flex-end; }
+/* the "?" stands at the right of the label line, so an explanation costs no line until it is asked for */
+.it-f { position: relative; align-self: start; }
+.it-f > .it-q { position: absolute; top: -5px; right: 0; display: inline-flex; width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; align-items: center; justify-content: center; border: 0; background: none; box-shadow: none; color: var(--muted); }
+.it-help { font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
+.it-help[hidden] { display: none; }
+.set-card > .addon-field { position: relative; }
+.set-card > .addon-field > .addon-hfold:not([open]) { position: absolute; top: -3px; right: 0; margin: 0; }
+/* a window of its own stays compact: two choices stand side by side, everything else over the full width */
+@media (min-width: 560px) {
+  .set-card.set-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+  .set-card.set-panel > * { grid-column: 1 / -1; }
+  .set-card.set-panel > .addon-field:has(> label > select) { grid-column: span 1; align-self: start; }
+}
+/* at the heading of a window: small status lines (value "head") and the Help button (section "popup") */
+.set-head { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: flex-end; align-items: center; }
+.set-head .av-list { display: flex; flex-wrap: wrap; gap: 2px 14px; justify-content: flex-end; }
+@media (max-width: 559px) { .set-head .av-list { flex-direction: column; align-items: flex-end; } }
+.set-head .av-list > .addon-value { border: 0; margin: 0; padding: 0; min-height: 0; }
+.set-head .av-list > .addon-value:not([hidden]) .av-row { padding: 0; gap: 6px; font-size: 12px; min-height: 0; border: 0; justify-content: flex-end; }
+.set-card.set-panel.has-head { grid-template-columns: repeat(2, minmax(0, 1fr)); }  /* (at every width: the status stands top right) */
+.set-card.set-panel.has-head > * { grid-column: 1 / -1; }
+.set-card.set-panel.has-head > .set-sec:first-child { grid-column: 1; grid-row: 1; align-self: center; }
+.set-card.set-panel.has-head > .set-head { grid-column: 2; grid-row: 1; align-self: center; }
+@media (min-width: 560px) { .set-card.set-panel.has-head > .addon-field:has(> label > select) { grid-column: span 1; } }
+.set-sec.has-pop { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.set-sec.has-pop > h3 { margin: 0; }
+.set-sec.has-pop > .sec-help { order: 2; margin-left: auto; }
+.set-sec.has-pop > p { order: 3; flex-basis: 100%; }
+.set-sec.has-pop > .sec-help > .jin-open { height: auto; }  /* (the app's own button: 44 px) */
+.set-sec.has-pop > h3 { min-width: 0; flex: 1 1 0; }
+@media (max-width: 559px) {  /* (a phone: the round icon button, as the actions of a page header are) */
+  .set-sec.has-pop > .sec-help > .jin-open { width: 40px; height: 40px; min-height: 0; padding: 0; justify-content: center; border-radius: 999px; }
+  .set-sec.has-pop > .sec-help > .jin-open > span { display: none; }
+}
+.pop-text { margin: 0 8px 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.jin-list a.mi { text-decoration: none; }
+.jin-list a.mi:first-child { border-top: 0; }
+.jin-list .mi-t small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.set-card:has(> .set-sec[hidden]:first-child) { display: none; }  /* (a window whose section is not shown goes with it) */
+/* windows of their own: Save stands under them, without a window, one window distance (--sp-win) below the last one */
+.set-form:has(> .set-panel.is-cards:not([hidden])) { row-gap: 0; }
+.set-form:has(> .set-panel.is-cards:not([hidden])) > .form-bar, .set-form:has(> .set-panel.is-cards:not([hidden])) > .form-bar > .form-bar { margin: 0; padding: 0; border: 0; }
+.set-form:has(> .set-panel.is-cards:not([hidden])) > .form-bar { margin-top: var(--sp-win); }
+/* what a window of its own tells (values that are not in its head): in three columns under its fields */
+form.set-form .set-card.set-panel > .av-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-sub); margin: 0; }
+.set-head .av-row:has(.av-dot) > .av-l { display: none; }  /* (the dot says what it is) */
+/* the search of a field: its hint under the value, hidden entries stay hidden */
+.jin-search .mi[hidden] { display: none; }
+.jin-search .mi-t small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.jin-search .hint { padding: 0 8px 8px; }
