@@ -30,7 +30,8 @@ MAX_PIXELS = 40_000_000
 TIMEOUT = 45
 _one_at_a_time = threading.Semaphore(1)  # a small device reads one photo at a time
 _langs: list[str] | None = None  # the language data of Tesseract that is installed (German and English first)
-LOCAL = {"pl": "pol"}  # language of the app (or country of the installation) -> the data Tesseract needs to read receipts of that country
+# language of the app (or country of the installation) -> the data Tesseract needs to read receipts of that country
+LOCAL = {"pl": "pol", "fr": "fra"}
 _memo: dict[tuple[bytes, int, bool], str] | None = (
     None  # the texts of the photo that is being read now (only while ``remembering`` is open)
 )
@@ -171,7 +172,7 @@ def _local() -> str:
     from . import config, countries
 
     try:
-        return LOCAL.get(config.language()) or LOCAL.get({"PL": "pl"}.get(countries.current(), "")) or ""
+        return LOCAL.get(config.language()) or LOCAL.get({"PL": "pl", "FR": "fr"}.get(countries.current(), "")) or ""
     except Exception:  # the settings are not readable (a start-up, a test without a database): German and English are enough
         return ""
 

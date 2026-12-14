@@ -14,6 +14,10 @@
         "pl": {
           "name": "Kodowanie",
           "description": "Zapisuj kodowanie sterowników samochodu: wartość fabryczna (zapisana raz) obok bieżącej, zmienione bajty oznaczone, z notatkami. Z kodem dostępu dla każdego sterownika, podzespołami, historią zmian, odczytami z samochodu i importem logów diagnostycznych."
+        },
+        "fr": {
+          "name": "Codage",
+          "description": "Codage des calculateurs : valeur d'usine à côté de l'actuelle, octets modifiés signalés, notes, code d'accès par calculateur, sous-unités, relevés, historique et import de journaux de diagnostic."
         }
       }
     },
@@ -31,6 +35,10 @@
         "pl": {
           "name": "Dodatki do paliwa",
           "description": "Twój własny plan dodatków do paliwa: które tankowanie dostaje który dodatek (do czterech, z nazwą i ilością), pytanie po każdym tankowaniu - czy dodano? -, przypomnienie przy małym zasięgu oraz historia z datami i godzinami. Opcjonalnie, domyślnie wyłączone. Wymaga Car Assistant 0.5.48."
+        },
+        "fr": {
+          "name": "Additif",
+          "description": "Votre plan d'additifs carburant : quel plein reçoit quel additif (jusqu'à quatre, nom et quantité), une question après chaque plein, un rappel quand l'autonomie baisse et un historique daté. Facultatif, désactivé par défaut. Nécessite Car Assistant 0.5.48."
         }
       }
     },
@@ -49,6 +57,10 @@
         "pl": {
           "name": "Awaria i wypadek",
           "description": "Karta awaryjna samochodu (tablica, numer VIN, osoby do powiadomienia, numery alarmowe regionu) jako obraz i PDF, listy kontrolne na wypadek, awarię, pożar i akumulator wysokiego napięcia, kontakty i protokół zdarzenia. Opcjonalnie, dodajesz ją, gdy jej potrzebujesz. Wymaga Car Assistant 0.7.22."
+        },
+        "fr": {
+          "name": "Panne et accident",
+          "description": "Une fiche d'urgence de votre véhicule (image et PDF), des listes à suivre en cas d'accident, de panne, d'incendie ou de batterie haute tension, vos contacts et le suivi des événements. Facultatif. Nécessite Car Assistant 0.7.22."
         }
       }
     }

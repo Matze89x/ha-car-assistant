@@ -15,6 +15,10 @@
   "pl": {
    "name": "Awaria i wypadek",
    "description": "Karta awaryjna samochodu (tablica, numer VIN, osoby do powiadomienia, numery alarmowe regionu) jako obraz i PDF, listy kontrolne na wypadek, awarię, pożar i akumulator wysokiego napięcia, kontakty i protokół zdarzenia. Opcjonalnie, dodajesz ją, gdy jej potrzebujesz. Wymaga Car Assistant 0.7.22."
+  },
+  "fr": {
+    "name": "Panne et accident",
+    "description": "Une fiche d'urgence de votre véhicule (image et PDF), des listes à suivre en cas d'accident, de panne, d'incendie ou de batterie haute tension, vos contacts et le suivi des événements. Facultatif. Nécessite Car Assistant 0.7.22."
   }
  },
  "nav": true,
@@ -29,6 +33,9 @@
     },
     "pl": {
      "title": "Karta awaryjna"
+    },
+    "fr": {
+      "title": "Fiche d'urgence"
     }
    }
   },
@@ -42,6 +49,9 @@
     },
     "pl": {
      "title": "Lista kontrolna"
+    },
+    "fr": {
+      "title": "Liste de contrôle"
     }
    }
   },
@@ -60,6 +70,11 @@
      "title": "Kontakty",
      "item": "Kontakt",
      "empty": "Brak kontaktów. Dodaj pomoc drogową, swojego ubezpieczyciela z numerem telefonu i osobę do powiadomienia: z nich powstaje karta awaryjna."
+    },
+    "fr": {
+      "empty": "Aucun contact. Ajoutez l'assistance, votre assureur avec son téléphone et une personne à prévenir : la fiche d'urgence en est tirée.",
+      "item": "Contact",
+      "title": "Contacts"
     }
    },
    "fields": [
@@ -78,6 +93,9 @@
         },
         "pl": {
          "label": "Osoba kontaktowa"
+        },
+        "fr": {
+          "label": "Personne à contacter"
         }
        }
       },
@@ -90,6 +108,9 @@
         },
         "pl": {
          "label": "Pomoc drogowa"
+        },
+        "fr": {
+          "label": "Assistance dépannage"
         }
        }
       },
@@ -102,6 +123,9 @@
         },
         "pl": {
          "label": "Ubezpieczyciel"
+        },
+        "fr": {
+          "label": "Assureur"
         }
        }
       },
@@ -114,6 +138,9 @@
         },
         "pl": {
          "label": "Warsztat"
+        },
+        "fr": {
+          "label": "Garage"
         }
        }
       },
@@ -126,6 +153,9 @@
         },
         "pl": {
          "label": "Inne"
+        },
+        "fr": {
+          "label": "Autre"
         }
        }
       }
@@ -136,6 +166,9 @@
       },
       "pl": {
        "label": "Rola"
+      },
+      "fr": {
+        "label": "Rôle"
       }
      }
     },
@@ -151,6 +184,9 @@
       },
       "pl": {
        "label": "Nazwa"
+      },
+      "fr": {
+        "label": "Nom"
       }
      }
     },
@@ -168,6 +204,10 @@
       "pl": {
        "label": "Telefon",
        "help": "Z numerem kierunkowym kraju, na przykład +48 22 123 45 67"
+      },
+      "fr": {
+        "help": "Avec l'indicatif du pays, par exemple +33 6 12 34 56 78",
+        "label": "Téléphone"
       }
      }
     },
@@ -184,6 +224,10 @@
       "pl": {
        "label": "Numer (umowa, klient)",
        "help": "Ubezpieczyciel: numer polisy. Jeśli pole jest puste, używany jest numer ubezpieczenia z kosztów stałych."
+      },
+      "fr": {
+        "help": "Assureur : le numéro de contrat. Laissé vide, c'est celui de l'assurance saisie dans les frais fixes.",
+        "label": "Numéro (contrat, client)"
       }
      }
     },
@@ -197,6 +241,9 @@
       },
       "pl": {
        "label": "Notatki"
+      },
+      "fr": {
+        "label": "Notes"
       }
      }
     }
@@ -222,6 +269,11 @@
      "title": "Protokoły",
      "item": "Protokół",
      "empty": "Nic nie zapisano. Jeśli coś się stanie, zapisz tutaj: gdzie, kto, numer sprawy policji i zgłoszenie szkody."
+    },
+    "fr": {
+      "empty": "Rien d'enregistré. S'il se passe quelque chose, notez-le ici : où, qui, la référence de police et le sinistre.",
+      "item": "Événement",
+      "title": "Événements"
     }
    },
    "fields": [
@@ -241,6 +293,9 @@
         },
         "pl": {
          "label": "Wypadek"
+        },
+        "fr": {
+          "label": "Accident"
         }
        }
       },
@@ -253,6 +308,9 @@
         },
         "pl": {
          "label": "Awaria"
+        },
+        "fr": {
+          "label": "Panne"
         }
        }
       },
@@ -265,6 +323,9 @@
         },
         "pl": {
          "label": "Szkoda"
+        },
+        "fr": {
+          "label": "Dégâts"
         }
        }
       },
@@ -277,6 +338,9 @@
         },
         "pl": {
          "label": "Kradzież"
+        },
+        "fr": {
+          "label": "Vol"
         }
        }
       }
@@ -291,6 +355,10 @@
       "pl": {
        "label": "Co się stało",
        "group": "Co się stało"
+      },
+      "fr": {
+        "group": "Ce qui s'est passé",
+        "label": "Ce qui s'est passé"
       }
      }
     },
@@ -309,6 +377,10 @@
       "pl": {
        "label": "Data",
        "group": "Co się stało"
+      },
+      "fr": {
+        "group": "Ce qui s'est passé",
+        "label": "Date"
       }
      }
     },
@@ -326,6 +398,10 @@
       "pl": {
        "label": "Miejsce",
        "group": "Co się stało"
+      },
+      "fr": {
+        "group": "Ce qui s'est passé",
+        "label": "Lieu"
       }
      }
     },
@@ -343,6 +419,9 @@
         },
         "pl": {
          "label": "Otwarte"
+        },
+        "fr": {
+          "label": "Ouvert"
         }
        }
       },
@@ -355,6 +434,9 @@
         },
         "pl": {
          "label": "Zgłoszone"
+        },
+        "fr": {
+          "label": "Déclaré"
         }
        }
       },
@@ -367,6 +449,9 @@
         },
         "pl": {
          "label": "Załatwione"
+        },
+        "fr": {
+          "label": "Réglé"
         }
        }
       }
@@ -380,6 +465,10 @@
       "pl": {
        "label": "Status",
        "group": "Co się stało"
+      },
+      "fr": {
+        "group": "Ce qui s'est passé",
+        "label": "État"
       }
      }
     },
@@ -396,6 +485,10 @@
       "pl": {
        "label": "Ktoś został ranny",
        "group": "Co się stało"
+      },
+      "fr": {
+        "group": "Ce qui s'est passé",
+        "label": "Il y a un blessé"
       }
      }
     },
@@ -412,6 +505,10 @@
       "pl": {
        "label": "Opis zdarzenia",
        "group": "Co się stało"
+      },
+      "fr": {
+        "group": "Ce qui s'est passé",
+        "label": "Description"
       }
      }
     },
@@ -429,6 +526,10 @@
       "pl": {
        "label": "Numer sprawy policji",
        "group": "Policja i ubezpieczyciel"
+      },
+      "fr": {
+        "group": "Police et assureur",
+        "label": "Référence de police"
       }
      }
     },
@@ -445,6 +546,10 @@
       "pl": {
        "label": "Numer szkody",
        "group": "Policja i ubezpieczyciel"
+      },
+      "fr": {
+        "group": "Police et assureur",
+        "label": "Numéro de sinistre"
       }
      }
     },
@@ -462,6 +567,10 @@
       "pl": {
        "label": "Druga strona",
        "group": "Druga strona"
+      },
+      "fr": {
+        "group": "L'autre partie",
+        "label": "Autre partie"
       }
      }
     },
@@ -478,6 +587,10 @@
       "pl": {
        "label": "Jej tablica rejestracyjna",
        "group": "Druga strona"
+      },
+      "fr": {
+        "group": "L'autre partie",
+        "label": "Son immatriculation"
       }
      }
     },
@@ -494,6 +607,10 @@
       "pl": {
        "label": "Telefon",
        "group": "Druga strona"
+      },
+      "fr": {
+        "group": "L'autre partie",
+        "label": "Téléphone"
       }
      }
     },
@@ -510,6 +627,10 @@
       "pl": {
        "label": "Jej ubezpieczyciel",
        "group": "Druga strona"
+      },
+      "fr": {
+        "group": "L'autre partie",
+        "label": "Son assureur"
       }
      }
     },
@@ -526,6 +647,10 @@
       "pl": {
        "label": "Jej numer polisy",
        "group": "Druga strona"
+      },
+      "fr": {
+        "group": "L'autre partie",
+        "label": "Son numéro de contrat"
       }
      }
     },
@@ -543,6 +668,10 @@
       "pl": {
        "label": "Świadkowie",
        "group": "Świadkowie i notatki"
+      },
+      "fr": {
+        "group": "Témoins et notes",
+        "label": "Témoins"
       }
      }
     },
@@ -559,6 +688,10 @@
       "pl": {
        "label": "Notatki",
        "group": "Świadkowie i notatki"
+      },
+      "fr": {
+        "group": "Témoins et notes",
+        "label": "Notes"
       }
      }
     }
@@ -582,6 +715,9 @@
       },
       "pl": {
        "label": "Zgodnie z krajem aplikacji"
+      },
+      "fr": {
+        "label": "Selon le pays de l'application"
       }
      }
     },
@@ -594,6 +730,9 @@
       },
       "pl": {
        "label": "Międzynarodowo (dowolny kraj)"
+      },
+      "fr": {
+        "label": "International (tous pays)"
       }
      }
     },
@@ -606,6 +745,9 @@
       },
       "pl": {
        "label": "Europa"
+      },
+      "fr": {
+        "label": "Europe"
       }
      }
     },
@@ -618,6 +760,9 @@
       },
       "pl": {
        "label": "Niemcy"
+      },
+      "fr": {
+        "label": "Allemagne"
       }
      }
     },
@@ -630,6 +775,9 @@
       },
       "pl": {
        "label": "Polska"
+      },
+      "fr": {
+        "label": "Pologne"
       }
      }
     }
@@ -642,6 +790,10 @@
     "pl": {
      "label": "Region",
      "help": "Region decyduje o numerach alarmowych i listach kontrolnych. Domyślnie wynika z kraju aplikacji (Ustawienia → System → Region): Niemcy, Polska, w pozostałych przypadkach Europa."
+    },
+    "fr": {
+      "help": "La région détermine les numéros d'urgence et les listes. Par défaut elle suit le pays de l'application (Réglages → Système → Région) : Allemagne, Pologne, sinon Europe.",
+      "label": "Région"
     }
    }
   },
@@ -659,6 +811,10 @@
     "pl": {
      "label": "Uwaga medyczna",
      "help": "Opcjonalnie, na przykład grupa krwi, alergie, leki. Znajduje się tylko na wydawanej karcie (obraz i PDF) oraz na tej stronie - nigdzie indziej."
+    },
+    "fr": {
+      "help": "Facultatif, par exemple groupe sanguin, allergies, traitements. Figure uniquement sur la fiche que vous remettez (image et PDF) et sur cette page.",
+      "label": "Note médicale"
     }
    }
   },
@@ -676,6 +832,10 @@
     "pl": {
      "label": "Notatka",
      "help": "Opcjonalnie, na przykład fotelik dziecięcy z tyłu, pies w samochodzie. Znajduje się na karcie."
+    },
+    "fr": {
+      "help": "Facultatif, par exemple siège enfant à l'arrière, chien dans la voiture. Figure sur la fiche.",
+      "label": "Remarque"
     }
    }
   }
@@ -687,12 +847,14 @@
     "name": {
      "en": "International (any country)",
      "de": "International (jedes Land)",
-     "pl": "Międzynarodowo (dowolny kraj)"
+     "pl": "Międzynarodowo (dowolny kraj)",
+     "fr": "International (tous pays)"
     },
     "note": {
      "en": "General guidance that fits almost everywhere. Rules differ by country: follow the instructions of the emergency services.",
      "de": "Allgemeine Hinweise, die fast überall passen. Die Regeln unterscheiden sich je nach Land: Folge den Anweisungen der Rettungskräfte.",
-     "pl": "Ogólne wskazówki, które pasują prawie wszędzie. Przepisy różnią się w zależności od kraju: stosuj się do poleceń służb ratunkowych."
+     "pl": "Ogólne wskazówki, które pasują prawie wszędzie. Przepisy różnią się w zależności od kraju: stosuj się do poleceń służb ratunkowych.",
+     "fr": "Conseils généraux valables presque partout. Les règles varient selon le pays : suivez les consignes des secours."
     },
     "numbers": [
      {
@@ -701,7 +863,8 @@
       "label": {
        "en": "Emergency number (works on mobile networks in many countries; elsewhere use the local number)",
        "de": "Notruf (geht in vielen Ländern über das Handynetz; sonst die örtliche Nummer)",
-       "pl": "Numer alarmowy (działa w sieciach komórkowych w wielu krajach; gdzie indziej użyj numeru lokalnego)"
+       "pl": "Numer alarmowy (działa w sieciach komórkowych w wielu krajach; gdzie indziej użyj numeru lokalnego)",
+       "fr": "Numéro d'urgence (fonctionne sur les réseaux mobiles de nombreux pays ; sinon utilisez le numéro local)"
       }
      }
     ],
@@ -710,58 +873,69 @@
       "title": {
        "en": "After an accident",
        "de": "Nach einem Unfall",
-       "pl": "Po wypadku"
+       "pl": "Po wypadku",
+       "fr": "Après un accident"
       },
       "steps": [
        {
         "en": "Stop where it is safe and switch on the hazard lights. Put on a high-visibility vest if you have one.",
         "de": "Halte an einer sicheren Stelle an und schalte die Warnblinkanlage ein. Zieh eine Warnweste an, wenn du eine hast.",
-        "pl": "Zatrzymaj się w bezpiecznym miejscu i włącz światła awaryjne. Załóż kamizelkę odblaskową, jeśli ją masz."
+        "pl": "Zatrzymaj się w bezpiecznym miejscu i włącz światła awaryjne. Załóż kamizelkę odblaskową, jeśli ją masz.",
+        "fr": "Arrêtez-vous en lieu sûr et allumez les feux de détresse. Enfilez un gilet fluorescent si vous en avez un."
        },
        {
         "en": "Look after people first: check yourself and the others. Call the emergency number if anyone is hurt or the road is blocked.",
         "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf den Notruf, wenn jemand verletzt ist oder die Straße blockiert ist.",
-        "pl": "Najpierw ludzie: sprawdź siebie i innych. Zadzwoń pod numer alarmowy, jeśli ktoś jest ranny lub droga jest zablokowana."
+        "pl": "Najpierw ludzie: sprawdź siebie i innych. Zadzwoń pod numer alarmowy, jeśli ktoś jest ranny lub droga jest zablokowana.",
+        "fr": "Occupez-vous d'abord des personnes : vous et les autres. Appelez le numéro d'urgence en cas de blessé ou de route bloquée."
        },
        {
         "en": "Secure the place: set up the warning triangle at a safe distance and leave the car. On a motorway wait behind the guard rail.",
         "de": "Sichere die Stelle: Stell das Warndreieck in sicherem Abstand auf und steig aus. Auf der Autobahn wartest du hinter der Leitplanke.",
-        "pl": "Zabezpiecz miejsce: ustaw trójkąt ostrzegawczy w bezpiecznej odległości i wysiądź z samochodu. Na autostradzie czekaj za barierą ochronną."
+        "pl": "Zabezpiecz miejsce: ustaw trójkąt ostrzegawczy w bezpiecznej odległości i wysiądź z samochodu. Na autostradzie czekaj za barierą ochronną.",
+        "fr": "Protégez le lieu : placez le triangle à bonne distance et quittez la voiture. Sur autoroute, attendez derrière la glissière."
        },
        {
         "en": "Do not admit fault and do not sign anything you do not understand. Stay calm and polite.",
         "de": "Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst. Bleib ruhig und höflich.",
-        "pl": "Nie przyznawaj się do winy i nie podpisuj niczego, czego nie rozumiesz. Zachowaj spokój i uprzejmość."
+        "pl": "Nie przyznawaj się do winy i nie podpisuj niczego, czego nie rozumiesz. Zachowaj spokój i uprzejmość.",
+        "fr": "Ne reconnaissez pas votre responsabilité et ne signez rien que vous ne comprenez pas. Restez calme et poli."
        },
        {
         "en": "Exchange details: names, addresses, phone numbers, number plates and insurers of everyone involved.",
         "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten.",
-        "pl": "Wymień się danymi: imiona i nazwiska, adresy, numery telefonów, tablice rejestracyjne i ubezpieczyciele wszystkich uczestników."
+        "pl": "Wymień się danymi: imiona i nazwiska, adresy, numery telefonów, tablice rejestracyjne i ubezpieczyciele wszystkich uczestników.",
+        "fr": "Échangez les coordonnées : noms, adresses, téléphones, immatriculations et assureurs de toutes les personnes impliquées."
        },
        {
         "en": "Take photos: the whole scene, the number plates, all damage, the road and any traces.",
         "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren.",
-        "pl": "Zrób zdjęcia: całego miejsca, tablic rejestracyjnych, wszystkich uszkodzeń, drogi i śladów."
+        "pl": "Zrób zdjęcia: całego miejsca, tablic rejestracyjnych, wszystkich uszkodzeń, drogi i śladów.",
+        "fr": "Prenez des photos : la scène entière, les plaques, tous les dégâts, la route et les traces."
        },
        {
         "en": "Write down witnesses: name and phone number.",
         "de": "Notiere Zeugen: Name und Telefonnummer.",
-        "pl": "Zapisz świadków: imię i nazwisko oraz numer telefonu."
+        "pl": "Zapisz świadków: imię i nazwisko oraz numer telefonu.",
+        "fr": "Notez les témoins : nom et téléphone."
        },
        {
         "en": "Call the police when someone is hurt, when the other person leaves, refuses to give details or when you are unsure.",
         "de": "Ruf die Polizei, wenn jemand verletzt ist, der andere wegfährt, keine Angaben macht oder du unsicher bist.",
-        "pl": "Wezwij policję, gdy ktoś jest ranny, gdy druga osoba odjeżdża, odmawia podania danych lub gdy masz wątpliwości."
+        "pl": "Wezwij policję, gdy ktoś jest ranny, gdy druga osoba odjeżdża, odmawia podania danych lub gdy masz wątpliwości.",
+        "fr": "Appelez la police en cas de blessé, si l'autre s'en va, refuse de donner ses coordonnées ou en cas de doute."
        },
        {
         "en": "Report the accident to your insurer soon - the number is on your emergency card.",
         "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte.",
-        "pl": "Zgłoś wypadek wkrótce swojemu ubezpieczycielowi - numer jest na Twojej karcie awaryjnej."
+        "pl": "Zgłoś wypadek wkrótce swojemu ubezpieczycielowi - numer jest na Twojej karcie awaryjnej.",
+        "fr": "Déclarez vite l'accident à votre assureur - le numéro est sur votre fiche d'urgence."
        },
        {
         "en": "Have the car checked before you drive on if anything could be damaged. Keep the invoice.",
         "de": "Lass das Auto prüfen, bevor du weiterfährst, wenn etwas beschädigt sein könnte. Heb die Rechnung auf.",
-        "pl": "Zanim pojedziesz dalej, daj sprawdzić samochód, jeśli coś mogło zostać uszkodzone. Zachowaj rachunek."
+        "pl": "Zanim pojedziesz dalej, daj sprawdzić samochód, jeśli coś mogło zostać uszkodzone. Zachowaj rachunek.",
+        "fr": "Faites contrôler la voiture avant de repartir si quelque chose peut être endommagé. Gardez la facture."
        }
       ]
      },
@@ -769,43 +943,51 @@
       "title": {
        "en": "Breakdown",
        "de": "Panne",
-       "pl": "Awaria"
+       "pl": "Awaria",
+       "fr": "Panne"
       },
       "steps": [
        {
         "en": "Switch on the hazard lights and roll to a safe place (hard shoulder, lay-by, car park).",
         "de": "Schalte die Warnblinkanlage ein und rolle an eine sichere Stelle (Standstreifen, Parkbucht, Parkplatz).",
-        "pl": "Włącz światła awaryjne i zjedź w bezpieczne miejsce (pobocze, zatoka, parking)."
+        "pl": "Włącz światła awaryjne i zjedź w bezpieczne miejsce (pobocze, zatoka, parking).",
+        "fr": "Allumez les feux de détresse et rejoignez un endroit sûr (bande d'arrêt d'urgence, refuge, parking)."
        },
        {
         "en": "Everyone gets out on the side away from the traffic and waits in a safe place - on a motorway behind the guard rail.",
         "de": "Alle steigen auf der verkehrsabgewandten Seite aus und warten an einem sicheren Ort – auf der Autobahn hinter der Leitplanke.",
-        "pl": "Wszyscy wysiadają po stronie odwróconej od ruchu i czekają w bezpiecznym miejscu - na autostradzie za barierą ochronną."
+        "pl": "Wszyscy wysiadają po stronie odwróconej od ruchu i czekają w bezpiecznym miejscu - na autostradzie za barierą ochronną.",
+        "fr": "Tout le monde sort du côté opposé à la circulation et attend en lieu sûr - sur autoroute, derrière la glissière."
        },
        {
         "en": "Put on the high-visibility vest and set up the warning triangle at a safe distance.",
         "de": "Zieh die Warnweste an und stell das Warndreieck in sicherem Abstand auf.",
-        "pl": "Załóż kamizelkę odblaskową i ustaw trójkąt ostrzegawczy w bezpiecznej odległości."
+        "pl": "Załóż kamizelkę odblaskową i ustaw trójkąt ostrzegawczy w bezpiecznej odległości.",
+        "fr": "Enfilez le gilet fluorescent et placez le triangle à bonne distance."
        },
        {
         "en": "Call your breakdown service (the number is on your emergency card). Say where you are, the number plate and what is wrong.",
         "de": "Ruf deinen Pannendienst (die Nummer steht auf deiner Notfallkarte). Sag, wo du bist, das Kennzeichen und was los ist.",
-        "pl": "Zadzwoń do pomocy drogowej (numer jest na Twojej karcie awaryjnej). Podaj, gdzie jesteś, numer rejestracyjny i co się stało."
+        "pl": "Zadzwoń do pomocy drogowej (numer jest na Twojej karcie awaryjnej). Podaj, gdzie jesteś, numer rejestracyjny i co się stało.",
+        "fr": "Appelez votre assistance (le numéro est sur votre fiche d'urgence). Indiquez où vous êtes, l'immatriculation et le problème."
        },
        {
         "en": "Do not repair on the road side of a busy road. Do not stay inside a car that stands in a dangerous place.",
         "de": "Repariere nicht auf der Fahrbahnseite einer befahrenen Straße. Bleib nicht in einem Auto, das an einer gefährlichen Stelle steht.",
-        "pl": "Nie naprawiaj samochodu od strony jezdni ruchliwej drogi. Nie zostawaj w samochodzie stojącym w niebezpiecznym miejscu."
+        "pl": "Nie naprawiaj samochodu od strony jezdni ruchliwej drogi. Nie zostawaj w samochodzie stojącym w niebezpiecznym miejscu.",
+        "fr": "Ne réparez pas côté circulation sur une route fréquentée. Ne restez pas dans une voiture arrêtée à un endroit dangereux."
        },
        {
         "en": "Keep the key and your papers with you and note the time and place.",
         "de": "Behalte Schlüssel und Papiere bei dir und notiere Zeit und Ort.",
-        "pl": "Zachowaj przy sobie kluczyk i dokumenty oraz zanotuj czas i miejsce."
+        "pl": "Zachowaj przy sobie kluczyk i dokumenty oraz zanotuj czas i miejsce.",
+        "fr": "Gardez la clé et vos papiers sur vous et notez l'heure et le lieu."
        },
        {
         "en": "Afterwards write the fault and the invoice into the record of the car.",
         "de": "Trag danach den Fehler und die Rechnung in die Aufzeichnung des Autos ein.",
-        "pl": "Potem wpisz usterkę i rachunek do zapisów samochodu."
+        "pl": "Potem wpisz usterkę i rachunek do zapisów samochodu.",
+        "fr": "Ensuite, notez la panne et la facture dans le dossier de la voiture."
        }
       ]
      },
@@ -813,33 +995,39 @@
       "title": {
        "en": "Fire or smoke",
        "de": "Feuer oder Rauch",
-       "pl": "Pożar lub dym"
+       "pl": "Pożar lub dym",
+       "fr": "Incendie ou fumée"
       },
       "steps": [
        {
         "en": "Stop at a safe place, switch off the engine and get everyone out at once.",
         "de": "Halte an einer sicheren Stelle an, schalte den Motor aus und lass sofort alle aussteigen.",
-        "pl": "Zatrzymaj się w bezpiecznym miejscu, wyłącz silnik i natychmiast wyprowadź wszystkich z samochodu."
+        "pl": "Zatrzymaj się w bezpiecznym miejscu, wyłącz silnik i natychmiast wyprowadź wszystkich z samochodu.",
+        "fr": "Arrêtez-vous en lieu sûr, coupez le moteur et faites sortir tout le monde immédiatement."
        },
        {
         "en": "Move away from the car and from the traffic. Do not go back for belongings.",
         "de": "Geh vom Auto und vom Verkehr weg. Hol keine Sachen zurück.",
-        "pl": "Odejdź od samochodu i od ruchu. Nie wracaj po rzeczy."
+        "pl": "Odejdź od samochodu i od ruchu. Nie wracaj po rzeczy.",
+        "fr": "Éloignez-vous de la voiture et de la circulation. Ne retournez pas chercher des affaires."
        },
        {
         "en": "Call the emergency number. Say where you are and that a car is burning.",
         "de": "Ruf den Notruf. Sag, wo du bist und dass ein Auto brennt.",
-        "pl": "Zadzwoń pod numer alarmowy. Podaj, gdzie jesteś i że płonie samochód."
+        "pl": "Zadzwoń pod numer alarmowy. Podaj, gdzie jesteś i że płonie samochód.",
+        "fr": "Appelez le numéro d'urgence. Indiquez où vous êtes et qu'une voiture brûle."
        },
        {
         "en": "Do not open the bonnet: the fresh air feeds the fire. Use an extinguisher only if it is safe and the fire is small.",
         "de": "Öffne die Motorhaube nicht: die frische Luft facht das Feuer an. Lösche nur, wenn es ungefährlich und das Feuer klein ist.",
-        "pl": "Nie otwieraj maski: świeże powietrze podsyca ogień. Gaś gaśnicą tylko wtedy, gdy jest to bezpieczne, a pożar niewielki."
+        "pl": "Nie otwieraj maski: świeże powietrze podsyca ogień. Gaś gaśnicą tylko wtedy, gdy jest to bezpieczne, a pożar niewielki.",
+        "fr": "N'ouvrez pas le capot : l'air frais attise le feu. N'utilisez un extincteur que sans danger et sur un petit feu."
        },
        {
         "en": "If the car is electric, tell the emergency services at once.",
         "de": "Ist das Auto ein Elektroauto, sag das den Rettungskräften sofort.",
-        "pl": "Jeśli samochód jest elektryczny, od razu powiedz o tym służbom ratunkowym."
+        "pl": "Jeśli samochód jest elektryczny, od razu powiedz o tym służbom ratunkowym.",
+        "fr": "Si la voiture est électrique, dites-le tout de suite aux secours."
        }
       ]
      },
@@ -847,34 +1035,40 @@
       "title": {
        "en": "Electric car",
        "de": "Elektroauto",
-       "pl": "Samochód elektryczny"
+       "pl": "Samochód elektryczny",
+       "fr": "Voiture électrique"
       },
       "only": "electric",
       "steps": [
        {
         "en": "A red warning for the high-voltage system: stop safely, switch the car off and leave it.",
         "de": "Eine rote Warnung zum Hochvoltsystem: Halte sicher an, schalte das Auto aus und verlasse es.",
-        "pl": "Czerwone ostrzeżenie dotyczące układu wysokiego napięcia: zatrzymaj się bezpiecznie, wyłącz samochód i opuść go."
+        "pl": "Czerwone ostrzeżenie dotyczące układu wysokiego napięcia: zatrzymaj się bezpiecznie, wyłącz samochód i opuść go.",
+        "fr": "Alerte rouge du système haute tension : arrêtez-vous prudemment, coupez la voiture et quittez-la."
        },
        {
         "en": "Do not touch orange cables or parts. Keep a safe distance from a damaged battery.",
         "de": "Fass orangefarbene Kabel und Teile nicht an. Halte Abstand zu einer beschädigten Batterie.",
-        "pl": "Nie dotykaj pomarańczowych przewodów ani części. Zachowaj bezpieczną odległość od uszkodzonego akumulatora."
+        "pl": "Nie dotykaj pomarańczowych przewodów ani części. Zachowaj bezpieczną odległość od uszkodzonego akumulatora.",
+        "fr": "Ne touchez ni câbles ni pièces orange. Restez à distance d'une batterie endommagée."
        },
        {
         "en": "Tell the emergency services and the breakdown service that the car is electric.",
         "de": "Sag den Rettungskräften und dem Pannendienst, dass das Auto elektrisch ist.",
-        "pl": "Powiedz służbom ratunkowym i pomocy drogowej, że samochód jest elektryczny."
+        "pl": "Powiedz służbom ratunkowym i pomocy drogowej, że samochód jest elektryczny.",
+        "fr": "Dites aux secours et à l'assistance que la voiture est électrique."
        },
        {
         "en": "Usually an electric car is moved only on a flatbed truck. Check the manual of your car.",
         "de": "Ein Elektroauto wird meist nur auf einem Tieflader transportiert. Prüfe das Handbuch deines Autos.",
-        "pl": "Samochód elektryczny zwykle przewozi się wyłącznie na lawecie. Sprawdź instrukcję swojego samochodu."
+        "pl": "Samochód elektryczny zwykle przewozi się wyłącznie na lawecie. Sprawdź instrukcję swojego samochodu.",
+        "fr": "En général, une voiture électrique se transporte uniquement sur un plateau. Consultez la notice de votre voiture."
        },
        {
         "en": "After an accident do not charge a damaged car and let a workshop check the battery.",
         "de": "Lade ein beschädigtes Auto nach einem Unfall nicht und lass die Batterie in einer Werkstatt prüfen.",
-        "pl": "Po wypadku nie ładuj uszkodzonego samochodu i daj sprawdzić akumulator w warsztacie."
+        "pl": "Po wypadku nie ładuj uszkodzonego samochodu i daj sprawdzić akumulator w warsztacie.",
+        "fr": "Après un accident, ne rechargez pas une voiture endommagée et faites contrôler la batterie par un garage."
        }
       ]
      }
@@ -886,12 +1080,14 @@
     "name": {
      "en": "Europe (EU)",
      "de": "Europa (EU)",
-     "pl": "Europa (UE)"
+     "pl": "Europa (UE)",
+     "fr": "Europe (UE)"
     },
     "note": {
      "en": "General guidance for the countries of the European Union. Rules differ a little from country to country.",
      "de": "Allgemeine Hinweise für die Länder der Europäischen Union. Die Regeln unterscheiden sich von Land zu Land ein wenig.",
-     "pl": "Ogólne wskazówki dla krajów Unii Europejskiej. Przepisy różnią się nieco w zależności od kraju."
+     "pl": "Ogólne wskazówki dla krajów Unii Europejskiej. Przepisy różnią się nieco w zależności od kraju.",
+     "fr": "Conseils généraux pour les pays de l'Union européenne. Les règles varient un peu d'un pays à l'autre."
     },
     "numbers": [
      {
@@ -900,7 +1096,8 @@
       "label": {
        "en": "Emergency number (free in every EU country, fire, ambulance and police)",
        "de": "Notruf (in jedem EU-Land kostenlos, Feuerwehr, Rettung und Polizei)",
-       "pl": "Numer alarmowy (bezpłatny w każdym kraju UE: straż pożarna, pogotowie i policja)"
+       "pl": "Numer alarmowy (bezpłatny w każdym kraju UE: straż pożarna, pogotowie i policja)",
+       "fr": "Numéro d'urgence (gratuit dans toute l'UE : pompiers, ambulance et police)"
       }
      }
     ],
@@ -909,58 +1106,69 @@
       "title": {
        "en": "After an accident",
        "de": "Nach einem Unfall",
-       "pl": "Po wypadku"
+       "pl": "Po wypadku",
+       "fr": "Après un accident"
       },
       "steps": [
        {
         "en": "Stop where it is safe and switch on the hazard lights. Put on a high-visibility vest.",
         "de": "Halte an einer sicheren Stelle an und schalte die Warnblinkanlage ein. Zieh die Warnweste an.",
-        "pl": "Zatrzymaj się w bezpiecznym miejscu i włącz światła awaryjne. Załóż kamizelkę odblaskową."
+        "pl": "Zatrzymaj się w bezpiecznym miejscu i włącz światła awaryjne. Załóż kamizelkę odblaskową.",
+        "fr": "Arrêtez-vous en lieu sûr et allumez les feux de détresse. Enfilez un gilet fluorescent."
        },
        {
         "en": "Look after people first: check yourself and the others. Call 112 if anyone is hurt or the road is blocked.",
         "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf die 112, wenn jemand verletzt ist oder die Straße blockiert ist.",
-        "pl": "Najpierw ludzie: sprawdź siebie i innych. Zadzwoń pod 112, jeśli ktoś jest ranny lub droga jest zablokowana."
+        "pl": "Najpierw ludzie: sprawdź siebie i innych. Zadzwoń pod 112, jeśli ktoś jest ranny lub droga jest zablokowana.",
+        "fr": "Occupez-vous d'abord des personnes : vous et les autres. Appelez le 112 en cas de blessé ou de route bloquée."
        },
        {
         "en": "Secure the place: set up the warning triangle at a safe distance and leave the car. On a motorway wait behind the guard rail.",
         "de": "Sichere die Stelle: Stell das Warndreieck in sicherem Abstand auf und steig aus. Auf der Autobahn wartest du hinter der Leitplanke.",
-        "pl": "Zabezpiecz miejsce: ustaw trójkąt ostrzegawczy w bezpiecznej odległości i wysiądź z samochodu. Na autostradzie czekaj za barierą ochronną."
+        "pl": "Zabezpiecz miejsce: ustaw trójkąt ostrzegawczy w bezpiecznej odległości i wysiądź z samochodu. Na autostradzie czekaj za barierą ochronną.",
+        "fr": "Protégez le lieu : placez le triangle à bonne distance et quittez la voiture. Sur autoroute, attendez derrière la glissière."
        },
        {
         "en": "Do not admit fault and do not sign anything you do not understand.",
         "de": "Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst.",
-        "pl": "Nie przyznawaj się do winy i nie podpisuj niczego, czego nie rozumiesz."
+        "pl": "Nie przyznawaj się do winy i nie podpisuj niczego, czego nie rozumiesz.",
+        "fr": "Ne reconnaissez pas votre responsabilité et ne signez rien que vous ne comprenez pas."
        },
        {
         "en": "Exchange details: names, addresses, phone numbers, number plates and insurers of everyone involved.",
         "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten.",
-        "pl": "Wymień się danymi: imiona i nazwiska, adresy, numery telefonów, tablice rejestracyjne i ubezpieczyciele wszystkich uczestników."
+        "pl": "Wymień się danymi: imiona i nazwiska, adresy, numery telefonów, tablice rejestracyjne i ubezpieczyciele wszystkich uczestników.",
+        "fr": "Échangez les coordonnées : noms, adresses, téléphones, immatriculations et assureurs de toutes les personnes impliquées."
        },
        {
         "en": "Take photos: the whole scene, the number plates, all damage, the road and any traces.",
         "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren.",
-        "pl": "Zrób zdjęcia: całego miejsca, tablic rejestracyjnych, wszystkich uszkodzeń, drogi i śladów."
+        "pl": "Zrób zdjęcia: całego miejsca, tablic rejestracyjnych, wszystkich uszkodzeń, drogi i śladów.",
+        "fr": "Prenez des photos : la scène entière, les plaques, tous les dégâts, la route et les traces."
        },
        {
         "en": "Write down witnesses: name and phone number.",
         "de": "Notiere Zeugen: Name und Telefonnummer.",
-        "pl": "Zapisz świadków: imię i nazwisko oraz numer telefonu."
+        "pl": "Zapisz świadków: imię i nazwisko oraz numer telefonu.",
+        "fr": "Notez les témoins : nom et téléphone."
        },
        {
         "en": "Fill in the European accident statement together with the other driver - it is the same form in all EU countries. Both sign it and each keeps a copy. Only sign when you agree on what happened.",
         "de": "Füllt gemeinsam den Europäischen Unfallbericht aus – er ist in allen EU-Ländern derselbe. Beide unterschreiben, jeder behält eine Kopie. Unterschreib nur, wenn ihr euch über den Hergang einig seid.",
-        "pl": "Wypełnijcie razem z drugim kierowcą europejski formularz zgłoszenia wypadku - jest taki sam we wszystkich krajach UE. Obaj podpisują, każdy zachowuje kopię. Podpisz tylko wtedy, gdy zgadzacie się co do przebiegu zdarzenia."
+        "pl": "Wypełnijcie razem z drugim kierowcą europejski formularz zgłoszenia wypadku - jest taki sam we wszystkich krajach UE. Obaj podpisują, każdy zachowuje kopię. Podpisz tylko wtedy, gdy zgadzacie się co do przebiegu zdarzenia.",
+        "fr": "Remplissez le constat européen avec l'autre conducteur - c'est le même formulaire dans toute l'UE. Signez tous les deux et gardez chacun un exemplaire. Ne signez que si vous êtes d'accord sur les faits."
        },
        {
         "en": "Call the police when someone is hurt, when the other person leaves, refuses to give details or when you are unsure.",
         "de": "Ruf die Polizei, wenn jemand verletzt ist, der andere wegfährt, keine Angaben macht oder du unsicher bist.",
-        "pl": "Wezwij policję, gdy ktoś jest ranny, gdy druga osoba odjeżdża, odmawia podania danych lub gdy masz wątpliwości."
+        "pl": "Wezwij policję, gdy ktoś jest ranny, gdy druga osoba odjeżdża, odmawia podania danych lub gdy masz wątpliwości.",
+        "fr": "Appelez la police en cas de blessé, si l'autre s'en va, refuse de donner ses coordonnées ou en cas de doute."
        },
        {
         "en": "Report the accident to your insurer soon - the number is on your emergency card.",
         "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte.",
-        "pl": "Zgłoś wypadek wkrótce swojemu ubezpieczycielowi - numer jest na Twojej karcie awaryjnej."
+        "pl": "Zgłoś wypadek wkrótce swojemu ubezpieczycielowi - numer jest na Twojej karcie awaryjnej.",
+        "fr": "Déclarez vite l'accident à votre assureur - le numéro est sur votre fiche d'urgence."
        }
       ]
      }
@@ -972,12 +1180,14 @@
     "name": {
      "en": "Germany",
      "de": "Deutschland",
-     "pl": "Niemcy"
+     "pl": "Niemcy",
+     "fr": "Allemagne"
     },
     "note": {
      "en": "Guidance for Germany. It does not replace the instructions of the police and the emergency services.",
      "de": "Hinweise für Deutschland. Sie ersetzen nicht die Anweisungen von Polizei und Rettungskräften.",
-     "pl": "Wskazówki dla Niemiec. Nie zastępują poleceń policji i służb ratunkowych."
+     "pl": "Wskazówki dla Niemiec. Nie zastępują poleceń policji i służb ratunkowych.",
+     "fr": "Conseils pour l'Allemagne. Ils ne remplacent pas les consignes de la police et des secours."
     },
     "numbers": [
      {
@@ -986,7 +1196,8 @@
       "label": {
        "en": "Police",
        "de": "Polizei",
-       "pl": "Policja"
+       "pl": "Policja",
+       "fr": "Police"
       }
      },
      {
@@ -995,7 +1206,8 @@
       "label": {
        "en": "Fire brigade and ambulance (also the European emergency number)",
        "de": "Feuerwehr und Rettungsdienst (auch der europäische Notruf)",
-       "pl": "Straż pożarna i pogotowie ratunkowe (także europejski numer alarmowy)"
+       "pl": "Straż pożarna i pogotowie ratunkowe (także europejski numer alarmowy)",
+       "fr": "Pompiers et ambulance (aussi le numéro d'urgence européen)"
       }
      },
      {
@@ -1004,7 +1216,8 @@
       "label": {
        "en": "Medical on-call service (not an emergency)",
        "de": "Ärztlicher Bereitschaftsdienst (kein Notfall)",
-       "pl": "Dyżur lekarski (to nie jest nagły wypadek)"
+       "pl": "Dyżur lekarski (to nie jest nagły wypadek)",
+       "fr": "Médecin de garde (hors urgence)"
       }
      }
     ],
@@ -1013,63 +1226,75 @@
       "title": {
        "en": "After an accident",
        "de": "Nach einem Unfall",
-       "pl": "Po wypadku"
+       "pl": "Po wypadku",
+       "fr": "Après un accident"
       },
       "steps": [
        {
         "en": "Stop where it is safe, switch on the hazard lights and put on the high-visibility vest before you get out.",
         "de": "Halte an einer sicheren Stelle an, schalte die Warnblinkanlage ein und zieh die Warnweste an, bevor du aussteigst.",
-        "pl": "Zatrzymaj się w bezpiecznym miejscu, włącz światła awaryjne i załóż kamizelkę odblaskową, zanim wysiądziesz."
+        "pl": "Zatrzymaj się w bezpiecznym miejscu, włącz światła awaryjne i załóż kamizelkę odblaskową, zanim wysiądziesz.",
+        "fr": "Arrêtez-vous en lieu sûr, allumez les feux de détresse et enfilez le gilet fluorescent avant de sortir."
        },
        {
         "en": "Look after people first: check yourself and the others. Call 112 if anyone is hurt or the road is blocked; first aid is a duty.",
         "de": "Zuerst die Menschen: Prüfe dich und die anderen. Ruf die 112, wenn jemand verletzt ist oder die Straße blockiert ist; Erste Hilfe ist Pflicht.",
-        "pl": "Najpierw ludzie: sprawdź siebie i innych. Zadzwoń pod 112, jeśli ktoś jest ranny lub droga jest zablokowana; udzielenie pierwszej pomocy jest obowiązkiem."
+        "pl": "Najpierw ludzie: sprawdź siebie i innych. Zadzwoń pod 112, jeśli ktoś jest ranny lub droga jest zablokowana; udzielenie pierwszej pomocy jest obowiązkiem.",
+        "fr": "Occupez-vous d'abord des personnes : vous et les autres. Appelez le 112 en cas de blessé ou de route bloquée ; porter secours est obligatoire."
        },
        {
         "en": "Set up the warning triangle: about 50 m in town, about 100 m outside of town, 150 to 400 m on a motorway. On a motorway wait behind the guard rail and use the emergency phone (orange posts, about every 2 km).",
         "de": "Stell das Warndreieck auf: etwa 50 m innerorts, etwa 100 m außerorts, 150 bis 400 m auf der Autobahn. Auf der Autobahn wartest du hinter der Leitplanke und nutzt die Notrufsäule (orange, etwa alle 2 km).",
-        "pl": "Ustaw trójkąt ostrzegawczy: około 50 m w terenie zabudowanym, około 100 m poza nim, 150 do 400 m na autostradzie. Na autostradzie czekaj za barierą ochronną i skorzystaj ze słupka alarmowego (pomarańczowy, mniej więcej co 2 km)."
+        "pl": "Ustaw trójkąt ostrzegawczy: około 50 m w terenie zabudowanym, około 100 m poza nim, 150 do 400 m na autostradzie. Na autostradzie czekaj za barierą ochronną i skorzystaj ze słupka alarmowego (pomarańczowy, mniej więcej co 2 km).",
+        "fr": "Placez le triangle : environ 50 m en ville, 100 m hors agglomération, 150 à 400 m sur autoroute. Sur autoroute, attendez derrière la glissière et utilisez la borne d'appel (poteaux orange, environ tous les 2 km)."
        },
        {
         "en": "On a jammed motorway form a rescue lane (Rettungsgasse) for the emergency vehicles.",
         "de": "Bilde im Stau auf der Autobahn eine Rettungsgasse für die Einsatzfahrzeuge.",
-        "pl": "W korku na autostradzie utwórz korytarz życia (Rettungsgasse) dla pojazdów uprzywilejowanych."
+        "pl": "W korku na autostradzie utwórz korytarz życia (Rettungsgasse) dla pojazdów uprzywilejowanych.",
+        "fr": "Sur une autoroute embouteillée, formez un couloir de secours (Rettungsgasse) pour les véhicules d'urgence."
        },
        {
         "en": "Stay at the place until the details are taken - leaving the place of an accident is a crime. Do not admit fault and do not sign anything you do not understand.",
         "de": "Bleib am Unfallort, bis die nötigen Feststellungen möglich sind – sich vom Unfallort zu entfernen ist strafbar. Gib keine Schuld zu und unterschreib nichts, was du nicht verstehst.",
-        "pl": "Zostań na miejscu, dopóki nie zostaną dokonane niezbędne ustalenia - oddalenie się z miejsca wypadku jest przestępstwem. Nie przyznawaj się do winy i nie podpisuj niczego, czego nie rozumiesz."
+        "pl": "Zostań na miejscu, dopóki nie zostaną dokonane niezbędne ustalenia - oddalenie się z miejsca wypadku jest przestępstwem. Nie przyznawaj się do winy i nie podpisuj niczego, czego nie rozumiesz.",
+        "fr": "Restez sur place jusqu'à l'échange des coordonnées - le délit de fuite est puni. Ne reconnaissez pas votre responsabilité et ne signez rien que vous ne comprenez pas."
        },
        {
         "en": "Exchange details: names, addresses, phone numbers, number plates and insurers of everyone involved.",
         "de": "Tausch die Daten aus: Namen, Adressen, Telefonnummern, Kennzeichen und Versicherungen aller Beteiligten.",
-        "pl": "Wymień się danymi: imiona i nazwiska, adresy, numery telefonów, tablice rejestracyjne i ubezpieczyciele wszystkich uczestników."
+        "pl": "Wymień się danymi: imiona i nazwiska, adresy, numery telefonów, tablice rejestracyjne i ubezpieczyciele wszystkich uczestników.",
+        "fr": "Échangez les coordonnées : noms, adresses, téléphones, immatriculations et assureurs de toutes les personnes impliquées."
        },
        {
         "en": "Take photos: the whole scene, the number plates, all damage, the road and any traces.",
         "de": "Mach Fotos: die ganze Stelle, die Kennzeichen, alle Schäden, die Straße und Spuren.",
-        "pl": "Zrób zdjęcia: całego miejsca, tablic rejestracyjnych, wszystkich uszkodzeń, drogi i śladów."
+        "pl": "Zrób zdjęcia: całego miejsca, tablic rejestracyjnych, wszystkich uszkodzeń, drogi i śladów.",
+        "fr": "Prenez des photos : la scène entière, les plaques, tous les dégâts, la route et les traces."
        },
        {
         "en": "Write down witnesses: name and phone number.",
         "de": "Notiere Zeugen: Name und Telefonnummer.",
-        "pl": "Zapisz świadków: imię i nazwisko oraz numer telefonu."
+        "pl": "Zapisz świadków: imię i nazwisko oraz numer telefonu.",
+        "fr": "Notez les témoins : nom et téléphone."
        },
        {
         "en": "Call the police (110) when someone is hurt, when there is damage to other people's property and you cannot agree, when the other person leaves or when you are unsure. With a minor damage you can agree on the details with the other driver.",
         "de": "Ruf die Polizei (110), wenn jemand verletzt ist, bei Schaden an fremdem Eigentum, wenn ihr euch nicht einigt, der andere wegfährt oder du unsicher bist. Bei einem kleinen Schaden könnt ihr die Angaben unter euch klären.",
-        "pl": "Wezwij policję (110), gdy ktoś jest ranny, przy szkodzie w cudzej własności, gdy nie możecie się porozumieć, gdy druga osoba odjeżdża lub gdy masz wątpliwości. Przy niewielkiej szkodzie możecie ustalić dane między sobą."
+        "pl": "Wezwij policję (110), gdy ktoś jest ranny, przy szkodzie w cudzej własności, gdy nie możecie się porozumieć, gdy druga osoba odjeżdża lub gdy masz wątpliwości. Przy niewielkiej szkodzie możecie ustalić dane między sobą.",
+        "fr": "Appelez la police (110) en cas de blessé, de dégâts aux biens d'autrui sans accord, si l'autre s'en va ou en cas de doute. Pour un petit dégât, vous pouvez vous entendre avec l'autre conducteur."
        },
        {
         "en": "Fill in the accident report (Europäischer Unfallbericht) together with the other driver. Both sign it and each keeps a copy. Only sign when you agree on what happened.",
         "de": "Füllt gemeinsam den Unfallbericht (Europäischer Unfallbericht) aus. Beide unterschreiben, jeder behält eine Kopie. Unterschreib nur, wenn ihr euch über den Hergang einig seid.",
-        "pl": "Wypełnijcie razem z drugim kierowcą protokół wypadku (Europäischer Unfallbericht). Obaj podpisują, każdy zachowuje kopię. Podpisz tylko wtedy, gdy zgadzacie się co do przebiegu zdarzenia."
+        "pl": "Wypełnijcie razem z drugim kierowcą protokół wypadku (Europäischer Unfallbericht). Obaj podpisują, każdy zachowuje kopię. Podpisz tylko wtedy, gdy zgadzacie się co do przebiegu zdarzenia.",
+        "fr": "Remplissez le constat (Europäischer Unfallbericht) avec l'autre conducteur. Signez tous les deux et gardez chacun un exemplaire. Ne signez que si vous êtes d'accord sur les faits."
        },
        {
         "en": "Report the accident to your insurer soon - the number is on your emergency card.",
         "de": "Melde den Unfall bald deiner Versicherung – die Nummer steht auf deiner Notfallkarte.",
-        "pl": "Zgłoś wypadek wkrótce swojemu ubezpieczycielowi - numer jest na Twojej karcie awaryjnej."
+        "pl": "Zgłoś wypadek wkrótce swojemu ubezpieczycielowi - numer jest na Twojej karcie awaryjnej.",
+        "fr": "Déclarez vite l'accident à votre assureur - le numéro est sur votre fiche d'urgence."
        }
       ]
      },
@@ -1077,38 +1302,45 @@
       "title": {
        "en": "Breakdown",
        "de": "Panne",
-       "pl": "Awaria"
+       "pl": "Awaria",
+       "fr": "Panne"
       },
       "steps": [
        {
         "en": "Switch on the hazard lights and roll to a safe place (hard shoulder, lay-by, car park).",
         "de": "Schalte die Warnblinkanlage ein und rolle an eine sichere Stelle (Standstreifen, Parkbucht, Parkplatz).",
-        "pl": "Włącz światła awaryjne i zjedź w bezpieczne miejsce (pobocze, zatoka, parking)."
+        "pl": "Włącz światła awaryjne i zjedź w bezpieczne miejsce (pobocze, zatoka, parking).",
+        "fr": "Allumez les feux de détresse et rejoignez un endroit sûr (bande d'arrêt d'urgence, refuge, parking)."
        },
        {
         "en": "Put on the high-visibility vest before you get out, everyone leaves on the side away from the traffic.",
         "de": "Zieh die Warnweste an, bevor du aussteigst; alle steigen auf der verkehrsabgewandten Seite aus.",
-        "pl": "Załóż kamizelkę odblaskową, zanim wysiądziesz; wszyscy wysiadają po stronie odwróconej od ruchu."
+        "pl": "Załóż kamizelkę odblaskową, zanim wysiądziesz; wszyscy wysiadają po stronie odwróconej od ruchu.",
+        "fr": "Enfilez le gilet fluorescent avant de sortir, tout le monde sort du côté opposé à la circulation."
        },
        {
         "en": "Set up the warning triangle (about 50 m in town, about 100 m outside of town, 150 to 400 m on a motorway) - not on a motorway when it would put you in danger.",
         "de": "Stell das Warndreieck auf (etwa 50 m innerorts, etwa 100 m außerorts, 150 bis 400 m auf der Autobahn) – nicht, wenn du dich dabei in Gefahr bringst.",
-        "pl": "Ustaw trójkąt ostrzegawczy (około 50 m w terenie zabudowanym, około 100 m poza nim, 150 do 400 m na autostradzie) - nie na autostradzie, gdy naraziłbyś się na niebezpieczeństwo."
+        "pl": "Ustaw trójkąt ostrzegawczy (około 50 m w terenie zabudowanym, około 100 m poza nim, 150 do 400 m na autostradzie) - nie na autostradzie, gdy naraziłbyś się na niebezpieczeństwo.",
+        "fr": "Placez le triangle (environ 50 m en ville, 100 m hors agglomération, 150 à 400 m sur autoroute) - pas sur autoroute si cela vous met en danger."
        },
        {
         "en": "On a motorway wait behind the guard rail and call from the emergency phone or your mobile phone.",
         "de": "Auf der Autobahn wartest du hinter der Leitplanke und rufst von der Notrufsäule oder deinem Handy an.",
-        "pl": "Na autostradzie czekaj za barierą ochronną i zadzwoń ze słupka alarmowego lub z telefonu komórkowego."
+        "pl": "Na autostradzie czekaj za barierą ochronną i zadzwoń ze słupka alarmowego lub z telefonu komórkowego.",
+        "fr": "Sur autoroute, attendez derrière la glissière et appelez depuis la borne d'appel ou votre téléphone."
        },
        {
         "en": "Call your breakdown service (the number is on your emergency card). Say where you are, the number plate and what is wrong.",
         "de": "Ruf deinen Pannendienst (die Nummer steht auf deiner Notfallkarte). Sag, wo du bist, das Kennzeichen und was los ist.",
-        "pl": "Zadzwoń do pomocy drogowej (numer jest na Twojej karcie awaryjnej). Podaj, gdzie jesteś, numer rejestracyjny i co się stało."
+        "pl": "Zadzwoń do pomocy drogowej (numer jest na Twojej karcie awaryjnej). Podaj, gdzie jesteś, numer rejestracyjny i co się stało.",
+        "fr": "Appelez votre assistance (le numéro est sur votre fiche d'urgence). Indiquez où vous êtes, l'immatriculation et le problème."
        },
        {
         "en": "Afterwards write the fault and the invoice into the record of the car.",
         "de": "Trag danach den Fehler und die Rechnung in die Aufzeichnung des Autos ein.",
-        "pl": "Potem wpisz usterkę i rachunek do zapisów samochodu."
+        "pl": "Potem wpisz usterkę i rachunek do zapisów samochodu.",
+        "fr": "Ensuite, notez la panne et la facture dans le dossier de la voiture."
        }
       ]
      }
@@ -1120,12 +1352,14 @@
     "name": {
      "en": "Poland",
      "de": "Polen",
-     "pl": "Polska"
+     "pl": "Polska",
+     "fr": "Pologne"
     },
     "note": {
      "en": "Guidance for Poland. It does not replace the instructions of the police and the emergency services.",
      "de": "Hinweise für Polen. Sie ersetzen nicht die Anweisungen von Polizei und Rettungskräften.",
-     "pl": "Wskazówki dla Polski. Nie zastępują poleceń policji i służb ratunkowych."
+     "pl": "Wskazówki dla Polski. Nie zastępują poleceń policji i służb ratunkowych.",
+     "fr": "Conseils pour la Pologne. Ils ne remplacent pas les consignes de la police et des secours."
     },
     "numbers": [
      {
@@ -1134,7 +1368,8 @@
       "label": {
        "en": "Police",
        "de": "Polizei",
-       "pl": "Policja"
+       "pl": "Policja",
+       "fr": "Police"
       }
      },
      {
@@ -1143,7 +1378,8 @@
       "label": {
        "en": "Fire brigade",
        "de": "Feuerwehr",
-       "pl": "Straż pożarna"
+       "pl": "Straż pożarna",
+       "fr": "Pompiers"
       }
      },
      {
@@ -1152,7 +1388,8 @@
       "label": {
        "en": "Ambulance",
        "de": "Rettungsdienst",
-       "pl": "Pogotowie ratunkowe"
+       "pl": "Pogotowie ratunkowe",
+       "fr": "Ambulance"
       }
      },
      {
@@ -1161,7 +1398,8 @@
       "label": {
        "en": "European emergency number (reaches the fire brigade, the ambulance and the police)",
        "de": "Europäischer Notruf (erreicht Feuerwehr, Rettungsdienst und Polizei)",
-       "pl": "Europejski numer alarmowy (łączy ze strażą pożarną, pogotowiem i policją)"
+       "pl": "Europejski numer alarmowy (łączy ze strażą pożarną, pogotowiem i policją)",
+       "fr": "Numéro d'urgence européen (joint les pompiers, l'ambulance et la police)"
       }
      }
     ]
