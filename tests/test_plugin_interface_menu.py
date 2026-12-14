@@ -82,7 +82,13 @@ def test_the_type_is_stored_as_a_multiselect_with_the_offered_interfaces():
 def test_the_choices_are_named_in_the_language_of_the_page_and_a_held_one_says_who():
     held = {"fuel_level_pct": {"pk": 5, "name": "Other"}}
     en = addons.interface_options(["fuel_level_pct", "tyre_pressure_bar"], "en", held, 9)
-    assert en[0] == {"value": "fuel_level_pct", "label": i18n.translator("en")("hab.slot.fuel_level_pct"), "taken": "Other", "taken_pk": 5}
+    assert en[0] == {
+        "value": "fuel_level_pct",
+        "label": i18n.translator("en")("hab.slot.fuel_level_pct"),
+        "eg": "65 %",
+        "taken": "Other",
+        "taken_pk": 5,
+    }
     assert "taken" not in en[1] and en[1]["label"] == "Tyre pressure (all four tyres)"
     assert "taken" not in addons.interface_options(["fuel_level_pct"], "de", held, 5)[0]  # the holder itself is no conflict
 
