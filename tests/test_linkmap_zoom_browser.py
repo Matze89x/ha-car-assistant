@@ -40,6 +40,8 @@ def test_the_map_draws_zooms_and_opens_the_details_in_a_browser():
         pytest.skip("no Chrome / Chromium installed")
     import make_screenshots as ms
 
+    from browser_app import serving
+
     with tempfile.TemporaryDirectory() as tmp:
         data = Path(tmp)
         env = {
@@ -55,60 +57,47 @@ def test_the_map_draws_zooms_and_opens_the_details_in_a_browser():
             capture_output=True,
             timeout=120,
         )
-        port = ms.free_port()
-        server = subprocess.Popen(
-            [sys.executable, "-m", "carassistant"],
-            env={**env, "CARASSISTANT_PORT": str(port)},
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        try:
-            base = f"http://127.0.0.1:{port}"
-            ms.wait_for(base + "/healthz")
-            with Browser() as b:
-                b.open(f"{base}/v/{ms.DIESEL}/plugins/connections", 1280, 900, 1, settle=1.0)
-                b.wait_for("document.getElementById('lmz').classList.contains('ready')")
-                drawn = json.loads(
-                    b.run(
-                        "JSON.stringify({rows: document.querySelectorAll('.lmz-ch').length, open: document.querySelectorAll('.lmz-ch.open').length, live: document.querySelectorAll('.lmz-ch.live').length, plugins: document.querySelectorAll('.lmz-plugin').length, wires: document.querySelectorAll('.lmz-w').length})"
-                    )
-                )
-                assert (
-                    drawn["rows"] >= 50
-                    and drawn["live"] == 2
-                    and drawn["open"] == drawn["rows"] - 2
-                    and drawn["plugins"] == 3  # Plugin One and the two plugins the demo data always carries (they have not talked yet)
-                    and drawn["wires"] == 2
-                )
-                flow = json.loads(
-                    b.run(
-                        "JSON.stringify({live: document.querySelectorAll('.lmz-w.live').length, dots: document.querySelectorAll('.lmz-pulse').length, moving: document.querySelectorAll('.lmz-pulse animateMotion').length})"
-                    )
-                )
-                assert flow == {
-                    "live": 2,
-                    "dots": 0,
-                    "moving": 0,
-                }  # data flows: two green lines - and nothing moves along them (it kept the processor busy)
-                before = b.run("document.querySelector('.lmz-world').getAttribute('transform')")
+        with serving(env) as base, Browser() as b:
+            b.open(f"{base}/v/{ms.DIESEL}/plugins/connections", 1280, 900, 1, settle=1.0)
+            b.wait_for("document.getElementById('lmz').classList.contains('ready')")
+            drawn = json.loads(
                 b.run(
-                    "(function(){var s=document.querySelector('.lmz-stage'),r=s.getBoundingClientRect();s.dispatchEvent(new WheelEvent('wheel',{deltaY:-600,clientX:r.left+200,clientY:r.top+200,bubbles:true,cancelable:true}));})()"
+                    "JSON.stringify({rows: document.querySelectorAll('.lmz-ch').length, open: document.querySelectorAll('.lmz-ch.open').length, live: document.querySelectorAll('.lmz-ch.live').length, plugins: document.querySelectorAll('.lmz-plugin').length, wires: document.querySelectorAll('.lmz-w').length})"
                 )
-                time.sleep(0.2)
-                assert b.run("document.querySelector('.lmz-world').getAttribute('transform')") != before  # the wheel zoomed
-                b.run("document.querySelector('.lmz-ch[data-id=\"odometer_km\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
-                b.wait_for("document.querySelectorAll('.lmz-sig').length > 0")
-                shown = json.loads(
-                    b.run(
-                        "JSON.stringify({title: document.getElementById('lmz-dtitle').textContent, raw: document.querySelector('.lmz-sig pre').textContent, history: document.querySelectorAll('.lmz-sig .lm-hist li').length, conn: document.querySelectorAll('#lmz-conn li').length})"
-                    )
-                )
-                assert shown == {"title": "Odometer", "raw": "86044", "history": 3, "conn": 1}
+            )
+            assert (
+                drawn["rows"] >= 50
+                and drawn["live"] == 2
+                and drawn["open"] == drawn["rows"] - 2
+                and drawn["plugins"] == 3  # Plugin One and the two plugins the demo data always carries (they have not talked yet)
+                and drawn["wires"] == 2
+            )
+            flow = json.loads(
                 b.run(
-                    "document.querySelector('.lmz-ch[data-id=\"vin\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"
-                )  # an open channel explains itself
-                b.wait_for("document.getElementById('lmz-dtitle').textContent === 'Vehicle identification number'")
-                assert "OPEN" in b.run("document.getElementById('lmz-dextra').textContent")
-        finally:
-            server.terminate()
-            server.wait(timeout=10)
+                    "JSON.stringify({live: document.querySelectorAll('.lmz-w.live').length, dots: document.querySelectorAll('.lmz-pulse').length, moving: document.querySelectorAll('.lmz-pulse animateMotion').length})"
+                )
+            )
+            assert flow == {
+                "live": 2,
+                "dots": 0,
+                "moving": 0,
+            }  # data flows: two green lines - and nothing moves along them (it kept the processor busy)
+            before = b.run("document.querySelector('.lmz-world').getAttribute('transform')")
+            b.run(
+                "(function(){var s=document.querySelector('.lmz-stage'),r=s.getBoundingClientRect();s.dispatchEvent(new WheelEvent('wheel',{deltaY:-600,clientX:r.left+200,clientY:r.top+200,bubbles:true,cancelable:true}));})()"
+            )
+            time.sleep(0.2)
+            assert b.run("document.querySelector('.lmz-world').getAttribute('transform')") != before  # the wheel zoomed
+            b.run("document.querySelector('.lmz-ch[data-id=\"odometer_km\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))")
+            b.wait_for("document.querySelectorAll('.lmz-sig').length > 0")
+            shown = json.loads(
+                b.run(
+                    "JSON.stringify({title: document.getElementById('lmz-dtitle').textContent, raw: document.querySelector('.lmz-sig pre').textContent, history: document.querySelectorAll('.lmz-sig .lm-hist li').length, conn: document.querySelectorAll('#lmz-conn li').length})"
+                )
+            )
+            assert shown == {"title": "Odometer", "raw": "86044", "history": 3, "conn": 1}
+            b.run(
+                "document.querySelector('.lmz-ch[data-id=\"vin\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"
+            )  # an open channel explains itself
+            b.wait_for("document.getElementById('lmz-dtitle').textContent === 'Vehicle identification number'")
+            assert "OPEN" in b.run("document.getElementById('lmz-dextra').textContent")

@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -81,6 +82,52 @@ SOURCE_ERROR = (  # the sources stand in the state a failed reading leaves (set 
 )
 
 
+def _answers(server: subprocess.Popen, url: str, seconds: float) -> bool:
+    """True when ``url`` answers while OUR process is still running (a port taken by somebody else must not count)."""
+    end = time.time() + seconds
+    while time.time() < end and server.poll() is None:
+        try:
+            urllib.request.urlopen(url, timeout=2).read()
+            return server.poll() is None
+        except Exception:
+            time.sleep(0.5)
+    return False
+
+
+def _stop(server: subprocess.Popen) -> None:
+    server.terminate()
+    try:
+        server.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        server.kill()
+        server.wait(timeout=10)
+
+
+@contextmanager
+def serving(env: dict, command: list[str] | None = None, seconds: float = 90, tries: int = 2):
+    """Starts the app on a free port and yields its address. A start that does not answer (the port was taken in the meantime, a slow machine)
+    is tried once more on another port; when that fails too, the error carries what the app itself wrote."""
+    import make_screenshots as ms
+
+    for attempt in range(1, tries + 1):
+        port = ms.free_port()
+        with tempfile.TemporaryFile() as out:
+            server = subprocess.Popen(
+                command or [sys.executable, "-m", "carassistant"], env={**env, "CARASSISTANT_PORT": str(port)}, stdout=out, stderr=out
+            )
+            base = f"http://127.0.0.1:{port}"
+            try:
+                if _answers(server, base + "/healthz", seconds):
+                    yield base
+                    return
+            finally:
+                _stop(server)
+            out.seek(0)
+            said = out.read()[-4000:].decode(errors="replace")
+        print(f"the app did not start (try {attempt} of {tries}): {base}\n{said}", file=sys.stderr)
+    raise SystemExit(f"the app did not start: {base}\n{said}")
+
+
 @contextmanager
 def running_app(
     package: dict | None = None,
@@ -131,16 +178,7 @@ def running_app(
                 subprocess.run(
                     [sys.executable, "-c", prepare, ms.DIESEL, str(pk)], check=True, env=env, capture_output=True, timeout=60, cwd=ROOT
                 )
-        port = ms.free_port()
-        server = subprocess.Popen(
-            [sys.executable, "-m", "carassistant"],
-            env={**env, "CARASSISTANT_PORT": str(port)},
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        try:
-            base = f"http://127.0.0.1:{port}"
-            ms.wait_for(base + "/healthz")
+        with serving(env) as base:
             if offer is not None:  # after the start: the app lists the copy of the standard source when it starts
                 subprocess.run(
                     [sys.executable, "-c", OFFER, json.dumps(offer)], check=True, env=env, capture_output=True, timeout=60, cwd=ROOT
@@ -155,6 +193,3 @@ def running_app(
                     cwd=ROOT,
                 )
             yield base, ms.DIESEL, pk
-        finally:
-            server.terminate()
-            server.wait(timeout=10)

@@ -33,6 +33,8 @@ def test_a_tap_on_a_card_does_not_open_the_date_sheet_on_a_phone():
         pytest.skip("no Chrome / Chromium installed")
     import make_screenshots as ms
 
+    from browser_app import serving
+
     with tempfile.TemporaryDirectory() as tmp:
         data = Path(tmp)
         env = {
@@ -43,16 +45,7 @@ def test_a_tap_on_a_card_does_not_open_the_date_sheet_on_a_phone():
         }
         seed = "import sys; from pathlib import Path; import make_screenshots as ms; ms.seed(Path(sys.argv[1]), 'en')"
         subprocess.run([sys.executable, "-c", seed, str(data)], check=True, env=env, capture_output=True, timeout=120)
-        port = ms.free_port()
-        server = subprocess.Popen(
-            [sys.executable, "-m", "carassistant"],
-            env={**env, "CARASSISTANT_PORT": str(port)},
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        try:
-            base = f"http://127.0.0.1:{port}"
-            ms.wait_for(base + "/healthz")
+        with serving(env) as base:
             url = f"{base}/v/{ms.DIESEL}/e/service"
             with Browser() as b:
                 tap_card = "document.querySelector('[data-rec-edit] .rec-title').click()"
@@ -86,6 +79,3 @@ def test_a_tap_on_a_card_does_not_open_the_date_sheet_on_a_phone():
                 assert got["in_add"] is True and got["type"] not in ("date", "month", "time")
                 reported = [e for e in b.drain() if e["kind"] in ("exception", "console", "csp")]
                 assert not reported, reported  # no script error, no blocked script
-        finally:
-            server.terminate()
-            server.wait(timeout=10)

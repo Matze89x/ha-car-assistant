@@ -82,6 +82,8 @@ def hero():
         pytest.skip("no ffmpeg for a test video")
     import make_screenshots as ms
 
+    from browser_app import serving
+
     with tempfile.TemporaryDirectory() as tmp:
         data = Path(tmp)
         clip, poster = data / "clip.webm", data / "poster.jpg"
@@ -120,16 +122,7 @@ def hero():
         }
         seed = "import sys; from pathlib import Path; import make_screenshots as ms; ms.seed(Path(sys.argv[1]), 'en')"
         subprocess.run([sys.executable, "-c", seed, str(data / "app")], check=True, env=env, capture_output=True, timeout=120)
-        port = ms.free_port()
-        server = subprocess.Popen(
-            [sys.executable, "-m", "carassistant"],
-            env={**env, "CARASSISTANT_PORT": str(port)},
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        try:
-            base = f"http://127.0.0.1:{port}"
-            ms.wait_for(base + "/healthz")
+        with serving(env) as base:
             car = f"{base}/v/{ms.DIESEL}"
             with httpx2.Client(follow_redirects=False, timeout=60) as c:
                 up = c.post(
@@ -146,9 +139,6 @@ def hero():
                 assert c.post(f"{car}/media/{mid}/use", data={"for": "home"}).status_code == 303
             with Browser() as b:
                 yield Hero(b, base, car, mid, data, poster, ms.DIESEL)
-        finally:
-            server.terminate()
-            server.wait(timeout=10)
 
 
 def test_the_video_plays_and_its_last_frame_stands_and_is_kept(hero):
