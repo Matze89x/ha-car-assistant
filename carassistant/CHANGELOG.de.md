@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.5 Beta
+- Standortkarte während der Fahrt: eine grüne *Live*-Zeile mit Sekunden, Straße und Tempo, dazu der Balken *Fahrt wird aufgezeichnet* (seit wann, von wo, wie weit). Diagnose: einen Fehlercode als *erledigt* markieren oder *dauerhaft ausblenden* - je Steuergerät eine Liste *Erledigt / Ausgeblendet*, jede Zeile löschbar; die Gerätedaten stehen offen, mit den gelesenen Namen. Behoben: die Karte wird beim Nachladen der Live-Werte nicht mehr leer, der Hinweis *Update(s)* verschwindet nach einem Update sofort, und Live-Werte zeigen dein Dezimalzeichen
+
 ## 0.8.4 Beta
 - Ort und Straße als zwei eigene Kanäle der Plugin-API. Eigene Namen für Start und Ziel von Fahrten (Ortsalias), die Straße in der aufgeklappten Fahrt, eine übersichtlichere Fahrtkarte. Plugin-Einstellungen zeigen ihre Werte in kleinen Kästen; lange Listen nennen die Anzahl nur noch einmal.
 

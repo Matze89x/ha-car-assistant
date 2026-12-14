@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.5 Beta
+- Home position card while driving: a green *Live* line with seconds, street and speed, and a bar *Recording your drive* (since when, from where, how far). Diagnosis: mark a fault code *done* or *hide it for good* - one list *Done / Hidden* per control unit, every row deletable; the unit data stands open with the names as read. Fixed: the map no longer goes blank when live values refresh, the side bar drops *Update(s)* at once after an update, and live values use your decimal sign
+
 ## 0.8.4 Beta
 - Place (town) and street as two channels of the Plugin API. Own names for the start and end of trips (place alias), the street in the opened trip, a tidier trip card. Plugin settings show their values in small boxes; a long list shows its count once.
 
