@@ -4,6 +4,11 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.3 Beta
+- Plugin-Einstellungen aufgeräumt: eigene Zeilen mit Name und Symbol des Kanals (sortierbar, Löschen fragt nach), ein Reiter kann getrennte Fenster mit Status im Kopf zeigen, Hilfe-Fenster mit Links, Umrechner und Beispiele für Umwandlungen und eine Suche nach bekannten Werten in einem Feld.
+- Neue Seite Rohdaten: was ein Plugin je Feld gesendet hat, mit Umwandlung je Feld und Live-Vorschau. Die Freigabeseite eines Plugins ist übersichtlicher.
+- Updates: ein Schalter (standardmäßig an), alle Updates installieren, Pakete auf Wunsch automatisch.
+
 ## 0.8.2 Beta
 - Neu: **Zwei neue Widgets auf Home - *Schnell erfassen* und *Kosten*** (aus, bis du sie wählst). Ein neues Auto beginnt mit *Schnell erfassen*. Die Widgets für Termine, Werkstatt, Sicherheit und Tank können sich erst zeigen, wenn es wichtig wird (*Anzeigen*).
 - Neu: **Tanken im Ausland** (aus, bis du es einschaltest): Du trägst die Tankung im Geld des Landes ein, in dem dein Auto steht, und die App rechnet zum Tageskurs in deine Währung um. Die Tank-Einstellungen zeigen jedes Land, das die App kennt, mit Währung, Preisquelle und Links. In Polen zeigt die App den amtlichen Höchstpreis. Im Ausland listet die Suche die Tankstellen der Karte, ohne Preise.

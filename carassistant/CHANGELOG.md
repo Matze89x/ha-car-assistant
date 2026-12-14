@@ -4,6 +4,11 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.3 Beta
+- Plugin settings, tidier: own rows with a name and the channel's icon (sortable, delete asks first), a tab can show separate windows with status in the head, a help window with links, a converter and examples for conversion rules, and a search for known values in a field.
+- New page Raw data: what a plugin sent per field, with a conversion rule per field and a live preview. The approval page of a plugin is easier to read.
+- Updates: one switch (on by default), install all updates, optional automatic installing of packages.
+
 ## 0.8.2 Beta
 - New: **Two new widgets on Home - *Quick entry* and *Costs*** (off until you choose them). A new car starts with *Quick entry*. The widgets for appointments, Workshop, Security and fuel can show up only when it matters (*Show*).
 - New: **Refuelling abroad** (off until you switch it on): a fill-up is typed in the money of the country your car is in and converted into yours at the day's rate. The fuel settings list every country the app knows, with its currency, its price source and the links to it. In Poland the app shows the official highest fuel price. Abroad the station search lists the stations of the map, without prices.
