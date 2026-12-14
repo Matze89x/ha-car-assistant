@@ -259,6 +259,13 @@ def _delivered_by(conn: sqlite3.Connection, vehicle_id: int, first_ts: str, last
     return " → ".join(r["src"] for r in rows) or None
 
 
+def _keep_streets(conn: sqlite3.Connection, trip_id: int, first: tuple, last: tuple) -> None:
+    from . import places
+
+    streets = [(places.here_cached(conn, p[0], p[1]) or ("", ""))[1] or None for p in (first, last)]
+    conn.execute("UPDATE trips SET start_street = ?, end_street = ? WHERE id = ?", (*streets, trip_id))
+
+
 def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> int:
     """Turn the positions a plugin delivered (``vehicle_track``) into trips of the log book. A drive is a run of points with no gap
     over ten minutes; it becomes a trip once nothing new has come for that long (or the ignition went off). Two positions are enough for a leg, but
@@ -339,6 +346,7 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
                     _delivered_by(conn, vehicle_id, rows_of[0][1], rows_of[-1][1]),
                 ),
             ).lastrowid
+            _keep_streets(conn, trip_id, leg_points[0], leg_points[-1])
             step = max(1, len(leg_points) // 2000)
             sampled = leg_points[::step]
             if sampled[-1] != leg_points[-1]:

@@ -455,9 +455,9 @@ def read_state(slot: cat.Slot, state: dict, opts: dict) -> Reading:
 
 
 def read_label(slot: cat.Slot, state: dict, opts: dict) -> Reading:
-    """A short word as it is: the mode a wallbox is in."""
+    """A short word as it is: the mode a wallbox is in (a town or a street may be longer)."""
     value, _unit = _source(state, opts)
-    text = " ".join(str(value).split())[:40]
+    text = " ".join(str(value).split())[: 120 if slot.field in ("place", "street") else 40]
     if not text:
         raise _Problem("unavailable")
     return Reading(ok=True, value=text, raw=text)

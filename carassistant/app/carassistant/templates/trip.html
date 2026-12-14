@@ -7,8 +7,9 @@
 {% endcall %}
 <section class="card">
   <dl class="facts">
-    <dt>{{ _('f.start_place') }}</dt><dd>{{ trip.start_place or '–' }}</dd>
-    <dt>{{ _('f.end_place') }}</dt><dd>{{ trip.end_place or '–' }}</dd>
+    {% for side, label, address, street in (('start', 'f.start_place', trip.start_place, trip.start_street), ('end', 'f.end_place', trip.end_place, trip.end_street)) %}
+    <dt>{{ _(label) }}</dt><dd>{% if spots.get(side) %}<b>{{ spots[side].name }}</b>{% if street or address %} · {% endif %}{% endif %}{% if street %}{{ street }}{% if address %}, {% endif %}{% endif %}{{ address or ('' if street or spots.get(side) else '–') }}</dd>
+    {% endfor %}
     <dt>{{ _('f.distance') }}</dt><dd>{{ fnum(units.d(distance), 1) if distance is not none else '–' }} {{ units.dist_unit }}</dd>
     {% if trip.consumption_l100 is not none %}<dt>{{ _('trips.consumption') }}</dt><dd>{{ fnum(units.c(trip.consumption_l100, unit), 1) }} {{ units.consumption_unit(unit) }}</dd>{% endif %}
     {% if trip.consumption_kwh100 is not none %}<dt>{{ _('trips.consumption_electric') }}</dt><dd>{{ fnum(units.c(trip.consumption_kwh100, 'kWh'), 1) }} {{ units.consumption_unit('kWh') }}</dd>{% endif %}
@@ -19,5 +20,19 @@
     <dt>{{ _('trips.source') }}</dt><dd>{{ trip.source }}</dd>
   </dl>
 </section>
+{% if spots %}<section class="card">
+  <h2>{{ icon('map-marker-radius', 16) }} {{ _('trips.names_title') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('trips.names_hint') }}</p>
+  {% for side, label in (('start', 'f.start_place'), ('end', 'f.end_place')) if side in spots %}
+  {% set own = spots[side] %}
+  <form class="eq-edit tp-form" method="post" action="{{ base }}/v/{{ v.slug }}/trips/{{ trip.id }}/place">
+    <input type="hidden" name="end" value="{{ side }}">
+    <div class="eq-two"><label>{{ _(label) }}<input type="text" name="name" maxlength="60" required placeholder="{{ _('trips.name_eg') }}" value="{{ own.name if own else '' }}"></label>
+      <label>{{ _('trips.name_radius') }}<select name="radius">{% for r in radii %}<option value="{{ r }}" {{ 'selected' if (own.radius_m if own else 25) == r }}>{{ r }} m</option>{% endfor %}</select></label></div>
+    <div class="form-bar">{% if own %}<button class="danger" formaction="{{ base }}/v/{{ v.slug }}/trips/{{ trip.id }}/place/{{ own.id }}/delete" formnovalidate>{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>{% endif %}
+      <button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
+  </form>
+  {% endfor %}
+</section>{% endif %}
 {% if route %}<section class="card">{{ route|safe }}<p class="hint">{{ icon('info', 14) }} {{ _('trips.route_hint', n=point_count) }}</p></section>{% endif %}
 {% endblock %}

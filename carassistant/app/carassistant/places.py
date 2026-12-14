@@ -247,6 +247,21 @@ def set_given(conn, lat: float, lon: float, town: str, road: str) -> None:
         conn.execute("INSERT OR REPLACE INTO place_names(key, name, created_at) VALUES(?,?,?)", (_key(lat, lon, lang), town, now))
 
 
+def set_part(conn, lat: float, lon: float, town: str | None, road: str | None) -> None:
+    """The car names only the town or only the street of the spot: the part it does not name stays as it was known."""
+    lang = config.language()
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    row = conn.execute("SELECT name FROM place_names WHERE key = ?", ("here:" + _key(lat, lon, lang),)).fetchone()
+    old_town, _, old_road = (row["name"] if row else "").partition("\t")
+    town_now = town or old_town or citydb.nearest(lat, lon, lang) or ""
+    conn.execute(
+        "INSERT OR REPLACE INTO place_names(key, name, created_at) VALUES(?,?,?)",
+        ("here:" + _key(lat, lon, lang), f"{town_now}\t{road or old_road}", now),
+    )
+    if town:  # the places of trips use the same name
+        conn.execute("INSERT OR REPLACE INTO place_names(key, name, created_at) VALUES(?,?,?)", (_key(lat, lon, lang), town, now))
+
+
 # ------------------------------------------------------------------ search a place (the map's search field)
 
 _search_cache: dict[tuple, tuple[float, list[dict]]] = {}

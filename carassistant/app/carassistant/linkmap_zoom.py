@@ -71,6 +71,8 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "oil_level_pct": ("Oil level", "Ölstand", "%"),
     "adblue_level_pct": ("AdBlue level", "AdBlue-Stand", "%"),
     "adblue_range_km": ("AdBlue range", "AdBlue-Reichweite", "km"),
+    "place": ("Place (town)", "Ort", ""),
+    "street": ("Street", "Straße", ""),
 }
 
 # the interfaces: key -> (area, directions, English label, German label, English explanation, German explanation)

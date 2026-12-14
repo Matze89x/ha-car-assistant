@@ -19,7 +19,7 @@
     lg.querySelector('[data-k="l2"]').textContent = top + "+ " + u;
     lg.querySelector('[data-k="start-word"]').textContent = card.getAttribute("data-start-word") || "";
     lg.querySelector('[data-k="end-word"]').textContent = card.getAttribute("data-end-word") || "";
-    lg.querySelector(".tl-text").textContent = (card.getAttribute("data-legend") || "").replace("{v}", top + " " + u);
+    lg.querySelector(".tl-bar").setAttribute("title", (card.getAttribute("data-legend") || "").replace("{v}", top + " " + u));
     lg.hidden = false;
   }
   function fmtMin(m) { var h = Math.floor(m / 60), r = Math.round(m % 60); return h ? h + ":" + (r < 10 ? "0" : "") + r + " h" : Math.round(m) + " min"; }
@@ -31,7 +31,7 @@
   function draw(card, data) {
     var box = card.querySelector(".tp-map"), pts = data.points || [];
     if (!box || pts.length < 2) { return; }
-    box.hidden = false; var note = card.querySelector(".tp-note"); if (note) { note.hidden = false; }
+    box.hidden = false;
     legend(card);
     if (!document.documentElement.getAttribute("data-map")) { document.documentElement.setAttribute("data-map", mapMode()); }
     if (typeof L !== "undefined" && card.getAttribute("data-maps") === "1") {
@@ -107,15 +107,6 @@
         setText(card, "hard", (card.getAttribute("data-hard") || "{n}").replace("{n}", d.hard_brakes || 0), false);
         if (d.moving_kmh) { setText(card, "moving", Math.round(d.moving_kmh * f) + " " + u, false); setText(card, "peak", (card.getAttribute("data-peak") || "{v}").replace("{v}", Math.round(d.max_kmh * f) + " " + u), false); }
         if (d.idle_pct !== null) { setText(card, "idle", d.idle_pct + " %", false); setText(card, "movmin", (card.getAttribute("data-inmotion") || "{n}").replace("{n}", d.moving_min), false); }
-      }
-      var note = card.querySelector(".tp-note");
-      if (note && d.n) {  /* only the parts we have values for: positions without time stamps have no start, end or top speed */
-        var vals = { "{n}": d.n, "{a}": d.start || "", "{b}": d.end || "", "{v}": d.max_kmh ? Math.round(d.max_kmh * f) + " " + u : "" };
-        note.textContent = (card.getAttribute("data-note") || "").split(" \u00b7 ").map(function (part) {
-          var empty = false;
-          Object.keys(vals).forEach(function (k) { if (part.indexOf(k) >= 0) { if (vals[k] === "") { empty = true; } part = part.split(k).join(vals[k]); } });
-          return empty ? "" : part;
-        }).filter(function (p) { return p; }).join(" \u00b7 ");
       }
       draw(card, d);
     }).catch(function () { /* the card stays with what it has */ });

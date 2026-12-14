@@ -17,7 +17,7 @@ from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 MAX_LENGTH = 200  # of an expression
 MAX_RESULT = 500
-TEXT_FIELDS = ("vin", "charge_state", "charge_mode", "charge_fault")  # stay text
+TEXT_FIELDS = ("vin", "charge_state", "charge_mode", "charge_fault", "place", "street")  # stay text
 FIXED = ("vin", "measured_at", "position", "warnings")  # never converted
 
 

@@ -93,6 +93,8 @@ SLOTS: tuple[Slot, ...] = (
     Slot("lights", "lights", "access", "closure", "", ("binary_sensor", "light", "switch"), ("light",), "on"),
     # --- position
     Slot("position", "position", "position", "position", "", ("device_tracker", "person", "geo_location", "sensor"), ("location", "gps")),
+    Slot("place", "place", "position", "label", "", WORD, ()),  # the town as a sensor of its own
+    Slot("street", "street", "position", "label", "", WORD, ()),
     # ... or the two halves of it as sensors of their own (used only while no tracker is chosen)
     Slot("position_lat", "position", "position", "coord", "°", NUM, ("latitude",)),
     Slot("position_lon", "position", "position", "coord", "°", NUM, ("longitude",)),

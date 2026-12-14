@@ -1,0 +1,42 @@
+from carassistant import aliases, db
+
+
+def _trip(conn, vid, lat, lon):
+    trip = conn.execute(
+        "INSERT INTO trips(vehicle_id, date, start_place, end_place) VALUES(?, '2026-05-01', 'Example town', 'Other town')", (vid,)
+    ).lastrowid
+    for seq, (a, b) in enumerate(((lat, lon), (lat + 0.01, lon + 0.01))):
+        conn.execute("INSERT INTO trip_points(trip_id, seq, lat, lon) VALUES(?,?,?,?)", (trip, seq, a, b))
+    return trip
+
+
+def test_a_named_spot_names_old_and_new_trips_and_leaves_the_address(client):
+    with db.tx() as conn:
+        vid = conn.execute("INSERT INTO vehicles(name, slug) VALUES('Example', 'example-names')").lastrowid
+        old = _trip(conn, vid, 1.0, 2.0)
+    assert client.post(f"/v/{vid}/trips/{old}/place", data={"end": "start", "name": "Home"}, follow_redirects=False).status_code == 303
+    with db.tx() as conn:
+        near, far = _trip(conn, vid, 1.0001, 2.0), _trip(conn, vid, 1.001, 2.0)  # 11 m and 111 m away
+        got = aliases.named(conn, vid, conn.execute("SELECT * FROM trips WHERE vehicle_id = ? ORDER BY id", (vid,)).fetchall())
+        assert [r["start_place"] for r in got] == ["Home (Example town)", "Home (Example town)", "Example town"]
+        assert aliases.of_trips(conn, vid, [near, far])[far]["start"] is None
+        alias = aliases.rows(conn, vid)[0]
+        assert alias["radius_m"] == 25
+    page = client.get(f"/v/{vid}/trips/{old}").text
+    assert "Home" in page and "Example town" in page
+    client.post(f"/v/{vid}/trips/{old}/place/{alias['id']}/delete")
+    with db.tx() as conn:
+        assert not aliases.rows(conn, vid)
+
+
+def test_a_tracked_trip_keeps_the_street_the_car_named(client):
+    from carassistant import places, trips
+
+    with db.tx() as conn:
+        vid = conn.execute("INSERT INTO vehicles(name, slug) VALUES('Example', 'example-road')").lastrowid
+        trip = _trip(conn, vid, 3.0, 4.0)
+        places.set_given(conn, 3.0, 4.0, "Example town", "Example street 1")
+        trips._keep_streets(conn, trip, (3.0, 4.0, None), (3.5, 4.5, None))
+        row = conn.execute("SELECT start_street, end_street FROM trips WHERE id = ?", (trip,)).fetchone()
+    assert (row["start_street"], row["end_street"]) == ("Example street 1", None)
+    assert "Example street 1" in client.get(f"/v/{vid}/trips/{trip}").text

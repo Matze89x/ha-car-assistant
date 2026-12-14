@@ -25,6 +25,7 @@ from . import (
     __version__,
     access,
     accounts,
+    aliases,
     appicon,
     appupdate,
     autoupdate,
@@ -2090,6 +2091,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 extra.update(
                     kpis=kpis,
                     trip_items=got["items"],
+                    own_names=aliases.of_trips(conn, vid, [r["id"] for r in got["rows"]]) if aliases.rows(conn, vid) else {},
                     total_rows=got["total"],
                     q=got["q"],
                     map_tiles=vehicle_status.map_tiles_enabled(conn),
@@ -2854,11 +2856,42 @@ def trip_detail(request: Request, vid: int, trip_id: int):
             "trip.html",
             **vehicle_ctx(conn, vehicle, "trips"),
             trip=trip,
+            spots=_trip_spots(conn, vid, trip_id),
+            radii=aliases.RADII,
             unit=unit_for(vehicle["fuel_type"]),  # (the consumption of the trip computer is in the unit of the car's first energy)
             distance=trips.trip_distance(trip),
             route=charts.route_svg([(p["lat"], p["lon"]) for p in points]),
             point_count=len(points),
         )
+
+
+def _trip_spots(conn, vid: int, trip_id: int) -> dict:
+    """What the card "name this place" needs: per side the own name, if one holds the point."""
+    known = aliases.rows(conn, vid)
+    return {side: aliases.match(known, *point) for side, point in aliases.ends(conn, [trip_id]).get(trip_id, {}).items()}
+
+
+@app.post("/v/{vid}/trips/{trip_id}/place")
+async def trip_place_name(request: Request, vid: int, trip_id: int):
+    form = await form_dict(request)
+    name = " ".join(str(form.get("name") or "").split())[: aliases.MAX_NAME]
+    radius = str(form.get("radius") or "")
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        if conn.execute("SELECT 1 FROM trips WHERE id = ? AND vehicle_id = ?", (trip_id, vid)).fetchone() is None:
+            raise HTTPException(404)
+        point = aliases.ends(conn, [trip_id]).get(trip_id, {}).get(str(form.get("end") or ""))
+        if point and name:
+            aliases.save(conn, vid, *point, name, int(radius) if radius.isdigit() else aliases.DEFAULT_RADIUS)
+    return go(request, f"/v/{vid}/trips/{trip_id}", "saved")
+
+
+@app.post("/v/{vid}/trips/{trip_id}/place/{alias_id}/delete")
+async def trip_place_delete(request: Request, vid: int, trip_id: int, alias_id: int):
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        conn.execute("DELETE FROM place_aliases WHERE id = ? AND vehicle_id = ?", (alias_id, vid))
+    return go(request, f"/v/{vid}/trips/{trip_id}", "deleted")
 
 
 @app.get("/v/{vid}/trips/{trip_id}/track.json")
@@ -2894,7 +2927,7 @@ def trip_gpx(vid: int, trip_id: int):
         trip = conn.execute("SELECT * FROM trips WHERE id = ? AND vehicle_id = ?", (trip_id, vid)).fetchone()
         if trip is None:
             raise HTTPException(404)
-        data = trips.gpx_bytes(trip, trips.trip_points(conn, trip_id))
+        data = trips.gpx_bytes(aliases.named(conn, vid, [trip])[0], trips.trip_points(conn, trip_id))
     return Response(data, media_type="application/gpx+xml", headers={"Content-Disposition": f'attachment; filename="trip-{trip_id}.gpx"'})
 
 
@@ -2940,6 +2973,7 @@ def trips_export(vid: int, fmt: str, start: str | None = None, end: str | None =
         if start.startswith("0000"):  # everything: the period shown is the one of the drives
             dates = [r["date"] for r in rows if r["date"]]
             start, end = (min(dates), max(dates)) if dates else (date.today().isoformat(),) * 2
+        rows = aliases.named(conn, vid, rows)
         if fmt == "csv":
             data, media = trips.csv_bytes(rows, _trip_labels()), "text/csv; charset=utf-8"
         else:

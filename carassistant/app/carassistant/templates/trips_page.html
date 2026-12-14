@@ -80,7 +80,7 @@
       <details class="trip" {{ 'open' if (edit_id == r['id'] or open_id == r['id']) }}>
         <summary class="trip-sum">
           <span class="trip-when">{{ fdate(r['date']) }}{% if r['start_time'] %} · {{ ftime(r['start_time']) }}{% if r['end_time'] %}–{{ ftime(r['end_time']) }}{% endif %}{% endif %}{% if r['id'] in has_points %} {{ icon('map-marker-radius', 13) }}{% endif %}{% if r['source'] == 'track' %} <span class="trip-src" title="{{ _('trips.src_track_via', plugin=r['via']) if r['via'] else _('trips.src_track') }}">{{ icon('plug', 13) }}</span>{% endif %}</span>
-          <b class="trip-title">{{ r['start_place'] or '–' }} <span class="rec-arrow">→</span> {{ r['end_place'] or '–' }}</b>
+          {% set own = (own_names or {}).get(r['id'], {}) %}<b class="trip-title">{{ (own.start.name if own.start else r['start_place']) or '–' }} <span class="rec-arrow">→</span> {% set dest = (((own.end.name if own.end else r['end_place']) or '–')).rsplit(' ', 1) %}{% if dest|length > 1 %}{{ dest[0] }} {% endif %}<span class="trip-last">{{ dest[-1] }}{% if r['id'] in has_points %} <a class="trip-pen" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}" aria-label="{{ _('trips.names_title') }}" title="{{ _('trips.names_title') }}">{{ icon('pencil', 16) }}</a>{% endif %}</span></b>
           <span class="trip-km">{% if dist is not none %}{{ fnum(units.d(dist), 1) }}<small>{{ units.dist_unit }}</small>{% else %}–{% endif %}</span>
           <span class="trip-chev">{{ icon('chevron-down', 18) }}</span>
         </summary>
@@ -92,19 +92,19 @@
             {% if r['start_km'] is not none and r['end_km'] is not none %}<div><dt>{{ _('f.odometer') }}</dt><dd>{{ fnum(units.d(r['start_km']), 0) }} → {{ fnum(units.d(r['end_km']), 0) }}</dd></div>{% endif %}
             {% if r['purpose'] %}<div><dt>{{ _('f.purpose') }}</dt><dd>{{ r['purpose'] }}</dd></div>{% endif %}
             <div><dt>{{ _('trips.src') }}</dt><dd>{{ (_('trips.src_track_via', plugin=r['via']) if r['via'] else _('trips.src_track')) if r['source'] == 'track' else {'gpx': _('trips.src_gpx'), 'csv': _('trips.src_csv')}.get(r['source'], _('trips.src_manual')) }}</dd></div>
+            {% set from = [r['start_street'], r['start_place']]|select|join(', ') %}{% set to = [r['end_street'], r['end_place']]|select|join(', ') %}
+            {% if from or to %}<div><dt>{{ _('trips.address') }}</dt><dd>{{ from or '–' }}<br><span class="rec-arrow">→</span> {{ to or '–' }}</dd></div>{% endif %}
           </dl>
           {% if r['id'] in has_points %}
-          <div class="tp-card" hidden data-track="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.json" data-has="1" data-tiles="{{ base }}/tiles" data-maps="{{ 1 if map_tiles else 0 }}" data-unit="{{ units.speed_unit }}" data-factor="{{ 0.621371 if units.imperial else 1 }}" data-km="{{ dist if dist is not none else '' }}" data-note="{{ _('tp.points') }}" data-hard="{{ _('tp.hard') }}" data-peak="{{ _('tp.peak') }}" data-inmotion="{{ _('tp.in_motion') }}" data-legend="{{ _('tp.legend') }}" data-start-word="{{ _('tp.start') }}" data-end-word="{{ _('tp.end') }}">
-            <div class="tp-stats"><span class="tp-st" data-k="min" hidden><b></b><small>{{ _('tp.duration') }}</small></span><span class="tp-st" data-k="avg" hidden><b></b><small>{{ _('tp.avg') }}</small></span><span class="tp-st" data-k="max" hidden><b></b><small>{{ _('tp.top') }}</small></span></div>
-            <div class="tp-chips" hidden><span class="tp-chip" data-k="per100">{{ icon('gas-station', 14) }}<span></span></span><span class="tp-chip" data-k="amount"><span></span></span><span class="tp-chip" data-k="cost"><span></span></span></div>
+          <div class="tp-card" hidden data-track="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.json" data-has="1" data-tiles="{{ base }}/tiles" data-maps="{{ 1 if map_tiles else 0 }}" data-unit="{{ units.speed_unit }}" data-factor="{{ 0.621371 if units.imperial else 1 }}" data-km="{{ dist if dist is not none else '' }}" data-hard="{{ _('tp.hard') }}" data-peak="{{ _('tp.peak') }}" data-inmotion="{{ _('tp.in_motion') }}" data-legend="{{ _('tp.legend') }}" data-start-word="{{ _('tp.start') }}" data-end-word="{{ _('tp.end') }}">
+            <div class="tp-row"><div class="tp-stats"><span class="tp-st" data-k="max" hidden><b></b><small>{{ _('tp.top') }}</small></span></div>
+              <div class="tp-chips" hidden><span class="tp-chip" data-k="per100">{{ icon('gas-station', 14) }}<span></span></span><span class="tp-chip" data-k="amount"><span></span></span><span class="tp-chip" data-k="cost"><span></span></span></div></div>
             <div class="tp-map" hidden></div>
             <div class="tp-legend" hidden>
               <span class="tl-bar" aria-hidden="true"></span>
               <span class="tl-scale"><small data-k="l0"></small><small data-k="l1"></small><small data-k="l2"></small></span>
               <span class="tl-pts"><span><i class="dot start"></i><small data-k="start-word"></small></span><span><i class="dot end"></i><small data-k="end-word"></small></span></span>
-              <p class="hint tl-text"></p>
             </div>
-            <p class="hint tp-note" hidden></p>
             <div class="tp-subh" data-k="style-h" hidden>{{ _('tp.style') }}</div>
             <div class="tp-tiles" hidden>
               <div class="tp-tile"><i>{{ _('tp.acc') }}</i><b data-k="acc"></b><em>{{ _('tp.acc_sub') }}</em></div>
@@ -113,10 +113,11 @@
               <div class="tp-tile"><i>{{ _('tp.idle') }}</i><b data-k="idle"></b><em data-k="movmin"></em></div>
             </div>
             <p class="hint tp-fine" data-k="fine" hidden>{{ _('tp.estimate') }}</p>
-            <div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.gpx">{{ icon('download', 16) }} <span>{{ _('tp.gpx') }}</span></a></div>
           </div>
           {% endif %}
+          <div class="trip-foot">{% if r['id'] in has_points %}<a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}">{{ icon('map-marker-radius', 16) }} <span>{{ _('trips.alias_btn') }}</span></a><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}/track.gpx">{{ icon('download', 16) }} <span>GPX</span></a>{% endif %}
           <details class="rec-edit" {{ 'open' if edit_id == r['id'] }}><summary class="ghost-btn small">{{ icon('pencil', 16) }} <span>{{ _('btn.edit') }}</span></summary>{{ tripform(r, tu ~ '/' ~ r['id'], true) }}</details>
+          </div>
         </div>
       </details>
     </article>

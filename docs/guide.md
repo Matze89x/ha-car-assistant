@@ -316,6 +316,8 @@ Each part below explains one page, and only that page. If you switched a page of
 
 - Every odometer value of the car, month by month. See [Odometer](#odometer).
 
+**Own names for places (place alias).** Open a trip that has a recorded route and name its start or end, for example *Home*. Every trip that starts or ends within the radius (25 m, or 50 / 100 / 200 m) shows the name, older ones too; exports show the name with the address. Delete the name and the address is shown again. Trips without recorded points (entered by hand) cannot be named.
+
 ### Security
 
 **Security** shows what your car says about itself right now. It only shows what your car reported. Nothing is guessed.

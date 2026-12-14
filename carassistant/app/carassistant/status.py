@@ -384,6 +384,8 @@ CHANNEL_ICONS = {
     "odometer_km": "counter",
     "vin": "identifier",
     "position": "map-marker-radius",
+    "place": "map-marker-radius",
+    "street": "map-marker-radius",
     "heading_deg": "arrow-expand-all",
     "ignition": "car-key",
     "speed_kmh": "speedometer",
@@ -442,6 +444,8 @@ CHANNEL_SAMPLES = {
     "odometer_km": "52340 km",
     "vin": "A–Z 0–9",
     "position": "lat, lon",
+    "place": "Example town",
+    "street": "Example street 1",
     "heading_deg": "270 °",
     "speed_kmh": "50 km/h",
     "speed_limit_kmh": "80 km/h",
@@ -657,7 +661,7 @@ def _further_rows(live: Live, t: Translator, base: str) -> list[dict]:
             number = None
         if number is not None:
             add(name, text(number))
-    for name in ("vin", "charge_mode", "charge_fault"):
+    for name in ("vin", "charge_mode", "charge_fault", "place", "street"):
         if raw(name):
             add(name, raw(name))
     if raw("charge_state"):

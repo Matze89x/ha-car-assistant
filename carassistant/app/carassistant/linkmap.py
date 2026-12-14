@@ -36,6 +36,8 @@ AREA_OF_KEY = {
     "charge_state": "energy", "charge_session_kwh": "energy", "charge_session_minutes": "energy", "charge_voltage_v": "energy",
     "charge_current_a": "energy", "charge_phases": "energy", "charge_current_limit_a": "energy", "charge_total_kwh": "energy",
     "charge_temp_c": "energy", "charge_mode": "energy", "charge_fault": "energy",
+    "place": "location",
+    "street": "location",
     "service_due_days": "service", "service_due_km": "service", "oil_change_due_days": "service", "oil_change_due_km": "service",
     "oil_level_pct": "service", "oil_warning": "service", "adblue_level_pct": "service", "adblue_range_km": "service",
 }  # fmt: skip

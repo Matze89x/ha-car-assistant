@@ -316,6 +316,8 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 
 - Jeder Kilometerstand des Autos, Monat für Monat. Siehe [Kilometerstand](#kilometerstand).
 
+**Eigene Ortsnamen (Ortsalias).** Öffne eine Fahrt mit aufgezeichneter Strecke und benenne Start oder Ziel, zum Beispiel *Zuhause*. Jede Fahrt, die im Umkreis (25 m, oder 50 / 100 / 200 m) beginnt oder endet, zeigt den Namen, auch ältere; Exporte zeigen den Namen mit der Adresse. Löschst du den Namen, steht wieder die Adresse da. Fahrten ohne aufgezeichnete Punkte (von Hand eingetragen) lassen sich nicht benennen.
+
 ### Sicherheit
 
 **Sicherheit** zeigt, was dein Auto gerade über sich selbst meldet. Es zeigt nur, was dein Auto gemeldet hat. Nichts wird geraten.

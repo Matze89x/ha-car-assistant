@@ -198,6 +198,20 @@ def moment(value) -> str | None:
     return min(stamp.astimezone(UTC), datetime.now(UTC)).isoformat(timespec="seconds")
 
 
+def _apart(was: str, lat: float, lon: float) -> bool:
+    """Another spot than the stored ``"lat,lon"`` (about 200 m)."""
+    old_lat, _, old_lon = was.partition(",")
+    return abs(float(old_lat) - lat) > 0.002 or abs(float(old_lon) - lon) > 0.002
+
+
+def _close_in_time(at: str | None, stored: str) -> bool:
+    """A name measured long before or after the position does not belong to that spot."""
+    if at is None:
+        return True
+    gap = datetime.fromisoformat(at.replace("Z", "+00:00")) - datetime.fromisoformat(stored.replace("Z", "+00:00"))
+    return abs(gap.total_seconds()) <= 900
+
+
 def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: str | None = None) -> bool:
     """Keep one live value. The time kept with it is WHEN THE CAR REPORTED it: ``at`` when the sender knows it (``measured_at``, or the time Home
     Assistant gives), otherwise the arrival - but a value that is exactly the one already stored is no news (a plugin that sends its remembered
@@ -300,6 +314,8 @@ TEXTS = {
     "charge_state": ("charge_state", 12, CHARGE_STATES),
     "charge_mode": ("charge_mode", 40, None),  # the mode the wallbox is in, in its own word (Solar, Fast, Plan ...)
     "charge_fault": ("charge_fault", 120, None),  # what is wrong, in the wallbox's own words; empty = nothing
+    "place": ("place", 120, None),  # the town the car is in, on its own (the car also may send it inside ``position``)
+    "street": ("street", 120, None),  # the street (with house number), on its own
 }
 TYRES = ("fl", "fr", "rl", "rr")  # front left, front right, rear left, rear right
 KNOWN = {
@@ -1171,21 +1187,38 @@ def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str) 
         if value is not None:
             _store(conn, vehicle_id, key, "yes" if value else "no", at)
             result[key] = "stored"
+    late = set()  # measured before what is stored: it names nothing
     for key, text in texts.items():
         if text is not None:
-            _store(conn, vehicle_id, TEXTS[key][0], text, at)
+            if not _store(conn, vehicle_id, TEXTS[key][0], text, at):
+                late.add(key)
             result[key] = "stored"
     if tyres is not None:
         _store(conn, vehicle_id, "tyre_pressure_bar", json.dumps(tyres, sort_keys=True), at)
         result["tyre_pressure_bar"] = "stored"
     if lat is not None:
-        _store(conn, vehicle_id, "position", f"{lat:.6f},{lon:.6f}", at)
+        was = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'position'", (vehicle_id,)).fetchone()
+        moved = _store(conn, vehicle_id, "position", f"{lat:.6f},{lon:.6f}", at) and was and _apart(was["value"], lat, lon)
         result["position"] = "stored"
+        for key in ("place", "street"):  # the single values follow the position: the new name, or none after the car has moved on
+            if names[key]:
+                _store(conn, vehicle_id, key, names[key], at)
+            elif moved and texts.get(key) is None:
+                conn.execute("DELETE FROM live WHERE vehicle_id = ? AND key = ?", (vehicle_id, key))
         if names["street"] or names["place"]:
             from . import places
 
             places.set_given(conn, lat, lon, names["place"], names["street"])
             result["position_names"] = "stored"
+    alone = {
+        k: " ".join(texts[k].split()) for k in ("place", "street") if texts.get(k) and k not in late and not (lat is not None and names[k])
+    }
+    if alone:  # a town or a street on its own names the spot the car is at
+        spot = conn.execute("SELECT value, updated FROM live WHERE vehicle_id = ? AND key = 'position'", (vehicle_id,)).fetchone()
+        if spot and spot["value"] and _close_in_time(at, spot["updated"]):
+            from . import places
+
+            places.set_part(conn, *(float(part) for part in spot["value"].split(",")), alone.get("place"), alone.get("street"))
     if ign is not None:
         _store(conn, vehicle_id, "ignition", "on" if ign else "off", at)
         result["ignition"] = "stored"

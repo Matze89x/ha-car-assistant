@@ -28,6 +28,8 @@ Alle Felder sind optional – sende, was du weißt. Unbekannte Felder werden abg
 | `electric_range_km` | Zahl | 0 … 3000: die Reichweite allein mit der Batterie (Plug-in-Hybrid, Range Extender); `range_km` bleibt die Reichweite, die das Auto meldet | Home: unter der Batterie |
 | `fuel_amount` | Zahl | 0 … 1000: Liter im Tank (kWh in der Batterie eines Elektroautos), wenn das Auto die Menge selbst meldet. Mit der Tankgröße (Fahrzeugdaten) zeigt die App auch die Prozent; mit Prozent und Größe rechnet sie die Menge aus. Bei einem Auto mit zwei Energien ist es die Menge im KRAFTSTOFFTANK (Liter), nie die kWh der Batterie: die werden aus `battery_pct` und der Batteriegröße errechnet | Home |
 | `position` | `{"lat": .., "lon": .., "street": "..", "place": ".."}` | gültige Koordinaten; `street` (mit Hausnummer) und `place` (Ort) sind optionaler Text bis 120 Zeichen: Kennt das Auto sie selbst, ersetzen sie die Adress-Abfrage für diesen Punkt (kein Server wird gefragt) und benennen den Ort der Fahrten | Home: Standort-Karte |
+| `place` | Text | bis 120 Zeichen: der Ort, in dem das Auto ist, für sich (benennt die aktuelle Stelle und die Fahrten; `position.place` im selben Paket geht vor) | Ortsnamen |
+| `street` | Text | bis 120 Zeichen: die Straße (mit Hausnummer) für sich; `position.street` im selben Paket geht vor | Ortsnamen |
 | `ignition` | Wahrheitswert | `true` = an | Home-Plakette, „Geparkt seit“ |
 | `doors` | Objekt `Name → Wahrheitswert/null` | `true` = offen, `false` = zu, `null` = Namen entfernen | Home-Plakette, Sicherheits-Seite |
 | `windows` | Objekt `Name → Wahrheitswert/null` | wie `doors` | Home-Plakette, Sicherheits-Seite |

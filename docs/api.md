@@ -28,6 +28,8 @@ All fields are optional – send what you know. Unknown fields are rejected (`42
 | `electric_range_km` | number | 0 … 3000: the range on the battery alone (a plug-in hybrid, a range extender); `range_km` stays the range the car reports | Home: under the battery |
 | `fuel_amount` | number | 0 … 1000: litres in the tank (kWh in the battery of an electric car), when the car reports the amount itself. With the size of the tank (vehicle data) the app also shows the per cent; with the per cent and the size it works out the amount. In a car with two energies it is the amount in the FUEL tank (litres), never the kWh of the battery: those are worked out from `battery_pct` and the size of the battery | Home |
 | `position` | `{"lat": .., "lon": .., "street": "..", "place": ".."}` | valid coordinates; `street` (with house number) and `place` (town) are optional text, up to 120 characters: when the car knows them itself they replace the address lookup for that spot (nothing is asked from a server) and name the place of trips | Home: location card |
+| `place` | text | up to 120 characters: the town the car is in, on its own (it names the current spot and the trips; `position.place` in the same packet wins) | names of places |
+| `street` | text | up to 120 characters: the street (with house number) on its own; `position.street` in the same packet wins | names of places |
 | `ignition` | boolean | `true` = on | Home plaque, "parked since" |
 | `doors` | object `name → boolean/null` | `true` = open, `false` = closed, `null` = remove the name | Home plaque, Security page |
 | `windows` | object `name → boolean/null` | same as `doors` | Home plaque, Security page |
