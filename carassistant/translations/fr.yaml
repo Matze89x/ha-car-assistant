@@ -1,0 +1,21 @@
+configuration:
+  log_level:
+    name: Niveau de détail du journal
+    description: "Quantité d'informations écrites dans le journal. error = uniquement les problèmes (par défaut). N'utilisez info ou debug que pour chercher une panne."
+  mqtt_sensors:
+    name: Capteurs dans Home Assistant (MQTT) - plus nécessaire
+    description: "Plus rien à régler ici : les capteurs sont activés par défaut dès qu'un broker (par exemple l'add-on Mosquitto) est trouvé, et se gèrent dans l'application (Réglages > Système). L'option reste seulement pour que les configurations existantes restent valides."
+  mqtt_host:
+    name: Broker MQTT personnel - hôte
+    description: "Seulement si vous n'utilisez pas l'add-on Mosquitto : adresse de votre broker. Laissez vide pour utiliser celui de Home Assistant."
+  mqtt_port:
+    name: Broker MQTT personnel - port
+    description: "Généralement 1883."
+  mqtt_user:
+    name: Broker MQTT personnel - nom d'utilisateur
+    description: "Facultatif."
+  mqtt_password:
+    name: Broker MQTT personnel - mot de passe
+    description: "Facultatif."
+network:
+  8099/tcp: "Site accessible de l'extérieur : saisissez un port libre pour ouvrir l'application directement dans un navigateur ou via un reverse proxy. Cela ne fonctionne qu'après avoir créé un utilisateur avec nom et mot de passe dans l'application (Réglages > Utilisateur) ; jusque-là la page reste verrouillée. Laissez vide et l'application n'est disponible que dans Home Assistant."

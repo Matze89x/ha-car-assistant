@@ -14,6 +14,10 @@
     "pl": {
       "name": "Dodatki do paliwa",
       "description": "Twój własny plan dodatków do paliwa: które tankowanie dostaje który dodatek (do czterech, z nazwą i ilością), pytanie po każdym tankowaniu - czy dodano? -, przypomnienie przy małym zasięgu oraz historia z datami i godzinami. Opcjonalnie, domyślnie wyłączone. Wymaga Car Assistant 0.5.48."
+    },
+    "fr": {
+      "name": "Additif",
+      "description": "Votre plan d'additifs carburant : quel plein reçoit quel additif (jusqu'à quatre, nom et quantité), une question après chaque plein, un rappel quand l'autonomie baisse et un historique daté. Facultatif, désactivé par défaut. Nécessite Car Assistant 0.5.48."
     }
   },
   "reminders": [
@@ -40,6 +44,9 @@
           },
           "pl": {
             "label": "Czyste"
+          },
+          "fr": {
+            "label": "Nettoyage"
           }
         }
       },
@@ -51,6 +58,10 @@
         "pl": {
           "title": "Dodatek do paliwa",
           "text_due": "Dodaj dodatek przy następnym tankowaniu."
+        },
+        "fr": {
+          "text_due": "Ajoutez l'additif au prochain plein.",
+          "title": "Additif"
         }
       }
     }
@@ -69,6 +80,9 @@
         },
         "pl": {
           "title": "Plan dodatków"
+        },
+        "fr": {
+          "title": "Plan d'additifs"
         }
       }
     }

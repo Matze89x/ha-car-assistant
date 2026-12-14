@@ -14,6 +14,10 @@
         "pl": {
           "name": "Połączenie demo",
           "description": "Odtwarza dla samochodu demo zmyśloną jazdę: parkuje, ktoś wsiada, jedzie (pozycja się zmienia, zmienia się poziom), zatrzymuje się, ktoś wysiada, czasem z usterką - jeden raport co 5 sekund przez zwykły interfejs, jak prawdziwy podłączony samochód. Wyłącz (Start / Stop), a samochód stoi w miejscu."
+        },
+        "fr": {
+          "name": "Démonstration",
+          "description": "Joue un trajet fictif pour un véhicule de démonstration, toutes les 5 secondes, par l'interface normale."
         }
       }
     },
@@ -29,6 +33,9 @@
         },
         "pl": {
           "description": "Przenosi encje Twojego Home Assistanta do Car Assistant, osobno dla każdego samochodu: integrację samochodu, wallbox, tracker, czujnik. Dla każdego interfejsu wybierasz encję; jednostki są przeliczane, a zmiany docierają od razu. Wymaga Car Assistant 0.5.37 lub nowszego."
+        },
+        "fr": {
+          "description": "Intègre des entités de votre Home Assistant à un véhicule (borne, traceur, intégration de la voiture), véhicule par véhicule, en direct, unités converties. Nécessite Car Assistant 0.5.37."
         }
       }
     },

@@ -1,5 +1,5 @@
 """The packages that come with the app speak every language the app does that has pages of its own for them: wherever a package has a German text (``l10n.de``)
-it has a Polish one too, with the same keys - and so do the checklists of the emergency card. A new language of the app brings its texts here, a new text of
+it has a Polish and a French one too, with the same keys - and so do the checklists of the emergency card. A new language of the app brings its texts here, a new text of
 a package brings all of them (docs/translating.md)."""
 
 import json
@@ -15,7 +15,7 @@ _DEV_ONLY = {
     if p.get("dev_only") is True  # tools for the Developer add-on: no pages in other languages
 }
 PACKAGES = sorted(m for m in BUNDLE.glob("*/*/plugin.json") if m.parent.name not in _DEV_ONLY)
-LANGUAGES = ("de", "pl")
+LANGUAGES = ("de", "pl", "fr")
 
 
 def _nodes(obj, path=""):
@@ -67,10 +67,11 @@ def test_the_lists_of_the_source_name_the_packages_in_every_language():
             assert str(manifest["version"]) == str(item["version"]), item["id"]
 
 
-def test_the_polish_texts_fit_the_limits_of_the_reader():
+def test_the_polish_and_french_texts_fit_the_limits_of_the_reader():
     """What is longer than the limit is cut without a message (docs/plugins.md): a description of a package at 300 characters, a label at 60, a help at 300."""
     limits = {"name": 80, "description": 300, "label": 60, "help": 300, "title": 80, "item": 60, "group": 40, "empty": 160, "text_due": 200}
     for manifest in PACKAGES:
         for path, node in _nodes(json.loads(manifest.read_text(encoding="utf-8"))):
-            for key, text in (node["l10n"].get("pl") or {}).items():
-                assert len(text) <= limits.get(key, 10**6), f"{manifest.parent.name}{path} {key}: {len(text)} characters"
+            for lang in LANGUAGES[1:]:
+                for key, text in (node["l10n"].get(lang) or {}).items():
+                    assert len(text) <= limits.get(key, 10**6), f"{manifest.parent.name}{path} {lang} {key}: {len(text)} characters"

@@ -15,6 +15,10 @@
     "pl": {
       "name": "Kodowanie",
       "description": "Zapisuj kodowanie sterowników samochodu: wartość fabryczna (zapisana raz) obok bieżącej, zmienione bajty oznaczone, z notatkami. Z kodem dostępu dla każdego sterownika, podzespołami, historią zmian, odczytami z samochodu i importem logów diagnostycznych."
+    },
+    "fr": {
+      "name": "Codage",
+      "description": "Conservez le codage des calculateurs : la valeur d'usine (écrite une fois) à côté de l'actuelle, octets modifiés signalés, avec notes. Code d'accès par calculateur, sous-unités, historique, relevés du véhicule et import de journaux de diagnostic."
     }
   },
   "pages": [
@@ -33,6 +37,11 @@
           "title": "Sterowniki",
           "item": "Sterownik",
           "empty": "Brak sterowników. Dodaj pierwszy plusem."
+        },
+        "fr": {
+          "empty": "Aucun calculateur. Ajoutez-en un avec le plus.",
+          "item": "Calculateur",
+          "title": "Calculateurs"
         }
       },
       "fields": [
@@ -53,6 +62,11 @@
               "label": "Adres",
               "help": "Na przykład 09, 09-01 lub 7D0",
               "group": "Sterownik"
+            },
+            "fr": {
+              "group": "Calculateur",
+              "help": "Par exemple 09, 09-01 ou 7D0",
+              "label": "Adresse"
             }
           },
           "group": "Control unit",
@@ -72,6 +86,10 @@
             "pl": {
               "label": "Nazwa",
               "group": "Sterownik"
+            },
+            "fr": {
+              "group": "Calculateur",
+              "label": "Nom"
             }
           },
           "group": "Control unit"
@@ -89,6 +107,10 @@
             "pl": {
               "label": "Podzespół",
               "group": "Sterownik"
+            },
+            "fr": {
+              "group": "Calculateur",
+              "label": "Composant"
             }
           },
           "group": "Control unit"
@@ -105,6 +127,10 @@
             "pl": {
               "label": "Rewizja",
               "group": "Sterownik"
+            },
+            "fr": {
+              "group": "Calculateur",
+              "label": "Révision"
             }
           },
           "group": "Control unit"
@@ -121,6 +147,10 @@
             "pl": {
               "label": "Numer części (oprogramowanie)",
               "group": "Numery części i dane"
+            },
+            "fr": {
+              "group": "Références et données",
+              "label": "Référence (logiciel)"
             }
           },
           "group": "Part numbers and data",
@@ -138,6 +168,10 @@
             "pl": {
               "label": "Numer części (sprzęt)",
               "group": "Numery części i dane"
+            },
+            "fr": {
+              "group": "Références et données",
+              "label": "Référence (matériel)"
             }
           },
           "group": "Part numbers and data"
@@ -154,6 +188,10 @@
             "pl": {
               "label": "Numer seryjny",
               "group": "Numery części i dane"
+            },
+            "fr": {
+              "group": "Références et données",
+              "label": "Numéro de série"
             }
           },
           "group": "Part numbers and data"
@@ -173,6 +211,11 @@
               "label": "Zestaw danych",
               "help": "Nazwa zestawu danych, tak jak pokazuje ją narzędzie diagnostyczne",
               "group": "Numery części i dane"
+            },
+            "fr": {
+              "group": "Références et données",
+              "help": "Le nom du jeu de données, tel que l'outil de diagnostic l'affiche",
+              "label": "Jeu de données"
             }
           },
           "group": "Part numbers and data"
@@ -192,6 +235,11 @@
               "label": "Kod warsztatu",
               "help": "Kod warsztatu lub testera zapisany w sterowniku",
               "group": "Ostatni odczyt"
+            },
+            "fr": {
+              "group": "Dernière lecture",
+              "help": "Le code atelier ou testeur enregistré dans le calculateur",
+              "label": "Code atelier"
             }
           },
           "group": "Last read",
@@ -212,6 +260,11 @@
               "label": "Odczytano dnia",
               "help": "Dzień, w którym ten sterownik był ostatnio odczytany",
               "group": "Ostatni odczyt"
+            },
+            "fr": {
+              "group": "Dernière lecture",
+              "help": "Le jour de la dernière lecture de ce calculateur",
+              "label": "Lu le"
             }
           },
           "group": "Last read"
@@ -232,6 +285,11 @@
               "label": "Kodowanie fabryczne (hex)",
               "help": "Zapisywane raz, potem stałe.",
               "group": "Kodowanie"
+            },
+            "fr": {
+              "group": "Codage",
+              "help": "Écrit une fois, puis figé.",
+              "label": "Codage d'usine (hex)"
             }
           },
           "group": "Coding",
@@ -250,6 +308,10 @@
             "pl": {
               "label": "Kodowanie bieżące (hex)",
               "group": "Kodowanie"
+            },
+            "fr": {
+              "group": "Codage",
+              "label": "Codage actuel (hex)"
             }
           },
           "group": "Coding"
@@ -266,6 +328,10 @@
             "pl": {
               "label": "Informacje",
               "group": "Notatki i dostęp"
+            },
+            "fr": {
+              "group": "Notes et accès",
+              "label": "Infos"
             }
           },
           "group": "Notes and access",
@@ -283,6 +349,10 @@
             "pl": {
               "label": "Adaptacje i notatki",
               "group": "Notatki i dostęp"
+            },
+            "fr": {
+              "group": "Notes et accès",
+              "label": "Adaptations et notes"
             }
           },
           "group": "Notes and access"
@@ -302,6 +372,11 @@
               "label": "Kod dostępu",
               "help": "Kod logowania lub odblokowania sterownika. Ukryty, dopóki nie naciśniesz Pokaż.",
               "group": "Notatki i dostęp"
+            },
+            "fr": {
+              "group": "Notes et accès",
+              "help": "Code de connexion ou de déverrouillage du calculateur. Masqué tant que vous n'appuyez pas sur Afficher.",
+              "label": "Code d'accès"
             }
           },
           "group": "Notes and access"
@@ -323,6 +398,11 @@
           "title": "Podzespoły",
           "item": "Podzespół",
           "empty": "Brak podzespołów. Sterownik może mieć własne części, każdą z osobnym kodowaniem. Dodaj pierwszy plusem."
+        },
+        "fr": {
+          "empty": "Aucune sous-unité. Un calculateur peut avoir ses propres éléments, chacun avec son codage. Ajoutez-en un avec le plus.",
+          "item": "Sous-unité",
+          "title": "Sous-unités"
         }
       },
       "fields": [
@@ -341,6 +421,10 @@
             "pl": {
               "label": "Sterownik",
               "help": "Adres sterownika, do którego należy"
+            },
+            "fr": {
+              "help": "L'adresse du calculateur auquel elle appartient",
+              "label": "Calculateur"
             }
           }
         },
@@ -356,6 +440,9 @@
             },
             "pl": {
               "label": "Nazwa"
+            },
+            "fr": {
+              "label": "Nom"
             }
           }
         },
@@ -370,6 +457,9 @@
             },
             "pl": {
               "label": "Podzespół"
+            },
+            "fr": {
+              "label": "Composant"
             }
           }
         },
@@ -383,6 +473,9 @@
             },
             "pl": {
               "label": "Numer części"
+            },
+            "fr": {
+              "label": "Référence"
             }
           }
         },
@@ -396,6 +489,9 @@
             },
             "pl": {
               "label": "Numer seryjny"
+            },
+            "fr": {
+              "label": "Numéro de série"
             }
           }
         },
@@ -413,6 +509,10 @@
             "pl": {
               "label": "Kodowanie fabryczne (hex)",
               "help": "Zapisywane raz, potem stałe."
+            },
+            "fr": {
+              "help": "Écrit une fois, puis figé.",
+              "label": "Codage d'usine (hex)"
             }
           }
         },
@@ -427,6 +527,9 @@
             },
             "pl": {
               "label": "Kodowanie bieżące (hex)"
+            },
+            "fr": {
+              "label": "Codage actuel (hex)"
             }
           }
         },
@@ -440,6 +543,9 @@
             },
             "pl": {
               "label": "Notatki"
+            },
+            "fr": {
+              "label": "Notes"
             }
           }
         }
@@ -464,6 +570,11 @@
           "title": "Odczyty",
           "item": "Odczyt",
           "empty": "Brak odczytów. Odczyt to jedno skanowanie samochodu: dzień, stan licznika i znalezione kody usterek."
+        },
+        "fr": {
+          "empty": "Aucun relevé. Un relevé est une lecture du véhicule : le jour, le kilométrage et les codes défaut trouvés.",
+          "item": "Relevé",
+          "title": "Relevés"
         }
       },
       "fields": [
@@ -479,6 +590,9 @@
             },
             "pl": {
               "label": "Data"
+            },
+            "fr": {
+              "label": "Date"
             }
           }
         },
@@ -496,6 +610,10 @@
             "pl": {
               "label": "Narzędzie",
               "help": "Narzędzie diagnostyczne i jego wersja"
+            },
+            "fr": {
+              "help": "L'outil de diagnostic et sa version",
+              "label": "Outil"
             }
           }
         },
@@ -513,6 +631,10 @@
             "pl": {
               "label": "Stan licznika",
               "help": "Tak, jak pokazuje go narzędzie"
+            },
+            "fr": {
+              "help": "Tel que l'outil l'affiche",
+              "label": "Kilométrage"
             }
           }
         },
@@ -529,6 +651,10 @@
             "pl": {
               "label": "Napięcie akumulatora",
               "help": "Na początku i na końcu skanowania"
+            },
+            "fr": {
+              "help": "Au début et à la fin de la lecture",
+              "label": "Tension batterie"
             }
           }
         },
@@ -545,6 +671,10 @@
             "pl": {
               "label": "Kody usterek",
               "help": "Jeden w wierszu: sterownik, kod, tekst, stan"
+            },
+            "fr": {
+              "help": "Un par ligne : calculateur, code, texte, état",
+              "label": "Codes défaut"
             }
           }
         },
@@ -558,6 +688,9 @@
             },
             "pl": {
               "label": "Notatki"
+            },
+            "fr": {
+              "label": "Notes"
             }
           }
         }
@@ -582,6 +715,11 @@
           "title": "Historia",
           "item": "Zmiana",
           "empty": "Brak zmian. Dodaj pierwszą plusem."
+        },
+        "fr": {
+          "empty": "Aucune modification. Ajoutez-en une avec le plus.",
+          "item": "Modification",
+          "title": "Historique"
         }
       },
       "fields": [
@@ -597,6 +735,9 @@
             },
             "pl": {
               "label": "Data"
+            },
+            "fr": {
+              "label": "Date"
             }
           }
         },
@@ -615,6 +756,10 @@
             "pl": {
               "label": "Sterownik",
               "help": "Na przykład 09 Elektryka centralna"
+            },
+            "fr": {
+              "help": "Par exemple 09 Électronique centrale",
+              "label": "Calculateur"
             }
           }
         },
@@ -630,6 +775,9 @@
             },
             "pl": {
               "label": "Co zmieniono"
+            },
+            "fr": {
+              "label": "Ce qui a été modifié"
             }
           }
         },
@@ -643,6 +791,9 @@
             },
             "pl": {
               "label": "Stara wartość"
+            },
+            "fr": {
+              "label": "Ancienne valeur"
             }
           }
         },
@@ -656,6 +807,9 @@
             },
             "pl": {
               "label": "Nowa wartość"
+            },
+            "fr": {
+              "label": "Nouvelle valeur"
             }
           }
         },
@@ -669,6 +823,9 @@
             },
             "pl": {
               "label": "Notatka"
+            },
+            "fr": {
+              "label": "Remarque"
             }
           }
         }

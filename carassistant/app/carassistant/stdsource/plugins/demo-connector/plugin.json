@@ -420,6 +420,10 @@
     "pl": {
       "name": "Połączenie demo",
       "description": "Odtwarza dla samochodu demo zmyśloną jazdę: parkuje, ktoś wsiada, jedzie (pozycja się zmienia, zmienia się poziom), zatrzymuje się, ktoś wysiada, czasem z usterką - jeden raport co 5 sekund przez zwykły interfejs, jak prawdziwy podłączony samochód. Wyłącz (Start / Stop), a samochód stoi w miejscu."
+    },
+    "fr": {
+      "name": "Démonstration",
+      "description": "Joue un trajet fictif pour un véhicule de démonstration : stationné, on monte, on roule, on s'arrête, parfois avec un défaut - un envoi toutes les 5 secondes comme une vraie voiture connectée. Désactivez-le et la voiture ne bouge plus."
     }
   },
   "docs": "A demo plugin: it plays a made-up drive (parked, enter, start, drive, stop, leave) for a demo car and delivers the values through the normal Connector API, exactly like a real connection would. It needs no device and no settings. Start and stop it with the buttons on its tile. Every few drives it also delivers a made-up diagnostic scan - the control units that answer, several fault codes per control unit that come, stay, turn up now and then, move into the memory and go away again - so the Security page has something to show, of every kind. Look at the page Interfaces after a few minutes to see what it really sent.",
