@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.8 Beta
+- Neu: Partikelfilter-Werte beim Diesel (Ruß, letzte Regeneration, abgebrochene Regenerationen, Ölasche) und eine Kachel Partikelfilter mit Grenzen, die du selbst wählst. Fahrzeugdaten: bis zu 30 Werte, nach Gruppen sortiert. Ruhigere Startseite: Standort in einer Zeile, schlichte Schnell-erfassen-Knöpfe, die Seite springt bei Live-Updates nicht mehr nach oben.
+
 ## 0.8.7 Beta
 - Französisch als neue Sprache der App, dank eines Beitrags aus der Community (Pull Request 20) - auch in den Standard-Paketen, und Fotos französischer Belege werden gelesen. Noch nicht von vielen gegengelesen: sag uns, wenn ein Wort komisch klingt
 
