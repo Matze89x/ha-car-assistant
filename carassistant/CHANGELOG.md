@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.9 Beta
+- Plugin settings: own rows can run without a channel ('Disconnected') with a conversion of their own, fields inside a row can depend on a neighbour (show_if), new read endpoint GET /api/v1/vehicles/<id>/rows, tidier switch + help layout. Free signals without a row are noted once a day in the plugin's log (announced: a later API version accepts them only through a row). Raw data shows the VIN as it came with a plain comparison result. Fixes: a read that began before a save could keep an old saved address.
+
 ## 0.8.8 Beta
 - New: soot filter values for a diesel (soot, last regeneration, aborted regenerations, oil ash) and a Soot filter tile with limits you choose yourself. Vehicle data: up to 30 values, sorted in groups. Calmer Home: position on one line, plain Quick entry buttons, the page no longer jumps to the top on live updates.
 

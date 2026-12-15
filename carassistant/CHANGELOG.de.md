@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.9 Beta
+- Plugin-Einstellungen: eigene Zeilen laufen auch ohne Kanal ('Getrennt') mit eigener Umwandlung, Felder in einer Zeile können von einem Nachbarn abhängen (show_if), neuer Lese-Endpunkt GET /api/v1/vehicles/<id>/rows, ruhigeres Layout von Schalter + Hilfe. Freie Signale ohne Zeile stehen einmal am Tag im Log des Plugins (angekündigt: eine spätere API-Version nimmt sie nur noch über eine Zeile an). Rohdaten zeigen die Fahrgestellnummer offen mit einem Ergebnis in Klartext. Korrektur: ein Lesen, das vor einem Speichern begann, konnte eine alte gespeicherte Adresse behalten.
+
 ## 0.8.8 Beta
 - Neu: Partikelfilter-Werte beim Diesel (Ruß, letzte Regeneration, abgebrochene Regenerationen, Ölasche) und eine Kachel Partikelfilter mit Grenzen, die du selbst wählst. Fahrzeugdaten: bis zu 30 Werte, nach Gruppen sortiert. Ruhigere Startseite: Standort in einer Zeile, schlichte Schnell-erfassen-Knöpfe, die Seite springt bei Live-Updates nicht mehr nach oben.
 
