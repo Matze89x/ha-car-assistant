@@ -17,6 +17,40 @@ from . import connectors, items, transform
 PREFIX = "row."
 
 
+def all_ids(manifest: dict, vals: dict | None) -> tuple[set[str], set[str]]:
+    """``(the ids of the rows of the catalogue, the ids of the own rows)`` of a plugin with these stored settings."""
+    catalogue: set[str] = set()
+    own: set[str] = set()
+    for setting in manifest.get("settings", []):
+        if setting.get("type") != "items":
+            continue
+        catalogue |= {str(r["id"]) for r in setting.get("catalog", [])}
+        for got in items.parse((vals or {}).get(setting["key"])).get(items.CUSTOM) or []:
+            if isinstance(got, dict) and got.get("id"):
+                own.add(str(got["id"]))
+    return catalogue, own
+
+
+def forget_signals(conn: sqlite3.Connection, addon: dict, gone: set[str]) -> None:
+    """The raw values a plugin parked for rows that no longer exist go with them (a signal is only ever deleted when its name was a row of THIS plugin and no
+    other plugin of the car has a row of that name). Free signals that belong to no row are never touched."""
+    from . import addons
+
+    if not gone:
+        return
+    keep: set[str] = set()
+    for other in addons.list_for(conn, addon["vehicle_id"]):
+        if other["id"] != addon["id"]:
+            catalogue, own = all_ids(other["m"], other.get("vals"))
+            keep |= catalogue | own
+    for name in gone - keep:
+        conn.execute("DELETE FROM vehicle_signals WHERE vehicle_id = ? AND name = ?", (addon["vehicle_id"], name))
+    rules = transform.read(conn, addon["id"])  # and the conversion of such a row
+    left = {k: v for k, v in rules.items() if k not in {key_of(n) for n in gone}}
+    if left != rules:
+        transform.save(conn, addon["id"], left)
+
+
 def key_of(row_id: str) -> str:
     """Where the conversion of a row without channel is kept."""
     return PREFIX + row_id

@@ -5593,3 +5593,10 @@ nav.pager ~ .page-foot { display: none; }
 .conv > .raw-io.is-stored > div:nth-child(2) dd { border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 8%, transparent); }
 .conv > .raw-io.is-refused > div:nth-child(2) dd { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .set-swgrid .nm-row.sw-row.sw-row.sw-row:has(+ .addon-fhelp) { border-bottom: 0 !important; }  /* the help of a switch belongs to the switch: no line between them */
+/* a switch with a help text (a plugin's yes / no setting): the text is the second line of the switch, no gap and no line between, and the switch stands in the middle of the WHOLE thing (title + text) */
+.addon-field:has(> .sw-row + .addon-fhelp) { position: relative; }
+.addon-field:has(> .sw-row + .addon-fhelp) > .sw-row { min-height: 0; padding-top: 18px; padding-bottom: 0; }  /* the padding of the card (18 px) from the line to the text ... */
+.addon-field:has(> .sw-row + .addon-fhelp) > .sw-row .nm-t { padding-right: 64px; }
+.addon-field:has(> .sw-row + .addon-fhelp) > .sw-row .switch { position: absolute; top: calc(50% + 9px); right: 0; transform: translateY(-50%); }  /* the middle of the TEXT (title + help): the 18 px of padding above the title are not part of it, so half of them move the switch down */
+.addon-field:has(> .sw-row + .addon-fhelp) > .addon-fhelp { margin: 0; padding: 2px 64px 0 0; }
+/* ... and the same 18 px from the text to the edge of the card (its own padding): the row has its natural height, nothing fixed, nothing cut */

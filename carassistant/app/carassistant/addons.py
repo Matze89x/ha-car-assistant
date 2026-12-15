@@ -3060,7 +3060,16 @@ def set_up(conn: sqlite3.Connection, vehicle_id: int, addon: dict, form: dict, o
         (json.dumps(_sealed(addon["m"], values)), token_id, addon["id"]),
     )
     _sync_chosen(conn, addon, values)
+    _forget_rows(conn, addon, addon.get("vals"), values)
     return token
+
+
+def _forget_rows(conn: sqlite3.Connection, addon: dict, before: dict | None, after: dict) -> None:
+    """Own rows that the person deleted (or gave another id): what the plugin parked for them goes with them."""
+    from . import rowsio
+
+    gone = rowsio.all_ids(addon["m"], before)[1] - rowsio.all_ids(addon["m"], after)[1]
+    rowsio.forget_signals(conn, addon, gone)
 
 
 def _sync_chosen(conn: sqlite3.Connection, addon: dict, values: dict) -> None:
@@ -3218,6 +3227,10 @@ def set_active(conn: sqlite3.Connection, addon: dict, on: bool) -> None:
 
 
 def remove(conn: sqlite3.Connection, addon: dict) -> None:
+    from . import rowsio
+
+    catalogue, own = rowsio.all_ids(addon["m"], addon.get("vals"))
+    rowsio.forget_signals(conn, addon, catalogue | own)  # what it parked for its rows goes with it
     connectors.delete_logs(conn, addon["vehicle_id"], addon["addon_id"], addon["m"].get("name", ""))  # its log lines go with it
     connectors.set_plugin_debug(conn, addon["vehicle_id"], addon["addon_id"], False)
     if addon["token_id"]:

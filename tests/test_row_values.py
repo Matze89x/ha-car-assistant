@@ -138,3 +138,46 @@ def test_an_expression_that_needs_no_value_makes_one_without_raw_data():
     assert rowsio.convert(None, '"123"') == ("123", "") or rowsio.convert(None, '"123"') == (123, "")
     assert rowsio.convert(None, "value | float / 10") == (None, "")  # one that needs the value waits for it
     assert rowsio.convert(None, "") == (None, "")
+
+
+def _rows_and_signals(client, names):
+    vid, pk, h = _plugin(client)
+    _save(client, vid, pk, [{"id": n, "label": n, "unit": "g"} for n in names])
+    client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {n: "5" for n in names} | {"kombi.odo_km": "100"}}, headers=h)
+    with db.tx() as conn:
+        transform.merge(conn, pk, {rowsio.key_of(n): "value | float" for n in names})
+    return vid, pk, h
+
+
+def _names(vid):
+    with db.tx() as conn:
+        return set(__import__("carassistant").connectors.read_signals(conn, vid))
+
+
+def test_what_was_parked_for_a_deleted_row_goes_with_it_and_free_signals_stay(client):
+    vid, pk, _ = _rows_and_signals(client, ["soot", "ash"])
+    assert _names(vid) >= {"soot", "ash", "kombi.odo_km"}
+    _save(client, vid, pk, [{"id": "soot", "label": "soot", "unit": "g"}])  # "ash" is deleted
+    assert "ash" not in _names(vid) and {"soot", "kombi.odo_km"} <= _names(vid)
+    with db.tx() as conn:
+        rules = transform.read(conn, pk)
+    assert rowsio.key_of("ash") not in rules and rowsio.key_of("soot") in rules  # and its conversion
+
+
+def test_what_a_removed_plugin_parked_for_its_rows_goes_with_it_and_free_signals_stay(client):
+    vid, pk, _ = _rows_and_signals(client, ["soot"])
+    with db.tx() as conn:
+        addons.remove(conn, addons.get(conn, vid, pk))
+    assert "soot" not in _names(vid) and "kombi.odo_km" in _names(vid)
+
+
+def test_the_free_signals_never_reach_home_assistant():
+    """Only the channels (the fields of the Plugin API) go on to Home Assistant; the free signals stay in the app (Debug page, read back, value tiles)."""
+    from pathlib import Path
+
+    folder = Path(__file__).resolve().parent.parent / "carassistant" / "app" / "carassistant"
+    for name in ("mqtt_ha.py", "mqtt.py", "ha_legacy.py", "habridge.py", "habridge_slots.py", "halive.py", "habridge_web.py"):
+        path = folder / name
+        if path.exists():
+            text = path.read_text(encoding="utf-8")
+            assert "vehicle_signals" not in text and "read_signals" not in text, f"{name} must not read the free signals"
