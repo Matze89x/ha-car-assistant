@@ -513,6 +513,8 @@ async def api_refuel(request: Request, vehicle_id: int):
 @app.post("/api/v1/vehicles/{vehicle_id}/signals")
 async def api_signals(request: Request, vehicle_id: int):
     """Free, car-specific values the app only keeps (and shows on the Debug page)."""
+    from . import addons, rowsio
+
     data, failed = await _json(request, MAX_BIG_BODY)
     if failed:
         return failed
@@ -523,6 +525,9 @@ async def api_signals(request: Request, vehicle_id: int):
             stored = connectors.ingest_signals(conn, vehicle_id, data)
         except connectors.ApiError as exc:
             return _err(exc.code, exc.message, exc.status)
+        token_id = request.state.api_token["id"]
+        if sender := next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == token_id), None):
+            rowsio.note_unassigned(conn, sender, [n for n, v in data["signals"].items() if v is not None])
         control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
     return {"ok": True, "stored": stored, "control": control}
 

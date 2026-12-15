@@ -181,3 +181,19 @@ def test_the_free_signals_never_reach_home_assistant():
         if path.exists():
             text = path.read_text(encoding="utf-8")
             assert "vehicle_signals" not in text and "read_signals" not in text, f"{name} must not read the free signals"
+
+
+def test_a_free_signal_without_a_row_is_told_once_a_day_in_the_log_of_the_plugin(client):
+    vid, pk, h = _plugin(client)
+    _save(client, vid, pk, [{"id": "soot", "label": "Soot", "unit": "g"}])
+    rowsio._told.clear()
+    post = lambda signals: client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": signals}, headers=h)  # noqa: E731
+    assert post({"soot": "1", "kombi.odo_km": "100"}).status_code == 200
+    assert post({"kombi.odo_km": "101"}).status_code == 200  # the same name again today: no second line
+    with db.tx() as conn:
+        lines = [r["message"] for r in conn.execute("SELECT message FROM vehicle_logs WHERE vehicle_id = ?", (vid,))]
+    told = [m for m in lines if "kombi.odo_km" in m and "no row" in m]
+    assert len(told) == 1 and not any("'soot'" in m and "no row" in m for m in lines)  # a row of its own is no stranger
+    assert (
+        client.get(f"/api/v1/vehicles/{vid}/signals", headers=h).json()["signals"]["kombi.odo_km"]["value"] == "101"
+    )  # nothing is refused

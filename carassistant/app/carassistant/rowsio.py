@@ -31,6 +31,34 @@ def all_ids(manifest: dict, vals: dict | None) -> tuple[set[str], set[str]]:
     return catalogue, own
 
 
+_told: dict[
+    tuple[int, int, str], str
+] = {}  # (car, plugin, name) -> the day the log said it last: ONE line a day per name, not one per post
+
+
+def note_unassigned(conn: sqlite3.Connection, addon: dict, names: list[str]) -> None:
+    """A plugin parked a free signal that no row of its own is connected to ('Disconnected'): said once a day in ITS log, so that it can be assigned to a
+    row (there it can be seen, converted and tidied up) instead of lying around. Nothing is refused: the free signals stay what they were (docs/api.md)."""
+    from datetime import date
+
+    catalogue, own = all_ids(addon["m"], addon.get("vals"))
+    today = date.today().isoformat()
+    for name in sorted(set(names) - catalogue - own):
+        mark = (addon["vehicle_id"], addon["id"], name)
+        if _told.get(mark) == today:
+            continue
+        _told[mark] = today
+        connectors.app_log(
+            conn,
+            addon["vehicle_id"],
+            addon["addon_id"],
+            "warn",
+            "app",
+            f"A value for '{name}' came in, but no row of this plugin is connected to it. Add a row with the channel 'Disconnected' and the name '{name}' "
+            "to see it, convert it and keep it tidy. Free values without a row will not be accepted in a later API version.",
+        )
+
+
 def forget_signals(conn: sqlite3.Connection, addon: dict, gone: set[str]) -> None:
     """The raw values a plugin parked for rows that no longer exist go with them (a signal is only ever deleted when its name was a row of THIS plugin and no
     other plugin of the car has a row of that name). Free signals that belong to no row are never touched."""
