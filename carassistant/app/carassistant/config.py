@@ -193,19 +193,26 @@ def dev_mode() -> bool:
 
 
 _ext_cache: tuple[float, str] | None = None
+_ext_generation = 0  # counts every forget_external(): a read that began before one must not put its (old) answer into the cache afterwards
 
 
 def _stored_external() -> str:
     global _ext_cache
     now = time.monotonic()
-    if _ext_cache is None or now - _ext_cache[0] > 5:  # read the database at most every 5 seconds (this runs on every request)
+    cached = _ext_cache
+    if cached is None or now - cached[0] > 5:  # read the database at most every 5 seconds (this runs on every request)
+        generation = _ext_generation
         value = (stored_setting("ext.url") or "").strip().rstrip("/")
-        _ext_cache = (now, value if value.startswith(("http://", "https://")) else "")
-    return _ext_cache[1]
+        value = value if value.startswith(("http://", "https://")) else ""
+        if generation == _ext_generation:  # nothing was saved or forgotten while we read: the answer may be kept
+            _ext_cache = (now, value)
+        return value
+    return cached[1]
 
 
 def forget_external() -> None:
-    global _ext_cache
+    global _ext_cache, _ext_generation
+    _ext_generation += 1
     _ext_cache = None
 
 

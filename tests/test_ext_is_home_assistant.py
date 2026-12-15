@@ -321,3 +321,21 @@ def test_an_address_of_home_assistant_cloud_cannot_be_saved(client):
             assert "m=err.ext_is_ha" in answer.headers["location"] and config.external_url() == "", refused
     fine = client.post("/settings/external-url", data={"host": "nabu.casa.example.com"}, follow_redirects=False)
     assert "m=saved" in fine.headers["location"] and config.external_url() == "https://nabu.casa.example.com"
+
+
+def test_a_read_that_began_before_a_save_cannot_keep_the_old_address_in_the_cache(client, monkeypatch):
+    """The flake of the CI: a second thread read the database BEFORE the address was saved and put its old answer into the cache AFTER it was forgotten -
+    then the address looked unset for five seconds."""
+    _set("")
+    real = config.stored_setting
+
+    def slow(key):
+        old = real(key)  # (the read happens first ...)
+        _set("https://ha.example.com")  # ... the save and the forget come in between ...
+        return old  # ... and the old answer arrives afterwards
+
+    monkeypatch.setattr(config, "stored_setting", slow)
+    config.forget_external()
+    config.external_url()
+    monkeypatch.setattr(config, "stored_setting", real)
+    assert config.external_url() == "https://ha.example.com"
