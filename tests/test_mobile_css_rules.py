@@ -37,3 +37,8 @@ def test_a_half_field_is_one_column_as_wide_as_itself():
 
 def test_the_three_tiles_of_the_plug_card_do_not_bleed_out_of_their_card():
     assert "margin-inline: 0" in _rule("form.set-form .set-card.set-panel > .av-list > .addon-value")
+
+
+def test_two_fields_side_by_side_keep_their_input_boxes_on_one_line():
+    found = re.search(r"(?m)^\.it-in > \.it-f\.is-half[^{]*\{([^}]*)\}", CSS)
+    assert found and "align-content: space-between" in found.group(1) and "align-self: stretch" in found.group(1)
