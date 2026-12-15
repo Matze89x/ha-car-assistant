@@ -13,6 +13,7 @@ page, lets a script do what the person does, and takes the picture.
 
 from __future__ import annotations
 
+import atexit
 import base64
 import json
 import os
@@ -98,53 +99,105 @@ class _Socket:
                     return message.decode()
 
 
+_shared: dict | None = None  # the ONE Chrome of this process (a test worker): started at the first use, ended with the process
+
+
+def _start_chrome() -> dict:
+    """Starts a headless Chrome with its own profile and a debugging port; ``{"proc", "port", "tmp"}`` once it answers. Now and then Chrome does not come up on a
+    busy machine (the CI runs many tests at once): a second start is cheap."""
+    for _attempt in range(2):
+        tmp = Path(tempfile.mkdtemp(prefix="ca-chrome-"))
+        port = _free_port()
+        proc = subprocess.Popen(
+            [
+                CHROME,
+                "--headless=new",
+                "--disable-gpu",
+                "--hide-scrollbars",
+                "--disable-extensions",
+                "--disable-background-networking",
+                "--disable-sync",
+                "--disable-component-update",
+                "--no-default-browser-check",
+                "--disable-dev-shm-usage",
+                "--mute-audio",
+                "--no-first-run",
+                *(
+                    ["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []
+                ),  # a root user (a container) cannot use the sandbox
+                f"--remote-debugging-port={port}",
+                f"--user-data-dir={tmp}",
+                "about:blank",
+            ],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        end = time.time() + 25
+        while time.time() < end and proc.poll() is None:
+            try:
+                json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=2))
+                return {"proc": proc, "port": port, "tmp": tmp}
+            except Exception:
+                time.sleep(0.3)
+        proc.kill()  # it never came up (or died): clean up and try once more
+        proc.wait(timeout=10)
+        shutil.rmtree(tmp, ignore_errors=True)
+    raise RuntimeError("Chrome did not start")
+
+
+def _stop_chrome(chrome: dict) -> None:
+    chrome["proc"].terminate()
+    try:
+        chrome["proc"].wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        chrome["proc"].kill()
+    time.sleep(0.3)  # Chrome is still writing its profile for a moment
+    shutil.rmtree(chrome["tmp"], ignore_errors=True)
+
+
+def _shared_chrome() -> dict:
+    global _shared
+    if _shared is None or _shared["proc"].poll() is not None:  # (a Chrome that died is replaced)
+        if _shared is not None:
+            shutil.rmtree(_shared["tmp"], ignore_errors=True)
+        _shared = _start_chrome()
+    return _shared
+
+
+@atexit.register
+def _end_shared() -> None:
+    global _shared
+    if _shared is not None:
+        _stop_chrome(_shared)
+        _shared = None
+
+
 class Browser:
+    """One browser for one test. By default a tab in its OWN browser context (own cookies and storage, as a fresh profile) of the one Chrome of this process:
+    starting a Chrome for every test cost over a second each. ``CA_CHROME_SHARED=0`` starts a Chrome of its own for every ``Browser`` (the old way)."""
+
     def __init__(self):
         self.next_id = 0
         self.events: list[dict] = []  # what the page reported since the last ``drain``: script errors, console errors, failed requests
-        target = None
-        for _attempt in range(2):  # now and then Chrome does not come up on a busy machine (the CI runs many tests at once): a second start is cheap
-            self.tmp = Path(tempfile.mkdtemp(prefix="ca-chrome-"))
-            self.port = _free_port()
-            self.proc = subprocess.Popen(
-                [
-                    CHROME,
-                    "--headless=new",
-                    "--disable-gpu",
-                    "--hide-scrollbars",
-                    "--disable-extensions",
-                    "--disable-background-networking",
-                    "--disable-sync",
-                    "--disable-component-update",
-                    "--no-default-browser-check",
-                    "--disable-dev-shm-usage",
-                    "--mute-audio",
-                    "--no-first-run",
-                    *(
-                        ["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []
-                    ),  # a root user (a container) cannot use the sandbox
-                    f"--remote-debugging-port={self.port}",
-                    f"--user-data-dir={self.tmp}",
-                    "about:blank",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-            end = time.time() + 25
-            while time.time() < end and target is None and self.proc.poll() is None:
-                try:
-                    pages = json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json", timeout=2))
-                    target = next((p for p in pages if p.get("type") == "page"), None)
-                except Exception:
-                    time.sleep(0.3)
-            if target is not None:
-                break
-            self.proc.kill()  # it never came up (or died): clean up and try once more
-            self.proc.wait(timeout=10)
-            shutil.rmtree(self.tmp, ignore_errors=True)
-        if target is None:
-            raise RuntimeError("Chrome did not start")
-        self.ws = _Socket(target["webSocketDebuggerUrl"])
+        self.own: dict | None = None
+        self.context = ""
+        if os.environ.get("CA_CHROME_SHARED", "1") == "0":
+            self.own = _start_chrome()
+            chrome = self.own
+        else:
+            chrome = _shared_chrome()
+        self.port = chrome["port"]
+        if self.own is not None:
+            self.proc, self.tmp = chrome["proc"], chrome["tmp"]
+            pages = json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json", timeout=5))
+            page_ws = next(p for p in pages if p.get("type") == "page")["webSocketDebuggerUrl"]
+        else:
+            version = json.load(urllib.request.urlopen(f"http://127.0.0.1:{self.port}/json/version", timeout=5))
+            self.root = _Socket(version["webSocketDebuggerUrl"])
+            self.context = self._root_call("Target.createBrowserContext")["browserContextId"]
+            target_id = self._root_call("Target.createTarget", url="about:blank", browserContextId=self.context)["targetId"]
+            page_ws = f"ws://127.0.0.1:{self.port}/devtools/page/{target_id}"
+        self.ws = _Socket(page_ws)
         self.call("Page.enable")
         for domain in ("Runtime", "Network", "Log"):
             self.call(f"{domain}.enable")
@@ -162,7 +215,9 @@ class Browser:
                 "if(document.documentElement){add();}else{new MutationObserver(function(m,o){if(document.documentElement){o.disconnect();add();}}).observe(document,{childList:true});}})()"
             ),
         )
-        if os.environ.get("CA_CHROME_CPU_THROTTLE"):  # e.g. 6: Chrome runs six times slower - to find the timing problems of a slow machine (the CI) here
+        if os.environ.get(
+            "CA_CHROME_CPU_THROTTLE"
+        ):  # e.g. 6: Chrome runs six times slower - to find the timing problems of a slow machine (the CI) here
             self.call("Emulation.setCPUThrottlingRate", rate=float(os.environ["CA_CHROME_CPU_THROTTLE"]))
 
     def __enter__(self) -> Browser:
@@ -171,14 +226,33 @@ class Browser:
     def __exit__(self, *exc) -> None:
         self.close()
 
+    def _root_call(self, method: str, **params):
+        """A command to the browser itself (not to the page): the contexts and the tabs."""
+        self.root_id = getattr(self, "root_id", 0) + 1
+        self.root.send(json.dumps({"id": self.root_id, "method": method, "params": params}))
+        while True:
+            reply = json.loads(self.root.recv())
+            if reply.get("id") == self.root_id:
+                if "error" in reply:
+                    raise RuntimeError(f"{method}: {reply['error']}")
+                return reply.get("result", {})
+
     def close(self) -> None:
-        self.proc.terminate()
-        try:
-            self.proc.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            self.proc.kill()
-        time.sleep(0.3)  # Chrome is still writing its profile for a moment
-        shutil.rmtree(self.tmp, ignore_errors=True)
+        if self.own is not None:
+            _stop_chrome(self.own)
+            self.own = None
+            return
+        if self.context:  # the context goes with its tab, its cookies and its storage
+            try:
+                self._root_call("Target.disposeBrowserContext", browserContextId=self.context)
+            except Exception:  # (the Chrome is already gone: nothing to clean up)
+                pass
+            self.context = ""
+        for sock in (getattr(self, "ws", None), getattr(self, "root", None)):
+            try:
+                sock.sock.close()  # type: ignore[union-attr]
+            except Exception:
+                pass
 
     def call(self, method: str, **params):
         self.next_id += 1
@@ -265,7 +339,9 @@ class Browser:
                 if self.run(f"!!({js})"):
                     return
             except RuntimeError as err:
-                if "TypeError" not in str(err):  # a page that is just being replaced has no body yet: wait on; any other script error is real
+                if "TypeError" not in str(
+                    err
+                ):  # a page that is just being replaced has no body yet: wait on; any other script error is real
                     raise
             time.sleep(0.4)
         raise RuntimeError(f"timed out waiting for: {js}")
