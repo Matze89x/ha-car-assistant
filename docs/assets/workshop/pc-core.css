@@ -5473,9 +5473,6 @@ dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter
 /* the "?" stands at the right of the label line, so an explanation costs no line until it is asked for */
 .it-f { position: relative; align-self: start; grid-template-columns: minmax(0, 1fr); }  /* (ONE column as wide as the field: its box must not grow to its text and run over the field beside it - two half fields on a phone) */
 .it-f .ifp-btn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }  /* (a long name of a channel is cut with dots in its half) */
-.it-f > .it-q { position: absolute; top: -5px; right: 0; display: inline-flex; width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; align-items: center; justify-content: center; border: 0; background: none; box-shadow: none; color: var(--muted); }
-.it-f:has(> .it-q) { padding-right: 28px; }  /* (the title of a field breaks BEFORE the (?) at its right end, never runs under it; the field and its note below keep the full width) */
-.it-f:has(> .it-q) > :not(.it-q) { margin-right: -28px; }
 .it-in > .it-f.is-half, .conv-mid > .it-f.is-half, .it-in > .it-f:has(+ .it-f.is-half) { align-self: stretch; align-content: space-between; }  /* (two fields side by side: the title may take two lines, the input boxes stay on one line at the bottom) */
 .it-help { font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
 .it-help[hidden] { display: none; }

@@ -1917,11 +1917,3 @@ document.addEventListener("input", function (event) {
   if (!event.target.matches || !event.target.matches(".jin-search [data-find]")) { return; }
   event.stopPropagation(); found(event.target.closest(".jin-search"));
 }, true);
-// The "?" at a field of an own row: shows and hides its short explanation.
-document.addEventListener("click", function (event) {
-  var q = event.target.closest && event.target.closest(".it-q");
-  if (!q) { return; }
-  event.preventDefault();
-  var help = q.nextElementSibling;
-  help.hidden = !help.hidden; q.setAttribute("aria-expanded", help.hidden ? "false" : "true");
-});

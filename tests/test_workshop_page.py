@@ -75,7 +75,6 @@ def test_the_preview_uses_the_classes_of_the_page_of_settings():
         "it-more",
         "it-chip",
         "it-title",
-        "it-q",
         "ifp-ic",
         "it-on",
         "it-off",

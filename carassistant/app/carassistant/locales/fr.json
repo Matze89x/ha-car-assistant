@@ -1526,8 +1526,6 @@
   "hex.bit": "un bit en oui / non",
   "hex.signed": "avec signe moins (2 octets)",
   "hex.text": "en texte lisible",
-  "search.title": "Recherche",
-  "search.none": "Aucun résultat.",
   "hex.conv": "Convertisseur hexadécimal",
   "hex.dec": "Décimal",
   "hex.hex": "Hexa",

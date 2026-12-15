@@ -21,11 +21,6 @@ def test_the_conversion_block_is_one_column_as_wide_as_its_row():
     assert "grid-template-columns: minmax(0, 1fr)" in _rule(".conv")
 
 
-def test_the_title_of_a_field_makes_room_for_its_question_mark():
-    assert "padding-right" in _rule(".it-f:has(> .it-q)")
-    assert "margin-right: -" in _rule(".it-f:has(> .it-q) > :not(.it-q)")  # (the field itself keeps the full width)
-
-
 def test_the_badges_of_a_fault_get_their_own_row_on_a_phone():
     block = re.search(r"@media \(max-width: 520px\) \{[^@]*?\.dg-f-badges[^@]*?\n\}", CSS)
     assert block and '"top chev" "badges chev" "title chev"' in block.group(0)
