@@ -4995,6 +4995,11 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 @media (max-width: 400px) { .dg-f-code { font-size: 20px; } .dg-f-top { flex-direction: column; align-items: flex-start; gap: 2px; } }  /* (a phone: the family stands UNDER the code, never cut) */
 .dg-f-lead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .dg-f-badges { grid-area: badges; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+@media (max-width: 520px) {  /* (a phone: the badges - New, where the text comes from, the state - stand in a row of their own UNDER the code, never over it) */
+  .dg-fault > :is(summary, .dg-f-sum) { grid-template-columns: minmax(0, 1fr) 18px; grid-template-areas: "top chev" "badges chev" "title chev"; }
+  .dg-f-badges { justify-content: flex-start; }
+  .dg-f-badges:empty { display: none; }
+}
 .dg-f-title { grid-area: title; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .dg-f-title small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; color: var(--muted); }
 .dg-f-chev { grid-area: chev; display: inline-grid; color: var(--muted); }
@@ -5426,7 +5431,7 @@ dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter
 .raw-io.is-stored > div:nth-child(2) dd { color: var(--ok); }
 .raw-io.is-refused > div:nth-child(2) dd { color: var(--accent-ink, var(--accent-hi)); }
 @media (max-width: 480px) { .raw-io { grid-template-columns: minmax(0, 1fr); } }
-.conv { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
+.conv { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }  /* (ONE column as wide as the row: without it the track grows to the widest field and pushes the raw data, the conversion and the channel out of the window on a phone) */
 .conv-t { font-family: inherit; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 /* the braces and the help belong to the field: one frame */
 .jin { display: flex; align-items: stretch; min-height: 42px; border: 1px solid var(--glass-b); border-radius: var(--r-s); background: rgba(var(--fg-rgb), .06); }
@@ -5466,8 +5471,11 @@ dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter
 .jin-res code { font-family: var(--mono, monospace); color: var(--ok); overflow-wrap: anywhere; }
 .jin-acts { display: flex; justify-content: flex-end; }
 /* the "?" stands at the right of the label line, so an explanation costs no line until it is asked for */
-.it-f { position: relative; align-self: start; }
+.it-f { position: relative; align-self: start; grid-template-columns: minmax(0, 1fr); }  /* (ONE column as wide as the field: its box must not grow to its text and run over the field beside it - two half fields on a phone) */
+.it-f .ifp-btn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }  /* (a long name of a channel is cut with dots in its half) */
 .it-f > .it-q { position: absolute; top: -5px; right: 0; display: inline-flex; width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; align-items: center; justify-content: center; border: 0; background: none; box-shadow: none; color: var(--muted); }
+.it-f:has(> .it-q) { padding-right: 28px; }  /* (the title of a field breaks BEFORE the (?) at its right end, never runs under it; the field and its note below keep the full width) */
+.it-f:has(> .it-q) > :not(.it-q) { margin-right: -28px; }
 .it-help { font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--muted); }
 .it-help[hidden] { display: none; }
 .set-card > .addon-field { position: relative; }
@@ -5516,7 +5524,7 @@ form.set-form .set-card.set-panel > .av-list { grid-column: 1 / -1; display: gri
 .jin-search .mi-t small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .jin-search .hint { padding: 0 8px 8px; }
 /* the values under the fields of such a window: small boxes, drawn as the raw data / output of a conversion (.raw-io) */
-form.set-form .set-card.set-panel > .av-list > .addon-value { padding: 8px 10px; border: 0; border-radius: var(--r-s); background: rgba(127, 127, 127, .1); min-width: 0; }
+form.set-form .set-card.set-panel > .av-list > .addon-value { margin-inline: 0; padding: 8px 10px; border: 0; border-radius: var(--r-s); background: rgba(127, 127, 127, .1); min-width: 0; }
 form.set-form .set-card.set-panel > .av-list > .addon-value .av-row { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; padding: 0; }
 form.set-form .set-card.set-panel > .av-list > .addon-value .av-l { font-size: 12px; }
 form.set-form .set-card.set-panel > .av-list > .addon-value .av-v { text-align: start; }
