@@ -10,6 +10,7 @@ the text of its field ``unit`` (a text field the package declares in its row fie
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 
 from . import connectors, items, transform
@@ -43,7 +44,13 @@ def note_unassigned(conn: sqlite3.Connection, addon: dict, names: list[str]) -> 
 
     catalogue, own = all_ids(addon["m"], addon.get("vals"))
     today = date.today().isoformat()
+    if len(_told) > 4000:  # a plugin that cycles through names must not make the list grow without end
+        _told.clear()
     for name in sorted(set(names) - catalogue - own):
+        if not items.ID.match(
+            name
+        ):  # a name that no row could ever have (a dot, longer than 32): nothing to tell, the free signal stays what it is
+            continue
         mark = (addon["vehicle_id"], addon["id"], name)
         if _told.get(mark) == today:
             continue
@@ -55,7 +62,7 @@ def note_unassigned(conn: sqlite3.Connection, addon: dict, names: list[str]) -> 
             "warn",
             "app",
             f"A value for '{name}' came in, but no row of this plugin is connected to it. Add a row with the channel 'Disconnected' and the name '{name}' "
-            "to see it, convert it and keep it tidy. Free values without a row will not be accepted in a later API version.",
+            "to see it, convert it and keep it tidy. Free values without a row may not be accepted in a later API version.",
         )
 
 
@@ -125,6 +132,8 @@ def _plain(value):
         try:
             number = float(value.strip().replace(",", "."))
         except ValueError:
+            return value
+        if not math.isfinite(number):  # 'nan', 'inf': a text, not a number (and no JSON for them)
             return value
         return int(number) if number.is_integer() else number
     return value

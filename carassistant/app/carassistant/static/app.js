@@ -1746,6 +1746,11 @@ document.addEventListener("click", function (e) {
     var rows = box.querySelectorAll("[data-it-own]"), add = box.querySelector(".it-add");
     Array.prototype.forEach.call(rows, function (row, i) {
       Array.prototype.forEach.call(row.querySelectorAll("[name]"), function (el) { el.name = el.name.replace(/__~(?:\d+|#)__/, "__~" + i + "__"); });
+      Array.prototype.forEach.call(row.querySelectorAll("[data-rowif-base]"), function (el) {  // the condition of a field names its neighbours by the same numbered names
+        el.setAttribute("data-rowif-base", el.getAttribute("data-rowif-base").replace(/__~(?:\d+|#)__/, "__~" + i + "__"));
+      });
+      var first = row.querySelector("input, select, textarea");
+      if (first) { first.dispatchEvent(new Event("input", { bubbles: true })); }  // the conditions are looked at again with the new names
     });
     if (add) { add.setAttribute("data-n", String(rows.length)); }
   }

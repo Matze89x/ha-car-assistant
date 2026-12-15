@@ -188,12 +188,52 @@ def test_a_free_signal_without_a_row_is_told_once_a_day_in_the_log_of_the_plugin
     _save(client, vid, pk, [{"id": "soot", "label": "Soot", "unit": "g"}])
     rowsio._told.clear()
     post = lambda signals: client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": signals}, headers=h)  # noqa: E731
-    assert post({"soot": "1", "kombi.odo_km": "100"}).status_code == 200
-    assert post({"kombi.odo_km": "101"}).status_code == 200  # the same name again today: no second line
+    assert post({"soot": "1", "stranger_km": "100"}).status_code == 200
+    assert post({"stranger_km": "101"}).status_code == 200  # the same name again today: no second line
     with db.tx() as conn:
         lines = [r["message"] for r in conn.execute("SELECT message FROM vehicle_logs WHERE vehicle_id = ?", (vid,))]
-    told = [m for m in lines if "kombi.odo_km" in m and "no row" in m]
+    told = [m for m in lines if "stranger_km" in m and "no row" in m]
     assert len(told) == 1 and not any("'soot'" in m and "no row" in m for m in lines)  # a row of its own is no stranger
+    assert client.get(f"/api/v1/vehicles/{vid}/signals", headers=h).json()["signals"]["stranger_km"]["value"] == "101"  # nothing is refused
+
+
+def test_nan_and_inf_are_texts_not_numbers_and_the_rows_answer_stays_valid_json(client):
+    vid, pk, h = _plugin(client)
+    _save(client, vid, pk, [{"id": "mode", "label": "Mode", "unit": ""}])
+    client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {"mode": "nan"}}, headers=h)
+    got = client.get(f"/api/v1/vehicles/{vid}/rows", headers=h)
+    assert got.status_code == 200 and got.json()["rows"]["mode"]["value"] == "nan"
+    client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {"mode": "Infinity"}}, headers=h)
+    assert client.get(f"/api/v1/vehicles/{vid}/rows", headers=h).json()["rows"]["mode"]["value"] == "Infinity"
+
+
+def test_a_name_no_row_can_have_is_not_told_in_the_log(client):
+    vid, _pk, h = _plugin(client)
+    rowsio._told.clear()
+    client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {"kombi.odo_km": "1", "strange": "2"}}, headers=h)
+    with db.tx() as conn:
+        lines = [r["message"] for r in conn.execute("SELECT message FROM vehicle_logs WHERE vehicle_id = ?", (vid,))]
+    assert not any("kombi.odo_km" in m and "no row" in m for m in lines)  # a dot: no row could have this name
+    assert any("'strange'" in m and "no row" in m for m in lines)
+
+
+def test_the_vin_is_shown_open_and_the_result_of_the_comparison_in_plain_words(client):
+    from carassistant import i18n, rawdata
+
+    vid, pk, h = _plugin(client)
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicles SET vin = 'WXYZ1234567890123' WHERE id = ?", (vid,))
+    de = i18n.translator("de")
+    post = lambda vin: client.post(f"/api/v1/vehicles/{vid}/data", json={"vin": vin}, headers=h)  # noqa: E731
+    assert post("WXYZ1234567890123").status_code == 200
+    with db.tx() as conn:
+        got = rawdata.channels(conn, vid, pk, de)["vin"]
     assert (
-        client.get(f"/api/v1/vehicles/{vid}/signals", headers=h).json()["signals"]["kombi.odo_km"]["value"] == "101"
-    )  # nothing is refused
+        "WXYZ1234567890123" in got["raw"]
+        and got["out"] == "Stimmt mit der eingetragenen Fahrgestellnummer überein"
+        and got["state"] == "stored"
+    )
+    assert post("AAAA0000000000000").status_code == 409
+    with db.tx() as conn:
+        got = rawdata.channels(conn, vid, pk, de)["vin"]
+    assert got["out"] == "Weicht von der eingetragenen Fahrgestellnummer ab" and "matches" not in got["out"]

@@ -15,8 +15,6 @@ MAX_VALUE = 120
 
 
 def _short(field: str, value) -> str:
-    if field == "vin":
-        return "•••"
     text = json.dumps(value, ensure_ascii=False, separators=(", ", ": "))
     return text if len(text) <= MAX_VALUE else text[: MAX_VALUE - 1] + "…"
 
@@ -86,7 +84,18 @@ def channels(conn: sqlite3.Connection, vehicle_id: int, addon_pk: int, t) -> dic
             text = t("raw.dropped", field=row["why"])
         else:
             text = t("raw.refused", why=row["why"])
-        out[channel] = {"raw": raw, "out": text, "state": row["state"], "at": row["at"], **_when(row["at"])}
+        state = row["state"]
+        if (
+            field == "vin" and not part
+        ):  # the VIN is only compared with the one typed in by the person: say what came out of it in plain words
+            why = row["why"]
+            if state == "ignored" and why == "matches":
+                text, state = t("raw.vin_ok"), "stored"
+            elif state == "ignored" and why.startswith("not checked"):
+                text = t("raw.vin_unset")
+            elif state == "refused" and "does not match" in why:
+                text = t("raw.vin_differs")
+        out[channel] = {"raw": raw, "out": text, "state": state, "at": row["at"], **_when(row["at"])}
     return out
 
 
