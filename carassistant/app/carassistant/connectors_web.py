@@ -125,7 +125,6 @@ def api_root(request: Request):
         "features": [
             "measured_at",
             "plugin-settings",
-            "rows",
             "oil-change",
             "trip-summary",
             "position-names",
@@ -138,6 +137,7 @@ def api_root(request: Request):
             "fault-catalog",
             "clear-faults",
             "scan-state",
+            "rows",
         ],  # what a plugin can check before it uses it
     }
 
