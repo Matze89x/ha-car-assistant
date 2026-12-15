@@ -76,6 +76,7 @@ from . import (
     selfupdate,
     shorttrips,
     slugs,
+    soot,
     sources,
     startlist,
     stations,
@@ -1317,6 +1318,9 @@ def vehicle_overview(request: Request, vid: int):
             week_bars = charts.mini_bars_svg([(label, units.of().d(km)) for label, km in week_rows])
         cons_delta = (stats["last_per_100"] - stats["avg_per_100"]) if stats.get("last_per_100") and stats.get("avg_per_100") else None
         live_rows = vehicle_status.rows(conn, vid)
+        dpf_wd = (
+            soot.report(live_rows, next(w.opts for w in layout if w.key == "dpf")) if "dpf" in shown else None
+        )  # the soot filter of a diesel: the figures the car reports, the limits the person wrote into the widget settings
         t = i18n.translator(config.language(), charge=energy.mode(vehicle) == "charge")
         level = vehicle_status.levels(live_rows, vehicle, energy.mode(vehicle))  # a car with two energies: each one from its own reading
         hero = vehicle_status.hero_range(
@@ -1373,6 +1377,7 @@ def vehicle_overview(request: Request, vid: int):
             odo_wd=odo_wd,
             ds_wd=ds_wd,
             st_wd=st_wd,
+            dpf_wd=dpf_wd,
             wallbox=wallbox_card,
             hero_range=hero,
             odo_scan_on=receipt_available(),
@@ -1398,6 +1403,7 @@ def vehicle_overview(request: Request, vid: int):
             else None,  # the fault codes of the newest scan
             car_warnings=messages.annotate(conn, vid, vehicle_status.car_messages(live_rows, t), t, live_rows)[0],
             sec_tile=vehicle_status.security_tile(live_rows, t),  # the Security tile in its detailed level
+            car_data_max=vehicle_status.CAR_DATA_MAX,
             car_data=vehicle_status.car_data(
                 live_rows, t, unit_for(vehicle["fuel_type"]), next((w.opts["channels"] for w in layout if w.key == "car_data"), "")
             ),

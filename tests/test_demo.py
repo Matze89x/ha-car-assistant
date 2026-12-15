@@ -22,7 +22,7 @@ HYBRID_ONLY = {
     "consumption_kwh",
 }  # the electric part of a car with TWO energies: only the demo plug-in hybrid reports them (see test_plug_in_hybrid.py)
 DIESEL_ONLY = {
-    "adblue_level_pct", "adblue_range_km", "oil_level_pct", "oil_temp_c", "coolant_temp_c", "oil_warning", "oil_change_due_days", "oil_change_due_km", "service_due_km",
+    "adblue_level_pct", "adblue_range_km", "dpf_soot_g", "dpf_regen_km_since", "dpf_regen_h_since", "dpf_regen_aborted", "oil_ash_g", "oil_level_pct", "oil_temp_c", "coolant_temp_c", "oil_warning", "oil_change_due_days", "oil_change_due_km", "service_due_km",
 }  # fmt: skip
 
 

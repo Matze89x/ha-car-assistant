@@ -62,6 +62,9 @@ All fields are optional – send what you know. Unknown fields are rejected (`42
 | `parking_brake` | boolean | `true` = applied | Home: car data (when applied) |
 | `lights` | object `name → boolean/null` | `true` = on; names `low_beam`, `high_beam`, `hazard`, `parking` (others as written) | Home: car data |
 | `adblue_level_pct` / `adblue_range_km` | number | 0 … 100 / 0 … 50000 (exhaust fluid of a diesel) | Home: car data |
+| `dpf_soot_g` / `oil_ash_g` | number | 0 … 500 / 0 … 2000 (grams: the soot in the particulate filter of a diesel, measured / the ash of the oil in it, which does not burn) | Home: car data (when ticked) |
+| `dpf_regen_km_since` / `dpf_regen_h_since` | number | 0 … 100000 (km / hours since the filter was last burnt clean) | Home: car data (when ticked) |
+| `dpf_regen_aborted` | number | 0 … 1000000: how many regenerations were interrupted | Home: car data (when ticked) |
 | `oil_level_pct` / `oil_warning` | number / boolean | 0 … 100 / `true` = the car asks to check the oil | Home: car data |
 | `speed_limit_kmh` | number | 0 … 250, the limit the car currently reads | Home: car data |
 

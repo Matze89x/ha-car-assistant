@@ -62,6 +62,9 @@ Alle Felder sind optional – sende, was du weißt. Unbekannte Felder werden abg
 | `parking_brake` | Wahrheitswert | `true` = angezogen | Home: Fahrzeugdaten (wenn angezogen) |
 | `lights` | Objekt `Name → Wahrheitswert/null` | `true` = an; Namen `low_beam`, `high_beam`, `hazard`, `parking` (andere wie geschrieben) | Home: Fahrzeugdaten |
 | `adblue_level_pct` / `adblue_range_km` | Zahl | 0 … 100 / 0 … 50000 (Harnstofflösung eines Diesels) | Home: Fahrzeugdaten |
+| `dpf_soot_g` / `oil_ash_g` | Zahl | 0 … 500 / 0 … 2000 (Gramm: der Ruß im Partikelfilter eines Diesels, gemessen / die Asche des Öls darin, die nicht verbrennt) | Home: Fahrzeugdaten (wenn angehakt) |
+| `dpf_regen_km_since` / `dpf_regen_h_since` | Zahl | 0 … 100000 (km / Stunden seit der letzten Regeneration des Filters) | Home: Fahrzeugdaten (wenn angehakt) |
+| `dpf_regen_aborted` | Zahl | 0 … 1000000: wie viele Regenerationen abgebrochen wurden | Home: Fahrzeugdaten (wenn angehakt) |
 | `oil_level_pct` / `oil_warning` | Zahl / Boolean | 0 … 100 / `true` = das Auto fordert auf, das Öl zu prüfen | Home: Fahrzeugdaten |
 | `speed_limit_kmh` | Zahl | 0 … 250, das Limit, das das Auto gerade liest | Home: Fahrzeugdaten |
 

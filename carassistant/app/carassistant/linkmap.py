@@ -40,6 +40,7 @@ AREA_OF_KEY = {
     "street": "location",
     "service_due_days": "service", "service_due_km": "service", "oil_change_due_days": "service", "oil_change_due_km": "service",
     "oil_level_pct": "service", "oil_warning": "service", "adblue_level_pct": "service", "adblue_range_km": "service",
+    "dpf_soot_g": "service", "dpf_regen_km_since": "service", "dpf_regen_h_since": "service", "dpf_regen_aborted": "service", "oil_ash_g": "service",
 }  # fmt: skip
 
 # the fixed areas: key, icon, colour chip (the same tints as the module chips)

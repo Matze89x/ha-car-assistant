@@ -71,6 +71,11 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "oil_level_pct": ("Oil level", "Ölstand", "%"),
     "adblue_level_pct": ("AdBlue level", "AdBlue-Stand", "%"),
     "adblue_range_km": ("AdBlue range", "AdBlue-Reichweite", "km"),
+    "dpf_soot_g": ("Soot in the filter", "Ruß im Filter", "g"),
+    "dpf_regen_km_since": ("Since regeneration", "Seit Regeneration", "km"),
+    "dpf_regen_h_since": ("Since regeneration", "Seit Regeneration", "h"),
+    "dpf_regen_aborted": ("Interrupted regenerations", "Abgebrochene Regenerationen", ""),
+    "oil_ash_g": ("Oil ash in the filter", "Ölasche im Filter", "g"),
     "place": ("Place (town)", "Ort", ""),
     "street": ("Street", "Straße", ""),
 }

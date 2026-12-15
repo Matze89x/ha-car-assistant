@@ -213,6 +213,11 @@ CATEGORY = {
     ),
     "temp": ("cabin_temp_c", "outside_temp_c", "target_temp_c", "climate_on", "coolant_temp_c", "oil_temp_c"),
     "service": (
+        "dpf_soot_g",
+        "dpf_regen_km_since",
+        "dpf_regen_h_since",
+        "dpf_regen_aborted",
+        "oil_ash_g",
         "oil_change_due_days",
         "oil_change_due_km",
         "oil_level_pct",

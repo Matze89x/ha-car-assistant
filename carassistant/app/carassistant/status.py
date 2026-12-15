@@ -420,6 +420,11 @@ CHANNEL_ICONS = {
     "consumption_kwh_100km": "lightning-bolt",
     "adblue_level_pct": "water-percent",
     "adblue_range_km": "water-percent",
+    "dpf_soot_g": "cloud-outline",
+    "dpf_regen_km_since": "map-marker-distance",
+    "dpf_regen_h_since": "timer-outline",
+    "dpf_regen_aborted": "counter",
+    "oil_ash_g": "liquid-spot",
     "battery_pct": "battery-charging",
     "battery_12v_v": "car-battery",
     "charging": "plug",
@@ -478,6 +483,11 @@ CHANNEL_SAMPLES = {
     "consumption_kwh_100km": "18.5 kWh/100 km",
     "adblue_level_pct": "70 %",
     "adblue_range_km": "6000 km",
+    "dpf_soot_g": "12 g",
+    "dpf_regen_km_since": "180 km",
+    "dpf_regen_h_since": "3 h",
+    "dpf_regen_aborted": "0",
+    "oil_ash_g": "36 g",
     "battery_pct": "80 %",
     "battery_12v_v": "12.4 V",
     "charge_power_kw": "11 kW",
@@ -512,7 +522,29 @@ CHANNEL_SAMPLES = {
     **{f"doors.{n}": "true / false" for n in ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood")},
     **{f"windows.{n}": "true / false" for n in ("front_left", "front_right", "rear_left", "rear_right", "sunroof")},
 }
-CAR_DATA_MAX = 20  # the most values the *Vehicle data* widget shows
+CAR_DATA_MAX = 30  # the most values the *Vehicle data* widget shows
+# the groups of its list of values (the settings window of the widget): the id of a row -> its group; what is not named here and has no ``charge_`` in front is "other"
+CAR_DATA_GROUPS: tuple[str, ...] = ("drive", "energy", "charge", "temp", "engine", "body", "other")
+_GROUP_OF = {
+    **dict.fromkeys(
+        ("speed", "speed_limit", "heading_deg", "odometer_km", "ignition", "parking_brake", "lights", "place", "street"), "drive"
+    ),
+    **dict.fromkeys(
+        ("fuel_level_pct", "fuel_amount", "range_km", "electric_range_km", "consumption", "consumption_kwh", "adblue", "battery12"),
+        "energy",
+    ),
+    **dict.fromkeys(("battery", "charging"), "charge"),
+    **dict.fromkeys(("outside", "cabin", "coolant", "oil_temp"), "temp"),
+    **dict.fromkeys(
+        ("oil_level", "service", "oil_change", "dpf_soot_g", "dpf_regen_km_since", "dpf_regen_h_since", "dpf_regen_aborted", "oil_ash_g"),
+        "engine",
+    ),
+    **dict.fromkeys(("doors", "windows", "locked", "tyres", "warnings"), "body"),
+}
+
+
+def car_data_group(row_id: str) -> str:
+    return _GROUP_OF.get(row_id) or ("charge" if row_id.startswith("charge_") else "other")
 
 
 def _g(value: float) -> str:
@@ -649,6 +681,7 @@ def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> li
     wanted = set(chosen.split(",")) if chosen else classic
     free = CAR_DATA_MAX
     for row in out:
+        row["group"] = car_data_group(row["id"])
         row["on"] = row["id"] in wanted and free > 0
         free -= row["on"]
     return out
@@ -680,6 +713,11 @@ def _further_rows(live: Live, t: Translator, base: str) -> list[dict]:
         ("charge_current_limit_a", "charge_current_limit_a", lambda v: f"{_g(v)} A"),
         ("charge_total_kwh", "charge_total_kwh", lambda v: f"{_g(v)} kWh"),
         ("charge_temp_c", "charge_temp_c", lambda v: f"{_g(round(shown.t(v), 1))} {shown.temp_unit}"),
+        ("dpf_soot_g", "dpf_soot_g", lambda v: f"{_g(round(v, 1))} g"),
+        ("dpf_regen_km_since", "dpf_regen_km_since", lambda v: shown.dist_str(v)),
+        ("dpf_regen_h_since", "dpf_regen_h_since", lambda v: f"{_g(round(v, 1))} h"),
+        ("dpf_regen_aborted", "dpf_regen_aborted", lambda v: f"{_g(v)}"),
+        ("oil_ash_g", "oil_ash_g", lambda v: f"{_g(round(v, 1))} g"),
     ):
         try:
             number = float(raw(key)) if raw(key) else None

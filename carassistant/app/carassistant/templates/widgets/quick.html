@@ -7,6 +7,6 @@
 {% if 'service' in tk %}{% set added = acts.append(('toolbox', _('wd.q_work'), '/e/service#addcard', 'c3')) %}{% endif %}
 {% if acts %}
 {% call widget('plus', 'c2', _('wd.quick'), none, w.size) %}
-  <div class="wd-quick">{% for ic, label, href, chip in acts %}<a href="{{ base }}/v/{{ v.slug }}{{ href }}"><span class="mi-ic {{ chip }}">{{ icon(ic, 26) }}</span><span>{{ label }}</span></a>{% endfor %}</div>
+  <div class="wd-quick">{% for ic, label, href, chip in acts %}<a href="{{ base }}/v/{{ v.slug }}{{ href }}"><span class="mi-ic {{ chip }}">{{ icon(ic, 32) }}</span><span>{{ label }}</span></a>{% endfor %}</div>
 {% endcall %}
 {% endif %}

@@ -296,6 +296,12 @@ NUMBERS = {
     "adblue_level_pct": ("adblue_level_pct", 0, 100),  # exhaust fluid of a diesel
     "adblue_range_km": ("adblue_range_km", 0, 50000),
     "oil_level_pct": ("oil_level_pct", 0, 100),
+    # the soot filter of a diesel (all optional; the car or the plugin reports them as they are, the limits are the person's own - see the soot filter widget)
+    "dpf_soot_g": ("dpf_soot_g", 0, 500),  # the soot in the filter, measured, in grams
+    "dpf_regen_km_since": ("dpf_regen_km_since", 0, 100000),  # kilometres since the last regeneration (the filter burnt clean)
+    "dpf_regen_h_since": ("dpf_regen_h_since", 0, 100000),  # hours since the last regeneration
+    "dpf_regen_aborted": ("dpf_regen_aborted", 0, 1000000),  # how many regenerations were interrupted (a short trip ended them)
+    "oil_ash_g": ("oil_ash_g", 0, 2000),  # the ash of the oil in the filter, in grams: it does not burn, it only grows
     "speed_limit_kmh": ("speed_limit_kmh", 0, 250),  # the limit the car currently reads from signs / navigation
     # what a wallbox knows beyond the power (all optional: a wallbox integration of Home Assistant brings some of them)
     "charge_session_kwh": ("charge_session_kwh", 0, 5000),  # energy of the current (or the last) session, as the wallbox counts it

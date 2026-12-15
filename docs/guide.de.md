@@ -80,7 +80,7 @@ Ein neu angelegtes Auto beginnt mit **Schnell erfassen** ganz oben. Zwei Widgets
 
 *Aufmerksamkeit*, *Fahrzeugdaten* und *Standort* sind immer eine ganze Zeile. Alle anderen Widgets können klein oder eine ganze Zeile sein. Manche Widgets zeigen sich nur, wenn sie etwas zu sagen haben.
 
-- *Fahrzeugdaten live* zeigt eine schlanke Zeile je Wert. In seinen Einstellungen (*Dashboard anpassen*, der Stift) wählst du per Häkchen, welche Werte es zeigt: mindestens einen, höchstens 20; wählbar ist jeder Wert, den das Auto gemeldet hat. *Automatisch* stellt die übliche Auswahl wieder her.
+- *Fahrzeugdaten* zeigt eine schlanke Zeile je Wert. In seinen Einstellungen (*Dashboard anpassen*, der Stift) wählst du per Häkchen, welche Werte es zeigt: mindestens einen, höchstens 30; wählbar ist jeder Wert, den das Auto gemeldet hat. *Automatisch* stellt die übliche Auswahl wieder her.
 - *Standort* zeigt den Ort, ob das Auto hier steht oder fährt, die Karte und drei Navigations-Links. Während der Fahrt steht oben **Live** in Grün mit den Sekunden seit der letzten Meldung, dazu Straße und Geschwindigkeit (wenn das Auto sie meldet) und ein Balken *Fahrt wird aufgezeichnet* mit Startzeit, Startort und Strecke.
 
 **Alles Fällige hat EINEN Platz auf dem Dashboard** – ein Termin ist nie eine Arbeit, und eine Arbeit ist nie ein Termin:

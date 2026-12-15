@@ -87,9 +87,9 @@
     dlg.showModal();
   }
 
-  // A list to tick (the values of *Vehicle data*): the rows stand in the widget, hidden or not; at least one, at most twenty.
+  // A list to tick (the values of *Vehicle data*): the rows stand in the widget, hidden or not; at least one, at most the number the page says (data-max, the same as the server's).
   function ticks(slot, key, body) {
-    var rows = Array.prototype.slice.call(slot.querySelectorAll("[data-ch]")), boxes = [], max = 20;
+    var rows = Array.prototype.slice.call(slot.querySelectorAll("[data-ch]")), boxes = [], grid = slot.querySelector("[data-max]"), max = (grid && parseInt(grid.getAttribute("data-max"), 10)) || 30;
     var count = document.createElement("p"), auto = document.createElement("button");
     count.className = "hint";
     function sync() {
@@ -98,6 +98,17 @@
       count.textContent = (labels[key + ".count"] || "{n} / {max}").replace("{n}", n).replace("{max}", max);
     }
     body.appendChild(count);
+    var order = ["drive", "energy", "charge", "temp", "engine", "body", "other"], holders = {};  // the values stand under the heading of their group, the groups in a fixed order
+    order.forEach(function (g) {
+      if (!rows.some(function (r) { return (r.getAttribute("data-group") || "other") === g; })) { return; }
+      var head = document.createElement("p"), list = document.createElement("div");
+      head.className = "wopt-gh";
+      head.textContent = labels[key + ".g." + g] || g;
+      list.className = "wopt-gl";
+      body.appendChild(head);
+      body.appendChild(list);
+      holders[g] = list;
+    });
     rows.forEach(function (row) {
       var line = document.createElement("label"), box = document.createElement("input"), text = document.createElement("span");
       line.className = "wopt-tick";
@@ -114,7 +125,7 @@
       boxes.push(box);
       line.appendChild(box);
       line.appendChild(text);
-      body.appendChild(line);
+      (holders[row.getAttribute("data-group") || "other"] || body).appendChild(line);
     });
     auto.type = "button";
     auto.className = "button";

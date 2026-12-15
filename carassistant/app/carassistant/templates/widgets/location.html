@@ -1,10 +1,9 @@
 {% from "_macros.html" import widget, route_btn with context %}
 {% if place %}
 {% call widget('map-marker-radius', 'c7', _('loc.title'), none, w.size, '', 'location', fresh_ago, (fshort(fresh_at) if fresh_at else ''), place.live_age) %}
-  <div class="pos-head"><div class="pos-id"><div class="pos-place">{% if place.town %}{{ place.town }}{% else %}<span class="mono">{{ place.coords }}</span>{% endif %}</div>{% if place.street %}<div class="pos-street">{{ place.street }}</div>{% endif %}<div class="pos-sub">{{ place.title }}</div></div>{% if place.speed %}<div class="pos-speed mono">{{ place.speed }}</div>{% endif %}</div>
+  <div class="pos-head"><div class="pos-id"><div class="pos-place">{% if place.town %}{{ place.town }}{% else %}<span class="mono">{{ place.coords }}</span>{% endif %}</div>{% if place.street %}<div class="pos-street">{{ place.street }}</div>{% endif %}</div>{% if place.speed %}<div class="pos-speed mono">{{ place.speed }}</div>{% endif %}<div class="pos-go">{{ route_btn(place.route) }}</div></div>
   {% if drive %}<div class="pos-rec"><i></i><div><b>{{ _('loc.recording') }}</b><span>{{ _('loc.rec_since', time=drive.since) }}{% if drive['from'] %} · {{ _('loc.rec_from', place=drive['from']) }}{% endif %} · {{ drive.km }}</span></div></div>{% endif %}
   {% if map_tiles %}<div id="posmap" class="pos-map" data-tiles="{{ base }}/tiles" data-lat="{{ place.lat }}" data-lon="{{ place.lon }}" data-pin="{{ _('loc.pin') }}" data-light="{{ _('map.light') }}" data-dark="{{ _('map.dark') }}"></div>
   {% else %}<p class="pos-off">{{ icon('info', 14) }} {{ _('loc.map_off') }}</p>{% endif %}
-  <div class="pos-go">{{ route_btn(place.route) }}</div>
 {% endcall %}
 {% endif %}

@@ -58,6 +58,17 @@ LEVELS = (("detail", DETAIL),)
 SHOW_FROM = ("always", "d90", "d30", "d14", "d7")  # Appointments: the next date at most this many days away (an overdue one always counts)
 SHOW_WORK = ("always", "w90", "w30", "over")  # Workshop: a job within 90 days / 3000 km, within 30 days / 1000 km, or only overdue ones
 SHOW_WARN = ("always", "warn")  # Security: only with something open, a message or a fault code
+SOOT_WARN = (
+    "off",
+    "10",
+    "15",
+    "20",
+    "25",
+    "30",
+    "40",
+)  # Soot filter: the grams from which the tile turns yellow (off = no limit of one's own)
+SOOT_RED = ("off", "30", "40", "50", "60", "80")  # ... and from which it turns red
+ASH_MAX = ("off", "40", "60", "80", "100")  # the ash of the oil, in grams, at which the filter is full of it
 SHOW_LEVEL = ("always", "p50", "p25", "p15")  # Fuel: only below this level (a car that reports no level always shows it)
 
 REGISTRY: tuple[Widget, ...] = (
@@ -77,6 +88,14 @@ REGISTRY: tuple[Widget, ...] = (
     Widget(
         "shorttrips", "s", "map-marker-distance", "c4", "kt.title", "trips", options=LEVELS
     ),  # the short trips of a DIESEL car (shorttrips.py); not offered to any other car, nothing until there are trips
+    Widget(
+        "dpf",
+        "s",
+        "cloud-outline",
+        "c4",
+        "dpf.title",
+        options=(*LEVELS, ("soot_warn", SOOT_WARN), ("soot_red", SOOT_RED), ("ash_max", ASH_MAX)),
+    ),  # the soot filter of a DIESEL car (soot.py); not offered to any other car, nothing until the car reports a value
     Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel", options=(("from", SHOW_LEVEL),)),
     Widget("fuel_avg", "s", "chart", "c5", "tile.avg", "fuel"),
     Widget(
@@ -195,8 +214,8 @@ def registry(conn: sqlite3.Connection, vehicle_id: int) -> tuple[Widget, ...]:
 
     vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
     shown = tuple(
-        w for w in REGISTRY if w.key != "shorttrips" or (vehicle is not None and energy.has(vehicle, "diesel"))
-    )  # (only a diesel has short trips to watch)
+        w for w in REGISTRY if w.key not in ("shorttrips", "dpf") or (vehicle is not None and energy.has(vehicle, "diesel"))
+    )  # (only a diesel has short trips and a soot filter to watch)
     return (*shown, *dynamic(conn, vehicle_id), *tiles(conn, vehicle_id))
 
 

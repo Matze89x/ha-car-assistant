@@ -24,13 +24,20 @@ def test_without_a_choice_the_classic_rows_show():
     assert {"fuel_level_pct", "range_km", "locked"} <= {r["id"] for r in rows}
 
 
-def test_the_ticked_rows_show_and_no_more_than_twenty():
+def test_the_ticked_rows_show_and_no_more_than_thirty():
     t = i18n.translator("de")
     assert shown(status.car_data(LIVE, t, chosen="range_km,locked")) == ["range_km", "locked"]
     live = {key: ("1", None) for key in ("speed_kmh", "outside_temp_c", "coolant_temp_c", "oil_temp_c", "consumption", "consumption_kwh")}
     live |= {key: ("1", None) for key in ("battery_12v_v", "battery_pct", "speed_limit_kmh", "oil_level_pct", "odometer_km", "fuel_level")}
     live |= {key: ("1", None) for key in ("range_km", "electric_range_km", "heading_deg", "charge_voltage_v", "charge_current_a")}
     live |= {key: ("1", None) for key in ("charge_phases", "charge_total_kwh", "charge_temp_c", "charge_session_kwh", "fuel_amount")}
+    live |= {
+        key: ("1", None)
+        for key in ("charge_current_limit_a", "dpf_soot_g", "dpf_regen_km_since", "dpf_regen_h_since", "dpf_regen_aborted", "oil_ash_g")
+    }
+    live |= {key: ("on", None) for key in ("ignition",)} | {
+        key: ("Town", None) for key in ("place", "street", "charge_mode", "charge_fault")
+    }
     ids = ",".join(r["id"] for r in status.car_data(live, t))
     assert ids.count(",") >= status.CAR_DATA_MAX
     assert len(shown(status.car_data(live, t, chosen=ids))) == status.CAR_DATA_MAX

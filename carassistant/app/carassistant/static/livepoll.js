@@ -83,7 +83,23 @@
     if (a.children.length === b.children.length) { for (var i = 0; i < a.children.length; i++) { attrs(a.children[i], b.children[i]); } }
   }
 
-  function apply(html) {
+  // Whatever is put into the page, the page stays where the reader is: a part that is drawn again (a picture that is not loaded yet, a map, a list that is shorter for a
+  // moment) must not make the page shorter, or the browser pushes the reading position up. The height of the page is held while the parts are replaced and a little
+  // after (pictures and fonts settle), then let go; the position is put back if it moved anyway.
+  var hold = 0;
+  function keepPlace(work) {
+    var root = document.documentElement, y = window.scrollY, h = root.scrollHeight;
+    root.style.minHeight = h + "px";
+    clearTimeout(hold);
+    try { work(); } finally {
+      if (Math.abs(window.scrollY - y) > 1 && window.scrollTo) { window.scrollTo({ top: y, left: 0, behavior: "instant" }); }
+      hold = setTimeout(function () { root.style.minHeight = ""; }, 1500);
+    }
+  }
+
+  function apply(html) { keepPlace(function () { draw(html); }); }
+
+  function draw(html) {
     var doc = new DOMParser().parseFromString(html, "text/html");
     if (/\/e\/fuel$/.test(path)) {  // the Charging page holds forms: only the card of the wallbox is read again, never what somebody is typing
       var card = document.getElementById("wb"), fresh = doc.getElementById("wb");

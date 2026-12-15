@@ -303,7 +303,15 @@ def test_the_slots_of_the_plugin_follow_the_energy():
         "wb_start",
         "charge_total_kwh",
     }
-    diesel = {"adblue_level_pct", "adblue_range_km"}
+    diesel = {
+        "adblue_level_pct",
+        "adblue_range_km",
+        "dpf_soot_g",
+        "dpf_regen_km_since",
+        "dpf_regen_h_since",
+        "dpf_regen_aborted",
+        "oil_ash_g",
+    }
     for name, car in CARS.items():
         got = _slots_of(car)
         assert always <= got, name
