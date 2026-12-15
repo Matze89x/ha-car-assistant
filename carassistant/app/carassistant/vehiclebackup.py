@@ -71,6 +71,8 @@ LISTS = (
     "place_aliases",  # own names for places (aliases.py)
     "hidden_codes",  # fault codes put aside for good (scans.py)
     "done_codes",  # fault codes marked as done, one row each time (scans.py)
+    "fault_catalog",  # the fault texts a plugin delivered for this car (faultcatalog.py)
+    "fault_catalog_info",
 )
 SETTINGS = (
     "home.widgets",

@@ -9,12 +9,13 @@ import zlib
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from . import __version__, auth_web, config, connectors, db, deprecations, events, linkmap, notify, scans, summary
+from . import __version__, auth_web, config, connectors, db, deprecations, events, faultcatalog, linkmap, notify, scans, summary
 from .web import app, form_dict, go, render
 
 MAX_BODY = 20_000
 MAX_LOG_BODY = 60_000
 MAX_BIG_BODY = 400_000  # tracks, signals, page entries (after unpacking)
+MAX_CATALOG_BODY = 4_000_000  # the fault texts of one car (after unpacking; faultcatalog.py)
 
 
 class _TooLarge(Exception):
@@ -138,6 +139,7 @@ def api_root(request: Request):
             "clear-faults",
             "scan-state",
             "rows",
+            "fault-catalog-plugin",
         ],  # what a plugin can check before it uses it
     }
 
@@ -444,6 +446,32 @@ async def api_scan(request: Request, vehicle_id: int):
     if result.get("result") == "stored":
         notify.event_now()  # a new fault code is told at once (the person who wants the car's messages), not at the next hourly check
     return {"ok": True, **result, "control": control}
+
+
+@app.post("/api/v1/vehicles/{vehicle_id}/fault-catalog")
+async def api_fault_catalog(request: Request, vehicle_id: int):
+    """The fault texts of THIS car (feature ``fault-catalog-plugin``): control unit + number -> code and text in English / German, once per version of the
+    plugin's list. It replaces the list of the car (an empty ``entries`` removes it); a fault of a scan that names its ``num`` is explained by it first."""
+    data, failed = await _json(request, MAX_CATALOG_BODY)
+    if failed:
+        return failed
+    with db.tx() as conn:
+        if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
+            return gate
+        try:
+            result = faultcatalog.put(conn, vehicle_id, data, request.state.api_token["id"])
+        except connectors.ApiError as exc:
+            return _err(exc.code, exc.message, exc.status)
+    return {"ok": True, **result}
+
+
+@app.get("/api/v1/vehicles/{vehicle_id}/fault-catalog")
+def api_fault_catalog_read(request: Request, vehicle_id: int):
+    """Which version of the list the app holds for the car, so that a plugin sends it only when it has a newer one."""
+    with db.tx() as conn:
+        if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
+            return gate
+        return {"ok": True, **faultcatalog.state(conn, vehicle_id)}
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/scan-state")

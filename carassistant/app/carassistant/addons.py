@@ -3227,10 +3227,11 @@ def set_active(conn: sqlite3.Connection, addon: dict, on: bool) -> None:
 
 
 def remove(conn: sqlite3.Connection, addon: dict) -> None:
-    from . import rowsio
+    from . import faultcatalog, rowsio
 
     catalogue, own = rowsio.all_ids(addon["m"], addon.get("vals"))
     rowsio.forget_signals(conn, addon, catalogue | own)  # what it parked for its rows goes with it
+    faultcatalog.forget(conn, addon["vehicle_id"], addon["token_id"])  # the fault texts it delivered go with it
     connectors.delete_logs(conn, addon["vehicle_id"], addon["addon_id"], addon["m"].get("name", ""))  # its log lines go with it
     connectors.set_plugin_debug(conn, addon["vehicle_id"], addon["addon_id"], False)
     if addon["token_id"]:

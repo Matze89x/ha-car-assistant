@@ -15,7 +15,7 @@ import re
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-from . import db, faultcodes, i18n
+from . import db, faultcatalog, faultcodes, i18n
 from .connectors import MAX_ODOMETER_KM, SRC_MAX, ApiError, _iso, _now, _num
 from .messages import ALIASES, TONE
 
@@ -129,9 +129,15 @@ def _codes(raw: object, budget: int) -> list[dict]:
     for item in raw[: min(MAX_CODES_UNIT, budget)] if isinstance(raw, list) else ():
         if isinstance(item, str):
             item = {"code": item}
-        if not isinstance(item, dict) or not isinstance(item.get("code"), str):
-            raise ApiError("invalid_value", "Every fault code is a text or an object with a 'code'.", 422)
-        code = re.sub(r"\s+", "", item["code"]).upper()
+        num = (
+            faultcatalog.number(item.get("num")) if isinstance(item, dict) else None
+        )  # the number the control unit reported (feature fault-catalog-plugin)
+        if not isinstance(item, dict) or not (isinstance(item.get("code"), str) or num):
+            raise ApiError("invalid_value", "Every fault code is a text or an object with a 'code' (or a 'num').", 422)
+        derive = not isinstance(
+            item.get("code"), str
+        )  # only the number came: the code is the one of the list of the car (see ``ingest``), else the number
+        code = num if derive else re.sub(r"\s+", "", item["code"]).upper()
         if not CODE.fullmatch(code):
             raise ApiError(
                 "invalid_value", f"'{item['code'][:20]}' is not a fault code (letters, digits, - . _ , up to 16 characters).", 422
@@ -140,6 +146,10 @@ def _codes(raw: object, budget: int) -> list[dict]:
             continue
         seen.add(code)
         row: dict = {"code": code}
+        if num:
+            row["num"] = num
+            if derive:
+                row["derive"] = True
         if text := _text(item.get("text"), 200):
             row["text"] = text
         status = ALIASES.get(str(item.get("status", "")).lower())
@@ -236,6 +246,7 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str | 
     if conn.execute("SELECT 1 FROM vehicle_scans WHERE vehicle_id = ? AND ts = ?", (vehicle_id, scan["ts"])).fetchone():
         return {"result": "duplicate"}
     units = scan["report"]["units"]
+    _derive_codes(conn, vehicle_id, units)
     cur = conn.execute(
         "INSERT INTO vehicle_scans(vehicle_id, ts, odometer_km, source, n_units, n_codes, report) VALUES(?,?,?,?,?,?,?)",
         (
@@ -253,6 +264,20 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str | 
         (vehicle_id, vehicle_id, KEEP),
     )
     return {"result": "stored", "id": cur.lastrowid, "units": len(units), "codes": sum(len(u["codes"]) for u in units)}
+
+
+def _derive_codes(conn: sqlite3.Connection, vehicle_id: int, units: list[dict]) -> None:
+    """A fault that came with its number only gets the code of the list of the car (a number the list does not know stays the code)."""
+    wanted = {(u["id"], c["num"]) for u in units for c in u["codes"] if c.pop("derive", False)}
+    known = faultcatalog.lookup(conn, vehicle_id, wanted) if wanted else {}
+    for u in units:
+        seen: set[str] = set()
+        for c in list(u["codes"]):
+            if (hit := known.get((u["id"], c.get("num", "")))) and hit["code"] and c["code"] == c["num"]:
+                c["code"] = hit["code"]
+            if c["code"] in seen:  # (two numbers of one unit with the same code: one row)
+                u["codes"].remove(c)
+            seen.add(c["code"])
 
 
 def _report(row: sqlite3.Row) -> dict:
@@ -751,6 +776,9 @@ def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None)
     counted = {u["id"]: len(u["codes"]) for u in raw[i]["units"]}  # (all of them: clearing a unit clears the hidden ones too)
     aside_of = aside_rows(raw, i, aside)
     units: list[dict] = []
+    listed = faultcatalog.lookup(
+        conn, vehicle_id, {(u["id"], c["num"]) for u in scan["units"] for c in u["codes"] if c.get("num")}
+    )  # (the fault texts the plugin of the car delivered: they come first)
     for unit in scan["units"]:
         codes = []
         for c in sorted((c for c in unit["codes"] if is_current(c)), key=lambda c: (ORDER.get(c.get("status") or "", 9), c["code"])):
@@ -761,6 +789,7 @@ def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None)
                     "status": status,
                     "tone": TONE.get(status, ""),
                     "family": family(c["code"]),
+                    **({"listed": listed[(unit["id"], c["num"])]} if (unit["id"], c.get("num")) in listed else {}),
                     "change": None if before is None else ("same" if (unit["id"], c["code"]) in old else "new"),
                 }
             )
@@ -927,6 +956,16 @@ def headline(code: str, said: str, lang: str) -> tuple[str, str, dict | None]:
     return known["title"], said, known
 
 
+def listed_headline(c: dict, lang: str) -> tuple[str, str, None]:
+    """The text of a fault the list of the car knows: its text in the language of the page; what the plugin wrote besides is the detail (when it says
+    something else). The generic catalog does not explain it: its code is the manufacturer's own."""
+    entry = c["listed"]
+    text = faultcatalog.title(entry, lang)
+    said = (c.get("text") or "").strip()
+    same = {x.casefold() for x in (text, entry["en"], entry["de"], c["code"]) if x}
+    return text, "" if not said or said.casefold() in same else said, None
+
+
 def _aside_word(row: dict, t, lang: str) -> None:
     """The words of one row of *Done / Hidden*: the title of the catalog, the text as it was read when that says something else, the name of the unit."""
     row["title"] = headline(row["code"], row["text"], lang)[0]
@@ -953,7 +992,7 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
             c["unit_id"] = unit["id"]
             fam = c["family"]
             c["lead"] = t(f"scan.fam.{fam}") if fam else ""
-            c["text"], detail, known = headline(c["code"], c.get("text") or "", lang)
+            c["text"], detail, known = listed_headline(c, lang) if c.get("listed") else headline(c["code"], c.get("text") or "", lang)
             c["more"] = explain(known, t, fnum) if known else None
             c["badge"] = t(f"vm.st.{c['status']}") if c["status"] else ""  # (a code without a status says nothing about itself: no badge)
             c["new"] = c["change"] == "new"  # (a chip *New* beside the state)
