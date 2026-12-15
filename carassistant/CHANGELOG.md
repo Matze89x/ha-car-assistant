@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.10 Beta
+- A plugin can deliver the fault texts of its car (feature fault-catalog-plugin); every fault says where its text comes from and which plugin read the car; fixes for the phone layout of own rows, fault badges and tiles; no more (?) and search window at the fields of own rows
+
 ## 0.8.9 Beta
 - Plugin settings: own rows can run without a channel ('Disconnected') with a conversion of their own, fields inside a row can depend on a neighbour (show_if), new read endpoint GET /api/v1/vehicles/<id>/rows, tidier switch + help layout. Free signals without a row are noted once a day in the plugin's log (announced: a later API version accepts them only through a row). Raw data shows the VIN as it came with a plain comparison result. Fixes: a read that began before a save could keep an old saved address.
 
