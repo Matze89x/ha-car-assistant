@@ -24,10 +24,11 @@
   {% if sv.gone %}<li class="sh-chip st-ok"><span>{{ _('scan.gone', n=sv.gone|length) }}</span></li>{% endif %}
   {% endif %}
   <li class="sh-chip"><span>{{ _('scan.unit_one') if sc.n_units == 1 else _('scan.units', n=sc.n_units) }}</span></li>
+  {% if sc.source %}<li class="sh-chip">{{ icon('car-connected', 14) }}<span>{{ _('scan.via', plugin=sc.source) }}</span></li>{% endif %}
   {% for label, value in values[:4] %}<li class="sh-chip"><span>{{ label }} <b>{{ value }}</b></span></li>{% endfor %}{# the values of that moment (the Diagnosis tab): small, in the tile of the scan - no card of their own #}
 </ul>{% endset %}
 {% set headline = _('scan.none') if not sc.n_codes else (_('scan.one') if sc.n_codes == 1 else _('scan.many', n=sc.n_codes)) %}
-{% set sub = fdatetime(sc.ts) ~ ((' · ' ~ fnum(units.d(sc.odometer_km)) ~ ' ' ~ units.dist_unit) if sc.odometer_km else '') ~ ((' · ' ~ sc.source) if sc.source else '') %}
+{% set sub = fdatetime(sc.ts) ~ ((' · ' ~ fnum(units.d(sc.odometer_km)) ~ ' ' ~ units.dist_unit) if sc.odometer_km else '') %}
 {{ status_tile('warn' if sv.tone == 'overdue' else sv.tone, _('scan.title'), headline, sub, art, 'car-wrench', chips ~ action, '', act) }}{% endif %}{% endmacro %}
 {# The button of the plugin that can read the control units (its button with the command ``scan``): in the tile of the scan. The ignition is looked at (``ign``: True / False / None = unknown): with it off
    the car does not answer, the button waits and says why (the same refusal the server gives, addons_web.py). #}
@@ -69,7 +70,7 @@
 {% macro fault_row(c) %}{% set hide = may_hide and c.unit_id %}{% set body = c.tiles or c.facts or c.more or hide %}{% set tag = 'details' if body else 'div' %}{% set top = 'summary' if body else 'div' %}
 <{{ tag }} class="dg-fault{{ ' st-' ~ c.status if c.status }}{{ ' arch' if c.archived }}"><{{ top }}{% if not body %} class="dg-f-sum"{% endif %}>
   <span class="dg-f-top"><b class="dg-f-code">{{ c.code }}</b>{% if c.lead %}<span class="dg-f-lead">{{ c.lead }}</span>{% endif %}</span>
-  <span class="dg-f-badges">{% if c.new %}<span class="badge acc">{{ _('scan.c.new') }}</span>{% endif %}{% if c.badge %}<span class="badge {{ c.tone }}">{{ c.badge }}</span>{% endif %}</span>
+  <span class="dg-f-badges">{% if c.new %}<span class="badge acc">{{ _('scan.c.new') }}</span>{% endif %}{% if c.origin_badge %}<span class="badge">{{ c.origin_badge }}</span>{% endif %}{% if c.badge %}<span class="badge {{ c.tone }}">{{ c.badge }}</span>{% endif %}</span>
   <span class="dg-f-title">{{ c.text if c.text|upper != c.code|upper else _('scan.c.nodesc') }}{% if c.meta %}<small>{{ c.meta }}</small>{% endif %}</span>
   <span class="dg-f-chev">{% if body %}{{ icon('chevron-down', 18) }}{% endif %}</span>
 </{{ top }}>{% if body %}

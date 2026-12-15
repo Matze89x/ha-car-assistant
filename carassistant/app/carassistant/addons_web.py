@@ -221,6 +221,7 @@ def _plugins_page(request: Request, vid: int, tab: str):
             )
         sortc = _sort_ctx(request, tab == "manage")
         items = _sort_installed(_with_service([a for a in addons.list_for(conn, vid) if a["kind"] == "plugin"]), sortc["sort"])
+        scans.mark_readers(conn, vid, items)  # (which plugin reads the control units, which brought a fault list)
         return render(
             request,
             "vehicle_plugins.html",

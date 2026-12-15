@@ -166,3 +166,37 @@ def test_removing_the_plugin_removes_its_list(api):
         assert faultcatalog.state(conn, 1)["entries"] == 2
         faultcatalog.forget(conn, 1, tid)
         assert faultcatalog.state(conn, 1)["entries"] == 0
+
+
+def test_every_fault_says_where_its_words_come_from_and_which_plugin_read_it(api):
+    from tests.test_web import slug as slug_of
+
+    token = setup(api)
+    api.post("/api/v1/vehicles/1/fault-catalog", headers=hdr(token), json=LIST)
+    codes = [
+        {"code": "B1630-02", "num": "12AB34"},  # the list of the plugin
+        {"code": "P0420"},  # the general catalog
+        {"code": "P1ABC", "text": "Own words of the plugin"},  # only what the plugin said
+        {"code": "P1ABD"},  # nothing known
+    ]
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=_scan_with(codes))
+    html = api.get(f"/v/{slug_of(1)}/security?tab=diagnosis", follow_redirects=True).text
+    assert "Plugin list" in html and "OBDb catalog" in html  # (the badges of the rows)
+    assert "Fault list of the plugin my-plugin" in html and "General fault catalog (OBDb)" in html
+    assert "Text sent by the plugin (no entry in a list)" in html and "No description known" in html
+    assert "Read through my-plugin" in html  # (which plugin read the control units)
+
+
+def test_the_card_of_a_plugin_says_it_reads_the_car_and_brought_a_list(api):
+    from carassistant import db, scans
+
+    token = setup(api)
+    api.post("/api/v1/vehicles/1/fault-catalog", headers=hdr(token), json=LIST)
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=_scan_with([{"code": "P0420"}]))
+    with db.tx() as conn:
+        tid = conn.execute("SELECT token_id FROM fault_catalog_info WHERE vehicle_id = 1").fetchone()["token_id"]
+        mine = {"m": {"name": "my-plugin"}, "token_id": tid}
+        other = {"m": {"name": "other"}, "token_id": tid + 1}
+        scans.mark_readers(conn, 1, [mine, other])
+    assert mine["diag"]["scan_ts"] and mine["diag"]["list"]["entries"] == 2 and mine["diag"]["list"]["version"] == "1"
+    assert "diag" not in other

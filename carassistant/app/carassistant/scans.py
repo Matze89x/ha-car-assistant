@@ -16,7 +16,7 @@ import sqlite3
 from datetime import UTC, datetime, timedelta
 
 from . import db, faultcatalog, faultcodes, i18n
-from .connectors import MAX_ODOMETER_KM, SRC_MAX, ApiError, _iso, _now, _num
+from .connectors import MAX_ODOMETER_KM, SRC_MAX, ApiError, _iso, _now, _num, deliverer
 from .messages import ALIASES, TONE
 
 KEEP = 60  # scans per car
@@ -278,6 +278,21 @@ def _derive_codes(conn: sqlite3.Connection, vehicle_id: int, units: list[dict]) 
             if c["code"] in seen:  # (two numbers of one unit with the same code: one row)
                 u["codes"].remove(c)
             seen.add(c["code"])
+
+
+def mark_readers(conn: sqlite3.Connection, vehicle_id: int, addons: list[dict]) -> None:
+    """Say on the cards of the plugins which one reads the control units (OBD2) of the car and which one brought the fault list: ``diag`` =
+    ``{"scan_ts": time of its last scan or None, "list": {"version", "entries", "updated"} or None}`` - nothing for a plugin that does neither."""
+    last = conn.execute(
+        "SELECT ts, source FROM vehicle_scans WHERE vehicle_id = ? ORDER BY ts DESC, id DESC LIMIT 1", (vehicle_id,)
+    ).fetchone()
+    info = conn.execute("SELECT token_id FROM fault_catalog_info WHERE vehicle_id = ?", (vehicle_id,)).fetchone()
+    for a in addons:
+        name = " ".join(str(a["m"].get("name") or a["m"].get("id") or "").split())
+        reads = bool(last and last["source"] and name and (last["source"] == name or last["source"].startswith(name + " ")))
+        listed = bool(info and a.get("token_id") and info["token_id"] == a["token_id"])
+        if reads or listed:
+            a["diag"] = {"scan_ts": last["ts"] if reads else None, "list": faultcatalog.state(conn, vehicle_id) if listed else None}
 
 
 def _report(row: sqlite3.Row) -> dict:
@@ -779,6 +794,7 @@ def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None)
     listed = faultcatalog.lookup(
         conn, vehicle_id, {(u["id"], c["num"]) for u in scan["units"] for c in u["codes"] if c.get("num")}
     )  # (the fault texts the plugin of the car delivered: they come first)
+    info = conn.execute("SELECT token_id FROM fault_catalog_info WHERE vehicle_id = ?", (vehicle_id,)).fetchone() if listed else None
     for unit in scan["units"]:
         codes = []
         for c in sorted((c for c in unit["codes"] if is_current(c)), key=lambda c: (ORDER.get(c.get("status") or "", 9), c["code"])):
@@ -807,6 +823,7 @@ def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None)
     n_now = n_current(scan["units"])
     return {
         "scan": {**scan, "units": units, "n_codes": n_now},
+        "catalog_by": (deliverer(conn, info["token_id"]) or "") if info else "",  # (the plugin whose fault list explains some of the codes)
         "tone": tone(n_now, _worst(scan["units"])),
         "before": {"id": before["id"], "ts": before["ts"]} if before else None,
         "new": sum(1 for u in units for c in u["codes"] if c["change"] == "new"),
@@ -992,7 +1009,17 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
             c["unit_id"] = unit["id"]
             fam = c["family"]
             c["lead"] = t(f"scan.fam.{fam}") if fam else ""
-            c["text"], detail, known = listed_headline(c, lang) if c.get("listed") else headline(c["code"], c.get("text") or "", lang)
+            said = c.get("text") or ""
+            c["text"], detail, known = listed_headline(c, lang) if c.get("listed") else headline(c["code"], said, lang)
+            origin = (
+                "plugin"
+                if c.get("listed")
+                else ("obdb" if known else ("reader" if said.strip() and said.strip().upper() != c["code"] else "none"))
+            )
+            c["origin"] = (
+                origin  # where the words come from: the list of the plugin, the general catalog, the plugin's own text - never mixed up
+            )
+            c["origin_badge"] = t(f"fc.src.{origin}") if origin in ("plugin", "obdb") else ""
             c["more"] = explain(known, t, fnum) if known else None
             c["badge"] = t(f"vm.st.{c['status']}") if c["status"] else ""  # (a code without a status says nothing about itself: no badge)
             c["new"] = c["change"] == "new"  # (a chip *New* beside the state)
@@ -1003,6 +1030,7 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
                 facts.append((t("vm.f.count"), t("vm.n_times", n=c["count"])))
             if detail:
                 facts.append((t("scan.f.detail"), detail))
+            facts.append((t("scan.f.source"), t(f"fc.srcv.{origin}", plugin=v.get("catalog_by") or "")))
             c["facts"] = facts
             c["tiles"] = [_tile(k, val, u, fnum, t) for k, val in (c.get("freeze") or {}).items()]  # (the values of the moment it occurred)
     v["live"] = [
