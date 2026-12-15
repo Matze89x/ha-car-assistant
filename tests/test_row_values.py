@@ -1,0 +1,140 @@
+"""The rows of a plugin as values: a field of a row that shows only while a NEIGHBOUR field has a value (``show_if``), the conversion of a row WITHOUT a channel
+and the reading ``GET /api/v1/vehicles/<id>/rows`` (rowsio.py)."""
+
+import json
+
+from tests.test_web import create_vehicle, slug
+
+from carassistant import addons, db, items, rowsio, transform
+
+KEY = "obd"
+
+
+def _setting():
+    return {
+        "key": KEY,
+        "type": "items",
+        "label": "Readings",
+        "catalog": [],
+        "custom": {
+            "label": "Own rows",
+            "max_rows": 5,
+            "fields": [
+                {"key": "label", "type": "text", "label": "Name"},
+                {"key": "channel", "type": "interface", "label": "Channel"},
+                {"key": "unit", "type": "text", "label": "Unit", "max_length": 8, "show_if": {"key": "channel", "equals": ""}},
+            ],
+        },
+    }
+
+
+def _plugin(client):
+    vid = create_vehicle(client)
+    manifest = {"id": "rows-a", "kind": "plugin", "name": "Rows", "version": "1", "settings": [_setting()]}
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()), source, None)
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+        token = addons.new_token(conn, vid, addons.get(conn, vid, pk))
+    return vid, pk, {"Authorization": f"Bearer {token}"}
+
+
+def _save(client, vid, pk, rows):
+    form = {f"{KEY}__items": "1"}
+    for n, own in enumerate(rows):
+        form |= {f"{KEY}__~{n}__{k}": v for k, v in own.items()}
+    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/setup", data=form).status_code == 303
+
+
+def test_a_field_of_a_row_is_shown_only_while_its_neighbour_says_so():
+    [field] = addons.clean_setting_fields([_setting()])
+    unit = field["custom"]["fields"][2]
+    assert unit["show_if"] == {"key": "channel", "equals": ""}
+    bad = _setting()
+    bad["custom"]["fields"][2]["show_if"] = {"key": "nothing_like_it", "equals": ""}
+    assert (
+        "show_if" not in addons.clean_setting_fields([bad])[0]["custom"]["fields"][2]
+    )  # a condition names a field of the SAME row, else it is dropped
+    spec = field["custom"]["fields"]
+    base = f"{KEY}__~0__"
+    free = items._read(spec, {base + "label": "Soot", base + "unit": "g"}, base)
+    assert free == {"label": "Soot", "unit": "g"}
+    taken = items._read(spec, {base + "label": "Speed", base + "channel": "speed_kmh", base + "unit": "g"}, base)
+    assert "unit" not in taken and taken["channel"] == "speed_kmh"  # not shown, so thrown away
+
+
+def test_a_row_without_channel_passes_its_value_on_and_converts_it_by_its_expression(client):
+    vid, pk, h = _plugin(client)
+    _save(client, vid, pk, [{"id": "soot", "label": "Soot", "unit": "g"}])
+    with db.tx() as conn:
+        rid = items.parse(addons.get(conn, vid, pk)["vals"][KEY])[items.CUSTOM][0]["id"]
+    assert client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {rid: "1580"}}, headers=h).status_code == 200
+    got = client.get(f"/api/v1/vehicles/{vid}/rows", headers=h).json()["rows"][rid]
+    assert got["raw"] == "1580" and got["value"] == 1580 and got["unit"] == "g" and got["channel"] == ""  # no expression yet: as it came
+    with db.tx() as conn:
+        transform.merge(conn, pk, {rowsio.key_of(rid): "value | float / 100"})
+    got = client.get(f"/api/v1/vehicles/{vid}/rows", headers=h).json()["rows"][rid]
+    assert got["raw"] == "1580" and got["value"] == 15.8
+    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/raw").text
+    assert "1580" in page and "15.8" in page and f'data-raw-row="row.{rid}"' in page
+
+
+def test_the_preview_of_a_row_without_channel_works(client):
+    vid, pk, h = _plugin(client)
+    _save(client, vid, pk, [{"id": "soot", "label": "Soot", "unit": "g"}])
+    with db.tx() as conn:
+        rid = items.parse(addons.get(conn, vid, pk)["vals"][KEY])[items.CUSTOM][0]["id"]
+    client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {rid: "200"}}, headers=h)
+    got = client.get(
+        f"/v/{slug(vid)}/integrations/{pk}/rules/preview", params={"field": f"row.{rid}", f"r__row.{rid}": "value | float / 10"}
+    ).json()
+    assert got["raw"] == "200" and got["out"] == "20 g" and got["ok"] is True
+    empty = client.get(f"/v/{slug(vid)}/integrations/{pk}/rules/preview", params={"field": f"row.{rid}"}).json()
+    assert empty["out"] == "200 g"  # no expression: the value as it came
+
+
+def test_a_token_of_no_plugin_reads_no_rows(client):
+    from carassistant import connectors
+
+    vid = create_vehicle(client)
+    with db.tx() as conn:
+        token = connectors.create_token(conn, "Plain", vid)
+    assert client.get(f"/api/v1/vehicles/{vid}/rows", headers={"Authorization": f"Bearer {token}"}).status_code == 404
+
+
+def test_the_unit_typed_in_the_row_shows_in_the_preview_before_it_is_saved(client):
+    vid, pk, h = _plugin(client)
+    _save(client, vid, pk, [{"id": "soot", "label": "Soot", "unit": "g"}])
+    with db.tx() as conn:
+        rid = items.parse(addons.get(conn, vid, pk)["vals"][KEY])[items.CUSTOM][0]["id"]
+    client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {rid: "7"}}, headers=h)
+    got = client.get(f"/v/{slug(vid)}/integrations/{pk}/rules/preview", params={"field": f"row.{rid}", "unit": "kg"}).json()
+    assert got["out"] == "7 kg"
+
+
+def test_the_raw_value_of_a_row_stays_in_sight_when_a_channel_is_picked(client):
+    vid, pk, h = _plugin(client)
+    _save(client, vid, pk, [{"id": "soot", "label": "Soot", "unit": "g"}])
+    client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {"soot": "1580"}}, headers=h)
+    got = client.get(f"/v/{slug(vid)}/integrations/{pk}/rules/preview", params={"field": "speed_kmh", "row": "soot"}).json()
+    assert (
+        got["raw"] == "1580" and "km/h" in got["out"]
+    )  # the channel has nothing yet: the raw value of the row is shown, the channel says what it expects
+
+
+def test_the_errors_of_the_output_box_come_in_the_language_of_the_app():
+    from carassistant import i18n, transform
+
+    de = i18n.translator("de")
+    assert transform.tr("not a number", de) == "keine Zahl"
+    assert transform.tr("division by zero", i18n.translator("fr")) == "division par zéro"
+    assert transform.tr("'**' is only for numbers", de).startswith("'**'")
+    assert transform.tr("unexpected '}'", de) == "unexpected '}'"  # the wording of the expression language itself stays
+
+
+def test_an_expression_that_needs_no_value_makes_one_without_raw_data():
+    from carassistant import rowsio
+
+    assert rowsio.convert(None, '"123"') == ("123", "") or rowsio.convert(None, '"123"') == (123, "")
+    assert rowsio.convert(None, "value | float / 10") == (None, "")  # one that needs the value waits for it
+    assert rowsio.convert(None, "") == (None, "")

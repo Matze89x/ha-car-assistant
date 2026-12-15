@@ -51,7 +51,7 @@ def clean_fields(raw) -> list[dict]:
     """The small fields of a row (or of an own row): ``key``, ``type`` (text / number / select / interface / value), ``label``, ``placeholder``, ``unit``, ``min`` / ``max`` /
     ``step`` (number), ``options`` (select, at most 16), ``max_length`` (text, 80 by default, 200 at most), ``required``, ``default``, ``l10n``. A ``value`` is no
     input: a line to read (its ``label``, may be empty, and its text - the ``default`` until the service writes one)."""
-    from .addons import _l10n, _options, _text
+    from .addons import _l10n, _options, _text, clean_show_if
 
     out: list[dict] = []
     for item in (raw if isinstance(raw, list) else [])[:MAX_FIELDS]:
@@ -107,11 +107,42 @@ def clean_fields(raw) -> list[dict]:
             field["default"] = _text(item, "default", TEXT_MAX)
         elif kind == "interface" and default in interface_names():  # a WISH: preselected while that field is free
             field["default"] = default
+        if (
+            cond := clean_show_if(item.get("show_if"))
+        ) and kind != "value":  # shown only while a NEIGHBOUR field of the same row has these values
+            field["show_if"] = cond
         limits = {"label": 40, "default": TEXT_MAX} if kind == "value" else {"label": 40, "placeholder": 80, "unit": 16, "help": 200}
         if _l10n(item.get("l10n"), limits):
             field["l10n"] = _l10n(item.get("l10n"), limits)
         out.append(field)
+    keys = {x["key"] for x in out}
+    for fd in out:  # a condition may name only ANOTHER field of the same row; any other is dropped (the field is then always shown)
+        if "show_if" in fd and not _cond_keys(fd["show_if"]) <= keys - {fd["key"]}:
+            del fd["show_if"]
     return out
+
+
+def _cond_keys(cond: dict) -> set[str]:
+    return {cond["key"]} if "key" in cond else {k for c in cond.get("all", cond.get("any", [])) for k in _cond_keys(c)}
+
+
+def holds(cond: dict, got: dict) -> bool:
+    """Does the condition of a field (``show_if`` of a field of a row) hold for the values of its row? An empty field is the empty text."""
+    if "all" in cond:
+        return all(holds(c, got) for c in cond["all"])
+    if "any" in cond:
+        return any(holds(c, got) for c in cond["any"])
+    current = got.get(cond["key"])
+    current = "" if current is None else str(current)
+    if "equals" in cond:
+        return current == cond["equals"]
+    if "not" in cond:
+        return current != cond["not"]
+    if "in" in cond:
+        return current in cond["in"]
+    if "not_in" in cond:
+        return current not in cond["not_in"]
+    return True  # ("has" is for a multiselect: a row has none)
 
 
 def clean_field(f: dict) -> dict:
@@ -371,6 +402,9 @@ def _read(fields: list[dict], form: dict, base: str, defaults: bool = True) -> d
             out[fd["key"]] = raw if number is None else number
         else:
             out[fd["key"]] = raw
+    for fd in fields:  # a field that is not shown (its condition does not hold) holds nothing: its value is thrown away
+        if fd.get("show_if") and not holds(fd["show_if"], out):
+            out.pop(fd["key"], None)
     return out
 
 
@@ -438,6 +472,8 @@ def _field_problems(fields: list[dict], values: dict) -> dict[str, str]:
     for fd in fields:
         if fd["type"] == "value":
             continue
+        if fd.get("show_if") and not holds(fd["show_if"], values):
+            continue  # not shown, so nothing to check
         got = values.get(fd["key"])
         if got in (None, ""):
             if fd.get("required"):

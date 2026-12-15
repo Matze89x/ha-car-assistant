@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sqlite3
 from functools import lru_cache
 
@@ -100,6 +101,26 @@ def expression(text: str) -> str:
     if text.startswith("{{") and text.endswith("}}"):
         text = text[2:-2].strip()
     return text[:MAX_LENGTH]
+
+
+_OWN = (  # the messages of this module (and of the sandbox) that a person reads in the output box: shown in the language of the app
+    (re.compile(r"^'(.+)' is only for numbers$"), "conv.err_numbers"),
+    (re.compile(r"^not a number$"), "conv.err_nan"),
+    (re.compile(r"^the text gets too long$"), "conv.err_long"),
+    (re.compile(r"^there is no such name"), "conv.err_name"),
+    (re.compile(r"^division by zero$|^float division by zero$"), "conv.err_zero"),
+    (re.compile(r"^No filter named '(.+?)'"), "conv.err_filter"),
+    (re.compile(r"^unexpected end of template"), "conv.err_end"),
+)
+
+
+def tr(message: str, t) -> str:
+    """The message in the language of the app, when it is one of ours; the wording of the expression language itself (a typing mistake) stays as it came."""
+    for pattern, key in _OWN:
+        found = pattern.search(message.strip())
+        if found:
+            return t(key, what=found.group(1) if found.groups() else "")
+    return message
 
 
 def check(text: str) -> None:

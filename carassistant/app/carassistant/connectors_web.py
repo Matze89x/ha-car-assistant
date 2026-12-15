@@ -125,6 +125,7 @@ def api_root(request: Request):
         "features": [
             "measured_at",
             "plugin-settings",
+            "rows",
             "oil-change",
             "trip-summary",
             "position-names",
@@ -195,6 +196,22 @@ def api_plugin_settings(request: Request, vehicle_id: int):
             addons.line_keys(addon["m"], addon["vals"])
         )  # (the display lines of the rows that exist, too)
         return {"ok": True, "settings": addons.service_settings(addon), "writable": sorted(writable)}
+
+
+@app.get("/api/v1/vehicles/{vehicle_id}/rows")
+def api_rows(request: Request, vehicle_id: int):
+    """The rows of THIS plugin (its settings of the type ``items``) as values: per row id the raw value it sent, the value after the conversion the administrator
+    wrote, the unit and when it arrived. A row with a channel gives what the app stored; a row without one gives the free signal named like the row id, after the
+    expression kept under ``row.<id>`` (without an expression: as it came)."""
+    from . import addons, rowsio
+
+    if not _allowed(request, vehicle_id):
+        return _err("forbidden", "This token is not allowed for this vehicle.", 403)
+    with db.tx() as conn:
+        addon = next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == request.state.api_token["id"]), None)
+        if addon is None:
+            return _err("no_plugin", "This token does not belong to a plugin of this vehicle.", 404)
+        return {"ok": True, "rows": rowsio.read(conn, addon)}
 
 
 @app.get("/api/v1/vehicles/{vehicle_id}/connection")

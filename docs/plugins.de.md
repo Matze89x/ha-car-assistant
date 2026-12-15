@@ -205,6 +205,10 @@ Die **Einstellungsseite** eines Plugins hält jede Karte kurz: Sie sagt eine Sac
 
 Jedes Feld hat `key` (Kleinbuchstaben, `_`), `label` und optional einen `help`-Text (unter dem Feld), `default` und `l10n` (übersetzte `label` / `help`). `section`, `info` und `tab` brauchen keinen `key`. Höchstens 60 Felder und 12 Reiter (Reiter zählen nicht als Felder).
 
+**Bedingungen in einer Zeile:** Ein Feld einer Zeile einer `items`-Einstellung (`fields`, auch in `custom`) kann `"show_if": {"key": "channel", "equals": ""}` tragen - dieselben Prüfungen wie unten (`equals`, `not`, `in`, `not_in`, `all` / `any`), aber `key` nennt ein ANDERES Feld DERSELBEN Zeile (ein leeres Feld ist der leere Text, eine Zeile ohne Kanal - *Getrennt* - ist also `"equals": ""`). Ein Feld, das nicht gezeigt wird, wird nicht geprüft, sein Wert beim Speichern verworfen. Felder mit kurzem Text (`max_length` bis 16) stehen zweispaltig.
+
+**Zeilen ohne Kanal:** Eine Zeile, deren Feld vom Typ `interface` auf *Getrennt* steht, nimmt nichts aus der Plugin-API, ist aber nicht tot: das Plugin legt den Rohwert als freies Signal ab, das genau wie die Zeilen-ID heißt (`POST …/signals`), der Administrator kann dafür eine Umwandlung schreiben (dasselbe Jinja-Feld wie bei einem Kanal, abgelegt als `row.<id>` unter *Rohdaten*), und die Seite zeigt *Eingang* und *Ausgang* immer - ohne Umwandlung kommt der Wert so durch, wie er gesendet wurde. Die Einheit einer solchen Zeile ist das Textfeld `unit`, das das Paket in den Feldern seiner Zeilen deklariert (bei einer Zeile mit Kanal die Einheit des Kanals). Das Ergebnis liest das Plugin mit `GET /api/v1/vehicles/<id>/rows` (siehe [Plugin-API](api.de.md#zurücklesen)).
+
 **Bedingungen:** `"show_if": {"key": "mode", "equals": "custom"}` zeigt ein Feld nur, solange eine andere Einstellung diesen Wert hat (bei einem Schalter: `"equals": true`). Ein verstecktes Feld wird weder geprüft noch verlangt. Beispiel:
 ```
 {"key": "mode", "type": "radio", "label": "Modus", "options": [{"value": "auto", "label": "Automatisch"}, {"value": "custom", "label": "Eigene"}], "default": "auto"},

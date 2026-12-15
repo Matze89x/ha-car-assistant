@@ -167,6 +167,11 @@ GET /api/v1/vehicles/<id>/data   →   {"ok": true, "data": {...}, "updated": {"
 ```
 Dieselbe Form wie der POST-Body plus Ankunftszeit jedes Werts – zum Testen eines Plugins.
 
+```
+GET /api/v1/vehicles/<id>/rows   →   {"ok": true, "rows": {"soot": {"raw": "1580", "value": 15.8, "unit": "g", "channel": "", "updated": "2026-12-15T10:00:00+00:00", "error": ""}}}
+```
+Die Zeilen DIESES Plugins (seine Einstellungen vom Typ `items`, siehe [Plugins](plugins.de.md)) als Werte, je Zeilen-ID: `raw` was gesendet wurde, `value` nach der Umwandlung des Administrators, `unit`, `channel` (leer bei einer Zeile ohne Kanal: der Rohwert ist dann das freie Signal, das wie die Zeilen-ID heißt, umgewandelt beim Lesen) und wann es ankam. Ein Token, das zu keinem Plugin gehört, bekommt `404 no_plugin`. In `features` als `rows` aufgeführt.
+
 ## Weitere Endpunkte
 - `GET /api/v1` – prüft das Token; liefert `version`, `connector` und die erlaubten `fields`.
 - `GET /api/v1/vehicles/<id>/connection` – das Zugriffstoken des Kontos, mit dem sich die Person in einem Einrichtungsschritt vom Typ `oauth` angemeldet hat; die App erneuert es zuerst, wenn es innerhalb einer Minute endet (`?step=<id>`, `?renew=1`). Antwortet `404 not_connected`, `409 login_required`, `502 provider_unreachable`. Siehe [plugins.de.md](plugins.de.md#der-einrichten-ablauf-setupflow).

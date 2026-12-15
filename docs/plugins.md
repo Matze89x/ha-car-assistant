@@ -205,6 +205,10 @@ The **settings page** of a plugin keeps every card short: it says one thing in a
 
 Every field has `key` (lower case, `_`), `label` and an optional `help` text (shown under the field), `default` and `l10n` (translated `label` / `help`). `section`, `info` and `tab` need no `key`. At most 60 fields and 12 tabs (tabs do not count as fields).
 
+**Conditions in a row:** a field of a row of an `items` setting (`fields`, also of `custom`) may carry `"show_if": {"key": "channel", "equals": ""}` - the same tests as below (`equals`, `not`, `in`, `not_in`, `all` / `any`), but `key` names ANOTHER field of the SAME row (an empty field is the empty text, so a row without a channel - *Disconnected* - is `"equals": ""`). A field that is not shown is not checked and its value is thrown away on Save. Fields with a short text (`max_length` up to 16) stand in two columns.
+
+**Rows without a channel:** a row whose field of the type `interface` is *Disconnected* takes nothing from the Plugin API, but it is not dead: the plugin parks the raw value as a free signal named exactly like the row id (`POST …/signals`), the administrator may write one conversion for it (the same Jinja field as for a channel, kept as `row.<id>` under *Raw data*) and the page shows *Input* and *Output* for it at all times - without a conversion the value comes through as it was sent. The unit of such a row is the text field `unit` that the package declares in the fields of its rows (for a row with a channel it is the unit of the channel). The plugin reads the result with `GET /api/v1/vehicles/<id>/rows` (see [Plugin API](api.md#read-back)).
+
 **Conditions:** `"show_if": {"key": "mode", "equals": "custom"}` shows a field only while another setting has that value (for a switch: `"equals": true`). A hidden field is not checked and not demanded. Example:
 ```
 {"key": "mode", "type": "radio", "label": "Mode", "options": [{"value": "auto", "label": "Automatic"}, {"value": "custom", "label": "Custom"}], "default": "auto"},

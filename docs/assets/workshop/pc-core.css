@@ -5372,7 +5372,7 @@ fieldset.set-group:has(> .seg-set) { min-width: 0; }
 .fv-entries { min-width: 0; }
 .fv-entries > .rv-files { margin-top: 8px; }
 /* small rows: chip, name with the last value under it, switch, arrow - the fields only when opened */
-.it-rows:has(> .it-c) { gap: 6px; }
+.it-rows:has(> .it-c) { gap: var(--sp-win); }  /* the rows of a list stand the one window distance apart, closed or open */
 .it-rows > .it-row.it-c.sub-card { --bleed: 10px; padding: 6px 10px; margin: 0; gap: 8px; }
 .it-c > .it-top { min-height: 40px; gap: 10px; }
 .it-c > .it-top > .mi-ic { flex: 0 0 auto; width: 32px; height: 32px; border: 0; border-radius: var(--r-s); }
@@ -5427,7 +5427,7 @@ dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter
 .raw-io.is-refused > div:nth-child(2) dd { color: var(--accent-ink, var(--accent-hi)); }
 @media (max-width: 480px) { .raw-io { grid-template-columns: minmax(0, 1fr); } }
 .conv { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; }
-.conv-t { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.conv-t { font-family: inherit; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 /* the braces and the help belong to the field: one frame */
 .jin { display: flex; align-items: stretch; min-height: 42px; border: 1px solid var(--glass-b); border-radius: var(--r-s); background: rgba(var(--fg-rgb), .06); }
 .jin:focus-within { border-color: var(--ok); }
@@ -5522,7 +5522,7 @@ form.set-form .set-card.set-panel > .av-list > .addon-value .av-l { font-size: 1
 form.set-form .set-card.set-panel > .av-list > .addon-value .av-v { text-align: start; }
 /* an opened row is a window of its own: the one distance inside under its last thing and to the rows around it (closed rows stay a tight list) */
 form .it-rows > .it-row.sub-card.it-c.is-open, .it-rows > .it-row.sub-card.is-open { padding-bottom: var(--sp-sub-pad-y); }
-.it-rows > .it-row.is-open + .it-row, .it-rows > .it-row + .it-row.is-open { margin-top: calc(var(--sp-sub) - 6px); }
+.it-rows > .it-row.is-open + .it-row, .it-rows > .it-row + .it-row.is-open { margin-top: 0; }  /* (nothing moves when a row opens: the gap of the grid is the distance) */
 /* the opened row of a list stands out from its closed neighbours: a clearer frame and a lighter ground */
 .it-rows > .it-row.sub-card.is-open { border-color: rgba(var(--fg-rgb), .34); background: rgba(var(--fg-rgb), .045); }
 /* the pencil beside a trip's title: name its places (a finger-sized target that does not make the line taller) */
@@ -5566,3 +5566,30 @@ form .it-rows > .it-row.sub-card.it-c.is-open, .it-rows > .it-row.sub-card.is-op
 .trip-title .trip-last { white-space: nowrap; }  /* (the pencil never breaks away from the last word of the title) */
 /* one count under a list: a list that loads in parts already says "40 of 40 entries", the page foot would say it again */
 nav.pager ~ .page-foot { display: none; }
+
+.it-f[hidden] { display: none; }  /* a field of a row whose condition (show_if) does not hold */
+/* the channel of a row and the field that depends on it (its unit, shown only while no channel is picked) stand side by side */
+.it-row.it-c.it-c.is-open > .it-in > .it-f:has(select[data-pick]):has(+ .it-f[data-rowif]:not([hidden])) { grid-column: auto; }
+.it-row.it-c.it-c.is-open > .it-in > .it-f[data-rowif] { grid-column: auto; }
+/* an own row: the plugin's fields, then the conversion, then the channel (and what depends on it: its unit, side by side while no channel is picked), then Input / Output */
+.conv-mid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.conv-mid > .it-f { grid-column: 1 / -1; }
+.conv-mid > .it-f:has(select[data-pick]):has(+ .it-f[data-rowif]:not([hidden])), .conv-mid > .it-f[data-rowif] { grid-column: auto; }
+/* the flow of a conversion, top to bottom: what arrived (raw data), the expression, where it goes (channel, unit), and at the very end what comes out (output) */
+.conv > .raw-io { display: contents; }
+.conv > .raw-io > div:nth-child(1) { order: 1; }
+.conv > .conv-h { order: 2; }
+.conv > .jin { order: 3; }
+.conv > .conv-mid { order: 4; }
+.conv > .raw-io > div:nth-child(2) { order: 5; }
+/* raw data and output: drawn like every other field of the row - the title above (small capitals, the time beside it), under it ONE line in a box of the height of an input, the value big */
+.conv > .raw-io { gap: 8px; }
+.conv > .raw-io > div { display: grid; gap: 6px; padding: 0; border: 0; background: none; }
+.conv > .raw-io dt { margin: 0; padding: 0; font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: .05em; line-height: 16px; text-transform: uppercase; color: var(--muted); }
+.conv > .raw-io dt small { display: inline; margin-left: 6px; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.conv-h { min-height: 16px; padding: 0; margin-bottom: -2px; line-height: 16px; }  /* the title of every field of a row: 16 px, 6 px above its box; 8 px between two fields */
+.conv .jin { min-height: 48px; box-sizing: border-box; }
+.conv > .raw-io dd { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 48px; min-width: 0; margin: 0; padding: 0 14px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(127, 127, 127, .08); font-family: var(--mono, monospace); font-size: 16px; font-weight: 400; }
+.conv > .raw-io.is-stored > div:nth-child(2) dd { border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+.conv > .raw-io.is-refused > div:nth-child(2) dd { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.set-swgrid .nm-row.sw-row.sw-row.sw-row:has(+ .addon-fhelp) { border-bottom: 0 !important; }  /* the help of a switch belongs to the switch: no line between them */

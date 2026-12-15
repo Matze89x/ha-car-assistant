@@ -167,6 +167,11 @@ GET /api/v1/vehicles/<id>/data   →   {"ok": true, "data": {...}, "updated": {"
 ```
 The same shape as the POST body plus the arrival time of each value – to test a plugin.
 
+```
+GET /api/v1/vehicles/<id>/rows   →   {"ok": true, "rows": {"soot": {"raw": "1580", "value": 15.8, "unit": "g", "channel": "", "updated": "2026-12-15T10:00:00+00:00", "error": ""}}}
+```
+The rows of THIS plugin (its settings of the type `items`, see [plugins](plugins.md)) as values, per row id: `raw` what was sent, `value` after the conversion the administrator wrote, `unit`, `channel` (empty for a row without a channel: the raw value is then the free signal named like the row id, converted at the read) and when it arrived. A token that belongs to no plugin gets `404 no_plugin`. Listed in `features` as `rows`.
+
 ## Other endpoints
 - `GET /api/v1` – checks the token; returns `version`, `connector` and the accepted `fields`.
 - `GET /api/v1/vehicles` – the vehicle this token may use.

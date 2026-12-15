@@ -1250,7 +1250,22 @@ document.addEventListener("sortchange", function (e) {
     for (i = 0; i < p.length; i++) { if (list.indexOf(p[i]) >= 0) { hit = true; } }
     return c.in ? hit : !hit;
   }
+  function rowHolds(c, base) {  // a field of a row: the condition names ANOTHER field of the same row (its name is <base><key>); a field with nothing in it is the empty text
+    var i, el, v;
+    if (c.all) { for (i = 0; i < c.all.length; i++) { if (!rowHolds(c.all[i], base)) { return false; } } return true; }
+    if (c.any) { for (i = 0; i < c.any.length; i++) { if (rowHolds(c.any[i], base)) { return true; } } return false; }
+    el = form.querySelector('[name="' + base + c.key + '"]');
+    v = el ? el.value : "";
+    if (c.equals !== undefined) { return v === c.equals; }
+    if (c.not !== undefined) { return v !== c.not; }
+    if (c.in) { return c.in.indexOf(v) >= 0; }
+    if (c.not_in) { return c.not_in.indexOf(v) < 0; }
+    return true;
+  }
   function apply() {
+    Array.prototype.forEach.call(form.querySelectorAll("[data-rowif]"), function (box) {
+      try { box.hidden = !rowHolds(JSON.parse(box.getAttribute("data-rowif")), box.getAttribute("data-rowif-base")); } catch (e) { box.hidden = false; }
+    });
     Array.prototype.forEach.call(form.querySelectorAll("[data-showif-key], [data-showif]"), function (box) {
       var tree = box.getAttribute("data-showif"), key = box.getAttribute("data-showif-key");
       if (tree) { try { box.hidden = !holds(JSON.parse(tree)); } catch (e) { box.hidden = false; } }
@@ -1659,7 +1674,7 @@ document.addEventListener("click", function (e) {
       if (o.title) { row.title = o.title; }  // (who holds it: the tooltip)
       left.appendChild(el("b", "", o.getAttribute("data-name") || o.text));
       if (o.disabled && o.title) { left.appendChild(el("i", "", "\uD83D\uDD12 " + o.title)); }  // (who holds it)
-      if (o.value) { row.appendChild(chip(o.value)); }
+      row.appendChild(chip(o.value));  // ("Disconnected" has its plug)
       row.appendChild(left);
       if (o.value) { row._tag = el("span", "ifp-tag me"); row.appendChild(row._tag); }
       if (o.getAttribute("data-eg")) { row.appendChild(el("span", "ifp-eg", o.getAttribute("data-eg"))); }  // (what the channel takes, as an example)
@@ -1669,7 +1684,7 @@ document.addEventListener("click", function (e) {
     function show() {
       var o = select.options[select.selectedIndex], on = select.getAttribute("data-on") || "";
       btn.textContent = "";
-      if (select.value) { btn.appendChild(chip(select.value)); }
+      btn.appendChild(chip(select.value));
       btn.appendChild(el("span", "ifp-name", o ? (o.getAttribute("data-name") || o.text) : ""));
       clear.hidden = !select.value;
       rows.forEach(function (r) {
@@ -1802,13 +1817,18 @@ document.querySelectorAll("select[data-land]").forEach((sel) => {
     var list = box.querySelector(".raw-io"), input = box.querySelector("input"), field = box.getAttribute("data-conv"), q = new URLSearchParams();
     if (!input || !field) { return; }
     q.set("field", field); q.set("r__" + field, input.value);
+    var row = box.closest("[data-it-own]"), unit = row && row.querySelector('input[name$="__unit"]');  // the unit typed in the row (not saved yet) goes into the output
+    if (unit) { q.set("unit", unit.value); }
+    var rid = row && row.querySelector("[data-it-id]");
+    if (rid && rid.value) { q.set("row", rid.value); }  // the raw value of the row stays in sight whichever channel is picked
     fetch(box.getAttribute("data-preview") + "?" + q.toString(), { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (got) {
       list.className = "raw-io is-" + (got.state || (got.ok ? "stored" : "refused"));
       list.querySelector(".raw-val").textContent = got.raw; list.querySelector(".raw-made").textContent = got.out;
     }).catch(function () {});
   }
   document.addEventListener("input", function (event) {
-    var box = event.target.closest && event.target.closest("[data-conv]");
+    var own = event.target.matches && event.target.matches('input[name$="__unit"]') && event.target.closest("[data-it-own]");
+    var box = own ? own.querySelector("[data-conv]") : event.target.closest && event.target.closest("[data-conv]");
     if (!box) { return; }
     clearTimeout(box.wait); box.wait = setTimeout(function () { preview(box); }, 250);
   });
@@ -1816,9 +1836,19 @@ document.querySelectorAll("select[data-land]").forEach((sel) => {
     if (!event.target.matches || !event.target.matches("select[data-pick]")) { return; }
     var row = event.target.closest("[data-it-own]"), box = row && row.querySelector("[data-conv]");
     if (!box) { return; }
-    box.setAttribute("data-conv", event.target.value);
-    box.querySelector("input").name = "r__" + event.target.value;
+    rekey(row, box);
     preview(box);
+  });
+  function rekey(row, box) {  // the conversion belongs to the channel; a row without channel (Disconnected) has its own, named after the row
+    var pick = row.querySelector("select[data-pick]"), id = row.querySelector("[data-it-id]"), key = pick ? pick.value : "";
+    if (!key && id && id.value) { key = "row." + id.value; }
+    box.setAttribute("data-conv", key);
+    box.querySelector("input").name = "r__" + key;
+  }
+  document.addEventListener("input", function (event) {  // the name of an own row changes the key of its conversion while no channel is picked
+    if (!event.target.matches || !event.target.matches("[data-it-id]")) { return; }
+    var row = event.target.closest("[data-it-own]"), box = row && row.querySelector("[data-conv]");
+    if (box) { rekey(row, box); }
   });
 })();
 // The examples at the conversion field and the converter at a hex field: a window of their own (top layer, nothing cuts it off). It moves to the body while open - a field stands in a <label>.

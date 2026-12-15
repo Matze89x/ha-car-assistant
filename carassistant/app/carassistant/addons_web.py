@@ -33,10 +33,12 @@ from . import (
     pluginsvc,
     regional,
     restoresetup,
+    rowsio,
     scans,
     sources,
     startlist,
     status,
+    transform,
     updprogress,
 )
 from . import icons as icon_set
@@ -627,12 +629,17 @@ def _settings_page(
     if addon["m"].get("bridge") and manage:
         with db.tx() as conn:
             hb = habridge.page_model(conn, addon, states, t, hb_typed, hb_slots)
-    from . import rawdata, transform
+    from . import rawdata, rowsio, transform
     from .status import CHANNEL_SAMPLES  # ``status`` is the HTTP code here
 
     conv = addon["kind"] == "plugin" and manage
     with db.tx() as conn:
         raw_io = rawdata.channels(conn, vid, addon["id"], t) if addon["kind"] == "plugin" else {}
+        if addon["kind"] == "plugin":
+            raw_io = {
+                **rowsio.display(conn, addon, t),
+                **raw_io,
+            }  # the rows WITHOUT a channel: their value comes as it was sent, or after their expression
         conv_rules = transform.read(conn, addon["id"]) if conv else {}
     return render(
         request,
@@ -1187,6 +1194,23 @@ def addon_raw(request: Request, vid: int, aid: int):
         editable = field not in ("vin", "position", "warnings")
         mine = {"rule": rules.get(field, ""), "editable": editable}
         lines.append({**row, **made, **mine, "field": field, "label": label, "icon": icon, "tone": n % 7 + 1})
+    with db.tx() as conn:
+        shown_rows = rowsio.display(conn, addon, t)
+    for n, row in enumerate(
+        r for r in rowsio.rows(addon) if not r["channel"]
+    ):  # the rows WITHOUT a channel stand here too, with what they were sent
+        key = rowsio.key_of(row["id"])
+        lines.append(
+            {
+                **shown_rows.get(key, {"raw": t("raw.waiting"), "out": "–", "state": "none"}),
+                "rule": rules.get(key, ""),
+                "editable": True,
+                "field": key,
+                "label": row["label"],
+                "icon": "swap-horizontal",
+                "tone": (len(lines) + n) % 7 + 1,
+            }
+        )
     return render(
         request,
         "addon_raw.html",
@@ -1240,6 +1264,39 @@ def _channel_error(vid: int, aid: int, data: dict) -> str:
     return error
 
 
+def _row_preview(vid: int, aid: int, field: str, rule: str, t, typed_unit: str | None = None) -> dict:
+    row_id = field[len(rowsio.PREFIX) :]
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        sent = connectors.read_signals(conn, vid).get(row_id) if addon else None
+        unit = next((r["unit_text"] for r in rowsio.rows(addon) if r["id"] == row_id), "") if addon else ""
+    raw = sent["value"] if sent else None
+    if typed_unit is not None:  # the unit as typed in the row, before it is saved
+        unit = typed_unit.strip()[:16]
+    try:
+        transform.check(rule or "value")
+    except ValueError as exc:
+        return {
+            "raw": t("raw.waiting") if raw is None else raw,
+            "out": t("rules.error", why=transform.tr(str(exc), t)),
+            "ok": False,
+            "state": "refused",
+        }
+    value, error = rowsio.convert(raw, rule)
+    if raw is None and value is None and not error:
+        return {"raw": t("raw.waiting"), "out": "–", "ok": True, "state": "none"}
+    if error:
+        return {"raw": raw, "out": t("rules.error", why=transform.tr(error, t)), "ok": False, "state": "refused"}
+    if value is None:
+        return {"raw": raw, "out": t("rules.skipped"), "ok": True, "state": "ignored"}
+    return {
+        "raw": t("raw.waiting") if raw is None else raw,
+        "out": f"{value}" + (f" {unit}" if unit else ""),
+        "ok": True,
+        "state": "stored",
+    }
+
+
 @app.get("/v/{vid}/integrations/{aid}/rules/preview")
 def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
     """What the last raw value of ``field`` becomes with the rules as typed: the real intake, undone again."""
@@ -1250,18 +1307,29 @@ def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
     rules = transform.clean(_rules_from(request.query_params))
     base, _, part = field.partition(".")  # a single door, window or tyre
     t = i18n.translator(config.language())
+    if field.startswith(
+        rowsio.PREFIX
+    ):  # a row WITHOUT a channel: the raw value the plugin parked as a signal, after the expression as typed
+        return _row_preview(vid, aid, field, rules.get(field, ""), t, request.query_params.get("unit"))
     with db.tx() as conn:
         addon = addons.get(conn, vid, aid)
         row = rawdata.read(conn, addon["id"]).get(base) if addon else None
     expects = status.CHANNEL_SAMPLES.get(field, "")
     nothing = {"raw": t("raw.waiting"), "out": t("raw.expects", what=expects) if expects else "–", "ok": True, "state": "none"}
+    if row_id := request.query_params.get(
+        "row"
+    ):  # an own row: what the plugin parked for the row is its raw value, also while a channel is picked
+        with db.tx() as conn:
+            parked = connectors.read_signals(conn, vid).get(row_id)
+        if parked and not row:
+            nothing["raw"] = parked["value"]
     if not row:  # nothing arrived yet: say what the channel takes, and check what can be checked without a value
         rule = rules.get(field, "")
         try:
             transform.check(rule or "value")
             made = transform.one(0, rule, base) if rule and "value" not in rule else None
         except ValueError as exc:
-            return {**nothing, "out": t("rules.error", why=str(exc)), "ok": False, "state": "refused"}
+            return {**nothing, "out": t("rules.error", why=transform.tr(str(exc), t)), "ok": False, "state": "refused"}
         if made is None or made is transform.SKIP:
             return nothing
         group = base in ("doors", "windows", "lights", "tyre_pressure_bar")
@@ -1288,7 +1356,7 @@ def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
         why = skipped[base]
         return {
             "raw": raw,
-            "out": t("rules.skipped") if why == "rule" else t("rules.error", why=why.removeprefix("rule: ")),
+            "out": t("rules.skipped") if why == "rule" else t("rules.error", why=transform.tr(why.removeprefix("rule: "), t)),
             "ok": why == "rule",
         }
     error = _channel_error(vid, aid, made)
