@@ -23,10 +23,8 @@
   {% if sv.same %}<li class="sh-chip st-soon"><span>{{ _('scan.same', n=sv.same) }}</span></li>{% endif %}
   {% if sv.gone %}<li class="sh-chip st-ok"><span>{{ _('scan.gone', n=sv.gone|length) }}</span></li>{% endif %}
   {% endif %}
-</ul>{% if sc.source or values %}<details class="sh-more"><summary>{{ _('scan.details') }}</summary><ul class="sh-chips">{# what is of less interest: through which plugin it was read and the values of that moment (the Diagnosis tab) - folded, so the tile stays calm #}
-  {% if sc.source %}<li class="sh-chip">{{ icon('car-connected', 14) }}<span>{{ _('scan.via', plugin=sc.source) }}</span></li>{% endif %}
-  {% for label, value in values[:4] %}<li class="sh-chip"><span>{{ label }} <b>{{ value }}</b></span></li>{% endfor %}
-</ul></details>{% endif %}{% endset %}
+  {% if sc.source %}<li class="sh-chip">{{ icon('car-connected', 14) }}<span>{{ sc.source }}</span></li>{# only the NAME of the plugin the reading came through - no words around it #}{% endif %}
+</ul>{% endset %}
 {% set headline = _('scan.none') if not sc.n_codes else (_('scan.one') if sc.n_codes == 1 else _('scan.many', n=sc.n_codes)) %}
 {% set sub = fdatetime(sc.ts) ~ ((' · ' ~ fnum(units.d(sc.odometer_km)) ~ ' ' ~ units.dist_unit) if sc.odometer_km else '') ~ ' · ' ~ (_('scan.unit_one') if sc.n_units == 1 else _('scan.units', n=sc.n_units)) %}
 {{ status_tile('warn' if sv.tone == 'overdue' else sv.tone, _('scan.title'), headline, sub, art, 'car-wrench', chips ~ action, 'sh-scan', act) }}{% endif %}{% endmacro %}
