@@ -43,7 +43,7 @@
     {% if set_tabs %}{% for g in set_tabs %}<div class="set-panel{{ ' is-cards' if g.parts }}{{ ' set-cols' if g.columns == 2 }}{{ ' set-one' if g.single }}" data-tab-panel="{{ g.id }}"{% if g.read %} data-read{% endif %}{% if g.id != set_tab_on %} hidden{% endif %}>{% if g.parts %}{% for part in g.parts %}{% set heads = part|selectattr('head', 'defined')|list %}{% set rest = part|rejectattr('head', 'defined')|list %}<div class="card set-card set-panel{{ ' has-head' if heads }}">{{ addon_fields(rest[:1], shown, errors, addon) }}{% if heads %}<div class="set-head">{{ addon_fields(heads, shown, errors, addon) }}</div>{% endif %}{{ addon_fields(rest[1:], shown, errors, addon) }}</div>{% endfor %}{% else %}{{ addon_fields(g.fields, shown, errors, addon) }}{% endif %}</div>{% endfor %}
     {% elif addon.m.settings %}{{ addon_fields(addon.m.settings, shown, errors, addon) }}
     {% else %}<div class="empty-state es-in">{{ icon('settings', 20) }}<p>{{ _('addon.no_settings') }}</p></div>{% endif %}
-    <div class="form-bar">{{ form_bar(label=(_('addon.save_short') if addon.status == 'configured' else _('addon.setup'))) }}</div>
+    <div class="form-bar">{{ form_bar(label=_('addon.save_short')) }}</div>
   </form>
 </section>
 {% endif %}

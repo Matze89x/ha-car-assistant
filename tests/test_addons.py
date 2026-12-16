@@ -49,7 +49,7 @@ def test_upload_setup_settings_token_and_delete(client):
     with db.tx() as conn:
         first = addons.list_for(conn, vid)[0]["id"]
     sp = client.get(f"/v/{slug(vid)}/integrations/{first}/settings")
-    assert sp.status_code == 200 and "Set up" in sp.text and 'class="back-btn' in sp.text and f"/v/{slug(vid)}/plugins" in sp.text
+    assert sp.status_code == 200 and "Save" in sp.text and 'class="back-btn' in sp.text and f"/v/{slug(vid)}/plugins" in sp.text
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
     r = client.post(f"/v/{slug(vid)}/integrations/{aid}/setup", data={"note": "hello", "secret": "s3"})

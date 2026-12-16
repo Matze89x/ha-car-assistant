@@ -29,7 +29,7 @@
       <span><b>{{ c.label }}</b>{% if c.ok %}{% if c.value %}<code>{{ c.value }}</code>{% endif %}{% else %}<small>{{ c.missing }} <a href="{{ base }}{{ c.link }}">{{ _('guide.go_there') }}</a></small>{% endif %}</span></li>
     {% endfor %}
   </ul>
-  {% if not ready %}<p class="addon-status err" role="alert">{{ icon('alert', 16) }}<span>{{ _('guide.not_ready') }}</span></p>{% endif %}
+  {% if not ready %}<p class="hint">{{ icon('info', 14) }} {{ _('guide.not_ready') }}</p>{% endif %}
   {% endif %}
 
   {% if now.type == 'page' %}

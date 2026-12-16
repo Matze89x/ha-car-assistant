@@ -5228,6 +5228,9 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .it-add { justify-self: stretch; width: 100%; }
 .it-adds { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-win); }  /* the buttons that add an own row (and a heading): one, or two side by side */
 .it-adds.has-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.it-adds .it-add { min-width: 0; gap: 8px; padding-inline: 12px; }
+.it-adds .it-add > span { min-width: 0; white-space: normal; overflow-wrap: break-word; line-height: 1.2; text-align: left; }
+@media (max-width: 559px) { .it-adds .it-add > span { display: none; } .it-adds .it-add { justify-content: center; } }  /* a phone: the two buttons are symbols only (plus, folder with plus); the words stay in the label for a screen reader and in the tooltip */  /* a long text (a package says its own) wraps in its button - it never runs out of it */
 .it-header > .it-top { align-items: center; gap: 10px; }
 .it-header .it-title { flex: 1 1 auto; min-width: 0; font-weight: 600; }  /* a heading between own rows: its title is a field in the head */
 

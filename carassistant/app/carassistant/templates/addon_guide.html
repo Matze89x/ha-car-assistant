@@ -23,7 +23,7 @@
       <span><b>{{ c.label }}</b>{% if c.ok %}<code>{{ c.value }}</code>{% else %}<small>{{ c.missing }} <a href="{{ base }}{{ c.link }}">{{ _('guide.go_there') }}</a></small>{% endif %}</span></li>
     {% endfor %}
   </ul>
-  {% if not ready %}<p class="flash err">{{ _('guide.not_ready') }}</p>{% endif %}
+  {% if not ready %}<p class="hint">{{ icon('info', 14) }} {{ _('guide.not_ready') }}</p>{% endif %}
   <div class="guide-nav"><a class="button" href="{{ base }}{{ back_to }}">{{ _('btn.back') }}</a>
     {% if ready %}<a class="button primary" href="{{ base_url }}/guide?step=2">{{ _('guide.next') }}</a>{% else %}<button class="primary" disabled>{{ _('guide.next') }}</button>{% endif %}</div>
 </section>
