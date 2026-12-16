@@ -277,3 +277,19 @@ def test_the_buttons_know_the_scan_modes_and_the_unit_scan():
     ]
     out = {b["id"]: b for b in addons.clean_buttons(raw, [], svc)}
     assert out["quick"]["mode"] == "quick" and "mode" not in out["full"] and out["one"]["command"] == "scan_unit"
+
+
+def test_two_numbers_with_one_code_are_one_row_that_says_how_many_entries_it_stands_for():
+    from carassistant import scans
+
+    rows = scans._codes(
+        [
+            {"code": "B1630-02", "num": "112510"},
+            {"code": "B1630-02", "num": "112511"},
+            {"code": "P0100"},
+            {"code": "B1630-02", "num": "112512"},
+        ],
+        10,
+    )
+    assert [r["code"] for r in rows] == ["B1630-02", "P0100"]
+    assert rows[0]["entries"] == 3 and "entries" not in rows[1]

@@ -3074,6 +3074,7 @@
   "scan.f.since": "Depuis le diagnostic précédent",
   "scan.f.detail": "Détail",
   "scan.f.source": "Source du texte",
+  "scan.n_entries": "{n} entrées avec ce code",
   "fc.src.plugin": "Code du plugin",
   "fc.src.obdb": "Catalogue OBDb",
   "fc.srcv.plugin": "Liste de défauts du plugin {plugin}, pour cette voiture uniquement",

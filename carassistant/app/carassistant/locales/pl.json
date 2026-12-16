@@ -1742,6 +1742,7 @@
   "scan.f.since": "Od poprzedniego skanowania",
   "scan.f.detail": "Dodatek",
   "scan.f.source": "Źródło tekstu",
+  "scan.n_entries": "{n} wpisy z tym kodem",
   "fc.src.plugin": "Kod wtyczki",
   "fc.src.obdb": "Katalog OBDb",
   "fc.srcv.plugin": "Lista błędów wtyczki {plugin}, tylko dla tego samochodu",

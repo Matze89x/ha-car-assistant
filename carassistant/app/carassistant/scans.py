@@ -143,6 +143,9 @@ def _codes(raw: object, budget: int) -> list[dict]:
                 "invalid_value", f"'{item['code'][:20]}' is not a fault code (letters, digits, - . _ , up to 16 characters).", 422
             )
         if code in seen:
+            twin = next((r for r in out if r["code"] == code), None)
+            if twin is not None:  # (a second number with the same code: one row that says how many entries it stands for)
+                twin["entries"] = twin.get("entries", 1) + 1
             continue
         seen.add(code)
         row: dict = {"code": code}
@@ -290,7 +293,9 @@ def _derive_codes(conn: sqlite3.Connection, vehicle_id: int, units: list[dict]) 
         for c in list(u["codes"]):
             if (hit := known.get((u["id"], c.get("num", "")))) and hit["code"] and c["code"] == c["num"]:
                 c["code"] = hit["code"]
-            if c["code"] in seen:  # (two numbers of one unit with the same code: one row)
+            if c["code"] in seen:  # (two numbers of one unit with the same code: one row that says how many entries it stands for)
+                twin = next(x for x in u["codes"] if x["code"] == c["code"])
+                twin["entries"] = twin.get("entries", 1) + c.get("entries", 1)
                 u["codes"].remove(c)
             seen.add(c["code"])
 
@@ -1024,6 +1029,9 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
             c["unit_id"] = unit["id"]
             fam = c["family"]
             c["lead"] = t(f"scan.fam.{fam}") if fam else ""
+            c["meta"] = (
+                t("scan.n_entries", n=c["entries"]) if c.get("entries", 1) > 1 else ""
+            )  # (two numbers of the unit with one code: one row, and it says so)
             said = c.get("text") or ""
             c["text"], detail, known = listed_headline(c, lang) if c.get("listed") else headline(c["code"], said, lang)
             origin = (
