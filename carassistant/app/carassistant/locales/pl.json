@@ -1703,6 +1703,7 @@
   "scan.end.aborted_sub": "Zatrzymała się przed końcem - być może wyłączono zapłon. Uruchom ją ponownie, gdy samochód będzie aktywny.",
   "scan.end.cancelled": "Diagnostyka została anulowana",
   "scan.end.cancelled_sub": "Anulowano ją przed końcem. Uruchom ją ponownie, kiedy chcesz.",
+  "scan.details": "Szczegóły",
   "scan.start_full": "Pełne wyszukiwanie",
   "scan.start_quick": "Szybkie wyszukiwanie",
   "scan.quick_hint": "Pyta tylko bramę, która zna pamięć usterek pozostałych sterowników. Szybko, ale mniej szczegółowo.",

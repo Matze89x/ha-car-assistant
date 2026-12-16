@@ -1241,6 +1241,7 @@
   "scan.leave_hint": "Vous pouvez quitter cette page : la recherche continue en arrière-plan. En revenant, vous verrez où elle en est.",
   "scan.silent": "Pas de réponse du véhicule",
   "scan.silent_sub": "Le diagnostic a été lancé le {when}, sans résultat. Vérifiez que le contact est mis et que la prise de diagnostic est bien enfoncée, puis relancez.",
+  "scan.details": "Détails",
   "scan.start_full": "Recherche complète",
   "scan.start_quick": "Recherche rapide",
   "scan.quick_hint": "Interroge seulement la passerelle, qui connaît la mémoire de défauts des autres calculateurs. Rapide, mais moins détaillé.",

@@ -2293,6 +2293,12 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .sh.st-soon .sh-title { color: var(--soon); }
 .sh.st-warn .sh-title { color: var(--overdue); }
 .sh-sub { margin: 0; color: var(--muted); font-size: 13px; }
+.sh-more { margin: 2px 0 0; }
+.sh-more > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.sh-more > summary::-webkit-details-marker { display: none; }
+.sh-more > summary::before { content: "›"; display: inline-block; transition: transform .15s; }
+.sh-more[open] > summary::before { transform: rotate(90deg); }
+.sh-more > .sh-chips { margin-top: 8px; }
 .sh-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 2px 0 0; padding: 0; list-style: none; }
 .sh-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(var(--fg-rgb), .16); background: rgba(var(--fg-rgb), .05); font-size: 12px; font-weight: 600; }
 .sh-chip .wd-code { flex: 0 0 auto; white-space: nowrap; }  /* a code never breaks inside (P0420-11) */
