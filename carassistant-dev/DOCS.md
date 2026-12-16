@@ -21,6 +21,16 @@ If the store shows an old version, open the store, use the three dots at the top
 
 Make a backup of one car in one app (*Settings → Car → Back up & manage*) and restore it in the other.
 
+## Manuals and links
+
+- 📖 **Manual** - [English](https://matze89x.github.io/ha-car-assistant/) · [Deutsch](https://matze89x.github.io/ha-car-assistant/de/)
+- 🚀 **Getting started** - [English](https://matze89x.github.io/ha-car-assistant/guide.html) · [Deutsch](https://matze89x.github.io/ha-car-assistant/de/guide.html)
+- 📝 **Changelog** - [English](https://github.com/Matze89x/ha-car-assistant/blob/main/carassistant/CHANGELOG.md) · [Deutsch](https://github.com/Matze89x/ha-car-assistant/blob/main/carassistant/CHANGELOG.de.md)
+- 💻 **Source code on GitHub** - [Matze89x/ha-car-assistant](https://github.com/Matze89x/ha-car-assistant)
+- 🐞 **Report a problem** - [GitHub issues](https://github.com/Matze89x/ha-car-assistant/issues)
+
+The app itself speaks English, German, Polish and French; the manual is in English and German.
+
 ## Report what you find
 
 [Open an issue on GitHub](https://github.com/Matze89x/ha-car-assistant/issues)

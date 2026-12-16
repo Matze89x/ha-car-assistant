@@ -16,6 +16,16 @@ Built from the `dev` branch of the [same repository](https://github.com/Matze89x
 - Start with a demo car: pick one when you add your first car, or
 - restore a backup of one car into it - *Settings → Car → Back up & manage*; the other way round works as well.
 
+## Manuals and links
+
+- 📖 **Manual** - [English](https://matze89x.github.io/ha-car-assistant/) · [Deutsch](https://matze89x.github.io/ha-car-assistant/de/)
+- 🚀 **Getting started** - [English](https://matze89x.github.io/ha-car-assistant/guide.html) · [Deutsch](https://matze89x.github.io/ha-car-assistant/de/guide.html)
+- 📝 **Changelog** - [English](https://github.com/Matze89x/ha-car-assistant/blob/main/carassistant/CHANGELOG.md) · [Deutsch](https://github.com/Matze89x/ha-car-assistant/blob/main/carassistant/CHANGELOG.de.md)
+- 💻 **Source code on GitHub** - [Matze89x/ha-car-assistant](https://github.com/Matze89x/ha-car-assistant)
+- 🐞 **Report a problem** - [GitHub issues](https://github.com/Matze89x/ha-car-assistant/issues)
+
+The app itself speaks English, German, Polish and French; the manual is in English and German.
+
 ## Help us find what is wrong
 
 Please report what you find - a short description and, if you can, a screenshot:
