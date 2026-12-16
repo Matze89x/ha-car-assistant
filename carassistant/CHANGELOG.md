@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.11 Beta
+- Diagnosis: quick and full search, read one control unit, partial reports, a cleaner scan tile, the page returns to the unit you worked on. Settings of plugins: headings between own rows, handles to put own entries in order, up to 60 own entries.
+
 ## 0.8.10 Beta
 - A plugin can deliver the fault texts of its car (feature fault-catalog-plugin); every fault says where its text comes from and which plugin read the car; fixes for the phone layout of own rows, fault badges and tiles; no more (?) and search window at the fields of own rows
 

@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.11 Beta
+- Diagnose: Schnelle und Vollständige Suche, einzelnes Steuergerät auslesen, Teilberichte, eine aufgeräumtere Kachel, die Seite springt zurück zum bearbeiteten Steuergerät. Plugin-Einstellungen: Überschriften zwischen eigenen Zeilen, Griffe zum Sortieren eigener Einträge, bis zu 60 eigene Einträge.
+
 ## 0.8.10 Beta
 - Ein Plugin kann die Fehlertexte seines Autos liefern (Feature fault-catalog-plugin); jeder Fehler sagt, woher sein Text stammt und welches Plugin das Auto gelesen hat; Korrekturen am Handy-Layout eigener Zeilen, der Fehler-Badges und Kacheln; keine (?) und kein Suchfenster mehr an den Feldern eigener Zeilen
 
