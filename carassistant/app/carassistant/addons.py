@@ -624,13 +624,18 @@ COMMANDS = {  # the commands towards the car the app knows by name: (needs a con
         False,
         "car-wrench",
     ),  # reads the control units for fault codes - reads only; refused while the car says its ignition is off; the report comes back with ``POST /scan``
+    "scan_unit": (
+        False,
+        "car-wrench",
+    ),  # reads ONE control unit again - reads only; its button is on the unit of the Diagnosis tab (``unit`` goes with the call); the report comes back with ``POST /scan`` and ``partial``
     "clear_faults": (
         True,
         "delete",
     ),  # clears the fault memory of ONE control unit: asked first, refused while the ignition is off; its button is not on the tile (it needs the unit): the Security page offers it per control unit
 }
+SCAN_MODES = ("quick", "full")  # ``mode`` of a button with the command ``scan``: ask the gateway only, or every control unit
 PER_UNIT = frozenset(
-    {"clear_faults"}
+    {"clear_faults", "scan_unit"}
 )  # the commands that need a control unit: ``unit`` and ``expect`` (how many fault codes the person saw) go with the call
 MAX_BUTTONS = 3  # what fits in the ONE line of the tile on the smallest phone (docs/plugins.md, Buttons)
 MAX_SETTINGS_BUTTONS = 6  # buttons that live in the tab *General* of the settings page instead (``place: "settings"``)
@@ -689,6 +694,10 @@ def clean_buttons(
                 btn["confirm"] = _text(item, "confirm", 160)
             if command:
                 btn["command"] = command
+                if (
+                    command == "scan" and item.get("mode") in SCAN_MODES
+                ):  # a quick search (the gateway only) or the full one; none = the full one
+                    btn["mode"] = item["mode"]
                 timeout = item.get("timeout")  # a car in the cloud may need a while to wake up: up to a minute
                 btn["timeout"] = min(60, max(5, int(timeout))) if isinstance(timeout, int | float) and not isinstance(timeout, bool) else 20
         if place == "settings":
@@ -2477,14 +2486,19 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
     return out
 
 
-def command_button(conn: sqlite3.Connection, vehicle_id: int, command: str) -> dict | None:
+def command_button(conn: sqlite3.Connection, vehicle_id: int, command: str, mode: str | None = None) -> dict | None:
     """The first RUNNING package of the car that has a button for a command of the standard vocabulary (the Security page asks for ``clear_faults``): ``{"addon": id,
     "button": id of the button}``, else ``None``. A button of a package that is switched off or whose condition (``when``) does not hold is not offered."""
     for a in list_for(conn, vehicle_id):
         if not a.get("active"):
             continue
         for b in a["m"].get("buttons", []):
-            if b.get("command") == command and b.get("action") and b.get("shown", True):
+            if (
+                b.get("command") == command
+                and b.get("action")
+                and b.get("shown", True)
+                and (mode is None or (b.get("mode") or "full") == mode)
+            ):
                 return {"addon": a["id"], "button": b["id"]}
     return None
 

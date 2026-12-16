@@ -138,6 +138,8 @@ def api_root(request: Request):
             "fault-catalog",
             "clear-faults",
             "scan-state",
+            "scan-partial",  # a report of ONE control unit (or some): ``partial`` - the units it does not name keep their last reading
+            "scan-modes",  # the buttons ``scan`` with ``mode`` quick / full and the command ``scan_unit``
             "rows",
             "fault-catalog-plugin",
         ],  # what a plugin can check before it uses it

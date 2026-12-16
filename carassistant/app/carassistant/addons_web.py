@@ -1474,10 +1474,18 @@ def _command_page(request: Request, vid: int, aid: int, bid: str, target: dict |
     )
 
 
-def _unit_target(vid: int, form: dict) -> tuple[str | None, dict | None]:
+def _unit_target(vid: int, form: dict, command: str | None = None) -> tuple[str | None, dict | None]:
     """The control unit a ``clear_faults`` is about, from the form of the Security page: ``(None, unit)`` when the unit is in the newest scan and the person saw
     as many codes as it has now, else ``(the key of the reason, None)`` - nothing is sent for a unit the person did not see."""
     unit, expect = str(form.get("unit") or ""), str(form.get("expect") or "")
+    if (
+        command == "scan_unit"
+    ):  # reading one unit again: it must be in the newest scan (a unit nobody saw is not asked for); no codes needed, nothing is cleared
+        with db.tx() as conn:
+            got = scans.read(conn, vid, 1)
+        if not scans.UNIT_ID.fullmatch(unit) or not any(u["id"] == unit for u in (got[0]["units"] if got else ())):
+            return "addon.clear_bad", None
+        return None, {"id": unit, "n": 0}
     if not scans.UNIT_ID.fullmatch(unit) or not expect.isdigit():
         return "addon.clear_bad", None
     with db.tx() as conn:
@@ -1487,6 +1495,9 @@ def _unit_target(vid: int, form: dict) -> tuple[str | None, dict | None]:
     if target["n"] != int(expect):
         return "addon.clear_changed", None
     return None, target
+
+
+SCANNING = ("scan", "scan_unit", "clear_faults")  # the commands the Diagnosis tab follows (it waits for the newest scan)
 
 
 @app.get("/v/{vid}/integrations/{aid}/button/{bid}")
@@ -1537,7 +1548,7 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         who = auth_web._acting_user(request, conn)
     command = button.get("command")
     bad, target = (
-        _unit_target(vid, form) if button.get("per_unit") and not hidden else (None, None)
+        _unit_target(vid, form, command) if button.get("per_unit") and not hidden else (None, None)
     )  # the unit the person chose (clear_faults)
     if command and button.get("dangerous") and form.get("confirmed") != "1" and not hidden and not bad:
         return _command_page(request, vid, aid, bid, target)  # nothing is sent before the person has said yes on that page
@@ -1548,7 +1559,7 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         limited = len(recent) >= COMMAND_LIMIT
         _command_times[vid] = recent if limited else [*recent, now]
     if (
-        command in ("scan", "clear_faults") and not hidden and not bad
+        command in SCANNING and not hidden and not bad
     ):  # a scan reads the control units, a clearing writes to one: with the ignition OFF the car does not answer (and wakes up its bus for nothing)
         with db.tx() as conn:
             off = status.ignition(status.rows(conn, vid)) is False
@@ -1562,7 +1573,7 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
     elif bad:
         ok, message = False, bad
     elif off:
-        ok, message = False, "addon.scan_ignition" if command == "scan" else "addon.clear_ignition"
+        ok, message = False, "addon.clear_ignition" if command == "clear_faults" else "addon.scan_ignition"
     elif limited:
         ok, message = False, "addon.button_rate"
     elif not addon["active"] or not pluginsvc.approved(addon):
@@ -1571,10 +1582,12 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         payload = {"vehicle": vid, "button": bid, "language": config.language()}
         if command:
             payload["command"] = command
-        if (
-            target
-        ):  # clear_faults: the control unit and how many codes the person saw - the plugin clears only when its own reading says the same
-            payload["unit"], payload["expect"] = target["id"], target["n"]
+        if target:  # clear_faults: the control unit and how many codes the person saw - the plugin clears only when its own reading says the same; scan_unit: the unit only
+            payload["unit"] = target["id"]
+            if command == "clear_faults":
+                payload["expect"] = target["n"]
+        if button.get("mode"):  # a scan: the quick one (the gateway only) or the full one
+            payload["mode"] = button["mode"]
         ok, message = await run_in_threadpool(  # (the service may take its time: not on the thread that serves every page)
             lambda: pluginsvc.call(
                 addon["id"], button["action"], payload, vid, str(who["id"]) if who else "ha", timeout=float(button.get("timeout", 10.0))
@@ -1582,11 +1595,9 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         )
         if not ok and message in ("not running", "no answer"):
             message = "addon.button_down"
-    if (
-        ok and command in ("scan", "clear_faults") and not hidden and not bad
-    ):  # the Diagnosis tab now waits for the NEWEST scan (scans.phase)
+    if ok and command in SCANNING and not hidden and not bad:  # the Diagnosis tab now waits for the NEWEST scan (scans.phase)
         with db.tx() as conn:
-            scans.ask(conn, vid, "scan" if command == "scan" else "clear", pressed)
+            scans.ask(conn, vid, "clear" if command == "clear_faults" else "scan", pressed)
     if command and not hidden and not bad:  # the trail: who sent which command to the car, and what came of it (in the log of the plugin)
         by = (who["username"] if who else None) or "Home Assistant"
         reason = (
@@ -1604,7 +1615,7 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
                 f"command {shown_command} by {by}: {outcome}",
                 mirror=f"command {shown_command}: {'sent' if ok else 'failed'}",  # (neither the person nor the text the service answered)
             )
-    if ok and command in ("scan", "clear_faults") and not hidden and not bad:
+    if ok and command in SCANNING and not hidden and not bad:
         return go(
             request, f"/v/{vid}/security?tab=diagnosis"
         )  # no page in between: the Diagnosis tab says what happens next (it waits for the answer, scans.phase)
@@ -1617,7 +1628,7 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         button=button,
         ok=ok,
         message=message,
-        back_to=f"/v/{vid}/security?tab=diagnosis" if command in ("scan", "clear_faults") else _manage(addon["kind"], vid),
+        back_to=f"/v/{vid}/security?tab=diagnosis" if command in SCANNING else _manage(addon["kind"], vid),
     )
 
 

@@ -32,7 +32,7 @@
 {{ status_tile('warn' if sv.tone == 'overdue' else sv.tone, _('scan.title'), headline, sub, art, 'car-wrench', chips ~ action, '', act) }}{% endif %}{% endmacro %}
 {# The button of the plugin that can read the control units (its button with the command ``scan``): in the tile of the scan. The ignition is looked at (``ign``: True / False / None = unknown): with it off
    the car does not answer, the button waits and says why (the same refusal the server gives, addons_web.py). #}
-{% macro start_act(label=none) %}{% if scan_btn %}<form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ scan_btn.addon }}/button/{{ scan_btn.button }}"><button class="primary"{% if ign is false %} disabled{% endif %}>{{ icon('car-wrench', 18) }}<span>{{ label or _('scan.start') }}</span></button>{% if ign is false %}<p class="dg-hint">{{ icon('alert-outline', 14) }}<span>{{ _('addon.scan_ignition') }}</span></p>{% endif %}</form>{% endif %}{% endmacro %}
+{% macro start_act(label=none) %}{% if scan_btn %}<div class="sh-acts"><form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ scan_btn.addon }}/button/{{ scan_btn.button }}"><button class="primary"{% if ign is false %} disabled{% endif %}>{{ icon('car-wrench', 18) }}<span>{{ label or (_('scan.start_full') if quick_btn else _('scan.start')) }}</span></button></form>{% if quick_btn %}<form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ quick_btn.addon }}/button/{{ quick_btn.button }}"><button{% if ign is false %} disabled{% endif %}>{{ icon('lightning-bolt', 18) }}<span>{{ _('scan.start_quick') }}</span></button></form>{% endif %}{% if quick_btn %}<p class="dg-note">{{ _('scan.quick_hint') }}</p>{% endif %}{% if ign is false %}<p class="dg-hint">{{ icon('alert-outline', 14) }}<span>{{ _('addon.scan_ignition') }}</span></p>{% endif %}</div>{% endif %}{% endmacro %}
 {# The tile while the tab has NO result to show (scans.phase): the diagnosis is what the person begins, so until then - and while it runs - the tab says so and shows no fault codes as the state of the car now.
    ``ready``: nothing asked, with the day of the last diagnosis; ``waiting``: asked, the ring turns, no button; ``silent``: the car did not answer, the button is there again; ``cleared``: the clearing
    was sent, the next diagnosis shows what is left. The tile is the quiet one (``off``) - only a car that does not answer is tinted. #}
@@ -136,12 +136,14 @@
     {% if u.facts %}<dl class="rec-facts">{% for label, value in u.facts %}<div><dt>{{ label }}</dt><dd tabindex="0" title="{{ value }}">{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
     {% if u.codes %}<div class="dg-codes">{% for c in u.codes %}{{ fault_row(c) }}{% endfor %}</div>
     {% else %}<div class="empty-state es-in">{{ icon('check-circle-outline', 22) }}<p>{{ _('scan.unit_clean') }}</p></div>{% endif %}
-    {% if can_clear %}{# the action of the unit - an Action row of the design (what it does at the left, the light button with its word at the right); a tap asks first: a popup with a short wait (app.js), without scripting the page of the server asks #}
-    <form class="act-row dg-act" method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ clear.addon }}/button/{{ clear.button }}" data-cmd-dialog>
-      <input type="hidden" name="unit" value="{{ u.id }}"><input type="hidden" name="expect" value="{{ u.n_all }}">
-      <span class="nm-t">{{ _('scan.mem_one') if shown == 1 else _('scan.mem_n', n=shown) }}<small class="muted">{{ _('scan.mem_hint') }}</small></span>
-      <button class="small danger">{{ icon('delete', 16) }}<span>{{ _('scan.clear') }}</span></button>
-    </form>
+    {% if (unit_btn and diag_phase == 'done') or can_clear %}{# ONE row for the actions of the unit: what is in memory at the left, at the right the buttons - read again (reading only; the report that follows names only this unit) and clear (a tap asks first: a popup with a short wait, app.js; without scripting the page of the server asks) #}
+    <div class="act-row dg-act">
+      <span class="nm-t">{% if can_clear %}{{ _('scan.mem_one') if shown == 1 else _('scan.mem_n', n=shown) }}{% else %}{{ _('scan.unit_read') }}{% endif %}<small class="muted">{{ _('scan.mem_hint') if can_clear else _('scan.unit_read_hint') }}</small></span>
+      <span class="dg-btns">
+        {% if unit_btn and diag_phase == 'done' %}<form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ unit_btn.addon }}/button/{{ unit_btn.button }}"><input type="hidden" name="unit" value="{{ u.id }}"><button class="small"{% if ign is false %} disabled{% endif %} title="{{ _('scan.unit_read') }}">{{ icon('car-wrench', 16) }}<span>{{ _('scan.read_one') }}</span></button></form>{% endif %}
+        {% if can_clear %}<form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ clear.addon }}/button/{{ clear.button }}" data-cmd-dialog><input type="hidden" name="unit" value="{{ u.id }}"><input type="hidden" name="expect" value="{{ u.n_all }}"><button class="small danger">{{ icon('delete', 16) }}<span>{{ _('scan.clear') }}</span></button></form>{% endif %}
+      </span>
+    </div>
     {% endif %}
     {% if u.aside %}{# the foot: done, gone, hidden for good and only kept in memory - one row each #}
     <details class="dg-foot">{{ sub_h('archive', _('scan.archive'), note=u.aside|length, fold=true) }}<ul class="dg-hist">{% for e in u.aside %}{{ aside_row(e) }}{% endfor %}</ul></details>

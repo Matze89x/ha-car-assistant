@@ -202,7 +202,7 @@ def clean(data: object) -> dict:
     """What a plugin sent, as the app keeps it: ``{"ts", "odometer_km", "units": [...], "values": {...}}``. ``ApiError`` 422 for a body that is no scan."""
     if not isinstance(data, dict):
         raise ApiError("invalid_value", "The body must be an object with 'units'.", 422)
-    unknown = sorted(set(data) - {"ts", "odometer_km", "vin", "units", "values", "note"})
+    unknown = sorted(set(data) - {"ts", "odometer_km", "vin", "units", "values", "note", "partial"})
     if unknown:
         raise ApiError("unknown_field", f"Unknown field '{unknown[0]}'.", 422)
     try:
@@ -223,6 +223,8 @@ def clean(data: object) -> dict:
         report["values"] = values
     if note := _text(data.get("note"), 200):
         report["note"] = note
+    if data.get("partial") is True:  # a report of some control units only (one unit read again): the others keep their reading (``ingest``)
+        report["partial"] = True
     return {"ts": ts, "odometer_km": _num(data, "odometer_km", 1, MAX_ODOMETER_KM), "report": report}
 
 
@@ -247,6 +249,8 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str | 
         return {"result": "duplicate"}
     units = scan["report"]["units"]
     _derive_codes(conn, vehicle_id, units)
+    if scan["report"].get("partial"):
+        units = scan["report"]["units"] = _carry_over(conn, vehicle_id, units)
     cur = conn.execute(
         "INSERT INTO vehicle_scans(vehicle_id, ts, odometer_km, source, n_units, n_codes, report) VALUES(?,?,?,?,?,?,?)",
         (
@@ -264,6 +268,17 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str | 
         (vehicle_id, vehicle_id, KEEP),
     )
     return {"result": "stored", "id": cur.lastrowid, "units": len(units), "codes": sum(len(u["codes"]) for u in units)}
+
+
+def _carry_over(conn: sqlite3.Connection, vehicle_id: int, units: list[dict]) -> list[dict]:
+    """A partial report (``partial``: one control unit read again, or only the gateway's view): the control units it does NOT name keep what the scan before
+    said, marked ``kept`` - a unit that is missing is not a fault that is gone. The units it names replace their old reading; the order stays."""
+    before = read(conn, vehicle_id, 1)
+    if not before:
+        return units
+    now = {u["id"]: u for u in units}
+    merged = [now.pop(u["id"], None) or {**u, "kept": True} for u in before[0]["units"]]
+    return merged + list(now.values())
 
 
 def _derive_codes(conn: sqlite3.Connection, vehicle_id: int, units: list[dict]) -> None:
@@ -308,7 +323,7 @@ def _report(row: sqlite3.Row) -> dict:
         "n_units": row["n_units"],
         "n_codes": row["n_codes"],
         "units": report.get("units", []) if isinstance(report, dict) else [],
-        **{k: v for k, v in (report if isinstance(report, dict) else {}).items() if k in ("values", "note")},
+        **{k: v for k, v in (report if isinstance(report, dict) else {}).items() if k in ("values", "note", "partial")},
     }
 
 

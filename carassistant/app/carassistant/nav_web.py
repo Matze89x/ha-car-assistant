@@ -339,8 +339,14 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
             addons.command_button(conn, vid, "clear_faults") if _may_manage(request) else None
         )  # a plugin that can clear the fault memory of a unit
         scan_btn = (
-            addons.command_button(conn, vid, "scan") if _may_manage(request) else None
+            (addons.command_button(conn, vid, "scan", "full") or addons.command_button(conn, vid, "scan")) if _may_manage(request) else None
         )  # a plugin that can read the control units: the big button *Start diagnosis* (tab Diagnosis)
+        quick_btn = (
+            addons.command_button(conn, vid, "scan", "quick") if scan_btn and _may_manage(request) else None
+        )  # the same plugin may offer a quick search (the gateway only) next to the full one
+        unit_btn = (
+            addons.command_button(conn, vid, "scan_unit") if _may_manage(request) else None
+        )  # ...and a button on every control unit that reads this one again
         ign = status.ignition(live)  # True / False / None (unknown)
         diag_phase = scans.tab_phase(
             conn, vid, scan_view, scan, bool(scan_btn)
@@ -365,6 +371,8 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
             car_stored=car_stored,
             car_reports=car_reports,
             scan_btn=scan_btn,
+            quick_btn=quick_btn if quick_btn != scan_btn else None,
+            unit_btn=unit_btn,
             ign=ign,
             diag_phase=diag_phase,
             diag_asked=diag_asked["ts"] if diag_asked else "",

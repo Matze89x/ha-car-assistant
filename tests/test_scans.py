@@ -223,3 +223,54 @@ def test_the_scan_command_is_in_the_vocabulary():
 
     asked, icon = addons.COMMANDS["scan"]
     assert asked is False and icon == "car-wrench"  # it only reads: no question, but the ignition must be on
+
+
+def test_a_partial_report_keeps_the_units_it_does_not_name(api):
+    from carassistant import db, scans
+
+    token = setup(api)
+    assert "scan-partial" in api.get("/api/v1", headers=hdr(token)).json()["features"]
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=_scan(days_ago=1))
+    one = {"ts": _ts(), "partial": True, "units": [{"id": "01", "name": "Engine", "codes": []}]}  # the engine read again: nothing left
+    r = api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=one)
+    assert r.status_code == 200 and r.json()["result"] == "stored"
+    got = api.get("/api/v1/vehicles/1/scans", headers=hdr(token)).json()["scans"][0]
+    assert got["partial"] is True and [u["id"] for u in got["units"]] == ["01", "03"]  # the brakes keep their reading, they are not "gone"
+    assert got["units"][0]["codes"] == [] and got["units"][1].get("kept") is True
+    with db.tx() as conn:
+        v = scans.view(conn, 1)
+    assert [g["code"] for g in v["gone"]] == ["P0420", "P0171"] or {g["code"] for g in v["gone"]} == {
+        "P0420",
+        "P0171",
+    }  # the faults of the unit read are gone
+
+
+def test_a_partial_report_of_a_unit_the_scan_before_did_not_have_is_added(api):
+    token = setup(api)
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=_scan(days_ago=1))
+    one = {"ts": _ts(), "partial": True, "units": [{"id": "5F", "name": "Infotainment", "codes": ["B1000"]}]}
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=one)
+    got = api.get("/api/v1/vehicles/1/scans", headers=hdr(token)).json()["scans"][0]
+    assert [u["id"] for u in got["units"]] == ["01", "03", "5F"]
+
+
+def test_a_report_without_partial_replaces_everything(api):
+    token = setup(api)
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=_scan(days_ago=1))
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json={"ts": _ts(), "units": [{"id": "01", "name": "Engine", "codes": []}]})
+    got = api.get("/api/v1/vehicles/1/scans", headers=hdr(token)).json()["scans"][0]
+    assert [u["id"] for u in got["units"]] == ["01"] and "partial" not in got
+
+
+def test_the_buttons_know_the_scan_modes_and_the_unit_scan():
+    from carassistant import addons
+
+    assert "scan_unit" in addons.PER_UNIT and addons.COMMANDS["scan_unit"][0] is False
+    svc = {"entry": "s.py", "routes": [{"prefix": "/x/"}]}
+    raw = [
+        {"id": "quick", "label": "Quick", "command": "scan", "mode": "quick", "action": "/x/scan"},
+        {"id": "full", "label": "Full", "command": "scan", "mode": "bogus", "action": "/x/scan2"},
+        {"id": "one", "label": "Read", "command": "scan_unit", "action": "/x/unit"},
+    ]
+    out = {b["id"]: b for b in addons.clean_buttons(raw, [], svc)}
+    assert out["quick"]["mode"] == "quick" and "mode" not in out["full"] and out["one"]["command"] == "scan_unit"

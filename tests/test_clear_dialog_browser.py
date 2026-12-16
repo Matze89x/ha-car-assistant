@@ -56,7 +56,7 @@ def test_the_warning_window_counts_three_seconds_cancel_sends_nothing_and_yes_se
         b.run(pagecheck.FONTS_READY)
         assert not _state(b)["open"], "no window until the button is pressed"
 
-        click(b, "form.dg-act button")  # the first control unit with fault codes
+        click(b, "form[data-cmd-dialog] button")  # the first control unit with fault codes
         win = _wait(b, lambda s: s["open"])
         assert win["open"], ("a tap opens the warning window", win)
         assert win["unit"] and win["codes"] >= 1 and win["lines"] == 4, ("it names the unit with its codes and says what happens", win)
@@ -77,7 +77,7 @@ def test_the_warning_window_counts_three_seconds_cancel_sends_nothing_and_yes_se
         win = _wait(b, lambda s: not s["open"], 3.0)
         assert not win["open"] and win["url"] == page, ("Cancel closes the window and goes nowhere", win)
 
-        click(b, "form.dg-act button")  # asked again: the count begins again
+        click(b, "form[data-cmd-dialog] button")  # asked again: the count begins again
         win = _wait(b, lambda s: s["open"])
         assert win["yes"] and win["yes"]["disabled"], ("the second time it counts again", win)
         _wait(b, lambda s: s["yes"] and not s["yes"]["disabled"], 6.0)
