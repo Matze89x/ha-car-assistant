@@ -1,6 +1,6 @@
 # Car Assistant Developer
 
-The same app as **Car Assistant**, built from the `dev` branch. Everything in the Car Assistant documentation applies: https://github.com/Matze89x/ha-car-assistant
+The same app as **Car Assistant**, built from the `dev` branch. Everything in the Car Assistant documentation applies: [github.com/Matze89x/ha-car-assistant](https://github.com/Matze89x/ha-car-assistant)
 
 ## How it differs from Car Assistant
 
@@ -23,4 +23,4 @@ Make a backup of one car in one app (*Settings → Car → Back up & manage*) an
 
 ## Report what you find
 
-https://github.com/Matze89x/ha-car-assistant/issues
+[Open an issue on GitHub](https://github.com/Matze89x/ha-car-assistant/issues)

@@ -1,9 +1,7 @@
-![Car Assistant](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/banner.png)
-
 # Car Assistant Developer
 
 **Drive · Log · Go - the newest development state, for testing.**
-Built from the `dev` branch of the same repository. It can hold features that are not finished yet.
+Built from the `dev` branch of the [same repository](https://github.com/Matze89x/ha-car-assistant). It can hold features that are not finished yet.
 
 > 🧪 **Experimental on purpose.** This is the newest, least tested state. For everyday use take the **Car Assistant** app.
 
@@ -21,4 +19,4 @@ Built from the `dev` branch of the same repository. It can hold features that ar
 ## Help us find what is wrong
 
 Please report what you find - a short description and, if you can, a screenshot:
-**https://github.com/Matze89x/ha-car-assistant/issues**
+[**Open an issue on GitHub**](https://github.com/Matze89x/ha-car-assistant/issues)
