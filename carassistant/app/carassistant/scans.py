@@ -280,7 +280,9 @@ def _carry_over(conn: sqlite3.Connection, vehicle_id: int, units: list[dict]) ->
     if not before:
         return units
     now = {u["id"]: u for u in units}
-    merged = [now.pop(u["id"], None) or {**u, "kept": True} for u in before[0]["units"]]
+    merged = [
+        now.pop(u["id"], None) or {**u, "kept": True, "read_ts": u.get("read_ts") or before[0]["ts"]} for u in before[0]["units"]
+    ]  # (read_ts: when the unit was really read)
     return merged + list(now.values())
 
 
@@ -1029,9 +1031,12 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
             c["unit_id"] = unit["id"]
             fam = c["family"]
             c["lead"] = t(f"scan.fam.{fam}") if fam else ""
-            c["meta"] = (
-                t("scan.n_entries", n=c["entries"]) if c.get("entries", 1) > 1 else ""
-            )  # (two numbers of the unit with one code: one row, and it says so)
+            notes = []
+            if c.get("entries", 1) > 1:
+                notes.append(t("scan.n_entries", n=c["entries"]))  # (two numbers of the unit with one code: one row, and it says so)
+            if c.get("listed") and lang.split("-")[0].lower() == "de" and not c["listed"].get("de"):
+                notes.append(t("scan.orig_en"))  # (the list of the plugin has this text in English only: the page says so)
+            c["meta"] = " · ".join(notes)
             said = c.get("text") or ""
             c["text"], detail, known = listed_headline(c, lang) if c.get("listed") else headline(c["code"], said, lang)
             origin = (

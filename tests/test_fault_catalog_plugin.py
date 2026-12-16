@@ -202,3 +202,20 @@ def test_the_card_of_a_plugin_says_it_reads_the_car_and_brought_a_list(api):
         scans.mark_readers(conn, 1, [mine, other])
     assert mine["diag"]["scan_ts"] and mine["diag"]["list"]["entries"] == 2 and mine["diag"]["list"]["version"] == "1"
     assert "diag" not in other
+
+
+def test_a_text_the_list_has_in_english_only_says_so_on_a_german_page(api):
+    from carassistant import db, scans
+
+    token = setup(api)
+    api.post("/api/v1/vehicles/1/fault-catalog", headers=hdr(token), json=LIST)
+    api.post(
+        "/api/v1/vehicles/1/scan",
+        headers=hdr(token),
+        json={"ts": _ts(), "units": [{"id": "03", "name": "Brakes", "codes": [{"code": "C1000-00", "num": "12AB34"}]}]},
+    )
+    for lang, expected in (("de", "Originaltext (Englisch)"), ("en", "")):
+        with db.tx() as conn:
+            v = scans.view(conn, 1)
+            scans.words(v, __import__("carassistant.i18n", fromlist=["x"]).translator(lang), {}, str, lang)
+        assert v["scan"]["units"][0]["codes"][0]["meta"] == expected

@@ -27,7 +27,7 @@
 </ul>{% endset %}
 {% set headline = _('scan.none') if not sc.n_codes else (_('scan.one') if sc.n_codes == 1 else _('scan.many', n=sc.n_codes)) %}
 {# (a no-break space inside each part: a line breaks only AT a dot between the parts, never in the middle of "106,700 km" or "5 control units") #}
-{% set sub = fdatetime(sc.ts)|replace(' ', ' ') ~ ((' · ' ~ fnum(units.d(sc.odometer_km)) ~ ' ' ~ units.dist_unit) if sc.odometer_km else '') ~ ' · ' ~ (_('scan.unit_one') if sc.n_units == 1 else _('scan.units', n=sc.n_units))|replace(' ', ' ') %}
+{% set sub = fdatetime(sc.ts)|replace(' ', ' ') ~ ((' · ' ~ fnum(units.d(sc.odometer_km)) ~ ' ' ~ units.dist_unit) if sc.odometer_km else '') ~ ' · ' ~ (_('scan.partial_read', n=(sc.units|rejectattr('kept')|list|length), total=sc.n_units) if sc.partial else (_('scan.unit_one') if sc.n_units == 1 else _('scan.units', n=sc.n_units)))|replace(' ', ' ') %}
 {{ status_tile('warn' if sv.tone == 'overdue' else sv.tone, _('scan.title'), headline, sub, art, 'car-wrench', chips ~ action, 'sh-scan', act) }}{% endif %}{% endmacro %}
 {# The button of the plugin that can read the control units (its button with the command ``scan``): in the tile of the scan. The ignition is looked at (``ign``: True / False / None = unknown): with it off
    the car does not answer, the button waits and says why (the same refusal the server gives, addons_web.py). #}
@@ -132,6 +132,7 @@
   {% set shown = u.codes|length %}{% set can_clear = shown and clear and diag_phase == 'done' %}{# (the row counts what the person SEES; a unit with nothing shown has no row - ``expect`` still is all the unit reported) #}{# a plugin that can clear the fault memory of a control unit: only for the result of the diagnosis that was begun - the question names the unit and its codes (clear_faults, addons_web.py) #}
   <details class="sub-card dg-unit" id="unit-{{ u.id }}" open>{# the band folds the WHOLE unit: its data, its codes, the action and the list *Done / Hidden* #}
     {{ sub_h(u.icon, u.title, note=u.id, fold=true) }}
+    {% if u.kept %}<p class="muted dg-stale">{{ icon('clock', 14) }} {{ _('scan.kept_at', when=fdatetime(u.read_ts or sc.ts)) }}</p>{% endif %}
     {% if u.facts %}<dl class="rec-facts">{% for label, value in u.facts %}<div><dt>{{ label }}</dt><dd tabindex="0" title="{{ value }}">{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
     {% if u.codes %}<div class="dg-codes">{% for c in u.codes %}{{ fault_row(c) }}{% endfor %}</div>
     {% else %}<div class="empty-state es-in">{{ icon('check-circle-outline', 22) }}<p>{{ _('scan.unit_clean') }}</p></div>{% endif %}

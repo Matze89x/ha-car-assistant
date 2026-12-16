@@ -293,3 +293,37 @@ def test_two_numbers_with_one_code_are_one_row_that_says_how_many_entries_it_sta
     )
     assert [r["code"] for r in rows] == ["B1630-02", "P0100"]
     assert rows[0]["entries"] == 3 and "entries" not in rows[1]
+
+
+def test_a_kept_unit_says_when_it_was_really_read_and_the_tile_says_how_many_were_read(api):
+    from carassistant import db, scans
+
+    token = setup(api)
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=_scan(days_ago=2))
+    api.post(
+        "/api/v1/vehicles/1/scan",
+        headers=hdr(token),
+        json={"ts": _ts(), "partial": True, "units": [{"id": "01", "name": "Engine", "codes": []}]},
+    )
+    again = {"ts": _ts(), "partial": True, "units": [{"id": "01", "name": "Engine", "codes": ["P0300"]}]}
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=again)  # the next one: unit 03 is still the one of the FIRST scan
+    got = api.get("/api/v1/vehicles/1/scans", headers=hdr(token)).json()["scans"]
+    brakes = next(u for u in got[0]["units"] if u["id"] == "03")
+    first = next(s for s in got if not s.get("partial"))
+    assert brakes["kept"] is True and brakes["read_ts"] == first["ts"]  # not the time of the partial report before
+    with db.tx() as conn:
+        assert scans.view(conn, 1)["scan"]["partial"] is True
+
+
+def test_a_partial_report_with_fewer_faults_archives_the_missing_ones_and_keeps_the_rest(api):
+    from carassistant import db, scans
+
+    token = setup(api)
+    three = {"ts": _ts(1), "units": [{"id": "03", "name": "Brakes", "codes": ["C0001", "C0002", "C0003"]}]}
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=three)
+    one = {"ts": _ts(), "partial": True, "units": [{"id": "03", "name": "Brakes", "codes": ["C0002"]}]}
+    api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=one)
+    with db.tx() as conn:
+        v = scans.view(conn, 1)
+    assert {g["code"] for g in v["gone"]} == {"C0001", "C0003"}
+    assert [c["code"] for u in v["scan"]["units"] for c in u["codes"]] == ["C0002"]
