@@ -73,6 +73,7 @@ LISTS = (
     "done_codes",  # fault codes marked as done, one row each time (scans.py)
     "fault_catalog",  # the fault texts a plugin delivered for this car (faultcatalog.py)
     "fault_catalog_info",
+    "api_traffic",  # the data that went in and out for this car, per day and channel (traffic.py)
 )
 SETTINGS = (
     "home.widgets",
