@@ -950,3 +950,13 @@ def test_the_page_draws_two_buttons_and_a_handle_on_every_own_entry(client):
     assert f'name="{KEY}__~0__kind" value="header"' in page and f'name="{KEY}__~0__title" value="Engine"' in page
     assert page.count("data-it-own") >= 3 and "data-it-new-header" in page and 'data-tpl="header"' in page
     assert "<span>Add category</span>" in page and page.count('class="grip"') >= 2
+
+
+def test_sortable_also_holds_when_the_catalogue_is_empty_and_only_own_rows_exist():
+    setting = _headers_setting(sortable=True)
+    setting["catalog"] = []
+    field = addons.clean_setting_fields([setting])[0]
+    assert field["sortable"] is True and field["custom"] and field["headers"]
+    assert (
+        items.view(field, items.dump({"_custom": [{"id": "head_1", "kind": "header", "title": "A"}]}), False)["custom"]["sortable"] is True
+    )

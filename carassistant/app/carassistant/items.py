@@ -191,7 +191,9 @@ def clean_field(f: dict) -> dict:
             row["show_if"] = cond
         rows.append(row)
     out: dict = {"catalog": rows}
-    if f.get("sortable") is True and rows:  # the person puts the rows in order; stored as ``_order``
+    if f.get("sortable") is True and (
+        rows or isinstance(f.get("custom"), dict)
+    ):  # the person puts the rows in order; stored as ``_order`` (own rows: the order of ``_custom``)
         out["sortable"] = True
     custom = f.get("custom")
     if isinstance(custom, dict):
