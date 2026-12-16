@@ -363,6 +363,8 @@ def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = 
     out: dict = {"catalog": catalog}
     if f.get("custom"):
         out["custom"] = {**f["custom"], **pick(f["custom"], ("label",)), "fields": [field(fd) for fd in f["custom"]["fields"]]}
+    if f.get("headers"):  # the second button (a heading) and its field in the language of the page, too
+        out["headers"] = {**f["headers"], **pick(f["headers"], ("label",)), "fields": [field(fd) for fd in f["headers"]["fields"]]}
     return out
 
 

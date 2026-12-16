@@ -960,3 +960,14 @@ def test_sortable_also_holds_when_the_catalogue_is_empty_and_only_own_rows_exist
     assert (
         items.view(field, items.dump({"_custom": [{"id": "head_1", "kind": "header", "title": "A"}]}), False)["custom"]["sortable"] is True
     )
+
+
+def test_the_heading_button_and_its_field_speak_the_language_of_the_page():
+    setting = _headers_setting()
+    setting["headers"]["l10n"] = {"de": {"label": "Kategorie hinzufügen"}}
+    setting["headers"]["fields"][0]["l10n"] = {"de": {"label": "Titel"}}
+    field = addons.clean_setting_fields([setting])[0]
+    de = items.localize(field, "de")["headers"]
+    assert de["label"] == "Kategorie hinzufügen" and de["fields"][0]["label"] == "Titel"
+    en = items.localize(field, "en")["headers"]
+    assert en["label"] == "Add category" and en["fields"][0]["label"] == "Title"
