@@ -3073,7 +3073,7 @@
   "scan.f.detail": "Détail",
   "scan.via": "Lu via {plugin}",
   "scan.f.source": "Source du texte",
-  "fc.src.plugin": "Liste du plugin",
+  "fc.src.plugin": "Code du plugin",
   "fc.src.obdb": "Catalogue OBDb",
   "fc.srcv.plugin": "Liste de défauts du plugin {plugin}, pour cette voiture uniquement",
   "fc.srcv.obdb": "Catalogue général de défauts (OBDb)",

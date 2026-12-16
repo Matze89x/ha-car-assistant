@@ -1743,7 +1743,7 @@
   "scan.f.detail": "Dodatek",
   "scan.via": "Odczytano przez {plugin}",
   "scan.f.source": "Źródło tekstu",
-  "fc.src.plugin": "Lista wtyczki",
+  "fc.src.plugin": "Kod wtyczki",
   "fc.src.obdb": "Katalog OBDb",
   "fc.srcv.plugin": "Lista błędów wtyczki {plugin}, tylko dla tego samochodu",
   "fc.srcv.obdb": "Ogólny katalog błędów (OBDb)",

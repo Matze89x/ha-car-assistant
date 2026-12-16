@@ -1034,7 +1034,7 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
             c["origin"] = (
                 origin  # where the words come from: the list of the plugin, the general catalog, the plugin's own text - never mixed up
             )
-            c["origin_badge"] = t(f"fc.src.{origin}") if origin in ("plugin", "obdb") else ""
+            c["origin_badge"] = t(f"fc.src.{origin}") if origin == "plugin" else ""
             c["more"] = explain(known, t, fnum) if known else None
             c["badge"] = t(f"vm.st.{c['status']}") if c["status"] else ""  # (a code without a status says nothing about itself: no badge)
             c["new"] = c["change"] == "new"  # (a chip *New* beside the state)

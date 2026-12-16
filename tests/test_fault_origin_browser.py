@@ -1,4 +1,4 @@
-"""The faults of the Diagnosis tab say where their words come from (a badge: *Plugin list* / *OBDb catalog*) - on a phone too: the badges stand UNDER the code,
+"""The faults of the Diagnosis tab say where their words come from (a badge *Plugin code*, only for a text of the plugin) - on a phone too: the badges stand UNDER the code,
 never over it, and nothing sticks out of the page. Needs a real browser (tools/cdp.py); skipped without one."""
 
 import json
@@ -57,4 +57,6 @@ def test_the_badges_of_a_fault_never_cover_its_code(app, width):
     assert not [x for x in got["rows"] if x["across"]], ("a badge covers the code", got)
     assert got["over"] <= 0, ("nothing sticks out of the page", got)
     by_code = {x["code"]: x["badges"] for x in got["rows"]}
-    assert "Plugin list" in by_code["B1630-02"] and "OBDb catalog" in by_code["P0420"], got
+    assert "Plugin code" in by_code["B1630-02"] and "OBDb" not in by_code["P0420"], (
+        got
+    )  # (only a text from the plugin gets a badge, and it does not name the plugin)

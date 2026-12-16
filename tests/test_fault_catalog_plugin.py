@@ -181,10 +181,12 @@ def test_every_fault_says_where_its_words_come_from_and_which_plugin_read_it(api
     ]
     api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=_scan_with(codes))
     html = api.get(f"/v/{slug_of(1)}/security?tab=diagnosis", follow_redirects=True).text
-    assert "Plugin list" in html and "OBDb catalog" in html  # (the badges of the rows)
+    assert (
+        "Plugin code" in html and "OBDb catalog" not in html
+    )  # (the badge of a row only when the plugin brought the text; no word on the general catalog)
     assert "Fault list of the plugin my-plugin" in html and "General fault catalog (OBDb)" in html
     assert "Text sent by the plugin (no entry in a list)" in html and "No description known" in html
-    assert "Read through my-plugin" in html  # (which plugin read the control units)
+    assert "my-plugin" in html and "Read through" not in html  # (which plugin read the control units: its name only)
 
 
 def test_the_card_of_a_plugin_says_it_reads_the_car_and_brought_a_list(api):
