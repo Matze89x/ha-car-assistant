@@ -1,10 +1,26 @@
 # Car Assistant Developer
 
-Same app as **Car Assistant**, built from the `dev` branch. Everything in the Car Assistant documentation applies: https://github.com/Matze89x/ha-car-assistant
+The same app as **Car Assistant**, built from the `dev` branch. Everything in the Car Assistant documentation applies: https://github.com/Matze89x/ha-car-assistant
 
-- Own data folder: a separate app, you can run both side by side.
-- Version `0.5.1.N`: the next release plus the number of development steps. The *About* page, the System settings and the side bar show exactly this number.
-- Updates: when a new dev version appears in the store, press *Update*; the app is then built again from the newest `dev` state.
-- If the install or an update ends with *Unknown error, see supervisor logs*: that is only Home Assistant's own wording - the reason is in *Settings → System → Logs* (choose *Supervisor*, and also *Core*, at the top right; look for `Can't build`, `Docker build failed` or `Client error on /addons/`). The app is built on your device and fetches its parts from the internet, so a lost connection is a common reason: try again, and restart the host if it stays.
-- Configuration options are the same as in Car Assistant.
-- To move data in: make a backup of one car in Car Assistant and restore it here (or the other way round).
+## How it differs from Car Assistant
+
+- **A separate app** with its own data folder. You can run both side by side; nothing is shared.
+- **Version `0.8.11.N`:** the release that comes next, plus the number of development steps. The *About* page, the System settings and the side bar show exactly this number.
+- **Own names in Home Assistant:** if an MQTT broker (for example the Mosquitto app) is found, the sensors of this app carry their own names (`carassistant_dev ...`), so they do not mix with those of Car Assistant.
+- **Configuration options** are the same as in Car Assistant (log detail, MQTT broker).
+
+## Updates
+
+When a new development version appears in the store, press *Update*. The app is then built again from the newest `dev` state on your device and fetches its parts from the internet.
+
+If the install or an update ends with *Unknown error, see supervisor logs*, that is only Home Assistant's own wording. The reason is in *Settings → System → Logs*: choose *Supervisor* (and also *Core*) at the top right and look for `Can't build`, `Docker build failed` or `Client error on /addons/`. A lost internet connection is a common reason: try again, and restart the host if it stays.
+
+If the store shows an old version, open the store, use the three dots at the top right and choose *Check for updates*.
+
+## Move data between the apps
+
+Make a backup of one car in one app (*Settings → Car → Back up & manage*) and restore it in the other.
+
+## Report what you find
+
+https://github.com/Matze89x/ha-car-assistant/issues
