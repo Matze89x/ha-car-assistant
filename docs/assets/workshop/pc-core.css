@@ -2273,6 +2273,17 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .sh.st-ok { --sh-rgb: var(--ok-rgb); }
 .sh.st-soon { --sh-rgb: var(--soon-rgb); }
 .sh.st-warn { --sh-rgb: var(--overdue-rgb); }
+/* the tile of a scan on a phone: the ring and the words (eyebrow, title, day) side by side; the chips and the buttons use the WHOLE width under them - in the narrow column beside the ring they stood in a stack of five */
+@media (max-width: 559px) {
+  .sh.sh-scan:is(:not(.has-body), .has-body):has(> .sh-art) { grid-template-columns: 96px minmax(0, 1fr); justify-content: stretch; grid-template-areas: none; row-gap: 6px; column-gap: 16px; }
+  .sh-scan .sh-title { font-size: 22px; overflow-wrap: anywhere; }
+  .sh-scan > .sh-art { grid-area: auto; grid-column: 1; grid-row: 1 / span 3; align-self: center; }
+  .sh-scan > .sh-main { display: contents; }
+  .sh-scan > .sh-main > * { grid-column: 1 / -1; }
+  .sh-scan > .sh-main > :is(.sh-eyebrow, .sh-title, .sh-sub) { grid-column: 2; }
+  .sh-scan > .sh-main > .sh-chips { margin-top: 8px; }
+  .sh-scan > .sh-do { grid-area: auto; grid-column: 1 / -1; margin-top: 6px; }
+}
 .sh-art { grid-area: art; display: grid; place-items: center; }
 .sh-main { grid-area: main; display: grid; gap: 6px; min-width: 0; }
 .sh-body { grid-area: body; display: grid; gap: 8px; min-width: 0; }
