@@ -2276,7 +2276,7 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 /* the tile of a scan on a phone: the ring and the words (eyebrow, title, day) side by side; the chips and the buttons use the WHOLE width under them - in the narrow column beside the ring they stood in a stack of five */
 @media (max-width: 559px) {
   .sh.sh-scan:is(:not(.has-body), .has-body):has(> .sh-art) { grid-template-columns: 96px minmax(0, 1fr); justify-content: stretch; grid-template-areas: none; row-gap: 6px; column-gap: 16px; }
-  .sh-scan .sh-title { font-size: 22px; overflow-wrap: anywhere; }
+  .sh-scan .sh-title { font-size: 20px; overflow-wrap: anywhere; }
   .sh-scan > .sh-art { grid-area: auto; grid-column: 1; grid-row: 1 / span 3; align-self: center; }
   .sh-scan > .sh-main { display: contents; }
   .sh-scan > .sh-main > * { grid-column: 1 / -1; }
@@ -5214,6 +5214,10 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .it-del { align-self: flex-end; }  /* (a button like the one of a list row: 48 px; it stands level with the input beside it) */
 .it-custom { display: grid; gap: var(--sp-win); }
 .it-add { justify-self: stretch; width: 100%; }
+.it-adds { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-win); }  /* the buttons that add an own row (and a heading): one, or two side by side */
+.it-adds.has-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.it-header > .it-top { align-items: center; gap: 10px; }
+.it-header .it-title { flex: 1 1 auto; min-width: 0; font-weight: 600; }  /* a heading between own rows: its title is a field in the head */
 
 /* The list of Plugin API channels of an own row (static/app.js, select[data-pick]): a field with a list below it, in the flow of the page (the window around it clips what floats out of it), ONE line per channel; the select stays in the form, hidden */
 .ifp { position: relative; }

@@ -139,6 +139,7 @@ def api_root(request: Request):
             "clear-faults",
             "scan-state",
             "scan-partial",  # a report of ONE control unit (or some): ``partial`` - the units it does not name keep their last reading
+            "items-headers",  # an ``items`` setting with ``headers`` (headings between own rows), ``max_rows`` up to 60, own rows in order
             "scan-modes",  # the buttons ``scan`` with ``mode`` quick / full and the command ``scan_unit``
             "rows",
             "fault-catalog-plugin",

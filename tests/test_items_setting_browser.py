@@ -319,3 +319,70 @@ def test_a_line_to_read_stands_below_the_input_and_an_own_row_without_a_name_has
     )  # in the order of the fields
     assert got["shown"] and got["ownHidden"] and not got["ownNameField"] and got["ownLines"] == 1, got
     assert not got["sideScroll"] and got["outside"] == 0, got
+
+
+HEADS = {
+    "id": "heads-demo",
+    "kind": "plugin",
+    "name": "Heads demo",
+    "version": "1.0.0",
+    "settings": [
+        {
+            "key": "queries",
+            "type": "items",
+            "label": "Readings",
+            "sortable": True,
+            "catalog": [{"id": "alpha", "label": "Alpha", "fields": [{"key": "address", "type": "text", "label": "Address"}]}],
+            "custom": {
+                "label": "Add row",
+                "name": False,
+                "max_rows": 5,
+                "fields": [{"key": "address", "type": "text", "label": "Address"}],
+            },
+            "headers": {"label": "Add category", "fields": [{"key": "title", "type": "text", "label": "Title"}]},
+        }
+    ],
+}
+
+HEADSTATE = """JSON.stringify((function () {
+  var names = [];
+  Array.prototype.forEach.call(document.querySelectorAll('[data-it-own]'), function (r) {
+    names.push(Array.prototype.map.call(r.querySelectorAll('[name]'), function (e) { return e.name.replace('queries__', ''); }).join(','));
+  });
+  var adds = document.querySelectorAll('.it-adds .it-add'), a = adds[0].getBoundingClientRect(), b = adds[1].getBoundingClientRect();
+  return {names: names, buttons: adds.length, side: Math.abs(a.top - b.top) < 2 && b.left > a.left, count: document.querySelectorAll('[data-it-own]').length,
+    sideScroll: document.documentElement.scrollWidth > window.innerWidth + 1};
+})())"""
+
+
+@pytest.fixture(scope="module")
+def page_heads():
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with running_app(HEADS) as (base, slug, pk), Browser() as b:
+        yield b, f"{base}/v/{slug}/integrations/{pk}/settings"
+
+
+@pytest.mark.parametrize("width", [390, 1000])
+def test_a_heading_is_added_beside_a_row_and_the_handle_puts_own_entries_in_order(page_heads, width):
+    from browser_app import click
+
+    b, address = page_heads
+    b.open(address, width, 900, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-adds')", seconds=15)
+    click(b, ".it-adds .it-add:first-child")  # a row
+    click(b, '.it-add[data-tpl="header"]')  # a heading
+    got = json.loads(b.run(HEADSTATE))
+    assert got["buttons"] == 2 and got["side"] and got["count"] == 2 and not got["sideScroll"], got
+    assert got["names"] == ["~0__id,~0__address", "~1__id,~1__kind,~1__title"], got
+    # the keyboard does what the finger does: the handle of the heading goes up one place, the rows are numbered again
+    b.run(
+        "var g = document.querySelectorAll('[data-it-own] .grip')[1]; g.focus();"
+        "g.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowUp', bubbles: true, cancelable: true}))"
+    )
+    got = json.loads(b.run(HEADSTATE))
+    assert got["names"] == ["~0__id,~0__kind,~0__title", "~1__id,~1__address"], got

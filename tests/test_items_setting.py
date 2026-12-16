@@ -892,3 +892,61 @@ def test_a_text_field_may_offer_a_search():
     ]
     field = items.clean_fields(spec)[0]
     assert field["search"] == [{"value": "7E0", "label": "Engine", "hint": "usual", "l10n": {"de": {"label": "Motor"}}}]
+
+
+def _headers_setting(**extra):
+    setting = _lines_setting()
+    setting["custom"]["max_rows"] = 5
+    setting["headers"] = {"label": "Add category", "fields": [{"key": "title", "type": "text", "label": "Title", "max_length": 40}]}
+    return {**setting, **extra}
+
+
+def test_headings_are_a_second_kind_of_own_entry_in_the_same_list():
+    field = addons.clean_setting_fields([_headers_setting(sortable=True)])[0]
+    assert field["headers"]["label"] == "Add category" and [fd["key"] for fd in field["headers"]["fields"]] == ["title"]
+    assert "headers" not in addons.clean_setting_fields([_lines_setting()])[0]  # no second button without the block
+    form = _form(
+        own=[
+            {"kind": "header", "title": "Engine"},
+            {"id": "", "address": "a"},
+            {"kind": "header", "title": ""},
+            {"kind": "header", "title": "Body"},
+        ]
+    )
+    value = items.from_form(field, form)
+    assert value["_custom"] == [
+        {"id": "head_1", "kind": "header", "title": "Engine"},
+        {"id": "row_1", "address": "a"},
+        {"id": "head_2", "kind": "header", "title": "Body"},
+    ]  # a heading without a title is no heading; the order is the order of the form
+    assert items.problems(field, value) == {}
+    # a heading is no row: nobody reads it as one
+    assert items.chosen(field, items.dump(value)) == []
+    again = items.from_form(
+        field,
+        _form(own=[{"id": "head_2", "kind": "header", "title": "Body"}, {"id": "", "kind": "header", "title": "New"}]),
+        items.dump(value),
+    )
+    assert [r["id"] for r in again["_custom"]] == ["head_2", "head_3"]  # a heading keeps its id, a new one gets the next number
+
+
+def test_headings_and_own_rows_count_together_against_the_limit():
+    field = addons.clean_setting_fields([_headers_setting()])[0]
+    rows = [{"kind": "header", "title": f"H{n}"} if n % 2 else {"id": "", "address": f"a{n}"} for n in range(9)]
+    assert len(items.from_form(field, _form(own=rows))["_custom"]) == 5  # max_rows of custom: 5, headings included
+    big = _headers_setting()
+    big["custom"]["max_rows"] = 60
+    assert addons.clean_setting_fields([big])[0]["custom"]["max_rows"] == 60  # (the highest limit; it was 30)
+    big["custom"]["max_rows"] = 61
+    assert addons.clean_setting_fields([big])[0]["custom"]["max_rows"] == 20  # above it: the usual 20, as before
+
+
+def test_the_page_draws_two_buttons_and_a_handle_on_every_own_entry(client):
+    vid = create_vehicle(client)
+    pk = _plugin(vid, "items-heads", "Heads", _headers_setting(sortable=True))
+    form = _form(alpha={"on": "1"}, own=[{"kind": "header", "title": "Engine"}, {"id": "", "address": "q"}])
+    assert _save(client, vid, pk, form).status_code == 303
+    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    assert f'name="{KEY}__~0__kind" value="header"' in page and f'name="{KEY}__~0__title" value="Engine"' in page
+    assert page.count("data-it-own") >= 3 and "data-it-new-header" in page and 'data-tpl="header"' in page
+    assert "<span>Add category</span>" in page and page.count('class="grip"') >= 2

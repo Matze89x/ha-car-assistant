@@ -22,13 +22,14 @@ ID = re.compile(r"^[a-z][a-z0-9_]{0,31}$")  # the id of a row (also of an own ro
 FIELD_KEY = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
 MAX_ROWS = 60  # rows of the catalogue
 MAX_FIELDS = 8  # small fields of a row
-MAX_CUSTOM = 30  # own rows the person may add
+MAX_CUSTOM = 60  # own rows the person may add (the headings of ``headers`` count with them)
 MAX_VALUE = 60_000  # the stored text of the whole setting
 MAX_SELECT = 16  # choices of a select field
 MAX_SEARCH = 200  # entries of the search of a text field
 TEXT_DEFAULT, TEXT_MAX = 80, 200  # how long a text field may be (``max_length``)
 RESERVED = ("on", "id")  # names a field of a row may not have (the switch, the id of an own row)
-CUSTOM = "_custom"  # where the own rows are stored
+CUSTOM = "_custom"  # where the own rows are stored - and the headings of ``headers`` (``"kind": "header"``)
+HEADER = "header"
 ORDER = "_order"  # where the order of a ``sortable`` catalogue is stored: the ids of all its rows
 KINDS = (
     "text",
@@ -207,6 +208,16 @@ def clean_field(f: dict) -> dict:
             ],
             **({"l10n": _l10n(custom.get("l10n"), {"label": 60})} if _l10n(custom.get("l10n"), {"label": 60}) else {}),
         }
+        heads = f.get("headers")
+        if isinstance(heads, dict):  # a second kind of own entry: a heading (only text fields; none given = one field ``title``)
+            hf = [fd for fd in clean_fields(heads.get("fields")) if fd["type"] == "text"] or [
+                {"key": "title", "type": "text", "label": "", "required": True, "max_length": 60}
+            ]
+            out["headers"] = {
+                "label": _text(heads, "label", 60),
+                "fields": hf,
+                **({"l10n": _l10n(heads.get("l10n"), {"label": 60})} if _l10n(heads.get("l10n"), {"label": 60}) else {}),
+            }
     return out
 
 
@@ -414,12 +425,12 @@ def _kept(spec: list[dict], got) -> dict:
     return {fd["key"]: got[fd["key"]] for fd in spec if fd["type"] == "value" and isinstance(got.get(fd["key"]), str) and got[fd["key"]]}
 
 
-def _own_ids(used: set[str]):
-    """``row_1``, ``row_2`` ... for own rows without a name: always above the highest number in use, so a row that was taken away is not given to a new one at once."""
-    n = max([int(m.group(1)) for x in used if (m := re.fullmatch(r"row_(\d+)", x))] or [0])
+def _own_ids(used: set[str], prefix: str = "row"):
+    """``row_1``, ``row_2`` ... (``head_1`` ... for headings) for own rows without a name: always above the highest number in use, so a row that was taken away is not given to a new one at once."""
+    n = max([int(m.group(1)) for x in used if (m := re.fullmatch(prefix + r"_(\d+)", x))] or [0])
     while True:
         n += 1
-        yield f"row_{n}"
+        yield f"{prefix}_{n}"
 
 
 def from_form(f: dict, form: dict, old=None) -> dict:
@@ -443,26 +454,50 @@ def from_form(f: dict, form: dict, old=None) -> dict:
     custom = f.get("custom")
     if custom:
         named = custom.get("name") is not False
-        posted = []
+        heads = f.get("headers")
+        posted: list[tuple[str, str, bool]] = []  # (id as sent, the name of its fields, is a heading)
         for n in range(custom["max_rows"]):
             base = f"{key}__~{n}__"
+            header = bool(heads) and form.get(base + "kind") == HEADER
             rid = re.sub(r"\s+", "_", str(form.get(base + "id") or "").strip().lower())[:32]
-            if rid or _read(
+            if header:
+                if _read(heads["fields"], form, base, defaults=False):  # a heading without a title is no heading
+                    posted.append((rid, base, True))
+            elif rid or _read(
                 custom["fields"], form, base, defaults=False
             ):  # a blank row (no name, nothing typed - a default is not typed) is no row
-                posted.append((rid, base))
-        if not named:  # the id is bookkeeping: a valid one that is not taken is kept (the row stays itself), every other one is made new
-            seen = {row["id"] for row in f.get("catalog", [])}
-            ids = []
-            for rid, _ in posted:
+                posted.append((rid, base, False))
+        seen = {row["id"] for row in f.get("catalog", [])}
+        ids: list[str] = []
+        for (
+            rid,
+            _,
+            header,
+        ) in posted:  # the id is bookkeeping for a heading and for a row without a name: a valid one that is not taken is kept, every other one is made new
+            if header:
+                ok = bool(re.fullmatch(r"head_\d+", rid)) and rid not in seen
+            elif not named:
                 ok = bool(ID.match(rid)) and rid not in seen
-                ids.append(rid if ok else "")
-                seen.add(rid if ok else "")
-            fresh = _own_ids(seen | {str(r.get("id") or "") for r in before.get(CUSTOM) or [] if isinstance(r, dict)})
-            posted = [(rid or next(fresh), base) for rid, (_, base) in zip(ids, posted, strict=True)]
+            else:
+                ids.append(rid)  # (a name the person typed: ``problems`` says what is wrong with it)
+                continue
+            ids.append(rid if ok else "")
+            seen.add(rid if ok else "")
+        used = seen | set(ids) | {str(r.get("id") or "") for r in before.get(CUSTOM) or [] if isinstance(r, dict)}
+        fresh_row, fresh_head = _own_ids(used), _own_ids(used, "head")
+        final = [
+            (rid or (next(fresh_head) if header else (next(fresh_row) if not named else "")), base, header)
+            for rid, (_, base, header) in zip(ids, posted, strict=True)
+        ]
         stored = {str(r.get("id")): r for r in before.get(CUSTOM) or [] if isinstance(r, dict)}
         value[CUSTOM] = [
-            {"id": rid, **_read(custom["fields"], form, base), **_kept(custom["fields"], stored.get(rid))} for rid, base in posted
+            {
+                "id": rid,
+                **({"kind": HEADER} if header else {}),
+                **_read((heads if header else custom)["fields"], form, base),
+                **_kept((heads if header else custom)["fields"], stored.get(rid)),
+            }
+            for rid, base, header in final
         ]
     return value
 
@@ -523,6 +558,12 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
         seen = {row["id"] for row in f.get("catalog", [])}
         for n, got in enumerate(value.get(CUSTOM) or []):
             if not isinstance(got, dict):
+                continue
+            if got.get("kind") == HEADER and f.get("headers"):  # a heading: its text fields only, no interface, an id the app made
+                found = _field_problems(f["headers"]["fields"], got)
+                seen.add(str(got.get("id") or ""))
+                if found:
+                    bad[f"~{n}"] = found
                 continue
             found = _field_problems(custom["fields"], got)
             check(custom_interface_keys(f), got, found)
@@ -708,7 +749,16 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
         rows = [g for g in (value.get(CUSTOM) if isinstance(value.get(CUSTOM), list) else []) if isinstance(g, dict)]
         keys = custom_interface_keys(f)
         for n, got in enumerate(rows):
-            if isinstance(got, dict):
+            if isinstance(got, dict) and got.get("kind") == HEADER and f.get("headers"):
+                mine.append(
+                    {
+                        "id": str(got.get("id") or ""),
+                        "header": True,
+                        "fields": own_fields(f["headers"]["fields"], got, bad.get(f"~{n}", {}), {}),
+                        "error": "",
+                    }
+                )
+            elif isinstance(got, dict):
                 errors = bad.get(f"~{n}", {})
                 others = claims.expand(
                     {r[k]: str(r.get("id") or "") for m, r in enumerate(rows) if m != n for k in keys if r.get(k)}
@@ -725,7 +775,13 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
         out["channel_icons"] = sorted({k: v for k, v in CHANNEL_ICONS.items()}.items())  # for the list of channels (static/app.js)
         out["custom"] = {
             **f["custom"],
+            "sortable": bool(f.get("sortable")),
             "rows": mine,
+            "headers": (
+                {**f["headers"], "blank": {"id": "", "header": True, "fields": own_fields(f["headers"]["fields"], {}, {}, {}), "error": ""}}
+                if f.get("headers")
+                else None
+            ),
             "blank": compact(
                 {
                     "id": "",

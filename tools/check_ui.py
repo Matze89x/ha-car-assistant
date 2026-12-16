@@ -502,7 +502,8 @@ MEASURE = r"""
   /* a status tile is padded the same above and below (docs/design.md, status tile): its content stands in the middle - no empty row under it */
   document.querySelectorAll('.sh').forEach(function (t) {
     if (!vis(t) || t.closest('dialog, [hidden]')) { return; }
-    var kids = Array.prototype.filter.call(t.children, vis);
+    var flat = function (el) { return Array.prototype.concat.apply([], Array.prototype.map.call(el.children, function (k) { return getComputedStyle(k).display === 'contents' ? flat(k) : [k]; })); };  /* (a box that is display: contents has no rectangle of its own: its children count) */
+    var kids = flat(t).filter(vis);
     if (!kids.length) { return; }
     var tr = t.getBoundingClientRect(), cs = getComputedStyle(t), rd = function (x) { return Math.round(x * 10) / 10; };
     var above = Math.min.apply(null, kids.map(function (k) { return k.getBoundingClientRect().top; })) - tr.top - (parseFloat(cs.borderTopWidth) || 0);

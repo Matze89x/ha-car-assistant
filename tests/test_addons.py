@@ -508,6 +508,7 @@ def test_a_service_may_read_and_change_only_the_settings_the_package_marks_writa
         "clear-faults",
         "scan-state",
         "scan-partial",
+        "items-headers",
         "scan-modes",
         "rows",
         "fault-catalog-plugin",

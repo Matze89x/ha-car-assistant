@@ -523,7 +523,11 @@ def line_keys(manifest: dict, vals: dict | None = None) -> list[str]:
         if stored is None:
             out |= {f"{key}.<row>.{n}" for n in names}
         else:
-            ids = [str(r["id"]) for r in stored.get(item_rows.CUSTOM) or [] if isinstance(r, dict) and r.get("id")]
+            ids = [
+                str(r["id"])
+                for r in stored.get(item_rows.CUSTOM) or []
+                if isinstance(r, dict) and r.get("id") and r.get("kind") != item_rows.HEADER
+            ]
             out |= {f"{key}.{i}.{n}" for i in ids for n in names}
     return sorted(out)
 

@@ -27,7 +27,7 @@ def all_ids(manifest: dict, vals: dict | None) -> tuple[set[str], set[str]]:
             continue
         catalogue |= {str(r["id"]) for r in setting.get("catalog", [])}
         for got in items.parse((vals or {}).get(setting["key"])).get(items.CUSTOM) or []:
-            if isinstance(got, dict) and got.get("id"):
+            if isinstance(got, dict) and got.get("id") and got.get("kind") != items.HEADER:  # (a heading is no row)
                 own.add(str(got["id"]))
     return catalogue, own
 
@@ -117,7 +117,7 @@ def rows(addon: dict) -> list[dict]:
                 )
         custom = setting.get("custom")
         for got in value.get(items.CUSTOM) or [] if custom else []:
-            if not isinstance(got, dict) or not got.get("id"):
+            if not isinstance(got, dict) or not got.get("id") or got.get("kind") == items.HEADER:
                 continue
             label = str(got.get("label") or got["id"])
             out.append(

@@ -1754,12 +1754,17 @@ document.addEventListener("click", function (e) {
     });
     if (add) { add.setAttribute("data-n", String(rows.length)); }
   }
+  document.addEventListener("sortchange", function (event) {  // own rows put in another order: number them again (the order saved is the order shown)
+    var box = event.target.closest && event.target.closest("[data-it-custom]");
+    if (box && event.target.hasAttribute("data-it-list")) { numbers(box); }
+  });
   document.addEventListener("click", function (event) {
     var more = event.target.closest && event.target.closest(".it-more");
     if (more) { more.setAttribute("aria-expanded", more.closest(".it-row").classList.toggle("is-open") ? "true" : "false"); return; }
     var add = event.target.closest && event.target.closest(".it-add"), del = event.target.closest && event.target.closest(".it-own .it-del");
     if (add) {
-      var box = add.closest("[data-it-custom]"), tpl = box.querySelector("template[data-it-new]"), list = box.querySelector("[data-it-list]");
+      var box = add.closest("[data-it-custom]"), list = box.querySelector("[data-it-list]");
+      var tpl = box.querySelector(add.getAttribute("data-tpl") === "header" ? "template[data-it-new-header]" : "template[data-it-new]");
       if (!tpl || list.querySelectorAll("[data-it-own]").length >= (parseInt(box.getAttribute("data-max"), 10) || 20)) { return; }
       var row = tpl.content.firstElementChild.cloneNode(true);
       list.appendChild(row);
