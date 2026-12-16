@@ -971,3 +971,19 @@ def test_the_heading_button_and_its_field_speak_the_language_of_the_page():
     assert de["label"] == "Kategorie hinzufügen" and de["fields"][0]["label"] == "Titel"
     en = items.localize(field, "en")["headers"]
     assert en["label"] == "Add category" and en["fields"][0]["label"] == "Title"
+
+
+def test_the_colour_follows_the_heading_above_until_the_next_heading_comes():
+    field = addons.clean_setting_fields([_headers_setting(sortable=True)])[0]
+    value = {
+        "_custom": [
+            {"id": "row_1", "address": "a"},
+            {"id": "head_1", "kind": "header", "title": "A"},
+            {"id": "row_2", "address": "b"},
+            {"id": "row_3", "address": "c"},
+            {"id": "head_2", "kind": "header", "title": "B"},
+            {"id": "row_4", "address": "d"},
+        ]
+    }
+    rows = items.view(field, items.dump(value), False)["custom"]["rows"]
+    assert [r["tone"] for r in rows] == [5, 1, 1, 1, 6, 6]  # grey above the first heading, then the colours of the headings in turn

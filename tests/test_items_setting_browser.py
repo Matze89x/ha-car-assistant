@@ -386,3 +386,20 @@ def test_a_heading_is_added_beside_a_row_and_the_handle_puts_own_entries_in_orde
     )
     got = json.loads(b.run(HEADSTATE))
     assert got["names"] == ["~0__id,~0__kind,~0__title", "~1__id,~1__address"], got
+
+
+def test_the_colour_of_the_entries_follows_the_heading_above_also_after_the_handle_moved_one(page_heads):
+    from browser_app import click
+
+    b, address = page_heads
+    b.open(address, 1000, 900, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-adds')", seconds=15)
+    click(b, ".it-add[data-tpl='header']")
+    click(b, ".it-adds .it-add:first-child")
+    tones = "JSON.stringify(Array.prototype.map.call(document.querySelectorAll('[data-it-own]'), function (r) { return r.getAttribute('data-tone'); }))"
+    assert json.loads(b.run(tones)) == ["1", "1"]  # the row under the heading has the colour of the heading
+    b.run(
+        "var g = document.querySelectorAll('[data-it-own] .grip')[1]; g.focus();"
+        "g.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowUp', bubbles: true, cancelable: true}))"
+    )
+    assert json.loads(b.run(tones)) == ["5", "1"]  # the row moved above the heading: grey

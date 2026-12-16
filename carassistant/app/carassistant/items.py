@@ -30,6 +30,15 @@ TEXT_DEFAULT, TEXT_MAX = 80, 200  # how long a text field may be (``max_length``
 RESERVED = ("on", "id")  # names a field of a row may not have (the switch, the id of an own row)
 CUSTOM = "_custom"  # where the own rows are stored - and the headings of ``headers`` (``"kind": "header"``)
 HEADER = "header"
+TONES = (
+    1,
+    6,
+    2,
+    3,
+    4,
+    7,
+)  # the colours of the headings, in turn: blue, red, green, orange, violet, teal (static/pc-core.css .mi-ic.c1 ...); entries above the first heading are grey
+TONE_NONE = 5
 ORDER = "_order"  # where the order of a ``sortable`` catalogue is stored: the ids of all its rows
 KINDS = (
     "text",
@@ -752,12 +761,19 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
         mine = []
         rows = [g for g in (value.get(CUSTOM) if isinstance(value.get(CUSTOM), list) else []) if isinstance(g, dict)]
         keys = custom_interface_keys(f)
+        tone, heads = (
+            TONE_NONE,
+            0,
+        )  # the colour follows the heading above: every entry under it has its colour, until the next heading comes
         for n, got in enumerate(rows):
             if isinstance(got, dict) and got.get("kind") == HEADER and f.get("headers"):
+                tone = TONES[heads % len(TONES)]
+                heads += 1
                 mine.append(
                     {
                         "id": str(got.get("id") or ""),
                         "header": True,
+                        "tone": tone,
                         "fields": own_fields(f["headers"]["fields"], got, bad.get(f"~{n}", {}), {}),
                         "error": "",
                     }
@@ -771,6 +787,7 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
                     compact(
                         {
                             "id": str(got.get("id") or ""),
+                            "tone": tone,
                             "fields": own_fields(f["custom"]["fields"], got, errors, {**others, **here}),
                             "error": errors.get("id", ""),
                         }

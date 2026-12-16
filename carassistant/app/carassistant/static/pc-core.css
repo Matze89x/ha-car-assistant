@@ -5213,6 +5213,14 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .it-own > .it-top > .it-f { flex: 1 1 auto; min-width: 0; }
 /* the sort handle of an own entry (and of a heading): the strip stands flush in the left edge of the window, as high as the window, narrow - like the handle of every other row (docs/design.md, "The sort handle") */
 .it-rows > .it-row.it-own:has(> .it-top > .grip) { position: relative; padding-left: 26px; }  /* (14 px of strip and 12 px of air) */
+.it-own[data-tone] > .it-top > .grip { background: rgba(var(--tone), .2); }
+.it-own[data-tone="1"] { --tone: 107, 149, 255; }
+.it-own[data-tone="2"] { --tone: 79, 214, 127; }
+.it-own[data-tone="3"] { --tone: 255, 176, 77; }
+.it-own[data-tone="4"] { --tone: 181, 131, 255; }
+.it-own[data-tone="5"] { --tone: 162, 169, 181; }
+.it-own[data-tone="6"] { --tone: 255, 100, 114; }
+.it-own[data-tone="7"] { --tone: 69, 205, 217; }
 .it-own > .it-top > .grip .ico, .it-own > .it-top > .grip svg { width: 14px; height: 14px; }
 .it-own > .it-top > .grip { position: absolute; z-index: 1; inset: 0 auto 0 0; width: 14px; min-height: 0; margin: 0; border-radius: calc(var(--r-m) - 1px) 0 0 calc(var(--r-m) - 1px); }
 .it-del { align-self: flex-end; }  /* (a button like the one of a list row: 48 px; it stands level with the input beside it) */

@@ -1753,6 +1753,16 @@ document.addEventListener("click", function (e) {
       if (first) { first.dispatchEvent(new Event("input", { bubbles: true })); }  // the conditions are looked at again with the new names
     });
     if (add) { add.setAttribute("data-n", String(rows.length)); }
+    tones(box);
+  }
+  function tones(box) {  // the colour follows the heading above: every entry under it has its colour, until the next heading comes (the same turn as the server: items.py TONES)
+    var cycle = [1, 6, 2, 3, 4, 7], cur = 5, k = 0;
+    Array.prototype.forEach.call(box.querySelectorAll("[data-it-own]"), function (row) {
+      if (row.classList.contains("it-header")) { cur = cycle[k % cycle.length]; k++; }
+      row.setAttribute("data-tone", String(cur));
+      var chip = row.querySelector(":scope > .it-top > .it-chip");
+      if (chip) { chip.className = chip.className.replace(/\bc[1-7]\b/g, "c" + cur); }
+    });
   }
   document.addEventListener("sortchange", function (event) {  // own rows put in another order: number them again (the order saved is the order shown)
     var box = event.target.closest && event.target.closest("[data-it-custom]");
