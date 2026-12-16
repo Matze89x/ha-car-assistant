@@ -5644,3 +5644,4 @@ nav.pager ~ .page-foot { display: none; }
 .addon-field:has(> .sw-row + .addon-fhelp) > .sw-row .switch { position: absolute; top: calc(50% + 9px); right: 0; transform: translateY(-50%); }  /* the middle of the TEXT (title + help): the 18 px of padding above the title are not part of it, so half of them move the switch down */
 .addon-field:has(> .sw-row + .addon-fhelp) > .addon-fhelp { margin: 0; padding: 2px 64px 0 0; }
 /* ... and the same 18 px from the text to the edge of the card (its own padding): the row has its natural height, nothing fixed, nothing cut */
+.tr-vals { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; } /* Data traffic rows: the total over the value per 100 km */

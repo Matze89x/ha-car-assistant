@@ -97,6 +97,9 @@ REGISTRY: tuple[Widget, ...] = (
         options=(*LEVELS, ("soot_warn", SOOT_WARN), ("soot_red", SOOT_RED), ("ash_max", ASH_MAX)),
     ),  # the soot filter of a DIESEL car (soot.py); not offered to any other car, nothing until the car reports a value
     Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel", options=(("from", SHOW_LEVEL),)),
+    Widget(
+        "traffic", "s", "swap-vertical", "c5", "tr.wd_title", "trips", options=LEVELS
+    ),  # the data that goes in and out for the car, per 100 km (traffic.py); nothing until something was counted
     Widget("fuel_avg", "s", "chart", "c5", "tile.avg", "fuel"),
     Widget(
         "wallbox", "s", "plug", "c6", "wb.title", "fuel"

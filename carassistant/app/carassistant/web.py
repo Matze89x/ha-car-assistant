@@ -1332,6 +1332,9 @@ def vehicle_overview(request: Request, vid: int):
         st_wd = (
             shorttrips.report(conn, vid) if "shorttrips" in shown else None
         )  # the short trips of a diesel: only for a tile that is shown
+        tr_wd = (
+            traffic.present(traffic.view(conn, vid), fnum, i18n.translator(config.language())) if "traffic" in shown else None
+        )  # the data traffic of the car: only for a tile that is shown
         wallbox_card = (
             wallbox.page(conn, vid, vehicle_status.rows(conn, vid), i18n.translator(config.language(), charge=True))
             if energy.mode(vehicle) == "charge" and "wallbox" in shown
@@ -1402,6 +1405,7 @@ def vehicle_overview(request: Request, vid: int):
             odo_wd=odo_wd,
             ds_wd=ds_wd,
             st_wd=st_wd,
+            tr_wd=tr_wd,
             dpf_wd=dpf_wd,
             wallbox=wallbox_card,
             hero_range=hero,

@@ -17,15 +17,18 @@
 {% include "_linkmap.html" %}
 {% elif ptab == 'traffic' %}
 <div class="pk-bar"><span class="hint">{{ icon('info', 14) }} {{ _('tr.intro') }}</span></div>
+{% macro tr_row(chip, ic, name, s) %}
+  <div class="fn-row"><span class="mi-ic {{ chip }}">{{ icon(ic, 17) }}</span><span class="fn-t">{{ name }}<small>{{ _('tr.split', i=s.in, o=s.out, n=s.calls) }}</small></span><span class="tr-vals"><span class="badge">{{ s.total }}</span>{% if s.per100 %}<span class="badge ok">{{ _('tr.per100', v=s.per100) }}</span>{% endif %}</span></div>
+{% endmacro %}
 {% for key, label in (('today', _('tr.today')), ('week', _('tr.week')), ('month', _('tr.month'))) %}{% set s = tr[key] %}
 <section class="card"><h2>{{ icon('swap-vertical', 20) }} {{ label }}</h2>
-  <ul class="dg-hist">
-  <li><div class="dg-row"><span class="sh-li-t"><b>{{ _('tr.all') }}</b><small>{{ _('tr.split', i=s.in, o=s.out, n=s.calls) }}</small></span><span class="badge">{{ s.total }}</span>{% if s.per100 %}<span class="badge ok">{{ _('tr.per100', v=s.per100) }}</span>{% endif %}</div></li>
-  {% for c, cname in tr.channels %}{% set cs = s.by[c] %}<li><div class="dg-row"><span class="sh-li-t"><b>{{ cname }}</b><small>{{ _('tr.split', i=cs.in, o=cs.out, n=cs.calls) }}</small></span><span class="badge">{{ cs.total }}</span>{% if cs.per100 %}<span class="badge ok">{{ _('tr.per100', v=cs.per100) }}</span>{% endif %}</div></li>{% endfor %}
-  </ul>
+  <div class="fn-list">
+  {{ tr_row('c5', 'swap-vertical', _('tr.all'), s) }}
+  {% for c, cname in tr.channels %}{{ tr_row('c' ~ ((loop.index0 * 3) + 1), 'plug' if c == 'api' else 'cloud-outline', cname, s.by[c]) }}{% endfor %}
+  </div>
   {% if not s.has_km %}<p class="hint">{{ icon('info', 14) }} {{ _('tr.no_km') }}</p>{% endif %}
 </section>{% endfor %}
-<section class="card"><h2>{{ icon('download', 20) }} {{ _('tr.chart_h') }}</h2>
+<section class="card"><h2>{{ icon('chart', 20) }} {{ _('tr.chart_h') }}</h2>
   {% if tr.chart %}{{ tr.chart|safe }}<div class="rp-legend">{% for c, cname in tr.channels %}<span><i class="b{{ loop.index }}"></i>{{ cname }}</span>{% endfor %}</div>{% else %}<div class="empty-state">{{ icon('swap-vertical', 32) }}<p>{{ _('tr.empty') }}</p></div>{% endif %}
 </section>
 {% elif ptab == 'add' %}

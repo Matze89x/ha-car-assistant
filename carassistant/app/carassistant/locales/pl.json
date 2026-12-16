@@ -3732,5 +3732,9 @@
   "tr.empty": "Jeszcze nic nie policzono: zacznie się od następnego wywołania wtyczki.",
   "tr.all": "Wszystkie kanały",
   "tr.ch_api": "Wtyczki (Plugin API)",
-  "tr.ch_connector": "Konektory (usługi)"
+  "tr.ch_connector": "Konektory (usługi)",
+  "tr.wd_title": "Transfer danych",
+  "tr.wd_unit": "na 100 km",
+  "tr.wd_week": "7 dni",
+  "tr.wd_today": "dziś {v}"
 }

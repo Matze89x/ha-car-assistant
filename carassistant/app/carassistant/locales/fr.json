@@ -3699,5 +3699,9 @@
   "tr.empty": "Rien de compté pour l'instant : cela commence au prochain appel d'un plugin.",
   "tr.all": "Tous les canaux",
   "tr.ch_api": "Plugins (API des plugins)",
-  "tr.ch_connector": "Connecteurs (services)"
+  "tr.ch_connector": "Connecteurs (services)",
+  "tr.wd_title": "Données échangées",
+  "tr.wd_unit": "pour 100 km",
+  "tr.wd_week": "7 jours",
+  "tr.wd_today": "aujourd'hui {v}"
 }

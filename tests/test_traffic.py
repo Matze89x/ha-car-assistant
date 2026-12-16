@@ -137,3 +137,19 @@ def test_the_tab_shows_the_data_split_by_channel(api):
         and "Connectors (services)" in page.text
     )
     assert "received" in page.text and "Last 14 days" in page.text and "<svg" in page.text and "No trip in this period" in page.text
+
+
+def test_the_widget_shows_the_week_per_100_km_once_something_was_counted(api):
+    setup(api)
+    now = datetime.now(UTC)
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO api_traffic(vehicle_id, day, channel, bytes_in, bytes_out, calls) VALUES(1, ?, 'api', 2000000, 500000, 900)",
+            (now.strftime("%Y-%m-%d"),),
+        )
+        conn.execute("INSERT INTO trips(vehicle_id, date, distance_km, category) VALUES(1, ?, 250, 'private')", (now.strftime("%Y-%m-%d"),))
+        got = traffic.present(traffic.view(conn, 1), _fnum)
+    assert got["week"]["per100"] == "977 KB" and got["any"]
+    from carassistant import widgets
+
+    assert "traffic" in widgets.BY_KEY and widgets.BY_KEY["traffic"].icon == "swap-vertical"

@@ -1,0 +1,8 @@
+{% from "_macros.html" import widget with context %}
+{# The Data traffic tile (traffic.py): how much data went in and out for the car in the last 7 days, per 100 km driven; the amount of information is the widget
+   setting "detail": simple = the figure, standard = and today, detailed = and the split by channel. It stands only when something was counted. #}
+{% if tr_wd and tr_wd.any %}{% set s = tr_wd.week %}{% call widget('swap-vertical', 'c5', _('tr.wd_title'), '/plugins/traffic', w.size) %}
+  <div class="wd-v wd-fixed">{% if s.has_km %}{{ s.per100 }} <small>{{ _('tr.wd_unit') }}</small>{% else %}{{ s.total }}{% endif %}</div>
+  <div class="wd-s wd-lv2">{{ _('tr.wd_week') }}{% if s.has_km %} · {{ s.total }}{% endif %} · {{ _('tr.wd_today', v=tr_wd.today.total) }}</div>
+  {% for c, cname in tr_wd.channels %}<div class="wd-s wd-lv3">{{ cname }}: {{ s.by[c].total }}{% if s.by[c].per100 %} · {{ _('tr.per100', v=s.by[c].per100) }}{% endif %}</div>{% endfor %}
+{% endcall %}{% endif %}
