@@ -210,7 +210,14 @@ def copies_dir() -> Path:
 
 def update_copies() -> list[Path]:
     """The copies of the database from before an update (newest first): ``data/backups/pre-update-<date>-<time>-s<schema>.db``."""
-    return sorted(copies_dir().glob("pre-update-*.db"), reverse=True)
+
+    def order(
+        path: Path,
+    ) -> tuple[str, int]:  # (the time first; the schema as a NUMBER: "s100" must come after "s99" when two copies share a second)
+        stamp, _sep, schema = path.stem.removeprefix("pre-update-").partition("-s")
+        return stamp, int(schema) if schema.isdigit() else 0
+
+    return sorted(copies_dir().glob("pre-update-*.db"), key=order, reverse=True)
 
 
 def copy_info(path: Path) -> dict:

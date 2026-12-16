@@ -72,6 +72,7 @@ TAB_ICON = {
     "links": "sitemap",
     "add": "plus",
     "sources": "database",
+    "traffic": "swap-vertical",
 }  # the symbol in front of each tab
 INT_TABS = (("navigation", "", "int.tab_nav"), ("add", "/add", "int.tab_add"), ("sources", "/sources", "int.tab_sources"))
 PLUG_TABS = (
