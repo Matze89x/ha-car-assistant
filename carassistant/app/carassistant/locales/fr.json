@@ -3680,5 +3680,11 @@
   "lmz.reset": "Réinitialiser la vue",
   "sys.server": "Serveur",
   "sys.tools": "Outils (tester les rappels, actualiser)",
-  "media.live": "Enregistré aussitôt - pas besoin du bouton Enregistrer"
+  "media.live": "Enregistré aussitôt - pas besoin du bouton Enregistrer",
+  "scan.unconfirmed": "Aucune confirmation reçue",
+  "scan.unconfirmed_sub": "La commande d'effacement a été envoyée le {when}, mais aucune lecture n'est revenue en 6 heures. Rien n'est confirmé : relisez le calculateur pour voir ce qui reste.",
+  "scan.withdrawn_clear": "Commande d'effacement non exécutée",
+  "scan.withdrawn_scan": "Diagnostic non exécuté",
+  "scan.withdrawn_sub": "La demande du {when} n'a pas abouti{why}. Rien n'a été modifié ni confirmé : veuillez relire.",
+  "scan.discard": "Ignorer"
 }

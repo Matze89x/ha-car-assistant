@@ -138,6 +138,7 @@ def api_root(request: Request):
             "fault-catalog",
             "clear-faults",
             "scan-state",
+            "scan-withdraw",  # ``POST .../scan-state`` with ``{"withdraw": "clear_faults" | "scan" | "all", "reason"}``: the plugin gives back the request that is open
             "scan-partial",  # a report of ONE control unit (or some): ``partial`` - the units it does not name keep their last reading
             "items-headers",  # an ``items`` setting with ``headers`` (headings between own rows), ``max_rows`` up to 60, own rows in order
             "scan-modes",  # the buttons ``scan`` with ``mode`` quick / full and the command ``scan_unit``

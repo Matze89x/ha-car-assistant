@@ -3,7 +3,7 @@
   "_date": "%d.%m.%Y",
   "_dir": "ltr",
   "_decimal": ",",
-  "_group": "\u00a0",
+  "_group": " ",
   "_min_group": 2,
   "nav.vehicles": "Pojazdy",
   "ph.vehicles": "Twoje samochody w skrócie.",
@@ -2415,7 +2415,7 @@
   "fuelimport.err_size": "Plik jest za duży (maksymalnie 5 MB).",
   "fuelimport.err_binary": "To nie jest plik CSV: nie jest tekstem.",
   "fuelimport.err_columns": "W pliku nie znaleziono tabeli - potrzebny jest wiersz nagłówka i co najmniej jeszcze jeden wiersz.",
-  "fuelimport.err_rows": "Plik ma za dużo wierszy (maksymalnie 20\u00a0000).",
+  "fuelimport.err_rows": "Plik ma za dużo wierszy (maksymalnie 20 000).",
   "fuelimport.err_format": "Nie udało się odczytać pliku jako pliku CSV.",
   "fuelimport.row_date": "Wiersz {n}: nie zrozumiano daty „{v}”.",
   "fuelimport.row_amount": "Wiersz {n}: ilość „{v}” nie jest liczbą większą od zera.",
@@ -3713,5 +3713,11 @@
   "about.thx.mdi": "Każdy symbol w aplikacji",
   "about.thx.fonts": "Czcionka, którą czytasz",
   "about.ai_note": "Zbudowane przeze mnie, z Claude Code u boku – nie vibe coding: sam sprawdzam kod źródłowy i pilnuję każdej zmiany.",
-  "scan.leave_hint": "Możesz opuścić tę stronę: wyszukiwanie trwa w tle i zakończy się samo. Gdy wrócisz, zobaczysz aktualny stan."
+  "scan.leave_hint": "Możesz opuścić tę stronę: wyszukiwanie trwa w tle i zakończy się samo. Gdy wrócisz, zobaczysz aktualny stan.",
+  "scan.unconfirmed": "Brak potwierdzenia",
+  "scan.unconfirmed_sub": "Polecenie kasowania wysłano: {when}, ale w ciągu 6 godzin nie wrócił żaden odczyt. Nic nie jest potwierdzone: odczytaj sterownik ponownie, aby zobaczyć, co zostało.",
+  "scan.withdrawn_clear": "Polecenie kasowania nie zostało wykonane",
+  "scan.withdrawn_scan": "Diagnostyka nie została wykonana",
+  "scan.withdrawn_sub": "Zlecenie z {when} nie zostało wykonane{why}. Nic nie zmieniono ani nie potwierdzono: odczytaj ponownie.",
+  "scan.discard": "Odrzuć"
 }

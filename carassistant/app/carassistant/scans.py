@@ -645,6 +645,52 @@ def asked(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
     return {"ts": parts[0], "when": when, "after": after, "kind": "clear" if parts[2:3] == ["clear"] else "scan"}
 
 
+WITHDRAWN = "scan.withdrawn"  # per car (settings): ``{"for": <the time of the request>, "reason"}`` - the plugin gave the open request back (``withdraw``)
+CLEAR_WAIT_HOURS = 6  # a clearing nothing came back for after this long is "not confirmed - read again" (the plugin may be gone, the car off, the order lost)
+WITHDRAW_WORDS = {
+    "clear_faults": "clear",
+    "scan": "scan",
+    "all": None,
+}  # what a plugin may give back: the open clearing, the open diagnosis, whatever is open
+
+
+def withdraw(conn: sqlite3.Connection, vehicle_id: int, what: object, reason: object = "", now: datetime | None = None) -> bool:
+    """A plugin gives back the request that is open - the order ran out in the plugin, the ignition went off, the control unit refused (feature ``scan-withdraw``).
+    Only an OPEN request can be given back (nothing was stored after it); a word nobody knows, or nothing open of that kind, changes nothing. A request that is given back
+    confirms nothing: the tab says so and asks to read again. ``True`` when something was given back."""
+    if not isinstance(what, str) or what not in WITHDRAW_WORDS:
+        return False
+    note = asked(conn, vehicle_id)
+    if note is None or (WITHDRAW_WORDS[what] is not None and WITHDRAW_WORDS[what] != note["kind"]):
+        return False
+    newest = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vehicle_id,)).fetchone()["n"]
+    if newest is not None and newest > note["after"]:
+        return False  # (a scan came after the request: that is the result)
+    why = _text(reason, 120) if isinstance(reason, str) else ""
+    db.set_setting(
+        conn, f"{WITHDRAWN}.{vehicle_id}", json.dumps({"for": note["ts"], "reason": why}, ensure_ascii=False, separators=(",", ":"))
+    )
+    return True
+
+
+def withdrawn(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
+    """``{"reason"}`` when the request that is open was given back by the plugin, else ``None`` (a newer request is another one)."""
+    note = asked(conn, vehicle_id)
+    try:
+        got = json.loads(db.get_setting(conn, f"{WITHDRAWN}.{vehicle_id}", "") or "null")
+    except ValueError:
+        return None
+    return {"reason": str(got.get("reason") or "")} if note is not None and isinstance(got, dict) and got.get("for") == note["ts"] else None
+
+
+def discard(conn: sqlite3.Connection, vehicle_id: int) -> bool:
+    """The person throws the open request away (*Discard*): the tab is calm again and shows the scans there are. ``True`` when there was one."""
+    had = asked(conn, vehicle_id) is not None
+    db.set_setting(conn, f"{ASKED}.{vehicle_id}", None)
+    db.set_setting(conn, f"{WITHDRAWN}.{vehicle_id}", None)
+    return had
+
+
 STATE = "scan.state"  # per car (settings, ``<prefix>.<car>``): what a plugin last said about the diagnosis that runs (``put_state``) - only the newest
 STATES = ("waiting", "reading", "done", "refused", "aborted", "no_contact", "cancelled")
 ENDED = (
@@ -703,6 +749,9 @@ def put_state(conn: sqlite3.Connection, vehicle_id: int, data: object, now: date
     """Keep what a plugin says about the diagnosis that runs - only the newest, with the moment it ARRIVED by our clock (the clock of a plugin may differ)."""
     if not isinstance(data, dict):
         raise ApiError("invalid_value", "The body must be an object (state, expected_in_s, phase, n, units).", 422)
+    if "withdraw" in data:  # (the plugin gives the open request back: nothing else in the body counts)
+        withdraw(conn, vehicle_id, data["withdraw"], data.get("reason"), now)
+        return
     state = clean_state(data)
     state["at"] = (now or datetime.now(UTC)).isoformat(timespec="seconds")
     db.set_setting(conn, f"{STATE}.{vehicle_id}", json.dumps(state, ensure_ascii=False, separators=(",", ":")))
@@ -773,7 +822,7 @@ def live(state: dict | None, t, lang: str = "en", now: datetime | None = None) -
 def phase(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> str:
     """Where the Diagnosis tab of a car stands. A diagnosis is what the person BEGINS: until then the tab is calm and waits, and the fault codes of a scan that
     is older than the request are not passed off as the state of the car now. ``none`` - no scan yet; ``ready`` - scans exist, none was asked for; ``waiting`` - asked,
-    the answer is not there yet; ``silent`` - asked, and nothing came for ``WAIT_MINUTES`` - or the plugin said that the diagnosis brings none (``ENDED``); ``cleared`` - a fault memory was cleared and no scan has come since;
+    the answer is not there yet; ``withdrawn`` - the plugin gave the request back; ``unconfirmed`` - a clearing nothing came back for in ``CLEAR_WAIT_HOURS``; ``silent`` - asked, and nothing came for ``WAIT_MINUTES`` - or the plugin said that the diagnosis brings none (``ENDED``); ``cleared`` - a fault memory was cleared and no scan has come since;
     ``done`` - a scan was stored after the request: that is the result."""
     newest = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vehicle_id,)).fetchone()["n"]
     note = asked(conn, vehicle_id)
@@ -781,8 +830,10 @@ def phase(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None
         return "none" if newest is None else "ready"
     if newest is not None and newest > note["after"]:
         return "done"
+    if withdrawn(conn, vehicle_id) is not None:
+        return "withdrawn"
     if note["kind"] == "clear":
-        return "cleared"
+        return "unconfirmed" if (now or datetime.now(UTC)) - note["when"] >= timedelta(hours=CLEAR_WAIT_HOURS) else "cleared"
     if (now or datetime.now(UTC)) - note["when"] >= timedelta(minutes=WAIT_MINUTES):
         return "silent"
     said = _progress(conn, vehicle_id, note)

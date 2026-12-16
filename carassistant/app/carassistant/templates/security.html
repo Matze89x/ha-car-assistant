@@ -38,6 +38,8 @@
 {# The ring that turns; with a clock (``secs``: what the plugin expects until the car is in touch) its middle shows the time - the browser counts it down (app.js, ``data-clock``), the words are made by the server for the first look #}
 {% macro wait_ring(secs=none, text='') %}<div class="sh-ring sh-spin"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc" cx="60" cy="60" r="52" stroke-dasharray="82 245" transform="rotate(-90 60 60)"/></svg><span class="sh-ring-c">{% if secs is none %}{{ icon('car-wrench', 34) }}{% else %}<b class="dg-clock" data-clock="{{ secs }}">{{ text }}</b>{% endif %}</span></div>{% endmacro %}
 {# ``lv`` (scans.live): what the plugin says while the tab waits - ``waiting``: the clock (*Waiting for the car*), then ``reading``: the words of the step and, under the tile, the control units as they are found; an end (``lv.end``) is a tile of its own #}
+{# *Discard*: the person throws away the request the tab doubts (only for those who may manage; nothing is sent to the car) #}
+{% macro discard_act() %}{% if may_hide %}<div class="sh-acts"><form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/security/discard"><button>{{ icon('close', 18) }}<span>{{ _('scan.discard') }}</span></button></form></div>{% endif %}{% endmacro %}
 {% macro scan_idle(ph, sv, asked, act, lv=none) %}{% set art = icon('car-wrench', 72) %}
 {% if ph == 'waiting' %}
 {% if lv and lv.state == 'waiting' %}{{ status_tile('off', _('scan.title'), _('scan.clock'), _('scan.clock_sub', when=fdatetime(asked)), wait_ring(lv.clock, lv.clock_text), 'car-wrench', '', 'sh-wait') }}
@@ -45,7 +47,9 @@
 {% if lv and lv.units %}<section class="card dg-card"><h2>{{ icon('car-cog', 20) }} {{ _('scan.units_live') }}</h2><ul class="dg-hist dg-now">{% for u in lv.units %}<li><div class="dg-row">{{ icon(u.icon, 20) }}<span class="sh-li-t"><b>{{ u.title }}</b></span>{% if u.text %}<span class="badge {{ u.tone }}">{{ u.text }}</span>{% endif %}</div></li>{% endfor %}</ul></section>{% endif %}
 <div class="notice info sh-leave">{{ icon('info') }}<span>{{ _('scan.leave_hint') }}</span></div>
 {% elif ph == 'silent' %}{% if lv and lv.end %}{{ status_tile('soon', _('scan.title'), lv.end[0], lv.end[1], art, 'car-wrench', '', '', act) }}{% else %}{{ status_tile('soon', _('scan.title'), _('scan.silent'), _('scan.silent_sub', when=fdatetime(asked)), art, 'car-wrench', '', '', act) }}{% endif %}
-{% elif ph == 'cleared' %}{{ status_tile('off', _('scan.title'), _('scan.cleared'), _('scan.cleared_sub', when=fdatetime(asked)), art, 'car-wrench', '', '', act) }}
+{% elif ph == 'cleared' %}{{ status_tile('off', _('scan.title'), _('scan.cleared'), _('scan.cleared_sub', when=fdatetime(asked)), art, 'car-wrench', '', '', act ~ discard_act()) }}
+{% elif ph == 'unconfirmed' %}{{ status_tile('soon', _('scan.title'), _('scan.unconfirmed'), _('scan.unconfirmed_sub', when=fdatetime(asked)), art, 'car-wrench', '', '', act ~ discard_act()) }}
+{% elif ph == 'withdrawn' %}{{ status_tile('soon', _('scan.title'), _('scan.withdrawn_clear') if diag_kind == 'clear' else _('scan.withdrawn_scan'), _('scan.withdrawn_sub', when=fdatetime(asked), why=(': ' ~ diag_why) if diag_why else ''), art, 'car-wrench', '', '', act ~ discard_act()) }}
 {% elif sv %}{{ status_tile('off', _('scan.title'), _('scan.ready'), _('scan.ready_sub', when=fdatetime(sv.scan.ts)), art, 'car-wrench', '', '', act) }}
 {% else %}{{ status_tile('off', _('scan.title'), _('scan.none_yet'), _('scan.start_sub'), art, 'car-wrench', '', '', act) }}{% endif %}{% endmacro %}
 {# the scans, newest first. ``results``: one of them is shown above (it is marked); ``plain``: the newest row opens the tab as it is - only while the result of the diagnosis is shown, otherwise every row opens ITS scan #}

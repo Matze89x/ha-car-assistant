@@ -795,9 +795,10 @@ def test_the_tab_waits_for_a_scan_that_is_stored_after_the_request(env, client):
         assert scans.phase(conn, vid) == "done" and scans.phase(conn, vid, now=_later(600)) == "done"
         scans.ask(conn, vid, "clear")
         assert scans.asked(conn, vid)["kind"] == "clear" and scans.phase(conn, vid) == "cleared"
+        assert scans.phase(conn, vid, now=_later(60)) == "cleared"  # it says what to do next, whenever the person comes ...
         assert (
-            scans.phase(conn, vid, now=_later(600)) == "cleared"
-        )  # a clearing does not run out: it says what to do next, whenever the person comes
+            scans.phase(conn, vid, now=_later(600)) == "unconfirmed"
+        )  # ... but after six hours without a report nothing is confirmed any more
     _put(vid, _scan(0.1, "P0171"))
     with db.tx() as conn:
         assert scans.phase(conn, vid) == "done"
@@ -1090,3 +1091,79 @@ def test_the_news_of_a_diagnosis_goes_with_the_car_and_is_not_backed_up():
     assert {scans.ASKED, scans.STATE} <= set(vehiclebackup.SETTINGS_SKIPPED) and not {scans.ASKED, scans.STATE} & set(
         vehiclebackup.SETTINGS
     )
+
+
+# ------------------------------------------------------------------------------------------------------ a request that is given back, runs out, or is discarded
+
+
+def test_a_plugin_gives_the_open_clearing_back_and_the_tab_says_so_and_asks_to_read_again(client, scanner):
+    api = client
+    vid, _pk, _sent = scanner
+    token = setup(api)
+    url = "/api/v1/vehicles/1/scan-state"
+    assert "scan-withdraw" in api.get("/api/v1", headers=hdr(token)).json()["features"]
+    with db.tx() as conn:
+        scans.ask(conn, 1, "clear")
+        assert scans.phase(conn, 1) == "cleared"
+    assert api.post(url, headers=hdr(token), json={"withdraw": "scan"}).json() == {"ok": True}  # (nothing open of that kind: ignored)
+    with db.tx() as conn:
+        assert scans.phase(conn, 1) == "cleared"
+    for junk in ({"withdraw": "nonsense"}, {"withdraw": 7}, {"withdraw": ["all"]}):
+        assert api.post(url, headers=hdr(token), json=junk).json() == {"ok": True}
+    with db.tx() as conn:
+        assert scans.phase(conn, 1) == "cleared"  # (a word nobody knows changes nothing)
+    ok = api.post(url, headers=hdr(token), json={"withdraw": "clear_faults", "reason": "ignition off"})
+    assert ok.status_code == 200 and ok.json() == {"ok": True}
+    with db.tx() as conn:
+        assert scans.phase(conn, 1) == "withdrawn" and scans.withdrawn(conn, 1) == {"reason": "ignition off"}
+    page = api.get(f"/v/{slug(vid)}/security?tab=diagnosis").text
+    assert "Clear command not carried out" in page and "ignition off" in page and "not confirmed yet" not in page and "Discard" in page
+
+
+def test_a_request_that_was_answered_cannot_be_given_back_and_a_new_request_is_a_new_one(api):
+    token = setup(api)
+    url = "/api/v1/vehicles/1/scan-state"
+    with db.tx() as conn:
+        scans.ask(conn, 1, "scan")
+    _put(1, _scan(0.1, "P0420"))  # the answer came
+    api.post(url, headers=hdr(token), json={"withdraw": "all"})
+    with db.tx() as conn:
+        assert scans.phase(conn, 1) == "done" and scans.withdrawn(conn, 1) is None  # (a result is never taken back)
+        scans.ask(conn, 1, "clear")
+    api.post(url, headers=hdr(token), json={"withdraw": "all", "reason": "x" * 500})
+    with db.tx() as conn:
+        assert scans.phase(conn, 1) == "withdrawn" and len(scans.withdrawn(conn, 1)["reason"]) == 120
+        scans.ask(conn, 1, "clear", now=datetime.now(UTC) + timedelta(seconds=5))
+        assert scans.phase(conn, 1) == "cleared"  # (what was given back belongs to the request before)
+
+
+def test_a_clearing_nobody_confirms_ends_after_six_hours_and_can_be_discarded(client, scanner):
+    vid, _pk, sent = scanner
+    with db.tx() as conn:
+        scans.ask(conn, vid, "clear", now=_later(-(60 * scans.CLEAR_WAIT_HOURS - 5)))
+        assert scans.phase(conn, vid) == "cleared"
+    page = client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text
+    assert "Clear command sent" in page and "Discard" in page  # (the person may throw it away at once)
+    with db.tx() as conn:
+        scans.ask(conn, vid, "clear", now=_later(-(60 * scans.CLEAR_WAIT_HOURS + 5)))
+        assert scans.phase(conn, vid) == "unconfirmed"
+    page = client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text
+    assert "No confirmation received" in page and "Discard" in page and "/security/discard" in page and "Start diagnosis" in page
+    gone = client.post(f"/v/{vid}/security/discard", data={})
+    assert gone.status_code in (302, 303) and sent == []  # (nothing is sent to the car)
+    with db.tx() as conn:
+        assert scans.asked(conn, vid) is None and scans.phase(conn, vid) in ("none", "ready")
+    assert "Discard" not in client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text
+
+
+def test_a_person_without_the_right_to_manage_cannot_discard(client, scanner, monkeypatch):
+    from carassistant import nav_web
+
+    vid, _pk, _sent = scanner
+    with db.tx() as conn:
+        scans.ask(conn, vid, "clear")
+    monkeypatch.setattr(nav_web, "_may_manage", lambda request: False)
+    assert client.post(f"/v/{vid}/security/discard", data={}).status_code == 403
+    with db.tx() as conn:
+        assert scans.asked(conn, vid) is not None
+    assert "Discard" not in client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text

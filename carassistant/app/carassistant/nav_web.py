@@ -319,6 +319,21 @@ async def security_codes(request: Request, vid: int):
     return go(request, f"/v/{vid}/security?tab=diagnosis" + (f"&scan={chosen}" if form.get("earlier") and chosen else ""))
 
 
+@app.post("/v/{vid}/security/discard")
+async def security_discard(request: Request, vid: int):
+    """*Discard*: the person throws away the request (a clearing, a diagnosis) the Diagnosis tab still waits for or doubts. Only in the app: nothing is sent to the car."""
+    from .web import form_dict, go
+
+    await form_dict(request)
+    if not _may_manage(request):
+        raise HTTPException(403)
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        scans.discard(conn, vid)
+    events.changed()
+    return go(request, f"/v/{vid}/security?tab=diagnosis")
+
+
 @app.get("/v/{vid}/security")
 def security_page(request: Request, vid: int, scan: int | None = None, tab: str | None = None):
     from .web import fnum, vehicle_ctx
@@ -376,6 +391,8 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
             ign=ign,
             diag_phase=diag_phase,
             diag_asked=diag_asked["ts"] if diag_asked else "",
+            diag_kind=diag_asked["kind"] if diag_asked else "",
+            diag_why=(scans.withdrawn(conn, vid) or {}).get("reason", "") if diag_asked else "",
             diag_live=diag_live,
             sec_tab=chosen,  # (``tab`` is the page of the navigation)
             section_tabs=tabs,

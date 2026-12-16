@@ -507,6 +507,7 @@ def test_a_service_may_read_and_change_only_the_settings_the_package_marks_writa
         "fault-catalog",
         "clear-faults",
         "scan-state",
+        "scan-withdraw",
         "scan-partial",
         "items-headers",
         "scan-modes",
