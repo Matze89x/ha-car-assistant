@@ -126,6 +126,17 @@
     });
   }
 
+  // after a command for ONE control unit the address ends in #unit-<id>: the unit is not there while the page waits for the answer - when the result appears,
+  // the page goes to that unit (once; the browser itself only looks for it when the page is loaded)
+  var toldUnit = false;
+  function toUnit() {
+    var m = /^#unit-[A-Za-z0-9]+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+    if (!m || toldUnit) { return; }
+    toldUnit = true;
+    m.scrollIntoView({ block: "start" });
+  }
+  toUnit();
+
   // the seconds behind "Live" count on in the browser; a car that stays silent stops being live
   function tick() {
     Array.prototype.forEach.call(document.querySelectorAll(".wd-live b[data-age]"), function (b) {
@@ -145,7 +156,7 @@
       var changed = last !== null && d.v !== last;
       last = d.v;
       if (!changed) { return null; }
-      return fetch(location.pathname + location.search, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(apply);
+      return fetch(location.pathname + location.search, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(apply).then(toUnit);
     }).catch(function () { /* offline: try again next time */ }).then(function () { busy = false; });
   }, 4000);
 })();

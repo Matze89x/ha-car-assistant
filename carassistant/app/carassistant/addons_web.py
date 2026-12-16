@@ -1617,8 +1617,8 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
             )
     if ok and command in SCANNING and not hidden and not bad:
         return go(
-            request, f"/v/{vid}/security?tab=diagnosis"
-        )  # no page in between: the Diagnosis tab says what happens next (it waits for the answer, scans.phase)
+            request, f"/v/{vid}/security?tab=diagnosis" + (f"#unit-{target['id']}" if target else "")
+        )  # (a command for ONE control unit brings the person back to exactly that unit) no page in between: the Diagnosis tab says what happens next (it waits for the answer, scans.phase)
     return render(
         request,
         "addon_button.html",

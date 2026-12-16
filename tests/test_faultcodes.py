@@ -421,8 +421,8 @@ def test_clearing_is_asked_first_names_the_unit_and_is_sent_with_the_unit_and_th
     assert client.get(url).status_code == 404  # a command with a unit has no page without one
     done = client.post(url, data={"unit": "7E0", "expect": "2", "confirmed": "1"})
     assert done.status_code == 303 and done.headers["location"].endswith(
-        "/security?tab=diagnosis"
-    )  # sent: no page in between, the tab goes on
+        "/security?tab=diagnosis#unit-7E0"
+    )  # sent: no page in between, the tab goes on - to exactly that control unit
     assert sent == [
         (
             "/priv/clear_faults",

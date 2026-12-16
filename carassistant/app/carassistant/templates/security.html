@@ -130,7 +130,7 @@
   {% if sv.explained %}<p class="hint">{{ icon('info', 14) }} {{ _('fc.hint') }}</p>{% endif %}
   {% for u in sc.units %}
   {% set shown = u.codes|length %}{% set can_clear = shown and clear and diag_phase == 'done' %}{# (the row counts what the person SEES; a unit with nothing shown has no row - ``expect`` still is all the unit reported) #}{# a plugin that can clear the fault memory of a control unit: only for the result of the diagnosis that was begun - the question names the unit and its codes (clear_faults, addons_web.py) #}
-  <details class="sub-card dg-unit" open>{# the band folds the WHOLE unit: its data, its codes, the action and the list *Done / Hidden* #}
+  <details class="sub-card dg-unit" id="unit-{{ u.id }}" open>{# the band folds the WHOLE unit: its data, its codes, the action and the list *Done / Hidden* #}
     {{ sub_h(u.icon, u.title, note=u.id, fold=true) }}
     {% if u.facts %}<dl class="rec-facts">{% for label, value in u.facts %}<div><dt>{{ label }}</dt><dd tabindex="0" title="{{ value }}">{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
     {% if u.codes %}<div class="dg-codes">{% for c in u.codes %}{{ fault_row(c) }}{% endfor %}</div>

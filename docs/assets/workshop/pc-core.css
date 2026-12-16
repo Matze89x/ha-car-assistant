@@ -5115,6 +5115,7 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .sh-acts > .sh-act { flex: 1 1 100%; }
 @media (min-width: 560px) { .sh-acts > .sh-act { flex: 0 0 auto; } }
 .sh-acts > .dg-note, .sh-acts > .dg-hint { flex: 1 1 100%; }
+.dg-unit { scroll-margin-top: 16px; }  /* the link #unit-<id> (after reading or clearing ONE control unit) brings the person back to that unit */
 .dg-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }  /* the buttons of one control unit side by side (read again, clear) */
 .dg-btns > form { margin: 0; }
 .dg-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
