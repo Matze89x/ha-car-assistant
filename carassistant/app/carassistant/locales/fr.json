@@ -3686,5 +3686,18 @@
   "scan.withdrawn_clear": "Commande d'effacement non exécutée",
   "scan.withdrawn_scan": "Diagnostic non exécuté",
   "scan.withdrawn_sub": "La demande du {when} n'a pas abouti{why}. Rien n'a été modifié ni confirmé : veuillez relire.",
-  "scan.discard": "Ignorer"
+  "scan.discard": "Ignorer",
+  "plug.tab_traffic": "Trafic de données",
+  "tr.intro": "Toutes les données qui vont et viennent pour cette voiture, séparées par canal et rapportées aux kilomètres parcourus. Compté : ce que les plugins envoient à l'app (et les réponses) et ce que l'app va chercher pour la voiture auprès de services. Non compté : ce que la voiture charge elle-même sur internet (radio, météo, actualités), Home Assistant, les tuiles de carte, les prix du carburant et le chiffrement (quelques pour cent de plus).",
+  "tr.today": "Aujourd'hui",
+  "tr.week": "7 derniers jours",
+  "tr.month": "30 derniers jours",
+  "tr.split": "{i} reçus, {o} envoyés, {n} appels",
+  "tr.per100": "{v} pour 100 km",
+  "tr.no_km": "Aucun trajet sur cette période, donc pas de valeur pour 100 km.",
+  "tr.chart_h": "14 derniers jours",
+  "tr.empty": "Rien de compté pour l'instant : cela commence au prochain appel d'un plugin.",
+  "tr.all": "Tous les canaux",
+  "tr.ch_api": "Plugins (API des plugins)",
+  "tr.ch_connector": "Connecteurs (services)"
 }

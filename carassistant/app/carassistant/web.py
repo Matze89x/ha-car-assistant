@@ -84,6 +84,7 @@ from . import (
     statustile,
     summary,
     themes,
+    traffic,
     trips,
     tripstats,
     units,
@@ -265,6 +266,30 @@ async def timing(request: Request, call_next):
     started = time.perf_counter()
     response = await call_next(request)
     response.headers["Server-Timing"] = f"app;dur={(time.perf_counter() - started) * 1000:.1f}"
+    return response
+
+
+_API_VEHICLE = re.compile(r"^/api/v1/vehicles/(\d+)(?:/|$)")
+
+
+def _line_size(headers) -> int:
+    return sum(len(k) + len(v) + 4 for k, v in headers.raw)
+
+
+@app.middleware("http")
+async def traffic_meter(request: Request, call_next):
+    """Count the data of the Plugin API per car (traffic.py): what came in with the call and what went out with the answer. Never in the way of the call itself."""
+    found = _API_VEHICLE.match(request.url.path)
+    response = await call_next(request)
+    if found:
+        try:
+            body_in = int(request.headers.get("content-length") or 0)
+            body_out = int(response.headers.get("content-length") or 0)
+            if traffic.record(int(found.group(1)), body_in + _line_size(request.headers), body_out + _line_size(response.headers)):
+                with db.tx() as conn:
+                    traffic.flush(conn)
+        except Exception:  # (a counter must never break a call)
+            log.debug("traffic: not counted", exc_info=True)
     return response
 
 

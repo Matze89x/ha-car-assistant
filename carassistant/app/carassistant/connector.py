@@ -16,7 +16,7 @@ import threading
 import time
 import urllib.parse
 
-from . import addons, connectors, db, diag, events, linkmap, oauth
+from . import addons, connectors, db, diag, events, linkmap, oauth, traffic
 from .sources import _public_host
 
 log = logging.getLogger("carassistant")
@@ -148,6 +148,12 @@ def _auth(auth: str, addon: dict) -> dict[str, str]:
     return {}
 
 
+def _head_size(headers) -> int:
+    """About the bytes of the header lines of a request or an answer (for the count of the data, traffic.py)."""
+    items = headers.items() if hasattr(headers, "items") else ()
+    return sum(len(str(k)) + len(str(v)) + 4 for k, v in items)
+
+
 def _send_get(url: str, headers: dict[str, str]) -> tuple[int, bytes]:
     """The one place a connector request leaves the app: ``(status, at most 256 kB of the answer)``."""
     import urllib.error
@@ -159,10 +165,13 @@ def _send_get(url: str, headers: dict[str, str]) -> tuple[int, bytes]:
             with oauth._opener().open(request, timeout=TIMEOUT) as answer:
                 body = answer.read(LIMIT + 1)
                 seen.status, seen.nbytes = answer.status, len(body)
+                traffic.note("connector", len(body) + _head_size(answer.headers), len(url) + _head_size(headers))
                 return answer.status, body
         except urllib.error.HTTPError as exc:
             seen.status = exc.code
-            return exc.code, exc.read(LIMIT + 1)
+            body = exc.read(LIMIT + 1)
+            traffic.note("connector", len(body), len(url) + _head_size(headers))
+            return exc.code, body
         except (urllib.error.URLError, OSError, TimeoutError) as exc:
             raise ConnectorError("the service could not be reached") from exc
 
@@ -196,7 +205,8 @@ def run(addon: dict) -> str:
     for request in spec["requests"]:
         headers = {name: _fill(value, addon, vin, False) for name, value in request["headers"].items()}
         headers.update(_auth(request["auth"], addon))
-        answers[request["id"]] = fetch(_fill(request["url"], addon, vin, True), headers)
+        with traffic.counting(addon["vehicle_id"]):  # (the data of this request belongs to this car: traffic.py)
+            answers[request["id"]] = fetch(_fill(request["url"], addon, vin, True), headers)
     data, skipped = build(spec, answers)
     if not data:
         raise ConnectorError("nothing in the answer matched the map" + (f" ({'; '.join(skipped[:3])})" if skipped else ""))

@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.12 Beta
+- New tab Data traffic (Plugins): how much data goes in and out for the car, split by channel (plugins, connectors) and per 100 km, with a chart. Diagnosis: a clearing nobody confirms ends after 6 hours, a plugin can give a request back, and Discard throws it away. The Save button of the plugin settings always says Save; the add buttons are symbols on a phone.
+
 ## 0.8.11 Beta
 - Diagnosis: quick and full search, read one control unit, partial reports, a cleaner scan tile, the page returns to the unit you worked on. Settings of plugins: headings between own rows, handles to put own entries in order, up to 60 own entries.
 

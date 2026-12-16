@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.12 Beta
+- Neuer Reiter Datenverbrauch (Plugins): wie viele Daten für das Auto hin- und hergehen, nach Kanal (Plugins, Connectors) und pro 100 km, mit Diagramm. Diagnose: Ein Löschbefehl, den niemand bestätigt, läuft nach 6 Stunden ab, ein Plugin kann einen Auftrag zurückgeben, und Verwerfen wirft ihn weg. Der Speichern-Knopf der Plugin-Einstellungen heißt immer Speichern; die Hinzufügen-Knöpfe sind auf dem Handy Symbole.
+
 ## 0.8.11 Beta
 - Diagnose: Schnelle und Vollständige Suche, einzelnes Steuergerät auslesen, Teilberichte, eine aufgeräumtere Kachel, die Seite springt zurück zum bearbeiteten Steuergerät. Plugin-Einstellungen: Überschriften zwischen eigenen Zeilen, Griffe zum Sortieren eigener Einträge, bis zu 60 eigene Einträge.
 

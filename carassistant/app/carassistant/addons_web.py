@@ -77,6 +77,7 @@ INT_TABS = (("navigation", "", "int.tab_nav"), ("add", "/add", "int.tab_add"), (
 PLUG_TABS = (
     ("manage", "", "plug.tab_manage"),
     ("links", "/connections", "plug.tab_links"),
+    ("traffic", "/traffic", "plug.tab_traffic"),
     ("add", "/add", "int.tab_add"),
     ("sources", "/sources", "int.tab_sources"),
 )
@@ -219,6 +220,19 @@ def _plugins_page(request: Request, vid: int, tab: str):
                 lmz=linkmap_zoom.model(conn, vid),
                 can_raw=_may_manage(request),
             )
+        if tab == "traffic":  # the data the plugins of the car carry: light, no package lists
+            from . import traffic
+            from .web import fnum
+
+            return render(
+                request,
+                "vehicle_plugins.html",
+                **vehicle_ctx(conn, vehicle, "plugins"),
+                hide_hero=True,
+                ptab=tab,
+                section_tabs=_tabs(f"/v/{vehicle['slug']}/plugins", tab, PLUG_TABS),
+                tr=traffic.present(traffic.view(conn, vid), fnum, i18n.translator(config.language())),
+            )
         sortc = _sort_ctx(request, tab == "manage")
         items = _sort_installed(_with_service([a for a in addons.list_for(conn, vid) if a["kind"] == "plugin"]), sortc["sort"])
         scans.mark_readers(conn, vid, items)  # (which plugin reads the control units, which brought a fault list)
@@ -273,6 +287,11 @@ def plugins_manage(request: Request, vid: int):
 @app.get("/v/{vid}/plugins/connections")
 def plugins_connections(request: Request, vid: int):
     return _plugins_page(request, vid, "links")
+
+
+@app.get("/v/{vid}/plugins/traffic")
+def plugins_traffic(request: Request, vid: int):
+    return _plugins_page(request, vid, "traffic")
 
 
 @app.get("/v/{vid}/plugins/add")

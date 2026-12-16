@@ -3719,5 +3719,18 @@
   "scan.withdrawn_clear": "Polecenie kasowania nie zostało wykonane",
   "scan.withdrawn_scan": "Diagnostyka nie została wykonana",
   "scan.withdrawn_sub": "Zlecenie z {when} nie zostało wykonane{why}. Nic nie zmieniono ani nie potwierdzono: odczytaj ponownie.",
-  "scan.discard": "Odrzuć"
+  "scan.discard": "Odrzuć",
+  "plug.tab_traffic": "Transfer danych",
+  "tr.intro": "Wszystkie dane przesyłane tam i z powrotem dla tego auta, rozdzielone na kanały i przeliczone na przejechane kilometry. Liczone: to, co wtyczki wysyłają do aplikacji (i odpowiedzi) oraz to, co aplikacja pobiera dla auta z usług. Nie liczone: to, co auto samo pobiera z internetu (radio, pogoda, wiadomości), Home Assistant, kafelki map, ceny paliw i szyfrowanie (o kilka procent więcej).",
+  "tr.today": "Dziś",
+  "tr.week": "Ostatnie 7 dni",
+  "tr.month": "Ostatnie 30 dni",
+  "tr.split": "{i} odebrano, {o} wysłano, {n} wywołań",
+  "tr.per100": "{v} na 100 km",
+  "tr.no_km": "W tym okresie nie było jazdy, więc nie ma wartości na 100 km.",
+  "tr.chart_h": "Ostatnie 14 dni",
+  "tr.empty": "Jeszcze nic nie policzono: zacznie się od następnego wywołania wtyczki.",
+  "tr.all": "Wszystkie kanały",
+  "tr.ch_api": "Wtyczki (Plugin API)",
+  "tr.ch_connector": "Konektory (usługi)"
 }
