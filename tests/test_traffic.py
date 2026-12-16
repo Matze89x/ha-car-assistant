@@ -16,6 +16,14 @@ def api(env):
     return TestClient(web.app, client=("172.30.32.2", 1), follow_redirects=False)
 
 
+@pytest.fixture(autouse=True)
+def _nothing_counted_before():
+    """The counter is global memory: what an earlier test of the same process counted must not show up here."""
+    traffic._pending.clear()
+    yield
+    traffic._pending.clear()
+
+
 def _fnum(value, digits=0):
     return f"{value:.{digits}f}"
 
