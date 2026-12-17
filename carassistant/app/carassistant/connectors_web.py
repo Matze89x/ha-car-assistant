@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 import zlib
 from datetime import UTC, datetime
@@ -687,12 +688,13 @@ def _in_time_order(items: list) -> list:
     return sorted(items, key=lambda i: (connectors._parse_moment(i.get("ts")) or far) if isinstance(i, dict) else far)
 
 
-def _seq_key(vehicle_id: int, token_id: int) -> str:
-    return f"batchseq.{vehicle_id}.{token_id}"
+def _seq_key(vehicle_id: int, token_id: int, source: str = "") -> str:
+    """The count is kept per car and token - and per ``source`` when a batch names one (two senders of one plugin, e.g. the car and the service, each have their own)."""
+    return f"batchseq.{vehicle_id}.{token_id}" + (f".{source}" if source else "")
 
 
-def _last_seq(conn, vehicle_id: int, token_id: int) -> int | None:
-    raw = db.get_setting(conn, _seq_key(vehicle_id, token_id), "")
+def _last_seq(conn, vehicle_id: int, token_id: int, source: str = "") -> int | None:
+    raw = db.get_setting(conn, _seq_key(vehicle_id, token_id, source), "")
     return int(raw) if raw.lstrip("-").isdigit() else None
 
 
@@ -813,11 +815,16 @@ async def api_batch(request: Request, vehicle_id: int):
     seq = data.get("seq")
     if seq is not None and (isinstance(seq, bool) or not isinstance(seq, int)):
         return _err("invalid_value", "'seq' must be a whole number (the plugin's own count; it is only given back).", 422)
+    source = data.get("source", "")
+    if source != "" and not (isinstance(source, str) and re.fullmatch(r"[a-z0-9_-]{1,16}", source)):
+        return _err(
+            "invalid_value", "'source' must be 1 to 16 characters of a-z, 0-9, _ or - (it names the sender whose 'seq' counts).", 422
+        )
     token_id = request.state.api_token["id"]
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
-        last = _last_seq(conn, vehicle_id, token_id) if seq is not None else None
+        last = _last_seq(conn, vehicle_id, token_id, source) if seq is not None else None
         control = (
             connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, token_id)) if last is not None and seq <= last else None
         )
@@ -834,7 +841,7 @@ async def api_batch(request: Request, vehicle_id: int):
         if stamp is None:
             parts["t"], errors["t"] = 422, {"error": "invalid_value", "message": "'t' must be an ISO time like 2026-11-15T08:30:00Z."}
     for name in data:
-        if name not in (*BATCH_PARTS, "history", "seq", "t"):
+        if name not in (*BATCH_PARTS, "history", "seq", "t", "source"):
             parts[name], errors[name] = (
                 422,
                 {"error": "unknown_part", "message": f"Unknown part. Allowed: {', '.join((*BATCH_PARTS, 'history'))}."},
@@ -882,7 +889,7 @@ async def api_batch(request: Request, vehicle_id: int):
         events.changed()
     with db.tx() as conn:
         if seq is not None:  # taken (even when a part failed: the plugin must not send the same package again, it sends what failed anew)
-            db.set_setting(conn, _seq_key(vehicle_id, token_id), str(seq))
+            db.set_setting(conn, _seq_key(vehicle_id, token_id, source), str(seq))
         control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, token_id))
     headers = {"X-Control": _control_header(control)}
     if history:

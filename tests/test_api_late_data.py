@@ -207,3 +207,23 @@ def test_old_clients_are_unchanged(car):
     assert _batch(client, vid, {**h, "Prefer": "return=minimal"}, {"seq": 2, "data": {"battery_pct": 41}}).status_code == 204
     assert _signal(client, vid, h, "kombi.odo")["value"] == "5"
     assert client.post(f"/api/v1/vehicles/{vid}/signals", headers=h, json={"signals": {"kombi.x": 1}}).json()["stored"] == 1
+
+
+def test_each_source_of_one_token_counts_its_seq_on_its_own(car):
+    client, vid, h, _pk = car
+    assert _batch(client, vid, h, {"seq": 900, "source": "car", "signals": {"kombi.a": 1}}).json().get("duplicate") is None
+    # the other sender counts from a smaller number: not a duplicate, its data is taken
+    assert _batch(client, vid, h, {"seq": 40, "source": "plugin", "signals": {"kombi.b": 2}}).json().get("duplicate") is None
+    assert _signal(client, vid, h, "kombi.b")["value"] == "2"
+    # each count is still checked inside its own source
+    assert _batch(client, vid, h, {"seq": 900, "source": "car", "signals": {"kombi.a": 9}}).json()["duplicate"] is True
+    assert _batch(client, vid, h, {"seq": 40, "source": "plugin", "signals": {"kombi.b": 9}}).json()["duplicate"] is True
+    # without a source it is the old count per car and token, separate from both
+    assert _batch(client, vid, h, {"seq": 1, "signals": {"kombi.c": 3}}).json().get("duplicate") is None
+
+
+def test_a_source_must_be_a_short_plain_word(car):
+    client, vid, h, _pk = car
+    for bad in ("Car", "a b", "x" * 17, 5, ["car"]):
+        r = _batch(client, vid, h, {"seq": 1, "source": bad, "signals": {"kombi.a": 1}})
+        assert r.status_code == 422 and r.json()["error"] == "invalid_value"
