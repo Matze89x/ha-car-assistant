@@ -327,7 +327,6 @@ EN: dict[str, str] = {
     "mcp.last_call": "Last call",
     "mcp.no_call": "No call yet",
     "mcp.title": "MCP access",
-    "mcp.intro": "Lets an AI assistant (MCP client) read - and with the highest level change - your cars' data.",
     "mcp.need_user": "Create a user first (Settings → User).",
     "mcp.need_https": "Save your external https address first (below, under the address of this app).",
     "mcp.need_port": "Open the port of the app (Home Assistant: the app's Network tab).",
@@ -3725,6 +3724,7 @@ EN: dict[str, str] = {
     "sys.server": "Server",
     "sys.tools": "Tools (test reminders, refresh)",
     "media.live": "Saved right away - no Save button needed",
+    "mcp2.intro": "Lets an AI assistant (MCP client) read your cars' data, logs, traffic, diagnosis, trips and plugin state - and with the highest level change records and plugin settings. Secrets are never shown.",
 }
 
 DE: dict[str, str] = {
@@ -4043,7 +4043,6 @@ DE: dict[str, str] = {
     "mcp.last_call": "Letzter Aufruf",
     "mcp.no_call": "Noch kein Aufruf",
     "mcp.title": "MCP-Zugriff",
-    "mcp.intro": "Lässt einen KI-Assistenten (MCP-Client) die Daten deiner Autos lesen – und auf höchster Stufe ändern.",
     "mcp.need_user": "Lege zuerst einen Benutzer an (Einstellungen → Benutzer).",
     "mcp.need_https": "Speichere zuerst deine externe https-Adresse (weiter unten, bei der Adresse dieser App).",
     "mcp.need_port": "Öffne den Port der App (Home Assistant: Reiter Netzwerk der App).",
@@ -7429,6 +7428,7 @@ DE: dict[str, str] = {
     "sys.server": "Server",
     "sys.tools": "Werkzeuge (Erinnerungen testen, aktualisieren)",
     "media.live": "Wird sofort gespeichert – kein Speichern nötig",
+    "mcp2.intro": "Lässt einen KI-Assistenten (MCP-Client) die Daten, Protokolle, den Datenverkehr, die Diagnose, Fahrten und den Plugin-Zustand deiner Autos lesen – und auf höchster Stufe Einträge und Plugin-Einstellungen ändern. Geheimnisse werden nie gezeigt.",
 }
 
 CATALOGS: dict[str, dict[str, str]] = {"en": EN, "de": DE}
