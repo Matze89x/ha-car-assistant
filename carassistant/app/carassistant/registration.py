@@ -25,6 +25,7 @@ import re
 import subprocess
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 from . import receipt
@@ -32,7 +33,10 @@ from . import receipt
 MAX_BYTES = receipt.MAX_BYTES
 BORDER = 10  # pixels of white around a page that is read: Tesseract does not like text at the very edge
 PAPER_WIDTH = 1720  # the paper is brought to this width: the letters then have the size the recognition likes
-BUDGET = 150.0  # seconds for all the readings of one certificate; what has been read by then is what counts
+BUDGET = 40.0  # seconds for all the readings of one certificate (checked before each further reading); what has been read by then is what counts: a hopeless photo ends with its best partial result
+WORKERS = max(
+    1, min(3, os.cpu_count() or 1)
+)  # the three pages of a reading are read at the same time (one Tesseract process each); on one core, one after the other
 VARIANTS = (
     (1.6, 11, 1.0),
     (2.2, 11, 1.0),
@@ -42,7 +46,14 @@ VARIANTS = (
     (3.0, 12, 0.8),
     (1.6, 11, 1.3),
 )  # (enlargement, page layout of Tesseract, strength of the ink threshold): the readings differ, what several of them agree on counts
-ENOUGH = 12  # fields: from here on (and after three readings) a certificate is read well enough
+ENOUGH = 12  # fields: from here on a certificate is read well enough - after two readings that agree on everything (nothing unsure), or after three with at most two unsure fields (the slower readings are the fallback of a poor photo)
+SOFT_FIELDS = {
+    "model",
+    "model_type",
+    "color",
+    "displacement_ccm",
+    "gross_weight_kg",
+}  # only these may still be unsure (found by one of two readings) when the scan stops after two readings: every other field (and a lone digit of the seats) is decided by a third
 TEXT_FIELDS = ("make", "model", "model_type", "color")  # words: a reading that lost a letter still counts for the others
 TWICE = (
     "seats",
@@ -243,6 +254,8 @@ def _words(img, scale: float, psm: int) -> list[dict]:
                     "+".join(receipt.languages(local=False)),
                     "--psm",
                     str(psm),
+                    "-c",
+                    "tessedit_do_invert=0",  # the page is black on white already (ink): no second try per line
                     "tsv",
                 ],
                 capture_output=True,
@@ -730,10 +743,13 @@ def read_once(page, variant: tuple[float, int, float]) -> dict:
     """ONE reading of the page as it lies: the three pages cut apart, each read (``variant``), the rows parsed."""
     scale, psm, strength = variant
     binary = ink(page, strength)
-    texts = {
-        name: rows(_words(clean_page(level(binary.crop((x0, 0, x1, binary.height)))), scale, psm))
-        for name, (x0, x1) in pages(binary).items()
-    }
+    cleaned = {name: clean_page(level(binary.crop((x0, 0, x1, binary.height)))) for name, (x0, x1) in pages(binary).items()}
+    if WORKERS > 1 and len(cleaned) > 1:
+        with ThreadPoolExecutor(min(WORKERS, len(cleaned))) as pool:  # each worker only waits for its own Tesseract process
+            futures = {name: pool.submit(_words, page, scale, psm) for name, page in cleaned.items()}
+            texts = {name: rows(future.result()) for name, future in futures.items()}
+    else:
+        texts = {name: rows(_words(page, scale, psm)) for name, page in cleaned.items()}
     return parse(texts)
 
 
@@ -787,13 +803,16 @@ def scan(data: bytes) -> dict:
     if len(data) > MAX_BYTES:
         raise ValueError("too large")
     page = paper(_open(data))
-    started = time.monotonic()
     with receipt._one_at_a_time:
+        started = time.monotonic()  # (the time of waiting for another scan does not count)
         page, first = upright(page, VARIANTS[0])
         readings = [first]
         for variant in VARIANTS[1:]:
             merged = merge(readings)
-            enough = len(readings) >= 3 and len(merged["fields"]) >= ENOUGH and len(merged["unsure"]) <= 2
+            enough = len(merged["fields"]) >= ENOUGH and (
+                (len(readings) >= 2 and len(merged["unsure"]) <= 2 and set(merged["unsure"]) <= SOFT_FIELDS)
+                or (len(readings) >= 3 and len(merged["unsure"]) <= 2)
+            )  # two readings that agree on everything that identifies the car are enough; a poor photo goes on with the slower variants
             nothing = len(readings) >= 2 and not merged["fields"]  # no certificate in the picture: no reason to try the other ways
             if enough or nothing or time.monotonic() - started > BUDGET:
                 break
