@@ -15,10 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-# The page's own fetch is replaced by one that keeps what would be sent and answers "nothing found": only the picture on its way is looked at.
+# The page's own fetch is replaced by one that keeps what would be sent and answers "nothing found" (as a finished job: the page now asks for one): only the picture on its way is looked at.
 HOLD = """(function () {
   window.__body = null;
-  window.fetch = function (url, opt) { window.__body = opt.body; return Promise.resolve(new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })); };
+  window.fetch = function (url, opt) { window.__body = opt.body; return Promise.resolve(new Response('{"id":"x","phase":"done","elapsed":0,"fields":{},"found":[],"unsure":[],"inspection":""}', { status: 200, headers: { 'Content-Type': 'application/json' } })); };
 })()"""
 
 # A picture made in the page itself (a gradient with fine grain: it does not compress to nothing), put into the file input as a person's choice is.

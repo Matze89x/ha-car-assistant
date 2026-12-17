@@ -55,7 +55,7 @@
 <form method="post" enctype="multipart/form-data" action="{{ base }}{{ '/v/' ~ vehicle.id ~ '/edit' if vehicle else '/vehicles' }}" id="vform"></form>
 {% if reg_scan_on and vehicle %}
 {# the scan of the registration certificate is a window of its own: the Scan button of the page header opens it (static/registration.js) #}
-<dialog id="regdlg" class="vsw addon-dlg regdlg" aria-labelledby="regdlg-t" data-regscan="{{ base }}/registration/scan" data-has-inspection="{{ 1 if has_inspection else 0 }}" data-t-busy="{{ _('reg.busy') }}" data-t-ok="{{ _('reg.ok') }}" data-t-same="{{ _('reg.same') }}" data-t-diff="{{ _('reg.diff') }}" data-t-applied="{{ _('reg.applied') }}" data-t-none="{{ _('reg.none') }}" data-t-err="{{ _('reg.err') }}" data-t-unsure="{{ _('reg.unsure') }}" data-t-inspection="{{ _('reg.inspection') }}" data-t-inspection_unsure="{{ _('reg.inspection_unsure') }}" data-t-inspection_have="{{ _('reg.inspection_have') }}">
+<dialog id="regdlg" class="vsw addon-dlg regdlg" aria-labelledby="regdlg-t" data-regscan="{{ base }}/registration/scan" data-regjob="{{ base }}/registration/scan/job" data-t-p_reading="{{ _('regjob.reading') }}" data-t-p_checking="{{ _('regjob.checking') }}" data-t-p_found="{{ _('regjob.found') }}" data-has-inspection="{{ 1 if has_inspection else 0 }}" data-t-busy="{{ _('reg.busy') }}" data-t-ok="{{ _('reg.ok') }}" data-t-same="{{ _('reg.same') }}" data-t-diff="{{ _('reg.diff') }}" data-t-applied="{{ _('reg.applied') }}" data-t-none="{{ _('reg.none') }}" data-t-err="{{ _('reg.err') }}" data-t-unsure="{{ _('reg.unsure') }}" data-t-inspection="{{ _('reg.inspection') }}" data-t-inspection_unsure="{{ _('reg.inspection_unsure') }}" data-t-inspection_have="{{ _('reg.inspection_have') }}">
   <div class="vsw-head"><h2 id="regdlg-t">{{ icon('card-text-outline', 20) }} {{ _('reg.title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="addon-dlg-body">
     <p class="hint">{{ icon('info', 14) }} {{ _('reg.hint') }}{{ help_link('registration-scan') }}</p>
@@ -64,6 +64,11 @@
       <button type="button" class="button" data-reg-btn="file">{{ icon('upload', 18) }}<span>{{ _('reg.file') }}</span></button>
       <input type="file" accept="image/*" capture="environment" data-reg-file="camera" hidden>
       <input type="file" accept="image/*,application/pdf" data-reg-file="file" hidden>
+      <div class="upd-prog reg-prog" data-reg-prog hidden>
+        <div class="upd-prog-top"><span class="upd-prog-label" data-reg-phase role="status"></span><span class="upd-prog-pct" data-reg-secs></span></div>
+        <div class="bar"><div class="bar-fill" data-reg-fill></div></div>
+        <div class="upd-prog-detail" data-reg-so-far></div>
+      </div>
       <p class="hint scan-note" data-reg-note role="status" hidden></p>
       <button type="button" class="button reg-apply" data-reg-apply hidden>{{ icon('check', 18) }}<span>{{ _('reg.apply') }}</span></button>
       <div class="reg-insp" data-reg-insp hidden>{{ switch_row('reg_inspection', '', True, '', form_id='vform') }}</div>

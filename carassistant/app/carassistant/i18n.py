@@ -3853,6 +3853,9 @@ EN: dict[str, str] = {
     "abt.ms": "{ms} ms",
     "abt.all_cars": "All cars and the app itself",
     "abt.log_active": "The request log is switched on.",
+    "regjob.reading": "Reading the certificate …",
+    "regjob.checking": "Checking the values …",
+    "regjob.found": "{n} fields found so far - you can already correct them; the rest is still being checked.",
 }
 
 DE: dict[str, str] = {
@@ -7685,6 +7688,9 @@ DE: dict[str, str] = {
     "abt.ms": "{ms} ms",
     "abt.all_cars": "Alle Fahrzeuge und die App selbst",
     "abt.log_active": "Das Anfrageprotokoll ist eingeschaltet.",
+    "regjob.reading": "Der Fahrzeugschein wird gelesen …",
+    "regjob.checking": "Die Werte werden geprüft …",
+    "regjob.found": "Bisher {n} Felder gefunden - du kannst sie schon korrigieren; der Rest wird noch geprüft.",
 }
 
 CATALOGS: dict[str, dict[str, str]] = {"en": EN, "de": DE}

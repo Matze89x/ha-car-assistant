@@ -3830,5 +3830,8 @@
   "abt.log_empty": "Aucune requête enregistrée pour l'instant.",
   "abt.ms": "{ms} ms",
   "abt.all_cars": "Tous les véhicules et l'application elle-même",
-  "abt.log_active": "Le journal des requêtes est activé."
+  "abt.log_active": "Le journal des requêtes est activé.",
+  "regjob.reading": "Lecture de la carte grise …",
+  "regjob.checking": "Vérification des valeurs …",
+  "regjob.found": "{n} champs trouvés jusqu'ici - vous pouvez déjà les corriger ; le reste est encore vérifié."
 }

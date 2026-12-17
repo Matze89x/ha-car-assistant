@@ -3863,5 +3863,8 @@
   "abt.log_empty": "Nie zapisano jeszcze żadnego żądania.",
   "abt.ms": "{ms} ms",
   "abt.all_cars": "Wszystkie samochody i sama aplikacja",
-  "abt.log_active": "Dziennik żądań jest włączony."
+  "abt.log_active": "Dziennik żądań jest włączony.",
+  "regjob.reading": "Odczytywanie dowodu rejestracyjnego …",
+  "regjob.checking": "Sprawdzanie wartości …",
+  "regjob.found": "Dotąd znaleziono pól: {n} - możesz je już poprawiać; reszta jest jeszcze sprawdzana."
 }
