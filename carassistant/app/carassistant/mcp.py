@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import secrets
 import sqlite3
+import threading
 import time
 from collections import defaultdict, deque
 from dataclasses import asdict
@@ -31,17 +33,39 @@ KEY_PREFIX = "cam_"
 MAX_BODY = 256 * 1024
 RATE_PER_MINUTE = 120  # calls per key
 FAIL_LIMIT, FAIL_WINDOW, BLOCK_SECONDS = 10, 600, 900  # wrong keys per address, in how many seconds, and how long that address is blocked
-LOG_KEEP = 500
+LOG_KEEP = 500  # lines of the trail of WRITES (and refused writes): a chatty reader can never push them out
+READ_KEEP = 200  # lines of the trail of reads (its own ring)
+WRITE_PER_MINUTE = 30  # writes per key
+MAX_BATCH = 20  # messages of one JSON-RPC batch; every one of them counts for the rate
 MAX_ROWS = 100
 HIDDEN_COLUMNS = {"photo"}  # never handed out
 
+log = logging.getLogger(__name__)
 _calls: dict[int, deque] = defaultdict(deque)
+_writes: dict[int, deque] = defaultdict(deque)
 _fails: dict[str, list[float]] = defaultdict(list)
 _blocked: dict[str, float] = {}
 
 
 class ToolError(Exception):
     """A problem the client should see as the result of a tool (not a protocol error)."""
+
+
+class Result:
+    """What a tool may return instead of plain data: the data and the text for the audit line (names and ids, NEVER values or secrets)."""
+
+    def __init__(self, data, audit: str = ""):
+        self.data, self.audit = data, audit
+
+
+_after = threading.local()
+
+
+def defer(fn, *args) -> None:
+    """Run ``fn(*args)`` once the unit of work is stored (a restart of a service must not happen inside the transaction)."""
+    if not hasattr(_after, "todo"):
+        _after.todo = []
+    _after.todo.append((fn, args))
 
 
 # ------------------------------------------------------------------ switch and availability
@@ -106,6 +130,7 @@ def renew_key(conn: sqlite3.Connection) -> str:
     """The one access key: made when there is none, replaced when there is (every older key stops working at once). Returned once, never stored."""
     conn.execute("DELETE FROM mcp_keys")
     _calls.clear()
+    _writes.clear()
     token = KEY_PREFIX + secrets.token_urlsafe(32)
     conn.execute(
         "INSERT INTO mcp_keys(name, key_hash, prefix, level, created_at) VALUES(?,?,?,?,?)",
@@ -149,23 +174,66 @@ def failed(address: str) -> None:
         _fails[address] = []
 
 
-def within_rate(key_id: int) -> bool:
+def _take(queues: dict[int, deque], key_id: int, limit: int, count: int) -> bool:
     now = time.time()
-    queue = _calls[key_id]
+    queue = queues[key_id]
     while queue and now - queue[0] > 60:
         queue.popleft()
-    if len(queue) >= RATE_PER_MINUTE:
+    if len(queue) + count > limit:
         return False
-    queue.append(now)
+    queue.extend([now] * count)
     return True
 
 
+def within_rate(key_id: int, count: int = 1) -> bool:
+    """``count`` messages of one request (a batch counts every message, not once)."""
+    return _take(_calls, key_id, RATE_PER_MINUTE, max(1, count))
+
+
+def within_write_rate(key_id: int) -> bool:
+    return _take(_writes, key_id, WRITE_PER_MINUTE, 1)
+
+
+def write_names() -> list[str]:
+    return sorted(t[0] for t in TOOLS if t[3])
+
+
 def audit(conn: sqlite3.Connection, key_name: str, method: str, tool: str | None, ok: bool, detail: str = "") -> None:
+    """One line of the trail. Writes (and refused writes) and reads have a ring of their own, so that a chatty reader cannot erase what was changed."""
     conn.execute(
         "INSERT INTO mcp_log(ts, key_name, method, tool, ok, detail) VALUES(?,?,?,?,?,?)",
-        (_now(), key_name, method, tool, int(ok), detail[:200]),
+        (_now(), key_name, method, tool, int(ok), re.sub(r"[\x00-\x1f]+", " ", detail)[:300]),
     )
-    conn.execute("DELETE FROM mcp_log WHERE id NOT IN (SELECT id FROM mcp_log ORDER BY id DESC LIMIT ?)", (LOG_KEEP,))
+    names = write_names()
+    marks = ",".join("?" * len(names))
+    if tool in names:
+        where, keep = f"tool IN ({marks})", LOG_KEEP
+    else:
+        where, keep = f"(tool IS NULL OR tool NOT IN ({marks}))", READ_KEEP
+    conn.execute(
+        f"DELETE FROM mcp_log WHERE {where} AND id NOT IN (SELECT id FROM mcp_log WHERE {where} ORDER BY id DESC LIMIT ?)",
+        (*names, *names, keep),
+    )
+
+
+_SECRETISH = re.compile(
+    r"(?i)(\b[\w.-]*(?:token|secret|passw(?:or)?d|passwd|pwd|api[_-]?key|apikey|authorization|credential|key)[\w.-]*)(\"?\s*[:=]\s*\"?)([^\s\"',;&}\]]+)"
+)
+_BEARER = re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{6,}")
+_OUR_KEY = re.compile(r"\bcam_[A-Za-z0-9_-]{6,}")
+_LONG = re.compile(r"\b(?:[A-Fa-f0-9]{32,}|[A-Za-z0-9_-]{40,})\b")
+_USERINFO = re.compile(r"(?i)(\b[a-z][a-z0-9+.-]*://)[^/\s:@]+:[^/\s@]+@")
+
+
+def redact(text, limit: int = 500) -> str:
+    """Text of a plugin or a service (it may hold anything) made safe to hand out: keys, tokens, passwords and long secret-looking strings are
+    replaced by ``***``, control characters and everything past ``limit`` characters are dropped."""
+    out = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", " ", str(text))
+    out = _USERINFO.sub(r"\1***@", out)
+    out = _OUR_KEY.sub("***", _BEARER.sub("Bearer ***", out))
+    out = _SECRETISH.sub(lambda m: f"{m.group(1)}{m.group(2)}***", out)
+    out = _LONG.sub("***", out)
+    return out[:limit] + ("..." if len(out) > limit else "")
 
 
 def state(conn: sqlite3.Connection) -> dict:
@@ -279,16 +347,66 @@ def t_get_costs(conn, args):
     }
 
 
+_LOG_LEVELS = {"debug": 0, "info": 1, "warn": 2, "warning": 2, "error": 3}
+
+
+def _utc(value, name: str) -> str:
+    """An ISO time or date as ``YYYY-MM-DDTHH:MM:SS`` (UTC; a time without a zone counts as UTC) for comparing with the stored text."""
+    try:
+        at = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+    except ValueError:
+        raise ToolError(f"'{name}' must be an ISO date or time, for example 2026-12-01T08:00:00.") from None
+    at = at.replace(tzinfo=UTC) if at.tzinfo is None else at.astimezone(UTC)
+    return at.strftime("%Y-%m-%dT%H:%M:%S")
+
+
 def t_get_logs(conn, args):
     limit = _int(args, "limit", 30, 1, MAX_ROWS)
+    where, params = [], []
     if args.get("vehicle") not in (None, ""):
-        rows = conn.execute(
-            "SELECT ts, level, source, message FROM vehicle_logs WHERE vehicle_id = ? ORDER BY id DESC LIMIT ?",
-            (_vehicle(conn, args["vehicle"]), limit),
-        ).fetchall()
-    else:
-        rows = conn.execute("SELECT vehicle_id, ts, level, source, message FROM vehicle_logs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-    return [dict(r) for r in rows]
+        where.append("vehicle_id = ?")
+        params.append(_vehicle(conn, args["vehicle"]))
+    if args.get("plugin") not in (None, ""):
+        where.append("addon_id = ?")
+        params.append(str(args["plugin"])[:100])
+    if (wanted := args.get("level")) not in (None, ""):
+        wanted = str(wanted).lower()
+        if wanted == "problems":
+            names = ["warn", "error"]
+        elif wanted in _LOG_LEVELS:
+            names = [n for n in ("debug", "info", "warn", "error") if _LOG_LEVELS[n] >= _LOG_LEVELS[wanted]]
+        else:
+            raise ToolError("'level' must be debug, info, warn, error (that level and worse) or problems (warn + error).")
+        where.append(f"level IN ({','.join('?' * len(names))})")
+        params += names
+    if args.get("since") not in (None, ""):
+        where.append("substr(ts, 1, 19) >= ?")
+        params.append(_utc(args["since"], "since"))
+    if args.get("until") not in (None, ""):
+        where.append("substr(ts, 1, 19) < ?")
+        params.append(_utc(args["until"], "until"))
+    if args.get("contains") not in (None, ""):
+        text = str(args["contains"])[:60].replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        where.append("message LIKE ? ESCAPE '\\'")
+        params.append(f"%{text}%")
+    order = "ASC" if str(args.get("order", "desc")).lower() == "asc" else "DESC"
+    sql = "SELECT id, vehicle_id, addon_id, ts, level, source, message FROM vehicle_logs"
+    rows = conn.execute(
+        f"{sql}{' WHERE ' + ' AND '.join(where) if where else ''} ORDER BY id {order} LIMIT ? OFFSET ?",
+        (*params, limit, _int(args, "offset", 0, 0, 10**7)),
+    ).fetchall()
+    return [
+        {
+            "vehicle_id": r["vehicle_id"],
+            "ts": r["ts"],
+            "level": r["level"],
+            "source": r["source"],
+            "message": redact(r["message"]),  # a plugin may print anything: keys, tokens and passwords never leave
+            "id": r["id"],
+            "addon_id": r["addon_id"],
+        }
+        for r in rows
+    ]
 
 
 def t_list_plugins(conn, args):
@@ -833,8 +951,22 @@ TOOLS: tuple[tuple[str, str, dict, bool, object], ...] = (
     ),
     (
         "get_logs",
-        "The newest log lines of the plugins (all vehicles, or one) - useful when something does not work.",
-        _schema({"vehicle": _VEHICLE, "limit": {"type": "integer", "description": "1-100, default 30"}}),
+        "The newest log lines of the plugins (all vehicles, or one) - useful when something does not work. Optional filters: plugin (its id), level "
+        "(debug, info, warn, error = that level and worse, or problems), since / until (ISO time), contains (text, up to 60 characters), order, offset. "
+        "Keys, tokens and passwords in a line are replaced by ***.",
+        _schema(
+            {
+                "vehicle": _VEHICLE,
+                "limit": {"type": "integer", "description": "1-100, default 30"},
+                "offset": {"type": "integer"},
+                "plugin": {"type": "string", "description": "Only the lines of this plugin: its id from list_plugins."},
+                "level": {"type": "string", "description": "debug, info, warn, error (that level and worse) or problems (warn + error)"},
+                "since": {"type": "string", "description": "ISO date or time (UTC), lines from then on"},
+                "until": {"type": "string", "description": "ISO date or time (UTC), lines before then"},
+                "contains": {"type": "string", "description": "Only lines with this text (up to 60 characters)"},
+                "order": {"type": "string", "description": "desc (newest first, default) or asc"},
+            }
+        ),
         False,
         t_get_logs,
     ),
@@ -1065,14 +1197,54 @@ def handle(conn: sqlite3.Connection, key, message) -> dict | None:
         if tool[3] and allowed != "write":
             audit(conn, key["name"], method, name, False, "write refused")
             return _result(msg_id, _text({"error": "This key (or the server) allows read access only."}, error=True))
+        if tool[3] and not within_write_rate(key["id"]):
+            audit(conn, key["name"], method, name, False, "write rate limit")
+            return _result(msg_id, _text({"error": f"Too many changes: at most {WRITE_PER_MINUTE} per minute. Wait a little."}, error=True))
         try:
             out = tool[4](conn, arguments)
-            audit(conn, key["name"], method, name, True)
+            detail = ""
+            if isinstance(out, Result):
+                out, detail = out.data, out.audit
+            elif tool[3]:
+                detail = _detail(arguments, out)
+            audit(conn, key["name"], method, name, True, detail)
             return _result(msg_id, _text(out))
         except ToolError as exc:
-            audit(conn, key["name"], method, name, False, str(exc))
+            audit(conn, key["name"], method, name, False, f"{_detail(arguments, None) + ': ' if tool[3] else ''}{exc}")
             return _result(msg_id, _text({"error": str(exc)}, error=True))
     return _error(msg_id, -32601, f"Method not found: {method}")
+
+
+_AUDIT_SCALARS = ("vehicle", "kind", "integration", "page", "plugin", "id", "season", "on", "active", "days")
+
+
+def _detail(arguments: dict, out) -> str:
+    """The audit text of a write: what was addressed (names and ids) and WHICH fields - never the values."""
+    parts = [f"{k}={arguments[k]}" for k in _AUDIT_SCALARS if isinstance(arguments.get(k), str | int | float | bool) and k in arguments]
+    for k in ("values", "bit_notes", "bit_groups"):
+        if isinstance(arguments.get(k), dict) and arguments[k]:
+            parts.append(f"{k}={','.join(sorted(str(f) for f in arguments[k]))}")
+    if isinstance(out, dict) and isinstance(out.get("id"), int) and "id" not in arguments:
+        parts.append(f"new_id={out['id']}")
+    return redact(" ".join(parts), 280)
+
+
+def process(key, message):
+    """One request of a client (a message or a batch) -> the answer(s); runs in a worker thread (the SQLite work must not block the event loop).
+    What the tools asked to do after the storing (``defer``) runs once the unit of work is committed."""
+    _after.todo = []
+    with db.tx() as conn:
+        if isinstance(message, list):  # a batch
+            out = [a for a in (handle(conn, key, m) for m in message[:MAX_BATCH]) if a is not None]
+        else:
+            out = handle(conn, key, message)
+    todo, _after.todo = _after.todo, []
+    for fn, fn_args in todo:
+        try:
+            fn(*fn_args)
+        except Exception:
+            log.exception("MCP: a follow-up action failed")
+    return out
 
 
 def _text(data, error: bool = False) -> dict:
@@ -1084,3 +1256,10 @@ def origin_allowed(origin: str | None) -> bool:
     if not origin:
         return True
     return urlparse(origin).netloc == urlparse(config.external_url()).netloc
+
+
+# the tools of part 2 (traffic, scans, trips, plugin settings, health ...): their own module, same shape as TOOLS above
+from . import mcp_ops  # noqa: E402
+
+TOOLS = TOOLS + mcp_ops.TOOLS
+BY_NAME = {t[0]: t for t in TOOLS}

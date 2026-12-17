@@ -4,7 +4,7 @@
 {% if m %}
 <section class="card" id="mcp">
   <h2>{{ icon('shield') }} {{ _('mcp.title') }} <span class="badge {{ 'ok' if m.level != 'off' and not m.missing else '' }}">{{ lv[m.level] }}</span></h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('mcp.intro') }}</p>
+  <p class="hint">{{ icon('info', 14) }} {{ _('mcp2.intro') }}</p>
   {% if m.missing %}
   <ul class="plain mcp-need">{% for k in m.missing %}<li>{{ icon('info', 14) }} {{ _(k) }}</li>{% endfor %}</ul>
   {% endif %}

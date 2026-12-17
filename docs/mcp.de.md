@@ -59,7 +59,7 @@ Die Request headers lassen sich später nicht ändern: für einen neuen Schlüss
 | `list_entries` | Lesen | die Einträge einer Art (Service, Tanken, Termine, Aufgaben, Reifen, Umbauten, Teile, Fahrten, Zähler), neueste zuerst, seitenweise |
 | `get_costs` | Lesen | Kosten je Tag / Woche / Monat und jeder Eintrag mit Preis |
 | `data_gaps` | Lesen | was noch fehlt: leere Fahrzeugfelder, Tankungen ohne Kilometerstand / Menge / Preis, Service ohne Kosten oder Kilometerstand, nie erledigte Aufgaben, Fahrten ohne Orte |
-| `get_logs` | Lesen | die neuesten Protokollzeilen der Plugins - nützlich, wenn etwas nicht läuft |
+| `get_logs` | Lesen | die neuesten Plugin-Protokollzeilen; Filter: `plugin`, `level` (`problems` = Warnung + Fehler), `since` / `until`, `contains`, `order`, `offset`. Schlüssel, Tokens und Passwörter in einer Zeile werden durch `***` ersetzt |
 | `list_plugins` | Lesen | Plugins und Integrationen eines Fahrzeugs: Name, Version, an / aus, eingerichtet, Einstellungen (Geheimnisse verborgen) |
 | `list_documents` | Lesen | die Dokumente eines Fahrzeugs (Titel, Kategorie, Größe - nicht die Dateien) |
 | `get_charging` | Lesen | Ladevorgänge eines Elektroautos |
@@ -76,6 +76,21 @@ Die Request headers lassen sich später nicht ändern: für einen neuen Schlüss
 | `update_page_entry` | Schreiben | angegebene Felder eines Eintrags ändern; Notizen einzelner Bits setzen, ändern oder löschen; die Gruppen eines Bytes setzen oder entfernen |
 | `delete_page_entry` | Schreiben | einen Eintrag einer solchen Seite löschen (nicht rückgängig zu machen) |
 | `delete_entry` | Schreiben | einen Eintrag löschen (nicht rückgängig zu machen) |
+| `get_traffic` | Lesen | Datenverkehr eines Fahrzeugs je Kanal (`api`, `connector`), Aufrufe, Bytes pro 100 km, je Tag, je Route wenn die App sie führt |
+| `list_plugin_traffic` | Lesen | was jedes Plugin von der Plugin-API wirklich benutzt hat: Adresse, Feldnamen, Treffer, zuletzt gesehen (keine Werte) |
+| `get_plugin_interfaces` | Lesen | die Schnittstellen (Claims) jedes Plugins, was blockiert ist und wer welches Feld hält |
+| `get_plugin_debug` | Lesen | ist das Debug-Protokoll eines Plugins an, bis wann, wie viele Probleme es protokolliert hat |
+| `set_plugin_debug` | Schreiben | Debug-Protokoll eines Plugins ein- (1, 3 oder 7 Tage) oder ausschalten |
+| `get_scan_status` | Lesen | die Diagnose: Phase, was angefragt wurde, was das Plugin meldet, die neuesten Scans, die letzten Anfragen |
+| `get_scan_history` | Lesen | die gespeicherten Scans (Zeit, Quelle, Zahlen – nicht die Codes) |
+| `discard_scan_request` | Schreiben | die offene Diagnose-Anfrage verwerfen (ans Auto wird nichts gesendet) |
+| `list_trips` | Lesen | Fahrten, seitenweise; mit `include_track` eine Zusammenfassung der aufgezeichneten Strecke (Punkte, Strecke, Dauer, Geschwindigkeiten, Lücken); Koordinaten nur mit `include_points` (begrenzt) |
+| `get_plugin_settings` | Lesen | die Einstellungen eines Plugins; Geheimnisse zeigen nur `***` |
+| `set_plugin_settings` | Schreiben | Einstellungen ändern mit den Prüfungen der Einstellungsseite; nie Passwörter, Tokens oder Schlüssel; es wird kein Token erzeugt; der Dienst startet neu wie nach der Seite |
+| `set_plugin_active` | Schreiben | ein Plugin oder eine Integration ein- oder ausschalten |
+| `get_health` | Lesen | Version, Schema, Laufzeit, Größe der Datenbank, freier Speicher, Zustand der Plugins und Dienste |
+| `get_update_state` | Lesen | was die letzte Update-Prüfung fand (kein neuer Blick) |
+| `get_server_settings` | Lesen | eine feste kurze Liste: Sprache, Einheiten, Währung, Update-Prüfung, behaltene Protokollzeilen |
 
 Werte sind in Basiseinheiten (km, Liter oder kWh, bar, °C, Geld als reine Zahl), unabhängig von den Einheiten, die du zur Anzeige gewählt hast.
 
@@ -83,7 +98,8 @@ Werte sind in Basiseinheiten (km, Liter oder kWh, bar, °C, Geld als reine Zahl)
 
 ## Was nie geht
 
-- Einstellungen, Benutzer, Passwörter, Schlüssel, Plugins, Quellen oder die Adresse der App ändern;
+- Server-Einstellungen, Benutzer, Passwörter, Schlüssel, Tokens, Quellen oder die Adresse der App ändern, Plugins installieren, aktualisieren oder löschen, etwas wiederherstellen oder zurücksetzen oder dem Auto etwas senden (Befehle, Fehlercodes löschen);
+- Einstellungen eines Plugins ändern, außer einfachen (nie Passwörter, Tokens oder Schlüssel) – und nur mit Schreibzugriff;
 - Geheimnisse zeigen (Passwörter, Tokens, Zugangsschlüssel, die externe Adresse);
 - aus dem Home-Assistant-Panel, von einer anderen Webseite (der `Origin` wird geprüft) oder ohne Schlüssel genutzt werden.
 
@@ -91,8 +107,9 @@ Werte sind in Basiseinheiten (km, Liter oder kWh, bar, °C, Geld als reine Zahl)
 
 - **Nur https**, und nur solange alle Voraussetzungen erfüllt sind.
 - Es gibt **einen Schlüssel**, der nur als **Hash** gespeichert wird; Erneuern oder Löschen sperrt alle Clients sofort aus.
-- Falsche Schlüssel werden ausgebremst, und die Adresse wird nach zu vielen Versuchen eine Zeit lang gesperrt; jeder Schlüssel ist auf 120 Aufrufe pro Minute begrenzt.
-- **Alles, was ein Schlüssel tut, wird protokolliert** (die letzten Aufrufe stehen auf der Karte in den Einstellungen).
+- Falsche Schlüssel werden ausgebremst, und die Adresse wird nach zu vielen Versuchen eine Zeit lang gesperrt; jeder Schlüssel ist auf 120 Nachrichten pro Minute (jede Nachricht eines Batches zählt) und 30 Änderungen pro Minute begrenzt.
+- **Alles, was ein Schlüssel tut, wird protokolliert** (die letzten Aufrufe stehen auf der Karte in den Einstellungen). Änderungen haben eine eigene, längere Spur mit Namen und Ids des Geänderten (nie den Werten), so verdrängen viele Lesezugriffe sie nicht.
+- Plugin-Protokolle können alles enthalten: Schlüssel, Tokens und Passwörter in einer Zeile werden durch `***` ersetzt, bevor sie herausgegeben werden.
 - Schreibzugriff ändert echte Daten. **Mach vorher eine Sicherung** (Einstellungen → System) und nimm *Lesen*, solange Claude nichts korrigieren soll.
 - Behandle einen Schlüssel wie ein Passwort. Nicht in ein Repository, einen Chat oder einen Screenshot.
 

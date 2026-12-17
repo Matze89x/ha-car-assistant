@@ -633,7 +633,6 @@
   "mcp.lv_read": "Lecture",
   "mcp.lv_write": "Lecture et écriture",
   "mcp.title": "Accès MCP",
-  "mcp.intro": "Permet à un assistant IA (client MCP) de lire - et au niveau le plus élevé de modifier - les données de vos véhicules.",
   "mcp.sec_access": "Accès",
   "mcp.level": "Niveau",
   "mcp.pathkey": "Autoriser la clé dans l'adresse (le plus simple)",
@@ -3703,5 +3702,6 @@
   "tr.wd_title": "Données échangées",
   "tr.wd_unit": "pour 100 km",
   "tr.wd_week": "7 jours",
-  "tr.wd_today": "aujourd'hui {v}"
+  "tr.wd_today": "aujourd'hui {v}",
+  "mcp2.intro": "Permet à un assistant IA (client MCP) de lire les données, journaux, le trafic, le diagnostic, les trajets et l'état des plugins - et au niveau le plus élevé de modifier les entrées et réglages des plugins. Les secrets ne sont jamais affichés."
 }

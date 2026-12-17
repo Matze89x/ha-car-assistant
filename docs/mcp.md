@@ -59,7 +59,7 @@ Request headers cannot be changed later: for a new key remove the connector and 
 | `list_entries` | read | the records of one kind (service, fuel, appointments, tasks, tyres, modifications, parts, trips, counters), newest first, paged |
 | `get_costs` | read | costs per day / week / month and every priced entry |
 | `data_gaps` | read | what is still missing: empty vehicle fields, refuels without odometer / amount / price, service without cost or odometer, tasks never done, trips without places |
-| `get_logs` | read | the newest plugin log lines - useful when something does not work |
+| `get_logs` | read | the newest plugin log lines; filters: `plugin`, `level` (`problems` = warn + error), `since` / `until`, `contains`, `order`, `offset`. Keys, tokens and passwords in a line are replaced by `***` |
 | `list_plugins` | read | plugins and integrations of a vehicle: name, version, on / off, set up, settings (secrets hidden) |
 | `list_documents` | read | the documents of a vehicle (title, category, size - not the files) |
 | `get_charging` | read | charging sessions of an electric car |
@@ -76,6 +76,21 @@ Request headers cannot be changed later: for a new key remove the connector and 
 | `update_page_entry` | write | change given fields of an entry; add, change or delete notes of single bits; set or remove the groups of a byte |
 | `delete_page_entry` | write | delete an entry of such a page (cannot be undone) |
 | `delete_entry` | write | delete a record (cannot be undone) |
+| `get_traffic` | read | data traffic of a vehicle per channel (`api`, `connector`), calls, bytes per 100 km, per day, per route when the app keeps it |
+| `list_plugin_traffic` | read | what each plugin really used of the Plugin API: address, names of the fields, hits, last seen (no values) |
+| `get_plugin_interfaces` | read | the interfaces (claims) each plugin holds, what is blocked and who holds which field |
+| `get_plugin_debug` | read | is the debug log of a plugin on, until when, how many problems it logged |
+| `set_plugin_debug` | write | switch the debug log of a plugin on (1, 3 or 7 days) or off |
+| `get_scan_status` | read | the diagnosis: phase, what was asked, what the plugin reports, the newest scans, the last requests |
+| `get_scan_history` | read | the stored scans (time, source, numbers - not the codes) |
+| `discard_scan_request` | write | throw away the open request for a diagnosis (nothing is sent to the car) |
+| `list_trips` | read | trips, paged; with `include_track` a summary of the recorded track (points, distance, duration, speeds, gaps); coordinates only with `include_points` (capped) |
+| `get_plugin_settings` | read | the settings of a plugin; secrets show only `***` |
+| `set_plugin_settings` | write | change settings with the checks of the settings page; never passwords, tokens or keys; no token is made; the service restarts as after the page |
+| `set_plugin_active` | write | switch a plugin or integration on or off |
+| `get_health` | read | version, schema, uptime, size of the database, free disk, plugin and service states |
+| `get_update_state` | read | what the last update check found (no new look) |
+| `get_server_settings` | read | a fixed short list: language, units, currency, update check, log lines kept |
 
 Values are in base units (km, litres or kWh, bar, °C, money as a plain number), independent of the units you chose for display.
 
@@ -83,7 +98,8 @@ Values are in base units (km, litres or kWh, bar, °C, money as a plain number),
 
 ## What it can never do
 
-- change settings, users, passwords, keys, plugins, sources or the address of the app;
+- change server settings, users, passwords, keys, tokens, sources or the address of the app, install, update or delete plugins, restore or reset anything, or send anything to a car (commands, clearing fault codes);
+- change the settings of a plugin except plain ones (never passwords, tokens or keys) - and only with write access;
 - show secrets (passwords, tokens, access keys, the external address);
 - be used from the Home Assistant panel, from another website (the `Origin` is checked) or without a key.
 
@@ -91,8 +107,9 @@ Values are in base units (km, litres or kWh, bar, °C, money as a plain number),
 
 - **https only**, and only while all requirements are met.
 - There is **one key**, stored only as a **hash**; renewing or deleting it cuts every client off at once.
-- Wrong keys are slowed down and the address is blocked for a while after too many attempts; every key is limited to 120 calls per minute.
-- **Everything a key does is logged** (the latest calls are on the settings card).
+- Wrong keys are slowed down and the address is blocked for a while after too many attempts; every key is limited to 120 messages per minute (every message of a batch counts) and 30 changes per minute.
+- **Everything a key does is logged** (the latest calls are on the settings card). Changes keep their own, longer trail with the names and ids of what was changed (never the values), so many reads cannot push it out.
+- Plugin logs may hold anything: keys, tokens and passwords in a log line are replaced by `***` before they are handed out.
 - Write access changes real data. **Make a backup first** (Settings → System) and prefer *Read* unless you want Claude to correct something.
 - Treat a key like a password. Do not put it into a repository, a chat or a screenshot.
 

@@ -265,7 +265,6 @@
   "mcp.last_call": "Ostatnie wywołanie",
   "mcp.no_call": "Brak wywołań",
   "mcp.title": "Dostęp MCP",
-  "mcp.intro": "Pozwala asystentowi AI (klientowi MCP) odczytywać - a na najwyższym poziomie zmieniać - dane Twoich samochodów.",
   "mcp.need_user": "Najpierw utwórz użytkownika (Ustawienia → Użytkownik).",
   "mcp.need_https": "Najpierw zapisz swój zewnętrzny adres https (poniżej, pod adresem tej aplikacji).",
   "mcp.need_port": "Otwórz port aplikacji (Home Assistant: karta Sieć aplikacji).",
@@ -3736,5 +3735,6 @@
   "tr.wd_title": "Transfer danych",
   "tr.wd_unit": "na 100 km",
   "tr.wd_week": "7 dni",
-  "tr.wd_today": "dziś {v}"
+  "tr.wd_today": "dziś {v}",
+  "mcp2.intro": "Pozwala asystentowi AI (klientowi MCP) odczytywać dane, dzienniki, ruch danych, diagnostykę, przejazdy i stan wtyczek - a na najwyższym poziomie zmieniać wpisy i ustawienia wtyczek. Sekrety nigdy nie są pokazywane."
 }

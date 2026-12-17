@@ -6,6 +6,7 @@ import asyncio
 import json
 
 from fastapi import Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
 from . import config, db, mcp
@@ -73,8 +74,6 @@ async def _serve(request: Request, path_key: str | None):
             401,
             {"WWW-Authenticate": "Bearer"},
         )
-    if not mcp.within_rate(key["id"]):
-        return _json({"error": "rate_limited"}, 429, {"Retry-After": "30"})
     raw = await request.body()
     if len(raw) > mcp.MAX_BODY:
         return _json({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Request too large"}}, 413)
@@ -82,11 +81,12 @@ async def _serve(request: Request, path_key: str | None):
         message = json.loads(raw)
     except ValueError:
         return _json({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}, 400)
-    with db.tx() as conn:
-        if isinstance(message, list):  # a batch
-            answers = [a for a in (mcp.handle(conn, key, m) for m in message[:20]) if a is not None]
-            return _json(answers) if answers else Response(status_code=202, headers=SAFE)
-        answer = mcp.handle(conn, key, message)
+    count = len(message[: mcp.MAX_BATCH]) if isinstance(message, list) else 1
+    if not mcp.within_rate(key["id"], count):  # every message of a batch counts
+        return _json({"error": "rate_limited"}, 429, {"Retry-After": "30"})
+    answer = await run_in_threadpool(mcp.process, key, message)  # the database work does not block the event loop
+    if isinstance(message, list):
+        return _json(answer) if answer else Response(status_code=202, headers=SAFE)
     return _json(answer) if answer is not None else Response(status_code=202, headers=SAFE)
 
 
