@@ -15,10 +15,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-# The page's own fetch is replaced by one that keeps what would be sent and answers "nothing found" (as a finished job: the page now asks for one): only the picture on its way is looked at.
+# The page's own XMLHttpRequest (the photo goes with it: only that reports how much has gone) is replaced by one that keeps what would be sent and answers "a job", and
+# fetch (the page then asks for the job) by one that answers "done": only the picture on its way is looked at.
 HOLD = """(function () {
   window.__body = null;
-  window.fetch = function (url, opt) { window.__body = opt.body; return Promise.resolve(new Response('{"id":"x","phase":"done","elapsed":0,"fields":{},"found":[],"unsure":[],"inspection":""}', { status: 200, headers: { 'Content-Type': 'application/json' } })); };
+  window.XMLHttpRequest = function () {
+    var self = this;
+    this.upload = {}; this.status = 0; this.responseText = '';
+    this.open = function () {}; this.setRequestHeader = function () {}; this.abort = function () {};
+    this.send = function (b) { window.__body = b; setTimeout(function () { self.status = 202; self.responseText = '{"id":"x"}'; if (self.upload.onload) self.upload.onload(); if (self.onload) self.onload(); }, 0); };
+  };
+  window.fetch = function (url, opt) { window.__body = (opt && opt.body) || window.__body; return Promise.resolve(new Response('{"id":"x","phase":"done","elapsed":0,"fields":{},"found":[],"unsure":[],"inspection":"","result":{}}', { status: 200, headers: { 'Content-Type': 'application/json' } })); };
 })()"""
 
 # A picture made in the page itself (a gradient with fine grain: it does not compress to nothing), put into the file input as a person's choice is.
@@ -209,3 +216,112 @@ def test_a_big_photo_of_a_receipt_is_read_the_same_after_the_scaling(app):
         got,
         case.truth,
     )
+
+
+# ------------------------------------------------------------------ the bar: the phases of a real scan, with a real upload
+
+
+def _enlarged_for_upload(data: bytes) -> bytes:
+    return _enlarged(data, 2000, 92)
+
+
+def _phases(b, bar: str) -> tuple[str, str]:
+    got = json.loads(
+        b.run(
+            f"(function(){{var e=document.querySelector('{bar}');return JSON.stringify([e.getAttribute('data-seen')||'', e.getAttribute('data-up')||'']);}})()"
+        )
+    )
+    return got[0], got[1]
+
+
+def _slow_upload(b, bytes_per_second: int) -> None:
+    b.call("Network.enable")
+    b.call("Network.emulateNetworkConditions", offline=False, latency=0, downloadThroughput=-1, uploadThroughput=bytes_per_second)
+
+
+def _shot(b, name: str, bar: str) -> None:
+    import os
+
+    where = os.environ.get("SCP_SHOTS")
+    if where:
+        b.run(f"document.querySelector('{bar}').scrollIntoView({{block: 'center'}})")
+        b.shot(Path(where) / f"scp_{name}.png")
+
+
+def _watch(b, bar: str, shots: str) -> tuple[str, str]:
+    """Waits until the bar says done (a shot of the upload at about the half and one of the reading on the way); returns the phases it showed and how far the upload came."""
+    caught = set()
+    end = __import__("time").time() + 170
+    while __import__("time").time() < end:
+        seen, up = _phases(b, bar)
+        if "upload" in seen.split()[-1:] and up and 25 <= int(up) <= 90 and "upload" not in caught:
+            caught.add("upload")
+            _shot(b, f"{shots}_uploading", bar)
+        if seen.split()[-1:] in (["reading"], ["checking"]) and "reading" not in caught:
+            caught.add("reading")
+            _shot(b, f"{shots}_reading", bar)
+        if "done" in seen.split():
+            return seen, up
+        __import__("time").sleep(0.15)
+    raise AssertionError(_phases(b, bar))
+
+
+def test_a_receipt_shows_preparing_uploading_reading_and_done_with_a_real_upload(app):
+    import practice_photos as pp
+    from cdp import upload_script
+
+    b, base, slug = app
+    case = next(c for c in pp.receipt_cases() if c.truth["amount"] and c.truth["odometer"])
+    data = _enlarged_for_upload(case.data)
+    b.open(f"{base}/v/{slug}/e/fuel", 390, 1000, 1, settle=1.0)
+    b.wait_for("document.querySelector('[data-scan-file=\"file\"]') && window.CAScan", seconds=15)
+    b.run("document.getElementById('fuel-add').hidden = false")  # (the form of a new refuel is open: the person sees the bar)
+    _slow_upload(b, max(40_000, len(data) // 6))  # (about six seconds on the way: the percent is seen on its way)
+    try:
+        b.run(upload_script('[data-scan-file="file"]', data, "receipt.jpg", "image/jpeg"))
+        seen, up = _watch(b, "[data-scan-prog]", "receipt")
+    finally:
+        _slow_upload(b, -1)
+    phases = seen.split()
+    assert phases[0] == "prepare" and phases.index("upload") < phases.index("reading") < phases.index("done") and phases[-1] == "done", seen
+    assert up == "100", up  # the real percent of the upload reached the end
+    got = json.loads(
+        b.run(
+            "(function(){var f=document.querySelector('[data-scan-file=\"file\"]').form;return JSON.stringify({total:f.elements['price_total'].value,amount:f.elements['amount'].value});})()"
+        )
+    )
+    assert abs(float(got["total"]) - case.truth["price_total"]) < 0.005 and abs(float(got["amount"]) - case.truth["amount"]) < 0.005, got
+
+
+def test_a_certificate_shows_the_same_phases_and_cancel_ends_the_waiting(app):
+    import practice_registration as pr
+    from cdp import upload_script
+
+    b, base, slug = app
+    sample = {s.name: s for s in pr.samples()}["diesel-wagon"]
+    data = _enlarged_for_upload(sample.data)
+    b.open(f"{base}/v/{slug}/edit?mode=form", 390, 1000, 1, settle=1.0)
+    b.wait_for("document.querySelector('[data-regscan]') && window.CAScan", seconds=15)
+    b.run("document.getElementById('regdlg').showModal()")
+    _slow_upload(b, max(40_000, len(data) // 6))
+    try:
+        b.run(upload_script('[data-reg-file="file"]', data, "certificate.jpg", "image/jpeg"))
+        seen, up = _watch(b, "[data-reg-prog]", "certificate")
+    finally:
+        _slow_upload(b, -1)
+    phases = seen.split()
+    assert phases[0] == "prepare" and phases.index("upload") < phases.index("reading") < phases.index("done"), seen
+    assert up == "100", up
+    # Cancel: a second scan is stopped while it is on its way - the buttons are free again and nothing is filled in
+    b.run("document.getElementById('vform').elements['vin'].value = ''")
+    _slow_upload(b, 20_000)
+    try:
+        b.run(upload_script('[data-reg-file="file"]', data, "certificate.jpg", "image/jpeg"))
+        b.wait_for(
+            "(document.querySelector('[data-reg-prog]').getAttribute('data-seen') || '').split(' ').slice(-1)[0] === 'upload'", seconds=30
+        )
+        b.run("document.querySelector('[data-reg-prog] .scan-prog-acts button:last-child').click()")
+        assert b.run("document.querySelector('[data-reg-prog]').hidden && !document.querySelector('[data-reg-btn=\"file\"]').disabled")
+        assert b.run("document.getElementById('vform').elements['vin'].value") == ""
+    finally:
+        _slow_upload(b, -1)

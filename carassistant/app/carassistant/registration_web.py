@@ -31,7 +31,8 @@ async def registration_scan(request: Request):
     return JSONResponse(result, headers=NO_STORE)
 
 
-def _person(request: Request):
+def person_of(request: Request):
+    """Whose scans these are: the signed-in person, ``None`` for an installation without accounts (the jobs of every kind - see receipt_web - belong to one)."""
     with db.tx() as conn:
         me = auth_web._acting_user(request, conn)
     return me["id"] if me else None
@@ -43,7 +44,7 @@ async def registration_scan_job(request: Request):
         raise HTTPException(501, "text recognition is not installed")
     data = await read_limited(request, registration.MAX_BYTES)
     try:
-        key = scanjobs.start(_person(request), data, registration.scan_file)
+        key = scanjobs.start(person_of(request), data, registration.scan_file)
     except scanjobs.Busy:
         raise HTTPException(429, "a scan is still running") from None
     return JSONResponse({"id": key, "phase": "reading", "elapsed": 0.0}, status_code=202, headers=NO_STORE)
@@ -51,7 +52,7 @@ async def registration_scan_job(request: Request):
 
 @app.get("/registration/scan/job/{job_id}")
 def registration_scan_job_state(request: Request, job_id: str):
-    job = scanjobs.get(_person(request), job_id)
+    job = scanjobs.get(person_of(request), job_id)
     if job is None:
         raise HTTPException(404, "no such scan")
     return JSONResponse(job, headers=NO_STORE)

@@ -770,10 +770,6 @@ WEIGHT = {
     "model": 0.5,
     "model_type": 0.5,
 }  # fmt: skip  - how much a field says that a page was read the right way up: a fuel, a body or a date is a word or a number that gibberish rarely makes
-OSD_SIDE = 1400  # pixels: the page for the orientation probe is made this small (measured: sure and right at this size, 0.3 s)
-OSD_CONFIDENCE = (
-    4.0  # Tesseract's own measure of how sure the orientation is; measured 6 to 11 on a made-up certificate in every one of four turns
-)
 SURE_ENOUGH = 8  # a reading with this much is the right way up; below it the other ways of turning the page are tried too
 
 
@@ -786,55 +782,18 @@ def _turned(page, clockwise: int):
     return page.rotate(-clockwise, expand=True) if clockwise else page
 
 
-_osd: bool | None = None
-
-
-def _osd_installed() -> bool:
-    """Is the language data for the orientation (``osd``) installed? Asked once; without it the probe is not made and the page is turned the slow way."""
-    global _osd
-    if _osd is None:
-        try:
-            out = subprocess.run(  # noqa: S603 (a fixed program and fixed options)
-                [receipt._binary() or "tesseract", "--list-langs"], capture_output=True, text=True, timeout=10, check=False
-            ).stdout
-        except (OSError, subprocess.SubprocessError):
-            out = ""
-        _osd = "osd" in {line.strip() for line in out.splitlines()}
-    return _osd
+_osd_installed = (
+    receipt.osd_installed
+)  # (asked once: without the language data for the orientation no probe is made and the page is turned the slow way)
 
 
 def orientation(page) -> int | None:
     """The cheap probe: how far (0, 90, 180 or 270 degrees, clockwise) the page has to be turned to stand upright, or None when it is not sure (or the
-    language data is not installed). Tesseract's own orientation check (``--psm 0``) on the page made smaller - about a third of a second, where one reading of
-    a page in a wrong way costs several seconds. It only decides which way is READ FIRST: a probe that is wrong costs a reading, never a wrong value, because
+    language data is not installed) - ``receipt.osd_turn`` on the page as the reading sees it (the same probe as the one of a fuel receipt). It only decides which way is READ FIRST: a probe that is wrong costs a reading, never a wrong value, because
     ``upright`` still tries the other ways when the first one gives little."""
     if not _osd_installed():
         return None
-    small = ink(page)
-    small.thumbnail((OSD_SIDE, OSD_SIDE))
-    with tempfile.TemporaryDirectory(prefix="ca-registration-") as tmp:
-        path = os.path.join(tmp, "o.png")
-        small.save(path)
-        try:
-            run = subprocess.run(  # noqa: S603 (a fixed program, a file of our own and fixed options)
-                [receipt._binary() or "tesseract", path, "stdout", "--psm", "0", "-l", "osd"],
-                capture_output=True,
-                text=True,
-                timeout=20,
-                env={**os.environ, "OMP_THREAD_LIMIT": "1"},
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError):
-            return None
-    found = {}
-    for line in run.stdout.splitlines():
-        key, _, value = line.partition(":")
-        found[key.strip()] = value.strip()
-    try:
-        turn, confidence = int(found["Rotate"]), float(found["Orientation confidence"])
-    except (KeyError, ValueError):
-        return None
-    return turn if turn in (0, 90, 180, 270) and confidence >= OSD_CONFIDENCE else None
+    return receipt.osd_turn(ink(page))
 
 
 def upright(page, variant: tuple[float, int, float]) -> tuple:

@@ -3860,8 +3860,6 @@
   "abt.ms": "{ms} ms",
   "abt.all_cars": "Więcej w oknie w sekcji O aplikacji",
   "abt.log_active": "Dziennik żądań jest włączony.",
-  "regjob.reading": "Odczytywanie dowodu rejestracyjnego …",
-  "regjob.checking": "Sprawdzanie wartości …",
   "regjob.found": "Dotąd znaleziono pól: {n} - możesz je już poprawiać; reszta jest jeszcze sprawdzana.",
   "trp.byte": "bajt",
   "trp.bytes": "bajtów",
@@ -3881,5 +3879,15 @@
   "trp.call_save": "Zapisz ustawienia",
   "trp.call_track": "Wyślij trasę",
   "trp.call_log": "Wyślij dziennik",
-  "trp.call_check": "Sprawdź zmiany"
+  "trp.call_check": "Sprawdź zmiany",
+  "scp.prepare": "Przygotowanie zdjęcia …",
+  "scp.upload": "Wysyłanie zdjęcia …",
+  "scp.size": "{sent} z {total} {unit}",
+  "scp.reading": "Odczytywanie strony …",
+  "scp.checking": "Sprawdzanie wartości …",
+  "scp.done": "Gotowe",
+  "scp.cancel": "Anuluj",
+  "scp.cancelled": "Anulowano.",
+  "scp.retry": "Spróbuj ponownie",
+  "scp.interrupted": "Wysyłanie przerwane - spróbuj ponownie"
 }

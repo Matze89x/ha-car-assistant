@@ -1,3 +1,8 @@
+{# the words of the bar of a scan (static/scanup.js), as attributes of the window or section that holds the scan #}
+{% macro scan_prog_t() -%}
+data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}" data-t-p_size="{{ _('scp.size') }}" data-t-p_reading="{{ _('scp.reading') }}" data-t-p_checking="{{ _('scp.checking') }}" data-t-p_done="{{ _('scp.done') }}" data-t-p_found="{{ _('regjob.found') }}" data-t-p_cancel="{{ _('scp.cancel') }}" data-t-p_cancelled="{{ _('scp.cancelled') }}" data-t-p_retry="{{ _('scp.retry') }}" data-t-p_interrupted="{{ _('scp.interrupted') }}"
+{%- endmacro %}
+
 {% macro icon(name, size=18) -%}
   <svg class="ico" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{ icons.get(name, '') }}"/></svg>
 {%- endmacro %}

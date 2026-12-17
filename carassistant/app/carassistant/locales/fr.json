@@ -3827,8 +3827,6 @@
   "abt.ms": "{ms} ms",
   "abt.all_cars": "Plus dans la fenêtre sous À propos",
   "abt.log_active": "Le journal des requêtes est activé.",
-  "regjob.reading": "Lecture de la carte grise …",
-  "regjob.checking": "Vérification des valeurs …",
   "regjob.found": "{n} champs trouvés jusqu'ici - vous pouvez déjà les corriger ; le reste est encore vérifié.",
   "trp.byte": "octet",
   "trp.bytes": "octets",
@@ -3848,5 +3846,15 @@
   "trp.call_save": "Enregistrer les réglages",
   "trp.call_track": "Envoyer le trajet",
   "trp.call_log": "Envoyer le journal",
-  "trp.call_check": "Vérifier les changements"
+  "trp.call_check": "Vérifier les changements",
+  "scp.prepare": "Préparation de la photo …",
+  "scp.upload": "Envoi de la photo …",
+  "scp.size": "{sent} sur {total} {unit}",
+  "scp.reading": "Lecture de la page …",
+  "scp.checking": "Vérification des valeurs …",
+  "scp.done": "Terminé",
+  "scp.cancel": "Annuler",
+  "scp.cancelled": "Annulé.",
+  "scp.retry": "Réessayer",
+  "scp.interrupted": "Envoi interrompu - réessayez"
 }

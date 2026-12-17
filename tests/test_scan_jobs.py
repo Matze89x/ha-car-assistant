@@ -181,7 +181,7 @@ def test_the_waiting_texts_exist_in_every_language():
     from carassistant import i18n
 
     for code in ("en", "de"):
-        for key in ("regjob.reading", "regjob.checking", "regjob.found"):
+        for key in ("regjob.found",):
             assert i18n.CATALOGS[code][key]
 
 

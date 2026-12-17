@@ -1,4 +1,8 @@
-"""``POST /v/<id>/fuel/scan``: a photo of a fuel receipt in, the fields of a refuel out (see receipt.py). The photo is never stored."""
+"""``POST /v/<id>/fuel/scan``: a photo of a fuel receipt in, the fields of a refuel out (see receipt.py). The photo is never stored.
+
+``POST /v/<id>/fuel/scan/job`` + ``GET /v/<id>/fuel/scan/job/<job>``: the same reading as a short-lived job (scanjobs.py, kind ``receipt``) - the POST answers at
+once with an id, the page asks for the phase, the seconds and the fields found so far (as the form wants them: in the units shown) and shows them while the
+rest is still read. The page uses this one; the synchronous route stays as it was."""
 
 from __future__ import annotations
 
@@ -8,8 +12,9 @@ import re
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from . import db, odometer_scan, receipt, summary, units
+from . import db, odometer_scan, receipt, scanjobs, summary, units
 from .bodylimit import read_limited
+from .registration_web import person_of
 from .web import app, unit_for, vehicle_or_404
 
 
@@ -40,25 +45,70 @@ def shown(result: dict, u: units.Units, base: str, last_km: int | None = None) -
     return out
 
 
-@app.post("/v/{vid}/fuel/scan")
-async def fuel_scan(request: Request, vid: int):
-    if not receipt.available():
-        raise HTTPException(501, "text recognition is not installed")
+def _form_fields(result: dict, vehicle, base: str, last_km: int | None) -> dict:
+    """What the form of this car gets out of a reading (a partial one too): the numbers in the units shown, and the fuel kind of a gas receipt."""
+    out = shown(result, units.of(vehicle), base, last_km)
+    if vehicle["fuel2_type"] == "lpg" and re.search(r"autogas|\blpg\b", result["notes"] or "", re.I):
+        out["fuel_kind"] = "second"  # the receipt says gas and the car has gas as its second fuel: the fill-up is one of that
+    return out
+
+
+def _context(request: Request, vid: int):
+    """The car, the unit its fuel is counted in (a car with two energies: the receipt of the tab that is open - kWh or litres) and its last odometer."""
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         base = unit_for(
             vehicle["fuel2_type"] if request.query_params.get("kind") == "second" and vehicle["fuel2_type"] else vehicle["fuel_type"]
         )
-        last_km = summary.current_odometer(conn, vid)  # (a car with two energies: the receipt of the tab that is open - kWh or litres)
+        last_km = summary.current_odometer(conn, vid)
+    return vehicle, base, last_km
+
+
+@app.post("/v/{vid}/fuel/scan")
+async def fuel_scan(request: Request, vid: int):
+    if not receipt.available():
+        raise HTTPException(501, "text recognition is not installed")
+    vehicle, base, last_km = _context(request, vid)
     data = await read_limited(request, receipt.MAX_BYTES)  # counted while it arrives: a streamed body has no Content-Length
     try:
         result = await asyncio.to_thread(receipt.scan_file, data)  # a photo or a PDF
     except ValueError:
         raise HTTPException(400, "not a photo") from None
-    out = shown(result, units.of(vehicle), base, last_km)
-    if vehicle["fuel2_type"] == "lpg" and re.search(r"autogas|\blpg\b", result["notes"] or "", re.I):
-        out["fuel_kind"] = "second"  # the receipt says gas and the car has gas as its second fuel: the fill-up is one of that
-    return JSONResponse(out, headers={"Cache-Control": "no-store"})
+    return JSONResponse(_form_fields(result, vehicle, base, last_km), headers={"Cache-Control": "no-store"})
+
+
+@app.post("/v/{vid}/fuel/scan/job")
+async def fuel_scan_job(request: Request, vid: int):
+    if not receipt.available():
+        raise HTTPException(501, "text recognition is not installed")
+    vehicle, base, last_km = _context(request, vid)
+    data = await read_limited(request, receipt.MAX_BYTES)
+
+    def work(photo: bytes, progress) -> dict:
+        readings = 0
+
+        def partial(phase: str, result: dict) -> None:
+            nonlocal readings
+            readings += 1
+            progress(phase, {"result": _form_fields(result, vehicle, base, last_km), "found": result["found"], "readings": readings})
+
+        final = receipt.scan_file(photo, progress=partial)
+        out = _form_fields(final, vehicle, base, last_km)
+        return {"result": out, "found": out["found"], "readings": max(readings, 1)}
+
+    try:
+        key = scanjobs.start(person_of(request), data, work, kind="receipt")
+    except scanjobs.Busy:
+        raise HTTPException(429, "a scan is still running") from None
+    return JSONResponse({"id": key, "phase": "reading", "elapsed": 0.0}, status_code=202, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/v/{vid}/fuel/scan/job/{job_id}")
+def fuel_scan_job_state(request: Request, vid: int, job_id: str):
+    job = scanjobs.get(person_of(request), job_id, "receipt")
+    if job is None:
+        raise HTTPException(404, "no such scan")
+    return JSONResponse(job, headers={"Cache-Control": "no-store"})
 
 
 async def _read_odometer(request: Request, last: int | None) -> JSONResponse:
