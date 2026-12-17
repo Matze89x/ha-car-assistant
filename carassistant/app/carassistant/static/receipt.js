@@ -33,7 +33,13 @@
 
   function show(note, text, tone) {
     if (!note) return;
-    note.textContent = text || '';
+    note.textContent = '';
+    if (text && (tone === 'ok' || tone === 'warn') && note.closest('.fuel-scan')) { /* a result in the strip above the buttons: a round symbol, then the words (the paths are those of check-circle and alert in icons.py) */
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path'), span = document.createElement('span');
+      svg.setAttribute('class', 'ico'); svg.setAttribute('width', '20'); svg.setAttribute('height', '20'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'currentColor'); svg.setAttribute('aria-hidden', 'true');
+      path.setAttribute('d', tone === 'ok' ? 'M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z' : 'M13 14H11V10H13M13 18H11V16H13M1 21H23L12 2L1 21Z');
+      svg.appendChild(path); span.textContent = text; note.appendChild(svg); note.appendChild(span);
+    } else note.textContent = text || '';
     note.hidden = !text;
     note.className = 'hint scan-note' + (tone ? ' ' + tone : '');
   }

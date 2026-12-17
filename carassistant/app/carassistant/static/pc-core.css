@@ -4121,6 +4121,9 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 }
 .fuel-scan .scan-note.ok { color: var(--ok); }
 .fuel-scan .scan-note.warn { color: var(--warn, #f59e0b); }
+.fuel-scan p.hint.scan-note:has(> .ico) { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: var(--r-m); border: 1px solid currentColor; background: color-mix(in srgb, currentColor 10%, transparent); line-height: 1.4; }  /* the result of a scan: a calm tile with a round symbol */
+.fuel-scan .scan-note:has(> .ico) .ico { flex: none; position: static; width: 20px; height: 20px; margin: 1px 0 0; color: inherit; }
+.fuel-scan .scan-note:has(> .ico) span { color: var(--text); }
 .scan-hit { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent) inset; }
 .scan-hit.scan-unsure { border-color: var(--warn, #f59e0b) !important; box-shadow: 0 0 0 1px var(--warn, #f59e0b) inset; }  /* a reading of a certificate that only one try found */
 
