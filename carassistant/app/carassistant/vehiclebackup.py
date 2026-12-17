@@ -74,6 +74,7 @@ LISTS = (
     "fault_catalog",  # the fault texts a plugin delivered for this car (faultcatalog.py)
     "fault_catalog_info",
     "api_traffic",  # the data that went in and out for this car, per day and channel (traffic.py)
+    "api_traffic_route",  # the same, per call (the route template) (traffic.py)
 )
 SETTINGS = (
     "home.widgets",

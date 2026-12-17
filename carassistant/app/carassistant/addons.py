@@ -3134,6 +3134,12 @@ class SettingError(ValueError):
 
 def service_set(conn: sqlite3.Connection, addon: dict, changes: dict) -> list[str]:
     """The service changes some of its own settings: only writable keys, checked like the form, nothing is stored when one is wrong. Returns the keys."""
+    return service_set_diff(conn, addon, changes)[0]
+
+
+def service_set_diff(conn: sqlite3.Connection, addon: dict, changes: dict) -> tuple[list[str], bool]:
+    """Like ``service_set``, and says whether anything DIFFERS from what is stored: ``(keys, differs)``. A write that changes nothing stores nothing
+    (no UPDATE), so that the caller can stay silent (no log line, no refresh of open pages)."""
     if not isinstance(changes, dict) or not changes:
         raise SettingError("invalid_body", "'values' must be an object with the settings to change.")
     allowed = writable_keys(addon)
@@ -3161,9 +3167,10 @@ def service_set(conn: sqlite3.Connection, addon: dict, changes: dict) -> list[st
             stored[setting] = item_rows.dump(written)
             done.append(line)
     if not changes:
-        if done:
+        differs = bool(done) and stored != addon["vals"]
+        if differs:
             conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(_sealed(addon["m"], stored)), addon["id"]))
-        return sorted(done)
+        return sorted(done), differs
     form: dict[str, str] = {}
     for key, value in changes.items():
         kind = fields[key]["type"]
@@ -3185,8 +3192,10 @@ def service_set(conn: sqlite3.Connection, addon: dict, changes: dict) -> list[st
     for key in changes:
         if fields[key]["type"] == "value":
             new[key] = form.get(key, "")[:200]  # the service sets what it shows
-    conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(_sealed(addon["m"], new)), addon["id"]))
-    return sorted([*changes, *done])
+    differs = new != addon["vals"]
+    if differs:
+        conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(_sealed(addon["m"], new)), addon["id"]))
+    return sorted([*changes, *done]), differs
 
 
 def _guide_values(addon: dict, form: dict, only: set[str] | None) -> dict:

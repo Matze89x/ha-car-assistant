@@ -167,6 +167,34 @@ POST /api/v1/vehicles/<id>/logs
 ```
 `level` ist `debug`, `info`, `warn` oder `error` (Standard `info`), `ts` ist optional (ISO-Zeit), `message` bis 500 Zeichen, bis zu 50 Zeilen pro Aufruf. **Ist Debug aus, lautet die Antwort `409 debug_off` und nichts wird gespeichert** – ein Plugin darf dann keine Logs senden. Das Dashboard behält die neuesten Zeilen **je Plugin** (Standard 1000; *Einstellungen → System → Plugin-Protokolle* stellt es ein, die ältesten gehen zuerst), zeigt sie auf der Seite *Debug & Protokoll* (Filter je Plugin) und löscht sie, wenn das Plugin entfernt wird.
 
+## Schlank senden: ein Aufruf, kleine Antworten, kein Nachfragen
+Ein Plugin, das jede Minute (oder beim Fahren alle 30 Sekunden) meldet, zahlt für jeden Aufruf mit seinen Kopfzeilen: Es kostet die ANZAHL der Aufrufe, nicht die Größe der Werte. Vier freiwillige Funktionen senken das; schau vorher in `features`.
+
+**Der Rhythmus.** Halte dich an `control.interval_s` (30, 60, 120, 180 oder 300 Sekunden; die Person stellt es pro Auto ein, Standard 120): etwa **60 s** im Stand, **30 s** beim Fahren, nie schneller, als die App bittet. Sende **nur, was sich seit der letzten Lieferung geändert hat** (merke dir pro Feld den zuletzt gesendeten Wert), sende einen **Status als Zeitstempel oder Zahl** (`"since": "2026-12-01T08:00:00Z"`, kein Satz, der sich jede Minute ändert) und sende gar nichts, wenn sich nichts geändert hat. Lass die Verbindung offen (Keep-Alive) und packe einen Body erst ab etwa 500 Bytes mit gzip.
+
+**Eine Lieferung für alles** (Funktionen `batch` und `batch-1`): `POST /api/v1/vehicles/<id>/batch`
+```
+{"seq": 41, "t": "2026-12-01T08:00:00Z",
+ "data": {"battery_pct": 71, "odometer_km": 52340},
+ "signals": {"kombi.odo_km": 52340, "old.name": null},
+ "settings": {"mode": "fast"},
+ "events": [{"type": "speed_sign", "ts": "2026-12-01T07:59:50Z", "value": 50}],
+ "track": [["2026-12-01T07:59:30Z", 52.5, 13.4, 30], [null, 52.51, 13.41]]}
+```
+Jeder Teil ist freiwillig. Jeder Teil läuft durch **dieselbe Funktion wie sein einzelner Endpunkt** (`data` = `POST …/data`, `signals` = `POST …/signals`, `settings` = die `values` von `PUT …/plugin-settings`, `events` = `POST …/events`, `track` = `POST …/track`; dieselben Prüfungen, Grenzen, Feld-Ansprüche und Regeln der Person) - was dort gilt, gilt hier. `seq` ist deine eigene ganze Zahl und wird nur zurückgegeben. `t` ist die Zeit des Pakets: Sie wird zu `measured_at` des Teils `data`, wenn der keins hat. `settings` ist ein **Diff**: nur die Schlüssel, die sich geändert haben, werden in deine eigenen Einstellungen übernommen (ein weggelassener Schlüssel behält seinen Wert). Ein `track`-Punkt ist `[t, lat, lon, speed_kmh]` (`t` darf `null` sein = jetzt, `speed_kmh` darf fehlen) oder ein Objekt wie bei `POST …/track`. Die Teile werden in der Reihenfolge `data`, `signals`, `settings`, `events`, `track` angewendet, **jeder für sich**: Ein schlechter Teil blockiert nichts.
+```
+{"ok": true, "seq": 41, "parts": {"data": 200, "settings": 422}, "errors": {"settings": {"error": "invalid_value", "message": "…", "fields": {…}}}}
+```
+`parts` nennt den Status, den der Teil als einzelner Aufruf gehabt hätte (`200`; `204` für einen leeren Teil, der übersprungen wurde; `403`, `404 no_plugin`, `422`, `429` wie dort). `errors` steht nur da, wenn ein Teil gescheitert ist. Der HTTP-Status ist `200`, sobald der Body gelesen werden konnte (`ok: true` heißt „verstanden", sieh in `parts`); ein Body, der kein JSON-Objekt ist, ein falsches `seq` oder ein Token, das das Fahrzeug nicht nutzen darf, wird wie jeder Aufruf beantwortet (`400`, `422`, `403`). Die Antwort trägt die Kopfzeile `X-Control: interval_s=60; debug=0`, du brauchst also kein `GET …/control`. **Grenzen:** 400.000 Bytes entpackt (ein gzip-Body ist erlaubt, `Content-Encoding: gzip`), 500 Track-Punkte, 200 Ereignisse, 300 Signale pro Auto; der Teil `settings` zählt zu den 30 Einstellungs-Schreibzugriffen pro Minute. Wiederholst du einen ganzen Batch, werden Track-Punkte und Ereignisse doppelt gespeichert (wie bei den einzelnen Aufrufen): Sende angenommene Teile (`200`) nicht noch einmal.
+
+**Kleinste Antwort** (Funktion `minimal-answers`): Sende `Prefer: return=minimal` (oder hänge `?compact=1` an) an `POST` data, track, events, logs, signals, trip-summary, refuel, scan-state, `PUT` plugin-settings und batch. Ein Erfolg wird dann mit **`204 No Content` ohne Body** beantwortet, mit `Preference-Applied: return=minimal` und - wo die lange Antwort es hatte - dem, was die App von dir will, in einer Kopfzeile: `X-Control: interval_s=60; debug=0`. Ein Batch antwortet nur dann mit `204`, wenn jeder Teil durchging (die Kopfzeile `X-Seq` wiederholt dein `seq`); sonst bekommst du das JSON oben. **Fehler behalten immer ihren JSON-Body.** Ohne die Bitte ändert sich nichts. Der Scan-Bericht, der Fehlerkatalog und die Einträge von Integrationsseiten werden nicht gekürzt.
+
+**Nicht nachfragen, was sich nicht geändert hat** (Funktion `etag`): `GET …/control`, `…/plugin-settings`, `…/rows` und `…/data` antworten mit einem schwachen `ETag` (ein Hash der Antwort) und `Cache-Control: no-cache`. Schick ihn als `If-None-Match` zurück, dann antwortet die App mit `304 Not Modified` ohne Body, solange sich nichts geändert hat. Nichts Geheimes steckt dahinter: Ein Passwort ist immer nur `***` oder leer, und `…/connection` (das Zugangs-Token) hat nie einen ETag. Da jede Lieferung die Steuerung schon mitbringt, brauchst du `GET …/control` kaum, und `GET …/plugin-settings` nur, wenn die Person etwas geändert haben kann (dann mit `If-None-Match` fragen).
+
+**Ein Schreibzugriff, der nichts ändert, ist still.** `PUT …/plugin-settings` mit den Werten, die schon gespeichert sind, schreibt nichts, hinterlässt keine Zeile im Protokoll des Plugins und lässt offene Seiten nicht neu laden. Die Antwort bleibt wie sie war (`changed` nennt die Schlüssel, die du geschickt hast) und bekommt zusätzlich `"unchanged": true`. Sende trotzdem nur den Diff.
+
+**Was die App zählt.** Der Reiter *Datenverbrauch* der Plugin-Seite hat eine Karte *Nach Aufruf*: die 8 Aufrufe, die in den letzten 30 Tagen am meisten gekostet haben, je mit Anteil, Größe pro 100 km und Anzahl der Aufrufe. Gezählt wird unter der Routenvorlage (`POST /vehicles/{vehicle_id}/batch`), nie mit einer echten Nummer darin.
+
 ## Zurücklesen
 ```
 GET /api/v1/vehicles/<id>/data   →   {"ok": true, "data": {...}, "updated": {"doors": "2026-11-13T18:00:00+00:00", ...}}

@@ -3703,5 +3703,9 @@
   "tr.wd_title": "Données échangées",
   "tr.wd_unit": "pour 100 km",
   "tr.wd_week": "7 jours",
-  "tr.wd_today": "aujourd'hui {v}"
+  "tr.wd_today": "aujourd'hui {v}",
+  "trb.by_call_h": "Par appel",
+  "trb.hint": "Les appels des plugins qui ont coûté le plus ces 30 derniers jours, les plus gros d'abord. La part est la fraction de ce que tous les appels coûtent ensemble.",
+  "trb.total": "Tous les appels ensemble",
+  "trb.share": "{p} % des appels"
 }

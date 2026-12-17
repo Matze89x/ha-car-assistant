@@ -167,6 +167,34 @@ POST /api/v1/vehicles/<id>/logs
 ```
 `level` is `debug`, `info`, `warn` or `error` (default `info`), `ts` is optional (ISO time), `message` up to 500 characters, up to 50 lines per request. **While debug is off the answer is `409 debug_off` and nothing is kept** – a plugin must not send logs then. The dashboard keeps the newest lines **per plugin** (default 1000; *Settings → System → Plugin logs* sets it, the oldest go first), shows them on the *Debug & log* page (filter per plugin) and deletes them when the plugin is removed.
 
+## Sending lean: one call, small answers, no polling
+A plugin that reports every minute (or every 30 seconds while driving) pays for every call with its headers, so the cost is the NUMBER of calls, not the size of the values. Four optional features cut it down; look in `features` before you use one.
+
+**The rhythm.** Follow `control.interval_s` (30, 60, 120, 180 or 300 seconds; the person sets it per car, default 120): about **60 s** while the car is parked or idle, **30 s** while driving, never faster than the app asks. Send **only what changed** since your last delivery (keep the last sent value per field), send a **status as a time stamp or a number** (`"since": "2026-12-01T08:00:00Z"`, not a sentence that changes every minute), and send nothing at all when nothing changed. Keep the connection open (keep-alive) and gzip a body only when it is over about 500 bytes.
+
+**One delivery for everything** (features `batch` and `batch-1`): `POST /api/v1/vehicles/<id>/batch`
+```
+{"seq": 41, "t": "2026-12-01T08:00:00Z",
+ "data": {"battery_pct": 71, "odometer_km": 52340},
+ "signals": {"kombi.odo_km": 52340, "old.name": null},
+ "settings": {"mode": "fast"},
+ "events": [{"type": "speed_sign", "ts": "2026-12-01T07:59:50Z", "value": 50}],
+ "track": [["2026-12-01T07:59:30Z", 52.5, 13.4, 30], [null, 52.51, 13.41]]}
+```
+Every part is optional. Each part goes through **the same function as its single endpoint** (`data` = `POST …/data`, `signals` = `POST …/signals`, `settings` = the `values` of `PUT …/plugin-settings`, `events` = `POST …/events`, `track` = `POST …/track`; the same checks, limits, field claims and rules of the person), so what is valid there is valid here. `seq` is your own whole number; it is only given back. `t` is the time of the package: it becomes `measured_at` of the `data` part when that has none. `settings` is a **diff**: only the keys that changed, merged into your own settings (a key you leave out keeps its value). A `track` point is `[t, lat, lon, speed_kmh]` (`t` may be `null` = now, `speed_kmh` may be left out) or an object as for `POST …/track`. The parts are applied in the order `data`, `signals`, `settings`, `events`, `track`, **each on its own**: one bad part blocks nothing.
+```
+{"ok": true, "seq": 41, "parts": {"data": 200, "settings": 422}, "errors": {"settings": {"error": "invalid_value", "message": "…", "fields": {…}}}}
+```
+`parts` gives the status each part would have had as a single call (`200`; `204` for an empty part that was skipped; `403`, `404 no_plugin`, `422`, `429` as there). `errors` is only there when a part failed. The HTTP status is `200` whenever the body could be read (`ok: true` means "understood", look at `parts`); a body that is no JSON object, a bad `seq`, or a token that may not use the vehicle is answered like any call (`400`, `422`, `403`). The answer carries the header `X-Control: interval_s=60; debug=0`, so you do not need `GET …/control`. **Limits:** 400,000 bytes unpacked (a gzipped body is allowed, `Content-Encoding: gzip`), 500 track points, 200 events, 300 signals per car; the settings part counts against the 30 settings writes a minute. A retry of a whole batch stores track points and events twice (as with the single calls): do not resend parts that were accepted (`200`).
+
+**Smallest answer** (feature `minimal-answers`): send `Prefer: return=minimal` (or add `?compact=1`) to `POST` data, track, events, logs, signals, trip-summary, refuel, scan-state, `PUT` plugin-settings and batch. A success then answers **`204 No Content` without a body**, with `Preference-Applied: return=minimal` and - where the long answer had it - what the app asks of you in one header: `X-Control: interval_s=60; debug=0`. A batch answers `204` only when every part went through (the header `X-Seq` repeats your `seq`); otherwise you get the JSON above. **Errors always keep their JSON body.** Without the request nothing changes. The scan report, the fault catalog and the entries of integration pages are not shortened.
+
+**Do not poll what has not changed** (feature `etag`): `GET …/control`, `…/plugin-settings`, `…/rows` and `…/data` answer with a weak `ETag` (a hash of the answer) and `Cache-Control: no-cache`. Send it back as `If-None-Match` and the app answers `304 Not Modified` without a body while nothing changed. Nothing secret is behind these: a password is only ever `***` or empty, and `…/connection` (the access token) never has an ETag. Since every delivery already carries the control, you need `GET …/control` hardly ever, and `GET …/plugin-settings` only when the person may have changed something (then ask with `If-None-Match`).
+
+**A write that changes nothing is silent.** `PUT …/plugin-settings` with the values that are already stored writes nothing, leaves no line in the log of the plugin and does not refresh open pages. The answer stays as it was (`changed` lists the keys you sent) and has `"unchanged": true` added. Still, send only the diff.
+
+**What the app counts.** The tab *Data traffic* of the Plugins page has a card *By call*: the 8 calls that cost the most in the last 30 days, each with its share, its size per 100 km and its number of calls. Calls are counted under the route template (`POST /vehicles/{vehicle_id}/batch`), never with a real number in it.
+
 ## Read back
 ```
 GET /api/v1/vehicles/<id>/data   →   {"ok": true, "data": {...}, "updated": {"doors": "2026-11-13T18:00:00+00:00", ...}}

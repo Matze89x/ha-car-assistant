@@ -255,7 +255,10 @@ async def _api_guard(request: Request, call_next):
     request.state.base = ""
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers["Cache-Control"] = "no-store"
+    if (
+        "etag" not in response.headers
+    ):  # (an answer with a validator says ``no-cache``: the caller may keep it but must ask again - connectors_web ``_cached``)
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -285,7 +288,12 @@ async def traffic_meter(request: Request, call_next):
         try:
             body_in = int(request.headers.get("content-length") or 0)
             body_out = int(response.headers.get("content-length") or 0)
-            if traffic.record(int(found.group(1)), body_in + _line_size(request.headers), body_out + _line_size(response.headers)):
+            route = traffic.route_name(
+                request.method, getattr(request.scope.get("route"), "path", None)
+            )  # the TEMPLATE, never the real ids
+            if traffic.record(
+                int(found.group(1)), body_in + _line_size(request.headers), body_out + _line_size(response.headers), route=route
+            ):
                 with db.tx() as conn:
                     traffic.flush(conn)
         except Exception:  # (a counter must never break a call)

@@ -3736,5 +3736,9 @@
   "tr.wd_title": "Transfer danych",
   "tr.wd_unit": "na 100 km",
   "tr.wd_week": "7 dni",
-  "tr.wd_today": "dziś {v}"
+  "tr.wd_today": "dziś {v}",
+  "trb.by_call_h": "Według wywołania",
+  "trb.hint": "Wywołania wtyczek, które w ostatnich 30 dniach kosztowały najwięcej, najpierw największe. Udział to część tego, co wszystkie wywołania kosztują razem.",
+  "trb.total": "Wszystkie wywołania razem",
+  "trb.share": "{p} % wywołań"
 }
