@@ -1,9 +1,4 @@
 {
-  "_name": "Français",
-  "_date": "%d/%m/%Y",
-  "_dir": "ltr",
-  "_decimal": ",",
-  "_group": " ",
   "nav.vehicles": "Véhicules",
   "ph.vehicles": "Vos voitures en un coup d'œil.",
   "ph.vehicle_new": "Un nom suffit, le reste pourra suivre.",
@@ -3704,7 +3699,6 @@
   "tr.wd_week": "7 jours",
   "tr.wd_today": "aujourd'hui {v}",
   "mcp2.intro": "Permet à un assistant IA (client MCP) de lire les données, journaux, le trafic, le diagnostic, les trajets et l'état des plugins - et au niveau le plus élevé de modifier les entrées et réglages des plugins. Les secrets ne sont jamais affichés.",
-  "mcp.intro": "Permet à un assistant IA (client MCP) de lire - et au niveau le plus élevé de modifier - les données de vos véhicules.",
   "scx.sent": "Demande envoyée",
   "scx.sent_sub": "Envoyée le {when}. Le plugin l'a et la prend en charge dans un instant - vous n'avez rien à faire.",
   "scx.sent_quiet": "Envoyée - en attente du plugin",

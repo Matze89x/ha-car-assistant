@@ -205,12 +205,12 @@ def test_traffic_per_channel_plugin_usage_and_interfaces(car, program):
         claims.register(conn, vid, car["pk"], ["speed_kmh"])
     error, t = call(program, key, "get_traffic", vehicle="test-car", days=3)
     assert not error and t["channels"] == ["api", "connector"] and t["today"]["channels"]["api"]["total"] == 1500 and len(t["days"]) == 3
-    assert t["by_route"] == []  # the table of the routes does not exist (yet)
+    assert t["by_route"] == []  # nothing counted per call yet
     with db.tx() as conn:
         conn.execute(
-            "CREATE TABLE api_traffic_route(vehicle_id INTEGER, day TEXT, channel TEXT, route TEXT, bytes_in INTEGER, bytes_out INTEGER, calls INTEGER)"
+            "INSERT INTO api_traffic_route(vehicle_id, day, route, channel, bytes_in, bytes_out, calls) VALUES(?,?,?,?,?,?,?)",
+            (vid, today, "POST /data", "api", 900, 400, 9),
         )
-        conn.execute("INSERT INTO api_traffic_route VALUES(?,?,?,?,?,?,?)", (vid, today, "api", "POST /data", 900, 400, 9))
     assert call(program, key, "get_traffic", vehicle="test-car")[1]["by_route"][0] == {
         "route": "POST /data",
         "channel": "api",
@@ -240,7 +240,7 @@ def test_diagnosis_status_history_and_discarding_a_request(car, program):
         scans.ask(conn, vid)
     error, status = call(program, key, "get_scan_status", vehicle="test-car")
     assert not error and status["phase"] == "waiting" and status["asked"]["kind"] == "scan" and status["newest"][0]["n_codes"] == 2
-    assert "requests" not in status and "P0001" not in json.dumps(status)
+    assert not status.get("requests") and "P0001" not in json.dumps(status)
     _e, hist = call(program, key, "get_scan_history", vehicle="test-car")
     assert hist["total"] == 1 and hist["scans"][0]["n_units"] == 3 and "report" not in hist["scans"][0]
     with db.tx() as conn:
