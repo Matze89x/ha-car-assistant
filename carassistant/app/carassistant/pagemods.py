@@ -39,6 +39,9 @@ def active_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
                 {
                     "addon_id": r["addon_id"],
                     "name": m.get("name") or r["addon_id"],
+                    "l10n": m.get("l10n")
+                    if isinstance(m.get("l10n"), dict)
+                    else {},  # (the name of the package in the language of the page: the menu, the bar)
                     "icon": m.get("icon") or "puzzle",
                     "nav": m.get("nav", True),
                     "pages": m["pages"],
@@ -72,6 +75,7 @@ def _frame_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
                 {
                     "addon_id": r["addon_id"],
                     "name": m.get("name") or r["addon_id"],
+                    "l10n": m.get("l10n") if isinstance(m.get("l10n"), dict) else {},
                     "icon": pages[0].get("icon") or m.get("icon") or "puzzle",
                     "nav": m.get("nav", True),
                     "pages": pages,

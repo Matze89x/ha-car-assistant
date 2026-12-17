@@ -1,0 +1,3159 @@
+{
+ "id": "tuning",
+ "kind": "integration",
+ "name": "Tuning record",
+ "version": "1",
+ "description": "Document your build in one place: stages, fitted parts, tune versions with their data, measurements, gearbox changes and approvals. Documentation only - no flash tool. Optional, add it when you need it.",
+ "author": "Matze89x",
+ "icon": "engine",
+ "nav": true,
+ "l10n": {
+  "de": {
+   "name": "Tuning-Akte",
+   "description": "Dokumentiere deinen Umbau an einem Ort: Umbaustufen, verbaute Teile, Tune-Versionen mit ihren Daten, Messungen, Getriebeänderungen und Nachweise. Nur Dokumentation – kein Flash-Werkzeug. Freiwillig, füge sie hinzu, wenn du sie brauchst.",
+   "docs": "Die Tuning-Akte hält die Dokumentation eines umgebauten Autos an einem Ort fest: was verbaut wurde, welche Tune-Version läuft, was gemessen wurde und welche Nachweise es gibt.\n\nSeiten: Umbaustufen (Stage 1, 2, 3 oder freier Text, mit Zeitraum, Kilometerstand, Ziel und Status), Teile (von geplant bis verbaut oder ausgebaut, mit Teilenummer, Einbauer, Anzugsdrehmoment und Zulassung), Tune-Versionen (Tuner, Werkzeug, Hardware- und Software-Nummer, Kalibrier-ID, Dateiname und Prüfsumme als Text, Parameter; ein kleiner Hex-Block bis 1100 Byte wird Byte für Byte mit dem Original verglichen), Messungen (Prüfstandläufe, Datenlogs und Gesundheitschecks mit Korrekturnorm und Bedingungen, damit Vorher und Nachher fair vergleichbar sind), Getriebe (Änderungen am Schalten, Übersetzungen, Kupplung, Differenzial) und Nachweise (ABE, ECE-Genehmigung, Teilegutachten, Einzelabnahme, Eintragung, Rechnungen, Prüfberichte).\n\nErinnerungen: eine Kontrolle nach einem Tune und eine Kontrolle der verbauten Teile, in Kilometern gezählt ab dem Moment, in dem du die Integration hinzufügst (Erledigt startet die Zählung neu). Beide lassen sich in den Einstellungen ausschalten oder ändern.\n\nWas sie nicht ist: kein Flash-Werkzeug, keine Verteilung von Dateien, keine Tuning-Beratung. Sie speichert keine Steuergerätedateien, nur Text und einen kleinen Hex-Block. Einträge zum Entfernen oder Abschalten von DPF, AGR, AdBlue / SCR oder Katalysator werden nicht unterstützt: Solche Arbeiten sind nicht straßentauglich.\n\nRechtlicher Hinweis: nur Dokumentation, keine Rechtsberatung. Änderungen können die Betriebserlaubnis berühren; in Deutschland siehe § 19 StVZO."
+  },
+  "pl": {
+   "name": "Dokumentacja tuningu",
+   "description": "Udokumentuj swój tuning w jednym miejscu: etapy, zamontowane części, wersje tuningu z danymi, pomiary, zmiany skrzyni i dokumenty. Tylko dokumentacja – bez narzędzia do wgrywania. Opcjonalnie, dodaj, gdy jej potrzebujesz.",
+   "docs": "Dokumentacja tuningu przechowuje w jednym miejscu dokumentację zmodyfikowanego samochodu: co zamontowano, jaka wersja tuningu jest wgrana, co zmierzono i jakie są dokumenty.\n\nStrony: Etapy (Stage 1, 2, 3 lub dowolny tekst, z okresem, przebiegiem, celem i statusem), Części (od planowanej do zamontowanej lub zdemontowanej, z numerem części, wykonawcą montażu, momentem dokręcania i dopuszczeniem), Wersje tuningu (tuner, narzędzie, numery sprzętu i oprogramowania, ID kalibracji, nazwa pliku i suma kontrolna jako tekst, parametry; mały blok hex do 1100 bajtów jest porównywany bajt po bajcie z oryginałem), Pomiary (pomiary na hamowni, logi danych i kontrole stanu z normą korekcji i warunkami, aby przed i po dało się uczciwie porównać), Skrzynia biegów (zmiany w zmianie biegów, przełożenia, sprzęgło, dyferencjał) oraz Dokumenty (ABE, homologacja ECE, opinia o części, odbiór indywidualny, wpis w dokumentach, faktury, protokoły z badań).\n\nPrzypomnienia: kontrola po tuningu i kontrola zamontowanych części, liczone w kilometrach od chwili dodania integracji (Gotowe zaczyna liczenie od nowa). Oba można wyłączyć lub zmienić w ustawieniach.\n\nCzym nie jest: to nie narzędzie do wgrywania oprogramowania, nie rozprowadza plików i nie doradza w tuningu. Nie przechowuje plików sterownika, tylko tekst i jeden mały blok hex. Wpisy dotyczące usuwania lub wyłączania DPF, EGR, AdBlue / SCR lub katalizatora nie są obsługiwane: takie prace nie są dopuszczone do ruchu drogowego.\n\nWskazówka prawna: tylko dokumentacja, nie porada prawna. Zmiany mogą wpłynąć na homologację; w Niemczech zob. § 19 StVZO."
+  },
+  "fr": {
+   "name": "Dossier de tuning",
+   "description": "Documentez votre préparation au même endroit : étapes, pièces montées, versions de tune et leurs données, mesures, modifications de boîte et justificatifs. Documentation uniquement, pas d'outil de flash. Facultatif, à ajouter quand vous en avez besoin.",
+   "docs": "Le dossier de tuning rassemble au même endroit la documentation d'une voiture modifiée : ce qui a été monté, quelle version de tune tourne, ce qui a été mesuré et quels justificatifs existent.\n\nPages : Étapes (Stage 1, 2, 3 ou texte libre, avec période, kilométrage, objectif et statut), Pièces (de prévue à montée ou déposée, avec référence, monteur, couple de serrage et homologation), Versions de tune (préparateur, outil, numéros matériel et logiciel, ID de calibration, nom du fichier et somme de contrôle en texte, paramètres ; un petit bloc hex jusqu'à 1100 octets est comparé octet par octet à l'origine), Mesures (passages au banc, journaux de données et contrôles de santé avec norme de correction et conditions, pour comparer avant et après équitablement), Boîte de vitesses (changements de passage, rapports, embrayage, différentiel) et Justificatifs (ABE, homologation ECE, expertise de pièce, réception à titre isolé, inscription, factures, rapports de contrôle).\n\nRappels : un contrôle après un tune et un contrôle des pièces montées, comptés en kilomètres à partir de l'ajout de l'intégration (Fait relance le décompte). Les deux se désactivent ou se modifient dans les réglages.\n\nCe que ce n'est pas : pas d'outil de flash, pas de diffusion de fichiers, pas de conseils de tuning. Il ne conserve aucun fichier de calculateur, seulement du texte et un petit bloc hex. Les entrées pour supprimer ou désactiver un FAP, une EGR, l'AdBlue / SCR ou un catalyseur ne sont pas prises en charge : de tels travaux ne sont pas conformes à la route.\n\nMention légale : documentation uniquement, pas un conseil juridique. Les modifications peuvent affecter la réception ; en Allemagne, voir le § 19 StVZO."
+  }
+ },
+ "settings": [
+  {
+   "key": "check_on",
+   "type": "bool",
+   "label": "Remind me to check after a tune",
+   "default": true,
+   "l10n": {
+    "de": {
+     "label": "Erinnere mich an die Kontrolle nach einem Tune"
+    },
+    "pl": {
+     "label": "Przypominaj o kontroli po tuningu"
+    },
+    "fr": {
+     "label": "Me rappeler le contrôle après un tune"
+    }
+   }
+  },
+  {
+   "key": "check_km",
+   "type": "number",
+   "label": "Check every ... km",
+   "help": "Oil level, leaks, fault codes. Counted from when you add it or press Done.",
+   "default": "1000",
+   "min": 100,
+   "max": 50000,
+   "l10n": {
+    "de": {
+     "label": "Kontrolle alle ... km",
+     "help": "Ölstand, Dichtigkeit, Fehlercodes. Gezählt ab dem Hinzufügen oder ab Erledigt."
+    },
+    "pl": {
+     "label": "Kontrola co ... km",
+     "help": "Poziom oleju, szczelność, kody błędów. Liczone od dodania lub od Gotowe."
+    },
+    "fr": {
+     "label": "Contrôle tous les ... km",
+     "help": "Niveau d'huile, fuites, codes défaut. Compté depuis l'ajout ou depuis Fait."
+    }
+   }
+  },
+  {
+   "key": "fit_on",
+   "type": "bool",
+   "label": "Remind me to check fitted parts",
+   "default": true,
+   "l10n": {
+    "de": {
+     "label": "Erinnere mich an die Kontrolle verbauter Teile"
+    },
+    "pl": {
+     "label": "Przypominaj o kontroli zamontowanych części"
+    },
+    "fr": {
+     "label": "Me rappeler le contrôle des pièces montées"
+    }
+   }
+  },
+  {
+   "key": "fit_km",
+   "type": "number",
+   "label": "Check parts every ... km",
+   "help": "Bolts, mounts, hoses and clamps of the fitted parts",
+   "default": "5000",
+   "min": 500,
+   "max": 100000,
+   "l10n": {
+    "de": {
+     "label": "Teile kontrollieren alle ... km",
+     "help": "Schrauben, Halter, Schläuche und Schellen der verbauten Teile"
+    },
+    "pl": {
+     "label": "Kontrola części co ... km",
+     "help": "Śruby, mocowania, węże i opaski zamontowanych części"
+    },
+    "fr": {
+     "label": "Contrôle des pièces tous les ... km",
+     "help": "Vis, supports, durites et colliers des pièces montées"
+    }
+   }
+  }
+ ],
+ "reminders": [
+  {
+   "id": "check",
+   "title": "Check after a tune",
+   "text_due": "Time for a check after the tuning: oil level, leaks and fault codes.",
+   "icon": "oil",
+   "km_setting": "check_km",
+   "active_setting": "check_on",
+   "l10n": {
+    "de": {
+     "title": "Kontrolle nach dem Tune",
+     "text_due": "Zeit für eine Kontrolle nach dem Tuning: Ölstand, Dichtigkeit und Fehlercodes."
+    },
+    "pl": {
+     "title": "Kontrola po tuningu",
+     "text_due": "Czas na kontrolę po tuningu: poziom oleju, szczelność i kody błędów."
+    },
+    "fr": {
+     "title": "Contrôle après un tune",
+     "text_due": "C'est le moment de contrôler après le tuning : niveau d'huile, fuites et codes défaut."
+    }
+   }
+  },
+  {
+   "id": "fit",
+   "title": "Check fitted parts",
+   "text_due": "Time to check the bolts, mounts and hoses of the fitted parts.",
+   "icon": "wrench",
+   "km_setting": "fit_km",
+   "active_setting": "fit_on",
+   "l10n": {
+    "de": {
+     "title": "Verbaute Teile prüfen",
+     "text_due": "Zeit, Schrauben, Halter und Schläuche der verbauten Teile zu prüfen."
+    },
+    "pl": {
+     "title": "Kontrola zamontowanych części",
+     "text_due": "Czas sprawdzić śruby, mocowania i węże zamontowanych części."
+    },
+    "fr": {
+     "title": "Contrôler les pièces montées",
+     "text_due": "C'est le moment de contrôler vis, supports et durites des pièces montées."
+    }
+   }
+  }
+ ],
+ "pages": [
+  {
+   "id": "stages",
+   "title": "Stages",
+   "item": "Stage",
+   "empty": "No stages yet. Add one with the plus.",
+   "search": true,
+   "order": {
+    "by": "date_from",
+    "dir": "desc"
+   },
+   "l10n": {
+    "de": {
+     "title": "Umbaustufen",
+     "item": "Umbaustufe",
+     "empty": "Noch keine Umbaustufen. Füge mit dem Plus eine hinzu."
+    },
+    "pl": {
+     "title": "Etapy",
+     "item": "Etap",
+     "empty": "Brak etapów. Dodaj pierwszy plusem."
+    },
+    "fr": {
+     "title": "Étapes",
+     "item": "Étape",
+     "empty": "Aucune étape. Ajoutez-en une avec le plus."
+    }
+   },
+   "fields": [
+    {
+     "key": "label",
+     "label": "Stage",
+     "type": "text",
+     "help": "Stage 1, Stage 2, Stage 3 or free text",
+     "required": true,
+     "role": "title",
+     "l10n": {
+      "de": {
+       "label": "Stufe",
+       "help": "Stage 1, 2, 3 oder freier Text",
+       "group": "Umbaustufe"
+      },
+      "pl": {
+       "label": "Etap",
+       "help": "Stage 1, 2, 3 lub dowolny tekst",
+       "group": "Etap"
+      },
+      "fr": {
+       "label": "Étape",
+       "help": "Stage 1, 2, 3 ou texte libre",
+       "group": "Étape"
+      }
+     },
+     "group": "Stage",
+     "group_icon": "tasks"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "type": "select",
+     "role": "subtitle",
+     "options": [
+      {
+       "value": "planned",
+       "label": "Planned",
+       "l10n": {
+        "de": {
+         "label": "Geplant"
+        },
+        "pl": {
+         "label": "Planowany"
+        },
+        "fr": {
+         "label": "Prévu"
+        }
+       }
+      },
+      {
+       "value": "installed",
+       "label": "Installed",
+       "l10n": {
+        "de": {
+         "label": "Verbaut"
+        },
+        "pl": {
+         "label": "Zamontowany"
+        },
+        "fr": {
+         "label": "Monté"
+        }
+       }
+      },
+      {
+       "value": "removed",
+       "label": "Removed",
+       "l10n": {
+        "de": {
+         "label": "Zurückgebaut"
+        },
+        "pl": {
+         "label": "Zdemontowany"
+        },
+        "fr": {
+         "label": "Déposé"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Status",
+       "group": "Umbaustufe"
+      },
+      "pl": {
+       "label": "Status",
+       "group": "Etap"
+      },
+      "fr": {
+       "label": "Statut",
+       "group": "Étape"
+      }
+     },
+     "group": "Stage"
+    },
+    {
+     "key": "goal",
+     "label": "Goal",
+     "type": "text",
+     "help": "What this stage is meant to achieve",
+     "role": "subtitle",
+     "l10n": {
+      "de": {
+       "label": "Ziel",
+       "help": "Was diese Stufe erreichen soll",
+       "group": "Umbaustufe"
+      },
+      "pl": {
+       "label": "Cel",
+       "help": "Co ma osiągnąć ten etap",
+       "group": "Etap"
+      },
+      "fr": {
+       "label": "Objectif",
+       "help": "Ce que cette étape doit apporter",
+       "group": "Étape"
+      }
+     },
+     "group": "Stage"
+    },
+    {
+     "key": "date_from",
+     "label": "From",
+     "type": "date",
+     "l10n": {
+      "de": {
+       "label": "Von",
+       "group": "Zeitraum"
+      },
+      "pl": {
+       "label": "Od",
+       "group": "Okres"
+      },
+      "fr": {
+       "label": "Du",
+       "group": "Période"
+      }
+     },
+     "group": "Period",
+     "group_icon": "calendar-clock"
+    },
+    {
+     "key": "date_to",
+     "label": "To",
+     "type": "date",
+     "l10n": {
+      "de": {
+       "label": "Bis",
+       "group": "Zeitraum"
+      },
+      "pl": {
+       "label": "Do",
+       "group": "Okres"
+      },
+      "fr": {
+       "label": "Au",
+       "group": "Période"
+      }
+     },
+     "group": "Period"
+    },
+    {
+     "key": "km",
+     "label": "Odometer",
+     "type": "number",
+     "help": "As the dashboard shows it",
+     "l10n": {
+      "de": {
+       "label": "Kilometerstand",
+       "help": "Wie ihn das Kombiinstrument zeigt",
+       "group": "Zeitraum"
+      },
+      "pl": {
+       "label": "Przebieg",
+       "help": "Tak jak pokazuje zestaw wskaźników",
+       "group": "Okres"
+      },
+      "fr": {
+       "label": "Kilométrage",
+       "help": "Tel que l'affiche le tableau de bord",
+       "group": "Période"
+      }
+     },
+     "group": "Period"
+    },
+    {
+     "key": "legal",
+     "label": "Legal status",
+     "type": "select",
+     "help": "Your own note, not a legal assessment",
+     "options": [
+      {
+       "value": "unchecked",
+       "label": "Not checked yet",
+       "l10n": {
+        "de": {
+         "label": "Noch nicht geprüft"
+        },
+        "pl": {
+         "label": "Jeszcze nie sprawdzono"
+        },
+        "fr": {
+         "label": "Pas encore vérifié"
+        }
+       }
+      },
+      {
+       "value": "documented",
+       "label": "Road-legal, documented",
+       "l10n": {
+        "de": {
+         "label": "Straßenzugelassen, belegt"
+        },
+        "pl": {
+         "label": "Dopuszczone do ruchu, udokumentowane"
+        },
+        "fr": {
+         "label": "Conforme à la route, documenté"
+        }
+       }
+      },
+      {
+       "value": "pending",
+       "label": "Approval pending",
+       "l10n": {
+        "de": {
+         "label": "Abnahme offen"
+        },
+        "pl": {
+         "label": "Odbiór w toku"
+        },
+        "fr": {
+         "label": "Réception en attente"
+        }
+       }
+      },
+      {
+       "value": "not_road_legal",
+       "label": "Not road-legal",
+       "l10n": {
+        "de": {
+         "label": "Nicht straßentauglich"
+        },
+        "pl": {
+         "label": "Niedopuszczone do ruchu"
+        },
+        "fr": {
+         "label": "Non conforme à la route"
+        }
+       }
+      },
+      {
+       "value": "track_only",
+       "label": "Track use only",
+       "l10n": {
+        "de": {
+         "label": "Nur Rennstrecke"
+        },
+        "pl": {
+         "label": "Tylko tor"
+        },
+        "fr": {
+         "label": "Circuit uniquement"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Rechtsstatus",
+       "help": "Deine eigene Notiz, keine rechtliche Bewertung",
+       "group": "Rechtsstatus"
+      },
+      "pl": {
+       "label": "Status prawny",
+       "help": "Twoja własna notatka, nie ocena prawna",
+       "group": "Status prawny"
+      },
+      "fr": {
+       "label": "Statut légal",
+       "help": "Votre propre note, pas une évaluation juridique",
+       "group": "Statut légal"
+      }
+     },
+     "group": "Legal status",
+     "group_icon": "shield-check-outline"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "type": "textarea",
+     "l10n": {
+      "de": {
+       "label": "Notizen",
+       "group": "Notizen"
+      },
+      "pl": {
+       "label": "Notatki",
+       "group": "Notatki"
+      },
+      "fr": {
+       "label": "Notes",
+       "group": "Notes"
+      }
+     },
+     "group": "Notes",
+     "group_icon": "pencil"
+    }
+   ]
+  },
+  {
+   "id": "parts",
+   "title": "Parts",
+   "item": "Part",
+   "empty": "No parts yet. Add one with the plus.",
+   "search": true,
+   "order": {
+    "by": "install_date",
+    "dir": "desc"
+   },
+   "l10n": {
+    "de": {
+     "title": "Teile",
+     "item": "Teil",
+     "empty": "Noch keine Teile. Füge mit dem Plus eins hinzu."
+    },
+    "pl": {
+     "title": "Części",
+     "item": "Część",
+     "empty": "Brak części. Dodaj pierwszą plusem."
+    },
+    "fr": {
+     "title": "Pièces",
+     "item": "Pièce",
+     "empty": "Aucune pièce. Ajoutez-en une avec le plus."
+    }
+   },
+   "fields": [
+    {
+     "key": "name",
+     "label": "Name",
+     "type": "text",
+     "required": true,
+     "role": "title",
+     "l10n": {
+      "de": {
+       "label": "Bezeichnung",
+       "group": "Teil"
+      },
+      "pl": {
+       "label": "Nazwa",
+       "group": "Część"
+      },
+      "fr": {
+       "label": "Désignation",
+       "group": "Pièce"
+      }
+     },
+     "group": "Part",
+     "group_icon": "parts"
+    },
+    {
+     "key": "category",
+     "label": "Category",
+     "type": "select",
+     "options": [
+      {
+       "value": "intake",
+       "label": "Intake",
+       "l10n": {
+        "de": {
+         "label": "Ansaugung"
+        },
+        "pl": {
+         "label": "Dolot"
+        },
+        "fr": {
+         "label": "Admission"
+        }
+       }
+      },
+      {
+       "value": "exhaust",
+       "label": "Exhaust",
+       "l10n": {
+        "de": {
+         "label": "Abgasanlage"
+        },
+        "pl": {
+         "label": "Wydech"
+        },
+        "fr": {
+         "label": "Échappement"
+        }
+       }
+      },
+      {
+       "value": "turbo",
+       "label": "Turbo / supercharger",
+       "l10n": {
+        "de": {
+         "label": "Lader"
+        },
+        "pl": {
+         "label": "Turbosprężarka / kompresor"
+        },
+        "fr": {
+         "label": "Turbo / compresseur"
+        }
+       }
+      },
+      {
+       "value": "intercooler",
+       "label": "Intercooler",
+       "l10n": {
+        "de": {
+         "label": "Ladeluftkühler"
+        },
+        "pl": {
+         "label": "Chłodnica powietrza"
+        },
+        "fr": {
+         "label": "Échangeur d'air"
+        }
+       }
+      },
+      {
+       "value": "fuel",
+       "label": "Fuel system",
+       "l10n": {
+        "de": {
+         "label": "Kraftstoffsystem"
+        },
+        "pl": {
+         "label": "Układ paliwowy"
+        },
+        "fr": {
+         "label": "Circuit de carburant"
+        }
+       }
+      },
+      {
+       "value": "ignition",
+       "label": "Ignition",
+       "l10n": {
+        "de": {
+         "label": "Zündung"
+        },
+        "pl": {
+         "label": "Zapłon"
+        },
+        "fr": {
+         "label": "Allumage"
+        }
+       }
+      },
+      {
+       "value": "engine_internal",
+       "label": "Engine internals",
+       "l10n": {
+        "de": {
+         "label": "Motor innen"
+        },
+        "pl": {
+         "label": "Wnętrze silnika"
+        },
+        "fr": {
+         "label": "Intérieur moteur"
+        }
+       }
+      },
+      {
+       "value": "cooling",
+       "label": "Cooling",
+       "l10n": {
+        "de": {
+         "label": "Kühlung"
+        },
+        "pl": {
+         "label": "Chłodzenie"
+        },
+        "fr": {
+         "label": "Refroidissement"
+        }
+       }
+      },
+      {
+       "value": "ecu",
+       "label": "Control unit / software",
+       "l10n": {
+        "de": {
+         "label": "Steuergerät / Software"
+        },
+        "pl": {
+         "label": "Sterownik / oprogramowanie"
+        },
+        "fr": {
+         "label": "Calculateur / logiciel"
+        }
+       }
+      },
+      {
+       "value": "transmission",
+       "label": "Transmission",
+       "l10n": {
+        "de": {
+         "label": "Getriebe"
+        },
+        "pl": {
+         "label": "Skrzynia biegów"
+        },
+        "fr": {
+         "label": "Boîte de vitesses"
+        }
+       }
+      },
+      {
+       "value": "clutch",
+       "label": "Clutch",
+       "l10n": {
+        "de": {
+         "label": "Kupplung"
+        },
+        "pl": {
+         "label": "Sprzęgło"
+        },
+        "fr": {
+         "label": "Embrayage"
+        }
+       }
+      },
+      {
+       "value": "driveline",
+       "label": "Driveline",
+       "l10n": {
+        "de": {
+         "label": "Antriebsstrang"
+        },
+        "pl": {
+         "label": "Układ napędowy"
+        },
+        "fr": {
+         "label": "Transmission"
+        }
+       }
+      },
+      {
+       "value": "suspension",
+       "label": "Suspension",
+       "l10n": {
+        "de": {
+         "label": "Fahrwerk"
+        },
+        "pl": {
+         "label": "Zawieszenie"
+        },
+        "fr": {
+         "label": "Suspension"
+        }
+       }
+      },
+      {
+       "value": "brakes",
+       "label": "Brakes",
+       "l10n": {
+        "de": {
+         "label": "Bremsen"
+        },
+        "pl": {
+         "label": "Hamulce"
+        },
+        "fr": {
+         "label": "Freins"
+        }
+       }
+      },
+      {
+       "value": "wheels",
+       "label": "Wheels and tyres",
+       "l10n": {
+        "de": {
+         "label": "Räder und Reifen"
+        },
+        "pl": {
+         "label": "Koła i opony"
+        },
+        "fr": {
+         "label": "Roues et pneus"
+        }
+       }
+      },
+      {
+       "value": "aero",
+       "label": "Body and aero",
+       "l10n": {
+        "de": {
+         "label": "Karosserie und Aero"
+        },
+        "pl": {
+         "label": "Nadwozie i aerodynamika"
+        },
+        "fr": {
+         "label": "Carrosserie et aéro"
+        }
+       }
+      },
+      {
+       "value": "interior",
+       "label": "Interior",
+       "l10n": {
+        "de": {
+         "label": "Innenraum"
+        },
+        "pl": {
+         "label": "Wnętrze"
+        },
+        "fr": {
+         "label": "Habitacle"
+        }
+       }
+      },
+      {
+       "value": "other",
+       "label": "Other",
+       "l10n": {
+        "de": {
+         "label": "Sonstiges"
+        },
+        "pl": {
+         "label": "Inne"
+        },
+        "fr": {
+         "label": "Autre"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Kategorie",
+       "group": "Teil"
+      },
+      "pl": {
+       "label": "Kategoria",
+       "group": "Część"
+      },
+      "fr": {
+       "label": "Catégorie",
+       "group": "Pièce"
+      }
+     },
+     "group": "Part"
+    },
+    {
+     "key": "brand",
+     "label": "Brand",
+     "type": "text",
+     "role": "subtitle",
+     "l10n": {
+      "de": {
+       "label": "Marke",
+       "group": "Teil"
+      },
+      "pl": {
+       "label": "Marka",
+       "group": "Część"
+      },
+      "fr": {
+       "label": "Marque",
+       "group": "Pièce"
+      }
+     },
+     "group": "Part"
+    },
+    {
+     "key": "part_no",
+     "label": "Part number",
+     "type": "text",
+     "help": "For example EX-1234",
+     "role": "subtitle",
+     "l10n": {
+      "de": {
+       "label": "Teilenummer",
+       "help": "Zum Beispiel EX-1234",
+       "group": "Teil"
+      },
+      "pl": {
+       "label": "Numer części",
+       "help": "Na przykład EX-1234",
+       "group": "Część"
+      },
+      "fr": {
+       "label": "Référence",
+       "help": "Par exemple EX-1234",
+       "group": "Pièce"
+      }
+     },
+     "group": "Part"
+    },
+    {
+     "key": "spec",
+     "label": "Specification",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Spezifikation",
+       "group": "Teil"
+      },
+      "pl": {
+       "label": "Specyfikacja",
+       "group": "Część"
+      },
+      "fr": {
+       "label": "Spécification",
+       "group": "Pièce"
+      }
+     },
+     "group": "Part"
+    },
+    {
+     "key": "supplier",
+     "label": "Supplier",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Lieferant",
+       "group": "Lieferant und Preis"
+      },
+      "pl": {
+       "label": "Dostawca",
+       "group": "Dostawca i cena"
+      },
+      "fr": {
+       "label": "Fournisseur",
+       "group": "Fournisseur et prix"
+      }
+     },
+     "group": "Supplier and price",
+     "group_icon": "card-text-outline"
+    },
+    {
+     "key": "price",
+     "label": "Price",
+     "type": "number",
+     "help": "In the currency of the app",
+     "l10n": {
+      "de": {
+       "label": "Preis",
+       "help": "In der Währung der App",
+       "group": "Lieferant und Preis"
+      },
+      "pl": {
+       "label": "Cena",
+       "help": "W walucie aplikacji",
+       "group": "Dostawca i cena"
+      },
+      "fr": {
+       "label": "Prix",
+       "help": "Dans la devise de l'application",
+       "group": "Fournisseur et prix"
+      }
+     },
+     "group": "Supplier and price"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "type": "select",
+     "options": [
+      {
+       "value": "planned",
+       "label": "Planned",
+       "l10n": {
+        "de": {
+         "label": "Geplant"
+        },
+        "pl": {
+         "label": "Planowana"
+        },
+        "fr": {
+         "label": "Prévue"
+        }
+       }
+      },
+      {
+       "value": "ordered",
+       "label": "Ordered",
+       "l10n": {
+        "de": {
+         "label": "Bestellt"
+        },
+        "pl": {
+         "label": "Zamówiona"
+        },
+        "fr": {
+         "label": "Commandée"
+        }
+       }
+      },
+      {
+       "value": "installed",
+       "label": "Installed",
+       "l10n": {
+        "de": {
+         "label": "Verbaut"
+        },
+        "pl": {
+         "label": "Zamontowana"
+        },
+        "fr": {
+         "label": "Montée"
+        }
+       }
+      },
+      {
+       "value": "removed",
+       "label": "Removed",
+       "l10n": {
+        "de": {
+         "label": "Ausgebaut"
+        },
+        "pl": {
+         "label": "Zdemontowana"
+        },
+        "fr": {
+         "label": "Déposée"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Status",
+       "group": "Einbau"
+      },
+      "pl": {
+       "label": "Status",
+       "group": "Montaż"
+      },
+      "fr": {
+       "label": "Statut",
+       "group": "Montage"
+      }
+     },
+     "group": "Fitting",
+     "group_icon": "wrench"
+    },
+    {
+     "key": "install_date",
+     "label": "Installed on",
+     "type": "date",
+     "l10n": {
+      "de": {
+       "label": "Eingebaut am",
+       "group": "Einbau"
+      },
+      "pl": {
+       "label": "Zamontowano",
+       "group": "Montaż"
+      },
+      "fr": {
+       "label": "Montée le",
+       "group": "Montage"
+      }
+     },
+     "group": "Fitting"
+    },
+    {
+     "key": "install_km",
+     "label": "Odometer at fitting",
+     "type": "number",
+     "help": "As the dashboard shows it",
+     "l10n": {
+      "de": {
+       "label": "Kilometerstand beim Einbau",
+       "help": "Wie ihn das Kombiinstrument zeigt",
+       "group": "Einbau"
+      },
+      "pl": {
+       "label": "Przebieg przy montażu",
+       "help": "Tak jak pokazuje zestaw wskaźników",
+       "group": "Montaż"
+      },
+      "fr": {
+       "label": "Kilométrage au montage",
+       "help": "Tel que l'affiche le tableau de bord",
+       "group": "Montage"
+      }
+     },
+     "group": "Fitting"
+    },
+    {
+     "key": "installed_by",
+     "label": "Installed by",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Eingebaut von",
+       "group": "Einbau"
+      },
+      "pl": {
+       "label": "Zamontowane przez",
+       "group": "Montaż"
+      },
+      "fr": {
+       "label": "Monté par",
+       "group": "Montage"
+      }
+     },
+     "group": "Fitting"
+    },
+    {
+     "key": "removal_date",
+     "label": "Removed on",
+     "type": "date",
+     "l10n": {
+      "de": {
+       "label": "Ausgebaut am",
+       "group": "Einbau"
+      },
+      "pl": {
+       "label": "Zdemontowano",
+       "group": "Montaż"
+      },
+      "fr": {
+       "label": "Déposée le",
+       "group": "Montage"
+      }
+     },
+     "group": "Fitting"
+    },
+    {
+     "key": "torque",
+     "label": "Torque spec",
+     "type": "text",
+     "help": "As text, for example 25 Nm, then 90 degrees",
+     "l10n": {
+      "de": {
+       "label": "Anzugsdrehmoment",
+       "help": "Als Text, zum Beispiel 25 Nm, dann 90 Grad",
+       "group": "Einbau"
+      },
+      "pl": {
+       "label": "Moment dokręcania",
+       "help": "Jako tekst, na przykład 25 Nm, potem 90 stopni",
+       "group": "Montaż"
+      },
+      "fr": {
+       "label": "Couple de serrage",
+       "help": "En texte, par exemple 25 Nm, puis 90 degrés",
+       "group": "Montage"
+      }
+     },
+     "group": "Fitting"
+    },
+    {
+     "key": "approval",
+     "label": "Approval type",
+     "type": "select",
+     "options": [
+      {
+       "value": "none",
+       "label": "No proof yet",
+       "l10n": {
+        "de": {
+         "label": "Noch kein Nachweis"
+        },
+        "pl": {
+         "label": "Brak dokumentu"
+        },
+        "fr": {
+         "label": "Pas encore de preuve"
+        }
+       }
+      },
+      {
+       "value": "abe",
+       "label": "ABE (general operating permit)",
+       "l10n": {
+        "de": {
+         "label": "ABE (Allgemeine Betriebserlaubnis)"
+        },
+        "pl": {
+         "label": "ABE (niemieckie ogólne pozwolenie)"
+        },
+        "fr": {
+         "label": "ABE (homologation générale allemande)"
+        }
+       }
+      },
+      {
+       "value": "ece",
+       "label": "EC / ECE type approval",
+       "l10n": {
+        "de": {
+         "label": "EG- / ECE-Genehmigung"
+        },
+        "pl": {
+         "label": "Homologacja WE / ECE"
+        },
+        "fr": {
+         "label": "Homologation CE / ECE"
+        }
+       }
+      },
+      {
+       "value": "parts_report",
+       "label": "Parts report",
+       "l10n": {
+        "de": {
+         "label": "Teilegutachten"
+        },
+        "pl": {
+         "label": "Opinia o części"
+        },
+        "fr": {
+         "label": "Expertise de la pièce"
+        }
+       }
+      },
+      {
+       "value": "single",
+       "label": "Single approval",
+       "l10n": {
+        "de": {
+         "label": "Einzelabnahme"
+        },
+        "pl": {
+         "label": "Odbiór indywidualny"
+        },
+        "fr": {
+         "label": "Réception à titre isolé"
+        }
+       }
+      },
+      {
+       "value": "track_only",
+       "label": "Track use only",
+       "l10n": {
+        "de": {
+         "label": "Nur Rennstrecke"
+        },
+        "pl": {
+         "label": "Tylko tor"
+        },
+        "fr": {
+         "label": "Circuit uniquement"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Art des Nachweises",
+       "group": "Zulassung"
+      },
+      "pl": {
+       "label": "Rodzaj dopuszczenia",
+       "group": "Dopuszczenie"
+      },
+      "fr": {
+       "label": "Type d'homologation",
+       "group": "Homologation"
+      }
+     },
+     "group": "Approval",
+     "group_icon": "shield-check"
+    },
+    {
+     "key": "doc_no",
+     "label": "Document number",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Dokumentnummer",
+       "group": "Zulassung"
+      },
+      "pl": {
+       "label": "Numer dokumentu",
+       "group": "Dopuszczenie"
+      },
+      "fr": {
+       "label": "Numéro du document",
+       "group": "Homologation"
+      }
+     },
+     "group": "Approval"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "type": "textarea",
+     "l10n": {
+      "de": {
+       "label": "Notizen",
+       "group": "Notizen"
+      },
+      "pl": {
+       "label": "Notatki",
+       "group": "Notatki"
+      },
+      "fr": {
+       "label": "Notes",
+       "group": "Notes"
+      }
+     },
+     "group": "Notes",
+     "group_icon": "pencil"
+    }
+   ]
+  },
+  {
+   "id": "tunes",
+   "title": "Tune versions",
+   "item": "Version",
+   "empty": "No tune versions yet. Add one with the plus.",
+   "search": true,
+   "order": {
+    "by": "date",
+    "dir": "desc"
+   },
+   "l10n": {
+    "de": {
+     "title": "Tune-Versionen",
+     "item": "Version",
+     "empty": "Noch keine Tune-Versionen. Füge mit dem Plus eine hinzu."
+    },
+    "pl": {
+     "title": "Wersje tuningu",
+     "item": "Wersja",
+     "empty": "Brak wersji tuningu. Dodaj pierwszą plusem."
+    },
+    "fr": {
+     "title": "Versions de tune",
+     "item": "Version",
+     "empty": "Aucune version de tune. Ajoutez-en une avec le plus."
+    }
+   },
+   "fields": [
+    {
+     "key": "version",
+     "label": "Version",
+     "type": "text",
+     "help": "For example v01, v02",
+     "required": true,
+     "role": "title",
+     "l10n": {
+      "de": {
+       "label": "Version",
+       "help": "Zum Beispiel v01, v02",
+       "group": "Version"
+      },
+      "pl": {
+       "label": "Wersja",
+       "help": "Na przykład v01, v02",
+       "group": "Wersja"
+      },
+      "fr": {
+       "label": "Version",
+       "help": "Par exemple v01, v02",
+       "group": "Version"
+      }
+     },
+     "group": "Version",
+     "group_icon": "engine"
+    },
+    {
+     "key": "ecu",
+     "label": "Control unit",
+     "type": "select",
+     "role": "subtitle",
+     "options": [
+      {
+       "value": "engine",
+       "label": "Engine",
+       "l10n": {
+        "de": {
+         "label": "Motor"
+        },
+        "pl": {
+         "label": "Silnik"
+        },
+        "fr": {
+         "label": "Moteur"
+        }
+       }
+      },
+      {
+       "value": "transmission",
+       "label": "Transmission",
+       "l10n": {
+        "de": {
+         "label": "Getriebe"
+        },
+        "pl": {
+         "label": "Skrzynia biegów"
+        },
+        "fr": {
+         "label": "Boîte de vitesses"
+        }
+       }
+      },
+      {
+       "value": "other",
+       "label": "Other",
+       "l10n": {
+        "de": {
+         "label": "Sonstiges"
+        },
+        "pl": {
+         "label": "Inne"
+        },
+        "fr": {
+         "label": "Autre"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Steuergerät",
+       "group": "Version"
+      },
+      "pl": {
+       "label": "Sterownik",
+       "group": "Wersja"
+      },
+      "fr": {
+       "label": "Calculateur",
+       "group": "Version"
+      }
+     },
+     "group": "Version"
+    },
+    {
+     "key": "phase",
+     "label": "Phase",
+     "type": "select",
+     "options": [
+      {
+       "value": "original",
+       "label": "Original",
+       "l10n": {
+        "de": {
+         "label": "Original"
+        },
+        "pl": {
+         "label": "Oryginał"
+        },
+        "fr": {
+         "label": "Origine"
+        }
+       }
+      },
+      {
+       "value": "tune",
+       "label": "Tune",
+       "l10n": {
+        "de": {
+         "label": "Tune"
+        },
+        "pl": {
+         "label": "Tuning"
+        },
+        "fr": {
+         "label": "Tune"
+        }
+       }
+      },
+      {
+       "value": "revision",
+       "label": "Revision",
+       "l10n": {
+        "de": {
+         "label": "Revision"
+        },
+        "pl": {
+         "label": "Rewizja"
+        },
+        "fr": {
+         "label": "Révision"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Phase",
+       "group": "Version"
+      },
+      "pl": {
+       "label": "Faza",
+       "group": "Wersja"
+      },
+      "fr": {
+       "label": "Phase",
+       "group": "Version"
+      }
+     },
+     "group": "Version"
+    },
+    {
+     "key": "parent",
+     "label": "Based on version",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Basiert auf Version",
+       "group": "Version"
+      },
+      "pl": {
+       "label": "Oparta na wersji",
+       "group": "Wersja"
+      },
+      "fr": {
+       "label": "Basée sur la version",
+       "group": "Version"
+      }
+     },
+     "group": "Version"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "type": "date",
+     "l10n": {
+      "de": {
+       "label": "Datum",
+       "group": "Version"
+      },
+      "pl": {
+       "label": "Data",
+       "group": "Wersja"
+      },
+      "fr": {
+       "label": "Date",
+       "group": "Version"
+      }
+     },
+     "group": "Version"
+    },
+    {
+     "key": "tuner",
+     "label": "Tuner",
+     "type": "text",
+     "role": "subtitle",
+     "l10n": {
+      "de": {
+       "label": "Tuner",
+       "group": "Herkunft"
+      },
+      "pl": {
+       "label": "Tuner",
+       "group": "Pochodzenie"
+      },
+      "fr": {
+       "label": "Préparateur",
+       "group": "Origine"
+      }
+     },
+     "group": "Source",
+     "group_icon": "account"
+    },
+    {
+     "key": "tool",
+     "label": "Tool",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Werkzeug",
+       "group": "Herkunft"
+      },
+      "pl": {
+       "label": "Narzędzie",
+       "group": "Pochodzenie"
+      },
+      "fr": {
+       "label": "Outil",
+       "group": "Origine"
+      }
+     },
+     "group": "Source"
+    },
+    {
+     "key": "source",
+     "label": "Source / licence",
+     "type": "text",
+     "help": "Where the file came from and under which terms",
+     "l10n": {
+      "de": {
+       "label": "Quelle / Lizenz",
+       "help": "Woher die Datei stammt und unter welchen Bedingungen",
+       "group": "Herkunft"
+      },
+      "pl": {
+       "label": "Źródło / licencja",
+       "help": "Skąd pochodzi plik i na jakich warunkach",
+       "group": "Pochodzenie"
+      },
+      "fr": {
+       "label": "Source / licence",
+       "help": "D'où vient le fichier et à quelles conditions",
+       "group": "Origine"
+      }
+     },
+     "group": "Source"
+    },
+    {
+     "key": "read_method",
+     "label": "Read method",
+     "type": "select",
+     "options": [
+      {
+       "value": "obd",
+       "label": "OBD port",
+       "l10n": {
+        "de": {
+         "label": "OBD-Buchse"
+        },
+        "pl": {
+         "label": "Gniazdo OBD"
+        },
+        "fr": {
+         "label": "Prise OBD"
+        }
+       }
+      },
+      {
+       "value": "bench",
+       "label": "Bench",
+       "l10n": {
+        "de": {
+         "label": "Bench"
+        },
+        "pl": {
+         "label": "Na stole (bench)"
+        },
+        "fr": {
+         "label": "Sur banc"
+        }
+       }
+      },
+      {
+       "value": "boot",
+       "label": "Boot mode",
+       "l10n": {
+        "de": {
+         "label": "Boot-Modus"
+        },
+        "pl": {
+         "label": "Tryb boot"
+        },
+        "fr": {
+         "label": "Mode boot"
+        }
+       }
+      },
+      {
+       "value": "other",
+       "label": "Other",
+       "l10n": {
+        "de": {
+         "label": "Sonstiges"
+        },
+        "pl": {
+         "label": "Inne"
+        },
+        "fr": {
+         "label": "Autre"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Auslesemethode",
+       "group": "Herkunft"
+      },
+      "pl": {
+       "label": "Metoda odczytu",
+       "group": "Pochodzenie"
+      },
+      "fr": {
+       "label": "Méthode de lecture",
+       "group": "Origine"
+      }
+     },
+     "group": "Source"
+    },
+    {
+     "key": "hw_no",
+     "label": "Hardware number",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Hardware-Nummer",
+       "group": "Steuergerätedaten"
+      },
+      "pl": {
+       "label": "Numer sprzętu",
+       "group": "Dane sterownika"
+      },
+      "fr": {
+       "label": "Numéro matériel",
+       "group": "Données du calculateur"
+      }
+     },
+     "group": "Control unit data",
+     "group_icon": "memory"
+    },
+    {
+     "key": "sw_no",
+     "label": "Software number",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Software-Nummer",
+       "group": "Steuergerätedaten"
+      },
+      "pl": {
+       "label": "Numer oprogramowania",
+       "group": "Dane sterownika"
+      },
+      "fr": {
+       "label": "Numéro logiciel",
+       "group": "Données du calculateur"
+      }
+     },
+     "group": "Control unit data"
+    },
+    {
+     "key": "cal_id",
+     "label": "Calibration ID",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Kalibrier-ID",
+       "group": "Steuergerätedaten"
+      },
+      "pl": {
+       "label": "ID kalibracji",
+       "group": "Dane sterownika"
+      },
+      "fr": {
+       "label": "ID de calibration",
+       "group": "Données du calculateur"
+      }
+     },
+     "group": "Control unit data"
+    },
+    {
+     "key": "file_name",
+     "label": "File name",
+     "type": "text",
+     "help": "Only the name: the file itself is not stored here",
+     "l10n": {
+      "de": {
+       "label": "Dateiname",
+       "help": "Nur der Name: die Datei selbst wird hier nicht gespeichert",
+       "group": "Datei"
+      },
+      "pl": {
+       "label": "Nazwa pliku",
+       "help": "Tylko nazwa: sam plik nie jest tu zapisywany",
+       "group": "Plik"
+      },
+      "fr": {
+       "label": "Nom du fichier",
+       "help": "Seulement le nom : le fichier lui-même n'est pas conservé ici",
+       "group": "Fichier"
+      }
+     },
+     "group": "File",
+     "group_icon": "file-document-outline"
+    },
+    {
+     "key": "sha256",
+     "label": "SHA-256",
+     "type": "text",
+     "help": "The checksum of the file, to recognise it later",
+     "l10n": {
+      "de": {
+       "label": "SHA-256",
+       "help": "Die Prüfsumme der Datei, um sie später wiederzuerkennen",
+       "group": "Datei"
+      },
+      "pl": {
+       "label": "SHA-256",
+       "help": "Suma kontrolna pliku, aby później go rozpoznać",
+       "group": "Plik"
+      },
+      "fr": {
+       "label": "SHA-256",
+       "help": "La somme de contrôle du fichier, pour le reconnaître plus tard",
+       "group": "Fichier"
+      }
+     },
+     "group": "File"
+    },
+    {
+     "key": "checksum_status",
+     "label": "Checksum status",
+     "type": "select",
+     "options": [
+      {
+       "value": "not_checked",
+       "label": "Not checked",
+       "l10n": {
+        "de": {
+         "label": "Nicht geprüft"
+        },
+        "pl": {
+         "label": "Nie sprawdzono"
+        },
+        "fr": {
+         "label": "Non vérifiée"
+        }
+       }
+      },
+      {
+       "value": "ok",
+       "label": "Matches",
+       "l10n": {
+        "de": {
+         "label": "Stimmt"
+        },
+        "pl": {
+         "label": "Zgodna"
+        },
+        "fr": {
+         "label": "Correcte"
+        }
+       }
+      },
+      {
+       "value": "corrected",
+       "label": "Corrected",
+       "l10n": {
+        "de": {
+         "label": "Korrigiert"
+        },
+        "pl": {
+         "label": "Poprawiona"
+        },
+        "fr": {
+         "label": "Corrigée"
+        }
+       }
+      },
+      {
+       "value": "mismatch",
+       "label": "Does not match",
+       "l10n": {
+        "de": {
+         "label": "Stimmt nicht"
+        },
+        "pl": {
+         "label": "Niezgodna"
+        },
+        "fr": {
+         "label": "Incorrecte"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Prüfsummenstatus",
+       "group": "Datei"
+      },
+      "pl": {
+       "label": "Stan sumy kontrolnej",
+       "group": "Plik"
+      },
+      "fr": {
+       "label": "État de la somme de contrôle",
+       "group": "Fichier"
+      }
+     },
+     "group": "File"
+    },
+    {
+     "key": "flashed_on",
+     "label": "Flashed on",
+     "type": "date",
+     "l10n": {
+      "de": {
+       "label": "Aufgespielt am",
+       "group": "Datei"
+      },
+      "pl": {
+       "label": "Wgrano dnia",
+       "group": "Plik"
+      },
+      "fr": {
+       "label": "Chargée le",
+       "group": "Fichier"
+      }
+     },
+     "group": "File"
+    },
+    {
+     "key": "parameters",
+     "label": "Parameters",
+     "type": "textarea",
+     "help": "One line each: name = value unit, e.g. boost target = 1.8 bar, rev limit = 6800 rpm. Gearbox: torque limit, clutch pressure, shift time.",
+     "l10n": {
+      "de": {
+       "label": "Parameter",
+       "help": "Eine Zeile je Wert: Name = Wert Einheit, z. B. Ladedruck-Soll = 1,8 bar, Drehzahlbegrenzer = 6800 U/min. Getriebe: Momentgrenze, Kupplungsdruck, Schaltzeit.",
+       "group": "Parameter"
+      },
+      "pl": {
+       "label": "Parametry",
+       "help": "Jedna linia na wartość: nazwa = wartość jednostka, np. zadane doładowanie = 1,8 bar, ogranicznik obrotów = 6800 obr/min. Skrzynia: limit momentu, ciśnienie sprzęgła, czas zmiany.",
+       "group": "Parametry"
+      },
+      "fr": {
+       "label": "Paramètres",
+       "help": "Une ligne par valeur : nom = valeur unité, p. ex. pression de suralimentation = 1,8 bar, limiteur = 6800 tr/min. Boîte : limite de couple, pression d'embrayage, temps de passage.",
+       "group": "Paramètres"
+      }
+     },
+     "group": "Parameters",
+     "group_icon": "equalizer"
+    },
+    {
+     "key": "hex_original",
+     "label": "Original block (hex)",
+     "type": "hex",
+     "help": "Only for a small block, up to 1100 bytes. Whole control unit files come in a later stage.",
+     "once": true,
+     "l10n": {
+      "de": {
+       "label": "Original-Block (Hex)",
+       "help": "Nur für einen kleinen Block, bis 1100 Byte. Ganze Steuergerätedateien kommen in einer späteren Stufe.",
+       "group": "Kalibrierblock (klein)"
+      },
+      "pl": {
+       "label": "Blok oryginalny (hex)",
+       "help": "Tylko dla małego bloku, do 1100 bajtów. Całe pliki sterownika pojawią się w późniejszym etapie.",
+       "group": "Blok kalibracji (mały)"
+      },
+      "fr": {
+       "label": "Bloc d'origine (hex)",
+       "help": "Seulement pour un petit bloc, jusqu'à 1100 octets. Les fichiers complets viendront à une étape ultérieure.",
+       "group": "Bloc de calibration (petit)"
+      }
+     },
+     "group": "Calibration block (small)",
+     "group_icon": "database"
+    },
+    {
+     "key": "hex_tuned",
+     "label": "Tuned block (hex)",
+     "type": "hex",
+     "help": "Compared byte by byte with the original, changed bytes are marked",
+     "compare": "hex_original",
+     "l10n": {
+      "de": {
+       "label": "Getunter Block (Hex)",
+       "help": "Wird Byte für Byte mit dem Original verglichen, geänderte Bytes sind markiert",
+       "group": "Kalibrierblock (klein)"
+      },
+      "pl": {
+       "label": "Blok po tuningu (hex)",
+       "help": "Porównywany bajt po bajcie z oryginałem, zmienione bajty są oznaczone",
+       "group": "Blok kalibracji (mały)"
+      },
+      "fr": {
+       "label": "Bloc après tune (hex)",
+       "help": "Comparé octet par octet à l'origine, les octets modifiés sont signalés",
+       "group": "Bloc de calibration (petit)"
+      }
+     },
+     "group": "Calibration block (small)"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "type": "textarea",
+     "l10n": {
+      "de": {
+       "label": "Notizen",
+       "group": "Notizen"
+      },
+      "pl": {
+       "label": "Notatki",
+       "group": "Notatki"
+      },
+      "fr": {
+       "label": "Notes",
+       "group": "Notes"
+      }
+     },
+     "group": "Notes",
+     "group_icon": "pencil"
+    }
+   ]
+  },
+  {
+   "id": "measurements",
+   "title": "Measurements",
+   "item": "Measurement",
+   "empty": "No measurements yet. Add one with the plus.",
+   "search": true,
+   "order": {
+    "by": "date",
+    "dir": "desc"
+   },
+   "l10n": {
+    "de": {
+     "title": "Messungen",
+     "item": "Messung",
+     "empty": "Noch keine Messungen. Füge mit dem Plus eine hinzu."
+    },
+    "pl": {
+     "title": "Pomiary",
+     "item": "Pomiar",
+     "empty": "Brak pomiarów. Dodaj pierwszy plusem."
+    },
+    "fr": {
+     "title": "Mesures",
+     "item": "Mesure",
+     "empty": "Aucune mesure. Ajoutez-en une avec le plus."
+    }
+   },
+   "fields": [
+    {
+     "key": "type",
+     "label": "Type",
+     "type": "select",
+     "required": true,
+     "role": "title",
+     "options": [
+      {
+       "value": "dyno",
+       "label": "Dyno run",
+       "l10n": {
+        "de": {
+         "label": "Prüfstandlauf"
+        },
+        "pl": {
+         "label": "Pomiar na hamowni"
+        },
+        "fr": {
+         "label": "Passage au banc"
+        }
+       }
+      },
+      {
+       "value": "datalog",
+       "label": "Data log",
+       "l10n": {
+        "de": {
+         "label": "Datenlog"
+        },
+        "pl": {
+         "label": "Log danych"
+        },
+        "fr": {
+         "label": "Journal de données"
+        }
+       }
+      },
+      {
+       "value": "health",
+       "label": "Health check",
+       "l10n": {
+        "de": {
+         "label": "Gesundheitscheck"
+        },
+        "pl": {
+         "label": "Kontrola stanu"
+        },
+        "fr": {
+         "label": "Contrôle de santé"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Art",
+       "group": "Messung"
+      },
+      "pl": {
+       "label": "Rodzaj",
+       "group": "Pomiar"
+      },
+      "fr": {
+       "label": "Type",
+       "group": "Mesure"
+      }
+     },
+     "group": "Measurement",
+     "group_icon": "chart-line"
+    },
+    {
+     "key": "tune_version",
+     "label": "Tune version",
+     "type": "text",
+     "help": "The version it was measured with, as in Tune versions",
+     "role": "subtitle",
+     "l10n": {
+      "de": {
+       "label": "Tune-Version",
+       "help": "Mit welcher Version gemessen wurde, wie unter Tune-Versionen",
+       "group": "Messung"
+      },
+      "pl": {
+       "label": "Wersja tuningu",
+       "help": "Z którą wersją mierzono, jak w Wersjach tuningu",
+       "group": "Pomiar"
+      },
+      "fr": {
+       "label": "Version de tune",
+       "help": "Avec quelle version la mesure a été faite, comme dans Versions de tune",
+       "group": "Mesure"
+      }
+     },
+     "group": "Measurement"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "type": "date",
+     "role": "subtitle",
+     "l10n": {
+      "de": {
+       "label": "Datum",
+       "group": "Messung"
+      },
+      "pl": {
+       "label": "Data",
+       "group": "Pomiar"
+      },
+      "fr": {
+       "label": "Date",
+       "group": "Mesure"
+      }
+     },
+     "group": "Measurement"
+    },
+    {
+     "key": "odometer",
+     "label": "Odometer",
+     "type": "number",
+     "help": "As the dashboard shows it",
+     "l10n": {
+      "de": {
+       "label": "Kilometerstand",
+       "help": "Wie ihn das Kombiinstrument zeigt",
+       "group": "Messung"
+      },
+      "pl": {
+       "label": "Przebieg",
+       "help": "Tak jak pokazuje zestaw wskaźników",
+       "group": "Pomiar"
+      },
+      "fr": {
+       "label": "Kilométrage",
+       "help": "Tel que l'affiche le tableau de bord",
+       "group": "Mesure"
+      }
+     },
+     "group": "Measurement"
+    },
+    {
+     "key": "place",
+     "label": "Place",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Ort",
+       "group": "Messung"
+      },
+      "pl": {
+       "label": "Miejsce",
+       "group": "Pomiar"
+      },
+      "fr": {
+       "label": "Lieu",
+       "group": "Mesure"
+      }
+     },
+     "group": "Measurement"
+    },
+    {
+     "key": "norm",
+     "label": "Correction standard",
+     "type": "select",
+     "options": [
+      {
+       "value": "sae_j1349",
+       "label": "SAE J1349",
+       "l10n": {
+        "de": {
+         "label": "SAE J1349"
+        },
+        "pl": {
+         "label": "SAE J1349"
+        },
+        "fr": {
+         "label": "SAE J1349"
+        }
+       }
+      },
+      {
+       "value": "din_70020",
+       "label": "DIN 70020",
+       "l10n": {
+        "de": {
+         "label": "DIN 70020"
+        },
+        "pl": {
+         "label": "DIN 70020"
+        },
+        "fr": {
+         "label": "DIN 70020"
+        }
+       }
+      },
+      {
+       "value": "iso_1585",
+       "label": "ISO 1585",
+       "l10n": {
+        "de": {
+         "label": "ISO 1585"
+        },
+        "pl": {
+         "label": "ISO 1585"
+        },
+        "fr": {
+         "label": "ISO 1585"
+        }
+       }
+      },
+      {
+       "value": "eec_80_1269",
+       "label": "EEC 80/1269",
+       "l10n": {
+        "de": {
+         "label": "EEC 80/1269"
+        },
+        "pl": {
+         "label": "EEC 80/1269"
+        },
+        "fr": {
+         "label": "EEC 80/1269"
+        }
+       }
+      },
+      {
+       "value": "none",
+       "label": "None / uncorrected",
+       "l10n": {
+        "de": {
+         "label": "Keine / unkorrigiert"
+        },
+        "pl": {
+         "label": "Brak / bez korekcji"
+        },
+        "fr": {
+         "label": "Aucune / non corrigé"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Korrekturnorm",
+       "group": "Bedingungen"
+      },
+      "pl": {
+       "label": "Norma korekcji",
+       "group": "Warunki"
+      },
+      "fr": {
+       "label": "Norme de correction",
+       "group": "Conditions"
+      }
+     },
+     "group": "Conditions",
+     "group_icon": "white-balance-sunny"
+    },
+    {
+     "key": "factor",
+     "label": "Correction factor",
+     "type": "number",
+     "l10n": {
+      "de": {
+       "label": "Korrekturfaktor",
+       "group": "Bedingungen"
+      },
+      "pl": {
+       "label": "Współczynnik korekcji",
+       "group": "Warunki"
+      },
+      "fr": {
+       "label": "Facteur de correction",
+       "group": "Conditions"
+      }
+     },
+     "group": "Conditions"
+    },
+    {
+     "key": "temp",
+     "label": "Air temperature (°C)",
+     "type": "number",
+     "l10n": {
+      "de": {
+       "label": "Lufttemperatur (°C)",
+       "group": "Bedingungen"
+      },
+      "pl": {
+       "label": "Temperatura powietrza (°C)",
+       "group": "Warunki"
+      },
+      "fr": {
+       "label": "Température de l'air (°C)",
+       "group": "Conditions"
+      }
+     },
+     "group": "Conditions"
+    },
+    {
+     "key": "pressure",
+     "label": "Air pressure (hPa)",
+     "type": "number",
+     "l10n": {
+      "de": {
+       "label": "Luftdruck (hPa)",
+       "group": "Bedingungen"
+      },
+      "pl": {
+       "label": "Ciśnienie powietrza (hPa)",
+       "group": "Warunki"
+      },
+      "fr": {
+       "label": "Pression de l'air (hPa)",
+       "group": "Conditions"
+      }
+     },
+     "group": "Conditions"
+    },
+    {
+     "key": "humidity",
+     "label": "Humidity (%)",
+     "type": "number",
+     "l10n": {
+      "de": {
+       "label": "Luftfeuchte (%)",
+       "group": "Bedingungen"
+      },
+      "pl": {
+       "label": "Wilgotność (%)",
+       "group": "Warunki"
+      },
+      "fr": {
+       "label": "Humidité (%)",
+       "group": "Conditions"
+      }
+     },
+     "group": "Conditions"
+    },
+    {
+     "key": "fuel",
+     "label": "Fuel",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Kraftstoff",
+       "group": "Bedingungen"
+      },
+      "pl": {
+       "label": "Paliwo",
+       "group": "Warunki"
+      },
+      "fr": {
+       "label": "Carburant",
+       "group": "Conditions"
+      }
+     },
+     "group": "Conditions"
+    },
+    {
+     "key": "gear",
+     "label": "Gear",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Gang",
+       "group": "Bedingungen"
+      },
+      "pl": {
+       "label": "Bieg",
+       "group": "Warunki"
+      },
+      "fr": {
+       "label": "Rapport",
+       "group": "Conditions"
+      }
+     },
+     "group": "Conditions"
+    },
+    {
+     "key": "pmax",
+     "label": "Peak power (kW)",
+     "type": "number",
+     "l10n": {
+      "de": {
+       "label": "Spitzenleistung (kW)",
+       "group": "Ergebnis"
+      },
+      "pl": {
+       "label": "Moc maksymalna (kW)",
+       "group": "Wynik"
+      },
+      "fr": {
+       "label": "Puissance maxi (kW)",
+       "group": "Résultat"
+      }
+     },
+     "group": "Result",
+     "group_icon": "gauge"
+    },
+    {
+     "key": "pmax_rpm",
+     "label": "Speed at peak power (rpm)",
+     "type": "number",
+     "l10n": {
+      "de": {
+       "label": "Drehzahl bei Spitzenleistung (U/min)",
+       "group": "Ergebnis"
+      },
+      "pl": {
+       "label": "Obroty przy mocy maks. (obr/min)",
+       "group": "Wynik"
+      },
+      "fr": {
+       "label": "Régime à la puissance maxi (tr/min)",
+       "group": "Résultat"
+      }
+     },
+     "group": "Result"
+    },
+    {
+     "key": "tmax",
+     "label": "Peak torque (Nm)",
+     "type": "number",
+     "l10n": {
+      "de": {
+       "label": "Spitzendrehmoment (Nm)",
+       "group": "Ergebnis"
+      },
+      "pl": {
+       "label": "Moment maksymalny (Nm)",
+       "group": "Wynik"
+      },
+      "fr": {
+       "label": "Couple maxi (Nm)",
+       "group": "Résultat"
+      }
+     },
+     "group": "Result"
+    },
+    {
+     "key": "tmax_rpm",
+     "label": "Speed at peak torque (rpm)",
+     "type": "number",
+     "l10n": {
+      "de": {
+       "label": "Drehzahl bei Spitzendrehmoment (U/min)",
+       "group": "Ergebnis"
+      },
+      "pl": {
+       "label": "Obroty przy momencie maks. (obr/min)",
+       "group": "Wynik"
+      },
+      "fr": {
+       "label": "Régime au couple maxi (tr/min)",
+       "group": "Résultat"
+      }
+     },
+     "group": "Result"
+    },
+    {
+     "key": "curve",
+     "label": "Curve",
+     "type": "textarea",
+     "help": "One point per line: rpm; kW; Nm",
+     "l10n": {
+      "de": {
+       "label": "Kurve",
+       "help": "Ein Punkt je Zeile: U/min; kW; Nm",
+       "group": "Kurve und Kennwerte"
+      },
+      "pl": {
+       "label": "Krzywa",
+       "help": "Jeden punkt w linii: obr/min; kW; Nm",
+       "group": "Krzywa i wartości"
+      },
+      "fr": {
+       "label": "Courbe",
+       "help": "Un point par ligne : tr/min ; kW ; Nm",
+       "group": "Courbe et valeurs"
+      }
+     },
+     "group": "Curve and key values",
+     "group_icon": "chart"
+    },
+    {
+     "key": "keyvals",
+     "label": "Key values",
+     "type": "textarea",
+     "help": "From logs: max boost error, min lambda, max knock retard, fuel trims, rail deviation",
+     "l10n": {
+      "de": {
+       "label": "Kennwerte",
+       "help": "Aus Logs: max. Ladedruckfehler, min. Lambda, max. Klopfrücknahme, Gemischkorrekturen, Raildruckabweichung",
+       "group": "Kurve und Kennwerte"
+      },
+      "pl": {
+       "label": "Wartości kluczowe",
+       "help": "Z logów: maks. błąd doładowania, min. lambda, maks. redukcja zapłonu przy spalaniu stukowym, korekty mieszanki, odchyłka ciśnienia w listwie",
+       "group": "Krzywa i wartości"
+      },
+      "fr": {
+       "label": "Valeurs clés",
+       "help": "Des journaux : écart de pression de suralimentation maxi, lambda mini, retard cliquetis maxi, corrections de richesse, écart de pression rail",
+       "group": "Courbe et valeurs"
+      }
+     },
+     "group": "Curve and key values"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "type": "textarea",
+     "l10n": {
+      "de": {
+       "label": "Notizen",
+       "group": "Notizen"
+      },
+      "pl": {
+       "label": "Notatki",
+       "group": "Notatki"
+      },
+      "fr": {
+       "label": "Notes",
+       "group": "Notes"
+      }
+     },
+     "group": "Notes",
+     "group_icon": "pencil"
+    }
+   ]
+  },
+  {
+   "id": "gearbox",
+   "title": "Gearbox",
+   "item": "Gearbox change",
+   "empty": "No gearbox changes yet. Add one with the plus.",
+   "search": true,
+   "order": {
+    "by": "date",
+    "dir": "desc"
+   },
+   "l10n": {
+    "de": {
+     "title": "Getriebe",
+     "item": "Schaltänderung",
+     "empty": "Noch keine Schaltänderungen. Füge mit dem Plus eine hinzu."
+    },
+    "pl": {
+     "title": "Skrzynia biegów",
+     "item": "Zmiana skrzyni",
+     "empty": "Brak zmian skrzyni. Dodaj pierwszą plusem."
+    },
+    "fr": {
+     "title": "Boîte de vitesses",
+     "item": "Modification de boîte",
+     "empty": "Aucune modification de boîte. Ajoutez-en une avec le plus."
+    }
+   },
+   "fields": [
+    {
+     "key": "description",
+     "label": "Description",
+     "type": "text",
+     "required": true,
+     "role": "title",
+     "l10n": {
+      "de": {
+       "label": "Beschreibung",
+       "group": "Änderung"
+      },
+      "pl": {
+       "label": "Opis",
+       "group": "Zmiana"
+      },
+      "fr": {
+       "label": "Description",
+       "group": "Modification"
+      }
+     },
+     "group": "Change",
+     "group_icon": "car-shift-pattern"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "type": "date",
+     "role": "subtitle",
+     "l10n": {
+      "de": {
+       "label": "Datum",
+       "group": "Änderung"
+      },
+      "pl": {
+       "label": "Data",
+       "group": "Zmiana"
+      },
+      "fr": {
+       "label": "Date",
+       "group": "Modification"
+      }
+     },
+     "group": "Change"
+    },
+    {
+     "key": "reason",
+     "label": "Reason",
+     "type": "text",
+     "role": "subtitle",
+     "l10n": {
+      "de": {
+       "label": "Grund",
+       "group": "Änderung"
+      },
+      "pl": {
+       "label": "Powód",
+       "group": "Zmiana"
+      },
+      "fr": {
+       "label": "Raison",
+       "group": "Modification"
+      }
+     },
+     "group": "Change"
+    },
+    {
+     "key": "result",
+     "label": "Result",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Ergebnis",
+       "group": "Änderung"
+      },
+      "pl": {
+       "label": "Rezultat",
+       "group": "Zmiana"
+      },
+      "fr": {
+       "label": "Résultat",
+       "group": "Modification"
+      }
+     },
+     "group": "Change"
+    },
+    {
+     "key": "ratios",
+     "label": "Ratios",
+     "type": "text",
+     "help": "As text, for example 3.46 / 1.95 / 1.28",
+     "l10n": {
+      "de": {
+       "label": "Übersetzungen",
+       "help": "Als Text, zum Beispiel 3,46 / 1,95 / 1,28",
+       "group": "Auslegung"
+      },
+      "pl": {
+       "label": "Przełożenia",
+       "help": "Jako tekst, na przykład 3,46 / 1,95 / 1,28",
+       "group": "Konfiguracja"
+      },
+      "fr": {
+       "label": "Rapports",
+       "help": "En texte, par exemple 3,46 / 1,95 / 1,28",
+       "group": "Configuration"
+      }
+     },
+     "group": "Set-up",
+     "group_icon": "cog"
+    },
+    {
+     "key": "clutch",
+     "label": "Clutch",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Kupplung",
+       "group": "Auslegung"
+      },
+      "pl": {
+       "label": "Sprzęgło",
+       "group": "Konfiguracja"
+      },
+      "fr": {
+       "label": "Embrayage",
+       "group": "Configuration"
+      }
+     },
+     "group": "Set-up"
+    },
+    {
+     "key": "differential",
+     "label": "Differential",
+     "type": "text",
+     "l10n": {
+      "de": {
+       "label": "Differenzial",
+       "group": "Auslegung"
+      },
+      "pl": {
+       "label": "Dyferencjał",
+       "group": "Konfiguracja"
+      },
+      "fr": {
+       "label": "Différentiel",
+       "group": "Configuration"
+      }
+     },
+     "group": "Set-up"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "type": "textarea",
+     "l10n": {
+      "de": {
+       "label": "Notizen",
+       "group": "Notizen"
+      },
+      "pl": {
+       "label": "Notatki",
+       "group": "Notatki"
+      },
+      "fr": {
+       "label": "Notes",
+       "group": "Notes"
+      }
+     },
+     "group": "Notes",
+     "group_icon": "pencil"
+    }
+   ]
+  },
+  {
+   "id": "approvals",
+   "title": "Approvals",
+   "item": "Proof",
+   "empty": "No proofs yet. Add one with the plus.",
+   "search": true,
+   "order": {
+    "by": "date",
+    "dir": "desc"
+   },
+   "l10n": {
+    "de": {
+     "title": "Nachweise",
+     "item": "Nachweis",
+     "empty": "Noch keine Nachweise. Füge mit dem Plus einen hinzu."
+    },
+    "pl": {
+     "title": "Dokumenty",
+     "item": "Dokument",
+     "empty": "Brak dokumentów. Dodaj pierwszy plusem."
+    },
+    "fr": {
+     "title": "Justificatifs",
+     "item": "Justificatif",
+     "empty": "Aucun justificatif. Ajoutez-en un avec le plus."
+    }
+   },
+   "fields": [
+    {
+     "key": "type",
+     "label": "Type",
+     "type": "select",
+     "required": true,
+     "role": "title",
+     "options": [
+      {
+       "value": "abe",
+       "label": "ABE (general operating permit)",
+       "l10n": {
+        "de": {
+         "label": "ABE (Allgemeine Betriebserlaubnis)"
+        },
+        "pl": {
+         "label": "ABE (niemieckie ogólne pozwolenie)"
+        },
+        "fr": {
+         "label": "ABE (homologation générale allemande)"
+        }
+       }
+      },
+      {
+       "value": "ece",
+       "label": "EC / ECE type approval",
+       "l10n": {
+        "de": {
+         "label": "EG- / ECE-Genehmigung"
+        },
+        "pl": {
+         "label": "Homologacja WE / ECE"
+        },
+        "fr": {
+         "label": "Homologation CE / ECE"
+        }
+       }
+      },
+      {
+       "value": "parts_report",
+       "label": "Parts report",
+       "l10n": {
+        "de": {
+         "label": "Teilegutachten"
+        },
+        "pl": {
+         "label": "Opinia o części"
+        },
+        "fr": {
+         "label": "Expertise de la pièce"
+        }
+       }
+      },
+      {
+       "value": "single",
+       "label": "Single approval",
+       "l10n": {
+        "de": {
+         "label": "Einzelabnahme"
+        },
+        "pl": {
+         "label": "Odbiór indywidualny"
+        },
+        "fr": {
+         "label": "Réception à titre isolé"
+        }
+       }
+      },
+      {
+       "value": "registration",
+       "label": "Registration entry",
+       "l10n": {
+        "de": {
+         "label": "Eintragung in die Papiere"
+        },
+        "pl": {
+         "label": "Wpis w dokumentach pojazdu"
+        },
+        "fr": {
+         "label": "Inscription dans les papiers"
+        }
+       }
+      },
+      {
+       "value": "invoice",
+       "label": "Invoice",
+       "l10n": {
+        "de": {
+         "label": "Rechnung"
+        },
+        "pl": {
+         "label": "Faktura"
+        },
+        "fr": {
+         "label": "Facture"
+        }
+       }
+      },
+      {
+       "value": "inspection",
+       "label": "Inspection report",
+       "l10n": {
+        "de": {
+         "label": "Prüfbericht"
+        },
+        "pl": {
+         "label": "Protokół z badania"
+        },
+        "fr": {
+         "label": "Rapport de contrôle"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Art",
+       "group": "Dokument"
+      },
+      "pl": {
+       "label": "Rodzaj",
+       "group": "Dokument"
+      },
+      "fr": {
+       "label": "Type",
+       "group": "Document"
+      }
+     },
+     "group": "Document",
+     "group_icon": "file-document-outline"
+    },
+    {
+     "key": "number",
+     "label": "Number",
+     "type": "text",
+     "role": "subtitle",
+     "l10n": {
+      "de": {
+       "label": "Nummer",
+       "group": "Dokument"
+      },
+      "pl": {
+       "label": "Numer",
+       "group": "Dokument"
+      },
+      "fr": {
+       "label": "Numéro",
+       "group": "Document"
+      }
+     },
+     "group": "Document"
+    },
+    {
+     "key": "issuer",
+     "label": "Issued by",
+     "type": "text",
+     "role": "subtitle",
+     "l10n": {
+      "de": {
+       "label": "Ausgestellt von",
+       "group": "Dokument"
+      },
+      "pl": {
+       "label": "Wystawca",
+       "group": "Dokument"
+      },
+      "fr": {
+       "label": "Délivré par",
+       "group": "Document"
+      }
+     },
+     "group": "Document"
+    },
+    {
+     "key": "date",
+     "label": "Issued on",
+     "type": "date",
+     "l10n": {
+      "de": {
+       "label": "Ausgestellt am",
+       "group": "Dokument"
+      },
+      "pl": {
+       "label": "Data wystawienia",
+       "group": "Dokument"
+      },
+      "fr": {
+       "label": "Délivré le",
+       "group": "Document"
+      }
+     },
+     "group": "Document"
+    },
+    {
+     "key": "related",
+     "label": "Part or stage",
+     "type": "text",
+     "help": "The part or stage this proof belongs to",
+     "l10n": {
+      "de": {
+       "label": "Teil oder Stufe",
+       "help": "Das Teil oder die Stufe, zu der der Nachweis gehört",
+       "group": "Dokument"
+      },
+      "pl": {
+       "label": "Część lub etap",
+       "help": "Część lub etap, którego dotyczy dokument",
+       "group": "Dokument"
+      },
+      "fr": {
+       "label": "Pièce ou étape",
+       "help": "La pièce ou l'étape concernée",
+       "group": "Document"
+      }
+     },
+     "group": "Document"
+    },
+    {
+     "key": "entry_date",
+     "label": "Entered on",
+     "type": "date",
+     "l10n": {
+      "de": {
+       "label": "Eingetragen am",
+       "group": "Eintragung und Versicherung"
+      },
+      "pl": {
+       "label": "Wpisano dnia",
+       "group": "Wpis i ubezpieczenie"
+      },
+      "fr": {
+       "label": "Inscrit le",
+       "group": "Inscription et assurance"
+      }
+     },
+     "group": "Registration and insurance",
+     "group_icon": "shield-check"
+    },
+    {
+     "key": "insurance_date",
+     "label": "Insurer informed on",
+     "type": "date",
+     "l10n": {
+      "de": {
+       "label": "Versicherung informiert am",
+       "group": "Eintragung und Versicherung"
+      },
+      "pl": {
+       "label": "Ubezpieczyciel poinformowany",
+       "group": "Wpis i ubezpieczenie"
+      },
+      "fr": {
+       "label": "Assureur informé le",
+       "group": "Inscription et assurance"
+      }
+     },
+     "group": "Registration and insurance"
+    },
+    {
+     "key": "legal",
+     "label": "Road-legal",
+     "type": "select",
+     "options": [
+      {
+       "value": "yes",
+       "label": "Yes, road-legal",
+       "l10n": {
+        "de": {
+         "label": "Ja, straßenzugelassen"
+        },
+        "pl": {
+         "label": "Tak, dopuszczone do ruchu"
+        },
+        "fr": {
+         "label": "Oui, conforme à la route"
+        }
+       }
+      },
+      {
+       "value": "no",
+       "label": "No, not road-legal",
+       "l10n": {
+        "de": {
+         "label": "Nein, nicht straßentauglich"
+        },
+        "pl": {
+         "label": "Nie, niedopuszczone do ruchu"
+        },
+        "fr": {
+         "label": "Non, non conforme à la route"
+        }
+       }
+      },
+      {
+       "value": "track_only",
+       "label": "Track use only",
+       "l10n": {
+        "de": {
+         "label": "Nur Rennstrecke"
+        },
+        "pl": {
+         "label": "Tylko tor"
+        },
+        "fr": {
+         "label": "Circuit uniquement"
+        }
+       }
+      }
+     ],
+     "l10n": {
+      "de": {
+       "label": "Straßenzulassung",
+       "group": "Eintragung und Versicherung"
+      },
+      "pl": {
+       "label": "Dopuszczenie do ruchu",
+       "group": "Wpis i ubezpieczenie"
+      },
+      "fr": {
+       "label": "Conformité routière",
+       "group": "Inscription et assurance"
+      }
+     },
+     "group": "Registration and insurance"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "type": "textarea",
+     "l10n": {
+      "de": {
+       "label": "Notizen",
+       "group": "Notizen"
+      },
+      "pl": {
+       "label": "Notatki",
+       "group": "Notatki"
+      },
+      "fr": {
+       "label": "Notes",
+       "group": "Notes"
+      }
+     },
+     "group": "Notes",
+     "group_icon": "pencil"
+    }
+   ]
+  }
+ ],
+ "docs": "Tuning record keeps the documentation of a modified car in one place: what was fitted, which tune version runs, what was measured and which proofs exist.\n\nPages: Stages (Stage 1, 2, 3 or free text, with period, odometer, goal and status), Parts (from planned to installed or removed, with part number, installer, torque spec and approval), Tune versions (tuner, tool, hardware and software numbers, calibration ID, file name and checksum as text, parameters; a small hex block up to 1100 bytes is compared byte by byte with the original), Measurements (dyno runs, data logs and health checks with correction standard and conditions, so before and after can be compared fairly), Gearbox (changes to shifting, ratios, clutch, differential) and Approvals (ABE, ECE approval, parts report, single approval, registration entry, invoices, inspection reports).\n\nReminders: a check after a tune and a check of the fitted parts, counted in kilometres from the moment you add the integration (Done starts the count again). Both can be switched off or changed in the settings.\n\nWhat it is not: no flash tool, no distribution of files, no tuning advice. It stores no control unit files, only text and one small hex block. Entries for removing or switching off a DPF, EGR, AdBlue / SCR or catalytic converter are not supported: such work is not road-legal.\n\nLegal hint: documentation only, not legal advice. Changes can affect the type approval; in Germany see section 19 StVZO.",
+ "interfaces": [
+  {
+   "direction": "offers",
+   "name": "Stages",
+   "path": "/api/v1/vehicles/<id>/modules/tuning/stages",
+   "note": "GET: the entries; POST: add, change and delete entries"
+  },
+  {
+   "direction": "offers",
+   "name": "Parts",
+   "path": "/api/v1/vehicles/<id>/modules/tuning/parts",
+   "note": "GET: the entries; POST: add, change and delete entries"
+  },
+  {
+   "direction": "offers",
+   "name": "Tune versions",
+   "path": "/api/v1/vehicles/<id>/modules/tuning/tunes",
+   "note": "GET: the entries; POST: add, change and delete entries; fields marked once keep their first value"
+  },
+  {
+   "direction": "offers",
+   "name": "Measurements",
+   "path": "/api/v1/vehicles/<id>/modules/tuning/measurements",
+   "note": "GET: the entries; POST: add, change and delete entries"
+  },
+  {
+   "direction": "offers",
+   "name": "Gearbox changes",
+   "path": "/api/v1/vehicles/<id>/modules/tuning/gearbox",
+   "note": "GET: the entries; POST: add, change and delete entries"
+  },
+  {
+   "direction": "offers",
+   "name": "Approvals",
+   "path": "/api/v1/vehicles/<id>/modules/tuning/approvals",
+   "note": "GET: the entries; POST: add, change and delete entries"
+  }
+ ]
+}
