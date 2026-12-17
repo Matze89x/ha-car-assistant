@@ -105,7 +105,6 @@
 <h2 class="vd-group-h">{{ _('abt.title') }}</h2>
 {# the data that passes the app: today and 30 days as figures, a small chart, the biggest consumers; the window behind the button has everything (docs/design.md, About) #}
 <section class="card about-data">
-  <p class="hint">{{ icon('info', 14) }} {{ _('abt.scope') }}</p>
   {% if data.any %}
   <div class="sub-card">
     {{ sub_h('swap-vertical', _('abt.volume')) }}
@@ -129,6 +128,7 @@
   {% else %}
   <div class="empty-state">{{ icon('swap-vertical', 36) }}<p>{{ _('abt.empty') }}</p></div>
   {% endif %}
+  <p class="hint">{{ icon('info', 14) }} {{ _('abt.scope') }}</p>
   <div class="form-bar"><a class="button" href="{{ base }}/about/data" aria-label="{{ _('abt.details') }}">{{ icon('chart', 18) }}<span>{{ _('abt.details') }}</span></a></div>
 </section>
 </div>
