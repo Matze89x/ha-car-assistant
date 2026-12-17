@@ -2898,6 +2898,9 @@ dialog.upd-dlg > .addon-dlg-body > .upd-news { display: flex; flex-direction: co
 .upd-prog[data-state="failed"] .bar-fill { background: linear-gradient(90deg, rgba(var(--overdue-rgb), .7), var(--overdue)); }
 dialog.upd-dlg[data-busy] form .form-bar { display: none; }
 dialog.upd-dlg[data-busy] .vsw-x { opacity: .35; pointer-events: none; }
+.scan-prog-acts { display: flex; justify-content: flex-end; gap: 8px; }  /* the bar of a scan (scanup.js): Cancel, and Try again when the connection dropped */
+.scan-prog-acts .button { margin: 0; }
+.scan-prog-acts [hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .upd-prog .bar-fill { transition: none; animation: none; } }
 .upd-log > .hint, .upd-md > .hint { margin: 0; }
 .upd-md > :first-child { margin-top: 0; }
@@ -4109,7 +4112,7 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 /* fuel receipt scan */
 .fuel-scan { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin: 0; }  /* Scan on the left, Load file on the right, above the fields */
 .fuel-scan .button { width: 100%; justify-content: center; margin: 0; }
-.fuel-scan .hint { grid-column: 1 / -1; margin: 0; }
+.fuel-scan .hint, .fuel-scan .upd-prog { grid-column: 1 / -1; margin: 0; }
 .tp-add .fuel-form .form-bar { justify-content: flex-end; margin-top: 4px; }
 .tp-add .fuel-form { container: addform / inline-size; }  /* the panel of a new fill-up is as tight as its width: on the narrowest phone Cancel keeps only its cross, like the edit forms of the cards */
 @container addform (max-width: 290px) {

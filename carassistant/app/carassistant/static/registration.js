@@ -3,7 +3,7 @@
    certificate says something else, the fields are only named, and one button takes the values over. Nothing is saved before the person presses Save.
    The window (it opens from the Scan button of the page header): [data-regscan] (the address of the scan, the words in data-t-*), the buttons
    [data-reg-btn="camera|file"] with their hidden inputs [data-reg-file="camera|file"], the line [data-reg-note], the button [data-reg-apply] and the switch
-   [data-reg-insp] (the next inspection as an appointment), [data-regjob] (the address of the jobs: the scan runs as a short job that the page asks for) and the bar [data-reg-prog]. When the reading is over the window is open again if it was closed meanwhile - the answer (and
+   [data-reg-insp] (the next inspection as an appointment), [data-regjob] (the address of the jobs: the scan runs as a short job that the page asks for) and the bar [data-reg-prog] (built by scanup.js). When the reading is over the window is open again if it was closed meanwhile - the answer (and
    the question about differing values) is never missed - and closing it after something was filled leads to the first field that was. */
 (function () {
   var root = document.querySelector('[data-regscan]'), form = document.getElementById('vform');
@@ -166,35 +166,33 @@
     apply.hidden = !pending.length;
   }
 
-  /* The bar of the waiting: calm, words and seconds above it, the width follows the readings that are done (a guess at how many it needs - the light on the
-     bar says "working", as with the update). */
+  /* The bar of the waiting (static/scanup.js: one component for both scans): preparing, uploading with the real percent, reading with the seconds, checking
+     with what is found so far, done. Cancel ends the waiting here (an upload is stopped; what the server still reads is forgotten by it after ten minutes). */
+  var bar = null, run = null; /* run: the scan that is going on {stop(), blob} */
   function progress(d) {
-    if (!prog) return;
-    var found = (d.found || []).length, pct = d.phase === 'done' ? 100 : (d.phase === 'checking' ? Math.min(90, 28 + (d.readings || 1) * 20) : 10);
-    prog.hidden = false;
-    if (d.phase === 'done' || d.phase === 'error') prog.removeAttribute('data-live'); else prog.setAttribute('data-live', '');
-    prog.querySelector('[data-reg-fill]').style.width = pct + '%';
-    prog.querySelector('[data-reg-phase]').textContent = t(d.phase === 'checking' ? 'p_checking' : 'p_reading');
-    prog.querySelector('[data-reg-secs]').textContent = Math.round(d.elapsed || 0) + ' s';
-    prog.querySelector('[data-reg-so-far]').textContent = found ? t('p_found').replace('{n}', String(found)) : '';
+    if (!bar) return;
+    bar.phase(d.phase === 'checking' ? 'checking' : 'reading', { secs: d.elapsed, found: (d.found || []).length, readings: d.readings });
   }
 
   var TICK = 700, GIVE_UP = 300000; /* ms between two questions; the page stops asking after five minutes (the server forgets a job after ten) */
-  function follow(url, id, began, fails, over) { /* asks for the job until it is done; every answer shows what is known so far */
-    setTimeout(function () {
+  function follow(url, id, began, fails, over, me) { /* asks for the job until it is done; every answer shows what is known so far */
+    me.timer = setTimeout(function () {
+      if (me.stopped) return;
       fetch(url + '/' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
         .then(function (d) {
-          progress(d);
-          if (d.phase === 'done') { preview(d); finish(d); over(); return; }
+          if (me.stopped) return;
+          if (d.phase === 'done') { if (bar) bar.phase('done'); preview(d); finish(d); over(); return; }
           if (d.phase === 'error') { show(t('err'), 'warn'); over(); return; }
+          progress(d);
           preview(d);
           if (Date.now() - began > GIVE_UP) { show(t('err'), 'warn'); over(); return; }
-          follow(url, id, began, 0, over);
+          follow(url, id, began, 0, over, me);
         })
         .catch(function () {
+          if (me.stopped) return;
           if (fails >= 3 || Date.now() - began > GIVE_UP) { show(t('err'), 'warn'); over(); return; } /* a network that hiccups is asked again, three times */
-          follow(url, id, began, fails + 1, over);
+          follow(url, id, began, fails + 1, over, me);
         });
     }, TICK);
   }
@@ -202,27 +200,66 @@
   document.addEventListener('change', function (e) {
     var input = e.target;
     if (!input || !input.matches || !input.matches('[data-reg-file]') || !input.files || !input.files[0]) return;
-    var file = input.files[0], jobs = root.getAttribute('data-regjob');
+    var file = input.files[0], jobs = root.getAttribute('data-regjob'), me = { stopped: false, sending: null, timer: 0 };
+    var staged = !!(jobs && prog && window.CAScan);
     function busy(on) { buttons.forEach(function (b) { b.disabled = on; }); }
     function over() {
+      me.stopped = true;
       busy(false);
       input.value = '';
-      if (prog && !prog.hasAttribute('data-live')) setTimeout(function () { prog.hidden = true; }, 1200);
-      else if (prog) prog.hidden = true;
+      if (bar) { if (prog.getAttribute('data-seen') && /done$/.test(prog.getAttribute('data-seen'))) setTimeout(function () { if (run === me) bar.hide(); }, 1200); else bar.hide(); }
       if (root.tagName === 'DIALOG' && !root.open && root.showModal) root.showModal(); /* closed while it was reading: the answer is shown */
     }
-    if (jobs && prog) show(''); else show(t('busy'), 'busy'); /* (the bar says what the note would) */
+    function stop() { /* Cancel: nothing more is asked or sent */
+      me.stopped = true;
+      clearTimeout(me.timer);
+      if (me.sending) me.sending.abort();
+      busy(false);
+      input.value = '';
+      if (bar) bar.hide();
+      show(t('p_cancelled'), '');
+    }
+    if (staged) show(''); else show(t('busy'), 'busy'); /* (the bar says what the note would) */
     apply.hidden = true;
     placed = {};
     if (insp) insp.hidden = true; /* what the last scan offered is not offered any more: the next answer says what is */
     busy(true);
-    shrink(file, function (blob) {
+    run = me;
+    if (staged) {
+      bar = window.CAScan.bar(prog, t, { cancel: stop, retry: function () { upload(me.blob); } });
+      bar.reset();
+      bar.phase('prepare');
+    }
+    function upload(blob) { /* the photo goes with the percent reported; a dropped connection offers another try with the same photo */
       var headers = { 'Content-Type': blob.type || 'application/octet-stream' };
-      if (jobs) { /* the new way: the answer of the POST is a job number, the rest is asked for while it is read */
-        progress({ phase: 'reading', elapsed: 0 });
+      me.blob = blob;
+      me.stopped = false;
+      bar.phase('upload', { sent: 0, total: blob.size });
+      me.sending = window.CAScan.send(jobs, blob, headers, {
+        progress: function (sent, total) { if (!me.stopped) bar.phase('upload', { sent: sent, total: total }); },
+        done: function (text) {
+          var d;
+          try { d = JSON.parse(text); } catch (x) { d = null; }
+          if (me.stopped) return;
+          if (!d || !d.id) { show(t('err'), 'warn'); over(); return; }
+          bar.phase('reading', { secs: 0 });
+          follow(jobs, d.id, Date.now(), 0, over, me);
+        },
+        fail: function (kind) {
+          if (me.stopped) return;
+          if (kind === 'network') { me.stopped = true; bar.interrupted(); return; } /* the window stays busy: Try again or Cancel */
+          show(t('err'), 'warn'); over();
+        }
+      });
+    }
+    shrink(file, function (blob) {
+      if (me.stopped) return;
+      if (staged) { upload(blob); return; }
+      var headers = { 'Content-Type': blob.type || 'application/octet-stream' };
+      if (jobs) { /* the job without the bar (a page that has no scanup.js): the answer of the POST is a job number */
         fetch(jobs, { method: 'POST', body: blob, headers: headers, credentials: 'same-origin' })
           .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-          .then(function (d) { follow(jobs, d.id, Date.now(), 0, over); })
+          .then(function (d) { follow(jobs, d.id, Date.now(), 0, over, me); })
           .catch(function () { show(t('err'), 'warn'); over(); });
         return;
       }

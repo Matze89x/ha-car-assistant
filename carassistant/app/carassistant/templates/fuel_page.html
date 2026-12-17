@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, page_foot, field_input, flabel, disp, switch_row, del_form, msg_card, sub_h, plan_ask, steps, wizard_bar with context %}
-{% block scripts %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% if receipt_on %}<script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
+{% from "_macros.html" import icon, page_head, page_foot, field_input, flabel, disp, switch_row, del_form, msg_card, sub_h, plan_ask, steps, wizard_bar, scan_prog_t with context %}
+{% block scripts %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% if receipt_on %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% set vurl = base ~ '/v/' ~ v.id ~ '/e/fuel' %}
 {% set fu = vurl %}
@@ -31,6 +31,7 @@
       <button type="button" class="button small" data-scan-btn="file">{{ icon('upload', 16) }}<span>{{ _('fuel.scan_file') }}</span></button>
       <input type="file" accept="image/*" capture="environment" data-scan-file="camera" hidden>
       <input type="file" accept="image/*,application/pdf" data-scan-file="file" hidden>
+      <div class="upd-prog scan-prog" data-scan-prog hidden></div>
       <p class="hint scan-note" data-scan-note hidden></p>
     </div>
     {% endif %}
@@ -100,7 +101,7 @@
 {% endif %}
 {% endif %}
 
-<section class="tp-sec" id="fuel"{% if receipt_on %} data-scan="{{ base }}/v/{{ v.id }}/fuel/scan{{ view.query }}" data-t-busy="{{ _('fuel.scan_busy') }}" data-t-ok="{{ _('fuel.scan_ok') }}" data-t-fit="{{ _('fuel.scan_fit') }}" data-t-nofit="{{ _('fuel.scan_nofit') }}" data-t-station="{{ _('fuel.scan_station') }}" data-t-derived="{{ _('fuel.scan_derived') }}" data-t-derived_price_per_unit="{{ _('fuel.scan_derived_price') }}" data-t-derived_amount="{{ _('fuel.scan_derived_amount') }}" data-t-derived_price_total="{{ _('fuel.scan_derived_total') }}" data-t-none="{{ _('fuel.scan_none') }}" data-t-err="{{ _('fuel.scan_err') }}"{% endif %}>
+<section class="tp-sec" id="fuel"{% if receipt_on %} data-scan="{{ base }}/v/{{ v.id }}/fuel/scan{{ view.query }}" data-scanjob="{{ base }}/v/{{ v.id }}/fuel/scan/job{{ view.query }}" {{ scan_prog_t() }} data-t-busy="{{ _('fuel.scan_busy') }}" data-t-ok="{{ _('fuel.scan_ok') }}" data-t-fit="{{ _('fuel.scan_fit') }}" data-t-nofit="{{ _('fuel.scan_nofit') }}" data-t-station="{{ _('fuel.scan_station') }}" data-t-derived="{{ _('fuel.scan_derived') }}" data-t-derived_price_per_unit="{{ _('fuel.scan_derived_price') }}" data-t-derived_amount="{{ _('fuel.scan_derived_amount') }}" data-t-derived_price_total="{{ _('fuel.scan_derived_total') }}" data-t-none="{{ _('fuel.scan_none') }}" data-t-err="{{ _('fuel.scan_err') }}"{% endif %}>
   {% include "_invoice_booking.html" %}
   <div class="eq-panel tp-add" id="fuel-add" {{ 'hidden' if not (form and not edit_id) }}>{{ fuelform(none, fu) }}</div>
   <div class="eq-panel tp-add fs-panel" id="fuel-export" hidden>

@@ -38,6 +38,91 @@
     note.className = 'hint scan-note' + (tone ? ' ' + tone : '');
   }
 
+  /* The fuel receipt runs as a short job (receipt_web.py): the photo goes with the percent reported (static/scanup.js), the answer of the POST is a job number and the
+     page asks for it - the fields arrive while the rest is still read (date, amount, price, total, station: provisional, marked, replaced by the final reading)
+     and what the person types meanwhile is never overwritten. */
+  var TICK = 700, GIVE_UP = 300000; /* ms between two questions; the page stops asking after five minutes (the server forgets a job after ten) */
+
+  function put(form, d, mem, final) { /* the fields of a (partial) reading into the form; mem: {before, placed} of THIS scan; returns how many fields it filled */
+    var hits = 0;
+    FIELDS.forEach(function (name) {
+      var el = form.elements[name], v = d[name];
+      if (!el || !v) return;
+      if (Object.prototype.hasOwnProperty.call(mem.placed, name)) { if (el.value !== mem.placed[name]) return; } /* the person changed what the scan wrote: theirs stays */
+      else {
+        if (el.value !== mem.before[name]) return; /* typed while the scan runs: theirs stays */
+        if ((name === 'notes' || name === 'odometer_km') && el.value) return; /* never overwrite what somebody typed - or what the car's own reading gave */
+      }
+      if (el.value !== v) el.value = v;
+      mem.placed[name] = v;
+      el.classList.add('scan-hit');
+      el.addEventListener('input', function () { el.classList.remove('scan-hit'); }, { once: true });
+      hits++;
+    });
+    return hits;
+  }
+
+  function finish(d, form, note, t, mem) { /* the final answer: the words under the fields */
+    var hits = put(form, d, mem, true);
+    if (!hits && !Object.keys(mem.placed).length) { show(note, t('none'), 'warn'); return; }
+    var sure = d.checked && !(d.derived && d.derived.length), station = form.elements.station && d.station_ok === false && t('station'); /* a station that was only half read: the person completes it */
+    show(note, t('ok') + ' ' + (d.amount && d.price_per_unit && d.price_total ? (d.derived && d.derived.length ? (t('derived_' + d.derived[0]) || t('derived')) : (d.checked ? t('fit') : t('nofit'))) : '') + (station ? ' ' + station : ''), sure && !station ? 'ok' : 'warn');
+  }
+
+  function job(input, root, form, note, buttons, t, file) {
+    var url = root.getAttribute('data-scanjob'), parts = url.split('?'), prog = (input.parentNode && input.parentNode.querySelector('[data-scan-prog]')) || root.querySelector('[data-scan-prog]') || form.querySelector('[data-scan-prog]');
+    var me = { stopped: false, sending: null, timer: 0, blob: null }, mem = { before: {}, placed: {} }, bar = window.CAScan.bar(prog, t, { cancel: stop, retry: function () { upload(me.blob); } });
+    FIELDS.forEach(function (name) { if (form.elements[name]) mem.before[name] = form.elements[name].value; });
+    function busy(on) { buttons.forEach(function (b) { b.disabled = on; }); }
+    function over() { me.stopped = true; busy(false); input.value = ''; if (prog.getAttribute('data-seen') && /done$/.test(prog.getAttribute('data-seen'))) setTimeout(bar.hide, 1200); else bar.hide(); }
+    function stop() { me.stopped = true; clearTimeout(me.timer); if (me.sending) me.sending.abort(); busy(false); input.value = ''; bar.hide(); show(note, t('p_cancelled'), ''); }
+    function follow(id, began, fails) {
+      me.timer = setTimeout(function () {
+        if (me.stopped) return;
+        fetch(parts[0] + '/' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+          .then(function (d) {
+            if (me.stopped) return;
+            if (d.phase === 'done') { bar.phase('done'); finish(d.result || {}, form, note, t, mem); over(); return; }
+            if (d.phase === 'error') { show(note, t('err'), 'warn'); over(); return; }
+            bar.phase(d.phase === 'checking' ? 'checking' : 'reading', { secs: d.elapsed, found: (d.found || []).length, readings: d.readings });
+            if (d.result) put(form, d.result, mem, false);
+            if (Date.now() - began > GIVE_UP) { show(note, t('err'), 'warn'); over(); return; }
+            follow(id, began, 0);
+          })
+          .catch(function () {
+            if (me.stopped) return;
+            if (fails >= 3 || Date.now() - began > GIVE_UP) { show(note, t('err'), 'warn'); over(); return; } /* a network that hiccups is asked again, three times */
+            follow(id, began, fails + 1);
+          });
+      }, TICK);
+    }
+    function upload(blob) { /* a dropped connection offers another try with the same photo */
+      me.blob = blob; me.stopped = false;
+      bar.phase('upload', { sent: 0, total: blob.size });
+      me.sending = window.CAScan.send(url, blob, { 'Content-Type': blob.type || 'application/octet-stream' }, {
+        progress: function (sent, total) { if (!me.stopped) bar.phase('upload', { sent: sent, total: total }); },
+        done: function (text) {
+          var d; try { d = JSON.parse(text); } catch (x) { d = null; }
+          if (me.stopped) return;
+          if (!d || !d.id) { show(note, t('err'), 'warn'); over(); return; }
+          bar.phase('reading', { secs: 0 });
+          follow(d.id, Date.now(), 0);
+        },
+        fail: function (kind) {
+          if (me.stopped) return;
+          if (kind === 'network') { me.stopped = true; bar.interrupted(); return; } /* the buttons stay locked: Try again or Cancel */
+          show(note, t('err'), 'warn'); over();
+        }
+      });
+    }
+    show(note, '', '');
+    busy(true);
+    bar.reset();
+    bar.phase('prepare');
+    shrink(file, function (blob) { if (!me.stopped) upload(blob); });
+  }
+
   document.addEventListener('change', function (e) {
     var input = e.target;
     if (!input || !input.matches || !input.matches('[data-scan-file]') || !input.files || !input.files[0]) return;
@@ -47,6 +132,10 @@
     var buttons = Array.prototype.slice.call(form.querySelectorAll('[data-scan-btn]')).concat(Array.prototype.slice.call(root.querySelectorAll('[data-scan-btn]')));
     function t(k) { return root.getAttribute('data-t-' + k) || ''; }
     function busy(on) { buttons.forEach(function (b) { b.disabled = on; }); }
+    if (root.hasAttribute('data-scanjob') && window.CAScan && ((input.parentNode && input.parentNode.querySelector('[data-scan-prog]')) || root.querySelector('[data-scan-prog]') || form.querySelector('[data-scan-prog]'))) {
+      job(input, root, form, note, buttons, t, file);
+      return;
+    }
     show(note, t('busy'), 'busy');
     busy(true);
     shrink(file, function (blob) {

@@ -3849,8 +3849,6 @@ EN: dict[str, str] = {
     "abt.ms": "{ms} ms",
     "abt.all_cars": "More in the window under About",
     "abt.log_active": "The request log is switched on.",
-    "regjob.reading": "Reading the certificate …",
-    "regjob.checking": "Checking the values …",
     "regjob.found": "{n} fields found so far - you can already correct them; the rest is still being checked.",
     "trp.byte": "Byte",
     "trp.bytes": "Bytes",
@@ -3871,6 +3869,16 @@ EN: dict[str, str] = {
     "trp.call_track": "Send track",
     "trp.call_log": "Send log",
     "trp.call_check": "Check for changes",
+    "scp.prepare": "Preparing the photo …",
+    "scp.upload": "Uploading the photo …",
+    "scp.size": "{sent} of {total} {unit}",
+    "scp.reading": "Reading the page …",
+    "scp.checking": "Checking the values …",
+    "scp.done": "Done",
+    "scp.cancel": "Cancel",
+    "scp.cancelled": "Cancelled.",
+    "scp.retry": "Try again",
+    "scp.interrupted": "Upload interrupted - try again",
 }
 
 DE: dict[str, str] = {
@@ -7699,8 +7707,6 @@ DE: dict[str, str] = {
     "abt.ms": "{ms} ms",
     "abt.all_cars": "Mehr im Fenster unter Über",
     "abt.log_active": "Das Anfrageprotokoll ist eingeschaltet.",
-    "regjob.reading": "Der Fahrzeugschein wird gelesen …",
-    "regjob.checking": "Die Werte werden geprüft …",
     "regjob.found": "Bisher {n} Felder gefunden - du kannst sie schon korrigieren; der Rest wird noch geprüft.",
     "trp.byte": "Byte",
     "trp.bytes": "Bytes",
@@ -7721,6 +7727,16 @@ DE: dict[str, str] = {
     "trp.call_track": "Strecke senden",
     "trp.call_log": "Protokoll senden",
     "trp.call_check": "Auf Änderungen prüfen",
+    "scp.prepare": "Das Foto wird vorbereitet …",
+    "scp.upload": "Das Foto wird hochgeladen …",
+    "scp.size": "{sent} von {total} {unit}",
+    "scp.reading": "Die Seite wird gelesen …",
+    "scp.checking": "Die Werte werden geprüft …",
+    "scp.done": "Fertig",
+    "scp.cancel": "Abbrechen",
+    "scp.cancelled": "Abgebrochen.",
+    "scp.retry": "Erneut versuchen",
+    "scp.interrupted": "Upload unterbrochen - bitte erneut versuchen",
 }
 
 CATALOGS: dict[str, dict[str, str]] = {"en": EN, "de": DE}

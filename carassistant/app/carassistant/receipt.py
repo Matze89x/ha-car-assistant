@@ -29,6 +29,7 @@ from itertools import product
 MAX_BYTES = 12 * 1024 * 1024
 MAX_PIXELS = 40_000_000
 TIMEOUT = 45
+WIDE = 1.25  # a photo this much wider than high may be a receipt that lies on its side: it is probed before it is read
 SCAN_BUDGET = 25.0  # seconds a receipt may spend on EXTRA tries after its first reading (the best reading so far counts when it is over)
 _one_at_a_time = threading.Semaphore(1)  # a small device reads one photo at a time
 _langs: list[str] | None = None  # the language data of Tesseract that is installed (German and English first)
@@ -302,6 +303,78 @@ def variant(data: bytes, kind: str) -> bytes:
     return out.getvalue()
 
 
+OSD_SIDE = 1400  # pixels: the picture for the orientation probe is made this small (measured on the certificate: sure and right at this size, 0.3 s)
+OSD_CONFIDENCE = 4.0  # Tesseract's own measure of how sure the orientation is; below it the probe says nothing
+_osd: bool | None = None
+
+
+def osd_installed() -> bool:
+    """Is the language data for the orientation (``osd``) installed? Asked once; without it no probe is made and a page is turned the slow way."""
+    global _osd
+    if _osd is None:
+        try:
+            out = subprocess.run(  # noqa: S603 (a fixed program and fixed options)
+                [_binary() or "tesseract", "--list-langs"], capture_output=True, text=True, timeout=10, check=False
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ""
+        _osd = "osd" in {line.strip() for line in out.splitlines()}
+    return _osd
+
+
+def osd_turn(img) -> int | None:
+    """The cheap probe on a PIL picture: how far (0, 90, 180 or 270 degrees, clockwise) it has to be turned to stand upright, or None when it is not sure
+    (or the language data is not installed). Tesseract's own orientation check (``--psm 0``) on the picture made smaller - about a third of a second, where
+    one reading of a page lying the wrong way costs several seconds. It only decides which way is READ FIRST: a wrong answer costs a reading, never a wrong
+    value, because the callers still try the other ways when the first one gives little."""
+    if not osd_installed():
+        return None
+    small = img.copy()
+    small.thumbnail((OSD_SIDE, OSD_SIDE))
+    with tempfile.TemporaryDirectory(prefix="ca-osd-") as tmp:
+        path = os.path.join(tmp, "o.png")
+        small.save(path)
+        try:
+            run = subprocess.run(  # noqa: S603 (a fixed program, a file of our own and fixed options)
+                [_binary() or "tesseract", path, "stdout", "--psm", "0", "-l", "osd"],
+                capture_output=True,
+                text=True,
+                timeout=20,
+                env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+    found = {}
+    for line in run.stdout.splitlines():
+        key, _, value = line.partition(":")
+        found[key.strip()] = value.strip()
+    try:
+        turn, confidence = int(found["Rotate"]), float(found["Orientation confidence"])
+    except (KeyError, ValueError):
+        return None
+    return turn if turn in (0, 90, 180, 270) and confidence >= OSD_CONFIDENCE else None
+
+
+def turned(data: bytes, clockwise: int) -> bytes:
+    """A cleaned photo turned ``clockwise`` degrees (90, 180 or 270), as a PNG."""
+    from PIL import Image
+
+    img = Image.open(io.BytesIO(data)).rotate(-clockwise, expand=True)
+    out = io.BytesIO()
+    img.save(out, "PNG")
+    return out.getvalue()
+
+
+def orientation(data: bytes) -> int | None:
+    """The probe for a cleaned photo (see ``osd_turn``)."""
+    from PIL import Image
+
+    if not osd_installed():
+        return None
+    return osd_turn(Image.open(io.BytesIO(data)).convert("L"))
+
+
 def read_text(data: bytes, psm: int = 6, digits: bool = False) -> str:
     """The text Tesseract finds in a cleaned photo ('' when it fails or takes too long); ``digits`` lets it answer with digits only."""
     key = (hashlib.blake2s(data, digest_size=16).digest(), psm, digits)
@@ -357,15 +430,39 @@ def _good(result: dict) -> bool:
     return result["checked"] and not result["derived"] and len(result["found"]) >= 5 and bool(result["date"])
 
 
-def scan(data: bytes, today: date | None = None) -> dict:
+def _poor(result: dict) -> bool:
+    """A reading that is hardly one: a page lying the wrong way gives gibberish, and so does a photo that is too bad to read."""
+    return len(result["found"]) < 3 and not result["checked"]
+
+
+def _wide(data: bytes) -> bool:
+    from PIL import Image
+
+    width, height = Image.open(io.BytesIO(data)).size
+    return width > height * WIDE
+
+
+def _partial(best: dict) -> dict:
+    """What a reading says so far, for a job that is still running: the fields, but no odometer (one reading of the digits is not trusted: it is voted on at the end)."""
+    out = dict(best, odometer=None)
+    out["found"] = [k for k in FIELDS if out.get(k)]
+    return out
+
+
+def scan(data: bytes, today: date | None = None, progress=None) -> dict:
     """A photo -> the fields of a refuel. ValueError for a file that is no photo; an empty result (``found == []``) when nothing could be read.
 
     One reading first. When it is not complete and does not add up (amount x price = total), more tries follow with another page layout, a sharper
     and bigger copy, black and white (faded thermal paper) and the photo turned back a little (a crooked receipt); the best reading wins and
-    what only another try found (date, product, odometer) is added."""
+    what only another try found (date, product, odometer) is added.
+
+    A receipt is usually held upright (tall and narrow) and read as it is. A photo that is WIDER than high, or one that gave next to nothing, may lie on its
+    side or upside down: the cheap orientation probe (``osd_turn``) says which way to turn it, and without a sure answer the other ways are read too (the
+    full fallback). ``progress(phase, partial)`` (optional) is called after every reading with ``"checking"`` and what is known so far (a job shows it)."""
     if len(data) > MAX_BYTES:
         raise ValueError("too large")
-    cleaned = deskew(clean(data))
+    base = clean(data)
+    cleaned = deskew(base)
     seen: dict[int, int] = {}  # odometer readings found and how many readings found each
 
     def note(result: dict) -> dict:
@@ -375,7 +472,30 @@ def scan(data: bytes, today: date | None = None) -> dict:
 
     with _one_at_a_time, remembering():
         deadline = time.monotonic() + SCAN_BUDGET
+        probed = False
+        if _wide(base):  # a photo that is wider than high may lie on its side: the probe is asked before the first reading
+            probed, turn = True, orientation(base)
+            if turn:
+                base = turned(base, turn)
+                cleaned = deskew(base)
         best = note(parse(read_text(cleaned, 6), today))
+        if _poor(best):  # next to nothing: perhaps the photo is turned
+            ways = [270, 90, 180]  # the full fallback, when the probe is not sure
+            if not probed:  # (a tall photo is only probed when it gave nothing)
+                turn = orientation(base)
+                ways = [turn] if turn is not None else ways
+            for clockwise in ways:
+                if clockwise == 0 or time.monotonic() > deadline:
+                    continue
+                other_base = turned(base, clockwise)
+                other_clean = deskew(other_base)
+                other = note(parse(read_text(other_clean, 6), today))
+                if _score(other) > _score(best):
+                    best, base, cleaned = other, other_base, other_clean
+                if not _poor(best):
+                    break
+        if progress:
+            progress("checking", _partial(best))
         if not _good(best):
             tries = ((None, 4), ("sharp", 6), ("bin", 6), ("left", 6), ("right", 6), ("left2", 6), ("right2", 6))
             for kind, psm in tries:
@@ -392,6 +512,8 @@ def scan(data: bytes, today: date | None = None) -> dict:
                         worse["station_ok"],
                     )  # a station only the other reading found, or one read in full
                 best = better
+                if progress:
+                    progress("checking", _partial(best))
                 if _good(best):
                     break
         if not best[
@@ -436,7 +558,7 @@ def _vote_odometer(seen: dict[int, int]) -> int | None:
     return value if sum(group.values()) >= 2 else None
 
 
-def scan_pdf(data: bytes, today: date | None = None) -> dict:
+def scan_pdf(data: bytes, today: date | None = None, progress=None) -> dict:
     """A receipt that is a PDF (from a fuel app, an e-mail, a scanner): the text of the file, else the picture on its page. Never raises: an unreadable
     file is an empty result (``found == []``)."""
     from . import invoice
@@ -458,7 +580,7 @@ def scan_pdf(data: bytes, today: date | None = None) -> dict:
             pictures = []
         for picture in pictures:
             try:
-                got = scan(picture, today)
+                got = scan(picture, today, progress)
             except ValueError:
                 continue
             if best is None or _score(got) > _score(best):
@@ -467,13 +589,13 @@ def scan_pdf(data: bytes, today: date | None = None) -> dict:
     return best or parse("", today)
 
 
-def scan_file(data: bytes, today: date | None = None) -> dict:
-    """A photo or a PDF -> the fields of a refuel. ValueError for a file that is neither."""
+def scan_file(data: bytes, today: date | None = None, progress=None) -> dict:
+    """A photo or a PDF -> the fields of a refuel. ValueError for a file that is neither. ``progress`` as in ``scan``."""
     if data[:5] == b"%PDF-":
         if len(data) > MAX_BYTES:
             raise ValueError("too large")
-        return scan_pdf(data, today)
-    return scan(data, today)
+        return scan_pdf(data, today, progress) if progress else scan_pdf(data, today)
+    return scan(data, today, progress) if progress else scan(data, today)
 
 
 # ------------------------------------------------------------------ the text of a receipt
