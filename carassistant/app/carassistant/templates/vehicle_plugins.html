@@ -16,7 +16,8 @@
 {% elif ptab == 'links' %}
 {% include "_linkmap.html" %}
 {% elif ptab == 'traffic' %}
-<div class="pk-bar"><span class="hint">{{ icon('info', 14) }} {{ _('tr.intro') }}</span><a class="button small" href="{{ base }}/about/data">{{ icon('swap-vertical', 16) }}<span>{{ _('abt.all_cars') }}</span></a></div>
+<div class="pk-bar"><span class="hint">{{ icon('info', 14) }} {{ _('tr.intro') }}</span></div>
+<div class="pk-bar"><a class="button small" href="{{ base }}/about/data">{{ icon('swap-vertical', 16) }}<span>{{ _('abt.all_cars') }}</span></a></div>
 {% macro tr_row(chip, ic, name, s) %}
   <div class="fn-row"><span class="mi-ic {{ chip }}">{{ icon(ic, 17) }}</span><span class="fn-t">{{ name }}<small>{{ _('tr.split', i=s.in, o=s.out, n=s.calls) }}</small></span><span class="tr-vals"><span class="badge">{{ s.total }}</span>{% if s.per100 %}<span class="badge ok">{{ _('tr.per100', v=s.per100) }}</span>{% endif %}</span></div>
 {% endmacro %}
