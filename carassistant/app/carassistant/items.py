@@ -446,10 +446,11 @@ def _own_ids(used: set[str], prefix: str = "row"):
         yield f"{prefix}_{n}"
 
 
-def from_form(f: dict, form: dict, old=None) -> dict:
+def from_form(f: dict, form: dict, old=None, placed: dict | None = None) -> dict:
     """The value of the setting as the form says it: every row of the catalogue (a row that is off is ``{"on": false}``) and, when the package allows own rows, the
     own rows that have an id or any value (``_custom``). ``old`` = the stored value: what the service wrote into the display lines stays, and an own row without a
-    name (``custom.name: false``) keeps its id or is given the next free ``row_n``. Not checked - ``problems`` says what is wrong."""
+    name (``custom.name: false``) keeps its id or is given the next free ``row_n``. ``placed`` (an empty dict) is filled with ``{position n: the id the row ends up with}`` -
+    the conversion of a row that has no id yet is sent under its position (``row.~n``) and is put to the new id by ``addons_web``. Not checked - ``problems`` says what is wrong."""
     key = f["key"]
     before = parse(old)
     value: dict = {}
@@ -502,6 +503,9 @@ def from_form(f: dict, form: dict, old=None) -> dict:
             (rid or (next(fresh_head) if header else (next(fresh_row) if not named else "")), base, header)
             for rid, (_, base, header) in zip(ids, posted, strict=True)
         ]
+        if placed is not None:
+            for rid, base, _ in final:
+                placed[int(base[len(key) + 3 : -2])] = rid  # base = ``<key>__~<n>__``
         stored = {str(r.get("id")): r for r in before.get(CUSTOM) or [] if isinstance(r, dict)}
         value[CUSTOM] = [
             {

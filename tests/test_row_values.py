@@ -237,3 +237,24 @@ def test_the_vin_is_shown_open_and_the_result_of_the_comparison_in_plain_words(c
     with db.tx() as conn:
         got = rawdata.channels(conn, vid, pk, de)["vin"]
     assert got["out"] == "Weicht von der eingetragenen Fahrgestellnummer ab" and "matches" not in got["out"]
+
+
+def test_the_conversion_of_a_new_row_without_id_is_kept_at_the_first_save(client):
+    """A row added with the plus has no id yet (the server gives it when saving): its conversion comes as ``row.~<place>`` and must land on the new id."""
+    vid = create_vehicle(client)
+    setting = _setting() | {"custom": _setting()["custom"] | {"name": False}}  # rows without a name: the server gives them ``row_n``
+    manifest = {"id": "rows-b", "kind": "plugin", "name": "Rows", "version": "1", "settings": [setting]}
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()), source, None)
+    form = {f"{KEY}__items": "1", f"{KEY}__~0__label": "Soot", f"{KEY}__~0__unit": "g", "r__row.~0": "value | float / 100"}
+    form |= {f"{KEY}__~1__label": "Other", f"{KEY}__~1__unit": "km", "r__row.~1": "value | int"}
+    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/setup", data=form).status_code in (200, 303)  # (the first save shows the token)
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, pk)
+        rows = items.parse(addon["vals"][KEY])[items.CUSTOM]
+        rules = transform.read(conn, pk)
+    assert len(rows) == 2
+    assert rules[rowsio.key_of(rows[0]["id"])] == "value | float / 100"
+    assert rules[rowsio.key_of(rows[1]["id"])] == "value | int"
+    assert not any(k.startswith("row.~") or k == "" for k in rules)

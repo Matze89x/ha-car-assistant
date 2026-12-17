@@ -1749,8 +1749,9 @@ document.addEventListener("click", function (e) {
       Array.prototype.forEach.call(row.querySelectorAll("[data-rowif-base]"), function (el) {  // the condition of a field names its neighbours by the same numbered names
         el.setAttribute("data-rowif-base", el.getAttribute("data-rowif-base").replace(/__~(?:\d+|#)__/, "__~" + i + "__"));
       });
-      var first = row.querySelector("input, select, textarea");
+      var first = row.querySelector("input, select, textarea"), named = row.querySelector("[data-it-id]");
       if (first) { first.dispatchEvent(new Event("input", { bubbles: true })); }  // the conditions are looked at again with the new names
+      if (named && named !== first) { named.dispatchEvent(new Event("input", { bubbles: true })); }  // the conversion of the row is named after its id or, a new row, its place
     });
     if (add) { add.setAttribute("data-n", String(rows.length)); }
     tones(box);
@@ -1862,6 +1863,8 @@ document.querySelectorAll("select[data-land]").forEach((sel) => {
   function rekey(row, box) {  // the conversion belongs to the channel; a row without channel (Disconnected) has its own, named after the row
     var pick = row.querySelector("select[data-pick]"), id = row.querySelector("[data-it-id]"), key = pick ? pick.value : "";
     if (!key && id && id.value) { key = "row." + id.value; }
+    var at = !key && id && /__~(\d+)__id$/.exec(id.name);
+    if (at) { key = "row.~" + at[1]; }  // a new row has no id yet (the server gives it when saving): the conversion goes under the place of the row and the server puts it to the id
     box.setAttribute("data-conv", key);
     box.querySelector("input").name = "r__" + key;
   }

@@ -43,6 +43,7 @@ from . import (
     updprogress,
 )
 from . import icons as icon_set
+from . import items as item_rows
 from . import nav_web as nav_chips
 from .connectors_web import _may_manage
 from .web import app, fnum, form_dict, go, render, templates, vehicle_ctx, vehicle_or_404
@@ -1253,6 +1254,26 @@ def _rules_from(form) -> dict[str, str]:
     return {key[3:]: value for key, value in form.items() if key.startswith("r__")}
 
 
+def _rules_placed(addon: dict, form) -> dict[str, str]:
+    """``_rules_from`` for a save of the settings: the conversion of a NEW row (no id yet) comes as ``row.~<place>`` and goes to the id the row is given now."""
+    rules = _rules_from(form)
+    if not any(k.startswith(rowsio.PREFIX + "~") for k in rules):
+        return rules
+    places: dict[int, str] = {}
+    for f in addon["m"].get("settings") or []:
+        if f.get("type") == "items" and f.get("custom"):
+            item_rows.from_form(f, form, (addon.get("vals") or {}).get(f["key"]), places)
+    out: dict[str, str] = {}
+    for key, value in rules.items():
+        if key.startswith(rowsio.PREFIX + "~"):
+            rid = places.get(int(key[len(rowsio.PREFIX) + 1 :])) if key[len(rowsio.PREFIX) + 1 :].isdigit() else None
+            if rid:
+                out[rowsio.key_of(rid)] = value
+        else:
+            out[key] = value
+    return out
+
+
 @app.post("/v/{vid}/integrations/{aid}/rules")
 async def addon_rules(request: Request, vid: int, aid: int):
     if (denied := _guard(request, vid)) is not None:
@@ -1417,7 +1438,7 @@ async def addons_setup(request: Request, vid: int, aid: int):
         if addon["kind"] == "plugin":
             from . import transform
 
-            transform.merge(conn, addon["id"], _rules_from(form))
+            transform.merge(conn, addon["id"], _rules_placed(addon, form))
     if pluginsvc.service_of(addon):
         if token:
             pluginsvc.write_token(addon, token)  # the same token for the car's file and for the service
