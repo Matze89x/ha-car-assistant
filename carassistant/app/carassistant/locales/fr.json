@@ -3754,5 +3754,9 @@
   "scx.r.no_contact": "pas de contact avec la voiture",
   "scx.r.refused": "la voiture a refusé",
   "scx.r.aborted": "le plugin a interrompu",
-  "scx.r.cancelled": "annulée"
+  "scx.r.cancelled": "annulée",
+  "trb.by_call_h": "Par appel",
+  "trb.hint": "Les appels des plugins qui ont coûté le plus ces 30 derniers jours, les plus gros d'abord. La part est la fraction de ce que tous les appels coûtent ensemble.",
+  "trb.total": "Tous les appels ensemble",
+  "trb.share": "{p} % des appels"
 }

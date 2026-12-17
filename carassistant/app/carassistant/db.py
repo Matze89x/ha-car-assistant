@@ -166,6 +166,7 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_97.sql").read_text(encoding="utf-8"),  # fault_catalog, fault_catalog_info (faultcatalog.py)
     (SCHEMA_DIR / "migrations_98.sql").read_text(encoding="utf-8"),  # api_traffic: the data of the Plugin API per car and day (traffic.py)
     (SCHEMA_DIR / "migrations_99.sql").read_text(encoding="utf-8"),  # scan_requests: the log of the diagnosis requests per car (scanlog.py)
+    (SCHEMA_DIR / "migrations_100.sql").read_text(encoding="utf-8"),  # api_traffic_route: the same, per call (route template) (traffic.py)
 ]
 
 

@@ -3787,5 +3787,9 @@
   "scx.r.no_contact": "brak kontaktu z samochodem",
   "scx.r.refused": "samochód odmówił",
   "scx.r.aborted": "wtyczka przerwała",
-  "scx.r.cancelled": "anulowano"
+  "scx.r.cancelled": "anulowano",
+  "trb.by_call_h": "Według wywołania",
+  "trb.hint": "Wywołania wtyczek, które w ostatnich 30 dniach kosztowały najwięcej, najpierw największe. Udział to część tego, co wszystkie wywołania kosztują razem.",
+  "trb.total": "Wszystkie wywołania razem",
+  "trb.share": "{p} % wywołań"
 }

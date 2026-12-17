@@ -3775,6 +3775,10 @@ EN: dict[str, str] = {
     "scx.r.refused": "the car refused",
     "scx.r.aborted": "the plugin aborted it",
     "scx.r.cancelled": "it was cancelled",
+    "trb.by_call_h": "By call",
+    "trb.hint": "The calls of the plugins that cost the most in the last 30 days, the biggest first. The share is the part of what all calls together cost.",
+    "trb.total": "All calls together",
+    "trb.share": "{p} % of the calls",
 }
 
 DE: dict[str, str] = {
@@ -7529,6 +7533,10 @@ DE: dict[str, str] = {
     "scx.r.refused": "das Auto hat abgelehnt",
     "scx.r.aborted": "das Plugin hat abgebrochen",
     "scx.r.cancelled": "es wurde abgebrochen",
+    "trb.by_call_h": "Nach Aufruf",
+    "trb.hint": "Die Aufrufe der Plugins, die in den letzten 30 Tagen am meisten gekostet haben, die größten zuerst. Der Anteil ist der Teil von dem, was alle Aufrufe zusammen kosten.",
+    "trb.total": "Alle Aufrufe zusammen",
+    "trb.share": "{p} % der Aufrufe",
 }
 
 CATALOGS: dict[str, dict[str, str]] = {"en": EN, "de": DE}
