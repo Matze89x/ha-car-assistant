@@ -89,24 +89,32 @@ def route_svg(points: list[tuple[float, float]], width: int = 480, height: int =
 
 
 def bars_svg(
-    rows: list[tuple[str, list[float]]], width: int = 640, height: int = 200, unit: str = "", names: list[str] | None = None
+    rows: list[tuple[str, list[float]]],
+    width: int = 640,
+    height: int = 200,
+    unit: str = "",
+    names: list[str] | None = None,
+    axis: str = "",
+    last_note: str = "",
 ) -> str:
     """Stacked bar chart: one bar per (label, [value of series 1, 2, ...]); the series are classed b1, b2 ... (colours in the stylesheet).
-    Empty string when nothing is above zero."""
+    ``axis``: the unit written above the axis (``MB per day``). ``last_note``: the last bar is not finished (``so far``): it is drawn lighter (class ``sofar``) and the note
+    follows its label. Empty string when nothing is above zero."""
     totals = [sum(v for v in vals if v) for _l, vals in rows]
     top = max(totals, default=0)
     if top <= 0:
         return ""
-    pad_l, pad_r, pad_t, pad_b = 44, 8, 10, 22
+    pad_l, pad_r, pad_t, pad_b = 44, 8, (24 if axis else 10), 22
     inner_w, inner_h = width - pad_l - pad_r, height - pad_t - pad_b
     slot = inner_w / len(rows)
     bar = max(1.5, min(34.0, slot * 0.72))
+    dec = 1 if axis and top < 10 else 0  # (a small peak in MB: 3.4, not 3)
     grid = ""
     for frac in (0, 0.5, 1):
         gy = pad_t + inner_h * (1 - frac)
         grid += (
             f'<line x1="{pad_l}" x2="{width - pad_r}" y1="{gy:.1f}" y2="{gy:.1f}" class="grid"/>'
-            f'<text x="{pad_l - 6}" y="{gy + 4:.1f}" text-anchor="end">{top * frac:.0f}</text>'
+            f'<text x="{pad_l - 6}" y="{gy + 4:.1f}" text-anchor="end">{top * frac:.{dec}f}</text>'
         )
     body = ""
     for i, (label, vals) in enumerate(rows):
@@ -117,11 +125,13 @@ def bars_svg(
                 continue
             h = inner_h * v / top
             y -= h
-            tip = f"{label}: {(names[n] + ' ') if names else ''}{v:.0f}{unit}"
-            body += f'<rect class="b{n + 1}" x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" height="{h:.1f}"><title>{escape(tip)}</title></rect>'
-    first, last = escape(rows[0][0]), escape(rows[-1][0])
+            tip = f"{label}: {(names[n] + ' ') if names else ''}{v:.{dec}f}{unit}"
+            cls = f"b{n + 1} sofar" if last_note and i == len(rows) - 1 else f"b{n + 1}"
+            body += f'<rect class="{cls}" x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" height="{h:.1f}"><title>{escape(tip)}</title></rect>'
+    first, last = escape(rows[0][0]), escape(rows[-1][0] + (f" ({last_note})" if last_note else ""))
+    unit_label = f'<text x="2" y="12" text-anchor="start" class="axis">{escape(axis)}</text>' if axis else ""
     labels = (
-        f'<text x="{pad_l}" y="{height - 4}" text-anchor="start">{first}</text>'
+        unit_label + f'<text x="{pad_l}" y="{height - 4}" text-anchor="start">{first}</text>'
         f'<text x="{width - pad_r}" y="{height - 4}" text-anchor="end">{last}</text>'
     )
     return (

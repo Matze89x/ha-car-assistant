@@ -337,16 +337,83 @@ def size_parts(nbytes: float) -> tuple[float, str]:
     return value, "GB"
 
 
+def size_text(nbytes: float, fnum, t=None) -> str:
+    """THE one writer of a size (the tab of a car, the window under About, the widget): below 1 KB the bytes are spelled out (``0 Bytes``, ``1 Byte``, ``850 Bytes``), above
+    KB / MB / GB (1 KB = 1024 Bytes). ``t`` is the translator (without one: English). Only the page is worded like this - the JSON, API and MCP numbers stay raw bytes."""
+    value = max(0.0, float(nbytes))
+    if value < 1024 and round(value) < 1024:
+        count = round(value)
+        word = t("trp.byte" if count == 1 else "trp.bytes") if t else ("Byte" if count == 1 else "Bytes")
+        return f"{fnum(count, 0)} {word}"
+    number, unit = size_parts(max(value, 1024.0))
+    whole = abs(number - round(number)) < 0.05 or (unit == "KB" and number >= 10)  # (1 KB, 12 KB, 3 MB - but 1.5 KB, 2.9 MB)
+    return f"{fnum(number, 0 if whole else 1)} {unit}"
+
+
+PERIOD_KEYS = (
+    "today",
+    "7",
+    "30",
+)  # the period switch of the tab (``?p=``): the key, the span of ``view`` and the word of the window under About
+PERIOD_SPAN = {"today": "today", "7": "week", "30": "month"}
+PERIOD_WORDS = {"today": "abt.p_day", "7": "abt.p_7", "30": "abt.p_30"}
+PERIOD_ICONS = {"today": "calendar-today", "7": "calendar", "30": "calendar-clock"}
+PROJECT_MIN_DAYS = 3  # a projection needs this many full days of data ...
+PROJECT_MAX_DAYS = 7  # ... and looks at the last 7 at most
+
+
+def clean_period(value: object) -> str:
+    return value if value in PERIOD_KEYS else "7"
+
+
+def projection(days: list[tuple[str, dict[str, int]]]) -> tuple[float, int] | None:
+    """``(bytes for 30 days, days looked at)``: the simple average of the last (up to 7) FULL days - today is not over, so it is left out - times 30; ``None`` while fewer than
+    3 days of data exist (the days since the first day with traffic count, a quiet day in between is a zero)."""
+    full = [sum(v.values()) for _d, v in days[:-1]][-PROJECT_MAX_DAYS:]
+    while full and full[0] <= 0:
+        full.pop(0)
+    if len(full) < PROJECT_MIN_DAYS:
+        return None
+    return sum(full) / len(full) * 30, len(full)
+
+
+# The calls of the Plugin API in plain words (the technical text stays as the small line); a call that is not listed shows its technical text only.
+CALL_WORDS = {
+    "POST /data": "trp.call_send",
+    "POST /signals": "trp.call_send",
+    "POST /batch": "trp.call_send",
+    "GET /data": "trp.call_fetch",
+    "GET /signals": "trp.call_fetch",
+    "GET /rows": "trp.call_fetch",
+    "PUT /plugin-settings": "trp.call_save",
+    "POST /track": "trp.call_track",
+    "POST /logs": "trp.call_log",
+    "GET /plugin-settings": "trp.call_check",
+    "GET /control": "trp.call_check",
+    "GET /events": "trp.call_check",
+    "GET /connection": "trp.call_check",
+}
+
+
+def call_name(route: str, t=None) -> tuple[str, str]:
+    """``(the name, the small technical line)`` of a call: ``("Send values", "POST /data")``; an unknown call is ``("POST /x", "")``."""
+    label = _route_label(route)
+    key = CALL_WORDS.get(label)
+    if not key or not t:
+        return label, ""
+    return t(key), label
+
+
 CHANNEL_WORDS = {"api": "tr.ch_api", "connector": "tr.ch_connector"}  # (the name of each channel on the page)
 
 
-def present(model: dict, fnum, t=None) -> dict:
-    """The model of ``view`` in words for the page: sizes as text (``fnum`` writes the number in the language of the person) and the chart of the last days (one series per channel)."""
+def present(model: dict, fnum, t=None, period: str = "7") -> dict:
+    """The model of ``view`` in words for the page: sizes as text (``fnum`` writes the number in the language of the person), the chosen period (``period``: ``today`` / ``7`` / ``30``),
+    the calls in plain words, the projection and the chart of the last days (one series per channel)."""
     from . import charts
 
     def text(nbytes: float) -> str:
-        value, unit = size_parts(nbytes)
-        return f"{fnum(value, 0 if unit in ('B', 'KB') else 1)} {unit}"
+        return size_text(nbytes, fnum, t)
 
     def words(s: dict) -> dict:
         return {
@@ -357,19 +424,33 @@ def present(model: dict, fnum, t=None) -> dict:
             "per100": text(s["per100"]) if s["per100"] is not None else "",
         }
 
-    out: dict = {"channels": [(c, t(CHANNEL_WORDS[c]) if t else c) for c in CHANNELS]}
+    period = clean_period(period)
+    out: dict = {"channels": [(c, t(CHANNEL_WORDS[c]) if t else c) for c in CHANNELS], "period": period}
+    out["periods"] = [(k, PERIOD_WORDS[k], PERIOD_ICONS[k]) for k in PERIOD_KEYS]
     for key in ("today", "week", "month"):
         s = model[key]
         out[key] = {**words(s), "km": fnum(s["km"], 0), "has_km": s["km"] >= 1, "by": {c: words(v) for c, v in s["channels"].items()}}
-    out["routes"] = {
-        "top": [{"name": _route_label(r["route"]), **words(r), "share": r["share"]} for r in model["routes"]["top"]],
-        "total": words(model["routes"]["total"]),
-    }
+    cur = out[PERIOD_SPAN[period]]
+    out["cur"] = cur
+    quiet = model[PERIOD_SPAN[period]]
+    out["quiet"] = quiet["calls"] == 0 and quiet["total"] == 0  # nothing counted in this period: ONE calm line instead of rows of zeros
+    out["quiet_text"] = t("trp.none_" + period) if t else ""
+    tops = []
+    for r in model["routes"]["top"]:
+        name, tech = call_name(r["route"], t)
+        tops.append({"name": name, "tech": tech, **words(r), "share": r["share"]})
+    out["routes"] = {"top": tops, "total": words(model["routes"]["total"])}
     peak = max((sum(v.values()) for _d, v in model["days"]), default=0)
     divisor, unit = (1048576.0, "MB") if peak >= 1048576 else (1024.0, "KB")
     out["chart"] = charts.bars_svg(
-        [(d[5:], [v[c] / divisor for c in CHANNELS]) for d, v in model["days"]], unit=f" {unit}", names=list(CHANNELS)
+        [(d[5:], [v[c] / divisor for c in CHANNELS]) for d, v in model["days"]],
+        unit=f" {unit}",
+        names=[n for _c, n in out["channels"]],
+        axis=t("trp.axis", u=unit) if t else f"{unit} per day",
+        last_note=t("trp.sofar") if t else "so far",
     )
+    got = projection(model["days"])
+    out["projection"] = t("trp.projection", v=text(got[0]), n=got[1]) if got and t else ""
     out["any"] = any(model[k]["calls"] for k in ("today", "week", "month"))
     return out
 

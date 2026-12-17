@@ -59,9 +59,9 @@ def first_day(period: str, now: datetime | None = None) -> str:
 # ------------------------------------------------------------------ numbers
 
 
-def size_text(nbytes: float, fnum) -> str:
-    value, unit = traffic.size_parts(nbytes)
-    return f"{fnum(value, 0 if unit in ('B', 'KB') else 1)} {unit}"
+def size_text(nbytes: float, fnum, t=None) -> str:
+    """The same writer as the tab of a car (``traffic.size_text``): below 1 KB spelled out (``0 Bytes``), above KB / MB / GB."""
+    return traffic.size_text(nbytes, fnum, t)
 
 
 def _km(conn: sqlite3.Connection, first: str) -> float:
@@ -218,13 +218,13 @@ def box(conn: sqlite3.Connection, fnum, t, units, now: datetime | None = None) -
     out: dict = {"unit": units.dist_unit}
     for key, period in (("today", "day"), ("month", "30")):
         s = totals(conn, first_day(period, now))
-        out[key] = _words(s, fnum, units)
+        out[key] = _words(s, fnum, units, t)
         if key == "month":
             out["consumers"] = [
                 {
                     "name": t("abt.the_app") if c["app"] else (names.get((0, c["key"])) or (c["key"] or t("abt.no_plugin"))),
                     "app": c["app"],
-                    "size": size_text(c["total"], fnum),
+                    "size": size_text(c["total"], fnum, t),
                 }
                 for c in _consumers(conn, first_day("30", now), s)
             ]
@@ -234,17 +234,17 @@ def box(conn: sqlite3.Connection, fnum, t, units, now: datetime | None = None) -
     return out
 
 
-def _words(s: dict, fnum, units) -> dict:
+def _words(s: dict, fnum, units, t=None) -> dict:
     """The sizes of one ``totals`` as text; ``per100`` per 100 distance units of the server (km or mi)."""
     shown = units.d(s["km"])
     p = per100(s["total"], shown) if shown else None
     return {
-        "in": size_text(s["in"], fnum),
-        "out": size_text(s["out"], fnum),
-        "total": size_text(s["total"], fnum),
+        "in": size_text(s["in"], fnum, t),
+        "out": size_text(s["out"], fnum, t),
+        "total": size_text(s["total"], fnum, t),
         "calls": s["calls"],
         "calls_text": fnum(s["calls"]),
-        "per100": size_text(p, fnum) if p is not None else "",
+        "per100": size_text(p, fnum, t) if p is not None else "",
         "km": fnum(shown, 0),
         "has_km": shown >= 1,
     }
@@ -259,17 +259,17 @@ def _pages(total: int, page: int, size: int) -> dict:
     return {"page": page, "pages": pages, "total": total, "size": size}
 
 
-def _row(r_in: int, r_out: int, calls: int, km: float, whole: int, fnum, units) -> dict:
+def _row(r_in: int, r_out: int, calls: int, km: float, whole: int, fnum, units, t=None) -> dict:
     total = r_in + r_out
     shown = units.d(km)
     p = per100(total, shown) if shown else None
     return {
-        "in": size_text(r_in, fnum),
-        "out": size_text(r_out, fnum),
-        "total": size_text(total, fnum),
+        "in": size_text(r_in, fnum, t),
+        "out": size_text(r_out, fnum, t),
+        "total": size_text(total, fnum, t),
         "calls": calls,
         "calls_text": fnum(calls),
-        "per100": size_text(p, fnum) if p is not None else "",
+        "per100": size_text(p, fnum, t) if p is not None else "",
         "share": round(total / whole * 100) if whole else 0,
         "share_text": fnum(total / whole * 100, 1) if whole else "0",
     }
@@ -302,7 +302,7 @@ def window(
         "tab": tab,
         "period": period,
         "unit": units.dist_unit,
-        "sum": _words(whole, fnum, units),
+        "sum": _words(whole, fnum, units, t),
         "log_on": traffic.log_enabled(),
     }
     names = plugin_names(conn)
@@ -319,13 +319,13 @@ def window(
             {
                 "key": "plugins",
                 "icon": "plug",
-                "total": size_text(plugin_total, fnum),
+                "total": size_text(plugin_total, fnum, t),
                 "pct": round(plugin_total / whole["total"] * 100) if whole["total"] else 0,
             },
             {
                 "key": "app",
                 "icon": "server",
-                "total": size_text(app_total, fnum),
+                "total": size_text(app_total, fnum, t),
                 "pct": round(app_total / whole["total"] * 100) if whole["total"] else 0,
             },
         ]
@@ -345,7 +345,7 @@ def window(
                 "name": names.get((r["vehicle_id"], r["addon_id"])) or (r["addon_id"] or t("abt.no_plugin")),
                 "car": cars.get(r["vehicle_id"], ""),
                 "id": r["addon_id"],
-                **_row(r["i"], r["o"], r["n"], km.get(r["vehicle_id"], 0), whole["total"], fnum, units),
+                **_row(r["i"], r["o"], r["n"], km.get(r["vehicle_id"], 0), whole["total"], fnum, units, t),
             }
             for r in rows
         ]
@@ -360,7 +360,10 @@ def window(
             (first, PAGE, (pager["page"] - 1) * PAGE),
         ).fetchall()
         ctx["rows"] = [
-            {"name": cars.get(r["vehicle_id"], ""), **_row(r["i"], r["o"], r["n"], km.get(r["vehicle_id"], 0), whole["total"], fnum, units)}
+            {
+                "name": cars.get(r["vehicle_id"], ""),
+                **_row(r["i"], r["o"], r["n"], km.get(r["vehicle_id"], 0), whole["total"], fnum, units, t),
+            }
             for r in rows
         ]
         ctx["pager"] = pager
@@ -374,7 +377,12 @@ def window(
         ).fetchall()
         api_total = whole["plugins"]["api"]["in"] + whole["plugins"]["api"]["out"]
         ctx["rows"] = [
-            {"name": _route_label(r["route"]), **_row(r["i"], r["o"], r["n"], whole["km"], api_total, fnum, units)} for r in rows
+            {
+                "name": traffic.call_name(r["route"], t)[0],
+                "tech": traffic.call_name(r["route"], t)[1],
+                **_row(r["i"], r["o"], r["n"], whole["km"], api_total, fnum, units, t),
+            }
+            for r in rows
         ]
         ctx["pager"] = pager
     elif tab == "app":
@@ -384,7 +392,9 @@ def window(
                 "icon": APP_ICONS[k],
                 "name": t(APP_WORDS[k][0]),
                 "hint": t(APP_WORDS[k][1]),
-                **_row(whole["app"][k]["in"], whole["app"][k]["out"], whole["app"][k]["calls"], whole["km"], whole["total"], fnum, units),
+                **_row(
+                    whole["app"][k]["in"], whole["app"][k]["out"], whole["app"][k]["calls"], whole["km"], whole["total"], fnum, units, t
+                ),
             }
             for k in APP_PARTS
         ]
@@ -424,8 +434,8 @@ def _requests(conn: sqlite3.Connection, page: int, plugin: str, status: str, nam
                 "route": _route_label(route.split(" ", 1)[1]) if " " in route else route,
                 "status": r["status"],
                 "tone": "ok" if r["status"] < 400 else "bad",
-                "in": size_text(r["bytes_in"], fnum),
-                "out": size_text(r["bytes_out"], fnum),
+                "in": size_text(r["bytes_in"], fnum, t),
+                "out": size_text(r["bytes_out"], fnum, t),
                 "ms": r["ms"],
             }
         )

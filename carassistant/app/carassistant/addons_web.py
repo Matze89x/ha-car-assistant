@@ -233,7 +233,9 @@ def _plugins_page(request: Request, vid: int, tab: str):
                 hide_hero=True,
                 ptab=tab,
                 section_tabs=_tabs(f"/v/{vehicle['slug']}/plugins", tab, PLUG_TABS),
-                tr=traffic.present(traffic.view(conn, vid), fnum, i18n.translator(config.language())),
+                tr=traffic.present(
+                    traffic.view(conn, vid), fnum, i18n.translator(config.language()), traffic.clean_period(request.query_params.get("p"))
+                ),
             )
         sortc = _sort_ctx(request, tab == "manage")
         items = _sort_installed(_with_service([a for a in addons.list_for(conn, vid) if a["kind"] == "plugin"]), sortc["sort"])

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, sub_h, switch_row with context %}
+{% from "_macros.html" import icon, page_head, sub_h, switch_row, tr_split with context %}
 {% block content %}
 {{ page_head('swap-vertical', _('abt.title'), about=_('abt.about')) }}
 {% set url = base ~ '/about/data' %}
@@ -14,7 +14,7 @@
 {% macro period_bar() %}
 <nav class="seg-tabs fold tr-periods" aria-label="{{ _('abt.period') }}">{% for k, key in periods %}<a href="{{ url }}?tab={{ m.tab }}&amp;p={{ k }}" class="{{ 'on' if k == m.period }}"{% if k == m.period %} aria-current="page"{% endif %}>{{ icon({'day': 'calendar-today', '7': 'calendar', '30': 'calendar-clock', 'month': 'calendar-plus'}[k], 18) }}<span>{{ _(key) }}</span></a>{% endfor %}</nav>
 {% endmacro %}
-{% macro split(s) %}{{ _('tr.split', i=s.in, o=s.out, n=s.calls_text) }}{% endmacro %}
+{% macro split(s, who='') %}{{ tr_split(s.in, s.out, s.calls_text, who) }}{% endmacro %}
 {% macro pager_for() %}{% with pager=m.pager, pager_url=url ~ '?tab=' ~ m.tab ~ '&p=' ~ m.period, pager_into='#tr-rows' %}{% include "_pager.html" %}{% endwith %}{% endmacro %}
 
 {% if m.tab == 'overview' %}
@@ -49,7 +49,7 @@
 <section class="card"><h2>{{ icon('plug', 20) }} {{ _('abt.tab_plugins') }}</h2>
   {{ period_bar() }}
   <p class="hint">{{ icon('info', 14) }} {{ _('abt.hint_plugins') }}</p>
-  {% if m.rows %}<div class="fn-list" id="tr-rows">{% for r in m.rows %}{{ item('plug', 'c' ~ ((loop.index0 % 6) + 1), r.name, [r.car, split(r)], r) }}{% endfor %}</div>
+  {% if m.rows %}<div class="fn-list" id="tr-rows">{% for r in m.rows %}{{ item('plug', 'c' ~ ((loop.index0 % 6) + 1), r.name, [r.car, split(r, 'plugin')], r) }}{% endfor %}</div>
   {% else %}<div class="empty-state es-in">{{ icon('plug', 32) }}<p>{{ _('abt.empty_period') }}</p></div>{% endif %}
 </section>
 {{ pager_for() }}
@@ -67,7 +67,7 @@
 <section class="card"><h2>{{ icon('swap-vertical', 20) }} {{ _('abt.tab_calls') }}</h2>
   {{ period_bar() }}
   <p class="hint">{{ icon('info', 14) }} {{ _('abt.hint_calls') }}</p>
-  {% if m.rows %}<div class="fn-list" id="tr-rows">{% for r in m.rows %}{{ item('swap-vertical', 'c' ~ ((loop.index0 % 6) + 1), r.name, [split(r)], r) }}{% endfor %}</div>
+  {% if m.rows %}<div class="fn-list" id="tr-rows">{% for r in m.rows %}{{ item('swap-vertical', 'c' ~ ((loop.index0 % 6) + 1), r.name, [r.tech, split(r, 'plugin')], r) }}{% endfor %}</div>
   {% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 32) }}<p>{{ _('abt.empty_period') }}</p></div>{% endif %}
 </section>
 {{ pager_for() }}

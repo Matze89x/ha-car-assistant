@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, help_link with context %}
+{% from "_macros.html" import icon, page_head, help_link, tr_split with context %}
 {% block scripts %}<script src="{{ base }}/static/media.js?v={{ asset_v }}" defer></script>{% if ptab == 'links' %}<script src="{{ base }}/static/linkmap.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/linkmap_zoom.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% call page_head('plug', _('addon.plugins'), help='plugins') %}
@@ -18,22 +18,27 @@
 {% elif ptab == 'traffic' %}
 <div class="pk-bar"><span class="hint">{{ icon('info', 14) }} {{ _('tr.intro') }}</span></div>
 <div class="pk-bar"><a class="button small" href="{{ base }}/about/data">{{ icon('swap-vertical', 16) }}<span>{{ _('abt.all_cars') }}</span></a></div>
-{% macro tr_row(chip, ic, name, s) %}
-  <div class="fn-row"><span class="mi-ic {{ chip }}">{{ icon(ic, 17) }}</span><span class="fn-t">{{ name }}<small>{{ _('tr.split', i=s.in, o=s.out, n=s.calls) }}</small></span><span class="tr-vals"><span class="badge">{{ s.total }}</span>{% if s.per100 %}<span class="badge ok">{{ _('tr.per100', v=s.per100) }}</span>{% endif %}</span></div>
+{% macro tr_row(chip, ic, name, s, who='') %}
+  <div class="fn-row"><span class="mi-ic {{ chip }}">{{ icon(ic, 17) }}</span><span class="fn-t">{{ name }}<small>{{ tr_split(s.in, s.out, s.calls, who) }}</small></span><span class="tr-vals"><span class="badge">{{ s.total }}</span>{% if s.per100 %}<span class="badge ok">{{ _('tr.per100', v=s.per100) }}</span>{% endif %}</span></div>
 {% endmacro %}
-{% for key, label in (('today', _('tr.today')), ('week', _('tr.week')), ('month', _('tr.month'))) %}{% set s = tr[key] %}
-<section class="card"><h2>{{ icon('swap-vertical', 20) }} {{ label }}</h2>
+{% set s = tr.cur %}
+<section class="card"><h2>{{ icon('swap-vertical', 20) }} {{ _('tr.wd_title') }}</h2>
+  <nav class="seg-tabs fold tr-periods" aria-label="{{ _('abt.period') }}">{% for k, key, ic in tr.periods %}<a href="?p={{ k }}" class="{{ 'on' if k == tr.period }}"{% if k == tr.period %} aria-current="page"{% endif %}>{{ icon(ic, 18) }}<span>{{ _(key) }}</span></a>{% endfor %}</nav>
+  {% if tr.quiet %}<p class="tr-quiet">{{ icon('swap-vertical', 18) }}<span>{{ tr.quiet_text }}</span></p>
+  {% else %}
   <div class="fn-list">
   {{ tr_row('c5', 'swap-vertical', _('tr.all'), s) }}
-  {% for c, cname in tr.channels %}{{ tr_row('c' ~ ((loop.index0 * 3) + 1), 'plug' if c == 'api' else 'cloud-outline', cname, s.by[c]) }}{% endfor %}
+  {% for c, cname in tr.channels %}{{ tr_row('c' ~ ((loop.index0 * 3) + 1), 'plug' if c == 'api' else 'cloud-outline', cname, s.by[c], 'plugin' if c == 'api' else '') }}{% endfor %}
   </div>
   {% if not s.has_km %}<p class="hint">{{ icon('info', 14) }} {{ _('tr.no_km') }}</p>{% endif %}
-</section>{% endfor %}
+  {% endif %}
+  {% if tr.projection %}<p class="hint">{{ icon('info', 14) }} {{ tr.projection }}</p>{% endif %}
+</section>
 {% if tr.routes.top %}<section class="card"><h2>{{ icon('swap-vertical', 20) }} {{ _('trb.by_call_h') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('trb.hint') }}</p>
   <div class="fn-list">
-  {{ tr_row('c5', 'swap-vertical', _('trb.total'), tr.routes.total) }}
-  {% for r in tr.routes.top %}<div class="fn-row"><span class="mi-ic c{{ (loop.index0 % 6) + 1 }}">{{ icon('plug', 17) }}</span><span class="fn-t">{{ r.name }}<small>{{ _('tr.split', i=r.in, o=r.out, n=r.calls) }}</small></span><span class="tr-vals"><span class="badge">{{ r.total }}</span>{% if r.per100 %}<span class="badge ok">{{ _('tr.per100', v=r.per100) }}</span>{% endif %}<span class="badge">{{ _('trb.share', p=r.share) }}</span></span></div>{% endfor %}
+  {{ tr_row('c5', 'swap-vertical', _('trb.total'), tr.routes.total, 'plugin') }}
+  {% for r in tr.routes.top %}<div class="fn-row"><span class="mi-ic c{{ (loop.index0 % 6) + 1 }}">{{ icon('plug', 17) }}</span><span class="fn-t">{{ r.name }}{% if r.tech %}<small class="tr-tech">{{ r.tech }}</small>{% endif %}<small>{{ tr_split(r.in, r.out, r.calls, 'plugin') }}</small></span><span class="tr-vals"><span class="badge">{{ r.total }}</span>{% if r.per100 %}<span class="badge ok">{{ _('tr.per100', v=r.per100) }}</span>{% endif %}<span class="badge">{{ _('trb.share', p=r.share) }}</span></span></div>{% endfor %}
   </div>
 </section>{% endif %}
 <section class="card"><h2>{{ icon('chart', 20) }} {{ _('tr.chart_h') }}</h2>
