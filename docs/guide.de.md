@@ -225,6 +225,13 @@ Die Datei wird **auf deinem eigenen Server** gelesen (Texterkennung mit Tesserac
 - Ein klares Foto wird zweimal gelesen, auf Geräten mit mehreren Kernen gleichzeitig, und ist fertig, sobald beide Lesungen übereinstimmen. Ein schlechtes Foto bekommt mehr Lesungen, aber höchstens etwa 40 Sekunden: Ist die Zeit um, zeigt die App das beste bisherige Ergebnis (Felder aus nur einer Lesung gelb markiert), statt weiter zu warten.
 - Ohne die Texterkennung auf dem Server wird die Karte nicht gezeigt.
 
+**Wie schnell, und warum**
+
+- Das Lesen läuft im Hintergrund: Nachdem du das Bild geschickt hast, zeigt ein ruhiger Balken den Schritt (*Lesen*, *Prüfen*) und die Sekunden, und die Felder der ersten Lesung erscheinen nach kurzer Zeit im Formular – gelb, weil sie noch nicht geprüft sind. Du kannst sie korrigieren, während der Rest noch gelesen wird; was du geändert hast, wird nicht überschrieben. Ein fertiger Scan behält zehn Minuten lang nur sein Ergebnis (nie das Bild), und nur du kannst es abfragen.
+- Die meiste Zeit braucht die Texterkennung: drei Seiten, jede auf 2 bis 3 Arten gelesen, und ein Ergebnis zählt, wenn die Lesungen übereinstimmen. Eine kleinere erste Lesung wäre schneller, aber Sitzplätze, Farbe und Typ leiden darunter (gemessen: 96,5 % der Felder richtig mit der vollen Größe zuerst, 92,8 % mit einer kleineren), darum bleibt die erste Lesung in voller Größe.
+- Ein Bild, das auf der Seite liegt, wird durch eine schnelle Prüfung der Ausrichtung (etwa eine halbe Sekunde) erkannt und nur einmal gelesen, nicht in beiden Richtungen. Ist die Prüfung nicht sicher oder fehlen die Sprachdaten dafür, werden wie bisher beide Richtungen versucht.
+- Das Lesen hört spätestens nach 40 Sekunden eigener Arbeit auf, mit dem, was es bis dahin gefunden hat.
+
 Der Fahrzeugschein unten ist **ausgedacht** – jeder Wert ist erfunden, wie im Bild oben. Er zeigt die Art Foto, für die das Lesen gemacht ist (`tools/practice_registration.py` schreibt solche Fahrzeugscheine, siehe [Pflege](maintaining.de.md)):
 
 ![Ein ausgedachter Fahrzeugschein, fotografiert](screenshots/de/registration-sample.jpg)

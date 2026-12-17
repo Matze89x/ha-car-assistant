@@ -45,7 +45,7 @@ VARIANTS = (
     (1.6, 6, 1.0),
     (3.0, 12, 0.8),
     (1.6, 11, 1.3),
-)  # (enlargement, page layout of Tesseract, strength of the ink threshold): the readings differ, what several of them agree on counts
+)  # (enlargement, page layout of Tesseract, strength of the ink threshold): the readings differ, what several of them agree on counts. A smaller enlargement for the first reading (1.0 or 1.2, 25 % less work) was measured and NOT taken: it reads the plate, VIN and dates as well, but the seats, the colour and the model type suffer and the certificate then needs more readings (tools/practice_registration.py --bench: 96.5 % right with 1.6 first, 92.8 % with 1.0 first)
 ENOUGH = 12  # fields: from here on a certificate is read well enough - after two readings that agree on everything (nothing unsure), or after three with at most two unsure fields (the slower readings are the fallback of a poor photo)
 SOFT_FIELDS = {
     "model",
@@ -770,6 +770,10 @@ WEIGHT = {
     "model": 0.5,
     "model_type": 0.5,
 }  # fmt: skip  - how much a field says that a page was read the right way up: a fuel, a body or a date is a word or a number that gibberish rarely makes
+OSD_SIDE = 1400  # pixels: the page for the orientation probe is made this small (measured: sure and right at this size, 0.3 s)
+OSD_CONFIDENCE = (
+    4.0  # Tesseract's own measure of how sure the orientation is; measured 6 to 11 on a made-up certificate in every one of four turns
+)
 SURE_ENOUGH = 8  # a reading with this much is the right way up; below it the other ways of turning the page are tried too
 
 
@@ -777,29 +781,104 @@ def _score(reading: dict) -> float:
     return sum(WEIGHT.get(k, 0) for k in reading["fields"])
 
 
+def _turned(page, clockwise: int):
+    """The page turned ``clockwise`` degrees (0, 90, 180, 270) - what the orientation probe answers."""
+    return page.rotate(-clockwise, expand=True) if clockwise else page
+
+
+_osd: bool | None = None
+
+
+def _osd_installed() -> bool:
+    """Is the language data for the orientation (``osd``) installed? Asked once; without it the probe is not made and the page is turned the slow way."""
+    global _osd
+    if _osd is None:
+        try:
+            out = subprocess.run(  # noqa: S603 (a fixed program and fixed options)
+                [receipt._binary() or "tesseract", "--list-langs"], capture_output=True, text=True, timeout=10, check=False
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ""
+        _osd = "osd" in {line.strip() for line in out.splitlines()}
+    return _osd
+
+
+def orientation(page) -> int | None:
+    """The cheap probe: how far (0, 90, 180 or 270 degrees, clockwise) the page has to be turned to stand upright, or None when it is not sure (or the
+    language data is not installed). Tesseract's own orientation check (``--psm 0``) on the page made smaller - about a third of a second, where one reading of
+    a page in a wrong way costs several seconds. It only decides which way is READ FIRST: a probe that is wrong costs a reading, never a wrong value, because
+    ``upright`` still tries the other ways when the first one gives little."""
+    if not _osd_installed():
+        return None
+    small = ink(page)
+    small.thumbnail((OSD_SIDE, OSD_SIDE))
+    with tempfile.TemporaryDirectory(prefix="ca-registration-") as tmp:
+        path = os.path.join(tmp, "o.png")
+        small.save(path)
+        try:
+            run = subprocess.run(  # noqa: S603 (a fixed program, a file of our own and fixed options)
+                [receipt._binary() or "tesseract", path, "stdout", "--psm", "0", "-l", "osd"],
+                capture_output=True,
+                text=True,
+                timeout=20,
+                env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+    found = {}
+    for line in run.stdout.splitlines():
+        key, _, value = line.partition(":")
+        found[key.strip()] = value.strip()
+    try:
+        turn, confidence = int(found["Rotate"]), float(found["Orientation confidence"])
+    except (KeyError, ValueError):
+        return None
+    return turn if turn in (0, 90, 180, 270) and confidence >= OSD_CONFIDENCE else None
+
+
 def upright(page, variant: tuple[float, int, float]) -> tuple:
     """The page turned the way it is read, and its first reading. A certificate is wider than high: one that is higher than wide lies on its side (a scan, a
-    photo without a note of the camera's position), so both ways of turning it are tried; one that is wide but gives little may be upside down. The way that
-    gives the better reading stays (upside down, the text recognition makes gibberish - with an odd word or a long string among it, so the fields are weighed:
-    see ``WEIGHT``)."""
+    photo without a note of the camera's position) - the orientation probe says which way to turn it, so it is read once, not in both ways; without a sure
+    answer both ways are tried. One that is wide but gives little may be upside down: it is read turned round too (the probe is not asked: it costs about as much as that reading). The way that gives the better reading stays (upside down, the text recognition makes gibberish - with
+    an odd word or a long string among it, so the fields are weighed: see ``WEIGHT``)."""
     wide = page.width >= page.height * 0.9
-    best, reading = None, None
-    for candidate in [page] if wide else [page.rotate(90, expand=True), page.rotate(270, expand=True)]:
+    best, reading, tried = None, None, set()
+
+    def attempt(clockwise: int) -> None:
+        nonlocal best, reading
+        tried.add(clockwise)
+        candidate = _turned(page, clockwise)
         got = read_once(candidate, variant)
         if reading is None or _score(got) > _score(reading):
             best, reading = candidate, got
+
+    if wide:
+        attempt(0)
+    elif (turn := orientation(page)) is not None:
+        attempt(turn)
+    if reading is None or (not wide and _score(reading) < SURE_ENOUGH):
+        for clockwise in (270, 90):  # a page that lies on its side: both ways (the probe was not sure, or what it chose gave little)
+            if clockwise not in tried:
+                attempt(clockwise)
     if wide and _score(reading) < SURE_ENOUGH:
-        flipped = page.rotate(180, expand=True)
-        got = read_once(flipped, variant)
-        if _score(got) > _score(reading):
-            best, reading = flipped, got
+        attempt(180)  # (the probe is not asked here: it costs about as much as the reading it would save)
     return best, reading
 
 
-def scan(data: bytes) -> dict:
+def _partial(readings: list[dict]) -> dict:
+    """What the readings so far say: ``{"fields", "found", "unsure", "inspection", "readings"}`` (also the answer of a job that is still running)."""
+    merged = merge(readings)
+    merged["found"] = [k for k in FIELDS if k in merged["fields"]]
+    merged["readings"] = len(readings)
+    return merged
+
+
+def scan(data: bytes, progress=None) -> dict:
     """A photo or a scan of a certificate -> ``{"fields": {...}, "found": [...], "unsure": [...], "inspection": "", "readings": n}``: what the certificate says,
     in the order of the form; ``unsure`` names the fields that only one reading found. ValueError for a file that is no picture; an empty result when nothing
-    could be read."""
+    could be read. ``progress(phase, partial)`` (optional) is called after every reading with what is known so far: ``"checking"`` and the partial answer (same
+    shape as the result) - a job (``scanjobs.py``) shows it while the rest still runs."""
     if len(data) > MAX_BYTES:
         raise ValueError("too large")
     page = paper(_open(data))
@@ -807,6 +886,8 @@ def scan(data: bytes) -> dict:
         started = time.monotonic()  # (the time of waiting for another scan does not count)
         page, first = upright(page, VARIANTS[0])
         readings = [first]
+        if progress:
+            progress("checking", _partial(readings))
         for variant in VARIANTS[1:]:
             merged = merge(readings)
             enough = len(merged["fields"]) >= ENOUGH and (
@@ -817,13 +898,12 @@ def scan(data: bytes) -> dict:
             if enough or nothing or time.monotonic() - started > BUDGET:
                 break
             readings.append(read_once(page, variant))
-    merged = merge(readings)
-    merged["found"] = [k for k in FIELDS if k in merged["fields"]]
-    merged["readings"] = len(readings)
-    return merged
+            if progress:
+                progress("checking", _partial(readings))
+    return _partial(readings)
 
 
-def scan_pdf(data: bytes) -> dict:
+def scan_pdf(data: bytes, progress=None) -> dict:
     """A certificate as a PDF (a scan): the picture on its first pages. An empty result when there is none."""
     from . import invoice
 
@@ -834,7 +914,7 @@ def scan_pdf(data: bytes) -> dict:
         pictures = []
     for picture in pictures:
         try:
-            got = scan(picture)
+            got = scan(picture, progress)
         except ValueError:
             continue
         if len(got["found"]) > len(best["found"]):
@@ -842,10 +922,10 @@ def scan_pdf(data: bytes) -> dict:
     return best
 
 
-def scan_file(data: bytes) -> dict:
+def scan_file(data: bytes, progress=None) -> dict:
     """A photo or a PDF. ValueError for a file that is neither."""
     if data[:5] == b"%PDF-":
         if len(data) > MAX_BYTES:
             raise ValueError("too large")
-        return scan_pdf(data)
-    return scan(data)
+        return scan_pdf(data, progress)
+    return scan(data, progress)

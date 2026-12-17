@@ -3790,5 +3790,8 @@
   "trb.by_call_h": "Według wywołania",
   "trb.hint": "Wywołania wtyczek, które w ostatnich 30 dniach kosztowały najwięcej, najpierw największe. Udział to część tego, co wszystkie wywołania kosztują razem.",
   "trb.total": "Wszystkie wywołania razem",
-  "trb.share": "{p} % wywołań"
+  "trb.share": "{p} % wywołań",
+  "regjob.reading": "Odczytywanie dowodu rejestracyjnego …",
+  "regjob.checking": "Sprawdzanie wartości …",
+  "regjob.found": "Dotąd znaleziono pól: {n} - możesz je już poprawiać; reszta jest jeszcze sprawdzana."
 }

@@ -4124,7 +4124,7 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 /* the registration certificate scan of the vehicle pass: a window that opens from the Scan button of the page header - the scan row of a fuel receipt, then the button that takes over values that differ and the switch for the next inspection, each over the whole width */
 .regdlg [hidden] { display: none !important; }  /* (a button or a row hidden by the script: the display of its class must not win) */
 .regdlg .fuel-scan .button { min-height: 44px; }
-.regdlg .reg-apply, .regdlg .reg-insp { grid-column: 1 / -1; }
+.regdlg .reg-apply, .regdlg .reg-insp, .regdlg .reg-prog { grid-column: 1 / -1; }  /* (the bar of the waiting is the shared .upd-prog) */
 .regdlg .reg-insp .nm-row { border-bottom: 0; padding-bottom: 0; }  /* no line after the last row */
 .regdlg .addon-dlg-body > .hint { margin: 0; }
 

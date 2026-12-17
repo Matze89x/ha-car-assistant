@@ -3779,6 +3779,9 @@ EN: dict[str, str] = {
     "trb.hint": "The calls of the plugins that cost the most in the last 30 days, the biggest first. The share is the part of what all calls together cost.",
     "trb.total": "All calls together",
     "trb.share": "{p} % of the calls",
+    "regjob.reading": "Reading the certificate …",
+    "regjob.checking": "Checking the values …",
+    "regjob.found": "{n} fields found so far - you can already correct them; the rest is still being checked.",
 }
 
 DE: dict[str, str] = {
@@ -7537,6 +7540,9 @@ DE: dict[str, str] = {
     "trb.hint": "Die Aufrufe der Plugins, die in den letzten 30 Tagen am meisten gekostet haben, die größten zuerst. Der Anteil ist der Teil von dem, was alle Aufrufe zusammen kosten.",
     "trb.total": "Alle Aufrufe zusammen",
     "trb.share": "{p} % der Aufrufe",
+    "regjob.reading": "Der Fahrzeugschein wird gelesen …",
+    "regjob.checking": "Die Werte werden geprüft …",
+    "regjob.found": "Bisher {n} Felder gefunden - du kannst sie schon korrigieren; der Rest wird noch geprüft.",
 }
 
 CATALOGS: dict[str, dict[str, str]] = {"en": EN, "de": DE}

@@ -3757,5 +3757,8 @@
   "trb.by_call_h": "Par appel",
   "trb.hint": "Les appels des plugins qui ont coûté le plus ces 30 derniers jours, les plus gros d'abord. La part est la fraction de ce que tous les appels coûtent ensemble.",
   "trb.total": "Tous les appels ensemble",
-  "trb.share": "{p} % des appels"
+  "trb.share": "{p} % des appels",
+  "regjob.reading": "Lecture de la carte grise …",
+  "regjob.checking": "Vérification des valeurs …",
+  "regjob.found": "{n} champs trouvés jusqu'ici - vous pouvez déjà les corriger ; le reste est encore vérifié."
 }
