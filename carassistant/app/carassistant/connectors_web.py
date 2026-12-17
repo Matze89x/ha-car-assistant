@@ -6,6 +6,7 @@ import hashlib
 import json
 import time
 import zlib
+from datetime import UTC, datetime
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
@@ -17,7 +18,13 @@ MAX_BODY = 20_000
 MAX_LOG_BODY = 60_000
 MAX_BIG_BODY = 400_000  # tracks, signals, page entries (after unpacking)
 MAX_BATCH_BODY = 400_000  # ``POST .../batch`` (after unpacking); inside: up to ``connectors.MAX_TRACK_POINTS`` track points, ``MAX_EVENTS`` events, ``MAX_SIGNALS`` signals
-BATCH_PARTS = ("data", "signals", "settings", "events", "track")  # the order they are applied in
+BATCH_PARTS = (
+    "data",
+    "signals",
+    "settings",
+    "events",
+    "track",
+)  # the order they are applied in (``history`` - resent values with their own times - comes before them)
 MAX_CATALOG_BODY = 4_000_000  # the fault texts of one car (after unpacking; faultcatalog.py)
 
 
@@ -187,6 +194,7 @@ def api_root(request: Request):
             "etag",  # ``ETag`` / ``If-None-Match`` -> 304 on GET control, plugin-settings, rows, data
             "batch",  # ``POST .../batch``: one call for data, signals, settings, events and track
             "batch-1",  # the format of that call (see docs/api.md)
+            "batch-history",  # ``history`` [[t, name, value], ...] in a batch, ``seq`` duplicates answered ``duplicate: true``, ``ignored_old`` (docs/api.md, *Resending after a gap*)
         ],  # what a plugin can check before it uses it
     }
 
@@ -670,7 +678,93 @@ def _batch_track(points) -> dict:
             out.append({"ts": point[0], "lat": point[1], "lon": point[2], "speed_kmh": point[3] if len(point) == 4 else None})
         else:
             raise connectors.ApiError("invalid_value", "A track point is [t, lat, lon] or [t, lat, lon, speed].", 422)
-    return {"points": out}
+    return {"points": _in_time_order(out)}
+
+
+def _in_time_order(items: list) -> list:
+    """Objects with an optional ``ts`` in the order of their times (the ones without a time - taken as now - stay last, each group in the order it came)."""
+    far = datetime.max.replace(tzinfo=UTC)
+    return sorted(items, key=lambda i: (connectors._parse_moment(i.get("ts")) or far) if isinstance(i, dict) else far)
+
+
+def _seq_key(vehicle_id: int, token_id: int) -> str:
+    return f"batchseq.{vehicle_id}.{token_id}"
+
+
+def _last_seq(conn, vehicle_id: int, token_id: int) -> int | None:
+    raw = db.get_setting(conn, _seq_key(vehicle_id, token_id), "")
+    return int(raw) if raw.lstrip("-").isdigit() else None
+
+
+def _batch_history(conn, request: Request, vehicle_id: int, value) -> tuple[list, dict]:
+    """The part ``history``: ``[[t, name, value], ...]`` - values the plugin measured earlier (resent after a gap). Every entry is stored with its measured
+    time; entries are put in time order; older than 24 hours are ignored (``ignored_old``), a time more than five minutes ahead counts as now
+    (``clamped``). A name of ``POST data`` is a field (field claims and the person's rules apply as ever), any other a signal. An entry that is refused
+    (``rejected``) blocks no other; ``entries`` are the ones that were handed on (a value that is older than the one stored is not an error, it just does not win). Returns ``(calls for the connection map, counts)``."""
+    from . import addons, claims, rowsio
+
+    if not isinstance(value, list) or len(value) > connectors.MAX_HISTORY:
+        raise connectors.ApiError(
+            "invalid_value", f"'history' must be a list of up to {connectors.MAX_HISTORY} entries [t, name, value].", 422
+        )
+    now = datetime.now(UTC)
+    counts = {"entries": 0, "ignored_old": 0, "clamped": 0, "rejected": 0}
+    entries = []
+    for item in value:
+        if not isinstance(item, list | tuple) or len(item) != 3 or not isinstance(item[1], str):
+            raise connectors.ApiError("invalid_value", "A history entry is [t, name, value].", 422)
+        at, verdict = connectors.history_time(item[0], now)
+        if verdict == "bad":
+            raise connectors.ApiError(
+                "invalid_value", "'t' of a history entry must be an ISO time like 2026-12-01T08:00:00Z (or seconds since 1970).", 422
+            )
+        if verdict == "old":
+            counts["ignored_old"] += 1
+            continue
+        counts["clamped"] += verdict == "clamped"
+        entries.append((at, item[1], item[2]))
+    entries.sort(key=lambda e: e[0])  # (stable: the order of the plugin stays among equal times)
+    token = request.state.api_token
+    caller = claims.pk_of(conn, vehicle_id, connectors.addon_for_token(conn, token["id"]))
+    calls, signal_names = [], []
+    index = 0
+    while index < len(entries):
+        at, name, val = entries[index]
+        if (
+            name in connectors.KNOWN and name != "measured_at"
+        ):  # the fields of the car: all of this moment together, through the same door as ``POST data``
+            package = {name: val}
+            index += 1
+            while (
+                index < len(entries)
+                and entries[index][0] == at
+                and entries[index][1] in connectors.KNOWN
+                and entries[index][1] not in package
+            ):
+                package[entries[index][1]] = entries[index][2]
+                index += 1
+            package["measured_at"] = at
+            try:
+                connectors.ingest(conn, vehicle_id, package, token["name"], caller=caller)
+            except connectors.ApiError:
+                counts["rejected"] += len(package) - 1
+                continue
+            counts["entries"] += len(package) - 1
+            calls.append(("POST", "data", package))
+            continue
+        index += 1
+        try:
+            connectors.ingest_signal_history(conn, vehicle_id, [(at, name, val)])
+        except connectors.ApiError:
+            counts["rejected"] += 1
+            continue
+        counts["entries"] += 1
+        signal_names.append(name)
+    if signal_names:
+        calls.append(("POST", "signals", {"signals": dict.fromkeys(signal_names, 0)}))
+        if sender := next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == token["id"]), None):
+            rowsio.note_unassigned(conn, sender, signal_names)
+    return calls, counts
 
 
 def _batch_part(conn, request: Request, vehicle_id: int, name: str, value, stamp: str | None):
@@ -688,12 +782,14 @@ def _batch_part(conn, request: Request, vehicle_id: int, name: str, value, stamp
         _ingest_signals(conn, request, vehicle_id, body)
         return "POST", "signals", body, True
     if name == "events":
-        body = {"events": value}
-        connectors.ingest_events(conn, vehicle_id, body)
+        body = {"events": _in_time_order(value) if isinstance(value, list) else value}
+        connectors.ingest_events(conn, vehicle_id, body, dedupe=True)  # (a resend does not double what is there with the same time)
         return "POST", "events", body, True
     if name == "track":
         body = _batch_track(value)
-        connectors.ingest_track(conn, vehicle_id, body, connectors.deliverer(conn, token["id"], request.headers.get("x-plugin-version")))
+        connectors.ingest_track(
+            conn, vehicle_id, body, connectors.deliverer(conn, token["id"], request.headers.get("x-plugin-version")), dedupe=True
+        )
         return "POST", "track", body, True
     body = {"values": value}
     _keys, differs = _write_settings(conn, request, vehicle_id, body)
@@ -717,20 +813,45 @@ async def api_batch(request: Request, vehicle_id: int):
     seq = data.get("seq")
     if seq is not None and (isinstance(seq, bool) or not isinstance(seq, int)):
         return _err("invalid_value", "'seq' must be a whole number (the plugin's own count; it is only given back).", 422)
+    token_id = request.state.api_token["id"]
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
+        last = _last_seq(conn, vehicle_id, token_id) if seq is not None else None
+        control = (
+            connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, token_id)) if last is not None and seq <= last else None
+        )
+    if (
+        control is not None
+    ):  # (feature ``batch-history``) a delivery that was already taken: nothing is stored, the answer says so - always with a body
+        return JSONResponse({"ok": True, "seq": seq, "duplicate": True, "parts": {}}, headers={"X-Control": _control_header(control)})
     parts: dict[str, int] = {}
     errors: dict[str, dict] = {}
+    history: dict | None = None
     stamp = None
     if data.get("t") not in (None, ""):
         stamp = connectors.moment(data["t"])
         if stamp is None:
             parts["t"], errors["t"] = 422, {"error": "invalid_value", "message": "'t' must be an ISO time like 2026-11-15T08:30:00Z."}
     for name in data:
-        if name not in (*BATCH_PARTS, "seq", "t"):
-            parts[name], errors[name] = 422, {"error": "unknown_part", "message": f"Unknown part. Allowed: {', '.join(BATCH_PARTS)}."}
+        if name not in (*BATCH_PARTS, "history", "seq", "t"):
+            parts[name], errors[name] = (
+                422,
+                {"error": "unknown_part", "message": f"Unknown part. Allowed: {', '.join((*BATCH_PARTS, 'history'))}."},
+            )
     calls, changed = [], False
+    if data.get("history") in ({}, [], None):
+        if "history" in data:
+            parts["history"] = 204
+    else:
+        try:
+            with db.tx() as conn:
+                again, history = _batch_history(conn, request, vehicle_id, data["history"])
+            parts["history"] = 200
+            calls.extend((method, ["", "api", "v1", "vehicles", str(vehicle_id), endpoint], body) for method, endpoint, body in again)
+            changed = bool(again)
+        except connectors.ApiError as exc:
+            parts["history"], errors["history"] = exc.status, {"error": exc.code, "message": exc.message}
     for name in BATCH_PARTS:
         if name not in data:
             continue
@@ -760,13 +881,20 @@ async def api_batch(request: Request, vehicle_id: int):
     if changed:
         events.changed()
     with db.tx() as conn:
-        control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
+        if seq is not None:  # taken (even when a part failed: the plugin must not send the same package again, it sends what failed anew)
+            db.set_setting(conn, _seq_key(vehicle_id, token_id), str(seq))
+        control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, token_id))
     headers = {"X-Control": _control_header(control)}
+    if history:
+        headers["X-Ignored-Old"] = str(history["ignored_old"])
     if _minimal(request) and not errors:
         return Response(
             status_code=204, headers={"Preference-Applied": "return=minimal", "X-Seq": str(seq if seq is not None else ""), **headers}
         )
     body = {"ok": True, "seq": seq, "parts": parts}
+    if history:
+        body["ignored_old"] = history["ignored_old"]
+        body["history"] = history
     if errors:
         body["errors"] = errors
     return JSONResponse(body, headers=headers)

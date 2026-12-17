@@ -187,7 +187,7 @@ Jeder Teil ist freiwillig. Jeder Teil läuft durch **dieselbe Funktion wie sein 
 ```
 {"ok": true, "seq": 41, "parts": {"data": 200, "settings": 422}, "errors": {"settings": {"error": "invalid_value", "message": "…", "fields": {…}}}}
 ```
-`parts` nennt den Status, den der Teil als einzelner Aufruf gehabt hätte (`200`; `204` für einen leeren Teil, der übersprungen wurde; `403`, `404 no_plugin`, `422`, `429` wie dort). `errors` steht nur da, wenn ein Teil gescheitert ist. Der HTTP-Status ist `200`, sobald der Body gelesen werden konnte (`ok: true` heißt „verstanden", sieh in `parts`); ein Body, der kein JSON-Objekt ist, ein falsches `seq` oder ein Token, das das Fahrzeug nicht nutzen darf, wird wie jeder Aufruf beantwortet (`400`, `422`, `403`). Die Antwort trägt die Kopfzeile `X-Control: interval_s=60; debug=0`, du brauchst also kein `GET …/control`. **Grenzen:** 400.000 Bytes entpackt (ein gzip-Body ist erlaubt, `Content-Encoding: gzip`), 500 Track-Punkte, 200 Ereignisse, 300 Signale pro Auto; der Teil `settings` zählt zu den 30 Einstellungs-Schreibzugriffen pro Minute. Wiederholst du einen ganzen Batch, werden Track-Punkte und Ereignisse doppelt gespeichert (wie bei den einzelnen Aufrufen): Sende angenommene Teile (`200`) nicht noch einmal.
+`parts` nennt den Status, den der Teil als einzelner Aufruf gehabt hätte (`200`; `204` für einen leeren Teil, der übersprungen wurde; `403`, `404 no_plugin`, `422`, `429` wie dort). `errors` steht nur da, wenn ein Teil gescheitert ist. Der HTTP-Status ist `200`, sobald der Body gelesen werden konnte (`ok: true` heißt „verstanden", sieh in `parts`); ein Body, der kein JSON-Objekt ist, ein falsches `seq` oder ein Token, das das Fahrzeug nicht nutzen darf, wird wie jeder Aufruf beantwortet (`400`, `422`, `403`). Die Antwort trägt die Kopfzeile `X-Control: interval_s=60; debug=0`, du brauchst also kein `GET …/control`. **Grenzen:** 400.000 Bytes entpackt (ein gzip-Body ist erlaubt, `Content-Encoding: gzip`), 500 Track-Punkte, 200 Ereignisse, 300 Signale pro Auto; der Teil `settings` zählt zu den 30 Einstellungs-Schreibzugriffen pro Minute. Track-Punkte und Ereignisse mit eigener Zeit, die ein Batch schon gespeichert hat, werden bei einem erneuten Senden nicht doppelt gespeichert (Fähigkeit `batch-history`, siehe *Nachsenden nach einer Lücke*); sende angenommene Teile (`200`) trotzdem nicht noch einmal.
 
 **Kleinste Antwort** (Funktion `minimal-answers`): Sende `Prefer: return=minimal` (oder hänge `?compact=1` an) an `POST` data, track, events, logs, signals, trip-summary, refuel, scan-state, `PUT` plugin-settings und batch. Ein Erfolg wird dann mit **`204 No Content` ohne Body** beantwortet, mit `Preference-Applied: return=minimal` und - wo die lange Antwort es hatte - dem, was die App von dir will, in einer Kopfzeile: `X-Control: interval_s=60; debug=0`. Ein Batch antwortet nur dann mit `204`, wenn jeder Teil durchging (die Kopfzeile `X-Seq` wiederholt dein `seq`); sonst bekommst du das JSON oben. **Fehler behalten immer ihren JSON-Body.** Ohne die Bitte ändert sich nichts. Der Scan-Bericht, der Fehlerkatalog und die Einträge von Integrationsseiten werden nicht gekürzt.
 
@@ -196,6 +196,26 @@ Jeder Teil ist freiwillig. Jeder Teil läuft durch **dieselbe Funktion wie sein 
 **Ein Schreibzugriff, der nichts ändert, ist still.** `PUT …/plugin-settings` mit den Werten, die schon gespeichert sind, schreibt nichts, hinterlässt keine Zeile im Protokoll des Plugins und lässt offene Seiten nicht neu laden. Die Antwort bleibt wie sie war (`changed` nennt die Schlüssel, die du geschickt hast) und bekommt zusätzlich `"unchanged": true`. Sende trotzdem nur den Diff.
 
 **Was die App zählt.** Der Reiter *Datenverbrauch* der Plugin-Seite hat eine Karte *Nach Aufruf*: die 8 Aufrufe, die in den letzten 30 Tagen am meisten gekostet haben, je mit Anteil, Größe pro 100 km und Anzahl der Aufrufe. Gezählt wird unter der Routenvorlage (`POST /vehicles/{vehicle_id}/batch`), nie mit einer echten Nummer darin.
+
+## Nachsenden nach einer Lücke
+Ein Plugin, das offline war (Tunnel, Auto ohne Verbindung), kann das Gemessene nachschicken, sobald es wieder da ist. Alles hier ist optional und additiv; vor der Nutzung `batch-history` in `features` prüfen. Die alten Aufrufe und Formen funktionieren genau wie bisher.
+
+**`history`** ist ein weiterer Teil des Batch: eine Liste von `[t, name, value]`, jeder Wert mit der Zeit, zu der er GEMESSEN wurde (ISO-Zeit oder Sekunden seit 1970; bis zu 500 Einträge).
+```
+{"seq": 42,
+ "history": [["2026-12-01T07:40:00Z", "fuel_level_pct", 61],
+             ["2026-12-01T07:41:00Z", "kombi.odo_km", 52338],
+             ["2026-12-01T07:42:00Z", "kombi.odo_km", 52339]],
+ "data": {"fuel_level_pct": 60}}
+```
+Ein `name`, den `POST …/data` kennt, ist ein **Feld** (es geht durch dieselben Prüfungen, die Feld-Belegungen anderer Plugins und die Regeln der Person; ein Feld, das ein anderes Plugin belegt hat, wird für diesen Eintrag übergangen), jeder andere `name` ist ein **Signal** (`null` ist hier nicht erlaubt). Jeder Wert wird mit seiner Messzeit gespeichert, und als aktuell gilt der Wert mit der **neuesten Messzeit**: ein alter nachgesendeter Wert überschreibt nie einen neueren, egal in welcher Reihenfolge Liste oder Batches kommen. Die Einträge werden in Zeitfolge gebracht.
+
+- **Doppelte.** Sende ein `seq`, das nur wächst (je Auto und Plugin; beim Neustart behalten). Ein Batch, dessen `seq` nicht höher ist als das letzte, das die App genommen hat, wird mit `200 {"ok": true, "seq": 42, "duplicate": true, "parts": {}}` beantwortet und speichert nichts - ein Batch, dessen Antwort nicht ankam, darf also nochmals gesendet werden. Das letzte `seq` übersteht einen Neustart der App. Ohne `seq` gibt es keine Prüfung. Die Antwort auf ein Doppeltes hat immer einen Body, auch mit `Prefer: return=minimal`.
+- **Streckenpunkte und Ereignisse** eines Batch mit eigener Zeit (`ts`), die schon gespeichert sind (gleiche Zeit und Ort / gleiche Zeit, Art und Ort), werden nicht nochmals gespeichert; sie dürfen in beliebiger Reihenfolge kommen.
+- **Grenzen.** Einträge, die älter als 24 Stunden sind, werden übergangen und gezählt: `"ignored_old": 3` in der Antwort (und der Header `X-Ignored-Old`). Eine Zeit mehr als 5 Minuten in der Zukunft gilt als Ankunftszeit (`history.clamped`). Ein abgelehnter Eintrag (Wert außerhalb des Bereichs, schlechter Name) wird in `history.rejected` gezählt und hält keinen anderen auf; ein `history`, das keine Liste von `[t, name, value]` ist oder eine unlesbare Zeit hat, wird für den ganzen Teil mit `422` beantwortet.
+```
+{"ok": true, "seq": 42, "parts": {"history": 200, "data": 200}, "ignored_old": 0, "history": {"entries": 3, "ignored_old": 0, "clamped": 0, "rejected": 0}}
+```
 
 ## Zurücklesen
 ```
