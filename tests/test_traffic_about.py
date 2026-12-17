@@ -391,4 +391,4 @@ def test_the_service_proxy_counts_the_app_part_service_and_logs_the_call(plugin)
 def test_the_tab_of_a_car_links_to_the_window_of_all_cars(plugin):
     api, vid, _h, _t = plugin
     page = api.get(f"/v/{vid}/plugins/traffic").text
-    assert 'href="/about/data"' in page and "All cars and the app itself" in page
+    assert 'href="/about/data"' in page and "More in the window under About" in page
