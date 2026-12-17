@@ -92,6 +92,31 @@ Die Request headers lassen sich später nicht ändern: für einen neuen Schlüss
 | `get_health` | Lesen | Version, Schema, Laufzeit, Größe der Datenbank, freier Speicher, Zustand der Plugins und Dienste |
 | `get_update_state` | Lesen | was die letzte Update-Prüfung fand (kein neuer Blick) |
 | `get_server_settings` | Lesen | eine feste kurze Liste: Sprache, Einheiten, Währung, Update-Prüfung, behaltene Protokollzeilen |
+| `list_home_widgets` / `get_home_widget` | Lesen | die Home-Widgets eines Fahrzeugs der Reihe nach: Größe, sichtbar oder versteckt, Optionen (etwa die Detailstufe) mit ihren Auswahlmöglichkeiten |
+| `set_home_widgets` | Schreiben | Reihenfolge, Größe, Sichtbarkeit und Optionen der Home-Widgets EINES Fahrzeugs (der Editor auf Home); oder zurücksetzen |
+| `get_navigation` | Lesen | die Seiten in der Leiste und unter Weiteres, ihre Symbole, die angebotenen Symbole |
+| `set_navigation` | Schreiben | Reihenfolge und Symbole der Seiten der Leiste eines Fahrzeugs (die ersten vier sind die Leiste); oder zurücksetzen |
+| `get_notification_settings` | Lesen | je Person (nur mit Benutzer-Id: keine Namen, keine Zustelladresse) worüber je Auto informiert wird, was jedes Auto anbietet, Tage im Voraus, die Uhrzeit |
+| `set_notification_events` | Schreiben | worüber eine Person für EIN Auto informiert wird (und die Tage im Voraus): nur der Teil je Auto |
+| `list_reminders` | Lesen | offene Termine, Erinnerungen der Integrationen und Pläne, mit dem Stand jedes einzelnen |
+| `create_appointment` / `update_appointment` / `mark_appointment_done` | Schreiben | Termine mit den Prüfungen der Seite; Erledigt legt bei einem sich wiederholenden Termin den nächsten an |
+| `mark_reminder_done` | Schreiben | eine Erinnerung wurde erledigt (ihr Zähler beginnt neu); bei einem Plan, der fragt, ist es die Antwort Ja |
+| `set_plan` / `plan_step` | Schreiben | einen Plan anlegen (Stationen, Zusätze, an / aus, Reichweite); *Wurde es zugegeben?* beantworten, einen Schritt weiter oder den Schritt wählen |
+| `list_workshop_jobs` | Lesen | die Aufgaben der Werkstatt mit Intervall, zuletzt erledigt und wann fällig |
+| `mark_job_done` | Schreiben | eine Aufgabe ist jetzt erledigt: letzte Erledigung UND die Zeile im Servicebuch, genau wie der Haken in der App |
+| `get_odometer` | Lesen | der aktuelle Kilometerstand und die Stände, auffällige markiert |
+| `add_odometer_reading` | Schreiben | ein Stand in km mit den Prüfungen der Schnelleingabe; unter dem letzten Stand oder weit darüber nur mit `confirm: true` |
+| `list_fuel_entries` | Lesen | Tankungen und Ladungen, seitenweise, je Energie (`fuel_kind`) |
+| `add_fuel_entry` | Schreiben | eine Tankung oder Ladung mit den Prüfungen der Seite (Basiseinheiten); ein Auto mit einer Energie bucht immer auf die erste |
+| `get_connection_map` | Lesen | je Fahrzeug: welches Plugin welche Schnittstelle hält (Claims), was blockiert ist, wann jedes Plugin zuletzt an der Plugin-API gesehen wurde, wann jeder Live-Wert zuletzt kam - keine Tokens |
+| `list_car_commands` | Lesen | die Schaltflächen der Plugins, die dem Auto einen Befehl senden; sendet nichts |
+| `car_command` | Schreiben | ein Befehl ans Auto (Verriegeln, Entriegeln, Klima, Laden, Fehlercodes löschen ...) - **nur in zwei Schritten**, siehe unten |
+
+**Hinweise an jedem Werkzeug.** Jedes Werkzeug trägt die MCP-Hinweise `readOnlyHint`, `destructiveHint` und `idempotentHint` (und `openWorldHint` bei `car_command`), damit ein Client nachfragen kann, bevor er handelt: Lesen ist schreibgeschützt; Löschen, eine Anfrage verwerfen und `car_command` gelten als zerstörerisch; Anlegen, Hinzufügen, Erledigt-Markieren und Plan-Schritte sind nicht idempotent (derselbe Aufruf zweimal tut mehr).
+
+**Alles nutzt die Funktionen der App.** Eine Änderung läuft durch dieselbe Funktion wie die Seite, also sind Prüfung, Basiseinheiten und Nebenwirkungen identisch - es gibt kein eigenes SQL drumherum. Neue Werkzeuge lehnen ein unbekanntes Argument ab (ein Tippfehler fällt nie stillschweigend weg); die älteren bleiben nachsichtig.
+
+**Zwei Schritte für alles, was das Auto erreicht.** `car_command` *bereitet* zuerst nur *vor*: Es wird nichts gesendet, die Antwort sagt, was geschähe, und gibt ein einmaliges **Bestätigungs-Token**, das **5 Minuten** gilt, für diesen Schlüssel, dieses Fahrzeug und genau diesen Befehl. Zeige es der Person; nach ihrem Ja rufst du `car_command` mit denselben Argumenten, `confirm: true` und dem Token noch einmal auf. Ein Token gilt einmal (ein fehlgeschlagener Versuch verbraucht es), ein abgelaufenes, unbekanntes oder fremdes Token sendet nichts. Fehlercodes löschen nennt das Steuergerät (`unit`) und geht nur für ein Gerät mit Codes im neuesten Scan, wie auf der Sicherheits-Seite; bei ausgeschalteter Zündung wird es abgelehnt. Es gilt dieselbe Grenze an Befehlen je Auto und Minute wie für die Schaltflächen. Der Befehl wird gesendet, sobald der Aufruf gespeichert ist; sein Ergebnis steht im Protokoll des Plugins (`get_logs`). **Jeder Schritt - Vorbereiten, Bestätigen, Ablehnung - steht in der Audit-Spur.**
 
 Werte sind in Basiseinheiten (km, Liter oder kWh, bar, °C, Geld als reine Zahl), unabhängig von den Einheiten, die du zur Anzeige gewählt hast.
 
@@ -99,7 +124,9 @@ Werte sind in Basiseinheiten (km, Liter oder kWh, bar, °C, Geld als reine Zahl)
 
 ## Was nie geht
 
-- Server-Einstellungen, Benutzer, Passwörter, Schlüssel, Tokens, Quellen oder die Adresse der App ändern, Plugins installieren, aktualisieren oder löschen, etwas wiederherstellen oder zurücksetzen oder dem Auto etwas senden (Befehle, Fehlercodes löschen);
+Mit Absicht ohne jedes Werkzeug: Wiederherstellen und Werksreset (ein falscher Aufruf löschte alles), Benutzer und Passwörter, Schlüssel und Tokens (ein Client darf weder seinen Zugriff erweitern noch Geheimnisse lesen), Plugins installieren, aktualisieren, freigeben oder löschen (fremder Code läuft nur nach der Freigabe durch eine Person), eine Sicherung herunterladen (sie enthält die Geheimnisse), die Einstellungen des Servers wie Quellen und die Adresse. Zum Auto wird ohne die zwei Schritte oben nichts gesendet.
+
+- Server-Einstellungen, Benutzer, Passwörter, Schlüssel, Tokens, Quellen oder die Adresse der App ändern, Plugins installieren, aktualisieren, freigeben oder löschen, etwas wiederherstellen oder zurücksetzen oder dem Auto ohne Bestätigung der Person etwas senden (die zwei Schritte von `car_command`);
 - Einstellungen eines Plugins ändern, außer einfachen (nie Passwörter, Tokens oder Schlüssel) – und nur mit Schreibzugriff;
 - Geheimnisse zeigen (Passwörter, Tokens, Zugangsschlüssel, die externe Adresse);
 - aus dem Home-Assistant-Panel, von einer anderen Webseite (der `Origin` wird geprüft) oder ohne Schlüssel genutzt werden.

@@ -2780,22 +2780,12 @@ async def task_done(request: Request, vid: int, row_id: int):
     form = await form_dict(request)
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
-        odo = summary.current_odometer(conn, vid)
         typed = None
         try:
             typed = round(units.of(vehicle).from_d(entities.parse_distance(str(form.get("km", "")), "f.odometer")))
         except (ValueError, TypeError, FormError):
             typed = None
-        today = date.today().isoformat()
-        conn.execute(
-            "UPDATE tasks SET last_date = ?, last_km = COALESCE(?, ?, last_km) WHERE id = ? AND vehicle_id = ?",
-            (today, typed, odo, row_id, vid),
-        )
-        job = conn.execute("SELECT * FROM tasks WHERE id = ? AND vehicle_id = ?", (row_id, vid)).fetchone()
-        if job and not summary.task_in_book(conn, vid, job, today):
-            entities.insert(  # no cost and no workshop: the person adds them to the line when there are some
-                conn, entities.SERVICE, vid, {"date": today, "odometer_km": typed if typed is not None else odo, "title": job["title"]}
-            )
+        summary.mark_task_done(conn, vid, row_id, typed)
     events.changed()
     return go(request, f"/v/{vid}/e/tasks", "saved")
 

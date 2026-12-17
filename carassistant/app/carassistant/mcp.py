@@ -61,6 +61,11 @@ class Result:
 _after = threading.local()
 
 
+def current_key_id() -> str | None:
+    """The key of the call being handled, as its hash (for tools that bind something to it, such as a confirmation token)."""
+    return getattr(_after, "key_id", None)
+
+
 def defer(fn, *args) -> None:
     """Run ``fn(*args)`` once the unit of work is stored (a restart of a service must not happen inside the transaction)."""
     if not hasattr(_after, "todo"):
@@ -151,7 +156,7 @@ def keys(conn: sqlite3.Connection) -> list[sqlite3.Row]:
 def verify(conn: sqlite3.Connection, token: str | None) -> sqlite3.Row | None:
     if not token or not token.startswith(KEY_PREFIX) or len(token) > 120:
         return None
-    row = conn.execute("SELECT id, name, level FROM mcp_keys WHERE key_hash = ?", (_hash(token),)).fetchone()
+    row = conn.execute("SELECT id, name, level, key_hash FROM mcp_keys WHERE key_hash = ?", (_hash(token),)).fetchone()
     if row:
         conn.execute("UPDATE mcp_keys SET last_used = ?, uses = uses + 1 WHERE id = ?", (_now(), row["id"]))
     return row
@@ -1145,11 +1150,31 @@ INSTRUCTIONS = (
     "Start with list_vehicles; use the slug as 'vehicle'. To complete data call data_gaps first, ask the user for the missing values, then use "
     "update_entry / add_entry. Values are in base units (km, litres, bar). "
     "Integrations keep pages too (for example Coding, one entry per control unit): list_pages, list_page_entries, then update_page_entry to fill in the notes and groups of bits. "
-    "Write tools change real data: say what you will change and prefer small, checked steps."
+    "Write tools change real data: say what you will change and prefer small, checked steps. "
+    "Everything that reaches the CAR (car_command: lock, unlock, clear fault codes ...) works in two steps: first it only prepares and gives a one-time token, "
+    "and only after the person's yes you call it again with confirm: true and that token."
 )
 
 
 # ------------------------------------------------------------------ JSON-RPC
+
+
+DESTRUCTIVE = frozenset(
+    {"delete_entry", "delete_page_entry", "discard_scan_request", "car_command"}
+)  # cannot be taken back, or reaches the car
+NOT_REPEATABLE = ("add_", "create_", "mark_", "plan_step", "car_command")  # the same call twice does something more (or sends again)
+
+
+def annotations(name: str, writes: bool) -> dict:
+    """The hints every tool carries (MCP ``annotations``): read-only, destructive, idempotent. A client may use them to ask before it acts."""
+    if not writes:
+        return {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
+    return {
+        "readOnlyHint": False,
+        "destructiveHint": name in DESTRUCTIVE,
+        "idempotentHint": not name.startswith(NOT_REPEATABLE) and name not in DESTRUCTIVE,
+        "openWorldHint": name == "car_command",
+    }
 
 
 def _result(msg_id, result) -> dict:
@@ -1186,7 +1211,11 @@ def handle(conn: sqlite3.Connection, key, message) -> dict | None:
     if method == "ping":
         return _result(msg_id, {})
     if method == "tools/list":
-        listed = [{"name": n, "description": d, "inputSchema": s} for n, d, s, writes, _f in TOOLS if allowed == "write" or not writes]
+        listed = [
+            {"name": n, "description": d, "inputSchema": s, "annotations": annotations(n, writes)}
+            for n, d, s, writes, _f in TOOLS
+            if allowed == "write" or not writes
+        ]
         return _result(msg_id, {"tools": listed})
     if method == "tools/call":
         name = params.get("name")
@@ -1200,6 +1229,7 @@ def handle(conn: sqlite3.Connection, key, message) -> dict | None:
         if tool[3] and not within_write_rate(key["id"]):
             audit(conn, key["name"], method, name, False, "write rate limit")
             return _result(msg_id, _text({"error": f"Too many changes: at most {WRITE_PER_MINUTE} per minute. Wait a little."}, error=True))
+        _after.key_id = key["key_hash"]  # (renewing a key may give the new one the same number: the hash tells them apart)
         try:
             out = tool[4](conn, arguments)
             detail = ""
@@ -1259,7 +1289,7 @@ def origin_allowed(origin: str | None) -> bool:
 
 
 # the tools of part 2 (traffic, scans, trips, plugin settings, health ...): their own module, same shape as TOOLS above
-from . import mcp_ops  # noqa: E402
+from . import mcp_more, mcp_ops  # noqa: E402
 
-TOOLS = TOOLS + mcp_ops.TOOLS
+TOOLS = TOOLS + mcp_ops.TOOLS + mcp_more.TOOLS
 BY_NAME = {t[0]: t for t in TOOLS}
