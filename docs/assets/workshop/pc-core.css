@@ -5657,3 +5657,13 @@ nav.pager ~ .page-foot { display: none; }
 .tr-filter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-field) var(--sp-col); }
 @media (max-width: 480px) { .tr-filter { grid-template-columns: minmax(0, 1fr); } }
 .tr-periods { margin-bottom: var(--sp-field); }
+/* Data traffic of a car: the unit above the axis, the day that is not over yet drawn lighter, the direction arrows of a row, the one calm line of an empty period */
+svg.bars .sofar { opacity: .55; }
+svg.bars text.axis { font-weight: 600; }
+.tr-dir { display: inline-flex; align-items: center; gap: 3px; margin-right: 10px; }
+.fn-t:has(.tr-dir) { min-width: 0; }
+.tr-dir svg { flex: none; }
+.tr-tech { font-variant-numeric: tabular-nums; opacity: .85; }
+.tr-quiet { margin: 14px 0 4px; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+
+.about-data > .sub-card:first-child { margin-top: 0; } /* the card has its own padding: no second strip above the first box */

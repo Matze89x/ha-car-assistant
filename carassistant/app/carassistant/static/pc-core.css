@@ -5665,3 +5665,5 @@ svg.bars text.axis { font-weight: 600; }
 .tr-dir svg { flex: none; }
 .tr-tech { font-variant-numeric: tabular-nums; opacity: .85; }
 .tr-quiet { margin: 14px 0 4px; display: flex; align-items: center; gap: 8px; color: var(--muted); }
+
+.about-data > .sub-card:first-child { margin-top: 0; } /* the card has its own padding: no second strip above the first box */
