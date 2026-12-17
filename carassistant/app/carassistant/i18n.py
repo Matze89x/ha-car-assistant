@@ -3878,6 +3878,9 @@ EN: dict[str, str] = {
     "scp.cancelled": "Cancelled.",
     "scp.retry": "Try again",
     "scp.interrupted": "Upload interrupted - try again",
+    "scp.file_n": "File {n} of {total}",
+    "scp.inv_ok": "Read - opening the result.",
+    "scp.inv_err": "This file could not be sent. PDFs, pictures and text files can be read; try again or choose another file.",
 }
 
 DE: dict[str, str] = {
@@ -7735,6 +7738,9 @@ DE: dict[str, str] = {
     "scp.cancelled": "Abgebrochen.",
     "scp.retry": "Erneut versuchen",
     "scp.interrupted": "Upload unterbrochen - bitte erneut versuchen",
+    "scp.file_n": "Datei {n} von {total}",
+    "scp.inv_ok": "Gelesen - das Ergebnis wird geöffnet.",
+    "scp.inv_err": "Diese Datei konnte nicht gesendet werden. Gelesen werden PDFs, Bilder und Textdateien; versuche es erneut oder wähle eine andere Datei.",
 }
 
 CATALOGS: dict[str, dict[str, str]] = {"en": EN, "de": DE}

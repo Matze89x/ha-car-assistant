@@ -3888,5 +3888,8 @@
   "scp.cancel": "Anuluj",
   "scp.cancelled": "Anulowano.",
   "scp.retry": "Spróbuj ponownie",
-  "scp.interrupted": "Wysyłanie przerwane - spróbuj ponownie"
+  "scp.interrupted": "Wysyłanie przerwane - spróbuj ponownie",
+  "scp.file_n": "Plik {n} z {total}",
+  "scp.inv_ok": "Odczytano - otwieranie wyniku.",
+  "scp.inv_err": "Nie udało się wysłać tego pliku. Odczytywane są pliki PDF, obrazy i pliki tekstowe; spróbuj ponownie lub wybierz inny plik."
 }

@@ -153,8 +153,11 @@ def test_a_receipt_stops_its_extra_tries_when_the_budget_is_over(monkeypatch):
 
 
 def test_the_browser_sends_a_big_photo_again_as_a_smaller_jpeg():
-    js = (Path(registration.__file__).parent / "static" / "registration.js").read_text()
-    assert "SIDE = 2400" in js and "KEEP = 1536 * 1024" in js and "'image/jpeg', 0.85" in js
+    static = (
+        Path(registration.__file__).parent / "static"
+    )  # (the one way to make a photo smaller is in scanup.js; the certificate says how far)
+    assert "side: 2400" in (static / "registration.js").read_text() and "keep: 1536 * 1024" in (static / "registration.js").read_text()
+    assert "'image/jpeg', 0.85" in (static / "scanup.js").read_text()
 
 
 @needs_tesseract

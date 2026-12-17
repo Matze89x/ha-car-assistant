@@ -3475,7 +3475,7 @@ html.is-app.car-app .cur-switch { display: none !important; }
 .fld-act:active { transform: none; background: rgba(var(--fg-rgb), .12); }  /* no press-shrink inside a field */
 .fld-act.copied { color: var(--ok); }
 .fld:has(> .scan-hit) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }  /* what a photo filled in: the frame of the field says so, until it is typed over */
-.vf-odo .scan-note { margin: 6px 2px 0; }
+.vf-odo .scan-note, .vf-odo .upd-prog { margin: 6px 2px 0; }
 .vf-odo .scan-note.ok { color: var(--ok); }
 .vf-odo .scan-note.warn { color: var(--warn, #f59e0b); }
 .mk-field > .fld { grid-column: 1 / -1; }
@@ -4403,7 +4403,7 @@ html.lmz-lock { overflow: hidden; }
 .odo-cam:hover { color: var(--strong); }
 .odo-go { flex: 0 0 auto; display: grid; place-items: center; width: 52px; padding: 0; border: 0; border-left: 1px solid var(--glass-b); border-radius: 0; background: rgba(var(--fg-rgb), .05); box-shadow: none; color: var(--muted); cursor: pointer; }
 .odo-go:hover, .odo-go:focus-visible { color: var(--ok); background: rgba(var(--ok-rgb), .12); }
-.odo-entry .scan-note { margin: 6px 2px 0; }
+.odo-entry .scan-note, .odo-entry .upd-prog { margin: 6px 2px 0; }  /* (the bar of a photo of the counter stands where its note stands) */
 .odo-entry .scan-note.ok { color: var(--ok); }
 .odo-entry .scan-note.warn { color: var(--warn, #f59e0b); }
 .odo-all { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; color: var(--dim); }
@@ -4485,11 +4485,13 @@ html.lmz-lock { overflow: hidden; }
 .odo-back .odo-entry { flex: 1; display: flex; width: 100%; min-height: 0; }
 .odo-back .odo-box { flex: 1; min-height: 0; border: 0; border-radius: var(--r-surface); overflow: hidden; background: none; }
 .odo-back .odo-box input[name="odometer"] { padding-left: 18px; }
-.odo-back .scan-note { position: absolute; left: 0; right: 0; top: calc(100% + 6px); margin: 0; text-align: center; }
+.odo-back .scan-note, .odo-back .upd-prog { position: absolute; left: 0; right: 0; top: calc(100% + 6px); margin: 0; text-align: center; }
 .odo-back .odo-all { position: absolute; left: 0; right: 0; top: calc(100% + 8px); margin: 0; gap: 7px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }  /* the same look as the label above the plate */
-.odo-back .scan-note:not([hidden]) ~ .odo-all { display: none; }  /* the note takes the place of the link while it has something to say */
+.odo-back .scan-note:not([hidden]) ~ .odo-all, .odo-back .scan-prog:not([hidden]) ~ .odo-all { display: none; }  /* the note (or the bar) takes the place of the link while it has something to say */
 .odo-flip.open > .odo-all.odd { visibility: hidden; }  /* turned over, the line under the plate is the back's own (the note, or all readings) and stands exactly where this warning stands: it waits there unseen */
-.odo-flip.open:has(> .odo-all.odd) { margin-bottom: 8px; }  /* ... and its room is the room that line needs, so the page does not jump */
+.odo-flip.open:has(> .odo-all.odd) { margin-bottom: 8px; }
+.odo-flip.open:has(.scan-note:not([hidden])) { margin-bottom: 60px; }  /* a note of two lines under the turned plate does not run into what follows ... */
+.odo-flip.open:has(.scan-prog:not([hidden])) { margin-bottom: 96px; }  /* ... and nor does the bar of a photo that is being read (label, bar, size, Cancel) */  /* ... and its room is the room that line needs, so the page does not jump */
 /* as the third look of the odometer widget the plate follows the width of its slot (small or wide, set under "Customise dashboard"): the cells grow with a wide tile and shrink with a small one */
 .wd-look-plate .odo-flip { min-width: 0; }
 .wd-look-plate .odo-front .odo-drum i { width: min(46px, 10.5cqw); }

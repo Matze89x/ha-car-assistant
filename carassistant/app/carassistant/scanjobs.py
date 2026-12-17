@@ -1,4 +1,4 @@
-"""Short-lived jobs for the scan of a paper (the registration certificate and the fuel receipt - the ``kind`` of a job): the photo goes in, a job id comes back at
+"""Short-lived jobs for the scan of a paper (the registration certificate, the fuel receipt, the odometer photo and an invoice or policy - the ``kind`` of a job): the photo goes in, a job id comes back at
 once, and the page asks for how far it is - the phase (``reading``, ``checking``, ``done``; ``error`` when it failed), the seconds, and what is known so far.
 
 A job lives in memory only, belongs to ONE person (another person gets "not found", not "forbidden": the id is not even confirmed to exist), is bounded (a few
@@ -24,6 +24,8 @@ PHASES = ("reading", "checking", "done", "error")
 KINDS: dict[str, dict] = {
     "registration": {"fields": {}, "found": [], "unsure": [], "inspection": "", "readings": 0},
     "receipt": {"result": {}, "found": [], "readings": 0},
+    "odometer": {"result": {}, "found": [], "readings": 0},  # the number on the photo of a counter (odometer_scan.py)
+    "invoice": {"result": {}, "found": [], "readings": 0},  # a paper (invoice, policy ...) that was stored and is read (invoice_web.py)
 }
 
 _lock = threading.Lock()

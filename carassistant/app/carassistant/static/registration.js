@@ -16,29 +16,8 @@
   function isGroup(el) { return !el.tagName; } /* a RadioNodeList (the radio buttons of one name) has no tag; ONE radio button alone (a locked energy) is the element itself */
   function span(radio) { return radio.nextElementSibling; } /* the tile of a radio button: <input><span> */
 
-  /* A picture longer than 2400 px or over 1.5 MB (the small print of the certificate stays legible: the server brings the paper to 1720 px anyway) goes as a JPEG of at most that size; what is small enough, a PDF and every format
-     the browser cannot draw go as they are. The picture is read with a FileReader (a data: address): the page's rules (CSP) do not let an <img> load a blob:
-     address, so a picture that was made from one never loaded and nothing was ever scaled. */
-  var SIDE = 2400, KEEP = 1536 * 1024; /* (a big phone photo is always sent again as a JPEG of about a megabyte: a faster upload, the same reading) */
-  function shrink(file, done) {
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || !window.FileReader) { done(file); return; }
-    var finished = false, reader = new FileReader(), img = new Image(), timer = setTimeout(function () { end(file); }, 20000);
-    function end(out) { if (finished) return; finished = true; clearTimeout(timer); done(out); }
-    reader.onerror = function () { end(file); };
-    reader.onload = function () { img.src = reader.result; };
-    img.onerror = function () { end(file); };
-    img.onload = function () {
-      var k = Math.min(1, SIDE / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'), g;
-      if (k === 1 && file.size < KEEP) { end(file); return; } /* small already: no second JPEG pass for nothing */
-      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
-      g = c.getContext('2d');
-      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); /* (a PNG with a see-through part would turn black in a JPEG) */
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(function (b) { end(b && b.type === 'image/jpeg' && b.size < file.size ? b : file); }, 'image/jpeg', 0.85);
-    };
-    reader.readAsDataURL(file);
-  }
+  var SHRINK = { side: 2400, keep: 1536 * 1024 }; /* (the small print of the certificate stays legible: the server brings the paper to 1720 px anyway; a big phone photo is sent again as a JPEG of about a megabyte: a faster upload, the same reading) */
+  function shrink(file, done) { if (window.CAScan) window.CAScan.shrink(file, done, SHRINK); else done(file); }
 
   function show(text, tone) {
     note.textContent = text || '';

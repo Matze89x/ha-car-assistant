@@ -589,20 +589,25 @@ def pdf_pictures(data: bytes, pages: int = 2, limit: int = 3) -> list[bytes]:
     return pictures[:limit]
 
 
-def ocr_image(data: bytes, today: date | None = None, second_try: bool = True) -> list[str]:
+def ocr_image(data: bytes, today: date | None = None, second_try: bool = True, progress=None) -> list[str]:
     """The text of a photo or a scan of an invoice (one reading, and another with a different page layout when the first lacks the date or the total).
     ValueError for a file that is no picture."""
     cleaned = receipt.deskew(receipt.clean(data, target=3000))
     with receipt._one_at_a_time:
         texts = [receipt.read_text(cleaned, 6)]
+        if progress:
+            progress("checking", {})
         if second_try and not _complete(parse(texts[0], today)):
             texts.append(receipt.read_text(cleaned, 4))
+            if progress:
+                progress("checking", {})
     return texts
 
 
-def read(data: bytes, filename: str, today: date | None = None) -> dict:
+def read(data: bytes, filename: str, today: date | None = None, progress=None) -> dict:
     """A file of an invoice -> what it says (``parse``) and ``how`` it was read: ``pdf`` (its text), ``ocr`` (text recognition), ``text``, or '' when
-    nothing could be read (an unknown kind of file, no text recognition installed, a damaged file). Never raises for a file that cannot be read."""
+    nothing could be read (an unknown kind of file, no text recognition installed, a damaged file). Never raises for a file that cannot be read.
+    ``progress("checking", {})`` (optional) is called after every reading of a picture - a job tells the person how far it is."""
     ext = "." + filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
     texts: list[str] = []
     how = ""
@@ -613,11 +618,11 @@ def read(data: bytes, filename: str, today: date | None = None) -> dict:
                 texts, how = [], "ocr"
                 for picture in pdf_pictures(data):
                     try:
-                        texts += ocr_image(picture, today, second_try=False)
+                        texts += ocr_image(picture, today, second_try=False, progress=progress)
                     except ValueError:
                         continue
         elif ext in IMAGE_EXT and receipt.available() and len(data) <= MAX_BYTES:
-            texts, how = ocr_image(data, today), "ocr"
+            texts, how = ocr_image(data, today, progress=progress), "ocr"
         elif ext == ".txt":
             texts, how = [data[:200_000].decode("utf-8", "replace")], "text"
     except Exception:

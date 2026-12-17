@@ -140,4 +140,4 @@
 {% endif %}
 {% endif %}
 {% endblock %}
-{% block scripts %}{% if entity.key == 'tires' and tp_edit %}<script src="{{ base }}/static/tires.js?v={{ asset_v }}" defer></script>{% endif %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}{% if entity.key == 'tires' and tp_edit %}<script src="{{ base }}/static/tires.js?v={{ asset_v }}" defer></script>{% endif %}{% if stn %}<script src="{{ base }}/static/stations.js?v={{ asset_v }}" defer></script>{% endif %}{% if entity.key == 'fixed' and not booking %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/invoiceup.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
