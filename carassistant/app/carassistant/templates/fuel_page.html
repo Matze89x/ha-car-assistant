@@ -25,7 +25,6 @@
     {% if booking and not r %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
     {% set bk = booking and not r %}{% set mk = booking.marks if bk else {} %}{# a paper is being booked: the fields that were read from it are framed #}
     {% if receipt_on and not bk %}
-    {% if not r %}<p class="hint">{{ icon('info', 14) }} {{ _('fuel.scan_hint') }}</p>{% endif %}
     <div class="fuel-scan">
       <div class="upd-prog scan-prog" data-scan-prog hidden></div>
       <p class="hint scan-note" data-scan-note hidden></p>

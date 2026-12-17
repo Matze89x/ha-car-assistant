@@ -1957,7 +1957,6 @@
   "fuel.scan_derived": "Jedna wartość została obliczona z dwóch pozostałych, ponieważ nie dało się jej odczytać - sprawdź ją.",
   "fuel.scan_none": "Nic nie udało się odczytać. Spróbuj ponownie: płasko, w dobrym świetle, cały paragon w kadrze.",
   "fuel.scan_err": "Nie udało się odczytać paragonu.",
-  "fuel.scan_hint": "Zdjęcie lub PDF paragonu jest odczytywane na tym serwerze i nie jest zapisywane. Wypełnia datę, stację, paliwo, ilość, cenę i sumę.",
   "reg.title": "Zeskanuj dowód rejestracyjny",
   "reg.hint": "Zdjęcie lub PDF dowodu rejestracyjnego (część I) jest odczytywane na tym serwerze: obraz nie jest zapisywany i nic nie jest nigdzie wysyłane. Wypełniane są tylko puste pola. Imię, nazwisko i adres właściciela nie są odczytywane.",
   "reg.open": "Skanuj",

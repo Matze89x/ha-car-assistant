@@ -254,7 +254,6 @@
   "fuel.scan_derived": "Une valeur illisible a été calculée à partir des deux autres - vérifiez-la.",
   "fuel.scan_none": "Rien n'a pu être lu. Réessayez : à plat, avec une bonne lumière, le reçu entier dans la photo.",
   "fuel.scan_err": "Le reçu n'a pas pu être lu.",
-  "fuel.scan_hint": "Une photo ou un PDF du reçu est lu sur ce serveur et n'est pas conservé. Il remplit la date, la station, le carburant, la quantité, le prix et le total.",
   "f.rear_size": "Dimensions à l'arrière",
   "tab.fixed": "Frais fixes",
   "tab.invoices": "Factures",
