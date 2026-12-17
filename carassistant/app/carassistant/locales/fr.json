@@ -1,4 +1,9 @@
 {
+  "_name": "Français",
+  "_date": "%d/%m/%Y",
+  "_dir": "ltr",
+  "_decimal": ",",
+  "_group": " ",
   "nav.vehicles": "Véhicules",
   "ph.vehicles": "Vos voitures en un coup d'œil.",
   "ph.vehicle_new": "Un nom suffit, le reste pourra suivre.",

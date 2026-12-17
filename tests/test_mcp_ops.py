@@ -244,9 +244,8 @@ def test_diagnosis_status_history_and_discarding_a_request(car, program):
     _e, hist = call(program, key, "get_scan_history", vehicle="test-car")
     assert hist["total"] == 1 and hist["scans"][0]["n_units"] == 3 and "report" not in hist["scans"][0]
     with db.tx() as conn:
-        conn.execute("CREATE TABLE scan_requests(id INTEGER PRIMARY KEY, vehicle_id INTEGER, kind TEXT, state TEXT)")
-        conn.execute("INSERT INTO scan_requests(vehicle_id, kind, state) VALUES(?,?,?)", (vid, "scan", "open"))
-    assert call(program, key, "get_scan_status", vehicle="test-car")[1]["requests"][0]["state"] == "open"
+        conn.execute("INSERT INTO scan_requests(vehicle_id, requested_at, kind) VALUES(?,?,?)", (vid, "2026-12-17T08:00:00Z", "full"))
+    assert call(program, key, "get_scan_status", vehicle="test-car")[1]["requests"][0]["kind"] == "full"
     error, done = call(program, key, "discard_scan_request", vehicle="test-car")
     assert not error and done["had_request"] is True
     assert call(program, key, "get_scan_status", vehicle="test-car")[1]["phase"] == "ready"
