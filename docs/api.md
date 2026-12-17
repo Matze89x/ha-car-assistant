@@ -187,7 +187,7 @@ Every part is optional. Each part goes through **the same function as its single
 ```
 {"ok": true, "seq": 41, "parts": {"data": 200, "settings": 422}, "errors": {"settings": {"error": "invalid_value", "message": "…", "fields": {…}}}}
 ```
-`parts` gives the status each part would have had as a single call (`200`; `204` for an empty part that was skipped; `403`, `404 no_plugin`, `422`, `429` as there). `errors` is only there when a part failed. The HTTP status is `200` whenever the body could be read (`ok: true` means "understood", look at `parts`); a body that is no JSON object, a bad `seq`, or a token that may not use the vehicle is answered like any call (`400`, `422`, `403`). The answer carries the header `X-Control: interval_s=60; debug=0`, so you do not need `GET …/control`. **Limits:** 400,000 bytes unpacked (a gzipped body is allowed, `Content-Encoding: gzip`), 500 track points, 200 events, 300 signals per car; the settings part counts against the 30 settings writes a minute. A retry of a whole batch stores track points and events twice (as with the single calls): do not resend parts that were accepted (`200`).
+`parts` gives the status each part would have had as a single call (`200`; `204` for an empty part that was skipped; `403`, `404 no_plugin`, `422`, `429` as there). `errors` is only there when a part failed. The HTTP status is `200` whenever the body could be read (`ok: true` means "understood", look at `parts`); a body that is no JSON object, a bad `seq`, or a token that may not use the vehicle is answered like any call (`400`, `422`, `403`). The answer carries the header `X-Control: interval_s=60; debug=0`, so you do not need `GET …/control`. **Limits:** 400,000 bytes unpacked (a gzipped body is allowed, `Content-Encoding: gzip`), 500 track points, 200 events, 300 signals per car; the settings part counts against the 30 settings writes a minute. Track points and events with a time of their own that a batch has stored already are not stored twice when it is resent (feature `batch-history`, see *Resending after a gap*); do not resend parts that were accepted (`200`) all the same.
 
 **Smallest answer** (feature `minimal-answers`): send `Prefer: return=minimal` (or add `?compact=1`) to `POST` data, track, events, logs, signals, trip-summary, refuel, scan-state, `PUT` plugin-settings and batch. A success then answers **`204 No Content` without a body**, with `Preference-Applied: return=minimal` and - where the long answer had it - what the app asks of you in one header: `X-Control: interval_s=60; debug=0`. A batch answers `204` only when every part went through (the header `X-Seq` repeats your `seq`); otherwise you get the JSON above. **Errors always keep their JSON body.** Without the request nothing changes. The scan report, the fault catalog and the entries of integration pages are not shortened.
 
@@ -196,6 +196,26 @@ Every part is optional. Each part goes through **the same function as its single
 **A write that changes nothing is silent.** `PUT …/plugin-settings` with the values that are already stored writes nothing, leaves no line in the log of the plugin and does not refresh open pages. The answer stays as it was (`changed` lists the keys you sent) and has `"unchanged": true` added. Still, send only the diff.
 
 **What the app counts.** The tab *Data traffic* of the Plugins page has a card *By call*: the 8 calls that cost the most in the last 30 days, each with its share, its size per 100 km and its number of calls. Calls are counted under the route template (`POST /vehicles/{vehicle_id}/batch`), never with a real number in it.
+
+## Resending after a gap
+A plugin that was offline (a tunnel, a car without a connection) can send what it measured meanwhile once it is back. Everything here is optional and additive; look for `batch-history` in `features` before you use it. The old calls and shapes work exactly as before.
+
+**`history`** is one more part of the batch: a list of `[t, name, value]`, each value with the time it was MEASURED (ISO time or seconds since 1970; up to 500 entries).
+```
+{"seq": 42,
+ "history": [["2026-12-01T07:40:00Z", "fuel_level_pct", 61],
+             ["2026-12-01T07:41:00Z", "kombi.odo_km", 52338],
+             ["2026-12-01T07:42:00Z", "kombi.odo_km", 52339]],
+ "data": {"fuel_level_pct": 60}}
+```
+A `name` that `POST …/data` knows is a **field** (it goes through the same checks, the field claims of other plugins and the rules of the person; a field another plugin has taken is ignored for that entry), any other `name` is a **signal** (`null` is not allowed here). Each value is stored with its measured time, and the value that counts as the current one is the one with the **newest measured time**: an old resent value never overwrites a newer one, whatever the order in the list or the order of the batches. Entries are put in time order for you.
+
+- **Duplicates.** Send a `seq` that only ever grows (per car and plugin; keep it when you restart). A batch whose `seq` is not higher than the last one the app took is answered `200 {"ok": true, "seq": 42, "duplicate": true, "parts": {}}` and stores nothing - so you may resend a batch whose answer you did not get. The last `seq` survives a restart of the app. Without `seq` there is no check. The answer to a duplicate always has a body, also with `Prefer: return=minimal`.
+- **Track points and events** of a batch with a time of their own (`ts`) that are stored already (same time and place / same time, type and place) are not stored again, and they may come in any order.
+- **Limits.** Entries older than 24 hours are ignored and counted: `"ignored_old": 3` in the answer (and the header `X-Ignored-Old`). A time more than 5 minutes ahead is taken as the time of arrival (`history.clamped`). An entry that is refused (a value out of range, a bad name) is counted in `history.rejected` and blocks no other one; a `history` that is no list of `[t, name, value]`, or has a bad time, is answered `422` for the whole part.
+```
+{"ok": true, "seq": 42, "parts": {"history": 200, "data": 200}, "ignored_old": 0, "history": {"entries": 3, "ignored_old": 0, "clamped": 0, "rejected": 0}}
+```
 
 ## Read back
 ```
