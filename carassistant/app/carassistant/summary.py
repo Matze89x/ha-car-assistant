@@ -348,6 +348,31 @@ def task_in_book(conn: sqlite3.Connection, vehicle_id: int, task: sqlite3.Row, d
     return False
 
 
+def mark_task_done(conn: sqlite3.Connection, vehicle_id: int, task_id: int, typed_km: int | None = None) -> bool:
+    """A job is done: today's date and the odometer (or the km given, in base units) become its last completion - and the service book gets a line for it,
+    ALWAYS (owner's order 2026-12-05). Only when the book has an entry of today that counts for this job already (a visit entered first, or the second
+    press of the day) is that entry the line and no second one is written. False when the job does not exist for this vehicle."""
+    from . import entities
+
+    odo = current_odometer(conn, vehicle_id)
+    today_text = today().isoformat()
+    conn.execute(
+        "UPDATE tasks SET last_date = ?, last_km = COALESCE(?, ?, last_km) WHERE id = ? AND vehicle_id = ?",
+        (today_text, typed_km, odo, task_id, vehicle_id),
+    )
+    job = conn.execute("SELECT * FROM tasks WHERE id = ? AND vehicle_id = ?", (task_id, vehicle_id)).fetchone()
+    if job is None:
+        return False
+    if not task_in_book(conn, vehicle_id, job, today_text):
+        entities.insert(  # no cost and no workshop: the person adds them to the line when there are some
+            conn,
+            entities.SERVICE,
+            vehicle_id,
+            {"date": today_text, "odometer_km": typed_km if typed_km is not None else odo, "title": job["title"]},
+        )
+    return True
+
+
 def task_due(
     conn: sqlite3.Connection,
     vehicle_id: int,
