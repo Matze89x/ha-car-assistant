@@ -1,6 +1,6 @@
 """The photo of a receipt or of a registration certificate is scaled down in the browser BEFORE it is read on the server (static/receipt.js, static/registration.js).
 It used to be made from a blob: address, which the page's rules (CSP) do not let an <img> load - so nothing was ever scaled and a picture of 15 MB or more was
-refused by the server. Now: what the server would bring to 2000 px anyway (the receipt, over 2600 px) or what is over 3000 px (the certificate) goes as a smaller
+refused by the server. Now: what the server would bring to 2000 px anyway (the receipt, over 2600 px) or what is over 2400 px or 1.5 MB (the certificate) goes as a smaller
 JPEG; what is shorter, a PDF and a picture the browser cannot draw go as they are; and the reading of the scaled picture is the same.
 Needs a real browser (tools/cdp.py) and, for the readings, Tesseract: skipped without them."""
 
@@ -114,21 +114,28 @@ def test_a_pdf_of_a_receipt_is_sent_as_it_is(receipt_page):
     assert sent["type"] == "application/pdf" and sent["size"] == before, (before, sent)
 
 
-def test_a_big_photo_of_a_certificate_is_sent_as_a_jpeg_of_3000_px(certificate_page):
+def test_a_big_photo_of_a_certificate_is_sent_as_a_jpeg_of_2400_px(certificate_page):
     before, sent = _sent(certificate_page, CERTIFICATE, 4032, 3024, "image/jpeg")
-    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (3000, 2250), sent
+    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (2400, 1800), sent
     assert sent["size"] < before * 0.75, (before, sent)
 
 
-def test_a_photo_of_a_certificate_of_3000_px_or_less_is_sent_as_it_is(certificate_page):
-    before, sent = _sent(certificate_page, CERTIFICATE, 2800, 2100, "image/jpeg")
-    assert (sent["w"], sent["h"]) == (2800, 2100) and sent["size"] == before, (before, sent)
+def test_a_small_photo_of_a_certificate_is_sent_as_it_is(certificate_page):
+    before, sent = _sent(certificate_page, CERTIFICATE, 1000, 750, "image/jpeg")
+    assert before < 1536 * 1024, before
+    assert (sent["w"], sent["h"]) == (1000, 750) and sent["size"] == before, (before, sent)
+
+
+def test_a_photo_of_a_certificate_of_2400_px_or_less_but_over_1_5_mb_is_sent_again_as_a_smaller_jpeg(certificate_page):
+    before, sent = _sent(certificate_page, CERTIFICATE, 2000, 1500, "image/jpeg")
+    assert before > 1536 * 1024, before
+    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (2000, 1500) and sent["size"] < before, (before, sent)
 
 
 def test_a_certificate_that_is_near_the_limit_of_the_server_is_made_smaller_even_when_it_is_short(certificate_page):
     before, sent = _sent(certificate_page, CERTIFICATE, 2800, 2100, "image/png")
     assert before > 8 * 1024 * 1024, before
-    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (2800, 2100) and sent["size"] < before * 0.3, (before, sent)
+    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (2400, 1800) and sent["size"] < before * 0.3, (before, sent)
 
 
 def test_a_pdf_of_a_certificate_is_sent_as_it_is(certificate_page):

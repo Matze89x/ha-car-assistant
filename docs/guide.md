@@ -221,7 +221,8 @@ The file is read **on your own server** (text recognition with Tesseract, nothin
 - Take all three pages in one picture: flat, in good light, without reflections. A picture that lies on its side or upside down is turned by the app.
 - The reading is an estimate. The table has ruling lines, the paper has a security print and a photo has uneven light. So each of the three pages is turned level, cleaned of lines and light, enlarged and read several times. What the readings agree on counts.
 - A field may stay empty or have a digit wrong. **Always check the marked values.**
-- A photo longer than 3000 px is made smaller in your browser before it is sent (the small print stays legible). A PDF and a smaller photo go as they are.
+- A photo longer than 2400 px, or larger than about 1.5 MB, is made smaller in your browser before it is sent (the small print stays legible). A PDF and a small photo go as they are.
+- A clear photo is read twice, in parallel on devices with several cores, and is done as soon as both readings agree. A poor photo gets more readings, but at most about 40 seconds: when that time is up, the app shows the best result so far (with the single-reading fields marked yellow) instead of waiting on.
 - Without text recognition on the server the card is not shown.
 
 The certificate below is **made up** - every value is invented, as is the one in the picture above. It shows the kind of photo the reading is made for (`tools/practice_registration.py` writes such certificates, see [Maintaining](maintaining.md)):
