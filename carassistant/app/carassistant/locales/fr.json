@@ -3750,7 +3750,7 @@
   "scx.r.aborted": "le plugin a interrompu",
   "scx.r.cancelled": "annulée",
   "trb.by_call_h": "Par appel",
-  "trb.hint": "Les appels des plugins qui ont coûté le plus ces 30 derniers jours, les plus gros d'abord. La part est la fraction de ce que tous les appels coûtent ensemble.",
+  "trb.hint": "Les appels des plugins qui ont coûté le plus pendant la période choisie, les plus gros d'abord. La part est la fraction de ce que tous les appels coûtent ensemble.",
   "trb.total": "Tous les appels ensemble",
   "trb.share": "{p} % des appels",
   "abt.title": "Trafic de données",

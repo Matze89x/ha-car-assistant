@@ -316,13 +316,15 @@ def view(conn, vehicle_id: int, now: datetime | None = None, days: int = 14) -> 
         "SELECT day, channel, bytes_in + bytes_out AS b FROM api_traffic WHERE vehicle_id = ? AND day >= ?", (vehicle_id, day(days - 1))
     ):
         per_day.setdefault(r["day"], {})[r["channel"]] = r["b"]
-    month = _span(conn, vehicle_id, day(29))
+    today, week, month = _span(conn, vehicle_id, day(0)), _span(conn, vehicle_id, day(6)), _span(conn, vehicle_id, day(29))
     month_km = month["km"]
     return {
-        "today": _span(conn, vehicle_id, day(0)),
-        "week": _span(conn, vehicle_id, day(6)),
+        "today": today,
+        "week": week,
         "month": month,
-        "routes": routes(conn, vehicle_id, day(29), month_km),
+        "routes": routes(conn, vehicle_id, day(29), month_km),  # (the last 30 days: what the API and the MCP read, unchanged)
+        "routes_today": routes(conn, vehicle_id, day(0), today["km"]),
+        "routes_week": routes(conn, vehicle_id, day(6), week["km"]),
         "days": [(day(n), {c: per_day.get(day(n), {}).get(c, 0) for c in CHANNELS}) for n in range(days - 1, -1, -1)],
     }
 
@@ -436,10 +438,11 @@ def present(model: dict, fnum, t=None, period: str = "7") -> dict:
     out["quiet"] = quiet["calls"] == 0 and quiet["total"] == 0  # nothing counted in this period: ONE calm line instead of rows of zeros
     out["quiet_text"] = t("trp.none_" + period) if t else ""
     tops = []
-    for r in model["routes"]["top"]:
+    chosen = model.get("routes_" + PERIOD_SPAN[period]) or model["routes"]  # the calls of the same period as the numbers above
+    for r in chosen["top"]:
         name, tech = call_name(r["route"], t)
         tops.append({"name": name, "tech": tech, **words(r), "share": r["share"]})
-    out["routes"] = {"top": tops, "total": words(model["routes"]["total"])}
+    out["routes"] = {"top": tops, "total": words(chosen["total"])}
     peak = max((sum(v.values()) for _d, v in model["days"]), default=0)
     divisor, unit = (1048576.0, "MB") if peak >= 1048576 else (1024.0, "KB")
     out["chart"] = charts.bars_svg(

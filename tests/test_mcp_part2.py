@@ -508,3 +508,22 @@ def test_the_things_that_stay_out_are_not_offered(car, program):
     names = " ".join(t[0] for t in mcp.TOOLS)
     for word in ("restore", "reset", "password", "user", "token", "install", "approve", "backup"):
         assert word not in names.replace("list_plugin_traffic", "").replace("notification", "").replace("confirm_token", ""), word
+
+
+def test_a_page_left_out_of_set_navigation_keeps_its_place_after_the_listed_ones(car, program):
+    key = car["key"]
+    before = [p["page"] for p in ok(program, key, "get_navigation", vehicle="test-car")["pages"]]
+    out = ok(program, key, "set_navigation", vehicle="test-car", pages=[{"page": before[2]}])
+    assert [p["page"] for p in out["pages"]] == [before[2], *[p for p in before if p != before[2]]]
+    ok(program, key, "set_navigation", vehicle="test-car", reset=True)
+
+
+def test_one_odometer_reading_can_be_deleted(car, program):
+    key = car["key"]
+    ok(program, key, "add_odometer_reading", vehicle="test-car", km=424242, confirm=True)
+    mine = next(
+        r for r in ok(program, key, "get_odometer", vehicle="test-car")["readings"] if r["km"] == 424242 and r["kind"] == "odometer"
+    )
+    assert ok(program, key, "delete_entry", vehicle="test-car", kind="odometer", id=mine["id"])["ok"]
+    assert all(r["km"] != 424242 for r in ok(program, key, "get_odometer", vehicle="test-car")["readings"])
+    assert "No such entry" in bad(program, key, "delete_entry", vehicle="test-car", kind="odometer", id=mine["id"])

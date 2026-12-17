@@ -252,3 +252,22 @@ def test_the_projection_line_and_the_so_far_mark_are_on_the_tab(api):
 
     svg = charts.bars_svg([("a", [1.0]), ("b", [2.0])], axis="MB per day", last_note="so far")
     assert 'class="b1"' in svg and 'class="b1 sofar"' in svg and "MB per day" in svg and "b (so far)" in svg
+
+
+def test_the_calls_card_follows_the_chosen_period(api):
+    """By call: today, the last 7 days and the last 30 days show their own calls, not always the last 30."""
+    setup(api)
+    now = datetime.now(UTC)
+    days = {n: (now - timedelta(days=n)).strftime("%Y-%m-%d") for n in (0, 3, 20)}
+    with db.tx() as conn:
+        for n, route in ((0, "GET /a"), (3, "GET /b"), (20, "GET /c")):
+            conn.execute(
+                "INSERT INTO api_traffic_route(vehicle_id, day, route, channel, bytes_in, bytes_out, calls) VALUES(1, ?, ?, 'api', 1000, 1000, 5)",
+                (days[n], route),
+            )
+        model = traffic.view(conn, 1, now)
+
+    def routes(period):
+        return {r["name"] for r in traffic.present(model, lambda n, d=0: str(n), None, period)["routes"]["top"]}
+
+    assert len(routes("today")) == 1 and len(routes("7")) == 2 and len(routes("30")) == 3

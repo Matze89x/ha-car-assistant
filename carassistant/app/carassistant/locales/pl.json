@@ -3783,7 +3783,7 @@
   "scx.r.aborted": "wtyczka przerwała",
   "scx.r.cancelled": "anulowano",
   "trb.by_call_h": "Według wywołania",
-  "trb.hint": "Wywołania wtyczek, które w ostatnich 30 dniach kosztowały najwięcej, najpierw największe. Udział to część tego, co wszystkie wywołania kosztują razem.",
+  "trb.hint": "Wywołania wtyczek, które w wybranym okresie kosztowały najwięcej, najpierw największe. Udział to część tego, co wszystkie wywołania kosztują razem.",
   "trb.total": "Wszystkie wywołania razem",
   "trb.share": "{p} % wywołań",
   "abt.title": "Transfer danych",

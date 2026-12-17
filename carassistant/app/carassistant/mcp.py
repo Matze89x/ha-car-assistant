@@ -666,8 +666,15 @@ def t_set_tyre_pressure(conn, args):
 
 def t_delete_entry(conn, args):
     vid = _vehicle(conn, args.get("vehicle"))
-    entity = _entity(str(args.get("kind", "")))
     row_id = _int(args, "id", 0, 0, 10**12)
+    if (
+        str(args.get("kind", "")) == "odometer"
+    ):  # a reading of the odometer (get_odometer lists them with their id): the same delete as the page
+        if conn.execute("DELETE FROM odometer WHERE id = ? AND vehicle_id = ?", (row_id, vid)).rowcount == 0:
+            raise ToolError("No such entry for this vehicle.")
+        events.changed()
+        return {"ok": True, "id": row_id}
+    entity = _entity(str(args.get("kind", "")))
     if conn.execute(f"SELECT 1 FROM {entity.table} WHERE id = ? AND vehicle_id = ?", (row_id, vid)).fetchone() is None:
         raise ToolError("No such entry for this vehicle.")
     entities.delete(conn, entity, vid, row_id)
@@ -1137,7 +1144,7 @@ TOOLS: tuple[tuple[str, str, dict, bool, object], ...] = (
     ),
     (
         "delete_entry",
-        "Delete a record (needs write access; cannot be undone).",
+        "Delete a record (needs write access; cannot be undone). Also kind 'odometer' for one reading of the odometer.",
         _schema({"vehicle": _VEHICLE, "kind": _KIND, "id": {"type": "integer"}}, ("vehicle", "kind", "id")),
         True,
         t_delete_entry,

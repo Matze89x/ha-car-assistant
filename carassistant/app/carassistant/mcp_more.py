@@ -184,6 +184,10 @@ def t_set_navigation(conn, args):
         if icon not in icons.ICONS:
             raise ToolError(f"Unknown icon '{icon}'. Use one from get_navigation.")
         pairs.append((page, icon))
+    listed = {p for p, _i in pairs}
+    pairs += [
+        (k, i) for k, i in navigation.order(conn, vid) if k not in listed
+    ]  # a page left out keeps its place after the listed ones (its icon too)
     navigation.save_order(conn, pairs, vid)
     _changed()
     return Result(

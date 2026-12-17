@@ -3771,7 +3771,7 @@ EN: dict[str, str] = {
     "scx.r.aborted": "the plugin aborted it",
     "scx.r.cancelled": "it was cancelled",
     "trb.by_call_h": "By call",
-    "trb.hint": "The calls of the plugins that cost the most in the last 30 days, the biggest first. The share is the part of what all calls together cost.",
+    "trb.hint": "The calls of the plugins that cost the most in the chosen period, the biggest first. The share is the part of what all calls together cost.",
     "trb.total": "All calls together",
     "trb.share": "{p} % of the calls",
     # the window Data traffic under About (traffic_view.py)
@@ -7631,7 +7631,7 @@ DE: dict[str, str] = {
     "scx.r.aborted": "das Plugin hat abgebrochen",
     "scx.r.cancelled": "es wurde abgebrochen",
     "trb.by_call_h": "Nach Aufruf",
-    "trb.hint": "Die Aufrufe der Plugins, die in den letzten 30 Tagen am meisten gekostet haben, die größten zuerst. Der Anteil ist der Teil von dem, was alle Aufrufe zusammen kosten.",
+    "trb.hint": "Die Aufrufe der Plugins, die im gewählten Zeitraum am meisten gekostet haben, die größten zuerst. Der Anteil ist der Teil von dem, was alle Aufrufe zusammen kosten.",
     "trb.total": "Alle Aufrufe zusammen",
     "trb.share": "{p} % der Aufrufe",
     # das Fenster Datenverkehr unter Über (traffic_view.py)
