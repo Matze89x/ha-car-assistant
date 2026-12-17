@@ -169,3 +169,16 @@ def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_fi
         assert all((config.files_dir() / "media" / str(vid) / f).is_file() for f in media_files)  # ... and the photos
         for path in ("/files", "/e/fixed", "/manual", "/media", "/security", "/e/trips"):
             assert client.get(f"/v/{vid}{path}").status_code == 200, (name, path)
+
+
+def test_all_three_demo_cars_come_with_two_stored_diagnostic_scans():
+    """The diagnosis tab of a freshly loaded demo car is not empty: every demo vehicle of the standard source carries the two scans of tools/demo_data.py."""
+    import json
+    import zipfile
+    from pathlib import Path
+
+    folder = Path(__file__).resolve().parents[1] / "carassistant" / "app" / "carassistant" / "stdsource" / "vehicles"
+    for name in ("demo-diesel", "demo-electric", "demo-hybrid"):
+        data = json.loads(zipfile.ZipFile(folder / f"{name}.zip").read("vehicle.json"))
+        tables = data.get("tables", data)
+        assert len(tables.get("vehicle_scans", [])) >= 2, name
