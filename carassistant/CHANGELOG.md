@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.14 Beta
+- New window Data traffic under About (all plugins, the app itself, request log, MB per 100 km); late data can be resent after a gap (history, duplicate check, per-sender count); more MCP tools (widgets, navigation, reminders, workshop, odometer, fuel, staged commands); one progress bar for scans of the receipt, odometer photo, registration certificate and documents, with real upload percent, faster reading and rotated receipts read.
+
 ## 0.8.13 Beta
 - Data traffic as a Home tile and in the design of the function rows; plugin tab bar with five tabs.
 

@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.14 Beta
+- Neues Fenster Datenverbrauch unter Über (alle Plugins, die App selbst, Anfrage-Protokoll, MB pro 100 km); späte Daten können nach einer Lücke nachgesendet werden (Verlauf, Doppelprüfung, Zähler je Absender); mehr MCP-Werkzeuge (Widgets, Navigation, Erinnerungen, Werkstatt, Kilometerstand, Tanken, bestätigte Befehle); ein Fortschrittsbalken für das Scannen von Beleg, Kilometerstand-Foto, Fahrzeugschein und Dokumenten, mit echtem Upload-Prozent, schnellerem Lesen und gelesenen gedrehten Belegen.
+
 ## 0.8.13 Beta
 - Datenverbrauch als Kachel auf Home und im Design der Funktionszeilen; Plugin-Reiterleiste mit fünf Reitern.
 
