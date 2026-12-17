@@ -196,6 +196,7 @@ def api_root(request: Request):
             "batch",  # ``POST .../batch``: one call for data, signals, settings, events and track
             "batch-1",  # the format of that call (see docs/api.md)
             "batch-history",  # ``history`` [[t, name, value], ...] in a batch, ``seq`` duplicates answered ``duplicate: true``, ``ignored_old`` (docs/api.md, *Resending after a gap*)
+            "batch-source",  # ``source`` in a batch: each sender of one token has its own ``seq`` count (docs/api.md)
         ],  # what a plugin can check before it uses it
     }
 
