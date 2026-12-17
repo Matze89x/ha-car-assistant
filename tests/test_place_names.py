@@ -40,3 +40,21 @@ def test_a_tracked_trip_keeps_the_street_the_car_named(client):
         row = conn.execute("SELECT start_street, end_street FROM trips WHERE id = ?", (trip,)).fetchone()
     assert (row["start_street"], row["end_street"]) == ("Example street 1", None)
     assert "Example street 1" in client.get(f"/v/{vid}/trips/{trip}").text
+
+
+def test_the_name_fields_start_with_the_address_of_the_trip_and_then_with_the_own_name(client):
+    """No sample word in the field: it holds what stands at From and To (street and place), until a name is saved."""
+    import re
+
+    with db.tx() as conn:
+        vid = conn.execute("INSERT INTO vehicles(name, slug) VALUES('Example', 'example-prefill')").lastrowid
+        trip = _trip(conn, vid, 5.0, 6.0)
+        conn.execute("UPDATE trips SET start_street = 'Example street 1' WHERE id = ?", (trip,))
+
+    def values():
+        page = client.get(f"/v/{vid}/trips/{trip}").text
+        return re.findall(r'name="name"[^>]*value="([^"]*)"', page)
+
+    assert values() == ["Example street 1, Example town", "Other town"]
+    client.post(f"/v/{vid}/trips/{trip}/place", data={"end": "start", "name": "Home"})
+    assert values() == ["Home", "Other town"]
