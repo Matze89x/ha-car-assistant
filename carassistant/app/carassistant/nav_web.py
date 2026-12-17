@@ -35,7 +35,7 @@ from . import (
     units,
 )
 from .connectors_web import _may_manage
-from .web import app, form_dict, go, remove_vehicle, render, vehicle_or_404
+from .web import app, fnum, form_dict, go, remove_vehicle, render, vehicle_or_404
 
 # tint of the icon chip per entry
 CHIP = {
@@ -459,11 +459,12 @@ def account_page(request: Request):
 
 @app.get("/about")
 def about_page(request: Request):
-    from . import about
+    from . import about, traffic_view
 
     with db.tx() as conn:
         info = about.collect(conn)
-    return render(request, "about.html", tab=None, v=None, about=info)
+        data = traffic_view.box(conn, fnum, i18n.translator(config.language()), units.of())
+    return render(request, "about.html", tab=None, v=None, about=info, data=data)
 
 
 # ------------------------------------------------------------------ first start: language

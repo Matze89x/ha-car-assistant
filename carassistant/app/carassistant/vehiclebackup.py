@@ -76,6 +76,8 @@ LISTS = (
     "api_traffic",  # the data that went in and out for this car, per day and channel (traffic.py)
     "scan_requests",  # the log of the diagnosis requests (scanlog.py)
     "api_traffic_route",  # the same, per call (the route template) (traffic.py)
+    "traffic_plugin",  # the same, per plugin (traffic.py)
+    "traffic_log",  # the request log of the Plugin API and the plugin services of this car: a route template, a status, sizes - no token, no body (traffic.py)
 )
 SETTINGS = (
     "home.widgets",
@@ -126,7 +128,7 @@ SYSTEM_TABLES = frozenset(  # people, devices and the packages' sources: part of
     {
         "auth_challenges", "mcp_keys", "mcp_log", "notify_energy", "notify_log", "notify_state", "passkeys", "place_names",
         "push_devices", "sessions", "source_cache", "source_packages", "sources", "user_notify",
-        "user_notify_vehicle", "user_prefs", "users",
+        "user_notify_vehicle", "user_prefs", "users", "traffic_server",
     }
 )  # fmt: skip
 SCALARS = (str, int, float, type(None))

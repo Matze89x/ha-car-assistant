@@ -19,9 +19,9 @@ def api(env):
 @pytest.fixture(autouse=True)
 def _nothing_counted_before():
     """The counter is global memory: what an earlier test of the same process counted must not show up here."""
-    traffic._pending.clear()
+    traffic.forget_pending()
     yield
-    traffic._pending.clear()
+    traffic.forget_pending()
 
 
 def _fnum(value, digits=0):
@@ -100,6 +100,7 @@ def test_a_connector_request_is_counted_for_the_car_it_runs_for(api):
 def test_the_numbers_are_written_down_and_old_days_go(api):
     setup(api)
     now = datetime.now(UTC)
+    traffic.forget_pending()  # (the pages of the set-up count as the app itself: "nothing new" is what this test starts with)
     with db.tx() as conn:
         conn.execute(
             "INSERT INTO api_traffic(vehicle_id, day, channel, bytes_in, bytes_out, calls) VALUES(1, '2020-01-01', 'api', 1, 1, 1)"

@@ -5,43 +5,139 @@ internet (a connector). ``in`` is always what this app RECEIVED, ``out`` what it
 without the encryption of https (a few percent more). Not counted (yet): what the car loads from the internet itself (radio, weather, news) - it does not pass this app -,
 the entities read from Home Assistant, map tiles, fuel prices and the other helpers of the app that are not tied to one car.
 
+Since 0.8.14 the numbers are also kept per PLUGIN (``traffic_plugin``), what the app itself carries (pages, static files, plugin services, the rest: ``traffic_server``) and a
+bounded REQUEST LOG of the Plugin API and the plugin services (``traffic_log``: route template, method, status, sizes, milliseconds - never a body, a query string, a token or a
+position); the window *Data traffic* under About (``traffic_view.py``) shows them all.
+
 The numbers are kept in memory and written every minute, so a restart loses at most a minute. Per 100 km: the data of the period divided by the kilometres of the trips of
 the same period (the car also talks while it stands)."""
 
 import contextvars
+import logging
 import threading
 import time
+from collections import deque
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
+log = logging.getLogger(__name__)
 KEEP_DAYS = 400
 FLUSH_S = 60
 CHANNELS = ("api", "connector")  # in the order of the page (and the series of the chart)
+SERVER_CHANNELS = ("ui", "static", "service", "other")  # what the app itself carries (traffic_server)
+LOG_SETTING = "traffic.log"  # the switch of the request log (a server setting; absent = on)
+LOG_KEEP_DAYS = 3
+LOG_MAX = 5000
 _lock = threading.Lock()
 _pending: dict[tuple[int, str, str], list[int]] = {}
+_pending_plugin: dict[tuple[int, str, str, str], list[int]] = {}  # (car, day, plugin, channel) -> [in, out, calls]
+_pending_server: dict[tuple[str, str], list[int]] = {}  # (day, part) -> [in, out, calls]
+_ring: deque = deque(
+    maxlen=LOG_MAX
+)  # the lines of the request log that wait to be written: (ts, car, plugin, route, method, status, in, out, ms)
 _pending_routes: dict[tuple[int, str, str, str], list[int]] = {}  # (car, day, route, channel) -> [in, out, calls]
 ROUTE_MAX = 90  # a route is the TEMPLATE of the address (``POST /vehicles/{vehicle_id}/data``), never a real id: cut here for safety
 TOP_ROUTES = 8
 _last_flush = time.monotonic()
 _car: contextvars.ContextVar[int | None] = contextvars.ContextVar("traffic_car", default=None)
+_who: contextvars.ContextVar[str] = contextvars.ContextVar("traffic_plugin", default="")
 
 
 @contextmanager
-def counting(vehicle_id: int) -> Iterator[None]:
-    """``with traffic.counting(car):`` - what ``note`` is told inside belongs to this car (a connector run)."""
-    token = _car.set(vehicle_id)
+def counting(vehicle_id: int, addon_id: str = "") -> Iterator[None]:
+    """``with traffic.counting(car, plugin):`` - what ``note`` is told inside belongs to this car (and plugin: a connector run)."""
+    token, who = _car.set(vehicle_id), _who.set(addon_id or "")
     try:
         yield
     finally:
         _car.reset(token)
+        _who.reset(who)
 
 
 def note(channel: str, bytes_in: int, bytes_out: int) -> None:
     """A request of the app to the outside, inside ``counting``: the answer that came in, the request that went out. Never raises."""
     car = _car.get()
     if car is not None:
-        record(car, bytes_in, bytes_out, channel)
+        record(car, bytes_in, bytes_out, channel, addon_id=_who.get())
+
+
+_token_plugin: dict[int, tuple[str, float]] = {}  # token id -> (plugin of the token, valid until): the token itself is never kept
+TOKEN_CACHE_S = 300
+
+
+def plugin_for_token(token_id: int | None) -> str:
+    """The plugin (``addon_id`` of its manifest) a Plugin API token belongs to, ``""`` for a token of no plugin. Remembered for five minutes: no query per call."""
+    if not token_id:
+        return ""
+    now = time.monotonic()
+    hit = _token_plugin.get(token_id)
+    if hit and hit[1] > now:
+        return hit[0]
+    from . import db
+
+    with db.tx() as conn:
+        row = conn.execute("SELECT addon_id FROM vehicle_addons WHERE token_id = ? LIMIT 1", (token_id,)).fetchone()
+    who = row["addon_id"] if row else ""
+    if len(_token_plugin) > 512:
+        _token_plugin.clear()
+    _token_plugin[token_id] = (who, now + TOKEN_CACHE_S)
+    return who
+
+
+def log_enabled() -> bool:
+    """The request log is on unless the administrator switched it off (``traffic.log`` = ``0``). Cheap: the settings are remembered for a moment (``config``)."""
+    from . import config
+
+    return config.stored_setting(LOG_SETTING) != "0"
+
+
+def _day_of(now: datetime | None) -> str:
+    return (now or datetime.now(UTC)).strftime("%Y-%m-%d")
+
+
+def record_server(part: str, bytes_in: int, bytes_out: int, now: datetime | None = None) -> bool:
+    """Count what the app itself carried (``part``: one of ``SERVER_CHANNELS``). ``True`` when it is time to write the numbers down."""
+    key = (_day_of(now), part if part in SERVER_CHANNELS else "other")
+    with _lock:
+        row = _pending_server.setdefault(key, [0, 0, 0])
+        row[0] += max(0, int(bytes_in))
+        row[1] += max(0, int(bytes_out))
+        row[2] += 1
+        return time.monotonic() - _last_flush >= FLUSH_S
+
+
+def log_call(
+    vehicle_id: int,
+    addon_id: str,
+    route: str,
+    method: str,
+    status: int,
+    bytes_in: int,
+    bytes_out: int,
+    ms: int,
+    now: datetime | None = None,
+) -> None:
+    """One line of the request log (while the switch is on): the route is a TEMPLATE (``route_name``) - nothing of the request itself is kept. Never raises."""
+    try:
+        if not log_enabled():
+            return
+        ts = (now or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%S")
+        line = (
+            ts,
+            int(vehicle_id),
+            str(addon_id or "")[:80],
+            str(route)[:ROUTE_MAX],
+            str(method)[:8],
+            int(status),
+            int(bytes_in),
+            int(bytes_out),
+            int(ms),
+        )
+        with _lock:
+            _ring.append(line)
+    except Exception:  # (a counter must never break a call)
+        log.debug("traffic: log line not kept", exc_info=True)
 
 
 def route_name(method: str, template: str | None) -> str:
@@ -52,15 +148,22 @@ def route_name(method: str, template: str | None) -> str:
 
 
 def record(
-    vehicle_id: int, bytes_in: int, bytes_out: int, channel: str = "api", now: datetime | None = None, route: str | None = None
+    vehicle_id: int,
+    bytes_in: int,
+    bytes_out: int,
+    channel: str = "api",
+    now: datetime | None = None,
+    route: str | None = None,
+    addon_id: str = "",
 ) -> bool:
-    """Count one call (``route``: see ``route_name``; counted per route as well). ``True`` when it is time to write the numbers down (``flush``)."""
-    day = (now or datetime.now(UTC)).strftime("%Y-%m-%d")
+    """Count one call (``route``: see ``route_name``; counted per route and per plugin (``addon_id``) as well). ``True`` when it is time to write the numbers down (``flush``)."""
+    day = _day_of(now)
     channel = channel if channel in CHANNELS else "api"
     b_in, b_out = max(0, int(bytes_in)), max(0, int(bytes_out))
     with _lock:
         for table, key in (
             (_pending, (vehicle_id, day, channel)),
+            (_pending_plugin, (vehicle_id, day, addon_id or "", channel)),
             (_pending_routes, (vehicle_id, day, route[:ROUTE_MAX], channel) if route else None),
         ):
             if key is None:
@@ -73,36 +176,79 @@ def record(
 
 
 def flush(conn, now: datetime | None = None) -> None:
-    """Write what was counted since the last time (and drop the days older than ``KEEP_DAYS``)."""
+    """Write what was counted since the last time (and drop the days older than ``KEEP_DAYS``, the lines of the log older than ``LOG_KEEP_DAYS`` and all but the newest ``LOG_MAX``)."""
     global _last_flush
     with _lock:
         rows = list(_pending.items())
         route_rows = list(_pending_routes.items())
+        plugin_rows = list(_pending_plugin.items())
+        server_rows = list(_pending_server.items())
+        lines = list(_ring)
         _pending.clear()
         _pending_routes.clear()
+        _pending_plugin.clear()
+        _pending_server.clear()
+        _ring.clear()
         _last_flush = time.monotonic()
+    if not (rows or route_rows or plugin_rows or server_rows or lines):
+        return
+    if lines and not log_enabled():  # (switched off while lines were waiting: they are not written)
+        lines = []
+    known = {r["id"] for r in conn.execute("SELECT id FROM vehicles")}
     for (vid, day, channel), (b_in, b_out, calls) in rows:
-        if conn.execute("SELECT 1 FROM vehicles WHERE id = ?", (vid,)).fetchone() is None:
-            continue
-        conn.execute(
-            "INSERT INTO api_traffic(vehicle_id, day, channel, bytes_in, bytes_out, calls) VALUES(?,?,?,?,?,?) "
-            "ON CONFLICT(vehicle_id, day, channel) DO UPDATE SET bytes_in = bytes_in + excluded.bytes_in, bytes_out = bytes_out + excluded.bytes_out, calls = calls + excluded.calls",
-            (vid, day, channel, b_in, b_out, calls),
-        )
-    known: dict[int, bool] = {}
-    for (vid, day, route, channel), (b_in, b_out, calls) in route_rows:
-        if vid not in known:
-            known[vid] = conn.execute("SELECT 1 FROM vehicles WHERE id = ?", (vid,)).fetchone() is not None
-        if known[vid]:
+        if vid in known:
             conn.execute(
-                "INSERT INTO api_traffic_route(vehicle_id, day, route, channel, bytes_in, bytes_out, calls) VALUES(?,?,?,?,?,?,?) "
-                "ON CONFLICT(vehicle_id, day, route, channel) DO UPDATE SET bytes_in = bytes_in + excluded.bytes_in, bytes_out = bytes_out + excluded.bytes_out, calls = calls + excluded.calls",
-                (vid, day, route, channel, b_in, b_out, calls),
+                "INSERT INTO api_traffic(vehicle_id, day, channel, bytes_in, bytes_out, calls) VALUES(?,?,?,?,?,?) "
+                "ON CONFLICT(vehicle_id, day, channel) DO UPDATE SET bytes_in = bytes_in + excluded.bytes_in, bytes_out = bytes_out + excluded.bytes_out, calls = calls + excluded.calls",
+                (vid, day, channel, b_in, b_out, calls),
             )
-    if rows or route_rows:
+    conn.executemany(
+        "INSERT INTO api_traffic_route(vehicle_id, day, route, channel, bytes_in, bytes_out, calls) VALUES(?,?,?,?,?,?,?) "
+        "ON CONFLICT(vehicle_id, day, route, channel) DO UPDATE SET bytes_in = bytes_in + excluded.bytes_in, bytes_out = bytes_out + excluded.bytes_out, calls = calls + excluded.calls",
+        [(vid, day, route, channel, b_in, b_out, calls) for (vid, day, route, channel), (b_in, b_out, calls) in route_rows if vid in known],
+    )
+    conn.executemany(
+        "INSERT INTO traffic_plugin(vehicle_id, day, addon_id, channel, bytes_in, bytes_out, calls) VALUES(?,?,?,?,?,?,?) "
+        "ON CONFLICT(vehicle_id, day, addon_id, channel) DO UPDATE SET bytes_in = bytes_in + excluded.bytes_in, bytes_out = bytes_out + excluded.bytes_out, calls = calls + excluded.calls",
+        [(vid, day, who, channel, b_in, b_out, calls) for (vid, day, who, channel), (b_in, b_out, calls) in plugin_rows if vid in known],
+    )
+    conn.executemany(
+        "INSERT INTO traffic_server(day, channel, bytes_in, bytes_out, calls) VALUES(?,?,?,?,?) "
+        "ON CONFLICT(day, channel) DO UPDATE SET bytes_in = bytes_in + excluded.bytes_in, bytes_out = bytes_out + excluded.bytes_out, calls = calls + excluded.calls",
+        [(day, part, b_in, b_out, calls) for (day, part), (b_in, b_out, calls) in server_rows],
+    )
+    if lines:
+        conn.executemany(
+            "INSERT INTO traffic_log(ts, vehicle_id, addon_id, route, method, status, bytes_in, bytes_out, ms) VALUES(?,?,?,?,?,?,?,?,?)",
+            [line for line in lines if line[1] in known],
+        )
+        cut_ts = ((now or datetime.now(UTC)) - timedelta(days=LOG_KEEP_DAYS)).strftime("%Y-%m-%dT%H:%M:%S")
+        conn.execute("DELETE FROM traffic_log WHERE ts < ?", (cut_ts,))
+        conn.execute(  # all but the newest LOG_MAX: the id of the first line that is too many, and everything before it
+            "DELETE FROM traffic_log WHERE id <= (SELECT id FROM traffic_log ORDER BY id DESC LIMIT 1 OFFSET ?)", (LOG_MAX,)
+        )
+    if rows or route_rows or plugin_rows or server_rows:
         cut = ((now or datetime.now(UTC)) - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%d")
-        conn.execute("DELETE FROM api_traffic WHERE day < ?", (cut,))
-        conn.execute("DELETE FROM api_traffic_route WHERE day < ?", (cut,))
+        for table in ("api_traffic", "api_traffic_route", "traffic_plugin", "traffic_server"):
+            conn.execute(f"DELETE FROM {table} WHERE day < ?", (cut,))
+
+
+def forget_pending() -> None:
+    """Drop what is counted but not yet written (for the tests: the counters are memory of the whole process)."""
+    with _lock:
+        for table in (_pending, _pending_routes, _pending_plugin, _pending_server):
+            table.clear()
+        _ring.clear()
+    _token_plugin.clear()
+
+
+def clear_log(conn) -> int:
+    """Delete the request log (what waits in memory too). Returns how many lines were in the table."""
+    with _lock:
+        _ring.clear()
+    n = conn.execute("SELECT COUNT(*) FROM traffic_log").fetchone()[0]
+    conn.execute("DELETE FROM traffic_log")
+    return n
 
 
 def _span(conn, vehicle_id: int, first: str) -> dict:

@@ -76,7 +76,8 @@ Request headers cannot be changed later: for a new key remove the connector and 
 | `update_page_entry` | write | change given fields of an entry; add, change or delete notes of single bits; set or remove the groups of a byte |
 | `delete_page_entry` | write | delete an entry of such a page (cannot be undone) |
 | `delete_entry` | write | delete a record (cannot be undone) |
-| `get_traffic` | read | data traffic of a vehicle per channel (`api`, `connector`), calls, bytes per 100 km, per day, per route when the app keeps it |
+| `get_traffic` | read | data traffic of a vehicle per channel (`api`, `connector`), calls, bytes per 100 km, per day, per route, per plugin (`by_plugin`) and what the app itself carried (`app`: `ui`, `static`, `service`, `other`) |
+| `list_traffic_log` | read | the request log of the Plugin API and the plugin services, newest first (3 days, at most 5000 lines): time, vehicle, plugin, method, route template, status, bytes in and out, milliseconds; filters `vehicle`, `plugin`, `status` (`2xx` to `5xx`), `since`; paged. No bodies, queries, tokens or positions |
 | `list_plugin_traffic` | read | what each plugin really used of the Plugin API: address, names of the fields, hits, last seen (no values) |
 | `get_plugin_interfaces` | read | the interfaces (claims) each plugin holds, what is blocked and who holds which field |
 | `get_plugin_debug` | read | is the debug log of a plugin on, until when, how many problems it logged |

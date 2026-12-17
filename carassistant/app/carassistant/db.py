@@ -167,6 +167,11 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_98.sql").read_text(encoding="utf-8"),  # api_traffic: the data of the Plugin API per car and day (traffic.py)
     (SCHEMA_DIR / "migrations_99.sql").read_text(encoding="utf-8"),  # scan_requests: the log of the diagnosis requests per car (scanlog.py)
     (SCHEMA_DIR / "migrations_100.sql").read_text(encoding="utf-8"),  # api_traffic_route: the same, per call (route template) (traffic.py)
+    (SCHEMA_DIR / "migrations_101.sql").read_text(encoding="utf-8"),  # traffic_plugin: the data per plugin (traffic.py)
+    (SCHEMA_DIR / "migrations_102.sql").read_text(encoding="utf-8"),  # traffic_server: what the app itself carries (traffic.py)
+    (SCHEMA_DIR / "migrations_103.sql").read_text(
+        encoding="utf-8"
+    ),  # traffic_log: the request log of the Plugin API and the plugin services (traffic.py)
 ]
 
 

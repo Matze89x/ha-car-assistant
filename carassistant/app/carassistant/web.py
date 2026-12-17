@@ -273,31 +273,51 @@ async def timing(request: Request, call_next):
 
 
 _API_VEHICLE = re.compile(r"^/api/v1/vehicles/(\d+)(?:/|$)")
+_STATIC_END = (".css", ".js", ".png", ".svg", ".ico", ".jpg", ".jpeg", ".webp", ".woff", ".woff2", ".map", ".webmanifest", ".json")
 
 
 def _line_size(headers) -> int:
     return sum(len(k) + len(v) + 4 for k, v in headers.raw)
 
 
+def _app_part(path: str) -> str:
+    """Which part of the app ITSELF a request is (traffic_server): the files of the pages, the pages and their calls, or the rest (health check, MCP, a call of the Plugin API without a car)."""
+    if path.startswith(("/static/", "/icon/")) or path.endswith(_STATIC_END):
+        return "static"
+    if path == "/healthz" or path.startswith(("/mcp", "/api/")):
+        return "other"
+    return "ui"
+
+
 @app.middleware("http")
 async def traffic_meter(request: Request, call_next):
-    """Count the data of the Plugin API per car (traffic.py): what came in with the call and what went out with the answer. Never in the way of the call itself."""
-    found = _API_VEHICLE.match(request.url.path)
+    """Count the data (traffic.py): a call of the Plugin API per car AND plugin (and a line of the request log), everything else as the app itself (pages, static files, the rest).
+    What came in with the call and what went out with the answer, headers and bodies. Never in the way of the call itself."""
+    path = request.url.path
+    found = _API_VEHICLE.match(path)
+    started = time.perf_counter()
     response = await call_next(request)
-    if found:
-        try:
-            body_in = int(request.headers.get("content-length") or 0)
-            body_out = int(response.headers.get("content-length") or 0)
+    try:
+        body_in = int(request.headers.get("content-length") or 0) + _line_size(request.headers) + len(path) + len(request.url.query) + 12
+        body_out = int(response.headers.get("content-length") or 0) + _line_size(response.headers) + 15
+        if found:
             route = traffic.route_name(
                 request.method, getattr(request.scope.get("route"), "path", None)
             )  # the TEMPLATE, never the real ids
-            if traffic.record(
-                int(found.group(1)), body_in + _line_size(request.headers), body_out + _line_size(response.headers), route=route
-            ):
-                with db.tx() as conn:
-                    traffic.flush(conn)
-        except Exception:  # (a counter must never break a call)
-            log.debug("traffic: not counted", exc_info=True)
+            token = getattr(request.state, "api_token", None)
+            who = traffic.plugin_for_token(token["id"]) if token else ""
+            vid = int(found.group(1))
+            traffic.log_call(
+                vid, who, route, request.method, response.status_code, body_in, body_out, round((time.perf_counter() - started) * 1000)
+            )
+            due = traffic.record(vid, body_in, body_out, route=route, addon_id=who)
+        else:
+            due = traffic.record_server(_app_part(path), body_in, body_out)
+        if due:
+            with db.tx() as conn:
+                traffic.flush(conn)
+    except Exception:  # (a counter must never break a call)
+        log.debug("traffic: not counted", exc_info=True)
     return response
 
 
@@ -4147,6 +4167,7 @@ from . import (  # noqa: E402,F401
     setupflow_web,
     sources_web,
     tiles_web,
+    traffic_web,
     tripimport_web,
     vehiclebackup_web,
     wallbox_web,

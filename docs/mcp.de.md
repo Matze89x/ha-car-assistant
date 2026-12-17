@@ -76,7 +76,8 @@ Die Request headers lassen sich später nicht ändern: für einen neuen Schlüss
 | `update_page_entry` | Schreiben | angegebene Felder eines Eintrags ändern; Notizen einzelner Bits setzen, ändern oder löschen; die Gruppen eines Bytes setzen oder entfernen |
 | `delete_page_entry` | Schreiben | einen Eintrag einer solchen Seite löschen (nicht rückgängig zu machen) |
 | `delete_entry` | Schreiben | einen Eintrag löschen (nicht rückgängig zu machen) |
-| `get_traffic` | Lesen | Datenverkehr eines Fahrzeugs je Kanal (`api`, `connector`), Aufrufe, Bytes pro 100 km, je Tag, je Route wenn die App sie führt |
+| `get_traffic` | Lesen | Datenverkehr eines Fahrzeugs je Kanal (`api`, `connector`), Aufrufe, Bytes pro 100 km, je Tag, je Route, je Plugin (`by_plugin`) und was die App selbst übertragen hat (`app`: `ui`, `static`, `service`, `other`) |
+| `list_traffic_log` | Lesen | das Anfrageprotokoll der Plugin-API und der Plugin-Dienste, neueste zuerst (3 Tage, höchstens 5000 Zeilen): Zeit, Fahrzeug, Plugin, Methode, Routen-Vorlage, Status, Bytes hinein und hinaus, Millisekunden; Filter `vehicle`, `plugin`, `status` (`2xx` bis `5xx`), `since`; seitenweise. Keine Inhalte, Abfragen, Token oder Positionen |
 | `list_plugin_traffic` | Lesen | was jedes Plugin von der Plugin-API wirklich benutzt hat: Adresse, Feldnamen, Treffer, zuletzt gesehen (keine Werte) |
 | `get_plugin_interfaces` | Lesen | die Schnittstellen (Claims) jedes Plugins, was blockiert ist und wer welches Feld hält |
 | `get_plugin_debug` | Lesen | ist das Debug-Protokoll eines Plugins an, bis wann, wie viele Probleme es protokolliert hat |

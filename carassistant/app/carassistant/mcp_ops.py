@@ -112,6 +112,91 @@ def t_get_traffic(conn, args):
         "month": view["month"],
         "days": [{"day": d, **per} for d, per in view["days"]],
         "by_route": _by_route(conn, vid, _day(days - 1)),
+        "by_plugin": _by_plugin(conn, vid, _day(days - 1)),
+        "app": _app_split(conn, _day(days - 1)),
+    }
+
+
+def _by_plugin(conn: sqlite3.Connection, vid: int, first: str) -> list[dict]:
+    """The data of this car per plugin (``plugin`` = its id, ``name`` from the manifest; empty id = a token of no plugin), biggest first."""
+    from . import traffic_view
+
+    names = traffic_view.plugin_names(conn)
+    rows = conn.execute(
+        "SELECT addon_id, channel, SUM(bytes_in) AS bytes_in, SUM(bytes_out) AS bytes_out, SUM(calls) AS calls FROM traffic_plugin "
+        "WHERE vehicle_id = ? AND day >= ? GROUP BY addon_id, channel ORDER BY SUM(bytes_in) + SUM(bytes_out) DESC LIMIT ?",
+        (vid, first, MAX_ROWS),
+    ).fetchall()
+    return [
+        {
+            "plugin": r["addon_id"],
+            "name": redact(names.get((vid, r["addon_id"])) or r["addon_id"], 80),
+            **{k: r[k] for k in ("channel", "bytes_in", "bytes_out", "calls")},
+        }
+        for r in rows
+    ]
+
+
+def _app_split(conn: sqlite3.Connection, first: str) -> dict:
+    """What the app ITSELF carried (server-wide, not per car): ``ui``, ``static``, ``service``, ``other`` - bytes in and out and calls."""
+    from . import traffic
+
+    got = {
+        r["channel"]: {"bytes_in": r["i"], "bytes_out": r["o"], "calls": r["n"]}
+        for r in conn.execute(
+            "SELECT channel, SUM(bytes_in) AS i, SUM(bytes_out) AS o, SUM(calls) AS n FROM traffic_server WHERE day >= ? GROUP BY channel",
+            (first,),
+        )
+    }
+    return {c: got.get(c) or {"bytes_in": 0, "bytes_out": 0, "calls": 0} for c in traffic.SERVER_CHANNELS}
+
+
+def t_list_traffic_log(conn, args):
+    """The request log of the Plugin API and the plugin services, newest first: time, vehicle, plugin, method, route template, status, bytes in and out, milliseconds.
+    Never a body, a query, a token or a position - the log does not hold them."""
+    where, params = [], []
+    if args.get("vehicle"):
+        where.append("vehicle_id = ?")
+        params.append(_vehicle_of(conn, args))
+    if args.get("plugin"):
+        where.append("addon_id = ?")
+        params.append(str(args["plugin"]))
+    if args.get("status"):
+        status = str(args["status"])
+        if status not in ("2xx", "3xx", "4xx", "5xx"):
+            raise ToolError("'status' must be one of 2xx, 3xx, 4xx, 5xx.")
+        where += ["status >= ?", "status < ?"]
+        params += [int(status[0]) * 100, int(status[0]) * 100 + 100]
+    if args.get("since"):
+        from .mcp import _utc
+
+        where.append("ts >= ?")
+        params.append(_utc(args["since"], "since")[:19])
+    limit, offset = _int(args, "limit", 25, 1, MAX_ROWS), _int(args, "offset", 0, 0, 10**7)
+    clause = (" WHERE " + " AND ".join(where)) if where else ""
+    total = conn.execute(f"SELECT COUNT(*) FROM traffic_log{clause}", params).fetchone()[0]
+    rows = conn.execute(
+        f"SELECT ts, vehicle_id, addon_id, method, route, status, bytes_in, bytes_out, ms FROM traffic_log{clause} ORDER BY id DESC LIMIT ? OFFSET ?",
+        (*params, limit, offset),
+    ).fetchall()
+    return {
+        "logging": conn.execute("SELECT COALESCE((SELECT value FROM settings WHERE key = 'traffic.log'), '1')").fetchone()[0] != "0",
+        "total": total,
+        "offset": offset,
+        "rows": [
+            {
+                "ts": r["ts"],
+                "vehicle_id": r["vehicle_id"],
+                "plugin": r["addon_id"],
+                "method": r["method"],
+                "route": redact(r["route"], 120),
+                "status": r["status"],
+                "bytes_in": r["bytes_in"],
+                "bytes_out": r["bytes_out"],
+                "ms": r["ms"],
+            }
+            for r in rows
+        ],
     }
 
 
@@ -509,11 +594,27 @@ TOOLS: tuple[tuple[str, str, dict, bool, object], ...] = (
     _tool(
         "get_traffic",
         "Data traffic of one vehicle: bytes in and out per channel (api = what the plugins send, connector = what the app fetches), calls, bytes per 100 km, "
-        "today / week / month and per day, and - when the app keeps it - per route. Reading it writes down the counters of the last minute.",
+        "today / week / month and per day, per route, per plugin (by_plugin) and what the app itself carried (app: ui, static, service, other; server-wide). Reading it writes down the counters of the last minute.",
         {"vehicle": _VEHICLE, "days": _DAYS},
         ("vehicle",),
         False,
         t_get_traffic,
+    ),
+    _tool(
+        "list_traffic_log",
+        "The request log of the Plugin API and the plugin services, newest first (kept 3 days, at most 5000 lines): time, vehicle, plugin, method, route template, status, "
+        "bytes in and out, milliseconds. Filters: vehicle, plugin, status class (2xx-5xx), since. No bodies, queries, tokens or positions.",
+        {
+            "vehicle": _VEHICLE,
+            "plugin": _PLUGIN,
+            "status": {"type": "string", "description": "2xx, 3xx, 4xx or 5xx"},
+            "since": {"type": "string", "description": "ISO date or time: only lines from then on"},
+            "limit": {"type": "integer", "description": "1-100, default 25"},
+            "offset": {"type": "integer"},
+        },
+        (),
+        False,
+        t_list_traffic_log,
     ),
     _tool(
         "list_plugin_traffic",
