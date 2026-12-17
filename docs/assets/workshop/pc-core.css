@@ -4988,7 +4988,7 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
    data of the unit at its right end, the faults that are there NOW (or the calm sentence), the button that clears its fault memory, at the foot the Archive (what the unit keeps in memory without the fault being
    there, or reported before) - and LAST a main window of its own: the scan history. ONE column at every width. A fault is a card of its own, the third window level; the hairline between two rows of a window
    reaches both its edges (--bleed). */
-.dg-unit .sub-h small { font-family: var(--mono, "Space Mono", ui-monospace, monospace); letter-spacing: .02em; color: var(--muted); }  /* the ID of the unit, the way a mechanic reads it */
+:is(.dg-unit, .dg-rlog) .sub-h small { font-family: var(--mono, "Space Mono", ui-monospace, monospace); letter-spacing: .02em; color: var(--muted); }  /* the ID of the unit, the way a mechanic reads it */
 .dg-codes { display: grid; }
 /* A fault of a unit: a CARD of its own, the THIRD window level (card > unit window > fault) - angular (the small radius), its left edge has the colour of what it is (red = permanent, amber = the
    rest, grey = the archive). Code and family above the title, the state at the right, a chevron; a tap opens it: the values of the moment it occurred (tiles), the facts, the explanation. */
@@ -5030,21 +5030,21 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .dg-unit .empty-state .ico { color: var(--ok); opacity: 1; }  /* "no faults present": the check in the colour of a good state */
 /* A unit with data: its band is the summary of a details element (macro sub_h, ``fold``) - the same band as the others (the rules above name the band as the first child of its window); the whole band opens the data,
    which stand under it with a line below */
-:is(.dg-unit, .dg-foot) > .sub-h { padding: 8px var(--sp-sub-pad-x); line-height: 18px; background: var(--glass-b); color: var(--text); list-style: none; cursor: pointer; transition: background-color .15s ease; }
-:is(.dg-unit, .dg-foot) > .sub-h::-webkit-details-marker { display: none; }
+:is(.dg-unit, .dg-foot, .dg-rlog) > .sub-h { padding: 8px var(--sp-sub-pad-x); line-height: 18px; background: var(--glass-b); color: var(--text); list-style: none; cursor: pointer; transition: background-color .15s ease; }
+:is(.dg-unit, .dg-foot, .dg-rlog) > .sub-h::-webkit-details-marker { display: none; }
 @supports (text-box: trim-both cap alphabetic) {
-  :is(.dg-unit, .dg-foot) > .sub-h { box-sizing: border-box; min-height: 34px; padding-block: 0; }
-  :is(.dg-unit, .dg-foot) > .sub-h > span { text-box: trim-both cap alphabetic; }
+  :is(.dg-unit, .dg-foot, .dg-rlog) > .sub-h { box-sizing: border-box; min-height: 34px; padding-block: 0; }
+  :is(.dg-unit, .dg-foot, .dg-rlog) > .sub-h > span { text-box: trim-both cap alphabetic; }
 }
 .dg-tog { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-weight: 600; letter-spacing: .06em; }
 @media (max-width: 479px) { .dg-tog-t { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }  /* (every phone: the band says the name and the chevron - the word *Device data* would push a long name (Motorsteuergerät 01 + Gerätedaten) onto a second line; it stays for screen readers) */
 .sub-h .dg-tog .ico { color: inherit; transition: transform .15s ease; }  /* (the symbol in front of a name is the main colour; this chevron is the quiet grey of the word) */
-@media (hover: hover) { :is(.dg-unit, .dg-foot) > .sub-h:hover { background: rgba(var(--fg-rgb), .14); } }  /* (a band that opens something lights up a little, as every clickable window does) */
-:is(.dg-unit, .dg-foot) > .sub-h:hover .dg-tog { color: var(--text); }
-:is(.dg-unit, .dg-foot)[open] > .sub-h .dg-tog .ico { transform: rotate(180deg); }
-.dg-unit:not([open]) { padding-bottom: 0; }  /* (a closed unit is its band alone, round at all four corners) */
-.dg-unit:not([open]) > .sub-h { margin-bottom: 0; border-radius: calc(var(--r-m) - 1px); }
-.dg-unit > .sub-h > span:first-of-type { min-width: 0; white-space: nowrap; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; }  /* (the name of a unit stays in ONE line; clip, so that the dots of an umlaut are not cut off) */
+@media (hover: hover) { :is(.dg-unit, .dg-foot, .dg-rlog) > .sub-h:hover { background: rgba(var(--fg-rgb), .14); } }  /* (a band that opens something lights up a little, as every clickable window does) */
+:is(.dg-unit, .dg-foot, .dg-rlog) > .sub-h:hover .dg-tog { color: var(--text); }
+:is(.dg-unit, .dg-foot, .dg-rlog)[open] > .sub-h .dg-tog .ico { transform: rotate(180deg); }
+:is(.dg-unit, .dg-rlog):not([open]) { padding-bottom: 0; }  /* (a closed unit is its band alone, round at all four corners) */
+:is(.dg-unit, .dg-rlog):not([open]) > .sub-h { margin-bottom: 0; border-radius: calc(var(--r-m) - 1px); }
+:is(.dg-unit, .dg-rlog) > .sub-h > span:first-of-type { min-width: 0; white-space: nowrap; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; }  /* (the name of a unit stays in ONE line; clip, so that the dots of an umlaut are not cut off) */
 .dg-unit > .rec-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 0 calc(-1 * var(--bleed)) var(--sp-sub-label); padding: 0 var(--bleed) var(--sp-sub-pad-y); border-bottom: 1px solid var(--glass-b); }
 /* the data of a unit is small print: two beside each other (2 = one row, 3 and 4 = two), a long value is cut with dots; a tap on it shows all of it */
 .dg-unit > .rec-facts > div { min-width: 0; }
@@ -5104,12 +5104,12 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .sh-ring-c b.dg-clock { font-size: 24px; letter-spacing: 0; font-variant-numeric: tabular-nums; }  /* the clock of *Waiting for the car*: m:ss in the ring that turns (livepoll.js counts it down) */
 @media (min-width: 700px) { .sh-ring-c b.dg-clock { font-size: 32px; } }
 /* the control units while the diagnosis runs (scans.live): a flat list under the tile - the symbol, the name, at the right what the plugin knows of the unit so far; the lines are those of the history */
-.dg-now .dg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; }  /* a long name next to a wide word: the word moves under the name whole, the name is never broken in the middle */
-.dg-now li:first-child .dg-row { padding-top: 0; }
-.dg-now li:last-child .dg-row { padding-bottom: 0; }
-.dg-now .dg-row > .ico { flex: none; color: var(--muted); }
-.dg-now .dg-row > .sh-li-t { flex: 1 1 0; min-width: min-content; }
-.dg-now .dg-row > .badge { margin-left: auto; }
+:is(.dg-now, .dg-rl) .dg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; }  /* a long name next to a wide word: the word moves under the name whole, the name is never broken in the middle */
+:is(.dg-now, .dg-rl) li:first-child .dg-row { padding-top: 0; }
+:is(.dg-now, .dg-rl) li:last-child .dg-row { padding-bottom: 0; }
+:is(.dg-now, .dg-rl) .dg-row > .ico { flex: none; color: var(--muted); }
+:is(.dg-now, .dg-rl) .dg-row > .sh-li-t { flex: 1 1 0; min-width: min-content; }
+:is(.dg-now, .dg-rl) .dg-row > .badge { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .sh-spin > svg { animation: none; } }
 .sh-acts { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px 10px; min-width: 0; }  /* the start buttons of the diagnosis side by side (full search, quick search); on a phone each takes the whole line */
 .sh-acts > .sh-act { flex: 1 1 100%; }
