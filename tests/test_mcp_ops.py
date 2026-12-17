@@ -195,7 +195,11 @@ def test_traffic_per_channel_plugin_usage_and_interfaces(car, program):
 
     vid, key = car["vid"], car["key"]
     today = datetime.now(UTC).strftime("%Y-%m-%d")
+    from carassistant import traffic
+
+    traffic._pending.clear()  # what the fixture's own calls counted must not leak into the numbers
     with db.tx() as conn:
+        conn.execute("DELETE FROM api_traffic WHERE vehicle_id = ?", (vid,))
         conn.execute("INSERT INTO api_traffic VALUES(?,?,?,?,?,?)", (vid, today, "api", 1000, 500, 10))
         conn.execute("INSERT INTO api_traffic VALUES(?,?,?,?,?,?)", (vid, today, "connector", 200, 50, 2))
         conn.execute(
