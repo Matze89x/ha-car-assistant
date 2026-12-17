@@ -15,7 +15,7 @@ import re
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-from . import db, faultcatalog, faultcodes, i18n
+from . import db, faultcatalog, faultcodes, i18n, scanlog
 from .connectors import MAX_ODOMETER_KM, SRC_MAX, ApiError, _iso, _now, _num, deliverer
 from .messages import ALIASES, TONE
 
@@ -270,6 +270,11 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str | 
         "DELETE FROM vehicle_scans WHERE vehicle_id = ? AND id NOT IN (SELECT id FROM vehicle_scans WHERE vehicle_id = ? ORDER BY ts DESC, id DESC LIMIT ?)",
         (vehicle_id, vehicle_id, KEEP),
     )
+    note = asked(conn, vehicle_id)
+    if (
+        note is not None and note["rid"]
+    ):  # the scan after the request is its result (a late one too: it turns a "no answer" of the log into "done")
+        scanlog.finish(conn, vehicle_id, note["rid"], "done", again=True)
     return {"result": "stored", "id": cur.lastrowid, "units": len(units), "codes": sum(len(u["codes"]) for u in units)}
 
 
@@ -624,17 +629,17 @@ ASKED = "scan.asked"  # per car (settings, ``<prefix>.<car>``): when the person 
 WAIT_MINUTES = 10  # how long the Diagnosis tab waits for the answer to a diagnosis before it says that the car did not answer (the plugin polls, the car reads)
 
 
-def ask(conn: sqlite3.Connection, vehicle_id: int, kind: str = "scan", now: datetime | None = None) -> None:
+def ask(conn: sqlite3.Connection, vehicle_id: int, kind: str = "scan", now: datetime | None = None, rid: int | None = None) -> None:
     """The person asked the car for a diagnosis (``kind`` ``scan``) or sent the clearing of a fault memory (``clear``): the scans there are so far are no longer
     what the Diagnosis tab shows as news - it waits for the NEWEST one (``phase``). What is written down is the scan that is the newest at this moment, not only
-    the time: the clock of a plugin may differ from ours, a scan that is STORED after the request is the answer."""
+    the time: the clock of a plugin may differ from ours, a scan that is STORED after the request is the answer. ``rid`` is the row of the request log (``scanlog``) that belongs to it."""
     newest = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vehicle_id,)).fetchone()["n"] or 0
     when = (now or datetime.now(UTC)).isoformat(timespec="seconds")
-    db.set_setting(conn, f"{ASKED}.{vehicle_id}", f"{when}|{newest}|{kind if kind == 'clear' else 'scan'}")
+    db.set_setting(conn, f"{ASKED}.{vehicle_id}", f"{when}|{newest}|{kind if kind == 'clear' else 'scan'}|{rid or ''}")
 
 
 def asked(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
-    """What ``ask`` wrote down - ``{"ts", "when", "after", "kind"}`` - or ``None`` (nothing asked yet, or a note that cannot be read)."""
+    """What ``ask`` wrote down - ``{"ts", "when", "after", "kind", "rid"}`` - or ``None`` (nothing asked yet, or a note that cannot be read)."""
     parts = (db.get_setting(conn, f"{ASKED}.{vehicle_id}", "") or "").split("|")
     try:
         when, after = datetime.fromisoformat(parts[0]), int(parts[1])
@@ -642,7 +647,8 @@ def asked(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
         return None
     if when.tzinfo is None:
         when = when.replace(tzinfo=UTC)
-    return {"ts": parts[0], "when": when, "after": after, "kind": "clear" if parts[2:3] == ["clear"] else "scan"}
+    rid = int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else None
+    return {"ts": parts[0], "when": when, "after": after, "kind": "clear" if parts[2:3] == ["clear"] else "scan", "rid": rid}
 
 
 WITHDRAWN = "scan.withdrawn"  # per car (settings): ``{"for": <the time of the request>, "reason"}`` - the plugin gave the open request back (``withdraw``)
@@ -670,6 +676,7 @@ def withdraw(conn: sqlite3.Connection, vehicle_id: int, what: object, reason: ob
     db.set_setting(
         conn, f"{WITHDRAWN}.{vehicle_id}", json.dumps({"for": note["ts"], "reason": why}, ensure_ascii=False, separators=(",", ":"))
     )
+    scanlog.finish(conn, vehicle_id, note["rid"], "withdrawn", why, now)
     return True
 
 
@@ -685,7 +692,10 @@ def withdrawn(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
 
 def discard(conn: sqlite3.Connection, vehicle_id: int) -> bool:
     """The person throws the open request away (*Discard*): the tab is calm again and shows the scans there are. ``True`` when there was one."""
-    had = asked(conn, vehicle_id) is not None
+    note = asked(conn, vehicle_id)
+    had = note is not None
+    if note is not None:
+        scanlog.finish(conn, vehicle_id, note["rid"], "discarded")
     db.set_setting(conn, f"{ASKED}.{vehicle_id}", None)
     db.set_setting(conn, f"{WITHDRAWN}.{vehicle_id}", None)
     return had
@@ -701,6 +711,7 @@ ENDED = (
 )  # the plugin says that the diagnosis brings no result: the wait ends at once and says why
 STEPS = ("ids", "dtc", "ident")  # what a plugin does: it looks for the control units, reads their fault codes, reads their data
 UNIT_STATES = ("pending", "reading", "read", "failed")
+MAX_BEAT_S = 900  # the longest period between two words of a plugin that the app believes (``heartbeat`` / ``interval_s``)
 MAX_WAIT_S = 3600  # the clock of the tile: the seconds until the car is expected to be in touch
 COUNT = re.compile(r"\d{1,3}(?:/\d{1,3})?")  # how far a step is: "3/11", or a number
 STEP_WORDS = {"ids": "scan.ph.ids", "dtc": "scan.ph.dtc", "ident": "scan.ph.ident"}
@@ -742,6 +753,20 @@ def clean_state(raw: dict) -> dict:
         units.append(unit)
     if units:
         state["units"] = units
+    if isinstance(raw.get("reason"), str) and NAME.fullmatch(
+        raw["reason"]
+    ):  # (optional, announced by ``scan-progress``: why the plugin is in this state - a code, never a text)
+        state["reason"] = raw["reason"]
+    prog = raw.get("progress")
+    if isinstance(prog, dict):
+        done, total = _number(prog.get("done"), 0, 999), _number(prog.get("total"), 1, 999)
+        if done is not None and total is not None:
+            state["progress"] = {"done": int(min(done, total)), "total": int(total)}
+    beat = _number(raw.get("heartbeat"), 1, MAX_BEAT_S) if not isinstance(raw.get("heartbeat"), bool) else None
+    if beat is None:
+        beat = _number(raw.get("interval_s"), 1, MAX_BEAT_S) if not isinstance(raw.get("interval_s"), bool) else None
+    if beat is not None:  # how often the plugin says a word while it works: silence for longer than that (plus a margin) is a stall
+        state["beat"] = int(beat)
     return state
 
 
@@ -754,7 +779,18 @@ def put_state(conn: sqlite3.Connection, vehicle_id: int, data: object, now: date
         return
     state = clean_state(data)
     state["at"] = (now or datetime.now(UTC)).isoformat(timespec="seconds")
+    note = asked(conn, vehicle_id)
+    if (
+        "units" not in state and note is not None and note["kind"] == "scan"
+    ):  # what was read so far is kept when a later word has none (an end brings none)
+        before = _progress(conn, vehicle_id, note)
+        if before and before.get("units"):
+            state["units"] = before["units"]
     db.set_setting(conn, f"{STATE}.{vehicle_id}", json.dumps(state, ensure_ascii=False, separators=(",", ":")))
+    if (
+        note is not None and note["kind"] == "scan" and _when(state["at"]) >= note["when"]
+    ):  # (the request log: the first word is the pick-up)
+        scanlog.state(conn, vehicle_id, note["rid"], state, now)
 
 
 def _when(text: str) -> datetime:
@@ -801,13 +837,22 @@ def live(state: dict | None, t, lang: str = "en", now: datetime | None = None) -
         "clock_text": "" if secs is None else (f"{secs // 60}:{secs % 60:02d}" if secs else "…"),
         "step": "",
         "units": [],
+        "partial": [],
         "end": None,
     }
+    out["partial"] = _unit_rows(state, t, lang)  # (what was read so far: shown as incomplete when the plugin stops, ``partial_units``)
     if state["state"] in ENDED:
         out["end"] = tuple(t(key) for key in END_WORDS[state["state"]])
         return out
     if state.get("step"):
         out["step"] = t(STEP_WORDS[state["step"]]) + (f" · {state['n']}" if state.get("n") else "")
+    out["units"] = out["partial"]
+    return out
+
+
+def _unit_rows(state: dict, t, lang: str) -> list[dict]:
+    """The control units of a word of the plugin as the tile shows them: ``title``, ``icon``, ``text`` (how many codes, or that it is being read), ``tone``."""
+    rows: list[dict] = []
     for u in state.get("units", ()):
         codes = u.get("codes")
         if u["state"] == "read":
@@ -815,35 +860,139 @@ def live(state: dict | None, t, lang: str = "en", now: datetime | None = None) -
             shade = "" if codes is None else tone(codes)
         else:
             text, shade = t(UNIT_WORDS[u["state"]]), "soon" if u["state"] == "failed" else ""
-        out["units"].append({"title": unit_title(u, lang), "icon": unit_icon(u.get("name")), "text": text, "tone": shade})
-    return out
+        rows.append({"title": unit_title(u, lang), "icon": unit_icon(u.get("name")), "text": text, "tone": shade})
+    return rows
+
+
+PICKUP_S = 180  # a plugin that reported before and says nothing at all for this long after the request has not taken it up
+SENT_QUIET_S = 45  # sent, and no word of the plugin yet: from here the tile says so (and offers to send again)
+STALL_S = 180  # a plugin that reported and then says nothing for this long (plus what it announced: ``heartbeat``) has stopped
+SLOW_CAP_S = {"full": 1800, "quick": 600}  # a plugin that keeps reporting is waited for this long at most (from the request)
+
+
+def stage(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> dict:
+    """Where the Diagnosis tab of a car stands, and how far the request has come: ``{"phase", "stage", "reason", "elapsed", "progress", "quiet"}``. ``phase`` is the old word
+    of ``phase`` (nothing else changes for the page); ``stage`` is finer: ``sent`` (no word of the plugin yet), ``taken_up`` (the plugin said *waiting*), ``reading`` (it works - with
+    ``progress`` ``{"done", "total"}`` when it said how far), ``stalled`` (it reported and then fell silent), ``never_picked_up`` (it never said a word although it did for earlier
+    requests), ``no_sign`` (a plugin that never reports its state said nothing for ``WAIT_MINUTES``), ``too_slow`` (it kept reporting, but beyond ``SLOW_CAP_S``), ``ended`` (it
+    said that nothing will come), ``withdrawn``, ``done`` and the quiet ones of the other phases. ``reason`` is a code (a plugin's own ``reason``, or ours), ``quiet`` is true while
+    the request is sent and the plugin has not said a word for ``SENT_QUIET_S``. A request that ended without a result is written to the request log (``scanlog``) here, once."""
+    now = now or datetime.now(UTC)
+    out = {"phase": "none", "stage": "", "reason": "", "elapsed": 0, "progress": None, "quiet": False}
+    newest = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vehicle_id,)).fetchone()["n"]
+    note = asked(conn, vehicle_id)
+    if note is None:
+        return out | {"phase": "none" if newest is None else "ready"}
+    out["elapsed"] = max(0, int((now - note["when"]).total_seconds()))
+    if newest is not None and newest > note["after"]:
+        return out | {"phase": "done", "stage": "done"}
+    if (gone := withdrawn(conn, vehicle_id)) is not None:
+        return out | {"phase": "withdrawn", "stage": "withdrawn", "reason": gone["reason"]}
+    if note["kind"] == "clear":
+        if now - note["when"] >= timedelta(hours=CLEAR_WAIT_HOURS):
+            scanlog.finish(conn, vehicle_id, note["rid"], "unconfirmed", "", now)
+            return out | {"phase": "unconfirmed", "stage": "unconfirmed"}
+        return out | {"phase": "cleared", "stage": "cleared"}
+
+    def silent(why: str, code: str) -> dict:
+        done = {"ended": "error", "stalled": "silent_stalled", "too_slow": "silent_stalled"}.get(why, "silent_never_picked_up")
+        scanlog.finish(conn, vehicle_id, note["rid"], done, code, now)
+        return out | {"phase": "silent", "stage": why, "reason": code, "progress": (said or {}).get("progress")}
+
+    said = _progress(conn, vehicle_id, note)
+    if said is not None and said.get("state") in ENDED:
+        return silent("ended", said.get("reason") or said["state"])
+    if said is None:
+        seen = note["rid"] is not None and scanlog.seen_plugin_state(conn, vehicle_id)
+        limit = PICKUP_S if seen else WAIT_MINUTES * 60
+        if out["elapsed"] >= limit:
+            return silent("never_picked_up" if seen else "no_sign", "never_picked_up" if seen else "no_sign")
+        return out | {"phase": "waiting", "stage": "sent", "quiet": seen and out["elapsed"] >= SENT_QUIET_S}
+    out["progress"] = said.get("progress")
+    if out["elapsed"] >= SLOW_CAP_S.get(scanlog.kind_of(conn, vehicle_id, note["rid"]), SLOW_CAP_S["full"]):
+        return silent("too_slow", "too_slow")
+    quiet = int((now - _when(said["at"])).total_seconds())
+    allowed = max(STALL_S, 2 * said.get("beat", 0)) + (said.get("left", 0) if said["state"] == "waiting" and not said.get("overdue") else 0)
+    if quiet >= allowed:
+        return silent("stalled", said.get("reason") or "stalled")
+    return out | {"phase": "waiting", "stage": "taken_up" if said["state"] == "waiting" else "reading", "reason": said.get("reason") or ""}
 
 
 def phase(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> str:
     """Where the Diagnosis tab of a car stands. A diagnosis is what the person BEGINS: until then the tab is calm and waits, and the fault codes of a scan that
     is older than the request are not passed off as the state of the car now. ``none`` - no scan yet; ``ready`` - scans exist, none was asked for; ``waiting`` - asked,
-    the answer is not there yet; ``withdrawn`` - the plugin gave the request back; ``unconfirmed`` - a clearing nothing came back for in ``CLEAR_WAIT_HOURS``; ``silent`` - asked, and nothing came for ``WAIT_MINUTES`` - or the plugin said that the diagnosis brings none (``ENDED``); ``cleared`` - a fault memory was cleared and no scan has come since;
-    ``done`` - a scan was stored after the request: that is the result."""
-    newest = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vehicle_id,)).fetchone()["n"]
-    note = asked(conn, vehicle_id)
-    if note is None:
-        return "none" if newest is None else "ready"
-    if newest is not None and newest > note["after"]:
-        return "done"
-    if withdrawn(conn, vehicle_id) is not None:
-        return "withdrawn"
-    if note["kind"] == "clear":
-        return "unconfirmed" if (now or datetime.now(UTC)) - note["when"] >= timedelta(hours=CLEAR_WAIT_HOURS) else "cleared"
-    if (now or datetime.now(UTC)) - note["when"] >= timedelta(minutes=WAIT_MINUTES):
-        return "silent"
-    said = _progress(conn, vehicle_id, note)
-    return "silent" if said and said.get("state") in ENDED else "waiting"
+    the answer is not there yet (the plugin may be reading: a plugin that keeps reporting is waited for); ``withdrawn`` - the plugin gave the request back; ``unconfirmed`` - a
+    clearing nothing came back for in ``CLEAR_WAIT_HOURS``; ``silent`` - asked, and no sign of life: the plugin never took it up (``PICKUP_S``, ``WAIT_MINUTES`` for one that never
+    reports its state) or fell silent while reading (``STALL_S``), or it said that the diagnosis brings none (``ENDED``); ``cleared`` - a fault memory was cleared and no scan has
+    come since; ``done`` - a scan was stored after the request: that is the result. The finer word is ``stage``."""
+    return stage(conn, vehicle_id, now)["phase"]
 
 
-def tab_phase(conn: sqlite3.Connection, vehicle_id: int, shown: dict | None, selected: int | None, can_ask: bool) -> str:
+def stage_words(st: dict, said: dict | None, t, when: str, ctx: dict | None = None, kind: str = "full") -> dict:
+    """What the tile of a request that is open or ended without a result says, by ``stage``: ``{"title", "sub", "resend", "drove"}``. ``sub`` ends with the REASON for a request that
+    got no answer; ``resend`` is true when *Send again* belongs on the tile (a request nothing came back for, or one the plugin has not taken up although it should have by now);
+    ``drove`` is the hint for a full search that was started while the car was driving."""
+    mins = max(1, st["elapsed"] // 60)
+    step = ""
+    if said and said.get("progress"):
+        step = t("scx.progress", done=said["progress"]["done"], total=said["progress"]["total"])
+    out = {"title": "", "sub": "", "resend": False, "drove": bool((ctx or {}).get("driving")) and kind == "full"}
+    name = st["stage"]
+    if st["phase"] == "waiting":
+        if name == "sent":
+            out["title"], out["sub"] = (
+                (t("scx.sent_quiet"), t("scx.sent_quiet_sub", when=when, secs=st["elapsed"]))
+                if st["quiet"]
+                else (t("scx.sent"), t("scx.sent_sub", when=when))
+            )
+            out["resend"] = st["quiet"]
+        elif name == "taken_up":
+            out["title"], out["sub"] = t("scx.taken"), t("scx.taken_sub", when=when)
+        else:
+            out["title"] = t("scan.wait")
+            out["sub"] = " · ".join(x for x in (live(said, t).get("step") if said else "", step) if x) or t("scan.wait_sub", when=when)
+        return out
+    if st["phase"] != "silent":
+        return out
+    out["resend"] = True
+    why = scanlog.reason_text(st["reason"], t) if st["reason"] else ""
+    if name == "stalled":
+        done = partial_units(said)
+        out["title"] = t("scx.stalled")
+        out["sub"] = t("scx.stalled_sub", min=mins, when=when) + (
+            " " + t("scx.stalled_read", read=done["read"], total=done["total"]) if done else ""
+        )
+    elif name == "never_picked_up":
+        out["title"], out["sub"] = t("scx.never"), t("scx.never_sub", when=when, min=mins)
+    elif name == "too_slow":
+        out["title"], out["sub"] = t("scx.slow"), t("scx.slow_sub", min=mins)
+    elif name == "ended" and said and (end := live(said, t)["end"]):  # the plugin said that nothing will come
+        out["title"], out["sub"] = end
+    else:  # no_sign
+        out["title"], out["sub"] = t("scan.silent"), t("scan.silent_sub", when=when)
+    if why and st["reason"] not in (
+        "never_picked_up",
+        "stalled",
+        "too_slow",
+        (said or {}).get("state"),
+    ):  # (the words above say it already)
+        out["sub"] += " " + t("scx.reason", why=why)
+    return out
+
+
+def partial_units(state: dict | None) -> dict | None:
+    """What a plugin had read when it stopped (``silent``): the control units of its last word that are ``read``, ``{"read", "total", "units"}`` - ``units`` as ``live`` makes them.
+    Only for showing, clearly as incomplete: it is not a scan, is never stored as one and counts for no fault counter and no message. ``None`` when nothing was read."""
+    units = [u for u in (state or {}).get("units", ()) if u.get("state") == "read"]
+    return {"read": len(units), "total": len((state or {}).get("units", ()))} if units else None
+
+
+def tab_phase(
+    conn: sqlite3.Connection, vehicle_id: int, shown: dict | None, selected: int | None, can_ask: bool, state: dict | None = None
+) -> str:
     """``phase`` for the page. A person who cannot begin a diagnosis (no plugin that reads, no right to manage) sees the newest scan as it is (``done``); a scan chosen
     from the list is shown as it is too, but it is an ``earlier`` one unless it is the result of the diagnosis that was begun."""
-    state = phase(conn, vehicle_id) if can_ask else ("done" if shown else "none")
+    state = (state or stage(conn, vehicle_id))["phase"] if can_ask else ("done" if shown else "none")
     if shown and selected is not None:
         return "done" if state == "done" and shown["list"][0]["current"] else "earlier"
     return state

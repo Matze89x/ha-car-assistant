@@ -755,7 +755,7 @@ def test_the_steps_stand_on_top_until_a_diagnosis_was_done_and_the_overview_invi
     assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={}).status_code == 303  # the person begins one ...
     waiting = client.get(f"{base}?tab=diagnosis").text
     assert (
-        "Diagnosis running" in waiting and "How it works" not in waiting and "P0420" not in waiting and action not in waiting
+        "Request sent" in waiting and "How it works" not in waiting and "P0420" not in waiting and action not in waiting
     )  # ... it runs: nothing else stands there
     _put(vid, _scan(0.0, "P0420"))  # the answer of the car
     done = client.get(f"{base}?tab=diagnosis").text
@@ -847,7 +847,7 @@ def test_the_tab_before_during_and_after_a_diagnosis(client, scanner):
     )  # the history is there, the way to a new diagnosis too
     assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={}).status_code == 303
     waiting = client.get(base).text
-    assert "Diagnosis running" in waiting and "sh-spin" in waiting and action not in waiting and 'class="dg-hist"' not in waiting
+    assert "Request sent" in waiting and "sh-spin" in waiting and action not in waiting and 'class="dg-hist"' not in waiting
     assert "dg-unit" not in waiting and "How it works" not in waiting  # the ring turns, nothing else stands there
     with db.tx() as conn:
         scans.ask(conn, vid, "scan", now=_later(-(scans.WAIT_MINUTES + 1)))  # (the request is older than the wait)
@@ -957,6 +957,7 @@ def test_what_a_plugin_says_is_cleaned_and_is_never_an_error():
         "overdue": True,
         "step": "dtc",
         "n": "3/11",
+        "beat": 120,  # (``interval_s`` says how often the plugin speaks: the stall limit takes it)
         "units": [
             {"id": "7E0", "name": "Engine", "codes": 2, "state": "read"},
             {"id": "7E1", "name": "Transmission", "state": "reading"},
@@ -1017,7 +1018,7 @@ def test_the_tab_shows_what_the_plugin_says_while_it_waits(client, scanner):
         return client.get(f"/v/{vid}/live-state").json()["v"]
 
     plain = client.get(base).text
-    assert "Diagnosis running" in plain and "dg-clock" not in plain and "dg-now" not in plain  # a plugin that says nothing: as before
+    assert "Request sent" in plain and "dg-clock" not in plain and "dg-now" not in plain  # a plugin that says nothing: as before
     before = mark()
     with db.tx() as conn:
         scans.put_state(conn, vid, {"state": "waiting", "expected_in_s": 90})
@@ -1049,7 +1050,9 @@ def test_the_tab_shows_what_the_plugin_says_while_it_waits(client, scanner):
         )
     reading = client.get(base).text
     assert "Diagnosis running" in reading and "Reading fault codes · 1/3" in reading and "dg-clock" not in reading
-    assert "Control units found so far" in reading and reading.count('class="dg-row"') == 4
+    assert (
+        "Control units found so far" in reading and reading.count('class="dg-row"') == 5
+    )  # (the four units and the one row of the request log)
     assert "4 codes" in reading and "Reading ..." in reading and "No answer" in reading and "Clean" in reading
     assert (
         reading.index("Engine") < reading.index("Transmission") < reading.index("Brakes") < reading.index("Climate")

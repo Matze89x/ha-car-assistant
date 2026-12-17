@@ -31,7 +31,7 @@
 {{ status_tile('warn' if sv.tone == 'overdue' else sv.tone, _('scan.title'), headline, sub, art, 'car-wrench', chips ~ action, 'sh-scan', act) }}{% endif %}{% endmacro %}
 {# The button of the plugin that can read the control units (its button with the command ``scan``): in the tile of the scan. The ignition is looked at (``ign``: True / False / None = unknown): with it off
    the car does not answer, the button waits and says why (the same refusal the server gives, addons_web.py). #}
-{% macro start_act(label=none) %}{% if scan_btn %}<div class="sh-acts"><form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ scan_btn.addon }}/button/{{ scan_btn.button }}"><button class="primary"{% if ign is false %} disabled{% endif %}>{{ icon('car-wrench', 18) }}<span>{{ label or (_('scan.start_full') if quick_btn else _('scan.start')) }}</span></button></form>{% if quick_btn %}<form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ quick_btn.addon }}/button/{{ quick_btn.button }}"><button{% if ign is false %} disabled{% endif %}>{{ icon('lightning-bolt', 18) }}<span>{{ _('scan.start_quick') }}</span></button></form>{% endif %}{% if quick_btn %}<p class="dg-note">{{ _('scan.quick_hint') }}</p>{% endif %}{% if ign is false %}<p class="dg-hint">{{ icon('alert-outline', 14) }}<span>{{ _('addon.scan_ignition') }}</span></p>{% endif %}</div>{% endif %}{% endmacro %}
+{% macro start_act(label=none) %}{% if scan_btn %}<div class="sh-acts"><form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ scan_btn.addon }}/button/{{ scan_btn.button }}"><button class="primary"{% if ign is false %} disabled{% endif %}>{{ icon('car-wrench', 18) }}<span>{{ label or (_('scan.start_full') if quick_btn else _('scan.start')) }}</span></button></form>{% if quick_btn %}<form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ quick_btn.addon }}/button/{{ quick_btn.button }}"><button{% if ign is false %} disabled{% endif %}>{{ icon('lightning-bolt', 18) }}<span>{{ _('scan.start_quick') }}</span></button></form>{% endif %}{% if quick_btn %}<p class="dg-note">{{ _('scan.quick_hint') }}</p>{% endif %}{% if diag_driving %}<p class="dg-note">{{ _('scx.drive_hint') }}</p>{% endif %}{% if ign is false %}<p class="dg-hint">{{ icon('alert-outline', 14) }}<span>{{ _('addon.scan_ignition') }}</span></p>{% endif %}</div>{% endif %}{% endmacro %}
 {# The tile while the tab has NO result to show (scans.phase): the diagnosis is what the person begins, so until then - and while it runs - the tab says so and shows no fault codes as the state of the car now.
    ``ready``: nothing asked, with the day of the last diagnosis; ``waiting``: asked, the ring turns, no button; ``silent``: the car did not answer, the button is there again; ``cleared``: the clearing
    was sent, the next diagnosis shows what is left. The tile is the quiet one (``off``) - only a car that does not answer is tinted. #}
@@ -40,13 +40,17 @@
 {# ``lv`` (scans.live): what the plugin says while the tab waits - ``waiting``: the clock (*Waiting for the car*), then ``reading``: the words of the step and, under the tile, the control units as they are found; an end (``lv.end``) is a tile of its own #}
 {# *Discard*: the person throws away the request the tab doubts (only for those who may manage; nothing is sent to the car) #}
 {% macro discard_act() %}{% if may_hide %}<div class="sh-acts"><form class="sh-act" method="post" action="{{ base }}/v/{{ v.slug }}/security/discard"><button>{{ icon('close', 18) }}<span>{{ _('scan.discard') }}</span></button></form></div>{% endif %}{% endmacro %}
-{% macro scan_idle(ph, sv, asked, act, lv=none) %}{% set art = icon('car-wrench', 72) %}
+{% macro scan_idle(ph, sv, asked, act, lv=none) %}{% set art = icon('car-wrench', 72) %}{% set w = diag_words %}
+{# ``w`` (scans.stage_words): the words of the stage - sent / taken up / reading / stalled / never picked up - with the reason; ``w.resend``: *Send again* belongs on the tile #}
 {% if ph == 'waiting' %}
-{% if lv and lv.state == 'waiting' %}{{ status_tile('off', _('scan.title'), _('scan.clock'), _('scan.clock_sub', when=fdatetime(asked)), wait_ring(lv.clock, lv.clock_text), 'car-wrench', '', 'sh-wait') }}
-{% else %}{{ status_tile('off', _('scan.title'), _('scan.wait'), (lv.step if lv and lv.step else _('scan.wait_sub', when=fdatetime(asked))), wait_ring(), 'car-wrench', '', 'sh-wait') }}{% endif %}
+{% if lv and lv.state == 'waiting' %}{{ status_tile('off', _('scan.title'), _('scan.clock'), _('scan.clock_sub', when=fdatetime(asked)), wait_ring(lv.clock, lv.clock_text), 'car-wrench', '', 'sh-wait', act if w and w.resend else '') }}
+{% else %}{{ status_tile('off', _('scan.title'), w.title if w else _('scan.wait'), w.sub if w else _('scan.wait_sub', when=fdatetime(asked)), wait_ring(), 'car-wrench', '', 'sh-wait', act if w and w.resend else '') }}{% endif %}
 {% if lv and lv.units %}<section class="card dg-card"><h2>{{ icon('car-cog', 20) }} {{ _('scan.units_live') }}</h2><ul class="dg-hist dg-now">{% for u in lv.units %}<li><div class="dg-row">{{ icon(u.icon, 20) }}<span class="sh-li-t"><b>{{ u.title }}</b></span>{% if u.text %}<span class="badge {{ u.tone }}">{{ u.text }}</span>{% endif %}</div></li>{% endfor %}</ul></section>{% endif %}
+{% if w and w.drove %}<div class="notice info sh-leave">{{ icon('info') }}<span>{{ _('scx.drive_after') }}</span></div>{% endif %}
 <div class="notice info sh-leave">{{ icon('info') }}<span>{{ _('scan.leave_hint') }}</span></div>
-{% elif ph == 'silent' %}{% if lv and lv.end %}{{ status_tile('soon', _('scan.title'), lv.end[0], lv.end[1], art, 'car-wrench', '', '', act) }}{% else %}{{ status_tile('soon', _('scan.title'), _('scan.silent'), _('scan.silent_sub', when=fdatetime(asked)), art, 'car-wrench', '', '', act) }}{% endif %}
+{% elif ph == 'silent' %}{{ status_tile('soon', _('scan.title'), w.title if w else _('scan.silent'), w.sub if w else _('scan.silent_sub', when=fdatetime(asked)), art, 'car-wrench', '', '', act) }}
+{% if w and w.drove %}<div class="notice info sh-leave">{{ icon('info') }}<span>{{ _('scx.drive_after') }}</span></div>{% endif %}
+{% if diag_partial and lv and lv.partial %}<section class="card dg-card"><h2>{{ icon('car-cog', 20) }} {{ _('scx.partial_h') }}</h2><p class="hint">{{ icon('info', 14) }} {{ _('scx.partial_sub', read=diag_partial.read, total=diag_partial.total) }}</p><ul class="dg-hist dg-rl">{% for u in lv.partial %}<li><div class="dg-row">{{ icon(u.icon, 20) }}<span class="sh-li-t"><b>{{ u.title }}</b></span>{% if u.text %}<span class="badge {{ u.tone }}">{{ u.text }}</span>{% endif %}</div></li>{% endfor %}</ul></section>{% endif %}
 {% elif ph == 'cleared' %}{{ status_tile('off', _('scan.title'), _('scan.cleared'), _('scan.cleared_sub', when=fdatetime(asked)), art, 'car-wrench', '', '', act ~ discard_act()) }}
 {% elif ph == 'unconfirmed' %}{{ status_tile('soon', _('scan.title'), _('scan.unconfirmed'), _('scan.unconfirmed_sub', when=fdatetime(asked)), art, 'car-wrench', '', '', act ~ discard_act()) }}
 {% elif ph == 'withdrawn' %}{{ status_tile('soon', _('scan.title'), _('scan.withdrawn_clear') if diag_kind == 'clear' else _('scan.withdrawn_scan'), _('scan.withdrawn_sub', when=fdatetime(asked), why=(': ' ~ diag_why) if diag_why else ''), art, 'car-wrench', '', '', act ~ discard_act()) }}
@@ -126,7 +130,7 @@
 {% if scan_btn and not results and diag_phase != 'waiting' %}
 <section class="card dg-card"><h2>{{ icon('information-outline', 20) }} {{ _('scan.steps') }}</h2>{{ scan_steps() }}</section>
 {% endif %}
-{% if results %}{{ scan_tile(sv, '', diag_phase == 'earlier', start_act(_('scan.again')), sv.live) }}{% else %}{{ scan_idle(diag_phase, sv, diag_asked, start_act(), diag_live) }}{% endif %}
+{% if results %}{{ scan_tile(sv, '', diag_phase == 'earlier', start_act(_('scan.again')), sv.live) }}{% else %}{{ scan_idle(diag_phase, sv, diag_asked, start_act(_('scx.resend') if diag_words and diag_words.resend else none), diag_live) }}{% endif %}
 {% if results %}
 <section class="card dg-card">
   {% set sc = sv.scan %}
@@ -161,6 +165,9 @@
 {% endif %}
 {% if sv and diag_phase != 'waiting' and (sv.list|length > 1 or not results) %}{# the history - the older scans - a main window of its own, last (the shown one is marked) #}
 <section class="card dg-card"><h2>{{ icon('clock', 20) }} {{ _('scan.history') }}</h2>{{ scan_history(sv, results, diag_phase == 'done') }}</section>
+{% endif %}
+{% if diag_log and show_diag %}{# the request log: what was asked of the car lately, how it ended and why (scanlog.py) - a collapsed sub-window, for people who may manage #}
+<section class="card dg-card"><details class="sub-card dg-rlog">{{ sub_h('clipboard-check-outline', _('scx.log_h'), note=diag_log|length, fold=true) }}<ul class="dg-hist dg-rl">{% for r in diag_log %}<li><div class="dg-row"><span class="sh-li-t"><b>{{ r.at }} · {{ r.kind }}</b>{% if r.reason or r.by %}<small>{{ r.reason }}{% if r.reason and r.by %} · {% endif %}{{ r.by }}</small>{% endif %}</span><span class="badge {{ r.tone }}">{{ r.outcome }}</span></div></li>{% endfor %}</ul></details></section>
 {% endif %}
 {% endif %}
 {% if not has_doors and not car_msgs and not msgs_calm and not car_stored and not scan_view and not scan_btn %}
