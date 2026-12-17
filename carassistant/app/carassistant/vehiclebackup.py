@@ -74,6 +74,7 @@ LISTS = (
     "fault_catalog",  # the fault texts a plugin delivered for this car (faultcatalog.py)
     "fault_catalog_info",
     "api_traffic",  # the data that went in and out for this car, per day and channel (traffic.py)
+    "scan_requests",  # the log of the diagnosis requests (scanlog.py)
 )
 SETTINGS = (
     "home.widgets",
@@ -131,7 +132,14 @@ SCALARS = (str, int, float, type(None))
 PART_TABLES = {
     "manual": ("manuals", "manual_chapters", "manual_pages"),  # the manual and (below) its page images
     "trips": ("trips", "trip_summaries", "vehicle_track"),  # the recorded drives (their points follow them)
-    "history": ("vehicle_events", "vehicle_messages", "signal_history", "vehicle_scans", "plugin_usage"),  # what the car reported over time
+    "history": (
+        "vehicle_events",
+        "vehicle_messages",
+        "signal_history",
+        "vehicle_scans",
+        "plugin_usage",
+        "scan_requests",
+    ),  # what the car reported over time
 }
 PARTS = (
     "manual",

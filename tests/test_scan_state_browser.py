@@ -71,7 +71,7 @@ def test_the_open_page_follows_the_words_of_the_plugin_from_the_clock_to_the_res
         assert b.run("!!document.querySelector('.sh-spin')") and not b.run("!!document.querySelector('b.dg-clock')"), (
             "the plug-in said nothing: the plain ring"
         )
-        assert b.run(f"{TITLE}.trim()") == "Diagnosis running ..."
+        assert b.run(f"{TITLE}.trim()") == "Request sent"
 
         # the plug-in says that it waits for the car: the clock appears - and runs down in the browser, without a request
         assert _post(base, vid, "scan-state", {"state": "waiting", "expected_in_s": 90}) == {"ok": True}
@@ -162,12 +162,12 @@ def test_what_the_plugin_says_before_the_first_look_of_the_page_is_shown_too():
         )
         b.run("window.__held = false")
         b.wait_for(f"{LOOKS} >= 3", 10)
-        assert b.run(READS) == 0 and b.run(f"{TITLE}.trim()") == "Diagnosis running ..."
+        assert b.run(READS) == 0 and b.run(f"{TITLE}.trim()") == "Request sent"
 
         # the plug-in speaks after the page was drawn and before it looked: the first look shows it
         b.open(url, 900, 900, settle=0.8)
         vid = int(re.search(r"/v/(\d+)/live-state", b.run("document.body.dataset.livePoll")).group(1))
-        assert b.run(f"{TITLE}.trim()") == "Diagnosis running ..." and b.run(LOOKS) == 0
+        assert b.run(f"{TITLE}.trim()") == "Request sent" and b.run(LOOKS) == 0
         _post(base, vid, "scan-state", {"state": "cancelled"})
         b.run("window.__held = false")  # the page looks for the first time now
         b.wait_for(f"{TITLE}.trim() === 'The diagnosis was cancelled'", 10)

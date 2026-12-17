@@ -1205,7 +1205,10 @@ def live_fingerprint(conn: sqlite3.Connection, vid: int) -> str:
     odo = summary.current_odometer(conn, vid)
     # (a report that arrives is news too)
     scan = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vid,)).fetchone()["n"]
-    waits = scans.phase(conn, vid)  # (so is the end of a wait: the Diagnosis tab says that the car did not answer)
+    wait = scans.stage(
+        conn, vid
+    )  # (so is the end of a wait: the Diagnosis tab says that the car did not answer - and every step on the way: sent, taken up, reading, stalled)
+    waits = wait["phase"]
     # (and what the plugin says while the tab waits: the clock, the control units that appear)
     said = scans.progress(conn, vid) if waits in ("waiting", "silent") else None
     now_live = vehicle_status.rows(conn, vid)
@@ -1214,7 +1217,12 @@ def live_fingerprint(conn: sqlite3.Connection, vid: int) -> str:
         from . import places
 
         beat += f"|{spot['live_age'] is not None}|{places.here_cached(conn, float(spot['lat']), float(spot['lon']))}"
-    raw = repr([(r["key"], r["value"]) for r in rows]) + beat + str(odo) + f"|{scan}|{waits}|{said}"
+    raw = (
+        repr([(r["key"], r["value"]) for r in rows])
+        + beat
+        + str(odo)
+        + f"|{scan}|{waits}|{wait['stage']}|{wait['quiet']}|{wait['reason']}|{said}"
+    )
     return hashlib.sha1(raw.encode()).hexdigest()[:12]  # noqa: S324 (a change marker, not security)
 
 

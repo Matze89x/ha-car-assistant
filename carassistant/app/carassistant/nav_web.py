@@ -25,6 +25,8 @@ from . import (
     modules,
     navigation,
     pkginstall,
+    regional,
+    scanlog,
     scans,
     slugs,
     sources,
@@ -363,13 +365,35 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
             addons.command_button(conn, vid, "scan_unit") if _may_manage(request) else None
         )  # ...and a button on every control unit that reads this one again
         ign = status.ignition(live)  # True / False / None (unknown)
+        diag_stage = scans.stage(conn, vid) if scan_btn else None
         diag_phase = scans.tab_phase(
-            conn, vid, scan_view, scan, bool(scan_btn)
+            conn, vid, scan_view, scan, bool(scan_btn), diag_stage
         )  # the tab waits for the diagnosis the person begins (scans.phase): until then it shows no fault codes as the state of the car now
         diag_asked = scans.asked(conn, vid)
+        said = scans.progress(conn, vid) if diag_phase in ("waiting", "silent") else None
         diag_live = (
-            scans.live(scans.progress(conn, vid), t, config.language()) if diag_phase in ("waiting", "silent") else None
+            scans.live(said, t, config.language()) if diag_phase in ("waiting", "silent") else None
         )  # what the plugin says while the tab waits: the clock, the control units that appear, why a diagnosis ended
+        req_ctx = scanlog.request_context(conn, vid, diag_asked["rid"]) if diag_asked and diag_phase in ("waiting", "silent") else {}
+        diag_words = (
+            scans.stage_words(
+                diag_stage or scans.stage(conn, vid),
+                said,
+                t,
+                regional.fdatetime(diag_asked["ts"]),
+                req_ctx,
+                scanlog.kind_of(conn, vid, diag_asked["rid"]),
+            )
+            if diag_asked and diag_phase in ("waiting", "silent")
+            else None
+        )  # the staged words of the tile: sent / taken up / reading / stalled / never picked up - with the reason
+        diag_partial = (
+            scans.partial_units(said) if diag_phase == "silent" else None
+        )  # what was read before the plugin stopped (shown as incomplete)
+        diag_driving = bool(scan_btn) and scanlog.context(conn, vid).get(
+            "driving", False
+        )  # the car is driving: a full search is best done standing
+        diag_log = scanlog.view(conn, vid, t, regional.fdatetime) if _may_manage(request) and scan_btn else []
         car_reports = bool(live)  # the car sends something: then "no messages" is what it says (a car without a live source says nothing)
         has_car = bool(view and (view.get("headline") or view.get("lock"))) or bool(car_msgs) or bool(car_stored) or car_reports
         chosen, tabs = _security_tabs(vehicle["slug"], tab, scan, has_car, bool(scan_view or scan_btn), t)
@@ -394,6 +418,10 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
             diag_kind=diag_asked["kind"] if diag_asked else "",
             diag_why=(scans.withdrawn(conn, vid) or {}).get("reason", "") if diag_asked else "",
             diag_live=diag_live,
+            diag_words=diag_words,
+            diag_partial=diag_partial,
+            diag_driving=diag_driving,
+            diag_log=diag_log,
             sec_tab=chosen,  # (``tab`` is the page of the navigation)
             section_tabs=tabs,
         )

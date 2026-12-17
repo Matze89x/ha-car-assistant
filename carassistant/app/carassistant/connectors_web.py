@@ -144,6 +144,7 @@ def api_root(request: Request):
             "scan-modes",  # the buttons ``scan`` with ``mode`` quick / full and the command ``scan_unit``
             "rows",
             "fault-catalog-plugin",
+            "scan-progress",  # ``scan-state`` may carry ``reason`` (a code), ``progress`` ``{done, total}`` and ``heartbeat`` (seconds): the tab shows how far a plugin is and waits for one that keeps reporting
         ],  # what a plugin can check before it uses it
     }
 
