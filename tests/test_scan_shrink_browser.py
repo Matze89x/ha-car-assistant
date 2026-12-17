@@ -91,29 +91,29 @@ RECEIPT = '[data-scan-file="file"]'
 CERTIFICATE = '[data-reg-file="file"]'
 
 
-def test_a_big_photo_of_a_receipt_is_sent_as_a_jpeg_of_2000_px(receipt_page):
+def test_a_big_photo_of_a_receipt_is_sent_as_a_jpeg_of_1600_px(receipt_page):
     before, sent = _sent(receipt_page, RECEIPT, 4000, 3000, "image/jpeg")
-    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (2000, 1500), sent
+    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (1600, 1200), sent
     assert sent["size"] < before * 0.6, (before, sent)
 
 
 def test_a_big_png_of_a_receipt_becomes_a_jpeg_too(receipt_page):
     before, sent = _sent(receipt_page, RECEIPT, 3200, 2400, "image/png")
-    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (2000, 1500), sent
+    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (1600, 1200), sent
     assert sent["size"] < before * 0.4, (before, sent)  # (a PNG of grain is huge)
 
 
-def test_a_receipt_the_server_takes_as_it_is_is_sent_as_it_is(receipt_page):
+def test_a_receipt_that_is_small_already_is_sent_as_it_is(receipt_page):
     before, sent = _sent(
-        receipt_page, RECEIPT, 2400, 1800, "image/jpeg"
-    )  # (within 1.3 times of 2000 px: the server leaves it, so the page does)
-    assert (sent["w"], sent["h"]) == (2400, 1800) and sent["size"] == before, (before, sent)
+        receipt_page, RECEIPT, 1200, 900, "image/jpeg"
+    )  # (within 1700 px and under 700 KB: no second JPEG pass for nothing)
+    assert (sent["w"], sent["h"]) == (1200, 900) and sent["size"] == before, (before, sent)
 
 
-def test_a_receipt_that_is_near_the_limit_of_the_server_is_made_smaller_even_when_it_is_short(receipt_page):
-    before, sent = _sent(receipt_page, RECEIPT, 2400, 1800, "image/png")  # (a PNG of grain: about 13 MB, the server takes 12)
+def test_a_receipt_of_2400_px_is_made_smaller_too(receipt_page):
+    before, sent = _sent(receipt_page, RECEIPT, 2400, 1800, "image/png")  # (a PNG of grain: about 13 MB)
     assert before > 8 * 1024 * 1024, before
-    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (2400, 1800) and sent["size"] < before * 0.3, (before, sent)
+    assert sent["type"] == "image/jpeg" and (sent["w"], sent["h"]) == (1600, 1200) and sent["size"] < before * 0.2, (before, sent)
 
 
 def test_a_pdf_of_a_receipt_is_sent_as_it_is(receipt_page):

@@ -10,7 +10,7 @@
      it is within 0.7 ... 1.3 times of that), so the reading is the same and the upload small. What is shorter, a PDF and every format the browser cannot
      draw go as they are. The picture is read with a FileReader (a data: address): the page's rules (CSP) do not let an <img> load a blob: address, so a
      picture that was made from one never loaded and nothing was ever scaled. */
-  var SIDE = 2000, ABOVE = 2600, KEEP = 8 * 1024 * 1024; /* (a picture within the limits is only made smaller when it comes near what the server takes: 12 MB) */
+  var SIDE = 1600, ABOVE = 1700, KEEP = 700 * 1024; /* (a receipt or a counter is read well from 1600 px: ~0.5 MB instead of 3-5 MB from a phone camera; a picture that is smaller already stays as it is) */
   function shrink(file, done) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type) || !window.FileReader) { done(file); return; }
     var finished = false, reader = new FileReader(), img = new Image(), timer = setTimeout(function () { end(file); }, 20000);
@@ -26,7 +26,7 @@
       g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); /* (a PNG with a see-through part would turn black in a JPEG) */
       g.imageSmoothingQuality = 'high';
       g.drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(function (b) { end(b && b.type === 'image/jpeg' && b.size < file.size ? b : file); }, 'image/jpeg', 0.88);
+      c.toBlob(function (b) { end(b && b.type === 'image/jpeg' && b.size < file.size ? b : file); }, 'image/jpeg', 0.85);
     };
     reader.readAsDataURL(file);
   }

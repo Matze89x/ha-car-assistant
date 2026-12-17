@@ -27,12 +27,12 @@
     {% if receipt_on and not bk %}
     {% if not r %}<p class="hint">{{ icon('info', 14) }} {{ _('fuel.scan_hint') }}</p>{% endif %}
     <div class="fuel-scan">
+      <div class="upd-prog scan-prog" data-scan-prog hidden></div>
+      <p class="hint scan-note" data-scan-note hidden></p>
       <button type="button" class="button small" data-scan-btn="camera">{{ icon('camera', 16) }}<span>{{ _('fuel.scan_camera') }}</span></button>
       <button type="button" class="button small" data-scan-btn="file">{{ icon('upload', 16) }}<span>{{ _('fuel.scan_file') }}</span></button>
       <input type="file" accept="image/*" capture="environment" data-scan-file="camera" hidden>
       <input type="file" accept="image/*,application/pdf" data-scan-file="file" hidden>
-      <div class="upd-prog scan-prog" data-scan-prog hidden></div>
-      <p class="hint scan-note" data-scan-note hidden></p>
     </div>
     {% endif %}
     {% if view.two %}<input type="hidden" name="fuel_kind" value="{{ view.kind }}">{# the energy is the tab: the amount below is in ITS unit #}{% endif %}
