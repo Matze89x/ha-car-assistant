@@ -120,10 +120,50 @@ async def _read_odometer(request: Request, last: int | None) -> JSONResponse:
         result = await asyncio.to_thread(odometer_scan.read, data, last)
     except ValueError:
         raise HTTPException(400, "not a photo") from None
-    return JSONResponse(
-        {"odometer": str(result["value"]) if result["value"] is not None else "", "plausible": result["plausible"], "last": last},
-        headers={"Cache-Control": "no-store"},
-    )
+    return JSONResponse(_odometer_answer(result, last), headers={"Cache-Control": "no-store"})
+
+
+def _odometer_answer(result: dict, last: int | None) -> dict:
+    return {"odometer": str(result["value"]) if result["value"] is not None else "", "plausible": result["plausible"], "last": last}
+
+
+async def _odometer_job(request: Request, last: int | None) -> JSONResponse:
+    """The same reading as a short-lived job (scanjobs.py, kind ``odometer``): the answer of the POST is the id, the page asks for the phase."""
+    if not receipt.available():
+        raise HTTPException(501, "text recognition is not installed")
+    data = await read_limited(request, receipt.MAX_BYTES)
+
+    def work(photo: bytes, progress) -> dict:
+        views = 0
+
+        def partial(phase: str, _info: dict) -> None:
+            nonlocal views
+            views += 1
+            progress(phase, {"readings": views})
+
+        out = _odometer_answer(odometer_scan.read(photo, last, progress=partial), last)
+        return {"result": out, "found": ["odometer"] if out["odometer"] else [], "readings": max(views, 1)}
+
+    try:
+        key = scanjobs.start(person_of(request), data, work, kind="odometer")
+    except scanjobs.Busy:
+        raise HTTPException(429, "a scan is still running") from None
+    return JSONResponse({"id": key, "phase": "reading", "elapsed": 0.0}, status_code=202, headers={"Cache-Control": "no-store"})
+
+
+def _odometer_state(request: Request, job_id: str) -> JSONResponse:
+    job = scanjobs.get(person_of(request), job_id, "odometer")
+    if job is None:
+        raise HTTPException(404, "no such scan")
+    return JSONResponse(job, headers={"Cache-Control": "no-store"})
+
+
+def _last_shown(vid: int) -> int | None:
+    """The last reading of a car, in the unit its owner sees (what the photo is compared with)."""
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        last_km = summary.current_odometer(conn, vid)
+    return round(units.of(vehicle).d(last_km)) if last_km is not None else None
 
 
 @app.post("/v/{vid}/odometer/scan")
@@ -131,14 +171,32 @@ async def odometer_scan_route(request: Request, vid: int):
     """A photo of the odometer in, the number on it out (in the unit the car is shown in). The photo is never stored."""
     if not receipt.available():
         raise HTTPException(501, "text recognition is not installed")
-    with db.tx() as conn:
-        vehicle = vehicle_or_404(conn, vid)
-        last_km = summary.current_odometer(conn, vid)
-    u = units.of(vehicle)
-    return await _read_odometer(request, round(u.d(last_km)) if last_km is not None else None)
+    return await _read_odometer(request, _last_shown(vid))
 
 
 @app.post("/odometer/scan")
 async def odometer_scan_new_car(request: Request):
     """The same for a car that is not there yet (the form that adds a car): no last reading to compare with, so any number that can be an odometer fits."""
     return await _read_odometer(request, None)
+
+
+@app.post("/v/{vid}/odometer/scan/job")
+async def odometer_scan_job(request: Request, vid: int):
+    if not receipt.available():
+        raise HTTPException(501, "text recognition is not installed")
+    return await _odometer_job(request, _last_shown(vid))
+
+
+@app.get("/v/{vid}/odometer/scan/job/{job_id}")
+def odometer_scan_job_state(request: Request, vid: int, job_id: str):
+    return _odometer_state(request, job_id)
+
+
+@app.post("/odometer/scan/job")
+async def odometer_scan_new_car_job(request: Request):
+    return await _odometer_job(request, None)
+
+
+@app.get("/odometer/scan/job/{job_id}")
+def odometer_scan_new_car_job_state(request: Request, job_id: str):
+    return _odometer_state(request, job_id)

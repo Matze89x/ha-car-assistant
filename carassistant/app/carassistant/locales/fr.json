@@ -3855,5 +3855,8 @@
   "scp.cancel": "Annuler",
   "scp.cancelled": "Annulé.",
   "scp.retry": "Réessayer",
-  "scp.interrupted": "Envoi interrompu - réessayez"
+  "scp.interrupted": "Envoi interrompu - réessayez",
+  "scp.file_n": "Fichier {n} sur {total}",
+  "scp.inv_ok": "Lu - ouverture du résultat.",
+  "scp.inv_err": "Ce fichier n'a pas pu être envoyé. Les PDF, images et fichiers texte peuvent être lus ; réessayez ou choisissez un autre fichier."
 }

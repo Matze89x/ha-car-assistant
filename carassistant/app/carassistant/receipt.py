@@ -23,6 +23,8 @@ import tempfile
 import threading
 import time
 import unicodedata
+from collections.abc import Callable, Iterator
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import date, timedelta
 from itertools import product
 
@@ -38,6 +40,9 @@ LOCAL = {"pl": "pol", "fr": "fra"}
 _memo: dict[tuple[bytes, int, bool], str] | None = (
     None  # the texts of the photo that is being read now (only while ``remembering`` is open)
 )
+WORKERS = max(
+    1, min(4, os.cpu_count() or 1)
+)  # readings of one photo that may run at the same time (one Tesseract process each); on one core: one after the other
 runs = 0  # how many times Tesseract really ran (the bench counts them: the fewer the better, the answers must stay the same)
 
 
@@ -51,6 +56,28 @@ def remembering():
         yield
     finally:
         _memo = None
+
+
+def ahead[T, R](items: list[T], work: Callable[[T], R], workers: int | None = None, until: float | None = None) -> Iterator[R]:
+    """``work(item)`` for every item - the results come in the order of the items, and the next ones are already being made while the caller looks at one (at most
+    ``WORKERS`` at a time). The caller that stops early (the reading is good enough) leaves the rest unread: it is cancelled when it has not begun. With one worker (one core) it
+    is an ordinary loop: nothing is made before it is asked for. After ``until`` (a ``time.monotonic()`` time: the end of the budget) no further reading is begun. The
+    answers are those of the loop - only the waiting is shorter."""
+    workers = min(WORKERS if workers is None else workers, len(items))
+    if workers <= 1:
+        for item in items:
+            yield work(item)
+        return
+    pool = ThreadPoolExecutor(workers)
+    pending: list[Future] = []
+    try:
+        for index in range(len(items) + workers):
+            if index < len(items) and (until is None or time.monotonic() <= until):
+                pending.append(pool.submit(work, items[index]))
+            if index >= workers - 1 and pending:
+                yield pending.pop(0).result()
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
 
 FIELDS = (
@@ -498,10 +525,13 @@ def scan(data: bytes, today: date | None = None, progress=None) -> dict:
             progress("checking", _partial(best))
         if not _good(best):
             tries = ((None, 4), ("sharp", 6), ("bin", 6), ("left", 6), ("right", 6), ("left2", 6), ("right2", 6))
-            for kind, psm in tries:
+            texts = ahead(  # (the next views are read while this one is judged)
+                tries, lambda way: read_text(cleaned if way[0] is None else variant(cleaned, way[0]), way[1]), until=deadline
+            )
+            for text in texts:
                 if time.monotonic() > deadline:
                     break
-                other = note(parse(read_text(cleaned if kind is None else variant(cleaned, kind), psm), today))
+                other = note(parse(text, today))
                 better, worse = (other, best) if _score(other) > _score(best) else (best, other)
                 for key in ("date", "notes"):  # what only the other reading found is kept
                     if not better[key] and worse[key]:
@@ -519,20 +549,27 @@ def scan(data: bytes, today: date | None = None, progress=None) -> dict:
         if not best[
             "station_ok"
         ]:  # the station is only half read (a brand, a word that is no place): a few other views of the photo are tried for it
-            for kind, psm in (("sharp", 6), ("bin", 6), (None, 4)):
+            for text in ahead(
+                [("sharp", 6), ("bin", 6), (None, 4)],
+                lambda way: read_text(cleaned if way[0] is None else variant(cleaned, way[0]), way[1]),
+                until=deadline,
+            ):
                 if time.monotonic() > deadline:
                     break
-                other = parse(read_text(cleaned if kind is None else variant(cleaned, kind), psm), today)
+                other = parse(text, today)
                 if other["station"] and other["station_ok"]:
                     best["station"], best["station_ok"] = other["station"], True
                     break
         # one digit wrong in a kilometre figure would go unnoticed (a 0 read as a 9): a figure that was found is read once more in other views, and the
         # digits are voted on position by position; a figure that does not come out the same in at least two readings is not offered
         if seen:
-            for kind, psm in ((None, 4), ("sharp", 6), ("bin", 6), ("left", 6), ("right", 6)):
+            views = [(None, 4), ("sharp", 6), ("bin", 6), ("left", 6), ("right", 6)]
+            for text in ahead(
+                views, lambda way: read_text(cleaned if way[0] is None else variant(cleaned, way[0]), way[1]), until=deadline
+            ):
                 if max(seen.values()) >= 3 or sum(seen.values()) >= 4 or time.monotonic() > deadline:
                     break
-                note(parse(read_text(cleaned if kind is None else variant(cleaned, kind), psm), today))
+                note(parse(text, today))
     forget_places()
     best["odometer"] = _vote_odometer(seen)
     best["found"] = [k for k in FIELDS if best.get(k)]

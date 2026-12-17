@@ -6,6 +6,7 @@ plausible and found by most layouts wins. Nothing here is stored."""
 
 from __future__ import annotations
 
+import io
 import re
 import time
 from collections import Counter
@@ -56,6 +57,10 @@ LABELLED = re.compile(
 DIGIT_BONUS = (
     2  # an odometer has six or seven digits on most cars (a trip counter four or five, a dial number three): a little more weight for those
 )
+WORKERS = (
+    receipt.WORKERS
+)  # the readings of one view are made at the same time (one Tesseract process each); on one core, one after the other
+DARK = 110  # a view whose average grey is below this shows light digits on dark glass: its inverted copy is read first (the other way round is the exception)
 LOWER = 0.5  # the odometer sits in the lower half of a cluster; the dial numbers (0 ... 260) are above it
 
 
@@ -92,8 +97,17 @@ def consensus(top: int, votes: Counter, last: int | None) -> int:
     return value if plausible(value, last) or not plausible(top, last) else top
 
 
-def read(data: bytes, last: int | None = None) -> dict:
-    """A photo -> ``{"value": int | None, "plausible": bool}``. ValueError for a file that is no photo.
+def dark(image: bytes) -> bool:
+    """Does the view show light digits on a dark ground (a cluster at night, a digital panel)? The recognition prefers dark on light, so such a view is read
+    inverted first - the plain view would only cost four readings of gibberish before the inverted one is tried."""
+    from PIL import Image, ImageStat
+
+    return ImageStat.Stat(Image.open(io.BytesIO(image)).convert("L")).mean[0] < DARK
+
+
+def read(data: bytes, last: int | None = None, progress=None) -> dict:
+    """A photo -> ``{"value": int | None, "plausible": bool}``. ValueError for a file that is no photo. ``progress("checking", {})`` (optional) is called after
+    every view that was read - a job tells the person how far it is.
 
     The lower half is read first (the odometer is there, away from the dial numbers), with the unit as a clue: a number before "km" counts more. Then
     the whole photo (somebody may have photographed only the little display). Every reading is one vote per number; four readings that agree on a plausible
@@ -131,21 +145,33 @@ def read(data: bytes, last: int | None = None) -> dict:
     def look(image: bytes, weight: int, text_too: bool) -> bool:
         if time.monotonic() > deadline:  # enough tries: what is known is what is offered
             return True
-        if text_too:  # the unit as a clue, read as text (not only digits)
-            found = labelled(receipt.read_text(image, 6))
-            tagged.update(found)
-            add(found, 4)
-        for psm in (6, 11, 7):  # page layouts: several lines first (a trip counter confuses the single-line reading)
-            add(numbers(receipt.read_text(image, psm, digits=True)), weight)
-            if sure():
-                return True
-        return False
+        # the readings of a view (the unit as a clue, read as text; then the page layouts, several lines first: a trip counter confuses the single-line
+        # reading) are asked at the same time and counted in this order - the votes, and the moment the search ends, are those of one after the other
+        asks = ([(6, False)] if text_too else []) + [(psm, True) for psm in (6, 11, 7)]
+        return count(asks, receipt.ahead(asks, lambda ask: receipt.read_text(image, ask[0], ask[1]), WORKERS), weight)
+
+    def count(asks, texts, weight: int) -> bool:
+        try:
+            for (_psm, digits), text in zip(asks, texts, strict=True):
+                if digits:
+                    add(numbers(text), weight)
+                    if sure():
+                        return True
+                else:
+                    found = labelled(text)
+                    tagged.update(found)
+                    add(found, 4)
+            return False
+        finally:
+            if progress:
+                progress("checking", {})
 
     with receipt._one_at_a_time, receipt.remembering():
         low = receipt.lower(cleaned, LOWER)
         done = False
         for part, weight in ((low, 2), (cleaned, 1)):
-            for image in (part, receipt.inverted(part)):
+            views = (part, receipt.inverted(part))
+            for image in views[::-1] if dark(part) else views:
                 if look(image, weight, weight == 2):
                     done = True
                     break

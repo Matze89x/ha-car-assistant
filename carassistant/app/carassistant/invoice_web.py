@@ -14,12 +14,14 @@ import hashlib
 import json
 import time
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from fastapi import HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
-from . import config, db, docfiles, filestore, i18n, invoice, invoice_book, receipt
+from . import bodylimit, config, db, docfiles, filestore, i18n, invoice, invoice_book, receipt, scanjobs
+from .bodylimit import read_limited
+from .registration_web import person_of
 from .web import DOC_EXT, MAX_DOC, _doc_path, app, clean_filename, form_dict, go, render, unit_for, vehicle_ctx, vehicle_or_404
 
 ALLOWED = (".pdf", *invoice.IMAGE_EXT, ".txt")  # what can be an invoice: a PDF, a photo or scan, a text
@@ -109,6 +111,60 @@ async def invoices_upload(request: Request, vid: int):
     if len(uploads) == 1 and last:
         return go(request, f"/v/{vid}/invoices/{last}", "inv_again" if again else None)
     return go(request, f"/v/{vid}/e/fixed", "inv_many" if not refused else "inv_some")
+
+
+@app.post("/v/{vid}/invoices/scan/job")
+async def invoices_scan_job(request: Request, vid: int):
+    """One paper as a short-lived job (scanjobs.py, kind ``invoice``): the file is the body of the request (the name in ``X-File-Name``, written as a URL part), it is
+    stored at once - the same way as by the upload of a form - and read in the job; the page asks for the phase and, when it is done, goes on to the page of the
+    paper (``result.go``). The upload of a form stays as it was (a file over what a raw body may be, a browser without scripts)."""
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+    filename = clean_filename(unquote(request.headers.get("x-file-name", "")))
+    ext = Path(filename).suffix.lower()
+    data = await read_limited(request, min(MAX_DOC, bodylimit.MAX_RAW))
+    if ext not in ALLOWED or not data:
+        raise HTTPException(415, "not an invoice file")
+    sha = hashlib.sha256(data).hexdigest()
+    with db.tx() as conn:
+        same = conn.execute("SELECT id FROM documents WHERE vehicle_id = ? AND category = 'invoice' AND sha256 = ?", (vid, sha)).fetchone()
+        try:
+            doc_id = (
+                same["id"] if same else docfiles.add(conn, vid, filename, data, category="invoice", title=filename, mime=DOC_EXT.get(ext))
+            )
+        except filestore.FileError as error:  # no room on the disk
+            raise HTTPException(507, error.key) from None
+    go_to = go(request, f"/v/{vid}/invoices/{doc_id}", "inv_again" if same else None).headers["location"]
+
+    def work(photo: bytes, progress) -> dict:
+        readings = 0
+        if not same:
+
+            def partial(phase: str, _info: dict) -> None:
+                nonlocal readings
+                readings += 1
+                progress(phase, {"readings": readings})
+
+            result = invoice.read(photo, filename, progress=partial)
+            with db.tx() as conn:
+                _store_reading(conn, vid, doc_id, result)
+        else:
+            result = {"found": []}
+        return {"result": {"doc": doc_id, "go": go_to, "again": bool(same)}, "found": result["found"], "readings": max(readings, 1)}
+
+    try:
+        key = scanjobs.start(person_of(request), data, work, kind="invoice")
+    except scanjobs.Busy:
+        raise HTTPException(429, "a scan is still running") from None
+    return JSONResponse({"id": key, "phase": "reading", "elapsed": 0.0}, status_code=202, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/v/{vid}/invoices/scan/job/{job_id}")
+def invoices_scan_job_state(request: Request, vid: int, job_id: str):
+    job = scanjobs.get(person_of(request), job_id, "invoice")
+    if job is None:
+        raise HTTPException(404, "no such scan")
+    return JSONResponse(job, headers={"Cache-Control": "no-store"})
 
 
 async def _unread(vid: int, doc_id: int) -> None:
