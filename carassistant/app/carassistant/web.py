@@ -255,7 +255,10 @@ async def _api_guard(request: Request, call_next):
     request.state.base = ""
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers["Cache-Control"] = "no-store"
+    if (
+        "etag" not in response.headers
+    ):  # (an answer with a validator says ``no-cache``: the caller may keep it but must ask again - connectors_web ``_cached``)
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -270,26 +273,51 @@ async def timing(request: Request, call_next):
 
 
 _API_VEHICLE = re.compile(r"^/api/v1/vehicles/(\d+)(?:/|$)")
+_STATIC_END = (".css", ".js", ".png", ".svg", ".ico", ".jpg", ".jpeg", ".webp", ".woff", ".woff2", ".map", ".webmanifest", ".json")
 
 
 def _line_size(headers) -> int:
     return sum(len(k) + len(v) + 4 for k, v in headers.raw)
 
 
+def _app_part(path: str) -> str:
+    """Which part of the app ITSELF a request is (traffic_server): the files of the pages, the pages and their calls, or the rest (health check, MCP, a call of the Plugin API without a car)."""
+    if path.startswith(("/static/", "/icon/")) or path.endswith(_STATIC_END):
+        return "static"
+    if path == "/healthz" or path.startswith(("/mcp", "/api/")):
+        return "other"
+    return "ui"
+
+
 @app.middleware("http")
 async def traffic_meter(request: Request, call_next):
-    """Count the data of the Plugin API per car (traffic.py): what came in with the call and what went out with the answer. Never in the way of the call itself."""
-    found = _API_VEHICLE.match(request.url.path)
+    """Count the data (traffic.py): a call of the Plugin API per car AND plugin (and a line of the request log), everything else as the app itself (pages, static files, the rest).
+    What came in with the call and what went out with the answer, headers and bodies. Never in the way of the call itself."""
+    path = request.url.path
+    found = _API_VEHICLE.match(path)
+    started = time.perf_counter()
     response = await call_next(request)
-    if found:
-        try:
-            body_in = int(request.headers.get("content-length") or 0)
-            body_out = int(response.headers.get("content-length") or 0)
-            if traffic.record(int(found.group(1)), body_in + _line_size(request.headers), body_out + _line_size(response.headers)):
-                with db.tx() as conn:
-                    traffic.flush(conn)
-        except Exception:  # (a counter must never break a call)
-            log.debug("traffic: not counted", exc_info=True)
+    try:
+        body_in = int(request.headers.get("content-length") or 0) + _line_size(request.headers) + len(path) + len(request.url.query) + 12
+        body_out = int(response.headers.get("content-length") or 0) + _line_size(response.headers) + 15
+        if found:
+            route = traffic.route_name(
+                request.method, getattr(request.scope.get("route"), "path", None)
+            )  # the TEMPLATE, never the real ids
+            token = getattr(request.state, "api_token", None)
+            who = traffic.plugin_for_token(token["id"]) if token else ""
+            vid = int(found.group(1))
+            traffic.log_call(
+                vid, who, route, request.method, response.status_code, body_in, body_out, round((time.perf_counter() - started) * 1000)
+            )
+            due = traffic.record(vid, body_in, body_out, route=route, addon_id=who)
+        else:
+            due = traffic.record_server(_app_part(path), body_in, body_out)
+        if due:
+            with db.tx() as conn:
+                traffic.flush(conn)
+    except Exception:  # (a counter must never break a call)
+        log.debug("traffic: not counted", exc_info=True)
     return response
 
 
@@ -1205,7 +1233,10 @@ def live_fingerprint(conn: sqlite3.Connection, vid: int) -> str:
     odo = summary.current_odometer(conn, vid)
     # (a report that arrives is news too)
     scan = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vid,)).fetchone()["n"]
-    waits = scans.phase(conn, vid)  # (so is the end of a wait: the Diagnosis tab says that the car did not answer)
+    wait = scans.stage(
+        conn, vid
+    )  # (so is the end of a wait: the Diagnosis tab says that the car did not answer - and every step on the way: sent, taken up, reading, stalled)
+    waits = wait["phase"]
     # (and what the plugin says while the tab waits: the clock, the control units that appear)
     said = scans.progress(conn, vid) if waits in ("waiting", "silent") else None
     now_live = vehicle_status.rows(conn, vid)
@@ -1214,7 +1245,12 @@ def live_fingerprint(conn: sqlite3.Connection, vid: int) -> str:
         from . import places
 
         beat += f"|{spot['live_age'] is not None}|{places.here_cached(conn, float(spot['lat']), float(spot['lon']))}"
-    raw = repr([(r["key"], r["value"]) for r in rows]) + beat + str(odo) + f"|{scan}|{waits}|{said}"
+    raw = (
+        repr([(r["key"], r["value"]) for r in rows])
+        + beat
+        + str(odo)
+        + f"|{scan}|{waits}|{wait['stage']}|{wait['quiet']}|{wait['reason']}|{said}"
+    )
     return hashlib.sha1(raw.encode()).hexdigest()[:12]  # noqa: S324 (a change marker, not security)
 
 
@@ -2744,22 +2780,12 @@ async def task_done(request: Request, vid: int, row_id: int):
     form = await form_dict(request)
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
-        odo = summary.current_odometer(conn, vid)
         typed = None
         try:
             typed = round(units.of(vehicle).from_d(entities.parse_distance(str(form.get("km", "")), "f.odometer")))
         except (ValueError, TypeError, FormError):
             typed = None
-        today = date.today().isoformat()
-        conn.execute(
-            "UPDATE tasks SET last_date = ?, last_km = COALESCE(?, ?, last_km) WHERE id = ? AND vehicle_id = ?",
-            (today, typed, odo, row_id, vid),
-        )
-        job = conn.execute("SELECT * FROM tasks WHERE id = ? AND vehicle_id = ?", (row_id, vid)).fetchone()
-        if job and not summary.task_in_book(conn, vid, job, today):
-            entities.insert(  # no cost and no workshop: the person adds them to the line when there are some
-                conn, entities.SERVICE, vid, {"date": today, "odometer_km": typed if typed is not None else odo, "title": job["title"]}
-            )
+        summary.mark_task_done(conn, vid, row_id, typed)
     events.changed()
     return go(request, f"/v/{vid}/e/tasks", "saved")
 
@@ -4131,6 +4157,7 @@ from . import (  # noqa: E402,F401
     setupflow_web,
     sources_web,
     tiles_web,
+    traffic_web,
     tripimport_web,
     vehiclebackup_web,
     wallbox_web,

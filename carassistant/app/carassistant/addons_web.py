@@ -34,6 +34,7 @@ from . import (
     regional,
     restoresetup,
     rowsio,
+    scanlog,
     scans,
     sources,
     startlist,
@@ -232,7 +233,9 @@ def _plugins_page(request: Request, vid: int, tab: str):
                 hide_hero=True,
                 ptab=tab,
                 section_tabs=_tabs(f"/v/{vehicle['slug']}/plugins", tab, PLUG_TABS),
-                tr=traffic.present(traffic.view(conn, vid), fnum, i18n.translator(config.language())),
+                tr=traffic.present(
+                    traffic.view(conn, vid), fnum, i18n.translator(config.language()), traffic.clean_period(request.query_params.get("p"))
+                ),
             )
         sortc = _sort_ctx(request, tab == "manage")
         items = _sort_installed(_with_service([a for a in addons.list_for(conn, vid) if a["kind"] == "plugin"]), sortc["sort"])
@@ -1583,8 +1586,9 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
     ):  # a scan reads the control units, a clearing writes to one: with the ignition OFF the car does not answer (and wakes up its bus for nothing)
         with db.tx() as conn:
             off = status.ignition(status.rows(conn, vid)) is False
+            car_ctx = scanlog.context(conn, vid)  # the state of the car at the moment of the request, for the request log (never raises)
     else:
-        off = False
+        off, car_ctx = False, {}
     pressed = datetime.now(
         UTC
     )  # the moment of the request: what the service reports about the diagnosis from here on belongs to it - also what it says WHILE it answers (scans.progress)
@@ -1615,9 +1619,27 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         )
         if not ok and message in ("not running", "no answer"):
             message = "addon.button_down"
-    if ok and command in SCANNING and not hidden and not bad:  # the Diagnosis tab now waits for the NEWEST scan (scans.phase)
+    if (
+        command in SCANNING and not hidden and not bad
+    ):  # the Diagnosis tab now waits for the NEWEST scan (scans.phase) - and the request goes into the log, a refused one too
+        by_name = (who["username"] if who else None) or "system"  # (a person's login name, never a token)
+        log_kind = {"clear_faults": "clear", "scan_unit": "unit"}.get(command) or ("quick" if button.get("mode") == "quick" else "full")
         with db.tx() as conn:
-            scans.ask(conn, vid, "clear" if command == "clear_faults" else "scan", pressed)
+            scans.phase(
+                conn, vid, pressed
+            )  # (an earlier request that ran out unseen is written down as it was, before the new one gives it up)
+            rid = scanlog.request(
+                conn,
+                vid,
+                log_kind,
+                by_name,
+                car_ctx,
+                ok,
+                i18n.translator("en")(message) if (message or "").startswith("addon.") else (message or ""),
+                pressed,
+            )
+            if ok:
+                scans.ask(conn, vid, "clear" if command == "clear_faults" else "scan", pressed, rid)
     if command and not hidden and not bad:  # the trail: who sent which command to the car, and what came of it (in the log of the plugin)
         by = (who["username"] if who else None) or "Home Assistant"
         reason = (

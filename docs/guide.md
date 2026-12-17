@@ -221,8 +221,16 @@ The file is read **on your own server** (text recognition with Tesseract, nothin
 - Take all three pages in one picture: flat, in good light, without reflections. A picture that lies on its side or upside down is turned by the app.
 - The reading is an estimate. The table has ruling lines, the paper has a security print and a photo has uneven light. So each of the three pages is turned level, cleaned of lines and light, enlarged and read several times. What the readings agree on counts.
 - A field may stay empty or have a digit wrong. **Always check the marked values.**
-- A photo longer than 3000 px is made smaller in your browser before it is sent (the small print stays legible). A PDF and a smaller photo go as they are.
+- A photo longer than 2400 px, or larger than about 1.5 MB, is made smaller in your browser before it is sent (the small print stays legible). A PDF and a small photo go as they are.
+- A clear photo is read twice, in parallel on devices with several cores, and is done as soon as both readings agree. A poor photo gets more readings, but at most about 40 seconds: when that time is up, the app shows the best result so far (with the single-reading fields marked yellow) instead of waiting on.
 - Without text recognition on the server the card is not shown.
+
+**How fast, and why**
+
+- The reading runs in the background: after you send the picture a calm bar shows the step (*Reading*, *Checking*) and the seconds, and the fields found by the first reading appear in the form after a moment - yellow, because they are not checked yet. You can correct them while the rest is still read; what you changed is not overwritten. A finished scan keeps only its answer (never the picture) for ten minutes, and only you can ask for it.
+- Most of the time goes to the text recognition: three pages, each read in 2 to 3 ways, and a result counts when the readings agree. A smaller first reading would be quicker, but the seats, the colour and the model type suffer (measured: 96.5 % of the fields right with the full size first, 92.8 % with a smaller one), so the first reading stays full size.
+- A picture on its side is recognised by a quick check of the orientation (about half a second) and read once, not in both directions. If the check is not sure, or the language data for it is missing, both directions are tried as before.
+- The reading stops at 40 seconds of its own work at the latest, with what it has found by then.
 
 The certificate below is **made up** - every value is invented, as is the one in the picture above. It shows the kind of photo the reading is made for (`tools/practice_registration.py` writes such certificates, see [Maintaining](maintaining.md)):
 

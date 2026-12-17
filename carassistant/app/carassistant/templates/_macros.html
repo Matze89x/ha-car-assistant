@@ -419,3 +419,8 @@
 {% macro page_foot(n, what='', extra='') -%}
 <p class="page-foot">{{ (_('page.count_one', n=n) if n == 1 else _('page.count_n', n=n)) if n else '' }}{% if what %} {{ what }}{% endif %}{% if extra %}{{ ' · ' if n }}{{ extra }}{% endif %}</p>
 {%- endmacro %}
+{# the sizes of one Data traffic row (the tab of a car and the window under About): an arrow and the amount in each direction, then the calls. who='plugin': what the plugin
+   sent / got; otherwise "received / sent" (the app itself, a service, a mix). One definition for both. #}
+{% macro tr_split(i, o, n, who='') -%}
+<span class="tr-dir">{{ icon('download', 13) }}{{ _('trp.from' if who == 'plugin' else 'trp.recv', v=i) }}</span><span class="tr-dir">{{ icon('upload', 13) }}{{ _('trp.to' if who == 'plugin' else 'trp.sent', v=o) }}</span><span class="tr-dir">{{ _('trp.calls', n=n) }}</span>
+{%- endmacro %}

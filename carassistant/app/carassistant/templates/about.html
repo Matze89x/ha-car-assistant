@@ -101,6 +101,36 @@
     {% endfor %}
   </div>
 </section>
+
+<h2 class="vd-group-h">{{ _('abt.title') }}</h2>
+{# the data that passes the app: today and 30 days as figures, a small chart, the biggest consumers; the window behind the button has everything (docs/design.md, About) #}
+<section class="card about-data">
+  {% if data.any %}
+  <div class="sub-card">
+    {{ sub_h('swap-vertical', _('abt.volume')) }}
+    <div class="trip-kpis tr-kpis ab-kpis">
+      {% for key, label in (('today', _('abt.today')), ('month', _('abt.days30'))) %}{% set s = data[key] %}
+      <div class="tg"><i>{{ label }}</i><b>{{ s.total }}</b><small>{{ icon('download', 12) }} {{ s.in }}</small><small>{{ icon('upload', 12) }} {{ s.out }}</small></div>
+      {% endfor %}
+      <div class="tg"><i>{{ _('abt.per100_l', u=data.unit) }}</i><b>{{ data.month.per100 if data.month.has_km else '–' }}</b><small>{{ _('abt.days30') }}</small></div>
+    </div>
+  </div>
+  <div class="sub-card">
+    {{ sub_h('chart', _('abt.chart_days', d=14)) }}
+    {% if data.chart %}{{ data.chart|safe }}<div class="rp-legend"><span><i class="b1"></i>{{ _('abt.in') }}</span><span><i class="b2"></i>{{ _('abt.out') }}</span><span>{{ _('abt.chart_unit', u=data.chart_unit) }}</span></div>{% endif %}
+  </div>
+  {% if data.consumers %}
+  <div class="sub-card">
+    {{ sub_h('plug', _('abt.top')) }}
+    <div class="about-chips">{% for c in data.consumers %}<span class="badge{{ ' ok' if c.app }}">{{ c.name }} · {{ c.size }}</span>{% endfor %}</div>
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="empty-state">{{ icon('swap-vertical', 36) }}<p>{{ _('abt.empty') }}</p></div>
+  {% endif %}
+  <p class="hint">{{ icon('info', 14) }} {{ _('abt.scope') }}</p>
+  <div class="form-bar"><a class="button" href="{{ base }}/about/data" aria-label="{{ _('abt.details') }}">{{ icon('chart', 18) }}<span>{{ _('abt.details') }}</span></a></div>
+</section>
 </div>
 </div></div>
 {% endblock %}

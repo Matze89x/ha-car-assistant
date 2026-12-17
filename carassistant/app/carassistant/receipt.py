@@ -21,6 +21,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 import unicodedata
 from datetime import date, timedelta
 from itertools import product
@@ -28,6 +29,7 @@ from itertools import product
 MAX_BYTES = 12 * 1024 * 1024
 MAX_PIXELS = 40_000_000
 TIMEOUT = 45
+SCAN_BUDGET = 25.0  # seconds a receipt may spend on EXTRA tries after its first reading (the best reading so far counts when it is over)
 _one_at_a_time = threading.Semaphore(1)  # a small device reads one photo at a time
 _langs: list[str] | None = None  # the language data of Tesseract that is installed (German and English first)
 # language of the app (or country of the installation) -> the data Tesseract needs to read receipts of that country
@@ -329,6 +331,8 @@ def _run(data: bytes, psm: int, digits: bool) -> str:
                     "+".join(languages()),
                     "--psm",
                     str(psm),
+                    "-c",
+                    "tessedit_do_invert=0",  # the photos are cleaned to dark-on-light (views that need light-on-dark are inverted beforehand): no second try per line
                     *(["-c", "tessedit_char_whitelist=0123456789"] if digits else []),
                 ],
                 capture_output=True,
@@ -370,10 +374,13 @@ def scan(data: bytes, today: date | None = None) -> dict:
         return result
 
     with _one_at_a_time, remembering():
+        deadline = time.monotonic() + SCAN_BUDGET
         best = note(parse(read_text(cleaned, 6), today))
         if not _good(best):
             tries = ((None, 4), ("sharp", 6), ("bin", 6), ("left", 6), ("right", 6), ("left2", 6), ("right2", 6))
             for kind, psm in tries:
+                if time.monotonic() > deadline:
+                    break
                 other = note(parse(read_text(cleaned if kind is None else variant(cleaned, kind), psm), today))
                 better, worse = (other, best) if _score(other) > _score(best) else (best, other)
                 for key in ("date", "notes"):  # what only the other reading found is kept
@@ -391,6 +398,8 @@ def scan(data: bytes, today: date | None = None) -> dict:
             "station_ok"
         ]:  # the station is only half read (a brand, a word that is no place): a few other views of the photo are tried for it
             for kind, psm in (("sharp", 6), ("bin", 6), (None, 4)):
+                if time.monotonic() > deadline:
+                    break
                 other = parse(read_text(cleaned if kind is None else variant(cleaned, kind), psm), today)
                 if other["station"] and other["station_ok"]:
                     best["station"], best["station_ok"] = other["station"], True
@@ -399,7 +408,7 @@ def scan(data: bytes, today: date | None = None) -> dict:
         # digits are voted on position by position; a figure that does not come out the same in at least two readings is not offered
         if seen:
             for kind, psm in ((None, 4), ("sharp", 6), ("bin", 6), ("left", 6), ("right", 6)):
-                if max(seen.values()) >= 3 or sum(seen.values()) >= 4:
+                if max(seen.values()) >= 3 or sum(seen.values()) >= 4 or time.monotonic() > deadline:
                     break
                 note(parse(read_text(cleaned if kind is None else variant(cleaned, kind), psm), today))
     forget_places()

@@ -205,7 +205,7 @@ def run(addon: dict) -> str:
     for request in spec["requests"]:
         headers = {name: _fill(value, addon, vin, False) for name, value in request["headers"].items()}
         headers.update(_auth(request["auth"], addon))
-        with traffic.counting(addon["vehicle_id"]):  # (the data of this request belongs to this car: traffic.py)
+        with traffic.counting(addon["vehicle_id"], addon["addon_id"]):  # (the data of this request belongs to this car: traffic.py)
             answers[request["id"]] = fetch(_fill(request["url"], addon, vin, True), headers)
     data, skipped = build(spec, answers)
     if not data:

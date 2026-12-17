@@ -10,13 +10,15 @@ from __future__ import annotations
 
 import asyncio
 import http.client
+import logging
 import threading
 import time
 from http.cookies import SimpleCookie
 
-from . import accounts, connectors, db, framehead, pluginsvc, themes
+from . import accounts, connectors, db, framehead, pluginsvc, themes, traffic
 from .auth_web import COOKIE
 
+log = logging.getLogger(__name__)
 MAX_BODY = 8_000_000
 MAX_ANSWER = 16_000_000
 TIMEOUT = 30
@@ -154,6 +156,33 @@ def identity(headers: list[tuple[bytes, bytes]], query: str, client: str) -> lis
     return out
 
 
+_owners: dict[int, tuple[int, str, float]] = {}  # the package (``vehicle_addons.id``) -> (car, plugin, valid until)
+
+
+def _owner(pk: int) -> tuple[int, str] | None:
+    now = time.monotonic()
+    hit = _owners.get(pk)
+    if hit and hit[2] > now:
+        return hit[0], hit[1]
+    with db.tx() as conn:
+        row = conn.execute("SELECT vehicle_id, addon_id FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()
+    if len(_owners) > 256:
+        _owners.clear()
+    _owners[pk] = (row["vehicle_id"], row["addon_id"], now + 300) if row else (0, "", now + 30)
+    return (row["vehicle_id"], row["addon_id"]) if row else None
+
+
+def _count(route: dict, method: str, status: int, nbytes_in: int, nbytes_out: int, ms: int) -> None:
+    """What passed the proxy to a service: the part ``service`` of the app itself, and one line of the request log (the route is the REGISTERED prefix - no query, no body)."""
+    due = traffic.record_server("service", nbytes_in, nbytes_out)
+    owner = _owner(route["pk"])
+    if owner and owner[0]:
+        traffic.log_call(owner[0], owner[1], f"{method.upper()} {route['prefix']}", method, status, nbytes_in, nbytes_out, ms)
+    if due:
+        with db.tx() as conn:
+            traffic.flush(conn)
+
+
 class PluginProxy:
     def __init__(self, app):
         self.app = app
@@ -164,6 +193,46 @@ class PluginProxy:
         route = pluginsvc.route_for(scope.get("path", ""))
         if route is None:
             return await self.app(scope, receive, send)
+        seen = {"status": 0, "in": 0, "out": 0}
+        started = time.perf_counter()
+
+        async def counted_receive():  # (what the service is asked: the body)
+            message = await receive()
+            if message["type"] == "http.request":
+                seen["in"] += len(message.get("body", b""))
+            return message
+
+        async def counted_send(message):  # (what it answers: the head and the body)
+            if message["type"] == "http.response.start":
+                seen["status"] = message["status"]
+                seen["out"] += sum(len(k) + len(v) + 4 for k, v in message.get("headers", [])) + 15
+            elif message["type"] == "http.response.body":
+                seen["out"] += len(message.get("body", b""))
+            await send(message)
+
+        try:
+            return await self._serve(scope, counted_receive, counted_send, route)
+        finally:
+            try:
+                head = (
+                    sum(len(k) + len(v) + 4 for k, v in scope.get("headers", []))
+                    + len(scope.get("path", ""))
+                    + len(scope.get("query_string", b""))
+                    + 12
+                )
+                await asyncio.to_thread(
+                    _count,
+                    route,
+                    scope.get("method", "GET"),
+                    seen["status"],
+                    seen["in"] + head,
+                    seen["out"],
+                    round((time.perf_counter() - started) * 1000),
+                )
+            except Exception:  # (a counter must never break a call)
+                log.debug("traffic: service call not counted", exc_info=True)
+
+    async def _serve(self, scope, receive, send, route):
         # what the request line of the log calls it (the address itself is never written)
         scope["carassistant_label"] = f"plugin service {route['pk']}"
         client = (scope.get("client") or ("", 0))[0]

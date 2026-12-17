@@ -14,7 +14,7 @@ import logging
 import re
 import secrets
 import sqlite3
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from . import db, diag, messages, status, summary
 from . import vin as vin_info
@@ -179,9 +179,8 @@ WATCHED = (
 )  # readings whose change can mean a refuel or a charging session (or tells how long and how much it went on)
 
 
-def moment(value) -> str | None:
-    """A point in time given as an ISO text (``2026-11-20T08:15:00Z``, with or without a zone: UTC then), a datetime or seconds since 1970 ->
-    the stored form (UTC, whole seconds). Nothing in the future; None when it cannot be read or is empty."""
+def _parse_moment(value) -> datetime | None:
+    """A point in time as a UTC datetime (ISO text with or without a zone - UTC then -, a datetime or seconds since 1970); None when unreadable or empty."""
     if value in (None, ""):
         return None
     try:
@@ -195,7 +194,33 @@ def moment(value) -> str | None:
         return None
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=UTC)
-    return min(stamp.astimezone(UTC), datetime.now(UTC)).isoformat(timespec="seconds")
+    return stamp.astimezone(UTC)
+
+
+def moment(value) -> str | None:
+    """A point in time given as an ISO text (``2026-11-20T08:15:00Z``, with or without a zone: UTC then), a datetime or seconds since 1970 ->
+    the stored form (UTC, whole seconds). Nothing in the future; None when it cannot be read or is empty."""
+    stamp = _parse_moment(value)
+    return None if stamp is None else min(stamp, datetime.now(UTC)).isoformat(timespec="seconds")
+
+
+HISTORY_MAX_AGE = timedelta(hours=24)  # resent entries (``history`` of a batch) older than this are ignored
+HISTORY_FUTURE_SLACK = timedelta(minutes=5)  # a time further ahead than this is a wrong clock: the entry counts as arrived now
+MAX_HISTORY = 500  # entries per batch
+
+
+def history_time(value, now: datetime | None = None) -> tuple[str | None, str]:
+    """The time of a resent entry -> ``(stored form, verdict)``: ``ok``, ``clamped`` (more than five minutes ahead: taken as ``now``), ``old`` (older than 24 hours)
+    or ``bad`` (cannot be read). A time up to five minutes ahead is taken as ``now`` without comment (a clock that runs a little fast)."""
+    now = now or datetime.now(UTC)
+    stamp = _parse_moment(value)
+    if stamp is None:
+        return None, "bad"
+    if stamp > now:
+        return now.isoformat(timespec="seconds"), ("clamped" if stamp - now > HISTORY_FUTURE_SLACK else "ok")
+    if now - stamp > HISTORY_MAX_AGE:
+        return None, "old"
+    return stamp.isoformat(timespec="seconds"), "ok"
 
 
 def _apart(was: str, lat: float, lon: float) -> bool:
@@ -521,8 +546,6 @@ def plugin_debug(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None
 
 def set_plugin_debug(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, on: bool, days: int = DEBUG_DEFAULT_DAYS) -> None:
     """Switch the log of one plugin on for ``days`` days from NOW (1, 3 or 7; changing the time starts it again) or off."""
-    from datetime import timedelta
-
     days = days if days in DEBUG_DAYS else DEBUG_DEFAULT_DAYS
     until = (datetime.now(UTC) + timedelta(days=days)).isoformat(timespec="seconds")
     db.set_setting(conn, f"debug.{vehicle_id}.{addon_id}", f"{days}|{until}" if on else None)
@@ -606,14 +629,14 @@ def _iso(ts: object) -> str:
     return (when if when.tzinfo else when.replace(tzinfo=UTC)).astimezone(UTC).isoformat(timespec="seconds")
 
 
-def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str | None = None) -> int:
+def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str | None = None, dedupe: bool = False) -> int:
     """Store positions of a drive: ``{"points": [{"ts", "lat", "lon", "speed_kmh"}]}`` (``ts`` optional = now). The newest point also
     becomes the car's current position and speed. ``src``: who delivers them (``deliverer`` - plugin and version); every point keeps it, and a trip
-    made from the points says it."""
+    made from the points says it. ``dedupe`` (a resend, see the batch): a point with a time of its own that is already stored (same time and place) is not stored again."""
     points = data.get("points") if isinstance(data, dict) else None
     if not isinstance(points, list) or not 0 < len(points) <= MAX_TRACK_POINTS:
         raise ApiError("invalid_value", f"'points' must be a list of 1 to {MAX_TRACK_POINTS} items.", 422)
-    rows = []
+    rows, timed = [], []
     for item in points:
         if not isinstance(item, dict):
             raise ApiError("invalid_value", "Every point is an object with lat and lon.", 422)
@@ -625,6 +648,21 @@ def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str
         except ValueError as exc:
             raise ApiError("invalid_value", "'ts' must be an ISO time like 2026-11-15T08:30:00Z.", 422) from exc
         rows.append((vehicle_id, ts, round(lat, 6), round(lon, 6), speed))
+        timed.append(item.get("ts") is not None)
+    if dedupe:
+        seen, fresh = set(), []
+        for row, has_time in zip(rows, timed, strict=True):
+            key = row[1:4]
+            if has_time and (
+                key in seen
+                or conn.execute("SELECT 1 FROM vehicle_track WHERE vehicle_id = ? AND ts = ? AND lat = ? AND lon = ?", row[:4]).fetchone()
+            ):
+                continue
+            seen.add(key)
+            fresh.append(row)
+        if not fresh:
+            return 0
+        rows = fresh
     conn.executemany(
         "INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, speed_kmh, src) VALUES(?,?,?,?,?,?)",
         [(*row, src[:SRC_MAX] if src else None) for row in rows],
@@ -634,9 +672,7 @@ def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str
         (vehicle_id, vehicle_id, MAX_TRACK_KEEP),
     )
     newest = max(rows, key=lambda r: r[1])
-    at = (
-        newest[1] if any(isinstance(i, dict) and i.get("ts") is not None for i in points) else None
-    )  # the point's own time, when it has one
+    at = newest[1] if any(timed) else None  # the point's own time, when it has one
     _store(conn, vehicle_id, "position", f"{newest[2]:.6f},{newest[3]:.6f}", at)
     if newest[4] is not None:
         _store(conn, vehicle_id, "speed_kmh", f"{newest[4]:g}", at)
@@ -663,12 +699,13 @@ def read_track(conn: sqlite3.Connection, vehicle_id: int, since: str | None, lim
     return [{"ts": r["ts"], "lat": r["lat"], "lon": r["lon"], "speed_kmh": r["speed_kmh"]} for r in rows]
 
 
-def ingest_events(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> int:
-    """Events with a time (and maybe a place): ``{"events": [{"type": "speed_sign", "ts", "text", "value", "lat", "lon"}]}``."""
+def ingest_events(conn: sqlite3.Connection, vehicle_id: int, data: dict, dedupe: bool = False) -> int:
+    """Events with a time (and maybe a place): ``{"events": [{"type": "speed_sign", "ts", "text", "value", "lat", "lon"}]}``.
+    ``dedupe`` (a resend, see the batch): an event with a time of its own that is already stored (same time, type and place) is not stored again."""
     events = data.get("events") if isinstance(data, dict) else None
     if not isinstance(events, list) or not 0 < len(events) <= MAX_EVENTS:
         raise ApiError("invalid_value", f"'events' must be a list of 1 to {MAX_EVENTS} items.", 422)
-    rows = []
+    rows, timed = [], []
     for item in events:
         if not isinstance(item, dict) or not isinstance(item.get("type"), str) or not EVENT_TYPE.fullmatch(item["type"]):
             raise ApiError("invalid_value", "Every event needs a 'type' (lower-case letters, digits, _ and ., up to 40).", 422)
@@ -684,6 +721,24 @@ def ingest_events(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> int:
         except ValueError as exc:
             raise ApiError("invalid_value", "'ts' must be an ISO time like 2026-11-15T08:30:00Z.", 422) from exc
         rows.append((vehicle_id, ts, item["type"], " ".join(text.split())[:200], value, lat, lon))
+        timed.append(item.get("ts") is not None)
+    if dedupe:
+        seen, fresh = set(), []
+        for row, has_time in zip(rows, timed, strict=True):
+            key = (row[1], row[2], row[5], row[6])
+            if has_time and (
+                key in seen
+                or conn.execute(
+                    "SELECT 1 FROM vehicle_events WHERE vehicle_id = ? AND ts = ? AND type = ? AND lat IS ? AND lon IS ?",
+                    (vehicle_id, *key),
+                ).fetchone()
+            ):
+                continue
+            seen.add(key)
+            fresh.append(row)
+        rows = fresh
+        if not rows:
+            return 0
     conn.executemany("INSERT INTO vehicle_events(vehicle_id, ts, type, text, value, lat, lon) VALUES(?,?,?,?,?,?,?)", rows)
     conn.execute(
         "DELETE FROM vehicle_events WHERE vehicle_id = ? AND id NOT IN (SELECT id FROM vehicle_events WHERE vehicle_id = ? ORDER BY id DESC LIMIT ?)",
@@ -799,24 +854,47 @@ def ingest_refuel(conn: sqlite3.Connection, vehicle_id: int, data: dict, source:
     return "stored"
 
 
+def _signal_value(name: str, value) -> str | None:
+    """The stored text of one signal (``None`` = remove it); a bad name or type raises."""
+    if not isinstance(name, str) or not SIGNAL_NAME.fullmatch(name):
+        raise ApiError(
+            "invalid_value", f"The name '{name}' must be lower-case letters, digits, _ and . (up to 64, starting with a letter).", 422
+        )
+    if value is None:
+        return None
+    if isinstance(value, bool | int | float | str):
+        return str(value).lower() if isinstance(value, bool) else str(value)[:MAX_SIGNAL_TEXT]
+    raise ApiError("invalid_value", f"'{name}' must be a text, number, true/false or null.", 422)
+
+
+def ingest_signal_history(conn: sqlite3.Connection, vehicle_id: int, entries: list[tuple[str, str, object]]) -> tuple[int, int]:
+    """Resent signal values ``(measured time, name, value)``, oldest first -> ``(kept, older)``. Each is stored with its MEASURED time, and a value only
+    replaces the stored one when its time is not older (an old resent value never overwrites a newer one: it is counted in ``older``). No value, no
+    removal: ``null`` is refused here."""
+    clean = [(at, name, _signal_value(name, value)) for at, name, value in entries]
+    if any(v is None for _, _, v in clean):
+        raise ApiError("invalid_value", "A resent value must not be null.", 422)
+    have = {r["name"] for r in conn.execute("SELECT name FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))}
+    if len(have | {n for _, n, _ in clean}) > MAX_SIGNALS:
+        raise ApiError("invalid_value", f"At most {MAX_SIGNALS} signals per vehicle.", 422)
+    kept = 0
+    for at, name, value in clean:
+        done = conn.execute(
+            "INSERT INTO vehicle_signals(vehicle_id, name, value, updated) VALUES(?,?,?,?) "
+            "ON CONFLICT(vehicle_id, name) DO UPDATE SET value = excluded.value, updated = excluded.updated WHERE excluded.updated >= vehicle_signals.updated",
+            (vehicle_id, name, value, at),
+        )
+        kept += done.rowcount
+    return kept, len(clean) - kept
+
+
 def ingest_signals(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> int:
     """Park free, car-specific values: ``{"signals": {"name": value | null}}``. Names are lower-case with ``_`` and ``.``; ``null`` removes one.
     The app only keeps and shows them (Debug page, read back); it does not interpret them."""
     signals = data.get("signals") if isinstance(data, dict) else None
     if not isinstance(signals, dict) or not signals:
         raise ApiError("invalid_value", "'signals' must be an object like {\"kombi.odo_km\": 52340}.", 422)
-    clean: dict[str, str | None] = {}
-    for name, value in signals.items():
-        if not SIGNAL_NAME.fullmatch(name):
-            raise ApiError(
-                "invalid_value", f"The name '{name}' must be lower-case letters, digits, _ and . (up to 64, starting with a letter).", 422
-            )
-        if value is None:
-            clean[name] = None
-        elif isinstance(value, bool | int | float | str):
-            clean[name] = str(value).lower() if isinstance(value, bool) else str(value)[:MAX_SIGNAL_TEXT]
-        else:
-            raise ApiError("invalid_value", f"'{name}' must be a text, number, true/false or null.", 422)
+    clean: dict[str, str | None] = {name: _signal_value(name, value) for name, value in signals.items()}
     have = {r["name"] for r in conn.execute("SELECT name FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))}
     final = (have | {n for n, v in clean.items() if v is not None}) - {n for n, v in clean.items() if v is None}
     if len(final) > MAX_SIGNALS:
@@ -866,7 +944,6 @@ def set_log_days(conn: sqlite3.Connection, days: int) -> None:
 
 
 def _cutoff(conn: sqlite3.Connection) -> str:
-    from datetime import timedelta
 
     return (datetime.now(UTC) - timedelta(days=log_days(conn))).isoformat(timespec="seconds")
 

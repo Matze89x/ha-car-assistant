@@ -3,23 +3,23 @@
    certificate says something else, the fields are only named, and one button takes the values over. Nothing is saved before the person presses Save.
    The window (it opens from the Scan button of the page header): [data-regscan] (the address of the scan, the words in data-t-*), the buttons
    [data-reg-btn="camera|file"] with their hidden inputs [data-reg-file="camera|file"], the line [data-reg-note], the button [data-reg-apply] and the switch
-   [data-reg-insp] (the next inspection as an appointment). When the reading is over the window is open again if it was closed meanwhile - the answer (and
+   [data-reg-insp] (the next inspection as an appointment), [data-regjob] (the address of the jobs: the scan runs as a short job that the page asks for) and the bar [data-reg-prog]. When the reading is over the window is open again if it was closed meanwhile - the answer (and
    the question about differing values) is never missed - and closing it after something was filled leads to the first field that was. */
 (function () {
   var root = document.querySelector('[data-regscan]'), form = document.getElementById('vform');
   if (!root || !form) return;
   var note = root.querySelector('[data-reg-note]'), apply = root.querySelector('[data-reg-apply]'), insp = root.querySelector('[data-reg-insp]');
-  var buttons = root.querySelectorAll('[data-reg-btn]'), pending = [], unsure = [], fresh = false;
+  var buttons = root.querySelectorAll('[data-reg-btn]'), prog = root.querySelector('[data-reg-prog]'), pending = [], unsure = [], fresh = false;
 
   function t(k) { return root.getAttribute('data-t-' + k) || ''; }
   function field(name) { return form.elements[name] || null; }
   function isGroup(el) { return !el.tagName; } /* a RadioNodeList (the radio buttons of one name) has no tag; ONE radio button alone (a locked energy) is the element itself */
   function span(radio) { return radio.nextElementSibling; } /* the tile of a radio button: <input><span> */
 
-  /* A picture longer than 3000 px (the small print of the certificate stays legible) goes as a JPEG of that size; what is small enough, a PDF and every format
+  /* A picture longer than 2400 px or over 1.5 MB (the small print of the certificate stays legible: the server brings the paper to 1720 px anyway) goes as a JPEG of at most that size; what is small enough, a PDF and every format
      the browser cannot draw go as they are. The picture is read with a FileReader (a data: address): the page's rules (CSP) do not let an <img> load a blob:
      address, so a picture that was made from one never loaded and nothing was ever scaled. */
-  var SIDE = 3000, KEEP = 8 * 1024 * 1024; /* (a picture within the limits is only made smaller when it comes near what the server takes: 12 MB) */
+  var SIDE = 2400, KEEP = 1536 * 1024; /* (a big phone photo is always sent again as a JPEG of about a megabyte: a faster upload, the same reading) */
   function shrink(file, done) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type) || !window.FileReader) { done(file); return; }
     var finished = false, reader = new FileReader(), img = new Image(), timer = setTimeout(function () { end(file); }, 20000);
@@ -35,7 +35,7 @@
       g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); /* (a PNG with a see-through part would turn black in a JPEG) */
       g.imageSmoothingQuality = 'high';
       g.drawImage(img, 0, 0, c.width, c.height);
-      c.toBlob(function (b) { end(b && b.type === 'image/jpeg' && b.size < file.size ? b : file); }, 'image/jpeg', 0.9);
+      c.toBlob(function (b) { end(b && b.type === 'image/jpeg' && b.size < file.size ? b : file); }, 'image/jpeg', 0.85);
     };
     reader.readAsDataURL(file);
   }
@@ -83,6 +83,7 @@
       }
       return true;
     }
+    clearMark(el); /* (a provisional value is replaced: its mark is made new) */
     el.value = value;
     if (String(el.value) !== String(value)) return false; /* a choice the list does not have */
     markOf(el, name);
@@ -110,46 +111,126 @@
     if (group) group.open = true;
   }
 
+  /* What the certificate says, as it arrives. The first answers (phase "checking") are PROVISIONAL: they fill the empty fields at once, all marked yellow, and are
+     replaced by the final reading - but only where the person has not touched the field meanwhile (placed[name] is what the script wrote). */
+  var placed = {};
+  function current(name) {
+    var el = field(name), hit;
+    if (!el) return '';
+    if (isGroup(el)) { hit = Array.prototype.filter.call(el, function (r) { return r.checked; })[0]; return hit ? hit.value : ''; }
+    return el.value;
+  }
+  function untouched(name) { return Object.prototype.hasOwnProperty.call(placed, name) && current(name) === placed[name]; }
+
+  function preview(d) { /* a reading that is not final: only empty fields, or fields this script filled and the person has not changed */
+    unsure = d.found || [];
+    (d.found || []).forEach(function (name) {
+      var value = d.fields[name];
+      if (!value || !field(name)) return;
+      if (untouched(name) && current(name) !== value) { if (put(name, value)) placed[name] = value; }
+      else if (!Object.prototype.hasOwnProperty.call(placed, name) && empty(name)) { if (put(name, value)) { placed[name] = value; opened(name); } }
+    });
+  }
+
+  function finish(d) {
+    var filled = [], differs = [];
+    pending = [];
+    unsure = d.unsure || [];
+    (d.found || []).forEach(function (name) {
+      var value = d.fields[name];
+      if (!value || !field(name)) return;
+      if (Object.prototype.hasOwnProperty.call(placed, name)) { /* shown provisionally: the final value replaces it unless the person changed the field */
+        if (untouched(name)) {
+          if (current(name) !== value) { if (put(name, value)) placed[name] = value; }
+          else if (!isGroup(field(name))) { clearMark(field(name)); markOf(field(name), name); }
+          filled.push(name);
+        }
+        return;
+      }
+      if (empty(name)) {
+        if (put(name, value)) { filled.push(name); opened(name); }
+      } else if (norm(field(name).value) !== norm(value)) {
+        differs.push(name);
+        if (!locked(field(name))) pending.push([name, value]); /* a locked energy is only NAMED: there is nothing the button could take over */
+      }
+    });
+    Object.keys(placed).forEach(function (name) { /* shown provisionally, not in the final answer, never touched: taken back */
+      if ((d.found || []).indexOf(name) < 0 && untouched(name) && field(name) && !isGroup(field(name))) { clearMark(field(name)); field(name).value = ''; }
+    });
+    if (!(d.found || []).length && !d.inspection) { show(t('none'), 'warn'); return; }
+    var text = filled.length ? t('ok').replace('{n}', String(filled.length)) : (differs.length ? '' : t('same'));
+    if (differs.length) text += (text ? ' ' : '') + t('diff').replace('{list}', differs.map(labelOf).join(', '));
+    var doubtful = filled.some(function (name) { return unsure.indexOf(name) >= 0; });
+    if (doubtful) text += ' ' + t('unsure');
+    show(offerInspection(d.inspection, text), differs.length || doubtful ? 'warn' : 'ok');
+    apply.hidden = !pending.length;
+  }
+
+  /* The bar of the waiting: calm, words and seconds above it, the width follows the readings that are done (a guess at how many it needs - the light on the
+     bar says "working", as with the update). */
+  function progress(d) {
+    if (!prog) return;
+    var found = (d.found || []).length, pct = d.phase === 'done' ? 100 : (d.phase === 'checking' ? Math.min(90, 28 + (d.readings || 1) * 20) : 10);
+    prog.hidden = false;
+    if (d.phase === 'done' || d.phase === 'error') prog.removeAttribute('data-live'); else prog.setAttribute('data-live', '');
+    prog.querySelector('[data-reg-fill]').style.width = pct + '%';
+    prog.querySelector('[data-reg-phase]').textContent = t(d.phase === 'checking' ? 'p_checking' : 'p_reading');
+    prog.querySelector('[data-reg-secs]').textContent = Math.round(d.elapsed || 0) + ' s';
+    prog.querySelector('[data-reg-so-far]').textContent = found ? t('p_found').replace('{n}', String(found)) : '';
+  }
+
+  var TICK = 700, GIVE_UP = 300000; /* ms between two questions; the page stops asking after five minutes (the server forgets a job after ten) */
+  function follow(url, id, began, fails, over) { /* asks for the job until it is done; every answer shows what is known so far */
+    setTimeout(function () {
+      fetch(url + '/' + encodeURIComponent(id), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+        .then(function (d) {
+          progress(d);
+          if (d.phase === 'done') { preview(d); finish(d); over(); return; }
+          if (d.phase === 'error') { show(t('err'), 'warn'); over(); return; }
+          preview(d);
+          if (Date.now() - began > GIVE_UP) { show(t('err'), 'warn'); over(); return; }
+          follow(url, id, began, 0, over);
+        })
+        .catch(function () {
+          if (fails >= 3 || Date.now() - began > GIVE_UP) { show(t('err'), 'warn'); over(); return; } /* a network that hiccups is asked again, three times */
+          follow(url, id, began, fails + 1, over);
+        });
+    }, TICK);
+  }
+
   document.addEventListener('change', function (e) {
     var input = e.target;
     if (!input || !input.matches || !input.matches('[data-reg-file]') || !input.files || !input.files[0]) return;
-    var file = input.files[0];
+    var file = input.files[0], jobs = root.getAttribute('data-regjob');
     function busy(on) { buttons.forEach(function (b) { b.disabled = on; }); }
-    show(t('busy'), 'busy');
+    function over() {
+      busy(false);
+      input.value = '';
+      if (prog && !prog.hasAttribute('data-live')) setTimeout(function () { prog.hidden = true; }, 1200);
+      else if (prog) prog.hidden = true;
+      if (root.tagName === 'DIALOG' && !root.open && root.showModal) root.showModal(); /* closed while it was reading: the answer is shown */
+    }
+    if (jobs && prog) show(''); else show(t('busy'), 'busy'); /* (the bar says what the note would) */
     apply.hidden = true;
+    placed = {};
     if (insp) insp.hidden = true; /* what the last scan offered is not offered any more: the next answer says what is */
     busy(true);
     shrink(file, function (blob) {
-      fetch(root.getAttribute('data-regscan'), { method: 'POST', body: blob, headers: { 'Content-Type': blob.type || 'application/octet-stream' }, credentials: 'same-origin' })
+      var headers = { 'Content-Type': blob.type || 'application/octet-stream' };
+      if (jobs) { /* the new way: the answer of the POST is a job number, the rest is asked for while it is read */
+        progress({ phase: 'reading', elapsed: 0 });
+        fetch(jobs, { method: 'POST', body: blob, headers: headers, credentials: 'same-origin' })
+          .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+          .then(function (d) { follow(jobs, d.id, Date.now(), 0, over); })
+          .catch(function () { show(t('err'), 'warn'); over(); });
+        return;
+      }
+      fetch(root.getAttribute('data-regscan'), { method: 'POST', body: blob, headers: headers, credentials: 'same-origin' })
         .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-        .then(function (d) {
-          var filled = [], differs = [];
-          pending = [];
-          unsure = d.unsure || [];
-          (d.found || []).forEach(function (name) {
-            var value = d.fields[name];
-            if (!value || !field(name)) return;
-            if (empty(name)) {
-              if (put(name, value)) { filled.push(name); opened(name); }
-            } else if (norm(field(name).value) !== norm(value)) {
-              differs.push(name);
-              if (!locked(field(name))) pending.push([name, value]); /* a locked energy is only NAMED: there is nothing the button could take over */
-            }
-          });
-          if (!(d.found || []).length && !d.inspection) { show(t('none'), 'warn'); return; }
-          var text = filled.length ? t('ok').replace('{n}', String(filled.length)) : (differs.length ? '' : t('same'));
-          if (differs.length) text += (text ? ' ' : '') + t('diff').replace('{list}', differs.map(labelOf).join(', '));
-          var doubtful = filled.some(function (name) { return unsure.indexOf(name) >= 0; });
-          if (doubtful) text += ' ' + t('unsure');
-          show(offerInspection(d.inspection, text), differs.length || doubtful ? 'warn' : 'ok');
-          apply.hidden = !pending.length;
-        })
+        .then(finish)
         .catch(function () { show(t('err'), 'warn'); })
-        .then(function () {
-          busy(false);
-          input.value = '';
-          if (root.tagName === 'DIALOG' && !root.open && root.showModal) root.showModal(); /* closed while it was reading: the answer is shown */
-        });
+        .then(over);
     });
   });
 
