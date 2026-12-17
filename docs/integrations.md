@@ -41,7 +41,7 @@ An integration may describe **pages** in its `plugin.json`. Car Assistant draws 
 - The **settings page** of an integration holds only its settings. It has no log (nothing of an integration without a `service` runs), no card for the bar (the order of the bar and *More* is chosen under *Manage navigation*) and no *Uninstall* (that is on its card in the list). A plugin keeps all three.
 - A plugin of the same car reads the entries with `GET /api/v1/vehicles/<id>/modules/<integration>/<page>` ([Plugin API](api.md)).
 
-Official examples live in the [sources repository](https://github.com/Matze89x/ha-car-assistant-sources): *Coding* (control units, factory value next to current coding), *Additive* (a plan for the fuel additive) and *Breakdown & accident* (an emergency card, checklists, contacts and records).
+Official examples live in the [sources repository](https://github.com/Matze89x/ha-car-assistant-sources): *Coding* (control units, factory value next to current coding), *Additive* (a plan for the fuel additive) and *Breakdown & accident* (an emergency card, checklists, contacts and records) and *Tuning* (stages, fitted parts, tune versions with a hex comparison, measurements, gearbox changes and approvals - documentation only, no flash tool).
 
 
 ### Access codes (`secret`)

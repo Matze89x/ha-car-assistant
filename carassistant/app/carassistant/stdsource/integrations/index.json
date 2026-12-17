@@ -66,21 +66,21 @@
     },
     {
       "id": "tuning",
-      "name": "Tuning record",
+      "name": "Tuning",
       "description": "Document your build in one place: stages, fitted parts, tune versions with their data, measurements, gearbox changes and approvals. Documentation only - no flash tool. Optional, add it when you need it.",
       "version": "1",
       "icon": "engine",
       "l10n": {
         "de": {
-          "name": "Tuning-Akte",
+          "name": "Tuning",
           "description": "Dokumentiere deinen Umbau an einem Ort: Umbaustufen, verbaute Teile, Tune-Versionen mit ihren Daten, Messungen, Getriebeänderungen und Nachweise. Nur Dokumentation – kein Flash-Werkzeug. Freiwillig, füge sie hinzu, wenn du sie brauchst."
         },
         "pl": {
-          "name": "Dokumentacja tuningu",
+          "name": "Tuning",
           "description": "Udokumentuj swój tuning w jednym miejscu: etapy, zamontowane części, wersje tuningu z danymi, pomiary, zmiany skrzyni i dokumenty. Tylko dokumentacja – bez narzędzia do wgrywania. Opcjonalnie, dodaj, gdy jej potrzebujesz."
         },
         "fr": {
-          "name": "Dossier de tuning",
+          "name": "Tuning",
           "description": "Documentez votre préparation au même endroit : étapes, pièces montées, versions de tune et leurs données, mesures, modifications de boîte et justificatifs. Documentation uniquement, pas d'outil de flash. Facultatif, à ajouter quand vous en avez besoin."
         }
       }

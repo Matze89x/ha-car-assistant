@@ -41,7 +41,7 @@ Eine Integration kann in ihrer `plugin.json` **Seiten** beschreiben. Car Assista
 - Die **Einstellungsseite** einer Integration zeigt nur ihre Einstellungen. Sie hat kein Protokoll (bei einer Integration ohne `service` läuft nichts), keine Karte für die Leiste (die Reihenfolge von Leiste und *Weiteres* stellst du unter *Navigation verwalten* ein) und kein *Deinstallieren* (das steht auf ihrer Karte in der Liste). Ein Plugin behält alle drei.
 - Ein Plugin desselben Autos liest die Einträge mit `GET /api/v1/vehicles/<id>/modules/<integration>/<page>` ([Plugin-API](api.de.md)).
 
-Offizielle Beispiele liegen im [Quellen-Repository](https://github.com/Matze89x/ha-car-assistant-sources): *Coding* (Steuergeräte, Werkswert neben aktueller Codierung), *Additiv* (ein Additiv-Plan für den Kraftstoff) und *Panne & Unfall* (eine Notfallkarte, Checklisten, Kontakte und Protokolle).
+Offizielle Beispiele liegen im [Quellen-Repository](https://github.com/Matze89x/ha-car-assistant-sources): *Coding* (Steuergeräte, Werkswert neben aktueller Codierung), *Additiv* (ein Additiv-Plan für den Kraftstoff) und *Panne & Unfall* (eine Notfallkarte, Checklisten, Kontakte und Protokolle) und *Tuning* (Umbaustufen, verbaute Teile, Tune-Versionen mit Hex-Vergleich, Messungen, Getriebeänderungen und Nachweise - nur Dokumentation, kein Flash-Werkzeug).
 
 
 ### Zugangscodes (`secret`)

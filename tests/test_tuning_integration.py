@@ -1,4 +1,4 @@
-"""The optional integration *Tuning record* (stage 1: a manifest only) comes with the standard source - and with nothing else: it is not installed on a
+"""The optional integration *Tuning* (stage 1: a manifest only) comes with the standard source - and with nothing else: it is not installed on a
 car and not switched on until a person adds it (docs/integrations.md)."""
 
 import json
@@ -36,7 +36,7 @@ def _texts(node):
 
 def test_the_package_reads_with_six_pages_and_only_allowed_field_types():
     m = _manifest()
-    assert m["id"] == "tuning" and m["kind"] == "integration" and m["name"] == "Tuning record" and m["nav"] is True
+    assert m["id"] == "tuning" and m["kind"] == "integration" and m["name"] == "Tuning" and m["nav"] is True
     assert [p["id"] for p in m["pages"]] == PAGES
     for page in m["pages"]:
         assert 0 < len(page["fields"]) <= 20, page["id"]
