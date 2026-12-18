@@ -289,12 +289,26 @@ class PluginProxy:
             {
                 "type": "http.response.start",
                 "status": status,
-                "headers": [(k.lower().encode("latin-1"), v.encode("latin-1")) for k, v in out_headers]
+                "headers": [(k.lower().encode("latin-1"), v.encode("latin-1")) for k, v in _hardened(out_headers)]
                 + [(b"content-length", str(len(data)).encode())],
             }
         )
         await send({"type": "http.response.body", "body": data})
         return None
+
+
+# What every answer of a service gets when the service did not set the header itself (the page is the service's own, also its Content-Security-Policy).
+# Only what cannot break a page: no script/style/connect/img rules (plugins bring their own code), no ``sandbox`` (pages call the app with cookies and fetch).
+_SAFE_DEFAULTS = (
+    ("x-content-type-options", "nosniff"),
+    ("referrer-policy", "same-origin"),
+    ("content-security-policy", "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'"),
+)
+
+
+def _hardened(out_headers: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    have = {k.lower() for k, _v in out_headers}
+    return out_headers + [(k, v) for k, v in _SAFE_DEFAULTS if k not in have]
 
 
 def _with_head(
@@ -325,7 +339,11 @@ async def _reply(send, status: int, text: bytes) -> None:
         {
             "type": "http.response.start",
             "status": status,
-            "headers": [(b"content-type", b"text/plain"), (b"content-length", str(len(text)).encode())],
+            "headers": [
+                (b"content-type", b"text/plain"),
+                (b"content-length", str(len(text)).encode()),
+                *[(k.encode(), v.encode()) for k, v in _SAFE_DEFAULTS],
+            ],
         }
     )
     await send({"type": "http.response.body", "body": text})

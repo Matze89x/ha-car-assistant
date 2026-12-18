@@ -60,15 +60,21 @@
     <path class="ah-spark" d="M60 2.5l1.4-2.2M65 7.5l3.2-1.1M66 14l2.8 1.8"/>
   </svg>
   <p class="about-lead">{{ _('about.made_text') }}</p>
-  {% if about.support_url %}
-  <div class="note-act">
-    <p class="hint">{{ icon('info', 14) }} {{ _('about.coffee_hint') }}</p>
+</section>
+{% if about.support_url %}
+<section class="card about-join">
+  <div class="about-row">
+    <span class="mi-ic thx-logo"><img src="{{ base }}/static/thanks/{{ about.logos['kofi'] }}?v={{ asset_v }}" alt="" width="46" height="46" loading="lazy"></span>
+    <span class="about-main"><b>Ko-fi</b><small>{{ _('about.coffee_hint') }}</small></span>
     <a class="button" href="{{ about.support_url }}" target="_blank" rel="noopener noreferrer">{{ icon('coffee', 16) }} {{ _('about.coffee') }}</a>
   </div>
-  {% endif %}
-  <div class="note-act">
-    <p class="hint">{{ icon('info', 14) }} {{ _('about.chat_hint') }}</p>
-    <a class="button" href="{{ about.chat_url }}" target="_blank" rel="noopener noreferrer">{{ icon('send', 16) }} {{ _('about.chat') }}</a>
+</section>
+{% endif %}
+<section class="card about-join">
+  <div class="about-row">
+    <span class="mi-ic thx-logo"><img src="{{ base }}/static/thanks/{{ about.logos['telegram'] }}?v={{ asset_v }}" alt="" width="46" height="46" loading="lazy"></span>
+    <span class="about-main"><b>Telegram</b><small>{{ _('about.chat_hint') }}</small></span>
+    <a class="button" href="{{ about.chat_url }}" target="_blank" rel="noopener noreferrer">{{ icon('send', 16) }} {{ _('about.join') }}</a>
   </div>
 </section>
 </div>

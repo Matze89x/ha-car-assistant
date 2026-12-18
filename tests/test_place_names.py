@@ -59,3 +59,28 @@ def test_the_name_fields_stay_empty_and_show_the_address_of_the_trip_as_the_hint
     assert fields() == [("Example street 1, Example town", ""), ("Other town", "")]
     client.post(f"/v/{vid}/trips/{trip}/place", data={"end": "start", "name": "Home"})
     assert fields() == [("Example street 1, Example town", "Home"), ("Other town", "")]
+
+
+def test_the_list_of_place_names_renames_changes_the_radius_and_deletes(client):
+    """One page lists every own name of the car; a name can be renamed, get another radius or be deleted there (and only for its own car)."""
+    with db.tx() as conn:
+        vid = conn.execute("INSERT INTO vehicles(name, slug) VALUES('Example', 'example-list')").lastrowid
+        other = conn.execute("INSERT INTO vehicles(name, slug) VALUES('Other', 'example-other')").lastrowid
+        first = _trip(conn, vid, 1.0, 2.0)
+    empty = client.get(f"/v/{vid}/trip-places")
+    assert empty.status_code == 200 and "No place names yet" in empty.text
+    client.post(f"/v/{vid}/trips/{first}/place", data={"end": "start", "name": "Home"})
+    page = client.get(f"/v/{vid}/trip-places").text
+    assert 'value="Home"' in page and "Place names" in page
+    with db.tx() as conn:
+        alias = aliases.rows(conn, vid)[0]
+    client.post(f"/v/{vid}/trip-places/{alias['id']}", data={"name": "  Home   base ", "radius": "100"})
+    with db.tx() as conn:
+        changed = aliases.rows(conn, vid)[0]
+    assert (changed["name"], changed["radius_m"]) == ("Home base", 100)
+    client.post(f"/v/{other}/trip-places/{alias['id']}/delete")  # another car cannot delete it
+    with db.tx() as conn:
+        assert len(aliases.rows(conn, vid)) == 1
+    client.post(f"/v/{vid}/trip-places/{alias['id']}/delete")
+    with db.tx() as conn:
+        assert not aliases.rows(conn, vid)

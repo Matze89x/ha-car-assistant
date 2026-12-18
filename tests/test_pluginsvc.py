@@ -974,6 +974,19 @@ def test_a_page_of_an_integration_is_the_whole_window_with_the_head_of_car_assis
     )  # a fetch gets the page as it is
 
 
+def test_answers_of_a_service_get_safe_default_headers_but_never_override_its_own():
+    from carassistant.proxy import _hardened
+
+    got = dict(_hardened([("Content-Type", "text/html")]))
+    assert got["x-content-type-options"] == "nosniff" and got["referrer-policy"] == "same-origin"
+    csp = got["content-security-policy"]
+    for part in ("base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'", "form-action 'self'"):
+        assert part in csp
+    assert "sandbox" not in csp and "script-src" not in csp and "default-src" not in csp  # plugins bring their own code
+    own = [("Content-Security-Policy", "default-src *"), ("Referrer-Policy", "no-referrer"), ("X-Content-Type-Options", "x")]
+    assert _hardened(own) == own
+
+
 def test_a_plugin_with_a_guide_gets_no_token_before_step_2_and_the_token_can_be_read_again(client):
     """The token is chosen IN the set-up guide: neither the installation nor the first start of the service nor saving settings makes one; once chosen it can be
     read again on the settings page (administrator), so a reinstallation can keep what is in the car."""

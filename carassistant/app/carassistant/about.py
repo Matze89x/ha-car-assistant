@@ -77,6 +77,8 @@ LOGOS = {
     "mdi": "mdi.svg",
     "overpass": "overpass.png",
     "fonts": "fonts.svg",
+    "kofi": "kofi.png",
+    "telegram": "telegram.svg",
 }
 
 

@@ -96,12 +96,10 @@ def test_the_about_page_uses_the_empty_states_and_the_note_and_action_row_of_the
         '<div class="empty-state">' in page and "No vehicles yet." in page
     )  # the empty state: the symbol, ONE sentence (in the one window of what is installed)
     assert not re.search(r'class="empty-state"><p class="hint"', page)  # (not a hint)
-    row = re.search(r'<div class="note-act">(.*?)</div>', page, re.S)
-    assert row, "the note and the button are not one row"
-    inside = row.group(1)
-    assert inside.index('class="hint"') < inside.index('class="button"')  # the note first (left), the button after it (right)
-    assert "A free hobby project" in inside and "Buy me a coffee" in inside
-    assert 'href="https://t.me/ha_car_assistant"' in page and "Telegram chat" in page  # the community chat is linked
+    assert "Buy me a coffee" in page and "ko-fi.com" in page  # the coffee has a window of its own with a button
+    assert (
+        'href="https://t.me/ha_car_assistant"' in page and "Join the chat" in page
+    )  # the community chat is linked (a window of its own with a button)
     demo_car(client)
     with_car = client.get("/about").text
     assert (

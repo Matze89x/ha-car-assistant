@@ -43,6 +43,6 @@ The website <https://matze89x.github.io/ha-car-assistant/> is built with **Zensi
 
 ## Thanks
 
-The logos on the About page (`carassistant/app/carassistant/static/thanks/`: Home Assistant, OpenStreetMap, Overpass API, GeoNames, OBDb, Tankerkönig, Open Charge Map, Leaflet, Pictogrammers, Colophon for the fonts; OBDex has no logo of its own, so a symbol stands there) are the marks of their owners, taken from the websites of the projects themselves and shown only to name them and to say thank you. They are **not** part of the GPL licence of Car Assistant and carry no endorsement.
+The logos on the About page (`carassistant/app/carassistant/static/thanks/`: Home Assistant, OpenStreetMap, Overpass API, GeoNames, OBDb, Tankerkönig, Open Charge Map, Leaflet, Pictogrammers, Colophon for the fonts, Ko-fi and Telegram for the two ways to join in; OBDex has no logo of its own, so a symbol stands there) are the marks of their owners, taken from the websites of the projects themselves and shown only to name them and to say thank you. They are **not** part of the GPL licence of Car Assistant and carry no endorsement.
 
 Car Assistant runs as an app for [Home Assistant](https://www.home-assistant.io/) and is not affiliated with it.

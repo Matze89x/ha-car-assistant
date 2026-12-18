@@ -319,3 +319,18 @@ def test_one_month_is_every_month_and_not_every_1_months():
         de("za.every_months", months=1, n=1) == "jeden Monat"
         and de("za.every_both", km="15.000 km", months=6, n=6) == "alle 15.000 km oder 6 Monate"
     )
+
+
+def test_connection_map_texts_exist_in_every_shipped_language():
+    """Every EN text of the connection map (lm.* and lmz.*) has a DE, PL and FR text.
+
+    PL and FR were written by the assistant and may be improved by native speakers.
+    """
+    import json
+
+    keys = sorted(k for k in i18n.EN if k.startswith(("lm.", "lmz.")))
+    assert keys
+    assert [k for k in keys if k not in i18n.DE] == []
+    for code in ("pl", "fr"):
+        data = json.loads((i18n.LOCALES_DIR / f"{code}.json").read_text(encoding="utf-8"))
+        assert [k for k in keys if not str(data.get(k, "")).strip()] == [], code

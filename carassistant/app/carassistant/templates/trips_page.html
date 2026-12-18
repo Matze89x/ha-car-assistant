@@ -62,6 +62,7 @@
       <label>{{ _('f.category') }}<select name="category">{% for c in trip_categories %}<option value="{{ c }}">{{ _('category.' ~ c) }}</option>{% endfor %}</select></label></div>
     <div class="eq-acts"><button class="ghost-btn small">{{ icon('upload', 16) }} <span>{{ _('trips.import_gpx_btn') }}</span></button><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips-csv">{{ icon('upload', 16) }} <span>{{ _('trips.import_csv') }}</span></a></div>
   </form>
+  <div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trip-places">{{ icon('map-marker-radius', 16) }} <span>{{ _('places.link') }}</span></a></div>
   <p class="hint">{{ icon('info', 14) }} {{ _('exp.disclaimer') }}</p>
 </div>
 

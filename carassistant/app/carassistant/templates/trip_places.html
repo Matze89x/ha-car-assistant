@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head with context %}
+{% block content %}
+{# All own place names of the car (tripplaces_web.py): rename, radius, delete. A name is made on the page of a trip. #}
+{{ page_head('map-marker-radius', _('places.title'), help='trips') }}
+{% if not places %}
+<div class="card empty-state">{{ icon('map-marker-radius', 36) }}<p>{{ _('places.none') }}</p></div>
+{% else %}
+<section class="card">
+  <p class="hint">{{ icon('info', 14) }} {{ _('places.hint') }}</p>
+  {% for p in places %}
+  <form class="eq-edit tp-form" method="post" action="{{ base }}/v/{{ v.slug }}/trip-places/{{ p.id }}">
+    <div class="eq-two"><label>{{ _('places.name') }}<input type="text" name="name" maxlength="60" required value="{{ p.name }}"></label>
+      <label>{{ _('trips.name_radius') }}<select name="radius">{% for r in radii %}<option value="{{ r }}" {{ 'selected' if p.radius_m == r }}>{{ r }} m</option>{% endfor %}</select></label></div>
+    <div class="form-bar"><button class="danger" formaction="{{ base }}/v/{{ v.slug }}/trip-places/{{ p.id }}/delete" formnovalidate>{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>
+      <button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
+  </form>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

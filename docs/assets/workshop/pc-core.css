@@ -916,6 +916,14 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 /* the slogan: the same in every language */
 .about-tag { color: var(--muted); }
 .about-links, .about-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.about-join { text-align: left; }  /* the two ways to join in (a coffee, the chat): a window each - the mark as high as the window, name with its sentence, ONE button at the right under it */
+.about-join .about-row { display: grid; grid-template-columns: 84px 1fr; grid-template-areas: "logo main" "btn btn"; gap: 10px var(--ico-gap, 12px); align-items: start; }
+.about-join .mi-ic { grid-area: logo; width: 84px; height: 84px; align-self: start; }
+.about-join .about-main { grid-area: main; min-width: 0; }
+.about-join .button { grid-area: btn; justify-self: end; max-width: 100%; }
+@media (max-width: 400px) { .about-join .about-row { grid-template-columns: 56px 1fr; } .about-join .mi-ic { width: 56px; height: 56px; } }
+.about-join .thx-logo { background: none; box-shadow: none; border: 0; border-radius: 0; }  /* the real logo, clean */
+.about-join .thx-logo img { width: 100%; height: 100%; object-fit: contain; object-position: left top; display: block; }  /* the logo sits at the top left of its window */
 .about-links a.badge:hover { border-color: var(--accent); color: var(--text); }
 .brand-mark.big { width: 84px; height: 84px; border-radius: var(--r-l); box-shadow: 0 0 34px rgba(var(--accent-rgb), .28); }
 .about-made h3 { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 8px; font-size: 18px; }

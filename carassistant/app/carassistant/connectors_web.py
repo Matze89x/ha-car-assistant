@@ -5,12 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
 import time
 import zlib
 from datetime import UTC, datetime
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 from . import __version__, auth_web, config, connectors, db, deprecations, events, faultcatalog, linkmap, notify, scans, summary
 from .web import app, form_dict, go, render
@@ -117,6 +119,33 @@ async def _json(request: Request, limit: int):
     request.state.traffic_detail = _describe(data)
     request.state.api_data = data  # the connection map notes the values of a successful call
     return data, None
+
+
+_INTAKE_LOCK = threading.Lock()  # the deliveries run one after the other, as they did on the event loop (a retry of the same scan or sequence number must not be stored twice)
+
+
+def _intake(limit: int, allowed: bool = False):
+    """A delivery of the Plugin API: the body is read on the event loop (``await``), everything after it - the blocking SQLite work - runs on a worker thread
+    (``db.tx`` opens a connection of its own per call, so that is safe) and the loop keeps serving the other callers meanwhile. ``fn(request, vehicle_id, data)`` is a plain function."""
+
+    def wrap(fn):
+        async def route(request: Request, vehicle_id: int):
+            if allowed and not _allowed(request, vehicle_id):
+                return _err("forbidden", "This token is not allowed for this vehicle.", 403)
+            data, failed = await _json(request, limit)
+            if failed:
+                return failed
+            return await run_in_threadpool(_locked, fn, request, vehicle_id, data)
+
+        route.__name__, route.__doc__ = fn.__name__, fn.__doc__
+        return route
+
+    return wrap
+
+
+def _locked(fn, request, vehicle_id, data):
+    with _INTAKE_LOCK:
+        return fn(request, vehicle_id, data)
 
 
 def _err(code: str, message: str, status: int) -> JSONResponse:
@@ -345,17 +374,13 @@ def _write_settings(conn, request: Request, vehicle_id: int, data) -> tuple[list
 
 
 @app.put("/api/v1/vehicles/{vehicle_id}/plugin-settings")
-async def api_plugin_settings_put(request: Request, vehicle_id: int):
+@_intake(MAX_BODY, allowed=True)
+def api_plugin_settings_put(request: Request, vehicle_id: int, data):
     """The service changes some of ITS OWN settings: ``{"values": {"key": value}}``. Only keys the package marks ``service_writable`` (the administrator
     approved that list) and ``value`` fields; checked like the form; at most 30 calls a minute; a change is noted in the log (names, never values). The same
     values again change nothing: no write, no log line, no refresh (the answer still lists the keys; ``unchanged: true`` says so)."""
     from . import addons
 
-    if not _allowed(request, vehicle_id):
-        return _err("forbidden", "This token is not allowed for this vehicle.", 403)
-    data, failed = await _json(request, MAX_BODY)
-    if failed:
-        return failed
     if _rate_limited(request.state.api_token["id"]):
         return _err("rate_limited", "Too many calls; at most 30 a minute.", 429)
     with db.tx() as conn:
@@ -393,12 +418,8 @@ def _ingest_signals(conn, request: Request, vehicle_id: int, data) -> int:
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/data")
-async def api_data(request: Request, vehicle_id: int):
-    if not _allowed(request, vehicle_id):
-        return _err("forbidden", "This token is not allowed for this vehicle.", 403)
-    data, failed = await _json(request, MAX_BODY)
-    if failed:
-        return failed
+@_intake(MAX_BODY, allowed=True)
+def api_data(request: Request, vehicle_id: int, data):
     with db.tx() as conn:
         if conn.execute("SELECT 1 FROM vehicles WHERE id = ? AND archived = 0", (vehicle_id,)).fetchone() is None:
             return _err("not_found", "Vehicle not found.", 404)
@@ -432,13 +453,9 @@ def api_control(request: Request, vehicle_id: int):
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/logs")
-async def api_logs(request: Request, vehicle_id: int):
+@_intake(MAX_LOG_BODY, allowed=True)
+def api_logs(request: Request, vehicle_id: int, data):
     """Debug lines from the vehicle. Only accepted while debug is switched on for it (409 ``debug_off`` otherwise)."""
-    if not _allowed(request, vehicle_id):
-        return _err("forbidden", "This token is not allowed for this vehicle.", 403)
-    data, failed = await _json(request, MAX_LOG_BODY)
-    if failed:
-        return failed
     with db.tx() as conn:
         if conn.execute("SELECT 1 FROM vehicles WHERE id = ? AND archived = 0", (vehicle_id,)).fetchone() is None:
             return _err("not_found", "Vehicle not found.", 404)
@@ -471,11 +488,9 @@ def _vehicle_gate(request: Request, vehicle_id: int, conn):
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/track")
-async def api_track(request: Request, vehicle_id: int):
+@_intake(MAX_BIG_BODY)
+def api_track(request: Request, vehicle_id: int, data):
     """Positions of a drive (batches of up to 500 points, gzip allowed)."""
-    data, failed = await _json(request, MAX_BIG_BODY)
-    if failed:
-        return failed
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
@@ -503,11 +518,9 @@ def api_track_read(request: Request, vehicle_id: int, since: str | None = None, 
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/events")
-async def api_events(request: Request, vehicle_id: int):
+@_intake(MAX_BIG_BODY)
+def api_events(request: Request, vehicle_id: int, data):
     """Events with a time and maybe a place (traffic signs read, town borders crossed, ...); the newest 2000 per car are kept."""
-    data, failed = await _json(request, MAX_BIG_BODY)
-    if failed:
-        return failed
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
@@ -531,12 +544,10 @@ def api_events_read(request: Request, vehicle_id: int, since: str | None = None,
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/scan")
-async def api_scan(request: Request, vehicle_id: int):
+@_intake(MAX_BIG_BODY)
+def api_scan(request: Request, vehicle_id: int, data):
     """The report of a diagnostic scan (the control units that answered, their fault codes, a few live values): kept, shown on the Security page and
     compared with the scan before. The same scan sent again (the same ``ts``) is answered ``duplicate`` and kept once."""
-    data, failed = await _json(request, MAX_BIG_BODY)
-    if failed:
-        return failed
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
@@ -553,12 +564,10 @@ async def api_scan(request: Request, vehicle_id: int):
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/fault-catalog")
-async def api_fault_catalog(request: Request, vehicle_id: int):
+@_intake(MAX_CATALOG_BODY)
+def api_fault_catalog(request: Request, vehicle_id: int, data):
     """The fault texts of THIS car (feature ``fault-catalog-plugin``): control unit + number -> code and text in English / German, once per version of the
     plugin's list. It replaces the list of the car (an empty ``entries`` removes it); a fault of a scan that names its ``num`` is explained by it first."""
-    data, failed = await _json(request, MAX_CATALOG_BODY)
-    if failed:
-        return failed
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
@@ -579,12 +588,10 @@ def api_fault_catalog_read(request: Request, vehicle_id: int):
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/scan-state")
-async def api_scan_state(request: Request, vehicle_id: int):
+@_intake(MAX_BODY)
+def api_scan_state(request: Request, vehicle_id: int, data):
     """How far the diagnosis is that the person began (feature ``scan-state``): the state of the request, the seconds until the car is expected to be in touch, what the plugin does now, the
     control units it has found so far. News of the moment - only the newest is kept, and it counts only for the diagnosis begun BEFORE it arrived (``scans.progress``). Every key is optional."""
-    data, failed = await _json(request, MAX_BODY)
-    if failed:
-        return failed
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
@@ -609,11 +616,9 @@ def api_scans_read(request: Request, vehicle_id: int, since: str | None = None, 
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/trip-summary")
-async def api_trip_summary(request: Request, vehicle_id: int):
+@_intake(MAX_BODY)
+def api_trip_summary(request: Request, vehicle_id: int, data):
     """The values of the car's own trip computer for the drive that just ended (consumption, average speed, duration)."""
-    data, failed = await _json(request, MAX_BODY)
-    if failed:
-        return failed
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
@@ -627,11 +632,9 @@ async def api_trip_summary(request: Request, vehicle_id: int):
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/refuel")
-async def api_refuel(request: Request, vehicle_id: int):
+@_intake(MAX_BODY)
+def api_refuel(request: Request, vehicle_id: int, data):
     """A refuel the car noticed. Added to the fuel log, marked with the plugin; duplicates for the same day and mileage are ignored."""
-    data, failed = await _json(request, MAX_BODY)
-    if failed:
-        return failed
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
@@ -645,11 +648,9 @@ async def api_refuel(request: Request, vehicle_id: int):
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/signals")
-async def api_signals(request: Request, vehicle_id: int):
+@_intake(MAX_BIG_BODY)
+def api_signals(request: Request, vehicle_id: int, data):
     """Free, car-specific values the app only keeps (and shows on the Debug page)."""
-    data, failed = await _json(request, MAX_BIG_BODY)
-    if failed:
-        return failed
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
@@ -801,17 +802,13 @@ def _batch_part(conn, request: Request, vehicle_id: int, name: str, value, stamp
 
 
 @app.post("/api/v1/vehicles/{vehicle_id}/batch")
-async def api_batch(request: Request, vehicle_id: int):
+@_intake(MAX_BATCH_BODY, allowed=True)
+def api_batch(request: Request, vehicle_id: int, data):
     """One delivery for everything a plugin has to say at once (feature ``batch``, format ``batch-1``): ``{"seq": 7, "t": "<iso>", "data": {fields}, "signals": {name: value},
     "settings": {key: value}, "events": [...], "track": [[t, lat, lon, speed], ...]}``. Every part is optional and goes through the same function as its single endpoint; each part is
     applied (and committed) on its own, so one bad part blocks nothing. The answer is ``{"ok": true, "seq": 7, "parts": {"data": 200, "settings": 422}}`` (+ ``errors`` for the failed ones)."""
     from . import addons
 
-    if not _allowed(request, vehicle_id):
-        return _err("forbidden", "This token is not allowed for this vehicle.", 403)
-    data, failed = await _json(request, MAX_BATCH_BODY)
-    if failed:
-        return failed
     if not isinstance(data, dict):
         return _err("invalid_body", "The body must be a JSON object.", 422)
     seq = data.get("seq")

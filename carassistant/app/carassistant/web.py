@@ -4162,6 +4162,7 @@ from . import (  # noqa: E402,F401
     tiles_web,
     traffic_web,
     tripimport_web,
+    tripplaces_web,
     vehiclebackup_web,
     wallbox_web,
     widgets_web,
