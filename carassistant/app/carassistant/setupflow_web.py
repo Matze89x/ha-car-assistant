@@ -388,11 +388,11 @@ async def flow_post(request: Request, vid: int, aid: int):
                 ),  # all settings, with what was just typed
             }
             if cur["type"] == "check":
-                ok, message, answer = pluginsvc.ask(addon["id"], cur["action"], payload, vid, user)
+                ok, message, answer = await run_in_threadpool(pluginsvc.ask, addon["id"], cur["action"], payload, vid, user)
                 if wanted := _asked_for(answer, ask_keys):  # not a failure: the service needs one more thing to finish the login
                     return again(asked=asked | wanted, result={"ok": None, "ask": True, "message": message or tr("flow.ask_more")})
             else:
-                ok, message, headers, body = pluginsvc.fetch(addon["id"], cur["action"], payload, vid, user)
+                ok, message, headers, body = await run_in_threadpool(pluginsvc.fetch, addon["id"], cur["action"], payload, vid, user)
             if not ok:
                 if message in ("not running", "no answer"):
                     message = tr("addon.button_down")

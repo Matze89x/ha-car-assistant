@@ -350,6 +350,8 @@ def _read(
     url, headers, check = _where(source, path)
     if row is not None and row["etag"]:
         headers = {**headers, "If-None-Match": row["etag"]}
+    if conn.in_transaction:
+        conn.commit()  # (no write lock of the whole database while we wait for the network - as fetch_package does)
     try:
         data = _http(url, headers, check, **({"limit": limit} if limit != MAX_FILE else {}))
     except SourceError as exc:

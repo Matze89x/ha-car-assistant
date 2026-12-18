@@ -42,7 +42,7 @@ The description of one package, see [plugins.md](plugins.md) (id, name, version,
 
 ## Troubleshooting
 
-- The package does not show up: press *Update list* under *Add* (nothing is read on its own unless you switch on the daily check in *Settings → System → Package updates*). One source is one repository for Integrations and Plugins alike; the repository may have `integrations/`, `plugins/` or both - a missing folder is fine. The kind's `index.json` must list the package.
+- The package does not show up: press *Update list* under *Add* (besides the daily look for updates, which is on by default and has one switch under *Settings → System → Updates*, nothing is read on its own). One source is one repository for Integrations and Plugins alike; the repository may have `integrations/`, `plugins/` or both - a missing folder is fine. The kind's `index.json` must list the package.
 - Each package lives in a folder named exactly like its `id` (`plugins/<id>/plugin.json`). An id uses lowercase letters, digits, `-` and `_` only (2-41 characters); anything else is left out and the reason is shown on the source.
 - A private repository needs a token (read access to contents).
 - The index may be `{"packages": [...]}` or a bare list. A root `index.json` with `{"name": "..."}` gives the source its name.

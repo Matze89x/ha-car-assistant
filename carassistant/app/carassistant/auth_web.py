@@ -83,6 +83,20 @@ ADMIN_ONLY = frozenset(
         "/settings/language",
         "/settings/theme",
         "/settings/accent",
+        "/settings/pre-update.db",  # a raw copy of the database: users, password hashes, tokens, every car
+        "/setup/language",  # the language is one choice for the whole app
+        "/settings/timezone",
+        "/settings/datetime",
+        "/settings/navigation",
+        "/settings/mqtt-groups",
+        "/settings/mqtt-source",
+        "/settings/mqtt-notices",
+        "/settings/mqtt-rebuild",
+        "/settings/mqtt-check",
+        "/settings/pl-price",
+        "/settings/google",
+        "/integrations/mqtt",
+        "/integrations/homeassistant",
     }
 )
 

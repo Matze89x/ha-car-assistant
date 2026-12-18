@@ -1810,6 +1810,7 @@ def service_revoke(request: Request, vid: int, aid: int):
         if addon is None:
             return go(request, f"/v/{vid}/plugins", "addon.err_id")
         pluginsvc.revoke(conn, addon)
+    pluginsvc.stop(addon["id"])
     events.changed()
     return go(request, _where(addon["kind"], vid), "saved")
 

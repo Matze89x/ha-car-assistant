@@ -25,8 +25,14 @@ INSTALL = (
 )
 
 OFFER = (  # the source offers a newer version of a package and keeps its changelog (as if it had been read a minute ago: nothing goes online)
-    "import json, sys; from datetime import UTC, datetime; from carassistant import db\n"
+    "import json, sys, time; from datetime import UTC, datetime; from carassistant import db\n"
     "spec = json.loads(sys.argv[1])\n"
+    "for _ in range(60):  # the app lists its copy of the standard source when it starts, without holding the database while it waits: seed AFTER that, or it is overwritten\n"
+    "    with db.tx() as conn:\n"
+    "        if conn.execute('SELECT COUNT(*) FROM source_packages').fetchone()[0]:\n"
+    "            break\n"
+    "    time.sleep(0.5)\n"
+    "time.sleep(1.5)\n"
     "with db.tx() as conn:\n"
     "    source = conn.execute('SELECT id FROM sources LIMIT 1').fetchone()['id']\n"
     "    conn.execute('DELETE FROM source_packages WHERE source_id = ? AND kind = ? AND pkg_id = ?', (source, spec['kind'], spec['id']))\n"
@@ -78,7 +84,13 @@ FRESH = (  # a fresh installation with a car: nobody has an account yet and the 
 
 
 SOURCE_ERROR = (  # the sources stand in the state a failed reading leaves (set after the start: the app reads the copy that came with it when it starts and clears the error)
-    "import sqlite3, sys; db = sqlite3.connect(sys.argv[1] + '/carassistant.db'); db.execute('UPDATE sources SET error = ?', (sys.argv[2],)); db.commit()"
+    "import sqlite3, sys, time; db = sqlite3.connect(sys.argv[1] + '/carassistant.db')\n"
+    "for _ in range(60):  # after the app's first listing of its copy of the standard source (it clears the error when it is done)\n"
+    "    if db.execute('SELECT COUNT(*) FROM source_packages').fetchone()[0]:\n"
+    "        break\n"
+    "    time.sleep(0.5)\n"
+    "time.sleep(1.5)\n"
+    "db.execute('UPDATE sources SET error = ?', (sys.argv[2],)); db.commit()"
 )
 
 

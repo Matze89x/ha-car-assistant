@@ -7,6 +7,7 @@ render lists and forms from these definitions, so adding a record type needs no 
 from __future__ import annotations
 
 import calendar
+import math
 import re
 import sqlite3
 from collections.abc import Callable
@@ -93,9 +94,12 @@ def wide_field(f: Field) -> bool:
 
 def parse_float(raw: str, label: str) -> float:
     try:
-        return float(raw.strip().replace(",", "."))
+        value = float(raw.strip().replace(",", "."))
     except ValueError:
         raise FormError("err.number", label) from None
+    if not math.isfinite(value) or abs(value) > 1e12:  # nan, inf, 1e999: stored they would break the page that shows them
+        raise FormError("err.number", label)
+    return value
 
 
 def parse_distance(raw: str, label: str) -> float:
@@ -293,7 +297,7 @@ def _trip_prepare(values: dict) -> dict:
             raise FormError("err.trip_far", "f.end_km")  # one trip of more than that is a typo (a missing digit, a swapped field)
         values["distance_km"] = float(end - start)
     else:
-        values["distance_km"] = None
+        values.pop("distance_km", None)  # (a recorded trip keeps its distance; one derived from an odometer pair is cleared in update())
     day = values.get("date")
     if day and str(day) > date.today().isoformat():
         raise FormError("err.trip_future", "f.date")  # a trip that has not happened yet
@@ -691,6 +695,11 @@ def update(conn: sqlite3.Connection, entity: Entity, vehicle_id: int, row_id: in
     if entity.after:  # what the row was before this save: the hook acts on a CHANGE (done just now), not on a row that was saved again
         before = conn.execute(f"SELECT done FROM {entity.table} WHERE id = ? AND vehicle_id = ?", (row_id, vehicle_id)).fetchone()
         was_done = bool(before["done"]) if before else None
+    if entity.table == "trips" and "distance_km" not in values:
+        conn.execute(
+            "UPDATE trips SET distance_km = NULL WHERE id = ? AND vehicle_id = ? AND start_km IS NOT NULL AND end_km IS NOT NULL",
+            (row_id, vehicle_id),
+        )  # (the distance was made from the two odometer readings, and they are gone now)
     sets = ", ".join(f"{k} = ?" for k in values)
     conn.execute(
         f"UPDATE {entity.table} SET {sets} WHERE id = ? AND vehicle_id = ?",

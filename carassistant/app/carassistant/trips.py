@@ -89,7 +89,10 @@ def _place(lat: float, lon: float) -> str:
 def import_gpx(conn: sqlite3.Connection, vehicle_id: int, data: bytes, category: str = "private") -> int:
     points = parse_gpx(data)
     first, last = _parse_ts(points[0][2]), _parse_ts(points[-1][2])
-    day = (first or datetime.now(UTC)).date().isoformat()
+    first, last = (
+        t.astimezone() if t else None for t in (first, last)
+    )  # local time like the trips made from a track (a naive time is read as local)
+    day = (first or datetime.now().astimezone()).date().isoformat()
     distance = round(track_distance_km(points), 2)
     trip_id = conn.execute(
         """INSERT INTO trips(vehicle_id, date, start_time, end_time, start_place, end_place, category, source, distance_km)

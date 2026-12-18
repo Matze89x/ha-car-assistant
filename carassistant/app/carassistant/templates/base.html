@@ -28,6 +28,7 @@
   {% elif theme_file %}<link rel="stylesheet" href="{{ base }}/static/themes/{{ theme_file }}.css?v={{ asset_v }}">{% endif %}
   <style id="accent-custom">{{ accent_css|safe }}</style>
   <script src="{{ base }}/static/app.js?v={{ asset_v }}" defer></script>
+  <script src="{{ base }}/static/resume.js?v={{ asset_v }}" defer></script>
   <script src="{{ base }}/static/oldbrowser.js?v={{ asset_v }}" defer></script>
   {% if live_poll %}<script src="{{ base }}/static/livepoll.js?v={{ asset_v }}" defer></script>{% endif %}
   {% block head %}{% endblock %}

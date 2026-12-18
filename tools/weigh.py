@@ -35,6 +35,7 @@ FIRST_VISIT = (  # what templates/base.html loads on every page (a theme file is
     "themes/light.css",
     "app.js",
     "oldbrowser.js",
+    "resume.js",
     "livepoll.js",
     "notices.js",
 )

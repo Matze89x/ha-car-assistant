@@ -71,7 +71,9 @@ def level_changed(conn: sqlite3.Connection, vehicle_id: int, old, new) -> bool:
             return False
     km = summary.current_odometer(conn, vehicle_id)
     day = now.date().isoformat()
-    for row in conn.execute("SELECT odometer_km FROM fuel WHERE vehicle_id = ? AND date = ?", (vehicle_id, day)):
+    for row in conn.execute(
+        "SELECT odometer_km FROM fuel WHERE vehicle_id = ? AND date = ? AND COALESCE(fuel_kind, 'main') = ?", (vehicle_id, day, kind)
+    ):
         if km is None or row["odometer_km"] is None or abs(row["odometer_km"] - km) <= 5:
             return False  # the person has logged this refuel already
     conn.execute(

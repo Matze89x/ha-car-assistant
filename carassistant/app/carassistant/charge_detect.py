@@ -142,7 +142,9 @@ def _close(conn: sqlite3.Connection, vehicle_id: int, session, battery_kwh, kind
     day = ended.astimezone().date().isoformat()
     km = session["odometer_km"]
     own_entry = conn.execute("SELECT 1 FROM fuel WHERE vehicle_id = ? AND date = ? AND auto_kind IS NOT NULL", (vehicle_id, day)).fetchone()
-    for row in conn.execute("SELECT odometer_km FROM fuel WHERE vehicle_id = ? AND date = ?", (vehicle_id, day)):
+    for row in conn.execute(
+        "SELECT odometer_km FROM fuel WHERE vehicle_id = ? AND date = ? AND COALESCE(fuel_kind, 'main') = ?", (vehicle_id, day, kind)
+    ):
         if (km is None or row["odometer_km"] is None or abs(row["odometer_km"] - km) <= 5) and own_entry is None:
             return False  # the person logged this charge already
     price = home_price(conn, vehicle_id) if counted else None  # the wallbox knows the energy; the person's price at home makes it money

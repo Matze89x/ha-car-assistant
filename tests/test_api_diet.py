@@ -23,8 +23,8 @@ def api(env):
 @pytest.fixture(autouse=True)
 def _nothing_counted_before():
     traffic.forget_pending()
-    from carassistant import connectors_web
     from carassistant import web as _web  # noqa: F401  (the routes load first: connectors_web alone is a circular import)
+    from carassistant import connectors_web  # isort: skip
 
     connectors_web._setting_calls.clear()  # (the rate limit of the settings writes is global memory, too)
     yield

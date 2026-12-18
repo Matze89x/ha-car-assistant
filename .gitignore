@@ -16,6 +16,7 @@ CLAUDE.local.md
 .claude/settings.local.json
 .claude/launch.json
 .claude/*.bak
+.claude/worktrees/
 CLAUDE.md
 tools/guard/
 .DS_Store

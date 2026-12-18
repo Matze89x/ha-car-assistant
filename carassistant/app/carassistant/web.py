@@ -112,7 +112,9 @@ from .mqtt_ha import publisher
 log = logging.getLogger(__name__)
 
 HERE = Path(__file__).parent
-ALLOWED_CLIENTS = {"172.30.32.2", "127.0.0.1", "::1"}  # Supervisor ingress gateway + localhost
+ALLOWED_CLIENTS = {
+    "172.30.32.2"
+}  # the Supervisor ingress gateway only: a plugin service on this machine (loopback) is a stranger to the pages, it has the Plugin API
 INGRESS_PATH = re.compile(r"^/api/hassio_ingress/[A-Za-z0-9_\-]+$")
 ENTITY_ID = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 

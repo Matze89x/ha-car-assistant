@@ -27,7 +27,7 @@ def data_dir() -> Path:
 
 def files_dir() -> Path:
     path = data_dir() / "files"
-    path.mkdir(parents=True, exist_ok=True)
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)  # (closed: a plugin service runs as another user and must not read the documents)
     return path
 
 

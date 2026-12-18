@@ -53,7 +53,10 @@ def run_once(state: dict[str, float], now: float) -> None:
                 autoupdate.start()  # off unless an administrator switched it on
             except Exception:
                 log.exception("Reading the sources failed")
-        if appupdate.due(conn):
+        if (
+            appupdate.due(conn) and now - state.get("updtry", -1e9) >= 3600
+        ):  # (a look that failed - no connection - is tried again in an hour, not at every pass)
+            state["updtry"] = now
             try:
                 appupdate.check(conn)
             except Exception:

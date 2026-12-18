@@ -42,7 +42,7 @@ Die Beschreibung eines Pakets, siehe [plugins.de.md](plugins.de.md) (id, name, v
 
 ## Fehlersuche
 
-- Das Paket erscheint nicht: *Liste aktualisieren* unter *Hinzufügen* drücken (von selbst wird nichts gelesen, außer du schaltest die tägliche Prüfung unter *Einstellungen → System → Paket-Updates* ein). Eine Quelle ist ein Repository für Integrationen und Plugins zugleich; es darf `integrations/`, `plugins/` oder beides enthalten – ein fehlender Ordner ist in Ordnung. Die `index.json` der Art muss das Paket auflisten.
+- Das Paket erscheint nicht: *Liste aktualisieren* unter *Hinzufügen* drücken (außer der täglichen Suche nach Updates, die standardmäßig an ist und einen Schalter unter *Einstellungen → System → Updates* hat, wird von selbst nichts gelesen). Eine Quelle ist ein Repository für Integrationen und Plugins zugleich; es darf `integrations/`, `plugins/` oder beides enthalten – ein fehlender Ordner ist in Ordnung. Die `index.json` der Art muss das Paket auflisten.
 - Jedes Paket liegt in einem Ordner mit genau seiner `id` (`plugins/<id>/plugin.json`). Eine id nutzt nur Kleinbuchstaben, Ziffern, `-` und `_` (2-41 Zeichen); alles andere wird ausgelassen, der Grund steht an der Quelle.
 - Ein privates Repository braucht einen Token (Lesezugriff auf Inhalte).
 - Der Index darf `{"packages": [...]}` oder eine nackte Liste sein. Eine Wurzel-`index.json` mit `{"name": "..."}` gibt der Quelle ihren Namen.

@@ -15,18 +15,21 @@ import threading
 import time
 from http.cookies import SimpleCookie
 
-from . import accounts, connectors, db, framehead, pluginsvc, themes, traffic
+from . import accounts, config, connectors, db, framehead, pluginsvc, themes, traffic
 from .auth_web import COOKIE
 
 log = logging.getLogger(__name__)
 MAX_BODY = 8_000_000
 MAX_ANSWER = 16_000_000
 TIMEOUT = 30
-LOCAL_CLIENTS = {
-    "172.30.32.2",
-    "127.0.0.1",
-    "::1",
-}  # the Supervisor gateway (ingress) and this machine: where non-public routes may come from
+LOCAL_CLIENTS = {"172.30.32.2"}  # the Supervisor gateway (ingress): where non-public routes may come from
+DEV_CLIENTS = {"127.0.0.1", "::1"}  # ... and this machine, in dev mode only (a service on this machine is a stranger to the pages)
+
+
+def _local(client: str) -> bool:
+    return client in LOCAL_CLIENTS or (client in DEV_CLIENTS and config.dev_mode())
+
+
 DROP_REQUEST = {
     "host",
     "cookie",
@@ -151,7 +154,7 @@ def identity(headers: list[tuple[bytes, bytes]], query: str, client: str) -> lis
     user = _session_user(headers)
     if user is not None:
         out.append(("X-CA-User", str(user["id"])))
-    elif client in LOCAL_CLIENTS:
+    elif _local(client):
         out.append(("X-CA-User", "ha"))
     return out
 
@@ -240,7 +243,7 @@ class PluginProxy:
             query = scope.get("query_string", b"").decode("latin-1")
             await asyncio.to_thread(refused, route, scope["method"], scope["path"], query)  # the service never sees the request
             return await _reply(send, 401, b"unauthorized")
-        if not route["public"] and client not in LOCAL_CLIENTS and not await asyncio.to_thread(_signed_in, scope.get("headers", [])):
+        if not route["public"] and not _local(client) and not await asyncio.to_thread(_signed_in, scope.get("headers", [])):
             return await _reply(send, 404, b"not found")  # from outside only for a signed-in person
         if not route["public"] and not frame_ok(scope["method"], scope.get("headers", [])):
             return await _reply(send, 403, b"missing header X-Requested-With: frame")

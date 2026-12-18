@@ -41,6 +41,7 @@ FILES_ROOM = (
 LISTS = (
     "odometer",
     "service",
+    "fixed_costs",  # (before the appointments: the appointment of a contract end follows the new number of its cost)
     "appointments",
     "mods",
     "tires",
@@ -49,7 +50,6 @@ LISTS = (
     "fuel",
     "trips",
     "counters",
-    "fixed_costs",
     "parts",
     "documents",
     "vehicle_media",

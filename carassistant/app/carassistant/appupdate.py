@@ -32,6 +32,8 @@ def enabled(conn: sqlite3.Connection) -> bool:
 
 def check(conn: sqlite3.Connection) -> bool:
     """Read the file and remember the version; False when it could not be read (the old value stays)."""
+    if conn.in_transaction:
+        conn.commit()  # (no write lock of the whole database while we wait for the network)
     try:
         request = urllib.request.Request(URL, headers={"User-Agent": "car-assistant-update-check"})
         with diag.out("app-update", URL) as seen, urllib.request.urlopen(request, timeout=10) as answer:  # noqa: S310 (a fixed https address)

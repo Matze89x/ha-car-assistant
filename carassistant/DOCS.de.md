@@ -64,10 +64,11 @@ Standardmäßig an, **wenn ein Broker gefunden wird** (zum Beispiel die Mosquitt
 
 Schalte es im Reiter *Konfiguration* oder unter *Einstellungen → System* ein. Die App fragt den Supervisor nach dem Broker und verbindet sich automatisch; für einen externen Broker trägst du Adresse, Port und Zugangsdaten an derselben Stelle ein.
 
-## Datenschutz: nichts geht von allein ins Internet
+## Datenschutz: deine Daten bleiben bei dir
+- **Updates:** standardmäßig an. Einmal am Tag werden die Versionsnummer von Car Assistant und deine Paketquellen gelesen; ein Schalter unter *Einstellungen → System → Updates* stellt es ab.
 - **Karteninfos:** standardmäßig aus. Unter *Einstellungen → System* schaltest du *Karteninfos anzeigen* ein (Leaflet mitgeliefert, OpenStreetMap-Kacheln, Ortsnamen der Fahrten). Car Assistant holt die Kacheln für dich und behält sie eine Woche und fragt bei OpenStreetMap einmal nach Straße und Ort von Start und Ziel jeder Fahrt, damit das Fahrtenbuch Namen statt Koordinaten zeigt (die Antworten werden behalten). OpenStreetMap sieht also die Adresse deines Servers, den Kartenausschnitt und diese Koordinaten - nicht dein Handy oder deine Home-Assistant-Adresse.
 - **Spritpreise:** Die Tankstellensuche nutzt OpenStreetMap; für Live-Preise in Deutschland trägst du **deinen eigenen** kostenlosen Schlüssel von https://creativecommons.tankerkoenig.de ein (*Einstellungen → System*). Es gibt keinen eingebauten Schlüssel. Daten: CC BY 4.0, tankerkoenig.de.
-- **Quellen:** Eine Quelle wird nur gefragt, wenn du sie hinzufügst, *Aktualisieren* drückst oder etwas installierst.
+- **Quellen:** Eine Quelle wird nur gefragt, wenn du sie hinzufügst, *Aktualisieren* drückst oder etwas installierst, und bei der täglichen Suche nach Updates.
 - **Benachrichtigungen über das Web** (Browser-Push) werden nur auf einer über https geöffneten Seite angeboten.
 
 ## Plugins mit Dienst

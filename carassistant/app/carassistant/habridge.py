@@ -97,7 +97,7 @@ UNITS: dict[str, dict[str, tuple]] = {
     "%": {"%": (1, 0)},
     "°": {"°": (1, 0), "deg": (1, 0), "rad": (57.29577951308232, 0)},
     "l/100km": {"l/100km": (1, 0), "kwh/100km": (1, 0), "wh/km": (0.1, 0), "kwh/km": (100, 0), "l/km": (100, 0)}
-    | {"km/l": ("inv", 100), "km/kwh": ("inv", 100), "mi/kwh": ("inv", 160.9344)}
+    | {"km/l": ("inv", 100), "km/kwh": ("inv", 100), "mi/kwh": ("inv", 62.137119)}
     | {"mpg": ("inv", 235.214583), "mpg(us)": ("inv", 235.214583), "mpg(uk)": ("inv", 282.480936), "mpg(imp)": ("inv", 282.480936)},
 }
 # the units the options of a slot offer (the rest of the table is understood when an entity brings it)

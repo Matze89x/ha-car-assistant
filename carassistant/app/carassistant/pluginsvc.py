@@ -338,7 +338,7 @@ def approve(conn, addon: dict) -> str | None:
 def revoke(conn, addon: dict) -> None:
     conn.execute("UPDATE vehicle_addons SET svc_ok = NULL WHERE id = ?", (addon["id"],))
     _event(addon, "info", "The approval was taken back - the service is stopped", conn)
-    stop(addon["id"])
+    # (the caller stops it AFTER its transaction: stop() writes its own line on a second connection and would wait for this one)
 
 
 def _event(addon: dict | sqlite3.Row, level: str, text: str, conn=None, mirror: str | None = None) -> None:

@@ -224,7 +224,7 @@ def estimate_range(conn: sqlite3.Connection, vehicle) -> dict | None:
     if per100 <= 0:
         return None
     row = conn.execute(
-        "SELECT odometer_km FROM fuel WHERE vehicle_id = ? AND full_tank = 1 AND odometer_km IS NOT NULL ORDER BY odometer_km DESC LIMIT 1",
+        "SELECT odometer_km FROM fuel WHERE vehicle_id = ? AND full_tank = 1 AND COALESCE(fuel_kind, 'main') = 'main' AND odometer_km IS NOT NULL ORDER BY odometer_km DESC LIMIT 1",
         (vehicle["id"],),
     ).fetchone()
     if row is None:

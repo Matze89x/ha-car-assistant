@@ -138,7 +138,7 @@ def test_report_page_and_trip_export(client):
     client.post(f"/v/{vid}/e/trips", data={"date": "2026-03-04", "start_km": "100", "end_km": "140", "purpose": "Meeting"})
     pdf = client.get(f"/v/{vid}/trips-export.pdf?start=2026-01-01&end=2026-12-31")
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
-    csv = client.get(f"/v/{vid}/trips-export.csv")
+    csv = client.get(f"/v/{vid}/trips-export.csv?start=2026-01-01&end=2026-12-31")
     assert csv.status_code == 200 and b"Meeting" in csv.content
     assert client.get(f"/v/{vid}/trips-export.xml").status_code == 404
 

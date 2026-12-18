@@ -1,3 +1,6 @@
+import os
+import time
+
 import pytest
 
 from carassistant import trips
@@ -14,7 +17,36 @@ def test_haversine_known_distance():
     assert abs(trips.haversine_km(52.52, 13.405, 52.53, 13.405) - 1.112) < 0.01
 
 
-def test_parse_and_import_gpx(conn, vehicle):
+@pytest.fixture()
+def tz_utc():
+    old = os.environ.get("TZ")
+    os.environ["TZ"] = "UTC"
+    time.tzset()
+    yield
+    if old is None:
+        os.environ.pop("TZ", None)
+    else:
+        os.environ["TZ"] = old
+    time.tzset()
+
+
+def test_a_gpx_trip_is_stored_in_local_time_like_a_track_trip(conn, vehicle):
+    old = os.environ.get("TZ")
+    os.environ["TZ"] = "Europe/Berlin"
+    time.tzset()
+    try:
+        trip_id = trips.import_gpx(conn, vehicle, GPX.replace(b"2026-05-01T07", b"2026-05-01T22"), "private")
+        trip = conn.execute("SELECT * FROM trips WHERE id = ?", (trip_id,)).fetchone()
+        assert trip["date"] == "2026-05-02" and trip["start_time"] == "00:00"  # (22:00 UTC is midnight of the next day in summer time)
+    finally:
+        if old is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = old
+        time.tzset()
+
+
+def test_parse_and_import_gpx(conn, vehicle, tz_utc):
     trip_id = trips.import_gpx(conn, vehicle, GPX, "business")
     trip = conn.execute("SELECT * FROM trips WHERE id = ?", (trip_id,)).fetchone()
     assert trip["source"] == "gpx" and trip["category"] == "business"

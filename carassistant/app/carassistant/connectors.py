@@ -646,7 +646,9 @@ def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str
         if lat is None or lon is None:
             raise ApiError("invalid_value", "Every point needs lat and lon.", 422)
         try:
-            ts = _iso(item["ts"]) if item.get("ts") is not None else _now()
+            ts = (
+                min(_iso(item["ts"]), _now()) if item.get("ts") is not None else _now()
+            )  # (a clock that is ahead: taken as now, never frozen in the future)
         except ValueError as exc:
             raise ApiError("invalid_value", "'ts' must be an ISO time like 2026-11-15T08:30:00Z.", 422) from exc
         rows.append((vehicle_id, ts, round(lat, 6), round(lon, 6), speed))
@@ -669,10 +671,13 @@ def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str
         "INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, speed_kmh, src) VALUES(?,?,?,?,?,?)",
         [(*row, src[:SRC_MAX] if src else None) for row in rows],
     )
-    conn.execute(
-        "DELETE FROM vehicle_track WHERE vehicle_id = ? AND id NOT IN (SELECT id FROM vehicle_track WHERE vehicle_id = ? ORDER BY id DESC LIMIT ?)",
-        (vehicle_id, vehicle_id, MAX_TRACK_KEEP),
-    )
+    if (
+        conn.execute("SELECT COUNT(*) FROM vehicle_track WHERE vehicle_id = ?", (vehicle_id,)).fetchone()[0] > MAX_TRACK_KEEP + 500
+    ):  # (trimmed in steps: not at every point)
+        conn.execute(
+            "DELETE FROM vehicle_track WHERE vehicle_id = ? AND id NOT IN (SELECT id FROM vehicle_track WHERE vehicle_id = ? ORDER BY id DESC LIMIT ?)",
+            (vehicle_id, vehicle_id, MAX_TRACK_KEEP),
+        )
     newest = max(rows, key=lambda r: r[1])
     at = newest[1] if any(timed) else None  # the point's own time, when it has one
     _store(conn, vehicle_id, "position", f"{newest[2]:.6f},{newest[3]:.6f}", at)
@@ -825,7 +830,10 @@ def ingest_refuel(conn: sqlite3.Connection, vehicle_id: int, data: dict, source:
     if not isinstance(full, bool):
         raise ApiError("invalid_value", "'full_tank' must be true or false.", 422)
     km = round(km) if km is not None else None
-    same = conn.execute("SELECT odometer_km FROM fuel WHERE vehicle_id = ? AND date = ?", (vehicle_id, day)).fetchall()
+    same = conn.execute(
+        "SELECT odometer_km FROM fuel WHERE vehicle_id = ? AND date = ? AND COALESCE(fuel_kind, 'main') = ?",
+        (vehicle_id, day, kind or "main"),
+    ).fetchall()
     if any(km is None or r["odometer_km"] is None or abs(r["odometer_km"] - km) <= 5 for r in same):
         return "ignored (an entry for this day and mileage exists)"
     unfinished = amount is None  # the car noticed it but knows no amount: the person completes it, like a refuel noticed by the app

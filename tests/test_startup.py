@@ -71,6 +71,7 @@ def test_server_really_starts_and_migrates_a_fresh_data_folder(tmp_path):
         **os.environ,
         "CARASSISTANT_DATA": str(tmp_path),
         "CARASSISTANT_PORT": str(port),
+        "CARASSISTANT_DEV": "1",  # (this machine is no longer the ingress gateway: only dev mode trusts loopback)
         "PYTHONPATH": str(ROOT / "carassistant" / "app"),
     }
     for var in ("SUPERVISOR_TOKEN", "MQTT_HOST"):

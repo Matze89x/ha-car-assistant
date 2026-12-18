@@ -229,7 +229,7 @@ def restore(data: zipsource.Source, passphrase: str = "") -> None:
                 check.close()
 
             safety_dir = config.data_dir() / "backups"
-            safety_dir.mkdir(exist_ok=True)
+            safety_dir.mkdir(mode=0o700, exist_ok=True)
             stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
             with (safety_dir / f"pre-restore-{stamp}.zip").open("wb") as kept:
                 create(safety=True, out=kept)  # (on the disk, piece by piece: the files of the app may be many)
@@ -242,7 +242,7 @@ def restore(data: zipsource.Source, passphrase: str = "") -> None:
             shutil.copyfile(tmp_db, target)
             files = config.files_dir()
             shutil.rmtree(files, ignore_errors=True)
-            files.mkdir(parents=True, exist_ok=True)
+            files.mkdir(mode=0o700, parents=True, exist_ok=True)
             for name in names:
                 if name.startswith("files/") and not name.endswith("/"):
                     dest = files / PurePosixPath(name).relative_to("files")
