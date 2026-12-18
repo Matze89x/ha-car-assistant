@@ -4,6 +4,16 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.19 Beta
+- **Sicherheit - dieses Update wird allen empfohlen, die Plugins mit einem Dienst nutzen.**
+- **Sicherheit:** Seiten und Antworten von Plugin-Diensten tragen jetzt sichere Standard-Header: der Browser darf den Typ einer Datei nicht erraten, Links geben nur die Adresse dieser Seite als Herkunft weiter, fremde Seiten dürfen eine Plugin-Seite nicht einbetten, und eine Plugin-Seite kann ihre Formulare oder ihre Basis-Adresse nicht auf eine fremde Seite richten. Setzt ein Plugin einen dieser Header selbst, bleibt seiner.
+- **Stabilität:** Lieferungen von Plugins (Daten, Protokolle, Spuren, Ereignisse, Scans, Fahrten, Tankungen, Signale, Pakete, Plugin-Einstellungen) halten den Rest der App beim Schreiben nicht mehr auf. Die Seiten bleiben schnell, auch wenn ein Plugin viel auf einmal sendet; die Lieferungen werden weiter nacheinander gespeichert, eine wiederholte Lieferung wird also nie doppelt gespeichert.
+- **Neu:** Eine Seite mit den Namen deiner Orte (Zuhause, Arbeit, ...) unter Fahrten: einen Ort umbenennen, seinen Radius ändern oder ihn löschen.
+- **Neu:** Die Über-Seite hat ein eigenes Fenster für Ko-fi und für den Telegram-Chat, je mit Logo, kurzem Text und Knopf. Das kleine Info-Symbol steht nur noch bei echten Erklärungen.
+- **Verbessert:** "1 Eintrag", "1 Fahrt" statt "1 Einträge" - auf Deutsch, Englisch, Polnisch und Französisch.
+- **Verbessert:** Die Schnittstellen-Seite eines Pakets ist übersetzt.
+- **Verbessert:** Der Fahrten-Export (CSV und PDF) folgt jetzt den Einheiten des Servers (Meilen statt Kilometer, wenn du das gewählt hast).
+
 ## 0.8.18 Beta
 - **Wichtiger Fehler behoben - dieses Update ist für alle empfohlen, die ein Auto über ein Plugin verbinden.**
 - **Wichtiger Fehler behoben:** Nach einem erneuten Start eines Plugins (Update oder Neustart) sieht das Auto nicht mehr so aus, als wäre es gerade an gewesen. Warnliste, Fälligkeiten (Ölwechsel, Service) und die FIN zählen nicht mehr als Lebenszeichen; der Chip „Zuletzt gemeldet" und „Verbunden" folgen den echten Signalen (Zündung, Position, Geschwindigkeit, Messwerte).

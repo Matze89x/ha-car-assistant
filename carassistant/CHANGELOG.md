@@ -4,6 +4,16 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.19 Beta
+- **Security - this update is recommended for everyone who uses plugins with a service.**
+- **Security:** Pages and answers of plugin services now carry safe default headers: the browser may not guess the type of a file, links leave only the address of this site as referrer, other sites may not embed a plugin page, and a plugin page cannot point its forms or its base address to a foreign site. A plugin that sets one of these headers itself keeps its own.
+- **Stability:** Deliveries from plugins (data, logs, tracks, events, scans, trips, refuels, signals, batches, plugin settings) no longer hold up the rest of the app while they are written. The pages stay quick even while a plugin sends a lot at once; the deliveries are still stored one after the other, so a repeated delivery is never stored twice.
+- **New:** A page with the names of your places (home, office, ...) under Trips: rename a place, change its radius or delete it.
+- **New:** The About page has a window of its own for Ko-fi and for the Telegram chat, each with its logo, a short text and a button. The small info symbol now stands only at real explanations.
+- **Improved:** "1 entry", "1 trip" instead of "1 entries" - in English, German, Polish and French.
+- **Improved:** The Interfaces page of a package is translated.
+- **Improved:** The trip export (CSV and PDF) now follows the units of the server (miles instead of kilometres, if you chose so).
+
 ## 0.8.18 Beta
 - **Important bug fix - this update is recommended for everyone who connects a car through a plugin.**
 - **Important bug fix:** After a plugin starts again (update or restart), the car no longer looks as if it had just been on. The warning list, the due dates (oil change, service) and the VIN no longer count as a sign of life; the "Last reported" chip and "Connected" follow the real signals (ignition, position, speed, measured values).
