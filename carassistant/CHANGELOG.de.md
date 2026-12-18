@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.15 Beta
+- Neue optionale Integration Tuning (Umbaustufen, Teile, Tune-Versionen mit Hex-Vergleich, Messungen, Getriebeänderungen, Nachweise), unter Integrationen und im Assistenten beim neuen Auto angeboten; das Menü nennt Integrationen in der Sprache der Seite; Demo-Autos bringen zwei gespeicherte Fehlersuchen mit; eine Umwandlung in einer neuen Plugin-Zeile geht beim ersten Speichern nicht verloren; die Ortsnamen einer Fahrt beginnen mit ihrer Adresse; die Karte Nach Aufruf folgt dem Zeitraum; MCP löscht Kilometerstände und behält die Reihenfolge nicht genannter Seiten.
+
 ## 0.8.14 Beta
 - Neues Fenster Datenverbrauch unter Über (alle Plugins, die App selbst, Anfrage-Protokoll, MB pro 100 km); späte Daten können nach einer Lücke nachgesendet werden (Verlauf, Doppelprüfung, Zähler je Absender); mehr MCP-Werkzeuge (Widgets, Navigation, Erinnerungen, Werkstatt, Kilometerstand, Tanken, bestätigte Befehle); ein Fortschrittsbalken für das Scannen von Beleg, Kilometerstand-Foto, Fahrzeugschein und Dokumenten, mit echtem Upload-Prozent, schnellerem Lesen und gelesenen gedrehten Belegen.
 
