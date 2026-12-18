@@ -75,3 +75,11 @@ def test_the_back_arrow_of_a_page_deeper_than_more_stays_on_wide_screens():
     )
     assert ".vpage.with-more > main > .page-head .back-btn:not(.deep) { display: none; }" in css
     assert ".vpage.with-more > main > .page-head .back-btn.deep { display: inline-grid; }" in css
+
+
+def test_two_notices_in_the_guide_stand_one_window_distance_apart():
+    """The explanation of the extras and the notice of a source that did not answer sit one under the other: --sp-win (14 px), not touching."""
+    from pathlib import Path
+
+    css = (Path(__file__).resolve().parents[1] / "carassistant/app/carassistant/static/pc-core.css").read_text(encoding="utf-8")
+    assert ".setup-form .notice + .notice { margin-top: var(--sp-win); }" in css

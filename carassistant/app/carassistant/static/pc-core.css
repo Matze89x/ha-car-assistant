@@ -828,6 +828,7 @@ p.hint > .ico:first-child { position: absolute; left: calc((var(--ico-slot) - 17
 .notice-slot:has(~ .fn-list, ~ * .fn-list) .notice, .notice:has(+ .fn-list) { gap: var(--row-gap); padding-inline: calc(var(--row-pad-x) - 1px) var(--sp-card); }
 .notice-slot:has(~ .fn-list, ~ * .fn-list) .notice > .ico, .notice:has(+ .fn-list) > .ico { box-sizing: border-box; width: var(--row-chip); padding-inline: calc((var(--row-chip) - var(--ico-slot)) / 2); }
 .notice:has(+ .fn-list) { margin-bottom: var(--sp-block); }  /* the tile stands --sp-block above its list, like the introduction under the header */
+.setup-form .notice + .notice { margin-top: var(--sp-win); }  /* two tiles one under the other (the explanation of the extras, then the notice of a source that did not answer): --sp-win apart, like every window */
 /* the same for a list group (.mgroup > .mi): the tile written directly above it (the first steps on Home) stands on the grid of ITS rows - the group has a line of 1 px around it, so the tile's padding is the
    row's padding and the 1 px of its own line makes up the rest */
 .notice:has(+ .mgroup) { gap: var(--mi-gap); padding-inline: var(--mi-pad-x) var(--sp-card); margin-bottom: var(--sp-block); }
