@@ -28,7 +28,7 @@
   {% set suggest = ((street ~ ', ' ~ address) if street and address else (street or address or ''))[:60] %}
   <form class="eq-edit tp-form" method="post" action="{{ base }}/v/{{ v.slug }}/trips/{{ trip.id }}/place">
     <input type="hidden" name="end" value="{{ side }}">
-    <div class="eq-two"><label>{{ _(label) }}<input type="text" name="name" maxlength="60" required placeholder="{{ _('trips.name_eg') }}" value="{{ own.name if own else suggest }}"></label>
+    <div class="eq-two"><label>{{ _(label) }}<input type="text" name="name" maxlength="60" required placeholder="{{ suggest or _('trips.name_eg') }}" value="{{ own.name if own else '' }}"></label>
       <label>{{ _('trips.name_radius') }}<select name="radius">{% for r in radii %}<option value="{{ r }}" {{ 'selected' if (own.radius_m if own else 25) == r }}>{{ r }} m</option>{% endfor %}</select></label></div>
     <div class="form-bar">{% if own %}<button class="danger" formaction="{{ base }}/v/{{ v.slug }}/trips/{{ trip.id }}/place/{{ own.id }}/delete" formnovalidate>{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>{% endif %}
       <button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>

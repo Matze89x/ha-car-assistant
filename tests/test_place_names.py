@@ -42,8 +42,9 @@ def test_a_tracked_trip_keeps_the_street_the_car_named(client):
     assert "Example street 1" in client.get(f"/v/{vid}/trips/{trip}").text
 
 
-def test_the_name_fields_start_with_the_address_of_the_trip_and_then_with_the_own_name(client):
-    """No sample word in the field: it holds what stands at From and To (street and place), until a name is saved."""
+def test_the_name_fields_stay_empty_and_show_the_address_of_the_trip_as_the_hint_until_a_name_is_saved(client):
+    """The field is empty (the person types the name); where a sample word stood (e.g. *Home*) the hint is what stands at From and To (street and place)."""
+    import html
     import re
 
     with db.tx() as conn:
@@ -51,10 +52,10 @@ def test_the_name_fields_start_with_the_address_of_the_trip_and_then_with_the_ow
         trip = _trip(conn, vid, 5.0, 6.0)
         conn.execute("UPDATE trips SET start_street = 'Example street 1' WHERE id = ?", (trip,))
 
-    def values():
+    def fields():
         page = client.get(f"/v/{vid}/trips/{trip}").text
-        return re.findall(r'name="name"[^>]*value="([^"]*)"', page)
+        return [(html.unescape(h), v) for h, v in re.findall(r'name="name"[^>]*placeholder="([^"]*)" value="([^"]*)"', page)]
 
-    assert values() == ["Example street 1, Example town", "Other town"]
+    assert fields() == [("Example street 1, Example town", ""), ("Other town", "")]
     client.post(f"/v/{vid}/trips/{trip}/place", data={"end": "start", "name": "Home"})
-    assert values() == ["Home", "Other town"]
+    assert fields() == [("Example street 1, Example town", "Home"), ("Other town", "")]
