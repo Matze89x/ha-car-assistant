@@ -62,6 +62,11 @@
   // The edit button of a widget opens its settings window: one select per option (the look, later more). Changes apply and save at once.
   var labels = {};
   try { labels = JSON.parse(grid.getAttribute("data-labels") || "{}"); } catch (err) { labels = {}; }
+  var SERVER_SIDE = ["soot_warn", "soot_red", "ash_max"], redraw = false;  // limits of the soot filter tile: colour, bar and text come from the server
+  (function () {
+    var dlg = document.getElementById("wopt");
+    if (dlg) { dlg.addEventListener("close", function () { if (redraw) { redraw = false; send(); setTimeout(function () { location.reload(); }, 400); } }); }
+  })();
   function openSettings(slot) {
     var dlg = document.getElementById("wopt"), body = document.getElementById("wopt-body");
     if (!dlg || !body || !dlg.showModal) { return; }
@@ -80,6 +85,7 @@
       sel.addEventListener("change", function () {
         flip(function () { slot.setAttribute("data-opt-" + o.key, sel.value); });
         save();
+        if (SERVER_SIDE.indexOf(o.key) >= 0) { redraw = true; }  // the server works out what the tile shows from it: the page is drawn again when the window is closed
       });
       label.appendChild(sel);
       body.appendChild(label);

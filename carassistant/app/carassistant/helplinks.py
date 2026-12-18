@@ -53,6 +53,7 @@ TOPICS: dict[str, tuple[str, dict[str, str] | None]] = {
     "costs": ("guide", {"en": "costs", "de": "kosten"}),
     "fixed-costs": ("guide", {"en": "fixed-costs", "de": "fixkosten"}),
     "tyres": ("guide", {"en": "tyres", "de": "reifen"}),
+    "soot-filter": ("guide", {"en": "soot-filter", "de": "partikelfilter"}),
     "map": ("guide", {"en": "map", "de": "karte"}),
     "vehicle-data": ("guide", {"en": "vehicle-data", "de": "fahrzeugdaten"}),
     "navigation": ("guide", {"en": "navigation", "de": "navigation"}),

@@ -75,7 +75,18 @@ def client(env):
 
     from carassistant.web import app
 
-    return TestClient(app, follow_redirects=False)
+    class PlainClient(TestClient):
+        """The pages carry a no-break space between a figure and its unit (glue.py); the tests read them with plain spaces, ``keep_nbsp = True`` shows the real bytes."""
+
+        keep_nbsp = False
+
+        def request(self, *args, **kwargs):
+            response = super().request(*args, **kwargs)
+            if not self.keep_nbsp and "text/html" in response.headers.get("content-type", ""):
+                response._content = response.content.replace("\u00a0".encode(), b" ")
+            return response
+
+    return PlainClient(app, follow_redirects=False)
 
 
 def demo_car(client=None, electric: bool = False, phev: bool = False) -> int:

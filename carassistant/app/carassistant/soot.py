@@ -41,7 +41,19 @@ def report(live: status.Live, opts: dict[str, str]) -> dict:
         tone = "overdue" if red and soot >= red else "soon" if warn and soot >= warn else "ok"
         top = red or (warn * 1.5 if warn else 0)
         fill = max(0.0, min(100.0, 100.0 * soot / top)) if top else None
+    scale = None
+    if soot is not None and (
+        warn or red
+    ):  # the scale of the tile: zones (ok / yellow / red) and where the soot is now, all in per cent of the scale
+        top_g = red * 1.25 if red else warn * 1.5
+        scale = {
+            "warn_at": round(100.0 * warn / top_g, 1) if warn else None,
+            "red_at": round(100.0 * red / top_g, 1) if red else None,
+            "mark": round(max(1.5, min(98.5, 100.0 * soot / top_g)), 1),
+        }
     return {
+        "scale": scale,
+        "ash_fill": round(max(0.0, min(100.0, 100.0 * ash / ash_max)), 1) if ash_max and ash is not None else None,
         "ready": any(v is not None for v in (soot, km, hours, aborted, ash)),
         "soot": soot,
         "km": km,

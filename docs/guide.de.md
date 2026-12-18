@@ -494,6 +494,13 @@ Wie du die Werkstatt Tag für Tag nutzt, damit keine Arbeit in der Aufzeichnung 
 - **Erinnerungen:** Die App kann dich vor der Fälligkeit eines Termins erinnern. Schalte die Meldung unter *Einstellungen → Benutzer → Benachrichtigungen* ein. Der nächste Termin einer Reihe ist ein eigener Termin und damit eine eigene Meldung.
 - **Dein eigener Kalender:** Der kleine Kalender-Knopf übergibt eine Datei für deinen Kalender. Siehe [Termine in deinem Kalender](#termine-in-deinem-kalender).
 
+### Partikelfilter
+
+Ein Diesel mit Partikelfilter bekommt auf dem Dashboard die Kachel **Partikelfilter** (sie erscheint, sobald das Auto oder sein Plugin einen Wert meldet). Tippe darauf: Die Seite zeigt, was das Auto jetzt meldet (Ruß in Gramm, Zeit und Strecke seit der letzten Regeneration, abgebrochene Regenerationen, Ölasche), was jeder Wert bedeutet und deine Grenzen.
+
+- **Die Grenzen sind deine.** Car Assistant kennt keine eigene Grenze, denn jeder Motor hat seine eigene. Trage die Zahlen aus dem Handbuch oder von der Werkstatt in die Einstellungen der Kachel ein (der Stift unter *Dashboard anpassen*): *Gelb ab*, *Rot ab* und *Aschegrenze*. Ohne Grenzen zeigt die Kachel nur die Zahlen.
+- **Ein Spiegel, nie eine Diagnose.** Die Seite zeigt, was das Auto sagt. Leuchtet eine Warnlampe, fahr in eine Werkstatt.
+
 ### Reifen
 
 **Reifen** führt je Saison einen Satz: Sommer, Winter und Ganzjahr. Jede Saison hat einen eigenen Reiter.

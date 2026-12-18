@@ -64,3 +64,47 @@ def test_the_tile_shows_the_figures_and_the_limits(client):
     assert "15,8" in html or "15.8" in html
     assert "st-soon" in html
     assert "4,7" in html or "4.7" in html
+
+
+def test_the_soot_filter_page_shows_the_values_the_meaning_and_the_limits(client):
+    """The tile opens a page: what the car reports now, what the values mean, the limits of the person (none of the app's own)."""
+    vid = create_vehicle(client, "Diesel")
+    page = client.get(f"/v/{slug(vid)}/soot")
+    assert page.status_code == 200 and "does not report any value" in page.text  # nothing reported yet
+    assert "What the values mean" in page.text and "Your limits" in page.text and "never a diagnosis" in page.text
+    now = datetime.now(UTC).isoformat()
+    with db.tx() as conn:
+        for key, value in (("dpf_soot_g", "15.8"), ("dpf_regen_km_since", "170"), ("dpf_regen_aborted", "2"), ("oil_ash_g", "4.7")):
+            conn.execute("INSERT OR REPLACE INTO live(vehicle_id, key, value, updated) VALUES (?, ?, ?, ?)", (vid, key, value, now))
+    page = client.get(f"/v/{slug(vid)}/soot").text
+    assert "15.8 g" in page and "Interrupted regenerations" in page and "4.7 g" in page and "does not report" not in page
+    assert 'href="/v/' in client.get(f"/v/{slug(vid)}").text and "/soot" in client.get(f"/v/{slug(vid)}").text  # the tile links to the page
+
+
+def test_the_scale_has_zones_and_a_mark_where_the_soot_is_now():
+    got = soot.report(_live(dpf_soot_g=0.2, oil_ash_g=40), {"soot_warn": "40", "soot_red": "60", "ash_max": "80"})
+    assert (
+        got["scale"]["warn_at"] == 53.3 and got["scale"]["red_at"] == 80.0 and got["scale"]["mark"] == 1.5
+    )  # the mark never sits outside the bar
+    assert got["ash_fill"] == 50.0
+    assert soot.report(_live(dpf_soot_g=99), {"soot_red": "60"})["scale"]["mark"] == 98.5  # far above the limit: the mark stays inside
+    assert soot.report(_live(dpf_soot_g=5), {})["scale"] is None  # no limits of the person: no scale, no colour
+
+
+def test_the_page_joins_a_figure_and_its_unit_with_a_no_break_space(client):
+    client.keep_nbsp = True
+    vid = create_vehicle(client, "Diesel")
+    now = datetime.now(UTC).isoformat()
+    with db.tx() as conn:
+        conn.execute("INSERT OR REPLACE INTO live(vehicle_id, key, value, updated) VALUES (?, 'dpf_soot_g', '15.8', ?)", (vid, now))
+    assert "15.8\u00a0g" in client.get(f"/v/{slug(vid)}/soot").text
+
+
+def test_the_battery_tile_turns_yellow_below_11_9_volts():
+    from carassistant import battery12
+
+    assert battery12.report(_live(battery_12v_v=12.6))["tone"] == "ok"
+    low = battery12.report(_live(battery_12v_v=11.8))
+    assert low["tone"] == "soon" and 0 < low["mark"] < low["warn_at"]
+    assert battery12.report(_live(battery_12v_v=11.9))["tone"] == "ok"  # exactly the limit is still fine
+    assert battery12.report({})["ready"] is False and battery12.report(_live(battery_12v_v="x"))["ready"] is False

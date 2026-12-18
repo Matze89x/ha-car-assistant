@@ -30,6 +30,7 @@ from . import (
     appupdate,
     autoupdate,
     backup,
+    battery12,
     calendar_feed,
     charge_detect,
     charts,
@@ -45,6 +46,7 @@ from . import (
     equipment,
     events,
     fuelstats,
+    glue,
     ha,
     ha_legacy,
     habridge,
@@ -830,9 +832,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         energy_icon=entities.fuel_icon,
     )
     response = templates.TemplateResponse(request, name, ctx, status_code=status)
-    response.body = notices.place(response.body.decode("utf-8")).encode(
+    response.body = glue.glue(notices.place(response.body.decode("utf-8"))).encode(
         "utf-8"
-    )  # info, saved, warning, error: in the slot before the page is sent
+    )  # info, saved, warning, error: in the slot before the page is sent; a figure and its unit never part (glue.py)
     response.headers["content-length"] = str(len(response.body))
     return response
 
@@ -1387,6 +1389,7 @@ def vehicle_overview(request: Request, vid: int):
         dpf_wd = (
             soot.report(live_rows, next(w.opts for w in layout if w.key == "dpf")) if "dpf" in shown else None
         )  # the soot filter of a diesel: the figures the car reports, the limits the person wrote into the widget settings
+        battery_wd = battery12.report(live_rows) if "battery" in shown else None  # the 12 V battery: resting voltage, yellow below 11.9 V
         t = i18n.translator(config.language(), charge=energy.mode(vehicle) == "charge")
         level = vehicle_status.levels(live_rows, vehicle, energy.mode(vehicle))  # a car with two energies: each one from its own reading
         hero = vehicle_status.hero_range(
@@ -1445,6 +1448,7 @@ def vehicle_overview(request: Request, vid: int):
             st_wd=st_wd,
             tr_wd=tr_wd,
             dpf_wd=dpf_wd,
+            battery_wd=battery_wd,
             wallbox=wallbox_card,
             hero_range=hero,
             odo_scan_on=receipt_available(),
@@ -2509,7 +2513,7 @@ def tire_pressure_context(conn: sqlite3.Connection, vid: int, chosen: str | None
     present = [s for s in seasons if has_pressure.get(s) or any(r["season"] == s for r in rows)]
     mounted_season = next((r["season"] for r in rows if r["mounted"]), None)
     if chosen not in seasons:
-        chosen = "summer"  # the page always opens on the summer tab
+        chosen = mounted_season or "summer"  # the page opens on the tab of the set that is mounted; with none mounted, on the summer tab
 
     def show(bar):
         return None if bar is None else f"{round(shown.p(bar), 1):g}"
@@ -4158,6 +4162,7 @@ from . import (  # noqa: E402,F401
     receipt_web,
     registration_web,
     setupflow_web,
+    soot_web,
     sources_web,
     tiles_web,
     traffic_web,

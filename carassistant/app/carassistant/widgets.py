@@ -96,6 +96,7 @@ REGISTRY: tuple[Widget, ...] = (
         "dpf.title",
         options=(*LEVELS, ("soot_warn", SOOT_WARN), ("soot_red", SOOT_RED), ("ash_max", ASH_MAX)),
     ),  # the soot filter of a DIESEL car (soot.py); not offered to any other car, nothing until the car reports a value
+    Widget("battery", "s", "car-battery", "c3", "bat.title"),  # the 12 V battery (battery12.py): nothing until the car reports its voltage
     Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel", options=(("from", SHOW_LEVEL),)),
     Widget(
         "traffic", "s", "swap-vertical", "c5", "tr.wd_title", "trips", options=LEVELS

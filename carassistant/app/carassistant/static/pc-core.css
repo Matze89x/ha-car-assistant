@@ -5684,3 +5684,11 @@ svg.bars text.axis { font-weight: 600; }
 .tr-quiet { margin: 14px 0 4px; display: flex; align-items: center; gap: 8px; color: var(--muted); }
 
 .about-data > .sub-card:first-child { margin-top: 0; } /* the card has its own padding: no second strip above the first box */
+
+/* The soot filter tile: a scale with the zones the person chose (ok / yellow / red) and a mark where the soot is now */
+.dpf-scale { position: relative; height: 8px; border-radius: 999px; margin-top: 12px; background: linear-gradient(90deg, rgba(var(--ok-rgb), .55) 0 var(--w, 100%), rgba(var(--soon-rgb), .6) var(--w, 100%) var(--r, 100%), rgba(var(--overdue-rgb), .65) var(--r, 100%) 100%); }
+.dpf-scale i { position: absolute; top: -4px; left: var(--m, 0%); width: 4px; height: 16px; margin-left: -2px; border-radius: 999px; background: var(--text); box-shadow: 0 0 0 2px var(--card); }
+.dpf-ashbar { height: 5px; margin-top: 6px; }
+.dpf-ashbar.soon .bar-fill { background: var(--soon); }
+.dpf-ashbar.overdue .bar-fill { background: var(--overdue); }
+.dpf-scale.low { background: linear-gradient(90deg, rgba(var(--soon-rgb), .6) 0 var(--w, 0%), rgba(var(--ok-rgb), .55) var(--w, 0%) 100%); }  /* the 12 V battery: low is the bad end */

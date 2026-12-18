@@ -494,6 +494,13 @@ How to use the Workshop day by day, so that no service is missing from the recor
 - **Reminders:** the app can remind you before an appointment is due. Switch the message on under *Settings → User → Notifications*. The next date of a series is an appointment of its own and so a message of its own.
 - **Your own calendar:** the small calendar button hands over a file for your calendar. See [Appointments in your calendar](#appointments-in-your-calendar).
 
+### Soot filter
+
+A diesel with a soot filter gets the tile **Soot filter** on the dashboard (it appears as soon as the car or its plugin reports a value). Tap it: the page shows what the car reports now (soot in grams, time and distance since the last regeneration, interrupted regenerations, oil ash), what each value means and your limits.
+
+- **Limits are yours.** Car Assistant knows no limit of its own, because every engine has its own. Write the figures from your manual or from the workshop into the settings of the tile (the pencil in *Customise dashboard*): *Yellow from*, *Red from* and *Ash limit*. Without limits the tile shows only the figures.
+- **A mirror, never a diagnosis.** The page shows what the car says. If a warning light is on, go to a workshop.
+
 ### Tyres
 
 **Tyres** keeps one set per season: summer, winter and all-season. Each season has its own tab.

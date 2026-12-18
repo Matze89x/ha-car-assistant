@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head with context %}
+{% block content %}
+{# The soot filter of a diesel (soot_web.py): the figures the car reports, what they mean, the limits of the person. A mirror, never a diagnosis. #}
+{{ page_head('cloud-outline', _('dpf.title'), help='soot-filter') }}
+<h2 class="vd-group-h">{{ _('dpf.page.now') }}</h2>
+<section class="card">
+  {% if d.ready %}
+  <dl class="facts">
+    {% if d.soot is not none %}<dt>{{ _('dpf.page.soot') }}</dt><dd>{{ fnum(d.soot, 1) }} g</dd>{% endif %}
+    {% if d.km is not none or d.hours is not none %}<dt>{{ _('dpf.regen') }}</dt><dd>{% if d.km is not none %}{{ fnum(units.d(d.km)) }} {{ units.dist_unit }}{% endif %}{% if d.km is not none and d.hours is not none %} · {% endif %}{% if d.hours is not none %}{{ fnum(d.hours, 1) }} h{% endif %}</dd>{% endif %}
+    {% if d.aborted is not none %}<dt>{{ _('dpf.page.aborted') }}</dt><dd>{{ d.aborted }}</dd>{% endif %}
+    {% if d.ash is not none %}<dt>{{ _('dpf.page.ash') }}</dt><dd>{{ fnum(d.ash, 1) }} g</dd>{% endif %}
+  </dl>
+  {% else %}
+  <div class="empty-state">{{ icon('cloud-outline', 36) }}<p>{{ _('dpf.page.none') }}</p></div>
+  {% endif %}
+</section>
+<h2 class="vd-group-h">{{ _('dpf.page.h_what') }}</h2>
+<section class="card">
+  {% set t = _('dpf.page.t_soot').split(':', 1) %}<p><b>{{ t[0]|trim }}:</b> {{ t[1]|trim }}</p>
+  {% set t = _('dpf.page.t_regen').split(':', 1) %}<p><b>{{ t[0]|trim }}:</b> {{ t[1]|trim }}</p>
+  {% set t = _('dpf.page.t_aborted').split(':', 1) %}<p><b>{{ t[0]|trim }}:</b> {{ t[1]|trim }}</p>
+  {% set t = _('dpf.page.t_ash').split(':', 1) %}<p><b>{{ t[0]|trim }}:</b> {{ t[1]|trim }}</p>
+</section>
+<h2 class="vd-group-h">{{ _('dpf.page.h_limits') }}</h2>
+<section class="card">
+  <dl class="facts">
+    <dt>{{ _('dpf.o_warn') }}</dt><dd>{% if d.warn %}{{ _('dpf.o_grams', n=fnum(d.warn)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</dd>
+    <dt>{{ _('dpf.o_red') }}</dt><dd>{% if d.red %}{{ _('dpf.o_grams', n=fnum(d.red)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</dd>
+    <dt>{{ _('dpf.o_ash') }}</dt><dd>{% if d.ash_max %}{{ _('dpf.o_grams', n=fnum(d.ash_max)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</dd>
+  </dl>
+  <p>{{ _('dpf.page.limits') }}</p>
+  <p class="hint">{{ icon('info', 14) }} {{ _('dpf.page.mirror') }}</p>
+</section>
+{% endblock %}

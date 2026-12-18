@@ -217,7 +217,7 @@ def test_every_tab_of_the_window_renders_filled_and_with_every_period(plugin, ta
         assert page.status_code == 200 and "Data traffic" in page.text and "seg-tabs" in page.text
     page = api.get(f"/about/data?tab={tab}").text
     marks = {
-        "overview": "Per 100 km",
+        "overview": "Per 100\u00a0km",
         "plugins": "Example Plugin",
         "cars": "per 100",
         "calls": "POST /data",
@@ -279,8 +279,8 @@ def test_per_100_distance_units_in_kilometres_and_miles(plugin, monkeypatch):
     assert imperial["km"] == "124"
     api.post("/settings/units", data={"units": "us"})
     page = api.get("/about/data?tab=overview&p=day").text
-    assert "Per 100 mi" in page and "Per 100 km" not in page
-    assert "Per 100 mi" in api.get("/about").text
+    assert "Per 100\u00a0mi" in page and "Per 100\u00a0km" not in page  # a figure and its unit never part (glue.py)
+    assert "Per 100\u00a0mi" in api.get("/about").text
 
 
 def test_no_query_per_row_and_the_pages_stay_fast_with_many_cars_and_a_full_log(env):

@@ -86,7 +86,7 @@ def test_a_charge_that_is_added_stays_on_the_charging_tab(hybrid):
         seconds=20,
     )
     got = json.loads(b.run(STATE))
-    assert got["tabs"][1]["on"] and got["first"] == "9.5 kWh", got  # back on the tab it was typed on, the new entry on top, in kWh
+    assert got["tabs"][1]["on"] and got["first"] == "9.5\u00a0kWh", got  # back on the tab it was typed on, the new entry on top, in kWh
 
 
 WINDOWS = """JSON.stringify((function () {

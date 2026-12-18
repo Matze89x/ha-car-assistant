@@ -1,0 +1,8 @@
+{% from "_macros.html" import widget with context %}
+{# The 12 V battery (battery12.py): the resting voltage as the big figure, yellow below 11.9 V with the advice to charge it, a scale with the zone and a mark. A mirror, never a diagnosis. #}
+{% if battery_wd and battery_wd.ready %}{% set d = battery_wd %}{% call widget('car-battery', 'c3', _('bat.title'), none, w.size, 'st-soon' if d.tone == 'soon' else '') %}
+  <div class="wd-v wd-fixed">{{ fnum(d.volts, 1) }} <span class="unit">V</span></div>
+  <div class="wd-s">{{ _('bat.low') if d.tone == 'soon' else _('bat.ok') }}</div>
+  <div class="dpf-scale low wd-lv2" style="--w: {{ d.warn_at }}%; --m: {{ d.mark }}%"><i></i></div>
+  {% if d.tone == 'soon' %}<div class="wd-s wd-lv2">{{ _('bat.charge') }}</div>{% endif %}
+{% endcall %}{% endif %}

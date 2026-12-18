@@ -78,3 +78,14 @@ def test_a_season_with_pressures_but_no_set_is_a_card_of_that_season(client):
     assert (
         'class="tpl-head"' not in page and 'class="tpl-cols"' in page
     )  # no size, no head: an empty half row with a car in the corner says nothing
+
+
+def test_the_page_opens_on_the_tab_of_the_mounted_set(client):
+    """The owner: the tyre page opens first on the tab where tyres are mounted (no ?ps=); with none mounted it opens on the summer tab as before; ?ps= still wins."""
+    _vid, base, ids = _two_sets(client)
+    opened = client.get(base).text
+    assert "Summer set" in opened and "Winter set" not in opened  # nothing mounted: summer
+    assert client.post(f"{base}/{ids['winter']}/mount", follow_redirects=False).status_code in (200, 303)
+    opened = client.get(base).text
+    assert "Winter set" in opened and "Summer set" not in opened  # the winter set is mounted: the page opens on the winter tab
+    assert "Summer set" in client.get(f"{base}?ps=summer").text  # a chosen tab still wins
