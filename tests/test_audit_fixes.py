@@ -73,3 +73,19 @@ def test_a_plugin_restart_that_sends_slow_values_does_not_make_the_car_look_awak
     assert status.last_signal(live) == t(13, 56)
     assert status.last_signal({"warnings": ("{}", t(17, 22))}) == t(17, 22)  # nothing else yet: it still says something
     assert status.last_signal({}) is None
+
+
+def test_the_trip_export_follows_the_units_of_the_server():
+    from carassistant import trips, units
+
+    rows = [
+        {"date": "2026-12-01", "start_time": "08:00", "end_time": "09:00", "start_place": "A", "end_place": "B", "start_km": 1000.0, "end_km": 1100.0,
+         "distance_km": 100.0, "category": "business", "purpose": "x"}
+    ]  # fmt: skip
+    labels = {k: k for k in ("date", "start", "end", "from", "to", "start_km", "end_km", "distance", "category", "purpose")}
+    labels["cat.business"] = "business"
+    metric = trips.csv_bytes(rows, labels).decode("utf-8-sig")
+    assert "100,0" in metric and "(km)" not in metric  # as it always was
+    miles = units.Units("us", "USD")
+    shown = trips.csv_bytes(rows, labels, miles.d, miles.dist_unit).decode("utf-8-sig")
+    assert "distance (mi)" in shown and "62,1" in shown

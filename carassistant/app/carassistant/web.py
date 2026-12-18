@@ -3065,10 +3065,11 @@ def trips_export(vid: int, fmt: str, start: str | None = None, end: str | None =
             dates = [r["date"] for r in rows if r["date"]]
             start, end = (min(dates), max(dates)) if dates else (date.today().isoformat(),) * 2
         rows = aliases.named(conn, vid, rows)
+        shown = units.of()  # in the distance unit of the server (miles where it shows miles)
         if fmt == "csv":
-            data, media = trips.csv_bytes(rows, _trip_labels()), "text/csv; charset=utf-8"
+            data, media = trips.csv_bytes(rows, _trip_labels(), shown.d, shown.dist_unit), "text/csv; charset=utf-8"
         else:
-            data, media = trips.pdf_bytes(vehicle, rows, start, end, _trip_labels()), "application/pdf"
+            data, media = trips.pdf_bytes(vehicle, rows, start, end, _trip_labels(), shown.d, shown.dist_unit), "application/pdf"
     return Response(data, media_type=media, headers={"Content-Disposition": f'attachment; filename="logbook-{start}-{end}.{fmt}"'})
 
 

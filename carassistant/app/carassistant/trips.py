@@ -479,12 +479,25 @@ def totals(rows: list[sqlite3.Row]) -> dict[str, float]:
     return result
 
 
-def csv_bytes(rows: list[sqlite3.Row], labels: dict[str, str]) -> bytes:
+def _shown(labels: dict[str, str], conv, unit: str) -> dict[str, str]:
+    """The labels of the three distance columns with the unit when it is not km (miles in the export of a server that shows miles)."""
+    if unit == "km":
+        return labels
+    return {**labels, **{k: f"{labels[k]} ({unit})" for k in ("start_km", "end_km", "distance")}}
+
+
+def _conv(conv, value):
+    return value if conv is None or value is None else conv(value)
+
+
+def csv_bytes(rows: list[sqlite3.Row], labels: dict[str, str], conv=None, unit: str = "km") -> bytes:
+    """``conv``: km -> the unit the server shows (``units.Units.d``), ``unit`` its name; without them the export is in km, the way it always was."""
+    labels = _shown(labels, conv, unit)
     out = io.StringIO()
     writer = csv.writer(out, delimiter=";")
     writer.writerow([labels[k] for k in ("date", "start", "end", "from", "to", "start_km", "end_km", "distance", "category", "purpose")])
     for r in rows:
-        d = trip_distance(r)
+        d = _conv(conv, trip_distance(r))
         writer.writerow(
             [
                 r["date"],
@@ -494,8 +507,12 @@ def csv_bytes(rows: list[sqlite3.Row], labels: dict[str, str]) -> bytes:
                     r["start_place"]
                 ),  # (the places and the purpose may come from a file of another app or a plugin: never a formula)
                 csvtext.safe(r["end_place"]),
-                r["start_km"] if r["start_km"] is not None else "",
-                r["end_km"] if r["end_km"] is not None else "",
+                round(_conv(conv, r["start_km"]), 1)
+                if r["start_km"] is not None and conv
+                else (r["start_km"] if r["start_km"] is not None else ""),
+                round(_conv(conv, r["end_km"]), 1)
+                if r["end_km"] is not None and conv
+                else (r["end_km"] if r["end_km"] is not None else ""),
                 f"{d:.1f}".replace(".", ",") if d is not None else "",
                 csvtext.safe(labels.get("cat." + r["category"], r["category"])),
                 csvtext.safe(r["purpose"]),
@@ -510,8 +527,12 @@ _FONT_CANDIDATES = (
 )
 
 
-def pdf_bytes(vehicle: sqlite3.Row, rows: list[sqlite3.Row], start: str, end: str, labels: dict[str, str]) -> bytes:
+def pdf_bytes(
+    vehicle: sqlite3.Row, rows: list[sqlite3.Row], start: str, end: str, labels: dict[str, str], conv=None, unit: str = "km"
+) -> bytes:
     from fpdf import FPDF
+
+    labels = _shown(labels, conv, unit)
 
     pdf = FPDF(orientation="L", format="A4")
     pdf.set_auto_page_break(auto=True, margin=12)
@@ -546,10 +567,11 @@ def pdf_bytes(vehicle: sqlite3.Row, rows: list[sqlite3.Row], start: str, end: st
         pdf.cell(width, 6, clean(labels[key]), border=1, fill=True)
     pdf.ln()
     for r in rows:
-        d = trip_distance(r)
+        d = _conv(conv, trip_distance(r))
         cells = [
             r["date"], r["start_time"] or "", r["end_time"] or "", r["start_place"] or "", r["end_place"] or "",
-            "" if r["start_km"] is None else str(r["start_km"]), "" if r["end_km"] is None else str(r["end_km"]),
+            "" if r["start_km"] is None else str(round(_conv(conv, r["start_km"]), 1) if conv else r["start_km"]),
+            "" if r["end_km"] is None else str(round(_conv(conv, r["end_km"]), 1) if conv else r["end_km"]),
             "" if d is None else f"{d:.1f}", labels.get("cat." + r["category"], r["category"]), r["purpose"] or "",
         ]  # fmt: skip
         for (_, width), text in zip(columns, cells, strict=True):
@@ -559,8 +581,10 @@ def pdf_bytes(vehicle: sqlite3.Row, rows: list[sqlite3.Row], start: str, end: st
     pdf.ln(3)
     sums = totals(rows)
     pdf.set_font(family, size=9)
-    parts = [f"{labels['cat.' + k]}: {v:.1f} km" for k, v in sums.items() if k != "total"]
-    pdf.cell(0, 5, clean(f"{labels['total']}: {sums['total']:.1f} km   ({', '.join(parts)})"), new_x="LMARGIN", new_y="NEXT")
+    parts = [f"{labels['cat.' + k]}: {_conv(conv, v):.1f} {unit}" for k, v in sums.items() if k != "total"]
+    pdf.cell(
+        0, 5, clean(f"{labels['total']}: {_conv(conv, sums['total']):.1f} {unit}   ({', '.join(parts)})"), new_x="LMARGIN", new_y="NEXT"
+    )
     pdf.ln(2)
     pdf.set_font(family, size=7)
     pdf.multi_cell(0, 4, clean(labels["disclaimer"]))

@@ -8,7 +8,7 @@ import re
 import sqlite3
 from urllib.parse import urlsplit
 
-from . import addons, assets, pluginsvc, regional
+from . import addons, assets, config, i18n, pluginsvc, regional
 
 
 def _norm(path: str, vehicle_id: int) -> str:
@@ -130,6 +130,7 @@ def preview(m: dict, t) -> dict:
 def view(conn: sqlite3.Connection, vehicle_id: int, addon: dict, base_url: str) -> dict:
     """Everything for the page, as plain data: ``sends`` / ``reads`` / ``offers`` (each a list of rows), the ``settings`` and the ``docs`` text."""
     m = addon["m"]
+    t = i18n.translator(config.language())
     seen = [dict(r) for r in conn.execute(
         "SELECT method, endpoint, fields, hits, last_seen FROM plugin_usage WHERE vehicle_id = ? AND addon_id = ? ORDER BY endpoint, method",
         (vehicle_id, addon["addon_id"]),
@@ -174,15 +175,11 @@ def view(conn: sqlite3.Connection, vehicle_id: int, addon: dict, base_url: str) 
         rows["offers"].append(
             {
                 "direction": "offers",
-                "name": "Service route",
+                "name": t("ifc.row_route"),
                 "path": (base_url.rstrip("/") if base_url else "https://<address>") + route["prefix"],
-                "note": (
-                    f"public, but only with the plugin's token in the header {route['token_header']}"
-                    if route.get("token_header")
-                    else "public: reachable without a login (for example by the car)"
-                )
+                "note": (t("svc.public_token", header=route["token_header"]) if route.get("token_header") else t("svc.public"))
                 if route["public"]
-                else "only from Home Assistant",
+                else t("svc.local"),
                 "declared": True,
                 "auto": True,
                 "seen": regional.fdatetime(hit["last_seen"]) if hit else "",
@@ -195,9 +192,9 @@ def view(conn: sqlite3.Connection, vehicle_id: int, addon: dict, base_url: str) 
         rows["offers"].append(
             {
                 "direction": "offers",
-                "name": f"Page: {page['title']}",
+                "name": t("pkg.row_page", title=page["title"]),
                 "path": f"/api/v1/vehicles/{{id}}/modules/{addon['addon_id']}/{page['id']}",
-                "note": "read the entries (GET) or add / change / delete them (POST), see docs/api.md",
+                "note": t("ifc.note_page"),
                 "fields": [f["key"] for f in page["fields"]],
                 "declared": True,
                 "auto": True,
@@ -224,7 +221,7 @@ def view(conn: sqlite3.Connection, vehicle_id: int, addon: dict, base_url: str) 
         rows["offers"].append(
             {
                 "direction": "offers",
-                "name": "Download: " + d["label"],
+                "name": t("pkg.row_download", label=d["label"]),
                 "path": d["path"],
                 "note": d["note"],
                 "declared": True,
@@ -236,9 +233,9 @@ def view(conn: sqlite3.Connection, vehicle_id: int, addon: dict, base_url: str) 
         rows["offers"].append(
             {
                 "direction": "offers",
-                "name": "Connection file",
+                "name": t("pkg.row_connfile"),
                 "path": m["connection_file"]["name"],
-                "note": "downloaded from the settings page; holds the address, the token and the settings",
+                "note": t("ifc.note_connfile"),
                 "declared": True,
                 "auto": True,
             }
