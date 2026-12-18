@@ -56,3 +56,20 @@ def test_the_web_app_reads_the_page_again_when_it_comes_back_after_a_while(clien
     js = client.get("/static/resume.js").text
     assert "visibilitychange" in js and "location.reload()" in js and "AWAY = 60" in js
     assert "=>" not in js and "const " not in js and "let " not in js  # (a phone that is a few versions behind must read it, too)
+
+
+def test_a_plugin_restart_that_sends_slow_values_does_not_make_the_car_look_awake():
+    """Warnings and due dates that come in at once when a plugin starts again are no sign that the car was on."""
+    from datetime import UTC, datetime
+
+    from carassistant import status
+
+    t = lambda h, m: datetime(2026, 12, 18, h, m, tzinfo=UTC)  # noqa: E731
+    live = {
+        "ignition": ("off", t(13, 56)),
+        "warnings": ("{}", t(17, 22)),
+        "oil_change_due_km": ("1000", t(17, 22)),
+    }
+    assert status.last_signal(live) == t(13, 56)
+    assert status.last_signal({"warnings": ("{}", t(17, 22))}) == t(17, 22)  # nothing else yet: it still says something
+    assert status.last_signal({}) is None

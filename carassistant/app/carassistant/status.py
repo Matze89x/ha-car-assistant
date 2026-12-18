@@ -179,8 +179,8 @@ def levels(live: Live, vehicle, mode: str = "fuel") -> dict[str, dict | None]:
 
 def freshness(live: Live, t: Translator) -> str:
     """When the car last reported anything ("5 minutes ago", on its own: a capital letter, "Vor 5 Minuten"); empty when nothing came in yet."""
-    stamps = [stamp for _, stamp in live.values() if stamp]
-    text = ago(max(stamps), t) if stamps else ""
+    stamp = last_signal(live)
+    text = ago(stamp, t) if stamp else ""
     return text[:1].upper() + text[1:]
 
 
@@ -196,9 +196,15 @@ def connected(live: Live, now: datetime | None = None) -> bool | None:
     return ((now or datetime.now(UTC)) - stamp).total_seconds() <= CONNECTED_MINUTES * 60
 
 
+# values that are slow or that a plugin sends again by itself when it starts (warning list, due dates, VIN): they do not show that the car was awake
+SLOW_KEYS = frozenset({"warnings", "vin", "service_due_days", "service_due_km", "oil_change_due_days", "oil_change_due_km"})
+
+
 def last_signal(live: Live):
-    """The moment the car last reported anything (a datetime) or None."""
-    stamps = [stamp for _, stamp in live.values() if stamp]
+    """The moment the car last reported a signal (a datetime) or None. The slow values (``SLOW_KEYS``) do not count - a plugin that starts again sends them
+    at once, and the car would look as if it had just been on. A car that has only such values (nothing else yet) still shows their time."""
+    stamps = [stamp for key, (_, stamp) in live.items() if stamp and key not in SLOW_KEYS]
+    stamps = stamps or [stamp for _, stamp in live.values() if stamp]
     return max(stamps) if stamps else None
 
 
