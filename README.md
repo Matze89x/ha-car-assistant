@@ -142,6 +142,9 @@ ruff check . && ruff format --check .
 ## Why this project exists
 Car Assistant grew out of an idea that has been with me for many years: one place where everything about the cars of a family is kept and evaluated - papers, service, fuel, and above all *what becomes due next in which car*. For years I collected and documented this data privately, down to the values read from the cars with a diagnostic tool, and built my own overview with HTML, PHP and an SQLite database. What was still missing was building it properly. This app is that step, made together with Claude (an AI assistant) and shared with everyone who looks after one or more cars.
 
+## Community
+Questions, ideas, news and the newest versions: join the **[Car Assistant community on Telegram](https://t.me/ha_car_assistant)**. The pinned message always shows the latest release and the Developer version. Bugs and feature wishes go to the [issues](https://github.com/Matze89x/ha-car-assistant/issues).
+
 ## Support
 Car Assistant is free and made in spare time. If it helps you, you can buy me a coffee:
 

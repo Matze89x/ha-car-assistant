@@ -1408,6 +1408,8 @@
   "about.thanks": "Merci",
   "about.thanks_text": "Car Assistant repose sur le travail de nombreuses personnes et de nombreux projets. Merci à eux pour ce partage - visitez leurs pages.",
   "about.made_text": "Développé avec le souci du détail sur mon temps libre – en partie seul, en partie avec Claude Code. Une application pratique pour tout ce qui concerne votre voiture, avec seulement les fonctions dont vous avez vraiment besoin. Gratuite et sans abonnement !",
+  "about.chat": "Chat Telegram",
+  "about.chat_hint": "Questions, idées et nouveautés - et les dernières versions dans le message épinglé.",
   "about.coffee_hint": "Un projet amateur gratuit – un café est le bienvenu, jamais attendu.",
   "about.coffee": "M'offrir un café",
   "about.installed_hint": "Installés par véhicule : plugins et intégrations - plus les services intégrés à l'application.",

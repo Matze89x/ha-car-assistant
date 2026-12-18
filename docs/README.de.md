@@ -16,6 +16,7 @@ Auch als Webseite mit Menü, Suche und Sprachumschalter: **[matze89x.github.io/h
 | sie installieren | [Installation](install.de.md): in Home Assistant, aus dem Repository oder als lokale App |
 | mein Auto anbinden, damit Werte von selbst ankommen | [Auto anbinden](connect.de.md): der einfache Weg, ohne Code |
 | ein eigenes Plugin für ein Auto, eine Wallbox oder einen Dienst schreiben | [Hier anfangen](start-here.de.md) (in zehn Minuten am Laufen), dann die [Plugin-Anleitung](plugin-guide.de.md) |
+| eine Frage stellen, eine Idee teilen, Neuigkeiten verfolgen | die [Telegram-Community](https://t.me/ha_car_assistant) - die angeheftete Nachricht zeigt die neuesten Versionen |
 | bei der App mithelfen | [Mitmachen](community/contributing.de.md) und das [Design](design.de.md) |
 
 **Benutzen**

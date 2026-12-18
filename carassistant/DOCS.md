@@ -99,5 +99,8 @@ Full descriptions are kept in the repository:
 - Changelog: https://github.com/Matze89x/ha-car-assistant/blob/main/carassistant/CHANGELOG.md
 - Report a problem: https://github.com/Matze89x/ha-car-assistant/issues
 
+## Community
+Questions, ideas, news and the newest versions (pinned message): https://t.me/ha_car_assistant
+
 ## Support
 Free and made in spare time: https://ko-fi.com/matze89x

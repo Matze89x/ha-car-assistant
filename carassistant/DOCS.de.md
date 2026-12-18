@@ -97,5 +97,8 @@ Die ausführlichen Beschreibungen liegen im Repository:
 - Änderungsprotokoll: https://github.com/Matze89x/ha-car-assistant/blob/main/carassistant/CHANGELOG.de.md
 - Ein Problem melden: https://github.com/Matze89x/ha-car-assistant/issues
 
+## Community
+Fragen, Ideen, Neuigkeiten und die neuesten Versionen (angeheftete Nachricht): https://t.me/ha_car_assistant
+
 ## Unterstützen
 Kostenlos und in der Freizeit gemacht: https://ko-fi.com/matze89x

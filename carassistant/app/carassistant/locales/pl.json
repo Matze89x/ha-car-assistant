@@ -3520,6 +3520,8 @@
   "settings.tk_remove": "Usuń klucz",
   "settings.tk_link": "Zdobądź klucz",
   "settings.tk_link_title": "Otwiera stronę dostawcy, na której dostaniesz darmowy klucz",
+  "about.chat": "Czat na Telegramie",
+  "about.chat_hint": "Pytania, pomysły i nowości - a najnowsze wersje w przypiętej wiadomości.",
   "about.coffee_hint": "Darmowy projekt hobbystyczny – kawa jest mile widziana, nigdy wymagana.",
   "f.bind_odometer": "Encja przebiegu",
   "f.bind_fuel_level": "Encja poziomu paliwa (%)",

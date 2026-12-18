@@ -56,8 +56,8 @@ If it does not appear, `config.yaml` may be invalid – check Settings → Syste
 3. Let values arrive by themselves: [Connect your car](connect.md) - four ways, from "with nothing" to your own script.
 4. Open it from your phone and from outside: [The app on your phone and from outside](web-app.md).
 
-## Support
-Free and made in spare time – [Ko-fi](https://ko-fi.com/matze89x).
+## Support and community
+Questions, ideas and news: [Telegram community](https://t.me/ha_car_assistant). Free and made in spare time – [Ko-fi](https://ko-fi.com/matze89x).
 
 ## Versioning
 `0.FEATURES.BUGFIXES` – `0.2.1` = second feature release, first bug-fix. `0` becomes `1` with the first official release.

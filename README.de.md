@@ -142,6 +142,9 @@ ruff check . && ruff format --check .
 ## Warum es dieses Projekt gibt
 Car Assistant ist aus einer Idee entstanden, die mich seit vielen Jahren begleitet: ein Ort, an dem alles zu den Autos einer Familie liegt und ausgewertet wird - Unterlagen, Service, Tanken und vor allem *was als Nächstes in welchem Auto fällig wird*. Jahrelang habe ich diese Daten privat gesammelt und dokumentiert, bis hin zu den Werten, die ich mit einem Diagnosewerkzeug aus den Autos gelesen habe, und mir mit HTML, PHP und einer SQLite-Datenbank eine eigene Übersicht gebaut. Was noch fehlte, war, es richtig umzusetzen. Diese App ist dieser Schritt, gemeinsam mit Claude (einem KI-Assistenten) gebaut und geteilt mit allen, die sich um ein oder mehrere Autos kümmern.
 
+## Community
+Fragen, Ideen, Neuigkeiten und die neuesten Versionen: tritt der **[Car-Assistant-Community auf Telegram](https://t.me/ha_car_assistant)** bei. Die angeheftete Nachricht zeigt immer das neueste Release und die Developer-Version. Fehler und Funktionswünsche gehören in die [Issues](https://github.com/Matze89x/ha-car-assistant/issues).
+
 ## Unterstützen
 Car Assistant ist kostenlos und entsteht in der Freizeit. Wenn es dir hilft, freue ich mich über einen Kaffee:
 

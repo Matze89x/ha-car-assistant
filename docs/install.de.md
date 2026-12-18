@@ -56,8 +56,8 @@ Erscheint sie nicht, ist evtl. die `config.yaml` ungültig – prüfe Einstellun
 3. Lass Werte von selbst ankommen: [Auto anbinden](connect.de.md) - vier Wege, vom „mit nichts“ bis zum eigenen Skript.
 4. Öffne sie vom Handy und von außen: [Die App auf dem Handy und von außen](web-app.de.md).
 
-## Unterstützen
-Kostenlos und in der Freizeit gemacht – [Ko-fi](https://ko-fi.com/matze89x).
+## Unterstützung und Community
+Fragen, Ideen und Neuigkeiten: [Telegram-Community](https://t.me/ha_car_assistant). Kostenlos und in der Freizeit gemacht – [Ko-fi](https://ko-fi.com/matze89x).
 
 ## Versionierung
 `0.FEATURES.BUGFIXES` – `0.2.1` = zweite Feature-Version, erster Bugfix. Aus `0` wird `1` mit dem ersten offiziellen Release.

@@ -16,6 +16,7 @@ Also as a website with a menu, a search and a language switch: **[matze89x.githu
 | install it | [Install](install.md): in Home Assistant, from the repository or as a local app |
 | connect my car, so values arrive by themselves | [Connect your car](connect.md): the simple way, no code needed |
 | write my own plugin for a car, charger or service | [Start here](start-here.md) (running in ten minutes), then the [Plugin guide](plugin-guide.md) |
+| ask a question, share an idea, follow the news | the [Telegram community](https://t.me/ha_car_assistant) - the pinned message shows the latest versions |
 | help with the app | [Contributing](https://github.com/Matze89x/ha-car-assistant/blob/main/CONTRIBUTING.md) and the [Design](design.md) |
 
 **Use it**

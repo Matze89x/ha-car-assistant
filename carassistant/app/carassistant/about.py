@@ -8,7 +8,7 @@ from importlib import metadata
 from pathlib import Path
 
 from . import STAGE, addons, config, i18n, integrations, regional
-from .links import PROJECT_URL
+from .links import CHAT_URL, PROJECT_URL
 
 SUPPORT_URL = "https://ko-fi.com/matze89x"  # a coffee; shown only on this page
 
@@ -184,4 +184,5 @@ def collect(conn: sqlite3.Connection) -> dict:
         "logos": LOGOS,
         "project_url": PROJECT_URL,
         "support_url": SUPPORT_URL,
+        "chat_url": CHAT_URL,
     }

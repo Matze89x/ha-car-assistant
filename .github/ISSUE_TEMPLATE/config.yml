@@ -9,3 +9,6 @@ contact_links:
   - name: Question or idea / Frage oder Idee
     url: https://github.com/Matze89x/ha-car-assistant/discussions
     about: Not a bug? Ask or share an idea here. / Kein Fehler? Frag oder teile eine Idee hier.
+  - name: Community chat (Telegram) / Community-Chat (Telegram)
+    url: https://t.me/ha_car_assistant
+    about: Questions, ideas, news and the newest versions. / Fragen, Ideen, Neuigkeiten und die neuesten Versionen.

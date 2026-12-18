@@ -101,6 +101,7 @@ def test_the_about_page_uses_the_empty_states_and_the_note_and_action_row_of_the
     inside = row.group(1)
     assert inside.index('class="hint"') < inside.index('class="button"')  # the note first (left), the button after it (right)
     assert "A free hobby project" in inside and "Buy me a coffee" in inside
+    assert 'href="https://t.me/ha_car_assistant"' in page and "Telegram chat" in page  # the community chat is linked
     demo_car(client)
     with_car = client.get("/about").text
     assert (
