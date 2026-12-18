@@ -261,3 +261,31 @@ def test_the_early_minutes_of_a_drive_that_come_days_later_move_its_start_back(c
     assert trips[0]["distance_km"] > km0 + 2.0
     assert first["ts"] == late[0][0] and seqs == list(range(len(seqs)))
     assert trips[0]["start_time"] != start0
+
+
+def test_a_delivery_for_another_car_is_refused_before_its_body_is_read(car):
+    """The deliveries run on a worker thread, but the order stays: the token is checked first (403), only then the body (413 too large, 400 not JSON)."""
+    client, vid, h, _pk = car
+    other = vid + 50
+    huge = b'{"x": "' + b"a" * 30_000 + b'"}'
+    for path in ("data", "batch"):
+        assert client.post(f"/api/v1/vehicles/{other}/{path}", headers=h, content=huge).status_code == 403
+        assert client.post(f"/api/v1/vehicles/{other}/{path}", headers=h, content=b"{").status_code == 403
+        if path == "data":  # (a batch is allowed a bigger body than a plain delivery; for the right car it is the body that is refused)
+            assert client.post(f"/api/v1/vehicles/{vid}/{path}", headers=h, content=huge).status_code == 413
+        assert client.post(f"/api/v1/vehicles/{vid}/{path}", headers=h, content=b"{").status_code == 400
+    assert client.put(f"/api/v1/vehicles/{other}/plugin-settings", headers=h, content=huge).status_code == 403
+
+
+def test_the_same_batch_sent_at_once_is_stored_once(car):
+    """Retries that overlap (a plugin that did not see the answer) must not be stored twice: the deliveries are written one after the other."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    client, vid, h, _pk = car
+    t = _ago(minutes=10)
+    body = {"seq": 9, "history": [[t, "kombi.once", 1]], "track": [[t, 48.1, 11.5, 30]]}
+    with ThreadPoolExecutor(6) as pool:
+        answers = [f.result().json() for f in [pool.submit(_batch, client, vid, h, body) for _ in range(6)]]
+    assert sum(1 for a in answers if a.get("duplicate") is None) == 1 and sum(1 for a in answers if a.get("duplicate")) == 5
+    with db.tx() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM vehicle_track WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 1
