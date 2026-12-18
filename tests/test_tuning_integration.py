@@ -118,3 +118,19 @@ def test_the_menu_names_an_installed_integration_in_the_language_of_the_page(cli
         assert pagemods.active_modules(conn, vid)[0]["l10n"]["de"]["name"] == "Deutscher Name"
         names = {v["name"] for v in navigation.integration_pages(conn, vid).values()}
         assert names == ({"Deutscher Name"} if config.language() == "de" else {"English name"})
+
+
+def test_the_guide_offers_it_as_an_extra_with_its_own_words_in_every_language():
+    """At the bottom of the functions of a new car: its own texts (not the bare list text) and a fixed colour, in all four languages."""
+    import json
+    from pathlib import Path
+
+    from carassistant import i18n, nav_web
+
+    kind, text, who, chip, name = nav_web.GUIDE_EXTRAS["tuning"]
+    assert (kind, chip, name) == ("integration", "c4", "")
+    for table in (i18n.EN, i18n.DE):
+        assert table[text] and table[who]
+    for code in ("pl", "fr"):
+        loc = json.loads((Path(i18n.__file__).parent / "locales" / f"{code}.json").read_text(encoding="utf-8"))
+        assert loc[text] and loc[who]

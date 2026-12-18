@@ -1122,6 +1122,8 @@
   "conn.em_n": "Awaria i wypadek",
   "conn.em_t": "Karta awaryjna do schowka w samochodzie - numer rejestracyjny, numer nadwozia, osoby do powiadomienia, numery alarmowe Twojego regionu.",
   "conn.em_for": "Dla Ciebie, jeśli chcesz mieć wszystko pod ręką, gdy coś pójdzie nie tak.",
+  "conn.tun_t": "Przechowuje dokumentację zmodyfikowanego samochodu w jednym miejscu - etapy, zamontowane części, wersje tuningu z porównaniem hex, pomiary, zmiany skrzyni, dokumenty. Tylko dokumentacja, bez narzędzia do wgrywania.",
+  "conn.tun_for": "Dla Ciebie, jeśli Twój samochód jest tuningowany lub przerabiany i chcesz mieć nad tym kontrolę.",
   "setup.extras_title": "Dodatki",
   "setup.extras_intro": "Wtyczki i integracje z Twoich źródeł (oficjalnego i własnych), odczytywane z internetu po otwarciu tego kroku. To, co włączysz, jest pobierane na świeżo i dodawane do tego samochodu.",
   "setup.extras_none": "Na razie nie ma nic do dodania - Twoje źródła nie oferują niczego, czego ten samochód jeszcze nie ma.",

@@ -2713,6 +2713,8 @@
   "conn.em_n": "Panne et accident",
   "conn.em_t": "Une carte d'urgence pour la boîte à gants - immatriculation, numéro de châssis, personnes à appeler, numéros d'urgence de votre région.",
   "conn.em_for": "Pour vous si vous voulez tout avoir sous la main en cas de problème.",
+  "conn.tun_t": "Rassemble au même endroit le dossier d'une voiture modifiée - étapes, pièces montées, versions de tune avec comparaison hex, mesures, modifications de boîte, justificatifs. Documentation uniquement, pas d'outil de flash.",
+  "conn.tun_for": "Pour vous si votre voiture est préparée ou modifiée et que vous voulez garder une vue d'ensemble.",
   "setup.extras_review": "Enregistré. Certains compléments apportent leur propre code et attendent votre autorisation sur leur page : Plus → Intégrations.",
   "wd.last_fill": "dernier plein",
   "wd.price_cap": "Prix au {u} :",

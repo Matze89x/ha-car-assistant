@@ -612,6 +612,7 @@ GUIDE_EXTRAS = {  # what the guide knows to say about a package of the official 
     "coding": ("integration", "conn.cod_t", "conn.cod_for", "c3", ""),
     "additive": ("integration", "conn.add_t", "conn.add_for", "c6", "conn.add_n"),
     "emergency": ("integration", "conn.em_t", "conn.em_for", "c1", "conn.em_n"),
+    "tuning": ("integration", "conn.tun_t", "conn.tun_for", "c4", ""),
 }
 FUEL_ONLY = frozenset({"additive"})  # an electric car has no tank: the guide does not offer these to it
 
