@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.16 Beta
+- Nachlieferungen eines Autos ohne Verbindung gelten bis zu 3 Tage, und spät gelieferte erste Positionen schieben den Start einer Fahrt nach vorn. Die Hinweise in der Seitenleiste verschwinden sofort, nachdem du die Seite geöffnet hast. Die Namensfelder einer Fahrt bleiben leer, die Adresse ist der Hinweis darin.
+
 ## 0.8.15 Beta
 - Neue optionale Integration Tuning (Umbaustufen, Teile, Tune-Versionen mit Hex-Vergleich, Messungen, Getriebeänderungen, Nachweise), unter Integrationen und im Assistenten beim neuen Auto angeboten; das Menü nennt Integrationen in der Sprache der Seite; Demo-Autos bringen zwei gespeicherte Fehlersuchen mit; eine Umwandlung in einer neuen Plugin-Zeile geht beim ersten Speichern nicht verloren; die Ortsnamen einer Fahrt beginnen mit ihrer Adresse; die Karte Nach Aufruf folgt dem Zeitraum; MCP löscht Kilometerstände und behält die Reihenfolge nicht genannter Seiten.
 

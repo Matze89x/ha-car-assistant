@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.16 Beta
+- Late deliveries of a car without a connection count up to 3 days, and late first positions move the start of a trip back. The side bar notes vanish at once after you opened the page. The name fields of a trip stay empty, the address is the hint inside.
+
 ## 0.8.15 Beta
 - New optional integration Tuning (stages, parts, tune versions with a hex comparison, measurements, gearbox changes, approvals), offered under Integrations and in the new car guide; the menu names integrations in the language of the page; demo cars come with two stored diagnostic scans; a conversion typed into a new plugin row is kept at the first save; the place names of a trip start with its address; the calls card follows the period; MCP deletes odometer readings and keeps the order of pages left out.
 
