@@ -61,6 +61,12 @@
     }
     ob.setAttribute("data-kept", "1");
     var of = oldSide.querySelector(".sb-foot"), nf = newSide.querySelector(".sb-foot");
+    // the notes above the foot (a newer version, plugin updates, *New*: a package that is offered): they follow the page - what the page just showed (the Add tab marks
+    // the offers as seen) is gone at once, not only after a reload
+    var ou = oldSide.querySelector(".sb-upd"), nu = newSide.querySelector(".sb-upd");
+    if (ou && nu) { ou.innerHTML = nu.innerHTML; }
+    else if (ou) { ou.parentNode.removeChild(ou); }
+    else if (nu && of) { of.parentNode.insertBefore(document.importNode(nu, true), of); }
     if (of && nf) { of.innerHTML = nf.innerHTML; }
     oc.replaceWith(nc);
     ["data-haptics", "data-live-poll", "data-nozoom"].forEach(function (n) { var v = body.getAttribute(n); if (v === null) { document.body.removeAttribute(n); } else { document.body.setAttribute(n, v); } });

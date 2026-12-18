@@ -1420,3 +1420,10 @@ def test_the_notes_of_a_service_entry_and_a_modification_are_written_out_in_the_
     assert 'class="rec-note"' in page and "Used 5W-30\nbig filter next time" in page and page.count('class="rec-note"') == 1
     assert "Fitted by hand" in client.get(f"{base}/e/mods").text
     assert "<script" not in client.get(f"{base}/e/service").text.split('class="rec-note"')[1].split("</p>")[0]  # (typed text is escaped)
+
+
+def test_the_instant_page_change_also_takes_over_the_update_notes_of_the_side_bar(client):
+    """The notes above the foot of the side bar (new version, plugin updates, *New*) follow the page: once the Add tab marked an offer as seen, the note is gone
+    at once - not only after a reload."""
+    js = client.get("/static/softnav.js").text
+    assert 'querySelector(".sb-upd")' in js and "removeChild(ou)" in js and "insertBefore(document.importNode(nu, true), of)" in js
