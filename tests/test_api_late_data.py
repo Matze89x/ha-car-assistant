@@ -43,6 +43,7 @@ def _live(vid):
 def test_it_is_listed_in_features(car):
     client, _vid, h, _pk = car
     assert "batch-history" in client.get("/api/v1", headers=h).json()["features"]
+    assert "history-3d" in client.get("/api/v1", headers=h).json()["features"]
 
 
 def test_history_values_are_stored_with_their_measured_time(car):
@@ -127,13 +128,19 @@ def test_entries_arriving_out_of_order_are_put_in_time_order(car):
     assert _live(vid)["position"][0] == "48.300000,11.500000"
 
 
-def test_entries_older_than_24_hours_are_ignored_and_counted(car):
+def test_entries_older_than_3_days_are_ignored_and_counted(car):
     client, vid, h, _pk = car
     r = _batch(
         client,
         vid,
         h,
-        {"history": [[_ago(hours=25), "kombi.old", 1], [_ago(days=3), "fuel_level_pct", 9], [_ago(hours=23), "kombi.ok", 2]]},
+        {
+            "history": [
+                [_ago(days=3, hours=1), "kombi.old", 1],
+                [_ago(days=4), "fuel_level_pct", 9],
+                [_ago(days=2, hours=23), "kombi.ok", 2],
+            ]
+        },
     )
     body = r.json()
     assert body["ignored_old"] == 2 and body["history"]["entries"] == 1
@@ -227,3 +234,30 @@ def test_a_source_must_be_a_short_plain_word(car):
     for bad in ("Car", "a b", "x" * 17, 5, ["car"]):
         r = _batch(client, vid, h, {"seq": 1, "source": bad, "signals": {"kombi.a": 1}})
         assert r.status_code == 422 and r.json()["error"] == "invalid_value"
+
+
+def _drive(h, client, vid, start_min_ago: int, minutes: int):
+    """A drive of ``minutes`` minutes, a point a minute, about 1 km apart, sent as one request."""
+    base = datetime.now(UTC) - timedelta(minutes=start_min_ago)
+    pts = [[(base + timedelta(minutes=i)).isoformat(timespec="seconds"), 48.0 + i * 0.009, 11.5, 50] for i in range(minutes)]
+    return pts
+
+
+def test_the_early_minutes_of_a_drive_that_come_days_later_move_its_start_back(car):
+    client, vid, h, _pk = car
+    pts = _drive(h, client, vid, 2 * 24 * 60 + 60, 30)  # two days ago, 30 minutes
+    late, rest = pts[:4], pts[4:]
+    _batch(client, vid, h, {"track": rest})  # the connection came 4 minutes late: the drive starts at the 5th point
+    with db.tx() as conn:
+        t0 = conn.execute("SELECT * FROM trips WHERE vehicle_id = ?", (vid,)).fetchall()
+    assert len(t0) == 1
+    km0, start0 = t0[0]["distance_km"], t0[0]["start_time"]
+    _batch(client, vid, h, {"seq": 1, "track": late})  # what the car collected while it was offline arrives
+    with db.tx() as conn:
+        trips = conn.execute("SELECT * FROM trips WHERE vehicle_id = ?", (vid,)).fetchall()
+        first = conn.execute("SELECT ts FROM trip_points WHERE trip_id = ? ORDER BY seq LIMIT 1", (trips[0]["id"],)).fetchone()
+        seqs = [r["seq"] for r in conn.execute("SELECT seq FROM trip_points WHERE trip_id = ? ORDER BY seq", (trips[0]["id"],))]
+    assert len(trips) == 1  # (still ONE drive)
+    assert trips[0]["distance_km"] > km0 + 2.0
+    assert first["ts"] == late[0][0] and seqs == list(range(len(seqs)))
+    assert trips[0]["start_time"] != start0

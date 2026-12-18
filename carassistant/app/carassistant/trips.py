@@ -287,6 +287,51 @@ def _keep_streets(conn: sqlite3.Connection, trip_id: int, first: tuple, last: tu
     conn.execute("UPDATE trips SET start_street = ?, end_street = ? WHERE id = ?", (*streets, trip_id))
 
 
+def _extend_following_trip(conn: sqlite3.Connection, vehicle_id: int, run: list[tuple[int, str]]) -> bool:
+    """Positions that arrive LATE (a car without a connection sent its first minutes after the drive was made a trip) and lie right before a trip of the track
+    (no gap over ten minutes): they become the start of that trip - its start time, place and distance are made right. False when no trip follows."""
+    last_ts = run[-1][1]
+    nxt = conn.execute(
+        "SELECT trip_id, ts FROM vehicle_track WHERE vehicle_id = ? AND trip_id > 0 AND ts > ? ORDER BY ts, id LIMIT 1",
+        (vehicle_id, last_ts),
+    ).fetchone()
+    if nxt is None or datetime.fromisoformat(nxt["ts"]) - datetime.fromisoformat(last_ts) > TRIP_GAP:
+        return False
+    trip = conn.execute("SELECT id, distance_km FROM trips WHERE id = ? AND source = 'track'", (nxt["trip_id"],)).fetchone()
+    head = conn.execute("SELECT lat, lon, ts FROM trip_points WHERE trip_id = ? AND seq = 0", (nxt["trip_id"],)).fetchone()
+    if trip is None or head is None or head["ts"] != nxt["ts"]:
+        return False  # (only the very start of a trip can be pushed back; a point inside a trip is not handled)
+    points = _load(conn, [rid for rid, _ts in run])
+    first_point = (head["lat"], head["lon"], head["ts"])
+    added = track_distance_km([*points, first_point])
+    first = datetime.fromisoformat(points[0][2]).astimezone()
+    step = max(1, len(points) // 2000)
+    sampled = points[::step]
+    n = len(sampled)
+    conn.execute(
+        "UPDATE trip_points SET seq = seq + ? WHERE trip_id = ?", (n + 1_000_000, trip["id"])
+    )  # (two steps: the key must stay free)
+    conn.execute("UPDATE trip_points SET seq = seq - 1000000 WHERE trip_id = ?", (trip["id"],))
+    conn.executemany(
+        "INSERT INTO trip_points(trip_id, seq, lat, lon, ts) VALUES(?,?,?,?,?)",
+        [(trip["id"], i, p[0], p[1], p[2]) for i, p in enumerate(sampled)],
+    )
+    conn.execute(
+        "UPDATE trips SET date = ?, start_time = ?, start_place = ?, distance_km = ? WHERE id = ?",
+        (
+            first.date().isoformat(),
+            first.strftime("%H:%M"),
+            _place(points[0][0], points[0][1]),
+            round((trip["distance_km"] or 0) + added, 2),
+            trip["id"],
+        ),
+    )
+    tail = conn.execute("SELECT lat, lon FROM trip_points WHERE trip_id = ? ORDER BY seq DESC LIMIT 1", (trip["id"],)).fetchone()
+    _keep_streets(conn, trip["id"], points[0], (tail["lat"], tail["lon"], ""))
+    conn.executemany(f"UPDATE vehicle_track SET trip_id = {int(trip['id'])} WHERE id = ?", [(rid,) for rid, _ts in run])
+    return True
+
+
 def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> int:
     """Turn the positions a plugin delivered (``vehicle_track``) into trips of the log book. A drive is a run of points with no gap
     over ten minutes; it becomes a trip once nothing new has come for that long (or the ignition went off). Two positions are enough for a leg, but
@@ -320,6 +365,8 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
         )  # the ignition went off after the last point: the drive is over now
         quiet = now - datetime.fromisoformat(last_ts) > TRIP_GAP  # nothing new for ten minutes: the drive is over for certain
         open_run = not quiet and not parked
+        if not open_run and _extend_following_trip(conn, vehicle_id, run):
+            continue  # (late positions of the start of a drive that is a trip already)
         if open_run and not _tail_is_stop(conn, run):
             _note(vehicle_id, run, prev, now, ign, parked, quiet, "waiting")
             continue  # still driving (or just stopped): wait

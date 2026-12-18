@@ -204,13 +204,15 @@ def moment(value) -> str | None:
     return None if stamp is None else min(stamp, datetime.now(UTC)).isoformat(timespec="seconds")
 
 
-HISTORY_MAX_AGE = timedelta(hours=24)  # resent entries (``history`` of a batch) older than this are ignored
+HISTORY_MAX_AGE = timedelta(
+    days=3
+)  # resent entries (``history`` of a batch) older than this are ignored (24 hours until 0.8.15; feature ``history-3d``)
 HISTORY_FUTURE_SLACK = timedelta(minutes=5)  # a time further ahead than this is a wrong clock: the entry counts as arrived now
 MAX_HISTORY = 500  # entries per batch
 
 
 def history_time(value, now: datetime | None = None) -> tuple[str | None, str]:
-    """The time of a resent entry -> ``(stored form, verdict)``: ``ok``, ``clamped`` (more than five minutes ahead: taken as ``now``), ``old`` (older than 24 hours)
+    """The time of a resent entry -> ``(stored form, verdict)``: ``ok``, ``clamped`` (more than five minutes ahead: taken as ``now``), ``old`` (older than 3 days)
     or ``bad`` (cannot be read). A time up to five minutes ahead is taken as ``now`` without comment (a clock that runs a little fast)."""
     now = now or datetime.now(UTC)
     stamp = _parse_moment(value)

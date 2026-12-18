@@ -196,6 +196,7 @@ def api_root(request: Request):
             "batch",  # ``POST .../batch``: one call for data, signals, settings, events and track
             "batch-1",  # the format of that call (see docs/api.md)
             "batch-history",  # ``history`` [[t, name, value], ...] in a batch, ``seq`` duplicates answered ``duplicate: true``, ``ignored_old`` (docs/api.md, *Resending after a gap*)
+            "history-3d",  # ``history`` entries up to 3 days old are taken (before: 24 hours)
             "batch-source",  # ``source`` in a batch: each sender of one token has its own ``seq`` count (docs/api.md)
         ],  # what a plugin can check before it uses it
     }
@@ -701,7 +702,7 @@ def _last_seq(conn, vehicle_id: int, token_id: int, source: str = "") -> int | N
 
 def _batch_history(conn, request: Request, vehicle_id: int, value) -> tuple[list, dict]:
     """The part ``history``: ``[[t, name, value], ...]`` - values the plugin measured earlier (resent after a gap). Every entry is stored with its measured
-    time; entries are put in time order; older than 24 hours are ignored (``ignored_old``), a time more than five minutes ahead counts as now
+    time; entries are put in time order; older than 3 days are ignored (``ignored_old``), a time more than five minutes ahead counts as now
     (``clamped``). A name of ``POST data`` is a field (field claims and the person's rules apply as ever), any other a signal. An entry that is refused
     (``rejected``) blocks no other; ``entries`` are the ones that were handed on (a value that is older than the one stored is not an error, it just does not win). Returns ``(calls for the connection map, counts)``."""
     from . import addons, claims, rowsio
