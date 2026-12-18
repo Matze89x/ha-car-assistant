@@ -6,30 +6,25 @@ Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie
 
 ## 0.8.17 Beta
 - **Sicherheit und wichtige Fehlerbehebungen - dieses Update ist für alle empfohlen.**
-  - **Sicherheit**
-    - Systemeinstellungen (Zeitzone, Datum und Uhrzeit, Navigation, MQTT-Broker, Preise, Google) und die rohe Kopie der Datenbank können nur Administratoren öffnen und ändern. Vorher konnte das jede angemeldete Person.
-    - Ein Plugin-Dienst, der auf demselben Gerät läuft, erreicht die Seiten der App nicht mehr (Sicherung, Passwörter, Zurücksetzen). Dienste arbeiten wie vorgesehen über die Plugin-API mit ihrem Token.
-    - Der Ordner mit Dokumenten und Fotos bleibt für Plugin-Dienste auch nach einer Wiederherstellung aus einer Sicherung geschlossen.
-    - Die Sprache der App ist eine Wahl für die ganze App und kann nur von Administratoren geändert werden.
-  - **Wichtige Fehlerbehebungen**
-    - Eine aufgezeichnete Fahrt behält ihre Strecke, wenn du nur Kategorie oder Zweck änderst. Vorher wurde die Strecke gelöscht, und die Fahrt fiel aus den Summen und dem Fahrtenbuch.
-    - Eine Position mit Zeit in der Zukunft kann die Position des Autos nicht mehr einfrieren und die laufende Fahrt nicht mehr verstecken.
-    - Zahlen wie nan oder inf werden in Formularen abgelehnt. Gespeichert konnten sie eine Seite dauerhaft kaputt machen.
-    - Plug-in-Hybrid: Eine Ladung fällt nicht mehr weg, weil am selben Tag getankt wurde, und die Reichweite nutzt nur den Haupttank.
-    - Meilen pro kWh wurden 2,6-mal zu hoch umgerechnet. Jetzt stimmt es.
-    - Eine wiederhergestellte Fahrzeugsicherung behält den Termin zum Vertragsende (keine doppelten Erinnerungen mehr).
-    - Fahrten aus einer GPX-Datei nutzen die Ortszeit, wie alle anderen Fahrten.
-  - **Stabilität**
-    - Die App hält die Datenbank nicht mehr fest, während sie auf das Netz wartet (Quellen, Update-Suche). Plugin-API und Seiten bleiben ansprechbar.
-    - Das Entziehen der Freigabe eines Plugin-Dienstes hängt nicht mehr 30 Sekunden.
-    - Ein langsamer Dienst in einem Einrichtungsschritt hält nicht mehr die ganze App an.
-    - Eine fehlgeschlagene Update-Suche (keine Verbindung) wird nach einer Stunde wiederholt, nicht bei jedem Durchlauf. Die Spur eines Autos wird stufenweise gekürzt, die Lieferungen sind schneller.
-- **Neu**
-  - Nachlieferungen eines Autos ohne Verbindung gelten bis zu 3 Tage (Feature `history-3d`). Spät gelieferte erste Positionen schieben den Start einer Fahrt nach vorn, sie behält ihren echten Start.
-  - Web-App auf dem Home-Bildschirm: Nach einer Minute oder mehr im Hintergrund wird die Seite neu gelesen, und du bleibst an deiner Stelle. Nicht, während du tippst, eine Liste sortierst oder ein Video läuft.
-- **Kleine Verbesserungen**
-  - Die Hinweise unten in der Seitenleiste verschwinden sofort, nachdem du die Seite geöffnet hast.
-  - Die Namensfelder einer Fahrt bleiben leer; die Adresse ist der Hinweis darin.
+- **Sicherheit:** Systemeinstellungen (Zeitzone, Datum und Uhrzeit, Navigation, MQTT-Broker, Preise, Google) und die rohe Kopie der Datenbank können nur Administratoren öffnen und ändern. Vorher konnte das jede angemeldete Person.
+- **Sicherheit:** Ein Plugin-Dienst, der auf demselben Gerät läuft, erreicht die Seiten der App nicht mehr (Sicherung, Passwörter, Zurücksetzen). Dienste arbeiten wie vorgesehen über die Plugin-API mit ihrem Token.
+- **Sicherheit:** Der Ordner mit Dokumenten und Fotos bleibt für Plugin-Dienste auch nach einer Wiederherstellung aus einer Sicherung geschlossen.
+- **Sicherheit:** Die Sprache der App ist eine Wahl für die ganze App und kann nur von Administratoren geändert werden.
+- **Wichtiger Fehler behoben:** Eine aufgezeichnete Fahrt behält ihre Strecke, wenn du nur Kategorie oder Zweck änderst. Vorher wurde die Strecke gelöscht, und die Fahrt fiel aus den Summen und dem Fahrtenbuch.
+- **Wichtiger Fehler behoben:** Eine Position mit Zeit in der Zukunft kann die Position des Autos nicht mehr einfrieren und die laufende Fahrt nicht mehr verstecken.
+- **Wichtiger Fehler behoben:** Zahlen wie nan oder inf werden in Formularen abgelehnt. Gespeichert konnten sie eine Seite dauerhaft kaputt machen.
+- **Wichtiger Fehler behoben:** Plug-in-Hybrid: Eine Ladung fällt nicht mehr weg, weil am selben Tag getankt wurde, und die Reichweite nutzt nur den Haupttank.
+- **Wichtiger Fehler behoben:** Meilen pro kWh wurden 2,6-mal zu hoch umgerechnet. Jetzt stimmt es.
+- **Wichtiger Fehler behoben:** Eine wiederhergestellte Fahrzeugsicherung behält den Termin zum Vertragsende (keine doppelten Erinnerungen mehr).
+- **Wichtiger Fehler behoben:** Fahrten aus einer GPX-Datei nutzen die Ortszeit, wie alle anderen Fahrten.
+- **Stabilität:** Die App hält die Datenbank nicht mehr fest, während sie auf das Netz wartet (Quellen, Update-Suche). Plugin-API und Seiten bleiben ansprechbar.
+- **Stabilität:** Das Entziehen der Freigabe eines Plugin-Dienstes hängt nicht mehr 30 Sekunden.
+- **Stabilität:** Ein langsamer Dienst in einem Einrichtungsschritt hält nicht mehr die ganze App an.
+- **Stabilität:** Eine fehlgeschlagene Update-Suche (keine Verbindung) wird nach einer Stunde wiederholt, nicht bei jedem Durchlauf. Die Spur eines Autos wird stufenweise gekürzt, die Lieferungen sind schneller.
+- **Neu:** Nachlieferungen eines Autos ohne Verbindung gelten bis zu 3 Tage (Feature `history-3d`). Spät gelieferte erste Positionen schieben den Start einer Fahrt nach vorn, sie behält ihren echten Start.
+- **Neu:** Web-App auf dem Home-Bildschirm: Nach einer Minute oder mehr im Hintergrund wird die Seite neu gelesen, und du bleibst an deiner Stelle. Nicht, während du tippst, eine Liste sortierst oder ein Video läuft.
+- **Verbessert:** Die Hinweise unten in der Seitenleiste verschwinden sofort, nachdem du die Seite geöffnet hast.
+- **Verbessert:** Die Namensfelder einer Fahrt bleiben leer; die Adresse ist der Hinweis darin.
 
 ## 0.8.16 Beta
 - Nachlieferungen eines Autos ohne Verbindung gelten bis zu 3 Tage, und spät gelieferte erste Positionen schieben den Start einer Fahrt nach vorn. Die Hinweise in der Seitenleiste verschwinden sofort, nachdem du die Seite geöffnet hast. Die Namensfelder einer Fahrt bleiben leer, die Adresse ist der Hinweis darin.
