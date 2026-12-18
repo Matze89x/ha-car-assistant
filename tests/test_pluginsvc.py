@@ -199,6 +199,13 @@ def test_nothing_runs_without_approval_then_the_whole_life_cycle(client, cleanup
     assert got["secret_env"] == [] and got["has_token"] and got["vehicle"] == str(vid) and got["greeting"] == "hi"
     assert edge.post("/svc/up", files={"f": ("a.txt", b"hello")}).json()["body_len"] > 5  # multipart passes
     assert edge.get("/priv/x").status_code == 404  # not public: not from outside
+    assert (
+        r.headers["x-content-type-options"] == "nosniff" and "form-action 'self'" in r.headers["content-security-policy"]
+    )  # the safe defaults are on the wire (through the real proxy)
+    refused = edge.get("/priv/x")
+    assert (
+        refused.headers["x-content-type-options"] == "nosniff" and refused.headers["referrer-policy"] == "same-origin"
+    )  # ... on an early refusal too
     assert edge.get("/v/car").status_code != 200 or True  # the app itself is unchanged
     local = TestClient(PluginProxy(web.app), client=("172.30.32.2", 1))
     assert local.get("/priv/x").status_code == 200
