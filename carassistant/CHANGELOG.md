@@ -4,6 +4,33 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.17 Beta
+- **Security and important bug fixes - this update is recommended for everyone.**
+  - **Security**
+    - System settings (time zone, date and time, navigation, MQTT broker, prices, Google) and the raw copy of the database can only be opened and changed by administrators. Before, any signed-in person could.
+    - A plugin service that runs on the same machine can no longer reach the pages of the app (backup, passwords, reset). Services work through the Plugin API with their token, as intended.
+    - The folder with documents and photos stays closed to plugin services after a restore from a backup.
+    - The language of the app is one choice for the whole app and can only be changed by administrators.
+  - **Important bug fixes**
+    - A recorded trip keeps its distance when you only change its category or purpose. Before, the distance was erased and the trip dropped out of the totals and the logbook.
+    - A position with a time in the future can no longer freeze the position of the car and hide the trip that is running.
+    - Numbers like nan or inf are refused in forms. Stored, they could make a page fail for good.
+    - Plug-in hybrid: a charge is no longer dropped because of a refuel on the same day, and the range uses only the main tank.
+    - Miles per kWh were converted 2.6 times too high. Now correct.
+    - Restoring a car backup keeps the appointment of a contract end (no more doubled reminders).
+    - Trips from a GPX file use local time, like all other trips.
+  - **Stability**
+    - The app no longer holds the database while it waits for the network (sources, update check). The Plugin API and the pages stay responsive.
+    - Taking back the approval of a plugin service no longer hangs for 30 seconds.
+    - A slow service in a set-up step no longer stops the whole app.
+    - A failed update check (no connection) is tried again after an hour, not at every pass. The track of a car is trimmed in steps, so deliveries are faster.
+- **New**
+  - Late deliveries of a car without a connection count up to 3 days (feature `history-3d`). Late first positions move the start of a trip back, so it keeps its real start.
+  - Web app on the home screen: after a minute or more in the background the page is read again and you stay where you were. Not while you type, put a list in order or play a video.
+- **Small improvements**
+  - The notes at the bottom of the side bar vanish at once after you opened the page.
+  - The name fields of a trip stay empty; the address is the hint inside.
+
 ## 0.8.16 Beta
 - Late deliveries of a car without a connection count up to 3 days, and late first positions move the start of a trip back. The side bar notes vanish at once after you opened the page. The name fields of a trip stay empty, the address is the hint inside.
 
