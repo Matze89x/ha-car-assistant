@@ -4,6 +4,14 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.20 Beta
+- **New and improved: a clearer soot filter, a 12 V battery tile and calmer numbers - no security fixes in this release.**
+- **New:** A page for the soot filter of a diesel (tap the tile): what the car reports now, what the values mean and your limits.
+- **Improved:** The soot filter tile has a scale with your yellow and red zones and a mark where the soot is now, plus a bar for the oil ash. It is drawn again as soon as you choose a limit - before, the new limit only showed after a reload.
+- **New:** A tile for the 12 V battery with the resting voltage. Below 11.9 V it turns yellow and says to charge the battery, because the car might not start safely.
+- **Improved:** A figure and its unit (650 km, 4.9 g, 10 l/100 km) never part at a line break any more - on every page and in every language.
+- **Improved:** The tyre page opens on the tab of the set that is mounted (summer if none is).
+
 ## 0.8.19 Beta
 - **Security - this update is recommended for everyone who uses plugins with a service.**
 - **Security:** Pages and answers of plugin services now carry safe default headers: the browser may not guess the type of a file, links leave only the address of this site as referrer, other sites may not embed a plugin page, and a plugin page cannot point its forms or its base address to a foreign site. A plugin that sets one of these headers itself keeps its own.

@@ -4,6 +4,14 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.20 Beta
+- **Neu und verbessert: ein klarerer Partikelfilter, eine Kachel für die 12-V-Batterie und ruhigere Zahlen - keine Sicherheitskorrekturen in diesem Release.**
+- **Neu:** Eine Seite für den Partikelfilter eines Diesels (auf die Kachel tippen): was das Auto jetzt meldet, was die Werte bedeuten und deine Grenzen.
+- **Verbessert:** Die Partikelfilter-Kachel hat eine Skala mit deinen gelben und roten Zonen und einer Marke, wo der Ruß gerade steht, dazu einen Balken für die Ölasche. Sie wird neu gezeichnet, sobald du eine Grenze wählst - vorher zeigte sich die neue Grenze erst nach dem Neuladen.
+- **Neu:** Eine Kachel für die 12-V-Batterie mit der Ruhespannung. Unter 11,9 V wird sie gelb und sagt, dass die Batterie geladen werden soll, weil das Auto sonst vielleicht nicht sicher startet.
+- **Verbessert:** Zahl und Einheit (650 km, 4,9 g, 10 l/100 km) werden bei einem Zeilenumbruch nie mehr getrennt - auf jeder Seite und in jeder Sprache.
+- **Verbessert:** Die Reifenseite öffnet auf dem Tab des montierten Satzes (Sommer, wenn keiner montiert ist).
+
 ## 0.8.19 Beta
 - **Sicherheit - dieses Update wird allen empfohlen, die Plugins mit einem Dienst nutzen.**
 - **Sicherheit:** Seiten und Antworten von Plugin-Diensten tragen jetzt sichere Standard-Header: der Browser darf den Typ einer Datei nicht erraten, Links geben nur die Adresse dieser Seite als Herkunft weiter, fremde Seiten dürfen eine Plugin-Seite nicht einbetten, und eine Plugin-Seite kann ihre Formulare oder ihre Basis-Adresse nicht auf eine fremde Seite richten. Setzt ein Plugin einen dieser Header selbst, bleibt seiner.
