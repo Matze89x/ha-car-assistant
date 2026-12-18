@@ -4,6 +4,12 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.18 Beta
+- **Wichtiger Fehler behoben - dieses Update ist für alle empfohlen, die ein Auto über ein Plugin verbinden.**
+- **Wichtiger Fehler behoben:** Nach einem erneuten Start eines Plugins (Update oder Neustart) sieht das Auto nicht mehr so aus, als wäre es gerade an gewesen. Warnliste, Fälligkeiten (Ölwechsel, Service) und die FIN zählen nicht mehr als Lebenszeichen; der Chip „Zuletzt gemeldet" und „Verbunden" folgen den echten Signalen (Zündung, Position, Geschwindigkeit, Messwerte).
+- **Neu:** Der Community-Chat auf Telegram ist überall verlinkt: auf der Über-Seite (Knopf), in den Readmes, auf der Add-on-Seite, im Handbuch und im Issue-Formular. Die angeheftete Nachricht dort zeigt immer das neueste Release und die Developer-Version.
+- **Verbessert:** Dieses Changelog ist jetzt eine flache Liste, ein fettes Wort am Zeilenanfang sagt, was es ist (Sicherheit, Wichtiger Fehler behoben, Stabilität, Neu, Verbessert).
+
 ## 0.8.17 Beta
 - **Sicherheit und wichtige Fehlerbehebungen - dieses Update ist für alle empfohlen.**
 - **Sicherheit:** Systemeinstellungen (Zeitzone, Datum und Uhrzeit, Navigation, MQTT-Broker, Preise, Google) und die rohe Kopie der Datenbank können nur Administratoren öffnen und ändern. Vorher konnte das jede angemeldete Person.

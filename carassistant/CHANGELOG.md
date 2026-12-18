@@ -4,6 +4,12 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.18 Beta
+- **Important bug fix - this update is recommended for everyone who connects a car through a plugin.**
+- **Important bug fix:** After a plugin starts again (update or restart), the car no longer looks as if it had just been on. The warning list, the due dates (oil change, service) and the VIN no longer count as a sign of life; the "Last reported" chip and "Connected" follow the real signals (ignition, position, speed, measured values).
+- **New:** The community chat on Telegram is linked everywhere: on the About page (button), in the readmes, on the add-on page, in the manual and in the issue form. The pinned message there always shows the latest release and the Developer version.
+- **Improved:** This changelog is one flat list now, a bold word at the start of each line says what it is (Security, Important bug fix, Stability, New, Improved).
+
 ## 0.8.17 Beta
 - **Security and important bug fixes - this update is recommended for everyone.**
 - **Security:** System settings (time zone, date and time, navigation, MQTT broker, prices, Google) and the raw copy of the database can only be opened and changed by administrators. Before, any signed-in person could.
