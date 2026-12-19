@@ -149,7 +149,13 @@ def convert(raw: str | None, rule: str):
     if not rule:
         return _plain(raw), ""
     try:
-        made = transform.one(0 if raw is None else raw, rule)
+        try:
+            made = transform.one(0 if raw is None else raw, rule)
+        except ValueError:
+            number = _plain(raw)
+            if raw is None or isinstance(number, str):
+                raise
+            made = transform.one(number, rule)  # ``value / 100`` on a number written as text: the number is tried when the text failed
     except ValueError as exc:
         return None, str(exc)
     return (None if made is transform.SKIP else made), ""

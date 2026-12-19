@@ -258,3 +258,12 @@ def test_the_conversion_of_a_new_row_without_id_is_kept_at_the_first_save(client
     assert rules[rowsio.key_of(rows[0]["id"])] == "value | float / 100"
     assert rules[rowsio.key_of(rows[1]["id"])] == "value | int"
     assert not any(k.startswith("row.~") or k == "" for k in rules)
+
+
+def test_a_number_written_as_text_can_be_divided_in_the_expression():
+    from carassistant import rowsio
+
+    assert rowsio.convert("364", "value / 100") == (3.64, "")  # the text failed, the number is tried
+    assert rowsio.convert("364", "value | float / 100") == (3.64, "")  # the old way keeps working
+    assert rowsio.convert("5", 'value == "5"') == (True, "")  # a text rule on a number written as text is unchanged
+    assert rowsio.convert("abc", "value / 100")[0] is None  # a text stays a text: the error is told
