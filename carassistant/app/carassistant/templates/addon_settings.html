@@ -113,7 +113,7 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('takeover.text') }}</p>
   <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/takeover" data-confirm="{{ _('takeover.confirm') }}" data-confirm-title="{{ _('takeover.title') }}" data-confirm-ok="{{ _('takeover.go') }}" class="tk-form">
     <select name="from" aria-label="{{ _('takeover.from') }}">
-      {% for o in take_from %}<option value="{{ o.id }}">{{ o.name }} {{ o.version }} ({{ o.addon_id }})</option>{% endfor %}
+      {% for o in take_from %}<option value="{{ o.id }}">{{ o.label }}</option>{% endfor %}
     </select>
     <button class="danger">{{ icon('swap', 18) }}<span>{{ _('takeover.go') }}</span></button>
   </form>

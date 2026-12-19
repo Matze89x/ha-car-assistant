@@ -51,6 +51,9 @@ def candidates(conn: sqlite3.Connection, vehicle_id: int, new_pk: int) -> list[d
         out.append(
             {"id": r["id"], "addon_id": r["addon_id"], "name": str(m.get("name") or r["addon_id"]), "version": str(m.get("version") or "")}
         )
+    names = [c["name"] for c in out]
+    for c in out:  # the name alone (a choice is never cut off on a narrow screen); the id only where two packages share a name
+        c["label"] = c["name"] if names.count(c["name"]) == 1 else f"{c['name']} ({c['addon_id']})"
     return out
 
 

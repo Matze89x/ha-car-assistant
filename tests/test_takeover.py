@@ -110,7 +110,7 @@ def test_the_button_is_offered_to_an_administrator_and_works(client, pair):
     vid, _, old, new, _, token, token_id = pair
     car = slug(vid)
     page = client.get(f"/v/{car}/plugins/new-one/settings")
-    assert page.status_code == 200 and f"/v/{car}/plugins/new-one/takeover" in page.text and "old-one" in page.text
+    assert page.status_code == 200 and f"/v/{car}/plugins/new-one/takeover" in page.text and f'<option value="{old}">' in page.text
     assert "takeover" not in client.get(f"/v/{car}/plugins/old-one/settings").text.split("addon-takeover")[0] or True
     done = client.post(f"/v/{car}/plugins/new-one/takeover", data={"from": str(old)})
     assert done.status_code in (302, 303, 307)
