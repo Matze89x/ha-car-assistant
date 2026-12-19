@@ -116,7 +116,7 @@ The page opens on the trips by month, with the last 30 days as one slim bar on t
 
 ### A trip on the map
 
-Tap a trip and its card opens with the distance, duration, average speed, an estimate of consumption and cost, and the **route on a full-width map** - coloured by speed from blue (slow) over green and yellow to red (from 130 km/h), start and end marked. *Route as GPX* exports it. A link can open a trip directly: `…/e/trips?open=<id>`.
+Tap a trip and its card opens with the distance, duration, average speed, an estimate of consumption and cost, and the **route on a full-width map** - coloured by speed from blue (slow) over green and yellow to red (from 130 km/h), start and end marked. *Route as GPX* exports it. A link can open a trip directly: `…/trips?open=<id>`.
 
 ![A trip on the map](screenshots/en/trip-map.png)
 

@@ -28,11 +28,11 @@ def test_each_vehicle_has_its_own_wording_and_levels(client):
     diesel = _make(client, "Diesel", "diesel")
     ev = _make(client, "Stromer", "electric")
     hybrid = _make(client, "Hybrid", "hybrid", energy_mode="charge", warn_pct="40", crit_pct="15")
-    assert "<span>Charging</span>" not in client.get(f"/v/{diesel}/e/fuel").text
-    assert "<span>Fuel</span>" in client.get(f"/v/{diesel}/e/fuel").text
-    assert "<span>Charging</span>" in client.get(f"/v/{ev}/e/fuel").text and "Energy (kWh)" in client.get(f"/v/{ev}/e/fuel").text
-    assert "<span>Charging</span>" in client.get(f"/v/{hybrid}/e/fuel").text  # switched by hand
-    page = client.get(f"/v/{hybrid}/edit?mode=form").text
+    assert "<span>Charging</span>" not in client.get(f"/v/{diesel}/fuel").text
+    assert "<span>Fuel</span>" in client.get(f"/v/{diesel}/fuel").text
+    assert "<span>Charging</span>" in client.get(f"/v/{ev}/fuel").text and "Energy (kWh)" in client.get(f"/v/{ev}/fuel").text
+    assert "<span>Charging</span>" in client.get(f"/v/{hybrid}/fuel").text  # switched by hand
+    page = client.get(f"/v/{hybrid}/vehicle?mode=form").text
     assert 'name="energy_mode" value="charge" checked' in page and 'name="warn_pct"' in page and 'value="40"' in page
 
 
@@ -61,8 +61,8 @@ def test_level_inputs_are_validated(client):
 def test_charging_view_uses_the_plug_icon(client):
     ev = _make(client, "Plug", "electric")
     diesel = _make(client, "Pump", "diesel")
-    assert "M16,7V3H14V7H10V3H8V7H8C7,7" in client.get(f"/v/{ev}/e/fuel").text  # plug path
-    assert "M16,7V3H14V7H10V3H8V7H8C7,7" not in client.get(f"/v/{diesel}/e/fuel").text
+    assert "M16,7V3H14V7H10V3H8V7H8C7,7" in client.get(f"/v/{ev}/fuel").text  # plug path
+    assert "M16,7V3H14V7H10V3H8V7H8C7,7" not in client.get(f"/v/{diesel}/fuel").text
 
 
 def test_logo_is_an_inline_icon_and_leads_home_or_to_the_list(client):
@@ -82,11 +82,11 @@ def test_logo_is_an_inline_icon_and_leads_home_or_to_the_list(client):
 def test_fuel_page_holds_the_station_search_and_the_history(client):
     client.post("/vehicles", data={"fuel2_type": "", "name": "Diesel One", "fuel_type": "diesel"})
     client.post("/vehicles", data={"fuel2_type": "", "name": "Volt One", "fuel_type": "electric"})
-    page = client.get("/v/diesel-one/e/fuel").text
+    page = client.get("/v/diesel-one/fuel").text
     assert 'id="stations"' in page and page.index('id="stations"') < page.index('id="fuel"')  # the stations come first, the history below
     assert 'id="fuel-add"' in page and "static/stations.js" in page
-    ev = client.get("/v/volt-one/e/fuel").text  # an electric car has no FUEL stations - it searches charging points in the same place
+    ev = client.get("/v/volt-one/fuel").text  # an electric car has no FUEL stations - it searches charging points in the same place
     assert 'id="stations"' in ev and "Charging station search" in ev and "Fuel stations" not in ev
     assert (
-        client.get("/v/diesel-one/stations?go=1", follow_redirects=False).headers["location"].endswith("/e/fuel?go=1#stations")
+        client.get("/v/diesel-one/stations?go=1", follow_redirects=False).headers["location"].endswith("/fuel?go=1#stations")
     )  # the old page

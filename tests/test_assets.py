@@ -120,29 +120,29 @@ def test_files_wait_for_approval_then_download_with_the_right_headers(client, in
     assert client.get("/plugins/files-pkg/files/carassistant.jar").status_code == 404  # not approved: nothing is handed out
     cards = client.get(f"/v/{vid}/plugins").text
     assert "waiting for approval" in cards and "Review and approve" in cards
-    page = client.get(f"/v/{vid}/integrations/{item['id']}/service").text
+    page = client.get(f"/v/{vid}/plugins/{item['id']}/service").text
     assert "carassistant.jar" in page and "sha256" in page and "never runs them" in page and "install.zip" in page
-    assert "/plugins/files-pkg/files/carassistant.jar" not in client.get(f"/v/{vid}/integrations/{item['id']}/info").text  # no link before
-    client.post(f"/v/{vid}/integrations/{item['id']}/service/approve")
+    assert "/plugins/files-pkg/files/carassistant.jar" not in client.get(f"/v/{vid}/plugins/{item['id']}/info").text  # no link before
+    client.post(f"/v/{vid}/plugins/{item['id']}/service/approve")
     got = client.get("/plugins/files-pkg/files/carassistant.jar")
     assert got.status_code == 200 and got.content == JAR
     assert got.headers["content-type"] == "application/java-archive" and "attachment" in got.headers["content-disposition"]
     assert "no-store" in got.headers["cache-control"]
     assert client.get("/plugins/files-pkg/files/other.jar").status_code == 404
-    info = client.get(f"/v/{vid}/integrations/{item['id']}/info?tab=interfaces").text  # the info page only describes the files
+    info = client.get(f"/v/{vid}/plugins/{item['id']}/info?tab=interfaces").text  # the info page only describes the files
     assert 'href="/plugins/files-pkg/files/carassistant.jar"' not in info and 'href="/plugins/files-pkg/files/install.zip"' not in info
-    general = client.get(f"/v/{vid}/integrations/{item['id']}/settings").text  # the tab General offers them, now that they are approved
+    general = client.get(f"/v/{vid}/plugins/{item['id']}/settings").text  # the tab General offers them, now that they are approved
     import re
 
     jar = re.search(
-        r'href="(/v/[^"]+/integrations/\d+/get/)carassistant\.jar"', general
+        r'href="(/v/[^"]+/plugins/\d+/get/)carassistant\.jar"', general
     )  # through the car's own address: the app notes the hand-out
     assert jar and f'href="{jar.group(1)}install.zip"' in general
     mine = jar.group(1)
     got = client.get(f"{mine}carassistant.jar")
     assert got.status_code == 200 and got.content == JAR and "no-store" in got.headers["cache-control"]
     assert client.get(f"{mine}install.zip").status_code == 200 and client.get(f"{mine}nothing.zip").status_code == 404
-    again = client.get(f"/v/{vid}/integrations/{item['id']}/settings").text
+    again = client.get(f"/v/{vid}/plugins/{item['id']}/settings").text
     assert "Last downloaded" in again  # and the page says so
     stored = pluginsvc.asset_dir("files-pkg", item["pkg_sha"]) / "carassistant.jar"
     assert oct(stored.stat().st_mode & 0o777) == oct(0o444)  # read-only, never executable
@@ -152,7 +152,7 @@ def test_only_signed_in_people_get_the_files(client, installed, monkeypatch):
     from carassistant import accounts, auth_web
 
     vid, item = installed
-    client.post(f"/v/{vid}/integrations/{item['id']}/service/approve")
+    client.post(f"/v/{vid}/plugins/{item['id']}/service/approve")
     with db.tx() as conn:
         uid = accounts.create_user(conn, "owner", "a-long-pass-123", "Owner", True)
         session = accounts.create_session(conn, uid)
@@ -195,7 +195,7 @@ def test_the_download_works_without_a_running_service(client, monkeypatch):
     client.post(f"/v/{vid}/packages/{sid}/plugin/files-pkg/install")
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
-    client.post(f"/v/{vid}/integrations/{item['id']}/service/approve")
+    client.post(f"/v/{vid}/plugins/{item['id']}/service/approve")
     for _ in range(100):  # the environment of the approved service installs in the background: let it finish
         if item["id"] not in pluginsvc._installing:
             break
@@ -210,7 +210,7 @@ def test_the_download_works_without_a_running_service(client, monkeypatch):
 
 def test_a_bundle_holds_exactly_its_entries_and_is_the_same_every_time(client, installed):
     vid, item = installed
-    client.post(f"/v/{vid}/integrations/{item['id']}/service/approve")
+    client.post(f"/v/{vid}/plugins/{item['id']}/service/approve")
     one = client.get("/plugins/files-pkg/files/install.zip")
     two = client.get("/plugins/files-pkg/files/install.zip")
     assert (
@@ -226,7 +226,7 @@ def test_a_bundle_holds_exactly_its_entries_and_is_the_same_every_time(client, i
 
 def test_changed_files_need_a_new_approval_and_removal_cleans_up(client, installed):
     vid, item = installed
-    client.post(f"/v/{vid}/integrations/{item['id']}/service/approve")
+    client.post(f"/v/{vid}/plugins/{item['id']}/service/approve")
     with db.tx() as conn:
         addon = addons.get(conn, vid, item["id"])
         assert pluginsvc.approved(addon)
@@ -236,7 +236,7 @@ def test_changed_files_need_a_new_approval_and_removal_cleans_up(client, install
     assert client.get("/plugins/files-pkg/files/carassistant.jar").status_code == 404
     folder = pluginsvc.files_root() / "files-pkg"
     assert folder.exists()
-    client.post(f"/v/{vid}/integrations/{item['id']}/delete")
+    client.post(f"/v/{vid}/plugins/{item['id']}/delete")
     assert not folder.exists() and not (pluginsvc.root() / "files-pkg").exists()  # the files are gone with the plugin
 
 
@@ -286,24 +286,22 @@ def test_a_bundle_with_the_connection_file_is_made_only_in_the_guide_with_the_to
     manifest["setup"] = {"steps": [{"id": "files", "bundles": ["install.zip", "remove.zip"]}]}
     vid, item = _install(client, monkeypatch, manifest)
     assert item is not None
-    client.post(f"/v/{vid}/integrations/{item['id']}/service/approve")
-    page = client.get(f"/v/{vid}/integrations/{item['id']}/guide?step=3").text
+    client.post(f"/v/{vid}/plugins/{item['id']}/service/approve")
+    page = client.get(f"/v/{vid}/plugins/{item['id']}/guide?step=3").text
     assert "Installieren / Update" in page or "SD card package" in page  # the bundle row; its entries are not listed here
     assert "scripts/custom.sh -&gt;" not in page and "scripts/custom.sh ->" not in page
     assert page.count('name="token"') <= 2  # one shared token field (plus the one inside the folded single file)
     assert client.get("/plugins/files-pkg/files/install.zip").status_code == 404  # never a plain download: it would be without the token
     assert client.get("/plugins/files-pkg/files/remove.zip").status_code == 404
-    wrong = client.post(f"/v/{vid}/integrations/{item['id']}/guide/bundle", data={"name": "install.zip", "token": "ca_nope"})
+    wrong = client.post(f"/v/{vid}/plugins/{item['id']}/guide/bundle", data={"name": "install.zip", "token": "ca_nope"})
     assert wrong.status_code in (400, 429) and wrong.content[:2] != b"PK"
     monkeypatch.setattr(addons_web, "_guide_token_ok", lambda *a: "")
     for name, path in (("install.zip", "mod/carassistant/my.cfg"), ("remove.zip", "mod/my.cfg")):
-        r = client.post(f"/v/{vid}/integrations/{item['id']}/guide/bundle", data={"name": name, "token": "ca_secret"})
+        r = client.post(f"/v/{vid}/plugins/{item['id']}/guide/bundle", data={"name": name, "token": "ca_secret"})
         assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
         with zipfile.ZipFile(io.BytesIO(r.content)) as z:
             assert z.read(path).decode() == "token=ca_secret\n"
-    other = client.post(
-        f"/v/{vid}/integrations/{item['id']}/guide/bundle", data={"name": "nothing.zip", "token": "x"}, follow_redirects=False
-    )
+    other = client.post(f"/v/{vid}/plugins/{item['id']}/guide/bundle", data={"name": "nothing.zip", "token": "x"}, follow_redirects=False)
     assert other.headers.get("content-type") != "application/zip"
     with pytest.raises(addons.AddonError):  # the connection file may not overwrite an entry
         addons.clean_bundles([{"name": "a.zip", "entries": [{"from": "x.sh", "to": "m/x"}], "connection_file_to": "m/x"}], [])

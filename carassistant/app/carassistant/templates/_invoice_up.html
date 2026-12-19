@@ -5,7 +5,7 @@
   <div class="vsw-head"><h2 id="invdlg-t">{{ icon('upload', 20) }} {{ _('inv.dlg_title') }}{{ help_link('invoices') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
   <div class="addon-dlg-body">
     <p class="hint">{{ icon('info', 14) }} {{ _('inv.dlg_hint') }}</p>
-    <div class="fuel-scan" data-invscan="{{ base }}/v/{{ v.slug }}/invoices/scan/job" data-invmany="{{ base }}/v/{{ v.slug }}/e/fixed?m=" {{ scan_prog_t() }} data-t-file_n="{{ _('scp.file_n') }}" data-t-inv_ok="{{ _('scp.inv_ok') }}" data-t-inv_err="{{ _('scp.inv_err') }}">
+    <div class="fuel-scan" data-invscan="{{ base }}/v/{{ v.slug }}/invoices/scan/job" data-invmany="{{ base }}/v/{{ v.slug }}/fixed?m=" {{ scan_prog_t() }} data-t-file_n="{{ _('scp.file_n') }}" data-t-inv_ok="{{ _('scp.inv_ok') }}" data-t-inv_err="{{ _('scp.inv_err') }}">
       <div class="upd-prog scan-prog" data-scan-prog hidden></div>
       <p class="hint scan-note" data-scan-note hidden></p>
       <form method="post" enctype="multipart/form-data" action="{{ base }}/v/{{ v.slug }}/invoices" class="up-form"><label class="button primary">{{ icon('camera', 18) }}<span>{{ _('inv.photo') }}</span><input type="file" name="file" required hidden data-send accept="image/*" capture="environment"></label></form>

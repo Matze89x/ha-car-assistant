@@ -116,7 +116,7 @@ Die Seite öffnet sich auf den Fahrten nach Monaten, mit den letzten 30 Tagen al
 
 ### Eine Fahrt auf der Karte
 
-Tippe auf eine Fahrt, und ihre Karte öffnet sich mit Strecke, Dauer, Durchschnittstempo, einer Schätzung von Verbrauch und Kosten und der **Route auf einer Karte in voller Breite** – nach Tempo eingefärbt von blau (langsam) über grün und gelb bis rot (ab 130 km/h), Start und Ziel markiert. *Route als GPX* exportiert sie. Ein Link kann eine Fahrt direkt öffnen: `…/e/trips?open=<id>`.
+Tippe auf eine Fahrt, und ihre Karte öffnet sich mit Strecke, Dauer, Durchschnittstempo, einer Schätzung von Verbrauch und Kosten und der **Route auf einer Karte in voller Breite** – nach Tempo eingefärbt von blau (langsam) über grün und gelb bis rot (ab 130 km/h), Start und Ziel markiert. *Route als GPX* exportiert sie. Ein Link kann eine Fahrt direkt öffnen: `…/trips?open=<id>`.
 
 ![Eine Fahrt auf der Karte](screenshots/de/trip-map.png)
 

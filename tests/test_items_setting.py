@@ -96,7 +96,7 @@ def _value(client, vid, pk):
 
 
 def _save(client, vid, pk, form):
-    return client.post(f"/v/{slug(vid)}/integrations/{pk}/setup", data=form)
+    return client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data=form)
 
 
 # ------------------------------------------------------------------ the manifest
@@ -276,8 +276,8 @@ def test_a_row_another_plugin_holds_is_not_on_from_the_start_and_cannot_be_switc
     with db.tx() as conn:
         assert claims.held_by(conn, vid, first) == ["speed_kmh"] and not claims.held_by(conn, vid, other)
         assert addons.get(conn, vid, other)["vals"].get(KEY) in (None, "")  # alpha asks for the interface A holds: nothing is on
-    page = client.get(f"/v/{slug(vid)}/integrations/{other}/settings").text
-    assert "Occupied by Plugin A" in page and f"/integrations/{first}/settings" in page  # the lock leads to the plugin that holds it
+    page = client.get(f"/v/{slug(vid)}/plugins/{other}/settings").text
+    assert "Occupied by Plugin A" in page and f"/plugins/{first}/settings" in page  # the lock leads to the plugin that holds it
     assert _save(client, vid, other, _form(alpha={"on": "1", "address": "x"}, beta={"on": "1", "address": "y"})).status_code == 303
     with db.tx() as conn:
         assert claims.held_by(conn, vid, other) == ["heading_deg"]  # a hand-made Yes for a held row does not take it
@@ -300,12 +300,12 @@ def test_the_page_draws_one_window_per_row_with_the_fields_and_in_german(client)
     vid = create_vehicle(client)
     pk = _plugin(vid)
     _save(client, vid, pk, _form(alpha={"on": "1", "address": "AB12"}, own=[{"id": "mine", "address": "q"}]))
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert page.count("data-it-row") == 3 and page.count("data-it-own") >= 2  # three rows, the own row and the template of a new one
     assert re.search(rf'name="{KEY}__alpha__on" value="1" checked', page) and f'name="{KEY}__~0__id" value="mine"' in page
     assert f'name="{KEY}__items" value="1"' in page and ">Own rows<" in page and ">First<" in page
     assert client.post("/settings/language", data={"language": "de"}).status_code == 303
-    german = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    german = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert ">Eins<" in german and ">Erste<" in german and "Die erste Zeile." in german and ">Alpha<" not in german
 
 
@@ -386,7 +386,7 @@ def test_an_own_row_picks_an_interface_a_held_one_is_greyed_out_and_refused(clie
     by_value = {o["value"]: o for o in options}
     assert "speed_kmh" in by_value and by_value["speed_kmh"].get("taken") == "Holder"
     assert "range_km" in by_value and "taken" not in by_value["range_km"] and "measured_at" not in by_value
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert re.search(r'<option value="speed_kmh"\s+disabled[^>]*>[^<]*Occupied by Holder', page)  # greyed out, with who holds it
     assert re.search(r'<option value="range_km"\s*[^>]*data-note="Open"', page)  # a free one can be picked
     # a held one is refused even in a hand-made request; a free one is taken for the plugin; the empty choice (Disconnected) takes nothing
@@ -441,7 +441,7 @@ def test_an_interface_the_plugin_itself_uses_is_greyed_out_in_its_own_rows_and_r
     assert two.status_code == 400  # two own rows cannot fill the same one
     ok = _save(client, vid, pk, {**row, f"{KEY}__~0__target": "range_km"})
     assert ok.status_code == 303
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert re.search(r'<option value="speed_kmh"\s+disabled[^>]*>[^<]*Occupied by Alpha row', page)  # greyed out, with the row that has it
     assert re.search(r'<option value="range_km" selected', page)  # its own pick stays pickable
 
@@ -450,7 +450,7 @@ def test_the_single_windows_are_offered_next_to_the_group_and_exclude_it(client)
     vid = create_vehicle(client)
     pk = _plugin(vid, "items-win", "Own", _own_interface_setting())
     base = {f"{KEY}__items": "1", f"{KEY}__~0__id": "q1", f"{KEY}__~0__request": "7E0"}
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert '<option value="windows"' in page and '<option value="windows.front_left"' in page and '<option value="doors.trunk"' in page
     assert _save(client, vid, pk, {**base, f"{KEY}__~0__target": "windows.front_left"}).status_code == 303  # one window
     two = {**base, f"{KEY}__~0__target": "windows.front_left", f"{KEY}__~1__id": "q2", f"{KEY}__~1__request": "7E1"}
@@ -459,7 +459,7 @@ def test_the_single_windows_are_offered_next_to_the_group_and_exclude_it(client)
         _save(client, vid, pk, {**two, f"{KEY}__~1__target": "windows"}).status_code == 400
     )  # the whole group on top of one of its windows: no
     assert _save(client, vid, pk, {**two, f"{KEY}__~1__target": "windows.front_left"}).status_code == 400  # the same window twice: no
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert re.search(r'<option value="windows"\s+disabled', page)  # the group is greyed out while a window of it is taken
 
 
@@ -545,7 +545,7 @@ def test_the_service_writes_a_line_per_row_and_a_save_of_the_page_keeps_it(clien
     with db.tx() as conn:
         assert addons.service_set(conn, addons.get(conn, vid, pk), {key: "12.5 V"}) == [key]
     assert _value(client, vid, pk)["alpha"]["last"] == "12.5 V"
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert re.search(r'class="it-rv">12\.5 V<', page) and 'class="it-rv">from the car<' in page
     assert page.index(f'name="{KEY}__alpha__address"') < page.index(
         'class="it-ro"'
@@ -656,7 +656,7 @@ def test_the_page_draws_no_name_field_for_own_rows_without_a_name(client):
     vid = create_vehicle(client)
     pk = _plugin(vid, "items-lines", "Lines", _lines_setting())
     assert _save(client, vid, pk, _form(alpha={"on": "1"}, own=[{"id": "", "address": "q"}])).status_code == 303
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert f'<input type="hidden" name="{KEY}__~0__id" value="row_1" data-it-id>' in page
     assert f'name="{KEY}__~0__id" value="row_1" maxlength' not in page and "Own row<" in page
     assert re.search(rf'name="{KEY}__~#__id" value=""', page)  # the template of a new row: no id yet
@@ -697,8 +697,8 @@ def test_saving_the_settings_of_a_plugin_stays_on_its_settings_page(client):
     vid = create_vehicle(client)
     pk = _plugin(vid)
     done = _save(client, vid, pk, _form(alpha={"on": "1", "address": "x"}))
-    assert done.status_code == 303 and f"/integrations/{pk}/settings?m=saved" in done.headers["location"]
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings?m=saved")
+    assert done.status_code == 303 and f"/plugins/{pk}/settings?m=saved" in done.headers["location"]
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings?m=saved")
     assert page.status_code == 200 and "Saved" in page.text
 
 
@@ -866,7 +866,7 @@ def test_a_label_of_zero_width_spaces_draws_no_legend(client):
     pk = _plugin(vid, "items-bare", "Bare", spec)
     with db.tx() as conn:
         slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()["slug"]
-    html = client.get(f"/v/{slug}/integrations/{pk}/settings").text
+    html = client.get(f"/v/{slug}/plugins/{pk}/settings").text
     assert 'data-items="q" aria-label="q"' in html and "<legend>\u200b</legend>" not in html
 
 
@@ -877,7 +877,7 @@ def test_a_row_with_a_condition_carries_it_to_the_page(client):
     pk = _plugin(vid, "items-cond", "Cond", spec)
     with db.tx() as conn:
         slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()["slug"]
-    html = client.get(f"/v/{slug}/integrations/{pk}/settings").text
+    html = client.get(f"/v/{slug}/plugins/{pk}/settings").text
     assert 'data-sort-id="a" data-showif-key="plug" data-showif-eq="x"' in html and 'data-sort-id="b">' in html
 
 
@@ -946,7 +946,7 @@ def test_the_page_draws_two_buttons_and_a_handle_on_every_own_entry(client):
     pk = _plugin(vid, "items-heads", "Heads", _headers_setting(sortable=True))
     form = _form(alpha={"on": "1"}, own=[{"kind": "header", "title": "Engine"}, {"id": "", "address": "q"}])
     assert _save(client, vid, pk, form).status_code == 303
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert f'name="{KEY}__~0__kind" value="header"' in page and f'name="{KEY}__~0__title" value="Engine"' in page
     assert page.count("data-it-own") >= 3 and "data-it-new-header" in page and 'data-tpl="header"' in page
     assert "<span>Add category</span>" in page and page.count('class="grip"') >= 2

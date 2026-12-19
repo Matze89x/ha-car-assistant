@@ -41,12 +41,12 @@ def _plugin(vid, addon_id, name, extra=None):
 
 
 def _save(client, vid, pk, ticked, key="take"):
-    return client.post(f"/v/{slug(vid)}/integrations/{pk}/setup", data={f"{key}__{name}": "1" for name in ticked})
+    return client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data={f"{key}__{name}": "1" for name in ticked})
 
 
 def _rows(client, vid, pk, key="take"):
     """The menu of a plugin as the page draws it: ``{interface: (locked, holder named)}``."""
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     out = {}
     for row in re.findall(r'<label class="nm-row sw-row[^"]*">.*?</label>', page, re.S):
         name = re.search(rf'name="{key}__([a-z_0-9]+)"', row)
@@ -113,8 +113,8 @@ def test_a_taken_interface_is_locked_in_the_menu_of_the_next_plugin_and_cannot_b
     b, _ = _plugin(vid, "plugin-b", "Plugin B")
     _save(client, vid, a, ["fuel_level_pct", "range_km"])
     assert _rows(client, vid, b) == {"fuel_level_pct": (True, True), "range_km": (True, True), "odometer_km": (False, False)}
-    page = client.get(f"/v/{slug(vid)}/integrations/{b}/settings").text
-    assert f"/integrations/{a}/settings" in page  # the lock leads to the plugin that holds it: there it is set free
+    page = client.get(f"/v/{slug(vid)}/plugins/{b}/settings").text
+    assert f"/plugins/{a}/settings" in page  # the lock leads to the plugin that holds it: there it is set free
     refused = _save(client, vid, b, ["fuel_level_pct", "odometer_km"])  # a hand-made post of a locked one
     assert refused.status_code == 400 and i18n.EN["err.interface_taken"] in refused.text.replace("&#39;", "'")
     with db.tx() as conn:
@@ -201,7 +201,7 @@ def test_a_new_install_has_everything_on_except_what_another_plugin_holds(client
         assert claims.held_by(conn, vid, b) == ["outside_temp_c"]
         assert addons.get(conn, vid, b)["active"] == 1
     assert _rows(client, vid, b) == {"fuel_level_pct": (True, True), "range_km": (True, True), "outside_temp_c": (False, False)}
-    page = client.get(f"/v/{slug(vid)}/integrations/{b}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{b}/settings").text
     assert re.search(r'name="take__outside_temp_c" value="1" checked', page)  # it is shown ticked
 
 
@@ -281,13 +281,13 @@ def test_a_plugin_from_before_the_menu_says_so_instead_of_on_from_the_start(clie
     with db.tx() as conn:  # the plugin was there before the menu: no choice stored, nothing held
         conn.execute("UPDATE vehicle_addons SET settings = '{}' WHERE id = ?", (old,))
         claims.release(conn, old)
-    page_new = client.get(f"/v/{slug(vid)}/integrations/{new}/settings").text
-    page_old = client.get(f"/v/{slug(vid)}/integrations/{old}/settings").text
+    page_new = client.get(f"/v/{slug(vid)}/plugins/{new}/settings").text
+    page_old = client.get(f"/v/{slug(vid)}/plugins/{old}/settings").text
     assert "installed before this menu existed" not in page_new
     assert "installed before this menu existed" in page_old
     assert not re.search(r'name="take__[a-z_0-9]+" value="1" checked', page_old)  # nothing is ticked: it holds nothing, it sends as before
-    assert client.post(f"/v/{slug(vid)}/integrations/{old}/setup", data={"take__outside_temp_c": "1"}).status_code in (200, 303)
-    assert "installed before this menu existed" not in client.get(f"/v/{slug(vid)}/integrations/{old}/settings").text  # decided now
+    assert client.post(f"/v/{slug(vid)}/plugins/{old}/setup", data={"take__outside_temp_c": "1"}).status_code in (200, 303)
+    assert "installed before this menu existed" not in client.get(f"/v/{slug(vid)}/plugins/{old}/settings").text  # decided now
 
 
 def test_the_start_ticks_the_menu_of_an_active_plugin_from_before_the_menu_once(client):

@@ -86,8 +86,7 @@ def test_the_tile_has_uninstall_as_a_symbol_then_logs_settings_and_the_free_butt
     assert 'class="danger ico-only"' in bar[first : first + 80] and "Uninstall" in bar[first : first + 260]
     assert "lbl2" not in bar[first : bar.index("</button>", first)]  # no text on the first button, only the symbol
     positions = [
-        bar.index(x)
-        for x in (f"/integrations/{pk}/logs", f"/integrations/{pk}/settings", "/m/btn-demo/docs", f"/integrations/{pk}/button/ping")
+        bar.index(x) for x in (f"/plugins/{pk}/logs", f"/plugins/{pk}/settings", "/pages/btn-demo/docs", f"/plugins/{pk}/button/ping")
     ]
     assert positions == sorted(positions)  # Logs, Settings, free buttons, in this order
     assert ">Logs<" in bar and ">Settings<" in bar and ">Documentation<" in bar and ">Wake<" in bar
@@ -118,7 +117,7 @@ def test_what_needs_the_service_is_not_offered_before_the_service_is_approved(cl
     bar = bar[: bar.index("</div></div>")]
     assert ">Documentation<" not in bar and ">Wake<" not in bar and ">Car log<" not in bar  # the service is not approved
     assert ">The units<" in bar  # a page of the app itself does not need the service, it stays
-    assert f"/integrations/{pk}/service" in bar  # and the way to the approval
+    assert f"/plugins/{pk}/service" in bar  # and the way to the approval
     monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
     bar = client.get(f"/v/{slug(vid)}/plugins").text
     bar = bar[bar.index('class="abar-box"') :]
@@ -173,7 +172,7 @@ def test_the_log_page_shows_everything_or_only_the_problems_and_gives_a_text_fil
                 ("2026-11-24T10:02:00+00:00", "warn", "svc", "slow answer"),
             ],
         )
-    base = f"/v/{slug(vid)}/integrations/{pk}/logs"
+    base = f"/v/{slug(vid)}/plugins/{pk}/logs"
     everything = client.get(base).text
     assert "all is fine" in everything and "the login failed" in everything and "slow answer" in everything
     assert "Problems · 2" in everything  # the number of warnings and errors is on the filter
@@ -186,7 +185,7 @@ def test_the_log_page_shows_everything_or_only_the_problems_and_gives_a_text_fil
         and "attachment" in text.headers["content-disposition"]
     )
     assert "the login failed" in text.text and "all is fine" in text.text
-    assert client.get(f"/v/{slug(vid)}/integrations/{pk}/info?tab=logs").status_code == 200  # the old address still works
+    assert client.get(f"/v/{slug(vid)}/plugins/{pk}/info?tab=logs").status_code == 200  # the old address still works
 
 
 def test_an_action_button_calls_the_private_route_and_shows_what_the_service_said(client, monkeypatch):
@@ -201,14 +200,14 @@ def test_an_action_button_calls_the_private_route_and_shows_what_the_service_sai
 
     monkeypatch.setattr(pluginsvc, "call", fake_call)
     monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
-    r = client.post(f"/v/{slug(vid)}/integrations/{pk}/button/ping")
+    r = client.post(f"/v/{slug(vid)}/plugins/{pk}/button/ping")
     assert r.status_code == 200 and 'class="addon-status ok"' in r.text and "The car is awake." in r.text
     assert calls == [(pk, "/priv/ping", {"vehicle": vid, "button": "ping", "language": "en"}, vid)]
     monkeypatch.setattr(pluginsvc, "call", lambda *a, **k: (False, "no answer"))
-    assert "does not answer" in client.post(f"/v/{slug(vid)}/integrations/{pk}/button/ping").text
-    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/nothing").status_code == 404  # only buttons the package declared
+    assert "does not answer" in client.post(f"/v/{slug(vid)}/plugins/{pk}/button/ping").text
+    assert client.post(f"/v/{slug(vid)}/plugins/{pk}/button/nothing").status_code == 404  # only buttons the package declared
     monkeypatch.setattr(pluginsvc, "approved", lambda addon: False)
-    assert "approved" in client.post(f"/v/{slug(vid)}/integrations/{pk}/button/ping").text  # a plugin that is not approved is never called
+    assert "approved" in client.post(f"/v/{slug(vid)}/plugins/{pk}/button/ping").text  # a plugin that is not approved is never called
 
 
 def test_inside_the_plugins_area_the_side_bar_keeps_its_entry_marked_and_a_plugin_page_leads_back_to_the_list(client):
@@ -227,12 +226,12 @@ def test_inside_the_plugins_area_the_side_bar_keeps_its_entry_marked_and_a_plugi
         f"{base}/plugins",
         f"{base}/plugins/add",
         f"{base}/plugins/connections",
-        f"{base}/integrations/{pk}/settings",
-        f"{base}/integrations/{pk}/logs",
+        f"{base}/plugins/{pk}/settings",
+        f"{base}/plugins/{pk}/logs",
     ):
         page = client.get(path).text
         assert marked(page, "plugins") and not marked(page, "integrations"), path  # Plugins is marked, Integrations is not
-    for path in (f"{base}/integrations/{pk}/settings", f"{base}/integrations/{pk}/logs"):
+    for path in (f"{base}/plugins/{pk}/settings", f"{base}/plugins/{pk}/logs"):
         assert f'class="back-btn deep" href="{base}/plugins"' in client.get(path).text, path  # a Back to the list, also on wide screens
     manifest = {
         "id": "an-integration",
@@ -244,6 +243,6 @@ def test_inside_the_plugins_area_the_side_bar_keeps_its_entry_marked_and_a_plugi
     with db.tx() as conn:
         source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
         other = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()), source, "0" * 64)
-    page = client.get(f"{base}/integrations/{other}/settings").text
+    page = client.get(f"{base}/plugins/{other}/settings").text
     assert marked(page, "integrations") and not marked(page, "plugins")  # an integration marks Integrations
     assert f'class="back-btn deep" href="{base}/integrations"' in page

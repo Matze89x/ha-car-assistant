@@ -258,19 +258,19 @@ def test_the_vin_typed_in_is_only_compared_with_what_the_car_reports(api):
     assert r.status_code == 200 and r.json()["result"]["vin"].startswith("not checked")  # none typed in yet: nothing is taken over
     with db.tx() as conn:
         assert conn.execute("SELECT vin FROM vehicles WHERE id = 1").fetchone()["vin"] is None
-    api.post("/v/1/edit", data={"name": "Car", "vin": "wv1 zzz-2kzzz012345", "fuel_type": "petrol"})  # a person types it in
+    api.post("/v/1/vehicle", data={"name": "Car", "vin": "wv1 zzz-2kzzz012345", "fuel_type": "petrol"})  # a person types it in
     r = api.post(url, json={"vin": "WV1ZZZ2KZZZ012345", "odometer_km": 60000}, headers=hdr(token))
     assert r.json()["result"]["vin"] == "matches"
     with db.tx() as conn:
         assert conn.execute("SELECT vin_verified FROM vehicles WHERE id = 1").fetchone()["vin_verified"] == 1
-    assert "Confirmed by the car" in api.get("/v/1/edit").text  # the vehicle data say so
+    assert "Confirmed by the car" in api.get("/v/1/vehicle").text  # the vehicle data say so
     r = api.post(url, json={"vin": "ANOTHER-CAR-99999", "odometer_km": 99000}, headers=hdr(token))  # another car: nothing gets in
     assert r.status_code == 409 and r.json()["error"] == "vin_mismatch"
     assert api.post(url, json={"odometer_km": 61000}, headers=hdr(token)).status_code == 200  # a plugin that sends no VIN is not refused
     for bad in ("12", "ab$cd-123456", 12345, ""):
         assert api.post(url, json={"vin": bad}, headers=hdr(token)).status_code == 422, bad
     api.post(
-        "/v/1/edit", data={"name": "Car", "vin": "NEWVIN123456", "fuel_type": "petrol"}
+        "/v/1/vehicle", data={"name": "Car", "vin": "NEWVIN123456", "fuel_type": "petrol"}
     )  # another VIN typed in: not confirmed any more
     with db.tx() as conn:
         assert conn.execute("SELECT vin_verified FROM vehicles WHERE id = 1").fetchone()["vin_verified"] == 0

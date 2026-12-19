@@ -61,7 +61,7 @@ def car(client, home, **form):
         slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()["slug"]
         conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
     data = {**BASE, **CONTROLS, **form}
-    got = client.post(f"/v/{vid}/integrations/{pk}/bridge", data={k: v for k, v in data.items() if v is not None})
+    got = client.post(f"/v/{vid}/plugins/{pk}/bridge", data={k: v for k, v in data.items() if v is not None})
     assert got.status_code == 303, got.text[:300]
     return vid, slug, pk
 
@@ -83,7 +83,7 @@ def message(response) -> str:
 def card(client, slug) -> str:
     import re
 
-    html = client.get(f"/v/{slug}/e/fuel").text
+    html = client.get(f"/v/{slug}/fuel").text
     found = re.search(r'<section class="card wb(?: [^"]*)?".*?</section>', html, re.S)
     return found.group(0) if found else ""
 
@@ -345,7 +345,7 @@ def test_only_administrators_press_the_buttons(client, home, monkeypatch):
 
 def test_the_command_rows_of_the_plugin_page_say_whether_the_entity_is_there_and_fits(client, home):
     vid, _slug, pk = car(client, home, **{"e.wb_ack": "sensor.wallbox_power"})
-    page = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
     assert 'data-hb-slot="wb_allow"' in page and "Charging allowed (switch)" in page and "Acknowledge a fault (button)" in page
     states = json.loads(json.dumps(home.fake.states))
     ok = habridge.read(habridge.cat.BY_KEY["wb_allow"], "switch.wallbox_charging_allowed", {}, states)

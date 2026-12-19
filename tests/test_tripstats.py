@@ -48,7 +48,7 @@ def test_the_trips_page_shows_the_analysis_and_the_period_choice(client):
     vid = create_vehicle(client, "Analysis Car")
     with db.tx() as conn:
         _trip(conn, vid, date.today().isoformat(), "07:30", "08:00", 20, "commute")
-    url = f"/v/{slug(vid)}/e/trips"
+    url = f"/v/{slug(vid)}/trips"
     page = client.get(url + "?tab=analysis").text
     assert 'id="analysis"' in page and ("Trip analysis" in page or "Fahrten-Auswertung" in page)
     assert "?tab=analysis&amp;ap=30" in page and "?tab=analysis&amp;ap=all" in page and 'class="ta-heat"' in page and "ta-bars" in page
@@ -70,7 +70,7 @@ def test_the_trips_page_is_a_page_of_tabs_and_shows_one_group_at_a_time(client):
     with db.tx() as conn:
         _trip(conn, vid, date.today().isoformat(), "07:30", "08:00", 20, "commute")
         summary.add_odometer(conn, vid, 51234)
-    url = f"/v/{slug(vid)}/e/trips"
+    url = f"/v/{slug(vid)}/trips"
     page = client.get(url).text
     assert 'id="trips"' in page and 'id="analysis"' not in page and 'id="counters"' not in page and 'id="odo-readings"' not in page
     bar = page.split('class="seg-tabs')[1].split("</nav>")[0]
@@ -98,9 +98,7 @@ def test_the_trips_page_is_a_page_of_tabs_and_shows_one_group_at_a_time(client):
         and 'name="start_km" required value="51,234"' in counters
     )  # a new counter starts today, from the odometer of today
     # a failed save comes back on the counters tab with its form open and what was typed
-    bad = client.post(
-        f"/v/{slug(vid)}/e/counters", data={"name": "Leasing", "kind": "private", "start_date": "2026-01-01", "start_km": "-5"}
-    )
+    bad = client.post(f"/v/{slug(vid)}/counters", data={"name": "Leasing", "kind": "private", "start_date": "2026-01-01", "start_km": "-5"})
     assert bad.status_code == 400 and 'id="counters"' in bad.text
     assert 'id="counter-add" hidden' not in bad.text and 'value="Leasing"' in bad.text.split('id="counter-add"')[1]
     odometer = client.get(url + "?tab=odometer").text

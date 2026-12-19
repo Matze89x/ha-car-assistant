@@ -83,7 +83,7 @@ def _look(b, url, width):
     # Wait for the page that STAYS - loaded to its end (its deferred scripts have run, so a tap is heard) and with the list of cars closed (the page
     # before was left with it open). A fixed time is no answer: on a slow machine the second page arrives long after the first one has "settled", and
     # a tap on a page whose scripts have not run does nothing.
-    stays = "/edit" if url.endswith("/more") and width >= 1000 else ""
+    stays = "/vehicle" if url.endswith("/more") and width >= 1000 else ""
     _wait(
         b,
         f"document.readyState === 'complete' && location.pathname.endsWith('{stays}') && !!document.getElementById('vsw') && !document.getElementById('vsw').open",
@@ -92,7 +92,7 @@ def _look(b, url, width):
 
 
 @pytest.mark.parametrize("width", [320, 390, 768, 1200])
-@pytest.mark.parametrize("path", ["", "/more", "/e/fuel", "/edit"])
+@pytest.mark.parametrize("path", ["", "/more", "/fuel", "/vehicle"])
 def test_the_car_can_be_changed_on_every_page_in_a_browser_tab(app, width, path):
     b, base, slug = app
     got = _look(b, f"{base}/v/{slug}{path}", width)
@@ -102,7 +102,7 @@ def test_the_car_can_be_changed_on_every_page_in_a_browser_tab(app, width, path)
     time.sleep(0.2)
 
 
-@pytest.mark.parametrize("path", ["", "/more", "/e/fuel"])
+@pytest.mark.parametrize("path", ["", "/more", "/fuel"])
 def test_an_installed_app_of_all_cars_keeps_the_sign(app, path):
     """Display mode standalone alone (Home Assistant installed as an app, the system's own web app) is NOT the web app of one car."""
     b, base, slug = app
@@ -114,7 +114,7 @@ def test_an_installed_app_of_all_cars_keeps_the_sign(app, path):
     assert _tap(b) == "open", _state(b)
 
 
-@pytest.mark.parametrize("path", ["", "/more", "/e/fuel"])
+@pytest.mark.parametrize("path", ["", "/more", "/fuel"])
 def test_a_cookie_left_by_a_tab_does_not_take_the_sign_away(app, path):
     """Somebody opened ``/app/<car>`` in a normal tab (the web-app card of the settings has a link to it): the cookie stays for a year. In a tab - no
     installed app - every car is still there to choose."""
@@ -131,7 +131,7 @@ def test_only_the_web_app_of_one_car_drops_the_sign(app):
     b.open(f"{base}/app/{slug}", 390, 900, 1, settle=0.6)
     b.run("document.documentElement.classList.add('is-app')")  # what the display mode does in the installed app
     time.sleep(0.2)
-    for path in ("", "/more", "/e/fuel"):
+    for path in ("", "/more", "/fuel"):
         b.open(f"{base}/v/{slug}{path}", 390, 900, 1, settle=0.6)
         b.run("document.documentElement.classList.add('is-app')")
         time.sleep(0.2)
@@ -159,7 +159,7 @@ def test_the_car_card_of_more_keeps_the_passport_on_one_line_beside_the_sign(app
     """The card of the car (icon, name, *Vehicle passport*, the sign to change the car) is narrow in the More list beside a page (about 280 px) and on a small phone:
     the line under the name does not break into two."""
     b, base, slug = app
-    b.open(f"{base}/v/{slug}/edit" if width >= 1000 else f"{base}/v/{slug}/more", width, 900, 1, settle=0.8)
+    b.open(f"{base}/v/{slug}/vehicle" if width >= 1000 else f"{base}/v/{slug}/more", width, 900, 1, settle=0.8)
     cards = json.loads(b.run(CARD))
     assert cards, width
     for c in cards:

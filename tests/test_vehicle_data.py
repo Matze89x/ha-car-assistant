@@ -23,7 +23,7 @@ def test_model_year_from_vin():
 
 def test_page_has_hero_four_groups_and_footnote(client):
     vid = create_vehicle(client)
-    html = client.get(f"/v/{slug(vid)}/edit").text
+    html = client.get(f"/v/{slug(vid)}/vehicle").text
     assert "vd-hero" in html and "plate-chip" in html and "B-XY 1" in html
     assert (
         html.count('class="vd-group-h"') >= 2
@@ -37,11 +37,11 @@ def test_page_has_hero_four_groups_and_footnote(client):
 
 def test_year_from_vin_badge_only_when_no_year_entered(client):
     vid = create_vehicle(client)
-    client.post(f"/v/{slug(vid)}/edit", data={"name": "X", "fuel_type": "petrol", "vin": "ABCDEFGH1K1234567"})
-    html = client.get(f"/v/{slug(vid)}/edit").text
+    client.post(f"/v/{slug(vid)}/vehicle", data={"name": "X", "fuel_type": "petrol", "vin": "ABCDEFGH1K1234567"})
+    html = client.get(f"/v/{slug(vid)}/vehicle").text
     assert "2019" in html and "from VIN" in html
-    client.post(f"/v/{slug(vid)}/edit", data={"name": "X", "fuel_type": "petrol", "vin": "ABCDEFGH1K1234567", "year": "2020"})
-    html = client.get(f"/v/{slug(vid)}/edit").text
+    client.post(f"/v/{slug(vid)}/vehicle", data={"name": "X", "fuel_type": "petrol", "vin": "ABCDEFGH1K1234567", "year": "2020"})
+    html = client.get(f"/v/{slug(vid)}/vehicle").text
     assert "2020" in html and "from VIN" not in html  # a year entered by hand always wins
 
 
@@ -66,9 +66,9 @@ def test_new_fields_are_saved_shown_and_validated(client):
         "build_date": "2020-05-03",
         "model_type": "T1",
     }
-    r = client.post(f"/v/{slug(vid)}/edit", data=data)
+    r = client.post(f"/v/{slug(vid)}/vehicle", data=data)
     assert r.status_code == 303
-    html = client.get(f"/v/{slug(vid)}/edit").text
+    html = client.get(f"/v/{slug(vid)}/vehicle").text
     for needle in (
         "2.0 diesel",
         "110 kW (150 hp)",
@@ -81,12 +81,12 @@ def test_new_fields_are_saved_shown_and_validated(client):
         "03.05.2020",
     ):
         assert needle in html or needle.replace("03.05.2020", "2020-05-03") in html, needle
-    form = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    form = client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     assert 'name="power_kw"' in form and 'value="110"' in form and "selected" in form
-    bad = client.post(f"/v/{slug(vid)}/edit", data={**data, "drivetrain": "hamster"})
+    bad = client.post(f"/v/{slug(vid)}/vehicle", data={**data, "drivetrain": "hamster"})
     assert bad.status_code == 400
-    assert client.post(f"/v/{slug(vid)}/edit", data={**data, "power_kw": "abc"}).status_code == 400
-    assert client.post(f"/v/{slug(vid)}/edit", data={**data, "build_date": "yesterday"}).status_code == 400
+    assert client.post(f"/v/{slug(vid)}/vehicle", data={**data, "power_kw": "abc"}).status_code == 400
+    assert client.post(f"/v/{slug(vid)}/vehicle", data={**data, "build_date": "yesterday"}).status_code == 400
 
 
 def test_typed_values_are_read_leniently():

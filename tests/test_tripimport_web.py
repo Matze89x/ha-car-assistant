@@ -31,14 +31,14 @@ def test_the_trips_page_offers_the_import_and_the_first_page_asks_for_a_file(cli
     assert client.get("/v/99999/trips-csv").status_code == 404
     with db.tx() as conn:
         slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()[0]
-    assert f'href="/v/{slug}/trips-csv"' in client.get(f"/v/{vid}/e/trips").text  # the way in: Export / import of the trips page
+    assert f'href="/v/{slug}/trips-csv"' in client.get(f"/v/{vid}/trips").text  # the way in: Export / import of the trips page
 
 
 def test_the_two_imports_of_the_trips_page_stand_in_one_row_of_two_equal_columns(client):
     """A row of buttons is ONE line on every width (the rule of the design book: the words are shortened, never the row wrapped - on the narrowest phone a button is 125 px wide
     beside its arrow); the two columns are equal, like PDF | CSV above them."""
     vid = _car(client)
-    page = client.get(f"/v/{vid}/e/trips").text
+    page = client.get(f"/v/{vid}/trips").text
     start = page.index("/trips-import")  # the form of the GPX file ...
     form = page[start : page.index("</form>", start)]
     row = form[form.rindex('<div class="eq-acts">') :]

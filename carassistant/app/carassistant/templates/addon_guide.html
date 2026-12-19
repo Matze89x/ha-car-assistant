@@ -4,7 +4,7 @@
 {% from "_addon_fields.html" import addon_fields with context %}
 {% block content %}
 {{ page_head(addon.m.icon or 'plug', (addon.m.setup.title or _('guide.title')) ~ ' · ' ~ addon.m.name, help=('connect-source' if addon.kind == 'plugin' else 'integrations')) }}
-{% set base_url = base ~ '/v/' ~ v.slug ~ '/integrations/' ~ addon.id %}
+{% set base_url = base ~ '/v/' ~ v.slug ~ '/' ~ addon.kind ~ 's/' ~ addon.id %}
 <ol class="guide-bar">
   <li class="{{ 'cur' if step == 1 }}{{ ' done' if step > 1 }}"><span class="gnum">1</span><b>{{ _('guide.s1') }}</b></li>
   <li class="{{ 'cur' if step == 2 }}{{ ' done' if step > 2 }}"><span class="gnum">2</span><b>{{ _('guide.s2_plain') if tokenless else _('guide.s2') }}</b></li>
@@ -86,7 +86,7 @@
 <section class="card guide-step">
   <h2>{{ icon('puzzle', 20) }} {{ x.title }}</h2>
   {% if x.text %}<div class="guide-text">{{ x.text|safe }}</div>{% endif %}
-  <p><a class="button" href="{{ base }}/v/{{ v.slug }}/m/{{ addon.addon_id }}/{{ x.page }}">{{ icon('chevron', 18) }}<span>{{ _('guide.open_page') }}</span></a></p>
+  <p><a class="button" href="{{ base }}/v/{{ v.slug }}/pages/{{ addon.addon_id }}/{{ x.page }}">{{ icon('chevron', 18) }}<span>{{ _('guide.open_page') }}</span></a></p>
   <div class="guide-nav"><a class="button" href="{{ base_url }}/guide?step={{ step - 1 }}">{{ _('btn.back') }}</a>{% if step < 3 + extra_steps|length %}<a class="button primary" href="{{ base_url }}/guide?step={{ step + 1 }}">{{ _('guide.next') }}</a>{% else %}<a class="button primary" href="{{ base }}{{ back_to }}">{{ _('guide.finish') }}</a>{% endif %}</div>
 </section>
 {% endif %}

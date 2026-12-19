@@ -50,7 +50,7 @@ def car(ing, program, monkeypatch):
     ing.post(f"/v/{vid}/integrations/upload", files={"package": ("plugin.json", json.dumps(PLUGIN), "application/json")})
     with db.tx() as conn:
         pk = conn.execute("SELECT id FROM vehicle_addons WHERE addon_id = 'demo-int'").fetchone()["id"]
-    ing.post(f"/v/{vid}/integrations/{pk}/active", data={"active": "1"})
+    ing.post(f"/v/{vid}/plugins/{pk}/active", data={"active": "1"})
     return {"vid": vid, "pk": pk, "key": _key(ing)}
 
 

@@ -34,7 +34,7 @@ def cal():
         pytest.skip("no Chrome / Chromium installed")
     with running_app() as (base, slug, _pk), Browser() as b:
         done = httpx2.post(
-            f"{base}/v/{slug}/e/appointments",
+            f"{base}/v/{slug}/appointments",
             data={"kind": "service", "title": "Brake check", "due_date": date.today().isoformat()},
             follow_redirects=False,
             timeout=30,
@@ -46,7 +46,7 @@ def cal():
 @pytest.mark.parametrize("width", [320, 390, 820, 1200])
 def test_seven_equal_columns_dots_on_a_phone_names_on_a_wide_screen(cal, width):
     b, base, slug = cal
-    b.open(f"{base}/v/{slug}/e/appointments?month={date.today():%Y-%m}", width, 1800, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/appointments?month={date.today():%Y-%m}", width, 1800, 1, settle=1.0)
     got = json.loads(b.run(READ))
     assert got["n"] % 7 == 0 and got["n"] >= 28 and got["spread"] <= 1 and got["over"] <= 0, got
     assert got["today"] and not got["notice"]  # today is marked; the month in the address is no message of the app
@@ -58,7 +58,7 @@ def test_seven_equal_columns_dots_on_a_phone_names_on_a_wide_screen(cal, width):
 
 def test_a_tap_on_a_day_shows_its_appointments_and_starts_a_new_one_on_it(cal):
     b, base, slug = cal
-    b.open(f"{base}/v/{slug}/e/appointments", 390, 1800, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/appointments", 390, 1800, 1, settle=1.0)
     b.run("document.querySelector('.cal-d.today').click()")
     b.wait_for("!!document.querySelector('.cal-day') && document.readyState === 'complete'")
     panel = json.loads(

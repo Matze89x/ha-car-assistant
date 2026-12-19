@@ -118,5 +118,5 @@ def test_the_updates_card_has_the_app_box_and_the_button_for_all_updates(client,
     conn.commit()
     appupdate.forget()
     page = client.get("/settings/system").text
-    assert "data-update-all" in page and f'/v/{vehicle}/integrations/{pk}/update"' in page
+    assert "data-update-all" in page and f'/v/{vehicle}/plugins/{pk}/update"' in page
     assert 'class="upd-list upd-app"' in page

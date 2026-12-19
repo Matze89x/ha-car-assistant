@@ -52,7 +52,7 @@ def test_a_date_that_is_overdue_is_in_the_appointments_tile_and_nowhere_else(cli
     assert "1 overdue" not in page  # and no count anywhere calls it a job
     security = client.get(f"{base}/security").text
     assert "First aid kit" not in security and "No inspection is due." not in security  # the Security page lists no date at all
-    assert "First aid kit" in client.get(f"{base}/e/appointments").text  # its home
+    assert "First aid kit" in client.get(f"{base}/appointments").text  # its home
 
 
 def test_the_inspection_is_a_date_like_every_other_and_no_matter_of_the_security_page(client):
@@ -92,7 +92,7 @@ def test_the_workshop_tile_takes_its_colour_from_what_it_names_first_and_links_t
     base = f"/v/{slug(vid)}"
     _job(vid, "Wipers", -5)  # only a job that was just missed: the tile is red ...
     work = _slot(client.get(base).text, "service")
-    assert "st-warn" in work and '<div class="wd-v">Wipers</div>' in work and f'href="{base}/e/tasks"' in work
+    assert "st-warn" in work and '<div class="wd-v">Wipers</div>' in work and f'href="{base}/maintenance"' in work
     _job(
         vid, "Oil change", 10
     )  # ... a job that is coming takes the first place and the colour; the one that was missed is a red line under it
@@ -108,7 +108,7 @@ def test_the_workshop_tile_without_a_plan_names_the_last_visit(client):
     with db.tx() as conn:
         conn.execute("INSERT INTO service(vehicle_id, date, title) VALUES(?, ?, 'Brake pads')", (vid, date.today().isoformat()))
     work = _slot(client.get(f"/v/{slug(vid)}").text, "service")
-    assert "Brake pads" in work and "last:" in work and f'href="/v/{slug(vid)}/e/service"' in work
+    assert "Brake pads" in work and "last:" in work and f'href="/v/{slug(vid)}/service"' in work
 
 
 def test_the_appointments_tile_shows_what_is_coming_first_and_three_at_most(client):
@@ -144,7 +144,7 @@ def test_the_attention_list_follows_the_same_order_and_every_row_leads_to_its_ow
     tile = _slot(client.get(base).text, "attention")
     assert tile.index("Wipers") < tile.index("Insurance") < tile.index("First aid kit")  # coming first, late for long last
     assert (
-        'class="wd st-' not in tile.split(">")[0] and f'href="{base}/e/appointments"' in tile and f'href="{base}/e/tasks#job-' in tile
+        'class="wd st-' not in tile.split(">")[0] and f'href="{base}/appointments"' in tile and f'href="{base}/maintenance#job-' in tile
     )  # rows are links, the tile is none
 
 

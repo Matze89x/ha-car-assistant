@@ -50,7 +50,7 @@ def _download(vid: int, with_codes: bool, passphrase: str | None, files: bool, p
 def vehicle_backup_download(request: Request, vid: int):
     """The plain backup of a car: no secret in it. (``?codes=1``, from before the passphrase, adds the access codes in plain text.)"""
     if not _may_manage(request):
-        return go(request, f"/v/{vid}/edit", "acct.need_admin")
+        return go(request, f"/v/{vid}/vehicle", "acct.need_admin")
     try:
         return _download(vid, request.query_params.get("codes") == "1", None, request.query_params.get("files") != "0")
     except vehiclebackup.VehicleBackupError as error:
@@ -61,7 +61,7 @@ def vehicle_backup_download(request: Request, vid: int):
 async def vehicle_backup_download_secure(request: Request, vid: int):
     """The backup of a car; with a passphrase typed in the form its secrets come along, encrypted (a passphrase never belongs into an address)."""
     if not _may_manage(request):
-        return go(request, f"/v/{vid}/edit", "acct.need_admin")
+        return go(request, f"/v/{vid}/vehicle", "acct.need_admin")
     form = await form_dict(request)
     passphrase = form.get("passphrase", "")
     parts = frozenset(p for p in vehiclebackup.PARTS if form.get(f"part_{p}") != "0")  # every part is in unless its switch says no

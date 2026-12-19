@@ -9,13 +9,13 @@ from test_web import create_vehicle, slug
 def _fixed_cost(client, cost):
     vid = create_vehicle(client)
     r = client.post(
-        f"/v/{slug(vid)}/e/fixed",
+        f"/v/{slug(vid)}/fixed",
         data={"title": "Insurance", "cost_kind": "insurance", "cost": cost, "every": "year", "start_date": "2026-01-01"},
     )
     assert r.status_code == 303, r.text
     with db.tx() as conn:
         row_id = conn.execute("SELECT MAX(id) FROM fixed_costs").fetchone()[0]
-    return f"/v/{slug(vid)}/e/fixed?edit={row_id}"
+    return f"/v/{slug(vid)}/fixed?edit={row_id}"
 
 
 @pytest.mark.parametrize("typed, shown", [("88,8", "88.80"), ("88.80", "88.80"), ("1234.5", "1234.50"), ("7", "7.00"), ("0.1", "0.10")])

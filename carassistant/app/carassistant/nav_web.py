@@ -146,8 +146,8 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t, points: list[set[s
                 mod = mods[key]
                 items.append(
                     {
-                        "href": f"{base}/m/{mod['addon_id']}",
-                        "paths": [f"{base}/m/{mod['addon_id']}"],
+                        "href": f"{base}/pages/{mod['addon_id']}",
+                        "paths": [f"{base}/pages/{mod['addon_id']}"],
                         "icon": mod["icon"],
                         "chip": CHIP["integrations"],
                         "title": mod["name"],

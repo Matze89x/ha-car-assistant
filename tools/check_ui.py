@@ -792,7 +792,7 @@ MEASURE = r"""
 
 
 def run(width: int = 360, lang: str = "de", win: int | None = None) -> list[str]:
-    """The slips, each with the page it is on: ``["/v/demo-diesel/e/parts: a row of buttons is on several lines: ...", ...]``.
+    """The slips, each with the page it is on: ``["/v/demo-diesel/parts: a row of buttons is on several lines: ...", ...]``.
     ``win`` runs the crawl with ANOTHER value of the one distance (``--sp-win``, written into every page): every slip it finds is a number that is
     still written into the CSS instead of following the token - the proof that ONE value changes every page."""
     import pagecheck

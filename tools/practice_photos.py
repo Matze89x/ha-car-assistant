@@ -21,7 +21,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import demo_photos as dp  # noqa: E402
+import demo_photos as dp
 
 TODAY = date(2026, 11, 24)
 

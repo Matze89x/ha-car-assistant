@@ -238,7 +238,7 @@ def test_a_source_that_cannot_be_reached_is_an_error_not_no_changelog(client, fa
 
 
 def test_the_window_gets_the_news_since_the_installed_version_with_every_text_escaped(client, offered):
-    r = client.get(f"/v/{offered.vid}/integrations/{offered.pk}/changelog")
+    r = client.get(f"/v/{offered.vid}/plugins/{offered.pk}/changelog")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html") and "no-store" in r.headers["cache-control"]
     page = r.text
     assert "<strong>new</strong>" in page and "<code>settings</code>" in page and "the guide" in page and "2.0" in page
@@ -251,14 +251,14 @@ def test_the_window_gets_the_news_since_the_installed_version_with_every_text_es
 def test_no_changelog_says_so(client, fake_source, offered):
     del fake_source["files"]["plugins/demo-one/CHANGELOG.md"]
     _forget_what_was_read()
-    page = client.get(f"/v/{offered.vid}/integrations/{offered.pk}/changelog").text
+    page = client.get(f"/v/{offered.vid}/plugins/{offered.pk}/changelog").text
     assert 'data-state="none"' in page and "No changelog available for this package." in page
 
 
 def test_a_changelog_without_an_entry_for_the_update_says_so(client, fake_source, offered):
     fake_source["files"]["plugins/demo-one/CHANGELOG.md"] = "## 1.9\n- the version you have\n\n## 1.8\n- older\n"
     _forget_what_was_read()
-    page = client.get(f"/v/{offered.vid}/integrations/{offered.pk}/changelog").text
+    page = client.get(f"/v/{offered.vid}/plugins/{offered.pk}/changelog").text
     assert 'data-state="nothing"' in page and "The changelog has no entry for this update." in page
     assert "the version you have" not in page
 
@@ -266,7 +266,7 @@ def test_a_changelog_without_an_entry_for_the_update_says_so(client, fake_source
 def test_a_source_that_does_not_answer_says_so_and_the_update_stays_possible(client, fake_source, offered):
     fake_source["down"].add("plugins/demo-one/CHANGELOG.md")
     _forget_what_was_read()
-    page = client.get(f"/v/{offered.vid}/integrations/{offered.pk}/changelog").text
+    page = client.get(f"/v/{offered.vid}/plugins/{offered.pk}/changelog").text
     assert 'data-state="error"' in page and "could not be loaded right now" in page
 
 
@@ -275,24 +275,24 @@ def test_the_changelog_is_read_in_the_language_of_the_page(client, fake_source, 
     _forget_what_was_read()
     monkeypatch.setattr(config, "language", lambda: "de")
     fake_source["seen"].clear()
-    page = client.get(f"/v/{offered.vid}/integrations/{offered.pk}/changelog").text
+    page = client.get(f"/v/{offered.vid}/plugins/{offered.pk}/changelog").text
     assert "Neue Seite" in page
     assert fake_source["seen"] and fake_source["seen"][0].endswith("/plugins/demo-one/CHANGELOG.de.md")
 
 
 def test_the_route_answers_only_for_a_package_that_has_an_update(client, fake_source, offered):
     vid, pk = offered.vid, offered.pk
-    assert client.get(f"/v/{vid}/integrations/{pk + 99}/changelog").status_code == 404  # no such package
-    client.post(f"/v/{vid}/integrations/{pk}/update")  # now it is current
+    assert client.get(f"/v/{vid}/plugins/{pk + 99}/changelog").status_code == 404  # no such package
+    client.post(f"/v/{vid}/plugins/{pk}/update")  # now it is current
     fake_source["seen"].clear()
-    assert client.get(f"/v/{vid}/integrations/{pk}/changelog").status_code == 404  # nothing to update: ...
+    assert client.get(f"/v/{vid}/plugins/{pk}/changelog").status_code == 404  # nothing to update: ...
     assert not any("CHANGELOG" in url for url in fake_source["seen"])  # ... and nothing is read from the source
 
 
 def test_a_package_without_a_source_reads_the_changelog_of_the_source_that_offers_the_update(client, offered):
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_addons SET source_id = NULL WHERE id = ?", (offered.pk,))
-    page = client.get(f"/v/{offered.vid}/integrations/{offered.pk}/changelog").text
+    page = client.get(f"/v/{offered.vid}/plugins/{offered.pk}/changelog").text
     assert "<strong>new</strong>" in page
 
 
@@ -302,7 +302,7 @@ def test_only_people_who_may_update_read_it(client, offered, monkeypatch):
         guest = accounts.create_session(conn, accounts.create_user(conn, "guest", "a-long-pass-123", "Guest", False))
     monkeypatch.delenv("CARASSISTANT_DEV", raising=False)  # somebody from outside is not the Home Assistant gateway
     outside = TestClient(web.app, base_url="https://car.example.com", follow_redirects=False, headers={"Origin": "https://car.example.com"})
-    url = f"/v/{offered.vid}/integrations/{offered.pk}/changelog"
+    url = f"/v/{offered.vid}/plugins/{offered.pk}/changelog"
     assert outside.get(url, cookies={auth_web.COOKIE: guest}).status_code == 403
     assert outside.get(url, cookies={auth_web.COOKIE: admin}).status_code == 200
     assert outside.get(url).status_code in (303, 401, 403)
@@ -321,17 +321,15 @@ def test_the_line_and_the_button_open_a_window_that_names_both_versions(client, 
     dialog = _window(page, pk)
     assert "Update Demo One" in dialog and "Installed" in dialog and "v1.9" in dialog and "Available" in dialog and "v2.0" in dialog
     assert "What&#39;s new" in dialog or "What's new" in dialog
-    assert f'data-changelog="/v/{slug}/integrations/{pk}/changelog"' in dialog
-    assert f'<form method="post" action="/v/{slug}/integrations/{pk}/update">' in dialog  # Update now
+    assert f'data-changelog="/v/{slug}/plugins/{pk}/changelog"' in dialog
+    assert f'<form method="post" action="/v/{slug}/plugins/{pk}/update">' in dialog  # Update now
     assert (
         "Update now" in dialog and "Cancel" in dialog and dialog.index("Cancel") < dialog.index("Update now")
     )  # Cancel left of the main button
     assert "A new page" not in page and not any(
         "CHANGELOG" in url for url in fake_source["seen"]
     )  # nothing is read before somebody opens the window
-    assert f'action="/v/{slug}/integrations/{pk}/update"' not in page.replace(
-        dialog, ""
-    )  # the card itself no longer updates with one click
+    assert f'action="/v/{slug}/plugins/{pk}/update"' not in page.replace(dialog, "")  # the card itself no longer updates with one click
 
 
 def test_the_window_is_in_german_too(client, offered, monkeypatch):
@@ -422,7 +420,7 @@ def test_the_integrations_page_has_the_same_window(client, fake_source):
     with db.tx() as conn:
         pk = conn.execute("SELECT id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = 'demo-int'", (car.vid,)).fetchone()["id"]
     assert f'<dialog id="upd-{pk}"' in page and "Update Demo Int" in page
-    assert "A new integration page" in client.get(f"/v/{car.vid}/integrations/{pk}/changelog").text
+    assert "A new integration page" in client.get(f"/v/{car.vid}/plugins/{pk}/changelog").text
 
 
 # ------------------------------------------------------------------ the checker of a package

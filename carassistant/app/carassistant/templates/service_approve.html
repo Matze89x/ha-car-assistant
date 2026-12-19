@@ -24,8 +24,8 @@
   {% elif approved %}<p class="hint">{{ icon('info', 14) }} {{ _('svc.is_approved') if service else _('fil.is_approved') }}</p>{% endif %}
   <div class="form-bar rv-bar">
     <a class="button" href="{{ base }}/v/{{ v.slug }}/plugins">{{ _('btn.close') if approved else _('btn.cancel') }}</a>
-    {% if may and approved %}<form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/service/revoke" class="inline"><button class="danger">{{ icon('close', 18) }} {{ _('svc.revoke') }}</button></form>
-    {% elif may %}<form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/service/approve" class="inline"><button class="primary" {{ 'disabled' if problems }}>{{ icon('check', 18) }} {{ _('svc.approve_short') }}</button></form>{% endif %}
+    {% if may and approved %}<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/service/revoke" class="inline"><button class="danger">{{ icon('close', 18) }} {{ _('svc.revoke') }}</button></form>
+    {% elif may %}<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/service/approve" class="inline"><button class="primary" {{ 'disabled' if problems }}>{{ icon('check', 18) }} {{ _('svc.approve_short') }}</button></form>{% endif %}
   </div>
 </section>
 {# The technical details: one short closed line per topic, one value per line inside. Everything the package declares is here or in the card above. #}
@@ -50,6 +50,6 @@
 {% if files_gone and may %}<section class="card">
   <h2>{{ icon('download', 20) }} {{ _('svc.gone_title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('svc.gone_hint') }}</p>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/refetch" class="form-bar"><button class="primary">{{ icon('download', 18) }}<span>{{ _('svc.refetch') }}</span></button></form>
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/refetch" class="form-bar"><button class="primary">{{ icon('download', 18) }}<span>{{ _('svc.refetch') }}</span></button></form>
 </section>{% endif %}
 {% endblock %}

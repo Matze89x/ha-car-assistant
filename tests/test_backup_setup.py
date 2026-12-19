@@ -264,14 +264,14 @@ def test_a_package_that_changed_at_its_source_is_not_put_in_place_by_a_repair(cl
 
 def test_the_approval_page_offers_to_fetch_the_files_again(client, monkeypatch, started):
     vid, pk, sha = _install_service(client, monkeypatch, started)
-    assert "Fetch the files again" not in client.get(f"/v/{vid}/integrations/{pk}/service").text
+    assert "Fetch the files again" not in client.get(f"/v/{vid}/plugins/{pk}/service").text
     _lose_the_files(sha)
-    page = client.get(f"/v/{vid}/integrations/{pk}/service").text
-    assert "Fetch the files again" in page and f"/integrations/{pk}/refetch" in page
-    done = client.post(f"/v/{vid}/integrations/{pk}/refetch")
+    page = client.get(f"/v/{vid}/plugins/{pk}/service").text
+    assert "Fetch the files again" in page and f"/plugins/{pk}/refetch" in page
+    done = client.post(f"/v/{vid}/plugins/{pk}/refetch")
     assert done.status_code == 303 and "svc.refetched" in done.headers["location"] and started == [pk]
-    assert "Fetch the files again" not in client.get(f"/v/{vid}/integrations/{pk}/service").text
+    assert "Fetch the files again" not in client.get(f"/v/{vid}/plugins/{pk}/service").text
     _lose_the_files(sha)
     _serve(monkeypatch, {})  # the source is not reachable: the reason is told on the page
-    again = client.post(f"/v/{vid}/integrations/{pk}/refetch")
+    again = client.post(f"/v/{vid}/plugins/{pk}/refetch")
     assert again.status_code == 303 and "err.src" in again.headers["location"]

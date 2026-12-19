@@ -28,7 +28,7 @@ BAR = """JSON.stringify((function () {
 })())"""
 
 SHOWN = """JSON.stringify((function (names) {
-  var form = document.querySelector('main form.grid, main form.tp-form, main form[action*="/e/"]'), out = {};
+  var form = document.querySelector('main form.grid, main form.tp-form') || document.querySelector('main form[action*="/v/"]'), out = {};
   names.forEach(function (n) {
     var el = form && form.querySelector('[name="' + n + '"]'), box = el && (el.closest('label, .sw-row, .wide') || el), r = box && box.getBoundingClientRect();
     out[n] = !!r && getComputedStyle(box).display !== 'none' && r.width > 0 && r.height > 0;
@@ -59,7 +59,7 @@ def test_cancel_is_at_the_left_and_next_at_the_right_of_one_row_on_every_step(wi
         for path, steps, main in (
             (f"/invoices/{doc}", "Step 1 of 3", "Next"),
             (f"/invoices/{doc}/category", "Step 2 of 3", "Next"),
-            (f"/e/service?invoice={doc}", "Step 3 of 3", "Save"),
+            (f"/service?invoice={doc}", "Step 3 of 3", "Save"),
         ):
             b.open(f"{base}/v/{slug}{path}", width, 1400, 1, settle=1.0)
             got = json.loads(b.run(BAR))
@@ -104,7 +104,7 @@ def test_the_bar_stays_in_its_card_in_german_on_every_step(width):
         for path, main in (
             (f"/invoices/{doc}", "Weiter"),
             (f"/invoices/{doc}/category", "Weiter"),
-            (f"/e/service?invoice={doc}", "Speichern"),
+            (f"/service?invoice={doc}", "Speichern"),
         ):
             b.open(f"{base}/v/{slug}{path}", width, 1400, 1, settle=1.0)
             got = json.loads(b.run(FIT))
@@ -142,7 +142,7 @@ def test_the_way_through_the_steps_with_real_clicks_and_cancel_asks_first():
         assert b.run("document.querySelector('input[name=choice]:checked').value") == "fixed:leasing"
         click(b, ".step-nav .primary")  # ... Next ...
         b.wait_for(
-            "location.pathname.endsWith('/e/fixed') && location.search.indexOf('kind=leasing') > 0 && document.readyState === 'complete'"
+            "location.pathname.endsWith('/fixed') && location.search.indexOf('kind=leasing') > 0 && document.readyState === 'complete'"
         )
         got = json.loads(b.run(SHOWN % json.dumps(["cost", "lessor", "lease_km", "provider", "sf_class"])))
         assert got["locked"] == "leasing" and got["hidden"], got  # the kind that was chosen is shown, not asked again
@@ -172,7 +172,7 @@ def test_the_way_through_the_steps_with_real_clicks_and_cancel_asks_first():
         click(b, '.step-nav button[form="inv-cancel"]')
         b.wait_for("document.getElementById('cdlg').open")
         click(b, "#cdlg-ok")
-        b.wait_for("location.pathname.endsWith('/e/fixed')")  # the page the papers wait on, and it says what happened
+        b.wait_for("location.pathname.endsWith('/fixed')")  # the page the papers wait on, and it says what happened
         b.wait_for("document.body.textContent.indexOf('Deleted.') >= 0")
         with pytest.raises(urllib.error.HTTPError) as gone:
             urllib.request.urlopen(mine)

@@ -7,7 +7,7 @@ from __future__ import annotations
 from fastapi import HTTPException
 from fastapi.responses import Response
 
-from . import config, db, emergency, i18n, navigation, pagemods
+from . import addonurl, config, db, emergency, i18n, navigation, pagemods
 from .web import Request, app, go, render, vehicle_ctx, vehicle_or_404
 
 
@@ -35,8 +35,8 @@ def show(request: Request, conn, vehicle, mod: dict, page: dict, tabs: list[dict
         "section_tabs": tabs,
         "chosen": chosen,
         "tel": emergency.tel,
-        "pages_base": f"/v/{vehicle['slug']}/m/{mod['addon_id']}",
-        "settings_href": f"/v/{vehicle['slug']}/integrations/{chosen['pk']}/settings" if chosen["pk"] else "",
+        "pages_base": f"/v/{vehicle['slug']}/pages/{mod['addon_id']}",
+        "settings_href": addonurl.path("integration", vehicle["slug"], chosen["pk"], "/settings") if chosen["pk"] else "",
     }
     if page["kind"] == "emergency":
         return render(
@@ -74,11 +74,11 @@ def _ready_card(request: Request, vid: int, addon_id: str, page_id: str):
         if _page_of_kind(mod, page_id, "emergency") is None:
             raise HTTPException(404)
         if not emergency.readiness(conn, vehicle, mod)["ok"]:
-            return None, vehicle, go(request, f"/v/{vehicle['slug']}/m/{addon_id}/{page_id}", "em.err_not_ready")
+            return None, vehicle, go(request, f"/v/{vehicle['slug']}/pages/{addon_id}/{page_id}", "em.err_not_ready")
         return emergency.card(conn, vehicle, mod, t, lang), vehicle, None
 
 
-@app.get("/v/{vid}/m/{addon_id}/{page_id}/card.png")
+@app.get("/v/{vid}/pages/{addon_id}/{page_id}/card.png")
 def emergency_png(request: Request, vid: int, addon_id: str, page_id: str):
     card, vehicle, back = _ready_card(request, vid, addon_id, page_id)
     if back is not None:
@@ -91,7 +91,7 @@ def emergency_png(request: Request, vid: int, addon_id: str, page_id: str):
     )
 
 
-@app.get("/v/{vid}/m/{addon_id}/{page_id}/card.pdf")
+@app.get("/v/{vid}/pages/{addon_id}/{page_id}/card.pdf")
 def emergency_pdf(request: Request, vid: int, addon_id: str, page_id: str):
     card, vehicle, back = _ready_card(request, vid, addon_id, page_id)
     if back is not None:

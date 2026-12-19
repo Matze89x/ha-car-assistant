@@ -3,7 +3,7 @@
 {% block content %}
 {# the page kind "display" (display.py, docs/integrations.md): named values as ring, bar or number with unit, age and the mark "unverified" #}
 {% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% endcall %}
-{% if dsp_groups %}<nav class="seg-tabs" id="dsp-groups" data-key="{{ v.slug }}.{{ mod.addon_id }}.{{ page.id }}" aria-label="{{ page.title }}">{% for g in dsp_groups %}<a href="{{ base }}/v/{{ v.slug }}/m/{{ mod.addon_id }}/{{ page.id }}?g={{ g.id }}" class="{{ 'on' if g.id == dsp_group }}"{% if g.id == dsp_group %} aria-current="page"{% endif %} data-g="{{ g.id }}"><span>{{ g.title }}</span></a>{% endfor %}</nav>{% endif %}
+{% if dsp_groups %}<nav class="seg-tabs" id="dsp-groups" data-key="{{ v.slug }}.{{ mod.addon_id }}.{{ page.id }}" aria-label="{{ page.title }}">{% for g in dsp_groups %}<a href="{{ base }}/v/{{ v.slug }}/pages/{{ mod.addon_id }}/{{ page.id }}?g={{ g.id }}" class="{{ 'on' if g.id == dsp_group }}"{% if g.id == dsp_group %} aria-current="page"{% endif %} data-g="{{ g.id }}"><span>{{ g.title }}</span></a>{% endfor %}</nav>{% endif %}
 <div id="dsp-root"{% if live %} data-dsp-refresh="5"{% endif %}>
 {% if live %}<div class="dsp-live" role="status"><i aria-hidden="true"></i>{{ _('dsp.live') }}</div>{% endif %}
 {% if not dsp %}
@@ -34,7 +34,7 @@
       <dialog id="dsp-dlg-{{ d.id }}" class="vsw addon-dlg" aria-label="{{ d.label }}">
         <div class="vsw-head"><h2>{{ icon('equalizer', 20) }} {{ d.label }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
         <div class="addon-dlg-body">
-        <form class="dsp-lim" method="post" action="{{ base }}/v/{{ v.slug }}/m/{{ mod.addon_id }}/{{ page.id }}/limits"><input type="hidden" name="item" value="{{ d.id }}">
+        <form class="dsp-lim" method="post" action="{{ base }}/v/{{ v.slug }}/pages/{{ mod.addon_id }}/{{ page.id }}/limits"><input type="hidden" name="item" value="{{ d.id }}">
           <div class="dsp-lim-row">
             <label class="tf-field"><span class="tf-l">{{ _('dsp.l_min') }}</span><input type="text" name="lo" value="{{ d.lo }}" inputmode="decimal"></label>
             <label class="tf-field"><span class="tf-l">{{ _('dsp.l_max') }}</span><input type="text" name="hi" value="{{ d.hi if d.hi is not none else '' }}" inputmode="decimal"></label>

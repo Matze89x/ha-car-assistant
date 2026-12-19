@@ -231,7 +231,7 @@ def test_photo_and_video_live_on_the_car_tab_not_on_the_passport(client):
         and page.count('name="for"') == 2
     )
     assert 'name="photo"' not in page  # the old file field is gone
-    assert 'id="media"' not in client.get(f"/v/{vid}/edit?mode=form").text  # moved over: it is not on the passport any more
+    assert 'id="media"' not in client.get(f"/v/{vid}/vehicle?mode=form").text  # moved over: it is not on the passport any more
 
 
 def test_five_files_per_car_in_total_and_the_last_photo_stays(client):

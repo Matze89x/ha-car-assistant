@@ -81,7 +81,7 @@ def page_list(b, base: str, ms) -> list[str]:
         "/settings/user",
         "/settings/system",
         f"/settings/car?car={ms.DIESEL}",
-        f"/v/{ms.DIESEL}/edit",
+        f"/v/{ms.DIESEL}/vehicle",
         f"/v/{ms.DIESEL}/files?m=files.err_nothing",  # a message above the page
         f"/v/{ms.DIESEL}/plugins/connections",
         f"/v/{ms.DIESEL}/plugins/add",
@@ -89,9 +89,9 @@ def page_list(b, base: str, ms) -> list[str]:
         f"/v/{ms.DIESEL}/integrations/add",
         f"/v/{ms.DIESEL}/integrations/sources",
         # the two demo plugins of make_screenshots.seed (the first two packages of the car: ids 1 and 2): the pages that belong to a plugin's tile
-        f"/v/{ms.DIESEL}/integrations/1/logs",
-        f"/v/{ms.DIESEL}/integrations/1/info",
-        f"/v/{ms.DIESEL}/integrations/1/settings",
+        f"/v/{ms.DIESEL}/plugins/1/logs",
+        f"/v/{ms.DIESEL}/plugins/1/info",
+        f"/v/{ms.DIESEL}/plugins/1/settings",
         *(
             f"/v/{ms.DIESEL}/integrations/2/guide?step={n}" for n in (1, 2, 3, 4)
         ),  # the set-up flow of the second one: text, form, requirements, token
@@ -110,7 +110,7 @@ def run(widths: tuple[int, ...] = (1000, 1200, 1440)) -> list[str]:
         port = ms.free_port()
         env = {**os.environ, "CARASSISTANT_DATA": str(data), "CARASSISTANT_DEV": "1", "CARASSISTANT_PORT": str(port)}
         env["PYTHONPATH"] = str(ROOT / "carassistant" / "app")
-        server = subprocess.Popen([sys.executable, "-m", "carassistant"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
+        server = subprocess.Popen([sys.executable, "-m", "carassistant"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             base = f"http://127.0.0.1:{port}"
             ms.wait_for(base + "/healthz")

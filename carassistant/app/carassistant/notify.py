@@ -433,11 +433,11 @@ def send(conn: sqlite3.Connection, title: str, message: str, service: str, url: 
 
 # where a message leads when it is about just one thing (below /v/<car>); everything else opens the car's overview
 PAGE_OF = {
-    "maint_due": "/e/tasks",
-    "appointment": "/e/appointments",
-    "tyre_pressure": "/e/tires",
-    "trip_end": "/e/trips",
-    "refuel": "/e/fuel",
+    "maint_due": "/maintenance",
+    "appointment": "/appointments",
+    "tyre_pressure": "/tires",
+    "trip_end": "/trips",
+    "refuel": "/fuel",
     "car_message": "/security",
     "open_closure": "/security",
 }
@@ -521,7 +521,7 @@ def _lines_for(
                 if not _recently_sent(conn, key, now):
                     keys.append(key)
                     lines.append(t("plan.ask_title", name=r["title"]))
-                    pages.add(f"/m/{r['addon_id']}")
+                    pages.add(f"/pages/{r['addon_id']}")
             elif plan["next"][
                 "dose"
             ]:  # an additive is next: told ONCE for this refuel, when the range falls under the person's value (empty = the plan's own)
@@ -538,7 +538,7 @@ def _lines_for(
                     if reach is not None:
                         text += f" ({t('plan.range_now', n=round(units.of().d(reach)), u=units.of().dist_unit)})"
                     lines.append(text)
-                    pages.add(f"/m/{r['addon_id']}")
+                    pages.add(f"/pages/{r['addon_id']}")
     live = status.rows(conn, vid)
     if "car_message" in events:
         for m in status.car_messages(live, t):

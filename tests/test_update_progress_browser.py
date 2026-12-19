@@ -86,7 +86,7 @@ class Server:
                     if "m=" in urlsplit(self.path).query:  # the page that is read again when the update is over
                         owner.reread.wait(owner.PATIENCE)
                     self.reply(200, owner.page.encode(), "text/html; charset=utf-8")
-                elif path == f"/v/{owner.slug}/integrations/{owner.pk}/update-progress":
+                elif path == f"/v/{owner.slug}/plugins/{owner.pk}/update-progress":
                     run = parse_qs(urlsplit(self.path).query).get("run", [""])[0]
                     answer = updprogress.describe(updprogress.read(owner.pk, updprogress.token_of(run)), t, numbers)
                     self.reply(200, json.dumps(answer).encode(), "application/json")
@@ -99,7 +99,7 @@ class Server:
                     self.reply(404, b"", "text/plain")
 
             def do_POST(self):
-                if self.path != f"/v/{owner.slug}/integrations/{owner.pk}/update" or self.headers.get("X-Requested-With") != "fetch":
+                if self.path != f"/v/{owner.slug}/plugins/{owner.pk}/update" or self.headers.get("X-Requested-With") != "fetch":
                     self.reply(400, b"", "text/plain")
                     return
                 self.rfile.read(int(self.headers.get("Content-Length") or 0))

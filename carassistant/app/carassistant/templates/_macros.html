@@ -63,7 +63,7 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 {# One row of what needs a person's attention (a due job, an appointment): the title, the days and the kilometres under it, the severity at the right. ONE row for
    Home (the widget) and the Security page - a list of them is ``ul.wd-list`` #}
 {% macro attention_row(a, cls='') -%}
-<li class="wd-li{{ ' ' ~ cls if cls }}"><div class="wd-li-t"><strong><a href="{{ base }}/v/{{ v.slug }}{{ ('/e/tasks#job-' ~ a.item_id) if a.kind == 'task' else '/e/appointments' }}">{{ a.title }}</a></strong>
+<li class="wd-li{{ ' ' ~ cls if cls }}"><div class="wd-li-t"><strong><a href="{{ base }}/v/{{ v.slug }}{{ ('/maintenance#job-' ~ a.item_id) if a.kind == 'task' else '/appointments' }}">{{ a.title }}</a></strong>
   <small class="wd-meta"><span>{{ due_meta(a) }}</span></small></div>
   <span class="badge {{ a.severity }}">{{ _('sev.' ~ a.severity) }}</span></li>
 {%- endmacro %}

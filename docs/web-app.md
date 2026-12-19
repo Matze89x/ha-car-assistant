@@ -34,7 +34,7 @@ https://<the address you open Home Assistant by>/<the name of the app>
 
 ## 2. An address of your own (links to a page, notifications)
 
-An address of your own leads **straight to the app**, not through Home Assistant. It gives you `…/app/<car>` (one car as an app on the home screen), `…/v/<car>/e/fuel` (a page of a car), notifications and passkeys. Three things are needed: a port, a user and https.
+An address of your own leads **straight to the app**, not through Home Assistant. It gives you `…/app/<car>` (one car as an app on the home screen), `…/v/<car>/fuel` (a page of a car), notifications and passkeys. Three things are needed: a port, a user and https.
 
 ### Step 1 - a port for the app
 
@@ -86,7 +86,7 @@ With a VPN ([WireGuard](https://www.wireguard.com/), [Tailscale](https://tailsca
 
 - *Settings → User → Web app for one car* shows a link for each car: `https://car.example.com/app/<car>`. Open it in Safari on the phone, then *Share → Add to Home Screen*. Use exactly this link.
 - Only the app started from the home screen is the app of **one** car: it shows that car and has no *Change vehicle* sign. In a browser tab and in Home Assistant the sign is always there - also on a device where you once opened the link in a tab. *Settings → User* has *Show all cars* to take the one-car setting off the device.
-- A link to a page, for example the fuel page: `https://car.example.com/v/<car>/e/fuel`.
+- A link to a page, for example the fuel page: `https://car.example.com/v/<car>/fuel`.
 - Notifications: *Settings → User → Notifications* → *Enable on this device* (on an iPhone the app must be on the home screen first).
 
 ### Keep it safe

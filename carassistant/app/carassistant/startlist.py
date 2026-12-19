@@ -45,11 +45,11 @@ class Row:
 
 
 ODOMETER = Row("odometer", "home.start_odometer", "counter", "c3", "#odometer")
-PASSPORT_SCAN = Row("passport", "home.start_passport", "card-text-outline", "c2", "/edit")
-PASSPORT = Row("passport", "home.start_passport_enter", "card-text-outline", "c2", "/edit")
-FUEL = Row("fuel", "home.start_fuel", "fuel", "c1", "/e/fuel#fuel-add")
-SERVICE = Row("service", "home.start_service", "wrench", "c4", "/e/service")
-APPOINTMENT = Row("appointment", "home.start_appointment", "calendar", "c3", "/e/appointments")
+PASSPORT_SCAN = Row("passport", "home.start_passport", "card-text-outline", "c2", "/vehicle")
+PASSPORT = Row("passport", "home.start_passport_enter", "card-text-outline", "c2", "/vehicle")
+FUEL = Row("fuel", "home.start_fuel", "fuel", "c1", "/fuel#fuel-add")
+SERVICE = Row("service", "home.start_service", "wrench", "c4", "/service")
+APPOINTMENT = Row("appointment", "home.start_appointment", "calendar", "c3", "/appointments")
 CONNECT = Row("connect", "home.start_connect", "puzzle", "c5", "/plugins")
 PLUGIN_AI = Row("plugin-ai", "home.start_plugin_ai", "tools", "c6", help="plugin-ai")
 GUIDE = Row("guide", "home.start_guide", "book-open-page", "c7", help="user-guide")

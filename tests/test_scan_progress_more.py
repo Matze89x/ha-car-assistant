@@ -328,7 +328,7 @@ def test_every_place_of_the_odometer_photo_has_the_bar_and_the_words_of_it(clien
     for url, job in (
         (f"/v/{slug(vid)}", f"/v/{slug(vid)}/odometer/scan/job"),  # the plate of the dashboard and its back
         (
-            f"/v/{slug(vid)}/e/trips?tab=odometer",
+            f"/v/{slug(vid)}/trips?tab=odometer",
             f"/v/{slug(vid)}/odometer/scan/job",
         ),  # the list of the readings, a window of the trips page
         ("/vehicles/new", "/odometer/scan/job"),  # the form that adds a car
@@ -339,7 +339,7 @@ def test_every_place_of_the_odometer_photo_has_the_bar_and_the_words_of_it(clien
         ), url
         assert page.index("scanup.js") < page.index("receipt.js"), url
     monkeypatch.setattr(receipt, "available", lambda: False)
-    for url in (f"/v/{slug(vid)}", f"/v/{slug(vid)}/e/trips?tab=odometer", "/vehicles/new"):
+    for url in (f"/v/{slug(vid)}", f"/v/{slug(vid)}/trips?tab=odometer", "/vehicles/new"):
         page = client.get(url).text
         assert "data-scan-prog" not in page and "scanup.js" not in page, url
 
@@ -348,12 +348,12 @@ def test_the_window_of_the_papers_has_the_bar_and_loads_its_script_after_the_sha
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "Window Car")
-    page = client.get(f"/v/{slug(vid)}/e/fixed").text
+    page = client.get(f"/v/{slug(vid)}/fixed").text
     assert f'data-invscan="/v/{slug(vid)}/invoices/scan/job"' in page and "data-scan-prog" in page and "data-t-file_n" in page
     assert "data-t-inv_ok" in page and "data-t-inv_err" in page and "data-t-p_retry" in page
     assert page.index("scanup.js") < page.index("invoiceup.js")
     assert f'action="/v/{slug(vid)}/invoices"' in page and page.count("data-send") == 2  # (the form stays for a file the job does not take)
-    assert "invoiceup.js" not in client.get(f"/v/{slug(vid)}/e/fuel").text
+    assert "invoiceup.js" not in client.get(f"/v/{slug(vid)}/fuel").text
 
 
 def test_the_scripts_share_one_flow_and_one_way_to_make_a_photo_smaller():

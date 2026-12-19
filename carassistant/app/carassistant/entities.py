@@ -796,3 +796,36 @@ def task_icon(title: str, keywords: str = "") -> str:
         if any(w in text for w in words):
             return icon
     return "wrench"
+
+
+# The lists of entries are pages of their own: ``/v/<car>/fuel``, ``/v/<car>/service``, ... (flat, one name each). A route says ``{key:entity}``: the name must be
+# one of the lists above, so every other page of a car (``/v/<car>/security``, ``/map``, ``/fuel/import`` ...) is never taken by the generic route.
+from starlette.convertors import Convertor, register_url_convertor  # noqa: E402
+
+URL_NAME = {
+    "tasks": "maintenance"
+}  # the name in the address where it differs from the key of the list (the key stays: data, API, switches)
+KEY_OF_URL = {name: key for key, name in URL_NAME.items()}
+
+
+def url_name(key: str) -> str:
+    """The name of a list in the address: ``/v/<car>/<name>``."""
+    return URL_NAME.get(key, key)
+
+
+def key_of_url(name: str) -> str:
+    """The key of a list for the name in the address."""
+    return KEY_OF_URL.get(name, name)
+
+
+class _EntityKey(Convertor):
+    regex = "|".join(sorted((url_name(k) for k in ENTITIES), key=len, reverse=True))
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+register_url_convertor("entity", _EntityKey())

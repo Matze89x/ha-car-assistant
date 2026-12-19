@@ -35,7 +35,7 @@ def integration_pages(conn: sqlite3.Connection, vehicle_id: int | None) -> dict[
         if m["nav"]:
             out[X + m["addon_id"]] = {
                 "name": pagemods.localize(m, config.language())["name"],
-                "path": f"/m/{m['addon_id']}",
+                "path": f"/pages/{m['addon_id']}",
                 "icon": m["icon"],
             }
     return out

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import badge, field_input, cell, disp, flabel, confirm_form, form_bar, del_form, icon, page_head, page_foot, switch_row, repeat_fields, sub_h, inv_scan_btn, steps, wizard_bar with context %}
 {% block content %}
-{% set vurl = base ~ '/v/' ~ v.id ~ '/e/' ~ entity.key %}
+{% set vurl = base ~ '/v/' ~ (v.slug or v.id) ~ '/' ~ url_name(entity.key) %}
 {% set shown = entity.fields|selectattr('show')|list %}
 {% if entity.key == 'tasks' %}{% set shown = shown|rejectattr('name', 'in', ['last_date', 'last_km'])|list %}{% endif %}
 {% set extra_cols = {'appointments': 1, 'tasks': 3, 'tires': 1}.get(entity.key, 0) %}

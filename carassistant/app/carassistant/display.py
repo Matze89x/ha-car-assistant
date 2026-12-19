@@ -357,7 +357,7 @@ def _link_path(link, addon_id: str) -> str | None:
     if link.get("app") in addons.APP_LINKS:
         return addons.APP_LINKS[link["app"]]
     if link.get("page"):
-        return f"m/{addon_id}/{link['page']}" + (f"?key={link['key']}" if link.get("key") else "")
+        return f"pages/{addon_id}/{link['page']}" + (f"?key={link['key']}" if link.get("key") else "")
     return None
 
 

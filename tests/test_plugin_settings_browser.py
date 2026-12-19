@@ -29,7 +29,7 @@ def page():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(PLUGIN) as (base, slug, pk), Browser() as b:
-        yield b, f"{base}/v/{slug}/integrations/{pk}/settings"
+        yield b, f"{base}/v/{slug}/plugins/{pk}/settings"
 
 
 def _reloads(b, click, then):

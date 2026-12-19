@@ -62,10 +62,12 @@ def test_a_function_that_is_on_shows_what_home_worked_out_for_it(client):
     vid = create_vehicle(client, "Busy Car")
     slug = slug_of(vid)
     client.post(
-        f"/v/{slug}/e/fuel", data={"date": "2026-11-01", "amount": "40", "price_total": "60", "odometer_km": "42000", "full_tank": "1"}
+        f"/v/{slug}/fuel",
+        data={"date": "2026-11-01", "amount": "40", "price_total": "60", "odometer_km": "42000", "full_tank": "1"},
     )
     client.post(
-        f"/v/{slug}/e/fuel", data={"date": "2026-11-20", "amount": "30", "price_total": "45", "odometer_km": "42500", "full_tank": "1"}
+        f"/v/{slug}/fuel",
+        data={"date": "2026-11-20", "amount": "30", "price_total": "45", "odometer_km": "42500", "full_tank": "1"},
     )
     with db.tx() as conn:
         conn.execute(

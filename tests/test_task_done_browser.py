@@ -75,8 +75,8 @@ def test_done_stands_once_in_the_window_of_edit_and_writes_the_job_and_the_servi
             urllib.request.Request(f"{base}/settings/language", data=urllib.parse.urlencode({"language": lang}).encode())
         )
         job = urllib.parse.urlencode({"title": "Done test", "interval_months": "6", "muted": "0"}).encode()
-        urllib.request.urlopen(urllib.request.Request(f"{base}/v/{slug}/e/tasks", data=job))
-        b.open(f"{base}/v/{slug}/e/tasks", width, 900, 1, settle=0.8)
+        urllib.request.urlopen(urllib.request.Request(f"{base}/v/{slug}/maintenance", data=job))
+        b.open(f"{base}/v/{slug}/maintenance", width, 900, 1, settle=0.8)
         b.run(pagecheck.FONTS_READY)
         assert b.run(TAG % json.dumps("Done test")) is True
 
@@ -110,5 +110,5 @@ def test_done_stands_once_in_the_window_of_edit_and_writes_the_job_and_the_servi
         _type(b, "#tmp-done-form input[name=km]", "123456")
         _click(b, "#tmp-done-form button")
         b.wait_for(LAST_KM % (json.dumps("Done test"), json.dumps("123456")))
-        service = urllib.request.urlopen(f"{base}/v/{slug}/e/service").read().decode()
+        service = urllib.request.urlopen(f"{base}/v/{slug}/service").read().decode()
         assert "Done test" in service and re.search(r"123[.,   ]?456", service), "the line is in the service book"

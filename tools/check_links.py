@@ -5,7 +5,7 @@
 
 Without ``--base`` it starts the app itself on a free port with the made-up demo cars of the screenshots (like tools/pagecheck.py) and a car without data. It opens
 the start pages, takes every address it finds (``href``, ``data-href``, ``data-url``, ``data-go``, ``data-link`` and the address of a form that only reads), opens
-each of them and the addresses on THOSE pages in turn, and says every address that does not answer with a page: ``a 404 or a 500 on /v/<car>/e/service, linked from
+each of them and the addresses on THOSE pages in turn, and says every address that does not answer with a page: ``a 404 or a 500 on /v/<car>/service, linked from
 /v/<car>``. An address that belongs to a function a car has switched off may not be linked at all. The same check runs as a test over the demo cars
 (tests/test_links_everywhere.py). Exit code 1 when a link is broken."""
 
@@ -27,7 +27,23 @@ SKIP = re.compile(  # not a page: files, the API, the way out, a flow that leave
 )
 
 
-VARIANT = {"page", "opage", "ap", "month", "day", "edit", "add", "m", "invoice", "q", "highlight", "start", "from", "to", "id"}  # the same page again: another batch, another day, one entry open
+VARIANT = {
+    "page",
+    "opage",
+    "ap",
+    "month",
+    "day",
+    "edit",
+    "add",
+    "m",
+    "invoice",
+    "q",
+    "highlight",
+    "start",
+    "from",
+    "to",
+    "id",
+}  # the same page again: another batch, another day, one entry open
 
 
 GROUPS = ("service", "papers")  # the Workshop and the Documents: ONE switch for all their pages
@@ -62,7 +78,7 @@ class Links(HTMLParser):
 
 
 def internal(raw: str, here: str, base_path: str = "") -> str | None:
-    """``/v/car/e/service?tab=x`` for a link of the app, None for anything else (another site, a mail address, only a fragment, a script)."""
+    """``/v/car/service?tab=x`` for a link of the app, None for anything else (another site, a mail address, only a fragment, a script)."""
     raw = raw.strip()
     if not raw or raw.startswith(("#", "mailto:", "tel:", "javascript:", "data:", "http://", "https://", "//")):
         return None
@@ -90,6 +106,11 @@ def crawl(client, starts: list[str], limit: int = 1500) -> tuple[list[str], int]
             continue
         seen.add(path)
         res = client.get(path, follow_redirects=False)
+        if res.status_code in (307, 308):  # 307/308 is how an OLD address is sent on: no page of the app may still link to one
+            broken.append(
+                f"{res.status_code} on {path} (an old address, now {res.headers.get('location', '?')}), linked from {sources.get(path, '?')}"
+            )
+            continue
         hops = 0
         while res.status_code in (301, 302, 303, 307, 308) and hops < 4:
             target = internal(res.headers.get("location", ""), path)
@@ -174,7 +195,7 @@ def main() -> int:
                 "CARASSISTANT_DEV_NETWORK_PORT": "8321",
                 "PYTHONPATH": str(ROOT / "carassistant" / "app"),
             }
-            server = subprocess.Popen([sys.executable, "-m", "carassistant"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
+            server = subprocess.Popen([sys.executable, "-m", "carassistant"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             try:
                 base = f"http://127.0.0.1:{port}"
                 ms.wait_for(base + "/healthz")

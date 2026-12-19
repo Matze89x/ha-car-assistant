@@ -21,14 +21,14 @@ def test_one_refuel_to_complete_leads_to_its_card_and_several_to_the_list(client
     with db.tx() as conn:
         vehicle, lines, pages = _lines(conn, vid, {"refuel"})
     assert "Tap to scan the receipt" in lines[0]
-    assert notify.link_path(vehicle, pages) == f"/v/{slug(vid)}/e/fuel?edit={row['id']}#fuel-{row['id']}"
+    assert notify.link_path(vehicle, pages) == f"/v/{slug(vid)}/fuel?edit={row['id']}#fuel-{row['id']}"
     with db.tx() as conn:
         conn.execute(
             "INSERT INTO fuel(vehicle_id, date, auto_kind, auto_rise, auto_at, auto_open) VALUES(?, ?, 'tank', 40, ?, 1)",
             (vid, row["date"], row["auto_at"]),
         )
         vehicle, lines, pages = _lines(conn, vid, {"refuel"})
-    assert len(lines) == 2 and notify.link_path(vehicle, pages) == f"/v/{slug(vid)}/e/fuel"
+    assert len(lines) == 2 and notify.link_path(vehicle, pages) == f"/v/{slug(vid)}/fuel"
 
 
 def test_one_trip_leads_to_its_page_several_to_the_list_and_a_mixed_message_to_the_car(client):
@@ -49,7 +49,7 @@ def test_one_trip_leads_to_its_page_several_to_the_list_and_a_mixed_message_to_t
             (vid, day, "09:00", "09:20"),
         )
         _vehicle, _l, several = _lines(conn, vid, {"trip_end"})
-        assert notify.link_path(vehicle, several) == f"/v/{slug(vid)}/e/trips"
+        assert notify.link_path(vehicle, several) == f"/v/{slug(vid)}/trips"
 
 
 def test_open_doors_and_car_messages_lead_to_the_page_that_shows_them(client, monkeypatch):
@@ -82,7 +82,7 @@ def test_a_web_push_carries_the_path_even_when_no_address_is_saved(client, monke
     title, body, url = sent[0]
     assert title == "Push Car" and "Tap to scan the receipt" in body
     assert (
-        url == f"/v/{slug(vid)}/e/fuel?edit={row['id']}#fuel-{row['id']}"
+        url == f"/v/{slug(vid)}/fuel?edit={row['id']}#fuel-{row['id']}"
     )  # a path of the app itself: the same origin as the worker that shows it
 
 
@@ -96,7 +96,7 @@ def test_the_home_assistant_app_gets_the_full_address_of_the_card(client, monkey
     with db.tx() as conn:
         _person(conn, vid, '["refuel"]')
         assert notify.check_users(conn, only={"refuel"}) == 1
-    assert sent[0]["data"]["url"] == f"https://car.example.com/v/{slug(vid)}/e/fuel?edit={row['id']}#fuel-{row['id']}"
+    assert sent[0]["data"]["url"] == f"https://car.example.com/v/{slug(vid)}/fuel?edit={row['id']}#fuel-{row['id']}"
 
 
 def test_the_service_worker_takes_the_open_window_there_or_opens_the_page():

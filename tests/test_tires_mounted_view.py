@@ -11,7 +11,7 @@ from carassistant import db
 
 def _two_sets(client):
     vid = create_vehicle(client, "Tyres")
-    base = f"/v/{slug(vid)}/e/tires"
+    base = f"/v/{slug(vid)}/tires"
     client.post(
         f"{base}/save",
         data={
@@ -71,7 +71,7 @@ def test_the_unit_stands_between_the_front_and_the_rear_column(client):
 
 def test_a_season_with_pressures_but_no_set_is_a_card_of_that_season(client):
     vid = create_vehicle(client, "Tyres")
-    base = f"/v/{slug(vid)}/e/tires"
+    base = f"/v/{slug(vid)}/tires"
     client.post(f"{base}/save", data={"p_allseason_front": "2.5", "p_allseason_rear": "2.7"})
     page = client.get(f"{base}?ps=allseason").text
     assert 'class="card tire-card tp-card tv-press s-allseason"' in page  # the coloured edge and the big symbol of every set card

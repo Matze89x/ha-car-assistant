@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
     sys.path.insert(0, str(HERE))
     import demo_data as demo
 
-    from carassistant import config, db, summary, vehiclebackup
+    from carassistant import db, summary, vehiclebackup
 
     db.migrate()
     for electric, name, file in (

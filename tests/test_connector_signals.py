@@ -150,7 +150,7 @@ def test_logs_belong_to_their_plugin_are_limited_by_the_setting_and_go_with_it(c
         assert conn.execute("SELECT COUNT(*) FROM vehicle_logs WHERE addon_id = 'beta-plug'").fetchone()[0] == 0
         assert conn.execute("SELECT COUNT(*) FROM vehicle_logs WHERE addon_id = 'alpha-plug'").fetchone()[0] == 30
         addon = next(a for a in addons.list_for(conn, vid) if a["addon_id"] == "alpha-plug")
-    client.post(f"/v/{vid}/integrations/{addon['id']}/delete")  # removing the plugin removes its lines
+    client.post(f"/v/{vid}/plugins/{addon['id']}/delete")  # removing the plugin removes its lines
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM vehicle_logs WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0
 
@@ -198,7 +198,7 @@ def test_debug_button_of_one_plugin_and_retention_by_days(client):
     head = {n: {"Authorization": f"Bearer {t}"} for n, t in tokens.items()}
     line = {"lines": [{"message": "hello"}]}
     assert client.post(f"/api/v1/vehicles/{vid}/logs", json=line, headers=head["alpha"]).status_code == 409  # debug is off everywhere
-    client.post(f"/v/{vid}/integrations/{pks['alpha']}/debug", data={"on": "1"})  # the button of alpha only
+    client.post(f"/v/{vid}/plugins/{pks['alpha']}/debug", data={"on": "1"})  # the button of alpha only
     assert client.get(f"/api/v1/vehicles/{vid}/control", headers=head["alpha"]).json()["control"]["debug"] is True
     assert client.get(f"/api/v1/vehicles/{vid}/control", headers=head["beta"]).json()["control"]["debug"] is False
     assert client.post(f"/api/v1/vehicles/{vid}/logs", json=line, headers=head["alpha"]).status_code == 200
@@ -219,18 +219,16 @@ def test_debug_button_of_one_plugin_and_retention_by_days(client):
     assert state[("beta-plug", "odometer_km")] == "6" and state[("alpha-plug", "odometer_km")] == "5"  # the standing picture is always kept
     assert not [r for r in rows if r[0] == "beta-plug" and r[1] == "GET"]  # a plain read is watched only with the button on
     assert [r for r in rows if r[0] == "alpha-plug" and r[1] == "GET"]
-    info = client.get(f"/v/{vid}/integrations/{pks['alpha']}/info?tab=logs").text  # the log page says so and points to the settings
-    assert "Additional debug: on" in info and f"/integrations/{pks['alpha']}/settings" in info
-    page = client.get(
-        f"/v/{vid}/integrations/{pks['alpha']}/settings"
-    ).text  # the switch sits in the settings of every plugin, with its time
+    info = client.get(f"/v/{vid}/plugins/{pks['alpha']}/info?tab=logs").text  # the log page says so and points to the settings
+    assert "Additional debug: on" in info and f"/plugins/{pks['alpha']}/settings" in info
+    page = client.get(f"/v/{vid}/plugins/{pks['alpha']}/settings").text  # the switch sits in the settings of every plugin, with its time
     assert 'name="on"' in page and "Switches off by itself on" in page
     assert (
         'name="days" value="1" data-live-when="[name=on]" checked' in page
     )  # (the days are three small choices now, the one that is on is checked)
-    assert f"/integrations/{pks['alpha']}/info" in client.get(f"/v/{vid}/plugins").text  # the tile points to it under More
+    assert f"/plugins/{pks['alpha']}/info" in client.get(f"/v/{vid}/plugins").text  # the tile points to it under More
     assert client.get(f"/v/{vid}/addons/{pks['alpha']}/log").status_code == 303  # the old address leads there
-    client.post(f"/v/{vid}/integrations/{pks['alpha']}/debug", data={"on": "0"})
+    client.post(f"/v/{vid}/plugins/{pks['alpha']}/debug", data={"on": "0"})
     assert client.get(f"/api/v1/vehicles/{vid}/control", headers=head["alpha"]).json()["control"]["debug"] is False
     # retention: lines older than the chosen days go, newer stay
     old = (datetime.now(UTC) - timedelta(days=3)).isoformat(timespec="seconds")

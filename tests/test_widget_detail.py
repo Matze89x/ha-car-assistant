@@ -53,7 +53,7 @@ def test_the_level_is_saved_per_tile_and_an_unknown_choice_keeps_the_old_one(cli
     with db.tx() as conn:
         assert next(w for w in widgets.layout(conn, vid) if w.key == "service").opts["detail"] == "detailed"
     client.post(
-        f"{base}/e/appointments", data={"title": "HU", "due_date": _days(5)[0], "kind": "inspection"}
+        f"{base}/appointments", data={"title": "HU", "due_date": _days(5)[0], "kind": "inspection"}
     )  # tiles show only with something to say
     seed(vid, doors=json.dumps({"front_left": True}))  # (the Security tile with what the car reports)
     page = client.get(base).text
@@ -102,7 +102,7 @@ def test_the_dates_tile_carries_the_rows_of_every_level(client):
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     for n, day in enumerate(_days(2, 5, 9, 12, 20, 25, 40, 60)):
-        client.post(f"{base}/e/appointments", data={"title": f"Date {n}", "due_date": day, "kind": "other"})
+        client.post(f"{base}/appointments", data={"title": f"Date {n}", "due_date": day, "kind": "other"})
     tile = _slot(client.get(base).text, "appointments")
     assert (
         tile.count("wd-next wd-lv2") == 2 and tile.count("wd-next wd-lv3") == 3
@@ -114,7 +114,7 @@ def test_the_list_over_everything_carries_two_four_and_eight_rows(client):
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     for n in range(10):
-        client.post(f"{base}/e/appointments", data={"title": f"Late {n}", "due_date": _days(-3 - n)[0], "kind": "other"})
+        client.post(f"{base}/appointments", data={"title": f"Late {n}", "due_date": _days(-3 - n)[0], "kind": "other"})
     tile = _slot(client.get(base).text, "attention")
     rows = re.findall(r'<li class="wd-li([^"]*)">', tile)
     assert (
@@ -127,7 +127,7 @@ def test_the_security_tile_in_detail_names_what_is_open_and_the_locking_and_no_d
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     seed(vid, doors=json.dumps({"front_left": True, "rear_left": False}), locked="unlocked")
-    client.post(f"{base}/e/appointments", data={"title": "HU", "due_date": _days(100)[0], "kind": "inspection"})
+    client.post(f"{base}/appointments", data={"title": "HU", "due_date": _days(100)[0], "kind": "inspection"})
     tile = _slot(client.get(base).text, "security")
     rows = re.findall(r'<div class="wd-next wd-lv3"><span>([^<]*)</span><b class="([a-z]+)">([^<]*)', tile)
     assert rows == [("Central locking", "soon", "Unlocked"), ("Front left door", "soon", "open")]
@@ -140,8 +140,8 @@ def test_the_security_tile_in_detail_names_what_is_open_and_the_locking_and_no_d
 def test_an_inspection_date_never_makes_the_security_tile_not_even_a_late_one(client):
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
-    client.post(f"{base}/e/appointments", data={"title": "HU", "due_date": _days(10)[0], "kind": "inspection"})
-    client.post(f"{base}/e/appointments", data={"title": "HU old", "due_date": _days(-4)[0], "kind": "inspection"})
+    client.post(f"{base}/appointments", data={"title": "HU", "due_date": _days(10)[0], "kind": "inspection"})
+    client.post(f"{base}/appointments", data={"title": "HU old", "due_date": _days(-4)[0], "kind": "inspection"})
     page = client.get(base).text
     assert 'data-k="security"' not in page  # the car reports nothing: no tile - a date is the Appointments tile's
     assert 'data-k="appointments"' in page

@@ -252,12 +252,12 @@ def test_a_file_without_a_size_is_counted_without_a_total_and_one_that_is_too_bi
 def test_the_window_has_the_bar_hidden_until_the_update_runs(client, offered):
     page = client.get(f"/v/{offered.slug}/plugins").text
     dialog = re.search(rf'<dialog id="upd-{offered.pk}".*?</dialog>', page, re.S).group(0)
-    assert f'<div class="upd-prog" hidden data-progress="/v/{offered.slug}/integrations/{offered.pk}/update-progress">' in dialog
+    assert f'<div class="upd-prog" hidden data-progress="/v/{offered.slug}/plugins/{offered.pk}/update-progress">' in dialog
     assert 'role="progressbar"' in dialog and 'aria-valuenow="0"' in dialog and "Starting the update" in dialog
 
 
 def test_an_update_from_the_window_answers_where_to_go_and_the_bar_ends_at_done(client, offered):
-    url = f"/v/{offered.vid}/integrations/{offered.pk}"
+    url = f"/v/{offered.vid}/plugins/{offered.pk}"
     got = client.post(f"{url}/update", headers={"X-Requested-With": "fetch", "X-Update-Run": "w1-abc"}, follow_redirects=False)
     assert got.status_code == 200 and got.headers["cache-control"] == "no-store"
     body = got.json()
@@ -271,7 +271,7 @@ def test_an_update_from_the_window_answers_where_to_go_and_the_bar_ends_at_done(
 
 
 def test_a_form_without_the_window_still_redirects_as_before(client, offered):
-    got = client.post(f"/v/{offered.vid}/integrations/{offered.pk}/update", follow_redirects=False)
+    got = client.post(f"/v/{offered.vid}/plugins/{offered.pk}/update", follow_redirects=False)
     assert got.status_code == 303 and got.headers["location"].endswith("m=addon.updated")
 
 
@@ -279,9 +279,9 @@ def test_an_update_that_does_not_work_says_so_in_the_bar_too(client, fake_source
     del fake_source["files"]["plugins/demo-one/plugin.json"]
     with db.tx() as conn:
         conn.execute("DELETE FROM source_cache")
-    got = client.post(f"/v/{offered.vid}/integrations/{offered.pk}/update", headers={"X-Requested-With": "fetch"}, follow_redirects=False)
+    got = client.post(f"/v/{offered.vid}/plugins/{offered.pk}/update", headers={"X-Requested-With": "fetch"}, follow_redirects=False)
     assert got.status_code == 200 and got.json()["ok"] is False and "m=err." in got.json()["to"]
-    progress = client.get(f"/v/{offered.vid}/integrations/{offered.pk}/update-progress").json()
+    progress = client.get(f"/v/{offered.vid}/plugins/{offered.pk}/update-progress").json()
     assert (
         progress["done"] is True and progress["ok"] is False and progress["label"] == "The update did not finish." and progress["pct"] < 100
     )
@@ -325,7 +325,7 @@ def test_a_package_with_files_goes_through_every_stage_and_the_page_hears_it(cli
     monkeypatch.setattr(pluginsvc, "kick", lambda: None)
     with db.tx() as conn:
         conn.execute("DELETE FROM source_cache")
-    got = client.post(f"/v/{car.vid}/integrations/{pk}/update", headers={"X-Requested-With": "fetch"}, follow_redirects=False)
+    got = client.post(f"/v/{car.vid}/plugins/{pk}/update", headers={"X-Requested-With": "fetch"}, follow_redirects=False)
     assert got.json()["ok"] is True
     assert [(h["label"], h["pct"], h["detail"]) for h in heard[:3]] == [
         ("Loading the package", 11, ""),  # (the manifest was read: 10 of 90)
@@ -335,21 +335,21 @@ def test_a_package_with_files_goes_through_every_stage_and_the_page_hears_it(cli
     assert heard[3:] == [
         "restart"
     ]  # (what the app has always done after loading a package; a package without a service has no such stage in the bar)
-    assert client.get(f"/v/{car.vid}/integrations/{pk}/update-progress").json()["pct"] == 100
+    assert client.get(f"/v/{car.vid}/plugins/{pk}/update-progress").json()["pct"] == 100
 
 
 def test_the_page_asks_what_is_known_and_a_package_that_does_not_exist_is_not_found(client, offered):
-    url = f"/v/{offered.vid}/integrations/{offered.pk}/update-progress"
+    url = f"/v/{offered.vid}/plugins/{offered.pk}/update-progress"
     assert client.get(url).json() == {"state": "none"}  # no update has run
     updprogress.begin(offered.pk, updprogress.plan_for(True, False)).stage("download", 0.5, 5_000_000, 10_000_000)
     assert client.get(url).json() == {"pct": 42, "label": "Loading the package", "detail": "5.0 of 10.0 MB", "done": False, "ok": None}
-    assert client.get(f"/v/{offered.vid}/integrations/9999/update-progress").status_code == 404
+    assert client.get(f"/v/{offered.vid}/plugins/9999/update-progress").status_code == 404
 
 
 def test_the_bar_speaks_german_with_the_decimal_comma(client, offered, monkeypatch):
     monkeypatch.setattr(config, "language", lambda: "de")
     updprogress.begin(offered.pk, updprogress.plan_for(True, False)).stage("download", 0.5, 5_250_000, 10_500_000)
-    got = client.get(f"/v/{offered.vid}/integrations/{offered.pk}/update-progress").json()
+    got = client.get(f"/v/{offered.vid}/plugins/{offered.pk}/update-progress").json()
     assert got["label"] == "Paket wird geladen" and got["detail"] == "5,2 von 10,5 MB"
     page = client.get(f"/v/{offered.slug}/plugins").text
     assert "Das Update startet" in page and "Fortschritt des Updates" in page
@@ -361,7 +361,7 @@ def test_only_people_who_may_update_ask_how_far_it_is(client, offered, monkeypat
         guest = accounts.create_session(conn, accounts.create_user(conn, "guest", "a-long-pass-123", "Guest", False))
     monkeypatch.delenv("CARASSISTANT_DEV", raising=False)  # somebody from outside is not the Home Assistant gateway
     outside = TestClient(web.app, base_url="https://car.example.com", follow_redirects=False, headers={"Origin": "https://car.example.com"})
-    url = f"/v/{offered.vid}/integrations/{offered.pk}/update-progress"
+    url = f"/v/{offered.vid}/plugins/{offered.pk}/update-progress"
     assert outside.get(url, cookies={auth_web.COOKIE: guest}).status_code == 403
     assert outside.get(url, cookies={auth_web.COOKIE: admin}).status_code == 200
     assert outside.get(url).status_code in (303, 401, 403)

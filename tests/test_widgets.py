@@ -35,7 +35,7 @@ def test_move_resize_hide_and_reset(client):
     assert [w.key for w in lay][:3] == ["messages", "service", "security"] and lay[2].size == "m" and lay[2].on
     assert not next(w for w in lay if w.key == "appointments").on  # unchecked = hidden
     client.post(
-        f"/v/{slug(vid)}/e/appointments", data={"title": "HU", "due_date": "2031-05-20", "kind": "inspection"}
+        f"/v/{slug(vid)}/appointments", data={"title": "HU", "due_date": "2031-05-20", "kind": "inspection"}
     )  # widgets exist only with data
     html = client.get(f"/v/{slug(vid)}").text
     assert (
@@ -120,7 +120,7 @@ def _appointments_tile(client, slug_, days: list[tuple[str, int]]) -> str:
 
     for title, n in days:
         client.post(
-            f"/v/{slug_}/e/appointments",
+            f"/v/{slug_}/appointments",
             data={"title": title, "due_date": (date.today() + timedelta(days=n)).isoformat(), "kind": "inspection"},
         )
     page = client.get(f"/v/{slug_}").text
@@ -280,5 +280,5 @@ def test_the_vehicle_messages_lead_to_the_security_page_and_the_rows_of_the_atte
     assert '<a class="wd' not in attention[:600]  # the tile is no link ...
     links = re.findall(r'<a href="([^"]+)"', attention)
     assert links and all(
-        link.startswith((f"/v/{slug(vid)}/e/tasks#job-", f"/v/{slug(vid)}/e/appointments")) for link in links
+        link.startswith((f"/v/{slug(vid)}/maintenance#job-", f"/v/{slug(vid)}/appointments")) for link in links
     )  # ... its rows are

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, page_foot, badge, due_meta, switch_row, status_tile with context %}
 {% block content %}
-{% set ku = base ~ '/v/' ~ v.id ~ '/e/tasks' %}
+{% set ku = base ~ '/v/' ~ (v.slug or v.id) ~ '/maintenance' %}
 {% set d = units.dist_unit %}
 {% macro taskform(r, url) %}
   <form class="eq-edit tp-form" method="post" action="{{ url }}" {{ 'hidden' if r else '' }}>

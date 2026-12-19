@@ -60,51 +60,51 @@ HYBRID = (
 # name, path, width, height (desktop pictures; the height cuts the page where it is still worth looking at)
 DESKTOP = (
     ("dashboard-hybrid", f"/v/{PHEV}", 1200, 1250),  # tank and battery
-    ("fuel-hybrid", f"/v/{PHEV}/e/fuel?kind=second", 1200, 1500),  # the Charging tab of the plug-in hybrid
+    ("fuel-hybrid", f"/v/{PHEV}/fuel?kind=second", 1200, 1500),  # the Charging tab of the plug-in hybrid
     ("dashboard", f"/v/{DIESEL}", 1200, 1250),
     ("dashboard-map", f"/v/{DIESEL}", 1200, 2100),
     ("dashboard-ev", f"/v/{EV}", 1200, 1250),
-    ("fuel", f"/v/{DIESEL}/e/fuel", 1200, 1300),
+    ("fuel", f"/v/{DIESEL}/fuel", 1200, 1300),
     (
         "charging",
-        f"/v/{EV}/e/fuel?go=1",
+        f"/v/{EV}/fuel?go=1",
         1200,
         1500,
     ),  # the Charging page of the electric car with a search done (made-up charging points: tools/demo_server.py)
-    ("trips", f"/v/{DIESEL}/e/trips", 1200, 1500),  # the trips by month with the last 30 days as one slim bar; the other groups are tabs
-    ("trip-analysis", f"/v/{DIESEL}/e/trips?tab=analysis&ap=all", 1200, 2200),  # the tab Analysis, the whole page: figures, driving style, short trips, the charts
+    ("trips", f"/v/{DIESEL}/trips", 1200, 1500),  # the trips by month with the last 30 days as one slim bar; the other groups are tabs
+    ("trip-analysis", f"/v/{DIESEL}/trips?tab=analysis&ap=all", 1200, 2200),  # the tab Analysis, the whole page: figures, driving style, short trips, the charts
     (
         "trip-odometer",
-        f"/v/{DIESEL}/e/trips?tab=odometer",
+        f"/v/{DIESEL}/trips?tab=odometer",
         1200,
         1500,
     ),  # the tab Odometer readings: month by month, a plugin reports the odometer of the demo car
     (
         "trip-map",
-        f"/v/{DIESEL}/e/trips?open=1",
+        f"/v/{DIESEL}/trips?open=1",
         1200,
         2000,
         (240, 1240),
     ),  # the first trip of the demo car is open: its route on the map, coloured by speed
-    ("service", f"/v/{DIESEL}/e/service", 1200, 1300),
-    ("tires", f"/v/{DIESEL}/e/tires", 1200, 1300),
-    ("mods", f"/v/{DIESEL}/e/mods", 1200, 1100),
+    ("service", f"/v/{DIESEL}/service", 1200, 1300),
+    ("tires", f"/v/{DIESEL}/tires", 1200, 1300),
+    ("mods", f"/v/{DIESEL}/mods", 1200, 1100),
     (
         "notice",
         f"/v/{DIESEL}/docs?m=err.required",
         1200,
         800,
     ),  # the one notice tile under the page header: an error message (red) above the page introduction
-    ("tasks", f"/v/{DIESEL}/e/tasks", 1200, 1300),
-    ("appointments", f"/v/{DIESEL}/e/appointments", 1200, 1000),
-    ("parts", f"/v/{DIESEL}/e/parts", 1200, 1000),
-    ("report", f"/v/{DIESEL}/report?g=month&n=12", 1200, 2000),
+    ("tasks", f"/v/{DIESEL}/maintenance", 1200, 1300),
+    ("appointments", f"/v/{DIESEL}/appointments", 1200, 1000),
+    ("parts", f"/v/{DIESEL}/parts", 1200, 1000),
+    ("report", f"/v/{DIESEL}/costs?g=month&n=12", 1200, 2000),
     ("invoice", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}", 1200, 820),  # a paper, step 1 of 3: what was read from it, to look at
     ("invoice-category", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}/category", 1200, 900),  # step 2: the category it is saved in
-    ("invoice-save", f"/v/{DIESEL}/e/service?invoice={INVOICE_OPEN}", 1200, 830),  # step 3: the form of that entry, filled in from the paper
+    ("invoice-save", f"/v/{DIESEL}/service?invoice={INVOICE_OPEN}", 1200, 830),  # step 3: the form of that entry, filled in from the paper
     ("files", f"/v/{DIESEL}/files", 1200, 900),
     ("security", f"/v/{DIESEL}/security", 1200, 800),  # the tab Overview: the two tiles side by side, nothing below them
-    ("passport", f"/v/{DIESEL}/edit", 1200, 1700),
+    ("passport", f"/v/{DIESEL}/vehicle", 1200, 1700),
     ("more", f"/v/{DIESEL}/more", 1200, 900),
     ("plugins", f"/v/{DIESEL}/plugins", 1200, 900),
     ("about", "/about", 1200, 1200),
@@ -114,16 +114,16 @@ DESKTOP = (
 )
 MOBILE = (
     ("mobile-dashboard", f"/v/{DIESEL}", 500, 844),
-    ("mobile-fuel", f"/v/{DIESEL}/e/fuel", 500, 844),
+    ("mobile-fuel", f"/v/{DIESEL}/fuel", 500, 844),
     ("mobile-welcome", "/setup/welcome", 500, 1700),  # step 2 of the first start: the six places
     ("mobile-start-done", f"/setup/done?next=/v/{DIESEL}", 500, 1100),  # the finish of the first start: the first steps
-    ("mobile-trips", f"/v/{DIESEL}/e/trips", 500, 1500),
-    ("mobile-trip-map", f"/v/{DIESEL}/e/trips?open=1", 500, 2400, (300, 1500)),
-    ("mobile-tires", f"/v/{DIESEL}/e/tires", 500, 1100),
+    ("mobile-trips", f"/v/{DIESEL}/trips", 500, 1500),
+    ("mobile-trip-map", f"/v/{DIESEL}/trips?open=1", 500, 2400, (300, 1500)),
+    ("mobile-tires", f"/v/{DIESEL}/tires", 500, 1100),
     ("mobile-invoice", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}", 500, 760),
     ("mobile-invoice-category", f"/v/{DIESEL}/invoices/{INVOICE_OPEN}/category", 500, 1380),
-    ("mobile-invoice-save", f"/v/{DIESEL}/e/service?invoice={INVOICE_OPEN}", 500, 940),
-    ("mobile-report", f"/v/{DIESEL}/report?g=month&n=12", 500, 1500),
+    ("mobile-invoice-save", f"/v/{DIESEL}/service?invoice={INVOICE_OPEN}", 500, 940),
+    ("mobile-report", f"/v/{DIESEL}/costs?g=month&n=12", 500, 1500),
     ("mobile-more", f"/v/{DIESEL}/more", 500, 844),
     ("mobile-settings-car", f"/settings/car?car={DIESEL}", 500, 1500),
 )
@@ -558,7 +558,7 @@ def wallbox_card(b, base: str, out_root: Path, lang: str, only: set[str]) -> Non
         for name, width, height, scale in (("wallbox", 1000, 1300, 1), ("mobile-wallbox", 500, 1500, 2)):
             if only and name not in only:
                 continue
-            b.open(f"{base}/v/{EV}/e/fuel", width, height, scale, settle=1.5)
+            b.open(f"{base}/v/{EV}/fuel", width, height, scale, settle=1.5)
             x, y, w, h = b.run(
                 "(function(){var r=document.getElementById('wb').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
             )
@@ -712,9 +712,8 @@ def connect_demo_plugins() -> None:
 
 def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
     """The pictures that show a tap and a photo: the odometer plate turned over with a photo of the cluster read, the fill-up form with a receipt read."""
-    from cdp import Browser, upload_script
-
     import demo_photos
+    from cdp import Browser, upload_script
 
     note = "(function(){var n=document.querySelector('%s');return !!n && !n.hidden && !n.classList.contains('busy');})()"
     with Browser() as b, tempfile.TemporaryDirectory() as tmp:
@@ -754,7 +753,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             screen.replace(out)
             print(lang, "connections-map", flush=True)
         if not only or "fuel-scan" in only:
-            b.open(f"{base}/v/{COMPACT}/e/fuel#fuel-add", 520, 1000, 2, settle=3.5)  # the link opens the form of a new fill-up
+            b.open(f"{base}/v/{COMPACT}/fuel#fuel-add", 520, 1000, 2, settle=3.5)  # the link opens the form of a new fill-up
             photo = demo_photos.receipt_photo(lang=lang, odometer=86_020)
             b.run(upload_script("#fuel-add [data-scan-file]", photo, "receipt.jpg", "image/jpeg"))
             b.wait_for(note % "#fuel-add [data-scan-note]")
@@ -775,7 +774,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             sheet.parent.mkdir(parents=True, exist_ok=True)
             sheet.write_bytes(practice_registration.for_docs(sample.data))
             b.open(
-                f"{base}/v/{COMPACT}/edit?mode=form", 1200, 2700, 1, settle=1.0
+                f"{base}/v/{COMPACT}/vehicle?mode=form", 1200, 2700, 1, settle=1.0
             )  # (tall: the picture reaches below the hero of the page; the plain car has empty fields, so the certificate fills them)
             b.run(upload_script('[data-reg-file="file"]', sample.data, "certificate.jpg", "image/jpeg"))
             b.wait_for(note % "[data-reg-note]")  # (the window opened by itself when the reading was over)
@@ -798,7 +797,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             print(lang, "registration-scan", flush=True)
         if not only or "invoice-window" in only:
             # the window of the button Scan (top right of the fixed costs): what happens to a document, and the two ways in
-            b.open(f"{base}/v/{DIESEL}/e/fixed", 1200, 900, 1, settle=1.0)
+            b.open(f"{base}/v/{DIESEL}/fixed", 1200, 900, 1, settle=1.0)
             b.run("document.querySelector('[data-open=invdlg]').click()")
             time.sleep(0.8)
             x, y, w, h = b.run(
@@ -808,7 +807,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             print(lang, "invoice-window", flush=True)
         if not only or "coding" in only:
             # the Coding page: the first control unit is opened and its first changed byte chosen (the window ends right below the list of the changes)
-            b.open(f"{base}/v/{EV}/m/coding", 1200, 1470, 1, settle=1.0)
+            b.open(f"{base}/v/{EV}/pages/coding", 1200, 1470, 1, settle=1.0)
             b.wait_for("document.querySelector('.pm-unit .pm-byte')", seconds=15)
             b.run("document.querySelector('.pm-unit').open = true")
             time.sleep(0.6)  # opening a unit chooses its first byte (after the event) ...
@@ -822,7 +821,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
         if not only or "additive-plan" in only:
             # the Additive plan: the window with the question open, then the editor (the stops as rows, the additives, the reminder)
             _demo_additive()
-            b.open(f"{base}/v/{DIESEL}/m/additive", 1200, 1230, 1, settle=1.0)
+            b.open(f"{base}/v/{DIESEL}/pages/additive", 1200, 1230, 1, settle=1.0)
             b.wait_for("document.querySelector('[data-plan]')", seconds=15)
             time.sleep(0.5)
             b.shot(out_root / lang / "additive-plan.png")
@@ -834,7 +833,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
                 "(function(){var r=document.getElementById('plan-info').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
             )
             b.shot(out_root / lang / "additive-plan-info.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
-            b.open(f"{base}/v/{DIESEL}/m/additive", 1200, 2300, 1, settle=1.0)
+            b.open(f"{base}/v/{DIESEL}/pages/additive", 1200, 2300, 1, settle=1.0)
             b.run("[].forEach.call(document.querySelectorAll('[data-win-edit]'), function (e) { e.click(); })")
             time.sleep(0.6)
             b.shot(out_root / lang / "additive-plan-edit.png")
@@ -858,7 +857,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
                     (vid, _date.today().isoformat()),
                 ).fetchone()
             day = row[0] if row else _date.today().isoformat()
-            b.open(f"{base}/v/{DIESEL}/e/appointments?month={day[:7]}&day={day}", 1200, 1500, 1, settle=1.0)
+            b.open(f"{base}/v/{DIESEL}/appointments?month={day[:7]}&day={day}", 1200, 1500, 1, settle=1.0)
             x, y, w, h = b.run(
                 "(function(){var r=document.querySelector('.cal').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
             )
@@ -881,7 +880,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
                 pk = addons.add(conn, vid, addons.parse_package(_json.dumps(manifest).encode()), source, "0" * 64)
                 conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
                 connectors.set_plugin_debug(conn, vid, manifest["id"], True, 3)
-            b.open(f"{base}/v/{DIESEL}/integrations/{pk}/settings", 1200, 1700, 1, settle=1.0)
+            b.open(f"{base}/v/{DIESEL}/plugins/{pk}/settings", 1200, 1700, 1, settle=1.0)
             for card, name in ((".addon-log-set", "plugin-log.png"), (".addon-danger", "plugin-uninstall.png")):
                 x, y, w, h = b.run(
                     "(function(){var r=document.querySelector('%s').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"

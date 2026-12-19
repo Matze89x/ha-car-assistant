@@ -68,7 +68,7 @@ def _selected(page: str) -> str:
 
 def test_the_page_opens_on_the_span_of_the_entries_and_names_the_unit(client):
     vid = create_vehicle(client, "Spans")
-    base = f"/v/{slug(vid)}/report"
+    base = f"/v/{slug(vid)}/costs"
     assert _selected(client.get(base).text) == "6 months"
     _service(vid, date.today() - timedelta(days=20))
     page = client.get(base).text
@@ -83,12 +83,12 @@ def test_the_page_opens_on_the_span_of_the_entries_and_names_the_unit(client):
 
 def test_the_tabs_keep_the_span_and_an_old_address_is_carried_to_the_nearest_choice(client):
     vid = create_vehicle(client, "Spans")
-    base = f"/v/{slug(vid)}/report"
+    base = f"/v/{slug(vid)}/costs"
     page = client.get(f"{base}?g=month&n=6").text
-    tabs = dict(re.findall(r'href="[^"]*report\?g=(day|week|month)&amp;n=(\d+)', page.replace("&n=", "&amp;n=")))
+    tabs = dict(re.findall(r'href="[^"]*(?:report|costs)\?g=(day|week|month)&amp;n=(\d+)', page.replace("&n=", "&amp;n=")))
     assert tabs == {"day": "90", "week": "26", "month": "6"}  # six months: 26 weeks, as many days as the days offer
     page = client.get(f"{base}?g=day&n=30").text
-    tabs = dict(re.findall(r'href="[^"]*report\?g=(day|week|month)&amp;n=(\d+)', page.replace("&n=", "&amp;n=")))
+    tabs = dict(re.findall(r'href="[^"]*(?:report|costs)\?g=(day|week|month)&amp;n=(\d+)', page.replace("&n=", "&amp;n=")))
     assert tabs == {"day": "30", "week": "4", "month": "1"}
     assert _selected(client.get(f"{base}?g=day&n=365").text) == "90 days"  # (an old bookmark: 365 days)
     assert _selected(client.get(f"{base}?g=week&n=5").text) == "4 weeks"

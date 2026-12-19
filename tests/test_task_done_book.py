@@ -28,7 +28,7 @@ def _book(vid):
 
 
 def _done(client, vid, job, **form):
-    assert client.post(f"/v/{vid}/e/tasks/{job}/done", data=form).status_code == 303
+    assert client.post(f"/v/{vid}/maintenance/{job}/done", data=form).status_code == 303
 
 
 def test_done_writes_the_job_and_a_line_into_the_service_book(client):
@@ -42,7 +42,7 @@ def test_done_writes_the_job_and_a_line_into_the_service_book(client):
     [line] = _book(vid)  # ... and the book has the line
     assert (line["title"], line["date"], line["odometer_km"]) == ("Oil change", TODAY, 51000)
     assert line["cost"] is None and line["workshop"] is None and not line["notes"]  # (what the person adds to the line later)
-    assert "Oil change" in client.get(f"/v/{slug(vid)}/e/service").text
+    assert "Oil change" in client.get(f"/v/{slug(vid)}/service").text
 
 
 def test_done_without_a_km_takes_the_odometer_for_the_line_too(client):
@@ -68,7 +68,7 @@ def test_done_always_writes_the_line_there_is_no_switch(client):
 
 def test_no_second_line_when_the_book_has_an_entry_of_today_for_the_job(client):
     vid = create_vehicle(client)
-    base = f"/v/{vid}/e/service"
+    base = f"/v/{vid}/service"
     oil = _job(vid, "Engine oil", keywords="oil, filter")
     client.post(
         base, data={"date": TODAY, "title": "Oil + filter service", "workshop": "Example Garage", "cost": "120"}
@@ -90,8 +90,8 @@ def test_an_entry_of_another_day_or_for_another_job_does_not_stand_in(client):
     vid = create_vehicle(client)
     oil = _job(vid, "Engine oil", keywords="oil")
     yesterday = (date.today() - timedelta(days=1)).isoformat()
-    client.post(f"/v/{vid}/e/service", data={"date": yesterday, "title": "Oil change"})  # the same work - but yesterday
-    client.post(f"/v/{vid}/e/service", data={"date": TODAY, "title": "Tyre pressure check"})  # today - but another job
+    client.post(f"/v/{vid}/service", data={"date": yesterday, "title": "Oil change"})  # the same work - but yesterday
+    client.post(f"/v/{vid}/service", data={"date": TODAY, "title": "Tyre pressure check"})  # today - but another job
     _done(client, vid, oil, km="51000")
     assert [(r["title"], r["date"]) for r in _book(vid)] == [
         ("Oil change", yesterday),
@@ -114,15 +114,17 @@ def test_done_stands_once_at_the_top_of_the_window_of_edit(client):
     ONE button, nothing to switch), then the form of the job."""
     vid = create_vehicle(client)
     oil = _job(vid, "Engine oil", last_days_ago=500)  # (overdue by months: one badge says how long)
-    page = client.get(f"/v/{slug(vid)}/e/tasks").text
+    page = client.get(f"/v/{slug(vid)}/maintenance").text
     card = page.split(f'id="job-{oil}"')[1].split("</article>")[0]
     assert "data-za-done" not in card and 'class="za-done"' not in card  # no Done button next to Edit, no second window
     acts = card[card.index('class="za-acts"') : card.index('class="za-edit"')]
     assert "data-za-edit" in acts and acts.count("<button") == 1  # the line of the card holds the Edit button and nothing else
     edit = card[card.index('class="za-edit"') :]
-    assert edit.count(f"/e/tasks/{oil}/done") == 1 and card.count("<span>Done</span>") == 1  # Done: ONE form, ONE button on the whole card
+    assert (
+        edit.count(f"/maintenance/{oil}/done") == 1 and card.count("<span>Done</span>") == 1
+    )  # Done: ONE form, ONE button on the whole card
     done = edit[: edit.index('class="eq-edit tp-form"')]  # (the form of the job comes second)
-    assert f"/e/tasks/{oil}/done" in done  # Done is on top ...
+    assert f"/maintenance/{oil}/done" in done  # Done is on top ...
     assert 'name="km"' in done and done.count("<button") == 1  # ... the odometer and one button ...
     assert 'name="book"' not in done and 'type="checkbox"' not in done  # ... and nothing to switch: the book always gets its line
     assert card.count("days overdue") == 1  # how long it is late: said once (the badge), not again in the line of the due point
@@ -137,7 +139,7 @@ def test_the_cards_stand_in_the_order_of_the_tile_on_top(client):
     soon = _job(vid, "D soon", last_days_ago=340)  # due in ~25 days
     near = _job(vid, "F near", last_days_ago=300)  # in order, but due in ~2 months
     off = _job(vid, "E silent", last_days_ago=500, muted=1)  # late, but its reminders are off
-    page = client.get(f"/v/{slug(vid)}/e/tasks").text
+    page = client.get(f"/v/{slug(vid)}/maintenance").text
     cards = [int(i) for i in re.findall(r'<article class="card za-card[^"]*" id="job-(\d+)"', page)]
     assert cards == [later, late, soon, near, fine, off]
     tile = [int(i) for i in re.findall(r'href="#job-(\d+)"', page)]

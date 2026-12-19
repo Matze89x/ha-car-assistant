@@ -62,7 +62,7 @@ def run(limit: int = 400, width: int = 1280) -> tuple[list[str], int]:
             env={**env, "CARASSISTANT_PORT": str(port)},
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-        )  # noqa: S603
+        )
         try:
             base = f"http://127.0.0.1:{port}"
             ms.wait_for(base + "/healthz")

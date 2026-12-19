@@ -90,12 +90,12 @@ def test_the_page_has_the_calendar_the_day_and_the_new_appointment_on_it(client)
     soon = date.today() + timedelta(days=3)
     with db.tx() as conn:
         _add(conn, vid, "Brake check", soon.isoformat())
-    page = client.get(f"/v/{slug}/e/appointments").text
+    page = client.get(f"/v/{slug}/appointments").text
     assert 'class="card cal"' in page and "cal-grid" in page and 'class="cal-dot' in page and "Brake check" in page and "Tap a day" in page
     assert "?month=" in page and "?m=" not in page  # (?m= is the message of the app: the calendar has a month of its own)
-    chosen = client.get(f"/v/{slug}/e/appointments?month={soon:%Y-%m}&day={soon.isoformat()}").text
+    chosen = client.get(f"/v/{slug}/appointments?month={soon:%Y-%m}&day={soon.isoformat()}").text
     assert 'class="cal-day"' in chosen and "Brake check" in chosen.split('class="cal-day"')[1] and "add=1" in chosen
     assert "Tap a day" not in chosen  # (the hint is for the calendar before a day is chosen)
-    add = client.get(f"/v/{slug}/e/appointments?month={soon:%Y-%m}&day={soon.isoformat()}&add=1").text
+    add = client.get(f"/v/{slug}/appointments?month={soon:%Y-%m}&day={soon.isoformat()}&add=1").text
     assert 'id="addcard" open>' in add and f'value="{regional.field_value(soon.isoformat())}"' in add
     assert 'id="addcard" open' not in page  # without ?add=1 the form stays closed

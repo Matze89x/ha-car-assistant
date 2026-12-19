@@ -61,7 +61,7 @@ def test_the_page_and_its_entry_exist_only_while_the_service_runs(client, monkey
     with db.tx() as conn:
         assert [m["addon_id"] for m in pagemods.active_modules(conn, vid)] == ["editor-pkg"]
         assert navigation.X + "editor-pkg" in navigation.integration_pages(conn, vid)
-    r = client.get(f"/v/{vid}/m/editor-pkg", follow_redirects=False)  # no iframe: the page of the package IS the page
+    r = client.get(f"/v/{vid}/pages/editor-pkg", follow_redirects=False)  # no iframe: the page of the package IS the page
     where = r.headers["location"]
     assert r.status_code == 303 and where.startswith("/ext/editor/?lang=") and f"car={vid}" in where and "units=metric" in where
     assert "theme=default" in where and "frame-theme.css" in where and "frame-kit.css" in where and "tiles=" in where
@@ -72,7 +72,7 @@ def test_a_stopped_service_has_no_page(client, monkeypatch):
 
     vid = demo_car(client)
     _install_frame(vid, monkeypatch, running=False)
-    r = client.get(f"/v/{vid}/m/editor-pkg", follow_redirects=False)
+    r = client.get(f"/v/{vid}/pages/editor-pkg", follow_redirects=False)
     assert r.status_code == 303 and "editor-pkg" not in client.get(f"/v/{vid}/more").text
 
 
@@ -120,7 +120,7 @@ def test_an_integration_may_carry_a_service_and_frame_pages(client, monkeypatch)
         mods = pagemods.active_modules(conn, vid)
         assert [m["addon_id"] for m in mods] == ["editor-pkg"] and mods[0]["version"] == "3"
         assert navigation.X + "editor-pkg" in navigation.integration_pages(conn, vid)
-    assert client.get(f"/v/{vid}/m/editor-pkg", follow_redirects=False).status_code == 303
+    assert client.get(f"/v/{vid}/pages/editor-pkg", follow_redirects=False).status_code == 303
 
 
 def test_the_service_of_an_integration_gets_no_token_and_no_api():
@@ -205,8 +205,8 @@ def test_the_switch_of_a_plugin_page_in_the_order_points_at_the_plugin_and_works
     with db.tx() as conn:
         aid = conn.execute("SELECT id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = 'editor-pkg'", (vid,)).fetchone()["id"]
     page = client.get(f"/v/{slug(vid)}/integrations?tab=navigation").text
-    assert f"/integrations/{aid}/active" in page and "/integrations//active" not in page  # the switch knows the plugin
-    off = client.post(f"/v/{slug(vid)}/integrations/{aid}/active", data={"enabled": "0", "ajax": "1"})
+    assert f"/plugins/{aid}/active" in page and "/integrations//active" not in page  # the switch knows the plugin
+    off = client.post(f"/v/{slug(vid)}/plugins/{aid}/active", data={"enabled": "0", "ajax": "1"})
     assert off.status_code == 204  # (what the switch of the list sends)
     with db.tx() as conn:
         assert conn.execute("SELECT active FROM vehicle_addons WHERE id = ?", (aid,)).fetchone()["active"] == 0

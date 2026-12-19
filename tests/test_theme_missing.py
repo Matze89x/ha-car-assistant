@@ -47,7 +47,7 @@ def test_the_standard_design_comes_back_when_the_file_of_the_chosen_one_is_gone(
         f"/v/{slug(vid)}/more",
         "/settings/system",
         "/settings/car",
-        f"/v/{slug(vid)}/e/fuel",
+        f"/v/{slug(vid)}/fuel",
         "/vehicles",
     ):
         page = _page(client, path)

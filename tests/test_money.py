@@ -37,5 +37,5 @@ def test_the_settings_of_the_stations_list_every_country(client):
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client)
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     assert page.count('data-cc="') == len(money.LANDS) and "https://www.naturalearthdata.com" in page

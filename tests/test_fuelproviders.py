@@ -127,7 +127,7 @@ def test_the_fuel_page_shows_the_prices_of_a_service_with_one_price_field(client
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "Diesel Price Car")
-    base = f"/v/{slug(vid)}/e/fuel"
+    base = f"/v/{slug(vid)}/fuel"
     client.post("/settings/fuel-defaults", data={"source": "at", "back": base})
 
     def fake(defn, lat, lon, radius, fuel):  # what the service answers, as stations (one has no price for the fuel)
@@ -152,7 +152,7 @@ def test_a_station_list_from_a_source_without_prices_has_no_price_column(client,
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "No Price Car")
-    base = f"/v/{slug(vid)}/e/fuel"
+    base = f"/v/{slug(vid)}/fuel"
     monkeypatch.setattr(stations, "fetch_osm", lambda lat, lon, radius: [stations.Station("A", "", "Weg 1", lat, lon, 1.0)])
     page = client.get(f"{base}?go=1&lat=48.1&lon=16.3").text
     assert 'class="stn"' in page and 'class="stn-p"' not in page and "No price data available" in page
@@ -164,7 +164,7 @@ def test_fuel_settings_live_on_the_fuel_page_and_keys_work_from_there(client):
     from carassistant import config
 
     vid = create_vehicle(client, "Fuel Car")
-    back = f"/v/{slug(vid)}/e/fuel"
+    back = f"/v/{slug(vid)}/fuel"
     page = client.get(back).text
     assert 'id="fuel-settings"' in page and "settings/fuelkey" in page and "Tankerk" in page  # the cog panel with every source
     r = client.post("/settings/fuelkey", data={"id": "tankerkoenig", "api_key": "abc-123", "back": back}, follow_redirects=False)

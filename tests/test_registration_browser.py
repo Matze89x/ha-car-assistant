@@ -96,7 +96,7 @@ def _scan(b, data, name="certificate.jpg", mime="image/jpeg"):
 
 def test_a_car_with_only_its_basics_is_filled_in_marked_and_nothing_else_is_touched(card, basics_car):
     b, base, _slug, sample = card
-    b.open(f"{base}/v/{basics_car}/edit?mode=form", 390, 1500, 1, settle=1.0)
+    b.open(f"{base}/v/{basics_car}/vehicle?mode=form", 390, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
     got = _scan(b, sample.data)
     for name, want in sample.truth.items():
@@ -128,7 +128,7 @@ def test_a_car_with_only_its_basics_is_filled_in_marked_and_nothing_else_is_touc
 
 def test_a_car_with_values_keeps_every_one_and_the_certificate_only_names_what_differs(card):
     b, base, slug, sample = card
-    b.open(f"{base}/v/{slug}/edit?mode=form", 390, 1500, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/vehicle?mode=form", 390, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
     before = json.loads(b.run(READ))["values"]
     got = _scan(b, sample.data)
@@ -145,7 +145,7 @@ def test_a_car_with_values_keeps_every_one_and_the_certificate_only_names_what_d
 
 def test_an_energy_that_differs_from_the_certificate_is_only_named_because_the_energy_of_a_car_is_fixed(card, petrol_car):
     b, base, _slug, sample = card
-    b.open(f"{base}/v/{petrol_car}/edit?mode=form", 390, 1500, 1, settle=1.0)
+    b.open(f"{base}/v/{petrol_car}/vehicle?mode=form", 390, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
     got = _scan(b, sample.data)
     assert got["values"]["fuel_type"] == "petrol"  # what the person chose when adding the car stays: the tiles are locked ...
@@ -159,7 +159,7 @@ def test_a_picture_of_something_else_changes_nothing(card, basics_car):
     from PIL import Image, ImageDraw
 
     b, base, _slug, _sample = card
-    b.open(f"{base}/v/{basics_car}/edit?mode=form", 390, 1500, 1, settle=1.0)
+    b.open(f"{base}/v/{basics_car}/vehicle?mode=form", 390, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
     img = Image.new("RGB", (1600, 900), (225, 225, 225))
     ImageDraw.Draw(img).text((200, 400), "A letter from the garage, no certificate", fill=(20, 20, 20))
@@ -186,7 +186,7 @@ HEAD = """JSON.stringify((function () {
 
 def test_the_header_buttons_are_round_icons_on_a_phone_and_carry_their_words_on_a_tablet(card):
     b, base, slug, _sample = card
-    b.open(f"{base}/v/{slug}/edit?mode=form", 390, 900, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/vehicle?mode=form", 390, 900, 1, settle=1.0)
     phone = json.loads(b.run(HEAD))
     assert [x["word"] for x in phone["buttons"]] == [False, False]  # the Scan and the Save: icons only ...
     assert phone["help"] and phone["help"]["w"] in (36, 40)  # (three round actions on a phone are 36 px each, two are 40 px) ...
@@ -197,7 +197,7 @@ def test_the_header_buttons_are_round_icons_on_a_phone_and_carry_their_words_on_
     assert (
         phone["over"] <= 0
     )  # nothing sticks out (the longest English title may end in an ellipsis on the narrowest phones - it never pushes the buttons out)
-    b.open(f"{base}/v/{slug}/edit?mode=form", 900, 900, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/vehicle?mode=form", 900, 900, 1, settle=1.0)
     tablet = json.loads(b.run(HEAD))
     assert [x["word"] for x in tablet["buttons"]] == [True, True] and all(x["w"] > 80 and x["h"] == 40 for x in tablet["buttons"])
     assert not tablet["cut"]
@@ -205,7 +205,7 @@ def test_the_header_buttons_are_round_icons_on_a_phone_and_carry_their_words_on_
 
 def test_the_scan_button_opens_the_window_and_the_close_button_shuts_it(card):
     b, base, slug, _sample = card
-    b.open(f"{base}/v/{slug}/edit?mode=form", 390, 900, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/vehicle?mode=form", 390, 900, 1, settle=1.0)
     assert b.run("document.getElementById('regdlg').open") is False
     b.run("document.querySelector('[data-open=\"regdlg\"]').click()")
     assert b.run("document.getElementById('regdlg').open") is True
@@ -217,7 +217,7 @@ def test_the_scan_button_opens_the_window_and_the_close_button_shuts_it(card):
 @pytest.mark.parametrize("width", [320, 390, 1200])
 def test_the_window_fits_the_screen_at_every_width(card, width):
     b, base, slug, sample = card
-    b.open(f"{base}/v/{slug}/edit?mode=form", width, 1500, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/vehicle?mode=form", width, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
     _scan(b, sample.data)  # the longest note and the button of the differing values are on show (the window opened by itself)
     box = json.loads(

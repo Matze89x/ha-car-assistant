@@ -19,7 +19,7 @@ from fastapi import Request
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 
-from . import addons, assets, auth_web, config, connectors, db, events, i18n, oauth, pluginsvc
+from . import addons, addonurl, assets, auth_web, config, connectors, db, events, i18n, oauth, pluginsvc
 from .connectors_web import _may_manage
 from .web import app, form_dict, go, render, vehicle_ctx, vehicle_or_404
 
@@ -161,7 +161,7 @@ def needs_of(addon: dict, vehicle, step: dict, tr) -> list[dict]:
     out = []
     values = {
         "external_https": (bool(config.external_url()), config.external_url() or "", "/settings/system#external"),
-        "vehicle_vin": (bool(vehicle["vin"]), vehicle["vin"] or "", f"/v/{vehicle['slug']}/edit?mode=form"),
+        "vehicle_vin": (bool(vehicle["vin"]), vehicle["vin"] or "", f"/v/{vehicle['slug']}/vehicle?mode=form"),
     }
     for key in step.get("requires", []):
         ok, value, link = values[key]
@@ -174,7 +174,7 @@ def needs_of(addon: dict, vehicle, step: dict, tr) -> list[dict]:
                 "label": fields[key]["label"],
                 "value": "",
                 "missing": tr("flow.need_setting"),
-                "link": f"/v/{vehicle['slug']}/integrations/{addon['id']}/settings",
+                "link": addonurl.of(addon, vehicle["slug"], "/settings"),
             }
         )
     return out
@@ -284,6 +284,7 @@ def _file_name(headers: dict, addon_id: str, step_id: str, ctype: str) -> str:
     return name or f"{addon_id}-{step_id}.{'zip' if ctype == 'application/zip' else 'bin'}"
 
 
+@app.post("/v/{vid}/plugins/{aid}/guide/flow")
 @app.post("/v/{vid}/integrations/{aid}/guide/flow")
 async def flow_post(request: Request, vid: int, aid: int):
     """Every button of the flow: *Back*, the main button of a step (next / check / finish), a new token, the file the service makes."""
@@ -440,7 +441,7 @@ async def flow_post(request: Request, vid: int, aid: int):
 async def _oauth_post(request, vid: int, aid: int, step: int, cur: dict, addon: dict, do: str, form: dict, carried: str, steps: list, tr):
     """The buttons of a step of type ``oauth``: *Log in* (the login begins, the page shows its address), *Finish* with the address the person pasted,
     *Disconnect*, and *Next* - which waits until there is a connection."""
-    back = f"/v/{vid}/integrations/{aid}/guide?step={step}"
+    back = addonurl.of(addon, vid, f"/guide?step={step}")
     if do == "start" and cur["oauth"]["grant"] == "device":
         try:
             data = await asyncio.to_thread(oauth.device_begin, addon, cur)

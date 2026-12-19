@@ -67,7 +67,7 @@ def _bound(client, form=None):
     """A car with the Home Assistant plugin, the wallbox entities bound (``form`` changes the form)."""
     vid, pk = install(client)
     data = {**MAKE, **(form or {})}
-    got = client.post(f"/v/{vid}/integrations/{pk}/bridge", data={k: v for k, v in data.items() if v is not None})
+    got = client.post(f"/v/{vid}/plugins/{pk}/bridge", data={k: v for k, v in data.items() if v is not None})
     assert got.status_code == 303 and "m=saved" in got.headers["location"], got.text[:300]
     return vid, pk
 
@@ -322,7 +322,7 @@ def test_the_persons_own_state_and_charging_rows_win_over_the_derived_ones(clien
 
 def test_the_page_offers_the_wallbox_group_with_every_row_and_takes_the_words(client, box):
     vid, pk = install(client)
-    page = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
     assert (
         'id="hb-wallbox"' in page
         and "State of the wallbox" in page
@@ -333,7 +333,7 @@ def test_the_page_offers_the_wallbox_group_with_every_row_and_takes_the_words(cl
         assert f'data-hb-slot="{key}"' in page, key
     assert "Words for: Charging" in page and "Words for: No car" in page  # the words of THIS wallbox, under the options of the state row
     got = client.post(
-        f"/v/{vid}/integrations/{pk}/bridge",
+        f"/v/{vid}/plugins/{pk}/bridge",
         data={
             "e.charge_state": "sensor.wallbox_status",
             "o.charge_state.w_charging": "Zapfen, Stromfluss",
@@ -345,10 +345,10 @@ def test_the_page_offers_the_wallbox_group_with_every_row_and_takes_the_words(cl
         assert habridge.bindings(conn, pk)["charge_state"]["options"] == {
             "words": {"charging": ["Zapfen", "Stromfluss"], "fault": ["Kaputt"]}
         }
-    again = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    again = client.get(f"/v/{vid}/plugins/{pk}/settings").text
     assert 'value="Zapfen, Stromfluss"' in again and 'value="Kaputt"' in again
     too_many = client.post(
-        f"/v/{vid}/integrations/{pk}/bridge",
+        f"/v/{vid}/plugins/{pk}/bridge",
         data={"e.charge_state": "sensor.wallbox_status", "o.charge_state.w_charging": ", ".join(f"w{n}" for n in range(13))},
     )
     assert too_many.status_code == 400 and "At most 12 words for a state" in too_many.text  # nothing is saved, the page says why

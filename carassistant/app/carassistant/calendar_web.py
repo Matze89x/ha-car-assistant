@@ -32,7 +32,7 @@ def calendar_vehicle(vid: int):
     return _file(data, f"vehicle-{vid}.ics")
 
 
-@app.get("/v/{vid}/e/appointments/{row_id}/calendar.ics")
+@app.get("/v/{vid}/appointments/{row_id}/calendar.ics")
 def calendar_appointment(vid: int, row_id: int):
     """One appointment with everything the app knows about it: opened on a phone or a computer, the calendar app offers to add it."""
     with db.tx() as conn:

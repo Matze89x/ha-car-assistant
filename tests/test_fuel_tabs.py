@@ -85,7 +85,7 @@ def test_which_energy_is_the_electricity_and_which_is_in_a_tank():
 
 def test_a_car_with_one_energy_has_no_tabs_and_no_kind_in_its_form(client):
     vid = _car(client, "Plain", "diesel")
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     assert not _tabs(page) and 'name="fuel_kind"' not in page and "kind=second" not in page
     assert "Fuel & charging" not in page and "<h1>" in page
 
@@ -93,17 +93,17 @@ def test_a_car_with_one_energy_has_no_tabs_and_no_kind_in_its_form(client):
 def test_a_plug_in_hybrid_has_a_tab_for_the_fuel_and_one_for_the_charging(client):
     vid = _car(client, "Hybrid", "petrol", "electric")
     me = slug(vid)
-    first = client.get(f"/v/{me}/e/fuel").text
-    assert _tabs(first) == [(f"/v/{me}/e/fuel", "Fuel", True), (f"/v/{me}/e/fuel?kind=second", "Charging", False)]
+    first = client.get(f"/v/{me}/fuel").text
+    assert _tabs(first) == [(f"/v/{me}/fuel", "Fuel", True), (f"/v/{me}/fuel?kind=second", "Charging", False)]
     assert "Fuel &amp; charging" in first  # the page is about both
-    second = client.get(f"/v/{me}/e/fuel?kind=second").text
-    assert _tabs(second) == [(f"/v/{me}/e/fuel", "Fuel", False), (f"/v/{me}/e/fuel?kind=second", "Charging", True)]
+    second = client.get(f"/v/{me}/fuel?kind=second").text
+    assert _tabs(second) == [(f"/v/{me}/fuel", "Fuel", False), (f"/v/{me}/fuel?kind=second", "Charging", True)]
 
 
 def test_the_tab_has_the_words_and_the_unit_of_its_energy(client):
     vid = _car(client, "Hybrid", "petrol", "electric")
-    fuel = client.get(f"/v/{vid}/e/fuel").text
-    charge = client.get(f"/v/{vid}/e/fuel?kind=second").text
+    fuel = client.get(f"/v/{vid}/fuel").text
+    charge = client.get(f"/v/{vid}/fuel?kind=second").text
     assert 'name="fuel_kind" value="main"' in fuel and "Amount (L)" in fuel and "Filled up completely" in fuel
     assert 'name="fuel_kind" value="second"' in charge and "Energy (kWh)" in charge and "Charged completely" in charge
     assert "Amount (L)" not in charge and "Energy (kWh)" not in fuel
@@ -115,8 +115,8 @@ def test_each_tab_lists_only_the_entries_of_its_energy(client):
     _entry(vid, "2026-01-10", 1000, 40.0, "main", 1.8, "Petrol Pump")
     _entry(vid, "2026-01-12", 1100, 11.5, "second", 0.3, "Home Wallbox")
     _entry(vid, "2026-01-20", 1500, 35.0, "main", 1.7, "Other Pump")
-    fuel = client.get(f"/v/{vid}/e/fuel").text
-    charge = client.get(f"/v/{vid}/e/fuel?kind=second").text
+    fuel = client.get(f"/v/{vid}/fuel").text
+    charge = client.get(f"/v/{vid}/fuel?kind=second").text
     assert "Petrol Pump" in fuel and "Other Pump" in fuel and "Home Wallbox" not in fuel
     assert "Home Wallbox" in charge and "Petrol Pump" not in charge
     assert "40,0 L" in fuel.replace(".", ",") or "40.0 L" in fuel
@@ -128,20 +128,20 @@ def test_an_entry_is_typed_and_kept_in_the_unit_of_its_energy_and_goes_back_to_i
     vid = _car(client, "Hybrid", "petrol", "electric")
     client.post("/settings/units", data={"units": "us", "currency": "USD"})
     base = {"date": "2026-01-01", "odometer_km": "10000", "price_total": "5", "full_tank": "1"}
-    charge = client.post(f"/v/{vid}/e/fuel", data={**base, "amount": "12", "fuel_kind": "second"}, follow_redirects=False)
-    assert charge.status_code == 303 and "/e/fuel?kind=second&m=saved" in charge.headers["location"]  # back on the tab where it was typed
-    fuel = client.post(f"/v/{vid}/e/fuel", data={**base, "amount": "10", "fuel_kind": "main"}, follow_redirects=False)
+    charge = client.post(f"/v/{vid}/fuel", data={**base, "amount": "12", "fuel_kind": "second"}, follow_redirects=False)
+    assert charge.status_code == 303 and "/fuel?kind=second&m=saved" in charge.headers["location"]  # back on the tab where it was typed
+    fuel = client.post(f"/v/{vid}/fuel", data={**base, "amount": "10", "fuel_kind": "main"}, follow_redirects=False)
     assert fuel.status_code == 303 and "kind=second" not in fuel.headers["location"]
     with db.tx() as conn:
         rows = {r["fuel_kind"]: r["amount"] for r in conn.execute("SELECT fuel_kind, amount FROM fuel WHERE vehicle_id = ?", (vid,))}
     assert rows["second"] == 12 and round(rows["main"], 3) == 37.854  # kWh as typed; 10 gallons are 37.854 litres
-    shown = client.get(f"/v/{vid}/e/fuel?kind=second").text
+    shown = client.get(f"/v/{vid}/fuel?kind=second").text
     assert "Energy (kWh)" in shown and 'value="12.0"' in shown and "12.0 kWh" in shown
 
 
 def test_a_form_that_comes_back_with_an_error_stays_on_its_tab(client):
     vid = _car(client, "Hybrid", "petrol", "electric")
-    r = client.post(f"/v/{vid}/e/fuel", data={"odometer_km": "10", "amount": "12", "fuel_kind": "second"})  # no date
+    r = client.post(f"/v/{vid}/fuel", data={"odometer_km": "10", "amount": "12", "fuel_kind": "second"})  # no date
     assert r.status_code == 400 and _tabs(r.text)[1][2] and 'name="fuel_kind" value="second"' in r.text
 
 
@@ -150,7 +150,7 @@ def test_deleting_an_entry_goes_back_to_the_tab_it_stood_on(client):
     _entry(vid, "2026-01-12", 1100, 11.5, "second", 0.3)
     with db.tx() as conn:
         row_id = conn.execute("SELECT id FROM fuel WHERE vehicle_id = ?", (vid,)).fetchone()[0]
-    r = client.post(f"/v/{vid}/e/fuel/{row_id}/delete", follow_redirects=False)
+    r = client.post(f"/v/{vid}/fuel/{row_id}/delete", follow_redirects=False)
     assert r.status_code == 303 and "kind=second" in r.headers["location"]
 
 
@@ -159,22 +159,22 @@ def test_an_entry_that_is_opened_opens_the_tab_of_its_energy(client):
     _entry(vid, "2026-01-12", 1100, 11.5, "second", 0.3, "Home Wallbox")
     with db.tx() as conn:
         row_id = conn.execute("SELECT id FROM fuel WHERE vehicle_id = ?", (vid,)).fetchone()[0]
-    page = client.get(f"/v/{vid}/e/fuel?edit={row_id}").text  # (a link of a message or of a card does not know the tab)
+    page = client.get(f"/v/{vid}/fuel?edit={row_id}").text  # (a link of a message or of a card does not know the tab)
     assert _tabs(page)[1][2] and "Home Wallbox" in page
 
 
 def test_a_car_with_one_energy_cannot_book_on_a_second_one(client):
     vid = _car(client, "Plain", "diesel")
-    client.post(f"/v/{vid}/e/fuel", data={"date": "2026-01-01", "odometer_km": "10", "amount": "12", "fuel_kind": "second"})
+    client.post(f"/v/{vid}/fuel", data={"date": "2026-01-01", "odometer_km": "10", "amount": "12", "fuel_kind": "second"})
     with db.tx() as conn:
         assert conn.execute("SELECT fuel_kind FROM fuel WHERE vehicle_id = ?", (vid,)).fetchone()[0] == "main"
 
 
 def test_a_range_extender_is_charged_first_and_filled_second(client):
     vid = _car(client, "Extender", "electric", "petrol")
-    first = client.get(f"/v/{vid}/e/fuel").text
+    first = client.get(f"/v/{vid}/fuel").text
     assert [(t, on) for _h, t, on in _tabs(first)] == [("Charging", True), ("Fuel", False)]
-    second = client.get(f"/v/{vid}/e/fuel?kind=second").text
+    second = client.get(f"/v/{vid}/fuel?kind=second").text
     assert (
         "Amount (L)" in second and "Filled up completely" in second and 'name="fuel_kind" value="second"' in second
     )  # the petrol tank is the second energy
@@ -183,8 +183,8 @@ def test_a_range_extender_is_charged_first_and_filled_second(client):
 
 def test_two_fuels_are_tabs_named_by_their_fuel(client):
     vid = _car(client, "Gas car", "petrol", "lpg")
-    assert [t for _h, t, _on in _tabs(client.get(f"/v/{vid}/e/fuel").text)] == ["Petrol", "LPG"]
-    gas = client.get(f"/v/{vid}/e/fuel?kind=second").text
+    assert [t for _h, t, _on in _tabs(client.get(f"/v/{vid}/fuel").text)] == ["Petrol", "LPG"]
+    gas = client.get(f"/v/{vid}/fuel?kind=second").text
     assert "Amount (L)" in gas and "Fuel &amp; charging" not in gas  # petrol and gas are both filled up: no charging in the title
 
 
@@ -194,43 +194,43 @@ def test_two_fuels_are_tabs_named_by_their_fuel(client):
 def test_the_search_is_for_the_energy_that_is_open(client, monkeypatch):
     _no_network(monkeypatch)
     vid = _car(client, "Hybrid", "petrol", "electric", plug_ac="type2")
-    fuel = client.get(f"/v/{vid}/e/fuel").text
-    charge = client.get(f"/v/{vid}/e/fuel?kind=second").text
+    fuel = client.get(f"/v/{vid}/fuel").text
+    charge = client.get(f"/v/{vid}/fuel?kind=second").text
     assert "Fuel stations" in fuel and "Charging station search" not in fuel
     assert "Charging station search" in charge and "Fuel stations" not in charge
     assert (
         "<h2>Fuel stations</h2>" in fuel and "<h2>Charging stations</h2>" in charge
     )  # one short word as the title: the sort tabs keep the top right
-    found_fuel = client.get(f"/v/{vid}/e/fuel?go=1&lat=50.0&lon=8.0").text
+    found_fuel = client.get(f"/v/{vid}/fuel?go=1&lat=50.0&lon=8.0").text
     assert (
         'title="Distance"' in found_fuel and 'title="Price"' in found_fuel
     )  # on a phone the tabs show the symbol alone: the word is the tooltip
     assert (
         'name="kind" value="second"' in charge and 'name="kind"' not in fuel.split('id="stform"')[1].split("</form>")[0]
     )  # the form of the search keeps the tab
-    found = client.get(f"/v/{vid}/e/fuel?kind=second&go=1&lat=50.0&lon=8.0").text
+    found = client.get(f"/v/{vid}/fuel?kind=second&go=1&lat=50.0&lon=8.0").text
     assert "Plugs of your car: Type 2." in found  # the plugs are the ones of the car
     diesel = _car(client, "Diesel hybrid", "diesel", "electric")
-    assert "stn-card" in client.get(f"/v/{diesel}/e/fuel").text
+    assert "stn-card" in client.get(f"/v/{diesel}/fuel").text
 
 
 def test_the_links_of_the_search_keep_the_tab(client, monkeypatch):
     _no_network(monkeypatch)
     vid = _car(client, "Hybrid", "petrol", "electric")
-    page = client.get(f"/v/{vid}/e/fuel?kind=second&go=1&lat=50.0&lon=8.0").text
+    page = client.get(f"/v/{vid}/fuel?kind=second&go=1&lat=50.0&lon=8.0").text
     assert re.search(r'href="[^"]*go=1[^"]*kind=second', page)  # the sort and the filters of the charging points
-    fuel = client.get(f"/v/{vid}/e/fuel?go=1&lat=50.0&lon=8.0&sort=price").text
+    fuel = client.get(f"/v/{vid}/fuel?go=1&lat=50.0&lon=8.0&sort=price").text
     assert "kind=second" not in fuel.split('id="stform"')[1]  # the first tab has none
     gas = _car(client, "Extender", "electric", "petrol")
-    tank = client.get(f"/v/{gas}/e/fuel?kind=second&go=1&lat=50.0&lon=8.0&sort=price").text
+    tank = client.get(f"/v/{gas}/fuel?kind=second&go=1&lat=50.0&lon=8.0&sort=price").text
     assert re.search(r"sort=distance[^\"]*kind=second", tank)  # the fuel search of the second tab: its sort links stay on it
 
 
 def test_nobody_searches_gas_stations(client):
     """No open source knows the stations of autogas or natural gas: the tab of a gas has no search (and no cog for it) instead of a search of petrol."""
     vid = _car(client, "Gas car", "petrol", "lpg")
-    assert 'id="stform"' in client.get(f"/v/{vid}/e/fuel").text
-    gas = client.get(f"/v/{vid}/e/fuel?kind=second").text
+    assert 'id="stform"' in client.get(f"/v/{vid}/fuel").text
+    gas = client.get(f"/v/{vid}/fuel?kind=second").text
     assert 'id="stform"' not in gas and 'data-toggle-panel="#fuel-settings"' not in gas
 
 
@@ -239,7 +239,7 @@ def test_the_wallbox_and_the_charges_are_on_the_charging_tab_only(client):
     with db.tx() as conn:
         for key, value in (("charging", "yes"), ("charge_power_kw", "7.4"), ("battery_pct", "40"), ("charge_state", "charging")):
             connectors._store(conn, vid, key, value)
-    fuel, charge = client.get(f"/v/{vid}/e/fuel").text, client.get(f"/v/{vid}/e/fuel?kind=second").text
+    fuel, charge = client.get(f"/v/{vid}/fuel").text, client.get(f"/v/{vid}/fuel?kind=second").text
     assert "wb-ring" in charge and "wb-ring" not in fuel  # the card of the wallbox: only where the car is charged
 
 
@@ -272,7 +272,7 @@ def test_a_charge_of_a_plug_in_hybrid_is_an_entry_of_its_second_energy(client):
         (row,) = conn.execute("SELECT fuel_kind, amount, auto_kind FROM fuel WHERE vehicle_id = ?", (vid,)).fetchall()
         assert (row["fuel_kind"], row["amount"], row["auto_kind"]) == ("second", 7.4, "charge")
         assert charge_detect.sessions(conn, vid)  # ... and the session is there for the charging tab
-    assert "7.4 kWh" in client.get(f"/v/{vid}/e/fuel?kind=second").text and "7.4 kWh" not in client.get(f"/v/{vid}/e/fuel").text
+    assert "7.4 kWh" in client.get(f"/v/{vid}/fuel?kind=second").text and "7.4 kWh" not in client.get(f"/v/{vid}/fuel").text
 
 
 def test_a_charge_of_an_electric_car_stays_an_entry_of_its_first_energy(client):
@@ -317,7 +317,7 @@ def test_the_reminder_of_a_noticed_charge_stands_on_the_charging_tab(client):
     with db.tx() as conn:
         connectors._store(conn, vid, "charging", "no")
         assert [t["kind"] for t in refuel_detect.todo(conn, vid)] == ["second"]
-    fuel, charge = client.get(f"/v/{vid}/e/fuel").text, client.get(f"/v/{vid}/e/fuel?kind=second").text
+    fuel, charge = client.get(f"/v/{vid}/fuel").text, client.get(f"/v/{vid}/fuel?kind=second").text
     assert "Charging noticed" in charge and "Charging noticed" not in fuel
     assert "kind=second&amp;edit=" in charge  # the button leads to the entry ON that tab
 
@@ -329,7 +329,7 @@ def test_the_charging_tab_is_one_card_of_figures_and_ONE_list_of_charges_with_wh
     from conftest import demo_car
 
     vid = demo_car(client, phev=True)
-    page = client.get(f"/v/{vid}/e/fuel?kind=second").text
+    page = client.get(f"/v/{vid}/fuel?kind=second").text
     assert (
         'id="charge-stats"' in page and page.count('class="card fuel-stats') == 1 and "<dt>Charges</dt>" not in page
     )  # ONE card: the figures of the entries are part of it
@@ -347,4 +347,4 @@ def test_the_charging_tab_is_one_card_of_figures_and_ONE_list_of_charges_with_wh
     cards = re.findall(r'<article class="rec rcpt rec-tap.*?</article>', page, re.S)
     seen = [c for c in cards if re.search(r"\d\d:\d\d [-–] \d\d:\d\d \(", c) and re.search(r"\d+ → \d+ %", c)]
     assert len(seen) >= 8  # the charges of the car show their time, their levels and their power in the card of the entry
-    assert "data-viewtab" not in client.get(f"/v/{vid}/e/fuel").text
+    assert "data-viewtab" not in client.get(f"/v/{vid}/fuel").text

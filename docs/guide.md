@@ -136,7 +136,7 @@ The number is compared with the last reading. A warning appears when it is lower
 
 ### Fill up in three taps
 
-1. Open *Fuel* and tap the plus button. (Or use *Get started → Add your first fill-up*. The link `…/e/fuel#fuel-add` opens the form.)
+1. Open *Fuel* and tap the plus button. (Or use *Get started → Add your first fill-up*. The link `…/fuel#fuel-add` opens the form.)
 2. Tap *Scan* (the camera opens) or *Load file* (a photo from the library, or a PDF receipt from a fuel app or an e-mail). The form fills in: **date, station, fuel, amount, price per unit, total** and - when the station printed it (*KM-Stand*, *Odometer*) - the **odometer**. The filled fields are marked.
 3. Look at the marked fields and save. Amount × price = total is checked to the cent: a misread digit is found, a missing value is calculated, and the form says so.
 

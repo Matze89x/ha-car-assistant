@@ -62,7 +62,7 @@ def _cluster():
 
 @pytest.mark.parametrize(
     ("url", "box", "height"),
-    [("/vehicles/new", ".vf-odo", 1600), ("/v/{slug}/e/trips?tab=odometer", ".odo-add", 900)],
+    [("/vehicles/new", ".vf-odo", 1600), ("/v/{slug}/trips?tab=odometer", ".odo-add", 900)],
     ids=["form-of-a-new-car", "list-of-readings"],
 )
 def test_the_photo_of_the_odometer_fills_the_bar_with_the_real_percent_and_then_the_number(app, url, box, height):
@@ -146,7 +146,7 @@ def test_cancel_stops_the_photo_and_leaves_the_field_alone(app):
 @pytest.fixture
 def papers(app):
     b, base, slug = app
-    b.open(f"{base}/v/{slug}/e/fixed", 390, 1200, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/fixed", 390, 1200, 1, settle=1.0)
     b.wait_for("document.querySelector('#invdlg [data-send]')", seconds=15)
     return b, base, slug
 
@@ -172,7 +172,7 @@ def test_a_paper_of_3000_px_or_less_and_a_pdf_are_sent_as_they_are(papers):
     b = papers[0]
     before, sent = _sent(b, PHOTO, 1800, 1200, "image/jpeg")
     assert before < 1536 * 1024 and (sent["w"], sent["h"]) == (1800, 1200) and sent["size"] == before, (before, sent)
-    b.open(f"{papers[1]}/v/{papers[2]}/e/fixed", 390, 1200, 1, settle=1.0)
+    b.open(f"{papers[1]}/v/{papers[2]}/fixed", 390, 1200, 1, settle=1.0)
     b.wait_for("document.querySelector('#invdlg [data-send]')", seconds=15)
     before, sent = _sent(b, FILE, 10, 10, "application/pdf")
     assert sent["type"] == "application/pdf" and sent["size"] == before, (before, sent)
@@ -184,7 +184,7 @@ def test_a_pdf_goes_through_the_bar_and_the_page_of_the_paper_opens(app):
     from test_invoice import WORKSHOP, _pdf
 
     b, base, slug = app
-    b.open(f"{base}/v/{slug}/e/fixed", 390, 1200, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/fixed", 390, 1200, 1, settle=1.0)
     b.wait_for("document.querySelector('#invdlg [data-send]')", seconds=15)
     b.run(WATCH % "#invdlg [data-scan-prog]")
     _slow(b, 8)

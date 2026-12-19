@@ -34,7 +34,7 @@ def trips():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(None) as (base, slug, _pk), Browser() as b:
-        yield b, f"{base}/v/{slug}/e/trips"
+        yield b, f"{base}/v/{slug}/trips"
 
 
 @pytest.mark.parametrize("width", [320, 390, 768])
@@ -76,4 +76,4 @@ def test_an_old_address_with_the_id_of_a_former_window_leads_to_its_tab(trips, o
     b.open("about:blank", 390, 900, 1, settle=0)
     b.open(page + old, 390, 900, 1, settle=1.5)
     b.wait_for(f"location.search.indexOf('tab={tab}') >= 0", seconds=15)
-    assert b.run("location.pathname.endsWith('/e/trips')") is True
+    assert b.run("location.pathname.endsWith('/trips')") is True

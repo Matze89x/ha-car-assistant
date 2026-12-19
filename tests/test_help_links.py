@@ -111,19 +111,19 @@ def test_the_heading_shows_a_question_mark_that_opens_the_manual_in_a_new_window
 
 # The title of a page: a (?) behind it that leads to the section of the guide about that page - in English and, with the system language, in German.
 PAGES = [
-    ("e/fuel", "fuel", "tanken"),
-    ("e/trips", "trips", "fahrten"),
+    ("fuel", "fuel", "tanken"),
+    ("trips", "trips", "fahrten"),
     ("security", "security", "sicherheit"),
-    ("report", "costs", "kosten"),
-    ("e/fixed", "fixed-costs", "fixkosten"),
-    ("e/tires", "tyres", "reifen"),
-    ("edit", "vehicle-data", "fahrzeugdaten"),
+    ("costs", "costs", "kosten"),
+    ("fixed", "fixed-costs", "fixkosten"),
+    ("tires", "tyres", "reifen"),
+    ("vehicle", "vehicle-data", "fahrzeugdaten"),
     ("more", "navigation", "navigation"),
-    ("e/service", "workshop", "werkstatt"),
-    ("e/tasks", "workshop", "werkstatt"),
-    ("e/parts", "workshop", "werkstatt"),
-    ("e/mods", "workshop", "werkstatt"),
-    ("e/appointments", "appointments", "termine"),
+    ("service", "workshop", "werkstatt"),
+    ("maintenance", "workshop", "werkstatt"),
+    ("parts", "workshop", "werkstatt"),
+    ("mods", "workshop", "werkstatt"),
+    ("appointments", "appointments", "termine"),
 ]
 
 
@@ -153,7 +153,7 @@ def test_the_button_is_a_quiet_round_button_in_the_page_head_and_has_a_name(clie
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "Helped")
-    page = client.get(f"/v/{slug(vid)}/report").text
+    page = client.get(f"/v/{slug(vid)}/costs").text
     assert "<span>Costs</span></h1>" in page  # the title stays what it was: the button is not part of the heading
     button = re.search(r'<a class="icon-btn help-btn"[^>]*>', page).group(0)
     assert 'target="_blank"' in button and 'rel="noopener noreferrer"' in button

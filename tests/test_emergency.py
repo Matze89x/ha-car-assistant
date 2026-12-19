@@ -124,7 +124,7 @@ def test_it_is_in_the_list_of_the_standard_source_and_not_installed(client):
         assert conn.execute("SELECT 1 FROM vehicle_addons WHERE vehicle_id = ?", (vid,)).fetchone() is None  # offered, never pre-installed
     for path in ("emergency", "emergency/checklist", "emergency/card.png"):
         assert client.get(f"/v/{slug(vid)}/{path}").status_code == 404  # no page of the area exists without the integration
-    assert client.get(f"/v/{slug(vid)}/m/emergency/card").status_code in (
+    assert client.get(f"/v/{slug(vid)}/pages/emergency/card").status_code in (
         303,
         302,
     )  # a page of a package that is not there leads to the list
@@ -313,13 +313,13 @@ def test_the_settings_page_of_the_integration_holds_the_three_choices(client, ne
     vid = _car(client)
     with db.tx() as conn:
         pk = addons.list_for(conn, vid)[0]["id"]
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings")
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings")
     assert page.status_code == 200 and "O positive" not in page.text and "Medical note" in page.text and "Deutschland" not in page.text
     saved = client.post(
-        f"/v/{slug(vid)}/integrations/{pk}/setup", data={"region": "de", "medical": "Allergic to penicillin", "note": "Dog in the car"}
+        f"/v/{slug(vid)}/plugins/{pk}/setup", data={"region": "de", "medical": "Allergic to penicillin", "note": "Dog in the car"}
     )
     assert saved.status_code == 303
-    card = client.get(f"/v/{slug(vid)}/m/emergency/card").text
+    card = client.get(f"/v/{slug(vid)}/pages/emergency/card").text
     assert "Allergic to penicillin" in card and "Dog in the car" in card and "110" in card and "Germany" in card
 
 
@@ -409,14 +409,14 @@ def test_the_image_and_the_pdf(client, new_app):
 def test_the_pages_say_what_is_missing_and_hold_the_card_back(client, new_app):
     vid = _car(client)
     s = slug(vid)
-    page = client.get(f"/v/{s}/m/emergency/card")
+    page = client.get(f"/v/{s}/pages/emergency/card")
     assert page.status_code == 200
     assert _t("em.not_ready_h") in page.text and _t("em.get_image") not in page.text  # no buttons while something is missing
     for kind in ("png", "pdf"):
-        back = client.get(f"/v/{s}/m/emergency/card/card.{kind}")
+        back = client.get(f"/v/{s}/pages/emergency/card/card.{kind}")
         assert (
             back.status_code == 303
-            and f"/v/{s}/m/emergency/card" in back.headers["location"]
+            and f"/v/{s}/pages/emergency/card" in back.headers["location"]
             and "err_not_ready" in back.headers["location"]
         )
 
@@ -425,45 +425,45 @@ def test_a_complete_card_is_handed_out(client, new_app):
     vid = _car(client)
     _fill(vid)
     s = slug(vid)
-    page = client.get(f"/v/{s}/m/emergency/card")
-    assert page.status_code == 200 and _t("em.ready_h") in page.text and f"/v/{s}/m/emergency/card/card.png" in page.text
+    page = client.get(f"/v/{s}/pages/emergency/card")
+    assert page.status_code == 200 and _t("em.ready_h") in page.text and f"/v/{s}/pages/emergency/card/card.png" in page.text
     assert 'href="tel:+491701234567"' in page.text  # a call button for the person to tell
-    assert f"/v/{s}/m/emergency/contacts" in client.get(f"/v/{s}/m/emergency/card").text  # the way to the contacts
-    png = client.get(f"/v/{s}/m/emergency/card/card.png")
+    assert f"/v/{s}/pages/emergency/contacts" in client.get(f"/v/{s}/pages/emergency/card").text  # the way to the contacts
+    png = client.get(f"/v/{s}/pages/emergency/card/card.png")
     assert png.status_code == 200 and png.headers["content-type"] == "image/png" and png.content[:4] == b"\x89PNG"
     assert png.headers["cache-control"] == "no-store"
-    pdf = client.get(f"/v/{s}/m/emergency/card/card.pdf")
+    pdf = client.get(f"/v/{s}/pages/emergency/card/card.pdf")
     assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf" and pdf.content[:5] == b"%PDF-"
     assert "attachment" in pdf.headers["content-disposition"] and "b-xy-1" in pdf.headers["content-disposition"]
-    assert client.get(f"/v/{s}/m/emergency/contacts/card.png").status_code == 404  # only the page of the card hands out the card
+    assert client.get(f"/v/{s}/pages/emergency/contacts/card.png").status_code == 404  # only the page of the card hands out the card
 
 
 def test_the_checklist_page_shows_one_list_at_a_time(client, new_app):
     vid = _car(client, "Volt", "electric")
     s = slug(vid)
-    first = client.get(f"/v/{s}/m/emergency/checklist")
+    first = client.get(f"/v/{s}/pages/emergency/checklist")
     assert first.status_code == 200 and 'type="checkbox"' in first.text and "tel:" in first.text
     assert _t("em.disclaimer") in first.text
-    electric = client.get(f"/v/{s}/m/emergency/checklist?show=electric")
+    electric = client.get(f"/v/{s}/pages/emergency/checklist?show=electric")
     assert electric.status_code == 200 and "high-voltage" in electric.text.lower()
     assert "high-voltage" not in first.text.lower()  # the first list (after an accident) is another one
-    other = client.get(f"/v/{s}/m/emergency/checklist?show=nonsense")
+    other = client.get(f"/v/{s}/pages/emergency/checklist?show=nonsense")
     assert other.status_code == 200 and "high-voltage" not in other.text.lower()  # an unknown list is the first one
 
 
 def test_the_contacts_and_the_records_are_pages_of_the_package(client, new_app):
     vid = _car(client)
     s = slug(vid)
-    r = client.post(f"/v/{s}/m/emergency/contacts", data={"role": "breakdown", "name": "Example Rescue", "phone": "+49 800 111 222"})
+    r = client.post(f"/v/{s}/pages/emergency/contacts", data={"role": "breakdown", "name": "Example Rescue", "phone": "+49 800 111 222"})
     assert r.status_code == 303
-    page = client.get(f"/v/{s}/m/emergency/contacts").text
+    page = client.get(f"/v/{s}/pages/emergency/contacts").text
     assert "Example Rescue" in page and "Breakdown service" in page  # the words of the choice, not its short name
     r = client.post(
-        f"/v/{s}/m/emergency/records",
+        f"/v/{s}/pages/emergency/records",
         data={"date": "2026-11-01", "what": "accident", "place": "Main Street", "status": "reported", "claim_no": "C-1"},
     )
     assert r.status_code == 303
-    page = client.get(f"/v/{s}/m/emergency/records").text
+    page = client.get(f"/v/{s}/pages/emergency/records").text
     assert "Main Street" in page and "Accident" in page and "Reported" in page
 
 
@@ -471,7 +471,7 @@ def test_the_four_pages_are_one_tab_bar(client, new_app):
     vid = _car(client)
     s = slug(vid)
     for page in ("card", "checklist", "contacts", "records"):
-        text = client.get(f"/v/{s}/m/emergency/{page}").text
+        text = client.get(f"/v/{s}/pages/emergency/{page}").text
         for tab in ("Emergency card", "Checklist", "Contacts", "Records"):
             assert tab in text, (page, tab)  # every page names the others
 
@@ -483,10 +483,10 @@ def test_it_is_in_more_only_while_it_runs(client, new_app):
     s = slug(vid)
     with db.tx() as conn:
         pk = addons.list_for(conn, vid)[0]["id"]
-    assert client.get(f"/v/{s}/m/emergency/card").status_code == 200
-    client.post(f"/v/{s}/integrations/{pk}/active", data={"on": "0"})
-    assert client.get(f"/v/{s}/m/emergency/card").status_code in (303, 302)  # switched off: no page
-    assert client.get(f"/v/{s}/m/emergency/card/card.pdf").status_code == 404
+    assert client.get(f"/v/{s}/pages/emergency/card").status_code == 200
+    client.post(f"/v/{s}/plugins/{pk}/active", data={"on": "0"})
+    assert client.get(f"/v/{s}/pages/emergency/card").status_code in (303, 302)  # switched off: no page
+    assert client.get(f"/v/{s}/pages/emergency/card/card.pdf").status_code == 404
 
 
 def test_the_data_goes_with_the_car_backup(client, new_app):

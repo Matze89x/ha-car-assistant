@@ -104,7 +104,7 @@ def test_the_list_that_stays_under_the_tiles_keeps_the_distance_of_a_section_lab
     with running_app(None) as (base, _slug, _pk), Browser() as b:
         page = pagecheck.add_bare_car(base)
         fill_up = {"date": "2026-12-01", "amount": "40", "price_total": "60", "odometer_km": "42000"}
-        urllib.request.urlopen(urllib.request.Request(f"{base}{page}/e/fuel", data=urllib.parse.urlencode(fill_up).encode()))
+        urllib.request.urlopen(urllib.request.Request(f"{base}{page}/fuel", data=urllib.parse.urlencode(fill_up).encode()))
         b.open(f"{base}{page}", width, 900, 1, settle=0.8)
         b.run(pagecheck.FONTS_READY)
         got = json.loads(b.run(UNDER_TILE))
@@ -274,7 +274,7 @@ def test_a_real_click_leads_to_the_page_of_the_row_and_the_row_is_not_there_when
         keys = _keys(b)
         assert "passport" in keys
         click(b, ".wd-start a.mi[data-start=passport]")  # nothing is changed in the page: the link is followed, as it is
-        _until(b, lambda: b.run("location.pathname") == f"{page}/edit", "the page of the vehicle passport opened")
+        _until(b, lambda: b.run("location.pathname") == f"{page}/vehicle", "the page of the vehicle passport opened")
         b.run("history.back()")
         _until(b, lambda: b.run("location.pathname") == page and "passport" not in _keys(b), "the row is still on the page that came back")
         b.open(f"{base}{page}", 1200, 900, 1, settle=0.8)  # and the server agrees: read again, the row is not there, the others are

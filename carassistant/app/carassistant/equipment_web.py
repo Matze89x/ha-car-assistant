@@ -7,7 +7,7 @@ from .web import Request, app, form_dict, go, vehicle_or_404
 
 
 def _back(request: Request, conn, vid: int, msg: str = "saved"):
-    return go(request, f"/v/{vehicle_or_404(conn, vid)['slug']}/edit#equipment", msg)
+    return go(request, f"/v/{vehicle_or_404(conn, vid)['slug']}/vehicle#equipment", msg)
 
 
 @app.post("/v/{vid}/equipment/new")

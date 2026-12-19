@@ -81,10 +81,10 @@ def test_a_total_that_is_only_a_guess_says_so_and_stands_in_yellow_in_the_last_s
     _, base, doc = _paper(client, GUESS)
     page = client.get(f"{base}/invoices/{doc}").text
     assert "the biggest figure on the page" in page and "the figures add up" not in page
-    form = client.get(f"{base}/e/service?invoice={doc}").text
+    form = client.get(f"{base}/service?invoice={doc}").text
     assert 'class="scan-hit scan-unsure"' in _input(form, "cost")  # the person is asked to compare it ...
     assert 'class="scan-hit"' in _input(form, "date")  # ... and only that
-    sure = client.get(f"{base}/e/service?invoice={_paper(client)[2]}").text
+    sure = client.get(f"{base}/service?invoice={_paper(client)[2]}").text
     assert "scan-unsure" not in sure
 
 
@@ -178,10 +178,10 @@ def test_the_suggestion_is_dropped_when_its_function_is_switched_off(client):
 def test_step_two_goes_to_the_form_of_the_chosen_entry(client):
     _, base, doc = _paper(client)
     go = lambda choice: client.post(f"{base}/invoices/{doc}/category", data={"choice": choice})  # noqa: E731
-    assert go("service").headers["location"].endswith(f"/e/service?invoice={doc}")
-    assert go("parts").headers["location"].endswith(f"/e/parts?invoice={doc}")
-    assert go("fuel").headers["location"].endswith(f"/e/fuel?invoice={doc}")
-    assert go("fixed:leasing").headers["location"].endswith(f"/e/fixed?invoice={doc}&kind=leasing")
+    assert go("service").headers["location"].endswith(f"/service?invoice={doc}")
+    assert go("parts").headers["location"].endswith(f"/parts?invoice={doc}")
+    assert go("fuel").headers["location"].endswith(f"/fuel?invoice={doc}")
+    assert go("fixed:leasing").headers["location"].endswith(f"/fixed?invoice={doc}&kind=leasing")
     for wrong in ("", "fixed:", "fixed:nonsense", "nonsense", "fixed", "../etc"):
         got = go(wrong)
         assert got.status_code == 303 and "err.required" in got.headers["location"], wrong  # nothing that is not offered opens a form
@@ -192,7 +192,7 @@ def test_nothing_is_saved_before_the_last_step(client):
     vid, base, doc = _paper(client)
     client.get(f"{base}/invoices/{doc}")
     client.post(f"{base}/invoices/{doc}/category", data={"choice": "service"})
-    client.get(f"{base}/e/service?invoice={doc}")
+    client.get(f"{base}/service?invoice={doc}")
     with db.tx() as conn:
         for table in ("service", "parts", "mods", "fixed_costs", "fuel"):
             assert conn.execute(f"SELECT COUNT(*) FROM {table} WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0, table
@@ -204,8 +204,8 @@ def test_nothing_is_saved_before_the_last_step(client):
 
 def test_step_three_is_the_form_of_the_entry_and_nothing_else(client):
     _, base, doc = _paper(client)
-    client.post(f"{base}/e/service", data={"date": "2026-01-05", "title": "Old Oil Change", "cost": "99"})  # an entry that was there before
-    page = client.get(f"{base}/e/service?invoice={doc}").text
+    client.post(f"{base}/service", data={"date": "2026-01-05", "title": "Old Oil Change", "cost": "99"})  # an entry that was there before
+    page = client.get(f"{base}/service?invoice={doc}").text
     assert "Step 3 of 3" in page and "Filled in from the paper" in page and "Old Oil Change" not in page  # the list stays out of the way
     assert "data-add-toggle" not in page and f'<input type="hidden" name="invoice" value="{doc}">' in page
     assert 'value="277.03"' in _input(page, "cost") and 'class="scan-hit"' in _input(page, "cost")  # what was read is framed
@@ -214,12 +214,12 @@ def test_step_three_is_the_form_of_the_entry_and_nothing_else(client):
 
 def test_step_three_of_a_fixed_cost_has_the_chosen_kind_locked_and_fills_only_its_fields(client):
     _, base, doc = _paper(client, LEASING)
-    page = client.get(f"{base}/e/fixed?invoice={doc}&kind=leasing").text
+    page = client.get(f"{base}/fixed?invoice={doc}&kind=leasing").text
     assert '<select name="cost_kind" disabled>' in page and '<input type="hidden" name="cost_kind" value="leasing">' in page
     assert 'value="Leasing Example Bank GmbH"' in _input(page, "title") and 'value="299.00"' in _input(page, "cost")
     assert 'value="Example Bank GmbH"' in _input(page, "lessor")  # a leasing has a lessor ...
     assert f'href="{base}/invoices/{doc}/category?pick=fixed%3Aleasing"' in page  # Back: the step it comes from, with the kind kept
-    tax = client.get(f"{base}/e/fixed?invoice={doc}&kind=tax").text  # ... a vehicle tax has none: the choice wins over what the words said
+    tax = client.get(f"{base}/fixed?invoice={doc}&kind=tax").text  # ... a vehicle tax has none: the choice wins over what the words said
     assert '<input type="hidden" name="cost_kind" value="tax">' in tax and 'value="Vehicle tax Example Bank GmbH"' in _input(tax, "title")
     assert 'value="Example Bank GmbH"' not in _input(tax, "lessor")
 
@@ -241,11 +241,11 @@ def test_a_kind_the_person_chose_starts_with_its_usual_interval_and_only_a_read_
         ("tax", "year"),
         ("parking", "once"),
     ):
-        page = client.get(f"{base}/e/fixed?invoice={doc}&kind={kind}").text
+        page = client.get(f"{base}/fixed?invoice={doc}&kind={kind}").text
         assert _selected(page, "every") == every, kind
         assert "scan-hit" not in _input(page, "every"), kind  # the paper did not say it: nothing to frame
     _, base, doc = _paper(client, LEASING)  # a paper that does ("Leasingrate": monthly)
-    page = client.get(f"{base}/e/fixed?invoice={doc}&kind=leasing").text
+    page = client.get(f"{base}/fixed?invoice={doc}&kind=leasing").text
     assert _selected(page, "every") == "month" and "scan-hit" in _input(page, "every")
 
 
@@ -254,24 +254,24 @@ def test_the_number_of_a_contract_is_no_invoice_note(client):
         client,
         "Beispiel Leasing GmbH\nLeasingvertrag\nVertragsnummer: LS-123456\nVertragsbeginn: 01.02.2026\nLaufzeit: 36 Monate\nMonatliche Leasingrate: 299,00 EUR\n",
     )
-    page = client.get(f"{base}/e/fixed?invoice={doc}&kind=leasing").text
+    page = client.get(f"{base}/fixed?invoice={doc}&kind=leasing").text
     assert (
         'value="LS-123456"' in _input(page, "lease_no") and "Invoice LS-123456" not in page
     )  # the contract number has its field; "Invoice ..." is for invoices
     _, base, doc = _paper(client, WORKSHOP, vid=None)
-    assert "Invoice 2026-0815" in client.get(f"{base}/e/service?invoice={doc}").text  # an invoice keeps its number in the notes
+    assert "Invoice 2026-0815" in client.get(f"{base}/service?invoice={doc}").text  # an invoice keeps its number in the notes
 
 
 def test_a_kind_that_does_not_exist_falls_back_to_what_the_paper_says(client):
     _, base, doc = _paper(client, INSURANCE)
-    assert '<input type="hidden" name="cost_kind" value="insurance">' in client.get(f"{base}/e/fixed?invoice={doc}&kind=nonsense").text
-    assert '<input type="hidden" name="cost_kind" value="other">' in client.get(f"{base}/e/fixed?invoice={doc}&kind=other").text
+    assert '<input type="hidden" name="cost_kind" value="insurance">' in client.get(f"{base}/fixed?invoice={doc}&kind=nonsense").text
+    assert '<input type="hidden" name="cost_kind" value="other">' in client.get(f"{base}/fixed?invoice={doc}&kind=other").text
 
 
 def test_step_three_saves_the_entry_with_the_locked_kind_and_uses_the_paper_up(client):
     vid, base, doc = _paper(client, INSURANCE)
     done = client.post(
-        f"{base}/e/fixed",
+        f"{base}/fixed",
         data={
             "invoice": str(doc),
             "title": "Insurance",
@@ -292,7 +292,7 @@ def test_every_entry_opens_as_the_third_step(client):
     vid, base, doc = _paper(client)
     _, _, receipt = _paper(client, ARAL, vid=vid)
     for entry, paper in (("parts", doc), ("mods", doc), ("fixed", doc), ("fuel", receipt)):
-        page = client.get(f"{base}/e/{entry}?invoice={paper}")
+        page = client.get(f"{base}/{entry}?invoice={paper}")
         assert page.status_code == 200 and "Step 3 of 3" in page.text and 'form="inv-cancel"' in page.text, entry
         assert f'<input type="hidden" name="invoice" value="{paper}">' in page.text, entry
         assert "data-add-toggle" not in page.text, entry  # no second way to add something while the paper is open
@@ -306,7 +306,7 @@ def test_every_step_has_cancel_at_the_left_and_next_or_save_at_the_right(client)
     for url, main in (
         (f"{base}/invoices/{doc}", "Next"),
         (f"{base}/invoices/{doc}/category", "Next"),
-        (f"{base}/e/service?invoice={doc}", "Save"),
+        (f"{base}/service?invoice={doc}", "Save"),
     ):
         page = client.get(url).text
         bar = re.search(r'<div class="step-nav">(.*?)</div>', page, re.S)
@@ -335,7 +335,7 @@ def test_cancel_throws_the_paper_away_and_nothing_is_saved(client):
     thrown = client.post(f"{base}/invoices/{doc}/delete")
     assert thrown.status_code == 303
     assert thrown.headers["location"].endswith(
-        "/e/fixed?m=deleted"
+        "/fixed?m=deleted"
     )  # straight to the fixed costs, with the message (no detour that loses it)
     with db.tx() as conn:
         for table in ("documents", "file_items", "service", "fixed_costs"):
@@ -355,4 +355,4 @@ def test_a_paper_of_another_car_cannot_be_used_on_any_step(client):
     ):
         assert client.post(url, data=data).status_code == 404, url
     assert _row(doc) is not None  # still there
-    assert 'name="invoice"' not in client.get(f"{foreign}/e/service?invoice={doc}").text  # and no form that claims it
+    assert 'name="invoice"' not in client.get(f"{foreign}/service?invoice={doc}").text  # and no form that claims it

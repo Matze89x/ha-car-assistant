@@ -55,7 +55,7 @@ def test_a_page_is_read_again_after_a_minute_away_and_not_after_a_short_break(ap
 
 def test_what_is_typed_is_never_lost(app):
     b, url = app
-    b.open(url.replace("/trips", "/e/service"), 390, 800, 2, settle=0.6)
+    b.open(url.replace("/trips", "/service"), 390, 800, 2, settle=0.6)
     typed = b.run(
         "(function () { var i = document.querySelector('form input[type=text], form input:not([type]), form textarea'); if (i) { i.value = 'x'; i.dispatchEvent(new Event('input', {bubbles: true})); } return !!i; })()"
     )

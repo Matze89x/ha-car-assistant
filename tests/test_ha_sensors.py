@@ -149,9 +149,9 @@ def test_the_rebuild_button_and_a_rename(client, monkeypatch):
     monkeypatch.setattr(web.publisher, "rebuild", lambda ids, **kw: calls.append(list(ids)) or True)
     r = client.post("/settings/mqtt-rebuild", headers={"Origin": "http://testserver"})
     assert r.status_code == 303 and "mqtt_rebuilt" in r.headers["location"] and calls == [[vid]]
-    client.post(f"/v/{vid}/edit", data={"name": "Demo Diesel", "fuel_type": "diesel"}, headers={"Origin": "http://testserver"})
+    client.post(f"/v/{vid}/vehicle", data={"name": "Demo Diesel", "fuel_type": "diesel"}, headers={"Origin": "http://testserver"})
     assert calls == [[vid]]  # the same name: nothing is rebuilt
-    client.post(f"/v/{vid}/edit", data={"name": "Family Car", "fuel_type": "diesel"}, headers={"Origin": "http://testserver"})
+    client.post(f"/v/{vid}/vehicle", data={"name": "Family Car", "fuel_type": "diesel"}, headers={"Origin": "http://testserver"})
     assert calls[-1] == [vid] and len(calls) == 2  # a new name: this car's entities are made anew, so the IDs follow the name
     monkeypatch.setattr(web.publisher, "rebuild", lambda ids, **kw: False)
     r = client.post("/settings/mqtt-rebuild", headers={"Origin": "http://testserver"})

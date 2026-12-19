@@ -49,12 +49,12 @@ def test_a_fill_up_typed_in_zloty_is_kept_in_both(client, monkeypatch):
 
     monkeypatch.setattr(money, "rate", lambda home, paid, day: 0.25)
     create_vehicle(client)
-    got = client.post("/v/1/e/fuel", data={"date": "2026-12-10", "amount": "40", "price_total": "280", "cur": "PLN"})
+    got = client.post("/v/1/fuel", data={"date": "2026-12-10", "amount": "40", "price_total": "280", "cur": "PLN"})
     assert got.status_code == 303
     with db.tx() as conn:
         row = conn.execute("SELECT price_total, price_per_unit, paid_total, paid_cur FROM fuel").fetchone()
     assert tuple(row)[:3] == (70.0, 1.75, 280.0) and row["paid_cur"] == "PLN"
-    client.post("/v/1/e/fuel/1", data={"date": "2026-12-10", "amount": "40", "price_total": "71,5"})
+    client.post("/v/1/fuel/1", data={"date": "2026-12-10", "amount": "40", "price_total": "71,5"})
     with db.tx() as conn:  # the bank's own rate: the zloty stay
         assert tuple(conn.execute("SELECT price_total, paid_total FROM fuel").fetchone()) == (71.5, 280.0)
 
@@ -77,5 +77,5 @@ def test_every_station_in_poland_shows_the_price_with_its_footnote(client, monke
         stations.Station("This side", "", "", 52.347, 14.54, 1.4),
     ]
     monkeypatch.setattr(stations, "nearby", lambda *a: (found, "osm"))
-    page = client.get(f"/v/{slug(vid)}/e/fuel?go=1").text
+    page = client.get(f"/v/{slug(vid)}/fuel?go=1").text
     assert page.count("stn-p stn-cap") == 1 and "6.99" in page and "≈ 1.50" in page and "Polish National Bank" in page

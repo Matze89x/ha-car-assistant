@@ -73,7 +73,7 @@ def test_a_list_in_a_frame_loads_ahead_of_the_person_and_counts_its_entries(widt
         pytest.skip("no Chrome / Chromium installed")
     with running_app(None) as (base, slug, _pk), Browser() as b:
         b.open(f"{base}/v/{slug}", width, height, 1, settle=0.5)
-        b.run(FRAME % f"{base}/v/{slug}/e/fuel")
+        b.run(FRAME % f"{base}/v/{slug}/fuel")
         b.wait_for(SETTLED, seconds=20)
         state = json.loads(b.run(STATE))
         assert state["live"], state  # the script took the pager over (the Next button is the fallback without it)

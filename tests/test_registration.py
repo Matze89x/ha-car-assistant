@@ -513,7 +513,7 @@ def test_the_form_of_the_pass_offers_the_scan_only_where_text_recognition_is_ins
     assert (
         "data-regscan" not in new and "registration.js" not in new and 'data-open="regdlg"' not in new
     )  # a new car asks for the basics only: the scan fills the passport
-    for url in ("/v/scan-car/edit?mode=form",):
+    for url in ("/v/scan-car/vehicle?mode=form",):
         page = client.get(url).text
         assert "data-regscan" in page and "registration.js" in page and "data-reg-file=" in page, url
         assert 'name="reg_inspection"' in page
@@ -521,9 +521,9 @@ def test_the_form_of_the_pass_offers_the_scan_only_where_text_recognition_is_ins
             url
         )  # a window, opened by the Scan button of the header
         assert 'class="button labelled"' in page  # (a round icon on a phone, with its word on a tablet)
-    assert 'class="button primary labelled"' in client.get("/v/scan-car/edit?mode=form").text  # the Save of the pass is one of them
+    assert 'class="button primary labelled"' in client.get("/v/scan-car/vehicle?mode=form").text  # the Save of the pass is one of them
     monkeypatch.setattr(receipt, "available", lambda: False)
-    for url in ("/vehicles/new", "/v/scan-car/edit?mode=form"):
+    for url in ("/vehicles/new", "/v/scan-car/vehicle?mode=form"):
         page = client.get(url).text
         assert "data-regscan" not in page and "registration.js" not in page and 'data-open="regdlg"' not in page, url
 
@@ -555,12 +555,12 @@ def test_the_next_inspection_of_the_certificate_becomes_an_appointment_when_the_
     # it comes back by itself: every 2 years, counted from the day it is done (the rhythm of the estimate of the next inspection)
     assert (got[0]["repeat_unit"], got[0]["repeat_every"], got[0]["repeat_from_done"]) == ("year", 2, 1)
     # saving the pass again with the same month adds nothing: there is an open inspection appointment
-    client.post(f"/v/{vid}/edit", data={"name": "Cert Car", "fuel_type": "petrol", "reg_inspection": "2028-01"})
+    client.post(f"/v/{vid}/vehicle", data={"name": "Cert Car", "fuel_type": "petrol", "reg_inspection": "2028-01"})
     assert len(_appointments(vid)) == 1 and _appointments(vid)[0]["due_date"] == "2027-06-30"  # what is there stays
     # a done one does not count
     with db.tx() as conn:
         conn.execute("UPDATE appointments SET done = 1 WHERE vehicle_id = ?", (vid,))
-    client.post(f"/v/{vid}/edit", data={"name": "Cert Car", "fuel_type": "petrol", "reg_inspection": "2028-01"})
+    client.post(f"/v/{vid}/vehicle", data={"name": "Cert Car", "fuel_type": "petrol", "reg_inspection": "2028-01"})
     assert sorted(a["due_date"] for a in _appointments(vid)) == ["2027-06-30", "2028-01-31"]
 
 

@@ -138,7 +138,7 @@ def test_an_electric_car_plugs_in_when_its_battery_is_low(client):
             for k in ("plugged", "battery_pct")
         }
     assert seen["plugged"] == "no" and float(seen["battery_pct"]) > 30  # charged, then unplugged again
-    assert "<span>Charging</span>" in client.get(f"/v/{vid}/e/fuel").text
+    assert "<span>Charging</span>" in client.get(f"/v/{vid}/fuel").text
 
 
 def _play(client, vid, headers, scn, rnd, steps):
@@ -216,7 +216,7 @@ def test_a_plug_in_hybrid_charges_at_a_plug_and_drives_on_the_battery_before_the
     # empty (parked, low): it plugs in again, the second time round too
     again = [data for phase, data in _play(client, vid, h, scn, random.Random(3), cycle) if phase == "parked"]
     assert [d["plugged"] for d in again] == [True, True, False] and again[-1]["battery_pct"] == 95  # 5 -> 35 -> 65 -> 95
-    page = client.get(f"/v/{vid}/e/fuel?kind=second").text  # the charging tab of the fuel page
+    page = client.get(f"/v/{vid}/fuel?kind=second").text  # the charging tab of the fuel page
     assert client.get(f"/v/{vid}").status_code == 200 and "kind=second" in page
 
 
@@ -266,7 +266,7 @@ def test_just_have_a_look_loads_the_plug_in_hybrid_from_the_app_when_the_source_
         item = addons.list_for(conn, vid)[0]
         assert item["addon_id"] == "demo-connector" and item["source_id"] and item["active"] == 1 and simulator.is_playable(item)
         assert [p[0] for p in simulator.playing(conn)] == [vid] and simulator.energies(conn, vid)[1] is True
-    page = client.get(f"/v/{vid}/e/fuel").text
+    page = client.get(f"/v/{vid}/fuel").text
     assert "kind=second" in page  # the fuel page of a car with two energies has its two tabs
 
 
@@ -291,18 +291,16 @@ def test_start_stop_on_the_plugin_card_parks_the_car(client, standard_source):
         _, data = simulator.step(conn, vid, scn)
     assert client.post(f"/api/v1/vehicles/{vid}/data", json=data or {"speed_kmh": 0}, headers=h).status_code == 200
     page = client.get(f"/v/{vid}/plugins").text
-    assert (
-        "Running" in page and f'/integrations/{row["id"]}/active" checked' in page
-    )  # it runs: the state says so and the switch (on) stops it
-    client.post(f"/v/{vid}/integrations/{row['id']}/active", data={})  # Stop
+    assert "Running" in page and f'/plugins/{row["id"]}/active" checked' in page  # it runs: the state says so and the switch (on) stops it
+    client.post(f"/v/{vid}/plugins/{row['id']}/active", data={})  # Stop
     with db.tx() as conn:
         assert simulator.playing(conn) == []
     assert client.post(f"/api/v1/vehicles/{vid}/data", json={"speed_kmh": 5}, headers=h).status_code == 401  # a stopped plugin is refused
     page = client.get(f"/v/{vid}/plugins").text
     assert (
-        "Stopped" in page and f'/integrations/{row["id"]}/active" checked' not in page
+        "Stopped" in page and f'/plugins/{row["id"]}/active" checked' not in page
     )  # stopped: the car stands still, the switch (off) starts it again
-    client.post(f"/v/{vid}/integrations/{row['id']}/active", data={"active": "1"})  # Start
+    client.post(f"/v/{vid}/plugins/{row['id']}/active", data={"active": "1"})  # Start
     assert client.post(f"/api/v1/vehicles/{vid}/data", json={"speed_kmh": 5}, headers=h).status_code == 200
 
 

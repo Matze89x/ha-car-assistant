@@ -131,13 +131,13 @@ def test_install_manage_update_deactivate_uninstall(client, fake_source):
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
     assert item["has_update"] and item["latest"] == "2.0"
-    client.post(f"/v/{vid}/integrations/{item['id']}/update")
+    client.post(f"/v/{vid}/plugins/{item['id']}/update")
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
     assert item["m"]["version"] == "2.0" and not item["has_update"]
 
     # switched off: its connection token is refused until it is switched on again
-    client.post(f"/v/{vid}/integrations/{item['id']}/setup", data={})
+    client.post(f"/v/{vid}/plugins/{item['id']}/setup", data={})
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
         token = connectors.create_token(conn, "x", vid)
@@ -145,15 +145,15 @@ def test_install_manage_update_deactivate_uninstall(client, fake_source):
             "UPDATE vehicle_addons SET token_id = (SELECT id FROM api_tokens ORDER BY id DESC LIMIT 1) WHERE id = ?", (item["id"],)
         )
         assert connectors.verify(conn, token) is not None
-    client.post(f"/v/{vid}/integrations/{item['id']}/active", data={})
+    client.post(f"/v/{vid}/plugins/{item['id']}/active", data={})
     with db.tx() as conn:
         assert connectors.verify(conn, token) is None
-    client.post(f"/v/{vid}/integrations/{item['id']}/active", data={"active": "1"})
+    client.post(f"/v/{vid}/plugins/{item['id']}/active", data={"active": "1"})
     with db.tx() as conn:
         assert connectors.verify(conn, token) is not None
 
     # uninstalled: the source can go, and the standard one comes back on request
-    client.post(f"/v/{vid}/integrations/{item['id']}/delete")
+    client.post(f"/v/{vid}/plugins/{item['id']}/delete")
     client.post(f"/sources/{sid}/delete", data={"kind": "plugin"})
     with db.tx() as conn:
         assert sources.listing(conn, "plugin") == [] and sources.get(conn, sid) is None  # gone from both lists
@@ -299,7 +299,7 @@ def test_a_package_without_a_source_gets_the_update_of_a_source_that_offers_a_ne
     assert item["source_id"] is None and item["has_update"] and item["latest"] == "1.9" and item["offer_source"]
     page = client.get(f"/v/{slug}/plugins").text
     assert "no source" in page and "Update available: v1.9 from" in page
-    client.post(f"/v/{vid}/integrations/{item['id']}/update")
+    client.post(f"/v/{vid}/plugins/{item['id']}/update")
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
     assert (
@@ -315,7 +315,7 @@ def test_a_package_without_a_source_that_is_newer_than_the_source_is_left_alone(
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
     assert item["source_id"] is None and not item["has_update"]
-    client.post(f"/v/{vid}/integrations/{item['id']}/update")  # nothing newer on offer: refused, nothing changes
+    client.post(f"/v/{vid}/plugins/{item['id']}/update")  # nothing newer on offer: refused, nothing changes
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
     assert item["source_id"] is None and item["m"]["version"] == "5"
@@ -334,7 +334,7 @@ def test_a_package_without_a_source_is_linked_when_a_source_offers_exactly_its_v
     page = client.get(f"/v/{slug}/plugins").text
     assert "Link to source" in page and "The same version (v1.9) is in" in page
     before = item["m"]
-    client.post(f"/v/{vid}/integrations/{item['id']}/link")
+    client.post(f"/v/{vid}/plugins/{item['id']}/link")
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
     assert item["source_id"] == sid and item["m"] == before and not item["can_link"]  # linked, nothing else changed
@@ -349,7 +349,7 @@ def test_a_package_is_not_linked_when_the_versions_differ(client, fake_source):
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
     assert not item["can_link"]
-    client.post(f"/v/{vid}/integrations/{item['id']}/link")  # refused: nothing changes
+    client.post(f"/v/{vid}/plugins/{item['id']}/link")  # refused: nothing changes
     with db.tx() as conn:
         assert addons.list_for(conn, vid)[0]["source_id"] is None
     assert "Link to source" not in client.get(f"/v/{slug}/plugins").text
@@ -384,7 +384,7 @@ def test_the_two_update_buttons_and_the_icon_of_the_index(client, fake_source):
     fake_source["files"]["plugins/demo-one/plugin.json"] = _json.dumps(
         {"id": "demo-one", "name": "Demo One", "version": "3", "settings": []}
     )
-    client.post(f"/v/{vid}/integrations/{_pk(vid)}/update")
+    client.post(f"/v/{vid}/plugins/{_pk(vid)}/update")
     r = client.post("/sources/refresh", data={"kind": "plugin", "vid": str(vid), "back": "manage"})
     assert r.headers["location"].endswith("m=src_up_to_date")
     assert "Update list" not in client.get(f"/v/{slug}/plugins/sources").text  # the Sources tab has no update button any more

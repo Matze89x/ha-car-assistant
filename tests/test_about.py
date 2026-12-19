@@ -31,9 +31,9 @@ def test_long_lists_are_paged(client, env):
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id LIMIT 1").fetchone()[0]
         for i in range(lists.size() * 2 + 5):
             conn.execute("INSERT INTO parts(vehicle_id, name, date) VALUES(?, ?, '2020-01-01')", (vid, f"Part {i}"))
-    first = client.get(f"/v/{vid}/e/parts")
-    second = client.get(f"/v/{vid}/e/parts?page=2")
-    huge = client.get(f"/v/{vid}/e/parts?page=999")
+    first = client.get(f"/v/{vid}/parts")
+    second = client.get(f"/v/{vid}/parts?page=2")
+    huge = client.get(f"/v/{vid}/parts?page=999")
     assert first.status_code == second.status_code == huge.status_code == 200
     assert "page=2" in first.text and "pager" in first.text
     assert first.text.count('<article class="rec') <= lists.size()

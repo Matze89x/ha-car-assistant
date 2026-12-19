@@ -280,7 +280,7 @@ def test_an_invoice_is_uploaded_read_and_booked_as_a_service_entry(client):
 
     vid = create_vehicle(client, "Invoice Car")
     base = f"/v/{slug(vid)}"
-    assert client.get(f"{base}/invoices", follow_redirects=False).headers["location"].endswith("/e/fixed")  # there is no list of papers
+    assert client.get(f"{base}/invoices", follow_redirects=False).headers["location"].endswith("/fixed")  # there is no list of papers
     done = _upload(client, vid, "scan.pdf", _invoice_pdf())
     assert done.status_code == 303 and "/invoices/" in done.headers["location"]
     with db.tx() as conn:
@@ -297,23 +297,23 @@ def test_an_invoice_is_uploaded_read_and_booked_as_a_service_entry(client):
     assert "277.03" in page.text and "the figures add up" in page.text and 'name="amount"' not in page.text
     assert "Book as" not in page.text and "Read again" not in page.text  # one way on: Next - or Cancel
     assert (
-        f'class="back-btn deep" href="{base}/e/fixed"' in page.text
+        f'class="back-btn deep" href="{base}/fixed"' in page.text
     )  # one paper that waits: Back to the fixed costs, on wide screens as well
     # step 2 of 3: in which category it is saved (the one the words point to is marked)
     assert f'href="{base}/invoices/{doc["id"]}/category"' in page.text  # Next
     cat = client.get(f"{base}/invoices/{doc['id']}/category")
     assert cat.status_code == 200 and "Step 2 of 3" in cat.text and 'value="service" checked' in cat.text
     chosen = client.post(f"{base}/invoices/{doc['id']}/category", data={"choice": "service"}, follow_redirects=False)
-    assert chosen.status_code == 303 and chosen.headers["location"].endswith(f"/e/service?invoice={doc['id']}")
+    assert chosen.status_code == 303 and chosen.headers["location"].endswith(f"/service?invoice={doc['id']}")
     # step 3 of 3: the form of the kind, filled in
-    form = client.get(f"{base}/e/service?invoice={doc['id']}").text
+    form = client.get(f"{base}/service?invoice={doc['id']}").text
     assert "Step 3 of 3" in form and 'form="inv-cancel"' in form
     assert (
         f'class="back-btn deep" href="{base}/invoices/{doc["id"]}/category?pick=service"' in form
     )  # booking: Back is the step it comes from, with the choice kept
     assert 'name="invoice"' in form and 'value="Autohaus Beispiel GmbH"' in form and 'value="277.03"' in form and "2026-03-12" in form
     saved = client.post(
-        f"{base}/e/service",
+        f"{base}/service",
         data={
             "invoice": str(doc["id"]),
             "date": "2026-03-12",
@@ -323,9 +323,7 @@ def test_an_invoice_is_uploaded_read_and_booked_as_a_service_entry(client):
         },
         follow_redirects=False,
     )
-    assert saved.status_code == 303 and saved.headers["location"].split("?")[0].endswith(
-        "/e/service"
-    )  # back to the list it was booked into
+    assert saved.status_code == 303 and saved.headers["location"].split("?")[0].endswith("/service")  # back to the list it was booked into
     with db.tx() as conn:
         entry = conn.execute("SELECT id, cost FROM service WHERE vehicle_id = ?", (vid,)).fetchone()
         left = conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0]
@@ -364,10 +362,10 @@ def test_an_unreadable_file_is_kept_and_can_still_be_booked(client):
         doc = conn.execute("SELECT * FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()
     page = client.get(f"/v/{slug(vid)}/invoices/{doc['id']}")
     assert "Nothing could be read" in page.text
-    assert client.get(f"/v/{slug(vid)}/e/service?invoice={doc['id']}").status_code == 200  # an empty form, still linked to the invoice
+    assert client.get(f"/v/{slug(vid)}/service?invoice={doc['id']}").status_code == 200  # an empty form, still linked to the invoice
     # an invoice of another car cannot be used
     other = create_vehicle(client, "Other Car")
-    assert 'name="invoice"' not in client.get(f"/v/{slug(other)}/e/service?invoice={doc['id']}").text
+    assert 'name="invoice"' not in client.get(f"/v/{slug(other)}/service?invoice={doc['id']}").text
     assert client.get(f"/v/{slug(other)}/invoices/{doc['id']}").status_code == 404
 
 
@@ -382,13 +380,13 @@ def test_a_fixed_cost_and_a_refuel_are_booked_from_their_invoices(client):
     _upload(client, vid, "tank.txt", ARAL.encode(), "text/plain")
     with db.tx() as conn:
         ids = {r["filename"]: r["id"] for r in conn.execute("SELECT id, filename FROM documents WHERE vehicle_id = ?", (vid,))}
-    fixed = client.get(f"{base}/e/fixed?invoice={ids['ins.txt']}").text
+    fixed = client.get(f"{base}/fixed?invoice={ids['ins.txt']}").text
     assert 'value="415.31"' in fixed and 'value="2026-01-02"' in fixed and "selected" in fixed
-    fuel = client.get(f"{base}/e/fuel?invoice={ids['tank.txt']}").text
+    fuel = client.get(f"{base}/fuel?invoice={ids['tank.txt']}").text
     assert 'name="invoice"' in fuel and "45.32" in fuel and "1.789" in fuel and "81.08" in fuel
     assert (
         client.post(
-            f"{base}/e/fixed",
+            f"{base}/fixed",
             data={
                 "invoice": str(ids["ins.txt"]),
                 "title": "Insurance",
@@ -405,7 +403,7 @@ def test_a_fixed_cost_and_a_refuel_are_booked_from_their_invoices(client):
         assert conn.execute("SELECT 1 FROM documents WHERE id = ?", (ids["ins.txt"],)).fetchone() is None  # read, booked, gone
         assert conn.execute("SELECT 1 FROM documents WHERE id = ?", (ids["tank.txt"],)).fetchone()  # the other one still waits
     bought = client.post(
-        f"{base}/e/fuel",
+        f"{base}/fuel",
         data={
             "invoice": str(ids["tank.txt"]),
             "date": "2026-11-21",
@@ -438,7 +436,7 @@ def test_the_invoice_file_is_shown_with_its_own_type_and_the_tab_follows_the_cos
     )
     tabs = client.get(f"{base}/invoices/{doc_id}").text.split('<nav class="seg-tabs')[1].split("</nav>")[0]
     assert (
-        tabs.count("<svg") == 2 and f'href="{base}/e/fixed" class="on"' in tabs
+        tabs.count("<svg") == 2 and f'href="{base}/fixed" class="on"' in tabs
     )  # Overview | Fixed costs: a paper that waits belongs to the second tab
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "report", False)
@@ -461,7 +459,7 @@ def test_a_paper_that_waits_is_in_the_backup_and_a_booked_one_is_gone(client):
     with db.tx() as conn:
         doc = conn.execute("SELECT * FROM documents WHERE vehicle_id = ?", (new_vid,)).fetchone()
     assert doc["booked_table"] is None and doc["amount"] == 277.03
-    client.post(f"{base}/e/service", data={"invoice": str(doc_id), "date": "2026-03-12", "title": "Inspection", "cost": "10"})
+    client.post(f"{base}/service", data={"invoice": str(doc_id), "date": "2026-03-12", "title": "Inspection", "cost": "10"})
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM service WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 1
         assert conn.execute("SELECT COUNT(*) FROM documents WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0  # read, booked, gone
@@ -479,7 +477,7 @@ def test_deleting_an_entry_takes_the_paper_it_was_booked_from_with_it(client):
     _upload(client, vid, "ins.txt", INSURANCE.encode(), "text/plain")
     _upload(client, vid, "tank.txt", ARAL.encode(), "text/plain")
     made = client.post(
-        f"{base}/e/fixed",
+        f"{base}/fixed",
         data={"title": "Insurance", "cost_kind": "insurance", "cost": "415.31", "every": "year", "start_date": "2026-01-02"},
         follow_redirects=False,
     )
@@ -490,15 +488,15 @@ def test_deleting_an_entry_takes_the_paper_it_was_booked_from_with_it(client):
         # the way an older version left it: the entry exists and the paper stays next to it, linked - it does not wait any more
         conn.execute("UPDATE documents SET booked_table = 'fixed_costs', booked_id = ? WHERE id = ?", (entry, ids["ins.txt"]))
         assert conn.execute("SELECT COUNT(*) FROM file_items WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 2
-    assert "1 waiting to be booked" in client.get(f"{base}/report").text  # only the receipt waits
-    gone = client.post(f"{base}/e/fixed/{entry}/delete", follow_redirects=False)
+    assert "1 waiting to be booked" in client.get(f"{base}/costs").text  # only the receipt waits
+    gone = client.post(f"{base}/fixed/{entry}/delete", follow_redirects=False)
     assert gone.status_code == 303 and "m=deleted" in gone.headers["location"]
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM fixed_costs WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0
         assert conn.execute("SELECT 1 FROM documents WHERE id = ?", (ids["ins.txt"],)).fetchone() is None  # gone with its entry
         assert conn.execute("SELECT 1 FROM documents WHERE id = ?", (ids["tank.txt"],)).fetchone()  # the one that only waits stays
         assert conn.execute("SELECT COUNT(*) FROM file_items WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 1  # its file went, too
-    assert "1 waiting to be booked" in client.get(f"{base}/report").text  # still only the receipt: nothing came back
+    assert "1 waiting to be booked" in client.get(f"{base}/costs").text  # still only the receipt: nothing came back
     assert client.get(f"{base}/invoices/{ids['ins.txt']}").status_code == 404
 
 
@@ -507,15 +505,15 @@ def test_the_cost_page_points_at_invoices_that_wait_to_be_booked(client):
 
     vid = create_vehicle(client, "Hint Car")
     base = f"/v/{slug(vid)}"
-    assert "waiting to be booked" not in client.get(f"{base}/report").text
+    assert "waiting to be booked" not in client.get(f"{base}/costs").text
     _upload(client, vid, "r.pdf", _invoice_pdf())
-    page = client.get(f"{base}/report").text
-    assert "1 waiting to be booked" in page and "277.03" in page and f'href="{base}/e/fixed"' in page
+    page = client.get(f"{base}/costs").text
+    assert "1 waiting to be booked" in page and "277.03" in page and f'href="{base}/fixed"' in page
     assert (
         "<span>Open the fixed costs</span>" in page and "Open the invoices" not in page
     )  # the button names where it leads: no list of invoices exists any more
     fixed = client.get(
-        f"{base}/e/fixed"
+        f"{base}/fixed"
     ).text  # ... and the page of the fixed costs is where they wait: the upload and the invoices that wait
     assert (
         "1 waiting to be booked" in fixed

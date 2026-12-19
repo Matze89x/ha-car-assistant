@@ -70,7 +70,7 @@ def test_downloaded_is_a_test_and_a_leading_word_does_not_matter_in_a_version():
 def test_the_guide_of_a_plugin_without_a_token_has_only_the_settings_and_gives_the_package_straight_away(client, monkeypatch):
     vid, item = _install(client, monkeypatch, _tokenless())
     assert item is not None and not addons.needs_token(item["m"])
-    base = f"/v/{vid}/integrations/{item['id']}"
+    base = f"/v/{vid}/plugins/{item['id']}"
     client.post(f"{base}/service/approve")
     step2 = client.get(f"{base}/guide?step=2").text
     assert 'name="token_mode"' not in step2 and "Settings" in step2  # no boxes for a token
@@ -111,13 +111,13 @@ def test_the_guide_of_a_plugin_without_a_token_has_only_the_settings_and_gives_t
 
 def test_a_package_that_carries_the_token_comes_from_general_only_when_the_app_keeps_the_token(client, monkeypatch):
     vid, item = _install(client, monkeypatch, _tokenless("token={token}\nmode={mode}\n"))
-    base = f"/v/{vid}/integrations/{item['id']}"
+    base = f"/v/{vid}/plugins/{item['id']}"
     client.post(f"{base}/service/approve")
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_addons SET status = 'configured' WHERE id = ?", (item["id"],))
     general = client.get(f"{base}/settings").text
     assert (
-        "/get/install.zip" not in general and "made in the set-up" in general and f"/integrations/{item['id']}/guide" in general
+        "/get/install.zip" not in general and "made in the set-up" in general and f"/plugins/{item['id']}/guide" in general
     )  # no kept token: the guide builds it, and the card says so and leads there (the page links with the slug of the car, not its number)
     assert client.get(f"{base}/get/install.zip", follow_redirects=False).status_code == 303  # sent to the guide
     with db.tx() as conn:
@@ -154,8 +154,8 @@ def test_a_button_can_open_a_step_of_the_set_up_flow_again(client, monkeypatch):
         source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
         pk = addons.add(conn, vid, parsed, source, "0" * 64)
         conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
-    assert re.search(rf'href="[^"]*/integrations/{pk}/guide\?step=1"[^>]*title="Change the login"', page)
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
+    assert re.search(rf'href="[^"]*/plugins/{pk}/guide\?step=1"[^>]*title="Change the login"', page)
 
 
 def test_the_install_page_can_say_that_a_package_sends_nothing_and_needs_no_token():

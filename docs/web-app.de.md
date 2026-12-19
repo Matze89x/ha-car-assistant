@@ -34,7 +34,7 @@ https://<die Adresse, mit der du Home Assistant öffnest>/<der Name der App>
 
 ## 2. Eine eigene Adresse (Links auf eine Seite, Benachrichtigungen)
 
-Eine eigene Adresse führt **direkt zur App**, nicht über Home Assistant. Sie gibt dir `…/app/<Auto>` (ein Auto als App auf dem Home-Bildschirm), `…/v/<Auto>/e/fuel` (eine Seite eines Autos), Benachrichtigungen und Passkeys. Gebraucht werden drei Dinge: ein Port, ein Benutzer und https.
+Eine eigene Adresse führt **direkt zur App**, nicht über Home Assistant. Sie gibt dir `…/app/<Auto>` (ein Auto als App auf dem Home-Bildschirm), `…/v/<Auto>/fuel` (eine Seite eines Autos), Benachrichtigungen und Passkeys. Gebraucht werden drei Dinge: ein Port, ein Benutzer und https.
 
 ### Schritt 1 – ein Port für die App
 
@@ -86,7 +86,7 @@ Mit einem VPN ([WireGuard](https://www.wireguard.com/), [Tailscale](https://tail
 
 - *Einstellungen → Benutzer → Web-App für ein Auto* zeigt für jedes Auto einen Link: `https://car.example.com/app/<Auto>`. Auf dem Handy in Safari öffnen, dann *Teilen → Zum Home-Bildschirm*. Nimm genau diesen Link.
 - Nur die App, die vom Home-Bildschirm gestartet wird, ist die App für **ein** Auto: Sie zeigt dieses Auto und hat kein *Fahrzeug wechseln*-Zeichen. Im Browser-Tab und in Home Assistant ist das Zeichen immer da – auch auf einem Gerät, auf dem du den Link einmal in einem Tab geöffnet hast. Unter *Einstellungen → Benutzer* nimmt *Alle Autos zeigen* die Einstellung für ein Auto vom Gerät.
-- Ein Link auf eine Seite, zum Beispiel die Tanken-Seite: `https://car.example.com/v/<Auto>/e/fuel`.
+- Ein Link auf eine Seite, zum Beispiel die Tanken-Seite: `https://car.example.com/v/<Auto>/fuel`.
 - Benachrichtigungen: *Einstellungen → Benutzer → Benachrichtigungen* → *Auf diesem Gerät aktivieren* (auf einem iPhone muss die App vorher auf dem Home-Bildschirm liegen).
 
 ### Sicher bleiben

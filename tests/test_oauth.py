@@ -151,7 +151,7 @@ def _install(client, spec=None):
 
 def _link(client, vid, pk):
     """The address of the login the page offers (it opens in a new tab), as a dict of its query."""
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/guide").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/guide").text
     found = re.search(r'href="(https://login\.example\.com/oauth/authorize\?[^"]+)"', page)
     assert found, page
     return {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(html.unescape(found.group(1))).query).items()}, page
@@ -163,7 +163,7 @@ def _api(client, vid, token, **query):
 
 def test_a_login_by_pasted_address_end_to_end_and_the_plugin_gets_the_token(client, provider):
     vid, pk, token = _install(client)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     page = client.get(base).text
     assert "Not logged in yet." in page and "login.example.com" in page and 'name="do" value="start"' in page
     assert _api(client, vid, token).status_code == 404 and _api(client, vid, token).json()["error"] == "not_connected"
@@ -266,7 +266,7 @@ def test_the_way_back_of_a_login_under_the_https_address_of_the_app(client, prov
     monkeypatch.setattr(config, "external_url", lambda: "https://car.example.com")
     spec = {k: v for k, v in SPEC.items() if k != "redirect_uri"} | {"redirect": "app"}
     vid, pk, token = _install(client, spec)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     assert "https://car.example.com/oauth/callback" in client.get(base).text  # what to register at the provider
     client.post(base + "/flow", data={"step": "1", "do": "start"})
     query, page = _link(client, vid, pk)
@@ -301,7 +301,7 @@ def test_the_way_back_of_a_login_under_the_https_address_of_the_app(client, prov
 
 def test_a_login_of_one_step_cannot_be_finished_on_another(client, provider):
     vid, pk, _ = _install(client)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     client.post(base + "/flow", data={"step": "1", "do": "start"})
     query, _ = _link(client, vid, pk)
     with db.tx() as conn:
@@ -310,7 +310,7 @@ def test_a_login_of_one_step_cannot_be_finished_on_another(client, provider):
         conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (other,))
     # the state of the first install pasted on the page of the second one
     stolen = client.post(
-        f"/v/{slug(vid)}/integrations/{other}/guide/flow", data={"step": "1", "do": "paste", "pasted": f"code=x&state={query['state']}"}
+        f"/v/{slug(vid)}/plugins/{other}/guide/flow", data={"step": "1", "do": "paste", "pasted": f"code=x&state={query['state']}"}
     )
     assert stolen.status_code == 422 and provider.calls == []
     with db.tx() as conn:
@@ -360,7 +360,7 @@ def test_what_a_provider_answers_is_read_with_care(monkeypatch):
 def test_the_request_leaves_with_basic_authentication_when_the_package_says_so(client, provider):
     spec = {**SPEC, "client_auth": "basic"}
     vid, pk, _ = _install(client, spec)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     client.post(base + "/flow", data={"step": "1", "do": "start"})
     query, _ = _link(client, vid, pk)
     client.post(base + "/flow", data={"step": "1", "do": "paste", "pasted": f"code=c&state={query['state']}"})
@@ -371,7 +371,7 @@ def test_the_request_leaves_with_basic_authentication_when_the_package_says_so(c
 def test_installs_that_share_a_connection_renew_it_once_for_all(client, provider):
     """Two cars of one account: the second install is linked to the connection of the first - one set of tokens, renewed once."""
     vid, pk, _token = _install(client)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     client.post(base + "/flow", data={"step": "1", "do": "start"})
     query, _ = _link(client, vid, pk)
     client.post(base + "/flow", data={"step": "1", "do": "paste", "pasted": f"code=c&state={query['state']}"})
@@ -408,7 +408,7 @@ def test_installs_that_share_a_connection_renew_it_once_for_all(client, provider
 def _connected(client, provider):
     """A car with the plugin logged in (tokens AT1 / RT1); returns (vehicle id, install, plugin token)."""
     vid, pk, token = _install(client)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     client.post(base + "/flow", data={"step": "1", "do": "start"})
     query, _ = _link(client, vid, pk)
     client.post(base + "/flow", data={"step": "1", "do": "paste", "pasted": f"code=c&state={query['state']}"})
@@ -575,7 +575,7 @@ def test_a_second_car_can_use_the_login_of_the_first_and_only_of_the_same_app(cl
         cid = conn.execute("SELECT id FROM connections").fetchone()["id"]
     second = create_vehicle(client, "Second Car")
     other, other_token = _install_on(second)
-    base = f"/v/{slug(second)}/integrations/{other}/guide"
+    base = f"/v/{slug(second)}/plugins/{other}/guide"
     page = client.get(base).text
     assert "Use the login of My Car" in page and f'name="use" value="{cid}"' in page  # the login of the first car is offered
     assert _api(client, second, other_token).status_code == 404  # but not used before the person says so
@@ -585,11 +585,11 @@ def test_a_second_car_can_use_the_login_of_the_first_and_only_of_the_same_app(cl
     assert "Connected." in page and "The same login is used by: My Car." in page and "Stop using the shared login" in page
     assert _api(client, second, other_token).json()["access_token"] == "AT1" and _api(client, vid, token).json()["access_token"] == "AT1"
     assert len(provider.calls) == 1  # no second login at the provider
-    assert "The same login is used by: Second Car." in client.get(f"/v/{slug(vid)}/integrations/{pk}/guide").text
+    assert "The same login is used by: Second Car." in client.get(f"/v/{slug(vid)}/plugins/{pk}/guide").text
     # a car whose app is registered under another client id gets no offer, and cannot take the login by a forged number
     third = create_vehicle(client, "Third Car")
     stranger, _t = _install_on(third, client_id="cid-other")
-    base3 = f"/v/{slug(third)}/integrations/{stranger}/guide"
+    base3 = f"/v/{slug(third)}/plugins/{stranger}/guide"
     assert 'name="use"' not in client.get(base3).text
     assert client.post(base3 + "/flow", data={"step": "1", "use": str(cid)}).status_code == 422
     # the second car stops sharing: it has no login any more, the first keeps its own
@@ -645,7 +645,7 @@ def test_a_login_by_code_typed_at_the_provider(client, provider):
 
     provider.route = route
     vid, pk, token = _install(client, DEVICE_SPEC)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     page = client.get(base).text
     assert (
         "Not logged in yet." in page and "login.example.com" in page and "redirect address of your app" not in page
@@ -693,7 +693,7 @@ def test_a_login_by_code_ends_when_the_person_says_no_or_the_code_runs_out(clien
     reply = ["access_denied"]
     provider.route = route
     vid, pk, token = _install(client, DEVICE_SPEC)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     client.post(base + "/flow", data={"step": "1", "do": "start"})
     _due()
     page = client.get(base).text
@@ -715,7 +715,7 @@ def test_a_login_by_code_ends_when_the_person_says_no_or_the_code_runs_out(clien
 
 def test_what_the_provider_sends_for_a_login_by_code_is_checked(client, provider):
     vid, pk, _token = _install(client, DEVICE_SPEC)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     for bad in (
         {"device_code": "DC", "user_code": "ABCD", "verification_uri": "javascript:alert(1)"},  # it is shown as a link: only plain https
         {"device_code": "DC", "user_code": "ABCD", "verification_uri": "http://login.example.com/a"},

@@ -56,11 +56,11 @@ def test_a_notification_opens_the_page_of_its_topic_in_that_car(conn, vehicle, m
     conn.execute("UPDATE vehicles SET slug = 'my-car' WHERE id = ?", (vehicle,))
     slug = "my-car"
     assert notify.check_all(conn, datetime(2026, 1, 1, tzinfo=UTC)) == 1
-    assert calls[0]["data"]["url"] == f"https://car.example.com/v/{slug}/e/appointments"  # one topic: straight to its page
+    assert calls[0]["data"]["url"] == f"https://car.example.com/v/{slug}/appointments"  # one topic: straight to its page
     row = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vehicle,)).fetchone()
-    assert notify.link_for(row, {"/e/tires", "/e/trips"}) == f"https://car.example.com/v/{slug}"  # several topics: the car
+    assert notify.link_for(row, {"/tires", "/trips"}) == f"https://car.example.com/v/{slug}"  # several topics: the car
     monkeypatch.setattr(config, "external_url", lambda: "")
-    assert notify.link_for(row, {"/e/tires"}) == ""  # no saved address: nothing to link to
+    assert notify.link_for(row, {"/tires"}) == ""  # no saved address: nothing to link to
 
 
 def test_notify_disabled_without_service(conn, vehicle):

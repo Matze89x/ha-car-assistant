@@ -105,7 +105,7 @@ def test_a_fuelio_file_goes_through_all_the_pages_and_the_fill_ups_are_written(c
     assert client.post(f"/v/{vid}/fuel/import/{token}/run").status_code == 303  # a second press writes nothing more
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM fuel WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 3
-    assert "Driver A" in client.get(f"/v/{vid}/e/fuel").text  # they are on the fuel page
+    assert "Driver A" in client.get(f"/v/{vid}/fuel").text  # they are on the fuel page
 
 
 def test_the_same_file_twice_adds_nothing(client):
@@ -191,5 +191,5 @@ def test_the_texts_come_in_german_too(client):
 
 def test_the_fuel_page_offers_the_import(client):
     vid = _car(client)
-    page = client.get(f"/v/{vid}/e/fuel").text
+    page = client.get(f"/v/{vid}/fuel").text
     assert "Export and import" in page and "/fuel/import" in page and "Import CSV" in page

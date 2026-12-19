@@ -22,7 +22,7 @@ def _selected(page: str) -> str | None:
 
 def test_an_opened_appointment_puts_the_calendar_on_its_day(client):
     vid = create_vehicle(client, "Calendar Car")
-    base = f"/v/{slug(vid)}/e/appointments"
+    base = f"/v/{slug(vid)}/appointments"
     far = _add(client, base, "Far away", "2027-03-15")  # another month than the calendar shows to begin with
     plain = client.get(base).text
     assert _selected(plain) is None and "2027-03" not in plain.split('id="cal"')[1].split("</section>")[0].replace("2027-03-15", "")
@@ -34,7 +34,7 @@ def test_an_opened_appointment_puts_the_calendar_on_its_day(client):
 
 def test_a_day_that_is_asked_for_wins_over_the_day_of_the_opened_appointment(client):
     vid = create_vehicle(client, "Calendar Car")
-    base = f"/v/{slug(vid)}/e/appointments"
+    base = f"/v/{slug(vid)}/appointments"
     row = _add(client, base, "Appointment", "2027-03-15")
     page = client.get(f"{base}?edit={row['id']}&month=2027-03&day=2027-03-20").text
     assert _selected(page) == "2027-03-20"
@@ -42,7 +42,7 @@ def test_a_day_that_is_asked_for_wins_over_the_day_of_the_opened_appointment(cli
 
 def test_an_appointment_that_names_only_the_month_puts_the_calendar_on_its_month(client):
     vid = create_vehicle(client, "Calendar Car")
-    base = f"/v/{slug(vid)}/e/appointments"
+    base = f"/v/{slug(vid)}/appointments"
     assert client.post(base, data={"title": "Some time", "kind": "other", "due_date": "2027-05"}, follow_redirects=False).status_code == 303
     with db.tx() as conn:
         row = conn.execute("SELECT id, month_only FROM appointments WHERE title = 'Some time'").fetchone()

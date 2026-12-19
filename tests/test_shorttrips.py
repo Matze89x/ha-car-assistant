@@ -116,13 +116,13 @@ def test_a_diesel_gets_the_tile_on_home_the_block_in_the_analysis_and_one_messag
     home = client.get(f"/v/{slug}").text
     assert "Mostly short trips" in home and "8 of 8 trips were short" in home and "Short trips" in home
     assert "Mostly short trips" not in client.get(f"/v/{petrol_slug}").text
-    analysis = client.get(f"/v/{slug}/e/trips?tab=analysis").text
+    analysis = client.get(f"/v/{slug}/trips?tab=analysis").text
     assert "Mostly short trips" in analysis and "a hint, not a diagnosis" in analysis and "Short in a row" in analysis
-    assert "Short in a row" not in client.get(f"/v/{petrol_slug}/e/trips?tab=analysis").text
+    assert "Short in a row" not in client.get(f"/v/{petrol_slug}/trips?tab=analysis").text
     with db.tx() as conn:
         vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()
         assert "short_trips" in notify.offered_events(conn, vehicle) and "short_trips" in notify.EVENTS
         lines, keys, pages = notify._lines_for(conn, vehicle, {"short_trips"}, datetime.now(UTC), "u1", i18n.translator("en"))
         assert len(lines) == 1 and "longer drive" in lines[0] and "damage" not in lines[0].lower() and len(keys) == 1
-        assert pages == {"/e/trips"}
+        assert pages == {"/trips"}
         assert notify._lines_for(conn, vehicle, {"maint_due"}, datetime.now(UTC), "u1", i18n.translator("en"))[0] == []

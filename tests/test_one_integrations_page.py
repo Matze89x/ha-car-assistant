@@ -40,7 +40,7 @@ def test_what_was_off_for_all_cars_is_off_in_every_car_and_the_old_list_is_gone(
         modules.fold_system_level(conn)  # safe to run again
         assert {vid: modules.vehicle_off(conn, vid) for vid in (one, two)} == before
     assert (
-        client.get(f"/v/{one}/e/tires").status_code == 404 and client.get(f"/v/{one}/e/trips").status_code == 200
+        client.get(f"/v/{one}/tires").status_code == 404 and client.get(f"/v/{one}/trips").status_code == 200
     )  # what a person sees is as it was
 
 
@@ -68,7 +68,7 @@ def test_the_way_back_from_a_function_that_is_off_leads_to_the_page_of_that_car(
     one, two = create_vehicle(client, "Alpha"), create_vehicle(client, "Beta")
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, two, "tires", False)
-    page = client.get(f"/v/{slug(two)}/e/tires")
+    page = client.get(f"/v/{slug(two)}/tires")
     assert page.status_code == 404
     card = re.search(r'<section class="card empty">.*?</section>', page.text, re.S).group(0)
     assert (

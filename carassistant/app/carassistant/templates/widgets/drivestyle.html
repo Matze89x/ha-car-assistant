@@ -2,7 +2,7 @@
 {# The Driving style tile (drivestyle.py): the figure out of 100 in a ring, the name of the style, the period; the amount of information is the widget setting
    "detail": simple = ring and name, standard = and the trend with the calmest part, detailed = the five parts as bars and the tip (wd-lv2: standard and up, wd-lv3:
    detailed only, wd-lvs: simple only). It stands only while there are drives to say something about. #}
-{% if ds_wd and ds_wd.ready %}{% call widget('steering', 'c3', _('ds.title'), '/e/trips?tab=analysis&ap=30', w.size) %}
+{% if ds_wd and ds_wd.ready %}{% call widget('steering', 'c3', _('ds.title'), '/trips?tab=analysis&ap=30', w.size) %}
   <div class="ds-w">
     <div class="ds-ring" role="img" aria-label="{{ ds_wd.score }} {{ _('ds.of') }}">{{ ring_svg(ds_wd.score, ds_wd.tone)|safe }}<b>{{ ds_wd.score }}</b></div>
     <div class="ds-t">

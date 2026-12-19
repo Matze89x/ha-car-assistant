@@ -64,7 +64,7 @@ def _log(vid):
 
 def test_a_command_goes_to_the_service_with_its_name_and_leaves_a_line_in_the_log(client, car, caplog):
     vid, pk, sent = car
-    base = f"/v/{slug(vid)}/integrations/{pk}/button"
+    base = f"/v/{slug(vid)}/plugins/{pk}/button"
     with caplog.at_level(logging.INFO, logger="carassistant.plugins"):
         done = client.post(f"{base}/lock")
     assert done.status_code == 200 and "addon-status ok" in done.text
@@ -77,7 +77,7 @@ def test_a_command_goes_to_the_service_with_its_name_and_leaves_a_line_in_the_lo
 
 def test_a_command_that_cannot_be_taken_back_lightly_is_asked_by_the_server(client, car):
     vid, pk, sent = car
-    base = f"/v/{slug(vid)}/integrations/{pk}/button"
+    base = f"/v/{slug(vid)}/plugins/{pk}/button"
     ask = client.post(f"{base}/unlock")  # a press without the answer yes
     assert (
         ask.status_code == 200 and 'name="confirmed" value="1"' in ask.text and sent == [] and _log(vid) == []
@@ -89,13 +89,13 @@ def test_a_command_that_cannot_be_taken_back_lightly_is_asked_by_the_server(clie
     assert level == "warn" and message.startswith("command unlock by ")  # a dangerous one is a warning line: it stands out in the log
     assert client.get(f"{base}/lock").status_code == 404  # (a command that is no question has no page)
     tile = client.get(f"/v/{slug(vid)}/plugins").text
-    assert f'href="/v/{slug(vid)}/integrations/{pk}/button/unlock"' in tile  # the tile links to the question instead of posting
-    assert f'action="/v/{slug(vid)}/integrations/{pk}/button/lock"' in tile  # and posts the harmless one at once
+    assert f'href="/v/{slug(vid)}/plugins/{pk}/button/unlock"' in tile  # the tile links to the question instead of posting
+    assert f'action="/v/{slug(vid)}/plugins/{pk}/button/lock"' in tile  # and posts the harmless one at once
 
 
 def test_a_failure_is_written_down_and_a_storm_is_stopped(client, car, monkeypatch, caplog):
     vid, pk, sent = car
-    base = f"/v/{slug(vid)}/integrations/{pk}/button"
+    base = f"/v/{slug(vid)}/plugins/{pk}/button"
     monkeypatch.setattr(pluginsvc, "call", lambda *a, **k: (False, "The car is asleep."))
     with caplog.at_level(logging.INFO, logger="carassistant.plugins"):
         failed = client.post(f"{base}/lock")
@@ -113,7 +113,7 @@ def test_a_failure_is_written_down_and_a_storm_is_stopped(client, car, monkeypat
 
 def test_a_scan_is_refused_while_the_car_says_its_ignition_is_off(client, car):
     vid, pk, sent = car
-    base = f"/v/{slug(vid)}/integrations/{pk}/button"
+    base = f"/v/{slug(vid)}/plugins/{pk}/button"
     unknown = client.post(f"{base}/scan")  # the car says nothing about its ignition: the scan is sent (reads only)
     assert unknown.status_code == 303 and sent[-1][1]["command"] == "scan"
     assert unknown.headers["location"].endswith(

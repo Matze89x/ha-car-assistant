@@ -100,10 +100,10 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('hab.admin_only') }}</p>
 </section>
 {% else %}
-<form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge" class="hb-form set-form" id="hbform" data-hb-form
-      data-preview="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/preview" data-entities="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/entities"
+<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/bridge" class="hb-form set-form" id="hbform" data-hb-form
+      data-preview="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/bridge/preview" data-entities="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/bridge/entities"
       data-saved="{{ _('hab.saved_auto') }}" data-all="{{ _('hab.show_all') }}" data-none="{{ _('hab.no_entities') }}" data-noha="{{ _('hab.no_ha') }}"
-      data-attributes="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/bridge/attributes" data-noattr="{{ _('hab.no_attributes') }}">
+      data-attributes="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/bridge/attributes" data-noattr="{{ _('hab.no_attributes') }}">
   <input type="hidden" name="menu" value="1">  {# the page has a switch for every interface: only what is switched on is read (habridge._wanted) #}
   <section class="card hb-intro">
     <h2>{{ icon('sitemap', 20) }} {{ _('hab.title') }}</h2>

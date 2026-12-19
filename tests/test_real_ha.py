@@ -47,7 +47,7 @@ class Car:
             entity, options = (spec, {}) if isinstance(spec, str) else spec
             form[f"e.{slot}"] = entity
             form.update({f"o.{slot}.{name}": value for name, value in options.items()})
-        assert self.client.post(f"/v/{self.vid}/integrations/{self.pk}/bridge", data=form).status_code == 303
+        assert self.client.post(f"/v/{self.vid}/plugins/{self.pk}/bridge", data=form).status_code == 303
 
     def pump(self, check, seconds=10.0):
         """What the loop of the app does: read whatever is due, again and again, until ``check()`` holds."""

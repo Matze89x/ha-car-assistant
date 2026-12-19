@@ -41,7 +41,7 @@ def test_the_insurance_details_show_only_for_an_insurance(width):
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(None) as (base, slug, _pk), Browser() as b:
-        b.open(f"{base}/v/{slug}/e/fixed", width, 1400, 1, settle=1.0)
+        b.open(f"{base}/v/{slug}/fixed", width, 1400, 1, settle=1.0)
         for kind in ("insurance", "parking", "leasing", "tax", "rent", "finance", "insurance"):
             got = json.loads(b.run(f"({STATE})({json.dumps(kind)})"))
             assert got["kind"] == kind and got["always"] and got["over"] <= 0, got

@@ -34,7 +34,7 @@ def test_the_tile_of_the_due_jobs_leads_the_extra_work_page_and_lists_the_due_on
     )
     for title, months, last in jobs:
         client.post(
-            f"{base}/e/tasks",
+            f"{base}/maintenance",
             data={
                 "title": title,
                 "interval_months": str(months),
@@ -44,7 +44,7 @@ def test_the_tile_of_the_due_jobs_leads_the_extra_work_page_and_lists_the_due_on
         )
     with db.tx() as conn:
         ids = {r["title"]: r["id"] for r in conn.execute("SELECT id, title FROM tasks WHERE vehicle_id = ?", (vid,))}
-    page = client.get(f"{base}/e/tasks").text
+    page = client.get(f"{base}/maintenance").text
     tile = page[page.index('class="card sh st-warn') : page.index("</section>", page.index('class="card sh st-warn'))]
     assert "1 overdue" in tile and "1 due soon" in tile and "1 in order" in tile  # the headline and the small states
     assert (
@@ -58,7 +58,7 @@ def test_the_tile_of_the_due_jobs_leads_the_extra_work_page_and_lists_the_due_on
     assert 'class="sh-foot"' in tile and "Current odometer" in tile  # only a small line
     with db.tx() as conn:  # nothing is due any more: the tile says so
         conn.execute("UPDATE tasks SET last_date = ? WHERE vehicle_id = ?", (today.isoformat(), vid))
-    fine = client.get(f"{base}/e/tasks").text
+    fine = client.get(f"{base}/maintenance").text
     assert 'class="card sh st-ok' in fine and "All in order" in fine and "sh-ring-c b" not in fine
 
 
@@ -78,7 +78,7 @@ def test_the_tile_of_the_due_jobs_puts_days_and_kilometres_in_one_order_at_the_p
             conn.execute("DELETE FROM odometer WHERE vehicle_id = ?", (vid,))
             summary.add_odometer(conn, vid, first, (date.today() - timedelta(days=100)).isoformat())
             summary.add_odometer(conn, vid, now, date.today().isoformat())
-        page = client.get(f"{base}/e/tasks").text
+        page = client.get(f"{base}/maintenance").text
         tile = page[page.index('class="sh-list"') : page.index("</ul>", page.index('class="sh-list"'))]
         return sorted(("Oil", "Wipers"), key=tile.index)
 

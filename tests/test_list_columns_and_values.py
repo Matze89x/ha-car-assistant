@@ -133,7 +133,7 @@ def test_the_settings_page_draws_the_right_input_for_each_column_and_the_dots(cl
                 pk,
             ),
         )
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     row = page[page.index('class="lf-row"') :]
     row = row[: row.index("</span>")]  # the first row
     assert re.search(r'<input type="date" name="licences__0c0"[^>]*value="2026-11-24"', row)

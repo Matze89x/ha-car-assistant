@@ -66,7 +66,7 @@ def test_the_form_checks_the_amount_and_the_dates_and_the_page_shows_the_payment
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "Fixed Car")
-    url = f"/v/{slug(vid)}/e/fixed"
+    url = f"/v/{slug(vid)}/fixed"
     first = (date.today() - timedelta(days=40)).isoformat()
     good = {"title": "Vehicle tax", "cost_kind": "tax", "cost": "199,50", "every": "year", "start_date": first}
     assert client.post(url, data={**good, "cost": "0"}).status_code == 400  # nothing to pay
@@ -75,11 +75,11 @@ def test_the_form_checks_the_amount_and_the_dates_and_the_page_shows_the_payment
     assert client.post(url, data=good).status_code in (200, 303)
     page = client.get(url)
     assert page.status_code == 200 and "Vehicle tax" in page.text and "199.5" in page.text
-    report = client.get(f"/v/{slug(vid)}/report")
+    report = client.get(f"/v/{slug(vid)}/costs")
     assert "Fixed costs" in report.text and "199" in report.text
-    only = client.get(f"/v/{slug(vid)}/report?c=fixed")
+    only = client.get(f"/v/{slug(vid)}/costs?c=fixed")
     assert "Vehicle tax" in only.text and "Yearly" in only.text
-    assert client.get(f"/v/{slug(vid)}/report?c=nonsense").status_code == 200  # an unknown category lists everything
+    assert client.get(f"/v/{slug(vid)}/costs?c=nonsense").status_code == 200  # an unknown category lists everything
 
 
 def test_a_single_payment_ignores_an_end_date(client):
@@ -94,7 +94,7 @@ def test_a_single_payment_ignores_an_end_date(client):
         "start_date": "2026-02-01",
         "end_date": "2026-03-01",
     }
-    assert client.post(f"/v/{slug(vid)}/e/fixed", data=data).status_code in (200, 303)
+    assert client.post(f"/v/{slug(vid)}/fixed", data=data).status_code in (200, 303)
     with db.tx() as conn:
         assert conn.execute("SELECT end_date FROM fixed_costs WHERE vehicle_id = ?", (vid,)).fetchone()[0] is None
 
@@ -106,18 +106,18 @@ def test_the_cost_page_has_two_tabs_with_symbols_and_the_fixed_costs_are_no_page
 
     vid = create_vehicle(client, "Tab Car")
     base = f"/v/{slug(vid)}"
-    for url, current in ((f"{base}/report", "report"), (f"{base}/e/fixed", "fixed")):
+    for url, current in ((f"{base}/costs", "report"), (f"{base}/fixed", "fixed")):
         page = client.get(url).text
         tabs = page.split('<nav class="seg-tabs')[1].split("</nav>")[0]
-        assert f'href="{base}/report"' in tabs and f'href="{base}/e/fixed"' in tabs and "Overview" in tabs and "Fixed costs" in tabs
+        assert f'href="{base}/costs"' in tabs and f'href="{base}/fixed"' in tabs and "Overview" in tabs and "Fixed costs" in tabs
         assert (
             tabs.count("<svg") == 2 and f'href="{base}/invoices"' not in tabs
         )  # a symbol on each tab; the invoices have no tab of their own
-        assert tabs.count('aria-current="page"') == 1 and (f'href="{base}/e/fixed" class="on"' in tabs) == (current == "fixed")
-    assert f"{base}/e/fixed" not in client.get(f"{base}/more").text  # one entry for the costs, not two
+        assert tabs.count('aria-current="page"') == 1 and (f'href="{base}/fixed" class="on"' in tabs) == (current == "fixed")
+    assert f"{base}/fixed" not in client.get(f"{base}/more").text  # one entry for the costs, not two
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "report", False)
-    assert client.get(f"{base}/e/fixed").status_code == 404  # they follow the switch of the cost page
+    assert client.get(f"{base}/fixed").status_code == 404  # they follow the switch of the cost page
 
 
 def test_a_card_shows_date_name_kind_and_amount_and_the_rest_sits_behind_details(client):
@@ -125,7 +125,7 @@ def test_a_card_shows_date_name_kind_and_amount_and_the_rest_sits_behind_details
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "Card Car")
-    url = f"/v/{slug(vid)}/e/fixed"
+    url = f"/v/{slug(vid)}/fixed"
     data = {
         "title": "Example insurance",
         "cost_kind": "insurance",
@@ -150,7 +150,7 @@ def test_leasing_financing_and_rent_are_kinds_of_fixed_costs(client):
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "Lease Car")
-    url = f"/v/{slug(vid)}/e/fixed"
+    url = f"/v/{slug(vid)}/fixed"
     for kind in ("leasing", "finance", "rent", "plan", "services"):
         data = {"title": f"A {kind}", "cost_kind": kind, "cost": "299", "every": "month", "start_date": "2026-01-15"}
         assert client.post(url, data=data).status_code in (200, 303), kind
@@ -176,7 +176,7 @@ def test_the_scan_button_in_the_header_opens_a_window_that_says_what_happens_to_
 
     vid = create_vehicle(client, "Scan Car")
     base = f"/v/{slug(vid)}"
-    for url in (f"{base}/e/fixed",):
+    for url in (f"{base}/fixed",):
         page = client.get(url).text
         assert 'data-open="invdlg"' in page and 'aria-haspopup="dialog"' in page, url
         from carassistant import icons
@@ -205,7 +205,7 @@ def test_a_leasing_a_financing_and_a_rent_have_a_contract_that_no_other_kind_kee
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "Contract Car")
-    url = f"/v/{slug(vid)}/e/fixed"
+    url = f"/v/{slug(vid)}/fixed"
     page = client.get(url).text
     assert "Contract details - for the end of the contract and a comparison" in page and page.count("fx-contract") >= 8
     for name in ("lessor", "lease_no", "lease_km", "excess_km_price", "down_payment", "final_payment", "lease_end"):

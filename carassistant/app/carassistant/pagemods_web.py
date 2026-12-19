@@ -110,7 +110,7 @@ def _frame_address(request: Request, conn, vehicle, page: dict) -> str:
 def section_tabs(vehicle, mod: dict, page: dict) -> list[dict] | None:
     """The tab bar of an integration with several pages (one page: none). Every tab carries the symbol of its page (or of the integration); on a narrow
     screen the bar then shows the symbols only (``fold``), the name stays in the title and for screen readers."""
-    base = f"/v/{vehicle['slug']}/m/{mod['addon_id']}"
+    base = f"/v/{vehicle['slug']}/pages/{mod['addon_id']}"
     shown = [p for p in mod["pages"] if not p.get("hidden")]
     if len(shown) < 2:
         return None
@@ -128,7 +128,7 @@ def bundle_head_of(mod: dict, tabs) -> dict | None:
 
 
 def _context(conn, vehicle, mod: dict, page: dict, reveal: int | None = None):
-    base = f"/v/{vehicle['slug']}/m/{mod['addon_id']}"
+    base = f"/v/{vehicle['slug']}/pages/{mod['addon_id']}"
     tabs = section_tabs(vehicle, mod, page)
     return {
         **vehicle_ctx(conn, vehicle, navigation.X + mod["addon_id"]),
@@ -189,7 +189,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 bundle_head=bundle_head_of(mod, tabs),
                 choices=choices,
                 key=key,
-                data_url=f"/v/{vehicle['slug']}/m/{addon_id}/{page['id']}/series.json",
+                data_url=f"/v/{vehicle['slug']}/pages/{addon_id}/{page['id']}/series.json",
             )
         if page.get("kind") == "table":
             cols = [
@@ -291,7 +291,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 ring=ring,
                 addon=addon,
                 range_choices=reminders.RANGE_CHOICES,
-                base_url=f"/v/{vehicle['slug']}/m/{addon_id}/{page['id']}",
+                base_url=f"/v/{vehicle['slug']}/pages/{addon_id}/{page['id']}",
             )
         raw = request.query_params.get("reveal", "")
         ctx = _context(conn, vehicle, mod, page, int(raw) if raw.isdigit() else None)
@@ -301,12 +301,12 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
     return response
 
 
-@app.get("/v/{vid}/m/{addon_id}")
+@app.get("/v/{vid}/pages/{addon_id}")
 def module_home(request: Request, vid: int, addon_id: str):
     return _show(request, vid, addon_id, None)
 
 
-@app.get("/v/{vid}/m/{addon_id}/{page_id}/series.json")
+@app.get("/v/{vid}/pages/{addon_id}/{page_id}/series.json")
 def chart_series(request: Request, vid: int, addon_id: str, page_id: str):
     """The data of the big chart: ``?key=<series>`` -> ``{"key", "label", "unit", "drives": [{"drive", "points": [[t, v], ...]}]}`` (what a plugin sent, else ``history_route``)."""
     from . import display, seriesdata
@@ -336,7 +336,7 @@ def chart_series(request: Request, vid: int, addon_id: str, page_id: str):
     )
 
 
-@app.get("/v/{vid}/m/{addon_id}/{page_id}")
+@app.get("/v/{vid}/pages/{addon_id}/{page_id}")
 def module_page(request: Request, vid: int, addon_id: str, page_id: str):
     return _show(request, vid, addon_id, page_id)
 
@@ -350,12 +350,12 @@ async def _save(request: Request, vid: int, addon_id: str, page_id: str, row_id:
         if mod is None or page is None:
             return go(request, f"/v/{vid}/integrations", "addon.err_id")
         if page.get("kind") == "table":  # read only: the plugin writes the entries
-            return go(request, f"/v/{vid}/m/{addon_id}/{page_id}")
+            return go(request, f"/v/{vid}/pages/{addon_id}/{page_id}")
         old = None
         if row_id is not None:
             old = pagemods.get(conn, vid, addon_id, row_id)
             if old is None or old["page"] != page_id:
-                return go(request, f"/v/{vid}/m/{addon_id}/{page_id}")
+                return go(request, f"/v/{vid}/pages/{addon_id}/{page_id}")
         try:
             if old and form.get("same_as_old"):  # "new = old": a compared field goes back to its original value
                 for f in page["fields"]:
@@ -373,10 +373,10 @@ async def _save(request: Request, vid: int, addon_id: str, page_id: str, row_id:
     if error:
         return _show(request, vid, addon_id, page_id, form=form, error=error, edit_id=row_id, status=400)
     events.changed()
-    return go(request, f"/v/{vid}/m/{addon_id}/{page_id}", "saved")
+    return go(request, f"/v/{vid}/pages/{addon_id}/{page_id}", "saved")
 
 
-@app.post("/v/{vid}/m/{addon_id}/{page_id}/limits")
+@app.post("/v/{vid}/pages/{addon_id}/{page_id}/limits")
 async def display_limits(request: Request, vid: int, addon_id: str, page_id: str):
     """(Before the route of one entry.) The window *Adjust limits* of a ``display`` page: the person's own empty / full / yellow / red for this car."""
     from . import display
@@ -390,12 +390,12 @@ async def display_limits(request: Request, vid: int, addon_id: str, page_id: str
             return go(request, f"/v/{vid}/integrations", "addon.err_id")
         error = display.save_limits(conn, vid, addon_id, page, form, display.layout(conn, vid, page, addon_id)[0])
     if error:
-        return go(request, f"/v/{vid}/m/{addon_id}/{page_id}", error)
+        return go(request, f"/v/{vid}/pages/{addon_id}/{page_id}", error)
     events.changed()
-    return go(request, f"/v/{vid}/m/{addon_id}/{page_id}", "saved")
+    return go(request, f"/v/{vid}/pages/{addon_id}/{page_id}", "saved")
 
 
-@app.post("/v/{vid}/m/{addon_id}/{page_id}/order")
+@app.post("/v/{vid}/pages/{addon_id}/{page_id}/order")
 async def module_order(request: Request, vid: int, addon_id: str, page_id: str):
     """(Before the route of one entry, which would take "order" for an id.) The entries of a sortable page in the order the person dragged them into (``order=<id>,<id>,...``)."""
     form = await form_dict(request)
@@ -408,24 +408,24 @@ async def module_order(request: Request, vid: int, addon_id: str, page_id: str):
     return JSONResponse({"ok": True})
 
 
-@app.post("/v/{vid}/m/{addon_id}/{page_id}")
+@app.post("/v/{vid}/pages/{addon_id}/{page_id}")
 async def module_add(request: Request, vid: int, addon_id: str, page_id: str):
     return await _save(request, vid, addon_id, page_id, None)
 
 
-@app.post("/v/{vid}/m/{addon_id}/{page_id}/{row_id}")
+@app.post("/v/{vid}/pages/{addon_id}/{page_id}/{row_id}")
 async def module_edit(request: Request, vid: int, addon_id: str, page_id: str, row_id: int):
     return await _save(request, vid, addon_id, page_id, row_id)
 
 
-@app.post("/v/{vid}/m/{addon_id}/{page_id}/{row_id}/delete")
+@app.post("/v/{vid}/pages/{addon_id}/{page_id}/{row_id}/delete")
 def module_delete(request: Request, vid: int, addon_id: str, page_id: str, row_id: int):
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         if pagemods.module(conn, vid, addon_id) and (row := pagemods.get(conn, vid, addon_id, row_id)) and row["page"] == page_id:
             pagemods.delete(conn, row_id)
     events.changed()
-    return go(request, f"/v/{vid}/m/{addon_id}/{page_id}", "deleted")
+    return go(request, f"/v/{vid}/pages/{addon_id}/{page_id}", "deleted")
 
 
 @app.post("/v/{vid}/reminders/{addon_id}/{rule_id}/done")
@@ -437,7 +437,7 @@ async def reminder_done(request: Request, vid: int, addon_id: str, rule_id: str)
         vehicle = vehicle_or_404(conn, vid)
         reminders.done(conn, vid, addon_id, rule_id)
     events.changed()
-    return go(request, f"/v/{vehicle['slug']}/e/fuel" if form.get("back") == "fuel" else f"/v/{vehicle['slug']}", "saved")
+    return go(request, f"/v/{vehicle['slug']}/fuel" if form.get("back") == "fuel" else f"/v/{vehicle['slug']}", "saved")
 
 
 @app.post("/v/{vid}/reminders/{addon_id}/{rule_id}/plan")
@@ -473,7 +473,7 @@ async def reminder_plan(request: Request, vid: int, addon_id: str, rule_id: str)
         elif form.get("mark", "").isdigit():
             reminders.plan_filled(conn, vid, addon_id, rule_id, int(form["mark"]), form.get("filled") == "1")
         slug = vehicle["slug"]
-    back = {"home": f"/v/{slug}", "fuel": f"/v/{slug}/e/fuel"}.get(form.get("back", ""), f"/v/{slug}/m/{addon_id}")
+    back = {"home": f"/v/{slug}", "fuel": f"/v/{slug}/fuel"}.get(form.get("back", ""), f"/v/{slug}/pages/{addon_id}")
     events.changed()
     return go(request, back, "saved")
 

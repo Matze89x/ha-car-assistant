@@ -330,13 +330,13 @@ def test_the_odometer_list_marks_what_does_not_fit_and_a_plain_reading_can_be_de
             conn, vid, "trips", True
         )  # with trips on the list is a window of the trips page, and the old address leads there
     old = client.get(f"/v/{slug(vid)}/odometer", follow_redirects=False)
-    assert old.status_code == 303 and old.headers["location"].endswith(f"/v/{slug(vid)}/e/trips?tab=odometer")
-    page = client.get(f"/v/{slug(vid)}/e/trips?tab=odometer").text
+    assert old.status_code == 303 and old.headers["location"].endswith(f"/v/{slug(vid)}/trips?tab=odometer")
+    page = client.get(f"/v/{slug(vid)}/trips?tab=odometer").text
     assert 'id="odo-readings"' in page and 'class="odo-hrow odd"' in page and page.count("odo-hrow") == 4 and 'class="odo-check"' in page
     assert (
-        'id="odo-readings"' not in client.get(f"/v/{slug(vid)}/e/trips").text
+        'id="odo-readings"' not in client.get(f"/v/{slug(vid)}/trips").text
     )  # the trips page opens on the trips: the readings are a tab of it
-    assert 'id="odo-readings"' not in client.get(f"/v/{slug(vid)}/edit").text  # the passport holds what is set, not a running list
+    assert 'id="odo-readings"' not in client.get(f"/v/{slug(vid)}/vehicle").text  # the passport holds what is set, not a running list
     dashboard = client.get(f"/v/{slug(vid)}").text
     assert (
         "odo-all odd" in dashboard and f'href="/v/{slug(vid)}/odometer"' in dashboard
@@ -380,7 +380,7 @@ def test_the_odometer_list_loads_month_by_month_and_stays_when_a_plugin_reports_
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "trips", True)
     assert client.get(own, follow_redirects=False).status_code == 303  # with trips on the list is a tab of the trips page
-    tab = f"/v/{slug(vid)}/e/trips?tab=odometer"
+    tab = f"/v/{slug(vid)}/trips?tab=odometer"
     window = client.get(tab).text
     assert window.count('<details class="odo-month') == 3 and "opage=2" in window and 'id="odo-readings"' in window
     assert client.get(tab + "&opage=2").text.count('<details class="odo-month') == 3
@@ -395,7 +395,7 @@ def test_the_odometer_list_loads_month_by_month_and_stays_when_a_plugin_reports_
     assert 'id="odo-readings"' in reported and 'class="odo-add"' not in reported  # the list stays, the box to type in is gone
     assert "Plugin: Plug" in reported and f"/odometer/{newest}/delete" in reported  # it says who entered the reading, and it can be deleted
     assert "A plugin or Home Assistant reports the odometer" in reported
-    assert "?tab=odometer" in client.get(f"/v/{slug(vid)}/e/trips").text  # (the tab is there)
+    assert "?tab=odometer" in client.get(f"/v/{slug(vid)}/trips").text  # (the tab is there)
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "trips", False)
     assert "A plugin or Home Assistant reports the odometer" in client.get(own).text  # (the page of its own says the same)
@@ -415,7 +415,7 @@ def test_the_odometer_entry_is_at_the_top_of_the_list_when_no_plugin_reports_it(
     assert (
         'class="odo-add"' in page and 'name="odometer"' in page and f"/v/{slug(vid)}/odometer/quick" in page and "data-scan-btn" in page
     )  # typed by hand: the entry box (with the photo button) sits at the top of the readings
-    assert 'class="odo-add"' not in client.get(f"/v/{slug(vid)}/edit").text  # (the passport has none: its data are set, not running)
+    assert 'class="odo-add"' not in client.get(f"/v/{slug(vid)}/vehicle").text  # (the passport has none: its data are set, not running)
     with db.tx() as conn:
         conn.execute("UPDATE odometer SET source = 'plugin-x' WHERE vehicle_id = ?", (vid,))
     assert 'class="odo-add"' not in client.get(f"/v/{slug(vid)}/odometer").text  # the car reports it: nothing to type
@@ -547,7 +547,7 @@ def test_the_start_list_opens_the_odometer_plate_and_the_fill_up_form(client):
         f"/v/{slug(vid)}/start/odometer" in page and f"/v/{slug(vid)}/start/fuel" in page
     )  # the server notes the row, then leads on (test_start_list.py)
     assert client.get(f"/v/{slug(vid)}/start/odometer", follow_redirects=False).headers["location"] == f"/v/{slug(vid)}#odometer"
-    assert client.get(f"/v/{slug(vid)}/start/fuel", follow_redirects=False).headers["location"] == f"/v/{slug(vid)}/e/fuel#fuel-add"
+    assert client.get(f"/v/{slug(vid)}/start/fuel", follow_redirects=False).headers["location"] == f"/v/{slug(vid)}/fuel#fuel-add"
 
 
 def test_photos_are_read_by_the_real_text_recognition_when_it_is_installed():

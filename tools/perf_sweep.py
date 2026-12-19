@@ -4,7 +4,7 @@ Builds a temporary installation with 15 demo cars, adds a lot of made-up rows to
 history, debug lines, parts, appointments ...), opens every page it can reach by its links (in-process, the way the tests do) and tells the slowest.
 The made-up data is only for this measurement; nothing of it goes anywhere.
 
-  python tools/perf_sweep.py [--cars 15] [--scale 1] [--limit 110] [--top 12] [--profile /v/demo-diesel/e/fuel [--profile-filter carassistant]]
+  python tools/perf_sweep.py [--cars 15] [--scale 1] [--limit 110] [--top 12] [--profile /v/demo-diesel/fuel [--profile-filter carassistant]]
 
 ``--scale 3`` triples every table (a heavier car than most will ever have). Exit code 1 when a page needs more than ``--limit`` milliseconds (a warm
 second request). ``--profile PAGE`` prints where the time of that page goes.
@@ -50,7 +50,9 @@ def build(data: Path, cars: int, scale: float) -> list[str]:
 
     ms.seed(data, "en")
     import demo_data
-    from carassistant import config, db, slugs as slugmod  # noqa: F401  (config first: it reads the environment)
+
+    from carassistant import config, db  # noqa: F401  (config first: it reads the environment)
+    from carassistant import slugs as slugmod
 
     rnd = random.Random(7)
     today = date.today()

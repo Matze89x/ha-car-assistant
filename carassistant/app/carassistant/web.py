@@ -25,6 +25,7 @@ from . import (
     __version__,
     access,
     accounts,
+    addonurl,
     aliases,
     appicon,
     appupdate,
@@ -217,6 +218,7 @@ templates.env.globals["form_fields"] = (
     entities.form_fields
 )  # the order of a form: the field that names the entry first, on a row of its own
 templates.env.globals["wide_field"] = entities.wide_field
+templates.env.globals["url_name"] = entities.url_name  # the name of a list in the address (``tasks`` is ``maintenance``)
 templates.env.globals["items_view"] = addons_mod.item_rows.view  # a setting of the type ``items``: its rows for the page (items.py)
 templates.env.globals["ring_svg"] = charts.ring_svg  # a ring for a figure out of 100 (the driving style)
 templates.env.globals["ds_tone"] = drivestyle.tone
@@ -381,7 +383,7 @@ async def guard(request: Request, call_next):
         )  # (cheap: the saved address is remembered for a few seconds; it writes only when it is Home Assistant's own)
     shown = re.match(r"^/v/([^/]+)(/.*)?$", request.url.path)
     named = bool(shown and not shown.group(1).isdigit())  # /v/<name>/... works like /v/<id>/... (numeric addresses keep working, too)
-    found, off, owner = True, False, None
+    found, off, owner, moved = True, False, None, None
     with db.tx() as conn:  # ONE connection for everything the guard asks the database: each one costs a good millisecond on every page
         if named:
             vid = slugs.id_for(conn, shown.group(1))
@@ -390,6 +392,10 @@ async def guard(request: Request, call_next):
             else:
                 rewritten = f"/v/{vid}{shown.group(2) or ''}"
                 request.scope["path"], request.scope["raw_path"] = rewritten, rewritten.encode()
+        if found and re.search(r"/(integrations|plugins|e|m|records|tasks|report|edit)(/|$)", request.scope["path"]):
+            moved = addonurl.current_address(
+                conn, request.scope["path"]
+            )  # a plugin asked for as an integration (or the other way round): the right address
         module_key = (
             modules.module_for_path(request.scope["path"]) if found else None
         )  # the numeric form: /v/<name>/... was rewritten above
@@ -402,6 +408,10 @@ async def guard(request: Request, call_next):
             )  # how many cards a list loads at a time (the person's choice)
     if not found:
         return render(request, "error.html", status=404, nf_path=request.url.path[:120])
+    if moved:  # (307: the method and the form stay, so an old form still saves)
+        keep = shown.group(1) if shown else ""
+        target = re.sub(r"^/v/\d+", f"/v/{keep}", moved) if keep else moved
+        return RedirectResponse(f"{request.state.base}{target}" + (f"?{request.url.query}" if request.url.query else ""), status_code=307)
     if off:
         return render(
             request,
@@ -535,7 +545,7 @@ def _nav_section(path: str) -> str:
     return "home"
 
 
-_SWITCH_SAME_PAGE = ("/more", "/security", "/files", "/integrations", "/edit")
+_SWITCH_SAME_PAGE = ("/more", "/security", "/files", "/integrations", "/plugins", "/vehicle")
 
 
 def _switch_suffix(path: str, on_more: bool) -> str:
@@ -544,7 +554,7 @@ def _switch_suffix(path: str, on_more: bool) -> str:
         return ""
     parts = path.rstrip("/").split("/")  # ['', 'v', '<id>', ...]
     rest = "/" + "/".join(parts[3:]) if len(parts) > 3 and parts[1] == "v" else ""
-    if rest in _SWITCH_SAME_PAGE or (rest.startswith("/e/") and rest.count("/") == 2):
+    if rest in _SWITCH_SAME_PAGE or (rest.count("/") == 1 and entities.key_of_url(rest[1:]) in entities.ENTITIES):
         return rest
     return "/more"
 
@@ -568,11 +578,11 @@ def _app_car(request: Request, conn) -> sqlite3.Row | None:
 
 
 BACK_RULES = (
-    (r"(/v/[^/]+)/integrations/\d+/(?:service|setup|token)", r"\1/plugins"),
+    (r"(/v/[^/]+)/(plugins|integrations)/\d+/(?:service|setup|token)", r"\1/\2"),
     (r"(/v/[^/]+)/debug", r"\1/plugins"),
-    (r"(/v/[^/]+)/trips/\d+", r"\1/e/trips"),
-    (r"(/v/[^/]+)/invoices/\d+", r"\1/e/fixed"),  # one paper that waits: Back to the fixed costs, where it waits
-    (r"(/v/[^/]+)/media", r"\1/edit"),
+    (r"(/v/[^/]+)/trips/\d+", r"\1/trips"),
+    (r"(/v/[^/]+)/invoices/\d+", r"\1/fixed"),  # one paper that waits: Back to the fixed costs, where it waits
+    (r"(/v/[^/]+)/media", r"\1/vehicle"),
     (r"(/v/[^/]+)/widgets", r"\1"),
     (r"(/v/[^/]+)/packages/\d+/(plugin|integration)/[^/]+", r"\1/\2s/add"),
     (r"(/v/[^/]+)/(plugin|integration)s/sources", r"\1/\2s/add"),
@@ -580,8 +590,8 @@ BACK_RULES = (
 
 
 ADDON_PAGE = re.compile(
-    r"(/v/[^/]+)/integrations/(\d+)(?:/.*)?"
-)  # a page of ONE plugin / integration (settings, logs, guide, ...); its own page /m/<id> has its own entry
+    r"(/v/[^/]+)/(?:plugins|integrations)/(\d+)(?:/.*)?"
+)  # a page of ONE plugin / integration (settings, logs, guide, ...); its own page /pages/<id> has its own entry
 ADDON_LIST = re.compile(r"(/v/[^/]+)/(plugins|integrations)(?:/.*)?")  # a list of them and its tabs (Manage, Connections, Add, Sources)
 
 
@@ -591,7 +601,7 @@ def _addon_area(conn: sqlite3.Connection, path: str) -> str | None:
     hit = ADDON_PAGE.fullmatch(path)
     if hit:
         row = conn.execute("SELECT kind FROM vehicle_addons WHERE id = ?", (int(hit[2]),)).fetchone()
-        return f"{hit[1]}/{'integrations' if row and row['kind'] == 'integration' else 'plugins'}" if row else None
+        return f"{hit[1]}/{addonurl.word(row['kind'])}" if row else None
     hit = ADDON_LIST.fullmatch(path)
     return f"{hit[1]}/{hit[2]}" if hit else None
 
@@ -1581,7 +1591,7 @@ async def odometer_quick(request: Request, vid: int):
 def odometer_home(conn: sqlite3.Connection, vid: int) -> str:
     """Where the list of odometer readings is for this car: a window of the trips page - or, while the trips are switched off for the car (a new car starts
     without them), a page of its own that no menu lists."""
-    return f"/v/{vid}/odometer" if "trips" in modules.disabled(conn, vid) else f"/v/{vid}/e/trips?tab=odometer"
+    return f"/v/{vid}/odometer" if "trips" in modules.disabled(conn, vid) else f"/v/{vid}/trips?tab=odometer"
 
 
 ODO_MONTHS = 3  # months per batch of the list of readings (a heavy car has some hundred readings a month: three keep the first page small and quick, the next batch loads while scrolling)
@@ -1641,7 +1651,7 @@ async def odometer_delete(request: Request, vid: int, row_id: int):
     return go(request, home, "deleted")
 
 
-@app.get("/v/{vid}/edit")
+@app.get("/v/{vid}/vehicle")
 def vehicle_edit(request: Request, vid: int):
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
@@ -1665,7 +1675,7 @@ def vehicle_edit(request: Request, vid: int):
         )
 
 
-@app.post("/v/{vid}/edit")
+@app.post("/v/{vid}/vehicle")
 async def vehicle_update(request: Request, vid: int):
     raw = await request.form()
     form = {k: v for k, v in raw.items() if isinstance(v, str)}
@@ -1689,7 +1699,7 @@ async def vehicle_update(request: Request, vid: int):
         publisher.rebuild([vid])  # Home Assistant builds an entity ID from the name only once: a renamed car gets its entities anew
     events.changed()
     return go(
-        request, f"/v/{new_slug}/edit", "saved"
+        request, f"/v/{new_slug}/vehicle", "saved"
     )  # every Save of the form saves everything that changed - and the page falls back to the passport
 
 
@@ -2075,7 +2085,7 @@ def _entity_list_href(vid: int, key: str, request: Request) -> str:
             or (name == "ps" and re.fullmatch(r"[a-z]{1,12}", value))
         ):
             keep.append(f"{name}={value}")
-    return f"/v/{vid}/e/{key}" + (("?" + "&".join(keep)) if keep else "")
+    return f"/v/{vid}/{entities.url_name(key)}" + (("?" + "&".join(keep)) if keep else "")
 
 
 def entity_page(request: Request, vid: int, key: str, form: dict | None = None, error=None, edit_id: int | None = None, status: int = 200):
@@ -2166,10 +2176,20 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
             ctx[
                 "section_tabs"
             ] = [  # the groups of the page: the trips, what they say, the km counters, the odometer readings - a symbol each like every bar of tabs
-                {"href": f"/v/{slug}/e/trips", "title": say("trips.tab_trips"), "icon": "route", "on": tab == "trips", "fold": True},
-                {"href": f"/v/{slug}/e/trips?tab=analysis", "title": say("trips.tab_analysis"), "icon": "chart", "on": tab == "analysis"},
-                {"href": f"/v/{slug}/e/trips?tab=counters", "title": say("tp.counters"), "icon": "counters", "on": tab == "counters"},
-                {"href": f"/v/{slug}/e/trips?tab=odometer", "title": say("odo.history_title"), "icon": "counter", "on": tab == "odometer"},
+                {"href": f"/v/{slug}/trips", "title": say("trips.tab_trips"), "icon": "route", "on": tab == "trips", "fold": True},
+                {
+                    "href": f"/v/{slug}/trips?tab=analysis",
+                    "title": say("trips.tab_analysis"),
+                    "icon": "chart",
+                    "on": tab == "analysis",
+                },
+                {"href": f"/v/{slug}/trips?tab=counters", "title": say("tp.counters"), "icon": "counters", "on": tab == "counters"},
+                {
+                    "href": f"/v/{slug}/trips?tab=odometer",
+                    "title": say("odo.history_title"),
+                    "icon": "counter",
+                    "on": tab == "odometer",
+                },
             ]
             odo = summary.current_odometer(conn, vid)
             extra.update(
@@ -2436,7 +2456,7 @@ def fuel_tabs(vehicle: sqlite3.Row, view: dict, t) -> list[dict] | None:
     are named as such (*Fuel*, *Charging*); two fuels (petrol and gas) by their own names."""
     if not view["two"]:
         return None
-    base = f"/v/{vehicle['slug'] or vehicle['id']}/e/fuel"
+    base = f"/v/{vehicle['slug'] or vehicle['id']}/fuel"
     mixed = any(e["electric"] for e in view["energies"]) and not all(e["electric"] for e in view["energies"])
     tabs = []
     for e in view["energies"]:
@@ -2547,8 +2567,9 @@ def tire_pressure_context(conn: sqlite3.Connection, vid: int, chosen: str | None
     }
 
 
-@app.get("/v/{vid}/e/{key}")
+@app.get("/v/{vid}/{key:entity}")
 def entity_list(request: Request, vid: int, key: str):
+    key = entities.key_of_url(key)
     if key in startlist.VISITS:  # a visit of the page of a row of the Get started list counts like opening the row
         with db.tx() as conn:
             vehicle_or_404(conn, vid)
@@ -2556,7 +2577,7 @@ def entity_list(request: Request, vid: int, key: str):
     if key == "counters":  # the km counters live on the trips page now
         with db.tx() as conn:
             slug = vehicle_or_404(conn, vid)["slug"]
-        return RedirectResponse(f"{request.state.base}/v/{slug}/e/trips?tab=counters", status_code=303)
+        return RedirectResponse(f"{request.state.base}/v/{slug}/trips?tab=counters", status_code=303)
     if key == "trips":
         with db.tx() as conn:
             trips.from_track(conn, vid)  # a drive that has ended since the last visit becomes a trip now
@@ -2600,7 +2621,7 @@ def _mount_tire(conn: sqlite3.Connection, vid: int, row_id: int) -> None:
     )
 
 
-@app.post("/v/{vid}/e/tires/pressure")
+@app.post("/v/{vid}/tires/pressure")
 async def tire_pressure_save(request: Request, vid: int):
     form = await form_dict(request)
     season = form.get("season", "")
@@ -2609,13 +2630,13 @@ async def tire_pressure_save(request: Request, vid: int):
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         _save_pressure(conn, vid, season, form)
-    return go(request, f"/v/{vid}/e/tires?ps={season}", "saved")
+    return go(request, f"/v/{vid}/tires?ps={season}", "saved")
 
 
 _TIRE_FIELDS = ("name", "size", "rear_size", "storage", "notes")
 
 
-@app.post("/v/{vid}/e/tires/save")
+@app.post("/v/{vid}/tires/save")
 async def tire_save_all(request: Request, vid: int):
     """The one Save of the tyre edit page: the pressures and the sets of all three seasons; the button *The tyres were mounted* of a set mounts it (and saves); *Clear* of a set removes it."""
     form = await form_dict(request)
@@ -2653,7 +2674,7 @@ async def tire_save_all(request: Request, vid: int):
     except FormError as exc:
         return entity_page(request, vid, "tires", form, exc.args, status=400)
     events.changed()
-    return go(request, f"/v/{vid}/e/tires?ps={shown}", "saved")
+    return go(request, f"/v/{vid}/tires?ps={shown}", "saved")
 
 
 def entry_base(vehicle: sqlite3.Row, key: str, form: dict) -> str:
@@ -2668,7 +2689,7 @@ def entry_back(key: str, values: dict) -> str:
     """The page an entry goes back to after it was saved: the list of its kind - a fill-up on the tab of its energy."""
     if key == "counters":
         return "trips?tab=counters"
-    return "fuel?kind=second" if key == "fuel" and values.get("fuel_kind") == "second" else key
+    return "fuel?kind=second" if key == "fuel" and values.get("fuel_kind") == "second" else entities.url_name(key)
 
 
 async def paid_rate(key: str, form: dict) -> tuple[str, float] | None:
@@ -2700,8 +2721,9 @@ def note_paid(conn: sqlite3.Connection, row_id: int, paid: dict) -> None:
     conn.execute("UPDATE fuel SET paid_total = ?, paid_cur = ? WHERE id = ?", (paid.get("paid_total"), paid.get("paid_cur"), row_id))
 
 
-@app.post("/v/{vid}/e/{key}")
+@app.post("/v/{vid}/{key:entity}")
 async def entity_add(request: Request, vid: int, key: str):
+    key = entities.key_of_url(key)
     entity = ENTITIES.get(key)
     if entity is None:
         raise HTTPException(404)
@@ -2729,11 +2751,12 @@ async def entity_add(request: Request, vid: int, key: str):
     except FormError as exc:
         return entity_page(request, vid, "trips" if key == "counters" else key, form, exc.args, status=400)
     events.changed()
-    return go(request, f"/v/{vid}/e/{entry_back(key, values)}", "inv_booked" if from_invoice else "saved")
+    return go(request, f"/v/{vid}/{entry_back(key, values)}", "inv_booked" if from_invoice else "saved")
 
 
-@app.post("/v/{vid}/e/{key}/{row_id}")
+@app.post("/v/{vid}/{key:entity}/{row_id:int}")
 async def entity_update(request: Request, vid: int, key: str, row_id: int):
+    key = entities.key_of_url(key)
     entity = ENTITIES.get(key)
     if entity is None:
         raise HTTPException(404)
@@ -2759,11 +2782,12 @@ async def entity_update(request: Request, vid: int, key: str, row_id: int):
     except FormError as exc:
         return entity_page(request, vid, "trips" if key == "counters" else key, form, exc.args, edit_id=row_id, status=400)
     events.changed()
-    return go(request, f"/v/{vid}/e/{entry_back(key, values)}", "saved")
+    return go(request, f"/v/{vid}/{entry_back(key, values)}", "saved")
 
 
-@app.post("/v/{vid}/e/{key}/{row_id}/delete")
+@app.post("/v/{vid}/{key:entity}/{row_id:int}/delete")
 def entity_delete(request: Request, vid: int, key: str, row_id: int):
+    key = entities.key_of_url(key)
     entity = ENTITIES.get(key)
     if entity is None:
         raise HTTPException(404)
@@ -2775,10 +2799,10 @@ def entity_delete(request: Request, vid: int, key: str, row_id: int):
             kind = row["fuel_kind"] if row else None
         entities.delete(conn, entity, vid, row_id)
     events.changed()
-    return go(request, f"/v/{vid}/e/{entry_back(key, {'fuel_kind': kind})}", "deleted")
+    return go(request, f"/v/{vid}/{entry_back(key, {'fuel_kind': kind})}", "deleted")
 
 
-@app.post("/v/{vid}/e/tasks/{row_id}/done")
+@app.post("/v/{vid}/maintenance/{row_id}/done")
 async def task_done(request: Request, vid: int, row_id: int):
     """A job is done: today's date and the odometer (or the km typed in the shown unit) become its last completion - and the service book gets a line for it,
     ALWAYS: what was done stands in the book (owner's order 2026-12-05; there is no switch, a posted ``book`` means nothing). Only when the book has an entry of
@@ -2793,32 +2817,32 @@ async def task_done(request: Request, vid: int, row_id: int):
             typed = None
         summary.mark_task_done(conn, vid, row_id, typed)
     events.changed()
-    return go(request, f"/v/{vid}/e/tasks", "saved")
+    return go(request, f"/v/{vid}/maintenance", "saved")
 
 
-@app.post("/v/{vid}/e/appointments/{row_id}/done")
+@app.post("/v/{vid}/appointments/{row_id}/done")
 def appointment_done(request: Request, vid: int, row_id: int):
     """The check mark on the row of an appointment: it is done now. One that repeats makes the next one (entities.py: the hook after a save)."""
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         entities.update(conn, entities.APPOINTMENTS, vid, row_id, {"done": 1})
     events.changed()
-    return go(request, f"/v/{vid}/e/appointments", "saved")
+    return go(request, f"/v/{vid}/appointments", "saved")
 
 
-@app.post("/v/{vid}/e/tires/{row_id}/mount")
+@app.post("/v/{vid}/tires/{row_id}/mount")
 def tire_mount(request: Request, vid: int, row_id: int):
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         _mount_tire(conn, vid, row_id)
     events.changed()
-    return go(request, f"/v/{vid}/e/tires?edit=1", "saved")
+    return go(request, f"/v/{vid}/tires?edit=1", "saved")
 
 
 # ------------------------------------------------------------------ fuel report
 
 
-@app.get("/v/{vid}/report")
+@app.get("/v/{vid}/costs")
 def fuel_report(request: Request, vid: int):
     t_ = i18n.translator(config.language())
     with db.tx() as conn:
@@ -3031,7 +3055,7 @@ async def trips_import(request: Request, vid: int):
     form = await request.form()
     upload = form.get("gpx")
     if upload is None or not getattr(upload, "filename", ""):
-        return go(request, f"/v/{vid}/e/trips", "err.required")
+        return go(request, f"/v/{vid}/trips", "err.required")
     category = form.get("category") if form.get("category") in entities.TRIP_CATEGORIES else "private"
     try:
         data = await upload.read(trips.MAX_GPX_BYTES + 1)
@@ -3039,9 +3063,9 @@ async def trips_import(request: Request, vid: int):
             vehicle_or_404(conn, vid)
             trips.import_gpx(conn, vid, data, category)
     except trips.GpxError as exc:
-        return go(request, f"/v/{vid}/e/trips", exc.args[0])
+        return go(request, f"/v/{vid}/trips", exc.args[0])
     events.changed()
-    return go(request, f"/v/{vid}/e/trips", "saved")
+    return go(request, f"/v/{vid}/trips", "saved")
 
 
 def _trip_labels() -> dict[str, str]:
@@ -3263,7 +3287,7 @@ def stations_page(request: Request, vid: int):
     with db.tx() as conn:
         slug = vehicle_or_404(conn, vid)["slug"]
     query = request.url.query
-    return RedirectResponse(f"{request.state.base}/v/{slug}/e/fuel{'?' + query if query else ''}#stations", status_code=303)
+    return RedirectResponse(f"{request.state.base}/v/{slug}/fuel{'?' + query if query else ''}#stations", status_code=303)
 
 
 # ------------------------------------------------------------------ integrations & modules
@@ -3894,7 +3918,7 @@ async def settings_google(request: Request):
 
 def _fuel_back(raw: str) -> str:
     """Where a fuel setting returns to: the fuel page of a car (its settings panel, on the tab of the energy it was set on), else the System page."""
-    hit = re.fullmatch(r"(/v/[a-z0-9-]{1,60}/e/fuel)(\?kind=second)?", raw or "")
+    hit = re.fullmatch(r"(/v/[a-z0-9-]{1,60}/fuel)(\?kind=second)?", raw or "")
     if hit is None:
         return "/settings/system"
     return hit.group(1) + ("?kind=second&fs=1" if hit.group(2) else "?fs=1") + "#fuel-settings"
@@ -3945,11 +3969,11 @@ async def vehicle_home_price(request: Request, vid: int):
             except ValueError:
                 value = 0.0
             if not 0 < value <= 10:
-                return go(request, _fuel_back(f"/v/{slug}/e/fuel"), "err.number")
+                return go(request, _fuel_back(f"/v/{slug}/fuel"), "err.number")
             charge_detect.set_home_price(conn, vid, value)
     if form.get("ajax"):
         return Response(status_code=204)
-    return go(request, _fuel_back(f"/v/{slug}/e/fuel"), "saved")
+    return go(request, _fuel_back(f"/v/{slug}/fuel"), "saved")
 
 
 @app.post("/settings/fuel-defaults")

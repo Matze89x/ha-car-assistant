@@ -57,7 +57,7 @@ def test_the_page_draws_them(client):
     upload(client, vid, json.dumps(DESIGN).encode())
     with db.tx() as conn:
         pk = addons.list_for(conn, vid)[0]["id"]
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert 'class="set-panel set-cols"' in page and 'class="set-panel"' in page  # the first tab in two columns, the other in one
     assert '<details class="set-fold wide" open' in page and page.count('class="set-fold wide"') + page.count('class="set-fold wide" ') >= 1
     assert page.count("</details>") >= page.count("<details")  # every fold is closed
@@ -73,11 +73,11 @@ def test_an_empty_list_shows_one_row_and_a_blank_row_is_not_saved(client):
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         pk = addons.list_for(conn, vid)[0]["id"]
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert (
         page.split("<template data-lf-row>")[0].count('class="lf-row"') == 1 and 'data-n="1"' in page
     )  # the first row is there, ready for typing
-    client.post(f"/v/{slug(vid)}/integrations/{pk}/setup", data={"own__0": "", "own__0b": ""})
+    client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data={"own__0": "", "own__0b": ""})
     with db.tx() as conn:
         row = conn.execute("SELECT settings FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()
     assert not json.loads(row[0] or "{}").get("own")
@@ -94,7 +94,7 @@ def test_a_value_without_copy_has_no_copy_button(client):
     with db.tx() as conn:
         pk = addons.list_for(conn, vid)[0]["id"]
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"a": "one", "b": "two"}), pk))
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert page.count("av-copy") == 1 and 'data-copy="two"' in page
 
 
@@ -113,7 +113,7 @@ def test_a_tab_may_carry_an_info_tile_that_is_not_counted_as_a_field(client):
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         pk = addons.list_for(conn, vid)[0]["id"]
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert page.count('class="notice info"') == 1 and "What to do here." in page and 'data-tabfor="a"' in page
 
 
@@ -136,8 +136,8 @@ def test_the_two_cell_names_of_a_list_can_be_translated(client, monkeypatch):
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         pk = addons.list_for(conn, vid)[0]["id"]
-    assert 'placeholder="Name"' in client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    assert 'placeholder="Name"' in client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     from carassistant import config
 
     monkeypatch.setattr(config, "language", lambda: "de")
-    assert 'placeholder="Bezeichnung"' in client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    assert 'placeholder="Bezeichnung"' in client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text

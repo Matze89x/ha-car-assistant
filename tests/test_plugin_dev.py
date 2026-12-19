@@ -113,5 +113,5 @@ def test_the_data_folder_of_a_run_holds_the_plugin_ready_to_use(client, tmp_path
     assert new_plugin.main(["demo-notes", "--kind", "integration", "--out", str(source)]) == 0
     _vid, _pk, slug, token = plugin_dev.install(source / "integrations" / "demo-notes", {})
     assert token == ""  # an integration calls no API
-    page = client.get(f"/v/{slug}/m/demo-notes")
+    page = client.get(f"/v/{slug}/pages/demo-notes")
     assert page.status_code == 200 and "Notes" in page.text

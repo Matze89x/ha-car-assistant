@@ -32,13 +32,13 @@ def _appointments(vid):
 
 def test_a_leasing_keeps_an_appointment_for_the_end_of_its_contract(client):
     vid = create_vehicle(client, "End Car")
-    url = f"/v/{slug(vid)}/e/fixed"
+    url = f"/v/{slug(vid)}/fixed"
     assert 'name="remind"' in client.get(url).text and "Remind me of the end of the contract" in client.get(url).text
     _lease(url, client, _end(400), remind="1")
     got = _appointments(vid)
     assert len(got) == 1 and got[0]["kind"] == "contract" and got[0]["due_date"] == _end(400) and got[0]["done"] == 0
     assert got[0]["title"] == "End of the contract: Car lease" and got[0]["fixed_id"] is not None
-    assert "End of the contract: Car lease" in client.get(f"/v/{slug(vid)}/e/appointments").text  # (and it is on the page of the dates)
+    assert "End of the contract: Car lease" in client.get(f"/v/{slug(vid)}/appointments").text  # (and it is on the page of the dates)
     fixed_id = got[0]["fixed_id"]
     # a new end: the appointment follows; a done one that gets a new day is open again
     with db.tx() as conn:
@@ -69,7 +69,7 @@ def test_deleting_a_contract_takes_its_appointment_with_it_even_a_done_one(clien
     """Owner 2026-12-06: what is deleted is deleted completely, not half - a DONE appointment of the end of the contract must not stay behind as a leftover of a
     contract that is gone (an appointment that has nothing to do with a contract is not touched)."""
     vid = create_vehicle(client, "Done Car")
-    url = f"/v/{slug(vid)}/e/fixed"
+    url = f"/v/{slug(vid)}/fixed"
     _lease(url, client, _end(400), remind="1")
     got = _appointments(vid)
     assert len(got) == 1
@@ -84,7 +84,7 @@ def test_deleting_a_contract_takes_its_appointment_with_it_even_a_done_one(clien
 
 def test_no_appointment_without_the_switch_without_an_end_or_for_a_day_that_has_passed(client):
     vid = create_vehicle(client, "No End Car")
-    url = f"/v/{slug(vid)}/e/fixed"
+    url = f"/v/{slug(vid)}/fixed"
     _lease(url, client, _end(400))  # no switch
     _lease(url, client, "", remind="1")  # no end
     _lease(url, client, _end(-5), remind="1")  # an end that is over
@@ -108,7 +108,7 @@ def test_no_appointment_without_the_switch_without_an_end_or_for_a_day_that_has_
 
 def test_an_insurance_keeps_the_last_day_to_give_notice(client):
     vid = create_vehicle(client, "Insurance End Car")
-    url = f"/v/{slug(vid)}/e/fixed"
+    url = f"/v/{slug(vid)}/fixed"
     end = _end(300)
     data = {
         "title": "Insurance",
@@ -129,7 +129,7 @@ def test_an_insurance_keeps_the_last_day_to_give_notice(client):
 
 def test_the_end_of_a_contract_is_coming_two_months_ahead_and_told_two_months_and_one_month_ahead(client, monkeypatch):
     vid = create_vehicle(client, "Remind Car")
-    url = f"/v/{slug(vid)}/e/fixed"
+    url = f"/v/{slug(vid)}/fixed"
     _lease(url, client, _end(100), remind="1")
     with db.tx() as conn:  # an ordinary date at the same distance is not coming yet
         conn.execute("INSERT INTO appointments(vehicle_id, kind, title, due_date) VALUES(?, 'other', 'Something', ?)", (vid, _end(100)))
@@ -159,7 +159,7 @@ def test_a_backup_keeps_the_link_between_the_cost_and_its_appointment(client):
     from carassistant import vehiclebackup  # noqa: F401  (the restore remaps fixed_id: see test_vehicle_backup for the round trip)
 
     vid = create_vehicle(client, "Backup End Car")
-    _lease(f"/v/{slug(vid)}/e/fixed", client, _end(400), remind="1")
+    _lease(f"/v/{slug(vid)}/fixed", client, _end(400), remind="1")
     with db.tx() as conn:
         row = conn.execute(
             "SELECT a.fixed_id, f.id FROM appointments a JOIN fixed_costs f ON f.id = a.fixed_id WHERE a.vehicle_id = ?", (vid,)

@@ -72,7 +72,7 @@ def page():
     )
     try:
         with running_app(BRIDGE, {"CARASSISTANT_HA_API": fake.api, "SUPERVISOR_TOKEN": fake.token}) as (base, slug, pk), Browser() as b:
-            address = f"{base}/v/{slug}/integrations/{pk}/settings"
+            address = f"{base}/v/{slug}/plugins/{pk}/settings"
             end = time.time() + 20
             while time.time() < end and "Live connection to Home Assistant" not in httpx2.get(address, timeout=20).text:
                 time.sleep(0.3)  # the app builds up its live connection a moment after it starts

@@ -13,7 +13,7 @@
     <button class="primary" name="answer" value="yes">{{ icon('check', 18) }}<span>{{ _('plan.w_yes') }}</span></button><button name="answer" value="no">{{ icon('close', 18) }}<span>{{ _('plan.w_no') }}</span></button></form>
 {% endcall %}
 {% elif pl.show %}
-{% call widget(rs.icon, 'c4', w.label, '/m/' ~ rs.addon_id, w.size, 'wd-plan' ~ ('' if pl.next.dose else ' calm')) %}
+{% call widget(rs.icon, 'c4', w.label, '/pages/' ~ rs.addon_id, w.size, 'wd-plan' ~ ('' if pl.next.dose else ' calm')) %}
   <div class="wd-v">{{ _('plan.w_next', name=rs.title) if pl.next.dose else _('plan.w_clean') }}</div>
   <small class="wd-s">{% if pl.next.dose %}{{ _('plan.ready') }}{% endif %}{% if pl.range_now is not none %}{{ ' · ' if pl.next.dose }}{{ _('plan.range_now', n=fnum(units.d(pl.range_now)), u=units.dist_unit) }}{% endif %}</small>
 {% endcall %}

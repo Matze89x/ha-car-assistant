@@ -34,17 +34,17 @@ def _card(page: str, name: str) -> str:
 def test_the_log_card_shows_the_log_apart_from_writing_more_of_it(client):
     vid, slug = _car(client)
     pk = _install(vid, PLUGIN)
-    card = _card(client.get(f"/v/{slug}/integrations/{pk}/settings").text, "addon-log-set")
+    card = _card(client.get(f"/v/{slug}/plugins/{pk}/settings").text, "addon-log-set")
     head, form = card.split("<form", 1)
     assert (
-        'class="als-head"' in head and f"/integrations/{pk}/logs" in head and "Show the log" in head
+        'class="als-head"' in head and f"/plugins/{pk}/logs" in head and "Show the log" in head
     )  # the button that shows the log: the head
     assert (
         'name="on"' in form and form.count('type="radio"') == 3 and 'data-live-when="[name=on]"' in form
     )  # the switch and its days: one block
     assert "1 day<" in form and "3 days<" in form and "7 days<" in form and "day(s)" not in card
     assert re.search(r'class="als-fold" data-show-with="#als-form input\[name=on\]" hidden', form)  # the days wait while the switch says No
-    assert f"/integrations/{pk}/logs" not in form  # nothing of showing inside the block of writing
+    assert f"/plugins/{pk}/logs" not in form  # nothing of showing inside the block of writing
 
 
 def test_the_days_and_the_end_follow_a_log_that_is_on(client):
@@ -52,7 +52,7 @@ def test_the_days_and_the_end_follow_a_log_that_is_on(client):
     pk = _install(vid, PLUGIN)
     with db.tx() as conn:
         connectors.set_plugin_debug(conn, vid, "plug-demo", True, 3)
-    card = _card(client.get(f"/v/{slug}/integrations/{pk}/settings").text, "addon-log-set")
+    card = _card(client.get(f"/v/{slug}/plugins/{pk}/settings").text, "addon-log-set")
     assert re.search(r'value="3" data-live-when="\[name=on\]" checked', card) and "Switches off by itself on" in card
     assert 'class="als-fold" data-show-with="#als-form input[name=on]" hidden' not in card  # the switch says Yes: the days are there
     assert not re.search(r'value="1" data-live-when="\[name=on\]" checked', card)
@@ -61,7 +61,7 @@ def test_the_days_and_the_end_follow_a_log_that_is_on(client):
 def test_the_uninstall_card_is_a_danger_zone_and_the_question_names_the_plugin(client):
     vid, slug = _car(client)
     pk = _install(vid, PLUGIN)
-    page = client.get(f"/v/{slug}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug}/plugins/{pk}/settings").text
     card = _card(page, "addon-danger")
     assert (
         "Removes Plug demo from this car - with its settings, its token and its log." in card

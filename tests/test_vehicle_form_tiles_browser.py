@@ -110,7 +110,7 @@ def test_the_energy_of_a_locked_car_is_a_small_card_with_one_tile_per_column(wid
         _car(base, "Plug-in hybrid", "petrol", "electric")  # the longest names: "Electricity (plug)"
         _car(base, "Old hybrid", "hybrid")
         for slug, first, second in (("plug-in-hybrid", "Petrol", "Electricity (plug)"), ("old-hybrid", "Hybrid", "None")):
-            b.open(f"{base}/v/{slug}/edit?mode=form", width, 1400, 1, settle=1.0)
+            b.open(f"{base}/v/{slug}/vehicle?mode=form", width, 1400, 1, settle=1.0)
             got = json.loads(b.run(CARD))
             assert got["folded"], got  # the energy of a car that has it is folded away like the identification
             assert got["tiles"] == 2 and [c["head"] for c in got["cols"]] == ["First energy", "Second energy"], (
@@ -137,7 +137,7 @@ def test_the_energy_of_a_locked_car_is_a_small_card_with_one_tile_per_column(wid
                 assert abs((one["right"] - one["x"]) - (two["right"] - two["x"])) <= 1, got  # two equal columns
     with running_app(None) as (base, _slug, _pk), Browser() as b:  # a long name that wraps in one tile: both tiles stay equally high
         _car(base, "Plug-in hybrid", "petrol", "electric")
-        b.open(f"{base}/v/plug-in-hybrid/edit?mode=form", 1200, 1400, 1, settle=1.0)
+        b.open(f"{base}/v/plug-in-hybrid/vehicle?mode=form", 1200, 1400, 1, settle=1.0)
         b.run("document.querySelector('.energy-cols').style.width = '250px'")
         got = json.loads(b.run(CARD))
         one, two = (c["tile"] for c in got["cols"])

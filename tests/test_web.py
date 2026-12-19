@@ -2,7 +2,7 @@ import io
 import re
 import zipfile
 
-from carassistant import backup, db
+from carassistant import backup, db, entities
 
 
 def create_vehicle(client, name="My Car", fuel="diesel", second=""):
@@ -58,7 +58,7 @@ def test_vehicle_lifecycle_and_validation(client):
     assert bad.status_code == 400 and "Required field missing" in bad.text
     bad = client.post("/vehicles", data={"fuel_type": "petrol", "fuel2_type": "", "name": "x", "vin": "!!"})
     assert bad.status_code == 400
-    r = client.post(f"/v/{vid}/edit", data={"name": "Renamed", "fuel_type": "petrol"})
+    r = client.post(f"/v/{vid}/vehicle", data={"name": "Renamed", "fuel_type": "petrol"})
     assert r.status_code == 303 and "Renamed" in client.get(f"/v/{vid}").text
     assert client.get("/v/999").status_code == 404
     assert client.post(f"/v/{vid}/archive").status_code == 303
@@ -78,32 +78,32 @@ def test_generic_entities_crud(client):
         "trips": {"date": "2026-03-04", "start_km": "51100", "end_km": "51140", "category": "business"},
         "tasks": {"title": "Wiper blades", "interval_months": "12"},
     }.items():
-        r = client.post(f"/v/{vid}/e/{key}", data=data)
+        r = client.post(f"/v/{vid}/{entities.url_name(key)}", data=data)
         assert r.status_code == 303, (key, r.text[:300])
-        page = client.get(f"/v/{vid}/e/{key}")
+        page = client.get(f"/v/{vid}/{entities.url_name(key)}")
         assert page.status_code == 200
-    assert "Oil change" in client.get(f"/v/{vid}/e/service").text
-    assert "03.2027" in client.get(f"/v/{vid}/e/appointments").text or "2027-03" in client.get(f"/v/{vid}/e/appointments").text
-    assert client.get(f"/v/{vid}/e/nope").status_code == 404
+    assert "Oil change" in client.get(f"/v/{vid}/service").text
+    assert "03.2027" in client.get(f"/v/{vid}/appointments").text or "2027-03" in client.get(f"/v/{vid}/appointments").text
+    assert client.get(f"/v/{vid}/nope").status_code == 404
     # validation error keeps the user's input and shows the message
-    r = client.post(f"/v/{vid}/e/service", data={"date": "not-a-date", "title": "Keep me"})
+    r = client.post(f"/v/{vid}/service", data={"date": "not-a-date", "title": "Keep me"})
     assert r.status_code == 400 and "Not a valid date" in r.text and "Keep me" in r.text
     # update + delete
     with db.tx() as conn:
         sid = conn.execute("SELECT id FROM service").fetchone()["id"]
-    assert client.post(f"/v/{vid}/e/service/{sid}", data={"date": "2026-03-01", "title": "Edited"}).status_code == 303
-    assert "Edited" in client.get(f"/v/{vid}/e/service").text
-    assert client.post(f"/v/{vid}/e/service/{sid}/delete").status_code == 303
-    assert "Edited" not in client.get(f"/v/{vid}/e/service").text
+    assert client.post(f"/v/{vid}/service/{sid}", data={"date": "2026-03-01", "title": "Edited"}).status_code == 303
+    assert "Edited" in client.get(f"/v/{vid}/service").text
+    assert client.post(f"/v/{vid}/service/{sid}/delete").status_code == 303
+    assert "Edited" not in client.get(f"/v/{vid}/service").text
 
 
 def test_cross_vehicle_isolation(client):
     a, b = create_vehicle(client, "A"), create_vehicle(client, "B")
-    client.post(f"/v/{a}/e/service", data={"date": "2026-03-01", "title": "A only"})
+    client.post(f"/v/{a}/service", data={"date": "2026-03-01", "title": "A only"})
     with db.tx() as conn:
         sid = conn.execute("SELECT id FROM service").fetchone()["id"]
-    client.post(f"/v/{b}/e/service/{sid}/delete")  # wrong vehicle: must not delete
-    assert "A only" in client.get(f"/v/{a}/e/service").text
+    client.post(f"/v/{b}/service/{sid}/delete")  # wrong vehicle: must not delete
+    assert "A only" in client.get(f"/v/{a}/service").text
 
 
 def test_tasks_defaults_done_and_tire_mount(client):
@@ -112,16 +112,16 @@ def test_tasks_defaults_done_and_tire_mount(client):
         tid = conn.execute(
             "INSERT INTO tasks(vehicle_id, title, interval_km, interval_months) VALUES(?,?,?,?)", (vid, "Engine oil", 15000, 12)
         ).lastrowid
-    assert client.post(f"/v/{vid}/e/tasks/{tid}/done").status_code == 303
+    assert client.post(f"/v/{vid}/maintenance/{tid}/done").status_code == 303
     with db.tx() as conn:
         row = conn.execute("SELECT * FROM tasks WHERE id = ?", (tid,)).fetchone()
     assert row["last_km"] == 50000 and row["last_date"]
-    client.post(f"/v/{vid}/e/tires", data={"name": "S", "season": "summer"})
-    client.post(f"/v/{vid}/e/tires", data={"name": "W", "season": "winter"})
+    client.post(f"/v/{vid}/tires", data={"name": "S", "season": "summer"})
+    client.post(f"/v/{vid}/tires", data={"name": "W", "season": "winter"})
     with db.tx() as conn:
         ids = [r["id"] for r in conn.execute("SELECT id FROM tires ORDER BY id")]
-    client.post(f"/v/{vid}/e/tires/{ids[0]}/mount")
-    client.post(f"/v/{vid}/e/tires/{ids[1]}/mount")
+    client.post(f"/v/{vid}/tires/{ids[0]}/mount")
+    client.post(f"/v/{vid}/tires/{ids[1]}/mount")
     with db.tx() as conn:
         mounted = [r["name"] for r in conn.execute("SELECT name FROM tires WHERE mounted = 1")]
     assert mounted == ["W"]
@@ -131,11 +131,12 @@ def test_report_page_and_trip_export(client):
     vid = create_vehicle(client)
     for date, km, amount in (("2026-01-01", 1000, 40), ("2026-02-01", 1500, 40)):
         client.post(
-            f"/v/{vid}/e/fuel", data={"date": date, "odometer_km": str(km), "amount": str(amount), "price_total": "60", "full_tank": "1"}
+            f"/v/{vid}/fuel",
+            data={"date": date, "odometer_km": str(km), "amount": str(amount), "price_total": "60", "full_tank": "1"},
         )
-    page = client.get(f"/v/{vid}/report")
+    page = client.get(f"/v/{vid}/costs")
     assert page.status_code == 200 and "8.0" in page.text
-    client.post(f"/v/{vid}/e/trips", data={"date": "2026-03-04", "start_km": "100", "end_km": "140", "purpose": "Meeting"})
+    client.post(f"/v/{vid}/trips", data={"date": "2026-03-04", "start_km": "100", "end_km": "140", "purpose": "Meeting"})
     pdf = client.get(f"/v/{vid}/trips-export.pdf?start=2026-01-01&end=2026-12-31")
     assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
     csv = client.get(f"/v/{vid}/trips-export.csv?start=2026-01-01&end=2026-12-31")
@@ -170,22 +171,22 @@ def test_vehicle_photo(client):
     buf = io.BytesIO()
     Image.new("RGB", (8, 8), "red").save(buf, "PNG")
     png = buf.getvalue()
-    r = client.post(f"/v/{vid}/edit", data={"name": "P", "fuel_type": "petrol"}, files={"photo": ("p.png", png, "image/png")})
+    r = client.post(f"/v/{vid}/vehicle", data={"name": "P", "fuel_type": "petrol"}, files={"photo": ("p.png", png, "image/png")})
     assert r.status_code == 303
     assert client.get(f"/v/{vid}/photo").content == png
-    r = client.post(f"/v/{vid}/edit", data={"name": "P", "fuel_type": "petrol"}, files={"photo": ("p.svg", b"<svg/>", "image/svg+xml")})
+    r = client.post(f"/v/{vid}/vehicle", data={"name": "P", "fuel_type": "petrol"}, files={"photo": ("p.svg", b"<svg/>", "image/svg+xml")})
     assert r.status_code == 400  # SVG would allow script injection – not allowed
 
 
 def test_calendar_and_stations_and_settings_pages(client):
     vid = create_vehicle(client)
-    client.post(f"/v/{vid}/e/appointments", data={"title": "HU", "due_date": "2027-05-20"})
+    client.post(f"/v/{vid}/appointments", data={"title": "HU", "due_date": "2027-05-20"})
     ics = client.get("/calendar.ics")
     assert b"BEGIN:VEVENT" in ics.content and ics.headers["content-type"].startswith("text/calendar")
     assert client.get(f"/v/{vid}/calendar.ics").status_code == 200
     assert client.get("/stations").headers["location"].endswith("/stations")  # the old address leads to the first car
     assert client.get(f"/v/{vid}/stations", follow_redirects=False).status_code == 303  # the stations are a part of the fuel page
-    r = client.get(f"/v/{vid}/e/fuel?go=1&lat=95&lon=0&source=osm")
+    r = client.get(f"/v/{vid}/fuel?go=1&lat=95&lon=0&source=osm")
     assert r.status_code == 200 and "Invalid coordinates" in r.text
     assert client.get("/settings/design").status_code == 200
     assert client.post("/settings/notifications/test", data={"service": ""}).status_code in (303, 401)
@@ -254,12 +255,12 @@ def test_direct_post_requires_same_origin(env, monkeypatch):
 
 def test_module_can_be_switched_off_and_on(client, conn, vehicle):
     conn.commit()
-    assert client.get(f"/v/{vehicle}/e/parts").status_code == 200
+    assert client.get(f"/v/{vehicle}/parts").status_code == 200
     client.post(f"/v/{vehicle}/modules/parts", data={"enabled": "0"}, follow_redirects=False)
-    assert client.get(f"/v/{vehicle}/e/parts").status_code == 404
-    assert "/e/parts" not in client.get(f"/v/{vehicle}").text  # tab disappears
+    assert client.get(f"/v/{vehicle}/parts").status_code == 404
+    assert "/parts" not in client.get(f"/v/{vehicle}").text  # tab disappears
     client.post(f"/v/{vehicle}/modules/parts", data={"enabled": "1"}, follow_redirects=False)
-    assert client.get(f"/v/{vehicle}/e/parts").status_code == 200
+    assert client.get(f"/v/{vehicle}/parts").status_code == 200
 
 
 def test_core_modules_cannot_be_switched_off(client, conn, vehicle):
@@ -362,7 +363,7 @@ def test_the_notification_card_has_one_explanation_that_names_the_https_address(
 
 
 def test_a_manual_trip_is_checked_for_sense(client):
-    url = f"/v/{create_vehicle(client)}/e/trips"
+    url = f"/v/{create_vehicle(client)}/trips"
     base = {"date": "2020-01-02", "start_km": "1000", "end_km": "1100"}
     assert client.post(url, data=base, follow_redirects=False).status_code == 303
     for bad in ({"date": "2999-01-01"}, {"end_km": "9000"}, {"end_km": "900"}):
@@ -374,21 +375,21 @@ def test_counter_counts_from_start_to_current_odometer(client, conn, vehicle):
 
     summary.add_odometer(conn, vehicle, 12500)
     conn.commit()
-    client.post(f"/v/{vehicle}/e/counters", data={"name": "Tax 2026", "kind": "tax", "start_date": "2026-01-01", "start_km": "10000"})
-    page = client.get(f"/v/{vehicle}/e/trips?tab=counters").text  # the counters are a tab of the trips page
+    client.post(f"/v/{vehicle}/counters", data={"name": "Tax 2026", "kind": "tax", "start_date": "2026-01-01", "start_km": "10000"})
+    page = client.get(f"/v/{vehicle}/trips?tab=counters").text  # the counters are a tab of the trips page
     assert 'id="counters"' in page and ("2.500" in page or "2,500" in page)
-    assert client.get(f"/v/{vehicle}/e/counters", follow_redirects=False).headers["location"].endswith("/e/trips?tab=counters")
+    assert client.get(f"/v/{vehicle}/counters", follow_redirects=False).headers["location"].endswith("/trips?tab=counters")
 
 
 def test_parts_can_be_recorded(client, conn, vehicle):
     conn.commit()
     r = client.post(
-        f"/v/{vehicle}/e/parts",
+        f"/v/{vehicle}/parts",
         data={"date": "2026-05-01", "name": "Brake pads", "part_number": "4G0698151", "cost": "89,90"},
         follow_redirects=False,
     )
     assert r.status_code == 303
-    assert "4G0698151" in client.get(f"/v/{vehicle}/e/parts").text
+    assert "4G0698151" in client.get(f"/v/{vehicle}/parts").text
 
 
 def _png(color=(10, 200, 100), size=(300, 200)):
@@ -440,7 +441,7 @@ def test_icon_upload_rejects_non_images(client):
 
 def test_factory_reset_needs_confirmation_and_wipes_everything(client, env):
     vid = create_vehicle(client)
-    client.post(f"/v/{vid}/e/fuel", data={"date": "2026-01-01", "odometer_km": "50100", "amount": "40", "cost": "60"})
+    client.post(f"/v/{vid}/fuel", data={"date": "2026-01-01", "odometer_km": "50100", "amount": "40", "cost": "60"})
     (env / "files" / "photos").mkdir(parents=True, exist_ok=True)
     (env / "files" / "photos" / "1.png").write_bytes(b"x")
     assert client.post("/settings/reset", data={"confirm": "no"}).headers["location"].endswith("err.reset_confirm")
@@ -509,7 +510,7 @@ def test_deleting_a_vehicle_removes_everything_that_belongs_to_it(client):
 
     gone = create_vehicle(client, "Gone")
     kept = create_vehicle(client, "Kept")
-    client.post(f"/v/{slug(gone)}/e/fuel", data={"date": "2024-01-01", "liters": "40", "price_total": "60", "odometer_km": "1000"})
+    client.post(f"/v/{slug(gone)}/fuel", data={"date": "2024-01-01", "liters": "40", "price_total": "60", "odometer_km": "1000"})
     client.post("/integrations/api/tokens", data={"vehicle_id": str(gone), "name": "t"})
     folder = config.files_dir() / str(gone)
     folder.mkdir(parents=True, exist_ok=True)
@@ -525,7 +526,7 @@ def test_deleting_a_vehicle_removes_everything_that_belongs_to_it(client):
         assert "tasks" in tables and "api_tokens" in tables
         assert conn.execute("SELECT COUNT(*) FROM tasks WHERE vehicle_id = ?", (gone,)).fetchone()[0] > 0
     assert client.post(
-        f"/v/{slug(kept)}/e/fuel", data={"date": "2024-01-02", "liters": "30", "price_total": "45", "odometer_km": "2000"}
+        f"/v/{slug(kept)}/fuel", data={"date": "2024-01-02", "liters": "30", "price_total": "45", "odometer_km": "2000"}
     ).status_code in (200, 303)
     assert client.post(f"/v/{slug(gone)}/delete", follow_redirects=False).status_code == 303
     with db.tx() as conn:
@@ -538,11 +539,11 @@ def test_deleting_a_vehicle_removes_everything_that_belongs_to_it(client):
 
 def test_tyre_sets_view_opens_on_summer_and_edit_is_one_form(client):
     vid = create_vehicle(client, "Tyres")
-    base = f"/v/{slug(vid)}/e/tires"
+    base = f"/v/{slug(vid)}/tires"
     page = client.get(base).text
     assert "No tyre set for this season" in page and 'class="seg-tabs tv-tabs"' in page and "ps=winter" in page  # always the three tabs
     edit = client.get(f"{base}?edit=1").text
-    assert 'id="tf"' in edit and "/e/tires/save" in edit and 'data-panel="winter"' in edit and "tp-dot" not in edit
+    assert 'id="tf"' in edit and "/tires/save" in edit and 'data-panel="winter"' in edit and "tp-dot" not in edit
     assert "data-rec-cancel" not in edit and "Add tyre set" in edit  # a blank set per season, no extra buttons
     client.post(base, data={"name": "Winter set", "season": "winter", "size": "205/55 R16"})
     page = client.get(f"{base}?ps=winter").text
@@ -552,7 +553,7 @@ def test_tyre_sets_view_opens_on_summer_and_edit_is_one_form(client):
 
 def test_tyre_edit_saves_everything_at_once(client):
     vid = create_vehicle(client, "Tyres")
-    base = f"/v/{slug(vid)}/e/tires"
+    base = f"/v/{slug(vid)}/tires"
     r = client.post(
         f"{base}/save",
         data={
@@ -616,16 +617,16 @@ def test_no_fixed_brand_colours_outside_the_tokens():
 def test_tank_battery_capacity_and_12v_battery_are_separate_fields(client):
     vid = create_vehicle(client, "Energy")
     r = client.post(
-        f"/v/{slug(vid)}/edit",
+        f"/v/{slug(vid)}/vehicle",
         data={"name": "Energy", "fuel_type": "hybrid", "tank_l": "45", "battery_kwh": "13,5", "battery": "AGM 70 Ah"},
         follow_redirects=False,
     )
     assert r.status_code == 303
-    page = client.get(f"/v/{slug(vid)}/edit").text
+    page = client.get(f"/v/{slug(vid)}/vehicle").text
     assert "Energy</div>" in page and "45 L" in page and "13.5 kWh" in page and "AGM 70 Ah" in page
     assert (
-        "Tank size (L)" in client.get(f"/v/{slug(vid)}/edit?mode=form").text
-        and "Battery capacity (kWh)" in client.get(f"/v/{slug(vid)}/edit?mode=form").text
+        "Tank size (L)" in client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
+        and "Battery capacity (kWh)" in client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     )
 
 
@@ -651,7 +652,7 @@ def test_first_vehicle_page_is_a_cards_form_with_the_navigation(client):
     assert (
         '<details class="card fgroup"' not in later and "photo-drop" not in later and 'class="hint vf-later"' in later
     )  # a later new car too: no folded groups, no photo box - all of it is filled in at the vehicle passport
-    passport = client.get(f"/v/{vid}/edit?mode=form").text
+    passport = client.get(f"/v/{vid}/vehicle?mode=form").text
     assert '<details class="card fgroup"' in passport and 'class="hint vf-later"' not in passport  # the passport has the groups
 
 
@@ -702,7 +703,7 @@ def test_direct_access_row_tells_the_truth(client, monkeypatch):
 
 def test_tyres_target_pressures_per_season_and_actual_values(client):
     vid = create_vehicle(client)
-    base = f"/v/{slug(vid)}/e/tires"
+    base = f"/v/{slug(vid)}/tires"
     client.post(base, data={"name": "Winter set", "season": "winter", "size": "225/55 R17", "rear_size": "245/45 R18"})
     page = client.get(f"{base}?ps=winter&edit=1").text
     assert "Tyre pressure" in page and "Normal load" in page and "Fully loaded" in page
@@ -731,7 +732,7 @@ def test_tyres_target_pressures_per_season_and_actual_values(client):
 
 
 def test_storage_only_shown_when_filled(client):
-    base = f"/v/{slug(create_vehicle(client))}/e/tires"
+    base = f"/v/{slug(create_vehicle(client))}/tires"
     client.post(base, data={"name": "Summer set", "season": "summer"})
     assert "Garage" not in client.get(base).text
     client.post(base, data={"name": "Winter set", "season": "winter", "storage": "Garage"})
@@ -847,7 +848,7 @@ def test_equipment_has_fixed_categories_and_own_features(client):
     from carassistant import db, equipment
 
     vid = create_vehicle(client)
-    page = client.get(f"/v/{vid}/edit").text
+    page = client.get(f"/v/{vid}/vehicle").text
     assert ('id="equipment"' in page and "Exterior" in page.replace("Außen", "Exterior")) or "Außen" in page  # fixed areas are always there
     assert (
         'name="category"' in page and "equipment/new" in page and "/equipment/starter" not in page and "eq-add" not in page
@@ -872,14 +873,14 @@ def test_equipment_has_fixed_categories_and_own_features(client):
     client.post(f"/v/{vid}/equipment/item/{item['id']}", data={"del": "1"})
     with db.tx() as conn:
         assert equipment.groups(conn, vid, "en")[10]["total"] == 0
-    assert "Search equipment" in client.get(f"/v/{vid}/edit").text or "Ausstattung" in client.get(f"/v/{vid}/edit").text
+    assert "Search equipment" in client.get(f"/v/{vid}/vehicle").text or "Ausstattung" in client.get(f"/v/{vid}/vehicle").text
 
 
 def test_equipment_categories_have_no_sort_handle(client):
     from carassistant import equipment
 
     vid = create_vehicle(client)
-    page = client.get(f"/v/{vid}/edit").text
+    page = client.get(f"/v/{vid}/vehicle").text
     assert 'class="grip"' not in page and "data-sortable" not in page  # the twelve fixed areas stay as they are
     assert page.count('class="eq"') >= len(equipment.KEYS)
     assert client.post(f"/v/{vid}/equipment/order", data={"order": "seats"}).status_code in (
@@ -905,7 +906,7 @@ def test_trip_card_stats_and_track_json(client):
     assert data["minutes"] == 2.0 and 60 < data["avg_kmh"] < 70 and data["max_kmh"] >= data["avg_kmh"] and len(data["points"]) == 3
     r = client.get(f"/v/{vid}/trips/{tid}/track.json")
     assert r.status_code == 200 and r.json()["points"][1][2] > 0
-    page = client.get(f"/v/{vid}/e/trips").text
+    page = client.get(f"/v/{vid}/trips").text
     assert '<details class="trip"' in page and f"trips/{tid}/track.json" in page and "static/trips.js" in page
 
 
@@ -914,17 +915,17 @@ def test_extra_work_page_cards_and_reset(client):
 
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
-    page = client.get(f"{base}/e/tasks").text
+    page = client.get(f"{base}/maintenance").text
     assert "Maintenance" in page and "card sh" not in page  # no job yet: no tile on top
-    client.post(f"{base}/e/tasks", data={"title": "Oil change", "interval_km": "30000", "interval_months": "12", "keywords": "oil"})
+    client.post(f"{base}/maintenance", data={"title": "Oil change", "interval_km": "30000", "interval_months": "12", "keywords": "oil"})
     with db.tx() as conn:
         oil = conn.execute("SELECT id FROM tasks WHERE vehicle_id = ? AND title = 'Oil change'", (vid,)).fetchone()["id"]
-    assert "ready-made" not in client.get(f"{base}/e/tasks").text  # no guideline jobs: every car is different
-    client.post(f"{base}/e/tasks/{oil}/done", data={"km": "51000"})
+    assert "ready-made" not in client.get(f"{base}/maintenance").text  # no guideline jobs: every car is different
+    client.post(f"{base}/maintenance/{oil}/done", data={"km": "51000"})
     with db.tx() as conn:
         row = conn.execute("SELECT last_km, last_date FROM tasks WHERE id = ?", (oil,)).fetchone()
     assert row["last_km"] == 51000 and row["last_date"]
-    page = client.get(f"{base}/e/tasks").text
+    page = client.get(f"{base}/maintenance").text
     assert "za-card" in page and "every 30" in page.replace(",", "").replace(".", "")
     assert "Current odometer" in page and 'class="card sh st-ok' in page  # the tile on top: all in order, the odometer only a small line
 
@@ -1034,7 +1035,7 @@ def test_trips_are_cards_under_period_headings_with_search_and_export_periods(cl
     from datetime import date, timedelta
 
     vid = create_vehicle(client)
-    base = f"/v/{slug(vid)}/e/trips"
+    base = f"/v/{slug(vid)}/trips"
     today, old = date.today(), date.today() - timedelta(days=90)
     client.post(
         base,
@@ -1248,7 +1249,7 @@ def test_manual_page_references_are_tappable_on_the_image(client):
 
 
 def test_report_period_filter(client):
-    base = f"/v/{slug(create_vehicle(client))}/report"
+    base = f"/v/{slug(create_vehicle(client))}/costs"
     page = client.get(base).text
     assert "Months" in page and "Days" in page and "Weeks" in page
     page = client.get(f"{base}?g=week&n=8").text
@@ -1264,17 +1265,17 @@ def test_navigation_editor_icon_choices_are_rendered_once(client):
 
 def test_passport_with_first_registration_but_no_inspection_appointment(client):
     vid = create_vehicle(client, "Estimate")
-    client.post(f"/v/{slug(vid)}/edit", data={"name": "Estimate", "fuel_type": "diesel", "first_reg": "2017-08-17"})
-    r = client.get(f"/v/{slug(vid)}/edit")
+    client.post(f"/v/{slug(vid)}/vehicle", data={"name": "Estimate", "fuel_type": "diesel", "first_reg": "2017-08-17"})
+    r = client.get(f"/v/{slug(vid)}/vehicle")
     assert r.status_code == 200
 
 
 def test_google_search_helper_is_off_until_switched_on(client):
     vid = create_vehicle(client, "Search")
-    page = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    page = client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     assert "lookup.js" not in page
     assert client.post("/settings/google", data={"help": "1"}).status_code == 303
-    page = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    page = client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     assert "static/lookup.js" in page
     assert 'name="help" value="1" checked' in client.get("/settings/system").text.replace("\n", " ")
 
@@ -1284,11 +1285,11 @@ def test_report_page_lists_the_costs_and_filters_by_category(client):
 
     car = slug(create_vehicle(client))
     today = date.today().isoformat()
-    client.post(f"/v/{car}/e/service", data={"date": today, "title": "Brake pads", "cost": "250"})
-    client.post(f"/v/{car}/e/fuel", data={"date": today, "amount": "30", "price_total": "55", "station": "Corner"})
-    page = client.get(f"/v/{car}/report").text
+    client.post(f"/v/{car}/service", data={"date": today, "title": "Brake pads", "cost": "250"})
+    client.post(f"/v/{car}/fuel", data={"date": today, "amount": "30", "price_total": "55", "station": "Corner"})
+    page = client.get(f"/v/{car}/costs").text
     assert "Brake pads" in page and "Corner" in page and "305.00" in page
-    listing = client.get(f"/v/{car}/report?c=service").text.split('id="rp-list"')[1].split("</section>")[0]
+    listing = client.get(f"/v/{car}/costs?c=service").text.split('id="rp-list"')[1].split("</section>")[0]
     assert "Brake pads" in listing and "Corner" not in listing
 
 
@@ -1298,7 +1299,7 @@ def test_car_web_app_shows_one_car_only_and_can_be_left(client):
     manifest = client.get(f"/v/{one}/manifest.webmanifest").json()
     assert manifest["start_url"].endswith(f"/app/{one}") and manifest["scope"].endswith("/") and "/v/" not in manifest["scope"]
     assert 'class="cur-switch"' in client.get(f"/v/{one}").text  # normally the car can be switched
-    assert 'class="ph-s" data-car' in client.get(f"/v/{one}/e/service").text  # ... and the name is shown under the title
+    assert 'class="ph-s" data-car' in client.get(f"/v/{one}/service").text  # ... and the name is shown under the title
     page = client.get(f"/app/{one}")  # the car's own address: shown there, no redirect, device remembers it
     assert page.status_code == 200 and "ca_car" in page.headers.get("set-cookie", "")
     home = client.get(f"/v/{one}").text
@@ -1308,7 +1309,7 @@ def test_car_web_app_shows_one_car_only_and_can_be_left(client):
     )  # ... the sign stays in the page: only the installed app hides it (``html.is-app.car-app``, CSS), a tab with a left-over cookie keeps it
     assert "app-all" not in client.get(f"/v/{one}/more").text  # nothing about it at the bottom of More
     assert (
-        'class="ph-s" data-car' in client.get(f"/v/{one}/e/service").text
+        'class="ph-s" data-car' in client.get(f"/v/{one}/service").text
     )  # (the name line holds the sign; the CSS drops it in the car's own app)
     assert 'href="/app-all"' in client.get("/settings/user").text  # the way back to all cars is on the User tab
     assert "is-app" in client.get("/static/embed.js").text
@@ -1331,21 +1332,21 @@ def test_car_web_app_shows_one_car_only_and_can_be_left(client):
 def test_a_tyre_set_needs_a_name_when_saved_from_the_edit_page(client):
     vid = create_vehicle(client)
     data = {"view": "allseason", "n_allseason_size": "225/45 R17", "n_allseason_name": ""}
-    assert client.post(f"/v/{vid}/e/tires/save", data=data).status_code == 400  # no made-up heading
-    ok = client.post(f"/v/{vid}/e/tires/save", data={**data, "n_allseason_name": "All-season set"}, follow_redirects=False)
+    assert client.post(f"/v/{vid}/tires/save", data=data).status_code == 400  # no made-up heading
+    ok = client.post(f"/v/{vid}/tires/save", data={**data, "n_allseason_name": "All-season set"}, follow_redirects=False)
     assert ok.status_code == 303
 
 
 def test_one_tyre_set_per_season(client):
     vid = create_vehicle(client)
-    assert client.post(f"/v/{vid}/e/tires", data={"name": "S1", "season": "summer"}, follow_redirects=False).status_code == 303
-    assert client.post(f"/v/{vid}/e/tires", data={"name": "S2", "season": "summer"}).status_code == 400  # one each
-    client.post(f"/v/{vid}/e/tires/save", data={"view": "summer", "n_summer_name": "S3"})
+    assert client.post(f"/v/{vid}/tires", data={"name": "S1", "season": "summer"}, follow_redirects=False).status_code == 303
+    assert client.post(f"/v/{vid}/tires", data={"name": "S2", "season": "summer"}).status_code == 400  # one each
+    client.post(f"/v/{vid}/tires/save", data={"view": "summer", "n_summer_name": "S3"})
     from carassistant import db
 
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM tires WHERE vehicle_id = ? AND season = 'summer'", (vid,)).fetchone()[0] == 1
-    assert "te-more" not in client.get(f"/v/{vid}/e/tires?edit=1&ps=summer").text  # no "add another set"
+    assert "te-more" not in client.get(f"/v/{vid}/tires?edit=1&ps=summer").text  # no "add another set"
 
 
 def test_the_station_list_shows_ten_then_more_and_marks_the_closed(client, monkeypatch):
@@ -1360,7 +1361,7 @@ def test_the_station_list_shows_ten_then_more_and_marks_the_closed(client, monke
         stations.Station(f"Station {n}", "", "Main St. 1, 12345 Town", 52.5, 13.4, 1.0 + n, 1.800 + n / 1000, n != 0) for n in range(12)
     ]
     monkeypatch.setattr(stations, "nearby", lambda *a, **k: (found, "tankerkoenig"))
-    page = client.get(f"/v/{slug(vid)}/e/fuel?go=1&sort=price").text
+    page = client.get(f"/v/{slug(vid)}/fuel?go=1&sort=price").text
     assert (
         page.count('<div class="stn "')
         + page.count('<div class="stn"')
@@ -1377,24 +1378,24 @@ def test_the_station_list_shows_ten_then_more_and_marks_the_closed(client, monke
 
 def test_a_group_of_the_vehicle_passport_with_nothing_in_it_has_no_heading_and_no_search_without_features(client):
     vid = create_vehicle(client)
-    page = client.get(f"/v/{vid}/edit").text
+    page = client.get(f"/v/{vid}/vehicle").text
     for group in ("g1", "g2"):  # nothing entered: neither the group nor its heading
         assert f'class="vd-g {group}"' not in page
     assert 'class="vd-g g3"' in page  # the fuel type is always known
     assert 'id="eq-search"' not in page  # no feature yet: nothing to search
-    client.post(f"/v/{vid}/edit", data={"name": "My Car", "fuel_type": "petrol", "first_reg": "2020-05-04", "engine_code": "XYZ"})
-    page = client.get(f"/v/{vid}/edit").text
+    client.post(f"/v/{vid}/vehicle", data={"name": "My Car", "fuel_type": "petrol", "first_reg": "2020-05-04", "engine_code": "XYZ"})
+    page = client.get(f"/v/{vid}/vehicle").text
     assert 'class="vd-g g1"' in page and 'class="vd-g g2"' in page  # the groups come back with their values
     client.post(f"/v/{vid}/equipment/new", data={"category": "exterior", "title": "Roof box", "status": "retrofit", "code": "ab1"})
-    assert 'id="eq-search"' in client.get(f"/v/{vid}/edit").text
+    assert 'id="eq-search"' in client.get(f"/v/{vid}/vehicle").text
 
 
 def test_a_page_with_nothing_on_it_shows_the_empty_card_with_the_symbol_and_one_sentence(client):
     vid = create_vehicle(client)
     for kind in ("mods", "fuel", "trips", "parts", "tires", "tasks", "appointments"):
-        page = client.get(f"/v/{slug(vid)}/e/{kind}").text
+        page = client.get(f"/v/{slug(vid)}/{entities.url_name(kind)}").text
         assert 'class="card empty-state"' in page, f"{kind}: an empty page is the card with the symbol, not a bare line of text"
-    report = client.get(f"/v/{slug(vid)}/report").text
+    report = client.get(f"/v/{slug(vid)}/costs").text
     assert 'class="empty-state"' in report and 'class="muted">' + "In this period" not in report
 
 
@@ -1413,13 +1414,13 @@ def test_the_sources_and_add_pages_are_built_from_the_plugin_tile_and_the_empty_
 def test_the_notes_of_a_service_entry_and_a_modification_are_written_out_in_the_list(client):
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
-    client.post(f"{base}/e/service", data={"date": "2026-03-04", "title": "Oil change", "notes": "Used 5W-30\nbig filter next time"})
-    client.post(f"{base}/e/mods", data={"date": "2026-03-05", "title": "Roof rails", "notes": "Fitted by hand"})
-    client.post(f"{base}/e/service", data={"date": "2026-03-06", "title": "Wipers"})  # no notes: no empty line
-    page = client.get(f"{base}/e/service").text
+    client.post(f"{base}/service", data={"date": "2026-03-04", "title": "Oil change", "notes": "Used 5W-30\nbig filter next time"})
+    client.post(f"{base}/mods", data={"date": "2026-03-05", "title": "Roof rails", "notes": "Fitted by hand"})
+    client.post(f"{base}/service", data={"date": "2026-03-06", "title": "Wipers"})  # no notes: no empty line
+    page = client.get(f"{base}/service").text
     assert 'class="rec-note"' in page and "Used 5W-30\nbig filter next time" in page and page.count('class="rec-note"') == 1
-    assert "Fitted by hand" in client.get(f"{base}/e/mods").text
-    assert "<script" not in client.get(f"{base}/e/service").text.split('class="rec-note"')[1].split("</p>")[0]  # (typed text is escaped)
+    assert "Fitted by hand" in client.get(f"{base}/mods").text
+    assert "<script" not in client.get(f"{base}/service").text.split('class="rec-note"')[1].split("</p>")[0]  # (typed text is escaped)
 
 
 def test_the_instant_page_change_also_takes_over_the_update_notes_of_the_side_bar(client):

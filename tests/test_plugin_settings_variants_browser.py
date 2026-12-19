@@ -32,7 +32,7 @@ ROWS = """JSON.stringify((function () {
 def _open(b, base, slug, pk, tab, width):
     import pagecheck
 
-    b.open(f"{base}/v/{slug}/integrations/{pk}/settings", width, 900, 1, settle=0.8)
+    b.open(f"{base}/v/{slug}/plugins/{pk}/settings", width, 900, 1, settle=0.8)
     b.run(pagecheck.FONTS_READY)  # (a machine that is slower than this one measures with the stand-in font otherwise)
     b.run("(function(){var t=document.querySelector('[data-tab=\"" + tab + "\"]'); if(t){t.click();}})()")
 

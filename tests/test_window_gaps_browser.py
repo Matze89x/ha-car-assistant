@@ -47,7 +47,7 @@ def _gaps(app, path, width, press=None):
 
 @pytest.mark.parametrize("width", [375, 900])
 def test_the_report_stands_its_hero_and_every_window_the_one_distance_apart(app, width):
-    got = _gaps(app, "/v/demo-diesel/report", width)
+    got = _gaps(app, "/v/demo-diesel/costs", width)
     assert got["hero"] is not None and abs(got["hero"] - got["win"]) <= 1.5, got  # the hero and the first window
     assert len(got["cards"]) >= 3 and all(abs(gap - got["win"]) <= 1.5 for gap in got["cards"]), got  # the windows one under the other
     assert got["over"] <= 0, got

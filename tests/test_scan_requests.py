@@ -50,7 +50,7 @@ def _press(client, vid, pk, button="scan"):
     from carassistant import addons_web
 
     addons_web._command_times.clear()  # (the rate limit of six commands a minute is not what is tested here)
-    return client.post(f"/v/{slug(vid)}/integrations/{pk}/button/{button}", data={})
+    return client.post(f"/v/{slug(vid)}/plugins/{pk}/button/{button}", data={})
 
 
 def _stage(vid: int, minutes: float = 0) -> dict:
@@ -333,7 +333,7 @@ def test_send_again_is_a_new_request_and_the_old_one_stays_in_the_log(client, sc
         scans.ask(conn, vid, "scan", now=_later(-11), rid=_rows(vid)[0]["id"])
     page = client.get(base).text
     assert "No answer from the car" in page and "Send again" in page
-    assert f'action="/v/{slug(vid)}/integrations/{pk}/button/scan"' in page
+    assert f'action="/v/{slug(vid)}/plugins/{pk}/button/scan"' in page
     assert _press(client, vid, pk).status_code == 303 and len(sent) == 2
     first, second = _rows(vid)
     assert first["outcome"] == "silent_never_picked_up" and second["outcome"] == "" and second["id"] > first["id"]

@@ -83,23 +83,23 @@ def test_demo_data_fills_every_area(client):
         assert not (VOCAB - WALLBOX - EV_ONLY - HYBRID_ONLY - live), "the diesel demo car leaves no field of the live vocabulary empty"
     for path in (
         "/files",
-        "/e/fixed",
+        "/fixed",
         "/manual",
         "/media",
     ):
         assert client.get(f"/v/{vid}{path}").status_code == 200, path
     for path in (
         "",
-        "/e/service",
-        "/e/fuel",
-        "/e/trips",
-        "/e/appointments",
-        "/e/tasks",
-        "/e/parts",
-        "/e/mods",
-        "/e/tires",
-        "/edit",
-        "/report",
+        "/service",
+        "/fuel",
+        "/trips",
+        "/appointments",
+        "/maintenance",
+        "/parts",
+        "/mods",
+        "/tires",
+        "/vehicle",
+        "/costs",
         "/trips/1",
         "/widgets",
         "/security",
@@ -131,7 +131,7 @@ def test_the_electric_demo_car_has_a_history_of_charging_sessions_and_a_glass_ro
     with db.tx() as conn:
         live = {r["key"] for r in conn.execute("SELECT key FROM live WHERE vehicle_id = ?", (vid,))}
     assert not (VOCAB - WALLBOX - DIESEL_ONLY - HYBRID_ONLY - live), "the electric demo car leaves no field of the live vocabulary empty"
-    assert client.get(f"/v/{vid}/e/fuel").status_code == 200
+    assert client.get(f"/v/{vid}/fuel").status_code == 200
     page = client.get(f"/v/{vid}/security").text
     assert (
         "ct-zone shut" in page and "ct-zone unk" not in page
@@ -167,7 +167,7 @@ def test_the_demo_cars_of_the_standard_source_restore_with_all_their_data_and_fi
             docfiles.path(vid, d).is_file() for d in docs
         )  # the papers came with their files (a car of an older format: into the folder Documents)
         assert all((config.files_dir() / "media" / str(vid) / f).is_file() for f in media_files)  # ... and the photos
-        for path in ("/files", "/e/fixed", "/manual", "/media", "/security", "/e/trips"):
+        for path in ("/files", "/fixed", "/manual", "/media", "/security", "/trips"):
             assert client.get(f"/v/{vid}{path}").status_code == 200, (name, path)
 
 

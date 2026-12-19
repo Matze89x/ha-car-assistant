@@ -3,7 +3,7 @@
 {% if wallbox %}
 {% set k = wallbox %}
 {% set st = 'stale' if k.stale else k.state %}
-{% call widget('plug', 'c6', _('wb.title'), '/e/fuel', w.size, 'st-ok' if st == 'charging' else ('st-warn' if st in ('fault', 'stale') else ''), id=none) %}
+{% call widget('plug', 'c6', _('wb.title'), '/fuel', w.size, 'st-ok' if st == 'charging' else ('st-warn' if st in ('fault', 'stale') else ''), id=none) %}
   <div class="wd-v">{% if st == 'charging' and k.kw is not none %}{{ fnum(k.kw, 1) }} <small>kW</small>{% else %}{{ _('wb.st.' ~ st) }}{% endif %}</div>
   <div class="wd-s">{% if st == 'charging' %}{% if k.soc is not none %}{{ fnum(k.soc) }} %{% if k.target is not none %} → {{ fnum(k.target) }} %{% endif %}{% endif %}{% if k.finish %}{{ ' · ' if k.soc is not none }}{{ _('wb.f.finish') }} <b>{{ ftime(k.finish) }}</b>{% endif %}
     {% elif st == 'fault' %}{{ k.fault or _('wb.st.fault') }}

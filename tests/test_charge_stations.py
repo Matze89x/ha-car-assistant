@@ -257,7 +257,7 @@ def _ev(client):
 
 def test_the_charging_page_of_an_electric_car_searches_and_filters(client, monkeypatch):
     vid = _ev(client)
-    base = f"/v/{slug(vid)}/e/fuel"
+    base = f"/v/{slug(vid)}/fuel"
     asked = []
 
     def fake(lat, lon, radius, source, sort, min_kw=0, plug=""):
@@ -270,7 +270,7 @@ def test_the_charging_page_of_an_electric_car_searches_and_filters(client, monke
     assert 'id="stations"' in page and asked == []  # nothing is looked up before a person presses search
     assert "Charging station search" in page and "Fuel stations" not in page and "gas-station" not in page.split('id="stations"')[1][:600]
     client.post(
-        f"/v/{vid}/edit", data={"name": "Stromer", "fuel_type": "electric", "plug_dc": "ccs"}
+        f"/v/{vid}/vehicle", data={"name": "Stromer", "fuel_type": "electric", "plug_dc": "ccs"}
     )  # the plug is the car's: from its passport
     found = client.get(f"{base}?go=1&lat=50.0&lon=8.0&sort=power&kw=50").text
     assert asked == [("osm", "power", 50, ("ccs",))]
@@ -285,7 +285,7 @@ def test_the_charging_page_of_an_electric_car_searches_and_filters(client, monke
     )  # the sort: a symbol AND a word
     assert "kw=50" in found and "plug=" not in found  # the power stays in the links; there is no plug to pick in the search
     assert (
-        "Plugs of your car: CCS." in found and "/edit?mode=form&amp;open=energy" in found
+        "Plugs of your car: CCS." in found and "/vehicle?mode=form&amp;open=energy" in found
     )  # what the search uses, and the way to change it
     client.get(f"{base}?go=1&lat=50.0&lon=8.0&kw=7&plug=nope")  # not offered: ignored
     assert asked[-1] == ("osm", "distance", 0, ("ccs",))
@@ -293,7 +293,7 @@ def test_the_charging_page_of_an_electric_car_searches_and_filters(client, monke
 
 def test_the_plugs_of_the_car_come_from_its_passport(client, monkeypatch):
     vid = _ev(client)
-    base = f"/v/{slug(vid)}/e/fuel"
+    base = f"/v/{slug(vid)}/fuel"
     asked = []
 
     def fake(lat, lon, radius, source, sort, min_kw=0, plug=""):
@@ -303,18 +303,20 @@ def test_the_plugs_of_the_car_come_from_its_passport(client, monkeypatch):
     monkeypatch.setattr(stations, "nearby_charge", fake)
     page = client.get(f"{base}?go=1&lat=50.0&lon=8.0").text
     assert asked == [()] and "plugs in the vehicle passport" in page  # not entered yet: every plug, and the way to enter it
-    form = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    form = client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     assert 'name="plug_ac"' in form and 'name="plug_dc"' in form
     assert (
         'class="vf-tank"' in form and 'class="vf-battery"' in form and form.count('class="vf-plug"') == 2
     )  # the fields the fuel type shows or hides
-    client.post(f"/v/{vid}/edit", data={"name": "Stromer", "fuel_type": "electric", "plug_ac": "type2", "plug_dc": "ccs"})
+    client.post(f"/v/{vid}/vehicle", data={"name": "Stromer", "fuel_type": "electric", "plug_ac": "type2", "plug_dc": "ccs"})
     with db.tx() as conn:
         car = conn.execute("SELECT plug_ac, plug_dc FROM vehicles WHERE id = ?", (vid,)).fetchone()
     assert (car["plug_ac"], car["plug_dc"]) == ("type2", "ccs")
     client.get(f"{base}?go=1&lat=50.0&lon=8.0")
-    assert asked[-1] == ("type2", "ccs") and "Type 2 · CCS" in client.get(f"/v/{slug(vid)}/edit").text  # the passport page shows them too
-    refused = client.post(f"/v/{vid}/edit", data={"name": "Stromer", "fuel_type": "electric", "plug_ac": "ccs"})  # CCS is no AC plug
+    assert (
+        asked[-1] == ("type2", "ccs") and "Type 2 · CCS" in client.get(f"/v/{slug(vid)}/vehicle").text
+    )  # the passport page shows them too
+    refused = client.post(f"/v/{vid}/vehicle", data={"name": "Stromer", "fuel_type": "electric", "plug_ac": "ccs"})  # CCS is no AC plug
     assert refused.status_code == 400
     with db.tx() as conn:
         assert conn.execute("SELECT plug_ac FROM vehicles WHERE id = ?", (vid,)).fetchone()[0] == "type2"  # nothing was saved
@@ -330,12 +332,12 @@ def test_a_filter_with_several_plugs_keeps_a_point_that_has_any_of_them():
 
 def test_the_charging_sources_have_their_own_key_and_default(client):
     vid = _ev(client)
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     assert "Open Charge Map" in page and "OpenStreetMap" in page and "Tankerk" not in page  # the charging sources, not the fuel prices
     assert 'name="kind" value="charge"' in page
     r = client.post(
         "/settings/fuelkey",
-        data={"id": "ocm", "kind": "charge", "api_key": "abc DEF-12 3", "back": f"/v/{slug(vid)}/e/fuel"},
+        data={"id": "ocm", "kind": "charge", "api_key": "abc DEF-12 3", "back": f"/v/{slug(vid)}/fuel"},
         follow_redirects=False,
     )
     assert r.status_code == 303
@@ -358,7 +360,7 @@ def test_the_charging_sources_have_their_own_key_and_default(client):
 
 def test_a_fuel_car_still_gets_the_fuel_stations(client, monkeypatch):
     vid = create_vehicle(client, "Diesel One")
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     assert "Fuel stations" in page and "Charging station search" not in page
 
 
@@ -388,7 +390,7 @@ def test_the_home_price_estimates_slow_charging_without_a_bill_and_says_so(clien
     assert (
         rows[11]["cost_estimated"] and rows[11]["cost"] == pytest.approx(9.0) and rows[120]["cost"] is None
     )  # the fast one is not guessed
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     assert "~18,00" in page.replace(" ", "").replace(".", ",") or "~18.00" in page or "~18" in page  # the sum is marked as an estimate
     assert "partly estimated with your home price" in page and 'name="price"' in page and "Electricity at home" in page
     for bad in ("0", "-1", "abc", "11"):

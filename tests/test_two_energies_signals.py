@@ -357,16 +357,16 @@ def test_the_settings_page_words_each_message_by_its_energy_and_asks_for_the_lev
 def test_the_levels_of_the_second_energy_are_kept_in_the_vehicle_data_and_checked(client):
     vid = _car(client, "Hybrid", "petrol", "electric")
     r = client.post(
-        f"/v/{slug(vid)}/edit",
+        f"/v/{slug(vid)}/vehicle",
         data={"name": "Hybrid", "fuel_type": "petrol", "fuel2_type": "electric", "warn2_pct": "30", "crit2_pct": "5"},
     )
     assert r.status_code == 303
     with db.tx() as conn:
         assert tuple(conn.execute("SELECT warn2_pct, crit2_pct FROM vehicles WHERE id = ?", (vid,)).fetchone()) == (30, 5)
-    page = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    page = client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     assert 'name="warn2_pct"' in page and 'value="30"' in page and "Second energy: yellow at or below" in page
     for bad in ({"warn2_pct": "abc"}, {"crit2_pct": "101"}):
-        assert client.post(f"/v/{slug(vid)}/edit", data={"name": "Hybrid", "fuel_type": "petrol", **bad}).status_code == 400
+        assert client.post(f"/v/{slug(vid)}/vehicle", data={"name": "Hybrid", "fuel_type": "petrol", **bad}).status_code == 400
 
 
 @pytest.mark.parametrize("key", ["warn2_pct", "crit2_pct"])
@@ -484,11 +484,11 @@ def test_the_cost_page_of_a_plug_in_hybrid_names_both_energies_and_counts_the_el
     day = date.today().replace(day=1).isoformat()
     _bill(vid, day, 40.0, 60.0, "main", "Petrol Pump")
     _bill(vid, day, 11.0, 4.0, "second", "Home Wallbox")
-    page = client.get(f"/v/{slug(vid)}/report").text
+    page = client.get(f"/v/{slug(vid)}/costs").text
     assert "Fuel" in page and "Electricity" in page and 'class="b6"' in page  # the sixth colour is the electricity's
     assert "11.0 kWh" in page and "40.0 L" in page  # each fill-up in the unit of its energy
-    assert f"/v/{slug(vid)}/e/fuel?kind=second" in page  # the electricity opens the charging tab
-    shown = client.get(f"/v/{slug(vid)}/report?c=fuel2#rp-list").text
+    assert f"/v/{slug(vid)}/fuel?kind=second" in page  # the electricity opens the charging tab
+    shown = client.get(f"/v/{slug(vid)}/costs?c=fuel2#rp-list").text
     assert "Home Wallbox" in shown.split('id="rp-list"')[1] and "Petrol Pump" not in shown.split('id="rp-list"')[1]
 
 
@@ -498,7 +498,7 @@ def test_the_cost_page_of_a_range_extender_calls_the_first_energy_electricity(cl
     vid = _car(client, "Extender", "electric", "petrol")
     _bill(vid, date.today().replace(day=1).isoformat(), 20.0, 6.0, "main", "Home Wallbox")
     _bill(vid, date.today().replace(day=1).isoformat(), 5.0, 9.0, "second", "Petrol Pump")
-    page = client.get(f"/v/{slug(vid)}/report").text
+    page = client.get(f"/v/{slug(vid)}/costs").text
     assert "Electricity" in page and "Petrol" in page  # (the second energy is named by what it is)
 
 
@@ -507,7 +507,7 @@ def test_the_cost_page_of_a_car_with_one_energy_is_as_it_was(client):
 
     vid = _car(client, "Plain", "diesel")
     _bill(vid, date.today().replace(day=1).isoformat(), 40.0, 60.0, "main", "Pump")
-    page = client.get(f"/v/{slug(vid)}/report").text
+    page = client.get(f"/v/{slug(vid)}/costs").text
     assert 'class="b6"' not in page and "Electricity" not in page and "kind=second" not in page
 
 

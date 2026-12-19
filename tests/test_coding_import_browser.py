@@ -64,7 +64,7 @@ def coding():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(PKG) as (base, slug, _pk), Browser() as b:
-        yield b, f"{base}/v/{slug}/m/coding/units"
+        yield b, f"{base}/v/{slug}/pages/coding/units"
 
 
 def _open(b, page, width):

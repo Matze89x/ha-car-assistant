@@ -274,7 +274,7 @@ def test_an_update_the_administrator_starts_keeps_the_approval(client, cleanup, 
     monkeypatch.setattr(svc, "restart", lambda *a, **k: None)
     monkeypatch.setattr(svc, "kick", lambda *a, **k: None)
     # never approved: an update does not approve anything
-    assert client.post(f"/v/{vid}/integrations/{pk}/update").status_code == 303
+    assert client.post(f"/v/{vid}/plugins/{pk}/update").status_code == 303
     with db.tx() as conn:
         assert addons.get(conn, vid, pk)["m"]["version"] == "2" and not svc.approved(addons.get(conn, vid, pk))
     # approved once (as when installing): the update the administrator presses keeps it, with the new description
@@ -286,7 +286,7 @@ def test_an_update_the_administrator_starts_keeps_the_approval(client, cleanup, 
         "service": {**newer["service"], "routes": [{"prefix": "/svc/", "public": True}, {"prefix": "/yy-svc/", "public": True}]},
     }
     monkeypatch.setattr(sources, "fetch_manifest", lambda conn, sid, kind, aid: addons.parse_package(json.dumps(newest).encode()))
-    assert client.post(f"/v/{vid}/integrations/{pk}/update").status_code == 303
+    assert client.post(f"/v/{vid}/plugins/{pk}/update").status_code == 303
     with db.tx() as conn:
         a = addons.get(conn, vid, pk)
         assert a["m"]["version"] == "3" and svc.approved(a)
@@ -352,16 +352,16 @@ def test_install_from_a_source_checks_the_checksum_and_needs_the_approval_page(c
     assert item["pkg_sha"] == sha and item["source_id"] == sid and not pluginsvc.approved(item)
     cards = client.get(f"/v/{vid}/plugins").text
     assert "Review and approve" in cards and "Not approved yet" in cards
-    page = client.get(f"/v/{vid}/integrations/{item['id']}/service")
+    page = client.get(f"/v/{vid}/plugins/{item['id']}/service")
     assert page.status_code == 200 and "service/main.py" in page.text and sha in page.text and "/svc/" in page.text
-    client.post(f"/v/{vid}/integrations/{item['id']}/service/approve")
+    client.post(f"/v/{vid}/plugins/{item['id']}/service/approve")
     with db.tx() as conn:
         assert pluginsvc.approved(addons.get(conn, vid, item["id"]))
     assert len(raw) < sources.MAX_PACKAGE_ZIP
-    client.post(f"/v/{vid}/integrations/{item['id']}/service/revoke")
+    client.post(f"/v/{vid}/plugins/{item['id']}/service/revoke")
     with db.tx() as conn:
         assert not pluginsvc.approved(addons.get(conn, vid, item["id"]))
-    client.post(f"/v/{vid}/integrations/{item['id']}/delete")
+    client.post(f"/v/{vid}/plugins/{item['id']}/delete")
     assert not (pluginsvc.root() / "echo-svc").exists()
 
 
@@ -588,13 +588,13 @@ def test_every_page_that_leads_somewhere_has_a_fixed_back_button(client, monkeyp
         ).lastrowid
         sid = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
     expect = {
-        f"/v/{vid}/integrations/{pk}/service": "/plugins",
-        f"/v/{vid}/integrations/{pk}/settings": "/plugins",
+        f"/v/{vid}/plugins/{pk}/service": "/plugins",
+        f"/v/{vid}/plugins/{pk}/settings": "/plugins",
         f"/v/{vid}/plugins/sources/{sid}/key": "/plugins/sources",
         f"/v/{vid}/debug": "/plugins",
-        f"/v/{vid}/trips/{trip}": "/e/trips",
-        f"/v/{vid}/report": "/more",  # (the cost view is an entry of More since the bundles: it no longer leads back to the fuel page)
-        f"/v/{vid}/media": "/edit",
+        f"/v/{vid}/trips/{trip}": "/trips",
+        f"/v/{vid}/costs": "/more",  # (the cost view is an entry of More since the bundles: it no longer leads back to the fuel page)
+        f"/v/{vid}/media": "/vehicle",
         f"/v/{vid}/plugins/sources": "/plugins/add",
         f"/v/{vid}/packages/{sid}/plugin/echo-svc": "/plugins/add",
         f"/v/{vid}/plugins": "/more",
@@ -633,7 +633,7 @@ def test_the_interfaces_page_shows_declared_and_really_used_interfaces(client):
         token = connectors.create_token(conn, "ifc", vid)
         conn.execute("UPDATE vehicle_addons SET token_id = (SELECT id FROM api_tokens ORDER BY id DESC LIMIT 1) WHERE id = ?", (pk,))
     head = {"Authorization": f"Bearer {token}"}
-    page = client.get(f"/v/{vid}/integrations/{pk}/info?tab=interfaces").text
+    page = client.get(f"/v/{vid}/plugins/{pk}/info?tab=interfaces").text
     assert "Vehicle data" in page and "not seen yet" in page and "ignored" not in page  # declared, not used yet
     assert "/svc/" in page and "reachable without a login" in page and "Delivers the car" in page  # the service routes and the text
     client.post(f"/api/v1/vehicles/{vid}/data", headers=head, json={"odometer_km": 5, "speed_kmh": 40})
@@ -645,7 +645,7 @@ def test_the_interfaces_page_shows_declared_and_really_used_interfaces(client):
         "fields"
     ] == "odometer_km, speed_kmh"  # names, no values
     assert "40" not in rows[("POST", "/api/v1/vehicles/{id}/data")]["fields"]
-    page = client.get(f"/v/{vid}/integrations/{pk}/info?tab=interfaces").text
+    page = client.get(f"/v/{vid}/plugins/{pk}/info?tab=interfaces").text
     # the signals call and the READ of the data were used, but not declared; the data call was both: ONE row
     assert page.count("not declared by the package") == 2
 
@@ -657,7 +657,7 @@ def test_the_interfaces_page_shows_declared_and_really_used_interfaces(client):
     assert "also seen:" in data and "speed_kmh" in data  # a field that was sent but is not in the description: said in the same row
     assert "not seen yet" in row("Control")  # the control address still waits
     assert "odometer_km" in page and "speed_kmh" in page and 'class="back-btn' in page
-    client.post(f"/v/{vid}/integrations/{pk}/delete")
+    client.post(f"/v/{vid}/plugins/{pk}/delete")
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM plugin_usage").fetchone()[0] == 0  # it goes with the plugin
         assert conn.execute("SELECT COUNT(*) FROM vehicle_traffic").fetchone()[0] == 0
@@ -729,7 +729,7 @@ def test_a_service_names_the_hosts_it_talks_to_and_passwords_stay_out_of_backups
     vid, pk = _install(client, manifest=manifest)
     with db.tx() as conn:
         addons.set_up(conn, vid, addons.get(conn, vid, pk), {"login": "me", "secret": "hunter2"})
-    page = client.get(f"/v/{vid}/integrations/{pk}/service").text
+    page = client.get(f"/v/{vid}/plugins/{pk}/service").text
     assert "api.example.com" in page and "Talks to" in page
     with db.tx() as conn:
         assert addons.get(conn, vid, pk)["vals"]["secret"] == "hunter2"  # the service needs it
@@ -786,7 +786,7 @@ HTTPServer(("127.0.0.1", int(os.environ["CA_PORT"])), H).serve_forever()
     pluginsvc.tick()
     assert _wait(lambda: pluginsvc.running(pk))
     for where in ("settings", "info"):  # downloads are not on the settings or the info page any more ...
-        assert 'href="/priv/pack.zip"' not in client.get(f"/v/{vid}/integrations/{pk}/{where}").text
+        assert 'href="/priv/pack.zip"' not in client.get(f"/v/{vid}/plugins/{pk}/{where}").text
     tile = client.get(f"/v/{vid}/plugins").text
     assert (
         'href="/priv/pack.zip"' in tile and "SD card package" in tile and "for the head unit" in tile
@@ -814,9 +814,9 @@ def test_a_plugin_with_a_service_and_a_connection_file_has_one_token_for_both(cl
     assert (pluginsvc.run_dir("echo-svc", vid) / ".token").read_text() == token  # and the service uses the very same one
     with db.tx() as conn:
         assert connectors.token_matches(conn, item["token_id"], token)
-    page = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
     assert "I already have the token" not in page and "New token" in page  # no download card on the settings page any more
-    renewed = client.post(f"/v/{vid}/integrations/{pk}/token")
+    renewed = client.post(f"/v/{vid}/plugins/{pk}/token")
     assert renewed.status_code == 200
     new = pluginsvc.run_dir("echo-svc", vid) / ".token"
     assert new.read_text() != token and new.read_text().startswith("ca_")  # a new token reaches the service, too
@@ -912,7 +912,7 @@ def test_an_integration_with_a_service_lives_like_one_of_a_plugin_but_without_a_
     with db.tx() as conn:
         assert conn.execute("SELECT token_id FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()["token_id"] is None
         assert navigation.X + "echo-int" in navigation.integration_pages(conn, vid)  # the entry in More while it runs
-    assert client.get(f"/v/{vid}/m/echo-int", follow_redirects=False).status_code == 303  # to the page of the service itself
+    assert client.get(f"/v/{vid}/pages/echo-int", follow_redirects=False).status_code == 303  # to the page of the service itself
     first = pluginsvc._procs[pk]["proc"]  # a crash: started again after the pause
     first.kill()
     assert _wait(lambda: first.poll() is not None)
@@ -1012,7 +1012,7 @@ def test_a_plugin_with_a_guide_gets_no_token_before_step_2_and_the_token_can_be_
         assert addons.get(conn, vid, pk)["token_id"] is None
         made = addons.new_token(conn, vid, addons.get(conn, vid, pk))  # the explicit choice "make a new token"
         addons.set_up(conn, vid, addons.get(conn, vid, pk), {"greeting": "hi"})
-    page = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
     window = page[page.index('class="card addon-token tok-win"') :]
     assert made in window[: window.index("</section>")]  # readable again, in the ONE window of the token
 

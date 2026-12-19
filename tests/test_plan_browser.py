@@ -67,7 +67,7 @@ def _make(base, slug, stops="0,1,0,2", on="1"):
 
 def _refuel(base, slug):
     day = datetime.now(UTC).date().isoformat()
-    _post(base, slug, "e/fuel", {"date": day, "amount": "40", "price_total": "60", "odometer_km": str(60000 + int(time.time()) % 1000)})
+    _post(base, slug, "fuel", {"date": day, "amount": "40", "price_total": "60", "odometer_km": str(60000 + int(time.time()) % 1000)})
 
 
 def _open(b, base, slug, width=390, path="m/additive"):
@@ -174,15 +174,15 @@ def test_the_question_after_a_refuel_stays_until_it_is_answered_yes(plan):
     _make(base, slug, stops="1,0")
     _post(base, slug, "reminders/additive/additive/plan", {"step": "0"})
     _refuel(base, slug)  # a refuel at the stop with the additive
-    _open(b, base, slug, path="e/fuel")
+    _open(b, base, slug, path="fuel")
     assert _state_on_fuel(b) is True  # the question stands on top of the fuel page
     b.run("document.querySelector('.pl-q-btns button[value=no]').click()")
-    b.wait_for("document.readyState === 'complete' && location.pathname.indexOf('/e/fuel') > 0 && !document.querySelector('.pl-q-btns')")
+    b.wait_for("document.readyState === 'complete' && location.pathname.indexOf('/fuel') > 0 && !document.querySelector('.pl-q-btns')")
     _refuel(base, slug)  # the next refuel: asked again, the plan did not move on
-    _open(b, base, slug, path="e/fuel")
+    _open(b, base, slug, path="fuel")
     assert _state_on_fuel(b) is True
     b.run("document.querySelector('.pl-q-btns button[value=yes]').click()")
-    b.wait_for("document.readyState === 'complete' && location.pathname.indexOf('/e/fuel') > 0 && !document.querySelector('.pl-q-btns')")
+    b.wait_for("document.readyState === 'complete' && location.pathname.indexOf('/fuel') > 0 && !document.querySelector('.pl-q-btns')")
     _open(b, base, slug)
     assert _state(b)["tiles"][1]["on"]  # only now the plan went on to stop 2
 

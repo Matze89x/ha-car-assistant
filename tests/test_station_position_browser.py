@@ -55,7 +55,7 @@ STATE = """JSON.stringify((function () {
 
 
 def _station_page(base, slug):
-    return f"{base}/v/{slug}/e/fuel"
+    return f"{base}/v/{slug}/fuel"
 
 
 def _car_without_position(base):

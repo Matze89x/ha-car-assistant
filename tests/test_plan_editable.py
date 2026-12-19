@@ -284,7 +284,7 @@ def _today():
 
 
 def _add_refuel(client, slug, odometer):
-    client.post(f"/v/{slug}/e/fuel", data={"date": _today(), "amount": "40", "price_total": "60", "odometer_km": str(odometer)})
+    client.post(f"/v/{slug}/fuel", data={"date": _today(), "amount": "40", "price_total": "60", "odometer_km": str(odometer)})
 
 
 def test_the_plan_is_saved_and_answered_through_the_routes(client):
@@ -296,13 +296,13 @@ def test_the_plan_is_saved_and_answered_through_the_routes(client):
         data={"save": "1", "stops": "1,0,1", "cn1": "Alpha", "ca1": "250", "cu1": "ml", "on": "1", "range": "300"},
         follow_redirects=False,
     )
-    assert saved.status_code == 303 and saved.headers["location"].split("?")[0].endswith(f"/v/{slug}/m/plan-edit")
+    assert saved.status_code == 303 and saved.headers["location"].split("?")[0].endswith(f"/v/{slug}/pages/plan-edit")
     plan = _status(vid)["plan"]
     assert [s["slot"] for s in plan["steps"]] == [1, 0, 1] and plan["choices"][0]["name"] == "Alpha" and plan["range_km"] == 300.0
     _add_refuel(client, slug, 51000)  # a refuel at the stop with the additive: the plan asks
     assert _status(vid)["plan"]["ask"]["label"] == "Alpha"
-    assert "Was Alpha (250 ml) added?" in client.get(f"/v/{slug}/e/fuel").text  # on top of the fuel page
-    assert 'class="pl-q-btns"' in client.get(f"/v/{slug}/m/plan-edit").text  # on the page of the plan
+    assert "Was Alpha (250 ml) added?" in client.get(f"/v/{slug}/fuel").text  # on top of the fuel page
+    assert 'class="pl-q-btns"' in client.get(f"/v/{slug}/pages/plan-edit").text  # on the page of the plan
     no = client.post(f"/v/{slug}/reminders/plan-edit/plan/plan", data={"answer": "no", "back": "home"}, follow_redirects=False)
     assert no.status_code == 303 and no.headers["location"].split("?")[0].endswith(f"/v/{slug}") and _status(vid)["plan"]["current"] == 0
     _add_refuel(client, slug, 51500)  # asked again at the next refuel
@@ -310,7 +310,7 @@ def test_the_plan_is_saved_and_answered_through_the_routes(client):
     yes = client.post(f"/v/{slug}/reminders/plan-edit/plan/plan", data={"answer": "yes", "back": "fuel"}, follow_redirects=False)
     assert (
         yes.status_code == 303
-        and yes.headers["location"].split("?")[0].endswith(f"/v/{slug}/e/fuel")
+        and yes.headers["location"].split("?")[0].endswith(f"/v/{slug}/fuel")
         and _status(vid)["plan"]["current"] == 1
     )
 
@@ -320,7 +320,7 @@ def test_the_page_of_an_editable_plan_has_the_stops_the_editor_and_the_confirmat
     _install(vid)
     _status(vid)
     _save(vid, stops="0,1,0", names=("Alpha", "", "", ""), amounts=("250", "", "", ""))
-    page = client.get(f"/v/{slug}/m/plan-edit").text
+    page = client.get(f"/v/{slug}/pages/plan-edit").text
     assert "data-plan" in page and page.count('class="pl-tile') == 3 and "data-add-stop" in page and "plan.js" in page
     assert page.count("data-confirm=") >= 3  # the stops that are not next ask before they become the next refuel, and so does "added now"
     assert 'name="cn1"' in page and 'value="Alpha"' in page and 'name="cu4"' in page and 'name="range"' in page and 'name="on"' in page
@@ -332,7 +332,7 @@ def test_the_old_form_of_a_plan_keeps_its_page(client):
 
     vid, slug = _car(client)
     _install(vid, PLAN_PKG)
-    page = client.get(f"/v/{slug}/m/plan-demo").text
+    page = client.get(f"/v/{slug}/pages/plan-demo").text
     assert "pl-steps" in page and "data-plan" not in page and "Correct the plan" in page
 
 
@@ -348,13 +348,13 @@ def test_the_settings_page_of_an_integration_has_only_its_settings(client):
         "pages": [{"id": "p", "title": "P", "item": "Entry", "fields": [{"key": "k", "label": "K", "type": "text", "role": "title"}]}],
     }
     pk = _install(vid, pkg)
-    page = client.get(f"/v/{slug}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug}/plugins/{pk}/settings").text
     assert "Setting A" in page and "addon-set" in page
     for gone in ("addon-log-set", "addon-danger", "Bottom bar", "Uninstall"):
         assert (
             gone not in page
         )  # an integration has no log, no place to pin in the bar (the order is in the settings of the navigation) and is removed in the list
-    assert f"/integrations/{pk}/logs" not in client.get(f"/v/{slug}/integrations").text  # no log button on its card either
+    assert f"/plugins/{pk}/logs" not in client.get(f"/v/{slug}/integrations").text  # no log button on its card either
     assert f"/integrations/{pk}/delete" in client.get(f"/v/{slug}/integrations").text  # ... but the card is where it is uninstalled
 
 
@@ -368,9 +368,9 @@ def test_a_plugin_keeps_its_log_its_bar_card_and_its_uninstall_card(client):
         "settings": [{"key": "a", "label": "Setting A", "type": "text"}],
     }
     pk = _install(vid, pkg)
-    page = client.get(f"/v/{slug}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug}/plugins/{pk}/settings").text
     assert "addon-log-set" in page and "addon-danger" in page
-    assert f"/integrations/{pk}/logs" in client.get(f"/v/{slug}/plugins").text
+    assert f"/plugins/{pk}/logs" in client.get(f"/v/{slug}/plugins").text
 
 
 def test_with_the_reminder_off_the_plan_asks_nothing_and_moves_on_by_itself(client):
@@ -434,14 +434,14 @@ def test_the_overview_of_the_plan_page_is_a_ring_and_says_before_or_after_the_re
     _install(vid)
     _status(vid)
     assert _save(vid)
-    page = client.get(f"/v/{slug}/m/plan-edit").text
+    page = client.get(f"/v/{slug}/pages/plan-edit").text
     assert (
         page.count('class="pl-r-node') == 4 and '<div class="pl-ring-c"><b>1</b><small>of 4</small>' in page and "Before the refuel" in page
     )
     assert page.count("pl-r-pulse") == 1 and "pl-r-done" not in page  # nothing done yet in this round: no line along the ring
     _refuel(vid, _the_future(1), 1200)
     _refuel(vid, _the_future(2), 1700)  # the refuel with the additive: the question stands in the overview
-    page = client.get(f"/v/{slug}/m/plan-edit").text
+    page = client.get(f"/v/{slug}/pages/plan-edit").text
     assert "After the refuel" in page and 'class="pl-q-btns"' in page and "Before the refuel" not in page
     assert '<div class="pl-ring-c"><b>2</b>' in page and "pl-r-done" in page
 

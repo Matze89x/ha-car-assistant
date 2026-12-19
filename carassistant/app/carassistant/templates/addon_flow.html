@@ -4,7 +4,7 @@
 {% from "_addon_fields.html" import addon_fields with context %}
 {% block content %}
 {{ page_head(addon.m.icon or 'plug', (addon.m.setup.title or _('guide.title')) ~ ' · ' ~ addon.m.name, help=('connect-source' if addon.kind == 'plugin' else 'integrations')) }}
-{% set base_url = base ~ '/v/' ~ v.slug ~ '/integrations/' ~ addon.id %}
+{% set base_url = base ~ '/v/' ~ v.slug ~ '/' ~ addon.kind ~ 's/' ~ addon.id %}
 {% if done %}
 <section class="card guide-step">
   <h2>{{ icon('check', 20) }} {{ _('flow.done') }}</h2>
@@ -33,7 +33,7 @@
   {% endif %}
 
   {% if now.type == 'page' %}
-  <p><a class="button" href="{{ base }}/v/{{ v.slug }}/m/{{ addon.addon_id }}/{{ now.page }}">{{ icon('chevron', 18) }}<span>{{ _('guide.open_page') }}</span></a></p>
+  <p><a class="button" href="{{ base }}/v/{{ v.slug }}/pages/{{ addon.addon_id }}/{{ now.page }}">{{ icon('chevron', 18) }}<span>{{ _('guide.open_page') }}</span></a></p>
   {% endif %}
 
   {% if errors.get('__token') %}<p class="addon-status err" role="alert">{{ icon('alert', 16) }}<span>{{ errors['__token'] }}</span></p>{% endif %}

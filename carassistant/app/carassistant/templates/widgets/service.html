@@ -6,7 +6,7 @@
 {% if work and work.shown %}
 {% set first = work.shown[0] %}
 {% set std = work.shown|map(attribute='id')|list %}
-{% call widget('toolbox', 'c4', _('bundle.service'), '/e/tasks', w.size, {'ok': 'st-ok', 'soon': 'st-soon', 'overdue': 'st-warn'}.get(first.status, 'st-ok')) %}
+{% call widget('toolbox', 'c4', _('bundle.service'), '/maintenance', w.size, {'ok': 'st-ok', 'soon': 'st-soon', 'overdue': 'st-warn'}.get(first.status, 'st-ok')) %}
   {% set late = work.deep|selectattr('status', 'equalto', 'overdue')|list %}
   {% set days = work.deep|map(attribute='days_left')|reject('none')|list %}
   {% set kms = work.deep|map(attribute='km_left')|reject('none')|list %}
@@ -19,7 +19,7 @@
   {% endfor %}
 {% endcall %}
 {% elif recent_service %}
-{% call widget('toolbox', 'c4', _('bundle.service'), '/e/service', w.size, 'st-ok') %}
+{% call widget('toolbox', 'c4', _('bundle.service'), '/service', w.size, 'st-ok') %}
   {% for c in ('w90', 'w30', 'over') %}<i class="wd-calm-{{ c }}" hidden></i>{% endfor %}{# only the last visit: nothing is due #}
   <div class="wd-v">{{ recent_service[0].title }}</div>
   <div class="wd-s">{{ _('wd.last') }} {{ fdate(recent_service[0].date) }}</div>

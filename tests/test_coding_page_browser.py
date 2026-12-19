@@ -51,7 +51,7 @@ def coding():
     from tests.test_pagemods import PKG
 
     with running_app(PKG) as (base, slug, _pk):
-        page = f"{base}/v/{slug}/m/coding-demo"
+        page = f"{base}/v/{slug}/pages/coding-demo"
         with httpx2.Client(follow_redirects=False, timeout=30) as c:
             for addr, name, old, new, notes in (
                 ("09", "Central electronics (a name that is rather long for a small screen)", OLD, NEW, "A long note " * 12),

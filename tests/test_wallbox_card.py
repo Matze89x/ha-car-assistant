@@ -23,7 +23,7 @@ def say(vid, **data):
 
 
 def page(client, slug):
-    return client.get(f"/v/{slug}/e/fuel").text
+    return client.get(f"/v/{slug}/fuel").text
 
 
 def card(html):
@@ -177,5 +177,5 @@ def test_the_page_reads_only_the_card_again_when_the_values_change():
     from carassistant import web
 
     js = (Path(web.__file__).parent / "static" / "livepoll.js").read_text(encoding="utf-8")
-    assert r"(\/security|\/e\/fuel)?" in js  # the Charging page is read again ...
+    assert r"(\/security|\/fuel)?" in js  # the Charging page is read again ...
     assert 'getElementById("wb")' in js and "never what somebody is typing" in js  # ... but only the card

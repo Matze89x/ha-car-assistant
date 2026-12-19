@@ -15,7 +15,7 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import addons, config, connectors, pluginsvc, regional
+from . import addons, addonurl, config, connectors, pluginsvc, regional
 
 _bundle_cache: dict[tuple[str, str, str], dict] = {}
 PLACEHOLDER = re.compile(r"\{file:([A-Za-z0-9][A-Za-z0-9._-]{0,79})\}")
@@ -202,9 +202,7 @@ def general_rows(conn: sqlite3.Connection, addon: dict, slug: str, offered: bool
     out = []
     for row in listing(addon, offered):
         row = {**row, "entries": []}  # the list of entries belongs on the Info page
-        row["href"] = (
-            f"/v/{slug}/integrations/{addon['id']}/get/{row['name']}" if offered and (not row.get("with_token") or can_token) else ""
-        )
+        row["href"] = addonurl.of(addon, slug, f"/get/{row['name']}") if offered and (not row.get("with_token") or can_token) else ""
         row["guide_only"] = bool(row.get("with_token")) and not row["href"]
         last = seen.get(row["name"])
         if last:

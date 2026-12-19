@@ -21,9 +21,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "carassistant" / "app"))
 
-import check_plugin  # noqa: E402
+import check_plugin
 
-from carassistant import __version__  # noqa: E402
+from carassistant import __version__
 
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,40}$")
 

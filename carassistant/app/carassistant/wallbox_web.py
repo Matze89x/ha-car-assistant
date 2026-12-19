@@ -14,7 +14,7 @@ from .web import app, form_dict, go, vehicle_or_404
 
 @app.post("/v/{vid}/wallbox/{action}")
 async def wallbox_command(request: Request, vid: int, action: str):
-    back = f"/v/{vid}/e/fuel#wb"
+    back = f"/v/{vid}/fuel#wb"
     if not _may_manage(request):
         return go(request, back, "acct.need_admin")
     form = await form_dict(request)

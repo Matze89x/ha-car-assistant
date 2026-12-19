@@ -50,7 +50,7 @@
     var kind = el.classList.contains("err") ? "err" : el.classList.contains("warn") ? "warn" : "ok";
     var box = tile(kind, Array.prototype.slice.call(el.childNodes), "");
     slot.appendChild(box); el.remove();
-    if (kind === "ok") { setTimeout(function () { box.classList.add("fading"); setTimeout(function () { box.classList.add("gone"); }, 600); }, 4000); }
+    if (kind === "ok") { setTimeout(function () { box.classList.add("fading"); setTimeout(function () { box.remove()  /* gone for good: an empty slot takes no room (.notice-slot:empty) */; }, 600); }, 4000); }
   });
   /* the introduction of the page: the hint right under the header (and the tabs) becomes the info tile */
   var next = slot.nextElementSibling;
@@ -68,6 +68,6 @@
   }
   /* "saved" fades away after a moment (the server placed it already) */
   slot.querySelectorAll(".notice.ok").forEach(function (box) {
-    setTimeout(function () { box.classList.add("fading"); setTimeout(function () { box.classList.add("gone"); }, 600); }, 4000);
+    setTimeout(function () { box.classList.add("fading"); setTimeout(function () { box.remove()  /* gone for good: an empty slot takes no room (.notice-slot:empty) */; }, 600); }, 4000);
   });
 })();

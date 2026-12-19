@@ -23,20 +23,20 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 BARE_CAR = "bare-car"  # the address of a car that has no data at all: its dashboard shows the first steps instead of tiles
 BARE_PAGES = (  # the lists of the car without data: what each page shows when there is nothing in it (add_bare_car makes the car before any of them is opened)
-    "/e/service",
-    "/e/tasks",
-    "/e/parts",
-    "/e/mods",
-    "/e/tires",
-    "/e/appointments",
-    "/e/fuel",
-    "/e/trips",
-    "/e/trips?tab=counters",
-    "/e/trips?tab=odometer",
-    "/e/fixed",
+    "/service",
+    "/maintenance",
+    "/parts",
+    "/mods",
+    "/tires",
+    "/appointments",
+    "/fuel",
+    "/trips",
+    "/trips?tab=counters",
+    "/trips?tab=odometer",
+    "/fixed",
     "/files",
     "/manual",
-    "/report",
+    "/costs",
 )
 
 
@@ -179,7 +179,7 @@ def sweep(
             "CARASSISTANT_DEV_NETWORK_PORT": "8321",
         }  # a host port is "mapped": the pages that need one are checked too
         env["PYTHONPATH"] = str(ROOT / "carassistant" / "app")
-        server = subprocess.Popen([sys.executable, "-m", "carassistant"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
+        server = subprocess.Popen([sys.executable, "-m", "carassistant"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             base = f"http://127.0.0.1:{port}"
             ms.wait_for(base + "/healthz")
@@ -194,19 +194,19 @@ def sweep(
                 pages = (
                     check_alignment.page_list(b, base, ms)
                     + [
-                        f"/v/{ms.EV}/e/fuel"
+                        f"/v/{ms.EV}/fuel"
                     ]  # the charging page of an electric car (a main tab, not a page of the More list): charging points, filters, the cog
                     + [
-                        f"/v/{ms.PHEV}/e/fuel",  # a plug-in hybrid has two energies: a tab for the fuel ...
-                        f"/v/{ms.PHEV}/e/fuel?kind=second",  # ... and one for the charging (its wallbox figures, the charging points, the charges in kWh)
-                        f"/v/{ms.PHEV}/report",  # the money of each energy: two categories, the sixth colour
-                        f"/v/{ms.PHEV}/edit",  # the passport of a car with two energies: the warning levels of the second one
+                        f"/v/{ms.PHEV}/fuel",  # a plug-in hybrid has two energies: a tab for the fuel ...
+                        f"/v/{ms.PHEV}/fuel?kind=second",  # ... and one for the charging (its wallbox figures, the charging points, the charges in kWh)
+                        f"/v/{ms.PHEV}/costs",  # the money of each energy: two categories, the sixth colour
+                        f"/v/{ms.PHEV}/vehicle",  # the passport of a car with two energies: the warning levels of the second one
                         "/vehicles/new",  # the form that adds a car: the three demo cars as tiles, the odometer with its camera
                         f"/settings/user?car={ms.PHEV}",  # the messages of a car with two energies (Settings -> User -> Notifications)
-                        f"/v/{ms.DIESEL}/e/trips",
-                        f"/v/{ms.DIESEL}/e/fuel",
+                        f"/v/{ms.DIESEL}/trips",
+                        f"/v/{ms.DIESEL}/fuel",
                         f"/v/{ms.DIESEL}/invoices/{ms.INVOICE_OPEN}",
-                        f"/v/{ms.DIESEL}/e/service?invoice={ms.INVOICE_OPEN}",
+                        f"/v/{ms.DIESEL}/service?invoice={ms.INVOICE_OPEN}",
                         *import_pages(base, ms.DIESEL),
                         *trip_import_pages(base, ms.DIESEL),
                     ]  # the main tabs of a car: trips (a card per trip) and the fill-ups; the papers that wait (one open) and an entry being booked

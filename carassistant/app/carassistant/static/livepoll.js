@@ -3,7 +3,7 @@
 (function () {
   var url = document.body && document.body.getAttribute("data-live-poll");
   var path = location.pathname.replace(/\/+$/, "").replace(/^.*?(\/v\/)/, "/v/");
-  if (!url || !window.fetch || !window.DOMParser || !/^\/v\/[^/]+(\/security|\/e\/fuel)?$/.test(path)) { return; }
+  if (!url || !window.fetch || !window.DOMParser || !/^\/v\/[^/]+(\/security|\/fuel)?$/.test(path)) { return; }
   if (/[?&]msg=/.test(location.search) && history.replaceState) { history.replaceState(null, "", location.pathname); }
   // The marker of the moment the page was drawn (data-live-v): the very first look at the server is compared with it, so that whatever came in since - also within
   // the first seconds - is shown. A page without it (an old one) takes the first answer for the start.
@@ -101,7 +101,7 @@
 
   function draw(html) {
     var doc = new DOMParser().parseFromString(html, "text/html");
-    if (/\/e\/fuel$/.test(path)) {  // the Charging page holds forms: only the card of the wallbox is read again, never what somebody is typing
+    if (/\/fuel$/.test(path)) {  // the Charging page holds forms: only the card of the wallbox is read again, never what somebody is typing
       var card = document.getElementById("wb"), fresh = doc.getElementById("wb");
       if (card && fresh) {
         try {

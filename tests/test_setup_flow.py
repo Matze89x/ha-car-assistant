@@ -105,7 +105,7 @@ def test_the_flow_goes_through_its_steps_and_a_wrong_login_stores_nothing(client
     monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
     monkeypatch.setattr(pluginsvc, "ready", lambda pk_: True)
     monkeypatch.setattr(pluginsvc, "restart", lambda pk_: None)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     first = client.get(base).text
     assert "Welcome" in first and "<b>account</b>" in first and "Connect the account" in first and "Set up" not in first.split("<h2>")[0]
     assert client.get(base + "?step=2").text.count('name="password"') == 1  # the second step shows the fields of the check
@@ -139,7 +139,7 @@ def test_a_step_of_requirements_stops_everything_behind_it_until_it_is_met(clien
     vid, pk = _install(client)
     monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
     monkeypatch.setattr(pluginsvc, "ready", lambda pk_: True)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     page = client.get(base + "?step=4").text  # the step asked for is behind the requirements: the page stops at the requirements
     assert "Not filled in yet." in page and "User name" in page and '<button class="primary" disabled' in page
     assert client.post(base + "/flow", data={"step": "3", "do": "next"}).status_code == 409
@@ -152,7 +152,7 @@ def test_a_service_can_make_the_file_of_a_step_and_the_name_is_made_safe(client,
     monkeypatch.setattr(pluginsvc, "restart", lambda pk_: None)
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"user": "max"}), pk))
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide/flow"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide/flow"
     seen = []
 
     def fetch(pk_, path, payload, vehicle_id, user="ha", timeout=30.0):
@@ -185,7 +185,7 @@ def test_the_last_step_marks_the_plugin_as_set_up(client, monkeypatch):
     monkeypatch.setattr(pluginsvc, "ready", lambda pk_: True)
     monkeypatch.setattr(pluginsvc, "restart", lambda pk_: None)
     monkeypatch.setattr(pluginsvc, "write_token", lambda addon, token: None)
-    r = client.post(f"/v/{slug(vid)}/integrations/{pk}/guide/flow", data={"step": "5", "do": "finish"})
+    r = client.post(f"/v/{slug(vid)}/plugins/{pk}/guide/flow", data={"step": "5", "do": "finish"})
     assert r.status_code in (200, 303)
     assert _stored(pk)[0] == "configured"
     tile = client.get(f"/v/{slug(vid)}/plugins").text
@@ -202,9 +202,9 @@ def test_every_plugin_that_is_not_set_up_yet_has_a_set_up_button_on_its_tile(cli
     tile = client.get(f"/v/{slug(vid)}/plugins").text
     bar = tile.split('class="addon-bar')[1].split("</div>")[0]
     assert (
-        f"/integrations/{pk}/settings" in bar and ">Set up<" in bar and "primary" in bar
+        f"/plugins/{pk}/settings" in bar and ">Set up<" in bar and "primary" in bar
     )  # it leads to the page that sets it up and makes its token
-    client.post(f"/v/{slug(vid)}/integrations/{pk}/setup", data={"note": "x", "secret": "y"})
+    client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data={"note": "x", "secret": "y"})
     bar = client.get(f"/v/{slug(vid)}/plugins").text.split('class="addon-bar')[1].split("</div>")[0]
     assert ">Set up<" not in bar  # done
 
@@ -279,7 +279,7 @@ def test_a_real_service_checks_the_login_and_makes_the_zip_after_its_own_restart
         pluginsvc.tick()
 
     monkeypatch.setattr(pluginsvc, "restart", restart_and_start)
-    base = f"/v/{vid}/integrations/{pk}/guide/flow"
+    base = f"/v/{vid}/plugins/{pk}/guide/flow"
     try:
         with db.tx() as conn:
             conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
@@ -369,7 +369,7 @@ def test_a_service_can_ask_for_a_code_and_what_is_typed_for_it_is_never_stored(c
     monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
     monkeypatch.setattr(pluginsvc, "ready", lambda pk_: True)
     monkeypatch.setattr(pluginsvc, "restart", lambda pk_: None)
-    base = f"/v/{slug(vid)}/integrations/{pk}/guide"
+    base = f"/v/{slug(vid)}/plugins/{pk}/guide"
     page = client.get(base).text
     assert 'name="pin"' in page and 'name="code"' not in page  # a field marked ``ask`` is not there before the service asks
     sent = []

@@ -60,13 +60,13 @@ def test_the_manifest_is_cleaned():
 def test_the_page_draws_ring_bar_and_number_with_limits_age_and_the_unverified_mark(client):
     vid, slug = _car(client)
     _install(client, vid, PKG)
-    html = client.get(f"/v/{slug}/m/display-demo").text
+    html = client.get(f"/v/{slug}/pages/display-demo").text
     assert "Noch kein Wert" in html or "No value yet" in html  # nothing delivered yet
     _signal(vid, "perf.soot", "40")
     _signal(vid, "perf.soot_max", "50")  # a limit the car reports: 40 / 50 = 80 %: "soon"
     _signal(vid, "perf.boost", "1.234")
     _signal(vid, "perf.rpm", "2100")
-    html = client.get(f"/v/{slug}/m/display-demo").text
+    html = client.get(f"/v/{slug}/pages/display-demo").text
     assert 'data-dsp="soot"' in html and 'stroke-dasharray="80.0 100"' in html and "dsp dsp-k-ring soon" in html
     assert "1.2" in html and "dsp dsp-k-bar ok" in html  # two decimals cut to one; 1.234 / 2.5 = 49 %
     assert ("2100" in html and "ungeprüft" in html) or "unverified" in html
@@ -79,7 +79,7 @@ def test_a_value_over_its_limit_is_drawn_overdue_and_an_old_one_grey(client):
     _signal(vid, "perf.soot", "70")
     _signal(vid, "perf.soot_max", "50")
     _signal(vid, "perf.boost", "1", datetime.now(UTC) - timedelta(hours=13))
-    html = client.get(f"/v/{slug}/m/display-demo").text
+    html = client.get(f"/v/{slug}/pages/display-demo").text
     assert "dsp dsp-k-ring overdue" in html and 'stroke-dasharray="100.0 100"' in html  # limited to 0..1
     assert "dsp dsp-k-bar ok stale" in html  # older than 12 hours: still shown, drawn grey
     assert 'data-dsp="boost"' in html
@@ -91,8 +91,8 @@ def test_another_car_sees_nothing_of_the_values(client):
     _signal(vid, "perf.rpm", "2100")
     other_vid, other_slug = _car(client)
     _install(client, other_vid, PKG)
-    assert "2100" in client.get(f"/v/{slug}/m/display-demo").text
-    assert "2100" not in client.get(f"/v/{other_slug}/m/display-demo").text
+    assert "2100" in client.get(f"/v/{slug}/pages/display-demo").text
+    assert "2100" not in client.get(f"/v/{other_slug}/pages/display-demo").text
 
 
 def test_page_keys_icon_live_range_routes_and_item_range_are_cleaned():
@@ -293,7 +293,7 @@ def test_the_person_sets_own_limits_per_tile_and_can_go_back_to_the_package(clie
     vid, slug = _car(client)
     _install(client, vid, PKG)
     _signal(vid, "perf.boost", "1.0")
-    url = f"/v/{slug}/m/display-demo/values"
+    url = f"/v/{slug}/pages/display-demo/values"
     html = client.get(url).text
     assert (
         'name="item" value="boost"' in html and "dsp-edit" not in html and 'name="item" value="rpm"' not in html
@@ -355,8 +355,8 @@ def test_a_tile_may_open_a_page_of_the_app_and_ten_pages_and_a_text_page_are_rea
     )
     assert page["items"][0]["link"] == {"app": "security"} and "link" not in page["items"][1]
     assert (
-        display._link_path({"app": "trips"}, "m") == "e/trips"
-        and display._link_path({"page": "big", "key": "k.v"}, "m") == "m/m/big?key=k.v"
+        display._link_path({"app": "trips"}, "m") == "trips"
+        and display._link_path({"page": "big", "key": "k.v"}, "m") == "pages/m/big?key=k.v"
     )
     pages = addons.clean_pages([{"id": f"p{i}", "kind": "text", "title": "T", "blocks": [{"p": "x"}]} for i in range(12)])
     assert len(pages) == 10
@@ -384,7 +384,7 @@ def test_a_text_page_is_drawn_in_the_language_of_the_app_and_html_stays_text(cli
         "pages": [{"id": "man", "kind": "text", "title": "Manual", "blocks": [{"h": "Start", "l10n": {"de": {"h": "Anfang"}}}, {"p": "<script>x</script> text"}, {"list": ["one", "two"]}]}],
     }  # fmt: skip
     _install(client, vid, pkg)
-    html = client.get(f"/v/{slug}/m/text-demo/man").text
+    html = client.get(f"/v/{slug}/pages/text-demo/man").text
     assert (
         "<script>x</script>" not in html and "&lt;script&gt;" in html and ("Anfang" in html or "Start" in html) and "<li>two</li>" in html
     )
@@ -417,13 +417,13 @@ def test_a_table_page_shows_what_the_plugin_wrote_with_group_rows_and_is_read_on
                 ]
             },
         )
-    html = client.get(f"/v/{slug}/m/table-demo/units").text
+    html = client.get(f"/v/{slug}/pages/table-demo/units").text
     assert html.count("tbl-group") == 2 and "12.5 V" in html and "<th>Voltage</th>" in html
     body = html[html.index("<tbody>") :]
     assert (
         html.count("<th>") == 2 and body.count("<td>") == 2 * 3
     )  # the group is a heading row only: as many cells as heads (name, voltage)
-    assert client.post(f"/v/{slug}/m/table-demo/units", data={"name": "X"}, follow_redirects=False).status_code in (303, 302)
+    assert client.post(f"/v/{slug}/pages/table-demo/units", data={"name": "X"}, follow_redirects=False).status_code in (303, 302)
     with db.tx() as conn:
         assert len(pagemods.rows(conn, vid, "table-demo", "units")) == 3  # nothing added from the page
 
@@ -456,10 +456,10 @@ def test_a_plugin_sends_values_over_time_and_the_chart_page_serves_them_by_drive
     assert got.status_code == 200 and got.json()["stored"] == 40
     assert client.post(f"/api/v1/vehicles/{vid}/series", json={"nope": 1}, headers=h).status_code == 422
     assert client.post(f"/api/v1/vehicles/{vid}/series", json={"samples": []}).status_code in (401, 403)
-    got = client.get(f"/v/{slug}/m/chart-demo/big/series.json?key=engine.temp").json()
+    got = client.get(f"/v/{slug}/pages/chart-demo/big/series.json?key=engine.temp").json()
     assert got["label"] in ("Temperature", "Temperatur") and got["unit"] == "°C" and [len(d["points"]) for d in got["drives"]] == [30, 10]
-    assert client.get(f"/v/{slug}/m/chart-demo/big/series.json?key=Bad").status_code == 404
-    html = client.get(f"/v/{slug}/m/chart-demo/big?key=engine.temp").text
+    assert client.get(f"/v/{slug}/pages/chart-demo/big/series.json?key=Bad").status_code == 404
+    html = client.get(f"/v/{slug}/pages/chart-demo/big?key=engine.temp").text
     assert 'id="chart"' in html and 'data-key="engine.temp"' in html
     with db.tx() as conn:  # thinned for the browser, newest kept
         for i in range(3000):
@@ -492,7 +492,7 @@ def test_a_display_page_with_inner_tabs_from_groups_and_from_the_rows_of_a_page(
             {"values": {"key": "temp", "group": "turbo", "label": "Charge air", "value": "61", "unit": "C"}}]})  # fmt: skip
         got = display.groups_of(conn, vid, addons.get(conn, vid, _pk_of(conn, vid, "grp-demo"))["m"]["pages"][0], "grp-demo", "de")
     assert [g["title"] for g in got] == ["Motor", "Turbo", "Gearbox"]  # the package's own first, then the order of the rows
-    base = f"/v/{slug}/m/grp-demo/obd"
+    base = f"/v/{slug}/pages/grp-demo/obd"
     html = client.get(base).text
     assert (
         'id="dsp-groups"' in html and 'data-g="turbo"' in html and 'data-g=""' not in html and "1949" in html and "1.24" not in html
@@ -520,7 +520,7 @@ def test_a_hidden_helper_page_is_not_a_tab_but_still_takes_rows(client):
                   {"id": "a", "kind": "text", "title": "Alpha", "blocks": [{"p": "x"}]}, {"id": "b", "kind": "text", "title": "Beta", "blocks": [{"p": "y"}]}],
     }  # fmt: skip
     _install(client, vid, pkg)
-    html = client.get(f"/v/{slug}/m/hid-demo").text  # the first page that is shown
+    html = client.get(f"/v/{slug}/pages/hid-demo").text  # the first page that is shown
     assert "Alpha" in html and "Beta" in html and "Source" not in html
     assert (
         "<h1><svg" in html and "<span>Hidden</span></h1>" in html

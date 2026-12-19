@@ -136,7 +136,7 @@ Die Zahl wird mit dem letzten Stand verglichen. Eine Warnung erscheint, wenn sie
 
 ### Tanken in drei Taps
 
-1. Öffne *Tanken* und tippe auf den Plus-Knopf. (Oder nutze *Los geht's → Erste Tankung eintragen*. Der Link `…/e/fuel#fuel-add` öffnet das Formular.)
+1. Öffne *Tanken* und tippe auf den Plus-Knopf. (Oder nutze *Los geht's → Erste Tankung eintragen*. Der Link `…/fuel#fuel-add` öffnet das Formular.)
 2. Tippe auf *Scannen* (die Kamera öffnet sich) oder *Datei laden* (ein Foto aus der Mediathek oder ein PDF-Beleg aus einer Tank-App oder E-Mail). Das Formular füllt sich: **Datum, Tankstelle, Sorte, Menge, Preis je Einheit, Betrag** und – wenn die Tankstelle ihn aufgedruckt hat (*KM-Stand*) – der **Kilometerstand**. Die ausgefüllten Felder sind markiert.
 3. Sieh dir die markierten Felder an und speichere. Menge × Preis = Betrag wird auf den Cent geprüft: Eine falsch gelesene Ziffer wird gefunden, ein fehlender Wert berechnet – und das Formular sagt es.
 

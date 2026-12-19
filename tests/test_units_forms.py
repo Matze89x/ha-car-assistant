@@ -37,7 +37,7 @@ def test_a_fill_up_typed_in_miles_and_gallons_is_stored_in_km_and_litres(client)
     car = _car(client)
     _us(client)
     client.post(
-        f"/v/{car['slug']}/e/fuel",
+        f"/v/{car['slug']}/fuel",
         data={
             "date": "2026-01-01",
             "odometer_km": "10000",
@@ -54,13 +54,13 @@ def test_a_fill_up_typed_in_miles_and_gallons_is_stored_in_km_and_litres(client)
         and round(row["amount"], 3) == 37.854
         and round(row["price_per_unit"], 4) == round(4.0 * units.L_TO_US_GAL, 4)
     )
-    page = client.get(f"/v/{car['slug']}/e/fuel").text
+    page = client.get(f"/v/{car['slug']}/fuel").text
     assert "10,000 mi" in page and "Amount (gal)" in page and "$/gal" in page  # shown in miles and gallons
     assert 'value="10000"' in page and 'value="10.0"' in page  # editing shows what was typed
     with db.tx() as conn:
         rid = conn.execute("SELECT id FROM fuel WHERE vehicle_id = ?", (car["id"],)).fetchone()["id"]
     client.post(
-        f"/v/{car['slug']}/e/fuel/{rid}",
+        f"/v/{car['slug']}/fuel/{rid}",
         data={
             "date": "2026-01-01",
             "odometer_km": "10000",
@@ -78,7 +78,7 @@ def test_a_fill_up_typed_in_miles_and_gallons_is_stored_in_km_and_litres(client)
 def test_metric_stays_exactly_as_typed(client):
     car = _car(client, "Metric Car")
     client.post(
-        f"/v/{car['slug']}/e/fuel",
+        f"/v/{car['slug']}/fuel",
         data={"date": "2026-01-01", "odometer_km": "10000", "amount": "40.5", "price_per_unit": "1.789", "full_tank": "1"},
     )
     with db.tx() as conn:
@@ -90,7 +90,7 @@ def test_an_electric_car_keeps_kwh_but_distances_follow_the_choice(client):
     car = _car(client, "Volt Car", "electric")
     _us(client)
     client.post(
-        f"/v/{car['slug']}/e/fuel",
+        f"/v/{car['slug']}/fuel",
         data={"date": "2026-01-01", "odometer_km": "1000", "amount": "30", "price_per_unit": "0.30", "full_tank": "1"},
     )
     with db.tx() as conn:
@@ -101,15 +101,15 @@ def test_an_electric_car_keeps_kwh_but_distances_follow_the_choice(client):
 def test_report_vehicle_form_and_due_texts_use_the_chosen_units(client):
     car = _car(client)
     for day, odo, amount in (("2026-01-01", 1000, 40), ("2026-02-01", 1500, 30), ("2026-03-01", 2000, 30)):
-        client.post(f"/v/{car['slug']}/e/fuel", data={"date": day, "odometer_km": str(odo), "amount": str(amount), "full_tank": "1"})
-    metric = client.get(f"/v/{car['slug']}/report").text
+        client.post(f"/v/{car['slug']}/fuel", data={"date": day, "odometer_km": str(odo), "amount": str(amount), "full_tank": "1"})
+    metric = client.get(f"/v/{car['slug']}/costs").text
     assert "L/100 km" in metric
     _us(client)
-    us = client.get(f"/v/{car['slug']}/report").text
+    us = client.get(f"/v/{car['slug']}/costs").text
     assert "mpg" in us and "L/100 km" not in us and "mi" in us
     assert "(mi)" in client.get("/vehicles/new").text or "Odometer (mi)" in client.get("/vehicles/new").text  # the form asks in miles
-    client.post(f"/v/{car['slug']}/e/tasks", data={"title": "Oil", "interval_km": "10000", "last_km": "1000"})
-    page = client.get(f"/v/{car['slug']}/e/tasks").text
+    client.post(f"/v/{car['slug']}/maintenance", data={"title": "Oil", "interval_km": "10000", "last_km": "1000"})
+    page = client.get(f"/v/{car['slug']}/maintenance").text
     assert "Interval (mi)" in page
 
 

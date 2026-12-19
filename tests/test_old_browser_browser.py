@@ -73,7 +73,7 @@ def test_every_page_has_the_notice_in_both_languages(client):
     vid = create_vehicle(client)
     for lang, word in (("en", "too old"), ("de", "zu alt")):
         client.post("/settings/language", data={"language": lang})
-        for path in (f"/v/{vid}", f"/v/{vid}/e/service", "/settings/user"):
+        for path in (f"/v/{vid}", f"/v/{vid}/service", "/settings/user"):
             page = client.get(path).text
             assert 'class="ob-note' in page and "data-old-browser-ok" in page and word in page, (lang, path)
             assert "/static/oldbrowser.js" in page, path
@@ -93,7 +93,7 @@ def test_an_old_browser_sees_the_notice_once_and_a_current_one_never(width, lang
         urllib.request.urlopen(
             urllib.request.Request(f"{base}/settings/language", data=urllib.parse.urlencode({"language": lang}).encode())
         )
-        page = f"{base}/v/{slug}/e/service"
+        page = f"{base}/v/{slug}/service"
 
         b.open(page, width, 900, 1, settle=0.6)  # a current browser
         got = json.loads(b.run(MEASURE))
@@ -153,7 +153,7 @@ def test_the_notice_stands_over_the_page_edge_to_edge_in_every_layout(width):
     with running_app(None) as (base, slug, _pk), Browser() as b:
         b.call("Page.addScriptToEvaluateOnNewDocument", source=OLD_SAFARI)
         seen = 0
-        for path, kind in (("/e/service", "more"), ("/e/fuel", "sub"), ("", "home")):
+        for path, kind in (("/service", "more"), ("/fuel", "sub"), ("", "home")):
             b.open(f"{base}/v/{slug}{path}", width, 900, 1, settle=0.6)
             b.run(pagecheck.FONTS_READY)
             got = json.loads(b.run(EDGES))
@@ -189,6 +189,6 @@ def test_a_browser_without_css_supports_gets_the_notice_too():
         pytest.skip("no Chrome / Chromium installed")
     with running_app(None) as (base, slug, _pk), Browser() as b:
         b.call("Page.addScriptToEvaluateOnNewDocument", source="delete CSS.supports;")
-        b.open(f"{base}/v/{slug}/e/service", 390, 900, 1, settle=0.6)
+        b.open(f"{base}/v/{slug}/service", 390, 900, 1, settle=0.6)
         got = json.loads(b.run(MEASURE))
         assert got["cls"] and got["shown"], got

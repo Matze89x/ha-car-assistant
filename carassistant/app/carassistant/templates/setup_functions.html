@@ -35,6 +35,6 @@
   {% else %}<div class="card empty-state">{{ icon('download', 36) }}<p>{{ _('setup.extras_none') }}</p></div>{% endif %}
   {% endif %}
   {# a further car goes through the same step: no Back, no Skip - only the way on; *Cancel* (at the left, only while the car is still in its first step) takes the car away again #}
-  {{ step_nav(_('setup.fn_next'), cancel=('/v/' ~ vehicle.slug ~ '/setup/cancel') if can_cancel else none) if per_car else step_nav(_('setup.fn_next'), back='/v/' ~ vehicle.slug ~ '/edit') }}
+  {{ step_nav(_('setup.fn_next'), cancel=('/v/' ~ vehicle.slug ~ '/setup/cancel') if can_cancel else none) if per_car else step_nav(_('setup.fn_next'), back='/v/' ~ vehicle.slug ~ '/vehicle') }}
 </form>
 {% endblock %}

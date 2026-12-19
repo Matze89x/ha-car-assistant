@@ -92,7 +92,7 @@ def test_an_update_for_a_newer_app_is_not_shown_until_the_app_is_new_enough(clie
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
         assert not item["has_update"] and item["latest"] == "" and sources.updates_for(conn, vid, "plugin") == 0
-    assert client.post(f"/v/{vid}/integrations/{item['id']}/update").status_code in (
+    assert client.post(f"/v/{vid}/plugins/{item['id']}/update").status_code in (
         303,
         302,
     )  # a call by hand changes nothing: the manifest asks too
@@ -102,7 +102,7 @@ def test_an_update_for_a_newer_app_is_not_shown_until_the_app_is_new_enough(clie
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
         assert item["has_update"] and item["latest"] == "2.0" and sources.updates_for(conn, vid, "plugin") == 1
-    client.post(f"/v/{vid}/integrations/{item['id']}/update")
+    client.post(f"/v/{vid}/plugins/{item['id']}/update")
     with db.tx() as conn:
         assert addons.list_for(conn, vid)[0]["m"]["version"] == "2.0"
 

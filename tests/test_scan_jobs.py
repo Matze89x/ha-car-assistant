@@ -171,7 +171,7 @@ def test_the_old_route_is_unchanged_and_the_page_uses_the_new_one(client, monkey
     r = client.post("/registration/scan", content=b"\xff\xd8\xff", headers={"Content-Type": "image/jpeg"})
     assert r.status_code == 200 and r.json() == FINAL
     client.post("/vehicles", data={"fuel2_type": "", "name": "Scan Car", "fuel_type": "diesel"})
-    page = client.get("/v/scan-car/edit?mode=form").text
+    page = client.get("/v/scan-car/vehicle?mode=form").text
     assert 'data-regjob="/registration/scan/job"' in page
     js = (Path(registration.__file__).parent / "static" / "registration.js").read_text()
     assert "data-regjob" in js and "/registration/scan" not in js and "innerHTML" not in js and "eval(" not in js

@@ -14,7 +14,7 @@ def edit_form(client) -> str:
     from tests.conftest import demo_car
     from tests.test_web import slug
 
-    return f"/v/{slug(demo_car(client))}/edit?mode=form"
+    return f"/v/{slug(demo_car(client))}/vehicle?mode=form"
 
 
 def test_every_country_has_a_rule_that_ends_in_one_steady_distance():

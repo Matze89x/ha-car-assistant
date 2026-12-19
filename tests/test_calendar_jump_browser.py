@@ -43,7 +43,7 @@ def test_a_row_that_is_opened_puts_the_calendar_on_its_day():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app() as (base, slug, _pk), Browser() as b:
-        b.open(f"{base}/v/{slug}/e/appointments", 1200, 900, 1, settle=0.6)
+        b.open(f"{base}/v/{slug}/appointments", 1200, 900, 1, settle=0.6)
         started = json.loads(b.run(OPEN_LAST))
         assert started["day"], "the demo car has appointments on several days"
         seen = json.loads(b.run(WAIT.replace("DAY", json.dumps(started["day"]))))

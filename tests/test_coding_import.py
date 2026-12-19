@@ -273,7 +273,7 @@ def _install(client, vid, pkg=PKG):
     assert r.status_code in (200, 303), r.status_code
     with db.tx() as conn:
         item = next(a for a in addons.list_for(conn, vid) if a["addon_id"] == pkg["id"])
-    client.post(f"/v/{vid}/integrations/{item['id']}/active", data={"active": "1"})
+    client.post(f"/v/{vid}/plugins/{item['id']}/active", data={"active": "1"})
 
 
 def _rows(vid, page, addon="coding"):
@@ -311,7 +311,7 @@ def test_the_coding_page_shows_the_sign_to_change_the_car_beside_the_car_name(cl
     vid, slug = _car(client)
     _install(client, vid)
     client.post("/vehicles", data={"fuel2_type": "", "name": "Other Car", "fuel_type": "petrol"})
-    page = client.get(f"/v/{slug}/m/coding/units").text
+    page = client.get(f"/v/{slug}/pages/coding/units").text
     main = page[page.index("<main") :]
     line = main.split('class="ph-s" data-car>', 1)[1].split("</div>")[0]
     assert line.startswith("Import Car") and 'class="cur-switch"' in line
@@ -380,7 +380,7 @@ def test_a_unit_that_is_saved_is_completed_never_emptied(client):
     vid, slug = _car(client)
     _install(client, vid)
     client.post(
-        f"/v/{slug}/m/coding/units",
+        f"/v/{slug}/pages/coding/units",
         data={"addr": "01", "name": "My engine", "coding_old": "00AA", "coding_new": "00AB", "notes": "keep me", "access_code": "12345"},
     )
     done = _import_all(client, vid, SCAN)
@@ -540,12 +540,12 @@ def test_the_button_is_only_on_pages_of_an_integration_that_offers_an_import(cli
     vid, slug = _car(client)
     _install(client, vid)
     for page in ("units", "subunits", "readings", "history"):
-        html = client.get(f"/v/{slug}/m/coding/{page}").text
+        html = client.get(f"/v/{slug}/pages/coding/{page}").text
         assert 'data-open="cimp"' in html and 'id="cimp"' in html and "codingimport.js" in html, page
     plain = {**PKG, "id": "plain-coding", "name": "Plain", "import": None}
     plain.pop("import")
     _install(client, vid, plain)
-    html = client.get(f"/v/{slug}/m/plain-coding/units").text
+    html = client.get(f"/v/{slug}/pages/plain-coding/units").text
     assert 'data-open="cimp"' not in html and 'id="cimp"' not in html
     assert _check(client, vid, SCAN, addon="plain-coding").status_code == 404
 
@@ -678,7 +678,7 @@ def test_a_log_nobody_can_read_yet_gets_the_note_and_nothing_is_kept(client):
 def test_the_form_of_a_new_control_unit_is_one_sub_window_per_group_and_a_page_without_groups_has_none(client):
     vid, slug = _car(client)
     _install(client, vid)
-    units = client.get(f"/v/{slug}/m/coding/units").text
+    units = client.get(f"/v/{slug}/pages/coding/units").text
     add = units[units.index('id="addcard"') : units.index("</details>", units.index('id="addcard"'))]
     bands = re.findall(r'<h3 class="sub-h"[^>]*>.*?<span>([^<]+)</span>', add, re.S)
     assert bands == ["Control unit", "Part numbers and data", "Last read", "Coding", "Notes and access"]
@@ -689,6 +689,6 @@ def test_the_form_of_a_new_control_unit_is_one_sub_window_per_group_and_a_page_w
         "component",
         "revision",
     ]  # in the order of the groups
-    subs = client.get(f"/v/{slug}/m/coding/subunits").text
+    subs = client.get(f"/v/{slug}/pages/coding/subunits").text
     add = subs[subs.index('id="addcard"') : subs.index("</details>", subs.index('id="addcard"'))]
     assert "sub-card" not in add and add.count('class="grid pm-fields"') == 1  # one group: its fields stand in the card itself

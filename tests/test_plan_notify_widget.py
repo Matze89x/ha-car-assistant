@@ -143,7 +143,7 @@ def test_a_range_of_the_persons_own_decides_instead_of_the_plans(client):
             lines, _keys, pages = notify._lines_for(conn, vehicle, {"plan"}, now, f"u{uid}", t, uid)
         assert bool(lines) is told, (reach, own, lines)
         if told:
-            assert pages == {f"/m/{ADDON}"}  # a tap opens the page of the plan
+            assert pages == {f"/pages/{ADDON}"}  # a tap opens the page of the plan
 
 
 def test_the_generic_message_of_a_reminder_does_not_carry_a_plan_you_make_yourself(client, monkeypatch):
@@ -219,7 +219,7 @@ def test_the_plan_widget_is_listed_for_moving_even_when_it_has_nothing_to_say(cl
 
 def test_the_page_has_the_info_in_its_header_and_three_windows(client):
     _vid, slug = _ready_car(client)
-    page = client.get(f"/v/{slug}/m/{ADDON}").text
+    page = client.get(f"/v/{slug}/pages/{ADDON}").text
     assert 'data-open="plan-info"' in page and '<dialog id="plan-info"' in page  # the (i) at the top right opens "How it works"
     assert page.count("<li>") >= 4 and "pl-howto" not in page  # (no card of its own any more)
     for cls in ("pl-adds", "pl-plan", "pl-rem"):
@@ -239,5 +239,5 @@ def test_the_old_form_of_a_plan_has_no_info_window(client):
 
     vid, slug = _car(client)
     _install(vid, PLAN_PKG)
-    page = client.get(f"/v/{slug}/m/plan-demo").text
+    page = client.get(f"/v/{slug}/pages/plan-demo").text
     assert "plan-info" not in page and "pl-steps" in page

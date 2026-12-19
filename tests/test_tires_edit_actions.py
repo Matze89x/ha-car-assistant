@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 def _sets(client):
     vid = create_vehicle(client, "Tyres")
-    base = f"/v/{slug(vid)}/e/tires"
+    base = f"/v/{slug(vid)}/tires"
     client.post(
         f"{base}/save",
         data={
@@ -114,7 +114,7 @@ def test_clear_removes_the_set_its_pressures_and_its_mounted_state_and_nothing_e
         pressure = [x["season"] for x in conn.execute("SELECT season FROM tire_pressure WHERE vehicle_id = ?", (vid,))]
     assert left == [("winter", 0)]  # the summer set is gone, and nothing on the car is mounted any more
     assert pressure == ["winter"]  # the pressures of the summer went with it, the winter ones stay
-    page = client.get(f"/v/{slug(vid)}/e/tires?ps=summer").text
+    page = client.get(f"/v/{slug(vid)}/tires?ps=summer").text
     assert "Currently mounted" not in page and "No tyre set for this season" in page
 
 
@@ -129,7 +129,7 @@ def test_clear_and_mount_of_the_same_set_in_one_request_only_clear(client):
 def test_clear_of_a_set_of_another_car_changes_nothing(client):
     _vid, _base, ids = _sets(client)
     other = create_vehicle(client, "Other")
-    client.post(f"/v/{slug(other)}/e/tires/save", data={"clear": str(ids["summer"]), "n_summer_name": "Mine"})
+    client.post(f"/v/{slug(other)}/tires/save", data={"clear": str(ids["summer"]), "n_summer_name": "Mine"})
     with db.tx() as conn:
         assert (
             conn.execute("SELECT COUNT(*) FROM tires WHERE id = ?", (ids["summer"],)).fetchone()[0] == 1
@@ -159,7 +159,7 @@ def test_the_mount_button_is_a_row_of_its_own_and_clear_and_save_stay_in_one_lin
     with running_app(None) as (base, slug_, _pk), Browser() as b:
         seen = 0
         for season in ("summer", "winter", "allseason"):
-            b.open(f"{base}/v/{slug_}/e/tires?edit=1&ps={season}", width, 1000, 1, settle=1.0)
+            b.open(f"{base}/v/{slug_}/tires?edit=1&ps={season}", width, 1000, 1, settle=1.0)
             b.wait_for("document.readyState === 'complete' && document.querySelector('.tire-form')", seconds=20)
             got = json.loads(b.run(LAYOUT))
             assert got["over"] <= 0, (width, season, got)

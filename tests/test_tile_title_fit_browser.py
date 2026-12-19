@@ -40,7 +40,7 @@ def tile():
         with httpx2.Client(follow_redirects=False, timeout=30) as c:
             # the date of tomorrow: what is coming first comes first in the tile (a date that has been late for long is set back), so the tile shows this one
             tomorrow = (date.today() + timedelta(days=1)).isoformat()
-            r = c.post(f"{base}/v/{slug}/e/appointments", data={"title": TITLE, "due_date": tomorrow, "kind": "other"})
+            r = c.post(f"{base}/v/{slug}/appointments", data={"title": TITLE, "due_date": tomorrow, "kind": "other"})
             assert r.status_code == 303, r.status_code
         with Browser() as b:
             yield b, f"{base}/v/{slug}"

@@ -89,7 +89,7 @@ def test_the_passport_row_says_scan_only_where_the_scan_is_installed(client):
         with_scan = next(r for r in startlist.rows(conn, vid, PAGES, True) if r.key == "passport")
         without = next(r for r in startlist.rows(conn, vid, PAGES, False) if r.key == "passport")
     assert with_scan.label == "home.start_passport" and without.label == "home.start_passport_enter"
-    assert with_scan.path == without.path == "/edit"  # the same page: the form and its Scan button
+    assert with_scan.path == without.path == "/vehicle"  # the same page: the form and its Scan button
     assert "scan" in i18n.EN[with_scan.label].lower() and "scan" not in i18n.EN[without.label].lower()
     assert "scan" in i18n.DE[with_scan.label].lower() and "scan" not in i18n.DE[without.label].lower()
     assert i18n.DE[with_scan.label] == "Fahrzeugpass scannen oder vervollständigen"  # the owner's words (2026-12-04)
@@ -99,7 +99,7 @@ def test_the_passport_row_says_scan_only_where_the_scan_is_installed(client):
 def test_saving_the_passport_page_with_nothing_in_it_does_not_end_the_step(client):
     """Nothing has to be saved any more (the owner's wish, 2026-12-04): the row goes when it is OPENED - a Save of the page is no reason for it to go."""
     vid = bare_car(client)
-    saved = client.post(f"/v/{slug_of(vid)}/edit", data={"name": "Start Car", "fuel_type": "diesel"})  # nothing of the papers in it
+    saved = client.post(f"/v/{slug_of(vid)}/vehicle", data={"name": "Start Car", "fuel_type": "diesel"})  # nothing of the papers in it
     assert saved.status_code == 303
     assert "passport" in keys(vid)
 
@@ -383,10 +383,10 @@ def test_the_page_uses_the_same_signal_for_the_scan_as_the_form_of_the_passport(
 
 LEADS_TO = {
     "odometer": "/v/{slug}#odometer",
-    "passport": "/v/{slug}/edit",
-    "fuel": "/v/{slug}/e/fuel#fuel-add",
-    "service": "/v/{slug}/e/service",
-    "appointment": "/v/{slug}/e/appointments",
+    "passport": "/v/{slug}/vehicle",
+    "fuel": "/v/{slug}/fuel#fuel-add",
+    "service": "/v/{slug}/service",
+    "appointment": "/v/{slug}/appointments",
     "connect": "/v/{slug}/plugins",
 }
 
@@ -408,7 +408,13 @@ def test_the_link_of_a_row_notes_it_on_the_server_and_leads_on(client, key):
 
 @pytest.mark.parametrize(
     "page, key",
-    [("edit", "passport"), ("e/fuel", "fuel"), ("e/service", "service"), ("e/appointments", "appointment"), ("plugins", "connect")],
+    [
+        ("vehicle", "passport"),
+        ("fuel", "fuel"),
+        ("service", "service"),
+        ("appointments", "appointment"),
+        ("plugins", "connect"),
+    ],
 )
 def test_a_visit_of_the_page_takes_the_row_off_the_list_too(client, page, key):
     """The row leaves when the person looks at its page by whatever way (tab bar, the More list, a bookmark) - not only through the row."""

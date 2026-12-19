@@ -53,8 +53,8 @@ MAX_PAGES = 10
 APP_LINKS = {  # the pages of the app itself a tile may open (``link: {"app": "security"}``): name -> path below /v/<car>/
     "security": "security",
     "map": "map",
-    "trips": "e/trips",
-    "fuel": "e/fuel",
+    "trips": "trips",
+    "fuel": "fuel",
     "more": "more",
     "home": "",
 }

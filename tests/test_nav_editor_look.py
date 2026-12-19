@@ -37,12 +37,12 @@ def test_an_integration_card_has_the_switch_and_no_dead_open_button(client):
     client.post(f"/v/{vid}/integrations/upload", files={"package": ("plugin.json", json.dumps(pkg), "application/json")})
     with db.tx() as conn:
         pk = next(a for a in addons.list_for(conn, vid) if a["addon_id"] == "coding-demo")["id"]
-    client.post(f"/v/{vid}/integrations/{pk}/active", data={"active": "1"})
+    client.post(f"/v/{vid}/plugins/{pk}/active", data={"active": "1"})
     on = client.get(f"/v/{slug}/integrations?tab=manage").text
     card = on.split("Coding demo", 1)[1]
-    assert f"integrations/{pk}/active" in card and "/m/coding-demo" in card  # the switch, and Open while it is on
-    client.post(f"/v/{vid}/integrations/{pk}/active", data={"enabled": "0"})
+    assert f"integrations/{pk}/active" in card and "/pages/coding-demo" in card  # the switch, and Open while it is on
+    client.post(f"/v/{vid}/plugins/{pk}/active", data={"enabled": "0"})
     off = client.get(f"/v/{slug}/integrations?tab=manage").text
     assert (
-        "/m/coding-demo" not in off.split("INSTALLED", 1)[-1] and f"integrations/{pk}/active" in off
+        "/pages/coding-demo" not in off.split("INSTALLED", 1)[-1] and f"integrations/{pk}/active" in off
     )  # no Open that leads nowhere, the switch stays

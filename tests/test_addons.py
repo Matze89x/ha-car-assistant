@@ -48,11 +48,11 @@ def test_upload_setup_settings_token_and_delete(client):
     assert "Demo" in page and "Settings" in page  # the card has a Settings button; the settings are a page of their own
     with db.tx() as conn:
         first = addons.list_for(conn, vid)[0]["id"]
-    sp = client.get(f"/v/{slug(vid)}/integrations/{first}/settings")
+    sp = client.get(f"/v/{slug(vid)}/plugins/{first}/settings")
     assert sp.status_code == 200 and "Save" in sp.text and 'class="back-btn' in sp.text and f"/v/{slug(vid)}/plugins" in sp.text
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    r = client.post(f"/v/{slug(vid)}/integrations/{aid}/setup", data={"note": "hello", "secret": "s3"})
+    r = client.post(f"/v/{slug(vid)}/plugins/{aid}/setup", data={"note": "hello", "secret": "s3"})
     token = re.search(r"ca_[A-Za-z0-9_-]{20,}", r.text).group(0)  # plugin: token shown once
     with db.tx() as conn:
         a = addons.list_for(conn, vid)[0]
@@ -60,11 +60,11 @@ def test_upload_setup_settings_token_and_delete(client):
     assert (
         token not in client.get(f"/v/{slug(vid)}/plugins").text and "s3" not in client.get(f"/v/{slug(vid)}/plugins").text
     )  # secrets are never shown again
-    client.post(f"/v/{slug(vid)}/integrations/{aid}/setup", data={"note": "changed", "secret": ""})  # blank password keeps the secret
+    client.post(f"/v/{slug(vid)}/plugins/{aid}/setup", data={"note": "changed", "secret": ""})  # blank password keeps the secret
     with db.tx() as conn:
         assert addons.list_for(conn, vid)[0]["vals"] == {"note": "changed", "secret": "s3"}
-    assert client.post(f"/v/{slug(vid)}/integrations/{aid}/token").status_code == 200
-    client.post(f"/v/{slug(vid)}/integrations/{aid}/delete")
+    assert client.post(f"/v/{slug(vid)}/plugins/{aid}/token").status_code == 200
+    client.post(f"/v/{slug(vid)}/plugins/{aid}/delete")
     with db.tx() as conn:
         assert (
             addons.list_for(conn, vid) == [] and conn.execute("SELECT COUNT(*) FROM api_tokens").fetchone()[0] == 0
@@ -126,11 +126,9 @@ def test_settings_window_has_all_field_types_and_keeps_values_only_after_save(cl
         addons.add(conn, vid, clean)
         row = addons.list_for(conn, vid)[0]
     card = client.get("/v/rich-car/plugins").text
-    assert (
-        f'href="/v/rich-car/integrations/{row["id"]}/settings"' in card or f"/integrations/{row['id']}/settings" in card
-    )  # a link to the page
+    assert f'href="/v/rich-car/plugins/{row["id"]}/settings"' in card or f"/plugins/{row['id']}/settings" in card  # a link to the page
     assert "aset-dlg" not in card  # no pop-up window of its own: the settings are a page
-    page = client.get(f"/v/rich-car/integrations/{row['id']}/settings").text
+    page = client.get(f"/v/rich-car/plugins/{row['id']}/settings").text
     assert "How it runs" in page and "<select" in page and 'type="number"' in page and "<textarea" in page
     assert card.count('class="addon-bar fb') == 1 and "addon-menu" not in card  # one bar at the bottom, nothing hidden under "More"
     assert "Uninstall" in card and card.count("addon-bar") == 1  # uninstalling stays on the card
@@ -177,13 +175,13 @@ def test_connection_file_download_after_setup(client):
     upload(client, vid, json.dumps(FILE_MANIFEST).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    r = client.post(f"/v/{slug(vid)}/integrations/{aid}/setup", data={"server": "https://car.example.com", "interval": "60", "dns": ""})
+    r = client.post(f"/v/{slug(vid)}/plugins/{aid}/setup", data={"server": "https://car.example.com", "interval": "60", "dns": ""})
     token = re.search(r"ca_[A-Za-z0-9_-]{20,}", r.text).group(0)
     assert "Download link.cfg" in r.text
-    f = client.post(f"/v/{slug(vid)}/integrations/{aid}/connection-file", data={"token": token})
+    f = client.post(f"/v/{slug(vid)}/plugins/{aid}/connection-file", data={"token": token})
     assert f.status_code == 200 and 'filename="link.cfg"' in f.headers["content-disposition"] and f.headers["cache-control"] == "no-store"
     assert f.text == f"server=https://car.example.com\nvehicle={vid}\ntoken={token}\ninterval=60\n"
-    assert client.post(f"/v/{slug(vid)}/integrations/{aid}/connection-file", data={"token": ""}).status_code in (
+    assert client.post(f"/v/{slug(vid)}/plugins/{aid}/connection-file", data={"token": ""}).status_code in (
         302,
         303,
     )  # no token, no file
@@ -236,7 +234,7 @@ def test_many_kinds_of_settings_are_stored_checked_and_handed_over_typed(client)
     kinds = [f["type"] for f in item["m"]["settings"]]
     assert kinds == ["section", "radio", "url", "multiselect", "slider", "email", "time", "date", "color", "bool", "info"]
     assert item["m"]["settings"][0]["key"] == "intro" and item["m"]["settings"][-1]["key"] == "hint"
-    page = client.get(f"/v/{slug(vid)}/integrations/{item['id']}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{item['id']}/settings").text
     for needle in (
         'type="radio"',
         'type="range"',
@@ -260,13 +258,13 @@ def test_many_kinds_of_settings_are_stored_checked_and_handed_over_typed(client)
         "tint": "#E2001A",
         "on": "1",
     }
-    bad = client.post(f"/v/{slug(vid)}/integrations/{item['id']}/setup", data={**base, "mode": "custom", "mail": "nope", "wake": "25:99"})
+    bad = client.post(f"/v/{slug(vid)}/plugins/{item['id']}/setup", data={**base, "mode": "custom", "mail": "nope", "wake": "25:99"})
     assert (
         bad.status_code == 400 and "valid e-mail" in bad.text and "Not a valid time" in bad.text and "Required field missing" in bad.text
     )  # nothing saved
     with db.tx() as conn:
         assert addons.list_for(conn, vid)[0]["status"] != "configured"
-    ok = client.post(f"/v/{slug(vid)}/integrations/{item['id']}/setup", data=base)
+    ok = client.post(f"/v/{slug(vid)}/plugins/{item['id']}/setup", data=base)
     assert ok.status_code in (200, 303)
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
@@ -329,11 +327,11 @@ def test_the_guide_goes_in_three_fixed_steps_and_carries_the_token_without_keepi
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    url = f"/v/{slug(vid)}/integrations/{aid}"
+    url = f"/v/{slug(vid)}/plugins/{aid}"
     # step 1: the check; Next stays shut until the address and the VIN are there (also when step 2 is asked for directly)
     page = client.get(f"{url}/guide?step=2").text
     assert "Not saved yet" in page and "Not typed in yet" in page and "disabled>Next" in page and "guide/next" not in page
-    client.post(f"/v/{vid}/edit", data={"name": "My Car", "vin": "WV1ZZZ2KZZZ012345", "fuel_type": "diesel"})
+    client.post(f"/v/{vid}/vehicle", data={"name": "My Car", "vin": "WV1ZZZ2KZZZ012345", "fuel_type": "diesel"})
     from carassistant import config
 
     with db.tx() as conn:
@@ -375,13 +373,13 @@ def test_the_guide_takes_over_a_token_the_device_already_has_and_then_keeps_it_f
     upload(client, vid, json.dumps(SETUP_MANIFEST).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    client.post(f"/v/{vid}/edit", data={"name": "My Car", "vin": "WV1ZZZ2KZZZ012345", "fuel_type": "diesel"})
+    client.post(f"/v/{vid}/vehicle", data={"name": "My Car", "vin": "WV1ZZZ2KZZZ012345", "fuel_type": "diesel"})
     with db.tx() as conn:
         db.set_setting(conn, "ext.url", "https://car.example.com")
     from carassistant import config
 
     config.forget_external()
-    url = f"/v/{slug(vid)}/integrations/{aid}"
+    url = f"/v/{slug(vid)}/plugins/{aid}"
     page2 = client.get(
         f"{url}/guide?step=2"
     ).text  # none in the app yet: the existing-token box is shown (input = adopt) and nothing is stored
@@ -411,8 +409,8 @@ def test_the_set_up_guide_is_the_first_card_on_the_settings_page(client):
     upload(client, vid, json.dumps(SETUP_MANIFEST).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    page = client.get(f"/v/{slug(vid)}/integrations/{aid}/settings").text
-    assert page.index(f"/integrations/{aid}/guide") < page.index('id="aform"')  # above the settings fields
+    page = client.get(f"/v/{slug(vid)}/plugins/{aid}/settings").text
+    assert page.index(f"/plugins/{aid}/guide") < page.index('id="aform"')  # above the settings fields
 
 
 def test_a_plugin_with_a_guide_offers_set_up_on_its_tile_until_it_is_set_up(client):
@@ -422,10 +420,10 @@ def test_a_plugin_with_a_guide_offers_set_up_on_its_tile_until_it_is_set_up(clie
         aid = addons.list_for(conn, vid)[0]["id"]
     tile = client.get(f"/v/{slug(vid)}/plugins").text
     assert (
-        f'href="/v/{slug(vid)}/integrations/{aid}/guide"' in tile.replace("//v/", "/v/") or f"/integrations/{aid}/guide" in tile
+        f'href="/v/{slug(vid)}/plugins/{aid}/guide"' in tile.replace("//v/", "/v/") or f"/plugins/{aid}/guide" in tile
     )  # not set up: the main action
-    client.post(f"/v/{slug(vid)}/integrations/{aid}/setup", data={"server": "https://car.example.com", "interval": "60", "dns": ""})
-    assert f"/integrations/{aid}/guide" not in client.get(f"/v/{slug(vid)}/plugins").text  # set up: the tile has its other actions again
+    client.post(f"/v/{slug(vid)}/plugins/{aid}/setup", data={"server": "https://car.example.com", "interval": "60", "dns": ""})
+    assert f"/plugins/{aid}/guide" not in client.get(f"/v/{slug(vid)}/plugins").text  # set up: the tile has its other actions again
 
 
 def test_a_package_may_list_the_settings_the_guide_shows_and_the_others_keep_their_value(client):
@@ -446,8 +444,8 @@ def test_a_package_may_list_the_settings_the_guide_shows_and_the_others_keep_the
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    url = f"/v/{slug(vid)}/integrations/{aid}"
-    client.post(f"/v/{vid}/edit", data={"name": "My Car", "vin": "WV1ZZZ2KZZZ012345", "fuel_type": "diesel"})
+    url = f"/v/{slug(vid)}/plugins/{aid}"
+    client.post(f"/v/{vid}/vehicle", data={"name": "My Car", "vin": "WV1ZZZ2KZZZ012345", "fuel_type": "diesel"})
     with db.tx() as conn:
         db.set_setting(conn, "ext.url", "https://car.example.com")
     config.forget_external()
@@ -598,13 +596,13 @@ def test_step_two_has_three_boxes_and_next_does_the_chosen_one(client):
     upload(client, vid, json.dumps(SETUP_MANIFEST).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    client.post(f"/v/{vid}/edit", data={"name": "My Car", "vin": "WV1ZZZ2KZZZ012345", "fuel_type": "diesel"})
+    client.post(f"/v/{vid}/vehicle", data={"name": "My Car", "vin": "WV1ZZZ2KZZZ012345", "fuel_type": "diesel"})
     with db.tx() as conn:
         db.set_setting(conn, "ext.url", "https://car.example.com")
     from carassistant import config
 
     config.forget_external()
-    url = f"/v/{slug(vid)}/integrations/{aid}"
+    url = f"/v/{slug(vid)}/plugins/{aid}"
     settings = {"server": "https://car.example.com", "interval": "60", "dns": ""}
     first = client.get(f"{url}/guide?step=2").text
     assert first.count('name="token_mode"') == 2 and 'value="new" checked' in first  # no token yet: existing + new, "new" preselected
@@ -667,7 +665,7 @@ def test_the_settings_page_shows_tabs_with_the_cards_in_the_first_one_and_keeps_
     upload(client, vid, json.dumps(TABBED).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    url = f"/v/{slug(vid)}/integrations/{aid}"
+    url = f"/v/{slug(vid)}/plugins/{aid}"
     page = client.get(f"{url}/settings").text
     assert "data-set-tabs" in page and page.count("data-tab-panel=") == 3
     assert re.search(r'data-tab-panel="news" hidden', page) and 'data-tab-panel="general" hidden' not in page
@@ -687,7 +685,7 @@ def test_the_settings_page_shows_tabs_with_the_cards_in_the_first_one_and_keeps_
     assert plain.status_code in (200, 303)
     with db.tx() as conn:
         other = next(a["id"] for a in addons.list_for(conn, vid) if a["addon_id"] == "no-tabs")
-    assert "data-set-tabs" not in client.get(f"/v/{slug(vid)}/integrations/{other}/settings").text
+    assert "data-set-tabs" not in client.get(f"/v/{slug(vid)}/plugins/{other}/settings").text
 
 
 def test_a_list_setting_can_be_sorted_and_the_saved_order_is_the_order_of_the_rows(client):
@@ -702,7 +700,7 @@ def test_a_list_setting_can_be_sorted_and_the_saved_order_is_the_order_of_the_ro
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    url = f"/v/{slug(vid)}/integrations/{aid}"
+    url = f"/v/{slug(vid)}/plugins/{aid}"
     client.post(
         f"{url}/setup",
         data={"feeds__0n": "A", "feeds__0v": "https://a.example/rss", "feeds__1n": "B", "feeds__1v": "https://b.example/rss"},
@@ -755,7 +753,7 @@ def test_a_list_can_offer_ready_made_rows_keep_a_minimum_and_start_with_rows(cli
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    url = f"/v/{slug(vid)}/integrations/{aid}"
+    url = f"/v/{slug(vid)}/plugins/{aid}"
     page = client.get(f"{url}/settings").text
     assert (
         'data-min="1"' in page and 'class="lf-pick"' in page and 'data-value="comfort_dynamic"' in page and 'value="Comfort"' in page
@@ -824,7 +822,7 @@ def test_a_list_row_can_have_more_cells_than_a_name_and_a_value(client, monkeypa
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    url = f"/v/{slug(vid)}/integrations/{aid}"
+    url = f"/v/{slug(vid)}/plugins/{aid}"
     page = client.get(f"{url}/settings").text
     assert (
         'name="stations__0c0"' in page
@@ -898,7 +896,7 @@ def test_the_limits_of_the_cells_of_a_list_row_can_be_raised_to_500(client):
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    url = f"/v/{slug(vid)}/integrations/{aid}"
+    url = f"/v/{slug(vid)}/plugins/{aid}"
     assert 'maxlength="255"' in client.get(f"{url}/settings").text  # the page stops typing at the limit
     stream, logo = "https://s.example/" + "a" * 237, "https://l.example/" + "b" * 482  # 255 and 500 characters
     ok = client.post(f"{url}/setup", data={"stations__0n": "R", "stations__0v": stream, "stations__0c0": logo}, follow_redirects=False)
@@ -930,8 +928,8 @@ def test_the_docs_of_a_package_keep_their_paragraphs_and_come_in_the_language_of
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
     assert (
-        "WHAT IT IS\nA plugin." in client.get(f"/v/{slug(vid)}/integrations/{aid}/info").text
-        or "WHAT IT IS" in client.get(f"/v/{slug(vid)}/integrations/{aid}/info").text
+        "WHAT IT IS\nA plugin." in client.get(f"/v/{slug(vid)}/plugins/{aid}/info").text
+        or "WHAT IT IS" in client.get(f"/v/{slug(vid)}/plugins/{aid}/info").text
     )
 
 
@@ -954,9 +952,9 @@ def test_a_plugin_may_name_its_set_up_guide_and_without_a_name_nothing_changes(c
         by_id = {a["addon_id"]: a["id"] for a in addons.list_for(conn, vid)}
     tile = client.get(f"/v/{slug(vid)}/plugins").text
     assert "Install &amp; uninstall on the car" in tile  # the main button of a plugin that is not set up yet
-    assert "Install &amp; uninstall on the car" in client.get(f"/v/{slug(vid)}/integrations/{by_id['named-guide']}/settings").text
-    assert "Install &amp; uninstall on the car" in client.get(f"/v/{slug(vid)}/integrations/{by_id['named-guide']}/guide").text
-    plain = client.get(f"/v/{slug(vid)}/integrations/{by_id['plain-guide']}/settings").text
+    assert "Install &amp; uninstall on the car" in client.get(f"/v/{slug(vid)}/plugins/{by_id['named-guide']}/settings").text
+    assert "Install &amp; uninstall on the car" in client.get(f"/v/{slug(vid)}/plugins/{by_id['named-guide']}/guide").text
+    plain = client.get(f"/v/{slug(vid)}/plugins/{by_id['plain-guide']}/settings").text
     assert (
         "Install &amp; uninstall" not in plain and "Set up" in plain
     )  # no name: the app's own name stays (the same word as the button on the tile)
@@ -1002,7 +1000,7 @@ def test_a_list_value_can_be_a_choice_and_an_old_value_is_kept(client):
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    url = f"/v/{slug(vid)}/integrations/{aid}"
+    url = f"/v/{slug(vid)}/plugins/{aid}"
     page = client.get(f"{url}/settings").text
     assert '<select name="pairs__#v"' in page and "Comfort / Dynamic" in page and "old value" not in page  # the row to add is a choice
 

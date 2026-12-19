@@ -3,8 +3,8 @@
 {% block head %}{% if map_tiles %}<link rel="stylesheet" href="{{ base }}/static/vendor/leaflet/leaflet.min.css?v=1.9.4">{% endif %}{% endblock %}
 {% block scripts %}{% if map_tiles %}<script src="{{ base }}/static/vendor/leaflet/leaflet.min.js?v=1.9.4" defer></script>{% endif %}<script src="{{ base }}/static/trips.js?v={{ asset_v }}" defer></script>{% if odo_scan_on and not odo_from_car %}<script src="{{ base }}/static/scanup.js?v={{ asset_v }}" defer></script><script src="{{ base }}/static/receipt.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
-{% set tu = base ~ '/v/' ~ v.id ~ '/e/trips' %}
-{% set cu = base ~ '/v/' ~ v.id ~ '/e/counters' %}
+{% set tu = base ~ '/v/' ~ (v.slug or v.id) ~ '/trips' %}
+{% set cu = base ~ '/v/' ~ (v.slug or v.id) ~ '/counters' %}
 {% set d = ' ' ~ units.dist_unit %}
 {% macro tripform(r, url, inline=false) %}
   <form class="eq-edit tp-form" method="post" action="{{ url }}" {{ 'hidden' if r and not inline else '' }}>

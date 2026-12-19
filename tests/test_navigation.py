@@ -16,10 +16,10 @@ def test_default_bar_and_more_page(client):
     vid = create_vehicle(client)
     html = client.get(f"/v/{slug(vid)}").text
     bar = html.split('id="tabbar"')[1].split("</nav>")[0]
-    for page in ("e/trips", "security", "map", "e/fuel", "more"):  # the standard bar: Trips, Security, Map, Fuel - and More
+    for page in ("trips", "security", "map", "fuel", "more"):  # the standard bar: Trips, Security, Map, Fuel - and More
         assert f"/v/{slug(vid)}/{page}" in bar, page
-    assert [bar.index(f"/v/{slug(vid)}/{page}") for page in ("e/trips", "security", "map", "e/fuel", "more")] == sorted(
-        bar.index(f"/v/{slug(vid)}/{page}") for page in ("e/trips", "security", "map", "e/fuel", "more")
+    assert [bar.index(f"/v/{slug(vid)}/{page}") for page in ("trips", "security", "map", "fuel", "more")] == sorted(
+        bar.index(f"/v/{slug(vid)}/{page}") for page in ("trips", "security", "map", "fuel", "more")
     )
     assert client.get(f"/v/{slug(vid)}/more").status_code == 200
     assert client.get("/more").status_code == 200
@@ -52,7 +52,7 @@ def test_order_is_configurable_first_four_are_the_bar(client):
     )  # the rest sits in More
     html = client.get(f"/v/{slug(vid)}").text
     bar = html.split('id="tabbar"')[1].split("</nav>")[0]
-    assert f"/v/{slug(vid)}/e/tires" in bar and f"/v/{slug(vid)}/security" not in bar
+    assert f"/v/{slug(vid)}/tires" in bar and f"/v/{slug(vid)}/security" not in bar
     more = client.get(f"/v/{slug(vid)}/more").text
     assert f"/v/{slug(vid)}/security" in more  # pushed-out main page heads More
     editor = client.get(f"/v/{slug(vid)}/integrations").text  # the navigation of a vehicle is managed under its Integrations
@@ -67,14 +67,14 @@ def test_disabled_module_leaves_the_bar(client):
     client.post(f"/v/{slug(vid)}/modules/trips", data={"enabled": "0"})
     html = client.get(f"/v/{slug(vid)}").text
     bar = html.split('id="tabbar"')[1].split("</nav>")[0]
-    assert f"/v/{slug(vid)}/e/trips" not in bar
+    assert f"/v/{slug(vid)}/trips" not in bar
 
 
 def test_vehicle_data_page_and_edit_form(client):
     vid = create_vehicle(client)
-    page = client.get(f"/v/{slug(vid)}/edit")
+    page = client.get(f"/v/{slug(vid)}/vehicle")
     assert page.status_code == 200 and "vd-group" in page.text and "50.000" in page.text.replace(",", ".")
-    form = client.get(f"/v/{slug(vid)}/edit?mode=form")
+    form = client.get(f"/v/{slug(vid)}/vehicle?mode=form")
     assert form.status_code == 200 and 'name="vin"' in form.text
 
 
@@ -139,10 +139,10 @@ def test_vehicle_addresses_use_the_name(client):
     assert f"/v/{slug(vid)}" in client.get(f"/v/{slug(vid)}").text or True  # numeric addresses keep working
     page = client.get("/v/my-golf")
     assert page.status_code == 200 and 'href="/v/my-golf/security"' in page.text and "/v/1/" not in page.text.replace("/v/1/icon", "")
-    assert client.get("/v/my-golf/e/fuel").status_code == 200 and client.get("/v/no-such-car").status_code == 404
+    assert client.get("/v/my-golf/fuel").status_code == 200 and client.get("/v/no-such-car").status_code == 404
     second = create_vehicle(client, "My Golf")  # same name: a number is appended
     assert client.get("/v/my-golf-2").status_code == 200 and second != vid
-    r = client.post(f"/v/{slug(vid)}/edit", data={"name": "Red Polo", "fuel_type": "petrol"})
+    r = client.post(f"/v/{slug(vid)}/vehicle", data={"name": "Red Polo", "fuel_type": "petrol"})
     assert r.headers["location"].startswith("/v/red-polo")  # renamed: the address follows
     assert client.get("/v/red-polo").status_code == 200
     assert client.post("/v/red-polo/odometer", data={"odometer_km": "60000"}).headers["location"].startswith("/v/red-polo")
@@ -162,7 +162,7 @@ def test_plate_chip_only_when_there_is_a_plate(client):
 def test_more_is_a_second_navigation_on_pages_under_more(client):
     first = create_vehicle(client, "A Car")
     create_vehicle(client, "B Car")
-    for path in (f"/v/{slug(first)}/e/appointments", "/settings/design", f"/v/{slug(first)}/integrations"):
+    for path in (f"/v/{slug(first)}/appointments", "/settings/design", f"/v/{slug(first)}/integrations"):
         page = client.get(path).text
         assert 'class="more-pane"' in page and "with-more" in page, path
     assert (
@@ -170,7 +170,7 @@ def test_more_is_a_second_navigation_on_pages_under_more(client):
     )  # Settings opens on the car
     assert 'data-open="vsw"' in client.get("/settings/design").text  # "Switch vehicle" is an entry of that list
     assert "more-pane" not in client.get(f"/v/{slug(first)}").text  # not on Home
-    assert "more-pane" not in client.get(f"/v/{slug(first)}/e/fuel").text  # pages of the bottom bar are not under More
+    assert "more-pane" not in client.get(f"/v/{slug(first)}/fuel").text  # pages of the bottom bar are not under More
     more = client.get(f"/v/{slug(first)}/more").text  # the More page itself: list on the left on wide screens, full list on phones
     assert "more-main" in more and 'class="more-pane"' in more
 
@@ -194,13 +194,13 @@ def test_more_group_current_vehicle_holds_only_what_the_bar_lacks(client):
     page = re.sub(r"<nav.*?</nav>", "", client.get(f"/v/{slug(first)}/more").text, flags=re.S)  # without the bar itself
     assert "Current vehicle" in page and "This vehicle" not in page and "Extensions" not in page  # one group, no second heading
     current, general = page.split("General")[0], page.split("General")[1]
-    assert f'href="/v/{slug(first)}/edit"' in current and "Vehicle passport" in current  # the first entry: one card with the car name
+    assert f'href="/v/{slug(first)}/vehicle"' in current and "Vehicle passport" in current  # the first entry: one card with the car name
     assert f'href="/v/{slug(first)}/integrations"' in current and f'href="/v/{slug(first)}/plugins"' in current  # ... and its extensions
     assert current.index("integrations") < current.index("plugins")  # Integrations, then Plugins
-    for page_key in ("e/trips", "e/fuel", "security", "map"):  # the pages of the bar are not repeated
+    for page_key in ("trips", "fuel", "security", "map"):  # the pages of the bar are not repeated
         assert f'href="/v/{slug(first)}/{page_key}"' not in current
     assert (
-        f'href="/v/{slug(first)}/e/tasks"' in current
+        f'href="/v/{slug(first)}/maintenance"' in current
     )  # (what the bar lacks is here: the Workshop - it opens on its first tab, Maintenance)
     for href in ("/vehicles", "/settings/car"):
         assert f'href="{href}"' in general  # server level: settings, all vehicles, about
@@ -225,13 +225,13 @@ def test_switching_the_vehicle_in_more_stays_in_more(client):
     second = create_vehicle(client, "B Car")
     a, b = slug(first), slug(second)
     assert f'href="/v/{b}/more"' in client.get(f"/v/{a}/more").text  # More list -> More list of the other car
-    assert f'href="/v/{b}/e/tires"' in client.get(f"/v/{a}/e/tires").text  # a page in More -> the same page of the other car
+    assert f'href="/v/{b}/tires"' in client.get(f"/v/{a}/tires").text  # a page in More -> the same page of the other car
     assert f'href="/v/{b}/more"' in client.get("/vehicles").text  # a page without a car -> More of the other car
 
 
 def test_a_lone_dash_counts_as_empty(client):
     vid = create_vehicle(client, "Dash")
-    client.post(f"/v/{slug(vid)}/edit", data={"name": "Dash", "fuel_type": "diesel", "plate": "-", "make": "–"})
+    client.post(f"/v/{slug(vid)}/vehicle", data={"name": "Dash", "fuel_type": "diesel", "plate": "-", "make": "–"})
     page = client.get(f"/v/{slug(vid)}").text
     assert 'class="plate' not in page
 
@@ -247,12 +247,12 @@ def test_a_function_can_be_hidden_for_one_vehicle_only(client):
     page = client.get(f"/v/{slug(a)}/integrations").text
     assert f'data-fn="/v/{slug(a)}/modules/tires"' in page and 'id="navigation"' in page  # the switches live in the navigation editor
     assert client.post(f"/v/{slug(a)}/modules/tires", data={"enabled": "0"}, follow_redirects=False).status_code == 303
-    assert client.get(f"/v/{slug(a)}/e/tires").status_code == 404  # hidden for A ...
-    assert client.get(f"/v/{slug(b)}/e/tires").status_code == 200  # ... still there for B
-    assert f'href="/v/{slug(a)}/e/tires"' not in client.get(f"/v/{slug(a)}/more").text  # not listed in More for A
-    assert f'href="/v/{slug(b)}/e/tires"' in client.get(f"/v/{slug(b)}/more").text  # B still has it
+    assert client.get(f"/v/{slug(a)}/tires").status_code == 404  # hidden for A ...
+    assert client.get(f"/v/{slug(b)}/tires").status_code == 200  # ... still there for B
+    assert f'href="/v/{slug(a)}/tires"' not in client.get(f"/v/{slug(a)}/more").text  # not listed in More for A
+    assert f'href="/v/{slug(b)}/tires"' in client.get(f"/v/{slug(b)}/more").text  # B still has it
     client.post(f"/v/{slug(a)}/modules/tires", data={"enabled": "1"})
-    assert client.get(f"/v/{slug(a)}/e/tires").status_code == 200
+    assert client.get(f"/v/{slug(a)}/tires").status_code == 200
     assert (
         client.post(f"/v/{slug(a)}/modules/overview", data={"enabled": "0"}, follow_redirects=False).status_code == 303
     )  # core: refused, no crash
@@ -298,7 +298,7 @@ def test_the_cost_pages_lead_back_to_more_like_every_other_page_of_it(client):
     opened from - and, like on every page of More, it does not stay beside the More list of a wide screen (only a page DEEPER than More keeps its arrow)."""
     vid = create_vehicle(client)
     more = f"/v/{slug(vid)}/more"
-    for path in ("report", "e/fixed"):
+    for path in ("costs", "fixed"):
         html = client.get(f"/v/{slug(vid)}/{path}").text
         back = re.search(r'class="back-btn( deep)?" href="([^"]*)"', html)
         assert back and back.group(2) == more and not back.group(1), (path, back and back.group(0))
@@ -347,7 +347,7 @@ def test_the_side_list_marks_where_a_page_belongs(client):
         ("/vehicles", "/vehicles"),
         ("/vehicles/new", "/vehicles"),
         (f"{car}/debug", f"{car}/plugins"),
-        (f"{car}/media", f"{car}/edit"),
+        (f"{car}/media", f"{car}/vehicle"),
         (f"{car}/plugins", f"{car}/plugins"),
     ):
         response = client.get(path)
@@ -360,7 +360,7 @@ def test_marked_path_prefers_the_page_then_what_is_above_it_then_where_back_lead
 
     groups = [
         {
-            "current": {"href": "/v/x/edit"},
+            "current": {"href": "/v/x/vehicle"},
             "items": [{"href": "/v/x/plugins", "paths": ["/v/x/plugins", "/v/x/plugins/add"]}, {"open": "vsw"}],
         },
         {"items": [{"href": "/settings/car", "paths": ["/settings", "/settings/car"]}, {"href": "/about"}]},
@@ -394,26 +394,33 @@ def test_an_open_entry_has_a_back_arrow_to_its_list_on_every_screen(client):
         found = re.search(r'class="back-btn( deep)?" href="([^"]*)" aria-label="([^"]*)"', client.get(url).text)
         return found and (bool(found.group(1)), found.group(2).removeprefix("/v/"), found.group(3))
 
-    assert back_of(f"{base}/e/fixed") == (False, f"{slug(vid)}/more", "More")  # the list: back to More, hidden beside the More list
-    assert back_of(f"{base}/e/fixed?edit={fixed}") == (True, f"{slug(vid)}/e/fixed", "Back")
-    assert back_of(f"{base}/e/service?edit={entry}&page=2") == (True, f"{slug(vid)}/e/service?page=2", "Back")  # the same page of the list
-    assert back_of(f"{base}/e/fuel?edit=1")[:2] == (True, f"{slug(vid)}/e/fuel")  # a page that is no part of More has it as well
-    assert back_of(f"{base}/e/tires?edit=1")[:2] == (True, f"{slug(vid)}/e/tires")  # the pressures are being edited
+    assert back_of(f"{base}/fixed") == (False, f"{slug(vid)}/more", "More")  # the list: back to More, hidden beside the More list
+    assert back_of(f"{base}/fixed?edit={fixed}") == (True, f"{slug(vid)}/fixed", "Back")
+    assert back_of(f"{base}/service?edit={entry}&page=2") == (
+        True,
+        f"{slug(vid)}/service?page=2",
+        "Back",
+    )  # the same page of the list
+    assert back_of(f"{base}/fuel?edit=1")[:2] == (
+        True,
+        f"{slug(vid)}/fuel",
+    )  # a page that is no part of More has it as well
+    assert back_of(f"{base}/tires?edit=1")[:2] == (True, f"{slug(vid)}/tires")  # the pressures are being edited
     # a failed save comes back on the same page, with the same arrow
     bad = client.post(
-        f"{base}/e/fixed/{fixed}", data={"title": "Tax", "cost_kind": "tax", "cost": "0", "every": "year", "start_date": "2026-03-01"}
+        f"{base}/fixed/{fixed}", data={"title": "Tax", "cost_kind": "tax", "cost": "0", "every": "year", "start_date": "2026-03-01"}
     )
-    assert bad.status_code == 400 and f'class="back-btn deep" href="{base}/e/fixed"' in bad.text
+    assert bad.status_code == 400 and f'class="back-btn deep" href="{base}/fixed"' in bad.text
     # ?page= is a number, ?kind= is the word second - nothing else of the address is carried over
-    evil = client.get(f"{base}/e/service?edit={entry}&page=%22%3E%3Cx&kind=%22%3E%3Cx").text
-    assert f'class="back-btn deep" href="{base}/e/service"' in evil
+    evil = client.get(f"{base}/service?edit={entry}&page=%22%3E%3Cx&kind=%22%3E%3Cx").text
+    assert f'class="back-btn deep" href="{base}/service"' in evil
 
 
 def test_the_pages_with_cards_that_open_in_place_have_the_hidden_back_arrow_in_their_header(client):
     """A card that is tapped open turns into its form on the same page (static/app.js, "record cards"): the header of such a page carries the Back arrow that
     closes it (hidden until a card is open: tests/test_record_back_browser.py looks at it in a browser)."""
     vid = create_vehicle(client, "Cards Car")
-    for page in ("e/fixed", "e/service", "e/parts", "e/appointments", "e/fuel"):
+    for page in ("fixed", "service", "parts", "appointments", "fuel"):
         html = client.get(f"/v/{slug(vid)}/{page}").text
         assert html.count("data-rec-back") == 1, page
     css = (Path(__file__).resolve().parents[1] / "carassistant" / "app" / "carassistant" / "static" / "pc-core.css").read_text(

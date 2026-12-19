@@ -30,7 +30,7 @@ def test_deleting_a_charge_entry_takes_the_charge_the_car_measured_for_it(client
         kept, free = session(mine, "2026-12-03"), session(None, "2026-12-02")  # (its own entry; a charge that has no entry at all)
         gone = session(other, "2026-12-05")
         assert charge_detect.stats(conn, vid)["n"] == 3
-    done = client.post(f"/v/{slug(vid)}/e/fuel/{other}/delete", follow_redirects=False)
+    done = client.post(f"/v/{slug(vid)}/fuel/{other}/delete", follow_redirects=False)
     assert done.status_code == 303
     with db.tx() as conn:
         assert conn.execute("SELECT 1 FROM fuel WHERE id = ?", (other,)).fetchone() is None
@@ -69,7 +69,7 @@ def test_deleting_a_trip_takes_the_positions_it_was_made_from_with_it(client):
         positions(None, 1, 30)  # a report that has not become a trip yet
         for seq in range(3):  # the route that the trip shows
             conn.execute("INSERT INTO trip_points(trip_id, seq, lat, lon) VALUES(?,?,?,?)", (gone, seq, 52.5, 13.4))
-    done = client.post(f"/v/{slug(vid)}/e/trips/{gone}/delete", follow_redirects=False)
+    done = client.post(f"/v/{slug(vid)}/trips/{gone}/delete", follow_redirects=False)
     assert done.status_code == 303
     with db.tx() as conn:
         assert conn.execute("SELECT 1 FROM trips WHERE id = ?", (gone,)).fetchone() is None
@@ -116,7 +116,7 @@ def test_a_restored_car_keeps_each_position_with_the_new_number_of_its_trip(clie
         left = [r["trip_id"] for r in conn.execute("SELECT trip_id FROM vehicle_track WHERE vehicle_id = ? ORDER BY ts", (new["id"],))]
         # each position follows its trip; standing around and 'not yet a trip' stay as they are; the one of a trip that is gone is never made into a trip
         assert left == [n1, n1, n2, n2, n2, 0, None, 0], left
-    done = client.post(f"/v/{new['slug']}/e/trips/{n2}/delete", follow_redirects=False)
+    done = client.post(f"/v/{new['slug']}/trips/{n2}/delete", follow_redirects=False)
     assert done.status_code == 303
     with db.tx() as conn:
         left = [r["trip_id"] for r in conn.execute("SELECT trip_id FROM vehicle_track WHERE vehicle_id = ? ORDER BY ts", (new["id"],))]

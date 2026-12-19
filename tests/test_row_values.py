@@ -43,7 +43,7 @@ def _save(client, vid, pk, rows):
     form = {f"{KEY}__items": "1"}
     for n, own in enumerate(rows):
         form |= {f"{KEY}__~{n}__{k}": v for k, v in own.items()}
-    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/setup", data=form).status_code == 303
+    assert client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data=form).status_code == 303
 
 
 def test_a_field_of_a_row_is_shown_only_while_its_neighbour_says_so():
@@ -75,7 +75,7 @@ def test_a_row_without_channel_passes_its_value_on_and_converts_it_by_its_expres
         transform.merge(conn, pk, {rowsio.key_of(rid): "value | float / 100"})
     got = client.get(f"/api/v1/vehicles/{vid}/rows", headers=h).json()["rows"][rid]
     assert got["raw"] == "1580" and got["value"] == 15.8
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/raw").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/raw").text
     assert "1580" in page and "15.8" in page and f'data-raw-row="row.{rid}"' in page
 
 
@@ -86,10 +86,10 @@ def test_the_preview_of_a_row_without_channel_works(client):
         rid = items.parse(addons.get(conn, vid, pk)["vals"][KEY])[items.CUSTOM][0]["id"]
     client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {rid: "200"}}, headers=h)
     got = client.get(
-        f"/v/{slug(vid)}/integrations/{pk}/rules/preview", params={"field": f"row.{rid}", f"r__row.{rid}": "value | float / 10"}
+        f"/v/{slug(vid)}/plugins/{pk}/rules/preview", params={"field": f"row.{rid}", f"r__row.{rid}": "value | float / 10"}
     ).json()
     assert got["raw"] == "200" and got["out"] == "20 g" and got["ok"] is True
-    empty = client.get(f"/v/{slug(vid)}/integrations/{pk}/rules/preview", params={"field": f"row.{rid}"}).json()
+    empty = client.get(f"/v/{slug(vid)}/plugins/{pk}/rules/preview", params={"field": f"row.{rid}"}).json()
     assert empty["out"] == "200 g"  # no expression: the value as it came
 
 
@@ -108,7 +108,7 @@ def test_the_unit_typed_in_the_row_shows_in_the_preview_before_it_is_saved(clien
     with db.tx() as conn:
         rid = items.parse(addons.get(conn, vid, pk)["vals"][KEY])[items.CUSTOM][0]["id"]
     client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {rid: "7"}}, headers=h)
-    got = client.get(f"/v/{slug(vid)}/integrations/{pk}/rules/preview", params={"field": f"row.{rid}", "unit": "kg"}).json()
+    got = client.get(f"/v/{slug(vid)}/plugins/{pk}/rules/preview", params={"field": f"row.{rid}", "unit": "kg"}).json()
     assert got["out"] == "7 kg"
 
 
@@ -116,7 +116,7 @@ def test_the_raw_value_of_a_row_stays_in_sight_when_a_channel_is_picked(client):
     vid, pk, h = _plugin(client)
     _save(client, vid, pk, [{"id": "soot", "label": "Soot", "unit": "g"}])
     client.post(f"/api/v1/vehicles/{vid}/signals", json={"signals": {"soot": "1580"}}, headers=h)
-    got = client.get(f"/v/{slug(vid)}/integrations/{pk}/rules/preview", params={"field": "speed_kmh", "row": "soot"}).json()
+    got = client.get(f"/v/{slug(vid)}/plugins/{pk}/rules/preview", params={"field": "speed_kmh", "row": "soot"}).json()
     assert (
         got["raw"] == "1580" and "km/h" in got["out"]
     )  # the channel has nothing yet: the raw value of the row is shown, the channel says what it expects
@@ -249,7 +249,7 @@ def test_the_conversion_of_a_new_row_without_id_is_kept_at_the_first_save(client
         pk = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()), source, None)
     form = {f"{KEY}__items": "1", f"{KEY}__~0__label": "Soot", f"{KEY}__~0__unit": "g", "r__row.~0": "value | float / 100"}
     form |= {f"{KEY}__~1__label": "Other", f"{KEY}__~1__unit": "km", "r__row.~1": "value | int"}
-    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/setup", data=form).status_code in (200, 303)  # (the first save shows the token)
+    assert client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data=form).status_code in (200, 303)  # (the first save shows the token)
     with db.tx() as conn:
         addon = addons.get(conn, vid, pk)
         rows = items.parse(addon["vals"][KEY])[items.CUSTOM]

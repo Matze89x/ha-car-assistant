@@ -9,7 +9,7 @@
       {% if o.attribution %}<small class="muted">{{ o.attribution }}</small>{% endif %}
       {% if o.needs_key %}
       <form method="post" action="{{ base }}/settings/fuelkey" class="fs-key">
-        <input type="hidden" name="id" value="{{ o.id }}"><input type="hidden" name="back" value="/v/{{ v.slug }}/e/fuel{{ view.query }}">{% if stn.electric %}<input type="hidden" name="kind" value="charge">{% endif %}
+        <input type="hidden" name="id" value="{{ o.id }}"><input type="hidden" name="back" value="/v/{{ v.slug }}/fuel{{ view.query }}">{% if stn.electric %}<input type="hidden" name="kind" value="charge">{% endif %}
         <input type="password" name="api_key" autocomplete="off" maxlength="200" aria-label="{{ o.name }}" placeholder="{{ _('settings.tk_set') if o.has_key else _('settings.tk_key') }}">
         <div class="nm-actions fs-keyacts">
           {% if o.key_url %}<a class="button small fs-keylink" href="{{ o.key_url }}" target="_blank" rel="noopener" title="{{ _('settings.tk_link_title') }}">{{ icon('key-variant', 16) }}<span>{{ _('settings.tk_link') }}</span></a>{% endif %}
@@ -48,7 +48,7 @@
   {% if stn.electric %}<div class="sub-card">
     {{ sub_h('lightning-bolt', _('chg.home_title')) }}
     <p class="hint">{{ icon('info', 14) }} {{ _('chg.home_hint') }}</p>
-    <form method="post" action="{{ base }}/v/{{ v.id }}/home-price" data-live class="grid">
+    <form method="post" action="{{ base }}/v/{{ v.slug or v.id }}/home-price" data-live class="grid">
       <label>{{ _('chg.home_price') }} ({{ units.cur }}/kWh)<input name="price" inputmode="decimal" maxlength="6" placeholder="0,30" value="{{ fnum(home_price, 3) if home_price else '' }}" autocomplete="off"></label>
     </form>
   </div>{% endif %}
@@ -57,7 +57,7 @@
     {{ sub_h('cog', _('fs.start_with')) }}
     {# data-reload: the card of the search above follows the choice (waiting for a key / open) - the page is drawn again once it is saved #}
     <form method="post" action="{{ base }}/settings/fuel-defaults" data-live data-reload class="grid">
-      <input type="hidden" name="back" value="/v/{{ v.slug }}/e/fuel{{ view.query }}">{% if stn.electric %}<input type="hidden" name="kind" value="charge">{% endif %}
+      <input type="hidden" name="back" value="/v/{{ v.slug }}/fuel{{ view.query }}">{% if stn.electric %}<input type="hidden" name="kind" value="charge">{% endif %}
       <label class="wide">{{ _('stations.source') }}<select name="source"><option value="">{{ _('fs.auto') }}</option>{% for o in stn.sources %}<option value="{{ o.id }}" {{ 'selected' if fs_pref == o.id }}>{{ o.name }}</option>{% endfor %}</select></label>
     </form>
   </div>

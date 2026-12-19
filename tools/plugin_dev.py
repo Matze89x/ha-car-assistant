@@ -163,7 +163,7 @@ def show_where(manifest: dict, port: int, slug: str, vid: int, token: str) -> No
     if manifest["kind"] == "integration":
         print(f"  the integration  {base}/v/{slug}/integrations")
         if manifest.get("pages"):
-            print(f"  its page         {base}/v/{slug}/m/{manifest['id']}")
+            print(f"  its page         {base}/v/{slug}/pages/{manifest['id']}")
     else:
         print(f"  the plugin       {base}/v/{slug}/plugins")
     print(f"  the car          {base}/v/{slug}")

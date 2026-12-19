@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 
-PAGES = ("/fuel/import", "/trips-csv", "/invoices", "/e/docs")
+PAGES = ("/fuel/import", "/trips-csv", "/invoices", "/docs")
 
 REACHED = """JSON.stringify((function () {
   var input = document.activeElement;

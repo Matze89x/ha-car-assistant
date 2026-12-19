@@ -95,7 +95,7 @@ class Server:
                 path = self.path.split("?")[0]
                 if path == "/v/car/live-state":
                     body, kind = json.dumps({"v": owner.version}).encode(), "application/json"
-                elif path == "/v/car/e/fuel":
+                elif path == "/v/car/fuel":
                     body, kind = owner.page.encode(), "text/html; charset=utf-8"
                 elif path.startswith("/static/") and ".." not in path and (STATIC / path[len("/static/") :]).is_file():
                     file = STATIC / path[len("/static/") :]
@@ -192,7 +192,7 @@ def test_the_card_follows_the_server_through_every_state_and_moves_in_place_when
         with Browser() as b:
             b.call("Page.addScriptToEvaluateOnNewDocument", source=FAST)
             b.open(
-                f"{server.address}/v/car/e/fuel", 1000, 900, settle=0.5
+                f"{server.address}/v/car/fuel", 1000, 900, settle=0.5
             )  # (the first look at the number only takes it as the one to compare with)
             b.run("window.__start = document.getElementById('wb').getAttribute('data-st')")
             assert b.run("window.__start") == first[0]

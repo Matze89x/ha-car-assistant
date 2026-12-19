@@ -14,7 +14,7 @@ def test_empty_home_offers_first_steps_and_a_lone_tile_fills_its_row(client):
         conn.execute("DELETE FROM service WHERE vehicle_id = ?", (vid,))
     page = client.get(f"/v/{slug}").text
     assert "wd-start" in page and f"/v/{slug}/start/fuel" in page  # nothing to show yet: first steps instead of a hole
-    client.post(f"/v/{slug}/e/fuel", data={"date": "2026-11-01", "amount": "40", "price_total": "60", "odometer_km": "42000"})
+    client.post(f"/v/{slug}/fuel", data={"date": "2026-11-01", "amount": "40", "price_total": "60", "odometer_km": "42000"})
     page = client.get(f"/v/{slug}").text
     assert 'wd-slot s fill" data-k="fuel"' in page  # a single small tile spans the row
     start = page.split('<section class="wd-start">')[1].split("</section>")[
@@ -37,10 +37,10 @@ def test_boxes_reach_into_a_photo_but_the_photo_never_covers_the_name():
 
 def test_change_car_button_sits_next_to_the_car_name_with_two_cars(client):
     first = create_vehicle(client, "First")
-    page = client.get(f"/v/{slug_of(first)}/e/fuel").text
+    page = client.get(f"/v/{slug_of(first)}/fuel").text
     assert 'class="ph-s"' in page and "cur-switch" not in page.split('class="ph-s"')[1].split("</div>")[0]  # one car: no button
     create_vehicle(client, "Second")
-    assert "cur-switch" in client.get(f"/v/{slug_of(first)}/e/fuel").text.split('class="ph-s"')[1].split("</div>")[0]
+    assert "cur-switch" in client.get(f"/v/{slug_of(first)}/fuel").text.split('class="ph-s"')[1].split("</div>")[0]
 
 
 def test_hero_edit_button_is_not_centred_with_a_transform():
@@ -111,7 +111,7 @@ def test_the_start_page_with_several_cars_preselects_no_car(client):
     assert (
         'class="sb-car"' not in page and "Drive · Log · Go" in page
     )  # the side bar names no car (name and slogan then sit centred next to the logo)
-    assert 'id="tabbar"' not in page and "/e/fuel" not in page.split("<main", 1)[0]  # choosing a car: no navigation at all, only the logo
+    assert 'id="tabbar"' not in page and "/fuel" not in page.split("<main", 1)[0]  # choosing a car: no navigation at all, only the logo
 
 
 def test_a_car_can_have_its_own_design(client):
@@ -125,7 +125,7 @@ def test_a_car_can_have_its_own_design(client):
     assert 'data-theme="light"' not in client.get("/about").text  # elsewhere the system design
     form = client.get(f"/settings/car?car={slug}").text
     assert 'action="/v/' + slug + '/theme"' in form and 'value="custom-light"' in form and "checked" in form
-    assert 'name="theme"' not in client.get(f"/v/{slug}/edit?mode=form").text  # the passport no longer carries the design
+    assert 'name="theme"' not in client.get(f"/v/{slug}/vehicle?mode=form").text  # the passport no longer carries the design
     assert 'data-theme="light"' not in client.get("/settings/user").text  # the other tabs show the system's own design
     client.post(f"/v/{slug}/theme", data={"theme": ""})
     assert 'data-theme="light"' not in client.get(f"/v/{slug}").text  # back to the system
@@ -145,7 +145,7 @@ def test_the_two_small_charts_say_what_they_show(client):
         ((42000, 40, 64.0), (42600, 38, 62.7), (43200, 41, 70.5), (43800, 39, 68.3), (44400, 40, 72.0))
     ):
         client.post(
-            f"/v/{s}/e/fuel",
+            f"/v/{s}/fuel",
             data={"date": f"2026-0{i + 1}-10", "amount": str(litres), "price_total": str(total), "odometer_km": str(km), "full_tank": "1"},
         )
     page = client.get(f"/v/{s}").text

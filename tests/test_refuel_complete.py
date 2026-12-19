@@ -28,7 +28,7 @@ def test_the_card_of_a_noticed_refuel_is_the_form_to_complete_it(client, monkeyp
 
     monkeypatch.setattr(receipt, "available", lambda: True)
     vid, row = _noticed(client)
-    base = f"/v/{slug(vid)}/e/fuel"
+    base = f"/v/{slug(vid)}/fuel"
     assert (row["notes"], row["auto_kind"], row["auto_open"], row["odometer_km"]) == (
         None,
         "tank",
@@ -37,7 +37,7 @@ def test_the_card_of_a_noticed_refuel_is_the_form_to_complete_it(client, monkeyp
     )  # nothing but the entry's own data in the notes
     page = client.get(base).text
     assert (
-        f'href="/v/{vid}/e/fuel?edit={row["id"]}#fuel-{row["id"]}"' in page and f'id="fuel-{row["id"]}"' in page
+        f'href="/v/{slug(vid)}/fuel?edit={row["id"]}#fuel-{row["id"]}"' in page and f'id="fuel-{row["id"]}"' in page
     )  # the reminder leads to the card
     assert 'class="rec rcpt rec-tap" id="fuel-' in page  # still closed until it is asked for; a till receipt like the cards of Parts
     open_page = client.get(f"{base}?edit={row['id']}").text
@@ -54,7 +54,7 @@ def test_the_card_of_a_noticed_refuel_is_the_form_to_complete_it(client, monkeyp
 
 def test_saving_the_card_ends_the_reminder_and_leaves_the_notes_alone(client):
     vid, row = _noticed(client)
-    base = f"/v/{slug(vid)}/e/fuel"
+    base = f"/v/{slug(vid)}/fuel"
     assert "Refuel noticed" in client.get(base).text and refuel_detect_todo(vid) == 1
     done = client.post(
         f"{base}/{row['id']}",
@@ -82,9 +82,9 @@ def refuel_detect_todo(vid):
 
 def test_saving_without_the_receipt_also_ends_the_reminder_but_the_entry_stays_open_for_later(client):
     vid, row = _noticed(client)
-    client.post(f"/v/{slug(vid)}/e/fuel/{row['id']}", data={"date": row["date"], "odometer_km": "50000", "full_tank": "1"})
+    client.post(f"/v/{slug(vid)}/fuel/{row['id']}", data={"date": row["date"], "odometer_km": "50000", "full_tank": "1"})
     assert refuel_detect_todo(vid) == 0  # the person has seen it and saved it
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     assert "Refuel noticed" in page  # the card still says what it is (no amount yet) ...
     assert "data-rec-open" in page  # ... and can be completed from its card whenever the receipt turns up
 
@@ -170,10 +170,10 @@ def test_a_backup_from_before_the_columns_comes_back_clean(client):
 def test_an_entry_without_amount_shows_no_none_in_any_list(client):
     vid = create_vehicle(client, "Empty Fields")
     base = f"/v/{slug(vid)}"
-    client.post(f"{base}/e/fuel", data={"date": "2026-11-01", "odometer_km": "51000", "full_tank": "1"})
-    client.post(f"{base}/e/service", data={"date": "2026-11-02", "title": "Oil"})
-    client.post(f"{base}/e/parts", data={"date": "2026-11-03", "name": "Filter"})
-    for url in ("/e/fuel", "/e/service", "/e/parts"):
+    client.post(f"{base}/fuel", data={"date": "2026-11-01", "odometer_km": "51000", "full_tank": "1"})
+    client.post(f"{base}/service", data={"date": "2026-11-02", "title": "Oil"})
+    client.post(f"{base}/parts", data={"date": "2026-11-03", "name": "Filter"})
+    for url in ("/fuel", "/service", "/parts"):
         page = client.get(base + url).text
         assert 'value="None"' not in page and ">None<" not in page, url
 
@@ -181,10 +181,10 @@ def test_an_entry_without_amount_shows_no_none_in_any_list(client):
 def test_edit_in_the_address_opens_that_entry_on_every_list(client):
     vid = create_vehicle(client, "Open Car")
     base = f"/v/{slug(vid)}"
-    client.post(f"{base}/e/service", data={"date": "2026-11-02", "title": "Oil"})
+    client.post(f"{base}/service", data={"date": "2026-11-02", "title": "Oil"})
     with db.tx() as conn:
         sid = conn.execute("SELECT id FROM service WHERE vehicle_id = ?", (vid,)).fetchone()[0]
-    assert " editing" in client.get(f"{base}/e/service?edit={sid}").text and " editing" not in client.get(f"{base}/e/service").text
+    assert " editing" in client.get(f"{base}/service?edit={sid}").text and " editing" not in client.get(f"{base}/service").text
 
 
 def test_a_file_that_is_a_pdf_can_be_scanned_too(client, monkeypatch):
@@ -212,7 +212,7 @@ def test_the_add_form_has_the_same_scan_row_and_a_bar_with_close_and_save(client
 
     monkeypatch.setattr(receipt, "available", lambda: True)
     vid = create_vehicle(client, "Add Car")
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     panel = page.split('id="fuel-add"')[1].split("</form>")[0]
     assert (
         'data-scan-btn="camera"' in panel
@@ -225,5 +225,5 @@ def test_the_add_form_has_the_same_scan_row_and_a_bar_with_close_and_save(client
 
 def test_a_new_fill_up_starts_with_todays_date(client):
     vid = create_vehicle(client, "Today Car")
-    panel = client.get(f"/v/{slug(vid)}/e/fuel").text.split('id="fuel-add"')[1].split("</form>")[0]
+    panel = client.get(f"/v/{slug(vid)}/fuel").text.split('id="fuel-add"')[1].split("</form>")[0]
     assert f'name="date" value="{date.today().isoformat()}"' in panel

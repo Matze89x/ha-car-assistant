@@ -60,7 +60,7 @@ def page():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(PKG) as (base, slug, pk), Browser() as b:
-        b.open(f"{base}/v/{slug}/integrations/{pk}/settings", 900, 900, 1, settle=1.0)
+        b.open(f"{base}/v/{slug}/plugins/{pk}/settings", 900, 900, 1, settle=1.0)
         b.wait_for("document.querySelector('.set-form')", seconds=15)
         yield b
 

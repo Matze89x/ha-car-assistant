@@ -2,13 +2,13 @@
 {% from "_macros.html" import icon, page_head, msg_card with context %}
 {% block content %}
 {{ page_head('chart', _('tab.report'), help='costs') }}
-{% if inv_sums and inv_sums.open %}{% call msg_card('file-document-outline', _('tab.invoices'), _('inv.cost_text'), small=_('inv.waiting', n=inv_sums.open, a=fnum(inv_sums.open_amount, 2) ~ ' ' ~ units.cur), chip='c3') %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/e/fixed">{{ icon('chevron', 16) }}<span>{{ _('inv.cost_link') }}</span></a>{% endcall %}{% endif %}
+{% if inv_sums and inv_sums.open %}{% call msg_card('file-document-outline', _('tab.invoices'), _('inv.cost_text'), small=_('inv.waiting', n=inv_sums.open, a=fnum(inv_sums.open_amount, 2) ~ ' ' ~ units.cur), chip='c3') %}<a class="button primary" href="{{ base }}/v/{{ v.slug }}/fixed">{{ icon('chevron', 16) }}<span>{{ _('inv.cost_link') }}</span></a>{% endcall %}{% endif %}
 {% set gnames = {'day': _('report.days'), 'week': _('report.weeks'), 'month': _('report.months')} %}
 {% set per_names = {'day': _('report.per_day'), 'week': _('report.per_week'), 'month': _('report.per_month')} %}
 {% set kn = {'fuel': 1, 'service': 2, 'mods': 3, 'parts': 4, 'fixed': 5, 'fuel2': 6} %}
 {% set kname = cost_label %}{# a car with two energies: the money of each is a category of its own (fuel2 = the second energy, the sixth colour) #}
 {% set kicon = {'fuel': first_icon, 'fuel2': second_icon} if second_icon else {} %}
-{% set rurl = base ~ '/v/' ~ v.slug ~ '/report' %}
+{% set rurl = base ~ '/v/' ~ v.slug ~ '/costs' %}
 <form method="get" action="{{ rurl }}" class="rp-bar" data-autosubmit>
   <nav class="seg-tabs" aria-label="{{ _('report.monthly') }}">{% for g in period_groups %}<a href="{{ rurl }}?g={{ g }}&n={{ span_counts[g] }}{{ '&c=' ~ kind if kind }}" class="{{ 'on' if g == group }}"{% if g == group %} aria-current="page"{% endif %}>{{ icon({'day': 'calendar-today', 'week': 'calendar', 'month': 'calendar-clock'}.get(g, 'calendar'), 18) }}<span>{{ gnames[g] }}</span></a>{% endfor %}</nav>
   <input type="hidden" name="g" value="{{ group }}">
@@ -56,7 +56,7 @@
   <div class="xr-month"><span>{{ m.key[5:7] }}.{{ m.key[0:4] }}</span><b>{{ fnum(m.sum, 2) }} {{ units.cur }}</b></div>
   <div class="xr-list">{% for e in m.rows %}
     {% set epage = 'fuel' if e.kind == 'fuel2' else e.kind %}{% set eu = unit2 if e.kind == 'fuel2' else unit %}
-    <{{ 'a' if (epage in fn_on or e.kind == 'fixed') else 'div' }} class="xrow"{% if epage in fn_on or e.kind == 'fixed' %} href="{{ base }}/v/{{ v.slug }}/e/{{ epage }}{{ '?kind=second' if e.kind == 'fuel2' }}"{% endif %}>
+    <{{ 'a' if (epage in fn_on or e.kind == 'fixed') else 'div' }} class="xrow"{% if epage in fn_on or e.kind == 'fixed' %} href="{{ base }}/v/{{ v.slug }}/{{ url_name(epage) }}{{ '?kind=second' if e.kind == 'fuel2' }}"{% endif %}>
       <span class="xr-ic b{{ kn[e.kind] }}">{{ icon(kicon.get(e.kind) or module_icon.get(e.kind, 'wrench'), 17) }}</span>
       <span class="xr-t"><b>{{ e.title or (_('report.fill') if e.kind in ('fuel', 'fuel2') else kname[e.kind]) }}</b>
         <small>{{ fdate(e.date) }}{% if e.kind in ('fuel', 'fuel2') and e.qty %} · {{ fnum(units.v(e.qty, eu), 1) }} {{ units.vol_unit(eu) }}{% elif e.qty and e.kind == 'parts' %} · ×{{ fnum(e.qty, 0) }}{% endif %}{% if e.sub %} · {{ e.sub }}{% endif %}{% if e.km %} · {{ fnum(units.d(e.km)) }} {{ units.dist_unit }}{% endif %}</small></span>

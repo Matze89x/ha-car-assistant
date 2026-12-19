@@ -57,9 +57,9 @@ def test_the_update_window_of_a_package_from_the_app_shows_what_is_new_in_the_la
         manifest["version"] = "5"  # a person who installed it before version 6 (and the later ones)
         conn.execute("UPDATE vehicle_addons SET manifest = ? WHERE id = ?", (json.dumps(manifest), pk))
     assert installed == json.loads((BUNDLE / "integrations" / "coding" / "plugin.json").read_text(encoding="utf-8"))["version"]
-    english = client.get(f"/v/{vid}/integrations/{pk}/changelog").text
+    english = client.get(f"/v/{vid}/plugins/{pk}/changelog").text
     assert "factory coding" in english and "access code" not in english  # version 6 and later are news, version 5 is what they have
     assert "Import" in english
     monkeypatch.setattr(config, "language", lambda: "de")
-    german = client.get(f"/v/{vid}/integrations/{pk}/changelog").text
+    german = client.get(f"/v/{vid}/plugins/{pk}/changelog").text
     assert "Werks-Codierung" in german and "Zugangscode" not in german

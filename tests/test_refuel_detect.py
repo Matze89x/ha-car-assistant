@@ -30,7 +30,7 @@ def test_a_big_rise_of_the_tank_level_adds_an_unfinished_fuel_entry_once(client)
         assert conn.execute("SELECT COUNT(*) FROM fuel WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 1
         todo = refuel_detect.todo(conn, vid)
         assert todo[0]["rise"] == 75 and todo[0]["litres"] == 38  # a rough estimate from the tank size, never stored as the amount
-    page = client.get(f"/v/{vid}/e/fuel").text
+    page = client.get(f"/v/{vid}/fuel").text
     assert "Refuel noticed" in page or "Tanken erkannt" in page
 
 
@@ -85,7 +85,7 @@ def test_a_charging_session_is_noticed_and_leaves_an_unfinished_entry(client):
         assert done["start_pct"] == 30 and done["end_pct"] == 80 and done["max_kw"] == 11 and done["kwh"] == 30.0 and done["minutes"] >= 49
         todo = refuel_detect.todo(conn, vid)[0]
         assert todo["charge"] and todo["unit"] == "kWh" and todo["litres"] == 30
-    page = client.get(f"/v/{vid}/e/fuel").text
+    page = client.get(f"/v/{vid}/fuel").text
     assert "Charging noticed" in page or "Laden erkannt" in page
 
 
@@ -129,7 +129,7 @@ def test_completed_sessions_give_cost_price_loss_and_a_summary(client):
         assert s["gained_kwh"] == 36 and round(s["loss_pct"]) == 10  # 60 kWh x 60 % reached the battery, 40 kWh were billed
         total = charge_detect.stats(conn, vid)
         assert total["n"] == 2 and total["fast"] == 1 and total["slow"] == 1 and total["cost"] == 12 and total["avg_kw"] == 65.5
-    page = client.get(f"/v/{vid}/e/fuel").text
+    page = client.get(f"/v/{vid}/fuel").text
     assert "Charging loss" in page or "Ladeverlust" in page
 
 
@@ -149,7 +149,7 @@ def test_the_length_of_a_charging_session_is_written_in_the_language_of_the_page
         )
         connectors._store(conn, vid, "charging", "no")
     client.post("/settings/language", data={"language": "en"})
-    page = client.get(f"/v/{vid}/e/fuel").text
+    page = client.get(f"/v/{vid}/fuel").text
     assert " minutes)" in page and "Min.)" not in page
     client.post("/settings/language", data={"language": "de"})
-    assert " Min.)" in client.get(f"/v/{vid}/e/fuel").text
+    assert " Min.)" in client.get(f"/v/{vid}/fuel").text

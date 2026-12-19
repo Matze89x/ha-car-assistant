@@ -64,7 +64,7 @@ def car(ing, program, monkeypatch):
         manifest = json.loads(conn.execute("SELECT manifest FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()["manifest"])
         manifest["buttons"] = BUTTONS
         conn.execute("UPDATE vehicle_addons SET manifest = ? WHERE id = ?", (json.dumps(manifest), pk))
-    ing.post(f"/v/{vid}/integrations/{pk}/active", data={"active": "1"})
+    ing.post(f"/v/{vid}/plugins/{pk}/active", data={"active": "1"})
     return {"vid": vid, "pk": pk, "key": _key(ing)}
 
 

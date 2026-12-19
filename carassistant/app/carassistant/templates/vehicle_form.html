@@ -52,7 +52,7 @@
 {% endif %}
 
 
-<form method="post" enctype="multipart/form-data" action="{{ base }}{{ '/v/' ~ vehicle.id ~ '/edit' if vehicle else '/vehicles' }}" id="vform"></form>
+<form method="post" enctype="multipart/form-data" action="{{ base }}{{ '/v/' ~ (vehicle.slug or vehicle.id) ~ '/vehicle' if vehicle else '/vehicles' }}" id="vform"></form>
 {% if reg_scan_on and vehicle %}
 {# the scan of the registration certificate is a window of its own: the Scan button of the page header opens it (static/registration.js) #}
 <dialog id="regdlg" class="vsw addon-dlg regdlg" aria-labelledby="regdlg-t" data-regscan="{{ base }}/registration/scan" data-regjob="{{ base }}/registration/scan/job" {{ scan_prog_t() }} data-has-inspection="{{ 1 if has_inspection else 0 }}" data-t-busy="{{ _('reg.busy') }}" data-t-ok="{{ _('reg.ok') }}" data-t-same="{{ _('reg.same') }}" data-t-diff="{{ _('reg.diff') }}" data-t-applied="{{ _('reg.applied') }}" data-t-none="{{ _('reg.none') }}" data-t-err="{{ _('reg.err') }}" data-t-unsure="{{ _('reg.unsure') }}" data-t-inspection="{{ _('reg.inspection') }}" data-t-inspection_unsure="{{ _('reg.inspection_unsure') }}" data-t-inspection_have="{{ _('reg.inspection_have') }}">

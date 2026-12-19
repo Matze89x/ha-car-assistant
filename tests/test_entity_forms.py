@@ -11,7 +11,7 @@ from carassistant import entities
 
 def _fields(client, key: str) -> list[tuple[str, bool]]:
     """The inputs of the form of a new entry in the order the page shows them, each with: has it a row of its own?"""
-    page = client.get(f"/v/{slug(create_vehicle(client))}/e/{key}").text
+    page = client.get(f"/v/{slug(create_vehicle(client))}/{key}").text
     form = page[page.index('id="addcard"') :]
     form = form[: form.index("</form>")]
     out: list[tuple[str, bool]] = []

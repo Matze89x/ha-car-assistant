@@ -12,12 +12,12 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 
 PAGES = (
-    "e/tires",
-    "e/tasks",
-    "e/mods",
-    "e/parts",
-    "e/trips",
-    "e/service",
+    "tires",
+    "tasks",
+    "mods",
+    "parts",
+    "trips",
+    "service",
     "report",
     "docs",
     "manual",

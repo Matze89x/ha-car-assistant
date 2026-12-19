@@ -135,7 +135,7 @@ def test_the_page_carries_the_condition_for_the_script(client):
     with db.tx() as conn:
         source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
         pk = addons.add(conn, vid, manifest, source, "0" * 64)
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     # the old single test keeps its two small attributes; every other form is one JSON attribute (read by app.js)
     assert 'data-showif-key="mode" data-showif-eq="b"' in page
     assert re.search(r'data-showif-key="" data-showif-eq="" data-showif="\{[^"]*&#34;in&#34;', page)

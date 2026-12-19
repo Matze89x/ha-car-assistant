@@ -387,7 +387,7 @@ def test_the_pages_of_an_integration_such_as_coding_can_be_read_and_completed_wi
     ing.post(f"/v/{vid}/integrations/upload", files={"package": ("plugin.json", json.dumps(CODING), "application/json")})
     with db.tx() as conn:
         pk = conn.execute("SELECT id FROM vehicle_addons WHERE addon_id = 'coding-demo'").fetchone()["id"]
-    ing.post(f"/v/{vid}/integrations/{pk}/active", data={"active": "1"})
+    ing.post(f"/v/{vid}/plugins/{pk}/active", data={"active": "1"})
     key = _key(ing)
 
     error, pages = call(program, key, "list_pages", vehicle="test-car")

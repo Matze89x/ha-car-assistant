@@ -35,7 +35,7 @@ def _balanced(text: str) -> None:
 
 def _appointment(client, vid, title="Roadworthiness test", due="2027-05-20", **extra):
     data = {"title": title, "due_date": due, "kind": "inspection", **extra}
-    assert client.post(f"/v/{vid}/e/appointments", data=data).status_code == 303
+    assert client.post(f"/v/{vid}/appointments", data=data).status_code == 303
     with db.tx() as conn:
         return conn.execute("SELECT MAX(id) FROM appointments WHERE vehicle_id = ?", (vid,)).fetchone()[0]
 
@@ -53,7 +53,7 @@ def _admin(client=None):
 def test_one_appointment_carries_everything_the_app_knows(client):
     vid = create_vehicle(client, "My Car")
     rid = _appointment(client, vid, notes="Bring the papers, spare key; ask about the brakes")
-    r = client.get(f"/v/{vid}/e/appointments/{rid}/calendar.ics")
+    r = client.get(f"/v/{vid}/appointments/{rid}/calendar.ics")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
     assert r.headers["content-disposition"] == 'attachment; filename="roadworthiness-test-2027-05-20.ics"'
     text = _unfold(r.content)
@@ -81,7 +81,7 @@ def test_one_appointment_carries_everything_the_app_knows(client):
 def test_a_month_without_a_day_is_the_last_day_and_says_so(client):
     vid = create_vehicle(client)
     rid = _appointment(client, vid, title="TÜV", due="2027-03")
-    text = _unfold(client.get(f"/v/{vid}/e/appointments/{rid}/calendar.ics").content)
+    text = _unfold(client.get(f"/v/{vid}/appointments/{rid}/calendar.ics").content)
     assert _props(text, "DTSTART") == ["20270331"] and _props(text, "DTEND") == ["20270401"]
     assert "Due: March 2027 (no exact day)" in _props(text, "DESCRIPTION")[0]
 
@@ -89,7 +89,7 @@ def test_a_month_without_a_day_is_the_last_day_and_says_so(client):
 def test_a_done_appointment_is_exported_without_alarms(client):
     vid = create_vehicle(client)
     rid = _appointment(client, vid, done="1")
-    text = _unfold(client.get(f"/v/{vid}/e/appointments/{rid}/calendar.ics").content)
+    text = _unfold(client.get(f"/v/{vid}/appointments/{rid}/calendar.ics").content)
     assert "Status: Done" in _props(text, "DESCRIPTION")[0] and "VALARM" not in text  # nothing left to remind of
 
 
@@ -100,7 +100,7 @@ def test_the_words_follow_the_language_and_the_dates_the_region(client):
         db.set_setting(conn, "language", "de")
         db.set_setting(conn, regional.DATE_SETTING, "ymd_dash")
     config.forget_settings()
-    description = _props(_unfold(client.get(f"/v/{vid}/e/appointments/{rid}/calendar.ics").content), "DESCRIPTION")[0]
+    description = _props(_unfold(client.get(f"/v/{vid}/appointments/{rid}/calendar.ics").content), "DESCRIPTION")[0]
     assert "Auto: " in description and "Art: TÜV / HU" in description and "Fällig: 2027-12-31" in description and "Notizen:" in description
 
 
@@ -116,24 +116,24 @@ def test_the_developer_app_has_identities_of_its_own(client, monkeypatch):
     monkeypatch.setenv("CARASSISTANT_INSTANCE", "dev")
     vid = create_vehicle(client)
     rid = _appointment(client, vid)
-    text = _unfold(client.get(f"/v/{vid}/e/appointments/{rid}/calendar.ics").content)
+    text = _unfold(client.get(f"/v/{vid}/appointments/{rid}/calendar.ics").content)
     assert _props(text, "UID") == [f"appointment-{rid}@carassistant-dev"]  # two apps in one calendar must not overwrite each other's events
 
 
 def test_a_link_back_only_with_a_saved_external_address(client, monkeypatch):
     vid = create_vehicle(client, "My Car")
     rid = _appointment(client, vid)
-    assert "URL:" not in _unfold(client.get(f"/v/{vid}/e/appointments/{rid}/calendar.ics").content)
+    assert "URL:" not in _unfold(client.get(f"/v/{vid}/appointments/{rid}/calendar.ics").content)
     monkeypatch.setattr(config, "external_url", lambda: HOST)
-    text = _unfold(client.get(f"/v/{vid}/e/appointments/{rid}/calendar.ics").content)
-    assert _props(text, "URL") == [f"{HOST}/v/{slug(vid)}/e/appointments?edit={rid}"]
+    text = _unfold(client.get(f"/v/{vid}/appointments/{rid}/calendar.ics").content)
+    assert _props(text, "URL") == [f"{HOST}/v/{slug(vid)}/appointments?edit={rid}"]
 
 
 def test_an_unknown_appointment_or_another_cars_is_a_404(client):
     one, two = create_vehicle(client, "One"), create_vehicle(client, "Two")
     rid = _appointment(client, one)
-    assert client.get(f"/v/{two}/e/appointments/{rid}/calendar.ics").status_code == 404  # it belongs to the other car
-    assert client.get(f"/v/{one}/e/appointments/99999/calendar.ics").status_code == 404
+    assert client.get(f"/v/{two}/appointments/{rid}/calendar.ics").status_code == 404  # it belongs to the other car
+    assert client.get(f"/v/{one}/appointments/99999/calendar.ics").status_code == 404
 
 
 def test_a_broken_date_does_not_take_the_calendar_down(conn, vehicle):
@@ -149,11 +149,11 @@ def test_a_broken_date_does_not_take_the_calendar_down(conn, vehicle):
 def test_every_row_offers_its_file_and_a_car_without_the_function_offers_nothing(client):
     one, two = create_vehicle(client, "One"), create_vehicle(client, "Two")
     first, second = _appointment(client, one, title="Alpha"), _appointment(client, two, title="Beta")
-    page = client.get(f"/v/{slug(one)}/e/appointments").text
-    assert f'href="/v/{one}/e/appointments/{first}/calendar.ics"' in page and 'aria-label="Add to calendar"' in page
+    page = client.get(f"/v/{slug(one)}/appointments").text
+    assert f'href="/v/{slug(one)}/appointments/{first}/calendar.ics"' in page and 'aria-label="Add to calendar"' in page
     with db.tx() as conn:
         db.set_setting(conn, f"modules.off.{two}", "appointments")  # the second car switches the function off
-    assert client.get(f"/v/{two}/e/appointments/{second}/calendar.ics").status_code == 404
+    assert client.get(f"/v/{two}/appointments/{second}/calendar.ics").status_code == 404
     assert client.get(f"/v/{two}/calendar.ics").status_code == 404
     everything = _unfold(client.get("/calendar.ics").content)
     assert "One: Alpha" in everything and "Beta" not in everything  # the list of all cars leaves the second one out
@@ -174,7 +174,7 @@ def test_the_function_off_in_every_car_removes_the_files_and_the_calendar(client
     assert client.get(f"/calendar/{secret}.ics").status_code == 200  # (the other car still has it)
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, other, "appointments", False)
-    assert client.get(f"/v/{vid}/e/appointments/{rid}/calendar.ics").status_code == 404
+    assert client.get(f"/v/{vid}/appointments/{rid}/calendar.ics").status_code == 404
     assert client.get(f"/calendar/{secret}.ics").status_code == 404  # the secret is right, the function is off
     page = client.get("/settings/system").text
     assert 'id="calendar"' not in page and "Calendar to subscribe to" not in page  # no card for something that is not there

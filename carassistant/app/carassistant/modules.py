@@ -25,20 +25,20 @@ class Module:
 
 MODULES: tuple[Module, ...] = (
     Module("overview", "vehicle", "", core=True),
-    Module("service", "vehicle", "/e/service"),
-    Module("appointments", "vehicle", "/e/appointments"),
-    Module("tasks", "vehicle", "/e/tasks"),
-    Module("tires", "vehicle", "/e/tires"),
-    Module("mods", "vehicle", "/e/mods"),
-    Module("parts", "vehicle", "/e/parts"),
-    Module("fuel", "vehicle", "/e/fuel"),
-    Module("counters", "vehicle", "/e/counters"),
-    Module("trips", "vehicle", "/e/trips"),
+    Module("service", "vehicle", "/service"),
+    Module("appointments", "vehicle", "/appointments"),
+    Module("tasks", "vehicle", "/maintenance"),
+    Module("tires", "vehicle", "/tires"),
+    Module("mods", "vehicle", "/mods"),
+    Module("parts", "vehicle", "/parts"),
+    Module("fuel", "vehicle", "/fuel"),
+    Module("counters", "vehicle", "/counters"),
+    Module("trips", "vehicle", "/trips"),
     Module("security", "vehicle", "/security"),
-    Module("report", "vehicle", "/report"),
+    Module("report", "vehicle", "/costs"),
     Module("manual", "vehicle", "/manual"),
     Module("files", "vehicle", "/files"),
-    Module("edit", "vehicle", "/edit", core=True),
+    Module("edit", "vehicle", "/vehicle", core=True),
     Module("stations", "vehicle", "/stations"),
     Module("map", "vehicle", "/map"),
 )
@@ -59,17 +59,17 @@ BUNDLES: tuple[tuple[str, tuple[Page, ...]], ...] = (
     (
         "costs",
         (
-            Page("report", "report", "/report", "chart"),
-            Page("fixed", "report", "/e/fixed", "calendar-clock"),
+            Page("report", "report", "/costs", "chart"),
+            Page("fixed", "report", "/fixed", "calendar-clock"),
         ),
     ),
     (
         "service",
         (
-            Page("tasks", "tasks", "/e/tasks", "tasks"),
-            Page("service", "service", "/e/service", "wrench"),
-            Page("parts", "parts", "/e/parts", "parts"),
-            Page("mods", "mods", "/e/mods", "mods"),
+            Page("tasks", "tasks", "/maintenance", "tasks"),
+            Page("service", "service", "/service", "wrench"),
+            Page("parts", "parts", "/parts", "parts"),
+            Page("mods", "mods", "/mods", "mods"),
         ),
     ),  # Maintenance first: the entry opens on what is coming, then the book of what was done
     (
@@ -165,11 +165,12 @@ def ordered(mods: list[Module]) -> list[Module]:
 
 # URL -> module key, enforced centrally in the web middleware.
 _ROUTES: tuple[tuple[re.Pattern[str], str | None], ...] = (
-    (re.compile(r"^/v/\d+/e/fixed"), "report"),  # the fixed costs are a tab of the cost page: they follow its switch
+    (re.compile(r"^/v/\d+/fixed"), "report"),  # the fixed costs are a tab of the cost page: they follow its switch
     (re.compile(r"^/v/\d+/invoices"), "report"),  # so are the invoices
     (re.compile(r"^/v/\d+/fuel/import"), "fuel"),  # the import of fill-ups belongs to the fuel page
-    (re.compile(r"^/v/\d+/e/([a-z_]+)"), None),  # entity key == module key
-    (re.compile(r"^/v/\d+/(report)"), None),
+    (re.compile(r"^/v/\d+/(service|appointments|tires|mods|parts|fuel|counters)(?![\w-])"), None),  # entity key == module key
+    (re.compile(r"^/v/\d+/maintenance(?![\w-])"), "tasks"),  # (the list ``tasks`` is called Maintenance in the address)
+    (re.compile(r"^/v/\d+/costs(?![\w-])"), "report"),
     (re.compile(r"^/v/\d+/trips"), "trips"),
     (re.compile(r"^/v/\d+/(files)"), None),
     (re.compile(r"^/v/\d+/(manual)"), None),

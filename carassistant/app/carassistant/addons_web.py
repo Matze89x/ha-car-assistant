@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import (
     addons,
+    addonurl,
     appupdate,
     assets,
     auth_web,
@@ -156,6 +157,7 @@ def _integrations_page(request: Request, vid: int, tab: str):
             chips=nav_chips.CHIP,
             nav_order=navigation.order(conn, vid),
             nav_extra=navigation.integration_pages(conn, vid),
+            nav_kw={navigation.X + a["addon_id"]: addonurl.word(a["kind"]) for a in installed},
             nav_aid={
                 navigation.X + a["addon_id"]: a["id"] for a in installed
             },  # the switch of a page in the order: of an integration AND of a plugin that shows a page of its own (a frame)
@@ -320,6 +322,7 @@ def _where(kind: str, vid: int) -> str:
     return _manage(kind, vid)
 
 
+@app.post("/v/{vid}/plugins/{addon_pk}/bar")
 @app.post("/v/{vid}/integrations/{addon_pk}/bar")
 async def addon_bar(request: Request, vid: int, addon_pk: int):
     """An integration's page into the navigation bar of this car, or back to More."""
@@ -330,7 +333,7 @@ async def addon_bar(request: Request, vid: int, addon_pk: int):
         if addon and addon["active"]:
             navigation.put_in_bar(conn, vid, navigation.X + addon["addon_id"], form.get("way") == "in")
     events.changed()
-    return go(request, f"/v/{vid}/integrations", "saved")
+    return go(request, addonurl.list_path(addon["kind"], vid) if addon else f"/v/{vid}/integrations", "saved")
 
 
 @app.post("/v/{vid}/navigation")
@@ -350,10 +353,18 @@ async def vehicle_navigation(request: Request, vid: int):
     return go(request, f"/v/{vid}/integrations", "saved")
 
 
+def _info_of(vid: int, aid: int, query: str) -> str:
+    """The Info page of one package, under the word of its kind (a package that is not there: the plugins list)."""
+    with db.tx() as conn:
+        row = conn.execute("SELECT * FROM vehicle_addons WHERE id = ? AND vehicle_id = ?", (aid, vid)).fetchone()
+    return addonurl.of(row, vid, f"/info?{query}") if row else f"/v/{vid}/plugins"
+
+
 def _guard(request: Request, vid: int):
     return None if _may_manage(request) else go(request, f"/v/{vid}/integrations", "acct.need_admin")
 
 
+@app.post("/v/{vid}/plugins/upload")
 @app.post("/v/{vid}/integrations/upload")
 async def addons_upload(request: Request, vid: int):
     if (denied := _guard(request, vid)) is not None:
@@ -378,7 +389,7 @@ async def addons_upload(request: Request, vid: int):
 def package_page(request: Request, vid: int, source_id: int, kind: str, pkg_id: str):
     """One package of a source: what the index says, plus the manifest read from the source right now (author, settings)."""
     if kind not in sources.KINDS:
-        return go(request, f"/v/{vid}/integrations/add", "addon.err_id")
+        return go(request, f"/v/{vid}/integrations/add", "addon.err_id")  # an unknown kind: the page that exists for sure
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         entry = sources.package(conn, source_id, kind, pkg_id)
@@ -441,7 +452,7 @@ def package_install(request: Request, vid: int, source_id: int, kind: str, pkg_i
             key = pluginsvc.approve(conn, addon)
         events.changed()
         if key:  # for example a route that is already taken: the installed package waits for a look on its own review page
-            return go(request, f"/v/{vid}/integrations/{aid}/service", key)
+            return go(request, addonurl.of(addon, vid, "/service"), key)
         if pluginsvc.service_of(addon):
             pluginsvc.install_async(aid)
         return go(request, _manage(kind, vid), "svc.approved" if pluginsvc.service_of(addon) else "fil.approved")
@@ -449,6 +460,7 @@ def package_install(request: Request, vid: int, source_id: int, kind: str, pkg_i
     return go(request, _manage(kind, vid), "addon.installed_off" if waiting else "addon.installed")
 
 
+@app.post("/v/{vid}/plugins/{aid}/update")
 @app.post("/v/{vid}/integrations/{aid}/update")
 def addons_update(request: Request, vid: int, aid: int):
     answer = _guard(request, vid)
@@ -510,6 +522,7 @@ def _update(request: Request, vid: int, aid: int) -> Response:
     return go(request, _manage(addon["kind"], vid), "addon.updated")
 
 
+@app.get("/v/{vid}/plugins/{aid}/update-progress")
 @app.get("/v/{vid}/integrations/{aid}/update-progress")
 def addons_update_progress(request: Request, vid: int, aid: int):
     """How far the update of this package has come, for the bar of the update window (it asks every moment while the update runs): ``{"pct", "label",
@@ -527,6 +540,7 @@ def addons_update_progress(request: Request, vid: int, aid: int):
     return JSONResponse(answer, headers={"Cache-Control": "no-store"})
 
 
+@app.get("/v/{vid}/plugins/{aid}/changelog")
 @app.get("/v/{vid}/integrations/{aid}/changelog")
 def addons_changelog(request: Request, vid: int, aid: int):
     """The news of an update, for the window that opens on *Update available*: the changelog of the package, read from its source now (and kept for ten
@@ -561,6 +575,7 @@ def addons_changelog(request: Request, vid: int, aid: int):
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
+@app.post("/v/{vid}/plugins/{aid}/link")
 @app.post("/v/{vid}/integrations/{aid}/link")
 def addons_link(request: Request, vid: int, aid: int):
     """A package installed without a source, and a source offers exactly its version: link it (its next updates come from there). Nothing else changes."""
@@ -579,6 +594,7 @@ def addons_link(request: Request, vid: int, aid: int):
     return go(request, _manage(addon["kind"], vid), "addon.linked")
 
 
+@app.post("/v/{vid}/plugins/{aid}/active")
 @app.post("/v/{vid}/integrations/{aid}/active")
 async def addons_active(request: Request, vid: int, aid: int):
     if (denied := _guard(request, vid)) is not None:
@@ -611,6 +627,7 @@ def _token_page(request: Request, token: str, name: str, vid: int, addon: dict |
         conn_name=name,
         conn_file=((addon or {}).get("m") or {}).get("connection_file"),
         addon_pk=(addon or {}).get("id"),
+        addon_kind=(addon or {}).get("kind"),
         nav="integrations",
         base_url=config.external_url() or "",
         back=f"/v/{vid}/plugins",
@@ -755,7 +772,7 @@ def _guide_page(
 
     need = {
         "external_https": {"ok": bool(config.external_url()), "value": config.external_url() or "", "link": "/settings/system#external"},
-        "vehicle_vin": {"ok": bool(vin), "value": vin, "link": f"/v/{vehicle['slug']}/edit?mode=form"},
+        "vehicle_vin": {"ok": bool(vin), "value": vin, "link": f"/v/{vehicle['slug']}/vehicle?mode=form"},
     }
     names = {
         "external_https": ("guide.need_external_https", "guide.missing_external_https"),
@@ -819,6 +836,7 @@ def _guide_page(
     )
 
 
+@app.get("/v/{vid}/plugins/{aid}/guide")
 @app.get("/v/{vid}/integrations/{aid}/guide")
 def addon_guide(request: Request, vid: int, aid: int):
     """The set-up guide of a plugin (its manifest's ``setup``), always from step 1 or the one asked for with ``?step=``."""
@@ -829,6 +847,7 @@ def addon_guide(request: Request, vid: int, aid: int):
     return _guide_page(request, vid, aid, step)
 
 
+@app.post("/v/{vid}/plugins/{aid}/guide/token")
 @app.post("/v/{vid}/integrations/{aid}/guide/token")
 async def addon_guide_token(request: Request, vid: int, aid: int):
     """A new token inside step 2: shown once, and carried to step 3 for the connection file."""
@@ -866,6 +885,7 @@ def _guide_token_ok(conn, aid: int, addon: dict, candidate: str) -> str:
     return ""
 
 
+@app.post("/v/{vid}/plugins/{aid}/guide/next")
 @app.post("/v/{vid}/integrations/{aid}/guide/next")
 async def addon_guide_next(request: Request, vid: int, aid: int):
     """'Next' in step 2: the settings are saved (nothing is saved when one is wrong), a token typed for re-use is compared with its fingerprint,
@@ -962,6 +982,7 @@ async def addon_guide_next(request: Request, vid: int, aid: int):
     return _guide_page(request, vid, aid, 3, made or carried, fresh=bool(made))
 
 
+@app.post("/v/{vid}/plugins/{aid}/guide/file")
 @app.post("/v/{vid}/integrations/{aid}/guide/file")
 async def addon_guide_file(request: Request, vid: int, aid: int):
     """The connection file in step 3: the token is compared with the stored fingerprint, then it goes into the file; nothing is stored."""
@@ -988,6 +1009,7 @@ async def addon_guide_file(request: Request, vid: int, aid: int):
     )
 
 
+@app.post("/v/{vid}/plugins/{aid}/guide/bundle")
 @app.post("/v/{vid}/integrations/{aid}/guide/bundle")
 async def addon_guide_bundle(request: Request, vid: int, aid: int):
     """A zip of the package that carries the connection file (``connection_file_to`` of the bundle): built now, with the token of this run (compared
@@ -1029,6 +1051,7 @@ async def addon_guide_bundle(request: Request, vid: int, aid: int):
     )
 
 
+@app.get("/v/{vid}/plugins/{aid}/get/{name}")
 @app.get("/v/{vid}/integrations/{aid}/get/{name}")
 def addon_get_file(request: Request, vid: int, aid: int, name: str):
     """A file or a package of the plugin from the tab *General*: handed out through this car's own address, so the app notes what was handed out and
@@ -1047,7 +1070,7 @@ def addon_get_file(request: Request, vid: int, aid: int, name: str):
         if bundle is not None and bundle.get("connection_file_to"):
             token = connectors.remembered(conn, addon.get("token_id")) if secret else ""
             if secret and not token:
-                return go(request, f"/v/{vid}/integrations/{aid}/guide?step=3", "addon.get_via_guide")
+                return go(request, addonurl.of(addon, vid, "/guide?step=3"), "addon.get_via_guide")
             text = addons.connection_file_text(
                 addon["m"], addon["vals"], token=token, vehicle=vid, url=config.external_url() or "", vin=_vin(vid)
             )
@@ -1067,18 +1090,21 @@ def addon_get_file(request: Request, vid: int, aid: int, name: str):
     )
 
 
+@app.get("/v/{vid}/plugins/{aid}/info")
 @app.get("/v/{vid}/integrations/{aid}/info")
 def addon_info(request: Request, vid: int, aid: int):
     """Everything about ONE plugin / integration on one page: overview, what it offers and uses (interfaces, files), its log with the debug switch."""
     return _info_page(request, vid, aid, request.query_params.get("tab", "overview"))
 
 
+@app.get("/v/{vid}/plugins/{aid}/logs")
 @app.get("/v/{vid}/integrations/{aid}/logs")
 def addon_logs(request: Request, vid: int, aid: int):
     """The log page of a plugin (button *Logs* on its tile): what it and its service noted, newest first - all of it, or only warnings and errors."""
     return _info_page(request, vid, aid, "logs")
 
 
+@app.get("/v/{vid}/plugins/{aid}/logs.txt")
 @app.get("/v/{vid}/integrations/{aid}/logs.txt")
 def addon_logs_text(request: Request, vid: int, aid: int):
     """The same log as a plain text file (to read offline or to send along with a bug report); only people who may manage packages."""
@@ -1149,7 +1175,7 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
     svc = with_svc.get("svc")
     if info_tab not in ("overview", "interfaces", "logs"):
         info_tab = "overview"
-    info_base = f"/v/{ctx['v']['slug']}/integrations/{aid}/info"
+    info_base = addonurl.of(addon, ctx["v"]["slug"], "/info")
     info_tabs = [
         {
             "key": k,
@@ -1189,12 +1215,14 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
     )
 
 
+@app.get("/v/{vid}/plugins/{aid}/interfaces")
 @app.get("/v/{vid}/integrations/{aid}/interfaces")
 def addon_interfaces(request: Request, vid: int, aid: int):
     """The old address: interfaces now sit on the Info page."""
-    return RedirectResponse(f"{request.state.base}/v/{vid}/integrations/{aid}/info?tab=interfaces", status_code=303)
+    return RedirectResponse(f"{request.state.base}{_info_of(vid, aid, 'tab=interfaces')}", status_code=303)
 
 
+@app.get("/v/{vid}/plugins/{aid}/settings")
 @app.get("/v/{vid}/integrations/{aid}/settings")
 def addon_settings(request: Request, vid: int, aid: int):
     """The settings of a package as a page of its own (it used to be a pop-up)."""
@@ -1206,6 +1234,7 @@ def addon_settings(request: Request, vid: int, aid: int):
     return _settings_page(request, vid, addon, addon["vals"], {})
 
 
+@app.get("/v/{vid}/plugins/{aid}/raw")
 @app.get("/v/{vid}/integrations/{aid}/raw")
 def addon_raw(request: Request, vid: int, aid: int):
     """Raw data: per field the last value the plugin sent and what became of it (rawdata.py)."""
@@ -1253,7 +1282,7 @@ def addon_raw(request: Request, vid: int, aid: int):
         "addon_raw.html",
         **ctx,
         hide_hero=True,
-        back_href=f"/v/{vehicle['slug']}/integrations/{addon['id']}/settings",
+        back_href=addonurl.of(addon, vehicle["slug"], "/settings"),
         back_deep=True,
         addon=addon,
         lines=lines,
@@ -1286,6 +1315,7 @@ def _rules_placed(addon: dict, form) -> dict[str, str]:
     return out
 
 
+@app.post("/v/{vid}/plugins/{aid}/rules")
 @app.post("/v/{vid}/integrations/{aid}/rules")
 async def addon_rules(request: Request, vid: int, aid: int):
     if (denied := _guard(request, vid)) is not None:
@@ -1298,7 +1328,7 @@ async def addon_rules(request: Request, vid: int, aid: int):
         if addon is None or addon["kind"] != "plugin":
             return go(request, f"/v/{vid}/integrations", "addon.err_id")
         transform.merge(conn, addon["id"], _rules_from(form))
-    return go(request, f"/v/{vid}/integrations/{aid}/raw", "saved")
+    return go(request, addonurl.of(addon, vid, "/raw"), "saved")
 
 
 class _Undo(Exception):
@@ -1354,6 +1384,7 @@ def _row_preview(vid: int, aid: int, field: str, rule: str, t, typed_unit: str |
     }
 
 
+@app.get("/v/{vid}/plugins/{aid}/rules/preview")
 @app.get("/v/{vid}/integrations/{aid}/rules/preview")
 def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
     """What the last raw value of ``field`` becomes with the rules as typed: the real intake, undone again."""
@@ -1427,6 +1458,7 @@ def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
     return {"raw": raw, "out": out, "ok": True}
 
 
+@app.post("/v/{vid}/plugins/{aid}/setup")
 @app.post("/v/{vid}/integrations/{aid}/setup")
 async def addons_setup(request: Request, vid: int, aid: int):
     if (denied := _guard(request, vid)) is not None:
@@ -1461,10 +1493,11 @@ async def addons_setup(request: Request, vid: int, aid: int):
     if (
         addon["kind"] == "plugin"
     ):  # a plugin stays on its settings page (same tab, the address keeps #tab-...) and says Saved there; an integration goes back to its list
-        return go(request, f"/v/{vid}/integrations/{aid}/settings", "saved")
+        return go(request, addonurl.of(addon, vid, "/settings"), "saved")
     return go(request, _where(addon["kind"], vid), "saved")
 
 
+@app.post("/v/{vid}/plugins/{aid}/token")
 @app.post("/v/{vid}/integrations/{aid}/token")
 async def addons_token(request: Request, vid: int, aid: int):
     if (denied := _guard(request, vid)) is not None:
@@ -1480,6 +1513,7 @@ async def addons_token(request: Request, vid: int, aid: int):
     return _token_page(request, token, addon["m"]["name"], vid, addon)
 
 
+@app.post("/v/{vid}/plugins/{aid}/connection-file")
 @app.post("/v/{vid}/integrations/{aid}/connection-file")
 async def addons_connection_file(request: Request, vid: int, aid: int):
     """The file a plugin needs (its manifest's ``connection_file``), filled with the token that was just shown and the plugin's settings.
@@ -1556,6 +1590,7 @@ def _unit_target(vid: int, form: dict, command: str | None = None) -> tuple[str 
 SCANNING = ("scan", "scan_unit", "clear_faults")  # the commands the Diagnosis tab follows (it waits for the newest scan)
 
 
+@app.get("/v/{vid}/plugins/{aid}/button/{bid}")
 @app.get("/v/{vid}/integrations/{aid}/button/{bid}")
 def addon_command_ask(request: Request, vid: int, aid: int, bid: str):
     """The question before a dangerous command, as a page. ``?unit=&expect=`` name the control unit of a command that needs one (clear_faults); with ``?fragment=1`` only the
@@ -1584,6 +1619,7 @@ def addon_command_ask(request: Request, vid: int, aid: int, bid: str):
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
+@app.post("/v/{vid}/plugins/{aid}/button/{bid}")
 @app.post("/v/{vid}/integrations/{aid}/button/{bid}")
 async def addon_button(request: Request, vid: int, aid: int, bid: str):
     """A free button of a plugin (``buttons`` in its plugin.json) that triggers an action: the app calls the route of the plugin's own service - it is
@@ -1707,6 +1743,7 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
     )
 
 
+@app.post("/v/{vid}/plugins/{aid}/delete")
 @app.post("/v/{vid}/integrations/{aid}/delete")
 async def addons_delete(request: Request, vid: int, aid: int):
     if (denied := _guard(request, vid)) is not None:
@@ -1724,6 +1761,7 @@ async def addons_delete(request: Request, vid: int, aid: int):
     return go(request, _where(kind, vid), "addon.removed")
 
 
+@app.get("/v/{vid}/plugins/{aid}/service")
 @app.get("/v/{vid}/integrations/{aid}/service")
 def service_page(request: Request, vid: int, aid: int):
     """The page where an administrator reads what a package will do (its service) or hand out (its files) and approves it - or takes the approval back."""
@@ -1758,6 +1796,7 @@ def service_page(request: Request, vid: int, aid: int):
         )
 
 
+@app.post("/v/{vid}/plugins/{aid}/debug")
 @app.post("/v/{vid}/integrations/{aid}/debug")
 async def addon_debug(request: Request, vid: int, aid: int):
     """The debug button of one plugin (works for a stopped one, too): more is noted for it until it is switched off again."""
@@ -1776,6 +1815,7 @@ async def addon_debug(request: Request, vid: int, aid: int):
     return go(request, where, "saved")
 
 
+@app.post("/v/{vid}/plugins/{aid}/service/approve")
 @app.post("/v/{vid}/integrations/{aid}/service/approve")
 def service_approve(request: Request, vid: int, aid: int):
     if (denied := _guard(request, vid)) is not None:
@@ -1786,13 +1826,14 @@ def service_approve(request: Request, vid: int, aid: int):
             return go(request, f"/v/{vid}/plugins", "addon.err_id")
         key = pluginsvc.approve(conn, addon)
     if key:
-        return go(request, f"/v/{vid}/integrations/{aid}/service", key)
+        return go(request, addonurl.of(addon, vid, "/service"), key)
     if pluginsvc.service_of(addon):
         pluginsvc.install_async(aid)
     events.changed()
     return go(request, _where(addon["kind"], vid), "svc.approved" if pluginsvc.service_of(addon) else "fil.approved")
 
 
+@app.post("/v/{vid}/plugins/{aid}/refetch")
 @app.post("/v/{vid}/integrations/{aid}/refetch")
 def service_refetch(request: Request, vid: int, aid: int):
     """The files of an installed package are gone (a restore on another system): fetch them again from its source - exactly the package that was installed."""
@@ -1810,9 +1851,10 @@ def service_refetch(request: Request, vid: int, aid: int):
             pluginsvc.install_async(aid)
         events.changed()
         return go(request, _where(addon["kind"], vid), "svc.refetched")
-    return go(request, f"/v/{vid}/integrations/{aid}/service", key)
+    return go(request, addonurl.of(addon, vid, "/service"), key)
 
 
+@app.post("/v/{vid}/plugins/{aid}/service/revoke")
 @app.post("/v/{vid}/integrations/{aid}/service/revoke")
 def service_revoke(request: Request, vid: int, aid: int):
     if (denied := _guard(request, vid)) is not None:
@@ -1886,9 +1928,9 @@ def debug_page(request: Request, vid: int):
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         plugin = request.query_params.get("plugin", "")
-        pk = next((a["id"] for a in addons.list_for(conn, vid) if a["addon_id"] == plugin), None) if plugin else None
-        if pk:  # the log of one plugin has its own page
-            return RedirectResponse(f"{request.state.base}/v/{vehicle['slug']}/integrations/{pk}/info?tab=logs", status_code=303)
+        one = next((a for a in addons.list_for(conn, vid) if a["addon_id"] == plugin), None) if plugin else None
+        if one:  # the log of one plugin has its own page
+            return RedirectResponse(f"{request.state.base}{addonurl.of(one, vehicle['slug'], '/info?tab=logs')}", status_code=303)
         lines = conn.execute(
             "SELECT ts, level, source, message FROM vehicle_logs WHERE vehicle_id = ?"
             + (" AND addon_id = ?" if plugin else "")
@@ -1927,7 +1969,7 @@ def debug_page(request: Request, vid: int):
 @app.get("/v/{vid}/addons/{aid}/log")
 def addon_log_page(request: Request, vid: int, aid: int):
     """The old address: the log now sits on the Info page."""
-    return RedirectResponse(f"{request.state.base}/v/{vid}/integrations/{aid}/info?tab=logs", status_code=303)
+    return RedirectResponse(f"{request.state.base}{_info_of(vid, aid, 'tab=logs')}", status_code=303)
 
 
 @app.post("/v/{vid}/debug")

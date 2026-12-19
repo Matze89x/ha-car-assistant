@@ -142,7 +142,7 @@ def test_every_link_of_the_finish_page_leads_somewhere(client, monkeypatch):
     links = re.findall(r'<a class="card" href="([^"]+)"', page)
     assert len(links) == 5, links  # Home Assistant, odometer, fuel, service, connect
     assert any(
-        link.endswith("/settings") and "/integrations/" in link for link in links
+        link.endswith("/settings") and ("/integrations/" in link or "/plugins/" in link) for link in links
     )  # the page of the plugin where its entities are chosen
     for link in links:
         target = link.split("#")[0]

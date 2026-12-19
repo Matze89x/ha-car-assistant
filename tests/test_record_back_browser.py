@@ -38,7 +38,7 @@ CLOSE = """document.querySelector('[data-rec-back]').click(); JSON.stringify({ed
 
 
 @pytest.mark.parametrize("width", [390, 768, 1280])
-@pytest.mark.parametrize(("page", "opener"), [("e/fixed", OPEN), ("e/tasks", OPEN_JOB)])
+@pytest.mark.parametrize(("page", "opener"), [("fixed", OPEN), ("tasks", OPEN_JOB)])
 def test_an_open_card_has_a_back_arrow_at_the_top_that_closes_it(width, page, opener):
     from cdp import Browser, find_chrome
 

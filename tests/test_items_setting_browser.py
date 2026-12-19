@@ -82,7 +82,7 @@ def page():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(ITEMS) as (base, slug, pk), Browser() as b:
-        yield b, f"{base}/v/{slug}/integrations/{pk}/settings"
+        yield b, f"{base}/v/{slug}/plugins/{pk}/settings"
 
 
 @pytest.fixture(scope="module")
@@ -94,7 +94,7 @@ def page_pick():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(PICK) as (base, slug, pk), Browser() as b:
-        yield b, f"{base}/v/{slug}/integrations/{pk}/settings"
+        yield b, f"{base}/v/{slug}/plugins/{pk}/settings"
 
 
 @pytest.mark.parametrize("width", [320, 390, 1000])
@@ -301,7 +301,7 @@ def page_lines():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(LINES) as (base, slug, pk), Browser() as b:
-        yield b, f"{base}/v/{slug}/integrations/{pk}/settings"
+        yield b, f"{base}/v/{slug}/plugins/{pk}/settings"
 
 
 @pytest.mark.parametrize("width", [320, 1000])
@@ -364,7 +364,7 @@ def page_heads():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(HEADS) as (base, slug, pk), Browser() as b:
-        yield b, f"{base}/v/{slug}/integrations/{pk}/settings"
+        yield b, f"{base}/v/{slug}/plugins/{pk}/settings"
 
 
 @pytest.mark.parametrize("width", [390, 1000])

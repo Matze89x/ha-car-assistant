@@ -37,7 +37,7 @@ def hybrid():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(None, phev=True) as (base, _slug, _pk), Browser() as b:
-        yield b, f"{base}/v/demo-hybrid/e/fuel"
+        yield b, f"{base}/v/demo-hybrid/fuel"
 
 
 @pytest.mark.parametrize("width", [320, 390, 1200])

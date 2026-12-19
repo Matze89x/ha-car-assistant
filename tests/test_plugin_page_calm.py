@@ -27,18 +27,18 @@ def _configured(client):
     upload(client, vid, json.dumps(MANIFEST).encode())
     with db.tx() as conn:
         pk = addons.list_for(conn, vid)[0]["id"]
-    made = client.post(f"/v/{slug(vid)}/integrations/{pk}/setup", data={"note": "x"})
+    made = client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data={"note": "x"})
     return vid, pk, TOKEN.search(made.text).group(0)
 
 
 def test_one_window_holds_the_token_and_the_new_one(client):
     vid, pk, token = _configured(client)
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert page.count('class="card addon-token tok-win"') == 1  # ONE window, not two cards
     window = _card(page, "addon-token tok-win")
     assert re.search(r"<h2>.*?Token</h2>", window, re.S)
     assert f'value="{token}"' in window and "data-copy" in window  # the token, with Copy
-    assert f"/integrations/{pk}/token" in window and "New token" in window and "data-confirm=" in window  # the new one asks first
+    assert f"/plugins/{pk}/token" in window and "New token" in window and "data-confirm=" in window  # the new one asks first
     assert window.index("data-copy") < window.index("New token")  # side by side: the token first, the new one after it
     assert window.count('class="hint"') == 1 and "A new token replaces the old one" in window  # ONE line of information
     for old in ("Token of this plugin", "Connection token", "in step 2 of the set-up"):  # the two old cards and their long texts are gone
@@ -49,14 +49,14 @@ def test_the_window_says_only_the_fingerprint_when_the_token_is_not_kept(client)
     vid, pk, token = _configured(client)
     with db.tx() as conn:
         conn.execute("UPDATE api_tokens SET token_enc = NULL")
-    window = _card(client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text, "addon-token tok-win")
+    window = _card(client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text, "addon-token tok-win")
     assert token not in window and 'class="tok-fp"' in window and "••••" in window  # nothing to copy, the new one is still there
     assert "New token" in window and "data-copy" not in window
 
 
 def test_the_log_card_has_one_line_of_information_and_it_follows_the_switch(client):
     vid, pk, _token = _configured(client)
-    url = f"/v/{slug(vid)}/integrations/{pk}/settings"
+    url = f"/v/{slug(vid)}/plugins/{pk}/settings"
     card = _card(client.get(url).text, "addon-log-set")
     assert card.count('class="hint') == 1 and "Say yes when something does not work" in card
     assert "Switches off by itself" not in card and "als-left" not in card
@@ -77,7 +77,7 @@ def test_a_file_for_the_car_is_three_lines_and_the_button_says_what_it_does(clie
     vid, pk = _install_full(client, monkeypatch)
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"account": "max", "car": "1.2"}), pk))
-    url = f"/v/{slug(vid)}/integrations/{pk}/settings"
+    url = f"/v/{slug(vid)}/plugins/{pk}/settings"
     card = _files_card(client.get(url).text)
     assert card.count('class="ifc-row cp"') == 1 and card.count('class="fv"') == 1  # the title, ONE line of facts, the button
     head = card.split('class="ifc-head"')[1].split("</div>")[0]
@@ -100,7 +100,7 @@ def test_a_file_for_the_car_is_three_lines_and_the_button_says_what_it_does(clie
 
 def test_the_settings_changed_mark_stands_with_the_title_not_on_a_line_of_its_own(client, monkeypatch):
     vid, item = _install_assets(client, monkeypatch, _tokenless())
-    base = f"/v/{vid}/integrations/{item['id']}"
+    base = f"/v/{vid}/plugins/{item['id']}"
     client.post(f"{base}/service/approve")
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_addons SET status = 'configured' WHERE id = ?", (item["id"],))
@@ -143,7 +143,7 @@ def test_status_lines_stand_in_one_list_and_their_help_is_folded(client):
         conn.execute(
             "UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"account": "max", "seen": "today", "mode": "on"}), pk)
         )
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert page.count('class="av-list"') == 2  # the heading ends the first run of lines, the second starts after it
     first = page.split('class="av-list"')[1]
     assert "Account" in first.split("Last message")[0] and first.index("Last message") < first.index("More")

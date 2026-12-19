@@ -90,16 +90,16 @@ def test_the_demo_hybrid_has_both_energies_and_the_start_page_shows_tank_and_bat
     home = client.get(f"/v/{slug(vid)}").text
     assert "48 % Fuel level" in home  # the tank
     assert "72 % battery" in home and "10.2 kWh" in home  # the second tank, under the first
-    fuel = client.get(f"/v/{slug(vid)}/e/fuel").text
+    fuel = client.get(f"/v/{slug(vid)}/fuel").text
     assert "<dt>Fill-ups</dt>" in fuel and "<dt>Charges</dt>" not in fuel  # the first tab is the petrol ...
-    charge = client.get(f"/v/{slug(vid)}/e/fuel?kind=second").text
+    charge = client.get(f"/v/{slug(vid)}/fuel?kind=second").text
     assert (
         'id="charge-stats"' in charge and "Cost per 100 km" in charge and "<dt>Charges</dt>" not in charge
     )  # ... the second tab the electricity: ONE card of figures (the charges and the log together), in its own words
     assert (
         "38 km on the battery alone" in home
     )  # what only a car with two energies reports: the range on the battery and the electric consumption
-    form = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    form = client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     assert 'name="fuel2_type" value="electric" checked' in form
 
 
@@ -120,5 +120,5 @@ def test_hybrid_is_no_longer_offered_as_a_first_energy_except_to_a_car_that_has_
     with db.tx() as conn:
         vid = conn.execute("SELECT MAX(id) FROM vehicles").fetchone()[0]
     assert (
-        'name="fuel_type" value="hybrid"' in client.get(f"/v/{slug(vid)}/edit?mode=form").text
+        'name="fuel_type" value="hybrid"' in client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     )  # ... and still shown to it, so that saving does not change it

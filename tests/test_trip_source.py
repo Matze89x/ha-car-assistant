@@ -106,7 +106,7 @@ def test_points_and_trips_from_before_say_nothing_and_the_page_shows_the_old_tex
             "INSERT INTO trips(vehicle_id, date, start_time, end_time, category, source, distance_km) VALUES(?, '2026-11-01', '08:00', '08:30', 'private', 'track', 12)",
             (vid,),
         )
-    page = client.get(f"/v/{vid}/e/trips")
+    page = client.get(f"/v/{vid}/trips")
     assert page.status_code == 200
     assert "Recorded by a plugin from the position of the car" in page.text
 
@@ -116,7 +116,7 @@ def test_the_trip_page_names_the_plugin_and_never_runs_what_the_name_holds(clien
     _, token = _plugin(vid, name="<b>Evil</b> & co", version="9")
     _drive(client, vid, token, hours_ago=3)
     _finish(vid)
-    page = client.get(f"/v/{vid}/e/trips")
+    page = client.get(f"/v/{vid}/trips")
     assert page.status_code == 200
     assert "Recorded by &lt;b&gt;Evil&lt;/b&gt; &amp; co 9 from the position of the car" in page.text
     assert "<b>Evil</b>" not in page.text

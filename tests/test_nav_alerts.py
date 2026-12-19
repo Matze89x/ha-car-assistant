@@ -70,7 +70,7 @@ def test_an_open_inspection_marks_the_appointments_and_not_security_home_or_serv
     add_appointment(
         vid
     )  # the inspection is a date like every other: Appointments (a page of More in the standard order) - Security stays quiet
-    for path in (f"/v/{slug(vid)}", f"/v/{slug(vid)}/e/fuel", f"/v/{slug(vid)}/more"):  # the dot is on every page of the vehicle
+    for path in (f"/v/{slug(vid)}", f"/v/{slug(vid)}/fuel", f"/v/{slug(vid)}/more"):  # the dot is on every page of the vehicle
         assert alert_tabs(client.get(path).text) == {f"/v/{slug(vid)}/more"}, path
 
 
@@ -79,7 +79,7 @@ def test_due_maintenance_marks_the_workshop_and_not_security(client):
     set_bar(client, vid, ["security", "service", "trips", "fuel"])  # (both in the bar)
     add_overdue_task(vid)
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {
-        f"/v/{slug(vid)}/e/tasks"
+        f"/v/{slug(vid)}/maintenance"
     }  # the item of the Workshop (it opens on Maintenance)
 
 
@@ -87,7 +87,7 @@ def test_a_date_marks_the_appointments_and_not_security(client):
     vid = create_vehicle(client)
     set_bar(client, vid, ["security", "appointments", "trips", "fuel"])
     add_appointment(vid, kind="other")  # a first aid kit, an insurance ...: a date, nothing of safety
-    assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {f"/v/{slug(vid)}/e/appointments"}
+    assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {f"/v/{slug(vid)}/appointments"}
 
 
 def test_more_gets_the_dot_when_the_page_sits_in_more(client):
@@ -106,7 +106,7 @@ def test_disabled_module_raises_no_dot(client):
     add_appointment(vid)
     client.post(f"/v/{slug(vid)}/modules/security", data={"enabled": "0"})
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == {
-        f"/v/{slug(vid)}/e/appointments"
+        f"/v/{slug(vid)}/appointments"
     }  # the next page that carries the point takes over
     client.post(f"/v/{slug(vid)}/modules/appointments", data={"enabled": "0"})
     assert alert_tabs(client.get(f"/v/{slug(vid)}").text) == set()  # nothing left that could show it
@@ -143,9 +143,9 @@ def test_the_rows_of_more_show_where_the_open_point_is(client):
     html = client.get(f"/v/{slug(vid)}/more").text
     assert alert_tabs(html) == {f"/v/{slug(vid)}/more"}  # the bar: the dot says "something is open in here" ...
     rows = more_rows(html)
-    assert row_with(rows, "/e/appointments") is True  # ... and the list says WHERE
-    assert row_with(rows, "/e/service", "/e/tasks") is True  # the Workshop is ONE row for its four pages
-    assert row_with(rows, "/e/tires") is False  # nothing is open behind the others
+    assert row_with(rows, "/appointments") is True  # ... and the list says WHERE
+    assert row_with(rows, "/service", "/maintenance") is True  # the Workshop is ONE row for its four pages
+    assert row_with(rows, "/tires") is False  # nothing is open behind the others
     assert sum(rows.values()) == 2, rows
     assert "needs attention" in html.split('class="more-main"')[1].split("</main>")[0]
 
@@ -163,8 +163,8 @@ def test_only_the_row_of_the_page_that_carries_the_point_gets_the_dot(client):
     vid = create_vehicle(client)
     add_overdue_task(vid)
     rows = more_rows(client.get(f"/v/{slug(vid)}/more").text)
-    assert row_with(rows, "/e/service", "/e/tasks") is True
-    assert row_with(rows, "/e/appointments") is False  # a job of the plan is not an appointment
+    assert row_with(rows, "/service", "/maintenance") is True
+    assert row_with(rows, "/appointments") is False  # a job of the plan is not an appointment
     assert sum(rows.values()) == 1, rows
 
 
@@ -174,7 +174,7 @@ def test_each_point_has_one_page_and_the_row_of_a_page_in_more_says_so(client):
     add_appointment(vid)  # ... and an inspection date: Appointments, a page of More
     html = client.get(f"/v/{slug(vid)}/more").text
     assert alert_tabs(html) == {f"/v/{slug(vid)}/security", f"/v/{slug(vid)}/more"}
-    assert row_with(more_rows(html), "/e/appointments") is True  # the row of Appointments says that its page has something open
+    assert row_with(more_rows(html), "/appointments") is True  # the row of Appointments says that its page has something open
 
 
 def test_a_page_that_is_in_the_bar_has_no_row_and_no_second_dot(client):
@@ -182,9 +182,9 @@ def test_a_page_that_is_in_the_bar_has_no_row_and_no_second_dot(client):
     set_bar(client, vid, ["appointments", "trips", "fuel", "map", "service", "tires", "security"])  # Appointments sits in the bar now
     add_appointment(vid, kind="other")
     html = client.get(f"/v/{slug(vid)}/more").text
-    assert alert_tabs(html) == {f"/v/{slug(vid)}/e/appointments"}
+    assert alert_tabs(html) == {f"/v/{slug(vid)}/appointments"}
     # the bar item carries the dot; More does not repeat the page
-    assert not any(href.endswith("/e/appointments") for href in more_rows(html))
+    assert not any(href.endswith("/appointments") for href in more_rows(html))
 
 
 def test_the_workshop_in_the_bar_has_no_row_in_more_and_the_dot_stays_on_its_tab(client):
@@ -193,9 +193,9 @@ def test_the_workshop_in_the_bar_has_no_row_in_more_and_the_dot_stays_on_its_tab
     set_bar(client, vid, ["security", "tasks", "trips", "fuel"])
     add_overdue_task(vid)
     html = client.get(f"/v/{slug(vid)}/more").text
-    assert alert_tabs(html) == {f"/v/{slug(vid)}/e/tasks"}
+    assert alert_tabs(html) == {f"/v/{slug(vid)}/maintenance"}
     # its tabs lead to the other pages: no second entry in More
-    assert not any(href.endswith(("/e/service", "/e/tasks")) for href in more_rows(html))
+    assert not any(href.endswith(("/service", "/maintenance")) for href in more_rows(html))
 
 
 def test_the_security_row_gets_the_dot_when_security_sits_in_more(client):
@@ -208,18 +208,18 @@ def test_the_security_row_gets_the_dot_when_security_sits_in_more(client):
     assert alert_tabs(html) == {f"/v/{slug(vid)}/more"}
     rows = more_rows(html)
     assert row_with(rows, "/security") is True
-    assert row_with(rows, "/e/appointments") is True
+    assert row_with(rows, "/appointments") is True
 
 
 def test_the_side_list_beside_a_page_under_more_carries_the_dots_too(client):
     vid = create_vehicle(client)
     add_appointment(vid, kind="other")
     add_overdue_task(vid)
-    html = client.get(f"/v/{slug(vid)}/e/tires").text  # a page that sits in More: on a wide screen the list of More stands beside it
+    html = client.get(f"/v/{slug(vid)}/tires").text  # a page that sits in More: on a wide screen the list of More stands beside it
     rows = more_rows(html, side=True)
-    assert row_with(rows, "/e/appointments") is True
-    assert row_with(rows, "/e/service", "/e/tasks") is True
-    assert row_with(rows, "/e/tires") is False
+    assert row_with(rows, "/appointments") is True
+    assert row_with(rows, "/service", "/maintenance") is True
+    assert row_with(rows, "/tires") is False
 
 
 def test_a_module_that_is_switched_off_leaves_no_row_and_no_dot(client):
@@ -227,5 +227,5 @@ def test_a_module_that_is_switched_off_leaves_no_row_and_no_dot(client):
     add_appointment(vid, kind="other")
     client.post(f"/v/{slug(vid)}/modules/appointments", data={"enabled": "0"})
     html = client.get(f"/v/{slug(vid)}/more").text
-    assert not any(href.endswith("/e/appointments") for href in more_rows(html))
+    assert not any(href.endswith("/appointments") for href in more_rows(html))
     assert 'data-alert="1"' not in html

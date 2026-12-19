@@ -15,21 +15,19 @@ def test_the_km_counters_follow_the_trips(client):
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "trips", False)  # a car without trips has no counters either
         assert {"trips", "counters"} <= modules.vehicle_off(conn, vid)
-    assert client.post(f"{base}/e/counters", data=data, follow_redirects=False).status_code == 404
+    assert client.post(f"{base}/counters", data=data, follow_redirects=False).status_code == 404
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "trips", True)  # one switch: the trips ...
         assert "counters" not in modules.vehicle_off(conn, vid) and "counters" not in modules.disabled(
             conn, vid
         )  # ... and what is a tab of them
-    assert (
-        client.post(f"{base}/e/counters", data=data, follow_redirects=False).status_code == 303
-    )  # (this used to answer 404 for such a car)
+    assert client.post(f"{base}/counters", data=data, follow_redirects=False).status_code == 303  # (this used to answer 404 for such a car)
     with db.tx() as conn:  # whatever an older version stored for the counters does not matter: they follow
         db.set_setting(conn, f"modules.off.{vid}", "counters,tires")
         assert "counters" not in modules.vehicle_off(conn, vid) and "tires" in modules.vehicle_off(conn, vid)
         modules.set_vehicle_enabled(conn, vid, "trips", False)
         assert "counters" in modules.disabled(conn, vid)
-    assert client.get(f"{base}/e/counters", follow_redirects=False).status_code == 404
+    assert client.get(f"{base}/counters", follow_redirects=False).status_code == 404
 
 
 def test_km_counters_an_older_version_kept_on_while_the_trips_were_off_stay_on(client):
@@ -39,18 +37,18 @@ def test_km_counters_an_older_version_kept_on_while_the_trips_were_off_stay_on(c
     vid = create_vehicle(client)
     base = f"/v/{slug(vid)}"
     data = {"name": "Leasing year", "kind": "tax", "start_date": "2026-01-01", "start_km": "10"}
-    assert client.post(f"{base}/e/counters", data=data, follow_redirects=False).status_code == 303
+    assert client.post(f"{base}/counters", data=data, follow_redirects=False).status_code == 303
     with db.tx() as conn:
         db.set_setting(conn, f"modules.off.{vid}", "trips,tires")  # the older version: the Trips off, the counters not listed = on
         off = modules.vehicle_off(conn, vid)
         assert "trips" not in off and "counters" not in off and "tires" in off
-    page = client.get(f"{base}/e/trips?tab=counters")
+    page = client.get(f"{base}/trips?tab=counters")
     assert page.status_code == 200 and "Leasing year" in page.text  # the entry is on a page
     with db.tx() as conn:
         modules.set_vehicle_enabled(conn, vid, "trips", False)  # a switch made today stores both: they stay off
         assert {"trips", "counters"} <= modules.vehicle_off(conn, vid)
         assert {"trips", "counters"} <= set((db.get_setting(conn, f"modules.off.{vid}") or "").split(","))
-    assert client.get(f"{base}/e/trips?tab=counters").status_code == 404
+    assert client.get(f"{base}/trips?tab=counters").status_code == 404
 
 
 def test_the_workshop_is_one_row_with_one_switch_in_the_navigation_editor(client):

@@ -3,7 +3,7 @@
    the ones after it, three at most: what is coming in the next days first, what has just been missed next, what has been late for a long time last.
    The amount of information is the widget setting "detail": simple = the next date only, standard = what is said above, detailed = up to six dates (wd-lv2: from
    the standard level up, wd-lv3: detailed only, wd-lvn: standard only - the tile carries every row, the stylesheet hides what the level does not show). #}
-{% if appt and appt.shown %}{% call widget('calendar', 'c6', _('tab.appointments'), '/e/appointments', w.size) %}
+{% if appt and appt.shown %}{% call widget('calendar', 'c6', _('tab.appointments'), '/appointments', w.size) %}
   {% set first = appt.shown[0] %}
   {% set std = appt.shown|map(attribute='id')|list %}
   {% set n = first.days_left|abs %}

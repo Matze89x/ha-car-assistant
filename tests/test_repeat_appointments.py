@@ -36,7 +36,7 @@ def _add(client, vid, **fields):
     """A new appointment through the form of the page (a Saturday car wash unless said otherwise); returns its row."""
     before = {r["id"] for r in _rows(vid)}
     data = {"kind": "other", "title": "Car wash", "due_date": "2026-12-05", **fields}
-    sent = client.post(f"/v/{slug(vid)}/e/appointments", data=data, follow_redirects=False)
+    sent = client.post(f"/v/{slug(vid)}/appointments", data=data, follow_redirects=False)
     assert sent.status_code == 303, sent.text
     (new,) = [r for r in _rows(vid) if r["id"] not in before]
     return new
@@ -61,7 +61,7 @@ def _form(row, **changes):
 
 
 def _edit(client, vid, row, **changes):
-    sent = client.post(f"/v/{slug(vid)}/e/appointments/{row['id']}", data=_form(row, **changes), follow_redirects=False)
+    sent = client.post(f"/v/{slug(vid)}/appointments/{row['id']}", data=_form(row, **changes), follow_redirects=False)
     assert sent.status_code == 303, sent.text
 
 
@@ -121,7 +121,7 @@ def test_an_appointment_can_get_a_rule_later_and_lose_it_again(client):
 )
 def test_a_rule_that_makes_no_sense_is_refused_with_the_form_back(client, fields, message):
     vid, _ = _car(client)
-    sent = client.post(f"/v/{slug(vid)}/e/appointments", data={"kind": "other", "title": "Car wash", "due_date": "2026-12-05", **fields})
+    sent = client.post(f"/v/{slug(vid)}/appointments", data={"kind": "other", "title": "Car wash", "due_date": "2026-12-05", **fields})
     assert sent.status_code == 400 and message in sent.text, sent.text[:300]
     assert _rows(vid) == []  # nothing was saved
 
@@ -150,7 +150,7 @@ def test_the_button_on_the_row_does_the_same_and_pressing_it_twice_makes_only_on
     vid, current = _car(client)
     first = _add(client, vid, repeat_unit="week")
     for _ in range(2):
-        sent = client.post(f"/v/{current}/e/appointments/{first['id']}/done", follow_redirects=False)
+        sent = client.post(f"/v/{current}/appointments/{first['id']}/done", follow_redirects=False)
         assert sent.status_code == 303
     assert [(r["done"], r["due_date"]) for r in _rows(vid)] == [(1, "2026-12-05"), (0, "2026-12-12")]
 
@@ -158,10 +158,10 @@ def test_the_button_on_the_row_does_the_same_and_pressing_it_twice_makes_only_on
 def test_the_button_on_an_appointment_that_does_not_repeat_only_marks_it_done(client):
     vid, current = _car(client)
     first = _add(client, vid)
-    client.post(f"/v/{current}/e/appointments/{first['id']}/done")
+    client.post(f"/v/{current}/appointments/{first['id']}/done")
     assert [(r["done"], r["series_id"]) for r in _rows(vid)] == [(1, None)]
     other = create_vehicle(client, "Other Car")
-    client.post(f"/v/{slug(other)}/e/appointments/{first['id']}/done")  # the number of ANOTHER car's appointment: nothing happens
+    client.post(f"/v/{slug(other)}/appointments/{first['id']}/done")  # the number of ANOTHER car's appointment: nothing happens
     assert len(_rows(vid)) == 1
 
 
@@ -223,7 +223,7 @@ def test_the_day_of_the_month_the_series_began_on_is_kept(client):
     row = _add(client, vid, title="Insurance check", due_date="2026-01-31", repeat_unit="month")
     seen = []
     for _ in range(3):
-        client.post(f"/v/{current}/e/appointments/{row['id']}/done")
+        client.post(f"/v/{current}/appointments/{row['id']}/done")
         row = next(r for r in _rows(vid) if not r["done"])
         seen.append(row["due_date"])
         assert row["series_id"] is not None
@@ -269,20 +269,20 @@ def test_the_list_says_how_it_repeats_and_has_a_check_button_for_every_open_one(
     vid, current = _car(client)
     weekly = _add(client, vid, repeat_unit="week")
     single = _add(client, vid, title="Insurance", due_date="2027-02-01")
-    page = client.get(f"/v/{current}/e/appointments").text
+    page = client.get(f"/v/{current}/appointments").text
     assert "Every week" in page and "Every 2 weeks" not in page
-    assert f"/e/appointments/{weekly['id']}/done" in page and f"/e/appointments/{single['id']}/done" in page
+    assert f"/appointments/{weekly['id']}/done" in page and f"/appointments/{single['id']}/done" in page
     assert page.count('class="ap-rep"') == 1  # only the one that repeats says so
     _edit(client, vid, weekly, done="1")
-    page = client.get(f"/v/{current}/e/appointments").text
-    assert f"/e/appointments/{weekly['id']}/done" not in page  # one that is done has no check button
+    page = client.get(f"/v/{current}/appointments").text
+    assert f"/appointments/{weekly['id']}/done" not in page  # one that is done has no check button
     assert page.count('class="ap-rep"') == 1  # the NEW one says it; the one that is done does not
 
 
 def test_the_forms_offer_the_repetition_and_the_edit_form_shows_what_was_saved(client):
     vid, current = _car(client)
     first = _add(client, vid, repeat_unit="month", repeat_every="3", repeat_until="2028-01-01", repeat_from_done="1")
-    page = client.get(f"/v/{current}/e/appointments").text
+    page = client.get(f"/v/{current}/appointments").text
     assert page.count('name="repeat_unit"') == 2  # the form that adds one, and the form of the one that exists
     assert (
         '<option value="month" selected>' in page
@@ -293,14 +293,14 @@ def test_the_forms_offer_the_repetition_and_the_edit_form_shows_what_was_saved(c
     for unit in ("day", "week", "month", "year"):
         assert f'<option value="{unit}"' in page
     assert first["id"]
-    de = client.get(f"/v/{current}/e/appointments", headers={"Accept-Language": "de"}).text
+    de = client.get(f"/v/{current}/appointments", headers={"Accept-Language": "de"}).text
     assert "rep-more" in de  # (the German words are in the catalog; the language of the page is the choice of the installation)
 
 
 def test_a_refused_form_comes_back_with_what_was_typed_in_the_repetition(client):
     _vid, current = _car(client)
     sent = client.post(
-        f"/v/{current}/e/appointments",
+        f"/v/{current}/appointments",
         data={
             "kind": "other",
             "title": "Car wash",
@@ -438,7 +438,7 @@ def test_the_file_of_one_open_appointment_carries_its_rule_too(client):
 def test_a_restored_car_keeps_its_series_together_under_the_new_numbers(client):
     vid, current = _car(client)
     first = _add(client, vid, repeat_unit="week")
-    client.post(f"/v/{current}/e/appointments/{first['id']}/done")  # the first one is done, the second one is open: one series
+    client.post(f"/v/{current}/appointments/{first['id']}/done")  # the first one is done, the second one is open: one series
     _add(client, vid, title="Single", due_date="2027-01-01")
     with db.tx() as conn:
         data = vehiclebackup.export(conn, vid)

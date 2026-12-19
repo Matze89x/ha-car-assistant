@@ -42,11 +42,11 @@ def test_the_log_page_of_a_plugin_shows_only_its_own_lines(client):
     with db.tx() as conn:
         connectors.write_logs(conn, vid, "plugin-a", [("2026-11-24T10:00:00+00:00", "info", "a", "only for a")])
         connectors.write_logs(conn, vid, "plugin-b", [("2026-11-24T10:00:00+00:00", "error", "b", "only for b")])
-    a = client.get(f"/v/{slug(vid)}/integrations/{ids['plugin-a']}/logs").text
-    b = client.get(f"/v/{slug(vid)}/integrations/{ids['plugin-b']}/logs").text
+    a = client.get(f"/v/{slug(vid)}/plugins/{ids['plugin-a']}/logs").text
+    b = client.get(f"/v/{slug(vid)}/plugins/{ids['plugin-b']}/logs").text
     assert "only for a" in a and "only for b" not in a
     assert "only for b" in b and "only for a" not in b
-    assert "only for a" not in client.get(f"/v/{slug(vid)}/integrations/{ids['plugin-b']}/logs.txt").text
+    assert "only for a" not in client.get(f"/v/{slug(vid)}/plugins/{ids['plugin-b']}/logs.txt").text
 
 
 def test_uninstalling_a_plugin_takes_its_own_log_with_it_and_nothing_of_the_others(client):
@@ -57,13 +57,13 @@ def test_uninstalling_a_plugin_takes_its_own_log_with_it_and_nothing_of_the_othe
             connectors.record_traffic(conn, vid, pid, "api", "GET", "/api/v1/x", 200, 10, 5, pid)
             connectors.note_usage(conn, vid, pid, "GET", "/api/v1/vehicles/1/control", "debug")
             connectors.set_plugin_debug(conn, vid, pid, True)
-    assert client.post(f"/v/{slug(vid)}/integrations/{ids['plugin-a']}/delete").status_code == 303
+    assert client.post(f"/v/{slug(vid)}/plugins/{ids['plugin-a']}/delete").status_code == 303
     with db.tx() as conn:
         for table in ("vehicle_logs", "vehicle_traffic", "plugin_usage"):
             assert _count(conn, table, vid, "plugin-a") == 0, table  # all of A is gone ...
             assert _count(conn, table, vid, "plugin-b") == 1, table  # ... all of B is still there
         assert connectors.plugin_debug(conn, vid, "plugin-a") is False and connectors.plugin_debug(conn, vid, "plugin-b") is True
-    assert "a line of plugin-b" in client.get(f"/v/{slug(vid)}/integrations/{ids['plugin-b']}/logs").text
+    assert "a line of plugin-b" in client.get(f"/v/{slug(vid)}/plugins/{ids['plugin-b']}/logs").text
 
 
 def test_the_log_switch_of_a_plugin_runs_out_by_itself_and_starts_again_with_a_new_time(conn, vehicle):

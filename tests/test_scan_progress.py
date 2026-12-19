@@ -227,11 +227,11 @@ def test_a_wide_photo_is_probed_before_the_first_reading(monkeypatch):
 
 def test_both_scans_use_the_one_bar_and_the_page_loads_it_first(car, client, monkeypatch):
     monkeypatch.setattr(receipt, "available", lambda: True)
-    fuel = client.get(f"/v/{car}/e/fuel").text
-    assert f'data-scanjob="/v/{car}/fuel/scan/job' in fuel and "data-scan-prog" in fuel and "data-t-p_interrupted" in fuel
+    fuel = client.get(f"/v/{car}/fuel").text
+    assert 'data-scanjob="/v/test/fuel/scan/job' in fuel and "data-scan-prog" in fuel and "data-t-p_interrupted" in fuel
     assert fuel.index("scanup.js") < fuel.index("receipt.js")
     client.post("/vehicles", data={"fuel2_type": "", "name": "Scan Car", "fuel_type": "diesel"})
-    form = client.get("/v/scan-car/edit?mode=form").text
+    form = client.get("/v/scan-car/vehicle?mode=form").text
     assert "data-reg-prog" in form and "data-t-p_upload" in form and form.index("scanup.js") < form.index("registration.js")
     css = (STATIC / "pc-core.css").read_text()
     assert ".scan-prog {" not in css and css.count(".scan-prog-acts {") == 1  # one definition of the bar

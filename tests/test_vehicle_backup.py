@@ -317,7 +317,7 @@ def test_what_the_user_saved_in_a_plugin_comes_back_with_the_car(client):
         addons.add(conn, car["id"], manifest)
         row = addons.list_for(conn, car["id"])[0]
     note = "A longer note. " * 30
-    client.post(f"/v/{car['slug']}/integrations/{row['id']}/setup", data={"note": note, "mode": "a"})
+    client.post(f"/v/{car['slug']}/plugins/{row['id']}/setup", data={"note": note, "mode": "a"})
     with db.tx() as conn:
         data = vehiclebackup.export(conn, car["id"])
         conn.execute("DELETE FROM vehicles WHERE id = ?", (car["id"],))

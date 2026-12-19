@@ -17,8 +17,8 @@ import atexit
 import base64
 import json
 import os
-import socket
 import shutil
+import socket
 import struct
 import subprocess
 import tempfile

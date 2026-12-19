@@ -30,11 +30,11 @@ def test_appointments_from_a_number_of_days_and_overdue_always(client):
     vid = create_vehicle(client)
     s = slug(vid)
     soon = (date.today() + timedelta(days=20)).isoformat()
-    client.post(f"/v/{s}/e/appointments", data={"title": "HU", "due_date": soon, "kind": "inspection"})
+    client.post(f"/v/{s}/appointments", data={"title": "HU", "due_date": soon, "kind": "inspection"})
     tile = _slot(client.get(f"/v/{s}").text, "appointments")
     assert "wd-calm-d14" in tile and "wd-calm-d7" in tile and "wd-calm-d30" not in tile
     past = (date.today() - timedelta(days=3)).isoformat()
-    client.post(f"/v/{s}/e/appointments", data={"title": "Tyres", "due_date": past, "kind": "other"})
+    client.post(f"/v/{s}/appointments", data={"title": "Tyres", "due_date": past, "kind": "other"})
     assert "wd-calm-" not in _slot(client.get(f"/v/{s}").text, "appointments")
 
 

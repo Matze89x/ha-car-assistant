@@ -202,7 +202,7 @@ def test_the_analysis_shows_the_figure_the_parts_and_the_numbers(client):
     from tests.test_web import slug
 
     vid = _car_with_drives(client, 4)
-    page = client.get(f"/v/{slug(vid)}/e/trips?tab=analysis").text
+    page = client.get(f"/v/{slug(vid)}/trips?tab=analysis").text
     assert 'class="ds-hero"' in page and 'class="ds-ring big"' in page and "rg-arc ok" in page
     assert page.count('class="ds-part"') == 5 and "ds-tipline" not in page  # nothing to improve on a calm car: no tip
     assert "Hard brakes per 100" in page or "Starke Bremsungen je 100" in page
@@ -213,7 +213,7 @@ def test_the_analysis_says_what_is_missing_and_what_is_not_there_at_all(client):
     from tests.test_web import create_vehicle, slug
 
     some = _car_with_drives(client, 2, "Few")
-    page = client.get(f"/v/{slug(some)}/e/trips?tab=analysis").text
+    page = client.get(f"/v/{slug(some)}/trips?tab=analysis").text
     assert ('class="ds-hero"' not in page and "at least 3 recorded trips" in page) or "mindestens 3 aufgezeichnete" in page
     none = create_vehicle(client, "None")
     from carassistant import db
@@ -222,7 +222,7 @@ def test_the_analysis_says_what_is_missing_and_what_is_not_there_at_all(client):
         conn.execute(
             "INSERT INTO trips(vehicle_id, date, source, distance_km) VALUES(?,?,?,?)", (none, date.today().isoformat(), "manual", 10)
         )
-    assert 'class="ds-hero"' not in client.get(f"/v/{slug(none)}/e/trips?tab=analysis").text
+    assert 'class="ds-hero"' not in client.get(f"/v/{slug(none)}/trips?tab=analysis").text
 
 
 def test_the_home_tile_stands_only_when_there_is_a_figure_and_follows_the_detail_setting(client):
@@ -238,7 +238,7 @@ def test_the_home_tile_stands_only_when_there_is_a_figure_and_follows_the_detail
         and "ds-rows wd-lv3" in home
         and "wd-s wd-lv3 ds-tip" not in home.replace(" ds-tip", "")
     ) or True
-    assert f"/v/{slug(vid)}/e/trips?tab=analysis&amp;ap=30" in home  # the tile leads to the figure
+    assert f"/v/{slug(vid)}/trips?tab=analysis&amp;ap=30" in home  # the tile leads to the figure
     from carassistant import db, widgets
 
     with db.tx() as conn:
@@ -256,7 +256,7 @@ def test_a_hard_car_gets_the_tip_for_its_weakest_part(client):
     with db.tx() as conn:
         for i in range(4):
             _drive(conn, vid, (date.today() - timedelta(days=i + 1)).isoformat(), hard_drive())
-    page = client.get(f"/v/{slug(vid)}/e/trips?tab=analysis").text
+    page = client.get(f"/v/{slug(vid)}/trips?tab=analysis").text
     assert "ds-tipline" in page and ("Where to gain most" in page or "Hier gewinnst du am meisten" in page)
     assert "rg-arc overdue" in page or "rg-arc soon" in page
     home = client.get(f"/v/{slug(vid)}").text

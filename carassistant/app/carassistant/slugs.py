@@ -69,7 +69,7 @@ def slug_of(conn: sqlite3.Connection, vehicle_id: int) -> str | None:
 
 
 def pretty(conn: sqlite3.Connection, path: str) -> str:
-    """Replace a numeric vehicle in a path (/v/3/e/fuel) by its slug; anything else stays as it is."""
+    """Replace a numeric vehicle in a path (/v/3/fuel) by its slug; anything else stays as it is."""
     match = _NUMERIC_PATH.match(path)
     if not match:
         return path

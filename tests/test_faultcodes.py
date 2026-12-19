@@ -389,7 +389,7 @@ def test_the_security_page_offers_the_clearing_for_each_unit_with_codes_of_the_n
         ),
     )
     page = client.get(f"/v/{slug(vid)}/security").text
-    action = f'action="/v/{slug(vid)}/integrations/{pk}/button/clear_faults"'
+    action = f'action="/v/{slug(vid)}/plugins/{pk}/button/clear_faults"'
     assert (
         page.count(action) == 2
         and 'name="unit" value="7E0"' in page
@@ -411,7 +411,7 @@ def test_without_a_plugin_that_can_clear_nothing_is_offered(client):
 def test_clearing_is_asked_first_names_the_unit_and_is_sent_with_the_unit_and_the_number(client, scanner):
     vid, pk, sent = scanner  # (a plugin that can scan too: it is the one that can begin a diagnosis, the tab waits for its answer)
     _put(vid, _scan(1, "P0420-11", "P0171"))
-    url = f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults"
+    url = f"/v/{slug(vid)}/plugins/{pk}/button/clear_faults"
     ask = client.post(url, data={"unit": "7E0", "expect": "2"})  # without the answer yes: a page with the question
     assert ask.status_code == 200 and sent == [] and _log(vid) == []
     assert 'name="confirmed" value="1"' in ask.text and 'name="unit" value="7E0"' in ask.text and 'name="expect" value="2"' in ask.text
@@ -444,7 +444,7 @@ def test_clearing_is_asked_first_names_the_unit_and_is_sent_with_the_unit_and_th
 def test_the_warning_window_gets_its_question_as_a_fragment_and_nothing_is_sent_from_there(client, scanner):
     vid, pk, sent = scanner
     _put(vid, _scan(1, "P0420-11", "P0171", extra=[{"id": "710", "name": "Gateway", "codes": []}]))
-    url = f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults"
+    url = f"/v/{slug(vid)}/plugins/{pk}/button/clear_faults"
     ask = client.get(url, params={"unit": "7E0", "expect": "2", "fragment": "1"})
     assert (
         ask.status_code == 200 and ask.headers["cache-control"] == "no-store"
@@ -471,11 +471,10 @@ def test_the_warning_window_gets_its_question_as_a_fragment_and_nothing_is_sent_
     )
     assert 'data-ok="Ja, wirklich löschen"' in de.text and "Fehlerspeicher löschen?" in de.text and "Motorsteuergerät" in de.text
     assert (
-        client.get(f"/v/{slug(vid)}/integrations/{pk}/button/scan", params={"fragment": "1"}).status_code == 404
+        client.get(f"/v/{slug(vid)}/plugins/{pk}/button/scan", params={"fragment": "1"}).status_code == 404
     )  # only a command that asks has such a question
     assert (
-        client.get(f"/v/{slug(vid)}/integrations/{pk}/button/nothing", params={"fragment": "1", "unit": "7E0", "expect": "2"}).status_code
-        == 404
+        client.get(f"/v/{slug(vid)}/plugins/{pk}/button/nothing", params={"fragment": "1", "unit": "7E0", "expect": "2"}).status_code == 404
     )
     assert sent == [] and _log(vid) == []
 
@@ -486,7 +485,7 @@ def test_what_a_plugin_writes_into_the_question_arrives_as_text_never_as_markup(
     vid, pk, sent = scanner
     evil = '<img src=x onerror="alert(1)">'
     _put(vid, _scan(1, {"code": "P1A2B-00", "text": evil}, "P0420-11", name=f'<b id="pwn">{evil}</b>'))
-    url = f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults"
+    url = f"/v/{slug(vid)}/plugins/{pk}/button/clear_faults"
     answers = {
         "fragment": client.get(url, params={"unit": "7E0", "expect": "2", "fragment": "1"}),
         "page": client.post(url, data={"unit": "7E0", "expect": "2"}),  # (a form without scripting: the server asks on a page of its own)
@@ -502,7 +501,7 @@ def test_a_person_who_may_not_manage_gets_no_question(client, scanner, monkeypat
     vid, pk, sent = scanner
     _put(vid, _scan(1, "P0420-11"))
     monkeypatch.setattr(addons_web, "_may_manage", lambda request: False)
-    url = f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults"
+    url = f"/v/{slug(vid)}/plugins/{pk}/button/clear_faults"
     got = client.get(url, params={"unit": "7E0", "expect": "1", "fragment": "1"})
     assert got.status_code in (303, 403) and "cmd-q" not in got.text and sent == []
 
@@ -521,14 +520,14 @@ def test_a_person_who_may_not_manage_gets_no_question(client, scanner, monkeypat
 def test_nothing_is_sent_for_a_unit_the_person_did_not_see(client, plugin, data, words):
     vid, pk, sent = plugin
     _put(vid, _scan(1, "P0420-11", "P0171", extra=[{"id": "710", "name": "Gateway", "codes": []}]))
-    done = client.post(f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults", data={**data, "confirmed": "1"})
+    done = client.post(f"/v/{slug(vid)}/plugins/{pk}/button/clear_faults", data={**data, "confirmed": "1"})
     assert done.status_code == 200 and words in done.text and sent == [] and _log(vid) == []
 
 
 def test_clearing_is_refused_while_the_ignition_is_off_and_a_storm_is_stopped(client, plugin):
     vid, pk, sent = plugin
     _put(vid, _scan(1, "P0420-11"))
-    url = f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults"
+    url = f"/v/{slug(vid)}/plugins/{pk}/button/clear_faults"
     form = {"unit": "7E0", "expect": "1", "confirmed": "1"}
     with db.tx() as conn:
         conn.execute(
@@ -551,7 +550,7 @@ def test_a_guest_from_outside_may_not_clear(client, plugin, monkeypatch):
     vid, pk, sent = plugin
     _put(vid, _scan(1, "P0420-11"))
     monkeypatch.setattr(addons_web, "_may_manage", lambda request: False)
-    done = client.post(f"/v/{slug(vid)}/integrations/{pk}/button/clear_faults", data={"unit": "7E0", "expect": "1", "confirmed": "1"})
+    done = client.post(f"/v/{slug(vid)}/plugins/{pk}/button/clear_faults", data={"unit": "7E0", "expect": "1", "confirmed": "1"})
     assert sent == [] and done.status_code in (303, 403)
 
 
@@ -702,7 +701,7 @@ def _in_its_slot(page: str, action: str) -> bool:
 def test_the_diagnosis_tab_offers_a_start_button_and_the_steps_of_a_plugin_that_can_scan(client, scanner):
     vid, pk, sent = scanner
     page = client.get(f"/v/{slug(vid)}/security").text  # no scan yet, no report of the car: the page itself
-    action = f'action="/v/{slug(vid)}/integrations/{pk}/button/scan"'
+    action = f'action="/v/{slug(vid)}/plugins/{pk}/button/scan"'
     assert page.count(action) == 1 and 'class="sh-act"' in page and "Start diagnosis" in page
     assert _in_its_slot(
         page, action
@@ -726,7 +725,7 @@ def test_the_diagnosis_tab_offers_a_start_button_and_the_steps_of_a_plugin_that_
         conn.execute("UPDATE live SET value = 'on' WHERE vehicle_id = ? AND key = 'ignition'", (vid,))
     on = client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text
     assert "Ignition is on" in on and "disabled" not in _start_button(on, action)
-    pressed = client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={})
+    pressed = client.post(f"/v/{slug(vid)}/plugins/{pk}/button/scan", data={})
     assert pressed.status_code == 303 and sent[-1][1]["command"] == "scan"
     assert pressed.headers["location"].endswith(
         f"/v/{slug(vid)}/security?tab=diagnosis"
@@ -739,7 +738,7 @@ def test_the_steps_stand_on_top_until_a_diagnosis_was_done_and_the_overview_invi
     vid, pk, _sent = scanner
     add_open_door(vid)
     base = f"/v/{slug(vid)}/security"
-    action = f'action="/v/{slug(vid)}/integrations/{pk}/button/scan"'
+    action = f'action="/v/{slug(vid)}/plugins/{pk}/button/scan"'
     ov = client.get(base).text  # no scan yet: the car reports, the plugin can scan -> tabs, the Overview invites
     assert _tab_keys(ov) == ["", "security", "diagnosis"] and "No diagnosis yet" in ov and "Start diagnosis" in ov
     assert "How it works" not in ov and 'class="sh-act"' not in ov  # (the steps and the button live on the tab of the diagnosis)
@@ -752,7 +751,7 @@ def test_the_steps_stand_on_top_until_a_diagnosis_was_done_and_the_overview_invi
     assert (
         "How it works" in ready and "Ready for the diagnosis" in ready and "P0420" not in ready
     )  # (not passed off as the state of the car now)
-    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={}).status_code == 303  # the person begins one ...
+    assert client.post(f"/v/{slug(vid)}/plugins/{pk}/button/scan", data={}).status_code == 303  # the person begins one ...
     waiting = client.get(f"{base}?tab=diagnosis").text
     assert (
         "Request sent" in waiting and "How it works" not in waiting and "P0420" not in waiting and action not in waiting
@@ -837,7 +836,7 @@ def test_the_tab_before_during_and_after_a_diagnosis(client, scanner):
     _put(vid, _scan(30, "P0420"))
     _put(vid, _scan(20, "P0171", "U0100", extra=[{"id": "710", "name": "Gateway", "codes": []}]))
     base = f"/v/{slug(vid)}/security?tab=diagnosis"
-    action = f'action="/v/{slug(vid)}/integrations/{pk}/button/scan"'
+    action = f'action="/v/{slug(vid)}/plugins/{pk}/button/scan"'
     ready = client.get(base).text
     assert (
         "Ready for the diagnosis" in ready and "dg-unit" not in ready and "P0171" not in ready
@@ -845,7 +844,7 @@ def test_the_tab_before_during_and_after_a_diagnosis(client, scanner):
     assert (
         ready.count('class="dg-hist"') == 1 and ready.count("<li><a ") == 2 and ready.count(action) == 1
     )  # the history is there, the way to a new diagnosis too
-    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={}).status_code == 303
+    assert client.post(f"/v/{slug(vid)}/plugins/{pk}/button/scan", data={}).status_code == 303
     waiting = client.get(base).text
     assert "Request sent" in waiting and "sh-spin" in waiting and action not in waiting and 'class="dg-hist"' not in waiting
     assert "dg-unit" not in waiting and "How it works" not in waiting  # the ring turns, nothing else stands there
@@ -876,7 +875,7 @@ def test_the_tab_before_during_and_after_a_diagnosis(client, scanner):
 def test_a_refused_command_does_not_start_the_wait_and_a_sent_one_does(client, scanner):
     vid, pk, sent = scanner
     _put(vid, _scan(5, "P0420"))
-    url = f"/v/{slug(vid)}/integrations/{pk}/button/scan"
+    url = f"/v/{slug(vid)}/plugins/{pk}/button/scan"
     with db.tx() as conn:
         conn.execute(
             "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?,?,?,?)", (vid, "ignition", "off", "2026-12-06T10:00:00+00:00")
@@ -1011,8 +1010,8 @@ def test_the_tab_shows_what_the_plugin_says_while_it_waits(client, scanner):
     vid, pk, _sent = scanner
     _put(vid, _scan(30, "P0420"))
     base = f"/v/{slug(vid)}/security?tab=diagnosis"
-    action = f'action="/v/{slug(vid)}/integrations/{pk}/button/scan"'
-    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={}).status_code == 303
+    action = f'action="/v/{slug(vid)}/plugins/{pk}/button/scan"'
+    assert client.post(f"/v/{slug(vid)}/plugins/{pk}/button/scan", data={}).status_code == 303
 
     def mark() -> str:
         return client.get(f"/v/{vid}/live-state").json()["v"]
@@ -1084,7 +1083,7 @@ def test_a_word_the_service_says_while_it_answers_the_button_counts(client, scan
 
     monkeypatch.setattr(pluginsvc, "call", call)
     _put(vid, _scan(5, "P0420"))
-    assert client.post(f"/v/{slug(vid)}/integrations/{pk}/button/scan", data={}).status_code == 303
+    assert client.post(f"/v/{slug(vid)}/plugins/{pk}/button/scan", data={}).status_code == 303
     with db.tx() as conn:
         assert scans.progress(conn, vid)["state"] == "waiting"  # it came BEFORE the app wrote the request down - and belongs to it
 

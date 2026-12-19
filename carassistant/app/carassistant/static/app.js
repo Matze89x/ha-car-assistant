@@ -1110,7 +1110,7 @@ document.addEventListener("click", function (event) {
 // #odo-readings leads to the tab that holds it.
 (function () {
   var tab = { "#analysis": "analysis", "#counters": "counters", "#odo-readings": "odometer" }[location.hash];
-  if (tab && /\/e\/trips\/?$/.test(location.pathname) && !document.getElementById(location.hash.slice(1))) {
+  if (tab && /\/trips\/?$/.test(location.pathname) && !document.getElementById(location.hash.slice(1))) {
     location.replace(location.pathname + "?tab=" + tab);
   }
 })();

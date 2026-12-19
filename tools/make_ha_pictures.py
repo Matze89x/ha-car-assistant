@@ -104,7 +104,7 @@ def main() -> int:
             running_app(BRIDGE, {"CARASSISTANT_HA_API": fake.api, "SUPERVISOR_TOKEN": fake.token}, prepare=SEED) as (base, slug, pk),
             Browser() as b,
         ):
-            address = f"{base}/v/{slug}/integrations/{pk}/settings"
+            address = f"{base}/v/{slug}/plugins/{pk}/settings"
 
             def open_page() -> None:
                 b.open(address, 1200, 6000, 1, settle=1.5)  # (tall: the whole page is in the window, a row far down is cut out of it)

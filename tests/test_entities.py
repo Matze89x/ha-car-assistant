@@ -58,9 +58,9 @@ def test_the_label_of_a_money_field_names_the_currency_like_the_other_units(clie
     vid = client.post("/vehicles", data={"fuel2_type": "", "name": "Money Car", "fuel_type": "diesel"}, follow_redirects=False)
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()[0]
-    page = client.get(f"/v/{vid}/e/fuel").text
+    page = client.get(f"/v/{vid}/fuel").text
     assert "Total price (€)" in page and "Amount (L)" in page and "Price per unit (€/L)" in page
-    assert "Cost (€)" in client.get(f"/v/{vid}/e/service").text
-    assert "Cost (€)" in client.get(f"/v/{vid}/e/parts").text
+    assert "Cost (€)" in client.get(f"/v/{vid}/service").text
+    assert "Cost (€)" in client.get(f"/v/{vid}/parts").text
     client.post("/settings/units", data={"units": "us", "currency": "USD"})
-    assert "Total price ($)" in client.get(f"/v/{vid}/e/fuel").text
+    assert "Total price ($)" in client.get(f"/v/{vid}/fuel").text

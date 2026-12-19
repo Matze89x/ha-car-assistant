@@ -89,7 +89,7 @@ def _series(base, slug, title):
     """(day, done) of every appointment with this title - over ALL pages of the list - the oldest first."""
     found: set[tuple[str, bool]] = set()
     for page in range(1, 15):
-        html = httpx2.get(f"{base}/v/{slug}/e/appointments?page={page}", timeout=30).text
+        html = httpx2.get(f"{base}/v/{slug}/appointments?page={page}", timeout=30).text
         before = len(found)
         found |= {(day, "muted-row" in classes) for classes, day, name in ARTICLE.findall(html) if name.strip() == title}
         if page > 1 and len(ARTICLE.findall(html)) == 0:
@@ -100,7 +100,7 @@ def _series(base, slug, title):
 
 
 def _add(base, slug, **fields):
-    done = httpx2.post(f"{base}/v/{slug}/e/appointments", data=fields, follow_redirects=False, timeout=30)
+    done = httpx2.post(f"{base}/v/{slug}/appointments", data=fields, follow_redirects=False, timeout=30)
     assert done.status_code == 303, done.text[:300]
 
 
@@ -144,7 +144,7 @@ def app():
 @pytest.mark.parametrize("width", [320, 390, 1200])
 def test_the_fields_after_repeat_appear_with_a_rhythm_and_say_its_unit(app, width):
     b, base, slug = app
-    b.open(f"{base}/v/{slug}/e/appointments", width, 1400, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/appointments", width, 1400, 1, settle=1.0)
     b.run("document.getElementById('addcard').open = true")
     start = json.loads(b.run(ADD_STATE))
     # "Never" is chosen: nothing of the rule is drawn, no unit word is shown
@@ -166,7 +166,7 @@ def test_every_form_decides_for_itself(app):
     """The form of a card takes the rule that is stored (a repetition shows its fields at once), a card without one stays closed - and neither is moved by
     what is chosen in the add form."""
     b, base, slug = app
-    b.open(f"{base}/v/{slug}/e/appointments", 390, 1600, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/appointments", 390, 1600, 1, settle=1.0)
     b.run("document.getElementById('addcard').open = true")
     assert b.run(CHOOSE % (json.dumps("#addcard form"), json.dumps("year"))) is True  # the add form repeats yearly ...
     assert b.run(OPEN_CARD % json.dumps("Brake check")) is True
@@ -193,7 +193,7 @@ def test_the_rows_of_the_list_stay_inside_their_box_with_the_check_button(app, w
     b, base, slug = app
     _language(base, lang)
     try:
-        b.open(f"{base}/v/{slug}/e/appointments", width, 1800, 1, settle=1.0)
+        b.open(f"{base}/v/{slug}/appointments", width, 1800, 1, settle=1.0)
         got = json.loads(b.run(ROWS))
     finally:
         _language(base, "en")
@@ -209,7 +209,7 @@ def test_a_person_adds_a_repeating_appointment_and_marks_it_done_with_real_click
 
     b, base, slug = app
     due = TODAY + timedelta(days=3)
-    b.open(f"{base}/v/{slug}/e/appointments", 390, 1600, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/appointments", 390, 1600, 1, settle=1.0)
     click(b, "[data-add-toggle=addcard]")
     b.wait_for("document.getElementById('addcard').open")
     b.run(

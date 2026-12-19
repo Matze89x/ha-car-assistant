@@ -7,7 +7,7 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('api.token_once') }}{{ help_link('connect-own') }}</p>
   <ul class="codes"><li class="mono token-line">{{ token }}</li></ul>
   {% if conn_file and addon_pk %}
-  <form method="post" action="{{ base }}/v/{{ vid }}/integrations/{{ addon_pk }}/connection-file" class="inline">
+  <form method="post" action="{{ base }}/v/{{ vid }}/{{ addon_kind }}s/{{ addon_pk }}/connection-file" class="inline">
     <input type="hidden" name="token" value="{{ token }}">
     <button class="primary">{{ icon('download', 18) }}<span>{{ _('addon.conn_file', name=conn_file.name) }}</span></button>
   </form>

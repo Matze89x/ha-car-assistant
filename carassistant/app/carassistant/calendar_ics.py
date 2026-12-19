@@ -122,7 +122,7 @@ def _event(row: sqlite3.Row, t, lang: str, stamp: str, base: str) -> list[str]:
     if rule:
         lines.insert(5, f"RRULE:{rule}")  # (after DTEND, before the texts)
     if base and row["slug"]:  # only with the address the owner saved for the outside: a way back to the appointment in the app
-        lines.append(f"URL:{base}/v/{row['slug']}/e/appointments?edit={row['id']}")
+        lines.append(f"URL:{base}/v/{row['slug']}/appointments?edit={row['id']}")
     if not row["done"]:
         for trigger in ALARMS:
             lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{_escape(row['title'])}", f"TRIGGER:{trigger}", "END:VALARM"]

@@ -24,7 +24,7 @@ def _card(page: str, title: str) -> str:
 
 
 def test_the_picker_in_front_of_the_title_offers_the_symbols_of_the_car_its_parts_and_the_tools(client):
-    base = f"/v/{slug(create_vehicle(client))}/e/tasks"
+    base = f"/v/{slug(create_vehicle(client))}/maintenance"
     page = client.get(base).text
     assert 'data-pick-open="jp-new"' in page and 'type="hidden" name="icon"' in page  # the chip, the field that is posted
     template = page[page.index('<template id="job-icons">') :]
@@ -42,7 +42,7 @@ def test_the_picker_in_front_of_the_title_offers_the_symbols_of_the_car_its_part
 
 def test_a_chosen_symbol_is_kept_and_shown_and_without_one_the_title_decides(client):
     vid = create_vehicle(client)
-    base = f"/v/{slug(vid)}/e/tasks"
+    base = f"/v/{slug(vid)}/maintenance"
     assert client.post(base, data={"title": "Oil", "icon": "car-battery"}).status_code == 303  # chosen
     client.post(base, data={"title": "Brake pads"})  # none: the title decides ("brake")
     client.post(base, data={"title": "Roof rack", "icon": "not-a-symbol"})  # not one of the offered: ignored
@@ -63,7 +63,7 @@ def test_a_chosen_symbol_is_kept_and_shown_and_without_one_the_title_decides(cli
 
 def test_the_status_tile_lists_a_due_job_with_its_own_symbol(client):
     vid = create_vehicle(client)
-    base = f"/v/{slug(vid)}/e/tasks"
+    base = f"/v/{slug(vid)}/maintenance"
     client.post(base, data={"title": "Belt", "interval_months": "12", "last_date": "2000-01-01", "icon": "piston"})
     page = client.get(base).text
     tile = page[page.index('class="sh-list"') :]
@@ -72,7 +72,7 @@ def test_the_status_tile_lists_a_due_job_with_its_own_symbol(client):
 
 def test_the_reminders_switch_says_what_it_does_and_posts_the_right_way_round(client):
     vid = create_vehicle(client)
-    base = f"/v/{slug(vid)}/e/tasks"
+    base = f"/v/{slug(vid)}/maintenance"
     page = client.get(base).text
     assert "Activate reminders" in page and "No reminders" not in page  # a statement the yes / no under it answers
     add = page[page.index('id="task-add"') :]
@@ -107,7 +107,7 @@ def test_a_job_is_saved_and_edited_inside_the_home_assistant_panel_too(client):
     """Inside Home Assistant the app lives under an ingress path: the forms of a job post to it, and every answer leads back inside it - saving works there, not only at the root."""
     ing = {"X-Ingress-Path": "/api/hassio_ingress/tok"}
     vid = create_vehicle(client)
-    base = f"/v/{slug(vid)}/e/tasks"
+    base = f"/v/{slug(vid)}/maintenance"
     page = client.get(base, headers=ing).text
     assert 'action="/api/hassio_ingress/tok/v/' in page  # the form of a new job posts inside the panel
     saved = client.post(base, data={"title": "Roof rack", "icon": "wrench", "muted": ["1", "0"]}, headers=ing, follow_redirects=False)

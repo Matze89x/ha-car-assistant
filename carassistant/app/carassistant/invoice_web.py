@@ -19,7 +19,7 @@ from urllib.parse import quote, unquote
 from fastapi import HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import bodylimit, config, db, docfiles, filestore, i18n, invoice, invoice_book, receipt, scanjobs
+from . import bodylimit, config, db, docfiles, entities, filestore, i18n, invoice, invoice_book, receipt, scanjobs
 from .bodylimit import read_limited
 from .registration_web import person_of
 from .web import DOC_EXT, MAX_DOC, _doc_path, app, clean_filename, form_dict, go, render, unit_for, vehicle_ctx, vehicle_or_404
@@ -70,7 +70,7 @@ def invoices_page(request: Request, vid: int):
     """There is no list of papers: an open one waits on the page of the fixed costs, a booked one is gone (it was only read). An old address ends up there."""
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
-    return go(request, f"/v/{vid}/e/fixed")
+    return go(request, f"/v/{vid}/fixed")
 
 
 @app.post("/v/{vid}/invoices")
@@ -110,7 +110,7 @@ async def invoices_upload(request: Request, vid: int):
         return go(request, f"/v/{vid}/invoices", "err.file_type")
     if len(uploads) == 1 and last:
         return go(request, f"/v/{vid}/invoices/{last}", "inv_again" if again else None)
-    return go(request, f"/v/{vid}/e/fixed", "inv_many" if not refused else "inv_some")
+    return go(request, f"/v/{vid}/fixed", "inv_many" if not refused else "inv_some")
 
 
 @app.post("/v/{vid}/invoices/scan/job")
@@ -232,7 +232,7 @@ async def invoice_category_chosen(request: Request, vid: int, doc_id: int):
     if got is None:
         return go(request, f"/v/{vid}/invoices/{doc_id}/category", "err.required")
     key, kind = got
-    return go(request, f"/v/{vid}/e/{key}?invoice={doc_id}" + (f"&kind={kind}" if kind else ""))
+    return go(request, f"/v/{vid}/{entities.url_name(key)}?invoice={doc_id}" + (f"&kind={kind}" if kind else ""))
 
 
 @app.get("/v/{vid}/invoices/{doc_id}/file")
@@ -272,4 +272,4 @@ def invoice_delete(request: Request, vid: int, doc_id: int):
             raise HTTPException(404)
         docfiles.drop(conn, vid, doc)  # the cost entry it was booked as stays: only the invoice goes
         conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
-    return go(request, f"/v/{vid}/e/fixed", "deleted")  # (straight to the page the papers wait on: a detour loses the message)
+    return go(request, f"/v/{vid}/fixed", "deleted")  # (straight to the page the papers wait on: a detour loses the message)

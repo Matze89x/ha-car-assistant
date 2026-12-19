@@ -28,5 +28,5 @@ def test_abroad_the_map_lists_the_stations(client, monkeypatch, position, asked)
     monkeypatch.setattr(stations, "nearby", nearby)
     monkeypatch.setattr(stations, "default_source", lambda country="": "tankerkoenig")
     monkeypatch.setattr(stations, "key_gap", lambda country, electric=False: None)
-    client.get(f"/v/{slug(vid)}/e/fuel?go=1")
+    client.get(f"/v/{slug(vid)}/fuel?go=1")
     assert called == asked

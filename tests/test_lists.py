@@ -49,11 +49,11 @@ def test_a_list_hands_out_ten_cards_and_points_to_the_next_batch(client):
                 "INSERT INTO fuel(vehicle_id, date, odometer_km, amount, price_total) VALUES(?, ?, ?, 40, 70)",
                 (vid, f"2026-01-{i + 1:02d}", 1000 + i),
             )
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     assert page.count('<article class="rec') == 10  # ten cards
     assert 'data-more="' in page and 'data-into=".rec-grid"' in page and 'data-total="25"' in page
     last = client.get(
-        f"/v/{slug(vid)}/e/fuel?page=3"
+        f"/v/{slug(vid)}/fuel?page=3"
     ).text  # the last batch: the pager still names its list (the script needs it for the count)
     assert 'data-into=".rec-grid"' in last and 'data-more="' not in last
     assert userprefs.KEYS and "page_size" in userprefs.KEYS

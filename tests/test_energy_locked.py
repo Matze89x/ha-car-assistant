@@ -103,7 +103,7 @@ def test_what_is_sent_for_the_energy_of_a_locked_car_is_ignored(client):
         {"fuel_type": "diesel", "fuel2_type": "electric"},
         {},  # what the page itself sends: the tiles are disabled
     ):
-        assert client.post(f"/v/{slug(vid)}/edit", data={"name": "Renamed", **sent}).status_code == 303
+        assert client.post(f"/v/{slug(vid)}/vehicle", data={"name": "Renamed", **sent}).status_code == 303
         assert _row(vid) == {"fuel_type": "diesel", "fuel2_type": None, "energy_locked": 1}
     with db.tx() as conn:
         assert (
@@ -113,7 +113,7 @@ def test_what_is_sent_for_the_energy_of_a_locked_car_is_ignored(client):
 
 def test_the_form_of_a_locked_car_shows_its_energy_dimmed_and_out_of_reach(client):
     vid = create_vehicle(client, fuel="petrol", second="electric")
-    html = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    html = client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     radios = _radios(html)
     assert all("disabled" in attrs and "required" not in attrs for attrs in radios.values())  # nothing to click, nothing to fill in
     assert [k for k, attrs in radios.items() if "checked" in attrs] == [("fuel_type", "petrol"), ("fuel2_type", "electric")]
@@ -136,7 +136,7 @@ def _energy_columns(html):
 
 def test_a_locked_car_shows_its_energy_in_two_small_columns_with_one_tile_each(client):
     """The card of a car that has its energy is small: "First energy" and "Second energy", ONE tile under each - the choice it was made from is not offered again."""
-    html = client.get(f"/v/{slug(create_vehicle(client, fuel='petrol', second='electric'))}/edit?mode=form").text
+    html = client.get(f"/v/{slug(create_vehicle(client, fuel='petrol', second='electric'))}/vehicle?mode=form").text
     assert _energy_columns(html) == [("First energy", "Petrol"), ("Second energy", "Electricity (plug)")]
     assert len(_radios(html)) == 2  # one (checked, disabled) radio per energy - not the five and six of the open choice
     assert "fuel-pick" not in html and "vf-fuel" not in html and "Diesel" not in html
@@ -144,7 +144,7 @@ def test_a_locked_car_shows_its_energy_in_two_small_columns_with_one_tile_each(c
 
 def test_a_locked_car_with_one_energy_shows_none_as_chosen(client):
     vid = create_vehicle(client, fuel="diesel")
-    html = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    html = client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     radios = _radios(html)
     assert [k for k, attrs in radios.items() if "checked" in attrs] == [("fuel_type", "diesel"), ("fuel2_type", "")]
     assert _energy_columns(html) == [("First energy", "Diesel"), ("Second energy", i18n.EN["fuel2.none"])]
@@ -154,14 +154,14 @@ def test_a_car_with_the_old_hybrid_energy_shows_it_in_the_first_column(client):
     vid = create_vehicle(client, fuel="petrol")
     with db.tx() as conn:
         conn.execute("UPDATE vehicles SET fuel_type = 'hybrid' WHERE id = ?", (vid,))
-    columns = _energy_columns(client.get(f"/v/{slug(vid)}/edit?mode=form").text)
+    columns = _energy_columns(client.get(f"/v/{slug(vid)}/vehicle?mode=form").text)
     assert columns == [("First energy", i18n.EN["fuel_type.hybrid"]), ("Second energy", i18n.EN["fuel2.none"])]
 
 
 def test_a_refused_save_of_a_locked_car_still_shows_its_energy(client):
     vid = create_vehicle(client, fuel="diesel")
     bad = client.post(
-        f"/v/{slug(vid)}/edit", data={"name": "Broken", "year": "abc", "fuel_type": "electric"}
+        f"/v/{slug(vid)}/vehicle", data={"name": "Broken", "year": "abc", "fuel_type": "electric"}
     )  # a wrong year: the page comes back
     assert bad.status_code == 400
     assert [k for k, attrs in _radios(bad.text).items() if "checked" in attrs] == [("fuel_type", "diesel"), ("fuel2_type", "")]
@@ -180,33 +180,33 @@ def _open_car(client):
 
 def test_an_open_car_must_choose_now_and_nothing_is_preselected(client):
     vid = _open_car(client)
-    html = client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    html = client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
     radios = _radios(html)
     assert not any("checked" in attrs for attrs in radios.values())  # not even the petrol it has in the database
     assert all("required" in attrs and "disabled" not in attrs for attrs in radios.values())
     assert i18n.EN["energy.open_notice"] in html and "energy-locked" not in html
-    refused = client.post(f"/v/{slug(vid)}/edit", data={"name": "My Car"})  # saving without a choice is refused ...
+    refused = client.post(f"/v/{slug(vid)}/vehicle", data={"name": "My Car"})  # saving without a choice is refused ...
     assert refused.status_code == 400 and _row(vid)["energy_locked"] == 0
-    one_half = client.post(f"/v/{slug(vid)}/edit", data={"name": "My Car", "fuel_type": "diesel"})  # ... and so is half of it
+    one_half = client.post(f"/v/{slug(vid)}/vehicle", data={"name": "My Car", "fuel_type": "diesel"})  # ... and so is half of it
     assert one_half.status_code == 400 and _row(vid)["energy_locked"] == 0
 
 
 def test_an_open_car_is_locked_by_the_choice_and_keeps_it(client):
     vid = _open_car(client)
-    assert client.post(f"/v/{slug(vid)}/edit", data={"name": "My Car", "fuel_type": "diesel", "fuel2_type": ""}).status_code == 303
+    assert client.post(f"/v/{slug(vid)}/vehicle", data={"name": "My Car", "fuel_type": "diesel", "fuel2_type": ""}).status_code == 303
     assert _row(vid) == {"fuel_type": "diesel", "fuel2_type": None, "energy_locked": 1}
-    client.post(f"/v/{slug(vid)}/edit", data={"name": "My Car", "fuel_type": "electric", "fuel2_type": ""})  # too late now
+    client.post(f"/v/{slug(vid)}/vehicle", data={"name": "My Car", "fuel_type": "electric", "fuel2_type": ""})  # too late now
     assert _row(vid)["fuel_type"] == "diesel"
-    assert i18n.EN["energy.open_notice"] not in client.get(f"/v/{slug(vid)}/edit?mode=form").text
+    assert i18n.EN["energy.open_notice"] not in client.get(f"/v/{slug(vid)}/vehicle?mode=form").text
 
 
 def test_an_open_car_is_told_on_its_home_and_on_its_passport_until_it_chooses(client):
     open_id, locked_id = _open_car(client), create_vehicle(client, "Chosen car", "diesel")
     assert i18n.EN["energy.open_home"] in client.get(f"/v/{slug(open_id)}").text
-    assert i18n.EN["energy.open_notice"] in client.get(f"/v/{slug(open_id)}/edit").text
+    assert i18n.EN["energy.open_notice"] in client.get(f"/v/{slug(open_id)}/vehicle").text
     assert i18n.EN["energy.open_home"] not in client.get(f"/v/{slug(locked_id)}").text
-    assert i18n.EN["energy.open_notice"] not in client.get(f"/v/{slug(locked_id)}/edit").text
-    client.post(f"/v/{slug(open_id)}/edit", data={"name": "My Car", "fuel_type": "petrol", "fuel2_type": ""})
+    assert i18n.EN["energy.open_notice"] not in client.get(f"/v/{slug(locked_id)}/vehicle").text
+    client.post(f"/v/{slug(open_id)}/vehicle", data={"name": "My Car", "fuel_type": "petrol", "fuel2_type": ""})
     assert i18n.EN["energy.open_home"] not in client.get(f"/v/{slug(open_id)}").text
 
 
@@ -337,7 +337,7 @@ def _plugin_page(client, fuel, second=""):
     from tests.test_habridge import install
 
     vid, pk = install(client, fuel=fuel, second=second)
-    return client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    return client.get(f"/v/{vid}/plugins/{pk}/settings").text
 
 
 def _rows_of(page, group):

@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -79,9 +80,19 @@ def client(env):
         """The pages carry a no-break space between a figure and its unit (glue.py); the tests read them with plain spaces, ``keep_nbsp = True`` shows the real bytes."""
 
         keep_nbsp = False
+        follow_legacy = True  # a plugin asked for under its OLD word (/integrations/<id>/...) is sent to /plugins/<id>/... (307): the tests follow it, so the old addresses stay tested; a test of the redirect itself sets this to False
 
         def request(self, *args, **kwargs):
             response = super().request(*args, **kwargs)
+            if (
+                self.follow_legacy
+                and response.status_code == 307
+                and re.search(r"/(plugins|integrations)/\d+", str(args[1] if len(args) > 1 else kwargs.get("url", "")))
+            ):
+                args = (args[0], response.headers["location"], *args[2:]) if len(args) > 1 else args
+                if len(args) <= 1:
+                    kwargs["url"] = response.headers["location"]
+                response = super().request(*args, **kwargs)
             if not self.keep_nbsp and "text/html" in response.headers.get("content-type", ""):
                 response._content = response.content.replace("\u00a0".encode(), b" ")
             return response

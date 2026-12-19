@@ -51,8 +51,8 @@ def test_the_lines_of_the_switch_row_run_through_the_window_and_the_symbol_picke
             urllib.request.Request(f"{base}/settings/language", data=urllib.parse.urlencode({"language": lang}).encode())
         )
         job = urllib.parse.urlencode({"title": "Test job", "interval_months": "6", "muted": ["1", "0"]}, doseq=True).encode()
-        urllib.request.urlopen(urllib.request.Request(f"{base}/v/{slug}/e/tasks", data=job))
-        b.open(f"{base}/v/{slug}/e/tasks", width, 900, 1, settle=0.8)
+        urllib.request.urlopen(urllib.request.Request(f"{base}/v/{slug}/maintenance", data=job))
+        b.open(f"{base}/v/{slug}/maintenance", width, 900, 1, settle=0.8)
         b.run(pagecheck.FONTS_READY)
         b.run(OPEN_BOTH)
         got = json.loads(b.run(LINES))
@@ -150,7 +150,7 @@ def test_a_job_can_be_added_with_a_symbol_changed_and_saved_with_real_clicks(wid
         urllib.request.urlopen(
             urllib.request.Request(f"{base}/settings/language", data=urllib.parse.urlencode({"language": lang}).encode())
         )
-        b.open(f"{base}/v/{slug}/e/tasks", width, 900, 1, settle=0.8)
+        b.open(f"{base}/v/{slug}/maintenance", width, 900, 1, settle=0.8)
         b.run(pagecheck.FONTS_READY)
         jobs = b.run("document.querySelectorAll('.za-card').length")  # (the demo car has some jobs already)
         _click(b, '[data-toggle-panel="#task-add"]')  # the + opens the panel of a new job
@@ -175,5 +175,5 @@ def test_a_job_can_be_added_with_a_symbol_changed_and_saved_with_real_clicks(wid
         b.wait_for(HAS_CARD % json.dumps(second))
         assert b.run(HAS_CARD % json.dumps(first)) is False  # the card has the new title
         assert b.run("document.querySelectorAll('.za-card').length") == jobs + 1  # one job more than before: changed, not added twice
-        page = urllib.request.urlopen(f"{base}/v/{slug}/e/tasks").read().decode()
+        page = urllib.request.urlopen(f"{base}/v/{slug}/maintenance").read().decode()
         assert second in page and first not in page  # (and it is in the data, not only on the screen)

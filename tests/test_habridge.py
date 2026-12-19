@@ -441,7 +441,7 @@ def log_of(vid):
 
 def save(client, vid, pk, **change):
     form = {**FORM, **change}
-    return client.post(f"/v/{vid}/integrations/{pk}/bridge", data={k: v for k, v in form.items() if v is not None})
+    return client.post(f"/v/{vid}/plugins/{pk}/bridge", data={k: v for k, v in form.items() if v is not None})
 
 
 def test_the_manifest_of_a_bridge_is_checked():
@@ -493,7 +493,7 @@ def test_the_page_of_a_bridge_lists_the_interfaces_by_group(client, home):
     # a car whose energy is not decided yet shows the WHOLE catalogue (nothing is hidden from a car that is not known)
     with db.tx() as conn:
         conn.execute("UPDATE vehicles SET energy_locked = 0 WHERE id = ?", (vid,))
-    page = client.get(f"/v/{vid}/integrations/{pk}/settings")
+    page = client.get(f"/v/{vid}/plugins/{pk}/settings")
     assert page.status_code == 200
     html = page.text
     assert "Entities of Home Assistant" in html and "habridge.js" in html
@@ -523,7 +523,7 @@ def test_the_attribute_stands_open_under_the_entity_and_the_rest_stays_folded(cl
     vid, pk = install(client)
     with db.tx() as conn:
         conn.execute("UPDATE vehicles SET energy_locked = 0 WHERE id = ?", (vid,))
-    html = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    html = client.get(f"/v/{vid}/plugins/{pk}/settings").text
     for key in ("odometer_km", "locked", "charging"):  # a number, a yes / no, a state of charging
         opts = _slot_block(html, key).split('<div class="hb-opts"')[1]
         shown, folded_marker, folded = opts.partition('<details class="hb-more">')
@@ -542,8 +542,8 @@ def test_the_field_attribute_is_a_field_to_choose_from_like_the_entity(client, h
     """The field offers what the chosen entity has, in the list of the entity field: the same field with its button, a label that belongs to it, the address of
     the list on the form - also in the template of a row more of a list (the script puts the number of the row into the id)."""
     vid, pk = install(client)
-    html = client.get(f"/v/{vid}/integrations/{pk}/settings").text
-    assert re.search(rf'data-attributes="/v/[^"/]+/integrations/{pk}/bridge/attributes"', html)
+    html = client.get(f"/v/{vid}/plugins/{pk}/settings").text
+    assert re.search(rf'data-attributes="/v/[^"/]+/plugins/{pk}/bridge/attributes"', html)
     assert 'data-noattr="This entity has no attributes to choose from"' in html
     block = _slot_block(html, "odometer_km")
     assert '<label for="hb-at-o.odometer_km.">Attribute</label>' in block
@@ -565,7 +565,7 @@ def test_the_groups_are_named_after_what_the_car_has(client, home):
                 "UPDATE vehicles SET fuel_type = ?, fuel2_type = ?, energy_locked = ? WHERE id = ?",
                 (car["a"], car["b"], car["locked"], vid),
             )
-        html = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+        html = client.get(f"/v/{vid}/plugins/{pk}/settings").text
         return re.findall(r'<span class="fg-t">([^<]+)<small>', html)
 
     diesel = groups(a="diesel", b="", locked=1)
@@ -581,7 +581,7 @@ def test_the_groups_are_named_after_what_the_car_has(client, home):
 def test_saving_binds_the_entities_takes_the_interfaces_and_the_values_flow(client, home):
     vid, pk = install(client)
     got = save(client, vid, pk)
-    assert got.status_code == 303 and got.headers["location"].endswith(f"/integrations/{pk}/settings?m=saved")
+    assert got.status_code == 303 and got.headers["location"].endswith(f"/plugins/{pk}/settings?m=saved")
     with db.tx() as conn:
         rows = habridge.bindings(conn, pk)
         assert set(rows) == {
@@ -977,7 +977,7 @@ def test_the_page_says_whether_the_drives_are_recorded_and_what_is_in_the_way(cl
         moves(52.5600 + 0.0035 * i, 13.4050, minute)
     line = _trip_line(vid, home)
     assert line["level"] == "warn" and "ignition entity (binary_sensor.ignition) says off" in line["text"]
-    page = client.get(f"/v/{vid}/integrations/{_plugin_pk(vid)}/settings")
+    page = client.get(f"/v/{vid}/plugins/{_plugin_pk(vid)}/settings")
     assert page.status_code == 200 and "data-hb-trip" in page.text and "ignition entity (binary_sensor.ignition) says off" in page.text
     with db.tx() as conn:  # the option is off (the default): the line says so, and where to switch it on
         conn.execute("UPDATE ha_bindings SET options = '{}' WHERE slot = 'position'")
@@ -1131,9 +1131,9 @@ def test_nothing_is_saved_while_anything_is_wrong_and_the_page_comes_back_with_w
 def test_a_save_from_the_page_script_answers_in_json(client, home):
     vid, pk = install(client)
     headers = {"X-Requested-With": "fetch"}
-    bad = client.post(f"/v/{vid}/integrations/{pk}/bridge", data={"e.range_km": "nope"}, headers=headers)
+    bad = client.post(f"/v/{vid}/plugins/{pk}/bridge", data={"e.range_km": "nope"}, headers=headers)
     assert bad.status_code == 422 and bad.json()["ok"] is False and "e.range_km" in bad.json()["errors"]
-    good = client.post(f"/v/{vid}/integrations/{pk}/bridge", data={"e.range_km": "sensor.car_range"}, headers=headers)
+    good = client.post(f"/v/{vid}/plugins/{pk}/bridge", data={"e.range_km": "sensor.car_range"}, headers=headers)
     assert good.status_code == 200 and good.json() == {"ok": True}
 
 
@@ -1193,7 +1193,7 @@ def test_an_interface_another_plugin_holds_cannot_be_bound_and_the_page_says_who
     )
     with db.tx() as conn:
         assert habridge.bindings(conn, pk) == {}
-    assert "Occupied by Other Plugin" in client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    assert "Occupied by Other Plugin" in client.get(f"/v/{vid}/plugins/{pk}/settings").text
     assert save(client, vid, pk, **{"e.range_km": None}).status_code == 303  # without that one it goes
     # ... and the other plugin steps back: the interface is free
     with db.tx() as conn:
@@ -1212,12 +1212,12 @@ def test_a_plugin_whose_interface_is_taken_is_installed_off_and_cannot_be_switch
         with pytest.raises(addons.AddonError) as why:
             addons.set_active(conn, addon, True)
         assert why.value.key == "addon.err_claims"
-    answer = client.post(f"/v/{vid}/integrations/{other}/active", data={"active": "1"})
+    answer = client.post(f"/v/{vid}/plugins/{other}/active", data={"active": "1"})
     assert answer.status_code == 303 and "m=addon.err_claims" in answer.headers["location"]
-    assert client.post(f"/v/{vid}/integrations/{other}/active", data={"active": "1", "ajax": "1"}).status_code == 409
+    assert client.post(f"/v/{vid}/plugins/{other}/active", data={"active": "1", "ajax": "1"}).status_code == 409
     # the bridge lets the range go: the other plugin may be switched on now
     assert save(client, vid, pk, **{"e.range_km": None}).status_code == 303
-    assert client.post(f"/v/{vid}/integrations/{other}/active", data={"active": "1"}).headers["location"].endswith("m=saved")
+    assert client.post(f"/v/{vid}/plugins/{other}/active", data={"active": "1"}).headers["location"].endswith("m=saved")
     with db.tx() as conn:
         assert claims.owners(conn, vid)["range_km"]["name"] == "Other Plugin"
 
@@ -1356,7 +1356,7 @@ def test_the_page_script_asks_what_the_entities_deliver_and_for_entities_to_choo
     vid, pk = install(client)
     assert save(client, vid, pk).status_code == 303
     answer = client.post(
-        f"/v/{vid}/integrations/{pk}/bridge/preview",
+        f"/v/{vid}/plugins/{pk}/bridge/preview",
         data={
             "e.range_km": "sensor.car_range",
             "e.tyre_fl": "sensor.tyre_fl",
@@ -1375,26 +1375,26 @@ def test_the_page_script_asks_what_the_entities_deliver_and_for_entities_to_choo
     assert rows["e.battery_pct"]["level"] == "bad" and "Home Assistant has no such entity" in rows["e.battery_pct"]["text"]
     assert rows["e.vin"]["level"] == "bad"
     home.states["sensor.car_range"] = state("sensor.car_range", "unavailable")
-    again = client.post(f"/v/{vid}/integrations/{pk}/bridge/preview", data={"e.range_km": "sensor.car_range"}).json()["rows"]["e.range_km"]
+    again = client.post(f"/v/{vid}/plugins/{pk}/bridge/preview", data={"e.range_km": "sensor.car_range"}).json()["rows"]["e.range_km"]
     assert again["level"] == "warn" and again["text"] == "Not available right now"
     home.down = True
-    assert client.post(f"/v/{vid}/integrations/{pk}/bridge/preview", data={"e.range_km": "sensor.car_range"}).json()["ha"] is False
+    assert client.post(f"/v/{vid}/plugins/{pk}/bridge/preview", data={"e.range_km": "sensor.car_range"}).json()["ha"] is False
 
     home.down = False
     home.states["sensor.car_range"] = state("sensor.car_range", "281", "km", "distance", friendly_name="Car range")
-    found = client.get(f"/v/{vid}/integrations/{pk}/bridge/entities", params={"slot": "range_km"}).json()
+    found = client.get(f"/v/{vid}/plugins/{pk}/bridge/entities", params={"slot": "range_km"}).json()
     ids = [e["id"] for e in found["entities"]]
     assert found["ok"] and ids[0] == "sensor.car_range" and "lock.car" not in ids  # the right kind first; a lock is no range
     assert found["entities"][0] == {"id": "sensor.car_range", "name": "Car range", "state": "281", "unit": "km", "device": "", "area": ""}
     assert [
         e["id"]
-        for e in client.get(f"/v/{vid}/integrations/{pk}/bridge/entities", params={"slot": "range_km", "q": "battery"}).json()["entities"]
+        for e in client.get(f"/v/{vid}/plugins/{pk}/bridge/entities", params={"slot": "range_km", "q": "battery"}).json()["entities"]
     ] == ["sensor.car_battery"]  # the words typed filter - also entities of another kind of value
-    everything = client.get(f"/v/{vid}/integrations/{pk}/bridge/entities", params={"slot": "range_km", "all": 1}).json()["entities"]
+    everything = client.get(f"/v/{vid}/plugins/{pk}/bridge/entities", params={"slot": "range_km", "all": 1}).json()["entities"]
     assert "lock.car" in [e["id"] for e in everything]
-    assert client.get(f"/v/{vid}/integrations/{pk}/bridge/entities", params={"slot": "nonsense"}).status_code == 404
+    assert client.get(f"/v/{vid}/plugins/{pk}/bridge/entities", params={"slot": "nonsense"}).status_code == 404
     home.down = True
-    assert client.get(f"/v/{vid}/integrations/{pk}/bridge/entities", params={"slot": "range_km"}).json() == {
+    assert client.get(f"/v/{vid}/plugins/{pk}/bridge/entities", params={"slot": "range_km"}).json() == {
         "ok": True,
         "ha": False,
         "entities": [],
@@ -1406,7 +1406,7 @@ def test_the_page_script_asks_for_the_attributes_of_the_chosen_entity(client, ho
     home.states["device_tracker.car"] = state(
         "device_tracker.car", "not_home", total_distance=48210500.0, power=12.4, ignition=True, friendly_name="Car", route=[[1, 2]]
     )
-    url = f"/v/{vid}/integrations/{pk}/bridge/attributes"
+    url = f"/v/{vid}/plugins/{pk}/bridge/attributes"
     got = client.get(url, params={"entity": "device_tracker.car"}).json()
     assert got == {
         "ok": True,
@@ -1424,7 +1424,7 @@ def test_the_page_script_asks_for_the_attributes_of_the_chosen_entity(client, ho
         "attributes": [],
     }  # (an entity that is not there has none)
     assert client.get(url).json()["attributes"] == []
-    assert client.get(f"/v/{vid}/integrations/{pk + 99}/bridge/attributes", params={"entity": "device_tracker.car"}).status_code == 404
+    assert client.get(f"/v/{vid}/plugins/{pk + 99}/bridge/attributes", params={"entity": "device_tracker.car"}).status_code == 404
     home.down = True
     assert client.get(url, params={"entity": "device_tracker.car"}).json() == {"ok": True, "ha": False, "attributes": []}
 
@@ -1462,11 +1462,11 @@ def test_the_entities_are_for_administrators_only(client, home, monkeypatch):
 
     vid, pk = install(client)
     monkeypatch.setattr(habridge_web, "_may_manage", lambda request: False)
-    assert client.post(f"/v/{vid}/integrations/{pk}/bridge/preview", data={}).status_code == 403
-    assert client.get(f"/v/{vid}/integrations/{pk}/bridge/entities", params={"slot": "range_km"}).status_code == 403
-    assert client.get(f"/v/{vid}/integrations/{pk}/bridge/attributes", params={"entity": "lock.car"}).status_code == 403
+    assert client.post(f"/v/{vid}/plugins/{pk}/bridge/preview", data={}).status_code == 403
+    assert client.get(f"/v/{vid}/plugins/{pk}/bridge/entities", params={"slot": "range_km"}).status_code == 403
+    assert client.get(f"/v/{vid}/plugins/{pk}/bridge/attributes", params={"entity": "lock.car"}).status_code == 403
     assert save(client, vid, pk).status_code == 303  # (it goes back to the list of integrations, with the reason)
-    assert client.post(f"/v/{vid}/integrations/{pk}/bridge", data=FORM, headers={"X-Requested-With": "fetch"}).status_code == 403
+    assert client.post(f"/v/{vid}/plugins/{pk}/bridge", data=FORM, headers={"X-Requested-With": "fetch"}).status_code == 403
     with db.tx() as conn:
         assert habridge.bindings(conn, pk) == {}
 
@@ -1822,9 +1822,9 @@ def test_the_page_says_whether_the_connection_is_live(client, live_home):
     vid, pk = install(client)
     assert save(client, vid, pk).status_code == 303
     assert settle(link, {"sensor.car_range"})
-    assert "Live connection to Home Assistant: changes arrive at once." in client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    assert "Live connection to Home Assistant: changes arrive at once." in client.get(f"/v/{vid}/plugins/{pk}/settings").text
     link.stop()
-    assert "No live connection - Home Assistant is asked every 30 seconds." in client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    assert "No live connection - Home Assistant is asked every 30 seconds." in client.get(f"/v/{vid}/plugins/{pk}/settings").text
 
 
 def test_the_words_typed_are_looked_for_in_the_device_and_the_area_too():
@@ -1954,10 +1954,10 @@ def test_the_line_about_the_trips_comes_with_the_readings_of_the_page(client, ho
     """The script of the page asks every few seconds what the entities deliver; the line under the tracker row comes with the answer, so it follows the car."""
     vid, pk = install(client)
     assert save(client, vid, pk, **{"o.position.track": "1"}).status_code == 303
-    answer = client.post(f"/v/{vid}/integrations/{pk}/bridge/preview", data=dict(FORM, **{"o.position.track": "1"})).json()
+    answer = client.post(f"/v/{vid}/plugins/{pk}/bridge/preview", data=dict(FORM, **{"o.position.track": "1"})).json()
     assert answer["trip"]["level"] == "idle" and "waiting for the first report" in answer["trip"]["text"]
     assert habridge.tick(1000.0) == 1
-    answer = client.post(f"/v/{vid}/integrations/{pk}/bridge/preview", data=FORM).json()
+    answer = client.post(f"/v/{vid}/plugins/{pk}/bridge/preview", data=FORM).json()
     assert answer["trip"]["level"] == "ok" and answer["trip"]["text"].startswith("Trips: recording.")
 
 
@@ -2018,7 +2018,7 @@ def test_a_failed_request_to_home_assistant_is_said_in_a_few_words_and_the_same_
 
 def test_a_new_install_has_every_switch_off_and_a_saved_sensor_is_a_switch_on(client, home):
     vid, pk = install(client)
-    page = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
     assert 'name="menu" value="1"' in page and page.count("data-hb-on") > 5  # a switch for every interface
     assert page.index("hb-conn") > page.rindex(
         "hb-group"
@@ -2032,26 +2032,26 @@ def test_a_new_install_has_every_switch_off_and_a_saved_sensor_is_a_switch_on(cl
             "INSERT INTO ha_bindings(addon_pk, slot, entity, options) VALUES(?,?,?,?)",
             (pk, "doors.front_left", "binary_sensor.door_fl", "{}"),
         )
-    page = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
     assert set(re.findall(r'name="on\.([a-z_0-9]+)" value="1" checked', page)) == {"range_km", "doors"}
 
 
 def test_only_what_is_switched_on_is_read_and_held(client, home):
     vid, pk = install(client)
     form = {"menu": "1", "e.range_km": "sensor.car_range", "e.odometer_km": "sensor.car_odometer", "on.range_km": "1"}
-    assert client.post(f"/v/{vid}/integrations/{pk}/bridge", data=form).status_code in (200, 303)
+    assert client.post(f"/v/{vid}/plugins/{pk}/bridge", data=form).status_code in (200, 303)
     with db.tx() as conn:
         assert set(habridge.bindings(conn, pk)) == {"range_km"}  # the odometer was typed, but its switch is No
         assert claims.held_by(conn, vid, pk) == ["range_km"]
     # switched off again: the sensor goes, the interface is free for every other source
-    assert client.post(f"/v/{vid}/integrations/{pk}/bridge", data={"menu": "1", "e.range_km": "sensor.car_range"}).status_code in (200, 303)
+    assert client.post(f"/v/{vid}/plugins/{pk}/bridge", data={"menu": "1", "e.range_km": "sensor.car_range"}).status_code in (200, 303)
     with db.tx() as conn:
         assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []
 
 
 def test_a_switch_on_without_a_sensor_asks_for_it_and_stays_on(client, home):
     vid, pk = install(client)
-    bad = client.post(f"/v/{vid}/integrations/{pk}/bridge", data={"menu": "1", "on.range_km": "1", "on.doors": "1", "e.range_km": ""})
+    bad = client.post(f"/v/{vid}/plugins/{pk}/bridge", data={"menu": "1", "on.range_km": "1", "on.doors": "1", "e.range_km": ""})
     assert bad.status_code == 400 and bad.text.count("Choose the entity, or switch this value off.") == 2  # the value and the list of doors
     assert set(re.findall(r'name="on\.([a-z_0-9]+)" value="1" checked', bad.text)) == {
         "range_km",
@@ -2060,7 +2060,7 @@ def test_a_switch_on_without_a_sensor_asks_for_it_and_stays_on(client, home):
     with db.tx() as conn:
         assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []  # nothing is saved while anything is wrong
     ok = client.post(
-        f"/v/{vid}/integrations/{pk}/bridge",
+        f"/v/{vid}/plugins/{pk}/bridge",
         data={
             "menu": "1",
             "on.range_km": "1",
@@ -2077,7 +2077,7 @@ def test_a_switch_on_without_a_sensor_asks_for_it_and_stays_on(client, home):
 
 def test_a_form_without_switches_works_as_before(client, home):
     vid, pk = install(client)
-    assert client.post(f"/v/{vid}/integrations/{pk}/bridge", data={"e.range_km": "sensor.car_range"}).status_code in (200, 303)
+    assert client.post(f"/v/{vid}/plugins/{pk}/bridge", data={"e.range_km": "sensor.car_range"}).status_code in (200, 303)
     with db.tx() as conn:
         assert set(habridge.bindings(conn, pk)) == {"range_km"}  # (an older client, a script: the entity that is filled in says yes)
 
@@ -2090,7 +2090,7 @@ def test_the_interval_and_the_state_of_the_connection_stand_in_a_window_of_their
     vid, pk = install(client, **{"settings": example["settings"]})
     with db.tx() as conn:
         db.set_setting(conn, "language", "de")
-    page = client.get(f"/v/{vid}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
     assert "Verbindung zu Home Assistant" in page and "hab.conn_title" not in page
     assert "Mindestens nachsehen alle" in page and "Look at least every" not in page
 
@@ -2101,7 +2101,7 @@ def test_the_interval_and_the_state_of_the_connection_stand_in_a_window_of_their
 def _auto(client, vid, pk, **form):
     """What the page sends by itself: the form as it stands, with ``auto``."""
     answer = client.post(
-        f"/v/{vid}/integrations/{pk}/bridge",
+        f"/v/{vid}/plugins/{pk}/bridge",
         data={"menu": "1", "auto": "1", **form},
         headers={"x-requested-with": "fetch"},
     )

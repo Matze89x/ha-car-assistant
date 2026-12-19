@@ -240,8 +240,8 @@ def _tile(client, vid):
 def test_the_tile_shows_setup_until_the_conditions_hold_and_settings_only_after(client, monkeypatch):
     vid, pk = _install(client, monkeypatch)
     tile = _tile(client, vid)
-    assert "Log in" in tile and f"/integrations/{pk}/guide" in tile  # the plugin's own name for the set-up is the main button
-    assert f"/integrations/{pk}/settings" not in tile  # settings_after: not before the set-up is done
+    assert "Log in" in tile and f"/plugins/{pk}/guide" in tile  # the plugin's own name for the set-up is the main button
+    assert f"/plugins/{pk}/settings" not in tile  # settings_after: not before the set-up is done
     assert "Wake the car" in tile and "Documentation" not in tile  # `when: setup done` is not true yet
     with db.tx() as conn:  # the guide ended (configured) and a token exists, but nobody is logged in yet
         token = connectors.create_token(conn, "t", vid)
@@ -249,33 +249,33 @@ def test_the_tile_shows_setup_until_the_conditions_hold_and_settings_only_after(
         token_id = conn.execute("SELECT id FROM api_tokens ORDER BY id DESC").fetchone()["id"]
         conn.execute("UPDATE vehicle_addons SET status = 'configured', token_id = ? WHERE id = ?", (token_id, pk))
     tile = _tile(client, vid)
-    assert f"/integrations/{pk}/guide" in tile and f"/integrations/{pk}/settings" not in tile  # done_when asks for the account, too
+    assert f"/plugins/{pk}/guide" in tile and f"/plugins/{pk}/settings" not in tile  # done_when asks for the account, too
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"account": "max"}), pk))
     tile = _tile(client, vid)
-    assert f"/integrations/{pk}/guide" not in tile and "Log in" not in tile  # the main button is gone
-    assert f"/integrations/{pk}/settings" in tile and "Documentation" in tile
+    assert f"/plugins/{pk}/guide" not in tile and "Log in" not in tile  # the main button is gone
+    assert f"/plugins/{pk}/settings" in tile and "Documentation" in tile
     with db.tx() as conn:  # the login fails later: the button comes back
         conn.execute("UPDATE vehicle_addons SET settings = '{}' WHERE id = ?", (pk,))
-    assert f"/integrations/{pk}/guide" in _tile(client, vid)
+    assert f"/plugins/{pk}/guide" in _tile(client, vid)
 
 
 def test_the_settings_page_has_the_fixed_first_tab_actions_files_and_versions(client, monkeypatch):
     vid, pk = _install(client, monkeypatch)
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"account": "max", "car": "1.2"}), pk))
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     start = page.index("data-set-tabs")
     nav = page[start : page.index("</nav>", start)]
     assert nav.index(">General<") < nav.index(">Connection<") < nav.index(">More<")  # settings before the first tab are the app's General
     assert "Log out" in page and "Log in again" not in page  # the account is set: only what fits
-    assert 'data-confirm="Sure?"' in page and f"/integrations/{pk}/button/out" in page
+    assert 'data-confirm="Sure?"' in page and f"/plugins/{pk}/button/out" in page
     assert "Update for the car" in page and "Update ready" in page  # the car has 1.2, 1.4 is offered
     assert "Ready <b>1.4</b>" in page and "On the car <b>1.2</b>" in page
     assert "Full export" in page and "Car log" not in page.split("Files for the car")[1].split("</section>")[0]  # only its own place
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"car": "1.4"}), pk))
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert "Up to date" in page and "Log in again" in page and "Log out" not in page
     assert "Log in again" in page  # `set: false` shows the opposite button
 
@@ -286,11 +286,11 @@ def test_an_action_that_is_hidden_right_now_is_not_run_either(client, monkeypatc
     vid, pk = _install(client, monkeypatch)
     calls = []
     monkeypatch.setattr(pluginsvc, "call", lambda *a, **k: calls.append(a) or (True, "done"))
-    page = client.post(f"/v/{slug(vid)}/integrations/{pk}/button/out").text  # nobody is logged in: "Log out" is not on any page
+    page = client.post(f"/v/{slug(vid)}/plugins/{pk}/button/out").text  # nobody is logged in: "Log out" is not on any page
     assert "not available right now" in page and not calls
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"account": "max"}), pk))
-    assert "done" in client.post(f"/v/{slug(vid)}/integrations/{pk}/button/out").text and len(calls) == 1
+    assert "done" in client.post(f"/v/{slug(vid)}/plugins/{pk}/button/out").text and len(calls) == 1
 
 
 def test_every_plugin_token_can_be_read_again_by_an_administrator_on_the_settings_page(client):
@@ -299,9 +299,9 @@ def test_every_plugin_token_can_be_read_again_by_an_administrator_on_the_setting
     upload(client, vid, json.dumps(MANIFEST).encode())
     with db.tx() as conn:
         pk = addons.list_for(conn, vid)[0]["id"]
-    made = client.post(f"/v/{slug(vid)}/integrations/{pk}/setup", data={"note": "x"})
+    made = client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data={"note": "x"})
     token = re.search(r"ca_[A-Za-z0-9_-]{20,}", made.text).group(0)
-    page = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert f'value="{token}"' in page
 
 
@@ -438,6 +438,6 @@ def test_the_symbol_of_a_download_stands_on_the_tile_and_on_the_settings_page(cl
     assert len(buttons) == 2
     assert log in buttons[0] and arrow not in buttons[0]  # the log has its own symbol
     assert arrow in buttons[1] and log not in buttons[1]  # the other keeps the arrow down
-    settings = client.get(f"/v/{slug(vid)}/integrations/{pk}/settings").text
+    settings = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     export = re.search(r'<a class="button" href="[^"]*export.zip" download[^>]*>.*?</a>', settings, re.S).group(0)
     assert icons.ICONS["database"] in export and arrow not in export

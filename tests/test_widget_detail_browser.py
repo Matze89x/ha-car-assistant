@@ -43,7 +43,7 @@ def home():
         with httpx2.Client(follow_redirects=False, timeout=30) as c:
             for n in range(8):  # enough dates for the tile to have more than its standard rows
                 day = (date.today() + timedelta(days=2 + n * 3)).isoformat()
-                r = c.post(f"{base}/v/{slug}/e/appointments", data={"title": f"Date {n}", "due_date": day, "kind": "other"})
+                r = c.post(f"{base}/v/{slug}/appointments", data={"title": f"Date {n}", "due_date": day, "kind": "other"})
                 assert r.status_code == 303, r.status_code
         with Browser() as b:
             yield b, f"{base}/v/{slug}"

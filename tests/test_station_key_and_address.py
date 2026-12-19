@@ -17,7 +17,7 @@ def _country(monkeypatch, code):
 
 
 def _key(client, vid, source="tankerkoenig", kind=""):
-    back = f"/v/{slug(vid)}/e/fuel"
+    back = f"/v/{slug(vid)}/fuel"
     data = {"id": source, "api_key": "abc-123", "back": back}
     if kind:
         data["kind"] = kind
@@ -59,10 +59,10 @@ def test_a_country_with_a_source_that_needs_a_key_waits_for_it(env, monkeypatch)
 def test_a_saved_key_or_a_chosen_source_opens_the_search(client, monkeypatch):
     vid = create_vehicle(client, "Diesel Car")
     assert stations.key_gap("DE")
-    client.post("/settings/fuel-defaults", data={"source": "osm", "back": f"/v/{slug(vid)}/e/fuel"})
+    client.post("/settings/fuel-defaults", data={"source": "osm", "back": f"/v/{slug(vid)}/fuel"})
     config.forget_settings()
     assert stations.key_gap("DE") is None  # OpenStreetMap chosen under the gear: the way around the key
-    client.post("/settings/fuel-defaults", data={"source": "", "back": f"/v/{slug(vid)}/e/fuel"})
+    client.post("/settings/fuel-defaults", data={"source": "", "back": f"/v/{slug(vid)}/fuel"})
     config.forget_settings()
     assert stations.key_gap("DE")
     _key(client, vid)
@@ -73,7 +73,7 @@ def test_the_bar_goes_and_the_grey_field_stands_alone_with_one_warning_until_the
     _country(monkeypatch, "DE")
     _no_network(monkeypatch)
     vid = create_vehicle(client, "Diesel Car")
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     tabs = _tabs(page)
     assert tabs["st-car"].endswith("off") and "off" in tabs["st-me"].split()  # neither tab can be pressed
     assert page.count('aria-disabled="true"') >= 2
@@ -95,20 +95,20 @@ def test_the_bar_goes_and_the_grey_field_stands_alone_with_one_warning_until_the
     # a search that is asked by hand anyway starts nothing: no results, no request
     asked = []
     monkeypatch.setattr(stations, "nearby", lambda *a, **k: asked.append(a) or ([], "osm"))
-    page = client.get(f"/v/{slug(vid)}/e/fuel?go=1&lat=50.0&lon=8.0").text
+    page = client.get(f"/v/{slug(vid)}/fuel?go=1&lat=50.0&lon=8.0").text
     assert not asked and "stn-list" not in page and "No fuel stations" not in page
     _key(client, vid)
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     assert "off" not in _tabs(page)["st-me"].split() and any("Find fuel stations" in h for h in _hints(page))
     assert not any("free key" in h for h in _hints(page)) and not re.search(r'id="st-bar"[^>]*\shidden', page)  # the bar is back
-    client.get(f"/v/{slug(vid)}/e/fuel?go=1&lat=50.0&lon=8.0")
+    client.get(f"/v/{slug(vid)}/fuel?go=1&lat=50.0&lon=8.0")
     assert asked  # with the key the same address searches
 
 
 def test_a_country_without_a_source_of_its_own_is_never_held_back(client, monkeypatch):
     _country(monkeypatch, "NL")
     vid = create_vehicle(client, "Diesel Car")
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     assert "off" not in _tabs(page)["st-me"].split() and any("Find fuel stations" in h for h in _hints(page)) and 'id="st-addr"' in page
 
 
@@ -134,7 +134,7 @@ def _found(monkeypatch, lat=50.1, lon=8.2, address="Main Street 1, Town", seen=N
 
 def test_a_car_without_a_position_offers_the_field_for_an_address(client, monkeypatch):
     vid = create_vehicle(client, "Diesel Car")
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     box = page.split('id="st-addr"')[1].split("</div>")[0]
     assert "hidden" not in page.split('id="st-addr"')[0].rsplit("<div", 1)[-1] + 'id="st-addr"'  # shown: there is no other way to start
     assert 'name="addr"' in box and 'placeholder="Address or place"' in box and "<button" in box and 'enterkeyhint="search"' in box
@@ -148,7 +148,7 @@ def test_a_car_with_a_position_keeps_the_field_hidden_for_the_script_to_open(cli
     vid = create_vehicle(client, "Diesel Car")
     with web.db.tx() as conn:
         conn.execute("INSERT INTO live(vehicle_id, key, value) VALUES(?, 'position', '50.0,8.0')", (vid,))
-    page = client.get(f"/v/{slug(vid)}/e/fuel").text
+    page = client.get(f"/v/{slug(vid)}/fuel").text
     assert re.search(r'id="st-addr" hidden', page)  # the script shows it where the page may not ask for the position
     assert "data-nogeo=" in page and not any("not reported a position" in h for h in _hints(page))  # no car-has-no-position hint
 
@@ -159,7 +159,7 @@ def test_an_address_is_found_once_and_the_stations_are_those_around_it(client, m
     _found(monkeypatch, seen=seen)
     monkeypatch.setattr(stations, "nearby", lambda lat, lon, radius, fuel, source, sort: around.append((lat, lon)) or ([], source))
     vid = create_vehicle(client, "Diesel Car")
-    page = client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "  Main   Street 1 "}).text
+    page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "  Main   Street 1 "}).text
     assert seen == [("Main Street 1", "en", None)]  # blanks tidied, one request, in the language of the app
     assert around == [(50.1, 8.2)]
     assert "Around: Main Street 1, Town" in page  # which place was found: a wrong match is seen at once
@@ -176,9 +176,9 @@ def test_the_address_wins_over_a_position_of_the_phone_and_the_car_tab_forgets_i
     _no_network(monkeypatch)
     _found(monkeypatch)
     vid = create_vehicle(client, "Diesel Car")
-    page = client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "Main Street 1", "lat": "1.0", "lon": "2.0"}).text
+    page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Main Street 1", "lat": "1.0", "lon": "2.0"}).text
     assert 'name="lat" id="st-lat" value=""' in page  # the position of the phone is not carried on
-    me = client.get(f"/v/{slug(vid)}/e/fuel?go=1&lat=50.0&lon=8.0").text
+    me = client.get(f"/v/{slug(vid)}/fuel?go=1&lat=50.0&lon=8.0").text
     assert (
         'name="lat" id="st-lat" value="50.0"' in me
         and 'name="addr"' in me
@@ -190,12 +190,12 @@ def test_the_links_of_the_charging_search_keep_the_address_and_the_car_tab_leave
     _no_network(monkeypatch)
     _found(monkeypatch)
     vid = create_vehicle(client, "Electric Car", "electric")
-    page = client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "Main Street 1"}).text
+    page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Main Street 1"}).text
     assert re.search(r'href="[^"]*sort=power[^"]*addr=Main%20Street%201', page)
     assert re.search(r'href="[^"]*kw=50[^"]*addr=Main%20Street%201', page)
     car = re.search(r'<a href="([^"]*)" id="st-car"', page).group(1)
     assert "addr=" not in car and "lat=" not in car  # the car tab goes back to the car
-    me = client.get(f"/v/{slug(vid)}/e/fuel?go=1&lat=50.0&lon=8.0&sort=power").text
+    me = client.get(f"/v/{slug(vid)}/fuel?go=1&lat=50.0&lon=8.0&sort=power").text
     car = re.search(r'<a href="([^"]*)" id="st-car"', me).group(1)
     assert "lat=" not in car and "sort=power" in car  # (the phone's position was kept before: the car tab ignored it)
 
@@ -212,19 +212,19 @@ def test_the_address_is_not_sent_while_the_map_info_is_off(client, monkeypatch):
 
     monkeypatch.setattr(places, "search", search)
     vid = create_vehicle(client, "Diesel Car")
-    page = client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "Main Street 1"}).text
+    page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Main Street 1"}).text
     assert not seen, "the text was sent although the map info is off"
     err = page.split('id="st-err"')[1].split("</div>")[0]
     assert "asks the map service (OpenStreetMap)" in err and "Show map info" in err
     assert 'href="/settings/system#online"' in err and "Open online services" in err  # the way to the switch
     assert 'value="Main Street 1"' in page and "Around:" not in page  # the field keeps what was typed
     _map_on()
-    page = client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "Main Street 1"}).text
+    page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Main Street 1"}).text
     assert seen == ["Main Street 1"] and "Around: Main Street 1, Town" in page and 'id="st-err"' not in page
     client.post("/settings/language", data={"language": "de"})
     with db.tx() as conn:
         db.set_setting(conn, status.MAP_SETTING, "0")
-    page = client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "Hauptstraße 1"}).text
+    page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Hauptstraße 1"}).text
     err = page.split('id="st-err"')[1].split("</div>")[0]
     assert "fragt den Kartendienst" in err and "Karteninfos anzeigen" in err and "Online-Dienste öffnen" in err and len(seen) == 1
 
@@ -234,10 +234,10 @@ def test_an_address_that_is_not_found_or_not_answered_says_so(client, monkeypatc
     _map_on()
     vid = create_vehicle(client, "Diesel Car")
     monkeypatch.setattr(places, "search", lambda q, lang, bbox=None: [])
-    page = client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "Nowhere 99"}).text
+    page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Nowhere 99"}).text
     assert "No place was found for this address." in page and 'value="Nowhere 99"' in page and "Around:" not in page
     monkeypatch.setattr(places, "search", lambda q, lang, bbox=None: None)
-    page = client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "Nowhere 99"}).text
+    page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Nowhere 99"}).text
     assert "The search for the address did not answer." in page
 
 
@@ -248,7 +248,7 @@ def test_the_car_position_is_the_area_the_address_is_looked_for_in_first(client,
     vid = create_vehicle(client, "Diesel Car")
     with web.db.tx() as conn:
         conn.execute("INSERT INTO live(vehicle_id, key, value) VALUES(?, 'position', '50.0,8.0')", (vid,))
-    client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "Main Street 1"})
+    client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Main Street 1"})
     assert seen[0][2] == (49.5, 7.3, 50.5, 8.7)
 
 
@@ -256,10 +256,10 @@ def test_no_address_is_looked_for_before_a_search_is_pressed_and_never_while_the
     seen = []
     _found(monkeypatch, seen=seen)
     vid = create_vehicle(client, "Diesel Car")
-    client.get(f"/v/{slug(vid)}/e/fuel", params={"addr": "Main Street 1"})  # (the field filled, nothing pressed)
+    client.get(f"/v/{slug(vid)}/fuel", params={"addr": "Main Street 1"})  # (the field filled, nothing pressed)
     assert not seen
     _country(monkeypatch, "DE")
-    page = client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "Main Street 1"}).text
+    page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Main Street 1"}).text
     assert not seen and "disabled" in page.split('id="st-addr"')[1].split("</div>")[0]  # grey like the tabs: the key comes first
 
 
@@ -271,7 +271,7 @@ def test_every_other_message_stands_above_the_tabs_and_what_the_search_says_stan
     _map_on()
     monkeypatch.setattr(places, "search", lambda q, lang, bbox=None: [])
     vid = create_vehicle(client, "Electric Car", "electric")
-    page = client.get(f"/v/{slug(vid)}/e/fuel", params={"go": "1", "addr": "Nowhere 99"}).text
+    page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Nowhere 99"}).text
     card = page.split('id="stations-body"')[1].split("</section>")[0]
     above, rest = card.split('id="stform"')
     assert "not reported a position" not in above  # (an address is the place: nothing to say about the car)
@@ -281,7 +281,7 @@ def test_every_other_message_stands_above_the_tabs_and_what_the_search_says_stan
     assert (
         "No place was found" not in page.split('class="notice-slot"')[1].split("</main>")[0].split('id="stations-body"')[0]
     )  # not hoisted to the top of the page
-    quiet = client.get(f"/v/{slug(create_vehicle(client, 'Diesel Car'))}/e/fuel").text
+    quiet = client.get(f"/v/{slug(create_vehicle(client, 'Diesel Car'))}/fuel").text
     card = quiet.split('id="stations-body"')[1].split("</section>")[0]
     assert (
         card.index("not reported a position") < card.index('id="stform"') < card.index('id="st-msg"')
@@ -309,7 +309,7 @@ def _ev(client, name="Stromer"):
 
 def _gear_choice(client, vid, source):
     """What the person picks under the gear as *The page starts with* for the charging points ('' = automatic)."""
-    data = {"kind": "charge", "source": source, "back": f"/v/{slug(vid)}/e/fuel"}
+    data = {"kind": "charge", "source": source, "back": f"/v/{slug(vid)}/fuel"}
     assert client.post("/settings/fuel-defaults", data=data, follow_redirects=False).status_code in (200, 204, 303)
     config.forget_settings()
 
@@ -386,7 +386,7 @@ def test_the_charging_card_is_grey_with_one_warning_until_the_key_is_there(clien
     asked = []
     monkeypatch.setattr(stations, "nearby_charge", lambda *a, **k: asked.append(a) or ([], "osm"))
     vid = _ev(client)
-    base = f"/v/{slug(vid)}/e/fuel"
+    base = f"/v/{slug(vid)}/fuel"
     page = client.get(base).text
     tabs = _tabs(page)
     assert tabs["st-car"].endswith("off") and "off" in tabs["st-me"].split()  # neither tab can be pressed ...
@@ -412,7 +412,7 @@ def test_the_charging_card_is_grey_with_one_warning_until_the_key_is_there(clien
 def test_the_sources_card_names_no_source_in_use_while_the_search_waits(client, monkeypatch):
     _country(monkeypatch, "DE")
     vid = _ev(client)
-    base = f"/v/{slug(vid)}/e/fuel"
+    base = f"/v/{slug(vid)}/fuel"
     assert "Open Charge Map" in client.get(base).text and _in_use(client.get(base).text) == []  # nothing is in use: the search waits
     _gear_choice(client, vid, "osm")
     assert _in_use(client.get(base).text) == ["OpenStreetMap"]  # the one that was chosen
@@ -429,7 +429,7 @@ def test_a_charging_service_that_does_not_answer_says_charging_not_stations(clie
         raise stations.StationsError("err.charge_failed")
 
     monkeypatch.setattr(stations, "nearby_charge", down)
-    page = client.get(f"/v/{slug(vid)}/e/fuel?go=1&lat=50.0&lon=8.0").text
+    page = client.get(f"/v/{slug(vid)}/fuel?go=1&lat=50.0&lon=8.0").text
     assert "The charging point service did not answer" in page and "station service" not in page
 
     def refused(*a, **k):

@@ -8,7 +8,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import addons, config, db, events, ha, habridge, halive, i18n
+from . import addons, addonurl, config, db, events, ha, habridge, halive, i18n
 from . import habridge_slots as cat
 from .connectors_web import _may_manage
 from .web import app, form_dict, go, vehicle_or_404
@@ -25,6 +25,7 @@ def _refused(request: Request) -> JSONResponse | None:
     return None if _may_manage(request) else JSONResponse({"ok": False, "error": "admin"}, status_code=403)
 
 
+@app.post("/v/{vid}/plugins/{aid}/bridge")
 @app.post("/v/{vid}/integrations/{aid}/bridge")
 async def bridge_save(request: Request, vid: int, aid: int):
     """Save the entities the page chose. Nothing is saved while anything is wrong; a plugin that holds an interface the choice needs is named."""
@@ -67,9 +68,10 @@ async def bridge_save(request: Request, vid: int, aid: int):
     events.changed()
     if ajax:
         return JSONResponse({"ok": True})
-    return go(request, f"/v/{vid}/integrations/{aid}/settings", "saved")
+    return go(request, addonurl.of(addon, vid, "/settings"), "saved")
 
 
+@app.post("/v/{vid}/plugins/{aid}/bridge/preview")
 @app.post("/v/{vid}/integrations/{aid}/bridge/preview")
 async def bridge_preview(request: Request, vid: int, aid: int):
     """What each entity on the page would deliver right now - the answer for the status lines (while typing, and every few seconds)."""
@@ -96,6 +98,7 @@ async def bridge_preview(request: Request, vid: int, aid: int):
     )
 
 
+@app.get("/v/{vid}/plugins/{aid}/bridge/entities")
 @app.get("/v/{vid}/integrations/{aid}/bridge/entities")
 def bridge_entities(request: Request, vid: int, aid: int, slot: str = "", q: str = "", all: int = 0):
     """The entities of Home Assistant to choose from for one interface: the likeliest first (the right kind, a fitting class or unit, the words typed)."""
@@ -111,6 +114,7 @@ def bridge_entities(request: Request, vid: int, aid: int, slot: str = "", q: str
     return JSONResponse({"ok": True, "ha": True, "entities": habridge.suggest(found, q[:80], bool(all), states, context=halive.registry())})
 
 
+@app.get("/v/{vid}/plugins/{aid}/bridge/attributes")
 @app.get("/v/{vid}/integrations/{aid}/bridge/attributes")
 def bridge_attributes(request: Request, vid: int, aid: int, entity: str = "", q: str = ""):
     """The attributes of ONE entity of Home Assistant that a row can read instead of its state, with what each says now (the list under the field Attribute)."""

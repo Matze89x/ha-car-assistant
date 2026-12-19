@@ -74,7 +74,7 @@ def _sent(b, selector, w, h, type_):
 @pytest.fixture
 def receipt_page(app):
     b, base, slug = app
-    b.open(f"{base}/v/{slug}/e/fuel", 390, 1200, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/fuel", 390, 1200, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-scan-file=\"file\"]')", seconds=15)
     return b
 
@@ -82,7 +82,7 @@ def receipt_page(app):
 @pytest.fixture
 def certificate_page(app):
     b, base, slug = app
-    b.open(f"{base}/v/{slug}/edit?mode=form", 390, 1500, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/vehicle?mode=form", 390, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
     return b
 
@@ -169,7 +169,7 @@ def test_a_big_photo_of_a_certificate_is_read_the_same_after_the_scaling(app):
 
     b, base, slug = app
     sample = {s.name: s for s in pr.samples()}["diesel-wagon"]
-    b.open(f"{base}/v/{slug}/edit?mode=form", 390, 1500, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/vehicle?mode=form", 390, 1500, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]')", seconds=15)
     b.run(
         "(function(){var f=document.getElementById('vform');['vin','model','hsn','tsn','first_reg'].forEach(function(n){if(f.elements[n]){f.elements[n].value='';}});})()"
@@ -195,7 +195,7 @@ def test_a_big_photo_of_a_receipt_is_read_the_same_after_the_scaling(app):
 
     b, base, slug = app
     case = next(c for c in pp.receipt_cases() if c.truth["amount"] and c.truth["odometer"])
-    b.open(f"{base}/v/{slug}/e/fuel", 390, 1200, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/fuel", 390, 1200, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-scan-file=\"file\"]')", seconds=15)
     big = _enlarged(case.data, 2300)  # (a narrow till roll: the long side is what counts - 2300 px wide is over 2800 px high)
     from PIL import Image
@@ -273,7 +273,7 @@ def test_a_receipt_shows_preparing_uploading_reading_and_done_with_a_real_upload
     b, base, slug = app
     case = next(c for c in pp.receipt_cases() if c.truth["amount"] and c.truth["odometer"])
     data = _enlarged_for_upload(case.data)
-    b.open(f"{base}/v/{slug}/e/fuel", 390, 1000, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/fuel", 390, 1000, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-scan-file=\"file\"]') && window.CAScan", seconds=15)
     b.run("document.getElementById('fuel-add').hidden = false")  # (the form of a new refuel is open: the person sees the bar)
     _slow_upload(b, max(40_000, len(data) // 6))  # (about six seconds on the way: the percent is seen on its way)
@@ -300,7 +300,7 @@ def test_a_certificate_shows_the_same_phases_and_cancel_ends_the_waiting(app):
     b, base, slug = app
     sample = {s.name: s for s in pr.samples()}["diesel-wagon"]
     data = _enlarged_for_upload(sample.data)
-    b.open(f"{base}/v/{slug}/edit?mode=form", 390, 1000, 1, settle=1.0)
+    b.open(f"{base}/v/{slug}/vehicle?mode=form", 390, 1000, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-regscan]') && window.CAScan", seconds=15)
     b.run("document.getElementById('regdlg').showModal()")
     _slow_upload(b, max(40_000, len(data) // 6))

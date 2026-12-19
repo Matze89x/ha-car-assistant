@@ -28,7 +28,7 @@
   {% endif %}
   {% endif %}
   {% if bundle_rows %}
-    {% if not pkg_offered %}<p class="flash err">{{ _('fil.not_approved') }} <a href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/service">{{ _('svc.review') }}</a></p>{% endif %}
+    {% if not pkg_offered %}<p class="flash err">{{ _('fil.not_approved') }} <a href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/service">{{ _('svc.review') }}</a></p>{% endif %}
     {% if tb and not token and not token_free and pkg_offered %}
     <form method="post" action="{{ base_url }}/guide/bundle" class="guide-again" id="gagain">
       <label>{{ _('addon.token_have_field') }}<input type="password" name="token" maxlength="200" autocomplete="off" required placeholder="ca_..."></label>

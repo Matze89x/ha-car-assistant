@@ -51,12 +51,12 @@ def put(conn, table: str, **values) -> int:
         if notnull:
             row[name] = 0 if kind.upper().startswith(("INT", "REAL", "NUM")) else ""
     marks = ", ".join("?" for _ in row)
-    return conn.execute(f"INSERT INTO {table}({', '.join(row)}) VALUES ({marks})", list(row.values())).lastrowid  # noqa: S608 (names from the schema)
+    return conn.execute(f"INSERT INTO {table}({', '.join(row)}) VALUES ({marks})", list(row.values())).lastrowid
 
 
 def table_digest(con, table: str, columns: list[str]) -> str:
     """A short fingerprint of what a table holds in the GIVEN columns (the same columns before and after an update: a column that is new does not count)."""
-    rows = sorted(repr(r) for r in con.execute(f"SELECT {', '.join(columns)} FROM {table} {INTENDED.get(table, '')}"))  # noqa: S608 (names from the schema)
+    rows = sorted(repr(r) for r in con.execute(f"SELECT {', '.join(columns)} FROM {table} {INTENDED.get(table, '')}"))
     return hashlib.sha256("\n".join(rows).encode()).hexdigest()[:16]
 
 
@@ -155,7 +155,7 @@ def seed(data: str, out: str, big: bool) -> int:
     info.update(token=token, api_fields=api.get("fields", []), api_features=api.get("features", []), main_car=one)
     con = sqlite3.connect(Path(data) / "carassistant.db")
     tables = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
-    info["counts"] = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}  # noqa: S608 (names from the schema)
+    info["counts"] = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tables}
     info["settings"] = dict(con.execute("SELECT key, value FROM settings"))
     info["user_prefs"] = [list(r) for r in con.execute("SELECT user_id, key, value FROM user_prefs")]
     info["columns"] = {t: [r[1] for r in con.execute(f"PRAGMA table_info({t})")] for t in tables}
@@ -173,11 +173,11 @@ KNOWN_UNUSED: dict[str, str] = {  # a table or column nothing reads or writes an
     "tires.rear_name": "the name of the rear axle of a set of tyres (migration 40): no field shows it since migration 54, what was typed there moved into the notes; the column stays, unused",
 }
 LISTS = (  # (function, table, page, the opening of a card of its list, whether the page loads in batches): every entry of these must be on a page
-    ("service", "service", "/e/service", '<article class="rec', True),
-    ("tasks", "tasks", "/e/tasks", '<article class="card za-card', False),
-    ("parts", "parts", "/e/parts", '<article class="rec rcpt', True),
-    ("mods", "mods", "/e/mods", '<article class="rec md-card', False),
-    ("appointments", "appointments", "/e/appointments", '<article class="rec ap-row', True),
+    ("service", "service", "/service", '<article class="rec', True),
+    ("tasks", "tasks", "/maintenance", '<article class="card za-card', False),
+    ("parts", "parts", "/parts", '<article class="rec rcpt', True),
+    ("mods", "mods", "/mods", '<article class="rec md-card', False),
+    ("appointments", "appointments", "/appointments", '<article class="rec ap-row', True),
 )
 
 
@@ -204,29 +204,29 @@ PAGES = (  # per car: what a person opens (and the old addresses of the Workshop
     "",
     "/security",
     "/map",
-    "/e/trips",
-    "/e/trips?tab=analysis",
-    "/e/trips?tab=counters",
-    "/e/trips?tab=odometer",
-    "/e/fuel",
-    "/e/service",
-    "/e/tasks",
-    "/e/parts",
-    "/e/mods",
-    "/e/tires",
-    "/e/appointments",
-    "/report",
+    "/trips",
+    "/trips?tab=analysis",
+    "/trips?tab=counters",
+    "/trips?tab=odometer",
+    "/fuel",
+    "/service",
+    "/maintenance",
+    "/parts",
+    "/mods",
+    "/tires",
+    "/appointments",
+    "/costs",
     "/docs",
     "/manual",
-    "/e/fixed",
+    "/fixed",
     "/invoices",
-    "/edit",
+    "/vehicle",
     "/integrations",
     "/plugins",
-    "/e/counters",  # old address: the km counters were a page of their own
+    "/counters",  # old address: the km counters were a page of their own
     "/odometer",  # old address: the odometer readings
-    "/e/trips?ap=2",  # old: the page of the appointments list
-    "/e/trips?opage=2",  # old: the page of the readings list
+    "/trips?ap=2",  # old: the page of the appointments list
+    "/trips?opage=2",  # old: the page of the readings list
 )
 SHARED = ("/", "/vehicles", "/more", "/about", "/settings/car", "/settings/user", "/settings/system", "/integrations")
 
@@ -289,7 +289,7 @@ def verify(data: str, out: str) -> int:
             gone = not con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone()
             check(old_n == 0 and gone, f"{table}: dropped on purpose (migration 74), it held {old_n} rows")
             continue
-        new_n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]  # noqa: S608 (names from the schema)
+        new_n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         wanted = old_n - (len(dropped) if table == "settings" else 0) + ((len(added) - 1) if table == "settings" and folded else 0)
         check(
             new_n == wanted,
@@ -396,7 +396,7 @@ def verify(data: str, out: str) -> int:
         if "vehicle_id" in cols:
             n = con.execute(
                 f"SELECT COUNT(*) FROM {table} WHERE vehicle_id IS NOT NULL AND vehicle_id NOT IN (SELECT id FROM vehicles)"
-            ).fetchone()[0]  # noqa: S608
+            ).fetchone()[0]
             if n:
                 orphans[f"{table}.vehicle_id"] = n
         if (
@@ -404,7 +404,7 @@ def verify(data: str, out: str) -> int:
         ):  # (user 0 is the notification of Home Assistant itself; an auth challenge lives for minutes)
             n = con.execute(
                 f"SELECT COUNT(*) FROM {table} WHERE user_id IS NOT NULL AND user_id <> 0 AND user_id NOT IN (SELECT id FROM users)"
-            ).fetchone()[0]  # noqa: S608
+            ).fetchone()[0]
             if n:
                 orphans[f"{table}.user_id"] = n
     check(not orphans, "no row points at a car or a person that does not exist" + (f": {orphans}" if orphans else ""))
@@ -423,7 +423,7 @@ def verify(data: str, out: str) -> int:
         + (f"; UNUSED: {dead_tables + dead_columns}" if dead_tables or dead_columns else ""),
     )
     for name in (k for k in KNOWN_UNUSED if "." not in k):
-        n = con.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]  # noqa: S608
+        n = con.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0]
         check(n == 0, f"{name}: kept on purpose, nothing reads it - and it holds no data ({n} rows)")
     with db.tx() as conn:
         for vid, car in info["cars"].items():
@@ -447,7 +447,7 @@ def verify(data: str, out: str) -> int:
             first = _request(
                 shown_client, f"/v/{car['slug']}{page}"
             )  # (a page may make an entry first - trips from a track - so the count is taken after)
-            n = con.execute(f"SELECT COUNT(*) FROM {table} WHERE vehicle_id = ?", (int(vid),)).fetchone()[0]  # noqa: S608
+            n = con.execute(f"SELECT COUNT(*) FROM {table} WHERE vehicle_id = ?", (int(vid),)).fetchone()[0]
             shown = first.text.count(card) if first.status_code == 200 else None
             for number in range(2, (-(-n // 100) + 1) if batches else 1):
                 shown += _request(shown_client, f"/v/{car['slug']}{page}?page={number}").text.count(card)
@@ -471,11 +471,11 @@ def verify(data: str, out: str) -> int:
                 "a car backup of the old release comes back as a car",
             )
             slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (new_id,)).fetchone()[0]
-        except Exception as exc:  # noqa: BLE001 (a failure of the check is the answer)
+        except Exception as exc:
             check(False, f"car backup restore failed: {exc!r}")
             slug = None
     if slug:
-        res = _request(client, f"/v/{slug}/e/service")
+        res = _request(client, f"/v/{slug}/service")
         check(res.status_code == 200, f"the restored car opens ({res.status_code})")
     try:
         backup.restore((Path(out) / "system-backup.zip").read_bytes(), "")
@@ -484,7 +484,7 @@ def verify(data: str, out: str) -> int:
             slugs = [r[0] for r in conn.execute("SELECT slug FROM vehicles")]
         bad = [s for s in slugs if _request(client, f"/v/{s}").status_code != 200]
         check(not bad and len(slugs) >= 3, f"{len(slugs)} cars open after the system restore" + (f" (not: {bad})" if bad else ""))
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         check(False, f"system backup restore failed: {exc!r}")
 
     print("F. the Plugin API is only extended")

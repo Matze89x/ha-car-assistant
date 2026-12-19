@@ -37,7 +37,7 @@ def _install(client, vid, pkg=PKG):
     client.post(f"/v/{vid}/integrations/upload", files={"package": ("plugin.json", json.dumps(pkg), "application/json")})
     with db.tx() as conn:
         item = next(a for a in addons.list_for(conn, vid) if a["addon_id"] == pkg["id"])
-    client.post(f"/v/{vid}/integrations/{item['id']}/active", data={"active": "1"})
+    client.post(f"/v/{vid}/plugins/{item['id']}/active", data={"active": "1"})
 
 
 def test_manifest_pages_are_cleaned():
@@ -52,12 +52,12 @@ def test_a_stopped_integration_has_no_page_and_a_running_one_is_in_more(client):
     vid, slug = _car(client)
     _install(client, vid)
     assert "Coding demo" in client.get(f"/v/{slug}/more").text
-    assert client.get(f"/v/{slug}/m/coding-demo").status_code == 200
+    assert client.get(f"/v/{slug}/pages/coding-demo").status_code == 200
     with db.tx() as conn:
         pk = next(a for a in addons.list_for(conn, vid) if a["addon_id"] == "coding-demo")["id"]
-    client.post(f"/v/{vid}/integrations/{pk}/active", data={})  # stop
+    client.post(f"/v/{vid}/plugins/{pk}/active", data={})  # stop
     assert "Coding demo" not in client.get(f"/v/{slug}/more").text
-    assert client.get(f"/v/{slug}/m/coding-demo", follow_redirects=False).status_code == 303
+    assert client.get(f"/v/{slug}/pages/coding-demo", follow_redirects=False).status_code == 303
 
 
 def test_a_page_of_a_package_with_its_own_entry_marks_that_entry_and_leads_back_to_more(client):
@@ -66,9 +66,9 @@ def test_a_page_of_a_package_with_its_own_entry_marks_that_entry_and_leads_back_
 
     vid, slug = _car(client)
     _install(client, vid)
-    page = client.get(f"/v/{slug}/m/coding-demo").text
+    page = client.get(f"/v/{slug}/pages/coding-demo").text
     marked = re.findall(r'<a class="mi sel" href="([^"]*)"', page)
-    assert marked == [f"/v/{slug}/m/coding-demo"], marked
+    assert marked == [f"/v/{slug}/pages/coding-demo"], marked
     back = re.search(r'class="back-btn[^"]*" href="([^"]*)"', page)
     assert back and back.group(1).endswith("/more"), back and back.group(1)
 
@@ -76,7 +76,7 @@ def test_a_page_of_a_package_with_its_own_entry_marks_that_entry_and_leads_back_
 def test_entries_original_is_written_once_and_bytes_are_compared(client):
     vid, slug = _car(client)
     _install(client, vid)
-    base = f"/v/{slug}/m/coding-demo/units"
+    base = f"/v/{slug}/pages/coding-demo/units"
     bad = client.post(base, data={"addr": "zz", "name": "J519"})
     assert bad.status_code == 400  # not hex
     client.post(base, data={"addr": "09", "name": "J519", "old": "0A 0B 0C", "new": "0a0b0d"})
@@ -100,7 +100,7 @@ def test_the_entries_of_a_sortable_page_are_put_in_order_with_the_handle(client)
     vid, slug = _car(client)
     pkg = {**PKG, "id": "sorted-demo", "pages": [{**PKG["pages"][0], "sortable": True}]}
     _install(client, vid, pkg)
-    base = f"/v/{slug}/m/sorted-demo/units"
+    base = f"/v/{slug}/pages/sorted-demo/units"
     for name, addr in (("A", "01"), ("B", "02"), ("C", "03")):
         client.post(base, data={"addr": addr, "name": name})
     with db.tx() as conn:
@@ -112,7 +112,7 @@ def test_the_entries_of_a_sortable_page_are_put_in_order_with_the_handle(client)
     assert r.status_code == 200 and r.json() == {"ok": True}
     with db.tx() as conn:
         assert [r["id"] for r in pagemods.rows(conn, vid, "sorted-demo", "units")] == [ids[2], ids[0], ids[1]]
-    plain = client.get(f"/v/{slug}/m/coding-demo/units").text
+    plain = client.get(f"/v/{slug}/pages/coding-demo/units").text
     assert 'class="grip"' not in plain and "data-sort-post" not in plain  # a page that is not sortable has no handle
 
 
@@ -128,7 +128,7 @@ def test_entries_are_part_of_the_vehicle_backup(client):
 
     vid, slug = _car(client)
     _install(client, vid)
-    client.post(f"/v/{slug}/m/coding-demo/units", data={"addr": "09", "name": "J519", "old": "0A0B"})
+    client.post(f"/v/{slug}/pages/coding-demo/units", data={"addr": "09", "name": "J519", "old": "0A0B"})
     with db.tx() as conn:
         raw = vehiclebackup.export(conn, vid)
     assert b"J519" in __import__("zipfile").ZipFile(__import__("io").BytesIO(raw)).read("vehicle.json")
@@ -161,7 +161,7 @@ def test_a_plugin_can_read_the_entries_through_the_connector_api(client):
 
     vid, slug = _car(client)
     _install(client, vid)
-    client.post(f"/v/{slug}/m/coding-demo/units", data={"addr": "09", "name": "J519"})
+    client.post(f"/v/{slug}/pages/coding-demo/units", data={"addr": "09", "name": "J519"})
     with db.tx() as conn:
         token = connectors.create_token(conn, "reader", vid)
     got = client.get(f"/api/v1/vehicles/{vid}/modules/coding-demo/units", headers={"Authorization": f"Bearer {token}"})
@@ -173,8 +173,8 @@ def test_a_plugin_can_read_the_entries_through_the_connector_api(client):
 def test_without_a_current_value_nothing_counts_as_changed(client):
     vid, slug = _car(client)
     _install(client, vid)
-    client.post(f"/v/{slug}/m/coding-demo/units", data={"addr": "17", "name": "Cluster", "old": "00FF10"})
-    page = client.get(f"/v/{slug}/m/coding-demo/units").text
+    client.post(f"/v/{slug}/pages/coding-demo/units", data={"addr": "17", "name": "Cluster", "old": "00FF10"})
+    page = client.get(f"/v/{slug}/pages/coding-demo/units").text
     assert "pm-byte ch" not in page and "FF" in page
 
 
@@ -188,12 +188,12 @@ def test_an_integration_page_can_sit_in_the_navigation_bar(client):
         assert navigation.X + "coding-demo" in dict(navigation.order(conn, vid)) and navigation.X + "coding-demo" not in dict(
             navigation.slots(conn, vid)
         )
-    client.post(f"/v/{vid}/integrations/{pk}/bar", data={"way": "in"})
+    client.post(f"/v/{vid}/plugins/{pk}/bar", data={"way": "in"})
     with db.tx() as conn:
         assert navigation.X + "coding-demo" in dict(navigation.slots(conn, vid))
-    page = client.get(f"/v/{slug}/m/coding-demo").text
-    assert f'href="/v/{slug}/m/coding-demo"' in page and "Coding demo" in page  # the bar item has its own name and path
-    client.post(f"/v/{vid}/integrations/{pk}/bar", data={"way": "out"})
+    page = client.get(f"/v/{slug}/pages/coding-demo").text
+    assert f'href="/v/{slug}/pages/coding-demo"' in page and "Coding demo" in page  # the bar item has its own name and path
+    client.post(f"/v/{vid}/plugins/{pk}/bar", data={"way": "out"})
     with db.tx() as conn:
         assert navigation.X + "coding-demo" not in dict(navigation.slots(conn, vid))
 
@@ -206,10 +206,10 @@ def test_the_switch_in_the_integrations_list_starts_and_stops(client):
     assert (
         "Coding demo" in client.get(f"/v/{slug}/integrations").text.split('id="navigation"')[1]
     )  # listed with the pages in the navigation editor
-    assert client.post(f"/v/{vid}/integrations/{pk}/active", data={"enabled": "0", "ajax": "1"}).status_code == 204
+    assert client.post(f"/v/{vid}/plugins/{pk}/active", data={"enabled": "0", "ajax": "1"}).status_code == 204
     with db.tx() as conn:
         assert not addons.get(conn, vid, pk)["active"]
-    client.post(f"/v/{vid}/integrations/{pk}/active", data={"enabled": "1", "ajax": "1"})
+    client.post(f"/v/{vid}/plugins/{pk}/active", data={"enabled": "1", "ajax": "1"})
     with db.tx() as conn:
         assert addons.get(conn, vid, pk)["active"]
 
@@ -255,9 +255,9 @@ def test_reminder_counts_kilometres_and_refuels_and_done_starts_again(client):
         assert reminders.done(conn, vid, "additive-demo", "additive")
         assert not reminders.status(conn, vid)[0]["due"]
         pk = next(a for a in addons.list_for(conn, vid) if a["addon_id"] == "additive-demo")["id"]
-    client.post(f"/v/{vid}/integrations/{pk}/setup", data={"mode": "refuels", "every_km": "1000", "every_refuels": "2"})
+    client.post(f"/v/{vid}/plugins/{pk}/setup", data={"mode": "refuels", "every_km": "1000", "every_refuels": "2"})
     for _ in range(2):
-        client.post(f"/v/{slug}/e/fuel", data={"date": "2026-11-01", "amount": "40", "price_total": "60", "odometer_km": str(base + 1300)})
+        client.post(f"/v/{slug}/fuel", data={"date": "2026-11-01", "amount": "40", "price_total": "60", "odometer_km": str(base + 1300)})
     with db.tx() as conn:
         st = reminders.status(conn, vid)[0]
     assert st["mode"] == "refuels" and st["due"] and st["left"] == 0  # after the second refuel
@@ -273,15 +273,15 @@ def test_a_running_integration_with_a_reminder_gets_a_widget_a_fuel_card_and_a_d
     _install(client, vid, ADDITIVE)
     with db.tx() as conn:
         assert "x-additive-demo-additive" in [w.key for w in widgets.layout(conn, vid)]
-    home, fuel = client.get(f"/v/{slug}").text, client.get(f"/v/{slug}/e/fuel").text
+    home, fuel = client.get(f"/v/{slug}").text, client.get(f"/v/{slug}/fuel").text
     assert (
         'data-k="x-additive-demo-additive"' in home and 'class="card reminder' not in fuel
     )  # a widget on the dashboard; no card on the fuel page
     with db.tx() as conn:
         summary.record_odometer(conn, vid, 51500, "manual")
-    assert "card reminder" not in client.get(f"/v/{slug}/e/fuel").text
+    assert "card reminder" not in client.get(f"/v/{slug}/fuel").text
     r = client.post(f"/v/{slug}/reminders/additive-demo/additive/done", data={"back": "fuel"}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].endswith("/e/fuel?m=saved")
+    assert r.status_code == 303 and r.headers["location"].endswith("/fuel?m=saved")
     with db.tx() as conn:
         assert not reminders.status(conn, vid)[0]["due"]
     # the widget can be moved and hidden like every widget
@@ -295,8 +295,8 @@ def test_search_and_only_changed_show_where_the_page_asks_for_them(client):
     pkg = {**PKG, "id": "coding-search", "pages": [{**PKG["pages"][0], "search": True}]}
     vid, slug = _car(client)
     _install(client, vid, pkg)
-    client.post(f"/v/{slug}/m/coding-search/units", data={"addr": "09", "name": "J519", "old": "0A", "new": "0B"})
-    page = client.get(f"/v/{slug}/m/coding-search/units").text
+    client.post(f"/v/{slug}/pages/coding-search/units", data={"addr": "09", "name": "J519", "old": "0A", "new": "0B"})
+    page = client.get(f"/v/{slug}/pages/coding-search/units").text
     assert 'id="pm-q"' in page and 'id="pm-only"' in page and 'data-changed="1"' in page
     plain = {
         **PKG,
@@ -304,8 +304,8 @@ def test_search_and_only_changed_show_where_the_page_asks_for_them(client):
         "pages": [{**PKG["pages"][0], "fields": [f for f in PKG["pages"][0]["fields"] if f["key"] in ("addr", "name")]}],
     }
     _install(client, vid, plain)
-    client.post(f"/v/{slug}/m/coding-plain/units", data={"addr": "09", "name": "J519"})
-    assert 'id="pm-q"' not in client.get(f"/v/{slug}/m/coding-plain/units").text  # no search, no comparison: no tools
+    client.post(f"/v/{slug}/pages/coding-plain/units", data={"addr": "09", "name": "J519"})
+    assert 'id="pm-q"' not in client.get(f"/v/{slug}/pages/coding-plain/units").text  # no search, no comparison: no tools
 
 
 def test_a_plugin_can_write_entries_through_the_connector_api(client):
@@ -351,7 +351,7 @@ def test_a_list_setting_keeps_rows_of_name_and_value(client):
         "stations__2n": "Two | evil",
         "stations__2v": "a|b",
     }
-    client.post(f"/v/{vid}/integrations/{item['id']}/setup", data=form)
+    client.post(f"/v/{vid}/plugins/{item['id']}/setup", data=form)
     with db.tx() as conn:
         item = addons.get(conn, vid, item["id"])
     assert (
@@ -361,7 +361,7 @@ def test_a_list_setting_keeps_rows_of_name_and_value(client):
         {"name": "Radio One", "value": "https://example.com/one"},
         {"name": "Two evil", "value": "a b"},
     ]
-    page = client.get(f"/v/{slug}/integrations/{item['id']}/settings").text
+    page = client.get(f"/v/{slug}/plugins/{item['id']}/settings").text
     assert 'name="stations__0n"' in page and 'value="Radio One"' in page and 'name="stations__1v"' in page and "lf-add" in page
 
 
@@ -412,7 +412,7 @@ def test_a_reminder_plan_moves_on_with_every_refuel_and_keeps_a_history(client):
         assert reminders.plan_filled(conn, vid, "plan-demo", "plan", 0, True)
         assert reminders.plan_set(conn, vid, "plan-demo", "plan", step=1)
         assert reminders.status(conn, vid)[0]["due"] is True and reminders.status(conn, vid)[0]["title"] == "Alpha (250 ml)"
-    page = client.get(f"/v/{slug}/m/plan-demo")
+    page = client.get(f"/v/{slug}/pages/plan-demo")
     assert page.status_code == 200 and "pl-steps" in page.text and "Alpha" in page.text
     assert client.post(f"/v/{slug}/reminders/plan-demo/plan/plan", data={"advance": "1"}, follow_redirects=False).status_code == 303
 
@@ -464,7 +464,7 @@ def test_manifest_keeps_date_secret_and_order():
 def test_history_page_is_sorted_by_date_and_validates_dates(client):
     vid, slug = _car(client)
     _install(client, vid, HISTORY_PKG)
-    url = f"/v/{slug}/m/coding-history/history"
+    url = f"/v/{slug}/pages/coding-history/history"
     for day, what in (("2026-01-05", "First"), ("2026-03-01", "Third"), ("2026-02-10", "Second")):
         assert client.post(url, data={"date": day, "what": what, "unit": "09"}, follow_redirects=False).status_code == 303
     page = client.get(url).text
@@ -478,7 +478,7 @@ def test_an_access_code_is_hidden_until_shown_and_never_leaves(client):
 
     vid, slug = _car(client)
     _install(client, vid, HISTORY_PKG)
-    url = f"/v/{slug}/m/coding-history/units"
+    url = f"/v/{slug}/pages/coding-history/units"
     client.post(url, data={"name": "Central", "access": "12345-X"})
     with db.tx() as conn:
         row = conn.execute("SELECT id FROM module_rows WHERE page = 'units'").fetchone()
@@ -509,7 +509,7 @@ def test_access_codes_stay_out_of_the_plain_vehicle_backup(client):
 
     vid, slug = _car(client)
     _install(client, vid, HISTORY_PKG)
-    client.post(f"/v/{slug}/m/coding-history/units", data={"name": "Central", "access": "12345-X"})
+    client.post(f"/v/{slug}/pages/coding-history/units", data={"name": "Central", "access": "12345-X"})
 
     def modules(raw):
         return json.loads(zipfile.ZipFile(io.BytesIO(raw)).read("vehicle.json"))["modules"]
@@ -543,13 +543,13 @@ def test_the_order_of_the_navigation_editor_rules_bar_and_more_for_every_kind_of
     with db.tx() as conn:
         assert [k for k, _i in navigation.order(conn, vid)][:7] == order  # saved and read back
     page = client.get(f"/v/{slug}/more").text
-    assert page.index("/m/second-one") < page.index(f'{modules.BY_KEY[fixed].path}"') < page.index("/m/coding-demo")
+    assert page.index("/pages/second-one") < page.index(f'{modules.BY_KEY[fixed].path}"') < page.index("/pages/coding-demo")
     # moved into the bar: it leads the bar and leaves More
     order2 = ["x-coding-demo", *bar[:3], "x-second-one", fixed, bar[3]]
     client.post(f"/v/{slug}/navigation", data={"m": order2, "i": [""] * len(order2), "ajax": "1"})
     with db.tx() as conn:
         assert next(k for k, _i in navigation.slots(conn, vid)) == "x-coding-demo"
-    assert client.get(f"/v/{slug}/more").text.count("/m/coding-demo") == 1  # only the bar link, not repeated in More
+    assert client.get(f"/v/{slug}/more").text.count("/pages/coding-demo") == 1  # only the bar link, not repeated in More
 
 
 def test_the_groups_of_a_package_become_the_windows_of_its_forms():

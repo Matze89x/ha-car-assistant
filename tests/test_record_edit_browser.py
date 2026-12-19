@@ -46,7 +46,7 @@ def test_a_tap_on_a_card_does_not_open_the_date_sheet_on_a_phone():
         seed = "import sys; from pathlib import Path; import make_screenshots as ms; ms.seed(Path(sys.argv[1]), 'en')"
         subprocess.run([sys.executable, "-c", seed, str(data)], check=True, env=env, capture_output=True, timeout=120)
         with serving(env) as base:
-            url = f"{base}/v/{ms.DIESEL}/e/service"
+            url = f"{base}/v/{ms.DIESEL}/service"
             with Browser() as b:
                 tap_card = "document.querySelector('[data-rec-edit] .rec-title').click()"
                 tap_add = "document.querySelector('[data-add-toggle]').click()"

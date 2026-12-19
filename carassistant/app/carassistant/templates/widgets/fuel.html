@@ -1,6 +1,6 @@
 {% from "_macros.html" import widget with context %}
 {% if last_fuel %}
-{% call widget('fuel', 'c1', _('nav.fuel'), '/e/fuel', w.size) %}
+{% call widget('fuel', 'c1', _('nav.fuel'), '/fuel', w.size) %}
   {% if tank_pct is not none %}{% for p in (50, 25, 15) %}{% if tank_pct >= p %}<i class="wd-calm-p{{ p }}" hidden></i>{% endif %}{% endfor %}{% endif %}
   <div class="wd-v">{% if last_fuel.amount %}{{ fnum(units.v(last_fuel.amount, unit), 1) }} <small>{{ units.vol_unit(unit) }}</small>{% else %}–{% endif %}</div>
   <div class="wd-s">{{ fdate(last_fuel.date) }}{% if last_fuel.price_total %} · {{ fnum(last_fuel.price_total, 2) }} {{ units.cur }}{% endif %}</div>
