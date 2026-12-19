@@ -42,3 +42,26 @@ def test_a_plugin_without_pages_adds_nothing(client):
     _install_plugin(client, vid, {"id": "no-pages", "kind": "plugin", "name": "No pages", "version": "1"})
     with db.tx() as conn:
         assert all(m["addon_id"] != "no-pages" for m in pagemods.active_modules(conn, vid))
+
+
+def test_a_plugin_may_carry_reminder_rules_like_an_integration(client):
+    from carassistant import reminders
+
+    vid, _slug = _car(client)
+    pkg = {
+        "id": "plug-rem",
+        "kind": "plugin",
+        "name": "Plugin reminder",
+        "version": "1",
+        "icon": "oil",
+        "settings": [{"key": "km", "label": "Every km", "type": "number", "default": "5000"}],
+        "reminders": [{"id": "r1", "title": "Check it", "text_due": "Check it now", "icon": "oil", "km_setting": "km"}],
+    }
+    with db.tx() as conn:
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(pkg).encode()))
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+    with db.tx() as conn:
+        assert [r["id"] for r in reminders.running(conn, vid) if r["addon_id"] == "plug-rem"] == ["r1"]
+        conn.execute("UPDATE vehicle_addons SET active = 0 WHERE id = ?", (pk,))
+    with db.tx() as conn:
+        assert not [r for r in reminders.running(conn, vid) if r["addon_id"] == "plug-rem"]  # switched off: no reminder

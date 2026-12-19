@@ -59,13 +59,13 @@ def _number(value, default: float) -> float:
 
 
 def running(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
-    """Reminder rules of the running integrations of this vehicle, each with its settings (defaults filled in) and the translations."""
+    """Reminder rules of the running packages (integrations and plugins alike) of this vehicle, each with its settings (defaults filled in) and the translations."""
     from . import addons, config
 
     lang = config.language()
     out = []
     for a in addons.list_for(conn, vehicle_id):
-        if a["kind"] != "integration" or not a["active"] or a["missing"]:
+        if not a["active"] or a["missing"]:
             continue
         for rule in a["m"].get("reminders", []):
             texts = (rule.get("l10n") or {}).get(lang) or {}

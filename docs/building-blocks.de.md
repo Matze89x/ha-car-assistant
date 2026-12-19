@@ -22,6 +22,7 @@ Ein Paket (Plugin oder Integration) beschreibt seine Seiten in der `plugin.json`
 - **Schritt 1 (0.8.22): gezeichnete Seiten für Plugins.** `pagemods.active_modules` listet Plugins und Integrationen mit demselben Code; ein Plugin beschreibt `display`-, `table`-, `chart`-, `text`- und Listen-Seiten genau wie eine Integration.
 - **Schritt 2 (0.8.22): Link und Knopf in einer Textseite.** `{"link": {"url": "https://…", "label"}}` und `{"button": "<id>"}` neben Überschriften, Absätzen und Listen; der Knopf ist der von der Kachel des Pakets (gleiche Route, gleiche Rückfrage bei einem gefährlichen Befehl).
 - **Ein Testpaket** (`tools/design_pages.py`): jede Art Seite in einem erfundenen Paket, für ein Plugin und für eine Integration gezeichnet; `tests/test_design_pages.py` hält es vollständig. Hochladen zum Ausprobieren eines neuen Aussehens: `python tools/design_pages.py [plugin|integration] > plugin.json`. (Das Gegenstück für die Einstellungen ist `tools/design_variants.py`.)
+- **Schritt 3 (0.8.22): Erinnerungsregeln für Plugins.** `reminders` in der `plugin.json` eines Plugins laufen jetzt wie die einer Integration.
 
 ## Der Plan in kleinen Schritten
 
