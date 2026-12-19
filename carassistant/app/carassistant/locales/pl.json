@@ -1219,7 +1219,7 @@
   "dbg.intro": "Debugowanie prosi wtyczkę pojazdu {car}, aby wysyłała tu swoje wpisy dziennika. Gdy jest wyłączone, wtyczka nic nie wysyła i nic nie jest przechowywane.",
   "dbg.switch": "Debugowanie włączone",
   "dbg.state_on": "Włączone: wtyczka jest proszona o wysyłanie wpisów dziennika.",
-  "dbg.state_off": "Wyłączone: żadne wpisy dziennika nie są przyjmowane.",
+  "dbg.state_off": "Wyłączone: zapisywane jest tylko to, co przepływa w obie strony, bez szczegółów debugowania.",
   "dbg.log": "Dziennik",
   "dbg.clear": "Wyczyść dziennik",
   "dbg.confirm_clear": "Usunąć wszystkie wpisy dziennika tego pojazdu?",

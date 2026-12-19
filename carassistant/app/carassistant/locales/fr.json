@@ -1628,7 +1628,7 @@
   "log.problems": "Problèmes",
   "addon.debug": "Débogage",
   "dbg.state_on": "Activé : le plugin est invité à envoyer ses lignes de journal.",
-  "dbg.state_off": "Désactivé : aucune ligne de journal n'est acceptée.",
+  "dbg.state_off": "Désactivé : seul ce qui circule dans les deux sens est noté, sans détails de débogage.",
   "dbg.keep": "Conservé : les {n} lignes les plus récentes de chaque plugin, {d} jours au plus (Réglages → Système).",
   "dbg.state_empty": "Rien n'a encore été envoyé.",
   "dbg.body": "Envoyé",

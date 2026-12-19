@@ -875,6 +875,7 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 /* debug log */
 .dbg-log { font: 12px/1.5 "Space Mono", ui-monospace, monospace; display: grid; gap: 2px; max-height: 60vh; overflow: auto; margin-top: 10px; }
 .dbg-line { display: grid; grid-template-columns: 62px 44px minmax(0, 1fr); gap: 8px; padding: 3px 6px; border-radius: var(--r-s); }
+.dbg-line.dbg-call { grid-template-columns: 62px auto auto minmax(0, 1fr); }
 .dbg-line.dbg-state { grid-template-columns: 62px minmax(110px, 240px) minmax(0, 1fr); }
 .dbg-state .dbg-lv { text-transform: none; font-size: 12px; letter-spacing: 0; overflow-wrap: anywhere; }
 .dbg-line:nth-child(odd) { background: rgba(var(--fg-rgb), .04); }
