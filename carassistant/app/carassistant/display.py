@@ -99,6 +99,12 @@ def _number(text) -> float | None:
     return None
 
 
+def _decimal_sign(text: str, lang: str) -> str:
+    from . import i18n
+
+    return i18n.decimal_text(text, lang)
+
+
 def _label(item: dict, lang: str) -> tuple[str, dict]:
     own = (item.get("l10n") or {}).get(lang) or (item.get("l10n") or {}).get(lang.split("-")[0]) or {}
     return own.get("label") or item["label"], own
@@ -408,6 +414,8 @@ def build(
             text = found[0]
             if value is not None and "decimals" in item:
                 text = f"{value:.{item['decimals']}f}"
+            if value is not None and isinstance(text, str):
+                text = _decimal_sign(text, lang)  # a number is written the way the language writes it (3,64 in German)
         limit = item.get("max")
         if "max_signal" in item or "max_data" in item:
             got = read(item, "max_signal", "max_data")
