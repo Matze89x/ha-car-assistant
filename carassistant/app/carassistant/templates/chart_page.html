@@ -8,9 +8,9 @@
 {% else %}
 <div class="card chart" id="chart" data-url="{{ base }}{{ data_url }}" data-key="{{ key }}">
   <div class="chart-bar">
-    <label class="tf-field"><span class="tf-l">{{ _('chart.series') }}</span><select id="chart-series">{% for c in choices %}<option value="{{ c.key }}"{{ ' selected' if c.key == key }}>{{ c.label }}</option>{% endfor %}</select></label>
-    <div class="chart-drive"><button type="button" class="ghost-btn small" id="chart-prev" aria-label="{{ _('chart.prev') }}">{{ icon('chevron-left', 18) }}</button><select id="chart-drive" aria-label="{{ _('chart.drive') }}"></select><button type="button" class="ghost-btn small" id="chart-next" aria-label="{{ _('chart.next') }}">{{ icon('chevron-right', 18) }}</button></div>
-    <button type="button" class="ghost-btn small" id="chart-all">{{ icon('refresh', 16) }}<span>{{ _('chart.all') }}</span></button>
+    <label class="tf-field chart-ctl"><span class="tf-l">{{ _('chart.series') }}</span><select id="chart-series">{% for c in choices %}<option value="{{ c.key }}"{{ ' selected' if c.key == key }}>{{ c.label }}</option>{% endfor %}</select></label>
+    <div class="tf-field chart-ctl"><span class="tf-l">{{ _('chart.drive') }}</span><div class="chart-drive"><button type="button" class="ghost-btn" id="chart-prev" aria-label="{{ _('chart.prev') }}">{{ icon('chevron-left', 18) }}</button><select id="chart-drive" aria-label="{{ _('chart.drive') }}"></select><button type="button" class="ghost-btn" id="chart-next" aria-label="{{ _('chart.next') }}">{{ icon('chevron-right', 18) }}</button></div></div>
+    <div class="tf-field chart-ctl"><span class="tf-l" aria-hidden="true">&nbsp;</span><button type="button" class="ghost-btn" id="chart-all">{{ icon('refresh', 16) }}<span>{{ _('chart.all') }}</span></button></div>
   </div>
   <div class="chart-read" id="chart-read" aria-live="polite">&nbsp;</div>
   <svg id="chart-svg" class="chart-svg" role="img" aria-label="{{ page.title }}"></svg>
