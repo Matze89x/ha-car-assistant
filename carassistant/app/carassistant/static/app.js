@@ -2014,7 +2014,9 @@ document.addEventListener("input", function (event) {
   }
   function localX(e) { var r = svg.getBoundingClientRect(); return (e.clientX - r.left) * (width() / r.width); }
   function show(p) { hover = p; read.textContent = p ? (Math.round(p[1] * 100) / 100) + (unit ? " " + unit : "") + " · " + stamp(p[0], true) : "\u00a0"; draw(); }
+  function selectLast(k) { var a = drives.slice(-k).filter(function (d) { return d.points.length; }); var e = a.length ? extent(a) : null; if (e) { full0(); setView(e[0], e[1]); } }
   function selectDrive(n) {
+    if (typeof n === "string") { driveSel.value = n; selectLast(parseInt(n.slice(5), 10)); return; }
     if (n < 0) { driveSel.value = "all"; setView(full[0], full[1]); return; }
     driveSel.value = String(n); var e = extent([drives[n]]); if (e) { var pad = (e[1] - e[0]) * 0.02; full0(); setView(e[0] - pad, e[1] + pad); }
   }
@@ -2029,6 +2031,7 @@ document.addEventListener("input", function (event) {
     window.fetch(box.getAttribute("data-url") + "?key=" + encodeURIComponent(key), { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
       drives = d.drives || []; unit = d.unit || ""; compress(); hover = null; read.textContent = "\u00a0";
       driveSel.innerHTML = ""; var all = document.createElement("option"); all.value = "all"; all.textContent = "\u2013"; driveSel.appendChild(all);
+      [3, 5, 10, 20].forEach(function (k) { if (drives.length > k) { var l = document.createElement("option"); l.value = "last:" + k; l.textContent = (box.getAttribute("data-last") || "").replace("{n}", k); driveSel.appendChild(l); } });
       drives.forEach(function (dr, n) { var o = document.createElement("option"); o.value = String(n); o.textContent = (n + 1) + " \u00b7 " + (dr.points.length ? stamp(dr.points[0][0], true) : ""); driveSel.appendChild(o); });
       full = extent(drives); document.getElementById("chart-empty").hidden = !!full; svg.style.display = full ? "" : "none";
       view = full ? full.slice() : null; draw();
@@ -2051,9 +2054,9 @@ document.addEventListener("input", function (event) {
   svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
   svg.addEventListener("dblclick", function () { if (full) { driveSel.value = "all"; setView(full[0], full[1]); } });
   svg.addEventListener("mouseleave", function () { show(null); });
-  driveSel.addEventListener("change", function () { selectDrive(driveSel.value === "all" ? -1 : parseInt(driveSel.value, 10)); });
-  document.getElementById("chart-prev").addEventListener("click", function () { var n = driveSel.value === "all" ? drives.length : parseInt(driveSel.value, 10); if (drives.length) { selectDrive(Math.max(0, n - 1)); } });
-  document.getElementById("chart-next").addEventListener("click", function () { var n = driveSel.value === "all" ? -1 : parseInt(driveSel.value, 10); if (drives.length) { selectDrive(Math.min(drives.length - 1, n + 1)); } });
+  driveSel.addEventListener("change", function () { var v = driveSel.value; selectDrive(v === "all" ? -1 : (v.indexOf("last:") === 0 ? v : parseInt(v, 10))); });
+  document.getElementById("chart-prev").addEventListener("click", function () { var n = isNaN(parseInt(driveSel.value, 10)) ? drives.length : parseInt(driveSel.value, 10); if (drives.length) { selectDrive(Math.max(0, n - 1)); } });
+  document.getElementById("chart-next").addEventListener("click", function () { var n = isNaN(parseInt(driveSel.value, 10)) ? -1 : parseInt(driveSel.value, 10); if (drives.length) { selectDrive(Math.min(drives.length - 1, n + 1)); } });
   document.getElementById("chart-all").addEventListener("click", function () { if (full) { driveSel.value = "all"; setView(full[0], full[1]); } });
   document.getElementById("chart-series").addEventListener("change", function () { load(this.value); });
   window.addEventListener("resize", draw);

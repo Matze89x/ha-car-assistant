@@ -3954,5 +3954,6 @@
   "chart.drive": "Przejazd",
   "chart.prev": "Poprzedni przejazd",
   "chart.next": "Następny przejazd",
-  "chart.all": "Wszystko"
+  "chart.all": "Wszystko",
+  "chart.last": "Ostatnie przejazdy: {n}"
 }

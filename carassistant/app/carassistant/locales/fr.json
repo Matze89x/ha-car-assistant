@@ -3921,5 +3921,6 @@
   "chart.drive": "Trajet",
   "chart.prev": "Trajet précédent",
   "chart.next": "Trajet suivant",
-  "chart.all": "Tout"
+  "chart.all": "Tout",
+  "chart.last": "{n} derniers trajets"
 }

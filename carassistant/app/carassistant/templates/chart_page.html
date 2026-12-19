@@ -6,7 +6,7 @@
 {% if not choices %}
 <div class="card empty-state">{{ icon(mod.icon, 36) }}<p>{{ page.empty or _('dsp.empty') }}</p></div>
 {% else %}
-<div class="card chart" id="chart" data-url="{{ base }}{{ data_url }}" data-key="{{ key }}">
+<div class="card chart" id="chart" data-url="{{ base }}{{ data_url }}" data-key="{{ key }}" data-last="{{ _('chart.last') }}">
   <div class="chart-bar">
     <label class="tf-field chart-ctl"><span class="tf-l">{{ _('chart.series') }}</span><select id="chart-series">{% for c in choices %}<option value="{{ c.key }}"{{ ' selected' if c.key == key }}>{{ c.label }}</option>{% endfor %}</select></label>
     <div class="tf-field chart-ctl"><span class="tf-l">{{ _('chart.drive') }}</span><div class="chart-drive"><button type="button" class="ghost-btn" id="chart-prev" aria-label="{{ _('chart.prev') }}">{{ icon('chevron-left', 18) }}</button><select id="chart-drive" aria-label="{{ _('chart.drive') }}"></select><button type="button" class="ghost-btn" id="chart-next" aria-label="{{ _('chart.next') }}">{{ icon('chevron-right', 18) }}</button></div></div>
