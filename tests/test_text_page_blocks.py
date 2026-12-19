@@ -74,7 +74,7 @@ def test_a_hint_and_help_that_folds_open_are_blocks_of_a_text_page():
             {"note": "   "},
         ]
     )
-    assert [list(b)[0] for b in blocks] == ["note", "note", "more"]
+    assert [next(iter(b)) for b in blocks] == ["note", "note", "more"]
     assert blocks[0]["level"] == "warn" and blocks[1]["level"] == "info"  # an unknown level is a plain hint
     assert blocks[0]["l10n"]["de"] == {"note": "Zuerst die Zündung einschalten."}
     assert blocks[2]["l10n"]["de"] == {"more": "Nur dann antwortet das Auto.", "title": "Warum?"}
