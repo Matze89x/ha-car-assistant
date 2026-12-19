@@ -308,7 +308,7 @@ def test_routes_may_not_cover_the_app_or_each_other(client):
 
 
 def test_a_package_that_is_switched_off_holds_no_route(client):
-    """After a takeover the old package rests: the new one may use its routes; the old one may not be switched on while the new one runs."""
+    """A package that is switched off rests: the other one may use its routes; the old one may not be switched on while the new one runs."""
     vid, pk = _install(client)  # holds /svc/x/ and is on
     twin = {**MANIFEST, "id": "twin-svc"}  # the same routes under another id (the new package)
     with db.tx() as conn:

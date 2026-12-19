@@ -41,7 +41,6 @@ from . import (
     sources,
     startlist,
     status,
-    takeover,
     transform,
     updprogress,
 )
@@ -681,7 +680,6 @@ def _settings_page(
 
     conv = addon["kind"] == "plugin" and manage
     with db.tx() as conn:
-        take_from = takeover.candidates(conn, vid, addon["id"]) if manage else []
         raw_io = rawdata.channels(conn, vid, addon["id"], t) if addon["kind"] == "plugin" else {}
         if addon["kind"] == "plugin":
             raw_io = {
@@ -694,7 +692,6 @@ def _settings_page(
         "addon_settings.html",
         raw_io=raw_io,
         conv_rules=conv_rules,
-        take_from=take_from,
         conv_on=conv,
         conv_expects=CHANNEL_SAMPLES,
         hb=hb,
@@ -1787,36 +1784,6 @@ async def addons_delete(request: Request, vid: int, aid: int):
         )  # stops the service and deletes its data, environment, files and (when no other car uses it) its code
     events.changed()
     return go(request, _where(kind, vid), "addon.removed")
-
-
-@app.post("/v/{vid}/plugins/{aid}/takeover")
-@app.post("/v/{vid}/integrations/{aid}/takeover")
-async def addons_takeover(request: Request, vid: int, aid: int):
-    """An administrator takes over everything of an old package of this car (settings, token, bindings, page rows, log, saved values, data folder)."""
-    if (denied := _guard(request, vid)) is not None:
-        return denied
-    form = await request.form()
-    try:
-        old_pk = int(str(form.get("from") or ""))
-    except ValueError:
-        return go(request, f"/v/{vid}/plugins/{aid}/settings", "takeover.err_pair")
-    with db.tx() as conn:
-        new = addons.get(conn, vid, aid)
-        old = addons.get(conn, vid, old_pk)
-    if not new or not old:
-        return go(request, f"/v/{vid}/plugins/{aid}/settings", "takeover.err_pair")
-    await run_in_threadpool(pluginsvc.stop, old["id"])  # both services rest while their data is copied
-    await run_in_threadpool(pluginsvc.stop, new["id"])
-    try:
-        with db.tx() as conn:
-            takeover.copy_data(conn, vid, new["id"], old["id"])
-        if addons.needs_package(new["m"]) and addons.needs_package(old["m"]):
-            await run_in_threadpool(takeover.copy_files, vid, new, old)
-    except takeover.TakeoverError as e:
-        return go(request, f"/v/{vid}/{new['kind']}s/{aid}/settings", e.key)
-    pluginsvc.restart(new["id"])
-    events.changed()
-    return go(request, f"/v/{vid}/{new['kind']}s/{aid}/settings", "takeover.done")
 
 
 @app.get("/v/{vid}/plugins/{aid}/service")

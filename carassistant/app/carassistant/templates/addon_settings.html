@@ -106,19 +106,6 @@
   </div>
 </section>
 {% endif %}
-{# Take over from an old package of this car: one press copies its settings, token, bindings, rows, log, saved values and data folder (takeover.py). #}
-{% if take_from %}
-<section class="card addon-takeover"{{ tabfor() }}>
-  <h2>{{ icon('swap', 20) }} {{ _('takeover.title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('takeover.text') }}</p>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/takeover" data-confirm="{{ _('takeover.confirm') }}" data-confirm-title="{{ _('takeover.title') }}" data-confirm-ok="{{ _('takeover.go') }}" class="tk-form">
-    <select name="from" aria-label="{{ _('takeover.from') }}">
-      {% for o in take_from %}<option value="{{ o.id }}">{{ o.label }}</option>{% endfor %}
-    </select>
-    <button class="danger">{{ icon('swap', 18) }}<span>{{ _('takeover.go') }}</span></button>
-  </form>
-</section>
-{% endif %}
 {# Every package, a plugin or an integration, is removed here too (the trash button of its card does the same) #}
 {# A danger zone: red edge, what is lost said plainly, the red button bottom right - and the question names the plugin (static/app.js, data-confirm-title / -ok). #}
 <section class="card addon-danger"{{ tabfor() }}>

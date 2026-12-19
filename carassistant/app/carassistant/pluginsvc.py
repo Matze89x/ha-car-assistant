@@ -302,7 +302,7 @@ def route_holders(conn, addon: dict) -> list[tuple[str, dict | None]]:
     others = []
     for row in conn.execute(
         "SELECT a.addon_id, a.manifest, v.name AS car FROM vehicle_addons a JOIN vehicles v ON v.id = a.vehicle_id"
-        " WHERE a.id != ? AND a.status != 'missing' AND a.active = 1",  # a package that is switched off holds no route (after a takeover the old one rests)
+        " WHERE a.id != ? AND a.status != 'missing' AND a.active = 1",  # a package that is switched off holds no route
         (addon["id"],),
     ):
         m = json.loads(row["manifest"])

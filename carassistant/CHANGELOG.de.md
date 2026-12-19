@@ -12,7 +12,7 @@ Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie
 - **Neu:** Ein Knopf in einer Tabellenzeile antwortet mit einer kleinen Meldung des Plugins (Info, Warnung oder Fehler), ohne die Seite zu verlassen; danach liest sich die Tabelle neu.
 - **Neu:** Eine Tabellenseite darf nach Spaltenköpfen sortieren, mit einem Suchfeld filtern, ein Symbol vor einer Zeile zeigen und Knöpfe des Pakets in jeder Zeile tragen (das Plugin bekommt die Zeile, auf der gedrückt wurde).
 - **Neu:** Ein Schalter eines Pakets darf vor dem Ausschalten fragen (`confirm_off`), für das, was sich nicht zurücknehmen lässt.
-- **Verbessert:** Die Meldung, wenn zwei Pakete dieselbe Adresse wollen, sagt jetzt, was zu tun ist: *Aus altem Paket übernehmen* drücken, statt das alte zuerst zu löschen.
+- **Entfernt:** Der Knopf *Aus altem Paket übernehmen* ist wieder weg; er war ein einmaliger Umzug eines Pakets zum Nachfolger. Ein ausgeschaltetes Paket hält die Adressen seines Dienstes nicht mehr fest.
 - **Für Paket-Autoren:** `tools/design_pages.py` ist ein erfundenes Paket mit jeder Art Seite, für ein Plugin und für eine Integration, um ein neues Aussehen auf einmal zu sehen. `docs/building-blocks.de.md` sagt, wohin die Reise geht.
 - Keine weiteren wichtigen Fehler in dieser Version behoben.
 

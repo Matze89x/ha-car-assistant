@@ -12,7 +12,7 @@ Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it be
 - **New:** A button on a table row answers with a small message of the plugin (info, warning or error) without leaving the page, then the table reads itself again.
 - **New:** A table page may sort by its column heads, filter by a search box, show a symbol in front of a row and carry buttons of the package on every row (the plugin gets the row it was pressed on).
 - **New:** A switch of a package may ask before it goes off (`confirm_off`), for what cannot be undone.
-- **Improved:** The message when two packages want the same address now says what to do: press *Take over from an old package* instead of deleting the old one first.
+- **Removed:** The button *Take over from an old package* is gone again; it was a one-time move of a package to its successor. The two-package move needs no feature of the app any more. A package that is switched off no longer holds the addresses of its service.
 - **For package authors:** `tools/design_pages.py` is a made-up package with every kind of page, for a plugin and for an integration, to look at a new design in one go. `docs/building-blocks.md` says where this is going.
 - No other important bugs fixed in this release.
 
