@@ -5790,6 +5790,7 @@ svg.bars text.axis { font-weight: 600; }
 
 /* table page: sorting heads, a symbol in front of a row, buttons on every row */
 .tbl th a { color: inherit; text-decoration: none; } .tbl th a:hover { text-decoration: underline; }
+.tbl .tbl-note { display: block; margin-top: 2px; font-weight: 400; font-size: 12px; color: var(--muted); text-transform: none; letter-spacing: 0; } .tbl tr.tbl-link, .tbl tr.tbl-curve { cursor: pointer; } .tbl tr.tbl-link td a { color: inherit; text-decoration: none; } .tbl .tbl-curve-row td { position: relative; padding: 8px 12px 12px; color: var(--accent); } .tbl-curve-svg { display: block; width: 100%; max-width: 420px; height: 70px; } .tbl-curve-r { position: absolute; top: 8px; right: 12px; bottom: 12px; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: var(--muted); } .tbl-curve-r b { font-weight: 400; }
 .tbl .tbl-more td { text-align: center; padding: 10px 12px; } .tbl .tbl-more a { display: inline-flex; align-items: center; gap: 6px; }
 .tbl .tbl-ico { width: 1%; padding-right: 0; } .tbl .tbl-act { width: 1%; white-space: nowrap; text-align: right; } .tbl .tbl-act form { display: inline; margin: 0 0 0 6px; }
 .tbl-find { margin-bottom: 10px; }

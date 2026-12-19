@@ -196,6 +196,30 @@ window.caSend = function (form, reload) {
   });
 })();
 
+// Table rows: a row with ``data-href`` opens its page; a row with ``data-series`` unfolds a small curve of its values under it (a second press folds it away).
+(function () {
+  function curve(values, w, h) {
+    var lo = Math.min.apply(null, values), hi = Math.max.apply(null, values), span = (hi - lo) || 1, pad = 6, pts = [];
+    for (var i = 0; i < values.length; i++) {
+      pts.push((pad + (w - 2 * pad) * i / (values.length - 1)).toFixed(1) + "," + (h - pad - (h - 2 * pad) * (values[i] - lo) / span).toFixed(1));
+    }
+    return '<svg class="tbl-curve-svg" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + lo + ' - ' + hi + '"><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(" ") + '"/></svg>' +
+      '<span class="tbl-curve-r"><b>' + hi + '</b><b>' + lo + '</b></span>';
+  }
+  document.addEventListener("click", function (event) {
+    var row = event.target.closest ? event.target.closest("tr[data-href], tr[data-series]") : null;
+    if (!row || event.target.closest("a, button, form, input, select, label") || event.defaultPrevented) { return; }
+    if (row.hasAttribute("data-href")) { window.location.href = row.getAttribute("data-href"); return; }
+    var next = row.nextElementSibling;
+    if (next && next.classList.contains("tbl-curve-row")) { next.remove(); return; }
+    var values = row.getAttribute("data-series").split(",").map(Number).filter(function (v) { return isFinite(v); });
+    if (values.length < 2) { return; }
+    var tr = document.createElement("tr"), td = document.createElement("td");
+    tr.className = "tbl-curve-row"; td.colSpan = parseInt(row.getAttribute("data-cols"), 10) || 1; td.innerHTML = curve(values, 320, 70);
+    tr.appendChild(td); row.parentNode.insertBefore(tr, row.nextSibling);
+  });
+})();
+
 // Gliding marker of the navigation: start at the previously active entry, then slide to the current one.
 (function () {
   var bar = document.getElementById("tabbar");

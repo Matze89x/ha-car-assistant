@@ -270,13 +270,16 @@ def _flt(value):
     return None
 
 
+LEVELS = {"ok": "ok", "info": "ok", "warn": "soon", "danger": "overdue"}  # what a row may say -> the state the tile is drawn in
+
+
 def _rows_items(conn: sqlite3.Connection, vehicle_id: int, page: dict, addon_id: str) -> tuple[list[dict], list[dict]]:
     """Items from the rows of ``rows_page`` (a list page of the same package that the plugin fills): the fields ``key``, ``group``, ``group_title``, ``label``,
     ``value``, ``unit``, ``time`` and, if wanted, ``shape``, ``min``, ``max``, ``warn``, ``danger`` (0..1), ``decimals``, ``icon``, ``history``, ``link_page``,
     ``link_key``, ``link_app``. The order of the rows is the order of the tiles and of the groups."""
     from . import pagemods
 
-    raw, groups = [], []
+    raw, groups, levels = [], [], {}
     for r in pagemods.rows(conn, vehicle_id, addon_id, page["rows_page"]):
         d = r["data"]
         item = {
@@ -300,9 +303,16 @@ def _rows_items(conn: sqlite3.Connection, vehicle_id: int, page: dict, addon_id:
         elif d.get("link_page"):
             item["link"] = {"page": d["link_page"], **({"key": d["link_key"]} if d.get("link_key") else {})}
         raw.append(item)
+        said = str(d.get(page.get("color_field") or "", "") or "").lower()
+        if said in LEVELS:
+            levels[item["id"]] = said
         if d.get("group") and not any(g["id"] == d["group"] for g in groups):
             groups.append({"id": d["group"], "title": d.get("group_title") or d["group"]})
-    return addons._display_items(raw, None, static=True), groups
+    cleaned = addons._display_items(raw, None, static=True)
+    for item in cleaned:
+        if item["id"] in levels:
+            item["level"] = levels[item["id"]]
+    return cleaned, groups
 
 
 def layout(conn: sqlite3.Connection, vehicle_id: int, page: dict, addon_id: str = "") -> tuple[list[dict], list[dict]]:
@@ -444,6 +454,8 @@ def build(
         if frac is not None:
             red = item.get("danger", 1)
             state = "overdue" if frac >= red else ("soon" if item.get("warn") and frac >= item["warn"] else "ok")
+        if item.get("level") in LEVELS:  # the row said how it is coloured (``color_field``): the app draws it, nothing is calculated
+            state = LEVELS[item["level"]]
         stamp = found[1] if found else None
         unit = widgets.tile_unit({"unit": item.get("unit", ""), "l10n": {lang: own}}) if item.get("unit") else ""
         out.append(

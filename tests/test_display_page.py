@@ -551,3 +551,30 @@ def test_the_own_colour_of_a_tile_wins_over_a_swatch_until_a_swatch_is_chosen(cl
     assert save({"ccolor": "#112233", "ccolor_was": "#112233", "color": "teal"}) == {"color": "teal"}  # a swatch takes it away
     assert save({"ccolor": "red", "ccolor_was": ""}) == {"color": "teal"}  # not a colour: refused, the saved one stays
     assert save({"creset": "1", "ccolor": "#445566", "ccolor_was": ""}) == {}  # reset: the primary colour again
+
+
+def test_a_row_says_how_its_tile_is_coloured(client):
+    from carassistant import display, pagemods
+
+    vid, _slug = _car(client)
+    pkg = {
+        "id": "col-demo", "kind": "integration", "name": "Colours", "version": "1", "icon": "gauge",
+        "pages": [
+            {"id": "obd", "kind": "display", "title": "OBD", "rows_page": "values", "color_field": "level"},
+            {"id": "values", "title": "Values", "fields": [{"key": "key", "label": "Key", "type": "text"}, {"key": "label", "label": "L", "type": "text"},
+             {"key": "value", "label": "V", "type": "text"}, {"key": "max", "label": "M", "type": "text"}, {"key": "level", "label": "Level", "type": "text"}]},
+        ],
+    }  # fmt: skip
+    _install(client, vid, pkg)
+    with db.tx() as conn:
+        page = pagemods.page_of(pagemods.module(conn, vid, "col-demo"), "values")
+        pagemods.api_write(conn, vid, "col-demo", page, {"rows": [
+            {"values": {"key": "dpf", "label": "DPF soot", "value": "62", "max": "100", "level": "warn"}},
+            {"values": {"key": "oil", "label": "Oil", "value": "10", "max": "100", "level": "danger"}},
+            {"values": {"key": "fine", "label": "Fine", "value": "20", "max": "100", "level": "bogus"}}]})  # fmt: skip
+        mod = pagemods.module(conn, vid, "col-demo")
+        shown = pagemods.page_of(mod, "obd")
+        assert shown["color_field"] == "level"
+        items, _groups = display.layout(conn, vid, shown, "col-demo")
+        states = {i["id"]: i.get("level") for i in items}
+    assert states == {"dpf": "warn", "oil": "danger", "fine": None}  # a word the app does not know colours nothing

@@ -11,6 +11,7 @@ Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it be
 - **New:** A text page may hold a link (`https` only) and a button of the package, next to headings, paragraphs and lists.
 - **New:** A button on a table row answers with a small message of the plugin (info, warning or error) without leaving the page, then the table reads itself again.
 - **Changed:** In the web app of ONE car on a phone the car's name under the page title is left out (more room at the top; the buttons stay centred on the header).
+- **New:** Table pages: a note per group (`group_note`), the order of the groups (`group_order`), a row that opens a page (`row_page`), a small curve unfolding under a row (`series_field`); a row without its key gets no row buttons. A page may wait for a plugin (`needs_plugin`), and a tile from a row can be coloured by the row (`color_field`).
 - **New:** A long table page comes in pieces of 50 rows; *Load more* fetches the next ones (search and sorting stay), so nothing waits for rows nobody scrolled to.
 - **New:** A text page may hold a framed hint (`note`, level info, warn or error) and help that folds open (`more` with a `title`).
 - **Faster:** The trips page measures the open GPS track again only when it changed (or after a minute), not at every visit - the pages of the log book with a long track opened about 100 ms faster.

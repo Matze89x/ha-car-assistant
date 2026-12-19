@@ -916,6 +916,14 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
         for p in (raw if isinstance(raw, list) else [])[:MAX_PAGES]
         if isinstance(p, dict) and p.get("hidden") is True and isinstance(p.get("id"), str)
     }
+    needs = {
+        p["id"]: p["needs_plugin"]
+        for p in (raw if isinstance(raw, list) else [])[:MAX_PAGES]
+        if isinstance(p, dict) and isinstance(p.get("id"), str) and isinstance(p.get("needs_plugin"), str) and ID.match(p["needs_plugin"])
+    }
+    for page in pages:  # ``"needs_plugin": "<id>"``: shown only while that plugin is installed, switched on and (with a service) approved
+        if page["id"] in needs:
+            page["needs_plugin"] = needs[page["id"]]
     for page in (
         pages
     ):  # ``"hidden": true``: a helper page (the source of rows for another page) - not in the tab bar, but a target of the interface
@@ -1164,6 +1172,20 @@ def _table_extras(page: dict, fields: list[dict]) -> dict:
         out["icon_field"] = page["icon_field"]
     if page.get("row_key") in keys:
         out["row_key"] = page["row_key"]
+    for key in (
+        "group_note",
+        "row_page",
+        "series_field",
+    ):  # helper fields: they are no columns (the group's note, the page a row opens, the values of a curve)
+        if page.get(key) in keys:
+            out[key] = page[key]
+    order = [
+        x.strip()[:60]
+        for x in (page.get("group_order") if isinstance(page.get("group_order"), list) else [])
+        if isinstance(x, str) and x.strip()
+    ]
+    if order:  # the groups in this order; the others after them, alphabetically
+        out["group_order"] = list(dict.fromkeys(order))[:24]
     buttons = [
         b
         for b in (page.get("row_buttons") if isinstance(page.get("row_buttons"), list) else [])
@@ -1229,6 +1251,10 @@ def _display_page(page: dict) -> dict:
         out["groups"] = groups
     if isinstance(page.get("rows_page"), str) and KEY.match(page["rows_page"]):
         out["rows_page"] = page["rows_page"]  # the items come from the rows of that list page of the package (written by the plugin)
+    if isinstance(page.get("color_field"), str) and KEY.match(page["color_field"]):
+        out["color_field"] = page[
+            "color_field"
+        ]  # the field of a row that says ok / warn / danger / info: the app colours the tile (the service calculates nothing)
     if page.get("columns") in (1, 2, 3) and not isinstance(page.get("columns"), bool):
         out["columns"] = page["columns"]  # how many tiles stand side by side (default: as many as fit)
     live = page.get("live")

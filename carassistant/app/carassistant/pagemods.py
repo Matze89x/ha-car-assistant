@@ -35,6 +35,11 @@ def active_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
         except ValueError:
             continue
         pages = [p for p in m.get("pages", []) if isinstance(p, dict)]
+        if any(
+            p.get("needs_plugin") for p in pages
+        ):  # a page that waits for a plugin of this car: hidden until that plugin is there and may run
+            present = _plugins_there(conn, vehicle_id)
+            pages = [p for p in pages if not p.get("needs_plugin") or p["needs_plugin"] in present]
         if m.get("service") and not pluginsvc.running(r["id"]):  # the frame pages of a package with a service exist only while it runs
             pages = [p for p in pages if p.get("kind") != "frame"]
         if pages:
@@ -60,6 +65,17 @@ def active_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
                 }
             )
     return out
+
+
+def _plugins_there(conn: sqlite3.Connection, vehicle_id: int) -> set[str]:
+    """The ids of the plugins of this car that are switched on and, when they have a service, approved by an administrator."""
+    from . import addons, pluginsvc
+
+    return {
+        a["addon_id"]
+        for a in addons.list_for(conn, vehicle_id)
+        if a["kind"] == "plugin" and a["active"] and (not (a["m"] or {}).get("service") or pluginsvc.approved(a))
+    }
 
 
 def module(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> dict | None:

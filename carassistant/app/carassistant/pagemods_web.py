@@ -11,6 +11,24 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from . import addons, auth_web, codingimport, config, db, emergency_web, events, framehead, frametheme, i18n, navigation, pagemods
 from .web import app, form_dict, go, render, vehicle_ctx, vehicle_or_404
 
+
+def _series(raw) -> list[float]:
+    """The values of a curve: a list of numbers or of ``[time, value]`` pairs (or the same as JSON text), at most 60, nothing else."""
+    import json
+
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            return []
+    out: list[float] = []
+    for p in raw if isinstance(raw, list) else []:
+        v = p[-1] if isinstance(p, list) and p else p
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) < 1e12:
+            out.append(round(float(v), 3))
+    return out[-60:]
+
+
 ROWS_PER_PIECE = 50  # rows of a table page that come at once; the rest on a press of *Load more* (nothing is read twice, nothing waits for rows nobody scrolled to)
 
 
@@ -197,20 +215,38 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
         if page.get("kind") == "table":
             from . import icons
 
+            helper = {page.get(k) for k in ("group_by", "group_note", "row_page", "series_field")} - {None, ""}
             cols = [
-                f for f in page["fields"] if f["type"] != "secret" and f["key"] != (page.get("group_by") or "")
-            ]  # the group is a heading row, not a column
+                f for f in page["fields"] if f["type"] != "secret" and f["key"] not in helper
+            ]  # the group is a heading row, the helpers no columns
             icon_key, row_key = page.get("icon_field") or "", page.get("row_key") or ""
             shown = []
+            own_pages = {p["id"] for p in mod["pages"]}
             for r in pagemods.rows(conn, vid, addon_id, page["id"], page.get("order")):
+                key = str(r["data"].get(row_key, "")) if row_key else str(r["id"])
+                target = str(r["data"].get(page.get("row_page") or "", "") or "")
                 shown.append(
                     {
                         "id": r["id"],
-                        "key": str(r["data"].get(row_key, "")) if row_key else str(r["id"]),
+                        "key": key,
+                        "actions": bool(
+                            key
+                        ),  # a row without a key (a heading line of the data) gets no buttons: the plugin could only refuse them
+                        "href": f"{request.state.base}/v/{vehicle['slug']}/pages/{addon_id}/{target}" if target in own_pages else "",
+                        "series": _series(r["data"].get(page.get("series_field") or "")),
+                        "note": str(r["data"].get(page.get("group_note") or "", "") or ""),
                         "icon": r["data"].get(icon_key) if r["data"].get(icon_key) in icons.ICONS else "",
                         "cells": [_cell(f, r["data"].get(f["key"], "")) for f in cols],
                         "group": r["data"].get(page.get("group_by") or "", ""),
                     }
+                )
+            if page.get("group_order"):  # the groups in the order the package named; the others after them, alphabetically
+                named = page["group_order"]
+                shown.sort(
+                    key=lambda r: (
+                        named.index(r["group"]) if r["group"] in named else len(named),
+                        "" if r["group"] in named else str(r["group"]).lower(),
+                    )
                 )
             q = (request.query_params.get("q") or "").strip()[:80] if page.get("filter") else ""
             if q:
@@ -265,7 +301,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             groups, last = [], (shown[start - 1]["group"] if start else object())
             for r in piece:  # a heading row each time the group changes (a piece goes on in the group the one before ended in)
                 if page.get("group_by") and r["group"] != last:
-                    groups.append({"head": r["group"] or "-"})
+                    groups.append({"head": r["group"] or "-", "note": r["note"]})
                     last = r["group"]
                 groups.append(r)
             left = total - (start + len(piece))
