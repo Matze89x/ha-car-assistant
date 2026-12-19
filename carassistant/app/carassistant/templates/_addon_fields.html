@@ -50,7 +50,7 @@
 {% else %}
 {% set bare = f.label|replace('\u200b', '')|trim == '' %}{# only zero-width spaces: the package wants no label here #}
 <div class="addon-field{{ ' has-err' if err and f.type != 'items' }}{{ ' wide' if f.wide or f.type in ('list', 'textarea', 'multiselect', 'items') }}" {{ showif(f) }}>
-  {% if f.type == 'bool' %}{{ switch_row(f.key, f.label, val == '1') }}
+  {% if f.type == 'bool' %}{{ switch_row(f.key, f.label, val == '1', confirm_off=f.confirm_off) }}
   {% elif f.type in ('select', 'radio') and f.style == 'segmented' %}<fieldset class="set-group"{% if bare %} aria-label="{{ f.key }}"{% endif %}>{% if not bare %}<legend>{{ f.label }}</legend>{% endif %}<div class="seg-set">{% for o in f.options %}<label><input type="radio" name="{{ f.key }}" value="{{ o.value }}" {{ 'checked' if val == o.value }}><span>{% if o.icon %}{{ icon(o.icon, 18) }} {% endif %}{{ o.label }}</span></label>{% endfor %}</div></fieldset>
   {% elif f.type == 'select' %}<label>{{ f.label }}<select name="{{ f.key }}">{% for o in f.options %}<option value="{{ o.value }}" {{ 'selected' if val == o.value }}>{{ o.label }}</option>{% endfor %}</select></label>
   {% elif f.type == 'radio' %}<fieldset class="set-group"{% if bare %} aria-label="{{ f.key }}"{% endif %}>{% if not bare %}<legend>{{ f.label }}</legend>{% endif %}{% for o in f.options %}<label class="check"><input type="radio" name="{{ f.key }}" value="{{ o.value }}" {{ 'checked' if val == o.value }}> <span>{{ o.label }}</span></label>{% endfor %}</fieldset>

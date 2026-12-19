@@ -31,6 +31,17 @@
     pending = { done: done };
     dlg.showModal(); ok.focus();
   };
+  document.addEventListener("change", function (event) {  // a switch that asks before it goes OFF (``confirm_off`` of a setting)
+    var box = event.target;
+    if (!box || !box.getAttribute || box.type !== "checkbox" || box.checked || !box.getAttribute("data-confirm-off")) { return; }
+    if (box.__off) { box.__off = false; return; }
+    event.stopImmediatePropagation();  // nobody else hears of it before the person has said yes
+    box.checked = true;  // stays on until the person says yes
+    window.carAsk(box.getAttribute("data-confirm-off"), function () {
+      box.__off = true; box.checked = false;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    }, null, null);
+  }, true);
   document.addEventListener("click", function (event) {
     var dlg = document.getElementById("cdlg");
     if (!dlg || !event.target) { return; }

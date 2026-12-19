@@ -2134,6 +2134,8 @@ def clean_setting_fields(raw) -> list[dict]:
                 field["state"] = states
         if f.get("advanced") is True and kind not in NO_VALUE:
             field["advanced"] = True  # the set-up guide shows it folded under "Advanced settings"
+        if kind == "bool" and _text(f, "confirm_off", 160):
+            field["confirm_off"] = _text(f, "confirm_off", 160)  # the question the person answers before the switch goes OFF (``carAsk``)
         if kind == "bool" and isinstance(f.get("default"), bool):
             field["default"] = "1" if f["default"] else "0"  # a switch may start as true / false (stored like every switch: 1 / 0)
         elif _text(f, "default", 200) and kind not in (*NO_VALUE, "items"):
@@ -2141,6 +2143,7 @@ def clean_setting_fields(raw) -> list[dict]:
         texts_limits = {
             "label": 60,
             "help": 300,
+            **({"confirm_off": 160} if kind == "bool" else {}),
             **({"name_label": 40, "value_label": 40} if kind == "list" else {}),
         }  # a list names its two cells, too
         if _l10n(f.get("l10n"), texts_limits):
@@ -2680,7 +2683,7 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
                 **{
                     k: v
                     for k, v in ((f.get("l10n") or {}).get(lang) or {}).items()
-                    if k in ("label", "help", "name_label", "value_label", "title")
+                    if k in ("label", "help", "name_label", "value_label", "title", "confirm_off")
                 },
             }
             for f in manifest.get("settings", [])

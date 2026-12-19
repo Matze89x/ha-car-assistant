@@ -398,8 +398,8 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 {%- endmacro %}
 
 {# A setting as a switch row: text left, Yes / No, the round-cornered switch right. ONE place for every on/off setting (the look is in pc-core.css, .sw-row). #}
-{% macro switch_row(name, label, on, value='1', hint='', required=False, form_id='') %}
-<label class="nm-row sw-row"><span class="nm-t">{{ label }}{% if hint %}<small class="muted">{{ hint }}</small>{% endif %}</span><span class="switch"><input type="checkbox" name="{{ name }}" value="{{ value }}" {{ 'checked' if on }}{{ ' required' if required }}{{ ' form="' ~ form_id ~ '"' if form_id }}><span></span></span></label>
+{% macro switch_row(name, label, on, value='1', hint='', required=False, form_id='', confirm_off='') %}
+<label class="nm-row sw-row"><span class="nm-t">{{ label }}{% if hint %}<small class="muted">{{ hint }}</small>{% endif %}</span><span class="switch"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if confirm_off %} data-confirm-off="{{ confirm_off }}"{% endif %} {{ 'checked' if on }}{{ ' required' if required }}{{ ' form="' ~ form_id ~ '"' if form_id }}><span></span></span></label>
 {% endmacro %}
 
 {# The repetition of an appointment (repeat.py): ONE select ("Never" ... "Yearly") and, only while it is not "Never" (pc-core.css hides .rep-more then), the

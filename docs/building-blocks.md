@@ -23,6 +23,7 @@ A package (a plugin or an integration) describes its pages in `plugin.json` with
 - **Step 2 (0.8.22): link and button in a text page.** `{"link": {"url": "https://…", "label"}}` and `{"button": "<id>"}` next to headings, paragraphs and lists; the button is the one of the package's tile (same route, same question before a dangerous command).
 - **A tester package** (`tools/design_pages.py`): every kind of page in one made-up package, drawn for a plugin and for an integration; `tests/test_design_pages.py` keeps it complete. Upload it to try a new look: `python tools/design_pages.py [plugin|integration] > plugin.json`. (The settings counterpart is `tools/design_variants.py`.)
 - **Step 3 (0.8.22): reminder rules for plugins.** `reminders` in the `plugin.json` of a plugin now run like those of an integration.
+- **Step 4 (0.8.22): a switch asks before it goes off** (`confirm_off`).
 
 ## The plan, in small steps
 
