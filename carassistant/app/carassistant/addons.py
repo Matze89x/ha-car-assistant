@@ -665,8 +665,9 @@ def clean_buttons(
 ) -> list[dict]:
     """Free buttons of a plugin (docs/plugins.md, "Buttons"): ``{"id", "label", "icon", "page": "<id of a page of the package>"}`` opens a page of the
     plugin, ``{"id", "label", "icon", "action": "/route"}`` makes the app call a route of the plugin's own service (NOT public) and show the answer.
-    ``place`` is ``tile`` (default, at most 3: the ONE line of the tile) or ``settings`` (at most 6, in the tab *General*: logout, change the login,
-    delete data ...); ``when`` says when the button shows (``clean_when``). Anything that does not fit is dropped."""
+    ``place`` is ``tile`` (default, at most 3: the ONE line of the tile), ``settings`` (at most 6, in the tab *General*: logout, change the login,
+    delete data ...) or ``row`` (only for ``row_buttons`` of a table page, never on the tile or in the settings, counts in neither limit; a route of the
+    service is required); ``when`` says when the button shows (``clean_when``). Anything that does not fit is dropped."""
     from . import icons
 
     out: list[dict] = []
@@ -683,17 +684,22 @@ def clean_buttons(
         label = _text(item, "label", 40)
         if not label:
             continue
-        place = "settings" if item.get("place") == "settings" else "tile"
+        place = "settings" if item.get("place") == "settings" else "row" if item.get("place") == "row" else "tile"
+        if place == "row" and not (isinstance(item.get("action"), str) and not item.get("page") and not item.get("step")):
+            continue  # a button for the rows of a table calls the plugin's service: nothing else makes sense there
         per_unit = item.get("command") in PER_UNIT  # not on a tile, so it takes no room of it
-        if not per_unit and sum(1 for b in out if b.get("place", "tile") == place and b.get("command") not in PER_UNIT) >= (
-            MAX_SETTINGS_BUTTONS if place == "settings" else MAX_BUTTONS
+        if (
+            place != "row"
+            and not per_unit
+            and sum(1 for b in out if b.get("place", "tile") == place and b.get("command") not in PER_UNIT)
+            >= (MAX_SETTINGS_BUTTONS if place == "settings" else MAX_BUTTONS)
         ):
             continue
         when = clean_when(item.get("when"), setting_types or {})
         if when is None:  # a condition that cannot be read: the button stays away rather than show when it should not
             continue
         command = (
-            item.get("command") if item.get("command") in COMMANDS else None
+            item.get("command") if item.get("command") in COMMANDS and place != "row" else None
         )  # a command of the standard vocabulary: asked, audited, limited
         default_icon = COMMANDS[command][1] if command else "play-circle-outline"
         btn = {"id": item["id"], "label": label, "icon": item.get("icon") if item.get("icon") in icons.ICONS else default_icon}
@@ -718,8 +724,10 @@ def clean_buttons(
                     btn["mode"] = item["mode"]
                 timeout = item.get("timeout")  # a car in the cloud may need a while to wake up: up to a minute
                 btn["timeout"] = min(60, max(5, int(timeout))) if isinstance(timeout, int | float) and not isinstance(timeout, bool) else 20
-        if place == "settings":
-            btn["place"] = "settings"
+        if place in ("settings", "row"):
+            btn["place"] = (
+                place  # ``row``: only for ``row_buttons`` of a table page - not on the tile, not in the settings, no part of either limit
+            )
         if when:
             btn["when"] = when
         if _l10n(item.get("l10n"), {"label": 40, "confirm": 160}):

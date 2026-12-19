@@ -139,3 +139,28 @@ def test_a_page_of_an_integration_may_use_a_button_of_a_plugin_of_the_same_car(c
     assert "/pages/page-int/scan" in answer  # the way back leads to the integration's page
     answer = client.post(f"/v/{vid}/plugins/{ppk}/button/clear", data={"row": "07", "back": "scan", "back_addon": "nothing"}).text
     assert "/pages/nothing/" not in answer
+
+
+def test_a_row_button_is_neither_on_the_tile_nor_in_the_settings_and_counts_in_no_limit():
+    buttons = [{"id": f"t{n}", "label": f"Tile {n}", "action": "/x/t"} for n in range(3)]
+    buttons += [{"id": f"s{n}", "label": f"Set {n}", "action": "/x/s", "place": "settings"} for n in range(4)]
+    buttons += [
+        {"id": "row_a", "label": "Read", "action": "/x/read", "place": "row", "command": "lock"},
+        {"id": "row_b", "label": "No route", "place": "row", "page": "scan"},  # a row button calls the service: this one is dropped
+        {"id": "row_c", "label": "Nothing", "place": "row"},
+    ]
+    parsed = addons.parse_package(json.dumps({**PKG, "buttons": buttons}).encode())["buttons"]
+    assert [b["id"] for b in parsed] == [*(f"t{n}" for n in range(3)), *(f"s{n}" for n in range(4)), "row_a"]
+    row = parsed[-1]
+    assert row["place"] == "row" and "command" not in row  # a row button is never a command towards the car
+
+
+def test_the_card_and_the_settings_page_leave_a_row_button_out(client, monkeypatch):
+    _vid, slug, pk = _setup(client)
+    monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
+    manifest = addons.parse_package(json.dumps({**PKG, "buttons": [{**PKG["buttons"][0], "place": "row"}]}).encode())
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicle_addons SET manifest = ? WHERE id = ?", (json.dumps(manifest), pk))
+    assert "button/clear" in client.get(f"/v/{slug}/pages/tbl-extras/scan").text  # in the table
+    assert "button/clear" not in client.get(f"/v/{slug}/integrations").text  # not on the card
+    assert "button/clear" not in client.get(f"/v/{slug}/integrations/tbl-extras/settings").text  # not in the settings

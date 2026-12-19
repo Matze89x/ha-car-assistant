@@ -617,7 +617,7 @@ Eine Quelle, die nur einen Code kennt, darf ihn weiter als Fahrzeugmeldung sende
 
 ## Wann etwas erscheint, und der Reiter *Allgemein*
 
-**`place`.** Knöpfe (`buttons`) und Downloads des Dienstes (`downloads`) stehen standardmäßig auf der Kachel, und die Kachel hat Platz für EINE Zeile. Was selten gebraucht wird, gehört stattdessen in den Reiter *Allgemein* der Einstellungsseite: `"place": "settings"` (bis zu **sechs** Knöpfe; bei Downloads gilt die bisherige Grenze). Abmelden, die Anmeldung ändern, Daten löschen, ein Gesamtexport - nichts davon braucht Platz auf der Kachel.
+**`place`.** Knöpfe (`buttons`) und Downloads des Dienstes (`downloads`) stehen standardmäßig auf der Kachel, und die Kachel hat Platz für EINE Zeile. Was selten gebraucht wird, gehört stattdessen in den Reiter *Allgemein* der Einstellungsseite: `"place": "settings"` (bis zu **sechs** Knöpfe; bei Downloads gilt die bisherige Grenze). Abmelden, die Anmeldung ändern, Daten löschen, ein Gesamtexport - nichts davon braucht Platz auf der Kachel. Ein dritter Ort, `"place": "row"`, ist für einen Knopf, der nur an den Zeilen einer Tabellenseite sitzt (`row_buttons`, auch `<Paket-Id>:<Knopf-Id>` von der Seite einer Integration): er steht weder auf der Kachel noch in den Einstellungen, zählt in keine der beiden Grenzen (die Gesamtzahl 9 bleibt) und braucht eine Route des Dienstes (`action`); er ist nie ein `command`. Eine ältere App kennt `row` nicht und setzte den Knopf auf die Kachel: ein solches Paket setzt `min_app` "0.8.22".
 
 **`when`.** Ein Knopf oder Download erscheint nur, solange seine Bedingung gilt - auf der Kachel und auf der Einstellungsseite. Eine Bedingung ist EIN Test oder eine Liste von bis zu fünf (alle müssen gelten):
 

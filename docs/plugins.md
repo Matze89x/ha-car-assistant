@@ -614,7 +614,7 @@ A source that only knows a code may keep sending it as a vehicle message (`"warn
 
 ## When things show, and the tab *General*
 
-**`place`.** Buttons (`buttons`) and service downloads (`downloads`) stand on the tile by default, and the tile has room for ONE line. What is used rarely belongs into the tab *General* of the settings page instead: `"place": "settings"` (up to **six** buttons; for downloads the same limit as before). Log out, change the login, delete the data, a full export - none of them takes room on the tile.
+**`place`.** Buttons (`buttons`) and service downloads (`downloads`) stand on the tile by default, and the tile has room for ONE line. What is used rarely belongs into the tab *General* of the settings page instead: `"place": "settings"` (up to **six** buttons; for downloads the same limit as before). Log out, change the login, delete the data, a full export - none of them takes room on the tile. A third place, `"place": "row"`, is for a button that only sits on the rows of a table page (`row_buttons`, also `<package id>:<button id>` from an integration's page): it appears neither on the tile nor in the settings, counts in neither limit (the total of 9 stays) and needs a route of the service (`action`); it is never a `command`. An older app does not know `row` and would put the button on the tile: such a package sets `min_app` "0.8.22".
 
 **`when`.** A button or a download shows only while its condition holds - on the tile and on the settings page. A condition is ONE test or a list of up to five (all must hold):
 
