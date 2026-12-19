@@ -3955,5 +3955,16 @@
   "chart.prev": "Poprzedni przejazd",
   "chart.next": "Następny przejazd",
   "chart.all": "Wszystko",
-  "chart.last": "Ostatnie przejazdy: {n}"
+  "chart.last": "Ostatnie przejazdy: {n}",
+  "dsp.err_color": "Ten kolor jest niedostępny.",
+  "dsp.l_color": "Kolor kafelka",
+  "dsp.c_default": "Domyślny",
+  "dsp.c_blue": "Niebieski",
+  "dsp.c_teal": "Turkusowy",
+  "dsp.c_violet": "Fioletowy",
+  "dsp.c_orange": "Pomarańczowy",
+  "dsp.c_gray": "Szary",
+  "dsp.l_lcolors": "Kolory progów",
+  "dsp.l_cwarn": "Żółty",
+  "dsp.l_cdanger": "Czerwony"
 }

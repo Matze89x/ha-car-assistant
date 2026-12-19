@@ -3922,5 +3922,16 @@
   "chart.prev": "Trajet précédent",
   "chart.next": "Trajet suivant",
   "chart.all": "Tout",
-  "chart.last": "{n} derniers trajets"
+  "chart.last": "{n} derniers trajets",
+  "dsp.err_color": "Cette couleur n'est pas disponible.",
+  "dsp.l_color": "Couleur de la tuile",
+  "dsp.c_default": "Standard",
+  "dsp.c_blue": "Bleu",
+  "dsp.c_teal": "Turquoise",
+  "dsp.c_violet": "Violet",
+  "dsp.c_orange": "Orange",
+  "dsp.c_gray": "Gris",
+  "dsp.l_lcolors": "Couleurs des seuils",
+  "dsp.l_cwarn": "Jaune",
+  "dsp.l_cdanger": "Rouge"
 }

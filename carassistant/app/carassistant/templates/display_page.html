@@ -11,7 +11,7 @@
 {% else %}
 <div class="dsp-grid{{ ' dsp-n' ~ page.columns if page.columns }}">
   {% for d in dsp %}
-  <section class="card dsp dsp-k-{{ d.shape }} {{ d.state }}{{ ' stale' if d.stale }}" data-dsp="{{ d.id }}">
+  <section class="card dsp dsp-k-{{ d.shape }} {{ d.state }}{{ ' stale' if d.stale }}" data-dsp="{{ d.id }}"{% if d.style %} style="{{ d.style }}"{% endif %}>
     {% if d.shape == 'ring' %}
     <div class="dsp-ring" role="img" aria-label="{{ d.label }}: {{ d.text if d.text is not none else _('dsp.none') }}{{ ' ' ~ d.unit if d.unit }}">
       <svg viewBox="0 0 {{ ring.size }} {{ ring.size }}" aria-hidden="true" focusable="false">
@@ -30,7 +30,10 @@
       {% if d.line %}<div class="dsp-line">{{ d.line|safe }}</div>{% endif %}
       <small class="dsp-a">{% if d.text is none %}{{ _('dsp.none') }}{% elif live %}{{ _('dsp.live') }}{% else %}{{ d.own or (d.ago if not stand else '') }}{% endif %}</small>
     </div>
-      {% if d.adjust %}<details class="dsp-cfg"{{ ' open' if d.cfg_open }}><summary aria-label="{{ _('dsp.limits') }}" title="{{ _('dsp.limits') }}">{{ icon('equalizer', 18) }}</summary>
+      {% if d.adjust %}<button type="button" class="dsp-cfg" data-open="dsp-dlg-{{ d.id }}" aria-label="{{ _('dsp.limits') }}" title="{{ _('dsp.limits') }}">{{ icon('equalizer', 18) }}</button>
+      <dialog id="dsp-dlg-{{ d.id }}" class="vsw addon-dlg" aria-label="{{ d.label }}">
+        <div class="vsw-head"><h2>{{ icon('equalizer', 20) }} {{ d.label }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+        <div class="addon-dlg-body">
         <form class="dsp-lim" method="post" action="{{ base }}/v/{{ v.slug }}/m/{{ mod.addon_id }}/{{ page.id }}/limits"><input type="hidden" name="item" value="{{ d.id }}">
           <div class="dsp-lim-row">
             <label class="tf-field"><span class="tf-l">{{ _('dsp.l_min') }}</span><input type="text" name="lo" value="{{ d.lo }}" inputmode="decimal"></label>
@@ -38,8 +41,18 @@
             <label class="tf-field"><span class="tf-l">{{ _('dsp.l_warn') }}</span><input type="text" name="warn" value="{{ d.warn_pct }}" inputmode="decimal"></label>
             <label class="tf-field"><span class="tf-l">{{ _('dsp.l_danger') }}</span><input type="text" name="danger" value="{{ d.danger_pct }}" inputmode="decimal"></label>
           </div>
+          <div class="dsp-sw-l">{{ _('dsp.l_color') }}</div>
+          <div class="dsp-sw" role="radiogroup" aria-label="{{ _('dsp.l_color') }}">
+            {% for c, cn, ck in (('', 'default', _('dsp.c_default')), ('blue', 'blue', _('dsp.c_blue')), ('teal', 'teal', _('dsp.c_teal')), ('violet', 'violet', _('dsp.c_violet')), ('orange', 'orange', _('dsp.c_orange')), ('gray', 'gray', _('dsp.c_gray'))) %}<label title="{{ ck }}"><input type="radio" name="color" value="{{ c }}"{{ ' checked' if d.color == c }}><i class="dsp-sw-{{ cn }}"></i><span class="sr-only">{{ ck }}</span></label>{% endfor %}
+          </div>
+          <details class="dsp-cl"><summary>{{ _('dsp.l_lcolors') }}</summary>
+            <div class="dsp-cl-row">
+              <label>{{ _('dsp.l_cwarn') }}<input type="color" name="cwarn" value="{{ d.cwarn or '#f59e0b' }}"><input type="hidden" name="cwarn_default" value="{{ '' if d.cwarn else '#f59e0b' }}"></label>
+              <label>{{ _('dsp.l_cdanger') }}<input type="color" name="cdanger" value="{{ d.cdanger or '#ef4444' }}"><input type="hidden" name="cdanger_default" value="{{ '' if d.cdanger else '#ef4444' }}"></label>
+            </div>
+          </details>
           <div class="form-bar"><button type="submit" name="reset" value="1" class="ghost-btn small">{{ icon('refresh', 16) }}<span>{{ _('dsp.l_reset') }}</span></button><button type="submit" class="primary small">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
-        </form></details>{% endif %}
+        </form></div></dialog>{% endif %}
   </section>
   {% endfor %}
 </div>

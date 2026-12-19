@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import re
 import sqlite3
 import time
 from datetime import UTC, datetime
@@ -20,7 +21,8 @@ RING = {"size": 100, "mid": 50, "radius": 42}
 LIVE_SECONDS = 120  # the ignition signal must be this fresh to say "Live"
 
 
-LIMITS = "display.limits"  # per vehicle: "<setting>.<vehicle id>" = {"<addon>": {"<page>": {"<item>": {"lo", "hi", "warn", "danger"}}}}
+COLORS = ("blue", "teal", "violet", "orange", "gray")  # the colours a person may choose for a tile (tokens --pal-<name> in pc-core.css)
+LIMITS = "display.limits"  # per vehicle: "<setting>.<vehicle id>" = {"<addon>": {"<page>": {"<item>": {"lo", "hi", "warn", "danger", "color", "cwarn", "cdanger"}}}}
 
 
 def limits_of(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, page_id: str) -> dict[str, dict]:
@@ -65,6 +67,17 @@ def save_limits(
                     return "dsp.err_share"
                 value = round(value / 100, 4)
             one[name] = value
+        color = str(form.get("color") or "").strip()
+        if color:
+            if color not in COLORS:
+                return "dsp.err_color"
+            one["color"] = color
+        for name in ("cwarn", "cdanger"):
+            raw = str(form.get(name) or "").strip().lower()
+            if raw and raw != str(form.get(name + "_default") or "").strip().lower():
+                if not re.fullmatch(r"#[0-9a-f]{6}", raw):
+                    return "dsp.err_color"
+                one[name] = raw
         if "lo" in one and "hi" in one and one["lo"] >= one["hi"]:
             return "dsp.err_range"
         if "warn" in one and "danger" in one and one["danger"] <= one["warn"]:
@@ -328,6 +341,17 @@ def _link_path(link, addon_id: str) -> str | None:
     return None
 
 
+def _colour_style(mine: dict) -> str:
+    """The custom properties of a tile with the colours the person chose (only values that passed ``save_limits`` again)."""
+    out = []
+    if mine.get("color") in COLORS:
+        out.append(f"--dsp-col: var(--pal-{mine['color']})")
+    for key, var in (("cwarn", "--dsp-warn"), ("cdanger", "--dsp-danger")):
+        if re.fullmatch(r"#[0-9a-f]{6}", str(mine.get(key) or "")):
+            out.append(f"{var}: {mine[key]}")
+    return "; ".join(out)
+
+
 def _own_limits(item: dict, mine: dict | None) -> dict:
     """The item with what the person set for this car laid over it (the package stays as it is)."""
     if not mine or item["shape"] == "number":
@@ -421,6 +445,10 @@ def build(
                 "link_path": _link_path(item.get("link"), addon_id),
                 "adjust": item["shape"] != "number",
                 "limited": bool(mine.get(item["id"])),
+                "color": (mine.get(item["id"]) or {}).get("color", ""),
+                "cwarn": (mine.get(item["id"]) or {}).get("cwarn", ""),
+                "cdanger": (mine.get(item["id"]) or {}).get("cdanger", ""),
+                "style": _colour_style(mine.get(item["id"]) or {}),
                 "lo": item.get("min", 0),
                 "hi": limit,
                 "warn_pct": round(item["warn"] * 100) if item.get("warn") else "",

@@ -308,20 +308,29 @@ def test_the_person_sets_own_limits_per_tile_and_can_go_back_to_the_package(clie
         with db.tx() as conn:
             assert db.get_setting(conn, f"display.limits.{vid}") is None
     client.post(f"{url}/limits", data={"item": "boost", "hi": "2", "warn": "40", "danger": "75"}, follow_redirects=False)
-    client.post(f"{url}/limits", data={"item": "soot", "hi": "9"}, follow_redirects=False)  # a second tile keeps its own
+    for bad in ({"color": "pink"}, {"cwarn": "red"}, {"cdanger": "#12345"}):  # only the offered colours and a plain #rrggbb
+        client.post(f"{url}/limits", data={"item": "soot", **bad}, follow_redirects=False)
+    client.post(
+        f"{url}/limits",
+        data={"item": "soot", "hi": "9", "color": "teal", "cwarn": "#aabbcc", "cwarn_default": "#f59e0b"},
+        follow_redirects=False,
+    )  # a second tile keeps its own
+    assert 'style="--dsp-col: var(--pal-teal); --dsp-warn: #aabbcc"' in client.get(url).text
     from carassistant import display, i18n
 
     with db.tx() as conn:
         assert display.limits_of(conn, vid, "display-demo", "values") == {
             "boost": {"hi": 2.0, "warn": 0.4, "danger": 0.75},
-            "soot": {"hi": 9.0},
+            "soot": {"hi": 9.0, "color": "teal", "cwarn": "#aabbcc"},
         }
         page = next(p for p in addons.get(conn, vid, _pk(conn, vid))["m"]["pages"] if p["id"] == "values")
         row = next(r for r in display.build(conn, vid, page, i18n.translator("en"), "en", None, "display-demo") if r["id"] == "boost")
     assert row["pct"] == 50.0 and row["state"] == "soon" and row["limited"] is True  # 1.0 of 2.0; yellow from 40 %
     client.post(f"{url}/limits", data={"item": "boost", "reset": "1"}, follow_redirects=False)
     with db.tx() as conn:
-        assert display.limits_of(conn, vid, "display-demo", "values") == {"soot": {"hi": 9.0}}  # only that tile went back
+        assert display.limits_of(conn, vid, "display-demo", "values") == {
+            "soot": {"hi": 9.0, "color": "teal", "cwarn": "#aabbcc"}
+        }  # only that tile went back
     client.post(f"{url}/limits", data={"item": "soot", "reset": "1"}, follow_redirects=False)
     with db.tx() as conn:
         assert db.get_setting(conn, f"display.limits.{vid}") is None
