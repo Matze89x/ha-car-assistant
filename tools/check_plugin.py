@@ -64,17 +64,126 @@ def changelog_notes(folder: Path, version: str) -> list[str]:
 
     files = sorted(p for p in folder.iterdir() if p.is_file() and CHANGELOG.fullmatch(p.name))
     if not files:
-        return ["No CHANGELOG.md: the update window says 'No changelog available for this package'. A file next to plugin.json is read when it opens."]
+        return [
+            "No CHANGELOG.md: the update window says 'No changelog available for this package'. A file next to plugin.json is read when it opens."
+        ]
     notes = []
     if not any(p.name == "CHANGELOG.md" for p in files):
         notes.append("CHANGELOG.md (the plain one) is missing: every language without a file of its own sees 'No changelog available'.")
     for file in files:
         found = changelog.versions(file.read_text(encoding="utf-8", errors="replace"))
         if not found:
-            notes.append(f"{file.name}: no sections per version ('## 1.2.0 - 2026-11-20'): the app shows the text as a whole, not only what is new.")
+            notes.append(
+                f"{file.name}: no sections per version ('## 1.2.0 - 2026-11-20'): the app shows the text as a whole, not only what is new."
+            )
         elif version and not any(not is_newer(v, version) and not is_newer(version, v) for v in found):
             notes.append(f"{file.name}: no section for version {version}: the update window has nothing to say about this version.")
     return notes
+
+
+DISPLAY_PAGE_KEYS = {"id", "kind", "title", "l10n", "icon", "columns", "live", "history_route", "items_route", "items", "empty"}
+DISPLAY_ITEM_KEYS = {
+    "id", "label", "shape", "signal", "data", "icon", "unit", "decimals", "max", "max_signal", "max_data", "min", "warn", "danger", "unverified", "history", "link", "l10n",
+}  # fmt: skip
+
+
+def display_notes(data: dict, manifest: dict) -> list[str]:
+    """What the app drops or changes without a word on a page of the kind ``display`` (addons._display_page): said here (docs/integrations.md)."""
+    out: list[str] = []
+    pages = [p for p in data.get("pages") or [] if isinstance(p, dict)]
+    ids = {p.get("id"): p for p in pages}
+    for page in pages:
+        if page.get("kind") != "display":
+            continue
+        where = f"page '{page.get('id')}'"
+        for key in sorted(set(page) - DISPLAY_PAGE_KEYS):
+            out.append(
+                f"{where}: the key '{key}' is not read on a display page - dropped (a typo? known: {', '.join(sorted(DISPLAY_PAGE_KEYS))})."
+            )
+        if "columns" in page and page["columns"] not in (1, 2, 3):
+            out.append(f"{where}: 'columns' is 1, 2 or 3 - anything else is dropped (as many as fit).")
+        live = page.get("live")
+        if live is not None and not (
+            isinstance(live, dict) and isinstance(live.get("signal"), str) and addons.SIGNAL.match(live["signal"])
+        ):
+            out.append(f'{where}: \'live\' needs {{"signal": "<name>"}} with a signal name (a-z, digits, _ and .) - dropped.')
+        for key in ("history_route", "items_route"):
+            if key in page and not addons._route(page[key]):
+                out.append(f"{where}: '{key}' must be a path such as /name/file.json - dropped.")
+        has_service = bool((data.get("service") or {}).get("routes"))
+        for key in ("history_route", "items_route"):
+            if addons._route(page.get(key)) and not has_service:
+                out.append(
+                    f"{where}: '{key}' is answered by a SERVICE of a plugin of the same car with that route prefix - this package has none, so make sure the plugin of the car has it."
+                )
+        items = [i for i in page.get("items") or [] if isinstance(i, dict)]
+        if len(items) > addons.MAX_DISPLAY_ITEMS:
+            out.append(f"{where}: {len(items)} items - only the first {addons.MAX_DISPLAY_ITEMS} are shown.")
+        if (page.get("icon") or "") and page["icon"] not in icons.ICONS:
+            out.append(
+                f"{where}: the icon '{page['icon']}' is not in the app's set (python tools/check_plugin.py --icons) - none is shown."
+            )
+        for item in items:
+            name = f"{where}, item '{item.get('id')}'"
+            for key in sorted(set(item) - DISPLAY_ITEM_KEYS):
+                out.append(f"{name}: the key '{key}' is not read - dropped (a typo? known: {', '.join(sorted(DISPLAY_ITEM_KEYS))}).")
+            if not (item.get("signal") or item.get("data")):
+                out.append(f"{name}: needs 'signal' or 'data' - the item is dropped.")
+            if item.get("signal") and item.get("data"):
+                out.append(f"{name}: 'signal' and 'data' together - only 'signal' is used.")
+            if isinstance(item.get("label"), str) and len(item["label"]) > 40:
+                out.append(f"{name}: the label is cut at 40 characters.")
+            for lang, own in (item.get("l10n") or {}).items():
+                if isinstance(own, dict) and isinstance(own.get("label"), str) and len(own["label"]) > 40:
+                    out.append(f"{name}: the label in '{lang}' is cut at 40 characters.")
+            if item.get("icon") and item["icon"] not in icons.ICONS:
+                out.append(f"{name}: the icon '{item['icon']}' is not in the app's set - the gauge is shown.")
+            shape = item.get("shape") or "number"
+            if shape != "number":
+                limits = [k for k in ("max", "max_signal", "max_data") if k in item]
+                if not limits:
+                    out.append(f"{name}: a {shape} without 'max' / 'max_signal' / 'max_data' fills as a percentage (limit 100).")
+                if len(limits) > 1:
+                    out.append(
+                        f"{name}: {' and '.join(limits)} together - the value from max_signal / max_data wins when it is there, 'max' stays the fallback."
+                    )
+                lo, hi = item.get("min", 0), item.get("max")
+                if isinstance(hi, int | float) and isinstance(lo, int | float) and lo >= hi:
+                    out.append(f"{name}: 'min' ({lo}) is not below 'max' ({hi}) - the item cannot fill.")
+                warn, danger = item.get("warn"), item.get("danger")
+                for label, val in (("warn", warn), ("danger", danger)):
+                    if val is not None and not (isinstance(val, int | float) and not isinstance(val, bool) and 0 < val < 1):
+                        out.append(f"{name}: '{label}' is a share between 0 and 1 (0.8 = from 80 %) - dropped.")
+                if isinstance(warn, int | float) and isinstance(danger, int | float) and danger <= warn:
+                    out.append(f"{name}: 'danger' ({danger}) is not above 'warn' ({warn}) - the item turns red before it turns yellow.")
+            elif item.get("warn") is not None or item.get("danger") is not None or "min" in item or "max" in item:
+                out.append(f"{name}: a number has no ring or bar - 'min', 'max', 'warn' and 'danger' do nothing there.")
+            hist = item.get("history")
+            if hist is True and not item.get("signal"):
+                out.append(
+                    f"{name}: 'history': true takes the signal name as the series - this item has none; give the series name as text."
+                )
+            if isinstance(hist, str) and not addons.SIGNAL.match(hist):
+                out.append(f"{name}: the series name '{hist}' is a-z, digits, _ and . (a letter first, at most 64) - dropped.")
+            if hist and not page.get("history_route"):
+                out.append(f"{name}: 'history' draws nothing without 'history_route' on the page.")
+            link = item.get("link")
+            if isinstance(link, dict):
+                target = ids.get(link.get("page"))
+                if target is None:
+                    out.append(f"{name}: link.page '{link.get('page')}' is no page of this package.")
+                elif target.get("kind") != "frame":
+                    out.append(
+                        f"{name}: link.page '{link.get('page')}' is not a frame page - a tap leads there, but only a frame page can show the value in big."
+                    )
+                key = link.get("key")
+                if key and hist is None:
+                    out.append(f"{name}: link.key without 'history' - the big view has no series to open.")
+                if key and (not isinstance(key, str) or not addons.SIGNAL.match(key) or len(key) > 40):
+                    out.append(f"{name}: link.key must be a series name (a-z, digits, _ and ., at most 40) - it is left out.")
+            elif link is not None:
+                out.append(f'{name}: \'link\' is {{"page": "<id of a frame page>", "key": "<series>"}} - dropped.')
+    return out
 
 
 def check(target: Path) -> tuple[list[str], list[str]]:
@@ -126,11 +235,17 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         else:
             tab_fields[-1].append(f)
         if f.get("type") == "tab" and f.get("icon") and f["icon"] not in _icons.ICONS:
-            notes.append(f"settings: the icon '{f['icon']}' of tab '{f.get('id', '')}' is not in the app's set - it is dropped (docs/plugin-design.md)")
+            notes.append(
+                f"settings: the icon '{f['icon']}' of tab '{f.get('id', '')}' is not in the app's set - it is dropped (docs/plugin-design.md)"
+            )
         if f.get("type") in ("section", "group") and f.get("icon") and f["icon"] not in _icons.ICONS:
             notes.append(f"settings: the icon '{f['icon']}' of '{f.get('label', '')}' is not in the app's set - it is dropped")
         help_text = f.get("help")
-        if f.get("type") not in ("tab", "section", "group", "info") and isinstance(help_text, str) and len(" ".join(help_text.split())) > 120:
+        if (
+            f.get("type") not in ("tab", "section", "group", "info")
+            and isinstance(help_text, str)
+            and len(" ".join(help_text.split())) > 120
+        ):
             notes.append(
                 f"settings: the hint of '{f.get('key', f.get('label', ''))}' has {len(' '.join(help_text.split()))} characters - one short hint (about 120), the rest into your manual page (docs/plugin-design.md)"
             )
@@ -139,7 +254,9 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         if group and i > 0 and group[0].get("type") == "section":
             notes.append("settings: a tab starts with a section - the tab's name already is the heading (docs/plugin-design.md)")
         if len([f for f in shown if f.get("type") != "group"]) > 8 and not any(f.get("type") == "group" for f in group):
-            notes.append("settings: a tab holds more than about eight fields without a group - fold the rare ones into a 'group' or split the tab")
+            notes.append(
+                "settings: a tab holds more than about eight fields without a group - fold the rare ones into a 'group' or split the tab"
+            )
     try:
         manifest = addons.parse_package(raw)
     except addons.AddonError as exc:
@@ -156,7 +273,9 @@ def check(target: Path) -> tuple[list[str], list[str]]:
     if not data.get("version"):
         notes.append("No version: updates cannot be offered.")
     if "min_app" in data and not addons.clean_min_app(data["min_app"]):
-        errors.append(f"min_app is {data['min_app']!r}: write the oldest Car Assistant the package runs on as a number like \"0.7.22\" - the app would read it as none.")
+        errors.append(
+            f'min_app is {data["min_app"]!r}: write the oldest Car Assistant the package runs on as a number like "0.7.22" - the app would read it as none.'
+        )
     if folder is not None:
         notes += changelog_notes(folder, str(data.get("version", "")))
     wanted = data.get("import")
@@ -165,12 +284,19 @@ def check(target: Path) -> tuple[list[str], list[str]]:
             notes.append("import: the app drops it - only an integration with pages can offer an import.")
         for name in manifest.get("import") or []:
             if name not in codingimport.IMPORTERS:
-                notes.append(f"import: the app has no reader '{name}' (it has: {', '.join(sorted(codingimport.IMPORTERS))}) - no Import button for it.")
+                notes.append(
+                    f"import: the app has no reader '{name}' (it has: {', '.join(sorted(codingimport.IMPORTERS))}) - no Import button for it."
+                )
     if "emergency" in data and "emergency" not in manifest:
-        notes.append("emergency: the app drops it - only an integration with a page of kind 'emergency' or 'checklist' carries the data of an emergency card (docs/emergency.md).")
+        notes.append(
+            "emergency: the app drops it - only an integration with a page of kind 'emergency' or 'checklist' carries the data of an emergency card (docs/emergency.md)."
+        )
     for page in data.get("pages") or []:
         if isinstance(page, dict) and page.get("kind") in addons.DRAWN_KINDS and not manifest.get("emergency", {}).get("regions"):
-            notes.append(f"pages: '{page.get('id')}' is drawn by the app from the regions of the package ('emergency'.'regions'), and there are none.")
+            notes.append(
+                f"pages: '{page.get('id')}' is drawn by the app from the regions of the package ('emergency'.'regions'), and there are none."
+            )
+    notes += display_notes(data, manifest)
     if data.get("icon") and data["icon"] not in icons.ICONS:
         notes.append(f"Icon '{data['icon']}' is not in the icon set (docs/icons.md) - the default icon is shown.")
     if not data.get("icon"):
@@ -260,32 +386,56 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         kept = next((f.get("offers") or [] for f in manifest.get("settings", []) if f["key"] == field.get("key")), [])
         lost = [str(x) for x in field.get("offers") or [] if isinstance(field.get("offers"), list) and x not in kept]
         if lost:
-            notes.append(f"Setting '{field.get('key')}': 'offers' lists names that are not fields of the Plugin API and were left out: {', '.join(dict.fromkeys(lost))} (see docs/api.md; not measured_at).")
+            notes.append(
+                f"Setting '{field.get('key')}': 'offers' lists names that are not fields of the Plugin API and were left out: {', '.join(dict.fromkeys(lost))} (see docs/api.md; not measured_at)."
+            )
         if manifest.get("bridge"):
-            notes.append(f"Setting '{field.get('key')}': a plugin with 'bridge' takes what the person binds, so a menu of interfaces changes nothing there.")
+            notes.append(
+                f"Setting '{field.get('key')}': a plugin with 'bridge' takes what the person binds, so a menu of interfaces changes nothing there."
+            )
     for field in data.get("settings", []) if isinstance(data.get("settings"), list) else []:
         if not (isinstance(field, dict) and field.get("type") == "items"):
             continue
         name = field.get("key")
         kept = next((f for f in manifest.get("settings", []) if f["key"] == name), None)
         if kept is None or kept["type"] != "items":
-            notes.append(f"Setting '{name}': a setting of the type 'items' needs rows in 'catalog' (or 'custom' with fields); without them it becomes a plain text field.")
+            notes.append(
+                f"Setting '{name}': a setting of the type 'items' needs rows in 'catalog' (or 'custom' with fields); without them it becomes a plain text field."
+            )
             continue
         rows = [r for r in field.get("catalog") or [] if isinstance(r, dict)]
         if len(rows) != len(kept["catalog"]):
-            notes.append(f"Setting '{name}': some rows of 'catalog' were dropped - an id is a-z, digits and _, starts with a letter, at most 32 characters, each id once (at most 60 rows).")
+            notes.append(
+                f"Setting '{name}': some rows of 'catalog' were dropped - an id is a-z, digits and _, starts with a letter, at most 32 characters, each id once (at most 60 rows)."
+            )
         for row, got in zip((r for r in rows if r.get("id") in {k["id"] for k in kept["catalog"]}), kept["catalog"], strict=False):
-            if len(field.get("fields") or []) + len(row.get("fields") or []) != len(got["fields"]):  # (the shared fields of the setting and the own ones of the row)
-                notes.append(f"Setting '{name}', row '{got['id']}': some 'fields' were dropped - a key is a-z, digits and _ (not 'on' or 'id'), each once, at most 8 fields.")
+            if len(field.get("fields") or []) + len(row.get("fields") or []) != len(
+                got["fields"]
+            ):  # (the shared fields of the setting and the own ones of the row)
+                notes.append(
+                    f"Setting '{name}', row '{got['id']}': some 'fields' were dropped - a key is a-z, digits and _ (not 'on' or 'id'), each once, at most 8 fields."
+                )
             if row.get("interface") and "interface" not in got:
-                notes.append(f"Setting '{name}', row '{got['id']}': 'interface' is not a field of the Plugin API and was left out (see docs/api.md; not measured_at).")
+                notes.append(
+                    f"Setting '{name}', row '{got['id']}': 'interface' is not a field of the Plugin API and was left out (see docs/api.md; not measured_at)."
+                )
         if manifest.get("bridge") and any(r.get("interface") for r in kept["catalog"]):
-            notes.append(f"Setting '{name}': a plugin with 'bridge' takes what the person binds, so an 'interface' of a row changes nothing there.")
+            notes.append(
+                f"Setting '{name}': a plugin with 'bridge' takes what the person binds, so an 'interface' of a row changes nothing there."
+            )
         custom = kept.get("custom") or {}
-        if any(fd["type"] == "value" for r in kept["catalog"] for fd in r["fields"]) or any(fd["type"] == "value" for fd in custom.get("fields", [])) or custom.get("name") is False:
-            notes.append(f"Setting '{name}': a 'value' line in a row and 'custom.name: false' came after the type 'items' itself - an older Car Assistant draws an input / a name field instead; set 'min_app' to the first release that has them (see the changelog).")
+        if (
+            any(fd["type"] == "value" for r in kept["catalog"] for fd in r["fields"])
+            or any(fd["type"] == "value" for fd in custom.get("fields", []))
+            or custom.get("name") is False
+        ):
+            notes.append(
+                f"Setting '{name}': a 'value' line in a row and 'custom.name: false' came after the type 'items' itself - an older Car Assistant draws an input / a name field instead; set 'min_app' to the first release that has them (see the changelog)."
+            )
         if not manifest.get("min_app"):
-            notes.append(f"Setting '{name}': the type 'items' needs a Car Assistant that knows it - an older one shows a plain text field; set 'min_app' (docs/plugins.md).")
+            notes.append(
+                f"Setting '{name}': the type 'items' needs a Car Assistant that knows it - an older one shows a plain text field; set 'min_app' (docs/plugins.md)."
+            )
     asked = data.get("downloads") if isinstance(data.get("downloads"), list) else []
     if len(asked) != len(manifest.get("downloads", [])):
         notes.append(
@@ -362,11 +512,15 @@ def check(target: Path) -> tuple[list[str], list[str]]:
             notes.append(f"'connector' was dropped: {addons.clean_connector(data.get('connector'), types)[1]}.")
     if data.get("bridge") is not None and not manifest.get("bridge"):
         if manifest.get("service") or manifest.get("connector") or data.get("kind") == "integration":
-            notes.append("'bridge' was dropped: it belongs to a plugin without a service and without a connector (the app itself reads Home Assistant).")
+            notes.append(
+                "'bridge' was dropped: it belongs to a plugin without a service and without a connector (the app itself reads Home Assistant)."
+            )
         else:
             notes.append(f"'bridge' was dropped: {addons.clean_bridge(data.get('bridge'))[1]}.")
     if data.get("claims") is not None and not manifest.get("claims"):
-        notes.append("'claims' was left out: it is a list of fields of the Plugin API (docs/api.md), and not for a plugin with 'bridge' (that takes what the person binds).")
+        notes.append(
+            "'claims' was left out: it is a list of fields of the Plugin API (docs/api.md), and not for a plugin with 'bridge' (that takes what the person binds)."
+        )
     elif manifest.get("claims") and len(manifest["claims"]) != len(data.get("claims") or []):
         notes.append("Some names in 'claims' were left out: only fields of the Plugin API count (not measured_at).")
     for st in asked_flow:

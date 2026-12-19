@@ -209,3 +209,66 @@ def test_the_example_integration_of_the_docs_is_read_by_the_app():
     assert [p["id"] for p in pages] == ["overview", "more"] and all(p["kind"] == "display" for p in pages)
     assert pages[0]["columns"] == 2 and pages[0]["live"] == {"signal": "example.ignition"} and len(pages[0]["items"]) == 3
     assert pages[0]["items"][1]["min"] == 40 and pages[0]["items"][1]["danger"] == 0.9
+
+
+def test_the_checker_says_what_the_app_drops_on_a_display_page(tmp_path):
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import check_plugin
+
+    folder = tmp_path / "bad"
+    folder.mkdir()
+    page = {
+        "id": "a",
+        "kind": "display",
+        "title": "A",
+        "clomuns": 2,
+        "items": [
+            {
+                "id": "x",
+                "shape": "ring",
+                "signal": "s.x",
+                "warm": 0.5,
+                "warn": 0.9,
+                "danger": 0.5,
+                "min": 100,
+                "max": 50,
+                "history": True,
+                "link": {"page": "zzz", "key": "k"},
+            },
+            {"id": "y", "shape": "number", "signal": "s.y", "warn": 0.5},
+        ],
+    }
+    (folder / "plugin.json").write_text(json.dumps({**PKG, "id": "bad", "pages": [page]}))
+    notes = " | ".join(check_plugin.check(folder)[1])
+    for part in (
+        "'clomuns'",
+        "'warm'",
+        "'min' (100)",
+        "'danger' (0.5)",
+        "'history' draws nothing",
+        "link.page 'zzz'",
+        "a number has no ring or bar",
+    ):
+        assert part in notes, part
+    ok = check_plugin.check(Path(__file__).resolve().parents[1] / "docs/examples/example-values")[1]
+    assert not [n for n in ok if "page '" in n]  # the example of the docs is clean
+
+
+def test_the_example_with_a_service_is_read_and_its_checker_notes_are_only_about_files():
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "tools"))
+    import check_plugin
+
+    folder = root / "docs/examples/example-history"
+    got = addons.parse_package((folder / "plugin.json").read_bytes())
+    values = got["pages"][0]
+    assert values["history_route"] == "/example/history.json" and values["items"][0]["link"] == {"page": "big", "key": "example.speed"}
+    assert got["pages"][1]["kind"] == "frame" and got["service"]["routes"][0]["prefix"] == "/example/"
+    errors, notes = check_plugin.check(folder)
+    assert not errors and not [n for n in notes if "page '" in n]
