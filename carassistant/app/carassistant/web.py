@@ -217,6 +217,10 @@ class PackageNames:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http" or scope["path"].startswith(("/static/", "/icon/", "/api/")):
             return await self.app(scope, receive, send)
+        if pluginsvc.route_for(
+            scope["path"]
+        ):  # what a package's own service answers (the car's /mbb/... and the like) is handed on untouched, byte for byte
+            return await self.app(scope, receive, send)
         held: dict = {}
 
         async def out(message):

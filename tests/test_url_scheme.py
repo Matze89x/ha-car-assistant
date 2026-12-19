@@ -125,3 +125,35 @@ def test_a_list_name_in_the_address_is_the_one_the_page_shows(client, both):
     car = slug(vid)
     html = client.get(f"/v/{car}/maintenance").text
     assert f'action="/v/{car}/maintenance"' in html and "/tasks" not in html.replace("/tasks-", "")
+
+
+def test_what_a_service_answers_on_its_own_route_is_handed_on_untouched(client, both):
+    """The car's /mbb/... (the route of a package's service) is never rewritten: the bytes of the service arrive as they were."""
+    import asyncio
+
+    from carassistant import pluginsvc, web
+
+    vid, plug, _ = both
+    body = json.dumps({"link": f"/v/{vid}/plugins/{plug}/logs"}).encode()
+
+    async def service(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"application/json")]})
+        await send({"type": "http.response.body", "body": body})
+
+    async def call(path):
+        sent = []
+
+        async def out(m):
+            sent.append(m)
+
+        await web.PackageNames(service)({"type": "http", "path": path, "headers": []}, None, out)
+        return b"".join(m.get("body", b"") for m in sent)
+
+    with pluginsvc._lock:
+        pluginsvc._routes["/mbb-test/"] = {"port": 1, "public": False, "pk": plug, "token_header": ""}
+    try:
+        assert asyncio.run(call("/mbb-test/jar/mode")) == body  # a service route: untouched
+    finally:
+        with pluginsvc._lock:
+            pluginsvc._routes.pop("/mbb-test/", None)
+    assert b"url-plug" in asyncio.run(call("/somewhere/else"))  # a page of the app: the number becomes the package id
