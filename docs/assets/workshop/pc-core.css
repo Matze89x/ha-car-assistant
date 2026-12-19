@@ -3520,6 +3520,11 @@ html.is-app main { padding-top: calc(var(--app-gap) + var(--safe-top)); }
 }
 html.is-app .page-head { margin-top: 0; }
 html.is-app .page-head:not(:has(.ph-s:not([data-car]))) { min-height: var(--head-h); }
+/* The web app of ONE car on a phone: the car is known, so its name under the title is left out (more room at the top). The header is then only as tall as its title row,
+   and the buttons at the right (and the back arrow) stay centred on it: ``.page-head > .actions`` centres itself on the whole header. */
+@media (max-width: 640px) {
+  html.is-app.car-app .ph-s[data-car] { display: none; }
+}
 
 /* "Just have a look" page: icon + text left-aligned, the usual button bar at the bottom right (Cancel left of the main button) */
 .demo-steps li { justify-content: flex-start; align-items: flex-start; padding: 10px 0; }

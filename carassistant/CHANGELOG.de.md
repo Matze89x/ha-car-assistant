@@ -10,6 +10,7 @@ Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie
 - **Neu:** Ein Plugin darf dieselben Seiten beschreiben wie eine Integration (Werte als Ringe, Balken und Zahlen, Tabellen, Diagramme, Texte, Listen), und die App zeichnet sie im selben Design. `reminders` eines Plugins laufen wie die einer Integration.
 - **Neu:** Eine Textseite darf einen Link (nur `https`) und einen Knopf des Pakets enthalten, neben Überschriften, Absätzen und Listen.
 - **Neu:** Ein Knopf in einer Tabellenzeile antwortet mit einer kleinen Meldung des Plugins (Info, Warnung oder Fehler), ohne die Seite zu verlassen; danach liest sich die Tabelle neu.
+- **Geändert:** In der Web-App EINES Autos auf dem Handy entfällt der Autoname unter dem Seitentitel (mehr Platz oben; die Knöpfe bleiben mittig zur Kopfzeile).
 - **Neu:** Ein Knopf mit `"place": "row"` steht nur an den Zeilen einer Tabellenseite (nicht auf der Kachel, nicht in den Einstellungen, zählt in keine der beiden Grenzen).
 - **Neu:** Eine Tabellenzeile einer Integration darf einen Knopf des zugehörigen Plugins tragen (`row_buttons`: `<Paket-Id>:<Knopf-Id>`).
 - **Neu:** Eine Tabellenseite darf nach Spaltenköpfen sortieren, mit einem Suchfeld filtern, ein Symbol vor einer Zeile zeigen und Knöpfe des Pakets in jeder Zeile tragen (das Plugin bekommt die Zeile, auf der gedrückt wurde).
