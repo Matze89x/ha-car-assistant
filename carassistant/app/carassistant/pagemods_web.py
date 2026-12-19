@@ -215,13 +215,30 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
         if page.get("kind") == "table":
             from . import icons
 
-            helper = {page.get(k) for k in ("group_by", "group_note", "row_page", "series_field")} - {None, ""}
+            switch = page.get("row_switch") or {}
+            helper = {page.get(k) for k in ("group_by", "group_note", "row_page", "series_field")} | {
+                switch.get("field"),
+                switch.get("setting_field"),
+            }
+            helper -= {None, ""}
             cols = [
                 f for f in page["fields"] if f["type"] != "secret" and f["key"] not in helper
             ]  # the group is a heading row, the helpers no columns
             icon_key, row_key = page.get("icon_field") or "", page.get("row_key") or ""
             shown = []
             own_pages = {p["id"] for p in mod["pages"]}
+            sw_owner, sw_settings = None, set()
+            if (
+                switch
+            ):  # the package whose settings the switches turn (this one, or another one of the car) and which of its settings are switches
+                every = addons.list_for(conn, vid)
+                sw_owner = (
+                    next((a for a in every if a["addon_id"] == switch.get("package")), None)
+                    if switch.get("package")
+                    else next((a for a in every if a["id"] == mod["pk"]), None)
+                )
+                if sw_owner and sw_owner["active"]:
+                    sw_settings = {f["key"] for f in sw_owner["m"].get("settings", []) if f.get("type") == "bool"}
             for r in pagemods.rows(conn, vid, addon_id, page["id"], page.get("order")):
                 key = str(r["data"].get(row_key, "")) if row_key else str(r["id"])
                 target = str(r["data"].get(page.get("row_page") or "", "") or "")
@@ -235,6 +252,14 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                         "href": f"{request.state.base}/v/{vehicle['slug']}/pages/{addon_id}/{target}" if target in own_pages else "",
                         "series": _series(r["data"].get(page.get("series_field") or "")),
                         "note": str(r["data"].get(page.get("group_note") or "", "") or ""),
+                        "switch": (
+                            {
+                                "setting": str(r["data"].get(switch["setting_field"], "")),
+                                "on": str(r["data"].get(switch["field"], "")).lower() in ("1", "true", "yes", "on"),
+                            }
+                            if switch and str(r["data"].get(switch["setting_field"], "")) in sw_settings
+                            else None
+                        ),
                         "icon": r["data"].get(icon_key) if r["data"].get(icon_key) in icons.ICONS else "",
                         "cells": [_cell(f, r["data"].get(f["key"], "")) for f in cols],
                         "group": r["data"].get(page.get("group_by") or "", ""),
@@ -330,6 +355,14 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 sort=sort if col_at is not None else "",
                 desc=desc,
                 row_buttons=row_buttons,
+                sw=(
+                    {
+                        "url": f"{request.state.base}/v/{vehicle['slug']}/{sw_owner['kind']}s/{sw_owner['id']}/rowswitch",
+                        "ask": switch.get("confirm") or ("" if not switch.get("confirm_off") else "-"),
+                    }
+                    if switch and sw_owner and sw_settings
+                    else None
+                ),
                 has_icons=bool(icon_key),
                 cols=cols,
                 lines=groups,

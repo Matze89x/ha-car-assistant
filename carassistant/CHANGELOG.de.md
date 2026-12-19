@@ -11,6 +11,7 @@ Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie
 - **Neu:** Eine Textseite darf einen Link (nur `https`) und einen Knopf des Pakets enthalten, neben Überschriften, Absätzen und Listen.
 - **Neu:** Ein Knopf in einer Tabellenzeile antwortet mit einer kleinen Meldung des Plugins (Info, Warnung oder Fehler), ohne die Seite zu verlassen; danach liest sich die Tabelle neu.
 - **Geändert:** In der Web-App EINES Autos auf dem Handy entfällt der Autoname unter dem Seitentitel (mehr Platz oben; die Knöpfe bleiben mittig zur Kopfzeile).
+- **Neu:** Ein Schalter in jeder Zeile einer Tabellenseite (`row_switch`) schaltet eine Ja/Nein-Einstellung eines Pakets ein oder aus und fragt auf Wunsch vor dem Ausschalten.
 - **Neu:** Tabellenseiten: ein Stand je Gruppe (`group_note`), die Reihenfolge der Gruppen (`group_order`), eine Zeile, die eine Seite öffnet (`row_page`), eine kleine Kurve, die sich unter einer Zeile aufklappt (`series_field`); eine Zeile ohne Schlüssel bekommt keine Zeilenknöpfe. Eine Seite darf auf ein Plugin warten (`needs_plugin`), und eine Kachel aus einer Zeile lässt sich von der Zeile einfärben (`color_field`).
 - **Neu:** Eine lange Tabellenseite kommt in Stücken zu 50 Zeilen; *Weitere laden* holt die nächsten (Suche und Sortierung bleiben), so wartet nichts auf Zeilen, die niemand angeschaut hat.
 - **Neu:** Eine Textseite darf einen Hinweis-Kasten (`note`, Stufe info, warn oder error) und eine Hilfe zum Aufklappen (`more` mit `title`) enthalten.

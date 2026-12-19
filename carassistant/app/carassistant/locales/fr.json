@@ -3909,6 +3909,7 @@
   "scp.inv_err": "Ce fichier n'a pas pu être envoyé. Les PDF, images et fichiers texte peuvent être lus ; réessayez ou choisissez un autre fichier.",
   "dsp.empty": "Rien à afficher pour le moment.",
   "tbl.more": "Charger {n} de plus",
+  "tbl.off_ask": "Désactiver ? Ce qui a été enregistré est supprimé.",
   "dsp.none": "Pas encore de valeur",
   "dsp.unverified": "non vérifié",
   "dsp.live": "En direct",

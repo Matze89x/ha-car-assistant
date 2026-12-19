@@ -220,6 +220,20 @@ window.caSend = function (form, reload) {
   });
 })();
 
+// A switch on a table row (``row_switch``): the change goes to the app at once; on a refusal the switch goes back to where it was.
+(function () {
+  document.addEventListener("change", function (event) {
+    var box = event.target, form = box && box.closest ? box.closest("form[data-rowswitch]") : null;
+    if (!form || !window.fetch) { return; }
+    var data = new FormData(form); if (!box.checked) { data.delete("on"); } data.append("inline", "1");
+    box.disabled = true;
+    fetch(form.getAttribute("action"), { method: "POST", body: data, credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (a) {
+      if (!a.ok) { box.checked = !box.checked; }
+      if (window.caSaved) { window.caSaved(!!a.ok, a.message, a.ok ? "ok" : "err"); }
+    }).catch(function () { box.checked = !box.checked; if (window.caSaved) { window.caSaved(false); } }).then(function () { box.disabled = false; });
+  });
+})();
+
 // Gliding marker of the navigation: start at the previously active entry, then slide to the current one.
 (function () {
   var bar = document.getElementById("tabbar");

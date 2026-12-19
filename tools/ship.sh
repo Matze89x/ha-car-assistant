@@ -9,7 +9,7 @@
 #
 # Both results are printed at the end; the exit code is 0 only when everything that ran is green. A green local check writes the "this tree has passed" mark of
 # this checkout (the same mark the push guard reads), so the same tree is never tested a second time. A red run is fixed forward: nothing of the checks
-# changes the repository. CA_JOBS=n sets the tests that run at the same time (default 3), CA_VENV the virtual environment (see tools/check_all.sh).
+# changes the repository. CA_JOBS=n sets the tests that run at the same time (default 6), CA_VENV the virtual environment (see tools/check_all.sh).
 set -u
 cd "$(dirname "$0")/.." || exit 2
 publish=0; push=1
@@ -37,7 +37,12 @@ if [ "$push" = 1 ]; then
 fi
 
 # the full local check in a worktree of its own (its mark lands in the git directory of that worktree)
-( cd "$wt" && CA_JOBS="${CA_JOBS:-3}" tools/check_all.sh > "$work/local.log" 2>&1; echo $? > "$work/local.rc" ) &
+# dev: only the tests the change touches (the CI on GitHub runs ALL of them at the same time); main: everything. CA_SCOPE=full forces everything.
+scope=${CA_SCOPE:-full}; [ "$branch" = dev ] && scope=${CA_SCOPE:-affected}
+echo "ship.sh: local check: $scope tests"
+# the commit of the last full run is the base of "affected" (it lives in the git directory of THIS checkout; the worktree gets a copy)
+full_mark="$(git rev-parse --git-dir)/verified-full"; [ -f "$full_mark" ] && cp "$full_mark" "$wt/.git-verified-full" 2>/dev/null || true
+( cd "$wt" && gd=$(git rev-parse --git-dir) && [ -f "$wt/.git-verified-full" ] && mv "$wt/.git-verified-full" "$gd/verified-full"; CA_SCOPE="$scope" CA_JOBS="${CA_JOBS:-6}" tools/check_all.sh > "$work/local.log" 2>&1; echo $? > "$work/local.rc" ) &
 local_pid=$!
 ci_pid=""
 if [ "$push" = 1 ]; then
@@ -54,6 +59,8 @@ if [ "$local_rc" = 0 ]; then
   mark=$(cd "$wt" && echo "$(git rev-parse --git-dir)/verified-tree")
   case "$mark" in /*) ;; *) mark="$wt/$mark" ;; esac
   [ -f "$mark" ] && [ "$(git rev-parse 'HEAD^{tree}')" = "$(cat "$mark")" ] && cp "$mark" "$(git rev-parse --git-dir)/verified-tree"
+  fullm=$(cd "$wt" && echo "$(git rev-parse --git-dir)/verified-full"); case "$fullm" in /*) ;; *) fullm="$wt/$fullm" ;; esac
+  [ -f "$fullm" ] && [ "$(cat "$fullm")" = "$sha" ] && cp "$fullm" "$(git rev-parse --git-dir)/verified-full"  # (a full run passed on this commit)
 else
   echo "ship.sh: the local check FAILED after $((elapsed / 60)) min:"; tail -n 40 "$work/local.log"
 fi

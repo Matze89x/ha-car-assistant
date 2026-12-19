@@ -1624,6 +1624,28 @@ def addon_command_ask(request: Request, vid: int, aid: int, bid: str):
     return HTMLResponse(page, headers={"Cache-Control": "no-store"})
 
 
+@app.post("/v/{vid}/plugins/{aid}/rowswitch")
+@app.post("/v/{vid}/integrations/{aid}/rowswitch")
+async def addon_rowswitch(request: Request, vid: int, aid: int):
+    """The switch on a row of a table page (``row_switch``): turns ONE setting of the package - a yes / no setting - on or off, as saving it on the settings page
+    would (the service starts again to read it). Only for people who may manage; the answer is ``{ok, message}``."""
+    if (denied := _guard(request, vid)) is not None:
+        return denied
+    form = await form_dict(request)
+    key = str(form.get("setting") or "")
+    t = i18n.translator(config.language())
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        field = next((f for f in (addon["m"].get("settings", []) if addon else []) if f["key"] == key and f.get("type") == "bool"), None)
+        if addon is None or not addon["active"] or field is None:
+            return JSONResponse({"ok": False, "message": t("err.not_found")}, status_code=404)
+        addons.set_up(conn, vid, addon, {key: "1"} if form.get("on") else {}, only={key})
+    if pluginsvc.service_of(addon):
+        await run_in_threadpool(pluginsvc.restart, addon["id"])  # settings.json is written again at the start
+    events.changed()
+    return JSONResponse({"ok": True, "message": t("msg.saved")})
+
+
 @app.post("/v/{vid}/plugins/{aid}/button/{bid}")
 @app.post("/v/{vid}/integrations/{aid}/button/{bid}")
 async def addon_button(request: Request, vid: int, aid: int, bid: str):

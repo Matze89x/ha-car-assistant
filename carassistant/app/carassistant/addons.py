@@ -1179,6 +1179,20 @@ def _table_extras(page: dict, fields: list[dict]) -> dict:
     ):  # helper fields: they are no columns (the group's note, the page a row opens, the values of a curve)
         if page.get(key) in keys:
             out[key] = page[key]
+    sw = page.get("row_switch")
+    if isinstance(
+        sw, dict
+    ):  # a switch on every row that turns a setting of a package on or off (``field``: its state in the row, ``setting_field``: the key of the setting)
+        state, setting = sw.get("field"), sw.get("setting_field") or sw.get("setting")
+        package = sw.get("package")
+        if state in keys and setting in keys:
+            out["row_switch"] = {
+                "field": state,
+                "setting_field": setting,
+                **({"package": package} if isinstance(package, str) and ID.match(package) else {}),
+                **({"confirm_off": True} if sw.get("confirm_off") is True else {}),
+                **({"confirm": sw["confirm"].strip()[:160]} if isinstance(sw.get("confirm"), str) and sw["confirm"].strip() else {}),
+            }
     order = [
         x.strip()[:60]
         for x in (page.get("group_order") if isinstance(page.get("group_order"), list) else [])

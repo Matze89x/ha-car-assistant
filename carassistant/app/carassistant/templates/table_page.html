@@ -10,7 +10,7 @@
 <div class="card empty-state" data-reload="tbl">{{ icon(mod.icon, 36) }}<p>{{ page.empty or _('dsp.empty') }}</p></div>
 {% else %}
 <div class="card tbl-wrap" data-reload="tbl"><table class="tbl">
-  <thead><tr>{% if has_icons %}<th class="tbl-ico"></th>{% endif %}{% for c in cols %}<th>{% if page.sort %}<a href="{{ here }}?sort={{ c.key }}&dir={{ 'asc' if (sort == c.key and desc) else 'desc' if sort == c.key else 'asc' }}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ c.label }}{% if sort == c.key %} {{ '▼' if desc else '▲' }}{% endif %}</a>{% else %}{{ c.label }}{% endif %}</th>{% endfor %}{% if row_buttons %}<th class="tbl-act"></th>{% endif %}</tr></thead>
+  <thead><tr>{% if has_icons %}<th class="tbl-ico"></th>{% endif %}{% for c in cols %}<th>{% if page.sort %}<a href="{{ here }}?sort={{ c.key }}&dir={{ 'asc' if (sort == c.key and desc) else 'desc' if sort == c.key else 'asc' }}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ c.label }}{% if sort == c.key %} {{ '▼' if desc else '▲' }}{% endif %}</a>{% else %}{{ c.label }}{% endif %}</th>{% endfor %}{% if row_buttons %}<th class="tbl-act"></th>{% endif %}{% if sw %}<th class="tbl-sw"></th>{% endif %}</tr></thead>
   <tbody>
   {% include "_table_rows.html" %}
   </tbody>

@@ -3942,6 +3942,7 @@
   "scp.inv_err": "Nie udało się wysłać tego pliku. Odczytywane są pliki PDF, obrazy i pliki tekstowe; spróbuj ponownie lub wybierz inny plik.",
   "dsp.empty": "Nie ma jeszcze nic do pokazania.",
   "tbl.more": "Wczytaj kolejne: {n}",
+  "tbl.off_ask": "Wyłączyć? To, co zapisano, zostanie usunięte.",
   "dsp.none": "Brak wartości",
   "dsp.unverified": "niesprawdzone",
   "dsp.live": "Na żywo",

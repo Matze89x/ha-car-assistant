@@ -2,7 +2,9 @@
 # The checks of the CI, here on this machine - the ONE entry point for the push guard (tools/hooks/pre-push) and for you:
 #
 #   tools/check_all.sh              style (ruff format + check) and every test, in parallel and gentle to the machine
-#   CA_JOBS=2 tools/check_all.sh    fewer tests at the same time (a small / busy computer; default 3)
+#   CA_JOBS=2 tools/check_all.sh    fewer tests at the same time (a small / busy computer; default 6)
+#   CA_SCOPE=affected tools/check_all.sh   only the tests the change since the last full run touches (tools/affected_tests.py; ALL when it is too wide). tools/ship.sh
+#                                       uses it for dev; main and the CI on GitHub always run everything. An affected run never marks the tree as verified.
 #   CA_REAL_HA=1 tools/check_all.sh     ... and then the tests against a REAL Home Assistant (tests/test_real_ha.py: the odometer and the trips from its helpers, the
 #                                       live connection, the wallbox): the test Home Assistant of tools/real_ha.py is started when none runs and stopped again
 #                                       (one that runs already stays). About three minutes; set up once with `python tools/real_ha.py setup`. Before a release
@@ -39,7 +41,18 @@ if [ "$clean" = 1 ] && [ -f "$mark" ] && [ "$(cat "$mark")" = "$tree" ]; then
 fi
 "$VENV/bin/ruff" format --check . >/dev/null || { echo "check_all: ruff format --check failed (run: $VENV/bin/ruff format .)"; exit 1; }
 "$VENV/bin/ruff" check . >/dev/null || { echo "check_all: ruff check failed"; exit 1; }
-nice -n 10 "$VENV/bin/pytest" -q -x -n "${CA_JOBS:-3}" -p no:cacheprovider -rf
-[ "$clean" = 1 ] && echo "$tree" > "$mark"
+targets=""
+if [ "${CA_SCOPE:-full}" = affected ]; then
+  targets=$("$VENV/bin/python" tools/affected_tests.py)
+  if [ "$targets" = ALL ]; then targets=""; echo "check_all: the change is too wide to pick tests - everything runs"
+  elif [ -z "$targets" ]; then echo "check_all: no test is touched by this change (style passed)"; exit 0
+  else echo "check_all: only the tests the change touches: $(echo "$targets" | wc -w | tr -d ' ') files"; fi
+fi
+# shellcheck disable=SC2086
+nice -n 10 "$VENV/bin/pytest" -q -x -n "${CA_JOBS:-6}" -p no:cacheprovider -rf $targets
+if [ -z "$targets" ]; then  # everything ran: this tree (and this commit) is remembered as verified
+  [ "$clean" = 1 ] && echo "$tree" > "$mark"
+  [ "$clean" = 1 ] && git rev-parse HEAD > "$(git rev-parse --git-dir)/verified-full"
+fi
 if [ "${CA_REAL_HA:-0}" = 1 ]; then real_ha || { echo "check_all: the tests against the real Home Assistant failed"; exit 1; }; fi
 echo "check_all: all green"

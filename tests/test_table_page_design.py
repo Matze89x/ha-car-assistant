@@ -96,3 +96,53 @@ def test_a_page_that_needs_a_plugin_is_hidden_until_it_is_there(client, monkeypa
         assert "waits" not in [p["id"] for p in pagemods.module(conn, vid, "tbl-design")["pages"]]  # installed but off
         conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (ppk,))
         assert "waits" in [p["id"] for p in pagemods.module(conn, vid, "tbl-design")["pages"]]
+
+
+SWITCH_PKG = {
+    **PKG,
+    "id": "tbl-switch",
+    "pages": [
+        {
+            **PAGES[0],
+            "row_switch": {"field": "hist_on", "setting": "setting", "confirm_off": True},
+            "fields": [
+                *PAGES[0]["fields"],
+                {"key": "hist_on", "label": "On", "type": "text"},
+                {"key": "setting", "label": "S", "type": "text"},
+            ],
+        }
+    ],
+    "settings": [{"key": "hist_oil", "label": "Write the history", "type": "bool"}, {"key": "other", "label": "Other", "type": "text"}],
+}
+
+
+def test_a_row_switch_turns_one_yes_no_setting(client, monkeypatch):
+    vid, slug = _car(client)
+    manifest = addons.parse_package(json.dumps(SWITCH_PKG).encode())
+    page = manifest["pages"][0]
+    assert page["row_switch"] == {"field": "hist_on", "setting_field": "setting", "confirm_off": True}
+    monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()[0]
+        pk = addons.add(conn, vid, manifest, source, "0" * 64)
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+        for row in (
+            {"grp": "A", "addr": "1", "name": "Oil", "hist_on": "1", "setting": "hist_oil"},
+            {"grp": "A", "addr": "2", "name": "Text setting", "hist_on": "0", "setting": "other"},  # not a yes / no setting: no switch
+        ):
+            pagemods.add(conn, vid, "tbl-switch", page, row)
+    monkeypatch.setattr(pluginsvc, "restart", lambda pk: None)
+    html = client.get(f"/v/{slug}/pages/tbl-switch/values").text
+    assert html.count("data-rowswitch") == 1 and f"/integrations/{pk}/rowswitch" in html and "data-confirm-off=" in html
+    assert 'value="hist_oil"' in html and "checked" in html
+    on = client.post(f"/v/{vid}/integrations/{pk}/rowswitch", data={"setting": "hist_oil", "on": "1"}).json()
+    assert on["ok"] is True
+    with db.tx() as conn:
+        assert addons.get(conn, vid, pk)["vals"]["hist_oil"] == "1"
+    client.post(f"/v/{vid}/integrations/{pk}/rowswitch", data={"setting": "hist_oil"})
+    with db.tx() as conn:
+        assert addons.get(conn, vid, pk)["vals"]["hist_oil"] == "0"
+    assert (
+        client.post(f"/v/{vid}/integrations/{pk}/rowswitch", data={"setting": "other", "on": "1"}).status_code == 404
+    )  # only a yes / no setting
+    assert client.post(f"/v/{vid}/integrations/{pk}/rowswitch", data={"setting": "nothing", "on": "1"}).status_code == 404
