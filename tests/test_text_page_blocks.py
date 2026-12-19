@@ -58,3 +58,23 @@ def test_a_plugin_page_draws_them_too_and_a_link_is_translated(client):
     html = client.get(f"/v/{slug}/pages/blk-plug/manual").text
     assert "Go to the page" in html and "https://example.com/manual" in html
     assert "Anleitung öffnen" in html or "Open the manual" in html  # (the language of the test app decides which)
+
+
+def test_a_hint_and_help_that_folds_open_are_blocks_of_a_text_page():
+    blocks = addons._text_blocks(
+        [
+            {"note": "Switch the ignition on first.", "level": "warn", "l10n": {"de": {"note": "Zuerst die Zündung einschalten."}}},
+            {"note": "Plain hint", "level": "nonsense"},
+            {
+                "title": "Why?",
+                "more": "Because the car answers only then.",
+                "l10n": {"de": {"title": "Warum?", "more": "Nur dann antwortet das Auto."}},
+            },
+            {"more": "no title: dropped"},
+            {"note": "   "},
+        ]
+    )
+    assert [list(b)[0] for b in blocks] == ["note", "note", "more"]
+    assert blocks[0]["level"] == "warn" and blocks[1]["level"] == "info"  # an unknown level is a plain hint
+    assert blocks[0]["l10n"]["de"] == {"note": "Zuerst die Zündung einschalten."}
+    assert blocks[2]["l10n"]["de"] == {"more": "Nur dann antwortet das Auto.", "title": "Warum?"}

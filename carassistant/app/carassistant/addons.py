@@ -1035,7 +1035,8 @@ def _route(value) -> str:
 
 def _text_blocks(raw) -> list[dict]:
     """The blocks of a ``text`` page: ``{"h": heading}``, ``{"p": paragraph}``, ``{"list": [lines]}`` - plain text, never HTML - ``{"button": "<id of a button of
-    the package>"}`` and ``{"link": {"url": "https://...", "label"}}``."""
+    the package>"}``, ``{"link": {"url": "https://...", "label"}}``, ``{"note": text, "level": "info|warn|error"}`` (a framed hint) and
+    ``{"title": ..., "more": text}`` (help that folds open)."""
     blocks: list[dict] = []
     used = 0
     for b in (raw if isinstance(raw, list) else [])[:MAX_TEXT_BLOCKS]:
@@ -1046,6 +1047,15 @@ def _text_blocks(raw) -> list[dict]:
                 one = {kind: b[kind].strip()[:limit]}
                 break
         else:
+            if isinstance(b.get("note"), str) and b["note"].strip():  # a framed hint (``level``: info, warn or error)
+                one = {"note": b["note"].strip()[:1000], "level": b.get("level") if b.get("level") in ("info", "warn", "error") else "info"}
+            elif (
+                isinstance(b.get("more"), str) and b["more"].strip() and _text(b, "title", 120)
+            ):  # help that folds open: a title and the text under it
+                one = {"more": b["more"].strip()[:4000], "title": _text(b, "title", 120)}
+            else:
+                one = None
+        if one is None:  # not a heading, a paragraph, a hint or help: a button, a link or a list
             if isinstance(b.get("button"), str) and BUTTON_ID.fullmatch(
                 b["button"]
             ):  # a button of the package (``buttons``), drawn like the one on its tile
@@ -1084,6 +1094,13 @@ def _text_blocks(raw) -> list[dict]:
                     tr[lang] = {"h": texts["h"].strip()[:120]}
                 elif isinstance(texts.get("p"), str) and "p" in one:
                     tr[lang] = {"p": texts["p"].strip()[:4000]}
+                elif isinstance(texts.get("note"), str) and "note" in one:
+                    tr[lang] = {"note": texts["note"].strip()[:1000]}
+                elif isinstance(texts.get("more"), str) and "more" in one:
+                    tr[lang] = {
+                        "more": texts["more"].strip()[:4000],
+                        **({"title": _text(texts, "title", 120)} if _text(texts, "title", 120) else {}),
+                    }
                 elif isinstance(texts.get("list"), list) and "list" in one:
                     tr[lang] = {"list": [x.strip()[:400] for x in texts["list"] if isinstance(x, str) and x.strip()][:60]}
         one["l10n"] = tr

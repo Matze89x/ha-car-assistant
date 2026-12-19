@@ -335,6 +335,30 @@ def _extend_following_trip(conn: sqlite3.Connection, vehicle_id: int, run: list[
     return True
 
 
+_LOOKED: dict[tuple[str, int], tuple[tuple, float]] = {}  # (database, car) -> (what the track looked like, when it was looked at)
+LOOK_EVERY = 60.0  # seconds: the page that opens the log book looks at the track at most this often while nothing new has come
+
+
+def from_track_when_changed(conn: sqlite3.Connection, vehicle_id: int) -> int:
+    """``from_track`` for the page that shows the trips: it measured the whole open track at every visit (a tracker that reports all day is thousands of
+    points). Now it runs when the track or the ignition changed since the last look, or after ``LOOK_EVERY`` seconds (a drive ends by time alone)."""
+    import time
+
+    mark = conn.execute(
+        "SELECT COUNT(*), COALESCE(MAX(id), 0) FROM vehicle_track WHERE vehicle_id = ? AND trip_id IS NULL", (vehicle_id,)
+    ).fetchone()
+    ign = conn.execute("SELECT value, updated FROM live WHERE vehicle_id = ? AND key = 'ignition'", (vehicle_id,)).fetchone()
+    signature = (mark[0], mark[1], ign["value"] if ign else None, ign["updated"] if ign else None)
+    key = (str(conn.execute("PRAGMA database_list").fetchone()[2]), vehicle_id)
+    seen = _LOOKED.get(key)
+    now = time.monotonic()
+    if seen and seen[0] == signature and now - seen[1] < LOOK_EVERY:
+        return 0
+    made = from_track(conn, vehicle_id)
+    _LOOKED[key] = (signature, now)
+    return made
+
+
 def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> int:
     """Turn the positions a plugin delivered (``vehicle_track``) into trips of the log book. A drive is a run of points with no gap
     over ten minutes; it becomes a trip once nothing new has come for that long (or the ignition went off). Two positions are enough for a leg, but

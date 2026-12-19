@@ -130,7 +130,12 @@ def serving(env: dict, command: list[str] | None = None, seconds: float = 90, tr
             base = f"http://127.0.0.1:{port}"
             try:
                 if _answers(server, base + "/healthz", seconds):
-                    yield base
+                    try:
+                        yield base
+                    except BaseException:  # a test failed: what the app itself wrote says why (a 500 shows its traceback only there)
+                        out.seek(0)
+                        print(f"--- the app's own output ---\n{out.read()[-6000:].decode(errors='replace')}", file=sys.stderr)
+                        raise
                     return
             finally:
                 _stop(server)

@@ -180,6 +180,22 @@ window.caSend = function (form, reload) {
   });
 })();
 
+// A long table page comes in pieces: the button *Load more* fetches the next rows and puts them in place of itself (without the script it is a plain link to a longer page).
+(function () {
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest ? event.target.closest("a[data-more]") : null;
+    if (!link || !window.fetch || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) { return; }
+    event.preventDefault();
+    if (link.getAttribute("aria-busy")) { return; }
+    link.setAttribute("aria-busy", "true");
+    fetch(link.getAttribute("data-more"), { credentials: "same-origin" }).then(function (r) { if (!r.ok) { throw new Error(r.status); } return r.text(); }).then(function (html) {
+      var row = link.closest("tr"), body = row.parentNode;
+      row.remove();
+      body.insertAdjacentHTML("beforeend", html);
+    }).catch(function () { link.removeAttribute("aria-busy"); if (window.caSaved) { window.caSaved(false); } });
+  });
+})();
+
 // Gliding marker of the navigation: start at the previously active entry, then slide to the current one.
 (function () {
   var bar = document.getElementById("tabbar");

@@ -1,0 +1,6 @@
+{% from "_macros.html" import icon with context %}
+{% for r in lines %}
+  {% if r.head is defined %}<tr class="tbl-group"><th colspan="{{ cols|length + (1 if has_icons else 0) + (1 if row_buttons else 0) }}">{{ r.head }}</th></tr>
+  {% else %}<tr>{% if has_icons %}<td class="tbl-ico">{% if r.icon %}{{ icon(r.icon, 18) }}{% endif %}</td>{% endif %}{% for c in r.cells %}<td>{{ c }}</td>{% endfor %}{% if row_buttons %}<td class="tbl-act">{% for b in row_buttons %}<form method="post" data-inline action="{{ base }}/v/{{ v.slug }}/{{ b.kind }}s/{{ b.pk }}/button/{{ b.id }}"{% if b.confirm %} data-confirm="{{ b.confirm }}"{% endif %}><input type="hidden" name="row" value="{{ r.key }}"><input type="hidden" name="back" value="{{ page.id }}"><input type="hidden" name="back_addon" value="{{ mod.addon_id }}"><button class="lite-lbl" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></button></form>{% endfor %}</td>{% endif %}</tr>{% endif %}
+  {% endfor %}
+{% if more %}<tr class="tbl-more"><td colspan="{{ cols|length + (1 if has_icons else 0) + (1 if row_buttons else 0) }}"><a class="lite-lbl" href="{{ more.href }}" data-more="{{ more.fetch }}">{{ icon('chevron-down', 18) }}<span class="lbl2">{{ _('tbl.more', n=more.left) }}</span></a></td></tr>{% endif %}

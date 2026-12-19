@@ -11,6 +11,9 @@ Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it be
 - **New:** A text page may hold a link (`https` only) and a button of the package, next to headings, paragraphs and lists.
 - **New:** A button on a table row answers with a small message of the plugin (info, warning or error) without leaving the page, then the table reads itself again.
 - **Changed:** In the web app of ONE car on a phone the car's name under the page title is left out (more room at the top; the buttons stay centred on the header).
+- **New:** A long table page comes in pieces of 50 rows; *Load more* fetches the next ones (search and sorting stay), so nothing waits for rows nobody scrolled to.
+- **New:** A text page may hold a framed hint (`note`, level info, warn or error) and help that folds open (`more` with a `title`).
+- **Faster:** The trips page measures the open GPS track again only when it changed (or after a minute), not at every visit - the pages of the log book with a long track opened about 100 ms faster.
 - **New:** A button with `"place": "row"` stands only on the rows of a table page (not on the tile, not in the settings, counts in neither limit).
 - **New:** A table row of an integration may carry a button of the plugin that belongs to it (`row_buttons`: `<package id>:<button id>`).
 - **New:** A table page may sort by its column heads, filter by a search box, show a symbol in front of a row and carry buttons of the package on every row (the plugin gets the row it was pressed on).

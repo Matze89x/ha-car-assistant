@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import urlencode
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from . import addons, auth_web, codingimport, config, db, emergency_web, events, framehead, frametheme, i18n, navigation, pagemods
 from .web import app, form_dict, go, render, vehicle_ctx, vehicle_or_404
+
+ROWS_PER_PIECE = 50  # rows of a table page that come at once; the rest on a press of *Load more* (nothing is read twice, nothing waits for rows nobody scrolled to)
 
 
 def _view(page: dict, rows: list[dict], reveal: int | None = None) -> list[dict]:
@@ -252,15 +255,35 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                         other and btn.get("command")
                     ):  # (a command towards the car is never borrowed by another package's page)
                         row_buttons.append({**btn, "pk": owner["id"], "kind": owner["kind"]})
-            groups, last = [], None
-            for r in shown:  # a heading row each time the group changes
+            params = (
+                request.query_params
+            )  # a long table comes in pieces of ROWS_PER_PIECE: the first one with the page, the rest on a press of the button
+            part = params.get("part") == "1"
+            start = max(0, int(params["start"])) if part and params.get("start", "").isdigit() else 0
+            count = ROWS_PER_PIECE if part else min(max(ROWS_PER_PIECE, int(params["n"]) if params.get("n", "").isdigit() else 0), 5000)
+            total, piece = len(shown), shown[start : start + count]
+            groups, last = [], (shown[start - 1]["group"] if start else object())
+            for r in piece:  # a heading row each time the group changes (a piece goes on in the group the one before ended in)
                 if page.get("group_by") and r["group"] != last:
                     groups.append({"head": r["group"] or "-"})
                     last = r["group"]
                 groups.append(r)
+            left = total - (start + len(piece))
+            here = f"/v/{vehicle['slug']}/pages/{addon_id}/{page['id']}"
+            keep = urlencode({k: params[k] for k in ("q", "sort", "dir") if params.get(k)})
+            more = (
+                {
+                    "left": min(left, ROWS_PER_PIECE),
+                    "href": f"{request.state.base}{here}?{keep + '&' if keep else ''}n={start + len(piece) + ROWS_PER_PIECE}",
+                    "fetch": f"{request.state.base}{here}?{keep + '&' if keep else ''}part=1&start={start + len(piece)}",
+                }
+                if left > 0
+                else None
+            )
             return render(
                 request,
-                "table_page.html",
+                "_table_rows.html" if part else "table_page.html",
+                more=more,
                 **vehicle_ctx(conn, vehicle, navigation.X + addon_id),
                 hide_hero=True,
                 mod=mod,

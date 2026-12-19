@@ -2645,7 +2645,9 @@ def entity_list(request: Request, vid: int, key: str):
         return RedirectResponse(f"{request.state.base}/v/{slug}/trips?tab=counters", status_code=303)
     if key == "trips":
         with db.tx() as conn:
-            trips.from_track(conn, vid)  # a drive that has ended since the last visit becomes a trip now
+            trips.from_track_when_changed(
+                conn, vid
+            )  # a drive that has ended since the last visit becomes a trip now (the track is measured again only when it changed)
         from . import places
 
         places.kick()

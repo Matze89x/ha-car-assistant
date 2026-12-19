@@ -164,3 +164,40 @@ def test_the_card_and_the_settings_page_leave_a_row_button_out(client, monkeypat
     assert "button/clear" in client.get(f"/v/{slug}/pages/tbl-extras/scan").text  # in the table
     assert "button/clear" not in client.get(f"/v/{slug}/integrations").text  # not on the card
     assert "button/clear" not in client.get(f"/v/{slug}/integrations/tbl-extras/settings").text  # not in the settings
+
+
+def _long(client, count=120):
+    vid, slug, pk = _setup(client)
+    with db.tx() as conn:
+        conn.execute("DELETE FROM page_rows WHERE vehicle_id = ?", (vid,)) if False else None
+        page = addons.parse_package(json.dumps(PKG).encode())["pages"][0]
+        for n in range(count):
+            pagemods.add(conn, vid, "tbl-extras", page, {"addr": f"{n:03d}", "name": f"Unit {n:03d}", "n": n, "symbol": ""})
+    return vid, slug, pk
+
+
+def test_a_long_table_comes_in_pieces_with_a_button_for_the_next(client):
+    _vid, slug, _pk = _long(client)
+    first = client.get(f"/v/{slug}/pages/tbl-extras/scan").text
+    assert (
+        first.count("<tr>") + first.count("<tr ") - first.count('class="tbl-group"') - first.count("tbl-more") <= 51
+    )  # one header row + 50 rows
+    assert "tbl-more" in first and "data-more=" in first
+    fetch = first.split('data-more="')[1].split('"')[0].replace("&amp;", "&")
+    assert "part=1" in fetch and "start=50" in fetch
+    piece = client.get(fetch).text
+    assert "<html" not in piece and piece.count("<td>") >= 50  # only rows
+    assert "start=100" in piece  # and the button after them
+    last = client.get(fetch.replace("start=50", "start=100")).text
+    assert "tbl-more" not in last  # 20 are left: no further button
+    longer = client.get(f"/v/{slug}/pages/tbl-extras/scan?n=100").text  # without the script: a longer page
+    assert "n=150" in longer
+
+
+def test_a_piece_keeps_the_search_and_the_sort(client):
+    _vid, slug, _pk = _long(client)
+    page = client.get(f"/v/{slug}/pages/tbl-extras/scan?q=Unit&sort=name&dir=desc").text
+    fetch = page.split('data-more="')[1].split('"')[0].replace("&amp;", "&")
+    assert "q=Unit" in fetch and "sort=name" in fetch and "dir=desc" in fetch
+    piece = client.get(fetch).text
+    assert piece.index("Unit 069") < piece.index("Unit 068")  # goes on where the first piece ended (119 ... 70 came first)

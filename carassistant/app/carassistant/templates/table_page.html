@@ -12,10 +12,7 @@
 <div class="card tbl-wrap" data-reload="tbl"><table class="tbl">
   <thead><tr>{% if has_icons %}<th class="tbl-ico"></th>{% endif %}{% for c in cols %}<th>{% if page.sort %}<a href="{{ here }}?sort={{ c.key }}&dir={{ 'asc' if (sort == c.key and desc) else 'desc' if sort == c.key else 'asc' }}{% if q %}&q={{ q|urlencode }}{% endif %}">{{ c.label }}{% if sort == c.key %} {{ '▼' if desc else '▲' }}{% endif %}</a>{% else %}{{ c.label }}{% endif %}</th>{% endfor %}{% if row_buttons %}<th class="tbl-act"></th>{% endif %}</tr></thead>
   <tbody>
-  {% for r in lines %}
-  {% if r.head is defined %}<tr class="tbl-group"><th colspan="{{ cols|length + (1 if has_icons else 0) + (1 if row_buttons else 0) }}">{{ r.head }}</th></tr>
-  {% else %}<tr>{% if has_icons %}<td class="tbl-ico">{% if r.icon %}{{ icon(r.icon, 18) }}{% endif %}</td>{% endif %}{% for c in r.cells %}<td>{{ c }}</td>{% endfor %}{% if row_buttons %}<td class="tbl-act">{% for b in row_buttons %}<form method="post" data-inline action="{{ base }}/v/{{ v.slug }}/{{ b.kind }}s/{{ b.pk }}/button/{{ b.id }}"{% if b.confirm %} data-confirm="{{ b.confirm }}"{% endif %}><input type="hidden" name="row" value="{{ r.key }}"><input type="hidden" name="back" value="{{ page.id }}"><input type="hidden" name="back_addon" value="{{ mod.addon_id }}"><button class="lite-lbl" aria-label="{{ b.label }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span class="lbl2">{{ b.label }}</span></button></form>{% endfor %}</td>{% endif %}</tr>{% endif %}
-  {% endfor %}
+  {% include "_table_rows.html" %}
   </tbody>
 </table></div>
 {% endif %}

@@ -5756,6 +5756,7 @@ svg.bars text.axis { font-weight: 600; }
 .dsp-cl > summary { cursor: pointer; color: var(--muted); font-size: 13px; } .dsp-cl-row { display: flex; gap: 18px; margin-top: 10px; align-items: center; } .dsp-cl-row label { display: flex; align-items: center; gap: 8px; font-size: 13px; } .dsp-cl-row input[type=color] { width: 44px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-s); background: none; }
 .dsp-lim { display: grid; gap: 10px; margin-top: 6px; }
 .dsp-lim-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.txt .notice { margin: 0 0 12px; } .txt .txt-more { margin: 0 0 10px; } .txt .txt-more summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; font-weight: 600; } .txt .txt-more[open] summary .ico { transform: rotate(180deg); } .txt .txt-more p { margin: 8px 0 0; }
 .txt { line-height: 1.55; } .txt h2 { font-size: var(--fs-lg, 1.1rem); margin: 18px 0 6px; } .txt h2:first-child { margin-top: 0; } .txt p { margin: 0 0 10px; } .txt ul { margin: 0 0 10px; padding-left: 20px; } .txt li { margin: 2px 0; }
 .tbl-wrap { overflow-x: auto; padding: 0; } .tbl { width: 100%; border-collapse: collapse; } .tbl th, .tbl td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--glass-b); vertical-align: top; } .tbl thead th { border-top: 0; color: var(--muted); font-weight: 600; font-size: var(--fs-sm, .85rem); } .tbl .tbl-group th { background: var(--glass2); font-size: var(--fs-sm, .85rem); }
 .chart-bar { display: flex; flex-wrap: wrap; gap: var(--sp-win, 14px); margin-bottom: var(--sp-win, 14px); } .chart-drive { display: flex; gap: 6px; align-items: center; } .chart-read { min-height: 1.4em; font-weight: 600; margin-bottom: 6px; } .chart-svg { width: 100%; display: block; touch-action: pan-y; user-select: none; } .ch-grid { stroke: var(--glass-b); } .ch-ax { fill: var(--muted); font-size: 11px; } .ch-line { fill: none; stroke: var(--accent-hi); stroke-width: 2; stroke-linejoin: round; } .ch-cut { stroke: var(--muted); stroke-dasharray: 4 4; } .ch-cross { stroke: var(--accent); stroke-opacity: .7; } .ch-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
@@ -5789,5 +5790,6 @@ svg.bars text.axis { font-weight: 600; }
 
 /* table page: sorting heads, a symbol in front of a row, buttons on every row */
 .tbl th a { color: inherit; text-decoration: none; } .tbl th a:hover { text-decoration: underline; }
+.tbl .tbl-more td { text-align: center; padding: 10px 12px; } .tbl .tbl-more a { display: inline-flex; align-items: center; gap: 6px; }
 .tbl .tbl-ico { width: 1%; padding-right: 0; } .tbl .tbl-act { width: 1%; white-space: nowrap; text-align: right; } .tbl .tbl-act form { display: inline; margin: 0 0 0 6px; }
 .tbl-find { margin-bottom: 10px; }

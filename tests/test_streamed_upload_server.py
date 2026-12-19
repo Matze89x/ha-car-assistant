@@ -2,8 +2,10 @@
 Supervisor streams a POST once the add-on says ``ingress_stream: true`` - in chunks (``Transfer-Encoding: chunked``), without a Content-Length - is taken and
 restored. The tests with the test client (tests/test_bodylimit.py) cover the app; this one covers the web server in front of it, too."""
 
+import errno
 import http.client
 import io
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -12,7 +14,20 @@ from urllib.parse import urlsplit
 BOUNDARY = "----carassistant-streamed-upload"
 
 
-def _chunked_post(base: str, path: str, content_type: str, body: bytes, piece: int = 1024 * 1024) -> http.client.HTTPResponse:
+def _send(connection: http.client.HTTPConnection, data: bytes) -> None:
+    """``send`` that waits a moment when the machine has no socket buffer to spare (macOS answers ``ENOBUFS`` under load - not a fault of the server)."""
+    for _ in range(200):
+        try:
+            connection.send(data)
+            return
+        except OSError as error:
+            if error.errno not in (errno.ENOBUFS, errno.EAGAIN):
+                raise
+            time.sleep(0.05)
+    raise TimeoutError("the socket stayed full")
+
+
+def _chunked_post(base: str, path: str, content_type: str, body: bytes, piece: int = 256 * 1024) -> http.client.HTTPResponse:
     address = urlsplit(base)
     connection = http.client.HTTPConnection(address.hostname, address.port, timeout=180)
     connection.putrequest("POST", path)
@@ -21,8 +36,8 @@ def _chunked_post(base: str, path: str, content_type: str, body: bytes, piece: i
     connection.endheaders()
     for start in range(0, len(body), piece):
         chunk = body[start : start + piece]
-        connection.send(f"{len(chunk):x}\r\n".encode() + chunk + b"\r\n")
-    connection.send(b"0\r\n\r\n")
+        _send(connection, f"{len(chunk):x}\r\n".encode() + chunk + b"\r\n")
+    _send(connection, b"0\r\n\r\n")
     return connection.getresponse()
 
 

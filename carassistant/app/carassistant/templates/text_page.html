@@ -5,7 +5,8 @@
 {% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% endcall %}
 <div class="card txt">
   {% for b in blocks %}
-  {% if b.h %}<h2>{{ b.h }}</h2>{% elif b.p %}<p>{{ b.p }}</p>{% elif b.list %}<ul>{% for x in b.list %}<li>{{ x }}</li>{% endfor %}</ul>
+  {% if b.h %}<h2>{{ b.h }}</h2>{% elif b.note %}<div class="notice {{ 'warn' if b.level == 'warn' else 'err' if b.level == 'error' else 'info' }}" role="note">{{ icon('alert-outline' if b.level in ('warn', 'error') else 'info', 20) }}<span>{{ b.note }}</span></div>
+  {% elif b.more %}<details class="txt-more"><summary>{{ b.title }}{{ icon('chevron-down', 16) }}</summary><p>{{ b.more }}</p></details>{% elif b.p %}<p>{{ b.p }}</p>{% elif b.list %}<ul>{% for x in b.list %}<li>{{ x }}</li>{% endfor %}</ul>
   {% elif b.link %}<p><a class="button lite-lbl" href="{{ b.link.url }}" target="_blank" rel="noopener noreferrer">{{ icon('open-in-new', 18) }}<span class="lbl2">{{ b.link.label }}</span></a></p>
   {% elif b.btn %}{% set x = b.btn %}<p class="txt-act">{% if x.page %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/pages/{{ mod.addon_id }}/{{ x.page }}">{{ icon(x.icon, 18) }}<span class="lbl2">{{ x.label }}</span></a>
   {% elif x.step %}<a class="button lite-lbl" href="{{ base }}/v/{{ v.slug }}/{{ mod.kind }}s/{{ mod.pk }}/guide?step={{ x.step_n }}">{{ icon(x.icon, 18) }}<span class="lbl2">{{ x.label }}</span></a>
