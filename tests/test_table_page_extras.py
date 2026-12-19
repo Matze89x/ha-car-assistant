@@ -82,3 +82,32 @@ def test_the_answer_page_goes_back_to_the_table(client):
     assert 'href="/v/' in html and '/pages/tbl-extras/scan"' in html  # the way back leads to the table, not to the package list
     html = client.post(f"/v/{vid}/integrations/{pk}/button/clear", data={"row": "02", "back": "../x"}).text
     assert "/pages/tbl-extras/../x" not in html
+
+
+def test_an_inline_press_answers_with_a_message_and_a_level(client, monkeypatch):
+    vid, _slug, pk = _setup(client)
+    monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
+    monkeypatch.setattr(pluginsvc, "running", lambda pk: True)
+    seen = {}
+
+    def fake(pk, path, payload, vehicle_id, user="ha", timeout=10.0):
+        seen.update(path=path, payload=payload)
+        return True, "Ignition is off", {"message": "Ignition is off", "level": "warn"}
+
+    monkeypatch.setattr(pluginsvc, "ask", fake)
+    r = client.post(f"/v/{vid}/integrations/{pk}/button/clear", data={"row": "02", "back": "scan", "inline": "1"})
+    assert r.status_code == 200 and r.json() == {"ok": True, "message": "Ignition is off", "level": "warn"}
+    assert seen["path"] == "/x/clear" and seen["payload"]["row"] == "02"
+    monkeypatch.setattr(pluginsvc, "ask", lambda *a, **k: (False, "", {}))
+    r = client.post(f"/v/{vid}/integrations/{pk}/button/clear", data={"row": "02", "inline": "1"})
+    assert r.json()["ok"] is False and r.json()["level"] == "error" and r.json()["message"]  # a words of ours when the plugin says none
+    monkeypatch.setattr(pluginsvc, "ask", lambda *a, **k: (True, "Cleared", {"message": "Cleared", "level": "bogus"}))
+    assert (
+        client.post(f"/v/{vid}/integrations/{pk}/button/clear", data={"inline": "1"}).json()["level"] == "info"
+    )  # an unknown level is none
+
+
+def test_the_row_forms_are_sent_in_the_background(client):
+    _vid, slug, _pk = _setup(client)
+    html = client.get(f"/v/{slug}/pages/tbl-extras/scan").text
+    assert 'data-reload="tbl"' in html

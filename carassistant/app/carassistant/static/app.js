@@ -161,6 +161,25 @@ window.caSend = function (form, reload) {
   }, function () { say(false); setTimeout(function () { location.reload(); }, 1600); return false; });
 };
 
+// A button on a row of a table (a form with data-inline): the answer of the plugin comes as a small message, the page stays where it is (scroll, tab, search),
+// then the table is read again in place. Without this script the form is sent as usual and the answer has a page of its own.
+(function () {
+  document.addEventListener("submit", function (event) {
+    var form = event.target;
+    if (event.defaultPrevented || !form || !form.hasAttribute || !form.hasAttribute("data-inline") || !window.fetch) { return; }
+    event.preventDefault();
+    var data = new FormData(form); data.append("inline", "1");
+    var say = function (ok, text, level) { if (window.caSaved) { window.caSaved(ok, text, level); } };
+    fetch(form.getAttribute("action"), { method: "POST", body: data, credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (a) {
+      say(!!a.ok, a.message, a.level === "error" ? "err" : a.level === "warn" ? "warn" : a.level === "info" ? "info" : "ok");
+      return fetch(location.href, { credentials: "same-origin" }).then(function (r) { return r.text(); }).then(function (html) {
+        var doc = new DOMParser().parseFromString(html, "text/html"), fresh = doc.querySelector("[data-reload]"), old = document.querySelector("[data-reload]");
+        if (fresh && old) { old.replaceWith(fresh); }
+      });
+    }).catch(function () { say(false); });
+  });
+})();
+
 // Gliding marker of the navigation: start at the previously active entry, then slide to the current one.
 (function () {
   var bar = document.getElementById("tabbar");

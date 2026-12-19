@@ -1665,6 +1665,7 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
             car_ctx = scanlog.context(conn, vid)  # the state of the car at the moment of the request, for the request log (never raises)
     else:
         off, car_ctx = False, {}
+    level = ""  # what the service says about its answer (``level`` in it): info, warn or error
     pressed = datetime.now(
         UTC
     )  # the moment of the request: what the service reports about the diagnosis from here on belongs to it - also what it says WHILE it answers (scans.progress)
@@ -1690,11 +1691,12 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
             payload["row"] = form["row"]
         if button.get("mode"):  # a scan: the quick one (the gateway only) or the full one
             payload["mode"] = button["mode"]
-        ok, message = await run_in_threadpool(  # (the service may take its time: not on the thread that serves every page)
-            lambda: pluginsvc.call(
+        ok, message, answer = await run_in_threadpool(  # (the service may take its time: not on the thread that serves every page)
+            lambda: pluginsvc.ask(
                 addon["id"], button["action"], payload, vid, str(who["id"]) if who else "ha", timeout=float(button.get("timeout", 10.0))
             )
         )
+        level = answer.get("level") if answer.get("level") in ("info", "warn", "error") else ""
         if not ok and message in ("not running", "no answer"):
             message = "addon.button_down"
     if (
@@ -1739,6 +1741,19 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         return go(
             request, f"/v/{vid}/security?tab=diagnosis" + (f"#unit-{target['id']}" if target else "")
         )  # (a command for ONE control unit brings the person back to exactly that unit) no page in between: the Diagnosis tab says what happens next (it waits for the answer, scans.phase)
+    if (
+        form.get("inline") == "1"
+    ):  # a button on a row of a table: the answer is a small message, the page stays where it is (app.js reads this)
+        say = i18n.translator(config.language())
+        text = say(message) if (message or "").startswith("addon.") else (message or "")
+        return JSONResponse(
+            {
+                "ok": bool(ok),
+                "message": text or say("addon.button_done" if ok else "addon.button_failed"),
+                "level": level or ("info" if ok else "error"),
+            },
+            headers={"Cache-Control": "no-store"},
+        )
     return render(
         request,
         "addon_button.html",
