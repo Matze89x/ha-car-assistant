@@ -21,7 +21,7 @@ from .status import CHANNEL_ICONS
 ID = re.compile(r"^[a-z][a-z0-9_]{0,31}$")  # the id of a row (also of an own row the person adds)
 FIELD_KEY = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
 MAX_ROWS = 60  # rows of the catalogue
-MAX_FIELDS = 8  # small fields of a row
+MAX_FIELDS = 10  # small fields of a row (8 until 2026-12-19; more is additive, an older package keeps working)
 MAX_CUSTOM = 60  # own rows the person may add (the headings of ``headers`` count with them)
 MAX_VALUE = 60_000  # the stored text of the whole setting
 MAX_SELECT = 16  # choices of a select field

@@ -369,6 +369,7 @@ button.mi { display: flex; align-items: center; background: none; border: 0; bor
 
 /* confirmation dialog */
 dialog.cdlg { width: min(440px, calc(100% - 28px)); }
+dialog.vsw.cdlg { padding: 0; border: 0; background: transparent; overflow: visible; }  /* the card inside is the one frame (no second edge around it) */
 .cdlg-card { padding: 20px; border-radius: var(--r-l); border: 1px solid var(--glass-b); background: rgba(var(--panel-rgb),.96); box-shadow: 0 24px 60px rgba(0,0,0,.55); }
 .cdlg-card h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 20px; }
 .cdlg-card h2 .ico { color: var(--accent); }

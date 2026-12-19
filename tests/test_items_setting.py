@@ -155,7 +155,16 @@ def test_bad_rows_and_fields_are_left_out_and_a_catalogue_without_rows_is_a_text
         "interface" not in field["catalog"][0] and "interface" not in field["catalog"][1]
     )  # unknown and measured_at are no interface to take
     keys = [f["key"] for f in field["catalog"][2]["fields"]]
-    assert keys == ["t", "s", "f0", "f1", "f2", "f3"]  # the switch and the id are no field names; only the first eight entries count
+    assert keys == [
+        "t",
+        "s",
+        "f0",
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5",
+    ]  # the switch and the id are no field names; only the first ten entries count
     assert field["catalog"][2]["fields"][0]["max_length"] == items.TEXT_DEFAULT  # 5000 is too long: the default
     assert field["catalog"][2]["fields"][1]["type"] == "text"  # a select without choices is a text
     assert "service_writable" not in field
@@ -737,12 +746,12 @@ def test_fields_declared_once_apply_to_every_row_and_a_row_sets_its_own_defaults
     )  # a default is held to the field: the text is cut, a bad number is no default
     assert [f["key"] for f in plain["fields"]] == ["req", "factor", "last"]
     assert items.defaults(field) is None and field["catalog"][0]["id"] == "rpm"
-    many = {**setting, "fields": [{"key": f"s{i}", "type": "text"} for i in range(7)]}
+    many = {**setting, "fields": [{"key": f"s{i}", "type": "text"} for i in range(9)]}
     assert [len(r["fields"]) for r in addons.clean_setting_fields([many])[0]["catalog"]] == [
-        8,
-        8,
-        7,
-    ]  # at most 8 in all, shared ones included
+        10,
+        10,
+        9,
+    ]  # at most 10 in all, shared ones included
     form = _form(rpm={"on": "1", "req": "", "factor": "", "hdr": "7E0"})
     value = items.from_form(field, form)
     assert value["rpm"] == {"on": True, "req": "010C", "factor": 0.25, "hdr": "7E0"}  # an empty field takes the default of ITS row
