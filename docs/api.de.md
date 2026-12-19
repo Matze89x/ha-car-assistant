@@ -65,6 +65,7 @@ Alle Felder sind optional – sende, was du weißt. Unbekannte Felder werden abg
 | `dpf_soot_g` / `oil_ash_g` | Zahl | 0 … 500 / 0 … 2000 (Gramm: der Ruß im Partikelfilter eines Diesels, gemessen / die Asche des Öls darin, die nicht verbrennt) | Home: Fahrzeugdaten (wenn angehakt) |
 | `dpf_regen_km_since` / `dpf_regen_h_since` | Zahl | 0 … 100000 (km / Stunden seit der letzten Regeneration des Filters) | Home: Fahrzeugdaten (wenn angehakt) |
 | `dpf_regen_aborted` | Zahl | 0 … 1000000: wie viele Regenerationen abgebrochen wurden | Home: Fahrzeugdaten (wenn angehakt) |
+| `dpf_soot_warn_g` / `dpf_soot_max_g` / `oil_ash_max_g` | Zahl | 0 … 500 / 0 … 500 / 0 … 2000 (Gramm: die Grenzen, die das Auto selbst für seinen Filter meldet - Ruß, ab dem es während der Fahrt regeneriert, Ruß, ab dem es die Werkstatt will, Asche, bei der der Filter voll ist); die Partikelfilter-Kachel und -Seite nehmen sie statt der eigenen Zahlen der Person | Home: Partikelfilter-Kachel |
 | `oil_level_pct` / `oil_warning` | Zahl / Boolean | 0 … 100 / `true` = das Auto fordert auf, das Öl zu prüfen | Home: Fahrzeugdaten |
 | `speed_limit_kmh` | Zahl | 0 … 250, das Limit, das das Auto gerade liest | Home: Fahrzeugdaten |
 

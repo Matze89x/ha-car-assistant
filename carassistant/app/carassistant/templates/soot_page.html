@@ -30,6 +30,7 @@
     <dt>{{ _('dpf.o_red') }}</dt><dd>{% if d.red %}{{ _('dpf.o_grams', n=fnum(d.red)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</dd>
     <dt>{{ _('dpf.o_ash') }}</dt><dd>{% if d.ash_max %}{{ _('dpf.o_grams', n=fnum(d.ash_max)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</dd>
   </dl>
+  {% if d.from_car %}<p>{{ _('dpf.page.from_car') }}</p>{% endif %}
   <p>{{ _('dpf.page.limits') }}</p>
   <p class="hint">{{ icon('info', 14) }} {{ _('dpf.page.mirror') }}</p>
 </section>

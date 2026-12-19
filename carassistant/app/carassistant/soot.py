@@ -9,7 +9,16 @@ from __future__ import annotations
 
 from . import status
 
-KEYS = ("dpf_soot_g", "dpf_regen_km_since", "dpf_regen_h_since", "dpf_regen_aborted", "oil_ash_g")
+KEYS = (
+    "dpf_soot_g",
+    "dpf_regen_km_since",
+    "dpf_regen_h_since",
+    "dpf_regen_aborted",
+    "oil_ash_g",
+    "dpf_soot_warn_g",
+    "dpf_soot_max_g",
+    "oil_ash_max_g",
+)
 
 
 def _num(live: status.Live, key: str) -> float | None:
@@ -33,7 +42,15 @@ def report(live: status.Live, opts: dict[str, str]) -> dict:
     """What the tile shows: the figures, the limits and the tone (``""`` without a limit, ``ok``, ``soon`` = yellow, ``overdue`` = red). ``ready`` = there is something to show."""
     soot, km, hours = _num(live, "dpf_soot_g"), _num(live, "dpf_regen_km_since"), _num(live, "dpf_regen_h_since")
     aborted, ash = _num(live, "dpf_regen_aborted"), _num(live, "oil_ash_g")
-    warn, red, ash_max = _limit(opts, "soot_warn"), _limit(opts, "soot_red"), _limit(opts, "ash_max")
+    car_warn, car_red, car_ash = _num(live, "dpf_soot_warn_g"), _num(live, "dpf_soot_max_g"), _num(live, "oil_ash_max_g")
+    from_car = any(v and v > 0 for v in (car_warn, car_red, car_ash))
+    warn = (
+        car_warn if car_warn and car_warn > 0 else _limit(opts, "soot_warn")
+    )  # a limit the car reports wins over the person's own figure ...
+    red = (
+        car_red if car_red and car_red > 0 else _limit(opts, "soot_red")
+    )  # ... one by one: what the car does not report stays the person's choice
+    ash_max = car_ash if car_ash and car_ash > 0 else _limit(opts, "ash_max")
     if warn and red and warn >= red:  # yellow must come first: a swapped pair is read the other way round
         warn, red = red, warn
     tone, fill = "", None
@@ -53,6 +70,7 @@ def report(live: status.Live, opts: dict[str, str]) -> dict:
         }
     return {
         "scale": scale,
+        "from_car": from_car,
         "ash_fill": round(max(0.0, min(100.0, 100.0 * ash / ash_max)), 1) if ash_max and ash is not None else None,
         "ready": any(v is not None for v in (soot, km, hours, aborted, ash)),
         "soot": soot,

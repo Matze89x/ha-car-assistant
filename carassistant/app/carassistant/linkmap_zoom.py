@@ -76,6 +76,9 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "dpf_regen_h_since": ("Since regeneration", "Seit Regeneration", "h"),
     "dpf_regen_aborted": ("Interrupted regenerations", "Abgebrochene Regenerationen", ""),
     "oil_ash_g": ("Oil ash in the filter", "Ölasche im Filter", "g"),
+    "dpf_soot_warn_g": ("Soot limit: regenerates while driving", "Rußgrenze: regeneriert während der Fahrt", "g"),
+    "dpf_soot_max_g": ("Soot limit: workshop regeneration", "Rußgrenze: Werkstatt-Regeneration", "g"),
+    "oil_ash_max_g": ("Ash limit of the filter", "Aschegrenze des Filters", "g"),
     "place": ("Place (town)", "Ort", ""),
     "street": ("Street", "Straße", ""),
 }

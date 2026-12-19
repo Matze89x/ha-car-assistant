@@ -11,6 +11,7 @@ Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie
 - **Neu:** Eine Kachel für die 12-V-Batterie mit der Ruhespannung. Unter 11,9 V wird sie gelb und sagt, dass die Batterie geladen werden soll, weil das Auto sonst vielleicht nicht sicher startet.
 - **Verbessert:** Zahl und Einheit (650 km, 4,9 g, 10 l/100 km) werden bei einem Zeilenumbruch nie mehr getrennt - auf jeder Seite und in jeder Sprache.
 - **Verbessert:** Die Reifenseite öffnet auf dem Tab des montierten Satzes (Sommer, wenn keiner montiert ist).
+- **Neu:** Drei optionale Kanäle (`dpf_soot_warn_g`, `dpf_soot_max_g`, `oil_ash_max_g`) lassen ein Auto oder Plugin die Grenzen seines Partikelfilters melden. Die Partikelfilter-Kachel und -Seite nehmen sie dann statt deiner eigenen Zahlen, einzeln; was das Auto nicht meldet, bleibt deine Wahl.
 
 ## 0.8.19 Beta
 - **Sicherheit - dieses Update wird allen empfohlen, die Plugins mit einem Dienst nutzen.**

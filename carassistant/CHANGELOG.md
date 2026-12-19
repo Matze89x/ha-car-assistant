@@ -11,6 +11,7 @@ Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it be
 - **New:** A tile for the 12 V battery with the resting voltage. Below 11.9 V it turns yellow and says to charge the battery, because the car might not start safely.
 - **Improved:** A figure and its unit (650 km, 4.9 g, 10 l/100 km) never part at a line break any more - on every page and in every language.
 - **Improved:** The tyre page opens on the tab of the set that is mounted (summer if none is).
+- **New:** Three optional channels (`dpf_soot_warn_g`, `dpf_soot_max_g`, `oil_ash_max_g`) let a car or plugin report the limits of its soot filter. The soot filter tile and page then use them instead of your own figures, one by one; what the car does not report stays your choice.
 
 ## 0.8.19 Beta
 - **Security - this update is recommended for everyone who uses plugins with a service.**

@@ -65,6 +65,7 @@ All fields are optional – send what you know. Unknown fields are rejected (`42
 | `dpf_soot_g` / `oil_ash_g` | number | 0 … 500 / 0 … 2000 (grams: the soot in the particulate filter of a diesel, measured / the ash of the oil in it, which does not burn) | Home: car data (when ticked) |
 | `dpf_regen_km_since` / `dpf_regen_h_since` | number | 0 … 100000 (km / hours since the filter was last burnt clean) | Home: car data (when ticked) |
 | `dpf_regen_aborted` | number | 0 … 1000000: how many regenerations were interrupted | Home: car data (when ticked) |
+| `dpf_soot_warn_g` / `dpf_soot_max_g` / `oil_ash_max_g` | number | 0 … 500 / 0 … 500 / 0 … 2000 (grams: the limits the car itself reports for its filter - soot from which it regenerates while driving, soot from which it asks for the workshop, the ash at which the filter is full); the soot filter tile and page use them instead of the person's own figures | Home: soot filter tile |
 | `oil_level_pct` / `oil_warning` | number / boolean | 0 … 100 / `true` = the car asks to check the oil | Home: car data |
 | `speed_limit_kmh` | number | 0 … 250, the limit the car currently reads | Home: car data |
 

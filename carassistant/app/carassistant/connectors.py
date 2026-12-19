@@ -329,6 +329,14 @@ NUMBERS = {
     "dpf_regen_h_since": ("dpf_regen_h_since", 0, 100000),  # hours since the last regeneration
     "dpf_regen_aborted": ("dpf_regen_aborted", 0, 1000000),  # how many regenerations were interrupted (a short trip ended them)
     "oil_ash_g": ("oil_ash_g", 0, 2000),  # the ash of the oil in the filter, in grams: it does not burn, it only grows
+    # the limits the CAR itself reports for its filter (optional): when they are there the soot filter tile and page use them instead of the person's own figures
+    "dpf_soot_warn_g": ("dpf_soot_warn_g", 0, 500),  # grams of soot from which the car regenerates while driving: the tile turns yellow
+    "dpf_soot_max_g": (
+        "dpf_soot_max_g",
+        0,
+        500,
+    ),  # grams of soot from which the car asks for a regeneration at the workshop: the tile turns red
+    "oil_ash_max_g": ("oil_ash_max_g", 0, 2000),  # the ash, in grams, at which the filter is full of it
     "speed_limit_kmh": ("speed_limit_kmh", 0, 250),  # the limit the car currently reads from signs / navigation
     # what a wallbox knows beyond the power (all optional: a wallbox integration of Home Assistant brings some of them)
     "charge_session_kwh": ("charge_session_kwh", 0, 5000),  # energy of the current (or the last) session, as the wallbox counts it

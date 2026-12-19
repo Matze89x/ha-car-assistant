@@ -108,3 +108,15 @@ def test_the_battery_tile_turns_yellow_below_11_9_volts():
     assert low["tone"] == "soon" and 0 < low["mark"] < low["warn_at"]
     assert battery12.report(_live(battery_12v_v=11.9))["tone"] == "ok"  # exactly the limit is still fine
     assert battery12.report({})["ready"] is False and battery12.report(_live(battery_12v_v="x"))["ready"] is False
+
+
+def test_limits_the_car_reports_win_over_the_persons_own_one_by_one():
+    got = soot.report(
+        _live(dpf_soot_g=45, dpf_soot_warn_g=40, dpf_soot_max_g=50, oil_ash_max_g=80, oil_ash_g=8),
+        {"soot_warn": "15", "soot_red": "30", "ash_max": "40"},
+    )
+    assert got["from_car"] and got["warn"] == 40 and got["red"] == 50 and got["ash_max"] == 80 and got["tone"] == "soon"
+    part = soot.report(_live(dpf_soot_g=45, dpf_soot_warn_g=40), {"soot_red": "60"})  # the car gives one, the person the other
+    assert part["warn"] == 40 and part["red"] == 60 and part["from_car"]
+    alone = soot.report(_live(dpf_soot_g=45), {"soot_warn": "15"})
+    assert alone["warn"] == 15 and not alone["from_car"]  # nothing from the car: the person's figures, as before
