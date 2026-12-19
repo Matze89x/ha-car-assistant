@@ -58,7 +58,7 @@ def test_the_log_card_has_one_line_of_information_and_it_follows_the_switch(clie
     vid, pk, _token = _configured(client)
     url = f"/v/{slug(vid)}/integrations/{pk}/settings"
     card = _card(client.get(url).text, "addon-log-set")
-    assert card.count('class="hint') == 1 and "Switch it on when something does not work" in card
+    assert card.count('class="hint') == 1 and "Say yes when something does not work" in card
     assert "Switches off by itself" not in card and "als-left" not in card
     with db.tx() as conn:
         connectors.set_plugin_debug(conn, vid, MANIFEST["id"], True, 3)
@@ -66,7 +66,7 @@ def test_the_log_card_has_one_line_of_information_and_it_follows_the_switch(clie
     assert (
         card.count('class="hint') == 1 and "Switches off by itself on" in card and "als-left" in card
     )  # the end instead of the explanation
-    assert "Switch it on when something does not work" not in card
+    assert "Say yes when something does not work" not in card
 
 
 def _files_card(page: str) -> str:

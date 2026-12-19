@@ -67,7 +67,7 @@
   <form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/debug" data-live="1" data-reload="1" class="als-form" id="als-form">
     <input type="hidden" name="ajax" value="1">
     {% set cur = addon.debug_state[0] if addon.debug_state else debug_default %}
-    {{ switch_row('on', _('addon.log_on'), addon.debug_state is not none, '1') }}
+    <label class="nm-row sw-row sw-yn"><span class="nm-t">{{ _('addon.log_on') }}</span><span class="sw-word"><span class="sw-n">{{ _('notify.no') }}</span><span class="sw-y">{{ _('notify.yes') }}</span></span><span class="switch"><input type="checkbox" name="on" value="1"{{ ' checked' if addon.debug_state is not none }}><span></span></span></label>
     <div class="als-fold" data-show-with="#als-form input[name=on]"{{ '' if addon.debug_state is not none else ' hidden' }}>
     <div class="season-pick als-days" role="radiogroup" aria-label="{{ _('addon.log_for') }}">
       {% for n in debug_days %}<label class="sp"><input type="radio" name="days" value="{{ n }}" data-live-when="[name=on]"{{ ' checked' if n == cur }}><span><b>{{ _('addon.log_day_one') if n == 1 else _('addon.log_days_n', n=n) }}</b></span></label>{% endfor %}
@@ -102,7 +102,7 @@
       {% if kept_token %}<div class="fld mono"><input readonly data-select value="{{ kept_token }}" aria-label="{{ _('addon.tok_title') }}"><button type="button" class="fld-act" data-copy="{{ kept_token }}" data-done="{{ _('mcp.copied') }}" aria-label="{{ _('mcp.copy') }}" title="{{ _('mcp.copy') }}">{{ icon('content-copy', 18) }}</button></div>
       {% else %}<p class="tok-fp">{{ _('addon.token_show_none') }} <code>•••• {{ token_fp }}</code></p>{% endif %}
     </div>{% endif %}
-    {% if tok_new %}<form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/token" data-confirm="{{ _('addon.confirm_token') }}" class="tok-col tok-new"><button class="small">{{ icon('refresh', 16) }} {{ _('addon.new_token') }}</button></form>{% endif %}
+    {% if tok_new %}<form method="post" action="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/token" data-confirm="{{ _('addon.confirm_token') }}" class="tok-col tok-new"><button type="submit">{{ icon('refresh', 16) }} {{ _('addon.new_token') }}</button></form>{% endif %}
   </div>
 </section>
 {% endif %}
