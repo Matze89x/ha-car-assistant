@@ -108,13 +108,23 @@ def _frame_address(request: Request, conn, vehicle, page: dict) -> str:
 
 
 def section_tabs(vehicle, mod: dict, page: dict) -> list[dict] | None:
-    """The tab bar of an integration with several pages (one page: none)."""
+    """The tab bar of an integration with several pages (one page: none). Every tab carries the symbol of its page (or of the integration); on a narrow
+    screen the bar then shows the symbols only (``fold``), the name stays in the title and for screen readers."""
     base = f"/v/{vehicle['slug']}/m/{mod['addon_id']}"
-    return (
-        [{"href": f"{base}/{p['id']}", "title": p["title"], "on": p["id"] == page["id"]} for p in mod["pages"] if not p.get("hidden")]
-        if len([p for p in mod["pages"] if not p.get("hidden")]) > 1
-        else None
-    )
+    shown = [p for p in mod["pages"] if not p.get("hidden")]
+    if len(shown) < 2:
+        return None
+    tabs = [
+        {"href": f"{base}/{p['id']}", "title": p["title"], "on": p["id"] == page["id"], "icon": p.get("icon") or mod.get("icon") or ""}
+        for p in shown
+    ]
+    tabs[0]["fold"] = True
+    return tabs
+
+
+def bundle_head_of(mod: dict, tabs) -> dict | None:
+    """With a tab bar the big title of every page is the name of the integration (the page name stands in its tab)."""
+    return {"icon": mod.get("icon") or "puzzle", "title": mod.get("name") or mod["addon_id"]} if tabs else None
 
 
 def _context(conn, vehicle, mod: dict, page: dict, reveal: int | None = None):
@@ -129,6 +139,7 @@ def _context(conn, vehicle, mod: dict, page: dict, reveal: int | None = None):
         "pm_groups": pagemods.group_fields,
         "base_url": base + "/" + page["id"],
         "section_tabs": tabs,
+        "bundle_head": bundle_head_of(mod, tabs),
         "reveal": reveal,
         "view": _view(page, pagemods.rows(conn, vehicle["id"], mod["addon_id"], page["id"], page.get("order")), reveal),
     }
@@ -174,7 +185,8 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 hide_hero=True,
                 mod=mod,
                 page=page,
-                section_tabs=section_tabs(vehicle, mod, page),
+                section_tabs=(tabs := section_tabs(vehicle, mod, page)),
+                bundle_head=bundle_head_of(mod, tabs),
                 choices=choices,
                 key=key,
                 data_url=f"/v/{vehicle['slug']}/m/{addon_id}/{page['id']}/series.json",
@@ -205,7 +217,8 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 hide_hero=True,
                 mod=mod,
                 page=page,
-                section_tabs=section_tabs(vehicle, mod, page),
+                section_tabs=(tabs := section_tabs(vehicle, mod, page)),
+                bundle_head=bundle_head_of(mod, tabs),
                 cols=cols,
                 lines=groups,
                 group_by=page.get("group_by") or "",
@@ -226,7 +239,8 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 hide_hero=True,
                 mod=mod,
                 page=page,
-                section_tabs=section_tabs(vehicle, mod, page),
+                section_tabs=(tabs := section_tabs(vehicle, mod, page)),
+                bundle_head=bundle_head_of(mod, tabs),
                 blocks=blocks,
             )
         if page.get("kind") == "display":
@@ -248,7 +262,8 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 hide_hero=True,
                 mod=mod,
                 page=page,
-                section_tabs=section_tabs(vehicle, mod, page),
+                section_tabs=(tabs := section_tabs(vehicle, mod, page)),
+                bundle_head=bundle_head_of(mod, tabs),
                 dsp=rows,
                 dsp_groups=groups,
                 dsp_group=group if groups else "",

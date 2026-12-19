@@ -522,6 +522,11 @@ def test_a_hidden_helper_page_is_not_a_tab_but_still_takes_rows(client):
     _install(client, vid, pkg)
     html = client.get(f"/v/{slug}/m/hid-demo").text  # the first page that is shown
     assert "Alpha" in html and "Beta" in html and "Source" not in html
+    assert (
+        "<h1><svg" in html and "<span>Hidden</span></h1>" in html
+    )  # with a tab bar the big title is the integration, the page name stands in its tab
+    tabs = html[html.index('<nav class="seg-tabs') :].split("</nav>")[0]
+    assert tabs.count("<svg") == 2 and "fold" in tabs  # a symbol in every tab (the symbols alone on a narrow screen)
     with db.tx() as conn:
         page = pagemods.page_of(pagemods.module(conn, vid, "hid-demo"), "src")
         assert page["hidden"] is True

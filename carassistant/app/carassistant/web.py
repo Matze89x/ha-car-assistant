@@ -731,9 +731,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         from .nav_web import bundle_head, section_tabs
 
         ctx["section_tabs"] = ctx.get("section_tabs") or (section_tabs(conn, vehicle["id"], ctx.get("tab"), t) if vehicle else None)
-        ctx["bundle_head"] = (
+        ctx["bundle_head"] = ctx.get("bundle_head") or (
             bundle_head(ctx.get("tab"), t) if ctx["section_tabs"] else None
-        )  # the name of the whole group is the title of each of its pages
+        )  # the name of the whole group (or of the integration with its tab bar) is the title of each of its pages
         # the start page "/" is Home (also without a vehicle); every other page without a vehicle belongs to More
         current = (ctx.get("tab") or "more") if vehicle else ("overview" if request.url.path.rstrip("/") == "" else "more")
         open_points = navigation.open_points(conn, nav_vid)  # one look for the bar AND the side list of More
