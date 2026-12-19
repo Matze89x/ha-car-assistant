@@ -111,8 +111,8 @@ def section_tabs(vehicle, mod: dict, page: dict) -> list[dict] | None:
     """The tab bar of an integration with several pages (one page: none)."""
     base = f"/v/{vehicle['slug']}/m/{mod['addon_id']}"
     return (
-        [{"href": f"{base}/{p['id']}", "title": p["title"], "on": p["id"] == page["id"]} for p in mod["pages"]]
-        if len(mod["pages"]) > 1
+        [{"href": f"{base}/{p['id']}", "title": p["title"], "on": p["id"] == page["id"]} for p in mod["pages"] if not p.get("hidden")]
+        if len([p for p in mod["pages"] if not p.get("hidden")]) > 1
         else None
     )
 

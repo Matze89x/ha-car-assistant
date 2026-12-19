@@ -900,6 +900,16 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
                     "fields": fields,
                 }
             )
+    hidden = {
+        p["id"]
+        for p in (raw if isinstance(raw, list) else [])[:MAX_PAGES]
+        if isinstance(p, dict) and p.get("hidden") is True and isinstance(p.get("id"), str)
+    }
+    for page in (
+        pages
+    ):  # ``"hidden": true``: a helper page (the source of rows for another page) - not in the tab bar, but a target of the interface
+        if page["id"] in hidden:
+            page["hidden"] = True
     return pages
 
 

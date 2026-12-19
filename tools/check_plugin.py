@@ -81,7 +81,7 @@ def changelog_notes(folder: Path, version: str) -> list[str]:
     return notes
 
 
-DISPLAY_PAGE_KEYS = {"id", "kind", "title", "l10n", "icon", "columns", "live", "history_route", "items_route", "items", "empty", "groups", "rows_page"}
+DISPLAY_PAGE_KEYS = {"id", "kind", "title", "l10n", "icon", "columns", "live", "history_route", "items_route", "items", "empty", "groups", "rows_page", "hidden"}
 DISPLAY_ITEM_KEYS = {
     "id", "label", "shape", "signal", "data", "icon", "unit", "decimals", "max", "max_signal", "max_data", "min", "warn", "danger", "unverified", "history", "link", "l10n", "group",
 }  # fmt: skip

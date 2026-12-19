@@ -485,3 +485,22 @@ def test_a_display_page_with_inner_tabs_from_groups_and_from_the_rows_of_a_page(
 
 def _pk_of(conn, vid, addon):
     return conn.execute("SELECT id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = ?", (vid, addon)).fetchone()["id"]
+
+
+def test_a_hidden_helper_page_is_not_a_tab_but_still_takes_rows(client):
+    from carassistant import pagemods
+
+    vid, slug = _car(client)
+    pkg = {
+        "id": "hid-demo", "kind": "integration", "name": "Hidden", "version": "1", "icon": "gauge",
+        "pages": [{"id": "src", "hidden": True, "title": "Source", "fields": [{"key": "name", "label": "N", "type": "text"}]},
+                  {"id": "a", "kind": "text", "title": "Alpha", "blocks": [{"p": "x"}]}, {"id": "b", "kind": "text", "title": "Beta", "blocks": [{"p": "y"}]}],
+    }  # fmt: skip
+    _install(client, vid, pkg)
+    html = client.get(f"/v/{slug}/m/hid-demo").text  # the first page that is shown
+    assert "Alpha" in html and "Beta" in html and "Source" not in html
+    with db.tx() as conn:
+        page = pagemods.page_of(pagemods.module(conn, vid, "hid-demo"), "src")
+        assert page["hidden"] is True
+        pagemods.api_write(conn, vid, "hid-demo", page, {"rows": [{"values": {"name": "k"}}]})
+        assert len(pagemods.rows(conn, vid, "hid-demo", "src")) == 1

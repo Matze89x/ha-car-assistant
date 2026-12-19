@@ -131,7 +131,7 @@ def localize(mod: dict, lang: str) -> dict:
 
 def page_of(mod: dict, page_id: str | None) -> dict | None:
     pages = mod["pages"]
-    return next((p for p in pages if p["id"] == page_id), None) if page_id else pages[0]
+    return next((p for p in pages if p["id"] == page_id), None) if page_id else next((p for p in pages if not p.get("hidden")), pages[0])
 
 
 def secret_keys(page: dict) -> set[str]:
