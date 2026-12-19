@@ -81,7 +81,12 @@ async def watch_connector_traffic(request: Request, call_next):
                 calls = getattr(request.state, "api_calls", None) or [(request.method, parts, getattr(request.state, "api_data", None))]
                 for method, call_parts, body in calls:  # (a ``batch`` says what each of its parts did)
                     linkmap.record(conn, vehicle_id, addon_id, method, call_parts, body)
-            if connectors.debug_enabled(conn, vehicle_id, addon_id):
+            body = getattr(request.state, "api_data", None)
+            debug = connectors.debug_enabled(conn, vehicle_id, addon_id)
+            sent = request.method in ("POST", "PUT", "PATCH", "DELETE") and body is not None
+            if debug or (
+                sent and not path.endswith("/logs")
+            ):  # the log shows what goes back and forth: always what the plugin SENT, with debug every call
                 connectors.record_traffic(
                     conn,
                     vehicle_id,
@@ -93,6 +98,9 @@ async def watch_connector_traffic(request: Request, call_next):
                     int(request.headers.get("content-length") or 0),
                     round((time.monotonic() - started) * 1000),
                     detail,
+                    connectors.mask_body(body)
+                    if sent and (debug or not path.endswith("/track"))
+                    else "",  # (a track without debug: the names only)
                 )
     except (ValueError, IndexError, KeyError):
         pass
@@ -369,8 +377,19 @@ def _write_settings(conn, request: Request, vehicle_id: int, data) -> tuple[list
     if not isinstance(data, dict) or not isinstance(data.get("values"), dict):
         raise connectors.ApiError("invalid_body", 'The body must be an object like {"values": {"key": value}}.', 422)
     keys, differs = addons.service_set_diff(conn, addon, data["values"])
+    secret = {f["key"] for f in addon["m"].get("settings", []) if f.get("type") == "password"}
+    shown = {
+        k: ("***" if k in secret or k.split(".")[0] in secret else v) for k, v in data["values"].items()
+    }  # the values stay, a password never
     if differs:  # (a display line of a row that is off or gone, or the same value again: nothing changed, nothing is said)
-        connectors.app_log(conn, vehicle_id, addon["addon_id"], "info", "app", f"settings changed by the plugin: {', '.join(keys)}")
+        connectors.app_log(
+            conn,
+            vehicle_id,
+            addon["addon_id"],
+            "info",
+            "app",
+            "settings changed by the plugin: " + ", ".join(f"{k}={shown.get(k)}" for k in keys),
+        )
     return keys, differs
 
 

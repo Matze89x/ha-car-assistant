@@ -534,7 +534,9 @@ def test_a_service_may_read_and_change_only_the_settings_the_package_marks_writa
     with db.tx() as conn:
         assert "s3cret" not in json.dumps([dict(r) for r in conn.execute("SELECT settings FROM vehicle_addons")])  # encrypted at rest
         logs = [x["message"] for x in conn.execute("SELECT message FROM vehicle_logs WHERE vehicle_id = ?", (vid,))]
-    assert any("settings changed by the plugin" in m and "s3cret" not in m for m in logs)  # names in the log, never values
+    assert any(
+        "settings changed by the plugin" in m and "mode=fast" in m and "s3cret" not in m for m in logs
+    )  # names AND values in the log, never a password
     refused = put({"owner_only": "x"})
     assert refused.status_code == 403 and refused.json()["error"] == "not_writable"
     bad = put({"interval": "abc"})

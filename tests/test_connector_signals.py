@@ -203,11 +203,20 @@ def test_debug_button_of_one_plugin_and_retention_by_days(client):
     assert client.get(f"/api/v1/vehicles/{vid}/control", headers=head["beta"]).json()["control"]["debug"] is False
     assert client.post(f"/api/v1/vehicles/{vid}/logs", json=line, headers=head["alpha"]).status_code == 200
     assert client.post(f"/api/v1/vehicles/{vid}/logs", json=line, headers=head["beta"]).status_code == 409
+    traffic_line = {"lines": [{"message": "Dienst: ok", "kind": "traffic"}, {"message": "Rohdaten 62AB"}]}
+    assert (
+        client.post(f"/api/v1/vehicles/{vid}/logs", json=traffic_line, headers=head["beta"]).json()["stored"] == 1
+    )  # a traffic line needs no button
+    assert client.post(f"/api/v1/vehicles/{vid}/logs", json=traffic_line, headers=head["alpha"]).json()["stored"] == 2
     client.post(f"/api/v1/vehicles/{vid}/data", json={"odometer_km": 5}, headers=head["alpha"])
     client.post(f"/api/v1/vehicles/{vid}/data", json={"odometer_km": 6}, headers=head["beta"])
+    client.get(f"/api/v1/vehicles/{vid}/control", headers=head["beta"])
     with db.tx() as conn:
-        seen = {r["addon_id"] for r in conn.execute("SELECT addon_id FROM vehicle_traffic")}
-    assert seen == {"alpha-plug"}  # only the plugin with its button on is watched
+        rows = [(r["addon_id"], r["method"], r["body"]) for r in conn.execute("SELECT addon_id, method, body FROM vehicle_traffic")]
+    assert ("beta-plug", "POST", '{"odometer_km": 6}') in rows  # what a plugin SENDS is always in its log, with the values
+    assert ("alpha-plug", "POST", '{"odometer_km": 5}') in rows
+    assert not [r for r in rows if r[0] == "beta-plug" and r[1] == "GET"]  # a plain read is watched only with the button on
+    assert [r for r in rows if r[0] == "alpha-plug" and r[1] == "GET"]
     info = client.get(f"/v/{vid}/integrations/{pks['alpha']}/info?tab=logs").text  # the log page says so and points to the settings
     assert "Additional debug: on" in info and f"/integrations/{pks['alpha']}/settings" in info
     page = client.get(

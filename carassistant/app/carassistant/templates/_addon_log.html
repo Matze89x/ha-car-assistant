@@ -13,10 +13,22 @@
     <div class="dbg-log">
       {% for l in lines %}<div class="dbg-line lv-{{ l.level }}"><span class="dbg-ts">{{ flog(l.ts) }}</span><span class="dbg-lv">{{ l.level }}</span><span class="dbg-msg">{{ l.message }}</span></div>{% endfor %}
     </div>
-    <p class="hint">{{ icon('info', 14) }} {{ _('dbg.keep', n=keep) }}</p>
+    <p class="hint">{{ icon('info', 14) }} {{ _('dbg.keep', n=keep, d=keep_days) }}</p>
     {% else %}<div class="empty-state es-in">{{ icon('list', 20) }}<p>{{ _('log.problems_empty') if log_level == 'problems' else _('dbg.empty') }}</p></div>{% endif %}
   </div>
 </section>
+
+{% if state is defined %}<section class="tp-sec">
+  <details class="eq" open>
+    <summary><span class="mi-ic c4">{{ icon('database', 19) }}</span><span class="eq-t">{{ _('dbg.state') }}</span><span class="eq-n">{{ state|length }}</span>{{ icon('chevron-down', 18) }}</summary>
+    <div class="tp-tools">
+      <p class="hint">{{ icon('info', 14) }} {{ _('dbg.state_hint') }}</p>
+      {% if state %}<div class="dbg-log">
+        {% for s in state %}<div class="dbg-line dbg-state"><span class="dbg-ts">{{ flog(s.ts) }}</span><span class="dbg-lv">{{ s.name }}</span><span class="dbg-msg dbg-body">{{ s.value }}</span></div>{% endfor %}
+      </div>{% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.state_empty') }}</p></div>{% endif %}
+    </div>
+  </details>
+</section>{% endif %}
 
 <section class="tp-sec">
   <details class="eq">
@@ -24,7 +36,7 @@
     <div class="tp-tools">
       <p class="hint">{{ icon('info', 14) }} {{ _('dbg.traffic_hint') }}</p>
       {% if traffic %}<div class="dbg-log">
-        {% for t in traffic %}<div class="dbg-line {{ 'lv-error' if t.status >= 400 else '' }}"><span class="dbg-ts">{{ flog(t.ts) }}</span><span class="dbg-lv">{{ _('dbg.kind_car') if t.kind == 'car' else _('dbg.kind_api') }}</span><span class="dbg-lv">{{ t.status }}</span><span class="dbg-msg">{{ t.method }} {{ t.path }}{% if t.detail %} · {{ t.detail }}{% endif %}</span></div>{% endfor %}
+        {% for t in traffic %}<div class="dbg-line {{ 'lv-error' if t.status >= 400 else '' }}"><span class="dbg-ts">{{ flog(t.ts) }}</span><span class="dbg-lv">{{ _('dbg.kind_car') if t.kind == 'car' else _('dbg.kind_api') }}</span><span class="dbg-lv">{{ t.status }}</span><span class="dbg-msg">{{ t.method }} {{ t.path }}{% if t.detail %} · {{ t.detail }}{% endif %}{% if t.body %}<span class="dbg-body">{{ t.body }}</span>{% endif %}</span></div>{% endfor %}
       </div>{% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.traffic_empty') }}</p></div>{% endif %}
     </div>
   </details>

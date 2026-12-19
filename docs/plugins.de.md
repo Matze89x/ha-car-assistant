@@ -450,7 +450,7 @@ Die `plugin.json` bekommt ein optionales `service`:
 Zwei Dinge erscheinen auf der *Protokolle*-Seite jedes Plugins (*Info* auf seiner Kachel, Abschnitt *Protokoll*):
 
 - **Was das Add-on mit dem Dienst tut** (Installation, pip-Fehler, Start, Stopp, Absturz mit Exit-Code und der Pause vor dem nächsten Start, Freigabe) - immer, ob Debug an ist oder nicht. Nach einem Absturz kommen die letzten Ausgabezeilen dazu, solange Debug an ist.
-- **Verkehr**, nur solange Debug an ist: jeder Aufruf des Plugins an die Plugin-API und jede Anfrage von außen auf eine Adresse seines Dienstes, mit Zeit, Status, Adresse, Größe, Dauer und den **Namen** der Felder (nie deren Werte). Seine Ausgabe und deine eigenen `print`-Zeilen werden als Protokollzeilen gespeichert, solange Debug an ist.
+- **Verkehr** (seit 0.8.21): alles, was das Plugin an die Plugin-API SENDET, immer, mit den **Werten** und ungekürzt (ein Feld namens token, password oder key zeigt `***`, eine Fahrgestellnummer nur die letzten vier Zeichen); ein Block *Aktueller Stand* darüber zeigt den letzten Wert jedes Namens. Solange Debug an ist, wird auch jeder andere Aufruf des Plugins und jede Anfrage von außen auf eine Adresse seines Dienstes vermerkt, mit Zeit, Status, Adresse, Größe und Dauer. Seine Ausgabe und deine eigenen `print`-Zeilen werden als Protokollzeilen gespeichert, solange Debug an ist.
 
 ### Protokolle und der Debug-Knopf eines Plugins
 Jede Kachel unter *Verwaltung* (auch eine gestoppte) hat einen Knopf **Protokoll**, und die Einstellungen jedes Plugins (der Reiter *Allgemein*, für alle fest) haben die Karte **Protokoll**:

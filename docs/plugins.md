@@ -447,7 +447,7 @@ plugins/index.json                    <- {"packages": [{"id": "echo-service", ..
 Two things show on the *Logs* page of each plugin (*Info* on its tile, section *Log*):
 
 - **What the add-on does with the service** (install, pip errors, start, stop, crash with the exit code and the pause before the next start, approval) - always, whether or not debug is on. After a crash the last output lines are added while debug is on.
-- **Traffic**, only while debug is on: every call of the plugin to the Plugin API and every request from outside on a route of its service, with time, status, address, size, duration and the **names** of the fields (never their values). Its output and your own `print` lines are kept as log lines while debug is on.
+- **Traffic** (since 0.8.21): everything the plugin SENDS to the Plugin API, always, with the **values** and uncut (a field called token, password or key shows `***`, a VIN its last four characters); a block *Current state* above it shows the last value of every name. While debug is on, every other call of the plugin and every request from outside on a route of its service is noted too, with time, status, address, size and duration. Its output and your own `print` lines are kept as log lines while debug is on.
 
 ### Logs and the debug button of a plugin
 Every tile under *Manage* (also a stopped one) has a **Logs** button, and the settings of every plugin (the tab *General*, fixed for all of them) have the card **Log**:

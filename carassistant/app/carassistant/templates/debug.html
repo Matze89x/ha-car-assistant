@@ -29,7 +29,7 @@
   <div class="dbg-log">
     {% for l in lines %}<div class="dbg-line lv-{{ l.level }}"><span class="dbg-ts">{{ flog(l.ts) }}</span><span class="dbg-lv">{{ l.level }}</span>{% if not plugin and l.source %}<span class="dbg-lv">{{ l.source }}</span>{% endif %}<span class="dbg-msg">{{ l.message }}</span></div>{% endfor %}
   </div>
-  <p class="hint">{{ icon('info', 14) }} {{ _('dbg.keep', n=keep) }}</p>
+  <p class="hint">{{ icon('info', 14) }} {{ _('dbg.keep', n=keep, d=keep_days) }}</p>
   {% else %}<div class="empty-state es-in">{{ icon('list', 20) }}<p>{{ _('dbg.empty') }}</p></div>{% endif %}
 </section>
 <section class="card">

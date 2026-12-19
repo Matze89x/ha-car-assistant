@@ -173,6 +173,9 @@ MIGRATIONS: list[str] = [
         encoding="utf-8"
     ),  # traffic_log: the request log of the Plugin API and the plugin services (traffic.py)
     (SCHEMA_DIR / "migrations_104.sql").read_text(encoding="utf-8"),  # series_samples: values over time for the big chart (seriesdata.py)
+    (SCHEMA_DIR / "migrations_105.sql").read_text(
+        encoding="utf-8"
+    ),  # vehicle_traffic.body: what a plugin sent, with the values (the log of the plugin)
 ]
 
 

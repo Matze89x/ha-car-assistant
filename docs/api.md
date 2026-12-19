@@ -169,7 +169,7 @@ While **debug is on**, the plugin should send its log lines:
 POST /api/v1/vehicles/<id>/logs
 {"lines": [{"level": "debug", "message": "CAN frame 0x3C0 decoded"}, "plain text lines work too"]}
 ```
-`level` is `debug`, `info`, `warn` or `error` (default `info`), `ts` is optional (ISO time), `message` up to 500 characters, up to 50 lines per request. **While debug is off the answer is `409 debug_off` and nothing is kept** – a plugin must not send logs then. The dashboard keeps the newest lines **per plugin** (default 1000; *Settings → System → Plugin logs* sets it, the oldest go first), shows them on the *Debug & log* page (filter per plugin) and deletes them when the plugin is removed.
+`level` is `debug`, `info`, `warn` or `error` (default `info`), `ts` is optional (ISO time), `message` up to 8000 characters (a line is never cut; longer text goes into several lines), optional `"kind": "traffic"` (since 0.8.21: what goes back and forth - such a line is kept even while debug is off, every other line only while debug is on), up to 50 lines per request. **While debug is off the answer is `409 debug_off` and nothing is kept (except lines of `kind: traffic`)** – a plugin must not send logs then. The dashboard keeps the newest lines **per plugin** (default 1000; *Settings → System → Plugin logs* sets it, the oldest go first), shows them on the *Debug & log* page (filter per plugin) and deletes them when the plugin is removed.
 
 ## Sending lean: one call, small answers, no polling
 A plugin that reports every minute (or every 30 seconds while driving) pays for every call with its headers, so the cost is the NUMBER of calls, not the size of the values. Four optional features cut it down; look in `features` before you use one.

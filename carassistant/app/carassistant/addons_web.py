@@ -1121,10 +1121,11 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
             "SELECT COUNT(*) FROM vehicle_logs WHERE vehicle_id = ? AND addon_id = ? AND level IN ('warn', 'error')", (vid, pid)
         ).fetchone()[0]
         traffic = conn.execute(
-            "SELECT ts, kind, method, path, status, bytes, ms, detail FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id = ? ORDER BY id DESC LIMIT 150",
+            "SELECT ts, kind, method, path, status, bytes, ms, detail, body FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id = ? ORDER BY id DESC LIMIT 150",
             (vid, pid),
         ).fetchall()
-        keep, debug_on = connectors.log_keep(conn), connectors.plugin_debug(conn, vid, pid)
+        state = connectors.traffic_state(conn, vid, pid)
+        keep, keep_days, debug_on = connectors.log_keep(conn), connectors.log_days(conn), connectors.plugin_debug(conn, vid, pid)
         with_svc = _with_service([dict(addon)])[0]
     t_ = i18n.translator(config.language())
     states = {
@@ -1169,6 +1170,8 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
         log_problems=problems,
         log_url=f"{info_base.rsplit('/', 1)[0]}/logs",
         traffic=traffic,
+        state=state,
+        keep_days=keep_days,
         keep=keep,
         debug_on=debug_on,
         svc=svc,
@@ -1900,6 +1903,7 @@ def debug_page(request: Request, vid: int):
             debug_on=connectors.debug_enabled(conn, vid),
             lines=lines,
             keep=connectors.log_keep(conn),
+            keep_days=connectors.log_days(conn),
             log_plugins=log_plugins,
             traffic=traffic,
             plugin=plugin,

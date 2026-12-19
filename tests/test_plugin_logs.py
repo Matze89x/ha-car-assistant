@@ -84,3 +84,13 @@ def test_the_log_switch_of_a_plugin_runs_out_by_itself_and_starts_again_with_a_n
     assert db.get_setting(conn, f"debug.{vid}.p", "") == ""  # and forgotten
     db.set_setting(conn, f"debug.{vid}.p", "1")  # the old form had no end: it counts as off
     assert connectors.plugin_debug(conn, vid, "p") is False
+
+
+def test_the_log_keeps_what_a_plugin_sent_with_values_masks_secrets_and_shows_the_state():
+    from carassistant import connectors
+
+    text = connectors.mask_body(
+        {"signals": {"a.b": "1,5", "api_token": "xyz"}, "vin": "ABCDEFGH12345678", "rows": [{"password": "p", "v": "x" * 3000}]}
+    )
+    assert '"a.b": "1,5"' in text and "xyz" not in text and '"api_token": "***"' in text and "ABCDEFGH" not in text and "…5678" in text
+    assert "x" * 3000 in text and '"password": "***"' in text  # a long value is not cut

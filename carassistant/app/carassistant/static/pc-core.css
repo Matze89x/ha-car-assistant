@@ -875,10 +875,14 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 /* debug log */
 .dbg-log { font: 12px/1.5 "Space Mono", ui-monospace, monospace; display: grid; gap: 2px; max-height: 60vh; overflow: auto; margin-top: 10px; }
 .dbg-line { display: grid; grid-template-columns: 62px 44px minmax(0, 1fr); gap: 8px; padding: 3px 6px; border-radius: var(--r-s); }
+.dbg-line.dbg-state { grid-template-columns: 62px minmax(110px, 240px) minmax(0, 1fr); }
+.dbg-state .dbg-lv { text-transform: none; font-size: 12px; letter-spacing: 0; overflow-wrap: anywhere; }
 .dbg-line:nth-child(odd) { background: rgba(var(--fg-rgb), .04); }
 .dbg-ts { color: var(--dim); }
 .dbg-lv { text-transform: uppercase; font-size: 10px; letter-spacing: .06em; color: var(--muted); padding-top: 2px; }
 .dbg-msg { overflow-wrap: anywhere; }
+.dbg-body { display: block; margin-top: 2px; font-family: var(--mono, monospace); font-size: 12px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.dbg-msg.dbg-body { margin-top: 0; color: var(--fg); }
 .dbg-line.lv-warn .dbg-lv { color: var(--soon); }
 .dbg-line.lv-error .dbg-lv, .dbg-line.lv-error .dbg-msg { color: var(--overdue); }
 .dbg-form { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 8px; }

@@ -389,6 +389,7 @@ TYRE_CHANNELS = {
 CLAIMABLE = KNOWN | CLOSURE_CHANNELS | TYRE_CHANNELS
 LOG_LEVELS = ("debug", "info", "warn", "error")
 MAX_LOG_LINES = 50  # per request
+MAX_LOG_TEXT = 8000  # characters of one log line (was 500: a line is never cut short, a longer text goes into several lines)
 MAX_LOG_KEEP = 1000  # the default: lines kept per plugin (a system setting, see log_keep)
 LOG_KEEP_CHOICES = (200, 500, 1000, 2000, 5000, 20000)
 LOG_DAYS_CHOICES = (1, 7, 30)
@@ -600,11 +601,20 @@ def control(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None = No
 
 def ingest_logs(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, token_id: int | None = None) -> int:
     """Store debug lines sent by the vehicle. Refused while debug is off for this vehicle (nothing is kept)."""
-    if not debug_enabled(conn, vehicle_id, addon_for_token(conn, token_id)):
-        raise ApiError("debug_off", "Debug is off for this vehicle. Do not send log lines; read /control to see the switch.", 409)
+    debug = debug_enabled(conn, vehicle_id, addon_for_token(conn, token_id))
     lines = data.get("lines") if isinstance(data, dict) else None
     if not isinstance(lines, list) or not 0 < len(lines) <= MAX_LOG_LINES:
+        if not debug:
+            raise ApiError("debug_off", "Debug is off for this vehicle. Do not send log lines; read /control to see the switch.", 409)
         raise ApiError("invalid_value", f"'lines' must be a list of 1 to {MAX_LOG_LINES} items.", 422)
+    if not debug:  # a line of ``"kind": "traffic"`` (what goes back and forth) is kept at any time, every other one only while debug is on
+        lines = [x for x in lines if isinstance(x, dict) and x.get("kind") == "traffic"]
+        if not lines:
+            raise ApiError(
+                "debug_off",
+                'Debug is off for this vehicle. Only lines with "kind": "traffic" are kept now; read /control to see the switch.',
+                409,
+            )
     rows = []
     for item in lines:
         if isinstance(item, str):
@@ -616,7 +626,7 @@ def ingest_logs(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: s
             raise ApiError("invalid_value", f"'level' must be one of {', '.join(LOG_LEVELS)}.", 422)
         ts = item.get("ts")
         ts = ts[:32] if isinstance(ts, str) and ts else _now()
-        rows.append((ts, level, source[:40], item["message"][:500]))
+        rows.append((ts, level, source[:40], item["message"][:MAX_LOG_TEXT]))
     write_logs(conn, vehicle_id, addon_for_token(conn, token_id), rows)
     return len(rows)
 
@@ -1087,18 +1097,70 @@ def record_traffic(
     nbytes: int,
     ms: int,
     detail: str,
+    body: str = "",
 ) -> None:
-    """One call to watch (debug only: the caller checks the switch). Only the shape is kept - addresses, sizes, times, the names of the fields -
-    never the values. The newest lines up to the log limit stay - PER PLUGIN: a plugin that calls a lot never pushes out the lines of another."""
+    """One call for the log of a plugin. ``detail`` is the names of the fields; ``body`` (since 0.8.21) what was sent, WITH the values and uncut
+    (see ``mask_body``: a secret never gets here). The newest lines up to the log limit stay - PER PLUGIN: a plugin that calls a lot never pushes
+    out the lines of another."""
     conn.execute(
-        "INSERT INTO vehicle_traffic(vehicle_id, addon_id, ts, kind, method, path, status, bytes, ms, detail) VALUES(?,?,?,?,?,?,?,?,?,?)",
-        (vehicle_id, addon_id, _now(), kind, method[:8], path[:200], status, max(0, nbytes), max(0, ms), detail[:200]),
+        "INSERT INTO vehicle_traffic(vehicle_id, addon_id, ts, kind, method, path, status, bytes, ms, detail, body) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+        (vehicle_id, addon_id, _now(), kind, method[:8], path[:200], status, max(0, nbytes), max(0, ms), detail[:200], body),
     )
     conn.execute(
         "DELETE FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id IS ? AND id NOT IN "
         "(SELECT id FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id IS ? ORDER BY id DESC LIMIT ?)",
         (vehicle_id, addon_id, vehicle_id, addon_id, log_keep(conn)),
     )
+
+
+_SECRET_KEY = re.compile(r"token|passw|secret|authorization|api[_-]?key|credential|cookie", re.IGNORECASE)
+
+
+def mask_body(data: object) -> str:
+    """What a plugin sent, as JSON text for the log: every value stays, only secrets go (a field called token, password, key, ... shows ``***``) and a
+    ``vin`` shows its last four characters."""
+
+    def clean(value: object, key: str = "") -> object:
+        if isinstance(value, dict):
+            return {k: clean(v, str(k)) for k, v in value.items()}
+        if isinstance(value, list):
+            return [clean(v, key) for v in value]
+        if key and _SECRET_KEY.search(key):
+            return "***"
+        if key.lower() == "vin" and isinstance(value, str) and len(value) > 4:
+            return "…" + value[-4:]
+        return value
+
+    return json.dumps(clean(data), ensure_ascii=False, separators=(", ", ": "))
+
+
+def traffic_state(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, limit: int = 400) -> list[dict]:
+    """The standing picture of what a plugin sent: per name the LAST value and its time (read from the recorded calls, newest first), the
+    replacement of a page of data. A list of rows (a table page) is not a name with a value and stays in the calls."""
+    seen: dict[str, dict] = {}
+    for row in conn.execute(
+        "SELECT ts, body FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id IS ? AND body != '' ORDER BY id DESC LIMIT 300",
+        (vehicle_id, addon_id),
+    ):
+        try:
+            data = json.loads(row["body"])
+        except ValueError:
+            continue
+        if not isinstance(data, dict):
+            continue
+        flat = {k: v for k, v in data.items() if k not in ("signals", "values", "rows")}
+        for key in ("signals", "values"):  # (a delivery of signals, the settings a plugin reports)
+            if isinstance(data.get(key), dict):
+                flat.update(data[key])
+        for item in data["rows"] if isinstance(data.get("rows"), list) else ():  # (a table page: a row that is a name and a value)
+            vals = item.get("values") if isinstance(item, dict) else None
+            if isinstance(vals, dict) and isinstance(vals.get("name"), str) and "value" in vals:
+                flat[vals["name"]] = vals["value"]
+        for name, value in flat.items():
+            if name in seen or isinstance(value, list | dict) or name in ("measured_at", "ts"):
+                continue
+            seen[name] = {"name": name, "value": "" if value is None else str(value), "ts": row["ts"]}
+    return sorted(seen.values(), key=lambda x: x["name"])[:limit]
 
 
 def note_usage(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, method: str, endpoint: str, fields: str) -> None:
