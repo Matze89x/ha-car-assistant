@@ -534,7 +534,7 @@ def test_a_hidden_helper_page_is_not_a_tab_but_still_takes_rows(client):
         assert len(pagemods.rows(conn, vid, "hid-demo", "src")) == 1
 
 
-def test_the_own_colour_of_a_tile_wins_over_a_swatch_until_a_swatch_is_chosen():
+def test_the_own_colour_of_a_tile_wins_over_a_swatch_until_a_swatch_is_chosen(client):
     from carassistant import display
 
     items = [{"id": "x", "shape": "ring", "label": "X"}]
