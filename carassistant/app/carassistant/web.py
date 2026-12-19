@@ -205,6 +205,61 @@ def _asset_version() -> str:
 
 
 app.mount("/static", _FreshStatic(directory=HERE / "static"), name="static")
+
+
+class PackageNames:
+    """The addresses of plugins and integrations in a page (and in a Location header) carry the id of the package, not its number (addonurl.pretty).
+    Plain ASGI, so the body that comes in is not touched; it sits INSIDE the compression and sees the page as text."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["path"].startswith(("/static/", "/icon/", "/api/")):
+            return await self.app(scope, receive, send)
+        held: dict = {}
+
+        async def out(message):
+            if message["type"] == "http.response.start":
+                headers = list(message["headers"])
+                for i, (name, value) in enumerate(headers):
+                    if name == b"location" and (b"/plugins/" in value or b"/integrations/" in value):
+                        with db.tx() as conn:
+                            headers[i] = (name, addonurl.pretty(conn, value.decode("latin-1")).encode("latin-1"))
+                message = {**message, "headers": headers}
+                kind = next((v for n, v in headers if n == b"content-type"), b"")
+                packed = any(n == b"content-encoding" for n, _ in headers)
+                if kind.startswith((b"text/html", b"application/json")) and not packed:
+                    held["start"], held["chunks"] = message, []
+                    return
+                held["pass"] = True
+                return await send(message)
+            if held.get("pass") or "start" not in held:
+                return await send(message)
+            held["chunks"].append(message.get("body", b""))
+            if message.get("more_body"):
+                return None
+            body = b"".join(held["chunks"])
+            if b"/plugins/" in body or b"/integrations/" in body:
+                try:
+                    text = body.decode("utf-8")
+                except UnicodeDecodeError:
+                    text = ""
+                if text:
+                    with db.tx() as conn:
+                        body = addonurl.pretty(conn, text).encode("utf-8")
+            start = held.pop("start")
+            start["headers"] = [(n, v) for n, v in start["headers"] if n != b"content-length"] + [
+                (b"content-length", str(len(body)).encode())
+            ]
+            await send(start)
+            return await send({"type": "http.response.body", "body": body})
+
+        await self.app(scope, receive, out)
+
+
+# registered BEFORE the compression: it sees the page as text, the compression (outside of it) packs the result
+app.add_middleware(PackageNames)
 app.add_middleware(
     GZipMiddleware,
     minimum_size=1000,
@@ -392,10 +447,16 @@ async def guard(request: Request, call_next):
             else:
                 rewritten = f"/v/{vid}{shown.group(2) or ''}"
                 request.scope["path"], request.scope["raw_path"] = rewritten, rewritten.encode()
+        by_name = False
+        if found:  # /v/<car>/plugins/<package id>/... works with the number the routes know (a name no package of this car has: 404)
+            with_number, found = addonurl.resolve_name(conn, request.scope["path"])
+            if with_number:
+                request.scope["path"], request.scope["raw_path"] = with_number, with_number.encode()
+                by_name = True
         if found and re.search(r"/(integrations|plugins|e|m|records|tasks|report|edit)(/|$)", request.scope["path"]):
             moved = addonurl.current_address(
-                conn, request.scope["path"]
-            )  # a plugin asked for as an integration (or the other way round): the right address
+                conn, request.scope["path"], by_name
+            )  # a plugin asked for as an integration (or the other way round), or by its number: the right address
         module_key = (
             modules.module_for_path(request.scope["path"]) if found else None
         )  # the numeric form: /v/<name>/... was rewritten above

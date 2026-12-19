@@ -302,7 +302,7 @@ def test_only_people_who_may_update_read_it(client, offered, monkeypatch):
         guest = accounts.create_session(conn, accounts.create_user(conn, "guest", "a-long-pass-123", "Guest", False))
     monkeypatch.delenv("CARASSISTANT_DEV", raising=False)  # somebody from outside is not the Home Assistant gateway
     outside = TestClient(web.app, base_url="https://car.example.com", follow_redirects=False, headers={"Origin": "https://car.example.com"})
-    url = f"/v/{offered.vid}/plugins/{offered.pk}/changelog"
+    url = f"/v/{offered.vid}/plugins/demo-one/changelog"
     assert outside.get(url, cookies={auth_web.COOKIE: guest}).status_code == 403
     assert outside.get(url, cookies={auth_web.COOKIE: admin}).status_code == 200
     assert outside.get(url).status_code in (303, 401, 403)

@@ -581,7 +581,7 @@ def test_the_groups_are_named_after_what_the_car_has(client, home):
 def test_saving_binds_the_entities_takes_the_interfaces_and_the_values_flow(client, home):
     vid, pk = install(client)
     got = save(client, vid, pk)
-    assert got.status_code == 303 and got.headers["location"].endswith(f"/plugins/{pk}/settings?m=saved")
+    assert got.status_code == 303 and got.headers["location"].endswith("/plugins/home-assistant/settings?m=saved")
     with db.tx() as conn:
         rows = habridge.bindings(conn, pk)
         assert set(rows) == {

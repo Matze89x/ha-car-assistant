@@ -71,10 +71,12 @@ def page():
         motion=False,
     )
     try:
-        with running_app(BRIDGE, {"CARASSISTANT_HA_API": fake.api, "SUPERVISOR_TOKEN": fake.token}) as (base, slug, pk), Browser() as b:
-            address = f"{base}/v/{slug}/plugins/{pk}/settings"
+        with running_app(BRIDGE, {"CARASSISTANT_HA_API": fake.api, "SUPERVISOR_TOKEN": fake.token}) as (base, slug, _pk), Browser() as b:
+            address = f"{base}/v/{slug}/plugins/home-assistant/settings"
             end = time.time() + 20
-            while time.time() < end and "Live connection to Home Assistant" not in httpx2.get(address, timeout=20).text:
+            while (
+                time.time() < end and "Live connection to Home Assistant" not in httpx2.get(address, timeout=20, follow_redirects=True).text
+            ):
                 time.sleep(0.3)  # the app builds up its live connection a moment after it starts
             yield b, address
     finally:
@@ -139,7 +141,7 @@ def test_a_row_more_in_a_list_and_a_save_that_sticks(page):
         "f.requestSubmit()"
     )
     b.wait_for("location.search.indexOf('m=saved') > -1", seconds=15)
-    saved = httpx2.get(address, timeout=20).text
+    saved = httpx2.get(address, timeout=20, follow_redirects=True).text
     assert (
         'value="sensor.family_car_range"' in saved
         and 'value="binary_sensor.family_car_door_front_left"' in saved
@@ -377,14 +379,16 @@ def test_the_page_saves_by_itself_and_says_so_only_when_something_was_saved(page
     b.run("document.querySelector('[name=\"e.heading_deg\"]').dispatchEvent(new Event('change', {bubbles: true}))")
     time.sleep(1.2)
     assert b.run(word) == ""
-    assert "sensor.nowhere" not in httpx2.get(address, timeout=20).text  # nothing was saved
+    assert "sensor.nowhere" not in httpx2.get(address, timeout=20, follow_redirects=True).text  # nothing was saved
     b.run(TYPE_INTO % (json.dumps("[name='e.heading_deg']"), json.dumps("sensor.family_car_battery")))
     _wait(b, "!document.querySelector('[data-hb-panel]').hidden", seconds=10)
     _wait(b, "document.querySelector('[data-hb-panel] .hb-opt[data-id=\"sensor.family_car_battery\"]')", seconds=10)
     b.run("document.querySelector('[data-hb-panel] .hb-opt[data-id=\"sensor.family_car_battery\"]').click()")  # chosen from the list
     _wait(b, f"{word} === 'Saved'", seconds=10)
-    assert 'value="sensor.family_car_battery"' in httpx2.get(address, timeout=20).text  # saved without pressing *Save*
+    assert (
+        'value="sensor.family_car_battery"' in httpx2.get(address, timeout=20, follow_redirects=True).text
+    )  # saved without pressing *Save*
     _wait(b, f"{word} === ''", seconds=10)  # and the word goes by itself
     click(b, "[data-hb-slot=heading_deg] .hb-sw")  # No: free again
     _wait(b, f"{word} === 'Saved'", seconds=10)
-    assert 'value="sensor.family_car_battery"' not in httpx2.get(address, timeout=20).text
+    assert 'value="sensor.family_car_battery"' not in httpx2.get(address, timeout=20, follow_redirects=True).text

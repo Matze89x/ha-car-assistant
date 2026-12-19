@@ -15,7 +15,7 @@ import zipfile
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
-from . import connectors, vault
+from . import addonurl, connectors, vault
 from . import items as item_rows
 
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,40}$")
@@ -2241,6 +2241,8 @@ def parse_package(raw: bytes) -> dict:
     except (UnicodeDecodeError, ValueError) as exc:
         raise AddonError("addon.err_manifest") from exc
     if not isinstance(data, dict) or not isinstance(data.get("id"), str) or not ID.match(data["id"]):
+        raise AddonError("addon.err_id")
+    if data["id"] in addonurl.RESERVED:  # the id stands in the address of the package: not a word that is a page of its own
         raise AddonError("addon.err_id")
     homepage = _text(data, "homepage", 200)
     fields = clean_setting_fields(data.get("settings"))

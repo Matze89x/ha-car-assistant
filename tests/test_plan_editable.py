@@ -336,7 +336,7 @@ def test_the_old_form_of_a_plan_keeps_its_page(client):
     assert "pl-steps" in page and "data-plan" not in page and "Correct the plan" in page
 
 
-def test_the_settings_page_of_an_integration_has_only_its_settings(client):
+def test_the_settings_page_of_an_integration_has_its_settings_and_its_uninstall_card(client):
     vid, slug = _car(client)
     pkg = {
         "id": "set-demo",
@@ -350,10 +350,9 @@ def test_the_settings_page_of_an_integration_has_only_its_settings(client):
     pk = _install(vid, pkg)
     page = client.get(f"/v/{slug}/plugins/{pk}/settings").text
     assert "Setting A" in page and "addon-set" in page
-    for gone in ("addon-log-set", "addon-danger", "Bottom bar", "Uninstall"):
-        assert (
-            gone not in page
-        )  # an integration has no log, no place to pin in the bar (the order is in the settings of the navigation) and is removed in the list
+    for gone in ("addon-log-set", "Bottom bar"):
+        assert gone not in page  # an integration has no log and no place to pin in the bar (the order is in the settings of the navigation)
+    assert "addon-danger" in page and "Uninstall" in page  # but it is removed here, too (every package has a settings page)
     assert f"/plugins/{pk}/logs" not in client.get(f"/v/{slug}/integrations").text  # no log button on its card either
     assert f"/integrations/{pk}/delete" in client.get(f"/v/{slug}/integrations").text  # ... but the card is where it is uninstalled
 

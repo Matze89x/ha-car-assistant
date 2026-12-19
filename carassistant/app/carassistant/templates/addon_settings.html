@@ -43,7 +43,7 @@
     {% if set_tabs %}{% for g in set_tabs %}<div class="set-panel{{ ' is-cards' if g.parts }}{{ ' set-cols' if g.columns == 2 }}{{ ' set-one' if g.single }}" data-tab-panel="{{ g.id }}"{% if g.read %} data-read{% endif %}{% if g.id != set_tab_on %} hidden{% endif %}>{% if g.parts %}{% for part in g.parts %}{% set heads = part|selectattr('head', 'defined')|list %}{% set rest = part|rejectattr('head', 'defined')|list %}<div class="card set-card set-panel{{ ' has-head' if heads }}">{{ addon_fields(rest[:1], shown, errors, addon) }}{% if heads %}<div class="set-head">{{ addon_fields(heads, shown, errors, addon) }}</div>{% endif %}{{ addon_fields(rest[1:], shown, errors, addon) }}</div>{% endfor %}{% else %}{{ addon_fields(g.fields, shown, errors, addon) }}{% endif %}</div>{% endfor %}
     {% elif addon.m.settings %}{{ addon_fields(addon.m.settings, shown, errors, addon) }}
     {% else %}<div class="empty-state es-in">{{ icon('settings', 20) }}<p>{{ _('addon.no_settings') }}</p></div>{% endif %}
-    <div class="form-bar">{{ form_bar(label=_('addon.save_short')) }}</div>
+    {% if set_tabs or addon.m.settings %}<div class="form-bar">{{ form_bar(label=_('addon.save_short')) }}</div>{% endif %}  {# nothing to save without settings #}
   </form>
 </section>
 {% endif %}
@@ -106,7 +106,7 @@
   </div>
 </section>
 {% endif %}
-{% if addon.kind == 'plugin' %}
+{# Every package, a plugin or an integration, is removed here too (the trash button of its card does the same) #}
 {# A danger zone: red edge, what is lost said plainly, the red button bottom right - and the question names the plugin (static/app.js, data-confirm-title / -ok). #}
 <section class="card addon-danger"{{ tabfor() }}>
   <h2>{{ icon('delete', 20) }} {{ _('addon.uninstall') }}</h2>
@@ -114,5 +114,4 @@
   <div class="dz-act"><button class="danger" form="adel-{{ addon.id }}">{{ icon('delete', 18) }}<span>{{ _('addon.uninstall') }}</span></button></div>
 </section>
 {{ del_form('adel-' ~ addon.id, base ~ '/v/' ~ v.slug ~ '/' ~ addon.kind ~ 's/' ~ addon.id ~ '/delete', message=_('addon.confirm_uninstall' if addon.kind == 'plugin' else 'addon.confirm_uninstall_int', name=addon.m.name), title=_('addon.confirm_uninstall_title', name=addon.m.name), ok=_('addon.uninstall')) }}
-{% endif %}
 {% endblock %}

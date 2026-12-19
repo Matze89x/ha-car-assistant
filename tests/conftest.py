@@ -9,6 +9,31 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "carassistant" / "a
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))  # demo_data: the made-up car of the sources repository
 
 
+_PACKAGE_LINK = re.compile(rb"(/v/([^/\"'\s<>?#&]+)/(?:plugins|integrations)/)([a-z0-9][a-z0-9_-]+)(?![\w-])")
+
+
+def _numbers_for_names(body: bytes) -> bytes:
+    """/v/<car>/plugins/<package id>/... -> /v/<car>/plugins/<number>/... (only for a package that is installed on that car)."""
+    if b"/plugins/" not in body and b"/integrations/" not in body:
+        return body
+    from carassistant import db
+
+    with db.tx() as conn:
+        rows = conn.execute(
+            "SELECT va.id, va.addon_id, v.id AS vid, v.slug FROM vehicle_addons va JOIN vehicles v ON v.id = va.vehicle_id"
+        ).fetchall()
+    ids = {}
+    for r in rows:
+        ids[(str(r["vid"]), r["addon_id"])] = r["id"]
+        ids[(r["slug"], r["addon_id"])] = r["id"]
+
+    def swap(m):
+        pk = ids.get((m[2].decode(), m[3].decode()))
+        return m[1] + str(pk).encode() if pk is not None else m[0]
+
+    return _PACKAGE_LINK.sub(swap, body)
+
+
 @pytest.fixture(autouse=True)
 def _forget_what_home_assistant_said():
     """The answers of Home Assistant and of the Supervisor are remembered for a few seconds (ha._cache). A test must not see an answer that another test on the
@@ -80,6 +105,7 @@ def client(env):
         """The pages carry a no-break space between a figure and its unit (glue.py); the tests read them with plain spaces, ``keep_nbsp = True`` shows the real bytes."""
 
         keep_nbsp = False
+        keep_package_names = False  # True: read the package addresses as they are written (/plugins/<package id>/...)
         follow_legacy = True  # a plugin asked for under its OLD word (/integrations/<id>/...) is sent to /plugins/<id>/... (307): the tests follow it, so the old addresses stay tested; a test of the redirect itself sets this to False
 
         def request(self, *args, **kwargs):
@@ -93,6 +119,10 @@ def client(env):
                 if len(args) <= 1:
                     kwargs["url"] = response.headers["location"]
                 response = super().request(*args, **kwargs)
+            if not self.keep_package_names and "text/html" in response.headers.get("content-type", ""):
+                response._content = _numbers_for_names(
+                    response.content
+                )  # the pages say /plugins/<package id>; most tests know a package by its number
             if not self.keep_nbsp and "text/html" in response.headers.get("content-type", ""):
                 response._content = response.content.replace("\u00a0".encode(), b" ")
             return response

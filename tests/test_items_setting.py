@@ -697,7 +697,7 @@ def test_saving_the_settings_of_a_plugin_stays_on_its_settings_page(client):
     vid = create_vehicle(client)
     pk = _plugin(vid)
     done = _save(client, vid, pk, _form(alpha={"on": "1", "address": "x"}))
-    assert done.status_code == 303 and f"/plugins/{pk}/settings?m=saved" in done.headers["location"]
+    assert done.status_code == 303 and "/plugins/items-a/settings?m=saved" in done.headers["location"]
     page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings?m=saved")
     assert page.status_code == 200 and "Saved" in page.text
 
