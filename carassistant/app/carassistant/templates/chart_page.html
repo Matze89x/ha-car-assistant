@@ -14,7 +14,7 @@
   </div>
   <div class="chart-read" id="chart-read" aria-live="polite">&nbsp;</div>
   <svg id="chart-svg" class="chart-svg" role="img" aria-label="{{ page.title }}"></svg>
-  <p class="chart-empty" id="chart-empty" hidden>{{ page.empty or _('dsp.empty') }}</p>
+  <div class="empty-state chart-empty" id="chart-empty" hidden>{{ icon(page.icon or mod.icon, 36) }}<p>{{ page.empty or _('dsp.empty') }}</p></div>
 </div>
 {% endif %}
 {% endblock %}
