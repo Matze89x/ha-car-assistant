@@ -2050,3 +2050,21 @@ document.addEventListener("input", function (event) {
   window.addEventListener("resize", draw);
   load(box.getAttribute("data-key"));
 })();
+
+
+// The inner tabs of a "display" page: the last one chosen is remembered per car and page in this browser; a page opened without ?g= goes to it.
+(function () {
+  var bar = document.getElementById("dsp-groups");
+  if (!bar || !window.localStorage) { return; }
+  var key = "dsp.g." + bar.getAttribute("data-key");
+  var on = bar.querySelector("a.on");
+  var saved = window.localStorage.getItem(key);
+  if (!/[?&]g=/.test(window.location.search) && saved && on && on.getAttribute("data-g") !== saved) {
+    var link = bar.querySelector('a[data-g="' + saved.replace(/[^a-z0-9_]/gi, "") + '"]');
+    if (link) { window.location.replace(link.getAttribute("href")); return; }
+  }
+  bar.addEventListener("click", function (e) {
+    var a = e.target.closest("a[data-g]");
+    if (a) { window.localStorage.setItem(key, a.getAttribute("data-g")); }
+  });
+})();

@@ -903,7 +903,8 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
     return pages
 
 
-MAX_DISPLAY_ITEMS = 24
+MAX_DISPLAY_ITEMS = 24  # per group (a page without groups: per page)
+MAX_DISPLAY_GROUPS = 12
 DISPLAY_SHAPES = ("ring", "bar", "number")
 
 
@@ -921,14 +922,19 @@ def _num(value, low: float, high: float):
     return value if isinstance(value, int | float) and not isinstance(value, bool) and low < value <= high else None
 
 
-def _display_items(raw, seen: list[dict] | None = None) -> list[dict]:
-    """The items of a ``display`` page (from the package, or from the service of a plugin at run time) cleaned the same way; at most MAX_DISPLAY_ITEMS."""
+def _display_items(raw, seen: list[dict] | None = None, static: bool = False) -> list[dict]:
+    """The items of a ``display`` page (from the package, or from the service of a plugin at run time) cleaned the same way; at most MAX_DISPLAY_ITEMS per
+    group. ``static``: items that bring their value with them (``value`` and ``time``, from a service or the rows of a page) need no signal."""
     from . import icons
 
     items: list[dict] = list(seen or [])
-    for item in (raw if isinstance(raw, list) else [])[:MAX_DISPLAY_ITEMS]:
-        if len(items) >= MAX_DISPLAY_ITEMS:
-            break
+    for item in (raw if isinstance(raw, list) else [])[: MAX_DISPLAY_ITEMS * MAX_DISPLAY_GROUPS]:
+        group = item.get("group") if isinstance(item, dict) and isinstance(item.get("group"), str) and KEY.match(item["group"]) else ""
+        if (
+            sum(1 for x in items if x.get("group", "") == group) >= MAX_DISPLAY_ITEMS
+            or len(items) >= MAX_DISPLAY_ITEMS * MAX_DISPLAY_GROUPS
+        ):
+            continue
         if (
             not isinstance(item, dict)
             or not isinstance(item.get("id"), str)
@@ -937,6 +943,10 @@ def _display_items(raw, seen: list[dict] | None = None) -> list[dict]:
         ):
             continue
         source = _display_source(item, "signal", "data")
+        if not source and static and isinstance(item.get("value"), str | int | float) and not isinstance(item.get("value"), bool):
+            source = {"value": str(item["value"])[:40]}
+            if isinstance(item.get("time"), str) and len(item["time"]) <= 40:
+                source["time"] = item["time"]
         if not source:
             continue
         shape = item.get("shape") if item.get("shape") in DISPLAY_SHAPES else "number"
@@ -946,6 +956,7 @@ def _display_items(raw, seen: list[dict] | None = None) -> list[dict]:
             "shape": shape,
             "icon": item.get("icon") if item.get("icon") in icons.ICONS else "gauge",
             **source,
+            **({"group": group} if group else {}),
         }
         if _text(item, "unit", 16):
             out["unit"] = _text(item, "unit", 16)
@@ -1097,6 +1108,15 @@ def _text_page(page: dict) -> dict:
     }
 
 
+def _display_groups(raw) -> list[dict]:
+    """The inner tabs of a ``display`` page: ``[{"id", "title", "l10n"}]`` in their order; items name their group by ``group``."""
+    groups: list[dict] = []
+    for g in (raw if isinstance(raw, list) else [])[:MAX_DISPLAY_GROUPS]:
+        if isinstance(g, dict) and isinstance(g.get("id"), str) and KEY.match(g["id"]) and not any(x["id"] == g["id"] for x in groups):
+            groups.append({"id": g["id"], "title": _text(g, "title", 40) or g["id"], "l10n": _l10n(g.get("l10n"), {"title": 40})})
+    return groups
+
+
 def _display_page(page: dict) -> dict:
     """A page of the kind ``display`` (docs/integrations.md): named values drawn as a ring, a bar or a number, with their unit, age and an "unverified" mark.
     Only a description; the values come from what the plugins of the car already deliver (``signal`` / ``data``, like the value tiles), a ring or bar fills
@@ -1105,6 +1125,7 @@ def _display_page(page: dict) -> dict:
     recorded, from a service of the car; how many is the plugin's own setting), ``items_route`` (more items from a service of the car, at run time)."""
     from . import icons
 
+    groups = _display_groups(page.get("groups"))
     out = {
         "id": page["id"],
         "kind": "display",
@@ -1118,6 +1139,10 @@ def _display_page(page: dict) -> dict:
         "fields": [],
         "items": _display_items(page.get("items")),
     }
+    if groups:
+        out["groups"] = groups
+    if isinstance(page.get("rows_page"), str) and KEY.match(page["rows_page"]):
+        out["rows_page"] = page["rows_page"]  # the items come from the rows of that list page of the package (written by the plugin)
     if page.get("columns") in (1, 2, 3) and not isinstance(page.get("columns"), bool):
         out["columns"] = page["columns"]  # how many tiles stand side by side (default: as many as fit)
     live = page.get("live")

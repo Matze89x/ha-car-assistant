@@ -81,9 +81,9 @@ def changelog_notes(folder: Path, version: str) -> list[str]:
     return notes
 
 
-DISPLAY_PAGE_KEYS = {"id", "kind", "title", "l10n", "icon", "columns", "live", "history_route", "items_route", "items", "empty"}
+DISPLAY_PAGE_KEYS = {"id", "kind", "title", "l10n", "icon", "columns", "live", "history_route", "items_route", "items", "empty", "groups", "rows_page"}
 DISPLAY_ITEM_KEYS = {
-    "id", "label", "shape", "signal", "data", "icon", "unit", "decimals", "max", "max_signal", "max_data", "min", "warn", "danger", "unverified", "history", "link", "l10n",
+    "id", "label", "shape", "signal", "data", "icon", "unit", "decimals", "max", "max_signal", "max_data", "min", "warn", "danger", "unverified", "history", "link", "l10n", "group",
 }  # fmt: skip
 
 
@@ -122,8 +122,16 @@ def display_notes(data: dict, manifest: dict) -> list[str]:
                     f"{where}: '{key}' is answered by a SERVICE of a plugin of the same car with that route prefix - this package has none, so make sure the plugin of the car has it."
                 )
         items = [i for i in page.get("items") or [] if isinstance(i, dict)]
-        if len(items) > addons.MAX_DISPLAY_ITEMS:
-            out.append(f"{where}: {len(items)} items - only the first {addons.MAX_DISPLAY_ITEMS} are shown.")
+        per_group: dict[str, int] = {}
+        for i in items:
+            per_group[str(i.get("group") or "")] = per_group.get(str(i.get("group") or ""), 0) + 1
+        for name, count in per_group.items():
+            if count > addons.MAX_DISPLAY_ITEMS:
+                out.append(f"{where}: {count} items{' in the group ' + repr(name) if name else ''} - only the first {addons.MAX_DISPLAY_ITEMS} are shown.")
+        known = {g.get("id") for g in page.get("groups") or [] if isinstance(g, dict)}
+        for name in per_group:
+            if name and known and name not in known:
+                out.append(f"{where}: an item names the group '{name}' that 'groups' does not list - it becomes the last tab with its id as title.")
         if (page.get("icon") or "") and page["icon"] not in icons.ICONS:
             out.append(
                 f"{where}: the icon '{page['icon']}' is not in the app's set (python tools/check_plugin.py --icons) - none is shown."

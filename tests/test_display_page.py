@@ -445,3 +445,43 @@ def test_a_plugin_sends_values_over_time_and_the_chart_page_serves_them_by_drive
             conn.execute("INSERT OR REPLACE INTO series_samples VALUES(?,?,?,?,?)", (vid, "big.one", now - 5000 + i, float(i), 1))
         pts = seriesdata.drives(conn, vid, "big.one")
     assert len(pts[0]["points"]) <= seriesdata.POINTS + 1 and pts[0]["points"][-1][1] == 2999.0
+
+
+def test_a_display_page_with_inner_tabs_from_groups_and_from_the_rows_of_a_page(client):
+    from carassistant import display, pagemods
+
+    vid, slug = _car(client)
+    pkg = {
+        "id": "grp-demo", "kind": "integration", "name": "Groups", "version": "1", "icon": "gauge",
+        "pages": [
+            {"id": "obd", "kind": "display", "title": "OBD", "groups": [{"id": "engine", "title": "Engine", "l10n": {"de": {"title": "Motor"}}}], "rows_page": "values",
+             "items": [{"id": "rpm", "label": "RPM", "shape": "number", "signal": "perf.rpm", "group": "engine"}]},
+            {"id": "values", "title": "Values", "fields": [{"key": "key", "label": "Key", "type": "text"}, {"key": "group", "label": "G", "type": "text"},
+             {"key": "group_title", "label": "T", "type": "text"}, {"key": "label", "label": "L", "type": "text"}, {"key": "value", "label": "V", "type": "text"},
+             {"key": "unit", "label": "U", "type": "text"}, {"key": "max", "label": "M", "type": "text"}]},
+        ],
+    }  # fmt: skip
+    _install(client, vid, pkg)
+    _signal(vid, "perf.rpm", "1949")
+    with db.tx() as conn:
+        page = pagemods.page_of(pagemods.module(conn, vid, "grp-demo"), "values")
+        pagemods.api_write(conn, vid, "grp-demo", page, {"rows": [
+            {"values": {"key": "boost", "group": "turbo", "group_title": "Turbo", "label": "Boost", "value": "1.24", "unit": "bar", "max": "2"}},
+            {"values": {"key": "gear", "group": "gearbox", "group_title": "Gearbox", "label": "Gear", "value": "4"}},
+            {"values": {"key": "temp", "group": "turbo", "label": "Charge air", "value": "61", "unit": "C"}}]})  # fmt: skip
+        got = display.groups_of(conn, vid, addons.get(conn, vid, _pk_of(conn, vid, "grp-demo"))["m"]["pages"][0], "grp-demo", "de")
+    assert [g["title"] for g in got] == ["Motor", "Turbo", "Gearbox"]  # the package's own first, then the order of the rows
+    base = f"/v/{slug}/m/grp-demo/obd"
+    html = client.get(base).text
+    assert 'id="dsp-groups"' in html and "1949" in html and "1.24" not in html  # the first tab
+    turbo = client.get(base + "?g=turbo").text
+    body = turbo[turbo.index("dsp-root") :]
+    turbo = client.get(base + "?g=turbo").text
+    assert "1.24" in body and "Charge air" in body and "1949" not in body and "Gear" not in body
+    assert (
+        "Gear" in client.get(base + "?g=gearbox").text and "1949" in client.get(base + "?g=nonsense").text
+    )  # an unknown group = the first
+
+
+def _pk_of(conn, vid, addon):
+    return conn.execute("SELECT id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = ?", (vid, addon)).fetchone()["id"]

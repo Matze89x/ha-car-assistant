@@ -225,14 +225,91 @@ def stand(rows: list[dict]) -> str:
     return common
 
 
+def _flt(value):
+    with contextlib.suppress(TypeError, ValueError):
+        number = float(str(value).replace(",", "."))
+        if number == number and abs(number) < 1e9:
+            return number
+    return None
+
+
+def _rows_items(conn: sqlite3.Connection, vehicle_id: int, page: dict, addon_id: str) -> tuple[list[dict], list[dict]]:
+    """Items from the rows of ``rows_page`` (a list page of the same package that the plugin fills): the fields ``key``, ``group``, ``group_title``, ``label``,
+    ``value``, ``unit``, ``time`` and, if wanted, ``shape``, ``min``, ``max``, ``warn``, ``danger`` (0..1), ``decimals``, ``icon``, ``history``, ``link_page``,
+    ``link_key``, ``link_app``. The order of the rows is the order of the tiles and of the groups."""
+    from . import pagemods
+
+    raw, groups = [], []
+    for r in pagemods.rows(conn, vehicle_id, addon_id, page["rows_page"]):
+        d = r["data"]
+        item = {
+            "id": str(d.get("key") or f"r{r['id']}"),
+            "label": d.get("label") or d.get("key") or "",
+            "value": d.get("value", ""),
+            "unit": d.get("unit", ""),
+        }
+        if d.get("value", "") == "":
+            continue
+        for key in ("shape", "icon", "history", "time", "group"):
+            if d.get(key):
+                item[key] = d[key]
+        for key in ("min", "max", "warn", "danger"):
+            if _flt(d.get(key)) is not None:
+                item[key] = _flt(d[key])
+        if _flt(d.get("decimals")) is not None:
+            item["decimals"] = int(_flt(d["decimals"]))
+        if d.get("link_app"):
+            item["link"] = {"app": d["link_app"]}
+        elif d.get("link_page"):
+            item["link"] = {"page": d["link_page"], **({"key": d["link_key"]} if d.get("link_key") else {})}
+        raw.append(item)
+        if d.get("group") and not any(g["id"] == d["group"] for g in groups):
+            groups.append({"id": d["group"], "title": d.get("group_title") or d["group"]})
+    return addons._display_items(raw, None, static=True), groups
+
+
+def layout(conn: sqlite3.Connection, vehicle_id: int, page: dict, addon_id: str = "") -> tuple[list[dict], list[dict]]:
+    """The items of the page (the package's, then what a service adds at run time (``items_route``), then the rows of ``rows_page``) and its groups
+    (the inner tabs): first the ones the package names, then the ones that come with the items, in the order of appearance."""
+    items = list(page.get("items", []))
+    groups = [dict(g) for g in page.get("groups", [])]
+    route = page.get("items_route")
+    if route:
+        data = _asked(vehicle_id, route)
+        if isinstance(data, dict):
+            items = addons._display_items(data.get("items"), items, static=True)
+            for g in addons._display_groups(data.get("groups")):
+                if not any(x["id"] == g["id"] for x in groups):
+                    groups.append(g)
+    if page.get("rows_page") and addon_id:
+        more, named = _rows_items(conn, vehicle_id, page, addon_id)
+        items += [i for i in more if not any(x["id"] == i["id"] for x in items)][: addons.MAX_DISPLAY_ITEMS * addons.MAX_DISPLAY_GROUPS]
+        for g in named:
+            if not any(x["id"] == g["id"] for x in groups):
+                groups.append({**g, "l10n": {}})
+    for i in items:  # a group that only the items name
+        if i.get("group") and not any(x["id"] == i["group"] for x in groups) and len(groups) < addons.MAX_DISPLAY_GROUPS:
+            groups.append({"id": i["group"], "title": i["group"], "l10n": {}})
+    return items, groups[: addons.MAX_DISPLAY_GROUPS]
+
+
+def groups_of(conn: sqlite3.Connection, vehicle_id: int, page: dict, addon_id: str, lang: str) -> list[dict]:
+    """The inner tabs as the template draws them: ``[{"id", "title"}]`` in the language of the page (none: no inner tabs)."""
+    out = []
+    for g in layout(conn, vehicle_id, page, addon_id)[1]:
+        own = (g.get("l10n") or {}).get(lang) or (g.get("l10n") or {}).get(lang.split("-")[0]) or {}
+        out.append({"id": g["id"], "title": own.get("title") or g["title"]})
+    return out
+
+
 def items_of(vehicle_id: int, page: dict) -> list[dict]:
-    """The items of the page: the ones of the package, then what a service of the car adds at run time (``items_route``), cleaned the same way."""
+    """(Without the rows of a page.) The items of the page: the ones of the package, then what a service of the car adds at run time (``items_route``)."""
     items = page.get("items", [])
     route = page.get("items_route")
     if route:
         data = _asked(vehicle_id, route)
         if isinstance(data, dict):
-            items = addons._display_items(data.get("items"), list(items))
+            items = addons._display_items(data.get("items"), list(items), static=True)
     return items
 
 
@@ -293,10 +370,10 @@ def build(
 
     out = []
     mine = limits_of(conn, vehicle_id, addon_id, page["id"]) if addon_id else {}
-    for item in items_of(vehicle_id, page):
+    for item in layout(conn, vehicle_id, page, addon_id)[0]:
         item = _own_limits(item, mine.get(item["id"]))
         label, own = _label(item, lang)
-        found = read(item, "signal", "data")
+        found = (item["value"], item.get("time")) if "value" in item else read(item, "signal", "data")
         value = _number(found[0]) if found else None
         text = None
         if found and found[0] not in (None, ""):
@@ -336,6 +413,7 @@ def build(
                 "stale": _stale(stamp),
                 "unverified": bool(item.get("unverified")),
                 "link": item.get("link"),
+                "group": item.get("group", ""),
                 "link_path": _link_path(item.get("link"), addon_id),
                 "adjust": item["shape"] != "number",
                 "limited": bool(mine.get(item["id"])),

@@ -233,6 +233,11 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             lang = config.language()
             lines = display.series(vid, page) if any(i.get("history") for i in page.get("items", [])) else {}
             rows = display.build(conn, vid, page, i18n.translator(lang), lang, lines, addon_id)
+            groups = display.groups_of(conn, vid, page, addon_id, lang)
+            group = request.query_params.get("g", "")
+            if groups:
+                group = group if group in {g["id"] for g in groups} else groups[0]["id"]
+                rows = [r for r in rows if r["group"] in ("", group)]
             live = display.is_live(conn, vid, page)
             return render(
                 request,
@@ -243,6 +248,8 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 page=page,
                 section_tabs=section_tabs(vehicle, mod, page),
                 dsp=rows,
+                groups=groups,
+                group=group if groups else "",
                 ring=display.RING,
                 live=live,
                 stand="" if live else display.stand(rows),

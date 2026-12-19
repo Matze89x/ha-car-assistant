@@ -3,6 +3,7 @@
 {% block content %}
 {# the page kind "display" (display.py, docs/integrations.md): named values as ring, bar or number with unit, age and the mark "unverified" #}
 {% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% endcall %}
+{% if groups %}<nav class="seg-tabs" id="dsp-groups" data-key="{{ v.slug }}.{{ mod.addon_id }}.{{ page.id }}" aria-label="{{ page.title }}">{% for g in groups %}<a href="{{ base }}/v/{{ v.slug }}/m/{{ mod.addon_id }}/{{ page.id }}?g={{ g.id }}" class="{{ 'on' if g.id == group }}"{% if g.id == group %} aria-current="page"{% endif %} data-g="{{ g.id }}"><span>{{ g.title }}</span></a>{% endfor %}</nav>{% endif %}
 <div id="dsp-root"{% if live %} data-dsp-refresh="5"{% endif %}>
 {% if live %}<div class="dsp-live" role="status"><i aria-hidden="true"></i>{{ _('dsp.live') }}</div>{% endif %}
 {% if not dsp %}
