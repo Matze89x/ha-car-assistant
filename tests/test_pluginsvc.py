@@ -307,6 +307,21 @@ def test_routes_may_not_cover_the_app_or_each_other(client):
     assert sys.version_info >= (3, 9)
 
 
+def test_a_package_that_is_switched_off_holds_no_route(client):
+    """After a takeover the old package rests: the new one may use its routes; the old one may not be switched on while the new one runs."""
+    vid, pk = _install(client)  # holds /svc/x/ and is on
+    twin = {**MANIFEST, "id": "twin-svc"}  # the same routes under another id (the new package)
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
+        other = addons.add(conn, vid, addons.parse_package(json.dumps(twin).encode()), source, "b" * 64)
+        assert pluginsvc.check_routes(conn, addons.get(conn, vid, other))  # the first one is on: its routes are taken
+        conn.execute("UPDATE vehicle_addons SET active = 0 WHERE id = ?", (pk,))
+        assert pluginsvc.check_routes(conn, addons.get(conn, vid, other)) == []  # switched off: it holds nothing
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (other,))
+        with pytest.raises(addons.AddonError):
+            addons.set_active(conn, addons.get(conn, vid, pk), True)  # ... and it cannot come back while the new one holds the routes
+
+
 def _serve(monkeypatch, files: dict[str, bytes]):
     from carassistant import sources
 

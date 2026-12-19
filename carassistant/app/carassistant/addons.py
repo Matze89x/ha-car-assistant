@@ -3536,6 +3536,13 @@ def set_active(conn: sqlite3.Connection, addon: dict, on: bool) -> None:
         mine = claims.held_by(conn, addon["vehicle_id"], addon["id"])  # what the plugin takes (its claims, or what a bridge has bound)
         if claims.conflicts(conn, addon["vehicle_id"], addon["id"], mine):
             raise AddonError("addon.err_claims")
+    if on and needs_package(addon["m"]):
+        from . import pluginsvc
+
+        if (pluginsvc.service_of(addon) or {}).get("routes") and pluginsvc.check_routes(
+            conn, addon
+        ):  # its routes are in use by a package that runs now
+            raise AddonError("svc.err_routes")
     conn.execute("UPDATE vehicle_addons SET active = ? WHERE id = ?", (1 if on else 0, addon["id"]))
     if not on and addon["kind"] == "integration":
         from . import navigation
