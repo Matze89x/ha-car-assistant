@@ -1972,7 +1972,7 @@ document.addEventListener("input", function (event) {
   var box = document.getElementById("chart");
   var svg = document.getElementById("chart-svg");
   if (!box || !svg || !window.fetch) { return; }
-  var NS = "http://www.w3.org/2000/svg", H = 320, PAD = { l: 46, r: 12, t: 10, b: 26 };
+  var NS = "http://www.w3.org/2000/svg", H = 320, PAD = { l: 64, r: 12, t: 10, b: 26 };
   var drives = [], unit = "", view = null, full = null, hover = null, pointers = {}, pinch = null, last = null;
   var read = document.getElementById("chart-read"), driveSel = document.getElementById("chart-drive");
   function el(name, attrs) { var e = document.createElementNS(NS, name); for (var k in attrs) { e.setAttribute(k, attrs[k]); } return e; }
@@ -1995,7 +1995,7 @@ document.addEventListener("input", function (event) {
     var padv = (hi - lo) * 0.08; lo -= padv; hi += padv;
     function X(t) { return x0 + (t - view[0]) / (view[1] - view[0]) * (x1 - x0); }
     function Y(v) { return y0 - (v - lo) / (hi - lo) * (y0 - y1); }
-    for (var i = 0; i <= 4; i++) { var v = lo + (hi - lo) * i / 4, y = Y(v); svg.appendChild(el("line", { x1: x0, x2: x1, y1: y, y2: y, "class": "ch-grid" })); var tx = el("text", { x: x0 - 6, y: y + 4, "class": "ch-ax", "text-anchor": "end" }); tx.textContent = (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)); svg.appendChild(tx); }
+    for (var i = 0; i <= 4; i++) { var v = lo + (hi - lo) * i / 4, y = Y(v); svg.appendChild(el("line", { x1: x0, x2: x1, y1: y, y2: y, "class": "ch-grid" })); var tx = el("text", { x: x0 - 6, y: y + 4, "class": "ch-ax", "text-anchor": "end" }); tx.textContent = (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)) + (unit && i === 4 ? " " + unit : ""); svg.appendChild(tx); }
     for (var j = 0; j <= 4; j++) { var t = view[0] + (view[1] - view[0]) * j / 4, tl = el("text", { x: X(t), y: H - 8, "class": "ch-ax", "text-anchor": j === 0 ? "start" : (j === 4 ? "end" : "middle") }); tl.textContent = tick(real(t), view[1] - view[0]); svg.appendChild(tl); }
     drives.forEach(function (d, n) {
       if (n > 0 && d.points.length && d.points[0][2] - gap / 2 >= view[0] && d.points[0][2] - gap / 2 <= view[1]) { svg.appendChild(el("line", { x1: X(d.points[0][2] - gap / 2), x2: X(d.points[0][2] - gap / 2), y1: y1, y2: y0, "class": "ch-cut" })); }
@@ -2013,7 +2013,9 @@ document.addEventListener("input", function (event) {
     return best;
   }
   function localX(e) { var r = svg.getBoundingClientRect(); return (e.clientX - r.left) * (width() / r.width); }
-  function show(p) { hover = p; read.textContent = p ? (Math.round(p[1] * 100) / 100) + (unit ? " " + unit : "") + " · " + stamp(p[0], true) : "\u00a0"; draw(); }
+  var label = "";
+  function title() { return label ? label + (unit ? " (" + unit + ")" : "") : "\u00a0"; }
+  function show(p) { hover = p; read.textContent = p ? (Math.round(p[1] * 100) / 100) + (unit ? " " + unit : "") + " · " + stamp(p[0], true) : title(); draw(); }
   function selectLast(k) { var a = drives.slice(-k).filter(function (d) { return d.points.length; }); var e = a.length ? extent(a) : null; if (e) { full0(); setView(e[0], e[1]); } }
   function selectDrive(n) {
     if (typeof n === "string") { driveSel.value = n; selectLast(parseInt(n.slice(5), 10)); return; }
@@ -2029,7 +2031,7 @@ document.addEventListener("input", function (event) {
   }
   function load(key) {
     window.fetch(box.getAttribute("data-url") + "?key=" + encodeURIComponent(key), { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
-      drives = d.drives || []; unit = d.unit || ""; compress(); hover = null; read.textContent = "\u00a0";
+      drives = d.drives || []; unit = d.unit || ""; label = d.label || ""; compress(); hover = null; read.textContent = title(); 
       driveSel.innerHTML = ""; var all = document.createElement("option"); all.value = "all"; all.textContent = "\u2013"; driveSel.appendChild(all);
       [3, 5, 10, 20].forEach(function (k) { if (drives.length > k) { var l = document.createElement("option"); l.value = "last:" + k; l.textContent = (box.getAttribute("data-last") || "").replace("{n}", k); driveSel.appendChild(l); } });
       drives.forEach(function (dr, n) { var o = document.createElement("option"); o.value = String(n); o.textContent = (n + 1) + " \u00b7 " + (dr.points.length ? stamp(dr.points[0][0], true) : ""); driveSel.appendChild(o); });
