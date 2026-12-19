@@ -4,6 +4,15 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.22 Beta
+- **Verbessert und abgesichert: Plugins zeichnen Seiten wie Integrationen, Links und Knöpfe in Textseiten, und die Bibliotheken sind aktuell - mit Sicherheitsfixes.**
+- **Sicherheit:** urllib3 2.8.1 schließt zwei Lücken mit hohem Schweregrad in der Bibliothek, die die App für ihre Web-Anfragen nutzt: Proxy-Kopfzeilen, die bei Weiterleitungen durch Tunnel offengelegt wurden, und gzip-Ströme aus mehreren Teilen, die Daten wiederholen und den Speicher füllen konnten. Ebenfalls aktualisiert: FastAPI 0.168.1, uvicorn 0.58.0, multidict 7.3.0, http-ece 1.2.2. Die ganze Testreihe lief gegen die neuen Versionen.
+- **Neu:** Ein Plugin darf dieselben Seiten beschreiben wie eine Integration (Werte als Ringe, Balken und Zahlen, Tabellen, Diagramme, Texte, Listen), und die App zeichnet sie im selben Design. `reminders` eines Plugins laufen wie die einer Integration.
+- **Neu:** Eine Textseite darf einen Link (nur `https`) und einen Knopf des Pakets enthalten, neben Überschriften, Absätzen und Listen.
+- **Verbessert:** Die Meldung, wenn zwei Pakete dieselbe Adresse wollen, sagt jetzt, was zu tun ist: *Aus altem Paket übernehmen* drücken, statt das alte zuerst zu löschen.
+- **Für Paket-Autoren:** `tools/design_pages.py` ist ein erfundenes Paket mit jeder Art Seite, für ein Plugin und für eine Integration, um ein neues Aussehen auf einmal zu sehen. `docs/building-blocks.de.md` sagt, wohin die Reise geht.
+- Keine weiteren wichtigen Fehler in dieser Version behoben.
+
 ## 0.8.21 Beta
 - **Neu und verbessert: Aus altem Paket übernehmen, Namen in den Adressen und reichere Seiten für Integrationen - keine Sicherheitskorrekturen in dieser Version.**
 - **Neu:** *Aus altem Paket übernehmen* auf der Einstellungsseite eines Plugins oder einer Integration: kopiert die Einstellungen, das Verbindungs-Token (es wandert, eine Datei oder Karte, die es enthält, passt weiter), die Kanalzuordnungen, die Zeilen der Seiten, das Protokoll, die gespeicherten Werte, die Grenzen und Farben der Kacheln und die Dateien des Datenordners des Dienstes aus einem älteren Paket desselben Autos. Das alte Paket bleibt, ausgeschaltet. Die Freigabe eines Dienstes wird nie übernommen.

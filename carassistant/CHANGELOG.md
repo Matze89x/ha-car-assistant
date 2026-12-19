@@ -4,6 +4,15 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.22 Beta
+- **Improved and secured: plugins draw pages like integrations, links and buttons in text pages, and the libraries are up to date - security fixes included.**
+- **Security:** urllib3 2.8.1 closes two issues of high severity in the library the app uses for its web requests: proxy headers disclosed through tunnels in low-level redirects, and gzip streams of several members that could repeat data and exhaust memory. Also updated: FastAPI 0.168.1, uvicorn 0.58.0, multidict 7.3.0, http-ece 1.2.2. The whole test suite ran against the new versions.
+- **New:** A plugin may describe the same pages as an integration (values as rings, bars and numbers, tables, charts, texts, lists) and the app draws them in the same design. `reminders` of a plugin run like those of an integration.
+- **New:** A text page may hold a link (`https` only) and a button of the package, next to headings, paragraphs and lists.
+- **Improved:** The message when two packages want the same address now says what to do: press *Take over from an old package* instead of deleting the old one first.
+- **For package authors:** `tools/design_pages.py` is a made-up package with every kind of page, for a plugin and for an integration, to look at a new design in one go. `docs/building-blocks.md` says where this is going.
+- No other important bugs fixed in this release.
+
 ## 0.8.21 Beta
 - **New and improved: take over from an old package, names in the addresses and richer pages for integrations - no security fixes in this release.**
 - **New:** *Take over from an old package* on the settings page of a plugin or integration: copies the settings, the connection token (it moves, so a file or card that holds it keeps working), the channel bindings, the rows of the pages, the log, the saved values, the limits and colours of the tiles and the files of the service's data folder from an older package of the same car. The old package stays, switched off. The approval of a service is never taken over.
