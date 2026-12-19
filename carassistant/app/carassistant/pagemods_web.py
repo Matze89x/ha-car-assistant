@@ -180,7 +180,9 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 data_url=f"/v/{vehicle['slug']}/m/{addon_id}/{page['id']}/series.json",
             )
         if page.get("kind") == "table":
-            cols = [f for f in page["fields"] if f["type"] != "secret"]
+            cols = [
+                f for f in page["fields"] if f["type"] != "secret" and f["key"] != (page.get("group_by") or "")
+            ]  # the group is a heading row, not a column
             shown = []
             for r in pagemods.rows(conn, vid, addon_id, page["id"], page.get("order")):
                 shown.append(
@@ -204,7 +206,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 mod=mod,
                 page=page,
                 section_tabs=section_tabs(vehicle, mod, page),
-                cols=[c for c in cols if c["key"] != page.get("group_by")],
+                cols=cols,
                 lines=groups,
                 group_by=page.get("group_by") or "",
             )

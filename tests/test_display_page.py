@@ -419,6 +419,10 @@ def test_a_table_page_shows_what_the_plugin_wrote_with_group_rows_and_is_read_on
         )
     html = client.get(f"/v/{slug}/m/table-demo/units").text
     assert html.count("tbl-group") == 2 and "12.5 V" in html and "<th>Voltage</th>" in html
+    body = html[html.index("<tbody>") :]
+    assert (
+        html.count("<th>") == 2 and body.count("<td>") == 2 * 3
+    )  # the group is a heading row only: as many cells as heads (name, voltage)
     assert client.post(f"/v/{slug}/m/table-demo/units", data={"name": "X"}, follow_redirects=False).status_code in (303, 302)
     with db.tx() as conn:
         assert len(pagemods.rows(conn, vid, "table-demo", "units")) == 3  # nothing added from the page
