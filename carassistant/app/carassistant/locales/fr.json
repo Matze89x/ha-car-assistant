@@ -1635,7 +1635,6 @@
   "dbg.g_data": "Données du véhicule",
   "dbg.g_signals": "Signaux",
   "dbg.state_empty": "Rien n'a encore été envoyé.",
-  "dbg.body": "Envoyé",
   "dbg.state_hint": "Toutes les entités de données du plugin : chaque nom jamais envoyé, avec sa dernière valeur, quelle que soit sa date.",
   "dbg.state": "État actuel",
   "log.problems_empty": "Aucun avertissement ni erreur.",
@@ -3914,7 +3913,6 @@
   "dsp.live": "En direct",
   "dbg.card_off": "Débogage supplémentaire : désactivé",
   "dbg.card_on": "Débogage supplémentaire : activé",
-  "dbg.to_setting": "Vers le réglage",
   "dsp.stand": "État au {when}",
   "dsp.limits": "Ajuster les limites",
   "dsp.l_min": "Vide à",
@@ -3941,6 +3939,7 @@
   "dsp.c_orange": "Orange",
   "dsp.c_gray": "Gris",
   "dsp.l_lcolors": "Couleurs des seuils",
+  "dsp.l_mix": "Couleur libre",
   "dsp.l_cwarn": "Jaune",
   "dsp.l_cdanger": "Rouge"
 }

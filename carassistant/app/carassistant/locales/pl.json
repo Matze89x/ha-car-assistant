@@ -1229,7 +1229,6 @@
   "dbg.g_data": "Dane pojazdu",
   "dbg.g_signals": "Sygnały",
   "dbg.state_empty": "Nic jeszcze nie wysłano.",
-  "dbg.body": "Wysłano",
   "dbg.state_hint": "Wszystkie encje danych wtyczki: każda nazwa, którą kiedykolwiek wysłała, z ostatnią wartością, niezależnie od daty.",
   "dbg.state": "Stan bieżący",
   "dbg.empty": "Brak wpisów dziennika.",
@@ -3947,7 +3946,6 @@
   "dsp.live": "Na żywo",
   "dbg.card_off": "Dodatkowy debug: wyłączony",
   "dbg.card_on": "Dodatkowy debug: włączony",
-  "dbg.to_setting": "Do ustawienia",
   "dsp.stand": "Stan na {when}",
   "dsp.limits": "Dostosuj granice",
   "dsp.l_min": "Pusty przy",
@@ -3974,6 +3972,7 @@
   "dsp.c_orange": "Pomarańczowy",
   "dsp.c_gray": "Szary",
   "dsp.l_lcolors": "Kolory progów",
+  "dsp.l_mix": "Własny kolor",
   "dsp.l_cwarn": "Żółty",
   "dsp.l_cdanger": "Czerwony"
 }

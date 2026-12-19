@@ -1102,6 +1102,10 @@ def record_traffic(
     """One call for the log of a plugin. ``detail`` is the names of the fields; ``body`` (since 0.8.21) what was sent, WITH the values and uncut
     (see ``mask_body``: a secret never gets here). The newest lines up to the log limit stay - PER PLUGIN: a plugin that calls a lot never pushes
     out the lines of another."""
+    if (
+        conn.execute("SELECT 1 FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone() is None
+    ):  # (a call for a car that does not exist leaves no line)
+        return
     conn.execute(
         "INSERT INTO vehicle_traffic(vehicle_id, addon_id, ts, kind, method, path, status, bytes, ms, detail, body) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
         (vehicle_id, addon_id, _now(), kind, method[:8], path[:200], status, max(0, nbytes), max(0, ms), detail[:200], body),
@@ -1184,7 +1188,7 @@ def state_entries(route: list[str], body: object) -> list[tuple[str, str, str]]:
 
 def note_state(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, route: list[str], body: object) -> None:
     """Remember the last value of every name a plugin sent (always, with or without debug): one row per name, with the time of the last delivery."""
-    if not addon_id:
+    if not addon_id or conn.execute("SELECT 1 FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone() is None:
         return
     rows = [(vehicle_id, addon_id, g, n[:120], v, _now()) for g, n, v in state_entries(route, body)]
     if not rows:

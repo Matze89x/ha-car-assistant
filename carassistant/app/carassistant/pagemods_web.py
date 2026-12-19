@@ -270,6 +270,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 ring=display.RING,
                 live=live,
                 dsp_warn_hex=display.WARN_HEX,
+                dsp_tile_hex=display.TILE_HEX,
                 dsp_danger_hex=display.DANGER_HEX,
                 stand="" if live else display.stand(rows),
             )

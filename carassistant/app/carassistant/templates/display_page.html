@@ -41,16 +41,20 @@
             <label class="tf-field"><span class="tf-l">{{ _('dsp.l_warn') }}</span><input type="text" name="warn" value="{{ d.warn_pct }}" inputmode="decimal"></label>
             <label class="tf-field"><span class="tf-l">{{ _('dsp.l_danger') }}</span><input type="text" name="danger" value="{{ d.danger_pct }}" inputmode="decimal"></label>
           </div>
-          <div class="dsp-sw-l">{{ _('dsp.l_color') }}</div>
+          <div class="dsp-cols">
+            <div class="dsp-col-box"><div class="dsp-sw-l">{{ _('dsp.l_color') }}</div>
           <div class="dsp-sw" role="radiogroup" aria-label="{{ _('dsp.l_color') }}">
             {% for c, cn, ck in (('', 'default', _('dsp.c_default')), ('blue', 'blue', _('dsp.c_blue')), ('teal', 'teal', _('dsp.c_teal')), ('violet', 'violet', _('dsp.c_violet')), ('orange', 'orange', _('dsp.c_orange')), ('gray', 'gray', _('dsp.c_gray'))) %}<label title="{{ ck }}"><input type="radio" name="color" value="{{ c }}"{{ ' checked' if d.color == c }}><i class="dsp-sw-{{ cn }}"></i><span class="sr-only">{{ ck }}</span></label>{% endfor %}
           </div>
-          <details class="dsp-cl"><summary>{{ _('dsp.l_lcolors') }}</summary>
-            <div class="dsp-cl-row">
-              <label>{{ _('dsp.l_cwarn') }}<input type="color" name="cwarn" value="{{ d.cwarn or dsp_warn_hex }}"><input type="hidden" name="cwarn_default" value="{{ '' if d.cwarn else dsp_warn_hex }}"></label>
-              <label>{{ _('dsp.l_cdanger') }}<input type="color" name="cdanger" value="{{ d.cdanger or dsp_danger_hex }}"><input type="hidden" name="cdanger_default" value="{{ '' if d.cdanger else dsp_danger_hex }}"></label>
+              <label class="dsp-mix">{{ _('dsp.l_mix') }}<input type="color" name="ccolor" value="{{ d.ccolor or dsp_tile_hex }}"><input type="hidden" name="ccolor_was" value="{{ d.ccolor }}"></label>
             </div>
-          </details>
+            <div class="dsp-col-box"><div class="dsp-sw-l">{{ _('dsp.l_lcolors') }}</div>
+              <div class="dsp-cl-row">
+                <label>{{ _('dsp.l_cwarn') }}<input type="color" name="cwarn" value="{{ d.cwarn or dsp_warn_hex }}"><input type="hidden" name="cwarn_default" value="{{ '' if d.cwarn else dsp_warn_hex }}"></label>
+                <label>{{ _('dsp.l_cdanger') }}<input type="color" name="cdanger" value="{{ d.cdanger or dsp_danger_hex }}"><input type="hidden" name="cdanger_default" value="{{ '' if d.cdanger else dsp_danger_hex }}"></label>
+              </div>
+            </div>
+          </div>
           <div class="form-bar"><button type="submit" name="reset" value="1" class="ghost-btn small">{{ icon('refresh', 16) }}<span>{{ _('dsp.l_reset') }}</span></button><button type="submit" class="primary small">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
         </form></div></dialog>{% endif %}
   </section>

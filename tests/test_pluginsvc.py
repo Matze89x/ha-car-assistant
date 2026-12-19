@@ -490,16 +490,17 @@ def test_traffic_and_service_events_can_be_watched(client, cleanup):
     head = {"Authorization": f"Bearer {token}"}
     client.post(f"/api/v1/vehicles/{vid}/data", headers=head, json={"odometer_km": 51000})
     with db.tx() as conn:
-        assert conn.execute("SELECT COUNT(*) FROM vehicle_traffic").fetchone()[0] == 0  # debug is off: nothing noted
+        first = conn.execute("SELECT method, body FROM vehicle_traffic").fetchall()
+    assert [(r["method"], r["body"]) for r in first] == [("POST", "")]  # debug is off: a short line for the write, no values, no reads
     client.post(f"/v/{vid}/debug", data={"on": "1"})
     client.post(f"/api/v1/vehicles/{vid}/data", headers=head, json={"odometer_km": 51001, "position": {"lat": 1.5, "lon": 2.5}})
     client.post(f"/api/v1/vehicles/{vid}/signals", headers=head, json={"signals": {"a.b": 1}})
     client.get(f"/api/v1/vehicles/{vid}/data", headers=head)
     with db.tx() as conn:
         rows = conn.execute("SELECT kind, method, path, status, addon_id, detail FROM vehicle_traffic ORDER BY id").fetchall()
-    assert [(r["method"], r["status"]) for r in rows] == [("POST", 200), ("POST", 200), ("GET", 200)]
-    assert rows[0]["detail"] == "odometer_km, position" and "1.5" not in rows[0]["detail"]  # names only, never values
-    assert rows[1]["detail"] == "signals" and rows[0]["addon_id"] == "echo-svc"
+    assert [(r["method"], r["status"]) for r in rows] == [("POST", 200), ("POST", 200), ("POST", 200), ("GET", 200)]
+    assert rows[1]["detail"] == "odometer_km, position" and "1.5" not in rows[1]["detail"]  # names only, never values
+    assert rows[2]["detail"] == "signals" and rows[0]["addon_id"] == "echo-svc"
     # the car's request on a route is noted, too
     pluginsvc._installing.add(pk)
     pluginsvc._install(pk)

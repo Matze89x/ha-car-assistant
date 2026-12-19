@@ -532,3 +532,21 @@ def test_a_hidden_helper_page_is_not_a_tab_but_still_takes_rows(client):
         assert page["hidden"] is True
         pagemods.api_write(conn, vid, "hid-demo", page, {"rows": [{"values": {"name": "k"}}]})
         assert len(pagemods.rows(conn, vid, "hid-demo", "src")) == 1
+
+
+def test_the_own_colour_of_a_tile_wins_over_a_swatch_until_a_swatch_is_chosen():
+    from carassistant import display
+
+    items = [{"id": "x", "shape": "ring", "label": "X"}]
+    page = {"id": "p", "items": items}
+
+    def save(form):
+        with db.tx() as conn:
+            display.save_limits(conn, 1, "addon", page, {"item": "x", **form}, items)
+            return display.limits_of(conn, 1, "addon", "p").get("x", {})
+
+    assert save({"ccolor": "#112233", "ccolor_was": ""}) == {"ccolor": "#112233"}  # the mixer was touched
+    assert display._colour_style({"ccolor": "#112233", "color": "blue"}).startswith("--dsp-col: #112233")
+    assert save({"ccolor": "#112233", "ccolor_was": "#112233"}) == {"ccolor": "#112233"}  # nothing touched: it stays
+    assert save({"ccolor": "#112233", "ccolor_was": "#112233", "color": "teal"}) == {"color": "teal"}  # a swatch takes it away
+    assert save({"ccolor": "red", "ccolor_was": ""}) == {"color": "teal"}  # not a colour: refused, the saved one stays

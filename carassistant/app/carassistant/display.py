@@ -22,6 +22,7 @@ LIVE_SECONDS = 120  # the ignition signal must be this fresh to say "Live"
 
 
 COLORS = ("blue", "teal", "violet", "orange", "gray")  # the colours a person may choose for a tile (tokens --pal-<name> in pc-core.css)
+TILE_HEX = "#e2001a"  # where the colour mixer of a tile starts (the accent)
 WARN_HEX, DANGER_HEX = "#f59e0b", "#ef4444"  # what the colour inputs of a tile start at (the amber and the red of the states)
 LIMITS = "display.limits"  # per vehicle: "<setting>.<vehicle id>" = {"<addon>": {"<page>": {"<item>": {"lo", "hi", "warn", "danger", "color", "cwarn", "cdanger"}}}}
 
@@ -69,10 +70,18 @@ def save_limits(
                 value = round(value / 100, 4)
             one[name] = value
         color = str(form.get("color") or "").strip()
-        if color:
+        mix = str(form.get("ccolor") or "").strip().lower()
+        was = str(form.get("ccolor_was") or "").strip().lower()
+        if mix and not re.fullmatch(r"#[0-9a-f]{6}", mix):
+            return "dsp.err_color"
+        if mix and mix != was and mix != TILE_HEX:  # the mixer was touched: its colour wins
+            one["ccolor"] = mix
+        elif color:  # a swatch (it takes the own colour away)
             if color not in COLORS:
                 return "dsp.err_color"
             one["color"] = color
+        elif mix and mix == was:  # nothing touched: the own colour stays
+            one["ccolor"] = mix
         for name in ("cwarn", "cdanger"):
             raw = str(form.get(name) or "").strip().lower()
             if raw and raw != str(form.get(name + "_default") or "").strip().lower():
@@ -351,7 +360,9 @@ def _link_path(link, addon_id: str) -> str | None:
 def _colour_style(mine: dict) -> str:
     """The custom properties of a tile with the colours the person chose (only values that passed ``save_limits`` again)."""
     out = []
-    if mine.get("color") in COLORS:
+    if re.fullmatch(r"#[0-9a-f]{6}", str(mine.get("ccolor") or "")):
+        out.append(f"--dsp-col: {mine['ccolor']}")
+    elif mine.get("color") in COLORS:
         out.append(f"--dsp-col: var(--pal-{mine['color']})")
     for key, var in (("cwarn", "--dsp-warn"), ("cdanger", "--dsp-danger")):
         if re.fullmatch(r"#[0-9a-f]{6}", str(mine.get(key) or "")):
@@ -456,6 +467,7 @@ def build(
                 "limited": bool(mine.get(item["id"])),
                 "color": (mine.get(item["id"]) or {}).get("color", ""),
                 "cwarn": (mine.get(item["id"]) or {}).get("cwarn", ""),
+                "ccolor": (mine.get(item["id"]) or {}).get("ccolor", ""),
                 "cdanger": (mine.get(item["id"]) or {}).get("cdanger", ""),
                 "style": _colour_style(mine.get(item["id"]) or {}),
                 "lo": item.get("min", 0),
