@@ -5807,12 +5807,14 @@ svg.bars text.axis { font-weight: 600; }
   .tbl th, .tbl td { display: block; padding: 0; border: 0; order: 3; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
   .tbl td:empty { display: none; }
   .tbl .tbl-ico { order: 0; flex: 0 0 auto; width: auto; padding: 0; }
-  .tbl .tbl-first { order: 1; flex: 1 1 0; font-weight: 600; font-size: 1.02em; }
+  .tbl .tbl-first { order: 1; flex: 1 1 60%; font-weight: 600; font-size: 1.02em; }
   .tbl .tbl-sw { order: 2; flex: 0 0 auto; width: auto; }
-  .tbl td[data-l]:not(.tbl-first):not(:empty) { flex: 0 0 100%; display: flex; gap: 10px; font-size: var(--fs-sm, .85rem); }
-  .tbl td[data-l]:not(.tbl-first):not(:empty)::before { content: attr(data-l); flex: 0 0 34%; max-width: 8.5em; color: var(--muted); }
+  .tbl td[data-l]:not(.tbl-first):not(:empty) { flex: 0 0 calc(50% - 5px); display: block; font-size: var(--fs-sm, .85rem); }
+  .tbl td[data-l]:not(.tbl-first):not(:empty)::before { content: attr(data-l); display: block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .tbl tr { gap: 6px 10px; }
+  .tbl-find { display: none; }
   .tbl .tbl-act { order: 9; flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 6px; width: auto; margin-top: 6px; text-align: left; }
-  .tbl .tbl-act form { margin: 0; }
+  .tbl .tbl-act form { margin: 0; flex: 1 1 0; } .tbl .tbl-act button { width: 100%; justify-content: center; padding: 6px 8px; }
   .tbl tr.tbl-group { display: block; background: var(--glass2); padding: 8px 12px; }
   .tbl tr.tbl-group th { display: block; background: none; }
   .tbl tr.tbl-more, .tbl tr.tbl-curve-row { display: block; }
