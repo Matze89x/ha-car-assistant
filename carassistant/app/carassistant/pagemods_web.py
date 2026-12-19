@@ -229,17 +229,29 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
 
                 shown.sort(key=_by, reverse=desc)
                 shown.sort(key=lambda r: order.index(r["group"]))
-            by_id = {}
-            if page.get("row_buttons"):  # buttons of the package, the ones that show right now
-                row = next((a for a in addons.list_for(conn, vid) if a["id"] == mod["pk"]), None)
+            row_buttons = []
+            if page.get("row_buttons"):  # buttons of the package (or of another package of this car), the ones that show right now
                 from . import pluginsvc
 
-                by_id = (
-                    {b["id"]: b for b in row["m"].get("buttons", []) if b.get("shown", True) and b.get("action")}
-                    if row and pluginsvc.approved(row)  # (a service nobody approved does not run: what calls it is not offered)
-                    else {}
-                )
-            row_buttons = [by_id[b] for b in page.get("row_buttons", []) if b in by_id]
+                every = addons.list_for(conn, vid)
+                for ref in page["row_buttons"]:
+                    other, _, bid = ref.rpartition(":")
+                    owner = (
+                        next((a for a in every if a["addon_id"] == other), None)
+                        if other
+                        else next((a for a in every if a["id"] == mod["pk"]), None)
+                    )
+                    if (
+                        not owner or not owner["active"] or not pluginsvc.approved(owner)
+                    ):  # (a service nobody approved does not run: what calls it is not offered)
+                        continue
+                    btn = next(
+                        (b for b in owner["m"].get("buttons", []) if b["id"] == bid and b.get("shown", True) and b.get("action")), None
+                    )
+                    if btn and not (
+                        other and btn.get("command")
+                    ):  # (a command towards the car is never borrowed by another package's page)
+                        row_buttons.append({**btn, "pk": owner["id"], "kind": owner["kind"]})
             groups, last = [], None
             for r in shown:  # a heading row each time the group changes
                 if page.get("group_by") and r["group"] != last:

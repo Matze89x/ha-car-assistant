@@ -655,6 +655,9 @@ PER_UNIT = frozenset(
 MAX_BUTTONS = 3  # what fits in the ONE line of the tile on the smallest phone (docs/plugins.md, Buttons)
 MAX_SETTINGS_BUTTONS = 6  # buttons that live in the tab *General* of the settings page instead (``place: "settings"``)
 BUTTON_ID = re.compile(r"[a-z][a-z0-9_-]{0,30}")
+ROW_BUTTON = re.compile(
+    r"(?:[a-z0-9][a-z0-9_-]{1,40}:)?[a-z][a-z0-9_-]{0,30}"
+)  # a button of the package - or ``<package id>:<button id>`` of another package of the car
 
 
 def clean_buttons(
@@ -1124,7 +1127,7 @@ def _chart_page(page: dict) -> dict:
 
 def _table_extras(page: dict, fields: list[dict]) -> dict:
     """What a ``table`` page may add (docs/integrations.md): ``sort`` (the heads of the columns sort), ``filter`` (a search box), ``icon_field`` (a field whose value
-    is the name of an app icon: drawn in front of the row), ``row_buttons`` (ids of buttons of the package, at most 3: on every row, with the row's ``row_key``
+    is the name of an app icon: drawn in front of the row), ``row_buttons`` (ids of buttons of the package - or ``<package id>:<button id>`` of ANOTHER package of the same car, e.g. the plugin that belongs to an integration - at most 3: on every row, with the row's ``row_key``
     value sent along) and ``row_key`` (the field that names a row to the plugin; the id of the entry when not given)."""
     keys = {f["key"] for f in fields}
     out: dict = {}
@@ -1139,7 +1142,7 @@ def _table_extras(page: dict, fields: list[dict]) -> dict:
     buttons = [
         b
         for b in (page.get("row_buttons") if isinstance(page.get("row_buttons"), list) else [])
-        if isinstance(b, str) and BUTTON_ID.fullmatch(b)
+        if isinstance(b, str) and ROW_BUTTON.fullmatch(b)
     ]
     if buttons:
         out["row_buttons"] = list(dict.fromkeys(buttons))[:3]

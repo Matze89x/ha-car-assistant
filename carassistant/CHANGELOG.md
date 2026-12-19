@@ -10,6 +10,7 @@ Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it be
 - **New:** A plugin may describe the same pages as an integration (values as rings, bars and numbers, tables, charts, texts, lists) and the app draws them in the same design. `reminders` of a plugin run like those of an integration.
 - **New:** A text page may hold a link (`https` only) and a button of the package, next to headings, paragraphs and lists.
 - **New:** A button on a table row answers with a small message of the plugin (info, warning or error) without leaving the page, then the table reads itself again.
+- **New:** A table row of an integration may carry a button of the plugin that belongs to it (`row_buttons`: `<package id>:<button id>`).
 - **New:** A table page may sort by its column heads, filter by a search box, show a symbol in front of a row and carry buttons of the package on every row (the plugin gets the row it was pressed on).
 - **New:** A switch of a package may ask before it goes off (`confirm_off`), for what cannot be undone.
 - **Removed:** The button *Take over from an old package* is gone again; it was a one-time move of a package to its successor. The two-package move needs no feature of the app any more. A package that is switched off no longer holds the addresses of its service.

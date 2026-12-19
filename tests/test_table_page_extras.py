@@ -111,3 +111,31 @@ def test_the_row_forms_are_sent_in_the_background(client):
     _vid, slug, _pk = _setup(client)
     html = client.get(f"/v/{slug}/pages/tbl-extras/scan").text
     assert 'data-reload="tbl"' in html
+
+
+def test_a_page_of_an_integration_may_use_a_button_of_a_plugin_of_the_same_car(client, monkeypatch):
+    vid, slug = _car(client)
+    plugin = {**PKG, "id": "svc-plugin", "kind": "plugin", "name": "Service plugin", "pages": []}
+    integration = {
+        "id": "page-int",
+        "kind": "integration",
+        "name": "Pages",
+        "version": "1",
+        "pages": [{**PKG["pages"][0], "row_buttons": ["svc-plugin:clear", "svc-plugin:missing", "other-plugin:clear"]}],
+    }
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()[0]
+        ppk = addons.add(conn, vid, addons.parse_package(json.dumps(plugin).encode()), source, "0" * 64)
+        ipk = addons.add(conn, vid, addons.parse_package(json.dumps(integration).encode()))
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id IN (?, ?)", (ppk, ipk))
+        page = addons.parse_package(json.dumps(integration).encode())["pages"][0]
+        pagemods.add(conn, vid, "page-int", page, {"addr": "07", "name": "Engine", "n": 1, "symbol": ""})
+    assert "button/clear" not in client.get(f"/v/{slug}/pages/page-int/scan").text  # the plugin's service is not approved
+    monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
+    html = client.get(f"/v/{slug}/pages/page-int/scan").text
+    assert html.count(f"/plugins/{ppk}/button/clear") == 1 and "other-plugin" not in html and "missing" not in html
+    assert 'name="back_addon" value="page-int"' in html
+    answer = client.post(f"/v/{vid}/plugins/{ppk}/button/clear", data={"row": "07", "back": "scan", "back_addon": "page-int"}).text
+    assert "/pages/page-int/scan" in answer  # the way back leads to the integration's page
+    answer = client.post(f"/v/{vid}/plugins/{ppk}/button/clear", data={"row": "07", "back": "scan", "back_addon": "nothing"}).text
+    assert "/pages/nothing/" not in answer

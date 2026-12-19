@@ -31,6 +31,7 @@ from . import (
     linkmap_zoom,
     modules,
     navigation,
+    pagemods,
     pkginstall,
     pluginsvc,
     regional,
@@ -1642,6 +1643,13 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         hidden = not button.get("shown", True)  # its ``when`` does not hold right now: it is not on the page, so it is not run either
         ctx = vehicle_ctx(conn, vehicle, "integrations")
         who = auth_web._acting_user(request, conn)
+    back_page = ""  # the page the button sat on (a table row): the answer leads back to it - of this package, or of another one of this car (``back_addon``)
+    if ROW_ID.fullmatch(form.get("back") or ""):
+        owner = form.get("back_addon") if ROW_ID.fullmatch(form.get("back_addon") or "") else addon["addon_id"]
+        with db.tx() as conn:
+            found = pagemods.module(conn, vid, owner)
+        if found and form["back"] in {p["id"] for p in found["pages"]}:
+            back_page = f"/v/{vid}/pages/{owner}/{form['back']}"
     command = button.get("command")
     bad, target = (
         _unit_target(vid, form, command) if button.get("per_unit") and not hidden else (None, None)
@@ -1760,11 +1768,7 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         button=button,
         ok=ok,
         message=message,
-        back_to=f"/v/{vid}/security?tab=diagnosis"
-        if command in SCANNING
-        else f"/v/{vid}/pages/{addon['addon_id']}/{form['back']}"
-        if ROW_ID.fullmatch(form.get("back") or "") and form.get("back") in {p["id"] for p in addon["m"].get("pages", [])}
-        else _manage(addon["kind"], vid),
+        back_to=f"/v/{vid}/security?tab=diagnosis" if command in SCANNING else back_page or _manage(addon["kind"], vid),
     )
 
 
