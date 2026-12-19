@@ -967,7 +967,7 @@
   "svc.version": "Version",
   "svc.used_app": "Ce plugin veut une adresse qui appartient à Car Assistant, il ne peut donc pas être autorisé.",
   "svc.used_car": "Un autre véhicule (« {car} ») utilise déjà {name}. Retirez-le là-bas pour pouvoir l'autoriser ici.",
-  "svc.used_addr": "{name} sur « {car} » utilise déjà la même adresse. Retirez-le d'abord.",
+  "svc.used_addr": "{name} sur « {car} » utilise déjà la même adresse. Si ce paquet le remplace : appuyez sur « Reprendre d'un ancien paquet » dans les réglages de ce paquet (il désactive l'ancien et reprend ses données) - ne supprimez pas l'ancien d'abord. Sinon, désactivez-le là-bas.",
   "svc.s_own": "S'exécute comme un programme à part dans Car Assistant",
   "svc.s_public": "Accessible depuis l'extérieur sans connexion à Car Assistant",
   "svc.s_public_key": "Accessible depuis l'extérieur, uniquement avec sa propre clé",

@@ -1286,7 +1286,7 @@
   "svc.s_files": "Udostępnia pliki do pobrania",
   "svc.trust": "To obcy kod. Zatwierdź go tylko wtedy, gdy ufasz dostawcy.",
   "svc.used_car": "Inny samochód („{car}”) już używa {name}. Usuń go tam, a potem zatwierdź tutaj.",
-  "svc.used_addr": "{name} w samochodzie „{car}” już używa tego adresu. Najpierw usuń go tam.",
+  "svc.used_addr": "{name} w samochodzie „{car}” już używa tego adresu. Jeśli ten pakiet go zastępuje: naciśnij „Przejmij ze starego pakietu” na stronie ustawień tego pakietu (wyłącza stary i przejmuje jego dane) - nie usuwaj najpierw starego. W przeciwnym razie wyłącz go tam.",
   "svc.used_app": "Ta wtyczka chce adresu należącego do Car Assistant, więc nie można jej zatwierdzić.",
   "fil.entries": "Zawartość",
   "svc.reads_files": "Odczytuje pliki pakietu",
