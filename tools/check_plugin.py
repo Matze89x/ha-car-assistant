@@ -110,9 +110,14 @@ def display_notes(data: dict, manifest: dict) -> list[str]:
         for key in ("history_route", "items_route"):
             if key in page and not addons._route(page[key]):
                 out.append(f"{where}: '{key}' must be a path such as /name/file.json - dropped.")
-        has_service = bool((data.get("service") or {}).get("routes"))
+        routes = (data.get("service") or {}).get("routes") or []
+        has_service = bool(routes)
         for key in ("history_route", "items_route"):
-            if addons._route(page.get(key)) and not has_service:
+            route = addons._route(page.get(key))
+            for r in routes:
+                if route and isinstance(r, dict) and route.startswith(str(r.get("prefix"))) and r.get("public"):
+                    out.append(f"{where}: '{key}' lies under the PUBLIC route {r['prefix']} - the app never reads a page's data from a public route (open to everybody); make it public: false.")
+            if route and not has_service:
                 out.append(
                     f"{where}: '{key}' is answered by a SERVICE of a plugin of the same car with that route prefix - this package has none, so make sure the plugin of the car has it."
                 )

@@ -7,11 +7,14 @@ from __future__ import annotations
 
 import contextlib
 import sqlite3
+import time
 from datetime import UTC, datetime
 
 from . import addons, connectors, linkmap_ui, pluginsvc, widgets
 
 STALE_HOURS = 12
+CACHE_SECONDS = 15  # a service is asked at most this often for the same file (the Live page reads itself every 5 s)
+_cache: dict[tuple[int, str], tuple[float, object]] = {}
 RING = {"size": 100, "mid": 50, "radius": 42}
 LIVE_SECONDS = 120  # the ignition signal must be this fresh to say "Live"
 
@@ -67,13 +70,26 @@ def is_live(conn: sqlite3.Connection, vehicle_id: int, page: dict) -> bool:
     return False
 
 
+def _asked(vehicle_id: int, route: str):
+    """What a service of the car answers on ``route``, kept for ``CACHE_SECONDS`` (an answer that failed is kept as short)."""
+    now = time.monotonic()
+    hit = _cache.get((vehicle_id, route))
+    if hit and now - hit[0] < CACHE_SECONDS:
+        return hit[1]
+    got = pluginsvc.fetch_json(vehicle_id, route)
+    _cache[(vehicle_id, route)] = (now, got)
+    if len(_cache) > 200:
+        _cache.pop(next(iter(_cache)))
+    return got
+
+
 def series(vehicle_id: int, page: dict) -> dict[str, list[list[float]]]:
     """The lines of the drives the plugin recorded, asked from a service of the car (``history_route``): ``{"perf.rpm": [[drive 1 values], [drive 2 values]]}``,
     oldest first. How many drives are kept is the plugin's own setting. Nothing when the page has no route or the service does not answer."""
     route = page.get("history_route")
     if not route:
         return {}
-    data = pluginsvc.fetch_json(vehicle_id, route)
+    data = _asked(vehicle_id, route)
     out: dict[str, list[list[float]]] = {}
     if not isinstance(data, dict):
         return out
@@ -133,7 +149,7 @@ def items_of(vehicle_id: int, page: dict) -> list[dict]:
     items = page.get("items", [])
     route = page.get("items_route")
     if route:
-        data = pluginsvc.fetch_json(vehicle_id, route)
+        data = _asked(vehicle_id, route)
         if isinstance(data, dict):
             items = addons._display_items(data.get("items"), list(items))
     return items

@@ -162,6 +162,7 @@ def test_the_drives_are_read_from_the_service_thinned_and_drawn_with_cut_marks(c
         }
 
     monkeypatch.setattr(pluginsvc, "fetch_json", fake)
+    display._cache.clear()
     page = {"history_route": "/jarlog/history.json"}
     got = display.series(1, page)
     assert asked == [("/jarlog/history.json", "")] and [len(d) for d in got["perf.rpm"]] == [120, 2] and "x" not in got
@@ -272,3 +273,17 @@ def test_the_example_with_a_service_is_read_and_its_checker_notes_are_only_about
     assert got["pages"][1]["kind"] == "frame" and got["service"]["routes"][0]["prefix"] == "/example/"
     errors, notes = check_plugin.check(folder)
     assert not errors and not [n for n in notes if "page '" in n]
+
+
+def test_a_service_is_asked_at_most_every_fifteen_seconds_and_never_on_a_public_route(monkeypatch):
+    from carassistant import display, pluginsvc
+
+    calls = []
+    monkeypatch.setattr(pluginsvc, "fetch_json", lambda vid, path, *a, **k: calls.append(path) or {"drives": []})
+    display._cache.clear()
+    for _ in range(3):
+        display.series(7, {"history_route": "/x/h.json"})
+    assert calls == ["/x/h.json"]
+    monkeypatch.undo()
+    monkeypatch.setattr(pluginsvc, "route_for", lambda path: {"pk": 1, "port": 1, "public": True})
+    assert pluginsvc.fetch_json(7, "/open/h.json") is None  # a public route is never read for a page

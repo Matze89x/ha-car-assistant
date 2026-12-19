@@ -645,7 +645,7 @@ def fetch_json(vehicle_id: int, path: str, query: str = "", timeout: float = 4.0
     """The APP asks a running service OF THIS CAR for a JSON file (GET only): the page kind ``display`` draws lines and items from it. The route must belong
     to a service of the same vehicle; the answer is cut at ``limit`` bytes. ``None``: not running, no answer, not JSON."""
     route = route_for(path)
-    if not route:
+    if not route or route["public"]:  # a public route is open to everybody: car data is never read from it for a page
         return None
     with db.tx() as conn:
         row = conn.execute("SELECT vehicle_id FROM vehicle_addons WHERE id = ?", (route["pk"],)).fetchone()
