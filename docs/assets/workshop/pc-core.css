@@ -5698,7 +5698,7 @@ svg.bars text.axis { font-weight: 600; }
 .dsp-grid .dsp { margin: 0; display: flex; align-items: center; gap: 14px; }
 .dsp.dsp-k-bar, .dsp.dsp-k-number { display: block; }
 .dsp-ring { position: relative; width: 96px; flex: none; }
-.dsp-ring svg { display: block; width: 100%; height: auto; }
+.dsp-ring > svg { display: block; width: 100%; height: auto; }
 .dsp-track, .dsp-arc { fill: none; stroke-width: 9; }
 .dsp-track { stroke: rgba(var(--fg-rgb), .1); }
 .dsp-arc { stroke: var(--ok); stroke-linecap: round; }
