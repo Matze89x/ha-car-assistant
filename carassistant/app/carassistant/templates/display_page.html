@@ -43,10 +43,7 @@
           </div>
           <div class="dsp-cols">
             <div class="dsp-col-box"><div class="dsp-sw-l">{{ _('dsp.l_color') }}</div>
-          <div class="dsp-sw" role="radiogroup" aria-label="{{ _('dsp.l_color') }}">
-            {% for c, cn, ck in (('', 'default', _('dsp.c_default')), ('blue', 'blue', _('dsp.c_blue')), ('teal', 'teal', _('dsp.c_teal')), ('violet', 'violet', _('dsp.c_violet')), ('orange', 'orange', _('dsp.c_orange')), ('gray', 'gray', _('dsp.c_gray'))) %}<label title="{{ ck }}"><input type="radio" name="color" value="{{ c }}"{{ ' checked' if d.color == c }}><i class="dsp-sw-{{ cn }}"></i><span class="sr-only">{{ ck }}</span></label>{% endfor %}
-          </div>
-              <label class="dsp-mix">{{ _('dsp.l_mix') }}<input type="color" name="ccolor" value="{{ d.ccolor or dsp_tile_hex }}"><input type="hidden" name="ccolor_was" value="{{ d.ccolor }}"></label>
+              <div class="dsp-mixbar"><label class="dsp-mix">{{ _('dsp.l_mix') }}<input type="color" name="ccolor" value="{{ d.ccolor or dsp_tile_hex }}"><input type="hidden" name="ccolor_was" value="{{ d.ccolor }}"></label><button type="submit" name="creset" value="1" class="ghost-btn small">{{ icon('refresh', 16) }}<span>{{ _('dsp.l_creset') }}</span></button></div>
             </div>
             <div class="dsp-col-box"><div class="dsp-sw-l">{{ _('dsp.l_lcolors') }}</div>
               <div class="dsp-cl-row">

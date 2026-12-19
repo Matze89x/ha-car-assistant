@@ -5770,3 +5770,8 @@ svg.bars text.axis { font-weight: 600; }
 .dsp-mix input[type=color] { width: 44px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-s); background: none; }
 @media (max-width: 520px) { .dsp-cols { grid-template-columns: minmax(0, 1fr); } }
 .dsp-col-box .dsp-mix { flex-direction: row; justify-content: flex-start; text-align: left; }
+
+.card.addon-log-set .als-form { margin: 0; }
+.card.addon-log-set label.nm-row.sw-row { min-height: 0; padding: 12px 0 0; }  /* the row ends with its content: no empty strip under it */
+.dsp-mixbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.dsp-mixbar .ghost-btn { width: auto; white-space: nowrap; }

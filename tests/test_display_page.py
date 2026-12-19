@@ -550,3 +550,4 @@ def test_the_own_colour_of_a_tile_wins_over_a_swatch_until_a_swatch_is_chosen():
     assert save({"ccolor": "#112233", "ccolor_was": "#112233"}) == {"ccolor": "#112233"}  # nothing touched: it stays
     assert save({"ccolor": "#112233", "ccolor_was": "#112233", "color": "teal"}) == {"color": "teal"}  # a swatch takes it away
     assert save({"ccolor": "red", "ccolor_was": ""}) == {"color": "teal"}  # not a colour: refused, the saved one stays
+    assert save({"creset": "1", "ccolor": "#445566", "ccolor_was": ""}) == {}  # reset: the primary colour again

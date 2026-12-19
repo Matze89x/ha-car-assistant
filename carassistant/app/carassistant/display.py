@@ -70,7 +70,11 @@ def save_limits(
                 value = round(value / 100, 4)
             one[name] = value
         color = str(form.get("color") or "").strip()
-        mix = str(form.get("ccolor") or "").strip().lower()
+        mix = (
+            "" if form.get("creset") else str(form.get("ccolor") or "").strip().lower()
+        )  # (*Reset*: the colour of the tile is the primary colour again)
+        if form.get("creset"):
+            color = ""
         was = str(form.get("ccolor_was") or "").strip().lower()
         if mix and not re.fullmatch(r"#[0-9a-f]{6}", mix):
             return "dsp.err_color"
