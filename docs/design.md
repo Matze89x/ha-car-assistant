@@ -108,6 +108,8 @@ Next to the *More* list the first element of the page starts on the same line as
 | Dialog | `dialog.vsw` (+ `#cdlg` for confirmations) | blurred backdrop, `--r-l` card; destructive actions always ask (`data-confirm`, `data-confirm-ok`). A command that cannot be taken back (clearing a fault memory) asks in the **warning window** `dialog.cmdlg` (4f): the same card, a red contour, the question and what happens in four short lines - its *yes* button waits three seconds (a countdown in its label) before it works |
 | 404 / errors | `error.html` | big gradient number, one sentence, two buttons |
 
+**Lines over time use the accent (standing rule, 2026-12-19).** A curve of measured values - the big chart of a `chart` page and the small line of a tile - is drawn in the accent colour (`--accent-hi` on a dark ground, `--accent` for the cross-hair and its dot). Green, amber and red mean a *state* (fine, soon, overdue) and are never used for a curve. A chart with several series takes the further ones from `--chart-4` … `--chart-6`.
+
 ## 4a. Colours that are not the accent
 
 Every colour that is not the design's own comes from one place, the `:root` block of `pc-core.css`: the seven chip colours of the modules (`--chip-1` … `--chip-7`), start and end of a route (`--map-start`, `--map-end`), the fourth chart colour `--chart-4` and the fixed fifth and sixth (`--chart-5`: the fixed costs, `--chart-6`: the electricity - the second energy - of a car with two). The last one follows the design: `themes.accent_css()` picks, of a few candidates, the hue farthest from the accent, the green of "fine" and the amber of "soon", so a chart never shows two colours that look alike. Do not write a hex colour into a rule.

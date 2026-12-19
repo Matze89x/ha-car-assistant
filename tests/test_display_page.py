@@ -473,7 +473,9 @@ def test_a_display_page_with_inner_tabs_from_groups_and_from_the_rows_of_a_page(
     assert [g["title"] for g in got] == ["Motor", "Turbo", "Gearbox"]  # the package's own first, then the order of the rows
     base = f"/v/{slug}/m/grp-demo/obd"
     html = client.get(base).text
-    assert 'id="dsp-groups"' in html and "1949" in html and "1.24" not in html  # the first tab
+    assert (
+        'id="dsp-groups"' in html and 'data-g="turbo"' in html and 'data-g=""' not in html and "1949" in html and "1.24" not in html
+    )  # the first tab
     turbo = client.get(base + "?g=turbo").text
     body = turbo[turbo.index("dsp-root") :]
     turbo = client.get(base + "?g=turbo").text
