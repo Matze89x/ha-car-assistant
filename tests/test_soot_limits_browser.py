@@ -19,13 +19,11 @@ def test_choosing_a_limit_redraws_the_page_when_the_window_is_closed():
     from cdp import Browser, find_chrome
 
     from browser_app import running_app
-    from carassistant import db
 
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(None) as (base, slug, _pk), Browser() as b:
-        with db.tx() as conn:
-            slug = conn.execute("SELECT slug FROM vehicles WHERE fuel_type = 'diesel' ORDER BY id LIMIT 1").fetchone()[0]
+        slug = "demo-diesel"  # the app runs in its own process: its database is not this one
         b.open(f"{base}/v/{slug}", 1280, 1800, 1, settle=1.0)
         b.wait_for(f"{TILE} && {TILE}.querySelector('.wd-v')", seconds=15)
         b.run("window.__old_page = 1")
