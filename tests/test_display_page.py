@@ -270,7 +270,7 @@ def test_the_example_with_a_service_is_read_and_its_checker_notes_are_only_about
     got = addons.parse_package((folder / "plugin.json").read_bytes())
     values = got["pages"][0]
     assert values["history_route"] == "/example/history.json" and values["items"][0]["link"] == {"page": "big", "key": "example.speed"}
-    assert got["pages"][1]["kind"] == "frame" and got["service"]["routes"][0]["prefix"] == "/example/"
+    assert got["pages"][1]["kind"] == "chart" and got["service"]["routes"][0]["prefix"] == "/example/"
     errors, notes = check_plugin.check(folder)
     assert not errors and not [n for n in notes if "page '" in n]
 
@@ -371,3 +371,77 @@ def test_a_text_page_is_drawn_in_the_language_of_the_app_and_html_stays_text(cli
     assert (
         "<script>x</script>" not in html and "&lt;script&gt;" in html and ("Anfang" in html or "Start" in html) and "<li>two</li>" in html
     )
+
+
+def test_a_table_page_shows_what_the_plugin_wrote_with_group_rows_and_is_read_only(client):
+    vid, slug = _car(client)
+    pkg = {
+        "id": "table-demo", "kind": "integration", "name": "Table demo", "version": "1", "icon": "table",
+        "pages": [{"id": "units", "kind": "table", "title": "Units", "group_by": "group", "fields": [
+            {"key": "group", "label": "Group", "type": "text"}, {"key": "name", "label": "Name", "type": "text"},
+            {"key": "volt", "label": "Voltage", "type": "number", "unit": "V"}]}],
+    }  # fmt: skip
+    _install(client, vid, pkg)
+    from carassistant import db, pagemods
+
+    with db.tx() as conn:
+        page = pagemods.page_of(pagemods.module(conn, vid, "table-demo"), "units")
+        assert page["kind"] == "table" and page["group_by"] == "group" and page["fields"][2]["unit"] == "V"
+        pagemods.api_write(
+            conn,
+            vid,
+            "table-demo",
+            page,
+            {
+                "rows": [
+                    {"values": {"group": "Engine", "name": "A", "volt": "12.5"}},
+                    {"values": {"group": "Engine", "name": "B"}},
+                    {"values": {"group": "Gearbox", "name": "C"}},
+                ]
+            },
+        )
+    html = client.get(f"/v/{slug}/m/table-demo/units").text
+    assert html.count("tbl-group") == 2 and "12.5 V" in html and "<th>Voltage</th>" in html
+    assert client.post(f"/v/{slug}/m/table-demo/units", data={"name": "X"}, follow_redirects=False).status_code in (303, 302)
+    with db.tx() as conn:
+        assert len(pagemods.rows(conn, vid, "table-demo", "units")) == 3  # nothing added from the page
+
+
+def test_a_plugin_sends_values_over_time_and_the_chart_page_serves_them_by_drive(client):
+    import time
+
+    from carassistant import connectors, seriesdata
+
+    vid, slug = _car(client)
+    pkg = {
+        "id": "chart-demo", "kind": "integration", "name": "Chart demo", "version": "1", "icon": "chart-line",
+        "pages": [{"id": "big", "kind": "chart", "title": "Big", "series": [{"key": "engine.temp", "label": "Temperature", "unit": "°C", "l10n": {"de": {"label": "Temperatur"}}}]}],
+    }  # fmt: skip
+    _install(client, vid, pkg)
+    with db.tx() as conn:
+        token = connectors.create_token(conn, "Plugin", vid)
+    h = {"Authorization": f"Bearer {token}"}
+    now = int(time.time())
+    samples = [{"series": "engine.temp", "t": now - 600 + i, "v": 80 + i % 7, "drive": 1} for i in range(30)] + [
+        {"series": "engine.temp", "t": now - 100 + i, "v": 90 + i % 3, "drive": 2} for i in range(10)
+    ]
+    bad = [
+        {"series": "Bad Name", "t": now, "v": 1},
+        {"series": "x", "t": 5, "v": 1},
+        {"series": "x", "t": now, "v": "a"},
+        {"series": "x", "t": now, "v": float("inf")},
+    ]
+    got = client.post(f"/api/v1/vehicles/{vid}/series", json={"samples": samples + bad[:3]}, headers=h)
+    assert got.status_code == 200 and got.json()["stored"] == 40
+    assert client.post(f"/api/v1/vehicles/{vid}/series", json={"nope": 1}, headers=h).status_code == 422
+    assert client.post(f"/api/v1/vehicles/{vid}/series", json={"samples": []}).status_code in (401, 403)
+    got = client.get(f"/v/{slug}/m/chart-demo/big/series.json?key=engine.temp").json()
+    assert got["label"] in ("Temperature", "Temperatur") and got["unit"] == "°C" and [len(d["points"]) for d in got["drives"]] == [30, 10]
+    assert client.get(f"/v/{slug}/m/chart-demo/big/series.json?key=Bad").status_code == 404
+    html = client.get(f"/v/{slug}/m/chart-demo/big?key=engine.temp").text
+    assert 'id="chart"' in html and 'data-key="engine.temp"' in html
+    with db.tx() as conn:  # thinned for the browser, newest kept
+        for i in range(3000):
+            conn.execute("INSERT OR REPLACE INTO series_samples VALUES(?,?,?,?,?)", (vid, "big.one", now - 5000 + i, float(i), 1))
+        pts = seriesdata.drives(conn, vid, "big.one")
+    assert len(pts[0]["points"]) <= seriesdata.POINTS + 1 and pts[0]["points"][-1][1] == 2999.0

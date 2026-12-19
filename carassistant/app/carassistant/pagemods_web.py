@@ -134,6 +134,15 @@ def _context(conn, vehicle, mod: dict, page: dict, reveal: int | None = None):
     }
 
 
+def _cell(field: dict, value) -> str:
+    """One value of a table: a choice as its words, a yes / no as a word, the unit behind a number."""
+    if field["type"] == "select":
+        value = next((o["label"] for o in field.get("options", []) if o["value"] == value), value)
+    if value in ("", None):
+        return ""
+    return f"{value} {field['unit']}" if field.get("unit") else str(value)
+
+
 def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=None, error=None, edit_id=None, status=200):
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
@@ -147,6 +156,58 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             return RedirectResponse(_frame_address(request, conn, vehicle, page), status_code=303)
         if page.get("kind") in addons.DRAWN_KINDS:  # the emergency card and its checklists: drawn by the app from the data of the car
             return emergency_web.show(request, conn, vehicle, mod, page, section_tabs(vehicle, mod, page))
+        if page.get("kind") == "chart":
+            from . import seriesdata
+
+            lang = config.language()
+            have = set(seriesdata.names(conn, vid))
+            choices = [
+                {"key": x["key"], "label": ((x.get("l10n") or {}).get(lang) or {}).get("label") or x["label"]} for x in page["series"]
+            ] or [{"key": k, "label": k} for k in sorted(have)]
+            key = request.query_params.get("key", "")
+            if key not in {c["key"] for c in choices}:
+                key = choices[0]["key"] if choices else ""
+            return render(
+                request,
+                "chart_page.html",
+                **vehicle_ctx(conn, vehicle, navigation.X + addon_id),
+                hide_hero=True,
+                mod=mod,
+                page=page,
+                section_tabs=section_tabs(vehicle, mod, page),
+                choices=choices,
+                key=key,
+                data_url=f"/v/{vehicle['slug']}/m/{addon_id}/{page['id']}/series.json",
+            )
+        if page.get("kind") == "table":
+            cols = [f for f in page["fields"] if f["type"] != "secret"]
+            shown = []
+            for r in pagemods.rows(conn, vid, addon_id, page["id"], page.get("order")):
+                shown.append(
+                    {
+                        "id": r["id"],
+                        "cells": [_cell(f, r["data"].get(f["key"], "")) for f in cols],
+                        "group": r["data"].get(page.get("group_by") or "", ""),
+                    }
+                )
+            groups, last = [], None
+            for r in shown:  # a heading row each time the group changes
+                if page.get("group_by") and r["group"] != last:
+                    groups.append({"head": r["group"] or "-"})
+                    last = r["group"]
+                groups.append(r)
+            return render(
+                request,
+                "table_page.html",
+                **vehicle_ctx(conn, vehicle, navigation.X + addon_id),
+                hide_hero=True,
+                mod=mod,
+                page=page,
+                section_tabs=section_tabs(vehicle, mod, page),
+                cols=[c for c in cols if c["key"] != page.get("group_by")],
+                lines=groups,
+                group_by=page.get("group_by") or "",
+            )
         if page.get("kind") == "text":
             lang = config.language()
             blocks = [
@@ -218,6 +279,36 @@ def module_home(request: Request, vid: int, addon_id: str):
     return _show(request, vid, addon_id, None)
 
 
+@app.get("/v/{vid}/m/{addon_id}/{page_id}/series.json")
+def chart_series(request: Request, vid: int, addon_id: str, page_id: str):
+    """The data of the big chart: ``?key=<series>`` -> ``{"key", "label", "unit", "drives": [{"drive", "points": [[t, v], ...]}]}`` (what a plugin sent, else ``history_route``)."""
+    from . import display, seriesdata
+
+    key = request.query_params.get("key", "")
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        mod = pagemods.module(conn, vid, addon_id)
+        page = pagemods.page_of(mod, page_id) if mod else None
+        if page is None or page.get("kind") != "chart" or not seriesdata.SERIES.match(key):
+            return JSONResponse({"error": "not_found"}, status_code=404)
+        one = next((s for s in page["series"] if s["key"] == key), None)
+        drives = seriesdata.drives(conn, vid, key)
+    if not drives and page.get("history_route"):
+        drives = display.timed(vid, page["history_route"], key)
+        drives = [{**d, "points": d["points"][:: max(1, len(d["points"]) // 1500)]} for d in drives]
+    lang = config.language()
+    own = ((one or {}).get("l10n") or {}).get(lang) or {}
+    return JSONResponse(
+        {
+            "key": key,
+            "label": own.get("label") or (one or {}).get("label") or key,
+            "unit": own.get("unit") or (one or {}).get("unit", ""),
+            "drives": drives,
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @app.get("/v/{vid}/m/{addon_id}/{page_id}")
 def module_page(request: Request, vid: int, addon_id: str, page_id: str):
     return _show(request, vid, addon_id, page_id)
@@ -231,6 +322,8 @@ async def _save(request: Request, vid: int, addon_id: str, page_id: str, row_id:
         page = pagemods.page_of(mod, page_id) if mod else None
         if mod is None or page is None:
             return go(request, f"/v/{vid}/integrations", "addon.err_id")
+        if page.get("kind") == "table":  # read only: the plugin writes the entries
+            return go(request, f"/v/{vid}/m/{addon_id}/{page_id}")
         old = None
         if row_id is not None:
             old = pagemods.get(conn, vid, addon_id, row_id)

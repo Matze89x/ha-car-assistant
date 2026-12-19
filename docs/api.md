@@ -271,3 +271,8 @@ People write their own plugins and integrations, so **what works today keeps wor
 *For the maintainers:* any change to the API or the package file is checked against this list before it is merged (see `CLAUDE.md`).
 
 - `GET /api/v1/vehicles/<id>/modules/<integration>/<page>` - the entries of a page of an installed, running [integration](integrations.md) of this car (for example the stations of the web radio), in their order. `secret` fields (access codes) are never part of it.
+
+
+### Values over time for the big chart: `POST /api/v1/vehicles/{id}/series`
+
+For a `chart` page of an integration ([integrations.md](integrations.md)). Body: `{"samples": [{"series": "engine.temp", "t": 1767000000, "v": 88.5, "drive": 12}]}` - `series` a-z, digits, `_` and `.` (a letter first, at most 64), `t` Unix seconds (not in the future), `v` a number, `drive` optional (a whole number; where it changes the chart draws a cut mark). Up to 5000 samples per call; a sample with the same `series` and `t` replaces the earlier one; at most 50000 samples per series and 60 series per car are kept (the oldest go first). Answer: `{"ok": true, "stored": n}` (bad samples are skipped and not counted); the feature name is `series` in `GET /api/v1`.

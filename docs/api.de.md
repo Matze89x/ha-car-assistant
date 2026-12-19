@@ -271,3 +271,8 @@ Menschen schreiben eigene Plugins und Integrationen, deshalb gilt: **was heute f
 *Für die Maintainer:* jede Änderung an der API oder der Paketdatei wird vor dem Zusammenführen gegen diese Liste geprüft (siehe `CLAUDE.md`).
 
 - `GET /api/v1/vehicles/<id>/modules/<integration>/<page>` – die Einträge einer Seite einer installierten, laufenden [Integration](integrations.de.md) dieses Autos (zum Beispiel die Sender des Webradios), in ihrer Reihenfolge. `secret`-Felder (Zugangscodes) sind nie darin enthalten.
+
+
+### Werte über die Zeit für das große Diagramm: `POST /api/v1/vehicles/{id}/series`
+
+Für eine `chart`-Seite einer Integration ([integrations.de.md](integrations.de.md)). Körper: `{"samples": [{"series": "engine.temp", "t": 1767000000, "v": 88.5, "drive": 12}]}` - `series` a-z, Ziffern, `_` und `.` (vorn ein Buchstabe, höchstens 64), `t` Unix-Sekunden (nicht in der Zukunft), `v` eine Zahl, `drive` optional (eine ganze Zahl; wo sie wechselt, zeichnet das Diagramm eine Trennlinie). Bis zu 5000 Messpunkte je Aufruf; ein Messpunkt mit gleicher `series` und `t` ersetzt den früheren; behalten werden höchstens 50000 je Reihe und 60 Reihen je Auto (die ältesten gehen zuerst). Antwort: `{"ok": true, "stored": n}` (schlechte Messpunkte werden übersprungen und nicht gezählt); der Funktionsname ist `series` in `GET /api/v1`.

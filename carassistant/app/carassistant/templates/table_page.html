@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head with context %}
+{% block content %}
+{# the page kind "table" (docs/integrations.md): the entries a plugin wrote, as a read-only table; a heading row when the group changes #}
+{% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% endcall %}
+{% if not lines %}
+<div class="card empty-state">{{ icon(mod.icon, 36) }}<p>{{ page.empty or _('dsp.empty') }}</p></div>
+{% else %}
+<div class="card tbl-wrap"><table class="tbl">
+  <thead><tr>{% for c in cols %}<th>{{ c.label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in lines %}
+  {% if r.head is defined %}<tr class="tbl-group"><th colspan="{{ cols|length }}">{{ r.head }}</th></tr>
+  {% else %}<tr>{% for c in r.cells %}<td>{{ c }}</td>{% endfor %}</tr>{% endif %}
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+{% endblock %}

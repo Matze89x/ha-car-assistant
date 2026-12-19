@@ -180,12 +180,12 @@ def display_notes(data: dict, manifest: dict) -> list[str]:
                 target = ids.get(link.get("page"))
                 if target is None:
                     out.append(f"{name}: link.page '{link.get('page')}' is no page of this package.")
-                elif target.get("kind") != "frame":
+                elif target.get("kind") not in ("frame", "chart"):
                     out.append(
-                        f"{name}: link.page '{link.get('page')}' is not a frame page - a tap leads there, but only a frame page can show the value in big."
+                        f"{name}: link.page '{link.get('page')}' is neither a frame nor a chart page - a tap leads there, but only those can show the value in big."
                     )
                 key = link.get("key")
-                if key and hist is None:
+                if key and hist is None and (target or {}).get("kind") != "chart":
                     out.append(f"{name}: link.key without 'history' - the big view has no series to open.")
                 if key and (not isinstance(key, str) or not addons.SIGNAL.match(key) or len(key) > 40):
                     out.append(f"{name}: link.key must be a series name (a-z, digits, _ and ., at most 40) - it is left out.")

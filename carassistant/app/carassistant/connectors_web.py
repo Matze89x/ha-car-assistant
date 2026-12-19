@@ -226,6 +226,7 @@ def api_root(request: Request):
             "batch-1",  # the format of that call (see docs/api.md)
             "batch-history",  # ``history`` [[t, name, value], ...] in a batch, ``seq`` duplicates answered ``duplicate: true``, ``ignored_old`` (docs/api.md, *Resending after a gap*)
             "history-3d",  # ``history`` entries up to 3 days old are taken (before: 24 hours)
+            "series",  # ``POST .../series``: samples over time for the big chart of a ``chart`` page
             "batch-source",  # ``source`` in a batch: each sender of one token has its own ``seq`` count (docs/api.md)
         ],  # what a plugin can check before it uses it
     }
@@ -658,6 +659,24 @@ def api_signals(request: Request, vehicle_id: int, data):
             stored = _ingest_signals(conn, request, vehicle_id, data)
         except connectors.ApiError as exc:
             return _err(exc.code, exc.message, exc.status)
+        control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
+    return _answer(request, {"ok": True, "stored": stored, "control": control}, control)
+
+
+@app.post("/api/v1/vehicles/{vehicle_id}/series")
+@_intake(MAX_BIG_BODY)
+def api_series(request: Request, vehicle_id: int, data):
+    """Values over time for the big chart of a ``chart`` page: ``{"samples": [{"series": "engine.temp", "t": 1767000000, "v": 88.5, "drive": 12}]}``
+    (``t`` Unix seconds, ``drive`` optional: a cut mark where it changes). Up to 5000 per call, 50000 per series kept, 60 series per car."""
+    from . import seriesdata
+
+    with db.tx() as conn:
+        if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
+            return gate
+        try:
+            stored = seriesdata.ingest(conn, vehicle_id, data)
+        except seriesdata.SeriesError as exc:
+            return _err("invalid_value", str(exc), 422)
         control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
     return _answer(request, {"ok": True, "stored": stored, "control": control}, control)
 

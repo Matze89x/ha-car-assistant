@@ -77,6 +77,7 @@ LISTS = (
     "scan_requests",  # the log of the diagnosis requests (scanlog.py)
     "api_traffic_route",  # the same, per call (the route template) (traffic.py)
     "traffic_plugin",  # the same, per plugin (traffic.py)
+    "series_samples",  # values over time for the big chart of a chart page (seriesdata.py)
     "traffic_log",  # the request log of the Plugin API and the plugin services of this car: a route template, a status, sizes - no token, no body (traffic.py)
 )
 SETTINGS = (

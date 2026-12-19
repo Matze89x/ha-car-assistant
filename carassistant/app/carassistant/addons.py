@@ -798,6 +798,9 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
         if page.get("kind") == "text":
             pages.append(_text_page(page))
             continue
+        if page.get("kind") == "chart":
+            pages.append(_chart_page(page))
+            continue
         fields: list[dict] = []
         for f in (page.get("fields") if isinstance(page.get("fields"), list) else [])[:MAX_PAGE_FIELDS]:
             if (
@@ -818,6 +821,7 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
                 "group_icon": f.get("group_icon")
                 if f.get("group_icon") in icons.ICONS
                 else "",  # (the first field of a group names its symbol)
+                **({"unit": _text(f, "unit", 16)} if _text(f, "unit", 16) else {}),  # shown after the value in a ``table``
                 "required": bool(f.get("required")),
                 "once": bool(f.get("once")),  # written once, then fixed (e.g. an original value)
                 "role": f.get("role") if f.get("role") in ("title", "subtitle") else "",
@@ -880,9 +884,12 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
                 }
             )
         elif fields:
+            table = page.get("kind") == "table"  # the same entries as a list page, drawn as a read-only table (the plugin writes them)
+            group_by = page.get("group_by") if table and page.get("group_by") in [f["key"] for f in fields] else ""
             pages.append(
                 {
                     "id": page["id"],
+                    **({"kind": "table", "group_by": group_by} if table else {}),
                     "title": _text(page, "title", 60) or page["id"],
                     "item": _text(page, "item", 60),
                     "empty": _text(page, "empty", 160),
@@ -1029,6 +1036,45 @@ def _text_blocks(raw) -> list[dict]:
             break
         blocks.append(one)
     return blocks
+
+
+def _chart_page(page: dict) -> dict:
+    """A page of the kind ``chart`` (docs/integrations.md): the big view of values over time - zoom, pan, a cross-hair with value, date and time, a jump to a drive.
+    ``series`` names what can be shown (``key`` = the name of the series the plugin sends to ``POST /api/v1/vehicles/{id}/series``, or of ``history_route``)."""
+    from . import icons
+
+    series = []
+    for one in (page.get("series") if isinstance(page.get("series"), list) else [])[:MAX_DISPLAY_ITEMS]:
+        if (
+            isinstance(one, dict)
+            and isinstance(one.get("key"), str)
+            and SIGNAL.match(one["key"])
+            and not any(x["key"] == one["key"] for x in series)
+        ):
+            series.append(
+                {
+                    "key": one["key"],
+                    "label": _text(one, "label", 40) or one["key"],
+                    "unit": _text(one, "unit", 16),
+                    "l10n": _l10n(one.get("l10n"), {"label": 40, "unit": 16}),
+                }
+            )
+    out = {
+        "id": page["id"],
+        "kind": "chart",
+        "title": _text(page, "title", 60) or page["id"],
+        "icon": page.get("icon") if page.get("icon") in icons.ICONS else "",
+        "item": "",
+        "empty": _text(page, "empty", 160),
+        "sortable": False,
+        "search": False,
+        "l10n": _l10n(page.get("l10n"), {"title": 60, "empty": 160}),
+        "fields": [],
+        "series": series,
+    }
+    if _route(page.get("history_route")):
+        out["history_route"] = _route(page["history_route"])
+    return out
 
 
 def _text_page(page: dict) -> dict:

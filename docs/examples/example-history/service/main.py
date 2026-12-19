@@ -2,28 +2,31 @@
 
   GET /example/history.json  the drives it recorded, the lines of the tiles (replace drives() with your own data)
   GET /example/items.json    more tiles at run time (replace items() - a new value appears without a new package)
-  GET /example/big/?key=...  the page a tap on a tile opens (a frame page): here only the name of the series
+The page a tap on a tile opens is the big chart of the app (page kind "chart"): it asks this service for the same history.json.
 
 The app asks the first two with a plain GET (no token): the service of an integration gets no Plugin API.
 """
 
-import html
 import json
 import math
 import os
-import re
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 
 def drives():
-    """Three made-up drives: {"drives": [{"start", "end", "samples": [[time, {"series": number}]]}]}. Only numbers and their order count."""
-    out = []
+    """Three made-up drives: {"drives": [{"start", "end", "samples": [[unix seconds, {"series": number}]]}]}. The time makes the axis of the big chart real."""
+    out, now = [], int(time.time())
     for d in range(3):
+        start = now - (3 - d) * 86400
         samples = [
-            [t, {"example.speed": 40 + 40 * abs(math.sin((t + d * 7) / 9)), "example.temp": 60 + 25 * math.sin((t + d * 5) / 15)}]
-            for t in range(60)
+            [
+                start + t * 10,
+                {"example.speed": 40 + 40 * abs(math.sin((t + d * 7) / 9)), "example.temp": 60 + 25 * math.sin((t + d * 5) / 15)},
+            ]
+            for t in range(120)
         ]
-        out.append({"start": d, "end": d + 1, "samples": samples})
+        out.append({"start": start, "end": start + 1190, "samples": samples})
     return {"drives": out}
 
 
@@ -44,15 +47,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        path, _, query = self.path.partition("?")
+        path = self.path.partition("?")[0]
         if path == "/example/history.json":
             self._send(json.dumps(drives()).encode(), "application/json")
         elif path == "/example/items.json":
             self._send(json.dumps(items()).encode(), "application/json")
-        elif path == "/example/big/":
-            match = re.search(r"(?:^|&)key=([a-z][a-z0-9_.]{0,39})(?:&|$)", query)
-            page = f"<!doctype html><meta charset=utf-8><body style='font-family:sans-serif'><h1>{html.escape(match.group(1) if match else '-')}</h1>"
-            self._send(page.encode(), "text/html; charset=utf-8")
         else:
             self.send_response(404)
             self.end_headers()

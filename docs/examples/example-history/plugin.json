@@ -4,31 +4,114 @@
   "name": "Example history",
   "version": "1",
   "icon": "chart-line",
-  "description": "Values as tiles with a line of the last drives; a tap opens a big view. Its small service answers history.json and items.json - copy it and put your own data in.",
-  "l10n": {"de": {"name": "Beispiel-Verlauf", "description": "Werte als Kacheln mit einer Linie der letzten Fahrten; ein Antippen öffnet eine große Ansicht. Der kleine Dienst antwortet history.json und items.json - kopieren und eigene Daten einsetzen."}},
+  "description": "Values as tiles with a line of the last drives; a tap opens the big chart (zoom, cross-hair, jump to a drive). Its small service answers history.json and items.json - copy it and put your own data in.",
+  "l10n": {
+    "de": {
+      "name": "Beispiel-Verlauf",
+      "description": "Werte als Kacheln mit einer Linie der letzten Fahrten; ein Antippen öffnet das große Diagramm (Zoom, Fadenkreuz, Sprung zu einer Fahrt). Der kleine Dienst antwortet history.json und items.json - kopieren und eigene Daten einsetzen."
+    }
+  },
   "min_app": "0.8.21",
   "pages": [
     {
       "id": "values",
       "kind": "display",
       "title": "Values",
-      "l10n": {"de": {"title": "Werte"}},
+      "l10n": {
+        "de": {
+          "title": "Werte"
+        }
+      },
       "icon": "chart-line",
       "columns": 2,
       "history_route": "/example/history.json",
       "items_route": "/example/items.json",
       "items": [
-        {"id": "speed", "label": "Speed", "l10n": {"de": {"label": "Tempo"}}, "shape": "number", "signal": "example.speed", "unit": "km/h", "history": "example.speed", "link": {"page": "big", "key": "example.speed"}},
-        {"id": "temp", "label": "Temperature", "l10n": {"de": {"label": "Temperatur"}}, "shape": "bar", "signal": "example.temp", "min": 0, "max": 120, "warn": 0.7, "danger": 0.9, "unit": "°C", "history": "example.temp", "link": {"page": "big", "key": "example.temp"}}
+        {
+          "id": "speed",
+          "label": "Speed",
+          "l10n": {
+            "de": {
+              "label": "Tempo"
+            }
+          },
+          "shape": "number",
+          "signal": "example.speed",
+          "unit": "km/h",
+          "history": "example.speed",
+          "link": {
+            "page": "big",
+            "key": "example.speed"
+          }
+        },
+        {
+          "id": "temp",
+          "label": "Temperature",
+          "l10n": {
+            "de": {
+              "label": "Temperatur"
+            }
+          },
+          "shape": "bar",
+          "signal": "example.temp",
+          "min": 0,
+          "max": 120,
+          "warn": 0.7,
+          "danger": 0.9,
+          "unit": "°C",
+          "history": "example.temp",
+          "link": {
+            "page": "big",
+            "key": "example.temp"
+          }
+        }
       ]
     },
-    {"id": "big", "kind": "frame", "title": "Big view", "l10n": {"de": {"title": "Große Ansicht"}}, "route": "/example/big/", "icon": "chart-line"}
+    {
+      "id": "big",
+      "kind": "chart",
+      "title": "Big view",
+      "l10n": {
+        "de": {
+          "title": "Große Ansicht"
+        }
+      },
+      "icon": "chart-line",
+      "history_route": "/example/history.json",
+      "series": [
+        {
+          "key": "example.speed",
+          "label": "Speed",
+          "unit": "km/h",
+          "l10n": {
+            "de": {
+              "label": "Tempo"
+            }
+          }
+        },
+        {
+          "key": "example.temp",
+          "label": "Temperature",
+          "unit": "°C",
+          "l10n": {
+            "de": {
+              "label": "Temperatur"
+            }
+          }
+        }
+      ]
+    }
   ],
   "service": {
     "entry": "service/main.py",
     "python": ">=3.9",
     "requirements": [],
-    "routes": [{"prefix": "/example/", "public": false}],
+    "routes": [
+      {
+        "prefix": "/example/",
+        "public": false
+      }
+    ],
     "env": {}
   }
 }

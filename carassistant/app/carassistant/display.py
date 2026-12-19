@@ -165,6 +165,30 @@ def series(vehicle_id: int, page: dict) -> dict[str, list[list[float]]]:
     return out
 
 
+def timed(vehicle_id: int, route: str, key: str) -> list[dict]:
+    """One series of ``history_route`` WITH its times: ``[{"drive": n, "points": [[unix seconds, value], ...]}]``. A sample time that is no Unix second is
+    replaced by its place (one second apart) after the start of the drive."""
+    data = _asked(vehicle_id, route)
+    out: list[dict] = []
+    if not isinstance(data, dict):
+        return out
+    for n, drive in enumerate((data.get("drives") if isinstance(data.get("drives"), list) else [])[:200]):
+        pts: list[list[float]] = []
+        start = drive.get("start") if isinstance(drive, dict) else None
+        base = start if isinstance(start, int | float) and not isinstance(start, bool) and start > 1e9 else 0
+        for i, sample in enumerate(
+            (drive.get("samples") if isinstance(drive, dict) and isinstance(drive.get("samples"), list) else [])[:20000]
+        ):
+            if isinstance(sample, list) and len(sample) == 2 and isinstance(sample[1], dict):
+                val = sample[1].get(key)
+                if isinstance(val, int | float) and not isinstance(val, bool):
+                    t = sample[0]
+                    pts.append([t if isinstance(t, int | float) and not isinstance(t, bool) and t > 1e9 else base + i, float(val)])
+        if pts:
+            out.append({"drive": n, "points": pts})
+    return out
+
+
 def line_svg(drives: list[list[float]], width: int = 160, height: int = 44) -> str:
     """A small line of several drives one after the other; where a drive ends a thin vertical cut mark stands (class ``dsp-cut``)."""
     drives = [d for d in drives if d]
