@@ -3932,5 +3932,8 @@
   "scp.interrupted": "Wysyłanie przerwane - spróbuj ponownie",
   "scp.file_n": "Plik {n} z {total}",
   "scp.inv_ok": "Odczytano - otwieranie wyniku.",
-  "scp.inv_err": "Nie udało się wysłać tego pliku. Odczytywane są pliki PDF, obrazy i pliki tekstowe; spróbuj ponownie lub wybierz inny plik."
+  "scp.inv_err": "Nie udało się wysłać tego pliku. Odczytywane są pliki PDF, obrazy i pliki tekstowe; spróbuj ponownie lub wybierz inny plik.",
+  "dsp.empty": "Nie ma jeszcze nic do pokazania.",
+  "dsp.none": "Brak wartości",
+  "dsp.unverified": "niesprawdzone"
 }

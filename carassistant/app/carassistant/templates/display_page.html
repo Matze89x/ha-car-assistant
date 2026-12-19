@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head with context %}
+{% block content %}
+{# the page kind "display" (display.py, docs/integrations.md): named values as ring, bar or number with unit, age and the mark "unverified" #}
+{% call page_head(mod.icon, page.title, help='integration-pages') %}{% endcall %}
+{% if not dsp %}
+<div class="card empty-state">{{ icon(mod.icon, 36) }}<p>{{ page.empty or _('dsp.empty') }}</p></div>
+{% else %}
+<div class="dsp-grid">
+  {% for d in dsp %}
+  <section class="card dsp dsp-k-{{ d.shape }} {{ d.state }}{{ ' stale' if d.stale }}" data-dsp="{{ d.id }}">
+    {% if d.shape == 'ring' %}
+    <div class="dsp-ring" role="img" aria-label="{{ d.label }}: {{ d.text if d.text is not none else _('dsp.none') }}{{ ' ' ~ d.unit if d.unit }}">
+      <svg viewBox="0 0 {{ ring.size }} {{ ring.size }}" aria-hidden="true" focusable="false">
+        <circle class="dsp-track" cx="{{ ring.mid }}" cy="{{ ring.mid }}" r="{{ ring.radius }}"/>
+        {% if d.frac %}<circle class="dsp-arc" cx="{{ ring.mid }}" cy="{{ ring.mid }}" r="{{ ring.radius }}" pathLength="100" stroke-dasharray="{{ d.pct }} 100" transform="rotate(-90 {{ ring.mid }} {{ ring.mid }})"/>{% endif %}
+      </svg>
+      <div class="dsp-c"><b>{{ d.text if d.text is not none else '–' }}</b>{% if d.unit and d.text is not none %}<small>{{ d.unit }}</small>{% endif %}</div>
+    </div>
+    {% endif %}
+    <div class="dsp-t">
+      <div class="dsp-h">{{ icon(d.icon, 18) }}<span class="dsp-l">{{ d.label }}</span>{% if d.unverified %}<span class="badge">{{ _('dsp.unverified') }}</span>{% endif %}</div>
+      {% if d.shape == 'bar' %}
+      <div class="dsp-barline" role="img" aria-label="{{ d.label }}"><i style="width: {{ d.pct if d.pct is not none else 0 }}%"></i></div>
+      {% endif %}
+      {% if d.shape != 'ring' %}<div class="dsp-v"><b>{{ d.text if d.text is not none else '–' }}</b>{% if d.unit and d.text is not none %}<small>{{ d.unit }}</small>{% endif %}</div>{% endif %}
+      <small class="dsp-a">{{ d.ago if d.text is not none else _('dsp.none') }}</small>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

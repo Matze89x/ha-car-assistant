@@ -230,6 +230,10 @@ The tab *Diagnosis* of the Security page is built from the top down in the order
 - **The warning window** (`dialog.cmdlg`, built by `static/app.js` from the fragment `_command_ask.html`): the question *Clear the fault memory?* with the warning symbol, the unit (name, ID, number of codes), its codes as chips and four short lines of what happens - the same card as every dialog, a red contour. *Cancel* has the focus; *Yes, clear it* waits **three seconds** and counts down in its label (the button keeps its width, so nothing jumps). A person without scripting gets the same question as a page of the server (`addon_command.html`); the server asks for the answer in both cases and checks the unit again - the window is no protection of its own.
 - **No private classes** for any of this: the steps, the tile, the values, the units and the history are built from the components above; a new part of the tab is a window of the same kind, not a new look.
 
+## 4g. The value card (`.dsp`, the page kind `display`)
+
+One card per value on an integration page (`display_page.html`, `display.py`): a **ring** (`.dsp-ring`, SVG with `pathLength=100`, the number in its middle), a **bar** (`.dsp-barline`) or a **number** (`.dsp-v`), then the label with an icon, the age ("5 min ago") and, when the package says so, the badge *unverified*. Colour only by state tokens: `--ok`, `--soon` (from the share `warn` of the limit), `--overdue` (at the limit); a value older than 12 h gets `.stale` (muted). One definition in `pc-core.css`; no brand look, no custom digit graphics. The cards stand in a grid (`.dsp-grid`) and take the page's one window distance.
+
 ## 5. Behaviour rules
 
 - **Per vehicle.** Anything that belongs to a car lives under that car; only Account, Vehicles, Settings and System services are global. Vehicles are addressed by name (`/v/<name>/…`).

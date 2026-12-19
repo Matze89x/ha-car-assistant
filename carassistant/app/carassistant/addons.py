@@ -781,6 +781,9 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
         if page.get("kind") == "frame":
             pages.append(_frame_page(page, service))
             continue
+        if page.get("kind") == "display":
+            pages.append(_display_page(page))
+            continue
         fields: list[dict] = []
         for f in (page.get("fields") if isinstance(page.get("fields"), list) else [])[:MAX_PAGE_FIELDS]:
             if (
@@ -877,6 +880,81 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
                 }
             )
     return pages
+
+
+MAX_DISPLAY_ITEMS = 24
+DISPLAY_SHAPES = ("ring", "bar", "number")
+
+
+def _display_source(item: dict, signal_key: str, data_key: str) -> dict:
+    """``{"signal": name}`` or ``{"data": channel}`` from the two keys of an item (a raw signal of the plugin, or a number channel of the Plugin API)."""
+    signal, data = item.get(signal_key), item.get(data_key)
+    if isinstance(signal, str) and SIGNAL_NAME.fullmatch(signal):
+        return {signal_key: signal}
+    if isinstance(data, str) and data in connectors.NUMBERS:
+        return {data_key: data}
+    return {}
+
+
+def _display_page(page: dict) -> dict:
+    """A page of the kind ``display`` (docs/integrations.md): named values drawn as a ring, a bar or a number, with their unit, age and an "unverified" mark.
+    Only a description; the values come from what the plugins of the car already deliver (``signal`` / ``data``, like the value tiles), a ring or bar fills
+    as value / ``max`` (a fixed number, or the value of ``max_signal`` / ``max_data``, for example a limit the car reports) limited to 0..1."""
+    from . import icons
+
+    items: list[dict] = []
+    for item in (page.get("items") if isinstance(page.get("items"), list) else [])[:MAX_DISPLAY_ITEMS]:
+        if (
+            not isinstance(item, dict)
+            or not isinstance(item.get("id"), str)
+            or not KEY.match(item["id"])
+            or any(x["id"] == item["id"] for x in items)
+        ):
+            continue
+        source = _display_source(item, "signal", "data")
+        if not source:
+            continue
+        shape = item.get("shape") if item.get("shape") in DISPLAY_SHAPES else "number"
+        out = {
+            "id": item["id"],
+            "label": _text(item, "label", 40) or item["id"],
+            "shape": shape,
+            "icon": item.get("icon") if item.get("icon") in icons.ICONS else "gauge",
+            **source,
+        }
+        if _text(item, "unit", 16):
+            out["unit"] = _text(item, "unit", 16)
+        if isinstance(item.get("decimals"), int) and not isinstance(item.get("decimals"), bool) and 0 <= item["decimals"] <= 3:
+            out["decimals"] = item["decimals"]
+        if shape != "number":
+            limit = _display_source(item, "max_signal", "max_data")
+            if limit:
+                out.update(limit)
+            mx = item.get("max")
+            if isinstance(mx, int | float) and not isinstance(mx, bool) and 0 < mx <= 1_000_000:
+                out["max"] = mx
+            if "max" not in out and not limit:
+                out["max"] = 100  # a percentage by default
+            warn = item.get("warn")
+            if isinstance(warn, int | float) and not isinstance(warn, bool) and 0 < warn < 1:
+                out["warn"] = warn  # from this share of the limit on the value is drawn as "soon"
+        if item.get("unverified") is True:
+            out["unverified"] = True
+        if _l10n(item.get("l10n"), {"label": 40, "unit": 16}):
+            out["l10n"] = _l10n(item.get("l10n"), {"label": 40, "unit": 16})
+        items.append(out)
+    return {
+        "id": page["id"],
+        "kind": "display",
+        "title": _text(page, "title", 60) or page["id"],
+        "item": "",
+        "empty": _text(page, "empty", 160),
+        "sortable": False,
+        "search": False,
+        "l10n": _l10n(page.get("l10n"), {"title": 60, "empty": 160}),
+        "fields": [],
+        "items": items,
+    }
 
 
 def _order(raw, fields: list[dict]) -> dict | None:

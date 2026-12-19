@@ -141,6 +141,25 @@ Ein Plan muss nicht vom Paket festgelegt sein. Mit **`"plan": {"editable": true,
 
 Zwei weitere Seitenarten zeichnet die App selbst aus den Daten des Autos, wie den Plan einer Erinnerung: **`"kind": "emergency"`** (eine Notfallkarte mit Kennzeichen, Fahrgestellnummer, den Personen zum Anrufen und den Notrufnummern einer Region, als Seite, Bild und PDF) und **`"kind": "checklist"`** (was nach einem Unfall, bei einer Panne, bei einem Brand und mit einer Hochvolt-Batterie zu tun ist). Beide haben keine Felder. Das Paket bringt die **Daten**: Der Schlüssel **`"emergency": {"regions": [...]}`** hält ein Objekt je Region (Nummern und Listen von Schritten in so vielen Sprachen, wie du schreibst, `extends`, um auf einer anderen Region aufzubauen – siehe [Regionen für die Notfallkarte](emergency.de.md)). Die Personen zum Anrufen sind die Einträge einer Seite deines Pakets mit der id **`contacts`** (Felder `role`: `person`, `breakdown`, `insurance`, `workshop` oder `other`; `name`; `phone`; `number`; `notes`), die Wahl der Person sind die **Einstellungen** `region`, `medical` und `note`. Das offizielle Paket *Panne & Unfall* ist das Beispiel. Der Schlüssel `emergency` wird bei einem Paket ohne so eine Seite ignoriert.
 
+### Werte als Ringe, Balken und Zahlen (`display`)
+
+**`"kind": "display"`** ist eine Seite, die die App selbst aus Werten zeichnet, die ein Plugin schon liefert - zum Beispiel Rußfilter, Ladedruck oder ein Zustand. Sie hat keine Felder; das Paket beschreibt nur die **`items`** (höchstens 24):
+
+```json
+{"id": "engine", "kind": "display", "title": "Motor", "items": [
+  {"id": "soot", "label": "Ruß", "shape": "ring", "data": "dpf_soot_g", "max_data": "dpf_soot_max_g", "warn": 0.8, "unit": "g"},
+  {"id": "boost", "label": "Ladedruck", "shape": "bar", "signal": "perf.boost", "max": 2.5, "unit": "bar", "decimals": 1},
+  {"id": "gear", "label": "Gang", "shape": "number", "signal": "perf.gear", "unverified": true}
+]}
+```
+
+- **Quelle:** `signal` (ein roher Signalname eines Plugins dieses Autos, Kleinbuchstaben, Ziffern, `_` und `.`) oder `data` (ein Zahlenkanal der [Plugin-API](api.de.md)). Die App liest ihn; von dieser Seite wird nichts gesendet.
+- **`shape`:** `ring`, `bar` (Balken) oder `number` (Zahl, Standard). Ring und Balken füllen sich als Wert / Grenze, zwischen 0 und 1 gehalten; sonst wird nichts gerechnet.
+- **Grenze:** `max` (eine feste Zahl, Standard 100 = Prozent) oder `max_signal` / `max_data` (ein Wert, der ebenfalls geliefert wird, zum Beispiel eine Grenze, die das Auto meldet: `dpf_soot_max_g`). `warn` (zwischen 0 und 1) zeichnet den Eintrag ab diesem Anteil der Grenze in der Farbe „bald“, bei 100 % als „fällig“.
+- **Einheit und Stellen:** `unit`, `decimals` (0-3), Texte je Sprache in `l10n`.
+- **Alter:** Jeder Eintrag zeigt, wann der Wert geliefert wurde („vor 5 Min.“); ein Wert, der älter als 12 Stunden ist, bleibt stehen und wird grau gezeichnet.
+- **`unverified`:** `true` kennzeichnet einen Eintrag, dessen Quelle noch nicht geprüft ist; er trägt die Marke *ungeprüft*.
+
 ### Auswahlen in der Sprache der Seite
 
 Ein `select`-Feld einer Seite – und eine `select`-Einstellung – darf jeder Option ihre Worte je Sprache geben: `{"value": "person", "label": "Contact person", "l10n": {"de": {"label": "Kontaktperson"}}}`. Ein Eintrag zeigt die Worte der Auswahl (in der Sprache der Seite), gespeichert wird ihr `value`.

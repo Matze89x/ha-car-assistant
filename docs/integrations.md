@@ -141,6 +141,25 @@ A plan does not have to be fixed by the package. With **`"plan": {"editable": tr
 
 Two more page kinds are drawn by the app itself from the data of the car, like the plan of a reminder: **`"kind": "emergency"`** (an emergency card with the plate, the chassis number, the people to call and the emergency numbers of a region, as a page, an image and a PDF) and **`"kind": "checklist"`** (what to do after an accident, in a breakdown, at a fire and with a high-voltage battery). Neither has fields. The package brings the **data**: the key **`"emergency": {"regions": [...]}`** holds one object per region (numbers and lists of steps in as many languages as you write, `extends` to build on another region - see [Regions for the emergency card](emergency.md)). The people to call are the entries of a page of your package with the id **`contacts`** (fields `role`: `person`, `breakdown`, `insurance`, `workshop` or `other`; `name`; `phone`; `number`; `notes`), the choices of the person are the **settings** `region`, `medical` and `note`. The official package *Breakdown & accident* is the example. The key `emergency` is ignored for a package that has no such page.
 
+### Values as rings, bars and numbers (`display`)
+
+**`"kind": "display"`** is a page the app draws by itself from values a plugin already delivers - for example a soot filter, boost pressure or a state. It has no fields; the package only describes the **`items`** (at most 24):
+
+```json
+{"id": "engine", "kind": "display", "title": "Engine", "items": [
+  {"id": "soot", "label": "Soot", "shape": "ring", "data": "dpf_soot_g", "max_data": "dpf_soot_max_g", "warn": 0.8, "unit": "g"},
+  {"id": "boost", "label": "Boost", "shape": "bar", "signal": "perf.boost", "max": 2.5, "unit": "bar", "decimals": 1},
+  {"id": "gear", "label": "Gear", "shape": "number", "signal": "perf.gear", "unverified": true}
+]}
+```
+
+- **Source:** `signal` (a raw signal name of a plugin of this car, lower-case letters, digits, `_` and `.`) or `data` (a number channel of the [Plugin API](api.md)). The app reads it; nothing is sent from this page.
+- **`shape`:** `ring`, `bar` or `number` (default). A ring or a bar fills as value / limit, held between 0 and 1; nothing else is calculated.
+- **Limit:** `max` (a fixed number, default 100 = a percentage) or `max_signal` / `max_data` (a value that is delivered too, for example a limit the car reports: `dpf_soot_max_g`). `warn` (between 0 and 1) draws the item in the "soon" colour from that share of the limit on, at 100 % it is drawn as "due".
+- **Unit and digits:** `unit`, `decimals` (0-3), texts per language in `l10n`.
+- **Age:** every item shows when the value was delivered ("5 min ago"); a value older than 12 hours stays, drawn grey.
+- **`unverified`:** `true` marks an item whose source is not checked yet; it carries the tag *unverified*.
+
 ### Choices that speak the language of the page
 
 A `select` field of a page - and a `select` setting - may give every option its words per language: `{"value": "person", "label": "Contact person", "l10n": {"de": {"label": "Kontaktperson"}}}`. An entry shows the words of the choice (in the language of the page), what is stored is its `value`.

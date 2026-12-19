@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from . import addons, auth_web, codingimport, config, db, emergency_web, events, framehead, frametheme, navigation, pagemods
+from . import addons, auth_web, codingimport, config, db, emergency_web, events, framehead, frametheme, i18n, navigation, pagemods
 from .web import app, form_dict, go, render, vehicle_ctx, vehicle_or_404
 
 
@@ -141,6 +141,21 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             return RedirectResponse(_frame_address(request, conn, vehicle, page), status_code=303)
         if page.get("kind") in addons.DRAWN_KINDS:  # the emergency card and its checklists: drawn by the app from the data of the car
             return emergency_web.show(request, conn, vehicle, mod, page, section_tabs(vehicle, mod, page))
+        if page.get("kind") == "display":
+            from . import display
+
+            lang = config.language()
+            return render(
+                request,
+                "display_page.html",
+                **vehicle_ctx(conn, vehicle, navigation.X + addon_id),
+                hide_hero=True,
+                mod=mod,
+                page=page,
+                section_tabs=section_tabs(vehicle, mod, page),
+                dsp=display.build(conn, vid, page, i18n.translator(lang), lang),
+                ring=display.RING,
+            )
         if page.get("kind") == "plan":
             from . import reminders
 

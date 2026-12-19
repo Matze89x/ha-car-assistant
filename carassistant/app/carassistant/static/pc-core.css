@@ -5692,3 +5692,27 @@ svg.bars text.axis { font-weight: 600; }
 .dpf-ashbar.soon .bar-fill { background: var(--soon); }
 .dpf-ashbar.overdue .bar-fill { background: var(--overdue); }
 .dpf-scale.low { background: linear-gradient(90deg, rgba(var(--soon-rgb), .6) 0 var(--w, 0%), rgba(var(--ok-rgb), .55) var(--w, 0%) 100%); }  /* the 12 V battery: low is the bad end */
+
+/* ---- the page kind "display" of an integration (display.py): ring, bar or number with unit, age and the mark "unverified" ---- */
+.dsp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-win, 14px); }
+.dsp-grid .dsp { margin: 0; display: flex; align-items: center; gap: 14px; }
+.dsp.dsp-k-bar, .dsp.dsp-k-number { display: block; }
+.dsp-ring { position: relative; width: 96px; flex: none; }
+.dsp-ring svg { display: block; width: 100%; height: auto; }
+.dsp-track, .dsp-arc { fill: none; stroke-width: 9; }
+.dsp-track { stroke: rgba(var(--fg-rgb), .1); }
+.dsp-arc { stroke: var(--ok); stroke-linecap: round; }
+.dsp.soon .dsp-arc, .dsp.soon .dsp-barline i { stroke: var(--soon); background: var(--soon); }
+.dsp.overdue .dsp-arc, .dsp.overdue .dsp-barline i { stroke: var(--overdue); background: var(--overdue); }
+.dsp-c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.dsp-c b { font-size: 20px; }
+.dsp-c small, .dsp-v small { color: var(--muted); font-size: 12px; }
+.dsp-t { min-width: 0; flex: 1; }
+.dsp-h { display: flex; align-items: center; gap: 8px; }
+.dsp-l { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dsp-barline { height: 6px; margin: 10px 0 6px; border-radius: var(--r-s); background: rgba(var(--fg-rgb), .1); overflow: hidden; }
+.dsp-barline i { display: block; height: 100%; border-radius: inherit; background: var(--ok); }
+.dsp-v { margin-top: 6px; display: flex; align-items: baseline; gap: 6px; }
+.dsp-v b { font-size: 24px; }
+.dsp-a { display: block; margin-top: 4px; color: var(--muted); }
+.dsp.stale { opacity: .55; }

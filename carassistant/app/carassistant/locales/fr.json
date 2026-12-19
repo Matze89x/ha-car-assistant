@@ -3899,5 +3899,8 @@
   "scp.interrupted": "Envoi interrompu - réessayez",
   "scp.file_n": "Fichier {n} sur {total}",
   "scp.inv_ok": "Lu - ouverture du résultat.",
-  "scp.inv_err": "Ce fichier n'a pas pu être envoyé. Les PDF, images et fichiers texte peuvent être lus ; réessayez ou choisissez un autre fichier."
+  "scp.inv_err": "Ce fichier n'a pas pu être envoyé. Les PDF, images et fichiers texte peuvent être lus ; réessayez ou choisissez un autre fichier.",
+  "dsp.empty": "Rien à afficher pour le moment.",
+  "dsp.none": "Pas encore de valeur",
+  "dsp.unverified": "non vérifié"
 }
