@@ -4,6 +4,18 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.21 Beta
+- **Neu und verbessert: Aus altem Paket übernehmen, Namen in den Adressen und reichere Seiten für Integrationen - keine Sicherheitskorrekturen in dieser Version.**
+- **Neu:** *Aus altem Paket übernehmen* auf der Einstellungsseite eines Plugins oder einer Integration: kopiert die Einstellungen, das Verbindungs-Token (es wandert, eine Datei oder Karte, die es enthält, passt weiter), die Kanalzuordnungen, die Zeilen der Seiten, das Protokoll, die gespeicherten Werte, die Grenzen und Farben der Kacheln und die Dateien des Datenordners des Dienstes aus einem älteren Paket desselben Autos. Das alte Paket bleibt, ausgeschaltet. Die Freigabe eines Dienstes wird nie übernommen.
+- **Neu:** Adressen mit Namen statt Nummern: `/v/<Auto>/plugins/<Paket-Kennung>/...`, `/v/<Auto>/integrations/<Paket-Kennung>/...`, flache Listenseiten (`/fuel`, `/maintenance`, `/trips`, ...) sowie `/costs` und `/vehicle`. Jede alte Adresse wird auf die neue weitergeleitet (Formular und Query bleiben); `/api/v1` und die Adressen der Dienste bleiben unberührt.
+- **Neu:** Integrationen zeichnen eigene Seiten: Kacheln mit Ringen, Balken und Zahlen, innere Reiter, Tabellen, Diagramme über die letzten Fahrten (3 / 5 / 10 / 20) mit Zoom, reine Textseiten, bis zu zehn Seiten, versteckte Hilfsseiten. Grenzen und Farben je Kachel stellt man in einem kleinen Fenster ein.
+- **Neu:** Jede Integration hat eine Einstellungsseite mit Protokoll und der Karte zum Deinstallieren; das Plugin-Protokoll zeigt den vollständigen aktuellen Zustand, die Datenverkehr-Zeilen und was gesendet wurde, und lädt sich selbst nach.
+- **Neu:** Ein Paket darf bis zu zehn kleine Felder je Zeile eines Katalogs haben (vorher acht). `POST /api/v1/vehicles/{id}/series` nimmt Werte über die Zeit entgegen. Jeder Kanal ist von jeder Schnittstelle aus erreichbar (Auswahl, Symbol, Beispiel, dokumentiert).
+- **Verbessert:** Das Fenster, das vor dem Entfernen fragt, hat einen Rahmen und der rote Knopf ist das kräftige Rot der App. Werte nutzen das Dezimalzeichen der Sprache.
+- **Verbessert:** Ein ausgeschaltetes Paket hält keine Route seines Dienstes, so lässt sich ein Ersatz freigeben; es lässt sich nicht wieder einschalten, solange der Ersatz die Routen hält.
+- **Verbessert:** Was ein Dienst auf seinen eigenen Routen antwortet, wird Byte für Byte weitergegeben.
+- **Hinweis:** In der Dokumentation steht der Entwurf eines gemeinsamen Baukastens für Plugins und Integrationen (`building-blocks.de.md`); noch ändert er nichts an der Arbeit der Pakete.
+
 ## 0.8.20 Beta
 - **Neu und verbessert: ein klarerer Partikelfilter, eine Kachel für die 12-V-Batterie und ruhigere Zahlen - keine Sicherheitskorrekturen in diesem Release.**
 - **Neu:** Eine Seite für den Partikelfilter eines Diesels (auf die Kachel tippen): was das Auto jetzt meldet, was die Werte bedeuten und deine Grenzen.

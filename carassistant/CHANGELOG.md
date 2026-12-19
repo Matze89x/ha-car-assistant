@@ -4,6 +4,18 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.21 Beta
+- **New and improved: take over from an old package, names in the addresses and richer pages for integrations - no security fixes in this release.**
+- **New:** *Take over from an old package* on the settings page of a plugin or integration: copies the settings, the connection token (it moves, so a file or card that holds it keeps working), the channel bindings, the rows of the pages, the log, the saved values, the limits and colours of the tiles and the files of the service's data folder from an older package of the same car. The old package stays, switched off. The approval of a service is never taken over.
+- **New:** Addresses use names, not numbers: `/v/<car>/plugins/<package id>/...`, `/v/<car>/integrations/<package id>/...`, flat list pages (`/fuel`, `/maintenance`, `/trips`, ...) and `/costs`, `/vehicle`. Every old address is sent on to the new one (form and query kept); `/api/v1` and the addresses of services are untouched.
+- **New:** Integrations draw pages of their own: tiles with rings, bars and numbers, inner tabs, tables, charts over the last drives (3 / 5 / 10 / 20) with zoom, read-only text pages, up to ten pages, hidden helper pages. The person sets limits and colours per tile in a small window.
+- **New:** Every integration has a settings page with its log and the card to uninstall it; the plugin log shows the complete current state, traffic lines and what was sent, and loads itself.
+- **New:** A package may use up to ten small fields per row of a catalogue (before eight). `POST /api/v1/vehicles/{id}/series` takes values over time. Every channel is reachable from every interface (picker, icon, example, documented).
+- **Improved:** The window that asks before something is removed has one frame and the red button is the strong red of the app. Values use the decimal sign of the language.
+- **Improved:** A package that is switched off holds no route of its service, so a replacement can be approved; it cannot be switched on again while the replacement holds the routes.
+- **Improved:** What a service answers on its own routes is handed on byte for byte.
+- **Note:** A draft of one building-block system for plugins and integrations is in the documentation (`building-blocks.md`); nothing in it changes how packages work yet.
+
 ## 0.8.20 Beta
 - **New and improved: a clearer soot filter, a 12 V battery tile and calmer numbers - no security fixes in this release.**
 - **New:** A page for the soot filter of a diesel (tap the tile): what the car reports now, what the values mean and your limits.
