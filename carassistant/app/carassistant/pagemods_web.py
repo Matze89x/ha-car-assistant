@@ -152,7 +152,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
 
             lang = config.language()
             lines = display.series(vid, page) if any(i.get("history") for i in page.get("items", [])) else {}
-            rows = display.build(conn, vid, page, i18n.translator(lang), lang, lines)
+            rows = display.build(conn, vid, page, i18n.translator(lang), lang, lines, addon_id)
             live = display.is_live(conn, vid, page)
             return render(
                 request,
@@ -233,6 +233,25 @@ async def _save(request: Request, vid: int, addon_id: str, page_id: str, row_id:
             error = None
     if error:
         return _show(request, vid, addon_id, page_id, form=form, error=error, edit_id=row_id, status=400)
+    events.changed()
+    return go(request, f"/v/{vid}/m/{addon_id}/{page_id}", "saved")
+
+
+@app.post("/v/{vid}/m/{addon_id}/{page_id}/limits")
+async def display_limits(request: Request, vid: int, addon_id: str, page_id: str):
+    """(Before the route of one entry.) The window *Adjust limits* of a ``display`` page: the person's own empty / full / yellow / red for this car."""
+    from . import display
+
+    form = await form_dict(request)
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        mod = pagemods.module(conn, vid, addon_id)
+        page = pagemods.page_of(mod, page_id) if mod else None
+        if page is None or page.get("kind") != "display":
+            return go(request, f"/v/{vid}/integrations", "addon.err_id")
+        error = display.save_limits(conn, vid, addon_id, page, form)
+    if error:
+        return go(request, f"/v/{vid}/m/{addon_id}/{page_id}", error)
     events.changed()
     return go(request, f"/v/{vid}/m/{addon_id}/{page_id}", "saved")
 

@@ -33,19 +33,20 @@
   {% endfor %}
 </div>
 {% if dsp|selectattr('adjust')|list %}
-<details class="card dsp-edit"><summary>{{ icon('equalizer', 18) }}<span>{{ _('dsp.limits') }}</span></summary>
-  <form class="dsp-lim" method="post" action="#">
+<details class="card dsp-edit"{{ ' open' if dsp|selectattr('limited')|list }}><summary>{{ icon('equalizer', 18) }}<span>{{ _('dsp.limits') }}</span></summary>
+  <form class="dsp-lim" method="post" action="{{ base }}/v/{{ v.slug }}/m/{{ mod.addon_id }}/{{ page.id }}/limits">
     {% for d in dsp if d.adjust %}
     <div class="dsp-lim-row"><b>{{ d.label }}</b>
-      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_min') }}</span><input type="number" step="any" value="{{ d.lo }}" inputmode="decimal"></label>
-      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_max') }}</span><input type="number" step="any" value="{{ d.hi if d.hi is not none else '' }}" inputmode="decimal"></label>
-      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_warn') }}</span><input type="number" min="1" max="99" value="{{ d.warn_pct }}" inputmode="numeric"></label>
-      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_danger') }}</span><input type="number" min="1" max="99" value="{{ d.danger_pct }}" inputmode="numeric"></label>
+      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_min') }}</span><input type="text" name="lo_{{ d.id }}" value="{{ d.lo }}" inputmode="decimal"></label>
+      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_max') }}</span><input type="text" name="hi_{{ d.id }}" value="{{ d.hi if d.hi is not none else '' }}" inputmode="decimal"></label>
+      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_warn') }}</span><input type="text" name="warn_{{ d.id }}" value="{{ d.warn_pct }}" inputmode="decimal"></label>
+      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_danger') }}</span><input type="text" name="danger_{{ d.id }}" value="{{ d.danger_pct }}" inputmode="decimal"></label>
     </div>
     {% endfor %}
-    <div class="form-bar"><button type="button" class="ghost-btn small" disabled>{{ icon('refresh', 16) }}<span>{{ _('dsp.l_reset') }}</span></button><button type="button" class="primary" disabled>{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
+    <div class="form-bar"><button type="submit" name="reset" value="1" class="ghost-btn small">{{ icon('refresh', 16) }}<span>{{ _('dsp.l_reset') }}</span></button><button type="submit" class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
   </form>
 </details>
+
 {% endif %}
 {% if stand %}<p class="dsp-stand">{{ _('dsp.stand', when=stand) }}</p>{% endif %}
 {% endif %}

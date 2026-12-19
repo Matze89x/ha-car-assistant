@@ -6,6 +6,7 @@ calculated except value / limit limited to 0..1. A value that is older than ``ST
 from __future__ import annotations
 
 import contextlib
+import json
 import sqlite3
 import time
 from datetime import UTC, datetime
@@ -17,6 +18,62 @@ CACHE_SECONDS = 15  # a service is asked at most this often for the same file (t
 _cache: dict[tuple[int, str], tuple[float, object]] = {}
 RING = {"size": 100, "mid": 50, "radius": 42}
 LIVE_SECONDS = 120  # the ignition signal must be this fresh to say "Live"
+
+
+LIMITS = "display.limits"  # per vehicle: "<setting>.<vehicle id>" = {"<addon>": {"<page>": {"<item>": {"lo", "hi", "warn", "danger"}}}}
+
+
+def limits_of(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, page_id: str) -> dict[str, dict]:
+    """What the person set for the items of one page of this car (empty: everything as the package says)."""
+    from . import db
+
+    with contextlib.suppress(TypeError, ValueError):
+        got = json.loads(db.get_setting(conn, f"{LIMITS}.{vehicle_id}", "{}") or "{}")
+        mine = got.get(addon_id, {}).get(page_id, {})
+        if isinstance(mine, dict):
+            return {k: v for k, v in mine.items() if isinstance(v, dict)}
+    return {}
+
+
+def save_limits(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, page: dict, form: dict) -> str | None:
+    """The form of the window *Adjust limits*: ``lo_<id>``, ``hi_<id>``, ``warn_<id>``, ``danger_<id>`` (shares in percent). A field left empty = the package's
+    value; ``reset`` = everything of this page back to the package. Returns the text key of an error, or None."""
+    from . import db
+
+    key = f"{LIMITS}.{vehicle_id}"
+    with contextlib.suppress(TypeError, ValueError):
+        everything = json.loads(db.get_setting(conn, key, "{}") or "{}")
+    if not isinstance(locals().get("everything"), dict):
+        everything = {}
+    mine: dict[str, dict] = {}
+    if not form.get("reset"):
+        for item in page.get("items", []):
+            if item["shape"] == "number":
+                continue
+            one: dict = {}
+            for name, field in (("lo", "lo"), ("hi", "hi"), ("warn", "warn"), ("danger", "danger")):
+                raw = str(form.get(f"{field}_{item['id']}") or "").strip().replace(",", ".")
+                if not raw:
+                    continue
+                value = _number(raw)
+                if value is None or abs(value) > 1_000_000:
+                    return "dsp.err_number"
+                if name in ("warn", "danger"):
+                    if not 0 < value < 100:
+                        return "dsp.err_share"
+                    value = round(value / 100, 4)
+                one[name] = value
+            if "lo" in one and "hi" in one and one["lo"] >= one["hi"]:
+                return "dsp.err_range"
+            if "warn" in one and "danger" in one and one["danger"] <= one["warn"]:
+                return "dsp.err_order"
+            if one:
+                mine[item["id"]] = one
+    everything.setdefault(addon_id, {})[page["id"]] = mine
+    if not mine:
+        everything[addon_id].pop(page["id"], None)
+    db.set_setting(conn, key, json.dumps(everything) if any(everything.values()) else None)
+    return None
 
 
 def _number(text) -> float | None:
@@ -155,8 +212,31 @@ def items_of(vehicle_id: int, page: dict) -> list[dict]:
     return items
 
 
+def _own_limits(item: dict, mine: dict | None) -> dict:
+    """The item with what the person set for this car laid over it (the package stays as it is)."""
+    if not mine or item["shape"] == "number":
+        return item
+    item = dict(item)
+    if "lo" in mine:
+        item["min"] = mine["lo"]
+    if "hi" in mine:
+        item["max"] = mine["hi"]
+        item.pop("max_signal", None)
+        item.pop("max_data", None)
+    for key in ("warn", "danger"):
+        if key in mine:
+            item[key] = mine[key]
+    return item
+
+
 def build(
-    conn: sqlite3.Connection, vehicle_id: int, page: dict, t, lang: str, lines: dict[str, list[list[float]]] | None = None
+    conn: sqlite3.Connection,
+    vehicle_id: int,
+    page: dict,
+    t,
+    lang: str,
+    lines: dict[str, list[list[float]]] | None = None,
+    addon_id: str = "",
 ) -> list[dict]:
     """The items of a display page as the template draws them: ``label``, ``shape``, ``text`` (the value as written, None = no value yet), ``unit``,
     ``frac`` (0..1 or None), ``state`` (ok / soon / overdue / none), ``ago``, ``stale``, ``unverified``."""
@@ -177,7 +257,9 @@ def build(
         return None
 
     out = []
+    mine = limits_of(conn, vehicle_id, addon_id, page["id"]) if addon_id else {}
     for item in items_of(vehicle_id, page):
+        item = _own_limits(item, mine.get(item["id"]))
         label, own = _label(item, lang)
         found = read(item, "signal", "data")
         value = _number(found[0]) if found else None
@@ -220,6 +302,7 @@ def build(
                 "unverified": bool(item.get("unverified")),
                 "link": item.get("link"),
                 "adjust": item["shape"] != "number",
+                "limited": bool(mine.get(item["id"])),
                 "lo": item.get("min", 0),
                 "hi": limit,
                 "warn_pct": round(item["warn"] * 100) if item.get("warn") else "",

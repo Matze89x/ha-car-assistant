@@ -3945,5 +3945,9 @@
   "dsp.l_max": "Pełny przy",
   "dsp.l_warn": "Żółty od (%)",
   "dsp.l_danger": "Czerwony od (%)",
-  "dsp.l_reset": "Z powrotem do pakietu"
+  "dsp.l_reset": "Z powrotem do pakietu",
+  "dsp.err_number": "Podaj liczby.",
+  "dsp.err_share": "Żółty i czerwony to udział od 1 do 99 procent.",
+  "dsp.err_range": "Pusty przy musi być niższe niż Pełny przy.",
+  "dsp.err_order": "Czerwony musi być po żółtym."
 }

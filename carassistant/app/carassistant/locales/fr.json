@@ -3912,5 +3912,9 @@
   "dsp.l_max": "Plein à",
   "dsp.l_warn": "Jaune dès (%)",
   "dsp.l_danger": "Rouge dès (%)",
-  "dsp.l_reset": "Revenir au paquet"
+  "dsp.l_reset": "Revenir au paquet",
+  "dsp.err_number": "Veuillez saisir des nombres.",
+  "dsp.err_share": "Jaune et rouge sont une part entre 1 et 99 pour cent.",
+  "dsp.err_range": "Vide à doit être inférieur à Plein à.",
+  "dsp.err_order": "Le rouge doit venir après le jaune."
 }
