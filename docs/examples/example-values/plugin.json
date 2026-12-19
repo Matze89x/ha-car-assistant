@@ -1,0 +1,36 @@
+{
+  "id": "example-values",
+  "kind": "integration",
+  "name": "Example values",
+  "version": "1",
+  "icon": "gauge",
+  "description": "Shows values a plugin of the car already delivers as rings, bars and numbers - no code. Copy it, change the names and the signals.",
+  "l10n": {"de": {"name": "Beispiel-Werte", "description": "Zeigt Werte, die ein Plugin des Autos schon liefert, als Ringe, Balken und Zahlen - ohne Code. Kopieren, Namen und Signale ändern."}},
+  "pages": [
+    {
+      "id": "overview",
+      "kind": "display",
+      "title": "Overview",
+      "l10n": {"de": {"title": "Übersicht"}},
+      "icon": "gauge",
+      "columns": 2,
+      "live": {"signal": "example.ignition"},
+      "items": [
+        {"id": "charge", "label": "Charge", "l10n": {"de": {"label": "Ladung"}}, "shape": "ring", "signal": "example.charge", "max": 100, "unit": "%", "warn": 0.7, "danger": 0.9, "icon": "battery"},
+        {"id": "coolant", "label": "Coolant", "l10n": {"de": {"label": "Kühlmittel"}}, "shape": "bar", "signal": "example.coolant", "min": 40, "max": 120, "warn": 0.75, "danger": 0.9, "unit": "°C", "decimals": 0},
+        {"id": "speed", "label": "Speed", "l10n": {"de": {"label": "Tempo"}}, "shape": "number", "signal": "example.speed", "unit": "km/h", "unverified": true}
+      ]
+    },
+    {
+      "id": "more",
+      "kind": "display",
+      "title": "More",
+      "l10n": {"de": {"title": "Mehr"}},
+      "columns": 3,
+      "items": [
+        {"id": "oil", "label": "Oil", "shape": "bar", "signal": "example.oil", "max": 100, "unit": "%"},
+        {"id": "tyre", "label": "Tyre", "l10n": {"de": {"label": "Reifen"}}, "shape": "number", "signal": "example.tyre", "unit": "bar", "decimals": 1}
+      ]
+    }
+  ]
+}

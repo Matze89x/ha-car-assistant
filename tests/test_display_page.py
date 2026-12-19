@@ -199,3 +199,13 @@ def test_a_page_may_ask_for_one_two_or_three_columns():
     for asked, kept in ((1, 1), (2, 2), (3, 3), (4, None), (True, None), ("2", None)):
         got = addons.parse_package(json.dumps({**PKG, "pages": [{**PKG["pages"][0], "columns": asked}]}).encode())["pages"][0]
         assert got.get("columns") == kept
+
+
+def test_the_example_integration_of_the_docs_is_read_by_the_app():
+    from pathlib import Path
+
+    raw = (Path(__file__).resolve().parents[1] / "docs/examples/example-values/plugin.json").read_bytes()
+    pages = addons.parse_package(raw)["pages"]
+    assert [p["id"] for p in pages] == ["overview", "more"] and all(p["kind"] == "display" for p in pages)
+    assert pages[0]["columns"] == 2 and pages[0]["live"] == {"signal": "example.ignition"} and len(pages[0]["items"]) == 3
+    assert pages[0]["items"][1]["min"] == 40 and pages[0]["items"][1]["danger"] == 0.9
