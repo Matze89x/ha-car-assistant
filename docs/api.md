@@ -219,6 +219,10 @@ A `name` that `POST …/data` knows is a **field** (it goes through the same che
 {"ok": true, "seq": 42, "parts": {"history": 200, "data": 200}, "ignored_old": 0, "history": {"entries": 3, "ignored_old": 0, "clamped": 0, "rejected": 0}}
 ```
 
+## Every channel is open to every plugin
+
+A plugin can take any channel: every channel of the table above can be chosen in the interface list of the settings (grouped, with an icon and an example value), can be named in `claims`, is offered to Home Assistant bindings and is shown on the connection map. A channel that is added later appears in all of these at once; this is a promise of the app, kept by tests.
+
 ## Read back
 ```
 GET /api/v1/vehicles/<id>/data   →   {"ok": true, "data": {...}, "updated": {"doors": "2026-11-13T18:00:00+00:00", ...}}

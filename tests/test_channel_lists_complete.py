@@ -2,7 +2,11 @@
 (or nowhere). The lists with their own guard: icons (test_car_data_choice), Home Assistant slots (test_habridge), the connection map's catalogue
 (test_linkmap_zoom). This one guards the groups of the channel picker (``items.CATEGORY``)."""
 
-from carassistant import connectors, items
+from pathlib import Path
+
+from carassistant import connectors, items, status
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
 
 # the channels that really belong to the rest group "Position and vehicle" (not a forgotten group)
 INFO = {"place", "position", "street", "vin"}
@@ -20,3 +24,20 @@ def test_no_channel_is_in_two_groups():
         for n in names:
             assert n not in seen, f"{n} is in {seen[n]} and {cat}"
             seen[n] = cat
+
+
+def test_every_channel_is_selectable_with_icon_example_and_documented():
+    """A plugin must be able to take every channel: it is in the picker (CLAIMABLE), has an icon and an example value, and a row in both API docs
+    (the single doors, windows and tyres are described with their object)."""
+    en, de = (DOCS / "api.md").read_text(), (DOCS / "api.de.md").read_text()
+    problems = []
+    for n in sorted(connectors.CLAIMABLE - {"measured_at"}):
+        base = n.split(".")[0]
+        if n not in status.CHANNEL_ICONS:
+            problems.append(f"{n}: no icon (status.CHANNEL_ICONS)")
+        if not status.CHANNEL_SAMPLES.get(n):
+            problems.append(f"{n}: no example (status.CHANNEL_SAMPLES)")
+        for name, text in (("api.md", en), ("api.de.md", de)):
+            if f"`{base}`" not in text:
+                problems.append(f"{n}: not in docs/{name}")
+    assert problems == [], problems

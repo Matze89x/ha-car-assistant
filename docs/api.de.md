@@ -219,6 +219,10 @@ Ein `name`, den `POST …/data` kennt, ist ein **Feld** (es geht durch dieselben
 {"ok": true, "seq": 42, "parts": {"history": 200, "data": 200}, "ignored_old": 0, "history": {"entries": 3, "ignored_old": 0, "clamped": 0, "rejected": 0}}
 ```
 
+## Jeder Kanal steht jedem Plugin offen
+
+Ein Plugin kann jeden Kanal belegen: Jeder Kanal der Tabelle oben ist in der Schnittstellen-Liste der Einstellungen wählbar (gruppiert, mit Symbol und Beispielwert), lässt sich in `claims` nennen, wird den Bindungen an Home Assistant angeboten und steht auf der Verbindungskarte. Ein Kanal, der später dazukommt, erscheint überall zugleich; das ist ein Versprechen der App und wird durch Tests gehalten.
+
 ## Zurücklesen
 ```
 GET /api/v1/vehicles/<id>/data   →   {"ok": true, "data": {...}, "updated": {"doors": "2026-11-13T18:00:00+00:00", ...}}
