@@ -33,6 +33,7 @@ def pair(client):
             "UPDATE vehicle_addons SET token_id = ?, status = 'configured', settings = ? WHERE id = ?", (token_id, '{"a": "1"}', old)
         )
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", ('{"a": "other-car"}', stranger))
+        db.set_setting(conn, f"display.limits.{vid}", json.dumps({"old-one": {"p": {"t": {"lo": 1, "color": "teal"}}}}))
         conn.execute("INSERT INTO ha_bindings(addon_pk, slot, entity, options) VALUES(?,?,?,?)", (old, "speed", "sensor.x", "{}"))
         conn.execute(
             "INSERT INTO module_rows(vehicle_id, addon_id, page, sort, data, created_at) VALUES(?,?,?,?,?,?)",
@@ -57,6 +58,8 @@ def test_data_moves_to_the_new_package_and_the_old_one_rests(pair):
     with db.tx() as conn:
         n = conn.execute("SELECT * FROM vehicle_addons WHERE id = ?", (new,)).fetchone()
         o = conn.execute("SELECT * FROM vehicle_addons WHERE id = ?", (old,)).fetchone()
+        got = json.loads(db.get_setting(conn, f"display.limits.{vid}"))
+        assert got["new-one"] == got["old-one"] == {"p": {"t": {"lo": 1, "color": "teal"}}}  # the limits and colours per tile come along
         assert n["settings"] == '{"a": "1"}' and n["status"] == "configured" and not n["svc_ok"]  # the approval is NOT taken
         assert n["token_id"] == token_id and o["token_id"] is None and o["active"] == 0  # the token moved, the old one is off
         assert connectors.verify(conn, token)["vehicle_id"] == vid  # the car's connection still works with the same token

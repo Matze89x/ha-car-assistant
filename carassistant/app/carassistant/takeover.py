@@ -11,12 +11,13 @@ same time. Removing it later is the person's own step."""
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import shutil
 import sqlite3
 from pathlib import Path
 
-from . import pluginsvc
+from . import db, display, pluginsvc
 
 # Tables keyed by (vehicle_id, addon_id): rows are copied under the new id; a row that already exists under the new id stays (INSERT OR IGNORE).
 BY_ADDON_ID = ("module_rows", "vehicle_logs", "plugin_state", "signal_state", "signal_history", "plugin_usage")
@@ -44,8 +45,6 @@ def candidates(conn: sqlite3.Connection, vehicle_id: int, new_pk: int) -> list[d
     out = []
     for r in rows:
         try:
-            import json
-
             m = json.loads(r["manifest"] or "{}")
         except ValueError:
             m = {}
@@ -83,6 +82,14 @@ def copy_data(conn: sqlite3.Connection, vehicle_id: int, new_pk: int, old_pk: in
         counts["token"] = 1
     else:
         conn.execute("UPDATE vehicle_addons SET active = 0 WHERE id = ?", (old_pk,))
+    # the limits and colours the person set per tile of this package's pages (display.limits): they belong to the package id AND the car
+    key = f"{display.LIMITS}.{vehicle_id}"
+    with contextlib.suppress(TypeError, ValueError):
+        mine = json.loads(db.get_setting(conn, key, "{}") or "{}")
+        if isinstance(mine, dict) and mine.get(old["addon_id"]) and not mine.get(new["addon_id"]):
+            mine[new["addon_id"]] = json.loads(json.dumps(mine[old["addon_id"]]))
+            db.set_setting(conn, key, json.dumps(mine))
+            counts["tile_limits"] = 1
     for table in BY_ADDON_ID:
         if conn.execute(f"SELECT 1 FROM {table} WHERE vehicle_id = ? AND addon_id = ? LIMIT 1", (vehicle_id, new["addon_id"])).fetchone():
             counts[table] = (
