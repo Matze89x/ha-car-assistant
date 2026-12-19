@@ -35,14 +35,13 @@ def test_nothing_is_lost_when_the_package_is_read(kind):
 def test_every_page_is_drawn(client, kind):
     vid, slug = _car(client)
     pkg = design_pages.manifest(kind)
+    pkg_id = pkg["id"]
     client.post(f"/v/{vid}/{kind}s/upload", files={"package": ("plugin.json", json.dumps(pkg), "application/json")})
     with db.tx() as conn:
-        item = next(a for a in addons.list_for(conn, vid) if a["addon_id"] == "design-pages")
+        item = next(a for a in addons.list_for(conn, vid) if a["addon_id"] == pkg_id)
     client.post(f"/v/{vid}/{kind}s/{item['id']}/active", data={"active": "1"})
     for page in pkg["pages"]:
-        r = client.get(f"/v/{slug}/pages/design-pages/{page['id']}")
+        r = client.get(f"/v/{slug}/pages/{pkg_id}/{page['id']}")
         assert r.status_code == 200, (kind, page["id"])
-    assert (
-        "Open the manual" in client.get(f"/v/{slug}/pages/design-pages/manual").text
-        or "Anleitung" in client.get(f"/v/{slug}/pages/design-pages/manual").text
-    )
+    manual = client.get(f"/v/{slug}/pages/{pkg_id}/manual").text
+    assert "Open the manual" in manual or "Anleitung" in manual

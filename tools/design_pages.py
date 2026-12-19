@@ -9,7 +9,7 @@
 The package is made for a plugin AND for an integration (``kind`` below): both draw the same pages with the same code. Nothing in it is a real car, brand or
 person. ``tests/test_design_pages.py`` sees to it that every kind of page stays in it and none is dropped when the package is read.
 
-To look at all of it: ``python tools/design_pages.py [plugin|integration] > plugin.json`` and upload the file as a package of a car.
+To look at all of it: ``python tools/design_pages.py [plugin|integration] [--source] > plugin.json`` and upload the file as a package of a car.
 """
 
 from __future__ import annotations
@@ -33,10 +33,10 @@ ENTRY_FIELDS = [
 def manifest(kind: str = "plugin") -> dict:
     """The package for a ``plugin`` or an ``integration``."""
     return {
-        "id": "design-pages",
+        "id": "design-pages" if kind == "plugin" else "design-pages-integration",
         "kind": kind,
         "name": "Design pages",
-        "version": "1",
+        "version": "1.0.0",
         "icon": "view-dashboard",
         "description": "A made-up package: every kind of page the app can draw (entries, table, values, chart, manual).",
         "l10n": {"de": {"name": "Seiten-Muster", "description": "Ein erfundenes Paket: jede Art Seite, die die App zeichnen kann."}},
@@ -146,7 +146,16 @@ def manifest(kind: str = "plugin") -> dict:
     }
 
 
+SOURCE_MIN_APP = "0.8.22"  # the pages of a plugin, link and button blocks, table extras and ``confirm_off`` came with 0.8.22
+
 if __name__ == "__main__":
     import sys
 
-    print(json.dumps(manifest("integration" if "integration" in sys.argv else "plugin"), indent=2, ensure_ascii=False))
+    # ``--source``: the package as the sources repository holds it (offered by the Developer add-on only: ``dev_only`` in its index), with the oldest app it needs
+    print(
+        json.dumps(
+            {**manifest("integration" if "integration" in sys.argv else "plugin"), **({"min_app": SOURCE_MIN_APP} if "--source" in sys.argv else {})},
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
