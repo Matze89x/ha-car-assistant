@@ -1589,7 +1589,6 @@
   "log.problems_empty": "Nie odnotowano ostrzeżeń ani błędów.",
   "log.download": "Pobierz jako tekst",
   "addon.debug": "Debugowanie",
-  "addon.debug_on": "Debugowanie włączone",
   "dbg.filter": "Pokaż",
   "dbg.all_plugins": "Wszystkie wtyczki",
   "dbg.interval": "Interwał raportowania",
@@ -3935,5 +3934,16 @@
   "scp.inv_err": "Nie udało się wysłać tego pliku. Odczytywane są pliki PDF, obrazy i pliki tekstowe; spróbuj ponownie lub wybierz inny plik.",
   "dsp.empty": "Nie ma jeszcze nic do pokazania.",
   "dsp.none": "Brak wartości",
-  "dsp.unverified": "niesprawdzone"
+  "dsp.unverified": "niesprawdzone",
+  "dsp.live": "Na żywo",
+  "dbg.card_off": "Dodatkowy debug: wyłączony",
+  "dbg.card_on": "Dodatkowy debug: włączony",
+  "dbg.to_setting": "Do ustawienia",
+  "dsp.stand": "Stan na {when}",
+  "dsp.limits": "Dostosuj granice",
+  "dsp.l_min": "Pusty przy",
+  "dsp.l_max": "Pełny przy",
+  "dsp.l_warn": "Żółty od (%)",
+  "dsp.l_danger": "Czerwony od (%)",
+  "dsp.l_reset": "Z powrotem do pakietu"
 }

@@ -5694,7 +5694,7 @@ svg.bars text.axis { font-weight: 600; }
 .dpf-scale.low { background: linear-gradient(90deg, rgba(var(--soon-rgb), .6) 0 var(--w, 0%), rgba(var(--ok-rgb), .55) var(--w, 0%) 100%); }  /* the 12 V battery: low is the bad end */
 
 /* ---- the page kind "display" of an integration (display.py): ring, bar or number with unit, age and the mark "unverified" ---- */
-.dsp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-win, 14px); }
+.dsp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--sp-win, 14px); }
 .dsp-grid .dsp { margin: 0; display: flex; align-items: center; gap: 14px; }
 .dsp.dsp-k-bar, .dsp.dsp-k-number { display: block; }
 .dsp-ring { position: relative; width: 96px; flex: none; }
@@ -5716,3 +5716,20 @@ svg.bars text.axis { font-weight: 600; }
 .dsp-v b { font-size: 24px; }
 .dsp-a { display: block; margin-top: 4px; color: var(--muted); }
 .dsp.stale { opacity: .55; }
+
+@media (min-width: 560px) { .dsp-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
+@media (max-width: 559px) { .dsp-grid .dsp.dsp-k-ring { flex-direction: column; text-align: center; } .dsp-grid .dsp-ring { width: 84px; } .dsp-grid .dsp-h { justify-content: center; } }
+.dsp-line { height: 44px; margin: 8px 0 2px; } .dsp-line > svg { display: block; width: 100%; height: 100%; }
+.dsp-live { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 var(--sp-win, 14px); color: var(--ok); font-weight: 600; }
+.dsp-live i { width: 8px; height: 8px; border-radius: 999px; background: var(--ok); }
+.field-hit { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--r-m); }
+.dsp-sp .sp-line { fill: none; stroke: var(--ok); stroke-width: 1.5; vector-effect: non-scaling-stroke; } .dsp-cut { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.dsp-stand { margin: var(--sp-win, 14px) 0 0; color: var(--muted); font-size: 13px; }
+.dsp { position: relative; } .dsp-go { color: inherit; text-decoration: none; } .dsp-go::after { content: ""; position: absolute; inset: 0; border-radius: var(--r-l); }
+.dsp-grid.dsp-n1 { grid-template-columns: 1fr; }
+.dsp-grid.dsp-n2, .dsp-grid.dsp-n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .dsp-grid.dsp-n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.dsp-edit { margin: var(--sp-win, 14px) 0 0; } .dsp-edit > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; list-style: none; } .dsp-edit > summary::-webkit-details-marker { display: none; }
+.dsp-lim { display: grid; gap: var(--sp-win, 14px); margin-top: var(--sp-win, 14px); }
+.dsp-lim-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .dsp-lim-row > b { grid-column: 1 / -1; }
+@media (min-width: 760px) { .dsp-lim-row { grid-template-columns: 160px repeat(4, minmax(0, 1fr)); align-items: end; } .dsp-lim-row > b { grid-column: auto; padding-bottom: 12px; } }

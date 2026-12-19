@@ -2,11 +2,13 @@
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
 {# the page kind "display" (display.py, docs/integrations.md): named values as ring, bar or number with unit, age and the mark "unverified" #}
-{% call page_head(mod.icon, page.title, help='integration-pages') %}{% endcall %}
+{% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% endcall %}
+<div id="dsp-root"{% if live %} data-dsp-refresh="5"{% endif %}>
+{% if live %}<div class="dsp-live" role="status"><i aria-hidden="true"></i>{{ _('dsp.live') }}</div>{% endif %}
 {% if not dsp %}
 <div class="card empty-state">{{ icon(mod.icon, 36) }}<p>{{ page.empty or _('dsp.empty') }}</p></div>
 {% else %}
-<div class="dsp-grid">
+<div class="dsp-grid{{ ' dsp-n' ~ page.columns if page.columns }}">
   {% for d in dsp %}
   <section class="card dsp dsp-k-{{ d.shape }} {{ d.state }}{{ ' stale' if d.stale }}" data-dsp="{{ d.id }}">
     {% if d.shape == 'ring' %}
@@ -19,15 +21,33 @@
     </div>
     {% endif %}
     <div class="dsp-t">
-      <div class="dsp-h">{{ icon(d.icon, 18) }}<span class="dsp-l">{{ d.label }}</span>{% if d.unverified %}<span class="badge">{{ _('dsp.unverified') }}</span>{% endif %}</div>
+      <div class="dsp-h">{{ icon(d.icon, 18) }}{% if d.link %}<a class="dsp-l dsp-go" href="{{ base }}/v/{{ v.slug }}/m/{{ mod.addon_id }}/{{ d.link.page }}{{ '?key=' ~ d.link.key if d.link.key }}">{{ d.label }}</a>{% else %}<span class="dsp-l">{{ d.label }}</span>{% endif %}{% if d.unverified %}<span class="badge">{{ _('dsp.unverified') }}</span>{% endif %}</div>
       {% if d.shape == 'bar' %}
       <div class="dsp-barline" role="img" aria-label="{{ d.label }}"><i style="width: {{ d.pct if d.pct is not none else 0 }}%"></i></div>
       {% endif %}
       {% if d.shape != 'ring' %}<div class="dsp-v"><b>{{ d.text if d.text is not none else '–' }}</b>{% if d.unit and d.text is not none %}<small>{{ d.unit }}</small>{% endif %}</div>{% endif %}
-      <small class="dsp-a">{{ d.ago if d.text is not none else _('dsp.none') }}</small>
+      {% if d.line %}<div class="dsp-line">{{ d.line|safe }}</div>{% endif %}
+      <small class="dsp-a">{% if d.text is none %}{{ _('dsp.none') }}{% elif live %}{{ _('dsp.live') }}{% else %}{{ d.own or (d.ago if not stand else '') }}{% endif %}</small>
     </div>
   </section>
   {% endfor %}
 </div>
+{% if dsp|selectattr('adjust')|list %}
+<details class="card dsp-edit"><summary>{{ icon('equalizer', 18) }}<span>{{ _('dsp.limits') }}</span></summary>
+  <form class="dsp-lim" method="post" action="#">
+    {% for d in dsp if d.adjust %}
+    <div class="dsp-lim-row"><b>{{ d.label }}</b>
+      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_min') }}</span><input type="number" step="any" value="{{ d.lo }}" inputmode="decimal"></label>
+      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_max') }}</span><input type="number" step="any" value="{{ d.hi if d.hi is not none else '' }}" inputmode="decimal"></label>
+      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_warn') }}</span><input type="number" min="1" max="99" value="{{ d.warn_pct }}" inputmode="numeric"></label>
+      <label class="tf-field"><span class="tf-l">{{ _('dsp.l_danger') }}</span><input type="number" min="1" max="99" value="{{ d.danger_pct }}" inputmode="numeric"></label>
+    </div>
+    {% endfor %}
+    <div class="form-bar"><button type="button" class="ghost-btn small" disabled>{{ icon('refresh', 16) }}<span>{{ _('dsp.l_reset') }}</span></button><button type="button" class="primary" disabled>{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
+  </form>
+</details>
 {% endif %}
+{% if stand %}<p class="dsp-stand">{{ _('dsp.stand', when=stand) }}</p>{% endif %}
+{% endif %}
+</div>
 {% endblock %}

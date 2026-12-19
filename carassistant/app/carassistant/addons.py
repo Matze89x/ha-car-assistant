@@ -20,6 +20,7 @@ from . import items as item_rows
 
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{1,40}$")
 KEY = re.compile(r"^[a-z][a-z0-9_]{0,30}$")
+SIGNAL = re.compile(r"^[a-z][a-z0-9_.]{0,63}$")  # a free signal / series name
 KINDS = ("plugin", "integration")
 MIN_APP = re.compile(r"^\d{1,4}(\.\d{1,4}){1,3}$")
 
@@ -896,14 +897,18 @@ def _display_source(item: dict, signal_key: str, data_key: str) -> dict:
     return {}
 
 
-def _display_page(page: dict) -> dict:
-    """A page of the kind ``display`` (docs/integrations.md): named values drawn as a ring, a bar or a number, with their unit, age and an "unverified" mark.
-    Only a description; the values come from what the plugins of the car already deliver (``signal`` / ``data``, like the value tiles), a ring or bar fills
-    as value / ``max`` (a fixed number, or the value of ``max_signal`` / ``max_data``, for example a limit the car reports) limited to 0..1."""
+def _num(value, low: float, high: float):
+    return value if isinstance(value, int | float) and not isinstance(value, bool) and low < value <= high else None
+
+
+def _display_items(raw, seen: list[dict] | None = None) -> list[dict]:
+    """The items of a ``display`` page (from the package, or from the service of a plugin at run time) cleaned the same way; at most MAX_DISPLAY_ITEMS."""
     from . import icons
 
-    items: list[dict] = []
-    for item in (page.get("items") if isinstance(page.get("items"), list) else [])[:MAX_DISPLAY_ITEMS]:
+    items: list[dict] = list(seen or [])
+    for item in (raw if isinstance(raw, list) else [])[:MAX_DISPLAY_ITEMS]:
+        if len(items) >= MAX_DISPLAY_ITEMS:
+            break
         if (
             not isinstance(item, dict)
             or not isinstance(item.get("id"), str)
@@ -930,31 +935,80 @@ def _display_page(page: dict) -> dict:
             limit = _display_source(item, "max_signal", "max_data")
             if limit:
                 out.update(limit)
-            mx = item.get("max")
-            if isinstance(mx, int | float) and not isinstance(mx, bool) and 0 < mx <= 1_000_000:
+            mx = _num(item.get("max"), 0, 1_000_000)
+            if mx is not None:
                 out["max"] = mx
             if "max" not in out and not limit:
                 out["max"] = 100  # a percentage by default
-            warn = item.get("warn")
-            if isinstance(warn, int | float) and not isinstance(warn, bool) and 0 < warn < 1:
-                out["warn"] = warn  # from this share of the limit on the value is drawn as "soon"
+            mn = item.get("min")
+            if isinstance(mn, int | float) and not isinstance(mn, bool) and -1_000_000 <= mn < 1_000_000:
+                out["min"] = mn  # the empty end of the ring or bar (default 0)
+            warn = _num(item.get("warn"), 0, 1)
+            if warn is not None and warn < 1:
+                out["warn"] = warn  # from this share of the range on the value is drawn as "soon"
+            danger = _num(item.get("danger"), 0, 1)
+            if danger is not None and danger < 1:
+                out["danger"] = danger  # from this share on it is drawn as "overdue" (red); without it red comes when the ring is full
         if item.get("unverified") is True:
             out["unverified"] = True
+        link = item.get("link")
+        if isinstance(link, dict) and isinstance(link.get("page"), str) and KEY.match(link["page"]):
+            out["link"] = {
+                "page": link["page"],
+                **(
+                    {"key": link["key"]}
+                    if isinstance(link.get("key"), str) and SIGNAL.match(link["key"]) and len(link["key"]) <= 40
+                    else {}
+                ),
+            }  # a tap opens that page of the package (a frame page), at the value ``key``
+        hist = item.get("history")
+        if hist is True or (isinstance(hist, str) and SIGNAL.match(hist)):
+            out["history"] = (
+                hist if isinstance(hist, str) else True
+            )  # draws a line of the last drives: the key of the series, or the signal name
         if _l10n(item.get("l10n"), {"label": 40, "unit": 16}):
             out["l10n"] = _l10n(item.get("l10n"), {"label": 40, "unit": 16})
         items.append(out)
-    return {
+    return items
+
+
+def _route(value) -> str:
+    """A path of the own service of a plugin the app asks (GET, never anything else): ``/name/file.json``."""
+    if isinstance(value, str) and re.fullmatch(r"/[A-Za-z0-9_./-]{1,100}", value) and ".." not in value:
+        return value
+    return ""
+
+
+def _display_page(page: dict) -> dict:
+    """A page of the kind ``display`` (docs/integrations.md): named values drawn as a ring, a bar or a number, with their unit, age and an "unverified" mark.
+    Only a description; the values come from what the plugins of the car already deliver (``signal`` / ``data``, like the value tiles), a ring or bar fills
+    as (value - ``min``) / (``max`` - ``min``) (``max``: a fixed number, or the value of ``max_signal`` / ``max_data``) limited to 0..1.
+    Optional page keys: ``icon``, ``columns`` (1, 2 or 3 tiles side by side), ``live`` (``{"signal"}``: while it is true the page says Live), ``history_route`` (the series of the drives the plugin
+    recorded, from a service of the car; how many is the plugin's own setting), ``items_route`` (more items from a service of the car, at run time)."""
+    from . import icons
+
+    out = {
         "id": page["id"],
         "kind": "display",
         "title": _text(page, "title", 60) or page["id"],
+        "icon": page.get("icon") if page.get("icon") in icons.ICONS else "",
         "item": "",
         "empty": _text(page, "empty", 160),
         "sortable": False,
         "search": False,
         "l10n": _l10n(page.get("l10n"), {"title": 60, "empty": 160}),
         "fields": [],
-        "items": items,
+        "items": _display_items(page.get("items")),
     }
+    if page.get("columns") in (1, 2, 3) and not isinstance(page.get("columns"), bool):
+        out["columns"] = page["columns"]  # how many tiles stand side by side (default: as many as fit)
+    live = page.get("live")
+    if isinstance(live, dict) and isinstance(live.get("signal"), str) and SIGNAL.match(live["signal"]):
+        out["live"] = {"signal": live["signal"]}
+    for key in ("history_route", "items_route"):
+        if _route(page.get(key)):
+            out[key] = _route(page[key])
+    return out
 
 
 def _order(raw, fields: list[dict]) -> dict | None:
@@ -2101,6 +2155,9 @@ def parse_package(raw: bytes) -> dict:
         **({"claims": claims} if claims else {}),
         **({"docs": docs} if docs else {}),
         **({"min_app": min_app} if min_app else {}),
+        **(
+            {"debug_field": data["debug_field"]} if isinstance(data.get("debug_field"), str) and KEY.match(data["debug_field"]) else {}
+        ),  # the setting that switches the plugin's own extra debugging: the log page links to it
         **({"reminders": reminders} if reminders else {}),
         **({"pages": pages, "nav": data.get("nav") is not False} if pages else {}),
         **({"import": importers} if importers and pages else {}),

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
@@ -98,7 +100,11 @@ def _frame_address(request: Request, conn, vehicle, page: dict) -> str:
     css = quote(f"{base}/frame-theme.css?theme={theme}", safe="")
     kit = quote(f"{base}/frame-kit.css?theme={theme}", safe="")
     tiles = quote(f"{base}/tiles", safe="")
-    return f"{base}{page['route']}{sep}lang={config.language()}&car={vehicle['id']}&units={units.of().system}&theme={theme}&css={css}&kit={kit}&tiles={tiles}"
+    key = request.query_params.get(
+        "key", ""
+    )  # a tile of a display page leads to the big view of ONE value: only a plain series name is handed on
+    extra = f"&key={key}" if re.fullmatch(r"[a-z][a-z0-9_.]{0,39}", key) else ""
+    return f"{base}{page['route']}{sep}lang={config.language()}&car={vehicle['id']}&units={units.of().system}&theme={theme}&css={css}&kit={kit}&tiles={tiles}{extra}"
 
 
 def section_tabs(vehicle, mod: dict, page: dict) -> list[dict] | None:
@@ -145,6 +151,9 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             from . import display
 
             lang = config.language()
+            lines = display.series(vid, page) if any(i.get("history") for i in page.get("items", [])) else {}
+            rows = display.build(conn, vid, page, i18n.translator(lang), lang, lines)
+            live = display.is_live(conn, vid, page)
             return render(
                 request,
                 "display_page.html",
@@ -153,8 +162,10 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 mod=mod,
                 page=page,
                 section_tabs=section_tabs(vehicle, mod, page),
-                dsp=display.build(conn, vid, page, i18n.translator(lang), lang),
+                dsp=rows,
                 ring=display.RING,
+                live=live,
+                stand="" if live else display.stand(rows),
             )
         if page.get("kind") == "plan":
             from . import reminders

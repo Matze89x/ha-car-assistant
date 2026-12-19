@@ -93,3 +93,109 @@ def test_another_car_sees_nothing_of_the_values(client):
     _install(client, other_vid, PKG)
     assert "2100" in client.get(f"/v/{slug}/m/display-demo").text
     assert "2100" not in client.get(f"/v/{other_slug}/m/display-demo").text
+
+
+def test_page_keys_icon_live_range_routes_and_item_range_are_cleaned():
+    page = {
+        **PKG["pages"][0],
+        "icon": "gauge",
+        "live": {"signal": "power.clamp15"},
+        "history_route": "/jarlog/history.json",
+        "items_route": "http://evil/x",  # not a path: dropped
+        "items": [{"id": "a", "signal": "s.a", "shape": "ring", "min": 10, "max": 90, "warn": 0.5, "danger": 0.8, "history": "perf.rpm"}],
+    }
+    got = addons.parse_package(json.dumps({**PKG, "pages": [page]}).encode())["pages"][0]
+    assert got["icon"] == "gauge" and got["live"] == {"signal": "power.clamp15"}
+    assert "range" not in got
+    assert got["history_route"] == "/jarlog/history.json" and "items_route" not in got
+    item = got["items"][0]
+    assert (item["min"], item["max"], item["warn"], item["danger"], item["history"]) == (10, 90, 0.5, 0.8, "perf.rpm")
+
+
+def test_min_and_danger_set_the_fill_and_the_colour(client):
+    vid = _car(client)[0]
+    page = {
+        "id": "v",
+        "kind": "display",
+        "title": "V",
+        "items": [{"id": "a", "label": "A", "shape": "bar", "signal": "t.a", "min": 50, "max": 150, "warn": 0.5, "danger": 0.8}],
+    }
+    from carassistant import display, i18n
+
+    _signal(vid, "t.a", "100")
+    with db.tx() as conn:
+        row = display.build(conn, vid, addons._display_page(page), i18n.translator("en"), "en")[0]
+    assert row["pct"] == 50.0 and row["state"] == "soon"
+    _signal(vid, "t.a", "135")
+    with db.tx() as conn:
+        row = display.build(conn, vid, addons._display_page(page), i18n.translator("en"), "en")[0]
+    assert row["state"] == "overdue" and row["when"]
+
+
+def test_live_needs_a_true_fresh_signal_and_the_choice_falls_back_to_the_default(client):
+    vid = _car(client)[0]
+    from carassistant import display
+
+    page = {"live": {"signal": "power.clamp15"}}
+    with db.tx() as conn:
+        assert display.is_live(conn, vid, page) is False
+    _signal(vid, "power.clamp15", "true")
+    with db.tx() as conn:
+        assert display.is_live(conn, vid, page) is True
+    _signal(vid, "power.clamp15", "true", datetime.now(UTC) - timedelta(minutes=10))
+    with db.tx() as conn:
+        assert display.is_live(conn, vid, page) is False
+
+
+def test_the_drives_are_read_from_the_service_thinned_and_drawn_with_cut_marks(client, monkeypatch):
+    from carassistant import display, pluginsvc
+
+    asked = []
+
+    def fake(vehicle_id, path, query="", **kw):
+        asked.append((path, query))
+        return {
+            "drives": [
+                {"samples": [[i, {"perf.rpm": float(i), "x": "no"}] for i in range(500)]},
+                {"samples": [[0, {"perf.rpm": 7.0}], [1, {"perf.rpm": 9.0}]]},
+            ]
+        }
+
+    monkeypatch.setattr(pluginsvc, "fetch_json", fake)
+    page = {"history_route": "/jarlog/history.json"}
+    got = display.series(1, page)
+    assert asked == [("/jarlog/history.json", "")] and [len(d) for d in got["perf.rpm"]] == [120, 2] and "x" not in got
+    svg = display.line_svg(got["perf.rpm"])
+    assert "dsp-cut" in svg and svg.count("M") >= 3  # one cut between the two drives
+    assert "dsp-cut" not in display.line_svg([[1.0, 2.0, 3.0]])  # one drive: no cut mark
+    assert display.series(1, {}) == {}  # no route: nothing is asked
+
+
+def test_the_common_time_stands_once_and_a_different_one_stays_on_its_item():
+    from carassistant import display
+
+    rows = [
+        {"when": "19.12.2026 14:05", "text": "1"},
+        {"when": "19.12.2026 14:05", "text": "2"},
+        {"when": "18.12.2026 09:00", "text": "3"},
+        {"when": "", "text": None},
+    ]
+    assert display.stand(rows) == "19.12.2026 14:05"
+    assert [r["own"] for r in rows] == ["", "", "18.12.2026 09:00", ""]
+    assert display.stand([{"when": "", "text": None}]) == ""
+
+
+def test_a_tile_may_lead_to_a_page_of_the_package_at_one_value():
+    items = [
+        {"id": "a", "signal": "s.a", "link": {"page": "verlauf", "key": "perf.rpm"}},
+        {"id": "b", "signal": "s.b", "link": {"page": "Bad Page"}},  # not a page id: no link
+        {"id": "c", "signal": "s.c", "link": {"page": "scan", "key": "Not A Key"}},  # a key that is no series name is left out
+    ]
+    got = addons.parse_package(json.dumps({**PKG, "pages": [{**PKG["pages"][0], "items": items}]}).encode())["pages"][0]["items"]
+    assert got[0]["link"] == {"page": "verlauf", "key": "perf.rpm"} and "link" not in got[1] and got[2]["link"] == {"page": "scan"}
+
+
+def test_a_page_may_ask_for_one_two_or_three_columns():
+    for asked, kept in ((1, 1), (2, 2), (3, 3), (4, None), (True, None), ("2", None)):
+        got = addons.parse_package(json.dumps({**PKG, "pages": [{**PKG["pages"][0], "columns": asked}]}).encode())["pages"][0]
+        assert got.get("columns") == kept

@@ -1626,7 +1626,6 @@
   "ifc.more": "Fonctionnement des interfaces :",
   "log.all": "Tout",
   "log.problems": "Problèmes",
-  "addon.debug_on": "Débogage actif",
   "addon.debug": "Débogage",
   "dbg.state_on": "Activé : le plugin est invité à envoyer ses lignes de journal.",
   "dbg.state_off": "Désactivé : aucune ligne de journal n'est acceptée.",
@@ -3902,5 +3901,16 @@
   "scp.inv_err": "Ce fichier n'a pas pu être envoyé. Les PDF, images et fichiers texte peuvent être lus ; réessayez ou choisissez un autre fichier.",
   "dsp.empty": "Rien à afficher pour le moment.",
   "dsp.none": "Pas encore de valeur",
-  "dsp.unverified": "non vérifié"
+  "dsp.unverified": "non vérifié",
+  "dsp.live": "En direct",
+  "dbg.card_off": "Débogage supplémentaire : désactivé",
+  "dbg.card_on": "Débogage supplémentaire : activé",
+  "dbg.to_setting": "Vers le réglage",
+  "dsp.stand": "État au {when}",
+  "dsp.limits": "Ajuster les limites",
+  "dsp.l_min": "Vide à",
+  "dsp.l_max": "Plein à",
+  "dsp.l_warn": "Jaune dès (%)",
+  "dsp.l_danger": "Rouge dès (%)",
+  "dsp.l_reset": "Revenir au paquet"
 }

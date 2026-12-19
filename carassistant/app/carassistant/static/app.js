@@ -1935,3 +1935,32 @@ document.addEventListener("input", function (event) {
   if (!event.target.matches || !event.target.matches(".jin-search [data-find]")) { return; }
   event.stopPropagation(); found(event.target.closest(".jin-search"));
 }, true);
+
+
+// The page kind "display": while the car says Live (data-dsp-refresh="5") the values are read again every few seconds, the rest of the page stays.
+(function () {
+  var root = document.getElementById("dsp-root");
+  if (!root || !root.getAttribute("data-dsp-refresh") || !window.fetch) { return; }
+  var seconds = Math.max(2, parseInt(root.getAttribute("data-dsp-refresh"), 10) || 5);
+  window.setInterval(function () {
+    if (document.hidden) { return; }
+    window.fetch(window.location.href, { credentials: "same-origin" }).then(function (r) { return r.text(); }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, "text/html");
+      var next = doc.getElementById("dsp-root");
+      if (next) { root.innerHTML = next.innerHTML; root.setAttribute("data-dsp-refresh", next.getAttribute("data-dsp-refresh") || ""); }
+    }).catch(function () {});
+  }, seconds * 1000);
+})();
+
+
+// A link such as ".../settings#field-mode" leads to that field of the settings: it scrolls into view and is marked for a moment (the CSP forbids inline scripts).
+(function () {
+  var m = /^#field-([a-z][a-z0-9_]*)$/.exec(window.location.hash || "");
+  if (!m) { return; }
+  var el = document.querySelector('[name="' + m[1] + '"]');
+  if (!el) { return; }
+  var box = el.closest("label, .ad-row, .card") || el;
+  box.classList.add("field-hit");
+  if (box.scrollIntoView) { box.scrollIntoView({ block: "center" }); }
+  window.setTimeout(function () { box.classList.remove("field-hit"); }, 4000);
+})();

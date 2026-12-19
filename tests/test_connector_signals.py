@@ -209,7 +209,7 @@ def test_debug_button_of_one_plugin_and_retention_by_days(client):
         seen = {r["addon_id"] for r in conn.execute("SELECT addon_id FROM vehicle_traffic")}
     assert seen == {"alpha-plug"}  # only the plugin with its button on is watched
     info = client.get(f"/v/{vid}/integrations/{pks['alpha']}/info?tab=logs").text  # the log page says so and points to the settings
-    assert "Debug is on" in info and f"/integrations/{pks['alpha']}/settings" in info
+    assert "Additional debug: on" in info and f"/integrations/{pks['alpha']}/settings" in info
     page = client.get(
         f"/v/{vid}/integrations/{pks['alpha']}/settings"
     ).text  # the switch sits in the settings of every plugin, with its time

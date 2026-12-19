@@ -19,7 +19,7 @@ from carassistant import addons, codingimport, i18n, icons
 
 KNOWN = {
     "id", "kind", "name", "version", "description", "author", "homepage", "icon", "nav", "settings", "pages", "reminders", "tiles", "interfaces", "docs", "downloads",
-    "l10n", "connection_file", "simulation", "service", "setup", "bundles", "files", "capabilities", "settings_page", "buttons", "connector", "bridge", "claims", "import", "min_app", "emergency",
+    "l10n", "connection_file", "simulation", "service", "setup", "bundles", "files", "capabilities", "settings_page", "buttons", "connector", "bridge", "claims", "import", "min_app", "emergency", "debug_field",
 }  # fmt: skip
 READABLE = {
     ".py",

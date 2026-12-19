@@ -641,6 +641,32 @@ def stop(pk: int, wait: float = 5.0) -> None:
             proc.wait(2)
 
 
+def fetch_json(vehicle_id: int, path: str, query: str = "", timeout: float = 4.0, limit: int = 262_144):
+    """The APP asks a running service OF THIS CAR for a JSON file (GET only): the page kind ``display`` draws lines and items from it. The route must belong
+    to a service of the same vehicle; the answer is cut at ``limit`` bytes. ``None``: not running, no answer, not JSON."""
+    route = route_for(path)
+    if not route:
+        return None
+    with db.tx() as conn:
+        row = conn.execute("SELECT vehicle_id FROM vehicle_addons WHERE id = ?", (route["pk"],)).fetchone()
+    if not row or row["vehicle_id"] != vehicle_id:
+        return None
+    import http.client
+
+    conn = http.client.HTTPConnection("127.0.0.1", route["port"], timeout=timeout)
+    try:
+        conn.request("GET", path + (("?" + query) if query else ""), headers={"X-CA-Vehicle": str(vehicle_id), "X-CA-User": ""})
+        response = conn.getresponse()
+        raw = response.read(limit + 1)
+        if response.status != 200 or len(raw) > limit:
+            return None
+        return json.loads(raw)
+    except (OSError, http.client.HTTPException, ValueError):
+        return None
+    finally:
+        conn.close()
+
+
 def restart(pk: int) -> None:
     """After the settings changed: the service starts again with the new settings.json."""
     stop(pk)

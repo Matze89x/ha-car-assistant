@@ -9,10 +9,11 @@ import contextlib
 import sqlite3
 from datetime import UTC, datetime
 
-from . import connectors, linkmap_ui, widgets
+from . import addons, connectors, linkmap_ui, pluginsvc, widgets
 
 STALE_HOURS = 12
 RING = {"size": 100, "mid": 50, "radius": 42}
+LIVE_SECONDS = 120  # the ignition signal must be this fresh to say "Live"
 
 
 def _number(text) -> float | None:
@@ -37,7 +38,110 @@ def _stale(stamp: str | None) -> bool:
     return False
 
 
-def build(conn: sqlite3.Connection, vehicle_id: int, page: dict, t, lang: str) -> list[dict]:
+def _when(stamp: str | None, lang: str) -> str:
+    """Date and time of a value in the time of the server ("19.12.2026 14:05" / "2026-12-19 14:05")."""
+    if not stamp:
+        return ""
+    with contextlib.suppress(ValueError):
+        when = datetime.fromisoformat(stamp)
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=UTC)
+        when = when.astimezone()
+        return when.strftime("%d.%m.%Y %H:%M" if lang in ("de", "pl", "fr") else "%Y-%m-%d %H:%M")
+    return ""
+
+
+def is_live(conn: sqlite3.Connection, vehicle_id: int, page: dict) -> bool:
+    """The page says Live while the signal named by ``live.signal`` is true and was reported a moment ago."""
+    name = (page.get("live") or {}).get("signal")
+    if not name:
+        return False
+    row = conn.execute("SELECT value, updated FROM vehicle_signals WHERE vehicle_id = ? AND name = ?", (vehicle_id, name)).fetchone()
+    if not row or str(row["value"]).strip().lower() not in ("1", "true", "yes", "on"):
+        return False
+    with contextlib.suppress(ValueError):
+        when = datetime.fromisoformat(row["updated"])
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=UTC)
+        return (datetime.now(UTC) - when).total_seconds() <= LIVE_SECONDS
+    return False
+
+
+def series(vehicle_id: int, page: dict) -> dict[str, list[list[float]]]:
+    """The lines of the drives the plugin recorded, asked from a service of the car (``history_route``): ``{"perf.rpm": [[drive 1 values], [drive 2 values]]}``,
+    oldest first. How many drives are kept is the plugin's own setting. Nothing when the page has no route or the service does not answer."""
+    route = page.get("history_route")
+    if not route:
+        return {}
+    data = pluginsvc.fetch_json(vehicle_id, route)
+    out: dict[str, list[list[float]]] = {}
+    if not isinstance(data, dict):
+        return out
+    for drive in (data.get("drives") if isinstance(data.get("drives"), list) else [])[:50]:
+        mine: dict[str, list[float]] = {}
+        for sample in (drive.get("samples") if isinstance(drive, dict) and isinstance(drive.get("samples"), list) else [])[:5000]:
+            if isinstance(sample, list) and len(sample) == 2 and isinstance(sample[1], dict):
+                for key, val in sample[1].items():
+                    if isinstance(key, str) and isinstance(val, int | float) and not isinstance(val, bool):
+                        mine.setdefault(key, []).append(float(val))
+        for key, vals in mine.items():
+            if len(vals) > 120:  # thin a drive, the shape stays
+                step = len(vals) / 120
+                vals = [vals[int(i * step)] for i in range(120)]
+            out.setdefault(key, []).append(vals)
+    return out
+
+
+def line_svg(drives: list[list[float]], width: int = 160, height: int = 44) -> str:
+    """A small line of several drives one after the other; where a drive ends a thin vertical cut mark stands (class ``dsp-cut``)."""
+    drives = [d for d in drives if d]
+    flat = [v for d in drives for v in d]
+    if len(flat) < 2:
+        return ""
+    lo, hi = min(flat), max(flat)
+    span = (hi - lo) or 1.0
+    pad = 5.0
+    step = width / (len(flat) - 1)
+    paths, cuts, i = [], [], 0
+    for n, d in enumerate(drives):
+        pts = []
+        for v in d:
+            pts.append(f"{'M' if not pts else 'L'}{i * step:.1f},{pad + (height - 2 * pad) * (1 - (v - lo) / span):.1f}")
+            i += 1
+        paths.append(" ".join(pts))
+        if n < len(drives) - 1:
+            cuts.append(f"M{(i - 0.5) * step:.1f},0V{height}")
+    return (
+        f'<svg class="spark dsp-sp" viewBox="0 0 {width} {height}" preserveAspectRatio="none" role="img" xmlns="http://www.w3.org/2000/svg">'
+        + (f'<path class="dsp-cut" d="{" ".join(cuts)}"/>' if cuts else "")
+        + f'<path class="sp-line" d="{" ".join(paths)}"/></svg>'
+    )
+
+
+def stand(rows: list[dict]) -> str:
+    """The time most items share (the values of one car usually arrive together): it is written once under the window; an item that differs
+    keeps its own time (``row["own"]``). Nothing when no item has a time."""
+    times = [r["when"] for r in rows if r["when"] and r["text"] is not None]
+    common = max(set(times), key=times.count) if times else ""
+    for r in rows:
+        r["own"] = r["when"] if r["when"] and r["when"] != common and r["text"] is not None else ""
+    return common
+
+
+def items_of(vehicle_id: int, page: dict) -> list[dict]:
+    """The items of the page: the ones of the package, then what a service of the car adds at run time (``items_route``), cleaned the same way."""
+    items = page.get("items", [])
+    route = page.get("items_route")
+    if route:
+        data = pluginsvc.fetch_json(vehicle_id, route)
+        if isinstance(data, dict):
+            items = addons._display_items(data.get("items"), list(items))
+    return items
+
+
+def build(
+    conn: sqlite3.Connection, vehicle_id: int, page: dict, t, lang: str, lines: dict[str, list[list[float]]] | None = None
+) -> list[dict]:
     """The items of a display page as the template draws them: ``label``, ``shape``, ``text`` (the value as written, None = no value yet), ``unit``,
     ``frac`` (0..1 or None), ``state`` (ok / soon / overdue / none), ``ago``, ``stale``, ``unverified``."""
     signals = {
@@ -57,7 +161,7 @@ def build(conn: sqlite3.Connection, vehicle_id: int, page: dict, t, lang: str) -
         return None
 
     out = []
-    for item in page.get("items", []):
+    for item in items_of(vehicle_id, page):
         label, own = _label(item, lang)
         found = read(item, "signal", "data")
         value = _number(found[0]) if found else None
@@ -71,11 +175,13 @@ def build(conn: sqlite3.Connection, vehicle_id: int, page: dict, t, lang: str) -
             got = read(item, "max_signal", "max_data")
             limit = _number(got[0]) if got else limit
         frac = None
-        if item["shape"] != "number" and value is not None and limit:
-            frac = max(0.0, min(1.0, value / limit))
+        low = item.get("min", 0)
+        if item["shape"] != "number" and value is not None and limit and limit > low:
+            frac = max(0.0, min(1.0, (value - low) / (limit - low)))
         state = "none"
         if frac is not None:
-            state = "overdue" if frac >= 1 else ("soon" if item.get("warn") and frac >= item["warn"] else "ok")
+            red = item.get("danger", 1)
+            state = "overdue" if frac >= red else ("soon" if item.get("warn") and frac >= item["warn"] else "ok")
         stamp = found[1] if found else None
         unit = widgets.tile_unit({"unit": item.get("unit", ""), "l10n": {lang: own}}) if item.get("unit") else ""
         out.append(
@@ -90,8 +196,18 @@ def build(conn: sqlite3.Connection, vehicle_id: int, page: dict, t, lang: str) -
                 "pct": round(frac * 100, 1) if frac is not None else None,
                 "state": state,
                 "ago": linkmap_ui.ago(stamp, t) if stamp else "",
+                "when": _when(stamp, lang),
+                "line": line_svg((lines or {}).get(item["history"] if isinstance(item.get("history"), str) else item.get("signal", ""), []))
+                if item.get("history")
+                else "",
                 "stale": _stale(stamp),
                 "unverified": bool(item.get("unverified")),
+                "link": item.get("link"),
+                "adjust": item["shape"] != "number",
+                "lo": item.get("min", 0),
+                "hi": limit,
+                "warn_pct": round(item["warn"] * 100) if item.get("warn") else "",
+                "danger_pct": round(item["danger"] * 100) if item.get("danger") else "",
             }
         )
     return out

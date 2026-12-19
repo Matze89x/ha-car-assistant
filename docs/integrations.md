@@ -159,6 +159,12 @@ Two more page kinds are drawn by the app itself from the data of the car, like t
 - **Unit and digits:** `unit`, `decimals` (0-3), texts per language in `l10n`.
 - **Age:** every item shows when the value was delivered ("5 min ago"); a value older than 12 hours stays, drawn grey.
 - **`unverified`:** `true` marks an item whose source is not checked yet; it carries the tag *unverified*.
+- **Range and colours:** `min` is the empty end of a ring or bar (default 0), so it fills as (value - `min`) / (limit - `min`). `warn` and `danger` (each between 0 and 1) draw the item "soon" (yellow) and "due" (red) from that share of the range on; without `danger` red comes when the ring is full.
+- **Page keys (all optional):** `icon` (a symbol of the app, shown in the page head), `columns` (`1`, `2` or `3` tiles side by side; without it as many as fit; three columns become two on a narrow screen), `live` (`{"signal": "power.clamp15"}`: while that signal is true and was delivered in the last two minutes the page says a green *Live* and reads the values again every 5 seconds; otherwise every item shows the date and time of its last value), `history_route` and `items_route` (see below).
+- **A line of the last drives:** an item with `"history": true` (or `"history": "<series name>"`, default its signal name) draws a line. The app asks the service of a plugin **of the same car** (`history_route`, a path such as `/name/history.json`, GET only, 4 s, 256 kB) (without a query: how many drives it keeps is the plugin's own setting) and expects `{"drives": [{"start": .., "end": .., "samples": [[time, {"series name": number}]]}]}`; each drive is thinned to 120 points and drawn one after the other; a thin dashed cut mark shows where a drive ended. Without an answer the item stays without a line.
+- **A tap on a tile:** `"link": {"page": "verlauf", "key": "perf.rpm"}` makes the name of the tile a link to another page of the package (for example a frame page with the big view); `key` (a series name, up to 40 characters) is handed to that page as `?key=...`.
+- **Items at run time:** `items_route` is a path of such a service that answers `{"items": [...]}` with items as above; they are cleaned like the ones in the package and added after them (24 in all). A failing service leaves the fixed items.
+- **Setting that switches extra debugging:** the package key `debug_field` (the key of a setting) makes the button on the log page lead straight to that field.
 
 ### Choices that speak the language of the page
 
