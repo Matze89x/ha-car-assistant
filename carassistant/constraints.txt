@@ -44,7 +44,7 @@ requests==2.34.2
 starlette==1.10.0
 typing-extensions==4.16.0
 typing-inspection==0.4.5
-urllib3==2.8.0
+urllib3==2.8.1
 uvicorn==0.56.0
 webauthn==3.0.1
 websocket-client==1.9.2
