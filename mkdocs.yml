@@ -81,6 +81,7 @@ plugins:
             Plugin guide: Plugin-Anleitung
             Plugin with an AI assistant: Plugin mit KI-Assistent
             Plugin design: Plugin-Design
+            Building blocks (draft): Baukasten (Entwurf)
             Plugin workshop: Plugin-Werkstatt
             Plugins: Plugins
             Home Assistant plugin: Home-Assistant-Plugin
@@ -163,6 +164,7 @@ nav:
       - Plugin with an AI assistant: plugin-ai.md
       - Plugin workshop: plugin-workshop.md
       - Plugin design: plugin-design.md
+      - Building blocks (draft): building-blocks.md
       - Plugins: plugins.md
       - Home Assistant plugin: home-assistant.md
       - Fuel price providers: fuel-providers.md

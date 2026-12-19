@@ -101,6 +101,7 @@ Alles gibt es auf Englisch und auf Deutsch, (Polnisch und Französisch sind Spra
 | [Plugin mit KI-Assistent](docs/plugin-ai.de.md) | ein Plugin von einem KI-Assistenten schreiben lassen: der Auftrag zum Kopieren, die Regeln, die Prüfung |
 | [Plugin-Werkstatt](docs/plugin-workshop.de.md) | eine plugin.json schreiben und ihre Einstellungsseite live sehen, mit Beispielen |
 | [Plugin-Design](docs/plugin-design.de.md) | wie die Einstellungsseite eines Plugins zur App passt: die Regeln, die Felder für das Aussehen, ein vollständiges Beispiel |
+| [Baukasten (Entwurf)](docs/building-blocks.de.md) | ein Satz Seiten-Bausteine für Plugins und Integrationen: das Ziel, was heute fehlt, der Plan |
 | [Plugins](docs/plugins.de.md) | Paketformat, Einstellungsseite, Dienste, Dateien, Kacheln |
 | [Home-Assistant-Plugin](docs/home-assistant.de.md) | Entitäten aus Home Assistant als Werte eines Fahrzeugs (Wallbox, Tracker, Sensoren), live, je Fahrzeug |
 | [Spritpreis-Anbieter](docs/fuel-providers.de.md) | eine offene JSON-Datei pro Land für Spritpreise |

@@ -374,7 +374,8 @@ dialog.cdlg { width: min(440px, calc(100% - 28px)); }
 .cdlg-card h2 .ico { color: var(--accent); }
 .cdlg-card p { margin: 0 0 18px; color: var(--muted); line-height: 1.5; }
 .cdlg-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
-.cdlg-actions .danger { background: var(--overdue); border-color: var(--overdue); color: var(--on-dark); }
+.cdlg-actions .danger { background: linear-gradient(180deg, var(--accent-top), var(--accent-bot)); border-color: var(--accent); color: var(--accent-text); }  /* the one red button of the window: the same strong red as Save, not the pale warning tint */
+.cdlg-actions .danger:hover { background: linear-gradient(180deg, var(--accent-top-h), var(--accent-bot-h)); border-color: var(--accent); }
 /* The warning window before the fault memory of a control unit is cleared (clear_faults, app.js): the question of the server - what it is about (the unit, its codes), what happens - and an answer that
    waits: the button that does it counts down before it works. The same markup stands on the page of the server (no scripting). */
 dialog.cmdlg { width: min(480px, calc(100% - 28px)); }

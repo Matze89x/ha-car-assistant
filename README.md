@@ -101,6 +101,7 @@ Everything exists in English and in German, (Polish and French are language pack
 | [Plugin with an AI assistant](docs/plugin-ai.md) | let an AI assistant write your plugin: the brief to copy, the rules, how to check the result |
 | [Plugin workshop](docs/plugin-workshop.md) | write a plugin.json and see its settings page live, with examples |
 | [Plugin design](docs/plugin-design.md) | how a plugin's settings page looks native: the rules, the fields for the look, a complete example |
+| [Building blocks (draft)](docs/building-blocks.md) | one set of page blocks for plugins and integrations: the goal, what is missing today, the plan |
 | [Plugins](docs/plugins.md) | package format, settings page, services, files, tiles |
 | [Home Assistant plugin](docs/home-assistant.md) | entities of Home Assistant as values of a car (wallbox, tracker, sensors), live, per car |
 | [Fuel price providers](docs/fuel-providers.md) | an open JSON file per country for fuel prices |
