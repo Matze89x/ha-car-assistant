@@ -192,18 +192,54 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 data_url=f"/v/{vehicle['slug']}/pages/{addon_id}/{page['id']}/series.json",
             )
         if page.get("kind") == "table":
+            from . import icons
+
             cols = [
                 f for f in page["fields"] if f["type"] != "secret" and f["key"] != (page.get("group_by") or "")
             ]  # the group is a heading row, not a column
+            icon_key, row_key = page.get("icon_field") or "", page.get("row_key") or ""
             shown = []
             for r in pagemods.rows(conn, vid, addon_id, page["id"], page.get("order")):
                 shown.append(
                     {
                         "id": r["id"],
+                        "key": str(r["data"].get(row_key, "")) if row_key else str(r["id"]),
+                        "icon": r["data"].get(icon_key) if r["data"].get(icon_key) in icons.ICONS else "",
                         "cells": [_cell(f, r["data"].get(f["key"], "")) for f in cols],
                         "group": r["data"].get(page.get("group_by") or "", ""),
                     }
                 )
+            q = (request.query_params.get("q") or "").strip()[:80] if page.get("filter") else ""
+            if q:
+                shown = [r for r in shown if any(q.lower() in c.lower() for c in r["cells"])]
+            sort = request.query_params.get("sort", "") if page.get("sort") else ""
+            desc = request.query_params.get("dir") == "desc"
+            col_at = next((n for n, c in enumerate(cols) if c["key"] == sort), None)
+            if col_at is not None:
+                order = list(
+                    dict.fromkeys(r["group"] for r in shown)
+                )  # the groups keep the order they came in; inside a group the column sorts
+
+                def _by(r, n=col_at):
+                    text = r["cells"][n]
+                    try:
+                        return (0, float(text.split(" ")[0].replace(",", ".")), "")
+                    except ValueError:
+                        return (1, 0.0, text.lower())
+
+                shown.sort(key=_by, reverse=desc)
+                shown.sort(key=lambda r: order.index(r["group"]))
+            by_id = {}
+            if page.get("row_buttons"):  # buttons of the package, the ones that show right now
+                row = next((a for a in addons.list_for(conn, vid) if a["id"] == mod["pk"]), None)
+                from . import pluginsvc
+
+                by_id = (
+                    {b["id"]: b for b in row["m"].get("buttons", []) if b.get("shown", True) and b.get("action")}
+                    if row and pluginsvc.approved(row)  # (a service nobody approved does not run: what calls it is not offered)
+                    else {}
+                )
+            row_buttons = [by_id[b] for b in page.get("row_buttons", []) if b in by_id]
             groups, last = [], None
             for r in shown:  # a heading row each time the group changes
                 if page.get("group_by") and r["group"] != last:
@@ -219,6 +255,11 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 page=page,
                 section_tabs=(tabs := section_tabs(vehicle, mod, page)),
                 bundle_head=bundle_head_of(mod, tabs),
+                q=q,
+                sort=sort if col_at is not None else "",
+                desc=desc,
+                row_buttons=row_buttons,
+                has_icons=bool(icon_key),
                 cols=cols,
                 lines=groups,
                 group_by=page.get("group_by") or "",

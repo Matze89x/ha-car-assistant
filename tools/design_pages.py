@@ -1,7 +1,7 @@
 """A made-up package whose PAGES show every kind of page the app can draw - one package for everyone who builds a plugin or an integration:
 
 * **Entries** - a list of entries with every kind of field (text, number, date, choice, switch, hex, long text, secret);
-* **Table** - the same entries as a read-only table, grouped (a plugin writes them through ``POST /api/v1/vehicles/{id}/modules/...``);
+* **Table** - the same entries as a read-only table, grouped, with sorting heads, a search box and a symbol per row (a plugin writes them through ``POST /api/v1/vehicles/{id}/modules/...``);
 * **Values** - ``display``: a ring, a bar and a number, with limits, an own limit signal, an inner tab and the mark "unverified";
 * **Chart** - ``chart``: the big view of two series over time;
 * **Manual** - ``text``: headings, paragraphs, a list, a link (https) and a button of the package, in two languages.
@@ -55,8 +55,14 @@ def manifest(kind: str = "plugin") -> dict:
                 "title": "Table",
                 "item": "Row",
                 "group_by": "mode",
+                "sort": True,
+                "filter": True,
+                "icon_field": "symbol",
                 "icon": "table",
-                "fields": [f for f in ENTRY_FIELDS if f["key"] in ("name", "count", "since", "mode", "on")],
+                "fields": [
+                    *(f for f in ENTRY_FIELDS if f["key"] in ("name", "count", "since", "mode", "on")),
+                    {"key": "symbol", "label": "Symbol", "type": "text", "help": "The name of an app icon, e.g. alert."},
+                ],
                 "l10n": {"de": {"title": "Tabelle"}},
             },
             {

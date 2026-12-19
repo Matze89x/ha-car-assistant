@@ -24,6 +24,7 @@ Ein Paket (Plugin oder Integration) beschreibt seine Seiten in der `plugin.json`
 - **Ein Testpaket** (`tools/design_pages.py`): jede Art Seite in einem erfundenen Paket, für ein Plugin und für eine Integration gezeichnet; `tests/test_design_pages.py` hält es vollständig. Hochladen zum Ausprobieren eines neuen Aussehens: `python tools/design_pages.py [plugin|integration] > plugin.json`. (Das Gegenstück für die Einstellungen ist `tools/design_variants.py`.)
 - **Schritt 3 (0.8.22): Erinnerungsregeln für Plugins.** `reminders` in der `plugin.json` eines Plugins laufen jetzt wie die einer Integration.
 - **Schritt 4 (0.8.22): ein Schalter fragt vor dem Ausschalten** (`confirm_off`).
+- **Schritt 5 (0.8.22): Tabellen** sortieren, filtern, zeigen ein Symbol je Zeile und tragen Knöpfe je Zeile (`sort`, `filter`, `icon_field`, `row_key`, `row_buttons`).
 
 ## Der Plan in kleinen Schritten
 

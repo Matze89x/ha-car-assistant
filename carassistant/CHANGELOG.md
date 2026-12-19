@@ -9,6 +9,7 @@ Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it be
 - **Security:** urllib3 2.8.1 closes two issues of high severity in the library the app uses for its web requests: proxy headers disclosed through tunnels in low-level redirects, and gzip streams of several members that could repeat data and exhaust memory. Also updated: FastAPI 0.168.1, uvicorn 0.58.0, multidict 7.3.0, http-ece 1.2.2. The whole test suite ran against the new versions.
 - **New:** A plugin may describe the same pages as an integration (values as rings, bars and numbers, tables, charts, texts, lists) and the app draws them in the same design. `reminders` of a plugin run like those of an integration.
 - **New:** A text page may hold a link (`https` only) and a button of the package, next to headings, paragraphs and lists.
+- **New:** A table page may sort by its column heads, filter by a search box, show a symbol in front of a row and carry buttons of the package on every row (the plugin gets the row it was pressed on).
 - **New:** A switch of a package may ask before it goes off (`confirm_off`), for what cannot be undone.
 - **Improved:** The message when two packages want the same address now says what to do: press *Take over from an old package* instead of deleting the old one first.
 - **For package authors:** `tools/design_pages.py` is a made-up package with every kind of page, for a plugin and for an integration, to look at a new design in one go. `docs/building-blocks.md` says where this is going.

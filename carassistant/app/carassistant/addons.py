@@ -889,7 +889,7 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
             pages.append(
                 {
                     "id": page["id"],
-                    **({"kind": "table", "group_by": group_by} if table else {}),
+                    **({"kind": "table", "group_by": group_by, **_table_extras(page, fields)} if table else {}),
                     "title": _text(page, "title", 60) or page["id"],
                     "item": _text(page, "item", 60),
                     "empty": _text(page, "empty", 160),
@@ -1119,6 +1119,30 @@ def _chart_page(page: dict) -> dict:
     }
     if _route(page.get("history_route")):
         out["history_route"] = _route(page["history_route"])
+    return out
+
+
+def _table_extras(page: dict, fields: list[dict]) -> dict:
+    """What a ``table`` page may add (docs/integrations.md): ``sort`` (the heads of the columns sort), ``filter`` (a search box), ``icon_field`` (a field whose value
+    is the name of an app icon: drawn in front of the row), ``row_buttons`` (ids of buttons of the package, at most 3: on every row, with the row's ``row_key``
+    value sent along) and ``row_key`` (the field that names a row to the plugin; the id of the entry when not given)."""
+    keys = {f["key"] for f in fields}
+    out: dict = {}
+    if page.get("sort") is True:
+        out["sort"] = True
+    if page.get("filter") is True:
+        out["filter"] = True
+    if page.get("icon_field") in keys:
+        out["icon_field"] = page["icon_field"]
+    if page.get("row_key") in keys:
+        out["row_key"] = page["row_key"]
+    buttons = [
+        b
+        for b in (page.get("row_buttons") if isinstance(page.get("row_buttons"), list) else [])
+        if isinstance(b, str) and BUTTON_ID.fullmatch(b)
+    ]
+    if buttons:
+        out["row_buttons"] = list(dict.fromkeys(buttons))[:3]
     return out
 
 

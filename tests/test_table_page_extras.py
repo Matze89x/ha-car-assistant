@@ -1,0 +1,84 @@
+"""The page kind ``table``: sorting heads, a search box, a symbol in front of a row and buttons of the package on every row (``row_key`` goes to the plugin)."""
+
+import json
+
+from carassistant import addons, db, pagemods, pluginsvc
+from test_pagemods import _car
+
+PKG = {
+    "id": "tbl-extras",
+    "kind": "integration",
+    "name": "Table extras",
+    "version": "1",
+    "pages": [
+        {
+            "id": "scan",
+            "kind": "table",
+            "title": "Scan",
+            "sort": True,
+            "filter": True,
+            "icon_field": "symbol",
+            "row_key": "addr",
+            "row_buttons": ["clear", "clear", "nope", "Bad Id"],
+            "fields": [
+                {"key": "addr", "label": "Address", "type": "text"},
+                {"key": "name", "label": "Unit", "type": "text"},
+                {"key": "n", "label": "Faults", "type": "number"},
+                {"key": "symbol", "label": "Symbol", "type": "text"},
+            ],
+        }
+    ],
+    "buttons": [{"id": "clear", "label": "Clear", "icon": "delete", "action": "/x/clear", "confirm": "Clear it?"}],
+    "service": {"entry": "main.py", "routes": [{"prefix": "/x/"}]},
+}
+ROWS = [("01", "Engine", 3, "alert"), ("02", "Gearbox", 10, ""), ("03", "Airbag", 0, "check")]
+
+
+def test_the_manifest_keeps_what_fits():
+    page = addons.parse_package(json.dumps(PKG).encode())["pages"][0]
+    assert page["sort"] and page["filter"] and page["icon_field"] == "symbol" and page["row_key"] == "addr"
+    assert page["row_buttons"] == ["clear", "nope"]  # a name that is no id goes; whether a button exists is seen when the page is drawn
+    bad = {**PKG, "pages": [{**PKG["pages"][0], "icon_field": "none", "row_key": "none", "sort": "yes"}]}
+    page = addons.parse_package(json.dumps(bad).encode())["pages"][0]
+    assert not {"icon_field", "row_key", "sort"} & set(page)
+
+
+def _setup(client):
+    vid, slug = _car(client)
+    manifest = addons.parse_package(json.dumps(PKG).encode())
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()[0]
+        pk = addons.add(conn, vid, manifest, source, "0" * 64)  # (a package with a service comes from a source)
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+        page = manifest["pages"][0]
+        for addr, name, faults, symbol in ROWS:
+            pagemods.add(conn, vid, "tbl-extras", page, {"addr": addr, "name": name, "n": faults, "symbol": symbol})
+    return vid, slug, pk
+
+
+def test_numbers_sort_as_numbers_and_the_filter_finds(client):
+    _vid, slug, _pk = _setup(client)
+    html = client.get(f"/v/{slug}/pages/tbl-extras/scan?sort=n&dir=desc").text
+    assert html.index("Gearbox") < html.index("Engine") < html.index("Airbag")  # 10, 3, 0 - not "3", "10", "0"
+    html = client.get(f"/v/{slug}/pages/tbl-extras/scan?sort=n&dir=asc").text
+    assert html.index("Airbag") < html.index("Engine") < html.index("Gearbox")
+    html = client.get(f"/v/{slug}/pages/tbl-extras/scan?q=gear").text
+    assert "Gearbox" in html and "Engine" not in html and "Airbag" not in html
+    assert "mdi" in html or "<svg" in html  # the symbol column is there
+
+
+def test_a_row_button_shows_only_for_an_approved_service(client, monkeypatch):
+    _vid, slug, _pk = _setup(client)
+    assert "button/clear" not in client.get(f"/v/{slug}/pages/tbl-extras/scan").text  # nobody approved the service
+    monkeypatch.setattr(pluginsvc, "approved", lambda addon: True)
+    html = client.get(f"/v/{slug}/pages/tbl-extras/scan").text
+    assert html.count("button/clear") == 3 and 'name="row" value="02"' in html and 'name="back" value="scan"' in html
+    assert 'data-confirm="Clear it?"' in html
+
+
+def test_the_answer_page_goes_back_to_the_table(client):
+    vid, _slug, pk = _setup(client)
+    html = client.post(f"/v/{vid}/integrations/{pk}/button/clear", data={"row": "02", "back": "scan"}).text
+    assert 'href="/v/' in html and '/pages/tbl-extras/scan"' in html  # the way back leads to the table, not to the package list
+    html = client.post(f"/v/{vid}/integrations/{pk}/button/clear", data={"row": "02", "back": "../x"}).text
+    assert "/pages/tbl-extras/../x" not in html

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import re
 import time
 from datetime import UTC, datetime
 
@@ -259,6 +260,9 @@ def _plugins_page(request: Request, vid: int, tab: str):
             **_source_ctx(conn, "plugin", vehicle["id"]),
             have_packages=bool(conn.execute("SELECT 1 FROM source_packages LIMIT 1").fetchone()),
         )
+
+
+ROW_ID = re.compile(r"[A-Za-z0-9_.:-]{1,80}")  # what names a row or a page to a button (nothing else is sent on)
 
 
 @app.get("/v/{vid}/integrations")
@@ -1682,6 +1686,8 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
             payload["unit"] = target["id"]
             if command == "clear_faults":
                 payload["expect"] = target["n"]
+        if ROW_ID.fullmatch(form.get("row") or ""):  # the row of a table the button sat on (``row_buttons``): the plugin says what it means
+            payload["row"] = form["row"]
         if button.get("mode"):  # a scan: the quick one (the gateway only) or the full one
             payload["mode"] = button["mode"]
         ok, message = await run_in_threadpool(  # (the service may take its time: not on the thread that serves every page)
@@ -1742,7 +1748,11 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         button=button,
         ok=ok,
         message=message,
-        back_to=f"/v/{vid}/security?tab=diagnosis" if command in SCANNING else _manage(addon["kind"], vid),
+        back_to=f"/v/{vid}/security?tab=diagnosis"
+        if command in SCANNING
+        else f"/v/{vid}/pages/{addon['addon_id']}/{form['back']}"
+        if ROW_ID.fullmatch(form.get("back") or "") and form.get("back") in {p["id"] for p in addon["m"].get("pages", [])}
+        else _manage(addon["kind"], vid),
     )
 
 
