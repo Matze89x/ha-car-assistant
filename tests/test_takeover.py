@@ -107,7 +107,7 @@ def test_the_data_folder_is_copied_not_moved(pair):
 
 
 def test_the_button_is_offered_to_an_administrator_and_works(client, pair):
-    vid, _, old, new, _, token, token_id = pair
+    vid, _, old, new, _, _token, token_id = pair
     car = slug(vid)
     page = client.get(f"/v/{car}/plugins/new-one/settings")
     assert page.status_code == 200 and f"/v/{car}/plugins/new-one/takeover" in page.text and f'<option value="{old}">' in page.text
