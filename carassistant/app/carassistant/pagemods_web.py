@@ -232,6 +232,16 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 }
                 for b in page.get("blocks", [])
             ]
+            for b, raw in zip(blocks, page.get("blocks", []), strict=True):  # a link keeps its address when only its words are translated
+                if raw.get("link"):
+                    b["link"] = {**raw["link"], **(b.get("link") or {})}
+            if any(
+                b.get("button") for b in blocks
+            ):  # a button of the package: the same one as on its tile (it knows whether it shows right now)
+                row = next((a for a in addons.list_for(conn, vid) if a["id"] == mod["pk"]), None)
+                byid = {b["id"]: b for b in (row["m"].get("buttons", []) if row else []) if b.get("shown", True) and b["id"]}
+                blocks = [{**b, "btn": byid.get(b["button"])} if b.get("button") else b for b in blocks]
+                blocks = [b for b in blocks if not b.get("button") or b.get("btn")]
             return render(
                 request,
                 "text_page.html",

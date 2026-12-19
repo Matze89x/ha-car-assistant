@@ -1023,7 +1023,8 @@ def _route(value) -> str:
 
 
 def _text_blocks(raw) -> list[dict]:
-    """The blocks of a ``text`` page: ``{"h": heading}``, ``{"p": paragraph}`` or ``{"list": [lines]}`` - plain text, never HTML."""
+    """The blocks of a ``text`` page: ``{"h": heading}``, ``{"p": paragraph}``, ``{"list": [lines]}`` - plain text, never HTML - ``{"button": "<id of a button of
+    the package>"}`` and ``{"link": {"url": "https://...", "label"}}``."""
     blocks: list[dict] = []
     used = 0
     for b in (raw if isinstance(raw, list) else [])[:MAX_TEXT_BLOCKS]:
@@ -1034,6 +1035,29 @@ def _text_blocks(raw) -> list[dict]:
                 one = {kind: b[kind].strip()[:limit]}
                 break
         else:
+            if isinstance(b.get("button"), str) and BUTTON_ID.fullmatch(
+                b["button"]
+            ):  # a button of the package (``buttons``), drawn like the one on its tile
+                blocks.append({"button": b["button"], "l10n": {}})
+                continue
+            link = b.get("link")
+            if isinstance(link, dict):  # a web address to open: https only, with the words that name it
+                url, label = link.get("url"), _text(link, "label", 80)
+                if isinstance(url, str) and url.startswith("https://") and len(url) <= 300 and " " not in url and label:
+                    blocks.append(
+                        {
+                            "link": {"url": url, "label": label},
+                            "l10n": {
+                                lang: {"link": {"label": _text(t.get("link") or {}, "label", 80)}}
+                                for lang, t in list((b.get("l10n") if isinstance(b.get("l10n"), dict) else {}).items())[:12]
+                                if isinstance(lang, str)
+                                and LANG.match(lang)
+                                and isinstance(t, dict)
+                                and _text(t.get("link") or {}, "label", 80)
+                            },
+                        }
+                    )
+                continue
             lines = (
                 [x.strip()[:400] for x in b.get("list", []) if isinstance(x, str) and x.strip()][:60]
                 if isinstance(b.get("list"), list)

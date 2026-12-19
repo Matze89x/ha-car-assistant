@@ -42,6 +42,7 @@ def active_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
             out.append(
                 {
                     "addon_id": r["addon_id"],
+                    "pk": r["id"],
                     "kind": r["kind"],
                     "name": m.get("name") or r["addon_id"],
                     "l10n": m.get("l10n")
