@@ -1978,8 +1978,10 @@ document.addEventListener("input", function (event) {
   function el(name, attrs) { var e = document.createElementNS(NS, name); for (var k in attrs) { e.setAttribute(k, attrs[k]); } return e; }
   function width() { return Math.max(260, svg.clientWidth || box.clientWidth || 600); }
   function stamp(t, long) { var d = new Date(t * 1000); return long ? d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : null; }
-  function tick(t, span) { var d = new Date(t * 1000); return span > 172800 ? d.toLocaleDateString([], { day: "2-digit", month: "2-digit" }) : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
-  function extent(list) { var a = Infinity, b = -Infinity; list.forEach(function (d) { d.points.forEach(function (p) { if (p[0] < a) { a = p[0]; } if (p[0] > b) { b = p[0]; } }); }); return a <= b ? [a, b === a ? a + 1 : b] : null; }
+  function real(x) { var best = null, dist = Infinity; drives.forEach(function (d) { if (!d.points.length) { return; } var a = d.points[0][2], b = d.points[d.points.length - 1][2], k = x < a ? a - x : (x > b ? x - b : 0); if (k < dist) { dist = k; best = d; } }); if (!best) { return x; } var q = best.points[0]; return q[0] + Math.max(0, Math.min(x, best.points[best.points.length - 1][2]) - q[2]); }
+  function multi() { var n = 0; drives.forEach(function (d) { if (d.points.some(function (p) { return p[2] >= view[0] && p[2] <= view[1]; })) { n++; } }); return n > 1; }
+  function tick(t, span) { var d = new Date(t * 1000); return multi() ? d.toLocaleDateString([], { day: "2-digit", month: "2-digit" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); }
+  function extent(list) { var a = Infinity, b = -Infinity; list.forEach(function (d) { d.points.forEach(function (p) { if (p[2] < a) { a = p[2]; } if (p[2] > b) { b = p[2]; } }); }); return a <= b ? [a, b === a ? a + 1 : b] : null; }
   function setView(a, b) { var f = full; if (!f) { return; } var min = Math.min(60, f[1] - f[0]); if (b - a < min) { var m = (a + b) / 2; a = m - min / 2; b = m + min / 2; } if (a < f[0]) { b += f[0] - a; a = f[0]; } if (b > f[1]) { a -= b - f[1]; b = f[1]; } view = [Math.max(f[0], a), Math.min(f[1], b)]; draw(); }
   function draw() {
     var w = width(), x0 = PAD.l, x1 = w - PAD.r, y0 = H - PAD.b, y1 = PAD.t;
@@ -1987,27 +1989,27 @@ document.addEventListener("input", function (event) {
     while (svg.firstChild) { svg.removeChild(svg.firstChild); }
     if (!view) { return; }
     var lo = Infinity, hi = -Infinity;
-    drives.forEach(function (d) { d.points.forEach(function (p) { if (p[0] >= view[0] && p[0] <= view[1]) { if (p[1] < lo) { lo = p[1]; } if (p[1] > hi) { hi = p[1]; } } }); });
+    drives.forEach(function (d) { d.points.forEach(function (p) { if (p[2] >= view[0] && p[2] <= view[1]) { if (p[1] < lo) { lo = p[1]; } if (p[1] > hi) { hi = p[1]; } } }); });
     if (lo > hi) { lo = 0; hi = 1; }
     if (lo === hi) { lo -= 1; hi += 1; }
     var padv = (hi - lo) * 0.08; lo -= padv; hi += padv;
     function X(t) { return x0 + (t - view[0]) / (view[1] - view[0]) * (x1 - x0); }
     function Y(v) { return y0 - (v - lo) / (hi - lo) * (y0 - y1); }
     for (var i = 0; i <= 4; i++) { var v = lo + (hi - lo) * i / 4, y = Y(v); svg.appendChild(el("line", { x1: x0, x2: x1, y1: y, y2: y, "class": "ch-grid" })); var tx = el("text", { x: x0 - 6, y: y + 4, "class": "ch-ax", "text-anchor": "end" }); tx.textContent = (Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)); svg.appendChild(tx); }
-    for (var j = 0; j <= 4; j++) { var t = view[0] + (view[1] - view[0]) * j / 4, tl = el("text", { x: X(t), y: H - 8, "class": "ch-ax", "text-anchor": j === 0 ? "start" : (j === 4 ? "end" : "middle") }); tl.textContent = tick(t, view[1] - view[0]); svg.appendChild(tl); }
+    for (var j = 0; j <= 4; j++) { var t = view[0] + (view[1] - view[0]) * j / 4, tl = el("text", { x: X(t), y: H - 8, "class": "ch-ax", "text-anchor": j === 0 ? "start" : (j === 4 ? "end" : "middle") }); tl.textContent = tick(real(t), view[1] - view[0]); svg.appendChild(tl); }
     drives.forEach(function (d, n) {
-      if (n > 0 && d.points.length && d.points[0][0] >= view[0] && d.points[0][0] <= view[1]) { svg.appendChild(el("line", { x1: X(d.points[0][0]), x2: X(d.points[0][0]), y1: y1, y2: y0, "class": "ch-cut" })); }
+      if (n > 0 && d.points.length && d.points[0][2] - gap / 2 >= view[0] && d.points[0][2] - gap / 2 <= view[1]) { svg.appendChild(el("line", { x1: X(d.points[0][2] - gap / 2), x2: X(d.points[0][2] - gap / 2), y1: y1, y2: y0, "class": "ch-cut" })); }
       var path = "", pen = false;
-      d.points.forEach(function (p) { if (p[0] < view[0] - (view[1] - view[0]) || p[0] > view[1] + (view[1] - view[0])) { pen = false; return; } path += (pen ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1); pen = true; });
+      d.points.forEach(function (p) { if (p[2] < view[0] - (view[1] - view[0]) || p[2] > view[1] + (view[1] - view[0])) { pen = false; return; } path += (pen ? "L" : "M") + X(p[2]).toFixed(1) + "," + Y(p[1]).toFixed(1); pen = true; });
       if (path) { svg.appendChild(el("path", { d: path, "class": "ch-line" })); }
     });
-    if (hover) { var hx = X(hover[0]); svg.appendChild(el("line", { x1: hx, x2: hx, y1: y1, y2: y0, "class": "ch-cross" })); svg.appendChild(el("circle", { cx: hx, cy: Y(hover[1]), r: 4, "class": "ch-dot" })); }
+    if (hover) { var hx = X(hover[2]); svg.appendChild(el("line", { x1: hx, x2: hx, y1: y1, y2: y0, "class": "ch-cross" })); svg.appendChild(el("circle", { cx: hx, cy: Y(hover[1]), r: 4, "class": "ch-dot" })); }
     svg._map = { x0: x0, x1: x1 };
   }
   function nearest(px) {
     var m = svg._map; if (!m || !view) { return null; }
     var t = view[0] + (px - m.x0) / (m.x1 - m.x0) * (view[1] - view[0]), best = null, dist = Infinity;
-    drives.forEach(function (d) { d.points.forEach(function (p) { var k = Math.abs(p[0] - t); if (k < dist) { dist = k; best = p; } }); });
+    drives.forEach(function (d) { d.points.forEach(function (p) { var k = Math.abs(p[2] - t); if (k < dist) { dist = k; best = p; } }); });
     return best;
   }
   function localX(e) { var r = svg.getBoundingClientRect(); return (e.clientX - r.left) * (width() / r.width); }
@@ -2017,9 +2019,15 @@ document.addEventListener("input", function (event) {
     driveSel.value = String(n); var e = extent([drives[n]]); if (e) { var pad = (e[1] - e[0]) * 0.02; full0(); setView(e[0] - pad, e[1] + pad); }
   }
   function full0() { var keep = view; full = extent(drives); view = keep; }
+  var gap = 60;
+  function compress() {
+    var total = 0; drives.forEach(function (d) { if (d.points.length) { total += d.points[d.points.length - 1][0] - d.points[0][0]; } });
+    gap = Math.max(60, total * 0.04); var off = 0;
+    drives.forEach(function (d, n) { if (!d.points.length) { return; } var t0 = d.points[0][0]; if (n > 0) { off += gap; } d.points.forEach(function (p) { p[2] = off + (p[0] - t0); }); off += d.points[d.points.length - 1][0] - t0; });
+  }
   function load(key) {
     window.fetch(box.getAttribute("data-url") + "?key=" + encodeURIComponent(key), { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
-      drives = d.drives || []; unit = d.unit || ""; hover = null; read.textContent = "\u00a0";
+      drives = d.drives || []; unit = d.unit || ""; compress(); hover = null; read.textContent = "\u00a0";
       driveSel.innerHTML = ""; var all = document.createElement("option"); all.value = "all"; all.textContent = "\u2013"; driveSel.appendChild(all);
       drives.forEach(function (dr, n) { var o = document.createElement("option"); o.value = String(n); o.textContent = (n + 1) + " \u00b7 " + (dr.points.length ? stamp(dr.points[0][0], true) : ""); driveSel.appendChild(o); });
       full = extent(drives); document.getElementById("chart-empty").hidden = !!full; svg.style.display = full ? "" : "none";
