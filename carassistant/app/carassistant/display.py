@@ -22,6 +22,7 @@ LIVE_SECONDS = 120  # the ignition signal must be this fresh to say "Live"
 
 
 COLORS = ("blue", "teal", "violet", "orange", "gray")  # the colours a person may choose for a tile (tokens --pal-<name> in pc-core.css)
+WARN_HEX, DANGER_HEX = "#f59e0b", "#ef4444"  # what the colour inputs of a tile start at (the amber and the red of the states)
 LIMITS = "display.limits"  # per vehicle: "<setting>.<vehicle id>" = {"<addon>": {"<page>": {"<item>": {"lo", "hi", "warn", "danger", "color", "cwarn", "cdanger"}}}}
 
 

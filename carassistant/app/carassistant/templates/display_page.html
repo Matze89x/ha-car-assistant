@@ -47,8 +47,8 @@
           </div>
           <details class="dsp-cl"><summary>{{ _('dsp.l_lcolors') }}</summary>
             <div class="dsp-cl-row">
-              <label>{{ _('dsp.l_cwarn') }}<input type="color" name="cwarn" value="{{ d.cwarn or '#f59e0b' }}"><input type="hidden" name="cwarn_default" value="{{ '' if d.cwarn else '#f59e0b' }}"></label>
-              <label>{{ _('dsp.l_cdanger') }}<input type="color" name="cdanger" value="{{ d.cdanger or '#ef4444' }}"><input type="hidden" name="cdanger_default" value="{{ '' if d.cdanger else '#ef4444' }}"></label>
+              <label>{{ _('dsp.l_cwarn') }}<input type="color" name="cwarn" value="{{ d.cwarn or dsp_warn_hex }}"><input type="hidden" name="cwarn_default" value="{{ '' if d.cwarn else dsp_warn_hex }}"></label>
+              <label>{{ _('dsp.l_cdanger') }}<input type="color" name="cdanger" value="{{ d.cdanger or dsp_danger_hex }}"><input type="hidden" name="cdanger_default" value="{{ '' if d.cdanger else dsp_danger_hex }}"></label>
             </div>
           </details>
           <div class="form-bar"><button type="submit" name="reset" value="1" class="ghost-btn small">{{ icon('refresh', 16) }}<span>{{ _('dsp.l_reset') }}</span></button><button type="submit" class="primary small">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div>
