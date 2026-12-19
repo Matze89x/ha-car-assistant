@@ -4525,7 +4525,7 @@ html.odo-settled .odo-drum i, html.odo-settled .odo-strip { animation: none; }
 /* THE SPACE AT THE BOTTOM OF A CARD IS THE CARD'S OWN PADDING - the same distance below the last thing as at its left (design book). Whatever stands last inside adds
    no margin of its own ("last" = the last one you can see: a card often ends with a hidden form, a dialog or a template), and a line-separated row that is last ends
    with its content (the line sits above a row, so its padding below only counted when something followed). */
-:is(.card, .rec, .tile, .notice, .wd, .ov, .stn-card, .lm-card, .status-banner) :not(:has(~ :not([hidden], template, dialog, script, style))) { margin-bottom: 0; }
+:is(.card, .rec, .tile, .notice, .wd, .ov, .stn-card, .lm-card, .status-banner) :not(dialog):not(:has(~ :not([hidden], template, dialog, script, style))) { margin-bottom: 0; }  /* (a dialog keeps its auto margins: it sits in the middle, also as the last child of a card) */
 :is(.wd-li, .about-row, .icon-row):not(:has(~ :not([hidden], template, dialog, script, style))) { padding-bottom: 0; }
 .about-row:first-child { padding-top: 0; }  /* ... and the first one starts with its content: nothing above it but the padding of the card (the last row of a list had it, the first one added 12 px) */
 .wd .cd-grid { margin-bottom: -7px; }  /* the last row of the live data: its 7 px of padding below are not space of their own (as specific as the rule above: it must win) */
