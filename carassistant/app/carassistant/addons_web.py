@@ -1696,12 +1696,19 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
             payload["row"] = form["row"]
         if button.get("mode"):  # a scan: the quick one (the gateway only) or the full one
             payload["mode"] = button["mode"]
-        ok, message, answer = await run_in_threadpool(  # (the service may take its time: not on the thread that serves every page)
-            lambda: pluginsvc.ask(
-                addon["id"], button["action"], payload, vid, str(who["id"]) if who else "ha", timeout=float(button.get("timeout", 10.0))
+        wanted = float(button.get("timeout", 10.0))
+        who_id = str(who["id"]) if who else "ha"
+        if (
+            form.get("inline") == "1"
+        ):  # a button on a table row: the answer may carry a level (``info`` / ``warn`` / ``error``) for the small message
+            ok, message, answer = await run_in_threadpool(  # (the service may take its time: not on the thread that serves every page)
+                lambda: pluginsvc.ask(addon["id"], button["action"], payload, vid, who_id, timeout=wanted)
             )
-        )
-        level = answer.get("level") if answer.get("level") in ("info", "warn", "error") else ""
+            level = answer.get("level") if answer.get("level") in ("info", "warn", "error") else ""
+        else:
+            ok, message = await run_in_threadpool(
+                lambda: pluginsvc.call(addon["id"], button["action"], payload, vid, who_id, timeout=wanted)
+            )
         if not ok and message in ("not running", "no answer"):
             message = "addon.button_down"
     if (
