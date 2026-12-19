@@ -20,67 +20,42 @@ class PageError(ValueError):
 
 
 def active_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
-    """Installed, running integrations of a vehicle that describe pages: ``{addon_id, name, icon, nav, pages}``."""
+    """Installed, switched-on packages of a vehicle that describe pages - a plugin and an integration alike (one system of pages for both):
+    ``{addon_id, name, icon, nav, pages}``. A package with a service shows its pages of kind ``frame`` only while the service RUNS."""
     out = []
     from . import pluginsvc
 
     for r in conn.execute(
-        "SELECT id, addon_id, manifest FROM vehicle_addons WHERE vehicle_id = ? AND kind = 'integration' AND active = 1 AND status != 'missing' ORDER BY id",
+        "SELECT id, addon_id, kind, manifest FROM vehicle_addons WHERE vehicle_id = ? AND kind IN ('integration', 'plugin') "
+        "AND active = 1 AND status != 'missing' ORDER BY id",
         (vehicle_id,),
     ):
         try:
             m = json.loads(r["manifest"])
         except ValueError:
             continue
-        if m.get("service") and not pluginsvc.running(r["id"]):  # the frame pages of an integration with a service exist only while it runs
-            m["pages"] = [p for p in m.get("pages", []) if p.get("kind") != "frame"]
-        if m.get("pages"):
+        pages = [p for p in m.get("pages", []) if isinstance(p, dict)]
+        if m.get("service") and not pluginsvc.running(r["id"]):  # the frame pages of a package with a service exist only while it runs
+            pages = [p for p in pages if p.get("kind") != "frame"]
+        if pages:
+            frames = [p for p in pages if p.get("kind") == "frame"]
             out.append(
                 {
                     "addon_id": r["addon_id"],
+                    "kind": r["kind"],
                     "name": m.get("name") or r["addon_id"],
                     "l10n": m.get("l10n")
                     if isinstance(m.get("l10n"), dict)
                     else {},  # (the name of the package in the language of the page: the menu, the bar)
-                    "icon": m.get("icon") or "puzzle",
-                    "nav": m.get("nav", True),
-                    "pages": m["pages"],
-                    "version": m.get("version") or "",
-                    "import": m.get("import") or [],
-                    "emergency": m.get("emergency") or {},
-                }
-            )
-    out.extend(_frame_modules(conn, vehicle_id))
-    return out
-
-
-def _frame_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
-    """Packages with a service that show pages of it inside the app (kind ``frame``): only while the service RUNS - stopped, the page and its
-    entry in More are gone."""
-    from . import pluginsvc
-
-    out = []
-    for r in conn.execute(
-        "SELECT id, addon_id, manifest FROM vehicle_addons WHERE vehicle_id = ? AND kind = 'plugin' AND active = 1 AND status != 'missing' "
-        "AND manifest LIKE '%\"frame\"%' ORDER BY id",
-        (vehicle_id,),
-    ):
-        try:
-            m = json.loads(r["manifest"])
-        except ValueError:
-            continue
-        pages = [p for p in m.get("pages", []) if p.get("kind") == "frame"]
-        if pages and pluginsvc.running(r["id"]):
-            out.append(
-                {
-                    "addon_id": r["addon_id"],
-                    "name": m.get("name") or r["addon_id"],
-                    "l10n": m.get("l10n") if isinstance(m.get("l10n"), dict) else {},
-                    "icon": pages[0].get("icon") or m.get("icon") or "puzzle",
+                    "icon": (frames[0].get("icon") if len(frames) == len(pages) and r["kind"] == "plugin" else "")
+                    or m.get("icon")
+                    or "puzzle",
                     "nav": m.get("nav", True),
                     "pages": pages,
                     "version": m.get("version") or "",
-                    "frame": True,
+                    "import": (m.get("import") or []) if r["kind"] == "integration" else [],
+                    "emergency": (m.get("emergency") or {}) if r["kind"] == "integration" else {},
+                    **({"frame": True} if len(frames) == len(pages) else {}),
                 }
             )
     return out

@@ -17,6 +17,10 @@ A package (a plugin or an integration) describes its pages in `plugin.json` with
 - The text page has only headings, paragraphs and lists; no links, no callouts, no buttons.
 - A manual for a package is a page of its service. There is no block for it.
 
+## Built so far
+
+- **Step 1 (0.8.22): drawn pages for plugins.** `pagemods.active_modules` lists plugins and integrations with the same code; a plugin describes `display`, `table`, `chart`, `text` and list pages exactly like an integration.
+
 ## The plan, in small steps
 
 1. **Capabilities instead of `kind ==`.** What a package may do (token, Plugin API, claims, connector, bridge) stays tied to what it is. Everything that only *draws* (pages, reminders, tiles, popup) opens for both. A plugin can then draw a display page too.

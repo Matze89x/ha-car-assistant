@@ -17,6 +17,10 @@ Ein Paket (Plugin oder Integration) beschreibt seine Seiten in der `plugin.json`
 - Die Textseite kennt nur Überschriften, Absätze und Listen; keine Links, keine Hinweiskästen, keine Knöpfe.
 - Ein Handbuch für ein Paket ist eine Seite seines Dienstes. Es gibt keinen Baustein dafür.
 
+## Bisher gebaut
+
+- **Schritt 1 (0.8.22): gezeichnete Seiten für Plugins.** `pagemods.active_modules` listet Plugins und Integrationen mit demselben Code; ein Plugin beschreibt `display`-, `table`-, `chart`-, `text`- und Listen-Seiten genau wie eine Integration.
+
 ## Der Plan in kleinen Schritten
 
 1. **Fähigkeiten statt `kind ==`.** Was ein Paket darf (Token, Plugin-API, Ansprüche, Connector, Brücke), bleibt an das gebunden, was es ist. Alles, was nur *zeichnet* (Seiten, Erinnerungen, Kacheln, Fenster), geht für beide auf. Ein Plugin kann dann auch eine Anzeige-Seite zeichnen.
