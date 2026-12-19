@@ -176,6 +176,9 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_105.sql").read_text(
         encoding="utf-8"
     ),  # vehicle_traffic.body: what a plugin sent, with the values (the log of the plugin)
+    (SCHEMA_DIR / "migrations_106.sql").read_text(
+        encoding="utf-8"
+    ),  # plugin_state: the last value of every name a plugin sent (connectors.note_state)
 ]
 
 

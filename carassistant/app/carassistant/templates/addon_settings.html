@@ -58,7 +58,7 @@
 {% endif %}
 {# An integration without code has nothing to log, its page is in More (the order is chosen in the settings of the navigation) and it is removed in the list of the integrations: only a plugin - or an integration with a service - has these cards. #}
 {% if addon.kind == 'plugin' or addon.m.service %}
-<section class="card addon-log-set"{{ tabfor() }}>
+<section class="card addon-log-set" id="log-set"{{ tabfor() }}>
   {# Showing the log is the button at the top right; writing more of it is the switch and the days below - the two are apart. #}
   <div class="als-head"><h2>{{ icon('bug', 20) }} {{ _('addon.log_title') }}</h2><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/logs">{{ icon('list', 16) }}<span>{{ _('addon.log_show') }}</span></a></div>
   {# ONE line of information: how it works while the log is off, when it ends while it is on. #}

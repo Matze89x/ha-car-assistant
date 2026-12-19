@@ -121,6 +121,7 @@ HANDLED = frozenset(
 SKIPPED_TABLES = {
     "vehicle_logs": "log lines of the plugins (kept for 7 days)",
     "plugin_raw": "the raw data view of a plugin: the last value per field, for looking for faults - it fills again with the next delivery",
+    "plugin_state": "the last value of every name a plugin sent (the block Current state of its log): it fills again with the next delivery",
     "vehicle_traffic": "the traffic view of a plugin while debug is on (kept for 7 days)",
     "oauth_pending": "a login with an account that has begun and is good for ten minutes",
     "charge_samples": "the power curve of a running charge (a point a minute, kept for two weeks): the energy of a charge is in charge_sessions",

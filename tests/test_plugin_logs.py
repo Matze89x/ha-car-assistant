@@ -94,3 +94,22 @@ def test_the_log_keeps_what_a_plugin_sent_with_values_masks_secrets_and_shows_th
     )
     assert '"a.b": "1,5"' in text and "xyz" not in text and '"api_token": "***"' in text and "ABCDEFGH" not in text and "…5678" in text
     assert "x" * 3000 in text and '"password": "***"' in text  # a long value is not cut
+
+
+def test_the_standing_picture_has_every_name_with_its_last_value():
+    from carassistant import connectors
+
+    got = connectors.state_entries(["signals"], {"signals": {"a.b": 1, "c": "x"}})
+    assert ("signals", "a.b", "1") in got and ("signals", "c", "x") in got
+    rows = {
+        "rows": [
+            {"values": {"key": "r1", "label": "Soot", "group_title": "DPF", "value": "3,6", "unit": "g"}},
+            {"values": {"name": "Scan", "state": "ok", "faults": ""}},
+        ]
+    }
+    page = connectors.state_entries(["modules", "x", "obd2"], rows)
+    assert ("page:obd2|DPF", "Soot", "3,6 g") in page and ("page:obd2", "Scan · state", "ok") in page
+    assert connectors.state_entries(["events"], {"events": [{}]}) == []  # a history is not a standing value
+    assert ("settings", "k", '{"a": 1}') in connectors.state_entries(
+        ["plugin-settings"], {"values": {"k": {"a": 1}}}
+    )  # nothing is left out

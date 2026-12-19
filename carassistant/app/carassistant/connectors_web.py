@@ -81,6 +81,10 @@ async def watch_connector_traffic(request: Request, call_next):
                 calls = getattr(request.state, "api_calls", None) or [(request.method, parts, getattr(request.state, "api_data", None))]
                 for method, call_parts, body in calls:  # (a ``batch`` says what each of its parts did)
                     linkmap.record(conn, vehicle_id, addon_id, method, call_parts, body)
+                    if method in ("POST", "PUT", "PATCH") and len(call_parts) > 5:
+                        connectors.note_state(
+                            conn, vehicle_id, addon_id, call_parts[5:], body
+                        )  # the standing picture: every name with its last value
             body = getattr(request.state, "api_data", None)
             debug = connectors.debug_enabled(conn, vehicle_id, addon_id)
             sent = request.method in ("POST", "PUT", "PATCH", "DELETE") and body is not None
@@ -99,8 +103,8 @@ async def watch_connector_traffic(request: Request, call_next):
                     round((time.monotonic() - started) * 1000),
                     detail,
                     connectors.mask_body(body)
-                    if sent and (debug or not path.endswith("/track"))
-                    else "",  # (a track without debug: the names only)
+                    if sent and debug
+                    else "",  # (the values and the raw data only while debug is on; the standing picture is always kept)
                 )
     except (ValueError, IndexError, KeyError):
         pass

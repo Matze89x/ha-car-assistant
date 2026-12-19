@@ -1953,11 +1953,33 @@ document.addEventListener("input", function (event) {
 })();
 
 
+// A page that reads itself again every few seconds (the log of a plugin, a table page): the element #auto-root with data-auto="<seconds>" is replaced by the same element
+// of a fresh copy of the page. Folding blocks stay as they are (open or closed), the scroll of an inner list stays, nothing happens while a window is open or a field is in use.
+(function () {
+  var root = document.getElementById("auto-root");
+  if (!root || !window.fetch || !window.DOMParser) { return; }
+  var seconds = Math.max(3, parseInt(root.getAttribute("data-auto"), 10) || 5);
+  window.setInterval(function () {
+    var a = document.activeElement;
+    if (document.hidden || document.querySelector("dialog[open]") || (a && /^(input|textarea|select)$/i.test(a.tagName)) || (window.getSelection && String(window.getSelection()).length)) { return; }
+    window.fetch(window.location.href, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
+      var next = new DOMParser().parseFromString(html, "text/html").getElementById("auto-root");
+      if (!next || next.innerHTML === root.innerHTML) { return; }
+      var open = Array.prototype.map.call(root.querySelectorAll("details"), function (d) { return d.open; });
+      var scrolls = Array.prototype.map.call(root.querySelectorAll(".dbg-log"), function (d) { return d.scrollTop; });
+      root.innerHTML = next.innerHTML;
+      Array.prototype.forEach.call(root.querySelectorAll("details"), function (d, i) { if (open[i] !== undefined) { d.open = open[i]; } });
+      Array.prototype.forEach.call(root.querySelectorAll(".dbg-log"), function (d, i) { if (scrolls[i]) { d.scrollTop = scrolls[i]; } });
+    }).catch(function () {});
+  }, seconds * 1000);
+})();
+
+
 // A link such as ".../settings#field-mode" leads to that field of the settings: it scrolls into view and is marked for a moment (the CSP forbids inline scripts).
 (function () {
   var m = /^#field-([a-z][a-z0-9_]*)$/.exec(window.location.hash || "");
-  if (!m) { return; }
-  var el = document.querySelector('[name="' + m[1] + '"]');
+  var el = m ? document.querySelector('[name="' + m[1] + '"]') : (window.location.hash === "#log-set" ? document.getElementById("log-set") : null);  // (#log-set: the card of the log settings)
+  if (!m && !el) { return; }
   if (!el) { return; }
   var box = el.closest("label, .ad-row, .card") || el;
   box.classList.add("field-hit");

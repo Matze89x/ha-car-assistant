@@ -1134,33 +1134,86 @@ def mask_body(data: object) -> str:
     return json.dumps(clean(data), ensure_ascii=False, separators=(", ", ": "))
 
 
-def traffic_state(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, limit: int = 400) -> list[dict]:
-    """The standing picture of what a plugin sent: per name the LAST value and its time (read from the recorded calls, newest first), the
-    replacement of a page of data. A list of rows (a table page) is not a name with a value and stays in the calls."""
-    seen: dict[str, dict] = {}
-    for row in conn.execute(
-        "SELECT ts, body FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id IS ? AND body != '' ORDER BY id DESC LIMIT 300",
-        (vehicle_id, addon_id),
-    ):
-        try:
-            data = json.loads(row["body"])
-        except ValueError:
-            continue
-        if not isinstance(data, dict):
-            continue
-        flat = {k: v for k, v in data.items() if k not in ("signals", "values", "rows")}
-        for key in ("signals", "values"):  # (a delivery of signals, the settings a plugin reports)
-            if isinstance(data.get(key), dict):
-                flat.update(data[key])
-        for item in data["rows"] if isinstance(data.get("rows"), list) else ():  # (a table page: a row that is a name and a value)
+STATE_MAX = 5000  # names kept per plugin (the oldest go first)
+_STATE_SKIP = ("events", "track", "logs", "batch", "scan-state")  # (a history or a list of points is not a standing value)
+
+
+def _state_text(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return (
+        value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+    )  # (nothing is left out: a list or an object shows as its JSON)
+
+
+def state_entries(route: list[str], body: object) -> list[tuple[str, str, str]]:
+    """``(group, name, value)`` for every value in what a plugin sent on one route of the Plugin API (``route`` = the parts after ``/vehicles/<id>``).
+    Signals, data and settings are names with values; a page of a module sends rows - a row with a ``value`` is ``label -> value unit``, any other
+    row gives one entry per column. Nothing but history (events, points, log lines) is left out."""
+    if not route or route[0] in _STATE_SKIP or not isinstance(body, dict):
+        return []
+    out: list[tuple[str, str, str]] = []
+    if route[0] == "modules" and len(route) >= 3:
+        rows = body.get("rows")
+        for n, item in enumerate(rows if isinstance(rows, list) else (), 1):
             vals = item.get("values") if isinstance(item, dict) else None
-            if isinstance(vals, dict) and isinstance(vals.get("name"), str) and "value" in vals:
-                flat[vals["name"]] = vals["value"]
-        for name, value in flat.items():
-            if name in seen or isinstance(value, list | dict) or name in ("measured_at", "ts"):
+            if not isinstance(vals, dict):
                 continue
-            seen[name] = {"name": name, "value": "" if value is None else str(value), "ts": row["ts"]}
-    return sorted(seen.values(), key=lambda x: x["name"])[:limit]
+            title = _state_text(vals.get("group_title") or vals.get("group") or "")
+            grp = f"page:{route[2]}" + (f"|{title}" if title else "")
+            label = _state_text(vals.get("label") or vals.get("name") or vals.get("key") or n)
+            if "value" in vals:
+                unit = _state_text(vals.get("unit"))
+                out.append((grp, label, _state_text(vals["value"]) + (f" {unit}" if unit else "")))
+            else:
+                out += [
+                    (grp, f"{label} · {k}", _state_text(v)) for k, v in vals.items() if k not in ("group", "group_title", "key", "time")
+                ]
+        return out
+    if route[0] == "signals" or route[0] == "plugin-settings" or route[0] == "data":
+        key = {"signals": "signals", "plugin-settings": "values"}.get(route[0])
+        grp = {"signals": "signals", "plugin-settings": "settings"}.get(route[0], "data")
+        data = body.get(key) if key else body
+        if isinstance(data, dict):
+            out += [(grp, str(k), _state_text(v)) for k, v in data.items() if k not in ("measured_at", "ts")]
+        return out
+    return [(f"api:{route[0]}", str(k), _state_text(v)) for k, v in body.items() if k not in ("measured_at", "ts")]
+
+
+def note_state(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, route: list[str], body: object) -> None:
+    """Remember the last value of every name a plugin sent (always, with or without debug): one row per name, with the time of the last delivery."""
+    if not addon_id:
+        return
+    rows = [(vehicle_id, addon_id, g, n[:120], v, _now()) for g, n, v in state_entries(route, body)]
+    if not rows:
+        return
+    conn.executemany(
+        "INSERT INTO plugin_state(vehicle_id, addon_id, grp, name, value, ts) VALUES(?,?,?,?,?,?) "
+        "ON CONFLICT(vehicle_id, addon_id, grp, name) DO UPDATE SET value = excluded.value, ts = excluded.ts",
+        rows,
+    )
+    if (
+        conn.execute("SELECT COUNT(*) FROM plugin_state WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, addon_id)).fetchone()[0]
+        > STATE_MAX
+    ):
+        conn.execute(
+            "DELETE FROM plugin_state WHERE vehicle_id = ? AND addon_id = ? AND rowid IN "
+            "(SELECT rowid FROM plugin_state WHERE vehicle_id = ? AND addon_id = ? ORDER BY ts LIMIT 200)",
+            (vehicle_id, addon_id, vehicle_id, addon_id),
+        )
+
+
+def read_state(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None) -> list[dict]:
+    """The standing picture of a plugin: ``[{"grp", "name", "value", "ts"}]`` - every name it ever sent, with its LAST value, however old."""
+    return [
+        dict(r)
+        for r in conn.execute(
+            "SELECT grp, name, value, ts FROM plugin_state WHERE vehicle_id = ? AND addon_id IS ? ORDER BY grp, name",
+            (vehicle_id, addon_id),
+        )
+    ]
 
 
 def note_usage(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, method: str, endpoint: str, fields: str) -> None:

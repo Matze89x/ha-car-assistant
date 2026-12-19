@@ -1,14 +1,15 @@
 {% from "_macros.html" import icon with context %}
 
-<nav class="seg-tabs ad-lvl" aria-label="{{ _('addon.logs') }}">
+
+
+<section class="tp-sec" id="auto-root" data-auto="5">
+  <div class="card ad-log">
+    <nav class="seg-tabs ad-lvl" aria-label="{{ _('addon.logs') }}">
   <a href="{{ base }}{{ log_url }}" class="{{ 'on' if log_level == 'all' }}"{% if log_level == 'all' %} aria-current="page"{% endif %}>{{ icon('list', 18) }}<span>{{ _('log.all') }}</span></a>
   <a href="{{ base }}{{ log_url }}?level=problems" class="{{ 'on' if log_level == 'problems' }}"{% if log_level == 'problems' %} aria-current="page"{% endif %}>{{ icon('alert', 18) }}<span>{{ _('log.problems') }}{% if log_problems %} · {{ log_problems }}{% endif %}</span></a>
 </nav>
-
-<section class="tp-sec">
-  <div class="card ad-log">
     <div class="ad-row"><div class="ad-t"><b>{{ _('dbg.card_on') if debug_on else _('dbg.card_off') }}</b><small>{{ _('dbg.state_on') if debug_on else _('dbg.state_off') }}</small></div>
-      <a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/settings#field-{{ addon.m.debug_field or 'on' }}">{{ icon('settings', 16) }}<span>{{ _('addon.log_settings') }}</span></a></div>
+      <a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/integrations/{{ addon.id }}/settings#{{ 'field-' ~ addon.m.debug_field if addon.m.debug_field else 'log-set' }}">{{ icon('settings', 16) }}<span>{{ _('addon.log_settings') }}</span></a></div>
     {% if lines %}
     <div class="dbg-log">
       {% for l in lines %}<div class="dbg-line lv-{{ l.level }}"><span class="dbg-ts">{{ flog(l.ts) }}</span><span class="dbg-lv">{{ l.level }}</span><span class="dbg-msg">{{ l.message }}</span></div>{% endfor %}
@@ -20,12 +21,12 @@
 
 {% if state is defined %}<section class="tp-sec">
   <details class="eq" open>
-    <summary><span class="mi-ic c4">{{ icon('database', 19) }}</span><span class="eq-t">{{ _('dbg.state') }}</span><span class="eq-n">{{ state|length }}</span>{{ icon('chevron-down', 18) }}</summary>
-    <div class="tp-tools">
+    <summary><span class="mi-ic c4">{{ icon('database', 19) }}</span><span class="eq-t">{{ _('dbg.state') }}</span><span class="eq-n">{{ state|map(attribute='rows')|map('length')|sum }}</span>{{ icon('chevron-down', 18) }}</summary>
+    <div class="tp-tools dbg-tools">
       <p class="hint">{{ icon('info', 14) }} {{ _('dbg.state_hint') }}</p>
-      {% if state %}<div class="dbg-log">
-        {% for s in state %}<div class="dbg-line dbg-state"><span class="dbg-ts">{{ flog(s.ts) }}</span><span class="dbg-lv">{{ s.name }}</span><span class="dbg-msg dbg-body">{{ s.value }}</span></div>{% endfor %}
-      </div>{% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.state_empty') }}</p></div>{% endif %}
+      {% for g in state %}<div class="dbg-grp"><h3 class="dbg-gh"><span>{{ g.title }}</span><small>{{ g.rows|length }}</small></h3>
+        <div class="dbg-log">{% for s in g.rows %}<div class="dbg-line dbg-state"><span class="dbg-lv">{{ s.name }}</span><span class="dbg-msg dbg-body">{{ s.value }}</span><span class="dbg-ts">{{ flog(s.ts) }}</span></div>{% endfor %}</div></div>
+      {% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.state_empty') }}</p></div>{% endfor %}
     </div>
   </details>
 </section>{% endif %}
@@ -33,7 +34,7 @@
 <section class="tp-sec">
   <details class="eq">
     <summary><span class="mi-ic c4">{{ icon('swap-vertical', 19) }}</span><span class="eq-t">{{ _('dbg.traffic') }}</span><span class="eq-n">{{ traffic|length }}</span>{{ icon('chevron-down', 18) }}</summary>
-    <div class="tp-tools">
+    <div class="tp-tools dbg-tools">
       <p class="hint">{{ icon('info', 14) }} {{ _('dbg.traffic_hint') }}</p>
       {% if traffic %}<div class="dbg-log">
         {% for t in traffic %}<div class="dbg-line dbg-call {{ 'lv-error' if t.status >= 400 else '' }}"><span class="dbg-ts">{{ flog(t.ts) }}</span><span class="dbg-lv">{{ _('dbg.kind_car') if t.kind == 'car' else _('dbg.kind_api') }}</span><span class="dbg-lv">{{ t.status }}</span><span class="dbg-msg">{{ t.method }} {{ t.path }}{% if t.detail %} · {{ t.detail }}{% endif %}</span>{% if t.body %}<span class="dbg-body dbg-wide">{{ t.body }}</span>{% endif %}</div>{% endfor %}

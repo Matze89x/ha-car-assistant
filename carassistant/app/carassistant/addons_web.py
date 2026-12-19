@@ -1124,10 +1124,19 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
             "SELECT ts, kind, method, path, status, bytes, ms, detail, body FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id = ? ORDER BY id DESC LIMIT 150",
             (vid, pid),
         ).fetchall()
-        state = connectors.traffic_state(conn, vid, pid)
+        state_rows = connectors.read_state(conn, vid, pid)
         keep, keep_days, debug_on = connectors.log_keep(conn), connectors.log_days(conn), connectors.plugin_debug(conn, vid, pid)
         with_svc = _with_service([dict(addon)])[0]
     t_ = i18n.translator(config.language())
+    names = {"signals": "dbg.g_signals", "data": "dbg.g_data", "settings": "dbg.g_settings"}
+    state: list[dict] = []  # [{"title", "rows": [{"name", "value", "ts"}]}] - every group of what the plugin sent, its names in order
+    for r in state_rows:
+        kind, _s, heading = r["grp"].partition("|")
+        title = t_(names[kind]) if kind in names else (t_("dbg.g_page", page=kind.split(":", 1)[1]) if kind.startswith("page:") else kind)
+        title += f" · {heading}" if heading else ""
+        if not state or state[-1]["title"] != title:
+            state.append({"title": title, "rows": []})
+        state[-1]["rows"].append(r)
     states = {
         "waiting": "svc.state_waiting",
         "installing": "svc.state_installing",

@@ -213,8 +213,10 @@ def test_debug_button_of_one_plugin_and_retention_by_days(client):
     client.get(f"/api/v1/vehicles/{vid}/control", headers=head["beta"])
     with db.tx() as conn:
         rows = [(r["addon_id"], r["method"], r["body"]) for r in conn.execute("SELECT addon_id, method, body FROM vehicle_traffic")]
-    assert ("beta-plug", "POST", '{"odometer_km": 6}') in rows  # what a plugin SENDS is always in its log, with the values
-    assert ("alpha-plug", "POST", '{"odometer_km": 5}') in rows
+        state = {(r["addon_id"], r["name"]): r["value"] for r in conn.execute("SELECT addon_id, name, value FROM plugin_state")}
+    assert ("alpha-plug", "POST", '{"odometer_km": 5}') in rows  # with its button on the log keeps what was sent, with the values
+    assert ("beta-plug", "POST", "") in rows  # without it only a short line (the names), no values
+    assert state[("beta-plug", "odometer_km")] == "6" and state[("alpha-plug", "odometer_km")] == "5"  # the standing picture is always kept
     assert not [r for r in rows if r[0] == "beta-plug" and r[1] == "GET"]  # a plain read is watched only with the button on
     assert [r for r in rows if r[0] == "alpha-plug" and r[1] == "GET"]
     info = client.get(f"/v/{vid}/integrations/{pks['alpha']}/info?tab=logs").text  # the log page says so and points to the settings
