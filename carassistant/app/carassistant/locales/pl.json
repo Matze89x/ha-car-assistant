@@ -3971,5 +3971,8 @@
   "dsp.l_mix": "Własny kolor",
   "dsp.l_creset": "Zresetuj",
   "dsp.l_cwarn": "Żółty",
-  "dsp.l_cdanger": "Czerwony"
+  "dsp.l_cdanger": "Czerwony",
+  "scan.sum": "{n} sterowników, {f} z błędami",
+  "scan.only_faults": "Tylko z błędami",
+  "scan.ok_short": "OK"
 }

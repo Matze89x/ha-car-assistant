@@ -136,10 +136,14 @@
   {% set sc = sv.scan %}
   <h2>{{ icon('car-cog', 20) }} {{ _('scan.units_now') if diag_phase == 'done' else _('scan.units_at', when=fdatetime(sc.ts)) }}</h2>
   {% if sv.explained %}<p class="hint">{{ icon('info', 14) }} {{ _('fc.hint') }}</p>{% endif %}
+  {% set faulty = sc.units|selectattr('codes')|list %}
+  {# the sum of the read-out: how many units, how many with faults (each one a link to its window), and a filter that hides the clean ones - CSS only (a checkbox, ``:has``), no script #}
+  <div class="dg-sum"><span>{{ _('scan.sum', n=sc.units|length, f=faulty|length) }}</span>{% for u in faulty %}<a class="sh-chip st-warn" href="#unit-{{ u.id }}"><span>{{ u.title }}</span></a>{% endfor %}
+    {% if faulty and faulty|length < sc.units|length %}<label class="dg-only"><input type="checkbox" id="dg-only"><span>{{ _('scan.only_faults') }}</span></label>{% endif %}</div>
   {% for u in sc.units %}
   {% set shown = u.codes|length %}{% set can_clear = shown and clear and diag_phase == 'done' %}{# (the row counts what the person SEES; a unit with nothing shown has no row - ``expect`` still is all the unit reported) #}{# a plugin that can clear the fault memory of a control unit: only for the result of the diagnosis that was begun - the question names the unit and its codes (clear_faults, addons_web.py) #}
-  <details class="sub-card dg-unit" id="unit-{{ u.id }}" open>{# the band folds the WHOLE unit: its data, its codes, the action and the list *Done / Hidden* #}
-    {{ sub_h(u.icon, u.title, note=u.id, fold=true) }}
+  <details class="sub-card dg-unit{{ '' if u.codes else ' dg-clean' }}" id="unit-{{ u.id }}"{% if u.codes %} open{% endif %}>{# the band folds the WHOLE unit: its data, its codes, the action and the list *Done / Hidden* #}
+    {{ sub_h(u.icon, u.title, note=(u.id if u.codes else u.id ~ ' · ' ~ _('scan.ok_short')), fold=true) }}
     {% if u.kept %}<p class="muted dg-stale">{{ icon('clock', 14) }} {{ _('scan.kept_at', when=fdatetime(u.read_ts or sc.ts)) }}</p>{% endif %}
     {% if u.facts %}<dl class="rec-facts">{% for label, value in u.facts %}<div><dt>{{ label }}</dt><dd tabindex="0" title="{{ value }}">{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
     {% if u.codes %}<div class="dg-codes">{% for c in u.codes %}{{ fault_row(c) }}{% endfor %}</div>

@@ -84,6 +84,9 @@ def test_every_tab_of_the_security_page_keeps_the_design_rules_and_its_columns(t
         b.open(f"{base}/v/{slug}/security?tab={tab}", width, 900, 1, settle=0.8)
         b.run(pagecheck.FONTS_READY)
         if tab == "diagnosis" and state == "done":  # (as the person sees it: the data of the units open)
+            b.run(
+                "document.querySelectorAll('.dg-unit.dg-clean').forEach(function (d) { d.open = true; })"
+            )  # (a clean unit is folded until the person opens it)
             calm = json.loads(b.run(CALM))
             assert calm["calm"] and max(calm["calm"]) <= 1.5, ("the calm sentence of a clean unit stands in the middle of its window", calm)
             assert calm["moreOff"] is None or calm["moreOff"] <= 1.5, ("the note about the older scans stands in the middle", calm)

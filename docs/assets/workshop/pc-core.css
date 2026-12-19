@@ -5821,3 +5821,10 @@ svg.bars text.axis { font-weight: 600; }
   .tbl tr.tbl-more td, .tbl tr.tbl-curve-row td { display: block; padding: 0; text-align: center; }
   .tbl tr.tbl-curve-row td { text-align: left; }
 }
+
+/* The sum above the units of a read-out: the count, a chip for every unit with faults (a link to its window) and the filter that hides the clean ones. */
+.dg-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 var(--sp-win, 14px); }
+.dg-sum > span:first-child { font-weight: 600; }
+.dg-sum .sh-chip { text-decoration: none; }
+.dg-only { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; cursor: pointer; }
+.dg-card:has(#dg-only:checked) .dg-unit.dg-clean { display: none; }

@@ -3938,5 +3938,8 @@
   "dsp.l_mix": "Couleur libre",
   "dsp.l_creset": "Réinitialiser",
   "dsp.l_cwarn": "Jaune",
-  "dsp.l_cdanger": "Rouge"
+  "dsp.l_cdanger": "Rouge",
+  "scan.sum": "{n} calculateurs, {f} avec défauts",
+  "scan.only_faults": "Seulement avec défauts",
+  "scan.ok_short": "OK"
 }
