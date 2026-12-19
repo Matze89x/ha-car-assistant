@@ -2024,6 +2024,7 @@ document.addEventListener("input", function (event) {
       drives.forEach(function (dr, n) { var o = document.createElement("option"); o.value = String(n); o.textContent = (n + 1) + " \u00b7 " + (dr.points.length ? stamp(dr.points[0][0], true) : ""); driveSel.appendChild(o); });
       full = extent(drives); document.getElementById("chart-empty").hidden = !!full; svg.style.display = full ? "" : "none";
       view = full ? full.slice() : null; draw();
+      if (drives.length > 1) { selectDrive(drives.length - 1); }
     }).catch(function () {});
   }
   svg.addEventListener("wheel", function (e) { if (!view) { return; } e.preventDefault(); var m = svg._map, f = (localX(e) - m.x0) / (m.x1 - m.x0), c = view[0] + f * (view[1] - view[0]), k = e.deltaY < 0 ? 0.8 : 1.25; setView(c - (c - view[0]) * k, c + (view[1] - c) * k); }, { passive: false });
