@@ -212,6 +212,17 @@ def items_of(vehicle_id: int, page: dict) -> list[dict]:
     return items
 
 
+def _link_path(link, addon_id: str) -> str | None:
+    """Where a tile leads, below ``/v/<car>/``: a page of the app, or a page of the package (with ``?key=``)."""
+    if not isinstance(link, dict):
+        return None
+    if link.get("app") in addons.APP_LINKS:
+        return addons.APP_LINKS[link["app"]]
+    if link.get("page"):
+        return f"m/{addon_id}/{link['page']}" + (f"?key={link['key']}" if link.get("key") else "")
+    return None
+
+
 def _own_limits(item: dict, mine: dict | None) -> dict:
     """The item with what the person set for this car laid over it (the package stays as it is)."""
     if not mine or item["shape"] == "number":
@@ -301,6 +312,7 @@ def build(
                 "stale": _stale(stamp),
                 "unverified": bool(item.get("unverified")),
                 "link": item.get("link"),
+                "link_path": _link_path(item.get("link"), addon_id),
                 "adjust": item["shape"] != "number",
                 "limited": bool(mine.get(item["id"])),
                 "lo": item.get("min", 0),

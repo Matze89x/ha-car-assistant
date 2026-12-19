@@ -147,6 +147,25 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             return RedirectResponse(_frame_address(request, conn, vehicle, page), status_code=303)
         if page.get("kind") in addons.DRAWN_KINDS:  # the emergency card and its checklists: drawn by the app from the data of the car
             return emergency_web.show(request, conn, vehicle, mod, page, section_tabs(vehicle, mod, page))
+        if page.get("kind") == "text":
+            lang = config.language()
+            blocks = [
+                {
+                    **{k: v for k, v in b.items() if k != "l10n"},
+                    **(b.get("l10n", {}).get(lang) or b.get("l10n", {}).get(lang.split("-")[0]) or {}),
+                }
+                for b in page.get("blocks", [])
+            ]
+            return render(
+                request,
+                "text_page.html",
+                **vehicle_ctx(conn, vehicle, navigation.X + addon_id),
+                hide_hero=True,
+                mod=mod,
+                page=page,
+                section_tabs=section_tabs(vehicle, mod, page),
+                blocks=blocks,
+            )
         if page.get("kind") == "display":
             from . import display
 

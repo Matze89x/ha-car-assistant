@@ -49,7 +49,17 @@ PAGE_FIELD_TYPES = (
     "date",
     "secret",
 )  # what an integration page may hold per entry
-MAX_PAGES = 6
+MAX_PAGES = 10
+APP_LINKS = {  # the pages of the app itself a tile may open (``link: {"app": "security"}``): name -> path below /v/<car>/
+    "security": "security",
+    "map": "map",
+    "trips": "e/trips",
+    "fuel": "e/fuel",
+    "more": "more",
+    "home": "",
+}
+MAX_TEXT_BLOCKS = 300
+MAX_TEXT_BYTES = 30000  # all the text of one ``text`` page
 DRAWN_KINDS = (
     "emergency",
     "checklist",
@@ -785,6 +795,9 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
         if page.get("kind") == "display":
             pages.append(_display_page(page))
             continue
+        if page.get("kind") == "text":
+            pages.append(_text_page(page))
+            continue
         fields: list[dict] = []
         for f in (page.get("fields") if isinstance(page.get("fields"), list) else [])[:MAX_PAGE_FIELDS]:
             if (
@@ -952,7 +965,9 @@ def _display_items(raw, seen: list[dict] | None = None) -> list[dict]:
         if item.get("unverified") is True:
             out["unverified"] = True
         link = item.get("link")
-        if isinstance(link, dict) and isinstance(link.get("page"), str) and KEY.match(link["page"]):
+        if isinstance(link, dict) and link.get("app") in APP_LINKS:
+            out["link"] = {"app": link["app"]}  # a tap opens that page of the app itself
+        elif isinstance(link, dict) and isinstance(link.get("page"), str) and KEY.match(link["page"]):
             out["link"] = {
                 "page": link["page"],
                 **(
@@ -977,6 +992,63 @@ def _route(value) -> str:
     if isinstance(value, str) and re.fullmatch(r"/[A-Za-z0-9_./-]{1,100}", value) and ".." not in value:
         return value
     return ""
+
+
+def _text_blocks(raw) -> list[dict]:
+    """The blocks of a ``text`` page: ``{"h": heading}``, ``{"p": paragraph}`` or ``{"list": [lines]}`` - plain text, never HTML."""
+    blocks: list[dict] = []
+    used = 0
+    for b in (raw if isinstance(raw, list) else [])[:MAX_TEXT_BLOCKS]:
+        if not isinstance(b, dict):
+            continue
+        for kind, limit in (("h", 120), ("p", 4000)):
+            if isinstance(b.get(kind), str) and b[kind].strip():
+                one = {kind: b[kind].strip()[:limit]}
+                break
+        else:
+            lines = (
+                [x.strip()[:400] for x in b.get("list", []) if isinstance(x, str) and x.strip()][:60]
+                if isinstance(b.get("list"), list)
+                else []
+            )
+            if not lines:
+                continue
+            one = {"list": lines}
+        tr: dict[str, dict] = {}
+        for lang, texts in list((b.get("l10n") if isinstance(b.get("l10n"), dict) else {}).items())[:12]:
+            if isinstance(lang, str) and LANG.match(lang) and isinstance(texts, dict):
+                if isinstance(texts.get("h"), str) and "h" in one:
+                    tr[lang] = {"h": texts["h"].strip()[:120]}
+                elif isinstance(texts.get("p"), str) and "p" in one:
+                    tr[lang] = {"p": texts["p"].strip()[:4000]}
+                elif isinstance(texts.get("list"), list) and "list" in one:
+                    tr[lang] = {"list": [x.strip()[:400] for x in texts["list"] if isinstance(x, str) and x.strip()][:60]}
+        one["l10n"] = tr
+        used += len(json.dumps(one, ensure_ascii=False).encode())
+        if used > MAX_TEXT_BYTES:
+            break
+        blocks.append(one)
+    return blocks
+
+
+def _text_page(page: dict) -> dict:
+    """A page of the kind ``text`` (docs/integrations.md): headings, paragraphs and lists of plain text with translations - for a manual or an explanation.
+    Read only; the app draws it, nothing of it is ever HTML."""
+    from . import icons
+
+    return {
+        "id": page["id"],
+        "kind": "text",
+        "title": _text(page, "title", 60) or page["id"],
+        "icon": page.get("icon") if page.get("icon") in icons.ICONS else "",
+        "item": "",
+        "empty": "",
+        "sortable": False,
+        "search": False,
+        "l10n": _l10n(page.get("l10n"), {"title": 60}),
+        "fields": [],
+        "blocks": _text_blocks(page.get("blocks")),
+    }
 
 
 def _display_page(page: dict) -> dict:

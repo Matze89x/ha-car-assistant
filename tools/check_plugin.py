@@ -173,7 +173,10 @@ def display_notes(data: dict, manifest: dict) -> list[str]:
             if hist and not page.get("history_route"):
                 out.append(f"{name}: 'history' draws nothing without 'history_route' on the page.")
             link = item.get("link")
-            if isinstance(link, dict):
+            if isinstance(link, dict) and "app" in link:
+                if link["app"] not in addons.APP_LINKS:
+                    out.append(f"{name}: link.app '{link['app']}' is unknown - dropped. Pages of the app: {', '.join(addons.APP_LINKS)}.")
+            elif isinstance(link, dict):
                 target = ids.get(link.get("page"))
                 if target is None:
                     out.append(f"{name}: link.page '{link.get('page')}' is no page of this package.")
@@ -187,7 +190,7 @@ def display_notes(data: dict, manifest: dict) -> list[str]:
                 if key and (not isinstance(key, str) or not addons.SIGNAL.match(key) or len(key) > 40):
                     out.append(f"{name}: link.key must be a series name (a-z, digits, _ and ., at most 40) - it is left out.")
             elif link is not None:
-                out.append(f'{name}: \'link\' is {{"page": "<id of a frame page>", "key": "<series>"}} - dropped.')
+                out.append(f'{name}: \'link\' is {{"app": "<page of the app>"}} or {{"page": "<id of a frame page>", "key": "<series>"}} - dropped.')
     return out
 
 

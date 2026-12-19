@@ -21,7 +21,7 @@
     </div>
     {% endif %}
     <div class="dsp-t">
-      <div class="dsp-h">{{ icon(d.icon, 18) }}{% if d.link %}<a class="dsp-l dsp-go" href="{{ base }}/v/{{ v.slug }}/m/{{ mod.addon_id }}/{{ d.link.page }}{{ '?key=' ~ d.link.key if d.link.key }}">{{ d.label }}</a>{% else %}<span class="dsp-l">{{ d.label }}</span>{% endif %}{% if d.unverified %}<span class="badge">{{ _('dsp.unverified') }}</span>{% endif %}</div>
+      <div class="dsp-h">{{ icon(d.icon, 18) }}{% if d.link_path is not none %}<a class="dsp-l dsp-go" href="{{ base }}/v/{{ v.slug }}/{{ d.link_path }}">{{ d.label }}</a>{% else %}<span class="dsp-l">{{ d.label }}</span>{% endif %}{% if d.unverified %}<span class="badge">{{ _('dsp.unverified') }}</span>{% endif %}</div>
       {% if d.shape == 'bar' %}
       <div class="dsp-barline" role="img" aria-label="{{ d.label }}"><i style="width: {{ d.pct if d.pct is not none else 0 }}%"></i></div>
       {% endif %}

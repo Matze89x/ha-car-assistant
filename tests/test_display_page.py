@@ -321,3 +321,53 @@ def test_the_person_sets_own_limits_for_this_car_and_can_go_back_to_the_package(
 
 def _pk(conn, vid):
     return conn.execute("SELECT id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = 'display-demo'", (vid,)).fetchone()["id"]
+
+
+def test_a_tile_may_open_a_page_of_the_app_and_ten_pages_and_a_text_page_are_read():
+    from carassistant import addons, display
+
+    page = addons._display_page(
+        {
+            "id": "p",
+            "kind": "display",
+            "items": [
+                {"id": "a", "label": "A", "shape": "number", "signal": "x.y", "link": {"app": "security"}},
+                {"id": "b", "label": "B", "shape": "number", "signal": "x.z", "link": {"app": "nowhere"}},
+            ],
+        }
+    )
+    assert page["items"][0]["link"] == {"app": "security"} and "link" not in page["items"][1]
+    assert (
+        display._link_path({"app": "trips"}, "m") == "e/trips"
+        and display._link_path({"page": "big", "key": "k.v"}, "m") == "m/m/big?key=k.v"
+    )
+    pages = addons.clean_pages([{"id": f"p{i}", "kind": "text", "title": "T", "blocks": [{"p": "x"}]} for i in range(12)])
+    assert len(pages) == 10
+    got = addons._text_page(
+        {
+            "id": "man",
+            "title": "Manual",
+            "blocks": [
+                {"h": "Start", "l10n": {"de": {"h": "Anfang"}}},
+                {"p": "<b>Hello</b>", "l10n": {"de": {"p": "Hallo"}}},
+                {"list": ["one", "", "two"]},
+                {"nothing": 1},
+                "text",
+            ],
+        }
+    )
+    assert [next(iter(b)) for b in got["blocks"]] == ["h", "p", "list"] and got["blocks"][0]["l10n"] == {"de": {"h": "Anfang"}}
+    assert got["blocks"][2]["list"] == ["one", "two"] and got["blocks"][1]["p"] == "<b>Hello</b>"  # kept as text: the page escapes it
+
+
+def test_a_text_page_is_drawn_in_the_language_of_the_app_and_html_stays_text(client):
+    vid, slug = _car(client)
+    pkg = {
+        "id": "text-demo", "kind": "integration", "name": "Text demo", "version": "1", "icon": "book-open-variant",
+        "pages": [{"id": "man", "kind": "text", "title": "Manual", "blocks": [{"h": "Start", "l10n": {"de": {"h": "Anfang"}}}, {"p": "<script>x</script> text"}, {"list": ["one", "two"]}]}],
+    }  # fmt: skip
+    _install(client, vid, pkg)
+    html = client.get(f"/v/{slug}/m/text-demo/man").text
+    assert (
+        "<script>x</script>" not in html and "&lt;script&gt;" in html and ("Anfang" in html or "Start" in html) and "<li>two</li>" in html
+    )
