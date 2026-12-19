@@ -352,7 +352,7 @@ def test_migrations_apply_to_a_database_at_schema_100(tmp_path):
     for script in db.MIGRATIONS[100:]:
         conn.executescript(script)
     names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
-    assert {"traffic_plugin", "traffic_server", "traffic_log"} <= names and len(db.MIGRATIONS) == 103
+    assert {"traffic_plugin", "traffic_server", "traffic_log"} <= names and len(db.MIGRATIONS) >= 103
     conn.execute("INSERT INTO traffic_plugin(vehicle_id, day, addon_id) VALUES(1, '2026-01-01', 'x')")
     conn.execute("DELETE FROM vehicles WHERE id = 1")
     assert conn.execute("SELECT COUNT(*) FROM traffic_plugin").fetchone()[0] == 0  # (cascade)

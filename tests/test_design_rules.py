@@ -23,6 +23,8 @@ def test_colours_only_as_tokens_no_inline_styles():
     for path in _files():
         text = path.read_text(encoding="utf-8")
         for style in re.findall(r'style="([^"]*)"', text):
+            if path.name == "display_page.html" and style.strip() == "{{ d.style }}":
+                continue  # the tile colours the person chose (display._colour_style: only custom properties of a token or a colour from the colour input)
             assert re.fullmatch(r"width: \{\{ [^}]+ \}\}%", style.strip()), (
                 f"{path.name}: inline style {style!r} (only a bar's width may be inline)"
             )
