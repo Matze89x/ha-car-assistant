@@ -216,7 +216,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             from . import icons
 
             switch = page.get("row_switch") or {}
-            helper = {page.get(k) for k in ("group_by", "group_note", "row_page", "series_field")} | {
+            helper = {page.get(k) for k in ("group_by", "group_note", "row_page", "series_field", "icon_field")} | {
                 switch.get("field"),
                 switch.get("setting_field"),
             }

@@ -186,7 +186,7 @@ def test_a_long_table_comes_in_pieces_with_a_button_for_the_next(client):
     fetch = first.split('data-more="')[1].split('"')[0].replace("&amp;", "&")
     assert "part=1" in fetch and "start=50" in fetch
     piece = client.get(fetch).text
-    assert "<html" not in piece and piece.count("<td>") >= 50  # only rows
+    assert "<html" not in piece and piece.count("<td ") + piece.count("<td>") >= 50  # only rows
     assert "start=100" in piece  # and the button after them
     last = client.get(fetch.replace("start=50", "start=100")).text
     assert "tbl-more" not in last  # 20 are left: no further button
