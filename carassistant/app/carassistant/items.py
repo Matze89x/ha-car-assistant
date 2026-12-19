@@ -267,6 +267,9 @@ CATEGORY = {
     "temp": ("cabin_temp_c", "outside_temp_c", "target_temp_c", "climate_on", "coolant_temp_c", "oil_temp_c"),
     "service": (
         "dpf_soot_g",
+        "dpf_soot_warn_g",
+        "dpf_soot_max_g",
+        "oil_ash_max_g",
         "dpf_regen_km_since",
         "dpf_regen_h_since",
         "dpf_regen_aborted",
