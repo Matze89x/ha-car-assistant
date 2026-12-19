@@ -1943,7 +1943,7 @@ document.addEventListener("input", function (event) {
   if (!root || !root.getAttribute("data-dsp-refresh") || !window.fetch) { return; }
   var seconds = Math.max(2, parseInt(root.getAttribute("data-dsp-refresh"), 10) || 5);
   window.setInterval(function () {
-    if (document.hidden) { return; }
+    if (document.hidden || root.querySelector("details[open]")) { return; }
     window.fetch(window.location.href, { credentials: "same-origin" }).then(function (r) { return r.text(); }).then(function (html) {
       var doc = new DOMParser().parseFromString(html, "text/html");
       var next = doc.getElementById("dsp-root");

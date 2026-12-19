@@ -368,7 +368,7 @@ async def display_limits(request: Request, vid: int, addon_id: str, page_id: str
         page = pagemods.page_of(mod, page_id) if mod else None
         if page is None or page.get("kind") != "display":
             return go(request, f"/v/{vid}/integrations", "addon.err_id")
-        error = display.save_limits(conn, vid, addon_id, page, form)
+        error = display.save_limits(conn, vid, addon_id, page, form, display.layout(conn, vid, page, addon_id)[0])
     if error:
         return go(request, f"/v/{vid}/m/{addon_id}/{page_id}", error)
     events.changed()

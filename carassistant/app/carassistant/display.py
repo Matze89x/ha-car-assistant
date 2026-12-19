@@ -35,40 +35,44 @@ def limits_of(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, page_id:
     return {}
 
 
-def save_limits(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, page: dict, form: dict) -> str | None:
-    """The form of the window *Adjust limits*: ``lo_<id>``, ``hi_<id>``, ``warn_<id>``, ``danger_<id>`` (shares in percent). A field left empty = the package's
-    value; ``reset`` = everything of this page back to the package. Returns the text key of an error, or None."""
+def save_limits(
+    conn: sqlite3.Connection, vehicle_id: int, addon_id: str, page: dict, form: dict, items: list[dict] | None = None
+) -> str | None:
+    """The small window of ONE tile (*Adjust limits*): ``item`` = its id, ``lo``, ``hi``, ``warn``, ``danger`` (shares in percent). A field left empty = the
+    package's value; ``reset`` = this tile back to the package. The other tiles of the page keep theirs. Returns the text key of an error, or None."""
     from . import db
 
+    item = next((i for i in (items if items is not None else page.get("items", [])) if i["id"] == form.get("item")), None)
+    if item is None or item["shape"] == "number":
+        return None
     key = f"{LIMITS}.{vehicle_id}"
+    everything: dict = {}
     with contextlib.suppress(TypeError, ValueError):
-        everything = json.loads(db.get_setting(conn, key, "{}") or "{}")
-    if not isinstance(locals().get("everything"), dict):
-        everything = {}
-    mine: dict[str, dict] = {}
+        got = json.loads(db.get_setting(conn, key, "{}") or "{}")
+        everything = got if isinstance(got, dict) else {}
+    mine = {k: v for k, v in everything.get(addon_id, {}).get(page["id"], {}).items() if isinstance(v, dict)}
+    one: dict = {}
     if not form.get("reset"):
-        for item in page.get("items", []):
-            if item["shape"] == "number":
+        for name in ("lo", "hi", "warn", "danger"):
+            raw = str(form.get(name) or "").strip().replace(",", ".")
+            if not raw:
                 continue
-            one: dict = {}
-            for name, field in (("lo", "lo"), ("hi", "hi"), ("warn", "warn"), ("danger", "danger")):
-                raw = str(form.get(f"{field}_{item['id']}") or "").strip().replace(",", ".")
-                if not raw:
-                    continue
-                value = _number(raw)
-                if value is None or abs(value) > 1_000_000:
-                    return "dsp.err_number"
-                if name in ("warn", "danger"):
-                    if not 0 < value < 100:
-                        return "dsp.err_share"
-                    value = round(value / 100, 4)
-                one[name] = value
-            if "lo" in one and "hi" in one and one["lo"] >= one["hi"]:
-                return "dsp.err_range"
-            if "warn" in one and "danger" in one and one["danger"] <= one["warn"]:
-                return "dsp.err_order"
-            if one:
-                mine[item["id"]] = one
+            value = _number(raw)
+            if value is None or abs(value) > 1_000_000:
+                return "dsp.err_number"
+            if name in ("warn", "danger"):
+                if not 0 < value < 100:
+                    return "dsp.err_share"
+                value = round(value / 100, 4)
+            one[name] = value
+        if "lo" in one and "hi" in one and one["lo"] >= one["hi"]:
+            return "dsp.err_range"
+        if "warn" in one and "danger" in one and one["danger"] <= one["warn"]:
+            return "dsp.err_order"
+    if one:
+        mine[item["id"]] = one
+    else:
+        mine.pop(item["id"], None)
     everything.setdefault(addon_id, {})[page["id"]] = mine
     if not mine:
         everything[addon_id].pop(page["id"], None)

@@ -289,32 +289,40 @@ def test_a_service_is_asked_at_most_every_fifteen_seconds_and_never_on_a_public_
     assert pluginsvc.fetch_json(7, "/open/h.json") is None  # a public route is never read for a page
 
 
-def test_the_person_sets_own_limits_for_this_car_and_can_go_back_to_the_package(client):
+def test_the_person_sets_own_limits_per_tile_and_can_go_back_to_the_package(client):
     vid, slug = _car(client)
     _install(client, vid, PKG)
     _signal(vid, "perf.boost", "1.0")
     url = f"/v/{slug}/m/display-demo/values"
-    assert "pct" not in client.get(url).text  # (the page draws)
-    # empty = package; a bad share and a wrong order are refused with a word, nothing is stored
+    html = client.get(url).text
+    assert (
+        'name="item" value="boost"' in html and "dsp-edit" not in html and 'name="item" value="rpm"' not in html
+    )  # a tile of its own, none for a number
     for form in (
-        {"hi_boost": "abc"},
-        {"warn_boost": "150"},
-        {"lo_boost": "5", "hi_boost": "3"},
-        {"warn_boost": "80", "danger_boost": "50"},
-    ):
-        client.post(f"{url}/limits", data=form, follow_redirects=False)
+        {"hi": "abc"},
+        {"warn": "150"},
+        {"lo": "5", "hi": "3"},
+        {"warn": "80", "danger": "50"},
+    ):  # refused with a word, nothing is stored
+        client.post(f"{url}/limits", data={"item": "boost", **form}, follow_redirects=False)
         with db.tx() as conn:
             assert db.get_setting(conn, f"display.limits.{vid}") is None
-    client.post(f"{url}/limits", data={"hi_boost": "2", "warn_boost": "40", "danger_boost": "75"}, follow_redirects=False)
+    client.post(f"{url}/limits", data={"item": "boost", "hi": "2", "warn": "40", "danger": "75"}, follow_redirects=False)
+    client.post(f"{url}/limits", data={"item": "soot", "hi": "9"}, follow_redirects=False)  # a second tile keeps its own
     from carassistant import display, i18n
 
     with db.tx() as conn:
-        assert display.limits_of(conn, vid, "display-demo", "values") == {"boost": {"hi": 2.0, "warn": 0.4, "danger": 0.75}}
+        assert display.limits_of(conn, vid, "display-demo", "values") == {
+            "boost": {"hi": 2.0, "warn": 0.4, "danger": 0.75},
+            "soot": {"hi": 9.0},
+        }
         page = next(p for p in addons.get(conn, vid, _pk(conn, vid))["m"]["pages"] if p["id"] == "values")
         row = next(r for r in display.build(conn, vid, page, i18n.translator("en"), "en", None, "display-demo") if r["id"] == "boost")
     assert row["pct"] == 50.0 and row["state"] == "soon" and row["limited"] is True  # 1.0 of 2.0; yellow from 40 %
-    assert 'name="hi_boost" value="2.0"' in client.get(url).text
-    client.post(f"{url}/limits", data={"reset": "1"}, follow_redirects=False)
+    client.post(f"{url}/limits", data={"item": "boost", "reset": "1"}, follow_redirects=False)
+    with db.tx() as conn:
+        assert display.limits_of(conn, vid, "display-demo", "values") == {"soot": {"hi": 9.0}}  # only that tile went back
+    client.post(f"{url}/limits", data={"item": "soot", "reset": "1"}, follow_redirects=False)
     with db.tx() as conn:
         assert db.get_setting(conn, f"display.limits.{vid}") is None
 
