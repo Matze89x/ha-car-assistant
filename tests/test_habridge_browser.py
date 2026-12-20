@@ -148,7 +148,9 @@ def test_a_row_more_in_a_list_and_a_save_that_sticks(page):
         and 'value="front_left"' in saved
     )
     b.wait_for("document.querySelector('[data-hb-slot=range_km] [data-hb-status]').getAttribute('data-level') === 'ok'", seconds=10)
-    assert b.run("document.querySelector('[data-hb-slot=range_km] [data-hb-status]').textContent.trim()") == "281 km"
+    assert (
+        b.run("document.querySelector('[data-hb-slot=range_km] [data-hb-status]').textContent.replace(/\\u00a0/g, ' ').trim()") == "281 km"
+    )
 
 
 def _status(slot):
