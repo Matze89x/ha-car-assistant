@@ -10,7 +10,9 @@ from tests.test_web import create_vehicle, slug
 
 from carassistant import db, summary
 
-TODAY = date.today().isoformat()
+
+def _today() -> str:  # read when it is used, not once at import: a run that crosses midnight must not compare two different days
+    return date.today().isoformat()
 
 
 def _job(vid, title, keywords="", months=12, last_days_ago=None, muted=0):
@@ -37,10 +39,10 @@ def test_done_writes_the_job_and_a_line_into_the_service_book(client):
     _done(client, vid, oil, km="51000")
     with db.tx() as conn:
         job = conn.execute("SELECT * FROM tasks WHERE id = ?", (oil,)).fetchone()
-        assert (job["last_date"], job["last_km"]) == (TODAY, 51000)  # the job is done ...
-        assert summary.task_last(conn, vid, job) == (TODAY, 51000)  # ... and the book, which the job reads, says the same
+        assert (job["last_date"], job["last_km"]) == (_today(), 51000)  # the job is done ...
+        assert summary.task_last(conn, vid, job) == (_today(), 51000)  # ... and the book, which the job reads, says the same
     [line] = _book(vid)  # ... and the book has the line
-    assert (line["title"], line["date"], line["odometer_km"]) == ("Oil change", TODAY, 51000)
+    assert (line["title"], line["date"], line["odometer_km"]) == ("Oil change", _today(), 51000)
     assert line["cost"] is None and line["workshop"] is None and not line["notes"]  # (what the person adds to the line later)
     assert "Oil change" in client.get(f"/v/{slug(vid)}/service").text
 
@@ -71,12 +73,12 @@ def test_no_second_line_when_the_book_has_an_entry_of_today_for_the_job(client):
     base = f"/v/{vid}/service"
     oil = _job(vid, "Engine oil", keywords="oil, filter")
     client.post(
-        base, data={"date": TODAY, "title": "Oil + filter service", "workshop": "Example Garage", "cost": "120"}
+        base, data={"date": _today(), "title": "Oil + filter service", "workshop": "Example Garage", "cost": "120"}
     )  # the person entered it first
     _done(client, vid, oil, km="51000")
     assert [r["title"] for r in _book(vid)] == ["Oil + filter service"]  # a keyword of the job is in it: that entry is the line
     brake = _job(vid, "Brake fluid")  # no keywords: the same title does it, whatever the case
-    client.post(base, data={"date": TODAY, "title": "brake FLUID"})
+    client.post(base, data={"date": _today(), "title": "brake FLUID"})
     _done(client, vid, brake, km="51000")
     assert len(_book(vid)) == 2
     wipers = _job(vid, "Wiper blades")  # nothing of today for this one: its line is written ...
@@ -91,12 +93,12 @@ def test_an_entry_of_another_day_or_for_another_job_does_not_stand_in(client):
     oil = _job(vid, "Engine oil", keywords="oil")
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     client.post(f"/v/{vid}/service", data={"date": yesterday, "title": "Oil change"})  # the same work - but yesterday
-    client.post(f"/v/{vid}/service", data={"date": TODAY, "title": "Tyre pressure check"})  # today - but another job
+    client.post(f"/v/{vid}/service", data={"date": _today(), "title": "Tyre pressure check"})  # today - but another job
     _done(client, vid, oil, km="51000")
     assert [(r["title"], r["date"]) for r in _book(vid)] == [
         ("Oil change", yesterday),
-        ("Tyre pressure check", TODAY),
-        ("Engine oil", TODAY),
+        ("Tyre pressure check", _today()),
+        ("Engine oil", _today()),
     ]
 
 
