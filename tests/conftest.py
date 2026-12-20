@@ -45,6 +45,16 @@ def _forget_what_home_assistant_said():
     ha._cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def _saving_a_key_asks_no_server(monkeypatch):
+    """Saving the Tankerkönig key looks at it once online (stations.check_tankerkoenig_key). A test never asks the real service: it says "not looked at"; a
+    test of the look itself puts requests.get in its place and calls ``stations.check_tankerkoenig_key`` through the name it keeps in ``_real_check``."""
+    from carassistant import stations
+
+    stations._real_check = getattr(stations, "_real_check", stations.check_tankerkoenig_key)
+    monkeypatch.setattr(stations, "check_tankerkoenig_key", lambda: "")
+
+
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
     from carassistant import config, ha

@@ -400,3 +400,33 @@ def test_the_home_price_estimates_slow_charging_without_a_bill_and_says_so(clien
     client.post(f"/v/{slug(vid)}/home-price", data={"price": ""})
     with db.tx() as conn:
         assert charge_detect.home_price(conn, vid) is None and charge_detect.stats(conn, vid)["cost"] is None
+
+
+def test_the_map_data_service_falls_back_to_its_mirrors_when_the_main_server_does_not_answer(env, monkeypatch):
+    """The main server of the map data is often down for hours (a search in Poland said the station service does not answer): the same question goes on."""
+    stations.clear_cache()
+    asked = []
+
+    class Answer:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"elements": []}
+
+    def post(url, data=None, headers=None, timeout=None):
+        asked.append((url, timeout))
+        if url == stations.OVERPASS_URL:
+            raise stations.requests.ConnectTimeout("main is down")
+        return Answer()
+
+    monkeypatch.setattr(stations.requests, "post", post)
+    assert stations.fetch_osm(50.06, 19.94, 10) == []
+    assert [u for u, _ in asked] == [stations.OVERPASS_URL, stations.OVERPASS_MIRRORS[0]] and asked[0][1] <= 10
+    # nobody answers: the usual error
+    asked.clear()
+    stations.clear_cache()
+    monkeypatch.setattr(stations.requests, "post", lambda url, **k: (_ for _ in ()).throw(stations.requests.ConnectionError("x")))
+    with pytest.raises(stations.StationsError) as exc:
+        stations.fetch_osm(50.06, 19.94, 10)
+    assert exc.value.args[0] == "err.stations_failed"

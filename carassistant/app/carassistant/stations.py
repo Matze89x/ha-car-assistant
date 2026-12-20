@@ -28,10 +28,22 @@ log = logging.getLogger(__name__)
 
 TANKERKOENIG_URL = "https://creativecommons.tankerkoenig.de/json/list.php"
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+# The main server of the map data is often overloaded or down for hours: the same question goes to these public servers of the same project, one after the other.
+OVERPASS_MIRRORS = (
+    "https://overpass.openstreetmap.fr/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+)
 USER_AGENT = "ha-car-assistant/2.0 (+https://github.com/Matze89x/ha-car-assistant)"
 CACHE_SECONDS = 300
 MAX_RADIUS_KM = 25
 FUELS = ("e5", "e10", "diesel")
+
+
+KEY_STATE, KEY_CHECKED = (
+    "int.tankerkoenig.key_state",
+    "int.tankerkoenig.key_checked",
+)  # what the last request with the key found: ok | rejected | error | unreachable
 
 
 class StationsError(RuntimeError):
@@ -153,6 +165,46 @@ def clear_cache() -> None:
         _cache.clear()
 
 
+def _key_state_of(payload: object) -> str:
+    """What an answer of Tankerkönig says about the key: ``ok``, ``rejected`` (the service names the key) or ``error`` (any other refusal)."""
+    if isinstance(payload, dict) and payload.get("ok"):
+        return "ok"
+    message = str(payload.get("message") or "") if isinstance(payload, dict) else ""
+    return "rejected" if "apikey" in message.lower() else "error"
+
+
+def note_key_state(state: str | None) -> None:
+    """Remember the state of the key and when it was seen (``None``: the key is gone, so is the note). Never the key, never an address."""
+    from datetime import UTC, datetime
+
+    from . import db
+
+    with db.tx() as conn:
+        db.set_setting(conn, KEY_STATE, state)
+        db.set_setting(conn, KEY_CHECKED, datetime.now(UTC).isoformat(timespec="minutes") if state else None)
+
+
+def check_tankerkoenig_key() -> str:
+    """One small request at a fixed point (1 km) with the saved key; returns and remembers the state. Only called when a person saves the key."""
+    key = config.tankerkoenig_key()
+    if not key:
+        note_key_state(None)
+        return ""
+    try:
+        resp = requests.get(
+            TANKERKOENIG_URL,
+            params={"lat": "52.52000", "lng": "13.40500", "rad": 1, "type": "all", "apikey": key},
+            headers={"User-Agent": USER_AGENT},
+            timeout=10,
+        )
+        state = _key_state_of(resp.json())
+    except (requests.RequestException, ValueError) as exc:
+        log.warning("Tankerkönig key check failed: %s", type(exc).__name__)  # never log the URL (contains the key)
+        state = "unreachable"
+    note_key_state(state)
+    return state
+
+
 def fetch_tankerkoenig(lat: float, lon: float, radius: float, fuel: str) -> list[Station]:
     key = config.tankerkoenig_key()
     if not key:
@@ -173,12 +225,33 @@ def fetch_tankerkoenig(lat: float, lon: float, radius: float, fuel: str) -> list
             payload = resp.json()
         except (requests.RequestException, ValueError) as exc:
             log.warning("Tankerkönig request failed: %s", type(exc).__name__)  # never log the URL (contains the key)
+            note_key_state("unreachable")
             raise StationsError("err.stations_failed") from None
+        note_key_state(_key_state_of(payload))
         if not payload.get("ok"):
             raise StationsError("err.stations_failed")
         _store(cache_key, payload)
     stations = normalize_tankerkoenig(payload, fuel, (lat, lon))
     return [s for s in stations if s.distance_km <= radius]
+
+
+def _overpass(query: str, timeout: int) -> dict:
+    """The answer of the map data service (Overpass) to one question: the main server first with a short patience, then its mirrors. Raises the last
+    error when none answers. A server that answers with an error page (it happens: "database not found", "at capacity") counts as no answer. The same
+    question (an area, no name of a person) goes to each one; the whole round never takes much longer than 40 seconds."""
+    last: Exception | None = None
+    started = time.monotonic()
+    for i, url in enumerate((OVERPASS_URL, *OVERPASS_MIRRORS)):
+        if i and time.monotonic() - started > 30:
+            break
+        try:
+            resp = requests.post(url, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=min(timeout, 10))
+            resp.raise_for_status()
+            return resp.json()
+        except (requests.RequestException, ValueError) as exc:
+            log.warning("Overpass request failed (%s): %s", "main" if i == 0 else f"mirror {i}", type(exc).__name__)
+            last = exc
+    raise last if last else ValueError("no server")
 
 
 def fetch_osm(lat: float, lon: float, radius: float) -> list[Station]:
@@ -192,11 +265,8 @@ def fetch_osm(lat: float, lon: float, radius: float) -> list[Station]:
         f'way["amenity"="fuel"](around:{int(radius * 1000)},{lat:.5f},{lon:.5f}););out center tags 60;'
     )
     try:
-        resp = requests.post(OVERPASS_URL, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=30)
-        resp.raise_for_status()
-        data = resp.json()
-    except (requests.RequestException, ValueError) as exc:
-        log.warning("Overpass request failed: %s", type(exc).__name__)
+        data = _overpass(query, 20)
+    except (requests.RequestException, ValueError):
         raise StationsError("err.stations_failed") from None
     return _store(cache_key, normalize_overpass(data, (lat, lon)))
 
@@ -249,7 +319,7 @@ def sources(country: str = "") -> list[dict]:
     """The places stations can come from, for the pages: ``{"id", "name", "prices", "needs_key", "has_key", "attribution", "countries"}``. The ones
     for the country of the installation come first."""
     out = [
-        {"id": "tankerkoenig", "name": "Tankerk\u00f6nig (DE)", "prices": True, "needs_key": True, "has_key": bool(config.tankerkoenig_key()), "attribution": "", "countries": ["DE"], "key_url": "https://creativecommons.tankerkoenig.de", "license": "CC BY 4.0", "source": "built in"},
+        {"id": "tankerkoenig", "name": "Tankerk\u00f6nig (DE)", "prices": True, "needs_key": True, "has_key": bool(config.tankerkoenig_key()), "key_state": config.stored_setting(KEY_STATE) or "", "key_checked": config.stored_setting(KEY_CHECKED) or "", "attribution": "", "countries": ["DE"], "key_url": "https://creativecommons.tankerkoenig.de", "license": "CC BY 4.0", "source": "built in"},
         {"id": "osm", "name": "OpenStreetMap", "prices": False, "needs_key": False, "has_key": True, "attribution": "", "countries": [], "key_url": "", "license": "ODbL", "source": "built in"},
     ]  # fmt: skip
     for d in fuelproviders.load().values():
@@ -394,11 +464,8 @@ def fetch_osm_charge(lat: float, lon: float, radius: float) -> list[Station]:
     around = f"(around:{int(radius * 1000)},{lat:.5f},{lon:.5f})"
     query = f'[out:json][timeout:25];(node["amenity"="charging_station"]{around};way["amenity"="charging_station"]{around};);out center tags 150;'
     try:
-        resp = requests.post(OVERPASS_URL, data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=35)
-        resp.raise_for_status()
-        data = resp.json()
-    except (requests.RequestException, ValueError) as exc:
-        log.warning("Overpass request failed: %s", type(exc).__name__)
+        data = _overpass(query, 25)
+    except (requests.RequestException, ValueError):
         raise StationsError("err.charge_failed") from None
     return _store(cache_key, normalize_overpass_charge(data, (lat, lon)))
 

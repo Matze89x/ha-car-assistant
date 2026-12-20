@@ -5,6 +5,8 @@
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
 ## 0.8.23 Beta
+- **Fixed:** The search for fuel stations and charging points no longer fails with "the station service does not answer" when the main server of the map data (Overpass) is down or overloaded: the same question goes on to three public servers of the same project, and a server that answers with an error page counts as no answer. Abroad (where only the map data is used) the search works again.
+- **Improved:** The card of the price sources shows whether the Tankerkönig key works: *connected*, *key rejected*, *Tankerkönig reports an error*, *not reachable* or *not checked yet* (and when it was last seen). The key is looked at once with one small request when it is saved, and every search shows what it found. The key itself is never shown or logged.
 - **Fixed:** The update note at the bottom left names every kind on its own line - system, plugins, integrations, new plugins, new integrations - and each opens its own page (an integration update no longer leads to the Plugins page).
 
 ## 0.8.22 Beta

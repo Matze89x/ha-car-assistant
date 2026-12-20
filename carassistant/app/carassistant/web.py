@@ -4018,6 +4018,10 @@ async def settings_fuelkey(request: Request):
         elif form.get("remove"):
             db.set_setting(conn, name, None)
     config.forget_settings()
+    if (
+        pid == "tankerkoenig" and form.get("kind") != "charge"
+    ):  # the key is looked at once, so the card can say whether it works (one small request, started by this save)
+        await run_in_threadpool(stations.check_tankerkoenig_key)
     return go(request, back, "saved")
 
 
