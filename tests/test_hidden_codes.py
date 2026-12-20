@@ -142,7 +142,7 @@ def test_the_real_names_are_kept_and_the_unit_data_is_open(client, conn, vehicle
     conn.commit()
     slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vehicle,)).fetchone()["slug"] or vehicle
     page = client.get(f"/v/{slug}/security?tab=diagnosis").text
-    assert '<details class="sub-card dg-unit" id="unit-' in page and "EX-1" in page
+    assert '<details class="sub-card dg-unit dg-clean" id="unit-' in page and "EX-1" in page
 
 
 def test_a_long_history_never_pushes_a_hidden_code_off_the_list(client, conn, vehicle, monkeypatch):

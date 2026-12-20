@@ -859,12 +859,12 @@ def test_the_tab_before_during_and_after_a_diagnosis(client, scanner):
     _put(vid, answer)
     done = client.get(base).text
     assert (
-        done.count('class="sub-card dg-unit"') == 2 and "Latest read-out" in done and "Values at the time of the scan" not in done
+        done.count('class="sub-card dg-unit') == 2 and "Latest read-out" in done and "Values at the time of the scan" not in done
     )  # 7E0 with codes, 710 clean
     assert done.index("P0171") < done.index("Gateway")  # the unit with faults first
     assert done.count("data-cmd-dialog") == 1  # the one unit with codes can be cleared; a clean one has nothing to clear
     assert 'class="dg-hist"' in done and done.rindex('class="dg-hist"') > done.rindex(
-        'class="sub-card dg-unit"'
+        'class="sub-card dg-unit'
     )  # the history is the last window
     older = client.get(base + "&scan=1").text
     assert (
