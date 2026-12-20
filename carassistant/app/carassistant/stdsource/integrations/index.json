@@ -84,6 +84,21 @@
           "description": "Documentez votre préparation au même endroit : étapes, pièces montées, versions de tune et leurs données, mesures, modifications de boîte et justificatifs. Documentation uniquement, pas d'outil de flash. Facultatif, à ajouter quand vous en avez besoin."
         }
       }
+    },
+    {
+      "id": "design-pages-integration",
+      "name": "Design pages (integration)",
+      "description": "Every kind of page the app can draw, in one made-up package - as an integration.",
+      "version": "1.0.0",
+      "icon": "view-dashboard",
+      "min_app": "0.8.22",
+      "dev_only": true,
+      "l10n": {
+        "de": {
+          "name": "Seiten-Muster (Integration)",
+          "description": "Jede Art Seite, die die App zeichnen kann, in einem erfundenen Paket - als Integration."
+        }
+      }
     }
   ]
 }

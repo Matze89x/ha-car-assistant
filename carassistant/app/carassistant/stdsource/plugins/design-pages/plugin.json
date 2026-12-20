@@ -1,0 +1,318 @@
+{
+  "id": "design-pages",
+  "kind": "plugin",
+  "name": "Design pages",
+  "version": "1.0.0",
+  "icon": "view-dashboard",
+  "description": "A made-up package: every kind of page the app can draw (entries, table, values, chart, manual).",
+  "l10n": {
+    "de": {
+      "name": "Seiten-Muster",
+      "description": "Ein erfundenes Paket: jede Art Seite, die die App zeichnen kann."
+    }
+  },
+  "pages": [
+    {
+      "id": "entries",
+      "title": "Entries",
+      "item": "Entry",
+      "icon": "format-list-bulleted",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "role": "title"
+        },
+        {
+          "key": "addr",
+          "label": "Address",
+          "type": "hex",
+          "role": "subtitle"
+        },
+        {
+          "key": "count",
+          "label": "Count",
+          "type": "number",
+          "help": "A whole number."
+        },
+        {
+          "key": "since",
+          "label": "Since",
+          "type": "date"
+        },
+        {
+          "key": "mode",
+          "label": "Mode",
+          "type": "select",
+          "options": [
+            {
+              "value": "a",
+              "label": "Mode A"
+            },
+            {
+              "value": "b",
+              "label": "Mode B"
+            }
+          ]
+        },
+        {
+          "key": "on",
+          "label": "Active",
+          "type": "bool"
+        },
+        {
+          "key": "factory",
+          "label": "Factory (hex)",
+          "type": "hex",
+          "once": true
+        },
+        {
+          "key": "now",
+          "label": "Now (hex)",
+          "type": "hex",
+          "compare": "factory"
+        },
+        {
+          "key": "notes",
+          "label": "Notes",
+          "type": "textarea"
+        },
+        {
+          "key": "code",
+          "label": "Access code",
+          "type": "secret"
+        }
+      ],
+      "l10n": {
+        "de": {
+          "title": "Einträge"
+        }
+      }
+    },
+    {
+      "id": "table",
+      "kind": "table",
+      "title": "Table",
+      "item": "Row",
+      "group_by": "mode",
+      "sort": true,
+      "filter": true,
+      "icon_field": "symbol",
+      "icon": "table",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "type": "text",
+          "required": true,
+          "role": "title"
+        },
+        {
+          "key": "count",
+          "label": "Count",
+          "type": "number",
+          "help": "A whole number."
+        },
+        {
+          "key": "since",
+          "label": "Since",
+          "type": "date"
+        },
+        {
+          "key": "mode",
+          "label": "Mode",
+          "type": "select",
+          "options": [
+            {
+              "value": "a",
+              "label": "Mode A"
+            },
+            {
+              "value": "b",
+              "label": "Mode B"
+            }
+          ]
+        },
+        {
+          "key": "on",
+          "label": "Active",
+          "type": "bool"
+        },
+        {
+          "key": "symbol",
+          "label": "Symbol",
+          "type": "text",
+          "help": "The name of an app icon, e.g. alert."
+        }
+      ],
+      "l10n": {
+        "de": {
+          "title": "Tabelle"
+        }
+      }
+    },
+    {
+      "id": "values",
+      "kind": "display",
+      "title": "Values",
+      "icon": "gauge",
+      "columns": 2,
+      "groups": [
+        {
+          "id": "main",
+          "title": "Main"
+        },
+        {
+          "id": "more",
+          "title": "More",
+          "l10n": {
+            "de": {
+              "title": "Mehr"
+            }
+          }
+        }
+      ],
+      "items": [
+        {
+          "id": "load",
+          "label": "Load",
+          "shape": "ring",
+          "signal": "demo.load",
+          "unit": "g",
+          "max_signal": "demo.load_max",
+          "warn": 0.8,
+          "group": "main"
+        },
+        {
+          "id": "boost",
+          "label": "Boost",
+          "shape": "bar",
+          "signal": "demo.boost",
+          "unit": "bar",
+          "max": 2.5,
+          "decimals": 1,
+          "group": "main"
+        },
+        {
+          "id": "speed",
+          "label": "Speed",
+          "shape": "number",
+          "signal": "demo.speed",
+          "unit": "km/h",
+          "unverified": true,
+          "group": "more"
+        }
+      ],
+      "l10n": {
+        "de": {
+          "title": "Werte"
+        }
+      }
+    },
+    {
+      "id": "chart",
+      "kind": "chart",
+      "title": "Chart",
+      "icon": "chart-line",
+      "series": [
+        {
+          "key": "demo.temp",
+          "label": "Temperature",
+          "unit": "°C",
+          "l10n": {
+            "de": {
+              "label": "Temperatur"
+            }
+          }
+        },
+        {
+          "key": "demo.volt",
+          "label": "Voltage",
+          "unit": "V",
+          "l10n": {
+            "de": {
+              "label": "Spannung"
+            }
+          }
+        }
+      ],
+      "l10n": {
+        "de": {
+          "title": "Verlauf"
+        }
+      }
+    },
+    {
+      "id": "manual",
+      "kind": "text",
+      "title": "Manual",
+      "icon": "book-open-variant",
+      "l10n": {
+        "de": {
+          "title": "Anleitung"
+        }
+      },
+      "blocks": [
+        {
+          "h": "How it works",
+          "l10n": {
+            "de": {
+              "h": "So funktioniert es"
+            }
+          }
+        },
+        {
+          "p": "Every page here is only a description; the app draws it.",
+          "l10n": {
+            "de": {
+              "p": "Jede Seite hier ist nur eine Beschreibung; die App zeichnet sie."
+            }
+          }
+        },
+        {
+          "list": [
+            "Entries you write yourself",
+            "Rows a plugin writes",
+            "Values from the car"
+          ],
+          "l10n": {
+            "de": {
+              "list": [
+                "Einträge, die du selbst schreibst",
+                "Zeilen, die ein Plugin schreibt",
+                "Werte vom Auto"
+              ]
+            }
+          }
+        },
+        {
+          "link": {
+            "url": "https://example.com/manual",
+            "label": "Open the manual"
+          },
+          "l10n": {
+            "de": {
+              "link": {
+                "label": "Anleitung öffnen"
+              }
+            }
+          }
+        },
+        {
+          "button": "values"
+        }
+      ]
+    }
+  ],
+  "buttons": [
+    {
+      "id": "values",
+      "label": "Show the values",
+      "icon": "gauge",
+      "page": "values"
+    }
+  ],
+  "min_app": "0.8.22"
+}

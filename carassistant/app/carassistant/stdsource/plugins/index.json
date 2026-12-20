@@ -53,6 +53,21 @@
           "description": "Jede Gestaltung, die eine Einstellungsseite haben kann, auf sieben Tabs."
         }
       }
+    },
+    {
+      "id": "design-pages",
+      "name": "Design pages",
+      "description": "Every kind of page the app can draw, in one made-up package.",
+      "version": "1.0.0",
+      "icon": "view-dashboard",
+      "min_app": "0.8.22",
+      "dev_only": true,
+      "l10n": {
+        "de": {
+          "name": "Seiten-Muster",
+          "description": "Jede Art Seite, die die App zeichnen kann, in einem erfundenen Paket."
+        }
+      }
     }
   ]
 }
