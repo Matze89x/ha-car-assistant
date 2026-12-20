@@ -5461,7 +5461,7 @@ fieldset.set-group:has(> .seg-set) { min-width: 0; }
 .it-c > .it-top > .it-h { flex: 1 1 auto; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .it-c > .it-top > .it-h > small { font-size: 11px; line-height: 1.3; color: var(--muted); }
 .it-c > .it-top > .it-sw { margin-left: 0; }
-.it-c .it-more { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); }
+.it-c .it-more { flex: 0 0 auto; display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border: 1px solid var(--btn-edge); border-radius: var(--r-s); background: none; box-shadow: none; color: var(--muted); }  /* (a square with a contour, as high as the switch and with its corners) */
 .it-c.is-open > .it-top .it-more .ico, .it-c.is-open > .it-top .it-more svg { transform: rotate(180deg); }
 .it-row.it-c:not(.is-open) > :is(.it-in, .it-help) { display: none; }
 .it-row.it-c:not(.it-own):not(.is-taken):not(:has(> .it-top .it-sw input:checked)) .it-more { visibility: hidden; }
