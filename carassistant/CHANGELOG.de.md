@@ -5,6 +5,7 @@
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
 ## 0.8.23 Beta
+- **Neu:** Ein Feld einer Zeile in einer `items`-Einstellung darf `"width": "half"` verlangen - zwei solche Felder stehen nebeneinander in einer Zeile (ein Plugin kann eine Auswahl neben eine andere setzen). Eine Zeile darf jetzt bis zu 12 Felder haben (vorher 10). Beides sind freiwillige Zugaben; ältere Pakete sind nicht betroffen.
 - **Geändert:** Die Karte der Preisquellen zeigt kein „in Benutzung“ mehr an einer Quelle - der Schlüssel-Zustand von Tankerkönig (verbunden, abgelehnt, ...) sagt, was zählt.
 - **Behoben:** Im Adressfeld der Tankstellensuche sitzt der runde Such-Knopf nicht mehr direkt am Rand.
 - **Geändert:** Eine aufgezeichnete Fahrt nennt ihre Quelle nur mit dem Namen des Plugins („MMI Connect“), ohne Version; die Version bleibt bei der Fahrt gespeichert.

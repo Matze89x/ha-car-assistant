@@ -5,6 +5,7 @@
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
 ## 0.8.23 Beta
+- **New:** A field of a row in an `items` setting may ask for `"width": "half"` - two such fields stand side by side in one line (a plugin can put a choice next to another). A row may now carry up to 12 fields (10 before). Both are optional additions; older packages are not affected.
 - **Changed:** The card of the price sources no longer shows an "in use" mark on a source - the key state of Tankerkönig (connected, rejected, ...) says what matters.
 - **Fixed:** In the address field of the station search the round search button no longer sits right at the edge.
 - **Changed:** A recorded trip names its source by the plugin only ("MMI Connect"), without the version; the version stays stored with the trip.

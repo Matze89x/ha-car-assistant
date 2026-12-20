@@ -21,7 +21,7 @@ from .status import CHANNEL_ICONS
 ID = re.compile(r"^[a-z][a-z0-9_]{0,31}$")  # the id of a row (also of an own row the person adds)
 FIELD_KEY = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
 MAX_ROWS = 60  # rows of the catalogue
-MAX_FIELDS = 10  # small fields of a row (8 until 2026-12-19; more is additive, an older package keeps working)
+MAX_FIELDS = 12  # small fields of a row (8 until 2026-12-19, 10 until 2026-12-20; more is additive, an older package keeps working)
 MAX_CUSTOM = 60  # own rows the person may add (the headings of ``headers`` count with them)
 MAX_VALUE = 60_000  # the stored text of the whole setting
 MAX_SELECT = 16  # choices of a select field
@@ -104,6 +104,10 @@ def clean_fields(raw) -> list[dict]:
         for name, width in (("placeholder", 80), ("unit", 16)):
             if kind not in ("select", "value") and _text(item, name, width):
                 field[name] = _text(item, name, width)
+        if (
+            item.get("width") == "half" and kind != "value"
+        ):  # two such fields side by side in one line (a short field is half wide on its own: text up to 16 characters)
+            field["width"] = "half"
         if item.get("required") is True and kind != "value":
             field["required"] = True
         default = item.get("default")

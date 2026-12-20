@@ -164,7 +164,9 @@ def test_bad_rows_and_fields_are_left_out_and_a_catalogue_without_rows_is_a_text
         "f3",
         "f4",
         "f5",
-    ]  # the switch and the id are no field names; only the first ten entries count
+        "f6",
+        "f7",
+    ]  # the switch and the id are no field names; only the first twelve entries count
     assert field["catalog"][2]["fields"][0]["max_length"] == items.TEXT_DEFAULT  # 5000 is too long: the default
     assert field["catalog"][2]["fields"][1]["type"] == "text"  # a select without choices is a text
     assert "service_writable" not in field
@@ -746,12 +748,12 @@ def test_fields_declared_once_apply_to_every_row_and_a_row_sets_its_own_defaults
     )  # a default is held to the field: the text is cut, a bad number is no default
     assert [f["key"] for f in plain["fields"]] == ["req", "factor", "last"]
     assert items.defaults(field) is None and field["catalog"][0]["id"] == "rpm"
-    many = {**setting, "fields": [{"key": f"s{i}", "type": "text"} for i in range(9)]}
+    many = {**setting, "fields": [{"key": f"s{i}", "type": "text"} for i in range(11)]}
     assert [len(r["fields"]) for r in addons.clean_setting_fields([many])[0]["catalog"]] == [
-        10,
-        10,
-        9,
-    ]  # at most 10 in all, shared ones included
+        12,
+        12,
+        11,
+    ]  # at most 12 in all, shared ones included
     form = _form(rpm={"on": "1", "req": "", "factor": "", "hdr": "7E0"})
     value = items.from_form(field, form)
     assert value["rpm"] == {"on": True, "req": "010C", "factor": 0.25, "hdr": "7E0"}  # an empty field takes the default of ITS row
@@ -996,3 +998,19 @@ def test_the_colour_follows_the_heading_above_until_the_next_heading_comes():
     }
     rows = items.view(field, items.dump(value), False)["custom"]["rows"]
     assert [r["tone"] for r in rows] == [5, 1, 1, 1, 6, 6]  # grey above the first heading, then the colours of the headings in turn
+
+
+def test_a_field_may_ask_to_be_half_wide_and_a_row_may_carry_twelve_fields():
+    from carassistant import items
+
+    fields = items.clean_fields(
+        [
+            {"key": "shape", "type": "select", "label": "Shown as", "options": [{"value": "n", "label": "Number"}]},
+            {"key": "view", "type": "select", "label": "View", "width": "half", "options": [{"value": "a", "label": "A"}]},
+            {"key": "x", "type": "number", "label": "X", "width": "wide"},  # any other word: no width
+            {"key": "v", "type": "value", "label": "Read only", "width": "half"},  # a line to read has no width
+        ]
+    )
+    assert fields[1]["width"] == "half" and "width" not in fields[0] and "width" not in fields[2] and "width" not in fields[3]
+    twelve = items.clean_fields([{"key": f"f{i}", "type": "text", "label": str(i)} for i in range(14)])
+    assert len(twelve) == 12
