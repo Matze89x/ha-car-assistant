@@ -49,7 +49,7 @@ def test_the_two_imports_of_the_trips_page_stand_in_one_row_of_two_equal_columns
     assert len(arrows) == 2 and arrows[0] == arrows[1]  # both are imports: the same arrow (export is the one that downloads)
     css = client.get("/static/pc-core.css").text
     assert (
-        ".eq-acts { display: flex; flex-wrap: nowrap; gap: 8px; }" in css and ".eq-acts .ghost-btn { flex: 1 1 0;" in css
+        ".eq-acts{display:flex;flex-wrap:nowrap;gap:8px}" in css and ".eq-acts .ghost-btn{flex:1 1 0;" in css
     )  # one line, equal columns ...
     assert ".tp-imp" not in css  # ... on a phone too: no rule of its own wraps the two buttons one under the other
     for words in (i18n.EN, i18n.DE):  # (the words are short: 13 px beside the 16 px arrow fit 125 px up to 12 letters)

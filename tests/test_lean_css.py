@@ -18,17 +18,32 @@ def _words(css: str) -> str:
     return re.sub(r"\s+", " ", css).strip()
 
 
+def _bare(css: str) -> str:
+    """No blank space at all and no ``;`` before ``}``: what is left when only a lost or changed rule could make two sheets differ."""
+    return re.sub(r"\s+", "", css).replace(";}", "}")
+
+
 def test_comments_go_but_a_string_or_an_address_that_looks_like_one_stays():
     css = '/* note */\na {\n    content: "/* not a comment */";  /* trailing */\n    background: url(data:image/svg+xml;base64,AAA//*BBB);\n}\n\n\n'
     out = leancss.lean(css)
     assert "note" not in out and "trailing" not in out
-    assert 'content: "/* not a comment */";' in out
+    assert 'content:"/* not a comment */"' in out
     assert "url(data:image/svg+xml;base64,AAA//*BBB)" in out
     assert "\n\n" not in out and not out.startswith((" ", "\n"))
 
 
+def test_only_blank_space_no_browser_needs_goes():
+    out = leancss.lean(
+        'a  >  b , c :hover {\n  margin : 1px  2px ;\n  content: "x  y; z";\n  width: calc( 1px + 2px );\n}\n@media (min-width: 1px) { a { b: c; } }'
+    )
+    assert out.startswith("a>b,c :hover{margin :1px 2px;")  # a blank BEFORE a colon (a descendant) and between two values stays
+    assert 'content:"x  y; z"' in out  # a string is copied as it is
+    assert "calc( 1px + 2px )" in out  # a sign inside calc() needs its blanks
+    assert "@media (min-width:1px){a{b:c}" in out
+
+
 def test_a_comment_between_two_words_still_separates_them():
-    assert _words(leancss.lean("margin: 1px/**/2px;")) == "margin: 1px 2px;"
+    assert _words(leancss.lean("margin: 1px/**/2px;")) == "margin:1px 2px;"
 
 
 def test_every_shipped_style_sheet_keeps_every_rule():
@@ -38,7 +53,7 @@ def test_every_shipped_style_sheet_keeps_every_rule():
     for sheet in sheets:
         source = sheet.read_text(encoding="utf-8")
         assert "\\\n" not in source, f"{sheet.name}: a string continued on the next line would lose its indentation"
-        assert _words(leancss.lean(source)) == _words(COMMENT.sub(" ", source)), sheet.name
+        assert _bare(leancss.lean(source)) == _bare(COMMENT.sub(" ", source)), sheet.name
 
 
 def test_the_big_style_sheet_is_served_lean_with_an_etag_and_asked_again_it_is_not_modified(monkeypatch):
@@ -47,7 +62,7 @@ def test_the_big_style_sheet_is_served_lean_with_an_etag_and_asked_again_it_is_n
     source = (STATIC / "pc-core.css").read_text(encoding="utf-8")
     first = static.get("/pc-core.css?v=abc12345")
     assert first.status_code == 200 and first.headers["content-type"].startswith("text/css")
-    assert "/*" not in first.text and len(first.content) < len(source.encode()) * 0.85
+    assert "/*" not in first.text and len(first.content) < len(source.encode()) * 0.75
     assert first.headers["cache-control"] == "public, max-age=31536000, immutable"
     again = static.get("/pc-core.css", headers={"If-None-Match": first.headers["etag"]})
     assert again.status_code == 304

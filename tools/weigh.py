@@ -44,12 +44,14 @@ MARGIN = 1.06  # the ceiling is today's number plus this much
 
 
 def _wire(path: Path) -> int:
-    """Bytes of a static file the way it is sent: a style sheet lean, text packed (``GZipMiddleware``, level 5), a font as it is."""
-    from carassistant import leancss
+    """Bytes of a static file the way it is sent: a style sheet or script lean, text packed (``GZipMiddleware``, level 5), a font as it is."""
+    from carassistant import leancss, leanjs
 
     data = path.read_bytes()
     if path.suffix == ".css":
         data = leancss.lean(data.decode("utf-8")).encode("utf-8")
+    elif path.suffix == ".js":
+        data = leanjs.lean(data.decode("utf-8")).encode("utf-8")
     if path.suffix in (".css", ".js"):
         return len(gzip.compress(data, 5))
     return len(data)

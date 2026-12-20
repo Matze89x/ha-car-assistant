@@ -1314,14 +1314,14 @@ def test_car_web_app_shows_one_car_only_and_can_be_left(client):
     assert 'href="/app-all"' in client.get("/settings/user").text  # the way back to all cars is on the User tab
     assert "is-app" in client.get("/static/embed.js").text
     css = client.get("/static/pc-core.css").text
-    assert "html.is-app.car-app .cur-switch { display: none" in css  # ONLY the installed app of one car drops the "change car" sign ...
+    assert "html.is-app.car-app .cur-switch{display:none" in css  # ONLY the installed app of one car drops the "change car" sign ...
     assert "html.is-app .cur-switch" not in css  # ... never every installed app (Home Assistant itself can be one)
     for line in (
         css.splitlines()
     ):  # the name line of the car goes only in the installed app of one car on a phone (the owner's wish), never anywhere else
         if ".ph-s[data-car]" in line:
             assert "html.is-app.car-app" in line
-    assert "--app-gap: 30px" in client.get("/static/pc-core.css").text  # ... and starts below the status bar with one adjustable distance
+    assert "--app-gap:30px" in client.get("/static/pc-core.css").text  # ... and starts below the status bar with one adjustable distance
     root = client.get("/", follow_redirects=False)
     assert root.status_code == 303 and root.headers["location"].endswith(f"/v/{one}")
     assert client.get("/app/nonsense").status_code == 404

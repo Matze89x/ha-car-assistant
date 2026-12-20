@@ -159,7 +159,7 @@ def test_the_button_is_a_quiet_round_button_in_the_page_head_and_has_a_name(clie
     assert 'target="_blank"' in button and 'rel="noopener noreferrer"' in button
     assert 'title="Help: opens the matching place of the manual in a new window"' in button and 'aria-label="Help: opens' in button
     css = client.get("/static/pc-core.css").text
-    assert ".icon-btn.help-btn { color: var(--dim); background: transparent;" in css  # (a light button: no glass, a grey symbol)
+    assert ".icon-btn.help-btn{color:var(--dim);background:transparent;" in css  # (a light button: no glass, a grey symbol)
 
 
 def test_the_pages_without_a_car_have_one_as_well(client):

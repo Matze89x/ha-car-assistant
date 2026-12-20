@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-REVISION = 1  # part of the fingerprint of the files: change it with the way ``lean`` works (a browser keeps an address for good)
+REVISION = 2  # part of the fingerprint of the files: change it with the way ``lean`` works (a browser keeps an address for good)
 
 _TOKEN = re.compile(
     r"""
@@ -29,8 +29,26 @@ def _keep(match: re.Match[str]) -> str:
     return " " if text.startswith("/*") else text
 
 
+_BLANK = re.compile(r"\s+")
+_AROUND = re.compile(r"\s*([{};,>])\s*")  # no blank space is needed around these (``>`` outside of ``calc()``, where only + and - need it)
+_AFTER_COLON = re.compile(r":\s+")  # (a blank BEFORE a colon matters: ``a :hover`` is not ``a:hover``)
+
+
+def _squeeze(text: str) -> str:
+    """One stretch of plain css (no string, no address): blank space is one space, none around ``{ } ; , >`` and after ``:``, no ``;`` before ``}``."""
+    text = _BLANK.sub(" ", text)
+    text = _AROUND.sub(r"\1", text)
+    text = _AFTER_COLON.sub(":", text)
+    return text.replace(";}", "}")
+
+
 def lean(css: str) -> str:
-    """The same style sheet, without comments, indentation and empty lines."""
-    without = _TOKEN.sub(_keep, css)
-    lines = (line.strip() for line in without.splitlines())
-    return "\n".join(line for line in lines if line) + "\n"
+    """The same style sheet, without comments, indentation, empty lines and the blank space no browser needs. Strings and addresses are copied as they are."""
+    out: list[str] = []
+    last = 0
+    for match in _TOKEN.finditer(css):
+        out.append(_squeeze(css[last : match.start()]))
+        out.append(_keep(match) if match.group(0).startswith("/*") else match.group(0))
+        last = match.end()
+    out.append(_squeeze(css[last:]))
+    return "".join(out).replace("}", "}\n").strip() + "\n"

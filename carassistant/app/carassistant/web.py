@@ -59,6 +59,7 @@ from . import (
     integrations,
     invoice_book,
     leancss,
+    leanjs,
     links,
     lists,
     mcp,
@@ -152,10 +153,10 @@ class _FreshStatic(StaticFiles):
 
     async def get_response(self, path, scope):
         response = await super().get_response(path, scope)
-        if path.endswith(".css") and response.status_code == 200 and isinstance(response, FileResponse):
-            response = _lean_css_response(
+        if path.endswith((".css", ".js")) and response.status_code == 200 and isinstance(response, FileResponse):
+            response = _lean_response(
                 response, scope
-            )  # without the comments (a quarter of the file): the same rules, a lot less to load
+            )  # without the comments and the blank space (a third of the file): the same rules and code, a lot less to load
         fingerprinted = b"v=" in scope.get("query_string", b"")
         if config.dev_mode():
             response.headers["Cache-Control"] = "no-cache"
@@ -168,32 +169,36 @@ class _FreshStatic(StaticFiles):
         return response
 
 
-_lean_css_cache: dict[str, tuple[tuple[int, int], bytes, str]] = {}  # file -> (its time and size, the lean text, its ETag)
+_lean_cache: dict[str, tuple[tuple[int, int], bytes, str]] = {}  # file -> (its time and size, the lean text, its ETag)
 
 
-def _lean_css_response(response: FileResponse, scope) -> Response:
-    """The style sheet of ``response`` without its comments (``leancss``), made once per file and kept in memory; asked again with its ETag it is "not modified"."""
+def _lean_response(response: FileResponse, scope) -> Response:
+    """The style sheet or script of ``response`` without its comments and blank space (``leancss`` / ``leanjs``), made once per file and kept in memory; asked again
+    with its ETag it is "not modified"."""
     path = str(response.path)
+    css = path.endswith(".css")
     stat = os.stat(path)
     key = (stat.st_mtime_ns, stat.st_size)
-    hit = _lean_css_cache.get(path)
+    hit = _lean_cache.get(path)
     if hit is None or hit[0] != key:
-        body = leancss.lean(Path(path).read_text(encoding="utf-8")).encode("utf-8")
+        text = Path(path).read_text(encoding="utf-8")
+        body = (leancss.lean(text) if css else leanjs.lean(text)).encode("utf-8")
         hit = (key, body, '"' + hashlib.sha1(body, usedforsecurity=False).hexdigest()[:20] + '"')
-        _lean_css_cache[path] = hit
+        _lean_cache[path] = hit
     _, body, etag = hit
+    media = "text/css" if css else "text/javascript"
     if Headers(scope=scope).get("if-none-match") == etag:
         return Response(status_code=304, headers={"ETag": etag})
     if scope.get("method") == "HEAD":
-        return Response(content=b"", media_type="text/css", headers={"ETag": etag, "Content-Length": str(len(body))})
-    return Response(content=body, media_type="text/css", headers={"ETag": etag})
+        return Response(content=b"", media_type=media, headers={"ETag": etag, "Content-Length": str(len(body))})
+    return Response(content=body, media_type=media, headers={"ETag": etag})
 
 
 def _asset_version() -> str:
     """A short fingerprint of the files in ``static`` (and of the way the style sheets are made lean): every change of a style or a script changes the address of its CSS and
     scripts - also a developer build, which keeps the version number. A build that changed none of them (only Python, texts) keeps the address: nothing is loaded again."""
     stamp = hashlib.sha1(usedforsecurity=False)
-    stamp.update(f"lean{leancss.REVISION}".encode())
+    stamp.update(f"lean{leancss.REVISION}.{leanjs.REVISION}".encode())
     root = HERE / "static"
     for f in sorted(
         root.rglob("*")

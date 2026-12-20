@@ -5,6 +5,7 @@
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
 ## 0.8.23 Beta
+- **Faster:** scripts and style sheets are now sent without comment lines, indentation and blank space no browser needs (the files themselves are unchanged). A first visit loads about 13 KB less (166.6 to 153.6 KB, a script alone 54.1 to 43.0 KB).
 - **New:** A field of a row in an `items` setting may ask for `"width": "half"` - two such fields stand side by side in one line (a plugin can put a choice next to another). A row may now carry up to 12 fields (10 before). Both are optional additions; older packages are not affected.
 - **Changed:** The card of the price sources no longer shows an "in use" mark on a source - the key state of Tankerkönig (connected, rejected, ...) says what matters.
 - **Fixed:** In the address field of the station search the round search button no longer sits right at the edge.
