@@ -28,7 +28,8 @@ log = logging.getLogger(__name__)
 
 TANKERKOENIG_URL = "https://creativecommons.tankerkoenig.de/json/list.php"
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
-# The main server of the map data is often overloaded or down for hours: the same question goes to these public servers of the same project, one after the other.
+# The main server of the map data is often overloaded or down for hours: the same question goes to these public servers running the same software (other operators: they
+# get the area of the search, see NOTICE.md and docs/charge-providers.md), one after the other.
 OVERPASS_MIRRORS = (
     "https://overpass.openstreetmap.fr/api/interpreter",
     "https://overpass.kumi.systems/api/interpreter",

@@ -10,7 +10,7 @@ Elektroautos finden Ladesäulen rund ums Auto (oder um dich) auf der Seite **Lad
 
 | Quelle | Schlüssel | Daten | Lizenz |
 |---|---|---|---|
-| **OpenStreetMap** (eingebaut) | keiner | Position, Name, Betreiber, Stecker und Leistung, soweit die Karte sie kennt (`amenity=charging_station`, `socket:*`), Gebühr, Öffnungszeiten, Zugang | ODbL - *© OpenStreetMap-Mitwirkende* steht unter der Liste. Abgefragt über die öffentliche Overpass-Schnittstelle, eine Anfrage je Gebiet alle fünf Minuten, mit erkennbarer Kennung |
+| **OpenStreetMap** (eingebaut) | keiner | Position, Name, Betreiber, Stecker und Leistung, soweit die Karte sie kennt (`amenity=charging_station`, `socket:*`), Gebühr, Öffnungszeiten, Zugang | ODbL - *© OpenStreetMap-Mitwirkende* steht unter der Liste. Abgefragt über die öffentliche Overpass-Schnittstelle, eine Anfrage je Gebiet alle fünf Minuten, mit erkennbarer Kennung. Antwortet dieser Server nicht, geht dieselbe Frage (das Gebiet: Position und Radius) weiter an drei andere öffentliche Overpass-Server (overpass.openstreetmap.fr, overpass.kumi.systems, overpass.private.coffee) |
 | **Open Charge Map** (als Datei mitgeliefert) | ein kostenloser Schlüssel **von dir** (openchargemap.org -> Profil -> *my apps*) | weltweites Register: Stecker, Leistung, Betreiber, Anzahl, Nutzungskosten, Status | Die Daten haben **gemischte Lizenzen**. Car Assistant fragt nur Daten mit offener Lizenz ab (`opendata=true`) und nennt den **Datenlieferanten jeder Ladesäule** darunter. Beiträge von Personen stehen unter CC BY 4.0 |
 
 Es gibt keinen eingebauten Schlüssel: Du trägst deinen unter dem Zahnrad auf der Seite Laden ein. Ohne ihn wird bei Open Charge Map nichts abgefragt.

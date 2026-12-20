@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import re
 import zipfile
 
 import pytest
@@ -97,8 +98,8 @@ def test_the_style_sheet_is_scoped_and_cleaned():
         out.startswith(f"{root}{{--v:50}}") and f"{root} .dsp-arc{{stroke:red;z-index:10}}" in out
     )  # position fixed / the outside address: gone, z-index held
     assert "evil.example" not in out and "@import" not in out and "fixed" not in out
-    assert f"@media (prefers-reduced-motion: no-preference){{{root} .dsp-arc{{animation:own-look-go 1s}}}}" in out
-    assert "@keyframes own-look-go{from{stroke-dasharray:0 100}to{stroke-dasharray:50 100}}" in out
+    assert f"@media (prefers-reduced-motion: no-preference){{{root} .dsp-arc{{animation:pkg--own-look--go 1s}}}}" in out
+    assert "@keyframes pkg--own-look--go{from{stroke-dasharray:0 100}to{stroke-dasharray:50 100}}" in out
     assert (
         f"{root} .x{{color:blue}}" in out and "inner" not in out
     )  # CSS nesting: the nested rule (and what follows it up to the next ;) is left out
@@ -216,7 +217,7 @@ def test_the_cleaner_holds_against_escapes_siblings_and_page_wide_rules():
         "@font-face{font-family:F;src:url(data:font/woff2;base64,AA)}",
     ):
         assert clean(page_wide).strip() == ""
-    assert "demo-x-pop" in customassets.scope_css(
+    assert "pkg--demo-x--pop" in customassets.scope_css(
         "@keyframes pop{to{opacity:0}} a{animation:pop 1s}", "demo-x"
     )  # the names are the package's own
 
@@ -260,6 +261,260 @@ def test_a_value_over_several_lines_is_kept_as_one_line_and_an_escape_behind_a_l
 
     css = ".a {\n  --arc: conic-gradient(from 0deg,\n      red 0,\n      transparent 0);\n  color: red;\n}"
     assert "--arc:conic-gradient(from 0deg, red 0, transparent 0)" in customassets.scope_css(css, "demo")
-    hidden = '.a { position: "x\n" \\66 ixed; color: blue; }'  # the line break ends the string in a browser: the escape behind it is real
+    hidden = '.a { content: "x\n y; position: \\66 ixed; color: blue; }'  # the line break ends the string in a browser: the escape behind it is real
     out = customassets.scope_css(hidden, "demo")
     assert "position" not in out and "color:blue" in out
+
+
+# --- the cleaner against an independent reading of its result ------------------------------------------------------------------------------------------
+# A small reader of CSS the way a browser tokenizes it (strings end at a line break, url( is a token of its own and ends at the first ")", blocks nest),
+# written separately from customassets.py: whatever the cleaner writes must, read this way, stay below the page root of the package.
+
+_IDENT = re.compile(r"[A-Za-z0-9_-]")
+
+
+def _skip_unit(text, i):
+    """The index behind the unit that starts at ``i``: a string, a comment, an escape, a url token or a whole block - or one character."""
+    n, ch = len(text), text[i]
+    if text.startswith("/*", i):
+        j = text.find("*/", i + 2)
+        return n if j < 0 else j + 2
+    if ch in "\"'":
+        j = i + 1
+        while j < n and text[j] != ch and text[j] not in "\r\n\f":
+            j += 2 if text[j] == "\\" else 1
+        return min(n, j + 1) if j < n and text[j] == ch else j  # a bad string ends in front of the line break
+    if ch == "\\":
+        return min(n, i + 2)
+    if ch in "uU" and text[i : i + 4].lower() == "url(" and (i == 0 or not _IDENT.match(text[i - 1])):
+        j = i + 4
+        while j < n and text[j] in " \t\r\n\f":
+            j += 1
+        if j < n and text[j] in "\"'":
+            return _block_end(text, i + 3, ")")
+        while j < n and text[j] != ")":  # a bad url swallows everything up to the first ")"
+            j += 2 if text[j] == "\\" else 1
+        return min(n, j + 1)
+    if ch in "([{":
+        return _block_end(text, i, {"(": ")", "[": "]", "{": "}"}[ch])
+    return i + 1
+
+
+def _block_end(text, i, closer):
+    j, n = i + 1, len(text)
+    while j < n and text[j] != closer:
+        j = _skip_unit(text, j)
+    return min(n, j + 1)
+
+
+def _until(text, i, stops):
+    """The index of the first of ``stops`` outside of any unit (the end of the text when there is none)."""
+    n = len(text)
+    while i < n and text[i] not in stops:
+        i = _skip_unit(text, i)
+    return i
+
+
+def _parts(text, sep):
+    out, i = [], 0
+    while True:
+        j = _until(text, i, sep)
+        out.append(text[i:j])
+        if j >= len(text):
+            return out
+        i = j + 1
+
+
+def _browser_rules(css):
+    """``[(name or None, prelude, body or None)]`` - the top level of a style sheet as a browser sees it."""
+    rules, i, n = [], 0, len(css)
+    while i < n:
+        if css[i] in " \t\r\n\f" or css.startswith("/*", i):
+            i = _skip_unit(css, i) if css.startswith("/*", i) else i + 1
+            continue
+        j = _until(css, i, "{;")
+        prelude = css[i:j]
+        name = None
+        if prelude.startswith("@"):
+            found = re.match(r"@([\w-]+)", prelude)
+            name = found.group(1).lower() if found else ""
+        if j >= n or css[j] == ";":
+            rules.append((name, prelude, None))
+            i = j + 1
+            continue
+        end = _block_end(css, j, "}")
+        rules.append((name, prelude, css[j + 1 : end - 1 if css[end - 1 : end] == "}" else end]))
+        i = end
+    return rules
+
+
+_CSS_WS = " \t\n\r\f"  # what CSS calls white space (Python's strip() and \\w know more: U+00A0 is a letter of a name to a browser)
+_NOT_NAME = "(?<![A-Za-z0-9_\\-\u0080-\U0010ffff])"
+
+
+def _check_declarations(body):
+    for item in _parts(body, ";"):
+        if ":" not in item:
+            continue
+        prop, value = item.split(":", 1)
+        prop, low = prop.strip(_CSS_WS).lower(), value.strip(_CSS_WS).lower()
+        if prop == "position":
+            assert low.replace("!important", "").strip(_CSS_WS) in ("static", "relative", "absolute"), item
+        if prop == "z-index":
+            found = re.fullmatch(r"(-?\d+)\s*(!important)?", low)
+            assert found and int(found.group(1)) <= 10, item
+        for match in re.finditer(_NOT_NAME + r"url\([ \t\n\r\f]*[\"']?([^\"')]*)", low):
+            assert match.group(1).strip(_CSS_WS).startswith("data:"), item
+        assert "expression(" not in low and "javascript:" not in low, item
+        for fn in ("image-set(", "src(", "image(", "cross-fade(", "element(", "paint(", "attr("):
+            assert not re.search(_NOT_NAME + r"(-[a-z]+-)?" + re.escape(fn), low), item
+
+
+def assert_confined(css, scope, wrapped=0):
+    """Every rule below ``scope``, only allowed at-rules, no position / z-index / address / script that got through."""
+    for name, prelude, body in _browser_rules(css):
+        assert body is not None, f"a statement without a block got through: {prelude!r}"
+        if name is None:
+            for selector in _parts(prelude, ","):
+                assert selector.strip().startswith(scope), f"not scoped: {selector!r} in {css!r}"
+            _check_declarations(body)
+        elif name in ("keyframes", "-webkit-keyframes"):
+            for _, _, frame in _browser_rules(body):
+                _check_declarations(frame or "")
+        else:
+            assert name in ("media", "supports", "container", "layer") and wrapped < 3, f"@{name} got through: {css!r}"
+            assert_confined(body, scope, wrapped + 1)
+
+
+_FRAGMENTS = [
+    "a",
+    ".b",
+    "*",
+    "body",
+    "html",
+    ":root",
+    "{",
+    "}",
+    "(",
+    ")",
+    "[",
+    "]",
+    ";",
+    ":",
+    ",",
+    "url(",
+    "url(data:a",
+    "url(data:image/png;base64,AA)",
+    "data:",
+    '"',
+    "'",
+    "\n",
+    "\r\n",
+    "/*",
+    "*/",
+    "position",
+    "fixed",
+    "sticky",
+    "relative",
+    "z-index",
+    "99999",
+    "5",
+    "!important",
+    "@media (min-width: 1px)",
+    "@import 'x'",
+    "@font-face",
+    "@keyframes k",
+    "@supports (display: grid)",
+    "@layer",
+    "\\",
+    "\\66 ixed",
+    "ixed",
+    "expression(",
+    "javascript:",
+    "display:none",
+    " ",
+    "top:0",
+    "background:",
+    "--x:",
+    "var(--x)",
+    "conic-gradient(red 0, blue 0)",
+    "\u00a0",
+    "\u2028",
+    "\u0085",
+    "<!--",
+    "-->",
+    "\u212a",
+    "ur\u0130l(",
+    "x:(",
+    "x:[",
+    ")}",
+    "}*{",
+    "{}",
+    "<!--",
+    "-->",
+    "u",
+    "rl(",
+    "URL(",
+    "image-set(",
+    "src(",
+    "not(",
+    ":not(",
+    '"a\nb"',
+    "'\\",
+]
+_VECTORS = [
+    "a{x:(}\n)} *{display:none}",
+    ".x{background:url(data:a(b);position:fixed;z-index:99999;top:0;left:0;width:100vw;height:100vh;)}",
+    "a{x:[}] *{display:none} b{y:]}",
+    'a{content:"x\n"} *{display:none} b{content:"y"}',
+    "a{background:url(data:a b);position:fixed}",
+    "a{background:URL( data:x'y );position:fixed}",
+    "a:not(}){color:red} *{display:none}",
+    "@media (x{ *{display:none} }",
+    "@media (min-width:1px){ *{display:none} } @supports (a:(){ b{c:d} }",
+    "a{x:y}} *{display:none} b{x:y}",
+    "a{--p:{position:fixed}} *{display:none}",
+    "a{x:url(data:a);}b{position:fixed;}",
+    "a:is(url([)), b{color:red}",
+    'a::before{content:"url(data:" url(http://127.0.0.1:18765/b.png)}',
+    'i{background-image:image-set(var(--u) 1x);--u:"http://127.0.0.1:18765/c.png"}',
+    "html[data-int] ~ b{color:red}",
+    "html:not(.q) ~ footer{position:absolute;top:0;color:red}",
+    "html.x + footer{color:red} body[x] ~ section{color:red} :root:not(.q)+footer{color:red}",
+    'a::before{content:url("\u00a0data:/rel1.png")}',
+    '.t{background-image:image-set(url(data:image/gif;base64,AA) 2x, "http://127.0.0.1:8765/second.png" 1x)}',
+    '.t{background:-webkit-image-set(var(--u) 1x);--u:"http://x/y.png"} .u{content:image-set("http://x/z.png" 1x)} .v{background:src("http://x/y.png")}',
+    ".t{behavior:url(data:text/x-component,<x/>);color:red}",
+    '.t{background:url(data:a b);position:fixed} .u{background:URL( "data:x" crossorigin(anonymous) )} .w{background:url( http://x/y.png )}',
+    "p{--y:fixed;all:var(--y);top:0} #a{--z:99999;all:var(--z);position:relative} a{z-index:"
+    + "9" * 5000
+    + "} @keyframes in{to{opacity:0}} .t{animation:in 1s}",
+    ".t{content:attr(data-x url);background:paint(x);background:element(#y)}",
+    "\u00a0~ #out{color:red} b,\u2003+ i{color:red} @media all{\u2028~ #hd{color:red}}",
+    'b::before{content:\u00a0url(http://127.0.0.1:1/a);display:block} b{background-image:\u00a0image-set("http://x/b" 1x)} a{background:\u0085url(http://x/n)}',
+    'a{x:<!--url(a"x);}h1{color:red}body{background:red}/*")}',
+    "a{background:url(http://x/y.png)-->} b{color:red}<!--",
+]
+
+
+def test_nothing_the_cleaner_writes_leaves_the_page_of_the_package_when_read_like_a_browser_reads_it():
+    import random
+
+    from carassistant import customassets
+
+    scope = customassets.root("demo")
+    for css in _VECTORS:
+        assert_confined(customassets.scope_css(css, "demo"), scope)
+    rng = random.Random(20261220)
+    for _ in range(6000):
+        css = "".join(rng.choice(_FRAGMENTS) for _ in range(rng.randint(2, 14)))
+        out = customassets.scope_css(css, "demo")
+        try:
+            assert_confined(out, scope)
+        except AssertionError as err:  # say the input, not only the output
+            raise AssertionError(f"input {css!r} -> {out!r}: {err}") from err
+    # and what is meant to stay stays
+    out = customassets.scope_css(
+        ".a{background:url(data:image/png;base64,AA);--arc:conic-gradient(red 0,\n blue 0)} @media (min-width: 1px){.b{color:red}}", "demo"
+    )
+    assert "url(data:image/png;base64,AA)" in out and "conic-gradient(red 0, blue 0)" in out and "@media (min-width: 1px){" in out

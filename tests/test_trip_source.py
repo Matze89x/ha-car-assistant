@@ -217,7 +217,7 @@ def test_the_trip_page_names_the_plugin_without_its_version():
 
     assert trips.via_names("Example car 8.0") == "Example car"
     assert trips.via_names("Example car 8.0 → Example car 8.1") == "Example car"  # updated during the drive: one name
-    assert trips.via_names("MMI Connect 119") == "MMI Connect"
+    assert trips.via_names("Example car 119") == "Example car"
     assert trips.via_names("my-script 2.4") == "my-script" and trips.via_names("my-script") == "my-script"
     assert trips.via_names("Plugin A 1.0 → Plugin B 2.0") == "Plugin A → Plugin B"
     assert trips.via_names(None) == "" and trips.via_names("") == ""

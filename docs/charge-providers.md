@@ -10,7 +10,7 @@ Electric cars find charging points around the car (or around you) on the **Charg
 
 | Source | Key | Data | Licence |
 |---|---|---|---|
-| **OpenStreetMap** (built in) | none | position, name, operator, plugs and power as far as the map has them (`amenity=charging_station`, `socket:*`), fee, opening hours, access | ODbL - *© OpenStreetMap contributors* is shown under the list. Asked through the public Overpass API, one request per area every five minutes, with an identifying User-Agent |
+| **OpenStreetMap** (built in) | none | position, name, operator, plugs and power as far as the map has them (`amenity=charging_station`, `socket:*`), fee, opening hours, access | ODbL - *© OpenStreetMap contributors* is shown under the list. Asked through the public Overpass API, one request per area every five minutes, with an identifying User-Agent. When that server does not answer, the same question (the area: position and radius) goes on to three other public Overpass servers (overpass.openstreetmap.fr, overpass.kumi.systems, overpass.private.coffee) |
 | **Open Charge Map** (shipped as a file) | a free key **of your own** (openchargemap.org -> profile -> *my apps*) | worldwide register: plugs, power, operator, points, usage cost, status | The data has **mixed licences**. Car Assistant asks only for data with an open licence (`opendata=true`) and names the **data provider of each point** under it. Contributions by people are CC BY 4.0 |
 
 There is no built-in key: you enter yours under the cog on the Charging page. Without it, nothing is asked from Open Charge Map.
