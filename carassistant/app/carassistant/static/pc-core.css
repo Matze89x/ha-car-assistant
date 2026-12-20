@@ -5829,3 +5829,7 @@ svg.bars text.axis { font-weight: 600; }
 .dg-sum .sh-chip { text-decoration: none; }
 .dg-only { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; cursor: pointer; }
 .dg-card:has(#dg-only:checked) .dg-unit.dg-clean { display: none; }
+.it-c.is-open > .it-in:has(> .it-f.is-half.is-sel + .it-f.is-half) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }  /* (a choice with long texts beside a second short field: the choice gets more room) */
+@media (max-width: 520px) {
+  .it-row.it-c.is-open > .it-in:has(> .it-f.is-half.is-sel + .it-f.is-half) { grid-template-columns: minmax(0, 1fr); }  /* (on a phone such a pair stands one under the other) */
+}
