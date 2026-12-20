@@ -134,7 +134,9 @@ def test_home_with_data_shows_plaques_and_location(client):
     vid = create_vehicle(client)
     seed(vid, ignition="off", position="52.516275,13.377704", doors=json.dumps({"front_left": True}))
     html = client.get(f"/v/{slug(vid)}").text
-    assert html.count("hb-item") >= 2 and "hero-row-top" in html and "Zündung" not in html  # English UI
+    assert (
+        'role="list" data-wbar' in html and "hero-row-top" not in html and "Zündung" not in html
+    )  # English UI: the ignition and the doors are fields of the warning bar
     assert 'id="location"' in html and "52.51628, 13.37770" in html
     assert (
         'rel="noopener noreferrer"' in html

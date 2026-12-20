@@ -91,6 +91,7 @@ SETTINGS = (
     "charge.home_price",
     "manual.last",
     "display.limits",  # the limits a person set on the value pages of an integration (display.py)
+    "warnbar",  # the warning bar under the car: fields off, limits, preview (warnbar.py)
 )  # per-vehicle settings: "<prefix>.<vehicle id>"; tests/test_backup_compat.py checks that every such key of the code is here or in SETTINGS_SKIPPED
 SETTINGS_SKIPPED = {
     "sim.token": "the token of the demo player: made again when it is switched on",

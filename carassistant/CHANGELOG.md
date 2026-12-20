@@ -4,6 +4,16 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.24 Beta
+- **A warning bar under the picture of the car, built from icons you can switch on and off per car.**
+- **Security:** No security changes in this release.
+- **New:** The start page shows a **warning bar** under the picture of the car: only icons, green first, then yellow, then red. A tap opens a field with its title and value, a second tap opens its page, another field or 10 seconds closes it. Fields: ignition, diagnosis, messages, particle filter, fuel and charging (with percent and minutes left), refuel / enter fill-up, AdBlue, additive, 12 V battery, tyres, oil level and temperature, washer fluid, brake pads, brake fluid, coolant, doors and windows, not locked, handbrake, lights, ice risk, climate, charging fault, service due, maintenance, inspection, appointments, parked for long and old data. A field appears only when the car or the app has the value.
+- **New:** *Edit dashboard* shows every field of the bar: tap one to switch it on or off for this car; fields the car has no channel for are grey and dotted and gathered under *Missing channels*. The settings of the car (tab Car) hold the same switches, the limits (for example days before an inspection) and a preview with made-up values.
+- **New:** Five channels for the Plugin API, the Home Assistant bridge and MQTT: `washer_low`, `brake_pad_warning`, `coolant_low`, `brake_fluid_low` (yes / no) and `additive_level_pct` (diesel). They are in the car data, the channel pickers, the connection map and both API docs.
+- **Changed:** The two rows above the picture (ignition, doors and windows) and the chips of the inspection and the maintenance under it are now fields of the warning bar. The diagnosis field shows an engine symbol only when a control unit of the engine or the drive has a fault.
+- **Fixed:** In the dialog *Photo and video* the three choices of the video background are equally high again and no longer cover the line above them.
+- No other important bugs fixed in this release.
+
 ## 0.8.23 Beta
 - **Packages may bring their own look (approved by an administrator), three personal switches together, lighter pages, and the search for stations works again when the map server is down.**
 - **Security:** The new own scripts and styles of a package (`custom.js` / `custom.css`) run only after an administrator approved exactly those bytes - the approval page shows the full checksum and a warning, a changed file needs a new approval (also on *Update*), and a script runs only on the package's own pages. The app cleans the style sheet before it is sent: it applies below the package's page only, and a selector, value or condition that is not closed in itself (which a browser could read differently) is left out. No other security fixes in this release.

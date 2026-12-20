@@ -1,4 +1,5 @@
 import io
+from datetime import UTC, datetime
 
 from PIL import Image
 
@@ -104,23 +105,15 @@ def test_old_photo_becomes_library_item(env):
 
 def test_home_chips_only_when_there_is_something(client):
     vid = _vehicle(client)
+    page = client.get(f"/v/{vid}").text
+    assert 'role="list" data-wbar' not in page and "hero-row-bottom" not in page  # nothing to show: the bar is not even there
     with db.tx() as conn:
-        conn.executemany(
-            "INSERT INTO tasks(vehicle_id, title, interval_km, interval_months, keywords) VALUES(?,?,?,?,?)",
-            [
-                (vid, "Engine oil & filter", 15000, 12, "oil"),
-                (vid, "Brake fluid", None, 24, "brake fluid"),
-                (vid, "Coolant", None, 60, "coolant"),
-                (vid, "Air filter", 30000, 24, "air filter"),
-                (vid, "Battery check", None, 24, "battery"),
-            ],
+        conn.execute(
+            "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?,?,?,?)",
+            (vid, "ignition", "on", datetime.now(UTC).isoformat(timespec="seconds")),
         )
     page = client.get(f"/v/{vid}").text
-    assert 'class="schip' in page and "hero-row-bottom" in page  # tasks exist -> the maintenance box shows
-    with db.tx() as conn:
-        conn.execute("DELETE FROM tasks WHERE vehicle_id = ?", (vid,))
-    page = client.get(f"/v/{vid}").text
-    assert 'class="schip' not in page and "hero-row-bottom" not in page  # nothing to show: the row is not even there
+    assert 'role="list" data-wbar' in page and "hero-row-bottom" in page  # the car says something: the warning bar shows it
 
 
 def test_home_editor_window_and_return_to_home(client):

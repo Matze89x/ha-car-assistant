@@ -4,6 +4,16 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.24 Beta
+- **Eine Warnleiste unter dem Bild des Autos, aus Symbolen, die du pro Auto ein- und ausschalten kannst.**
+- **Sicherheit:** In dieser Version gibt es keine Sicherheitsänderungen.
+- **Neu:** Die Startseite zeigt unter dem Bild des Autos eine **Warnleiste**: nur Symbole, zuerst grün, dann gelb, dann rot. Ein Tippen öffnet ein Feld mit Titel und Wert, ein zweites Tippen öffnet die Seite dazu, ein anderes Feld oder 10 Sekunden schließen es wieder. Felder: Zündung, Diagnose, Meldungen, Partikelfilter, Tanken und Laden (mit Prozent und Restzeit), Tanken eintragen, AdBlue, Additiv, 12-V-Batterie, Reifen, Ölstand und Öltemperatur, Waschwasser, Bremsbeläge, Bremsflüssigkeit, Kühlmittel, Türen und Fenster, nicht abgeschlossen, Feststellbremse, Licht, Glatteis, Klima, Ladefehler, Service fällig, Wartung, HU, Termine, lange abgestellt und alte Daten. Ein Feld erscheint nur, wenn das Auto oder die App den Wert hat.
+- **Neu:** *Dashboard anpassen* zeigt jedes Feld der Leiste: Antippen schaltet es für dieses Auto ein oder aus; Felder ohne Kanal sind grau und gepunktet und unter *Fehlende Kanäle* gesammelt. Die Einstellungen des Autos (Reiter Auto) enthalten dieselben Schalter, die Grenzwerte (zum Beispiel Tage vor der HU) und eine Vorschau mit ausgedachten Werten.
+- **Neu:** Fünf Kanäle für die Plugin-API, die Home-Assistant-Brücke und MQTT: `washer_low`, `brake_pad_warning`, `coolant_low`, `brake_fluid_low` (ja / nein) und `additive_level_pct` (Diesel). Sie stehen in den Fahrzeugdaten, den Kanal-Auswahlen, der Verbindungskarte und beiden API-Dokus.
+- **Geändert:** Die zwei Reihen über dem Bild (Zündung, Türen und Fenster) und die Chips für HU und Wartung darunter sind jetzt Felder der Warnleiste. Das Diagnose-Feld zeigt nur dann ein Motor-Symbol, wenn ein Steuergerät von Motor oder Antrieb einen Fehler hat.
+- **Behoben:** Im Fenster *Foto und Video* sind die drei Auswahlfelder des Video-Hintergrunds wieder gleich hoch und verdecken die Zeile darüber nicht mehr.
+- Keine weiteren wichtigen Fehler in dieser Version behoben.
+
 ## 0.8.23 Beta
 - **Pakete dürfen ihr eigenes Aussehen mitbringen (vom Administrator freigegeben), drei persönliche Schalter an einem Ort, leichtere Seiten, und die Suche nach Tankstellen geht wieder, wenn der Kartenserver ausfällt.**
 - **Sicherheit:** Die neuen eigenen Skripte und Stile eines Pakets (`custom.js` / `custom.css`) laufen erst, nachdem ein Administrator genau diese Bytes freigegeben hat - die Freigabeseite zeigt die volle Prüfsumme und eine Warnung, eine geänderte Datei braucht eine neue Freigabe (auch bei *Aktualisieren*), und ein Skript läuft nur auf den eigenen Seiten des Pakets. Die App bereinigt das Stylesheet, bevor es ausgeliefert wird: Es gilt nur unterhalb der Seite des Pakets, und ein Selektor, Wert oder eine Bedingung, die nicht in sich geschlossen ist (die ein Browser anders lesen könnte), wird weggelassen. Keine weiteren Sicherheitsfixes in dieser Version.

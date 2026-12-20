@@ -152,7 +152,30 @@
     slots().forEach(function (s) { if (!s.querySelector(".wd-ctl")) { s.appendChild(tpl.content.cloneNode(true)); } });
     setLabel(true);
   }
-  function leave() { send(); grid.classList.remove("editing"); document.body.classList.remove("page-editing"); setLabel(false); }
+  var wbChanged = false;
+  document.addEventListener("click", function (e) {  // the group "missing channels": open / close the list of the fields the car has no channel for
+    var more = e.target.closest && e.target.closest("[data-wbe-more]");
+    if (!more) { return; }
+    var box = more.parentNode.querySelector("[data-wbe-missing]");
+    var open = box.hasAttribute("hidden");
+    if (open) { box.removeAttribute("hidden"); } else { box.setAttribute("hidden", ""); }
+    more.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("click", function (e) {  // the warning bar in the editor: tap a field = on / off for this car (warnbar.py)
+    var chip = e.target.closest && e.target.closest("[data-wbar-edit] .wchip");
+    if (!chip || chip.hasAttribute("data-wbe-more")) { return; }
+    var off = !chip.classList.contains("off");
+    chip.classList.toggle("off", off);
+    chip.setAttribute("aria-pressed", off ? "false" : "true");
+    wbChanged = true;
+    var csrf = document.querySelector('meta[name="csrf-token"]');
+    fetch(chip.closest("[data-wbar-edit]").getAttribute("data-post"), {
+      method: "POST", credentials: "same-origin",
+      headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, csrf ? { "X-CSRF-Token": csrf.content } : {}),
+      body: "id=" + encodeURIComponent(chip.getAttribute("data-field")) + "&on=" + (off ? "0" : "1")
+    });
+  });
+  function leave() { send(); grid.classList.remove("editing"); if (wbChanged) { location.reload(); } document.body.classList.remove("page-editing"); setLabel(false); }
 
   // "Edit page" turns the dashboard itself into the editor (widgets can be moved, resized, hidden; the picture gets an "Edit" button); the same button finishes.
   btn.addEventListener("click", function (e) {

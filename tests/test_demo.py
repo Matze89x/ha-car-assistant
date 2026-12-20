@@ -22,7 +22,7 @@ HYBRID_ONLY = {
     "consumption_kwh",
 }  # the electric part of a car with TWO energies: only the demo plug-in hybrid reports them (see test_plug_in_hybrid.py)
 DIESEL_ONLY = {
-    "adblue_level_pct", "adblue_range_km", "dpf_soot_g", "dpf_regen_km_since", "dpf_regen_h_since", "dpf_regen_aborted", "oil_ash_g", "dpf_soot_warn_g", "dpf_soot_max_g", "oil_ash_max_g", "oil_level_pct", "oil_temp_c", "coolant_temp_c", "oil_warning", "oil_change_due_days", "oil_change_due_km", "service_due_km",
+    "adblue_level_pct", "adblue_range_km", "additive_level_pct", "dpf_soot_g", "dpf_regen_km_since", "dpf_regen_h_since", "dpf_regen_aborted", "oil_ash_g", "dpf_soot_warn_g", "dpf_soot_max_g", "oil_ash_max_g", "oil_level_pct", "oil_temp_c", "coolant_temp_c", "oil_warning", "oil_change_due_days", "oil_change_due_km", "service_due_km",
 }  # fmt: skip
 
 
@@ -130,7 +130,8 @@ def test_the_electric_demo_car_has_a_history_of_charging_sessions_and_a_glass_ro
     assert "sunroof" in windows  # the picture of the car shows the roof
     with db.tx() as conn:
         live = {r["key"] for r in conn.execute("SELECT key FROM live WHERE vehicle_id = ?", (vid,))}
-    assert not (VOCAB - WALLBOX - DIESEL_ONLY - HYBRID_ONLY - live), "the electric demo car leaves no field of the live vocabulary empty"
+    empty = VOCAB - WALLBOX - DIESEL_ONLY - HYBRID_ONLY - live
+    assert not empty, f"the electric demo car leaves no field of the live vocabulary empty: {sorted(empty)}"
     assert client.get(f"/v/{vid}/fuel").status_code == 200
     page = client.get(f"/v/{vid}/security").text
     assert (

@@ -2224,3 +2224,25 @@ document.addEventListener("input", function (event) {
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", run); } else { run(); }
 })();
+
+/* Warning bar (warnbar.py): only icons; a click opens the field with its name and line, a second click on it follows its link. Another field closes the first, and after 10 s all close. */
+(function () {
+  var bar = document.querySelector("[data-wbar]");
+  if (!bar) return;
+  var timer = null;
+  function closeAll() {
+    bar.querySelectorAll(".wchip.open").forEach(function (c) { c.classList.remove("open"); });
+    clearTimeout(timer);
+  }
+  bar.addEventListener("click", function (e) {
+    var chip = e.target.closest(".wchip");
+    if (!chip) return;
+    if (chip.classList.contains("open")) { clearTimeout(timer); timer = setTimeout(closeAll, 10000); return; }  // second click: the link (if any) goes on
+    e.preventDefault();
+    closeAll();
+    chip.classList.add("open");
+    timer = setTimeout(closeAll, 10000);
+  });
+  document.addEventListener("click", function (e) { if (!bar.contains(e.target)) closeAll(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
+})();

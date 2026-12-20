@@ -96,6 +96,7 @@ from . import (
     userprefs,
     wallbox,
     wallbox_control,
+    warnbar,
     zipdownload,
 )
 from . import addons as addons_mod
@@ -1518,9 +1519,25 @@ def vehicle_overview(request: Request, vid: int):
                 hero["electric_range"] = vehicle_status.electric_range(live_rows)
         costs_wd = _costs_tile(conn, vid) if "costs" in drawn else None
         pl = plprices.info(conn, vehicle, countries.current()) if "fuel" in drawn else None
+        warn_items = warnbar.build(
+            conn=conn,
+            vehicle=vehicle,
+            summary=s,
+            live=live_rows,
+            t=t,
+            hero=hero,
+            second=second_info,
+            scan=scans.attention(conn, vid) if "security" not in modules.disabled(conn, vid) else None,
+            messages_n=len(vehicle_status.car_messages(live_rows, t)),
+            opts=next((w.opts for w in layout if w.key == "dpf"), {}),
+            units_=units.of(),
+            fnum=fnum,
+        )  # the warning bar under the car: only what needs a look (docs/guide.md), or all fields with made-up values in the preview
         return render(
             request,
             "vehicle.html",
+            warn_items=warn_items,
+            warn_all=warnbar.all_fields(conn, vid, t, units.of(), fnum, live_rows),
             costs_wd=costs_wd,
             pl=pl,
             energy_open=not energy.locked(vehicle),  # the energy of the car was never chosen: a tile asks for it
@@ -1800,6 +1817,26 @@ async def vehicle_theme(request: Request, vid: int):
         vehicle = vehicle_or_404(conn, vid)
         conn.execute("UPDATE vehicles SET theme = ? WHERE id = ?", (choice if choice in themes.available() else None, vid))
     return go(request, _car_tab(vehicle, "theme"), "saved")
+
+
+@app.post("/v/{vid}/warnbar/field")
+async def vehicle_warnbar_field(request: Request, vid: int):
+    """One field of the warning bar on or off (the dashboard editor): ``id`` and ``on`` (1 / 0)."""
+    form = await form_dict(request)
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        warnbar.set_field(conn, vid, str(form.get("id", "")), form.get("on") == "1")
+    return JSONResponse({"ok": True})
+
+
+@app.post("/v/{vid}/warnbar")
+async def vehicle_warnbar(request: Request, vid: int):
+    """The warning bar of ONE car (Car tab of the settings): which fields, their limits, the preview with made-up values."""
+    form = await form_dict(request)
+    with db.tx() as conn:
+        vehicle = vehicle_or_404(conn, vid)
+        warnbar.save(conn, vid, form)
+    return go(request, _car_tab(vehicle, "warnbar"))
 
 
 @app.post("/v/{vid}/legacy-ha/ack")
@@ -3481,6 +3518,9 @@ def _settings_section(request: Request, section: str):
         notify_prefs = notify.prefs(conn, me["id"]) if me else {"service": "", "events": [], "enabled": True}
         notify_matrix = notify.matrix(conn, me["id"]) if me and section == "user" else None
         car_ctx = _car_context(conn, car) if section == "car" and car is not None else {}
+        warn_cfg = (
+            warnbar.load(conn, car["id"]) if section == "car" and car is not None else None
+        )  # the warning bar of the car (read while the connection is open)
         legacy_ha = (
             ha_legacy.pending(conn, car["id"]) if section == "car" and car is not None else []
         )  # entities of the removed card, not yet read
@@ -3565,6 +3605,10 @@ def _settings_section(request: Request, section: str):
         switch_to="/settings/car?car=" if section == "car" else "",
         car=car,
         legacy_ha=legacy_ha,
+        warnbar_cfg=warn_cfg,
+        warnbar_fields=warnbar.FIELDS,
+        warnbar_limits=warnbar.LIMITS,
+        warnbar_limit_labels=warnbar.LIMIT_LABELS,
         system_theme=system_theme,
         **car_ctx,
         **account,

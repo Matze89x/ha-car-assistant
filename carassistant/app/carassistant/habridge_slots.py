@@ -125,6 +125,11 @@ SLOTS: tuple[Slot, ...] = (
     Slot("oil_change_due_km", "oil_change_due_km", "service", "number", "km", NUM, ("distance", "oil")),
     Slot("oil_level_pct", "oil_level_pct", "service", "number", "%", NUM, ("oil",)),
     Slot("oil_warning", "oil_warning", "service", "bool", "", FLAG, ("problem", "oil"), "on"),
+    Slot("washer_low", "washer_low", "service", "bool", "", FLAG, ("problem", "washer"), "on"),
+    Slot("brake_pad_warning", "brake_pad_warning", "service", "bool", "", FLAG, ("problem", "brake"), "on"),
+    Slot("coolant_low", "coolant_low", "service", "bool", "", FLAG, ("problem", "coolant"), "on"),
+    Slot("brake_fluid_low", "brake_fluid_low", "service", "bool", "", FLAG, ("problem", "brake"), "on"),
+    Slot("additive_level_pct", "additive_level_pct", "service", "number", "%", NUM, ("additive",)),
     Slot("warnings", "warnings", "service", "warning", "", ("binary_sensor",), ("problem", "safety", "tamper"), "any"),
 )
 
@@ -150,6 +155,7 @@ NEEDS: dict[str, str] = {
     "fuel_amount": "tank",
     "consumption_l_100km": "tank",
     "adblue_level_pct": "diesel",
+    "additive_level_pct": "diesel",
     "adblue_range_km": "diesel",
     "dpf_soot_g": "diesel",
     "dpf_regen_km_since": "diesel",

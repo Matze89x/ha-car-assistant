@@ -1088,7 +1088,7 @@ dialog.pe { width: min(640px, calc(100% - 20px)); }
 .hero-row > :only-child { margin: 0 auto; }
 .hero-row > .hb-item:last-child:not(:only-child) { flex-direction: row-reverse; text-align: right; padding: 7px 10px 7px 12px; }
 .hero-row > .hb-item:last-child:not(:only-child) .hb-txt { align-items: flex-end; }
-.hero-row .schip, .hero-row .hb-item { background: rgba(var(--panel-rgb), .34); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), .14), 0 6px 18px rgba(0,0,0,.18); }
+.hero-row .schip, .hero-row .hb-item, .hero-row .wchip { background: rgba(var(--panel-rgb), .34); -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%); box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), .14), 0 6px 18px rgba(0,0,0,.18); }
 .hero-pic { position: relative; display: flex; justify-content: center; }
 .hero-pic > .hero-car { margin: 0 auto; }
 .hero-media { margin: 0; }
@@ -5844,3 +5844,45 @@ svg.bars text.axis { font-weight: 600; }
 
 .card label.nm-row.sw-row:has(+ .ghost-btn[data-haptic-test]) { border-bottom: 0; }  /* the switch of the soft tap and its test button belong together: no line between them */
 .card .ghost-btn[data-haptic-test] { margin: 8px 0 14px; }  /* the test button: room above (to the hint) and below (to the line of the next switch) */
+
+/* the warning bar under the car (warnbar.py): only what needs a look; yellow = soon, red frame = now; with many fields only the icons (the text is the tooltip) */
+.hero-row.wbar { justify-content: center; flex-wrap: wrap; gap: 8px; }
+.wchip { display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; border-radius: var(--r-m); border: 1px solid var(--glass-b); line-height: 1.15; text-align: left; color: inherit; text-decoration: none; min-width: 0; }
+.wchip > .ico { flex: 0 0 auto; }
+.wchip .wc-t { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.wchip .wc-t > span { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; color: var(--muted); }
+.wchip .wc-t > b { font-size: 12px; font-weight: 600; margin-top: 1px; }
+.wchip.soon { border-color: rgba(var(--soon-rgb), .45); }
+.wchip.soon > .ico, .wchip.soon .wc-t > b { color: var(--soon); }
+.wchip.bad { border-color: rgba(var(--overdue-rgb), .75); box-shadow: 0 0 0 1px rgba(var(--overdue-rgb), .28), 0 6px 18px rgba(0,0,0,.18); }
+.wchip.bad > .ico, .wchip.bad .wc-t > b { color: var(--overdue); }
+.wchip.go { border-color: rgba(var(--ok-rgb), .55); }
+.wchip.go > .ico, .wchip.go .wc-t > b { color: var(--ok); }
+.wchip:hover { filter: brightness(1.18); }  /* the colour of the field stays (yellow / red by its state), also after a click */
+.wchip:focus { outline: none; }
+.wchip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wchip { box-sizing: border-box; height: 44px; min-width: 44px; justify-content: center; padding: 0 12px; cursor: pointer; }  /* one height for closed and open */
+.wchip .wc-t { display: none; }
+.wchip.open { padding: 0 14px 0 12px; justify-content: flex-start; }
+.wchip.open .wc-t { display: flex; }
+.wbar.compact .wc-t { display: none; }
+.vehicle-hero .hero-car-wrap.has-bottom + .odo-card, .vehicle-hero .hero-car-wrap.has-bottom + .range-block { margin-top: 16px; }  /* the warning bar may take two rows: the plate / range under it never reaches into it */
+.wbar-edit { display: none; }
+.page-editing .wbar-edit { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.page-editing .wbar { display: none; }
+.wbar-edit .wbe-hint { flex: 0 0 100%; margin: 0 0 2px; text-align: center; font-size: 12px; color: var(--muted); }
+.wbar-edit .wchip { font: inherit; }
+.wbar-edit .wchip .wc-t { display: flex; }
+.wbar-edit .wchip.off { opacity: .4; border-style: dashed; }
+.wbar-edit .wchip.nochan { opacity: .5; filter: grayscale(1); border: 1px dotted var(--muted); box-shadow: none; }  /* possible, but the car reports nothing for it yet */
+.wbar-edit .wchip.nochan > .ico, .wbar-edit .wchip.nochan .wc-t > b { color: var(--muted); }
+.wbar-edit .wchip.nochan.off { opacity: .28; }
+.wbar-edit .wbe-missing { flex: 0 0 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.wbar-edit .wbe-missing[hidden] { display: none; }
+.wbar-edit .wbe-more { border: 1px dotted var(--muted); filter: grayscale(1); opacity: .75; }
+.wbar-edit .wbe-more[aria-expanded="true"] { opacity: 1; }
+.vehicle-hero .hero-car-wrap.has-bottom .hero-pic { margin-bottom: 4px; }  /* warning bar: as far from the picture as from the odometer under it (16 px with the gap of 12) */
+.vehicle-hero .hero-car-wrap.has-bottom.default-car .hero-pic { margin-bottom: -6px; }  /* the default car has a transparent edge at the bottom */
+.season-pick > .sp { margin-top: 0; display: flex; }  /* the general spacing between labels must not push the 2nd and 3rd tile down */
+.season-pick > .sp > span { flex: 1; }  /* tiles of one row are equally high */
+#warnbar .sub-card > .tf-field { margin-top: var(--sp-field, 14px); }  /* a limit and the thing above it: air, as in every form card */

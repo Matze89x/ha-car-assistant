@@ -6,12 +6,8 @@
   <div class="hero-fresh hero-meta{{ ' hero-meta-empty' if not (model_line or fresh_ago) }}">{% if model_line %}<span>{{ model_line }}</span>{% endif %}{% if fresh_ago %}<span class="live {{ 'on' if fresh_connected else 'off' }}" title="{{ _('conn.on') if fresh_connected else _('conn.off') }}"><i></i>{{ fresh_ago }}</span>{% endif %}</div>
   {% if tab == 'overview' and s %}
 {% set tk = tabs|map(attribute='key')|list %}
-  {% set show_insp = s.inspection and ('appointments' in tk) %}
-  {% set show_task = has_tasks and ('tasks' in tk) %}
-  {% set has_chips = show_insp or show_task %}
-  <div class="hero-car-wrap{{ " default-car" if not hero_media }}{{ " has-bottom" if has_chips }}{{ " has-top" if hero_badges and (hero_badges.left or hero_badges.right) }}{{ " glow" if not hero_media or (hero_media.kind == "photo" and hero_media.mime == "image/png") }}{{ " has-video" if hero_media and hero_media.kind == "video" }}">
-    {% set top = (hero_badges.left + hero_badges.right) if hero_badges else [] %}
-    {% if top %}<div class="hero-row hero-row-top">{% for b in top %}<span class="hb-item {{ b.tone }}">{{ icon(b.icon, 15) }}<span class="hb-txt"><small>{{ b.title }}</small><strong>{{ b.value }}</strong></span></span>{% endfor %}</div>{% endif %}
+  {% set has_chips = warn_items is defined and warn_items %}  {# the warning bar: only what needs a look (warnbar.py) #}
+  <div class="hero-car-wrap{{ " default-car" if not hero_media }}{{ " has-bottom" if has_chips }}{{ " glow" if not hero_media or (hero_media.kind == "photo" and hero_media.mime == "image/png") }}{{ " has-video" if hero_media and hero_media.kind == "video" }}">
     <div class="hero-pic">
       <button type="button" class="hero-edit" data-open="pe">{{ icon('pencil', 15) }} {{ _('pe.edit_media') }}</button>
       {% if hero_media and hero_media.kind == 'video' %}
@@ -21,14 +17,17 @@
       </div>
       {% elif hero_media %}<img class="hero-car photo soft" src="{{ base }}/v/{{ v.slug }}/media/{{ hero_media.id }}/file" alt="">{% else %}<img class="hero-car" src="{{ base }}/static/car-default.webp?v={{ asset_v }}" alt="">{% endif %}
     </div>
-    {% if has_chips %}<div class="hero-row hero-row-bottom">
-      {% set hi = s.inspection_info %}
-      {% if show_insp %}<div class="schip {{ 'ok' if hi and hi.status == 'ok' else ('soon' if hi and hi.status == 'soon' else ('bad' if hi and hi.status == 'overdue' else '')) }}">
-        {{ icon('calendar', 15) }}<span class="sc-t"><span>{{ _('tile.inspection') }}</span><b>{{ fdate(s.inspection.due_date) }}</b></span>
-      </div>{% endif %}
-      {% if show_task %}<div class="schip {{ 'bad' if s.tasks_overdue else ('soon' if s.tasks_soon else 'ok') }}">
-        {{ icon('wrench', 15) }}<span class="sc-t"><span>{{ _('tab.tasks') }}</span><b>{% if s.tasks_overdue %}{{ _('dash.overdue', n=s.tasks_overdue) }}{% elif s.tasks_soon %}{{ _('dash.soon', n=s.tasks_soon) }}{% else %}{{ _('dash.all_ok') }}{% endif %}</b></span>
-      </div>{% endif %}
+    {% if warn_all is defined and warn_all %}{% set wa_have = warn_all|selectattr('channel')|list %}{% set wa_miss = warn_all|rejectattr('channel')|list %}<div class="hero-row wbar-edit" role="group" aria-label="{{ _('wbar.title') }}" data-wbar-edit data-post="{{ base }}/v/{{ v.slug }}/warnbar/field">
+      <p class="wbe-hint">{{ _('wbar.edit_hint') }}</p>
+      {% for w in wa_have %}<button type="button" class="wchip {{ w.tone }} open{{ '' if w.on else ' off' }}{{ '' if w.channel else ' nochan' }}" data-field="{{ w.id }}"{% if not w.channel %} title="{{ _('wbar.nochan') }}"{% endif %} aria-pressed="{{ 'true' if w.on else 'false' }}">{{ icon(w.icon, 18) }}<span class="wc-t"><span>{{ w.title }}</span><b>{{ w.value if w.channel else _('wbar.nochan_value') }}</b></span></button>{% endfor %}
+      {% if wa_miss %}<button type="button" class="wchip open wbe-more" data-wbe-more aria-expanded="false">{{ icon('puzzle', 18) }}<span class="wc-t"><span>{{ _('wbar.missing') }}</span><b>{{ _('wbar.missing_n', n=wa_miss|length) }}</b></span></button>
+      <div class="wbe-missing" data-wbe-missing hidden>{% for w in wa_miss %}<button type="button" class="wchip {{ w.tone }} open{{ '' if w.on else ' off' }}{{ '' if w.channel else ' nochan' }}" data-field="{{ w.id }}"{% if not w.channel %} title="{{ _('wbar.nochan') }}"{% endif %} aria-pressed="{{ 'true' if w.on else 'false' }}">{{ icon(w.icon, 18) }}<span class="wc-t"><span>{{ w.title }}</span><b>{{ w.value if w.channel else _('wbar.nochan_value') }}</b></span></button>{% endfor %}</div>{% endif %}
+    </div>{% endif %}
+    {% if has_chips %}<div class="hero-row hero-row-bottom wbar" role="list" data-wbar aria-label="{{ _('wbar.title') }}">
+      {% for w in warn_items %}{% set href = (base ~ '/v/' ~ v.slug ~ w.path) if (w.path and (not w.tab or w.tab in tk)) else '' %}
+      {% set inner %}{{ icon(w.icon, 18) }}<span class="wc-t"><span>{{ w.title }}</span><b>{{ w.value }}</b></span>{% endset %}
+      {% if href %}<a href="{{ href }}" class="wchip {{ w.tone }}" role="listitem" title="{{ w.title }}: {{ w.value }}" aria-label="{{ w.title }}: {{ w.value }}">{{ inner }}</a>{% else %}<div class="wchip {{ w.tone }}" role="listitem" title="{{ w.title }}: {{ w.value }}" aria-label="{{ w.title }}: {{ w.value }}">{{ inner }}</div>{% endif %}
+      {% endfor %}
     </div>{% endif %}
   </div>
   {% if hero_range %}

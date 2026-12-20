@@ -323,6 +323,7 @@ NUMBERS = {
     "adblue_level_pct": ("adblue_level_pct", 0, 100),  # exhaust fluid of a diesel
     "adblue_range_km": ("adblue_range_km", 0, 50000),
     "oil_level_pct": ("oil_level_pct", 0, 100),
+    "additive_level_pct": ("additive_level_pct", 0, 100),  # the additive tank of a diesel (for the soot filter), when the car has one
     # the soot filter of a diesel (all optional; the car or the plugin reports them as they are, the limits are the person's own - see the soot filter widget)
     "dpf_soot_g": ("dpf_soot_g", 0, 500),  # the soot in the filter, measured, in grams
     "dpf_regen_km_since": ("dpf_regen_km_since", 0, 100000),  # kilometres since the last regeneration (the filter burnt clean)
@@ -348,7 +349,17 @@ NUMBERS = {
     "charge_total_kwh": ("charge_total_kwh", 0, 1e9),  # the counter of the wallbox over its whole life: it only grows
     "charge_temp_c": ("charge_temp_c", -60, 200),  # the temperature of the wallbox
 }
-BOOLS = ("charging", "plugged", "climate_on", "parking_brake", "oil_warning")  # stored as yes / no
+BOOLS = (
+    "charging",
+    "plugged",
+    "climate_on",
+    "parking_brake",
+    "oil_warning",
+    "washer_low",
+    "brake_pad_warning",
+    "coolant_low",
+    "brake_fluid_low",
+)  # stored as yes / no
 CHARGE_STATES = ("unplugged", "plugged", "waiting", "charging", "finished", "fault")  # the words of a wallbox, in one vocabulary
 # short texts: api key -> (live key, longest, the only words allowed or None)
 TEXTS = {

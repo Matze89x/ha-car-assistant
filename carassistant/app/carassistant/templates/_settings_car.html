@@ -33,6 +33,23 @@
 
 </div>
 <div class="sys-col">
+<section class="card" id="warnbar">
+  <h2>{{ icon('alert', 20) }} {{ _('wbar.title') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('wbar.settings_hint') }}</p>
+  <form method="post" action="{{ base }}/v/{{ car.slug }}/warnbar">
+    <div class="sub-card">
+      {{ sub_h('eye', _('wbar.fields')) }}
+      {% for f in warnbar_fields %}{{ switch_row('on_' ~ f.id, _(f.label), f.id not in warnbar_cfg.off) }}{% endfor %}
+      {{ switch_row('preview', _('wbar.preview'), warnbar_cfg.preview, hint=_('wbar.preview_hint')) }}
+    </div>
+    <div class="sub-card">
+      {{ sub_h('settings', _('wbar.limits')) }}
+      <p class="hint">{{ icon('info', 14) }} {{ _('wbar.limits_hint') }}</p>
+      {% for fid, key, default, low, high in warnbar_limits %}<label class="tf-field"><span class="tf-l">{{ _(warnbar_limit_labels[key]) }}</span><input type="text" name="lim_{{ key }}" value="{{ warnbar_cfg.limits[key]|round(1)|string|replace('.0', '') }}" inputmode="decimal"></label>{% endfor %}
+      <div class="form-bar"><button class="small primary">{{ icon('check', 16) }}<span>{{ _('btn.save') }}</span></button></div>
+    </div>
+  </form>
+</section>
 <section class="card" id="vbackup">
   <h2>{{ icon('settings', 20) }} {{ _('vb.manage_title') }}{{ help_link('car-backup') }}</h2>
   <div class="sub-card">

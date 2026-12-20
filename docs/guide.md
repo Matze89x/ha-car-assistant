@@ -62,6 +62,8 @@ You can change everything later. A function you switch off is only hidden - your
 
 The dashboard is the start page of your car. It shows your widgets.
 
+**The warning bar** sits under the picture of the car and shows only what needs a look: a field with an icon, a name and one line, for example *Diagnosis - 3 faults found*, *Fuel - 6.5 L left*, *AdBlue - 1,900 km left*, *12 V battery - below 12.1 V*, *Particulate filter - 3 regenerations aborted*, or *Inspection - in 34 days* (the inspection only from two months before its date). A field is yellow when something is due soon and has a red frame when it is due now; each leads to its page. With no fields there is no bar. From five fields on only the icons are shown (the text is the tooltip). On the **Car** tab of the settings, card *Warning bar*, you switch every field on or off for this car and change the limits where there is one (days before the inspection, AdBlue range, battery voltage, ...); the limits of the fuel or charge level are those of the energy of the car, and a value the car reports itself wins over these figures. Under *Customise dashboard* the bar shows ALL fields with example values: tap a field to switch it on or off for this car. The bar itself shows only icons, green on the left, yellow in the middle, red on the right; tap an icon to open it (name and line), tap it again to open its page; after 10 seconds it closes again. Fields that need a channel (washer fluid warning, brake pads, additive, coolant, doors and windows, charging) appear only when the car reports it. *Preview* shows every field with made-up values, only to look at what the bar can show - it saves nothing in the data of the car.
+
 **Arrange it** with *Customise dashboard*:
 
 - Move, hide and resize the widgets.

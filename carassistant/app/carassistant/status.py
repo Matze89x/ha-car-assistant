@@ -459,6 +459,11 @@ CHANNEL_ICONS = {
     "oil_temp_c": "oil-temperature",
     "climate_on": "air-conditioner",
     "oil_level_pct": "oil-level",
+    "washer_low": "wiper-wash",
+    "brake_pad_warning": "car-brake-alert",
+    "coolant_low": "coolant-temperature",
+    "brake_fluid_low": "car-brake-fluid-level",
+    "additive_level_pct": "water",
     "oil_warning": "oil",
     "service_due_days": "wrench",
     "service_due_km": "wrench",
@@ -522,6 +527,7 @@ CHANNEL_SAMPLES = {
     "coolant_temp_c": "90 °C",
     "oil_temp_c": "95 °C",
     "oil_level_pct": "75 %",
+    "additive_level_pct": "50 %",
     "service_due_days": "120 d",
     "service_due_km": "8000 km",
     "oil_change_due_days": "120 d",
@@ -529,7 +535,22 @@ CHANNEL_SAMPLES = {
     "warnings": "code: Text",
     "tyre_pressure_bar": "fl … rr: 2.4 bar",
     **{f"tyre_pressure_bar.{w}": "2.4 bar" for w in ("fl", "fr", "rl", "rr")},
-    **{k: "true / false" for k in ("ignition", "locked", "charging", "plugged", "climate_on", "parking_brake", "oil_warning")},
+    **{
+        k: "true / false"
+        for k in (
+            "ignition",
+            "locked",
+            "charging",
+            "plugged",
+            "climate_on",
+            "parking_brake",
+            "oil_warning",
+            "washer_low",
+            "coolant_low",
+            "brake_fluid_low",
+            "brake_pad_warning",
+        )
+    },
     **{k: "name: true / false" for k in ("doors", "windows", "lights")},
     **{f"doors.{n}": "true / false" for n in ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood")},
     **{f"windows.{n}": "true / false" for n in ("front_left", "front_right", "rear_left", "rear_right", "sunroof")},
@@ -691,6 +712,16 @@ def car_data(live: Live, t: Translator, base: str = "L", chosen: str = "") -> li
         if oil_warn == "yes":
             text = (text + " · " if text else "") + t("cd.oil_warning")
         out.append({"id": "oil_level", "icon": CHANNEL_ICONS["oil_level_pct"], "label": t("cd.oil_level"), "value": text})
+    if live.get("brake_pad_warning", (None,))[0] == "yes":
+        out.append({"id": "brake", "icon": CHANNEL_ICONS["brake_pad_warning"], "label": t("cd.brake"), "value": t("cd.brake_warn")})
+    for key, ident, label in (("coolant_low", "coolant_lvl", "cd.coolant_lvl"), ("brake_fluid_low", "brake_fluid", "cd.brake_fluid")):
+        if live.get(key, (None,))[0] == "yes":
+            out.append({"id": ident, "icon": CHANNEL_ICONS[key], "label": t(label), "value": t("cd.low")})
+    if live.get("washer_low", (None,))[0] == "yes":
+        out.append({"id": "washer", "icon": CHANNEL_ICONS["washer_low"], "label": t("cd.washer"), "value": t("cd.washer_low")})
+    for key, ident, label in (("additive_level_pct", "additive", "cd.additive"),):
+        if (pct := num(key)) is not None:
+            out.append({"id": ident, "icon": CHANNEL_ICONS[key], "label": t(label), "value": f"{_g(pct)} %"})
     for prefix, label in (("service", "cd.service"), ("oil_change", "cd.oil_change")):
         days, km = num(f"{prefix}_due_days"), num(f"{prefix}_due_km")
         if days is not None or km is not None:

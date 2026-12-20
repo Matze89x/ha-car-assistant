@@ -621,6 +621,9 @@ def attention(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = 
         "new": new,
         "before": old is not None,
         "tone": tone(n_current(scan["units"]), _worst(scan["units"])),
+        "engine": any(
+            unit_kind(u.get("name")) in ("engine", "drive") and n_current([u]) for u in scan["units"]
+        ),  # a fault in the engine / drive control unit
         "ts": scan["ts"],
     }
 

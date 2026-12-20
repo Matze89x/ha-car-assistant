@@ -533,7 +533,7 @@ def test_the_car_settings_use_sub_windows_like_every_other_page_and_the_range_fo
     css = (tpl.parent / "static" / "pc-core.css").read_text(encoding="utf-8")
     assert "cv-list" not in car and "cv-list" not in css and "mbox" not in media and "mbox" not in css
     assert (
-        car.count("sub_h(") == 4 and media.count("sub_h(") == 3 and "form-bar" in car
+        car.count("sub_h(") == 6 and media.count("sub_h(") == 3 and "form-bar" in car
     )  # car: icon and photo/video in "Appearance" (the design comes with its picker); back up, archive, delete
     assert "mg-head" not in media, "the labels of the sub-windows are the header bands"
     tabs = (tpl / "_tabs.html").read_text(encoding="utf-8")
