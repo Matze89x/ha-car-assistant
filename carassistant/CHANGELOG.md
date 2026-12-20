@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.8.23 Beta
+- **Fixed:** The update note at the bottom left names every kind on its own line - system, plugins, integrations, new plugins, new integrations - and each opens its own page (an integration update no longer leads to the Plugins page).
+
 ## 0.8.22 Beta
 - **Improved and secured: plugins draw pages like integrations, links and buttons in text pages, and the libraries are up to date - security fixes included.**
 - **Security:** urllib3 2.8.1 closes two issues of high severity in the library the app uses for its web requests: proxy headers disclosed through tunnels in low-level redirects, and gzip streams of several members that could repeat data and exhaust memory. Also updated: FastAPI 0.168.1, uvicorn 0.58.0, multidict 7.3.0, http-ece 1.2.2. The whole test suite ran against the new versions.

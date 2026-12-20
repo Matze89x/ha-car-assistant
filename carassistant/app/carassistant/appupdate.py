@@ -131,6 +131,8 @@ def pending() -> dict:
         if _cache["value"] is None or now - _cache["at"] > 60 or _cache.get("installed") != installed:
             s = status(conn)
             cars = {p["car_slug"] for p in s["packages"]}
+            by_kind = {k: [p for p in s["packages"] if p["kind"] == k] for k in ("plugin", "integration")}
+            kind_cars = {k: {p["car_slug"] for p in v} for k, v in by_kind.items()}
             first = conn.execute("SELECT id, slug FROM vehicles ORDER BY id LIMIT 1").fetchone() if s["new"] else None
             _cache.update(
                 at=now,
@@ -140,8 +142,17 @@ def pending() -> dict:
                     "plugins": s["plugins"],
                     "plugin_list": "\n".join(f"{p['name']} · {p['car']}: {p['installed']} → {p['latest']}" for p in s["packages"]),
                     "plugins_car": next(iter(cars)) if len(cars) == 1 else "",
+                    # the side bar names each kind on its own and opens the page of THAT kind (an integration update is not on the Plugins page)
+                    "plugins_n": len(by_kind["plugin"]),
+                    "plugins_kind_car": next(iter(kind_cars["plugin"])) if len(kind_cars["plugin"]) == 1 else "",
+                    "integrations_n": len(by_kind["integration"]),
+                    "integrations_car": next(iter(kind_cars["integration"])) if len(kind_cars["integration"]) == 1 else "",
                     "new": len(s["new"]),  # packages a source offers that are new here (a car's Add tab shows them)
                     "new_list": "\n".join(p["name"] for p in s["new"]),
+                    "new_plugin_n": sum(1 for p in s["new"] if p["kind"] == "plugin"),
+                    "new_integration_n": sum(1 for p in s["new"] if p["kind"] != "plugin"),
+                    "new_plugin_list": "\n".join(p["name"] for p in s["new"] if p["kind"] == "plugin"),
+                    "new_integration_list": "\n".join(p["name"] for p in s["new"] if p["kind"] != "plugin"),
                     "new_kind": "plugin" if s["new"] and all(p["kind"] == "plugin" for p in s["new"]) else "integration",
                     "new_car": (first["slug"] or str(first["id"])) if first else "",
                 },

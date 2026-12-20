@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.8.23 Beta
+- **Behoben:** Der Update-Hinweis unten links nennt jede Art in einer eigenen Zeile - System, Plugins, Integrationen, neue Plugins, neue Integrationen - und jede öffnet ihre eigene Seite (ein Integrations-Update führt nicht mehr auf die Plugin-Seite).
+
 ## 0.8.22 Beta
 - **Verbessert und abgesichert: Plugins zeichnen Seiten wie Integrationen, Links und Knöpfe in Textseiten, und die Bibliotheken sind aktuell - mit Sicherheitsfixes.**
 - **Sicherheit:** urllib3 2.8.1 schließt zwei Lücken mit hohem Schweregrad in der Bibliothek, die die App für ihre Web-Anfragen nutzt: Proxy-Kopfzeilen, die bei Weiterleitungen durch Tunnel offengelegt wurden, und gzip-Ströme aus mehreren Teilen, die Daten wiederholen und den Speicher füllen konnten. Ebenfalls aktualisiert: FastAPI 0.168.1, uvicorn 0.58.0, multidict 7.3.0, http-ece 1.2.2. Die ganze Testreihe lief gegen die neuen Versionen.

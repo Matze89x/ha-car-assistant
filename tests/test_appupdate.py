@@ -120,3 +120,41 @@ def test_the_updates_card_has_the_app_box_and_the_button_for_all_updates(client,
     page = client.get("/settings/system").text
     assert "data-update-all" in page and f'/v/{vehicle}/plugins/{pk}/update"' in page
     assert 'class="upd-list upd-app"' in page
+
+
+def test_the_side_bar_opens_the_page_of_the_kind_that_has_the_update(client, conn, vehicle):
+    """An integration update must lead to the Integrations page, a plugin update to the Plugins page - each kind on its own line."""
+    appupdate.forget()
+    conn.execute("UPDATE vehicles SET slug = 'demo-car' WHERE id = ?", (vehicle,))
+    conn.execute("INSERT INTO sources(name, url, for_integration, for_plugin) VALUES('Test source', 'https://example.com/s', 1, 1)")
+    source = conn.execute("SELECT id FROM sources WHERE url = 'https://example.com/s'").fetchone()[0]
+    conn.execute(
+        "INSERT INTO source_packages(source_id, kind, pkg_id, name, version) VALUES(?, 'integration', 'pages', 'Pages', '2')", (source,)
+    )
+    manifest = json.dumps({"id": "pages", "kind": "integration", "name": "Pages", "version": "1"})
+    conn.execute(
+        "INSERT INTO vehicle_addons(vehicle_id, kind, addon_id, manifest, created_at, source_id, pkg_sha) VALUES(?, 'integration', 'pages', ?, '2026-01-01', ?, 'aaa')",
+        (vehicle, manifest, source),
+    )
+    conn.commit()
+    note = appupdate.pending()
+    assert note["integrations_n"] == 1 and note["plugins_n"] == 0
+    page = client.get("/about").text
+    assert "/v/demo-car/integrations" in page
+    assert '/v/demo-car/plugins"' not in page.split("sb-upd")[1].split("sb-foot")[0]
+    # a plugin update as well: two lines, each to its own page
+    conn.execute("DELETE FROM sources")
+    conn.execute("DELETE FROM source_packages")
+    conn.execute("DELETE FROM vehicle_addons")
+    _installed_with_newer_offer(conn, vehicle)
+    conn.execute(
+        "INSERT INTO source_packages(source_id, kind, pkg_id, name, version) VALUES((SELECT id FROM sources LIMIT 1), 'integration', 'pages', 'Pages', '2')"
+    )
+    manifest2 = json.dumps({"id": "pages", "kind": "integration", "name": "Pages", "version": "1"})
+    conn.execute(
+        "INSERT INTO vehicle_addons(vehicle_id, kind, addon_id, manifest, created_at, source_id, pkg_sha) VALUES(?, 'integration', 'pages', ?, '2026-01-01', (SELECT id FROM sources LIMIT 1), 'aaa')",
+        (vehicle, manifest2),
+    )
+    conn.commit()
+    block = client.get("/about").text.split("sb-upd")[1].split("sb-foot")[0]
+    assert "/v/demo-car/integrations" in block and "/v/demo-car/plugins" in block
