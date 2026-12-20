@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% from "_addon_files.html" import file_rows with context %}
+{% set custom_names = ['custom.css', 'custom.js'] %}
+{% set own_files = pkg_files|selectattr('name', 'in', custom_names)|list %}
+{% set pkg_files = pkg_files|rejectattr('name', 'in', custom_names)|list %}
 {% block content %}
 {{ page_head('shield', _('svc.title'), help='plugins-service') }}
 {% set m = addon.m %}{% set f_source = addon.source_name %}{% set f_version = addon.m.version %}{% set f_sha = addon.pkg_sha %}
@@ -18,8 +21,10 @@
     {% if service.requirements %}<li>{{ icon('download', 20) }}<span>{{ _('svc.s_pkgs') }}</span></li>{% endif %}
   {% endif %}
   {% if pkg_files %}<li>{{ icon('download', 20) }}<span>{{ _('svc.s_files') }} ({{ pkg_files|length }})</span></li>{% endif %}
+  {% if own_files %}<li>{{ icon('alert', 20) }}<span>{{ _('svc.s_custom') }}</span></li>{% endif %}
   </ul>
-  <p><b>{{ _('svc.trust') if service else _('fil.warning') }}</b></p>
+  {% if own_files %}<div class="rv-custom">{{ file_rows(own_files) }}</div>{% endif %}
+  <p><b>{{ _('svc.trust') if service else (_('fil.warning') if pkg_files else _('svc.trust_custom')) }}</b></p>
   {% if not may %}<p class="hint">{{ icon('info', 14) }} {{ _('acct.need_admin') }}</p>
   {% elif approved %}<p class="hint">{{ icon('info', 14) }} {{ _('svc.is_approved') if service else _('fil.is_approved') }}</p>{% endif %}
   <div class="form-bar rv-bar">

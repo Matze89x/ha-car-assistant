@@ -315,7 +315,7 @@ def test_the_person_sets_own_limits_per_tile_and_can_go_back_to_the_package(clie
         data={"item": "soot", "hi": "9", "color": "teal", "cwarn": "#aabbcc", "cwarn_default": "#f59e0b"},
         follow_redirects=False,
     )  # a second tile keeps its own
-    assert 'style="--dsp-col: var(--pal-teal); --dsp-warn: #aabbcc"' in client.get(url).text
+    assert '; --dsp-col: var(--pal-teal); --dsp-warn: #aabbcc"' in client.get(url).text  # (after --v, the value for styles and code)
     from carassistant import display, i18n
 
     with db.tx() as conn:

@@ -1,12 +1,3 @@
 {% from "_macros.html" import icon, switch_row with context %}
 {% set dp = {'id': 'theme', 'title': _('settings.theme'), 'hint': _('settings.theme_hint'), 'action': base ~ '/settings/theme', 'accent_save': base ~ '/settings/accent', 'current': theme, 'accent': accent, 'system_option': False} %}
 {% include "_design_picker.html" %}
-{% if not port_on %}<section class="card" id="haptics">
-  <h2>{{ icon('vibrate') }} {{ _('settings.haptics') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('settings.haptics_hint') }}</p>
-  <form method="post" action="{{ base }}/settings/haptics" data-live>
-    {{ switch_row('haptics', _('settings.haptics_on'), haptics) }}
-  </form>
-  {% if haptics %}<button type="button" class="ghost-btn" data-haptic-test>{{ icon('vibrate', 18) }} {{ _('settings.haptics_test') }}</button>{% endif %}
-</section>
-{% endif %}

@@ -38,6 +38,7 @@ from . import (
     config,
     connectors,
     countries,
+    customassets,
     db,
     diag,
     docfiles,
@@ -745,6 +746,17 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         if name == "settings_section.html":  # the System tab tells once that a saved address of Home Assistant itself was taken out
             ctx["ext_removed_ha"] = db.get_setting(conn, "ext.removed_ha", "") or ""
         ctx["google_help"] = db.get_setting(conn, "google.help", "0") == "1"
+        mod = ctx.get("mod")
+        if isinstance(mod, dict) and mod.get("addon_id") and "pages" in mod and ctx.get("v") is not None:
+            # a page of an installed package: its root knows whose it is (``data-int``), and a package with approved own styles / code (``custom.css`` / ``custom.js``,
+            # customassets.py) loads them here - on its own pages only, nowhere else
+            ctx["int_id"] = mod["addon_id"]
+            custom = mod.get("custom") or {}
+            ctx["int_custom"] = [
+                (kind, sha, f"/v/{ctx['v']['slug']}/pages/{mod['addon_id']}/_pkg/custom.{kind}?v={sha[:16]}.{customassets.REVISION}")
+                for kind, sha in (("css", custom.get("css", "")), ("js", custom.get("js", "")))
+                if sha
+            ]
         ctx["pl_on"] = plprices.enabled(conn)
         ctx.setdefault("external_url", config.external_url())
         ctx["port_on"] = (
@@ -785,6 +797,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         ctx["haptics"] = (
             mine if mine is not None else db.get_setting(conn, "ui.haptics", "1")
         ) == "1"  # a soft tap when the bottom bar is used (iPhone)
+        ctx["sweep"] = userprefs.sweep_on(conn, me_id)  # base.html: body[data-sweep] - the tiles of the start page drive in once (app.js)
         ctx["zoom_ok"] = userprefs.zoom_allowed(
             conn, me_id
         )  # False until a person allows it: the pages stay at 100 % (no pinch, no double tap) - base.html, app.css, embed.js
@@ -3745,7 +3758,7 @@ async def settings_haptics(request: Request):
             userprefs.put(conn, me["id"], "haptics", "1" if form.get("haptics") else "0")
         else:  # no port: one setting for the system
             db.set_setting(conn, "ui.haptics", "1" if form.get("haptics") else "0")
-    return go(request, "/settings/user#prefs" if form.get("from") == "user" else "/settings/system#haptics", "saved")
+    return go(request, "/settings/user#prefs", "saved")
 
 
 def _direct_state(has_users: bool) -> str:
@@ -3839,11 +3852,18 @@ async def settings_prefs(request: Request):
             ):  # design and touch feedback are personal only when people sign in over a port
                 design = str(form.get("design") or "")
                 userprefs.put(conn, me["id"], "design", design if design in themes.available() else None)
-                userprefs.put(conn, me["id"], "haptics", "1" if form.get("haptics") else "0")
             if size is not None:
                 userprefs.put(conn, me["id"], "page_size", str(size))
             if "nav" in form:
                 userprefs.put(conn, me["id"], "nav", nav if nav in navproviders.BY_KEY else None)  # '' = like the system
+        for key, setting in (("haptics", "ui.haptics"), ("sweep", userprefs.SWEEP_SETTING)):
+            if f"{key}_set" not in form:  # the switch is in the form (an unticked switch sends nothing)
+                continue
+            value = "1" if form.get(key) else "0"
+            if me is not None and ha.network_port()[1] is not None:  # people sign in over a port: the choice is theirs
+                userprefs.put(conn, me["id"], key, value)
+            else:  # nobody signs in (or Home Assistant only): ONE setting for everybody
+                db.set_setting(conn, setting, value)
         if zoom:
             if (
                 me is not None and ha.network_port()[1] is not None

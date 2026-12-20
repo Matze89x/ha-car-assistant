@@ -25,8 +25,11 @@
     {% for k, n in nav_providers %}<option value="{{ k }}" {{ 'selected' if picked == k }}>{{ n }}</option>{% endfor %}
   </select></label>
   <input type="hidden" name="zoom_set" value="1">
+  <input type="hidden" name="haptics_set" value="1"><input type="hidden" name="sweep_set" value="1">
   {{ switch_row('zoom', _('prefs.zoom'), zoom_ok, hint=_('prefs.zoom_hint')) }}
-  {% if acct_me %}{% if port_on %}{{ switch_row('haptics', _('settings.haptics_on'), haptics) }}{% else %}<p class="hint">{{ icon('info', 14) }} {{ _('prefs.no_port') }}</p>{% endif %}{% endif %}
+  {{ switch_row('haptics', _('settings.haptics_on'), haptics, hint=_('settings.haptics_hint')) }}
+  {% if haptics %}<button type="button" class="ghost-btn" data-haptic-test>{{ icon('vibrate', 18) }} {{ _('settings.haptics_test') }}</button>{% endif %}
+  {{ switch_row('sweep', _('sweep.on'), sweep, hint=_('sweep.hint')) }}
   </form>
 </section>
 <section class="card" id="webapp">

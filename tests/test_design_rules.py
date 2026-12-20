@@ -91,10 +91,10 @@ def test_one_rule_for_every_button():
             assert not re.search(r"(min-)?height:|padding:|font-size:", line), f"override of the button size: {line[:90]}"
 
 
-def test_haptics_switch_is_in_design_and_controls_the_hidden_switch(client):
+def test_haptics_switch_is_in_the_personal_settings_and_controls_the_hidden_switch(client):
     client.post("/vehicles", data={"fuel2_type": "", "name": "Tap Car", "fuel_type": "petrol"})
     assert 'data-haptics="1"' in client.get("/settings/design", follow_redirects=True).text  # on by default
-    assert 'name="haptics"' in client.get("/settings/design").text
+    assert 'name="haptics"' in client.get("/settings/user").text
     client.post("/settings/haptics", data={})  # switch off: the checkbox sends nothing
     assert 'data-haptics="1"' not in client.get("/settings/design", follow_redirects=True).text
     client.post("/settings/haptics", data={"haptics": "1"})

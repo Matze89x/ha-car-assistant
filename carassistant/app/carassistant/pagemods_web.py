@@ -8,7 +8,22 @@ from urllib.parse import urlencode
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
-from . import addons, auth_web, codingimport, config, db, emergency_web, events, framehead, frametheme, i18n, navigation, pagemods
+from . import (
+    addons,
+    assets,
+    auth_web,
+    codingimport,
+    config,
+    customassets,
+    db,
+    emergency_web,
+    events,
+    framehead,
+    frametheme,
+    i18n,
+    navigation,
+    pagemods,
+)
 from .web import app, form_dict, go, render, vehicle_ctx, vehicle_or_404
 
 
@@ -459,6 +474,34 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
 @app.get("/v/{vid}/pages/{addon_id}")
 def module_home(request: Request, vid: int, addon_id: str):
     return _show(request, vid, addon_id, None)
+
+
+@app.get("/v/{vid}/pages/{addon_id}/_pkg/{name}")
+def package_asset(request: Request, vid: int, addon_id: str, name: str):
+    """``custom.css`` / ``custom.js`` of a package: only for a package that is installed, switched on and APPROVED as it is now (``pagemods`` adds ``custom`` to its
+    module only then), only under its own address - the pages of that package link it, no other page does. The style sheet is scoped and cleaned on the way out
+    (``customassets``); the script goes out as approved. The address carries the first 16 characters of the checksum: with them right the file is kept for good."""
+    if name not in customassets.NAMES:
+        return Response(status_code=404)
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        mod = pagemods.module(conn, vid, addon_id)
+        sha = ((mod or {}).get("custom") or {}).get(name.rsplit(".", 1)[-1], "")
+        addon = addons.get(conn, vid, mod["pk"]) if mod and sha else None
+    data = assets.read_custom(addon, name) if addon else None
+    if data is None:
+        return Response(status_code=404, headers={"Cache-Control": "no-store"})
+    if name.endswith(".css"):
+        body, media = customassets.scope_css(data.decode("utf-8", "replace"), addon_id).encode("utf-8"), "text/css; charset=utf-8"
+    else:
+        # one scope per run: a page of the package that is opened again later (soft navigation) runs the file again, and a ``const`` at the top would fail the second time
+        body, media = b"(function () {\n" + data + b"\n})();\n", "text/javascript; charset=utf-8"
+    kept = request.query_params.get("v") == f"{sha[:16]}.{customassets.REVISION}"
+    return Response(
+        content=body,
+        media_type=media,
+        headers={"Cache-Control": "private, max-age=31536000, immutable" if kept else "no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @app.get("/v/{vid}/pages/{addon_id}/{page_id}/series.json")

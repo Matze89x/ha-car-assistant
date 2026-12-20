@@ -509,8 +509,8 @@ def _update(request: Request, vid: int, aid: int) -> Response:
                 was_approved = pluginsvc.approved(addon)
                 addons.update_manifest(conn, addon, manifest, sha, source_id)
                 if (
-                    sha and was_approved
-                ):  # the administrator allowed this package when installing it and now pressed Update: the allowance carries over
+                    sha and was_approved and addons.custom_files(addon["m"]) == addons.custom_files(manifest)
+                ):  # the administrator allowed this package when installing it and now pressed Update: the allowance carries over - unless its own styles / code changed
                     pluginsvc.approve(conn, addons.get(conn, vid, aid))
             if sha:
                 run.stage("restart")

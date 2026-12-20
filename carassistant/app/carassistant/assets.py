@@ -63,6 +63,23 @@ def read_file(addon: dict, name: str) -> tuple[bytes, str] | None:
     return data, addons.FILE_TYPES["." + name.rsplit(".", 1)[-1].lower()]
 
 
+def read_custom(addon: dict, name: str) -> bytes | None:
+    """The bytes of ``custom.css`` / ``custom.js`` of an installed package (checked against checksum and size once more), None when they are not there. The caller
+    has made sure the package is approved; these two files are ``hidden`` (never a download) and are handed out only by the pages of the package itself."""
+    if name not in addons.CUSTOM_LIMITS:
+        return None
+    meta = next((f for f in addon["m"].get("files", []) if f["name"] == name), None)
+    if meta is None:
+        return None
+    try:
+        data = (pluginsvc.asset_dir(addon["addon_id"], addon["pkg_sha"]) / name).read_bytes()
+    except OSError:
+        return None
+    if len(data) != meta["size"] or hashlib.sha256(data).hexdigest() != meta["sha256"]:
+        return None
+    return data
+
+
 def build_bundle(addon: dict, bundle: dict, connection_file: str | None = None) -> bytes | None:
     """The zip of a bundle: the entries in the given order, with the given paths, fixed times and permissions, so the same package always gives the
     same bytes. None when a source is missing or the result would be too big. A bundle with ``connection_file_to`` is only built with the text of the

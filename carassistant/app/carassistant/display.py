@@ -290,7 +290,7 @@ def _rows_items(conn: sqlite3.Connection, vehicle_id: int, page: dict, addon_id:
         }
         if d.get("value", "") == "":
             continue
-        for key in ("shape", "icon", "history", "time", "group"):
+        for key in ("shape", "icon", "history", "time", "group", "animate"):
             if d.get(key):
                 item[key] = d[key]
         for key in ("min", "max", "warn", "danger"):
@@ -369,6 +369,13 @@ def _link_path(link, addon_id: str) -> str | None:
     if link.get("page"):
         return f"pages/{addon_id}/{link['page']}" + (f"?key={link['key']}" if link.get("key") else "")
     return None
+
+
+def _cell_style(frac: float | None, mine: dict) -> str:
+    """The style of a value cell: ``--v`` (the value in percent, for the styles and the code of a package) and the colours the person chose."""
+    value = f"--v: {round(frac * 100, 1) if frac is not None else 0}"
+    colours = _colour_style(mine)
+    return f"{value}; {colours}" if colours else value
 
 
 def _colour_style(mine: dict) -> str:
@@ -480,12 +487,13 @@ def build(
                 "group": item.get("group", ""),
                 "link_path": _link_path(item.get("link"), addon_id),
                 "adjust": item["shape"] != "number",
+                "animate": "sweep" if item.get("animate") == "sweep" and item["shape"] != "number" else "",
                 "limited": bool(mine.get(item["id"])),
                 "color": (mine.get(item["id"]) or {}).get("color", ""),
                 "cwarn": (mine.get(item["id"]) or {}).get("cwarn", ""),
                 "ccolor": (mine.get(item["id"]) or {}).get("ccolor", ""),
                 "cdanger": (mine.get(item["id"]) or {}).get("cdanger", ""),
-                "style": _colour_style(mine.get(item["id"]) or {}),
+                "style": _cell_style(frac, mine.get(item["id"]) or {}),
                 "lo": item.get("min", 0),
                 "hi": limit,
                 "warn_pct": round(item["warn"] * 100) if item.get("warn") else "",

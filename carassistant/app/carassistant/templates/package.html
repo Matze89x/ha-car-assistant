@@ -7,6 +7,8 @@
 {% set rest = (sentences[1:]|join('. ')) if sentences|length > 1 else '' %}
 {% set n_set = (manifest.settings or [])|rejectattr('type', 'in', ['section', 'info'])|list|length if manifest else 0 %}
 {% set n_files = ((manifest.files or [])|length + (manifest.bundles or [])|length) if manifest else 0 %}
+{% set own_files = (manifest.files or [])|selectattr('name', 'in', ['custom.css', 'custom.js'])|list if manifest else [] %}
+{% set dl_files = (manifest.files or [])|rejectattr('name', 'in', ['custom.css', 'custom.js'])|list if manifest else [] %}
 {{ page_head('download', entry.name, help=('connect-source' if kind == 'plugin' else 'integrations')) }}
 {% if needs_review %}<p class="flash warn">{{ _('svc.warning') if service else _('fil.warning') }}</p>{% endif %}
 {% if problem %}<p class="flash err">{{ _(problem) }}</p>{% endif %}
@@ -41,7 +43,7 @@
   <div class="pkg-body">
     {% set m = manifest %}{% set f_source = entry.source_name %}{% set f_version = manifest.version %}{% set f_sha = None %}{% set f_compact = True %}
     {% include "_service_facts.html" %}
-    <details class="pkg-more"><summary>{{ _('pkg.rights_title') }}</summary>{% if service and service.requirements %}<p>{{ _('svc.internet') }}</p>{% endif %}{% if service and service.connects %}<p>{{ _('svc.connects_hint') }}</p>{% endif %}<p>{{ _('svc.rights') if service else _('fil.rights') }}</p></details>
+    <details class="pkg-more"><summary>{{ _('pkg.rights_title') }}</summary>{% if service and service.requirements %}<p>{{ _('svc.internet') }}</p>{% endif %}{% if service and service.connects %}<p>{{ _('svc.connects_hint') }}</p>{% endif %}<p>{{ _('svc.rights') if service else (_('fil.rights') if (dl_files or manifest.bundles) else _('svc.trust_custom')) }}</p></details>
   </div>
 </details>
 {% endif %}
@@ -59,13 +61,24 @@
 </details>
 {% endif %}
 
-{% if n_files %}
+{% if own_files %}
+<details class="card fgroup pkg-fold" open>
+  <summary><span class="mi-ic c3">{{ icon('alert', 17) }}</span><span class="fg-t">{{ _('svc.s_custom') }}</span>{{ icon('chevron-down', 20) }}</summary>
+  <div class="pkg-body">
+    <ul class="pkg-rows">
+    {% for f in own_files %}<li class="pkg-row"><b>{{ _('fil.custom_js') if f.name == 'custom.js' else _('fil.custom_css') }}</b><small>{{ _('fil.custom_js_warn') if f.name == 'custom.js' else _('fil.custom_css_warn') }}</small><small><code>{{ f.name }}</code> · {{ f.size|filesizeformat }} · sha256 <code>{{ f.sha256 }}</code></small></li>{% endfor %}
+    </ul>
+    <p><b>{{ _('svc.trust_custom') }}</b></p>
+  </div>
+</details>
+{% endif %}
+{% if dl_files or manifest.bundles %}
 <details class="card fgroup pkg-fold">
-  <summary><span class="mi-ic c1">{{ icon('database', 17) }}</span><span class="fg-t">{{ _('fil.title') }}</span><span class="badge">{{ n_files }}</span>{{ icon('chevron-down', 20) }}</summary>
+  <summary><span class="mi-ic c1">{{ icon('database', 17) }}</span><span class="fg-t">{{ _('fil.title') }}</span><span class="badge">{{ dl_files|length + (manifest.bundles or [])|length }}</span>{{ icon('chevron-down', 20) }}</summary>
   <div class="pkg-body">
     <p class="hint">{{ icon('info', 14) }} {{ _('fil.install_hint') }}</p>
     <ul class="pkg-rows">
-    {% for f in manifest.files or [] %}<li class="pkg-row"><b>{{ f.label }}{% if f.hidden %} <span class="badge">{{ _('fil.hidden') }}</span>{% endif %}</b><small><code>{{ f.name }}</code> · {{ f.size|filesizeformat }} · sha256 <code>{{ f.sha256[:12] }}…</code></small></li>{% endfor %}
+    {% for f in dl_files %}<li class="pkg-row"><b>{{ f.label }}{% if f.hidden %} <span class="badge">{{ _('fil.hidden') }}</span>{% endif %}</b><small><code>{{ f.name }}</code> · {{ f.size|filesizeformat }} · sha256 <code>{{ f.sha256[:12] }}…</code></small></li>{% endfor %}
     {% for b in manifest.bundles or [] %}<li class="pkg-row"><b>{{ b.label }}</b><small><code>{{ b.name }}</code> · {{ _('fil.bundle') }} · {{ b.entries|length }}</small></li>{% endfor %}
     </ul>
   </div>

@@ -11,7 +11,7 @@
 {% else %}
 <div class="dsp-grid{{ ' dsp-n' ~ page.columns if page.columns }}">
   {% for d in dsp %}
-  <section class="card dsp dsp-k-{{ d.shape }} {{ d.state }}{{ ' stale' if d.stale }}" data-dsp="{{ d.id }}"{% if d.style %} style="{{ d.style }}"{% endif %}>
+  <section class="card dsp dsp-k-{{ d.shape }} {{ d.state }}{{ ' stale' if d.stale }}" data-dsp="{{ d.id }}" data-shape="{{ d.shape }}"{% if d.pct is not none %} data-pct="{{ d.pct }}"{% endif %}{% if d.animate %} data-animate="{{ d.animate }}"{% endif %} style="{{ d.style }}">
     {% if d.shape == 'ring' %}
     <div class="dsp-ring" role="img" aria-label="{{ d.label }}: {{ d.text if d.text is not none else _('dsp.none') }}{{ ' ' ~ d.unit if d.unit }}">
       <svg viewBox="0 0 {{ ring.size }} {{ ring.size }}" aria-hidden="true" focusable="false">

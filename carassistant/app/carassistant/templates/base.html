@@ -31,9 +31,10 @@
   <script src="{{ base }}/static/resume.js?v={{ asset_v }}" defer></script>
   <script src="{{ base }}/static/oldbrowser.js?v={{ asset_v }}" defer></script>
   {% if live_poll %}<script src="{{ base }}/static/livepoll.js?v={{ asset_v }}" defer></script>{% endif %}
+  {% for kind, sha, href in int_custom or [] %}{% if kind == 'css' %}<link rel="stylesheet" href="{{ base }}{{ href }}">{% else %}<script src="{{ base }}{{ href }}" defer></script>{% endif %}{% endfor %}
   {% block head %}{% endblock %}
 </head>
-<body{% if haptics and not hide_nav %} data-haptics="1"{% endif %}{% if not zoom_ok %} data-nozoom="1"{% endif %}{% if live_poll %} data-live-poll="{{ base }}{{ live_poll }}"{% if live_v %} data-live-v="{{ live_v }}"{% endif %}{% endif %}>
+<body{% if haptics and not hide_nav %} data-haptics="1"{% endif %}{% if not zoom_ok %} data-nozoom="1"{% endif %}{% if sweep %} data-sweep="1"{% endif %}{% if live_poll %} data-live-poll="{{ base }}{{ live_poll }}"{% if live_v %} data-live-v="{{ live_v }}"{% endif %}{% endif %}>
 <div class="shell{{ ' setup' if hide_nav }}">
   {% if not hide_nav %}<aside class="side">
     <{{ 'div' if logo_only else 'a' }} class="sb-brand"{% if not logo_only %} href="{{ base }}/" title="{{ _('nav.home') }}" aria-label="{{ _('nav.home') }}"{% endif %}><i class="brand-mark"><img src="{{ base }}/static/logo-car.svg?v={{ asset_v }}" alt="" width="54" height="54"></i><span><b>Car <em>Assistant</em></b><small class="sb-slogan">Drive · Log · Go</small></span></{{ 'div' if logo_only else 'a' }}>
@@ -90,7 +91,7 @@
     {% if more_pane %}<aside class="more-pane" aria-label="{{ _('nav.more') }}">{{ page_head('more', _('nav.more'), '', false, 'h2') }}{% set groups = more_pane %}{% include "_more_groups.html" %}</aside>{% endif %}
     {% if v and tab == 'overview' and not hide_hero %}{% include "_tabs.html" %}{% endif %}
     <template id="notice-icons" data-saved="{{ _('save.done') }}" data-failed="{{ _('save.failed') }}"><span data-k="info">{{ icon('information-outline', 20) }}</span><span data-k="ok">{{ icon('check-circle-outline', 20) }}</span><span data-k="warn">{{ icon('alert-outline', 20) }}</span><span data-k="err">{{ icon('alert-circle-outline', 20) }}</span></template>
-    <main>
+    <main{% if int_id %} data-int="{{ int_id }}"{% endif %}>
       {% if msg %}
         <div class="flash {{ 'err' if msg.startswith('err.') or msg.startswith('acct.') or '.err_' in msg or msg == 'notify_fail' else 'ok' }}" role="status">
           {% set own = _('msg.' ~ msg) %}{{ _(msg) if (msg.startswith('err.') or msg.startswith('acct.') or msg.startswith('addon.') or own == 'msg.' ~ msg) else own }}

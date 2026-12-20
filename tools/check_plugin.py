@@ -83,7 +83,7 @@ def changelog_notes(folder: Path, version: str) -> list[str]:
 
 DISPLAY_PAGE_KEYS = {"id", "kind", "title", "l10n", "icon", "columns", "live", "history_route", "items_route", "items", "empty", "groups", "rows_page", "hidden", "color_field", "needs_plugin"}
 DISPLAY_ITEM_KEYS = {
-    "id", "label", "shape", "signal", "data", "icon", "unit", "decimals", "max", "max_signal", "max_data", "min", "warn", "danger", "unverified", "history", "link", "l10n", "group",
+    "id", "label", "shape", "signal", "data", "icon", "unit", "decimals", "max", "max_signal", "max_data", "min", "warn", "danger", "unverified", "history", "link", "l10n", "group", "animate", "animate",
 }  # fmt: skip
 
 
@@ -578,10 +578,19 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         in_bundle = {e["from"] for b in manifest.get("bundles", []) for e in b["entries"]}
         reader = (manifest.get("service") or {}).get("files") == "read"
         for f in manifest.get("files", []):  # a hidden file nobody can use is a mistake
-            if f.get("hidden") and not reader and f["path"] not in in_bundle:
+            if f.get("hidden") and f["name"] not in ("custom.css", "custom.js") and not reader and f["path"] not in in_bundle:
                 notes.append(
                     f'File \'{f["name"]}\' is hidden, but nothing can use it: add "files": "read" to the service, or put it into a bundle.'
                 )
+        for f in manifest.get("files", []):  # own styles / code of the pages (customassets.py): checked the way the app will clean them
+            if f["name"] == "custom.css":
+                from carassistant import customassets
+
+                text = (folder / f["path"]).read_text(encoding="utf-8", errors="replace") if (folder / f["path"]).is_file() else ""
+                if len(text) > 200 and len(customassets.scope_css(text, manifest.get("id", "x"))) < len(text) * 0.5:
+                    notes.append("custom.css: the app drops a lot of it (outside addresses, @import, position fixed / sticky, rules inside rules) - see docs/plugins.md.")
+            if f["name"] in ("custom.css", "custom.js") and not manifest.get("pages"):
+                notes.append(f"{f['name']} is loaded by the pages of the package only, and this package has no pages.")
         names = {f["name"] for f in manifest.get("files", [])} | {b["name"] for b in manifest.get("bundles", [])}
         for ref in re.findall(r"\{file:([^}]+)\}", data.get("docs", "") if isinstance(data.get("docs"), str) else ""):
             if ref not in names:

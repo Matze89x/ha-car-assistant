@@ -26,7 +26,7 @@ def active_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
     from . import pluginsvc
 
     for r in conn.execute(
-        "SELECT id, addon_id, kind, manifest FROM vehicle_addons WHERE vehicle_id = ? AND kind IN ('integration', 'plugin') "
+        "SELECT id, addon_id, kind, manifest, svc_ok FROM vehicle_addons WHERE vehicle_id = ? AND kind IN ('integration', 'plugin') "
         "AND active = 1 AND status != 'missing' ORDER BY id",
         (vehicle_id,),
     ):
@@ -62,9 +62,24 @@ def active_modules(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
                     "import": (m.get("import") or []) if r["kind"] == "integration" else [],
                     "emergency": (m.get("emergency") or {}) if r["kind"] == "integration" else {},
                     **({"frame": True} if len(frames) == len(pages) else {}),
+                    **_custom(m, r["svc_ok"]),
                 }
             )
     return out
+
+
+def _custom(manifest: dict, approved_as: str | None) -> dict:
+    """``{"custom": {"css": <sha256 or "">, "js": ...}}`` for a package with its own styles / code (``custom.css`` / ``custom.js`` in its ``files``) - and only after an
+    administrator approved exactly this package (what was approved is compared with what the manifest says now); else nothing."""
+    from . import addons
+
+    fingerprint = addons.approval_fingerprint(manifest)
+    if not fingerprint or approved_as != fingerprint:
+        return {}
+    have = dict(addons.custom_files(manifest))
+    if not have:
+        return {}
+    return {"custom": {"css": have.get("custom.css", ""), "js": have.get("custom.js", "")}}
 
 
 def _plugins_there(conn: sqlite3.Connection, vehicle_id: int) -> set[str]:

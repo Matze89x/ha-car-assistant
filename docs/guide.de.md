@@ -14,7 +14,7 @@ Jede Einstellung liegt auf genau einer Ebene, du weißt also immer, wo du suchen
 - **Benutzer** – du.
     - dein Login: Name, Passwort, Passcode und Passkeys ([so geht's](#anmeldung-passkeys-und-passcode))
     - deine Geräte und alle deine Benachrichtigungen (eine Liste für jedes Auto)
-    - *Persönliche Einstellungen*: das Start-Auto, das Design und der sanfte Tipp (nur mit Port), wie viele Einträge eine Liste auf einmal lädt (10, 25, 50 oder 100), die **Navigations-App**, die der Knopf *Route starten* überall öffnet (bis du eine andere wählst: Google Maps), und ob die Seiten [gezoomt](#zoomen-auf-dem-handy) werden dürfen (aus: sie bleiben bei 100 %)
+    - *Persönliche Einstellungen*: das Start-Auto, das Design, wie viele Einträge eine Liste auf einmal lädt (10, 25, 50 oder 100), die **Navigations-App**, die der Knopf *Route starten* überall öffnet (bis du eine andere wählst: Google Maps), und ob die Seiten [gezoomt](#zoomen-auf-dem-handy) werden dürfen (aus: sie bleiben bei 100 %), der **sanfte Tipp** bei der unteren Leiste (iPhone) und die **Sweep-Animation** der Startseite (standardmäßig aus: die Balken und Marken der Kacheln fahren beim Öffnen der Seite einmal ein, danach 5 Minuten nicht wieder)
     - die Startlinks für eine [Web-App je Auto](#eine-web-app-je-auto)
 - **System** – die ganze App, für jedes Auto und jede Person ([Karte für Karte](#der-reiter-system-karte-für-karte)).
     - eine Karte **Region**: Sprache, Datum und Uhrzeit (Reihenfolge des Datums, 12 / 24 Stunden), **Zeitzone** (automatisch = die von Home Assistant; Sommer- und Winterzeit folgen), Einheiten und Währung

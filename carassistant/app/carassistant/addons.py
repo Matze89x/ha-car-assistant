@@ -377,6 +377,12 @@ def _file_version(item: dict) -> dict:
     return out
 
 
+CUSTOM_LIMITS = {
+    "custom.css": 40_000,
+    "custom.js": 60_000,
+}  # the two files of a package for its OWN pages (customassets.py): the only .css / .js a ``files`` entry may be
+
+
 PKG_PATH = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./-]{0,158}")
 MAX_FILES_N = 10
 MAX_FILE_BYTES = 8_000_000
@@ -391,6 +397,8 @@ FILE_TYPES = {
     ".txt": "text/plain; charset=utf-8",
     ".md": "text/markdown; charset=utf-8",
     ".pdf": "application/pdf",
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
 }
 
 
@@ -418,10 +426,15 @@ def clean_files(raw) -> list[dict]:
         if hidden is not None and not isinstance(hidden, bool):  # a yes / no; anything else refuses the package
             raise AddonError("addon.err_files")
         ext = ("." + name.rsplit(".", 1)[-1].lower()) if isinstance(name, str) and "." in name else ""
+        custom = (
+            isinstance(name, str) and name in CUSTOM_LIMITS
+        )  # custom.css / custom.js: no download, never listed - the pages of the package load them (after the person approved the package)
+        if custom and (path != name or not isinstance(size, int) or isinstance(size, bool) or size > CUSTOM_LIMITS[name]):
+            raise AddonError("addon.err_custom_files")
         if (
             not isinstance(name, str)
             or not FILE_NAME.fullmatch(name)
-            or ext not in FILE_EXTENSIONS
+            or (ext not in FILE_EXTENSIONS and not custom)
             or path is None
             or not path.lower().endswith(ext)
             or not isinstance(sha, str)
@@ -446,7 +459,7 @@ def clean_files(raw) -> list[dict]:
                     if _l10n(item.get("l10n"), {"label": 80, "note": 300})
                     else {}
                 ),
-                **({"hidden": True} if hidden else {}),  # not offered as a download; only a service that reads the files sees it
+                **({"hidden": True} if hidden or custom else {}),  # not offered as a download; only a service that reads the files sees it
                 **_file_version(item),
             }
         )
@@ -507,6 +520,12 @@ def clean_bundles(raw, files: list[dict]) -> list[dict]:
 def _installed_keys(items: list[dict], writable: set[str]) -> list[dict]:
     """``installed`` must name a setting the plugin can write itself (a ``value`` field or ``service_writable``); otherwise nothing could ever fill it."""
     return [{k: v for k, v in it.items() if k != "installed" or v in writable} for it in items]
+
+
+def custom_files(manifest: dict) -> list[tuple[str, str]]:
+    """``custom.css`` / ``custom.js`` of a manifest as (name, sha256): the code and the styles of the package for its own pages. A change of them is never taken over
+    by an Update - the person looks at the new checksum and approves again."""
+    return sorted((f["name"], f["sha256"]) for f in manifest.get("files", []) if f.get("name") in CUSTOM_LIMITS)
 
 
 def needs_package(manifest: dict) -> bool:
@@ -987,6 +1006,10 @@ def _display_items(raw, seen: list[dict] | None = None, static: bool = False) ->
             **source,
             **({"group": group} if group else {}),
         }
+        if (
+            item.get("animate") == "sweep" and shape != "number"
+        ):  # a ring / bar that drives 0 -> 100 % -> its value when the page opens (the app does it, no code of the package)
+            out["animate"] = "sweep"
         if _text(item, "unit", 16):
             out["unit"] = _text(item, "unit", 16)
         if isinstance(item.get("decimals"), int) and not isinstance(item.get("decimals"), bool) and 0 <= item["decimals"] <= 3:

@@ -5833,3 +5833,14 @@ svg.bars text.axis { font-weight: 600; }
 @media (max-width: 520px) {
   .it-row.it-c.is-open > .it-in:has(> .it-f.is-half.is-sel + .it-f.is-half) { grid-template-columns: minmax(0, 1fr); }  /* (on a phone such a pair stands one under the other) */
 }
+/* A ring or bar that says animate "sweep": it drives 0 -> 100 % -> its value when the page opens (the app does it; the package brings no code). The cell carries its value
+   as --v (percent) and data-pct for the styles and the code of a package. Nobody who asked for less motion gets any. */
+@keyframes dsp-sweep-ring { 0% { stroke-dasharray: 0 100; } 45% { stroke-dasharray: 100 100; } 100% { stroke-dasharray: var(--v) 100; } }
+@keyframes dsp-sweep-bar { 0% { width: 0; } 45% { width: 100%; } 100% { width: calc(var(--v) * 1%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .dsp.is-sweep .dsp-arc { animation: dsp-sweep-ring 1.6s cubic-bezier(.4, 0, .2, 1) both; }
+  .dsp.is-sweep .dsp-barline i { animation: dsp-sweep-bar 1.6s cubic-bezier(.4, 0, .2, 1) both; }
+}
+
+.card label.nm-row.sw-row:has(+ .ghost-btn[data-haptic-test]) { border-bottom: 0; }  /* the switch of the soft tap and its test button belong together: no line between them */
+.card .ghost-btn[data-haptic-test] { margin: 8px 0 14px; }  /* the test button: room above (to the hint) and below (to the line of the next switch) */

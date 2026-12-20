@@ -2196,3 +2196,31 @@ document.addEventListener("input", function (event) {
     if (a) { window.localStorage.setItem(key, a.getAttribute("data-g")); }
   });
 })();
+
+// The opening sweep: bars and marks drive 0 -> 100 % -> their value ONCE when a page opens (never when values refresh, never when the page comes back to the front,
+// never for people who asked for less motion). Who gets it: a ring or bar of a page whose package says animate "sweep" (data-animate; the styles do the moving, pc-core.css),
+// and the tiles of the start page of a car that has the switch on (Car tab of the settings; body[data-sweep]): moved here, the same way - but only when the last time
+// on this device (per car, localStorage) is more than 5 minutes ago, so a tap on Home does not play it every time. A cell that the page draws again later is new and stays still.
+(function () {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { return; }
+  function run() {
+    Array.prototype.forEach.call(document.querySelectorAll('.dsp[data-animate="sweep"]'), function (c) { c.classList.add("is-sweep"); });
+    if (!document.body.getAttribute("data-sweep") || !document.getElementById("wgrid") || !document.body.animate) { return; }
+    var car = (window.location.pathname.match(/\/v\/([^/]+)/) || [])[1] || "", key = "ca.sweep." + car, now = Date.now();
+    try {
+      var last = parseInt(window.localStorage.getItem(key), 10);
+      if (last && now - last < 5 * 60 * 1000 && now >= last) { return; }
+      window.localStorage.setItem(key, String(now));
+    } catch (e) { /* no storage (private mode): it plays every time */ }
+    var ease = { duration: 1600, easing: "cubic-bezier(.4, 0, .2, 1)" };
+    Array.prototype.forEach.call(document.querySelectorAll("#wgrid .bar-fill"), function (f) {
+      var w = window.getComputedStyle(f).width;
+      f.animate([{ width: "0px" }, { width: f.parentNode.clientWidth + "px", offset: 0.45 }, { width: w }], ease);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#wgrid .dpf-scale > i"), function (m) {
+      var l = window.getComputedStyle(m).left;
+      m.animate([{ left: "0px" }, { left: m.parentNode.clientWidth + "px", offset: 0.45 }, { left: l }], ease);
+    });
+  }
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", run); } else { run(); }
+})();

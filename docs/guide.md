@@ -14,7 +14,7 @@ Every setting lives on exactly one level, so you always know where to look. *Set
 - **User** - you.
     - your login: name, password, passcode and passkeys ([how it works](#sign-in-passkeys-and-passcode))
     - your devices and all your notifications (one list for every car)
-    - *Personal settings*: the start car, the design and the soft tap (only with a port), how many entries a list loads at a time (10, 25, 50 or 100), the **navigation app** that the button *Start route* opens everywhere (Google Maps until you choose another) and whether the pages may be [zoomed](#zoom-on-the-phone) (off: they stay at 100 %)
+    - *Personal settings*: the start car, the design, how many entries a list loads at a time (10, 25, 50 or 100), the **navigation app** that the button *Start route* opens everywhere (Google Maps until you choose another) and whether the pages may be [zoomed](#zoom-on-the-phone) (off: they stay at 100 %), the **soft tap** at the bottom bar (iPhone) and the **sweep animation** of the start page (off by default: the bars and marks of the tiles drive in once when the page opens, then not again for 5 minutes)
     - the start links for a [web app per car](#a-web-app-per-car)
 - **System** - the whole app, for every car and every person ([card by card](#the-system-tab-card-by-card)).
     - one **Region** card: language, date and time (order of the date, 12 / 24 hours), **time zone** (automatic = the one of Home Assistant; summer and winter time follow), units and currency
