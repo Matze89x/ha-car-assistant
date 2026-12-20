@@ -9,6 +9,7 @@ import csv
 import io
 import json
 import math
+import re
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
 from itertools import pairwise
@@ -260,6 +261,17 @@ def _delivered_by(conn: sqlite3.Connection, vehicle_id: int, first_ts: str, last
         (vehicle_id, first_ts, last_ts),
     ).fetchall()
     return " → ".join(r["src"] for r in rows) or None
+
+
+def via_names(via: str | None) -> str:
+    """What the trip page says about WHO recorded it: the name of the plugin only, without its version (``Example car 8.0`` -> ``Example car``; a plugin that was
+    updated during the drive shows once). The version stays stored in the trip."""
+    names: list[str] = []
+    for part in (via or "").split(" → "):
+        name = re.sub(r"\s+v?\d[\w.+-]*$", "", part.strip()).strip()
+        if name and name not in names:
+            names.append(name)
+    return " → ".join(names)
 
 
 def running(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> dict | None:

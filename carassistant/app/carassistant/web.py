@@ -273,6 +273,7 @@ app.add_middleware(
 app.add_middleware(BodyLimit)  # no request body larger than its ceiling, counted while it arrives (a streamed one has no Content-Length)
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["asset_v"] = _asset_version()
+templates.env.globals["trip_via"] = trips.via_names  # the plugin that recorded a trip: its name, not its version
 templates.env.globals["form_fields"] = (
     entities.form_fields
 )  # the order of a form: the field that names the entry first, on a row of its own

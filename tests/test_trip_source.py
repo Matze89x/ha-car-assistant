@@ -118,7 +118,8 @@ def test_the_trip_page_names_the_plugin_and_never_runs_what_the_name_holds(clien
     _finish(vid)
     page = client.get(f"/v/{vid}/trips")
     assert page.status_code == 200
-    assert "Recorded by &lt;b&gt;Evil&lt;/b&gt; &amp; co 9 from the position of the car" in page.text
+    assert "<dd>&lt;b&gt;Evil&lt;/b&gt; &amp; co</dd>" in page.text  # the name only, escaped, without the version
+    assert "co 9" not in page.text
     assert "<b>Evil</b>" not in page.text
 
 
@@ -209,3 +210,14 @@ def test_an_ignition_that_flickers_cuts_one_drive_into_several_trips(client):
     post("track", {"points": leg(10, 10)})  # the same journey goes on
     post("data", {"ignition": False})
     assert len(_vias(vid)) == 2  # ... and is a second trip
+
+
+def test_the_trip_page_names_the_plugin_without_its_version():
+    from carassistant import trips
+
+    assert trips.via_names("Example car 8.0") == "Example car"
+    assert trips.via_names("Example car 8.0 → Example car 8.1") == "Example car"  # updated during the drive: one name
+    assert trips.via_names("MMI Connect 119") == "MMI Connect"
+    assert trips.via_names("my-script 2.4") == "my-script" and trips.via_names("my-script") == "my-script"
+    assert trips.via_names("Plugin A 1.0 → Plugin B 2.0") == "Plugin A → Plugin B"
+    assert trips.via_names(None) == "" and trips.via_names("") == ""

@@ -4086,7 +4086,7 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .stn-card .seg-tabs, .stn-card .hint, .stn-card .muted, .stn-card form { margin: 0; }
 /* the address of the station search: the field of the search box with its own round button at the right end (as the search of the map) - the cursor goes in, Enter or the button sends it */
 .stn-card form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }  /* (minmax: the tab bar shrinks to the card on a narrow phone and scrolls, it does not push the field out of the card) */
-.eq-searchbox.go { padding: 3px 3px 3px 14px; }
+.eq-searchbox.go { padding: 4px 6px 4px 14px; }  /* the round button keeps the same small distance to the edge as the pill of the tabs above it */
 .eq-searchbox.go[hidden], .stn-card .seg-tabs[hidden] { display: none; }
 .eq-searchbox.go .icon-btn { width: 36px; height: 36px; }
 .eq-searchbox.go.off { opacity: .5; }  /* the search waits for a key: the field is grey like the tabs above it */
