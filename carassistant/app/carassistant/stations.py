@@ -166,11 +166,13 @@ def clear_cache() -> None:
 
 
 def _key_state_of(payload: object) -> str:
-    """What an answer of Tankerkönig says about the key: ``ok``, ``rejected`` (the service names the key) or ``error`` (any other refusal)."""
+    """What an answer of Tankerkönig says about the key: ``ok``, ``rejected`` (the message names the key) or ``error`` (any other refusal)."""
     if isinstance(payload, dict) and payload.get("ok"):
         return "ok"
     message = str(payload.get("message") or "") if isinstance(payload, dict) else ""
-    return "rejected" if "apikey" in message.lower() else "error"
+    return (
+        "rejected" if "key" in message.lower() else "error"
+    )  # "Key existiert nicht oder ist deaktiviert" / "apikey ... falsch": the message names the key
 
 
 def note_key_state(state: str | None) -> None:

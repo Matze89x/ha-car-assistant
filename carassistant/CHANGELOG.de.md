@@ -5,6 +5,7 @@
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
 ## 0.8.23 Beta
+- **Geändert:** Die Karte der Preisquellen zeigt kein „in Benutzung“ mehr an einer Quelle - der Schlüssel-Zustand von Tankerkönig (verbunden, abgelehnt, ...) sagt, was zählt.
 - **Behoben:** Im Adressfeld der Tankstellensuche sitzt der runde Such-Knopf nicht mehr direkt am Rand.
 - **Geändert:** Eine aufgezeichnete Fahrt nennt ihre Quelle nur mit dem Namen des Plugins („MMI Connect“), ohne Version; die Version bleibt bei der Fahrt gespeichert.
 - **Behoben:** Die Suche nach Tankstellen und Ladepunkten scheitert nicht mehr mit „Der Tankstellen-Dienst antwortet nicht“, wenn der Hauptserver der Kartendaten (Overpass) ausgefallen oder überlastet ist: Dieselbe Frage geht an drei öffentliche Server desselben Projekts weiter, und ein Server, der mit einer Fehlerseite antwortet, zählt als keine Antwort. Im Ausland (wo nur die Kartendaten genutzt werden) funktioniert die Suche wieder.

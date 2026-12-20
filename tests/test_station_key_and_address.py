@@ -314,12 +314,6 @@ def _gear_choice(client, vid, source):
     config.forget_settings()
 
 
-def _in_use(page):
-    """The names of the sources the settings card of the search calls *in use*."""
-    blocks = page.split('id="fuel-settings"')[1].split('<div class="fs-src">')[1:]
-    return [re.search(r"<b>(.*?)</b>", b).group(1) for b in blocks if '<span class="badge ok">in use</span>' in b.split("</div>")[0]]
-
-
 def test_charging_points_wait_for_a_key_in_every_country_that_is_known(env):
     """Open Charge Map is worldwide (it names no country): it is the source of EVERY country, so the search waits for its key the way the fuel search
     waits for the key of the country - not only where a file names the country."""
@@ -407,18 +401,6 @@ def test_the_charging_card_is_grey_with_one_warning_until_the_key_is_there(clien
     assert 'id="st-key"' not in page  # the warning is gone
     client.get(f"{base}?go=1&lat=50.0&lon=8.0")
     assert asked and asked[0][3] == "ocm"  # with the key the same address searches - and asks the source the person set up
-
-
-def test_the_sources_card_names_no_source_in_use_while_the_search_waits(client, monkeypatch):
-    _country(monkeypatch, "DE")
-    vid = _ev(client)
-    base = f"/v/{slug(vid)}/fuel"
-    assert "Open Charge Map" in client.get(base).text and _in_use(client.get(base).text) == []  # nothing is in use: the search waits
-    _gear_choice(client, vid, "osm")
-    assert _in_use(client.get(base).text) == ["OpenStreetMap"]  # the one that was chosen
-    _gear_choice(client, vid, "")
-    _key(client, vid, "ocm", kind="charge")
-    assert _in_use(client.get(base).text) == ["Open Charge Map"]  # the key was saved: the search uses it
 
 
 def test_a_charging_service_that_does_not_answer_says_charging_not_stations(client, monkeypatch):

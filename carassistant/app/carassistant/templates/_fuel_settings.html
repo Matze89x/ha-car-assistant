@@ -1,8 +1,7 @@
 {% from "_macros.html" import icon, sub_h with context %}
 {% macro src(o) %}
     <div class="fs-src">
-      {# nothing is "in use" while the search waits for a key (stn.blocked): the card would say the opposite of its own warning #}
-      <div class="fs-name"><b>{{ o.name }}</b>{% if o.id == stn.source and not stn.blocked %}<span class="badge ok">{{ _('fs.in_use') }}</span>{% endif %}
+      <div class="fs-name"><b>{{ o.name }}</b>
         {% if o.needs_key %}{% if o.id == 'tankerkoenig' and o.has_key and not stn.electric %}{% set ks = o.key_state or 'unchecked' %}<span class="badge {{ {'ok': 'ok', 'rejected': 'overdue', 'error': 'overdue', 'unreachable': 'soon'}.get(ks, '') }}">{{ {'ok': _('fs.tk_ok'), 'rejected': _('fs.tk_rejected'), 'error': _('fs.tk_error'), 'unreachable': _('fs.tk_unreachable')}.get(ks, _('fs.tk_unchecked')) }}</span>{% else %}<span class="badge {{ 'ok' if o.has_key else '' }}">{{ _('fs.key_set') if o.has_key else _('fs.key_missing') }}</span>{% endif %}{% endif %}</div>
       {% set facts = [o.countries|join(', ') if o.countries else '', (_('fs.prices') if o.prices else _('fs.no_prices')) if not stn.electric else '', o.license or '', _('fs.own_file') if o.source == 'added' else ''] %}
       <small class="muted">{{ facts|select|join(' · ') }}</small>

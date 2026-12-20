@@ -35,6 +35,9 @@ def test_the_answer_of_the_service_becomes_the_state_of_the_key(client, monkeypa
     _save_key(client, 1)
     assert _state(monkeypatch, {"ok": True, "stations": []}) == "ok"
     assert _state(monkeypatch, {"ok": False, "message": "apikey nicht angegeben, falsch, oder ..."}) == "rejected"
+    assert (
+        _state(monkeypatch, {"ok": False, "message": "Key existiert nicht oder ist deaktiviert"}) == "rejected"
+    )  # what the service really says
     assert _state(monkeypatch, {"ok": False, "message": "Zu viele Anfragen"}) == "error"
     assert _state(monkeypatch, requests.ConnectionError("no route")) == "unreachable"
     with db.tx() as conn:

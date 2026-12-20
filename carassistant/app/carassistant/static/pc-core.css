@@ -3665,6 +3665,7 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .fs-src:last-child { border-bottom: 0; }
 .sub-card > .fs-src { margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }  /* the line between two sources runs through the whole window */
 .fs-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.fs-name .badge { margin-left: auto; text-align: right; }  /* the state of the key stands on the right of the name's line (wraps under it on a narrow window) */
 .fs-key { margin-top: 8px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .fs-land { margin-bottom: 4px; }
 .fs-cc > .fs-src { margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }
