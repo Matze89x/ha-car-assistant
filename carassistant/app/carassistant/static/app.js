@@ -381,6 +381,14 @@ document.addEventListener("submit", function (event) {
     .catch(function () { clearInterval(timer); window.location.reload(); });
 });
 
+// A link ending in #upd-<id> (side bar, System > Updates) opens the update window of that package at once: its own button is pressed, so the changelog loads as usual.
+(function () {
+  var m = /^#upd-(\d+)$/.exec(location.hash || "");
+  if (!m) { return; }
+  var button = document.querySelector('[data-open="upd-' + m[1] + '"]');
+  if (button) { button.scrollIntoView({ block: "center" }); button.click(); }
+})();
+
 // System > Updates: *Install updates* takes the listed packages one after the other, each through the same request as its own *Update* button. A row says how it went.
 // Car Assistant itself comes LAST and only when every package went well AND the server says that nothing is being set up any more (asked twice in a row). Home
 // Assistant installs it, the app restarts, and the page is read again as soon as another version answers. When a package failed, the app is not touched.

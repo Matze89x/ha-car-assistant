@@ -145,6 +145,10 @@ def pending() -> dict:
                     # the side bar names each kind on its own and opens the page of THAT kind (an integration update is not on the Plugins page)
                     "plugins_n": len(by_kind["plugin"]),
                     "plugins_kind_car": next(iter(kind_cars["plugin"])) if len(kind_cars["plugin"]) == 1 else "",
+                    "plugins_one": by_kind["plugin"][0]["id"]
+                    if len(by_kind["plugin"]) == 1
+                    else 0,  # exactly one: the link opens its update window
+                    "integrations_one": by_kind["integration"][0]["id"] if len(by_kind["integration"]) == 1 else 0,
                     "integrations_n": len(by_kind["integration"]),
                     "integrations_car": next(iter(kind_cars["integration"])) if len(kind_cars["integration"]) == 1 else "",
                     "new": len(s["new"]),  # packages a source offers that are new here (a car's Add tab shows them)

@@ -157,4 +157,10 @@ def test_the_side_bar_opens_the_page_of_the_kind_that_has_the_update(client, con
     )
     conn.commit()
     block = client.get("/about").text.split("sb-upd")[1].split("sb-foot")[0]
-    assert "/v/demo-car/integrations" in block and "/v/demo-car/plugins" in block
+    assert (
+        "/v/demo-car/integrations#upd-" in block and "/v/demo-car/plugins#upd-" in block
+    )  # one package of the kind: its update window opens
+    # System > Updates: each package opens its own update window on the page of its kind
+    settings = client.get("/settings/system").text
+    assert re.search(r'/v/demo-car/integrations#upd-\d+"', settings) and re.search(r'/v/demo-car/plugins#upd-\d+"', settings)
+    assert settings.count("data-update=") == 2  # an integration is installed by "Install updates" just like a plugin
