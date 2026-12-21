@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.1 Beta
+- **Speed:** pages of a car with several plugins and integrations were slow (about a second each) since 0.8.24; they open fast again.
+
 ## 0.9.0 Beta
 - **Plugins and integrations get clean channels: own channels are named after their plugin, late values keep their time, and every mistake of a plugin is told in the log.**
 - **Security:** An *Update* an administrator presses now keeps the approval given when the package was installed - also when the package's own styles or scripts (`custom.css` / `custom.js`) changed in the update. Installing a package IS the approval; nothing updates on its own. Foreign names are still checked: a plugin cannot write an official channel of the car under another plugin's name.

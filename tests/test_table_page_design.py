@@ -146,3 +146,25 @@ def test_a_row_switch_turns_one_yes_no_setting(client, monkeypatch):
         client.post(f"/v/{vid}/integrations/{pk}/rowswitch", data={"setting": "other", "on": "1"}).status_code == 404
     )  # only a yes / no setting
     assert client.post(f"/v/{vid}/integrations/{pk}/rowswitch", data={"setting": "nothing", "on": "1"}).status_code == 404
+
+
+def test_a_page_that_waits_for_a_plugin_does_not_read_the_whole_package_list(client, monkeypatch):
+    """The navigation asks for the pages of the packages several times on every page: building the full list there made every page of a car with many
+    packages take about a second (0.8.24 and 0.9.0)."""
+    vid, _slug, _pk = _setup(client)
+
+    def never(*_args, **_kw):
+        raise AssertionError("the whole package list was read for the navigation")
+
+    def waits():
+        with db.tx() as conn:
+            found = pagemods.active_modules(conn, vid)
+        return any(p["id"] == "waits" for m in found for p in m["pages"])
+
+    monkeypatch.setattr(addons, "list_for", never)
+    assert not waits()  # the plugin it waits for is not there
+    with db.tx() as conn:
+        plugin = addons.parse_package(json.dumps({"id": "the-plugin", "kind": "plugin", "name": "The plugin", "version": "1"}).encode())
+        pk = addons.add(conn, vid, plugin, conn.execute("SELECT id FROM sources LIMIT 1").fetchone()[0], "0" * 64)
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+    assert waits()

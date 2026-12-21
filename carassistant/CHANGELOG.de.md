@@ -4,6 +4,9 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.1 Beta
+- **Tempo:** Seiten eines Autos mit mehreren Plugins und Integrationen waren seit 0.8.24 langsam (rund eine Sekunde je Seite); sie öffnen wieder schnell.
+
 ## 0.9.0 Beta
 - **Plugins und Integrationen bekommen saubere Kanäle: eigene Kanäle tragen den Namen ihres Plugins, späte Werte behalten ihre Zeit, und jeder Fehler eines Plugins steht im Protokoll.**
 - **Sicherheit:** Ein *Aktualisieren*, das ein Administrator drückt, behält jetzt die Freigabe, die beim Installieren des Pakets gegeben wurde - auch wenn sich die eigenen Stile oder Skripte (`custom.css` / `custom.js`) des Pakets im Update geändert haben. Das Installieren IST die Freigabe; nichts aktualisiert sich von selbst. Fremde Namen werden weiter geprüft: Ein Plugin kann keinen offiziellen Kanal des Autos unter dem Namen eines anderen Plugins schreiben.

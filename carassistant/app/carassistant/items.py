@@ -12,6 +12,7 @@ A row that was switched off carries only ``{"on": false}`` (a decided No); a row
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 
@@ -296,8 +297,27 @@ CATEGORY = {
 }  # the groups of the list of interfaces (the rest is "info": position, vehicle number); a text ``iface.cat.<group>`` each
 
 
+_CATEGORY_OF = {name: cat for cat, names in reversed(list(CATEGORY.items())) for name in names}
+_CATEGORY_RANK = {cat: i for i, cat in enumerate(CATEGORY)}
+
+
 def interface_category(name: str) -> str:
-    return next((cat for cat, names in CATEGORY.items() if name in names), "info")
+    return _CATEGORY_OF.get(name, "info")
+
+
+@functools.lru_cache(maxsize=32)
+def _interface_choices(lang: str, held: tuple[tuple[str, str, int], ...], own_pk: int | None) -> tuple[dict, ...]:
+    """Every interface as a choice of a small field, grouped and in the language of the page. Built ONCE for the same language and the same holders: a catalogue
+    asks for it in every row, and building it each time made each page of a car with large packages take about a second (0.8.24 and 0.9.0)."""
+    from . import i18n
+    from .addons import interface_options
+
+    t = i18n.translator(lang)
+    options = interface_options(interface_names(), lang, {name: {"name": who, "pk": pk} for name, who, pk in held}, own_pk)
+    return tuple(
+        {**o, "group": t(f"iface.cat.{interface_category(o['value'])}")}
+        for o in sorted(options, key=lambda o: _CATEGORY_RANK.get(interface_category(o["value"]), 99))
+    )
 
 
 def interface_names() -> list[str]:
@@ -355,19 +375,10 @@ def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = 
         if (
             fd["type"] == "interface"
         ):  # every interface of the Plugin API: free ones to pick, one another plugin of the car holds says so and is greyed out
-            from . import i18n
-            from .addons import interface_options
-
-            t = i18n.translator(lang)
+            holders = tuple(sorted((name, h["name"], h["pk"]) for name, h in (held or {}).items()))
             out["options"] = [
-                {**o, "group": t(f"iface.cat.{interface_category(o['value'])}")}
-                for o in sorted(
-                    interface_options(interface_names(), lang, held, own_pk),
-                    key=lambda o: (
-                        list(CATEGORY).index(interface_category(o["value"])) if interface_category(o["value"]) in CATEGORY else 99
-                    ),
-                )
-            ]  # (grouped by what they are about; the page adds "Taken by ..." or "available")
+                dict(o) for o in _interface_choices(lang, holders, own_pk)
+            ]  # (grouped; the page adds "Taken by ..." or "available")
         elif fd.get("search"):
             out["search"] = [{**o, **((o.get("l10n") or {}).get(lang) or {})} for o in fd["search"]]
         elif fd.get("options"):

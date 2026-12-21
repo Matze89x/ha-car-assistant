@@ -83,14 +83,21 @@ def _custom(manifest: dict, approved_as: str | None) -> dict:
 
 
 def _plugins_there(conn: sqlite3.Connection, vehicle_id: int) -> set[str]:
-    """The ids of the plugins of this car that are switched on and, when they have a service, approved by an administrator."""
-    from . import addons, pluginsvc
+    """The ids of the plugins of this car that are switched on and, when they have a service, approved by an administrator. Read straight from the table: the
+    navigation asks this several times on EVERY page, so it must never build the whole package list (``addons.list_for``)."""
+    from . import pluginsvc
 
-    return {
-        a["addon_id"]
-        for a in addons.list_for(conn, vehicle_id)
-        if a["kind"] == "plugin" and a["active"] and (not (a["m"] or {}).get("service") or pluginsvc.approved(a))
-    }
+    there = set()
+    for r in conn.execute(
+        "SELECT addon_id, manifest, svc_ok FROM vehicle_addons WHERE vehicle_id = ? AND kind = 'plugin' AND active = 1", (vehicle_id,)
+    ):
+        try:
+            m = json.loads(r["manifest"])
+        except ValueError:
+            continue
+        if not m.get("service") or pluginsvc.approved({"m": m, "svc_ok": r["svc_ok"]}):
+            there.add(r["addon_id"])
+    return there
 
 
 def module(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> dict | None:
