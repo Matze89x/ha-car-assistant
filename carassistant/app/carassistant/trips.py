@@ -18,7 +18,7 @@ from pathlib import Path
 from defusedxml import ElementTree as ET  # a GPX file is untrusted input: no entity tricks
 from defusedxml.common import DefusedXmlException
 
-from . import csvtext, diag
+from . import csvtext, diag, routes
 
 MAX_GPX_BYTES = 10 * 1024 * 1024
 
@@ -313,8 +313,11 @@ def _extend_following_trip(conn: sqlite3.Connection, vehicle_id: int, run: list[
     if nxt is None or datetime.fromisoformat(nxt["ts"]) - datetime.fromisoformat(last_ts) > TRIP_GAP:
         return False
     trip = conn.execute("SELECT id, distance_km FROM trips WHERE id = ? AND source = 'track'", (nxt["trip_id"],)).fetchone()
+    if trip is None:
+        return False
+    routes.unpack(conn, trip["id"])  # (an older drive may be packed: back into rows before it grows)
     head = conn.execute("SELECT lat, lon, ts FROM trip_points WHERE trip_id = ? AND seq = 0", (nxt["trip_id"],)).fetchone()
-    if trip is None or head is None or head["ts"] != nxt["ts"]:
+    if head is None or head["ts"] != nxt["ts"]:
         return False  # (only the very start of a trip can be pushed back; a point inside a trip is not handled)
     points = _load(conn, [rid for rid, _ts in run])
     first_point = (head["lat"], head["lon"], head["ts"])
@@ -475,8 +478,8 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
     return made
 
 
-def trip_points(conn: sqlite3.Connection, trip_id: int) -> list[sqlite3.Row]:
-    return conn.execute("SELECT * FROM trip_points WHERE trip_id = ? ORDER BY seq", (trip_id,)).fetchall()
+def trip_points(conn: sqlite3.Connection, trip_id: int) -> list[dict]:
+    return routes.points(conn, trip_id)
 
 
 def trip_distance(row: sqlite3.Row) -> float | None:

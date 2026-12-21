@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, WD_LABELS with context %}
+{% from "_macros.html" import icon, page_head with context %}{% from "_wd_labels.html" import WD_LABELS with context %}
 {% block content %}
 {% call page_head('view-dashboard', _('wd.edit'), help='dashboard') %}<a class="button labelled" href="{{ base }}/v/{{ v.slug }}" title="{{ _('wd.done') }}" aria-label="{{ _('wd.done') }}">{{ icon('check', 16) }}<span class="lbl">{{ _('wd.done') }}</span></a>{% endcall %}
 <p class="hint">{{ icon('info', 14) }} {{ _('wd.edit_hint') }}</p>

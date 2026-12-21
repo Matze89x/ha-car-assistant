@@ -2,21 +2,25 @@
    car - the first picture was 3.1 : 1 and looked pulled apart): hood, windshield, roof (the sunroof - only when the car reports one), rear window, trunk, the four doors with
    their windows and handles. Every part wears the colour of its state: closed - quiet green, open - red (a door swings out, a dashed arc shows where), not reported - dim. NO light
    behind the car and no strong fills (the owner, 2026-12-09: it lit up too much) - the state shows in the parts, the tile around them stays calm. Needs ``view.zones`` (status.security_view).
-   Decorative: the words say it. #}
+   An armed alarm is a shield behind and around the car - a fine line and a soft tint toward it (red and pulsing once it has gone off); the rear wheels - the same as the front ones - turn green while the
+   handbrake is applied, red when it is not and the ignition is off. Decorative: the words say it. #}
 {% set z = view.zones %}
 {% macro zone(group, name) %}{{ 'open' if z[group].get(name) else ('shut' if name in z[group] else 'unk') }}{% endmacro %}
 {% macro door(name, x, y, h, left) %}{% set hx = x + 3.5 %}{% set op = z.doors.get(name) %}
 {%- if op %}<path class="ct-arc" d="M{{ hx }} {{ y + h }} A{{ h }} {{ h }} 0 0 {{ 1 if left else 0 }} {{ (hx + (-0.4695 if left else 0.4695) * h)|round(1) }} {{ (y + h * 0.8829)|round(1) }}"/>{% endif -%}
 <g class="ct-door {{ zone('doors', name) }}"{% if op %} transform="rotate({{ 28 if left else -28 }} {{ hx }} {{ y }})"{% endif %}><rect class="ct-zone {{ zone('doors', name) }}" x="{{ x }}" y="{{ y }}" width="7" height="{{ h }}" rx="3"/><rect class="ct-handle" x="{{ x + 4.6 if left else x + 0.8 }}" y="{{ y + h - 11 }}" width="1.6" height="5" rx=".8"/></g>
 {%- endmacro %}
-<svg class="car-top" viewBox="0 0 120 192" focusable="false" aria-hidden="true">
+<svg class="car-top{{ ' ign-on' if ign }}{{ ' al-' ~ alarm if alarm in ('armed', 'triggered') }}" viewBox="0 0 120 192" focusable="false" aria-hidden="true">
   <defs>
     <mask id="ct-outside"><rect width="120" height="192" fill="#fff"/><path fill="#000" d="M46 6 H74 Q88 6 92 20 Q97 34 97 52 V140 Q97 158 92 172 Q88 186 74 186 H46 Q32 186 28 172 Q23 158 23 140 V52 Q23 34 28 20 Q32 6 46 6 Z"/></mask>
     <linearGradient id="ct-bodyg" x1="0" x2="1" y1="0" y2="0"><stop class="ct-s a" offset="0"/><stop class="ct-s b" offset=".5"/><stop class="ct-s a" offset="1"/></linearGradient>
     <linearGradient id="ct-glassg" x1="0" x2="1" y1="0" y2="1"><stop class="ct-s c" offset="0"/><stop class="ct-s d" offset="1"/></linearGradient>
   </defs>
+  {% if alarm in ('armed', 'triggered') %}<defs><radialGradient id="ct-glow-{{ alarm }}"><stop class="ct-a {{ alarm }}" offset=".74" stop-opacity="0"/><stop class="ct-a {{ alarm }}" offset="1" stop-opacity=".14"/></radialGradient></defs>
+  <rect class="ct-shield {{ alarm }}" x="-4" y="-20" width="128" height="232" rx="64" fill="url(#ct-glow-{{ alarm }})"/><path class="ct-back" d="M46 6 H74 Q88 6 92 20 Q97 34 97 52 V140 Q97 158 92 172 Q88 186 74 186 H46 Q32 186 28 172 Q23 158 23 140 V52 Q23 34 28 20 Q32 6 46 6 Z"/>{% endif %}
+  {# the handbrake colours the REAR wheels themselves: same size and place as the front ones #}{% set brake = ' hb-on' if hb else (' hb-off' if hb is false and ign is false else '') %}
   <g mask="url(#ct-outside)"><rect class="ct-wheel" x="20" y="28" width="10" height="27" rx="4"/><rect class="ct-wheel" x="90" y="28" width="10" height="27" rx="4"/>
-  <rect class="ct-wheel" x="20" y="137" width="10" height="27" rx="4"/><rect class="ct-wheel" x="90" y="137" width="10" height="27" rx="4"/></g>
+  <rect class="ct-wheel{{ brake }}" x="20" y="137" width="10" height="27" rx="4"/><rect class="ct-wheel{{ brake }}" x="90" y="137" width="10" height="27" rx="4"/></g>
   <path class="ct-body" d="M46 6 H74 Q88 6 92 20 Q97 34 97 52 V140 Q97 158 92 172 Q88 186 74 186 H46 Q32 186 28 172 Q23 158 23 140 V52 Q23 34 28 20 Q32 6 46 6 Z" fill="url(#ct-bodyg)"/>
   <path class="ct-light hi" d="M32 17 Q34 12 45 10 V15 Q38 16 34 21 Z"/><path class="ct-light hi" d="M88 17 Q86 12 75 10 V15 Q82 16 86 21 Z"/>
   <path class="ct-light" d="M32 175 Q34 180 45 182 V177 Q38 176 34 171 Z"/><path class="ct-light" d="M88 175 Q86 180 75 182 V177 Q82 176 86 171 Z"/>

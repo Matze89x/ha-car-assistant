@@ -2,10 +2,12 @@
 
 A vehicle backup is a zip: ``vehicle.json`` (the data), ``files/`` (the files of the page Files - the invoices among them -, photos, videos) and - when the person chose a passphrase -
 ``secrets.enc`` (tokens, passwords, access keys and codes of that car, encrypted: backupsecrets.py). It holds the vehicle, all its lists (service,
-fuel, charging sessions, trips with their route, ...), its live values, its settings, its connection tokens (as the hash the server keeps, so a
+fuel, charging sessions, trips with their route, ...), its live values, its settings, what each person chose for THIS car (notifications, start car: without a user
+name, see ``_people``), its connection tokens (as the hash the server keeps, so a
 plugin keeps working with the token it already has) and its integrations and plugins with their settings and where each came from (source,
 version, checksum, whether it was running) - but NOT the packages themselves: a restore fetches them again from their source (restoresetup.py).
-Restored as a NEW vehicle (or into the car it belongs to).
+Restored as a NEW vehicle (or into the car it belongs to). Nothing is ever cut: a list that is longer than a backup takes is refused (``_check_sizes``), and so is
+a file that would be too large to restore.
 
 Compatibility: ``format`` is the layout. Every newer app restores every older format (``MIN_FORMAT`` .. ``FORMAT``; tests/test_backup_compat.py restores
 the golden file of each one); a backup from a newer app is refused with a hint to update. The reader ignores columns it does not know and fills
@@ -14,25 +16,32 @@ missing ones with their default, so small additions never break an old backup.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import logging
 import secrets
 import shutil
 import sqlite3
+import sys
 import zipfile
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
-from . import __version__, appicon, backupsecrets, config, slugs, vault, zipsource
+from . import __version__, appicon, backupsecrets, config, routes, seriesdata, slugs, userprefs, vault, zipsource
 
 log = logging.getLogger(__name__)
 
 FORMAT = 3  # 3: the files of the explorer (``file_folders``, ``file_items``, ``files/explorer/<id>``; ``with_files`` says whether their bytes came along); 2: more tables of a car, every setting of a car, where a package came from, secrets in a passphrase block
 MIN_FORMAT = 1
 MAX_BYTES = 500 * 1024 * 1024
-MAX_ROWS = 500_000
+MAX_ROWS = 500_000  # rows of one list of a car that a backup takes; a longer one is refused, never cut
+LIMITS = {  # the lists the app itself lets grow past that
+    "series_samples": seriesdata.MAX_SERIES * (seriesdata.KEEP_PER_SERIES + 1),
+    "trip_points": sys.maxsize,  # (every drive keeps its route for good: only the size of the file limits it)
+}
 FILES_ROOM = (
     64 * 1024 * 1024
 )  # what the rest of a backup (the data, the photos, the manual) may take next to the files within ``MAX_BYTES``
@@ -92,13 +101,17 @@ SETTINGS = (
     "manual.last",
     "display.limits",  # the limits a person set on the value pages of an integration (display.py)
     "warnbar",  # the warning bar under the car: fields off, limits, preview (warnbar.py)
-)  # per-vehicle settings: "<prefix>.<vehicle id>"; tests/test_backup_compat.py checks that every such key of the code is here or in SETTINGS_SKIPPED
+    "dpf.regens",  # the regenerations of the soot filter seen so far: the next one is estimated from them (soot.py)
+    "legacy_ha",  # the note with the old Home Assistant entities of the car, until it was read (ha_legacy.py)
+)  # per-vehicle settings: "<prefix>.<vehicle id>", some with more after the number (``debug.<car>.<package>``); tests/test_backup_guard.py checks that every such key of the code is here or in SETTINGS_SKIPPED
 SETTINGS_SKIPPED = {
     "sim.token": "the token of the demo player: made again when it is switched on",
     "mqtt.notice": "what was last announced to Home Assistant: made again",
     "setup.new": "the time a car was made by the form while it is still in its first step (two hours, gone when it passes): a restored car has passed it",
     "scan.asked": "when a diagnosis was asked for (the Diagnosis tab waits for its answer): a minute's news, nothing a restored car should wait for",
     "scan.state": "what a plugin last said about the diagnosis that runs (the clock, the units found so far): news of the moment, nothing a restored car should show",
+    "scan.withdrawn": "a request a plugin gave up: news of the moment",
+    "batchseq": "how far the batches of a plugin's token were counted: the restored car starts anew",
 }
 
 # Every table of the database is named in exactly one of these places (a test checks it, so a new table cannot be forgotten):
@@ -110,6 +123,7 @@ HANDLED = frozenset(
         "module_rows",
         "settings",
         "trip_points",
+        "trip_packed",  # (exported as the rows of ``trip_points``; packed again here after a while)
         "addon_deliveries",
         "connections",
         "connection_links",
@@ -128,7 +142,7 @@ SKIPPED_TABLES = {
     "charge_samples": "the power curve of a running charge (a point a minute, kept for two weeks): the energy of a charge is in charge_sessions",
     "trip_style": "the driving style of a recorded drive, worked out from its positions (drivestyle.py): it is made again by itself after a restore",
 }
-SYSTEM_TABLES = frozenset(  # people, devices and the packages' sources: part of the backup of the whole system only
+SYSTEM_TABLES = frozenset(  # people, devices and the packages' sources: part of the backup of the whole system only (what a person chose for ONE car also travels with it: ``_people``)
     {
         "auth_challenges", "mcp_keys", "mcp_log", "notify_energy", "notify_log", "notify_state", "passkeys", "place_names",
         "push_devices", "sessions", "source_cache", "source_packages", "sources", "user_notify",
@@ -188,9 +202,11 @@ def export(
     ``with_codes`` is asked for); with one, all of them travel in the block ``secrets.enc``. ``local`` is for the safety copy that stays on this system:
     the same block, sealed with this system's key instead (``secrets.sys``). ``files=False`` leaves the bytes of the page Files out (the folders and files are then
     not in the backup at all); with them a car whose files are larger than a backup may be raises ``err.vb_files_big``: they have their own zip (page Files).
+    A backup that could never be restored is refused here: ``err.vb_big`` (the file is larger than a restore reads; a safety copy is always made) and
+    ``err.vb_rows`` (a list is longer than a backup takes).
     ``parts`` names what comes along besides the car and its lists (``PARTS``); ``None`` = all of it (the safety copy and every older caller). The file says which parts
     it holds (``parts``); a restore only brings back what is in it."""
-    from . import filestore, manual, media
+    from . import filestore, manual, media, transform
 
     vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()
     if vehicle is None:
@@ -224,15 +240,37 @@ def export(
     data["tables"]["trip_points"] = (
         []
         if parts is not None and "trips" not in parts
-        else _rows(
-            conn, "SELECT p.* FROM trip_points p JOIN trips t ON t.id = p.trip_id WHERE t.vehicle_id = ? ORDER BY p.trip_id, p.seq", (vid,)
-        )
+        else [  # (rows as ever, also for packed routes: the file looks the same)
+            p
+            for _trip, got in sorted(
+                routes.points_many(conn, [r[0] for r in conn.execute("SELECT id FROM trips WHERE vehicle_id = ?", (vid,))]).items()
+            )
+            for p in got
+        ]
     )
-    for prefix in SETTINGS if parts is None or "settings" in parts else ():
-        row = conn.execute("SELECT value FROM settings WHERE key = ?", (f"{prefix}.{vid}",)).fetchone()
-        if row:
-            data["settings"][prefix] = row["value"]
-    data["tokens"] = _rows(conn, "SELECT id, name, token_hash, created_at FROM api_tokens WHERE vehicle_id = ?", (vid,)) if plugins else []
+    if parts is None or "settings" in parts:
+        for prefix in SETTINGS:
+            key = f"{prefix}.{vid}"
+            for row in conn.execute("SELECT key, value FROM settings WHERE key = ? OR key LIKE ?", (key, f"{key}.%")).fetchall():
+                data["settings"][prefix + row["key"][len(key) :]] = row["value"]  # ("debug.<package>": the car's number is not in the file)
+        if people := _people(conn, vid):
+            data["people"] = people
+    if not plugins and "history" in parts:  # the history of the values is kept per package, and the cleanup of traces deletes what no
+        named = {  # entry of the car names: the packages it belongs to are named (nothing else of them), and a restore keeps a place for each
+            r["addon_id"] for table in ("signal_state", "signal_history", "plugin_usage") for r in data["tables"][table]
+        }
+        data["history_addons"] = [
+            {
+                "addon_id": a["addon_id"],
+                "kind": a["kind"],
+                "manifest": {k: json.loads(a["manifest"]).get(k) for k in ("id", "kind", "name", "version")},
+            }
+            for a in conn.execute("SELECT addon_id, kind, manifest FROM vehicle_addons WHERE vehicle_id = ? ORDER BY id", (vid,))
+            if a["addon_id"] in named
+        ]
+    data["tokens"] = (
+        _rows(conn, "SELECT id, name, token_hash, created_at, last_used FROM api_tokens WHERE vehicle_id = ?", (vid,)) if plugins else []
+    )
     from . import connectors
 
     secret: dict | None = (
@@ -289,9 +327,11 @@ def export(
                     for k, v in json.loads(a["settings"] or "{}").items()
                     if k not in {f["key"] for f in manifest.get("settings", []) if f.get("type") == "password"}
                 },
+                "rules": transform.read(conn, a["id"]),  # the person's conversions of the values it sends
                 "status": a["status"],
                 "active": bool(a["active"]),
                 "token_id": a["token_id"],
+                "created_at": a["created_at"],
                 "source_url": a["origin"],  # (format 1 only knew this)
                 "source": {"url": a["origin"], "name": a["source_name"] or ""} if a["origin"] else None,
                 "version": str(manifest.get("version") or ""),
@@ -316,6 +356,7 @@ def export(
     if secret is not None:
         secret["modules"] = pagemods.export(conn, vid, True)  # the same entries WITH their access codes
     data["secrets"] = secret is not None
+    _check_sizes(data)
     buffer = out if out is not None else io.BytesIO()  # (a file to write into: nothing is held in memory, the result is empty)
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("vehicle.json", json.dumps(data, ensure_ascii=False))
@@ -353,9 +394,137 @@ def export(
                     zf.write(path, f"files/manual/{path.name}", compress_type=zipfile.ZIP_STORED)
         if appicon.custom_path(vid).is_file():  # the car's own app icon
             zf.write(appicon.custom_path(vid), "files/icon.png")
+    if not local and zipsource.size_of(buffer) > MAX_BYTES:  # (photos, videos and the manual add up: ``read`` would refuse this file)
+        raise VehicleBackupError("err.vb_big")
     if not local:  # (a copy kept for safety before a restore is not worth a line)
         log.info("Backup of vehicle %s created", vid)
     return b"" if out is not None else buffer.getvalue()
+
+
+def _who(salt: str, username: str) -> str:
+    """Whose a line of ``people`` is, without the name in the file: the salt is new in every file."""
+    return hashlib.sha256((salt + username.lower()).encode()).hexdigest()
+
+
+def _people(conn: sqlite3.Connection, vid: int) -> dict | None:
+    """What each person chose for this car - the notifications, *start with this car* - keyed by ``_who``; ``None`` when nobody chose anything."""
+    names = {r["id"]: r["username"] for r in conn.execute("SELECT id, username FROM users")}
+    notify = {
+        r["user_id"]: {k: v for k, v in dict(r).items() if k not in ("user_id", "vehicle_id")}
+        for r in conn.execute("SELECT * FROM user_notify_vehicle WHERE vehicle_id = ?", (vid,))
+    }
+    start = {r["user_id"] for r in conn.execute("SELECT user_id FROM user_prefs WHERE key = 'start_car' AND value = ?", (str(vid),))}
+    salt = secrets.token_hex(16)
+    rows = [
+        {"user": _who(salt, names[uid]), "notify": notify.get(uid), "start": uid in start}
+        for uid in sorted((notify.keys() | start) & names.keys())
+    ]
+    return {"salt": salt, "rows": rows, "v": PEOPLE_V} if rows else None
+
+
+def _parked_rows(entries) -> frozenset[str]:
+    """The names whose free signal is the raw value of a row of one of the backup's add-ons (``rowsio.parked``)."""
+    from . import addons, rowsio
+
+    found: set[str] = set()
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict) or not isinstance(entry.get("manifest"), dict):
+            continue
+        try:
+            manifest = addons.read_stored(entry["manifest"])
+        except addons.AddonError:
+            continue
+        found |= rowsio.parked({"m": manifest, "vals": entry.get("settings") or {}})
+    return frozenset(found)
+
+
+def _people_restore(conn: sqlite3.Connection, vid: int, held) -> None:
+    """The lines of ``people`` for the users of THIS system with the same login name. A person's own start car is never overwritten (one that is gone is none)."""
+    from . import notify
+
+    if not isinstance(held, dict) or not isinstance(held.get("salt"), str):
+        return
+    here = {_who(held["salt"], r["username"]): r["id"] for r in conn.execute("SELECT id, username FROM users")}
+    kinds = {c["name"]: c["type"] for c in conn.execute("PRAGMA table_info(user_notify_vehicle)")}
+    for line in _list(held.get("rows")):
+        uid = here.get(str(line.get("user"))) if isinstance(line, dict) else None
+        if uid is None:
+            continue
+        if isinstance(line.get("notify"), dict):
+            values = {
+                k: v
+                for k, v in line["notify"].items()
+                if (kinds.get(k) == "INTEGER" and type(v) is int and abs(v) < 10**9) or (kinds.get(k) == "TEXT" and isinstance(v, str))
+            }
+            if "events" in values:
+                values["events"] = _words(values["events"])
+                if held.get("v") is None:  # written before the alarm message: the choice gets it once, on (as migration 110 did)
+                    values["events"] = _with_alarm(values["events"])
+            values.update(user_id=uid, vehicle_id=vid)
+            conn.execute("DELETE FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?", (uid, vid))
+            _insert(conn, "user_notify_vehicle", values)
+            # the sender goes by the person's own line (notify.py): made like saving the choices does, or nothing would ever be told
+            conn.execute(
+                "INSERT OR IGNORE INTO user_notify(user_id, service, events) VALUES(?, '', ?)", (uid, json.dumps(notify.DEFAULT_EVENTS))
+            )  # (a person new to this keeps the defaults for everything else)
+        if line.get("start") is True:
+            have = userprefs.get(conn, uid, "start_car")
+            if not (have and conn.execute("SELECT 1 FROM vehicles WHERE id = ?", (have,)).fetchone()):
+                userprefs.put(conn, uid, "start_car", str(vid))
+
+
+PEOPLE_V = 2  # the lines of ``people`` since the alarm message is a choice (a line without this mark gets it once)
+
+
+def _with_alarm(events: str) -> str:
+    words = json.loads(_words(events))
+    return json.dumps(words if "alarm" in words else [*words, "alarm"])
+
+
+def _words(text: str) -> str:
+    """A JSON list of words as the database keeps it; anything else (a file made by hand) is an empty list."""
+    try:
+        found = json.loads(text)
+    except ValueError:
+        found = []
+    return json.dumps([w for w in found if isinstance(w, str)] if isinstance(found, list) else [])
+
+
+def _list(value) -> list:
+    return value if isinstance(value, list) else []
+
+
+def _history_addons(data: dict) -> list:
+    """The packages the history of values of a file without the plugins belongs to. ``export`` names them (``history_addons``); a file from before that (up to
+    0.9.1) does not, so its rows do: without a place for each, the cleanup of traces (``_tidy``) would delete what the older version restored."""
+    parts = data.get("parts")
+    if "history_addons" in data or not isinstance(parts, list) or "plugins" in parts or "history" not in parts:
+        return _list(data.get("history_addons"))
+    from . import addons
+
+    tables = data.get("tables") if isinstance(data.get("tables"), dict) else {}
+    named = dict.fromkeys(
+        row["addon_id"]
+        for table in ("signal_state", "signal_history", "plugin_usage")
+        for row in _list(tables.get(table))
+        if isinstance(row, dict) and isinstance(row.get("addon_id"), str)
+    )
+    return [{"addon_id": addon_id} for addon_id in named][: addons.MAX_PER_CAR]
+
+
+def _check_sizes(data: dict) -> None:
+    """A list of a car is never cut: one that is longer than a backup takes is refused - when the backup is made, and before a restore touches anything."""
+    from . import addons, pagemods
+
+    tables = data.get("tables") if isinstance(data.get("tables"), dict) else {}
+    pages = Counter((str(e.get("addon_id")), str(e.get("page"))) for e in _list(data.get("modules")) if isinstance(e, dict))
+    if (
+        any(len(_list(rows)) > LIMITS.get(name, MAX_ROWS) for name, rows in tables.items())
+        or any(n > pagemods.MAX_ROWS for n in pages.values())  # (the entries of ONE page of one package, as the app itself keeps them)
+        or len(_list(data.get("addons"))) > addons.MAX_PER_CAR
+        or len(_list(data.get("history_addons"))) > addons.MAX_PER_CAR
+    ):
+        raise VehicleBackupError("err.vb_rows")
 
 
 def _clean(row: dict, columns: set[str]) -> dict:
@@ -397,6 +566,7 @@ def read(raw: zipsource.Source) -> tuple[dict, zipfile.ZipFile]:
         raise VehicleBackupError("err.vb_kind")  # the backup of the whole system belongs under Settings -> System
     if int(data.get("format", 1)) > FORMAT:
         raise VehicleBackupError("err.vb_newer")  # made by a newer app: update this one first
+    _check_sizes(data)  # (before anything is touched: a replace removes files before it writes the lists)
     return _upgrade(data), zf
 
 
@@ -485,8 +655,17 @@ def restore(conn: sqlite3.Connection, raw: zipsource.Source, passphrase: str = "
         new_id = _insert(conn, "vehicles", values)
         conn.execute("UPDATE vehicles SET slug = ? WHERE id = ?", (slugs.unique(conn, name, new_id), new_id))
         _fill(conn, zf, data, new_id, secrets_found)
+        _tidy(conn)
     log.info("Vehicle %s created from a backup", new_id)
     return new_id
+
+
+def _tidy(conn: sqlite3.Connection) -> None:
+    """A backup of an older version brings what that version left behind (traces of removed plugins and signals) and numbers in histories: both go at once."""
+    from . import cleanup
+
+    cleanup.orphans(conn)
+    cleanup.scrub_vins(conn)
 
 
 def forget_settings(conn: sqlite3.Connection, vid: int) -> None:
@@ -496,24 +675,31 @@ def forget_settings(conn: sqlite3.Connection, vid: int) -> None:
         conn.execute("DELETE FROM settings WHERE key = ? OR key LIKE ?", (f"{prefix}.{vid}", f"{prefix}.{vid}.%"))
 
 
-def _wipe(conn: sqlite3.Connection, vid: int, files: bool = True) -> None:
+def _wipe(conn: sqlite3.Connection, vid: int, files: bool = True, held=PARTS) -> None:
     """Everything of one car except the vehicle row itself (its id and address stay). ``files=False`` keeps the files of the page Files: a backup that came
-    without them must not take what is there."""
+    without them must not take what is there. The same goes for the parts: what is not in ``held`` (``PARTS``) stays as it is."""
     from . import manual, media
 
-    conn.execute("DELETE FROM trip_points WHERE trip_id IN (SELECT id FROM trips WHERE vehicle_id = ?)", (vid,))
+    if "trips" in held:
+        for table in ("trip_points", "trip_packed"):
+            conn.execute(f"DELETE FROM {table} WHERE trip_id IN (SELECT id FROM trips WHERE vehicle_id = ?)", (vid,))
+    stays = {t for part, names in PART_TABLES.items() if part not in held for t in names}
     for table in LISTS:
-        conn.execute(f"DELETE FROM {table} WHERE vehicle_id = ?", (vid,))
-    conn.execute("DELETE FROM api_tokens WHERE vehicle_id = ?", (vid,))
-    conn.execute("DELETE FROM addon_deliveries WHERE addon_pk IN (SELECT id FROM vehicle_addons WHERE vehicle_id = ?)", (vid,))
-    conn.execute("DELETE FROM ha_bindings WHERE addon_pk IN (SELECT id FROM vehicle_addons WHERE vehicle_id = ?)", (vid,))
-    conn.execute("DELETE FROM field_claims WHERE vehicle_id = ?", (vid,))
-    conn.execute("DELETE FROM vehicle_addons WHERE vehicle_id = ?", (vid,))
-    from . import oauth
+        if table not in stays:
+            conn.execute(f"DELETE FROM {table} WHERE vehicle_id = ?", (vid,))
+    if "plugins" in held:
+        conn.execute("DELETE FROM api_tokens WHERE vehicle_id = ?", (vid,))
+        conn.execute("DELETE FROM addon_deliveries WHERE addon_pk IN (SELECT id FROM vehicle_addons WHERE vehicle_id = ?)", (vid,))
+        conn.execute("DELETE FROM ha_bindings WHERE addon_pk IN (SELECT id FROM vehicle_addons WHERE vehicle_id = ?)", (vid,))
+        conn.execute("DELETE FROM field_claims WHERE vehicle_id = ?", (vid,))
+        conn.execute("DELETE FROM vehicle_addons WHERE vehicle_id = ?", (vid,))
+        from . import oauth
 
-    oauth.prune(conn)  # (the links went with the installs; the tokens nobody uses any more go now)
-    conn.execute("DELETE FROM module_rows WHERE vehicle_id = ?", (vid,))
-    forget_settings(conn, vid)
+        oauth.prune(conn)  # (the links went with the installs; the tokens nobody uses any more go now)
+        conn.execute("DELETE FROM module_rows WHERE vehicle_id = ?", (vid,))
+        conn.execute("DELETE FROM settings WHERE key LIKE ?", (f"batchseq.{vid}.%",))  # counted per token number: new tokens start anew
+    if "settings" in held:
+        forget_settings(conn, vid)
     if files:
         conn.execute("DELETE FROM file_items WHERE vehicle_id = ?", (vid,))
         conn.execute("DELETE FROM file_folders WHERE vehicle_id = ?", (vid,))
@@ -523,8 +709,17 @@ def _wipe(conn: sqlite3.Connection, vid: int, files: bool = True) -> None:
             if old.name != "explorer":
                 shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
     shutil.rmtree(media.folder(vid), ignore_errors=True)
-    shutil.rmtree(manual.folder(vid), ignore_errors=True)
+    if "manual" in held:
+        shutil.rmtree(manual.folder(vid), ignore_errors=True)
     appicon.reset(vid)
+
+
+def _refuels(conn: sqlite3.Connection, vid: int) -> dict[int, tuple]:
+    """Every refuel of the car by its number, as what tells it from the others."""
+    return {
+        r["id"]: (r["date"], r["odometer_km"], r["amount"])
+        for r in conn.execute("SELECT id, date, odometer_km, amount FROM fuel WHERE vehicle_id = ?", (vid,))
+    }
 
 
 def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphrase: str = "") -> int:
@@ -561,8 +756,29 @@ def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphras
         _energy_decided(values)
         if values.get("name"):
             conn.execute("UPDATE vehicles SET " + ", ".join(f"{k} = ?" for k in values) + " WHERE id = ?", [*values.values(), vid])
-        _wipe(conn, vid, files=wipes_files)
-        _fill(conn, zf, data, vid, secrets_found)
+        # what the file left out stays (a file without ``parts`` is older and holds everything; an empty list holds no part)
+        held = data["parts"] if isinstance(data.get("parts"), list) else PARTS
+        own = {  # the packages the car has now: the same ones are used again at once
+            (r["addon_id"], r["kind"]): r
+            for r in conn.execute(
+                "SELECT addon_id, kind, manifest, source_id, pkg_sha FROM vehicle_addons WHERE vehicle_id = ? AND status != 'missing'",
+                (vid,),
+            )
+        }
+        refuels, catalog = {}, None
+        if "plugins" not in held:  # what the plugins keep names refuels and a token: noted, to name them again after the lists are replaced
+            refuels = _refuels(conn, vid)
+            catalog = conn.execute("SELECT token_id FROM fault_catalog_info WHERE vehicle_id = ?", (vid,)).fetchone()
+        _wipe(conn, vid, files=wipes_files, held=held)
+        _fill(conn, zf, data, vid, secrets_found, own)
+        if "plugins" not in held:
+            from . import pagemods
+
+            now = {what: number for number, what in _refuels(conn, vid).items()}
+            pagemods.move_refuels(conn, vid, {old: now[what] for old, what in refuels.items() if what in now})
+            if catalog:
+                conn.execute("UPDATE fault_catalog_info SET token_id = ? WHERE vehicle_id = ?", (catalog["token_id"], vid))
+        _tidy(conn)
     log.info("Vehicle %s restored from a backup", vid)
     return vid
 
@@ -573,7 +789,7 @@ def _fill_explorer(conn: sqlite3.Connection, zf: zipfile.ZipFile, tables: dict, 
     from . import filestore
 
     names = set(zf.namelist())
-    folders = [r for r in (tables.get("file_folders") or [])[:MAX_ROWS] if isinstance(r, dict) and isinstance(r.get("id"), int)]
+    folders = [r for r in tables.get("file_folders") or [] if isinstance(r, dict) and isinstance(r.get("id"), int)]
     made: dict[int, int] = {}
     pending = folders
     for _ in range(filestore.MAX_DEPTH + 2):  # (a folder can have a lower number than the one it lies in: wait for the parent)
@@ -593,7 +809,7 @@ def _fill_explorer(conn: sqlite3.Connection, zf: zipfile.ZipFile, tables: dict, 
             break
         pending = later
     items: dict[int, int] = {}
-    for row in (tables.get("file_items") or [])[:MAX_ROWS]:
+    for row in tables.get("file_items") or []:
         if not isinstance(row, dict) or not isinstance(row.get("id"), int) or f"files/explorer/{row['id']}" not in names:
             continue  # (an entry whose bytes did not come along is not restored)
         where = made.get(row.get("folder_id"))
@@ -617,8 +833,27 @@ def _fill_explorer(conn: sqlite3.Connection, zf: zipfile.ZipFile, tables: dict, 
     return items
 
 
-def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int, secret: dict | None = None) -> None:
-    """The lists, files, settings, tokens, integrations and plugins of a backup into car ``new_id``. ``secret`` is what its secrets block held."""
+def _own_file(conn: sqlite3.Connection, vid: int, paper: dict) -> int | None:
+    """The file of a paper when the car still has it (a replace with a backup without files keeps them): the same number AND the same content."""
+    if not isinstance(paper.get("file_id"), int):
+        return None
+    item = conn.execute("SELECT sha256, size FROM file_items WHERE id = ? AND vehicle_id = ?", (paper["file_id"], vid)).fetchone()
+    if item is None:
+        return None
+    same = item["sha256"] == paper["sha256"] if paper.get("sha256") else item["size"] == paper.get("size")
+    return paper["file_id"] if same else None
+
+
+def _fill(
+    conn: sqlite3.Connection,
+    zf: zipfile.ZipFile,
+    data: dict,
+    new_id: int,
+    secret: dict | None = None,
+    own: dict | None = None,
+) -> None:
+    """The lists, files, settings, tokens, integrations and plugins of a backup into car ``new_id``. ``secret`` is what its secrets block held; ``own``
+    the packages the car had before a replace (addons.restore_all)."""
     secret = secret or {}
     from . import addons, manual, media
 
@@ -639,7 +874,10 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
     explorer = _fill_explorer(conn, zf, tables, new_id)  # (before the papers: a paper points to its file)
     for table in LISTS:
         columns = _columns(conn, table)
-        for row in (tables.get(table) or [])[:MAX_ROWS]:
+        rows = tables.get(table) or []
+        if table == "fuel":  # the reminders count the refuels by number: the new numbers keep the order of the old ones
+            rows = sorted((r for r in rows if isinstance(r, dict)), key=lambda r: r["id"] if isinstance(r.get("id"), int) else 0)
+        for row in rows:
             if not isinstance(row, dict):
                 continue
             clean = _clean(row, columns)
@@ -655,9 +893,8 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
             if table == "documents":  # the entry an invoice was booked as has a new number now (the cost lists come first in LISTS)
                 booked = ids.get(row.get("booked_table") or "", {}).get(row.get("booked_id"))
                 clean["booked_table"], clean["booked_id"] = (row["booked_table"], booked) if booked else (None, None)
-                clean["file_id"] = explorer.get(
-                    row.get("file_id")
-                )  # its file in the explorer has a new number now (none: it came without files)
+                # its file in the explorer has a new number now; a backup without files left the car's own ones where they are
+                clean["file_id"] = explorer.get(row.get("file_id")) if data.get("with_files") else _own_file(conn, new_id, row)
             if table == "appointments":  # the fixed cost it was made for has a new number now (the cost lists come first in LISTS)
                 clean["fixed_id"] = ids["fixed_costs"].get(row.get("fixed_id"))
             if table == "appointments":  # the first one of its series has a new number now: set below, when all of them are in
@@ -678,7 +915,7 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
                 "UPDATE appointments SET series_id = ? WHERE id = ?", (ids["appointments"][old_series], ids["appointments"][old_row])
             )
     point_cols = _columns(conn, "trip_points")
-    for row in (tables.get("trip_points") or [])[:MAX_ROWS]:
+    for row in tables.get("trip_points") or []:
         if isinstance(row, dict) and row.get("trip_id") in ids["trips"]:
             clean = _clean(row, point_cols)
             clean["trip_id"] = ids["trips"][row["trip_id"]]
@@ -686,7 +923,8 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
 
     from . import connectors, refuel_detect
 
-    connectors.migrate_signals(conn, new_id)  # an old backup brings old free signals back: the ones that ARE an official channel move there
+    # an old backup brings old free signals back: the ones that ARE an official channel move there (the raw values of the backup's rows stay)
+    connectors.migrate_signals(conn, new_id, parked=_parked_rows(data.get("addons")))
     refuel_detect.migrate_marks(conn, new_id)  # a backup from before the columns carries the mark of a noticed refuel in its notes
 
     # files: a paper of an older backup goes into the folder Documents of the explorer, media are stored by their (unchanged) file name
@@ -729,9 +967,11 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
         (ids["vehicle_media"].get(old.get("media_id")), ids["vehicle_media"].get(old.get("photo_id")), new_id),
     )
 
-    for prefix, value in (data.get("settings") or {}).items():
-        if prefix in SETTINGS and isinstance(value, str):
-            conn.execute("INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)", (f"{prefix}.{new_id}", value))
+    for name, value in (data.get("settings") or {}).items():
+        prefix = next((p for p in SETTINGS if name == p or name.startswith(p + ".")), None)  # (a key may carry more after the number)
+        if prefix and isinstance(value, str):
+            conn.execute("INSERT OR REPLACE INTO settings(key, value) VALUES(?, ?)", (f"{prefix}.{new_id}{name[len(prefix) :]}", value))
+    _people_restore(conn, new_id, data.get("people"))
 
     # connection tokens: the same hash again, so the plugin keeps working with the token it has - unless this system already knows it
     token_ids: dict[int, int | None] = {}
@@ -741,9 +981,16 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
         if conn.execute("SELECT 1 FROM api_tokens WHERE token_hash = ?", (tok["token_hash"],)).fetchone():
             token_ids[tok.get("id")] = None
             continue
+        used = tok.get("last_used")
         new_token = conn.execute(
-            "INSERT INTO api_tokens(name, token_hash, vehicle_id, created_at) VALUES(?,?,?,?)",
-            (str(tok.get("name") or "")[:40], tok["token_hash"], new_id, str(tok.get("created_at") or "")),
+            "INSERT INTO api_tokens(name, token_hash, vehicle_id, created_at, last_used) VALUES(?,?,?,?,?)",
+            (
+                str(tok.get("name") or "")[:40],
+                tok["token_hash"],
+                new_id,
+                str(tok.get("created_at") or ""),
+                used if isinstance(used, str) else None,
+            ),
         ).lastrowid
         token_ids[tok.get("id")] = new_token
         kept = (secret.get("tokens") or {}).get(str(tok.get("id"))) or tok.get("token")  # (format 1 carried the kept token readable)
@@ -751,7 +998,12 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
             from . import connectors
 
             connectors.remember(conn, new_token, kept)  # only kept when it really is the token of that fingerprint
-    addon_ids = addons.restore_all(conn, new_id, data.get("addons") or [], token_ids, secret.get("addons"))
+    catalog = conn.execute("SELECT token_id FROM fault_catalog_info WHERE vehicle_id = ?", (new_id,)).fetchone()
+    if catalog:  # the list of fault texts goes with the plugin that delivered it (faultcatalog.forget): its token has a new number now
+        conn.execute("UPDATE fault_catalog_info SET token_id = ? WHERE vehicle_id = ?", (token_ids.get(catalog["token_id"]), new_id))
+    addon_ids = addons.restore_all(conn, new_id, data.get("addons") or [], token_ids, secret.get("addons"), own)
+    # a file without the plugins that holds the history of values: a place (no settings, no token) for each package it belongs to (export)
+    addons.restore_all(conn, new_id, [{**e, "bare": True} for e in _history_addons(data) if isinstance(e, dict)], {})
     from . import oauth
 
     for package_id, logins in (
@@ -759,7 +1011,7 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
     ).items():  # the logins with an account of the car come back with their tokens
         oauth.restore(conn, new_id, str(package_id), logins)
     delivered = _columns(conn, "addon_deliveries")
-    for row in (tables.get("addon_deliveries") or [])[:MAX_ROWS]:  # which files of a package were handed out, and when
+    for row in tables.get("addon_deliveries") or []:  # which files of a package were handed out, and when
         if isinstance(row, dict) and row.get("addon_pk") in addon_ids:
             clean = _clean(row, delivered)
             clean["addon_pk"] = addon_ids[row["addon_pk"]]
@@ -776,9 +1028,8 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
     from . import claims, habridge
 
     restored: dict[int, dict[str, dict]] = {}
-    for row in (tables.get("ha_bindings") or [])[
-        :MAX_ROWS
-    ]:  # the entities of Home Assistant a plugin reads: each one is checked again, the file may be from anywhere
+    # the entities of Home Assistant a plugin reads: each one is checked again, the file may be from anywhere
+    for row in tables.get("ha_bindings") or []:
         if isinstance(row, dict) and row.get("addon_pk") in addon_ids:
             binding = habridge.clean_stored(row.get("slot"), row.get("entity"), row.get("options"))
             if binding is not None:
@@ -794,4 +1045,5 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
         )  # what it reads is taken for it again (it starts off, like every restored plugin)
     from . import pagemods
 
-    pagemods.restore(conn, new_id, secret["modules"] if isinstance(secret.get("modules"), list) else data.get("modules"))
+    entries = secret["modules"] if isinstance(secret.get("modules"), list) else data.get("modules")
+    pagemods.restore(conn, new_id, entries, ids["fuel"])

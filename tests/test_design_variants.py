@@ -27,7 +27,6 @@ def test_the_design_variants_lose_nothing_when_the_package_is_read():
     package = addons.parse_package(json.dumps(manifest).encode())
     wanted = [f for f in manifest["settings"] if f["type"] != "tab"]
     kept = [f for f in package["settings"] if f["type"] != "tab"]
-    assert len(wanted) <= addons.MAX_FIELDS
-    assert len(kept) == len(wanted), "a setting of the design variants was dropped (more than the app allows?)"
+    assert len(kept) == len(wanted), "a setting of the design variants was dropped (the app has no limit)"
     assert {f["key"] for f in wanted if "key" in f} <= {f.get("key") for f in kept}
     assert sum(f["type"] == "tab" for f in package["settings"]) == sum(f["type"] == "tab" for f in manifest["settings"]) <= addons.MAX_TABS

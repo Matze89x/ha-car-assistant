@@ -11,7 +11,7 @@
 {# The attribute stands OPEN under the entity as soon as one is chosen (people with an attribute-rich tracker look for exactly this) and offers the attributes the entity has,
    as the field of the entity offers entities; unit, factor and the rest stay folded. #}
 {% set extra = s.number or s.flag or s.state or s.fault or (s.kind == 'position' and s.key == 'position') %}
-{% set hint = 'hab.opt.hint_number' if s.number else ('hab.opt.hint_track' if s.kind == 'position' and s.key == 'position' else ('hab.opt.hint_state' if s.state else ('hab.opt.hint_fault' if s.fault else ('hab.opt.hint_label' if s.kind == 'label' else 'hab.opt.hint_flag')))) %}
+{% set hint = '' if s.kind == 'alarm' else ('hab.opt.hint_number' if s.number else ('hab.opt.hint_track' if s.kind == 'position' and s.key == 'position' else ('hab.opt.hint_state' if s.state else ('hab.opt.hint_fault' if s.fault else ('hab.opt.hint_label' if s.kind == 'label' else 'hab.opt.hint_flag'))))) %}
 <div class="hb-opts"{{ ' hidden' if not row.entity }}>
   <div class="hb-attr">
     <label for="hb-at-{{ prefix }}">{{ _('hab.opt.attribute') }}</label>
@@ -38,10 +38,10 @@
     {{ switch_row(prefix ~ 'track', _('hab.opt.track'), row.opts.track) }}
     {% endif %}
   </div>
-  <p class="hint">{{ icon('info', 14) }} {{ _(hint) }}</p>
+  {% if hint %}<p class="hint">{{ icon('info', 14) }} {{ _(hint) }}</p>{% endif %}
   </details>
   {% else %}
-  <p class="hint">{{ icon('info', 14) }} {{ _(hint) }}</p>
+  {% if hint %}<p class="hint">{{ icon('info', 14) }} {{ _(hint) }}</p>{% endif %}
   {% endif %}
 </div>
 {%- endmacro %}

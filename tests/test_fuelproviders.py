@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from tests.test_web import allow_online
 
 from carassistant import config, db, fuelproviders, stations
 
@@ -127,6 +128,7 @@ def test_the_fuel_page_shows_the_prices_of_a_service_with_one_price_field(client
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "Diesel Price Car")
+    allow_online()  # (the search loads from the internet: only with the permission)
     base = f"/v/{slug(vid)}/fuel"
     client.post("/settings/fuel-defaults", data={"source": "at", "back": base})
 
@@ -152,6 +154,7 @@ def test_a_station_list_from_a_source_without_prices_has_no_price_column(client,
     from tests.test_web import create_vehicle, slug
 
     vid = create_vehicle(client, "No Price Car")
+    allow_online()  # (the search loads from the internet: only with the permission)
     base = f"/v/{slug(vid)}/fuel"
     monkeypatch.setattr(stations, "fetch_osm", lambda lat, lon, radius: [stations.Station("A", "", "Weg 1", lat, lon, 1.0)])
     page = client.get(f"{base}?go=1&lat=48.1&lon=16.3").text

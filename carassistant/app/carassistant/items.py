@@ -15,21 +15,26 @@ from __future__ import annotations
 import functools
 import json
 import re
+import unicodedata
 
-from . import claims, connectors
+from . import claims, connectors, slugs
 from .status import CHANNEL_ICONS
 
 ID = re.compile(r"^[a-z][a-z0-9_]{0,31}$")  # the id of a row (also of an own row the person adds)
 FIELD_KEY = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
-MAX_ROWS = 60  # rows of the catalogue
 MAX_FIELDS = 12  # small fields of a row (8 until 2026-12-19, 10 until 2026-12-20; more is additive, an older package keeps working)
-MAX_CUSTOM = 60  # own rows the person may add (the headings of ``headers`` count with them)
-MAX_VALUE = 60_000  # the stored text of the whole setting
+MAX_VALUE = 1_000_000  # the stored text of the whole setting (a guard, not a limit on rows)
 MAX_SELECT = 16  # choices of a select field
 MAX_SEARCH = 200  # entries of the search of a text field
 TEXT_DEFAULT, TEXT_MAX = 80, 200  # how long a text field may be (``max_length``)
 RESERVED = ("on", "id")  # names a field of a row may not have (the switch, the id of an own row)
 CUSTOM = "_custom"  # where the own rows are stored - and the headings of ``headers`` (``"kind": "header"``)
+GROUPED = (
+    "doors",
+    "windows",
+    "lights",
+    "tyre_pressure_bar",
+)  # channels that take several values at once (hidden by ``single`` on the field)
 HEADER = "header"
 TONES = (
     1,
@@ -71,6 +76,18 @@ def clean_fields(raw) -> list[dict]:
             continue
         kind = item.get("type") if item.get("type") in KINDS else "text"
         field: dict = {"key": key, "type": kind, "label": _text(item, "label", 40) or (key if kind != "value" else "")}
+        if kind == "value" and item.get("at") == "raw":  # written behind the heading of the raw data
+            field["at"] = "raw"
+        if kind == "value" and item.get("box") is True:  # drawn as a box at the foot of the row
+            field["box"] = True
+        if kind == "interface" and item.get("single") is True:  # one value per row: the channels that take many are not offered
+            field["single"] = True
+        if kind == "value" and _text(
+            item, "text", 120
+        ):  # a line the APP fills: the text with ``{id}`` = the row, or what the field ``unless`` holds
+            field["text"] = _text(item, "text", 120)
+            if isinstance(item.get("unless"), str) and FIELD_KEY.match(item["unless"]):
+                field["unless"] = item["unless"]
         if kind == "select":
             options = _options(item, "options", l10n=True)[:MAX_SELECT]
             if options:
@@ -168,7 +185,7 @@ def clean_field(f: dict) -> dict:
     shared = [
         x for x in (f.get("fields") if isinstance(f.get("fields"), list) else []) if isinstance(x, dict)
     ]  # the fields EVERY row has, declared once
-    for item in (f.get("catalog") if isinstance(f.get("catalog"), list) else [])[:MAX_ROWS]:
+    for item in f.get("catalog") if isinstance(f.get("catalog"), list) else []:
         rid = item.get("id") if isinstance(item, dict) else None
         if not isinstance(rid, str) or not ID.match(rid) or any(r["id"] == rid for r in rows):
             continue
@@ -205,6 +222,10 @@ def clean_field(f: dict) -> dict:
             row["show_if"] = cond
         rows.append(row)
     out: dict = {"catalog": rows}
+    if f.get("label_from_channel") is True:  # the rows are named by the channel their id is, not by the package
+        out["label_from_channel"] = True
+    if f.get("show_id") is True:  # the line under a small row names the row's id, too
+        out["show_id"] = True
     if f.get("sortable") is True and (
         rows or isinstance(f.get("custom"), dict)
     ):  # the person puts the rows in order; stored as ``_order`` (own rows: the order of ``_custom``)
@@ -217,13 +238,17 @@ def clean_field(f: dict) -> dict:
             **(
                 {"name": False} if custom.get("name") is False else {}
             ),  # no name field: the app gives an own row its id itself (row_1, row_2, ...)
-            "max_rows": limit if isinstance(limit, int) and not isinstance(limit, bool) and 1 <= limit <= MAX_CUSTOM else 20,
+            "max_rows": limit if isinstance(limit, int) and not isinstance(limit, bool) and limit >= 1 else 0,  # 0 = as many as wanted
             "fields": [  # (no wish in an own row: the person says what it fills)
                 {k: v for k, v in fd.items() if not (k == "default" and fd["type"] == "interface")}
                 for fd in clean_fields(custom.get("fields"))
             ],
             **({"l10n": _l10n(custom.get("l10n"), {"label": 60})} if _l10n(custom.get("l10n"), {"label": 60}) else {}),
         }
+        from . import icons
+
+        if custom.get("icon") in icons.ICONS:  # one chip for every own row
+            out["custom"]["icon"] = custom["icon"]
         heads = f.get("headers")
         if isinstance(heads, dict):  # a second kind of own entry: a heading (only text fields; none given = one field ``title``)
             hf = [fd for fd in clean_fields(heads.get("fields")) if fd["type"] == "text"] or [
@@ -292,7 +317,7 @@ CATEGORY = {
         "service_due_km",
         "warnings",
     ),
-    "body": ("doors", "windows", "locked", *sorted(connectors.CLOSURE_CHANNELS)),
+    "body": ("doors", "windows", "locked", "alarm_state", *sorted(connectors.CLOSURE_CHANNELS)),
     "tyres": ("tyre_pressure_bar", *sorted(connectors.TYRE_CHANNELS)),
 }  # the groups of the list of interfaces (the rest is "info": position, vehicle number); a text ``iface.cat.<group>`` each
 
@@ -388,6 +413,12 @@ def localize(f: dict, lang: str, held: dict | None = None, own_pk: int | None = 
     catalog = []
     for row in f.get("catalog", []):
         done = {**row, **pick(row, ("label", "help", "group")), "fields": [field(fd) for fd in row["fields"]]}
+        if f.get("label_from_channel") and row["id"] in connectors.CLAIMABLE:  # the row is named as the channel is in the picker
+            from . import i18n
+            from .addons import channel_label
+
+            if (named := channel_label(row["id"], i18n.translator(lang))) != row["id"]:
+                done["label"] = named
         owner = (held or {}).get(row.get("interface") or "")
         if owner and owner["pk"] != own_pk:
             done["taken"], done["taken_pk"] = owner["name"], owner["pk"]
@@ -469,6 +500,29 @@ def _own_ids(used: set[str], prefix: str = "row"):
         yield f"{prefix}_{n}"
 
 
+def _name_id(typed: str) -> str:
+    """The id of a name a person typed, the way Home Assistant makes one: small letters, umlauts written out, every other sign ``_``; empty when
+    nothing is left. Only for a name that is no id yet - an id that is valid stays as it is (values and history hang on it)."""
+    text = unicodedata.normalize("NFKD", typed.strip().translate(slugs._MAP))
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    made = re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
+    if made and made[0].isdigit():
+        made = f"row_{made}"
+    return made[:32].rstrip("_")
+
+
+def _has_names(f: dict) -> bool:
+    """Own rows the person names, without a text field ``label`` of the package (that one is the name of the row then)."""
+    custom = f.get("custom") or {}
+    return custom.get("name") is not False and not any(fd["key"] == "label" for fd in custom.get("fields", []))
+
+
+def _own_label(form: dict, base: str, rid: str, old: dict | None) -> dict:
+    """The name as the person typed it, kept beside the id (``label``); nothing when it says the same as the id."""
+    name = str(form[base + "name"] or "").strip()[:60] if base + "name" in form else str((old or {}).get("label") or "")
+    return {"label": name} if name and name != rid else {}
+
+
 def from_form(f: dict, form: dict, old=None, placed: dict | None = None) -> dict:
     """The value of the setting as the form says it: every row of the catalogue (a row that is off is ``{"on": false}``) and, when the package allows own rows, the
     own rows that have an id or any value (``_custom``). ``old`` = the stored value: what the service wrote into the display lines stays, and an own row without a
@@ -493,10 +547,19 @@ def from_form(f: dict, form: dict, old=None, placed: dict | None = None) -> dict
         named = custom.get("name") is not False
         heads = f.get("headers")
         posted: list[tuple[str, str, bool]] = []  # (id as sent, the name of its fields, is a heading)
-        for n in range(custom["max_rows"]):
+        kept_ids = {str(r.get("id")) for r in before.get(CUSTOM) or [] if isinstance(r, dict) and r.get("id")}
+        sent = [int(m.group(1)) for k in form if (m := re.match(rf"{re.escape(key)}__~(\d+)__", k))]
+        for n in range(min(max(sent, default=-1) + 1, custom["max_rows"] or len(sent))):
             base = f"{key}__~{n}__"
             header = bool(heads) and form.get(base + "kind") == HEADER
             rid = re.sub(r"\s+", "_", str(form.get(base + "id") or "").strip().lower())[:32]
+            if named and not header and rid in kept_ids:
+                kept_ids.discard(rid)  # ONE row keeps a saved id; another that came back with it (an error page) is new
+            elif named and not header:  # a new row: its id is made from the name (once - a saved row keeps its id)
+                typed = str(form.get(base + "name") or form.get(base + "id") or "").strip()
+                rid = re.sub(r"\s+", "_", typed.lower())[:32]
+                if rid and not ID.match(rid):
+                    rid = _name_id(typed) or rid
             if header:
                 if _read(heads["fields"], form, base, defaults=False):  # a heading without a title is no heading
                     posted.append((rid, base, True))
@@ -536,6 +599,7 @@ def from_form(f: dict, form: dict, old=None, placed: dict | None = None) -> dict
                 **({"kind": HEADER} if header else {}),
                 **_read((heads if header else custom)["fields"], form, base),
                 **_kept((heads if header else custom)["fields"], stored.get(rid)),
+                **({} if header or not _has_names(f) else _own_label(form, base, rid, stored.get(rid))),
             }
             for rid, base, header in final
         ]
@@ -596,6 +660,7 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
     custom = f.get("custom")
     if custom:
         seen = {row["id"] for row in f.get("catalog", [])}
+        names: set[str] = set()  # the names the person reads: each once, too
         for n, got in enumerate(value.get(CUSTOM) or []):
             if not isinstance(got, dict):
                 continue
@@ -607,10 +672,15 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
                 continue
             found = _field_problems(custom["fields"], got)
             check(custom_interface_keys(f), got, found)
-            if not ID.match(str(got.get("id") or "")) or got["id"] in seen:
+            if (
+                not ID.match(str(got.get("id") or ""))
+                or got["id"] in seen
+                or (_has_names(f) and str(got.get("label") or got["id"]).casefold() in names)
+            ):
                 found["id"] = "err.items_id"
             else:
                 seen.add(got["id"])
+                names.add(str(got.get("label") or got["id"]).casefold())
             if found:
                 bad[f"~{n}"] = found
     return bad
@@ -731,13 +801,33 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
         for fd in shown:
             if fd["type"] == "interface":
                 fd["options"] = [
-                    {**o, "taken": taken_here[o["value"]]} if o["value"] in taken_here and not o.get("taken") else o for o in fd["options"]
+                    {**o, "taken": taken_here[o["value"]]} if o["value"] in taken_here and not o.get("taken") else o
+                    for o in fd["options"]
+                    if not fd.get("single")
+                    or o["value"] not in GROUPED
+                    or o["value"] == fd["value"]  # ``single``: the row sends one value only
                 ]
         return shown
+
+    def filled(item: dict) -> dict:
+        """The lines the app fills itself (``text``): there at once, without the service. A row that has no id yet shows none."""
+        if not any(fd.get("text") for fd in item["fields"]):
+            return item
+        held = {fd["key"]: fd.get("value") for fd in item["fields"]}
+        rid = str(item.get("id") or "")
+        made = [
+            {**fd, "value": held.get(fd.get("unless")) or (fd["text"].replace("{id}", rid) if rid else "")} if fd.get("text") else fd
+            for fd in item["fields"]
+        ]
+        return {**item, "fields": made}
 
     def compact(item: dict) -> dict:
         """A row with a line to read called ``last`` is drawn small: chip, name, that line, switch - its fields fold away. The chip is the icon of the row,
         else the one of the interface it has picked; an own row is named after that interface."""
+        item = filled(item)
+        if f.get("show_id"):
+            line = next((fd for fd in item["fields"] if fd.get("text")), None)  # a line the app fills says it better than the id
+            item = {**item, "show_id": (line.get("value") if line else item.get("id")) or ""}
         if not item["fields"] and item.get("icon"):  # nothing to fill in: chip, name, switch
             return {
                 **item,
@@ -751,7 +841,8 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
                 "open": False,
             }
         last = next((fd for fd in item["fields"] if fd["key"] == "last" and fd["type"] == "value"), None)
-        if last is None or not (item.get("icon") or any(fd["type"] == "interface" for fd in item["fields"])):
+        boxed = any(fd.get("box") for fd in item["fields"])  # a box at the foot belongs to a folding row, with or without a line ``last``
+        if (last is None and not boxed) or not (item.get("icon") or any(fd["type"] == "interface" for fd in item["fields"])):
             return item  # small only where there is something to tell the rows apart: an icon of their own or a picked interface
         iface = next((fd for fd in item["fields"] if fd["type"] == "interface" and fd["value"]), None)
         picked = next((o["label"] for o in iface["options"] if o["value"] == iface["value"]), "") if iface else ""
@@ -762,7 +853,7 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
             "channel_name": item.get("interface") or (iface["value"] if iface else ""),
             "chip": item.get("icon") or (CHANNEL_ICONS.get(iface["value"]) if iface else "") or "",
             "picked": picked,
-            "last": "" if last["value"] in ("", "–") else last["value"],
+            "last": "" if last is None or last["value"] in ("", "–") else last["value"],
             "more": [fd for fd in item["fields"] if fd is not last],
             "open": any(fd["error"] for fd in item["fields"]),
         }
@@ -784,6 +875,8 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
             groups.append(block)
         block["rows"].append(compact(item))
     out: dict = {"groups": groups, "custom": None, "sortable": bool(f.get("sortable"))}
+    if f.get("label_from_channel"):  # official channels: the heading says how many there are
+        out["count"] = len(catalog)
     if f.get("custom"):
         mine = []
         rows = [g for g in (value.get(CUSTOM) if isinstance(value.get(CUSTOM), list) else []) if isinstance(g, dict)]
@@ -814,7 +907,9 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
                     compact(
                         {
                             "id": str(got.get("id") or ""),
+                            "name": str((got.get("label") if _has_names(f) else "") or got.get("id") or ""),
                             "tone": tone,
+                            **({"icon": f["custom"]["icon"]} if f["custom"].get("icon") else {}),
                             "fields": own_fields(f["custom"]["fields"], got, errors, {**others, **here}),
                             "error": errors.get("id", ""),
                         }
@@ -833,6 +928,7 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
             "blank": compact(
                 {
                     "id": "",
+                    **({"icon": f["custom"]["icon"]} if f["custom"].get("icon") else {}),
                     "fields": own_fields(
                         f["custom"]["fields"],
                         {},
@@ -843,4 +939,7 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
                 }
             ),
         }
+    out["channels"] = any(
+        fd.get("type") == "interface" for fd in (f.get("custom") or {}).get("fields") or []
+    )  # what the rows are called in the count
     return out

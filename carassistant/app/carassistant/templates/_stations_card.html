@@ -16,8 +16,10 @@
       <a href="{{ vurl }}?go=1&amp;sort=distance{{ (keep ~ kq)|e }}#stations" class="{{ 'on' if s.sort == 'distance' }}" title="{{ _('stations.sort_distance') }}">{{ icon('map-marker-distance', 16) }}<span>{{ _('stations.sort_distance') }}</span></a>
     </nav>{% endif %}
   </div>
-  {# a country whose source needs a key of its own that is not saved yet: the search below (the field alone, grey) waits until it is (the gear symbol of the page opens the place for it): a warning (yellow, as every warning), the id keeps it in the card #}
-  {% if s.blocked %}<div class="flash warn" id="st-key"><span>{{ _('chg.key_first' if s.electric else 'stn.key_first', name=s.blocked.name) }}{% if s.blocked.key_url %} <a href="{{ s.blocked.key_url }}" target="_blank" rel="noopener" title="{{ _('settings.tk_link_title') }}">{{ _('settings.tk_link') }}</a>{% endif %}</span></div>{% endif %}
+  {% if s.off %}
+  {% if ask_online %}{% with back='/v/' ~ v.slug ~ '/fuel', frame='sub-card' %}{% include "_online_ask.html" %}{% endwith %}
+  {% else %}<div class="sub-card empty-state stn-state" id="st-err">{{ icon('globe', 36) }}<p>{{ _('err.search_off' if s.admin else 'err.search_off_user') }}</p>{% if s.admin %}<div class="es-act"><a class="button primary" href="{{ base }}/settings/system#online">{{ icon('settings', 16) }}<span>{{ _('map.open_settings') }}</span></a></div>{% endif %}</div>{% endif %}
+  {% else %}
   {# every other message stands ABOVE the tabs and the field: the key that is missing, the plugs of the car, the position the car has not reported #}
   {% if s.electric and s.searched %}
   {% set plug_txt %}{% for p in s.plugs %}{{ _('plug.' ~ p) }}{{ ' · ' if not loop.last }}{% endfor %}{% endset %}
@@ -31,7 +33,7 @@
     <input type="hidden" name="lon" id="st-lon" value="{{ request.query_params.get('lon', '') if s.where == 'me' else '' }}">
     {# nothing chosen yet (no search so far): BOTH tabs stand in a grey tone (.idle); after the choice the chosen one is lit (green). While the search waits for a key neither tab can be pressed: the bar is not shown, the (grey) field stands alone #}
     <nav class="seg-tabs{{ ' idle' if not s.searched }}" id="st-bar" aria-label="{{ _('stn.where') }}"{{ ' hidden' if s.blocked }}>
-      <a href="{{ vurl }}{{ s.link(lat='', lon='', addr='')|e if s.electric else '?go=1&amp;sort=' ~ s.sort ~ (kq|e) ~ '#stations' }}" id="st-car" class="{{ 'on' if s.searched and s.where == 'car' }}{{ '' if s.car_pos and not s.blocked else ' off' }}"{% if s.blocked or not s.car_pos %} aria-disabled="true" tabindex="-1"{% endif %}>{{ icon('car', 18) }}<span>{{ v.name }}</span></a>
+      <a href="{{ vurl }}{{ s.link(lat='', lon='', addr='')|e if s.electric else '?go=1&sort=' ~ s.sort ~ kq ~ '#stations' }}" id="st-car" class="{{ 'on' if s.searched and s.where == 'car' }}{{ '' if s.car_pos and not s.blocked else ' off' }}"{% if s.blocked or not s.car_pos %} aria-disabled="true" tabindex="-1"{% endif %}>{{ icon('car', 18) }}<span>{{ v.name }}</span></a>
       <a href="#stations" id="st-me" class="{{ 'on' if s.searched and s.where == 'me' }}{{ ' off' if s.blocked }}"{% if s.blocked %} aria-disabled="true" tabindex="-1"{% endif %}>{{ icon('pin', 18) }}<span>{{ _('stn.me') }}</span></a>
     </nav>
     {# an address, where the car has no position (or the phone cannot tell its own: the script shows it then): the field has its own button, like the search of the map. Where there is no car position AND the phone cannot tell its own, the bar of the two tabs has nothing to offer: the script takes it away and the field stands alone #}
@@ -41,15 +43,18 @@
       <button class="icon-btn" aria-label="{{ _('map.search_btn') }}" title="{{ _('map.search_btn') }}"{{ ' disabled' if s.blocked }}>{{ icon('magnify', 20) }}</button>
     </div>
   </form>
-  {# what the search says AFTER the field (the position could not be read, no place for the address ...) stands right under it - the id keeps it out of the notice slot at the top of the page #}
-  <div class="flash err" id="st-msg" hidden></div>
-  {% if s.error %}<div class="flash err" id="st-err"><span>{{ _(s.error) }}{% if s.error == 'err.address_map_off' %} <a href="{{ base }}/settings/system#online">{{ _('map.open_settings') }}</a>{% endif %}</span></div>{% endif %}
+  {# ONE box for what the search says, where its results appear: it starts, or why it cannot. The look of "nothing there yet" (a big symbol centred above one #}
+  {# centred sentence, the way on under it). The id keeps it out of the notice slot at the top of the page; while #st-wait turns, everything after it is hidden (CSS). #}
+  <div class="sub-card empty-state stn-state warn" id="st-msg" role="alert" hidden>{{ icon('alert-outline', 36) }}<p></p></div>
+  {% if s.blocked %}<div class="sub-card empty-state stn-state" id="st-key">{{ icon('key-variant', 36) }}<p>{{ _('chg.key_first' if s.electric else 'stn.key_first', name=s.blocked.name) }}</p>{% if s.blocked.key_url %}<div class="es-act"><a class="button primary" href="{{ s.blocked.key_url }}" target="_blank" rel="noopener" title="{{ _('settings.tk_link_title') }}">{{ icon('key-variant', 16) }}<span>{{ _('settings.tk_link') }}</span></a></div>{% endif %}</div>{% endif %}
+  {% if s.error %}<div class="sub-card empty-state stn-state warn" id="st-err" role="alert">{{ icon('alert-outline', 36) }}<p>{{ _(s.error) }}</p></div>{% endif %}
   {% if s.electric and s.searched %}
   <nav class="seg-tabs stn-filter" aria-label="{{ _('chg.min_power') }}">
     <a href="{{ vurl }}{{ s.link(kw='')|e }}" class="{{ 'on' if not s.min_kw }}">{{ icon('lightning-bolt', 16) }}<span>{{ _('chg.any_power') }}</span></a>
     {% for kw in (22, 50, 150) %}<a href="{{ vurl }}{{ s.link(kw=kw)|e }}" class="{{ 'on' if s.min_kw == kw }}"><span>≥ {{ kw }} kW</span></a>{% endfor %}
   </nav>
   {% endif %}
+  <div class="sub-card empty-state stn-state" id="st-wait" role="status" hidden><span class="stn-spin">{{ icon('loading', 36) }}</span><p data-search="{{ _('stn.searching') }}" data-locate="{{ _('stn.locating') }}">{{ _('stn.searching') }}</p></div>
   {% if s.searched and not s.error %}
     {% if s.where == 'addr' and s.place %}<p class="muted stn-at">{{ icon('pin', 14) }} {{ _('stn.addr_at', place=s.place) }}</p>{% endif %}
     {% if s.results %}
@@ -84,5 +89,6 @@
     {# ONE explanation under the list (never two hints one below the other): the star of a Polish price first, then where the stations come from #}
     <p class="hint">{{ icon('info', 14) }} <span>{% if plcap %}{{ _('pl.hint', date=fdate(plcap.date)) }}<br>{% endif %}{{ _('chg.attr_osm') if (s.electric and s.source == 'osm') else (_('stations.attr_tk') if s.source == 'tankerkoenig' else (s.info.attribution or _('stations.attr_osm'))) }}</span></p>
   {% endif %}
+  {% endif %}{# (not s.off) #}
 </section>
 {% endwith %}

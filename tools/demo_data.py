@@ -444,6 +444,7 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
     _store(conn, vid, "brake_fluid_low", "no")
     _store(conn, vid, "consumption", "16.8" if electric else ("2.6" if phev else "5.4"))
     _store(conn, vid, "parking_brake", "yes")
+    _store(conn, vid, "alarm_state", "armed")
     _store(conn, vid, "service_due_days", "25" if electric else "12")
     if not electric:
         _store(conn, vid, "service_due_km", "850")

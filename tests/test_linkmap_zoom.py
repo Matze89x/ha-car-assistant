@@ -200,3 +200,19 @@ def test_the_page_names_what_is_connected_and_the_legend_says_which_way_a_write_
     assert "a plugin writes (left to right)" in text and "a plugin reads (right to left)" in text
     assert "connected - no data yet" in text
     assert "Connected, but no data has flowed yet" in text  # not the "nothing seen" text: something IS connected
+
+
+def test_every_own_channel_stands_for_itself_at_the_very_bottom(world):
+    with db.tx() as conn:
+        _plugin(conn, "p-one", "Plugin One")
+        for name in ("p_one.boost", "p_one.soot"):
+            conn.execute("INSERT INTO vehicle_signals(vehicle_id, name, value, updated) VALUES(1, ?, '1', datetime('now'))", (name,))
+        _call(conn, "p-one", "POST", "signals", {"signals": {"p_one.boost": 1, "p_one.soot": 2}})
+        body = linkmap_zoom.model(conn, 1)
+    last = body["groups"][-1]
+    assert last["area"] == "signals" and last["name"] == "Own channels"
+    own = {c["key"]: c for c in last["channels"] if c["kind"] == "own"}
+    assert set(own) == {"signals.p_one.boost", "signals.p_one.soot"} and "signals.*" not in {c["key"] for c in last["channels"]}
+    assert own["signals.p_one.boost"]["users"][0]["plugin"] == "p-one" and own["signals.p_one.boost"]["label"] == "p_one.boost"
+    d = world.get("/v/1/plugins/connections/detail.json?kind=channel&id=signals.p_one.boost").json()
+    assert d["signals"][0]["value"] == "1" and d["connections"][0]["plugin_name"] == "Plugin One"

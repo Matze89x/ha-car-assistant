@@ -15,7 +15,7 @@
       <button type="button" class="ghost-btn small ib" data-rec-open aria-label="{{ _('btn.edit') }}" title="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}</button>
     </div>
     <div class="rec-inline">
-      <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid">
+      <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid" data-odo="{{ odo_prefill or '' }}">
         {% for f in form_fields(entity) %}
           {% set own = form if edit_id == r['id'] else none %}
           {% if own %}{% set val = own.get(f.name) %}

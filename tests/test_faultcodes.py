@@ -657,7 +657,9 @@ def test_the_security_page_has_overview_security_and_diagnosis_when_the_car_repo
     base = f"/v/{slug(vid)}/security"
     ov = client.get(base).text
     assert _tab_keys(ov) == ["", "security", "diagnosis"] and 'aria-current="page"' in ov
-    assert ov.count("sec-pair") >= 1 and ov.count('class="sh-open"') == 2  # the two big tiles, each with its way to the tab
+    assert (
+        ov.count("sec-pair") >= 1 and ov.count('class="sh-open sh-tap"') == 2 and ">Details<" not in ov
+    )  # the two big tiles, each tappable as a whole - no "Details" written in them (owner)
     assert "P0420" not in ov and "dg-unit" not in ov and "Front left door" in ov  # the codes are not on the Overview
     assert "2 fault codes" in ov
     sec = client.get(f"{base}?tab=security").text
@@ -692,8 +694,9 @@ def _start_button(page: str, action: str) -> str:
 
 
 def _in_its_slot(page: str, action: str) -> bool:
-    """The first tile of the page keeps the start button in the slot ``act`` (``.sh-do``) - after the picture and the words, never inside them."""
-    tile = page.split('<section class="card sh')[1].split("</section>")[0]
+    """The tile with the start button keeps it in the slot ``act`` (``.sh-do``) - after the picture and the words, never inside them.
+    (It need not be the first tile: the car from above stands on top of the page, also when the car reports nothing.)"""
+    tile = next((t.split("</section>")[0] for t in page.split('<section class="card sh')[1:] if action in t.split("</section>")[0]), "")
     before, _, slot = tile.partition('class="sh-do"')
     return bool(slot) and action in slot and action not in before and 'class="sh-main"' in before
 

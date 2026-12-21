@@ -37,6 +37,7 @@ The lines that start with `[car 1] home-assistant` are the lines the app writes 
 The log of the add-on is what people copy into a forum, so it is written to be safe to copy - at every level:
 
 - **No token, password or key.**
+- **No vehicle identification number (VIN).** It reads `***VIN***` - here, in the log, the data traffic, the data points and the history of a plugin. The pages of the car itself show it.
 - **No value of the car** (position, odometer, tank level ...): a delivery names the fields and what became of each (*stored*, *ignored*), never the numbers.
 - **No address with numbers or a token in it, no query, no body.** A request is called by the *pattern* of its route (`/v/{vid}/fuel`), not by what was asked for. The checks of the watchdog and the files of the app's own styles and scripts are left out.
 - **No name of a person.** A command says what was sent, not who pressed the button - that stands on the *Logs* page of the plugin.
@@ -45,6 +46,18 @@ The log of the add-on is what people copy into a forum, so it is written to be s
 The libraries the app uses are heard only from warning on, whatever the level is, so `debug` shows the app and not its parts.
 
 Still read what you copy before you post it.
+
+## Deleting what a plugin left behind
+
+*Delete* at the foot of a plugin's *Logs* page opens a window where you tick what goes. Only the first box is ticked beforehand, and only what is ticked is removed, only for this plugin:
+
+- **Log lines and traffic:** its log lines and the watched calls.
+- **Data points and history:** the last value of every name it sent, and the history of the connection map.
+- **Raw data and connection map:** what it delivered last, field by field, and the lines of the connection map.
+- **Car values (only from this plugin):** values no other source sent or wrote since, with their chart samples. The odometer, the place of the car and its number stay.
+- **Plugin settings:** every setting back to what the package brings; rows you added or switched on go with their values. The token stays.
+
+Deleted car values and settings cannot be restored. Data points and map fill again with the next delivery. On the settings page of the plugin, *Clear* empties only its log lines or only its raw data.
 
 ## Mistakes of a plugin (since 0.9.0)
 

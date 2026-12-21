@@ -401,6 +401,7 @@ async def flow_post(request: Request, vid: int, aid: int):
         _carry.pop((form.get("carry") or "")[:40], None)  # the check passed: the passwords kept for a follow-up question are forgotten
         refused = ""
         with db.tx() as conn:
+            conn.execute("BEGIN IMMEDIATE")  # (the plugin writes its settings, too: nobody writes between reading them and saving them)
             if keys:
                 addons.save_flow_values(conn, addons.get(conn, vid, aid), form, keys)
             changes = answer.get("settings")
@@ -430,11 +431,11 @@ async def flow_post(request: Request, vid: int, aid: int):
             )
         if cur["type"] == "check":  # on to the next step, with what the plugin said ("Logged in as ...")
             if step >= len(steps):
-                return _finish(request, vid, aid, carried)
+                return await run_in_threadpool(_finish, request, vid, aid, carried)
             return page(request, vid, aid, step + 1, carried, result={"ok": True, "message": message} if message else None)
 
     if do == "finish" or (do == "next" and step >= len(steps)):
-        return _finish(request, vid, aid, carried)
+        return await run_in_threadpool(_finish, request, vid, aid, carried)
     return page(request, vid, aid, step + 1, carried)
 
 
@@ -506,13 +507,14 @@ async def _oauth_post(request, vid: int, aid: int, step: int, cur: dict, addon: 
     if not connected:
         return page(request, vid, aid, step, carried, result={"ok": False, "message": tr("oauth.need_login")}, status=409)
     if do == "finish" or step >= len(steps):
-        return _finish(request, vid, aid, carried)
+        return await run_in_threadpool(_finish, request, vid, aid, carried)
     return page(request, vid, aid, step + 1, carried)
 
 
 def _finish(request: Request, vid: int, aid: int, carried: str):
     """The last step: the plugin counts as set up (a plugin that has no token yet gets one here, shown once)."""
     with db.tx() as conn:
+        conn.execute("BEGIN IMMEDIATE")  # (set_up writes the settings back as it read them: not over what the plugin wrote meanwhile)
         addon = addons.get(conn, vid, aid)
         if addon is None:
             return go(request, f"/v/{vid}/plugins", "addon.err_id")

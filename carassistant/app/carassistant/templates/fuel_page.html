@@ -141,7 +141,7 @@
     {% if head %}<h2 class="rec-month"><span>{{ head.title }}</span></h2>{% endif %}
     {% set ru = unit %}
     {% set draft = r['amount'] is none and r['auto_kind'] %}
-    <article class="rec rcpt rec-tap{{ ' editing' if edit_id == r['id'] }}" id="fuel-{{ r['id'] }}" tabindex="0" data-rec-edit>
+    <article class="rec rcpt{{ ' editing' if edit_id == r['id'] }}" id="fuel-{{ r['id'] }}" data-rec-edit>
       <div class="rcpt-head"><span>{{ fdate(r['date']) }}</span><span>{{ r['station'] or '' }}</span></div>
       <div class="rcpt-line"><h3>{% if draft %}{{ _('fuel.todo_charge_title' if r['auto_kind'] == 'charge' else 'fuel.todo_title') }}{% else %}{{ fnum(units.v(r['amount'], ru), 1) if r['amount'] is not none else '–' }} {{ units.vol_unit(ru) }}{% endif %}</h3>
         {% if r['price_total'] is not none %}<span class="rcpt-price">{{ fnum(r['price_total'], 2) }} {{ units.cur }}{% if r['paid_cur'] and r['paid_total'] is not none %} <small class="muted">({{ fnum(r['paid_total'], 2) }} {{ money_label(r['paid_cur']) }})</small>{% endif %}</span>{% elif draft %}<span class="badge soon">{{ _('fuel.to_complete') }}</span>{% endif %}</div>

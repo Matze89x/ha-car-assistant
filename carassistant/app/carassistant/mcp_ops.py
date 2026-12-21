@@ -17,7 +17,24 @@ import sqlite3
 import time
 from datetime import UTC, datetime, timedelta
 
-from . import STAGE, addons, appupdate, autoupdate, claims, config, connectors, db, events, i18n, pluginsvc, scans, sources, trips, units
+from . import (
+    STAGE,
+    addons,
+    appupdate,
+    autoupdate,
+    claims,
+    config,
+    connectors,
+    db,
+    events,
+    i18n,
+    pluginsvc,
+    routes,
+    scans,
+    sources,
+    trips,
+    units,
+)
 from .mcp import _VEHICLE, MAX_ROWS, Result, ToolError, _clean, _int, _schema, defer, redact
 
 _STARTED = time.time()
@@ -387,10 +404,7 @@ def t_list_trips(conn, args):
     by_trip: dict[int, list[sqlite3.Row]] = {}
     if (track or points_wanted) and rows:
         ids = [r["id"] for r in rows]
-        for p in conn.execute(
-            f"SELECT trip_id, seq, lat, lon, ts FROM trip_points WHERE trip_id IN ({','.join('?' * len(ids))}) ORDER BY trip_id, seq", ids
-        ):
-            by_trip.setdefault(p["trip_id"], []).append(p)
+        by_trip = routes.points_many(conn, ids)
     gap_min = _int(args, "gap_minutes", 5, 1, 120)
     cap = _int(args, "max_points", 200, 2, 500)
     out = []
@@ -455,6 +469,8 @@ def t_get_plugin_settings(conn, args):
 def t_set_plugin_settings(conn, args):
     """Change some settings of a plugin - the same checks as the settings page. Passwords, tokens, keys, lists, catalogues and interface menus are
     refused (those are set on the page); nothing is stored when one value is wrong; no token is made; the service restarts exactly as after the page."""
+    if not conn.in_transaction:  # (in a batch of calls something was written before: the lock is held already)
+        conn.execute("BEGIN IMMEDIATE")  # (the plugin writes its settings, too: nobody writes between reading them and saving them)
     vid = _vehicle_of(conn, args)
     a = _addon(conn, vid, args.get("plugin"))
     values = args.get("values")

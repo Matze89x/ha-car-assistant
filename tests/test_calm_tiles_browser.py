@@ -22,7 +22,7 @@ MEASURE = """JSON.stringify((function () {
       var b = r(t), pic = t.querySelector('.car-top, .sh-ring'), art = t.querySelector('.sh-art'), title = t.querySelector('.sh-title');
       return {calm: t.classList.contains('sh-calm'), left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom),
         pic: Math.round(r(pic).width), picOff: rd(Math.abs(mid(pic) - mid(t))), titleOff: rd(Math.abs(mid(title) - mid(t))), above: r(art).bottom <= r(title).top + 1,
-        check: !!t.querySelector('.sh-ring-c .ico'), stage: Math.round(r(art).height)};
+        check: !!t.querySelector('.sh-ring .sh-check'), stage: Math.round(r(art).height)};
     })};
 })())"""
 

@@ -90,6 +90,7 @@ plugins:
             Integrations: Integrationen
             Plugin API: Plugin-API
             All channels on one page: Alle Kanäle auf einer Seite
+            Convert values: Werte umwandeln
             Sources and packages: Quellen und Pakete
             Share your plugin: Plugin teilen
             Examples: Beispiele
@@ -173,6 +174,7 @@ nav:
       - Integrations: integrations.md
       - Plugin API: api.md
       - All channels on one page: channels.md
+      - Convert values: conversion.md
       - Sources and packages: sources.md
       - Share your plugin: publish.md
       - Examples: examples/README.md

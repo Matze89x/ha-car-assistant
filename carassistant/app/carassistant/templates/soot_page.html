@@ -1,37 +1,48 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
-{# The soot filter of a diesel (soot_web.py): the figures the car reports, what they mean, the limits of the person. A mirror, never a diagnosis. #}
+{# The soot filter of a diesel (soot_web.py): the figures the car reports as tiles, the regenerations seen, the person's limits, the words explained (folded).
+   A mirror, never a diagnosis. #}
 {{ page_head('cloud-outline', _('dpf.title'), help='soot-filter') }}
-<h2 class="vd-group-h">{{ _('dpf.page.now') }}</h2>
 <section class="card">
   {% if d.ready %}
-  <dl class="facts">
-    {% if d.soot is not none %}<dt>{{ _('dpf.page.soot') }}</dt><dd>{{ fnum(d.soot, 1) }} g</dd>{% endif %}
-    {% if d.km is not none or d.hours is not none %}<dt>{{ _('dpf.regen') }}</dt><dd>{% if d.km is not none %}{{ fnum(units.d(d.km)) }} {{ units.dist_unit }}{% endif %}{% if d.km is not none and d.hours is not none %} · {% endif %}{% if d.hours is not none %}{{ fnum(d.hours, 1) }} h{% endif %}</dd>{% endif %}
-    {% if d.aborted is not none %}<dt>{{ _('dpf.page.aborted') }}</dt><dd>{{ d.aborted }}</dd>{% endif %}
-    {% if d.ash is not none %}<dt>{{ _('dpf.page.ash') }}</dt><dd>{{ fnum(d.ash, 1) }} g</dd>{% endif %}
-  </dl>
+  <div class="dpf-now">
+    {% if d.soot is not none %}<div class="tg"><i>{{ _('dpf.page.soot') }}</i><b>{{ fnum(d.soot, 1) }} g</b>{% if d.tone %}<small class="{{ d.tone }}">{{ _('dpf.head.' ~ d.tone) }}</small>{% endif %}</div>{% endif %}
+    {% if d.next %}<div class="tg"><i>{{ _('dpf.page.next') }}</i><b>{% if d.next.left %}{{ _('dpf.next_in', km=fnum(units.d(d.next.left), 0) ~ ' ' ~ units.dist_unit) }}{% else %}{{ _('dpf.next_now') }}{% endif %}</b><small>{{ _('dpf.page.estimate') }}</small></div>
+    {% elif d.km is not none %}<div class="tg"><i>{{ _('dpf.page.next') }}</i><b>–</b><small>{{ _('dpf.next_learn') }}</small></div>{% endif %}
+    {% if d.km is not none or d.hours is not none %}<div class="tg"><i>{{ _('dpf.regen') }}</i><b>{% if d.km is not none %}{{ fnum(units.d(d.km)) }} {{ units.dist_unit }}{% else %}{{ fnum(d.hours, 1) }} h{% endif %}</b>{% if d.km is not none and d.hours is not none %}<small>{{ fnum(d.hours, 1) }} h</small>{% endif %}</div>{% endif %}
+    {% if d.aborted is not none %}<div class="tg"><i>{{ _('dpf.page.aborted') }}</i><b>{{ d.aborted }}</b></div>{% endif %}
+    {% if d.ash is not none %}<div class="tg"><i>{{ _('dpf.page.ash') }}</i><b>{{ fnum(d.ash, 1) }} g</b>{% if d.ash_max %}<small>{{ _('dpf.page.of', m=fnum(d.ash_max)) }}</small>{% endif %}</div>{% endif %}
+  </div>
   {% else %}
   <div class="empty-state">{{ icon('cloud-outline', 36) }}<p>{{ _('dpf.page.none') }}</p></div>
   {% endif %}
 </section>
-<h2 class="vd-group-h">{{ _('dpf.page.h_what') }}</h2>
 <section class="card">
-  {% set t = _('dpf.page.t_soot').split(':', 1) %}<p><b>{{ t[0]|trim }}:</b> {{ t[1]|trim }}</p>
-  {% set t = _('dpf.page.t_regen').split(':', 1) %}<p><b>{{ t[0]|trim }}:</b> {{ t[1]|trim }}</p>
-  {% set t = _('dpf.page.t_aborted').split(':', 1) %}<p><b>{{ t[0]|trim }}:</b> {{ t[1]|trim }}</p>
-  {% set t = _('dpf.page.t_ash').split(':', 1) %}<p><b>{{ t[0]|trim }}:</b> {{ t[1]|trim }}</p>
+  <h2>{{ icon('refresh') }} {{ _('dpf.page.h_next') }}</h2>
+  {% if d.seen %}
+  <ul class="kv-list">{% for r in d.seen|reverse %}<li><b>{{ fdate(r['at'][:10]) }}</b><span>{{ _('dpf.page.after', km=fnum(units.d(r['km']), 0) ~ ' ' ~ units.dist_unit) }}{% if r['h'] %} · {{ fnum(r['h'], 1) }} h{% endif %}</span></li>{% endfor %}</ul>
+  <p class="hint">{{ icon('info', 14) }} {{ _('dpf.page.next_how') }}</p>
+  {% else %}
+  <div class="empty-state es-in">{{ icon('refresh', 20) }}<p>{{ _('dpf.page.none_seen') }}</p></div>
+  {% endif %}
 </section>
-<h2 class="vd-group-h">{{ _('dpf.page.h_limits') }}</h2>
 <section class="card">
-  <dl class="facts">
-    <dt>{{ _('dpf.o_warn') }}</dt><dd>{% if d.warn %}{{ _('dpf.o_grams', n=fnum(d.warn)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</dd>
-    <dt>{{ _('dpf.o_red') }}</dt><dd>{% if d.red %}{{ _('dpf.o_grams', n=fnum(d.red)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</dd>
-    <dt>{{ _('dpf.o_ash') }}</dt><dd>{% if d.ash_max %}{{ _('dpf.o_grams', n=fnum(d.ash_max)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</dd>
-  </dl>
-  {% if d.from_car %}<p>{{ _('dpf.page.from_car') }}</p>{% endif %}
-  <p>{{ _('dpf.page.limits') }}</p>
+  <h2>{{ icon('settings') }} {{ _('dpf.page.h_limits') }}</h2>
+  <ul class="kv-list">
+    <li><b>{{ _('dpf.o_warn') }}</b><span>{% if d.warn %}{{ _('dpf.o_grams', n=fnum(d.warn)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</span></li>
+    <li><b>{{ _('dpf.o_red') }}</b><span>{% if d.red %}{{ _('dpf.o_grams', n=fnum(d.red)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</span></li>
+    <li><b>{{ _('dpf.o_ash') }}</b><span>{% if d.ash_max %}{{ _('dpf.o_grams', n=fnum(d.ash_max)) }}{% else %}{{ _('dpf.o_off') }}{% endif %}</span></li>
+    <li><b>{{ _('dpf.o_regen') }}</b><span>{% if d.own_every %}{{ fnum(units.d(d.own_every), 0) }} {{ units.dist_unit }}{% else %}{{ _('dpf.o_learn') }}{% endif %}</span></li>
+  </ul>
+  <p class="hint">{{ icon('info', 14) }} <span>{% if d.from_car %}{{ _('dpf.page.from_car') }} {% endif %}{{ _('dpf.page.limits') }}</span></p>
+</section>
+<section class="card">
+  <h2>{{ icon('info') }} {{ _('dpf.page.h_what') }}</h2>
+  {% for key, ic in (('t_soot', 'cloud-outline'), ('t_regen', 'refresh'), ('t_aborted', 'close'), ('t_ash', 'delete-outline')) %}
+  {% set t = _('dpf.page.' ~ key).split(':', 1) %}
+  <details class="set-fold dpf-fold"><summary>{{ icon(ic, 16) }}<span>{{ t[0]|trim }}</span>{{ icon('chevron-down', 18) }}</summary><p class="muted">{{ t[1]|trim }}</p></details>
+  {% endfor %}
   <p class="hint">{{ icon('info', 14) }} {{ _('dpf.page.mirror') }}</p>
 </section>
 {% endblock %}

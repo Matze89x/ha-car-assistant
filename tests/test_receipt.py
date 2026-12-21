@@ -440,7 +440,7 @@ def test_the_odometer_on_the_dashboard_is_a_flip_card_that_shows_the_last_readin
     assert "odo-flip open" not in page and 'class="odo-close"' not in page  # shown from the front; a tap outside turns it back
     assert 'placeholder="12,345"' in page  # the last reading is the hint in the box - not text to delete
     assert (
-        'name="odometer" inputmode="numeric" pattern="[0-9 .,]*" maxlength="9" autocomplete="off" value' not in page
+        'name="odometer" inputmode="numeric" pattern="[0-9\\s.,\']*" maxlength="9" autocomplete="off" value' not in page
     )  # and nothing is typed for you
 
 

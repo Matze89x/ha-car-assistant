@@ -391,7 +391,6 @@ def test_a_user_who_is_not_an_administrator_cannot_touch_the_system(ing, ext):
         ("/settings/datetime", {"date_format": "iso"}),
         ("/settings/navigation", {"nav": "osm"}),
         ("/settings/mqtt-check", {}),
-        ("/settings/pl-price", {}),
         ("/settings/google", {}),
         ("/integrations/mqtt", {"host": "evil.example.net"}),
         ("/integrations/homeassistant", {}),

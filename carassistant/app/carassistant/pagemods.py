@@ -368,6 +368,8 @@ def api_write(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, page: di
 
 
 def get(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, row_id: int) -> dict | None:
+    if row_id.bit_length() > 63:  # (a plugin or an address may name any number; the database takes 64 bits)
+        return None
     r = conn.execute(
         "SELECT id, page, data FROM module_rows WHERE id = ? AND vehicle_id = ? AND addon_id = ?", (row_id, vehicle_id, addon_id)
     ).fetchone()
@@ -421,10 +423,33 @@ def byte_diff(old: str, new: str) -> dict:
     }
 
 
+# on an entry whose package was removed: the names of its access-code fields (like ``_bits``: no field of a package begins with "_")
+KEPT_CODES = "_codes"
+
+
+def keep_codes_known(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, manifest: dict) -> None:
+    """The entries stay when a package is removed. Without its description nothing would tell which of their values are access codes, and a backup
+    without a passphrase would hold them readable: each entry keeps the names."""
+    for page in manifest.get("pages", []):
+        if codes := " ".join(sorted(secret_keys(page))):
+            rows = conn.execute(
+                "SELECT id, data FROM module_rows WHERE vehicle_id = ? AND addon_id = ? AND page = ?", (vehicle_id, addon_id, page["id"])
+            ).fetchall()
+            for r in rows:
+                update(conn, r["id"], {**json.loads(r["data"] or "{}"), KEPT_CODES: codes})
+
+
 def _secrets_of(conn: sqlite3.Connection, vehicle_id: int) -> dict[tuple[str, str], set[str]]:
-    """(integration, page) -> its access-code fields, from the manifests of the car's integrations."""
+    """(package, page) -> its access-code fields, from the manifests of the car's integrations and plugins and, for the entries of a removed one,
+    from what they kept (``keep_codes_known``)."""
     found: dict[tuple[str, str], set[str]] = {}
-    for r in conn.execute("SELECT addon_id, manifest FROM vehicle_addons WHERE vehicle_id = ? AND kind = 'integration'", (vehicle_id,)):
+    for r in conn.execute(
+        "SELECT addon_id, page, data FROM module_rows WHERE vehicle_id = ? AND instr(data, ?)", (vehicle_id, f'"{KEPT_CODES}"')
+    ):
+        names = json.loads(r["data"]).get(KEPT_CODES)
+        if isinstance(names, str):
+            found.setdefault((r["addon_id"], r["page"]), set()).update(names.split())
+    for r in conn.execute("SELECT addon_id, manifest FROM vehicle_addons WHERE vehicle_id = ?", (vehicle_id,)):
         try:
             pages = json.loads(r["manifest"]).get("pages", [])
         except ValueError:
@@ -435,7 +460,7 @@ def _secrets_of(conn: sqlite3.Connection, vehicle_id: int) -> dict[tuple[str, st
                     f["key"] for f in p["fields"] if isinstance(f, dict) and f.get("type") == "secret" and isinstance(f.get("key"), str)
                 }
                 if keys:
-                    found[(r["addon_id"], str(p.get("id")))] = keys
+                    found.setdefault((r["addon_id"], str(p.get("id"))), set()).update(keys)
     return found
 
 
@@ -455,16 +480,96 @@ def export(conn: sqlite3.Connection, vehicle_id: int, secrets: bool = False) -> 
     secret = {} if secrets else _secrets_of(conn, vehicle_id)
     out = []
     for r in conn.execute(
-        "SELECT addon_id, page, sort, data FROM module_rows WHERE vehicle_id = ? ORDER BY addon_id, page, sort, id", (vehicle_id,)
+        "SELECT addon_id, page, sort, data, created_at FROM module_rows WHERE vehicle_id = ? ORDER BY addon_id, page, sort, id",
+        (vehicle_id,),
     ):
         drop = secret.get((r["addon_id"], r["page"]), ())
         data = {k: v for k, v in json.loads(r["data"] or "{}").items() if k not in drop}
-        out.append({"addon_id": r["addon_id"], "page": r["page"], "sort": r["sort"], "data": data})
+        out.append({"addon_id": r["addon_id"], "page": r["page"], "sort": r["sort"], "data": data, "created_at": r["created_at"]})
     return out
 
 
-def restore(conn: sqlite3.Connection, vehicle_id: int, entries) -> None:
-    for e in (entries if isinstance(entries, list) else [])[: MAX_ROWS * 6]:
+_NUMBER = (int, float)
+# the state of the reminders and additive plans (reminders.py): every key it reads and what it may hold - a file made by hand must not break Home
+_STATE = {
+    "km": _NUMBER,
+    "fuel_id": (int,),
+    "since": (str,),
+    "step": (int,),
+    "range_km": _NUMBER,
+    "on": (bool,),
+    "ask": (bool,),
+    "stops": (list,),
+    "choices": (list,),
+    "hist": (list,),
+}
+_HIST = {
+    "date": (str, type(None)),
+    "at": (str,),
+    "answered": (str,),
+    "label": (str,),
+    "amount": (str,),
+    "dose": (bool,),
+    "filled": (bool, type(None)),
+    "odometer": (*_NUMBER, type(None)),
+    "fuel_id": (int, type(None)),
+}
+
+
+def _known(raw: dict, kinds: dict) -> dict:
+    """The keys of ``kinds`` whose value is of their kind; texts and lists are cut, a number that is no sane one is left out."""
+    out = {}
+    for key, kind in kinds.items():
+        if key not in raw or type(raw[key]) not in kind:  # (the exact type: a yes is no number)
+            continue
+        value = raw[key]
+        if type(value) in _NUMBER and not -1e12 < value < 1e12:  # (NaN fails this as well)
+            continue
+        out[key] = value[:500] if isinstance(value, str) else value[:100] if isinstance(value, list) else value
+    return out
+
+
+def _renumbered(state: dict, refuels: dict) -> dict:
+    """A restored refuel has a new number (``refuels`` is {old: new}). A count goes on behind the newest one it had seen; a line of the history keeps its own."""
+    for mine in state.values():
+        if isinstance(mine, dict) and isinstance(mine.get("fuel_id"), int):
+            seen = mine["fuel_id"]
+            mine["fuel_id"] = max((new for old, new in refuels.items() if old <= seen), default=0)
+            for entry in mine.get("hist") or []:
+                if entry.get("fuel_id") is not None:
+                    entry["fuel_id"] = refuels.get(entry["fuel_id"])
+    return state
+
+
+def _state(data: dict, refuels: dict) -> dict:
+    """The ``_state`` row of a backup: ``{rule: where its count and plan stand}``, checked key by key, the refuels under their new numbers."""
+    from .reminders import MAX_HIST
+
+    out = {}
+    for rule, raw in list(data.items())[:50]:
+        mine = _known(raw, _STATE) if isinstance(raw, dict) else {}
+        if "km" not in mine or "fuel_id" not in mine:
+            continue  # (no count: it starts again from now)
+        if "hist" in mine:
+            mine["hist"] = [_known(h, _HIST) for h in mine["hist"][:MAX_HIST] if isinstance(h, dict)]
+        out[rule[:100]] = mine
+    return _renumbered(out, refuels)
+
+
+def move_refuels(conn: sqlite3.Connection, vehicle_id: int, refuels: dict) -> None:
+    """The reminders a replace keeps (a backup without the plugins): the refuels they count have new numbers now."""
+    from .reminders import STATE_PAGE
+
+    for r in conn.execute("SELECT id, data FROM module_rows WHERE vehicle_id = ? AND page = ?", (vehicle_id, STATE_PAGE)).fetchall():
+        state = _renumbered(json.loads(r["data"] or "{}"), refuels)
+        conn.execute("UPDATE module_rows SET data = ? WHERE id = ?", (json.dumps(state), r["id"]))
+
+
+def restore(conn: sqlite3.Connection, vehicle_id: int, entries, refuels: dict | None = None) -> None:
+    """The entries of a backup into the car; ``refuels`` is {old number of a refuel: new one}, for the state of the reminders."""
+    from .reminders import STATE_PAGE
+
+    for e in entries if isinstance(entries, list) else []:  # (never cut: vehiclebackup refuses a page with more than MAX_ROWS)
         if (
             not isinstance(e, dict)
             or not isinstance(e.get("addon_id"), str)
@@ -472,7 +577,10 @@ def restore(conn: sqlite3.Connection, vehicle_id: int, entries) -> None:
             or not isinstance(e.get("data"), dict)
         ):
             continue
-        data = {str(k)[:31]: str(v)[:20000] for k, v in e["data"].items() if isinstance(v, str | int | float)}
+        if e["page"] == STATE_PAGE:  # not a row of a page: what its values hold are objects, not texts
+            data = _state(e["data"], refuels or {})
+        else:
+            data = {str(k)[:31]: str(v)[:20000] for k, v in e["data"].items() if isinstance(v, str | int | float)}
         conn.execute(
             "INSERT INTO module_rows(vehicle_id, addon_id, page, sort, data, created_at) VALUES(?,?,?,?,?,?)",
             (
@@ -481,6 +589,6 @@ def restore(conn: sqlite3.Connection, vehicle_id: int, entries) -> None:
                 e["page"][:31],
                 int(e.get("sort") or 0),
                 json.dumps(data),
-                datetime.now(UTC).isoformat(timespec="seconds"),
+                str(e.get("created_at") or datetime.now(UTC).isoformat(timespec="seconds"))[:40],
             ),
         )

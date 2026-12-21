@@ -12,11 +12,15 @@ from datetime import UTC, datetime
 
 MAX_FIELDS = 80
 MAX_VALUE = 120
+MAX_GROUP = 2000
 
 
 def _short(field: str, value) -> str:
     text = json.dumps(value, ensure_ascii=False, separators=(", ", ": "))
-    return text if len(text) <= MAX_VALUE else text[: MAX_VALUE - 1] + "…"
+    limit = (
+        MAX_GROUP if isinstance(value, dict) else MAX_VALUE
+    )  # (doors, windows, tyres: the trigger of a conversion reads one member out of it)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def read(conn: sqlite3.Connection, addon_pk: int) -> dict[str, dict]:
@@ -26,6 +30,11 @@ def read(conn: sqlite3.Connection, addon_pk: int) -> dict[str, dict]:
     except ValueError:
         return {}
     return got if isinstance(got, dict) else {}
+
+
+def clear(conn: sqlite3.Connection, addon_pk: int) -> None:
+    """The raw data of ONE plugin - what it sent last, field by field. The values of the car stay; the next delivery fills the raw data again."""
+    conn.execute("DELETE FROM plugin_raw WHERE addon_pk = ?", (addon_pk,))
 
 
 def _when(at: str) -> dict[str, str]:

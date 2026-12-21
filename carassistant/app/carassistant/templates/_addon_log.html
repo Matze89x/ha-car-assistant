@@ -2,31 +2,20 @@
 
 
 
-<section class="tp-sec" id="auto-root" data-auto="5">
-  <div class="card ad-log">
-    <nav class="seg-tabs ad-lvl" aria-label="{{ _('addon.logs') }}">
-  <a href="{{ base }}{{ log_url }}" class="{{ 'on' if log_level == 'all' }}"{% if log_level == 'all' %} aria-current="page"{% endif %}>{{ icon('list', 18) }}<span>{{ _('log.all') }}</span></a>
-  <a href="{{ base }}{{ log_url }}?level=problems" class="{{ 'on' if log_level == 'problems' }}"{% if log_level == 'problems' %} aria-current="page"{% endif %}>{{ icon('alert', 18) }}<span>{{ _('log.problems') }}{% if log_problems %} · {{ log_problems }}{% endif %}</span></a>
-</nav>
-    <div class="ad-row"><div class="ad-t"><b>{{ _('dbg.card_on') if debug_on else _('dbg.card_off') }}</b><small>{{ _('dbg.state_on') if debug_on else _('dbg.state_off') }}</small></div>
-      <a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/settings#{{ 'field-' ~ addon.m.debug_field if addon.m.debug_field else 'log-set' }}">{{ icon('settings', 16) }}<span>{{ _('addon.log_settings') }}</span></a></div>
-    {% if lines %}
-    <div class="dbg-log">
-      {% for l in lines %}<div class="dbg-line lv-{{ l.level }}"><span class="dbg-ts">{{ flog(l.ts) }}</span><span class="dbg-lv">{{ l.level }}</span><span class="dbg-msg">{{ l.message }}</span></div>{% endfor %}
-    </div>
-    <p class="hint">{{ icon('info', 14) }} {{ _('dbg.keep', n=keep, d=keep_days) }}</p>
-    {% else %}<div class="empty-state es-in">{{ icon('list', 20) }}<p>{{ _('log.problems_empty') if log_level == 'problems' else _('dbg.empty') }}</p></div>{% endif %}
-  </div>
-</section>
+{% include "_addon_log_top.html" %}
 
 {% if state is defined %}<section class="tp-sec">
   <details class="eq" open>
     <summary><span class="mi-ic c4">{{ icon('database', 19) }}</span><span class="eq-t">{{ _('dbg.state') }}</span><span class="eq-n">{{ state|map(attribute='rows')|map('length')|sum }}</span>{{ icon('chevron-down', 18) }}</summary>
     <div class="tp-tools dbg-tools">
       <p class="hint">{{ icon('info', 14) }} {{ _('dbg.state_hint') }}</p>
-      {% for g in state %}<div class="dbg-grp"><h3 class="dbg-gh"><span>{{ g.title }}</span><small>{{ g.rows|length }}</small></h3>
-        <div class="dbg-log">{% for s in g.rows %}<div class="dbg-line dbg-state"><span class="dbg-lv">{{ s.name }}</span><span class="dbg-msg dbg-body">{{ s.value }}</span><span class="dbg-ts">{{ flog(s.ts) }}</span></div>{% endfor %}</div></div>
-      {% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.state_empty') }}</p></div>{% endfor %}
+      {% if state %}<div class="dbg-log dbg-all">{% for g in state %}<div class="dbg-grp"><h3 class="dbg-gh"><span>{{ g.title }}</span><small>{{ g.rows|length }}</small></h3>
+        {% for s in g.rows %}<div class="dbg-line dbg-state"><span class="dbg-lv">{{ s.name }}</span><span class="dbg-ts">{{ fdatetime(s.ts) }}</span><span class="dbg-msg dbg-body">{{ s.value }}</span></div>{% endfor %}</div>{% endfor %}</div>
+      {% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.state_empty') }}</p></div>{% endif %}
+      {% if state %}<div class="addon-bar ad-clear">{# the data points of THIS plugin: Herunterladen on the left, Leeren (asked first) on the right #}
+        <a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/points.txt" download>{{ icon('download', 18) }}<span>{{ _('addon.dl_get') }}</span></a>
+        <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/points/clear" data-confirm="{{ _('addon.confirm_clear_points') }}"><button class="danger">{{ icon('delete-outline', 18) }}<span>{{ _('addon.clear_btn') }}</span></button></form>
+      </div>{% endif %}
     </div>
   </details>
 </section>{% endif %}
@@ -37,16 +26,12 @@
     <div class="tp-tools dbg-tools">
       <p class="hint">{{ icon('info', 14) }} {{ _('dbg.traffic_hint') }}</p>
       {% if traffic %}<div class="dbg-log">
-        {% for t in traffic %}<div class="dbg-line dbg-call {{ 'lv-error' if t.status >= 400 else '' }}"><span class="dbg-ts">{{ flog(t.ts) }}</span><span class="dbg-lv">{{ _('dbg.kind_car') if t.kind == 'car' else _('dbg.kind_api') }}</span><span class="dbg-lv">{{ t.status }}</span><span class="dbg-msg">{{ t.method }} {{ t.path }}{% if t.detail %} · {{ t.detail }}{% endif %}</span>{% if t.body %}<span class="dbg-body dbg-wide">{{ t.body }}</span>{% endif %}</div>{% endfor %}
+        {% for t in traffic %}<div class="dbg-line dbg-call dbg-top {{ 'lv-error' if t.status >= 400 else '' }}"><span class="dbg-lv">{{ _('dbg.kind_car') if t.kind == 'car' else _('dbg.kind_api') }} · {{ t.status }}</span><span class="dbg-ts">{{ flog(t.ts) }}</span><span class="dbg-msg">{{ t.method }} {{ t.path }}{% if t.detail %} · {{ t.detail }}{% endif %}</span>{% if t.body %}<span class="dbg-body dbg-wide">{{ t.body }}</span>{% endif %}</div>{% endfor %}
       </div>{% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.traffic_empty') }}</p></div>{% endif %}
+      {% if traffic %}<div class="addon-bar ad-clear">{# the watched calls of THIS plugin: Herunterladen on the left, Leeren (asked first) on the right #}
+        <a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/traffic.txt" download>{{ icon('download', 18) }}<span>{{ _('addon.dl_get') }}</span></a>
+        <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/traffic/clear" data-confirm="{{ _('addon.confirm_clear_traffic') }}"><button class="danger">{{ icon('delete-outline', 18) }}<span>{{ _('addon.clear_btn') }}</span></button></form>
+      </div>{% endif %}
     </div>
   </details>
 </section>
-
-{% if lines or traffic or log_problems %}
-<div class="addon-bar ad-clear">
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/debug/clear" data-confirm="{{ _('dbg.confirm_clear') }}"><input type="hidden" name="plugin" value="{{ addon.addon_id }}">
-    <button class="danger ico-only" aria-label="{{ _('dbg.clear') }}" title="{{ _('dbg.clear') }}">{{ icon('delete-outline', 18) }}</button></form>
-  <a class="button lite-lbl" href="{{ base }}{{ log_url }}.txt" download aria-label="{{ _('log.download') }}" title="{{ _('log.download') }}">{{ icon('download', 18) }}<span class="lbl2">{{ _('log.download') }}</span></a>
-</div>
-{% endif %}

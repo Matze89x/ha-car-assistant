@@ -426,7 +426,7 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         rows = [r for r in field.get("catalog") or [] if isinstance(r, dict)]
         if len(rows) != len(kept["catalog"]):
             notes.append(
-                f"Setting '{name}': some rows of 'catalog' were dropped - an id is a-z, digits and _, starts with a letter, at most 32 characters, each id once (at most 60 rows)."
+                f"Setting '{name}': some rows of 'catalog' were dropped - an id is a-z, digits and _, starts with a letter, at most 32 characters, each id once."
             )
         for row, got in zip((r for r in rows if r.get("id") in {k["id"] for k in kept["catalog"]}), kept["catalog"], strict=False):
             if len(field.get("fields") or []) + len(row.get("fields") or []) != len(

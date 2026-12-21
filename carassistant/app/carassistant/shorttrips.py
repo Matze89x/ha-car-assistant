@@ -85,6 +85,7 @@ def report(conn: sqlite3.Connection, vehicle_id: int, today: date | None = None)
     since_warm = (today - date.fromisoformat(last_warm)).days if last_warm else None
     share = short / n if n else 0.0
     ready = n >= MIN_TRIPS
+    tone = _tone(share, streak, since_warm) if ready else ""
     return {
         "ready": ready,
         "n": n,
@@ -95,7 +96,11 @@ def report(conn: sqlite3.Connection, vehicle_id: int, today: date | None = None)
         "since_warm": since_warm,
         "days": WINDOW_DAYS,
         "need": MIN_TRIPS,
-        "tone": _tone(share, streak, since_warm) if ready else "",
+        "tone": tone,
+        # the words of the headline: a long drive lately does not make many short trips a good mix - it says "recently warmed through" then
+        "head": "warm" if tone == "ok" and share >= SOON_SHARE else tone,
+        # the colour of the bar (the share of short trips) is about the share itself, not about the last long drive
+        "bar": ("overdue" if tone == "overdue" else "soon" if share >= SOON_SHARE or tone == "soon" else "ok") if ready else "",
         "short_km": SHORT_KM,
         "short_min": SHORT_MIN,
         "warm_min": WARM_MIN,

@@ -25,7 +25,7 @@
   function fmtMin(m) { var h = Math.floor(m / 60), r = Math.round(m % 60); return h ? h + ":" + (r < 10 ? "0" : "") + r + " h" : Math.round(m) + " min"; }
   function num(v, d) { return (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toString().replace(".", ","); }
   function setText(card, key, text, show) { var el = card.querySelector('[data-k="' + key + '"]'); if (!el) { return; } var tgt = el.querySelector("b, span") || el; if (text !== null && text !== undefined) { if (el.tagName === "EM" || !el.querySelector("b, span")) { el.textContent = text; } else { tgt.textContent = text; } } if (show !== false) { el.hidden = false; } }
-  function setStat(card, key, text) { var el = card.querySelector('.tp-st[data-k="' + key + '"]'); if (el && text) { el.hidden = false; el.querySelector("b").textContent = text; } }
+  function setFig(box, key, value, unit) { var el = box.querySelector('.tp-fig[data-k="' + key + '"]'); if (!el || !value) { return; } el.querySelector("b").textContent = value; el.querySelector("small").textContent = unit || ""; el.hidden = false; }  /* one of the small figure tiles above the map */
   function mins(t) { var m = /^(\d+):(\d+)/.exec(t || ""); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null; }
 
   function draw(card, data) {
@@ -84,21 +84,16 @@
     if (card.getAttribute("data-loaded")) { return; }
     card.setAttribute("data-loaded", "1");
     var f = parseFloat(card.getAttribute("data-factor")) || 1, u = card.getAttribute("data-unit") || "km/h";
-    /* without positions: the duration and the average from the entered times */
-    var km = parseFloat(card.getAttribute("data-km")), a = mins(card.getAttribute("data-start")), b = mins(card.getAttribute("data-end"));
-    if (a !== null && b !== null && b > a) { setStat(card, "min", fmtMin(b - a)); if (km) { setStat(card, "avg", Math.round(km / ((b - a) / 60) * f) + " " + u); } }
+    var box = card.closest(".trip-body") || card;  /* (the figures stand above the track card; duration and average the server has written) */
     if (card.getAttribute("data-has") !== "1") { return; }
     fetch(card.getAttribute("data-track"), { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
-      if (d.minutes) { setStat(card, "min", fmtMin(d.minutes)); }
-      if (d.avg_kmh) { setStat(card, "avg", Math.round(d.avg_kmh * f) + " " + u); }
-      if (d.max_kmh) { setStat(card, "max", Math.round(d.max_kmh * f) + " " + u); }
+      if (d.max_kmh) { setFig(box, "max", String(Math.round(d.max_kmh * f)), u); }
       var e = d.estimate || {};
       if (e.per100) {
-        var chips = card.querySelector(".tp-chips"); chips.hidden = false;
-        chips.querySelector('[data-k="per100"] span').textContent = e.per100 + " " + e.per100_unit;
-        chips.querySelector('[data-k="amount"] span').textContent = "\u2248 " + e.amount + " " + e.amount_unit;
-        var c = chips.querySelector('[data-k="cost"]'); if (e.cost) { c.querySelector("span").textContent = "\u2248 " + e.cost + " " + e.cur; } else { c.hidden = true; }
-        card.querySelector('[data-k="fine"]').hidden = false;
+        setFig(box, "per100", String(e.per100), e.per100_unit);
+        setFig(box, "amount", "\u2248 " + e.amount, e.amount_unit);
+        if (e.cost) { setFig(box, "cost", "\u2248 " + e.cost, e.cur); }
+        var fine = box.querySelector('[data-k="fine"]'); if (fine) { fine.hidden = false; }
       }
       if (d.acc !== null && d.acc !== undefined) {
         card.querySelector('[data-k="style-h"]').hidden = false; card.querySelector(".tp-tiles").hidden = false;

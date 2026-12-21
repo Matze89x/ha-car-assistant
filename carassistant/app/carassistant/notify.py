@@ -68,6 +68,7 @@ EVENTS = (
     "short_trips",
     "car_message",
     "open_closure",
+    "alarm",
     "low_energy",
     "low_energy2",
     "tyre_pressure",
@@ -75,6 +76,7 @@ EVENTS = (
     "refuel",
 )  # what a user can ask to be told about, for every car on its own
 GENERAL = ("addon_update",)  # ... and what is not about one car
+DEFAULT_EVENTS = ("alarm",)  # what a person has before any choice of their own: on by default
 
 
 def _readable_place(place: str | None) -> str:
@@ -109,16 +111,15 @@ def _general_of(raw: str | None) -> list[str]:
 
 
 def prefs(conn: sqlite3.Connection, user_id: int, vehicle_id: int | None = None) -> dict:
-    """The person's service and the events wanted - for one car when given (its own row, else the choice for new cars)."""
+    """The person's service and the events wanted - for one car when given (its own row, else the choice for new cars). Without a line of their own (a phone
+    signed up, the matrix never touched) they have what the page shows as on (``DEFAULT_EVENTS``)."""
     row = conn.execute("SELECT service, events FROM user_notify WHERE user_id = ?", (user_id,)).fetchone()
-    if not row:
-        return {"service": "", "events": [], "enabled": True}
-    events = _events_of(row["events"])
+    events = _events_of(row["events"]) if row else list(DEFAULT_EVENTS)
     if vehicle_id is not None:
         own = conn.execute("SELECT events FROM user_notify_vehicle WHERE user_id = ? AND vehicle_id = ?", (user_id, vehicle_id)).fetchone()
         if own:
             events = _events_of(own["events"])
-    return {"service": row["service"], "events": events, "enabled": True}
+    return {"service": row["service"] if row else "", "events": events, "enabled": True}
 
 
 def offered_events(conn: sqlite3.Connection, vehicle) -> set[str]:
@@ -138,6 +139,8 @@ def offered_events(conn: sqlite3.Connection, vehicle) -> set[str]:
         out.add("car_message")  # what the car says: its messages, and the new codes of a diagnostic scan
     if has("doors", "windows"):
         out.add("open_closure")
+    if has("alarm_state"):
+        out.add("alarm")  # the car's alarm system reports (armed, disarmed, triggered, off)
     both = energy.kinds(vehicle)
     if len(both) == 2:  # two energies: each has its own message and is offered by its own reading (the range belongs to the first)
         first_keys = ("battery_pct",) if both[0]["electric"] else ("fuel_level", "fuel_amount")
@@ -177,7 +180,7 @@ def matrix(conn: sqlite3.Connection, user_id: int) -> dict:
     row = conn.execute(
         "SELECT events, general, energy_pct, energy_km, plan_km, lead_days, at_hour FROM user_notify WHERE user_id = ?", (user_id,)
     ).fetchone()
-    default = set(_events_of(row["events"])) if row else set()
+    default = set(_events_of(row["events"])) if row else set(DEFAULT_EVENTS)
 
     def shown(km):
         return None if km is None else round(units.of().d(km))
@@ -366,8 +369,8 @@ def _plan_form(form, key: str) -> int | None:
 
 
 def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
-    """The whole matrix from one form: ``ev_new`` (the choice for new cars), ``ev_<car id>`` per car, ``gen`` (general events), and the low tank /
-    battery threshold per car (``em_`` / ``ep_`` / ``ek_<car id>``, ``new`` for new cars; see ``_energy_form``), the days before a date or a job is due
+    """The whole matrix from one form: ``ev_new`` (the choice for new cars), ``ev_<car id>`` per car (and ``keep_<car id>``: chosen, but with no switch on the
+    page yet), ``gen`` (general events), and the low tank / battery threshold per car (``em_`` / ``ep_`` / ``ek_<car id>``, ``new`` for new cars; see ``_energy_form``), the days before a date or a job is due
     (``lead_<car id>``, ``lead_new``) and the hour of the day it is told (``at_hour``) - only when the form carries them."""
     conn.execute("INSERT OR IGNORE INTO user_notify(user_id, service, events) VALUES(?, '', '[]')", (user_id,))
     default = [e for e in EVENTS if e in form.getlist("ev_new")]
@@ -382,7 +385,8 @@ def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
     if "at_hour" in form:  # the hour of the day the dates and jobs are told (one for the person)
         conn.execute("UPDATE user_notify SET at_hour = ? WHERE user_id = ?", (_hour_of(form.get("at_hour")), user_id))
     for v in conn.execute("SELECT id FROM vehicles WHERE archived = 0").fetchall():
-        chosen = [e for e in EVENTS if e in form.getlist(f"ev_{v['id']}")]
+        ticked = {*form.getlist(f"ev_{v['id']}"), *form.getlist(f"keep_{v['id']}")}
+        chosen = [e for e in EVENTS if e in ticked]
         conn.execute(
             "INSERT INTO user_notify_vehicle(user_id, vehicle_id, events, enabled) VALUES(?,?,?,1) "
             "ON CONFLICT(user_id, vehicle_id) DO UPDATE SET events = excluded.events, enabled = 1",
@@ -411,10 +415,11 @@ def save_matrix(conn: sqlite3.Connection, user_id: int, form) -> None:
 
 
 def save_service(conn: sqlite3.Connection, user_id: int, service: str) -> None:
-    """Only the way to be told (the Home Assistant notify service); the events chosen stay as they are."""
+    """Only the way to be told (the Home Assistant notify service); the events chosen stay as they are. A person without a line yet starts with what the page
+    shows as on (``DEFAULT_EVENTS``)."""
     conn.execute(
-        "INSERT INTO user_notify(user_id, service, events) VALUES(?,?,'[]') ON CONFLICT(user_id) DO UPDATE SET service = excluded.service",
-        (user_id, clean_service(service)),
+        "INSERT INTO user_notify(user_id, service, events) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET service = excluded.service",
+        (user_id, clean_service(service), json.dumps(DEFAULT_EVENTS)),
     )
 
 
@@ -440,6 +445,7 @@ PAGE_OF = {
     "refuel": "/fuel",
     "car_message": "/security",
     "open_closure": "/security",
+    "alarm": "/security",
 }
 
 
@@ -569,6 +575,11 @@ def _lines_for(
             keys.append(key)
             lines.append(t("notify.closures_open", n=len(opened)))
             pages.add(PAGE_OF["open_closure"])
+    if "alarm" in events:
+        alarm_lines, alarm_keys, alarm_pages = _alarm_lines(conn, vid, live, user_key, now, t)
+        lines += alarm_lines
+        keys += alarm_keys
+        pages |= alarm_pages
     if "tyre_pressure" in events:
         low = status.low_tyres(conn, vid, live)
         key = f"{user_key}:tyres:{vid}:{','.join(sorted(low))}"
@@ -736,6 +747,42 @@ def take_energy_vehicles() -> set[int]:
     return got
 
 
+_alarm_lock = threading.Lock()
+_alarm_pending = False
+
+
+def alarm_changed() -> None:
+    """The alarm system of a car reported a NEW state: the worker looks at once whether somebody has to be told (not at the next regular check)."""
+    global _alarm_pending
+    with _alarm_lock:
+        _alarm_pending = True
+    events.changed()
+
+
+def take_alarm() -> bool:
+    global _alarm_pending
+    with _alarm_lock:
+        got, _alarm_pending = _alarm_pending, False
+    return got
+
+
+def check_alarm(conn: sqlite3.Connection, now: datetime | None = None) -> int:
+    """Only the alarm message: told at once to everybody who asked for it. The other messages wait for the regular check. Returns the number sent."""
+    return check_users(conn, now, only={"alarm"})
+
+
+def _alarm_lines(conn: sqlite3.Connection, vid: int, live, user_key: str, now: datetime, t) -> tuple[list[str], list[str], set[str]]:
+    """The alarm message of one car: ONE message for each alarm - when the alarm system goes to "triggered" - and none while it stays so. Any other
+    state ends the alarm, so the next one is told again."""
+    key = f"{user_key}:alarm:{vid}"
+    if status.alarm_state(live) != "triggered":
+        conn.execute("DELETE FROM notify_state WHERE key = ?", (key,))  # the alarm is over: the next one is told
+        return [], [], set()
+    if _recently_sent(conn, key, now, ONCE_DAYS):
+        return [], [], set()
+    return [t("notify.alarm")], [key], {PAGE_OF["alarm"]}
+
+
 def check_energy(conn: sqlite3.Connection, vehicle_ids: set[int] | None = None, now: datetime | None = None) -> int:
     """Tell everybody who asked for the low tank / battery message whose level just fell to their threshold. ``vehicle_ids`` = the cars with a new
     reading (None = all, the safety net of the regular check). Returns the number of messages."""
@@ -856,6 +903,8 @@ def _deliver(
     if (user_id, title, message) in _recent and not title.startswith("Car Assistant"):
         return True, ""
     _recent[(user_id, title, message)] = now
+    if conn.in_transaction:
+        conn.commit()  # (sending takes seconds: the write lock is not held meanwhile, and the marks "already sent" stay whatever comes)
     if push_mode():
         sent = push.send(conn, user_id, title, message, path or url, vehicle_id)
         conn.execute(
@@ -920,7 +969,11 @@ def _check_users(conn: sqlite3.Connection, now: datetime | None, only: set[str] 
     by_push = push_mode()
     updates = _addon_updates(conn) if only is None else []
     hour = now.astimezone().hour  # the hour of the day in the zone of the system (the worker follows it, see regional.apply)
-    for row in conn.execute("SELECT user_id, service, events, general, at_hour FROM user_notify").fetchall():
+    # (a phone signed up and the matrix never touched: no line of their own, but the defaults - see ``prefs``)
+    for row in conn.execute(
+        "SELECT user_id, service, general, at_hour FROM user_notify UNION ALL "
+        "SELECT DISTINCT user_id, '', '[]', NULL FROM push_devices WHERE user_id NOT IN (SELECT user_id FROM user_notify)"
+    ).fetchall():
         if (not by_push and not row["service"]) or (by_push and not push.devices(conn, row["user_id"])):
             continue
         waits = scheduled and hour < (

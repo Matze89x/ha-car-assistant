@@ -17,7 +17,7 @@ OPEN = """JSON.stringify((function () {
   var card = cards[cards.length - 1];
   var arrow = document.querySelector('[data-rec-back]');
   if (!card || !arrow) { return {cards: cards.length, arrow: !!arrow}; }
-  card.click();
+  (card.querySelector('[data-rec-open]') || card).click();  // by its pencil (a tap on the card does nothing)
   return {cards: cards.length, arrow: true, editing: card.classList.contains('editing')};
 })())"""
 MEASURE = """JSON.stringify((function () {

@@ -29,7 +29,7 @@
   {% elif approved %}<p class="hint">{{ icon('info', 14) }} {{ _('svc.is_approved') if service else _('fil.is_approved') }}</p>{% endif %}
   <div class="form-bar rv-bar">
     <a class="button" href="{{ base }}/v/{{ v.slug }}/plugins">{{ _('btn.close') if approved else _('btn.cancel') }}</a>
-    {% if may and approved %}<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/service/revoke" class="inline"><button class="danger">{{ icon('close', 18) }} {{ _('svc.revoke') }}</button></form>
+    {% if may and approved %}<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/service/revoke" class="inline"><button class="danger small">{{ icon('close', 18) }} {{ _('svc.revoke') }}</button></form>
     {% elif may %}<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/service/approve" class="inline"><button class="primary" {{ 'disabled' if problems }}>{{ icon('check', 18) }} {{ _('svc.approve_short') }}</button></form>{% endif %}
   </div>
 </section>

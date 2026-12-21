@@ -2,7 +2,7 @@
 
 The law of 2026 lets the minister set, for some days at a time, the price no station may ask more than. The notices are public and come from the
 official API of the Sejm (no key, nothing of the person is sent); the newest one is read from its PDF. It is NOT the price of one station.
-Off until it is switched on (System -> online). The zloty are also shown in the app's own money (money.py).
+Read only after the person allowed loading from the internet (the question at the maps and the fuel page). The zloty are also shown in the app's own money (money.py).
 Whether the car is in Poland is told from its last position with a simplified outline of the country - nobody is asked for that; within a
 kilometre or two of the border it can be wrong.
 """
@@ -27,7 +27,6 @@ log = logging.getLogger(__name__)
 
 API = "https://api.sejm.gov.pl/eli/acts"
 USER_AGENT = "ha-car-assistant"
-SWITCH = "pl.maxprice"
 CACHE = "pl.maxprice.data"
 FRESH_SECONDS = 3 * 3600
 MAX_AGE_DAYS = 5  # an older notice is not shown: the rule may have ended
@@ -72,7 +71,10 @@ def parse(text: str) -> dict[str, float]:
 
 
 def enabled(conn: sqlite3.Connection) -> bool:
-    return db.get_setting(conn, SWITCH, "") == "1"
+    """With the one permission to load from the internet (asked once, where the maps are): there is no switch of its own."""
+    from . import status
+
+    return status.map_tiles_enabled(conn)
 
 
 def cached(conn: sqlite3.Connection) -> dict | None:
@@ -119,6 +121,8 @@ def mark_stations(conn: sqlite3.Connection, vehicle, search: dict | None) -> dic
     footnote says, None when no station got one."""
     if not search or search.get("electric") or not search.get("results"):
         return None
+    if not any(not s.price and in_poland(s.lat, s.lon) for s in search["results"]):
+        return None  # (no station this price could be shown at: nobody is asked)
     found = info(conn, vehicle, anywhere=True)
     if not found:
         return None
@@ -139,7 +143,11 @@ def refresh() -> None:
         data = fetch()
         with db.tx() as conn:
             if data is None:
-                data = {**(cached(conn) or {}), "at": time.time() - FRESH_SECONDS + 3600}
+                data = {
+                    "rates": {},
+                    **(cached(conn) or {}),
+                    "at": time.time() - FRESH_SECONDS + 3600,
+                }  # (with "rates": not asked again on every page)
             db.set_setting(conn, CACHE, json.dumps(data))
     finally:
         _busy.release()

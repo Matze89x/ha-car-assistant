@@ -2,6 +2,7 @@
 {% from "_macros.html" import icon, page_head with context %}
 {% from "_addon_files.html" import file_rows with context %}
 {% from "_addon_fields.html" import addon_fields with context %}
+{% block scripts %}<script src="{{ base }}/static/fields.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block content %}
 {{ page_head(addon.m.icon or 'plug', (addon.m.setup.title or _('guide.title')) ~ ' · ' ~ addon.m.name, help=('connect-source' if addon.kind == 'plugin' else 'integrations')) }}
 {% set base_url = base ~ '/v/' ~ v.slug ~ '/' ~ addon.kind ~ 's/' ~ addon.id %}

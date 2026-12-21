@@ -5,7 +5,7 @@ that is open; a car with one energy has the page as it always was."""
 import re
 from datetime import UTC, datetime
 
-from tests.test_web import slug
+from tests.test_web import allow_online, slug
 
 from carassistant import charge_detect, connectors, db, energy, refuel_detect, stations
 
@@ -192,6 +192,7 @@ def test_two_fuels_are_tabs_named_by_their_fuel(client):
 
 
 def test_the_search_is_for_the_energy_that_is_open(client, monkeypatch):
+    allow_online()  # (the search loads from the internet: only with the permission)
     _no_network(monkeypatch)
     vid = _car(client, "Hybrid", "petrol", "electric", plug_ac="type2")
     fuel = client.get(f"/v/{vid}/fuel").text
@@ -215,6 +216,7 @@ def test_the_search_is_for_the_energy_that_is_open(client, monkeypatch):
 
 
 def test_the_links_of_the_search_keep_the_tab(client, monkeypatch):
+    allow_online()  # (the search loads from the internet: only with the permission)
     _no_network(monkeypatch)
     vid = _car(client, "Hybrid", "petrol", "electric")
     page = client.get(f"/v/{vid}/fuel?kind=second&go=1&lat=50.0&lon=8.0").text
@@ -228,6 +230,7 @@ def test_the_links_of_the_search_keep_the_tab(client, monkeypatch):
 
 def test_nobody_searches_gas_stations(client):
     """No open source knows the stations of autogas or natural gas: the tab of a gas has no search (and no cog for it) instead of a search of petrol."""
+    allow_online()  # (the search loads from the internet: only with the permission)
     vid = _car(client, "Gas car", "petrol", "lpg")
     assert 'id="stform"' in client.get(f"/v/{vid}/fuel").text
     gas = client.get(f"/v/{vid}/fuel?kind=second").text
@@ -344,7 +347,7 @@ def test_the_charging_tab_is_one_card_of_figures_and_ONE_list_of_charges_with_wh
         linked = conn.execute("SELECT COUNT(*) FROM charge_sessions WHERE vehicle_id = ? AND fuel_id IS NOT NULL", (vid,)).fetchone()[0]
         total = conn.execute("SELECT COUNT(*) FROM charge_sessions WHERE vehicle_id = ?", (vid,)).fetchone()[0]
     assert linked == total > 20  # every charge of the car is booked as an entry (the demo does what the detection does)
-    cards = re.findall(r'<article class="rec rcpt rec-tap.*?</article>', page, re.S)
+    cards = re.findall(r'<article class="rec rcpt[" ].*?</article>', page, re.S)
     seen = [c for c in cards if re.search(r"\d\d:\d\d [-–] \d\d:\d\d \(", c) and re.search(r"\d+ → \d+ %", c)]
     assert len(seen) >= 8  # the charges of the car show their time, their levels and their power in the card of the entry
     assert "data-viewtab" not in client.get(f"/v/{vid}/fuel").text

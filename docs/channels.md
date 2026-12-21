@@ -79,6 +79,7 @@ Every channel (field) of the Plugin API in one place: its type, its limits and h
 
 | Channel | Limits | Unit / words |
 |---|---|---|
+| `alarm_state` | ≤ 12 | `armed`, `disarmed`, `triggered`, `off` |
 | `charge_fault` | ≤ 120 |  |
 | `charge_mode` | ≤ 40 |  |
 | `charge_state` | ≤ 12 | `unplugged`, `plugged`, `waiting`, `charging`, `finished`, `fault` |
@@ -107,7 +108,7 @@ A value that arrives late keeps the time it was measured: `measured_at` in `POST
 
 ## Own channels of a plugin or integration
 
-Values that have no official channel are *own channels* (free signals, `POST /api/v1/vehicles/<id>/signals`). Rules, from API 1.x on:
+Values that have no official channel are *own channels* (free signals, `POST /api/v1/vehicles/<id>/signals`). A signal named exactly like a row of your own `items` setting is the raw value of that row and is exempt from rules 1 to 3. A signal named exactly like a channel of one value (`alarm_state`, `ignition`; not `odometer_km`, not `vin`) is no own channel either: it is that channel's value too and is exempt from rules 1 to 3 (when it is not the raw value of a row that is not connected to that channel; see the [Plugin API](api.md)). Rules, from API 1.x on:
 
 1. **The name starts with the plugin:** `<plugin-id>.<name>`, the id in lower case with `-` written `_` (plugin `my-plugin`: `my_plugin.boost`). Letters, digits, `_` and `.`, up to 64 characters.
 2. **An official name is never allowed** as an own channel (`doors`, `odometer_km`, `doors.front_left`, also `my_plugin.odometer_km`): own channels exist only where the official ones have nothing. Groups are allowed after the plugin start (`my_plugin.dsi.oil_pressure`, `my_plugin.obd.rpm`).

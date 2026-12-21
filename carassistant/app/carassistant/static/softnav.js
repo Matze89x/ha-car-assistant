@@ -69,7 +69,7 @@
     else if (nu && of) { of.parentNode.insertBefore(document.importNode(nu, true), of); }
     if (of && nf) { of.innerHTML = nf.innerHTML; }
     oc.replaceWith(nc);
-    ["data-haptics", "data-live-poll", "data-nozoom", "data-sweep"].forEach(function (n) { var v = body.getAttribute(n); if (v === null) { document.body.removeAttribute(n); } else { document.body.setAttribute(n, v); } });
+    ["data-compact", "data-haptics", "data-live-poll", "data-live-v", "data-nozoom", "data-sweep"].forEach(function (n) { var v = body.getAttribute(n); if (v === null) { document.body.removeAttribute(n); } else { document.body.setAttribute(n, v); } });
     return true;
   }
 
@@ -87,6 +87,7 @@
   function swap(doc, url, push) {
     try { document.dispatchEvent(new Event("ca:leave")); } catch (e) { /* the old page may keep a still of its video (media.js) */ }
     ca.reset();
+    Array.prototype.forEach.call(document.querySelectorAll("body > dialog.ifp-pop, body > dialog.jin-dlg"), function (d) { d.remove(); });  // (windows the old page moved to the body)
     var root = document.documentElement;
     ["lang", "dir", "data-theme"].forEach(function (n) { var v = doc.documentElement.getAttribute(n); if (v === null) { root.removeAttribute(n); } else { root.setAttribute(n, v); } });
     var accentNew = doc.getElementById("accent-custom"), accentOld = document.getElementById("accent-custom");
@@ -116,9 +117,28 @@
     });
   }
 
+  // The same page read again without a reload (resume.js, after the app was in the background): the old page stays on the screen until the new one is
+  // there, the reader stays where he is. ``still`` says whether the page may still be swapped (nothing typed meanwhile). false = it cannot be done this way.
+  ca.refresh = function (still) {
+    var mine = token, here = location.href.split("#")[0];  // the address as it is NOW (a page may have tidied it, e.g. closed an edit card)
+    return fetchPage(here).then(function (page) {
+      var doc = page && new DOMParser().parseFromString(page.html, "text/html");
+      if (!doc || !doc.querySelector(".shell:not(.setup)")) { return false; }
+      return loadStyles(doc).then(function () {
+        if (mine !== token || here !== location.href.split("#")[0] || !still()) { return true; }  // the reader went elsewhere or started to type: his page stays
+        var y = window.scrollY;
+        swap(doc, page.url, false);
+        var put = function () { window.scrollTo({ top: y, left: 0, behavior: "instant" }); };
+        put();
+        setTimeout(put, 60); setTimeout(put, 300);  // (the page's own scripts run after the swap and may change its height, e.g. the tabs)
+        return true;
+      });
+    });
+  };
+
   function go(url, push) {
     var mine = ++token;
-    var job = pending && pending.url === url ? pending.job : fetchPage(url);
+    var job = pending && pending.url === url && Date.now() - pending.at < 5000 ? pending.job : fetchPage(url);  // (only the download of THIS tap)
     pending = null;
     job.then(function (page) {
       if (mine !== token) { return; }
@@ -156,11 +176,12 @@
   // start loading while the finger / mouse is still going down: the page is often there by the time the click ends
   function early(e) {
     var a = e.target.closest && e.target.closest("a[href]");
-    if (!a || !a.closest(".shell") || !sameApp(a) || (pending && pending.url === a.href)) { return; }
-    pending = { url: a.href, job: fetchPage(a.href) };
+    if (!a || !a.closest(".shell") || !sameApp(a) || (pending && pending.url === a.href && Date.now() - pending.at < 5000)) { return; }
+    pending = { url: a.href, job: fetchPage(a.href), at: Date.now() };
     pending.job.catch(function () { pending = null; });
   }
   document.addEventListener("pointerdown", early, { passive: true });
+  document.addEventListener("pointercancel", function () { pending = null; }, { passive: true });  // (the finger scrolled: no tap, the download is not kept)
 
   window.addEventListener("popstate", function () { if (location.href.split("#")[0] !== shown) { go(location.href, false); } });
   ca.keep = false;

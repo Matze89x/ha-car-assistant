@@ -4,7 +4,7 @@
 {% from "_addon_files.html" import file_rows with context %}
 {# With tabs (settings_tabs) everything that is not a setting belongs to the first tab: the other tabs show their settings only. #}
 {% macro tabfor() %}{% if set_tabs %} data-tabfor="{{ set_tabs[0].id }}"{% if set_tab_on != set_tabs[0].id %} hidden{% endif %}{% endif %}{% endmacro %}
-{% block scripts %}{% if addon.m.bridge and hb %}<script src="{{ base }}/static/habridge.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/fields.js?v={{ asset_v }}" defer></script>{% if addon.m.bridge and hb %}<script src="{{ base }}/static/habridge.js?v={{ asset_v }}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {{ page_head(addon.m.icon or ('plug' if addon.kind == 'plugin' else 'puzzle'), addon.m.name, help=('plugins' if addon.kind == 'plugin' else 'integrations')) }}
 {% if set_tabs %}<nav class="seg-tabs" aria-label="{{ _('addon.settings') }}" data-set-tabs>{% for g in set_tabs %}<a href="#tab-{{ g.id }}" data-tab="{{ g.id }}" class="{{ 'on' if g.id == set_tab_on }}{{ ' err' if g.err }}"{% if g.id == set_tab_on %} aria-current="page"{% endif %}>{% if g.icon %}{{ icon(g.icon, 18) }}{% endif %}<span>{{ g.label or _('addon.tab_general') }}</span>{% if g.err %}{{ icon('alert', 14) }}{% endif %}</a>{% endfor %}</nav>{% endif %}
@@ -19,14 +19,14 @@
 <section class="card addon-token"{{ tabfor() }}>
   <h2>{{ icon('play-circle-outline', 20) }} {{ addon.m.setup.title or _('addon.guide') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('addon.m_guide') }}</p>
-  <div class="actions"><a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/guide">{{ icon('play-circle-outline', 18) }}<span>{{ _('addon.guide_again') if addon.status == 'configured' else (addon.m.setup.title or _('addon.guide')) }}</span></a></div>
+  <div class="actions actions-end"><a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/guide">{{ icon('play-circle-outline', 18) }}<span>{{ _('addon.guide_again') if addon.status == 'configured' else (addon.m.setup.title or _('addon.guide')) }}</span></a></div>
 </section>
 {% endif %}
 {% set acts = ((addon.m.buttons or [])|selectattr('place', 'equalto', 'settings')|rejectattr('per_unit')|selectattr('shown')|list) if addon.active else [] %}
 {% if acts %}
 <section class="card addon-token"{{ tabfor() }}>
   <h2>{{ icon('account', 20) }} {{ _('addon.actions') }}</h2>
-  <div class="actions fit">
+  <div class="actions fit actions-end">
   {% for b in acts %}{% if b.page %}<a class="button" href="{{ base }}/v/{{ v.slug }}/pages/{{ addon.addon_id }}/{{ b.page }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span>{{ b.label }}</span></a>
   {% elif b.step %}<a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/guide?step={{ b.step_n }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span>{{ b.label }}</span></a>
   {% elif b.dangerous %}<a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/button/{{ b.id }}" title="{{ b.label }}">{{ icon(b.icon, 18) }}<span>{{ b.label }}</span></a>
@@ -40,7 +40,7 @@
   {% if not set_tabs %}<h2>{{ icon('settings', 20) }} {{ _('addon.settings') }}</h2>{% endif %}{% for g in set_tabs or [] if g.title %}<h2 data-tabfor="{{ g.id }}"{{ ' hidden' if g.id != set_tab_on }}>{{ icon(g.icon or 'settings', 20) }} {{ g.title }}</h2>{% endfor %}{# with tabs the marked tab names the card #}
   {% if errors %}<p class="flash err">{{ _('addon.fix_errors') }}</p>{% endif %}
   <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/setup" class="addon-fields set-form" id="aform">
-    {% if set_tabs %}{% for g in set_tabs %}<div class="set-panel{{ ' is-cards' if g.parts }}{{ ' set-cols' if g.columns == 2 }}{{ ' set-one' if g.single }}" data-tab-panel="{{ g.id }}"{% if g.read %} data-read{% endif %}{% if g.id != set_tab_on %} hidden{% endif %}>{% if g.parts %}{% for part in g.parts %}{% set heads = part|selectattr('head', 'defined')|list %}{% set rest = part|rejectattr('head', 'defined')|list %}<div class="card set-card set-panel{{ ' has-head' if heads }}">{{ addon_fields(rest[:1], shown, errors, addon) }}{% if heads %}<div class="set-head">{{ addon_fields(heads, shown, errors, addon) }}</div>{% endif %}{{ addon_fields(rest[1:], shown, errors, addon) }}</div>{% endfor %}{% else %}{{ addon_fields(g.fields, shown, errors, addon) }}{% endif %}</div>{% endfor %}
+    {% if set_tabs %}{% for g in set_tabs %}<div class="set-panel{{ ' is-cards' if g.parts }}{{ ' set-cols' if g.columns == 2 }}{{ ' set-one' if g.single }}" data-tab-panel="{{ g.id }}"{% if g.read %} data-read{% endif %}{% if g.id != set_tab_on %} hidden{% endif %}>{% if g.parts %}{% for part in g.parts %}{% set heads = part|selectattr('head', 'defined')|list %}{% set rest = part|rejectattr('head', 'defined')|list %}<div class="card set-card set-panel{{ ' has-head' if heads }}">{{ addon_fields(rest[:1], shown, errors, addon, rest|selectattr('type', 'equalto', 'items')|first) }}{% if heads %}<div class="set-head">{{ addon_fields(heads, shown, errors, addon, rest|selectattr('type', 'equalto', 'items')|first) }}</div>{% endif %}{{ addon_fields(rest[1:], shown, errors, addon) }}{% if not g.read %}{{ form_bar(label=_('addon.save_short')) }}{% endif %}</div>{% endfor %}{% else %}{{ addon_fields(g.fields, shown, errors, addon) }}{% endif %}</div>{% endfor %}
     {% elif addon.m.settings %}{{ addon_fields(addon.m.settings, shown, errors, addon) }}
     {% else %}<div class="empty-state es-in">{{ icon('settings', 20) }}<p>{{ _('addon.no_settings') }}</p></div>{% endif %}
     {% if set_tabs or addon.m.settings %}<div class="form-bar">{{ form_bar(label=_('addon.save_short')) }}</div>{% endif %}  {# nothing to save without settings #}
@@ -50,8 +50,8 @@
 {% set dl_set = ((addon.m.downloads or [])|selectattr('place', 'equalto', 'settings')|selectattr('shown')|list) if addon.active else [] %}
 {% if car_files or dl_set %}
 <section class="card addon-token"{{ tabfor() }}>
-  <h2>{{ icon('download', 20) }} {{ _('addon.files_car') }}</h2>
-  {% if car_files %}<p class="hint">{{ icon('info', 14) }} {{ _('addon.files_car_hint_token' if car_files|selectattr('guide_only')|list else 'addon.files_car_hint') }}</p>{{ file_rows(car_files, compact=True) }}
+  <h2>{{ icon('download', 20) }} {{ _('addon.files_car') }}{% if car_files and car_files|selectattr('state', 'equalto', 'update')|list %}<span class="badge soon card-st">{{ _('addon.fv_update') }}</span>{% elif car_files and car_files|selectattr('state', 'equalto', 'current')|list|length == car_files|length %}<span class="badge ok card-st">{{ _('addon.fv_current') }}</span>{% endif %}</h2>
+  {% if car_files %}<p class="hint">{{ icon('info', 14) }} {{ car_files[0].note if car_files|length == 1 and car_files[0].note else _('addon.files_car_hint') }}{% if car_files|selectattr('guide_only')|list %} {{ _('addon.files_car_made') }}{% endif %}</p>{{ file_rows(car_files, compact=True) }}
   {% if car_files|selectattr('guide_only')|list %}<div class="actions"><a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/guide">{{ icon('play-circle-outline', 18) }}<span>{{ addon.m.setup.title or _('addon.guide') if addon.m.setup else _('addon.guide') }}</span></a></div>{% endif %}{% endif %}
   {% if dl_set %}<div class="actions fit">{% for d in dl_set %}<a class="button" href="{{ base }}{{ d.path }}" download title="{{ d.note or d.label }}">{{ icon(d.icon or 'download', 18) }}<span>{{ d.label }}</span></a>{% endfor %}</div>{% endif %}
 </section>
@@ -60,20 +60,25 @@
 {% if addon.kind == 'plugin' or addon.m.service %}
 <section class="card addon-log-set" id="log-set"{{ tabfor() }}>
   {# Showing the log is the button at the top right; writing more of it is the switch and the days below - the two are apart. #}
-  <div class="als-head"><h2>{{ icon('bug', 20) }} {{ _('addon.log_title') }}</h2><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/logs">{{ icon('list', 16) }}<span>{{ _('addon.log_show') }}</span></a></div>
+  <div class="als-head"><h2>{{ icon('bug', 20) }} {{ _('addon.log_title') }}</h2></div>
   {# ONE line of information: how it works while the log is off, when it ends while it is on. #}
   <p class="hint{{ ' als-left' if addon.debug_state }}">{{ icon('info', 14) }} {{ _('addon.log_until', when=fdatetime(addon.debug_state[1])) if addon.debug_state else _('addon.log_hint') }}</p>
   {# Writing more: the switch and, in the same block, for how long - the days only count while the switch is on (they wait in the form until then). #}
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/debug" data-live="1" data-reload="1" class="als-form" id="als-form">
-    <input type="hidden" name="ajax" value="1">
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/debug" class="als-form" id="als-form" data-autosubmit>
+    <noscript><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></noscript>
     {% set cur = addon.debug_state[0] if addon.debug_state else debug_default %}
     <label class="nm-row sw-row sw-yn"><span class="nm-t">{{ _('addon.log_on') }}</span><span class="sw-word"><span class="sw-n">{{ _('notify.no') }}</span><span class="sw-y">{{ _('notify.yes') }}</span></span><span class="switch"><input type="checkbox" name="on" value="1"{{ ' checked' if addon.debug_state is not none }}><span></span></span></label>
     <div class="als-fold" data-show-with="#als-form input[name=on]"{{ '' if addon.debug_state is not none else ' hidden' }}>
     <div class="season-pick als-days" role="radiogroup" aria-label="{{ _('addon.log_for') }}">
-      {% for n in debug_days %}<label class="sp"><input type="radio" name="days" value="{{ n }}" data-live-when="[name=on]"{{ ' checked' if n == cur }}><span><b>{{ _('addon.log_day_one') if n == 1 else _('addon.log_days_n', n=n) }}</b></span></label>{% endfor %}
+      {% for n in debug_days %}<label class="sp"><input type="radio" name="days" value="{{ n }}"{{ ' checked' if n == cur }}><span><b>{{ _('addon.log_day_one') if n == 1 else _('addon.log_days_n', n=n) }}</b></span></label>{% endfor %}
     </div>
     </div>
   </form>
+  {# the log lines of THIS plugin: one line with a small Leeren button, asked first; the divider above the buttons #}
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/logs/clear" class="nm-row clr-row" data-confirm="{{ _('addon.confirm_clear_lines') }}"><span class="nm-t">{{ _('addon.clear_lines_label') }}</span><button class="small danger" type="submit">{{ icon('delete-outline', 18) }}<span>{{ _('addon.clear_btn') }}</span></button></form>
+  <div class="actions fit als-row">{# the log of this plugin: one button at the bottom right (the switch and the days save themselves) #}
+    <a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/logs">{{ icon('list', 18) }}<span>{{ _('addon.logs_view') }}</span></a>
+  </div>
 </section>
 {% endif %}
 {% if addon.kind == 'plugin' and addon.active and addon.m.pages %}
@@ -87,7 +92,9 @@
 <section class="card"{{ tabfor() }}>
   <h2>{{ icon('eye', 20) }} {{ _('raw.title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('raw.hint') }}</p>
-  <a class="button small" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/raw">{{ icon('eye', 16) }} {{ _('raw.open') }}</a>
+  {# the raw data of THIS plugin: the same line as the log card, asked first; the divider above the button #}
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/raw/clear" class="nm-row clr-row" data-confirm="{{ _('addon.confirm_clear_raw') }}"><span class="nm-t">{{ _('addon.clear_raw_label') }}</span><button class="small danger" type="submit">{{ icon('delete-outline', 18) }}<span>{{ _('addon.clear_btn') }}</span></button></form>
+  <div class="actions fit als-row raw-bar"><a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/raw">{{ icon('eye', 18) }}<span>{{ _('raw.open') }}</span></a></div>
 </section>
 {% endif %}
 {# ONE window for the token: the token itself (an administrator reads and copies it) and the new one - two columns where there is room, one under the other on a phone. #}

@@ -270,8 +270,10 @@ def test_the_settings_page_has_the_fixed_first_tab_actions_files_and_versions(cl
     assert nav.index(">General<") < nav.index(">Connection<") < nav.index(">More<")  # settings before the first tab are the app's General
     assert "Log out" in page and "Log in again" not in page  # the account is set: only what fits
     assert 'data-confirm="Sure?"' in page and f"/plugins/{pk}/button/out" in page
-    assert "Update for the car" in page and "Update ready" in page  # the car has 1.2, 1.4 is offered
-    assert "Ready <b>1.4</b>" in page and "On the car <b>1.2</b>" in page
+    assert "install.zip" in page and "Update ready" in page  # the car has 1.2, 1.4 is offered (one file: its name, no label of its own)
+    assert re.search(r'Latest version</span><span class="av-v"><b>1\.4</b>', page) and re.search(
+        r'In the car</span><span class="av-v"><b>1\.2</b>', page
+    )
     assert "Full export" in page and "Car log" not in page.split("Files for the car")[1].split("</section>")[0]  # only its own place
     with db.tx() as conn:
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"car": "1.4"}), pk))

@@ -16,6 +16,15 @@ SOON_KM = 1000
 LATE_DAYS = 30  # overdue for longer than this: set back behind everything that is coming (see ``due_tier``)
 SHOWN_DUE = 3  # what a tile of due things shows at most
 DEEP_DUE = 6  # ... and what it shows when the person chose the detailed level (the widget setting "Amount of information")
+
+
+def deep_count(choice: str) -> int | None:
+    """The number of rows of the detailed level a person chose in a tile's settings: ``auto`` = ``DEEP_DUE``, ``all`` = every one (None)."""
+    if choice == "all":
+        return None
+    return int(choice) if choice.isdigit() else DEEP_DUE
+
+
 DEFAULT_KM_PER_DAY = (
     40.0  # about 14,600 km a year: the pace a job in kilometres is turned into days by while the car's own readings are too few to say
 )
@@ -562,7 +571,7 @@ def job_pace(conn: sqlite3.Connection, vehicle_id: int, odometer: int | None, re
     return km_per_day(conn, vehicle_id, ref) or DEFAULT_KM_PER_DAY
 
 
-def appointment_outlook(conn: sqlite3.Connection, vehicle_id: int, ref: date | None = None) -> dict:
+def appointment_outlook(conn: sqlite3.Connection, vehicle_id: int, ref: date | None = None, deep: int | None = DEEP_DUE) -> dict:
     """What the Appointments tile shows: the open appointments in the order of :func:`due_order`, at most ``SHOWN_DUE`` of them, and what was left out
     (``more`` further ones, ``more_late`` of them overdue). Only appointments - a job of the Workshop or a message of the car is never in it. ``deep`` (with
     ``deep_more``, ``deep_more_late``) is the same for the detailed level: at most ``DEEP_DUE`` of them."""
@@ -583,26 +592,39 @@ def appointment_outlook(conn: sqlite3.Connection, vehicle_id: int, ref: date | N
             )
         )
     items.sort(key=due_order)
-    rest, deep_rest = items[SHOWN_DUE:], items[DEEP_DUE:]
+    rest, deep_rest = items[SHOWN_DUE:], items[deep:] if deep else []
     return {
         "shown": items[:SHOWN_DUE],
         "more": sum(1 for i in rest if i.when >= 0),
         "more_late": sum(1 for i in rest if i.when < 0),
         # the detailed level: the same order, more rows (``shown`` is the beginning of ``deep``)
-        "deep": items[:DEEP_DUE],
+        "deep": items[:deep],
         "deep_more": sum(1 for i in deep_rest if i.when >= 0),
         "deep_more_late": sum(1 for i in deep_rest if i.when < 0),
     }
 
 
-def workshop_outlook(conn: sqlite3.Connection, vehicle_id: int, odometer: int | None, ref: date | None = None) -> dict:
+def _soonest(items: list) -> dict:
+    """Is anything of these overdue, and how near is the next one (days and kilometres)."""
+    days = [i.days_left for i in items if i.days_left is not None]
+    kms = [i.km_left for i in items if i.km_left is not None]
+    return {
+        "late": any(i.status == "overdue" for i in items),
+        "days_min": min(days) if days else None,
+        "kms_min": min(kms) if kms else None,
+    }
+
+
+def workshop_outlook(
+    conn: sqlite3.Connection, vehicle_id: int, odometer: int | None, ref: date | None = None, deep: int | None = DEEP_DUE
+) -> dict:
     """What the Workshop tile shows: the jobs of the plan (Maintenance), the one that comes first on top and - only when they are near their limit - up to two
     more (``more`` further ones are left out). Days and kilometres stand in one order: a job in kilometres counts at the car's own pace (:func:`km_per_day`).
     A job that has never been done (nothing to measure from) is not in it. ``deep`` is the same for the detailed level: the first :data:`DEEP_DUE` jobs of the
     plan (and what ``shown`` has, too), ``deep_more`` the ones left out."""
     ref = ref or today()
     if "tasks" in modules.disabled(conn, vehicle_id):
-        return {"shown": [], "more": 0, "deep": [], "deep_more": 0}
+        return {"shown": [], "more": 0, "deep": [], "deep_more": 0, "late": False, "days_min": None, "kms_min": None, "rest": _soonest([])}
     tasks = conn.execute("SELECT * FROM tasks WHERE vehicle_id = ? AND muted = 0", (vehicle_id,)).fetchall()
     pace = job_pace(conn, vehicle_id, odometer, ref) if any(t["interval_km"] for t in tasks) else None
     index = service_index(conn, vehicle_id)
@@ -630,8 +652,20 @@ def workshop_outlook(conn: sqlite3.Connection, vehicle_id: int, odometer: int | 
     # the detailed level: the first jobs of the plan in the same order, near their limit or not - and what the standard level shows, too (a job near its limit can
     # stand further down than the sixth place)
     keep = {i.id for i in shown}
-    deep = [i for n, i in enumerate(items) if n < DEEP_DUE or i.id in keep]
-    return {"shown": shown, "more": max(0, len(near) - 2), "deep": deep, "deep_more": len(items) - len(deep)}
+    detailed = [i for n, i in enumerate(items) if deep is None or n < deep or i.id in keep]  # (None = all of them)
+    # what the whole plan says, whatever number of rows is shown: is anything overdue, and how near is the next one (the tile hides itself only by these)
+    days = [i.days_left for i in items if i.days_left is not None]
+    kms = [i.km_left for i in items if i.km_left is not None]
+    return {
+        "shown": shown,
+        "more": max(0, len(near) - 2),
+        "deep": detailed,
+        "deep_more": len(items) - len(detailed),
+        "late": any(i.status == "overdue" for i in items),
+        "days_min": min(days) if days else None,
+        "kms_min": min(kms) if kms else None,
+        "rest": _soonest(items[1:]),  # the same without the first job (for a tile that shows the car's own figure instead of it)
+    }
 
 
 def vehicle_summary(conn: sqlite3.Connection, vehicle: sqlite3.Row, ref: date | None = None) -> dict:

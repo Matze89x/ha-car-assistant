@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from math import asin, cos, radians, sin, sqrt
 
+from . import routes
+
 RADII = (25, 50, 100, 200)  # metres
 DEFAULT_RADIUS = 25
 MAX_NAME = 60
@@ -28,19 +30,10 @@ def match(known: list, lat: float, lon: float):
 
 def ends(conn, trip_ids: list[int]) -> dict:
     """First and last recorded point of each trip: {trip id: {"start": (lat, lon), "end": (lat, lon)}}."""
-    found: dict = {}
-    for at in range(0, len(trip_ids), 500):
-        chunk = trip_ids[at : at + 500]
-        marks = ",".join("?" * len(chunk))
-        for p in conn.execute(
-            "SELECT p.trip_id, p.lat, p.lon FROM (SELECT trip_id, MIN(seq) AS a, MAX(seq) AS b FROM trip_points "
-            f"WHERE trip_id IN ({marks}) GROUP BY trip_id) m JOIN trip_points p ON p.trip_id = m.trip_id AND p.seq IN (m.a, m.b) "
-            "ORDER BY p.trip_id, p.seq",
-            chunk,
-        ):
-            one = found.setdefault(p["trip_id"], {"start": (p["lat"], p["lon"])})
-            one["end"] = (p["lat"], p["lon"])
-    return found
+    return {
+        trip_id: {"start": (first["lat"], first["lon"]), "end": (last["lat"], last["lon"])}
+        for trip_id, (first, last) in routes.ends(conn, list(trip_ids)).items()
+    }
 
 
 def of_trips(conn, vehicle_id: int, trip_ids: list[int]) -> dict:

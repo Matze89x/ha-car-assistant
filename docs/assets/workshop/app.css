@@ -123,6 +123,9 @@ button.danger, .button.danger, .ghost-btn.danger, .ghost-btn.warn { color: var(-
 button.danger:hover, .button.danger:hover, .ghost-btn.danger:hover, .ghost-btn.warn:hover { background: rgba(var(--overdue-rgb), .14); border-color: var(--overdue); }
 button.big, .button.big, .ghost-btn.big { min-height: 56px; padding: 0 28px; font-size: 18px; }  /* the ONE start action of a page (Start diagnosis) */
 button.small, .button.small, .ghost-btn.small { min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: var(--r-s); }
+/* on Settings (Car, User, System) EVERY button has that small size (owner's order: big and small ones mixed looked like two apps); a symbol button and the button that belongs to a field keep theirs */
+body[data-compact] :is(main, dialog) :is(button.ghost-btn, button.primary, button.danger, button.button, a.button, a.ghost-btn, summary.button, .form-bar > button):not(.icon-btn, .ico-only, .fld-act) { min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: var(--r-s); }
+body[data-compact] :is(main, dialog) :is(button, a.button, a.ghost-btn, summary.button):not(.icon-btn, .ico-only, .fld-act):where(:has(> .ico:first-child + span:not(.sr):not(.lbl2))) { padding-inline: 11px 14px; }
 
 /* icon-only: a button that shows just its icon (add +, delete, save, cancel, edit); the text stays in the page for screen readers (.sr), there is no hover tooltip */
 label.button, label.ghost-btn { flex-direction: row; text-transform: none; }  /* a file picker is a label: the global label style (column, capitals) does not apply to it */

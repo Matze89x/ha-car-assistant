@@ -114,10 +114,11 @@ def test_a_diesel_gets_the_tile_on_home_the_block_in_the_analysis_and_one_messag
             _trip(conn, vid, back, 4, minutes=9, today=date.today())
             _trip(conn, petrol, back, 4, minutes=9, today=date.today())
     home = client.get(f"/v/{slug}").text
-    assert "Mostly short trips" in home and "8 of 8 trips were short" in home and "Short trips" in home
-    assert "Mostly short trips" not in client.get(f"/v/{petrol_slug}").text
+    assert "Time for a long drive" in home and "8 of 8 trips were short" in home and "100 % short" in home and "Short trips" in home
+    assert "Time for a long drive" not in client.get(f"/v/{petrol_slug}").text
     analysis = client.get(f"/v/{slug}/trips?tab=analysis").text
-    assert "Mostly short trips" in analysis and "a hint, not a diagnosis" in analysis and "Short in a row" in analysis
+    assert "Time for a long drive" in analysis and "a hint, not a diagnosis" in analysis and "Short in a row" in analysis
+    assert "How it is counted" in analysis and "none in 30 days" in analysis  # how it counts is folded; no long drive at all
     assert "Short in a row" not in client.get(f"/v/{petrol_slug}/trips?tab=analysis").text
     with db.tx() as conn:
         vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vid,)).fetchone()
@@ -126,3 +127,12 @@ def test_a_diesel_gets_the_tile_on_home_the_block_in_the_analysis_and_one_messag
         assert len(lines) == 1 and "longer drive" in lines[0] and "damage" not in lines[0].lower() and len(keys) == 1
         assert pages == {"/trips"}
         assert notify._lines_for(conn, vehicle, {"maint_due"}, datetime.now(UTC), "u1", i18n.translator("en"))[0] == []
+
+
+def test_many_short_trips_are_never_called_a_good_mix_because_of_one_long_drive_lately(conn):
+    vid = _diesel(conn)
+    for back in range(1, 13):
+        _trip(conn, vid, back, 4, minutes=9, today=TODAY)
+    _trip(conn, vid, 0, 40, minutes=40, today=TODAY)
+    r = shorttrips.report(conn, vid, TODAY)
+    assert r["tone"] == "ok" and r["share"] > 80 and r["head"] == "warm" and r["bar"] == "soon"

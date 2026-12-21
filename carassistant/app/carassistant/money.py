@@ -3,7 +3,7 @@
 The country is told from the car's last position with simplified outlines (``countries_money.json``, made from the public-domain map of
 Natural Earth) - nobody is asked for it; within a few kilometres of a border it can be wrong, so the currency can always be chosen by hand.
 The rates are the average rates of the National Bank of Poland (one request per date, the date is all that is sent). Both only while the
-switch for fuel abroad is on (plprices.SWITCH).
+permission to load from the internet is given (plprices.enabled).
 """
 
 from __future__ import annotations

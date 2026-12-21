@@ -66,17 +66,19 @@ def pk_of(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None) -> in
 def owners(conn: sqlite3.Connection, vehicle_id: int) -> dict[str, dict]:
     """Who holds which field on this car: ``{field: {"pk": install, "name": name of the plugin}}`` - the earliest claim of a plugin that is on."""
     held: dict[str, dict] = {}
+    names: dict[int, str] = {}  # (a manifest can be large: read once per install, not once per held field)
     for row in conn.execute(
         "SELECT c.field, c.addon_pk, a.manifest FROM field_claims c JOIN vehicle_addons a ON a.id = c.addon_pk "
         "WHERE c.vehicle_id = ? AND a.active = 1 ORDER BY c.created, c.addon_pk",
         (vehicle_id,),
     ):
         if row["field"] not in held:
-            try:
-                name = json.loads(row["manifest"]).get("name") or ""
-            except ValueError:
-                name = ""
-            held[row["field"]] = {"pk": row["addon_pk"], "name": name or "?"}
+            if row["addon_pk"] not in names:
+                try:
+                    names[row["addon_pk"]] = json.loads(row["manifest"]).get("name") or ""
+                except ValueError:
+                    names[row["addon_pk"]] = ""
+            held[row["field"]] = {"pk": row["addon_pk"], "name": names[row["addon_pk"]] or "?"}
     return held
 
 

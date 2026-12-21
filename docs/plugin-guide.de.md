@@ -27,6 +27,8 @@ Der Ordnername ist die `id` des Plugins. Beginne mit `python tools/new_plugin.py
 ```
 Halte `version` in der `plugin.json` und im Index gleich; eine höhere Zahl bietet ein *Update* an. Wähle das `icon` aus [icons.de.md](icons.de.md).
 
+**Werte, die umgerechnet werden müssen** (Rohbytes, Versatz, `ON` / `OFF`): [conversion.de.md](conversion.de.md) zeigt die Umwandlung mit Jinja und wie ein Wert in einen Kanal oder einen eigenen Wert kommt.
+
 ## 3. Was der Benutzer einstellen kann (settings)
 Beschreibe die Optionen als JSON - die App zeichnet sie auf der **Einstellungsseite** des Plugins (Schalter, Auswahl, Schieberegler, Listen, Überschriften, ...). Alle Typen, `show_if`, Prüfung und was ein Dienst bekommt: [plugins.de.md](plugins.de.md#einstellungsseite). Beispiel:
 ```

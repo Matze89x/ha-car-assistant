@@ -4,6 +4,31 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.2 Beta
+- **Sicherheit und wichtige Fehler behoben – für alle empfohlen.**
+- **Sicherheit:** Die Fahrgestellnummer steht in keinem Protokoll und keinem Verlauf mehr, auch nicht in älteren Zeilen.
+- **Sicherheit:** Eine Sicherung ohne Passphrase enthält keinen Code und keinen Schlüssel in lesbarer Form.
+- **Sicherheit:** Die Tankstellensuche geht nicht mehr ins Internet, wenn das Laden aus dem Internet ausgeschaltet ist.
+- **Wichtiger Fehler behoben:** Beim Wiederherstellen eines Autos konnte ein großes Plugin still fehlen und lange Listen wurden gekürzt. Jetzt kommt alles zurück, was in der App eingestellt ist: Benachrichtigungen je Auto, große Autos ungekürzt, Plugins eingerichtet und wieder aktiv, eigene Preis-Quellen und die Plugin-Tokens.
+- **Wichtiger Fehler behoben:** Ein Link auf ein Auto konnte ein anderes zeigen, und eine Adresse mit Schrägstrich am Ende zeigte die Nummer statt des Namens.
+- **Wichtiger Fehler behoben:** Große Einstellungsseiten eines Plugins ließen sich nicht speichern, und die Kanalauswahl konnte nach einem Seitenwechsel leer sein.
+- **Wichtiger Fehler behoben:** Der Schalter, der die nächste Hauptuntersuchung aus einem gescannten Fahrzeugschein übernimmt, speicherte nichts, und die Vorlaufzeit für Termine war ausgeblendet, solange die Meldung zum niedrigen Tank aus war.
+- **Neu:** Ein **Löschen**-Fenster auf der Protokollseite eines Plugins: Du hakst an, was weg soll – Protokollzeilen und Verkehr, Datenpunkte und Verlauf, Rohdaten und Verbindungskarte, die Werte des Autos, die nur dieses Plugin geschickt hat, die Einstellungen des Plugins. Protokoll und Rohdaten haben in den Einstellungen je einen eigenen Knopf *Leeren*.
+- **Neu:** Nichts bleibt liegen: Zeile löschen, Kanal wechseln oder Plugin deinstallieren entfernt auch Datenpunkte, Verlauf, Rohdaten, Diagramme und den letzten Wert, den nur dieses Plugin geschickt hat.
+- **Neu:** **Datenbank aufräumen** (Einstellungen, System) entfernt Überflüssiges, zeigt den gesparten Platz und läuft wöchentlich von selbst.
+- **Neu:** Die **Alarmanlage** des Autos: ein neuer Kanal `alarm_state` (ungesichert, gesichert, Alarm, aus) für Plugins, Home Assistant und MQTT; die Sicherheitsseite zeigt ihn, und geht der Alarm los, kommt sofort eine Nachricht (standardmäßig an).
+- **Neu:** Während eine Fahrt aufgezeichnet wird, steht ihre Leiste auch oben auf der Fahrten-Seite.
+- **Neu:** Ein Knopf neben einem empfangenen Wert sendet das Ergebnis der Umwandlung sofort an den Kanal.
+- **Neu:** Kacheln schauen voraus: AdBlue, nächstes Tanken in Tagen, Kilometer im Jahr und wann der Partikelfilter wohl wieder regeneriert.
+- **Verbessert:** Startseite und Sicherheitsseite öffnen schneller, die Einstellungsseite eines Plugins ist etwa halb so groß, und unveränderte Werte werden nicht noch einmal gesendet.
+- **Verbessert:** Strecken älterer Fahrten brauchen nur etwa ein Fünftel des Platzes, ohne Verlust. Zurück auf eine ältere Version geht nur mit der Sicherung von vor dem Update.
+- **Verbessert:** In der Werkstatt stehen beim Anlegen schon das heutige Datum und der aktuelle Kilometerstand, *Erledigt* sagt in der Nachfrage, was neu gesetzt wird, und die Seite zu den Kurzstrecken sagt klar, wie es steht.
+- **Verbessert:** Karten und Preise aus dem Internet laden wird einmal direkt auf der Seite gefragt; der Schalter *Tanken im Ausland* entfällt.
+- **Verbessert:** Die Einstellungen eines Plugins sind ruhiger: *Dateien fürs Auto* zeigt, was im Auto ist, die neueste Version und die Datei zum Download, und die Protokolleinstellungen speichern beim Antippen.
+- **Verbessert:** Kommt die App aus dem Hintergrund, erscheinen neue Werte von selbst, der sanfte Tipp geht am iPhone wieder, der Fahrstil hat sieben Namen und einen Balken je Teil, und Knöpfe und Abstände sehen überall gleich aus.
+- **Für Plugin-Bauer:** Ein Signal, das genau wie ein Kanal mit einem Wert heißt (z. B. `alarm_state`), füllt auch diesen Kanal (nicht Kilometerstand und Fahrgestellnummer) – außer bei einer Zeile des Plugins mit diesem Namen, die nicht damit verbunden ist. Außerdem: Ausgabefeld, Zeilen mit Kanalnamen oder id, eigenes Symbol, ein Kanal je Feld, keine Grenze von 60 Feldern oder Zeilen mehr, und die neue Handbuchseite *Werte umwandeln*.
+- **Mit echten Daten geprüft:** viele echte Fahrzeugdaten – hunderte Fahrten, tausende Positionen und Messwerte, mehrere Plugins und Integrationen, die laufend Daten liefern.
+
 ## 0.9.1 Beta
 - **Tempo:** Seiten eines Autos mit mehreren Plugins und Integrationen waren seit 0.8.24 langsam (rund eine Sekunde je Seite); sie öffnen wieder schnell.
 

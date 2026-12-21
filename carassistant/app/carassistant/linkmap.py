@@ -18,6 +18,8 @@ import threading
 import time
 from datetime import UTC, datetime
 
+from . import redact
+
 HISTORY = 10  # values kept per signal (later a setting)
 MAX_SIGNALS = 400  # signals per plugin and car
 MAX_VALUE = 2000  # characters of a raw value that are kept
@@ -29,7 +31,7 @@ RECENT_SECONDS = 86400  # a connection seen within a day is drawn as active, old
 # where a field of ``POST /data`` lands (anything else lands on the dashboard)
 AREA_OF_KEY = {
     "position": "location", "speed_kmh": "location", "heading_deg": "location",
-    "doors": "security", "windows": "security", "locked": "security", "warnings": "security",
+    "doors": "security", "windows": "security", "locked": "security", "alarm_state": "security", "warnings": "security",
     "tyre_pressure_bar": "tires",
     "fuel_level_pct": "energy", "fuel_amount": "energy", "range_km": "energy", "consumption_l_100km": "energy", "consumption_kwh_100km": "energy", "electric_range_km": "energy", "charging": "energy",
     "plugged": "energy", "battery_pct": "energy", "charge_power_kw": "energy", "charge_limit_pct": "energy", "charge_minutes_left": "energy",
@@ -53,9 +55,9 @@ AREAS: tuple[tuple[str, str, str], ...] = (
     ("energy", "fuel", "c6"),
     ("trips", "route", "c1"),
     ("service", "wrench", "c4"),
-    ("signals", "bug", "c5"),
     ("logs", "docs", "c5"),
     ("control", "settings", "c5"),
+    ("signals", "tune", "c5"),  # the channels a plugin names itself: always LAST
 )
 AREA_KEYS = {a[0] for a in AREAS}
 
@@ -74,6 +76,7 @@ def _raw(value) -> str | None:
         text = json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
     except (TypeError, ValueError):
         text = str(value)
+    text = redact.vin(text)  # (the history of a plugin is a log: no VIN)
     return text if len(text) <= MAX_VALUE else text[: MAX_VALUE - 1] + "…"
 
 
@@ -96,7 +99,7 @@ def entries(method: str, parts: list[str], data) -> list[tuple[str, str, str, ob
         if get:
             return [("get", "signals", "signals", None)]
         found = body.get("signals")
-        return [("set", f"signals.{k}", "signals", v) for k, v in (found.items() if isinstance(found, dict) else [])]
+        return [("set", f"signals.{k}", "signals", v) for k, v in (found.items() if isinstance(found, dict) else []) if v is not None]
     if what == "track":
         points = body.get("points") if isinstance(body.get("points"), list) else []
         return [(direction, "track", "trips", None if get else {"points": len(points), "last": points[-1] if points else None})]
@@ -133,9 +136,11 @@ def record(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, meth
     if not addon_id:
         return 0
     written = 0
+    car = conn.execute("SELECT vin FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+    number = (car["vin"] or "") if car else ""  # (the car's own number stays out of the history, in any form)
     for direction, name, area, value in entries(method, parts, data)[:MAX_PER_CALL]:
         name = str(name)[:80]
-        raw = _raw(value)
+        raw = redact.vin(_raw(value), number)
         sig = hashlib.blake2s(f"{area}|{raw}".encode(), digest_size=8).hexdigest()
         key = (vehicle_id, addon_id, direction, name)
         now = time.monotonic()
@@ -183,6 +188,17 @@ def forget(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> None:
         conn.execute(f"DELETE FROM {table} WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, addon_id))
     with _lock:
         for key in [k for k in _seen if k[0] == vehicle_id and k[1] == addon_id]:
+            _seen.pop(key, None)
+
+
+def forget_names(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, names: list[str]) -> None:
+    """Some signals of a plugin leave the map and the history (the same name written again is new, not "the same value a moment ago")."""
+    keys = [(vehicle_id, addon_id, str(name)[:80]) for name in names]
+    for table in ("signal_state", "signal_history"):
+        conn.executemany(f"DELETE FROM {table} WHERE vehicle_id = ? AND addon_id = ? AND name = ?", keys)
+    gone = {key[2] for key in keys}
+    with _lock:
+        for key in [k for k in _seen if k[0] == vehicle_id and k[1] == addon_id and k[3] in gone]:
             _seen.pop(key, None)
 
 
@@ -275,6 +291,8 @@ def graph(conn: sqlite3.Connection, vehicle_id: int) -> dict:
         {"key": k, "icon": ic, "chip": chip, "last": area_last.get(k), "state": activity(area_last.get(k)), "used": k in used}
         for k, ic, chip in AREAS
     ]
+    own = [a for a in areas if a["key"] == "signals"]
+    areas = [a for a in areas if a["key"] != "signals"]
     for a in sorted(used | {f"int:{i}" for i in integrations}):
         if a.startswith("int:"):
             iid = a[4:]
@@ -285,6 +303,7 @@ def graph(conn: sqlite3.Connection, vehicle_id: int) -> dict:
                     "state": activity(area_last.get(a)), "used": a in used,
                 }
             )  # fmt: skip
+    areas += own  # (below the integrations, too)
     # the areas nobody uses are not drawn (only the ones with traffic and every installed integration)
     areas = [a for a in areas if a["used"] or a.get("integration")]
     body = {"plugins": plugins, "areas": areas, "edges": edges}

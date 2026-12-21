@@ -17,6 +17,7 @@ AWAY = """(function (seconds) {
     document.dispatchEvent(new Event('visibilitychange'));
   }
   window.__marker = 'kept';
+  document.querySelector('.shell > .content').setAttribute('data-old', '1');
   hide(true);
   var t = real();
   Date.now = function () { return t + seconds * 1000; };
@@ -49,8 +50,8 @@ def test_a_page_is_read_again_after_a_minute_away_and_not_after_a_short_break(ap
     b.run("1")
     assert _marker(b) == "kept"  # ten seconds: nothing happens
     b.run(AWAY % 120)
-    b.wait_for("!window.__marker")  # two minutes: the page was loaded again
-    assert _marker(b) == "gone"
+    b.wait_for("!document.querySelector('[data-old]')")  # two minutes: the page was read again and put in place ...
+    assert _marker(b) == "kept"  # ... without a reload
 
 
 def test_what_is_typed_is_never_lost(app):

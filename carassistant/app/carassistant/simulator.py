@@ -282,13 +282,21 @@ def step(conn: sqlite3.Connection, vid: int, scn: dict, rnd: random.Random | Non
         if scn.get("scan") and n == length - 1 and (scan := _scan_body(scn["scan"], st, ev, data, rnd)):
             st["scan"] = scan
     elif phase == "stop":
-        data.update(ignition=False, doors={"front_left": True}, speed_kmh=0, battery_12v_v=12.6, climate_on=False, parking_brake=True)
+        data.update(
+            ignition=False,
+            doors={"front_left": True},
+            speed_kmh=0,
+            battery_12v_v=12.6,
+            climate_on=False,
+            parking_brake=True,
+            alarm_state="disarmed",
+        )
         data["lights"] = {"low_beam": False}
         st.pop("route", None)
         if level < 15 and not ev:  # "refuelled": the car simply reports a full tank again
             data["fuel_level_pct"], data["range_km"] = 90, round(90 * per_pct + (ev_range if duo else 0))
     elif phase == "leave":
-        data.update(doors={"front_left": False}, locked=True, parking_brake=True)
+        data.update(doors={"front_left": False}, locked=True, parking_brake=True, alarm_state="armed")
     if phase == "drive" and n == 2 and not st.get("warn") and scn["warnings"]:  # the car reports a fault
         w = rnd.choice(scn["warnings"])
         st["warn"] = w["code"]

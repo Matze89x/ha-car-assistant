@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, page_foot, badge, due_meta, switch_row, status_tile with context %}
 {% block content %}
+{% set typed = form if edit_id else none %}{# an edit that could not be saved: what was typed goes back into THAT entry (data-typed, app.js), never into the form for a new one - saving that one made a second entry #}{% if edit_id %}{% set form = {} %}{% endif %}
 {% set ku = base ~ '/v/' ~ (v.slug or v.id) ~ '/maintenance' %}
 {% set d = units.dist_unit %}
 {% macro taskform(r, url) %}
@@ -12,10 +13,10 @@
       <input type="hidden" name="icon" value="{{ (r['icon'] if r else form.get('icon')) or '' }}">
       <div class="pickpanel" id="{{ pid }}" data-pick="job-icons" data-cur="{{ (r['icon'] if r else form.get('icon')) or '' }}" role="radiogroup" aria-label="{{ _('job.icon') }}" hidden></div>
     </div>
-    <div class="eq-two"><label>{{ _('f.interval_km') }} ({{ d }})<input type="text" pattern="[0-9 .,]*" inputmode="numeric" name="interval_km" value="{{ (fnum(units.d(r['interval_km'])|round|int) if r and r['interval_km'] else form.get('interval_km')) or '' }}"></label>
+    <div class="eq-two"><label>{{ _('f.interval_km') }} ({{ d }})<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="interval_km" value="{{ (fnum(units.d(r['interval_km'])|round|int) if r and r['interval_km'] else form.get('interval_km')) or '' }}"></label>
       <label>{{ _('f.interval_months') }}<input type="number" inputmode="numeric" min="0" step="1" name="interval_months" value="{{ (r['interval_months'] if r and r['interval_months'] else form.get('interval_months')) or '' }}"></label></div>
     <div class="eq-two"><label>{{ _('f.last_date') }}<input type="date" name="last_date" value="{{ (r['last_date'] if r else form.get('last_date')) or '' }}"></label>
-      <label>{{ _('f.last_km') }} ({{ d }})<input type="text" pattern="[0-9 .,]*" inputmode="numeric" name="last_km" value="{{ (fnum(units.d(r['last_km'])|round|int) if r and r['last_km'] is not none else form.get('last_km')) or '' }}"></label></div>
+      <label>{{ _('f.last_km') }} ({{ d }})<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="last_km" value="{{ (fnum(units.d(r['last_km'])|round|int) if r and r['last_km'] is not none else form.get('last_km')) or '' }}"></label></div>
     <label>{{ _('f.keywords') }}<input type="text" name="keywords" maxlength="200" value="{{ (r['keywords'] if r else form.get('keywords')) or '' }}"></label>
     <label>{{ _('f.notes') }}<textarea name="notes" rows="2">{{ (r['notes'] if r else form.get('notes')) or '' }}</textarea></label>
     {% set remind = (form.get('muted') != '1') if (form and not r) else not (r and r['muted']) %}
@@ -32,8 +33,8 @@
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 
 {% if cards and (t_over or t_soon or t_ok) %}
-{% set art %}<div class="sh-ring"><svg viewBox="0 0 {{ ring.size }} {{ ring.size }}" focusable="false"><circle class="sh-track" cx="{{ ring.mid }}" cy="{{ ring.mid }}" r="{{ ring.radius }}"/>{% for a in ring.arcs %}<circle class="sh-arc {{ a.state }}" cx="{{ ring.mid }}" cy="{{ ring.mid }}" r="{{ ring.radius }}" stroke-dasharray="{{ a.dash }}" stroke-dashoffset="{{ a.offset }}" transform="rotate(-90 {{ ring.mid }} {{ ring.mid }})"/>{% endfor %}</svg>
-  <span class="sh-ring-c">{% if due_cards %}<b>{{ due_cards|length }}</b><small>{{ _('za.ring_due') }}</small>{% else %}{{ icon('check', 34) }}{% endif %}</span></div>{% endset %}
+{% set art %}<div class="sh-ring"><svg viewBox="0 0 {{ ring.size }} {{ ring.size }}" focusable="false"><circle class="sh-track" cx="{{ ring.mid }}" cy="{{ ring.mid }}" r="{{ ring.radius }}"/>{% for a in ring.arcs %}<circle class="sh-arc {{ a.state }}" cx="{{ ring.mid }}" cy="{{ ring.mid }}" r="{{ ring.radius }}" stroke-dasharray="{{ a.dash }}" stroke-dashoffset="{{ a.offset }}" transform="rotate(-90 {{ ring.mid }} {{ ring.mid }})"/>{% endfor %}{% if not due_cards %}<path class="sh-check" d="M39 61 L53 75 L81 46"/>{% endif %}</svg>{% if due_cards %}
+  <span class="sh-ring-c"><b>{{ due_cards|length }}</b><small>{{ _('za.ring_due') }}</small></span>{% endif %}</div>{% endset %}
 {% set chips %}<ul class="sh-chips">
   {% if t_over %}<li class="sh-chip st-warn"><i class="sh-dot overdue"></i><span>{{ _('za.h_overdue', n=t_over) }}</span></li>{% endif %}
   {% if t_soon %}<li class="sh-chip st-soon"><i class="sh-dot soon"></i><span>{{ _('za.h_soon', n=t_soon) }}</span></li>{% endif %}
@@ -53,22 +54,24 @@
 <div class="za-grid">
 {% for c in cards %}
   {% set r = c.row %}{% set due = c.due %}
-  <article class="card za-card {{ 'muted-row' if r['muted'] }}" id="job-{{ r['id'] }}">
+  <article class="card za-card {{ 'muted-row' if r['muted'] }}" id="job-{{ r['id'] }}"{% if typed and edit_id == r['id'] %} data-typed='{{ typed|tojson }}'{% endif %}>
     <header class="za-top"><span class="mi-ic c3">{{ icon(job_icon(r), 19) }}</span>
       <div class="za-title"><b>{{ r['title'] }}</b>{% if r['notes'] %}<small>{{ r['notes'].splitlines()[0] }}</small>{% endif %}</div>
       {{ badge(due) }}</header>
     <div class="za-int">{% if r['interval_km'] and r['interval_months'] %}{{ _('za.every_both', km=fnum(units.d(r['interval_km']), 0) ~ ' ' ~ d, months=r['interval_months'], n=r['interval_months']) }}{% elif r['interval_km'] %}{{ _('za.every_km', km=fnum(units.d(r['interval_km']), 0) ~ ' ' ~ d) }}{% elif r['interval_months'] %}{{ _('za.every_months', months=r['interval_months'], n=r['interval_months']) }}{% endif %}</div>
     {% if c.pct is not none %}<div class="za-bar {{ due.status }}"><i style="width: {{ c.pct }}%"></i></div>{% endif %}
-    <div class="za-facts">
-      <span>{% if c.last_km is not none or c.last_date %}{{ _('za.last') }} {% if c.last_km is not none %}{{ fnum(units.d(c.last_km), 0) }} {{ d }}{% endif %}{% if c.last_date %} · {{ fdate(c.last_date) }}{% endif %}{% else %}{{ _('za.none_yet') }}{% endif %}</span>
-      <b>{% if due.due_km is not none %}{{ _('za.next_km', km=fnum(units.d(due.due_km), 0) ~ ' ' ~ d) }}{% elif due.due_date %}{{ _('za.next_date', date=fdate(due.due_date.isoformat())) }}{% endif %}</b>{# the point it is due at; how long it is to go is the badge on top #}
+    <div class="za-foot-row">
+      <div class="za-facts">
+        <span>{% if c.last_km is not none or c.last_date %}{{ _('za.last') }} {% if c.last_km is not none %}{{ fnum(units.d(c.last_km), 0) }} {{ d }}{% endif %}{% if c.last_date %} · {{ fdate(c.last_date) }}{% endif %}{% else %}{{ _('za.none_yet') }}{% endif %}</span>
+        <b>{% if due.due_km is not none %}{{ _('za.next_km', km=fnum(units.d(due.due_km), 0) ~ ' ' ~ d) }}{% elif due.due_date %}{{ _('za.next_date', date=fdate(due.due_date.isoformat())) }}{% endif %}</b>{# the point it is due at; how long it is to go is the badge on top #}
+      </div>
+      <div class="za-acts"><button type="button" class="ghost-btn small ib" data-za-edit aria-expanded="false" aria-label="{{ _('btn.edit') }}" title="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}</button></div>
     </div>
-    <div class="za-acts"><button type="button" class="ghost-btn small" data-za-edit aria-expanded="false">{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
     <div class="za-edit" hidden>
-      <form method="post" action="{{ ku }}/{{ r['id'] }}/done" class="za-reset">{# Done: the ONE place of it - at the top of the window of Edit; it also writes the line into the service book #}
+      <form method="post" action="{{ ku }}/{{ r['id'] }}/done" class="za-reset" data-confirm-title="{{ _('za.done_title') }}" data-done-tpl='{{ {'head': _('za.done_head'), 'head_none': _('za.done_head_none'), 'next': _('za.done_next'), 'next_km': _('za.done_next_km'), 'next_date': _('za.done_next_date'), 'or': _('za.done_or'), 'unit': d, 'interval_km': (units.d(r['interval_km'])|round|int if r['interval_km'] else 0), 'interval_months': (r['interval_months'] or 0)}|tojson }}'>{# Done: the ONE place of it - at the top of the window of Edit; it also writes the line into the service book. Its dialog says what the reset means, from the km typed in (app.js: doneMessage) #}
         <span class="za-reset-t">{{ _('za.reset_title') }}</span>
-        <input type="text" pattern="[0-9 .,]*" name="km" inputmode="numeric" value="{{ fnum(units.d(odometer)|round|int) if odometer is not none else '' }}" aria-label="{{ _('f.last_km') }}"><span>{{ d }}</span>
-        <button class="ghost-btn small">{{ icon('check', 16) }}<span>{{ _('za.reset') }}</span></button></form>
+        <input type="text" pattern="[0-9\s.,']*" name="km" inputmode="numeric" value="{{ fnum(units.d(odometer)|round|int) if odometer is not none else '' }}" aria-label="{{ _('f.last_km') }}"><span>{{ d }}</span>
+        <button class="primary za-reset-go">{{ icon('check', 20) }}<span>{{ _('za.reset') }}</span></button></form>
       {{ taskform(r, ku ~ '/' ~ r['id']) }}</div>
   </article>
 {% else %}

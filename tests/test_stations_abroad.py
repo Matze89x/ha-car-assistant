@@ -1,7 +1,7 @@
 """Tankerkönig knows Germany only: a car abroad still gets the stations of the map."""
 
 import pytest
-from tests.test_web import create_vehicle, slug
+from tests.test_web import allow_online, create_vehicle, slug
 
 from carassistant import db, stations
 
@@ -15,6 +15,7 @@ from carassistant import db, stations
 )
 def test_abroad_the_map_lists_the_stations(client, monkeypatch, position, asked):
     vid = create_vehicle(client)
+    allow_online()  # (the search loads from the internet: only with the permission)
     with db.tx() as conn:
         conn.execute(
             "INSERT INTO live(vehicle_id, key, value, updated) VALUES (?, 'position', ?, '2026-12-12T00:00:00+00:00')", (vid, position)

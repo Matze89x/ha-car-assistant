@@ -7,7 +7,7 @@
 [![CI](https://github.com/Matze89x/ha-car-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Matze89x/ha-car-assistant/actions/workflows/ci.yml) [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 <!-- release:start -->
-[![Release](https://img.shields.io/badge/release-0.9.1%20Beta-orange.svg)](carassistant/CHANGELOG.md) The public test version. Please try it and report what you find.
+[![Release](https://img.shields.io/badge/release-0.9.2%20Beta-orange.svg)](carassistant/CHANGELOG.md) The public test version. Please try it and report what you find.
 <!-- release:end -->
 
 📷 **[Screenshots](docs/screenshots.md)** · 📖 **[Documentation website](https://matze89x.github.io/ha-car-assistant/)** · 🧭 **[Architecture](docs/architecture.md)** · 🇬🇧 English · [🇩🇪 Deutsch](README.de.md)
@@ -109,6 +109,7 @@ Everything exists in English and in German, (Polish and French are language pack
 | [Integrations](docs/integrations.md) | pages without code, reminders, plans |
 | [Plugin API](docs/api.md) | all fields and ways to send values to the app |
 | [All channels on one page](docs/channels.md) | every channel with type, limits and format, and the rules for own channels |
+| [Convert values](docs/conversion.md) | the Jinja conversion and how a raw value gets into a channel or a value of your own |
 | [Sources and packages](docs/sources.md) | offer a repository as a source |
 | [Share your plugin](docs/publish.md) | hand your package out through a source on GitHub and keep it up to date |
 | [Examples](docs/examples/README.md) | complete starting points to copy |

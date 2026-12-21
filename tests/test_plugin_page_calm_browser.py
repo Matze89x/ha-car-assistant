@@ -108,7 +108,7 @@ def test_the_token_and_the_new_token_side_by_side_with_room_and_one_under_the_ot
 
 def test_status_lines_are_two_columns_with_room_and_one_list_with_lines_on_a_phone(page):
     b, url = page
-    rows = "[].slice.call(document.querySelectorAll('.addon-value')).map(function(x){var r=x.getBoundingClientRect(), v=x.querySelector('.av-v').getBoundingClientRect(), cs=getComputedStyle(x); return {l:r.left, t:r.top, vr:v.right, line:parseFloat(cs.borderTopWidth)};})"
+    rows = "[].slice.call(document.querySelectorAll('.set-form .addon-value')).map(function(x){var r=x.getBoundingClientRect(), v=x.querySelector('.av-v').getBoundingClientRect(), cs=getComputedStyle(x); return {l:r.left, t:r.top, vr:v.right, line:parseFloat(cs.borderTopWidth)};})"
     b.open(url, 1200, 1900, 1, settle=1.0)
     wide = _look(b, rows)
     assert len(wide) == 5 and wide[0]["t"] == wide[1]["t"] and wide[1]["l"] > wide[0]["l"]  # two beside each other ...
@@ -145,9 +145,9 @@ def test_a_file_for_the_car_has_its_marks_beside_the_title_and_its_button_bottom
     b.open(url, 1200, 1900, 1, settle=1.0)
     got = _look(
         b,
-        f"(function(){{var R={RECT}, row=document.querySelector('.ifc-row.cp'), c=row.closest('.card').getBoundingClientRect(), h=row.querySelector('.ifc-head'), m=row.querySelector('.ifc-st'), btn=row.querySelector('.pk-btn'); return {{row:R(row), head:R(h), mark:R(m), btn:R(btn), card:{{r:c.right}}, facts:row.querySelectorAll('.fv').length, text:btn.textContent.trim()}};}})()",
+        f"(function(){{var R={RECT}, row=document.querySelector('.ifc-row.cp'), c=row.closest('.card').getBoundingClientRect(), h=row.querySelector('.ifc-head'), m=row.querySelector('.ifc-st'), btn=row.querySelector('.pk-btn'); return {{row:R(row), head:R(h), mark:R(m), btn:R(btn), card:{{r:c.right}}, facts:row.querySelectorAll('.av-list.grp').length, text:btn.textContent.trim()}};}})()",
     )
-    assert got["facts"] == 1 and got["text"] == "Download"  # ONE line of facts; the first time the plain word
+    assert got["facts"] == 1 and got["text"] == "Download"  # ONE group of facts; the first time the plain word
     assert got["mark"]["t"] >= got["head"]["t"] - 1 and got["mark"]["b"] <= got["head"]["b"] + 1  # the mark stands in the row of the title
     assert got["card"]["r"] - got["btn"]["r"] < 30 and got["btn"]["t"] > got["head"]["b"]  # the button: below, at the right end of the card
 

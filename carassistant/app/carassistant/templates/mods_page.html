@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, page_foot, steps, wizard_bar with context %}
 {% block content %}
+{% set typed = form if edit_id else none %}{# an edit that could not be saved: what was typed goes back into THAT entry (data-typed, app.js), never into the form for a new one - saving that one made a second entry #}{% if edit_id %}{% set form = {} %}{% endif %}
 {% set mu = base ~ '/v/' ~ (v.slug or v.id) ~ '/mods' %}
 {% macro modform(r, url, lazy=false) %}
   <form class="{{ '' if (booking and not r and not lazy) else 'eq-edit ' }}tp-form" method="post" action="{{ url }}" {{ 'hidden' if (r or lazy) else '' }}>{# (the third step of a paper: the form itself is the card, not a box in a card - like every other entry) #}
@@ -8,7 +9,7 @@
     {% set mk = booking.marks if (booking and not r and not lazy) else {} %}{# a paper is being booked: the fields that were read from it are framed #}
     <label>{{ _('f.work') }} *<input type="text" name="title" maxlength="200" required value="{{ (r['title'] if r else form.get('title')) or '' }}"{% if mk.get('title') %} class="{{ mk.title }}"{% endif %}></label>
     <div class="eq-two"><label>{{ _('f.date') }}<input type="date" name="date" required value="{{ (r['date'] if r else (form.get('date') or today)) }}"{% if mk.get('date') %} class="{{ mk.date }}"{% endif %}></label>
-      <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<input type="text" pattern="[0-9 .,]*" inputmode="numeric" name="odometer_km" value="{{ (fnum(units.d(r['odometer_km'])|round|int) if r and r['odometer_km'] is not none else form.get('odometer_km')) or '' }}"{% if mk.get('odometer_km') %} class="{{ mk.odometer_km }}"{% endif %}></label></div>
+      <label>{{ _('f.odometer') }} ({{ units.dist_unit }})<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="odometer_km" value="{{ (fnum(units.d(r['odometer_km'])|round|int) if r and r['odometer_km'] is not none else (form.get('odometer_km') or (odo_prefill if not r else ''))) or '' }}"{% if mk.get('odometer_km') %} class="{{ mk.odometer_km }}"{% endif %}></label></div>
     <label>{{ _('f.cost') }} ({{ units.cur }})<input type="text" inputmode="decimal" name="cost" value="{{ money_in(r['cost']) if r and r['cost'] is not none else (form.get('cost') or '') }}"{% if mk.get('cost') %} class="{{ mk.cost }}"{% endif %}></label>
     <label>{{ _('f.notes') }}<textarea name="notes" rows="2"{% if mk.get('notes') %} class="{{ mk.notes }}"{% endif %}>{{ (r['notes'] if r else form.get('notes')) or '' }}</textarea></label>
     {% if booking and not r and not lazy %}{{ wizard_bar(_('btn.save'), 'check') }}
@@ -17,7 +18,7 @@
   </form>
 {% endmacro %}
 
-{% call page_head(module_icon.get('mods', 'wrench'), _('mods.title'), help='workshop') %}{% if not booking %}<button type="button" class="button primary" data-add-toggle="addcard" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}{% endcall %}
+{% call page_head(module_icon.get('mods', 'wrench'), _('mods.title'), help='workshop', rec_back=true) %}{% if not booking %}<button type="button" class="button primary" data-add-toggle="addcard" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}{% endcall %}
 {% if booking %}<p class="hint">{{ icon('info', 14) }} {{ _('inv.save_hint') }}</p>{{ steps(3, 3) }}{% endif %}
 {% if error %}<div class="flash err">{{ _(error[0]) }}{% if error|length > 1 %}: {{ _(error[1]) }}{% endif %}</div>{% endif %}
 
@@ -35,13 +36,14 @@
     {% for g in year_groups %}
     <h2 class="rec-month md-year"><span>{{ g.year }}</span><small>{{ _('mods.year_sum', n=g.rows|length, sum=fnum(g.sums.cost, 2) ~ ' ' ~ units.cur) if g.sums.cost else g.rows|length }}</small></h2>
     {% for r in g.rows %}
-    <article class="rec md-card" data-q="{{ ((r['title'] or '') ~ ' ' ~ (r['notes'] or '') ~ ' ' ~ r['date'])|lower }}" data-action="{{ mu }}/{{ r['id'] }}" data-del-action="{{ mu }}/{{ r['id'] }}/delete" data-vals='{{ {"title": r["title"] or "", "date": r["date"], "odometer_km": (units.d(r["odometer_km"])|round|int if r["odometer_km"] is not none else ""), "cost": (r["cost"] if r["cost"] is not none else ""), "notes": r["notes"] or ""}|tojson }}'>
-      <header class="md-top"><span class="mi-ic c3">{{ icon(module_icon.get('mods', 'wrench'), 19) }}</span>
-        <div class="md-main"><h3 class="rec-title">{{ r['title'] }}</h3>
-          <small class="md-sub">{{ fdate(r['date']) }}{% if r['odometer_km'] is not none %} · {{ fnum(units.d(r['odometer_km']), 0) }} {{ units.dist_unit }}{% endif %}</small></div>
-        {% if r['cost'] %}<span class="md-cost">{{ fnum(r['cost'], 2) }} {{ units.cur }}</span>{% endif %}</header>
+    <article class="rec rcpt md-card"{% if typed and edit_id == r['id'] %} data-typed='{{ typed|tojson }}'{% endif %} data-q="{{ ((r['title'] or '') ~ ' ' ~ (r['notes'] or '') ~ ' ' ~ r['date'])|lower }}" data-action="{{ mu }}/{{ r['id'] }}" data-del-action="{{ mu }}/{{ r['id'] }}/delete" data-vals='{{ {"title": r["title"] or "", "date": r["date"], "odometer_km": (units.d(r["odometer_km"])|round|int if r["odometer_km"] is not none else ""), "cost": (r["cost"] if r["cost"] is not none else ""), "notes": r["notes"] or ""}|tojson }}'>
+      <div class="rcpt-head"><span>{{ fdate(r['date']) }}</span></div>
+      <div class="rcpt-line"><h3 class="rec-title">{{ r['title'] }}</h3>{% if r['cost'] %}<span class="rcpt-price">{{ fnum(r['cost'], 2) }} {{ units.cur }}</span>{% endif %}</div>
       {% if r['notes'] %}<p class="md-notes">{{ r['notes'] }}</p>{% endif %}
-      <div class="rec-actions md-acts"><button type="button" class="ghost-btn small" data-eqe aria-expanded="false">{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
+      <div class="rcpt-foot">
+        <div class="rcpt-chips">{% if r['odometer_km'] is not none %}<span>{{ icon('counter', 14) }}{{ fnum(units.d(r['odometer_km']), 0) }} {{ units.dist_unit }}</span>{% endif %}</div>
+        <button type="button" class="ghost-btn small ib" data-eqe aria-expanded="false" aria-label="{{ _('btn.edit') }}" title="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}</button>
+      </div>
     </article>
     {% endfor %}
     {% endfor %}

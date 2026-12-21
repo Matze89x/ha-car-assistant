@@ -28,7 +28,7 @@
   <input type="hidden" name="haptics_set" value="1"><input type="hidden" name="sweep_set" value="1">
   {{ switch_row('zoom', _('prefs.zoom'), zoom_ok, hint=_('prefs.zoom_hint')) }}
   {{ switch_row('haptics', _('settings.haptics_on'), haptics, hint=_('settings.haptics_hint')) }}
-  {% if haptics %}<button type="button" class="ghost-btn" data-haptic-test>{{ icon('vibrate', 18) }} {{ _('settings.haptics_test') }}</button>{% endif %}
+  {% if haptics %}<div class="form-bar hx-bar"><span class="hx-wrap" data-haptic-test><button type="button" class="ghost-btn small">{{ icon('vibrate', 16) }}<span>{{ _('settings.haptics_test') }}</span></button></span></div>{% endif %}
   {{ switch_row('sweep', _('sweep.on'), sweep, hint=_('sweep.hint')) }}
   </form>
 </section>

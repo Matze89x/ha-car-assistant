@@ -376,6 +376,53 @@ MEASURE = r"""
     else if (bottom && n.className !== e.className && !n.matches('.form-bar, .nm-actions, details, button, a.button, .acct-fields, .dg-codes, .empty-state, .it-in, .it-help')) { out.push('a line after the last row of a list, with no buttons after it ("' + lab + '"): ' + what); }
   });
 
+  /* the rows of a list have the same air above and below their text (owner's order): a rule for hidden fields and the gap of a form once left three times as
+     much below as above */
+  document.querySelectorAll('label.sw-row').forEach(function (row) {
+    if (!vis(row) || row.closest('dialog') || parseFloat(getComputedStyle(row).borderTopWidth) <= 0) { return; }
+    var next = row.nextElementSibling; while (next && !vis(next)) { next = next.nextElementSibling; }
+    if (!next || !next.matches('label.sw-row') || next.getBoundingClientRect().top < row.getBoundingClientRect().bottom - 2) { return; }  /* (two columns: the next one stands beside it, not under) */
+    var top = Infinity, bottom = -Infinity;
+    row.querySelectorAll('span, small, b').forEach(function (p) {
+      if (!p.textContent.trim() || p.querySelector('input') || !p.getClientRects().length) { return; }
+      var r = p.getBoundingClientRect(); top = Math.min(top, r.top); bottom = Math.max(bottom, r.bottom);
+    });
+    var above = top - row.getBoundingClientRect().top, below = next.getBoundingClientRect().top - bottom;
+    if (isFinite(top) && Math.abs(below - above) > 5) { out.push('a row of a list has ' + Math.round(above) + ' px above its text and ' + Math.round(below) + ' px below: "' + name(row) + '"'); }
+  });
+  /* an explanation and the label of the field under it never stick together */
+  document.querySelectorAll('.card .hint, .sub-card .hint').forEach(function (h) {
+    var n = h.nextElementSibling; if (!vis(h) || !n) { return; }
+    var label = n.matches('label') ? n : n.matches('form') ? n.querySelector(':scope > label:not(.sw-row):not(.check)') : null;
+    if (!label || !vis(label) || label.matches('.sw-row, .check') || (label.previousElementSibling && vis(label.previousElementSibling) && label !== n)) { return; }  /* (a row of a list brings its own line and air) */
+    var air = label.getBoundingClientRect().top - h.getBoundingClientRect().bottom;
+    if (air < 10) { out.push('a field label sticks to the explanation above it (' + Math.round(air) + ' px): "' + name(label) + '"'); }
+  });
+
+  /* above the first thing of a window stands only its padding (owner's order): a paragraph's own air once left a wide hole at the top */
+  document.querySelectorAll('.card, .sub-card').forEach(function (win) {
+    if (!vis(win) || win.closest('dialog, [hidden]') || win.matches('.empty-state, .dg-run')) { return; }
+    var first = win.firstElementChild; while (first && !vis(first)) { first = first.nextElementSibling; }
+    if (!first || first.matches('.sub-h, .empty-state, img, video, canvas, svg, .sh-art')) { return; }  /* (.sh-art: the picture of the security card stands in the middle on purpose) */
+    var cs = getComputedStyle(win);
+    if ((cs.display === 'flex' && cs.flexDirection.indexOf('row') === 0) || (cs.display === 'grid' && cs.alignItems === 'center')) { return; }  /* (a window that is one ROW: its parts stand in the middle of it) */
+    var air = first.getBoundingClientRect().top - win.getBoundingClientRect().top - parseFloat(cs.borderTopWidth) - parseFloat(cs.paddingTop);
+    if (air > 4) { out.push('a window starts ' + Math.round(air) + ' px below its own padding: "' + name(first) + '" (' + String(win.className).slice(0, 40) + ' / ' + first.tagName + '.' + String(first.className).slice(0, 40) + ')'); }
+  });
+
+  /* a button never sits on a line (owner's order): between the foot of a button and the line under it stands air - the test button of the soft tap touched the line of the next switch */
+  document.querySelectorAll('.card button, .card a.button, .card a.ghost-btn').forEach(function (b) {
+    if (!vis(b) || b.closest('dialog, .seg-tabs, table, .facts') || b.matches('.fld-act, .icon-btn')) { return; }
+    var win = b.closest('.sub-card, .card'), r = b.getBoundingClientRect();
+    win.querySelectorAll('*').forEach(function (e) {
+      if (e === b || e.contains(b) || b.contains(e) || !vis(e)) { return; }
+      var cs = getComputedStyle(e);
+      if (parseFloat(cs.borderTopWidth) <= 0 || parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) > 0) { return; }
+      var l = e.getBoundingClientRect(), air = l.top - r.bottom;
+      if (l.width > r.width && air > -1 && air < 8 && l.left < r.right && l.right > r.left) { out.push('a button sits on the line under it (' + Math.round(air) + ' px): "' + name(b) + '" (' + String(b.parentElement.className).slice(0, 50) + ' / ' + e.tagName + '.' + String(e.className).slice(0, 40) + ')'); }
+    });
+  });
+
   /* a line never touches a field (docs/design.md, 4b): the line that begins a row (a switch row, a flat row) stands at least --sp-field - 6 px under the field above it; a hairline hard against the edge of a select looks like a rendering bug */
   document.querySelectorAll('.card *, .sub-card *').forEach(function (e) {
     if (!vis(e) || e.closest('dialog')) { return; }

@@ -120,8 +120,8 @@ def test_the_catalogue_is_cleaned_and_counts_as_one_setting():
     }
     assert field["custom"]["max_rows"] == 3 and "default" not in field and "service_writable" not in field
     assert addons.clean_setting_fields([field]) == [field]  # cleaned once = cleaned
-    many = [{"key": f"k{i}", "type": "text", "label": "T"} for i in range(addons.MAX_FIELDS - 1)]
-    assert len(addons.clean_setting_fields([*many, _setting()])) == addons.MAX_FIELDS  # the catalogue is ONE of the forty
+    many = [{"key": f"k{i}", "type": "text", "label": "T"} for i in range(200)]
+    assert len(addons.clean_setting_fields([*many, _setting()])) == 201  # no limit for the number of settings
 
 
 def test_bad_rows_and_fields_are_left_out_and_a_catalogue_without_rows_is_a_text_field():
@@ -173,7 +173,7 @@ def test_bad_rows_and_fields_are_left_out_and_a_catalogue_without_rows_is_a_text
     [plain] = addons.clean_setting_fields([{"key": KEY, "type": "items", "label": "L", "catalog": []}])
     assert plain["type"] == "text"  # nothing to show: a plain text field, as for any unknown type
     only_custom = addons.clean_setting_fields([{"key": KEY, "type": "items", "custom": {"fields": [{"key": "a"}]}}])[0]
-    assert only_custom["type"] == "items" and only_custom["catalog"] == [] and only_custom["custom"]["max_rows"] == 20
+    assert only_custom["type"] == "items" and only_custom["catalog"] == [] and only_custom["custom"]["max_rows"] == 0
 
 
 # ------------------------------------------------------------------ the value
@@ -214,7 +214,7 @@ def test_only_rows_that_say_yes_are_checked():
     assert addons.check_settings(manifest, _form(gamma={"on": "1", "kind": "b"}), {}) == {}
     field = manifest["settings"][0]
     value = items.from_form(
-        field, _form(alpha={"on": "1", "address": "", "factor": "many"}, own=[{"id": "1bad", "address": "x"}, {"id": "ok", "address": ""}])
+        field, _form(alpha={"on": "1", "address": "", "factor": "many"}, own=[{"id": "!!!", "address": "x"}, {"id": "ok", "address": ""}])
     )
     assert items.problems(field, value) == {
         "alpha": {"address": "err.required", "factor": "err.number"},
@@ -325,11 +325,11 @@ def test_a_long_catalogue_survives_a_car_restore(client):
     manifest = {"id": "items-a", "kind": "plugin", "name": "A", "version": "1", "settings": [_setting()]}
     long = json.dumps({"alpha": {"on": True, "address": "x"}, "_custom": [{"id": f"row{n}", "address": "y" * 150} for n in range(20)]})
     assert len(long) > 1000
-    entry = {"id": 1, "addon_id": "items-a", "kind": "plugin", "manifest": manifest, "settings": {KEY: long, "other": "z" * 2000}}
+    entry = {"id": 1, "addon_id": "items-a", "kind": "plugin", "manifest": manifest, "settings": {KEY: long, "other": "z" * 5000}}
     with db.tx() as conn:
         numbers = addons.restore_all(conn, vid, [entry], {})
         stored = json.loads(conn.execute("SELECT settings FROM vehicle_addons WHERE id = ?", (numbers[1],)).fetchone()["settings"])
-    assert stored[KEY] == long and len(stored["other"]) == 1000  # the catalogue is kept whole, other values stop at their limit
+    assert stored[KEY] == long and len(stored["other"]) == 4000  # the catalogue is kept whole, other values stop at their limit
 
 
 def test_the_checker_says_what_was_dropped_and_asks_for_min_app(tmp_path):
@@ -947,9 +947,11 @@ def test_headings_and_own_rows_count_together_against_the_limit():
     assert len(items.from_form(field, _form(own=rows))["_custom"]) == 5  # max_rows of custom: 5, headings included
     big = _headers_setting()
     big["custom"]["max_rows"] = 60
-    assert addons.clean_setting_fields([big])[0]["custom"]["max_rows"] == 60  # (the highest limit; it was 30)
-    big["custom"]["max_rows"] = 61
-    assert addons.clean_setting_fields([big])[0]["custom"]["max_rows"] == 20  # above it: the usual 20, as before
+    assert addons.clean_setting_fields([big])[0]["custom"]["max_rows"] == 60  # (what the package asks for)
+    big["custom"]["max_rows"] = 500
+    assert addons.clean_setting_fields([big])[0]["custom"]["max_rows"] == 500  # no upper limit
+    del big["custom"]["max_rows"]
+    assert addons.clean_setting_fields([big])[0]["custom"]["max_rows"] == 0  # without one: as many as wanted
 
 
 def test_the_page_draws_two_buttons_and_a_handle_on_every_own_entry(client):

@@ -17,7 +17,7 @@ class Slot:
     key: str  # what the form and the bindings call it: the field of the Plugin API, or "tyre_fl", "position", ...
     field: str  # the field of the Plugin API it fills
     group: str
-    kind: str  # number | bool | text | position | coord | tyre | closure | warning | state | label | fault | command
+    kind: str  # number | bool | text | position | coord | tyre | closure | warning | state | label | fault | alarm | command
     unit: str = ""  # the unit a number is stored in (km, %, kW, bar, °C, ...)
     domains: tuple[str, ...] = ()  # the kinds of entities of Home Assistant that fit
     classes: tuple[str, ...] = ()  # device classes (and units) that point to this slot: those entities are suggested first
@@ -96,6 +96,7 @@ SLOTS: tuple[Slot, ...] = (
     # --- doors, windows, lock
     Slot("locked", "locked", "access", "bool", "", ("lock", *FLAG), ("lock",), "locked"),
     Slot("parking_brake", "parking_brake", "access", "bool", "", FLAG, ("parking_brake",), "on"),
+    Slot("alarm_state", "alarm_state", "access", "alarm", "", ("alarm_control_panel", *WORD), ()),
     Slot("doors", "doors", "access", "closure", "", ("binary_sensor", "cover", "sensor"), ("door", "opening", "garage_door"), "open"),
     Slot("windows", "windows", "access", "closure", "", ("binary_sensor", "cover", "sensor"), ("window", "opening"), "open"),
     Slot("lights", "lights", "access", "closure", "", ("binary_sensor", "light", "switch"), ("light",), "on"),

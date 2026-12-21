@@ -16,7 +16,7 @@ import secrets
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-from . import db, diag, messages, status, summary
+from . import db, diag, messages, redact, status, summary
 from . import vin as vin_info
 
 log = logging.getLogger(__name__)
@@ -35,6 +35,9 @@ class ApiError(Exception):
 
 def _hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
+
+
+LAST_USED_EVERY = 30  # seconds
 
 
 def _now() -> str:
@@ -129,17 +132,24 @@ def has_live_source(conn: sqlite3.Connection, vehicle_id: int) -> bool:
 
 def delete_token(conn: sqlite3.Connection, token_id: int) -> None:
     conn.execute("DELETE FROM api_tokens WHERE id = ?", (token_id,))
+    for row in conn.execute(
+        "SELECT key FROM settings WHERE key LIKE 'batchseq.%'"
+    ).fetchall():  # its count of batches: a new token starts anew
+        if row["key"].split(".")[2:3] == [str(token_id)]:
+            conn.execute("DELETE FROM settings WHERE key = ?", (row["key"],))
 
 
 def verify(conn: sqlite3.Connection, token: str | None) -> sqlite3.Row | None:
     if not token or not token.startswith(PREFIX) or len(token) > 100:
         return None
     row = conn.execute(
-        "SELECT t.id, t.name, t.vehicle_id FROM api_tokens t WHERE t.token_hash = ? "
+        "SELECT t.id, t.name, t.vehicle_id, t.last_used FROM api_tokens t WHERE t.token_hash = ? "
         "AND NOT EXISTS (SELECT 1 FROM vehicle_addons a WHERE a.token_id = t.id AND a.active = 0)",  # a switched-off plugin is refused
         (_hash(token),),
     ).fetchone()
-    if row:
+    # (not on every call: a write takes the one write lock of the database, and a connected car calls several times a second)
+    due = (datetime.now(UTC) - timedelta(seconds=LAST_USED_EVERY)).isoformat(timespec="seconds")
+    if row and not due <= (row["last_used"] or "") <= _now():  # (a time in the future - the clock was wrong - is renewed too)
         conn.execute("UPDATE api_tokens SET last_used = ? WHERE id = ?", (_now(), row["id"]))
     return row
 
@@ -176,7 +186,13 @@ WATCHED = (
     "battery_pct",
     "charge_power_kw",
     "charge_session_kwh",
-)  # readings whose change can mean a refuel or a charging session (or tells how long and how much it went on)
+    "dpf_regen_km_since",  # (goes back when the soot filter was burnt clean: soot.note_regen)
+)  # readings whose change can mean a refuel, a charging session or a regeneration (or tells how long and how much it went on)
+
+
+def _in_calendar(stamp: datetime) -> datetime:
+    """The very first and last days of the calendar (a plugin's "zero time") can neither be shown in the local zone nor counted from: held just inside."""
+    return min(max(stamp, datetime(2, 1, 1, tzinfo=UTC)), datetime(9998, 12, 31, tzinfo=UTC))
 
 
 def _parse_moment(value) -> datetime | None:
@@ -190,11 +206,11 @@ def _parse_moment(value) -> datetime | None:
             stamp = datetime.fromtimestamp(float(value), UTC)
         else:
             stamp = datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=UTC)
+        return _in_calendar(stamp.astimezone(UTC))  # (year 1 or 9999 with an offset can leave the calendar: unreadable, too)
     except (ValueError, OverflowError, OSError):
         return None
-    if stamp.tzinfo is None:
-        stamp = stamp.replace(tzinfo=UTC)
-    return stamp.astimezone(UTC)
 
 
 def moment(value) -> str | None:
@@ -265,16 +281,26 @@ def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: 
         from . import notify
 
         notify.energy_changed(vehicle_id)  # the low tank / battery message does not wait for the regular check
+    if key == "alarm_state" and value != before:
+        from . import notify
+
+        notify.alarm_changed()  # the alarm message does not wait for the regular check
     return True
 
 
 def _watch(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after, at: str | None = None) -> None:
     """A watched reading was stored: a tank that jumped is a refuel, a battery that starts / stops charging is a charging session. The person is
     told at once when something was noticed. Noticing must never break storing the reading."""
-    from . import charge_detect, notify, refuel_detect
+    from . import charge_detect, notify, refuel_detect, soot
 
     try:
-        if key == "fuel_level":
+        if key == "dpf_regen_km_since":
+            hours = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'dpf_regen_h_since'", (vehicle_id,)).fetchone()
+            soot.note_regen(
+                conn, vehicle_id, before, after, hours["value"] if hours else None
+            )  # (the hours are stored after the km: still the old ones)
+            noticed = False
+        elif key == "fuel_level":
             noticed = before is not None and refuel_detect.level_changed(conn, vehicle_id, before, after, at)
         else:
             noticed = charge_detect.seen(conn, vehicle_id, key, before, after, at)
@@ -361,9 +387,11 @@ BOOLS = (
     "brake_fluid_low",
 )  # stored as yes / no
 CHARGE_STATES = ("unplugged", "plugged", "waiting", "charging", "finished", "fault")  # the words of a wallbox, in one vocabulary
+ALARM_STATES = ("armed", "disarmed", "triggered", "off")  # the alarm system of the car: gesichert, ungesichert, alarm, aus
 # short texts: api key -> (live key, longest, the only words allowed or None)
 TEXTS = {
     "charge_state": ("charge_state", 12, CHARGE_STATES),
+    "alarm_state": ("alarm_state", 12, ALARM_STATES),
     "charge_mode": ("charge_mode", 40, None),  # the mode the wallbox is in, in its own word (Solar, Fast, Plan ...)
     "charge_fault": ("charge_fault", 120, None),  # what is wrong, in the wallbox's own words; empty = nothing
     "place": ("place", 120, None),  # the town the car is in, on its own (the car also may send it inside ``position``)
@@ -637,6 +665,8 @@ def ingest_logs(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: s
             raise ApiError("invalid_value", f"'level' must be one of {', '.join(LOG_LEVELS)}.", 422)
         ts = item.get("ts")
         ts = ts[:32] if isinstance(ts, str) and ts else _now()
+        if ts.strip()[:4] in ("0001", "9999"):  # (the log page shows it in the local zone, which has no room there: the time it arrived)
+            ts = _now()
         rows.append((ts, level, source[:40], item["message"][:MAX_LOG_TEXT]))
     write_logs(conn, vehicle_id, addon_for_token(conn, token_id), rows)
     return len(rows)
@@ -657,7 +687,10 @@ def _iso(ts: object) -> str:
     if not isinstance(ts, str):
         raise ValueError
     when = datetime.fromisoformat(ts.replace("Z", "+00:00"))
-    return (when if when.tzinfo else when.replace(tzinfo=UTC)).astimezone(UTC).isoformat(timespec="seconds")
+    try:
+        return _in_calendar((when if when.tzinfo else when.replace(tzinfo=UTC)).astimezone(UTC)).isoformat(timespec="seconds")
+    except OverflowError as exc:  # (year 1 or 9999 with an offset: outside the calendar)
+        raise ValueError from exc
 
 
 def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str | None = None, dedupe: bool = False) -> int:
@@ -911,6 +944,12 @@ def signal_prefix(addon_id: str | None) -> str | None:
     return f"{addon_id.lower().replace('-', '_')}." if addon_id else None
 
 
+# the names of the channels as the Plugin API has them, where ONE value is the whole channel (owner, 2026-12-22): a value sent as a free signal with such a
+# name is ALSO the channel's value - so a hand entry or a plugin's own mapping "armed" for alarm_state works without going through POST /data. Not the raw
+# value of a row of the sender that is not connected to that channel (connectors_web._attach_channels).
+CHANNEL_NAMES = frozenset({*NUMBERS, *BOOLS, *TEXTS, "ignition", "locked"}) - {"vin", "measured_at"}
+
+
 def _is_official_name(name: str) -> bool:
     return name in KNOWN or name.split(".", 1)[0] in KNOWN or name.rsplit(".", 1)[-1] in KNOWN  # (also ``plugin.odometer_km``)
 
@@ -918,16 +957,19 @@ def _is_official_name(name: str) -> bool:
 REFUSE_OFFICIAL_NAMES = False  # TRANSITION (owner's order 2026-12-21): an official-looking free name is still TAKEN and written to the plugin's log; True refuses it (422)
 
 
-def split_signal_names(conn: sqlite3.Connection, vehicle_id: int, names: list[str]) -> tuple[list[str], list[str]]:
+def split_signal_names(
+    conn: sqlite3.Connection, vehicle_id: int, names: list[str], channels: frozenset[str] = frozenset()
+) -> tuple[list[str], list[str]]:
     """``(taken, refused)``. During the transition nothing is refused: older plugins keep sending (and reading back) names such as ``car.vin`` or
     ``x.speed_kmh``. With ``REFUSE_OFFICIAL_NAMES`` an official-looking name is refused - except one this car already holds - and never the whole delivery:
-    only that name is left out."""
+    only that name is left out. ``channels`` (``CHANNEL_NAMES`` for free signals, nothing for the series of a chart): names that are never refused, because
+    such a signal IS the channel."""
     if not REFUSE_OFFICIAL_NAMES:
         return list(names), []
     held = {r["name"] for r in conn.execute("SELECT name FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))}
     taken, refused = [], []
     for name in names:
-        (refused if _is_official_name(name) and name not in held else taken).append(name)
+        (refused if _is_official_name(name) and name not in held and name not in channels else taken).append(name)
     return taken, refused
 
 
@@ -941,18 +983,33 @@ def _told_recently(vehicle_id: int, addon_id: str | None, name: str, bucket: str
     return False
 
 
-def check_signal_names(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, names: list[str]) -> list[str]:
+def _row_ids(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> set[str]:
+    """The ids of the rows (of the catalogue and own ones) of this plugin's ``items`` settings on this car."""
+    from . import rowsio
+
+    found: set[str] = set()
+    for row in conn.execute("SELECT manifest, settings FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, addon_id)):
+        catalogue, own = rowsio.all_ids(json.loads(row["manifest"] or "{}"), json.loads(row["settings"] or "{}"))
+        found |= catalogue | own
+    return found
+
+
+def check_signal_names(
+    conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, names: list[str], channels: frozenset[str] = frozenset()
+) -> list[str]:
     """The rule for own channels (owner's order 2026-12-20): a name should not equal an official channel, and a plugin's own channel starts with
     ``<plugin-id>.`` (``-`` as ``_``). TRANSITION (2026-12-21): nothing is refused yet; every name that breaks the rule is taken AND written to the plugin's
     log with the reason (an official-looking name: at most every 10 minutes per name, so a car that reports every few seconds does not flood the log; a
-    name without the prefix: once a day). Returns the names without the prefix."""
+    name without the prefix: once a day). ``channels`` (as in ``split_signal_names``): such a name breaks no rule. Returns the names without the prefix."""
     import time
     from datetime import date
 
-    _, refused = split_signal_names(conn, vehicle_id, names)
+    _, refused = split_signal_names(conn, vehicle_id, names, channels)
     if refused:
         raise ApiError("invalid_value", f"'{refused[0]}' is an official channel: send it to POST /data, not as a free signal.", 422)
-    official = [n for n in names if _is_official_name(n)]
+    rows = _row_ids(conn, vehicle_id, addon_id)  # the raw value of a row is named like the row (the app reads it there): no rule broken
+    rows |= channels  # (nor by a signal named exactly like a channel; what the channel does not take, _attach_channels says)
+    official = [n for n in names if _is_official_name(n) and n not in rows]
     bucket = str(int(time.time() // 600))
     for name in official:
         if not _told_recently(vehicle_id, addon_id, "official:" + name, bucket):
@@ -967,7 +1024,7 @@ def check_signal_names(conn: sqlite3.Connection, vehicle_id: int, addon_id: str 
     prefix = signal_prefix(addon_id)
     if prefix is None:
         return []
-    late = sorted(n for n in names if not n.startswith(prefix) and n not in official)
+    late = sorted(n for n in names if not n.startswith(prefix) and n not in official and n not in rows)
     today = date.today().isoformat()
     for name in late:
         if not _told_recently(vehicle_id, addon_id, name, today):
@@ -1037,15 +1094,24 @@ SIGNAL_SYNONYMS = {
 _YES = ("1", "true", "yes", "on")
 
 
-def migrate_signals(conn: sqlite3.Connection, vehicle_id: int | None = None, count_only: bool = False) -> int:
+def migrate_signals(
+    conn: sqlite3.Connection, vehicle_id: int | None = None, count_only: bool = False, parked: frozenset[str] = frozenset()
+) -> int:
     """Old free signals that ARE an official channel (their name is one or ends in one: ``power.clamp15``, ``x.battery_12v_v``) are COPIED to that channel
     (owner's order 2026-12-20: attach to the official channel; once at the start, and after a backup is restored). The value keeps its time, so it never
     overwrites a newer one. The free signal STAYS: the plugin that wrote it still sends and reads it (it is cleaned when the plugin is changed). Left alone:
-    the VIN, the odometer (it only rises: a wrong figure would stay) and texts (their format is the plugin's). Returns how many signals were copied
-    (``count_only``: how many would be)."""
+    the VIN, the odometer (it only rises: a wrong figure would stay), texts (their format is the plugin's) and the raw values of rows (``rowsio.parked``;
+    ``parked``: more such names, from a backup whose plugins are not there yet). Returns how many signals were copied (``count_only``: how many would be)."""
+    from . import addons, rowsio
+
     where, args = ("WHERE vehicle_id = ?", (vehicle_id,)) if vehicle_id else ("", ())
     done = 0
+    raw_of: dict[int, set[str]] = {}
     for row in conn.execute(f"SELECT vehicle_id, name, value, updated FROM vehicle_signals {where}", args).fetchall():
+        if row["vehicle_id"] not in raw_of:
+            raw_of[row["vehicle_id"]] = set(parked).union(*(rowsio.parked(a) for a in addons.list_for(conn, row["vehicle_id"])))
+        if row["name"] in raw_of[row["vehicle_id"]]:
+            continue
         tail = row["name"].rsplit(".", 1)[-1]
         channel = SIGNAL_SYNONYMS.get(tail, tail)
         if channel not in KNOWN or channel in ("vin", "odometer_km") or channel in TEXTS:
@@ -1093,12 +1159,24 @@ def ingest_signal_history(conn: sqlite3.Connection, vehicle_id: int, entries: li
     return kept, len(clean) - kept
 
 
+def drop_traces(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, names: list[str]) -> None:
+    """What the app remembers of the removed signals of ONE plugin (the data points, the connection map and its history) goes away with them."""
+    from . import linkmap
+
+    conn.executemany(
+        "DELETE FROM plugin_state WHERE vehicle_id = ? AND addon_id = ? AND grp = 'signals' AND name = ?",
+        [(vehicle_id, addon_id, name[:120]) for name in names],
+    )
+    linkmap.forget_names(conn, vehicle_id, addon_id, [f"signals.{name}" for name in names])
+
+
 def ingest_signals(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> int:
     """Park free, car-specific values: ``{"signals": {"name": value | null}}``. Names are lower-case with ``_`` and ``.``; ``null`` removes one.
-    The app only keeps and shows them (Debug page, read back); it does not interpret them."""
+    The app only keeps and shows them (Debug page, read back); it does not interpret them - a name that is a channel (``CHANNEL_NAMES``) is stored there
+    as well by the caller (connectors_web._attach_channels)."""
     signals = data.get("signals") if isinstance(data, dict) else None
     if not isinstance(signals, dict) or not signals:
-        raise ApiError("invalid_value", "'signals' must be an object like {\"kombi.odo_km\": 52340}.", 422)
+        raise ApiError("invalid_value", "'signals' must be an object like {\"my_plugin.boost\": 1.2}.", 422)
     clean: dict[str, str | None] = {name: _signal_value(name, value) for name, value in signals.items()}
     have = {r["name"] for r in conn.execute("SELECT name FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))}
     final = (have | {n for n, v in clean.items() if v is not None}) - {n for n, v in clean.items() if v is None}
@@ -1204,9 +1282,17 @@ def deliverer(conn: sqlite3.Connection, token_id: int | None, reported: object =
     return source_text(token["name"], version) if token else None
 
 
+def car_vin(conn: sqlite3.Connection, vehicle_id: int) -> str:
+    """The number of the car, only to keep it OUT of logs and histories (redact.py)."""
+    row = conn.execute("SELECT vin FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+    return (row["vin"] or "") if row else ""
+
+
 def write_logs(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, rows: list[tuple], own: bool = False) -> None:
     """Keep log lines (``ts, level, source, message``) of one plugin of one car and cut that plugin's lines down to the limit. ``own``: the app wrote them."""
     added = _now()
+    number = car_vin(conn, vehicle_id)
+    rows = [(ts, level, redact.vin(source, number), redact.vin(message, number)) for ts, level, source, message in rows]
     for row in (
         rows if diag.on() else ()
     ):  # the diagnosis counts them (the words of a warning or an error and of the app's own lines are kept, cleaned at the report)
@@ -1240,7 +1326,7 @@ def app_log(
     the log of the plugin: it may hold anything, and the log of the add-on is what people copy into a forum. ``mirror`` is what is said in the log of
     the add-on when that must differ from the line of the plugin (without the name of a person, without a text a service answered); ``""`` says nothing."""
     write_logs(conn, vehicle_id, addon_id, [(ts or _now(), level, source, text)], own=True)
-    said = text if mirror is None else mirror
+    said = redact.vin(text if mirror is None else mirror, car_vin(conn, vehicle_id))
     if said:
         plugin_log.log(_PYTHON_LEVELS.get(level, logging.INFO), "[car %s] %s: %s", vehicle_id, addon_id or "app", said)
 
@@ -1332,7 +1418,19 @@ def record_traffic(
         return
     conn.execute(
         "INSERT INTO vehicle_traffic(vehicle_id, addon_id, ts, kind, method, path, status, bytes, ms, detail, body) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-        (vehicle_id, addon_id, _now(), kind, method[:8], path[:200], status, max(0, nbytes), max(0, ms), detail[:200], body),
+        (
+            vehicle_id,
+            addon_id,
+            _now(),
+            kind,
+            method[:8],
+            redact.vin(path[:200]),
+            status,
+            max(0, nbytes),
+            max(0, ms),
+            redact.vin(detail[:200]),
+            redact.vin(body, car_vin(conn, vehicle_id)),
+        ),
     )
     conn.execute(
         "DELETE FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id IS ? AND id NOT IN "
@@ -1363,7 +1461,7 @@ def mask_body(data: object) -> str:
 
 
 STATE_MAX = 5000  # names kept per plugin (the oldest go first)
-_STATE_SKIP = ("events", "track", "logs", "batch", "scan-state")  # (a history or a list of points is not a standing value)
+_STATE_SKIP = ("events", "track", "logs", "batch", "scan-state", "series", "fault-catalog")  # (a history or a list is not a standing value)
 
 
 def _state_text(value: object) -> str:
@@ -1405,16 +1503,23 @@ def state_entries(route: list[str], body: object) -> list[tuple[str, str, str]]:
         grp = {"signals": "signals", "plugin-settings": "settings"}.get(route[0], "data")
         data = body.get(key) if key else body
         if isinstance(data, dict):
+            if grp == "signals":
+                data = {k: v for k, v in data.items() if v is not None}  # (a removed signal is not a value: see drop_traces)
             out += [(grp, str(k), _state_text(v)) for k, v in data.items() if k not in ("measured_at", "ts")]
         return out
-    return [(f"api:{route[0]}", str(k), _state_text(v)) for k, v in body.items() if k not in ("measured_at", "ts")]
+    return [  # (a list is counted, not copied: thousands of entries made the log page megabytes large)
+        (f"api:{route[0]}", str(k), f"({len(v)} entries)" if isinstance(v, list) else _state_text(v))
+        for k, v in body.items()
+        if k not in ("measured_at", "ts")
+    ]
 
 
 def note_state(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, route: list[str], body: object) -> None:
     """Remember the last value of every name a plugin sent (always, with or without debug): one row per name, with the time of the last delivery."""
     if not addon_id or conn.execute("SELECT 1 FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone() is None:
         return
-    rows = [(vehicle_id, addon_id, g, n[:120], v, _now()) for g, n, v in state_entries(route, body)]
+    number = car_vin(conn, vehicle_id)
+    rows = [(vehicle_id, addon_id, g, n[:120], redact.vin(v, number), _now()) for g, n, v in state_entries(route, body)]
     if not rows:
         return
     conn.executemany(
@@ -1463,17 +1568,45 @@ def note_usage(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, 
     )
 
 
+def clear_history(conn: sqlite3.Connection, vehicle_id: int, addon_id: str = "") -> None:
+    """The bin of the log page: the lines, the watched calls, the data points, the connection map with its history, what it used and the raw data - of one
+    plugin of the car, or of all. Values of the car and settings stay; the data points and the map fill again with the next delivery."""
+    from . import linkmap
+
+    only, args = (" AND addon_id = ?", (vehicle_id, addon_id)) if addon_id else ("", (vehicle_id,))
+    for table in ("vehicle_logs", "vehicle_traffic", "plugin_usage", "plugin_state"):  # (constant names)
+        conn.execute(f"DELETE FROM {table} WHERE vehicle_id = ?{only}", args)
+    conn.execute(f"DELETE FROM plugin_raw WHERE addon_pk IN (SELECT id FROM vehicle_addons WHERE vehicle_id = ?{only})", args)
+    for row in conn.execute(f"SELECT addon_id FROM vehicle_addons WHERE vehicle_id = ?{only}", args).fetchall():
+        linkmap.forget(conn, vehicle_id, row["addon_id"])
+
+
 def delete_logs(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, name: str = "") -> None:
     """All log lines of a plugin (also older ones written before logs were tied to a plugin, found by its name)."""
     conn.execute(
         "DELETE FROM vehicle_logs WHERE vehicle_id = ? AND (addon_id = ? OR (addon_id IS NULL AND source = ?))",
         (vehicle_id, addon_id, name[:40]),
     )
-    for table in ("vehicle_traffic", "plugin_usage"):  # what was watched and what it used goes with it
+    for table in ("vehicle_traffic", "plugin_usage", "plugin_state"):  # what was watched, what it used and its data points go with it
         conn.execute(f"DELETE FROM {table} WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, addon_id))
     from . import linkmap
 
     linkmap.forget(conn, vehicle_id, addon_id)  # and what the connection map showed of it
+
+
+def delete_log_lines(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> int:
+    """The log lines of ONE plugin - exactly what its log card lists. Its data points, its raw data and the values of the car stay."""
+    return conn.execute("DELETE FROM vehicle_logs WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, addon_id)).rowcount
+
+
+def delete_points(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> int:
+    """The data points of ONE plugin (its last values - what its data card lists). Its log, its calls, its raw data and the values of the car stay."""
+    return conn.execute("DELETE FROM plugin_state WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, addon_id)).rowcount
+
+
+def delete_traffic(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> int:
+    """The watched calls of ONE plugin (what its traffic card lists). Its log, its data points and the values of the car stay."""
+    return conn.execute("DELETE FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, addon_id)).rowcount
 
 
 def snapshot(conn: sqlite3.Connection, vehicle_id: int) -> dict:
@@ -1550,16 +1683,19 @@ def channel_reader(conn: sqlite3.Connection, vehicle_id: int):
     return read
 
 
-def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, caller: int | None = None) -> dict[str, str]:
+def ingest(
+    conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, caller: int | None = None, close_drives: bool = True
+) -> dict[str, str]:
     """Validate and store pushed values. Returns what happened per key (stored / ignored). ``caller`` = the install (its number) that sends: a field
-    that ANOTHER plugin has taken for this car (claims.py) is not stored and answered ``ignored (taken by <plugin>)``.
+    that ANOTHER plugin has taken for this car (claims.py) is not stored and answered ``ignored (taken by <plugin>)``. ``close_drives`` = False
+    (resent values): the drives are not looked at unless the ignition changes - the caller does that once after the last delivery (``trips.from_track``).
 
     At the log level debug the log of the add-on gets one line for it - the fields and what became of each, never a value."""
     from . import rawdata, transform
 
     try:
         made, skipped = transform.apply(data, transform.read(conn, caller))  # the person's rules, before every check
-        result = _take(conn, vehicle_id, made, source, caller) if made or not skipped else {}
+        result = _take(conn, vehicle_id, made, source, caller, close_drives) if made or not skipped else {}
         result.update({field: f"ignored ({why})" for field, why in skipped.items()})
     except ApiError as exc:
         log.debug("data from %s for vehicle %s refused: %s", source, vehicle_id, exc.code)
@@ -1577,7 +1713,9 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, c
     return result
 
 
-def _take(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, caller: int | None) -> dict[str, str]:
+def _take(
+    conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, caller: int | None, close_drives: bool = True
+) -> dict[str, str]:
     if not isinstance(data, dict):
         raise ApiError("invalid_body", "The body must be a JSON object.", 422)
     unknown = sorted(set(data) - KNOWN)
@@ -1587,12 +1725,12 @@ def _take(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, ca
 
     data, taken = claims.guard(conn, vehicle_id, data, caller)
     if taken:
-        result = _ingest(conn, vehicle_id, data, source) if data else {}
+        result = _ingest(conn, vehicle_id, data, source, close_drives) if data else {}
         return {**result, **{field: f"ignored (taken by {who})" for field, who in taken.items()}}
-    return _ingest(conn, vehicle_id, data, source)
+    return _ingest(conn, vehicle_id, data, source, close_drives)
 
 
-def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str) -> dict[str, str]:
+def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, close_drives: bool = True) -> dict[str, str]:
     at = None
     if data.get("measured_at") not in (None, ""):
         at = moment(data["measured_at"])
@@ -1722,5 +1860,6 @@ def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str) 
         )
     from . import trips
 
-    trips.from_track(conn, vehicle_id)  # also closes a drive when the plugin only reports now and then
+    if close_drives or ign is not None:  # (an ignition can end a drive at this very moment)
+        trips.from_track(conn, vehicle_id)  # also closes a drive when the plugin only reports now and then
     return result

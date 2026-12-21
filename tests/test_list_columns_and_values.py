@@ -146,4 +146,6 @@ def test_the_settings_page_draws_the_right_input_for_each_column_and_the_dots(cl
     # a time in the system's zone and writing (the zone of the machine decides the hour): no "T" and no "+00:00" of the stored text
     assert re.search(r'Last seen</span><b class="av-v">2026-11-2[123] \d\d:\d\d</b>', page)
     assert re.search(r'Since</span><b class="av-v">2026-11-22</b>', page)
-    assert "T10:20:00+00:00" not in page
+    assert "T10:20:00+00:00" not in re.sub(
+        r'data-setting-value="[^"]*"', "", page
+    )  # (the stored text stays in the data the conditions read)

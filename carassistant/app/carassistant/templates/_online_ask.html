@@ -1,0 +1,9 @@
+{% from "_macros.html" import icon with context %}
+{# Asked ONCE, where maps and fuel prices are: may the app load from the internet? The look of "nothing there yet" (the big symbol centred above one centred sentence, the buttons under it). #}
+{# After a yes everything is shown from then on; the answer can be changed at Settings -> System -> Online services. ``back``: the page the question stands on, ``frame``: the kind of window. #}
+<div class="{{ frame|default('card') }} empty-state online-ask">{{ icon('globe', 36) }}<p><b>{{ _('online.ask') }}</b><br>{{ _('online.ask_hint') }}</p>
+  <div class="es-act">
+    <form method="post" action="{{ base }}/settings/map"><input type="hidden" name="back" value="{{ back }}"><button class="ghost-btn">{{ icon('close', 16) }}<span>{{ _('online.no') }}</span></button></form>
+    <form method="post" action="{{ base }}/settings/map"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="tiles" value="1"><button class="primary">{{ icon('check', 16) }}<span>{{ _('online.yes') }}</span></button></form>
+  </div>
+</div>

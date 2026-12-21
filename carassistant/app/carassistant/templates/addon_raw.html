@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, page_head, form_bar with context %}
 {% from "_addon_fields.html" import conv_box with context %}
+{% block scripts %}<script src="{{ base }}/static/fields.js?v={{ asset_v }}" defer></script>{% endblock %}
 {% block content %}
 {{ page_head('eye', _('raw.title'), sub=addon.m.name) }}
 <div class="notice-slot"><div class="notice info">{{ icon('info') }}<span>{{ _('raw.hint') }}</span></div></div>
@@ -11,7 +12,10 @@
   <div class="raw-list">
     {% for r in lines %}<div class="raw-row is-{{ r.state }}" data-raw-row="{{ r.field }}"><div class="raw-h"><span class="mi-ic c{{ r.tone }}">{{ icon(r.icon, 18) }}</span><b>{{ r.label }}</b></div>{{ conv_box(r.field, r.rule, r, (), can and r.editable) }}</div>
     {% endfor %}</div>
-  {% if can %}{{ form_bar() }}{% endif %}
+  {% if can %}<div class="form-bar raw-end">{# the whole raw data as a text file (left), Save (right) #}
+    <a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/raw.txt" download>{{ icon('download', 18) }}<span>{{ _('addon.dl_get') }}</span></a>
+    <button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button>
+  </div>{% endif %}
   </form>{% endif %}
 </section>
 {% endblock %}

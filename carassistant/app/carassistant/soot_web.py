@@ -17,7 +17,7 @@ def soot_page(request: Request, vid: int):
         vehicle = vehicle_or_404(conn, vid)
         layout = home_widgets.layout(conn, vehicle["id"])
         opts = next((w.opts for w in layout if w.key == "dpf"), {})
-        report = soot.report(vehicle_status.rows(conn, vehicle["id"]), opts)
+        report = soot.report(vehicle_status.rows(conn, vehicle["id"]), opts, soot.regens(conn, vehicle["id"]))
         return render(
             request,
             "soot_page.html",

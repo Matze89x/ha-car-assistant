@@ -208,7 +208,8 @@ def test_api_doors_windows_locked_merge_and_read_back(api):  # noqa: F811
 
 def test_security_page_names_the_open_door_in_its_tile(client):
     vid = create_vehicle(client)
-    assert "car-top" not in client.get(f"/v/{slug(vid)}/security").text  # nothing without data: no picture of the car
+    page = client.get(f"/v/{slug(vid)}/security").text  # (owner 2026-12-22: the car stands there even without data, grey, and says so)
+    assert "car-top" in page and "Not reported yet" in page
     seed(vid, doors=json.dumps({"front_left": True, "trunk": False}), locked="unlocked")
     page = client.get(f"/v/{slug(vid)}/security").text
     assert "Front left door open" in page and "Unlocked" in page
@@ -260,7 +261,9 @@ def test_the_security_page_is_the_car_itself_a_calm_tile_only_when_the_car_repor
     vid = create_vehicle(client)
     url = f"/v/{slug(vid)}/security"
     quiet = client.get(url).text
-    assert 'class="card empty-state"' in quiet and "Your car does not report anything yet." in quiet
+    assert (
+        "car-top" in quiet and "Not reported yet" in quiet and "does not report anything yet" not in quiet
+    )  # said once, with the car (owner 2026-12-22)
     assert "sh-calm" not in quiet and "No messages" not in quiet and "Nothing due" not in quiet and "sec-pair" not in quiet
     seed(vid, doors=json.dumps({"front_left": False}), warnings="{}")  # now the car reports - and has nothing to say
     calm = client.get(url).text

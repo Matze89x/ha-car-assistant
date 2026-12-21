@@ -71,6 +71,14 @@ def remove_device(conn: sqlite3.Connection, user_id: int, device_id: int | None 
         conn.execute("DELETE FROM push_devices WHERE endpoint = ? AND user_id = ?", (endpoint, user_id))
 
 
+def drop_dead_devices(conn: sqlite3.Connection) -> int:
+    """After a restore without the server key the devices subscribed to (sealed by another system, or left out of the file): none of them can be reached
+    ever again, a new key would be made. They are forgotten, so that the list does not promise notifications. Returns how many."""
+    if vault.decrypt(db.get_setting(conn, "push.vapid_private")):
+        return 0
+    return conn.execute("DELETE FROM push_devices").rowcount
+
+
 def devices(conn: sqlite3.Connection, user_id: int) -> list[dict]:
     """The devices of a person: ``id``, ``endpoint``, ``label`` (what the browser is: iPhone, Mac, ...), ``owner`` (the name the person is shown with)
     and ``created_at``. A browser cannot tell the name its device carries, so the list says whose device it is: *iPhone Anna*."""
@@ -97,6 +105,8 @@ def send(conn: sqlite3.Connection, user_id: int, title: str, body: str, url: str
     payload = json.dumps({"title": title[:120], "body": body[:600], "url": url or config.external_url() or "/", "tag": tag})
     sent = 0
     for row in rows:
+        if conn.in_transaction:
+            conn.commit()  # (a removed or failed device opened a transaction: not held while the next one is sent)
         try:
             webpush(
                 subscription_info={"endpoint": row["endpoint"], "keys": {"p256dh": row["p256dh"], "auth": row["auth"]}},

@@ -43,6 +43,7 @@ WINDOWS = (15, 60, 180, 360, 720, 1440, 2880)  # minutes a report may reach back
 KEEP_SECONDS = 48 * 3600
 MAX_ROWS = 200_000
 FLUSH_SECONDS = 5.0
+TALLY_SECONDS = 60.0  # the sums of the memory: once a minute
 TRIM_SECONDS = 600.0
 SLOW_TX_MS = 250.0  # a unit of work on the database that takes longer than this is noted by itself
 QUEUE_MAX = 30_000  # a queue that nobody empties (the thread is not running) never grows beyond this
@@ -66,6 +67,7 @@ _file_lock = threading.RLock()
 _stop = threading.Event()
 _thread: threading.Thread | None = None
 _last_trim = [float("-inf")]  # never trimmed yet (time.monotonic() may be small on a machine that has just started)
+_last_tally = [0.0]
 _seen_logs: dict[tuple, list] = {}
 _decided: set[tuple] = set()
 
@@ -417,15 +419,19 @@ def _tallies(now: float) -> list[tuple]:
     return batch
 
 
-def flush() -> int:
-    """Write what is waiting to the file (one transaction); returns the number of entries. Never raises: a record that cannot be kept is no reason to fail."""
+def flush(force: bool = True) -> int:
+    """Write what is waiting to the file (one transaction); returns the number of entries. Never raises: a record that cannot be kept is no reason to fail.
+    The sums kept in the memory (calls of the database, lines of the plugins) are written once a minute by the writing thread (``force=False``): written with
+    every round they were four of five entries of the file. Whoever reads or ends the record asks for all of it."""
     batch: list[tuple] = []
     while len(batch) < 100_000:
         try:
             batch.append(_queue.popleft())
         except IndexError:
             break
-    batch += _tallies(time.time())
+    if force or time.monotonic() - _last_tally[0] >= TALLY_SECONDS:
+        _last_tally[0] = time.monotonic()
+        batch += _tallies(time.time())
     if not batch:
         return 0
     with _file_lock:
@@ -482,7 +488,7 @@ def rows_since(minutes: int) -> list[tuple[float, str, dict]]:
 
 def stats() -> dict:
     """What the file holds: the number of entries, how far back they reach (hours) and its size (kB)."""
-    flush()
+    flush(force=False)
     path = file_path()
     if not path.exists():
         return {"rows": 0, "hours": 0.0, "kb": 0}
@@ -520,7 +526,7 @@ def clear() -> None:
 def _loop() -> None:
     while not _stop.wait(FLUSH_SECONDS):
         try:
-            flush()
+            flush(force=False)
             if time.monotonic() - _last_trim[0] > TRIM_SECONDS and file_path().exists():
                 with _file_lock:
                     conn = _open()

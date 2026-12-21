@@ -127,13 +127,13 @@ def test_own_rows_are_added_and_taken_away_and_the_fields_are_numbered_again(pag
         click(b, ".it-add")
     got = json.loads(b.run(OWN))
     assert got["n"] == 3 and got["count"] == "3", got
-    assert got["names"] == [f"queries__~{n}__{k}" for n in range(3) for k in ("id", "address")], got
+    assert got["names"] == [f"queries__~{n}__{k}" for n in range(3) for k in ("id", "name", "address")], got
     b.run("document.querySelectorAll('[data-it-own] [data-it-id]')[2].value = 'last'")
     click(b, "[data-it-own] .it-del")  # the first one goes
     click(b, "#cdlg-ok")  # ... after the question
     got = json.loads(b.run(OWN))
     assert got["n"] == 2 and got["count"] == "2", got
-    assert got["names"] == [f"queries__~{n}__{k}" for n in range(2) for k in ("id", "address")], got
+    assert got["names"] == [f"queries__~{n}__{k}" for n in range(2) for k in ("id", "name", "address")], got
     assert (
         b.run("document.querySelectorAll('[data-it-own] [data-it-id]')[1].value") == "last"
     )  # the row keeps its text, only its number changed

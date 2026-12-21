@@ -1,14 +1,16 @@
 {% from "_macros.html" import icon with context %}
 {# Files and bundles of a package: a button (while approved), name, size, short checksum, the note, and for a bundle what goes into it.
-   ``compact`` (the tab General of a plugin's settings): the title with its marks on the right (update / up to date / settings changed since), ONE line of facts (name, size, the
-   versions, the last download), the note, and ONE button at the bottom right - what the approval page lists (checksum, entries) is not repeated there. #}
+   ``compact`` (the tab General of a plugin's settings): what is in the car, the newest version, the file to download and ONE button at the bottom right - what the approval page
+   lists (checksum, entries) is not repeated there. The card's title carries the mark (update ready / up to date) and its info line the note of a single file; several files keep
+   their own names and notes. #}
 {% macro file_rows(rows, compact=False) %}
 {% for f in rows %}
 {% if compact %}
 <div class="ifc-row cp">
-  <div class="ifc-head"><b>{{ f.label }}</b>{% if f.kind == 'bundle' %}<span class="badge">{{ _('fil.bundle') }}</span>{% endif %}{% if f.hidden and f.name not in ('custom.css', 'custom.js') %}<span class="badge">{{ _('fil.hidden') }}</span>{% endif %}<span class="ifc-st">{% if f.state == 'update' %}<span class="badge soon">{{ _('addon.fv_update') }}</span>{% elif f.state == 'current' %}<span class="badge ok">{{ _('addon.fv_current') }}</span>{% elif f.state == 'newer' %}<span class="badge">{{ _('addon.fv_newer') }}</span>{% endif %}{% if f.stale %}<span class="badge soon">{{ _('addon.fv_stale') }}</span>{% endif %}</span></div>
-  <div class="fv"><span><code class="ifc-path"{% if f.sha256 %} title="sha256 {{ f.sha256 }}"{% endif %}>{{ f.name }}</code>{% if f.size %} · {{ f.size|filesizeformat }}{% elif not f.sha256 %} · {{ _('fil.on_demand') }}{% endif %}</span>{% if f.version %}<span>{{ _('addon.fv_ready') }} <b>{{ f.version }}</b></span>{% endif %}{% if f.have %}<span>{{ _('addon.fv_car') }} <b>{{ f.have }}</b></span>{% endif %}{% if f.last_at %}<span>{{ _('addon.fv_last') }} <b>{{ f.last_version or '–' }}</b> · {{ f.last_at }}</span>{% endif %}</div>
-  {% if f.note %}<small class="muted">{{ f.note }}</small>{% endif %}
+  {% if rows|length > 1 or f.hidden or f.stale or f.state == 'newer' %}<div class="ifc-head">{% if rows|length > 1 %}<b>{{ f.label }}</b>{% endif %}{% if f.hidden and f.name not in ('custom.css', 'custom.js') %}<span class="badge">{{ _('fil.hidden') }}</span>{% endif %}<span class="ifc-st">{% if f.state == 'newer' %}<span class="badge">{{ _('addon.fv_newer') }}</span>{% endif %}{% if f.stale %}<span class="badge soon">{{ _('addon.fv_stale') }}</span>{% endif %}</span></div>{% endif %}
+  {% if f.have %}<div class="av-list"><div class="addon-value"><div class="av-row"><span class="av-l">{{ _('files.in_car') }}</span><span class="av-v"><b>{{ f.have }}</b></span></div></div></div>{% endif %}
+  <div class="av-list grp">{% if f.version %}<div class="addon-value"><div class="av-row"><span class="av-l">{{ _('files.latest') }}</span><span class="av-v"><b>{{ f.version }}</b></span></div></div>{% endif %}<div class="addon-value"><div class="av-row"><span class="av-l">{{ _('files.for_download') }}</span><span class="av-v"><code class="ifc-path"{% if f.sha256 %} title="sha256 {{ f.sha256 }}"{% endif %}>{{ f.name }}</code></span></div>{% if f.size or not f.sha256 %}<p class="addon-help">{% if f.size %}{{ f.size|filesizeformat }}{% else %}{{ _('fil.on_demand') }}{% endif %}</p>{% endif %}</div>{% if f.last_at %}<div class="addon-value"><div class="av-row"><span class="av-l">{{ _('files.last') }}</span><span class="av-v"><b>{{ f.last_version or '–' }}</b> · {{ f.last_at }}</span></div></div>{% endif %}</div>
+  {% if rows|length > 1 and f.note %}<p class="addon-help">{{ f.note }}</p>{% endif %}
   {% if f.href %}<div class="actions pk-actions"><a class="button pk-btn" href="{{ base }}{{ f.href }}" download title="{{ f.name }}">{{ icon('download', 18) }}<span>{{ _('addon.dl_again' if f.last_at else 'addon.dl_get') }}</span></a></div>{% endif %}
 </div>
 {% else %}

@@ -79,12 +79,14 @@ def test_a_file_for_the_car_is_three_lines_and_the_button_says_what_it_does(clie
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"account": "max", "car": "1.2"}), pk))
     url = f"/v/{slug(vid)}/plugins/{pk}/settings"
     card = _files_card(client.get(url).text)
-    assert card.count('class="ifc-row cp"') == 1 and card.count('class="fv"') == 1  # the title, ONE line of facts, the button
-    head = card.split('class="ifc-head"')[1].split("</div>")[0]
-    assert "Update for the car" in head and re.search(r'class="ifc-st">.*?Update ready', head, re.S)  # the mark stands with the title
-    facts = card.split('class="fv"')[1].split("</div>")[0]
-    assert "install.zip" in facts and "built when you download it" in facts  # the name, and a bundle has no size yet
-    assert "Ready <b>1.4</b>" in facts and "On the car <b>1.2</b>" in facts and "Last downloaded" not in facts  # nothing handed out yet
+    assert card.count('class="ifc-row cp"') == 1 and card.count('class="av-list grp"') == 1  # ONE group of facts, the button
+    assert re.search(r'class="badge soon card-st">Update ready</span></h2>', card)  # the mark stands with the card's title
+    assert re.search(r'In the car</span><span class="av-v"><b>1\.2</b>', card) and re.search(
+        r'Latest version</span><span class="av-v"><b>1\.4</b>', card
+    )
+    assert card.index("In the car") < card.index("Latest version") < card.index("For download")  # the order the owner asked for
+    assert "install.zip" in card and "built when you download it" in card  # the name, and a bundle has no size yet
+    assert "Last downloaded" not in card  # nothing handed out yet
     assert "<span>Download</span>" in card and "Download again" not in card  # the first time: the plain word
     assert "sha256" not in card and card.count("<small") <= 1  # no line of checksum on this page
     assert card.count('class="hint"') == 1 and "What the plugin offers for the car." in card  # one short hint
@@ -92,10 +94,8 @@ def test_a_file_for_the_car_is_three_lines_and_the_button_says_what_it_does(clie
         assets.record_delivery(conn, addons.get(conn, vid, pk), "install.zip")
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps({"account": "max", "car": "1.4"}), pk))
     card = _files_card(client.get(url).text)
-    assert card.count('class="fv"') == 1  # still ONE line: the last download joins the facts
-    facts = card.split('class="fv"')[1].split("</div>")[0]
-    assert "Last downloaded" in facts and "Ready <b>1.4</b>" in facts
-    assert "<span>Download again</span>" in card and "Up to date" in card.split('class="ifc-st">')[1].split("</div>")[0]
+    assert card.count('class="av-list grp"') == 1 and "Last downloaded" in card  # the last download joins the facts
+    assert "<span>Download again</span>" in card and 'class="badge ok card-st">' in card and "Up to date" in card
 
 
 def test_the_settings_changed_mark_stands_with_the_title_not_on_a_line_of_its_own(client, monkeypatch):
@@ -112,7 +112,7 @@ def test_the_settings_changed_mark_stands_with_the_title_not_on_a_line_of_its_ow
     row = next(r for r in card.split('<div class="ifc-row cp">')[1:] if "<b>Install</b>" in r)  # (the package also brings a file)
     head = row.split('class="ifc-head"')[1].split("</div>")[0]
     assert "Settings changed since - download again" in head and card.count("Settings changed since") == 1  # with the title
-    facts = row.split('class="fv"')[1].split("</div>")[0]
+    facts = row.split('class="av-list grp"')[1].split('class="actions')[0]
     assert "Last downloaded" in facts and "Settings changed" not in facts
 
 

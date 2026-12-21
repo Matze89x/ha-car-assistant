@@ -79,6 +79,7 @@ Jeder Kanal (jedes Feld) der Plugin-API an einem Ort: Typ, Grenzen und wie ein W
 
 | Kanal | Grenzen | Einheit / Wörter |
 |---|---|---|
+| `alarm_state` | ≤ 12 | `armed`, `disarmed`, `triggered`, `off` |
 | `charge_fault` | ≤ 120 |  |
 | `charge_mode` | ≤ 40 |  |
 | `charge_state` | ≤ 12 | `unplugged`, `plugged`, `waiting`, `charging`, `finished`, `fault` |
@@ -107,7 +108,7 @@ Ein Wert, der später ankommt, behält seine Messzeit: `measured_at` in `POST /d
 
 ## Eigene Kanäle eines Plugins oder einer Integration
 
-Werte ohne offiziellen Kanal sind *eigene Kanäle* (freie Signale, `POST /api/v1/vehicles/<id>/signals`). Regeln, ab API 1.x:
+Werte ohne offiziellen Kanal sind *eigene Kanäle* (freie Signale, `POST /api/v1/vehicles/<id>/signals`). Ein Signal, das genau wie eine Zeile deiner eigenen `items`-Einstellung heißt, ist der Rohwert dieser Zeile und von den Regeln 1 bis 3 ausgenommen. Ein Signal mit genau dem Namen eines Kanals mit nur einem Wert (`alarm_state`, `ignition`; nicht `odometer_km`, nicht `vin`) ist ebenfalls kein eigener Kanal: es ist auch der Wert dieses Kanals und von den Regeln 1 bis 3 ausgenommen (sofern es nicht der Rohwert einer Zeile ist, die nicht mit diesem Kanal verbunden ist; siehe [Plugin-API](api.de.md)). Regeln, ab API 1.x:
 
 1. **Der Name beginnt mit dem Plugin:** `<plugin-id>.<name>`, die Kennung klein geschrieben, `-` als `_` (Plugin `my-plugin`: `my_plugin.boost`). Buchstaben, Ziffern, `_` und `.`, bis 64 Zeichen.
 2. **Ein offizieller Name ist nie erlaubt** als eigener Kanal (`doors`, `odometer_km`, `doors.front_left`, auch `my_plugin.odometer_km`): eigene Kanäle gibt es nur, wo die offiziellen nichts haben. Gruppen sind nach dem Plugin-Anfang erlaubt (`my_plugin.dsi.oeldruck`, `my_plugin.obd.drehzahl`).

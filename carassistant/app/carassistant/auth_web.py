@@ -61,6 +61,8 @@ ADMIN_ONLY = frozenset(
         "/settings/calendar-feed/renew",
         "/settings/restore",
         "/settings/reset",
+        "/settings/cleanup",  # removes rubbish of every car and compacts the database
+        "/settings/cleanup-auto",
         "/settings/external-url",
         "/settings/map",
         "/settings/geocoder",
@@ -93,7 +95,6 @@ ADMIN_ONLY = frozenset(
         "/settings/mqtt-notices",
         "/settings/mqtt-rebuild",
         "/settings/mqtt-check",
-        "/settings/pl-price",
         "/settings/google",
         "/integrations/mqtt",
         "/integrations/homeassistant",

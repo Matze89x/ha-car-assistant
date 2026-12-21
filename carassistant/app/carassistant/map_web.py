@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 
 from . import auth_web, config, db, i18n, navproviders, places, status
 from .web import app, render, vehicle_ctx, vehicle_or_404
@@ -97,10 +98,14 @@ async def map_send(request: Request, vid: int):
         raise HTTPException(400, "bad request") from None
     if not (-90 <= lat <= 90 and -180 <= lon <= 180) or not key.startswith(navproviders.PLUGIN):
         raise HTTPException(400, "bad request")
-    with db.tx() as conn:
-        vehicle_or_404(conn, vid)
-        who = auth_web._acting_user(request, conn)
-        ok, message = navproviders.send(
-            conn, vid, key, lat, lon, str(body.get("name") or ""), str(body.get("address") or ""), str(who["id"]) if who else "ha"
-        )
+
+    def work() -> tuple[bool, str]:  # (it calls the service of a plugin: not on the event loop)
+        with db.tx() as conn:
+            vehicle_or_404(conn, vid)
+            who = auth_web._acting_user(request, conn)
+            return navproviders.send(
+                conn, vid, key, lat, lon, str(body.get("name") or ""), str(body.get("address") or ""), str(who["id"]) if who else "ha"
+            )
+
+    ok, message = await run_in_threadpool(work)
     return JSONResponse({"ok": ok, "message": message}, headers={"Cache-Control": "no-store"})

@@ -58,13 +58,13 @@ def _number(value, default: float) -> float:
         return default
 
 
-def running(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
+def running(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> list[dict]:
     """Reminder rules of the running packages (integrations and plugins alike) of this vehicle, each with its settings (defaults filled in) and the translations."""
     from . import addons, config
 
     lang = config.language()
     out = []
-    for a in addons.list_for(conn, vehicle_id):
+    for a in addons.list_for(conn, vehicle_id) if installed is None else installed:
         if not a["active"] or a["missing"]:
             continue
         for rule in a["m"].get("reminders", []):
@@ -82,9 +82,9 @@ def running(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
     return out
 
 
-def status(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
+def status(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> list[dict]:
     """Where each reminder stands: ``{key, title, icon, due, mode, left, every, text_due}``; ``left`` is in kilometres or refuels (negative = past due)."""
-    rules = running(conn, vehicle_id)
+    rules = running(conn, vehicle_id, installed)
     if not rules:
         return []
     odometer = summary.current_odometer(conn, vehicle_id)

@@ -1,8 +1,25 @@
 // Confirmation dialog for destructive forms (inline handlers are blocked by the CSP): an in-app dialog, the browser's confirm() as fallback.
 (function () {
   var pending = null;
+  // "Done at 187.108 km on 22.12.2026? Then due again at 202.108 km or on 22.12.2027." - the words come from the page, the numbers from the field and today
+  function doneMessage(form) {
+    var t = {}, lang = document.documentElement.lang || undefined, now = new Date();
+    try { t = JSON.parse(form.getAttribute("data-done-tpl") || "{}"); } catch (e) { return ""; }
+    var km = parseInt(String(form.elements.km ? form.elements.km.value : "").replace(/[^0-9]/g, ""), 10), day = now.toLocaleDateString(lang);
+    var fill = function (text, vars) { return String(text).replace(/\{(\w+)\}/g, function (m, k) { return vars[k] == null ? "" : vars[k]; }); };
+    var head = isNaN(km) ? fill(t.head_none, { date: day }) : fill(t.head, { km: km.toLocaleString(lang), u: t.unit || "", date: day });
+    var next = [];
+    if (t.interval_km && !isNaN(km)) { next.push(fill(t.next_km, { km: (km + t.interval_km).toLocaleString(lang), u: t.unit || "" })); }
+    if (t.interval_months) {  // the day of the server (summary.add_months): 31 August and six months is the last of February, not 3 March
+      var due = new Date(now.getFullYear(), now.getMonth() + t.interval_months, 1);
+      due.setDate(Math.min(now.getDate(), new Date(due.getFullYear(), due.getMonth() + 1, 0).getDate()));
+      next.push(fill(t.next_date, { date: due.toLocaleDateString(lang) }));
+    }
+    return head + (next.length ? " " + fill(t.next, { parts: next.join(t.or || " or ") }) : "");
+  }
   document.addEventListener("submit", function (event) {
     var form = event.target, sub = event.submitter, message = (sub && sub.getAttribute && sub.getAttribute("data-confirm")) || (form && form.getAttribute && form.getAttribute("data-confirm"));
+    if (form && form.hasAttribute && form.hasAttribute("data-done-tpl")) { message = doneMessage(form); }  // a job is marked done: the question says what that resets, from the km in the field
     if (!message) { return; }
     if (form.__confirmed) { form.__confirmed = false; return; }
     event.preventDefault();
@@ -734,6 +751,14 @@ document.addEventListener("focusin", function (e) { var t = e.target; if (t && t
       });
     });
   }
+  // the button that tries the soft tap: the tap is SEEN (the symbol shakes) and felt where the device can - on an iPhone through the switch over it (above)
+  Array.prototype.forEach.call(document.querySelectorAll("[data-haptic-test]"), function (host) {
+    function seen() { host.classList.remove("hx-buzz"); void host.offsetWidth; host.classList.add("hx-buzz"); }
+    // the switch over the button is no setting: its events end here, or the form around the button saved itself with every try
+    host.addEventListener("input", function (e) { e.stopPropagation(); });
+    host.addEventListener("change", function (e) { e.stopPropagation(); seen(); });
+    if (!ios) { host.addEventListener("click", function () { if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* no haptics */ } } seen(); }); }
+  });
 
   // Long lists load the next batch while you scroll (the Next button stays as the fallback without script). The end of the list is found by its position on the
   // screen - an observer alone does not see a list that is still a screen away inside the frame of Home Assistant, and there the list stopped after every batch.
@@ -1317,7 +1342,10 @@ document.addEventListener("sortchange", function (e) {
   if (!form) { return; }
   function current(key) {
     var els = form.querySelectorAll('[name="' + key + '"]');
-    if (!els.length) { return ""; }
+    if (!els.length) {  // a value that has no input (a status line): the value the page drew for it
+      var shown = form.querySelector('[data-setting="' + key + '"]');
+      return shown ? (shown.getAttribute("data-setting-value") || "") : "";
+    }
     var el = els[0];
     if (el.type === "checkbox") { return el.checked ? "1" : "0"; }
     if (el.type === "radio") { var on = form.querySelector('[name="' + key + '"]:checked'); return on ? on.value : ""; }
@@ -1326,7 +1354,7 @@ document.addEventListener("sortchange", function (e) {
   function picked(key) {  // a multiselect is a row of boxes named <key>__<value>: the ticked ones; any other setting is its one value
     if (form.querySelector('[name="' + key + '"]')) { return [current(key)]; }
     var out = [], boxes = form.querySelectorAll('[name^="' + key + '__"]');
-    if (!boxes.length) { return [""]; }
+    if (!boxes.length) { return [current(key)]; }
     Array.prototype.forEach.call(boxes, function (b) { if (b.checked) { out.push(b.getAttribute("name").slice(key.length + 2)); } });
     return out;
   }
@@ -1454,6 +1482,15 @@ document.addEventListener("click", function (e) {
   document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (err) { /* nothing to do */ } document.body.removeChild(ta); done();
 });
 
+// an edit form that unfolds (a trip, a km counter): Cancel shuts it again, the entries as they were
+document.addEventListener("click", function (e) {
+  var b = e.target && e.target.closest && e.target.closest("[data-fold-close]");
+  if (!b) { return; }
+  var form = b.closest("form"), box = b.closest("details");
+  if (form) { form.reset(); }
+  if (box) { box.open = false; }
+});
+
 // Equipment list: edit one feature in place, and filter while typing.
 document.addEventListener("click", function (e) {
   var t = e.target && e.target.closest ? e.target : null;
@@ -1481,6 +1518,11 @@ document.addEventListener("click", function (e) {
   if (!form) { return; }
   var show = !!open && form.hidden;
   form.hidden = !show; if (btn) { btn.setAttribute("aria-expanded", show ? "true" : "false"); }
+  if (li.classList && li.classList.contains("md-card")) {  // the form stands in the card's place, like a fill-up: brought into view, the Back arrow in the header
+    var arrow = document.querySelector("[data-rec-back]"), head = arrow && arrow.closest(".page-head");
+    if (head) { head.classList.toggle("rec-open", !!document.querySelector(".md-card > .eq-edit:not([hidden])")); }
+    if (show) { li.scrollIntoView({ block: "nearest", behavior: "smooth" }); focusFirstField(form); }
+  }
 });
 document.addEventListener("input", function (e) {
   var box = e.target;
@@ -1544,18 +1586,22 @@ document.addEventListener("click", function (e) {
 
 // maintenance: the Edit button of a job opens its window (at the top Done with the odometer, below it the form of the job) and shuts it again
 document.addEventListener("click", function (e) {
-  var b = e.target && e.target.closest && e.target.closest("[data-za-edit]");
+  var b = e.target && e.target.closest && e.target.closest("[data-za-edit], .za-edit [data-eqe-cancel]");  // (Cancel in the job's window shuts it, too)
   if (!b) { return; }
-  var card = b.closest(".za-card"), box = card && card.querySelector(".za-edit");
-  if (box) { box.hidden = !box.hidden; b.setAttribute("aria-expanded", box.hidden ? "false" : "true"); }
+  var card = b.closest(".za-card"), box = card && card.querySelector(".za-edit"), pen = card && card.querySelector("[data-za-edit]");
+  if (box) {
+    if (b !== pen) { var form = b.closest("form"); if (form) { form.reset(); } }
+    box.hidden = !box.hidden; pen.setAttribute("aria-expanded", box.hidden ? "false" : "true");
+    if (!box.hidden) { card.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  }
   var arrow = document.querySelector("[data-rec-back]"), head = arrow && arrow.closest(".page-head");  // an open job has the Back arrow in the header, like an open record card
-  if (head) { head.classList.toggle("rec-open", !!document.querySelector("[data-rec-edit].editing, .za-edit:not([hidden])")); }
+  if (head) { head.classList.toggle("rec-open", !!document.querySelector("[data-rec-edit].editing, .za-edit:not([hidden]), .md-card > .eq-edit:not([hidden])")); }
 });
 
-/* record cards: a tap opens the card for editing in place; Cancel or Escape closes it */
+/* record cards: the pencil turns the card into its form; Cancel or Escape closes it */
 (function () {
   var arrow = document.querySelector('[data-rec-back]'), head = arrow && arrow.closest('.page-head');  // an open card puts a Back arrow into the header (the macro page_head has it hidden): on every screen, at the top
-  function sync() { if (head) { head.classList.toggle('rec-open', !!document.querySelector('[data-rec-edit].editing, .za-edit:not([hidden])')); } }
+  function sync() { if (head) { head.classList.toggle('rec-open', !!document.querySelector('[data-rec-edit].editing, .za-edit:not([hidden]), .md-card > .eq-edit:not([hidden])')); } }
   function close(card) { card.classList.remove('editing'); sync(); }
   function calJump(card) {  // an appointment is opened: the calendar above shows its day (its month, for one that names only the month) - the calendar is plain markup, read again
     var cal = document.getElementById('cal'), month = card.getAttribute('data-cal-month'), day = card.getAttribute('data-cal-day');
@@ -1575,19 +1621,15 @@ document.addEventListener("click", function (e) {
     if (inline && card.scrollIntoView) { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     focusFirstField(inline);
   }
-  document.addEventListener('click', function (e) {
+  document.addEventListener('click', function (e) {  // by the pencil only: a tap on the card does nothing (owner)
     var card = e.target.closest && e.target.closest('[data-rec-edit]');
     if (!card) return;
     if (e.target.closest('[data-rec-cancel]')) { close(card); return; }
-    if (e.target.closest('[data-rec-open]')) { open(card); return; }
-    if (card.classList.contains('editing') || e.target.closest('a, button, input, select, textarea, label, form, summary')) return;  // (the summary of "Details" opens and closes the details only)
-    open(card);
+    if (e.target.closest('[data-rec-open]')) { open(card); }
   });
   document.addEventListener('keydown', function (e) {
     var card = e.target.closest && e.target.closest('[data-rec-edit]');
-    if (!card) return;
-    if (e.key === 'Escape') close(card);
-    else if (e.key === 'Enter' && e.target === card && !card.classList.contains('editing')) { card.classList.add('editing'); sync(); }
+    if (card && e.key === 'Escape') close(card);
   });
   document.addEventListener('click', function (e) {  // the arrow in the header: the open card closes, the list is there again (an address with ?edit= loses it, so a reload does not open the card again)
     if (!(e.target.closest && e.target.closest('[data-rec-back]'))) return;
@@ -1596,6 +1638,11 @@ document.addEventListener("click", function (e) {
     Array.prototype.forEach.call(document.querySelectorAll('.za-edit:not([hidden])'), function (box) {  // the jobs of the maintenance page: their window shuts, their button says so
       var card = box.closest('.za-card'), button = card && card.querySelector('[data-za-edit]');
       box.hidden = true;
+      if (button) { button.setAttribute('aria-expanded', 'false'); }
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.md-card > .eq-edit:not([hidden])'), function (form) {  // a modification that is open
+      var button = form.parentElement.querySelector('[data-eqe]');
+      form.hidden = true;
       if (button) { button.setAttribute('aria-expanded', 'false'); }
     });
     sync();
@@ -1683,6 +1730,7 @@ document.addEventListener("click", function (e) {
   }
   function run() { Array.prototype.forEach.call(document.querySelectorAll(".wd-v:not(.wd-fixed)"), fit); }
   function later() { window.clearTimeout(timer); timer = window.setTimeout(run, 120); }
+  window.caFitTiles = run;  // a live update draws the tiles anew (livepoll.js): they are fitted again, or a long word broke apart after a while
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", run); } else { run(); }
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(run); }
   window.addEventListener("resize", later);
@@ -1732,154 +1780,6 @@ document.addEventListener("click", function (e) {
   });
 })();
 
-// The list of Plugin API channels of an own row (items.py, select[data-pick]): the select stays in the form (it is what is saved, and the page works without
-// this script); here it is hidden and a field with a list below it stands in its place - one heading per group, then ONE line per channel: its name, after it
-// in small letters its own name (cut with "..." when the line is too long), at the right "open" or "occupied" ("connected" on the row that is chosen). An occupied
-// channel (a disabled option) is dimmed and cannot be picked.
-(function () {
-  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text) { e.textContent = text; } return e; }
-  function enhance(select) {
-    if (select._pk) { return; }
-    select._pk = true;
-    var box = el("div", "ifp"), btn = el("button", "ifp-btn"), clear = el("button", "ifp-clear", "\u00d7"), pop = el("dialog", "vsw ifp-pop"), list = el("div", "ifp-list");
-    var head = el("div", "vsw-head"), x = el("button", "vsw-x ifp-x"), field = select.closest("label");
-    btn.type = "button"; clear.type = "button"; clear.setAttribute("aria-label", select.getAttribute("data-clear") || ""); pop.hidden = true;
-    x.type = "button"; x.setAttribute("aria-label", select.getAttribute("data-close") || "");
-    var cross = document.querySelector("template[data-ico-close]"); if (cross) { x.innerHTML = cross.innerHTML; } else { x.textContent = "\u00d7"; }
-    head.appendChild(el("h2", "", field && field.firstChild ? field.firstChild.textContent.trim() : "")); head.appendChild(x);
-    pop.appendChild(head); pop.appendChild(list);
-    select.parentNode.insertBefore(box, select); box.appendChild(select); box.appendChild(btn); box.appendChild(clear);
-    document.body.appendChild(pop);  // (outside the label of the field: a tap in the window must not press the field again)
-    select.classList.add("ifp-native"); select.tabIndex = -1;
-    var last = null, holder = select.closest("[data-it-custom]"), icons = holder && holder.querySelector("template[data-ifp-icons]");
-    function chip(value) {  // the chip of the channel, in one of the seven colours of the chips
-      var i = 0, c = el("span", "mi-ic ifp-ic"), all = icons ? icons.content.children : [];
-      for (; i < all.length; i += 1) { if (all[i].getAttribute("data-v") === value) { break; } }
-      if (all[i]) { c.classList.add("c" + (i % 7 + 1)); c.innerHTML = all[i].innerHTML; } else { c.classList.add("is-none"); }
-      return c;
-    }
-    var rows = Array.prototype.map.call(select.options, function (o) {
-      var group = o.getAttribute("data-group") || "";
-      if (o.value && group !== last) { list.appendChild(el("p", "ifp-grp", group)); last = group; }
-      var row = el("button", "ifp-row" + (o.disabled ? " is-off" : "")), left = el("span", "ifp-l");
-      row.type = "button"; row.disabled = o.disabled; row.setAttribute("data-v", o.value);
-      if (o.title) { row.title = o.title; }  // (who holds it: the tooltip)
-      left.appendChild(el("b", "", o.getAttribute("data-name") || o.text));
-      if (o.disabled && o.title) { left.appendChild(el("i", "", "\uD83D\uDD12 " + o.title)); }  // (who holds it)
-      row.appendChild(chip(o.value));  // ("Disconnected" has its plug)
-      row.appendChild(left);
-      if (o.value) { row._tag = el("span", "ifp-tag me"); row.appendChild(row._tag); }
-      if (o.getAttribute("data-eg")) { row.appendChild(el("span", "ifp-eg", o.getAttribute("data-eg"))); }  // (what the channel takes, as an example)
-      list.appendChild(row);
-      return row;
-    });
-    function show() {
-      var o = select.options[select.selectedIndex], on = select.getAttribute("data-on") || "";
-      btn.textContent = "";
-      btn.appendChild(chip(select.value));
-      btn.appendChild(el("span", "ifp-name", o ? (o.getAttribute("data-name") || o.text) : ""));
-      clear.hidden = !select.value;
-      rows.forEach(function (r) {
-        var chosen = r.getAttribute("data-v") === select.value;
-        r.classList.toggle("is-sel", chosen);
-        if (r._tag) { r._tag.textContent = chosen && on ? "\u2713 " + on : ""; }  // (only the chosen one says something: "connected")
-      });
-    }
-    function close() { if (pop.open) { pop.close(); } pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
-    function fit() {  // the list ends between two rows, never in the middle of one
-      var limit = window.innerHeight * 0.72, used = 0, before = -1, kids = list.children;
-      list.style.maxHeight = "none";
-      for (var i = 0; i < kids.length; i += 1) {
-        var next = kids[i].offsetTop - list.offsetTop + kids[i].offsetHeight;
-        if (next > limit && i >= 4) { break; }
-        before = kids[i].className === "ifp-grp" ? used : -1;
-        used = next;
-      }
-      if (before >= 0) { used = before; }  // (not on a heading whose rows are below)
-      list.style.maxHeight = used + "px";
-    }
-    function open() {
-      pop.hidden = false; pop.showModal(); btn.setAttribute("aria-expanded", "true"); fit();
-      var cur = select.value ? list.querySelector(".is-sel") : null; list.scrollTop = cur ? Math.max(0, cur.offsetTop - list.offsetTop) : 0;
-    }
-    btn.addEventListener("click", function () { if (pop.hidden) { open(); } else { close(); } });
-    select.addEventListener("change", function () {  // the head of an own row is named after the channel picked, at once
-      var own = select.closest(".it-own.it-c"), head = own && own.querySelector(":scope > .it-top"), o = select.options[select.selectedIndex];
-      if (!head) { return; }
-      var name = head.querySelector(".it-h b"), old = head.querySelector(":scope > .mi-ic");
-      if (!name) {  // (the person names this row: only the chip follows the channel)
-        var own_chip = head.querySelector(".it-chip"), none = head.querySelector("template[data-ico-none]");
-        if (own_chip && none) { own_chip.innerHTML = select.value ? chip(select.value).innerHTML : none.innerHTML; }
-        return;
-      }
-      if (!select._own) { select._own = name.textContent; }
-      name.textContent = select.value ? (o.getAttribute("data-name") || o.text) : select._own;
-      if (old) { old.remove(); }
-      if (select.value) { head.insertBefore(chip(select.value), head.firstChild); }
-    });
-    clear.addEventListener("click", function () { select.value = ""; select.dispatchEvent(new Event("change", { bubbles: true })); show(); });
-    list.addEventListener("click", function (event) {
-      var row = event.target.closest(".ifp-row");
-      if (!row || row.disabled) { return; }
-      select.value = row.getAttribute("data-v"); select.dispatchEvent(new Event("change", { bubbles: true })); show(); close(); btn.focus();
-    });
-    x.addEventListener("click", function () { close(); btn.focus(); });
-    pop.addEventListener("click", function (event) { if (event.target === pop) { close(); } });  // (a tap beside the window)
-    pop.addEventListener("close", function () { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); });  // (Escape)
-    show();
-  }
-  window.carPick = function (root) { Array.prototype.forEach.call((root || document).querySelectorAll("select[data-pick]"), enhance); };
-  window.carPick();
-})();
-// Settings of the type items (items.py): the own rows of a catalogue. The plus appends a row (from the <template> of the setting), the cross takes one
-// away; the rows are numbered again after every change (their fields are named <key>__~<n>__<field>), so the order saved is the order shown.
-(function () {
-  function numbers(box) {
-    var rows = box.querySelectorAll("[data-it-own]"), add = box.querySelector(".it-add");
-    Array.prototype.forEach.call(rows, function (row, i) {
-      Array.prototype.forEach.call(row.querySelectorAll("[name]"), function (el) { el.name = el.name.replace(/__~(?:\d+|#)__/, "__~" + i + "__"); });
-      Array.prototype.forEach.call(row.querySelectorAll("[data-rowif-base]"), function (el) {  // the condition of a field names its neighbours by the same numbered names
-        el.setAttribute("data-rowif-base", el.getAttribute("data-rowif-base").replace(/__~(?:\d+|#)__/, "__~" + i + "__"));
-      });
-      var first = row.querySelector("input, select, textarea"), named = row.querySelector("[data-it-id]");
-      if (first) { first.dispatchEvent(new Event("input", { bubbles: true })); }  // the conditions are looked at again with the new names
-      if (named && named !== first) { named.dispatchEvent(new Event("input", { bubbles: true })); }  // the conversion of the row is named after its id or, a new row, its place
-    });
-    if (add) { add.setAttribute("data-n", String(rows.length)); }
-    tones(box);
-  }
-  function tones(box) {  // the colour follows the heading above: every entry under it has its colour, until the next heading comes (the same turn as the server: items.py TONES)
-    var cycle = [1, 6, 2, 3, 4, 7], cur = 5, k = 0;
-    Array.prototype.forEach.call(box.querySelectorAll("[data-it-own]"), function (row) {
-      if (row.classList.contains("it-header")) { cur = cycle[k % cycle.length]; k++; }
-      row.setAttribute("data-tone", String(cur));
-      var chip = row.querySelector(":scope > .it-top > .it-chip");
-      if (chip) { chip.className = chip.className.replace(/\bc[1-7]\b/g, "c" + cur); }
-    });
-  }
-  document.addEventListener("sortchange", function (event) {  // own rows put in another order: number them again (the order saved is the order shown)
-    var box = event.target.closest && event.target.closest("[data-it-custom]");
-    if (box && event.target.hasAttribute("data-it-list")) { numbers(box); }
-  });
-  document.addEventListener("click", function (event) {
-    var more = event.target.closest && event.target.closest(".it-more");
-    if (more) { more.setAttribute("aria-expanded", more.closest(".it-row").classList.toggle("is-open") ? "true" : "false"); return; }
-    var add = event.target.closest && event.target.closest(".it-add"), del = event.target.closest && event.target.closest(".it-own .it-del");
-    if (add) {
-      var box = add.closest("[data-it-custom]"), list = box.querySelector("[data-it-list]");
-      var tpl = box.querySelector(add.getAttribute("data-tpl") === "header" ? "template[data-it-new-header]" : "template[data-it-new]");
-      if (!tpl || list.querySelectorAll("[data-it-own]").length >= (parseInt(box.getAttribute("data-max"), 10) || 20)) { return; }
-      var row = tpl.content.firstElementChild.cloneNode(true);
-      list.appendChild(row);
-      if (window.carPick) { window.carPick(row); }
-      numbers(box);
-      (row.querySelector("input:not([type=hidden]), select") || row).focus();
-    } else if (del) {
-      var holder = del.closest("[data-it-custom]"), gone = del.closest("[data-it-own]");
-      window.carAsk(del.getAttribute("data-ask"), function () { gone.remove(); numbers(holder); }, del.getAttribute("data-ask-title"), del.getAttribute("data-ask-ok"));
-    }
-  });
-})();
 // The clock of the tile *Waiting for the car* (Security, tab Diagnosis): the plugin says how many seconds the car needs until its next contact; the browser counts them down from the figure the server
 // wrote (data-clock) - at the end of the time the ring says that it is soon (dots). It lives here, not in livepoll.js: a car without a live source has no live poll, and the clock must tick there too. A page that is read again brings a new figure; the element is a new one then and starts from it.
 (function () {
@@ -1923,112 +1823,6 @@ document.querySelectorAll("select[data-land]").forEach((sel) => {
     sel.closest(".sub-card").querySelectorAll("[data-cc]").forEach((b) => { b.hidden = b.dataset.cc !== sel.value; });
   });
 });
-// The conversion of a plugin's value (one Jinja expression per field; settings rows and the page Raw data): *Output* follows while typing - the server
-// works it out, nothing is saved. In an own row the channel follows what is picked.
-(function () {
-  function preview(box) {
-    var list = box.querySelector(".raw-io"), input = box.querySelector("input"), field = box.getAttribute("data-conv"), q = new URLSearchParams();
-    if (!input || !field) { return; }
-    q.set("field", field); q.set("r__" + field, input.value);
-    var row = box.closest("[data-it-own]"), unit = row && row.querySelector('input[name$="__unit"]');  // the unit typed in the row (not saved yet) goes into the output
-    if (unit) { q.set("unit", unit.value); }
-    var rid = row && row.querySelector("[data-it-id]");
-    if (rid && rid.value) { q.set("row", rid.value); }  // the raw value of the row stays in sight whichever channel is picked
-    fetch(box.getAttribute("data-preview") + "?" + q.toString(), { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (got) {
-      list.className = "raw-io is-" + (got.state || (got.ok ? "stored" : "refused"));
-      list.querySelector(".raw-val").textContent = got.raw; list.querySelector(".raw-made").textContent = got.out;
-    }).catch(function () {});
-  }
-  document.addEventListener("input", function (event) {
-    var own = event.target.matches && event.target.matches('input[name$="__unit"]') && event.target.closest("[data-it-own]");
-    var box = own ? own.querySelector("[data-conv]") : event.target.closest && event.target.closest("[data-conv]");
-    if (!box) { return; }
-    clearTimeout(box.wait); box.wait = setTimeout(function () { preview(box); }, 250);
-  });
-  document.addEventListener("change", function (event) {
-    if (!event.target.matches || !event.target.matches("select[data-pick]")) { return; }
-    var row = event.target.closest("[data-it-own]"), box = row && row.querySelector("[data-conv]");
-    if (!box) { return; }
-    rekey(row, box);
-    preview(box);
-  });
-  function rekey(row, box) {  // the conversion belongs to the channel; a row without channel (Disconnected) has its own, named after the row
-    var pick = row.querySelector("select[data-pick]"), id = row.querySelector("[data-it-id]"), key = pick ? pick.value : "";
-    if (!key && id && id.value) { key = "row." + id.value; }
-    var at = !key && id && /__~(\d+)__id$/.exec(id.name);
-    if (at) { key = "row.~" + at[1]; }  // a new row has no id yet (the server gives it when saving): the conversion goes under the place of the row and the server puts it to the id
-    box.setAttribute("data-conv", key);
-    box.querySelector("input").name = "r__" + key;
-  }
-  document.addEventListener("input", function (event) {  // the name of an own row changes the key of its conversion while no channel is picked
-    if (!event.target.matches || !event.target.matches("[data-it-id]")) { return; }
-    var row = event.target.closest("[data-it-own]"), box = row && row.querySelector("[data-conv]");
-    if (box) { rekey(row, box); }
-  });
-})();
-// The examples at the conversion field and the converter at a hex field: a window of their own (top layer, nothing cuts it off). It moves to the body while open - a field stands in a <label>.
-function converted(box) {  // what the field will hold, and whether there is something to add
-  var hex = box.querySelector("[data-hex]").value, input = box.__input;
-  box.querySelector("[data-res]").textContent = (input.value + hex).slice(0, input.maxLength > 0 ? input.maxLength : undefined) || "\u2013";
-  box.querySelector("[data-put]").disabled = !hex;
-}
-document.addEventListener("keydown", function (event) {
-  if (event.key !== "Enter" || !event.target.closest || !event.target.closest(".jin-conv")) { return; }
-  event.preventDefault(); event.target.closest(".jin-conv").querySelector("[data-put]").click();
-});
-document.addEventListener("click", function (event) {
-  if (!event.target.closest) { return; }
-  var open = event.target.closest(".jin-open");
-  if (open) {
-    event.preventDefault();
-    var wrap = open.parentNode, dlg = open.__dlg || wrap.querySelector("dialog");
-    open.__dlg = dlg; dlg.__input = wrap.parentNode.querySelector("input");
-    document.body.appendChild(dlg); dlg.showModal();
-    dlg.scrollTop = 0;
-    var find = dlg.querySelector("[data-find]");
-    if (find) { find.value = ""; found(dlg); find.focus(); return; }
-    var dec = dlg.querySelector("[data-dec]");
-    if (dec) { dec.value = dlg.querySelector("[data-hex]").value = ""; converted(dlg); dec.focus(); } else { dlg.querySelector("[data-jin-close]").focus(); }
-    return;
-  }
-  var box = event.target.closest(".jin-dlg");
-  if (!box) { return; }
-  if (event.target === box || event.target.closest("[data-jin-close]")) { box.close(); return; }
-  var pick = event.target.closest("[data-ins], [data-set], [data-put]"), input = box.__input;
-  if (!pick) { return; }
-  if (pick.hasAttribute("data-ins") || pick.hasAttribute("data-set")) { input.value = pick.getAttribute("data-ins") || pick.getAttribute("data-set"); }
-  else { var hex = box.querySelector("[data-hex]").value; if (!hex) { return; } input.value = (input.value + hex).slice(0, input.maxLength > 0 ? input.maxLength : undefined); }
-  box.close();
-  input.dispatchEvent(new Event("input", { bubbles: true })); input.focus();
-});
-document.addEventListener("input", function (event) {
-  var from = event.target;
-  if (!from.matches || !from.matches(".jin-conv [data-dec], .jin-conv [data-hex]")) { return; }
-  event.stopPropagation();
-  var dec = from.hasAttribute("data-dec"), other = from.closest(".jin-conv").querySelector(dec ? "[data-hex]" : "[data-dec]");
-  from.value = from.value.replace(dec ? /[^0-9]/g : /[^0-9a-fA-F]/g, "").toUpperCase();
-  var box = from.closest(".jin-conv");
-  if (!from.value) { other.value = ""; converted(box); return; }
-  var number = parseInt(from.value, dec ? 10 : 16), text = number.toString(dec ? 16 : 10).toUpperCase();
-  other.value = dec && text.length % 2 ? "0" + text : text;
-  converted(box);
-}, true);
-// The search of a field: every word typed has to stand in the entry (name, value, hint).
-function found(box) {
-  var words = box.querySelector("[data-find]").value.toLowerCase().split(/\s+/), any = false;
-  box.querySelectorAll("[data-set]").forEach(function (row) {
-    var text = row.textContent.toLowerCase();
-    row.hidden = !words.every(function (word) { return text.indexOf(word) >= 0; });
-    any = any || !row.hidden;
-  });
-  box.querySelector("[data-none]").hidden = any;
-}
-document.addEventListener("input", function (event) {
-  if (!event.target.matches || !event.target.matches(".jin-search [data-find]")) { return; }
-  event.stopPropagation(); found(event.target.closest(".jin-search"));
-}, true);
-
-
 // The page kind "display": while the car says Live (data-dsp-refresh="5") the values are read again every few seconds, the rest of the page stays.
 (function () {
   var root = document.getElementById("dsp-root");
@@ -2054,7 +1848,9 @@ document.addEventListener("input", function (event) {
   window.setInterval(function () {
     var a = document.activeElement;
     if (document.hidden || document.querySelector("dialog[open]") || (a && /^(input|textarea|select)$/i.test(a.tagName)) || (window.getSelection && String(window.getSelection()).length)) { return; }
-    window.fetch(window.location.href, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
+    var address = window.location.href.split("#")[0], part = root.getAttribute("data-part");  // (a page that can give only this part saves the rest)
+    if (part) { address += (address.indexOf("?") < 0 ? "?" : "&") + "part=" + part; }
+    window.fetch(address, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
       var next = new DOMParser().parseFromString(html, "text/html").getElementById("auto-root");
       if (!next || next.innerHTML === root.innerHTML) { return; }
       var open = Array.prototype.map.call(root.querySelectorAll("details"), function (d) { return d.open; });
@@ -2277,3 +2073,66 @@ document.addEventListener("input", function (event) {
   document.addEventListener("click", function (e) { if (!bar.contains(e.target)) closeAll(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(); });
 })();
+
+// Enter in a field saves. In the forms whose bar begins with Delete the browser would press THAT one (and its question has OK chosen: a second Enter deleted the entry).
+document.addEventListener("keydown", function (e) {
+  var el = e.target;
+  if (e.key !== "Enter" || e.defaultPrevented || e.isComposing || !el || !el.form || el.tagName !== "INPUT" || /^(button|submit|checkbox|radio|file)$/.test(el.type)) { return; }
+  var save = el.form.querySelector(".form-bar button.primary"), first = el.form.querySelector("button:not([type]), button[type=submit]");
+  if (!save || !first || first === save) { return; }
+  e.preventDefault();
+  if (el.form.requestSubmit) { el.form.requestSubmit(save); } else { save.click(); }
+});
+
+// an edit that could not be saved comes back: its entry is open again with what was typed
+Array.prototype.forEach.call(document.querySelectorAll("[data-typed]"), function (box) {
+  var typed;
+  try { typed = JSON.parse(box.getAttribute("data-typed")); } catch (e) { return; }
+  Array.prototype.forEach.call(box.querySelectorAll("details.trip, details.rec-edit"), function (d) { d.open = true; });
+  var opener = box.querySelector("[data-eqe], [data-za-edit]");
+  if (opener) { opener.click(); }
+  var form = box.querySelector(".za-edit form.eq-edit, form.eq-edit, .rec-edit form");
+  if (!form) { return; }
+  Array.prototype.forEach.call(form.elements, function (el) {
+    if (!el.name || !Object.prototype.hasOwnProperty.call(typed, el.name) || /^(hidden|submit|button|file)$/.test(el.type)) { return; }
+    if (el.type === "checkbox" || el.type === "radio") { el.checked = el.value === typed[el.name]; } else { el.value = typed[el.name]; }
+  });
+  box.scrollIntoView({ block: "nearest" });
+});
+
+// A part that is fitted ("verbaut") takes the current odometer reading in its field - when the field is still empty (owner, 2026-12-22)
+document.addEventListener("change", function (e) {
+  var box = e.target;
+  if (!box || box.name !== "installed" || !box.checked || !box.form) { return; }
+  var km = box.form.elements.installed_km, odo = box.form.getAttribute("data-odo");
+  if (km && odo && !km.value) { km.value = odo; }
+});
+
+// The trigger of a conversion (settings rows): the value of the rule goes to its channel NOW and the raw value shows it with the new time - in the background,
+// the page is not read again (owner, 2026-12-22). The answer: ok, message, raw, out, state and when ("today, 03:39 Uhr").
+document.addEventListener("click", function (e) {
+  var btn = e.target && e.target.closest ? e.target.closest(".conv-trig[data-trigger]") : null;
+  if (!btn || btn.disabled || !window.fetch) { return; }
+  e.preventDefault();
+  var box = btn.closest(".conv-raw-row");
+  var data = new FormData(); data.append("field", btn.getAttribute("data-field") || ""); data.append("ajax", "1");
+  btn.disabled = true;
+  fetch(btn.getAttribute("data-trigger"), { method: "POST", body: data, credentials: "same-origin", headers: { "X-Requested-With": "fetch" } })
+    .then(function (r) { return r.json(); })
+    .then(function (a) {
+      if (box) {
+        if (a.state) { box.className = "conv-raw-row is-" + a.state; }
+        var raw = box.querySelector(".raw-in-v"); if (raw && a.raw !== undefined) { raw.textContent = a.raw; }
+        var made = box.querySelector(".raw-made"); if (made && a.out !== undefined) { made.textContent = a.out; }
+        var cap = box.querySelector(".raw-cap");
+        if (cap && a.when) {
+          var sm = cap.querySelector("small:not(.raw-at)");
+          if (!sm) { sm = document.createElement("small"); cap.insertBefore(sm, cap.querySelector(".raw-at")); }
+          sm.textContent = "(" + a.when + ")";
+        }
+      }
+      if (window.caSaved) { window.caSaved(!!a.ok, a.message, a.ok ? "ok" : "err"); }
+    })
+    .catch(function () { if (window.caSaved) { window.caSaved(false); } })
+    .then(function () { btn.disabled = false; });
+});

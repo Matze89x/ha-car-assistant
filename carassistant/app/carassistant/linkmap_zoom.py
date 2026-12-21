@@ -15,7 +15,7 @@ import json
 import sqlite3
 from datetime import UTC, datetime
 
-from . import claims, config, connectors, i18n, icons, linkmap, linkmap_ui, regional
+from . import claims, config, connectors, i18n, icons, items, linkmap, linkmap_ui, regional
 
 # every data field a plugin may send (POST /data): English, German, unit
 FIELDS: dict[str, tuple[str, str, str]] = {
@@ -33,6 +33,7 @@ FIELDS: dict[str, tuple[str, str, str]] = {
     "plugged": ("Plugged in", "Angesteckt", ""),
     "climate_on": ("Climate on", "Klimatisierung an", ""),
     "parking_brake": ("Parking brake", "Handbremse", ""),
+    "alarm_state": ("Alarm system", "Alarmanlage", ""),
     "oil_warning": ("Oil warning", "Ölwarnung", ""),
     "fuel_level_pct": ("Fuel level", "Tankfüllung", "%"),
     "fuel_amount": ("Fuel amount", "Kraftstoffmenge", "L"),
@@ -159,12 +160,12 @@ def _pick(pair: tuple[str, str]) -> str:
     return pair[1] if config.language() == "de" else pair[0]
 
 
-def channel_of(area: str, name: str) -> str:
+def channel_of(area: str, name: str, own: set[str] | frozenset = frozenset()) -> str:
     """The channel a recorded signal belongs to (the key of the catalogue): a field, an interface, the free signals or a page of an integration."""
     if area.startswith("int:"):
         return f"{area}/{name}"
     if name.startswith("signals."):
-        return "signals.*"
+        return name if name in own else "signals.*"  # (every own channel the car holds has a place of its own)
     return name
 
 
@@ -173,6 +174,25 @@ def _channel(key: str, area: str, kind: str, label: str, dirs: tuple[str, ...], 
         "key": key, "area": area, "kind": kind, "label": label, "dirs": list(dirs), "explain": explain, "unit": unit, "range": bounds,
         "users": [], "state": "open", "last": None, "hits": 0,
     }  # fmt: skip
+
+
+def own_channels(conn: sqlite3.Connection, vehicle_id: int, t) -> list[dict]:
+    """One channel for every own (free) channel the car holds, called like the row of a plugin that sends it when the person named that row."""
+    named: dict[str, str] = {}
+    for r in conn.execute("SELECT manifest, settings FROM vehicle_addons WHERE vehicle_id = ?", (vehicle_id,)):
+        try:
+            manifest, values = json.loads(r["manifest"]), json.loads(r["settings"] or "{}")
+        except ValueError:
+            continue
+        for setting in manifest.get("settings", []):
+            if setting.get("type") == "items":
+                for row in items.parse(values.get(setting["key"])).get(items.CUSTOM) or []:
+                    if isinstance(row, dict) and row.get("id") and row.get("label"):
+                        named[str(row["id"])] = str(row["label"])
+    return [
+        _channel(f"signals.{r['name']}", "signals", "own", named.get(r["name"], r["name"]), ("set",), t("lmz.own", name=r["name"]))
+        for r in conn.execute("SELECT name FROM vehicle_signals WHERE vehicle_id = ? ORDER BY name", (vehicle_id,))
+    ]
 
 
 def catalogue(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
@@ -198,7 +218,10 @@ def catalogue(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
             range=(t("lmz.range", range=bounds) if bounds else ""),
         )
         out.append(_channel(key, area, "field", label, ("set",), explain, unit, bounds))
+    own = own_channels(conn, vehicle_id, t)
     for key, (area, dirs, en, de, ex_en, ex_de) in INTERFACES.items():
+        if key == "signals.*" and own:  # (the own channels themselves stand in its place)
+            continue
         out.append(_channel(key, area, "interface", _pick((en, de)), dirs, _pick((ex_en, ex_de))))
     for r in conn.execute("SELECT addon_id, manifest FROM vehicle_addons WHERE vehicle_id = ? AND kind = 'integration'", (vehicle_id,)):
         try:
@@ -217,7 +240,7 @@ def catalogue(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
             out.append(
                 _channel(f"int:{r['addon_id']}/{page['id']}", f"int:{r['addon_id']}", "page", str(title), ("set", "get"), t("lm.ex_int"))
             )
-    return out
+    return out + own
 
 
 def model(conn: sqlite3.Connection, vehicle_id: int) -> dict:
@@ -227,6 +250,7 @@ def model(conn: sqlite3.Connection, vehicle_id: int) -> dict:
     channels = catalogue(conn, vehicle_id)
     by_key = {c["key"]: c for c in channels}
     known = {p["id"] for p in base["plugins"]}
+    own = {c["key"] for c in channels if c["kind"] == "own"}
     edges: dict[tuple[str, str, str], dict] = {}
     for r in conn.execute(
         "SELECT addon_id, direction, name, area, SUM(hits) AS hits, MAX(last_ts) AS last_ts, COUNT(*) AS n FROM signal_state WHERE vehicle_id = ? "
@@ -235,7 +259,7 @@ def model(conn: sqlite3.Connection, vehicle_id: int) -> dict:
     ):
         if r["addon_id"] not in known:
             continue
-        key = channel_of(r["area"], r["name"])
+        key = channel_of(r["area"], r["name"], own)
         ch = by_key.get(key)
         if ch is None:  # a name the catalogue does not know (a newer API): drawn in the group of its area
             ch = by_key[key] = _channel(
@@ -295,6 +319,8 @@ def model(conn: sqlite3.Connection, vehicle_id: int) -> dict:
     integration_names = {a["key"]: a["name"] for a in base["areas"] if a.get("integration")}
     keys = [k for k in AREA_ORDER if any(c["area"] == k for c in channels)]
     keys += sorted({c["area"] for c in channels if c["area"].startswith("int:")} | set(integration_names))
+    if "signals" in keys:  # the own channels stand at the very bottom, below the integrations
+        keys = [k for k in keys if k != "signals"] + ["signals"]
     meta = {k: (ic, chip) for k, ic, chip in linkmap.AREAS}
     for key in keys:
         mine = [c for c in channels if c["area"] == key]
@@ -360,6 +386,7 @@ def detail(conn: sqlite3.Connection, vehicle_id: int, kind: str, ident: str, sub
     names = {p["id"]: p["name"] for p in body["plugins"]}
     by_key = {c["key"]: c for g in body["groups"] for c in g["channels"]}
     group_of = {c["key"]: g for g in body["groups"] for c in g["channels"]}
+    own = {k for k, c in by_key.items() if c["kind"] == "own"}
     rows = [
         dict(r)
         for r in conn.execute(
@@ -370,7 +397,7 @@ def detail(conn: sqlite3.Connection, vehicle_id: int, kind: str, ident: str, sub
     ]
 
     def wanted(r: dict) -> bool:
-        key = channel_of(r["area"], r["name"])
+        key = channel_of(r["area"], r["name"], own)
         if kind == "channel":
             return key == ident and (not sub or r["addon_id"] == sub)
         if kind == "plugin":
@@ -419,7 +446,7 @@ def detail(conn: sqlite3.Connection, vehicle_id: int, kind: str, ident: str, sub
         signals.append(
             {
                 "plugin": r["addon_id"], "plugin_name": names.get(r["addon_id"], r["addon_id"]), "dir": r["direction"], "name": r["name"], "area": r["area"],
-                "channel": channel_of(r["area"], r["name"]), "hits": r["hits"], "ts": r["last_ts"], "when": regional.fdatetime(r["last_ts"]) if r["last_ts"] else "",
+                "channel": channel_of(r["area"], r["name"], own), "hits": r["hits"], "ts": r["last_ts"], "when": regional.fdatetime(r["last_ts"]) if r["last_ts"] else "",
                 "ago": linkmap_ui.ago(r["last_ts"], t), "has_value": r["last_value"] is not None,
                 "value": r["last_value"] if raw_ok else None, "history": history,
             }

@@ -31,7 +31,7 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import addons, config, connectors, db, events
+from . import addons, config, connectors, db, events, redact
 
 log = logging.getLogger("carassistant.pluginsvc")
 
@@ -66,6 +66,8 @@ MAX_FILES = 2000
 MAX_UNPACKED = 120_000_000
 INSTALL_TIMEOUT = 900
 BACKOFF = (5, 10, 30, 60, 120)  # seconds before the next restart after a crash
+# in svc_error, a note on the card: the service runs without its token after a restore - no reason to stop it
+NO_TOKEN = "svc.err_token"  # noqa: S105 - a text key
 RESERVED = {
     "",
     "static",
@@ -90,6 +92,7 @@ _tail: dict[int, list[str]] = {}  # the last output lines of each service, in me
 _routes: dict[str, dict] = {}
 _wake = threading.Event()
 _stop = threading.Event()
+_held = threading.Event()  # set while the whole system is replaced: nothing is started
 _thread: threading.Thread | None = None
 
 
@@ -373,12 +376,18 @@ def _env_lock(addon_id: str) -> threading.Lock:
         return _env_locks.setdefault(addon_id, threading.Lock())
 
 
+def _env_stale(env: Path) -> bool:
+    """An environment made by another Python (after an update of the base image): its packages would not be found."""
+    lib = env / "lib"
+    return lib.is_dir() and not (lib / f"python{sys.version_info.major}.{sys.version_info.minor}").is_dir()
+
+
 def _build_env(addon: dict, addon_id: str, service: dict) -> str | None:
     """The environment of a package, built once: the second car of the same package waits, sees the marker of the first and takes the finished one. Returns the error key or None."""
     env = venv_dir(addon_id)
     marker = env / f".reqs-{addons.service_fingerprint({'r': service['requirements']})[:16]}"
     with _env_lock(addon_id):
-        if marker.exists():
+        if marker.exists() and not _env_stale(env):
             return None
         shutil.rmtree(env, ignore_errors=True)
         venv.EnvBuilder(with_pip=bool(service["requirements"]), symlinks=True, clear=True).create(env)
@@ -476,6 +485,31 @@ def write_token(addon: dict, token: str) -> None:
     _own(file, addon["id"])
 
 
+def _own_token(conn, addon: dict, token: str) -> str:
+    """The token a service that needs one runs with; ``token`` is what its folder holds. After a restore of the system the database may know another one,
+    or the folder is new: then the kept copy goes into the folder. A new one is made only for a service that has none - never in place of a token the
+    device holds too (it is in its connection file): without a kept copy the person chooses that one again."""
+    if addon.get("token_id"):
+        if connectors.token_matches(conn, addon["token_id"], token):
+            return token
+        token = connectors.remembered(conn, addon["token_id"])
+        if token:
+            write_token(addon, token)
+        if token or addons.file_has_secret(addon["m"]):
+            return token
+    if addons.token_by_guide(addon["m"]):  # with a guide the token is chosen in step 2
+        return token
+    if addon.get("token_id"):
+        connectors.delete_token(conn, addon["token_id"])
+    token = connectors.create_token(conn, addon["m"]["name"], addon["vehicle_id"])
+    conn.execute("UPDATE vehicle_addons SET token_id = (SELECT id FROM api_tokens ORDER BY id DESC LIMIT 1) WHERE id = ?", (addon["id"],))
+    connectors.remember(
+        conn, conn.execute("SELECT id FROM api_tokens ORDER BY id DESC LIMIT 1").fetchone()["id"], token
+    )  # readable on *General*
+    write_token(addon, token)
+    return token
+
+
 def _prepare_run(conn, addon: dict) -> tuple[Path, str]:
     """The data folder of this car's service with its token and settings file. Returns (folder, token)."""
     folder = run_dir(addon["addon_id"], addon["vehicle_id"])
@@ -496,19 +530,8 @@ def _prepare_run(conn, addon: dict) -> tuple[Path, str]:
             conn.execute("UPDATE vehicle_addons SET token_id = NULL WHERE id = ?", (addon["id"],))
         with contextlib.suppress(OSError):
             token_file.unlink()
-    elif (not token or not addon.get("token_id")) and not addons.token_by_guide(addon["m"]):  # with a guide the token is chosen in step 2
-        if addon.get("token_id"):
-            connectors.delete_token(conn, addon["token_id"])
-        token = connectors.create_token(conn, addon["m"]["name"], addon["vehicle_id"])
-        conn.execute(
-            "UPDATE vehicle_addons SET token_id = (SELECT id FROM api_tokens ORDER BY id DESC LIMIT 1) WHERE id = ?", (addon["id"],)
-        )
-        connectors.remember(
-            conn, conn.execute("SELECT id FROM api_tokens ORDER BY id DESC LIMIT 1").fetchone()["id"], token
-        )  # readable on *General*
-        token_file.write_text(token)
-        os.chmod(token_file, 0o600)
-        _own(token_file, addon["id"])
+    else:
+        token = _own_token(conn, addon, token)
     if token and addon.get("token_id") and not connectors.remembered(conn, addon["token_id"]):
         connectors.remember(
             conn, addon["token_id"], token
@@ -569,7 +592,7 @@ def _log_reader(pk: int, proc: subprocess.Popen, addon_id: str, vehicle_id: int)
     assert proc.stdout is not None
     on, checked = False, 0.0
     for raw in proc.stdout:
-        _tail.setdefault(pk, []).append(raw.decode("utf-8", "replace").rstrip()[:200])
+        _tail.setdefault(pk, []).append(redact.vin(raw.decode("utf-8", "replace").rstrip())[:200])
         del _tail[pk][:-8]
         now = time.monotonic()
         if now - checked > 5:
@@ -613,10 +636,14 @@ def _start(conn, addon: dict) -> None:
     old = _procs.get(pk, {})
     _procs[pk] = {"proc": proc, "port": port, "started": time.monotonic(), "fails": old.get("fails", 0), "next": 0.0}
     threading.Thread(target=_log_reader, args=(pk, proc, addon["addon_id"], addon["vehicle_id"]), daemon=True, name=f"svc-log-{pk}").start()
+    lost = not token and addon.get("token_id") and addon["kind"] != "integration" and addons.needs_token(addon["m"])
     conn.execute(
-        "UPDATE vehicle_addons SET svc_started = ?, svc_error = NULL WHERE id = ?", (datetime.now(UTC).isoformat(timespec="seconds"), pk)
+        "UPDATE vehicle_addons SET svc_started = ?, svc_error = ? WHERE id = ?",
+        (datetime.now(UTC).isoformat(timespec="seconds"), NO_TOKEN if lost else None, pk),
     )
     _event(addon, "info", f"Service started (process {proc.pid}, port {port}, restarts so far {_procs[pk]['fails']})", conn)
+    if lost:
+        _event(addon, "warn", "The service has no access token: choose it again in the set-up guide, or make a new one", conn)
 
 
 def stop(pk: int, wait: float = 5.0) -> None:
@@ -779,8 +806,8 @@ def state(pk: int, addon: dict) -> str:
         if pk in _installing:
             return "installing"
     if running(pk):
-        return "running"
-    if addon.get("svc_error"):
+        return "error" if addon.get("svc_error") == NO_TOKEN else "running"
+    if addon.get("svc_error") not in (None, "", NO_TOKEN):
         return "error"
     if addon.get("active"):
         return "restarting" if _procs.get(pk) else "starting"
@@ -842,6 +869,8 @@ def route_for(path: str) -> dict | None:
 
 def tick() -> None:
     """One round of supervision: start what should run, stop what should not, restart crashed services with a growing pause."""
+    if _held.is_set():
+        return
     now = time.monotonic()
     with db.tx() as conn:
         rows = conn.execute(
@@ -850,11 +879,14 @@ def tick() -> None:
         want: dict[int, dict] = {}
         for r in rows:
             addon = addons.get(conn, r["vehicle_id"], r["id"])
-            if addon and service_of(addon) and addon["active"] and approved(addon) and addon.get("pkg_sha") and not addon.get("svc_error"):
+            fine = addon and addon.get("svc_error") in (None, "", NO_TOKEN)
+            if fine and service_of(addon) and addon["active"] and approved(addon) and addon.get("pkg_sha"):
                 if addons.token_by_guide(addon["m"]) and addon["status"] != "configured":
                     continue  # a plugin with a connection file runs only after step 2 of its guide: the token is chosen THERE, never made before
                 want[addon["id"]] = addon
         with _lock:
+            if _held.is_set():  # (asked again under the lock: a restore may have begun while the list was read)
+                return
             for pk in [p for p in _procs if p not in want]:
                 _stop_unlocked(pk)
                 row = conn.execute("SELECT vehicle_id, addon_id FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()
@@ -902,8 +934,9 @@ def tick() -> None:
 
 def _env_ready(addon: dict) -> bool:
     service = service_of(addon)
-    marker = venv_dir(addon["addon_id"]) / f".reqs-{addons.service_fingerprint({'r': service['requirements']})[:16]}"
-    return marker.exists()
+    env = venv_dir(addon["addon_id"])
+    marker = env / f".reqs-{addons.service_fingerprint({'r': service['requirements']})[:16]}"
+    return marker.exists() and not _env_stale(env)
 
 
 def progress() -> dict:
@@ -919,7 +952,7 @@ def progress() -> dict:
     for addon in found:
         if not (addon and service_of(addon) and addon["active"] and approved(addon) and addon.get("pkg_sha")):
             continue
-        if addon.get("svc_error"):
+        if addon.get("svc_error") not in (None, "", NO_TOKEN):
             failed.append(addon["id"])
         elif not (addons.token_by_guide(addon["m"]) and addon["status"] != "configured") and not (
             running(addon["id"]) or _env_ready(addon)
@@ -957,6 +990,18 @@ def forget(addon: dict) -> None:
     _wake.set()
 
 
+def forget_all() -> None:
+    """A factory reset: every service stops, and everything the packages left on the disk goes. The two folders stay (their rights are set only once)."""
+    for pk in list(_procs):
+        stop(pk)
+    for folder in (root(), files_root()):
+        if folder.is_dir():
+            _unlock(folder)
+            for child in folder.iterdir():
+                shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink(missing_ok=True)
+    _wake.set()
+
+
 # ------------------------------------------------------------------ the supervisor thread
 
 
@@ -986,9 +1031,27 @@ def _loop() -> None:
 def start_supervisor() -> None:
     global _thread
     if _thread is None or not _thread.is_alive():
+        with db.tx() as conn:  # (the network may have been down: one new try per start of the app)
+            conn.execute("UPDATE vehicle_addons SET svc_error = NULL WHERE svc_error IN ('svc.err_install', 'svc.err_start')")
         _stop.clear()
         _thread = threading.Thread(target=_loop, daemon=True, name="plugin-services")
         _thread.start()
+
+
+@contextlib.contextmanager
+def held():
+    """No service runs while the whole system is replaced (a restore). Afterwards each one starts again, with the settings and the token of the
+    restored data."""
+    _held.set()
+    try:
+        with _lock:
+            for pk in list(_procs):
+                _stop_unlocked(pk)
+            _rebuild_routes()
+        yield
+    finally:
+        _held.clear()
+        kick()
 
 
 def stop_all() -> None:

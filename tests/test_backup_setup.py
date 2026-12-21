@@ -275,3 +275,34 @@ def test_the_approval_page_offers_to_fetch_the_files_again(client, monkeypatch, 
     _serve(monkeypatch, {})  # the source is not reachable: the reason is told on the page
     again = client.post(f"/v/{vid}/plugins/{pk}/refetch")
     assert again.status_code == 303 and "err.src" in again.headers["location"]
+
+
+@pytest.mark.parametrize(
+    ("change", "approves"),
+    [({}, True), ({"pkg_sha": "0" * 64}, False), ({"svc_ok": "something else"}, False)],
+    ids=["the same package", "another file", "another description"],
+)
+def test_an_approval_in_the_backup_stands_for_a_package_whose_source_is_not_here(client, monkeypatch, started, change, approves):
+    """``_finish``: the package is installed but its source is not on this server, so it cannot be approved the usual way - the backup carried the approval
+    of exactly this package (same checksum, same description), and only then it stands."""
+    built = _car_with_packages(client, monkeypatch, started)
+    client.post("/vehicles", data={"fuel2_type": "", "name": "New Car", "fuel_type": "petrol"})
+    with db.tx() as conn:
+        vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()["id"]
+        sid = sources.add(conn, "Example", SOURCE, "key-of-example")
+        sources.refresh(conn, sid)
+    client.post(f"/v/{vid}/packages/{sid}/plugin/echo-svc/install")
+    with db.tx() as conn:
+        addon = next(a for a in addons.list_for(conn, vid) if a["addon_id"] == "echo-svc")
+        conn.execute(
+            "UPDATE vehicle_addons SET source_id = NULL, svc_ok = NULL, svc_error = 'svc.err_nosource' WHERE id = ?", (addon["id"],)
+        )
+        assert addon["pkg_sha"] == built.sha
+        said = {"pkg_sha": built.sha, "svc_ok": addons.approval_fingerprint(addon["m"]), **change}
+    started.clear()
+    restoresetup._finish(vid, addon["id"], {"addon_id": "echo-svc", "kind": "plugin", "active": False}, {"echo-svc": said})
+    with db.tx() as conn:
+        after = addons.get(conn, vid, addon["id"])
+    assert pluginsvc.approved(after) is approves
+    assert (after["svc_error"] is None) is approves
+    assert started == ([addon["id"]] if approves else [])

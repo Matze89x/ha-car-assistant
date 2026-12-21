@@ -4,6 +4,31 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.2 Beta
+- **Security and important bug fixes - recommended for everyone.**
+- **Security:** The vehicle identification number no longer appears in logs and histories, also not in older lines.
+- **Security:** A backup without a passphrase holds no code and no key in readable form.
+- **Security:** The station search no longer goes online while loading from the internet is switched off.
+- **Important bug fix:** Restoring a car could leave out a large plugin without a word and cut long lists. Everything set in the app now comes back: notification choices per car, large cars in full, plugins set up and running again, your own price sources and the plugin tokens.
+- **Important bug fix:** A link to one car could show another, and an address with a slash at the end showed the car's number instead of its name.
+- **Important bug fix:** Large settings pages of a plugin could not be saved, and the list of channels could be empty after changing pages.
+- **Important bug fix:** The switch that takes the next inspection from a scanned registration certificate saved nothing, and the lead time of dates was hidden while the low tank message was off.
+- **New:** A **Delete** window on the log page of a plugin: you tick what goes - log lines and traffic, data points and history, raw data and connection map, the car's values only this plugin sent, the plugin's settings. The log and the raw data on the settings page each have their own *Clear* button.
+- **New:** Nothing stays behind: deleting a row, choosing another channel or uninstalling a plugin also removes its data points, history, raw data, charts and the last value only it sent.
+- **New:** **Database cleanup** (Settings, System) removes what is no longer needed, shows the room saved and runs weekly by itself.
+- **New:** The car's **alarm system**: a new channel `alarm_state` (disarmed, armed, alarm, off) for plugins, Home Assistant and MQTT; the Security page shows it, and a message comes at once when the alarm goes off (on by default).
+- **New:** While a drive is being recorded, its bar also stands on top of the Trips page.
+- **New:** A button next to a received value lets a conversion send its result to the channel right away.
+- **New:** Tiles look ahead: AdBlue, the next refuel in days, kilometres a year and about when the soot filter may regenerate next.
+- **Improved:** The start page of a car and the Security page open faster, the settings page of a plugin is about half as big, and unchanged values are not sent again.
+- **Improved:** Routes of older drives take about a fifth of the room, nothing is lost. Going back to an older version needs the backup made before the update.
+- **Improved:** The add forms of the workshop already hold today's date and the current mileage, *Done* asks with what will be set anew, and the page about short trips says plainly how things stand.
+- **Improved:** Loading maps and prices from the internet is asked once on the page itself; the switch *Refuelling abroad* is gone.
+- **Improved:** A plugin's settings are calmer: *Files for the car* shows what is in the car, the latest version and the file to download, and the log settings are saved as you tap.
+- **Improved:** The app shows new values by itself when it comes back from the background, the soft tap works on iPhone again, the driving style has seven names and a bar for each part, and buttons and spacing look the same everywhere.
+- **For plugin makers:** a signal named exactly like a channel with one value (for example `alarm_state`) also fills that channel (not the odometer and the VIN), except for a row of the plugin of that name that is not connected to it; further an output box, rows named by channel or id, an own icon, one channel per field, no more limit of 60 fields or rows, and the new manual page *Convert values*.
+- **Tested with real data:** large amounts of real vehicle data - hundreds of trips, thousands of positions and values, several plugins and integrations that deliver data all the time.
+
 ## 0.9.1 Beta
 - **Speed:** pages of a car with several plugins and integrations were slow (about a second each) since 0.8.24; they open fast again.
 

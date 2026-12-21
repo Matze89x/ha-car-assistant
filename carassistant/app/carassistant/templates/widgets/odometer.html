@@ -1,6 +1,6 @@
 {% from "_macros.html" import widget, odo_drum, odo_plate with context %}
-{# under the figure ONLY the last six months as bars - nothing more (the average a day, this month and the way to the next service made the tile too full) #}
-{% macro foot() %}{% if odo_wd %}
+{# under the figure the year at the car's pace (one short line, owner's wish) and the last six months as bars - nothing more (the average a day, this month and the way to the next service made the tile too full) #}
+{% macro foot() %}{% if km_year %}<div class="wd-s">{{ _('wd.km_year', km=fnum(units.d(km_year)|round(-2), 0) ~ ' ' ~ units.dist_unit) }}</div>{% endif %}{% if odo_wd %}
   <div class="odo-wd-foot">
     {% if odo_wd.bars %}<div class="odo-wd-chart">{{ odo_wd.bars|safe }}<div class="odo-wd-months">{% for m in odo_wd.months %}<span>{{ m }}</span>{% endfor %}</div></div>{% endif %}
   </div>{% endif %}{% endmacro %}

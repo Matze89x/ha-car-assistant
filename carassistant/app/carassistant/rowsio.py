@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import sqlite3
 
 from . import connectors, items, transform
@@ -66,10 +67,28 @@ def note_unassigned(conn: sqlite3.Connection, addon: dict, names: list[str]) -> 
         )
 
 
+def own_channels(manifest: dict, vals: dict | None) -> set[str]:
+    """The official channels the own rows of a plugin with these stored settings are set to."""
+    found: set[str] = set()
+    for setting in manifest.get("settings", []):
+        if setting.get("type") == "items" and setting.get("custom"):
+            for got in items.parse((vals or {}).get(setting["key"])).get(items.CUSTOM) or []:
+                if isinstance(got, dict) and (channel := _channel(setting["custom"]["fields"], got)):
+                    found.add(channel)
+    return found
+
+
+def forget_rules(conn: sqlite3.Connection, addon: dict, fields: set[str]) -> None:
+    rules = transform.read(conn, addon["id"])
+    left = {k: v for k, v in rules.items() if k not in fields and k.split(".", 1)[0] not in fields}
+    if left != rules:
+        transform.save(conn, addon["id"], left)
+
+
 def forget_signals(conn: sqlite3.Connection, addon: dict, gone: set[str]) -> None:
-    """The raw values a plugin parked for rows that no longer exist go with them (a signal is only ever deleted when its name was a row of THIS plugin and no
-    other plugin of the car has a row of that name). Free signals that belong to no row are never touched."""
-    from . import addons
+    """The raw values a plugin parked for rows that no longer exist go with them (a signal is only ever deleted when its name was a row of THIS plugin, no
+    other plugin of the car has a row of that name and no other one sent it). Free signals that belong to no row are never touched."""
+    from . import addons, forget
 
     if not gone:
         return
@@ -78,8 +97,25 @@ def forget_signals(conn: sqlite3.Connection, addon: dict, gone: set[str]) -> Non
         if other["id"] != addon["id"]:
             catalogue, own = all_ids(other["m"], other.get("vals"))
             keep |= catalogue | own
-    for name in gone - keep:
+    theirs = {  # what another plugin sent as a free signal is its own value and chart, whatever rows this one lists
+        r["name"].removeprefix("signals.")
+        for r in conn.execute(
+            "SELECT name FROM signal_state WHERE vehicle_id = ? AND addon_id <> ? AND direction = 'set' AND name LIKE 'signals.%'",
+            (addon["vehicle_id"], addon["addon_id"]),
+        )
+    }
+    for name in gone - keep - theirs:
+        # its chart, too; one named like an official channel only when nobody else sent it (a series names no sender; asked before the signal goes)
+        if name not in connectors.KNOWN or forget.only_sender(conn, addon["vehicle_id"], addon["addon_id"], name):
+            conn.execute("DELETE FROM series_samples WHERE vehicle_id = ? AND series = ?", (addon["vehicle_id"], name))
         conn.execute("DELETE FROM vehicle_signals WHERE vehicle_id = ? AND name = ?", (addon["vehicle_id"], name))
+    connectors.drop_traces(conn, addon["vehicle_id"], addon["addon_id"], sorted(gone - keep))  # and what the app remembered of them
+    where = (addon["vehicle_id"], addon["addon_id"])
+    lines = conn.execute("SELECT name FROM plugin_state WHERE vehicle_id = ? AND addon_id = ? AND grp = 'settings'", where).fetchall()
+    conn.executemany(  # (a display line of a row is named <setting>.<row>.<field>; split here: "_" is a wildcard of LIKE)
+        "DELETE FROM plugin_state WHERE vehicle_id = ? AND addon_id = ? AND grp = 'settings' AND name = ?",
+        [(*where, r["name"]) for r in lines if len(parts := r["name"].split(".")) >= 3 and parts[1] in gone],
+    )
     rules = transform.read(conn, addon["id"])  # and the conversion of such a row
     left = {k: v for k, v in rules.items() if k not in {key_of(n) for n in gone}}
     if left != rules:
@@ -94,11 +130,19 @@ def key_of(row_id: str) -> str:
 def _unit_of(channel: str) -> str:
     from .status import CHANNEL_SAMPLES
 
-    return CHANNEL_SAMPLES.get(channel, "").partition(" ")[2]
+    unit = re.search(r'(?:^|\s)-?\d+(?:\.\d+)?\s+([^{}"]+)$', CHANNEL_SAMPLES.get(channel, ""))  # (a yes / no or an object has none)
+    return unit[1] if unit else ""
 
 
 def _channel(spec: list[dict], got: dict) -> str:
     return next((str(got.get(fd["key"]) or "") for fd in spec if fd["type"] == "interface" and got.get(fd["key"])), "")
+
+
+def parked(addon: dict) -> set[str]:
+    """The names whose free signal is the RAW value of one of the install's rows (catalogue or own): such a value never goes into a channel by its name,
+    unless the row is connected to exactly that channel (*Disconnected* takes nothing from the Plugin API)."""
+    catalogue, own = all_ids(addon["m"], addon.get("vals"))
+    return (catalogue | own) - {row["id"] for row in rows(addon) if row["channel"] == row["id"]}
 
 
 def rows(addon: dict) -> list[dict]:
@@ -204,12 +248,14 @@ def display(conn: sqlite3.Connection, addon: dict, t) -> dict[str, dict]:
     from . import rawdata
 
     out: dict[str, dict] = {}
+    signals = connectors.read_signals(conn, addon["vehicle_id"])  # (once for all rows)
+    stored = rawdata.read(conn, addon["id"])
     for row_id, got in read(conn, addon).items():
         if got[
             "channel"
         ]:  # a row WITH a channel: if the channel has not got a value yet, the raw value the plugin parked for the row is still shown
-            sent = connectors.read_signals(conn, addon["vehicle_id"]).get(row_id)
-            if sent and not rawdata.read(conn, addon["id"]).get(got["channel"].partition(".")[0]):
+            sent = signals.get(row_id)
+            if sent and not stored.get(got["channel"].partition(".")[0]):
                 from .status import CHANNEL_SAMPLES
 
                 expects = CHANNEL_SAMPLES.get(got["channel"], "")

@@ -122,7 +122,7 @@ Tap a trip and its card opens with the distance, duration, average speed, an est
 
 ## Service book
 
-Workshop visits and repairs with odometer, costs and notes; tap a card to edit it. *Maintenance*, *service book*, *parts* and *modifications* are one entry in *More*, the *Workshop*, with a bar of tabs - like *Costs* (overview, fixed costs) and *Documents & manual*.
+Workshop visits and repairs with odometer, costs and notes; the pencil on a card edits it. *Maintenance*, *service book*, *parts* and *modifications* are one entry in *More*, the *Workshop*, with a bar of tabs - like *Costs* (overview, fixed costs) and *Documents & manual*.
 
 ![Service book](screenshots/en/service.png)
 

@@ -303,9 +303,10 @@ def routes(conn, vehicle_id: int, first: str, km: float, limit: int = TOP_ROUTES
     }
 
 
-def view(conn, vehicle_id: int, now: datetime | None = None, days: int = 14) -> dict:
+def view(conn, vehicle_id: int, now: datetime | None = None, days: int = 14, write_pending: bool = True) -> dict:
     """What the tab shows: ``today`` / ``week`` / ``month`` (see ``_span``) and ``days``: the last ``days`` days, oldest first, as ``(day, {channel: bytes})``."""
-    flush(conn, now)
+    if write_pending:
+        flush(conn, now)
     now = now or datetime.now(UTC)
 
     def day(n: int) -> str:

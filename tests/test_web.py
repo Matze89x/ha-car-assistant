@@ -23,6 +23,14 @@ def slug(vid: int) -> str:
         return slugs.slug_of(conn, vid)
 
 
+def allow_online():
+    """The one permission to load from the internet, given (the station search asks for nothing without it)."""
+    from carassistant import db, status
+
+    with db.tx() as conn:
+        db.set_setting(conn, status.MAP_SETTING, "1")
+
+
 def test_dashboard_empty_and_welcome(client):
     r = client.get("/")
     assert r.status_code == 200 and "Welcome to Car Assistant" in r.text
@@ -180,6 +188,7 @@ def test_vehicle_photo(client):
 
 def test_calendar_and_stations_and_settings_pages(client):
     vid = create_vehicle(client)
+    allow_online()  # (the search loads from the internet: only with the permission)
     client.post(f"/v/{vid}/appointments", data={"title": "HU", "due_date": "2027-05-20"})
     ics = client.get("/calendar.ics")
     assert b"BEGIN:VEVENT" in ics.content and ics.headers["content-type"].startswith("text/calendar")
@@ -1355,6 +1364,7 @@ def test_the_station_list_shows_ten_then_more_and_marks_the_closed(client, monke
     from carassistant import stations
 
     vid = create_vehicle(client, "Pump Car")
+    allow_online()  # (the search loads from the internet: only with the permission)
     from carassistant import db
 
     with db.tx() as conn:
@@ -1430,3 +1440,24 @@ def test_the_instant_page_change_also_takes_over_the_update_notes_of_the_side_ba
     at once - not only after a reload."""
     js = client.get("/static/softnav.js").text
     assert 'querySelector(".sb-upd")' in js and "removeChild(ou)" in js and "insertBefore(document.importNode(nu, true), of)" in js
+
+
+def test_a_link_that_names_a_car_wins_over_the_cookie_of_a_web_app(client):
+    """The cookie of ``/app/<car>`` stays in a browser tab: "back up this car" must not show the backup of another one."""
+    one, two = create_vehicle(client, "First car"), create_vehicle(client, "Second car")
+    assert client.get(f"/app/{slug(one)}").status_code == 200
+    page = client.get(f"/settings/car?car={two}").text
+    assert f"/v/{slug(two)}/backup" in page and f"/v/{slug(one)}/backup" not in page
+    assert f"/v/{slug(one)}/backup" in client.get("/settings/car").text  # (without a car in the address the web app's own)
+
+
+def test_a_trailing_slash_keeps_the_name_of_the_car_in_the_address(client):
+    vid = create_vehicle(client, "Kept name")
+    name = slug(vid)
+    assert not name.isdigit()
+    for path in (f"/v/{name}/", f"/v/{name}/trips/?page=2"):
+        got = client.get(path, follow_redirects=False)
+        assert got.status_code == 307 and got.headers["location"] == path.replace("/?", "?").rstrip("/"), (
+            path
+        )  # (relative: no scheme, no host)
+    assert client.get("/vehicles/", follow_redirects=False).headers["location"] == "/vehicles"

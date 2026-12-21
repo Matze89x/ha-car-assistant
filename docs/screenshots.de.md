@@ -122,7 +122,7 @@ Tippe auf eine Fahrt, und ihre Karte öffnet sich mit Strecke, Dauer, Durchschni
 
 ## Servicebuch
 
-Werkstattbesuche und Reparaturen mit Kilometerstand, Kosten und Notizen; tippe auf eine Karte, um sie zu bearbeiten. *Wartung*, *Servicebuch*, *Teile* und *Umbauten* sind ein Eintrag unter *Weiteres*, die *Werkstatt*, mit einer Leiste aus Reitern - wie *Kosten* (Übersicht, Fixkosten) und *Dokumente & Handbuch*.
+Werkstattbesuche und Reparaturen mit Kilometerstand, Kosten und Notizen; der Stift auf einer Karte öffnet sie zum Bearbeiten. *Wartung*, *Servicebuch*, *Teile* und *Umbauten* sind ein Eintrag unter *Weiteres*, die *Werkstatt*, mit einer Leiste aus Reitern - wie *Kosten* (Übersicht, Fixkosten) und *Dokumente & Handbuch*.
 
 ![Servicebuch](screenshots/de/service.png)
 

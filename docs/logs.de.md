@@ -36,6 +36,7 @@ Die Zeilen, die mit `[car 1] home-assistant` beginnen, sind die Zeilen, die die 
 
 Das Add-on-Protokoll ist das, was Leute in ein Forum kopieren. Es ist deshalb so geschrieben, dass man es kopieren kann - auf jeder Stufe:
 
+- **Keine Fahrgestellnummer (FIN).** Dort steht `***VIN***` - hier, im Protokoll, im Datenverkehr, in den Datenpunkten und im Verlauf eines Plugins. Die Seiten des Autos selbst zeigen sie.
 - **Kein Token, Passwort oder Schlüssel.**
 - **Kein Wert des Fahrzeugs** (Position, Kilometerstand, Tankstand ...): Eine Lieferung nennt die Felder und was aus jedem wurde (*stored*, *ignored*), nie die Zahlen.
 - **Keine Adresse mit Nummern oder einem Token darin, keine Abfrage, kein Inhalt.** Eine Anfrage heißt nach dem *Muster* ihrer Route (`/v/{vid}/fuel`), nicht nach dem, was gefragt wurde. Die Prüfungen des Wächters und die Dateien der eigenen Stile und Skripte der App fehlen.
@@ -45,6 +46,18 @@ Das Add-on-Protokoll ist das, was Leute in ein Forum kopieren. Es ist deshalb so
 Die Bibliotheken, die die App benutzt, kommen erst ab Warnung zu Wort, gleich welche Stufe gilt: `debug` zeigt die App und nicht ihre Teile.
 
 Lies trotzdem, was du kopierst, bevor du es postest.
+
+## Löschen, was ein Plugin hinterlassen hat
+
+*Löschen* am Fuß der Seite *Protokoll* eines Plugins öffnet ein Fenster, in dem du anhakst, was weg soll. Nur der erste Haken ist vorher gesetzt, und gelöscht wird nur das Angehakte, nur von diesem Plugin:
+
+- **Protokollzeilen und Verkehr:** seine Protokollzeilen und die mitgeschnittenen Aufrufe.
+- **Datenpunkte und Verlauf:** der letzte Wert jedes Namens, den es geschickt hat, und der Verlauf der Verbindungskarte.
+- **Rohdaten und Verbindungskarte:** was es zuletzt geliefert hat, Feld für Feld, und die Linien der Verbindungskarte.
+- **Werte des Autos (nur von diesem Plugin):** Werte, die keine andere Quelle geschickt oder seitdem geschrieben hat, samt ihren Diagramm-Punkten. Kilometerstand, Standort des Autos und Fahrgestellnummer bleiben.
+- **Einstellungen des Plugins:** jede Einstellung zurück auf den Stand des Pakets; Zeilen, die du angelegt oder zugeschaltet hast, gehen samt ihren Werten. Das Token bleibt.
+
+Gelöschte Werte des Autos und Einstellungen lassen sich nicht zurückholen. Datenpunkte und Karte füllen sich mit der nächsten Lieferung wieder. Auf der Einstellungsseite des Plugins leert *Leeren* nur seine Protokollzeilen oder nur seine Rohdaten.
 
 ## Fehler eines Plugins (ab 0.9.0)
 

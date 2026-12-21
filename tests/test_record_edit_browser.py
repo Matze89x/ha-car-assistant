@@ -48,12 +48,14 @@ def test_a_tap_on_a_card_does_not_open_the_date_sheet_on_a_phone():
         with serving(env) as base:
             url = f"{base}/v/{ms.DIESEL}/service"
             with Browser() as b:
-                tap_card = "document.querySelector('[data-rec-edit] .rec-title').click()"
+                tap_card = "document.querySelector('[data-rec-edit] [data-rec-open]').click()"  # a card opens by its pencil only
                 tap_add = "document.querySelector('[data-add-toggle]').click()"
 
                 # a phone (coarse pointer): the card opens, nothing takes the cursor
                 b.open(url, 390, 900, 1, settle=1.0)
                 b.drain()  # from here on everything the page reports is looked at
+                b.run("document.querySelector('[data-rec-edit] .rec-title').click()")
+                assert b.run("!!document.querySelector('[data-rec-edit].editing')") is False  # a tap on the card does nothing (owner)
                 assert b.run("matchMedia('(pointer: coarse)').matches") is False  # the test must see the real thing first
                 b.run(COARSE)
                 b.run(tap_card)

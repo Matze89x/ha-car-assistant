@@ -1,5 +1,12 @@
 // Passkeys (WebAuthn) for the login page and the account card. Failures never break the page (try/catch).
 (function () {
+  // a link that ends in #… keeps its place through the sign-in (the address after ?next= never carries it)
+  if (location.hash) {
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="next"], [data-next]'), function (el) {
+      var at = el.tagName === "INPUT" ? el.value : el.getAttribute("data-next");
+      if (at && at.indexOf("#") < 0) { if (el.tagName === "INPUT") { el.value = at + location.hash; } else { el.setAttribute("data-next", at + location.hash); } }
+    });
+  }
   function toBuf(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; }
   function toB64(buf) { var a = new Uint8Array(buf), s = ""; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function supported() { return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext); }

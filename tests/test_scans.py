@@ -200,7 +200,7 @@ def test_the_security_page_shows_the_scan(api):
     assert (
         "12.4 V" not in html and "12,4 V" not in html
     )  # the tile of the scan shows no values any more (only what changed and the name of the plugin)
-    assert "my-plugin" in html  # the plugin the reading came through: its name only
+    assert "my-plugin" not in html  # (the tile no longer names the plugin the reading came through: owner's wish)
     older = api.get(f"/v/{slug}/security?scan=1", follow_redirects=True)
     assert older.status_code == 200 and "Catalyst efficiency below limit" in older.text and "Freeze" not in older.text
     assert "Engine speed" in older.text  # the freeze frame of the code has words of its own

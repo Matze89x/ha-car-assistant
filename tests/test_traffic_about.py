@@ -168,18 +168,20 @@ def _seed(vid, plugin_id="about-plugin"):
     day = datetime.now(UTC).strftime("%Y-%m-%d")
     with db.tx() as conn:
         conn.execute(
-            "INSERT INTO traffic_plugin(vehicle_id, day, addon_id, channel, bytes_in, bytes_out, calls) VALUES(?,?,?,'api',3000000,1000000,500)",
+            "INSERT OR REPLACE INTO traffic_plugin(vehicle_id, day, addon_id, channel, bytes_in, bytes_out, calls) VALUES(?,?,?,'api',3000000,1000000,500)",
             (vid, day, plugin_id),
         )
         conn.execute(
-            "INSERT INTO api_traffic(vehicle_id, day, channel, bytes_in, bytes_out, calls) VALUES(?,?,'api',3000000,1000000,500)",
+            "INSERT OR REPLACE INTO api_traffic(vehicle_id, day, channel, bytes_in, bytes_out, calls) VALUES(?,?,'api',3000000,1000000,500)",
             (vid, day),
         )
         conn.execute(
-            "INSERT INTO api_traffic_route(vehicle_id, day, route, channel, bytes_in, bytes_out, calls) VALUES(?,?,'POST /vehicles/{vehicle_id}/data','api',3000000,1000000,500)",
+            "INSERT OR REPLACE INTO api_traffic_route(vehicle_id, day, route, channel, bytes_in, bytes_out, calls) VALUES(?,?,'POST /vehicles/{vehicle_id}/data','api',3000000,1000000,500)",
             (vid, day),
         )
-        conn.execute("INSERT INTO traffic_server(day, channel, bytes_in, bytes_out, calls) VALUES(?,'ui',100000,900000,40)", (day,))
+        conn.execute(
+            "INSERT OR REPLACE INTO traffic_server(day, channel, bytes_in, bytes_out, calls) VALUES(?,'ui',100000,900000,40)", (day,)
+        )
         conn.execute("INSERT INTO trips(vehicle_id, date, distance_km, category) VALUES(?,?,200,'private')", (vid, day))
 
 
@@ -308,7 +310,7 @@ def test_no_query_per_row_and_the_pages_stay_fast_with_many_cars_and_a_full_log(
             "INSERT INTO traffic_log(ts, vehicle_id, addon_id, route, method, status, bytes_in, bytes_out, ms) VALUES(?,?,?,?,?,?,?,?,?)",
             [(f"{day}T10:00:00", ids[i % 20], f"plug{i % 4}", "GET /x", "GET", 200, 1, 1, 1) for i in range(traffic.LOG_MAX)],
         )
-        conn.execute("INSERT INTO traffic_server VALUES(?, 'ui', 1, 1, 1)", (day,))
+        conn.execute("INSERT OR REPLACE INTO traffic_server VALUES(?, 'ui', 1, 1, 1)", (day,))
     seen = []
     for tab in ("overview", "plugins", "cars", "calls", "app", "requests"):
         started = time.perf_counter()

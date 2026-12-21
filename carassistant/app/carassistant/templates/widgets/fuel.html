@@ -4,6 +4,7 @@
   {% if tank_pct is not none %}{% for p in (50, 25, 15) %}{% if tank_pct >= p %}<i class="wd-calm-p{{ p }}" hidden></i>{% endif %}{% endfor %}{% endif %}
   <div class="wd-v">{% if last_fuel.amount %}{{ fnum(units.v(last_fuel.amount, unit), 1) }} <small>{{ units.vol_unit(unit) }}</small>{% else %}–{% endif %}</div>
   <div class="wd-s">{{ fdate(last_fuel.date) }}{% if last_fuel.price_total %} · {{ fnum(last_fuel.price_total, 2) }} {{ units.cur }}{% endif %}</div>
+  {% if refuel_days is not none %}<div class="wd-s">{% if refuel_days >= 2 %}{{ _('wd.refuel_in', n=refuel_days) }}{% else %}{{ _('wd.refuel_soon') }}{% endif %}</div>{% endif %}
   {% if pl %}{% set r = pl.rows|selectattr('key', 'equalto', 'diesel' if v.fuel_type == 'diesel' else 'e95')|first|default(pl.rows[0]) %}<div class="wd-s wd-pl">{{ _('pl.line', price=fnum(r.zl, 2)) }}{% if r.home %} <b>≈ {{ fnum(r.home, 2) }} {{ units.cur }}</b>{% endif %}</div>{% endif %}
   {{ spark_price|safe }}
   {% if price_cap %}<div class="wd-s">{{ _('wd.price_cap', u=units.vol_unit(unit)) }} <b>{{ fnum(units.price_vol(price_cap.last, unit), 3) }} {{ units.cur }}</b></div>{% endif %}

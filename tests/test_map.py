@@ -26,6 +26,9 @@ def _map_on():
 def test_the_page_asks_to_switch_the_map_on_and_then_shows_the_stage(car):
     client, vid = car
     page = client.get(f"/v/{vid}/map")
+    assert page.status_code == 200 and "mapstage" not in page.text and 'empty-state online-ask"' in page.text  # asked once
+    client.post("/settings/map", data={})  # "No"
+    page = client.get(f"/v/{vid}/map")
     assert page.status_code == 200 and "mapstage" not in page.text and "/settings/system#online" in page.text
     assert (
         'class="card empty-state"' in page.text and "switched off in the factory setting" in page.text

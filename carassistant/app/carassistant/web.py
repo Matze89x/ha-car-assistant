@@ -26,6 +26,7 @@ from . import (
     access,
     accounts,
     addonurl,
+    ahead,
     aliases,
     appicon,
     appupdate,
@@ -35,6 +36,7 @@ from . import (
     calendar_feed,
     charge_detect,
     charts,
+    cleanup,
     config,
     connectors,
     countries,
@@ -77,6 +79,7 @@ from . import (
     push,
     regional,
     repeat,
+    routes,
     scans,
     selfupdate,
     shorttrips,
@@ -291,6 +294,8 @@ templates.env.globals["ring_svg"] = charts.ring_svg  # a ring for a figure out o
 templates.env.globals["ds_tone"] = drivestyle.tone
 templates.env.globals["app_ok"] = sources.app_ok  # (a package of a source that asks for a newer Car Assistant: docs/sources.md, min_app)
 templates.env.globals["ds_parts"] = drivestyle.PARTS
+templates.env.globals["short_job"] = ahead.short_job
+templates.env.globals["ds_icon"] = drivestyle.ICONS
 templates.env.globals["cancel_by"] = entities.cancel_by  # the last day to give notice of an insurance (its row)
 templates.env.globals["repeat_units"] = repeat.UNITS  # the choices of "Repeat" in the form of an appointment
 templates.env.globals["list_cell_fits"] = (
@@ -313,12 +318,21 @@ def _same_origin(request: Request) -> bool:
     return host in allowed
 
 
+def _verify_token(token: str | None):
+    with db.tx() as conn:
+        return connectors.verify(conn, token)
+
+
+def _flush_traffic() -> None:
+    with db.tx() as conn:
+        traffic.flush(conn)
+
+
 async def _api_guard(request: Request, call_next):
     """Plugin API: a valid token is the only credential (no session, no ingress); everything else is refused."""
     auth = request.headers.get("Authorization", "")
     token = auth[7:].strip() if auth[:7].lower() == "bearer " else None
-    with db.tx() as conn:
-        row = connectors.verify(conn, token)
+    row = await run_in_threadpool(_verify_token, token)  # (it notes the last use: a write, never on the event loop)
     if row is None:
         await asyncio.sleep(0.5)  # slow down token guessing
         return JSONResponse(
@@ -387,8 +401,7 @@ async def traffic_meter(request: Request, call_next):
         else:
             due = traffic.record_server(_app_part(path), body_in, body_out)
         if due:
-            with db.tx() as conn:
-                traffic.flush(conn)
+            await run_in_threadpool(_flush_traffic)
     except Exception:  # (a counter must never break a call)
         log.debug("traffic: not counted", exc_info=True)
     return response
@@ -494,6 +507,15 @@ async def guard(request: Request, call_next):
             module_car=shown.group(1) if shown else (owner.group(1) if owner else None),
         )
     response = await call_next(request)
+    # the redirect that drops a trailing slash is built from the rewritten path and the plain host: the car showed its NUMBER instead of its name, behind a proxy
+    # the address fell back to http and behind Home Assistant it lost its ingress part
+    if (
+        response.status_code == 307
+        and request.url.path.endswith("/")
+        and urlsplit(response.headers.get("location", "")).path.rstrip("/") == request.scope["path"].rstrip("/")
+    ):
+        query = f"?{request.url.query}" if request.url.query else ""
+        response.headers["location"] = f"{request.state.base}{request.url.path.rstrip('/')}{query}"
     last = shown and not shown.group(1).isdigit() and request.method == "GET" and response.status_code < 400
     if last and request.cookies.get(LAST_CAR) != shown.group(1):  # the car chosen last: the Car tab of the settings is about this one
         response.set_cookie(
@@ -542,9 +564,16 @@ def _place_with_names(conn, place: dict | None) -> dict | None:
     return place
 
 
+def _odo_text(vehicle, km) -> str:
+    """The odometer as the forms write it (in the unit of the person), or '' while the car has no reading."""
+    return fnum(round(units.of(vehicle).d(km))) if km is not None else ""
+
+
 def _running_drive(conn, vid: int, place: dict | None) -> dict | None:
     """The bar of the position card while a drive is recorded: since when, from where (the own name of the spot first), how far."""
-    if not place or place.get("live_age") is None:
+    # the drive is recorded while its positions keep coming (trips.running: a gap of ten minutes ends it) and the car is not parked. A car that
+    # sends its values now and then, or stands at a light with the same place, has old stamps: that is no reason to hide a drive that is recorded
+    if not place or status.ignition(status.rows(conn, vid)) is False:
         return None
     drive = trips.running(conn, vid)
     if not drive:
@@ -758,7 +787,9 @@ def render(request: Request, name: str, status: int = 200, **ctx):
                 for kind, sha in (("css", custom.get("css", "")), ("js", custom.get("js", "")))
                 if sha
             ]
-        ctx["pl_on"] = plprices.enabled(conn)
+        ctx["ask_online"] = db.get_setting(conn, vehicle_status.MAP_SETTING, None) is None and auth_web._admin_ok(
+            request
+        )  # not answered yet
         ctx.setdefault("external_url", config.external_url())
         ctx["port_on"] = (
             ha.network_port()[1] is not None
@@ -951,7 +982,7 @@ def vehicle_or_404(conn: sqlite3.Connection, vid: int) -> sqlite3.Row:
 
 
 async def form_dict(request: Request) -> dict[str, str]:
-    form = await request.form()
+    form = await request.form(max_fields=100_000)  # (a plugin may have as many rows as it needs; the body limit still caps the size)
     return {k: v for k, v in form.items() if isinstance(v, str)}
 
 
@@ -1361,6 +1392,11 @@ def live_state(request: Request, vid: int):
         return JSONResponse({"v": live_fingerprint(conn, vid)})
 
 
+def _deep(layout: list, key: str) -> int | None:
+    """How many rows the detailed level of a tile shows, as chosen in its settings."""
+    return summary.deep_count(next((w.opts.get("count", "") for w in layout if w.key == key), ""))
+
+
 def _week_km(conn: sqlite3.Connection, vid: int) -> tuple[list[tuple[str, float]], float]:
     """Kilometres of the trips of the last seven days (oldest first, with the short weekday) and their sum, for the trips widget."""
     today = date.today()
@@ -1430,7 +1466,10 @@ def vehicle_overview(request: Request, vid: int):
         hero_poster = bool(
             hero_media and hero_media["kind"] == "video" and media.poster_of(vid, hero_media).is_file()
         )  # the picture that stands in for the video
-        layout = home_widgets.layout(conn, vid)
+        from . import addons as _addons
+
+        installed = _addons.list_for(conn, vid)  # built ONCE for the page: the widgets, their values and the reminders only read it
+        layout = home_widgets.layout(conn, vid, installed)
         # The tiles this page DRAWS: vehicle.html leaves out the tile of a function that is switched off (the rule of its first loop), so nothing is worked out for
         # such a tile - a car that does not use a function pays nothing for it. ``shown``: the drawn ones the person has on (a hidden tile has no data, not even
         # in the edit mode).
@@ -1439,16 +1478,18 @@ def vehicle_overview(request: Request, vid: int):
         shown = {w.key for w in layout if w.on} & drawn
         recent_service = _recent_service(conn, vid) if "service" in drawn else []
         appt = (
-            summary.appointment_outlook(conn, vid) if "appointments" in drawn else None
+            summary.appointment_outlook(conn, vid, deep=_deep(layout, "appointments")) if "appointments" in drawn else None
         )  # the Appointments tile: only dates, what is coming first, three at most
-        work = summary.workshop_outlook(conn, vid, s["odometer"]) if "service" in drawn else None  # the Workshop tile: the jobs of the plan
+        work = (
+            summary.workshop_outlook(conn, vid, s["odometer"], deep=_deep(layout, "service")) if "service" in drawn else None
+        )  # the Workshop tile: the jobs of the plan
         last_trip = _last_trip(conn, vid) if "trips" in drawn else None
         last_fuel = _last_fill_up(conn, vid) if "fuel" in drawn else None
         has_tasks = conn.execute("SELECT 1 FROM tasks WHERE vehicle_id = ? LIMIT 1", (vid,)).fetchone() is not None
         odo_next = summary.next_service_km(conn, vid, s["odometer"])
         from . import reminders as _rem
 
-        reminders = _rem.status(conn, vid)
+        reminders = _rem.status(conn, vid, installed)
         trip_time = _trip_duration(last_trip)
         # the two fuel tiles: ONE pass over the fill-ups serves the figures and the small chart of the consumption
         intervals = fuelstats.intervals(conn, vid) if "fuel_avg" in drawn else []
@@ -1461,6 +1502,7 @@ def vehicle_overview(request: Request, vid: int):
         price_cap = {"n": len(price_pts), "last": price_pts[-1]} if len(price_pts) >= 2 else None
         cons_cap = {"n": len(cons_pts), "lo": min(cons_pts), "hi": max(cons_pts)} if len(cons_pts) >= 2 else None
         odo_wd = _odometer_stats(conn, vid) if "odometer" in shown else None  # only worked out for a widget that is shown
+        per_day = summary.km_per_day(conn, vid) if shown & {"odometer", "fuel"} else None
         ds_wd = (
             {**drivestyle.report(conn, vid, 30, budget=40), "days": 30} if "drivestyle" in shown else None
         )  # the driving style of the last 30 days: only for a tile that is shown, from the figures kept per drive
@@ -1468,7 +1510,9 @@ def vehicle_overview(request: Request, vid: int):
             shorttrips.report(conn, vid) if "shorttrips" in shown else None
         )  # the short trips of a diesel: only for a tile that is shown
         tr_wd = (
-            traffic.present(traffic.view(conn, vid), fnum, i18n.translator(config.language())) if "traffic" in shown else None
+            traffic.present(traffic.view(conn, vid, write_pending=False), fnum, i18n.translator(config.language()))
+            if "traffic" in shown
+            else None
         )  # the data traffic of the car: only for a tile that is shown
         wallbox_card = (
             wallbox.page(conn, vid, vehicle_status.rows(conn, vid), i18n.translator(config.language(), charge=True))
@@ -1481,8 +1525,10 @@ def vehicle_overview(request: Request, vid: int):
             week_bars = charts.mini_bars_svg([(label, units.of().d(km)) for label, km in week_rows])
         cons_delta = (stats["last_per_100"] - stats["avg_per_100"]) if stats.get("last_per_100") and stats.get("avg_per_100") else None
         live_rows = vehicle_status.rows(conn, vid)
+        adblue_wd = ahead.adblue(work, live_rows, warnbar.load(conn, vid)["limits"]["adblue_km"])
+        tank_range = None if energy.mode(vehicle) == "charge" else ahead.fresh_range(live_rows)
         dpf_wd = (
-            soot.report(live_rows, next(w.opts for w in layout if w.key == "dpf")) if "dpf" in shown else None
+            soot.report(live_rows, next(w.opts for w in layout if w.key == "dpf"), soot.regens(conn, vid)) if "dpf" in shown else None
         )  # the soot filter of a diesel: the figures the car reports, the limits the person wrote into the widget settings
         battery_wd = battery12.report(live_rows) if "battery" in shown else None  # the 12 V battery: resting voltage, yellow below 11.9 V
         t = i18n.translator(config.language(), charge=energy.mode(vehicle) == "charge")
@@ -1518,7 +1564,7 @@ def vehicle_overview(request: Request, vid: int):
             ):  # a range extender: its battery is the big figure, so the range on the battery alone belongs to it
                 hero["electric_range"] = vehicle_status.electric_range(live_rows)
         costs_wd = _costs_tile(conn, vid) if "costs" in drawn else None
-        pl = plprices.info(conn, vehicle, countries.current()) if "fuel" in drawn else None
+        pl = plprices.info(conn, vehicle, countries.current()) if "fuel" in shown else None
         warn_items = warnbar.build(
             conn=conn,
             vehicle=vehicle,
@@ -1544,7 +1590,7 @@ def vehicle_overview(request: Request, vid: int):
             energy_open=not energy.locked(vehicle),  # the energy of the car was never chosen: a tile asks for it
             odo_next=odo_next,
             reminders=reminders,
-            tile_values=home_widgets.tile_values(conn, vid),
+            tile_values=home_widgets.tile_values(conn, vid, installed),
             trip_time=trip_time,
             spark_cons=spark_cons,
             spark_price=spark_price,
@@ -1556,6 +1602,9 @@ def vehicle_overview(request: Request, vid: int):
             hero_badges=vehicle_status.hero_badges(live_rows, t),
             widgets=layout,
             odo_wd=odo_wd,
+            adblue_wd=adblue_wd,
+            refuel_days=ahead.refuel_days(tank_range, per_day),
+            km_year=ahead.km_year(per_day),
             ds_wd=ds_wd,
             st_wd=st_wd,
             tr_wd=tr_wd,
@@ -1885,11 +1934,15 @@ def remove_vehicle(vid: int) -> None:
     from . import manual, oauth, vehiclebackup
 
     with db.tx() as conn:
+        installs = [a for a in addons_mod.list_for(conn, vid) if addons_mod.needs_package(a["m"])]
+        conn.execute("DELETE FROM addon_deliveries WHERE addon_pk IN (SELECT id FROM vehicle_addons WHERE vehicle_id = ?)", (vid,))
         conn.execute("DELETE FROM vehicles WHERE id = ?", (vid,))
         conn.execute(
             "DELETE FROM user_notify_vehicle WHERE vehicle_id = ?", (vid,)
         )  # the car disappears from everybody's notification matrix
         conn.execute("DELETE FROM notify_energy WHERE vehicle_id = ?", (vid,))
+        # nobody starts with the next car of this number
+        conn.execute("DELETE FROM user_prefs WHERE key = 'start_car' AND value = ?", (str(vid),))
         vehiclebackup.forget_settings(
             conn, vid
         )  # its switches, order and dashboard (and the mark of a car in its first step): the next car may get the same number
@@ -1902,6 +1955,8 @@ def remove_vehicle(vid: int) -> None:
     for photo in (config.files_dir() / "photos").glob(f"{vid}.*"):
         photo.unlink(missing_ok=True)
     appicon.reset(vid)
+    for addon in installs:  # the folders of their services (token, settings, own data): the next car may get the same number
+        pluginsvc.forget(addon)
     publisher.remove_vehicle(vid)
 
 
@@ -1910,7 +1965,7 @@ async def vehicle_delete(request: Request, vid: int):
     form = await form_dict(request)
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
-    remove_vehicle(vid)
+    await run_in_threadpool(remove_vehicle, vid)  # (a service may need some seconds to stop)
     return go(request, _after_vehicle_change(form), "deleted")
 
 
@@ -1953,7 +2008,7 @@ def about_logo_svg(request: Request, c: str = "", s: str = "dark"):
 
 
 @app.get("/v/{vid}/photo")
-def vehicle_photo(vid: int):
+def vehicle_photo(request: Request, vid: int):
     """The still picture of a car (lists, switcher, fallback while a video loads)."""
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
@@ -1963,18 +2018,23 @@ def vehicle_photo(vid: int):
     path = media.path_of(vid, row)
     if not path.is_file():
         raise HTTPException(404)
-    return FileResponse(path, media_type=row["mime"], headers={"Cache-Control": "private, max-age=3600"})
+    keep = (
+        "private, max-age=31536000, immutable" if request.query_params.get("v") == row["file"] else "private, max-age=3600"
+    )  # (a new picture: a new address)
+    return FileResponse(path, media_type=row["mime"], headers={"Cache-Control": keep})
 
 
 # ------------------------------------------------------------------ icons and web-app manifest
 
 
-def _icon_response(vid: int | None, size: int, kind: str = "any") -> FileResponse:
+def _icon_response(vid: int | None, size: int, kind: str = "any", request: Request | None = None) -> FileResponse:
     try:
         path = appicon.variant(vid, size, kind)
     except KeyError:
         raise HTTPException(404) from None
-    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
+    versioned = request is not None and request.query_params.get("v") == str(appicon.revision(vid))
+    keep = "private, max-age=31536000, immutable" if versioned else "private, max-age=86400"
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": keep})
 
 
 @app.get("/favicon.ico")
@@ -2000,17 +2060,17 @@ def apple_touch_icon_root():
 
 
 @app.get("/v/{vid}/icon/maskable-{size}.png")
-def vehicle_icon_maskable(vid: int, size: int):
+def vehicle_icon_maskable(request: Request, vid: int, size: int):
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
-    return _icon_response(vid, size, "maskable")
+    return _icon_response(vid, size, "maskable", request)
 
 
 @app.get("/v/{vid}/icon/{size}.png")
-def vehicle_icon(vid: int, size: int):
+def vehicle_icon(request: Request, vid: int, size: int):
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
-    return _icon_response(vid, size)
+    return _icon_response(vid, size, request=request)
 
 
 def _manifest(request: Request, vid: int | None, name: str) -> JSONResponse:
@@ -2325,6 +2385,13 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
             if tab == "trips":
                 start, end = trips.parse_range(request.query_params.get("from"), request.query_params.get("to"))
                 extra.update(range_from=start, range_to=end)
+                extra["drive"] = _running_drive(
+                    conn,
+                    vid,
+                    vehicle_status.location(
+                        vehicle_status.rows(conn, vid), say
+                    ),  # (only whether there is a position: no name is asked for)
+                )  # a drive that is recorded right now
                 got = paged_list(conn, vid, request, "trips", ("start_place", "end_place", "purpose", "date"), "date DESC, id DESC")
                 ctx["pager"] = got["pager"]
                 recent = trips.trips_in_range(conn, vid, (date.today() - timedelta(days=29)).isoformat(), date.today().isoformat())
@@ -2342,12 +2409,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                     total_rows=got["total"],
                     q=got["q"],
                     map_tiles=vehicle_status.map_tiles_enabled(conn),
-                    has_points={
-                        r[0]
-                        for r in conn.execute(
-                            "SELECT DISTINCT trip_id FROM trip_points WHERE trip_id IN (SELECT id FROM trips WHERE vehicle_id = ?)", (vid,)
-                        )
-                    },
+                    has_points=routes.has_points(conn, [r["id"] for r in got["rows"]]),  # (only the trips on this page)
                 )
             elif tab == "analysis":
                 period = request.query_params.get("ap", "")
@@ -2459,6 +2521,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
                 rows_all=all_rows,
                 year_groups=_year_groups(all_rows, ("cost",)),
                 today=date.today().isoformat(),
+                odo_prefill=_odo_text(vehicle, summary.current_odometer(conn, vid)),  # a new modification: the current reading
             )
         # a new entry and the odometer: what the car itself reports is filled in; a reading a person typed is only shown, grey (it may be weeks old)
         now_km = summary.current_odometer(conn, vid)
@@ -2466,6 +2529,10 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
         from_car = bool(shown_km) and summary.odometer_from_car(conn, vid)
         extra["odo_new"] = shown_km if from_car else ""
         extra["odo_hint"] = fnum(shown_km) if shown_km and not from_car else ""
+        extra["today_iso"] = date.today().isoformat()  # a new entry of Werkstatt starts with today's date (owner, 2026-12-22)
+        extra["odo_prefill"] = (
+            fnum(shown_km) if shown_km else ""
+        )  # a part that is fitted now: its odometer reading is the current one (owner, 2026-12-22)
         extra["money_label"] = money.label
         extra["money"] = money
         extra["land"] = countries.current() or "DE"
@@ -2816,21 +2883,27 @@ def entry_back(key: str, values: dict) -> str:
     return "fuel?kind=second" if key == "fuel" and values.get("fuel_kind") == "second" else entities.url_name(key)
 
 
-async def paid_rate(key: str, form: dict) -> tuple[str, float] | None:
+async def paid_rate(key: str, form: dict) -> tuple[str, float | None] | None:
     """(currency, what one unit is worth in the app's money) for an amount typed in another money into a fill-up - asked before the database
     is opened; None for the app's own."""
     home, paid = units.of().currency, (form.get("cur") or "").strip()
-    if key != "fuel" or paid not in units.CURRENCY or paid == home:
+    priced = (form.get("price_total") or "").strip() or (form.get("price_per_unit") or "").strip()
+    if key != "fuel" or paid not in units.CURRENCY or paid == home or not priced:  # (no price typed: no rate is asked for)
         return None
+    with db.tx() as conn:
+        if not plprices.enabled(conn):  # the rate comes from the internet: not without the permission
+            return paid, None
     found = await run_in_threadpool(money.rate, home, paid, (form.get("date") or "").strip())
     return paid, found or 0.0
 
 
-def from_abroad(values: dict, rate: tuple[str, float] | None) -> dict:
+def from_abroad(values: dict, rate: tuple[str, float | None] | None) -> dict:
     """Turn the other money into the money of the app; returns what was paid, for the columns of the entry (empty when nothing was converted)."""
     if rate is None or (values.get("price_total") is None and values.get("price_per_unit") is None):
         return {}
     code, worth = rate
+    if worth is None:
+        raise FormError("err.rate_off")
     if not worth:
         raise FormError("err.rate")
     paid = values.get("price_total")
@@ -3316,7 +3389,12 @@ def station_context(request: Request, vehicle: sqlite3.Row, view: dict | None = 
             origin, where = (entities.parse_float(q["lat"], "f.lat"), entities.parse_float(q["lon"], "f.lon")), "me"
     except FormError:
         error = "err.number"
-    searched = bool(q.get("go"))
+    with db.tx() as conn:
+        allowed = vehicle_status.map_tiles_enabled(
+            conn
+        )  # the one permission to load from the internet (asked once on this page and the map)
+        admin = auth_web._admin_ok(request)
+    searched = bool(q.get("go")) and allowed  # without it nothing is searched, and nothing can be pressed
     electric = view["electric"]
     fuel = "diesel" if view["fuel"] == "diesel" else "e5"  # what the car needs: no question about it
     radius = 15.0  # kilometres, fixed
@@ -3331,16 +3409,11 @@ def station_context(request: Request, vehicle: sqlite3.Row, view: dict | None = 
     if searched and where == "addr" and error is None:
         from . import places
 
-        with db.tx() as conn:
-            map_on = vehicle_status.map_tiles_enabled(conn)
         near = None
         if car_pos:  # the area of the car first: "Main Street 1" is meant in the town the car is in
             near = (car_pos[0] - 0.5, car_pos[1] - 0.7, car_pos[0] + 0.5, car_pos[1] + 0.7)
-        # the typed text goes to the search service of the map - the same door as the search of the map page: only while *Show map info* is on (nothing goes online on its own)
-        found = places.search(address, config.language(), near) if map_on else []
-        if not map_on:
-            error = "err.address_map_off"
-        elif found is None:
+        found = places.search(address, config.language(), near)  # the search service of the map, the same as on the map page
+        if found is None:
             error = "err.address_failed"
         elif not found:
             error = "err.address_none"
@@ -3401,7 +3474,7 @@ def station_context(request: Request, vehicle: sqlite3.Row, view: dict | None = 
         "sort": sort, "radius": radius, "source": source, "searched": searched, "has_key": next((s["has_key"] for s in source_list if s["id"] == source), False),
         "sources": source_list, "info": next((s for s in source_list if s["id"] == source), source_list[0]),
         "min_kw": min_kw, "plugs": plugs, "link": link, "nav": lambda r: navproviders.url(nav_key, r.lat, r.lon, r.name) or "",
-        "blocked": blocked, "address": address, "place": place, "keep": keep(),
+        "blocked": blocked, "address": address, "place": place, "keep": keep(), "off": not allowed, "admin": admin,
     }  # fmt: skip
 
 
@@ -3496,18 +3569,20 @@ def _settings_section(request: Request, section: str):
     with db.tx() as conn:
         account = auth_web.account_context(request, conn)
         map_tiles = vehicle_status.map_tiles_enabled(conn)
-        from . import about as about_info
+        server: dict = {}
+        if section == "system":  # only this tab shows the facts of the server, and collecting them reads every package
+            from . import about as about_info
 
-        info = about_info.collect(conn)
-        server = {
-            "version": config.app_version(),
-            "python": info["python"],
-            "db": info["db"],
-            "files": info["files"],
-            "total": info["total"],
-            "vehicles": len(info["vehicles"]),
-            "entries": info["entries"],
-        }
+            info = about_info.collect(conn)
+            server = {
+                "version": config.app_version(),
+                "python": info["python"],
+                "db": info["db"],
+                "files": info["files"],
+                "total": info["total"],
+                "vehicles": len(info["vehicles"]),
+                "entries": info["entries"],
+            }
         has_users = accounts.has_users(conn)
         design_ctx = _design_context(conn)
         app_update = appupdate.status(conn)
@@ -3536,6 +3611,7 @@ def _settings_section(request: Request, section: str):
             calendar_feed.state(conn) if section == "system" and auth_web._admin_ok(request) else None
         )  # the calendar to subscribe to: its secret address is for administrators (None: also while the function is off)
         log_rows = conn.execute("SELECT * FROM notify_log ORDER BY id DESC LIMIT 5").fetchall()
+        tidy = cleanup.info(conn) if section == "system" else None
         vehicle_rows = conn.execute(
             "SELECT id, name, slug, plate, archived FROM vehicles ORDER BY archived, name COLLATE NOCASE"
         ).fetchall()
@@ -3588,6 +3664,7 @@ def _settings_section(request: Request, section: str):
         pre_update=(db.copy_info(db.update_copies()[0]) if section == "system" and db.update_copies() else None),
         diag_on=diag.switch() if section == "system" else False,
         diag_stats=diag.stats() if section == "system" else None,
+        cleanup=tidy,
         diag_windows=diag.window_choices(),
         server=server,
         lock_after=auth_web.lock_after(),
@@ -3629,11 +3706,12 @@ def _settings_section(request: Request, section: str):
 
 
 def _current_car(request: Request, cars) -> sqlite3.Row | None:
-    """The car the Car tab is about: the web app's own car, else the one asked for (?car=), else the one opened last, else the first."""
+    """The car the Car tab is about: the one the address asks for (?car=), else the web app's own car, else the one opened last, else the first. A link that
+    names a car must win: the cookie of ``/app/<car>`` also stays in a browser tab, and the link "back up this car" led to ANOTHER car's backup."""
     if not cars:
         return None
     by = {c["slug"]: c for c in cars} | {str(c["id"]): c for c in cars}
-    for token in (request.cookies.get(APP_COOKIE), request.query_params.get("car"), request.cookies.get(LAST_CAR)):
+    for token in (request.query_params.get("car"), request.cookies.get(APP_COOKIE), request.cookies.get(LAST_CAR)):
         if token and token in by:
             return by[token]
     return cars[0]
@@ -3746,6 +3824,22 @@ async def settings_datetime(request: Request):
         db.set_setting(conn, regional.TIME_SETTING, clock if clock in regional.TIMES else None)
     config.forget_settings()
     return go(request, "/settings/system#datetime", "saved")
+
+
+@app.post("/settings/cleanup")
+async def settings_cleanup(request: Request):
+    """Run the database cleanup now; with ``old``, also the old free signals nothing names any more."""
+    form = await form_dict(request)
+    done = await run_in_threadpool(cleanup.run, form.get("old") == "1")
+    return go(request, "/settings/system#cleanup", "clean.done" if done else "clean.busy")
+
+
+@app.post("/settings/cleanup-auto")
+async def settings_cleanup_auto(request: Request):
+    form = await form_dict(request)
+    with db.tx() as conn:
+        db.set_setting(conn, cleanup.AUTO, None if form.get("auto") == "1" else "0")
+    return go(request, "/settings/system#cleanup", "saved")
 
 
 @app.post("/settings/theme")
@@ -3966,7 +4060,10 @@ async def settings_map(request: Request):
         from . import places
 
         places.kick()  # trips with coordinates get their place names
-    return go(request, "/settings/system#online", "saved")
+        if countries.current() == "PL":
+            plprices.kick()  # and the official Polish price is there; elsewhere a page of a car that stands in Poland asks for it
+    back = form.get("back", "")  # the question was answered on a page: stay there
+    return go(request, auth_web._safe_next(back) if back else "/settings/system#online", "saved")
 
 
 @app.post("/settings/navigation")
@@ -4033,18 +4130,6 @@ async def settings_geocoder(request: Request):
     return go(request, "/settings/system#online", "saved")
 
 
-@app.post("/settings/pl-price")
-async def settings_pl_price(request: Request):
-    """The official highest fuel price of Poland (plprices.py): fetched only while this is on."""
-    form = await form_dict(request)
-    on = bool(form.get("on"))
-    with db.tx() as conn:
-        db.set_setting(conn, plprices.SWITCH, "1" if on else "0")
-    if on:
-        await run_in_threadpool(plprices.refresh)
-    return go(request, "/settings/system#online", "saved")
-
-
 @app.post("/settings/google")
 async def settings_google(request: Request):
     """Offer a magnifier next to the passport fields that opens a Google search (nothing is sent by the app; the link is only opened by a click)."""
@@ -4089,10 +4174,12 @@ async def settings_fuelkey(request: Request):
         elif form.get("remove"):
             db.set_setting(conn, name, None)
     config.forget_settings()
-    if (
-        pid == "tankerkoenig" and form.get("kind") != "charge"
-    ):  # the key is looked at once, so the card can say whether it works (one small request, started by this save)
-        await run_in_threadpool(stations.check_tankerkoenig_key)
+    if pid == "tankerkoenig" and form.get("kind") != "charge":
+        # the key is looked at once, so the card can say whether it works (one small request, started by this save; not without the permission)
+        with db.tx() as conn:
+            allowed = vehicle_status.map_tiles_enabled(conn)
+        if allowed:
+            await run_in_threadpool(stations.check_tankerkoenig_key)
     return go(request, back, "saved")
 
 
@@ -4277,19 +4364,28 @@ async def settings_restore(request: Request):
     )  # (a restore reads and writes a lot: in a thread of its own, the other pages stay served)
     if locked == "passphrase" and not passphrase and form.get("no_secrets") != "1":
         return go(request, "/settings/system#backup", "err.bk_need_passphrase")  # nothing is replaced before the person chose
+
+    def replace() -> bool:  # no plugin service runs meanwhile: each starts again with the restored settings and token
+        with pluginsvc.held():
+            return backup.restore(raw, passphrase)
+
     try:
-        await run_in_threadpool(backup.restore, raw, passphrase)
+        lost = await run_in_threadpool(replace)
     except backup.BackupError as exc:
         return go(request, "/settings/system#backup", exc.args[0])
     import threading
 
     from . import restoresetup
 
+    config.forget_settings()
+    config.forget_external()
+    publisher.stop()  # connect with the broker of the restored settings, not the one before
+    publisher.start()
     threading.Thread(
         target=restoresetup.repair_all, daemon=True, name="restore-packages"
     ).start()  # the files of the installed packages are not in a backup
     events.changed()
-    return go(request, "/", "restored")
+    return go(request, "/", "restored_part" if lost else "restored")
 
 
 @app.exception_handler(404)

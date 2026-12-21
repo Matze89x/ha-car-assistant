@@ -1,0 +1,41 @@
+{% from "_macros.html" import icon, switch_row with context %}
+<section class="tp-sec" id="auto-root" data-auto="5" data-part="log">
+  <div class="card ad-log">
+    <nav class="seg-tabs ad-lvl" aria-label="{{ _('addon.logs') }}">
+  <a href="{{ base }}{{ log_url }}" class="{{ 'on' if log_level == 'all' }}"{% if log_level == 'all' %} aria-current="page"{% endif %}>{{ icon('list', 18) }}<span>{{ _('log.all') }}</span></a>
+  <a href="{{ base }}{{ log_url }}?level=problems" class="{{ 'on' if log_level == 'problems' }}"{% if log_level == 'problems' %} aria-current="page"{% endif %}>{{ icon('alert', 18) }}<span>{{ _('log.problems') }}{% if log_problems %} · {{ log_problems }}{% endif %}</span></a>
+</nav>
+    {# the switch of the longer log lives on the settings page of a plugin or a service; an integration without one has none: no button into an empty place #}
+    {% if addon.kind == 'plugin' or addon.m.service or addon.m.debug_field %}
+    <div class="ad-row"><div class="ad-t"><b>{{ _('dbg.card_on') if debug_on else _('dbg.card_off') }}</b><small>{{ _('dbg.state_on') if debug_on else _('dbg.state_off') }}</small></div>
+      <a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/settings#{{ 'field-' ~ addon.m.debug_field if addon.m.debug_field else 'log-set' }}">{{ icon('settings', 16) }}<span>{{ _('addon.log_settings') }}</span></a></div>
+    {% endif %}
+    {% if lines %}
+    <div class="dbg-log">
+      {% for l in lines %}<div class="dbg-line dbg-top lv-{{ l.level }}"><span class="dbg-lv">{{ l.level }}</span><span class="dbg-ts">{{ flog(l.ts) }}</span><span class="dbg-msg">{{ l.message }}</span></div>{% endfor %}
+    </div>
+    <p class="hint">{{ icon('info', 14) }} {{ _('dbg.keep', n=keep, d=keep_days) }}</p>
+    {% else %}<div class="empty-state es-in">{{ icon('list', 20) }}<p>{{ _('log.problems_empty') if log_level == 'problems' else _('dbg.empty') }}</p></div>{% endif %}
+    {% set total = wipe['log'] + wipe['points'] + wipe['raw'] + wipe['values'] + wipe['settings'] %}
+    {% if lines or traffic or log_problems or (state is defined and state) or total %}
+    <div class="addon-bar ad-clear">{# both buttons with their words: Download on the LEFT, Delete (opens the window below) on the right #}
+      <a class="button" href="{{ base }}{{ log_url }}.txt" download>{{ icon('download', 18) }}<span>{{ _('addon.dl_get') }}</span></a>
+      <button type="button" class="danger" data-open="wipe-dlg">{{ icon('delete-outline', 18) }}<span>{{ _('addon.delete_btn') }}</span></button>
+    </div>
+    {% endif %}
+  </div>
+  {# the delete window IS the safety question: what goes is ticked by the person; the car's values and the settings are never ticked beforehand #}
+  <dialog id="wipe-dlg" class="vsw addon-dlg" aria-label="{{ _('addon.wipe_title') }}">
+    <div class="vsw-head"><h2>{{ icon('delete-outline', 20) }} {{ _('addon.wipe_title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
+    <div class="addon-dlg-body">
+      <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/wipe">
+        {{ switch_row('log', _('addon.wipe_log'), wipe.log > 0, hint=_('addon.wipe_n', n=wipe.log)) }}
+        {{ switch_row('points', _('addon.wipe_points'), False, hint=_('addon.wipe_n', n=wipe.points)) }}
+        {{ switch_row('raw', _('addon.wipe_raw'), False, hint=_('addon.wipe_n', n=wipe.raw)) }}
+        {{ switch_row('values', _('addon.wipe_values'), False, hint=_('addon.wipe_n_values', n=wipe['values'])) }}
+        {{ switch_row('settings', _('addon.wipe_settings'), False, hint=_('addon.wipe_n_settings', n=wipe.settings)) }}
+        <div class="form-bar"><button type="button" class="button" data-close>{{ _('btn.cancel') }}</button><button class="danger">{{ icon('delete-outline', 18) }}<span>{{ _('addon.delete_btn') }}</span></button></div>
+      </form>
+    </div>
+  </dialog>
+</section>

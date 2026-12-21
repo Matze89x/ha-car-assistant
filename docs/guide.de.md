@@ -62,7 +62,7 @@ Alles lässt sich später ändern. Eine ausgeschaltete Funktion wird nur ausgebl
 
 Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 
-**Die Warnleiste** steht unter dem Bild des Autos und zeigt nur, was einen Blick braucht: ein Feld mit Icon, Name und einer Zeile, zum Beispiel *Diagnose - 3 Fehler gefunden*, *Tanken - noch 6,5 L*, *AdBlue - noch 1.900 km*, *Batterie - unter 12,1 V*, *Partikelfilter - 3 Regenerationen abgebrochen* oder *HU - in 34 Tagen* (die HU erst ab zwei Monate vor dem Termin). Ein Feld ist gelb, wenn bald etwas fällig ist, und hat einen roten Rahmen, wenn es jetzt fällig ist; jedes führt auf seine Seite. Gibt es nichts zu melden, gibt es keine Leiste. Ab fünf Feldern werden nur noch die Icons gezeigt (der Text steht als Tooltip daran). Auf dem Reiter **Auto** der Einstellungen schaltest du in der Karte *Warnleiste* jedes Feld für dieses Auto ein oder aus und änderst die Grenzwerte, wo es einen gibt (Tage vor der HU, Reichweite von AdBlue, Spannung der Batterie, ...); die Grenzen für Tank- oder Ladestand sind die der Energie des Autos, und ein Wert, den das Auto selbst meldet, gilt vor diesen Zahlen. Unter *Dashboard anpassen* zeigt die Leiste ALLE Felder mit Beispielwerten: Tippe ein Feld an, um es für dieses Auto ein- oder auszuschalten. Die Leiste selbst zeigt nur Icons, grün links, gelb in der Mitte, rot rechts; tippe ein Icon an, um es aufzuklappen (Name und Zeile), tippe es nochmal an, um die Seite zu öffnen; nach 10 Sekunden klappt es wieder zu. Felder, die einen Kanal brauchen (Waschwasser-Warnung, Bremsbeläge, Additiv, Kühlmittel, Türen und Fenster, Laden), erscheinen nur, wenn das Auto es meldet. Die *Vorschau* zeigt jedes Feld mit erfundenen Werten, nur zum Ansehen, was die Leiste zeigen kann - in den Daten des Autos wird nichts gespeichert.
+**Die Warnleiste** steht unter dem Bild des Autos und zeigt nur, was einen Blick braucht: ein Feld mit Icon, Name und einer Zeile, zum Beispiel *Diagnose - 3 Fehler gefunden*, *Tanken - noch 6,5 L*, *AdBlue - noch 1.900 km*, *Batterie - unter 12,1 V*, *Partikelfilter - 3 Regenerationen abgebrochen* oder *HU - in 34 Tagen* (die HU erst ab zwei Monate vor dem Termin) oder *Alarmanlage - ausgelöst* (rot, sobald die Alarmanlage des Autos ausgelöst hat). Ein Feld ist gelb, wenn bald etwas fällig ist, und hat einen roten Rahmen, wenn es jetzt fällig ist; jedes führt auf seine Seite. Gibt es nichts zu melden, gibt es keine Leiste. Ab fünf Feldern werden nur noch die Icons gezeigt (der Text steht als Tooltip daran). Auf dem Reiter **Auto** der Einstellungen schaltest du in der Karte *Warnleiste* jedes Feld für dieses Auto ein oder aus und änderst die Grenzwerte, wo es einen gibt (Tage vor der HU, Reichweite von AdBlue, Spannung der Batterie, ...); die Grenzen für Tank- oder Ladestand sind die der Energie des Autos, und ein Wert, den das Auto selbst meldet, gilt vor diesen Zahlen. Unter *Dashboard anpassen* zeigt die Leiste ALLE Felder mit Beispielwerten: Tippe ein Feld an, um es für dieses Auto ein- oder auszuschalten. Die Leiste selbst zeigt nur Icons, grün links, gelb in der Mitte, rot rechts; tippe ein Icon an, um es aufzuklappen (Name und Zeile), tippe es nochmal an, um die Seite zu öffnen; nach 10 Sekunden klappt es wieder zu. Felder, die einen Kanal brauchen (Waschwasser-Warnung, Bremsbeläge, Additiv, Kühlmittel, Türen und Fenster, Laden, Alarmanlage), erscheinen nur, wenn das Auto es meldet. Die *Vorschau* zeigt jedes Feld mit erfundenen Werten, nur zum Ansehen, was die Leiste zeigen kann - in den Daten des Autos wird nichts gespeichert.
 
 **Anordnen** mit *Dashboard anpassen*:
 
@@ -83,7 +83,7 @@ Ein neu angelegtes Auto beginnt mit **Schnell erfassen** ganz oben. Zwei Widgets
 *Aufmerksamkeit*, *Fahrzeugdaten* und *Standort* sind immer eine ganze Zeile. Alle anderen Widgets können klein oder eine ganze Zeile sein. Manche Widgets zeigen sich nur, wenn sie etwas zu sagen haben.
 
 - *Fahrzeugdaten* zeigt eine schlanke Zeile je Wert. In seinen Einstellungen (*Dashboard anpassen*, der Stift) wählst du per Häkchen, welche Werte es zeigt: mindestens einen, höchstens 30; wählbar ist jeder Wert, den das Auto gemeldet hat. *Automatisch* stellt die übliche Auswahl wieder her.
-- *Standort* zeigt den Ort, ob das Auto hier steht oder fährt, die Karte und drei Navigations-Links. Während der Fahrt steht oben **Live** in Grün mit den Sekunden seit der letzten Meldung, dazu Straße und Geschwindigkeit (wenn das Auto sie meldet) und ein Balken *Fahrt wird aufgezeichnet* mit Startzeit, Startort und Strecke.
+- *Standort* zeigt den Ort, ob das Auto hier steht oder fährt, die Karte und drei Navigations-Links. Während der Fahrt steht oben **Live** in Grün mit den Sekunden seit der letzten Meldung, dazu Straße und Geschwindigkeit (wenn das Auto sie meldet) und ein Balken *Fahrt wird aufgezeichnet* mit Startzeit, Startort und Strecke. Derselbe Balken steht während der Fahrt auch oben auf der Seite *Fahrten*.
 
 **Alles Fällige hat EINEN Platz auf dem Dashboard** – ein Termin ist nie eine Arbeit, und eine Arbeit ist nie ein Termin:
 
@@ -297,7 +297,7 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
     - die Route auf einer Karte in voller Breite, nach Tempo eingefärbt: blau = langsam, grün und gelb dazwischen, rot ab 130 km/h. Start und Ziel sind markiert.
     - dein Fahrstil (er braucht aufgezeichnete Positionen)
 - Eine Fahrt, die du von Hand eingetragen hast, zeigt Dauer und Durchschnittstempo aus den Zeiten, die du angegeben hast.
-- Eine Fahrt, die ein Plugin aufgezeichnet hat, trägt ein Stecker-Symbol. *Quelle* sagt, woher die Fahrt kommt: *Von Hand eingetragen*, *Von <Plugin-Name> aus der Position des Autos aufgezeichnet*, *GPX-Import* oder *CSV-Import*.
+- *Quelle* sagt, woher die Fahrt kommt: *Von Hand eingetragen*, *Von <Plugin-Name> aus der Position des Autos aufgezeichnet*, *GPX-Import* oder *CSV-Import*.
 
 **Fahrten hereinholen und herausgeben**
 
@@ -320,8 +320,8 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 - Die kleinen Reiter oben darin wählen den Zeitraum.
 - Er zeigt Anzahl und Länge deiner Fahrten und ihren Anteil nach Art.
 - Er zeigt ein Balkendiagramm der Fahrtlängen und eine Heatmap aus Wochentag und Tageszeit.
-- Er zeigt deinen **Fahrstil**: eine Note von 0 bis 100 und einen Namen (*Gleiter*, *Souverän*, *Zügig*, *Dynamisch* oder *Heißsporn*), zusammengesetzt aus fünf Teilen (Gas, Bremse, Kurven, Fluss und Tempo), jeder mit Balken, einem Tipp für den schwächsten und dem Trend gegenüber den 30 Tagen davor. Er braucht aufgezeichnete Fahrten mit Zeiten: bis es 3 Fahrten und 15 km sind, sagt er, was fehlt, statt zu raten. Derselbe Ring ist die Kachel *Fahrstil* auf Home.
-- Bei einem **Diesel** zeigt sie außerdem die **Kurzstrecken** in einem eigenen Fenster: wie viele der Fahrten der letzten 30 Tage kurz waren (unter 10 km oder unter 15 Minuten), wie viele kurze hintereinander kamen und wann die letzte lange Fahrt war (mindestens 25 Minuten mit gleichmäßigem Tempo). Ein Dieselmotor, der nur kurze Strecken fährt, wird nie ganz warm – der Block sagt das als Hinweis, nie als Diagnose, und gibt einen Tipp. Er braucht mindestens 5 Fahrten im Zeitraum. Dieselbe Zahl ist die Kachel *Kurzstrecken* auf Home (nur bei einem Diesel), und unter *Einstellungen → Benutzer → Benachrichtigungen* kannst du eine Nachricht pro Woche wählen (*Fast nur Kurzstrecken*) – sie kommt nur im roten Zustand.
+- Er zeigt deinen **Fahrstil**: eine Note von 0 bis 100 und einen Namen (*Samtfuß*, *Cruiser*, *Souverän*, *Flitzer*, *Sportfahrer*, *Kurvenjäger* oder *Vollgas-Held*), zusammengesetzt aus fünf Teilen (Gas, Bremse, Kurven, Fluss und Tempo), jeder mit Balken, einem Tipp für den schwächsten und dem Trend gegenüber den 30 Tagen davor. Er braucht aufgezeichnete Fahrten mit Zeiten: bis es 3 Fahrten und 15 km sind, sagt er, was fehlt, statt zu raten. Derselbe Ring ist die Kachel *Fahrstil* auf Home.
+- Bei einem **Diesel** zeigt sie außerdem die **Kurzstrecken** in einem eigenen Fenster: wie viele der Fahrten der letzten 30 Tage kurz waren (unter 10 km oder unter 15 Minuten), wie viele kurze hintereinander kamen und wann die letzte lange Fahrt war (mindestens 25 Minuten mit gleichmäßigem Tempo). Oben steht in Worten, wie es steht – *Gut gemischt*, *Frisch warmgefahren* (viele kurze Fahrten, aber eine lange in den letzten 7 Tagen), *Bald länger fahren*, *Zeit für eine lange Fahrt* – darunter der Anteil kurzer Fahrten als Balken; wie gezählt wird, ist unten zugeklappt. Ein Dieselmotor, der nur kurze Strecken fährt, wird nie ganz warm – der Block sagt das als Hinweis, nie als Diagnose, und gibt einen Tipp. Er braucht mindestens 5 Fahrten im Zeitraum. Dieselbe Zahl ist die Kachel *Kurzstrecken* auf Home (nur bei einem Diesel), und unter *Einstellungen → Benutzer → Benachrichtigungen* kannst du eine Nachricht pro Woche wählen (*Fast nur Kurzstrecken*) – sie kommt nur im roten Zustand.
 - Außerdem zeigt er starke Bremsungen je 100 km, das Durchschnittstempo in Bewegung, den Standanteil und die Spitze.
 
 **Der Reiter Kilometerstände**
@@ -341,7 +341,10 @@ Meldet das Auto etwas **und** hat ein Plugin es gescannt (oder kann es), hat die
     - Die Überschrift nennt, was offen ist (*Fenster vorne links offen*, oder *3 offen* mit einem Chip je Teil) oder sagt *Alles zu*.
     - *Zentralverriegelung* sagt *Verriegelt* oder *Entriegelt*.
     - *Stand vor 5 Minuten* ist die Zeit, zu der das **Auto** es gemeldet hat – nicht die, zu der du die Seite öffnest. Ein parkendes, schlafendes Auto behält seinen letzten Zustand. Das Alter sagt dir, wie frisch er ist.
-    - Diese Kachel ist da, sobald das Auto eine Tür, ein Fenster oder die Verriegelung gemeldet hat.
+    - Diese Kachel ist da, sobald das Auto eine Tür, ein Fenster oder die Verriegelung gemeldet hat. Das Auto von oben steht auch vorher schon auf der Seite, in Grau.
+    - **Zündung**, wenn das Auto sie meldet: Solange sie an ist, leuchten die Scheinwerfer der Zeichnung.
+    - **Alarmanlage** (Kanal `alarm_state`): ein Schild um das Auto – grün, solange sie scharf ist, rot und pulsierend, sobald sie ausgelöst hat; die Überschrift sagt dann *Alarm*. Darunter stehen *Gesichert* (scharf), *Ungesichert* (unscharf) oder *Alarm aus*.
+    - **Handbremse**: Die Hinterräder sind grün, solange sie angezogen ist, und rot, wenn sie offen ist und die Zündung aus.
 - **Fahrzeugmeldungen.** Was das Auto selbst als beachtenswert meldet.
     - Ein Fehlercode wie *P0420* steht als Karte da.
     - Die Karte zeigt den Status, den auch ein Diagnosegerät nennt: *Dauerhaft* (jetzt da und nie weg gewesen), *Sporadisch* (kommt und geht) oder *Ausstehend*.
@@ -401,7 +404,7 @@ Die **Karte** ist eine große Karte. Sie zeigt dein Auto und – wenn du es erla
 - **Dein Standort** wird erst eingezeichnet, nachdem du den Knopf drückst und es im Browser erlaubst. Er bleibt in deinem Browser und wird nie an den Server gesendet. (Er braucht https.)
 - **Suche:** Tippe einen Ort oder eine Adresse und drücke auf Suchen. Ein langer Druck auf die Karte setzt einen Punkt.
 - **Route starten** schickt ein Ziel an das Plugin deines Autos (wenn es Navigation anbietet) oder öffnet deine Navigations-App.
-- **Standardmäßig wird nichts geladen.** Die Karte zeigt OpenStreetMap über diese App erst, nachdem du *Karteninfos anzeigen* in den Online-Diensten der System-Einstellungen einschaltest.
+- **Standardmäßig wird nichts geladen.** Die Karte zeigt OpenStreetMap über diese App erst, nachdem du es erlaubt hast (*Karten und Tankpreise aus dem Internet laden*, einmal gefragt, oder in den Online-Diensten der System-Einstellungen).
 
 Mehr dazu: [Karte](integrations.de.md#karte).
 
@@ -464,7 +467,7 @@ Die **Werkstatt** hält fest, was für dein Auto ansteht und was alles daran gem
     - Für jede Aufgabe legst du fest, wie oft sie fällig ist: alle so viele Kilometer, alle so viele Monate oder beides. Du trägst auch ein, wann sie zuletzt gemacht wurde (Datum und Kilometerstand).
     - Der Reiter beginnt mit den Aufgaben, die dich brauchen: ein Ring (überfällig, bald fällig, in Ordnung) und eine Überschrift wie *1 überfällig*. Ein Tipp auf eine Aufgabe öffnet sie.
     - Jede Aufgabe ist eine Karte: das Intervall, ein Fortschrittsbalken und *zuletzt* / *fällig*. Die Karten stehen in der Reihenfolge des Rings oben: erst, was überfällig ist, dann, was bald fällig ist, dann der Rest – in jeder Gruppe die Aufgabe, die als Erste kommt. Aufgaben, deren Erinnerungen aus sind, stehen zuletzt.
-    - *Bearbeiten* (unten rechts in der Karte) öffnet ein Fenster: oben *Jetzt erledigt – bei Kilometerstand* mit dem Knopf *Erledigt*, darunter das Formular der Aufgabe.
+    - Der Stift (unten rechts in der Karte) öffnet die Karte zum Bearbeiten: oben *Jetzt erledigt – bei Kilometerstand* mit dem Knopf *Erledigt*, darunter das Formular der Aufgabe.
     - *Erledigt* nimmt das heutige Datum und den Kilometerstand aus dem Fenster als letztes Mal und schreibt dazu immer eine Zeile ins *Servicebuch* – ohne Kosten und Werkstatt; die kannst du später an der Zeile ergänzen. Steht im Servicebuch für diese Aufgabe heute schon ein Eintrag (er nennt ein Stichwort der Aufgabe oder trägt ihren Titel), ist dieser die Zeile, und es kommt keine zweite dazu.
     - Eine Aufgabe bekommt das Symbol, das zu ihrem Titel passt (eine Bremsenarbeit das Bremsen-Symbol). Willst du selbst eines wählen, tippe auf das Symbol vor dem Titel: Ein Raster mit über hundert Symbolen öffnet sich. *Automatisch* lässt wieder den Titel entscheiden.
     - Der Schalter unten im Formular, *Erinnerungen aktivieren*, bestimmt, ob du an diese Aufgabe erinnert wirst.
@@ -501,6 +504,7 @@ Wie du die Werkstatt Tag für Tag nutzt, damit keine Arbeit in der Aufzeichnung 
 Ein Diesel mit Partikelfilter bekommt auf dem Dashboard die Kachel **Partikelfilter** (sie erscheint, sobald das Auto oder sein Plugin einen Wert meldet). Tippe darauf: Die Seite zeigt, was das Auto jetzt meldet (Ruß in Gramm, Zeit und Strecke seit der letzten Regeneration, abgebrochene Regenerationen, Ölasche), was jeder Wert bedeutet und deine Grenzen.
 
 - **Die Grenzen sind deine.** Car Assistant kennt keine eigene Grenze, denn jeder Motor hat seine eigene. Trage die Zahlen aus dem Handbuch oder von der Werkstatt in die Einstellungen der Kachel ein (der Stift unter *Dashboard anpassen*): *Gelb ab*, *Rot ab* und *Aschegrenze*. Ohne Grenzen zeigt die Kachel nur die Zahlen.
+- **Die nächste Regeneration.** Kachel und Seite schätzen, ungefähr wann sie starten kann, aus den letzten fünf Abständen zwischen Regenerationen dieses Autos. Oft startet sie früher, je nach deinen Fahrten. Eine Regeneration wird erkannt, wenn die Kilometer seit der letzten auf eine kleine Zahl zurückspringen; solange keine gesehen wurde, gilt die Zahl unter *Regeneration etwa alle*.
 - **Ein Spiegel, nie eine Diagnose.** Die Seite zeigt, was das Auto sagt. Leuchtet eine Warnlampe, fahr in eine Werkstatt.
 
 ### Reifen
@@ -550,7 +554,7 @@ Außerdem:
 
 **Tanken im Ausland**
 
-- Einschalten unter *Einstellungen → System* (*Tanken im Ausland*). Vorher ist es aus.
+- Es läuft, sobald du das Laden aus dem Internet erlaubt hast: Die Tankseite und die Karte fragen einmal (**Karten und Tankpreise aus dem Internet laden?**), später änderst du es unter *Einstellungen → System → Online-Dienste*. Einen eigenen Schalter gibt es nicht.
 - Solange das Auto in Polen ist, zeigt das Tank-Widget den amtlichen Höchstpreis, und die Tankstellensuche zeigt ihn bei jeder Tankstelle in Polen ohne eigenen Preis, in Złoty und ungefähr in deiner Währung.
 - Steht das Auto in einem Land mit anderer Währung, trägst du die Tankfüllung in dieser Währung ein: Sie ist im Preisfeld schon gewählt, jede andere lässt sich wählen. Umgerechnet wird mit dem Kurs des Tages (polnische Nationalbank), die Liste zeigt beides, und den Betrag kannst du auf das ändern, was deine Bank abgebucht hat. Das Land erkennt die App an der Position des Autos mit vereinfachten Grenzen; nahe einer Grenze die Währung prüfen.
 - Die Einstellungen der Tankstellen (das Zahnrad) zeigen jedes Land mit Währung, Preisquelle und Links zu den Quellen.
@@ -561,16 +565,18 @@ Außerdem:
 **Die Tankstellensuche**
 
 - Sie weiß, was dein Auto braucht (Diesel oder Benzin), und sucht im Umkreis von 15 km.
+- Sie lädt aus dem Internet und läuft deshalb erst, wenn du das erlaubt hast: Die Karte fragt einmal, später änderst du es unter *Einstellungen → System → Online-Dienste*.
+- Während gesucht wird, zeigt die Karte das mit einem sich drehenden Symbol. Geht es nicht, steht an derselben Stelle der Grund: nicht erlaubt, dein Schlüssel fehlt oder wird nicht angenommen, oder der Anbieter ist überlastet, zu langsam oder nicht erreichbar.
 - Jede Tankstelle ist eine Zeile: Name, Entfernung und Preis. Die günstigste ist grün markiert.
 - Zwei Knöpfe wählen *rund ums Auto* oder *meine Position*. Beide sind grau, bis du einen drückst. Dann leuchtet der gewählte grün.
-- Hat das Land deines Home Assistant eine Preisquelle, die einen eigenen Key braucht (Deutschland: Tankerkönig), und du hast ihn noch nicht gespeichert, sagt die Karte das in einem gelben Hinweis, die zwei Knöpfe werden nicht gezeigt und das Feld für eine Adresse steht grau da. Hol den kostenlosen Key (der Link in der Karte) und trage ihn unter dem Zahnrad ein – dann ist die Suche frei. Unter dem Zahnrad kannst du auch *OpenStreetMap* als Quelle wählen (keine Preise) und sofort suchen.
-- Hat das Auto noch keine Position gemeldet und kann dein Gerät seine hier nicht mitteilen (eine Verbindung, die nicht sicher ist, ein Rahmen, der nicht fragen darf), verschwinden die zwei Knöpfe und ein Feld für eine **Adresse** steht allein: eintippen und Enter oder die Lupe drücken. Der Text geht an den Suchdienst der Karte (den von OpenStreetMap oder den unter *System* eingestellten) – nur wenn du drückst, nur solange *Karteninfos anzeigen* an ist (sonst sagt die Karte das, und nichts wird gesendet), und sonst nichts von dir.
+- Hat das Land deines Home Assistant eine Preisquelle, die einen eigenen Key braucht (Deutschland: Tankerkönig), und du hast ihn noch nicht gespeichert, sagt die Karte das an der Stelle der Ergebnisse, die zwei Knöpfe werden nicht gezeigt und das Feld für eine Adresse steht grau da. Hol den kostenlosen Key (der Link in der Karte) und trage ihn unter dem Zahnrad ein – dann ist die Suche frei. Unter dem Zahnrad kannst du auch *OpenStreetMap* als Quelle wählen (keine Preise) und sofort suchen.
+- Hat das Auto noch keine Position gemeldet und kann dein Gerät seine hier nicht mitteilen (eine Verbindung, die nicht sicher ist, ein Rahmen, der nicht fragen darf), verschwinden die zwei Knöpfe und ein Feld für eine **Adresse** steht allein: eintippen und Enter oder die Lupe drücken. Der Text geht an den Suchdienst der Karte (den von OpenStreetMap oder den unter *System* eingestellten) – nur wenn du drückst, und sonst nichts von dir.
 - *Route starten* an einer Tankstelle öffnet deine Navigations-App.
 - Das Zahnrad oben enthält die Einstellungen der Spritpreise: Preisquellen je Land, deine eigenen Keys, Startwerte.
 
 **Beleg scannen**
 
-- Oben im Formular einer Tankung – einer neuen oder jeder vorhandenen (tippe auf ihre Karte) – nimmt *Scannen* ein Foto des Tankbelegs auf (das Handy öffnet die Kamera). *Datei laden* nimmt ein Foto aus der Mediathek oder ein PDF.
+- Oben im Formular einer Tankung – einer neuen oder jeder vorhandenen (der Stift auf ihrer Karte) – nimmt *Scannen* ein Foto des Tankbelegs auf (das Handy öffnet die Kamera). *Datei laden* nimmt ein Foto aus der Mediathek oder ein PDF.
 - Die Datei wird **auf deinem eigenen Server** gelesen (Texterkennung mit Tesseract, nichts geht ins Internet) und sofort verworfen. Sie füllt nur das Formular: Datum, Menge, Preis je Einheit, Betrag, Name der Tankstelle, das Produkt (zum Beispiel *Super E10*) und den Kilometerstand – wenn die Tankstelle ihn aufgedruckt hat und der Eintrag noch keinen hat. Ein schon vorhandener Kilometerstand bleibt.
 - Die ausgefüllten Felder sind markiert. Prüfe sie und speichere.
 - Die App prüft, dass *Menge × Preis = Betrag* ergibt. So findet sie eine falsch gelesene Ziffer und rechnet einen fehlenden Wert aus – und sagt dir das.
@@ -852,7 +858,7 @@ Die Intervalle im Plan sind **Richtwerte**: Das letzte Wort haben das Auto und d
 - Verschiebst du eine Seite, gehört die Reihenfolge dir. *Zurücksetzen* bringt den Standard zurück.
 - **Die Standard-Reihenfolge** ist überall dieselbe (in der Einführung, unter Integrationen, in der Leiste und unter Weiteres): **Fahrten, Sicherheit, Karte, Tanken** (*Laden* bei einem Elektroauto) in der Leiste. **Werkstatt, Reifen, Termine, Kosten, Dokumente** unter *Weiteres*. Eine Seite heißt überall gleich. Integrationen und Plugins stehen immer am Ende.
 - Schaltest du eine Seite aus, verschwindet sie aus der Navigation.
-- Ein roter Punkt an einer Seite in der Leiste heißt: Auf dieser Seite ist etwas offen – eine Aufgabe, die fällig ist, ein Termin, eine offene Tür oder ein offenes Fenster, eine Meldung des Autos oder ein Fehlercode, der in seinem neuesten Diagnose-Scan jetzt da ist (nicht älter als 30 Tage). Der Punkt an *Weiteres* heißt dasselbe für die Seiten in *Weiteres*. Öffne *Weiteres*: Derselbe Punkt steht an der Zeile der Seite, auf der etwas offen ist.
+- Ein roter Punkt an einer Seite in der Leiste heißt: Auf dieser Seite ist etwas offen – eine Aufgabe, die fällig ist, ein Termin, eine offene Tür oder ein offenes Fenster, eine Meldung des Autos, eine ausgelöste Alarmanlage oder ein Fehlercode, der in seinem neuesten Diagnose-Scan jetzt da ist (nicht älter als 30 Tage). Der Punkt an *Weiteres* heißt dasselbe für die Seiten in *Weiteres*. Öffne *Weiteres*: Derselbe Punkt steht an der Zeile der Seite, auf der etwas offen ist.
 
 **Seiten mit Reitern**
 
@@ -953,6 +959,7 @@ Was jede Meldung sagt und was du dafür einstellen kannst, steht in der Tabelle 
 | *Tankplan* | die Frage *Wurde es eingefüllt?* nach einer Tankung und was die nächste Tankung braucht ([Tankplan](#tankplan)) | die Reichweite |
 | *Meldungen des Autos* | jede Meldung, die das Auto meldet, jede höchstens alle drei Tage wieder, solange sie bleibt; einmal für jeden Fehlercode, der seit dem Scan davor neu ist, mit dem Namen seines Steuergeräts; öffnet *Sicherheit* | - |
 | *Türen oder Fenster offen* | *2 Türen oder Fenster sind offen*, höchstens alle drei Tage wieder, solange etwas offen bleibt; öffnet *Sicherheit* | - |
+| *Alarm ausgelöst* | *Der Alarm am Auto ist ausgelöst*, einmal je Alarm, sofort gesendet; standardmäßig an; öffnet *Sicherheit* | - |
 | *Tank wird knapp* / *Batterie wird knapp* | einmal, wenn der Wert auf deine Schwelle fällt ([Tank oder Batterie wird knapp](#tank-oder-batterie-wird-knapp)) | der Stand oder die Reichweite |
 | *Reifendruck zu niedrig (gegenüber dem empfohlenen Wert)* | *2 Reifen haben weniger als den empfohlenen Druck* und welche – wieder, wenn andere Reifen zu weich sind, sonst höchstens alle drei Tage; öffnet *Reifen* | - |
 | *Eine Fahrt ist zu Ende* | einmal für jede Fahrt, die die App selbst aufgezeichnet hat (eine eingetippte Fahrt wird nicht gemeldet); öffnet die Fahrt | - |
@@ -1032,6 +1039,7 @@ Die Seiten bleiben bei 100 %: Mit zwei Fingern auseinanderziehen und zweimal tip
 - **Kalender zum Abonnieren** - [Termine in deinem Kalender](#ein-kalender-der-sich-selbst-aktualisiert).
 - **Schutz der Anmeldung** - [Gesperrte Anmeldungen](#gesperrte-anmeldungen).
 - **Diagnose** - ein Bericht zum Finden von Fehlern: [Diagnose](diagnosis.de.md).
+- **Datenbank aufräumen** - [was geht und was bleibt](#datenbank-aufräumen).
 - **Sicherung & Wiederherstellung** - eine .zip mit allem dieses Servers: [Sicherungen](backup.de.md#2-system-sicherung-alles).
 
 ### Die Kacheln oben
@@ -1079,11 +1087,18 @@ Wohin ein Ziel geht, wenn du *Route starten* drückst - auf der Karte, an einer 
 ### Online-Dienste
 **Aus, bis du sie einschaltest** - nichts wird von selbst aus dem Internet geladen.
 
-- **Karteninfos anzeigen (Karte und Ortsnamen)** lädt die Kartenkacheln von OpenStreetMap.
+- **Karten und Tankpreise aus dem Internet laden** lädt die Kartenkacheln von OpenStreetMap, den Wechselkurs für einen Betrag in anderer Währung und in Polen den amtlichen Höchstpreis. Karte und Tankseite fragen einmal, solange du nicht geantwortet hast.
 - **Adresse für Ortsnamen** (optional) ist ein Nominatim-kompatibler Server (https), der auch die Straße des Autos liefert; leer heißt nur die Offline-Liste der Städte.
 - **Google-Suche neben den Fahrzeugfeldern anbieten** setzt einen Link zur Websuche neben Felder, die man selten auswendig kennt.
 
 Die Einstellungen der Spritpreise sind auf der Tanken-Seite, hinter dem Zahnrad.
+
+### Datenbank aufräumen
+
+**Jetzt aufräumen** entfernt, was niemand mehr braucht - Spuren entfernter Plugins und Signale, Protokollzeilen, deren Zeit um ist - und macht die Datenbankdatei kleiner. Die Karte zeigt danach, wie groß sie vorher und nachher war und was entfernt wurde. Autos, Fahrten, Tankeinträge, Dokumente und Einstellungen bleiben.
+
+- **Jede Woche aufräumen** (von Anfang an an) macht dasselbe von selbst im Hintergrund.
+- **Auch alte Signale entfernen** erscheint nur, wenn es freie Signale gibt, die seit 30 Tagen nicht kamen und die kein Plugin nennt. Sie werden nur entfernt, wenn du das ankreuzt.
 
 ### Neuinstallation des Systems
 *Neuinstallation des Systems* löscht **alle Daten dieser App endgültig** und beginnt wie neu. **Lade vorher eine Sicherung herunter** (*Sicherung & Wiederherstellung*, direkt darüber). Tippe dann `RESET` und drücke *Alles löschen*; der Browser fragt noch einmal nach.
@@ -1118,7 +1133,7 @@ Mit dem **MCP-Zugriff** unter *Einstellungen → System* lässt du Claude von ü
 ## Optionale Dienste (standardmäßig aus)
 Nichts verlässt deinen Server, wenn du es nicht unter *Einstellungen* einschaltest:
 
-- **Karteninfos** (*System*): zeigt die Standort-Karte mit OpenStreetMap-Kacheln, über die App geladen, **und** benennt Start und Ziel jeder Fahrt, sodass das Fahrtenbuch Namen statt Koordinaten zeigt. Die Karte ist standardmäßig aus.
+- **Karten und Tankpreise aus dem Internet** (*System*): zeigt die Standort-Karte mit OpenStreetMap-Kacheln, über die App geladen, **und** benennt Start und Ziel jeder Fahrt, sodass das Fahrtenbuch Namen statt Koordinaten zeigt. Standardmäßig ist es aus, bis du zustimmst.
 - **Ortsnamen**: Sie kommen aus einer Offline-Liste der Städte der Welt und brauchen kein Internet. Eine Adresse für Ortsnamen (ein Nominatim-kompatibler Server, nur https) ist optional: Sie wird nur bei eingeschalteten Karteninfos gefragt, benennt Orte genauer und liefert auch die Straße des Autos.
 - **Spritpreise**: werden auf der Tanken-Seite mit dem Zahnrad oben eingestellt (Preisquellen je Land, deine eigenen Keys, Startwerte). Für Deutschland brauchst du **deinen eigenen** kostenlosen Key von tankerkoenig.de - es gibt keinen eingebauten Key.
 

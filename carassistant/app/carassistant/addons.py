@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import logging
 import re
 import sqlite3
 import zipfile
@@ -74,8 +75,9 @@ CHOICE = ("select", "radio", "multiselect")
 MAX_OPTIONS = 30
 MAX_PACKAGE = 100_000
 MAX_MANIFEST = 90_000
-MAX_FIELDS = 60
+MAX_STORED = 2_000_000  # a manifest the app cleaned and stored itself is LONGER than the file it came from (defaults written out)
 MAX_OFFERS = 60  # interfaces one setting of the type ``interfaces`` may offer
+OUTPUT_MAX = 60_000  # the most characters a read-only text box (``textarea`` + ``readonly``) holds
 MAX_TABS = 12  # tabs of a settings page; they do not count as fields
 
 
@@ -1825,6 +1827,17 @@ def clean_offers(raw) -> list[str]:
     return picked[:MAX_OFFERS]
 
 
+def channel_label(name: str, t) -> str:
+    """The name of a channel of the Plugin API in the language of ``t``; an unknown one stays as it is."""
+    from . import status
+
+    label = next((x for k in (f"iface.{name}", f"hab.slot.{name}") if (x := t(k)) != k), name)
+    if label == name and "." in name:  # one door / window: "Front left door"
+        group, part = name.split(".", 1)
+        label = status.closure_label(group, part, t)
+    return label
+
+
 def interface_options(names, lang: str, held: dict | None = None, own_pk: int | None = None) -> list[dict]:
     """The choices of an ``interfaces`` setting in the language of the page: ``[{"value": field, "label": name}]``. A choice that ANOTHER plugin of the
     car holds (``held`` as ``claims.owners`` gives it) says so in ``taken`` (that plugin's name) and cannot be ticked."""
@@ -1834,10 +1847,7 @@ def interface_options(names, lang: str, held: dict | None = None, own_pk: int | 
     held = claims.expand(held or {}, own_pk)  # (a whole group and its single doors / windows exclude each other)
     out = []
     for name in names:
-        label = next((x for k in (f"iface.{name}", f"hab.slot.{name}") if (x := t(k)) != k), name)
-        if label == name and "." in name:  # one door / window: "Front left door"
-            group, part = name.split(".", 1)
-            label = status.closure_label(group, part, t)
+        label = channel_label(name, t)
         option = {"value": name, "label": label, "eg": status.CHANNEL_SAMPLES.get(name, "")}
         owner = held.get(name)
         if owner and owner["pk"] != own_pk:
@@ -2180,7 +2190,9 @@ def clean_setting_fields(raw) -> list[dict]:
 
     fields: list[dict] = []
     tabs = 0
-    for i, f in enumerate((raw if isinstance(raw, list) else [])[: MAX_FIELDS + MAX_TABS]):
+    for i, f in enumerate(
+        raw if isinstance(raw, list) else []
+    ):  # no limit of its own for settings (60 until 2026-12-21): MAX_MANIFEST bounds a package
         if not isinstance(f, dict):
             continue
         kind = f.get("type") if f.get("type") in FIELD_TYPES else "text"
@@ -2211,8 +2223,6 @@ def clean_setting_fields(raw) -> list[dict]:
             if _l10n(f.get("l10n"), {"label": 40, "help": 300, "title": 60}):
                 tab["l10n"] = _l10n(f.get("l10n"), {"label": 40, "help": 300, "title": 60})
             fields.append(tab)
-            continue
-        if sum(x["type"] != "tab" for x in fields) >= MAX_FIELDS:
             continue
         key = f.get("key") if isinstance(f.get("key"), str) and KEY.match(f["key"]) else (f"_n{i}" if kind in NO_VALUE else None)
         if key is None or any(x["key"] == key for x in fields):
@@ -2316,7 +2326,12 @@ def clean_setting_fields(raw) -> list[dict]:
                 field.setdefault("max", 100.0)
         if kind == "textarea":
             field["rows"] = min(12, max(2, int(f["rows"]))) if isinstance(f.get("rows"), int) else 4
-        if f.get("required") is True and kind not in (*NO_VALUE, "bool", "list", "multiselect", "items"):
+            if f.get("readonly") is True:  # an output box of the service (a listing, a log): it scrolls, only the service writes it
+                size = f.get("max_length")
+                size = size if isinstance(size, int) and not isinstance(size, bool) else OUTPUT_MAX
+                field.update(readonly=True, service_writable=True, max_length=min(max(size, 1000), OUTPUT_MAX))
+                field["rows"] = min(30, max(2, int(f["rows"]))) if isinstance(f.get("rows"), int) else 14
+        if f.get("required") is True and kind not in (*NO_VALUE, "bool", "list", "multiselect", "items") and not field.get("readonly"):
             field["required"] = True
         for name, width in (("placeholder", 80), ("unit", 16)):
             if _text(f, name, width) and kind in ("text", "password", "textarea", "number", "slider", "url", "email", "select"):
@@ -2372,9 +2387,15 @@ def clean_show_if(cond, depth: int = 0, parts: list | None = None):
     return {"key": key, op: value} if value is not None else None
 
 
-def parse_package(raw: bytes) -> dict:
+def read_stored(manifest: object) -> dict:
+    """A manifest the app stored itself, read again (a backup carries it): the limit of an upload does not apply to it - a package near that limit was left out of
+    the restored car without a word."""
+    return parse_package(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")).encode(), limit=MAX_STORED)
+
+
+def parse_package(raw: bytes, limit: int = MAX_PACKAGE) -> dict:
     """Read and clean the manifest from a ``plugin.json`` or a zip. Raises AddonError(i18n key)."""
-    if not raw or len(raw) > MAX_PACKAGE:
+    if not raw or len(raw) > limit:
         raise AddonError("addon.err_size")
     if raw[:2] == b"PK":
         try:
@@ -2490,17 +2511,20 @@ def add(conn: sqlite3.Connection, vehicle_id: int, manifest: dict, source_id: in
     if needs_package(manifest) and (source_id is None or not pkg_sha):
         raise AddonError("addon.err_service_upload")  # a package with a service only ever comes from a source, checked by its sha256
     existing = conn.execute(
-        "SELECT id, status, settings, source_id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, manifest["id"])
+        "SELECT id, status, settings, source_id, manifest FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = ?",
+        (vehicle_id, manifest["id"]),
     ).fetchone()
     if existing and existing["status"] == "missing":
         # a restored entry waits for its package: the package arrives, the settings and the token of the backup stay; it stays OFF on purpose
         bound = conn.execute("SELECT 1 FROM ha_bindings WHERE addon_pk = ? LIMIT 1", (existing["id"],)).fetchone()
-        state = "configured" if json.loads(existing["settings"] or "{}") or bound else "uploaded"
+        before = json.loads(existing["manifest"] or "{}")
+        was = before.get(WAS_CONFIGURED)  # (set up, even without any saved value)
+        state = "configured" if was or json.loads(existing["settings"] or "{}") or bound else "uploaded"
         conn.execute(
-            "UPDATE vehicle_addons SET manifest = ?, status = ?, source_id = ?, active = 0, pkg_sha = ? WHERE id = ?",
-            (json.dumps(manifest), state, source_id, pkg_sha, existing["id"]),
+            "UPDATE vehicle_addons SET manifest = ?, kind = ?, status = ?, source_id = ?, active = 0, pkg_sha = ? WHERE id = ?",
+            (json.dumps(manifest), manifest["kind"], state, source_id, pkg_sha, existing["id"]),
         )
-        _take_claims(conn, vehicle_id, existing["id"], manifest)
+        _take_claims(conn, vehicle_id, existing["id"], manifest, fresh=bool(before.get(BARE_PLACE)))
         return existing["id"]
     if existing and source_id is not None and existing["source_id"] is None:
         # the same package, installed from a file or an older built-in offer, now comes from a source: it is taken over (settings, state and entries stay)
@@ -2555,7 +2579,7 @@ def _take_claims(conn: sqlite3.Connection, vehicle_id: int, pk: int, manifest: d
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(stored), pk))
     defaults = {f["key"]: f["default"] for f in manifest.get("settings", []) if "default" in f}
     wanted = wanted_claims(manifest, {**defaults, **stored})  # the fixed ``claims`` and what the person chose in an ``interfaces`` setting
-    claims.register(conn, vehicle_id, pk, wanted)
+    claims.register(conn, vehicle_id, pk, wanted)  # (nothing is forgotten here: on an update the new default rows are not on yet)
     return claims.conflicts(conn, vehicle_id, pk, wanted)
 
 
@@ -2633,37 +2657,69 @@ def start_catalogs(conn: sqlite3.Connection) -> int:
     return changed
 
 
-def restore_all(conn: sqlite3.Connection, vehicle_id: int, entries: list, token_ids: dict, passwords: dict | None = None) -> dict[int, int]:
+MAX_PER_CAR = 200  # packages of one car in a backup; a longer list is refused (vehiclebackup), never cut
+WAS_CONFIGURED = "was_configured"  # in the manifest of a restored entry that waits for its package: it was set up (``add`` reads it)
+BARE_PLACE = "bare_place"  # in the manifest of a place that only keeps the history of removed values: installing into it is a new install
+
+
+def restore_all(
+    conn: sqlite3.Connection,
+    vehicle_id: int,
+    entries: list,
+    token_ids: dict,
+    passwords: dict | None = None,
+    own: dict | None = None,
+) -> dict[int, int]:
     """Integrations and plugins from a vehicle backup: settings and token come back, the package itself is not part of a backup.
     Everything starts OFF. When the same package is already installed on this system it is used at once (still off, to be switched on on purpose);
     otherwise the entry waits as 'missing' until the package is installed from a source (restoresetup.py does that when the person asked for it).
+    ``own`` ({(package id, kind): row}) is what the car itself had installed before a replace: that comes before the install of another car.
     ``passwords`` ({package id: {setting: password}}) is what the secrets block of the backup held; they are stored sealed (vault.py).
     Returns {the number an entry had in the backup: its number here}."""
+    from . import transform
+
     numbers: dict[int, int] = {}
-    for entry in entries[:50]:
+    for entry in entries:
         if not isinstance(entry, dict) or not isinstance(entry.get("addon_id"), str) or not ID.match(entry["addon_id"]):
             continue
         kind = entry.get("kind") if entry.get("kind") in KINDS else "plugin"
+        said = entry.get("manifest")
+        bare = bool(entry.get("bare")) or bool(
+            isinstance(said, dict) and said.get(BARE_PLACE)
+        )  # a place for the history of its values only: it waits and replaces nothing (also one that was backed up again)
+        was = entry.get("status") == "configured" or bool(isinstance(said, dict) and said.get(WAS_CONFIGURED))
         try:
-            manifest = parse_package(json.dumps(entry.get("manifest") or {"id": entry["addon_id"]}).encode())
+            manifest = read_stored(entry.get("manifest") or {"id": entry["addon_id"]})
         except AddonError:
+            logging.getLogger(__name__).warning("Backup restore: the package %s could not be read and is left out", entry["addon_id"])
             continue
         manifest["kind"], manifest["id"] = kind, entry["addon_id"]
+        if bare:
+            manifest[BARE_PLACE] = True
         catalogs = {f["key"] for f in manifest.get("settings", []) if f.get("type") == "items"}  # (their value is a longer text)
+        longer = {f["key"]: f["max_length"] for f in manifest.get("settings", []) if f.get("readonly")}  # (an output box)
+        lists = {f["key"] for f in manifest.get("settings", []) if f.get("type") == "list"}  # (30 rows of long addresses)
         values = {
-            k: str(v)[: item_rows.MAX_VALUE if k in catalogs else 1000]
+            k: str(v)[: item_rows.MAX_VALUE if k in catalogs or k in lists else longer.get(k, 4000)]
             for k, v in (entry.get("settings") or {}).items()
             if isinstance(k, str) and KEY.match(k) and isinstance(v, str | int | float)
         }
-        have = conn.execute(
-            "SELECT manifest, source_id, pkg_sha FROM vehicle_addons WHERE addon_id = ? AND kind = ? AND status != 'missing' AND vehicle_id != ? ORDER BY id LIMIT 1",
-            (entry["addon_id"], kind, vehicle_id),
-        ).fetchone()
+        have = (
+            None
+            if bare
+            else (own or {}).get((entry["addon_id"], kind))
+            or conn.execute(
+                "SELECT manifest, source_id, pkg_sha FROM vehicle_addons WHERE addon_id = ? AND kind = ? AND status != 'missing' AND vehicle_id != ? ORDER BY id LIMIT 1",
+                (entry["addon_id"], kind, vehicle_id),
+            ).fetchone()
+        )
         status = "missing"
         source_id = pkg_sha = None
         if have:
             manifest, source_id, pkg_sha = json.loads(have["manifest"]), have["source_id"], have["pkg_sha"]
-            status = "configured" if values else "uploaded"
+            status = "configured" if values or was else "uploaded"
+        elif was:
+            manifest[WAS_CONFIGURED] = True
         returned = (passwords or {}).get(entry["addon_id"])
         if isinstance(returned, dict):  # the passwords of the backup, for the fields the package declares as passwords
             secret_keys = {f["key"] for f in manifest.get("settings", []) if f.get("type") == "password"}
@@ -2684,7 +2740,7 @@ def restore_all(conn: sqlite3.Connection, vehicle_id: int, entries: list, token_
                 status,
                 json.dumps(_sealed(manifest, values)),
                 token_ids.get(entry.get("token_id")),
-                datetime.now(UTC).isoformat(timespec="seconds"),
+                str(entry.get("created_at") or datetime.now(UTC).isoformat(timespec="seconds"))[:40],  # (the order of the cards)
                 source_id,
                 url,
                 pkg_sha,
@@ -2693,6 +2749,10 @@ def restore_all(conn: sqlite3.Connection, vehicle_id: int, entries: list, token_
         row = conn.execute(
             "SELECT id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, entry["addon_id"])
         ).fetchone()
+        if row and not bare:
+            transform.save(conn, row["id"], entry.get("rules") or {})  # the person's conversions of the values it sends
+            if status != "missing":  # its interfaces are its own again at once (a missing one takes them when it is installed)
+                _take_claims(conn, vehicle_id, row["id"], manifest)
         if row and isinstance(entry.get("id"), int):
             numbers[entry["id"]] = row["id"]
     return numbers
@@ -2929,10 +2989,12 @@ def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
     return out
 
 
-def command_button(conn: sqlite3.Connection, vehicle_id: int, command: str, mode: str | None = None) -> dict | None:
+def command_button(
+    conn: sqlite3.Connection, vehicle_id: int, command: str, mode: str | None = None, installed: list[dict] | None = None
+) -> dict | None:
     """The first RUNNING package of the car that has a button for a command of the standard vocabulary (the Security page asks for ``clear_faults``): ``{"addon": id,
     "button": id of the button}``, else ``None``. A button of a package that is switched off or whose condition (``when``) does not hold is not offered."""
-    for a in list_for(conn, vehicle_id):
+    for a in list_for(conn, vehicle_id) if installed is None else installed:
         if not a.get("active"):
             continue
         for b in a["m"].get("buttons", []):
@@ -3283,8 +3345,8 @@ def clean_settings(manifest: dict, form: dict, old: dict) -> dict:
         if kind in NO_VALUE:
             continue
         raw = (form.get(key) or "").strip()[: 200 if kind != "textarea" else 1000]
-        if kind == "value":
-            values[key] = old.get(key, "")  # a value shown for information: only the service sets it
+        if kind == "value" or f.get("readonly"):
+            values[key] = old.get(key, "")  # shown for information: only the service sets it
         elif kind == "list":
             values[key] = _list_from_form(key, form, f.get("columns", ()), f.get("value_max", 200))
         elif kind == "bool":
@@ -3527,6 +3589,26 @@ def _forget_rows(conn: sqlite3.Connection, addon: dict, before: dict | None, aft
 
     gone = rowsio.all_ids(addon["m"], before)[1] - rowsio.all_ids(addon["m"], after)[1]
     rowsio.forget_signals(conn, addon, gone)
+    dropped = rowsio.own_channels(addon["m"], before) - rowsio.own_channels(addon["m"], after) - set(wanted_claims(addon["m"], after))
+    rowsio.forget_rules(
+        conn, addon, dropped
+    )  # the conversion written in a row goes with the row (or with the channel it was moved away from)
+
+
+def reset_settings(conn: sqlite3.Connection, addon: dict) -> None:
+    """Every setting of one install back to what the package brings (the delete window of the log page): settings, conversions and the own rows go, with
+    what the own rows delivered; the token stays. The rows and interfaces the package switches on by itself are on again, as on a new install. Only what
+    is no longer claimed after that is given up, with its traces and last values (forget.py) - a bridge keeps what it binds (ha_bindings)."""
+    from . import claims, forget, rowsio
+
+    vehicle_id, pk = addon["vehicle_id"], addon["id"]
+    before = set(claims.held_by(conn, vehicle_id, pk))
+    rowsio.forget_signals(conn, addon, rowsio.all_ids(addon["m"], addon.get("vals"))[1])
+    conn.execute("UPDATE vehicle_addons SET settings = '{}', rules = NULL WHERE id = ?", (pk,))
+    _take_claims(conn, vehicle_id, pk, addon["m"], fresh=True)
+    after = set(claims.held_by(conn, vehicle_id, pk))  # only now: the default rows are on again
+    if before - after:
+        forget.channels(conn, vehicle_id, addon["addon_id"], pk, before - after, after)
 
 
 def _sync_chosen(conn: sqlite3.Connection, addon: dict, values: dict) -> None:
@@ -3539,9 +3621,18 @@ def _sync_chosen(conn: sqlite3.Connection, addon: dict, values: dict) -> None:
         or not any(f.get("offers") or item_rows.takes_interfaces(f) for f in m.get("settings", []))
     ):
         return
-    from . import claims
+    _claim(conn, addon["vehicle_id"], addon["id"], addon["addon_id"], wanted_claims(m, values))
 
-    claims.register(conn, addon["vehicle_id"], addon["id"], wanted_claims(m, values))
+
+def _claim(conn: sqlite3.Connection, vehicle_id: int, pk: int, addon_id: str, wanted: list[str]) -> None:
+    """``claims.register``; what the install gives up by it takes its traces and last values along (forget.py)."""
+    from . import claims, forget
+
+    before = set(claims.held_by(conn, vehicle_id, pk))
+    claims.register(conn, vehicle_id, pk, wanted)
+    after = set(claims.held_by(conn, vehicle_id, pk))
+    if before - after:
+        forget.channels(conn, vehicle_id, addon_id, pk, before - after, after)
 
 
 def save_flow_values(conn: sqlite3.Connection, addon: dict, form: dict, keys: set[str]) -> None:
@@ -3631,6 +3722,8 @@ def service_set_diff(conn: sqlite3.Connection, addon: dict, changes: dict) -> tu
     for key in changes:
         if fields[key]["type"] == "value":
             new[key] = form.get(key, "")[:200]  # the service sets what it shows
+        elif fields[key].get("readonly"):
+            new[key] = form.get(key, "")[: fields[key]["max_length"]]
     differs = new != addon["vals"]
     if differs:
         conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(_sealed(addon["m"], new)), addon["id"]))
@@ -3663,6 +3756,10 @@ def update_manifest(
     check_min_app(manifest)
     if needs_package(manifest) and not pkg_sha:
         raise AddonError("addon.err_service_upload")
+    from . import rowsio
+
+    old_rows = set.union(*rowsio.all_ids(addon.get("m") or {}, addon.get("vals")))
+    rowsio.forget_signals(conn, addon, old_rows - set.union(*rowsio.all_ids(manifest, addon.get("vals"))))  # rows the new version drops
     connectors.forget_dropped_signals(
         conn, addon["vehicle_id"], addon["addon_id"], addon.get("m") or {}, manifest
     )  # own channels the new version no longer names go (rule 2026-12-20)
@@ -3670,10 +3767,28 @@ def update_manifest(
         "UPDATE vehicle_addons SET manifest = ?, pkg_sha = COALESCE(?, pkg_sha), source_id = COALESCE(source_id, ?) WHERE id = ?",
         (json.dumps(manifest), pkg_sha, source_id, addon["id"]),
     )
+    from . import claims, forget
+
+    before = set(claims.held_by(conn, addon["vehicle_id"], addon["id"]))
     _take_claims(conn, addon["vehicle_id"], addon["id"], manifest)
     if addon["kind"] == "plugin":  # rows the new version brings start as it asks, at once (else they show No until the app starts again)
         row = conn.execute("SELECT settings FROM vehicle_addons WHERE id = ?", (addon["id"],)).fetchone()
         _start_rows(conn, addon["vehicle_id"], addon["id"], manifest, json.loads(row["settings"] or "{}"))
+    after = set(claims.held_by(conn, addon["vehicle_id"], addon["id"]))  # only now: the default rows are on again
+    if before - after:  # what the new version really gives up takes its traces and last values along (forget.py)
+        row = conn.execute("SELECT settings FROM vehicle_addons WHERE id = ?", (addon["id"],)).fetchone()
+        stored = json.loads(row["settings"] or "{}")
+        shown = {
+            x for f in with_interface_menu(addon.get("m") or {}).get("settings", []) for x in f.get("offers") or ()
+        }  # in a menu before
+        unasked = set()  # still offered and the person never said No (a new menu is only ticked at the next start): not given up
+        for f in with_interface_menu(manifest).get("settings", []):
+            if f.get("offers"):  # (a channel that is new in an answered menu - a fixed claim before - was never asked about either)
+                unasked.update(x for x in f["offers"] if f["key"] not in stored or x not in shown)
+            elif f["type"] == "items":
+                said = item_rows.parse(stored.get(f["key"]))
+                unasked.update(r["interface"] for r in f.get("catalog", []) if r.get("interface") and r["id"] not in said)
+        forget.channels(conn, addon["vehicle_id"], addon["addon_id"], addon["id"], before - after, after | unasked)
     if (
         addon["kind"] == "plugin" and addon.get("token_id") and not needs_token(manifest)
     ):  # the new version has no token: the old one is revoked
@@ -3707,6 +3822,10 @@ def remove(conn: sqlite3.Connection, addon: dict) -> None:
 
     catalogue, own = rowsio.all_ids(addon["m"], addon.get("vals"))
     rowsio.forget_signals(conn, addon, catalogue | own)
+    from . import claims, forget
+
+    given_up = set(claims.held_by(conn, addon["vehicle_id"], addon["id"])) | forget.sent_by(conn, addon["vehicle_id"], addon["addon_id"])
+    forget.channels(conn, addon["vehicle_id"], addon["addon_id"], addon["id"], given_up)  # (before the map of the plugin goes below)
     connectors.forget_own_signals(
         conn, addon["vehicle_id"], addon["addon_id"]
     )  # the own channels named after it go with it (rule 2026-12-20)
@@ -3715,6 +3834,9 @@ def remove(conn: sqlite3.Connection, addon: dict) -> None:
     connectors.set_plugin_debug(conn, addon["vehicle_id"], addon["addon_id"], False)
     if addon["token_id"]:
         connectors.delete_token(conn, addon["token_id"])
+    from . import pagemods
+
+    pagemods.keep_codes_known(conn, addon["vehicle_id"], addon["addon_id"], addon["m"])  # (the entries of its pages stay)
     conn.execute("DELETE FROM addon_deliveries WHERE addon_pk = ?", (addon["id"],))
     conn.execute("DELETE FROM vehicle_addons WHERE id = ?", (addon["id"],))
     from . import oauth

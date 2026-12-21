@@ -99,8 +99,8 @@ def test_done_stands_once_in_the_window_of_edit_and_writes_the_job_and_the_servi
         assert state["done_above_form"], state
         assert json.loads(b.run(DONE_BUTTONS)) == {"all": 1, "shown": 1}, "ONE Done in view - not two"
 
-        # Edit again shuts the window
-        _click(b, "#tmp-edit")
+        # editing takes the card's place (the pencil is gone meanwhile): Cancel in the window shuts it
+        _click(b, "#tmp-job-form [data-eqe-cancel]")
         b.wait_for("document.getElementById('tmp-edit-box').hidden")
         assert _state(b)["edit_exp"] == "false"
 
@@ -109,6 +109,11 @@ def test_done_stands_once_in_the_window_of_edit_and_writes_the_job_and_the_servi
         b.wait_for("!document.getElementById('tmp-edit-box').hidden")
         _type(b, "#tmp-done-form input[name=km]", "123456")
         _click(b, "#tmp-done-form button")
+        b.wait_for("document.getElementById('cdlg').open")  # the question first: what the reset means, from the typed km
+        assert re.search(r"123[.,\s]?456", b.run("document.getElementById('cdlg-m').textContent")), b.run(
+            "document.getElementById('cdlg-m').textContent"
+        )
+        _click(b, "#cdlg-ok")
         b.wait_for(LAST_KM % (json.dumps("Done test"), json.dumps("123456")))
         service = urllib.request.urlopen(f"{base}/v/{slug}/service").read().decode()
         assert "Done test" in service and re.search(r"123[.,   ]?456", service), "the line is in the service book"

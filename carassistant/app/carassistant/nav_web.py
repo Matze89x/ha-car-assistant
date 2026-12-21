@@ -25,6 +25,7 @@ from . import (
     modules,
     navigation,
     pkginstall,
+    pluginsvc,
     regional,
     scanlog,
     scans,
@@ -352,17 +353,20 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
         )  # the newest diagnostic scan a plugin delivered (or the one the person chose), set against the one before
         if scan_view:
             scans.words(scan_view, t, units.of(vehicle), fnum, config.language())
+        installed = addons.list_for(conn, vid) if _may_manage(request) else []  # once for all the buttons below (they only read it)
         clear = (
-            addons.command_button(conn, vid, "clear_faults") if _may_manage(request) else None
+            addons.command_button(conn, vid, "clear_faults", installed=installed) if _may_manage(request) else None
         )  # a plugin that can clear the fault memory of a unit
         scan_btn = (
-            (addons.command_button(conn, vid, "scan", "full") or addons.command_button(conn, vid, "scan")) if _may_manage(request) else None
+            (addons.command_button(conn, vid, "scan", "full", installed) or addons.command_button(conn, vid, "scan", installed=installed))
+            if _may_manage(request)
+            else None
         )  # a plugin that can read the control units: the big button *Start diagnosis* (tab Diagnosis)
         quick_btn = (
-            addons.command_button(conn, vid, "scan", "quick") if scan_btn and _may_manage(request) else None
+            addons.command_button(conn, vid, "scan", "quick", installed) if scan_btn and _may_manage(request) else None
         )  # the same plugin may offer a quick search (the gateway only) next to the full one
         unit_btn = (
-            addons.command_button(conn, vid, "scan_unit") if _may_manage(request) else None
+            addons.command_button(conn, vid, "scan_unit", installed=installed) if _may_manage(request) else None
         )  # ...and a button on every control unit that reads this one again
         ign = status.ignition(live)  # True / False / None (unknown)
         diag_stage = scans.stage(conn, vid) if scan_btn else None
@@ -413,6 +417,8 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
             quick_btn=quick_btn if quick_btn != scan_btn else None,
             unit_btn=unit_btn,
             ign=ign,
+            alarm=status.alarm_state(live),
+            hb=status.parking_brake(live),
             diag_phase=diag_phase,
             diag_asked=diag_asked["ts"] if diag_asked else "",
             diag_kind=diag_asked["kind"] if diag_asked else "",
@@ -563,7 +569,7 @@ async def car_setup_cancel(request: Request, vid: int):
         fresh = _fresh_car(conn, vehicle["id"])
     if not fresh:
         return go(request, f"/v/{vid}")
-    remove_vehicle(vid)
+    await run_in_threadpool(remove_vehicle, vid)
     events.changed()
     return go(request, "/vehicles")
 
@@ -775,6 +781,7 @@ async def factory_reset(request: Request):
             conn.execute(f'DELETE FROM "{name}"')
         sources.seed_defaults(conn)  # like a fresh install: the standard source is always there first
         sources.seed_bundled(conn)  # ... with the packages that came with this version
+    await run_in_threadpool(pluginsvc.forget_all)  # the services stop; their folders (tokens, passwords, data) and the handed-out files go
     folder = config.files_dir()
     for child in folder.iterdir() if folder.is_dir() else []:
         shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink(missing_ok=True)

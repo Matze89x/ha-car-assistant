@@ -39,9 +39,24 @@ SWING_KMH = 10.0
 
 # The parts and how much each counts in the figure
 PARTS = ("throttle", "braking", "corners", "flow", "speed")
+ICONS = {
+    "throttle": "chevron-double-up",
+    "braking": "chevron-double-down",
+    "corners": "car-traction-control",
+    "flow": "equal",
+    "speed": "speedometer",
+}
 WEIGHTS = {"throttle": 20, "braking": 25, "corners": 15, "flow": 25, "speed": 15}
 # The names of the figure: from this figure up (the texts are ``ds.level.<key>``)
-LEVELS = ((90, "glider"), (75, "composed"), (60, "brisk"), (40, "dynamic"), (0, "hotshot"))
+LEVELS = (
+    (95, "glider"),
+    (85, "cruiser"),
+    (75, "composed"),
+    (65, "brisk"),
+    (50, "dynamic"),
+    (35, "curves"),
+    (0, "hotshot"),
+)  # (seven names, owner's choice)
 GOOD_FROM, FINE_FROM = 75, 45  # the colour of a figure: calm from here, middle from here, strong below
 
 
@@ -264,7 +279,8 @@ _COLUMNS = (
 def refresh(conn: sqlite3.Connection, vehicle_id: int, budget: int = 60) -> int:
     """Measure the recorded drives of the car that have no figures yet (or whose positions grew): the newest first, ``budget`` of them at most."""
     rows = conn.execute(
-        "SELECT t.id, (SELECT MAX(p.seq) FROM trip_points p WHERE p.trip_id = t.id) AS last, s.last_seq AS had, s.version AS ver "
+        "SELECT t.id, COALESCE((SELECT MAX(p.seq) FROM trip_points p WHERE p.trip_id = t.id), (SELECT k.first_seq + k.n - 1 FROM trip_packed k WHERE k.trip_id = t.id)) AS last, "
+        "s.last_seq AS had, s.version AS ver "
         "FROM trips t LEFT JOIN trip_style s ON s.trip_id = t.id WHERE t.vehicle_id = ? AND t.source != 'manual' "
         "ORDER BY t.date DESC, t.id DESC LIMIT ?",
         (vehicle_id, MAX_DRIVES),
@@ -273,10 +289,7 @@ def refresh(conn: sqlite3.Connection, vehicle_id: int, budget: int = 60) -> int:
     from . import trips
 
     for r in todo:
-        pts = [
-            (p["lat"], p["lon"], trips._parse_ts(p["ts"]))
-            for p in conn.execute("SELECT lat, lon, ts FROM trip_points WHERE trip_id = ? ORDER BY seq", (r["id"],))
-        ]
+        pts = [(p["lat"], p["lon"], trips._parse_ts(p["ts"])) for p in trips.trip_points(conn, r["id"])]
         m = measure(pts)
         m["score"] = score_of(parts_of(m)) if m["valid"] else None
         conn.execute(

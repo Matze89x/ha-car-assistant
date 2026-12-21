@@ -201,7 +201,7 @@
     if (staged) show(''); else show(t('busy'), 'busy'); /* (the bar says what the note would) */
     apply.hidden = true;
     placed = {};
-    if (insp) insp.hidden = true; /* what the last scan offered is not offered any more: the next answer says what is */
+    if (insp) { insp.hidden = true; insp.querySelector('input').checked = false; } /* what the last scan offered is not offered any more: the next answer says what is */
     busy(true);
     run = me;
     if (staged) {

@@ -26,7 +26,7 @@ LINES = """JSON.stringify((function () {
     };
   }
   var add = document.getElementById('task-add'), edit = document.querySelector('.za-edit form.eq-edit');
-  return {add: lines(add.querySelector('form'), add), edit: lines(edit, edit)};
+  return {add: lines(add.querySelector('form'), add), edit: lines(edit, edit.closest('.za-card'))};  // (the form of a job stands in the card itself: no box of its own)
 })())"""
 
 OPEN_BOTH = """(function () {

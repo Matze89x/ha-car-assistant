@@ -5,7 +5,7 @@ import json
 import logging
 
 import pytest
-from tests.test_web import create_vehicle, slug
+from tests.test_web import allow_online, create_vehicle, slug
 
 from carassistant import chargeproviders, db, stations
 
@@ -244,7 +244,7 @@ def test_a_source_with_a_key_needs_it_and_the_key_is_never_logged(env, monkeypat
     with caplog.at_level(logging.DEBUG), pytest.raises(stations.StationsError) as exc:
         stations.fetch_charge_provider(d, 50.0, 8.0, 15)
     assert (
-        exc.value.args[0] == "err.charge_failed" and "super-secret-key" not in caplog.text
+        exc.value.args[0] == "err.service_unreachable" and "super-secret-key" not in caplog.text
     )  # (the words of charging points, not of fuel stations)
 
 
@@ -257,6 +257,7 @@ def _ev(client):
 
 def test_the_charging_page_of_an_electric_car_searches_and_filters(client, monkeypatch):
     vid = _ev(client)
+    allow_online()  # (the search loads from the internet: only with the permission)
     base = f"/v/{slug(vid)}/fuel"
     asked = []
 
@@ -293,6 +294,7 @@ def test_the_charging_page_of_an_electric_car_searches_and_filters(client, monke
 
 def test_the_plugs_of_the_car_come_from_its_passport(client, monkeypatch):
     vid = _ev(client)
+    allow_online()  # (the search loads from the internet: only with the permission)
     base = f"/v/{slug(vid)}/fuel"
     asked = []
 
@@ -429,4 +431,4 @@ def test_the_map_data_service_falls_back_to_its_mirrors_when_the_main_server_doe
     monkeypatch.setattr(stations.requests, "post", lambda url, **k: (_ for _ in ()).throw(stations.requests.ConnectionError("x")))
     with pytest.raises(stations.StationsError) as exc:
         stations.fetch_osm(50.06, 19.94, 10)
-    assert exc.value.args[0] == "err.stations_failed"
+    assert exc.value.args[0] == "err.service_unreachable"  # (the reason, when it is known)

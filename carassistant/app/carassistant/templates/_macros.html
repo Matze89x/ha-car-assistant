@@ -57,7 +57,7 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 
 {# A closed green ring with a check in it: "all in order" - the picture of a calm tile (status tile, docs/design.md) #}
 {% macro ok_ring() -%}
-<div class="sh-ring"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc" cx="60" cy="60" r="52" stroke-dasharray="326.73 326.73" stroke-dashoffset="0" transform="rotate(-90 60 60)"/></svg><span class="sh-ring-c">{{ icon('check', 34) }}</span></div>
+<div class="sh-ring"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc" cx="60" cy="60" r="52" stroke-dasharray="326.73 326.73" stroke-dashoffset="0" transform="rotate(-90 60 60)"/><path class="sh-check" d="M39 61 L53 75 L81 46"/></svg></div>
 {%- endmacro %}
 
 {# One row of what needs a person's attention (a due job, an appointment): the title, the days and the kilometres under it, the severity at the right. ONE row for
@@ -183,7 +183,7 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
   {%- elif f.kind == 'month_or_date' -%}
     <input type="text" name="{{ f.name }}" value="{{ field_value(val) }}" placeholder="{{ date_placeholder() }}" {{ 'required' if f.required }}{{ cls }}>
   {%- elif f.kind == 'int' and f.dim == 'dist' -%}
-    <input type="text" inputmode="numeric" pattern="[0-9 .,]*" name="{{ f.name }}" value="{{ (fnum(val) if val is number else val) if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}{{ cls }}>
+    <input type="text" inputmode="numeric" pattern="[0-9\s.,']*" name="{{ f.name }}" value="{{ (fnum(val) if val is number else val) if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}{{ cls }}>
   {%- elif f.kind == 'int' -%}
     <input type="number" inputmode="numeric" min="0" step="1" name="{{ f.name }}" value="{{ val if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}{{ cls }}>
   {%- elif f.kind == 'float' -%}
@@ -309,18 +309,13 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 <button type="button" class="button labelled" data-open="invdlg" aria-haspopup="dialog" title="{{ _('inv.dlg_title') }}" aria-label="{{ _('inv.dlg_title') }}">{{ icon('upload', 18) }}<span class="lbl">{{ _('inv.scan') }}</span></button>
 {%- endmacro %}
 
-{# ``rec_back``: the page has record cards that open in place (a tap on a card turns it into its form): while one is open the header shows a Back arrow that closes it (static/app.js, "record cards"). #}
+{# ``rec_back``: the page has record cards that open in place (the pencil of a card turns it into its form): while one is open the header shows a Back arrow that closes it (static/app.js, "record cards"). #}
 {# The line under the title: the name of the car; where no car belongs to the page (the cars themselves, About, the account ...) ``about`` = ONE short sentence says what the page is for. #}
 {% macro page_head(ic, title, sub=none, tabs=true, tag='h1', help=none, rec_back=false, about=none) -%}
 <div class="page-head">{% if rec_back %}<button type="button" class="rec-back back-btn" data-rec-back aria-label="{{ _('btn.back') }}" title="{{ _('btn.back') }}">{{ icon('chevron-left', 22) }}</button>{% endif %}{% if back_href %}<a class="back-btn{{ ' deep' if back_deep }}" href="{{ base }}{{ back_href }}" aria-label="{{ _('btn.back') if back_deep else _('nav.more') }}" title="{{ _('btn.back') if back_deep else _('nav.more') }}">{{ icon('chevron-left', 22) }}</a>{% endif %}<div class="ph-t">{% set hd = bundle_head if (tabs and section_tabs and bundle_head) else none %}<{{ tag }}>{{ icon(hd.icon if hd else ic, 26) }}<span>{{ hd.title if hd else title }}</span></{{ tag }}>{% set subline = (v.name if v else none) if sub is none else sub %}{% if subline %}<div class="ph-s"{{ ' data-car' if sub is none }}>{{ subline }}{% if sub is none and switch_vehicles %}<button type="button" class="cur-switch" data-open="vsw" aria-label="{{ _('nav.change') }}" title="{{ _('nav.change') }}">{{ icon('swap', 15) }}</button>{% endif %}</div>{% elif about %}<div class="ph-s ph-about">{{ about }}</div>{% endif %}</div>{% if caller or help %}<div class="actions">{% if help %}{{ help_btn(help) }}{% endif %}{% if caller %}{{ caller() }}{% endif %}</div>{% endif %}</div>
 {% if section_tabs and tabs %}<nav class="seg-tabs{{ ' fold' if section_tabs[0].fold and section_tabs|selectattr('icon')|list|length == section_tabs|length }}" aria-label="{{ v.name }}">{% for st in section_tabs %}<a href="{{ base }}{{ st.href }}" class="{{ 'on' if st.on }}" title="{{ st.title }}" aria-label="{{ st.title }}"{% if st.on %} aria-current="page"{% endif %}>{% if st.icon %}{{ icon(st.icon, 18) }}{% endif %}<span>{{ st.title }}</span></a>{% endfor %}</nav>{% endif %}
 {% if tabs %}<div class="notice-slot" aria-live="polite"></div>{% endif %}
 {%- endmacro %}
-
-{# Labels of the widget settings (one entry per option and choice; add the next widget's options here) #}
-{% set WD_LABELS = {'channels': _('wd.channels'), 'channels.auto': _('wd.channels_auto'), 'channels.count': _('wd.channels_count'), 'design': _('wd.design'), 'design.drums': _('wd.design_drums'), 'design.tile': _('wd.design_tile'), 'design.plate': _('wd.design_plate'), 'columns': _('wd.columns'), 'columns.auto': _('wd.columns_auto'), 'columns.one': _('wd.columns_one'), 'columns.two': _('wd.columns_two'), 'detail': _('wd.detail'), 'detail.simple': _('wd.detail_simple'), 'detail.normal': _('wd.detail_normal'), 'detail.detailed': _('wd.detail_detailed'), 'from': _('wd.from'), 'from.always': _('wd.from_always'), 'from.d90': _('wd.from_days', n=90), 'from.d30': _('wd.from_days', n=30), 'from.d14': _('wd.from_days', n=14), 'from.d7': _('wd.from_days', n=7), 'from.w90': _('wd.from_work', km=fnum(3000) if fnum is defined else 3000, u=units.dist_unit if units is defined else 'km', days=90), 'from.w30': _('wd.from_work', km=fnum(1000) if fnum is defined else 1000, u=units.dist_unit if units is defined else 'km', days=30), 'from.over': _('wd.from_over'), 'from.warn': _('wd.from_warn'), 'from.p50': _('wd.from_level', n=50), 'from.p25': _('wd.from_level', n=25), 'from.p15': _('wd.from_level', n=15), 'soot_warn': _('dpf.o_warn'), 'soot_red': _('dpf.o_red'), 'ash_max': _('dpf.o_ash'), 'soot_warn.off': _('dpf.o_off'), 'soot_red.off': _('dpf.o_off'), 'ash_max.off': _('dpf.o_off')} %}
-{% for g in ('drive', 'energy', 'charge', 'temp', 'engine', 'body', 'other') %}{% set _y = WD_LABELS.update({'channels.g.' ~ g: _('cd.g.' ~ g)}) %}{% endfor %}
-{% for g in (10, 15, 20, 25, 30, 40, 50, 60, 80, 100) %}{% set _x = WD_LABELS.update({'soot_warn.' ~ g: _('dpf.o_grams', n=g), 'soot_red.' ~ g: _('dpf.o_grams', n=g), 'ash_max.' ~ g: _('dpf.o_grams', n=g)}) %}{% endfor %}
 
 {# The odometer as drums (one cell per digit, the last in the accent colour); needs `odometer`. #}
 {% macro odo_drum() -%}
@@ -338,7 +333,7 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 {% macro odo_form(hidden=false) -%}
 <form class="odo-entry"{{ ' hidden' if hidden }} method="post" action="{{ base }}/v/{{ v.slug }}/odometer/quick"{% if odo_scan_on %} data-scan="{{ base }}/v/{{ v.slug }}/odometer/scan" data-scanjob="{{ base }}/v/{{ v.slug }}/odometer/scan/job" {{ scan_prog_t() }} data-t-busy="{{ _('odo.scan_busy') }}" data-t-ok="{{ _('odo.scan_ok') }}" data-t-none="{{ _('odo.scan_none') }}" data-t-err="{{ _('odo.scan_err') }}" data-t-odd="{{ _('odo.scan_odd') }}"{% endif %}>
   <div class="odo-box">
-    <input type="text" name="odometer" inputmode="numeric" pattern="[0-9 .,]*" maxlength="9" autocomplete="off" placeholder="{{ fnum(units.d(odometer)|round|int) if odometer is not none else '000000' }}" aria-label="{{ _('f.odometer') }}" required>
+    <input type="text" name="odometer" inputmode="numeric" pattern="[0-9\s.,']*" maxlength="9" autocomplete="off" placeholder="{{ fnum(units.d(odometer)|round|int) if odometer is not none else '000000' }}" aria-label="{{ _('f.odometer') }}" required>
     {% if odo_scan_on %}<span class="odo-pick"><button type="button" class="odo-cam" data-scan-btn aria-label="{{ _('odo.photo') }}" title="{{ _('odo.photo') }}">{{ icon('camera', 20) }}</button><input type="file" accept="image/*" data-scan-file hidden></span>{% endif %}
     <button class="odo-go" aria-label="{{ _('btn.save') }}" title="{{ _('btn.save') }}">{{ icon('enter', 18) }}</button>
   </div>
@@ -380,6 +375,11 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 {%- if st.since_warm is none %}{{ _('kt.warm_none', days=st.days) }}{% elif bare %}{% if st.since_warm == 0 %}{{ _('kt.ago_today') }}{% elif st.since_warm == 1 %}{{ _('kt.ago_yesterday') }}{% else %}{{ _('kt.ago', n=st.since_warm) }}{% endif %}{% elif st.since_warm == 0 %}{{ _('kt.warm_today') }}{% elif st.since_warm == 1 %}{{ _('kt.warm_yesterday') }}{% else %}{{ _('kt.warm_ago', n=st.since_warm) }}{% endif -%}
 {%- endmacro %}
 
+{# the drive that is being recorded right now (the position card of Home, the Trips page) #}
+{% macro rec_bar(drive) -%}
+<div class="pos-rec"><i></i><div><b>{{ _('loc.recording') }}</b><span>{{ _('loc.rec_since', time=drive.since) }}{% if drive['from'] %} · {{ _('loc.rec_from', place=drive['from']) }}{% endif %} · {{ drive.km }}</span></div></div>
+{%- endmacro %}
+
 {% macro widget(ic, chip, title, href=none, size='s', tone='', id=none, meta='', meta_title='', live_age=none) -%}
 {% if href %}<a class="wd {{ size }} {{ tone }} wc-{{ chip }}"{% if id %} id="{{ id }}"{% endif %} href="{{ base }}/v/{{ v.slug }}{{ href }}">{% else %}<section class="wd {{ size }} {{ tone }} wc-{{ chip }}"{% if id %} id="{{ id }}"{% endif %}>{% endif %}
   <div class="wd-h"><span class="mi-ic {{ chip }}">{{ icon(ic, 17) }}</span><span class="wd-t">{{ title }}</span>{% if live_age is not none %}<span class="wd-meta-r wd-live"><i></i>{{ _('loc.live') }} <b data-age="{{ live_age }}">({{ live_age }} s)</b></span>{% elif meta %}<span class="wd-meta-r"{% if meta_title %} title="{{ meta_title }}"{% endif %}>{{ icon('clock', 12) }} {{ meta }}</span>{% endif %}{% if href %}{{ icon('chevron', 16) }}{% endif %}</div>
@@ -399,7 +399,7 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 
 {# A setting as a switch row: text left, Yes / No, the round-cornered switch right. ONE place for every on/off setting (the look is in pc-core.css, .sw-row). #}
 {% macro switch_row(name, label, on, value='1', hint='', required=False, form_id='', confirm_off='') %}
-<label class="nm-row sw-row"><span class="nm-t">{{ label }}{% if hint %}<small class="muted">{{ hint }}</small>{% endif %}</span><span class="switch"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if confirm_off %} data-confirm-off="{{ confirm_off }}"{% endif %} {{ 'checked' if on }}{{ ' required' if required }}{{ ' form="' ~ form_id ~ '"' if form_id }}><span></span></span></label>
+<label class="nm-row sw-row"><span class="nm-t">{{ label }}{% if hint %}<small class="muted">{{ hint }}</small>{% endif %}</span><span class="switch"><input type="checkbox" name="{{ name }}" value="{{ value }}"{% if confirm_off %} data-confirm-off="{{ confirm_off }}"{% endif %} {{ 'checked' if on }}{{ ' required' if required }}{% if form_id %} form="{{ form_id }}"{% endif %}><span></span></span></label>
 {% endmacro %}
 
 {# The repetition of an appointment (repeat.py): ONE select ("Never" ... "Yearly") and, only while it is not "Never" (pc-core.css hides .rep-more then), the

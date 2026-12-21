@@ -36,7 +36,7 @@ ENTITY = re.compile(r"[a-z][a-z0-9_]{0,40}\.[a-z0-9_]{1,100}")  # <domain>.<obje
 ATTRIBUTE = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,63}")
 GONE = {"unavailable", "unknown", "none", "null", "nan", ""}  # states that carry no value
 # the problems that say "the state is something else than the row needs": the value may be an attribute of the entity
-POINTS_TO_ATTRIBUTE = frozenset({"number", "state", "words", "vin"})
+POINTS_TO_ATTRIBUTE = frozenset({"number", "state", "words", "alarm_word", "vin"})
 HINTS = {"attribute": "hab.p.try_attribute", "unit": "hab.p.try_unit"}  # (see ``_hint``)
 NOT_AN_ATTRIBUTE = frozenset(  # what Home Assistant puts on nearly every entity to describe it: nothing a row would read
     {"friendly_name", "icon", "entity_picture", "supported_features", "attribution", "editable", "restored", "id"}
@@ -458,6 +458,39 @@ def read_state(slot: cat.Slot, state: dict, opts: dict) -> Reading:
     return Reading(ok=True, value=found, raw=text[:40])
 
 
+# what an alarm panel says (``alarm_control_panel`` and plain words); ``arming`` is not armed yet, ``pending`` (the delay before it goes off) still is
+ALARM_WORDS = {  # gesichert = armed, ungesichert = disarmed, alarm = triggered, aus = off (the four states of the channel)
+    **dict.fromkeys(("disarmed", "disarming", "arming", "unscharf", "ungesichert", "entsichert"), "disarmed"),
+    **dict.fromkeys(
+        (
+            "armed",
+            "armed_home",
+            "armed_away",
+            "armed_night",
+            "armed_vacation",
+            "armed_custom_bypass",
+            "pending",
+            "scharf",
+            "gesichert",
+            "aktiviert",
+        ),
+        "armed",
+    ),
+    **dict.fromkeys(("triggered", "alarm", "ausgelöst", "ausgeloest"), "triggered"),
+    **dict.fromkeys(("off", "aus", "ausgeschaltet", "deaktiviert", "disabled"), "off"),
+}
+
+
+def read_alarm(slot: cat.Slot, state: dict, opts: dict) -> Reading:
+    """The alarm system as armed / disarmed / triggered / off (``connectors.ALARM_STATES``)."""
+    value, _unit = _source(state, opts)
+    text = str(value).strip()
+    found = ALARM_WORDS.get(_word(text))
+    if found is None:
+        raise _Problem("alarm_word", text[:30])
+    return Reading(ok=True, value=found, raw=text[:40])
+
+
 def read_label(slot: cat.Slot, state: dict, opts: dict) -> Reading:
     """A short word as it is: the mode a wallbox is in (a town or a street may be longer)."""
     value, _unit = _source(state, opts)
@@ -503,6 +536,7 @@ def read_command(slot: cat.Slot, state: dict, opts: dict) -> Reading:
 READERS = {
     "command": read_command,
     "state": read_state,
+    "alarm": read_alarm,
     "label": read_label,
     "fault": read_fault,
     "number": read_number,
@@ -1388,6 +1422,9 @@ def describe(slot: cat.Slot, reading: Reading | None, t) -> dict:
         origin = t("hab.state", raw=reading.raw) if reading.raw else ""
     elif slot.kind == "command":
         text = t("hab.cmd_ready")
+        origin = t("hab.state", raw=reading.raw) if reading.raw else ""
+    elif slot.kind == "alarm":
+        text = t(f"sec.alarm_{reading.value}")
         origin = t("hab.state", raw=reading.raw) if reading.raw else ""
     elif slot.kind == "state":
         text = t(f"hab.cs.{reading.value}")

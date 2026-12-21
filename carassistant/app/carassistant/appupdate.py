@@ -101,14 +101,15 @@ def plugin_updates(conn: sqlite3.Connection) -> int:
 
 def status(conn: sqlite3.Connection) -> dict:
     latest = db.get_setting(conn, "app.update.latest", "")
+    packages = package_updates(conn)  # read once: it reads every installed package
     return {
         "enabled": enabled(conn),
         "latest": latest,
         "stage": db.get_setting(conn, "app.update.stage", ""),
         "checked": db.get_setting(conn, "app.update.checked", ""),
         "newer": bool(latest) and sources.is_newer(latest, __version__),
-        "plugins": plugin_updates(conn),
-        "packages": package_updates(conn),
+        "plugins": len(packages),
+        "packages": packages,
         "new": sources.new_offers(conn),
     }
 

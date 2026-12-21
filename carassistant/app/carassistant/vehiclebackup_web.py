@@ -86,9 +86,11 @@ def _opened(request: Request, new_id: int, created: bool = True, message: str = 
     return go(request, f"/v/{row['slug']}/plugins" if row["need"] or to_plugins else f"/v/{row['slug']}", message)
 
 
-def _question(request: Request, token: str, existing, data: dict, passphrase: str = "", locked: bool = False, plan=(), status: int = 200):
+def _question(
+    request: Request, token: str, existing, data: dict, passphrase: str = "", locked: bool = False, plan=(), running=(), status: int = 200
+):
     """The page that asks before a restore: replace or copy (the car is already here), the passphrase (the backup holds secrets), and whether to fetch and set up
-    the packages the car had (``plan``: what would be fetched, from where)."""
+    the packages the car had (``plan``: what would be fetched, from where; ``running``: what ran and is installed here already)."""
     return render(
         request,
         "restore_confirm.html",
@@ -99,6 +101,7 @@ def _question(request: Request, token: str, existing, data: dict, passphrase: st
         passphrase=passphrase,
         locked=locked,
         plan=plan,
+        running=running,
         nav="vehicles",
     )
 
@@ -113,8 +116,8 @@ def handle_backup(request: Request, raw: zipsource.Source, back: str, passphrase
         new_id = None
         with db.tx() as conn:
             existing = vehiclebackup.find_existing(conn, data)
-            plan = restoresetup.plan(conn, data, secret)
-            if existing is None and not locked and not plan:  # a car this system does not know, nothing to fetch: simply restore it
+            plan, running = restoresetup.plan(conn, data, secret), restoresetup.running(conn, data)
+            if existing is None and not locked and not plan and not running:  # an unknown car, nothing to set up: restore
                 new_id = vehiclebackup.restore(conn, raw, passphrase)
             else:
                 existing = dict(existing) if existing else None
@@ -125,7 +128,7 @@ def handle_backup(request: Request, raw: zipsource.Source, back: str, passphrase
     # the car is already here, or the secrets are locked: keep the file for a moment and ask what to do
     token = secrets.token_urlsafe(16)
     zipsource.keep(raw, _pending_dir() / f"restore-{token}.zip")
-    return _question(request, token, existing, data, passphrase, locked, plan)
+    return _question(request, token, existing, data, passphrase, locked, plan, running)
 
 
 @app.post("/vehicles/restore")
@@ -179,10 +182,10 @@ def vehicle_restore_ask(request: Request):
         with db.tx() as conn:
             existing = vehiclebackup.find_existing(conn, data)
             existing = dict(existing) if existing else None
-            plan = restoresetup.plan(conn, data)
+            plan, running = restoresetup.plan(conn, data), restoresetup.running(conn, data)
     except vehiclebackup.VehicleBackupError as exc:
         return go(request, "/vehicles", str(exc))
-    return _question(request, token, existing, data, "", locked, plan)
+    return _question(request, token, existing, data, "", locked, plan, running)
 
 
 @app.post("/vehicles/restore/confirm")
@@ -230,4 +233,8 @@ def _confirmed(request: Request, form: dict, token: str, path, mode: str):
         restoresetup.run(new_id, data, secret) if setup else []
     )  # the person's click on "Restore and set up" is the consent to fetch and set up
     message = "vb_restored" if not results else ("vb_setup_done" if all(r["ok"] for r in results) else "vb_setup_partly")
+    with db.tx() as conn:
+        here = {r[0] for r in conn.execute("SELECT addon_id FROM vehicle_addons WHERE vehicle_id = ?", (new_id,))}
+    if {e["addon_id"] for e in restoresetup.entries_of(data)} - here:  # never silently: a package of the backup is not on the car
+        message = "vb_left_out"
     return _opened(request, new_id, created=not (mode == "replace" and target), message=message, to_plugins=bool(results))

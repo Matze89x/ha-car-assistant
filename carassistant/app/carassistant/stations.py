@@ -51,6 +51,23 @@ class StationsError(RuntimeError):
     """``args[0]`` is an i18n key."""
 
 
+def _why(exc: Exception, other: str, keyed: bool = False) -> str:
+    """The reason of a failed request in words a person can act on: the service is overloaded, has a fault, is too slow, cannot be reached, or does
+    not accept the key (``keyed``: it got one). ``other`` where none of that is known. Never the address of the request (it may hold the key)."""
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    if status == 429:
+        return "err.service_busy"
+    if keyed and status in (401, 403):
+        return "err.service_key"
+    if status and status >= 500:
+        return "err.service_down"
+    if isinstance(exc, requests.Timeout):  # (before ConnectionError: a connect timeout is both)
+        return "err.service_timeout"
+    if isinstance(exc, requests.ConnectionError):
+        return "err.service_unreachable"
+    return other
+
+
 @dataclass
 class Station:
     name: str
@@ -229,10 +246,10 @@ def fetch_tankerkoenig(lat: float, lon: float, radius: float, fuel: str) -> list
         except (requests.RequestException, ValueError) as exc:
             log.warning("Tankerkönig request failed: %s", type(exc).__name__)  # never log the URL (contains the key)
             note_key_state("unreachable")
-            raise StationsError("err.stations_failed") from None
+            raise StationsError(_why(exc, "err.stations_failed", keyed=True)) from None
         note_key_state(_key_state_of(payload))
         if not payload.get("ok"):
-            raise StationsError("err.stations_failed")
+            raise StationsError("err.service_key" if _key_state_of(payload) == "rejected" else "err.stations_failed")
         _store(cache_key, payload)
     stations = normalize_tankerkoenig(payload, fuel, (lat, lon))
     return [s for s in stations if s.distance_km <= radius]
@@ -269,8 +286,8 @@ def fetch_osm(lat: float, lon: float, radius: float) -> list[Station]:
     )
     try:
         data = _overpass(query, 20)
-    except (requests.RequestException, ValueError):
-        raise StationsError("err.stations_failed") from None
+    except (requests.RequestException, ValueError) as exc:
+        raise StationsError(_why(exc, "err.stations_failed")) from None
     return _store(cache_key, normalize_overpass(data, (lat, lon)))
 
 
@@ -296,7 +313,7 @@ def fetch_provider(defn: dict, lat: float, lon: float, radius: float, fuel: str)
             items = fuelproviders.parse(defn, resp.json(), fuel)
         except (requests.RequestException, ValueError) as exc:
             log.warning("Fuel provider %s failed: %s", defn["id"], type(exc).__name__)  # never log the URL (it may hold a key)
-            raise StationsError("err.stations_failed") from None
+            raise StationsError(_why(exc, "err.stations_failed", keyed=bool(key))) from None
         _store(cache_key, items)
     out = []
     for s in items:
@@ -468,8 +485,8 @@ def fetch_osm_charge(lat: float, lon: float, radius: float) -> list[Station]:
     query = f'[out:json][timeout:25];(node["amenity"="charging_station"]{around};way["amenity"="charging_station"]{around};);out center tags 150;'
     try:
         data = _overpass(query, 25)
-    except (requests.RequestException, ValueError):
-        raise StationsError("err.charge_failed") from None
+    except (requests.RequestException, ValueError) as exc:
+        raise StationsError(_why(exc, "err.charge_failed")) from None
     return _store(cache_key, normalize_overpass_charge(data, (lat, lon)))
 
 
@@ -493,7 +510,7 @@ def fetch_charge_provider(defn: dict, lat: float, lon: float, radius: float) -> 
             log.warning(
                 "Charging provider %s failed: %s", defn["id"], type(exc).__name__
             )  # never log the URL or the headers (they may hold a key)
-            raise StationsError("err.charge_failed") from None
+            raise StationsError(_why(exc, "err.charge_failed", keyed=bool(key))) from None
         _store(cache_key, items)
     out = []
     for s in items:

@@ -40,7 +40,7 @@ def test_notifications_are_one_matrix_under_user_and_nothing_under_car(client):
     r = client.post("/settings/notifications", data={"service": "notify.mobile_app_my_phone"})  # only the way to be told
     assert r.status_code == 303
     with db.tx() as conn:
-        assert notify.prefs(conn, uid) == {"service": "mobile_app_my_phone", "events": [], "enabled": True}  # prefix dropped
+        assert notify.prefs(conn, uid) == {"service": "mobile_app_my_phone", "events": ["alarm"], "enabled": True}  # prefix dropped
     r = client.post(
         "/settings/notifications/matrix",
         data={f"ev_{vid}": ["maint_due", "bogus", "reminder"], "ev_new": ["trip_end"], "gen": ["addon_update", "x"]},

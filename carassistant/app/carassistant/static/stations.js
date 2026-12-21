@@ -8,7 +8,25 @@
   var lat = document.getElementById("st-lat"), lon = document.getElementById("st-lon"), car = document.getElementById("st-car");
   var bar = document.getElementById("st-bar"), nocar = document.getElementById("st-nocar");
   var locked = me.classList.contains("off");  // the search waits for a key: nothing to open, nothing to take away
-  function say(text) { if (msg) { msg.textContent = text; msg.hidden = !text; } }
+  var card = form.closest(".stn-card"), wait = document.getElementById("st-wait");
+  // the box where the results appear: a problem (warning), or the search that runs (the results of before are hidden while it turns)
+  function say(text) { if (msg) { msg.querySelector("p").textContent = text; msg.hidden = !text; } }
+  function busy(what) {
+    if (!wait || !card) { return; }
+    var p = wait.querySelector("p");
+    p.textContent = p.getAttribute("data-" + (what || "search"));
+    say("");
+    wait.hidden = false;
+    card.classList.add("searching");
+  }
+  function idle() { if (wait && card) { wait.hidden = true; card.classList.remove("searching"); } }
+  // the SAME search again (the tab that is chosen, the same address): the browser would only jump to the anchor and the ring would turn for good - load it again
+  function same(url) { return url.pathname + url.search === location.pathname + location.search; }
+  function formUrl() {
+    var url = new URL(form.getAttribute("action"), location.href);
+    url.search = new URLSearchParams(new FormData(form)).toString();
+    return url;
+  }
   function openAddress() { if (addr && !locked) { addr.hidden = false; } }
   // no position of the car and none of the phone: the address is the only way
   function addressOnly() {
@@ -33,15 +51,32 @@
     say("");
     if (!can) { addressOnly(); say(form.getAttribute("data-nogeo")); return; }
     me.classList.add("off");
+    busy("locate");
     navigator.geolocation.getCurrentPosition(function (p) {
       if (addrIn) { addrIn.value = ""; }  // the position of the phone is the place now, not an address typed before
       lat.value = p.coords.latitude.toFixed(5);
       lon.value = p.coords.longitude.toFixed(5);
-      form.submit();
-    }, function () { me.classList.remove("off"); addressOnly(); say(form.getAttribute("data-denied")); }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
+      busy();
+      if (same(formUrl())) { location.reload(); } else { form.submit(); }
+    }, function () { me.classList.remove("off"); idle(); addressOnly(); say(form.getAttribute("data-denied")); }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 });
   });
   // an address that is sent (Enter or the button) is the place: a position of the phone from before is forgotten
-  form.addEventListener("submit", function () { if (addrIn && addrIn.value.trim()) { lat.value = ""; lon.value = ""; } });
+  form.addEventListener("submit", function (e) {
+    if (!addrIn || !addrIn.value.trim()) { return; }
+    lat.value = ""; lon.value = ""; busy();
+    if (same(formUrl())) { e.preventDefault(); location.reload(); }
+  });
+  // every other way into a search (the car, the sort, the power): the box says at once that something happens
+  if (card) {
+    card.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href*='go=1']");
+      if (a && !locked && !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !a.classList.contains("off")) {
+        busy();
+        if (same(new URL(a.href, location.href))) { e.preventDefault(); location.reload(); }
+      }
+    });
+  }
+  window.addEventListener("pageshow", function (e) { if (e.persisted) { idle(); me.classList.remove("off"); } });  // "back" shows the page as it was left
   // the car button must search around the car: forget a position that came from the phone
   if (car) { car.addEventListener("click", function () { lat.value = ""; lon.value = ""; if (addrIn) { addrIn.value = ""; } }); }
 })();

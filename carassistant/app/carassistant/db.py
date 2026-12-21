@@ -179,6 +179,14 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_106.sql").read_text(
         encoding="utf-8"
     ),  # plugin_state: the last value of every name a plugin sent (connectors.note_state)
+    (SCHEMA_DIR / "migrations_107.sql").read_text(encoding="utf-8"),  # vehicle_track: index of the points without a trip (trips.running)
+    (SCHEMA_DIR / "migrations_108.sql").read_text(
+        encoding="utf-8"
+    ),  # traces of removed signals and of plugins that are gone (data points, map, history)
+    (SCHEMA_DIR / "migrations_109.sql").read_text(encoding="utf-8"),  # trip_packed: the route of an older drive as one record (routes.py)
+    (SCHEMA_DIR / "migrations_110.sql").read_text(
+        encoding="utf-8"
+    ),  # the alarm message is on by default: saved choices get it once (notify.py)
 ]
 
 

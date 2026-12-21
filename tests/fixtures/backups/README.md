@@ -14,3 +14,5 @@ Format 1 was made with Car Assistant 0.5.36 (system schema 61). Format 2 (0.5.37
 more tables of a car are part of the backup, installed packages remember their source.
 Format 3 (0.7.3): the files of the page Files (`file_folders`, `file_items`, `files/explorer/<id>`, `with_files`); made once from the car of format 2 with three files in
 three folders. The papers of older formats (`files/documents/...`) come back as files in the folder Documents.
+System format 3 (0.9.2): the own price sources (`fuelproviders/`, `chargeproviders/`); made once from the system of format 2 with the three files of the
+car of format 3, one own source of each kind, made-up keys for the price services and a login that asks to be done again (database schema 107).

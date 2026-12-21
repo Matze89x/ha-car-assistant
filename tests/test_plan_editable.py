@@ -355,6 +355,8 @@ def test_the_settings_page_of_an_integration_has_its_settings_and_its_uninstall_
     assert "addon-danger" in page and "Uninstall" in page  # but it is removed here, too (every package has a settings page)
     assert f"/plugins/{pk}/logs" not in client.get(f"/v/{slug}/integrations").text  # no log button on its card either
     assert f"/integrations/{pk}/delete" in client.get(f"/v/{slug}/integrations").text  # ... but the card is where it is uninstalled
+    log = client.get(f"/v/{slug}/integrations/{pk}/logs").text
+    assert "#log-set" not in log  # no button to a switch that is not on the settings page
 
 
 def test_a_plugin_keeps_its_log_its_bar_card_and_its_uninstall_card(client):

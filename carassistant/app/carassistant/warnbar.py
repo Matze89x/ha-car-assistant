@@ -41,6 +41,7 @@ FIELDS: tuple[dict, ...] = (
     {"id": "coolant", "label": "wbar.set_coolant", "icon": "coolant-temperature", "tab": None, "path": ""},
     {"id": "closures", "label": "wbar.set_closures", "icon": "car-door", "tab": "security", "path": "/security"},
     {"id": "unlocked", "label": "wbar.set_unlocked", "icon": "lock-open-variant", "tab": "security", "path": "/security"},
+    {"id": "alarm", "label": "wbar.set_alarm", "icon": "shield-car", "tab": "security", "path": "/security"},
     {"id": "handbrake", "label": "wbar.set_handbrake", "icon": "car-brake-parking", "tab": None, "path": ""},
     {"id": "lights", "label": "wbar.set_lights", "icon": "car-light-high", "tab": None, "path": ""},
     {"id": "frost", "label": "wbar.set_frost", "icon": "snowflake", "tab": None, "path": ""},
@@ -143,6 +144,7 @@ CHANNELS: dict[str, tuple[str, ...]] = {
     "brakefluid": ("brake_fluid_low",),
     "unlocked": ("locked",),
     "handbrake": ("parking_brake", "ignition"),
+    "alarm": ("alarm_state",),
     "lights": ("lights", "ignition"),
     "frost": ("outside_temp_c",),
     "climate": ("climate_on",),
@@ -443,6 +445,9 @@ def build(
         if out_c is not None and out_c <= lim["frost_c"]:
             items.append(_item("frost", "soon", f"{fnum(units_.t(out_c), 0)} {units_.temp_unit}", t("wbar.frost")))
 
+    if "alarm" not in off and status.alarm_state(live) == "triggered":
+        items.append(_item("alarm", "overdue", t("wbar.triggered"), t("wbar.alarm")))
+
     if "unlocked" not in off and ign is not True and status.lock(live) is False:
         items.append(_item("unlocked", "overdue", t("wbar.not_locked"), t("wbar.unlocked")))
 
@@ -555,6 +560,7 @@ def demo(t: Callable[..., str], units_, fnum: Callable[..., str]) -> list[dict]:
         _item("oiltemp", "soon", f"{fnum(units_.t(134), 0)} {units_.temp_unit}", t("wbar.oiltemp")),
         _item("brakefluid", "overdue", t("wbar.refill"), t("wbar.brakefluid")),
         _item("unlocked", "overdue", t("wbar.not_locked"), t("wbar.unlocked")),
+        _item("alarm", "overdue", t("wbar.triggered"), t("wbar.alarm")),
         _item("handbrake", "soon", t("wbar.not_applied"), t("wbar.handbrake")),
         _item("lights", "soon", t("wbar.on"), t("wbar.lights")),
         _item("frost", "soon", f"{fnum(units_.t(2), 0)} {units_.temp_unit}", t("wbar.frost")),

@@ -1,5 +1,5 @@
 {% from "_macros.html" import icon, sub_h, form_bar, switch_row, help_link with context %}
-{% set EV = {'maint_due': _('notify.ev_maint_due'), 'appointment': _('notify.ev_appointment'), 'reminder': _('notify.ev_reminder'), 'plan': _('notify.ev_plan'), 'car_message': _('notify.ev_car_message'), 'open_closure': _('notify.ev_open_closure'), 'low_energy': _('notify.ev_low_energy'), 'low_energy2': _('notify.ev_low_energy2'), 'tyre_pressure': _('notify.ev_tyre_pressure'), 'trip_end': _('notify.ev_trip_end'), 'refuel': _('notify.ev_refuel'), 'short_trips': _('notify.ev_short_trips')} %}
+{% set EV = {'maint_due': _('notify.ev_maint_due'), 'appointment': _('notify.ev_appointment'), 'reminder': _('notify.ev_reminder'), 'plan': _('notify.ev_plan'), 'car_message': _('notify.ev_car_message'), 'open_closure': _('notify.ev_open_closure'), 'alarm': _('notify.ev_alarm'), 'low_energy': _('notify.ev_low_energy'), 'low_energy2': _('notify.ev_low_energy2'), 'tyre_pressure': _('notify.ev_tyre_pressure'), 'trip_end': _('notify.ev_trip_end'), 'refuel': _('notify.ev_refuel'), 'short_trips': _('notify.ev_short_trips')} %}
 {% set GEN = {'addon_update': _('notify.ev_addon_update')} %}
 {% set LEAD = {1: _('notify.lead_1'), 3: _('notify.lead_3'), 7: _('notify.lead_7'), 14: _('notify.lead_14'), 30: _('notify.lead_30')} %}
 {# The threshold of the low tank / battery message: right under its switch, shown while the switch is on. Empty = the yellow level of the car. #}
@@ -86,6 +86,8 @@
         {% if shown|length < notify_events|length %}<p class="hint nm-later">{{ icon('info', 14) }} {{ _('notify.more_later') }}</p>{% endif %}
         {% for key in shown %}{% set label = _('notify.ev_low_battery' if (c.first_electric if key == 'low_energy' else c.second_electric) else 'notify.ev_low_tank') if (c.two and key in ('low_energy', 'low_energy2')) else EV[key] %}{{ switch_row('ev_' ~ c.id, label, key in c.events, key) }}{% if key == 'low_energy' %}{{ thr_block(c.id, c.mode, c.energy_pct, c.energy_km, c.pct_ph, c.km_ph) }}{% elif key == 'low_energy2' %}{{ thr2_block(c.id, c.energy2_pct, c.pct2_ph) }}{% elif key == 'plan' %}{{ plan_thr_block(c.id, c.plan_km, c.plan_km_ph) }}{% endif %}{% endfor %}
         {{ lead_block(c.id, c.lead, notify_matrix.leads) }}
+        {# A choice this car cannot show yet (the alarm before its first report) is posted along: saving the matrix would drop it otherwise #}
+        {% for key in c.events|sort if key not in c.offered %}<input type="hidden" name="keep_{{ c.id }}" value="{{ key }}">{% endfor %}
       </div>
       {% endfor %}
       <div class="nm-panel" id="nm-pnew" data-panel="pnew" role="tabpanel" aria-labelledby="nm-t-pnew" {{ 'hidden' if nm_on != 'pnew' }}>

@@ -20,6 +20,7 @@ STATE = """JSON.stringify((function () {
     tabs: tabs, hasSearchButton: !!btn, searchHidden: panel ? panel.hidden : null,
     typing: document.activeElement && document.activeElement.name === 'q',
     sumHeight: sum ? sum.getBoundingClientRect().height : 0,
+    spills: sum ? [].filter.call(sum.children, function (c) { return c.scrollWidth > c.clientWidth + 1; }).length : 0,
     noSideScroll: document.documentElement.scrollWidth <= window.innerWidth + 1
   };
 })())"""
@@ -48,6 +49,12 @@ def test_the_magnifier_opens_the_search_and_the_last_30_days_stay_one_slim_row(t
         got
     )  # the search is a magnifier in the header: no box until it is asked for
     assert 0 < got["sumHeight"] < 64, got  # the last 30 days: one slim bar, not three tiles
+    # long figures (a year of a taxi) stay inside their part
+    b.run(
+        "var v = document.querySelectorAll('.tp-sum b'); if (v.length === 3) { v[0].textContent = '1.234'; v[1].textContent = '123.456'; v[2].textContent = '1245:40'; }"
+    )
+    got = json.loads(b.run(STATE))
+    assert got["spills"] == 0 and got["noSideScroll"] and got["sumHeight"] < 64, got
     b.run("document.querySelector('.page-head [data-toggle-panel=\"#trip-search\"]').click()")
     time.sleep(0.4)
     got = json.loads(b.run(STATE))

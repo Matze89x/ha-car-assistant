@@ -4,6 +4,7 @@
 import math
 import re
 import sqlite3
+import sys
 import time
 
 SERIES = re.compile(r"^[a-z][a-z0-9_.]{0,63}$")
@@ -30,7 +31,7 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, body) -> int:
         t, v, drive = s.get("t"), s.get("v"), s.get("drive", 0)
         if isinstance(t, bool) or not isinstance(t, int | float) or not 1_000_000_000 <= t <= now + 86400:
             continue
-        if isinstance(v, bool) or not isinstance(v, int | float) or not math.isfinite(v):
+        if isinstance(v, bool) or not isinstance(v, int | float) or not abs(v) <= sys.float_info.max:  # (NaN, or too big for a float)
             continue
         if isinstance(drive, bool) or not isinstance(drive, int) or not 0 <= drive <= 2_000_000_000:
             continue

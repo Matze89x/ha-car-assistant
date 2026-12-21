@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from carassistant import addons, backup, backupsecrets, connectors, db, vault, vehiclebackup
+from carassistant import addons, backup, backupsecrets, chargeproviders, connectors, db, fuelproviders, vault, vehiclebackup
 
 FIX = Path(__file__).parent / "fixtures" / "backups"
 
@@ -116,3 +116,9 @@ def test_a_golden_system_backup_of_every_format_restores(client, n):
                 json.loads(conn.execute("SELECT data FROM module_rows WHERE addon_id = 'coding-demo' ORDER BY sort").fetchone()[0])["code"]
                 == facts["access_code"]
             )
+        if n >= 3:  # the own price sources, the keys of the price services and the state of a login with an account
+            assert "example-fuel" in fuelproviders.load() and "example-charge" in chargeproviders.load()
+            assert db.get_setting(conn, "int.tankerkoenig.api_key") == "made-up-tankerkoenig-key"
+            assert db.get_setting(conn, "int.fuelkey.example-fuel") == "made-up-fuel-key"
+            assert db.get_setting(conn, "int.chargekey.example-charge") == "made-up-charge-key"
+            assert conn.execute("SELECT state, error FROM connections").fetchone()["state"] == "login_required"

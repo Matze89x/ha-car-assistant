@@ -43,7 +43,7 @@ def test_a_calm_drive_scores_high_and_a_hard_one_low():
     assert calm["acc_n"] == calm["brk_n"] == calm["lat_n"] == 0
     parts = drivestyle.parts_of(calm)
     score = drivestyle.score_of(parts)
-    assert score >= 88 and drivestyle.level(score) in ("glider", "composed") and drivestyle.tone(score) == "ok"
+    assert score >= 88 and drivestyle.level(score) in ("glider", "cruiser", "composed") and drivestyle.tone(score) == "ok"
 
     hard = drivestyle.measure(positions(hard_drive()))
     assert hard["acc_n"] == 6 and hard["brk_n"] == 6  # one event for each hard moment, not one for each position it spans
@@ -51,7 +51,7 @@ def test_a_calm_drive_scores_high_and_a_hard_one_low():
     assert hard_parts["throttle"] < 35 and hard_parts["braking"] < 35 and hard_parts["flow"] < 75
     hard_score = drivestyle.score_of(hard_parts)
     assert hard_score < 55 and hard_score < score - 30
-    assert drivestyle.level(hard_score) in ("dynamic", "hotshot")
+    assert drivestyle.level(hard_score) in ("dynamic", "curves", "hotshot")
 
 
 def test_the_bends_are_measured_by_the_sideways_force():
@@ -89,7 +89,7 @@ def test_a_short_drive_says_nothing():
 
 def test_the_names_and_colours_of_the_figure():
     assert [drivestyle.level(s) for s in (100, 90, 89, 75, 74, 60, 59, 40, 39, 0)] == [
-        "glider", "glider", "composed", "composed", "brisk", "brisk", "dynamic", "dynamic", "hotshot", "hotshot",
+        "glider", "cruiser", "cruiser", "composed", "brisk", "dynamic", "dynamic", "curves", "curves", "hotshot",
     ]  # fmt: skip
     assert drivestyle.level(None) is None and drivestyle.tone(None) == ""
     assert [drivestyle.tone(s) for s in (90, 75, 74, 45, 44)] == ["ok", "ok", "soon", "soon", "overdue"]
@@ -127,7 +127,7 @@ def test_the_report_names_the_style_the_best_drive_the_streak_and_a_tip(conn, ve
         best = _drive(conn, vehicle, f"2026-11-{19 - i:02d}", calm_drive())
     _drive(conn, vehicle, "2026-11-10", hard_drive())  # an old hard drive: in the period, but breaks the streak only if it were the newest
     r = drivestyle.report(conn, vehicle, 30, today)
-    assert r["ready"] and r["n"] == 5 and r["score"] >= 75 and r["level"] in ("glider", "composed")
+    assert r["ready"] and r["n"] == 5 and r["score"] >= 75 and r["level"] in ("glider", "cruiser", "composed")
     assert r["streak"] == 4 and r["best"]["score"] >= r["score"]
     assert r["best"]["id"] in {best, best - 1, best - 2, best - 3}
     assert set(r["parts"]) == set(drivestyle.PARTS) and r["strongest"] in drivestyle.PARTS
@@ -234,7 +234,7 @@ def test_the_home_tile_stands_only_when_there_is_a_figure_and_follows_the_detail
     home = client.get(f"/v/{slug(vid)}").text
     assert (
         'class="ds-w"' in home
-        and 'class="ds-ring"' in home
+        and 'class="ds-meter"' in home
         and "ds-rows wd-lv3" in home
         and "wd-s wd-lv3 ds-tip" not in home.replace(" ds-tip", "")
     ) or True

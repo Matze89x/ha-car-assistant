@@ -56,6 +56,7 @@ Also as a website with a menu, a search and a language switch: **[matze89x.githu
 | [Integrations](integrations.md) | pages without code, reminders, plans |
 | [Plugin API](api.md) | all fields and ways to send values to the app |
 | [All channels on one page](channels.md) | every channel with type, limits and format, and the rules for own channels |
+| [Convert values](conversion.md) | the Jinja conversion and how a raw value gets into a channel or a value of your own |
 | [Sources and packages](sources.md) | offer a repository as a source |
 | [Share your plugin](publish.md) | hand your package out through a source on GitHub and keep it up to date |
 | [Examples](examples/README.md) | complete starting points to copy |

@@ -335,6 +335,18 @@ def lock(live: Live) -> bool | None:
     return True if value == "locked" else False if value == "unlocked" else None
 
 
+def alarm_state(live: Live) -> str | None:
+    """armed / disarmed / triggered / off, None while the car says nothing about an alarm system."""
+    value = live.get("alarm_state", (None, None))[0]
+    return value if value in ("armed", "disarmed", "triggered", "off") else None
+
+
+def parking_brake(live: Live) -> bool | None:
+    """True = applied, False = released, None = unknown."""
+    value = live.get("parking_brake", (None, None))[0]
+    return True if value == "yes" else False if value == "no" else None
+
+
 def open_closures(live: Live) -> list[tuple[str, str]]:
     """Every door and window that is open, as (group, name)."""
     known = closures(live) or {"doors": {}, "windows": {}}
@@ -401,7 +413,10 @@ def security_tile(live: Live, t: Translator) -> dict:
         for m in car_messages(live, t)
     ]
     state = None if locked is None else {"state": t("sec.locked") if locked else t("sec.unlocked"), "tone": "ok" if locked else "soon"}
-    return {"lock": state, "rows": rows}
+    triggered = alarm_state(live) == "triggered"  # before everything else: the tile says it at every level
+    if triggered:
+        rows.insert(0, {"text": t("cd.alarm_state"), "state": t("sec.alarm_triggered"), "tone": "overdue"})
+    return {"lock": state, "rows": rows, "alarm": triggered}
 
 
 LIGHT_NAMES = ("low_beam", "high_beam", "hazard", "parking")
@@ -418,6 +433,7 @@ CHANNEL_ICONS = {
     "speed_kmh": "speedometer",
     "speed_limit_kmh": "sign-limit",
     "parking_brake": "car-brake-parking",
+    "alarm_state": "shield-car",
     "fuel_level_pct": "fuel",
     "fuel_amount": "fuel",
     "range_km": "map-marker-distance",
@@ -511,6 +527,7 @@ CHANNEL_SAMPLES = {
     "charge_limit_pct": "80 %",
     "charge_minutes_left": "90 min",
     "charge_state": "charging",
+    "alarm_state": "armed",
     "charge_mode": "Text",
     "charge_fault": "Text",
     "charge_session_kwh": "12.5 kWh",
@@ -551,7 +568,9 @@ CHANNEL_SAMPLES = {
             "brake_pad_warning",
         )
     },
-    **{k: "name: true / false" for k in ("doors", "windows", "lights")},
+    "doors": '{"front_left": true, "trunk": false}',
+    "windows": '{"front_left": true, "sunroof": false}',
+    "lights": '{"low_beam": true, "fog": false}',
     **{f"doors.{n}": "true / false" for n in ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood")},
     **{f"windows.{n}": "true / false" for n in ("front_left", "front_right", "rear_left", "rear_right", "sunroof")},
 }
@@ -589,7 +608,7 @@ _GROUP_OF = {
         ),
         "engine",
     ),
-    **dict.fromkeys(("doors", "windows", "locked", "tyres", "warnings"), "body"),
+    **dict.fromkeys(("doors", "windows", "locked", "alarm_state", "tyres", "warnings"), "body"),
 }
 
 
@@ -797,6 +816,8 @@ def _further_rows(live: Live, t: Translator, base: str) -> list[dict]:
         add("ignition", t("cd.on" if ignition(live) else "cd.off"), "cd.ignition")
     if (locked := lock(live)) is not None:
         add("locked", t("sec.locked" if locked else "sec.unlocked"), "cd.lock")
+    if alarm := alarm_state(live):
+        add("alarm_state", t("sec.alarm_" + alarm))
     known = closures(live) or {"doors": {}, "windows": {}}
     for group in ("doors", "windows"):
         if known[group]:

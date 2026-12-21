@@ -97,7 +97,7 @@
     }
   }
 
-  function apply(html) { keepPlace(function () { draw(html); }); }
+  function apply(html) { keepPlace(function () { draw(html); if (window.caFitTiles) { window.caFitTiles(); } }); }
 
   function draw(html) {
     var doc = new DOMParser().parseFromString(html, "text/html");
@@ -149,6 +149,9 @@
   }
   setInterval(tick, 1000);
 
+  var gone = false;  // the page was left: an answer still on its way must not paint the old page over the new one
+  document.addEventListener("ca:leave", function () { gone = true; });
+
   setInterval(function () {
     if (busy || !idle()) { return; }
     busy = true;
@@ -156,7 +159,7 @@
       var changed = last !== null && d.v !== last;
       last = d.v;
       if (!changed) { return null; }
-      return fetch(location.pathname + location.search, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(apply).then(toUnit);
+      return fetch(location.pathname + location.search, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) { if (!gone) { apply(html); toUnit(); } });
     }).catch(function () { /* offline: try again next time */ }).then(function () { busy = false; });
   }, 4000);
 })();

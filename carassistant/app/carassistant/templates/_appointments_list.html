@@ -11,7 +11,7 @@
       <div class="ap-side">{% if r['done'] %}<span class="badge ok">{{ _('f.done') }}</span>{% else %}{{ badge(ex.get('due')) }}
         <form method="post" action="{{ vurl }}/{{ r['id'] }}/done" class="inline ap-done"><button class="ghost-btn small ib" aria-label="{{ _('appt.mark_done') }}" title="{{ _('appt.mark_done') }}">{{ icon('check', 16) }}</button></form>{% endif %}
         <a class="ghost-btn small ib" href="{{ vurl }}/{{ r['id'] }}/calendar.ics" aria-label="{{ _('appt.to_calendar') }}" title="{{ _('appt.to_calendar') }}">{{ icon('calendar-plus', 16) }}</a>
-        <button type="button" class="ghost-btn small" data-rec-open>{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button></div>
+        <button type="button" class="ghost-btn small ib" data-rec-open aria-label="{{ _('btn.edit') }}" title="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}</button></div>
     </header>
     {% if r['notes'] %}<p class="ap-notes">{{ r['notes'] }}</p>{% endif %}
     <div class="rec-inline">

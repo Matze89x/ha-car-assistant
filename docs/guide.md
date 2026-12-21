@@ -62,7 +62,7 @@ You can change everything later. A function you switch off is only hidden - your
 
 The dashboard is the start page of your car. It shows your widgets.
 
-**The warning bar** sits under the picture of the car and shows only what needs a look: a field with an icon, a name and one line, for example *Diagnosis - 3 faults found*, *Fuel - 6.5 L left*, *AdBlue - 1,900 km left*, *12 V battery - below 12.1 V*, *Particulate filter - 3 regenerations aborted*, or *Inspection - in 34 days* (the inspection only from two months before its date). A field is yellow when something is due soon and has a red frame when it is due now; each leads to its page. With no fields there is no bar. From five fields on only the icons are shown (the text is the tooltip). On the **Car** tab of the settings, card *Warning bar*, you switch every field on or off for this car and change the limits where there is one (days before the inspection, AdBlue range, battery voltage, ...); the limits of the fuel or charge level are those of the energy of the car, and a value the car reports itself wins over these figures. Under *Customise dashboard* the bar shows ALL fields with example values: tap a field to switch it on or off for this car. The bar itself shows only icons, green on the left, yellow in the middle, red on the right; tap an icon to open it (name and line), tap it again to open its page; after 10 seconds it closes again. Fields that need a channel (washer fluid warning, brake pads, additive, coolant, doors and windows, charging) appear only when the car reports it. *Preview* shows every field with made-up values, only to look at what the bar can show - it saves nothing in the data of the car.
+**The warning bar** sits under the picture of the car and shows only what needs a look: a field with an icon, a name and one line, for example *Diagnosis - 3 faults found*, *Fuel - 6.5 L left*, *AdBlue - 1,900 km left*, *12 V battery - below 12.1 V*, *Particulate filter - 3 regenerations aborted*, or *Inspection - in 34 days* (the inspection only from two months before its date), or *Alarm system - triggered* (red, the moment the car's alarm has gone off; it is the only field that is red on its own). A field is yellow when something is due soon and has a red frame when it is due now; each leads to its page. With no fields there is no bar. From five fields on only the icons are shown (the text is the tooltip). On the **Car** tab of the settings, card *Warning bar*, you switch every field on or off for this car and change the limits where there is one (days before the inspection, AdBlue range, battery voltage, ...); the limits of the fuel or charge level are those of the energy of the car, and a value the car reports itself wins over these figures. Under *Customise dashboard* the bar shows ALL fields with example values: tap a field to switch it on or off for this car. The bar itself shows only icons, green on the left, yellow in the middle, red on the right; tap an icon to open it (name and line), tap it again to open its page; after 10 seconds it closes again. Fields that need a channel (washer fluid warning, brake pads, additive, coolant, doors and windows, charging, the alarm system) appear only when the car reports it. *Preview* shows every field with made-up values, only to look at what the bar can show - it saves nothing in the data of the car.
 
 **Arrange it** with *Customise dashboard*:
 
@@ -83,7 +83,7 @@ A car you add starts with **Quick entry** at the top. Two widgets can be switche
 *Attention*, *Vehicle data* and *Position* are always one full row. All other widgets can be small or a full row. Some widgets show only when they have something to say.
 
 - *Car data* shows one slim line per value. In its settings (*Customise dashboard*, the pencil) you tick which values it shows: at least one, at most 30; every value the car has reported can be chosen. *Automatic* goes back to the usual set.
-- *Position* shows the place, whether the car stands or drives here, the map and three navigation links. While you drive, the header says **Live** in green with the seconds since the last report, the card adds street and speed (when the car reports them) and a bar *Recording your drive* with start time, start place and distance.
+- *Position* shows the place, whether the car stands or drives here, the map and three navigation links. While you drive, the header says **Live** in green with the seconds since the last report, the card adds street and speed (when the car reports them) and a bar *Recording your drive* with start time, start place and distance. The same bar stands on top of the *Trips* page while you drive.
 
 **Every due thing has ONE place on the dashboard** - a date is never a job, and a job is never a date:
 
@@ -297,7 +297,7 @@ Each part below explains one page, and only that page. If you switched a page of
     - the route on a map in full width, coloured by speed: blue = slow, green and yellow in between, red from 130 km/h. Start and end are marked.
     - your driving style (it needs recorded positions)
 - A trip you typed by hand shows duration and average speed from the times you gave.
-- A trip that a plugin recorded has a plug symbol. *Source* says who made the trip: *Entered by hand*, *Recorded by <plugin name> from the position of the car*, *GPX import* or *CSV import*.
+- *Source* says who made the trip: *Entered by hand*, *Recorded by <plugin name> from the position of the car*, *GPX import* or *CSV import*.
 
 **Bring trips in and take them out**
 
@@ -320,8 +320,8 @@ Each part below explains one page, and only that page. If you switched a page of
 - The small tabs at its top choose the time span.
 - It shows the number and the length of your trips and their share by kind.
 - It shows a bar chart of the trip lengths and a heat map of weekday and time of day.
-- It shows your **driving style**: a rating from 0 to 100 and a name (*Glider*, *Composed*, *Brisk*, *Dynamic* or *Hotshot*), made of five parts (throttle, braking, bends, flow and speed), each with its bar, a tip for the weakest one and the trend against the 30 days before. It needs recorded drives with times: until there are 3 drives and 15 km it says what is missing instead of guessing. The same ring is the tile *Driving style* on Home.
-- For a **diesel** it also shows **short trips** in a window of its own: how many of the last 30 days' trips were short (under 10 km or under 15 minutes), how many were short one after the other and when the last long drive was (at least 25 minutes at a steady speed). A diesel engine that is only driven short distances never gets fully warm - the block says so as a hint, never as a diagnosis, and gives a tip. It needs at least 5 trips in the window. The same figure is the tile *Short trips* on Home (only on a diesel), and you can ask for one message a week in *Settings → User → Notifications* (*Mostly short trips*) - it comes only in the red state.
+- It shows your **driving style**: a rating from 0 to 100 and a name (*Feather foot*, *Cruiser*, *Composed*, *Speedster*, *Sporty driver*, *Corner carver* or *Full-throttle hero*), made of five parts (throttle, braking, bends, flow and speed), each with its bar, a tip for the weakest one and the trend against the 30 days before. It needs recorded drives with times: until there are 3 drives and 15 km it says what is missing instead of guessing. The same ring is the tile *Driving style* on Home.
+- For a **diesel** it also shows **short trips** in a window of its own: how many of the last 30 days' trips were short (under 10 km or under 15 minutes), how many were short one after the other and when the last long drive was (at least 25 minutes at a steady speed). The window leads with the state in words - *Mixed well*, *Recently warmed through* (many short trips, but a long drive in the last 7 days), *Take a longer drive soon*, *Time for a long drive* - with the share of short trips as a bar; how it is counted is folded at its foot. A diesel engine that is only driven short distances never gets fully warm - the block says so as a hint, never as a diagnosis, and gives a tip. It needs at least 5 trips in the window. The same figure is the tile *Short trips* on Home (only on a diesel), and you can ask for one message a week in *Settings → User → Notifications* (*Mostly short trips*) - it comes only in the red state.
 - It also shows hard brakes per 100 km, the average speed while moving, the share of standing and the top speed.
 
 **The tab Odometer readings**
@@ -341,7 +341,10 @@ When the car reports something **and** a plug-in has scanned it (or can), the pa
     - The headline says what is open (*Window front left open*, or *3 open* with a chip for each part) or *All closed*.
     - *Central locking* says *Locked* or *Unlocked*.
     - *Updated 5 minutes ago* is the time the **car** reported it, not the time you opened the page. A parked car that sleeps keeps its last state. The age tells you how fresh that is.
-    - This tile is there as soon as the car has reported a door, a window or the lock.
+    - This tile is there as soon as the car has reported a door, a window or the lock. The car from above stands on the page even before that, grey.
+    - **Ignition**, when the car reports it: the headlights of the drawing shine while it is on.
+    - **Alarm system** (channel `alarm_state`): a shield around the car - green while armed, red and pulsing once it has gone off; the headline then says *Alarm*. The words under the headline are *Secured* (armed), *Unsecured* (disarmed) or *Alarm off*.
+    - **Handbrake**: the rear wheels are green while it is applied and red when it is not and the ignition is off.
 - **Vehicle messages.** What the car itself says needs attention.
     - A fault code such as *P0420* is shown as a card.
     - The card shows the status that a diagnostic tool gives: *Permanent* (there now and never gone), *Sporadic* (it comes and goes) or *Pending*.
@@ -401,7 +404,7 @@ The **Map** is one big map. It shows your car and, if you allow it, your own pos
 - **Your position** is drawn only after you press the button and allow it in the browser. It stays in your browser and is never sent to the server. (It needs https.)
 - **Search:** type a place or an address and press search. A long press on the map drops a point.
 - **Start route** sends a destination to your car (if the car's plugin offers navigation) or opens your navigation app.
-- **Nothing is loaded by default.** The map shows OpenStreetMap through this app only after you switch on *Show map info* in the online services of the system settings.
+- **Nothing is loaded by default.** The map shows OpenStreetMap through this app only after you allowed it (*Load maps and fuel prices from the internet*, asked once, or in the online services of the system settings).
 
 More details: [Map](integrations.md#map).
 
@@ -464,7 +467,7 @@ The **Workshop** keeps what is coming for your car and everything that was done 
     - For each job you set how often it is due: every so many kilometres, every so many months, or both. You also enter when it was last done (date and odometer).
     - The tab opens with the jobs that need you: a ring (overdue, due soon, in order) and a headline such as *1 overdue*. A tap on a job opens it.
     - Each job is a card: the interval, a progress bar and *last* / *due*. The cards stand in the order of the ring on top: what is overdue first, then what is due soon, then the rest - in each group the job that comes first. Jobs whose reminders are off stand last.
-    - *Edit* (bottom right of the card) opens a window: *Done now - at odometer* with the *Done* button on top, and the form of the job below it.
+    - The pencil (bottom right of the card) opens the card for editing: *Done now - at odometer* with the *Done* button on top, and the form of the job below it.
     - *Done* takes today's date and the odometer in the window as the last time and always writes a line for it into the *Service book* as well - without cost and workshop; you can add them to the line later. If the service book already has an entry of today for this job (it names a keyword of the job or carries its title), that entry is the line and no second one is written.
     - A job gets the symbol that fits its title (a brake job gets the brake symbol). To choose one yourself, tap the symbol in front of the title: a grid with more than a hundred symbols opens. *Automatic* lets the title decide again.
     - The switch at the bottom of the form, *Activate reminders*, says whether you are reminded of this job.
@@ -501,6 +504,7 @@ How to use the Workshop day by day, so that no service is missing from the recor
 A diesel with a soot filter gets the tile **Soot filter** on the dashboard (it appears as soon as the car or its plugin reports a value). Tap it: the page shows what the car reports now (soot in grams, time and distance since the last regeneration, interrupted regenerations, oil ash), what each value means and your limits.
 
 - **Limits are yours.** Car Assistant knows no limit of its own, because every engine has its own. Write the figures from your manual or from the workshop into the settings of the tile (the pencil in *Customise dashboard*): *Yellow from*, *Red from* and *Ash limit*. Without limits the tile shows only the figures.
+- **The next regeneration.** The tile and the page estimate about when it may start, from the last five distances between regenerations of this car. It often starts earlier, depending on your drives. A regeneration is seen when the kilometres since the last one go back to a small figure; until one was seen, the figure you set under *Regeneration about every* is used.
 - **A mirror, never a diagnosis.** The page shows what the car says. If a warning light is on, go to a workshop.
 
 ### Tyres
@@ -550,7 +554,7 @@ You can also:
 
 **Refuelling abroad**
 
-- Switch it on under *Settings → System* (*Refuelling abroad*). It is off until then.
+- It works once you have allowed loading from the internet: the fuel page and the map ask you once (**Load maps and fuel prices from the internet?**), later you change it under *Settings → System → Online services*. There is no switch of its own.
 - While the car is in Poland, the fuel widget shows the official highest price, and the station search shows it at every station in Poland without a price of its own, in zloty and roughly in your currency.
 - While the car stands in a country with another currency, a fill-up is typed in that currency: it is chosen by itself inside the price field, and any other can be picked. It is converted with the rate of that day (Polish National Bank), the list shows both, and you can correct the amount to what your bank charged. The country is told from the car's position with simplified borders; close to a border, check the currency.
 - The settings of the fuel stations (the cog) list every country with its currency, its price source and links to the sources.
@@ -561,16 +565,18 @@ You can also:
 **The fuel station search**
 
 - It knows what your car needs (diesel or petrol) and looks within 15 km.
+- It loads from the internet, so it works only once you have allowed that: the card asks you once, later you change it under *Settings → System → Online services*.
+- While a search runs, the card says so with a turning symbol. When it cannot work, the same place says why: not allowed, your key is missing or not accepted, or the provider is overloaded, too slow or not reachable.
 - Each station is one line: name, distance and price. The cheapest one is marked green.
 - Two buttons choose *around the car* or *my position*. Both are grey until you press one. Then the chosen one lights up green.
-- Where the country of your Home Assistant has a price source that needs a key of your own (Germany: Tankerkönig) and you have not saved it yet, the card says so in a yellow note, the two buttons are not shown and the field for an address stands there grey. Get the free key (the link in the card) and enter it under the cog - then the search is open. Under the cog you can also choose *OpenStreetMap* as the source (no prices) and search at once.
-- Where the car has not reported a position and your device cannot tell its own (a connection that is not secure, a frame that may not ask), the two buttons go away and a field for an **address** stands alone: type it and press Enter or the magnifier. The text goes to the search service of the map (OpenStreetMap's, or the one set under *System*) - only when you press it, only while *Show map info* is on (otherwise the card says so and nothing is sent), and nothing else of you.
+- Where the country of your Home Assistant has a price source that needs a key of your own (Germany: Tankerkönig) and you have not saved it yet, the card says so where the results would stand, the two buttons are not shown and the field for an address stands there grey. Get the free key (the link in the card) and enter it under the cog - then the search is open. Under the cog you can also choose *OpenStreetMap* as the source (no prices) and search at once.
+- Where the car has not reported a position and your device cannot tell its own (a connection that is not secure, a frame that may not ask), the two buttons go away and a field for an **address** stands alone: type it and press Enter or the magnifier. The text goes to the search service of the map (OpenStreetMap's, or the one set under *System*) - only when you press it, and nothing else of you.
 - *Start route* on a station opens your navigation app.
 - The cog at the top holds the settings of the fuel prices: price sources per country, your own keys, start values.
 
 **Scan a receipt**
 
-- At the top of the form of a fill-up - a new one, or any existing one (tap its card) - *Scan* takes a photo of the fuel receipt (the phone opens its camera). *Load file* takes a photo from the library or a PDF.
+- At the top of the form of a fill-up - a new one, or any existing one (the pencil on its card) - *Scan* takes a photo of the fuel receipt (the phone opens its camera). *Load file* takes a photo from the library or a PDF.
 - The file is read **on your own server** (text recognition with Tesseract, nothing goes online) and is thrown away at once. It only fills in the form: date, amount, price per unit, total, name of the station, the product (for example *Super E10*) and the odometer - when the station printed it and the entry has none yet. An odometer that is there already stays.
 - The filled fields are marked. Check them and save.
 - The app checks that *amount × price = total*. This finds a misread digit and calculates one missing value - and tells you when it did.
@@ -852,7 +858,7 @@ The intervals in the plan are **guideline values**: the car and your workshop ha
 - Move a page and the order is yours. *Reset* brings the standard back.
 - **The standard order** is the same everywhere (in the introduction, in the integrations, in the bar and in *More*): **Trips, Security, Map, Fuel** (*Charging* for an electric car) in the bar. **Workshop, Tyres, Appointments, Costs, Documents** in *More*. A page has the same name everywhere. Integrations and Plugins are always last.
 - A page you switch off disappears from the navigation.
-- A red dot on a page in the bar means that something is open on that page: a job that is due, a date, an open door or window, a message of the car or a fault code that is there now in its newest diagnostic scan (not older than 30 days). The dot on *More* means the same for the pages inside *More*. Open *More*: the same dot stands on the row of the page that has something open.
+- A red dot on a page in the bar means that something is open on that page: a job that is due, a date, an open door or window, a message of the car, an alarm that has gone off or a fault code that is there now in its newest diagnostic scan (not older than 30 days). The dot on *More* means the same for the pages inside *More*. Open *More*: the same dot stands on the row of the page that has something open.
 
 **Pages with tabs**
 
@@ -953,6 +959,7 @@ What each message tells you, and what you can set for it, is in the table [below
 | *Refuel plan* | the question *Was it added?* after a refuel, and what the next refuel needs ([Refuel plan](#refuel-plan)) | the range |
 | *Messages from the car* | every message the car reports, each again at most every three days while it stays; once for every fault code that is new since the scan before, with the name of its control unit; opens *Security* | - |
 | *Doors or windows open* | *2 doors or windows are open*, again at most every three days while something stays open; opens *Security* | - |
+| *Alarm has gone off* | *The car alarm has gone off*, once for each alarm, sent at once; on by default; opens *Security* | - |
 | *Tank is getting low* / *Battery is getting low* | once, when the value falls to your threshold ([Low tank or battery](#low-tank-or-battery)) | the level or the range |
 | *Tyre pressure too low (against the recommended value)* | *2 tyres are under the recommended pressure* and which ones - again when another set of tyres is too low, otherwise at most every three days; opens *Tyres* | - |
 | *A trip has ended* | once for every trip the app recorded by itself (a trip you typed in is not told); opens the trip | - |
@@ -1032,6 +1039,7 @@ The pages stay at 100 %: pinching with two fingers and tapping twice do not zoom
 - **Calendar to subscribe to** - [Appointments in your calendar](#a-calendar-that-updates-itself).
 - **Sign-in protection** - [Blocked sign-ins](#blocked-sign-ins).
 - **Diagnosis** - a report for finding errors: [Diagnosis](diagnosis.md).
+- **Database cleanup** - [what goes and what stays](#database-cleanup).
 - **Backup & restore** - a .zip with everything of this server: [Backups](backup.md#2-system-backup-everything).
 
 ### The tiles on top
@@ -1079,11 +1087,18 @@ Where a destination goes when you press *Start route* - on the map, at a fuel st
 ### Online services
 **Off until you switch them on** - nothing is loaded from the internet by itself.
 
-- **Show map info (map and place names)** loads the map tiles from OpenStreetMap.
+- **Load maps and fuel prices from the internet** loads the map tiles from OpenStreetMap, the exchange rate for an amount in another currency and, in Poland, the official highest fuel price. The map and the fuel page ask once as long as you have not answered.
 - **Address for place names** (optional) is a Nominatim-compatible server (https) that also gives the street of the car; empty means the offline list of cities only.
 - **Offer a Google search next to vehicle fields** puts a link to a web search beside fields you rarely know by heart.
 
 The settings of the fuel prices are on the Fuel page, behind the cog.
+
+### Database cleanup
+
+**Clean up now** removes what nobody can use any more - traces of removed plugins and signals, log lines past their time - and makes the database file smaller. The card then says how big it was before and after and what went. Cars, trips, fuel entries, documents and settings stay.
+
+- **Clean up every week** (on from the start) does the same by itself, in the background.
+- **Also remove old signals** appears only when there are free signals that did not come for 30 days and that no plugin names. They are removed only when you tick it.
 
 ### Reinstall the system
 *Reinstall the system* deletes **all data of this app for good** and starts over like new. **Download a backup first** (*Backup & restore*, above it). Then type `RESET` and press *Delete everything*; the browser asks once more.

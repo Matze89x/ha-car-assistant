@@ -31,14 +31,14 @@
 {% include "_invoice_booking.html" %}
 <details class="card add-card add-card-top" id="addcard" {{ 'open' if form and not edit_id }}>
   <summary><span class="add-ic">{{ icon('plus', 18) }}</span><span>{{ _('btn.add') }}</span></summary>
-  <form method="post" action="{{ vurl }}" class="grid">
+  <form method="post" action="{{ vurl }}" class="grid" data-odo="{{ odo_prefill or '' }}">
     {% if booking %}<input type="hidden" name="invoice" value="{{ booking.doc.id }}">{% endif %}
     {% for f in form_fields(entity) if not f.grouped %}
       {% if f.only and f.only != 'end' and not (loop.previtem and loop.previtem.only == f.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('file-document-outline' if f.only == 'contract' else 'shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
       {% if f.kind == 'bool' %}<div class="wide{{ ' fx-' ~ f.only if f.only }}">{{ switch_row(f.name, _(f.label), (form.get(f.name) if form and not edit_id else f.default)) }}</div>
       {% else %}<label class="{{ 'wide' if wide_field(f) }}{{ ' fx-' ~ f.only if f.only }}">
         {{ flabel(f) }}
-        {% set pre = odo_new if (f.name == 'odometer_km' and not booking and not form) else none %}{{ field_input(f, pre if pre else (form.get(f.name) if not edit_id else none), pre or (form and not edit_id), odo_hint if f.name == 'odometer_km' else '', booking.marks.get(f.name, '') if booking else '', booking and f.name == 'cost_kind') }}
+        {% set pre = (today_iso if (f.name == 'date' and entity.key in ('service', 'parts') and not form and not edit_id) else (odo_prefill if (f.name in ('odometer_km', 'installed_km') and not booking and not form and not edit_id) else none)) %}{{ field_input(f, pre if pre else (form.get(f.name) if not edit_id else none), pre or (form and not edit_id), odo_hint if f.name == 'odometer_km' else '', booking.marks.get(f.name, '') if booking else '', booking and f.name == 'cost_kind') }}
       </label>{% endif %}
       {% if entity.key == 'appointments' and f.name == 'due_date' %}{{ repeat_fields(form if form and not edit_id else none) }}{% endif %}
     {% endfor %}
@@ -72,12 +72,41 @@
 {% set lead_f = shown|selectattr('kind', 'in', ['date', 'month_or_date'])|first %}
 {% set title_f = shown|selectattr('name', 'in', ['title', 'name'])|first %}
 {% if entity.key == 'appointments' %}{% include "_appointments_list.html" %}{% elif entity.key == 'parts' %}{% include "_parts_list.html" %}{% else %}
+{% macro card_form(r) %}
+      <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid">
+        {% for f in form_fields(entity) if not f.grouped %}
+          {% if f.only and f.only != 'end' and not (loop.previtem and loop.previtem.only == f.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('file-document-outline' if f.only == 'contract' else 'shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
+          {% set own = form if edit_id == r['id'] else none %}
+          {% if own %}{% set val = own.get(f.name) %}
+          {% elif f.kind == 'month_or_date' and r['month_only'] %}{% set val = r[f.name][:7] %}
+          {% elif f.dim %}{% set val = disp(f, r[f.name]) %}
+          {% else %}{% set val = r[f.name] %}{% endif %}
+          {% if f.kind == 'bool' %}<div class="wide{{ ' fx-' ~ f.only if f.only }}">{{ switch_row(f.name, _(f.label), val) }}</div>
+          {% else %}<label class="{{ 'wide' if wide_field(f) }}{{ ' fx-' ~ f.only if f.only }}">{{ flabel(f) }}
+            {{ field_input(f, val, true) }}</label>{% endif %}
+        {% endfor %}
+        <div class="wide"><div class="form-bar"><button type="button" class="ghost-btn small" data-rec-cancel>{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button type="submit" form="del-{{ r['id'] }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div></div>
+      </form>
+      {{ del_form('del-' ~ r['id'], vurl ~ '/' ~ r['id'] ~ '/delete') }}
+{% endmacro %}
 <div class="rec-grid">
   {% for head, r in items %}
   {% if head %}<h2 class="rec-month"><span>{{ head.title }}</span></h2>{% endif %}
   {% set ex = extras.get(r['id'], {}) %}
   {% set is_off = (r['done'] if 'done' in r.keys() else false) or (r['muted'] if 'muted' in r.keys() else false) %}
-  <article class="rec rec-tap {{ 'muted-row' if is_off }}{{ ' editing' if edit_id == r['id'] }}" tabindex="0" data-rec-edit>
+  {% if entity.key == 'service' %}{# an entry of the service book: a receipt like the fill-ups and the parts - edited by its pencil #}
+  <article class="rec rcpt{{ ' editing' if edit_id == r['id'] }}" data-rec-edit>
+    <div class="rcpt-head"><span>{{ fdate(r['date']) }}</span><span>{{ r['workshop'] or '' }}</span></div>
+    <div class="rcpt-line"><h3 class="rec-title">{{ r['title'] }}</h3>{% if r['cost'] is not none %}<span class="rcpt-price">{{ fnum(r['cost'], 2) }} {{ units.cur }}</span>{% endif %}</div>
+    {% if r['notes'] %}<p class="rec-note">{{ icon('card-text-outline', 15) }}<span>{{ r['notes'] }}</span></p>{% endif %}
+    <div class="rcpt-foot">
+      <div class="rcpt-chips">{% if r['odometer_km'] is not none %}<span>{{ icon('counter', 14) }}{{ fnum(units.d(r['odometer_km']), 0) }} {{ units.dist_unit }}</span>{% endif %}</div>
+      <button type="button" class="ghost-btn small ib" data-rec-open aria-label="{{ _('btn.edit') }}" title="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}</button>
+    </div>
+    <div class="rec-inline">{{ card_form(r) }}</div>
+  </article>
+  {% else %}
+  <article class="rec {{ 'muted-row' if is_off }}{{ ' editing' if edit_id == r['id'] }}" data-rec-edit>
     <header class="rec-top">
       <div class="rec-main">
         {% if lead_f and r[lead_f.name] %}<span class="rec-lead">{{ cell(lead_f, r) }}</span>{% elif entity.key == 'appointments' %}<span class="rec-lead">{{ _(r['kind'] and ('kind.' ~ r['kind']) or 'f.kind') if false else '' }}</span>{% endif %}
@@ -111,26 +140,12 @@
       {% if entity.key == 'tasks' %}<form method="post" action="{{ vurl }}/{{ r['id'] }}/done" class="inline"><button class="small">{{ _('tasks.done') }}</button></form>{% endif %}
       {% if entity.key == 'trips' %}<a class="button small" href="{{ base }}/v/{{ v.slug }}/trips/{{ r['id'] }}">{{ _('btn.view') }}</a>{% endif %}
       {% if entity.key == 'tires' and not r['mounted'] %}<form method="post" action="{{ vurl }}/{{ r['id'] }}/mount" class="inline"><button class="small">{{ _('tires.mount') }}</button></form>{% endif %}
-      <button type="button" class="ghost-btn small" data-rec-open>{{ icon('pencil', 16) }}<span>{{ _('btn.edit') }}</span></button>  {# an Edit button on every card, like the other pages; a tap on the card opens it too #}
+      <button type="button" class="ghost-btn small ib" data-rec-open aria-label="{{ _('btn.edit') }}" title="{{ _('btn.edit') }}">{{ icon('pencil', 16) }}</button>  {# an Edit button on every card, like the other pages; the card opens by this button only #}
     </div>
-    <div class="rec-inline">
-      <form method="post" action="{{ vurl }}/{{ r['id'] }}" class="grid">
-        {% for f in form_fields(entity) if not f.grouped %}
-          {% if f.only and f.only != 'end' and not (loop.previtem and loop.previtem.only == f.only) %}<div class="wide fx-{{ f.only }}">{{ sub_h('file-document-outline' if f.only == 'contract' else 'shield-check-outline', _('fixed.' ~ f.only ~ '_head')) }}</div>{% endif %}
-          {% set own = form if edit_id == r['id'] else none %}
-          {% if own %}{% set val = own.get(f.name) %}
-          {% elif f.kind == 'month_or_date' and r['month_only'] %}{% set val = r[f.name][:7] %}
-          {% elif f.dim %}{% set val = disp(f, r[f.name]) %}
-          {% else %}{% set val = r[f.name] %}{% endif %}
-          {% if f.kind == 'bool' %}<div class="wide{{ ' fx-' ~ f.only if f.only }}">{{ switch_row(f.name, _(f.label), val) }}</div>
-          {% else %}<label class="{{ 'wide' if wide_field(f) }}{{ ' fx-' ~ f.only if f.only }}">{{ flabel(f) }}
-            {{ field_input(f, val, true) }}</label>{% endif %}
-        {% endfor %}
-        <div class="wide"><div class="form-bar"><button type="button" class="ghost-btn small" data-rec-cancel>{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button type="submit" form="del-{{ r['id'] }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div></div>
-      </form>
-      {{ del_form('del-' ~ r['id'], vurl ~ '/' ~ r['id'] ~ '/delete') }}
+    <div class="rec-inline">{{ card_form(r) }}
     </div>
   </article>
+  {% endif %}
   {% endfor %}
 </div>{% endif %}
 {% with pager_url=vurl, pager_into='.rec-grid' %}{% include "_pager.html" %}{% endwith %}

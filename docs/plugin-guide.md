@@ -27,6 +27,8 @@ The folder name is the plugin's `id`. Start with `python tools/new_plugin.py my-
 ```
 Keep `version` in `plugin.json` and the index the same; a higher number offers an *Update*. Pick the `icon` from [icons.md](icons.md).
 
+**Values that need converting** (raw bytes, offsets, `ON` / `OFF`): [conversion.md](conversion.md) shows the Jinja conversion and how a value gets into a channel or a value of your own.
+
 ## 3. What the user can set (settings)
 Describe the options as JSON - the app draws them on the plugin's **settings page** (switches, choices, sliders, lists, headings, ...). All types, `show_if`, validation and what a service receives: [plugins.md](plugins.md#settings-page). Example:
 ```

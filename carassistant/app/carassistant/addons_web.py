@@ -23,6 +23,7 @@ from . import (
     connectors,
     db,
     events,
+    forget,
     ha,
     habridge,
     i18n,
@@ -34,6 +35,7 @@ from . import (
     pagemods,
     pkginstall,
     pluginsvc,
+    rawdata,
     regional,
     restoresetup,
     rowsio,
@@ -344,7 +346,7 @@ async def addon_bar(request: Request, vid: int, addon_pk: int):
 @app.post("/v/{vid}/navigation")
 async def vehicle_navigation(request: Request, vid: int):
     """The bar of ONE vehicle: which pages sit in it (the first four), in which order, with which icon."""
-    raw = await request.form()
+    raw = await request.form(max_fields=100_000)
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         if raw.get("reset"):
@@ -374,7 +376,7 @@ def _guard(request: Request, vid: int):
 async def addons_upload(request: Request, vid: int):
     if (denied := _guard(request, vid)) is not None:
         return denied
-    form = await request.form()
+    form = await request.form(max_fields=100_000)
     upload = form.get("package")
     if upload is None or not getattr(upload, "filename", ""):
         return go(request, f"/v/{vid}/integrations", "addon.err_manifest")
@@ -705,7 +707,7 @@ def _settings_page(
                 **raw_io,
             }  # the rows WITHOUT a channel: their value comes as it was sent, or after their expression
         conv_rules = transform.read(conn, addon["id"]) if conv else {}
-    return render(
+    response = render(
         request,
         "addon_settings.html",
         raw_io=raw_io,
@@ -732,6 +734,42 @@ def _settings_page(
         back_to=_manage(addon["kind"], vid),  # Back is the Manage page, always (never an address taken from the link)
         in_bar=in_bar,
     )
+    response.body = _share_choices(response.body.decode()).encode()
+    response.headers["content-length"] = str(len(response.body))
+    return response
+
+
+_CHOICES = re.compile(r'(<(select) [^>]*?data-pick\b[^>]*)>(.*?)</select>|(<(dialog) class="vsw jin-dlg [^"]*")>(.*?)</dialog>', re.S)
+_CHOSEN = re.compile(r'<option value="[^"]*" selected[^>]*>.*?</option>', re.S)
+SHARED_FROM = 8  # fields with the same choices; below that the page stays as it is
+
+
+def _share_choices(page: str) -> str:
+    """The choices of the channel fields and the little windows at the conversion fields are the same in every row: a page with a hundred rows carries
+    each of them ONCE (a ``<template>`` at its end), and app.js puts them in when the window is opened. The chosen option stays where it is."""
+    if "data-pick" not in page and "jin-dlg" not in page:  # (most pages have neither: no search over the whole page for nothing)
+        return page
+    seen: dict[str, list] = {}
+    for m in _CHOICES.finditer(page):
+        inner = m[3] if m[2] else m[6]
+        key = inner.replace(" selected ", " ")
+        seen.setdefault(key, [0, len(seen)])[0] += 1
+
+    def swap(m):
+        tag, start, inner = (m[2], m[1], m[3]) if m[2] else (m[5], m[4], m[6])
+        count, key = seen[inner.replace(" selected ", " ")]
+        if count < SHARED_FROM:
+            return m[0]
+        keep = ""
+        if tag == "select":
+            chosen = _CHOSEN.search(inner)
+            keep = chosen[0] if chosen else inner[: inner.index("</option>") + 9]
+        return f'{start} data-opts="{key}">{keep}</{tag}>'
+
+    out = _CHOICES.sub(swap, page)
+    lists = "".join(f'<template data-opts-list="{key}">{inner}</template>' for inner, (count, key) in seen.items() if count >= SHARED_FROM)
+    end = out.rfind("</main>")  # INSIDE the part softnav.js swaps: a list outside it would stay behind on a page change
+    return out[:end] + lists + out[end:] if lists and end >= 0 else page
 
 
 def _vin(vid: int) -> str:
@@ -931,6 +969,7 @@ async def addon_guide_next(request: Request, vid: int, aid: int):
     elif mode == "existing":
         use_saved = False
     with db.tx() as conn:
+        conn.execute("BEGIN IMMEDIATE")  # (the plugin writes its settings, too: nobody writes between reading them and saving them)
         addon = addons.get(conn, vid, aid)
         if addon is None or addon["kind"] != "plugin" or not addon["m"].get("setup") or addon["m"]["setup"].get("flow"):
             return go(request, f"/v/{vid}/plugins", "addon.err_id")
@@ -939,6 +978,7 @@ async def addon_guide_next(request: Request, vid: int, aid: int):
             addons.guide_manifest(addon, keys), addons.guide_form(addon, form, keys), addon["vals"], addons.interfaces_taken(conn, addon)
         )
         if errors:
+            conn.rollback()  # (nothing to save: the page is drawn without holding up other writers)
             return _guide_page(
                 request,
                 vid,
@@ -989,6 +1029,8 @@ async def addon_guide_next(request: Request, vid: int, aid: int):
                 connectors.remember(
                     conn, addon.get("token_id"), have
                 )  # a token that was typed (and fits) is kept from now on, when allowed
+            if pluginsvc.service_of(addon):
+                pluginsvc.write_token(addon, have)  # (after a restore the service has lost it: this is the one)
         renewed = ""
         if mode == "new":  # "Make a new token": the old one becomes invalid, the new one is shown once and carried to step 3
             renewed = addons.new_token(conn, vid, addon)
@@ -1168,13 +1210,15 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
         problems = conn.execute(
             "SELECT COUNT(*) FROM vehicle_logs WHERE vehicle_id = ? AND addon_id = ? AND level IN ('warn', 'error')", (vid, pid)
         ).fetchone()[0]
+        part = request.query_params.get("part") == "log"  # the log window reads itself again every few seconds: only its own lines
         traffic = conn.execute(
-            "SELECT ts, kind, method, path, status, bytes, ms, detail, body FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id = ? ORDER BY id DESC LIMIT 150",
-            (vid, pid),
+            "SELECT ts, kind, method, path, status, bytes, ms, detail, body FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id = ? ORDER BY id DESC LIMIT ?",
+            (vid, pid, 1 if part else 150),
         ).fetchall()
-        state_rows = connectors.read_state(conn, vid, pid)
+        state_rows = [] if part else connectors.read_state(conn, vid, pid)
         keep, keep_days, debug_on = connectors.log_keep(conn), connectors.log_days(conn), connectors.plugin_debug(conn, vid, pid)
         with_svc = _with_service([dict(addon)])[0]
+        wipe = forget.wipe_counts(conn, addon)
     t_ = i18n.translator(config.language())
     names = {"signals": "dbg.g_signals", "data": "dbg.g_data", "settings": "dbg.g_settings"}
     state: list[dict] = []  # [{"title", "rows": [{"name", "value", "ts"}]}] - every group of what the plugin sent, its names in order
@@ -1212,6 +1256,23 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
             ("logs", "addon.logs", "list"),
         )
     ]
+    if part:
+        return render(
+            request,
+            "_addon_log_top.html",
+            **ctx,
+            addon=addon,
+            lines=lines,
+            traffic=traffic,
+            state=state,
+            log_level=level,
+            log_problems=problems,
+            log_url=f"{info_base.rsplit('/', 1)[0]}/logs",
+            keep=keep,
+            keep_days=keep_days,
+            debug_on=debug_on,
+            wipe=wipe,
+        )
     return render(
         request,
         "addon_info.html",
@@ -1231,6 +1292,7 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
         keep_days=keep_days,
         keep=keep,
         debug_on=debug_on,
+        wipe=wipe,
         svc=svc,
         svc_state=t_(states.get(svc["state"], "svc.state_stopped")) if svc else "",
         back_to=_manage(addon["kind"], vid),
@@ -1351,6 +1413,118 @@ async def addon_rules(request: Request, vid: int, aid: int):
             return go(request, f"/v/{vid}/integrations", "addon.err_id")
         transform.merge(conn, addon["id"], _rules_from(form))
     return go(request, addonurl.of(addon, vid, "/raw"), "saved")
+
+
+def _as_sent(raw_text: str):
+    """A raw display is JSON: "127.0" is the text the car sent, 127.0 a number - the value is read as it was sent. None when there is none."""
+    if not raw_text:
+        return None
+    try:
+        return json.loads(raw_text)
+    except ValueError:
+        return raw_text
+
+
+def _converted(field: str, value, rules: dict[str, str]) -> tuple[dict, dict[str, str]]:
+    """``transform.apply`` for one field, as the intake runs it. Only when a rule fails on a TEXT is it tried once more with the number the text is (as
+    ``rowsio.convert`` does): never before, or hex bytes such as "0050" would be read as fifty."""
+    made, left = transform.apply({field: value}, rules)
+    if left.get(field, "").startswith("rule:"):
+        number = {name: rowsio._plain(v) for name, v in value.items()} if isinstance(value, dict) else rowsio._plain(value)
+        if number != value:
+            made, left = transform.apply({field: number}, rules)
+    return made, left
+
+
+@app.post("/v/{vid}/plugins/{aid}/rules/trigger")
+@app.post("/v/{vid}/integrations/{aid}/rules/trigger")
+async def addon_rules_trigger(request: Request, vid: int, aid: int):
+    """The trigger of a conversion: what the rule makes of the last raw value goes to its channel NOW, and that raw value counts as received now - as if the
+    car had just sent it (owner, 2026-12-22). One door, window or tyre (``doors.front_left``) is read out of its group, under whose name the car sends it, and
+    only that one is written. Sent in the background (``ajax``): the answer says what the raw box shows now, the page is not read again."""
+    if (denied := _guard(request, vid)) is not None:
+        return denied
+    form = await form_dict(request)
+    field, ajax = str(form.get("field") or ""), bool(form.get("ajax"))
+    from . import claims, rawdata, rowsio
+    from .regional import fdate, ftime
+
+    t = i18n.translator(config.language())
+    key, ok, target = "rules.trigger_none", False, field
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        if addon is None or addon["kind"] not in ("plugin", "integration"):
+            return go(request, f"/v/{vid}/integrations", "addon.err_id")
+        back = addonurl.of(addon, vid, "/raw")
+        rules = transform.read(conn, addon["id"])
+        rule = rules.get(field, "")
+        row = field.startswith(rowsio.PREFIX)
+        parked = None
+        if row:  # a row of the user: its raw value is the one the car parked, its target the channel the row has picked
+            row_id = field[len(rowsio.PREFIX) :]
+            target = next((r["channel"] for r in rowsio.rows(addon) if r["id"] == row_id and r.get("channel")), "")
+            parked = connectors.read_signals(conn, vid).get(row_id)
+            rules = {target: rule}
+        base, _, part = target.partition(".")  # a single door, window or tyre: the raw data is kept under its group
+        kept = rawdata.read(conn, addon["id"]).get(base) or {}
+        kept_text = str(kept["raw"]) if kept.get("raw") not in (None, "") else ""
+        cut = not row and kept_text.endswith("…")  # (too long to be kept whole: what is left is not what the car sent)
+        if cut:
+            kept_text = ""
+        group = _as_sent(kept_text) if part else None
+        group = group if isinstance(group, dict) else {}
+        if row:
+            raw_text = str(parked["value"]) if parked else ""
+            sent = _as_sent(raw_text)
+            value = raw_text or None  # the parked text as the row itself reads it
+        else:
+            sent = value = group.get(part) if part else _as_sent(kept_text)
+            raw_text = kept_text if not part else "" if sent is None else json.dumps(sent, ensure_ascii=False)
+        made = None
+        if not target:
+            key = "rules.trigger_nochan"
+        elif not rule:
+            key = "rules.trigger_none"
+        elif value is None and "value" in rule:
+            key = "rules.trigger_raw"  # the rule needs the value the car sent, and there is none yet
+        else:
+            typed = 0 if value is None else value
+            out, left = _converted(base, {part: typed} if part else typed, rules)
+            if base in left:
+                key = "rules.trigger_err" if left[base].startswith("rule:") else "rules.trigger_none"
+            else:
+                made = out[base]
+        if made is not None:
+            if value is None:
+                sent = made[part] if part else made  # a constant rule: what it made is what the car sent
+            record = {base: {**group, part: sent} if part else sent}  # (what was sent for the other doors or wheels stays)
+            try:
+                result = connectors._take(conn, vid, {base: made}, "trigger", claims.pk_of(conn, vid, addon["addon_id"]))
+            except connectors.ApiError as exc:
+                if not cut:
+                    rawdata.record(conn, addon["id"], record, None, exc.message)
+                key = "rules.trigger_err"
+            else:
+                ok = "stored" in result.values()  # (a channel another plugin holds takes nothing: that is not "done")
+                key = "rules.trigger_done" if ok else "rules.trigger_err"
+                if not cut and (ok or not part):  # (a door that was not taken must not mark the whole group as ignored)
+                    rawdata.record(conn, addon["id"], record, result)
+        io = rawdata.channels(conn, vid, addon["id"], t).get(target) or {}
+    if ok:
+        events.changed()
+    if not ajax:
+        return go(request, back, key)
+    when = t("raw." + io["day"], date=fdate(io.get("date")), time=ftime(io.get("time"))) if io.get("day") else ""
+    return JSONResponse(
+        {
+            "ok": ok,
+            "message": t(key),
+            "raw": io.get("raw", raw_text),
+            "out": io.get("out", "–"),
+            "state": io.get("state", ""),
+            "when": when,
+        }
+    )
 
 
 class _Undo(Exception):
@@ -1487,11 +1661,13 @@ async def addons_setup(request: Request, vid: int, aid: int):
         return denied
     form = await form_dict(request)
     with db.tx() as conn:
+        conn.execute("BEGIN IMMEDIATE")  # (the plugin writes its settings, too: nobody writes between reading them and saving them)
         addon = addons.get(conn, vid, aid)
         if addon is None:
             return go(request, f"/v/{vid}/integrations", "addon.err_id")
         errors = addons.check_settings(addon["m"], form, addon["vals"], addons.interfaces_taken(conn, addon))
         if errors:  # nothing is saved: the page comes back with what was typed and what is wrong
+            conn.rollback()  # (the page may ask Home Assistant: not while other writers wait)
             return _settings_page(
                 request,
                 vid,
@@ -1652,6 +1828,7 @@ async def addon_rowswitch(request: Request, vid: int, aid: int):
     key = str(form.get("setting") or "")
     t = i18n.translator(config.language())
     with db.tx() as conn:
+        conn.execute("BEGIN IMMEDIATE")  # (the plugin writes its settings, too: nobody writes between reading them and saving them)
         addon = addons.get(conn, vid, aid)
         field = next((f for f in (addon["m"].get("settings", []) if addon else []) if f["key"] == key and f.get("type") == "bool"), None)
         if addon is None or not addon["active"] or field is None:
@@ -1890,6 +2067,148 @@ async def addon_debug(request: Request, vid: int, aid: int):
     return go(request, where, "saved")
 
 
+@app.post("/v/{vid}/plugins/{aid}/logs/clear")
+@app.post("/v/{vid}/integrations/{aid}/logs/clear")
+def addon_logs_clear(request: Request, vid: int, aid: int):
+    """The bin of the log card: ONLY the log lines of this one plugin. Its data points, its raw data and the values of the car stay."""
+    if (denied := _guard(request, vid)) is not None:
+        return denied
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        if addon is None:
+            return go(request, f"/v/{vid}/plugins", "addon.err_id")
+        connectors.delete_log_lines(conn, vid, addon["addon_id"])
+        back = addonurl.of(addon, vid, "/settings")
+    return go(request, back, "deleted")
+
+
+@app.post("/v/{vid}/plugins/{aid}/raw/clear")
+@app.post("/v/{vid}/integrations/{aid}/raw/clear")
+def addon_raw_clear(request: Request, vid: int, aid: int):
+    """The bin of the raw data card: ONLY the raw data of this one plugin (what it sent last). The values of the car stay."""
+    if (denied := _guard(request, vid)) is not None:
+        return denied
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        if addon is None:
+            return go(request, f"/v/{vid}/plugins", "addon.err_id")
+        rawdata.clear(conn, addon["id"])
+        back = addonurl.of(addon, vid, "/settings")
+    return go(request, back, "deleted")
+
+
+def _download_text(text: str, name: str) -> Response:
+    return Response(
+        text,
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+def _clear_part(request: Request, vid: int, aid: int, what: str):
+    if (denied := _guard(request, vid)) is not None:
+        return denied
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        if addon is None:
+            return go(request, f"/v/{vid}/plugins", "addon.err_id")
+        if what == "points":
+            connectors.delete_points(conn, vid, addon["addon_id"])
+        else:
+            connectors.delete_traffic(conn, vid, addon["addon_id"])
+        back = addonurl.of(addon, vid, "/logs")
+    return go(request, back, "deleted")
+
+
+@app.post("/v/{vid}/plugins/{aid}/points/clear")
+@app.post("/v/{vid}/integrations/{aid}/points/clear")
+def addon_points_clear(request: Request, vid: int, aid: int):
+    """The bin of the data points card: ONLY the data points of this one plugin. Its log, its calls and the values of the car stay."""
+    return _clear_part(request, vid, aid, "points")
+
+
+@app.post("/v/{vid}/plugins/{aid}/traffic/clear")
+@app.post("/v/{vid}/integrations/{aid}/traffic/clear")
+def addon_traffic_clear(request: Request, vid: int, aid: int):
+    """The bin of the traffic card: ONLY the watched calls of this one plugin. Its log, its data points and the values of the car stay."""
+    return _clear_part(request, vid, aid, "traffic")
+
+
+@app.post("/v/{vid}/plugins/{aid}/wipe")
+@app.post("/v/{vid}/integrations/{aid}/wipe")
+async def addon_wipe(request: Request, vid: int, aid: int):
+    """The delete window of the log page: only the ticked parts (forget.PARTS) of this one plugin."""
+    if (denied := _guard(request, vid)) is not None:
+        return denied
+    form = await form_dict(request)
+    parts = {part for part in forget.PARTS if form.get(part) == "1"}
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        if addon is None:
+            return go(request, f"/v/{vid}/plugins", "addon.err_id")
+        back = addonurl.of(addon, vid, "/logs")
+        if not parts:
+            return go(request, back, "addon.wipe_none")
+        forget.wipe(conn, addon, parts)
+    if "settings" in parts and pluginsvc.service_of(addon):
+        await run_in_threadpool(pluginsvc.restart, addon["id"])  # settings.json is written again at the start
+    events.changed()
+    return go(request, back, "deleted")
+
+
+@app.get("/v/{vid}/plugins/{aid}/points.txt")
+@app.get("/v/{vid}/integrations/{aid}/points.txt")
+def addon_points_text(request: Request, vid: int, aid: int):
+    """The data points of one plugin as a plain text file (every name with its last value); only people who may manage packages."""
+    if (denied := _guard(request, vid)) is not None:
+        return denied
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        if addon is None:
+            return go(request, f"/v/{vid}/plugins", "addon.err_id")
+        rows = connectors.read_state(conn, vid, addon["addon_id"])
+    text = "\n".join(f"{regional.flog(r['ts'])}  {r['grp']}  {r['name']}  {r['value']}" for r in rows) + "\n"
+    return _download_text(text, f"{addon['addon_id']}-points.txt")
+
+
+@app.get("/v/{vid}/plugins/{aid}/traffic.txt")
+@app.get("/v/{vid}/integrations/{aid}/traffic.txt")
+def addon_traffic_text(request: Request, vid: int, aid: int):
+    """The watched calls of one plugin as a plain text file; only people who may manage packages."""
+    if (denied := _guard(request, vid)) is not None:
+        return denied
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        if addon is None:
+            return go(request, f"/v/{vid}/plugins", "addon.err_id")
+        rows = conn.execute(
+            "SELECT ts, kind, method, path, status, bytes, ms, detail FROM vehicle_traffic WHERE vehicle_id = ? AND addon_id = ? ORDER BY id DESC LIMIT 1000",
+            (vid, addon["addon_id"]),
+        ).fetchall()
+    text = (
+        "\n".join(
+            f"{regional.flog(r['ts'])}  {r['kind']}  {r['method']} {r['path']}  {r['status']}  {r['bytes']} B  {r['ms']} ms  {r['detail'] or ''}"
+            for r in rows
+        )
+        + "\n"
+    )
+    return _download_text(text, f"{addon['addon_id']}-traffic.txt")
+
+
+@app.get("/v/{vid}/plugins/{aid}/raw.txt")
+@app.get("/v/{vid}/integrations/{aid}/raw.txt")
+def addon_raw_text(request: Request, vid: int, aid: int):
+    """The raw data of one plugin (what it sent last, field by field) as a text file, in JSON; only people who may manage packages."""
+    if (denied := _guard(request, vid)) is not None:
+        return denied
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        if addon is None:
+            return go(request, f"/v/{vid}/plugins", "addon.err_id")
+        data = rawdata.read(conn, addon["id"])
+    return _download_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", f"{addon['addon_id']}-raw.txt")
+
+
 @app.post("/v/{vid}/plugins/{aid}/service/approve")
 @app.post("/v/{vid}/integrations/{aid}/service/approve")
 def service_approve(request: Request, vid: int, aid: int):
@@ -2067,9 +2386,5 @@ async def debug_clear(request: Request, vid: int):
         vehicle_or_404(conn, vid)
         form = await form_dict(request)
         plugin = form.get("plugin") or ""
-        for table in ("vehicle_logs", "vehicle_traffic"):  # the lines and the watched calls
-            conn.execute(
-                f"DELETE FROM {table} WHERE vehicle_id = ?" + (" AND addon_id = ?" if plugin else ""),
-                (vid, plugin) if plugin else (vid,),
-            )
+        connectors.clear_history(conn, vid, plugin)
     return go(request, f"/v/{vid}/debug" + (f"?plugin={plugin}" if plugin else ""), "deleted")

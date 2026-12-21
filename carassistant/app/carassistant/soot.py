@@ -7,7 +7,14 @@ the manual or the workshop. Without them the tile shows the figures only - no ba
 
 from __future__ import annotations
 
-from . import status
+import json
+import sqlite3
+from datetime import UTC, datetime
+
+from . import db, status
+
+REGENS = "dpf.regens"  # per car: the regenerations seen, [{"at", "km", "h"}] - what the NEXT one is estimated from (in the car backup)
+KEPT_REGENS = 10
 
 KEYS = (
     "dpf_soot_g",
@@ -38,7 +45,52 @@ def _limit(opts: dict[str, str], key: str) -> float | None:
     return value if value > 0 else None
 
 
-def report(live: status.Live, opts: dict[str, str]) -> dict:
+def regens(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
+    """The regenerations of this car the app has seen, oldest first."""
+    try:
+        seen = json.loads(db.get_setting(conn, f"{REGENS}.{vehicle_id}", "") or "[]")
+        return [r for r in seen if isinstance(r, dict) and isinstance(r.get("km"), (int, float)) and r["km"] > 0]
+    except (ValueError, TypeError):
+        return []
+
+
+def note_regen(conn: sqlite3.Connection, vehicle_id: int, before, after, hours=None) -> bool:
+    """The kilometres since the last regeneration went back: the filter was burnt clean, and ``before`` is how far the car had driven between the two."""
+    try:
+        old, new = float(before), float(after)
+    except (TypeError, ValueError):
+        return False
+    if (
+        old < 50 or new > old - 30
+    ):  # (not a reset: a small correction, or two regenerations close together that say nothing about the usual distance)
+        return False
+    try:
+        h = round(float(hours), 1)
+    except (TypeError, ValueError):
+        h = None
+    seen = regens(conn, vehicle_id)
+    seen.append({"at": datetime.now(UTC).isoformat(timespec="seconds"), "km": round(old), "h": h})
+    db.set_setting(conn, f"{REGENS}.{vehicle_id}", json.dumps(seen[-KEPT_REGENS:], separators=(",", ":")))
+    return True
+
+
+def next_regen(seen: list[dict], km: float | None, own: float | None) -> dict | None:
+    """About when the next regeneration may start: from the last five distances of THIS car, until one was seen from the figure the person wrote. None without either."""
+    if km is None:
+        return None
+    last = [r["km"] for r in seen[-5:]]
+    every = sum(last) / len(last) if last else own
+    if not every:
+        return None
+    return {
+        "left": max(0, round(every - km, -1)),
+        "every": round(every),
+        "seen": len(last),
+        "fill": round(max(2.0, min(100.0, 100.0 * km / every)), 1),
+    }
+
+
+def report(live: status.Live, opts: dict[str, str], seen: list[dict] | None = None) -> dict:
     """What the tile shows: the figures, the limits and the tone (``""`` without a limit, ``ok``, ``soon`` = yellow, ``overdue`` = red). ``ready`` = there is something to show."""
     soot, km, hours = _num(live, "dpf_soot_g"), _num(live, "dpf_regen_km_since"), _num(live, "dpf_regen_h_since")
     aborted, ash = _num(live, "dpf_regen_aborted"), _num(live, "oil_ash_g")
@@ -69,6 +121,9 @@ def report(live: status.Live, opts: dict[str, str]) -> dict:
             "mark": round(max(1.5, min(98.5, 100.0 * soot / top_g)), 1),
         }
     return {
+        "next": next_regen(seen or [], km, _limit(opts, "regen_km")),
+        "seen": seen or [],
+        "own_every": _limit(opts, "regen_km"),
         "scale": scale,
         "from_car": from_car,
         "ash_fill": round(max(0.0, min(100.0, 100.0 * ash / ash_max)), 1) if ash_max and ash is not None else None,

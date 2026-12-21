@@ -734,3 +734,25 @@ def test_every_header_action_but_the_help_says_its_word_and_its_name():
     ), "Full: every action but the Help"
     js = (TEMPLATES.parent / "static" / "app.js").read_text(encoding="utf-8")
     assert ".page-head .actions .button, .page-head .actions button, .icon-btn," in js, "the hover text of every round icon button"
+
+
+def test_no_sub_window_label_stands_outside_a_sub_window_in_the_system_settings():
+    """docs/design.md, 4c: a card with several areas puts EVERY one into a sub-window - a bare label in the card glued the buttons of one area to the label of
+    the next (the backup card did)."""
+    for name in ("_settings_system.html",):
+        lines = (TEMPLATES / name).read_text(encoding="utf-8").split("\n")
+        for n, line in enumerate(lines):
+            if "sub_h(" in line and "import" not in line:
+                before = next((x for x in reversed(lines[:n]) if x.strip()), "")
+                assert "sub-card" in before or "<details" in before or "<summary" in before, f"{name}:{n + 1}: {line.strip()[:60]}"
+
+
+def test_a_danger_button_without_a_bin_keeps_its_word_on_a_phone():
+    """On a phone a big ``.danger`` button of a form bar keeps only its symbol (app: the bin says enough). Any other symbol alone says nothing - the button of
+    the reinstall was a bare arrow: such a button is ``.small``, which keeps its word."""
+    for path in sorted(TEMPLATES.rglob("*.html")):
+        for bar in re.finditer(r'class="form-bar[^"]*">(.*?)</div>', path.read_text(encoding="utf-8"), re.S):
+            for button in re.finditer(r'<button[^>]*?class="([^"]*)"[^>]*>\{\{ icon\(\'([^\']+)\'', bar.group(1)):
+                classes = button[1].split()
+                if "danger" in classes and "small" not in classes and "ico-only" not in classes:
+                    assert button[2].startswith("delete"), f"{path.name}: the button with the symbol {button[2]} loses its word on a phone"

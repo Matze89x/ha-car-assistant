@@ -84,7 +84,10 @@ def fshort(value) -> str:
         return ""
     fmt = date_format()
     fmt = fmt[2:].lstrip(".-/ ") if fmt.startswith("%Y") else fmt[:-2].rstrip(".-/ ") if fmt.endswith("%Y") else fmt
-    local = value.astimezone()
+    try:
+        local = value.astimezone()
+    except (ValueError, OverflowError):  # (the first and last day of the calendar have no room in every zone)
+        return str(value)
     return f"{local.strftime(fmt)} {ftime(local)}"
 
 
@@ -215,11 +218,11 @@ def fdatetime(value) -> str:
         return ""
     try:
         stamp = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
-    except ValueError:
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=UTC)
+        local = stamp.astimezone()
+    except (ValueError, OverflowError):  # (year 1 or 9999 can leave the calendar in the local zone)
         return str(value)
-    if stamp.tzinfo is None:
-        stamp = stamp.replace(tzinfo=UTC)
-    local = stamp.astimezone()
     return f"{fdate(local)} {ftime(local)}"
 
 
@@ -229,11 +232,11 @@ def flog(value) -> str:
         return ""
     try:
         stamp = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).strip().replace("Z", "+00:00"))
-    except ValueError:
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=UTC)
+        local = stamp.astimezone()
+    except (ValueError, OverflowError):  # (year 1 or 9999 can leave the calendar in the local zone)
         return str(value)
-    if stamp.tzinfo is None:
-        stamp = stamp.replace(tzinfo=UTC)
-    local = stamp.astimezone()
     clock_part = local.strftime("%H:%M:%S") if time_key() != "12" else local.strftime("%I:%M:%S %p").lstrip("0")
     if local.date() == datetime.now().astimezone().date():
         return clock_part

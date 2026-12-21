@@ -25,6 +25,7 @@ The rules that matter most. The pages linked below have the details; where this 
 - [Plugins](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/plugins.md): the package format (`plugin.json`), settings pages, set-up flows, connectors, services
 - [Integrations](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/integrations.md): pages without code, reminders and plans
 - [Icons](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/icons.md): the symbols a package may use
+- [Convert values](https://raw.githubusercontent.com/Matze89x/ha-car-assistant/main/docs/conversion.md): the Jinja conversion of the app and how a raw value gets into a channel or a value of your own
 
 ## Share it
 

@@ -204,9 +204,6 @@
   <form method="post" action="{{ base }}/settings/geocoder" data-live id="geocoder">
     <label>{{ _('settings.geocoder') }}<input type="url" name="url" value="{{ geocoder_url }}" maxlength="300" placeholder="https://nominatim.openstreetmap.org/reverse"></label>
   </form>
-  <form method="post" action="{{ base }}/settings/pl-price" data-live id="pl-price">
-    {{ switch_row('on', _('pl.switch'), pl_on, hint=_('pl.switch_hint')) }}
-  </form>
   <form method="post" action="{{ base }}/settings/google" data-live id="google">
     {{ switch_row('help', _('settings.google_help'), google_help) }}
   </form>
@@ -215,9 +212,13 @@
 <section class="card" id="diagnosis">
   <h2>{{ icon('bug') }} {{ _('diag.title') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('diag.hint') }}</p>
-  <form method="post" action="{{ base }}/settings/diagnosis" data-live="1">
-    {{ switch_row('on', _('diag.on'), diag_on, hint=_('diag.on_hint')) }}
-  </form>
+  <div class="sub-card">
+    {{ sub_h('play-circle-outline', _('diag.record_h')) }}
+    <form method="post" action="{{ base }}/settings/diagnosis" data-live="1">
+      {{ switch_row('on', _('diag.on'), diag_on, hint=_('diag.on_hint')) }}
+    </form>
+  </div>
+  <div class="sub-card">
   {{ sub_h('download', _('diag.report'), help='diagnosis') }}
   <p class="muted diag-state">{% if diag_stats.rows %}{{ _('diag.state', n=fnum(diag_stats.rows), age=((diag_stats.hours * 60)|round|int|string ~ ' min') if diag_stats.hours < 1 else (fnum(diag_stats.hours, 1) ~ ' h'), kb=fnum(diag_stats.kb)) }}{% else %}{{ _('diag.state_none') }}{% endif %}</p>
   <form method="get" action="{{ base }}/settings/diagnosis" id="diag-form">
@@ -229,30 +230,75 @@
     <button type="submit" form="diag-form" formaction="{{ base }}/settings/diagnosis.txt" class="button" aria-label="{{ _('diag.download') }}" title="{{ _('diag.download') }}">{{ icon('download', 18) }}<span>{{ _('diag.download') }}</span></button>
   </div>
   {% if diag_stats.rows %}<form method="post" action="{{ base }}/settings/diagnosis/clear" id="diag-clear" data-confirm="{{ _('diag.confirm_clear') }}" hidden></form>{% endif %}
+  </div>
+</section>
+<section class="card" id="cleanup">
+  <h2>{{ icon('database') }} {{ _('clean.title') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('clean.hint') }}</p>
+  {% set done = cleanup.last %}
+  <div class="sub-card">
+    {{ sub_h('database', _('clean.h_state')) }}
+    <ul class="kv-list">
+      <li><b>{{ _('clean.r_size') }}</b><span>{{ fnum(cleanup.size / 1048576, 1) }} MB</span></li>
+      {% if done %}
+      <li><b>{{ _('clean.r_last') }}</b><span>{{ fdate(done.at) }} {{ ftime(done.at[11:16]) }}</span></li>
+      <li><b>{{ _('clean.r_change') }}</b><span>{{ fnum(done.before / 1048576, 1) }} → {{ fnum(done.after / 1048576, 1) }} MB</span></li>
+      <li><b>{{ _('clean.r_saved') }}</b><span>{{ fnum([done.before - done.after, 0]|max / 1048576, 1) }} MB</span></li>
+      {% endif %}
+    </ul>
+  </div>
+  {% if done %}
+  <div class="sub-card">
+    {{ sub_h('delete', _('clean.h_removed')) }}
+    <ul class="kv-list">
+      <li><b>{{ _('clean.r_traces') }}</b><span>{{ fnum(done.traces, 0) }}</span></li>
+      <li><b>{{ _('clean.r_lines') }}</b><span>{{ fnum(done.lines, 0) }}</span></li>
+      <li><b>{{ _('clean.r_signals') }}</b><span>{{ fnum(done.signals, 0) }}</span></li>
+      {% if done.routes %}<li><b>{{ _('clean.r_routes') }}</b><span>{{ fnum(done.routes, 0) }}</span></li>{% endif %}
+    </ul>
+  </div>
+  {% endif %}
+  <div class="sub-card">
+    {{ sub_h('refresh', _('clean.h_run')) }}
+    <form method="post" action="{{ base }}/settings/cleanup-auto" data-live="1">
+      {{ switch_row('auto', _('clean.auto'), cleanup.auto, hint=_('clean.auto_hint')) }}
+    </form>
+    <form method="post" action="{{ base }}/settings/cleanup" data-confirm="{{ _('clean.confirm') }}">
+      {% if cleanup.old %}{{ switch_row('old', _('clean.old', n=cleanup.old), false, hint=_('clean.old_hint')) }}{% endif %}
+      <div class="form-bar"><button class="small">{{ icon('database', 16) }}<span>{{ _('clean.now') }}</span></button></div>
+    </form>
+  </div>
 </section>
 </div>
 </div>
 <div class="sys-wide">
 <section class="card" id="backup">
   <h2>{{ icon('download') }} {{ _('settings.backup') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('settings.backup_hint') }}</p>
-  <form method="post" action="{{ base }}/settings/backup.zip" class="acct-form" autocomplete="off">
-    <label>{{ _('vb.passphrase_new') }}<input type="password" name="passphrase" minlength="8" autocomplete="new-password"></label>
-    <div class="form-bar"><button>{{ icon('download', 16) }}<span>{{ _('settings.download') }}</span></button></div>
-  </form>
+  <p class="hint">{{ icon('info', 14) }} {{ _('settings.backup_hint') }} {{ _('vb.service_data') }}</p>
+  <div class="sub-card">
+    {{ sub_h('download', _('settings.backup_make')) }}
+    <form method="post" action="{{ base }}/settings/backup.zip" class="acct-form" autocomplete="off">
+      <label>{{ _('vb.passphrase_new') }}<input type="password" name="passphrase" minlength="8" autocomplete="new-password"></label>
+      <div class="form-bar"><button class="small">{{ icon('download', 16) }}<span>{{ _('settings.download') }}</span></button></div>
+    </form>
+  </div>
   {% if pre_update %}
-  {{ sub_h('database', _('settings.pre_update'), help='backup-copy') }}
-  <p class="hint">{{ icon('info', 14) }} {{ _('settings.pre_update_hint', when=fdate(pre_update.when[:10]), schema=pre_update.schema, size=fnum(pre_update.mb, 1)) }}</p>
-  <div class="form-bar"><a class="button" href="{{ base }}/settings/pre-update.db" download>{{ icon('download', 16) }}<span>{{ _('settings.download') }}</span></a></div>
+  <div class="sub-card">
+    {{ sub_h('database', _('settings.pre_update_h'), help='backup-copy') }}
+    <p class="hint">{{ icon('info', 14) }} {{ _('settings.pre_update_hint', when=fdate(pre_update.when[:10]), schema=pre_update.schema, size=fnum(pre_update.mb, 1)) }}</p>
+    <div class="form-bar"><a class="button small" href="{{ base }}/settings/pre-update.db" download>{{ icon('download', 16) }}<span>{{ _('settings.download') }}</span></a></div>
+  </div>
   {% endif %}
-  {{ sub_h('upload', _('settings.restore'), help='backup-system') }}
-  <form method="post" enctype="multipart/form-data" action="{{ base }}/settings/restore" class="acct-form" data-confirm="{{ _('confirm.restore') }}" autocomplete="off">
-    <label><input type="file" name="backup" accept=".zip" required></label>
-    <label>{{ _('vb.passphrase_open') }}<input type="password" name="passphrase" autocomplete="off"></label>
-    {{ switch_row('no_secrets', _('vb.no_secrets'), false, hint=_('vb.no_secrets_hint')) }}
-    {{ switch_row('confirm', _('settings.restore_confirm'), false, required=True) }}
-    <div class="form-bar"><button class="danger">{{ icon('refresh', 16) }}<span>{{ _('btn.restore') }}</span></button></div>
-  </form>
+  <div class="sub-card">
+    {{ sub_h('upload', _('settings.restore_h'), help='backup-system') }}
+    <form method="post" enctype="multipart/form-data" action="{{ base }}/settings/restore" class="acct-form" data-confirm="{{ _('confirm.restore') }}" autocomplete="off">
+      <label>{{ _('settings.restore_file') }}<input type="file" name="backup" accept=".zip" required></label>
+      <label>{{ _('vb.passphrase_open') }}<input type="password" name="passphrase" autocomplete="off"></label>
+      {{ switch_row('no_secrets', _('vb.no_secrets'), false, hint=_('vb.no_secrets_hint')) }}
+      {{ switch_row('confirm', _('settings.restore_confirm'), false, required=True) }}
+      <div class="form-bar"><button class="danger small">{{ icon('refresh', 16) }}<span>{{ _('btn.restore') }}</span></button></div>
+    </form>
+  </div>
 </section>
 
 <section class="card sys-reset" id="reset">
@@ -260,7 +306,7 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('settings.reset_hint') }}</p>
   <form method="post" action="{{ base }}/settings/reset" class="acct-form" data-confirm="{{ _('settings.reset_confirm') }}">
     <label>{{ _('settings.reset_type') }}<input name="confirm" autocomplete="off" placeholder="RESET" required></label>
-    <div class="form-bar"><button class="danger">{{ icon('refresh', 16) }}<span>{{ _('settings.reset_btn') }}</span></button></div>
+    <div class="form-bar"><button class="danger small">{{ icon('refresh', 16) }}<span>{{ _('settings.reset_btn') }}</span></button></div>
   </form>
 </section>
 </div>

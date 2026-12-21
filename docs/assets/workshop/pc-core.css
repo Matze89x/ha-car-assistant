@@ -517,6 +517,7 @@ body.page-editing .wd-edit-top { display: block; }
 .wgrid.editing .wd-start { display: none; }  /* it is no widget: while the widgets are arranged it is not in the way */
 .wd-addtile, .wd-ctl, .wd-rs { display: none; }
 .wgrid.editing .wd-ctl { display: flex; position: absolute; top: 8px; right: 8px; gap: 6px; z-index: 3; }
+.wgrid.editing .wd-slot.s .wd { padding-top: 50px; }  /* a half-wide tile has no room beside its name: the buttons stand on a row of their own, not on the words */
 .wgrid.editing .wd-rs { display: block; position: absolute; right: -4px; top: 50%; width: 8px; height: 48px; margin-top: -24px; border-radius: var(--r-s); background: var(--accent); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .25); cursor: ew-resize; touch-action: none; z-index: 3; }
 .wd-grip { cursor: grab; touch-action: none; }
 .wd-grip:active { cursor: grabbing; }
@@ -878,8 +879,13 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 .dbg-log { font: 12px/1.5 "Space Mono", ui-monospace, monospace; display: grid; gap: 2px; max-height: 55vh; overflow: auto; margin-top: 10px; }
 .dbg-line { display: grid; grid-template-columns: 62px 44px minmax(0, 1fr); gap: 8px; padding: 3px 6px; border-radius: var(--r-s); }
 .dbg-line.dbg-call { grid-template-columns: 62px auto auto minmax(0, 1fr); }
-.dbg-line.dbg-state { grid-template-columns: minmax(110px, 240px) minmax(0, 1fr) 62px; }  /* name, value, the time of the last delivery LAST */
+.dbg-line.dbg-state { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }  /* first line: name and time of the last delivery; the value below, as wide as the window */
 .dbg-state .dbg-ts { text-align: right; }
+/* log and traffic lines like the data points: level and time in the first line, the text below as wide as the window */
+.dbg-line.dbg-top { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+.dbg-top .dbg-ts { text-align: right; }
+.dbg-top .dbg-msg, .dbg-top .dbg-body { grid-column: 1 / -1; }
+.dbg-state .dbg-msg { grid-column: 1 / -1; max-height: 12em; overflow: auto; }
 .dbg-state .dbg-lv { text-transform: none; font-size: 12px; letter-spacing: 0; overflow-wrap: anywhere; }
 .dbg-line:nth-child(odd) { background: rgba(var(--fg-rgb), .04); }
 .dbg-ts { color: var(--dim); }
@@ -1258,8 +1264,8 @@ body.page-editing .hero-pic { outline: 2px dashed rgba(var(--accent-rgb), .5); o
 .form-bar .ico { flex-shrink: 0; }
 .vform .fgroup > .form-bar { justify-content: flex-end; margin: 14px calc(-1 * var(--sp-card)) 0; padding: 14px var(--sp-card) 0; border-top: 1px solid var(--glass-b); }  /* the Save of a window of the vehicle pass: a line above it from edge to edge of the window, the button at the right (owner 2026-12-12) */
 @media (max-width: 420px) {  /* the big delete button keeps only its symbol on a phone; a small one (it says what it does in a word: Sign out, Delete) keeps its word */
-  .form-bar button.danger:not(.small) span { display: none; }
-  .form-bar button.danger:not(.small) { width: 44px; padding: 0; }
+  :where(body:not([data-compact])) .form-bar button.danger:not(.small) span { display: none; }
+  :where(body:not([data-compact])) .form-bar button.danger:not(.small) { width: 44px; padding: 0; }
 }
 
 /* tires: one column, season-tinted cards with a big glowing icon */
@@ -1391,7 +1397,7 @@ input[type=date], input[type=time] { height: 48px; }
 
 /* invisible system switch over a tab: the finger toggles it and iOS gives the haptic tap (app.js) */
 .hx-host { position: relative; }
-.hx { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; z-index: 3; clip-path: inset(0 round var(--r-m)); }
+.hx { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; opacity: 0; z-index: 3; clip-path: inset(0 round var(--r-m)); -webkit-appearance: auto; appearance: auto; }  /* (the NATIVE switch over the whole button: stripped of its look, or shrunk, an iPhone gives no tap) */
 .season-pick + .tf-field { margin-top: 16px; }
 
 /* lists that load while you scroll: the Next button is only the fallback */
@@ -1416,15 +1422,27 @@ input[type=date], input[type=time] { height: 48px; }
 .acl-t small { font-size: 12px; color: var(--muted); }
 
 /* station search on the fuel page: where (car / me), filter chips, and the stations as ranked tiles with the price big on the right */
+/* what the station search says, where its results appear: the big "nothing there yet" look in a window of its own (it runs: a turning ring; or why it cannot) */
+.stn-card > .sub-card.empty-state { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0; padding: 28px 18px; text-align: center; }
+.stn-card > .sub-card.empty-state[hidden] { display: none; }
+.stn-card > .sub-card.empty-state p { margin: 0; max-width: 380px; line-height: 1.5; }
+.stn-card > .sub-card.empty-state .es-act { flex-wrap: wrap; gap: 10px; margin: 4px 0 0; }
+.stn-card > .sub-card.empty-state.warn > .ico { color: var(--warn, var(--overdue)); opacity: 1; }
+.stn-spin { display: flex; animation: stn-spin .9s linear infinite; }
+.stn-spin .ico { color: var(--accent); opacity: 1; }
+@keyframes stn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .stn-spin { animation-duration: 2.4s; } }
+.stn-card.searching > #st-err, .stn-card.searching > #st-wait ~ * { display: none; }
+.empty-state .es-act form { margin: 0; }
 .stn-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: var(--sp-card, 18px); border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); }
 .card-head { display: flex; align-items: center; gap: 12px; }  /* the head of a card with a symbol: the chip, the title, a small line under it (station search, message card) */
 .card-ht { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .card-ht h2 { margin: 0; font-size: 18px; }
 .card-ht small { color: var(--muted); font-size: 13px; }
-.stn-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; }
+.stn-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-sub); margin: 0; }  /* (the stations are windows: the one distance between them) */
 
 /* minmax: a long name wraps instead of widening the card */
-.stn { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); color: var(--text); text-decoration: none; transition: background .18s, transform .12s; }
+.stn { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 14px; padding: 12px 14px; border-radius: var(--r-m); border: 1px solid var(--glass-b); background: rgba(var(--fg-rgb), .04); color: var(--text); text-decoration: none; transition: background .18s, transform .12s; }
 .stn:has(> .stn-p) { grid-template-columns: 92px minmax(0, 1fr) auto; }  /* a row WITH a value column (the price, the power); without one (OpenStreetMap, no price source) the name takes the room - it was squeezed into the 92 px of a column that was not there */
 .stn:hover { text-decoration: none; background: rgba(var(--fg-rgb), .08); }
 .stn:active { transform: scale(.992); }
@@ -1438,12 +1456,15 @@ input[type=date], input[type=time] { height: 48px; }
 .stn-t b { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .stn-t small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stn-d { color: var(--text); font-size: 15px; font-weight: 600; white-space: nowrap; text-align: right; }
-.stn-foot { display: grid; justify-items: end; gap: 8px; }  /* wide: the distance with the button *Start route* under it, at the right edge */
+.stn-foot { display: grid; justify-items: end; gap: 8px; align-self: center; }  /* wide: the distance with the button *Start route* under it, at the right edge */
 .stn .route-btn::after { content: ""; position: absolute; inset: 0; }  /* the whole row is the target of its button, as the whole row was a link before */
 @media (max-width: 520px) {
   .stn:has(> .stn-p) { grid-template-columns: 78px minmax(0, 1fr); }
   .stn:not(:has(> .stn-p)) { grid-template-columns: minmax(0, 1fr); }
   .stn-foot { grid-column: -2; display: flex; align-items: center; justify-content: space-between; gap: 10px; }  /* a phone: the distance at the left, the button at the right, under the name */
+  .stn:has(> .stn-p) { row-gap: 8px; grid-template-rows: auto 1fr; }
+  .stn > .stn-p { grid-row: 1 / span 2; }  /* the price stands BESIDE name and button: its three lines (zloty, star, euro) left a hole under the name */
+  .stn:has(> .stn-p) > .stn-foot { align-self: end; }
   .stn-d { text-align: left; color: var(--muted); font-size: 13px; font-weight: 500; }
   .stn-p b { font-size: 20px; }
 }
@@ -1762,6 +1783,7 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 /* the Interfaces page of a plugin */
 .actions.fit > .button, .actions.fit > form { max-width: 100%; min-width: 0; }
 .actions.fit > form { margin: 0; }
+.actions.actions-end { justify-content: flex-end; }  /* the plugin's own buttons stand at the right end of their window (Erneut einrichten, Fahrzeugscan starten) */
 .actions.fit .button > span, .actions.fit button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a long name is shortened with "...", never wrapped (the full name is the title) */
 .grid > .sw-row { grid-column: 1 / -1; }  /* a switch in a two-column form (the soft tap): the full width, like every other switch row */
 .nm-thr { display: grid; gap: 10px; padding: 4px 0 16px; }
@@ -1773,7 +1795,7 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 .nm-thr .hint { margin: 0; }
 .nm-thr:has(input[value="km"]:checked) .nm-thr-pct { display: none; }  /* ONE field: the level or the range, whichever is chosen */
 .nm-thr:has(input[value="pct"]:checked) .nm-thr-km { display: none; }
-.nm-panel:has(.sw-row input[value="low_energy"]:not(:checked)) .nm-thr:not(.nm-thr-plan, .nm-thr-second) { display: none; }
+.nm-panel:has(.sw-row input[value="low_energy"]:not(:checked)) .nm-thr:not(.nm-thr-plan, .nm-thr-second, .nm-lead) { display: none; }
 .nm-panel:has(.sw-row input[value="low_energy2"]:not(:checked)) .nm-thr-second { display: none; }  /* the level of the message about the second energy: shown while ITS switch is on */
 .nm-panel:has(.sw-row input[value="plan"]:not(:checked)) .nm-thr-plan { display: none; }  /* the range of the refuel plan: shown while its switch is on */
 .nm-thr label.nm-lead-pick, .nm-hour { display: grid; gap: 6px; min-width: 0; }  /* the first message of a date or a job, the hour of the day: ONE select with its words above */
@@ -1781,6 +1803,8 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 /* status lines of a plugin (a `value` setting, the tab General): the name on the left, the value on the right; the help is folded behind the line (a tap opens it, the chevron says so).
    A run of lines is ONE list (.av-list): one column with the lines between the rows on a phone, two columns from a tablet on - there the rows stand beside each other and are
    spaced by a gap (a line under each would not run through the window). */
+.set-form textarea.out-box { width: 100%; font: 400 12px/1.55 "Space Mono", ui-monospace, monospace; letter-spacing: 0; text-transform: none; color: var(--muted); white-space: pre; overflow: auto; resize: vertical; }  /* what a service wrote, the look of a log: small, quiet, never wrapped */
+.it-add:disabled { opacity: .45; cursor: not-allowed; }  /* the list is full */
 .addon-value { padding: 10px 0; border-top: 1px solid var(--glass-b); }
 .addon-value:first-child { border-top: 0; padding-top: 0; }
 .addon-value .av-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; }
@@ -1806,7 +1830,15 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 .fv b { color: var(--text); font-weight: 600; }
 .ifc-row { padding: 12px 0; border-top: 1px solid var(--glass-b); display: grid; gap: 6px; }
 .ifc-row.cp { gap: 4px; }  /* the tab General: title with its marks, ONE line of facts, the button - three lines instead of six */
-.ifc-row.cp .pk-actions { margin: 6px 0 0; }
+.ifc-row.cp .pk-actions { margin: 10px 0 0; padding-top: var(--sp-field); border-top: 1px solid var(--glass-b); }  /* 10 px + the card's 4 px gap = 14 px above the line; 14 px below it */
+.ifc-row.cp .fv, .ifc-row.cp > small.muted { text-wrap: pretty; }
+.card > h2:has(> .card-st) { display: flex; align-items: center; gap: 10px; }
+.card > h2 > .card-st { margin-left: auto; flex: none; }
+.ifc-row.cp .av-list.grp > .addon-value:first-child { border-top: 1px solid var(--glass-b); padding-top: 10px; }  /* the line above the file group (after In the car) */  /* a line above each group of the compact file card (the owner's order: line, In the car, line, for download, latest version, line, button) */
+.ifc-row.cp:first-of-type { border-top: 1px solid var(--glass-b); padding-top: 14px; }
+.ifc-row.cp .av-list.grp > .addon-value:last-child { padding-bottom: 0; }  /* the download's text has no air of its own under it: the line brings its air */
+.ifc-row.cp:last-child > .av-list:last-child > .addon-value:last-child { padding-bottom: 0; }  /* the last fact of the card is the last thing: the card's own padding is the space below it */  /* the line under the info of the card, then the file */
+  /* the download and the latest version are ONE group: no line between them */  /* the state of the files at the top right of the window */ /* no single word alone on the last line of a fact or a note (the file line ended with one word before) */  /* the button stands after ONE line: 14 px air above it (grid gap 4 + 10) and below the line, as the bars of the other cards */
 .ifc-st { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; margin-left: auto; }  /* the marks of a file (update, up to date, settings changed) at the right end of its title */
 .ifc-row:first-of-type { border-top: 0; }
 .ifc-row:last-child { padding-bottom: 0; }  /* the last row of a card: the card's own padding is the space below it */
@@ -1889,23 +1921,23 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 .acct-blocked li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* Checkboxes: drawn in the design's own accent (every theme recolours them); the toggle switches (.switch / .sw) have their own look */
-input[type=checkbox]:not(.switch input):not(.sw input) { -webkit-appearance: none; appearance: none; flex: 0 0 auto; width: 22px; min-width: 22px; height: 22px; min-height: 22px; margin: 0 8px 0 0; padding: 0; display: inline-grid; place-content: center; vertical-align: -6px; border-radius: var(--r-s); cursor: pointer; border: 1.5px solid rgba(var(--fg-rgb), .3); background: rgba(var(--fg-rgb), .06); box-shadow: none; transition: background .15s ease, border-color .15s ease, box-shadow .15s ease; }
-input[type=checkbox]:not(.switch input):not(.sw input):hover { border-color: var(--accent); }
-input[type=checkbox]:not(.switch input):not(.sw input):checked { border-color: transparent; background: linear-gradient(180deg, var(--accent-top), var(--accent-bot)) border-box; background-origin: border-box; background-clip: border-box; box-shadow: none; }
-input[type=checkbox]:not(.switch input):not(.sw input)::after { content: ""; width: 6px; height: 11px; margin-top: -2px; border: solid var(--accent-text); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0); transition: transform .12s ease; }
-input[type=checkbox]:not(.switch input):not(.sw input):checked::after { transform: rotate(45deg) scale(1); }
-input[type=checkbox]:not(.switch input):not(.sw input):focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
-input[type=checkbox]:not(.switch input):not(.sw input):disabled { opacity: .45; cursor: not-allowed; }
+input[type=checkbox]:not(.switch input):not(.sw input):not(.hx) { -webkit-appearance: none; appearance: none; flex: 0 0 auto; width: 22px; min-width: 22px; height: 22px; min-height: 22px; margin: 0 8px 0 0; padding: 0; display: inline-grid; place-content: center; vertical-align: -6px; border-radius: var(--r-s); cursor: pointer; border: 1.5px solid rgba(var(--fg-rgb), .3); background: rgba(var(--fg-rgb), .06); box-shadow: none; transition: background .15s ease, border-color .15s ease, box-shadow .15s ease; }
+input[type=checkbox]:not(.switch input):not(.sw input):not(.hx):hover { border-color: var(--accent); }
+input[type=checkbox]:not(.switch input):not(.sw input):not(.hx):checked { border-color: transparent; background: linear-gradient(180deg, var(--accent-top), var(--accent-bot)) border-box; background-origin: border-box; background-clip: border-box; box-shadow: none; }
+input[type=checkbox]:not(.switch input):not(.sw input):not(.hx)::after { content: ""; width: 6px; height: 11px; margin-top: -2px; border: solid var(--accent-text); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0); transition: transform .12s ease; }
+input[type=checkbox]:not(.switch input):not(.sw input):not(.hx):checked::after { transform: rotate(45deg) scale(1); }
+input[type=checkbox]:not(.switch input):not(.sw input):not(.hx):focus-visible { outline: 2px solid var(--accent-hi); outline-offset: 2px; }
+input[type=checkbox]:not(.switch input):not(.sw input):not(.hx):disabled { opacity: .45; cursor: not-allowed; }
 
 /* Two fields one under the other in a plain form: a clear gap between them */
 /* stacked input labels get a gap; a switch row (.sw-row) never does: it has its own height and divider and centres its content, a gap outside would make it look off-centre */
 form:not(.grid):not(.inline):not(.sys-ext) > label:not(.check):not(.sw-row) + label:not(.check):not(.sw-row) { margin-top: var(--sp-field); }
 /* a switch row (it begins with its own line) right under a field: the same air as between two fields, so the line does not touch the field above it (docs/design.md, 4b; tools/check_ui.py measures it) */
-label:not(.check):not(.sw-row) + label.nm-row.sw-row, .fld + label.nm-row.sw-row, .mk-field + label.nm-row.sw-row, select + label.nm-row.sw-row, input + label.nm-row.sw-row { margin-top: var(--sp-field); }
+label:not(.check):not(.sw-row) + label.nm-row.sw-row, .fld + label.nm-row.sw-row, .mk-field + label.nm-row.sw-row, select + label.nm-row.sw-row, input:not([type=hidden]) + label.nm-row.sw-row { margin-top: var(--sp-field); }  /* (a HIDDEN input is no field: it gave every row of a list 14 px of extra air) */
 
 /* Tick boxes: each row is box + text, the box level with the FIRST line of the text, rows of one height rhythm, no glow ring around a ticked box */
 label.check, .grid label.check { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 0; line-height: 1.4; cursor: pointer; }
-label.check > input[type=checkbox]:not(.switch input):not(.sw input) { margin: 1px 0 0; vertical-align: baseline; }
+label.check > input[type=checkbox]:not(.switch input):not(.sw input):not(.hx) { margin: 1px 0 0; vertical-align: baseline; }
 
 /* App icons: one line per icon (picture, name, upload, back to default) - icons only, also on a phone */
 .icon-row { flex-wrap: nowrap; gap: 12px; }
@@ -2206,9 +2238,12 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .tp-sum .ico { align-self: center; color: var(--accent); }
 .tp-sum b { font-size: 18px; }
 .tp-sum small { color: var(--muted); font-size: 12px; }
-@media (max-width: 520px) {
+@media (max-width: 520px) {  /* a phone: the unit stands UNDER its figure - a long number has the whole width of its part and never runs into the next */
   .tp-sum .ico { display: none; }
   .tp-sum-t { padding-inline: 10px; }
+  .tp-sum > .tp-sum-s { flex-direction: column; align-items: center; gap: 0; padding: 8px 2px; }
+  .tp-sum-s b { font-size: clamp(15px, 4.6vw, 18px); line-height: 1.25; }
+  .tp-sum-s small { font-size: 11px; line-height: 1.3; }
 }
 /* the search of the trips: a magnifier in the header opens the box below the tabs; with a search on, the magnifier is lit and the box stays */
 .tp-search { margin: 0 0 var(--sp-col); }
@@ -2216,7 +2251,6 @@ details.eq > summary, details.eq[open] > summary { margin: 0; }
 .tp-search form { display: flex; align-items: center; gap: 8px; margin: 0; }
 .tp-search .eq-searchbox { flex: 1; margin: 0; }
 .icon-btn.on { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
-.trip-src { display: inline-flex; color: var(--accent); }
 .tp-ctr .tp-hint { margin: 0 2px 12px; }
 
 .tp-form label { display: grid; gap: 4px; }
@@ -2236,11 +2270,6 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .tp-card { container: tpcard / inline-size; margin: 8px 0 6px; padding: 12px; border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); display: grid; gap: 10px; }
 .tp-card[hidden] { display: none; }
 
-.tp-stats { display: flex; gap: 14px; }
-.tp-st { display: grid; text-align: right; }
-.tp-st[hidden] { display: none; }
-.tp-st b { font-size: 16px; }
-.tp-st small { color: var(--dim); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
 .tp-map { width: 100%; max-width: none; margin-inline: 0; aspect-ratio: 16 / 9; border-radius: var(--r-m); overflow: hidden; background: rgba(var(--fg-rgb), .06); }
 
 /* the full width of the card, 16:9: low on a phone */
@@ -2250,11 +2279,6 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .eq-list > li .tp-card { grid-column: 1 / -1; grid-row: 2; }
 .eq-list > li .tp-card ~ .eq-edit { grid-row: 3; }
 
-.tp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.tp-chips[hidden] { display: none; }
-.tp-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--glass-b); font-size: 13px; font-weight: 600; }
-.tp-chip[hidden] { display: none; }
-.tp-chip .ico { color: var(--overdue); }
 .tp-subh { color: var(--dim); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; margin-top: 2px; }
 .tp-subh[hidden], .tp-fine[hidden] { display: none; }
 .tp-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -2283,6 +2307,11 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .ad-row form { margin: 0; }
 .ad-clear { margin: 14px 0 0; display: flex; justify-content: flex-end; }
 .ad-clear .ghost-btn { width: auto; }
+.ad-log > .ad-clear { margin-top: 0; }  /* the bin and the download stand IN the log window, at its foot */
+.addon-bar.ad-clear { justify-content: space-between; } /* the download left, the bin right, both with their words */
+.addon-bar.ad-clear > form { margin: 0; } /* the bin form has no automatic margin: it stands at the right edge of the bar */
+.addon-bar.ad-clear > .danger { margin-right: 0; } /* and the Delete button that opens its window stands there, too */
+.card > .actions.fit.raw-bar { justify-content: flex-end; } /* raw data: Rohdaten ansehen at the bottom right */
 
 /* modifications: a quick-add line, a plain list with a red dot, pencil and cross */
 
@@ -2315,6 +2344,7 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .sh.st-warn .sh-title { color: var(--overdue); }
 .sh-sub { margin: 0; color: var(--muted); font-size: 13px; }
 .sh-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+.sh-chips:not(:has(> li)) { display: none; }  /* (nothing to say: no empty row, no extra air at the foot of the tile) */
 .sh-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(var(--fg-rgb), .16); background: rgba(var(--fg-rgb), .05); font-size: 12px; font-weight: 600; }
 .sh-chip .wd-code { flex: 0 0 auto; white-space: nowrap; }  /* a code never breaks inside (P0420-11) */
 .sh-chip.st-ok { color: var(--ok); border-color: rgba(var(--ok-rgb), .35); background: rgba(var(--ok-rgb), .1); }
@@ -2324,9 +2354,13 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .sh-dot.soon { background: var(--soon); }
 .sh-dot.overdue { background: var(--overdue); }
 .sh-ring { position: relative; width: 88px; height: 88px; }
+/* inside a ring with its check: the same soft grey as the body of the car beside it */
+.sh-ring:has(.sh-check) { isolation: isolate; }
+.sh-ring:has(.sh-check)::before { content: ""; position: absolute; inset: 10%; z-index: -1; border-radius: 50%; background: linear-gradient(90deg, rgba(var(--fg-rgb), .05), rgba(var(--fg-rgb), .17) 50%, rgba(var(--fg-rgb), .05)); }
 .sh-ring > svg { display: block; width: 100%; height: 100%; }  /* the RING only (a child): the check in its middle is an svg too, and a rule on every svg in the ring stretched it to the height of the ring in Safari - the check sat at the bottom on an iPhone */
-.sh-track { fill: none; stroke: rgba(var(--fg-rgb), .1); stroke-width: 12; }
-.sh-arc { fill: none; stroke: var(--ok); stroke-width: 12; }
+.sh-track { fill: none; stroke: rgba(var(--fg-rgb), .1); stroke-width: 9; }
+.sh-arc { fill: none; stroke: var(--ok); stroke-width: 9; }
+.sh-check { fill: none; stroke: var(--ok); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }  /* the check in the ring: the SAME line weight as the ring, in its middle */
 .sh-arc.soon { stroke: var(--soon); }
 .sh-arc.overdue { stroke: var(--overdue); }
 .sh-ring-c { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
@@ -2347,15 +2381,28 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .sh-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }  /* the link covers the tile (the chips inside are no links) */
 .sh.card:has(.sh-open:hover), .sh.card:has(.sh-open:focus-visible) { border-color: rgba(var(--fg-rgb), .34); }
 .sh-open:focus-visible { outline: none; }
+.sh-tap { position: absolute; inset: 0; margin: 0; border-radius: inherit; }  /* a tile that leads somewhere without saying so: the link lies over the whole tile */
+.sh-tap::after { content: none; }
 .sh.card:has(.sh-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sh-foot { margin: 0 2px; color: var(--muted); font-size: 12px; }
 .sh-foot b { color: var(--text); font-weight: 600; }
 .car-top { display: block; width: 76px; height: auto; }  /* the car of the security tile: as tall as the words beside it - 76 px on a phone, 64 on the smallest, 96 on a tablet, 104 on a wide screen */
 @media (max-width: 359px) { .car-top { width: 64px; } .sh:has(> .sh-art > .car-top) { column-gap: 14px; } }
 .ct-wheel { fill: rgba(var(--fg-rgb), .34); }
+.ct-wheel.hb-on { fill: var(--ok); fill-opacity: .8; } .ct-wheel.hb-off { fill: var(--overdue); fill-opacity: .8; }  /* the handbrake at the rear wheels: applied / not applied while parked */
+/* air above and below a picture tile (the car, the glow, the ring): the picture does not crowd the edges (owner, 2026-12-22) */
+.sh:not(.has-body):has(> .sh-art) { padding-block: 26px; }
+.car-top.al-armed, .car-top.al-triggered { overflow: visible; }  /* an armed alarm: a soft glow around the car, green - red and pulsing once it has gone off */
+.ct-back { fill: var(--card); }  /* (the body of the car is see-through: the glow stays BEHIND it) */
+.ct-shield { stroke-width: 1; stroke-opacity: .32; } .ct-shield.armed { stroke: var(--ok); } .ct-shield.triggered { stroke: var(--overdue); }
+.ct-a.armed { stop-color: var(--ok); } .ct-a.triggered { stop-color: var(--overdue); }
+.car-top.al-triggered .ct-shield { animation: ct-alarm 1.2s ease-in-out infinite; }
+@keyframes ct-alarm { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .car-top.al-triggered .ct-shield { animation: none; } }
 .ct-body { stroke: rgba(var(--fg-rgb), .4); stroke-width: 1.5; stroke-linejoin: round; }  /* (no fill here: the body and the glass take the gradients of the markup, an attribute - a rule of the style sheet would beat it) */
 .ct-light { fill: rgba(var(--fg-rgb), .3); }
 .ct-light.hi { fill: rgba(var(--fg-rgb), .55); }
+.car-top.ign-on .ct-light.hi { fill: var(--soon); filter: drop-shadow(0 0 5px rgba(var(--soon-rgb), .7)); }  /* ignition on: the headlights shine */
 .ct-sheen { fill: rgba(var(--fg-rgb), .1); }
 .ct-roof { fill: rgba(var(--fg-rgb), .07); stroke: rgba(var(--fg-rgb), .2); stroke-width: 1; stroke-linejoin: round; }
 .ct-mirror { fill: rgba(var(--fg-rgb), .3); }
@@ -2370,8 +2417,8 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .ct-s.a { stop-opacity: .05; } .ct-s.b { stop-opacity: .17; } .ct-s.c { stop-opacity: .3; } .ct-s.d { stop-opacity: .1; }
 .sh:not(:has(> .sh-art)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "body"; }
 /* A calm tile (nothing to report): the ring with its check above the words, all in the middle - and two of them side by side from a tablet on. */
-.sh.sh-calm:not(.has-body):has(> .sh-art) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "main"; justify-items: center; text-align: center; gap: 14px; padding-block: 26px; }
-.sh-calm .sh-main { justify-items: center; }
+.sh.sh-calm:not(.has-body):has(> .sh-art):not(:has(.car-top)), .sh.sh-quiet:not(.has-body):has(> .sh-art):not(:has(.car-top)) {  /* (the car from above always stands at the LEFT, its words beside it: owner) */ grid-template-columns: minmax(0, 1fr); grid-template-areas: "art" "main"; justify-items: center; text-align: center; gap: 14px; padding-block: 26px; }
+.sh-calm:not(:has(.car-top)) .sh-main, .sh-quiet:not(:has(.car-top)) .sh-main { justify-items: center; }
 .sh-calm .sh-ring { width: 96px; height: 96px; filter: drop-shadow(0 0 8px rgba(var(--ok-rgb), .14)); }  /* a calm ring only breathes a little (the owner, 2026-12-09: the glow was too strong) */
 .sec-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-col); margin: 0 0 var(--sp-block); }  /* the doors and the messages of the car (page Security): one column on a phone, two from a tablet on - below */
 .rec-grid + .sh { margin-top: var(--sp-win); }  /* a tile under a grid of cards stands one window distance below it (the tile has only a bottom margin) */
@@ -2414,6 +2461,9 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
    page can be with the list of More beside it is not), else below. Picture and words are one block that never breaks apart. */
 .sh.has-body { display: flex; flex-wrap: wrap; }
 .sh.has-body > .sh-art { flex: 0 0 auto; }
+/* on a phone every picture tile has the SAME column for its picture, the picture in its middle: the car and the ring of the next tile stand on one line, the words
+   start at one place - whatever their length (a short text used to push the pair to the right) */
+
 .sh.has-body > .sh-main { flex: 1 1 150px; }
 .sh.has-body > .sh-body { flex: 1.35 1 320px; }
 @media (max-width: 560px) {
@@ -2611,11 +2661,13 @@ mark { background: rgba(var(--soon-rgb), .35); color: inherit; border-radius: va
 .pl-win.is-editing .pl-edit-hint { display: block; }
 .pl-win.is-editing .pl-view-hint, .pl-win.is-editing [data-win-edit], .pl-win.is-editing .pl-addview, .pl-win.is-editing .pl-remview { display: none; }
 .pl-wrap.is-busy .pl-win:not(.is-editing) [data-win-edit] { display: none; }
-.pl-addview { list-style: none; margin: 0; padding: 0; display: grid; }
-.pl-addview li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-block: 10px; margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); border-top: 1px solid var(--glass-b); }  /* a line above EVERY row: the first one separates the list from the hint, the others the rows from each other - none after the last */
-.pl-addview li:last-child { padding-bottom: 0; }
-.pl-addview b { font-size: 15px; overflow-wrap: break-word; min-width: 0; }
-.pl-addview span { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.pl-addview, .kv-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.pl-addview li, .kv-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-block: 10px; margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); border-top: 1px solid var(--glass-b); }  /* a line above EVERY row: the first one separates the list from the hint, the others the rows from each other - none after the last */
+.pl-addview li:last-child, .kv-list li:last-child { padding-bottom: 0; }
+.pl-addview b, .kv-list b { font-size: 15px; overflow-wrap: break-word; min-width: 0; }
+.pl-addview span, .kv-list span { color: var(--muted); font-size: 14px; white-space: nowrap; }
+.sub-card > .sub-h + .kv-list li:first-child { border-top: 0; padding-top: 0; }  /* (none directly under the label of a window) */
+.empty-state.online-ask .es-act { gap: 10px; }
 .pl-addview li.empty-state { margin-inline: 0; }  /* (nothing chosen yet: the empty card line stands where the rows would, not bled out to the edge) */
 .pl-remview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 14px; }
 .pl-track { list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: 8px; overflow-x: auto; position: relative; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }  /* the stops share the whole width; when it is too narrow for them the row scrolls (plan.js brings the next stop into view) */
@@ -2783,6 +2835,18 @@ details.trip > summary::-webkit-details-marker { display: none; }
 .trip-chev { grid-column: 3; grid-row: 1 / span 2; color: var(--dim); display: grid; place-items: center; transition: transform .2s ease; }
 details.trip[open] .trip-chev { transform: rotate(180deg); }
 .trip-body { display: grid; gap: 10px; padding: 12px 18px 0; border-top: 1px solid var(--glass-b); }
+details.trip[open] > summary { margin-bottom: 0; }  /* the head of an opened trip has the same air above and below - its line follows right under it */
+.trip-title .trip-place { display: inline-block; max-width: 100%; }  /* a name stays in one piece: the line breaks between start and destination */
+/* the figures of an opened trip: one grid of equal small tiles, three in a row on a phone */
+.trip-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.trip-figs:not(:has(> .tp-fig:not([hidden]))) { display: none; }
+.tp-fig { display: grid; justify-items: center; align-content: start; gap: 1px; min-width: 0; padding: 8px 6px; text-align: center; border: 1px solid var(--glass-b); border-radius: var(--r-m); background: rgba(var(--fg-rgb), .03); }
+.tp-fig[hidden] { display: none; }
+.tp-fig i { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tp-fig b { font-size: 16px; white-space: nowrap; }
+.tp-fig small { font-size: 11px; color: var(--muted); }
+.trip-body .tp-fine { margin: -2px 0 0; }
+@media (min-width: 700px) { .trip-figs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .trip-card:has(details.trip[open]) { padding-bottom: 14px; }  /* the space below the last thing of an opened trip is the card's own padding */
 .trip-body .rec-edit { margin: 4px -18px 0; padding: 10px 18px 0; }  /* its line runs through the whole card */
 .trip-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-col); margin: 0 0 var(--sp-col); }
@@ -2803,8 +2867,6 @@ details.trip[open] .trip-chev { transform: rotate(180deg); }
 .vin-copy { flex: none; width: 30px; height: 30px; }
 
 /* a record card edits in place: tap it, its fields turn into inputs, and under a line the buttons sit on the right */
-.rec-tap { cursor: pointer; }
-.rec-tap.editing { cursor: default; }
 .rec-inline { display: none; margin-top: auto; }
 .rec.editing > .rec-top, .rec.editing > .rec-facts, .rec.editing > .rec-more, .rec.editing > .rec-note, .rec.editing > .rec-actions, .rec.editing > .ap-top, .rec.editing > .ap-notes { display: none; }
 .rec.editing > .rec-inline { display: block; }
@@ -2939,7 +3001,6 @@ dialog.upd-dlg[data-busy] .vsw-x { opacity: .35; pointer-events: none; }
 /* A button that is only a symbol (Uninstall, the bin): 44 px, and it gives way a little on the narrowest phone so that the whole line still fits */
 .addon-bar > .ico-only, .addon-bar > form > .ico-only { flex: 0 1 44px; width: 44px; min-width: 32px; padding: 0; justify-content: center; }
 .addon-bar > svg, .addon-bar .ico { flex: 0 0 auto; }
-.addon-bar.ad-clear > form { margin-right: auto; }
 /* Words on the buttons only while the TILE (not the window) has the room. Every button that stands in the bar next to Delete, Logs and Settings (the free buttons of the plugin AND its
    downloads - fb0 ... fb8, fb9 = nine or more) needs about 130 px more (a German word is long, and so is the name of the main button); with nine or more the bar is symbols only, always, and may take a second line. The symbols share what is left. */
 @container abar (max-width: 560px) { .addon-bar.fb0 > form:not(:has(> .primary)) { flex: 0 1 44px; } .addon-bar.fb0 :is(a, button).lite-lbl { flex: 0 1 44px; width: 44px; min-width: 32px; padding: 0; justify-content: center; } .addon-bar.fb0 .lite-lbl .lbl2 { display: none; } }
@@ -3143,8 +3204,8 @@ form.set-form > .form-bar { display: flex; justify-content: space-between; align
 .als-days { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }  /* three big tabs across the card: 1, 3 or 7 days */
 .als-days .sp span { padding: 18px 10px; }
 .als-days .sp b { font-size: 15px; }
-.card.addon-log-set label.nm-row.sw-row, .card.addon-log-set form label.nm-row.sw-row { border-bottom: 0; padding-bottom: 0; }  /* no closing line under the last row of the card */
-.sw-yn .sw-word { margin-left: auto; font-weight: 600; color: var(--muted); }
+.card.addon-log-set label.nm-row.sw-row, .card.addon-log-set form label.nm-row.sw-row { border-bottom: 0; }  /* no closing line of its own: the line below is the one of the Leeren row */
+.sw-yn .sw-word { margin-left: auto; flex: none; white-space: nowrap; font-weight: 600; color: var(--muted); }  /* (the yes and no of the switch never break in the middle on a small phone) */
 .sw-yn:has(input:checked) .sw-n, .sw-yn:not(:has(input:checked)) .sw-y { display: none; }
 .sw-yn:has(input:checked) .sw-word { color: var(--ok); }
 .als-fold[hidden] { display: none; }  /* the days only show while the switch says Yes (data-show-with) */
@@ -3761,9 +3822,21 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 
 /* maintenance card: the Edit button sits bottom right; its window starts with "done now" (the odometer + Done, the ONE place of Done), then the form of the job */
 .za-acts { display: flex; justify-content: flex-end; gap: 8px; }
+/* the job's last lines with its pencil at the right, like a fill-up */
+.za-foot-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.za-foot-row > .za-facts { flex: 1 1 auto; min-width: 0; }
+.za-foot-row > .za-acts { flex: 0 0 auto; }
+/* editing takes the card's place (as at Tanken): the form stands in the card itself, no box in a box */
+.za-card:has(> .za-edit:not([hidden])) > :not(.za-top):not(.za-edit) { display: none; }
+.za-edit > .eq-edit, .md-card > .eq-edit, .trip-foot .rec-edit .eq-edit { margin: 0; padding: 0; background: none; }
+.za-card .za-edit > .eq-edit { --bleed: var(--sp-card); }  /* (no box of its own: its lines run to the edges of the card) */
+.rec-grid > .md-card:has(> .eq-edit:not([hidden])) { grid-column: 1 / -1; }
+.md-card:has(> .eq-edit:not([hidden])) > :not(.eq-edit) { display: none; }
+.rcpt > .md-notes, .rcpt > .rec-note { margin: 0 0 10px; }
 .za-reset { flex-wrap: wrap; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--glass-b); }
 .za-reset .za-reset-t { flex: 1 1 100%; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .za-reset .ghost-btn { margin-left: auto; }
+.za-reset .za-reset-go { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }  /* Erledigt: on the right, in the same line as the odometer (owner, 2026-12-22) */
 .za-edit .eq-acts { justify-content: flex-end; }
 .za-acts .ghost-btn { width: auto; flex: 0 0 auto; }
 
@@ -3981,12 +4054,13 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .pos-speed { font-size: 20px; font-weight: 700; white-space: nowrap; }
 .pos-rec { display: flex; align-items: center; gap: var(--sp-sub); margin-top: 8px; padding: 8px 12px; border-radius: var(--r-m); background: color-mix(in srgb, var(--ok) 12%, transparent); font-size: 12px; }
 .pos-rec b { display: block; font-size: 14px; }
+.tp-sec > .pos-rec { margin: 0 0 var(--sp-col); padding: 10px 14px; }  /* the drive that is being recorded, on top of the Trips */
 .pos-rec span { color: var(--muted); }
 
 /* a fault code can be put aside: the button at the foot of its opened row */
 .dg-hide { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-sub); }
 .dg-hide form { margin: 0; }
-.dg-row.dg-hid { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-sub); }
+.dg-row.dg-hid { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-sub); padding-block: 8px; }  /* (its button never sits on the line of the next row) */
 .dg-hid form { flex: none; margin: 0; }
 .dg-acts { display: flex; flex: none; gap: 6px; }
 .dg-foot > .dg-hist { --bleed: var(--sp-sub-pad-x); padding: var(--sp-sub-pad-y) var(--sp-sub-pad-x); max-height: 320px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
@@ -4806,12 +4880,12 @@ label:is(.button, .cur-icon):has(> input[type="file"]:focus-visible) { outline: 
    (a fill-up, a job, a part), a trip or a group of the equipment that folds open. While the pointer is on it, its fill rises a little and its contour shows (--hover-fill,
    --hover-line - built from the foreground colour of the design, so a light design darkens it instead). Only where there is a mouse: a finger leaves nothing lit behind.
    Nothing moves, grows or changes its colours of its own. A window that is being edited (.editing) does not light up. */
-:is(a.card, a.wd, .rec-tap, .trip-card, details.eq, details.card, details.dg-fault) { transition: background-color .15s ease, border-color .15s ease; }
+:is(a.card, a.wd, .trip-card, details.eq, details.card, details.dg-fault) { transition: background-color .15s ease, border-color .15s ease; }
 @media (hover: hover) {
-  :is(a.card, a.wd, .rec-tap:not(.editing)):hover,
+  :is(a.card, a.wd):hover,
   :is(.trip-card, details.eq, details.card, details.dg-fault):has(> summary:hover, > details.trip > summary:hover) { background: var(--hover-fill); border-color: var(--hover-line); text-decoration: none; }
 }
-:is(a.card, a.wd, .rec-tap:not(.editing)):focus-visible, details.dg-fault:has(> summary:focus-visible) { background: var(--hover-fill); border-color: var(--hover-line); }  /* (the keyboard sees the same) */
+:is(a.card, a.wd):focus-visible, details.dg-fault:has(> summary:focus-visible) { background: var(--hover-fill); border-color: var(--hover-line); }  /* (the keyboard sees the same) */
 .about-id > picture { display: contents; }  /* (the logo may sit in a picture: the light / dark choice of the day-night design) */
 .about-page .about-hero .about-id > picture > .about-logo { align-self: center; margin: 0 0 var(--sp-col); }
 
@@ -4844,7 +4918,7 @@ label:is(.button, .cur-icon):has(> input[type="file"]:focus-visible) { outline: 
 .fx-chk { align-self: stretch; padding: 0 2px; cursor: pointer; }
 .fx-chk, .fx-all { flex-direction: row; align-items: center; justify-content: center; gap: 0; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--text); }  /* (a bare label is a small capital caption above its field: a tick and its words are one row) */
 .fx-all { justify-content: flex-start; gap: 12px; font-weight: 600; cursor: pointer; }
-.fx-chk input[type=checkbox]:not(.switch input):not(.sw input), .fx-all input[type=checkbox]:not(.switch input):not(.sw input) { margin: 0; vertical-align: middle; }
+.fx-chk input[type=checkbox]:not(.switch input):not(.sw input):not(.hx), .fx-all input[type=checkbox]:not(.switch input):not(.sw input):not(.hx) { margin: 0; vertical-align: middle; }
 .fx-all input[type=checkbox].fx-tick:indeterminate:not(.switch input):not(.sw input) { border-color: var(--accent); }
 .fx-all input[type=checkbox].fx-tick:indeterminate:not(.switch input):not(.sw input)::after { width: 10px; height: 2.5px; margin: 0; border: 0; background: var(--accent); transform: none; }
 .fx-main { display: flex; align-items: center; flex: 1; gap: var(--mi-gap); min-width: 0; align-self: stretch; color: var(--text); text-decoration: none; }
@@ -5174,10 +5248,16 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .ds-ring b small { margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
 .ds-ring.big { width: 104px; height: 104px; }
 .ds-ring.big b { font-size: 32px; }
-.ds-w { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }  /* a narrow tile (a phone, two tiles in a row) puts the name under the ring */
-.ds-t { flex: 1 1 8em; min-width: 0; display: grid; gap: 2px; }
-.ds-rows { display: grid; gap: 8px; margin-top: 12px; }
-.ds-row { display: grid; grid-template-columns: 4.8em minmax(0, 1fr) 2em; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); }
+/* the driving style tile: the words, then the figure as a bar with its number (and the trend) at the end of the same line */
+.ds-w { display: grid; gap: 3px; min-width: 0; }
+.ds-nw { display: inline-block; white-space: nowrap; }
+.ds-meter { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+.ds-meter .ds-bar { flex: 1 1 auto; min-width: 0; }
+.ds-meter b { font-size: 15px; font-weight: 700; }
+.ds-meter .wd-delta { white-space: nowrap; font-size: 12px; }
+.ds-rows { display: grid; gap: 6px; margin-top: 12px; }
+.ds-row { display: grid; grid-template-columns: 15px minmax(0, 1fr) 2em; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.ds-row .ds-bar { height: 4px; }  /* thin lines under the main bar */
 .ds-row b { text-align: right; color: var(--text); font-weight: 700; }
 .ds-bar { display: block; height: 8px; border-radius: 999px; background: rgba(var(--fg-rgb), .1); overflow: hidden; }
 .ds-bar u { display: block; height: 100%; border-radius: 999px; background: var(--ok); text-decoration: none; }
@@ -5189,10 +5269,22 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .ds-name { font: 700 24px/1.15 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.01em; overflow-wrap: break-word; }
 .ds-desc { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
 .ds-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+/* The short trips of a diesel (trips analysis): the state in words, the share of short trips as one bar, how it is counted folded at the foot */
+.kt-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-sub); }
+.kt-top > .ta-h { margin: 0; }
+.kt-top > span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.kt-word { margin: 10px 0 12px; font-size: 24px; font-weight: 700; line-height: 1.2; text-wrap: balance; color: var(--ok); }
+.kt-word.soon { color: var(--soon); } .kt-word.overdue { color: var(--overdue); }
+.kt-legend { display: flex; justify-content: space-between; gap: var(--sp-sub); margin: 8px 0 var(--sp-col); color: var(--muted); font-size: 13px; }
+.ds-meter b { white-space: nowrap; }
+.kt > .ds-tipline { margin-bottom: var(--sp-col); }
+.kt > details.kt-fold > summary { min-height: 34px; }
+.kt-fold > p { margin: 8px 0 0; line-height: 1.5; }
 .ds-parts { display: grid; gap: 12px; }
 .ds-part { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 2.2em; gap: 12px; align-items: center; }
 .ds-pt { min-width: 0; display: grid; gap: 1px; }
 .ds-pt b { font-size: 14px; font-weight: 700; }
+.ds-pt b .ico { vertical-align: -2px; margin-right: 2px; color: var(--muted); }  /* (the symbol of the part: the same as in the tile) */
 .ds-pt small { color: var(--muted); font-size: 12px; line-height: 1.35; }
 .ds-pv { text-align: right; font-weight: 700; }
 .ds-tipline { margin-top: 12px; }
@@ -5229,6 +5321,8 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 
 /* ===== A setting of the type items (items.py, docs/plugins.md): a catalogue of rows, each a sub-window with No / Yes and its own small fields ===== */
 .it-set { gap: var(--sp-win); }
+.it-set > legend:has(> small) { width: 100%; }
+.set-sec > h3 > small, .it-set > legend > small { margin-inline-start: auto; float: inline-end; font-size: 13px; font-weight: 400; color: var(--muted); }
 .it-grp { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .it-rows { display: grid; gap: var(--sp-win); }  /* every row is a sub-window of its own: the same distance as between all windows */
 .it-rows > .it-row { margin-top: 0; }  /* (the gap of the grid spaces the sub-windows) */
@@ -5263,6 +5357,8 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .it-own > .it-top > .grip .ico, .it-own > .it-top > .grip svg { width: 14px; height: 14px; }
 .it-own > .it-top > .grip { position: absolute; z-index: 1; inset: 0 auto 0 0; width: 14px; min-height: 0; margin: 0; border-radius: calc(var(--r-m) - 1px) 0 0 calc(var(--r-m) - 1px); }
 .it-del { align-self: flex-end; }  /* (a button like the one of a list row: 48 px; it stands level with the input beside it) */
+.it-c .it-del { flex: 0 0 auto; align-self: center; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 1px solid var(--btn-edge); border-radius: var(--r-s); background: none; box-shadow: none; color: var(--muted); }  /* a small row: the trash, the arrow and the icon box at the left are the same size (32 px, owner's wish via the plugin peer, 2026-12-22) */
+.it-c .it-del .ico, .it-c .it-del svg { width: 18px; height: 18px; }
 .it-custom { display: grid; gap: var(--sp-win); }
 .it-add { justify-self: stretch; width: 100%; }
 .it-adds { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-win); }  /* the buttons that add an own row (and a heading): one, or two side by side */
@@ -5408,6 +5504,7 @@ fieldset.set-group:has(> .seg-set) { min-width: 0; }
 .addon-set.is-read .form-bar { display: none; }
 .addon-set .av-list > .addon-value:last-child { padding-bottom: 0; }  /* (the card's own padding is the air under the last line) */
 @media (min-width: 700px) { .set-panel.set-one .av-list { grid-template-columns: minmax(0, 1fr); } }
+.set-panel .av-list > .addon-value:only-child { grid-column: 1 / -1; }  /* a single status line in a window takes its whole width */
 /* rows of a catalogue: "Yes" in the colour of the text - red read like an error */
 .it-row .it-sw .nm-state .y { color: var(--text); }
 /* a sortable catalogue IS the list of the menu (.navrow); only what a row of it may carry besides stands below, over the whole width */
@@ -5461,7 +5558,7 @@ fieldset.set-group:has(> .seg-set) { min-width: 0; }
 .it-c > .it-top > .it-h { flex: 1 1 auto; min-width: 0; display: grid; overflow-wrap: anywhere; }
 .it-c > .it-top > .it-h > small { font-size: 11px; line-height: 1.3; color: var(--muted); }
 .it-c > .it-top > .it-sw { margin-left: 0; }
-.it-c .it-more { flex: 0 0 auto; display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border: 1px solid var(--btn-edge); border-radius: var(--r-s); background: none; box-shadow: none; color: var(--muted); }  /* (a square with a contour, as high as the switch and with its corners) */
+.it-c .it-more { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 1px solid var(--btn-edge); border-radius: var(--r-s); background: none; box-shadow: none; color: var(--muted); }  /* (a square with a contour, as high as the switch and with its corners) */
 .it-c.is-open > .it-top .it-more .ico, .it-c.is-open > .it-top .it-more svg { transform: rotate(180deg); }
 .it-row.it-c:not(.is-open) > :is(.it-in, .it-help) { display: none; }
 .it-row.it-c:not(.it-own):not(.is-taken):not(:has(> .it-top .it-sw input:checked)) .it-more { visibility: hidden; }
@@ -5502,6 +5599,7 @@ dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter
 .raw-row + .raw-row { border-top: 1px solid var(--line); }
 .raw-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .raw-io { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; grid-column: 1 / -1; }
+.raw-io > div:only-child { grid-column: 1 / -1; }
 .raw-io > div { min-width: 0; padding: 8px 10px; border-radius: var(--r-s); background: rgba(127, 127, 127, .1); }
 .raw-io dt { font-size: 11px; color: var(--muted); }
 .raw-io dd { margin: 2px 0 0; font-family: var(--mono, monospace); font-size: 13px; overflow-wrap: anywhere; }
@@ -5517,10 +5615,19 @@ dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter
 .jin-a { flex: 0 0 auto; display: flex; align-items: center; padding: 0 11px; background: rgba(var(--fg-rgb), .06); font-family: var(--mono, monospace); font-size: 14px; color: var(--muted); }
 .conv-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .raw-io dt small { font-size: 11px; }
+.raw-io dt small.raw-at { text-transform: none; letter-spacing: normal; }
 .jin-help { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); text-decoration: none; }
 /* own rows: two short fields side by side; the icon and the name in one line */
 .it-row.it-c.it-c.is-open > .it-in > .it-f.is-half { grid-column: auto; }
 .it-top > .it-title { flex: 1 1 auto; width: auto; min-width: 0; min-height: 0; height: 40px; margin: 0; font-weight: 700; }
+@media (max-width: 520px) {  /* a phone: the name of an own row gets the room - the bin is there once the row is open, and then the name stands on a line of its own */
+  .it-own.it-c > .it-top { gap: 8px; }
+  .it-own.it-c > .it-top > .it-title { padding-inline: 8px; text-overflow: ellipsis; }
+  .it-own.it-c:not(.is-open) > .it-top:has(> .it-more) > .it-del { display: none; }
+  .it-own.it-c.is-open > .it-top:has(> .it-title) { flex-wrap: wrap; justify-content: flex-end; }
+  .it-own.it-c.is-open > .it-top > .it-title { order: -1; flex: 1 0 100%; }
+  .it-own.it-c.is-open > .it-top > .mi-ic { margin-right: auto; }
+}
 /* a tab whose sections are windows of their own (tab "cards"): the window around them steps back, the save bar stands under them */
 .card.addon-set:has(> form > .set-panel.is-cards:not([hidden])) { padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .card.addon-set:has(> form > .set-panel.is-cards:not([hidden])) > h2 { display: none; }
@@ -5539,6 +5646,12 @@ dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter
 .jin-list button.mi { height: auto; white-space: normal; width: 100%; border: 0; border-top: 1px solid var(--glass-b); border-radius: 0; background: none; box-shadow: none; font: inherit; text-align: start; color: var(--text); cursor: pointer; }
 .jin-list .mgroup > button.mi:first-child { border-top: 0; }
 .jin-list .mgroup { margin-bottom: 14px; }
+@media (min-width: 720px) {  /* wide: the examples in two columns */
+  dialog.vsw.jin-list:has([data-add]) { width: min(680px, 94vw); max-width: 94vw; }
+  .jin-list .mgroup:has([data-add]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .jin-list .mgroup > button.mi[data-add]:nth-child(2) { border-top: 0; }
+  .jin-list .mgroup > button.mi[data-add]:only-child { grid-column: 1 / -1; }
+}
 .jin-list .mi-t { min-width: 0; }
 .jin-list .mi-t code { white-space: normal; display: block; margin-top: 3px; font-family: var(--mono, monospace); font-size: 13px; font-weight: 400; color: var(--ok); overflow-wrap: anywhere; }
 .jin-body { display: grid; gap: 14px; padding: 0 8px 8px; }
@@ -5587,10 +5700,10 @@ dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter
 .jin-list a.mi:first-child { border-top: 0; }
 .jin-list .mi-t small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .set-card:has(> .set-sec[hidden]:first-child) { display: none; }  /* (a window whose section is not shown goes with it) */
-/* windows of their own: Save stands under them, without a window, one window distance (--sp-win) below the last one */
+/* windows of their own: each has its own Save at its foot (it saves the whole form), so the bar under them goes */
 .set-form:has(> .set-panel.is-cards:not([hidden])) { row-gap: 0; }
-.set-form:has(> .set-panel.is-cards:not([hidden])) > .form-bar, .set-form:has(> .set-panel.is-cards:not([hidden])) > .form-bar > .form-bar { margin: 0; padding: 0; border: 0; }
-.set-form:has(> .set-panel.is-cards:not([hidden])) > .form-bar { margin-top: var(--sp-win); }
+.set-form:has(> .set-panel.is-cards:not([hidden]):not([data-read])) > .form-bar { display: none; }
+.set-panel.is-cards > .set-card > .form-bar { grid-column: 1 / -1; }
 /* what a window of its own tells (values that are not in its head): in three columns under its fields */
 form.set-form .set-card.set-panel > .av-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-sub); margin: 0; }
 .set-head .av-row:has(.av-dot) > .av-l { display: none; }  /* (the dot says what it is) */
@@ -5615,19 +5728,17 @@ form .it-rows > .it-row.sub-card.it-c.is-open, .it-rows > .it-row.sub-card.is-op
 .trip-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: 8px; margin: 4px -18px 0; padding: 10px 18px 0; border-top: 1px solid var(--glass-b); }
 .trip-body .trip-foot .rec-edit { margin: 0; padding: 0; border: 0; }
 .trip-body .trip-foot .rec-edit[open] { flex-basis: 100%; }
+.rec-edit[open] > summary, .trip-foot:has(> .rec-edit[open]) > a.ghost-btn { display: none !important; }  /* editing: the form takes the place of the buttons (Cancel is in its own bar) */
 .trip-foot > a.ghost-btn { width: auto; }
 /* the opened trip, calm and compact: the facts in three columns (a phone: one line each, the label left, the value right), top speed and the estimates in ONE row of pills */
 .trip-body .rec-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; }
 @media (max-width: 600px) {
   .trip-body .rec-facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .trip-body .rec-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; }
+  .trip-body .rec-facts { margin-inline: -18px; }
+  .trip-body > .rec-facts + .trip-foot { margin-top: -10px; }  /* (the last row's own air is the air above the line of the buttons) */
+  .trip-body .rec-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 18px; border-top: 1px solid var(--glass-b); }  /* one line between rows, through the whole card */
   .trip-body .rec-facts dd { margin: 0; text-align: end; }
 }
-.tp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.tp-row .tp-stats { display: contents; }
-.tp-row .tp-st { display: inline-flex; flex-direction: row-reverse; align-items: baseline; gap: 6px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--glass-b); }
-.tp-row .tp-st[hidden] { display: none; }
-.tp-row .tp-st b { font-size: 13px; }
 .trip-body .tp-tile { padding: 8px 12px; }
 .trip-body .tp-tile b { font-size: 16px; }
 /* the legend of a trip's map in ONE line: 0, the colours, the top, start and end (a phone: start and end below) */
@@ -5771,7 +5882,7 @@ svg.bars text.axis { font-weight: 600; }
 .dbg-grp { display: grid; gap: 6px; }
 .dbg-gh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; padding: 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .dbg-gh small { font-weight: 400; color: var(--dim); }
-.dbg-grp .dbg-log { margin-top: 0; max-height: none; }
+.dbg-log.dbg-all { margin-top: 0; gap: 14px; grid-auto-rows: max-content; }  /* all data points in ONE window that scrolls, like the log */
 
 /* the window of a tile: two columns - the colour of the tile (swatches and a mixer) and the colours of the limits */
 .dsp-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -5784,7 +5895,9 @@ svg.bars text.axis { font-weight: 600; }
 .dsp-col-box .dsp-mix { flex-direction: row; justify-content: flex-start; text-align: left; }
 
 .card.addon-log-set .als-form { margin: 0; }
-.card.addon-log-set label.nm-row.sw-row { min-height: 0; padding: 12px 0 0; }  /* the row ends with its content: no empty strip under it */
+.card.addon-log-set .als-fold:not([hidden]) { padding-bottom: var(--sp-field); } /* the day tiles have the same air to the line below as every row (the switch row gives the air above) */
+.card.addon-log-set .als-days { margin-top: 0; } /* no extra air above the tiles: the switch row above already has its 14 px */
+.card.addon-log-set label.nm-row.sw-row { min-height: 0; padding: var(--sp-field) 0; }  /* the same air above and below the switch as every switch row; the line below is the one of the Leeren row */
 .dsp-mixbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .dsp-mixbar .ghost-btn { width: auto; white-space: nowrap; }
 
@@ -5829,9 +5942,10 @@ svg.bars text.axis { font-weight: 600; }
 .dg-sum .sh-chip { text-decoration: none; }
 .dg-only { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; cursor: pointer; }
 .dg-card:has(#dg-only:checked) .dg-unit.dg-clean { display: none; }
-.it-c.is-open > .it-in:has(> .it-f.is-half.is-sel + .it-f.is-half) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }  /* (a choice with long texts beside a second short field: the choice gets more room) */
+.it-c.is-open > .it-in:has(> .it-f.is-half.is-sel + .it-f.is-half:not(.is-sel)) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }  /* (a choice with long texts beside a second short field: the choice gets more room; two choices share it half and half) */
 @media (max-width: 520px) {
   .it-row.it-c.is-open > .it-in:has(> .it-f.is-half.is-sel + .it-f.is-half) { grid-template-columns: minmax(0, 1fr); }  /* (on a phone such a pair stands one under the other) */
+  .conv-mid { grid-template-columns: minmax(0, 1fr); }  /* (the channel and the unit of an own row, too) */
 }
 /* A ring or bar that says animate "sweep": it drives 0 -> 100 % -> its value when the page opens (the app does it; the package brings no code). The cell carries its value
    as --v (percent) and data-pct for the styles and the code of a package. Nobody who asked for less motion gets any. */
@@ -5842,8 +5956,8 @@ svg.bars text.axis { font-weight: 600; }
   .dsp.is-sweep .dsp-barline i { animation: dsp-sweep-bar 1.6s cubic-bezier(.4, 0, .2, 1) both; }
 }
 
-.card label.nm-row.sw-row:has(+ .ghost-btn[data-haptic-test]) { border-bottom: 0; }  /* the switch of the soft tap and its test button belong together: no line between them */
-.card .ghost-btn[data-haptic-test] { margin: 8px 0 14px; }  /* the test button: room above (to the hint) and below (to the line of the next switch) */
+.card label.nm-row.sw-row:has(+ .hx-bar) { border-bottom: 0; }  /* the switch of the soft tap and its test button belong together: no line between them */
+.card .hx-bar { margin: 6px 0 14px; justify-content: flex-end; }  /* the test button: the one distance above (the row's own 8 + 6, to the hint) and below (to the line of the next switch) */
 
 /* the warning bar under the car (warnbar.py): only what needs a look; yellow = soon, red frame = now; with many fields only the icons (the text is the tooltip) */
 .hero-row.wbar { justify-content: center; flex-wrap: wrap; gap: 8px; }
@@ -5887,3 +6001,87 @@ svg.bars text.axis { font-weight: 600; }
 form.season-pick:not(.grid):not(.inline):not(.sys-ext) > label.sp:not(.check):not(.sw-row) + label.sp:not(.check):not(.sw-row) { margin-top: 0; }  /* (the general rule for a label after a label in a form is stronger: the tiles of a choice stand level) */  /* the general spacing between labels must not push the 2nd and 3rd tile down */
 .season-pick > .sp > span { flex: 1; }  /* tiles of one row are equally high */
 #warnbar .sub-card > .tf-field { margin-top: var(--sp-field, 14px); }  /* a limit and the thing above it: air, as in every form card */
+
+/* Settings (Car, User, System): EVERY button has the one small size - big and small ones mixed looked like two apps (owner's order). A symbol button and the
+   button that belongs to a field keep their own size; a fold keeps its width. */
+body[data-compact] main .upd-bar { justify-content: flex-end; flex-wrap: wrap; }
+body[data-compact] main .upd-bar > button { flex: 0 0 auto; }
+body[data-compact] main .upd-bar > button svg { display: inline; }
+/* the test of the soft tap: an invisible switch lies over the button (not inside it: a switch in a button does not get the finger), the symbol shakes */
+.hx-wrap { display: inline-flex; position: relative; }
+.hx-wrap.hx-buzz .ico { animation: hx-buzz .5s ease; }
+@keyframes hx-buzz { 20% { transform: translateX(-3px) rotate(-10deg); } 40% { transform: translateX(3px) rotate(10deg); } 60% { transform: translateX(-2px) rotate(-6deg); } 80% { transform: translateX(2px) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .hx-wrap.hx-buzz .ico { animation: none; } }
+
+/* A form laid out with a gap between its parts (.acct-form): its switch rows are a LIST - the same air above and below every text, so they take the gap back.
+   After a field the first row stands the one field distance below it; buttons that follow the list stand under one line (docs/design.md, 4c). */
+.acct-form > .nm-row.sw-row { margin-top: -10px; }
+.acct-form > label:not(.sw-row):not(.check) + .nm-row.sw-row, .acct-form > label:not(.sw-row):not(.check) + input[type=hidden] + .nm-row.sw-row { margin-top: calc(var(--sp-field) - 10px); }
+.acct-form > .nm-row.sw-row + .form-bar { margin: -10px calc(-1 * var(--bleed)) 0; padding: var(--sp-field) var(--bleed) 0; border-top: 1px solid var(--glass-b); }
+/* an explanation and the first field of the form under it never stick together */
+.card > .hint + form:has(> label:first-of-type:not(.sw-row):not(.check)):not(.form-bar), .sub-card > .hint + form:has(> label:first-of-type:not(.sw-row):not(.check)):not(.form-bar), .sub-card > .hint + label:not(.sw-row):not(.check) { margin-top: var(--sp-field); }
+
+/* the soot filter page: the figures as tiles (two to a row; a last one alone takes the row), lists and folds that start right under their heading */
+.dpf-now { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-sub); }
+.dpf-now > .tg:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.dpf-now .tg b { font-size: 20px; }
+.dpf-now .tg small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.dpf-now .tg small.soon { color: var(--soon); }
+.dpf-now .tg small.overdue { color: var(--overdue); }
+.card > h2 + .kv-list li:first-child, .card > h2 + .set-fold { border-top: 0; padding-top: 0; }
+.card > details.dpf-fold { margin: 0 calc(-1 * var(--sp-card)); padding: 0 var(--sp-card); }  /* rows of one list: their lines run through the whole window */
+.card > h2 + details.dpf-fold { margin-top: 0; }
+.dpf-fold > summary { min-height: 46px; }
+.dpf-fold > p { margin: 0 0 12px; line-height: 1.5; }
+/* (no air of its own above the first thing of a window: the padding of the window is the distance) */
+.card > p:first-child, .card > .hint:first-child, .sub-card > p:first-child { margin-top: 0; }
+
+/* the raw value of a conversion is built like the input of the rule: an outline with segments, the trigger (alarm clock) the corner segment at the right,
+   the same as the list segment of the input (owner, 2026-12-22) */
+.conv > .conv-raw-row { display: contents; }
+/* the order of a conversion: Rohdaten first, the rule (Umwandlung) in the middle, Ausgabe last (owner, 2026-12-22) */
+.conv > .conv-raw-row > * { grid-column: 1 / -1; min-width: 0; }
+.conv > .conv-raw-row > .raw-cap:nth-child(1), .conv > .conv-raw-row > .raw-jin:nth-child(2) { order: 1; }
+.conv > .conv-raw-row > .raw-cap:nth-child(3), .conv > .conv-raw-row > .raw-out { order: 5; }
+.raw-cap { font-size: 11px; font-weight: 600; letter-spacing: .05em; line-height: 16px; text-transform: uppercase; color: var(--muted); }
+.raw-cap small { font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; margin-left: 6px; }
+.raw-cap small.raw-at { margin-left: 4px; }
+.raw-jin { align-items: stretch; }
+.raw-jin > .raw-val { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; padding: 8px 12px; font-family: var(--mono, monospace); font-size: 14px; overflow-wrap: anywhere; }
+.conv-raw-row.is-stored .raw-made { color: var(--ok); }
+.conv-raw-row.is-refused .raw-made { color: var(--accent-ink, var(--accent-hi)); }
+.raw-out { align-items: stretch; }
+.conv-trig:disabled { opacity: .5; cursor: progress; }
+
+/* the log card: a line and air before its own Save button (owner, 2026-12-22) */
+/* the Leeren row is a row like a switch row: a line above and below (shared with the row next to it), never a second line above the button bar */
+.card > form.clr-row { border-top: 1px solid var(--glass-b); border-bottom: 1px solid var(--glass-b); margin: 0; padding: var(--sp-field) 0; min-height: 0; } /* the hairline above has air to the row above (like the other dividers); the row ends on its button: no gap under it */
+.card > .hint + form.clr-row { margin-top: var(--sp-field); } /* the raw data row has its hairline above too, with the same air as the others (not directly under the hint) */
+.card > form.clr-row + .als-row { margin-top: var(--sp-field); } /* the buttons get the same air under the line as the line gets above */
+.card > form.clr-row > button { margin-left: auto; flex: none; } /* Leeren: small, in the signal colour like Save, at the right, centred on the row */
+.actions.fit.als-row { justify-content: flex-end; flex-wrap: wrap; }
+.actions.fit.als-row > form { margin: 0; }
+.actions.fit.als-row { flex-wrap: nowrap; } /* the button bar stays on ONE line, also at 320 px (the buttons give a little air, not a second line) */
+.actions.fit.als-row > * { flex: 0 1 auto; min-width: 0; padding-inline: 12px; }
+
+/* the Speichern bar of a plugin's settings: a line above it (after the list, like every button after a list), 14 px above and below, edge to edge like the rows */
+form#aform > .form-bar { margin: calc(var(--sp-field) - 16px) calc(-1 * var(--sp-card)) 0;  /* the form's grid gap is 16 px: the line stands 14 px under the list */ padding: var(--sp-field) var(--sp-card) 0; border-top: 1px solid var(--glass-b); }
+form#aform > .form-bar > .form-bar { margin: 0; padding: 0; border: 0; }
+/* ... but a run of switches or a menu of interfaces that ends the list (also in an open fold) has drawn that line under its last row already: ONE line between two things (docs/design.md, 4c).
+   One chain per case - :has() cannot stand inside :has(). */
+form#aform:has(> .set-panel:not([hidden]) > .set-swgrid:last-child) > .form-bar,
+form#aform:has(> .set-panel:not([hidden]) > .addon-field:last-child > fieldset.ms-grid:last-child) > .form-bar,
+form#aform:has(> .set-panel:not([hidden]) > details.set-fold[open]:last-child > .set-fold-body > .set-swgrid:last-child) > .form-bar,
+form#aform:has(> .set-panel:not([hidden]) > details.set-fold[open]:last-child > .set-fold-body > .addon-field:last-child > fieldset.ms-grid:last-child) > .form-bar,
+form#aform > .set-swgrid + .form-bar,
+form#aform > .addon-field:has(> fieldset.ms-grid:last-child) + .form-bar,
+form#aform > details.set-fold[open]:has(> .set-fold-body > .set-swgrid:last-child) + .form-bar,
+form#aform > details.set-fold[open]:has(> .set-fold-body > .addon-field:last-child > fieldset.ms-grid:last-child) + .form-bar { border-top: 0; padding-top: 0; }
+
+/* the end of the raw data page: a line after the list, Download at the left, Save at the right */
+.form-bar.raw-end { margin: var(--sp-field) calc(-1 * var(--sp-card)) 0; padding: var(--sp-field) var(--sp-card) 0; border-top: 1px solid var(--glass-b); justify-content: space-between; }
+.form-bar.raw-end > .primary { margin-left: auto; }
+
+/* the delete window of the log page: its red button keeps its word on a phone, too (the owner: buttons are labelled) */
+#wipe-dlg .form-bar button.danger span { display: inline; }
+#wipe-dlg .form-bar button.danger { width: auto; padding-inline: 16px; }

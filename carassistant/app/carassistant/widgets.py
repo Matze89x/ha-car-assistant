@@ -56,6 +56,7 @@ LEVELS = (("detail", DETAIL),)
 # From when on a tile is there at all ("from"): always (the default), or only when there is something to say. The template marks a tile that has nothing
 # to say for a choice (an empty ``wd-calm-<choice>``), the stylesheet hides it - while the page is edited it stays, pale, so the choice can be changed.
 SHOW_FROM = ("always", "d90", "d30", "d14", "d7")  # Appointments: the next date at most this many days away (an overdue one always counts)
+DEEP_COUNT = ("auto", "3", "5", "8", "12", "all")  # Workshop and Appointments: how many rows the detailed level shows
 SHOW_WORK = ("always", "w90", "w30", "over")  # Workshop: a job within 90 days / 3000 km, within 30 days / 1000 km, or only overdue ones
 SHOW_WARN = ("always", "warn")  # Security: only with something open, a message or a fault code
 SOOT_WARN = (
@@ -69,15 +70,34 @@ SOOT_WARN = (
 )  # Soot filter: the grams from which the tile turns yellow (off = no limit of one's own)
 SOOT_RED = ("off", "30", "40", "50", "60", "80")  # ... and from which it turns red
 ASH_MAX = ("off", "40", "60", "80", "100")  # the ash of the oil, in grams, at which the filter is full of it
+REGEN_KM = (
+    "off",
+    "300",
+    "400",
+    "500",
+    "600",
+    "700",
+    "800",
+    "1000",
+    "1200",
+)  # about every how many km a regeneration comes, until the app saw one
 SHOW_LEVEL = ("always", "p50", "p25", "p15")  # Fuel: only below this level (a car that reports no level always shows it)
 
 REGISTRY: tuple[Widget, ...] = (
     Widget("messages", "m", "alert", "c6", "vm.title", options=(("columns", ("auto", "one", "two")),)),
     Widget("security", "s", "security", "c2", "tab.security", "security", options=(*LEVELS, ("from", SHOW_WARN))),
     Widget(
-        "service", "s", "toolbox", "c4", "bundle.service", "service", options=(*LEVELS, ("from", SHOW_WORK))
+        "service", "s", "toolbox", "c4", "bundle.service", "service", options=(*LEVELS, ("from", SHOW_WORK), ("count", DEEP_COUNT))
     ),  # the Workshop: what is coming of the plan (the key stays: saved layouts keep their place)
-    Widget("appointments", "s", "calendar", "c6", "tab.appointments", "appointments", options=(*LEVELS, ("from", SHOW_FROM))),
+    Widget(
+        "appointments",
+        "s",
+        "calendar",
+        "c6",
+        "tab.appointments",
+        "appointments",
+        options=(*LEVELS, ("from", SHOW_FROM), ("count", DEEP_COUNT)),
+    ),
     Widget(
         "odometer", "m", "counter", "c3", "f.odometer", on=False, options=(("design", ("tile", "drums", "plate")),)
     ),  # the plate under the car is the odometer; the widget is an extra look. The first look is the standard: the plain figure ("tile", shown as *Text*)
@@ -94,7 +114,7 @@ REGISTRY: tuple[Widget, ...] = (
         "cloud-outline",
         "c4",
         "dpf.title",
-        options=(*LEVELS, ("soot_warn", SOOT_WARN), ("soot_red", SOOT_RED), ("ash_max", ASH_MAX)),
+        options=(*LEVELS, ("soot_warn", SOOT_WARN), ("soot_red", SOOT_RED), ("ash_max", ASH_MAX), ("regen_km", REGEN_KM)),
     ),  # the soot filter of a DIESEL car (soot.py); not offered to any other car, nothing until the car reports a value
     Widget("battery", "s", "car-battery", "c3", "bat.title"),  # the 12 V battery (battery12.py): nothing until the car reports its voltage
     Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel", options=(("from", SHOW_LEVEL),)),
@@ -125,7 +145,7 @@ REGISTRY: tuple[Widget, ...] = (
 BY_KEY = {w.key: w for w in REGISTRY}
 
 
-def dynamic(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
+def dynamic(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> list[Widget]:
     """Widgets that running integrations bring along: one tile per reminder rule. A plan you make yourself (the additive plan) is a wide widget that
     stands first until it is moved; it shows only while it has something to say."""
     from . import reminders
@@ -142,17 +162,17 @@ def dynamic(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
             ref=f"{r['addon_id']}-{r['id']}",
             top=bool(r.get("editable")),
         )
-        for r in reminders.running(conn, vehicle_id)
+        for r in reminders.running(conn, vehicle_id, installed)
     ]
 
 
-def tiles(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
+def tiles(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> list[Widget]:
     """The value tiles of running plugins and integrations (``tiles`` of their plugin.json): shown only while there is a value."""
     from . import addons, config
 
     lang = config.language()
     out = []
-    for a in addons.list_for(conn, vehicle_id):
+    for a in addons.list_for(conn, vehicle_id) if installed is None else installed:
         if a["missing"] or not a["active"]:
             continue
         for t in a["m"].get("tiles", []):
@@ -187,7 +207,7 @@ def tile_unit(tile: dict) -> str:
     return unit if word == key else word
 
 
-def tile_values(conn: sqlite3.Connection, vehicle_id: int) -> dict[str, dict]:
+def tile_values(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> dict[str, dict]:
     """The current value of every value tile of the car: ``{"<addon>-<id>": {"text", "updated"}}``."""
     from . import addons, connectors
 
@@ -197,7 +217,7 @@ def tile_values(conn: sqlite3.Connection, vehicle_id: int) -> dict[str, dict]:
     }
     channel = connectors.channel_reader(conn, vehicle_id)
     out = {}
-    for a in addons.list_for(conn, vehicle_id):
+    for a in addons.list_for(conn, vehicle_id) if installed is None else installed:
         for t in a["m"].get("tiles", []):
             found = signals.get(t["signal"]) if "signal" in t else channel(t["data"])
             if not found or found[0] in (None, ""):
@@ -210,14 +230,16 @@ def tile_values(conn: sqlite3.Connection, vehicle_id: int) -> dict[str, dict]:
     return out
 
 
-def registry(conn: sqlite3.Connection, vehicle_id: int) -> tuple[Widget, ...]:
-    from . import energy
+def registry(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> tuple[Widget, ...]:
+    from . import addons, energy
 
+    if installed is None:
+        installed = addons.list_for(conn, vehicle_id)
     vehicle = conn.execute("SELECT * FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
     shown = tuple(
         w for w in REGISTRY if w.key not in ("shorttrips", "dpf") or (vehicle is not None and energy.has(vehicle, "diesel"))
     )  # (only a diesel has short trips and a soot filter to watch)
-    return (*shown, *dynamic(conn, vehicle_id), *tiles(conn, vehicle_id))
+    return (*shown, *dynamic(conn, vehicle_id, installed), *tiles(conn, vehicle_id, installed))
 
 
 LIST_VALUE = re.compile(r"[a-z0-9_]{1,40}(,[a-z0-9_]{1,40})*")
@@ -227,13 +249,13 @@ def _setting(vehicle_id: int) -> str:
     return f"home.widgets.{vehicle_id}"
 
 
-def layout(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
+def layout(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> list[Widget]:
     """All widgets of a vehicle's Home in display order, with the saved size and visibility; new registry widgets come last."""
     try:
         saved = json.loads(db.get_setting(conn, _setting(vehicle_id), "[]") or "[]")
     except ValueError:
         saved = []
-    reg = registry(conn, vehicle_id)
+    reg = registry(conn, vehicle_id, installed)
     by_key = {w.key: w for w in reg}
     out: list[Widget] = []
     seen: set[str] = set()
@@ -247,7 +269,7 @@ def layout(conn: sqlite3.Connection, vehicle_id: int) -> list[Widget]:
             saved_opts = {"design": item["d"], **saved_opts}
         values = tuple((k, saved_opts[k]) for k, choices in base.options if _valid(saved_opts.get(k), choices))
         # an older save of a widget whose looks came later has no size of its own to keep - but the amount of information is no look: those tiles had their size long before
-        looks = [k for k, _choices in base.options if k not in ("detail", "from")]
+        looks = [k for k, _choices in base.options if k not in ("detail", "from", "count")]
         size = item.get("s") if item.get("s") in ("s", "m") and (not looks or "o" in item or "d" in item) else base.size
         if base.fixed:
             size = "m"

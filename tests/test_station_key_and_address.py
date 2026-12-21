@@ -35,6 +35,9 @@ def _hints(page):
     """The text of every hint of the page - the first one stands in the notice slot under the header (the one above the station search)."""
     notes = re.findall(r'<div class="notice [^"]*"[^>]*>.*?<span>(.*?)</span></div>', page, re.S)
     flashes = re.findall(r'<div class="flash [a-z]+"[^>]*>(.*?)</div>', page, re.S)  # (a warning in the card)
+    flashes += re.findall(
+        r'<div class="sub-card empty-state stn-state[^"]*" id="st-(?:key|err)"[^>]*>(.*?)</div>', page, re.S
+    )  # (what the search says)
     return [re.sub(r"<[^>]+>", "", h).strip() for h in notes + flashes + re.findall(r'<p class="hint"[^>]*>(.*?)</p>', page, re.S)]
 
 
@@ -73,6 +76,7 @@ def test_the_bar_goes_and_the_grey_field_stands_alone_with_one_warning_until_the
     _country(monkeypatch, "DE")
     _no_network(monkeypatch)
     vid = create_vehicle(client, "Diesel Car")
+    _map_on()  # (the search loads from the internet: only with the permission)
     page = client.get(f"/v/{slug(vid)}/fuel").text
     tabs = _tabs(page)
     assert tabs["st-car"].endswith("off") and "off" in tabs["st-me"].split()  # neither tab can be pressed
@@ -84,14 +88,14 @@ def test_the_bar_goes_and_the_grey_field_stands_alone_with_one_warning_until_the
     )  # the field stands alone, grey (the field, its button)
     hint = next(h for h in _hints(page) if "free key" in h)
     assert "gear symbol" in hint and "Tankerk" in hint and "Get a key" in hint and "creativecommons.tankerkoenig.de" in page
-    assert '<div class="flash warn" id="st-key">' in page  # a warning: yellow, as every warning, inside the card
+    assert '<div class="sub-card empty-state stn-state" id="st-key">' in page  # the key symbol, where the results would stand
     assert not any("Find fuel stations" in h for h in _hints(page))  # the intro would say the opposite of the grey field
     card = page.split('id="stations-body"')[1]
     assert (
-        "free key" in card.split('id="stform"')[0]
+        "free key" in card.split('id="stform"')[1].split("</form>")[1]
         and "free key"
         not in page.split('id="stations-body"')[0].split('class="notice-slot"')[1].split("</main>")[0].split('<div class="eq-panel')[0]
-    )  # the card says it itself, above its field
+    )  # the card says it itself, under its field: where the results would stand
     # a search that is asked by hand anyway starts nothing: no results, no request
     asked = []
     monkeypatch.setattr(stations, "nearby", lambda *a, **k: asked.append(a) or ([], "osm"))
@@ -108,6 +112,7 @@ def test_the_bar_goes_and_the_grey_field_stands_alone_with_one_warning_until_the
 def test_a_country_without_a_source_of_its_own_is_never_held_back(client, monkeypatch):
     _country(monkeypatch, "NL")
     vid = create_vehicle(client, "Diesel Car")
+    _map_on()
     page = client.get(f"/v/{slug(vid)}/fuel").text
     assert "off" not in _tabs(page)["st-me"].split() and any("Find fuel stations" in h for h in _hints(page)) and 'id="st-addr"' in page
 
@@ -134,6 +139,7 @@ def _found(monkeypatch, lat=50.1, lon=8.2, address="Main Street 1, Town", seen=N
 
 def test_a_car_without_a_position_offers_the_field_for_an_address(client, monkeypatch):
     vid = create_vehicle(client, "Diesel Car")
+    _map_on()
     page = client.get(f"/v/{slug(vid)}/fuel").text
     box = page.split('id="st-addr"')[1].split("</div>")[0]
     assert "hidden" not in page.split('id="st-addr"')[0].rsplit("<div", 1)[-1] + 'id="st-addr"'  # shown: there is no other way to start
@@ -146,6 +152,7 @@ def test_a_car_without_a_position_offers_the_field_for_an_address(client, monkey
 
 def test_a_car_with_a_position_keeps_the_field_hidden_for_the_script_to_open(client, monkeypatch):
     vid = create_vehicle(client, "Diesel Car")
+    _map_on()
     with web.db.tx() as conn:
         conn.execute("INSERT INTO live(vehicle_id, key, value) VALUES(?, 'position', '50.0,8.0')", (vid,))
     page = client.get(f"/v/{slug(vid)}/fuel").text
@@ -212,12 +219,13 @@ def test_the_address_is_not_sent_while_the_map_info_is_off(client, monkeypatch):
 
     monkeypatch.setattr(places, "search", search)
     vid = create_vehicle(client, "Diesel Car")
+    client.post("/settings/map", data={})  # answered "No" (unanswered, the card asks instead)
     page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Main Street 1"}).text
-    assert not seen, "the text was sent although the map info is off"
+    assert not seen, "the text was sent although loading from the internet is not allowed"
     err = page.split('id="st-err"')[1].split("</div>")[0]
-    assert "asks the map service (OpenStreetMap)" in err and "Show map info" in err
+    assert "loads data from the internet, and that is switched off" in err
     assert 'href="/settings/system#online"' in err and "Open online services" in err  # the way to the switch
-    assert 'value="Main Street 1"' in page and "Around:" not in page  # the field keeps what was typed
+    assert 'id="stform"' not in page and "Around:" not in page  # nothing to press while it is not allowed
     _map_on()
     page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Main Street 1"}).text
     assert seen == ["Main Street 1"] and "Around: Main Street 1, Town" in page and 'id="st-err"' not in page
@@ -226,7 +234,7 @@ def test_the_address_is_not_sent_while_the_map_info_is_off(client, monkeypatch):
         db.set_setting(conn, status.MAP_SETTING, "0")
     page = client.get(f"/v/{slug(vid)}/fuel", params={"go": "1", "addr": "Hauptstraße 1"}).text
     err = page.split('id="st-err"')[1].split("</div>")[0]
-    assert "fragt den Kartendienst" in err and "Karteninfos anzeigen" in err and "Online-Dienste öffnen" in err and len(seen) == 1
+    assert "das ist ausgeschaltet" in err and "Online-Dienste öffnen" in err and len(seen) == 1
 
 
 def test_an_address_that_is_not_found_or_not_answered_says_so(client, monkeypatch):
@@ -380,6 +388,7 @@ def test_the_charging_card_is_grey_with_one_warning_until_the_key_is_there(clien
     asked = []
     monkeypatch.setattr(stations, "nearby_charge", lambda *a, **k: asked.append(a) or ([], "osm"))
     vid = _ev(client)
+    _map_on()  # (the search loads from the internet: only with the permission)
     base = f"/v/{slug(vid)}/fuel"
     page = client.get(base).text
     tabs = _tabs(page)
@@ -387,7 +396,7 @@ def test_the_charging_card_is_grey_with_one_warning_until_the_key_is_there(clien
     assert page.count('aria-disabled="true"') >= 2 and re.search(r'id="st-bar"[^>]*\shidden', page)  # ... and the bar is not shown
     box = page.split('id="st-addr"')[1].split("</div>")[0]
     assert box.count("disabled") == 2  # the field stands alone, grey (the field, its button)
-    warn = re.search(r'<div class="flash warn" id="st-key">(.*?)</div>', page, re.S)  # a warning: yellow, as every warning, inside the card
+    warn = re.search(r'<div class="sub-card empty-state stn-state" id="st-key">(.*?)</div></div>', page, re.S)  # a warning, inside the card
     assert warn and "Open Charge Map" in warn.group(1) and "openchargemap.org" in warn.group(1)
     hint = re.sub(r"<[^>]+>", "", warn.group(1))
     assert "charging points" in hint and "free key of your own" in hint and "gear symbol" in hint and "Get a key" in hint
@@ -406,6 +415,7 @@ def test_the_charging_card_is_grey_with_one_warning_until_the_key_is_there(clien
 def test_a_charging_service_that_does_not_answer_says_charging_not_stations(client, monkeypatch):
     _country(monkeypatch, "")
     vid = _ev(client)
+    _map_on()  # (the search loads from the internet: only with the permission)
 
     def down(*a, **k):
         raise stations.StationsError("err.charge_failed")
@@ -421,4 +431,33 @@ def test_a_charging_service_that_does_not_answer_says_charging_not_stations(clie
     stations.clear_cache()
     with pytest.raises(stations.StationsError) as exc:
         stations.fetch_osm_charge(50.0, 8.0, 15)
-    assert exc.value.args[0] == "err.charge_failed"  # (the fuel stations keep their own words)
+    assert exc.value.args[0] == "err.service_unreachable"  # (the reason, when it is known)
+
+
+def test_nothing_is_searched_without_the_permission_and_the_reason_of_a_failure_is_said(client, monkeypatch):
+    """The search loads from the internet: without the permission it asks for nothing and says where to allow it. A provider that is overloaded, too slow
+    or does not take the key says exactly that (never the address of the request)."""
+    import requests
+
+    asked = []
+    monkeypatch.setattr(stations, "nearby", lambda *a, **k: asked.append(a) or ([], "osm"))
+    vid = create_vehicle(client, "Diesel Car")
+    base = f"/v/{slug(vid)}/fuel"
+    page = client.get(f"{base}?go=1&lat=50.0&lon=8.0").text
+    assert not asked and 'empty-state online-ask"' in page and 'id="stform"' not in page  # unanswered: it asks, nothing to press
+    client.post("/settings/map", data={})  # "No"
+    page = client.get(f"{base}?go=1&lat=50.0&lon=8.0").text
+    assert not asked and 'id="st-err"' in page and "switched off" in page and "stn-list" not in page and 'id="stform"' not in page
+    _map_on()
+    page = client.get(f"{base}?go=1&lat=50.0&lon=8.0").text
+    assert asked and 'id="st-wait"' in page and "stn-spin" in page  # the box that turns while a search runs
+
+    def answer(code):
+        resp = requests.Response()
+        resp.status_code = code
+        return requests.HTTPError(response=resp)
+
+    assert stations._why(answer(429), "x") == "err.service_busy" and stations._why(answer(503), "x") == "err.service_down"
+    assert stations._why(answer(401), "x", keyed=True) == "err.service_key" and stations._why(answer(403), "x") == "x"
+    assert stations._why(requests.ConnectTimeout(), "x") == "err.service_timeout"
+    assert stations._why(requests.ConnectionError(), "x") == "err.service_unreachable" and stations._why(ValueError(), "x") == "x"

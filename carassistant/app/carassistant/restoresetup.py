@@ -19,11 +19,31 @@ token, and the result says so. ``plan`` is the same list before anything happens
 from __future__ import annotations
 
 import contextlib
-import json
 
 from . import addons, db, pkginstall, pluginsvc, sources
 
-MAX_ENTRIES = 50
+MAX_ENTRIES = addons.MAX_PER_CAR
+
+
+def _installed(conn, entry: dict) -> bool:
+    """Is the package of this entry on this system already (for any car)?"""
+    return bool(
+        conn.execute(
+            "SELECT 1 FROM vehicle_addons WHERE addon_id = ? AND kind = ? AND status != 'missing' LIMIT 1",
+            (entry["addon_id"], entry["kind"]),
+        ).fetchone()
+    )
+
+
+def running(conn, data: dict) -> list[str]:
+    """The names of the add-ons of a backup that were switched on and whose package is installed here: nothing is fetched for them, *set up* switches them on again
+    (the question page of a restore offers it, so they do not all come back switched off without a word)."""
+    out = []
+    for entry in entries_of(data):
+        if entry.get("active") and _installed(conn, entry):
+            manifest = entry.get("manifest") if isinstance(entry.get("manifest"), dict) else {}
+            out.append(str(manifest.get("name") or entry["addon_id"])[:80])
+    return out
 
 
 def entries_of(data: dict) -> list[dict]:
@@ -54,14 +74,10 @@ def plan(conn, data: dict, secret: dict | None = None) -> list[dict]:
     out = []
     for entry in entries_of(data):
         url = _url_of(entry)
-        installed = conn.execute(
-            "SELECT 1 FROM vehicle_addons WHERE addon_id = ? AND kind = ? AND status != 'missing' LIMIT 1",
-            (entry["addon_id"], entry["kind"]),
-        ).fetchone()
-        if installed or not url:
+        if _installed(conn, entry) or not url:
             continue
         try:
-            manifest = addons.parse_package(json.dumps(entry.get("manifest") or {"id": entry["addon_id"]}).encode())
+            manifest = addons.read_stored(entry.get("manifest") or {"id": entry["addon_id"]})
         except addons.AddonError:
             continue
         out.append(
@@ -129,7 +145,16 @@ def _finish(vehicle_id: int, pk: int, entry: dict, approvals: dict) -> None:
             and addon["pkg_sha"] == said.get("pkg_sha")
             and addons.approval_fingerprint(addon["m"]) == said.get("svc_ok")
         ):
-            to_start = pluginsvc.approve(conn, addon) is None and bool(pluginsvc.service_of(addon))
+            key = pluginsvc.approve(conn, addon)
+            if (
+                key == "svc.err_nosource"
+            ):  # the source is not on this server: the backup already carried this very approval (same package, same fingerprint), so it stands
+                conn.execute(
+                    "UPDATE vehicle_addons SET svc_ok = ?, svc_error = NULL WHERE id = ?",
+                    (addons.approval_fingerprint(addon["m"]), addon["id"]),
+                )
+                key = None
+            to_start = key is None and bool(pluginsvc.service_of(addon))
     if to_start:
         pluginsvc.install_async(pk)
 

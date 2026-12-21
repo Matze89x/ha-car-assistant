@@ -18,7 +18,7 @@ from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 MAX_LENGTH = 200  # of an expression
 MAX_RESULT = 500
-TEXT_FIELDS = ("vin", "charge_state", "charge_mode", "charge_fault", "place", "street")  # stay text
+TEXT_FIELDS = ("vin", "alarm_state", "charge_state", "charge_mode", "charge_fault", "place", "street")  # stay text
 FIXED = ("vin", "measured_at", "position", "warnings")  # never converted
 
 
@@ -95,6 +95,12 @@ def _env() -> _Env:
     return env
 
 
+@lru_cache(maxsize=512)
+def _compiled(text: str):
+    """One expression is compiled once (it is read with every delivery and every page); a wrong one raises and is not kept."""
+    return _env().compile_expression(text, undefined_to_none=False)
+
+
 def expression(text: str) -> str:
     """The expression as typed, without braces somebody put around it."""
     text = (text or "").strip()
@@ -134,7 +140,7 @@ def check(text: str) -> None:
 def run(text: str, value):
     """``value`` converted by the expression; raises ``ValueError`` with a short message."""
     try:
-        made = _env().compile_expression(expression(text), undefined_to_none=False)(value=value)
+        made = _compiled(expression(text))(value=value)
         if isinstance(made, Undefined):  # an unknown name, or something the sandbox does not give away
             raise ValueError("there is no such name; the value is called 'value'")
         if not isinstance(made, (str, int, float, bool, type(None))):

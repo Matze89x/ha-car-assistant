@@ -61,3 +61,18 @@ def test_a_long_word_in_a_half_width_tile_is_not_torn_apart(tile, width):
     assert all(g["wordFits"] or g["size"] == 15 for g in got), got
     if width >= 390:
         assert all(g["wordFits"] for g in got), got
+
+
+def test_a_tile_drawn_anew_by_a_live_update_is_fitted_again(tile):
+    """livepoll.js writes the grid of the start page anew: the sizes that were fitted are gone with the old elements, so it asks for them again."""
+    import json
+
+    b, page = tile
+    b.open(page, 320, 1500, 1, settle=1.0)
+    b.wait_for("document.querySelector('.wd-v')", seconds=15)
+    b.run(
+        "var g = document.getElementById('wgrid'); g.innerHTML = g.innerHTML.replace(/ style=\"font-size[^\"]*\"/g, ''); window.caFitTiles();"
+    )
+    got = json.loads(b.run(MEASURE))
+    assert got and all(g["size"] >= 15 for g in got), got
+    assert "window.caFitTiles()" in (ROOT / "carassistant" / "app" / "carassistant" / "static" / "livepoll.js").read_text(encoding="utf-8")

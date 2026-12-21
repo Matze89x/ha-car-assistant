@@ -7,7 +7,7 @@ import threading
 import time
 from datetime import datetime
 
-from . import appupdate, autoupdate, config, connector, db, events, habridge, notify, regional, simulator
+from . import appupdate, autoupdate, cleanup, config, connector, db, events, habridge, notify, regional, simulator
 from .mqtt_ha import publisher
 
 log = logging.getLogger(__name__)
@@ -75,6 +75,11 @@ def run_once(state: dict[str, float], now: float) -> None:
                 notify.check_energy(conn, pending)
             except Exception:
                 log.exception("Low tank / battery notification failed")
+        if notify.take_alarm():  # the alarm system of a car changed: the message goes out at once
+            try:
+                notify.check_alarm(conn)
+            except Exception:
+                log.exception("Alarm notification failed")
         if now - state["notify"] >= NOTIFY_SECONDS:
             clock = datetime.now()  # (the process follows the zone of the system, see regional.apply)
             state["notify"] = now - (
@@ -84,6 +89,13 @@ def run_once(state: dict[str, float], now: float) -> None:
                 notify.check_all(conn, scheduled=True)  # the dates and jobs of the day wait for the hour each person chose
             except Exception:
                 log.exception("Reminder check failed")
+
+    if now - state.setdefault("cleanup", now - 3540) >= 3600:  # first a minute after the start, then every hour: is the weekly cleanup due?
+        state["cleanup"] = now
+        try:
+            cleanup.tick()  # (outside the transaction above: it compacts the database)
+        except Exception:
+            log.exception("Database cleanup failed")
 
 
 def loop() -> None:

@@ -2,7 +2,7 @@
 person who looks - their own choice under Settings -> User, else the one of the whole app (System), else Google Maps. The personal settings are ONE window."""
 
 from tests.test_status import seed
-from tests.test_web import create_vehicle, slug
+from tests.test_web import allow_online, create_vehicle, slug
 
 from carassistant import accounts, db, lists, navproviders, stations, status, userprefs
 
@@ -63,6 +63,7 @@ def test_the_personal_settings_are_one_window(client):
 def test_station_rows_have_the_button_and_open_the_app_of_the_person(client, monkeypatch):
     uid = _owner()
     vid = create_vehicle(client, "Pump Car")
+    allow_online()  # (the search loads from the internet: only with the permission)
     found = [stations.Station("Station A", "", "Main St. 1, 12345 Town", 52.5, 13.4, 1.0, 1.8, True)]
     monkeypatch.setattr(stations, "nearby", lambda *a, **k: (found, "tankerkoenig"))
     page = client.get(f"/v/{slug(vid)}/fuel?go=1&sort=price&lat=52.5&lon=13.4").text
@@ -89,6 +90,7 @@ def test_the_map_starts_with_the_app_of_the_person(client):
 
 
 def test_the_search_place_tabs_stand_in_grey_until_one_is_chosen(client, monkeypatch):
+    allow_online()  # (the search loads from the internet: only with the permission)
     vid = create_vehicle(client, "Pump Car")
     found = [stations.Station("Station A", "", "Main St. 1, 12345 Town", 52.5, 13.4, 1.0, 1.8, True)]
     monkeypatch.setattr(stations, "nearby", lambda *a, **k: (found, "tankerkoenig"))
@@ -99,6 +101,7 @@ def test_the_search_place_tabs_stand_in_grey_until_one_is_chosen(client, monkeyp
 
 
 def test_the_sort_of_the_fuel_search_has_a_word_next_to_every_symbol(client, monkeypatch):
+    allow_online()  # (the search loads from the internet: only with the permission)
     vid = create_vehicle(client, "Pump Car")
     found = [stations.Station("Station A", "", "Main St. 1, 12345 Town", 52.5, 13.4, 1.0, 1.8, True)]
     monkeypatch.setattr(stations, "nearby", lambda *a, **k: (found, "tankerkoenig"))

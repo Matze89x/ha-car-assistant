@@ -89,9 +89,10 @@ def test_the_tile_of_the_due_jobs_puts_days_and_kilometres_in_one_order_at_the_p
 def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_with_the_car_from_above(client):
     vid = create_vehicle(client)
     url = f"/v/{slug(vid)}/security"
-    assert (
-        "car-top" not in client.get(url).text and 'class="card sh st-warn' not in client.get(url).text
-    )  # the car reports nothing: no tile of the doors
+    empty = client.get(
+        url
+    ).text  # the car reports nothing: the car from above stands there all the same (grey), but no tile of the doors (owner 2026-12-22)
+    assert "car-top" in empty and "ct-zone open" not in empty and 'class="card sh st-warn' not in empty
     seed(
         vid,
         doors=json.dumps({"front_left": False, "trunk": False}),
@@ -126,8 +127,8 @@ def test_the_tile_of_the_doors_and_windows_stands_on_top_of_the_security_page_wi
     seed(other, locked="unlocked")
     lock_only = client.get(f"/v/{slug(other)}/security").text
     assert (
-        'class="card sh st-warn' in lock_only and "Unlocked" in lock_only and "car-top" not in lock_only
-    )  # only the lock is known: a tile without a picture
+        'class="card sh st-warn' in lock_only and "Unlocked" in lock_only and "car-top" in lock_only and "ct-zone open" not in lock_only
+    )  # only the lock is known: the car from above stands there with grey doors
 
 
 def _polygon(path: str) -> list[tuple[float, float]]:
