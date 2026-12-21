@@ -2205,24 +2205,55 @@ document.addEventListener("input", function (event) {
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { return; }
   function run() {
     Array.prototype.forEach.call(document.querySelectorAll('.dsp[data-animate="sweep"]'), function (c) { c.classList.add("is-sweep"); });
-    if (!document.body.getAttribute("data-sweep") || !document.getElementById("wgrid") || !document.body.animate) { return; }
+    if (!document.body.getAttribute("data-sweep") || !document.getElementById("wgrid") || !document.body.animate || document.hidden) { return; }
     var car = (window.location.pathname.match(/\/v\/([^/]+)/) || [])[1] || "", key = "ca.sweep." + car, now = Date.now();
     try {
       var last = parseInt(window.localStorage.getItem(key), 10);
       if (last && now - last < 5 * 60 * 1000 && now >= last) { return; }
       window.localStorage.setItem(key, String(now));
     } catch (e) { /* no storage (private mode): it plays every time */ }
-    var ease = { duration: 1600, easing: "cubic-bezier(.4, 0, .2, 1)" };
-    Array.prototype.forEach.call(document.querySelectorAll("#wgrid .bar-fill"), function (f) {
-      var w = window.getComputedStyle(f).width;
-      f.animate([{ width: "0px" }, { width: f.parentNode.clientWidth + "px", offset: 0.45 }, { width: w }], ease);
+    var ease = { duration: 1600, easing: "cubic-bezier(.4, 0, .2, 1)" }, budget = 40, high = window.innerHeight || 800;
+    function pick(selector) {  // only what is in view (what is below is not seen playing), and at most 40 things on the whole page: a big dashboard stays light
+      return Array.prototype.filter.call(document.querySelectorAll(selector), function (el) {
+        if (budget <= 0) { return false; }
+        var r = el.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > high) { return false; }
+        budget -= 1;
+        return true;
+      });
+    }
+    pick("#wgrid circle.rg-arc").forEach(function (c) {  // a ring (driving style and the like): 0 -> full -> its value
+      var d = c.getAttribute("stroke-dasharray");
+      if (d) { c.animate([{ strokeDasharray: "0 100" }, { strokeDasharray: "100 100", offset: 0.45 }, { strokeDasharray: d }], ease); }
     });
-    Array.prototype.forEach.call(document.querySelectorAll("#wgrid .dpf-scale > i"), function (m) {
+    pick("#wgrid .bar-fill, #wgrid .wd-bar > i, #wgrid .ds-bar > u, .range-block .bar-fill").forEach(function (f) {  // the bars of the tiles AND the range bar above them: scaled (the graphics card does that), not widened (that would lay the page out again on every frame)
+      var own = f.getBoundingClientRect().width, full = f.parentNode.getBoundingClientRect().width;  // (the track may be an inline element: it has no clientWidth)
+      if (own > 0 && full > 0) {
+        f.style.transformOrigin = "0 50%";
+        f.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(" + full / own + ")", offset: 0.45 }, { transform: "scaleX(1)" }], ease);
+      }
+    });
+    pick("#wgrid svg.minibars rect.mb").forEach(function (r, i) {  // the small columns (mileage, last trip): they grow from the bottom, one after the other
+      r.style.transformBox = "fill-box";
+      r.style.transformOrigin = "50% 100%";
+      r.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 900, delay: i * 70, easing: "cubic-bezier(.2, .7, .2, 1)", fill: "backwards" });
+    });
+    pick("#wgrid svg.spark").forEach(function (g) {  // a curve (fuel, consumption): the line draws itself, area and dot fade in
+      var line = g.querySelector(".sp-line"), area = g.querySelector(".sp-area"), dot = g.querySelector(".sp-dot");
+      if (line && line.getTotalLength) {
+        var len = line.getTotalLength();
+        line.animate([{ strokeDasharray: len + " " + len, strokeDashoffset: len }, { strokeDasharray: len + " " + len, strokeDashoffset: 0 }], { duration: 1400, easing: "ease-out" });
+      }
+      if (area) { area.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 700, easing: "ease-out", fill: "backwards" }); }
+      if (dot) { dot.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 1300, fill: "backwards" }); }
+    });
+    pick("#wgrid .dpf-scale > i").forEach(function (m) {
       var l = window.getComputedStyle(m).left;
       m.animate([{ left: "0px" }, { left: m.parentNode.clientWidth + "px", offset: 0.45 }, { left: l }], ease);
     });
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", run); } else { run(); }
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(run); }
 })();
 
 /* Warning bar (warnbar.py): only icons; a click opens the field with its name and line, a second click on it follows its link. Another field closes the first, and after 10 s all close. */

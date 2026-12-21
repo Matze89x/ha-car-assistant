@@ -684,8 +684,9 @@ def _fill(conn: sqlite3.Connection, zf: zipfile.ZipFile, data: dict, new_id: int
             clean["trip_id"] = ids["trips"][row["trip_id"]]
             _insert(conn, "trip_points", clean)
 
-    from . import refuel_detect
+    from . import connectors, refuel_detect
 
+    connectors.migrate_signals(conn, new_id)  # an old backup brings old free signals back: the ones that ARE an official channel move there
     refuel_detect.migrate_marks(conn, new_id)  # a backup from before the columns carries the mark of a noticed refuel in its notes
 
     # files: a paper of an older backup goes into the folder Documents of the explorer, media are stored by their (unchanged) file name

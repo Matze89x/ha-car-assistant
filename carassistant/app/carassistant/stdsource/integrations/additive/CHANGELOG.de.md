@@ -1,3 +1,8 @@
+## 8 - 2026-12-20
+### Geändert
+- **Die Warnleiste kennt den Plan.** Ist ein Additiv fällig, sagt die Leiste unter dem Autobild *zugeben*; solange die Frage nach der Tankung offen ist, fragt sie *eingefüllt?*.
+- **Der Text der Paketseite** spricht auch Deutsch, Polnisch und Französisch, wie der Rest des Pakets.
+
 ## 7 - 2026-12-15
 ### Neu
 - **Französisch**: Name, Beschreibung, Erinnerung und Planseite sprechen Französisch, wenn die App es tut.

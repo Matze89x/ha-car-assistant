@@ -89,6 +89,7 @@ plugins:
             Charging point providers: Ladesäulen-Anbieter
             Integrations: Integrationen
             Plugin API: Plugin-API
+            All channels on one page: Alle Kanäle auf einer Seite
             Sources and packages: Quellen und Pakete
             Share your plugin: Plugin teilen
             Examples: Beispiele
@@ -171,6 +172,7 @@ nav:
       - Charging point providers: charge-providers.md
       - Integrations: integrations.md
       - Plugin API: api.md
+      - All channels on one page: channels.md
       - Sources and packages: sources.md
       - Share your plugin: publish.md
       - Examples: examples/README.md

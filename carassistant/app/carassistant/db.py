@@ -324,6 +324,15 @@ def migrate() -> int:
         if not get_setting(conn, "migr.items_start"):  # rows of a catalogue nobody decided yet start the way the author suggests - ONCE
             addons.start_catalogs(conn)
             set_setting(conn, "migr.items_start", "1")
+        if not get_setting(
+            conn, "migr.signals_official"
+        ):  # old free signals that are an official channel move there - ONCE (and after a restore)
+            from . import connectors
+
+            if connectors.migrate_signals(conn, count_only=True):  # something will change: a whole copy of the database first
+                _keep_copy(conn, conn.execute("PRAGMA user_version").fetchone()[0])
+            connectors.migrate_signals(conn)
+            set_setting(conn, "migr.signals_official", "1")
         docfiles.adopt(conn)  # the files of the papers move into the folder Documents of the explorer
         from . import filestore
 

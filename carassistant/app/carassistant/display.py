@@ -149,11 +149,18 @@ def _when(stamp: str | None, lang: str) -> str:
 
 
 def is_live(conn: sqlite3.Connection, vehicle_id: int, page: dict) -> bool:
-    """The page says Live while the signal named by ``live.signal`` is true and was reported a moment ago."""
-    name = (page.get("live") or {}).get("signal")
-    if not name:
+    """The page says Live while the channel named by ``live.data`` (an official one, e.g. ``ignition``) or the signal named by ``live.signal`` is true and
+    was reported a moment ago."""
+    live = page.get("live") or {}
+    if live.get("data") in connectors.READABLE:
+        row = connectors.channel_reader(conn, vehicle_id)(live["data"])
+        row = {"value": row[0], "updated": row[1]} if row and row[1] else None
+    elif live.get("signal"):
+        row = conn.execute(
+            "SELECT value, updated FROM vehicle_signals WHERE vehicle_id = ? AND name = ?", (vehicle_id, live["signal"])
+        ).fetchone()
+    else:
         return False
-    row = conn.execute("SELECT value, updated FROM vehicle_signals WHERE vehicle_id = ? AND name = ?", (vehicle_id, name)).fetchone()
     if not row or str(row["value"]).strip().lower() not in ("1", "true", "yes", "on"):
         return False
     with contextlib.suppress(ValueError):
@@ -423,16 +430,13 @@ def build(
         r["name"]: (r["value"], r["updated"])
         for r in conn.execute("SELECT name, value, updated FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))
     }
-    live = {
-        r["key"]: (r["value"], r["updated"])
-        for r in conn.execute("SELECT key, value, updated FROM live WHERE vehicle_id = ?", (vehicle_id,))
-    }
+    channel = connectors.channel_reader(conn, vehicle_id)
 
     def read(item: dict, signal_key: str, data_key: str):
         if signal_key in item:
             return signals.get(item[signal_key])
         if data_key in item:
-            return live.get(connectors.NUMBERS[item[data_key]][0])
+            return channel(item[data_key])
         return None
 
     out = []

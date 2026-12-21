@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "carassistant" / "app"))
 
-from carassistant import addons, codingimport, i18n, icons
+from carassistant import addons, codingimport, connectors, i18n, icons
 
 KNOWN = {
     "id", "kind", "name", "version", "description", "author", "homepage", "icon", "nav", "settings", "pages", "reminders", "tiles", "interfaces", "docs", "downloads",
@@ -104,9 +104,13 @@ def display_notes(data: dict, manifest: dict) -> list[str]:
             out.append(f"{where}: 'columns' is 1, 2 or 3 - anything else is dropped (as many as fit).")
         live = page.get("live")
         if live is not None and not (
-            isinstance(live, dict) and isinstance(live.get("signal"), str) and addons.SIGNAL.match(live["signal"])
+            isinstance(live, dict)
+            and (
+                live.get("data") in connectors.READABLE
+                or (isinstance(live.get("signal"), str) and addons.SIGNAL.match(live["signal"]))
+            )
         ):
-            out.append(f'{where}: \'live\' needs {{"signal": "<name>"}} with a signal name (a-z, digits, _ and .) - dropped.')
+            out.append(f'{where}: \'live\' needs {{"data": "ignition"}} (an official yes / no channel) or {{"signal": "<name>"}} - dropped.')
         for key in ("history_route", "items_route"):
             if key in page and not addons._route(page[key]):
                 out.append(f"{where}: '{key}' must be a path such as /name/file.json - dropped.")

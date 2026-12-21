@@ -14,11 +14,11 @@
       "l10n": {"de": {"title": "Übersicht"}},
       "icon": "gauge",
       "columns": 2,
-      "live": {"signal": "example.ignition"},
+      "live": {"data": "ignition"},
       "items": [
-        {"id": "charge", "label": "Charge", "l10n": {"de": {"label": "Ladung"}}, "shape": "ring", "signal": "example.charge", "max": 100, "unit": "%", "warn": 0.7, "danger": 0.9, "icon": "battery"},
-        {"id": "coolant", "label": "Coolant", "l10n": {"de": {"label": "Kühlmittel"}}, "shape": "bar", "signal": "example.coolant", "min": 40, "max": 120, "warn": 0.75, "danger": 0.9, "unit": "°C", "decimals": 0},
-        {"id": "speed", "label": "Speed", "l10n": {"de": {"label": "Tempo"}}, "shape": "number", "signal": "example.speed", "unit": "km/h", "unverified": true}
+        {"id": "charge", "label": "Charge", "l10n": {"de": {"label": "Ladung"}}, "shape": "ring", "data": "battery_pct", "max": 100, "unit": "%", "warn": 0.7, "danger": 0.9, "icon": "battery"},
+        {"id": "coolant", "label": "Coolant", "l10n": {"de": {"label": "Kühlmittel"}}, "shape": "bar", "data": "coolant_temp_c", "min": 40, "max": 120, "warn": 0.75, "danger": 0.9, "unit": "°C", "decimals": 0},
+        {"id": "speed", "label": "Speed", "l10n": {"de": {"label": "Tempo"}}, "shape": "number", "data": "speed_kmh", "unit": "km/h", "unverified": true}
       ]
     },
     {
@@ -28,8 +28,8 @@
       "l10n": {"de": {"title": "Mehr"}},
       "columns": 3,
       "items": [
-        {"id": "oil", "label": "Oil", "shape": "bar", "signal": "example.oil", "max": 100, "unit": "%"},
-        {"id": "tyre", "label": "Tyre", "l10n": {"de": {"label": "Reifen"}}, "shape": "number", "signal": "example.tyre", "unit": "bar", "decimals": 1}
+        {"id": "oil", "label": "Oil", "shape": "bar", "data": "oil_level_pct", "max": 100, "unit": "%"},
+        {"id": "tyre", "label": "Tyre", "l10n": {"de": {"label": "Reifen"}}, "shape": "number", "data": "tyre_pressure_bar.fl", "unit": "bar", "decimals": 1}
       ]
     }
   ]

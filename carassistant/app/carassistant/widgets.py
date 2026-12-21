@@ -195,14 +195,11 @@ def tile_values(conn: sqlite3.Connection, vehicle_id: int) -> dict[str, dict]:
         r["name"]: (r["value"], r["updated"])
         for r in conn.execute("SELECT name, value, updated FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))
     }
-    live = {
-        r["key"]: (r["value"], r["updated"])
-        for r in conn.execute("SELECT key, value, updated FROM live WHERE vehicle_id = ?", (vehicle_id,))
-    }
+    channel = connectors.channel_reader(conn, vehicle_id)
     out = {}
     for a in addons.list_for(conn, vehicle_id):
         for t in a["m"].get("tiles", []):
-            found = signals.get(t["signal"]) if "signal" in t else live.get(connectors.NUMBERS[t["data"]][0])
+            found = signals.get(t["signal"]) if "signal" in t else channel(t["data"])
             if not found or found[0] in (None, ""):
                 continue
             text = found[0]

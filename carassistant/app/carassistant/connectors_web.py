@@ -69,12 +69,44 @@ async def watch_connector_traffic(request: Request, call_next):
         return await call_next(request)
     started = time.monotonic()
     response = await call_next(request)
+    refusal = None
+    if (
+        400 <= response.status_code < 500
+    ):  # a plugin's mistake (a wrong name, a wrong value): the log of the plugin AND of the add-on say what and why
+        chunks = [chunk async for chunk in response.body_iterator]
+        raw = b"".join(c if isinstance(c, bytes) else str(c).encode() for c in chunks)
+        headers = {k: v for k, v in response.headers.items() if k.lower() not in ("content-length", "content-type")}
+        response = Response(raw, status_code=response.status_code, headers=headers, media_type=response.media_type or "application/json")
+        try:
+            plain = (
+                zlib.decompress(raw, 31) if response.headers.get("content-encoding") == "gzip" else raw
+            )  # (the answer may already be compressed)
+            refusal = json.loads(plain[:20000])
+        except (ValueError, zlib.error):
+            refusal = None
     try:
         vehicle_id = int(path.split("/")[4])
         token = getattr(request.state, "api_token", None)
         detail = getattr(request.state, "traffic_detail", "")
         with db.tx() as conn:
             addon_id = connectors.addon_for_token(conn, token["id"]) if token else None
+            if (
+                refusal is not None
+                and token
+                and isinstance(refusal, dict)
+                and token["vehicle_id"] in (None, vehicle_id)  # (a call for another car says nothing in this car's log)
+                and conn.execute("SELECT 1 FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+            ):
+                connectors.note_refusal(
+                    conn,
+                    vehicle_id,
+                    addon_id,
+                    request.method,
+                    "/".join(path.split("/")[5:]),
+                    response.status_code,
+                    refusal.get("error"),
+                    refusal.get("message"),
+                )
             if response.status_code < 400:  # the page *Interfaces* of the plugin shows what it really used (names only)
                 parts = path.split("/")
                 connectors.note_usage(conn, vehicle_id, addon_id, request.method, "/".join(["", *parts[1:4], "{id}", *parts[5:]]), detail)
@@ -240,6 +272,7 @@ def api_root(request: Request):
             "history-3d",  # ``history`` entries up to 3 days old are taken (before: 24 hours)
             "series",  # ``POST .../series``: samples over time for the big chart of a ``chart`` page
             "batch-source",  # ``source`` in a batch: each sender of one token has its own ``seq`` count (docs/api.md)
+            "channel-sources",  # a page / tile source ``data`` may name ANY single-value channel, a page's ``live`` may be ``{"data": "ignition"}``; own channels are named ``<plugin id>.<name>``
         ],  # what a plugin can check before it uses it
     }
 
@@ -431,11 +464,35 @@ def _ingest_data(conn, request: Request, vehicle_id: int, data) -> dict:
     return connectors.ingest(conn, vehicle_id, data, token["name"], caller=caller)
 
 
-def _ingest_signals(conn, request: Request, vehicle_id: int, data) -> int:
+def _ingest_signals(conn, request: Request, vehicle_id: int, data, stamp: str | None = None) -> int:
     from . import addons, rowsio
 
-    stored = connectors.ingest_signals(conn, vehicle_id, data)
     token_id = request.state.api_token["id"]
+    if isinstance(data, dict) and isinstance(data.get("signals"), dict):
+        addon_id = connectors.addon_for_token(conn, token_id)
+        _, refused = connectors.split_signal_names(conn, vehicle_id, list(data["signals"]))
+        if refused and len(refused) < len(
+            data["signals"]
+        ):  # one refused name never takes the others down: they are stored, the name is told
+            data = {**data, "signals": {n: v for n, v in data["signals"].items() if n not in refused}}
+            connectors.app_log(
+                conn,
+                vehicle_id,
+                addon_id,
+                "warn",
+                "app",
+                f"Not stored: {', '.join(refused[:5])} - an official channel; send it to POST /data.",
+            )
+        connectors.check_signal_names(conn, vehicle_id, addon_id, list(data["signals"]))
+    signals = data.get("signals") if isinstance(data, dict) else None
+    if stamp and isinstance(signals, dict) and signals and all(v is not None for v in signals.values()):
+        entries = [
+            (stamp, n, v) for n, v in signals.items()
+        ]  # (a delivery with a time of its own: its values carry that time, a newer one stays)
+        connectors.ingest_signal_history(conn, vehicle_id, entries)
+        stored = len(entries)
+    else:
+        stored = connectors.ingest_signals(conn, vehicle_id, data)
     if sender := next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == token_id), None):
         rowsio.note_unassigned(conn, sender, [n for n, v in data["signals"].items() if v is not None])
     return stored
@@ -522,7 +579,9 @@ def api_track(request: Request, vehicle_id: int, data):
             who = connectors.deliverer(
                 conn, request.state.api_token["id"], request.headers.get("x-plugin-version")
             )  # the plugin and its version: the trips say it
-            stored = connectors.ingest_track(conn, vehicle_id, data, who)
+            stored = connectors.ingest_track(
+                conn, vehicle_id, data, who
+            )  # (only the batch dedupes a resend: the single call stores what it is given)
         except connectors.ApiError as exc:
             return _err(exc.code, exc.message, exc.status)
         control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
@@ -697,7 +756,20 @@ def api_series(request: Request, vehicle_id: int, data):
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
         try:
+            names = (
+                sorted({s["series"] for s in data.get("samples", []) if isinstance(s, dict) and isinstance(s.get("series"), str)})
+                if isinstance(data, dict) and isinstance(data.get("samples"), list)
+                else []
+            )
+            addon_id = connectors.addon_for_token(conn, request.state.api_token["id"])
+            _, refused = connectors.split_signal_names(conn, vehicle_id, names)
+            if refused and len(refused) < len(names):  # (the same rule as the signals: only the refused series is left out)
+                data = {**data, "samples": [x for x in data["samples"] if not (isinstance(x, dict) and x.get("series") in refused)]}
+                names = [n for n in names if n not in refused]
+            connectors.check_signal_names(conn, vehicle_id, addon_id, names)
             stored = seriesdata.ingest(conn, vehicle_id, data)
+        except connectors.ApiError as exc:
+            return _err(exc.code, exc.message, exc.status)
         except seriesdata.SeriesError as exc:
             return _err("invalid_value", str(exc), 422)
         control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
@@ -801,6 +873,7 @@ def _batch_history(conn, request: Request, vehicle_id: int, value) -> tuple[list
             continue
         index += 1
         try:
+            connectors.check_signal_names(conn, vehicle_id, connectors.addon_for_token(conn, token["id"]), [name])
             connectors.ingest_signal_history(conn, vehicle_id, [(at, name, val)])
         except connectors.ApiError:
             counts["rejected"] += 1
@@ -826,7 +899,7 @@ def _batch_part(conn, request: Request, vehicle_id: int, name: str, value, stamp
         return "POST", "data", value, True
     if name == "signals":
         body = {"signals": value}
-        _ingest_signals(conn, request, vehicle_id, body)
+        _ingest_signals(conn, request, vehicle_id, body, stamp)
         return "POST", "signals", body, True
     if name == "events":
         body = {"events": _in_time_order(value) if isinstance(value, list) else value}

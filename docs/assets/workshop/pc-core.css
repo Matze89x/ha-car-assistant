@@ -5883,6 +5883,7 @@ svg.bars text.axis { font-weight: 600; }
 .wbar-edit .wbe-more[aria-expanded="true"] { opacity: 1; }
 .vehicle-hero .hero-car-wrap.has-bottom .hero-pic { margin-bottom: 4px; }  /* warning bar: as far from the picture as from the odometer under it (16 px with the gap of 12) */
 .vehicle-hero .hero-car-wrap.has-bottom.default-car .hero-pic { margin-bottom: -6px; }  /* the default car has a transparent edge at the bottom */
-.season-pick > .sp { margin-top: 0; display: flex; }  /* the general spacing between labels must not push the 2nd and 3rd tile down */
+.season-pick > .sp { margin-top: 0; display: flex; }
+form.season-pick:not(.grid):not(.inline):not(.sys-ext) > label.sp:not(.check):not(.sw-row) + label.sp:not(.check):not(.sw-row) { margin-top: 0; }  /* (the general rule for a label after a label in a form is stronger: the tiles of a choice stand level) */  /* the general spacing between labels must not push the 2nd and 3rd tile down */
 .season-pick > .sp > span { flex: 1; }  /* tiles of one row are equally high */
 #warnbar .sub-card > .tf-field { margin-top: var(--sp-field, 14px); }  /* a limit and the thing above it: air, as in every form card */

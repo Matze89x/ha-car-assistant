@@ -2,22 +2,25 @@
   "id": "additive",
   "kind": "integration",
   "name": "Additive",
-  "version": "7",
+  "version": "8",
   "description": "Your own plan for fuel additives: which refuel gets which additive (up to four, with name and amount), a question after each refuel - was it added? -, a reminder when the range gets low, and a history with dates and times. Optional, off until you switch it on. Needs Car Assistant 0.5.48.",
   "author": "Matze89x",
   "icon": "oil",
   "l10n": {
     "de": {
       "name": "Additivzusatz",
-      "description": "Dein eigener Plan für Kraftstoff-Additive: welche Tankung welches Additiv bekommt (bis zu vier, mit Name und Menge), eine Frage nach jeder Tankung – wurde es eingefüllt? –, eine Erinnerung bei knapper Reichweite und ein Verlauf. Freiwillig, aus, bis du ihn einschaltest. Braucht Car Assistant 0.5.48."
+      "description": "Dein eigener Plan für Kraftstoff-Additive: welche Tankung welches Additiv bekommt (bis zu vier, mit Name und Menge), eine Frage nach jeder Tankung – wurde es eingefüllt? –, eine Erinnerung bei knapper Reichweite und ein Verlauf. Freiwillig, aus, bis du ihn einschaltest. Braucht Car Assistant 0.5.48.",
+      "docs": "Führt einen Plan für das Kraftstoff-Additiv, den du selbst machst: die Stationen der Runde (eine normale Tankung oder eines von bis zu vier Additiven, jedes mit Name und Menge), eine Frage nach einer Tankung mit Additiv - der Plan rückt erst nach deinem Ja weiter -, eine Erinnerung auf der Startseite bei knapper Reichweite und einen Verlauf mit Datum und Uhrzeit. Ist ein Additiv fällig, sagt es die Warnleiste unter dem Autobild („zugeben“), und solange die Frage offen ist, fragt sie „eingefüllt?“. Namen und Mengen sind deine; nichts wird verkauft oder empfohlen."
     },
     "pl": {
       "name": "Dodatki do paliwa",
-      "description": "Twój własny plan dodatków do paliwa: które tankowanie dostaje który dodatek (do czterech, z nazwą i ilością), pytanie po każdym tankowaniu - czy dodano? -, przypomnienie przy małym zasięgu oraz historia z datami i godzinami. Opcjonalnie, domyślnie wyłączone. Wymaga Car Assistant 0.5.48."
+      "description": "Twój własny plan dodatków do paliwa: które tankowanie dostaje który dodatek (do czterech, z nazwą i ilością), pytanie po każdym tankowaniu - czy dodano? -, przypomnienie przy małym zasięgu oraz historia z datami i godzinami. Opcjonalnie, domyślnie wyłączone. Wymaga Car Assistant 0.5.48.",
+      "docs": "Prowadzi plan dodatku do paliwa, który tworzysz sam: etapy cyklu (zwykłe tankowanie lub jeden z maksymalnie czterech dodatków, każdy z nazwą i ilością), pytanie po tankowaniu z dodatkiem - plan idzie dalej dopiero po Twoim „tak” -, przypomnienie na stronie głównej przy małym zasięgu oraz historię z datami i godzinami. Gdy dodatek jest do wlania, mówi o tym pasek ostrzeżeń pod zdjęciem auta („dodaj”), a gdy pytanie jest otwarte, pyta „dodano?”. Nazwy i ilości są Twoje; nic nie jest sprzedawane ani polecane."
     },
     "fr": {
       "name": "Additif",
-      "description": "Votre plan d'additifs carburant : quel plein reçoit quel additif (jusqu'à quatre, nom et quantité), une question après chaque plein, un rappel quand l'autonomie baisse et un historique daté. Facultatif, désactivé par défaut. Nécessite Car Assistant 0.5.48."
+      "description": "Votre plan d'additifs carburant : quel plein reçoit quel additif (jusqu'à quatre, nom et quantité), une question après chaque plein, un rappel quand l'autonomie baisse et un historique daté. Facultatif, désactivé par défaut. Nécessite Car Assistant 0.5.48.",
+      "docs": "Tient un plan pour l'additif de carburant que vous faites vous-même : les étapes du cycle (un plein simple ou l'un des quatre additifs au plus, chacun avec un nom et une quantité), une question après un plein avec additif - le plan n'avance qu'après votre oui -, un rappel sur la page d'accueil quand l'autonomie baisse et un historique avec dates et heures. Quand un additif est dû, la barre d'alertes sous l'image de la voiture le dit (« ajouter »), et tant que la question est ouverte, elle demande « ajouté ? ». Les noms et les quantités sont les vôtres ; rien n'est vendu ni recommandé."
     }
   },
   "reminders": [
@@ -66,7 +69,7 @@
       }
     }
   ],
-  "docs": "Keeps a plan for the fuel additive that you make yourself: the stops of the round (a plain refuel or one of up to four additives, each with a name and an amount), a question after a refuel with an additive - it only moves on after your yes - a reminder on the home page when the range gets low, and a history with dates and times. Names and amounts are yours; nothing is sold or recommended.",
+  "docs": "Keeps a plan for the fuel additive that you make yourself: the stops of the round (a plain refuel or one of up to four additives, each with a name and an amount), a question after a refuel with an additive - it only moves on after your yes - a reminder on the home page when the range gets low, and a history with dates and times. When an additive is due, the warning bar under the picture of the car says so (\"add it\"), and while the question is open it asks \"added?\". Names and amounts are yours; nothing is sold or recommended.",
   "nav": true,
   "pages": [
     {

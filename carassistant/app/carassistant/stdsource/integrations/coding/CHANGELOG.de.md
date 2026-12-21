@@ -1,3 +1,7 @@
+## 10 - 2026-12-20
+### Geändert
+- **Die Zeilen unter „Bietet an“** auf der Paketseite sprechen auch Deutsch, Polnisch und Französisch.
+
 ## 9 - 2026-12-15
 ### Neu
 - **Französisch**: Name, Beschreibung und jede Beschriftung und jeder Hinweis der Seiten sprechen Französisch, wenn die App es tut.

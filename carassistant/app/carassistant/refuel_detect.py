@@ -36,6 +36,17 @@ def _num(value) -> float | None:
         return None
 
 
+def _measured(at) -> datetime:
+    """The moment a level was measured (an ISO text), else now."""
+    if isinstance(at, str) and at:
+        try:
+            value = datetime.fromisoformat(at)
+            return value if value.tzinfo else value.replace(tzinfo=UTC)
+        except ValueError:
+            pass
+    return datetime.now(UTC)
+
+
 def _stamp(text: str | None) -> datetime | None:
     """``auto_at`` as a moment (local time)."""
     try:
@@ -44,12 +55,12 @@ def _stamp(text: str | None) -> datetime | None:
         return None
 
 
-def level_changed(conn: sqlite3.Connection, vehicle_id: int, old, new) -> bool:
+def level_changed(conn: sqlite3.Connection, vehicle_id: int, old, new, at=None) -> bool:
     """Called with the old and the new tank level (percent) just before / after it is stored. True when an unfinished fuel entry was added."""
     before, after = _num(old), _num(new)
     if before is None or after is None:
         return False
-    stamp = datetime.now(UTC)
+    stamp = _measured(at)
     low, seen = _floor.get(vehicle_id, (before, stamp))
     if stamp - seen > timedelta(minutes=STEP_MINUTES):
         low = before  # an old rise is forgotten
@@ -63,11 +74,13 @@ def level_changed(conn: sqlite3.Connection, vehicle_id: int, old, new) -> bool:
     kind = tank_kind(vehicle) if vehicle is not None else None
     if kind is None:  # a car without a tank (an electric one); the petrol tank of a range extender is its second energy
         return False
-    now = datetime.now(UTC).astimezone()
+    now = (
+        stamp.astimezone()
+    )  # (the day and the time of the refuel are those of the MEASUREMENT: a level that arrives days late is not today's refuel)
     recent = (now - timedelta(hours=GUARD_HOURS)).date().isoformat()
     for row in conn.execute("SELECT auto_at FROM fuel WHERE vehicle_id = ? AND auto_kind = 'tank' AND date >= ?", (vehicle_id, recent)):
         noticed = _stamp(row["auto_at"])
-        if noticed is None or now - noticed < timedelta(hours=GUARD_HOURS):
+        if noticed is None or abs(now - noticed) < timedelta(hours=GUARD_HOURS):
             return False
     km = summary.current_odometer(conn, vehicle_id)
     day = now.date().isoformat()

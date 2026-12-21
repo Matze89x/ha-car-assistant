@@ -45,3 +45,7 @@ The log of the add-on is what people copy into a forum, so it is written to be s
 The libraries the app uses are heard only from warning on, whatever the level is, so `debug` shows the app and not its parts.
 
 Still read what you copy before you post it.
+
+## Mistakes of a plugin (since 0.9.0)
+
+Every call the Plugin API refuses (a wrong field, a wrong value, a car the token does not belong to) and every field it does not store because another plugin has taken the interface is written as a **warning** to the log of that plugin AND to the log of the add-on (Home Assistant), with the reason. The same message appears at most every 10 minutes, so a car that reports every few seconds does not flood the log. A name that is, or contains, an official channel is taken for now and told the same way (it will be refused in a later API version).

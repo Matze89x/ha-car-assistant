@@ -45,3 +45,7 @@ Das Add-on-Protokoll ist das, was Leute in ein Forum kopieren. Es ist deshalb so
 Die Bibliotheken, die die App benutzt, kommen erst ab Warnung zu Wort, gleich welche Stufe gilt: `debug` zeigt die App und nicht ihre Teile.
 
 Lies trotzdem, was du kopierst, bevor du es postest.
+
+## Fehler eines Plugins (ab 0.9.0)
+
+Jeder Aufruf, den die Plugin-API ablehnt (falsches Feld, falscher Wert, ein Auto, zu dem der Schlüssel nicht gehört), und jedes Feld, das nicht gespeichert wird, weil ein anderes Plugin die Schnittstelle belegt hat, steht als **Warnung** im Protokoll dieses Plugins UND im Protokoll des Add-ons (Home Assistant), mit dem Grund. Dieselbe Meldung erscheint höchstens alle 10 Minuten, damit ein Auto, das alle paar Sekunden sendet, das Protokoll nicht überflutet. Ein Name, der ein offizieller Kanal ist oder ihn enthält, wird vorerst angenommen und genauso gemeldet (später wird er abgelehnt).

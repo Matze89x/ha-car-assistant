@@ -260,7 +260,7 @@ def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: 
         (vehicle_id, key, value, stamp),
     )
     if key in WATCHED:
-        _watch(conn, vehicle_id, key, before, value)
+        _watch(conn, vehicle_id, key, before, value, at)  # (only a time the sender MEASURED; an arrival is dated by the detector itself)
     if key in ENERGY_KEYS and value != before:
         from . import notify
 
@@ -268,16 +268,16 @@ def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: 
     return True
 
 
-def _watch(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after) -> None:
+def _watch(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after, at: str | None = None) -> None:
     """A watched reading was stored: a tank that jumped is a refuel, a battery that starts / stops charging is a charging session. The person is
     told at once when something was noticed. Noticing must never break storing the reading."""
     from . import charge_detect, notify, refuel_detect
 
     try:
         if key == "fuel_level":
-            noticed = before is not None and refuel_detect.level_changed(conn, vehicle_id, before, after)
+            noticed = before is not None and refuel_detect.level_changed(conn, vehicle_id, before, after, at)
         else:
-            noticed = charge_detect.seen(conn, vehicle_id, key, before, after)
+            noticed = charge_detect.seen(conn, vehicle_id, key, before, after, at)
         if noticed:
             notify.event_now()
     except Exception:
@@ -906,6 +906,172 @@ def _signal_value(name: str, value) -> str | None:
     raise ApiError("invalid_value", f"'{name}' must be a text, number, true/false or null.", 422)
 
 
+def signal_prefix(addon_id: str | None) -> str | None:
+    """The start every own channel (free signal) of a plugin must have: its id with ``-`` written ``_`` + a dot (``my-plugin`` -> ``my_plugin.``)."""
+    return f"{addon_id.lower().replace('-', '_')}." if addon_id else None
+
+
+def _is_official_name(name: str) -> bool:
+    return name in KNOWN or name.split(".", 1)[0] in KNOWN or name.rsplit(".", 1)[-1] in KNOWN  # (also ``plugin.odometer_km``)
+
+
+REFUSE_OFFICIAL_NAMES = False  # TRANSITION (owner's order 2026-12-21): an official-looking free name is still TAKEN and written to the plugin's log; True refuses it (422)
+
+
+def split_signal_names(conn: sqlite3.Connection, vehicle_id: int, names: list[str]) -> tuple[list[str], list[str]]:
+    """``(taken, refused)``. During the transition nothing is refused: older plugins keep sending (and reading back) names such as ``car.vin`` or
+    ``x.speed_kmh``. With ``REFUSE_OFFICIAL_NAMES`` an official-looking name is refused - except one this car already holds - and never the whole delivery:
+    only that name is left out."""
+    if not REFUSE_OFFICIAL_NAMES:
+        return list(names), []
+    held = {r["name"] for r in conn.execute("SELECT name FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))}
+    taken, refused = [], []
+    for name in names:
+        (refused if _is_official_name(name) and name not in held else taken).append(name)
+    return taken, refused
+
+
+def _told_recently(vehicle_id: int, addon_id: str | None, name: str, bucket: str) -> bool:
+    mark = (vehicle_id, addon_id, name)
+    if _signal_told.get(mark) == bucket:
+        return True
+    if len(_signal_told) > 4000:
+        _signal_told.clear()
+    _signal_told[mark] = bucket
+    return False
+
+
+def check_signal_names(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, names: list[str]) -> list[str]:
+    """The rule for own channels (owner's order 2026-12-20): a name should not equal an official channel, and a plugin's own channel starts with
+    ``<plugin-id>.`` (``-`` as ``_``). TRANSITION (2026-12-21): nothing is refused yet; every name that breaks the rule is taken AND written to the plugin's
+    log with the reason (an official-looking name: at most every 10 minutes per name, so a car that reports every few seconds does not flood the log; a
+    name without the prefix: once a day). Returns the names without the prefix."""
+    import time
+    from datetime import date
+
+    _, refused = split_signal_names(conn, vehicle_id, names)
+    if refused:
+        raise ApiError("invalid_value", f"'{refused[0]}' is an official channel: send it to POST /data, not as a free signal.", 422)
+    official = [n for n in names if _is_official_name(n)]
+    bucket = str(int(time.time() // 600))
+    for name in official:
+        if not _told_recently(vehicle_id, addon_id, "official:" + name, bucket):
+            app_log(
+                conn,
+                vehicle_id,
+                addon_id,
+                "warn",
+                "app",
+                f"'{name}' is (or contains) an official channel and was taken as a free signal for now. Send it to POST /data instead; such names will be refused in a later API version.",
+            )
+    prefix = signal_prefix(addon_id)
+    if prefix is None:
+        return []
+    late = sorted(n for n in names if not n.startswith(prefix) and n not in official)
+    today = date.today().isoformat()
+    for name in late:
+        if not _told_recently(vehicle_id, addon_id, name, today):
+            app_log(
+                conn,
+                vehicle_id,
+                addon_id,
+                "warn",
+                "app",
+                f"The own channel '{name}' does not start with '{prefix}'. Own channels are named '<plugin id>.<name>'; other names will be refused in a later API version.",
+            )
+    return late
+
+
+_signal_told: dict[tuple[int, str | None, str], str] = {}
+
+
+def forget_own_signals(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> int:
+    """A plugin or integration is removed: the own channels it named after itself go with it (their values; there is no other history of them)."""
+    prefix = signal_prefix(addon_id)
+    if not prefix:
+        return 0
+    like = prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    conn.execute(
+        "DELETE FROM series_samples WHERE vehicle_id = ? AND series LIKE ? ESCAPE '\\'", (vehicle_id, like)
+    )  # (the chart series of the same names)
+    return conn.execute("DELETE FROM vehicle_signals WHERE vehicle_id = ? AND name LIKE ? ESCAPE '\\'", (vehicle_id, like)).rowcount
+
+
+def manifest_own_names(manifest: object, addon_id: str | None) -> set[str]:
+    """Every own channel a package names in its description (a page's ``signal`` / ``live.signal``, the keys of a chart, a row's value ...): each text in it
+    that is a whole channel name starting with ``<plugin id>.``."""
+    prefix = signal_prefix(addon_id)
+    found: set[str] = set()
+    if not prefix:
+        return found
+
+    def walk(node: object) -> None:
+        if isinstance(node, str):
+            if node.startswith(prefix) and re.fullmatch(r"[a-z][a-z0-9_.]{0,63}", node):
+                found.add(node)
+        elif isinstance(node, dict):
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(manifest)
+    return found
+
+
+def forget_dropped_signals(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, old: object, new: object) -> int:
+    """An update: the own channels the OLD version named and the NEW one no longer names are removed with their values and chart samples (owner's order
+    2026-12-20). A channel the package sends but never named in its description stays - only what it said itself is cleaned up."""
+    gone = manifest_own_names(old, addon_id) - manifest_own_names(new, addon_id)
+    for name in gone:
+        conn.execute("DELETE FROM series_samples WHERE vehicle_id = ? AND series = ?", (vehicle_id, name))
+    return sum(conn.execute("DELETE FROM vehicle_signals WHERE vehicle_id = ? AND name = ?", (vehicle_id, name)).rowcount for name in gone)
+
+
+SIGNAL_SYNONYMS = {
+    "clamp15": "ignition",
+    "kl15": "ignition",
+    "odo_km": "odometer_km",
+}  # tails of old free signals that mean an official channel
+_YES = ("1", "true", "yes", "on")
+
+
+def migrate_signals(conn: sqlite3.Connection, vehicle_id: int | None = None, count_only: bool = False) -> int:
+    """Old free signals that ARE an official channel (their name is one or ends in one: ``power.clamp15``, ``x.battery_12v_v``) are COPIED to that channel
+    (owner's order 2026-12-20: attach to the official channel; once at the start, and after a backup is restored). The value keeps its time, so it never
+    overwrites a newer one. The free signal STAYS: the plugin that wrote it still sends and reads it (it is cleaned when the plugin is changed). Left alone:
+    the VIN, the odometer (it only rises: a wrong figure would stay) and texts (their format is the plugin's). Returns how many signals were copied
+    (``count_only``: how many would be)."""
+    where, args = ("WHERE vehicle_id = ?", (vehicle_id,)) if vehicle_id else ("", ())
+    done = 0
+    for row in conn.execute(f"SELECT vehicle_id, name, value, updated FROM vehicle_signals {where}", args).fetchall():
+        tail = row["name"].rsplit(".", 1)[-1]
+        channel = SIGNAL_SYNONYMS.get(tail, tail)
+        if channel not in KNOWN or channel in ("vin", "odometer_km") or channel in TEXTS:
+            continue
+        if not (channel in NUMBERS or channel in BOOLS or channel in ("ignition", "locked")):
+            continue  # (an object channel: not a single value: it stays)
+        if count_only:
+            done += 1
+            continue
+        try:
+            if channel in NUMBERS:
+                result = ingest(conn, row["vehicle_id"], {channel: float(row["value"]), "measured_at": row["updated"]}, "migration")
+            else:
+                result = ingest(
+                    conn,
+                    row["vehicle_id"],
+                    {channel: str(row["value"]).strip().lower() in _YES, "measured_at": row["updated"]},
+                    "migration",
+                )
+        except (ApiError, ValueError, TypeError):
+            continue
+        if str(result.get(channel, "")).startswith("stored"):
+            done += 1
+    return done
+
+
 def ingest_signal_history(conn: sqlite3.Connection, vehicle_id: int, entries: list[tuple[str, str, object]]) -> tuple[int, int]:
     """Resent signal values ``(measured time, name, value)``, oldest first -> ``(kept, older)``. Each is stored with its MEASURED time, and a value only
     replaces the stored one when its time is not older (an old resent value never overwrites a newer one: it is counted in ``older``). No value, no
@@ -1077,6 +1243,53 @@ def app_log(
     said = text if mirror is None else mirror
     if said:
         plugin_log.log(_PYTHON_LEVELS.get(level, logging.INFO), "[car %s] %s: %s", vehicle_id, addon_id or "app", said)
+
+
+def note_refusal(
+    conn: sqlite3.Connection,
+    vehicle_id: int,
+    addon_id: str | None,
+    method: str,
+    what: str,
+    status: int,
+    code: object,
+    message: object,
+) -> None:
+    """The Plugin API refused a call of a plugin (a wrong name or value, a field another plugin has taken): one warning in the log of the plugin AND in the log of
+    the add-on (Home Assistant), with the reason. The same refusal says it at most every 10 minutes (a car that reports every few seconds does not flood the log)."""
+    import time
+
+    text = " ".join(str(message or code or "refused").split())[:300]
+    if _told_recently(vehicle_id, addon_id, f"refused:{method}:{what}:{status}:{text[:80]}", str(int(time.time() // 600))):
+        return
+    app_log(
+        conn,
+        vehicle_id,
+        addon_id,
+        "warn",
+        "app",
+        f"{method} /{what or 'api'} was refused ({status}{' ' + str(code) if code else ''}): {text}",
+    )
+
+
+def _note_ignored(conn: sqlite3.Connection, vehicle_id: int, caller: int | None, result: dict[str, str]) -> None:
+    """Fields that were accepted by the API but NOT stored because of who sends them (taken by another plugin): said in the log, at most every 10 minutes."""
+    import time
+
+    for field, what in result.items():
+        if not str(what).startswith("ignored (taken"):
+            continue
+        row = conn.execute("SELECT addon_id FROM vehicle_addons WHERE id = ?", (caller,)).fetchone() if caller else None
+        addon_id = row["addon_id"] if row else None
+        if not _told_recently(vehicle_id, addon_id, f"ignored:{field}", str(int(time.time() // 600))):
+            app_log(
+                conn,
+                vehicle_id,
+                addon_id,
+                "warn",
+                "app",
+                f"{field}: {what} - the value was not stored; this interface belongs to another plugin of the car.",
+            )
 
 
 def trim_logs(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None) -> None:
@@ -1275,7 +1488,7 @@ def snapshot(conn: sqlite3.Connection, vehicle_id: int) -> dict:
         "SELECT odometer_km, date, source FROM odometer WHERE vehicle_id = ? ORDER BY odometer_km DESC, id DESC LIMIT 1", (vehicle_id,)
     ).fetchone()
     if last:
-        data["odometer_km"] = last["odometer_km"]
+        data["odometer_km"], updated["odometer_km"] = last["odometer_km"], last["date"]
     for api_key, (live_key, _lo, _hi) in NUMBERS.items():
         if live_key in rows and rows[live_key][0] is not None:
             data[api_key], updated[api_key] = float(rows[live_key][0]), rows[live_key][1]
@@ -1305,6 +1518,38 @@ def snapshot(conn: sqlite3.Connection, vehicle_id: int) -> dict:
     return {"data": data, "updated": updated}
 
 
+# every channel that is ONE value (a number, a yes / no, a word, a single door / window / tyre): what a tile, a display item or a page's Live badge may name
+# as ``data`` (owner's order 2026-12-20: attach to the official channel first, an own signal only where there is none)
+READABLE = frozenset({*NUMBERS, *BOOLS, *TEXTS, "odometer_km", "ignition", "locked", *CLOSURE_CHANNELS, *TYRE_CHANNELS})
+
+
+def channel_reader(conn: sqlite3.Connection, vehicle_id: int):
+    """``read(name) -> (text, updated) | None`` for any channel in ``READABLE``, from ONE look at what is known (a yes / no is ``yes`` / ``no``, a door or
+    window ``yes`` = open, ignition ``yes`` = on, a number as the car sent it). The one reader of every consumer that shows a channel."""
+    seen: dict = {}
+
+    def read(name: str) -> tuple[str, str | None] | None:
+        if name not in READABLE:
+            return None
+        if name in NUMBERS:  # the common case: no need to look at everything
+            row = conn.execute(
+                "SELECT value, updated FROM live WHERE vehicle_id = ? AND key = ?", (vehicle_id, NUMBERS[name][0])
+            ).fetchone()
+            return (row["value"], row["updated"]) if row and row["value"] not in (None, "") else None
+        if not seen:
+            seen.update(snapshot(conn, vehicle_id))
+        base, _, part = name.partition(".")
+        value = seen["data"].get(base)
+        if part:
+            value = value.get(part) if isinstance(value, dict) else None
+        if value is None:
+            return None
+        text = ("yes" if value else "no") if isinstance(value, bool) else str(value)
+        return text, seen["updated"].get(base)
+
+    return read
+
+
 def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, caller: int | None = None) -> dict[str, str]:
     """Validate and store pushed values. Returns what happened per key (stored / ignored). ``caller`` = the install (its number) that sends: a field
     that ANOTHER plugin has taken for this car (claims.py) is not stored and answered ``ignored (taken by <plugin>)``.
@@ -1321,6 +1566,7 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, c
         rawdata.record(conn, caller, data, None, exc.message)
         raise
     rawdata.record(conn, caller, data, result)
+    _note_ignored(conn, vehicle_id, caller, result)
     if log.isEnabledFor(logging.DEBUG):
         log.debug(
             "data from %s for vehicle %s: %s",
@@ -1406,7 +1652,13 @@ def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str) 
     if km is not None:
         known = summary.current_odometer(conn, vehicle_id)
         if known is None or round(km) > known:
-            summary.record_odometer(conn, vehicle_id, round(km), f"api:{source}"[:60])
+            measured_day = None
+            if at:
+                try:
+                    measured_day = datetime.fromisoformat(at).astimezone().date().isoformat()
+                except ValueError:
+                    measured_day = None
+            summary.record_odometer(conn, vehicle_id, round(km), f"api:{source}"[:60], measured_day)
             result["odometer_km"] = "stored"
         else:
             result["odometer_km"] = "ignored (not higher than the known reading)"

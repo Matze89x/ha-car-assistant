@@ -961,7 +961,7 @@ def _display_source(item: dict, signal_key: str, data_key: str) -> dict:
     signal, data = item.get(signal_key), item.get(data_key)
     if isinstance(signal, str) and SIGNAL_NAME.fullmatch(signal):
         return {signal_key: signal}
-    if isinstance(data, str) and data in connectors.NUMBERS:
+    if isinstance(data, str) and data in connectors.READABLE:
         return {data_key: data}
     return {}
 
@@ -1295,7 +1295,9 @@ def _display_page(page: dict) -> dict:
     if page.get("columns") in (1, 2, 3) and not isinstance(page.get("columns"), bool):
         out["columns"] = page["columns"]  # how many tiles stand side by side (default: as many as fit)
     live = page.get("live")
-    if isinstance(live, dict) and isinstance(live.get("signal"), str) and SIGNAL.match(live["signal"]):
+    if isinstance(live, dict) and isinstance(live.get("data"), str) and live["data"] in connectors.READABLE:
+        out["live"] = {"data": live["data"]}  # an official channel first (``ignition``)
+    elif isinstance(live, dict) and isinstance(live.get("signal"), str) and SIGNAL.match(live["signal"]):
         out["live"] = {"signal": live["signal"]}
     for key in ("history_route", "items_route"):
         if _route(page.get(key)):
@@ -1396,7 +1398,8 @@ DIRECTIONS = ("sends", "reads", "offers")  # to the app | from the app | an addr
 
 def clean_interfaces(raw) -> list[dict]:
     """What a plugin says about the interfaces it uses or offers (shown on its page *Interfaces*): ``direction`` (sends / reads / offers), a short
-    ``name``, the ``path`` (an address of the Plugin API, of its service or of a page), the ``fields`` it touches and a ``note``."""
+    ``name``, the ``path`` (an address of the Plugin API, of its service or of a page), the ``fields`` it touches and a ``note`` (both may come in other
+    languages: ``l10n``)."""
     out: list[dict] = []
     for item in (raw if isinstance(raw, list) else [])[:MAX_INTERFACES]:
         if not isinstance(item, dict) or item.get("direction") not in DIRECTIONS or not _text(item, "name", 80):
@@ -1407,6 +1410,10 @@ def clean_interfaces(raw) -> list[dict]:
             "path": _text(item, "path", 200),
             "note": _text(item, "note", 300),
         }
+        if texts := _l10n(
+            item.get("l10n"), {"name": 80, "note": 300}
+        ):  # the same two texts in other languages (the page shows the one of the app)
+            entry["l10n"] = texts
         fields = item.get("fields")
         if isinstance(fields, list):
             entry["fields"] = [_text({"f": x}, "f", 60) for x in fields[:40] if isinstance(x, str) and _text({"f": x}, "f", 60)]
@@ -1435,7 +1442,7 @@ def clean_tiles(raw) -> list[dict]:
         signal, data = item.get("signal"), item.get("data")
         if isinstance(signal, str) and SIGNAL_NAME.fullmatch(signal):
             source = {"signal": signal}
-        elif isinstance(data, str) and data in connectors.NUMBERS:
+        elif isinstance(data, str) and data in connectors.READABLE:
             source = {"data": data}
         else:
             continue
@@ -3656,6 +3663,9 @@ def update_manifest(
     check_min_app(manifest)
     if needs_package(manifest) and not pkg_sha:
         raise AddonError("addon.err_service_upload")
+    connectors.forget_dropped_signals(
+        conn, addon["vehicle_id"], addon["addon_id"], addon.get("m") or {}, manifest
+    )  # own channels the new version no longer names go (rule 2026-12-20)
     conn.execute(
         "UPDATE vehicle_addons SET manifest = ?, pkg_sha = COALESCE(?, pkg_sha), source_id = COALESCE(source_id, ?) WHERE id = ?",
         (json.dumps(manifest), pkg_sha, source_id, addon["id"]),
@@ -3696,7 +3706,10 @@ def remove(conn: sqlite3.Connection, addon: dict) -> None:
     from . import faultcatalog, rowsio
 
     catalogue, own = rowsio.all_ids(addon["m"], addon.get("vals"))
-    rowsio.forget_signals(conn, addon, catalogue | own)  # what it parked for its rows goes with it
+    rowsio.forget_signals(conn, addon, catalogue | own)
+    connectors.forget_own_signals(
+        conn, addon["vehicle_id"], addon["addon_id"]
+    )  # the own channels named after it go with it (rule 2026-12-20)
     faultcatalog.forget(conn, addon["vehicle_id"], addon["token_id"])  # the fault texts it delivered go with it
     connectors.delete_logs(conn, addon["vehicle_id"], addon["addon_id"], addon["m"].get("name", ""))  # its log lines go with it
     connectors.set_plugin_debug(conn, addon["vehicle_id"], addon["addon_id"], False)

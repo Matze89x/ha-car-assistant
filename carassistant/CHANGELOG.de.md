@@ -4,6 +4,18 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.0 Beta
+- **Plugins und Integrationen bekommen saubere Kanäle: eigene Kanäle tragen den Namen ihres Plugins, späte Werte behalten ihre Zeit, und jeder Fehler eines Plugins steht im Protokoll.**
+- **Sicherheit:** Ein *Aktualisieren*, das ein Administrator drückt, behält jetzt die Freigabe, die beim Installieren des Pakets gegeben wurde - auch wenn sich die eigenen Stile oder Skripte (`custom.css` / `custom.js`) des Pakets im Update geändert haben. Das Installieren IST die Freigabe; nichts aktualisiert sich von selbst. Fremde Namen werden weiter geprüft: Ein Plugin kann keinen offiziellen Kanal des Autos unter dem Namen eines anderen Plugins schreiben.
+- **Neu:** Eigene Kanäle: Ein Wert ohne offiziellen Kanal heißt `<Plugin-Kennung>.<Name>`, und nur dieses Plugin schreibt ihn. Vorerst wird jeder andere Name noch angenommen (ein älteres Plugin läuft weiter), das Protokoll sagt, dass er umbenannt werden soll; später werden solche Namen abgelehnt, vorher angekündigt. Entfernen eines Plugins oder ein Update, das einen Kanal nicht mehr nennt, entfernt diese eigenen Kanäle mit Werten und Diagrammpunkten.
+- **Neu:** Späte Werte behalten ihre Zeit. Alles, was ein Plugin Tage später liefert (bis 3 Tage: ein `batch` mit `history`, die Signale, die Diagramm-Reihen, die Streckenpunkte), wird mit der Zeit gespeichert, zu der es GEMESSEN wurde; ein älterer Wert überschreibt nie einen neueren. Ein spät bemerkter Tanksprung oder Ladevorgang trägt das Datum seiner Messung, und ein später Kilometerstand gehört zu seinem Tag (ein von Hand getippter Stand bleibt der neueste).
+- **Neu:** Fehler eines Plugins werden gemeldet: Jeder abgelehnte Aufruf (falsches Feld oder falscher Wert) und jedes Feld, das nicht gespeichert wird, weil ein anderes Plugin seine Schnittstelle belegt hat, steht als Warnung im Protokoll des Plugins UND im Protokoll des Add-ons, mit dem Grund (dieselbe höchstens alle 10 Minuten).
+- **Neu:** Die Warnleiste zeigt die Asche des Ölfilters (Warnung ab 90 % der Grenze). Neue Seite *Alle Kanäle auf einer Seite* (`docs/channels.de.md`) listet jeden Kanal mit Typ, Einheit und Grenzen.
+- **Geändert:** Alte freie Signale, die ein Kanal mit Zahl oder Ja / Nein sind (etwa `power.clamp15`), werden einmal in den offiziellen Kanal KOPIERT (mit ihrer Zeit); das freie Signal bleibt, damit ein Plugin, das es zurückliest, weiterläuft. Vorher legt die App eine Kopie der Datenbank an.
+- **Verbessert:** Das Paket der Designseiten (Plugin und Integration) wird auch im normalen Add-on angeboten, nicht mehr nur im Entwickler-Add-on.
+- **Behoben:** Ein spät bemerkter Tanksprung verschluckt keine später gemachte echte Betankung mehr; ein spätes Ladeende trägt das Datum seiner Messung.
+- Keine weiteren wichtigen Fehler in diesem Release behoben.
+
 ## 0.8.24 Beta
 - **Eine Warnleiste unter dem Bild des Autos, aus Symbolen, die du pro Auto ein- und ausschalten kannst.**
 - **Sicherheit:** In dieser Version gibt es keine Sicherheitsänderungen.

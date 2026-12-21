@@ -1,0 +1,117 @@
+# All channels on one page
+
+🇬🇧 English · [🇩🇪 Deutsch](channels.de.md)
+
+Every channel (field) of the Plugin API in one place: its type, its limits and how a value must look. Written from the code (`tools/channel_reference.py`); the details of the interface are in the [Plugin API](api.md).
+
+## Formats, for every channel
+
+- **Numbers** are plain JSON numbers in the base unit written in the name (`_km`, `_c`, `_pct`, `_kw`, `_bar`, `_v`, `_a` ...). A number outside its limits is refused (`422`), never clamped. Decimal commas, unit suffixes and text such as `"41 km"` are not numbers: convert before sending (the Jinja conversion of a plugin works on the incoming value `value`).
+- **Booleans** are `true` / `false` (stored as yes / no). `null` means "nothing known" and removes the value.
+- **Texts** are short strings; where a list of words is given, only these words are accepted.
+- **Objects** (`doors`, `windows`, `tyre_pressure_bar`, `lights`, `warnings`, `position`) carry several parts of one channel; `null` removes a part.
+- **Time** is ISO 8601 with a zone (`2026-11-20T08:15:00Z`); without a zone UTC is assumed. Each value keeps the time the car reported it (`measured_at`).
+- An unknown channel name is refused (`422 unknown_field`). `GET /api/v1` lists what this Car Assistant accepts in `fields`.
+
+## Numbers
+
+| Channel | Limits | Unit / words |
+|---|---|---|
+| `adblue_level_pct` | 0 … 100 | % |
+| `adblue_range_km` | 0 … 50 000 | km |
+| `additive_level_pct` | 0 … 100 | % |
+| `battery_12v_v` | 0 … 30 | V |
+| `battery_pct` | 0 … 100 | % |
+| `cabin_temp_c` | -40 … 80 | °C |
+| `charge_current_a` | 0 … 1 000 | A |
+| `charge_current_limit_a` | 0 … 1 000 | A |
+| `charge_limit_pct` | 0 … 100 | % |
+| `charge_minutes_left` | 0 … 5 000 | min |
+| `charge_phases` | 0 … 3 |  |
+| `charge_power_kw` | 0 … 1 000 | kW |
+| `charge_session_kwh` | 0 … 5 000 | kWh |
+| `charge_session_minutes` | 0 … 100 000 | min |
+| `charge_temp_c` | -60 … 200 | °C |
+| `charge_total_kwh` | 0 … 1 000 000 000 | kWh |
+| `charge_voltage_v` | 0 … 1 000 | V |
+| `consumption_kwh_100km` | 0 … 100 | kWh |
+| `consumption_l_100km` | 0 … 100 | per 100 km |
+| `coolant_temp_c` | -40 … 200 | °C |
+| `dpf_regen_aborted` | 0 … 1 000 000 |  |
+| `dpf_regen_h_since` | 0 … 100 000 |  |
+| `dpf_regen_km_since` | 0 … 100 000 | km |
+| `dpf_soot_g` | 0 … 500 | g |
+| `dpf_soot_max_g` | 0 … 500 | g |
+| `dpf_soot_warn_g` | 0 … 500 | g |
+| `electric_range_km` | 0 … 3 000 | km |
+| `fuel_amount` | 0 … 1 000 |  |
+| `fuel_level_pct` | 0 … 100 | % |
+| `heading_deg` | 0 … 360 | ° |
+| `oil_ash_g` | 0 … 2 000 | g |
+| `oil_ash_max_g` | 0 … 2 000 | g |
+| `oil_change_due_days` | -3 650 … 3 650 | d |
+| `oil_change_due_km` | -100 000 … 100 000 | km |
+| `oil_level_pct` | 0 … 100 | % |
+| `oil_temp_c` | -40 … 200 | °C |
+| `outside_temp_c` | -60 … 70 | °C |
+| `range_km` | 0 … 3 000 | km |
+| `service_due_days` | -3 650 … 3 650 | d |
+| `service_due_km` | -100 000 … 100 000 | km |
+| `speed_kmh` | 0 … 450 | km/h |
+| `speed_limit_kmh` | 0 … 250 | km/h |
+| `target_temp_c` | 5 … 40 | °C |
+
+## Yes / no
+
+| Channel |
+|---|
+| `brake_fluid_low` |
+| `brake_pad_warning` |
+| `charging` |
+| `climate_on` |
+| `coolant_low` |
+| `oil_warning` |
+| `parking_brake` |
+| `plugged` |
+| `washer_low` |
+
+## Short texts
+
+| Channel | Limits | Unit / words |
+|---|---|---|
+| `charge_fault` | ≤ 120 |  |
+| `charge_mode` | ≤ 40 |  |
+| `charge_state` | ≤ 12 | `unplugged`, `plugged`, `waiting`, `charging`, `finished`, `fault` |
+| `place` | ≤ 120 |  |
+| `street` | ≤ 120 |  |
+
+## Times, position, doors, warnings and more
+
+| Channel | Type | Rule |
+|---|---|---|
+| `doors` | object | name → `true` open / `false` closed / `null` remove; names: front_left, front_right, rear_left, rear_right, trunk, hood |
+| `ignition` | boolean | `true` = on (running or ready), `false` = off; send when it changes |
+| `lights` | object | name → `true`/`false`/`null` (`null` removes the name) |
+| `locked` | boolean | `true` = locked |
+| `measured_at` | time | ISO time (`2026-11-20T08:15:00Z`) or seconds since 1970: when the car reported the values of this request. Never older than the stored value wins. |
+| `odometer_km` | number | 1 … 2 000 000 km; stored only if higher than the known reading |
+| `position` | object | `{lat, lon, street?, place?}`: valid coordinates; street and place optional text up to 120 characters |
+| `tyre_pressure_bar` | object | wheel (fl/fr/rl/rr) → 0 … 8 bar or `null` |
+| `vin` | text | letters and digits, 5 … 20 (spaces and hyphens dropped, upper case). Only compared with the typed-in VIN, never stored from the plugin (`409 vin_mismatch` if it differs) |
+| `warnings` | object | code → text / object / `null`; code: lower-case letters, digits, `_` (up to 32); text up to 120 characters; at most 16 codes |
+| `windows` | object | same as `doors`; names: front_left, front_right, rear_left, rear_right, sunroof |
+
+## Late values
+
+A value that arrives late keeps the time it was measured: `measured_at` in `POST /data`, the time `t` of a `batch` (it stamps its data, signals and track), `ts` of every track point and `t` of a chart sample. An older value never overwrites a newer one. Resent entries (`history` of a batch) are taken up to 3 days back; older ones are ignored and counted. A track point or an event of a `batch` that is already stored with the same time and place is not stored twice, so a resend through the batch does not double a drive; drives that are completed by late points become trips with their real times.
+
+## Own channels of a plugin or integration
+
+Values that have no official channel are *own channels* (free signals, `POST /api/v1/vehicles/<id>/signals`). Rules, from API 1.x on:
+
+1. **The name starts with the plugin:** `<plugin-id>.<name>`, the id in lower case with `-` written `_` (plugin `my-plugin`: `my_plugin.boost`). Letters, digits, `_` and `.`, up to 64 characters.
+2. **An official name is never allowed** as an own channel (`doors`, `odometer_km`, `doors.front_left`, also `my_plugin.odometer_km`): own channels exist only where the official ones have nothing. Groups are allowed after the plugin start (`my_plugin.dsi.oil_pressure`, `my_plugin.obd.rpm`).
+3. **Transition (2026-12-21):** a name without the plugin's start - and an official name - is still TAKEN, but the plugin's log says so with the reason (a name without the start once a day, an official name at most every 10 minutes). Both will be refused (`422`) in a later API version, announced beforehand (changelog).
+4. **Owner:** the plugin that carries the name writes it; everyone else (pages, integrations, Home Assistant) only reads it.
+5. **Removal:** when the plugin or integration is removed from a car, its own channels (their values) are removed with it. A new version of a package that no longer names a channel does not keep it.
+6. Values are text up to 2000 characters, at most 300 own channels per car; numbers and booleans are stored as text and read back as text.

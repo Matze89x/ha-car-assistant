@@ -2,13 +2,21 @@
   "id": "design-pages-integration",
   "kind": "integration",
   "name": "Design pages",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "icon": "view-dashboard",
   "description": "A made-up package: every kind of page the app can draw (entries, table, values, chart, manual).",
   "l10n": {
     "de": {
       "name": "Seiten-Muster",
       "description": "Ein erfundenes Paket: jede Art Seite, die die App zeichnen kann."
+    },
+    "pl": {
+      "name": "Wzory stron",
+      "description": "Wymyślony pakiet: każdy rodzaj strony, który aplikacja potrafi narysować."
+    },
+    "fr": {
+      "name": "Modèles de pages",
+      "description": "Un paquet inventé : chaque sorte de page que l'application sait dessiner."
     }
   },
   "pages": [
@@ -88,6 +96,12 @@
       "l10n": {
         "de": {
           "title": "Einträge"
+        },
+        "pl": {
+          "title": "Wpisy"
+        },
+        "fr": {
+          "title": "Entrées"
         }
       }
     },
@@ -150,6 +164,12 @@
       "l10n": {
         "de": {
           "title": "Tabelle"
+        },
+        "pl": {
+          "title": "Tabela"
+        },
+        "fr": {
+          "title": "Tableau"
         }
       }
     },
@@ -170,6 +190,12 @@
           "l10n": {
             "de": {
               "title": "Mehr"
+            },
+            "pl": {
+              "title": "Więcej"
+            },
+            "fr": {
+              "title": "Plus"
             }
           }
         }
@@ -179,9 +205,9 @@
           "id": "load",
           "label": "Load",
           "shape": "ring",
-          "signal": "demo.load",
+          "signal": "design_pages_integration.load",
           "unit": "g",
-          "max_signal": "demo.load_max",
+          "max_signal": "design_pages_integration.load_max",
           "warn": 0.8,
           "group": "main"
         },
@@ -189,7 +215,7 @@
           "id": "boost",
           "label": "Boost",
           "shape": "bar",
-          "signal": "demo.boost",
+          "signal": "design_pages_integration.boost",
           "unit": "bar",
           "max": 2.5,
           "decimals": 1,
@@ -199,7 +225,7 @@
           "id": "speed",
           "label": "Speed",
           "shape": "number",
-          "signal": "demo.speed",
+          "data": "speed_kmh",
           "unit": "km/h",
           "unverified": true,
           "group": "more"
@@ -208,6 +234,12 @@
       "l10n": {
         "de": {
           "title": "Werte"
+        },
+        "pl": {
+          "title": "Wartości"
+        },
+        "fr": {
+          "title": "Valeurs"
         }
       }
     },
@@ -218,22 +250,34 @@
       "icon": "chart-line",
       "series": [
         {
-          "key": "demo.temp",
+          "key": "design_pages_integration.temp",
           "label": "Temperature",
           "unit": "°C",
           "l10n": {
             "de": {
               "label": "Temperatur"
+            },
+            "pl": {
+              "label": "Temperatura"
+            },
+            "fr": {
+              "label": "Température"
             }
           }
         },
         {
-          "key": "demo.volt",
+          "key": "design_pages_integration.volt",
           "label": "Voltage",
           "unit": "V",
           "l10n": {
             "de": {
               "label": "Spannung"
+            },
+            "pl": {
+              "label": "Napięcie"
+            },
+            "fr": {
+              "label": "Tension"
             }
           }
         }
@@ -241,6 +285,12 @@
       "l10n": {
         "de": {
           "title": "Verlauf"
+        },
+        "pl": {
+          "title": "Przebieg"
+        },
+        "fr": {
+          "title": "Historique"
         }
       }
     },
@@ -252,6 +302,12 @@
       "l10n": {
         "de": {
           "title": "Anleitung"
+        },
+        "pl": {
+          "title": "Instrukcja"
+        },
+        "fr": {
+          "title": "Mode d'emploi"
         }
       },
       "blocks": [
@@ -260,6 +316,12 @@
           "l10n": {
             "de": {
               "h": "So funktioniert es"
+            },
+            "pl": {
+              "h": "Jak to działa"
+            },
+            "fr": {
+              "h": "Comment ça marche"
             }
           }
         },
@@ -268,6 +330,12 @@
           "l10n": {
             "de": {
               "p": "Jede Seite hier ist nur eine Beschreibung; die App zeichnet sie."
+            },
+            "pl": {
+              "p": "Każda strona tutaj jest tylko opisem; aplikacja ją rysuje."
+            },
+            "fr": {
+              "p": "Chaque page ici n'est qu'une description ; l'application la dessine."
             }
           }
         },
@@ -284,6 +352,20 @@
                 "Zeilen, die ein Plugin schreibt",
                 "Werte vom Auto"
               ]
+            },
+            "pl": {
+              "list": [
+                "Wpisy, które piszesz sam",
+                "Wiersze, które zapisuje wtyczka",
+                "Wartości z samochodu"
+              ]
+            },
+            "fr": {
+              "list": [
+                "Des entrées que vous écrivez vous-même",
+                "Des lignes qu'écrit un plugin",
+                "Des valeurs de la voiture"
+              ]
             }
           }
         },
@@ -296,6 +378,16 @@
             "de": {
               "link": {
                 "label": "Anleitung öffnen"
+              }
+            },
+            "pl": {
+              "link": {
+                "label": "Otwórz instrukcję"
+              }
+            },
+            "fr": {
+              "link": {
+                "label": "Ouvrir le mode d'emploi"
               }
             }
           }

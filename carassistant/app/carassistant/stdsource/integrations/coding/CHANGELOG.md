@@ -1,3 +1,7 @@
+## 10 - 2026-12-20
+### Changed
+- **The lines under "Offers"** on the package page speak German, Polish and French as well.
+
 ## 9 - 2026-12-15
 ### Added
 - **French**: the name, the description and every label and note of the pages speak French when the app does.

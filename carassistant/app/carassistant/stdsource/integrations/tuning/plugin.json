@@ -2,7 +2,7 @@
  "id": "tuning",
  "kind": "integration",
  "name": "Tuning",
- "version": "1",
+ "version": "2",
  "description": "Document your build in one place: stages, fitted parts, tune versions with their data, measurements, gearbox changes and approvals. Documentation only - no flash tool. Optional, add it when you need it.",
  "author": "Matze89x",
  "icon": "engine",
@@ -3123,37 +3123,121 @@
    "direction": "offers",
    "name": "Stages",
    "path": "/api/v1/vehicles/<id>/modules/tuning/stages",
-   "note": "GET: the entries; POST: add, change and delete entries"
+   "note": "GET: the entries; POST: add, change and delete entries",
+   "l10n": {
+    "de": {
+     "name": "Umbaustufen",
+     "note": "GET: die Einträge; POST: Einträge anlegen, ändern und löschen"
+    },
+    "pl": {
+     "name": "Etapy",
+     "note": "GET: wpisy; POST: dodawanie, zmiana i usuwanie wpisów"
+    },
+    "fr": {
+     "name": "Étapes",
+     "note": "GET : les entrées ; POST : ajouter, modifier et supprimer des entrées"
+    }
+   }
   },
   {
    "direction": "offers",
    "name": "Parts",
    "path": "/api/v1/vehicles/<id>/modules/tuning/parts",
-   "note": "GET: the entries; POST: add, change and delete entries"
+   "note": "GET: the entries; POST: add, change and delete entries",
+   "l10n": {
+    "de": {
+     "name": "Teile",
+     "note": "GET: die Einträge; POST: Einträge anlegen, ändern und löschen"
+    },
+    "pl": {
+     "name": "Części",
+     "note": "GET: wpisy; POST: dodawanie, zmiana i usuwanie wpisów"
+    },
+    "fr": {
+     "name": "Pièces",
+     "note": "GET : les entrées ; POST : ajouter, modifier et supprimer des entrées"
+    }
+   }
   },
   {
    "direction": "offers",
    "name": "Tune versions",
    "path": "/api/v1/vehicles/<id>/modules/tuning/tunes",
-   "note": "GET: the entries; POST: add, change and delete entries; fields marked once keep their first value"
+   "note": "GET: the entries; POST: add, change and delete entries; fields marked once keep their first value",
+   "l10n": {
+    "de": {
+     "name": "Tune-Versionen",
+     "note": "GET: die Einträge; POST: Einträge anlegen, ändern und löschen; einmal gesetzte Felder behalten ihren ersten Wert"
+    },
+    "pl": {
+     "name": "Wersje tuningu",
+     "note": "GET: wpisy; POST: dodawanie, zmiana i usuwanie wpisów; pola oznaczone „raz” zachowują pierwszą wartość"
+    },
+    "fr": {
+     "name": "Versions de reprogrammation",
+     "note": "GET : les entrées ; POST : ajouter, modifier et supprimer des entrées ; les champs « une fois » gardent leur première valeur"
+    }
+   }
   },
   {
    "direction": "offers",
    "name": "Measurements",
    "path": "/api/v1/vehicles/<id>/modules/tuning/measurements",
-   "note": "GET: the entries; POST: add, change and delete entries"
+   "note": "GET: the entries; POST: add, change and delete entries",
+   "l10n": {
+    "de": {
+     "name": "Messungen",
+     "note": "GET: die Einträge; POST: Einträge anlegen, ändern und löschen"
+    },
+    "pl": {
+     "name": "Pomiary",
+     "note": "GET: wpisy; POST: dodawanie, zmiana i usuwanie wpisów"
+    },
+    "fr": {
+     "name": "Mesures",
+     "note": "GET : les entrées ; POST : ajouter, modifier et supprimer des entrées"
+    }
+   }
   },
   {
    "direction": "offers",
    "name": "Gearbox changes",
    "path": "/api/v1/vehicles/<id>/modules/tuning/gearbox",
-   "note": "GET: the entries; POST: add, change and delete entries"
+   "note": "GET: the entries; POST: add, change and delete entries",
+   "l10n": {
+    "de": {
+     "name": "Getriebeänderungen",
+     "note": "GET: die Einträge; POST: Einträge anlegen, ändern und löschen"
+    },
+    "pl": {
+     "name": "Zmiany w skrzyni biegów",
+     "note": "GET: wpisy; POST: dodawanie, zmiana i usuwanie wpisów"
+    },
+    "fr": {
+     "name": "Modifications de boîte",
+     "note": "GET : les entrées ; POST : ajouter, modifier et supprimer des entrées"
+    }
+   }
   },
   {
    "direction": "offers",
    "name": "Approvals",
    "path": "/api/v1/vehicles/<id>/modules/tuning/approvals",
-   "note": "GET: the entries; POST: add, change and delete entries"
+   "note": "GET: the entries; POST: add, change and delete entries",
+   "l10n": {
+    "de": {
+     "name": "Nachweise",
+     "note": "GET: die Einträge; POST: Einträge anlegen, ändern und löschen"
+    },
+    "pl": {
+     "name": "Dopuszczenia",
+     "note": "GET: wpisy; POST: dodawanie, zmiana i usuwanie wpisów"
+    },
+    "fr": {
+     "name": "Homologations",
+     "note": "GET : les entrées ; POST : ajouter, modifier et supprimer des entrées"
+    }
+   }
   }
  ]
 }

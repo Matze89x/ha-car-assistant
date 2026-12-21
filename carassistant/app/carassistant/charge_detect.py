@@ -34,6 +34,18 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def _moment(at) -> datetime:
+    """The time a reading was MEASURED (``at``: an ISO text or a moment), else now - a value that arrives days late is dated by its measurement."""
+    if isinstance(at, datetime):
+        return at if at.tzinfo else at.replace(tzinfo=UTC)
+    if isinstance(at, str) and at:
+        try:
+            return _parse(at)
+        except ValueError:
+            pass
+    return _now()
+
+
 def _parse(stamp: str) -> datetime:
     value = datetime.fromisoformat(stamp)
     return value if value.tzinfo else value.replace(tzinfo=UTC)
@@ -54,9 +66,9 @@ def _live(conn: sqlite3.Connection, vehicle_id: int, key: str) -> float | None:
     return _num(row["value"]) if row else None
 
 
-def _sample(conn: sqlite3.Connection, session, kw: float) -> None:
+def _sample(conn: sqlite3.Connection, session, kw: float, at=None) -> None:
     """One point of the power curve of the running charge - about one a minute, however often the power is reported."""
-    now = _now()
+    now = _moment(at)
     last = conn.execute("SELECT at FROM charge_samples WHERE session_id = ? ORDER BY at DESC LIMIT 1", (session["id"],)).fetchone()
     if last and (now - _parse(last["at"])).total_seconds() < SAMPLE_EVERY:
         return
@@ -67,7 +79,7 @@ def _sample(conn: sqlite3.Connection, session, kw: float) -> None:
         )
 
 
-def seen(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after) -> bool:
+def seen(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after, at=None) -> bool:
     """A charging-related reading changed. True when a session was finished and an entry added (the person should be told)."""
     vehicle = conn.execute("SELECT fuel_type, fuel2_type, battery_kwh FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
     kind = electric_kind(vehicle) if vehicle is not None else None
@@ -80,7 +92,7 @@ def seen(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after) -> 
                 "INSERT INTO charge_sessions(vehicle_id, started, start_pct, end_pct, odometer_km, counter_start) VALUES(?,?,?,?,?,?)",
                 (
                     vehicle_id,
-                    _now().isoformat(timespec="seconds"),
+                    _moment(at).isoformat(timespec="seconds"),
                     _level(conn, vehicle_id),
                     _level(conn, vehicle_id),
                     summary.current_odometer(conn, vehicle_id),
@@ -90,9 +102,9 @@ def seen(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after) -> 
             started = _open(conn, vehicle_id)
             kw = _live(conn, vehicle_id, "charge_power_kw")
             if started is not None and kw is not None and kw > 0:
-                _sample(conn, started, kw)  # the first point of the curve (the power came in before the word "charging")
+                _sample(conn, started, kw, at)  # the first point of the curve (the power came in before the word "charging")
         elif str(after) == "no" and session is not None:
-            return _close(conn, vehicle_id, session, vehicle["battery_kwh"], kind)
+            return _close(conn, vehicle_id, session, vehicle["battery_kwh"], kind, at)
         return False
     if session is None:
         return False
@@ -103,7 +115,7 @@ def seen(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after) -> 
         if kw is not None and kw > (session["max_kw"] or 0):
             conn.execute("UPDATE charge_sessions SET max_kw = ? WHERE id = ?", (kw, session["id"]))
         if kw is not None:
-            _sample(conn, session, kw)
+            _sample(conn, session, kw, at)
     elif key == "charge_session_kwh":
         kwh = _num(after)  # the most the wallbox said for this charge: some of them count from 0 again as soon as the car is unplugged
         if kwh is not None and kwh > (session["energy_kwh"] or 0):
@@ -111,12 +123,12 @@ def seen(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after) -> 
     if key in ("charge_session_kwh", "battery_pct"):  # a power that stays the same is reported once: the energy and the level keep coming
         kw = _live(conn, vehicle_id, "charge_power_kw")
         if kw is not None and kw > 0:
-            _sample(conn, session, kw)
+            _sample(conn, session, kw, at)
     return False
 
 
-def _close(conn: sqlite3.Connection, vehicle_id: int, session, battery_kwh, kind: str = "main") -> bool:
-    ended = _now()
+def _close(conn: sqlite3.Connection, vehicle_id: int, session, battery_kwh, kind: str = "main", at=None) -> bool:
+    ended = max(_moment(at), _parse(session["started"]))  # (the measured end; never before the start)
     end_pct = _level(conn, vehicle_id)
     if end_pct is None:
         end_pct = session["end_pct"]

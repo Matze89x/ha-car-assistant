@@ -1532,12 +1532,13 @@ def vehicle_overview(request: Request, vid: int):
             opts=next((w.opts for w in layout if w.key == "dpf"), {}),
             units_=units.of(),
             fnum=fnum,
+            plans=reminders,
         )  # the warning bar under the car: only what needs a look (docs/guide.md), or all fields with made-up values in the preview
         return render(
             request,
             "vehicle.html",
             warn_items=warn_items,
-            warn_all=warnbar.all_fields(conn, vid, t, units.of(), fnum, live_rows),
+            warn_all=warnbar.all_fields(conn, vid, t, units.of(), fnum, live_rows, reminders),
             costs_wd=costs_wd,
             pl=pl,
             energy_open=not energy.locked(vehicle),  # the energy of the car was never chosen: a tile asks for it

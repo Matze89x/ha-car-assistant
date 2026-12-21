@@ -2,7 +2,7 @@
   "id": "coding",
   "kind": "integration",
   "name": "Coding",
-  "version": "9",
+  "version": "10",
   "description": "Keep the coding of the control units of the car: the factory value (written once) next to the current one, changed bytes marked, with notes. With an access code per control unit, sub-units, a history of changes, readings of the car and an import of diagnostic logs.",
   "author": "Matze89x",
   "icon": "memory",
@@ -838,31 +838,101 @@
       "direction": "offers",
       "name": "Control units (read)",
       "path": "/api/v1/vehicles/<id>/modules/coding/units",
-      "note": "GET: the entries in their order, as plain values"
+      "note": "GET: the entries in their order, as plain values",
+      "l10n": {
+        "de": {
+          "name": "Steuergeräte (lesen)",
+          "note": "GET: die Einträge in ihrer Reihenfolge, als einfache Werte"
+        },
+        "pl": {
+          "name": "Jednostki sterujące (odczyt)",
+          "note": "GET: wpisy w kolejności, jako zwykłe wartości"
+        },
+        "fr": {
+          "name": "Calculateurs (lecture)",
+          "note": "GET : les entrées dans leur ordre, en valeurs simples"
+        }
+      }
     },
     {
       "direction": "offers",
       "name": "Control units (write)",
       "path": "/api/v1/vehicles/<id>/modules/coding/units",
-      "note": "POST: a plugin may add, change and delete entries; fields marked once keep their first value"
+      "note": "POST: a plugin may add, change and delete entries; fields marked once keep their first value",
+      "l10n": {
+        "de": {
+          "name": "Steuergeräte (schreiben)",
+          "note": "POST: ein Plugin darf Einträge anlegen, ändern und löschen; einmal gesetzte Felder behalten ihren ersten Wert"
+        },
+        "pl": {
+          "name": "Jednostki sterujące (zapis)",
+          "note": "POST: wtyczka może dodawać, zmieniać i usuwać wpisy; pola oznaczone „raz” zachowują pierwszą wartość"
+        },
+        "fr": {
+          "name": "Calculateurs (écriture)",
+          "note": "POST : un plugin peut ajouter, modifier et supprimer des entrées ; les champs « une fois » gardent leur première valeur"
+        }
+      }
     },
     {
       "direction": "offers",
       "name": "Sub-units",
       "path": "/api/v1/vehicles/<id>/modules/coding/subunits",
-      "note": "GET: the entries; POST: add, change and delete entries (fields marked once keep their first value)"
+      "note": "GET: the entries; POST: add, change and delete entries (fields marked once keep their first value)",
+      "l10n": {
+        "de": {
+          "name": "Untergeräte",
+          "note": "GET: die Einträge; POST: Einträge anlegen, ändern und löschen (einmal gesetzte Felder behalten ihren ersten Wert)"
+        },
+        "pl": {
+          "name": "Podjednostki",
+          "note": "GET: wpisy; POST: dodawanie, zmiana i usuwanie wpisów (pola „raz” zachowują pierwszą wartość)"
+        },
+        "fr": {
+          "name": "Sous-calculateurs",
+          "note": "GET : les entrées ; POST : ajouter, modifier et supprimer des entrées (les champs « une fois » gardent leur première valeur)"
+        }
+      }
     },
     {
       "direction": "offers",
       "name": "Readings",
       "path": "/api/v1/vehicles/<id>/modules/coding/readings",
-      "note": "GET: the entries; POST: add, change and delete entries"
+      "note": "GET: the entries; POST: add, change and delete entries",
+      "l10n": {
+        "de": {
+          "name": "Auslesungen",
+          "note": "GET: die Einträge; POST: Einträge anlegen, ändern und löschen"
+        },
+        "pl": {
+          "name": "Odczyty",
+          "note": "GET: wpisy; POST: dodawanie, zmiana i usuwanie wpisów"
+        },
+        "fr": {
+          "name": "Relevés",
+          "note": "GET : les entrées ; POST : ajouter, modifier et supprimer des entrées"
+        }
+      }
     },
     {
       "direction": "offers",
       "name": "History",
       "path": "/api/v1/vehicles/<id>/modules/coding/history",
-      "note": "GET: the entries; POST: add, change and delete entries"
+      "note": "GET: the entries; POST: add, change and delete entries",
+      "l10n": {
+        "de": {
+          "name": "Verlauf",
+          "note": "GET: die Einträge; POST: Einträge anlegen, ändern und löschen"
+        },
+        "pl": {
+          "name": "Historia",
+          "note": "GET: wpisy; POST: dodawanie, zmiana i usuwanie wpisów"
+        },
+        "fr": {
+          "name": "Historique",
+          "note": "GET : les entrées ; POST : ajouter, modifier et supprimer des entrées"
+        }
+      }
     }
   ],
   "import": [

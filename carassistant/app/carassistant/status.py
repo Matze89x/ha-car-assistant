@@ -571,6 +571,11 @@ _GROUP_OF = {
     **dict.fromkeys(
         (
             "oil_level",
+            "washer",
+            "coolant_lvl",
+            "brake",
+            "brake_fluid",
+            "additive",
             "service",
             "oil_change",
             "dpf_soot_g",

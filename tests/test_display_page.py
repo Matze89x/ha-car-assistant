@@ -208,7 +208,7 @@ def test_the_example_integration_of_the_docs_is_read_by_the_app():
     raw = (Path(__file__).resolve().parents[1] / "docs/examples/example-values/plugin.json").read_bytes()
     pages = addons.parse_package(raw)["pages"]
     assert [p["id"] for p in pages] == ["overview", "more"] and all(p["kind"] == "display" for p in pages)
-    assert pages[0]["columns"] == 2 and pages[0]["live"] == {"signal": "example.ignition"} and len(pages[0]["items"]) == 3
+    assert pages[0]["columns"] == 2 and pages[0]["live"] == {"data": "ignition"} and len(pages[0]["items"]) == 3
     assert pages[0]["items"][1]["min"] == 40 and pages[0]["items"][1]["danger"] == 0.9
 
 

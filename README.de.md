@@ -7,7 +7,7 @@
 [![CI](https://github.com/Matze89x/ha-car-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Matze89x/ha-car-assistant/actions/workflows/ci.yml) [![Lizenz: GPL v3](https://img.shields.io/badge/Lizenz-GPLv3-blue.svg)](LICENSE)
 
 <!-- release:start -->
-[![Release](https://img.shields.io/badge/release-0.8.24%20Beta-orange.svg)](carassistant/CHANGELOG.de.md) Die öffentliche Testversion. Bitte ausprobieren und melden, was dir auffällt.
+[![Release](https://img.shields.io/badge/release-0.9.0%20Beta-orange.svg)](carassistant/CHANGELOG.de.md) Die öffentliche Testversion. Bitte ausprobieren und melden, was dir auffällt.
 <!-- release:end -->
 
 📷 **[Screenshots](docs/screenshots.de.md)** · 📖 **[Doku-Webseite](https://matze89x.github.io/ha-car-assistant/de/)** · 🧭 **[Architektur](docs/architecture.de.md)** · [🇬🇧 English](README.md) · 🇩🇪 Deutsch
@@ -108,6 +108,7 @@ Alles gibt es auf Englisch und auf Deutsch, (Polnisch und Französisch sind Spra
 | [Ladesäulen-Anbieter](docs/charge-providers.de.md) | Ladesäulensuche in der Nähe des Autos für E-Autos: OpenStreetMap, Open Charge Map, eine eigene JSON-Datei |
 | [Integrationen](docs/integrations.de.md) | Seiten ohne Code, Erinnerungen, Pläne |
 | [Plugin-API](docs/api.de.md) | alle Felder und Wege, Werte an die App zu schicken |
+| [Alle Kanäle auf einer Seite](docs/channels.de.md) | jeder Kanal mit Typ, Grenzen und Format, und die Regeln für eigene Kanäle |
 | [Quellen und Pakete](docs/sources.de.md) | ein Repository als Quelle anbieten |
 | [Dein Plugin teilen](docs/publish.de.md) | ein Paket über eine Quelle auf GitHub weitergeben und aktuell halten |
 | [Beispiele](docs/examples/README.de.md) | fertige Ausgangspunkte zum Kopieren |

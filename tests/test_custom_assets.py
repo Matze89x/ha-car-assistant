@@ -107,17 +107,15 @@ def test_the_style_sheet_is_scoped_and_cleaned():
     assert "data:image/svg+xml" in customassets.scope_css(data, "own-look")
 
 
-def test_nothing_is_handed_out_or_linked_before_the_person_approved_exactly_this_package(client, pkg):
+def test_installing_the_package_is_the_approval_and_the_page_shows_what_it_brings(client, pkg):
+    """Owner's order 2026-12-20: no separate approval - installing allows the files (the page warned first). They load on the package's own pages only."""
     vid, slug, item = pkg
-    assert client.get(f"/v/{slug}/pages/own-look/_pkg/custom.css").status_code == 404
-    page = client.get(f"/v/{slug}/pages/own-look").text
-    assert (
-        "custom.css" not in page and "custom.js" not in page and 'data-int="own-look"' in page
-    )  # the page knows whose it is, loads nothing
+    sha_css = hashlib.sha256(CSS.encode()).hexdigest()[:16]
+    assert client.get(f"/v/{slug}/pages/own-look/_pkg/custom.css?v={sha_css}.{customassets.REVISION}").status_code == 200  # no second step
+    assert "custom.css" in client.get(f"/v/{slug}/pages/own-look").text
     review = client.get(f"/v/{vid}/integrations/{item['id']}/service").text
     for f in _manifest()["files"]:
-        assert f["sha256"] in review  # the FULL checksum is on the approval page
-    assert "CODE" in review or "code that runs" in review
+        assert f["sha256"] in review  # the FULL checksum is still on the page of the package
 
 
 def test_an_approved_package_loads_its_files_on_its_own_pages_only(client, pkg):
@@ -148,9 +146,8 @@ def test_an_approved_package_loads_its_files_on_its_own_pages_only(client, pkg):
     assert client.get("/plugins/own-look/files/custom.js").status_code == 404  # and they are no download
 
 
-def test_a_changed_file_is_not_taken_over_by_an_update_the_person_approves_again(client, pkg, monkeypatch):
+def test_a_changed_file_is_taken_over_by_an_update_without_a_new_approval(client, pkg, monkeypatch):
     vid, slug, item = pkg
-    client.post(f"/v/{vid}/integrations/{item['id']}/service/approve")
     assert client.get(f"/v/{slug}/pages/own-look/_pkg/custom.js").status_code == 200
     changed = _manifest(js=b"(function () { /* new */ })();\n", version="2")
     raw, _ = make_zip({"plugin.json": json.dumps(changed)})
@@ -173,10 +170,10 @@ def test_a_changed_file_is_not_taken_over_by_an_update_the_person_approves_again
     )
     client.post(f"/v/{vid}/integrations/{item['id']}/update")
     page = client.get(f"/v/{slug}/pages/own-look").text
-    assert "custom.js" not in page and "custom.css" not in page  # the new code waits for a new approval: nothing of it runs
-    assert client.get(f"/v/{slug}/pages/own-look/_pkg/custom.js").status_code == 404
-    client.post(f"/v/{vid}/integrations/{item['id']}/service/approve")
-    assert "custom.js" in client.get(f"/v/{slug}/pages/own-look").text
+    assert (
+        "custom.js" in page and "custom.css" in page
+    )  # the update keeps the allowance given when installing (owner's order 2026-12-20): no second step
+    assert client.get(f"/v/{slug}/pages/own-look/_pkg/custom.js").status_code == 200
 
 
 def test_a_ring_or_bar_carries_its_value_for_styles_and_code_and_may_ask_to_sweep(client, pkg):

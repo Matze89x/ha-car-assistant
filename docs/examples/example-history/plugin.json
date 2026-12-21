@@ -36,7 +36,7 @@
             }
           },
           "shape": "number",
-          "signal": "example.speed",
+          "data": "speed_kmh",
           "unit": "km/h",
           "history": "example.speed",
           "link": {
@@ -46,14 +46,14 @@
         },
         {
           "id": "temp",
-          "label": "Temperature",
+          "label": "Coolant temperature",
           "l10n": {
             "de": {
-              "label": "Temperatur"
+              "label": "Kühlmitteltemperatur"
             }
           },
           "shape": "bar",
-          "signal": "example.temp",
+          "data": "coolant_temp_c",
           "min": 0,
           "max": 120,
           "warn": 0.7,
@@ -91,7 +91,7 @@
         },
         {
           "key": "example.temp",
-          "label": "Temperature",
+          "label": "Coolant temperature",
           "unit": "°C",
           "l10n": {
             "de": {

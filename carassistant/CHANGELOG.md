@@ -4,6 +4,18 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.0 Beta
+- **Plugins and integrations get clean channels: own channels are named after their plugin, late values keep their time, and every mistake of a plugin is told in the log.**
+- **Security:** An *Update* an administrator presses now keeps the approval given when the package was installed - also when the package's own styles or scripts (`custom.css` / `custom.js`) changed in the update. Installing a package IS the approval; nothing updates on its own. Foreign names are still checked: a plugin cannot write an official channel of the car under another plugin's name.
+- **New:** Own channels: a value that has no official channel is named `<plugin id>.<name>` and only that plugin writes it. For now every other name is still taken (an older plugin keeps working) and the log says that it should be renamed; later such names will be refused, announced beforehand. Removing a plugin, or an update that no longer names a channel, removes those own channels with their values and chart samples.
+- **New:** Late values keep their time. Everything a plugin delivers days late (up to 3 days: a `batch` with `history`, the signals, the chart series, the track points) is stored with the time it was MEASURED; an older value never overwrites a newer one. A tank jump or a charging session that is noticed late is dated by its measurement, and a late odometer reading belongs to its day (a figure a person typed stays the newest).
+- **New:** Mistakes of a plugin are told: every refused call (a wrong field or value) and every field that is not stored because another plugin has taken its interface is written as a warning to the log of the plugin AND to the log of the add-on, with the reason (the same one at most every 10 minutes).
+- **New:** The warning bar shows the ash of the oil filter (a warning from 90 % of its limit). New page *All channels on one page* (`docs/channels.md`) lists every channel with type, unit and limits.
+- **Changed:** Old free signals that are a channel number or yes / no value (such as `power.clamp15`) are COPIED once into the official channel (with their time); the free signal stays, so a plugin that reads it back keeps working. Before that the app makes a copy of the database.
+- **Improved:** The design pages package (plugin and integration) is offered in the normal add-on too, no longer only in the Developer add-on.
+- **Fixed:** A late tank jump no longer swallows a real refuel made later; a late charging end is dated by its measurement.
+- No other important bugs fixed in this release.
+
 ## 0.8.24 Beta
 - **A warning bar under the picture of the car, built from icons you can switch on and off per car.**
 - **Security:** No security changes in this release.

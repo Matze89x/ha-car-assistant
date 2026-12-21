@@ -1,3 +1,8 @@
+## 8 - 2026-12-20
+### Changed
+- **The warning bar knows the plan.** When an additive is due, the bar under the picture of the car says *add it*; while the question after a refuel is open it asks *added?*.
+- **The text of the package page** speaks German, Polish and French as well, like the rest of the package.
+
 ## 7 - 2026-12-15
 ### Added
 - **French**: the name, the description, the reminder and the plan page speak French when the app does.

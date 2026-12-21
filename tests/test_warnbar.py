@@ -112,3 +112,59 @@ def test_the_choices_travel_with_the_car_backup():
     from carassistant import vehiclebackup
 
     assert "warnbar" in vehiclebackup.SETTINGS
+
+
+def test_the_additive_plan_fills_the_field(client):
+    """The integration *Additive* (its plan) fills the field without any channel: an additive to add (go), its question open (soon), nothing to say (no field)."""
+    from carassistant import db, i18n, units, warnbar
+
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Plan Car", "fuel_type": "diesel"})
+    t = i18n.translator("en")
+
+    def plan(show, dose, ask):
+        return [{"addon_id": "additive", "plan": {"on": True, "show": show, "next": {"dose": dose}, "ask": ask}}]
+
+    with db.tx() as conn:
+        vid = conn.execute("SELECT id FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()[0]
+        live = {}  # nothing delivered: only the plan can fill the field
+        for rows in (plan(True, True, None), plan(True, False, {"at": 1}), plan(False, True, None), plan(True, False, None)):
+            fields = {f["id"]: f for f in warnbar.all_fields(conn, vid, t, units.of(), lambda v, d=0: str(v), live, rows)}
+            assert fields["additive"]["channel"] is True
+            assert warnbar.additive_plan(conn, vid, rows) is not None
+        assert warnbar.additive_plan(conn, vid, []) is None
+        assert (
+            warnbar.additive_plan(conn, vid, [{"addon_id": "additive", "plan": "broken"}]) is None
+        )  # (a state that is not a plan never breaks the page)
+
+
+def test_the_ash_of_the_oil_filter_warns_from_nine_tenths_of_its_limit(client):
+    """Channels ``oil_ash_g`` / ``oil_ash_max_g``: yellow from 90 % of the limit, red at it, nothing below."""
+    from carassistant import db, i18n, units, warnbar
+
+    client.post("/vehicles", data={"fuel2_type": "", "name": "Ash Car", "fuel_type": "diesel"})
+    t = i18n.translator("en")
+    with db.tx() as conn:
+        car = conn.execute("SELECT * FROM vehicles ORDER BY id DESC LIMIT 1").fetchone()
+
+        def tone(ash):
+            from datetime import UTC, datetime
+
+            at = datetime.now(UTC)
+            live = {"oil_ash_g": (str(ash), at), "oil_ash_max_g": ("40", at)}
+            items = warnbar.build(
+                conn=conn,
+                vehicle=car,
+                summary={},
+                live=live,
+                t=t,
+                hero=None,
+                second=None,
+                scan=None,
+                messages_n=0,
+                opts={},
+                units_=units.of(),
+                fnum=lambda v, d=0: str(v),
+            )
+            return next((i["tone"] for i in items if i["id"] == "dpf"), None)
+
+        assert tone(30) is None and tone(36) == "soon" and tone(40) == "bad"

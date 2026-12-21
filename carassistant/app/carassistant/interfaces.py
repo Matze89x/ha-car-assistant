@@ -26,8 +26,15 @@ def preview(m: dict, t) -> dict:
     def add(group: str, name: str, path: str = "", fields=None, note: str = "") -> None:
         rows[group].append({"name": name, "path": path, "fields": list(fields or []), "note": note})
 
-    for item in m.get("interfaces", []):  # what the package says about itself
-        add(item["direction"], item["name"], item.get("path", ""), item.get("fields"), item.get("note", ""))
+    for item in m.get("interfaces", []):  # what the package says about itself (in the language of the app when it brings it)
+        own = (item.get("l10n") or {}).get(config.language()) or {}
+        add(
+            item["direction"],
+            own.get("name") or item["name"],
+            item.get("path", ""),
+            item.get("fields"),
+            own.get("note") or item.get("note", ""),
+        )
     shown = [x["data"] for x in m.get("tiles", []) if x.get("data")]
     if shown:
         add("sends", t("pkg.row_tiles"), "", shown, t("pkg.note_tiles"))
@@ -160,9 +167,12 @@ def view(conn: sqlite3.Connection, vehicle_id: int, addon: dict, base_url: str) 
         said = {f.split("[")[0] for f in item.get("fields", [])}
         # fields that were really sent, but are not in the description of the package
         extra = [f for f in (hit["fields"].split(", ") if hit else []) if f and f not in said]
+        own = (item.get("l10n") or {}).get(config.language()) or {}
         rows[item["direction"]].append(
             {
                 **item,
+                **({"name": own["name"]} if own.get("name") else {}),
+                **({"note": own["note"]} if own.get("note") else {}),
                 "declared": True,
                 "seen": regional.fdatetime(hit["last_seen"]) if hit else "",
                 "hits": hit["hits"] if hit else 0,

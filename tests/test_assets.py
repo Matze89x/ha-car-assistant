@@ -115,15 +115,15 @@ def test_a_wrong_checksum_installs_nothing(client, monkeypatch):
     assert item is None and not (pluginsvc.files_root() / "files-pkg").exists()
 
 
-def test_files_wait_for_approval_then_download_with_the_right_headers(client, installed):
-    vid, item = installed
-    assert client.get("/plugins/files-pkg/files/carassistant.jar").status_code == 404  # not approved: nothing is handed out
+def test_files_are_allowed_by_installing_and_download_with_the_right_headers(client, installed):
+    vid, item = installed  # installing IS the approval (owner's order 2026-12-20): the files are handed out at once
     cards = client.get(f"/v/{vid}/plugins").text
-    assert "waiting for approval" in cards and "Review and approve" in cards
+    assert "waiting for approval" not in cards and "Review and approve" not in cards
     page = client.get(f"/v/{vid}/plugins/{item['id']}/service").text
     assert "carassistant.jar" in page and "sha256" in page and "never runs them" in page and "install.zip" in page
-    assert "/plugins/files-pkg/files/carassistant.jar" not in client.get(f"/v/{vid}/plugins/{item['id']}/info").text  # no link before
-    client.post(f"/v/{vid}/plugins/{item['id']}/service/approve")
+    assert (
+        "/plugins/files-pkg/files/carassistant.jar" not in client.get(f"/v/{vid}/plugins/{item['id']}/info").text
+    )  # (the info page only describes them)
     got = client.get("/plugins/files-pkg/files/carassistant.jar")
     assert got.status_code == 200 and got.content == JAR
     assert got.headers["content-type"] == "application/java-archive" and "attachment" in got.headers["content-disposition"]

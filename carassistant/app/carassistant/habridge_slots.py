@@ -143,7 +143,7 @@ MAX_ROWS = connectors.MAX_CLOSURES  # rows of one door / window / light / warnin
 # names offered for the rows of a list (the person may type others: lower-case letters, digits and _)
 CLOSURE_NAMES = {
     "doors": ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood"),
-    "windows": ("front_left", "front_right", "rear_left", "rear_right", "roof"),
+    "windows": ("front_left", "front_right", "rear_left", "rear_right", "sunroof"),
     "lights": ("head", "tail", "hazard", "fog"),
 }
 

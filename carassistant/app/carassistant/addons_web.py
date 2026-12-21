@@ -406,6 +406,23 @@ def package_page(request: Request, vid: int, source_id: int, kind: str, pkg_id: 
             manifest = sources.fetch_manifest(conn, source_id, kind, pkg_id)
         except sources.SourceError as exc:
             problem = str(exc)
+        if manifest:  # the package's own translation (name, description, text, titles of its pages) in the language of the app
+            lang = config.language()
+            texts = (manifest.get("l10n") or {}).get(lang) or {}
+            manifest = {
+                **manifest,
+                **{k: texts[k] for k in ("name", "description", "docs") if isinstance(texts.get(k), str) and texts[k]},
+                "pages": [
+                    {
+                        **pg,
+                        **({"title": own} if isinstance(own := ((pg.get("l10n") or {}).get(lang) or {}).get("title"), str) and own else {}),
+                    }
+                    for pg in (manifest.get("pages") or [])
+                    if isinstance(pg, dict)
+                ],
+            }
+            if manifest.get("name"):
+                entry = {**dict(entry), "name": manifest["name"]}
         needs_review = bool(manifest) and addons.needs_package(
             manifest
         )  # a service, files or a page of its own: read what it does, then one click
@@ -450,8 +467,8 @@ def package_install(request: Request, vid: int, source_id: int, kind: str, pkg_i
         return go(request, back, str(exc))
     except addons.AddonError as exc:
         return go(request, back, exc.key)
-    if request.query_params.get("approve") == "1" and addons.needs_package(manifest):
-        # the review page was the approval: one click reads, trusts and installs (an administrator only - _guard above)
+    if addons.needs_package(manifest):
+        # installing IS the approval (owner's order, 2026-12-20): the review page warned, one click reads, trusts and installs (an administrator only - _guard above)
         with db.tx() as conn:
             addon = addons.get(conn, vid, aid)
             key = pluginsvc.approve(conn, addon)
@@ -509,8 +526,8 @@ def _update(request: Request, vid: int, aid: int) -> Response:
                 was_approved = pluginsvc.approved(addon)
                 addons.update_manifest(conn, addon, manifest, sha, source_id)
                 if (
-                    sha and was_approved and addons.custom_files(addon["m"]) == addons.custom_files(manifest)
-                ):  # the administrator allowed this package when installing it and now pressed Update: the allowance carries over - unless its own styles / code changed
+                    sha and was_approved
+                ):  # the administrator allowed this package when installing it: an update needs no new approval (owner's order, 2026-12-20; also not for its own styles / code)
                     pluginsvc.approve(conn, addons.get(conn, vid, aid))
             if sha:
                 run.stage("restart")

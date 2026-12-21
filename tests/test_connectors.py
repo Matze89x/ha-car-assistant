@@ -493,3 +493,193 @@ def test_with_two_sources_of_one_field_the_newer_measurement_wins_whoever_sent_i
     assert _stamps()["range_km"][0] == "280" and _stamps()["range_km"][1].startswith("2026-11-01T11:00:00")
     post(281, "2026-11-01T11:00:00Z")  # the same moment: the one that arrived last
     assert _stamps()["range_km"][0] == "281"
+
+
+def test_an_own_channel_never_takes_an_official_name_and_goes_with_its_plugin(api, monkeypatch):
+    """Owner's order 2026-12-20: official names are taboo for free signals; own channels are named '<plugin id>.<name>' and removed with the plugin."""
+    from carassistant import connectors as _c
+
+    monkeypatch.setattr(_c, "REFUSE_OFFICIAL_NAMES", True)  # (the later state; for now a name is taken and logged)
+    from carassistant import connectors, db
+
+    token = setup(api)
+    r = api.post("/api/v1/vehicles/1/signals", headers=hdr(token), json={"signals": {"odometer_km": 5}})
+    assert r.status_code == 422 and "official channel" in r.text
+    assert api.post("/api/v1/vehicles/1/signals", headers=hdr(token), json={"signals": {"doors.front_left": 1}}).status_code == 422
+    assert (
+        api.post("/api/v1/vehicles/1/signals", headers=hdr(token), json={"signals": {"my_plugin.odometer_km": 1}}).status_code == 422
+    )  # the official channel exists: use it
+    assert connectors.signal_prefix("my-plugin") == "my_plugin." and connectors.signal_prefix(None) is None
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO vehicle_signals(vehicle_id, name, value, updated) VALUES(1,'my_plugin.boost','1','x'),(1,'my_plugin2.x','1','x'),(1,'other.y','1','x')"
+        )
+        assert connectors.forget_own_signals(conn, 1, "my-plugin") == 1  # only its own start: not 'my_plugin2.', not others
+        assert {r["name"] for r in conn.execute("SELECT name FROM vehicle_signals")} >= {"my_plugin2.x", "other.y"}
+
+
+def test_old_free_signals_that_are_an_official_channel_are_copied_and_stay(api):
+    """Owner's order 2026-12-21 (safety first): a number / yes-no signal that IS an official channel is COPIED there with its time and STAYS (the plugin
+    that wrote it still reads it back). The VIN, the odometer and texts are left alone; a value the channel refuses changes nothing."""
+    from carassistant import connectors, db
+
+    setup(api)
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO vehicle_signals(vehicle_id, name, value, updated) VALUES"
+            "(1,'power.clamp15','1','2026-12-20T10:00:00+00:00'),(1,'car.vin','WXX1','2026-12-20T10:00:00+00:00'),"
+            "(1,'x.speed_kmh','55','2026-12-20T10:00:00+00:00'),(1,'perf.rpm','2000','2026-12-20T10:00:00+00:00'),(1,'x.speed_kmh_bad','z','2026-12-20T10:00:00+00:00'),"
+            "(1,'kombi.odo_km','90000000','2026-12-20T10:00:00+00:00'),(1,'nav.place','a;b;c','2026-12-20T10:00:00+00:00')"
+        )
+        assert connectors.migrate_signals(conn, 1, count_only=True) == 2
+        assert connectors.migrate_signals(conn, 1) == 2
+        names = {r["name"] for r in conn.execute("SELECT name FROM vehicle_signals WHERE vehicle_id = 1")}
+        assert {
+            "power.clamp15",
+            "car.vin",
+            "x.speed_kmh",
+            "perf.rpm",
+            "x.speed_kmh_bad",
+            "kombi.odo_km",
+            "nav.place",
+        } <= names  # nothing is deleted
+        snap = connectors.snapshot(conn, 1)["data"]
+        assert snap["ignition"] is True and snap["speed_kmh"] == 55.0
+        assert snap["odometer_km"] == 50000 and "place" not in snap  # (the typed figure stays)
+
+
+def test_official_looking_names_are_taken_for_now_and_every_one_is_written_to_the_log(api):
+    """Transition (owner's order 2026-12-21): an older plugin keeps sending names such as car.vin / icar.speed_kmh: they are TAKEN (signals and series) and the
+    plugin's log says why, with the message."""
+    from carassistant import db
+
+    token = setup(api)
+    answer = api.post(
+        "/api/v1/vehicles/1/signals", headers=hdr(token), json={"signals": {"car.vin": "NEW", "perf.cpu": 5, "icar.speed_kmh": 9}}
+    )
+    assert answer.status_code == 200, answer.text
+    series = api.post(
+        "/api/v1/vehicles/1/series",
+        headers=hdr(token),
+        json={"samples": [{"series": "icar.speed_kmh", "t": 1800000000, "v": 1}, {"series": "perf.cpu", "t": 1800000000, "v": 2}]},
+    )
+    assert series.status_code == 200, series.text
+    with db.tx() as conn:
+        values = {r["name"]: r["value"] for r in conn.execute("SELECT name, value FROM vehicle_signals WHERE vehicle_id = 1")}
+        logs = " ".join(r["message"] for r in conn.execute("SELECT message FROM vehicle_logs WHERE vehicle_id = 1"))
+    assert values["car.vin"] == "NEW" and values["perf.cpu"] == "5" and values["icar.speed_kmh"] == "9"
+    assert "'car.vin' is (or contains) an official channel" in logs and "'icar.speed_kmh' is (or contains)" in logs
+
+
+def test_when_the_refusal_is_switched_on_one_official_name_never_takes_the_others_down(api, monkeypatch):
+    """The later state: an official-looking name is refused - only that name; a name the car already holds stays taken."""
+    from carassistant import connectors, db
+
+    monkeypatch.setattr(connectors, "REFUSE_OFFICIAL_NAMES", True)
+    token = setup(api)
+    with db.tx() as conn:
+        conn.execute("INSERT INTO vehicle_signals(vehicle_id, name, value, updated) VALUES(1,'car.vin','OLD','2026-12-20T10:00:00+00:00')")
+    answer = api.post(
+        "/api/v1/vehicles/1/signals", headers=hdr(token), json={"signals": {"car.vin": "NEW", "perf.cpu": 5, "icar.speed_kmh": 9}}
+    )
+    assert answer.status_code == 200, answer.text
+    with db.tx() as conn:
+        values = {r["name"]: r["value"] for r in conn.execute("SELECT name, value FROM vehicle_signals WHERE vehicle_id = 1")}
+    assert values["car.vin"] == "NEW" and values["perf.cpu"] == "5" and "icar.speed_kmh" not in values
+    assert api.post("/api/v1/vehicles/1/signals", headers=hdr(token), json={"signals": {"icar.speed_kmh": 9}}).status_code == 422
+
+
+def test_an_update_removes_the_own_channels_the_new_version_no_longer_names(api):
+    """Owner's order 2026-12-20: what the old description named and the new one does not goes (values and chart samples); what was never named stays."""
+    from carassistant import connectors, db
+
+    old = {"pages": [{"live": {"signal": "my_plugin.boost"}, "chart": {"keys": ["my_plugin.temp", "my_plugin.boost"]}}]}
+    new = {"pages": [{"live": {"signal": "my_plugin.boost"}}]}
+    assert connectors.manifest_own_names(old, "my-plugin") == {"my_plugin.boost", "my_plugin.temp"}
+    setup(api)
+    with db.tx() as conn:
+        conn.execute(
+            "INSERT INTO vehicle_signals(vehicle_id, name, value, updated) VALUES"
+            "(1,'my_plugin.boost','1','x'),(1,'my_plugin.temp','2','x'),(1,'my_plugin.unnamed','3','x')"
+        )
+        conn.execute("INSERT INTO series_samples(vehicle_id, series, t, v, drive) VALUES(1,'my_plugin.temp',1800000000,1.0,0)")
+        assert connectors.forget_dropped_signals(conn, 1, "my-plugin", old, new) == 1
+        assert {r["name"] for r in conn.execute("SELECT name FROM vehicle_signals")} >= {"my_plugin.boost", "my_plugin.unnamed"}
+        assert conn.execute("SELECT 1 FROM vehicle_signals WHERE name = 'my_plugin.temp'").fetchone() is None
+        assert conn.execute("SELECT COUNT(*) FROM series_samples WHERE series = 'my_plugin.temp'").fetchone()[0] == 0
+
+
+def test_late_values_keep_their_time_in_the_batch_signals_series_and_track(api, monkeypatch):
+    """A delivery that arrives days late: the batch time stamps free signals too (an older one never overwrites a newer), the track is not doubled on a resend,
+    and an official name is refused for a chart series."""
+    from carassistant import connectors as _c
+
+    monkeypatch.setattr(_c, "REFUSE_OFFICIAL_NAMES", True)  # (the later state; for now a name is taken and logged)
+    from carassistant import db
+
+    token = setup(api)
+    body = {"t": "2026-12-10T08:00:00Z", "signals": {"x.late": 5}}
+    r = api.post("/api/v1/vehicles/1/batch", headers=hdr(token), json=body)
+    assert r.status_code == 200, r.text
+    with db.tx() as conn:
+        row = conn.execute("SELECT value, updated FROM vehicle_signals WHERE name = 'x.late'").fetchone()
+    assert row["updated"].startswith("2026-12-10T08:00:00")
+    older = {"t": "2026-12-09T08:00:00Z", "signals": {"x.late": 1}}
+    api.post("/api/v1/vehicles/1/batch", headers=hdr(token), json=older)
+    with db.tx() as conn:
+        assert conn.execute("SELECT value FROM vehicle_signals WHERE name = 'x.late'").fetchone()["value"] == "5"
+    pts = {"points": [{"ts": "2026-12-10T08:00:00Z", "lat": 50.0, "lon": 8.0}, {"ts": "2026-12-10T08:00:30Z", "lat": 50.001, "lon": 8.001}]}
+    assert api.post("/api/v1/vehicles/1/track", headers=hdr(token), json=pts).json()["stored"] == 2
+    batch = {
+        "track": [["2026-12-10T08:00:00Z", 50.0, 8.0, 0]]
+    }  # (only the batch dedupes a resend; the single call stores what it is given)
+    assert api.post("/api/v1/vehicles/1/batch", headers=hdr(token), json=batch).status_code == 200
+    bad = {"samples": [{"series": "speed_kmh", "t": 1800000000, "v": 1}]}
+    assert api.post("/api/v1/vehicles/1/series", headers=hdr(token), json=bad).status_code == 422
+
+
+def test_a_refuel_and_an_odometer_reading_that_arrive_late_are_dated_by_their_measurement(api):
+    """Owner's order 2026-12-21: the tank jump and the odometer reading of a value delivered days late belong to the day it was MEASURED."""
+    from datetime import UTC, datetime, timedelta
+
+    from carassistant import db
+
+    token = setup(api)
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicles SET fuel_type = 'petrol' WHERE id = 1")
+        conn.execute(
+            "DELETE FROM odometer WHERE source = 'manual'"
+        )  # (a figure a person typed today stays the newest row - see test below)
+    before = datetime.now(UTC) - timedelta(days=2, hours=5)
+    after = before + timedelta(minutes=20)
+
+    def post(**fields):
+        return api.post("/api/v1/vehicles/1/data", headers=hdr(token), json=fields)
+
+    assert post(fuel_level_pct=20, odometer_km=900000, measured_at=before.isoformat()).status_code == 200
+    assert post(fuel_level_pct=80, odometer_km=900010, measured_at=after.isoformat()).status_code == 200
+    day = after.astimezone().date().isoformat()
+    with db.tx() as conn:
+        fuel = conn.execute("SELECT date, auto_kind FROM fuel WHERE vehicle_id = 1 AND auto_kind = 'tank'").fetchall()
+        odo = conn.execute("SELECT date FROM odometer WHERE vehicle_id = 1 AND odometer_km = 900010").fetchone()
+    assert [r["date"] for r in fuel] == [day]
+    assert odo["date"] == day
+
+
+def test_a_refused_call_of_a_plugin_is_written_to_its_log_and_to_the_log_of_the_add_on(api, caplog):
+    """Owner's order 2026-12-21: every mistake a plugin makes (a wrong field, a wrong value) is told in the plugin's log AND in Home Assistant's log, with the
+    reason - once per 10 minutes for the same refusal."""
+    import logging
+
+    from carassistant import db
+
+    token = setup(api)
+    with caplog.at_level(logging.WARNING, logger="carassistant.plugins"):
+        for _ in range(2):
+            answer = api.post("/api/v1/vehicles/1/data", headers=hdr(token), json={"no_such_field": 1})
+            assert answer.status_code == 422
+    with db.tx() as conn:
+        lines = [r["message"] for r in conn.execute("SELECT message FROM vehicle_logs WHERE vehicle_id = 1 AND level = 'warn'")]
+    mine = [m for m in lines if "was refused (422" in m and "no_such_field" in m]
+    assert len(mine) == 1, lines  # (said once, not on every repeat)
+    assert any("was refused (422" in r.getMessage() for r in caplog.records)

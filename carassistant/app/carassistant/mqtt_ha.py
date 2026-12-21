@@ -123,6 +123,27 @@ SENSORS: tuple[SensorDef, ...] = (
     _s("dpf_regen_h_since", "Soot filter: hours since regeneration", unit="h", state_class="measurement", icon="mdi:clock-outline", live=True, precision=1),
     _s("dpf_regen_aborted", "Soot filter: interrupted regenerations", state_class="total_increasing", icon="mdi:counter", live=True, precision=0),
     _s("oil_ash_g", "Soot filter: oil ash", unit="g", state_class="measurement", icon="mdi:grain", live=True, precision=1),
+    _s("target_temp_c", "Target temperature", unit="°C", device_class="temperature", state_class="measurement", live=True, precision=1, category="diagnostic"),
+    _s("heading_deg", "Heading", unit="°", state_class="measurement", icon="mdi:compass-outline", live=True, precision=0, enabled=False, category="diagnostic"),
+    _s("consumption", "Consumption (car)", state_class="measurement", icon="mdi:gauge", live=True, precision=1),
+    _s("fuel_amount", "Fuel amount", state_class="measurement", icon="mdi:gas-station", live=True, precision=1),
+    _s("dpf_soot_warn_g", "Soot filter: warning limit", unit="g", state_class="measurement", icon="mdi:smoke", live=True, precision=1, category="diagnostic", enabled=False),
+    _s("dpf_soot_max_g", "Soot filter: maximum", unit="g", state_class="measurement", icon="mdi:smoke", live=True, precision=1, category="diagnostic", enabled=False),
+    _s("oil_ash_max_g", "Soot filter: oil ash maximum", unit="g", state_class="measurement", icon="mdi:grain", live=True, precision=1, category="diagnostic", enabled=False),
+    _s("speed_limit_kmh", "Speed limit", unit="km/h", device_class="speed", state_class="measurement", icon="mdi:speedometer", live=True, precision=0, enabled=False),
+    _s("charge_session_kwh", "Charge session energy", unit="kWh", device_class="energy", state_class="total", live=True, precision=2),
+    _s("charge_session_minutes", "Charge session duration", unit="min", device_class="duration", state_class="measurement", live=True, precision=0),
+    _s("charge_voltage_v", "Charging voltage", unit="V", device_class="voltage", state_class="measurement", live=True, precision=0, category="diagnostic"),
+    _s("charge_current_a", "Charging current", unit="A", device_class="current", state_class="measurement", live=True, precision=1, category="diagnostic"),
+    _s("charge_phases", "Charging phases", state_class="measurement", icon="mdi:sine-wave", live=True, precision=0, category="diagnostic"),
+    _s("charge_current_limit_a", "Charging current limit", unit="A", device_class="current", state_class="measurement", live=True, precision=0, category="diagnostic"),
+    _s("charge_total_kwh", "Wallbox energy total", unit="kWh", device_class="energy", state_class="total_increasing", live=True, precision=1, category="diagnostic"),
+    _s("charge_temp_c", "Wallbox temperature", unit="°C", device_class="temperature", state_class="measurement", live=True, precision=1, category="diagnostic"),
+    _s("charge_state", "Charging state", icon="mdi:ev-station", live=True),
+    _s("charge_mode", "Charging mode", icon="mdi:ev-station", live=True, category="diagnostic"),
+    _s("charge_fault", "Charging fault", icon="mdi:alert-outline", live=True, category="diagnostic"),
+    _s("place", "Place", icon="mdi:map-marker", live=True, category="diagnostic"),
+    _s("street", "Street", icon="mdi:road-variant", live=True, category="diagnostic"),
     _s("adblue_range_km", "AdBlue range", unit="km", device_class="distance", state_class="measurement", icon="mdi:water-percent", live=True, precision=0),
     _s("service_due_days", "Days until service", unit="d", state_class="measurement", icon="mdi:wrench-clock", live=True),
     _s("oil_change_due_days", "Days until oil change", unit="d", state_class="measurement", icon="mdi:oil", live=True),
@@ -179,6 +200,11 @@ NAMES_DE = {
     "Costs this year": "Kosten dieses Jahr", "Distance this month": "Strecke diesen Monat", "Distance this year": "Strecke dieses Jahr",
     "Days until next task": "Tage bis zur nächsten Aufgabe", "Distance to next task": "Strecke bis zur nächsten Aufgabe",
     "Days until next appointment": "Tage bis zum nächsten Termin",     "Last trip distance": "Strecke der letzten Fahrt", "Mounted tyres": "Montierte Reifen",
+    "Target temperature": "Solltemperatur", "Heading": "Fahrtrichtung", "Consumption (car)": "Verbrauch (Auto)", "Fuel amount": "Kraftstoffmenge",
+    "Soot filter: warning limit": "Partikelfilter: Warngrenze", "Soot filter: maximum": "Partikelfilter: Maximum", "Soot filter: oil ash maximum": "Partikelfilter: Ölasche Maximum",
+    "Speed limit": "Tempolimit", "Charge session energy": "Energie der Ladung", "Charge session duration": "Dauer der Ladung", "Charging voltage": "Ladespannung",
+    "Charging current": "Ladestrom", "Charging phases": "Ladephasen", "Charging current limit": "Ladestrom-Grenze", "Wallbox energy total": "Wallbox: Energie gesamt",
+    "Wallbox temperature": "Wallbox-Temperatur", "Charging state": "Ladezustand", "Charging mode": "Lademodus", "Charging fault": "Ladestörung", "Place": "Ort", "Street": "Straße",
     "Days until service": "Tage bis zum Service", "Distance to service": "Strecke bis zum Service",
     "Days until oil change": "Tage bis zum Ölwechsel", "Distance to oil change": "Strecke bis zum Ölwechsel", "Warnings": "Warnungen", "Position": "Position", "Last notification": "Letzte Benachrichtigung",
     "Tyre pressure front left": "Reifendruck vorne links", "Tyre pressure front right": "Reifendruck vorne rechts",
@@ -249,6 +275,9 @@ def compute_values(conn: sqlite3.Connection, vehicle: sqlite3.Row, ref: date | N
     }
     for key in connectors.BOOLS:
         values[key] = yes_no(key)
+    for _api, (live_key, _longest, _words) in connectors.TEXTS.items():  # the short texts (the wallbox state, place, street)
+        if live_key in BY_KEY:
+            values[live_key] = live.get(live_key)
     for _api, (live_key, _lo, _hi) in connectors.NUMBERS.items():
         if live_key in BY_KEY and live_key not in values:
             values[live_key] = live.get(live_key)

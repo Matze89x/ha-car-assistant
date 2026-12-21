@@ -15,7 +15,7 @@ import sqlite3
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 
-from . import battery12, db, energy, soot, status
+from . import battery12, db, energy, reminders, soot, status
 
 PREFIX = "warnbar"  # per car (settings, ``warnbar.<car>``): JSON {"off": [...], "limits": {...}, "preview": bool}
 COMPACT_FROM = 5  # from this many fields on only the icons are shown (the text is the tooltip)
@@ -155,6 +155,17 @@ CHANNELS: dict[str, tuple[str, ...]] = {
 }
 
 
+def additive_plan(conn: sqlite3.Connection, vehicle_id: int, rows: list | None = None) -> dict | None:
+    """The plan of the integration *Additive* (its reminder with a plan) of this car, or None when the integration is not there or switched off."""
+    try:
+        for r in rows if rows is not None else reminders.status(conn, vehicle_id):
+            if r.get("addon_id") == "additive" and isinstance(r.get("plan"), dict) and r["plan"].get("on"):
+                return r
+    except Exception:  # (the bar is secondary: whatever a plan state looks like, the page must still draw)
+        return None
+    return None
+
+
 def has_channel(field_id: str, live: status.Live | None) -> bool:
     """Does the car report what this field needs? (a field without channels of its own always can.) The editor shows the others grey and dotted: possible, but no source yet."""
     needs = CHANNELS.get(field_id)
@@ -177,13 +188,26 @@ def set_field(conn: sqlite3.Connection, vehicle_id: int, field_id: str, on: bool
 
 
 def all_fields(
-    conn: sqlite3.Connection, vehicle_id: int, t: Callable[..., str], units_, fnum: Callable[..., str], live: status.Live | None = None
+    conn: sqlite3.Connection,
+    vehicle_id: int,
+    t: Callable[..., str],
+    units_,
+    fnum: Callable[..., str],
+    live: status.Live | None = None,
+    plans: list | None = None,
 ) -> list[dict]:
     """Every field with made-up values and whether it is on for this car (the dashboard editor shows them all, to switch each one)."""
     off = set(load(conn, vehicle_id)["off"])
     rank = {i: n for n, i in enumerate(IDS)}
     items = sorted(demo(t, units_, fnum), key=lambda i: (_TONE_ORDER.get(i["tone"], 2), rank.get(i["id"], 99)))
-    return [{**i, "on": i["id"] not in off, "channel": has_channel(i["id"], live)} for i in items]
+    return [
+        {
+            **i,
+            "on": i["id"] not in off,
+            "channel": has_channel(i["id"], live) or (i["id"] == "additive" and additive_plan(conn, vehicle_id, plans) is not None),
+        }
+        for i in items
+    ]
 
 
 def _field(field_id: str) -> dict:
@@ -223,6 +247,7 @@ def build(
     opts: dict[str, str],
     units_,
     fnum: Callable[..., str],
+    plans: list | None = None,  # (the reminders of the page, already worked out: the plan of the integration Additive is read from them)
     ref: date | None = None,
     ref_now: datetime | None = None,
 ) -> list[dict]:
@@ -263,6 +288,15 @@ def build(
             items.append(_item("dpf", tone, t("wbar.regen", n=aborted), t("wbar.dpf")))
         elif tone in ("soon", "overdue"):
             items.append(_item("dpf", tone, t("wbar.soot", g=fnum(rep["soot"], 0)), t("wbar.dpf")))
+
+    if "dpf" not in off and not any(
+        i["id"] == "dpf" for i in items
+    ):  # the ash of the oil does not burn: from nine tenths of the limit on it is said (red at the limit)
+        ash, ash_max = _num(live, "oil_ash_g"), _num(live, "oil_ash_max_g")
+        if ash is not None and ash_max and ash_max > 0 and ash / ash_max >= 0.9:
+            items.append(
+                _item("dpf", "overdue" if ash >= ash_max else "soon", t("wbar.ash", pct=fnum(ash / ash_max * 100, 0)), t("wbar.dpf"))
+            )
 
     if "fuel" not in off:
         main = hero or {}
@@ -351,6 +385,19 @@ def build(
         if fid not in off and pct is not None and pct <= lim[limit]:
             tone = "go" if fid == "additive" else "overdue" if pct <= lim[limit] / 3 else "soon"  # the additive is a green step: top it up
             items.append(_item(fid, tone, t("wbar.refill") if fid == "additive" else f"{fnum(pct)} %", t(label)))
+
+    if "additive" not in off and not any(
+        i["id"] == "additive" for i in items
+    ):  # the integration Additive: the next refuel gets an additive, or its question is open
+        plan = additive_plan(conn, vehicle["id"], plans)
+        info = plan["plan"] if plan else {}
+        if (
+            plan and info.get("show") and (info.get("ask") or (info.get("next") or {}).get("dose"))
+        ):  # the plan itself says when it has something to tell
+            asking = bool(info.get("ask"))
+            items.append(
+                _item("additive", "soon" if asking else "go", t("wbar.add_asked") if asking else t("wbar.add_dose"), t("wbar.additive"))
+            )
 
     if "coolant" not in off:
         temp = _num(live, "coolant_temp_c")

@@ -265,11 +265,14 @@ def add_odometer(conn: sqlite3.Connection, vehicle_id: int, km: int, when: str |
     )
 
 
-def record_odometer(conn: sqlite3.Connection, vehicle_id: int, km: int, source: str) -> None:
+def record_odometer(conn: sqlite3.Connection, vehicle_id: int, km: int, source: str, day: str | None = None) -> None:
     """Automatic readings (plugin, Home Assistant): one row per day and source holding the day's highest value.
 
     A car that reports every few seconds therefore adds one row a day, not one per kilometre."""
-    day = today().isoformat()
+    day = day or today().isoformat()  # (a reading measured days ago is written on the day it was measured)
+    newest = conn.execute("SELECT MAX(date) AS d FROM odometer WHERE vehicle_id = ? AND source = 'manual'", (vehicle_id,)).fetchone()["d"]
+    if newest and day < newest:
+        day = newest  # (a figure typed by a person stays the newest row: the car's late reading is not written before it)
     row = conn.execute(
         "SELECT id FROM odometer WHERE vehicle_id = ? AND date = ? AND source = ? ORDER BY id DESC LIMIT 1", (vehicle_id, day, source)
     ).fetchone()

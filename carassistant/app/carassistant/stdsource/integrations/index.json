@@ -4,7 +4,7 @@
       "id": "coding",
       "name": "Coding",
       "description": "Coding of the control units: factory value next to current, changed bytes marked, notes, an access code per unit, sub-units, readings, a history and an import of diagnostic logs.",
-      "version": "9",
+      "version": "10",
       "icon": "memory",
       "l10n": {
         "de": {
@@ -25,7 +25,7 @@
       "id": "additive",
       "name": "Additive",
       "description": "Your own plan for fuel additives: which refuel gets which additive (up to four, with name and amount), a question after each refuel - was it added? -, a reminder when the range gets low, and a history with dates and times. Optional, off until you switch it on. Needs Car Assistant 0.5.48.",
-      "version": "7",
+      "version": "8",
       "icon": "oil",
       "l10n": {
         "de": {
@@ -68,7 +68,7 @@
       "id": "tuning",
       "name": "Tuning",
       "description": "Document your build in one place: stages, fitted parts, tune versions with their data, measurements, gearbox changes and approvals. Documentation only - no flash tool. Optional, add it when you need it.",
-      "version": "1",
+      "version": "2",
       "icon": "engine",
       "l10n": {
         "de": {
@@ -89,14 +89,21 @@
       "id": "design-pages-integration",
       "name": "Design pages (integration)",
       "description": "Every kind of page the app can draw, in one made-up package - as an integration.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "icon": "view-dashboard",
       "min_app": "0.8.22",
-      "dev_only": true,
       "l10n": {
         "de": {
-          "name": "Seiten-Muster (Integration)",
-          "description": "Jede Art Seite, die die App zeichnen kann, in einem erfundenen Paket - als Integration."
+          "name": "Seiten-Muster",
+          "description": "Jede Art Seite, die die App zeichnen kann, in einem erfundenen Paket."
+        },
+        "pl": {
+          "name": "Wzory stron",
+          "description": "Każdy rodzaj strony, który aplikacja potrafi narysować, w jednym wymyślonym pakiecie."
+        },
+        "fr": {
+          "name": "Modèles de pages",
+          "description": "Chaque sorte de page que l'application sait dessiner, dans un paquet inventé."
         }
       }
     }

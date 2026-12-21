@@ -55,6 +55,7 @@ Also as a website with a menu, a search and a language switch: **[matze89x.githu
 | [Charging point providers](charge-providers.md) | charging points near the car for electric cars: OpenStreetMap, Open Charge Map, your own JSON file |
 | [Integrations](integrations.md) | pages without code, reminders, plans |
 | [Plugin API](api.md) | all fields and ways to send values to the app |
+| [All channels on one page](channels.md) | every channel with type, limits and format, and the rules for own channels |
 | [Sources and packages](sources.md) | offer a repository as a source |
 | [Share your plugin](publish.md) | hand your package out through a source on GitHub and keep it up to date |
 | [Examples](examples/README.md) | complete starting points to copy |

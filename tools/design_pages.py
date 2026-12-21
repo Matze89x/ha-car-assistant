@@ -32,14 +32,19 @@ ENTRY_FIELDS = [
 
 def manifest(kind: str = "plugin") -> dict:
     """The package for a ``plugin`` or an ``integration``."""
+    own = "design_pages" if kind == "plugin" else "design_pages_integration"  # own channels are named after the package (docs/channels.md)
     return {
         "id": "design-pages" if kind == "plugin" else "design-pages-integration",
         "kind": kind,
         "name": "Design pages",
-        "version": "1.0.0",
+        "version": "1.0.1",
         "icon": "view-dashboard",
         "description": "A made-up package: every kind of page the app can draw (entries, table, values, chart, manual).",
-        "l10n": {"de": {"name": "Seiten-Muster", "description": "Ein erfundenes Paket: jede Art Seite, die die App zeichnen kann."}},
+        "l10n": {
+            "de": {"name": "Seiten-Muster", "description": "Ein erfundenes Paket: jede Art Seite, die die App zeichnen kann."},
+            "pl": {"name": "Wzory stron", "description": "Wymyślony pakiet: każdy rodzaj strony, który aplikacja potrafi narysować."},
+            "fr": {"name": "Modèles de pages", "description": "Un paquet inventé : chaque sorte de page que l'application sait dessiner."},
+        },
         "pages": [
             {
                 "id": "entries",
@@ -47,7 +52,7 @@ def manifest(kind: str = "plugin") -> dict:
                 "item": "Entry",
                 "icon": "format-list-bulleted",
                 "fields": ENTRY_FIELDS,
-                "l10n": {"de": {"title": "Einträge"}},
+                "l10n": {"de": {"title": "Einträge"}, "pl": {"title": "Wpisy"}, "fr": {"title": "Entrées"}},
             },
             {
                 "id": "table",
@@ -63,7 +68,7 @@ def manifest(kind: str = "plugin") -> dict:
                     *(f for f in ENTRY_FIELDS if f["key"] in ("name", "count", "since", "mode", "on")),
                     {"key": "symbol", "label": "Symbol", "type": "text", "help": "The name of an app icon, e.g. alert."},
                 ],
-                "l10n": {"de": {"title": "Tabelle"}},
+                "l10n": {"de": {"title": "Tabelle"}, "pl": {"title": "Tabela"}, "fr": {"title": "Tableau"}},
             },
             {
                 "id": "values",
@@ -71,15 +76,15 @@ def manifest(kind: str = "plugin") -> dict:
                 "title": "Values",
                 "icon": "gauge",
                 "columns": 2,
-                "groups": [{"id": "main", "title": "Main"}, {"id": "more", "title": "More", "l10n": {"de": {"title": "Mehr"}}}],
+                "groups": [{"id": "main", "title": "Main"}, {"id": "more", "title": "More", "l10n": {"de": {"title": "Mehr"}, "pl": {"title": "Więcej"}, "fr": {"title": "Plus"}}}],
                 "items": [
                     {
                         "id": "load",
                         "label": "Load",
                         "shape": "ring",
-                        "signal": "demo.load",
+                        "signal": f"{own}.load",
                         "unit": "g",
-                        "max_signal": "demo.load_max",
+                        "max_signal": f"{own}.load_max",
                         "warn": 0.8,
                         "group": "main",
                     },
@@ -87,7 +92,7 @@ def manifest(kind: str = "plugin") -> dict:
                         "id": "boost",
                         "label": "Boost",
                         "shape": "bar",
-                        "signal": "demo.boost",
+                        "signal": f"{own}.boost",
                         "unit": "bar",
                         "max": 2.5,
                         "decimals": 1,
@@ -97,13 +102,13 @@ def manifest(kind: str = "plugin") -> dict:
                         "id": "speed",
                         "label": "Speed",
                         "shape": "number",
-                        "signal": "demo.speed",
+                        "data": "speed_kmh",  # the car has an official channel for it: attach to that first
                         "unit": "km/h",
                         "unverified": True,
                         "group": "more",
                     },
                 ],
-                "l10n": {"de": {"title": "Werte"}},
+                "l10n": {"de": {"title": "Werte"}, "pl": {"title": "Wartości"}, "fr": {"title": "Valeurs"}},
             },
             {
                 "id": "chart",
@@ -111,32 +116,38 @@ def manifest(kind: str = "plugin") -> dict:
                 "title": "Chart",
                 "icon": "chart-line",
                 "series": [
-                    {"key": "demo.temp", "label": "Temperature", "unit": "°C", "l10n": {"de": {"label": "Temperatur"}}},
-                    {"key": "demo.volt", "label": "Voltage", "unit": "V", "l10n": {"de": {"label": "Spannung"}}},
+                    {"key": f"{own}.temp", "label": "Temperature", "unit": "°C", "l10n": {"de": {"label": "Temperatur"}, "pl": {"label": "Temperatura"}, "fr": {"label": "Température"}}},
+                    {"key": f"{own}.volt", "label": "Voltage", "unit": "V", "l10n": {"de": {"label": "Spannung"}, "pl": {"label": "Napięcie"}, "fr": {"label": "Tension"}}},
                 ],
-                "l10n": {"de": {"title": "Verlauf"}},
+                "l10n": {"de": {"title": "Verlauf"}, "pl": {"title": "Przebieg"}, "fr": {"title": "Historique"}},
             },
             {
                 "id": "manual",
                 "kind": "text",
                 "title": "Manual",
                 "icon": "book-open-variant",
-                "l10n": {"de": {"title": "Anleitung"}},
+                "l10n": {"de": {"title": "Anleitung"}, "pl": {"title": "Instrukcja"}, "fr": {"title": "Mode d'emploi"}},
                 "blocks": [
-                    {"h": "How it works", "l10n": {"de": {"h": "So funktioniert es"}}},
+                    {"h": "How it works", "l10n": {"de": {"h": "So funktioniert es"}, "pl": {"h": "Jak to działa"}, "fr": {"h": "Comment ça marche"}}},
                     {
                         "p": "Every page here is only a description; the app draws it.",
-                        "l10n": {"de": {"p": "Jede Seite hier ist nur eine Beschreibung; die App zeichnet sie."}},
+                        "l10n": {
+                            "de": {"p": "Jede Seite hier ist nur eine Beschreibung; die App zeichnet sie."},
+                            "pl": {"p": "Każda strona tutaj jest tylko opisem; aplikacja ją rysuje."},
+                            "fr": {"p": "Chaque page ici n'est qu'une description ; l'application la dessine."},
+                        },
                     },
                     {
                         "list": ["Entries you write yourself", "Rows a plugin writes", "Values from the car"],
                         "l10n": {
-                            "de": {"list": ["Einträge, die du selbst schreibst", "Zeilen, die ein Plugin schreibt", "Werte vom Auto"]}
+                            "de": {"list": ["Einträge, die du selbst schreibst", "Zeilen, die ein Plugin schreibt", "Werte vom Auto"]},
+                            "pl": {"list": ["Wpisy, które piszesz sam", "Wiersze, które zapisuje wtyczka", "Wartości z samochodu"]},
+                            "fr": {"list": ["Des entrées que vous écrivez vous-même", "Des lignes qu'écrit un plugin", "Des valeurs de la voiture"]}
                         },
                     },
                     {
                         "link": {"url": "https://example.com/manual", "label": "Open the manual"},
-                        "l10n": {"de": {"link": {"label": "Anleitung öffnen"}}},
+                        "l10n": {"de": {"link": {"label": "Anleitung öffnen"}}, "pl": {"link": {"label": "Otwórz instrukcję"}}, "fr": {"link": {"label": "Ouvrir le mode d'emploi"}}},
                     },
                     {"button": "values"},
                 ],

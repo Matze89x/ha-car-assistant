@@ -364,9 +364,11 @@ def test_install_from_a_source_checks_the_checksum_and_needs_the_approval_page(c
     client.post(f"/v/{vid}/packages/{sid}/plugin/echo-svc/install")
     with db.tx() as conn:
         item = addons.list_for(conn, vid)[0]
-    assert item["pkg_sha"] == sha and item["source_id"] == sid and not pluginsvc.approved(item)
+    assert (
+        item["pkg_sha"] == sha and item["source_id"] == sid and pluginsvc.approved(item)
+    )  # installing IS the approval (owner's order 2026-12-20)
     cards = client.get(f"/v/{vid}/plugins").text
-    assert "Review and approve" in cards and "Not approved yet" in cards
+    assert "Review and approve" not in cards and "Not approved yet" not in cards
     page = client.get(f"/v/{vid}/plugins/{item['id']}/service")
     assert page.status_code == 200 and "service/main.py" in page.text and sha in page.text and "/svc/" in page.text
     client.post(f"/v/{vid}/plugins/{item['id']}/service/approve")
@@ -403,7 +405,7 @@ def test_one_click_reads_trusts_and_installs_a_package_with_a_service(client, mo
     with db.tx() as conn:
         sources.refresh_all(conn, "plugin")  # the source's list is read (the package page shows what the index and the manifest say)
     page = client.get(f"/v/{vid}/packages/{sid}/plugin/echo-svc").text
-    assert "What this package will do" in page and "Allow" in page and "Deny" in page and "install?approve=1" in page
+    assert "What this package will do" in page and "Install" in page and "Deny" in page and "install?approve=1" in page
     assert "service/main.py" in page and "/svc/" in page  # what it runs and where it answers: read BEFORE anything is installed
     client.post(f"/v/{vid}/packages/{sid}/plugin/echo-svc/install?approve=1")
     with db.tx() as conn:
@@ -429,7 +431,7 @@ def test_a_package_without_code_keeps_its_plain_install_button(client, monkeypat
 
         sources.refresh_all(conn, "integration")
     page = client.get(f"/v/{vid}/packages/{sid}/integration/plain-one").text
-    assert "What this package will do" not in page and "approve=1" not in page and ">Allow<" in page.replace(" ", "").replace("\n", "")
+    assert "What this package will do" not in page and "approve=1" not in page and ">Install<" in page.replace(" ", "").replace("\n", "")
     assert ">Deny<" in page and "does not say what it sends or reads" in page  # a package that tells nothing is said to tell nothing
 
 
@@ -471,7 +473,7 @@ def test_the_install_page_says_what_a_plugin_sends_offers_and_brings_before_it_i
         "Settings it may change itself",
     ):
         assert text in page, text
-    assert page.index(">Deny<") < page.index(">Allow<")  # Deny left of Allow, both at the bottom
+    assert page.index(">Deny<") < page.index(">Install<")  # Deny left of Install, both at the bottom
 
 
 def test_the_example_package_builds_the_same_every_time_and_can_be_stored(tmp_path):

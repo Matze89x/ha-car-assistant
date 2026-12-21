@@ -55,6 +55,7 @@ Auch als Webseite mit Menü, Suche und Sprachumschalter: **[matze89x.github.io/h
 | [Ladesäulen-Anbieter](charge-providers.de.md) | Ladesäulensuche in der Nähe des Autos für E-Autos: OpenStreetMap, Open Charge Map, eine eigene JSON-Datei |
 | [Integrationen](integrations.de.md) | Seiten ohne Code, Erinnerungen, Pläne |
 | [Plugin-API](api.de.md) | alle Felder und Wege, Werte an die App zu schicken |
+| [Alle Kanäle auf einer Seite](channels.de.md) | jeder Kanal mit Typ, Grenzen und Format, und die Regeln für eigene Kanäle |
 | [Quellen und Pakete](sources.de.md) | ein Repository als Quelle anbieten |
 | [Dein Plugin teilen](publish.de.md) | ein Paket über eine Quelle auf GitHub weitergeben und aktuell halten |
 | [Beispiele](examples/README.de.md) | fertige Ausgangspunkte zum Kopieren |
