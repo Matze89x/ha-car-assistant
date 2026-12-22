@@ -62,7 +62,7 @@ def _one(vid: int, aid: int) -> bool:
         addon = addons.get(conn, vid, aid)
         if addon is None or addon["source_id"] is None:  # a package without a source is linked by a person
             return False
-        manifest = sources.fetch_manifest(conn, addon["source_id"], addon["kind"], addon["addon_id"])
+        manifest = sources.fetch_manifest(conn, addon["source_id"], addon["kind"], addon["addon_id"], fresh=True)
     if not same_demands(addon["m"], manifest):
         return False
     sha = pkginstall.fetch_files(manifest, addon["source_id"], addon["kind"], addon["addon_id"])

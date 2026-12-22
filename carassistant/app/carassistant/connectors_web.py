@@ -17,7 +17,21 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from . import __version__, auth_web, config, connectors, db, deprecations, events, faultcatalog, linkmap, notify, scans, summary
+from . import (
+    __version__,
+    auth_web,
+    config,
+    connectors,
+    db,
+    deprecations,
+    diagsession,
+    events,
+    faultcatalog,
+    linkmap,
+    notify,
+    scans,
+    summary,
+)
 from .web import app, form_dict, go, render
 
 MAX_BODY = 20_000
@@ -72,6 +86,8 @@ log = logging.getLogger(__name__)
 def _note_call(request: Request, response, refusal, started: float) -> None:
     """What the app remembers of one call of a plugin (its log, the data points, the map). One after the other, as they ran before."""
     path = request.url.path
+    if path.endswith("/diag-session") and refusal is None:
+        return  # (lines of a live connection, about one call a second: nothing of them is noted or stored)
     with _NOTE_LOCK:
         vehicle_id = int(path.split("/")[4])
         token = getattr(request.state, "api_token", None)
@@ -301,6 +317,7 @@ def api_root(request: Request):
             "series",  # ``POST .../series``: samples over time for the big chart of a ``chart`` page
             "batch-source",  # ``source`` in a batch: each sender of one token has its own ``seq`` count (docs/api.md)
             "channel-sources",  # a page / tile source ``data`` may name ANY single-value channel, a page's ``live`` may be ``{"data": "ignition"}``; own channels are named ``<plugin id>.<name>``
+            "diag-session",  # ``POST .../diag-session``: the live connection to the diagnostic plug (state, lines, progress)
         ],  # what a plugin can check before it uses it
     }
 
@@ -802,6 +819,22 @@ def api_scan_state(request: Request, vehicle_id: int, data):
     return _answer(
         request, {"ok": True}
     )  # (no wake-up of the worker: there is nothing to tell anybody - the page asks by itself, every few seconds)
+
+
+@app.post("/api/v1/vehicles/{vehicle_id}/diag-session")
+@_intake(MAX_BODY)
+def api_diag_session(request: Request, vehicle_id: int, data):
+    """The live connection the person opened (feature ``diag-session``): the plugin reports its state, the lines that go back and forth and how far a job is. Kept in
+    memory only. ``open: false`` in the answer: the session has ended, the plugin lets go of the plug."""
+    with db.tx() as conn:
+        if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
+            return gate
+        addon_id = connectors.addon_for_token(conn, request.state.api_token["id"])
+    try:
+        result = diagsession.post(vehicle_id, addon_id, data)
+    except connectors.ApiError as exc:
+        return _err(exc.code, exc.message, exc.status)
+    return {"ok": True, **result}
 
 
 @app.get("/api/v1/vehicles/{vehicle_id}/scans")

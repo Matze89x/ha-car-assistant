@@ -31,7 +31,9 @@ def test_a_waiting_update_is_installed_and_listed(client, conn, vehicle, monkeyp
     db.set_setting(conn, appupdate.SETTING, "1")
     db.set_setting(conn, autoupdate.SETTING, "1")
     conn.commit()
-    monkeypatch.setattr(autoupdate.sources, "fetch_manifest", lambda *a: {"id": "demo", "kind": "plugin", "name": "Demo", "version": "2"})
+    monkeypatch.setattr(
+        autoupdate.sources, "fetch_manifest", lambda *a, **k: {"id": "demo", "kind": "plugin", "name": "Demo", "version": "2"}
+    )
     monkeypatch.setattr(autoupdate.pkginstall, "fetch_files", lambda *a: None)
     assert autoupdate.run() == ["Demo · Test Car: 1 → 2"]
     assert "Demo · Test Car: 1 → 2" in client.get("/settings/system").text

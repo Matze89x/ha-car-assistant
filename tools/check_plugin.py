@@ -476,7 +476,17 @@ def check(target: Path) -> tuple[list[str], list[str]]:
         for b in asked_buttons
         if not isinstance(b, dict) or b.get("id") not in kept_buttons
     ]
-    if lost or len(asked_buttons) > addons.MAX_BUTTONS + addons.MAX_SETTINGS_BUTTONS:
+    apart = addons.PER_UNIT | addons.SESSION  # (those sit on the Diagnosis page: they take no room on the tile or in the settings)
+    counted = [b for b in asked_buttons if not isinstance(b, dict) or (b.get("command") not in apart and b.get("place") != "row")]
+    live = [b["command"] for b in manifest.get("buttons", []) if b.get("command") in addons.SESSION]
+    from carassistant.sources import version_key
+
+    if live and version_key(addons.clean_min_app(data.get("min_app")) or "0") < version_key("0.10.0"):
+        notes.append(
+            f"The commands of a live connection ({', '.join(live)}) need 'min_app' \"0.10.0\": an older app drops the command and shows the button on the tile, "
+            "where one tap sends it without a question."
+        )
+    if lost or len(counted) > addons.MAX_BUTTONS + addons.MAX_SETTINGS_BUTTONS:
         notes.append(
             f"Buttons dropped: {', '.join(lost) or 'the ones after the ninth'} - a button needs a unique id (a-z0-9_-), a label and EITHER a 'page' "
             f"(the id of one of your frame pages) OR an 'action' (a route under a NON-public service route prefix); a 'when' must be readable "

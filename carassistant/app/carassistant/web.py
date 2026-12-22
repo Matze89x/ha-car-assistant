@@ -850,6 +850,15 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         ctx["live_poll"] = f"/v/{vehicle['id']}/live-state" if vehicle and connectors.has_live_source(conn, vehicle["id"]) else None
         # what the page is drawn from: the first look of the poll is compared with it (without it, whatever came in during the first seconds was taken for the start)
         ctx["live_v"] = live_fingerprint(conn, vehicle["id"]) if ctx["live_poll"] else None
+        if ctx.get("diag_page"):  # the Diagnosis page reads itself (static/diag.js)
+            ctx["live_poll"] = None
+        elif (
+            ctx.get("diag_poll") and vehicle
+        ):  # an open connection to the diagnostic plug: its own mark, asked more often (nav_web.security_diag)
+            from . import diagsession
+
+            ctx["live_poll"], ctx["live_every"] = ctx["diag_poll"], 1200
+            ctx["live_v"] = f"{diagsession.revision(vehicle['id'])}.{live_fingerprint(conn, vehicle['id'])}"
         mode_row = conn.execute("SELECT fuel_type, energy_mode FROM vehicles WHERE id = ?", (nav_vid,)).fetchone() if nav_vid else None
         ctx["energy_mode"] = energy.mode(mode_row) if mode_row else "fuel"
         if ctx["energy_mode"] == "charge":  # same pages, charging wording

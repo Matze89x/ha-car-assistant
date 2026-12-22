@@ -24,6 +24,20 @@ def choices() -> list[modules.Module]:
 X = "x-"  # the key of an integration's page in the navigation: x-<integration id>
 
 
+def has_plug_page(conn: sqlite3.Connection, vehicle_id: int) -> bool:
+    """A car with a plugin that keeps a live connection to the diagnostic plug: its diagnosis is a page of its own (``/v/<car>/diagnosis``), behind the tab of Security."""
+    for row in conn.execute(
+        "SELECT manifest FROM vehicle_addons WHERE vehicle_id = ? AND active = 1 AND manifest LIKE '%connect%'", (vehicle_id,)
+    ):
+        try:
+            buttons = json.loads(row["manifest"]).get("buttons") or []
+        except (ValueError, AttributeError):
+            continue
+        if any(isinstance(b, dict) and b.get("command") == "connect" for b in buttons):
+            return True
+    return False
+
+
 def integration_pages(conn: sqlite3.Connection, vehicle_id: int | None) -> dict[str, dict]:
     """Pages of the running integrations of this vehicle that may sit in the bar: ``{key: {name, path, icon}}``. A PLUGIN never gets an entry in the bar or in
     More (owner's order): its pages open from its card and its buttons."""

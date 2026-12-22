@@ -6,7 +6,7 @@ import sqlite3
 import time
 
 from fastapi import HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from . import (
@@ -18,6 +18,7 @@ from . import (
     config,
     db,
     diag,
+    diagsession,
     energy,
     events,
     i18n,
@@ -340,13 +341,52 @@ async def security_discard(request: Request, vid: int):
     return go(request, f"/v/{vid}/security?tab=diagnosis")
 
 
+def _live_mark(conn: sqlite3.Connection, vid: int) -> str:
+    from .web import live_fingerprint
+
+    return live_fingerprint(conn, vid)
+
+
+@app.get("/v/{vid}/security/diag")
+def security_diag(request: Request, vid: int):
+    """The mark the Diagnosis tab asks for every second or two while a live connection is open (livepoll.js): it changes with every line and with the data of the car."""
+    from .web import live_fingerprint
+
+    with db.tx() as conn:
+        vehicle_or_404(conn, vid)
+        if _may_manage(request):  # (who may only view follows along too, but does not keep the plug open)
+            diagsession.look(vid)
+        mark = f"{diagsession.revision(vid)}.{live_fingerprint(conn, vid)}"
+    return JSONResponse({"v": mark}, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/v/{vid}/security")
 def security_page(request: Request, vid: int, scan: int | None = None, tab: str | None = None):
+    if tab == "diagnosis":
+        with db.tx() as conn:
+            vehicle = vehicle_or_404(conn, vid)
+            own = navigation.has_plug_page(conn, vid)
+        if own:  # the car has a live connection to the plug: its diagnosis is a page of its own
+            from .web import go
+
+            return go(request, f"/v/{vehicle['slug']}/diagnosis" + (f"?scan={scan}" if scan else ""))
+    return _security(request, vid, scan, tab)
+
+
+@app.get("/v/{vid}/diagnosis")
+def diagnosis_page(request: Request, vid: int, scan: int | None = None):
+    return _security(request, vid, scan, "diagnosis", own_page=True)
+
+
+def _security(request: Request, vid: int, scan: int | None, tab: str | None, own_page: bool = False):
     from .web import fnum, vehicle_ctx
 
     t = i18n.translator(config.language())
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
+        # the mark is taken BEFORE anything is read: what comes in while the page is drawn then redraws it once more, instead of being missed
+        mark = f"{diagsession.revision(vid)}.{_live_mark(conn, vid)}" if own_page else ""
+        conn.commit()
         s = summary.vehicle_summary(conn, vehicle)
         live = status.rows(conn, vid)
         view = status.security_view(live, t)
@@ -371,8 +411,46 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
         unit_btn = (
             addons.command_button(conn, vid, "scan_unit", installed=installed) if _may_manage(request) else None
         )  # ...and a button on every control unit that reads this one again
+        link_btns = (
+            {c: addons.command_button(conn, vid, c, installed=installed) for c in (*addons.SESSION, "scan")} if _may_manage(request) else {}
+        )  # a plugin that keeps a live connection to the plug (diagsession.py): its tile leads the tab
+        connect_btn = link_btns.get("connect")
+        if connect_btn:  # everything of the live connection comes from the plugin that connects, never from another one
+            mine = [a for a in installed if a["id"] == connect_btn["addon"]]
+            link_btns = {c: addons.command_button(conn, vid, c, installed=mine) for c in addons.SESSION}
+            link_btns["scan"] = addons.command_button(conn, vid, "scan", "full", mine) or addons.command_button(
+                conn, vid, "scan", installed=mine
+            )
+        if connect_btn:  # the quick search (the gateway only), where the plugin offers it next to the full one
+            quick = addons.command_button(conn, vid, "scan", "quick", mine)
+            link_btns["quick"] = quick if quick != link_btns["scan"] else None
+        link_btns = {
+            c: b and {**b, "cmd": c} for c, b in link_btns.items()
+        }  # (the script finds a button by what it does: a plugin names its ids freely)
+        sess = diagsession.get(vid) if connect_btn else None
+        if sess and sess["can"] is not None and sess["state"] == "connected":  # the plugin said what this car can do
+            can = sess["can"]
+            quick_ids = {b["id"] for a in mine for b in a["m"].get("buttons", []) if b.get("mode") == "quick"}
+
+            def ability(c, b):  # (a plugin with only a quick search: the one read button is the quick one)
+                return "quick" if c == "scan" and b and b["button"] in quick_ids else c
+
+            link_btns = {c: b if ability(c, b) not in diagsession.CAN or ability(c, b) in can else None for c, b in link_btns.items()}
+            unit_btn = unit_btn if "scan_unit" in can else None
+            clear = clear if "clear_faults" in can else None
+        linked_ok, clear_all, diag_poll = True, None, None
+        if connect_btn:
+            diagsession.look(vid)
+            linked_ok = bool(sess and sess["state"] == "connected" and not sess["busy"])
+            if opened := diagsession.ended(vid):  # once: the request that belonged to the connection ends with it
+                note = scans.unanswered(conn, vid)
+                if note is not None and note["when"] >= opened:
+                    scans.discard(conn, vid)
+            if sess and sess["state"] in diagsession.LIVE:
+                diag_poll = f"/v/{vehicle['slug']}/security/diag"
         ign = status.ignition(live)  # True / False / None (unknown)
         diag_stage = scans.stage(conn, vid) if scan_btn else None
+        conn.commit()  # an unanswered request was ended just now: give the database back before the page is drawn over a second connection
         diag_phase = scans.tab_phase(
             conn, vid, scan_view, scan, bool(scan_btn), diag_stage
         )  # the tab waits for the diagnosis the person begins (scans.phase): until then it shows no fault codes as the state of the car now
@@ -403,11 +481,26 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
         diag_log = scanlog.view(conn, vid, t, regional.fdatetime) if _may_manage(request) and scan_btn else []
         car_reports = bool(live)  # the car sends something: then "no messages" is what it says (a car without a live source says nothing)
         has_car = bool(view and (view.get("headline") or view.get("lock"))) or bool(car_msgs) or bool(car_stored) or car_reports
+        if connect_btn and linked_ok and diag_phase == "done":
+            got = scans.read(conn, vid, 1)
+            faulty = [u for u in (got[0]["units"] if got else ()) if u["codes"] and not u.get("kept")]
+            if faulty:
+                clear_all = {"scan": got[0]["id"], "n": sum(len(u["codes"]) for u in faulty)}
         chosen, tabs = _security_tabs(vehicle["slug"], tab, scan, has_car, bool(scan_view or scan_btn), t)
+        own = own_page or navigation.has_plug_page(conn, vid)
+        if own_page:
+            chosen = "diagnosis"
+        if own and tabs:  # the tab stays under Security and leads to the page of its own
+            tabs = [
+                {**x, "href": x["href"].split("?")[0].removesuffix("/security") + "/diagnosis"} if "tab=diagnosis" in x["href"] else x
+                for x in tabs
+            ]
         return render(
             request,
-            "security.html",
+            "plug_diagnosis.html" if own_page else "security.html",
             **vehicle_ctx(conn, vehicle, "security"),
+            diag_page=own_page,
+            diag_mark=mark,
             s=s,
             view=view,
             scan_view=scan_view,
@@ -417,6 +510,12 @@ def security_page(request: Request, vid: int, scan: int | None = None, tab: str 
             car_stored=car_stored,
             car_reports=car_reports,
             scan_btn=scan_btn,
+            connect_btn=connect_btn,
+            link_btns=link_btns,
+            sess=sess,
+            linked_ok=linked_ok,
+            clear_all=clear_all,
+            diag_poll=diag_poll,
             quick_btn=quick_btn if quick_btn != scan_btn else None,
             unit_btn=unit_btn,
             ign=ign,
@@ -709,7 +808,7 @@ def _install_guide_extras(vehicle_id: int, chosen: list[str]) -> str:
     for pick in picks:
         try:
             with db.tx() as conn:
-                manifest = sources.fetch_manifest(conn, pick["source_id"], pick["kind"], pick["pkg_id"])
+                manifest = sources.fetch_manifest(conn, pick["source_id"], pick["kind"], pick["pkg_id"], fresh=True)
             if addons.needs_package(
                 manifest
             ):  # a package with a service waits for its approval on its own page - never installed from here

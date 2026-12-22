@@ -654,6 +654,15 @@ def asked(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
     return {"ts": parts[0], "when": when, "after": after, "kind": "clear" if parts[2:3] == ["clear"] else "scan", "rid": rid}
 
 
+def unanswered(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
+    """The note of a diagnosis no scan has answered yet (``asked``), else ``None`` - what was read stays when the connection ends."""
+    note = asked(conn, vehicle_id)
+    if note is None or note["kind"] != "scan":
+        return None
+    newest = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vehicle_id,)).fetchone()["n"]
+    return None if newest is not None and newest > note["after"] else note
+
+
 WITHDRAWN = "scan.withdrawn"  # per car (settings): ``{"for": <the time of the request>, "reason"}`` - the plugin gave the open request back (``withdraw``)
 CLEAR_WAIT_HOURS = 6  # a clearing nothing came back for after this long is "not confirmed - read again" (the plugin may be gone, the car off, the order lost)
 WITHDRAW_WORDS = {

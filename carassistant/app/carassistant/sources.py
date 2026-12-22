@@ -515,6 +515,11 @@ def refresh(conn: sqlite3.Connection, source_id: int, offline: bool = False) -> 
         error = str(exc)
     now = datetime.now(UTC).isoformat(timespec="seconds")
     if error is None:
+        if fresh:  # the descriptions and changelogs kept from before are asked for again (their ETag stays: unchanged costs nothing)
+            conn.execute(
+                "UPDATE source_cache SET checked_at = '1970-01-01T00:00:00+00:00' WHERE source_id = ? AND path NOT LIKE '%index.json'",
+                (source_id,),
+            )
         conn.execute("DELETE FROM source_packages WHERE source_id = ? AND kind = 'vehicle'", (source_id,))
         conn.executemany(
             "INSERT INTO source_packages(source_id, kind, pkg_id, name, description, version, icon, min_app, l10n) VALUES(?,?,?,?,?,?,?,?,?)",
@@ -586,14 +591,17 @@ def fetch_package(conn: sqlite3.Connection, source_id: int, kind: str, pkg_id: s
     raise SourceError("err.src_hash")
 
 
-def fetch_manifest(conn: sqlite3.Connection, source_id: int, kind: str, pkg_id: str) -> dict:
+def fetch_manifest(conn: sqlite3.Connection, source_id: int, kind: str, pkg_id: str, fresh: bool = False) -> dict:
     """The cleaned ``plugin.json`` of one package. The folder decides the kind; the manifest id must match the folder name. A description from the cache that
     does not fit the list of the source (another version, other files: a release came in between) is read again together with the list - before it is shown,
-    compared or installed."""
+    compared or installed.
+    ``fresh`` (whoever installs or updates): list and description are asked for now - two old ones fit each other and would still be the wrong ones."""
     source = get(conn, source_id)
     if source is None or kind not in KINDS or not addons.ID.match(pkg_id):
         raise SourceError("err.src_missing")
-    manifest = _manifest(conn, source, kind, pkg_id)
+    if fresh:
+        _load_index(conn, source, f"{FOLDER[kind]}/index.json", fresh=True)
+    manifest = _manifest(conn, source, kind, pkg_id, fresh=fresh)
     if not _listed_as(conn, source, kind, pkg_id, manifest):
         _load_index(conn, source, f"{FOLDER[kind]}/index.json", fresh=True)
         manifest = _manifest(conn, source, kind, pkg_id, fresh=True)

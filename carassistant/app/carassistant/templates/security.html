@@ -1,7 +1,11 @@
 {% extends "base.html" %}
 {% from "_macros.html" import fault_explain, icon, message_card, ok_ring, page_head, status_tile, sub_h with context %}
 {% block content %}
-{{ page_head('security', _('tab.security'), help='security') }}
+{% if diag_page %}{{ page_head('car-wrench', _('dgs.page'), help='security') }}
+{# the whole page lives (static/diag.js): it reads itself again and changes only what differs #}
+<div id="diag" data-mark="{{ base }}/v/{{ v.slug }}/security/diag" data-v="{{ diag_mark }}" data-state="{{ sess.state if sess else 'off' }}" data-reason="{{ sess.reason if sess else '' }}" data-busy="{{ sess.busy if sess else '' }}" data-t-seek="{{ _('dgs.seek') }}" data-t-offline="{{ _('dgs.offline') }}" data-t-nothing="{{ _('dgs.nothing') }}">
+<div class="notice info" id="diag-seek" hidden>{{ icon('refresh') }}<span data-words></span><button type="button" class="small">{{ icon('close', 16) }}<span>{{ _('dgs.seek_stop') }}</span></button></div>
+{% else %}{{ page_head('security', _('tab.security'), help='security') }}{% endif %}
 {# The page has up to three tabs (nav_web.security_page): OVERVIEW - the two big tiles (the car with its doors and windows, the diagnostic scan) side by side from a tablet on, one under the other on a phone, each with a way to its tab -,
    SECURITY - everything the car itself reports: the locking, every door and window, its messages - and DIAGNOSIS - the scan of its control units: the tile of the scan (with the button of the next one), then ONE card with a sub-window for every control unit the gateway found - its codes with their explanations, its data, the button that clears its fault memory -, the values of that moment, the scan history.
    A car that has only one of the two sources has no tabs (``sec_tab`` is ``all``): the page shows what there is. Dates - the inspection too - live only in Appointments. #}
@@ -20,12 +24,11 @@
 {# The tile of the diagnostic scan (the Overview and the tab Diagnosis show the same one): a ring with the number of fault codes - or the calm ring -, the headline, the date, the chips that say what changed
    since the scan before. ``action`` stands under the chips: on the Overview the way to the tab, on the tab the button that starts the next scan. Without a scan (``sv`` is none): the tile says so. #}
 {% macro scan_tile(sv, action='', earlier=false, act='', values=()) %}{% if not sv %}{{ status_tile('off', _('scan.title'), _('scan.none_yet'), _('scan.start_sub'), icon('car-wrench', 72), 'car-wrench', action) }}{% else %}{% set sc = sv.scan %}
-{% set art %}{% if not sc.n_codes %}{{ ok_ring() }}{% else %}<div class="sh-ring"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc {{ sv.tone }}" cx="60" cy="60" r="52" stroke-dasharray="326.73 326.73" stroke-dashoffset="0" transform="rotate(-90 60 60)"/></svg><span class="sh-ring-c"><b>{{ sc.n_codes }}</b><small>{{ _('scan.ring') }}</small></span></div>{% endif %}{% endset %}
+{% set art %}{% if not sc.n_codes %}{{ ok_ring() }}{% else %}<div class="sh-ring"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc sh-full {{ sv.tone }}" cx="60" cy="60" r="52" stroke-dasharray="326.73 326.73" stroke-dashoffset="0" transform="rotate(-90 60 60)"/></svg><span class="sh-ring-c"><b>{{ sc.n_codes }}</b><small>{{ _('scan.ring') }}</small></span></div>{% endif %}{% endset %}
 {% set chips %}<ul class="sh-chips">
   {% if earlier %}<li class="sh-chip"><span>{{ _('scan.earlier') }}</span></li>{% endif %}
   {% if sv.before %}
   {% if sv.new %}<li class="sh-chip st-warn"><span>{{ _('scan.new', n=sv.new) }}</span></li>{% endif %}
-  {% if sv.same %}<li class="sh-chip st-soon"><span>{{ _('scan.same', n=sv.same) }}</span></li>{% endif %}
   {% if sv.gone %}<li class="sh-chip st-ok"><span>{{ _('scan.gone', n=sv.gone|length) }}</span></li>{% endif %}
   {% endif %}
 </ul>{% endset %}
@@ -140,35 +143,31 @@
    3. only with a result: ONE card, the last read-out - a sub-window (docs/design.md, 4c) for EVERY control unit the gateway found, the ones with fault codes first, each code a
       window of its own with its explanation, an action row that clears the fault memory of that unit; a clean unit says so in the middle;
    4. last, a main window of its own: the scan history (the older ones). One column at every width. #}
-{% if show_diag and (scan_view or scan_btn) %}
+{% if show_diag and (scan_view or scan_btn or connect_btn) %}
 {% set sv = scan_view %}
 {% set results = sv and diag_phase in ('done', 'earlier') %}
-{% if scan_btn and not results and diag_phase != 'waiting' %}
+{% if connect_btn %}{% include "_diag_session.html" %}{% endif %}{# a plugin with a live connection to the plug: its tile takes the place of the steps and of the button of the scan tile #}
+{% if scan_btn and not connect_btn and not results and diag_phase != 'waiting' %}
 <section class="card dg-card"><h2>{{ icon('information-outline', 20) }} {{ _('scan.steps') }}</h2>{{ scan_steps() }}</section>
 {% endif %}
-{% if results %}{{ scan_tile(sv, '', diag_phase == 'earlier', start_act(_('scan.again')), sv.live) }}{% else %}{{ scan_idle(diag_phase, sv, diag_asked, start_act(_('scx.resend') if diag_words and diag_words.resend else none), diag_live) }}{% endif %}
+{% if results %}{{ scan_tile(sv, '', diag_phase == 'earlier', '' if connect_btn else start_act(_('scan.again')), sv.live) }}{% elif connect_btn %}{% if diag_phase == 'waiting' and diag_live and diag_live.units %}<section class="card dg-card"><h2>{{ icon('car-cog', 20) }} {{ _('scan.units_live') }}</h2><ul class="dg-hist dg-now">{% for u in diag_live.units %}<li><div class="dg-row">{{ icon(u.icon, 20) }}<span class="sh-li-t"><b>{{ u.title }}</b></span>{% if u.text %}<span class="badge {{ u.tone }}">{{ u.text }}</span>{% endif %}</div></li>{% endfor %}</ul></section>{% endif %}{% if diag_phase in ('silent', 'cleared', 'unconfirmed', 'withdrawn') and not (sess and sess.busy) %}{{ scan_idle(diag_phase, sv, diag_asked, '', diag_live) }}{% endif %}{% else %}{{ scan_idle(diag_phase, sv, diag_asked, start_act(_('scx.resend') if diag_words and diag_words.resend else none), diag_live) }}{% endif %}
 {% if results %}
 <section class="card dg-card">
   {% set sc = sv.scan %}
-  <h2>{{ icon('car-cog', 20) }} {{ _('scan.units_now') if diag_phase == 'done' else _('scan.units_at', when=fdatetime(sc.ts)) }}</h2>
-  {% if sv.explained %}<p class="hint">{{ icon('info', 14) }} {{ _('fc.hint') }}</p>{% endif %}
-  {% set faulty = sc.units|selectattr('codes')|list %}
-  {# the sum of the read-out: how many units, how many with faults (each one a link to its window), and a filter that hides the clean ones - CSS only (a checkbox, ``:has``), no script #}
-  <div class="dg-sum"><span>{{ _('scan.sum', n=sc.units|length, f=faulty|length) }}</span>{% for u in faulty %}<a class="sh-chip st-warn" href="#unit-{{ u.id }}"><span>{{ u.title }}</span></a>{% endfor %}
-    {% if faulty and faulty|length < sc.units|length %}<label class="dg-only"><input type="checkbox" id="dg-only"><span>{{ _('scan.only_faults') }}</span></label>{% endif %}</div>
+  <h2>{{ icon('car-cog', 20) }} {{ _('scan.units_now') if diag_phase == 'done' else _('scan.units_at', when=fdatetime(sc.ts)) }}{% if sc.units|selectattr('codes')|list and sc.units|rejectattr('codes')|list %}<label class="dg-only" title="{{ _('scan.only_faults') }}"><input type="checkbox" id="dg-only" aria-label="{{ _('scan.only_faults') }}">{{ icon('alert-circle-outline', 22) }}</label>{% endif %}</h2>
   {% for u in sc.units %}
-  {% set shown = u.codes|length %}{% set can_clear = shown and clear and diag_phase == 'done' %}{# (the row counts what the person SEES; a unit with nothing shown has no row - ``expect`` still is all the unit reported) #}{# a plugin that can clear the fault memory of a control unit: only for the result of the diagnosis that was begun - the question names the unit and its codes (clear_faults, addons_web.py) #}
+  {% set shown = u.codes|length %}{% set can_clear = shown and clear and diag_phase == 'done' and linked_ok %}{# (the row counts what the person SEES; a unit with nothing shown has no row - ``expect`` still is all the unit reported) #}{# a plugin that can clear the fault memory of a control unit: only for the result of the diagnosis that was begun - the question names the unit and its codes (clear_faults, addons_web.py) #}
   <details class="sub-card dg-unit{{ '' if u.codes else ' dg-clean' }}" id="unit-{{ u.id }}"{% if u.codes %} open{% endif %}>{# the band folds the WHOLE unit: its data, its codes, the action and the list *Done / Hidden* #}
-    {{ sub_h(u.icon, u.title, note=(u.id if u.codes else u.id ~ ' · ' ~ _('scan.ok_short')), fold=true) }}
+    {{ sub_h(u.icon, u.title, note=u.id, fold=true, state='bad' if u.codes else 'ok') }}
     {% if u.kept %}<p class="muted dg-stale">{{ icon('clock', 14) }} {{ _('scan.kept_at', when=fdatetime(u.read_ts or sc.ts)) }}</p>{% endif %}
     {% if u.facts %}<dl class="rec-facts">{% for label, value in u.facts %}<div><dt>{{ label }}</dt><dd tabindex="0" title="{{ value }}">{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
     {% if u.codes %}<div class="dg-codes">{% for c in u.codes %}{{ fault_row(c) }}{% endfor %}</div>
     {% else %}<div class="empty-state es-in">{{ icon('check-circle-outline', 22) }}<p>{{ _('scan.unit_clean') }}</p></div>{% endif %}
-    {% if (unit_btn and diag_phase == 'done') or can_clear %}{# ONE row for the actions of the unit: what is in memory at the left, at the right the buttons - read again (reading only; the report that follows names only this unit) and clear (a tap asks first: a popup with a short wait, app.js; without scripting the page of the server asks) #}
+    {% if (unit_btn and diag_phase == 'done' and linked_ok) or can_clear %}{# ONE row for the actions of the unit: what is in memory at the left, at the right the buttons - read again (reading only; the report that follows names only this unit) and clear (a tap asks first: a popup with a short wait, app.js; without scripting the page of the server asks) #}
     <div class="act-row dg-act">
       <span class="nm-t">{% if can_clear %}{{ _('scan.mem_one') if shown == 1 else _('scan.mem_n', n=shown) }}{% else %}{{ _('scan.unit_read') }}{% endif %}<small class="muted">{{ _('scan.mem_hint') if can_clear else _('scan.unit_read_hint') }}</small></span>
       <span class="dg-btns">
-        {% if unit_btn and diag_phase == 'done' %}<form method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ unit_btn.addon }}/button/{{ unit_btn.button }}"><input type="hidden" name="unit" value="{{ u.id }}"><button class="small"{% if ign is false %} disabled{% endif %} title="{{ _('scan.unit_read') }}">{{ icon('car-wrench', 16) }}<span>{{ _('scan.read_one') }}</span></button></form>{% endif %}
+        {% if unit_btn and diag_phase == 'done' and linked_ok %}<form method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ unit_btn.addon }}/button/{{ unit_btn.button }}"><input type="hidden" name="unit" value="{{ u.id }}"><button class="small"{% if ign is false %} disabled{% endif %} title="{{ _('scan.unit_read') }}">{{ icon('car-wrench', 16) }}<span>{{ _('scan.read_one') }}</span></button></form>{% endif %}
         {% if can_clear %}<form method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ clear.addon }}/button/{{ clear.button }}" data-cmd-dialog><input type="hidden" name="unit" value="{{ u.id }}"><input type="hidden" name="expect" value="{{ u.n_all }}"><button class="small danger">{{ icon('delete', 16) }}<span>{{ _('scan.clear') }}</span></button></form>{% endif %}
       </span>
     </div>
@@ -193,4 +192,5 @@
 {% if not has_doors and not car_msgs and not msgs_calm and not car_stored and not scan_view and not scan_btn and not show_sec %}{# (with the car's part of the page the quiet tile already says it) #}
 <div class="card empty-state">{{ icon('security', 36) }}<p>{{ _('sec.empty') }}</p></div>
 {% endif %}
+{% if diag_page %}</div>{% endif %}
 {% endblock %}

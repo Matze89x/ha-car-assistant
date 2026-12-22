@@ -14,9 +14,9 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 {# The label of a sub-window (docs/design.md, 4c): ALWAYS a symbol in the main colour in front of the name - one definition, so every window looks the same.
    ``fold``: the band opens something under it (the data of a control unit): the band is then the <summary> of a <details> that the caller writes around it, the word
    and a chevron stand at its right end. #}
-{% macro sub_h(ic, text, id=none, href=none, note='', help=none, fold=none) -%}
+{% macro sub_h(ic, text, id=none, href=none, note='', help=none, fold=none, state=none) -%}
 {%- set tag = 'summary' if fold else 'h3' -%}
-<{{ tag }} class="sub-h"{% if id %} id="{{ id }}"{% endif %}>{{ icon(ic, 16) }}<span{% if fold %} role="heading" aria-level="3"{% endif %}>{% if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% if note %} <small>{{ note }}</small>{% endif %}</span>{% if fold %}<span class="dg-tog">{% if fold is string %}<span class="dg-tog-t">{{ fold }}</span>{% endif %}{{ icon('chevron-down', 16) }}</span>{% endif %}{% if help %}{{ help_link(help) }}{% endif %}</{{ tag }}>
+<{{ tag }} class="sub-h"{% if id %} id="{{ id }}"{% endif %}>{{ icon(ic, 16) }}<span{% if fold %} role="heading" aria-level="3"{% endif %}>{% if href %}<a href="{{ href }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% if note %} <small>{{ note }}</small>{% endif %}</span>{% if state %}<span class="sub-state {{ state }}" role="img" aria-label="{{ _('dgs.st_ok') if state == 'ok' else _('dgs.st_bad') }}">{{ icon('check-circle-outline' if state == 'ok' else 'alert', 20) }}</span>{% endif %}{% if fold %}<span class="dg-tog">{% if fold is string %}<span class="dg-tog-t">{{ fold }}</span>{% endif %}{{ icon('chevron-down', 16) }}</span>{% endif %}{% if help %}{{ help_link(help) }}{% endif %}</{{ tag }}>
 {%- endmacro %}
 {# The (?) of a heading, a hint or a label (docs/design.md, "Help link"): the matching place of the manual, in the language of the system, in a NEW window. ``topic`` is a key of
    helplinks.TOPICS (a test checks every one against the pages of the manual). ONE definition: a sub-window heading takes ``help='topic'`` (sub_h: the (?) is a child of the band, not of its text), the title of a card ``{{ help_link('topic') }}`` as the last thing in its <h2>,
@@ -57,7 +57,7 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
 
 {# A closed green ring with a check in it: "all in order" - the picture of a calm tile (status tile, docs/design.md) #}
 {% macro ok_ring() -%}
-<div class="sh-ring"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc" cx="60" cy="60" r="52" stroke-dasharray="326.73 326.73" stroke-dashoffset="0" transform="rotate(-90 60 60)"/><path class="sh-check" d="M39 61 L53 75 L81 46"/></svg></div>
+<div class="sh-ring"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/><circle class="sh-arc sh-full" cx="60" cy="60" r="52" stroke-dasharray="326.73 326.73" stroke-dashoffset="0" transform="rotate(-90 60 60)"/><path class="sh-check" d="M39 61 L53 75 L81 46"/></svg></div>
 {%- endmacro %}
 
 {# One row of what needs a person's attention (a due job, an appointment): the title, the days and the kilometres under it, the severity at the right. ONE row for

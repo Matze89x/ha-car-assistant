@@ -580,8 +580,10 @@ def t_list_car_commands(conn, args):
     vid = _vehicle_of(conn, args)
     out = []
     for a in addons.list_for(conn, vid):
+        live = any(b.get("command") == "connect" for b in a["m"].get("buttons", []))
+        apart = addons.SESSION | ({"scan", "scan_unit", "clear_faults"} if live else set())
         for b in a["m"].get("buttons", []):
-            if b.get("command") and b.get("action"):
+            if b.get("command") and b.get("action") and b["command"] not in apart:  # (the live connection is for a person at the page)
                 out.append(
                     {
                         "plugin": a["addon_id"],
@@ -603,6 +605,10 @@ def t_car_command(conn, args):
     addon = _addon(conn, vid, args.get("plugin"))
     button = _button(addon, _text(args, "button", 60))
     command = button["command"]
+    if command in addons.SESSION:
+        raise ToolError("This command belongs to the live connection of the Diagnosis page: only a person presses it there.")
+    if command in ("scan", "clear_faults", "scan_unit") and any(b.get("command") == "connect" for b in addon["m"].get("buttons", [])):
+        raise ToolError("This plugin reads and clears inside the live connection of the Diagnosis page: a person does it there.")
     if not addon["active"] or not pluginsvc.approved(addon):
         raise ToolError("This plugin is switched off or its service is not approved: nothing can be sent to the car.")
     if button.get("shown", True) is False:

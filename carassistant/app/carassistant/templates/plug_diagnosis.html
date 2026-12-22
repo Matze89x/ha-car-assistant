@@ -1,0 +1,5 @@
+{# The Diagnosis of a car whose plugin keeps a live connection to the diagnostic plug: a page of its own behind the tab of Security, with its own script and style sheet
+   (static/plugdiag.js, static/plugdiag.css). What it shows of a read-out is the same as on the tab of Security (security.html), so that there is one definition of it. #}
+{% extends "security.html" %}
+{% block head %}<link rel="stylesheet" href="{{ base }}/static/plugdiag.css?v={{ asset_v }}">{% endblock %}
+{% block scripts %}<script src="{{ base }}/static/plugdiag.js?v={{ asset_v }}" defer></script>{% endblock %}

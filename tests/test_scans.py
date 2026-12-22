@@ -194,9 +194,10 @@ def test_the_security_page_shows_the_scan(api):
     assert (
         "1 gone" in html and "P0420" in html and html.count("No longer read") == 1
     )  # the code that is gone: counted on the tile, a row of the list of its unit
-    assert "Latest read-out" in html  # (the units are one card: what was read out last)
-    assert 'class="dg-sum"' in html and "with faults" in html  # the sum above the units, with a link to every unit that has faults ...
-    assert 'id="dg-only"' in html and "Only with faults" in html and "dg-clean" in html  # ... the filter, and the clean units folded
+    assert "Control units" in html  # (the units are one card: what was read out last)
+    assert (
+        'class="dg-sum"' not in html and 'id="dg-only"' in html and "dg-clean" in html
+    )  # no summary above the units; one box in the head shows only those with faults
     assert (
         "12.4 V" not in html and "12,4 V" not in html
     )  # the tile of the scan shows no values any more (only what changed and the name of the plugin)

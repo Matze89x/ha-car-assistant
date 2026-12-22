@@ -1,0 +1,267 @@
+"""The live connection to a diagnostic plug (the workshop on Security > Diagnosis, docs/api.md "diag-session").
+
+A plugin with a button for the command ``connect`` keeps a session with the plug of the car: the person presses *Connect*, the plugin reports how far it is and what goes back and forth (lines, like a
+terminal), and the other buttons (read again, clear all, ...) work inside that session. Everything here is news of the moment: it lives in memory only - never in the database, never in a backup - and a
+restart of the app ends every session. The app never talks to the plug itself."""
+
+from __future__ import annotations
+
+import re
+import secrets
+import threading
+import time
+from collections import deque
+from datetime import UTC, datetime
+
+from . import config, i18n
+from .connectors import ApiError
+
+STATES = ("connecting", "connected", "failed", "closed")
+LIVE = ("connecting", "connected")
+REASONS = ("no_adapter", "no_car", "lost", "refused")
+BUSY = ("scan", "clear")
+CAN = ("scan", "quick", "scan_unit", "clear_faults", "clear_all", "send", "adapter_info", "readiness")  # what a plugin may name in ``can``
+KINDS = ("tx", "rx", "info", "warn")  # what a plugin may send; ``app`` is the app's own (what the person pressed)
+MAX_LINES = 500
+MAX_POST_LINES = 50
+MAX_TEXT = 160
+LOST_S = 30  # a plugin that says nothing for this long while connected is gone
+HOLD_S = 30  # how long a job that was sent is held for before the plugin has said it began
+IDLE_S = 300  # nobody has looked at the page for this long: the plug is let go (never while something is being cleared)
+
+_CONTROL = re.compile(r"[\ud800-\udfff\x00-\x1f\x7f‎‏‪-‮⁦-⁩]+")
+_LOCK = threading.RLock()
+_SESSIONS: dict[int, dict] = {}
+
+
+def _clean(value: object, limit: int) -> str:
+    return _CONTROL.sub(" ", value).strip()[:limit] if isinstance(value, str) else ""
+
+
+def _add(s: dict, kind: str, text: str) -> None:
+    s["n"] += 1
+    s["lines"].append({"i": s["n"], "at": datetime.now().astimezone(), "d": kind, "t": text})
+
+
+def _age(s: dict) -> None:
+    """Time passes: a silent plugin is lost, a forgotten session is closed (called under the lock, whenever the session is looked at)."""
+    now = time.monotonic()
+    if s["state"] not in LIVE:
+        return
+    if s["busy"] and s["held"] and now >= s["held"]:  # the job was sent and the plugin never said it began: the hold is over
+        s["busy"], s["progress"], s["held"] = "", None, 0.0
+        s["rev"] += 1
+    if now - s["seen_plugin"] > LOST_S:
+        s["state"], s["reason"], s["busy"] = "failed", "lost", ""
+        s["rev"] += 1
+    elif not s["busy"] and now - s["seen_page"] > IDLE_S:
+        s["state"], s["busy"] = "closed", ""
+        s["rev"] += 1
+
+
+def open_session(vehicle_id: int, addon_id: str) -> str:
+    """A new session for the car (*Connect* was pressed). A live one is kept: pressing twice starts nothing twice."""
+    with _LOCK:
+        s = get(vehicle_id)
+        if s is not None and s["state"] in LIVE and s["addon"] == addon_id:
+            return s["sid"]
+        now = time.monotonic()
+        _SESSIONS[vehicle_id] = {
+            "sid": secrets.token_hex(4),
+            "addon": addon_id,
+            "state": "connecting",
+            "reason": "",
+            "adapter": {},
+            "can": None,
+            "busy": "",
+            "held": 0.0,
+            "opened": datetime.now(UTC).replace(microsecond=0),
+            "handled": False,
+            "progress": None,
+            "lines": deque(maxlen=MAX_LINES),
+            "n": 0,
+            "rev": 0,
+            "seen_plugin": now,
+            "seen_page": now,
+        }
+        return _SESSIONS[vehicle_id]["sid"]
+
+
+def get(vehicle_id: int) -> dict | None:
+    """The session of the car (a copy), ``None`` without one."""
+    with _LOCK:
+        s = _SESSIONS.get(vehicle_id)
+        if s is None:
+            return None
+        _age(s)
+        return {**s, "lines": list(s["lines"])}
+
+
+def look(vehicle_id: int) -> None:
+    """Somebody has the page open."""
+    with _LOCK:
+        if s := _SESSIONS.get(vehicle_id):
+            _age(s)
+            s["seen_page"] = time.monotonic()
+
+
+def said(vehicle_id: int, text: str, kind: str = "app") -> None:
+    """A line of the app itself: what the person pressed, or why it was not sent."""
+    with _LOCK:
+        if s := _SESSIONS.get(vehicle_id):
+            _add(s, kind, _clean(text, MAX_TEXT))
+            s["rev"] += 1
+
+
+def note(vehicle_id: int, kind: str, text: str) -> None:
+    """A word of the app in the terminal (``help``: ONE line with its own line breaks; ``warn``: what was typed cannot be done). Only the app writes it, never a plugin."""
+    with _LOCK:
+        if s := _SESSIONS.get(vehicle_id):
+            _add(s, kind, text)
+            s["rev"] += 1
+
+
+# What a person may type into the log: asking only. Anything that writes, codes, resets a unit or clears is not in here (clearing has its own button, which shows what
+# would be gone and asks first).
+_READ_ONLY = re.compile(
+    r"AT(I|@1|RV|DP|DPN|AR|SH([0-9A-F]{3}|[0-9A-F]{6})|CRA[0-9A-F]{3})"
+    r"|0[129]([0-9A-F]{2}){1,6}|03|07|0A|19([0-9A-F]{2}){1,5}|22([0-9A-F]{4}){1,3}"
+)
+
+
+def read_only(line: object) -> str | None:
+    """What was typed, tidied (upper case, no spaces), when it only asks the car or the plug - else ``None``."""
+    if not isinstance(line, str) or len(line) > 40 or not line.isascii() or not line.isprintable():
+        return None
+    packed = "".join(line.split()).upper()
+    return packed if _READ_ONLY.fullmatch(packed) else None
+
+
+# The answers of the standard services that the app says in plain words under the raw line (mode 01: the value; 03 / 07 / 0A: the fault codes). The rest stays as it came.
+_PIDS = {
+    "04": ("load", 1, lambda b: f"{round(b[0] * 100 / 255)} %"),
+    "0C": ("rpm", 2, lambda b: f"{(b[0] * 256 + b[1]) // 4} /min"),
+    "11": ("throttle", 1, lambda b: f"{round(b[0] * 100 / 255)} %"),
+    "2F": ("fuel", 1, lambda b: f"{round(b[0] * 100 / 255)} %"),
+    "42": ("volt", 2, lambda b: f"{(b[0] * 256 + b[1]) / 1000:.1f} V"),
+}
+_HEX = re.compile(r"(?:[0-9A-F]{2})+")
+
+
+def explain(answer: str) -> tuple[str, str] | None:
+    """``(text key, value)`` for an answer of a standard service, else ``None``."""
+    packed = "".join(answer.split()).upper()
+    if not _HEX.fullmatch(packed):
+        return None
+    mode, rest = packed[:2], packed[2:]
+    if mode == "41" and (pid := _PIDS.get(rest[:2])) and len(rest) == 2 + pid[1] * 2:
+        return f"dgs.v_{pid[0]}", pid[2](bytes.fromhex(rest[2:]))
+    if mode in ("43", "47", "4A"):
+        if len(rest) % 4 == 2:  # (on CAN a byte with the number of codes comes first)
+            rest = rest[2:]
+        if len(rest) % 4:
+            return None
+        codes = ["PCBU"[int(c[0], 16) >> 2] + str(int(c[0], 16) & 3) + c[1:] for c in re.findall("....", rest) if c != "0000"]
+        return ("dgs.v_codes", ", ".join(codes)) if codes else ("dgs.v_nocodes", "")
+    return None
+
+
+def reserve(vehicle_id: int, what: str, addon_id: str) -> bool:
+    """Take the session for a job (``scan`` / ``clear``) before the command is sent: ``False`` while another one runs, so that nothing is read or cleared twice at
+    once. Without a live session of this plugin there is nothing to take (``True``). Until the plugin says it has begun, a word of its own that says nothing runs does
+    not free the session."""
+    with _LOCK:
+        s = _SESSIONS.get(vehicle_id)
+        if s is not None:
+            _age(s)
+        if s is None or s["state"] not in LIVE or s["addon"] != addon_id:
+            return True
+        if s["busy"]:
+            return False
+        s["busy"], s["progress"], s["held"] = what, None, time.monotonic() + HOLD_S
+        s["rev"] += 1
+        return True
+
+
+def release(vehicle_id: int, addon_id: str) -> None:
+    """A job that was not taken on frees the session again - only the plugin's own: another plugin's failed command says nothing about it."""
+    with _LOCK:
+        if (s := _SESSIONS.get(vehicle_id)) and s["addon"] == addon_id:
+            s["busy"], s["progress"], s["held"] = "", None, 0.0
+            s["rev"] += 1
+
+
+def ended(vehicle_id: int) -> datetime | None:
+    """A connection that has just ended (failed, closed): the moment it was opened, ONCE - what was asked inside it ends with it."""
+    with _LOCK:
+        s = _SESSIONS.get(vehicle_id)
+        if s is None:
+            return None
+        _age(s)
+        if s["state"] in LIVE or s["handled"]:
+            return None
+        s["handled"] = True
+        return s["opened"]
+
+
+def close(vehicle_id: int) -> None:
+    """*Disconnect*: closed at once, whatever the plugin answers."""
+    with _LOCK:
+        if s := _SESSIONS.get(vehicle_id):
+            s["state"], s["reason"], s["busy"] = "closed", "", ""
+            s["rev"] += 1
+
+
+def post(vehicle_id: int, addon_id: str | None, data: object) -> dict:
+    """``POST /api/v1/vehicles/<id>/diag-session``: what the plugin says. The answer tells it whether the session is still open - on ``open: false`` it lets go of the plug."""
+    if not isinstance(data, dict) or not isinstance(data.get("session"), str):
+        raise ApiError("invalid_value", "The body must be an object with the session.", 422)
+    with _LOCK:
+        s = _SESSIONS.get(vehicle_id)
+        if s is not None:
+            _age(s)
+        if s is None or s["sid"] != data["session"] or s["addon"] != addon_id or s["state"] not in LIVE:
+            return {"open": False}
+        before = (s["state"], s["reason"], s["busy"], dict(s["adapter"]), s["progress"], s["n"], s["can"])
+        s["seen_plugin"] = time.monotonic()
+        lines = data.get("lines")
+        for item in lines[:MAX_POST_LINES] if isinstance(lines, list) else ():
+            if isinstance(item, dict) and item.get("d") in KINDS and (text := _clean(item.get("t"), MAX_TEXT)):
+                _add(s, item["d"], text)
+                if item["d"] == "rx" and (said_so := explain(text)):
+                    _add(s, "info", i18n.translator(config.language())(said_so[0], value=said_so[1]))
+        adapter = data.get("adapter")
+        if isinstance(adapter, dict):
+            for key in ("name", "protocol"):
+                if text := _clean(adapter.get(key), 40):
+                    s["adapter"][key] = text
+            volt = adapter.get("voltage")
+            if (
+                isinstance(volt, int | float) and not isinstance(volt, bool) and 0 <= volt <= 60
+            ):  # (the range first: a huge integer has no float)
+                s["adapter"]["voltage"] = round(float(volt), 1)
+        if isinstance(data.get("can"), list):  # what this car's plug can do right now: the other buttons go (an older box in the car)
+            s["can"] = frozenset(c for c in data["can"][:32] if isinstance(c, str) and c in CAN)
+        if data.get("state") in STATES:
+            s["state"] = data["state"]
+            s["reason"] = data["reason"] if data.get("reason") in REASONS else ""
+        if "busy" in data:
+            if data["busy"] in BUSY:
+                s["busy"], s["held"] = data["busy"], 0.0  # the plugin has begun: from now on its word ends the job
+            elif time.monotonic() >= s["held"]:
+                s["busy"] = ""
+        prog = data.get("progress")
+        if isinstance(prog, dict):
+            done, total = prog.get("done"), prog.get("total")
+            if isinstance(done, int) and isinstance(total, int) and 0 <= done <= total <= 999:
+                s["progress"] = {"done": done, "total": total}
+        if not s["busy"] or s["state"] not in LIVE:
+            s["busy"], s["progress"] = "", None
+        if (s["state"], s["reason"], s["busy"], s["adapter"], s["progress"], s["n"], s["can"]) != before:
+            s["rev"] += 1
+        return {"open": s["state"] in LIVE}
+
+
+def revision(vehicle_id: int) -> str:
+    s = get(vehicle_id)
+    return f"{s['sid']}.{s['rev']}.{s['state']}" if s else "-"

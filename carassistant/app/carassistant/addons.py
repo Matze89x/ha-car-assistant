@@ -668,7 +668,20 @@ COMMANDS = {  # the commands towards the car the app knows by name: (needs a con
         True,
         "delete",
     ),  # clears the fault memory of ONE control unit: asked first, refused while the ignition is off; its button is not on the tile (it needs the unit): the Security page offers it per control unit
+    "connect": (
+        False,
+        "car-wrench",
+    ),  # opens a live session with the diagnostic plug (diagsession.py); the plugin reports with ``POST /diag-session``
+    "disconnect": (False, "close"),  # ends it; never refused
+    "adapter_info": (False, "information-outline"),  # the plug says who it is, its voltage and protocol - reads only
+    "send": (False, "send"),  # a line typed into the log of the live connection: only what asks (diagsession.read_only)
+    "readiness": (False, "check-circle-outline"),  # the warning lamp and the inspection monitors - reads only
+    "clear_all": (True, "delete"),  # clears the fault memory of EVERY unit with codes, one after the other: asked first with the whole list
 }
+SESSION = frozenset(
+    {"connect", "disconnect", "adapter_info", "readiness", "clear_all", "send"}
+)  # the buttons of the live connection: on the Diagnosis tab, not on the tile
+CLEARING = frozenset({"clear_faults", "clear_all"})  # the commands that write to the car
 SCAN_MODES = ("quick", "full")  # ``mode`` of a button with the command ``scan``: ask the gateway only, or every control unit
 PER_UNIT = frozenset(
     {"clear_faults", "scan_unit"}
@@ -694,7 +707,7 @@ def clean_buttons(
     out: list[dict] = []
     page_ids = {p["id"] for p in pages if isinstance(p, dict) and p.get("id")}
     prefixes = [r["prefix"] for r in (service or {}).get("routes", []) if not r.get("public")]
-    for item in raw[: MAX_BUTTONS + MAX_SETTINGS_BUTTONS] if isinstance(raw, list) else []:
+    for item in raw[: MAX_BUTTONS + MAX_SETTINGS_BUTTONS + len(PER_UNIT | SESSION)] if isinstance(raw, list) else []:
         if (
             not isinstance(item, dict)
             or not isinstance(item.get("id"), str)
@@ -708,11 +721,11 @@ def clean_buttons(
         place = "settings" if item.get("place") == "settings" else "row" if item.get("place") == "row" else "tile"
         if place == "row" and not (isinstance(item.get("action"), str) and not item.get("page") and not item.get("step")):
             continue  # a button for the rows of a table calls the plugin's service: nothing else makes sense there
-        per_unit = item.get("command") in PER_UNIT  # not on a tile, so it takes no room of it
+        per_unit = item.get("command") in PER_UNIT | SESSION  # not on a tile, so it takes no room of it
         if (
             place != "row"
             and not per_unit
-            and sum(1 for b in out if b.get("place", "tile") == place and b.get("command") not in PER_UNIT)
+            and sum(1 for b in out if b.get("place", "tile") == place and b.get("command") not in PER_UNIT | SESSION)
             >= (MAX_SETTINGS_BUTTONS if place == "settings" else MAX_BUTTONS)
         ):
             continue
@@ -2951,6 +2964,7 @@ def _built(conn: sqlite3.Connection, vehicle_id: int, rows: list[sqlite3.Row]) -
                 "dangerous": bool(b.get("command") and COMMANDS[b["command"]][0]),  # unlock, open the trunk ...: a page asks first
                 "per_unit": b.get("command")
                 in PER_UNIT,  # needs a control unit: not on the tile, the Security page offers it for each unit
+                "session": b.get("command") in SESSION,  # belongs to the live connection of the Diagnosis tab: not on the tile either
                 **({"step_n": flow_ids.index(b["step"]) + 1} if b.get("step") in flow_ids else {}),
             }
             for b in manifest.get("buttons", [])

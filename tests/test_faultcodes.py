@@ -167,7 +167,7 @@ def test_the_security_page_explains_a_code_in_the_language_of_the_page(api):
         page.count('class="rec-more fc-more dg-expl"') == 1
     )  # the details (description, causes, symptoms ...) only where the catalog knows the code
     assert "Possible causes" in page and "Symptoms" in page and "Can light the engine warning lamp" in page
-    assert page.count("not a repair manual") == 1  # ONE hint under the codes, not one per card
+    assert "not a repair manual" not in page  # no hint text over the codes (less is more, the owner): the manual says it
     assert re.search(r"Detail</dt>\s*<dd>Short circuit to ground", page)  # what the plugin added is a fact of the card
     api.post("/settings/language", data={"language": "de"})
     de = api.get(f"/v/{slug(1)}/security", follow_redirects=True).text
@@ -862,7 +862,7 @@ def test_the_tab_before_during_and_after_a_diagnosis(client, scanner):
     _put(vid, answer)
     done = client.get(base).text
     assert (
-        done.count('class="sub-card dg-unit') == 2 and "Latest read-out" in done and "Values at the time of the scan" not in done
+        done.count('class="sub-card dg-unit') == 2 and "Control units" in done and "Values at the time of the scan" not in done
     )  # 7E0 with codes, 710 clean
     assert done.index("P0171") < done.index("Gateway")  # the unit with faults first
     assert done.count("data-cmd-dialog") == 1  # the one unit with codes can be cleared; a clean one has nothing to clear

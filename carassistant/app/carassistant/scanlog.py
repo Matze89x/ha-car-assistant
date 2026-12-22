@@ -179,6 +179,9 @@ def finish(
         return
     try:
         guard = "outcome NOT IN ('done', 'discarded', 'superseded')" if again else "finished_at IS NULL"
+        # nothing left to end: do not write at all - a write that changes nothing still takes the database, and a page is drawn over two connections
+        if conn.execute(f"SELECT 1 FROM scan_requests WHERE id = ? AND vehicle_id = ? AND {guard}", (rid, vehicle_id)).fetchone() is None:
+            return
         late = "CASE WHEN outcome != '' THEN 'late' ELSE ? END" if again else "?"  # (a result that came after the "no answer": say so)
         conn.execute(
             f"UPDATE scan_requests SET finished_at = ?, reason = {late}, outcome = ? WHERE id = ? AND vehicle_id = ? AND {guard}",

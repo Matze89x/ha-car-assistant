@@ -1,0 +1,57 @@
+/* Only on the Diagnosis page of a live connection (diagnosis.html). */
+/* the log of a live connection to the diagnostic plug (_diag_session.html): a box of fixed height that runs from the bottom up, so the newest line is always in sight */
+.dg-log.dbg-log { display: flex; flex-direction: column-reverse; max-height: max(16rem, 48vh); overscroll-behavior: contain; }
+.dg-send { margin-top: 10px; }  /* the field with its enter key at the right: the joined field of the app (.jin) */
+.dg-send .jin { height: 48px; }
+.dg-send .jin > input { flex: 1 1 0; min-width: 0; height: 100%; min-height: 0; margin: 0; border: 0; background: none; font-family: "Space Mono", monospace; font-size: 16px; }  /* (16 px: a phone does not zoom in on it) */
+.dg-send .jin > .jin-hex > .jin-open { width: 36px; padding: 0; justify-content: center; }  /* a narrow enter key */
+.dg-log .dbg-line { flex: 0 0 auto; grid-template-columns: 62px 18px minmax(0, 1fr); }
+.dg-log .dg-app .dbg-msg { color: var(--fg); font-weight: 700; }
+.dg-log .dg-rx .dbg-msg, .dg-log .dg-info .dbg-msg { color: var(--muted); }
+/* the arrows of the log: what goes to the plug, what comes back, a note, a warning, a press - each its own colour, large enough to see at a glance */
+.dg-log .dbg-line .dbg-lv { font-size: 1.3em; font-weight: 800; line-height: 1; text-align: center; align-self: center; }
+.dg-log .dg-tx .dbg-lv { color: var(--retro); }
+.dg-log .dg-rx .dbg-lv { color: var(--ok); }
+.dg-log .dg-info .dbg-lv { color: var(--muted); }
+.dg-log .dg-warn .dbg-lv { color: var(--soon); }
+.dg-log .dg-app .dbg-lv { color: var(--accent); }
+/* (the tile of the live connection is the status tile of the app, unchanged) */
+#diag-seek { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#diag-seek[hidden] { display: none; }
+#diag-seek button { margin-left: auto; }
+#diag .sh-live, #diag .sh-scan, #diag .dg-term { scroll-margin-top: calc(var(--safe-top) + 12px); }
+.sh.sh-live.st-soon .sh-ring::before { background: linear-gradient(90deg, rgba(var(--soon-rgb), .05), rgba(var(--soon-rgb), .17) 50%, rgba(var(--soon-rgb), .05)); }  /* while the tile is amber (reading, clearing, failed) the inside of the ring is too: darker and warm */
+.dg-send .jin > input, .dg-send .jin > input:focus { border: 0; background: none; box-shadow: none; outline: 0; }  /* the frame of the joined field shows the focus; the input inside it draws none of its own */
+.dg-log .dg-help .dbg-msg { display: block; color: var(--text); line-height: 1.45; white-space: normal; }  /* the help is ONE message: headings, then  command - what it does */
+.dg-help .dg-h { display: block; margin: 14px 0 4px; color: var(--strong); font-weight: 700; }
+.dg-help .dg-p { display: block; margin-top: 2px; color: var(--muted); }
+.dg-help .dg-hr { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); column-gap: 10px; margin-top: 3px; }
+.dg-help code { font-family: "Space Mono", monospace; font-weight: 700; white-space: nowrap; }
+.dg-help code.dg-cmd { color: var(--ok); }
+.dg-help code.dg-nr { color: var(--strong); }
+.dg-send .jin > input, .dg-log .dg-app .dbg-msg, .dg-log .dg-tx .dbg-msg { color: var(--ok); }  /* what is typed and what goes out: green, like the commands of the help */
+.dg-send .jin > input::placeholder { color: var(--dim); }
+.dg-log .dg-help .dbg-lv { color: var(--soon); align-self: start; padding-top: 2px; }
+.dg-log .dg-help .dbg-lv .ico { width: 16px; height: 16px; }
+@media (max-width: 560px) { .dg-log .dg-help .dbg-msg { grid-column: 1 / -1; } }  /* on a phone the help takes the whole width, under its time and symbol */
+/* on a phone the buttons of the live tile stand in two equal columns under the main one */
+@media (max-width: 560px) {
+  .sh-live .sh-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .sh-live .sh-acts > .sh-act > button { width: 100%; justify-content: center; padding-left: 8px; padding-right: 8px; }
+  .sh-live .sh-acts:not(:has(.dg-quick)) > .sh-act:has(> button.primary), .sh-live .sh-acts > .sh-act:only-child, .sh-live .sh-acts > .sh-act:has(> button.danger), .sh-live .sh-acts > .sh-act:has(> button.dg-off), .sh-live .sh-acts > :is(.dg-hint, .dg-note) { grid-column: 1 / -1; }
+  .dg-log .dbg-line { grid-template-columns: max-content 14px minmax(0, 1fr); column-gap: 6px; font-size: 12px; }
+  .dg-log .dbg-ts { white-space: nowrap; }
+}
+/* on every phone (upright or on its side) the terminal is a FIXED area: it takes exactly the screen between the top and the bar at the bottom (--dg-h, measured by plugdiag.js),
+   the lines take what the title and the field leave */
+@media (max-width: 560px), (max-height: 500px) {
+  .dg-term { display: flex; flex-direction: column; box-sizing: border-box; height: calc(var(--dg-h, 100svh) / 2); min-height: 260px; }
+  .dg-open .dg-term { height: var(--dg-h, calc(100svh - var(--tabh) - var(--safe-top) - var(--safe-bottom) - 40px)); }  /* tapped into: the whole screen above the bar */
+  .dg-term > h2, .dg-term > .dg-send { flex: 0 0 auto; }
+  .dg-log.dbg-log { flex: 1 1 0; min-height: 0; max-height: none; }
+  /* while typing it is the whole visible screen over the keyboard, so nothing can push the field away */
+  .dg-typing .dg-term { position: fixed; z-index: 2100; left: 0; right: 0; top: var(--dg-y, 0px); height: var(--vvh, 100dvh); min-height: 0; margin: 0; border-radius: 0; padding-top: calc(10px + var(--safe-top)); padding-bottom: 8px; background: var(--bg); }
+}
+.dg-typing .toast-host { z-index: 2200; }  /* a message stays readable over the full-screen terminal */
+.dg-help code { justify-self: start; padding: 0; border: 0; background: none; font-size: inherit; }  /* the command is its green letters, no box */
+.sh-act[hidden] { display: none; }

@@ -24,6 +24,7 @@ from . import (
     config,
     connectors,
     db,
+    diagsession,
     events,
     forget,
     glue,
@@ -447,7 +448,7 @@ def package_install(request: Request, vid: int, source_id: int, kind: str, pkg_i
     try:
         with db.tx() as conn:
             vehicle_or_404(conn, vid)
-            manifest = sources.fetch_manifest(conn, source_id, kind, pkg_id)
+            manifest = sources.fetch_manifest(conn, source_id, kind, pkg_id, fresh=True)
         sha = _fetch_service_package(manifest, source_id, kind, pkg_id)
         with db.tx() as conn:
             waiting = conn.execute(
@@ -506,7 +507,7 @@ def _update(request: Request, vid: int, aid: int) -> Response:
         with updprogress.tracking(run):
             run.stage("read")
             with db.tx() as conn:
-                manifest = sources.fetch_manifest(conn, source_id, addon["kind"], addon["addon_id"])
+                manifest = sources.fetch_manifest(conn, source_id, addon["kind"], addon["addon_id"], fresh=True)
             run.replan(
                 updprogress.plan_for(addons.needs_package(manifest), bool(manifest.get("service")))
             )  # (the new version may bring other files)
@@ -1835,6 +1836,7 @@ async def addons_connection_file(request: Request, vid: int, aid: int):
 
 
 COMMAND_LIMIT, COMMAND_WINDOW = 6, 60.0  # commands per car per minute: a button pressed in a loop does not become a storm towards the car
+SEND_LIMIT = 30  # lines typed into the log of the live connection, per car per minute
 _command_times: dict[int, list[float]] = {}
 
 
@@ -1849,7 +1851,8 @@ def _command_page(request: Request, vid: int, aid: int, bid: str, target: dict |
         if button is None or (button.get("per_unit") and target is None):
             raise HTTPException(404)
         ctx = vehicle_ctx(conn, vehicle, "integrations")
-    back = f"/v/{vid}/security?tab=diagnosis" if target else _manage(addon["kind"], vid)
+    session = button.get("command") in addons.SESSION
+    back = f"/v/{vid}/security?tab=diagnosis" if target or session else _manage(addon["kind"], vid)
     return render(
         request,
         "addon_command.html",
@@ -1886,7 +1889,76 @@ def _unit_target(vid: int, form: dict, command: str | None = None) -> tuple[str 
     return None, target
 
 
-SCANNING = ("scan", "scan_unit", "clear_faults")  # the commands the Diagnosis tab follows (it waits for the newest scan)
+def _help_needs(cmd: str) -> str:
+    """Which ability (``diagsession.CAN``) a command of the terminal's help needs; ``""`` = it always works."""
+    words = cmd.split()
+    if words[0] == "scan":
+        return "scan_unit" if len(words) > 1 else "scan"
+    if words[0] == "clear":
+        return "clear_faults" if len(words) > 1 else "clear_all"
+    known = {"quick": "quick", "info": "adapter_info", "readiness": "readiness", "disconnect": "", "help": ""}
+    return known.get(words[0], "send")
+
+
+def _terminal_help(vid: int, say, quick: bool = False, can=None) -> str:
+    """The help of the terminal, with the control units of THIS car as the newest scan has them (their number is what one types)."""
+    with db.tx() as conn:
+        got = scans.read(conn, vid, 1)
+        units = scans.Aside(conn, vid).strip(got[0])["units"] if got else []
+    rows, fine, example = [], [], ""
+    for u in units:  # a line for each unit with faults (its number is what one types), the healthy ones together in one
+        n = sum(1 for c in u["codes"] if scans.is_current(c))
+        if not n:
+            fine.append(u["id"])
+            continue
+        rows.append(f"={u['id']}|{scans.unit_title(u, config.language())}: " + say("dgs.help_unit_n", n=n))
+        example = example or u["id"]
+    if fine:
+        rows.append(say("dgs.help_unit_ok", ids=" ".join(fine)))
+    text = say(
+        "dgs.help_text",
+        quick=say("dgs.help_quick") if quick else "",
+        ex=example or (units[0]["id"] if units else "01"),
+        units="\n".join(rows) or say("dgs.help_no_units"),
+    )
+    if can is None:
+        return text
+
+    def fits(row: str) -> bool:  # a command this car cannot do is not offered
+        if "|" not in row or row.startswith("="):
+            return True
+        needs = _help_needs(row.split("|", 1)[0])
+        return not needs or needs in can
+
+    return "\n".join(row for row in text.split("\n") if fits(row))
+
+
+SCANNING = (
+    "scan",
+    "scan_unit",
+    "clear_faults",
+    "connect",
+    "clear_all",
+)  # the commands the Diagnosis tab follows (it waits for the newest scan)
+
+
+def _all_target(vid: int, form: dict) -> tuple[str | None, dict | None]:
+    """What ``clear_all`` is about: every control unit with codes of the scan the person SAW (``scan``: its id, ``expect``: the sum of its codes). A newer scan or
+    another sum: nothing is sent. Units only carried over from an earlier reading (``kept``) are not cleared."""
+    scan, expect = str(form.get("scan") or ""), str(form.get("expect") or "")
+    with db.tx() as conn:
+        got = scans.read(conn, vid, 1)
+        open_request = scans.phase(conn, vid)
+        units = [u for u in (got[0]["units"] if got else ()) if u["codes"] and not u.get("kept")]
+        views = [scans.unit_view(conn, vid, u["id"], config.language()) for u in units]
+    if not scan.isdigit() or not expect.isdigit():
+        return "addon.clear_bad", None
+    if not got or int(scan) != got[0]["id"] or open_request not in ("done", "ready") or not views:
+        return "addon.clear_changed", None
+    total = sum(v["n"] for v in views)
+    if total != int(expect):
+        return "addon.clear_changed", None
+    return None, {"id": "all", "n": total, "scan": got[0]["id"], "units": views}
 
 
 @app.get("/v/{vid}/plugins/{aid}/button/{bid}")
@@ -1903,13 +1975,21 @@ def addon_command_ask(request: Request, vid: int, aid: int, bid: str):
         vehicle_or_404(conn, vid)
         addon = addons.get(conn, vid, aid)
         button = (
-            next((b for b in addon["m"].get("buttons", []) if b["id"] == bid and b.get("dangerous") and b.get("per_unit")), None)
+            next(
+                (
+                    b
+                    for b in addon["m"].get("buttons", [])
+                    if b["id"] == bid and b.get("dangerous") and (b.get("per_unit") or b.get("command") == "clear_all")
+                ),
+                None,
+            )
             if addon
             else None
         )
     if button is None:
         raise HTTPException(404)
-    bad, target = _unit_target(
+    check = _all_target if button.get("command") == "clear_all" else _unit_target
+    bad, target = check(
         vid, dict(request.query_params)
     )  # (a unit the person did not see, or one that changed since: the question says so instead of asking)
     page = templates.get_template("_command_ask.html").render(
@@ -1971,22 +2051,54 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
     bad, target = (
         _unit_target(vid, form, command) if button.get("per_unit") and not hidden else (None, None)
     )  # the unit the person chose (clear_faults)
+    if command == "clear_all" and not hidden:
+        bad, target = _all_target(vid, form)
+    session = diagsession.get(vid)
+    linked = session is not None and session["state"] == "connected" and session["addon"] == addon["addon_id"]
+    live = any(
+        b.get("command") == "connect" for b in addon["m"].get("buttons", [])
+    )  # a plugin with a live connection: its jobs run inside it
+    needs_link = ("clear_all", "adapter_info", "readiness", "send", *(("clear_faults", "scan_unit") if live else ()))
+    if not bad and not hidden and command in needs_link and not linked:
+        bad = "addon.not_connected"
+    if not bad and not hidden and linked:
+        wanted_can = "quick" if command == "scan" and button.get("mode") == "quick" else command
+        if wanted_can in diagsession.CAN and session["can"] is not None and wanted_can not in session["can"]:
+            bad = "addon.button_when"  # the plugin said that this car cannot do it
     if command and button.get("dangerous") and form.get("confirmed") != "1" and not hidden and not bad:
         return _command_page(request, vid, aid, bid, target)  # nothing is sent before the person has said yes on that page
+    if command == "send" and linked and not hidden and (form.get("line") or "").strip().lower() in ("hilfe", "help", "?"):
+        say = i18n.translator(config.language())  # the help is written into the log itself; nothing goes to the plug
+        diagsession.note(
+            vid, "help", _terminal_help(vid, say, any(b.get("mode") == "quick" for b in addon["m"].get("buttons", [])), session["can"])
+        )
+        return go(request, f"/v/{vid}/security?tab=diagnosis")
+    if not bad and not hidden and linked and session["busy"] and command in ("send", "adapter_info", "readiness"):
+        bad = "addon.busy"  # nothing else goes to the plug while it reads or clears
+    line = diagsession.read_only(form.get("line")) if command == "send" else None
+    if command == "send" and not hidden and not bad and line is None:
+        if linked:  # said in the terminal itself, where it was typed
+            say = i18n.translator(config.language())
+            diagsession.note(vid, "warn", say("dgs.typed_no", line=" ".join(str(form.get("line") or "").split())[:40]))
+        bad = "dgs.not_allowed"
     limited = False
-    if command and not bad:
+    if command and not bad and command != "disconnect":  # (letting go of the plug is never refused)
         now = time.monotonic()
-        recent = [t for t in _command_times.get(vid, []) if now - t < COMMAND_WINDOW]
-        limited = len(recent) >= COMMAND_LIMIT
-        _command_times[vid] = recent if limited else [*recent, now]
+        key = (
+            (vid, "info") if command in ("adapter_info", "readiness") else (vid, "send") if command == "send" else vid
+        )  # (reading the plug's own data takes no room from the others)
+        recent = [t for t in _command_times.get(key, []) if now - t < COMMAND_WINDOW]
+        limited = len(recent) >= (SEND_LIMIT if command == "send" else COMMAND_LIMIT)
+        _command_times[key] = recent if limited else [*recent, now]
     if (
         command in SCANNING and not hidden and not bad
     ):  # a scan reads the control units, a clearing writes to one: with the ignition OFF the car does not answer (and wakes up its bus for nothing)
         with db.tx() as conn:
             off = status.ignition(status.rows(conn, vid)) is False
             car_ctx = scanlog.context(conn, vid)  # the state of the car at the moment of the request, for the request log (never raises)
+        driving = command in addons.CLEARING and (command == "clear_all" or live) and bool(car_ctx.get("driving"))
     else:
-        off, car_ctx = False, {}
+        off, car_ctx, driving = False, {}, False
     level = ""  # what the service says about its answer (``level`` in it): info, warn or error
     pressed = datetime.now(
         UTC
@@ -1996,16 +2108,47 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
     elif bad:
         ok, message = False, bad
     elif off:
-        ok, message = False, "addon.clear_ignition" if command == "clear_faults" else "addon.scan_ignition"
+        ok, message = False, "addon.clear_ignition" if command in addons.CLEARING else "addon.scan_ignition"
+    elif driving:
+        ok, message = False, "addon.clear_driving"
     elif limited:
         ok, message = False, "addon.button_rate"
     elif not addon["active"] or not pluginsvc.approved(addon):
         ok, message = False, "addon.button_off"
+    elif command in ("scan", "scan_unit", *addons.CLEARING) and not diagsession.reserve(
+        vid, "clear" if command in addons.CLEARING else "scan", addon["addon_id"]
+    ):
+        ok, message = False, "addon.busy"
     else:
+        fresh_link = False
+        if command in SCANNING:  # a connection that ended unseen has had its say now: it does not take the request made here with it
+            diagsession.ended(vid)
+        closing = diagsession.get(vid) if command == "disconnect" else None
+        if command == "connect":
+            before = diagsession.get(vid)
+            fresh_link = diagsession.open_session(vid, addon["addon_id"]) != (before or {}).get("sid")
+        if command == "disconnect":
+            diagsession.close(vid)
         payload = {"vehicle": vid, "button": bid, "language": config.language()}
         if command:
             payload["command"] = command
-        if target:  # clear_faults: the control unit and how many codes the person saw - the plugin clears only when its own reading says the same; scan_unit: the unit only
+        if closing and closing["addon"] == addon["addon_id"] and closing["state"] in diagsession.LIVE:
+            payload["session"] = closing["sid"]  # which connection ends (it is closed here already)
+        if (
+            command
+            and (now_open := diagsession.get(vid))
+            and now_open["addon"] == addon["addon_id"]
+            and now_open["state"] in diagsession.LIVE
+        ):
+            payload["session"] = now_open["sid"]
+            label = i18n.translator(config.language())("dgs.pressed", what=button["label"])
+            if command != "send":  # (the typed line itself shows as it goes to the plug)
+                diagsession.said(vid, label)
+        if command == "send":
+            payload["line"] = line
+        if command == "clear_all":  # every unit of the scan the person saw, with the number of codes each had
+            payload["units"] = [{"unit": u["id"], "expect": u["n"]} for u in target["units"]]
+        elif target:  # clear_faults: the control unit and how many codes the person saw - the plugin clears only when its own reading says the same; scan_unit: the unit only
             payload["unit"] = target["id"]
             if command == "clear_faults":
                 payload["expect"] = target["n"]
@@ -2028,11 +2171,19 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
             )
         if not ok and message in ("not running", "no answer"):
             message = "addon.button_down"
+        if not ok:  # nothing was taken on: the session is free again, a connection that never began is not shown
+            if command == "connect":
+                if fresh_link:  # (a connection that was there before stays)
+                    diagsession.close(vid)
+            elif command in ("scan", "scan_unit", *addons.CLEARING):
+                diagsession.release(vid, addon["addon_id"])
     if (
         command in SCANNING and not hidden and not bad
     ):  # the Diagnosis tab now waits for the NEWEST scan (scans.phase) - and the request goes into the log, a refused one too
         by_name = (who["username"] if who else None) or "system"  # (a person's login name, never a token)
-        log_kind = {"clear_faults": "clear", "scan_unit": "unit"}.get(command) or ("quick" if button.get("mode") == "quick" else "full")
+        log_kind = {"clear_faults": "clear", "clear_all": "clear", "scan_unit": "unit"}.get(command) or (
+            "quick" if button.get("mode") == "quick" else "full"
+        )
         with db.tx() as conn:
             scans.phase(
                 conn, vid, pressed
@@ -2044,15 +2195,15 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
                 by_name,
                 car_ctx,
                 ok,
-                i18n.translator("en")(message) if (message or "").startswith("addon.") else (message or ""),
+                i18n.translator("en")(message) if (message or "").startswith(("addon.", "dgs.")) else (message or ""),
                 pressed,
             )
             if ok:
-                scans.ask(conn, vid, "clear" if command == "clear_faults" else "scan", pressed, rid)
+                scans.ask(conn, vid, "clear" if command in addons.CLEARING else "scan", pressed, rid)
     if command and not hidden and not bad:  # the trail: who sent which command to the car, and what came of it (in the log of the plugin)
         by = (who["username"] if who else None) or "Home Assistant"
         reason = (
-            i18n.translator("en")(message) if (message or "").startswith("addon.") else (message or "")
+            i18n.translator("en")(message) if (message or "").startswith(("addon.", "dgs.")) else (message or "")
         )  # (a key of ours says it in words; the log is English)
         outcome = "sent" if ok else f"failed - {reason[:120]}"
         shown_command = f"{command} ({target['id']})" if target else command  # (the unit is no secret: it says WHICH memory was cleared)
@@ -2066,15 +2217,19 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
                 f"command {shown_command} by {by}: {outcome}",
                 mirror=f"command {shown_command}: {'sent' if ok else 'failed'}",  # (neither the person nor the text the service answered)
             )
-    if ok and command in SCANNING and not hidden and not bad:
+    if command == "disconnect" and not hidden:  # the request that is still open ends with the connection
+        with db.tx() as conn:
+            if scans.unanswered(conn, vid):  # (what was already read stays on the page)
+                scans.discard(conn, vid)
+    if ok and command in (*SCANNING, *addons.SESSION) and not hidden and not bad:
         return go(
-            request, f"/v/{vid}/security?tab=diagnosis" + (f"#unit-{target['id']}" if target else "")
+            request, f"/v/{vid}/security?tab=diagnosis" + (f"#unit-{target['id']}" if target and command != "clear_all" else "")
         )  # (a command for ONE control unit brings the person back to exactly that unit) no page in between: the Diagnosis tab says what happens next (it waits for the answer, scans.phase)
     if (
         form.get("inline") == "1"
     ):  # a button on a row of a table: the answer is a small message, the page stays where it is (app.js reads this)
         say = i18n.translator(config.language())
-        text = say(message) if (message or "").startswith("addon.") else (message or "")
+        text = say(message) if (message or "").startswith(("addon.", "dgs.")) else (message or "")
         return JSONResponse(
             {
                 "ok": bool(ok),
@@ -2092,7 +2247,7 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         button=button,
         ok=ok,
         message=message,
-        back_to=f"/v/{vid}/security?tab=diagnosis" if command in SCANNING else back_page or _manage(addon["kind"], vid),
+        back_to=f"/v/{vid}/security?tab=diagnosis" if command in (*SCANNING, *addons.SESSION) else back_page or _manage(addon["kind"], vid),
     )
 
 

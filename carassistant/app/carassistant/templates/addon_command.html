@@ -11,7 +11,7 @@
   {% endif %}
   <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/button/{{ button.id }}" class="addon-bar addon-ask">
     <input type="hidden" name="confirmed" value="1">
-    {% if target %}<input type="hidden" name="unit" value="{{ target.id }}"><input type="hidden" name="expect" value="{{ target.n }}">{% endif %}
+    {% if target and target.units is defined %}<input type="hidden" name="scan" value="{{ target.scan }}"><input type="hidden" name="expect" value="{{ target.n }}">{% elif target %}<input type="hidden" name="unit" value="{{ target.id }}"><input type="hidden" name="expect" value="{{ target.n }}">{% endif %}
     <a class="button" href="{{ base }}{{ back_to }}">{{ icon('close', 18) }}<span>{{ _('btn.cancel') }}</span></a>
     <button class="primary{{ ' danger' if target }}">{{ icon('delete' if target else (button.icon or 'play-circle-outline'), 18) }}<span>{{ _('cmd.sure') if target else button.label }}</span></button>
   </form>

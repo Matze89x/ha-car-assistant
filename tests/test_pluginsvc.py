@@ -269,7 +269,7 @@ def test_an_update_the_administrator_starts_keeps_the_approval(client, cleanup, 
         "version": "2",
         "service": {**MANIFEST["service"], "routes": [{"prefix": "/svc/", "public": True}, {"prefix": "/zz-svc/", "public": True}]},
     }
-    monkeypatch.setattr(sources, "fetch_manifest", lambda conn, sid, kind, aid: addons.parse_package(json.dumps(newer).encode()))
+    monkeypatch.setattr(sources, "fetch_manifest", lambda conn, sid, kind, aid, **k: addons.parse_package(json.dumps(newer).encode()))
     monkeypatch.setattr("carassistant.addons_web._fetch_service_package", lambda manifest, sid, kind, aid: "b" * 64)
     monkeypatch.setattr(svc, "restart", lambda *a, **k: None)
     monkeypatch.setattr(svc, "kick", lambda *a, **k: None)
@@ -285,7 +285,7 @@ def test_an_update_the_administrator_starts_keeps_the_approval(client, cleanup, 
         "version": "3",
         "service": {**newer["service"], "routes": [{"prefix": "/svc/", "public": True}, {"prefix": "/yy-svc/", "public": True}]},
     }
-    monkeypatch.setattr(sources, "fetch_manifest", lambda conn, sid, kind, aid: addons.parse_package(json.dumps(newest).encode()))
+    monkeypatch.setattr(sources, "fetch_manifest", lambda conn, sid, kind, aid, **k: addons.parse_package(json.dumps(newest).encode()))
     assert client.post(f"/v/{vid}/plugins/{pk}/update").status_code == 303
     with db.tx() as conn:
         a = addons.get(conn, vid, pk)

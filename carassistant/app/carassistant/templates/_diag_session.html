@@ -1,0 +1,32 @@
+{# The live connection to the diagnostic plug (diagsession.py), for a plugin with a button ``connect``: ONE tile that says where it stands, with the buttons that belong to that moment, and under it the
+   LOG - what was pressed, what went to the plug and what came back, the newest line at the bottom (the lines are written newest first and the box runs from the bottom up, so no script has to scroll).
+   The page is drawn again by livepoll.js while a session is open. #}
+{% from "_macros.html" import icon, status_tile, ok_ring with context %}
+{% macro press(btn, ic, label, cls='', off=false, fields={}, ask=false, hide=false) %}{% if btn %}<form class="sh-act"{% if hide %} hidden{% endif %} id="dg-do-{{ btn.cmd }}" data-cmd="{{ btn.cmd }}" method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ btn.addon }}/button/{{ btn.button }}"{% if ask %} data-cmd-dialog{% endif %}>{% for name, value in fields.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<button class="{{ cls }}"{% if off %} disabled{% endif %}>{{ icon(ic, 18) }}<span>{{ label }}</span></button></form>{% endif %}{% endmacro %}
+{% set state = sess.state if sess else 'off' %}
+{# the ring of the tile, drawn like the rings of the Overview: what is in its middle says where the connection stands #}
+{% macro plug_ring(ic, spin=false, arc='', count=none, total=none) %}<div class="sh-ring{{ ' sh-spin' if spin }}"><svg viewBox="0 0 120 120" focusable="false"><circle class="sh-track" cx="60" cy="60" r="52"/>{% if spin %}<circle class="sh-arc" cx="60" cy="60" r="52" stroke-dasharray="82 245" transform="rotate(-90 60 60)"/>{% elif arc %}<circle class="sh-arc sh-full {{ arc }}" cx="60" cy="60" r="52"/>{% endif %}</svg><span class="sh-ring-c">{% if count is not none %}<b>{{ count }}</b><small class="sh-of">{{ _('dgs.ring_of', total=total) }}</small>{% else %}{{ icon(ic, 34) }}{% endif %}</span></div>{% endmacro %}
+{% if state == 'connected' %}
+{% set art %}{% if sess.busy %}{% if sess.progress %}{{ plug_ring('car-wrench', true, count=sess.progress.done, total=sess.progress.total) }}{% else %}{{ plug_ring('car-wrench', true) }}{% endif %}{% else %}{{ ok_ring() }}{% endif %}{% endset %}
+{% set chips %}<ul class="sh-chips">{% if sess.adapter.voltage is defined %}<li class="sh-chip"><span>{{ fnum(sess.adapter.voltage, 1) }} V</span></li>{% endif %}{% if sess.adapter.protocol %}<li class="sh-chip"><span>{{ sess.adapter.protocol }}</span></li>{% endif %}</ul>{% endset %}
+{% set acts %}<div class="sh-acts">{{ press(link_btns.quick, 'lightning-bolt', _('dgs.quick'), 'dg-quick', sess.busy) }}{{ press(link_btns.scan, 'refresh', _('dgs.full') if link_btns.quick else _('dgs.reread'), 'primary', sess.busy) }}{% if clear_all and not sess.busy %}{{ press(link_btns.clear_all, 'delete', _('dgs.clear_all'), 'danger', false, {'scan': clear_all.scan, 'expect': clear_all.n}, true) }}{% endif %}{% if not sess.busy %}{{ press(link_btns.adapter_info, 'information-outline', _('dgs.adapter_info'), hide=true) }}{{ press(link_btns.readiness, 'check-circle-outline', _('dgs.readiness'), hide=true) }}{% endif %}{{ press(link_btns.disconnect, 'close', _('dgs.disconnect'), 'dg-off') }}</div>{% endset %}
+{% set head = _('dgs.scan') if sess.busy == 'scan' else (_('dgs.clear') if sess.busy == 'clear' else _('dgs.on')) %}
+{{ status_tile('soon' if sess.busy else 'ok', _('dgs.title'), head, '', art, 'car-wrench', chips, 'sh-live', acts) }}
+{% elif state == 'connecting' %}
+{% set acts %}<div class="sh-acts">{{ press(link_btns.disconnect, 'close', _('btn.cancel')) }}</div>{% endset %}
+{{ status_tile('off', _('dgs.title'), _('dgs.connecting'), _('dgs.connecting_sub'), plug_ring('car-wrench', true), 'car-wrench', '', 'sh-live', acts) }}
+{% else %}
+{% set acts %}<div class="sh-acts">{{ press(link_btns.connect, 'car-wrench', _('dgs.again') if state == 'failed' else _('dgs.connect'), 'primary', ign is false) }}{% if ign is false %}<p class="dg-hint">{{ icon('alert-outline', 14) }}<span>{{ _('addon.scan_ignition') }}</span></p>{% endif %}</div>{% endset %}
+{% if state == 'failed' %}
+{% set why = {'no_adapter': _('dgs.r.no_adapter'), 'no_car': _('dgs.r.no_car'), 'lost': _('dgs.r.lost'), 'refused': _('dgs.r.refused')} %}
+{{ status_tile('soon', _('dgs.title'), _('dgs.failed'), why.get(sess.reason) or why['lost'], plug_ring('alert-outline', arc='soon'), 'car-wrench', '', 'sh-live', acts) }}
+{% else %}{{ status_tile('off', _('dgs.title'), _('dgs.closed') if state == 'closed' else _('dgs.ready'), _('dgs.ready_sub'), plug_ring('car-wrench'), 'car-wrench', '', 'sh-live', acts) }}{% endif %}
+{% endif %}
+{% if sess and sess.lines %}
+<section class="card dg-card dg-term"><h2>{{ icon('card-text-outline', 20) }} {{ _('dgs.log') }}</h2>
+  <div class="dbg-log dg-log" role="log">{% for l in sess.lines|reverse %}<div id="dl-{{ l.i }}" class="dbg-line dg-{{ l.d }}{{ ' lv-warn' if l.d == 'warn' }}"><span class="dbg-ts">{{ l.at.strftime('%H:%M:%S') }}</span><span class="dbg-lv">{% if l.d == 'help' %}{{ icon('help-circle-outline', 16) }}{% else %}{{ {'tx': '→', 'rx': '←', 'info': '·', 'warn': '!', 'app': '▸'}[l.d] }}{% endif %}</span>{% if l.d == 'help' %}<div class="dbg-msg">{% for row in l.t.split('\n') %}{% if row.startswith('# ') %}<b class="dg-h">{{ row[2:] }}</b>{% elif '|' in row %}{% set cmd, what = row.split('|', 1) %}<span class="dg-hr"><code class="{{ 'dg-nr' if cmd.startswith('=') else 'dg-cmd' }}">{{ cmd.lstrip('=') }}</code><span>{{ what }}</span></span>{% elif row %}<span class="dg-p">{{ row }}</span>{% endif %}{% endfor %}</div>{% else %}<span class="dbg-msg">{{ l.t }}</span>{% endif %}</div>{% endfor %}</div>
+  {% if state == 'connected' and link_btns.send %}<form class="dg-send" data-cmd="send" method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ link_btns.send.addon }}/button/{{ link_btns.send.button }}">
+    <div class="jin"><input type="text" name="line" maxlength="40" required autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="send" aria-label="{{ _('dgs.type') }}" placeholder="{{ _('dgs.type') }}"><span class="jin-hex"><button type="submit" class="jin-a jin-open" title="{{ _('dgs.send') }}" aria-label="{{ _('dgs.send') }}">{{ icon('keyboard-return', 20) }}</button></span></div>
+  </form>{% endif %}
+</section>
+{% endif %}

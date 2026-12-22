@@ -22,7 +22,7 @@
   <div class="actions actions-end"><a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/guide">{{ icon('play-circle-outline', 18) }}<span>{{ _('addon.guide_again') if addon.status == 'configured' else (addon.m.setup.title or _('addon.guide')) }}</span></a></div>
 </section>
 {% endif %}
-{% set acts = ((addon.m.buttons or [])|selectattr('place', 'equalto', 'settings')|rejectattr('per_unit')|selectattr('shown')|list) if addon.active else [] %}
+{% set acts = ((addon.m.buttons or [])|selectattr('place', 'equalto', 'settings')|rejectattr('per_unit')|rejectattr('session')|selectattr('shown')|list) if addon.active else [] %}
 {% if acts %}
 <section class="card addon-token"{{ tabfor() }}>
   <h2>{{ icon('account', 20) }} {{ _('addon.actions') }}</h2>

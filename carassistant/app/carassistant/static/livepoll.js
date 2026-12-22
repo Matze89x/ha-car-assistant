@@ -11,7 +11,7 @@
 
   function idle() {
     var a = document.activeElement;
-    return !document.hidden && !(a && /^(input|textarea|select)$/i.test(a.tagName)) && !document.querySelector("#wgrid.editing, #wgrid .dragging");
+    return !document.hidden && !document.querySelector("dialog[open]") && !(a && /^(input|textarea|select)$/i.test(a.tagName)) && !document.querySelector("#wgrid.editing, #wgrid .dragging");
   }
 
   // Walk both trees together and replace only the smallest parts that differ (the widget grid keeps its element and its handlers).
@@ -161,5 +161,5 @@
       if (!changed) { return null; }
       return fetch(location.pathname + location.search, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) { if (!gone) { apply(html); toUnit(); } });
     }).catch(function () { /* offline: try again next time */ }).then(function () { busy = false; });
-  }, 4000);
+  }, parseInt(document.body.getAttribute("data-live-every"), 10) || 4000);
 })();

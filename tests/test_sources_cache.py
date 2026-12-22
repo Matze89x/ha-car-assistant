@@ -318,3 +318,29 @@ def test_an_older_list_in_the_cache_is_read_again_before_a_package_is_refused(cl
         sources.fetch_package(
             conn, sid, "plugin", "demo-one", [{"name": "extra.jar", "sha256": "c" * 64, "size": 3}]
         )  # a file the source never named
+
+
+def test_installing_reads_the_description_new_even_when_list_and_description_are_both_from_before_the_release(client, net):
+    """Both cached and fitting each other: the new package.zip would have been installed with the old description."""
+    sid = _source(client)
+    _publish(net, "1", "a")
+    with db.tx() as conn:
+        assert sources.fetch_manifest(conn, sid, "plugin", "demo-one")["version"] == "1"
+    files = _publish(net, "2", "b")
+    with db.tx() as conn:
+        assert sources.fetch_manifest(conn, sid, "plugin", "demo-one")["version"] == "1"  # a page may show what it knew
+        assert sources.fetch_manifest(conn, sid, "plugin", "demo-one", fresh=True)["version"] == "2"  # installing may not
+        assert sources.fetch_package(conn, sid, "plugin", "demo-one", files)[0] == b"zip 2"
+
+
+def test_update_list_also_lets_the_descriptions_and_changelogs_be_read_again(client, net):
+    sid = _source(client)
+    net.files["plugins/demo-one/CHANGELOG.md"] = b"## 1"
+    _publish(net, "1", "a")
+    with db.tx() as conn:
+        assert sources.fetch_changelog(conn, sid, "plugin", "demo-one") == "## 1"
+    _publish(net, "2", "b")
+    net.files["plugins/demo-one/CHANGELOG.md"] = b"## 2"
+    with db.tx() as conn:
+        sources.refresh(conn, sid)
+        assert sources.fetch_changelog(conn, sid, "plugin", "demo-one") == "## 2"

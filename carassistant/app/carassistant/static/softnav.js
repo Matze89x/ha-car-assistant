@@ -69,7 +69,7 @@
     else if (nu && of) { of.parentNode.insertBefore(document.importNode(nu, true), of); }
     if (of && nf) { of.innerHTML = nf.innerHTML; }
     oc.replaceWith(nc);
-    ["data-compact", "data-haptics", "data-live-poll", "data-live-v", "data-nozoom", "data-sweep"].forEach(function (n) { var v = body.getAttribute(n); if (v === null) { document.body.removeAttribute(n); } else { document.body.setAttribute(n, v); } });
+    ["data-compact", "data-haptics", "data-live-poll", "data-live-v", "data-live-every", "data-nozoom", "data-sweep"].forEach(function (n) { var v = body.getAttribute(n); if (v === null) { document.body.removeAttribute(n); } else { document.body.setAttribute(n, v); } });
     return true;
   }
 
