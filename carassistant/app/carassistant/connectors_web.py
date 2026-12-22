@@ -318,6 +318,7 @@ def api_root(request: Request):
             "batch-source",  # ``source`` in a batch: each sender of one token has its own ``seq`` count (docs/api.md)
             "channel-sources",  # a page / tile source ``data`` may name ANY single-value channel, a page's ``live`` may be ``{"data": "ignition"}``; own channels are named ``<plugin id>.<name>``
             "diag-session",  # ``POST .../diag-session``: the live connection to the diagnostic plug (state, lines, progress)
+            "scan-aside",  # ``GET .../scans`` says which codes a person put aside (``aside``) and how many are open (``n_open``)
         ],  # what a plugin can check before it uses it
     }
 
@@ -843,7 +844,7 @@ def api_scans_read(request: Request, vehicle_id: int, since: str | None = None, 
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
         try:
-            return {"ok": True, "scans": scans.read(conn, vehicle_id, limit, since)}
+            return {"ok": True, "scans": scans.with_aside(conn, vehicle_id, scans.read(conn, vehicle_id, limit, since))}
         except connectors.ApiError as exc:
             return _err(exc.code, exc.message, exc.status)
 

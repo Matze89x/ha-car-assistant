@@ -79,12 +79,12 @@ def test_marked_done_and_then_gone_is_one_row(client, conn, vehicle):
     assert [r["kind"] for r in _rows(conn, vehicle)] == ["done"]
 
 
-def test_marked_done_then_hidden_is_listed_once(client, conn, vehicle):
+def test_marked_done_then_hidden_keeps_its_history(client, conn, vehicle):
     _scan(conn, vehicle, 60, ("U0100", "sporadic"))
     scans.mark_done(conn, vehicle, "17", "U0100")
     _scan(conn, vehicle, 30, ("U0100", "sporadic"))
     scans.hide(conn, vehicle, "17", "U0100")
-    assert [r["kind"] for r in _rows(conn, vehicle)] == ["hidden"]
+    assert [r["kind"] for r in _rows(conn, vehicle)] == ["done", "hidden"]  # the history entry stays
     scans.unhide(conn, vehicle, "17", "U0100")
     assert [r["kind"] for r in _rows(conn, vehicle)] == ["done"] and scans.has_open(conn, vehicle)
 

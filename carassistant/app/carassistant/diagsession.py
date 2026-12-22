@@ -148,11 +148,88 @@ _PIDS = {
 _HEX = re.compile(r"(?:[0-9A-F]{2})+")
 
 
+# The adapter's own words (ELM327), by how the line starts (spaces left out) -> ``dgs.plug_<key>``.
+_PLUG = {
+    "NODATA": "nodata",
+    "UNABLETOCONNECT": "noconnect",
+    "CANERROR": "can",
+    "BUSINIT": "businit",
+    "BUSBUSY": "busbusy",
+    "BUSERROR": "bus",
+    "FBERROR": "fb",
+    "DATAERROR": "data",
+    "<DATAERROR": "data",
+    "<RXERROR": "data",
+    "BUFFERFULL": "full",
+    "STOPPED": "stopped",
+    "LVRESET": "lv",
+    "ACTALERT": "alert",
+    "LPALERT": "alert",
+    "?": "unknown",
+    "ERR": "internal",
+}
+# A negative answer of a control unit is ``7F <service> <code>`` (ISO 14229-1); these codes have words (``dgs.nrc_<code>``).
+_NRC = frozenset(
+    [
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "21",
+        "22",
+        "24",
+        "25",
+        "26",
+        "31",
+        "33",
+        "34",
+        "35",
+        "36",
+        "37",
+        "38",
+        "70",
+        "71",
+        "72",
+        "73",
+        "78",
+        "7E",
+        "7F",
+        "80",
+        "81",
+        "82",
+        "83",
+        "84",
+        "85",
+        "86",
+        "87",
+        "88",
+        "89",
+        "8A",
+        "8B",
+        "8C",
+        "8D",
+        "8F",
+        "90",
+        "91",
+        "92",
+        "93",
+        "94",
+    ]
+)
+
+
 def explain(answer: str) -> tuple[str, str] | None:
     """``(text key, value)`` for an answer of a standard service, else ``None``."""
-    packed = "".join(answer.split()).upper()
+    packed = "".join(answer.split()).upper().removeprefix("SEARCHING...")
+    for start, key in _PLUG.items():
+        if packed.startswith(start) and (start != "?" or packed == "?"):
+            return f"dgs.plug_{key}", ""
     if not _HEX.fullmatch(packed):
         return None
+    if len(packed) % 6 == 0 and all(packed[i : i + 2] == "7F" for i in range(0, len(packed), 6)):
+        code = packed[-2:]  # (several in a row: "answer follows" first - the last one counts)
+        return (f"dgs.nrc_{code}" if code in _NRC else "dgs.nrc_other"), code
     mode, rest = packed[:2], packed[2:]
     if mode == "41" and (pid := _PIDS.get(rest[:2])) and len(rest) == 2 + pid[1] * 2:
         return f"dgs.v_{pid[0]}", pid[2](bytes.fromhex(rest[2:]))

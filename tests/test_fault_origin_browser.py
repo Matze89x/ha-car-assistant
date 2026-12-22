@@ -25,7 +25,7 @@ PREPARE = (
 
 MEASURE = """JSON.stringify((function () {
   var r = function (e) { return e.getBoundingClientRect(); };
-  var rows = [].slice.call(document.querySelectorAll('.dg-fault')).map(function (f) {
+  var rows = [].slice.call(document.querySelectorAll('.dg-codes .dg-fault')).map(function (f) {
     var code = f.querySelector('.dg-f-code'), badges = f.querySelector('.dg-f-badges'), cb = r(code), bb = r(badges);
     var across = bb.width > 0 && !(bb.left >= cb.right - 1 || bb.top >= cb.bottom - 1 || bb.bottom <= cb.top + 1 || bb.right <= cb.left + 1);
     return { code: code.textContent, across: across, badges: badges.textContent.replace(/\\s+/g, ' ').trim() };

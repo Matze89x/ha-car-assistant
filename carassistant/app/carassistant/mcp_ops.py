@@ -344,7 +344,8 @@ def _scan_rows(conn: sqlite3.Connection, vid: int, limit: int, offset: int) -> t
         "SELECT id, ts, odometer_km, source, n_units, n_codes FROM vehicle_scans WHERE vehicle_id = ? ORDER BY ts DESC, id DESC LIMIT ? OFFSET ?",
         (vid, limit, offset),
     ).fetchall()
-    return [{**dict(r), "source": redact(r["source"] or "", 100)} for r in rows], total
+    open_now = {s["id"]: s["n_open"] for s in scans.with_aside(conn, vid, scans.read(conn, vid, scans.KEEP))}  # (the number the pages show)
+    return [{**dict(r), "source": redact(r["source"] or "", 100), "n_open": open_now.get(r["id"], 0)} for r in rows], total
 
 
 def t_get_scan_history(conn, args):
@@ -687,7 +688,7 @@ TOOLS: tuple[tuple[str, str, dict, bool, object], ...] = (
     ),
     _tool(
         "get_scan_history",
-        "The stored scans of a vehicle, newest first (time, source, control units, number of fault codes - not the codes themselves).",
+        "The stored scans of a vehicle, newest first (time, source, control units, n_codes = codes read, n_open = codes there now and not marked done or hidden - report n_open as open; not the codes themselves).",
         {"vehicle": _VEHICLE, "limit": {"type": "integer", "description": "1-60, default 20"}, "offset": {"type": "integer"}},
         ("vehicle",),
         False,

@@ -22,7 +22,7 @@ from .messages import ALIASES, TONE
 KEEP = 60  # scans per car
 MAX_UNITS = 64  # control units of one scan
 MAX_CODES_UNIT = 40  # fault codes of one control unit
-UNIT_SHOWN = ("part_number", "software")  # the data of a control unit the page shows
+UNIT_SHOWN = ("part_number", "software", "hardware")  # the data of a control unit the page shows
 MAX_CODES = 300  # fault codes of one scan
 MAX_FREEZE = 12  # values of a freeze frame
 MAX_INFO = 24  # facts of a control unit (software, hardware, part number ...)
@@ -254,6 +254,7 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str | 
     _derive_codes(conn, vehicle_id, units)
     if scan["report"].get("partial"):
         units = scan["report"]["units"] = _carry_over(conn, vehicle_id, units)
+    _remember(conn, vehicle_id, scan["ts"], units)
     cur = conn.execute(
         "INSERT INTO vehicle_scans(vehicle_id, ts, odometer_km, source, n_units, n_codes, report) VALUES(?,?,?,?,?,?,?)",
         (
@@ -276,6 +277,30 @@ def ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str | 
     ):  # the scan after the request is its result (a late one too: it turns a "no answer" of the log into "done")
         scanlog.finish(conn, vehicle_id, note["rid"], "done", again=True)
     return {"result": "stored", "id": cur.lastrowid, "units": len(units), "codes": sum(len(u["codes"]) for u in units)}
+
+
+def _remember(conn: sqlite3.Connection, vehicle_id: int, ts: str, units: list[dict]) -> None:
+    """A fault the scan before had and this one no longer has is WRITTEN DOWN (``past``), so the history of a control unit stays when the old scans are gone
+    (only the last ``KEEP`` are kept) and when the fault comes back. A unit that did not answer says nothing; a late report changes nothing."""
+    kept = read(conn, vehicle_id, KEEP)
+    if kept and kept[0]["ts"] >= ts:
+        return
+    for newer in units:
+        before = next(((s["ts"], u) for s in kept for u in s["units"] if u["id"] == newer["id"]), None)
+        if before is None:
+            continue
+        was, unit = before
+        there = {c["code"] for c in newer["codes"] if is_current(c)}
+        for c in unit["codes"]:
+            if not is_current(c) or c["code"] in there:
+                continue
+            key = (vehicle_id, unit["id"], c["code"], was)
+            if conn.execute("SELECT 1 FROM done_codes WHERE vehicle_id = ? AND unit_id = ? AND code = ? AND scan_ts = ?", key).fetchone():
+                continue  # (marked done or deleted already)
+            conn.execute(
+                "INSERT INTO done_codes(vehicle_id, unit_id, code, unit_name, text, scan_ts, done_at, kind) VALUES(?,?,?,?,?,?,?,'past')",
+                (*key[:3], unit.get("name") or "", c.get("text") or "", was, ts),
+            )
 
 
 def _carry_over(conn: sqlite3.Connection, vehicle_id: int, units: list[dict]) -> list[dict]:
@@ -439,6 +464,14 @@ def delete_entry(conn: sqlite3.Connection, vehicle_id: int, what: str, unit_id: 
     elif what == "done":
         conn.execute("UPDATE done_codes SET kind = 'hushed' WHERE vehicle_id = ? AND id = ? AND kind = 'done'", (vehicle_id, entry_id))
     elif what in ("gone", "stored") and UNIT_ID.fullmatch(unit_id) and CODE.fullmatch(code):
+        if (
+            what == "gone"
+            and conn.execute(
+                "UPDATE done_codes SET kind = 'gone' WHERE vehicle_id = ? AND unit_id = ? AND code = ? AND scan_ts = ? AND kind = 'past'",
+                (vehicle_id, unit_id, code, ts[:32]),
+            ).rowcount
+        ):
+            return
         conn.execute(
             "INSERT INTO done_codes(vehicle_id, unit_id, code, scan_ts, done_at, kind) VALUES(?,?,?,?,?,?)",
             (vehicle_id, unit_id, code, ts[:32], _now(), what),
@@ -456,10 +489,17 @@ def aside_rows(scans: list[dict], shown: int, aside: Aside) -> dict[str, list[di
             {"kind": kind, "unit_id": unit_id, "unit_name": unit_name, "code": code, "text": text, "ts": ts, "id": entry}
         )
 
+    open_codes = _keys(scans[shown]) if scans else set()
     for r in aside.entries:
-        if r["kind"] == "done" and (r["unit_id"], r["code"]) not in aside.hidden:
+        if r["kind"] == "done":  # (history stays, also when the code is hidden or back again)
             add("done", r["unit_id"], r["code"], r["unit_name"], r["text"], r["done_at"], r["id"])
+            key = (r["unit_id"], r["code"])
+            out[key[0]][-1]["undo"] = key in open_codes and key not in aside.hidden and aside.done.get(key) == r["scan_ts"]
+        elif r["kind"] == "past":  # (no longer there, written down when the newer scan came)
+            add("gone", r["unit_id"], r["code"], r["unit_name"], r["text"], r["done_at"], r["id"])
+            out[r["unit_id"]][-1]["from_ts"] = r["scan_ts"]
     marked = {(r["unit_id"], r["code"], r["scan_ts"]) for r in aside.entries if r["kind"] != "stored"}
+    ends = {(r["unit_id"], r["code"], r["done_at"]) for r in aside.entries if r["kind"] in ("past", "gone")}
     later: dict[
         str, dict
     ] = {}  # unit id -> the next newer scan in which it answered (a unit that did not answer says nothing: its codes are not gone)
@@ -472,7 +512,7 @@ def aside_rows(scans: list[dict], shown: int, aside: Aside) -> dict[str, list[di
             there = _keys(newer)
             for c in unit["codes"]:
                 key = (unit["id"], c["code"])
-                if not is_current(c) or key in there or key in aside.hidden or (*key, older["ts"]) in marked:
+                if not is_current(c) or key in there or key in aside.hidden or (*key, older["ts"]) in marked or (*key, newer["ts"]) in ends:
                     continue
                 add("gone", *key, unit.get("name") or "", c.get("text") or "", newer["ts"])
                 out[unit["id"]][-1]["from_ts"] = older["ts"]
@@ -560,6 +600,19 @@ def is_current(code: dict) -> bool:
     """Is the fault there now? Every code is, except one the control unit only keeps in its memory (status ``stored``): that one belongs to the archive of its
     unit, so that the list of a unit shows what is wrong NOW. A code without a status counts as there - nothing says it is not."""
     return code.get("status") != "stored"
+
+
+def with_aside(conn: sqlite3.Connection, vehicle_id: int, got: list[dict]) -> list[dict]:
+    """The scans as the API answers them: every code stays, one put aside says how (``aside``: ``hidden`` / ``done``), and ``n_open`` counts what is there now
+    and not put aside - the number every page of the app shows. A plugin that draws the codes elsewhere can show the same."""
+    aside = Aside(conn, vehicle_id)
+    for scan in got:
+        for unit in scan["units"]:
+            for c in unit["codes"]:
+                if is_current(c) and aside.covers(unit["id"], c["code"], scan["ts"]):
+                    c["aside"] = "hidden" if (unit["id"], c["code"]) in aside.hidden else "done"
+        scan["n_open"] = sum(1 for u in scan["units"] for c in u["codes"] if is_current(c) and "aside" not in c)
+    return got
 
 
 def n_current(units: list[dict]) -> int:
@@ -1066,6 +1119,7 @@ def view(conn: sqlite3.Connection, vehicle_id: int, selected: int | None = None)
         "others": [
             r for unit_id, rows in aside_of.items() if unit_id not in {u["id"] for u in units} for r in rows
         ],  # (units that did not answer)
+        "all": [r for rows in aside_of.values() for r in rows],  # (the whole history, for a page without control units)
         "list": [
             {
                 "id": s["id"],
@@ -1142,8 +1196,8 @@ def _hours(span, fnum) -> str:
 
 
 def _unit_facts(info: dict, t) -> list[tuple[str, str]]:
-    """What the page shows of the data of a control unit (``info``), as ``(label, value)``: the part number and the software - what a unit is looked up
-    by. Everything else a plugin reads stays stored with the scan."""
+    """What the page shows of the data of a control unit (``info``), as ``(label, value)``: the part number, the software and the hardware - what a unit is
+    looked up by. Everything else a plugin reads stays stored with the scan."""
     return [(t(f"scan.i.{k}"), info[k]) for k in UNIT_SHOWN if info.get(k)]
 
 
@@ -1231,6 +1285,8 @@ def words(v: dict, t, u, fnum, lang: str = "en") -> dict:
     ``fnum`` writes a number the way the person reads it, ``lang`` is the language of the page (the catalog has English and German, else English)."""
     units = v["scan"]["units"]
     for row in v["others"]:
+        _aside_word(row, t, lang)
+    for row in v.get("all") or ():
         _aside_word(row, t, lang)
     units.sort(key=lambda x: not x["codes"])  # (what has a fault comes first; the order of the plugin is kept within both groups)
     for unit in units:

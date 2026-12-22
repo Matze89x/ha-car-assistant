@@ -184,18 +184,18 @@ def test_one_code_and_one_time_are_said_in_the_singular_in_every_language(api):
     token = setup(api)
     for body in (_scan(2, {"code": "P0300", "count": 1}, {"code": "P0301", "count": 4}), _scan(1, {"code": "P0300"})):
         assert api.post("/api/v1/vehicles/1/scan", headers=hdr(token), json=body).status_code == 200
-    for lang, once, many, one_code in (
-        ("en", "once", "4 times", "1 code"),
-        ("de", "einmal", "4-mal", "1 Code"),
-        ("pl", "raz", "4 razy", "1 kod"),
+    for lang, once, many in (
+        ("en", "once", "4 times"),
+        ("de", "einmal", "4-mal"),
+        ("pl", "raz", "4 razy"),
     ):
         api.post("/settings/language", data={"language": lang})
         older = api.get(
             f"/v/{slug(1)}/security?tab=diagnosis&scan=1", follow_redirects=True
         ).text  # the first scan: the frequency of its codes
         assert re.search(rf"<dd>{once}</dd>", older) and re.search(rf"<dd>{many}</dd>", older), lang  # (never '1 times')
-        page = api.get(f"/v/{slug(1)}/security?tab=diagnosis", follow_redirects=True).text  # the list of scans: how many codes each had
-        assert re.search(rf'class="badge[^"]*">{one_code}</span>', page), lang  # (never '1 codes')
+        page = api.get(f"/v/{slug(1)}/security?tab=diagnosis", follow_redirects=True).text  # the result: one code in the newest scan
+        assert not re.search(r">1 (codes|Codes|kody|kodów)<", page) and "1 fault codes" not in page, lang
 
 
 def test_the_hint_is_only_there_when_a_code_was_explained(api):
@@ -845,8 +845,8 @@ def test_the_tab_before_during_and_after_a_diagnosis(client, scanner):
         "Ready for the diagnosis" in ready and "dg-unit" not in ready and "P0171" not in ready
     )  # the scans there are history, not the state of the car now
     assert (
-        ready.count('class="dg-hist"') == 1 and ready.count("<li><a ") == 2 and ready.count(action) == 1
-    )  # the history is there, the way to a new diagnosis too
+        ready.count("<li><a ") == 1 and ready.count(action) == 1
+    )  # one way to the last result (no list of whole scans), the way to a new diagnosis too
     assert client.post(f"/v/{slug(vid)}/plugins/{pk}/button/scan", data={}).status_code == 303
     waiting = client.get(base).text
     assert "Request sent" in waiting and "sh-spin" in waiting and action not in waiting and 'class="dg-hist"' not in waiting
@@ -866,9 +866,7 @@ def test_the_tab_before_during_and_after_a_diagnosis(client, scanner):
     )  # 7E0 with codes, 710 clean
     assert done.index("P0171") < done.index("Gateway")  # the unit with faults first
     assert done.count("data-cmd-dialog") == 1  # the one unit with codes can be cleared; a clean one has nothing to clear
-    assert 'class="dg-hist"' in done and done.rindex('class="dg-hist"') > done.rindex(
-        'class="sub-card dg-unit'
-    )  # the history is the last window
+    assert "<li><a " not in done  # (no list of whole scans under a result)
     older = client.get(base + "&scan=1").text
     assert (
         "Read out on" in older and "Earlier diagnosis" in older and "data-cmd-dialog" not in older and "How it works" not in older
@@ -1052,9 +1050,7 @@ def test_the_tab_shows_what_the_plugin_says_while_it_waits(client, scanner):
         )
     reading = client.get(base).text
     assert "Diagnosis running" in reading and "Reading fault codes · 1/3" in reading and "dg-clock" not in reading
-    assert (
-        "Control units found so far" in reading and reading.count('class="dg-row"') == 5
-    )  # (the four units and the one row of the request log)
+    assert "Control units found so far" in reading and reading.count('class="dg-row"') == 4  # (the four units)
     assert "4 codes" in reading and "Reading ..." in reading and "No answer" in reading and "Clean" in reading
     assert (
         reading.index("Engine") < reading.index("Transmission") < reading.index("Brakes") < reading.index("Climate")

@@ -370,24 +370,14 @@ def test_a_stalled_tile_names_what_was_read(client, scanner):
     assert words["resend"] and "scx.stalled_read" in words["sub"]
 
 
-def test_the_request_log_fold_is_collapsed_and_only_for_those_who_may_manage(client, scanner, monkeypatch):
-    from carassistant import nav_web
-
+def test_the_page_shows_no_request_log_but_it_is_still_kept(client, scanner):
     vid, pk, _sent = scanner
-    base = f"/v/{slug(vid)}/security?tab=diagnosis"
     _put(vid, _scan(5, "P0420"))
-    assert "Request log" not in client.get(base).text  # nothing asked yet
     _press(client, vid, pk)
-    for _ in range(12):
-        with db.tx() as conn:
-            scanlog.request(conn, vid, "quick", "ann", {}, False, "refused for a test")
-    page = client.get(base).text
-    fold = page.split('class="sub-card dg-rlog"')[1].split("</details>")[0]
-    assert "Request log" in page and 'class="sub-card dg-rlog" open' not in page  # collapsed
-    assert fold.count('class="dg-row"') == scanlog.SHOWN and "Quick search" in fold and "Error" in fold and "refused for a test" in fold
-    assert "Full search" not in fold  # (the oldest rows are not in the last ten)
-    monkeypatch.setattr(nav_web, "_may_manage", lambda request: False)
-    assert "Request log" not in client.get(base).text
+    page = client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text
+    assert "Request log" not in page and "dg-rlog" not in page
+    with db.tx() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM scan_requests WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 1
 
 
 def test_the_discard_and_the_log_follow_the_403_rule_that_exists(client, scanner, monkeypatch):

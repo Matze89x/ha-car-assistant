@@ -75,7 +75,7 @@ def test_standard_answers_are_said_in_words():
     assert ds.explain("41 42 30 70") == ("dgs.v_volt", "12.4 V")
     assert ds.explain("43 01 01 71") == ("dgs.v_codes", "P0171")
     assert ds.explain("43 00") == ("dgs.v_nocodes", "")
-    assert ds.explain("NO DATA") is None and ds.explain("41 0C 1A") is None
+    assert ds.explain("NO DATA")[0] == "dgs.plug_nodata" and ds.explain("41 0C 1A") is None
 
 
 def test_a_typed_line_is_never_a_clearing_command():

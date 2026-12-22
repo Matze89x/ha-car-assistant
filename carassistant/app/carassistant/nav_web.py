@@ -478,7 +478,6 @@ def _security(request: Request, vid: int, scan: int | None, tab: str | None, own
         diag_driving = bool(scan_btn) and scanlog.context(conn, vid).get(
             "driving", False
         )  # the car is driving: a full search is best done standing
-        diag_log = scanlog.view(conn, vid, t, regional.fdatetime) if _may_manage(request) and scan_btn else []
         car_reports = bool(live)  # the car sends something: then "no messages" is what it says (a car without a live source says nothing)
         has_car = bool(view and (view.get("headline") or view.get("lock"))) or bool(car_msgs) or bool(car_stored) or car_reports
         if connect_btn and linked_ok and diag_phase == "done":
@@ -529,7 +528,6 @@ def _security(request: Request, vid: int, scan: int | None, tab: str | None, own
             diag_words=diag_words,
             diag_partial=diag_partial,
             diag_driving=diag_driving,
-            diag_log=diag_log,
             sec_tab=chosen,  # (``tab`` is the page of the navigation)
             section_tabs=tabs,
         )
