@@ -468,6 +468,7 @@ a.wd:active { background: rgba(var(--fg-rgb),.1); }
 .wd-b { display: flex; flex-direction: column; min-width: 0; }
 .wd-v { font: 700 21px/1.2 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.01em; overflow-wrap: break-word; hyphens: manual; }  /* a line breaks at a gap only; a word breaks inside only when it is wider than the tile itself (owner, 2026-11-29: never "Clea-/ner") */
 .wd-v.wd-fixed { overflow-wrap: normal; hyphens: manual; text-wrap: balance; }  /* a fixed short status ("All good") never breaks inside a word: it wraps at the gap only ("Alles in / Ordnung"); only a long title keeps the syllable breaks */
+@media (max-width: 360px) { .wd-v.wd-fixed { font-size: 18px; } }
 .wd-v small { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .wd-s { color: var(--muted); }
 .wd.st-soon .wd-v { color: var(--soon); }
