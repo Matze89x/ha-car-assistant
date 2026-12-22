@@ -7,7 +7,7 @@ import threading
 import time
 from datetime import datetime
 
-from . import appupdate, autoupdate, cleanup, config, connector, db, events, habridge, notify, regional, simulator
+from . import appupdate, autoupdate, cleanup, config, connector, db, events, habridge, notify, regional, simulator, trips
 from .mqtt_ha import publisher
 
 log = logging.getLogger(__name__)
@@ -31,10 +31,28 @@ def maintain(conn) -> None:
         log.exception("Database maintenance failed")
 
 
+def close_drives() -> None:
+    """A parked car sends nothing more: its drive ends by time alone, so somebody has to look - else the trip and its message wait for the next delivery
+    or the next visit of the trips page."""
+    with db.tx() as conn:
+        cars = [r[0] for r in conn.execute("SELECT DISTINCT vehicle_id FROM vehicle_track WHERE trip_id IS NULL")]
+    for vid in cars:
+        try:
+            with db.tx() as conn:
+                conn.execute("BEGIN IMMEDIATE")  # (never two that turn the same points into a trip)
+                trips.from_track_when_changed(conn, vid)  # (at most once a minute while nothing new has come)
+        except Exception:
+            log.exception("A drive could not be closed")
+
+
 def run_once(state: dict[str, float], now: float) -> None:
     regional.apply()  # the worker follows the system time zone, too
     changed = events.dirty.is_set()
     events.dirty.clear()
+    try:
+        close_drives()  # before the messages below: "trip finished" goes out in this same pass
+    except Exception:
+        log.exception("Looking for ended drives failed")
     with db.tx() as conn:
         if config.mqtt_discovery_enabled() and (changed or now - state["publish"] >= PUBLISH_SECONDS):
             state["publish"] = now

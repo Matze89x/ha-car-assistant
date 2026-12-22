@@ -4,6 +4,9 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.4 Beta
+- **Important bug fix:** A parked car's drive became a trip, and "trip finished" was sent, only when new data arrived or the Trips page was opened. The app now closes it by itself about ten minutes after the last position.
+
 ## 0.9.3 Beta
 - **Important bug fix:** With two lists of own rows in one plugin, the conversion of a new row could land on a row of the other list, and two new rows without a name could get the same id.
 - **Important bug fix:** A new row started with a leftover formula. Conversions no row can use are removed once with this update; please check the conversions of rows you added with 0.9.2.
