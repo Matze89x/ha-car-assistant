@@ -277,3 +277,44 @@ def test_a_newer_copy_with_a_new_version_of_the_app_replaces_what_was_read_onlin
         before = conn.execute("SELECT checked_at FROM sources WHERE id = ?", (_default(),)).fetchone()[0]
         sources.seed_bundled(conn)  # the same version again: nothing to do
         assert conn.execute("SELECT checked_at FROM sources WHERE id = ?", (_default(),)).fetchone()[0] == before
+
+
+def _publish(net, version: str, jar: str) -> list[dict]:
+    """A new release of ``demo-one`` on the fake server: the index and the description name the same new files."""
+    import hashlib
+
+    blob = f"zip {version}".encode()
+    files = [{"name": "extra.jar", "sha256": jar * 64, "size": 3}]
+    entry = {"id": "demo-one", "name": "Demo One", "version": version, "sha256": hashlib.sha256(blob).hexdigest(), "files": files}
+    manifest = {"id": "demo-one", "kind": "plugin", "name": "Demo One", "version": version}
+    net.files["plugins/index.json"] = json.dumps({"packages": [entry]}).encode()
+    net.files["plugins/demo-one/plugin.json"] = json.dumps(manifest).encode()
+    net.files["plugins/demo-one/package.zip"] = blob
+    return files
+
+
+def test_an_update_right_after_a_release_reads_the_description_that_fits_the_index(client, net):
+    """Seen with a real package: the index was new, the description of ten minutes ago was not - the checksums did not fit and the update said so."""
+    sid = _source(client)
+    _publish(net, "1", "a")
+    with db.tx() as conn:
+        assert sources.fetch_manifest(conn, sid, "plugin", "demo-one")["version"] == "1"
+    _publish(net, "2", "b")
+    with db.tx() as conn:
+        sources._load_index(conn, sources.get(conn, sid), "plugins/index.json", fresh=True)  # the list is new, the description still cached
+        assert sources.fetch_manifest(conn, sid, "plugin", "demo-one")["version"] == "2"
+
+
+def test_an_older_list_in_the_cache_is_read_again_before_a_package_is_refused(client, net):
+    sid = _source(client)
+    _publish(net, "1", "a")
+    with db.tx() as conn:
+        sources._load_index(conn, sources.get(conn, sid), "plugins/index.json", fresh=True)
+    files = _publish(net, "2", "b")  # the description the caller holds is newer than the cached list
+    with db.tx() as conn:
+        raw, _sha = sources.fetch_package(conn, sid, "plugin", "demo-one", files)
+    assert raw == b"zip 2"
+    with db.tx() as conn, pytest.raises(sources.SourceError):
+        sources.fetch_package(
+            conn, sid, "plugin", "demo-one", [{"name": "extra.jar", "sha256": "c" * 64, "size": 3}]
+        )  # a file the source never named

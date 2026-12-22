@@ -560,7 +560,8 @@ MAX_PACKAGE_ZIP = 40_000_000  # a package with a service: its code (and perhaps 
 
 def fetch_package(conn: sqlite3.Connection, source_id: int, kind: str, pkg_id: str, files: list[dict] | None = None) -> tuple[bytes, str]:
     """The ``package.zip`` of a package with a service and its sha256. The index of the source must name that sha256 and the file must match it,
-    otherwise nothing is returned (``err.src_hash``). An index that is a few minutes old and does not fit is read once more, asked afresh."""
+    otherwise nothing is returned (``err.src_hash``). An index that is a few minutes old and does not fit - the zip, or the files of the description - is
+    read once more, asked afresh."""
     source = get(conn, source_id)
     if source is None or kind not in KINDS or not addons.ID.match(pkg_id):
         raise SourceError("err.src_missing")
@@ -574,7 +575,9 @@ def fetch_package(conn: sqlite3.Connection, source_id: int, kind: str, pkg_id: s
             (f.get("name"), str(f.get("sha256", "")).lower(), f.get("size")) for f in (entry.get("files") or []) if isinstance(f, dict)
         }
         if any((f["name"], f["sha256"], f["size"]) not in listed for f in files or []):
-            raise SourceError("err.src_hash")  # the index must name every file with the same checksum and size
+            if fresh:
+                raise SourceError("err.src_hash")  # the index must name every file with the same checksum and size
+            continue
         conn.commit()  # what the index just wrote is kept now: the arrival of a big package takes a while and must not hold the write lock of the whole database
         raw = _read(conn, source, f"{FOLDER[kind]}/{pkg_id}/package.zip", MAX_PACKAGE_ZIP)
         digest = hashlib.sha256(raw).hexdigest()
@@ -584,18 +587,40 @@ def fetch_package(conn: sqlite3.Connection, source_id: int, kind: str, pkg_id: s
 
 
 def fetch_manifest(conn: sqlite3.Connection, source_id: int, kind: str, pkg_id: str) -> dict:
-    """The cleaned ``plugin.json`` of one package. The folder decides the kind; the manifest id must match the folder name."""
+    """The cleaned ``plugin.json`` of one package. The folder decides the kind; the manifest id must match the folder name. A description from the cache that
+    does not fit the list of the source (another version, other files: a release came in between) is read again together with the list - before it is shown,
+    compared or installed."""
     source = get(conn, source_id)
     if source is None or kind not in KINDS or not addons.ID.match(pkg_id):
         raise SourceError("err.src_missing")
+    manifest = _manifest(conn, source, kind, pkg_id)
+    if not _listed_as(conn, source, kind, pkg_id, manifest):
+        _load_index(conn, source, f"{FOLDER[kind]}/index.json", fresh=True)
+        manifest = _manifest(conn, source, kind, pkg_id, fresh=True)
+    return manifest
+
+
+def _manifest(conn: sqlite3.Connection, source: sqlite3.Row, kind: str, pkg_id: str, fresh: bool = False) -> dict:
     try:
-        manifest = addons.parse_package(_read(conn, source, f"{FOLDER[kind]}/{pkg_id}/plugin.json"))
+        manifest = addons.parse_package(_read(conn, source, f"{FOLDER[kind]}/{pkg_id}/plugin.json", fresh=fresh))
     except addons.AddonError as exc:
         raise SourceError("err.src_format") from exc
     if manifest["id"] != pkg_id:
         raise SourceError("err.src_format")
     manifest["kind"] = kind
     return manifest
+
+
+def _listed_as(conn: sqlite3.Connection, source: sqlite3.Row, kind: str, pkg_id: str, manifest: dict) -> bool:
+    """Does the list of the source name this version and these files? True as well when it says nothing (no list, no entry)."""
+    data = _load_index(conn, source, f"{FOLDER[kind]}/index.json")
+    entry = next((e for e in _entries(data or {}, FOLDER[kind]) if isinstance(e, dict) and e.get("id") == pkg_id), None)
+    if entry is None:
+        return True
+    if entry.get("version") and str(entry["version"]) != str(manifest.get("version")):
+        return False
+    listed = {(f.get("name"), str(f.get("sha256", "")).lower(), f.get("size")) for f in (entry.get("files") or []) if isinstance(f, dict)}
+    return all((f["name"], f["sha256"], f["size"]) in listed for f in manifest.get("files") or [])
 
 
 LANG = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?")
