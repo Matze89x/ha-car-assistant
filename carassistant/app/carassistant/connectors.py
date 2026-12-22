@@ -288,6 +288,44 @@ def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: 
     return True
 
 
+OLDER = "ignored (older than the stored value)"  # the answer for a value that was measured before the different one that is stored
+
+
+def _answer_of(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, kept: bool) -> str:
+    """What the answer says about a value ``_store`` was given. Not kept means a newer measurement is there - no loss when it says the very same."""
+    if kept:
+        return "stored"
+    row = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = ?", (vehicle_id, key)).fetchone()
+    return "stored" if row["value"] == value else OLDER
+
+
+def _store_group(
+    conn: sqlite3.Connection, vehicle_id: int, key: str, merged: dict, sent: dict, at: str | None, adds: bool = True
+) -> tuple[str, set[str] | None]:
+    """``_store`` for an object (tyres, doors, windows, lights, warnings): ``merged`` = what is stored with the names ``sent`` put in. The object has ONE time,
+    that of its newest report. A delivery that was measured before it loses against the names that are stored, but a name that is not stored yet cannot replace
+    anything: it is added, and the time stays. Not added: a message that went after this delivery was measured, and nothing at all with ``adds`` = False (a
+    resent backlog - it runs oldest first, so the oldest state of a name would stay, and a message that is gone would be back).
+    Returns ``(the answer, None = stored as a whole, else the names added)``."""
+    if _store(conn, vehicle_id, key, json.dumps(merged, sort_keys=True), at):
+        return "stored", None
+    row = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = ?", (vehicle_id, key)).fetchone()
+    held = {"tyre_pressure_bar": status.parse_numbers, "warnings": status.parse_warnings}.get(key, status.parse_flags)(row["value"])
+    new = [name for name in merged if name not in held] if adds else []
+    if new and key == "warnings":
+        rows = conn.execute("SELECT code FROM vehicle_messages WHERE vehicle_id = ? AND cleared_at >= ?", (vehicle_id, at))
+        gone = {r["code"] for r in rows}
+        new = [name for name in new if name not in gone]
+    new = new[: max(0, (MAX_WARNINGS if key == "warnings" else MAX_CLOSURES) - len(held))]
+    if new:
+        conn.execute(
+            "UPDATE live SET value = ? WHERE vehicle_id = ? AND key = ?",
+            (json.dumps({**held, **{name: merged[name] for name in new}}, sort_keys=True), vehicle_id, key),
+        )
+    lost = any(held.get(name) != merged.get(name) for name in sent if name not in new)
+    return (OLDER if lost and not new else "stored"), set(new)
+
+
 def _watch(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after, at: str | None = None) -> None:
     """A watched reading was stored: a tank that jumped is a refuel, a battery that starts / stops charging is a charging session. The person is
     told at once when something was noticed. Noticing must never break storing the reading."""
@@ -693,10 +731,13 @@ def _iso(ts: object) -> str:
         raise ValueError from exc
 
 
-def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str | None = None, dedupe: bool = False) -> int:
+def ingest_track(
+    conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str | None = None, dedupe: bool = False, caller: int | None = None
+) -> int:
     """Store positions of a drive: ``{"points": [{"ts", "lat", "lon", "speed_kmh"}]}`` (``ts`` optional = now). The newest point also
     becomes the car's current position and speed. ``src``: who delivers them (``deliverer`` - plugin and version); every point keeps it, and a trip
-    made from the points says it. ``dedupe`` (a resend, see the batch): a point with a time of its own that is already stored (same time and place) is not stored again."""
+    made from the points says it. ``dedupe`` (a resend, see the batch): a point with a time of its own that is already stored (same time and place) is not stored again.
+    ``caller`` = the install that sends: a current position or speed that ANOTHER plugin has taken (claims.py) is left as it is; the points are kept."""
     points = data.get("points") if isinstance(data, dict) else None
     if not isinstance(points, list) or not 0 < len(points) <= MAX_TRACK_POINTS:
         raise ApiError("invalid_value", f"'points' must be a list of 1 to {MAX_TRACK_POINTS} items.", 422)
@@ -742,13 +783,30 @@ def ingest_track(conn: sqlite3.Connection, vehicle_id: int, data: dict, src: str
         )
     newest = max(rows, key=lambda r: r[1])
     at = newest[1] if any(timed) else None  # the point's own time, when it has one
-    _store(conn, vehicle_id, "position", f"{newest[2]:.6f},{newest[3]:.6f}", at)
-    if newest[4] is not None:
-        _store(conn, vehicle_id, "speed_kmh", f"{newest[4]:g}", at)
+    _follow_track(conn, vehicle_id, newest, at, caller)
     from . import trips
 
     trips.from_track(conn, vehicle_id)  # drives that have ended become trips of the log book
     return len(rows)
+
+
+def _follow_track(conn: sqlite3.Connection, vehicle_id: int, point: tuple, at: str | None, caller: int | None) -> None:
+    """The newest point of a track (a row of ``ingest_track``) as the car's current position and speed, as far as the sender may set them."""
+    from . import claims
+
+    values = {"position": f"{point[2]:.6f},{point[3]:.6f}"}
+    if point[4] is not None:
+        values["speed_kmh"] = f"{point[4]:g}"
+    free, taken = claims.guard(conn, vehicle_id, values, caller)
+    _note_ignored(conn, vehicle_id, caller, {field: f"ignored (taken by {who})" for field, who in taken.items()})
+    if "position" in free:
+        was = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'position'", (vehicle_id,)).fetchone()
+        if _store(conn, vehicle_id, "position", free["position"], at) and was and _apart(was["value"], point[2], point[3]):
+            conn.execute(  # the car has moved on: a town or street of before belongs to the old spot
+                "DELETE FROM live WHERE vehicle_id = ? AND key IN ('place', 'street') AND updated < ?", (vehicle_id, at or _now())
+            )
+    if "speed_kmh" in free:
+        _store(conn, vehicle_id, "speed_kmh", free["speed_kmh"], at)
 
 
 def read_track(conn: sqlite3.Connection, vehicle_id: int, since: str | None, limit: int) -> list[dict]:
@@ -1150,13 +1208,19 @@ def ingest_signal_history(conn: sqlite3.Connection, vehicle_id: int, entries: li
         raise ApiError("invalid_value", f"At most {MAX_SIGNALS} signals per vehicle.", 422)
     kept = 0
     for at, name, value in clean:
-        done = conn.execute(
-            "INSERT INTO vehicle_signals(vehicle_id, name, value, updated) VALUES(?,?,?,?) "
-            "ON CONFLICT(vehicle_id, name) DO UPDATE SET value = excluded.value, updated = excluded.updated WHERE excluded.updated >= vehicle_signals.updated",
-            (vehicle_id, name, value, at),
-        )
-        kept += done.rowcount
+        kept += _put_signal(conn, vehicle_id, name, value, at, older_loses=True)
     return kept, len(clean) - kept
+
+
+def _put_signal(conn: sqlite3.Connection, vehicle_id: int, name: str, value: str, at: str, older_loses: bool) -> int:
+    """Write one signal with its time; ``older_loses``: a value with a measured time never replaces a newer one. Returns how many rows it changed."""
+    sql = (
+        "INSERT INTO vehicle_signals(vehicle_id, name, value, updated) VALUES(?,?,?,?) "
+        "ON CONFLICT(vehicle_id, name) DO UPDATE SET value = excluded.value, updated = excluded.updated"
+    )
+    if older_loses:
+        sql += " WHERE excluded.updated >= vehicle_signals.updated"
+    return conn.execute(sql, (vehicle_id, name, value, at)).rowcount
 
 
 def drop_traces(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, names: list[str]) -> None:
@@ -1170,28 +1234,26 @@ def drop_traces(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, names:
     linkmap.forget_names(conn, vehicle_id, addon_id, [f"signals.{name}" for name in names])
 
 
-def ingest_signals(conn: sqlite3.Connection, vehicle_id: int, data: dict) -> int:
+def ingest_signals(conn: sqlite3.Connection, vehicle_id: int, data: dict, stamp: str | None = None) -> int:
     """Park free, car-specific values: ``{"signals": {"name": value | null}}``. Names are lower-case with ``_`` and ``.``; ``null`` removes one.
     The app only keeps and shows them (Debug page, read back); it does not interpret them - a name that is a channel (``CHANNEL_NAMES``) is stored there
-    as well by the caller (connectors_web._attach_channels)."""
+    as well by the caller (connectors_web._attach_channels). ``stamp``: the time of a delivery that has one (a batch): its values carry it and a newer one
+    stays; a removal leaves a value that was written after that time (a few minutes of a clock that runs slow aside)."""
     signals = data.get("signals") if isinstance(data, dict) else None
     if not isinstance(signals, dict) or not signals:
         raise ApiError("invalid_value", "'signals' must be an object like {\"my_plugin.boost\": 1.2}.", 422)
     clean: dict[str, str | None] = {name: _signal_value(name, value) for name, value in signals.items()}
-    have = {r["name"] for r in conn.execute("SELECT name FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))}
-    final = (have | {n for n, v in clean.items() if v is not None}) - {n for n, v in clean.items() if v is None}
-    if len(final) > MAX_SIGNALS:
+    have = {r["name"]: r["updated"] for r in conn.execute("SELECT name, updated FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))}
+    until = (datetime.fromisoformat(stamp) + HISTORY_FUTURE_SLACK).isoformat(timespec="seconds") if stamp else None
+    gone = {n for n, v in clean.items() if v is None and (until is None or have.get(n, "") <= until)}
+    if len((set(have) | {n for n, v in clean.items() if v is not None}) - gone) > MAX_SIGNALS:
         raise ApiError("invalid_value", f"At most {MAX_SIGNALS} signals per vehicle.", 422)
     now = _now()
     for name, value in clean.items():
-        if value is None:
+        if name in gone:
             conn.execute("DELETE FROM vehicle_signals WHERE vehicle_id = ? AND name = ?", (vehicle_id, name))
-        else:
-            conn.execute(
-                "INSERT INTO vehicle_signals(vehicle_id, name, value, updated) VALUES(?,?,?,?) "
-                "ON CONFLICT(vehicle_id, name) DO UPDATE SET value = excluded.value, updated = excluded.updated",
-                (vehicle_id, name, value, now),
-            )
+        elif value is not None:
+            _put_signal(conn, vehicle_id, name, value, stamp or now, older_loses=stamp is not None)
     return len(clean)
 
 
@@ -1683,6 +1745,48 @@ def channel_reader(conn: sqlite3.Connection, vehicle_id: int):
     return read
 
 
+# the fields of a refused delivery are tried one by one in the order ``_ingest`` stores them: a position before the town and street that name it, the charge
+# level before "charging" ends, the ignition last (it can end a drive)
+_ONE_BY_ONE = (
+    "odometer_km",
+    *NUMBERS,
+    *BOOLS,
+    "position",
+    *TEXTS,
+    "tyre_pressure_bar",
+    "doors",
+    "windows",
+    "lights",
+    "warnings",
+    "locked",
+    "ignition",
+)
+
+
+def ingest_each(
+    conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, caller: int | None = None, close_drives: bool = True
+) -> tuple[dict[str, str], dict[str, str]]:
+    """``ingest`` for a sender that cannot correct itself (a resent history, a connector, the Home Assistant bridge): one refused value does not cost the
+    others -> ``(what became of each field, {field: why it was refused})``. A delivery that is refused as a whole is tried again field by field, with the same
+    time. Never past the VIN: it is looked at first, on its own, and when it is not accepted NOTHING of the delivery is stored (``ApiError``, as from
+    ``ingest``)."""
+    try:
+        return ingest(conn, vehicle_id, data, source, caller, close_drives), {}
+    except ApiError as exc:
+        if exc.code == "vin_mismatch":
+            raise
+    stamp = {"measured_at": data["measured_at"]} if "measured_at" in data else {}
+    result = ingest(conn, vehicle_id, {"vin": data["vin"], **stamp}, source, caller, close_drives) if "vin" in data else {}
+    refused: dict[str, str] = {}
+    fields = [f for f in data if f not in ("vin", "measured_at")]
+    for field in sorted(fields, key=lambda f: _ONE_BY_ONE.index(f) if f in _ONE_BY_ONE else len(_ONE_BY_ONE)):
+        try:
+            result.update(ingest(conn, vehicle_id, {field: data[field], **stamp}, source, caller, close_drives))
+        except ApiError as exc:
+            refused[field] = exc.message
+    return result, refused
+
+
 def ingest(
     conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, caller: int | None = None, close_drives: bool = True
 ) -> dict[str, str]:
@@ -1800,27 +1904,28 @@ def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, 
             result["odometer_km"] = "stored"
         else:
             result["odometer_km"] = "ignored (not higher than the known reading)"
+
+    def keep(field: str, key: str, value: str) -> bool:
+        kept = _store(conn, vehicle_id, key, value, at)
+        result[field] = _answer_of(conn, vehicle_id, key, value, kept)
+        return kept
+
     for key, value in numbers.items():
         if value is not None:
-            _store(conn, vehicle_id, NUMBERS[key][0], f"{value:.0f}" if key in ("fuel_level_pct", "range_km") else f"{value:g}", at)
-            result[key] = "stored"
+            keep(key, NUMBERS[key][0], f"{value:.0f}" if key in ("fuel_level_pct", "range_km") else f"{value:g}")
     for key, value in bools.items():
         if value is not None:
-            _store(conn, vehicle_id, key, "yes" if value else "no", at)
-            result[key] = "stored"
+            keep(key, key, "yes" if value else "no")
     late = set()  # measured before what is stored: it names nothing
     for key, text in texts.items():
-        if text is not None:
-            if not _store(conn, vehicle_id, TEXTS[key][0], text, at):
-                late.add(key)
-            result[key] = "stored"
+        if text is not None and not keep(key, TEXTS[key][0], text):
+            late.add(key)
+    adds = close_drives  # (False = a resent backlog: it puts no new name into a group that is newer - _store_group)
     if tyres is not None:
-        _store(conn, vehicle_id, "tyre_pressure_bar", json.dumps(tyres, sort_keys=True), at)
-        result["tyre_pressure_bar"] = "stored"
+        result["tyre_pressure_bar"], _ = _store_group(conn, vehicle_id, "tyre_pressure_bar", tyres, data["tyre_pressure_bar"], at, adds)
     if lat is not None:
         was = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'position'", (vehicle_id,)).fetchone()
-        moved = _store(conn, vehicle_id, "position", f"{lat:.6f},{lon:.6f}", at) and was and _apart(was["value"], lat, lon)
-        result["position"] = "stored"
+        moved = keep("position", "position", f"{lat:.6f},{lon:.6f}") and was and _apart(was["value"], lat, lon)
         for key in ("place", "street"):  # the single values follow the position: the new name, or none after the car has moved on
             if names[key]:
                 _store(conn, vehicle_id, key, names[key], at)
@@ -1841,23 +1946,18 @@ def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, 
 
             places.set_part(conn, *(float(part) for part in spot["value"].split(",")), alone.get("place"), alone.get("street"))
     if ign is not None:
-        _store(conn, vehicle_id, "ignition", "on" if ign else "off", at)
-        result["ignition"] = "stored"
+        keep("ignition", "ignition", "on" if ign else "off")
     if locked is not None:
-        _store(conn, vehicle_id, "locked", "locked" if locked else "unlocked", at)
-        result["locked"] = "stored"
+        keep("locked", "locked", "locked" if locked else "unlocked")
     for key, merged in (("doors", doors), ("windows", windows), ("lights", lights)):
         if merged is not None:
-            _store(conn, vehicle_id, key, json.dumps(merged, sort_keys=True), at)
-            result[key] = "stored"
+            result[key], _ = _store_group(conn, vehicle_id, key, merged, data[key], at, adds)
     if warnings is not None:
-        kept = _store(conn, vehicle_id, "warnings", json.dumps(warnings, sort_keys=True), at)
-        result["warnings"] = "stored"
+        result["warnings"], added = _store_group(conn, vehicle_id, "warnings", warnings, data["warnings"], at, adds)
         now_there = conn.execute("SELECT value FROM live WHERE vehicle_id = ? AND key = 'warnings'", (vehicle_id,)).fetchone()
         # the history of the messages follows what is stored now; what an OLDER report says besides the texts does not overwrite what a newer one said
-        messages.sync(
-            conn, vehicle_id, status.parse_warnings(now_there["value"] if now_there else None), warning_details if kept else {}, at
-        )
+        details = warning_details if added is None else {code: d for code, d in warning_details.items() if code in added}
+        messages.sync(conn, vehicle_id, status.parse_warnings(now_there["value"] if now_there else None), details, at)
     from . import trips
 
     if close_drives or ign is not None:  # (an ignition can end a drive at this very moment)

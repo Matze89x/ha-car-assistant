@@ -4,6 +4,40 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.5 Beta
+- **Security:** A plugin's service could put a link into its own data folder, make the app write through it and so gain the rights of the app. The app no longer follows such links.
+- **Security:** Only the administrator can add plugins and integrations in the setup step of a new car.
+- **Security:** A device locked with the passcode now also locks the pages and actions of plugin services.
+- **Security:** A crafted sign-in link could lead to another website after signing in with a passkey.
+- **Security:** Users who are not the administrator no longer see the values a plugin sent in the tables of the Log, Debug and Raw data pages and in the rows of its settings.
+- **Important bug fix:** A factory reset could take the right to run away from the system's Python; plugins, or the app, then did not start again until the add-on was rebuilt.
+- **Important bug fix:** An amount typed with a thousands mark (1.200) was saved as 1.20; after a refused save in another currency, older fill-ups could be converted a second time.
+- **Important bug fix:** A mistyped tyre pressure (24 instead of 2.4) deleted the stored values; it is now refused with a message.
+- **Important bug fix:** One refused value dropped the other values too: resent data of the same moment, or everything a connector read.
+- **Important bug fix:** A drive did not end at once when the car sent its position one more time just after the ignition went off; a stop of a few minutes then joined two drives and no message came.
+- **Important bug fix:** A drive with more than ten minutes without signal no longer stays split in two: the positions delivered later join the same drive.
+- **Important bug fix:** A message (also the alarm) that could not be sent was taken as sent when the same text came up again within three minutes.
+- **Important bug fix:** After a refused save of a plugin's settings the typed conversions were lost, and with two boxes for one channel the unused one could win.
+- **Fixed:** A tyre, door, window, light or warning measured earlier than the others is no longer lost. An outdated value is now answered `ignored (older than the stored value)` instead of `stored`.
+- **Fixed:** A delayed delivery that removes a signal no longer overwrites or removes newer values.
+- **Fixed:** A track no longer changes position or speed when another plugin holds them; when it moves the car, the old town and street go.
+- **Fixed:** Home Assistant plugin: nothing is stored while the chosen VIN entity does not match the car; a chosen town or street stays after the car moves.
+- **Fixed:** Values sent through `signals` reach the Home Assistant sensors at once, and a refused `history` entry is reported also with `return=minimal`.
+- **Fixed:** Plugin services now receive the documented headers `X-CA-Vehicle` and `X-CA-User`, and find settings they write themselves in their settings file at once.
+- **Fixed:** The app's own CSV files of trips and fill-ups are read back correctly in every language.
+- **Fixed:** A repeating appointment opened from the calendar keeps its repetition, and a refused save on the tyre page keeps what was typed.
+- **Fixed:** A contract booked from a scanned paper gets the end reminder; a part not yet fitted stores no odometer reading; the price per extra kilometre keeps its decimals.
+- **Fixed:** Every update of a plugin or integration left its old copy on the disk; a factory reset left safety copies, uploads, imports, map pictures and deleted database rows. Now nothing unused stays.
+- **Fixed:** Hints, texts and manuals that said something the app does not do (tokens, recovery codes, forgotten password, names of settings) are corrected.
+- **Fixed:** No line is drawn above the first switch at the top of a settings window.
+- **Fixed:** A table page shows yes / no as a mark and heads a group of choices with its words, not with the stored short name.
+- **Fixed:** The sort handle of a row you can sort reaches over the whole row, its open fields included.
+- **Fixed:** A plugin with nothing to fill in is no longer offered to be set up.
+- **Improved:** Settings pages of large plugins are much smaller, each delivery of a plugin costs less, and saving without a change no longer restarts its service.
+- **Improved:** The sort handle of a row you can sort wears the colour of the row.
+- **Improved:** After a car is restored, its old drives are compacted at once; an answer of a plugin's service that is too large is said in the plugin's log.
+- **Changed:** A plugin no longer gets a link in *More* or a place in the bottom bar (its settings card for that is gone; the same pages no longer show twice); open its pages from its card. Integrations keep their links.
+
 ## 0.9.4 Beta
 - **Important bug fix:** A parked car's drive became a trip, and "trip finished" was sent, only when new data arrived or the Trips page was opened. The app now closes it by itself about ten minutes after the last position.
 

@@ -629,14 +629,18 @@ def fnum(value, digits: int = 0) -> str:
         return str(value)
 
 
-def money_in(value) -> str:
-    """An amount for an INPUT field: always two decimals (88.80, never 88.8), the decimal sign of the language, no thousands sign (the field is read back as it stands)."""
+def money_in(value, fine: bool = False) -> str:
+    """An amount for an INPUT field: always two decimals (88.80, never 88.8), the decimal sign of the language, no thousands sign (the field is read back as it stands).
+    ``fine``: a price per unit keeps up to four (0.125 stays 0.125, or saving the entry unchanged would alter it)."""
     if value is None or value == "":
         return ""
     try:
-        text = f"{float(value):.2f}"
+        number = float(value)
     except (TypeError, ValueError):
         return str(value)
+    text = f"{number:.2f}"
+    if fine and float(text) != round(number, 4):
+        text = f"{number:.4f}".rstrip("0")
     return i18n.decimal_text(text, config.language())
 
 
@@ -1934,6 +1938,7 @@ def remove_vehicle(vid: int) -> None:
     from . import manual, oauth, vehiclebackup
 
     with db.tx() as conn:
+        slug = (conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone() or {"slug": None})["slug"]
         installs = [a for a in addons_mod.list_for(conn, vid) if addons_mod.needs_package(a["m"])]
         conn.execute("DELETE FROM addon_deliveries WHERE addon_pk IN (SELECT id FROM vehicle_addons WHERE vehicle_id = ?)", (vid,))
         conn.execute("DELETE FROM vehicles WHERE id = ?", (vid,))
@@ -1957,6 +1962,8 @@ def remove_vehicle(vid: int) -> None:
     appicon.reset(vid)
     for addon in installs:  # the folders of their services (token, settings, own data): the next car may get the same number
         pluginsvc.forget(addon)
+    for copy in vehiclebackup.copies_of(slug or vid):  # the copies made before a restore hold everything of this car
+        copy.unlink(missing_ok=True)
     publisher.remove_vehicle(vid)
 
 
@@ -2532,7 +2539,7 @@ def entity_page(request: Request, vid: int, key: str, form: dict | None = None, 
         extra["today_iso"] = date.today().isoformat()  # a new entry of Werkstatt starts with today's date (owner, 2026-12-22)
         extra["odo_prefill"] = (
             fnum(shown_km) if shown_km else ""
-        )  # a part that is fitted now: its odometer reading is the current one (owner, 2026-12-22)
+        )  # a part that is fitted now: app.js writes this reading when *Installed* is switched on (owner, 2026-12-22)
         extra["money_label"] = money.label
         extra["money"] = money
         extra["land"] = countries.current() or "DE"
@@ -2782,16 +2789,22 @@ def entity_list(request: Request, vid: int, key: str):
 
 
 def _save_pressure(conn: sqlite3.Connection, vid: int, season: str, texts: dict) -> None:
-    """Recommended pressures of one season (front / rear axle, normal and fully loaded), typed in the shown unit, stored in bar. Empty = removed."""
+    """Recommended pressures of one season (front / rear axle, normal and fully loaded), typed in the shown unit, stored in bar. Empty = removed; anything
+    that is no possible pressure is refused, so that a typo (``24`` for ``2,4``) never removes what is stored."""
     shown = units.of()
     values = []
     for name in ("front", "rear", "load_front", "load_rear"):
+        text = (texts.get(name) or "").strip()
+        if not text:
+            values.append(None)
+            continue
         try:
-            number = float((texts.get(name) or "").replace(",", "."))
+            bar = shown.from_p(float(text.replace(",", ".")))
         except ValueError:
-            number = None
-        bar = shown.from_p(number) if number is not None else None
-        values.append(round(bar, 2) if bar is not None and 0.5 <= bar <= 8 else None)
+            bar = None
+        if bar is None or not 0.5 <= bar <= 8:
+            raise FormError("err.pressure", "season." + season)
+        values.append(round(bar, 2))
     if not any(v is not None for v in values):
         conn.execute("DELETE FROM tire_pressure WHERE vehicle_id = ? AND season = ?", (vid, season))
     else:
@@ -2818,9 +2831,13 @@ async def tire_pressure_save(request: Request, vid: int):
     season = form.get("season", "")
     if season not in ("summer", "winter", "allseason"):
         raise HTTPException(400)
-    with db.tx() as conn:
-        vehicle_or_404(conn, vid)
-        _save_pressure(conn, vid, season, form)
+    try:
+        with db.tx() as conn:
+            vehicle_or_404(conn, vid)
+            _save_pressure(conn, vid, season, form)
+    except FormError as exc:  # the edit page comes back with what was typed, under the names of its fields
+        typed = {f"p_{season}_{n}": form.get(n, "") for n in ("front", "rear", "load_front", "load_rear")}
+        return entity_page(request, vid, "tires", {**typed, "view": season}, exc.args, status=400)
     return go(request, f"/v/{vid}/tires?ps={season}", "saved")
 
 
@@ -2924,7 +2941,7 @@ async def entity_add(request: Request, vid: int, key: str):
     entity = ENTITIES.get(key)
     if entity is None:
         raise HTTPException(404)
-    form = await form_dict(request)
+    form = entities.plain_amounts(entity, await form_dict(request))  # "1.200" is one thousand two hundred, not 1.20
     rate = await paid_rate(key, form)
     try:
         with db.tx() as conn:
@@ -2957,7 +2974,7 @@ async def entity_update(request: Request, vid: int, key: str, row_id: int):
     entity = ENTITIES.get(key)
     if entity is None:
         raise HTTPException(404)
-    form = await form_dict(request)
+    form = entities.plain_amounts(entity, await form_dict(request))  # "1.200" is one thousand two hundred, not 1.20
     rate = await paid_rate(key, form)
     try:
         with db.tx() as conn:

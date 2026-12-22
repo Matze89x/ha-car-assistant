@@ -18,8 +18,8 @@
 
 - **Plugin** - die Verbindung zu einem Auto, einer Ladestation oder einem Webdienst. Es bringt Werte herein und kann Befehle zurücktragen. Ein Plugin gehört zu **einem Auto** und hat sein eigenes *Token*.
 - **Integration** - eine zusätzliche *Seite* oder Erinnerung in der App (zum Beispiel der Additiv-Plan). Sie verbindet sich mit nichts.
-- **Quelle** - eine Liste von Paketen (Plugins, Integrationen), die du installieren kannst. Die Standard-Quelle kommt mit der App; aus einer Quelle wird nichts geholt, bis du auf *Aktualisieren* tippst.
-- **Token** - ein langes Geheimwort, das sagt: „Das ist wirklich das Plugin dieses Autos.“ Es wird **einmal** angezeigt; die App behält nur seinen Fingerabdruck.
+- **Quelle** - eine Liste von Paketen (Plugins, Integrationen), die du installieren kannst. Die Standard-Quelle kommt mit der App. Quellen werden von der täglichen Suche nach Updates gelesen (bis du sie abschaltest) und wenn du sie benutzt.
+- **Token** - ein langes Geheimwort, das sagt: „Das ist wirklich das Plugin dieses Autos.“ Es wird beim Erzeugen angezeigt; die App bewahrt es verschlüsselt auf, ein Administrator kann es auf der Einstellungsseite des Plugins wieder lesen.
 - **Verbindungsdatei** - eine kleine Datei mit der Adresse von Car Assistant, dem Token und den Einstellungen eines Plugins, die in der Einrichtung für dich gemacht wird. Du legst sie auf das Gerät, das die Daten sendet.
 
 ## Weg 0: keine Anbindung
@@ -44,9 +44,9 @@ Ab dann kommen die Werte sofort an, nicht erst alle paar Minuten. Wähle nur die
 
 Ein Plugin, das jemand für **dein Auto oder deinen Dienst** geschrieben hat, bietet eine *Quelle* an.
 
-1. *Plugins → Hinzufügen*. Die Kacheln zeigen, was die Quellen anbieten (tippe auf *Aktualisieren*, wenn nichts da ist: Vorher wird nichts geholt).
+1. *Plugins → Hinzufügen*. Die Kacheln zeigen, was die Quellen anbieten (tippe auf *Liste aktualisieren*, wenn nichts da ist).
 2. Tippe eine Kachel an. **Was es tut** sagt, was das Paket an Car Assistant sendet und von ihm liest. Ein Paket mit **eigenem Programm** oder **eigenen Dateien** zeigt außerdem, was es darf: Lies es, dann *Freigeben und installieren*. Du gibst genau diese Beschreibung frei. Ein *Aktualisieren*, das du selbst drückst, behält diese Freigabe - nichts aktualisiert sich von allein.
-3. Schalte es auf *Aktiv*, dann *Einrichten*. Es folgt eine Anleitung in drei Schritten: *Prüfen* (ist alles bereit?), *Token* (ein Token wird gemacht und **einmal** gezeigt - kopiere es) und *Dateien* (die Verbindungsdatei für das Gerät, das die Daten sendet, mit Anleitung).
+3. Schalte es auf *Aktiv*, dann *Einrichten*. Es folgt eine Anleitung in drei Schritten: *Prüfen* (ist alles bereit?), *Token* (ein Token wird gemacht und gezeigt - kopiere es) und *Dateien* (die Verbindungsdatei für das Gerät, das die Daten sendet, mit Anleitung).
 4. Lege die Datei dorthin, wo die Anleitung es sagt. Die ersten Werte kommen, sobald das Gerät sie sendet.
 
 **Installiere nur Pakete aus Quellen, denen du vertraust** - ein Paket mit Programm läuft im Add-on. Wie eine Quelle hinzukommt: [Quellen und Pakete](sources.de.md).
@@ -56,7 +56,7 @@ Ein Plugin, das jemand für **dein Auto oder deinen Dienst** geschrieben hat, bi
 Alles, was eine HTTPS-Anfrage senden kann, kann an Car Assistant melden: eine Box im Auto, ein Skript auf einem kleinen Rechner, eine Automation. Du brauchst die **Adresse** der App von außen (siehe [Zugriff von außen](web-app.de.md)), ein **Token** und die Feldnamen der [Plugin-API](api.de.md).
 
 1. Installiere ein Plugin für das Auto (*Plugins → Hinzufügen*, oder *Datei installieren* mit deiner eigenen `plugin.json`) - es gibt dem Auto sein Token.
-2. Mache in seiner Einrichtung (Schritt *Token*) das Token. Es wird **einmal** gezeigt: Kopiere es jetzt und gib es deinem Programm als `Authorization: Bearer <Token>`.
+2. Mache in seiner Einrichtung (Schritt *Token*) das Token. Kopiere es und gib es deinem Programm als `Authorization: Bearer <Token>` (ein Administrator kann es im Reiter *Allgemein* der Plugin-Einstellungen wieder lesen).
 3. Sende Werte an die App - die [Plugin-API](api.de.md) listet jedes Feld auf und gibt Beispiele. Mit [Start hier](start-here.de.md) läuft ein erstes Plugin in zehn Minuten. Ein KI-Assistent kann das Skript für dich schreiben: [Plugin mit einem KI-Assistenten schreiben](plugin-ai.de.md).
 
 Verlierst du das Token, mache ein neues: Das alte funktioniert sofort nicht mehr, und die neue Verbindungsdatei ersetzt die alte.

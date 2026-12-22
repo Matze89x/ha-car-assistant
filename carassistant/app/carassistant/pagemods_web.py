@@ -185,6 +185,8 @@ def _cell(field: dict, value) -> str:
     """One value of a table: a choice as its words, a yes / no as a word, the unit behind a number."""
     if field["type"] == "select":
         value = next((o["label"] for o in field.get("options", []) if o["value"] == value), value)
+    if field["type"] == "bool" and value not in ("", None):
+        return "✓" if str(value).lower() in ("1", "true", "yes", "on") else "–"
     if value in ("", None):
         return ""
     return f"{value} {field['unit']}" if field.get("unit") else str(value)
@@ -341,7 +343,9 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             groups, last = [], (shown[start - 1]["group"] if start else object())
             for r in piece:  # a heading row each time the group changes (a piece goes on in the group the one before ended in)
                 if page.get("group_by") and r["group"] != last:
-                    groups.append({"head": r["group"] or "-", "note": r["note"]})
+                    by = next((f for f in page["fields"] if f["key"] == page["group_by"]), None)  # a choice is headed by its words
+                    head = _cell(by, r["group"]) if by and by["type"] == "select" else r["group"]
+                    groups.append({"head": head or "-", "note": r["note"]})
                     last = r["group"]
                 groups.append(r)
             left = total - (start + len(piece))

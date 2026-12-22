@@ -20,7 +20,7 @@ A plugin's settings page is drawn by Car Assistant itself, so it looks like the 
 |---|---|---|
 | `icon` | plugin, `tab`, `section`, `group` | a symbol from the app's set (for example `settings`, `tools`, `bell-outline`, `ev-station`; all names: `python tools/check_plugin.py --icons`) |
 | `columns: 2` | `tab` | two columns of fields from tablet width (one on a phone); `section`, `group`, lists and text areas take the whole width |
-| `help` | `tab` | the info tile at the top of the tab: one or two plain sentences on what to do here (not counted among the 40 entries; translate it in `l10n`) |
+| `help` | `tab` | the info tile at the top of the tab: one or two plain sentences on what to do here (translate it in `l10n`) |
 | `l10n.<lang>.name_label` / `value_label` | `list` | the names of the two cells of a list in another language |
 | `wide: true` | a field | takes the whole width in a two-column tab |
 | `help_fold: true` | a field | the hint folds away (a tap opens it) |
@@ -64,4 +64,4 @@ A page of your service is shown in a frame. Load the app's kit with the `kit` pa
 }
 ```
 
-Check it with `python tools/check_plugin.py <folder>`: it warns about long hints, a tab that starts with a section, more than about six fields in a tab without a group and unknown icons.
+Check it with `python tools/check_plugin.py <folder>`: it warns about long hints, a tab that starts with a section, more than about eight fields in a tab without a group and unknown icons.

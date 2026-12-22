@@ -902,17 +902,21 @@ def _deliver(
         _recent.pop(k, None)
     if (user_id, title, message) in _recent and not title.startswith("Car Assistant"):
         return True, ""
-    _recent[(user_id, title, message)] = now
+    _recent[(user_id, title, message)] = now  # (before the sending: two checks at once send it once)
     if conn.in_transaction:
         conn.commit()  # (sending takes seconds: the write lock is not held meanwhile, and the marks "already sent" stay whatever comes)
-    if push_mode():
-        sent = push.send(conn, user_id, title, message, path or url, vehicle_id)
-        conn.execute(
-            "INSERT INTO notify_log(title, message, ok, error) VALUES(?,?,?,?)",
-            (title, message, int(bool(sent)), None if sent else "no device"),
-        )
-        return bool(sent), "" if sent else "no device"
-    return send(conn, title, message, service, url)
+    ok = False
+    try:
+        if push_mode():
+            ok = bool(push.send(conn, user_id, title, message, path or url, vehicle_id))
+            error = "" if ok else "no device"
+            conn.execute("INSERT INTO notify_log(title, message, ok, error) VALUES(?,?,?,?)", (title, message, int(ok), error or None))
+        else:
+            ok, error = send(conn, title, message, service, url)
+    finally:
+        if not ok:
+            _recent.pop((user_id, title, message), None)  # not sent: the next look tries again
+    return ok, error
 
 
 _trip_flag = threading.Event()

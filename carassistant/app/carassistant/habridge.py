@@ -699,15 +699,29 @@ def _charge_of_state(readings: dict[str, Reading], bound: dict[str, dict]) -> di
     return out
 
 
-def build(readings: dict[str, Reading]) -> list[tuple[str | None, dict]]:
+GROUPED = ("tyre", "closure", "warning")  # kinds whose readings are names inside ONE field of the Plugin API, and that field has one time
+
+
+def group_times(readings: dict[str, Reading]) -> dict[str, str]:
+    """``{field: time}``: the newest time among all readable entities of each grouped field. A wheel or door that reported before its sibling is sent with
+    that time, else it would count as older than the object that is stored."""
+    newest: dict[str, str] = {}
+    for key, reading in readings.items():
+        slot, _name = split(key)
+        if slot is not None and slot.kind in GROUPED and reading.ok and reading.at:
+            newest[slot.field] = max(reading.at, newest.get(slot.field, ""))
+    return newest
+
+
+def build(readings: dict[str, Reading], times: dict[str, str] | None = None) -> list[tuple[str | None, dict]]:
     """The deliveries for the Plugin API, one for each time of measurement, the oldest first (a newer value of a key makes an older one of the same key
-    obsolete: ``connectors._store`` keeps the newer one). ``readings`` = the rows that are to be sent."""
+    obsolete: ``connectors._store`` keeps the newer one). ``readings`` = the rows that are to be sent; ``times``: see ``group_times``."""
     groups: dict[str | None, dict] = {}
     for key, reading in readings.items():
         slot, name = split(key)
         if slot is None or not reading.ok:
             continue
-        data = groups.setdefault(reading.at, {})
+        data = groups.setdefault((times or {}).get(slot.field, reading.at), {})
         if slot.kind == "position":
             data["position"] = {"lat": reading.value[0], "lon": reading.value[1]}
         elif slot.kind == "tyre":
@@ -722,23 +736,34 @@ def build(readings: dict[str, Reading]) -> list[tuple[str | None, dict]]:
 
 
 def deliver(conn, addon: dict, at: str | None, data: dict) -> tuple[dict[str, str], dict[str, str]]:
-    """One delivery to the intake of the Plugin API, as this plugin: ``(what became of each field, what was refused and why)``. When the intake refuses
-    the whole delivery because of one value, the others are tried one by one - one bad value never keeps the rest from the car."""
+    """One delivery to the intake of the Plugin API, as this plugin: ``(what became of each field, what was refused and why)``. One bad value never keeps
+    the rest from the car (``connectors.ingest_each``); with a VIN that does not fit nothing of the delivery is stored."""
     name = addon["m"].get("name") or addon["addon_id"]
     stamp = {"measured_at": at} if at else {}
     try:
-        return connectors.ingest(conn, addon["vehicle_id"], {**data, **stamp}, name, caller=addon["id"]), {}
+        return connectors.ingest_each(conn, addon["vehicle_id"], {**data, **stamp}, name, caller=addon["id"])
     except connectors.ApiError as exc:
-        if len(data) <= 1:
-            return {}, {next(iter(data), "?"): exc.message}
-    done: dict[str, str] = {}
-    refused: dict[str, str] = {}
-    for field, value in data.items():
-        try:
-            done.update(connectors.ingest(conn, addon["vehicle_id"], {field: value, **stamp}, name, caller=addon["id"]))
-        except connectors.ApiError as exc:
-            refused[field] = exc.message
-    return done, refused
+        return {}, dict.fromkeys(data, exc.message)
+
+
+def _other_car(conn, addon: dict, reading: Reading | None) -> bool:
+    """The entity chosen for the VIN names ANOTHER car than the vehicle data: then nothing of these entities is stored, as for a request of the Plugin API.
+    (The VIN entity reports at a time of its own, so it is a delivery of its own: refusing only that one would let everything else through.)"""
+    if reading is None or not reading.ok:
+        return False
+    row = conn.execute("SELECT vin FROM vehicles WHERE id = ?", (addon["vehicle_id"],)).fetchone()
+    return bool(row and row["vin"]) and reading.value != row["vin"]
+
+
+def _name_again(conn, addon: dict, readings: dict[str, Reading]) -> None:
+    """A position that moved on takes the town and the street of the old spot with it (connectors.py). Entities of their own for them may say the same as
+    before, and what did not change is not sent by itself: where the move took a name away, it is given again, with its own time."""
+    for key in ("place", "street"):
+        reading = readings.get(key)
+        if reading is None or not reading.ok:
+            continue
+        if conn.execute("SELECT 1 FROM live WHERE vehicle_id = ? AND key = ?", (addon["vehicle_id"], key)).fetchone() is None:
+            deliver(conn, addon, reading.at, {key: reading.value})
 
 
 # ------------------------------------------------------------------ one reading of an install, and the schedule
@@ -1009,7 +1034,8 @@ def _record_track(
     if not points:
         return 0
     try:
-        connectors.ingest_track(conn, addon["vehicle_id"], {"points": points}, connectors.deliverer_of_manifest(addon.get("manifest")))
+        who = connectors.deliverer_of_manifest(addon.get("manifest"))
+        connectors.ingest_track(conn, addon["vehicle_id"], {"points": points}, who, caller=addon["id"])
     except connectors.ApiError as exc:
         log.debug("track of %s for vehicle %s refused: %s", addon["addon_id"], addon["vehicle_id"], exc.code)
         return 0
@@ -1121,9 +1147,8 @@ def _catch_up(addon: dict, st: dict, bound: dict, readings: dict[str, Reading], 
         new = [p for p in points if connectors._iso(p["ts"]) not in have]  # (the form the points are stored in)
         for i in range(0, len(new), connectors.MAX_TRACK_POINTS):
             try:
-                connectors.ingest_track(
-                    conn, vid, {"points": new[i : i + connectors.MAX_TRACK_POINTS]}, connectors.deliverer_of_manifest(addon.get("manifest"))
-                )
+                part = {"points": new[i : i + connectors.MAX_TRACK_POINTS]}
+                connectors.ingest_track(conn, vid, part, connectors.deliverer_of_manifest(addon.get("manifest")), caller=addon["id"])
             except connectors.ApiError as exc:
                 log.debug("catching up %s: %s", addon["addon_id"], exc.code)
                 break
@@ -1172,8 +1197,11 @@ def run(addon: dict, states: dict[str, dict] | None, st: dict, now: float | None
             readings[key] = read(slot, binding["entity"], binding["options"], states, name)
     effective = _charge_of_state(_position_of_halves(readings), bound)
     effective, hold_until = _hold_ignition(st, effective, now)
+    with db.tx() as conn:
+        wrong = _other_car(conn, addon, effective.get("vin"))
     # (before anything is stored: it asks Home Assistant, which may take a while - no database is held meanwhile)
-    _catch_up(addon, st, bound, effective, now)
+    if not wrong:
+        _catch_up(addon, st, bound, effective, now)
     fresh = {k: r for k, r in effective.items() if r.ok and st["sent"].get(k) != (r.value, r.at)}
     st["retry"] = hold_until  # (an ignition that went off is looked at again when the hold is over)
     started = time.monotonic()
@@ -1184,16 +1212,21 @@ def run(addon: dict, states: dict[str, dict] | None, st: dict, now: float | None
         if not st["started"] and bound:
             st["started"] = True
             _line(conn, addon, "info", f"reading {len(bound)} entities of Home Assistant every {interval(addon)} s")
+        if wrong:
+            st["retry"] = min(filter(None, (st["retry"], now + interval(addon))))  # (a VIN mistyped in the vehicle data may be put right)
+            _say(conn, addon, st, "vin.other", "warn", "vin: the VIN does not match the one of this vehicle; nothing was stored.", now)
+            return "nothing stored: the VIN does not match"
         if not fresh:
             return "nothing new"
-        batches = build(fresh)
+        batches = build(fresh, group_times(effective))
         fields: set[str] = set()
         retry: set[str] = set()
         landed: set[str] = set()  # the fields the intake took (the position of a tracker may be refused: another plugin holds it)
         for at, data in batches:
             done, refused = deliver(conn, addon, at, data)
             fields |= set(data)
-            landed |= {field for field, text in done.items() if text.startswith("stored")}
+            # (an older report of the tracker is of the route all the same)
+            landed |= {field for field, text in done.items() if text.startswith("stored") or text == connectors.OLDER}
             for field, text in refused.items():
                 retry.add(field)
                 _say(conn, addon, st, f"refused.{field}", "warn", f"{field}: the Plugin API refused the value: {text[:150]}", now)
@@ -1224,6 +1257,8 @@ def run(addon: dict, states: dict[str, dict] | None, st: dict, now: float | None
                 st["sent"][key] = (reading.value, reading.at)
         if "position" in landed and (bound.get("position") or {}).get("options", {}).get("track"):
             _record_track(conn, addon, st, effective, states, bound, now)
+        if "position" in landed:
+            _name_again(conn, addon, effective)
         names = sorted(fields)
         connectors.note_usage(conn, addon["vehicle_id"], addon["addon_id"], "POST", "/api/v1/vehicles/{id}/data", ", ".join(names))
         merged: dict = {}

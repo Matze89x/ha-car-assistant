@@ -60,7 +60,8 @@ def test_the_page_and_its_entry_exist_only_while_the_service_runs(client, monkey
     assert _install_frame_running is None
     with db.tx() as conn:
         assert [m["addon_id"] for m in pagemods.active_modules(conn, vid)] == ["editor-pkg"]
-        assert navigation.X + "editor-pkg" in navigation.integration_pages(conn, vid)
+        assert navigation.X + "editor-pkg" not in navigation.integration_pages(conn, vid)  # a plugin never has a link in More
+    assert "/pages/editor-pkg" not in client.get(f"/v/{vid}/more").text
     r = client.get(f"/v/{vid}/pages/editor-pkg", follow_redirects=False)  # no iframe: the page of the package IS the page
     where = r.headers["location"]
     assert r.status_code == 303 and where.startswith("/ext/editor/?lang=") and f"car={vid}" in where and "units=metric" in where
@@ -194,9 +195,8 @@ def test_the_kit_has_the_same_building_blocks_as_the_app():
     assert "#" not in kit.split("*/", 1)[1].replace("#fff", ""), "only the variables of the design, no colour of its own"
 
 
-def test_the_switch_of_a_plugin_page_in_the_order_points_at_the_plugin_and_works(client, monkeypatch):
-    """The tab Navigation lists the page of a running plugin (a frame, ``nav``) in the order, like the pages of the integrations; its switch needs the number of the
-    plugin (it asked ``/integrations//active`` - an empty number - and ended in a 404 once)."""
+def test_a_plugin_page_is_not_in_the_order_and_opens_from_its_card(client, monkeypatch):
+    """A plugin never gets a link in More or in the bar (owner's order): the tab Navigation does not list its page; its card leads to it."""
     from tests.conftest import demo_car
     from tests.test_web import slug
 
@@ -204,9 +204,5 @@ def test_the_switch_of_a_plugin_page_in_the_order_points_at_the_plugin_and_works
     _install_frame(vid, monkeypatch)  # a plugin with a page of its own, its service running
     with db.tx() as conn:
         aid = conn.execute("SELECT id FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = 'editor-pkg'", (vid,)).fetchone()["id"]
-    page = client.get(f"/v/{slug(vid)}/integrations?tab=navigation").text
-    assert f"/plugins/{aid}/active" in page and "/integrations//active" not in page  # the switch knows the plugin
-    off = client.post(f"/v/{slug(vid)}/plugins/{aid}/active", data={"enabled": "0", "ajax": "1"})
-    assert off.status_code == 204  # (what the switch of the list sends)
-    with db.tx() as conn:
-        assert conn.execute("SELECT active FROM vehicle_addons WHERE id = ?", (aid,)).fetchone()["active"] == 0
+    assert f"/plugins/{aid}/active" not in client.get(f"/v/{slug(vid)}/integrations?tab=navigation").text
+    assert "/pages/editor-pkg" in client.get(f"/v/{slug(vid)}/plugins").text

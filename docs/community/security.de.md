@@ -25,6 +25,6 @@ Nur die neueste Version bekommt Korrekturen. Bitte aktualisiere zuerst und prüf
 - In Home Assistant braucht das Panel in der Seitenleiste keine Anmeldung. Der Direktzugriff braucht einen Port **und** einen Benutzer (Passwort, optional ein Passkey); nach 5 falschen Versuchen wird eine Adresse 15 Minuten gesperrt. Von außen immer HTTPS benutzen.
 - Die Plugin-API akzeptiert ein Token je Auto und sonst nichts.
 - Pakete werden gelesen, nicht ausgeführt - mit **einer Ausnahme: ein Dienst**, der fremder Code ist. Er läuft nur aus einer von dir hinzugefügten Quelle, nur nachdem du freigegeben hast, was er tut, als eigenes Programm ohne Rechte und mit Grenzen, und sieht nie die Datenbank oder das Home-Assistant-Token. Gib nur Dienste aus Quellen frei, denen du vertraust.
-- Nichts wird von allein aus dem Internet geholt (Karte, Spritpreise und Quellen sind freiwillig).
+- Von selbst geht nur die tägliche Suche nach Updates (Version der App und Paketquellen) ins Internet, bis du sie abschaltest. Karte und Spritpreise sind freiwillig; sonst wird eine Quelle gelesen, wenn du sie benutzt.
 
 Mehr: [Plugins und Dienste](../plugins.de.md) · [Sicherung](../backup.de.md).

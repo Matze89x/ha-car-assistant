@@ -32,6 +32,11 @@ def read(conn: sqlite3.Connection, addon_pk: int) -> dict[str, dict]:
     return got if isinstance(got, dict) else {}
 
 
+def without_value(row: dict) -> dict:
+    """One row of ``channels`` / ``rowsio.display`` for somebody who may not manage plugins: when it came and what became of it, never the value."""
+    return {**row, "raw": "–", "out": "–"}
+
+
 def clear(conn: sqlite3.Connection, addon_pk: int) -> None:
     """The raw data of ONE plugin - what it sent last, field by field. The values of the car stay; the next delivery fills the raw data again."""
     conn.execute("DELETE FROM plugin_raw WHERE addon_pk = ?", (addon_pk,))

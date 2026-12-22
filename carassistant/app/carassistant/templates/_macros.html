@@ -187,7 +187,7 @@ data-t-p_prepare="{{ _('scp.prepare') }}" data-t-p_upload="{{ _('scp.upload') }}
   {%- elif f.kind == 'int' -%}
     <input type="number" inputmode="numeric" min="0" step="1" name="{{ f.name }}" value="{{ val if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}{{ cls }}>
   {%- elif f.kind == 'float' -%}
-    <input type="text" inputmode="decimal" name="{{ f.name }}" value="{{ (money_in(val) if f.money else val) if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}{{ cls }}>
+    <input type="text" inputmode="decimal" name="{{ f.name }}" value="{{ (money_in(val, f.name == 'excess_km_price') if f.money else val) if val is not none else '' }}"{% if ph %} placeholder="{{ ph }}"{% endif %}{{ cls }}>
   {%- else -%}
     <input type="text" name="{{ f.name }}" value="{{ val or '' }}" {{ 'required' if f.required }} maxlength="200"{{ cls }}>
   {%- endif -%}

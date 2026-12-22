@@ -352,7 +352,7 @@ def api_plugin_settings(request: Request, vehicle_id: int):
     if not _allowed(request, vehicle_id):
         return _err("forbidden", "This token is not allowed for this vehicle.", 403)
     with db.tx() as conn:
-        addon = next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == request.state.api_token["id"]), None)
+        addon = addons.of_token(conn, vehicle_id, request.state.api_token["id"])
         if addon is None:
             return _err("no_plugin", "This token does not belong to a plugin of this vehicle.", 404)
         writable = addons.writable_keys(addon) | set(
@@ -372,7 +372,7 @@ def api_rows(request: Request, vehicle_id: int):
     if not _allowed(request, vehicle_id):
         return _err("forbidden", "This token is not allowed for this vehicle.", 403)
     with db.tx() as conn:
-        addon = next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == request.state.api_token["id"]), None)
+        addon = addons.of_token(conn, vehicle_id, request.state.api_token["id"])
         if addon is None:
             return _err("no_plugin", "This token does not belong to a plugin of this vehicle.", 404)
         body = {"ok": True, "rows": rowsio.read(conn, addon)}
@@ -390,7 +390,7 @@ def api_connection(request: Request, vehicle_id: int, step: str = "", renew: int
     if not _allowed(request, vehicle_id):
         return _err("forbidden", "This token is not allowed for this vehicle.", 403)
     with db.tx() as conn:
-        addon = next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == request.state.api_token["id"]), None)
+        addon = addons.of_token(conn, vehicle_id, request.state.api_token["id"])
         if addon is None:
             return _err("no_plugin", "This token does not belong to a plugin of this vehicle.", 404)
         steps = oauth.steps_of(addon)
@@ -457,12 +457,16 @@ def _write_settings(conn, request: Request, vehicle_id: int, data) -> tuple[list
     token_id = request.state.api_token["id"]
     # the settings are read and written back as one text: the write lock comes BEFORE the read, or a person saving in between is silently undone
     conn.execute("BEGIN IMMEDIATE")
-    addon = next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == token_id), None)
+    addon = addons.of_token(conn, vehicle_id, token_id)
     if addon is None:
         raise connectors.ApiError("no_plugin", "This token does not belong to a plugin of this vehicle.", 404)
     if not isinstance(data, dict) or not isinstance(data.get("values"), dict):
         raise connectors.ApiError("invalid_body", 'The body must be an object like {"values": {"key": value}}.', 422)
     keys, differs = addons.service_set_diff(conn, addon, data["values"])
+    if differs:  # (settings.json of its service follows: a service that reads the file again must see what it wrote)
+        from . import pluginsvc
+
+        pluginsvc.write_settings(conn, addons.get(conn, vehicle_id, addon["id"]))
     _hide_output(addon["m"], data["values"])
     secret = {f["key"] for f in addon["m"].get("settings", []) if f.get("type") == "password"}
     shown = {
@@ -484,7 +488,8 @@ def _write_settings(conn, request: Request, vehicle_id: int, data) -> tuple[list
 @_intake(MAX_SETTINGS_BODY, allowed=True)
 def api_plugin_settings_put(request: Request, vehicle_id: int, data):
     """The service changes some of ITS OWN settings: ``{"values": {"key": value}}``. Only keys the package marks ``service_writable`` (the administrator
-    approved that list) and ``value`` fields; checked like the form; at most 30 calls a minute; a change is noted in the log (names, never values). The same
+    approved that list) and ``value`` fields; checked like the form; at most 30 calls a minute; a change is noted in the log (with the values; a password
+    never). The same
     values again change nothing: no write, no log line, no refresh (the answer still lists the keys; ``unchanged: true`` says so)."""
     from . import addons
 
@@ -505,13 +510,16 @@ def api_plugin_settings_put(request: Request, vehicle_id: int, data):
     return _answer(request, body)
 
 
-def _ingest_data(conn, request: Request, vehicle_id: int, data) -> dict:
-    """The fields of a delivery - the one way (``POST data`` and the part ``data`` of ``batch``): the field claims of the plugins and the person's rules apply."""
+def _caller(conn, request: Request, vehicle_id: int) -> int | None:
+    """The install of the package that sends (its number): what the field claims of the plugins are measured against. None for a token of no package."""
     from . import claims
 
-    token = request.state.api_token
-    caller = claims.pk_of(conn, vehicle_id, connectors.addon_for_token(conn, token["id"]))
-    return connectors.ingest(conn, vehicle_id, data, token["name"], caller=caller)
+    return claims.pk_of(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
+
+
+def _ingest_data(conn, request: Request, vehicle_id: int, data) -> dict:
+    """The fields of a delivery - the one way (``POST data`` and the part ``data`` of ``batch``): the field claims of the plugins and the person's rules apply."""
+    return connectors.ingest(conn, vehicle_id, data, request.state.api_token["name"], caller=_caller(conn, request, vehicle_id))
 
 
 def _attach_channels(
@@ -555,7 +563,7 @@ def _attach_channels(
                     f"'{name}' is a channel: the value {value!r} was kept as a free signal only ({exc.message}).",
                 )
             continue
-        if result.get(name) == "stored":
+        if result.get(name) in ("stored", connectors.OLDER):  # (an older one reached the channel too: the newer value stays)
             stored.add(name)
     trips.from_track(conn, vehicle_id)  # once for the whole delivery (an ignition value has looked already)
     return stored
@@ -588,18 +596,13 @@ def _ingest_signals(conn, request: Request, vehicle_id: int, data, stamp: str | 
             conn, vehicle_id, addon_id, [n for n, v in data["signals"].items() if v is not None], connectors.CHANNEL_NAMES
         )
     signals = data.get("signals") if isinstance(data, dict) else None
-    sender = next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == token_id), None)
-    if stamp and isinstance(signals, dict) and signals and all(v is not None for v in signals.values()):
-        entries = [
-            (stamp, n, v) for n, v in signals.items()
-        ]  # (a delivery with a time of its own: its values carry that time, a newer one stays)
-        connectors.ingest_signal_history(conn, vehicle_id, entries)
-        stored = len(entries)
-    else:
-        stored = connectors.ingest_signals(conn, vehicle_id, data)
+    sender = addons.of_token(conn, vehicle_id, token_id)
+    stored = connectors.ingest_signals(conn, vehicle_id, data, stamp)  # (with the time of the package: a newer value stays)
     attached: set[str] = set()
     if isinstance(signals, dict) and signals:  # (only a delivery that was accepted: a refused one raised above and writes no channel)
         attached = _attach_channels(conn, request, vehicle_id, signals, sender, stamp, given)
+    if attached:
+        request.state.channel_written = True  # (the sensors of Home Assistant show channels: see ``api_signals``)
     if sender and attached:  # (on the connection map under the channel's name too: so it can be taken back like a value of POST data)
         route = ["", "api", "v1", "vehicles", str(vehicle_id), "data"]
         linkmap.record(conn, vehicle_id, sender["addon_id"], "POST", route, {n: signals[n] for n in attached})
@@ -607,7 +610,8 @@ def _ingest_signals(conn, request: Request, vehicle_id: int, data, stamp: str | 
         channels = attached | (given & connectors.CHANNEL_NAMES)  # a value that reached its channel needs no row
         rowsio.note_unassigned(conn, sender, [n for n, v in data["signals"].items() if v is not None and n not in channels])
         if gone := [n for n, v in data["signals"].items() if v is None]:
-            connectors.drop_traces(conn, vehicle_id, sender["addon_id"], gone)
+            left = connectors.read_signals(conn, vehicle_id)  # (a value newer than its removal stays, and so do its traces)
+            connectors.drop_traces(conn, vehicle_id, sender["addon_id"], [n for n in gone if n not in left])
     return stored
 
 
@@ -693,7 +697,7 @@ def api_track(request: Request, vehicle_id: int, data):
                 conn, request.state.api_token["id"], request.headers.get("x-plugin-version")
             )  # the plugin and its version: the trips say it
             stored = connectors.ingest_track(
-                conn, vehicle_id, data, who
+                conn, vehicle_id, data, who, caller=_caller(conn, request, vehicle_id)
             )  # (only the batch dedupes a resend: the single call stores what it is given)
         except connectors.ApiError as exc:
             return _err(exc.code, exc.message, exc.status)
@@ -855,6 +859,8 @@ def api_signals(request: Request, vehicle_id: int, data):
         except connectors.ApiError as exc:
             return _err(exc.code, exc.message, exc.status)
         control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
+    if getattr(request.state, "channel_written", False):  # a channel changed: Home Assistant hears of it now
+        events.changed()
     return _answer(request, {"ok": True, "stored": stored, "control": control}, control)
 
 
@@ -933,7 +939,8 @@ def _batch_history(conn, request: Request, vehicle_id: int, value) -> tuple[list
     """The part ``history``: ``[[t, name, value], ...]`` - values the plugin measured earlier (resent after a gap). Every entry is stored with its measured
     time; entries are put in time order; older than 3 days are ignored (``ignored_old``), a time more than five minutes ahead counts as now
     (``clamped``). A name of ``POST data`` is a field (field claims and the person's rules apply as ever), any other a signal. An entry that is refused
-    (``rejected``) blocks no other; ``entries`` are the ones that were handed on (a value that is older than the one stored is not an error, it just does not win). Returns ``(calls for the connection map, counts)``."""
+    (``rejected``) blocks no other - except a VIN that does not fit, which keeps out everything of its moment. ``entries`` are the ones that were handed on
+    (a value that is older than the one stored is not an error, it just does not win). Returns ``(calls for the connection map, counts)``."""
     from . import addons, claims, rowsio, trips
 
     if not isinstance(value, list) or len(value) > connectors.MAX_HISTORY:
@@ -960,7 +967,7 @@ def _batch_history(conn, request: Request, vehicle_id: int, value) -> tuple[list
     token = request.state.api_token
     caller = claims.pk_of(conn, vehicle_id, connectors.addon_for_token(conn, token["id"]))
     calls, signal_names = [], []
-    sender = next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == token["id"]), None)
+    sender = addons.of_token(conn, vehicle_id, token["id"])
     parked = rowsio.parked(sender) if sender else set()  # (their raw value stays in the row, as with POST signals)
     fields = connectors.KNOWN - {"measured_at"} - parked
     index = 0
@@ -974,12 +981,15 @@ def _batch_history(conn, request: Request, vehicle_id: int, value) -> tuple[list
                 index += 1
             package["measured_at"] = at
             try:
-                connectors.ingest(conn, vehicle_id, package, token["name"], caller=caller, close_drives=False)
-            except connectors.ApiError:
+                _result, refused = connectors.ingest_each(conn, vehicle_id, package, token["name"], caller=caller, close_drives=False)
+            except connectors.ApiError:  # (the VIN does not fit: nothing of this moment is stored)
                 counts["rejected"] += len(package) - 1
                 continue
-            counts["entries"] += len(package) - 1
-            calls.append(("POST", "data", package))
+            counts["rejected"] += len(refused)
+            taken = {key: value for key, value in package.items() if key not in refused}
+            if len(taken) > 1:  # (more than the time)
+                counts["entries"] += len(taken) - 1
+                calls.append(("POST", "data", taken))
             continue
         index += 1
         try:
@@ -996,7 +1006,7 @@ def _batch_history(conn, request: Request, vehicle_id: int, value) -> tuple[list
         trips.from_track(conn, vehicle_id)
     if signal_names:
         calls.append(("POST", "signals", {"signals": dict.fromkeys(signal_names, 0)}))
-        if sender := next((a for a in addons.list_for(conn, vehicle_id) if a["token_id"] == token["id"]), None):
+        if sender := addons.of_token(conn, vehicle_id, token["id"]):
             rowsio.note_unassigned(conn, sender, signal_names)
     return calls, counts
 
@@ -1022,9 +1032,8 @@ def _batch_part(conn, request: Request, vehicle_id: int, name: str, value, stamp
         return "POST", "events", body, True
     if name == "track":
         body = _batch_track(value)
-        connectors.ingest_track(
-            conn, vehicle_id, body, connectors.deliverer(conn, token["id"], request.headers.get("x-plugin-version")), dedupe=True
-        )
+        who = connectors.deliverer(conn, token["id"], request.headers.get("x-plugin-version"))
+        connectors.ingest_track(conn, vehicle_id, body, who, dedupe=True, caller=_caller(conn, request, vehicle_id))
         return "POST", "track", body, True
     body = {"values": value}
     _keys, differs = _write_settings(conn, request, vehicle_id, body)
@@ -1125,7 +1134,7 @@ def api_batch(request: Request, vehicle_id: int, data):
     headers = {"X-Control": _control_header(control)}
     if history:
         headers["X-Ignored-Old"] = str(history["ignored_old"])
-    if _minimal(request) and not errors:
+    if _minimal(request) and not errors and not (history and history["rejected"]):  # (a refused entry is told: the plugin must know)
         return Response(
             status_code=204, headers={"Preference-Applied": "return=minimal", "X-Seq": str(seq if seq is not None else ""), **headers}
         )

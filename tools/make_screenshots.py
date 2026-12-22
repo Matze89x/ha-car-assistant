@@ -46,6 +46,8 @@ SCENES = (
     "coding",
     "additive-plan",
     "appointments-calendar",
+    "design-variants",
+    "design-pages",
     "plugin-settings",
     "update-window",
     "wallbox",
@@ -863,6 +865,68 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
             )
             b.shot(out_root / lang / "appointments-calendar.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
             print(lang, "appointments-calendar", flush=True)
+        if not only or "design-variants" in only:
+            # the page patterns for plugin authors (tools/design_variants.py): every kind of setting and of row field, one picture per tab
+            import json as _json
+
+            import design_variants
+
+            from carassistant import addons, db
+
+            with db.tx() as conn:
+                vid = conn.execute("SELECT id FROM vehicles WHERE slug = ?", (DIESEL,)).fetchone()[0]
+                source = conn.execute("SELECT id FROM sources ORDER BY id LIMIT 1").fetchone()[0]
+                pk = addons.add(
+                    conn, vid, addons.parse_package(_json.dumps(design_variants.manifest()).encode()), source, "0" * 64
+                )
+                conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+            for tab in ("fields", "choices", "switches", "two", "status", "rows"):
+                b.open(f"{base}/v/{DIESEL}/plugins/{pk}/settings", 1000, 3400, 1, settle=1.0)
+                b.run(f"document.querySelector('[data-tab=\"{tab}\"]').click()")
+                time.sleep(0.6)
+                x, y, w, h = b.run(
+                    "(function(){var p=document.querySelector('[data-tab-panel]:not([hidden])'),c=p.closest('section,.card')||p,"
+                    "r=c.getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
+                )
+                b.shot(out_root / lang / f"pattern-{tab}.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, min(h, 2300) + 20), scale=1)
+                if tab == "rows":  # the rows that fold get a picture of their own: the whole tab is too long for one
+                    x, y, w, h = b.run(
+                        "(function(){var r=document.querySelector('[data-items=\\\"folding\\\"]').getBoundingClientRect();"
+                        "return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
+                    )
+                    b.shot(out_root / lang / "pattern-folding.png", clip=(max(0, x - 10), max(0, y - 10), w + 20, h + 20), scale=1)
+            with db.tx() as conn:
+                conn.execute("DELETE FROM vehicle_addons WHERE id = ?", (pk,))
+            print(lang, "design-variants", flush=True)
+        if not only or "design-pages" in only:
+            # the pages an integration can have (tools/design_pages.py), filled with made-up values
+            import json as _json
+
+            import design_pages
+
+            from carassistant import addons, db
+
+            with db.tx() as conn:
+                vid = conn.execute("SELECT id FROM vehicles WHERE slug = ?", (DIESEL,)).fetchone()[0]
+                source = conn.execute("SELECT id FROM sources ORDER BY id LIMIT 1").fetchone()[0]
+                package = _json.dumps(design_pages.manifest("integration")).encode()
+                pk = addons.add(conn, vid, addons.parse_package(package), source, "0" * 64)
+                conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+                design_pages.seed(conn, vid)
+            shots = {"rings": "diagrams?g=rings", "bars": "diagrams?g=bars", "numbers": "diagrams?g=numbers", "tiles": "tiles", "table": "table", "chart": "chart"}
+            for name, path in shots.items():
+                b.open(f"{base}/v/{DIESEL}/pages/design-pages-integration/{path}", 1000, 1200, 1, settle=1.8)
+                x, y, w, h = b.run(
+                    "(function(){var m=document.querySelector('main'),k=[...m.children].filter(e=>e.offsetHeight),a=m.getBoundingClientRect(),"
+                    "z=k[k.length-1].getBoundingClientRect();return [a.left+scrollX,a.top+scrollY,a.width,z.bottom-a.top];})()"
+                )
+                b.shot(out_root / lang / f"pages-{name}.png", clip=(x, y, w, h + 12), scale=1)
+            with db.tx() as conn:
+                conn.execute("DELETE FROM vehicle_addons WHERE id = ?", (pk,))
+                for table in ("module_rows", "vehicle_signals", "series_samples"):
+                    column = "addon_id = 'design-pages-integration'" if table == "module_rows" else f"{'name' if table == 'vehicle_signals' else 'series'} LIKE 'design_pages_integration.%'"
+                    conn.execute(f"DELETE FROM {table} WHERE vehicle_id = ? AND {column}", (vid,))
+            print(lang, "design-pages", flush=True)
         if not only or "plugin-settings" in only:
             # the settings page of a plugin (the demo connector): the log card with the log on for three days, the uninstall card and the question it asks
             import json as _json

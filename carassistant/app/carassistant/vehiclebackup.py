@@ -668,6 +668,11 @@ def _tidy(conn: sqlite3.Connection) -> None:
     cleanup.scrub_vins(conn)
 
 
+def copies_of(name: str | int) -> list:
+    """The safety copies of one car (``name``: its slug, or its number), oldest first: made before a backup replaced it."""
+    return sorted((config.data_dir() / "backups").glob(f"vehicle-{name}-before-restore-*.zip"))
+
+
 def forget_settings(conn: sqlite3.Connection, vid: int) -> None:
     """Every setting of ONE car (``SETTINGS`` and ``SETTINGS_SKIPPED``; a key may carry more after the number, like ``debug.<car>.<install>``). A car that
     is deleted takes them along: the next car may be given the same number and must not inherit its switches, its order and its dashboard."""
@@ -748,7 +753,7 @@ def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphras
         except BaseException:
             kept.unlink(missing_ok=True)
             raise
-        for old in sorted(safety.glob(f"vehicle-{row['slug'] or vid}-before-restore-*.zip"))[:-3]:
+        for old in copies_of(row["slug"] or vid)[:-3]:
             old.unlink()
         values = _clean(data["vehicle"], _columns(conn, "vehicles"))
         for forbidden in ("slug", "media_id", "photo_id", "uid", "created_at"):

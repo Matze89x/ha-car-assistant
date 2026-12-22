@@ -348,3 +348,81 @@ def test_a_damaged_entry_does_not_stop_the_start(client):
         )
         conn.execute("DELETE FROM settings WHERE key = 'migr.row_rules'")
     db.migrate()
+
+
+def test_of_two_boxes_of_one_channel_the_changed_one_counts():
+    from starlette.datastructures import FormData
+
+    from carassistant import addons_web
+
+    raw = FormData([("r__rpm", "value / 4"), ("r__rpm", "value"), ("x", "1")])
+    got = addons_web._rules_form({"r__rpm": "value", "x": "1"}, raw, {"rpm": "value"})
+    assert got == {"r__rpm": "value / 4", "x": "1"}
+
+
+def test_a_refused_save_keeps_the_typed_conversion(client):
+    vid = create_vehicle(client)
+    own = _setting()["custom"]
+    own["fields"] = [
+        *own["fields"],
+        {"key": "code", "type": "text", "label": "Code", "required": True},
+        {"key": "last", "type": "value", "label": "Last"},
+    ]
+    manifest = {"id": "rows-d", "kind": "plugin", "name": "Rows", "version": "1", "settings": [_setting() | {"custom": own}]}
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()), source, None)
+    typed = {
+        f"{KEY}__items": "1",
+        f"{KEY}__~0__id": "",
+        f"{KEY}__~0__label": "Oil",
+        f"{KEY}__~0__name": "Oil",
+        f"{KEY}__~0__code": "",
+        f"r__row.~{KEY}~0": "value / 7",
+    }
+    page = client.post(f"/v/{vid}/plugins/{pk}/setup", data=typed)
+    assert page.status_code == 400
+    assert "value / 7" in page.text
+    again = {
+        f"{KEY}__items": "1",
+        f"{KEY}__~0__id": "",
+        f"{KEY}__~0__label": "Oil",
+        f"{KEY}__~0__name": "Oil",
+        f"{KEY}__~0__code": "a1",
+        f"r__row.~{KEY}~0": "value / 7",
+    }
+    assert f'name="r__row.~{KEY}~0"' in page.text
+    assert client.post(f"/v/{vid}/plugins/{pk}/setup", data=again).status_code == 200
+    with db.tx() as conn:
+        assert transform.read(conn, pk) == {"row.oil": "value / 7"}
+
+
+def test_a_refused_save_with_a_name_twice_keeps_the_stored_conversion(client):
+    vid = create_vehicle(client)
+    own = _setting()["custom"]
+    own["fields"] = [*own["fields"], {"key": "last", "type": "value", "label": "Last"}]
+    manifest = {"id": "rows-e", "kind": "plugin", "name": "Rows", "version": "1", "settings": [_setting() | {"custom": own}]}
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()), source, None)
+    row = {
+        f"{KEY}__items": "1",
+        f"{KEY}__~0__id": "",
+        f"{KEY}__~0__label": "Oil",
+        f"{KEY}__~0__name": "Oil",
+        f"r__row.~{KEY}~0": "value / 10",
+    }
+    assert client.post(f"/v/{vid}/plugins/{pk}/setup", data=row).status_code == 200
+    twice = row | {
+        f"{KEY}__~0__id": "oil",
+        "r__row.oil": "value / 10",
+        f"{KEY}__~1__id": "",
+        f"{KEY}__~1__name": "Oil",
+        f"{KEY}__~1__label": "Oil",
+    }
+    del twice[f"r__row.~{KEY}~0"]
+    page = client.post(f"/v/{vid}/plugins/{pk}/setup", data=twice)
+    assert page.status_code == 400
+    assert 'name="r__row.oil" value="value / 10"' in page.text or "value / 10" in page.text
+    with db.tx() as conn:
+        assert transform.read(conn, pk) == {"row.oil": "value / 10"}

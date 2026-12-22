@@ -8,8 +8,8 @@ Car Assistant keeps **two logs**. They say different things, and each one is whe
 |---|---|---|
 | **Where** | Home Assistant: *Settings → Apps → Car Assistant → Log* (or *Settings → System → Logs*, then choose the app) | In the app: the tile of a plugin → *Logs* |
 | **What it says** | The app itself: how it starts, what it cannot reach, what went wrong - and, one level lower, what it does | What ONE plugin does for ONE car: readings, runs, commands, logins, the life of its service |
-| **How much** | The option `log_level` of the app (*Configuration* tab, see below) | Problems always; the detail lines only while the *Debug* switch of that plugin is on (it switches itself off after a few days) |
-| **Kept** | By Home Assistant | By the app: the newest lines of every plugin; for how long: *Settings → System* |
+| **How much** | The option `log_level` of the app (*Configuration* tab, see below) | Problems always; the detail lines only while *Write debug logs* is on for that plugin (it switches itself off after 1, 3 or 7 days) |
+| **Kept** | By Home Assistant | By the app: up to 1,000 lines of every plugin, for 7 days at most |
 
 ## The levels of the add-on log
 

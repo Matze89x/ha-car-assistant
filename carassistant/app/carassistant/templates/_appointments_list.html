@@ -24,7 +24,7 @@
           {% if f.kind == 'bool' %}<div class="wide">{{ switch_row(f.name, _(f.label), val) }}</div>
           {% else %}<label class="{{ 'wide' if wide_field(f) }}">{{ flabel(f) }}
             {{ field_input(f, val, true) }}</label>{% endif %}
-          {% if f.name == 'due_date' %}{{ repeat_fields(form if edit_id == r['id'] else r) }}{% endif %}
+          {% if f.name == 'due_date' %}{{ repeat_fields(form if (form and edit_id == r['id']) else r) }}{% endif %}{# (?edit=<id> opens an entry with no form sent: its own repetition, not "never") #}
         {% endfor %}
         <div class="wide"><div class="form-bar"><button type="button" class="ghost-btn small" data-rec-cancel>{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button type="submit" form="del-{{ r['id'] }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></div></div>
       </form>

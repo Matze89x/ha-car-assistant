@@ -9,7 +9,8 @@
 * **Rows and lists** - a list with an extra cell, and the catalogue of rows with its own rows and the Plugin API channels;
 * **Long words** - labels, help texts and options much longer than anything a plugin will have, in English and in German (the longest words).
 
-A plugin has at most 40 settings (the tabs do not count): this one uses all of them, ``tests/test_design_variants.py`` sees to it that none is dropped.
+A plugin has at most 40 settings (the tabs do not count): this one uses all of them, ``tests/test_design_variants.py`` sees to it that none is dropped
+and that every kind of small field of a row is in the catalogue.
 The same page is drawn for an integration, so everything here holds for both.
 
 Used by ``tests/test_plugin_settings_variants_browser.py`` (every tab at every width through the rules of ``tools/check_ui.py``) and to look at all of it at
@@ -53,17 +54,44 @@ OFFERS = [
 
 def _rows() -> list[dict]:
     """The catalogue of the ``items`` setting: six rows in two groups, each with the Plugin API channel it fills and the fields of its own."""
+    more = {  # what only some rows carry: each row shows other kinds and options of a small field
+        1: [
+            {"key": "now", "type": "value", "label": "Now", "default": "42 km/h"},
+            {"key": "raw", "type": "value", "label": "Raw data", "at": "raw", "default": "2A"},
+        ],
+        2: [
+            {"key": "mode", "type": "select", "label": "Kind", "options": OPTIONS[:3], "default": "eco", "width": "half"},
+            {"key": "limit", "type": "number", "label": "Limit", "min": 0, "max": 100, "step": 5, "unit": "%", "width": "half"},
+            {"key": "note", "type": "text", "label": "Only for Sport", "show_if": {"key": "mode", "equals": "sport"}},
+        ],
+        3: [
+            {"key": "code", "type": "text", "label": "Code (hex)", "hex": True, "help": "The small ? opens this explanation."},
+            {
+                "key": "name",
+                "type": "text",
+                "label": "With a search",
+                "search": [{"value": "22F40D", "label": "Speed", "hint": "km/h"}, {"value": "22F42F", "label": "Fuel level", "hint": "%"}],
+            },
+        ],
+        4: [
+            {"key": "need", "type": "text", "label": "Required field", "required": True, "default": "7E0"},
+            {"key": "target", "type": "interface", "label": "One value only", "single": True},
+        ],
+        5: [{"key": "box", "type": "value", "label": "Answer", "box": True, "default": "41 0C 1A F8 - a box at the foot of the row"}],
+    }
     return [
         {
             "id": f"row{n}",
+            **({"icon": "speedometer"} if n == 1 else {}),
             "label": f"Reading {n}" if n != 3 else LONG,
             "group": "First group" if n < 4 else "Second group",
             "help": "What this reading is, in one sentence.",
-            "default": n == 1,
+            "default": n < 6,  # the last row is left off: what a row looks like that is not on
             "interface": ("speed_kmh", "battery_pct", "windows.front_right", "range_km", "doors.trunk", "windows")[n - 1],
             "fields": [
                 {"key": "address", "type": "text", "label": "Address", "placeholder": "e.g. 22F40D"},
                 {"key": "factor", "type": "number", "label": "Factor", "unit": "x", "default": 1},
+                *more.get(n, []),
             ],
         }
         for n in range(1, 7)
@@ -166,6 +194,8 @@ def manifest() -> dict:
         {"type": "group", "label": "More options (a fold)", "help": "A fold keeps rarely used fields out of the way.", "open": True},
         {"key": "g_text", "type": "text", "label": "Text inside the fold"},
         {"key": "g_sw", "type": "bool", "label": "Switch inside the fold"},
+        {"key": "g_need", "type": "text", "label": "A required field", "required": True, "default": "value"},
+        {"key": "g_out", "type": "textarea", "label": "Output box of the service", "readonly": True, "rows": 4, "help": "Only the service writes it."},
         # ------------------------------------------------------------------------------------------------------------------- rows and lists
         {"type": "tab", "id": "rows", "label": "Rows and lists", "icon": "format-list-bulleted"},
         {
@@ -176,15 +206,22 @@ def manifest() -> dict:
             "value_label": "Address",
             "columns": [{"key": "second", "label": "Second line"}],
             "max": 6,
-            "default": "One | https://example.com/one | first\nTwo | https://example.com/two | second",
+            "default": [
+                {"name": "One", "value": "https://example.com/one", "second": "first"},
+                {"name": "Two", "value": "https://example.com/two", "second": "second"},
+            ],
         },
         {
             "key": "queries",
             "type": "items",
-            "label": "A catalogue of rows",
+            "label": "A catalogue of rows you can sort (open while on)",
             "catalog": _rows(),
+            "sortable": True,  # the person puts the rows in order
+            "show_id": True,
+            "headers": {"label": "Heading"},  # own headings between the rows
             "custom": {
                 "label": "Own rows",
+                "icon": "plus-circle-outline",
                 "max_rows": 5,
                 "fields": [
                     {"key": "address", "type": "text", "label": "Address"},
@@ -194,6 +231,29 @@ def manifest() -> dict:
                     {"key": "kind", "type": "select", "label": "Kind", "options": OPTIONS},
                 ],
             },
+        },
+        {
+            "key": "folding",
+            "type": "items",
+            "label": "A catalogue of rows that fold",  # not sortable: a row with a line ``last`` or a box, and an icon, folds its fields away
+            "catalog": [
+                {
+                    "id": "fold_line",
+                    "icon": "gauge",
+                    "label": "With a last value",
+                    "help": "Tap the arrow to open it.",
+                    "default": True,
+                    "fields": [{"key": "last", "type": "value", "label": "Last", "default": "42 km/h"}, {"key": "address", "type": "text", "label": "Address"}],
+                },
+                {
+                    "id": "fold_box",
+                    "icon": "tune",
+                    "label": "With a box at the foot",
+                    "default": True,
+                    "fields": [{"key": "address", "type": "text", "label": "Address"}, {"key": "box", "type": "value", "label": "Answer", "box": True, "default": "41 0C 1A F8"}],
+                },
+                {"id": "fold_none", "icon": "car", "label": "Nothing to fill in", "default": True, "fields": []},
+            ],
         },
         # ------------------------------------------------------------------------------------------------------------------------ long words
         {"type": "tab", "id": "long", "label": "Long words", "icon": "text"},

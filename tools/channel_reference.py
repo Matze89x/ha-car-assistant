@@ -67,8 +67,18 @@ def fmt(n: float) -> str:
     return f"{n:,.0f}".replace(",", " ") if float(n).is_integer() else str(n)
 
 
-def unit_of(key: str) -> str:
-    for suffix, unit in (("_km", "km"), ("_kmh", "km/h"), ("_c", "°C"), ("_pct", "%"), ("_kw", "kW"), ("_kwh", "kWh"), ("_v", "V"), ("_a", "A"), ("_bar", "bar"), ("_deg", "°"), ("_g", "g"), ("_days", "d"), ("_minutes", "min"), ("_100km", "per 100 km")):
+UNITS = {  # channels whose name does not say the unit by itself: (EN, DE)
+    "consumption_kwh_100km": ("kWh/100 km", "kWh/100 km"),
+    "consumption_l_100km": ("L or kWh/100 km", "L oder kWh/100 km"),
+    "dpf_regen_h_since": ("h", "h"),
+    "fuel_amount": ("L, kg or kWh", "L, kg oder kWh"),
+}
+
+
+def unit_of(key: str, lang: str = "en") -> str:
+    if key in UNITS:
+        return UNITS[key][0 if lang == "en" else 1]
+    for suffix, unit in (("_km", "km"), ("_kmh", "km/h"), ("_c", "°C"), ("_pct", "%"), ("_kw", "kW"), ("_kwh", "kWh"), ("_v", "V"), ("_a", "A"), ("_bar", "bar"), ("_deg", "°"), ("_g", "g"), ("_days", "d"), ("_minutes", "min")):
         if key.endswith(suffix) or f"{suffix}_" in key:
             return unit
     return ""
@@ -78,7 +88,7 @@ def page(lang: str) -> str:
     t = TEXT[lang]
     out = [f"# {t['title']}", "", t["lang"], "", t["intro"], "", t["formats"], "", t["numbers"], "", f"| {t['cols'][0]} | {t['cols'][1]} | {t['cols'][2]} |", "|---|---|---|"]
     for key, (_live, low, high) in sorted(c.NUMBERS.items()):
-        out.append(f"| `{key}` | {fmt(low)} … {fmt(high)} | {unit_of(key)} |")
+        out.append(f"| `{key}` | {fmt(low)} … {fmt(high)} | {unit_of(key, lang)} |")
     out += ["", t["bools"], "", f"| {t['cols'][0]} |", "|---|"] + [f"| `{k}` |" for k in sorted(c.BOOLS)]
     out += ["", t["texts"], "", f"| {t['cols'][0]} | {t['cols'][1]} | {t['cols'][2]} |", "|---|---|---|"]
     for key, (_live, longest, words) in sorted(c.TEXTS.items()):

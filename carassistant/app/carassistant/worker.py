@@ -7,7 +7,7 @@ import threading
 import time
 from datetime import datetime
 
-from . import appupdate, autoupdate, cleanup, config, connector, db, events, habridge, notify, regional, simulator, trips
+from . import appupdate, autoupdate, cleanup, config, connector, db, events, habridge, notify, regional, routes, simulator, trips
 from .mqtt_ha import publisher
 
 log = logging.getLogger(__name__)
@@ -107,6 +107,12 @@ def run_once(state: dict[str, float], now: float) -> None:
                 notify.check_all(conn, scheduled=True)  # the dates and jobs of the day wait for the hour each person chose
             except Exception:
                 log.exception("Reminder check failed")
+
+    if routes.take_asked():  # a car was restored: its drives are packed at once
+        try:
+            routes.pack_old()  # (its own transactions, one per drive)
+        except Exception:
+            log.exception("Packing the routes failed")
 
     if now - state.setdefault("cleanup", now - 3540) >= 3600:  # first a minute after the start, then every hour: is the weekly cleanup due?
         state["cleanup"] = now

@@ -20,7 +20,7 @@ Die Einstellungsseite eines Plugins zeichnet Car Assistant selbst, sie sieht als
 |---|---|---|
 | `icon` | Plugin, `tab`, `section`, `group` | ein Symbol aus dem Satz der App (zum Beispiel `settings`, `tools`, `bell-outline`, `ev-station`; alle Namen: `python tools/check_plugin.py --icons`) |
 | `columns: 2` | `tab` | zwei Spalten ab Tablet-Breite (eine auf dem Handy); `section`, `group`, Listen und Textfelder nehmen die ganze Breite |
-| `help` | `tab` | die Info-Kachel oben im Tab: ein, zwei einfache Sätze, was man hier tut (zählt nicht zu den 40 Einträgen; in `l10n` übersetzbar) |
+| `help` | `tab` | die Info-Kachel oben im Tab: ein, zwei einfache Sätze, was man hier tut (in `l10n` übersetzbar) |
 | `l10n.<lang>.name_label` / `value_label` | `list` | die Namen der beiden Zellen einer Liste in einer anderen Sprache |
 | `wide: true` | ein Feld | nimmt in einem zweispaltigen Reiter die ganze Breite |
 | `help_fold: true` | ein Feld | der Hinweis klappt weg (ein Tipp öffnet ihn) |
@@ -64,4 +64,4 @@ Eine Seite deines Dienstes erscheint in einem Rahmen. Lade das Kit der App über
 }
 ```
 
-Prüfe es mit `python tools/check_plugin.py <Ordner>`: Er warnt bei langen Hinweisen, einem Reiter, der mit einem Abschnitt beginnt, mehr als etwa sechs Feldern in einem Reiter ohne Gruppe und unbekannten Symbolen.
+Prüfe es mit `python tools/check_plugin.py <Ordner>`: Er warnt bei langen Hinweisen, einem Reiter, der mit einem Abschnitt beginnt, mehr als etwa acht Feldern in einem Reiter ohne Gruppe und unbekannten Symbolen.

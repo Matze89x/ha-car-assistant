@@ -17,13 +17,14 @@
     <p class="hint">{{ icon('info', 14) }} {{ _('dbg.keep', n=keep, d=keep_days) }}</p>
     {% else %}<div class="empty-state es-in">{{ icon('list', 20) }}<p>{{ _('log.problems_empty') if log_level == 'problems' else _('dbg.empty') }}</p></div>{% endif %}
     {% set total = wipe['log'] + wipe['points'] + wipe['raw'] + wipe['values'] + wipe['settings'] %}
-    {% if lines or traffic or log_problems or (state is defined and state) or total %}
+    {% if may and (lines or traffic or log_problems or (state is defined and state) or total) %}
     <div class="addon-bar ad-clear">{# both buttons with their words: Download on the LEFT, Delete (opens the window below) on the right #}
       <a class="button" href="{{ base }}{{ log_url }}.txt" download>{{ icon('download', 18) }}<span>{{ _('addon.dl_get') }}</span></a>
       <button type="button" class="danger" data-open="wipe-dlg">{{ icon('delete-outline', 18) }}<span>{{ _('addon.delete_btn') }}</span></button>
     </div>
     {% endif %}
   </div>
+  {% if may %}
   {# the delete window IS the safety question: what goes is ticked by the person; the car's values and the settings are never ticked beforehand #}
   <dialog id="wipe-dlg" class="vsw addon-dlg" aria-label="{{ _('addon.wipe_title') }}">
     <div class="vsw-head"><h2>{{ icon('delete-outline', 20) }} {{ _('addon.wipe_title') }}</h2><button type="button" class="vsw-x" data-close aria-label="{{ _('btn.close') }}">{{ icon('close', 20) }}</button></div>
@@ -38,4 +39,5 @@
       </form>
     </div>
   </dialog>
+  {% endif %}
 </section>

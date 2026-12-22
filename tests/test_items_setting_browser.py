@@ -403,3 +403,84 @@ def test_the_colour_of_the_entries_follows_the_heading_above_also_after_the_hand
         "g.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowUp', bubbles: true, cancelable: true}))"
     )
     assert json.loads(b.run(tones)) == ["5", "1"]  # the row moved above the heading: grey
+
+
+SHARED = {
+    "id": "shared-demo",
+    "kind": "plugin",
+    "name": "Shared demo",
+    "version": "1.0.0",
+    "settings": [
+        {
+            "key": "q",
+            "type": "items",
+            "label": "Readings",
+            "catalog": [
+                {
+                    "id": f"r{n}",
+                    "label": f"Row {n}",
+                    "default": True,
+                    "fields": [{"key": "channel", "type": "interface", "label": "Channel"}],
+                }
+                for n in range(10)
+            ],
+        }
+    ],
+}
+
+
+def test_a_long_list_of_rows_shares_one_list_and_each_row_still_shows_what_the_others_hold():
+    from cdp import Browser, find_chrome
+
+    from browser_app import click, running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    names = ["speed_kmh", "rpm", "coolant_temp_c", "battery_pct", "heading_deg", "ignition", "odometer_km", "outside_temp_c"]
+    with running_app(SHARED) as (base, slug, pk), Browser() as b:
+        address = f"{base}/v/{slug}/plugins/{pk}/settings"
+        b.open(address, 1000, 900, 1, settle=1.0)
+        b.wait_for("document.querySelectorAll('select[data-pick]').length === 10", seconds=15)
+        offered = json.loads(
+            b.run(
+                "JSON.stringify(Array.prototype.map.call(document.querySelector('select[data-pick]').options, function (o) { return o.value; }))"
+            )
+        )
+        if len(offered) < 2:  # (the list is carried once already: read it from the template)
+            offered = json.loads(
+                b.run(
+                    "JSON.stringify(Array.prototype.map.call(document.querySelector('template[data-opts-list]').content.querySelectorAll('option'), function (o) { return o.value; }))"
+                )
+            )
+        wanted = [n for n in names if n in offered]
+        assert len(wanted) >= 4, offered
+        fill = "; ".join(
+            f"(function (s) {{ var t = document.querySelector('template[data-opts-list]'); if (s.options.length < 2 && t) {{ s.innerHTML = t.innerHTML; }} s.value = '{c}'; }})(document.querySelector('[name=\"q__r{n}__channel\"]'))"
+            for n, c in enumerate(wanted)
+        )
+        b.run("window.caBefore = 1; " + fill)
+        b.run("document.querySelector('[name=\"q__r0__channel\"]').form.requestSubmit()")
+        b.wait_for("!window.caBefore && document.readyState === 'complete'", seconds=15)  # (the first save answers with the token)
+        b.open(address, 1000, 900, 1, settle=1.0)
+        b.wait_for("document.querySelectorAll('.ifp-btn').length === 10", seconds=15)
+        stored = b.run(
+            "JSON.stringify(Array.prototype.map.call(document.querySelectorAll('select[data-pick]'), function (s) { return s.value; }))"
+        )
+        assert json.loads(stored)[: len(wanted)] == wanted, (stored, b.run("document.body.innerText.slice(0, 600)"))
+        assert b.run("document.querySelectorAll('template[data-opts-list]').length") == 1
+        assert b.run("document.querySelector('[name=\"q__r1__channel\"]').options.length") == 1  # the list is not in the field
+        click(b, "[data-it-row]:nth-of-type(2) .ifp-btn")
+        got = json.loads(
+            b.run(
+                f"""JSON.stringify((function () {{
+  var s = document.querySelector('[name="q__r1__channel"]'), pop = Array.prototype.filter.call(document.querySelectorAll('.ifp-pop'), function (p) {{ return !p.hidden; }})[0];
+  var other = pop.querySelector('.ifp-row[data-v="{wanted[0]}"]'), own = pop.querySelector('.ifp-row[data-v="{wanted[1]}"]');
+  return {{value: s.value, rows: pop.querySelectorAll('.ifp-row').length, otherOff: other.disabled, why: (other.querySelector('.ifp-l i') || {{}}).textContent,
+    ownOff: own.disabled, ownSel: own.classList.contains('is-sel'), taken: pop.querySelectorAll('.ifp-row.is-off').length}};
+}})())"""
+            )
+        )
+        assert got["value"] == wanted[1] and got["rows"] == len(offered), got
+        assert got["otherOff"] and "Occupied by Row 0" in got["why"], got
+        assert not got["ownOff"] and got["ownSel"], got  # its own channel stays free to it
+        assert got["taken"] == len(wanted) - 1, got

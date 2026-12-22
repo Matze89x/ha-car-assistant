@@ -122,6 +122,7 @@ def import_gpx(conn: sqlite3.Connection, vehicle_id: int, data: bytes, category:
 
 
 TRIP_GAP = timedelta(minutes=10)  # no point for this long = the drive is over
+OFF_SLACK = timedelta(seconds=60)  # how long after "ignition off" a last position still belongs to the drive that just ended
 TRIP_MIN_KM = 0.3
 TRIP_MIN_POINTS = (
     2  # the start and the arrival: a tracker that reports now and then gives no more for a short leg (the way back from the shop)
@@ -350,6 +351,55 @@ def _extend_following_trip(conn: sqlite3.Connection, vehicle_id: int, run: list[
     return True
 
 
+_SILENT: dict[tuple[str, int], int] = {}  # (database, car) -> the drive that was closed by silence alone (nothing said the car was parked)
+REANNOUNCE_KM = 1.0  # a drive that grew by this much after its message is told again
+
+
+def _extend_previous_trip(
+    conn: sqlite3.Connection, vehicle_id: int, run: list[tuple[int, str]], points: list[tuple[float, float, str]]
+) -> bool:
+    """Positions that arrive AFTER their drive was closed by silence - a dead zone, the car drove on and delivers them later: without a gap over ten
+    minutes by their OWN times they are the rest of that drive, not a second one. False when no such drive is waiting."""
+    key = (str(conn.execute("PRAGMA database_list").fetchone()[2]), vehicle_id)
+    trip = conn.execute("SELECT id, distance_km FROM trips WHERE id = ? AND source = 'track'", (_SILENT.get(key, 0),)).fetchone()
+    if trip is None:
+        return False
+    routes.unpack(conn, trip["id"])
+    tail = conn.execute("SELECT seq, lat, lon, ts FROM trip_points WHERE trip_id = ? ORDER BY seq DESC LIMIT 1", (trip["id"],)).fetchone()
+    if tail is None or not timedelta(0) <= datetime.fromisoformat(points[0][2]) - datetime.fromisoformat(tail["ts"]) <= TRIP_GAP:
+        return False
+    added = track_distance_km([(tail["lat"], tail["lon"], tail["ts"]), *points])
+    step = max(1, len(points) // 2000)
+    sampled = points[::step]
+    if sampled[-1] != points[-1]:
+        sampled.append(points[-1])
+    conn.executemany(
+        "INSERT INTO trip_points(trip_id, seq, lat, lon, ts) VALUES(?,?,?,?,?)",
+        [(trip["id"], tail["seq"] + 1 + i, p[0], p[1], p[2]) for i, p in enumerate(sampled)],
+    )
+    conn.execute(
+        "UPDATE trips SET end_time = ?, end_place = ?, distance_km = ? WHERE id = ?",
+        (
+            datetime.fromisoformat(points[-1][2]).astimezone().strftime("%H:%M"),
+            _place(points[-1][0], points[-1][1]),
+            round((trip["distance_km"] or 0) + added, 2),
+            trip["id"],
+        ),
+    )
+    head = conn.execute("SELECT lat, lon FROM trip_points WHERE trip_id = ? ORDER BY seq LIMIT 1", (trip["id"],)).fetchone()
+    _keep_streets(conn, trip["id"], (head["lat"], head["lon"], ""), points[-1])
+    conn.executemany(f"UPDATE vehicle_track SET trip_id = {int(trip['id'])} WHERE id = ?", [(rid,) for rid, _ts in run])
+    from . import places
+
+    places.kick()
+    if added >= REANNOUNCE_KM:  # the message told a drive that had not ended: the right one follows
+        from . import notify
+
+        conn.execute("DELETE FROM notify_state WHERE key LIKE ?", (f"%:trip:{vehicle_id}:{trip['id']}",))
+        notify.trip_ended()
+    return True
+
+
 _LOOKED: dict[tuple[str, int], tuple[tuple, float]] = {}  # (database, car) -> (what the track looked like, when it was looked at)
 LOOK_EVERY = 60.0  # seconds: the page that opens the log book looks at the track at most this often while nothing new has come
 
@@ -403,8 +453,8 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
         last_ts = run[-1][1]
         prev = runs[at - 1] if at else None
         parked = bool(
-            ign and ign["value"] == "off" and (_parse_ts(ign["updated"]) or now) >= datetime.fromisoformat(last_ts)
-        )  # the ignition went off after the last point: the drive is over now
+            ign and ign["value"] == "off" and (_parse_ts(ign["updated"]) or now) >= datetime.fromisoformat(last_ts) - OFF_SLACK
+        )  # the ignition went off after the last point (or a moment before it: a car sends its place once more): the drive is over now
         quiet = now - datetime.fromisoformat(last_ts) > TRIP_GAP  # nothing new for ten minutes: the drive is over for certain
         open_run = not quiet and not parked
         if not open_run and _extend_following_trip(conn, vehicle_id, run):
@@ -433,6 +483,11 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
             closed = quiet or not ends_the_run or open_run
             by = None if ends_the_run else "stop"
             distance = round(track_distance_km(leg_points), 2)
+            if k == 0 and _extend_previous_trip(conn, vehicle_id, rows_of, leg_points):
+                if not (quiet and not parked and len(legs) == 1):
+                    _SILENT.pop((str(conn.execute("PRAGMA database_list").fetchone()[2]), vehicle_id), None)
+                before_leg = rows_of
+                continue
             if len(leg_points) < TRIP_MIN_POINTS or distance < TRIP_MIN_KM:
                 _note(vehicle_id, rows_of, before_leg, now, ign, parked, quiet, "left out", distance, closed_by=by)
                 if closed:  # only now it is certain that nothing more comes: a hop that is too short is left out
@@ -466,6 +521,11 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
                 [(trip_id, i, p[0], p[1], p[2]) for i, p in enumerate(sampled)],
             )
             conn.executemany(f"UPDATE vehicle_track SET trip_id = {int(trip_id)} WHERE id = ?", ids)
+            where = (str(conn.execute("PRAGMA database_list").fetchone()[2]), vehicle_id)
+            if quiet and not parked and ends_the_run:
+                _SILENT[where] = trip_id
+            else:
+                _SILENT.pop(where, None)
             made += 1
     attach_summaries(conn, vehicle_id, now)
     if made:

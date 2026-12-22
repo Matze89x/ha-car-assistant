@@ -4,7 +4,7 @@
 
 A **source** is a place packages (integrations and plugins) are offered from: a GitHub repository or any https address that serves the same files. The list of sources is **one list for the whole server** (*Integrations / Plugins → Sources*). *Add* and *Manage* work per vehicle. Do you want to offer a package of your own? [Share your plugin](publish.md) shows it step by step.
 
-Nothing is requested from a source on its own - only when you add it, press *Update*, open a package, open the update window of a package (its changelog), install or update it. Only descriptions are read, **nothing from a package is executed** - except the service of a plugin that you approved yourself ([plugins.md](plugins.md#plugins-with-a-service)). Such a package is a readable folder plus a `package.zip`, and the index names its `sha256`.
+A source is read when you add it, press *Update list* or *Check for updates*, open a package or its update window (the changelog), install or update it - and, without an action of yours, by the daily look for updates (on until you switch it off under *Settings → System → Updates*) and when the page *What do you want to use?* opens after adding a car. Only descriptions are read, and **nothing from a package is executed** - with two exceptions that you approve yourself: the service of a package ([plugins.md](plugins.md#plugins-with-a-service)), and the `custom.js` / `custom.css` a package brings for its own pages (installing the package approves them; the script runs in the browser of everyone who opens those pages, see [plugins.md](plugins.md#files-of-a-package-downloads-without-a-service)). A package with a service is a readable folder plus a `package.zip`, and the index names its `sha256`.
 
 ## Folder rule
 
@@ -16,9 +16,14 @@ integrations/
 plugins/
   index.json                the list of all plugins of this source
   <id>/plugin.json          one folder per plugin
+vehicles/                   (optional)
+  index.json                the list of the cars of this source
+  <id>.zip                  one car backup per car
 ```
 
 Integrations and plugins are separated by the first folder. A source may offer any number of packages (an index is read up to 200 entries).
+
+**Cars (optional).** `vehicles/index.json` lists car backups with the same keys (`id`, `name`, `description`, `version`; the list may be `{"vehicles": [...]}`, `{"packages": [...]}` or a bare list). Each `vehicles/<id>.zip` is a file made with *Back up this vehicle* (up to 25 MB). The cars are offered where a car is added (card *Cars from your sources*); a file is fetched only when you press *Restore*.
 
 ### `index.json` (one per kind)
 
@@ -51,7 +56,7 @@ The description of one package, see [plugins.md](plugins.md) (id, name, version,
 
 1. **Sources** - add the address of a repository; a private repository needs an *access key* (a read-only token) which stays on the server.
 2. **Add** (per vehicle) - the packages of all sources, tap one to read its description, then *Install*.
-3. **Manage** (per vehicle) - settings, *Check for updates* (reads the sources and marks tiles that have a newer version) and *Update* on such a tile (it opens [the update window](#updating-a-package)), *Start / Stop* (plugins only; integrations have no on/off), *Uninstall*.
+3. **Manage** (per vehicle) - settings, *Check for updates* (reads the sources and marks tiles that have a newer version) and *Update* on such a tile (it opens [the update window](#updating-a-package)), the switch on a tile (plugins *Running* / *Stopped*, integrations *On* / *Off*), *Uninstall*.
 
 A package that was installed **without a source** (from a file) shows *no source* on its tile and is marked *Installed · no source* under *Add* - it is not offered a second time. When a source offers a **newer** version of it, it gets an *Update* like any other and is linked to that source from then on (settings, token and state stay). When a source offers **exactly the same** version, the card shows a light button *Link to source*: it only links the package to that source (its next updates come from there) - nothing else changes, no download. A source with an older version changes nothing.
 
@@ -117,4 +122,4 @@ After a fresh start the first source is the project's package repository, [ha-ca
 
 ### The standard source comes with the app
 
-A copy of the standard source - its packages and the three demo cars (combustion, electric, plug-in hybrid) - comes **with every version of the app** (`carassistant/app/carassistant/stdsource/`, made by `tools/sync_stdsource.py`, in the Developer add-on and in the release alike). Until you press *Update list* on it, the list and the packages are read from there: a fresh start and *Just have a look* need no connection and no quota. *Update list* asks GitHub (an unchanged file costs nothing); what it finds is used from then on. A newer version of the app brings a newer copy, and its list shows that copy again until you update it. If the update fails (limit, no network) the list stays as it was and the source says so. **The first-start introduction** shows its extras from this copy (no connection needed to look); when the person switches one on and continues, the source IS asked once - the list and the package are read fresh from the repository - and without a connection the copy of the app answers, so the introduction never stops.
+A copy of the standard source - its packages and the three demo cars (combustion, electric, plug-in hybrid) - comes **with every version of the app** (`carassistant/app/carassistant/stdsource/`, made by `tools/sync_stdsource.py`, in the Developer add-on and in the release alike). Until it has been read from GitHub for the first time (*Update list*, the daily look for updates, the page *What do you want to use?* and *Just have a look* do that), the list and the packages are read from this copy: a fresh start needs no connection and no quota. Reading from GitHub costs nothing for an unchanged file; what it finds is used from then on. A newer version of the app brings a newer copy, and its list shows that copy again until you update it. If the update fails (limit, no network) the list stays as it was and the source says so. **The page *What do you want to use?*** (after the first car, and after every new car) asks your sources when it opens; without a connection the list from this copy (or the list known before) stays, with a notice, so the page never gets stuck. When you switch an extra on and continue, its source is asked once more and the package is read fresh.

@@ -21,8 +21,8 @@ Every setting lives on exactly one level, so you always know where to look. *Set
     - design, map and fuel prices
     - sensors in Home Assistant
     - [MCP access](mcp.md)
-    - sources and updates: if you want, a daily look for a new Car Assistant, for package updates and for new packages (the dot at the foot of the side bar turns amber when something is new)
-    - logs, the address of the app and the backup of everything
+    - sources and updates: a daily look for a new Car Assistant, for package updates and for new packages, on until you switch it off (the dot at the foot of the side bar turns amber when something is new)
+    - the address of the app and the backup of everything
 
 ## Every page looks the same
 
@@ -62,7 +62,16 @@ You can change everything later. A function you switch off is only hidden - your
 
 The dashboard is the start page of your car. It shows your widgets.
 
-**The warning bar** sits under the picture of the car and shows only what needs a look: a field with an icon, a name and one line, for example *Diagnosis - 3 faults found*, *Fuel - 6.5 L left*, *AdBlue - 1,900 km left*, *12 V battery - below 12.1 V*, *Particulate filter - 3 regenerations aborted*, or *Inspection - in 34 days* (the inspection only from two months before its date), or *Alarm system - triggered* (red, the moment the car's alarm has gone off; it is the only field that is red on its own). A field is yellow when something is due soon and has a red frame when it is due now; each leads to its page. With no fields there is no bar. From five fields on only the icons are shown (the text is the tooltip). On the **Car** tab of the settings, card *Warning bar*, you switch every field on or off for this car and change the limits where there is one (days before the inspection, AdBlue range, battery voltage, ...); the limits of the fuel or charge level are those of the energy of the car, and a value the car reports itself wins over these figures. Under *Customise dashboard* the bar shows ALL fields with example values: tap a field to switch it on or off for this car. The bar itself shows only icons, green on the left, yellow in the middle, red on the right; tap an icon to open it (name and line), tap it again to open its page; after 10 seconds it closes again. Fields that need a channel (washer fluid warning, brake pads, additive, coolant, doors and windows, charging, the alarm system) appear only when the car reports it. *Preview* shows every field with made-up values, only to look at what the bar can show - it saves nothing in the data of the car.
+**The warning bar** sits under the picture of the car and shows only what needs a look, for example *Diagnosis - 3 faults found*, *Fuel - 6.5 L left*, *AdBlue - 1,900 km left*, *12 V battery - below 12.1 V*, *Particulate filter - 3 regenerations aborted*, *Inspection - in 34 days* (the inspection only from two months before its date) or *Alarm system - triggered* (red, the moment the car's alarm has gone off). With nothing to show there is no bar.
+
+- The fields show only their icon: green on the left (something is on or running, or a step is offered, such as noting a refuel), yellow in the middle (due soon), red frame on the right (due now).
+- Tap an icon to open it (name and one line), tap it again to open its page. Another field closes the first one, and after 10 seconds it closes by itself.
+- On the **Car** tab of the settings, card *Warning bar*, you switch every field on or off for this car and change the limits where there is one (days before the inspection, AdBlue range, battery voltage, ...). The limits of the fuel or charge level are those of the energy of the car, and a value the car reports itself wins over these figures.
+- Under *Customise dashboard* the bar shows ALL fields with example values: tap a field to switch it on or off for this car.
+- Fields that need a channel (washer fluid warning, brake pads, additive, coolant, doors and windows, charging, the alarm system) appear only when the car reports it.
+- *Preview* shows every field with made-up values, only to see what the bar can show. It saves nothing in the data of the car.
+
+**A look ahead.** From the pace of the last six months (that needs readings at least two weeks apart) some tiles say what is coming: the fuel tile *Next refuel in about n days* (when the car reports its range, no older than three days; not for an electric car; only up to 90 days ahead) and the odometer tile *about X km a year*. The Workshop tile says how far the AdBlue still lasts when that is the next job and the car reports it.
 
 **Arrange it** with *Customise dashboard*:
 
@@ -286,6 +295,13 @@ Each part below explains one page, and only that page. If you switched a page of
 
 **Trips** lists the trips you drove. It has four tabs: *Trips*, *Analysis*, *Km counters* and *Odometer readings*. You see one tab at a time.
 
+**How a trip is recorded**
+
+- A plugin delivers positions (and, when it knows it, the ignition); the app makes the trips itself.
+- A drive is over when the ignition goes off, or after about ten minutes without a new position. Then it appears in the list.
+- Positions that arrive later are added to the drive they belong to, for example after a dead zone - not after the ignition was off and not after a restart of the app.
+- A hop of less than 0.3 km is left out.
+
 **The tab Trips**
 
 - The trips are listed by month.
@@ -441,6 +457,8 @@ Each card shows the date, the name, the type and the amount; everything else is 
 
 **An insurance** has more fields - what you need to compare it or to change the insurer: the **insurer** and the **policy number**, the **cover** (liability only, with partial cover, with fully comprehensive) and its **excess**, the **no-claims class**, the **mileage per year** the premium is based on, the **tariff**, **where the car stands at night**, the **use**, a **workshop tie** and **no-claims protection**, the day the **current term ends** and the **notice** (months before the end). The card says *Cancel by* - the last day to give notice. The fields show only while the type is *Insurance*; every other type keeps none of them. All of them are optional.
 
+**Remind me of the end of the contract** (insurance, leasing, financing and rent; on for a new entry) keeps an appointment for that day - for an insurance with a notice period it is the last day to cancel. With the messages for appointments switched on ([Notifications](#notifications)) you are told two months and one month ahead. Switch it off and the appointment goes again.
+
 ### Invoices
 
 **Invoices** is for the paper that makes the costs. It starts with the button *Upload document* at the top right of the tab *Fixed costs*. A paper that is not booked yet waits at the top of that tab. **Car Assistant only reads the paper - it does not keep it:** when you have saved the entry, the paper is gone. Whoever wants to keep it puts it into the *Documents* (the page *Files*) himself. Everything is read **on your own server**. Nothing is sent anywhere.
@@ -552,14 +570,6 @@ You can also:
 
 ### Fuel
 
-**Refuelling abroad**
-
-- It works once you have allowed loading from the internet: the fuel page and the map ask you once (**Load maps and fuel prices from the internet?**), later you change it under *Settings → System → Online services*. There is no switch of its own.
-- While the car is in Poland, the fuel widget shows the official highest price, and the station search shows it at every station in Poland without a price of its own, in zloty and roughly in your currency.
-- While the car stands in a country with another currency, a fill-up is typed in that currency: it is chosen by itself inside the price field, and any other can be picked. It is converted with the rate of that day (Polish National Bank), the list shows both, and you can correct the amount to what your bank charged. The country is told from the car's position with simplified borders; close to a border, check the currency.
-- The settings of the fuel stations (the cog) list every country with its currency, its price source and links to the sources.
-- It is the most a station may ask, not the price of one station. The app reads it from the notice of the Polish Minister of Energy; when no new notice has appeared for 5 days, nothing is shown.
-
 **Fuel** keeps your fill-ups, by month. At the top it has a search for fuel stations.
 
 **The fuel station search**
@@ -573,6 +583,13 @@ You can also:
 - Where the car has not reported a position and your device cannot tell its own (a connection that is not secure, a frame that may not ask), the two buttons go away and a field for an **address** stands alone: type it and press Enter or the magnifier. The text goes to the search service of the map (OpenStreetMap's, or the one set under *System*) - only when you press it, and nothing else of you.
 - *Start route* on a station opens your navigation app.
 - The cog at the top holds the settings of the fuel prices: price sources per country, your own keys, start values.
+
+**Refuelling abroad**
+
+- The Polish price and the conversion of another currency need the permission to load from the internet: the fuel page and the map ask you once (**Load maps and fuel prices from the internet?**), later you change it under *Settings → System → Online services*.
+- While the car is in Poland, the fuel widget shows the official highest price, and the station search shows it at every station in Poland without a price of its own, in zloty and roughly in your currency. It is the most a station may ask, not the price of one station. The app reads it from the notice of the Polish Minister of Energy; when no new notice has appeared for 5 days, nothing is shown.
+- While the car stands in a country with another currency, a fill-up is typed in that currency: it is chosen by itself inside the price field, and any other can be picked. It is converted with the rate of that day (Polish National Bank), the list shows both, and you can correct the amount to what your bank charged. The country is told from the car's position with simplified borders; close to a border, check the currency.
+- The settings of the fuel stations (the cog) list every country with its currency, its price source and links to the sources.
 
 **Scan a receipt**
 
@@ -756,7 +773,7 @@ A **log** is the diary of a plugin: what it did and which calls it made.
 
 - Every plugin has one - and so has every integration that runs code of its own (one with a `service`). An integration that is only pages and settings has none.
 - The *Logs* button on its tile shows the log.
-- For more detail, switch the detail setting on (tab *General* of its settings). It goes off by itself after 1, 3 or 7 days.
+- For more detail, switch on *Write debug logs* (card *Log settings*, tab *General* of its settings). It goes off by itself after 1, 3 or 7 days.
 - When you remove the plugin, its log goes too.
 
 ## Workshop in daily use
@@ -862,7 +879,7 @@ The intervals in the plan are **guideline values**: the car and your workshop ha
 
 **Pages with tabs**
 
-- *Costs* (overview, fixed costs, invoices), *Workshop* (maintenance, service book, parts, modifications) and *Documents* (the manual first, then your [files](files.md)) are one entry with tabs each.
+- *Costs* (overview, fixed costs), *Workshop* (maintenance, service book, parts, modifications) and *Documents* (the manual first, then your [files](files.md)) are one entry with tabs each.
 - Each is ONE link. Every page of it carries the name of the whole group as its title. A bar of tabs, a symbol each, leads to the others. On a phone only the open tab shows its name.
 - Each is ONE integration with ONE switch: all of it or none of it. There is no switch for a part. The km counters and the analysis belong to the Trips and have no switch of their own.
 
@@ -894,7 +911,7 @@ The intervals in the plan are **guideline values**: the car and your workshop ha
 
 The pencils beside *Username* and *Password* open a small window. A new password asks for the old one; from outside a new name asks for the password, too. *Sign out other devices* ends every other sign-in of yours and keeps this one; *Sign out* ends this one.
 
-**Forgot the password?** Open Car Assistant **inside Home Assistant**, go to *Settings → User → Account & login*, press the pencil beside *Password* and leave the old password empty: Home Assistant has signed you in already, so nobody asks for it there. The login page says the same.
+**Forgot the password?** The administrator sets a new one (*Users → Manage*). For the administrator's own, open Car Assistant **inside Home Assistant**, go to *Settings → User → Account & login*, press the pencil beside *Password* and leave the old password empty: Home Assistant has signed you in already, so nobody asks for it there. The login page says the same.
 
 ### Passkeys
 
@@ -918,7 +935,7 @@ The passcode belongs to you and to the device. It exists only when you are signe
 
 ### Users and the administrator
 
-*Account & login → Users* lists everybody who may sign in, with their passkeys and the day of the last sign-in.
+*Account & login → Users* lists everybody who may sign in, with their passkeys and the day of the last sign-in. Inside Home Assistant there is no login of the app: whoever opens the panel there has the administrator's rights.
 
 1. *Add user*: a name and a first password. Tell the person - they can change both under *Settings → User*.
 2. *Manage* beside a person: set a **new password** (every sign-in of that person ends), **remove the passkeys** or **delete** the person. The administrator cannot be deleted.
@@ -1085,7 +1102,7 @@ The boxes above the buttons name the newest version known, when it was looked an
 Where a destination goes when you press *Start route* - on the map, at a fuel station, at a charging point: *Automatic* (the plugin of the car, if it navigates; otherwise Google Maps) or one of the apps in the list. Everybody can choose their own under *Settings → User → Personal settings*; this card is the choice for everybody who has not.
 
 ### Online services
-**Off until you switch them on** - nothing is loaded from the internet by itself.
+**Off until you switch them on** - nothing on this card is loaded from the internet by itself (the daily look for updates has its own switch, under *Updates*).
 
 - **Load maps and fuel prices from the internet** loads the map tiles from OpenStreetMap, the exchange rate for an amount in another currency and, in Poland, the official highest fuel price. The map and the fuel page ask once as long as you have not answered.
 - **Address for place names** (optional) is a Nominatim-compatible server (https) that also gives the street of the car; empty means the offline list of cities only.
@@ -1131,10 +1148,10 @@ With the **MCP access** of *Settings → System* you can let Claude read - and, 
 **Deleting an entry** is complete, too: it takes with it everything that was made for it - the paper it was booked from, the charge the car measured for a charging entry (with its power curve), the positions a trip was made from and, for a fixed cost, all the appointments of its contract; a file deleted in *Files* takes its paper. Nothing stays behind unseen, and nothing comes back by itself.
 
 ## Optional services (off by default)
-Nothing leaves your server unless you switch it on under *Settings*:
+Apart from the daily look for updates (*Settings → System → Updates*, on by default), nothing leaves your server unless you switch it on under *Settings*:
 
-- **Map info** (*System*): shows the location map with OpenStreetMap tiles, fetched through the app, **and** names the start and the end of each trip, so the log book shows names instead of coordinates. The map is off by default.
-- **Place names**: they come from an offline list of the world's cities and need no internet. An address for place names (a Nominatim-compatible server, https only) is optional: it is asked only while the map info is on, names places more exactly and also gives the street of the car.
+- **Load maps and fuel prices from the internet** (*System → Online services*): shows the location map with OpenStreetMap tiles, fetched through the app, searches addresses and fuel stations and gets exchange rates and, in Poland, the official highest fuel price. It is off until you allow it.
+- **Place names**: they come from an offline list of the world's cities and need no internet. An address for place names (a Nominatim-compatible server, https only) is optional: it is asked only while loading from the internet is allowed, names places more exactly and also gives the street of the car.
 - **Fuel prices**: set on the fuel page with the cog at the top (price sources per country, your own keys, start values). For Germany you need **your own** free key from tankerkoenig.de - there is no built-in key.
 
 ## Refuels and charging are noticed

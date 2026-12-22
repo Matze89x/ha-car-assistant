@@ -6,7 +6,7 @@ Three pictures, from the big to the small. They are drawn straight from the text
 
 ## 1. The whole system
 
-Car Assistant is **one** app inside Home Assistant. Everything that talks to the outside (a car, a cloud, a web service) is a **plugin** and talks to the app only through the Plugin API.
+Car Assistant is **one** app inside Home Assistant. Everything that talks to the outside (a car, a cloud, a web service) is a **plugin** and talks to the app only through the Plugin API. Two kinds of plugin run no code of their own, and there the app fetches the values itself: a **connector** (a description of addresses to read) and the **Home Assistant** plugin (a *bridge*: the app reads the entities an administrator chose).
 
 ```mermaid
 flowchart TD
@@ -30,6 +30,7 @@ flowchart TD
   app --> mqtt
   plugin -->|token| api
   plugin --> outside
+  app -->|connector and bridge plugins| outside
 ```
 
 ## 2. A plugin: from the outside to the page
@@ -59,7 +60,7 @@ The interface is described in the [Plugin API](api.md); how to build a plugin is
 
 ## 3. Sources, packages and services (plugins and integrations)
 
-Plugins and integrations are **packages**: a readable folder with a `plugin.json`. They come from *sources* that you add yourself. Only a package with a **service** runs code, and only after your approval.
+Plugins and integrations are **packages**: a readable folder with a `plugin.json`. They come from *sources* that you add yourself. Only a package with a **service** runs code on the server, and only after your approval. The `custom.js` a package brings for its own pages runs in the browser and is approved by installing the package.
 
 ```mermaid
 flowchart TD

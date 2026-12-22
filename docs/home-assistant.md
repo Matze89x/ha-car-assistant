@@ -42,6 +42,7 @@ If the connection fails (Home Assistant restarts, the network blinks) the app bu
 - **Units.** A number is converted into the unit the Plugin API keeps: miles, feet, metres - km/h, mph, m/s, knots - W, kW, MW - psi, kPa, hPa, mbar, mmHg, inHg - gallons, millilitres, kWh - °F, K - mV - hours, seconds, days - km/l, mpg, Wh/km, mi/kWh. A unit that does not fit (litres for a percentage) is **not guessed**: the row says so, and you can choose the unit or *As it is* in the options.
 - **Dates and times.** For *Charging time left* and *Days to service* an entity that holds a time or a date works too: the minutes or days until then are used.
 - **The time of the measurement.** Each value carries the time Home Assistant gives (`last_reported` / `last_updated`) as `measured_at`. When two sources deliver the same field, the **newer measurement wins**; an older one never replaces a newer one.
+- **The VIN entity guards the car.** If you chose an entity for the VIN and it does not say the VIN typed in the vehicle data, nothing of this plugin's entities is stored until it does; the plugin's log says so.
 - **Only what changed** is sent. An entity that is *unavailable* or *unknown* is skipped (the last value stays, with its age) - a car that sleeps is no error. A value the Plugin API would refuse (a tank level of 250 %) is refused for that row only; the others go on.
 - **The odometer** only ever grows, as everywhere in Car Assistant: a reading that is lower than the highest known one (a fill-up or service entry typed with a higher figure counts as known) is not taken and is noted once in the log of the plugin; it counts again as soon as it is higher - or as soon as the entry with the higher figure is corrected. Nothing has to be triggered: as soon as an entity is chosen for the odometer, every change arrives by itself, and the dashboard shows the figure instead of asking for it. **A helper for the odometer** (an `input_number`) needs a high enough *maximum* - Home Assistant makes one with 100 unless you set it, and refuses every higher value, so the helper never holds a real odometer - and the unit `km` (or `mi`; without a unit the figure counts as kilometres).
 
@@ -272,7 +273,7 @@ Install the plugin on each car and choose what that car gets: the wallbox that c
 
 ## Backup
 
-The choices belong to the car: they are in the [backup of the car](backup.md) (and in the backup of the whole system). After a restore the plugin is off, like every restored plugin; switching it on takes its interfaces again. A file that was not made by Car Assistant is checked row by row - an entity or an option that is not valid is left out.
+The choices belong to the car: they are in the [backup of the car](backup.md) (and in the backup of the whole system). After restoring a car, the plugin is switched on again when it was running and *Switch on what was running* stays ticked (it is by default; see [backup](backup.md)); otherwise it comes back off. Switching it on takes its interfaces again. A file that was not made by Car Assistant is checked row by row - an entity or an option that is not valid is left out.
 
 ## For package authors
 

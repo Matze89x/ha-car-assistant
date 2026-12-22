@@ -14,6 +14,7 @@ from . import (
     addons,
     appicon,
     auth_web,
+    cleanup,
     config,
     db,
     diag,
@@ -136,7 +137,9 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t, points: list[set[s
         from . import pagemods
 
         mods = {
-            navigation.X + m["addon_id"]: m for m in (pagemods.localize(m, config.language()) for m in pagemods.active_modules(conn, vid))
+            navigation.X + m["addon_id"]: m
+            for m in (pagemods.localize(m, config.language()) for m in pagemods.active_modules(conn, vid))
+            if m["kind"] == "integration"  # a plugin never gets a link in More
         }
         in_bar = {key for key, _ic in navigation.slots(conn, vid)}
         items = []
@@ -521,11 +524,12 @@ def setup_functions_page(request: Request):
 @app.get("/v/{vid}/setup")
 def car_setup_page(request: Request, vid: int):
     """The same step for every further car, right after it was created (what the guide asks for the first one): which functions does it need and which
-    extras. There is no way round it - it ends with *Continue*; every choice can be made again under More -> Integrations."""
+    extras. There is no way round it - it ends with *Continue*; every choice can be made again under More -> Integrations. The extras are packages:
+    only who may manage them (the administrator) sees and adds them, as everywhere else."""
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         fresh = _fresh_car(conn, vehicle["id"])
-    return _functions_page(request, vehicle, per_car=True, extras_on=True, can_cancel=fresh)
+    return _functions_page(request, vehicle, per_car=True, extras_on=_may_manage(request), can_cancel=fresh)
 
 
 def _functions_page(request: Request, vehicle: sqlite3.Row, per_car: bool, extras_on: bool, can_cancel: bool = False):
@@ -582,9 +586,10 @@ async def car_setup_submit(request: Request, vid: int):
         _apply_functions(conn, vehicle["id"], set(form.getlist("on")), set(form.getlist("group")))
         conn.execute("DELETE FROM settings WHERE key = ?", (f"setup.new.{vehicle['id']}",))  # the step is passed: the car stays
     events.changed()
-    failed = await run_in_threadpool(
-        _install_guide_extras, vehicle["id"], [str(v) for v in form.getlist("pkg")]
-    )  # (it may ask the internet)
+    chosen = [str(v) for v in form.getlist("pkg")]
+    if chosen and not _may_manage(request):  # packages are the administrator's: the rest of the step is kept, nothing is added
+        return go(request, f"/v/{vid}", "acct.need_admin")
+    failed = await run_in_threadpool(_install_guide_extras, vehicle["id"], chosen)  # (it may ask the internet)
     events.changed()
     return go(request, f"/v/{vid}", failed or "saved")
 
@@ -764,6 +769,9 @@ def setup_done_page(request: Request, next: str = "/"):
 
 # ------------------------------------------------------------------ settings: factory reset
 
+# folders in the data folder that hold data of their own (all of them are made again when needed)
+LEFT_BY_RESET = ("backups", "tmp", "import-cache", "cache")
+
 
 @app.post("/settings/reset")
 async def factory_reset(request: Request):
@@ -786,6 +794,9 @@ async def factory_reset(request: Request):
     for child in folder.iterdir() if folder.is_dir() else []:
         shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink(missing_ok=True)
     diag.clear()  # what the diagnosis recorded belongs to the data that is gone
+    for name in LEFT_BY_RESET:  # data too: the safety copies, uploads and imports that wait, the map pictures of places somebody was at
+        shutil.rmtree(config.data_dir() / name, ignore_errors=True)
+    await run_in_threadpool(cleanup.compact)  # deleted rows stay readable in the database file until it is written anew
     events.changed()
     return RedirectResponse(f"{request.state.base}/", status_code=303)
 

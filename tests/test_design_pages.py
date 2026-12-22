@@ -28,7 +28,9 @@ def test_nothing_is_lost_when_the_package_is_read(kind):
     assert [p["id"] for p in package["pages"]] == [p["id"] for p in wanted["pages"]]
     assert {_kind(p) for p in package["pages"]} == KINDS  # every kind of page the app draws is in it
     assert len(package["pages"][0]["fields"]) == len(design_pages.ENTRY_FIELDS)
-    assert [next(iter(b)) for b in package["pages"][4]["blocks"]] == ["h", "p", "list", "link", "button"]
+    assert {f["type"] for f in package["pages"][0]["fields"]} == set(addons.PAGE_FIELD_TYPES)  # every kind of field of an entry
+    blocks = next(p for p in package["pages"] if p["id"] == "manual")["blocks"]
+    assert [next(iter(b)) for b in blocks] == ["h", "p", "list", "link", "button", "note", "more"]
 
 
 @pytest.mark.parametrize("kind", ["plugin", "integration"])
@@ -45,3 +47,20 @@ def test_every_page_is_drawn(client, kind):
         assert r.status_code == 200, (kind, page["id"])
     manual = client.get(f"/v/{slug}/pages/{pkg_id}/manual").text
     assert "Open the manual" in manual or "Anleitung" in manual
+
+
+def test_the_sample_values_fill_every_page_and_every_shape(client):
+    vid, slug = _car(client)
+    pkg = design_pages.manifest("integration")
+    client.post(f"/v/{vid}/integrations/upload", files={"package": ("plugin.json", json.dumps(pkg), "application/json")})
+    with db.tx() as conn:
+        item = next(a for a in addons.list_for(conn, vid) if a["addon_id"] == pkg["id"])
+    client.post(f"/v/{vid}/integrations/{item['id']}/active", data={"active": "1"})
+    with db.tx() as conn:
+        design_pages.seed(conn, vid)
+    pages = {p: client.get(f"/v/{slug}/pages/{pkg['id']}/{p}").text for p in ("entries", "table", "values", "diagrams", "tiles", "chart")}
+    assert "Front lights" in pages["entries"] and "Foxtrot" in pages["table"] and "Tyre pressure" in pages["tiles"]
+    for group, label in (("rings", "Filter load"), ("bars", "Coolant"), ("numbers", "Hours")):  # one inner tab each
+        assert label in client.get(f"/v/{slug}/pages/{pkg['id']}/diagrams?g={group}").text
+    assert len(package_settings := addons.parse_package(json.dumps(pkg).encode())["settings"]) > 40, len(package_settings)
+    assert client.get(f"/v/{slug}/integrations/{pkg['id']}/settings").status_code == 200

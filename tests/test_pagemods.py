@@ -188,13 +188,14 @@ def test_an_integration_page_can_sit_in_the_navigation_bar(client):
         assert navigation.X + "coding-demo" in dict(navigation.order(conn, vid)) and navigation.X + "coding-demo" not in dict(
             navigation.slots(conn, vid)
         )
-    client.post(f"/v/{vid}/plugins/{pk}/bar", data={"way": "in"})
+    assert client.post(f"/v/{vid}/plugins/{pk}/bar", data={"way": "in"}).status_code in (404, 405)  # pinned under Manage navigation only
     with db.tx() as conn:
+        navigation.put_in_bar(conn, vid, navigation.X + "coding-demo", True)
         assert navigation.X + "coding-demo" in dict(navigation.slots(conn, vid))
     page = client.get(f"/v/{slug}/pages/coding-demo").text
     assert f'href="/v/{slug}/pages/coding-demo"' in page and "Coding demo" in page  # the bar item has its own name and path
-    client.post(f"/v/{vid}/plugins/{pk}/bar", data={"way": "out"})
     with db.tx() as conn:
+        navigation.put_in_bar(conn, vid, navigation.X + "coding-demo", False)
         assert navigation.X + "coding-demo" not in dict(navigation.slots(conn, vid))
 
 

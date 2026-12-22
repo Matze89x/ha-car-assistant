@@ -11,7 +11,7 @@ import sqlite3
 import threading
 from datetime import UTC, datetime, timedelta
 
-from . import config, connectors, db, redact, routes
+from . import config, connectors, db, pluginsvc, redact, routes
 
 log = logging.getLogger(__name__)
 
@@ -104,13 +104,15 @@ def run(old: bool = False) -> dict | None:
             lines -= _count(conn)
             scrub_vins(conn)
         packed = routes.pack_old()  # (its own transactions, one per drive)
-        _compact()
+        copies = pluginsvc.prune_packages()
+        compact()
         done = {
             "at": datetime.now(UTC).isoformat(timespec="seconds"),
             "traces": traces,
             "lines": max(0, lines),
             "signals": len(gone),
             "routes": packed,
+            "copies": copies,
             "before": before,
             "after": size(),
         }
@@ -123,7 +125,7 @@ def run(old: bool = False) -> dict | None:
         _running.release()
 
 
-def _compact() -> None:
+def compact() -> None:
     """Give the freed pages back to the disk. Needs room for a second copy for a moment; without it the cleanup stands and only the size stays."""
     conn = sqlite3.connect(config.db_path(), timeout=60, isolation_level=None)  # (VACUUM runs outside of a transaction)
     try:
@@ -160,5 +162,6 @@ def tick(now: datetime | None = None) -> None:
             db.set_setting(conn, VIN_DONE, "1")
         wanted, done = auto(conn), last(conn)
     routes.pack_old(limit=300)  # older drives become one record each: nothing is removed, so it does not depend on the weekly switch
+    pluginsvc.prune_packages()  # (copies of package versions nothing uses: the same)
     if wanted and (done is None or (now or datetime.now(UTC)) - datetime.fromisoformat(done["at"]) >= EVERY):
         run()

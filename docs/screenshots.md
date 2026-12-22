@@ -186,7 +186,7 @@ Everything about the car in groups, the VIN with a copy button and the equipment
 
 ## Plugin settings: the log and uninstalling
 
-The settings page of a plugin ends with two cards. **Log:** *Show the log* is the button at the top right; *Note more in the log* is the switch, and the days (1, 3 or 7) stand under it in the same block - they wait there while the switch is off and go with it when it is turned on. **Uninstall** is a danger zone: a red edge, what is lost said plainly, and a question that names the plugin before anything is removed.
+The settings page of a plugin has the card **Log settings** on its tab *General*, and the card **Uninstall** stands at the bottom. **Log settings:** the switch *Write debug logs* with the days (1, 3 or 7) in the same block - they wait there while the switch is off and go with it when it is turned on; below them the row *Log lines* with *Clear* (it asks first), and *View log* is the button at the bottom right. **Uninstall** is a danger zone: a red edge, what is lost said plainly, and a question that names the plugin before anything is removed.
 
 ![The log card of a plugin: the button that shows the log, the switch with its days](screenshots/en/plugin-log.png)
 

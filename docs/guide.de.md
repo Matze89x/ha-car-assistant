@@ -22,7 +22,7 @@ Jede Einstellung liegt auf genau einer Ebene, du weißt also immer, wo du suchen
     - Sensoren in Home Assistant
     - [MCP-Zugriff](mcp.de.md)
     - Quellen und Updates: einmal am Tag ein Blick auf ein neues Car Assistant (abschaltbar), auf Paket-Updates und auf neue Pakete (der Punkt am Fuß der Seitenleiste wird gelb, wenn etwas neu ist)
-    - Protokolle, die Adresse der App und die Sicherung von allem
+    - die Adresse der App und die Sicherung von allem
 
 ## Jede Seite sieht gleich aus
 
@@ -62,7 +62,16 @@ Alles lässt sich später ändern. Eine ausgeschaltete Funktion wird nur ausgebl
 
 Das Dashboard ist die Startseite deines Autos. Es zeigt deine Widgets.
 
-**Die Warnleiste** steht unter dem Bild des Autos und zeigt nur, was einen Blick braucht: ein Feld mit Icon, Name und einer Zeile, zum Beispiel *Diagnose - 3 Fehler gefunden*, *Tanken - noch 6,5 L*, *AdBlue - noch 1.900 km*, *Batterie - unter 12,1 V*, *Partikelfilter - 3 Regenerationen abgebrochen* oder *HU - in 34 Tagen* (die HU erst ab zwei Monate vor dem Termin) oder *Alarmanlage - ausgelöst* (rot, sobald die Alarmanlage des Autos ausgelöst hat). Ein Feld ist gelb, wenn bald etwas fällig ist, und hat einen roten Rahmen, wenn es jetzt fällig ist; jedes führt auf seine Seite. Gibt es nichts zu melden, gibt es keine Leiste. Ab fünf Feldern werden nur noch die Icons gezeigt (der Text steht als Tooltip daran). Auf dem Reiter **Auto** der Einstellungen schaltest du in der Karte *Warnleiste* jedes Feld für dieses Auto ein oder aus und änderst die Grenzwerte, wo es einen gibt (Tage vor der HU, Reichweite von AdBlue, Spannung der Batterie, ...); die Grenzen für Tank- oder Ladestand sind die der Energie des Autos, und ein Wert, den das Auto selbst meldet, gilt vor diesen Zahlen. Unter *Dashboard anpassen* zeigt die Leiste ALLE Felder mit Beispielwerten: Tippe ein Feld an, um es für dieses Auto ein- oder auszuschalten. Die Leiste selbst zeigt nur Icons, grün links, gelb in der Mitte, rot rechts; tippe ein Icon an, um es aufzuklappen (Name und Zeile), tippe es nochmal an, um die Seite zu öffnen; nach 10 Sekunden klappt es wieder zu. Felder, die einen Kanal brauchen (Waschwasser-Warnung, Bremsbeläge, Additiv, Kühlmittel, Türen und Fenster, Laden, Alarmanlage), erscheinen nur, wenn das Auto es meldet. Die *Vorschau* zeigt jedes Feld mit erfundenen Werten, nur zum Ansehen, was die Leiste zeigen kann - in den Daten des Autos wird nichts gespeichert.
+**Die Warnleiste** steht unter dem Bild des Autos und zeigt nur, was einen Blick braucht, zum Beispiel *Diagnose - 3 Fehler gefunden*, *Tanken - noch 6,5 L*, *AdBlue - noch 1.900 km*, *Batterie - unter 12,1 V*, *Partikelfilter - 3 Regenerationen abgebrochen*, *HU - in 34 Tagen* (die HU erst ab zwei Monate vor dem Termin) oder *Alarmanlage - ausgelöst* (rot, sobald die Alarmanlage des Autos ausgelöst hat). Gibt es nichts zu melden, gibt es keine Leiste.
+
+- Die Felder zeigen nur ihr Icon: grün links (etwas ist an oder läuft, oder ein Schritt wird angeboten, etwa eine Tankfüllung eintragen), gelb in der Mitte (bald fällig), roter Rahmen rechts (jetzt fällig).
+- Tippe ein Icon an, um es aufzuklappen (Name und eine Zeile), tippe es nochmal an, um seine Seite zu öffnen. Ein anderes Feld schließt das erste, und nach 10 Sekunden klappt es von selbst wieder zu.
+- Auf dem Reiter **Auto** der Einstellungen schaltest du in der Karte *Warnleiste* jedes Feld für dieses Auto ein oder aus und änderst die Grenzwerte, wo es einen gibt (Tage vor der HU, Reichweite von AdBlue, Spannung der Batterie, ...). Die Grenzen für Tank- oder Ladestand sind die der Energie des Autos, und ein Wert, den das Auto selbst meldet, gilt vor diesen Zahlen.
+- Unter *Dashboard anpassen* zeigt die Leiste ALLE Felder mit Beispielwerten: Tippe ein Feld an, um es für dieses Auto ein- oder auszuschalten.
+- Felder, die einen Kanal brauchen (Waschwasser-Warnung, Bremsbeläge, Additiv, Kühlmittel, Türen und Fenster, Laden, Alarmanlage), erscheinen nur, wenn das Auto es meldet.
+- Die *Vorschau* zeigt jedes Feld mit erfundenen Werten, nur um zu sehen, was die Leiste zeigen kann. In den Daten des Autos wird dabei nichts gespeichert.
+
+**Ein Blick voraus.** Aus dem Fahrtempo der letzten sechs Monate (dafür braucht es Stände, die mindestens zwei Wochen auseinanderliegen) sagen manche Kacheln, was kommt: die Tank-Kachel *Nächstes Tanken in etwa n Tagen* (wenn das Auto seine Reichweite meldet, nicht älter als drei Tage; nicht beim Elektroauto; nur bis 90 Tage voraus) und die Kilometerstand-Kachel *etwa X km im Jahr*. Die Werkstatt-Kachel sagt, wie weit das AdBlue noch reicht, wenn das die nächste Arbeit ist und das Auto es meldet.
 
 **Anordnen** mit *Dashboard anpassen*:
 
@@ -286,6 +295,13 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 
 **Fahrten** listet die Fahrten, die du gefahren bist. Die Seite hat vier Reiter: *Fahrten*, *Auswertung*, *Km-Zähler* und *Kilometerstände*. Du siehst immer einen Reiter.
 
+**Wie eine Fahrt entsteht**
+
+- Ein Plugin liefert Positionen (und, wenn es sie kennt, die Zündung); die Fahrten macht die App selbst daraus.
+- Eine Fahrt ist zu Ende, wenn die Zündung ausgeht oder nach etwa zehn Minuten ohne neue Position. Dann erscheint sie in der Liste.
+- Positionen, die später ankommen, kommen zu der Fahrt, zu der sie gehören, zum Beispiel nach einem Funkloch - nicht nach ausgeschalteter Zündung und nicht nach einem Neustart der App.
+- Ein Hüpfer unter 0,3 km wird weggelassen.
+
 **Der Reiter Fahrten**
 
 - Die Fahrten stehen nach Monaten.
@@ -441,6 +457,8 @@ Jede Karte zeigt das Datum, den Namen, die Art und den Betrag; alles andere steh
 
 **Eine Versicherung** hat mehr Felder – das, was du für einen Vergleich oder einen Wechsel brauchst: **Versicherer** und **Vertragsnummer**, den **Umfang** (nur Haftpflicht, mit Teilkasko, mit Vollkasko) samt **Selbstbeteiligung**, die **Schadenfreiheitsklasse**, die **Fahrleistung pro Jahr**, auf der der Beitrag beruht, den **Tarif**, den **Stellplatz nachts**, die **Nutzung**, eine **Werkstattbindung** und den **Rabattschutz**, dazu den Tag, an dem die **Laufzeit endet**, und die **Kündigung** (Monate vor Ablauf). Die Karte nennt *Kündigen bis* – den letzten Tag für die Kündigung. Die Felder erscheinen nur, solange die Art *Versicherung* ist; jede andere Art behält keines davon. Alle sind freiwillig.
 
+**Ans Vertragsende erinnern** (Versicherung, Leasing, Finanzierung und Miete; bei einem neuen Eintrag an) legt für diesen Tag einen Termin an - bei einer Versicherung mit Kündigungsfrist den letzten Tag für die Kündigung. Sind die Meldungen für Termine eingeschaltet ([Benachrichtigungen](#benachrichtigungen)), wirst du zwei Monate und einen Monat vorher erinnert. Schaltest du es aus, verschwindet der Termin wieder.
+
 ### Rechnungen
 
 **Rechnungen** sind für das Papier, das die Kosten macht. Sie beginnen mit dem Knopf *Dokument hochladen* oben rechts im Reiter *Fixkosten*. Ein Papier, das noch nicht gebucht ist, wartet oben in diesem Reiter. **Car Assistant liest das Papier nur – es hebt es nicht auf:** Hast du den Eintrag gespeichert, ist das Papier weg. Wer es behalten will, legt es selbst unter *Dokumente* (die Seite *Dateien*) ab. Alles wird **auf deinem eigenen Server** gelesen. Nichts wird irgendwohin gesendet.
@@ -552,14 +570,6 @@ Außerdem:
 
 ### Tanken
 
-**Tanken im Ausland**
-
-- Es läuft, sobald du das Laden aus dem Internet erlaubt hast: Die Tankseite und die Karte fragen einmal (**Karten und Tankpreise aus dem Internet laden?**), später änderst du es unter *Einstellungen → System → Online-Dienste*. Einen eigenen Schalter gibt es nicht.
-- Solange das Auto in Polen ist, zeigt das Tank-Widget den amtlichen Höchstpreis, und die Tankstellensuche zeigt ihn bei jeder Tankstelle in Polen ohne eigenen Preis, in Złoty und ungefähr in deiner Währung.
-- Steht das Auto in einem Land mit anderer Währung, trägst du die Tankfüllung in dieser Währung ein: Sie ist im Preisfeld schon gewählt, jede andere lässt sich wählen. Umgerechnet wird mit dem Kurs des Tages (polnische Nationalbank), die Liste zeigt beides, und den Betrag kannst du auf das ändern, was deine Bank abgebucht hat. Das Land erkennt die App an der Position des Autos mit vereinfachten Grenzen; nahe einer Grenze die Währung prüfen.
-- Die Einstellungen der Tankstellen (das Zahnrad) zeigen jedes Land mit Währung, Preisquelle und Links zu den Quellen.
-- Mehr darf keine Tankstelle verlangen; es ist nicht der Preis einer bestimmten Tankstelle. Die App liest ihn aus der Bekanntmachung des polnischen Energieministers. Ist seit 5 Tagen keine neue erschienen, wird nichts angezeigt.
-
 **Tanken** hält deine Tankungen fest, nach Monaten. Oben gibt es eine Suche nach Tankstellen.
 
 **Die Tankstellensuche**
@@ -573,6 +583,13 @@ Außerdem:
 - Hat das Auto noch keine Position gemeldet und kann dein Gerät seine hier nicht mitteilen (eine Verbindung, die nicht sicher ist, ein Rahmen, der nicht fragen darf), verschwinden die zwei Knöpfe und ein Feld für eine **Adresse** steht allein: eintippen und Enter oder die Lupe drücken. Der Text geht an den Suchdienst der Karte (den von OpenStreetMap oder den unter *System* eingestellten) – nur wenn du drückst, und sonst nichts von dir.
 - *Route starten* an einer Tankstelle öffnet deine Navigations-App.
 - Das Zahnrad oben enthält die Einstellungen der Spritpreise: Preisquellen je Land, deine eigenen Keys, Startwerte.
+
+**Tanken im Ausland**
+
+- Der polnische Preis und das Umrechnen einer anderen Währung brauchen die Erlaubnis, aus dem Internet zu laden: Die Tankseite und die Karte fragen einmal (**Karten und Tankpreise aus dem Internet laden?**), später änderst du es unter *Einstellungen → System → Online-Dienste*.
+- Solange das Auto in Polen ist, zeigt das Tank-Widget den amtlichen Höchstpreis, und die Tankstellensuche zeigt ihn bei jeder Tankstelle in Polen ohne eigenen Preis, in Złoty und ungefähr in deiner Währung. Mehr darf keine Tankstelle verlangen; es ist nicht der Preis einer bestimmten Tankstelle. Die App liest ihn aus der Bekanntmachung des polnischen Energieministers. Ist seit 5 Tagen keine neue erschienen, wird nichts angezeigt.
+- Steht das Auto in einem Land mit anderer Währung, trägst du die Tankfüllung in dieser Währung ein: Sie ist im Preisfeld schon gewählt, jede andere lässt sich wählen. Umgerechnet wird mit dem Kurs des Tages (polnische Nationalbank), die Liste zeigt beides, und den Betrag kannst du auf das ändern, was deine Bank abgebucht hat. Das Land erkennt die App an der Position des Autos mit vereinfachten Grenzen; nahe einer Grenze die Währung prüfen.
+- Die Einstellungen der Tankstellen (das Zahnrad) zeigen jedes Land mit Währung, Preisquelle und Links zu den Quellen.
 
 **Beleg scannen**
 
@@ -756,7 +773,7 @@ Ein **Protokoll** ist das Tagebuch eines Plugins: was es getan hat und welche Au
 
 - Jedes Plugin hat eines – und jede Integration, die eigenen Code laufen lässt (eine mit einem `service`). Eine Integration, die nur aus Seiten und Einstellungen besteht, hat keines.
 - Der Knopf *Protokoll* auf ihrer Kachel zeigt es.
-- Für mehr Details schaltest du den Detail-Schalter ein (Reiter *Allgemein* ihrer Einstellungen). Er geht nach 1, 3 oder 7 Tagen von selbst aus.
+- Für mehr Details schaltest du *Debug-Protokolle schreiben* ein (Karte *Protokolleinstellungen*, Reiter *Allgemein* ihrer Einstellungen). Er geht nach 1, 3 oder 7 Tagen von selbst aus.
 - Entfernst du das Plugin, verschwindet auch sein Protokoll.
 
 ## Werkstatt im Alltag
@@ -894,7 +911,7 @@ Die Intervalle im Plan sind **Richtwerte**: Das letzte Wort haben das Auto und d
 
 Die Stifte neben *Benutzername* und *Passwort* öffnen ein kleines Fenster. Ein neues Passwort fragt nach dem alten; von außen fragt auch ein neuer Name nach dem Passwort. *Andere Geräte abmelden* beendet jede andere Anmeldung von dir und lässt diese bestehen; *Abmelden* beendet diese.
 
-**Passwort vergessen?** Öffne Car Assistant **innerhalb von Home Assistant**, gehe auf *Einstellungen → Benutzer → Konto & Login*, tippe auf den Stift neben *Passwort* und lasse das alte Passwort leer: Home Assistant hat dich schon angemeldet, deshalb fragt dort niemand danach. Die Anmeldeseite sagt dasselbe.
+**Passwort vergessen?** Der Administrator setzt ein neues (*Benutzer → Verwalten*). Für das eigene des Administrators: Öffne Car Assistant **innerhalb von Home Assistant**, gehe auf *Einstellungen → Benutzer → Konto & Login*, tippe auf den Stift neben *Passwort* und lasse das alte Passwort leer: Home Assistant hat dich schon angemeldet, deshalb fragt dort niemand danach. Die Anmeldeseite sagt dasselbe.
 
 ### Passkeys
 
@@ -918,7 +935,7 @@ Der Passcode gehört dir und dem Gerät. Es gibt ihn nur, wenn du direkt angemel
 
 ### Benutzer und der Administrator
 
-*Konto & Login → Benutzer* listet alle, die sich anmelden dürfen, mit ihren Passkeys und dem Tag der letzten Anmeldung.
+*Konto & Login → Benutzer* listet alle, die sich anmelden dürfen, mit ihren Passkeys und dem Tag der letzten Anmeldung. Innerhalb von Home Assistant gibt es keine Anmeldung der App: Wer dort das Panel öffnet, hat die Rechte des Administrators.
 
 1. *Benutzer hinzufügen*: ein Name und ein erstes Passwort. Sag es der Person - sie kann beides unter *Einstellungen → Benutzer* ändern.
 2. *Verwalten* neben einer Person: ein **neues Passwort** setzen (jede Anmeldung dieser Person endet), die **Passkeys entfernen** oder die Person **löschen**. Der Administrator kann nicht gelöscht werden.
@@ -1085,7 +1102,7 @@ Die Kästen über den Knöpfen nennen die neueste bekannte Version, wann zuletzt
 Wohin ein Ziel geht, wenn du *Route starten* drückst - auf der Karte, an einer Tankstelle, an einem Ladepunkt: *Automatisch* (das Plugin des Autos, wenn es navigiert; sonst Google Maps) oder eine der Apps der Liste. Jede Person kann unter *Einstellungen → Benutzer → Persönliche Einstellungen* ihre eigene wählen; diese Karte gilt für alle, die das nicht getan haben.
 
 ### Online-Dienste
-**Aus, bis du sie einschaltest** - nichts wird von selbst aus dem Internet geladen.
+**Aus, bis du sie einschaltest** - nichts auf dieser Karte wird von selbst aus dem Internet geladen (die tägliche Suche nach Updates hat ihren eigenen Schalter, unter *Updates*).
 
 - **Karten und Tankpreise aus dem Internet laden** lädt die Kartenkacheln von OpenStreetMap, den Wechselkurs für einen Betrag in anderer Währung und in Polen den amtlichen Höchstpreis. Karte und Tankseite fragen einmal, solange du nicht geantwortet hast.
 - **Adresse für Ortsnamen** (optional) ist ein Nominatim-kompatibler Server (https), der auch die Straße des Autos liefert; leer heißt nur die Offline-Liste der Städte.
@@ -1131,10 +1148,10 @@ Mit dem **MCP-Zugriff** unter *Einstellungen → System* lässt du Claude von ü
 **Auch ein Eintrag wird ganz gelöscht:** Er nimmt alles mit, was für ihn entstanden ist – das Papier, aus dem er gebucht wurde, bei einer Ladung den Ladevorgang, den das Auto dazu gemessen hat (mit seiner Leistungskurve), bei einer Fahrt die Positionen, aus denen sie entstand, und bei Fixkosten alle Termine des Vertrags; eine in *Dateien* gelöschte Datei nimmt ihr Papier mit. Nichts bleibt unsichtbar zurück, und nichts kommt von allein wieder.
 
 ## Optionale Dienste (standardmäßig aus)
-Nichts verlässt deinen Server, wenn du es nicht unter *Einstellungen* einschaltest:
+Abgesehen von der täglichen Suche nach Updates (*Einstellungen → System → Updates*, standardmäßig an) verlässt nichts deinen Server, wenn du es nicht unter *Einstellungen* einschaltest:
 
-- **Karten und Tankpreise aus dem Internet** (*System*): zeigt die Standort-Karte mit OpenStreetMap-Kacheln, über die App geladen, **und** benennt Start und Ziel jeder Fahrt, sodass das Fahrtenbuch Namen statt Koordinaten zeigt. Standardmäßig ist es aus, bis du zustimmst.
-- **Ortsnamen**: Sie kommen aus einer Offline-Liste der Städte der Welt und brauchen kein Internet. Eine Adresse für Ortsnamen (ein Nominatim-kompatibler Server, nur https) ist optional: Sie wird nur bei eingeschalteten Karteninfos gefragt, benennt Orte genauer und liefert auch die Straße des Autos.
+- **Karten und Tankpreise aus dem Internet laden** (*System → Online-Dienste*): zeigt die Standort-Karte mit OpenStreetMap-Kacheln, über die App geladen, sucht Adressen und Tankstellen und holt Wechselkurse und in Polen den amtlichen Höchstpreis. Es ist aus, bis du es erlaubst.
+- **Ortsnamen**: Sie kommen aus einer Offline-Liste der Städte der Welt und brauchen kein Internet. Eine Adresse für Ortsnamen (ein Nominatim-kompatibler Server, nur https) ist optional: Sie wird nur gefragt, solange das Laden aus dem Internet erlaubt ist, benennt Orte genauer und liefert auch die Straße des Autos.
 - **Spritpreise**: werden auf der Tanken-Seite mit dem Zahnrad oben eingestellt (Preisquellen je Land, deine eigenen Keys, Startwerte). Für Deutschland brauchst du **deinen eigenen** kostenlosen Key von tankerkoenig.de - es gibt keinen eingebauten Key.
 
 ## Tanken und Laden werden erkannt

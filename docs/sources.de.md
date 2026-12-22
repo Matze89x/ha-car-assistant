@@ -4,7 +4,7 @@
 
 Eine **Quelle** ist ein Ort, aus dem Pakete (Integrationen und Plugins) angeboten werden: ein GitHub-Repository oder eine beliebige https-Adresse, die dieselben Dateien liefert. Die Liste der Quellen ist **eine Liste für den ganzen Server** (*Integrationen / Plugins → Quellen*). *Hinzufügen* und *Verwalten* gelten je Fahrzeug. Willst du ein eigenes Paket anbieten? [Dein Plugin teilen](publish.de.md) zeigt es Schritt für Schritt.
 
-Von einer Quelle wird nichts von selbst abgerufen – nur wenn du sie hinzufügst, *Aktualisieren* tippst, ein Paket öffnest, das Update-Fenster eines Pakets öffnest (sein Changelog), es installierst oder aktualisierst. Gelesen werden nur Beschreibungen, **aus einem Paket wird nichts ausgeführt** - außer dem Dienst eines Plugins, das du selbst freigegeben hast ([plugins.de.md](plugins.de.md#plugins-mit-dienst)). Ein solches Paket ist ein lesbarer Ordner plus `package.zip`, und der Index nennt seine `sha256`.
+Eine Quelle wird gelesen, wenn du sie hinzufügst, *Liste aktualisieren* oder *Nach Updates suchen* drückst, ein Paket oder sein Update-Fenster (Changelog) öffnest, es installierst oder aktualisierst - und ohne dein Zutun von der täglichen Suche nach Updates (an, bis du sie unter *Einstellungen → System → Updates* abschaltest) und wenn nach einem neuen Auto die Seite *Was willst du nutzen?* aufgeht. Gelesen werden nur Beschreibungen, und **aus einem Paket wird nichts ausgeführt** - mit zwei Ausnahmen, die du selbst freigibst: der Dienst eines Pakets ([plugins.de.md](plugins.de.md#plugins-mit-dienst)) und die `custom.js` / `custom.css`, die ein Paket für seine eigenen Seiten mitbringt (mit dem Installieren gibst du sie frei; das Skript läuft im Browser aller, die diese Seiten öffnen, siehe [plugins.de.md](plugins.de.md#dateien-eines-pakets-downloads-ohne-dienst)). Ein Paket mit Dienst ist ein lesbarer Ordner plus `package.zip`, und der Index nennt seine `sha256`.
 
 ## Ordnerregel
 
@@ -16,9 +16,14 @@ integrations/
 plugins/
   index.json                die Liste aller Plugins dieser Quelle
   <id>/plugin.json          ein Ordner je Plugin
+vehicles/                   (optional)
+  index.json                die Liste der Autos dieser Quelle
+  <id>.zip                  ein Fahrzeug-Backup je Auto
 ```
 
 Der erste Ordner trennt Integrationen und Plugins. Eine Quelle kann beliebig viele Pakete anbieten (ein Index wird bis 200 Einträge gelesen).
+
+**Autos (optional).** `vehicles/index.json` listet Fahrzeug-Backups mit denselben Schlüsseln (`id`, `name`, `description`, `version`; die Liste darf `{"vehicles": [...]}`, `{"packages": [...]}` oder eine nackte Liste sein). Jede `vehicles/<id>.zip` ist eine Datei, die mit *Dieses Fahrzeug sichern* entstanden ist (bis 25 MB). Angeboten werden die Autos dort, wo man ein Auto anlegt (Karte *Autos aus deinen Quellen*); eine Datei wird erst geholt, wenn du *Wiederherstellen* drückst.
 
 ### `index.json` (eine je Art)
 
@@ -51,7 +56,7 @@ Die Beschreibung eines Pakets, siehe [plugins.de.md](plugins.de.md) (id, name, v
 
 1. **Quellen** – Adresse eines Repositorys eintragen; ein privates Repository braucht einen *Zugangsschlüssel* (ein Token mit Leserecht), der auf dem Server bleibt.
 2. **Hinzufügen** (je Fahrzeug) – die Pakete aller Quellen, eines antippen zeigt die Beschreibung, dann *Installieren*.
-3. **Verwalten** (je Fahrzeug) – Einstellungen, *Nach Updates suchen* (liest die Quellen und markiert Kacheln mit neuerer Version) und *Update* auf so einer Kachel (es öffnet [das Update-Fenster](#ein-paket-aktualisieren)), *Start / Stopp* (nur Plugins; Integrationen haben kein An/Aus), *Deinstallieren*.
+3. **Verwalten** (je Fahrzeug) – Einstellungen, *Nach Updates suchen* (liest die Quellen und markiert Kacheln mit neuerer Version) und *Update* auf so einer Kachel (es öffnet [das Update-Fenster](#ein-paket-aktualisieren)), der Schalter auf einer Kachel (Plugins *Läuft* / *Gestoppt*, Integrationen *An* / *Aus*), *Deinstallieren*.
 
 Ein Paket, das **ohne Quelle** installiert wurde (aus einer Datei), zeigt auf seiner Karte *ohne Quelle* und steht unter *Hinzufügen* als *Installiert · ohne Quelle* – es wird nicht ein zweites Mal angeboten. Bietet eine Quelle eine **neuere** Version davon an, bekommt es ein *Update* wie jedes andere und gehört danach zu dieser Quelle (Einstellungen, Token und Zustand bleiben). Bietet eine Quelle **genau dieselbe** Version an, zeigt die Karte einen hellen Knopf *Mit Quelle verknüpfen*: er verknüpft das Paket nur mit dieser Quelle (seine nächsten Updates kommen von dort) - sonst ändert sich nichts, es wird nichts geladen. Eine Quelle mit älterer Version ändert nichts.
 
@@ -117,4 +122,4 @@ Nach einem frischen Start ist die erste Quelle das Paket-Repository des Projekts
 
 ### Die Standardquelle kommt mit der App
 
-Eine Kopie der Standardquelle – ihre Pakete und die drei Demo-Autos (Verbrenner, Elektro, Plug-in-Hybrid) – kommt **mit jeder Version der App** (`carassistant/app/carassistant/stdsource/`, gemacht von `tools/sync_stdsource.py`, in der Developer-App und im Release gleichermaßen). Bis du bei ihr *Liste aktualisieren* drückst, werden Liste und Pakete von dort gelesen: ein frischer Start und *Nur mal ansehen* brauchen keine Verbindung und kein Kontingent. *Liste aktualisieren* fragt GitHub (eine unveränderte Datei kostet nichts); was es findet, gilt von da an. Eine neuere Version der App bringt eine neuere Kopie, und ihre Liste zeigt wieder diese Kopie, bis du sie aktualisierst. Scheitert die Aktualisierung (Limit, kein Netz), bleibt die Liste, wie sie war, und die Quelle sagt es. **Die Einführung beim ersten Start** zeigt ihre Extras aus dieser Kopie (zum Ansehen braucht es keine Verbindung); schaltet die Person eines ein und klickt weiter, wird die Quelle EINMAL gefragt – Liste und Paket werden frisch aus dem Repository gelesen –, und ohne Verbindung antwortet die Kopie der App, so bleibt die Einführung nie stehen.
+Eine Kopie der Standardquelle – ihre Pakete und die drei Demo-Autos (Verbrenner, Elektro, Plug-in-Hybrid) – kommt **mit jeder Version der App** (`carassistant/app/carassistant/stdsource/`, gemacht von `tools/sync_stdsource.py`, in der Developer-App und im Release gleichermaßen). Bis sie zum ersten Mal von GitHub gelesen wurde (das tun *Liste aktualisieren*, die tägliche Suche nach Updates, die Seite *Was willst du nutzen?* und *Nur mal ansehen*), werden Liste und Pakete aus dieser Kopie gelesen: Ein frischer Start braucht keine Verbindung und kein Kontingent. Das Lesen von GitHub kostet bei einer unveränderten Datei nichts; was es findet, gilt von da an. Eine neuere Version der App bringt eine neuere Kopie, und ihre Liste zeigt wieder diese Kopie, bis du sie aktualisierst. Scheitert die Aktualisierung (Limit, kein Netz), bleibt die Liste, wie sie war, und die Quelle sagt es. **Die Seite *Was willst du nutzen?*** (nach dem ersten Auto und nach jedem neuen) fragt deine Quellen, wenn sie aufgeht; ohne Verbindung bleibt die Liste aus dieser Kopie (oder die bisher bekannte) mit einem Hinweis stehen, so bleibt die Seite nie hängen. Schaltest du ein Extra ein und klickst weiter, wird dessen Quelle noch einmal gefragt und das Paket frisch gelesen.

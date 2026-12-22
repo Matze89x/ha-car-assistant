@@ -4,6 +4,40 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.5 Beta
+- **Sicherheit:** Der Dienst eines Plugins konnte in seinem Datenordner eine Verknüpfung anlegen, die App hindurchschreiben lassen und so deren Rechte erlangen. Die App folgt solchen Verknüpfungen nicht mehr.
+- **Sicherheit:** Plugins und Integrationen im Einrichtungsschritt eines neuen Autos kann nur noch der Administrator hinzufügen.
+- **Sicherheit:** Ein mit dem Code gesperrtes Gerät sperrt jetzt auch die Seiten und Aktionen der Plugin-Dienste.
+- **Sicherheit:** Ein präparierter Anmeldelink konnte nach der Anmeldung mit Passkey auf eine fremde Webseite führen.
+- **Sicherheit:** Wer nicht Administrator ist, sieht in den Tabellen von Protokoll, Debug und Rohdaten und in den Zeilen der Plugin-Einstellungen nicht mehr, was ein Plugin gesendet hat.
+- **Wichtiger Fehler behoben:** Ein Werksreset konnte dem System-Python das Recht zum Starten nehmen; danach starteten Plugins oder die App erst wieder, nachdem das Add-on neu gebaut war.
+- **Wichtiger Fehler behoben:** Ein Betrag mit Tausenderpunkt (1.200) wurde als 1,20 gespeichert; nach abgelehntem Speichern in fremder Währung konnten ältere Tankungen ein zweites Mal umgerechnet werden.
+- **Wichtiger Fehler behoben:** Ein vertippter Reifendruck (24 statt 2,4) löschte die gespeicherten Werte; er wird jetzt mit Meldung abgelehnt.
+- **Wichtiger Fehler behoben:** Ein abgelehnter Wert verwarf auch die anderen: nachgereichte Daten desselben Zeitpunkts oder alles, was ein Konnektor gelesen hatte.
+- **Wichtiger Fehler behoben:** Eine Fahrt endete nicht sofort, wenn das Auto kurz nach „Zündung aus“ noch einmal seine Position sendete; nach einem kurzen Halt wurden zwei Fahrten zu einer und es kam keine Meldung.
+- **Wichtiger Fehler behoben:** Eine Fahrt mit mehr als zehn Minuten ohne Empfang bleibt nicht mehr in zwei Teile geteilt: später nachgelieferte Positionen werden an dieselbe Fahrt angehängt.
+- **Wichtiger Fehler behoben:** Eine Meldung (auch der Alarm), die nicht gesendet werden konnte, galt als gesendet, wenn derselbe Text innerhalb von drei Minuten wieder auftrat.
+- **Wichtiger Fehler behoben:** Nach einem abgelehnten Speichern der Plugin-Einstellungen waren eingetippte Umwandlungen weg, und bei zwei Feldern für einen Kanal konnte das unbenutzte gewinnen.
+- **Behoben:** Ein Reifen, eine Tür, ein Fenster, ein Licht oder eine Meldung, früher gemessen als die übrigen, geht nicht mehr verloren. Ein veralteter Wert wird jetzt mit `ignored (older than the stored value)` statt `stored` beantwortet.
+- **Behoben:** Eine verspätete Lieferung, die ein Signal entfernt, überschreibt oder löscht keine neueren Werte mehr.
+- **Behoben:** Eine Fahrspur ändert Position und Geschwindigkeit nicht mehr, wenn ein anderes Plugin sie belegt hat; bewegt sie das Auto, verschwinden alter Ort und alte Straße.
+- **Behoben:** Home-Assistant-Plugin: Passt die gewählte VIN-Entität nicht zum Auto, wird nichts gespeichert; gewählter Ort und Straße bleiben nach einer Weiterfahrt erhalten.
+- **Behoben:** Über `signals` gesendete Werte erreichen die Home-Assistant-Sensoren sofort, und ein abgelehnter `history`-Eintrag wird auch bei `return=minimal` gemeldet.
+- **Behoben:** Plugin-Dienste erhalten jetzt die dokumentierten Kopfzeilen `X-CA-Vehicle` und `X-CA-User` und finden selbst geschriebene Einstellungen sofort in ihrer Einstellungsdatei.
+- **Behoben:** Die eigenen CSV-Dateien von Fahrten und Tankungen werden in jeder Sprache richtig wieder eingelesen.
+- **Behoben:** Ein wiederkehrender Termin, aus dem Kalender geöffnet, behält seine Wiederholung; ein abgelehntes Speichern auf der Reifenseite behält das Getippte.
+- **Behoben:** Ein aus einem gescannten Schreiben gebuchter Vertrag erhält die Erinnerung ans Ende; ein noch nicht verbautes Teil speichert keinen Kilometerstand; der Preis je Mehrkilometer behält seine Nachkommastellen.
+- **Behoben:** Jedes Update eines Plugins oder einer Integration ließ seine alte Kopie auf der Festplatte; eine Neuinstallation ließ Sicherheitskopien, Uploads, Importe, Kartenbilder und gelöschte Datenbankzeilen zurück. Jetzt bleibt nichts Ungenutztes.
+- **Behoben:** Hinweise, Texte und Handbücher, die etwas anderes sagten, als die App tut (Token, Wiederherstellungscodes, vergessenes Passwort, Namen von Einstellungen), sind korrigiert.
+- **Behoben:** Über dem ersten Schalter oben in einem Einstellungsfenster steht keine Linie mehr.
+- **Behoben:** Eine Tabellen-Seite zeigt Ja/Nein als Zeichen und überschreibt eine Auswahl-Gruppe mit ihren Worten statt mit dem gespeicherten Kurznamen.
+- **Behoben:** Der Verschiebebalken einer sortierbaren Zeile reicht über die ganze Zeile, auch über ihre offenen Felder.
+- **Behoben:** Ein Plugin, bei dem es nichts auszufüllen gibt, wird nicht mehr zum Einrichten angeboten.
+- **Verbessert:** Einstellungsseiten großer Plugins sind viel kleiner, jede Lieferung eines Plugins kostet weniger, und Speichern ohne Änderung startet seinen Dienst nicht mehr neu.
+- **Verbessert:** Der Verschiebebalken einer sortierbaren Zeile trägt die Farbe der Zeile.
+- **Verbessert:** Nach dem Wiederherstellen eines Autos werden seine alten Fahrten sofort verdichtet; eine zu große Antwort eines Plugin-Dienstes steht im Protokoll des Plugins.
+- **Geändert:** Ein Plugin bekommt keinen Link mehr unter *Mehr* und keinen Platz in der unteren Leiste (die Karte dafür ist weg; dieselben Seiten stehen nicht mehr doppelt); seine Seiten öffnest du über seine Kachel. Integrationen behalten ihre Links.
+
 ## 0.9.4 Beta
 - **Wichtiger Fehler behoben:** Die Fahrt eines geparkten Autos wurde erst abgeschlossen und „Fahrt beendet“ erst gemeldet, wenn neue Daten kamen oder die Fahrten-Seite geöffnet wurde. Die App schließt sie jetzt selbst ab, etwa zehn Minuten nach der letzten Position.
 

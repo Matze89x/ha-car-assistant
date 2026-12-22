@@ -117,7 +117,7 @@ Run it: the call shows up in the tool as `api ... POST /data -> 200`. A script o
 
 ## 6. Check it, publish it
 
-1. `python tools/check_plugin.py my-source/plugins/my-plugin` - the check the app does when it reads a package. It names typos in keys, wrong icons, missing files. Before the zip exists it tells you about the zip.
+1. `python tools/check_plugin.py my-source/plugins/my-plugin` - the check the app does when it reads a package. It names misspelt keys at the top of `plugin.json`, wrong icons, missing files. Before the zip exists it tells you about the zip.
 2. A plugin **with a service** is handed out as a `package.zip`: `python tools/build_plugin_package.py my-source my-plugin` builds it (the same every time) and writes its checksum into the list of the source.
 3. `python tools/check_source.py my-source` - the whole source, the way the app reads it. Errors end with exit code 1; hints do not.
 4. Put `my-source` into a GitHub repository (public, or private with an access key). In the app: *Plugins* (or *Integrations*) *→ Sources*: add the address of the repository. Then *Add → Update list*, tap your package, install. A service waits for the approval: *Manage → Review and approve*.

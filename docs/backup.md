@@ -12,7 +12,7 @@ With a **passphrase** (at least 8 characters, chosen when the backup is made, ne
 
 - A file with secrets asks for its passphrase when it is restored. A wrong one stops before anything is touched. *Restore without the secrets* brings everything else back and leaves tokens, passwords, keys and codes empty.
 - A lost passphrase loses only the secrets (set the plugins up again, enter the passwords again); the data is in the file anyway.
-- The safety copy that Car Assistant makes before it replaces a car or the whole system stays on this system and keeps its secrets sealed with this system's key, so undoing a restore there needs no passphrase (what the app keeps readable in its database, such as access codes and the keys of price services, is in the system's safety copy as it is in the database; it never leaves the data folder by itself).
+- The safety copy that Car Assistant makes before it replaces a car or the whole system stays on this system and keeps its secrets sealed with this system's key, so undoing a restore there needs no passphrase (what the app keeps readable in its database, such as access codes and the keys of price services, is in the system's safety copy as it is in the database; it never leaves the data folder by itself). Deleting a car removes its safety copies; a factory reset removes all copies, waiting uploads and map pictures.
 
 ## 1. Vehicle backup (one car)
 

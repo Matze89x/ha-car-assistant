@@ -57,6 +57,6 @@ def test_the_badges_of_a_fault_never_cover_its_code(app, width):
     assert not [x for x in got["rows"] if x["across"]], ("a badge covers the code", got)
     assert got["over"] <= 0, ("nothing sticks out of the page", got)
     by_code = {x["code"]: x["badges"] for x in got["rows"]}
-    assert "Plugin code" in by_code["B1630-02"] and "OBDb" not in by_code["P0420"], (
+    assert "Plugin code" in by_code["B1630-02"] and "OBDex" not in by_code["P0420"], (
         got
     )  # (only a text from the plugin gets a badge, and it does not name the plugin)

@@ -18,7 +18,7 @@ A **vehicle file** is the zip that *Settings → Car → Back up & manage* makes
 
 - `app` must be `carassistant`, `kind` `vehicle`, `format` `1`, `2` or `3` (an app only refuses a *higher* number than it knows; format 3 is what Car Assistant makes now: it adds the files of the page Files, format 2 optional tables, where each package came from and the block `secrets.enc` - for a file from another program `1` is fine).
 - Fields you leave out get their default; fields the app does not know are ignored. Never write `id`, `vehicle_id`, `slug`, `uid`, `media_id` or `photo_id` of the car - the app makes them (a trip's `id` is only needed so its `trip_points` can point to it).
-- **Base units, always:** kilometres, litres (kWh for an electric car), money as a plain number, tyre pressure in bar, temperatures in °C. The app shows them in the units of *Settings → System → Region*.
+- **Base units, always:** kilometres, litres (kWh for electricity, kg for CNG), money as a plain number, tyre pressure in bar, temperatures in °C. The app shows them in the units of *Settings → System → Region*.
 - **Dates** `YYYY-MM-DD`, **times** `HH:MM`, yes/no as `0` / `1`.
 - Keep the text free of anything you would not want to see in the app: it is shown exactly as written.
 
@@ -26,7 +26,7 @@ A **vehicle file** is the zip that *Settings → Car → Back up & manage* makes
 | Table | Fields (`!` = required) |
 |---|---|
 | `odometer` | `date!` `odometer_km!` `source!` (any text, e.g. `import`) |
-| `fuel` | `date!` `odometer_km` `amount` (litres, kWh for electric) `price_per_unit` `price_total` `full_tank!` (0/1) `station` `notes` |
+| `fuel` | `date!` `odometer_km` `amount` (litres, kWh for electricity, kg for CNG) `price_per_unit` `price_total` `full_tank!` (0/1) `station` `notes` `fuel_kind` (`main` = the first energy, the default; `second`) |
 | `service` | `date!` `odometer_km` `title!` `workshop` `cost` `notes` |
 | `appointments` | `kind!` (`inspection`, `service`, `other`) `title!` `due_date!` `month_only!` (0/1) `notes` `done!` (0/1) |
 | `tasks` | `title!` `interval_km` `interval_months` `keywords` `last_date` `last_km` `muted!` (0/1) `notes` |
@@ -41,7 +41,7 @@ A **vehicle file** is the zip that *Settings → Car → Back up & manage* makes
 | `equipment` | `category!` (one of `comfort`, `seats`, `controls`, `lights`, `packages`, `interior`, `wheels`, `tech`, `exterior`, `media`, `assist`, `roof`) `title!` `code` `status!` (`series`, `option`, `retrofit`, `missing`) `note` `sort` |
 | `manuals`, `manual_chapters`, `manual_pages` | the manual: one `manuals` row (`title`, `source_name`, `pages`, `page_offset`, `images`), its chapters (`grp`, `title`, `page`, `sort`, `depth`) and the text of every page (`page`, `text`); page images go to `files/manual/<NNNN>.<avif/jpg/png/webp>` |
 
-`vehicle` (the car itself): `name!` `fuel_type!` (`petrol`, `diesel`, `lpg`, `cng`, `hybrid`, `electric`) and any of `make` `model` `variant` `year` `plate` `vin` `tank_l` `color` `notes` `build_date` `first_reg` `model_type` `engine` `power_kw` `displacement_ccm` `drivetrain` `transmission` `body_type` `engine_code` `gearbox_code` `battery` `battery_kwh` `paint_code` `hsn` `tsn` `key_numbers` `oil_spec` `oil_l` `seats` `gross_weight_kg`.
+`vehicle` (the car itself): `name!` `fuel_type!` (`petrol`, `diesel`, `lpg`, `cng`, `hybrid`, `electric`), for a second energy `fuel2_type` (`petrol` or `diesel` with `lpg`, `cng` or `electric`; `lpg` or `cng` with `petrol`; `electric` with `petrol`; `hybrid` with `electric`) and any of `make` `model` `variant` `year` `plate` `vin` `tank_l` `color` `notes` `build_date` `first_reg` `model_type` `engine` `power_kw` `displacement_ccm` `drivetrain` `transmission` `body_type` `engine_code` `gearbox_code` `battery` `battery_kwh` `paint_code` `hsn` `tsn` `key_numbers` `oil_spec` `oil_l` `seats` `gross_weight_kg`.
 
 ## Notes for a good import
 - One **odometer** line per known reading is enough; the highest value is the car's mileage. Fuel, service and trip lines with `odometer_km` also help the charts.

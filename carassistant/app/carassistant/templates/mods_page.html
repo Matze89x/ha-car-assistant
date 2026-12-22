@@ -36,7 +36,7 @@
     {% for g in year_groups %}
     <h2 class="rec-month md-year"><span>{{ g.year }}</span><small>{{ _('mods.year_sum', n=g.rows|length, sum=fnum(g.sums.cost, 2) ~ ' ' ~ units.cur) if g.sums.cost else g.rows|length }}</small></h2>
     {% for r in g.rows %}
-    <article class="rec rcpt md-card"{% if typed and edit_id == r['id'] %} data-typed='{{ typed|tojson }}'{% endif %} data-q="{{ ((r['title'] or '') ~ ' ' ~ (r['notes'] or '') ~ ' ' ~ r['date'])|lower }}" data-action="{{ mu }}/{{ r['id'] }}" data-del-action="{{ mu }}/{{ r['id'] }}/delete" data-vals='{{ {"title": r["title"] or "", "date": r["date"], "odometer_km": (units.d(r["odometer_km"])|round|int if r["odometer_km"] is not none else ""), "cost": (r["cost"] if r["cost"] is not none else ""), "notes": r["notes"] or ""}|tojson }}'>
+    <article class="rec rcpt md-card"{% if typed and edit_id == r['id'] %} data-typed='{{ typed|tojson }}'{% endif %} data-q="{{ ((r['title'] or '') ~ ' ' ~ (r['notes'] or '') ~ ' ' ~ r['date'])|lower }}" data-action="{{ mu }}/{{ r['id'] }}" data-del-action="{{ mu }}/{{ r['id'] }}/delete" data-vals='{{ {"title": r["title"] or "", "date": r["date"], "odometer_km": (units.d(r["odometer_km"])|round|int if r["odometer_km"] is not none else ""), "cost": money_in(r["cost"]), "notes": r["notes"] or ""}|tojson }}'>
       <div class="rcpt-head"><span>{{ fdate(r['date']) }}</span></div>
       <div class="rcpt-line"><h3 class="rec-title">{{ r['title'] }}</h3>{% if r['cost'] %}<span class="rcpt-price">{{ fnum(r['cost'], 2) }} {{ units.cur }}</span>{% endif %}</div>
       {% if r['notes'] %}<p class="md-notes">{{ r['notes'] }}</p>{% endif %}

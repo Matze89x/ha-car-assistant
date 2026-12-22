@@ -117,7 +117,7 @@ Führ ihn aus: Der Aufruf erscheint im Werkzeug als `api ... POST /data -> 200`.
 
 ## 6. Prüfen und veröffentlichen
 
-1. `python tools/check_plugin.py my-source/plugins/my-plugin` - die Prüfung, die die App beim Lesen eines Pakets macht. Sie nennt Tippfehler bei Schlüsseln, falsche Icons, fehlende Dateien. Solange das Zip fehlt, sagt sie dir das.
+1. `python tools/check_plugin.py my-source/plugins/my-plugin` - die Prüfung, die die App beim Lesen eines Pakets macht. Sie nennt falsch geschriebene Schlüssel auf der obersten Ebene der `plugin.json`, falsche Icons, fehlende Dateien. Solange das Zip fehlt, sagt sie dir das.
 2. Ein Plugin **mit Dienst** wird als `package.zip` ausgeliefert: `python tools/build_plugin_package.py my-source my-plugin` baut es (jedes Mal gleich) und schreibt seine Prüfsumme in die Liste der Quelle.
 3. `python tools/check_source.py my-source` - die ganze Quelle, so wie die App sie liest. Fehler enden mit Exit-Code 1; Hinweise nicht.
 4. Leg `my-source` in ein GitHub-Repository (öffentlich, oder privat mit Zugangsschlüssel). In der App: *Plugins* (oder *Integrationen*) *→ Quellen*: die Adresse des Repositorys eintragen. Dann *Hinzufügen → Liste aktualisieren*, dein Paket antippen, installieren. Ein Dienst wartet auf die Freigabe: *Verwaltung → Prüfen und freigeben*.

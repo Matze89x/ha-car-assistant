@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import html
 import json
 import re
 import time
@@ -10,6 +11,7 @@ from datetime import UTC, datetime
 
 from fastapi import HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from markupsafe import escape
 from starlette.concurrency import run_in_threadpool
 
 from . import (
@@ -24,6 +26,7 @@ from . import (
     db,
     events,
     forget,
+    glue,
     ha,
     habridge,
     i18n,
@@ -327,20 +330,6 @@ def _manage(kind: str, vid: int) -> str:
 def _where(kind: str, vid: int) -> str:
     """Where a change of an integration / a plugin is shown afterwards."""
     return _manage(kind, vid)
-
-
-@app.post("/v/{vid}/plugins/{addon_pk}/bar")
-@app.post("/v/{vid}/integrations/{addon_pk}/bar")
-async def addon_bar(request: Request, vid: int, addon_pk: int):
-    """An integration's page into the navigation bar of this car, or back to More."""
-    form = await form_dict(request)
-    with db.tx() as conn:
-        vehicle_or_404(conn, vid)
-        addon = addons.get(conn, vid, addon_pk)
-        if addon and addon["active"]:
-            navigation.put_in_bar(conn, vid, navigation.X + addon["addon_id"], form.get("way") == "in")
-    events.changed()
-    return go(request, addonurl.list_path(addon["kind"], vid) if addon else f"/v/{vid}/integrations", "saved")
 
 
 @app.post("/v/{vid}/navigation")
@@ -670,6 +659,7 @@ def _settings_page(
     hb_errors: dict | None = None,
     hb_taken: dict | None = None,
     hb_slots: frozenset = frozenset(),
+    typed_rules: dict[str, str] | None = None,
 ):
     manage = _may_manage(request)
     states = ha.all_states() if addon["m"].get("bridge") and manage else None  # (a call to Home Assistant: before the database is opened)
@@ -678,7 +668,6 @@ def _settings_page(
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         ctx = vehicle_ctx(conn, vehicle, "integrations")
-        in_bar = ("x-" + addon["addon_id"]) in [k for k, _i in navigation.order(conn, vid)[:4]]
         # the token of a configured plugin can be read again (administrator only): for a new installation that must keep what is in the car
         kept = connectors.remembered(conn, addon.get("token_id")) if addon["status"] == "configured" and _may_manage(request) else ""
         fingerprint = (
@@ -706,12 +695,22 @@ def _settings_page(
                 **rowsio.display(conn, addon, t),
                 **raw_io,
             }  # the rows WITHOUT a channel: their value comes as it was sent, or after their expression
+        if not manage:  # what a plugin sent is for who may manage it, as on its Log page
+            raw_io = {key: rawdata.without_value(row) for key, row in raw_io.items()}
         conv_rules = transform.read(conn, addon["id"]) if conv else {}
+        saved_row_ids = None
+        if typed_rules is not None:  # (a refused save: a row that is not stored yet is called after its place - its name may still change)
+            from . import items as item_rows
+
+            saved_row_ids = item_rows.stored_ids(addon["m"].get("settings") or [], addon.get("vals"))
+        if conv and typed_rules:
+            conv_rules = conv_rules | typed_rules  # (a refused save: what was typed stays in its boxes)
     response = render(
         request,
         "addon_settings.html",
         raw_io=raw_io,
         conv_rules=conv_rules,
+        saved_row_ids=saved_row_ids,
         conv_on=conv,
         conv_expects=CHANNEL_SAMPLES,
         hb=hb,
@@ -732,7 +731,6 @@ def _settings_page(
         shown=shown,
         errors={k: t(v) for k, v in errors.items()},
         back_to=_manage(addon["kind"], vid),  # Back is the Manage page, always (never an address taken from the link)
-        in_bar=in_bar,
     )
     response.body = _share_choices(response.body.decode()).encode()
     response.headers["content-length"] = str(len(response.body))
@@ -741,35 +739,73 @@ def _settings_page(
 
 _CHOICES = re.compile(r'(<(select) [^>]*?data-pick\b[^>]*)>(.*?)</select>|(<(dialog) class="vsw jin-dlg [^"]*")>(.*?)</dialog>', re.S)
 _CHOSEN = re.compile(r'<option value="[^"]*" selected[^>]*>.*?</option>', re.S)
+_MARKED = re.compile(r'(<option value="[^"]*")(?: +selected\b)? *')  # an option's start, with or without the mark of the chosen one
+_TAKEN = re.compile(  # a channel another row or plugin holds (_addon_fields.html): its value, the attributes up to the note, its name and who has it
+    r'(<option value="([^"]*)")(?: +selected\b)? +disabled\b( +data-name="([^"]*)"[^>]*?) +data-note="[^"]*" +title="([^"]*)">[^<]*</option>'
+)
+
+
+def _neutral(inner: str, free: str) -> tuple[str, dict[str, str]]:
+    """A list with no channel marked as taken, and the marks: ``{value: who holds it}``. Every row marks what the OTHER rows hold, so with the marks in it
+    no two lists are alike, and a page with 30 connected rows carried the whole list 30 times (half a megabyte)."""
+    taken: dict[str, str] = {}
+
+    def free_again(m):
+        taken[html.unescape(m[2])] = html.unescape(m[5])
+        return f'{m[1]}{m[3]} data-note="{free}" title="">{glue.glue(m[4])} - {free}</option>'  # (a text is glued like the page: "12 V")
+
+    plain = _TAKEN.sub(free_again, inner)
+    return _MARKED.sub(r"\1 ", plain), taken
+
+
 SHARED_FROM = 8  # fields with the same choices; below that the page stays as it is
 
 
 def _share_choices(page: str) -> str:
     """The choices of the channel fields and the little windows at the conversion fields are the same in every row: a page with a hundred rows carries
-    each of them ONCE (a ``<template>`` at its end), and app.js puts them in when the window is opened. The chosen option stays where it is."""
+    each of them ONCE (a ``<template>`` at its end), and app.js puts them in when the window is opened. The chosen option stays where it is. What is
+    taken stands once at the list (``data-who``); a field names only the channels of it that are free to IT (``data-free``: its own, as a rule)."""
     if "data-pick" not in page and "jin-dlg" not in page:  # (most pages have neither: no search over the whole page for nothing)
         return page
-    seen: dict[str, list] = {}
+    free = str(escape(i18n.translator(config.language())("iface.free")))
+    neutral: dict[str, tuple[str, dict[str, str]]] = {}  # (the same text stands in many fields: read once)
+    seen: dict[str, tuple[list[int], int, dict[str, str]]] = {}  # list -> ([how often], its number, who holds what)
     for m in _CHOICES.finditer(page):
         inner = m[3] if m[2] else m[6]
-        key = inner.replace(" selected ", " ")
-        seen.setdefault(key, [0, len(seen)])[0] += 1
+        if inner not in neutral:
+            neutral[inner] = _neutral(inner, free)
+        listed, taken = neutral[inner]  # the same list, whatever is chosen or taken in it
+        count, _, who = seen.setdefault(listed, ([0], len(seen), {}))
+        count[0] += 1
+        for value, holder in taken.items():
+            who.setdefault(value, holder)
 
     def swap(m):
         tag, start, inner = (m[2], m[1], m[3]) if m[2] else (m[5], m[4], m[6])
-        count, key = seen[inner.replace(" selected ", " ")]
-        if count < SHARED_FROM:
+        listed, taken = neutral[inner]
+        count, key, who = seen[listed]
+        if count[0] < SHARED_FROM or any(who[value] != holder for value, holder in taken.items()):
             return m[0]
-        keep = ""
+        keep = mark = ""
         if tag == "select":
             chosen = _CHOSEN.search(inner)
             keep = chosen[0] if chosen else inner[: inner.index("</option>") + 9]
-        return f'{start} data-opts="{key}">{keep}</{tag}>'
+            own = " ".join(value for value in who if value not in taken)
+            mark = f' data-free="{escape(own)}"' if own else ""
+        return f'{start} data-opts="{key}"{mark}>{keep}</{tag}>'
 
     out = _CHOICES.sub(swap, page)
-    lists = "".join(f'<template data-opts-list="{key}">{inner}</template>' for inner, (count, key) in seen.items() if count >= SHARED_FROM)
+    lists = "".join(
+        f'<template data-opts-list="{key}"{_who(who)}>{inner}</template>'
+        for inner, (count, key, who) in seen.items()
+        if count[0] >= SHARED_FROM
+    )
     end = out.rfind("</main>")  # INSIDE the part softnav.js swaps: a list outside it would stay behind on a page change
     return out[:end] + lists + out[end:] if lists and end >= 0 else page
+
+
+def _who(who: dict[str, str]) -> str:
+    return f' data-who="{escape(json.dumps(who, ensure_ascii=False, separators=(",", ":")))}"' if who else ""
 
 
 def _vin(vid: int) -> str:
@@ -1216,6 +1252,10 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
             (vid, pid, 1 if part else 150),
         ).fetchall()
         state_rows = [] if part else connectors.read_state(conn, vid, pid)
+        may = _may_manage(request)  # what a plugin sent is for who may manage it (like its raw data and the files to download)
+        if not may:  # names and times are for everybody who sees the plugin, the values never leave the database for them
+            state_rows = [{**r, "value": ""} for r in state_rows]
+            traffic = [{**dict(r), "body": ""} for r in traffic]
         keep, keep_days, debug_on = connectors.log_keep(conn), connectors.log_days(conn), connectors.plugin_debug(conn, vid, pid)
         with_svc = _with_service([dict(addon)])[0]
         wipe = forget.wipe_counts(conn, addon)
@@ -1272,6 +1312,7 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
             keep_days=keep_days,
             debug_on=debug_on,
             wipe=wipe,
+            may=may,
         )
     return render(
         request,
@@ -1293,6 +1334,7 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
         keep=keep,
         debug_on=debug_on,
         wipe=wipe,
+        may=may,
         svc=svc,
         svc_state=t_(states.get(svc["state"], "svc.state_stopped")) if svc else "",
         back_to=_manage(addon["kind"], vid),
@@ -1361,6 +1403,9 @@ def addon_raw(request: Request, vid: int, aid: int):
                 "tone": (len(lines) + n) % 7 + 1,
             }
         )
+    can = _may_manage(request)
+    if not can:  # the same data as the file raw.txt: names and times for everybody who sees the plugin, the values for who may manage it
+        lines = [rawdata.without_value(line) for line in lines]
     return render(
         request,
         "addon_raw.html",
@@ -1370,13 +1415,58 @@ def addon_raw(request: Request, vid: int, aid: int):
         back_deep=True,
         addon=addon,
         lines=lines,
-        can=_may_manage(request),
+        can=can,
     )
 
 
 def _rules_from(form) -> dict[str, str]:
     """The conversions of the page *Raw data*: inputs ``r__<field>``."""
     return {key[3:]: value for key, value in form.items() if key.startswith("r__")}
+
+
+def _rules_form(form, raw, stored: dict[str, str]) -> dict:
+    """``form`` for the conversions: one channel can have a box in two rows (the one not in use is only hidden, the browser sends it too) - of the
+    values of one name the one that was changed counts, not the last one."""
+    seen: dict[str, list[str]] = {}
+    for key, value in raw.multi_items():
+        if key.startswith("r__") and isinstance(value, str):
+            seen.setdefault(key, []).append(value)
+    out = dict(form)
+    for key, values in seen.items():
+        was = stored.get(key[3:], "")
+        out[key] = next((v for v in values if v.strip() != was), values[-1])
+    return out
+
+
+def _row_places(addon: dict, form) -> dict[str, dict[int, str]]:
+    """``{setting: {place in the form: id of the row}}`` of the own rows a save sent - the same ids ``clean_settings`` gives (same order)."""
+    places: dict[str, dict[int, str]] = {}
+    row_ids = item_rows.stored_ids(addon["m"].get("settings") or [], addon.get("vals"))
+    for f in addon["m"].get("settings") or []:
+        if f.get("type") == "items" and f.get("custom"):
+            places[f["key"]] = {}
+            item_rows.from_form(f, form, (addon.get("vals") or {}).get(f["key"]), places[f["key"]], row_ids)
+    return places
+
+
+def _rules_redrawn(addon: dict, form, stored: dict[str, str]) -> dict[str, str]:
+    """The conversions for the page a REFUSED save shows again: there the box of an own row can be called after the place of the row on the new page
+    (``row.~<setting>~<n>``), so what was typed - or else what is stored - is put there, too."""
+    typed = _rules_from(form)
+    new = rowsio.PREFIX + "~"
+    out = {k: v for k, v in typed.items() if not k.startswith(new)}
+    seen: set[str] = set()  # an id twice (a name typed again): only its first row is the saved one
+    for setting, got in _row_places(addon, form).items():
+        for n, (place, rid) in enumerate(sorted(got.items())):
+            rid = "" if rid in seen else rid
+            seen.add(rid)
+            keys = (f"{new}{setting}~{place}", f"{new}{place}", rowsio.key_of(rid) if rid else "")
+            value = next((typed[k] for k in keys if k in typed), stored.get(keys[2]) if rid else None)
+            if value is not None:
+                out[f"{new}{setting}~{n}"] = value
+                if rid:
+                    out[rowsio.key_of(rid)] = value
+    return out
 
 
 def _rules_placed(addon: dict, form) -> dict[str, str]:
@@ -1386,14 +1476,7 @@ def _rules_placed(addon: dict, form) -> dict[str, str]:
     new = rowsio.PREFIX + "~"
     if not any(k.startswith(new) for k in rules):
         return rules
-    places: dict[str, dict[int, str]] = {}
-    row_ids = item_rows.stored_ids(
-        addon["m"].get("settings") or [], addon.get("vals")
-    )  # (the same ids as ``clean_settings`` gives: same order)
-    for f in addon["m"].get("settings") or []:
-        if f.get("type") == "items" and f.get("custom"):
-            places[f["key"]] = {}
-            item_rows.from_form(f, form, (addon.get("vals") or {}).get(f["key"]), places[f["key"]], row_ids)
+    places = _row_places(addon, form)
     out: dict[str, str] = {}
     for key, value in rules.items():
         if not key.startswith(new):
@@ -1677,6 +1760,12 @@ async def addons_setup(request: Request, vid: int, aid: int):
         if addon is None:
             return go(request, f"/v/{vid}/integrations", "addon.err_id")
         errors = addons.check_settings(addon["m"], form, addon["vals"], addons.interfaces_taken(conn, addon))
+        ruled, stored_rules = form, {}
+        if addon["kind"] == "plugin":
+            from . import transform
+
+            stored_rules = transform.read(conn, addon["id"])
+            ruled = _rules_form(form, await request.form(max_fields=100_000), stored_rules)
         if errors:  # nothing is saved: the page comes back with what was typed and what is wrong
             conn.rollback()  # (the page may ask Home Assistant: not while other writers wait)
             return _settings_page(
@@ -1686,16 +1775,17 @@ async def addons_setup(request: Request, vid: int, aid: int):
                 addons.clean_settings(addon["m"], form, addon["vals"]) | addons.typed_again(addon["m"], form, errors),
                 errors,
                 400,
+                typed_rules=_rules_redrawn(addon, ruled, stored_rules) if addon["kind"] == "plugin" else None,
             )
         token = addons.set_up(conn, vid, addon, form)
         if addon["kind"] == "plugin":
-            from . import transform
-
-            transform.merge(conn, addon["id"], _rules_placed(addon, form))
+            transform.merge(conn, addon["id"], _rules_placed(addon, ruled))
     if pluginsvc.service_of(addon):
         if token:
             pluginsvc.write_token(addon, token)  # the same token for the car's file and for the service
-        await run_in_threadpool(pluginsvc.restart, addon["id"])  # settings.json is written again at the start
+            await run_in_threadpool(pluginsvc.restart, addon["id"])
+        else:  # (settings.json is written again at the start; the same settings saved again restart nothing)
+            await run_in_threadpool(pluginsvc.restart_if_changed, addon["id"])
     events.changed()
     if token:
         return _token_page(request, token, addon["m"]["name"], vid, addon)
@@ -2351,6 +2441,10 @@ def debug_page(request: Request, vid: int):
         log_plugins = [  # every plugin of the car, so Logs of a plugin without lines still shows whose page it is
             {"id": a["addon_id"], "name": a["m"].get("name") or a["addon_id"]} for a in addons.list_for(conn, vid) if not a["missing"]
         ]
+        may = _may_manage(request)  # as on the log page of a plugin: a guest sees the names of the signals, not what is in them
+        signals = connectors.read_signals(conn, vid)
+        if not may:
+            signals = {name: {**s, "value": ""} for name, s in signals.items()}
         return render(
             request,
             "debug.html",
@@ -2363,7 +2457,8 @@ def debug_page(request: Request, vid: int):
             log_plugins=log_plugins,
             traffic=traffic,
             plugin=plugin,
-            signals=connectors.read_signals(conn, vid),
+            signals=signals,
+            may=may,
             intervals=connectors.INTERVALS,
             interval=connectors.interval_s(conn, vid),
             event_count=conn.execute("SELECT COUNT(*) FROM vehicle_events WHERE vehicle_id = ?", (vid,)).fetchone()[0],

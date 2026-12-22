@@ -16,7 +16,7 @@ from urllib.parse import quote
 from fastapi import Request
 from starlette.concurrency import run_in_threadpool
 
-from . import backupsecrets, config, db, restoresetup, sources, vehiclebackup, zipdownload, zipsource
+from . import backupsecrets, config, db, events, restoresetup, routes, sources, vehiclebackup, zipdownload, zipsource
 from .connectors_web import _may_manage
 from .web import after_vehicle_created, app, form_dict, go, render, vehicle_or_404
 
@@ -80,6 +80,8 @@ def _opened(request: Request, new_id: int, created: bool = True, message: str = 
             (new_id,),
         ).fetchone()
         first_car = conn.execute("SELECT COUNT(*) FROM vehicles").fetchone()[0] == 1
+    routes.pack_soon()  # the backup holds the routes as rows again: packed at once
+    events.changed()  # (wakes the worker)
     if created and first_car:  # the very first car of a fresh system: the first-start guide goes on like after creating one
         return after_vehicle_created(request, new_id)
     # a restored car that needs packages opens where they are asked for

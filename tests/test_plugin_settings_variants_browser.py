@@ -37,11 +37,12 @@ def _open(b, base, slug, pk, tab, width):
     b.run("(function(){var t=document.querySelector('[data-tab=\"" + tab + "\"]'); if(t){t.click();}})()")
 
 
-def _lines_once(column):
-    """The rows of ONE column, top to bottom: ONE line between two of them (the bottom of the one OR the top of the next - never both, they would lie on
-    one pixel and show darker), one above the first and one below the last row, and every line in the same colour."""
+def _lines_once(column, top=0):
+    """The rows of ONE column at the top of a window, top to bottom: ONE line between two of them (the bottom of the one OR the top of the next - never
+    both, they would lie on one pixel and show darker), NONE above the first row (lines stand between things, never at the edges), one below the last row
+    (the buttons follow), and every line in the same colour."""
     assert column, "no rows"
-    assert column[0]["bt"] == 1, ("a run begins with a line", column[0])
+    assert column[0]["bt"] == top, ("no line at the top edge of a window, one under what stands above the run", column[0])
     assert column[-1]["bb"] == 1, ("a run ends with a line", column[-1])
     for above, below in itertools.pairwise(column):
         assert abs(below["top"] - above["bottom"]) <= 0.01, ("two rows are parted by a gap (two lines, or a strip of air)", above, below)
@@ -146,8 +147,8 @@ def test_two_columns_have_lines_of_their_own_and_none_runs_through_the_window(ap
     )  # two columns: no line through the window
     gap = min(r["left"] for r in right) - max(r["right"] for r in left)
     assert 20 <= gap <= 40, ("one clean gap in the middle", gap)
-    _lines_once(left)  # (every column has the lines of its own, each one drawn once)
-    _lines_once(right)
+    _lines_once(left, top=1)  # (every column has the lines of its own, each one drawn once; fields stand above the run here)
+    _lines_once(right, top=1)
     # the lines of the two columns stand on the same pixel: the rows side by side end at the same height, the closing line of the shorter column too
     for a, c in zip(left, right, strict=False):
         assert abs(a["bottom"] - c["bottom"]) <= 0.01, ("the lines of the two columns are not at the same height", a, c)
@@ -198,3 +199,21 @@ def test_the_check_sees_two_lines_on_one_pixel(app, browser):
         " .set-swgrid > .addon-field + .addon-field { margin-top: -1px; }'; document.head.appendChild(st); })()"
     )  # (the bug: every row draws both of its lines and the rows overlap by one pixel)
     assert [s for s in json.loads(browser.run(rules)) if "two lines on one pixel" in s], "the check does not see two lines on one pixel"
+
+
+def test_the_sort_handle_is_as_high_as_its_row_and_a_row_that_folds_stays_shut(app, browser):
+    base, slug, pk = app
+    for width in (320, 1000):
+        _open(browser, base, slug, pk, "rows", width)
+        gaps = json.loads(
+            browser.run(
+                "JSON.stringify([...document.querySelectorAll('.it-nav')].map(r => r.getBoundingClientRect().height - r.querySelector(':scope > .grip').getBoundingClientRect().height))"
+            )
+        )
+        assert len(gaps) >= 6 and all(0 <= g <= 2.01 for g in gaps), (width, gaps)  # (the two borders of the row)
+        shut = browser.run("[...document.querySelectorAll('.it-row.it-c:not(.it-own):not(.is-open)')].length")
+        assert shut >= 3, (width, shut)
+        colours = browser.run(
+            "new Set([...document.querySelectorAll('.it-nav > .grip')].map(g => getComputedStyle(g).backgroundColor)).size"
+        )
+        assert colours >= 6, (width, colours)  # each row's handle in its own colour

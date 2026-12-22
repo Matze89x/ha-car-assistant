@@ -18,8 +18,8 @@
 
 - **Plugin** - the connection to a car, a charger or a web service. It brings values in and may carry commands back. A plugin belongs to **one car** and has its own *token*.
 - **Integration** - an extra *page* or reminder inside the app (the additive plan, for example). It connects to nothing.
-- **Source** - a list of packages (plugins, integrations) that you can install. The standard source comes with the app; nothing is fetched from a source until you press *Update*.
-- **Token** - a long secret word that says "this really is the plugin of this car". It is shown **once**; the app keeps only a fingerprint of it.
+- **Source** - a list of packages (plugins, integrations) that you can install. The standard source comes with the app. Sources are read by the daily look for updates (until you switch it off) and when you use them.
+- **Token** - a long secret word that says "this really is the plugin of this car". It is shown when it is made; the app keeps it encrypted, so an administrator can read it again on the plugin's settings page.
 - **Connection file** - a small file with the address of Car Assistant, the token and the settings of a plugin, made for you in the set-up. You put it on the device that sends the data.
 
 ## Way 0: no connection
@@ -44,9 +44,9 @@ From then on the values arrive at once, not every few minutes. Choose only the v
 
 A plugin that somebody wrote for **your car or service** is offered by a *source*.
 
-1. *Plugins → Add*. The tiles show what the sources offer (press *Update* if there is nothing: nothing is fetched before you do).
+1. *Plugins → Add*. The tiles show what the sources offer (press *Update list* if there is nothing).
 2. Tap a tile. **What it does** says what the package sends to Car Assistant and reads from it. A package that brings **its own program** or **files** also shows what it may do: read it, then *Approve and install*. You approve exactly that description. An *Update* that you press yourself keeps this approval - nothing updates on its own.
-3. Switch it to *Active*, then *Set up*. A guide in three steps follows: *Check* (is everything ready?), *Token* (a token is made and shown **once** - copy it) and *Files* (the connection file for the device that sends the data, with instructions).
+3. Switch it to *Active*, then *Set up*. A guide in three steps follows: *Check* (is everything ready?), *Token* (a token is made and shown - copy it) and *Files* (the connection file for the device that sends the data, with instructions).
 4. Put the file where the instructions say. The first values arrive when the device sends them.
 
 **Only install packages from sources you trust** - a package with a program runs inside the add-on. How a source is added: [Sources and packages](sources.md).
@@ -56,7 +56,7 @@ A plugin that somebody wrote for **your car or service** is offered by a *source
 Anything that can send an HTTPS request can report to Car Assistant: a box in the car, a script on a small computer, an automation. You need the **address** of the app from outside (see [outside access](web-app.md)), a **token** and the field names of the [Plugin API](api.md).
 
 1. Install a plugin for the car (*Plugins → Add*, or *Install a file* with your own `plugin.json`) - it gives the car its token.
-2. In its set-up (step *Token*) make the token. It is shown **once**: copy it now and give it to your program as `Authorization: Bearer <token>`.
+2. In its set-up (step *Token*) make the token. Copy it and give it to your program as `Authorization: Bearer <token>` (an administrator can read it again on the tab *General* of the plugin's settings).
 3. Send values to the app - the [Plugin API](api.md) lists every field and gives examples. [Start here](start-here.md) gets a first plugin running in ten minutes. An AI assistant can write the script for you: [Write a plugin with an AI assistant](plugin-ai.md).
 
 If you lose the token, make a new one: the old one stops working at once, and the new connection file replaces the old.

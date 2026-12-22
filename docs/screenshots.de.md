@@ -186,7 +186,7 @@ Alles zum Auto in Gruppen, die FIN mit Kopierknopf und die Ausstattung.
 
 ## Plugin-Einstellungen: das Protokoll und das Deinstallieren
 
-Die Einstellungsseite eines Plugins endet mit zwei Karten. **Protokoll:** *Protokoll anzeigen* ist der Knopf oben rechts; *Mehr ins Protokoll schreiben* ist der Schalter, und die Tage (1, 3 oder 7) stehen darunter im selben Block – sie warten dort, solange der Schalter aus ist, und gehen mit, wenn er eingeschaltet wird. **Deinstallieren** ist eine Gefahrenzone: roter Rand, was verloren geht klar gesagt, und eine Rückfrage, die das Plugin nennt, bevor etwas entfernt wird.
+Die Einstellungsseite eines Plugins hat auf ihrem Reiter *Allgemein* die Karte **Protokolleinstellungen**, und unten steht die Karte **Deinstallieren**. **Protokolleinstellungen:** der Schalter *Debug-Protokolle schreiben* mit den Tagen (1, 3 oder 7) im selben Block – sie warten dort, solange der Schalter aus ist, und gehen mit, wenn er eingeschaltet wird; darunter die Zeile *Protokollzeilen* mit *Leeren* (mit Rückfrage), und *Protokoll ansehen* ist der Knopf unten rechts. **Deinstallieren** ist eine Gefahrenzone: roter Rand, was verloren geht klar gesagt, und eine Rückfrage, die das Plugin nennt, bevor etwas entfernt wird.
 
 ![Die Protokoll-Karte eines Plugins: der Knopf, der das Protokoll zeigt, und der Schalter mit seinen Tagen](screenshots/de/plugin-log.png)
 

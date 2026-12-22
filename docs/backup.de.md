@@ -12,7 +12,7 @@ Mit einer **Passphrase** (mindestens 8 Zeichen, beim Sichern gewählt, nie gespe
 
 - Eine Datei mit Zugangsdaten fragt beim Wiederherstellen nach ihrer Passphrase. Eine falsche stoppt, bevor etwas angefasst wird. *Ohne die Zugangsdaten wiederherstellen* bringt alles andere zurück und lässt Tokens, Passwörter, Schlüssel und Codes leer.
 - Eine vergessene Passphrase verliert nur die Zugangsdaten (Plugins neu einrichten, Passwörter neu eintragen); die Daten sind ohnehin in der Datei.
-- Die Sicherheitskopie, die Car Assistant vor dem Ersetzen eines Autos oder des ganzen Systems anlegt, bleibt auf diesem System und hält ihre Zugangsdaten mit dem Schlüssel dieses Systems versiegelt: das Zurücknehmen eines Ersetzens braucht dort keine Passphrase (was die App in ihrer Datenbank lesbar hält, etwa Zugangscodes und die Schlüssel der Preis-Dienste, steht in der Sicherheitskopie des Systems so wie in der Datenbank; von selbst verlässt sie den Datenordner nie).
+- Die Sicherheitskopie, die Car Assistant vor dem Ersetzen eines Autos oder des ganzen Systems anlegt, bleibt auf diesem System und hält ihre Zugangsdaten mit dem Schlüssel dieses Systems versiegelt: das Zurücknehmen eines Ersetzens braucht dort keine Passphrase (was die App in ihrer Datenbank lesbar hält, etwa Zugangscodes und die Schlüssel der Preis-Dienste, steht in der Sicherheitskopie des Systems so wie in der Datenbank; von selbst verlässt sie den Datenordner nie). Wird ein Auto gelöscht, gehen seine Sicherheitskopien mit; eine Neuinstallation entfernt alle Kopien, wartenden Uploads und Kartenbilder.
 
 ## 1. Fahrzeug-Sicherung (ein Auto)
 

@@ -164,6 +164,8 @@ def prefill(
             cost=cost,
             every=_said_every(extract) or USUAL_EVERY.get(kind, "once"),
         )
+        if kind in entities.END_KINDS:
+            form["remind"] = "1"  # on at first, like a contract typed by hand (the form shows the switch as this says)
         if kind == "insurance":
             form.update(_insurance_form(extract.get("insurance") or {}, vendor, u))
         elif kind in invoice_contract.KINDS:
@@ -193,9 +195,9 @@ def _said_every(extract: dict) -> str | None:
 
 def prefill_marks(form: dict[str, str], extract: dict) -> dict[str, str]:
     """The class that frames a field of the third step as read from the paper (static/pc-core.css, ``.scan-hit``): every field ``prefill`` filled, except the
-    ones that were not read - the kind the person chose (it is locked) and how often it is paid while the paper did not say. The total stands in yellow while
+    ones that were not read - the kind the person chose (it is locked), the reminder of the contract's end and how often it is paid while the paper did not say. The total stands in yellow while
     it is only the biggest figure of the page (the first step said so): the person is asked to compare it."""
-    skip = {"cost_kind"} | (set() if _said_every(extract) else {"every"})
+    skip = {"cost_kind", "remind"} | (set() if _said_every(extract) else {"every"})
     unsure = bool(extract.get("guess"))
     return {
         name: "scan-hit scan-unsure" if (unsure and name in ("cost", "price_total")) else "scan-hit" for name in form if name not in skip

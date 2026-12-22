@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "carassistant" / "app"))
 
-from carassistant import addons, codingimport, connectors, i18n, icons
+from carassistant import addons, codingimport, connectors, i18n, icons, items
 
 KNOWN = {
     "id", "kind", "name", "version", "description", "author", "homepage", "icon", "nav", "settings", "pages", "reminders", "tiles", "interfaces", "docs", "downloads",
@@ -433,7 +433,7 @@ def check(target: Path) -> tuple[list[str], list[str]]:
                 got["fields"]
             ):  # (the shared fields of the setting and the own ones of the row)
                 notes.append(
-                    f"Setting '{name}', row '{got['id']}': some 'fields' were dropped - a key is a-z, digits and _ (not 'on' or 'id'), each once, at most 8 fields."
+                    f"Setting '{name}', row '{got['id']}': some 'fields' were dropped - a key is a-z, digits and _ (not 'on' or 'id'), each once, at most {items.MAX_FIELDS} fields."
                 )
             if row.get("interface") and "interface" not in got:
                 notes.append(

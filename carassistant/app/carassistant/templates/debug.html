@@ -22,7 +22,7 @@
 <section class="card">
   <div class="row-between">
     <h2>{{ icon('list', 20) }} {{ _('dbg.log') }}</h2>
-    {% if lines %}<form method="post" action="{{ base }}/v/{{ v.slug }}/debug/clear" class="inline" data-confirm="{{ _('dbg.confirm_clear') }}"><input type="hidden" name="plugin" value="{{ plugin }}"><button class="danger small">{{ _('dbg.clear') }}</button></form>{% endif %}
+    {% if lines and may %}<form method="post" action="{{ base }}/v/{{ v.slug }}/debug/clear" class="inline" data-confirm="{{ _('dbg.confirm_clear') }}"><input type="hidden" name="plugin" value="{{ plugin }}"><button class="danger small">{{ _('dbg.clear') }}</button></form>{% endif %}
   </div>
   {% if log_plugins %}<p class="seg-tabs" aria-label="{{ _('dbg.filter') }}"><a href="{{ base }}/v/{{ v.slug }}/debug" class="{{ 'on' if not plugin }}">{{ icon('view-dashboard', 18) }}<span>{{ _('dbg.all_plugins') }}</span></a>{% for p in log_plugins %}<a href="{{ base }}/v/{{ v.slug }}/debug?plugin={{ p.id }}" class="{{ 'on' if p.id == plugin }}">{{ icon('plug', 18) }}<span>{{ p.name }}</span></a>{% endfor %}</p>{% endif %}
   {% if lines %}
@@ -45,8 +45,9 @@
 <section class="card">
   <h2>{{ icon('chart-line', 20) }} {{ _('dbg.signals') }}</h2>
   {% if signals %}
+  {% if not may %}<p class="hint">{{ icon('info', 14) }} {{ _('lm.masked') }}</p>{% endif %}
   <div class="dbg-log">
-    {% for name, s in signals.items() %}<div class="dbg-line dbg-state"><span class="dbg-lv">{{ name }}</span><span class="dbg-ts">{{ s.updated[11:19] }}</span><span class="dbg-msg dbg-body">{{ s.value }}</span></div>{% endfor %}
+    {% for name, s in signals.items() %}<div class="dbg-line dbg-state"><span class="dbg-lv">{{ name }}</span><span class="dbg-ts">{{ s.updated[11:19] }}</span>{% if may %}<span class="dbg-msg dbg-body">{{ s.value }}</span>{% endif %}</div>{% endfor %}
   </div>
   {% else %}<div class="empty-state es-in">{{ icon('database', 20) }}<p>{{ _('dbg.signals_empty') }}</p></div>{% endif %}
   <p class="hint">{{ icon('info', 14) }} {{ _('dbg.track', n=track_points) }} {{ _('dbg.events', n=event_count) }}</p>

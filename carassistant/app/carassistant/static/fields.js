@@ -30,7 +30,12 @@
     var rows = [];
     function build() {  // (the list is made when the window is opened first: a page with a hundred fields carries the choices only once)
       var key = select.getAttribute("data-opts"), all = key && document.querySelector('template[data-opts-list="' + key + '"]');
-      if (all) { var value = select.value; select.innerHTML = all.innerHTML; select.value = value; select.removeAttribute("data-opts"); }
+      if (all) {  // (who holds what stands at the list, what is free to this field at the field)
+        var value = select.value, who = JSON.parse(all.getAttribute("data-who") || "{}"), free = " " + select.getAttribute("data-free") + " ";
+        select.innerHTML = all.innerHTML;
+        [].forEach.call(select.options, function (o) { var w = who[o.value]; if (w && free.indexOf(" " + o.value + " ") < 0) { o.disabled = true; o.title = w; } });
+        select.value = value; select.removeAttribute("data-opts");
+      }
       rows = Array.prototype.map.call(select.options, function (o) {
       var group = o.getAttribute("data-group") || "";
       if (o.value && group !== last) { list.appendChild(el("p", "ifp-grp", group)); last = group; }

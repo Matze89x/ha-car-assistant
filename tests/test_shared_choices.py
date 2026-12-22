@@ -1,7 +1,11 @@
 """A settings page with many rows carries the choices of its channel fields once (addons_web._share_choices)."""
 
+import json
 import re
 
+from tests.test_web import create_vehicle, slug
+
+from carassistant import addons, db, items
 from carassistant.addons_web import _share_choices
 
 OPTIONS = '<option value="">Off</option><optgroup label="G"><option value="a" data-name="A">A</option><option value="b" disabled>B</option></optgroup>'
@@ -33,3 +37,38 @@ def test_the_lists_stand_inside_the_part_that_is_swapped():
     assert out.index("<template data-opts-list") < out.index("</main>")
     page = _page(20).replace("<main>", "").replace("</main>", "")
     assert _share_choices(page) == page  # (no place for the lists: nothing is taken out)
+
+
+def test_rows_with_different_channels_still_share_one_list(client):
+    """The chosen option is written like the others: before, every row with a choice of its own kept the whole list inline (30 rows: 521 KB)."""
+    vid = create_vehicle(client)
+    catalog = [
+        {"id": f"r{n}", "label": f"Row {n}", "fields": [{"key": "channel", "type": "interface", "label": "Channel"}]} for n in range(20)
+    ]
+    manifest = {
+        "id": "rows-b",
+        "kind": "plugin",
+        "name": "Rows",
+        "version": "1",
+        "settings": [{"key": "q", "type": "items", "label": "Q", "catalog": catalog}],
+    }
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()), source, None)
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+        addons.new_token(conn, vid, addons.get(conn, vid, pk))  # (the first save without one answers with the page that shows it)
+    offered = [
+        o["value"]
+        for o in items._interface_choices("en", (), pk)
+        if o["value"] not in ("doors", "windows", "tyre_pressure_bar", "warnings")
+    ]
+    form = {"q__items": "1"}
+    for n in range(20):
+        form |= {f"q__r{n}__at": "1", f"q__r{n}__on": "1", f"q__r{n}__channel": offered[n]}
+    url = f"/v/{slug(vid)}/plugins/{pk}/setup"
+    assert client.post(url, data=form).status_code == 303
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
+    assert page.count('<template data-opts-list="') == 1
+    selects = re.findall(r"<select [^>]*data-pick[^>]*>(.*?)</select>", page, re.S)
+    assert len(selects) == 20 and all(s.count("<option") == 1 for s in selects)  # each row carries its own choice only
+    assert [re.search(r'value="([^"]*)" selected', s)[1] for s in selects] == offered[:20]

@@ -195,7 +195,7 @@ def fetch(url: str, headers: dict[str, str]):
 # ------------------------------------------------------------------ one run, and the schedule
 
 
-def run(addon: dict) -> str:
+def run(addon: dict, now: float | None = None) -> str:
     """One run of the connector of an install: fetch, map, store. Returns a sentence about what was stored; raises ``ConnectorError``."""
     spec = addon["m"]["connector"]
     with db.tx() as conn:
@@ -212,10 +212,17 @@ def run(addon: dict) -> str:
         raise ConnectorError("nothing in the answer matched the map" + (f" ({'; '.join(skipped[:3])})" if skipped else ""))
     name = addon["m"].get("name") or addon["addon_id"]
     with db.tx() as conn:
-        try:
-            result = connectors.ingest(conn, addon["vehicle_id"], data, name, caller=addon["id"])
+        try:  # (one value the intake refuses does not keep the others out; a VIN that does not fit keeps out all)
+            result, refused = connectors.ingest_each(conn, addon["vehicle_id"], data, name, caller=addon["id"])
         except connectors.ApiError as exc:
             raise ConnectorError(f"the values were refused: {exc.message[:150]}") from exc
+        why = "; ".join(list(refused.values())[:3])
+        if refused and not set(result) - {"vin"}:
+            raise ConnectorError(f"the values were refused: {why[:150]}")
+        data = {key: value for key, value in data.items() if key not in refused}
+        left = [f"some of the values were refused: {why}"] if refused else []
+        left += [f"skipped: {'; '.join(skipped[:3])}"] if skipped else []
+        _tell(conn, addon, "; ".join(left), time.monotonic() if now is None else now)
         fields = sorted(k for k in data if k != "measured_at")
         connectors.note_usage(conn, addon["vehicle_id"], addon["addon_id"], "POST", "/api/v1/vehicles/{id}/data", ", ".join(fields))
         linkmap.record(
@@ -228,14 +235,26 @@ def run(addon: dict) -> str:
             )  # fmt: skip
     events.changed()
     note = f"{sum(1 for v in result.values() if v.startswith('stored'))} value(s) stored"
-    return note + (f"; skipped: {'; '.join(skipped[:3])}" if skipped else "")
+    return "; ".join([note, *left])
 
 
-_state: dict[int, dict] = {}  # install -> {"next": when it is due (monotonic), "fails": failures in a row}
+# install -> {"next": when it is due (monotonic), "fails": failures in a row, "told": the last word about values left out}
+_state: dict[int, dict] = {}
 
 
 def _line(conn, addon: dict, level: str, text: str) -> None:
     connectors.app_log(conn, addon["vehicle_id"], addon["addon_id"], level, "connector", text[:300])  # (also in the log of the add-on)
+
+
+def _tell(conn, addon: dict, text: str, now: float) -> None:
+    """Values of an answer that were left out (refused or unreadable): said in the log of the plugin, debug on or off - at once when it is news,
+    else once an hour."""
+    state = _state.setdefault(addon["id"], {"next": 0.0, "fails": 0})
+    told = state.get("told")
+    if not text or (told and told[0] == text and now - told[1] < 3600):  # (a value that is missing every other time is said once too)
+        return
+    state["told"] = (text, now)
+    _line(conn, addon, "warn", text)
 
 
 def tick(now: float | None = None) -> int:
@@ -262,7 +281,7 @@ def tick(now: float | None = None) -> int:
         ran += 1
         every = addon["m"]["connector"]["every"]
         try:
-            note = run(addon)
+            note = run(addon, now)
         except ConnectorError as exc:
             state["fails"] += 1
             state["next"] = now + min(MAX_BACKOFF, every * 2 ** min(state["fails"] - 1, 6))

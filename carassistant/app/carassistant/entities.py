@@ -110,6 +110,21 @@ def parse_distance(raw: str, label: str) -> float:
     return parse_float(text, label)
 
 
+# an amount with groups of three digits: ``1.200``, ``1,200.50``, ``1.200,50``, ``1 200``, ``1'200`` (the mark between the groups is not the decimal sign)
+_GROUPED_AMOUNT = re.compile(r"(?P<whole>[1-9]\d{0,2}(?P<mark>[.,'’\s])\d{3}(?:(?P=mark)\d{3})*)(?:(?!(?P=mark))[.,](?P<cents>\d{1,2}))?")
+
+
+def plain_amounts(entity: Entity, form: dict[str, str]) -> dict[str, str]:
+    """What a PERSON typed into a form of the app, with its amounts of money written plainly (``1.200`` -> ``1200``, ``1.200,50`` -> ``1200.50``): money has two
+    decimals at most, so a mark before exactly three digits sets thousands apart, as for a distance. Only for those forms: ``parse_form`` is also fed numbers by
+    others (the assistant tools), where ``1.125`` means what it says. A price per unit (the excess kilometre) has three decimals and stays as it is."""
+    out = dict(form)
+    for f in entity.fields:
+        if f.money and f.name != "excess_km_price" and (found := _GROUPED_AMOUNT.fullmatch((out.get(f.name) or "").strip())):
+            out[f.name] = re.sub(r"\D", "", found["whole"]) + (f".{found['cents']}" if found["cents"] else "")
+    return out
+
+
 def parse_date(raw: str, label: str) -> str:
     try:
         return date.fromisoformat(raw.strip()).isoformat()

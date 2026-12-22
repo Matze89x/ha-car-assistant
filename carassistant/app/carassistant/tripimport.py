@@ -6,7 +6,7 @@ file is thrown away afterwards, and a row that is in the trip log already (the s
 skipped, so the same file can be imported twice without doubling anything.
 
 A trip needs a date and a distance; the distance may be the odometer at the start and at the end. Times, places, the category (private / business /
-commute, in either language) and the purpose are optional. A trip is checked like one typed into the form: it is not in the future, the end odometer is
+commute, in the languages of the app) and the purpose are optional. A trip is checked like one typed into the form: it is not in the future, the end odometer is
 not below the start, and one trip is not longer than ``entities.MAX_TRIP_KM`` (a missing digit, a swapped column).
 """
 
@@ -16,8 +16,20 @@ import re
 import sqlite3
 from datetime import date
 
-from . import entities, trips
-from .fuelimport import MAX_PROBLEMS, MILE_KM, FileError, Result, Table, detect_order, read, sample, to_date, to_number  # noqa: F401 (web module)
+from . import entities, i18n, trips
+from .fuelimport import (  # noqa: F401 (web module)
+    MAX_PROBLEMS,
+    MILE_KM,
+    FileError,
+    Result,
+    Table,
+    detect_order,
+    own_columns,
+    read,
+    sample,
+    to_date,
+    to_number,
+)
 
 TARGETS = ("date", "start_time", "end_time", "start_km", "end_km", "distance_km", "start_place", "end_place", "category", "purpose")
 REQUIRED = ("date",)
@@ -66,6 +78,20 @@ _PATTERNS: dict[
 }
 
 
+_OWN: dict[str, tuple[str, ...]] = {  # the columns of this app's own export (trips.csv_bytes) by the keys of their titles
+    "date": ("f.date",),
+    "start_time": ("f.start_time",),
+    "end_time": ("f.end_time",),
+    "start_place": ("f.start_place",),
+    "end_place": ("f.end_place",),
+    "start_km": ("f.start_km",),
+    "end_km": ("f.end_km",),
+    "distance_km": ("f.distance",),
+    "category": ("f.category",),
+    "purpose": ("f.purpose",),
+}
+
+
 def _plain(title: str) -> str:
     """A column name by its words: no brackets, no case, no marks (``Distance (km)`` is ``distance``, ``Start-km`` is ``start km``)."""
     text = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", title.lower())
@@ -94,8 +120,9 @@ def guess(columns: list[str], rows: list[list[str]] | None = None) -> dict[str, 
     """The column of every target by its name (``None`` when no column looks like it); a column is used once. A column called just *Start* or *End* may
     hold a time or a place: the first values decide (``rows`` of the table)."""
     plain = [_plain(c) for c in columns]
-    taken: set[int] = set()
     out: dict[str, int | None] = {t: None for t in TARGETS}
+    out.update(own_columns(columns, _OWN))  # the titles of this app's own export come first, in every language
+    taken = {i for i in out.values() if i is not None}
 
     def looks_like_time(index: int) -> bool:
         values = [r[index] for r in (rows or [])[:20] if index < len(r) and r[index].strip()]
@@ -113,7 +140,7 @@ def guess(columns: list[str], rows: list[list[str]] | None = None) -> dict[str, 
         "end_place",
         "purpose",
     ):
-        for pattern in _PATTERNS[target]:
+        for pattern in _PATTERNS[target] if out[target] is None else ():
             hit = next((i for i, name in enumerate(plain) if i not in taken and re.search(pattern, name)), None)
             if (
                 hit is not None
@@ -147,16 +174,33 @@ def missing(mapping: dict[str, int | None]) -> str:
 
 
 _CATEGORY_WORDS = {
-    "business": ("business", "geschäft", "geschaeft", "dienst", "beruf", "work", "firma", "company"),
-    "commute": ("commut", "arbeitsweg", "pendel", "wohnung", "weg zur arbeit"),
-    "private": ("private", "privat", "personal", "persönlich", "personlich", "privé", "prive"),
+    "business": (
+        "business",
+        "geschäft",
+        "geschaeft",
+        "dienst",
+        "beruf",
+        "work",
+        "firma",
+        "company",
+        "profession",
+        "affaires",
+        "służb",
+        "sluzb",
+    ),
+    "commute": ("commut", "arbeitsweg", "pendel", "wohnung", "weg zur arbeit", "domicile", "dojazd"),
+    "private": ("private", "privat", "personal", "persönlich", "personlich", "privé", "prive", "prywatn"),
 }
 _CATEGORY_LETTERS = {"p": "private", "b": "business", "g": "business", "d": "business", "w": "commute", "c": "commute", "a": "commute"}
 
 
 def category_of(text: str) -> str:
-    """The category of a trip by the word in the file (any language that is common; ``private`` when it says nothing the app knows)."""
+    """The category of a trip by the word in the file (the app's own names in every language, then common words; ``private`` when it says nothing the app
+    knows)."""
     word = text.strip().lower()
+    for category in entities.TRIP_CATEGORIES:  # what an export of this app writes, in any of its languages
+        if word and any(word == catalog.get("category." + category, "").lower() for catalog in i18n.CATALOGS.values()):
+            return category
     if word in _CATEGORY_LETTERS:
         return _CATEGORY_LETTERS[word]
     for category in ("commute", "business", "private"):  # (a *Geschäftlicher Arbeitsweg* is a commute: the narrower word first)

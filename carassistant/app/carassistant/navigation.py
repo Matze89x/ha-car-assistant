@@ -25,14 +25,15 @@ X = "x-"  # the key of an integration's page in the navigation: x-<integration i
 
 
 def integration_pages(conn: sqlite3.Connection, vehicle_id: int | None) -> dict[str, dict]:
-    """Pages of the running integrations of this vehicle that may sit in the bar: ``{key: {name, path, icon}}``."""
+    """Pages of the running integrations of this vehicle that may sit in the bar: ``{key: {name, path, icon}}``. A PLUGIN never gets an entry in the bar or in
+    More (owner's order): its pages open from its card and its buttons."""
     if not vehicle_id:
         return {}
     from . import config, pagemods
 
     out = {}
     for m in pagemods.active_modules(conn, vehicle_id):
-        if m["nav"]:
+        if m["nav"] and m["kind"] == "integration":
             out[X + m["addon_id"]] = {
                 "name": pagemods.localize(m, config.language())["name"],
                 "path": f"/pages/{m['addon_id']}",

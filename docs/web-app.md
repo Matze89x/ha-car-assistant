@@ -92,7 +92,8 @@ With a VPN ([WireGuard](https://www.wireguard.com/), [Tailscale](https://tailsca
 ### Keep it safe
 
 - Always **https**: without it the password travels unencrypted.
-- A strong password, or a **passkey** (Face ID, fingerprint). The app blocks a user after too many wrong tries (*Settings → User*).
+- A strong password, or a **passkey** (Face ID, fingerprint). After too many wrong tries the app blocks the user name **and the address** they came from for a while (5 tries and 15 minutes unless changed under *Settings → System*).
+- **Behind a reverse proxy or a tunnel all visitors share one address:** the app sees only the address of the proxy (it does not read `X-Forwarded-For`). So a few wrong passwords from **anybody** block **every** new sign-in through that address for that time, yours too - passkeys as well. Devices that are already signed in stay signed in. **The way out:** open the app through the Home Assistant panel (it asks for no password) and press *Release* under *Settings → User → Blocked sign-ins*; restarting the app lifts the block, too.
 - Home Assistant stays behind its own sign-in; the two addresses are independent. More on remote access to Home Assistant itself: [Home Assistant: Remote access](https://www.home-assistant.io/docs/configuration/remote/).
 
 ## Mistakes and what they mean

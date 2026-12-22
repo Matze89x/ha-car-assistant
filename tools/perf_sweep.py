@@ -207,7 +207,7 @@ def main() -> int:
     ap.add_argument("--profile", default="")
     ap.add_argument("--profile-filter", default="", help="only the functions whose path matches this (e.g. carassistant), with --profile")
     args = ap.parse_args()
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         started = time.time()
         slugs = build(Path(tmp), args.cars, args.scale)
         size = sum(f.stat().st_size for f in Path(tmp).rglob("*.db")) / 1e6

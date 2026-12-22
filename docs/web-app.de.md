@@ -92,7 +92,8 @@ Mit einem VPN ([WireGuard](https://www.wireguard.com/), [Tailscale](https://tail
 ### Sicher bleiben
 
 - Immer **https**: Ohne läuft das Passwort unverschlüsselt.
-- Ein starkes Passwort oder ein **Passkey** (Face ID, Fingerabdruck). Die App sperrt einen Benutzer nach zu vielen falschen Versuchen (*Einstellungen → Benutzer*).
+- Ein starkes Passwort oder ein **Passkey** (Face ID, Fingerabdruck). Nach zu vielen falschen Versuchen sperrt die App für eine Weile den Benutzernamen **und die Adresse**, von der sie kamen (5 Versuche und 15 Minuten, solange du es unter *Einstellungen → System* nicht änderst).
+- **Hinter einem Reverse-Proxy oder Tunnel teilen sich alle Besucher eine Adresse:** Die App sieht nur die Adresse des Proxys (sie liest `X-Forwarded-For` nicht). Ein paar falsche Passwörter von **irgendwem** sperren deshalb für diese Zeit **jede** neue Anmeldung über diese Adresse, auch deine - ebenso Passkeys. Bereits angemeldete Geräte bleiben angemeldet. **Der Weg hinaus:** Öffne die App über das Panel in Home Assistant (es fragt nach keinem Passwort) und drücke unter *Einstellungen → Benutzer → Gesperrte Anmeldungen* auf *Freigeben*; auch ein Neustart der App hebt die Sperre auf.
 - Home Assistant bleibt hinter seiner eigenen Anmeldung; die beiden Adressen sind unabhängig. Mehr zum Fernzugriff auf Home Assistant selbst: [Home Assistant: Remote access](https://www.home-assistant.io/docs/configuration/remote/).
 
 ## Fehler und was sie bedeuten

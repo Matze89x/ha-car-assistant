@@ -19,15 +19,18 @@ import json
 import logging
 import os
 import re
+import secrets
 import shutil
 import socket
 import sqlite3
+import stat
 import subprocess
 import sys
 import threading
 import time
 import venv
 import zipfile
+from collections import deque
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -155,6 +158,8 @@ def files_view_dir(addon_id: str, sha: str) -> Path:
 def _unlock(path: Path) -> None:
     """Read-only folders and files made removable again (before they are deleted)."""
     for p in [path, *path.rglob("*")]:
+        if p.is_symlink():  # a plugin's Python environment LINKS to the system's Python: chmod follows the link and would change that file
+            continue
         with contextlib.suppress(OSError):
             os.chmod(p, 0o755 if p.is_dir() else 0o644)
 
@@ -472,6 +477,39 @@ def _own(path: Path, pk: int) -> None:
             os.chown(path, _uid(pk), _uid(pk))
 
 
+def _write_own(file: Path, text: str, pk: int) -> None:
+    """Write a file into the data folder of a service. That folder belongs to the service's own user, so anything may lie there, also a link to a file
+    elsewhere: the app never writes, chmods or chowns THROUGH what it finds. A new file under a name nobody can guess is written and handed to the service by
+    its open handle, then moved over the old name (which replaces a link itself, not what it points to)."""
+    tmp = file.with_name(f".{secrets.token_hex(12)}.tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(text)
+            if _is_root():
+                with contextlib.suppress(OSError):
+                    os.fchown(handle.fileno(), _uid(pk), _uid(pk))
+        os.replace(tmp, file)
+    finally:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+
+
+def _read_own(file: Path, limit: int = 512) -> str:
+    """The text of a small file in the data folder of a service; "" for anything that is not a plain file there (never through a link, never waiting on a pipe)."""
+    try:
+        fd = os.open(file, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return ""
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return ""
+        with os.fdopen(fd, "rb", closefd=False) as handle:
+            return handle.read(limit).decode("utf-8", "replace").strip()
+    finally:
+        os.close(fd)
+
+
 def write_token(addon: dict, token: str) -> None:
     """The token the person was given (shown once, for the connection file) is also the one the service uses: a copy goes into the service's own
     folder, readable by the service only. Used when a plugin with a service AND a connection file is set up or gets a new token."""
@@ -479,10 +517,7 @@ def write_token(addon: dict, token: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     os.chmod(folder, 0o700)
     _own(folder, addon["id"])
-    file = folder / ".token"
-    file.write_text(token)
-    os.chmod(file, 0o600)
-    _own(file, addon["id"])
+    _write_own(folder / ".token", token, addon["id"])
 
 
 def _own_token(conn, addon: dict, token: str) -> str:
@@ -518,7 +553,7 @@ def _prepare_run(conn, addon: dict) -> tuple[Path, str]:
     _own(folder, addon["id"])
     ensure_files_view(addon)  # a service that reads the files of its package gets them, read-only (CA_FILES_DIR)
     token_file = folder / ".token"
-    token = token_file.read_text().strip() if token_file.is_file() else ""
+    token = _read_own(token_file)
     if addon["kind"] == "integration":  # an integration has no token and cannot call the Plugin API: just its own data folder
         token = ""
     elif not addons.needs_token(
@@ -536,15 +571,40 @@ def _prepare_run(conn, addon: dict) -> tuple[Path, str]:
         connectors.remember(
             conn, addon["token_id"], token
         )  # a token made before the app kept copies: the service holds it, so the copy can be made now
-    settings_file = folder / "settings.json"
-    settings_file_values = addons.typed_settings(addon["m"], addon["vals"])
-    vin_row = conn.execute("SELECT vin FROM vehicles WHERE id = ?", (addon["vehicle_id"],)).fetchone()
-    settings_file_values["external_url"] = config.external_url() or ""  # what the app knows, so the service never asks for it again
-    settings_file_values["vehicle_vin"] = vin_row["vin"] if vin_row and vin_row["vin"] else ""
-    settings_file.write_text(json.dumps(settings_file_values, ensure_ascii=False))
-    os.chmod(settings_file, 0o600)
-    _own(settings_file, addon["id"])
+    _write_own(folder / "settings.json", json.dumps(_settings_for_service(conn, addon), ensure_ascii=False), addon["id"])
     return folder, token
+
+
+def _settings_for_service(conn, addon: dict) -> dict:
+    """What ``settings.json`` of this install holds."""
+    values = addons.typed_settings(addon["m"], addon["vals"])
+    vin_row = conn.execute("SELECT vin FROM vehicles WHERE id = ?", (addon["vehicle_id"],)).fetchone()
+    values["external_url"] = config.external_url() or ""  # what the app knows, so the service never asks for it again
+    values["vehicle_vin"] = vin_row["vin"] if vin_row and vin_row["vin"] else ""
+    return values
+
+
+def write_settings(conn, addon: dict) -> None:
+    """After a service wrote settings of its own (``PUT plugin-settings``): its ``settings.json`` follows at once. No restart - it made the change itself."""
+    folder = run_dir(addon["addon_id"], addon["vehicle_id"])
+    if service_of(addon) and folder.is_dir():
+        with contextlib.suppress(OSError):
+            _write_own(folder / "settings.json", json.dumps(_settings_for_service(conn, addon), ensure_ascii=False), addon["id"])
+
+
+def restart_if_changed(pk: int) -> None:
+    """After a save: a service that runs with exactly these settings is left alone (a restart would end what it is doing right now)."""
+    if running(pk):
+        with db.tx() as conn:
+            row = conn.execute("SELECT vehicle_id FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()
+            addon = addons.get(conn, row["vehicle_id"], pk) if row else None
+            wanted = _settings_for_service(conn, addon) if addon else None
+        if addon:
+            held = _read_own(run_dir(addon["addon_id"], addon["vehicle_id"]) / "settings.json", limit=4_000_000)
+            with contextlib.suppress(ValueError):
+                if json.loads(held) == json.loads(json.dumps(wanted, ensure_ascii=False)):
+                    return
+    restart(pk)
 
 
 def _limits() -> None:  # runs in the child before the service starts
@@ -668,6 +728,29 @@ def stop(pk: int, wait: float = 5.0) -> None:
             proc.wait(2)
 
 
+_told_large: dict[tuple[int, str], float] = {}  # (install, path) -> when its log last said that the answer was too large
+_too_large: deque[tuple[int, str, int]] = deque(maxlen=50)  # (install, path, limit) still to be said
+
+
+def _note_too_large(pk: int, path: str, limit: int) -> None:
+    """An answer over the limit is not used: said in the plugin's log (at most every 10 minutes per file), not dropped in silence. Only NOTED here: this
+    runs while a page is drawn, and nothing is written to the database then; the supervisor writes the line (``_say_too_large``)."""
+    if time.monotonic() - _told_large.get((pk, path), -600.0) < 600:
+        return
+    _told_large[(pk, path)] = time.monotonic()
+    _too_large.append((pk, path, limit))
+    _wake.set()
+
+
+def _say_too_large() -> None:
+    while _too_large:
+        pk, path, limit = _too_large.popleft()
+        with db.tx() as conn:
+            row = conn.execute("SELECT vehicle_id, addon_id FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()
+            if row:
+                _event(row, "warn", f"The answer of {path} is larger than {limit} bytes: the page leaves it out", conn)
+
+
 def fetch_json(vehicle_id: int, path: str, query: str = "", timeout: float = 4.0, limit: int = 262_144):
     """The APP asks a running service OF THIS CAR for a JSON file (GET only): the page kind ``display`` draws lines and items from it. The route must belong
     to a service of the same vehicle; the answer is cut at ``limit`` bytes. ``None``: not running, no answer, not JSON."""
@@ -685,6 +768,8 @@ def fetch_json(vehicle_id: int, path: str, query: str = "", timeout: float = 4.0
         conn.request("GET", path + (("?" + query) if query else ""), headers={"X-CA-Vehicle": str(vehicle_id), "X-CA-User": ""})
         response = conn.getresponse()
         raw = response.read(limit + 1)
+        if response.status == 200 and len(raw) > limit:
+            _note_too_large(route["pk"], path, limit)
         if response.status != 200 or len(raw) > limit:
             return None
         return json.loads(raw)
@@ -983,11 +1068,41 @@ def forget(addon: dict) -> None:
         _unlock(root() / addon["addon_id"] / "files")  # the read-only copies for the service
         shutil.rmtree(root() / addon["addon_id"], ignore_errors=True)
         folder = files_root() / addon["addon_id"]
-        for p in [folder, *folder.rglob("*")]:  # the files are read-only: make them removable first
-            with contextlib.suppress(OSError):
-                os.chmod(p, 0o755 if p.is_dir() else 0o644)
+        _unlock(folder)  # the files are read-only: make them removable first
         shutil.rmtree(folder, ignore_errors=True)
     _wake.set()
+
+
+def prune_packages() -> int:
+    """Every update of a package left its copy of the code and of its files on the disk, for ever. A copy no install uses goes; the newest of those stays
+    (a backup may name the version before). A package without any install with a known version is left alone (``forget`` removes it). Returns the bytes freed."""
+    with db.tx() as conn:
+        rows = conn.execute("SELECT addon_id, pkg_sha FROM vehicle_addons WHERE pkg_sha IS NOT NULL AND pkg_sha != ''").fetchall()
+    used: dict[str, set[str]] = {}
+    for row in rows:
+        used.setdefault(row["addon_id"], set()).add(str(row["pkg_sha"])[:16])
+    recent = time.time() - 3600  # (a package being installed right now is not named by its install yet)
+    freed = 0
+
+    def unused(folder: Path, keep: set[str]) -> list[Path]:
+        if not folder.is_dir():
+            return []
+        return [p for p in folder.iterdir() if p.is_dir() and not p.is_symlink() and p.name not in keep and p.stat().st_mtime < recent]
+
+    for addon_id, keep in used.items():
+        code = unused(root() / addon_id / "pkg", keep)
+        spare = max((p for p in code if not p.name.endswith(".tmp")), key=lambda p: p.stat().st_mtime, default=None)
+        keep = keep | ({spare.name} if spare else set())
+        for folder in (root() / addon_id / "pkg", files_root() / addon_id, root() / addon_id / "files"):
+            for path in unused(folder, keep):
+                size = sum(p.stat().st_size for p in path.rglob("*") if p.is_file() and not p.is_symlink())
+                _unlock(path)
+                shutil.rmtree(path, ignore_errors=True)
+                if not path.exists():
+                    freed += size
+    if freed:
+        log.info("Old copies of packages removed: %.1f MB", freed / 1e6)
+    return freed
 
 
 def forget_all() -> None:
@@ -1022,6 +1137,7 @@ def _loop() -> None:
     while not _stop.is_set():
         try:
             tick()
+            _say_too_large()
         except Exception:
             log.exception("plugin service supervision failed")
         _wake.wait(2.0)

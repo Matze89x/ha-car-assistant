@@ -36,10 +36,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-INTENDED = {  # what an update changes ON PURPOSE (migrations 70 and 71): those rows are left out of the row-by-row comparison and looked at on their own
-    "settings": "WHERE key NOT LIKE 'nav.slots%' AND key <> 'ui.page_size'",
+INTENDED = {  # what an update changes ON PURPOSE (migrations 70 and 71, the once-marks): those rows are left out of the row-by-row comparison and looked at on their own
+    "settings": "WHERE key NOT LIKE 'nav.slots%' AND key <> 'ui.page_size' AND key NOT LIKE 'migr.%'",
     "user_prefs": "WHERE key <> 'page_size'",
 }
+CHOICE_TABLES = ("user_notify", "user_notify_vehicle")  # their column ``events`` is the list of the messages somebody chose
+ALARM_SCHEMA = 110  # this migration switches the new alarm message on in every saved choice
 
 
 def put(conn, table: str, **values) -> int:
@@ -54,10 +56,29 @@ def put(conn, table: str, **values) -> int:
     return conn.execute(f"INSERT INTO {table}({', '.join(row)}) VALUES ({marks})", list(row.values())).lastrowid
 
 
-def table_digest(con, table: str, columns: list[str]) -> str:
-    """A short fingerprint of what a table holds in the GIVEN columns (the same columns before and after an update: a column that is new does not count)."""
-    rows = sorted(repr(r) for r in con.execute(f"SELECT {', '.join(columns)} FROM {table} {INTENDED.get(table, '')}"))
+def choices(text, without: str | None = None):
+    """A list of chosen messages, written one way (SQLite writes JSON without blanks); ``without``: the choice the update adds on purpose."""
+    try:
+        got = json.loads(text)
+    except (TypeError, ValueError):
+        return text
+    return json.dumps([c for c in got if c != without]) if isinstance(got, list) else text
+
+
+def table_digest(con, table: str, columns: list[str], added: str | None = None) -> str:
+    """A short fingerprint of what a table holds in the GIVEN columns (the same columns before and after an update: a column that is new does not count).
+    ``added``: a message the update switches on in the saved choices (``CHOICE_TABLES``), left out of the comparison."""
+    found = [tuple(r) for r in con.execute(f"SELECT {', '.join(columns)} FROM {table} {INTENDED.get(table, '')}")]
+    if table in CHOICE_TABLES and "events" in columns:
+        at = columns.index("events")
+        found = [(*r[:at], choices(r[at], added), *r[at + 1 :]) for r in found]
+    rows = sorted(repr(r) for r in found)
     return hashlib.sha256("\n".join(rows).encode()).hexdigest()[:16]
+
+
+def new_marks(before: dict, after: dict) -> list[str]:
+    """The marks the start of the new code left for what it does ONCE (``db.migrate``: ``migr.<name>``): new settings on purpose."""
+    return sorted(k for k in after if k.startswith("migr.") and k not in before)
 
 
 # ---------------------------------------------------------------------------------------------------------------- the old release makes the data
@@ -176,7 +197,7 @@ LISTS = (  # (function, table, page, the opening of a card of its list, whether 
     ("service", "service", "/service", '<article class="rec', True),
     ("tasks", "tasks", "/maintenance", '<article class="card za-card', False),
     ("parts", "parts", "/parts", '<article class="rec rcpt', True),
-    ("mods", "mods", "/mods", '<article class="rec md-card', False),
+    ("mods", "mods", "/mods", '<article class="rec rcpt md-card', False),
     ("appointments", "appointments", "/appointments", '<article class="rec ap-row', True),
 )
 
@@ -284,6 +305,8 @@ def verify(data: str, out: str) -> int:
     # an old release could switch a function off for ALL cars (a page that is gone): the new code folds that list into every car (modules.fold_system_level)
     folded = {f"modules.off.{vid}": ",".join(car["off"]) for vid, car in info["cars"].items()} if info["settings"].get("modules.disabled") else {}
     added = [k for k, v in folded.items() if v and k not in info["settings"]]  # cars that had no list of their own get one
+    new_settings = dict(con.execute("SELECT key, value FROM settings"))
+    marks = new_marks(info["settings"], new_settings)
     for table, old_n in info["counts"].items():
         if table in DROPPED:
             gone = not con.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone()
@@ -291,13 +314,14 @@ def verify(data: str, out: str) -> int:
             continue
         new_n = con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         wanted = old_n - (len(dropped) if table == "settings" else 0) + ((len(added) - 1) if table == "settings" and folded else 0)
+        wanted += len(marks) if table == "settings" else 0
         check(
             new_n == wanted,
             f"{table}: {old_n} rows before, {new_n} after"
             + (f" ({len(dropped)} stored navigation orders are dropped on purpose)" if table == "settings" and dropped else "")
-            + (f" (the list 'off for all cars' is folded into the cars: -1, +{len(added)})" if table == "settings" and folded else ""),
+            + (f" (the list 'off for all cars' is folded into the cars: -1, +{len(added)})" if table == "settings" and folded else "")
+            + (f" (new marks of what the start does once: {', '.join(marks)})" if table == "settings" and marks else ""),
         )
-    new_settings = dict(con.execute("SELECT key, value FROM settings"))
     for key, value in sorted(info["settings"].items()):
         if key.startswith("nav.slots") and info["schema"] < 70:
             check(key not in new_settings, f"{key}: dropped on purpose (migration 70: the standard order, once)")
@@ -324,10 +348,13 @@ def verify(data: str, out: str) -> int:
     for uid, key, value in info["user_prefs"]:
         wanted = "10" if (key == "page_size" and value == "5" and info["schema"] < 71) else value
         check(prefs.get((uid, key)) == wanted, f"preference {key} of user {uid}: {value!r} -> {prefs.get((uid, key))!r}")
+    alarm_is_new = info["schema"] < ALARM_SCHEMA
     changed = [
         t
         for t, cols in info["columns"].items()
-        if t not in DROPPED and not (t == "settings" and folded) and table_digest(con, t, cols) != info["digests"][t]
+        if t not in DROPPED
+        and not (t == "settings" and folded)
+        and table_digest(con, t, cols, "alarm" if alarm_is_new else None) != info["digests"][t]
     ]  # (the settings table changes on purpose when a list is folded: every key was compared above)
     filled = sum(1 for n in info["counts"].values() if n)
     check(
@@ -335,6 +362,12 @@ def verify(data: str, out: str) -> int:
         f"every value of every row is as it was ({filled} tables hold rows, {len(info['columns'])} tables compared)"
         + (f"; CHANGED: {changed}" if changed else ""),
     )
+    for table in CHOICE_TABLES if alarm_is_new else ():
+        saved = [r[0] for r in con.execute(f"SELECT events FROM {table}") if r[0] is not None]
+        check(
+            all('"alarm"' in events for events in saved),
+            f"{table}: the alarm message is on in every saved choice (migration {ALARM_SCHEMA}, {len(saved)} rows)",
+        )
     con.close()
 
     print("B. every page of every car, German and English, and the old addresses")

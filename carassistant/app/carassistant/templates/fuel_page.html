@@ -6,17 +6,20 @@
 {% set fu = vurl %}
 {# a car with two energies: the words of the tab that is open (charging words on the tab of the electricity, fuel words on the other - whatever the page is called) #}
 {% set T = (tc if view.electric else tf) if view.two else _ %}
-{% macro picked(r) %}{# the money chosen for this form: what was sent, else (a new entry, or one without a price) the one of the country #}
-  {%- if abroad -%}{{ form.get('cur') if form.get('cur') is not none else (abroad.local if (abroad.local and (not r or r['price_total'] is none)) else '') }}{%- endif -%}
+{% macro picked(r, sent) %}{# the money chosen for this form: what it sent, else (a new entry, or one without a price) the one of the country #}
+  {%- if abroad -%}{{ sent.get('cur') if sent.get('cur') is not none else (abroad.local if (abroad.local and (not r or r['price_total'] is none)) else '') }}{%- endif -%}
 {%- endmacro %}
-{% macro cur_pick(r, field) %}{# the money of an amount, inside the field #}
-  {%- set sel = picked(r)|string|trim -%}
+{% macro cur_pick(sel, field) %}{# the money of an amount, inside the field #}
   <select name="cur" data-cur aria-label="{{ _('fuel.currency') }}">{% for o in abroad.options %}<option value="{{ o.value }}" data-ph="{{ fnum(o[field]|float, o[field].partition('.')[2]|length) }}"{{ ' selected' if o.value == sel }}>{{ o.label }}</option>{% endfor %}</select>
 {%- endmacro %}
 
 {# is zloty chosen for this form (the examples in the empty fields follow it) #}
 {% macro fuelform(r, url, est=none) %}
-  {% set sel = picked(r)|string|trim %}
+  {# what a refused save sent belongs to the ONE form that sent it - the card that was saved, else the form for a new entry. Every other card keeps its stored
+     values and its own money: with the money of another form beside a stored amount, saving it converted that amount a second time #}
+  {% set sent = (form if edit_id == r['id'] else {}) if r else (form if not edit_id else {}) %}
+  {% set stored = r and not sent %}{# a card shows what is stored until it is the one that comes back #}
+  {% set sel = picked(r, sent)|string|trim %}
   {% set eg = (abroad.options|selectattr('value', 'equalto', sel)|first) if abroad else none %}
   {% set eg_price = fnum(eg.price|float, eg.price.partition('.')[2]|length) if eg else fnum(1.679, 3) %}
   {% set eg_total = fnum(eg.total|float, 2) if eg else fnum(70, 2) %}
@@ -35,12 +38,12 @@
     </div>
     {% endif %}
     {% if view.two %}<input type="hidden" name="fuel_kind" value="{{ view.kind }}">{# the energy is the tab: the amount below is in ITS unit #}{% endif %}
-    <div class="eq-two">{% for name in ('date', 'odometer_km') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if r else (form.get(name) or (today if name == 'date' else (odo_new if not bk else ''))), true, odo_hint if (name == 'odometer_km' and not r) else '', mk.get(name, '')) }}</label>{% endfor %}</div>
-    <div class="eq-two">{% for name in ('amount', 'price_per_unit') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{% if abroad and name == 'price_per_unit' %}{{ _('fuel.price_unit_cur', u=units.vol_unit(unit)) }}<span class="money-cur">{{ field_input(f, disp(f, r[name]) if r else form.get(name), true, eg_price, mk.get(name, '')) }}{{ cur_pick(r, 'price') }}</span>{% else %}{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if r else form.get(name), true, (('~' ~ fnum(units.v(est, unit), 0)) if est else (fnum(42.5, 1))) if name == 'amount' else (fnum(1.679, 3)), mk.get(name, '')) }}{% endif %}</label>{% endfor %}</div>
-    <div class="eq-two">{% set f = entity.fields|selectattr('name', 'equalto', 'price_total')|first %}<label>{% if abroad %}{{ _('fuel.price_total_cur') }}<span class="money-cur">{{ field_input(f, r['price_total'] if r else form.get('price_total'), true, eg_total, mk.get('price_total', '')) }}{{ cur_pick(r, 'total') }}</span>{% else %}{{ flabel(f, T) }}{{ field_input(f, r['price_total'] if r else form.get('price_total'), true, (fnum(70, 2)), mk.get('price_total', '')) }}{% endif %}</label>
-      {% set f = entity.fields|selectattr('name', 'equalto', 'station')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['station'] if r else form.get('station'), true, '', mk.get('station', '')) }}</label></div>
-    {{ switch_row('full_tank', T('f.full_tank'), (r['full_tank'] if r else 1)) }}
-    {% set f = entity.fields|selectattr('name', 'equalto', 'notes')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['notes'] if r else form.get('notes'), true, '', mk.get('notes', '')) }}</label>
+    <div class="eq-two">{% for name in ('date', 'odometer_km') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if stored else (sent.get(name) if r else (sent.get(name) or (today if name == 'date' else (odo_new if not bk else '')))), true, odo_hint if (name == 'odometer_km' and not r) else '', mk.get(name, '')) }}</label>{% endfor %}</div>
+    <div class="eq-two">{% for name in ('amount', 'price_per_unit') %}{% set f = entity.fields|selectattr('name', 'equalto', name)|first %}<label>{% if abroad and name == 'price_per_unit' %}{{ _('fuel.price_unit_cur', u=units.vol_unit(unit)) }}<span class="money-cur">{{ field_input(f, disp(f, r[name]) if stored else sent.get(name), true, eg_price, mk.get(name, '')) }}{{ cur_pick(sel, 'price') }}</span>{% else %}{{ flabel(f, T) }}{{ field_input(f, disp(f, r[name]) if stored else sent.get(name), true, (('~' ~ fnum(units.v(est, unit), 0)) if est else (fnum(42.5, 1))) if name == 'amount' else (fnum(1.679, 3)), mk.get(name, '')) }}{% endif %}</label>{% endfor %}</div>
+    <div class="eq-two">{% set f = entity.fields|selectattr('name', 'equalto', 'price_total')|first %}<label>{% if abroad %}{{ _('fuel.price_total_cur') }}<span class="money-cur">{{ field_input(f, r['price_total'] if stored else sent.get('price_total'), true, eg_total, mk.get('price_total', '')) }}{{ cur_pick(sel, 'total') }}</span>{% else %}{{ flabel(f, T) }}{{ field_input(f, r['price_total'] if stored else sent.get('price_total'), true, (fnum(70, 2)), mk.get('price_total', '')) }}{% endif %}</label>
+      {% set f = entity.fields|selectattr('name', 'equalto', 'station')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['station'] if stored else sent.get('station'), true, '', mk.get('station', '')) }}</label></div>
+    {{ switch_row('full_tank', T('f.full_tank'), sent.get('full_tank') if (error and sent) else (r['full_tank'] if r else 1)) }}
+    {% set f = entity.fields|selectattr('name', 'equalto', 'notes')|first %}<label>{{ flabel(f, T) }}{{ field_input(f, r['notes'] if stored else sent.get('notes'), true, '', mk.get('notes', '')) }}</label>
     {% if bk %}{{ wizard_bar(_('btn.save'), 'check') }}{% else %}<div class="form-bar">
       {% if r %}<button type="button" class="ghost-btn small" data-rec-cancel aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button><button type="submit" form="del-{{ r['id'] }}" class="danger">{{ icon('delete', 18) }}<span>{{ _('btn.delete') }}</span></button>
       {% else %}<button type="button" class="ghost-btn small" data-toggle-panel="#fuel-add" aria-label="{{ _('btn.cancel') }}" title="{{ _('btn.cancel') }}">{{ icon('close', 16) }}<span>{{ _('btn.cancel') }}</span></button>{% endif %}

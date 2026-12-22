@@ -18,7 +18,7 @@ Eine **Fahrzeugdatei** ist die Zip-Datei, die *Einstellungen → Auto → Sicher
 
 - `app` muss `carassistant` sein, `kind` `vehicle`, `format` `1`, `2` oder `3` (eine App lehnt nur eine *höhere* Zahl ab, als sie kennt; Format 3 ist das, was Car Assistant jetzt macht: es bringt die Dateien der Seite Dateien, Format 2 bringt freiwillige Tabellen, woher jedes Paket kam und den Block `secrets.enc` dazu – für eine Datei aus einem anderen Programm genügt `1`).
 - Weggelassene Felder bekommen ihren Standard; unbekannte Felder werden ignoriert. Schreibe nie `id`, `vehicle_id`, `slug`, `uid`, `media_id` oder `photo_id` des Autos - die macht die App (die `id` einer Fahrt braucht es nur, damit ihre `trip_points` darauf zeigen können).
-- **Immer Basis-Einheiten:** Kilometer, Liter (kWh bei Elektro), Geld als reine Zahl, Reifendruck in bar, Temperaturen in °C. Die App zeigt sie in den Einheiten von *Einstellungen → System → Region*.
+- **Immer Basis-Einheiten:** Kilometer, Liter (kWh bei Strom, kg bei Erdgas), Geld als reine Zahl, Reifendruck in bar, Temperaturen in °C. Die App zeigt sie in den Einheiten von *Einstellungen → System → Region*.
 - **Datum** `JJJJ-MM-TT`, **Zeit** `HH:MM`, Ja/Nein als `0` / `1`.
 - Schreibe nichts in die Texte, was du in der App nicht sehen willst: Es wird genau so angezeigt.
 
@@ -26,7 +26,7 @@ Eine **Fahrzeugdatei** ist die Zip-Datei, die *Einstellungen → Auto → Sicher
 | Tabelle | Felder (`!` = Pflicht) |
 |---|---|
 | `odometer` | `date!` `odometer_km!` `source!` (beliebiger Text, z. B. `import`) |
-| `fuel` | `date!` `odometer_km` `amount` (Liter, kWh bei Elektro) `price_per_unit` `price_total` `full_tank!` (0/1) `station` `notes` |
+| `fuel` | `date!` `odometer_km` `amount` (Liter, kWh bei Strom, kg bei Erdgas) `price_per_unit` `price_total` `full_tank!` (0/1) `station` `notes` `fuel_kind` (`main` = die erste Energie, voreingestellt; `second`) |
 | `service` | `date!` `odometer_km` `title!` `workshop` `cost` `notes` |
 | `appointments` | `kind!` (`inspection`, `service`, `other`) `title!` `due_date!` `month_only!` (0/1) `notes` `done!` (0/1) |
 | `tasks` | `title!` `interval_km` `interval_months` `keywords` `last_date` `last_km` `muted!` (0/1) `notes` |
@@ -41,7 +41,7 @@ Eine **Fahrzeugdatei** ist die Zip-Datei, die *Einstellungen → Auto → Sicher
 | `equipment` | `category!` (eines von `comfort`, `seats`, `controls`, `lights`, `packages`, `interior`, `wheels`, `tech`, `exterior`, `media`, `assist`, `roof`) `title!` `code` `status!` (`series`, `option`, `retrofit`, `missing`) `note` `sort` |
 | `manuals`, `manual_chapters`, `manual_pages` | das Handbuch: eine Zeile `manuals` (`title`, `source_name`, `pages`, `page_offset`, `images`), seine Kapitel (`grp`, `title`, `page`, `sort`, `depth`) und der Text jeder Seite (`page`, `text`); Seitenbilder liegen unter `files/manual/<NNNN>.<avif/jpg/png/webp>` |
 
-`vehicle` (das Auto selbst): `name!` `fuel_type!` (`petrol`, `diesel`, `lpg`, `cng`, `hybrid`, `electric`) und beliebig viele von `make` `model` `variant` `year` `plate` `vin` `tank_l` `color` `notes` `build_date` `first_reg` `model_type` `engine` `power_kw` `displacement_ccm` `drivetrain` `transmission` `body_type` `engine_code` `gearbox_code` `battery` `battery_kwh` `paint_code` `hsn` `tsn` `key_numbers` `oil_spec` `oil_l` `seats` `gross_weight_kg`.
+`vehicle` (das Auto selbst): `name!` `fuel_type!` (`petrol`, `diesel`, `lpg`, `cng`, `hybrid`, `electric`), für eine zweite Energie `fuel2_type` (`petrol` oder `diesel` mit `lpg`, `cng` oder `electric`; `lpg` oder `cng` mit `petrol`; `electric` mit `petrol`; `hybrid` mit `electric`) und beliebig viele von `make` `model` `variant` `year` `plate` `vin` `tank_l` `color` `notes` `build_date` `first_reg` `model_type` `engine` `power_kw` `displacement_ccm` `drivetrain` `transmission` `body_type` `engine_code` `gearbox_code` `battery` `battery_kwh` `paint_code` `hsn` `tsn` `key_numbers` `oil_spec` `oil_l` `seats` `gross_weight_kg`.
 
 ## Hinweise für einen guten Import
 - Eine **odometer**-Zeile je bekanntem Stand genügt; der höchste Wert ist der Kilometerstand des Autos. Tank-, Service- und Fahrtzeilen mit `odometer_km` helfen auch den Diagrammen.

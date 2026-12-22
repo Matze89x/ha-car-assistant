@@ -87,7 +87,7 @@ Was du hochlädst, erscheint nach ein paar Minuten: Eine Datei, die die App in d
 3. Ein Plugin mit Dienst: Baue `package.zip` neu, damit seine Prüfsumme in der Liste die neue ist.
 4. `python tools/check_source.py my-source`, committen, pushen.
 
-Die Leute drücken auf *Nach Updates suchen*; nichts aktualisiert sich von allein. Behalte den `key` einer Einstellung bei, wenn du ein Paket änderst: Unter ihm ist der Wert gespeichert, den jemand eingegeben hat.
+Die tägliche Suche nach Updates sagt den Leuten Bescheid (oder sie drücken auf *Nach Updates suchen*). Von allein aktualisiert sich nichts, außer sie schalten *Gefundene Updates automatisch installieren* ein (standardmäßig aus; nur Versionen, die nichts Neues verlangen, nie die App). Behalte den `key` einer Einstellung bei, wenn du ein Paket änderst: Unter ihm ist der Wert gespeichert, den jemand eingegeben hat.
 
 ## Eine private Quelle
 

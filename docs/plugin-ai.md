@@ -57,7 +57,7 @@ Rules:
 - Base units: km, km/h, litres, kWh, bar, degrees Celsius, volts, per cent from 0 to 100. Convert miles, psi, Fahrenheit and mpg in the plugin.
 - Send only what the source really reports. Never guess, never send 0 for "unknown", never send an old value again as if it were new. Send on change, not more often than every few seconds.
 - Times are ISO 8601 with a zone, like 2026-11-15T08:00:00Z (without a zone a time counts as UTC). Send measured_at - the moment the car measured the value - not the time of the request.
-- Drives: positions go to POST /track (lat, lon, ts, speed_kmh), each point once, in order, up to 500 per request: a point every few seconds up to once a minute while the car moves, nothing while it is parked. A gap of more than ten minutes ends a drive; a drive of less than 0.3 km or a single point is dropped; reports that keep coming from within 250 m for 15 minutes are a stop, not a drive. A drive collected offline goes in ONE request. The field position of POST /data alone makes no trips.
+- Drives: positions go to POST /track (lat, lon, ts, speed_kmh), each point once, in order, up to 500 per request: a point every few seconds up to once a minute while the car moves, nothing while it is parked. A gap of more than ten minutes ends a drive; a drive of less than 0.3 km or a single point is dropped; reports that keep coming from within 250 m for 15 minutes are a stop, not a drive. Send a drive collected offline in one request if you can, oldest first; what follows later is added to the same trip when the gap is at most ten minutes (not after an ignition off or a restart of the app). The field position of POST /data alone makes no trips.
 - Ignition: POST /data with ignition true or false, only when it changes. False after the last point ends the drive at once, so send the real ignition (the key), never the engine speed or a connection that drops: report false only after it has stayed off for a minute or two, with measured_at = when it went off.
 - Say who sends: a program that is updated apart from its package sends the header X-Plugin-Version: <version> with its requests; a plugin installed from a source needs nothing.
 - Secrets: a password or key is a setting of type password. Never print or log a password, a token or the VIN, and never put a real one into a file of the package. A service gets its settings in settings.json.
@@ -85,7 +85,7 @@ python tools/plugin_dev.py my-source/plugins/my-plugin
 python tools/check_source.py my-source
 ```
 
-1. **`check_plugin.py`** reads the package the way the app does and says in plain words what is wrong: a misspelt key (the app would **ignore it silently**), a wrong icon, a missing file, a checksum that does not fit. Give its output to the assistant.
+1. **`check_plugin.py`** reads the package the way the app does and says in plain words what is wrong: a misspelt key at the top of `plugin.json` or on a display page (the app would **ignore it silently**), a wrong icon, a missing file, a checksum that does not fit. Give its output to the assistant.
 2. **`plugin_dev.py`** starts a real Car Assistant with temporary data, installs and approves the package (it is your computer and your code) and prints the log lines of the service and **every call it makes to the Plugin API**: `api  10:21:07 POST /data -> 200  odometer_km`. A `422` means the app refused a value (its message names the field), `401` a wrong token, `409 vin_mismatch` a VIN that differs from the one typed in. Open the address it prints and look at *Home*, at the *Logs* of the plugin and at the trips. For a real login leave out `--set` and type it in the browser, so it stays out of the history of your shell.
 3. **`check_source.py`** checks the whole source the way the app reads it, before you [share it](publish.md).
 
@@ -101,10 +101,10 @@ Car Assistant makes the trips itself. A plugin only delivers **positions** and, 
 | the time of the request instead of the time of the fix | trips at the wrong hour, a drive in pieces | `ts` is the moment the car measured the point |
 | a point only every ten minutes or less often | no trips | a gap of more than ten minutes ends a drive |
 | the same point twice, or positions of a parked car | doubled or never-ending drives | every point once; nothing while parked |
-| an offline drive sent in several requests | two trips instead of one | send it in one request (up to 500 points) |
 | the ignition worked out from the speed, from the engine (a start-stop engine stops at a red light) or from a connection that drops | one drive cut into several trips | `ignition: false` ends the drive at once: report the **key**, only after it has stayed off for a minute or two, with `measured_at` = when it went off |
 | the ignition sent with every position | nothing breaks, but it is noise | send it when it changes |
 | the last known position repeated, a fix without a GPS signal | the car "drives" while it stands | send nothing rather than something wrong |
+| more points in one request than it takes | `422`, nothing is stored | send a long drive in pieces (up to 500 points per request), oldest first |
 
 The page *Trips* shows the result and names the plugin and its version: *Recorded by Example plugin 1.2 from the position of the car* ([say who is sending](api.md#say-who-is-sending-optional)). The tests of this repository send a made-up drive and check exactly these rules (`tests/test_trip_source.py`).
 

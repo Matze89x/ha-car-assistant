@@ -9,7 +9,7 @@
 - ✅ Einheiten und Währungen: Meilen / km, Gallonen / Liter, mpg, psi und die Währung des jeweiligen Landes (in Basiseinheiten gespeichert, in den Einheiten von *Einstellungen → System → Region* angezeigt)
 - ✅ Einstellungen in drei Ebenen (Benutzer, Auto, System), eine Web-App je Auto, die Kostenseite und die Fahrten-Auswertung
 - ✅ MCP-Zugriff: Claude kann deine Einträge lesen - und, wenn du es erlaubst, vervollständigen oder korrigieren ([MCP-Zugriff](mcp.de.md))
-- Beta (0.5.x): die Community testet; Korrekturen und Verbesserungen werden zu Versionen gebündelt (siehe [Pflege](maintaining.de.md))
+- Beta (0.9.x): die Community testet; Korrekturen und Verbesserungen werden zu Versionen gebündelt (siehe [Pflege](maintaining.de.md))
 - ✅ Benachrichtigungen je Benutzer: eigener Notify-Dienst, eigene Ereignisse, Web-Push auf einer https-Seite
 - ✅ Erinnerungen von Integrationen (Kraftstoff-Additiv) und Coding als Seiten einer Integration
 - ✅ Jede Seite folgt dem Design-Buch, in einem echten Browser gemessen: Ausrichtung zur *Weiteres*-Liste, Abschnittsbeschriftungen, Knöpfe (eine Zeile, eine Höhe, eine Hauptaktion), Tippflächen, Namen und Beschriftungen; Temperaturen folgen dem Einheitensystem (°C / °F)

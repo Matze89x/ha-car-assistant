@@ -193,18 +193,69 @@ def _plain(title: str) -> str:
     return re.sub(r"[^a-zäöüß0-9]+", " ", text).strip()
 
 
+# the columns of this app's own export (web.py, fuel_export) by the keys of their titles, the words of charging included
+_OWN: dict[str, tuple[str, ...]] = {
+    "date": ("f.date",),
+    "odometer_km": ("f.odometer",),
+    "amount": ("f.amount", "f.energy_kwh"),
+    "price_per_unit": ("f.price_unit",),
+    "price_total": ("f.price_total",),
+    "full_tank": ("f.full_tank", "f.charged_full"),
+    "station": ("f.station", "f.charge_point"),
+    "notes": ("f.notes",),
+}
+
+
+def own_columns(columns: list[str], keys: dict[str, tuple[str, ...]], catalogs: list[dict] | None = None) -> dict[str, int]:
+    """``{target: column}`` for the columns that carry the very title an export of this app writes, in any of its languages - or of those in ``catalogs``
+    (a ``(mi)`` behind it does not count)."""
+    from . import i18n
+
+    titles = {
+        catalog[name].casefold(): target
+        for target, names in keys.items()
+        for name in names
+        for catalog in catalogs or i18n.CATALOGS.values()
+        if name in catalog
+    }
+    out: dict[str, int] = {}
+    for i, column in enumerate(columns):
+        target = titles.get(re.sub(r"\s*\(mi\)$", "", column.strip()).casefold())
+        if target:
+            out.setdefault(target, i)
+    return out
+
+
+def _own_export(columns: list[str]) -> dict[str, int]:
+    """The columns of a file that IS an export of this app - every title of one language stands in it - else ``{}``. Only then do those titles rank above
+    the usual names: ``Amount`` is the quantity here and the money in the file of many another app."""
+    from . import i18n
+
+    for catalog in i18n.CATALOGS.values():
+        found = own_columns(columns, _OWN, [catalog])
+        if len(found) == len(_OWN):
+            return found
+    return {}
+
+
 def guess(columns: list[str]) -> dict[str, int | None]:
-    """The column of every target by its name (``None`` when no column looks like it); a column is used once."""
+    """The column of every target by its name (``None`` when no column looks like it); a column is used once. An export of this app is read by its own
+    titles; in any other file (an export with a column taken out, too) they only fill what the usual names left open."""
     plain = [_plain(c) for c in columns]
-    taken: set[int] = set()
     out: dict[str, int | None] = {t: None for t in TARGETS}
+    out.update(_own_export(columns))
+    taken = {i for i in out.values() if i is not None}
     for target in ("date", "price_per_unit", "amount", "odometer_km", "price_total", "full_tank", "station", "notes"):
-        for pattern in _PATTERNS[target]:
+        for pattern in _PATTERNS[target] if out[target] is None else ():
             hit = next((i for i, name in enumerate(plain) if i not in taken and re.search(pattern, name)), None)
             if hit is not None:
                 out[target] = hit
                 taken.add(hit)
                 break
+    for target, i in own_columns(columns, _OWN).items():
+        if out[target] is None and i not in taken:
+            out[target] = i
+            taken.add(i)
     return out
 
 

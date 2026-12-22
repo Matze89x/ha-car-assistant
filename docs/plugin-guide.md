@@ -67,10 +67,10 @@ A plugin with a connection file can bring a **set-up guide** (`setup`): three fi
 
 ## 8. Check, publish, update
 0. While you build: `python tools/plugin_dev.py plugins/my-plugin` runs the package in a real Car Assistant on your computer, installed and approved, and shows the log lines of the service and every call it makes to the Plugin API ([start-here.md](start-here.md)).
-1. `python tools/check_plugin.py plugins/my-plugin` - names typos, wrong icons, missing files, a wrong checksum.
+1. `python tools/check_plugin.py plugins/my-plugin` - names misspelt keys at the top of `plugin.json`, wrong icons, missing files, a wrong checksum.
 2. Commit the folder, `package.zip` and `plugins/index.json` together.
 3. In the app: *Plugins → Add → Update list*, tap your plugin, install. With a service: *Manage → Review and approve*.
-4. Watch it: *Manage → Debug* (this plugin only) and *Logs*: log lines, what the add-on does with the service, and the traffic. Logs are kept 1, 7 or 30 days.
+4. Watch it: in the plugin's *Settings*, card *Log settings*, switch on *Write debug logs* (for 1, 3 or 7 days), and open *Logs* on its tile: log lines, what the add-on does with the service, and the traffic. Lines are kept for 7 days.
 5. New version: raise `version` in `plugin.json` and the index, add a section `## 1.2.0 - date` to `CHANGELOG.md` ([what the update window shows](sources.md#the-changelog-of-a-package)), rebuild the zip, commit; people press *Check for updates* and read what is new before they update. An update the administrator presses keeps the approval given when installing.
 6. Hand it out to other people - a public source, a private one, a single file: [publish.md](publish.md).
 
@@ -97,7 +97,7 @@ Every plugin looks the same to the person, whatever car, cloud account, app or H
 3. **Put what the person must read into pages, not into texts**: a documentation page is a `kind: "frame"` page plus a `buttons` entry (`"page": "docs"`); a page that collects data posts to your service.
 4. **Make every route that does something private** (`public: false`): `check`, `download`, button `action` and frame page routes must all lie under a non-public prefix, otherwise the app drops them. A route the car itself must call stays public, but add `token_header` to it (see [plugins.md](plugins.md)): the app then checks the plugin's token before your service sees the request.
 5. **Log what matters**: `POST /api/v1/vehicles/<id>/logs` with a `level` (`warn` / `error` for what the person should look at first - the log page filters on them). Every plugin has its own log; nothing of yours appears in another plugin's and nothing of theirs in yours.
-6. **Check the package**: `python tools/check_plugin.py <folder>` names every key the app would silently ignore (a misspelt key, a button without a valid page / route, a step that does not fit its type). Then install it in a **demo car** (*Just have a look*) or on a dev instance and walk through *Set up*, every button and the log page at 320 px and at desktop width.
+6. **Check the package**: `python tools/check_plugin.py <folder>` names misspelt keys at the top of `plugin.json` and on display pages, and says what it had to drop (a button without a valid page / route, a step that does not fit its type). A misspelt key further down, for example in a setting, can pass unnoticed. Then install it in a **demo car** (*Just have a look*) or on a dev instance and walk through *Set up*, every button and the log page at 320 px and at desktop width.
 7. **Publish**: build `package.zip` (service plugins), raise `version` and the `sha256` in `index.json`, `python tools/check_source.py <source>`. An *Update* the administrator presses keeps the approval given when installing (nothing updates on its own) - so a new version must not do more than the earlier one said; say what is new in the changelog.
 
 Nothing here touches the car-specific parts: how you talk to the car, the cloud or the device stays entirely your business.

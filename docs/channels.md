@@ -34,17 +34,17 @@ Every channel (field) of the Plugin API in one place: its type, its limits and h
 | `charge_temp_c` | -60 … 200 | °C |
 | `charge_total_kwh` | 0 … 1 000 000 000 | kWh |
 | `charge_voltage_v` | 0 … 1 000 | V |
-| `consumption_kwh_100km` | 0 … 100 | kWh |
-| `consumption_l_100km` | 0 … 100 | per 100 km |
+| `consumption_kwh_100km` | 0 … 100 | kWh/100 km |
+| `consumption_l_100km` | 0 … 100 | L or kWh/100 km |
 | `coolant_temp_c` | -40 … 200 | °C |
 | `dpf_regen_aborted` | 0 … 1 000 000 |  |
-| `dpf_regen_h_since` | 0 … 100 000 |  |
+| `dpf_regen_h_since` | 0 … 100 000 | h |
 | `dpf_regen_km_since` | 0 … 100 000 | km |
 | `dpf_soot_g` | 0 … 500 | g |
 | `dpf_soot_max_g` | 0 … 500 | g |
 | `dpf_soot_warn_g` | 0 … 500 | g |
 | `electric_range_km` | 0 … 3 000 | km |
-| `fuel_amount` | 0 … 1 000 |  |
+| `fuel_amount` | 0 … 1 000 | L, kg or kWh |
 | `fuel_level_pct` | 0 … 100 | % |
 | `heading_deg` | 0 … 360 | ° |
 | `oil_ash_g` | 0 … 2 000 | g |

@@ -8,11 +8,11 @@
   <details class="eq" open>
     <summary><span class="mi-ic c4">{{ icon('database', 19) }}</span><span class="eq-t">{{ _('dbg.state') }}</span><span class="eq-n">{{ state|map(attribute='rows')|map('length')|sum }}</span>{{ icon('chevron-down', 18) }}</summary>
     <div class="tp-tools dbg-tools">
-      <p class="hint">{{ icon('info', 14) }} {{ _('dbg.state_hint') }}</p>
+      <p class="hint">{{ icon('info', 14) }} {{ _('dbg.state_hint') if may else _('lm.masked') }}</p>
       {% if state %}<div class="dbg-log dbg-all">{% for g in state %}<div class="dbg-grp"><h3 class="dbg-gh"><span>{{ g.title }}</span><small>{{ g.rows|length }}</small></h3>
-        {% for s in g.rows %}<div class="dbg-line dbg-state"><span class="dbg-lv">{{ s.name }}</span><span class="dbg-ts">{{ fdatetime(s.ts) }}</span><span class="dbg-msg dbg-body">{{ s.value }}</span></div>{% endfor %}</div>{% endfor %}</div>
+        {% for s in g.rows %}<div class="dbg-line dbg-state"><span class="dbg-lv">{{ s.name }}</span><span class="dbg-ts">{{ fdatetime(s.ts) }}</span>{% if may %}<span class="dbg-msg dbg-body">{{ s.value }}</span>{% endif %}</div>{% endfor %}</div>{% endfor %}</div>
       {% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.state_empty') }}</p></div>{% endif %}
-      {% if state %}<div class="addon-bar ad-clear">{# the data points of THIS plugin: Herunterladen on the left, Leeren (asked first) on the right #}
+      {% if state and may %}<div class="addon-bar ad-clear">{# the data points of THIS plugin: Herunterladen on the left, Leeren (asked first) on the right #}
         <a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/points.txt" download>{{ icon('download', 18) }}<span>{{ _('addon.dl_get') }}</span></a>
         <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/points/clear" data-confirm="{{ _('addon.confirm_clear_points') }}"><button class="danger">{{ icon('delete-outline', 18) }}<span>{{ _('addon.clear_btn') }}</span></button></form>
       </div>{% endif %}
@@ -28,7 +28,7 @@
       {% if traffic %}<div class="dbg-log">
         {% for t in traffic %}<div class="dbg-line dbg-call dbg-top {{ 'lv-error' if t.status >= 400 else '' }}"><span class="dbg-lv">{{ _('dbg.kind_car') if t.kind == 'car' else _('dbg.kind_api') }} · {{ t.status }}</span><span class="dbg-ts">{{ flog(t.ts) }}</span><span class="dbg-msg">{{ t.method }} {{ t.path }}{% if t.detail %} · {{ t.detail }}{% endif %}</span>{% if t.body %}<span class="dbg-body dbg-wide">{{ t.body }}</span>{% endif %}</div>{% endfor %}
       </div>{% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.traffic_empty') }}</p></div>{% endif %}
-      {% if traffic %}<div class="addon-bar ad-clear">{# the watched calls of THIS plugin: Herunterladen on the left, Leeren (asked first) on the right #}
+      {% if traffic and may %}<div class="addon-bar ad-clear">{# the watched calls of THIS plugin: Herunterladen on the left, Leeren (asked first) on the right #}
         <a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/traffic.txt" download>{{ icon('download', 18) }}<span>{{ _('addon.dl_get') }}</span></a>
         <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/traffic/clear" data-confirm="{{ _('addon.confirm_clear_traffic') }}"><button class="danger">{{ icon('delete-outline', 18) }}<span>{{ _('addon.clear_btn') }}</span></button></form>
       </div>{% endif %}

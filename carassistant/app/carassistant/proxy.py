@@ -14,6 +14,7 @@ import logging
 import threading
 import time
 from http.cookies import SimpleCookie
+from urllib.parse import quote
 
 from . import accounts, config, connectors, db, framehead, pluginsvc, themes, traffic
 from .auth_web import COOKIE
@@ -30,7 +31,8 @@ def _local(client: str) -> bool:
     return client in LOCAL_CLIENTS or (client in DEV_CLIENTS and config.dev_mode())
 
 
-DROP_REQUEST = {
+OWN_HEADERS = frozenset({"x-ca-vehicle", "x-ca-user"})  # set by this proxy only (identity, below) - never taken from a caller
+DROP_REQUEST = {  # what a caller sends that never reaches a service
     "host",
     "cookie",
     "authorization",
@@ -41,8 +43,7 @@ DROP_REQUEST = {
     "trailer",
     "upgrade",
     "transfer-encoding",
-    "x-ca-vehicle",  # set by this proxy only (below) - never taken from a caller
-    "x-ca-user",
+    *OWN_HEADERS,
 }
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 DROP_ANSWER = {
@@ -58,14 +59,20 @@ DROP_ANSWER = {
 }
 
 
+def _from_caller(headers: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """The caller's headers that go on to a service: nothing of ``DROP_REQUEST``, and no ``Content-Length`` (it is written anew). ``_`` counts as ``-``:
+    a WSGI service reads ``X_CA_User`` and ``X-CA-User`` as one."""
+    return [(k, v) for k, v in headers if (name := k.lower().replace("_", "-")) != "content-length" and name not in DROP_REQUEST]
+
+
 def _forward(port: int, method: str, target: str, headers: list[tuple[str, str]], body: bytes) -> tuple[int, list[tuple[str, str]], bytes]:
+    """``headers`` is what the service gets: the caller's (through ``_from_caller``) and what the proxy says itself."""
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=TIMEOUT)
     try:
         conn.putrequest(method, target, skip_host=True, skip_accept_encoding=True)
         conn.putheader("Host", f"127.0.0.1:{port}")
         for name, value in headers:
-            if name.lower() not in DROP_REQUEST and name.lower() != "content-length":
-                conn.putheader(name, value)
+            conn.putheader(name, value)
         conn.putheader("Content-Length", str(len(body)))
         conn.endheaders(body)
         response = conn.getresponse()
@@ -77,26 +84,49 @@ def _forward(port: int, method: str, target: str, headers: list[tuple[str, str]]
         conn.close()
 
 
-def _session_user(headers: list[tuple[bytes, bytes]]):
-    """The person signed in to the app (its session cookie), or None."""
+def _session_token(headers: list[tuple[bytes, bytes]]) -> str:
+    """The session cookie of the app, or ``""``."""
     raw = next((v.decode("latin-1") for k, v in headers if k == b"cookie"), "")
     if not raw:
-        return None
+        return ""
     jar = SimpleCookie()
     try:
         jar.load(raw)
     except Exception:
-        return None
+        return ""
     morsel = jar.get(COOKIE)
-    if morsel is None:
+    return morsel.value if morsel else ""
+
+
+def _session_user(headers: list[tuple[bytes, bytes]]):
+    """The person signed in to the app, or None."""
+    if not (token := _session_token(headers)):
         return None
     with db.tx() as conn:
-        return accounts.session_user(conn, morsel.value)
+        return accounts.session_user(conn, token)
 
 
-def _signed_in(headers: list[tuple[bytes, bytes]]) -> bool:
-    """A person signed in to the app - they may use the non-public routes of a service from outside, too."""
-    return _session_user(headers) is not None
+def _sign_in(method: str, headers: list[tuple[bytes, bytes]]) -> str:
+    """Who asks for a non-public route from outside: ``"yes"`` (a person signed in to the app), ``"locked"`` (signed in, but the device asks for its
+    passcode: the routes of a service are as closed as the pages) or ``""``. Opening a page of a service or changing something there is using the app:
+    the idle time starts again. What such a page asks for by itself is not - a page that polls would keep the device open for good."""
+    if not (token := _session_token(headers)):
+        return ""
+    with db.tx() as conn:
+        user = accounts.session_user(conn, token)
+        if user is None:
+            return ""
+        if accounts.is_locked(user):
+            return "locked"
+        if user["has_pin"] and (_page_load(method, headers) or (method in UNSAFE and frame_ok(method, headers))):
+            accounts.mark_active(conn, token, user)
+    return "yes"
+
+
+def _page_load(method: str, headers: list[tuple[bytes, bytes]]) -> bool:
+    """The browser opens a page (not a script that calls)."""
+    asked = dict(headers)
+    return method in ("GET", "HEAD") and b"text/html" in asked.get(b"accept", b"") and b"x-requested-with" not in asked
 
 
 def token_ok(route: dict, headers: list[tuple[bytes, bytes]]) -> bool:
@@ -243,8 +273,14 @@ class PluginProxy:
             query = scope.get("query_string", b"").decode("latin-1")
             await asyncio.to_thread(refused, route, scope["method"], scope["path"], query)  # the service never sees the request
             return await _reply(send, 401, b"unauthorized")
-        if not route["public"] and not _local(client) and not await asyncio.to_thread(_signed_in, scope.get("headers", [])):
-            return await _reply(send, 404, b"not found")  # from outside only for a signed-in person
+        if not route["public"] and not _local(client):  # from outside only for a signed-in person on a device that is not locked
+            signed = await asyncio.to_thread(_sign_in, scope["method"], scope.get("headers", []))
+            if signed == "locked":
+                if _page_load(scope["method"], scope.get("headers", [])):
+                    return await _to_unlock(send, scope)
+                return await _reply(send, 401, b"Locked.")
+            if not signed:
+                return await _reply(send, 404, b"not found")
         if not route["public"] and not frame_ok(scope["method"], scope.get("headers", [])):
             return await _reply(send, 403, b"missing header X-Requested-With: frame")
         body = b""
@@ -261,7 +297,7 @@ class PluginProxy:
         target = scope["raw_path"].decode("latin-1") if scope.get("raw_path") else scope["path"]
         if query:
             target += "?" + query
-        headers = [(k.decode("latin-1"), v.decode("latin-1")) for k, v in scope.get("headers", [])]
+        headers = _from_caller([(k.decode("latin-1"), v.decode("latin-1")) for k, v in scope.get("headers", [])])
         if not route["public"]:
             headers += await asyncio.to_thread(identity, scope.get("headers", []), query, client)
         started = time.monotonic()
@@ -332,6 +368,15 @@ def _with_head(
     theme = theme if theme in themes.available() else themes.DEFAULT
     base = framehead.base_of(next((v.decode("latin-1") for k, v in headers if k == b"x-ingress-path"), None))
     return framehead.inject(data, framehead.markup(ctx, base), f"{base}/frame-head.css?theme={theme}", framehead.footer(ctx, base))
+
+
+async def _to_unlock(send, scope) -> None:
+    """A page of a service was opened on a locked device: the passcode first, then back to it (like the pages of the app, ``web.guard``)."""
+    query = scope.get("query_string", b"").decode("latin-1")
+    target = scope["path"] + (f"?{query}" if query else "")
+    location = f"/unlock?next={quote(target)}".encode("latin-1")
+    await send({"type": "http.response.start", "status": 303, "headers": [(b"location", location), (b"content-length", b"0")]})
+    await send({"type": "http.response.body", "body": b""})
 
 
 async def _reply(send, status: int, text: bytes) -> None:

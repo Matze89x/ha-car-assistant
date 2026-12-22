@@ -1,7 +1,7 @@
 # Car Assistant
 
 <!-- release:start -->
-**0.9.4 Beta** - The public test version. Please try it and report what you find.
+**0.9.5 Beta** - The public test version. Please try it and report what you find.
 <!-- release:end -->
 
 **Drive · Log · Go** – the logbook and dashboard of your cars, fully local.
@@ -22,7 +22,7 @@ More cars: *Settings → Vehicles → Add vehicle*; a **Switch vehicle** menu th
 - **Per car:** vehicle passport with equipment, fuel or charging, service, appointments, tasks, parts, tyres, modifications, files (folders, upload, camera, zip), trips with km counters, the manual, photos and videos. Everything works for combustion, hybrid and electric cars.
 - **Quick entry:** tap the odometer on the dashboard to type the number or photograph the cluster; *Scan receipt* on the fuel page fills in a fill-up from a photo of the receipt (date, station, fuel, amount, price, total, odometer). Read on your own server, never stored, no plugin needed. *Scan registration certificate* in the vehicle form fills in the empty fields of the passport from a photo of the German registration certificate (Fahrzeugschein) - what is written already stays.
 - **Reminders:** maintenance, appointments and your own reminders; open points show as a dot on the tab. Notifications go to your phone through your own Home Assistant notify service, per user. **What is offered:** under *Settings → User → Notifications* a car only offers the messages it can really tell - judged by what its plugins and entities delivered (no tyre message without tyre pressures, no open-door message without door data); what you enter yourself (maintenance, appointments) is always there. **Low tank / battery:** you choose the level per car under *Settings → User → Notifications* (in per cent and / or as a range; empty = the yellow level of the car). You are told **once**, as soon as the car reports a level at or below it, and again only after the level was back above it by a margin (5 percentage points, or a fifth of the range) - for example after refuelling.
-- **Plugins and integrations:** a plugin connects anything outside (a car, a cloud account, a web service) through the Plugin API; an integration adds pages (for example coding values or a fuel additive reminder). Both are installed from *sources* you add yourself; nothing is fetched on its own.
+- **Plugins and integrations:** a plugin connects anything outside (a car, a cloud account, a web service) through the Plugin API; an integration adds pages (for example coding values or a fuel additive reminder). Both are installed from *sources*: the standard source is there from the start and you can add your own. They are read by the daily look for updates (until you switch it off) and when you use them; nothing updates on its own unless you switch that on.
 - **Units and currency:** one choice for the whole app under *Settings → System → Region* (km / miles, litres / gallons, mpg, psi, any currency). Everything is stored in base units, so you can switch back and forth.
 - **Languages:** English, German, Polish and French built in; more languages are plain files.
 - **Notifications and web apps per car:** *Settings → Car* turns notifications on for the device you use; *Settings → User* has a start link per car for a home screen web app.
@@ -43,11 +43,11 @@ Everything else (language, units, notifications, the external address, fuel pric
 If a browser fills the *user name* field with an old login, empty it before saving: Home Assistant draws this page, the app cannot switch the autofill off.
 
 ## Who can reach Car Assistant
-- **Through Home Assistant** (the panel in the sidebar): always works, nothing to set up, no login needed.
+- **Through Home Assistant** (the panel in the sidebar): always works, nothing to set up, no login needed. Everybody who can open the panel there has the administrator's rights in Car Assistant.
 - **Directly** (a browser on `http://<Home Assistant address>:<port>`, a reverse proxy, a tunnel, a phone): needs a **port** and a **user**.
   - **Port:** empty by default, which means no direct access. Enter any free port of your choice under *Network* in the *Configuration* tab. If it is used by something else, the app does not start: pick another.
   - **User:** create one under *Settings → User* (or in the short setup step after your first car): name and password, optionally a **passkey** (Face ID, fingerprint, security key; add it while the app is opened through your https address). Without a user the direct address shows a page that says so, nothing else.
-  - After 5 wrong attempts an address is locked for 15 minutes. A forgotten password is reset by an administrator in the Home Assistant panel (*Settings → User*); recovery codes work too.
+  - After 5 wrong attempts an address is locked for 15 minutes. A forgotten password is set anew by the administrator (*Settings → User → Users*); the administrator's own is set in the Home Assistant panel, which asks for no old password.
 - **From outside your network:** your router (port forwarding) or your reverse proxy / tunnel (Nginx Proxy Manager, Caddy, Cloudflare Tunnel, ...) decides. Always use **HTTPS**: without it a password travels unencrypted. Point the proxy to `http://<Home Assistant address>:<port>`, let it pass the `Host` header and give it its own subdomain (no sub-path), then enter the address under *Settings → System → External address*. Every way, step by step: https://matze89x.github.io/ha-car-assistant/web-app.html
 - The public routes of a plugin's service (for devices without a login) are not covered by this: they are public on purpose.
 
@@ -68,9 +68,9 @@ Switch it on in the *Configuration* tab or under *Settings → System*. The app 
 
 ## Privacy: your data stays with you
 - **Updates:** on by default. Once a day the version number of Car Assistant and your package sources are read; one switch under *Settings → System → Updates* turns it off.
-- **Map info:** off by default. Under *Settings → System* you can switch on *Show map info* (Leaflet bundled, OpenStreetMap tiles, place names of trips). Car Assistant fetches the tiles for you and keeps them for a week, and asks OpenStreetMap once for the street and place of the start and the end of each trip so the log book shows names instead of coordinates (the answers are kept). OpenStreetMap sees your server's address, the map area you look at and those coordinates - not your phone or your Home Assistant address.
-- **Fuel prices:** the station search uses OpenStreetMap; for live prices in Germany enter **your own** free key from https://creativecommons.tankerkoenig.de (*Settings → System*). There is no built-in key. Data: CC BY 4.0, tankerkoenig.de.
-- **Sources:** a source is asked when you add it, press *Update* or install something, and by the daily look for updates.
+- **Maps and other online services:** off until you allow it, with *Load maps and fuel prices from the internet* under *Settings → System → Online services* (the map and the fuel page also ask once). Car Assistant then fetches the OpenStreetMap map tiles for you and keeps them for a week, searches addresses and fuel stations, gets exchange rates for another currency and, in Poland, the official highest fuel price. These services see the address of your server and where you look or search - not your phone or your Home Assistant address. Place names of trips need none of this: they come from a list of towns inside the app, unless you enter an *Address for place names (optional)* of your own.
+- **Fuel prices:** the station search uses OpenStreetMap; for live prices in Germany enter **your own** free key from https://creativecommons.tankerkoenig.de (under the cog on the Fuel page). There is no built-in key. Data: CC BY 4.0, tankerkoenig.de.
+- **Sources:** a source is asked when you add it, press *Update list* or install something, when the page *What do you want to use?* opens, and by the daily look for updates.
 - **Notifications over the web** (browser push) are only offered on a page opened through https.
 
 ## Plugins with a service

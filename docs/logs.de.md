@@ -8,8 +8,8 @@ Car Assistant führt **zwei Protokolle**. Sie sagen Verschiedenes, und in jedem 
 |---|---|---|
 | **Wo** | Home Assistant: *Einstellungen → Apps → Car Assistant → Protokoll* (oder *Einstellungen → System → Protokolle*, dann die App wählen) | In der App: die Kachel eines Plugins → *Protokoll* |
 | **Was es sagt** | Die App selbst: wie sie startet, was sie nicht erreicht, was schiefging - und eine Stufe tiefer, was sie tut | Was EIN Plugin für EIN Fahrzeug tut: Lesungen, Läufe, Befehle, Anmeldungen, das Leben seines Dienstes |
-| **Wie viel** | Die Option `log_level` der App (Reiter *Konfiguration*, siehe unten) | Probleme immer; die Zeilen mit Einzelheiten nur, solange der Schalter *Debug* dieses Plugins an ist (er schaltet sich nach einigen Tagen selbst aus) |
-| **Aufbewahrt** | Von Home Assistant | Von der App: die neuesten Zeilen jedes Plugins; wie lange: *Einstellungen → System* |
+| **Wie viel** | Die Option `log_level` der App (Reiter *Konfiguration*, siehe unten) | Probleme immer; die Zeilen mit Einzelheiten nur, solange bei diesem Plugin *Debug-Protokolle schreiben* an ist (es schaltet sich nach 1, 3 oder 7 Tagen selbst aus) |
+| **Aufbewahrt** | Von Home Assistant | Von der App: bis zu 1.000 Zeilen jedes Plugins, höchstens 7 Tage lang |
 
 ## Die Stufen des Add-on-Protokolls
 

@@ -180,6 +180,7 @@ MEASURE = r"""
     var opt = sel.options[sel.selectedIndex];
     if (!opt || !vis(sel) || sel.closest('[hidden], dialog:not([open])')) { return; }
     var cs = getComputedStyle(sel), probe = document.createElement('span');
+    if (cs.opacity === '0') { return; } /* a native select under the app's own picker: nobody reads it */
     probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:' + cs.font + ';letter-spacing:' + cs.letterSpacing;
     probe.textContent = opt.text; document.body.appendChild(probe);
     var need = probe.getBoundingClientRect().width; probe.remove();
@@ -341,6 +342,7 @@ MEASURE = r"""
   var spsub = px('--sp-sub') || spwin, padY = px('--sp-sub-pad-y') || spwin, padX = px('--sp-sub-pad-x') || spwin;
   document.querySelectorAll('.sub-card').forEach(function (a) {
     if (!vis(a) || a.closest('[hidden], dialog')) { return; }
+    if (a.matches('.it-rows > .it-row.it-c')) { return; }  /* a row that folds is a LINE of a catalogue (6px 10px), not a sub-window */
     var cs = getComputedStyle(a), lab = ((a.querySelector('.sub-h') || a).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24);
     var first = a.firstElementChild, band = first && first.classList.contains('sub-h') ? first : null;  /* the label is the header band: it sits at the top edge of the window, so the window has no padding on top (the band has its own) */
     if (band) {

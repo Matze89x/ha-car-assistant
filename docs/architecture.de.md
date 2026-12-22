@@ -6,7 +6,7 @@ Drei Bilder, vom Großen zum Kleinen. Sie werden direkt aus dem Text gezeichnet 
 
 ## 1. Das ganze System
 
-Car Assistant ist **eine** App in Home Assistant. Alles, was nach außen spricht (ein Auto, eine Cloud, ein Webdienst), ist ein **Plugin** und redet nur über die Plugin-API mit der App.
+Car Assistant ist **eine** App in Home Assistant. Alles, was nach außen spricht (ein Auto, eine Cloud, ein Webdienst), ist ein **Plugin** und redet nur über die Plugin-API mit der App. Zwei Arten von Plugin führen keinen eigenen Code aus, dort holt die App die Werte selbst: ein **Connector** (eine Beschreibung von Adressen, die gelesen werden) und das **Home-Assistant**-Plugin (eine *Bridge*: die App liest die Entitäten, die ein Administrator gewählt hat).
 
 ```mermaid
 flowchart TD
@@ -30,6 +30,7 @@ flowchart TD
   app --> mqtt
   plugin -->|token| api
   plugin --> outside
+  app -->|Connector- und Bridge-Plugins| outside
 ```
 
 ## 2. Ein Plugin: von draußen bis auf die Seite
@@ -59,7 +60,7 @@ Die Schnittstelle ist in der [Plugin-API](api.de.md) beschrieben, der Aufbau ein
 
 ## 3. Quellen, Pakete und Dienste (Plugins und Integrationen)
 
-Plugins und Integrationen sind **Pakete**: ein lesbarer Ordner mit `plugin.json`. Sie kommen aus *Quellen*, die du selbst hinzufügst. Nur ein Paket mit einem **Dienst** führt Code aus, und erst nach deiner Freigabe.
+Plugins und Integrationen sind **Pakete**: ein lesbarer Ordner mit `plugin.json`. Sie kommen aus *Quellen*, die du selbst hinzufügst. Nur ein Paket mit einem **Dienst** führt Code auf dem Server aus, und erst nach deiner Freigabe. Die `custom.js`, die ein Paket für seine eigenen Seiten mitbringt, läuft im Browser und wird mit dem Installieren freigegeben.
 
 ```mermaid
 flowchart TD
@@ -86,5 +87,5 @@ Der Dienst bekommt weder das Home-Assistant-Token noch die Datenbank; eine Integ
 ## Dein eigenes bauen
 
 1. Lies die [Plugin-Anleitung](plugin-guide.de.md) und die [Plugin-API](api.de.md).
-2. Schau dir die Beispiele in [docs/examples](examples/README.md) an: ein Dienst mit Seite, ein Skript, das Werte schickt, und ein Skript, das eine Fahrzeugdatei schreibt.
+2. Schau dir die Beispiele in [docs/examples](examples/README.de.md) an: ein Dienst mit Seite, ein Skript, das Werte schickt, und ein Skript, das eine Fahrzeugdatei schreibt.
 3. Lege dein Paket in ein Repository mit `index.json` ([Quellen](sources.de.md)), füge es als Quelle hinzu und installiere es.

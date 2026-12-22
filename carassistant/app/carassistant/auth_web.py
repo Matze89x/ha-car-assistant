@@ -162,8 +162,10 @@ def release(kind: str = "", key: str = "") -> None:
 
 
 def _safe_next(value: str | None) -> str:
+    """The way back after a sign-in: an address of this app, or ``/``. No control character at all: a browser drops a tab or a line break from an
+    address, so ``/<tab>/host`` would lead to another site."""
     value = (value or "/").strip()
-    if not value.startswith("/") or value.startswith("//") or "\\" in value or "\n" in value or "\r" in value:
+    if not value.startswith("/") or value.startswith("//") or "\\" in value or any(c < " " or c == "\x7f" for c in value):
         return "/"
     return value
 

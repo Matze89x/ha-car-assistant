@@ -87,7 +87,7 @@ What you push shows up after a few minutes: a file the app read in the last ten 
 3. A plugin with a service: build `package.zip` again, so that its checksum in the list is the new one.
 4. `python tools/check_source.py my-source`, commit, push.
 
-People press *Check for updates*; nothing updates on its own. Keep the `key` of a setting when you change a package: the value a person entered is stored under it.
+The daily look for updates tells people about the new version (or they press *Check for updates*). Nothing updates on its own unless they switch on *Install found updates automatically* (off by default; only versions that ask for nothing new, never the app). Keep the `key` of a setting when you change a package: the value a person entered is stored under it.
 
 ## A private source
 

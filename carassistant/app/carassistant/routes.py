@@ -9,6 +9,7 @@ import json
 import logging
 import sqlite3
 import struct
+import threading
 import zlib
 from datetime import UTC, date, datetime, timedelta
 
@@ -205,6 +206,20 @@ def pack_trip(conn: sqlite3.Connection, trip_id: int) -> bool:
         _unpackable.add(trip_id)
         log.warning("The route of trip %s was not packed", trip_id, exc_info=True)
         return False
+
+
+_asked = threading.Event()
+
+
+def pack_soon() -> None:
+    """Old drives arrived in one go (a car was restored): the background worker packs them at its next pass, not at the next hourly round."""
+    _asked.set()
+
+
+def take_asked() -> bool:
+    asked = _asked.is_set()
+    _asked.clear()
+    return asked
 
 
 def pack_old(limit: int | None = None, today: date | None = None) -> int:

@@ -38,7 +38,7 @@
       {% if f.kind == 'bool' %}<div class="wide{{ ' fx-' ~ f.only if f.only }}">{{ switch_row(f.name, _(f.label), (form.get(f.name) if form and not edit_id else f.default)) }}</div>
       {% else %}<label class="{{ 'wide' if wide_field(f) }}{{ ' fx-' ~ f.only if f.only }}">
         {{ flabel(f) }}
-        {% set pre = (today_iso if (f.name == 'date' and entity.key in ('service', 'parts') and not form and not edit_id) else (odo_prefill if (f.name in ('odometer_km', 'installed_km') and not booking and not form and not edit_id) else none)) %}{{ field_input(f, pre if pre else (form.get(f.name) if not edit_id else none), pre or (form and not edit_id), odo_hint if f.name == 'odometer_km' else '', booking.marks.get(f.name, '') if booking else '', booking and f.name == 'cost_kind') }}
+        {% set pre = (today_iso if (f.name == 'date' and entity.key in ('service', 'parts') and not form and not edit_id) else (odo_prefill if (f.name == 'odometer_km' and not booking and not form and not edit_id) else none)) %}{{ field_input(f, pre if pre else (form.get(f.name) if not edit_id else none), pre or (form and not edit_id), odo_hint if f.name == 'odometer_km' else '', booking.marks.get(f.name, '') if booking else '', booking and f.name == 'cost_kind') }}
       </label>{% endif %}
       {% if entity.key == 'appointments' and f.name == 'due_date' %}{{ repeat_fields(form if form and not edit_id else none) }}{% endif %}
     {% endfor %}

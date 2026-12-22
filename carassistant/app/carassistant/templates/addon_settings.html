@@ -81,13 +81,6 @@
   </div>
 </section>
 {% endif %}
-{% if addon.kind == 'plugin' and addon.active and addon.m.pages %}
-<section class="card addon-token"{{ tabfor() }}>
-  <h2>{{ icon('menu', 20) }} {{ _('addon.nav_title') }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ _('addon.m_bar_out') if in_bar else _('addon.m_bar') }}</p>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/bar"><button name="way" value="{{ 'out' if in_bar else 'in' }}">{{ icon('menu', 18) }}<span>{{ _('addon.nav_out') if in_bar else _('addon.nav_in') }}</span></button></form>
-</section>
-{% endif %}
 {% if addon.kind == 'plugin' and addon.status == 'configured' %}
 <section class="card"{{ tabfor() }}>
   <h2>{{ icon('eye', 20) }} {{ _('raw.title') }}</h2>

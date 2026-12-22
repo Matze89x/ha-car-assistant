@@ -2829,9 +2829,15 @@ def _ui_state(row, manifest: dict, vals: dict, delivered: frozenset[str] = froze
 
 
 def list_for(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
+    """Every package installed for the car, ready for a page. One only: ``get`` / ``of_token`` - building all of them costs as much as there are."""
+    return _built(conn, vehicle_id, conn.execute("SELECT * FROM vehicle_addons WHERE vehicle_id = ? ORDER BY id", (vehicle_id,)).fetchall())
+
+
+def _built(conn: sqlite3.Connection, vehicle_id: int, rows: list[sqlite3.Row]) -> list[dict]:
     from .sources import is_newer
 
-    rows = conn.execute("SELECT * FROM vehicle_addons WHERE vehicle_id = ? ORDER BY id", (vehicle_id,)).fetchall()
+    if not rows:
+        return []
     latest = _newer_versions(conn, rows)
     names = {r["id"]: r["name"] for r in conn.execute("SELECT id, name FROM sources")}
     out = []
@@ -3009,7 +3015,22 @@ def command_button(
 
 
 def get(conn: sqlite3.Connection, vehicle_id: int, addon_pk: int) -> dict | None:
-    return next((a for a in list_for(conn, vehicle_id) if a["id"] == addon_pk), None)
+    built = _built(
+        conn, vehicle_id, conn.execute("SELECT * FROM vehicle_addons WHERE vehicle_id = ? AND id = ?", (vehicle_id, addon_pk)).fetchall()
+    )
+    return built[0] if built else None
+
+
+def of_token(conn: sqlite3.Connection, vehicle_id: int, token_id: int | None) -> dict | None:
+    """The package of this car a Plugin API token belongs to. No token id finds nothing (``= NULL`` is never true: an install without a token stays out)."""
+    built = _built(
+        conn,
+        vehicle_id,
+        conn.execute(
+            "SELECT * FROM vehicle_addons WHERE vehicle_id = ? AND token_id = ? ORDER BY id LIMIT 1", (vehicle_id, token_id)
+        ).fetchall(),
+    )
+    return built[0] if built else None
 
 
 LIST_ROWS = 30

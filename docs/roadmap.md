@@ -10,7 +10,7 @@
 - ✅ Notifications per user and per car: own notify service, events chosen for each car, web push on an https page
 - ✅ Settings in three levels (User, Car, System), a web app per car, the cost page and the trip analysis
 - ✅ MCP access: Claude can read - and, if you allow it, complete or correct - your records ([MCP access](mcp.md))
-- Beta (0.5.x): the community tests; fixes and improvements are bundled into versions (see [Maintaining](maintaining.md))
+- Beta (0.9.x): the community tests; fixes and improvements are bundled into versions (see [Maintaining](maintaining.md))
 - ✅ Reminders from integrations (fuel additive) and Coding as pages of an integration
 - ✅ Every page follows the design book, measured in a real browser: alignment with the *More* list, section labels, buttons (one line, one height, one main action), tap areas, names and labels; temperatures follow the unit system (°C / °F)
 - ✅ Pages of the car in the original's style: vehicle passport with equipment, trips with km counters and trip cards, fuel with stations, tyres, maintenance, modifications, manual (import / search / EPUB export), logs per plugin, plans for reminders (additive plan), Coding as collapsible rows
