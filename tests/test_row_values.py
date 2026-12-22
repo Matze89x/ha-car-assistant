@@ -267,3 +267,84 @@ def test_a_number_written_as_text_can_be_divided_in_the_expression():
     assert rowsio.convert("364", "value | float / 100") == (3.64, "")  # the old way keeps working
     assert rowsio.convert("5", 'value == "5"') == (True, "")  # a text rule on a number written as text is unchanged
     assert rowsio.convert("abc", "value / 100")[0] is None  # a text stays a text: the error is told
+
+
+def _two_settings(client):
+    vid = create_vehicle(client)
+    own = _setting()["custom"] | {"name": False}
+    own["fields"] = [*own["fields"], {"key": "last", "type": "value", "label": "Last"}]  # (a small row: it has the conversion box)
+    settings = [
+        _setting() | {"custom": own, "headers": {"label": "Heading", "fields": [{"key": "title", "type": "text", "label": "Title"}]}}
+    ]
+    settings.append(_setting() | {"key": "queries", "label": "Queries", "custom": own})
+    manifest = {"id": "rows-c", "kind": "plugin", "name": "Rows", "version": "1", "settings": settings}
+    with db.tx() as conn:
+        source = conn.execute("SELECT id FROM sources LIMIT 1").fetchone()["id"]
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()), source, None)
+    return vid, pk
+
+
+def _ids(vid, pk, key):
+    with db.tx() as conn:
+        return [r["id"] for r in items.parse(addons.get(conn, vid, pk)["vals"][key])[items.CUSTOM]]
+
+
+def test_the_new_rows_of_two_settings_keep_their_own_conversions(client):
+    """Every setting numbers its rows from 0: the second one must not take over the places of the first."""
+    vid, pk = _two_settings(client)
+    form = {f"{KEY}__items": "1", "queries__items": "1", "r__": "value | float * 60 | round(0)"}
+    form |= {
+        f"{KEY}__~0__label": "First",
+        f"r__row.~{KEY}~0": "value | int",
+        "queries__~0__label": "Query",
+        "r__row.~queries~0": "value | float",
+    }
+    form |= {
+        f"{KEY}__~1__label": "Second",
+        f"r__row.~{KEY}~1": "value | float / 10",
+        "r__row.~0": "value | abs",
+    }  # an older page: which setting?
+    assert client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data=form).status_code in (200, 303)
+    first, queries = _ids(vid, pk, KEY), _ids(vid, pk, "queries")
+    with db.tx() as conn:
+        rules = transform.read(conn, pk)
+    assert len({*first, *queries}) == 3  # (no id twice in one plugin: a conversion and a parked value hang on it)
+    assert rules == {
+        rowsio.key_of(first[0]): "value | int",
+        rowsio.key_of(first[1]): "value | float / 10",
+        rowsio.key_of(queries[0]): "value | float",
+    }
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
+    assert 'name="r__" value=""' in page and "float * 60" not in page  # the row the plus adds starts empty
+
+
+def test_conversions_no_row_can_use_are_swept_once(client):
+    vid, pk = _two_settings(client)
+    form = {f"{KEY}__items": "1", "queries__items": "1", f"{KEY}__~0__kind": "header", f"{KEY}__~0__title": "Engine"}
+    form |= {f"{KEY}__~1__label": "Free", f"{KEY}__~2__label": "Speed", f"{KEY}__~2__channel": "speed_kmh"}
+    assert client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data=form).status_code in (200, 303)
+    head, free, wired = _ids(vid, pk, KEY)
+    keep = {rowsio.key_of(free): "value | int", "speed_kmh": "value | float"}
+    with db.tx() as conn:
+        stray = keep | {
+            rowsio.key_of(head): "value | abs",
+            rowsio.key_of(wired): "value | abs",
+            "row.row_99": "value | abs",
+            "": "value | abs",
+        }
+        conn.execute("UPDATE vehicle_addons SET rules = ? WHERE id = ?", (json.dumps(stray), pk))
+        conn.execute("DELETE FROM settings WHERE key = 'migr.row_rules'")
+    db.migrate()
+    with db.tx() as conn:
+        assert json.loads(conn.execute("SELECT rules FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()["rules"]) == keep
+
+
+def test_a_damaged_entry_does_not_stop_the_start(client):
+    _vid, pk = _two_settings(client)
+    with db.tx() as conn:
+        conn.execute(
+            "UPDATE vehicle_addons SET rules = ?, settings = ? WHERE id = ?",
+            ('{"row.x": "value"}', json.dumps({KEY: '{"_custom": 1}'}), pk),
+        )
+        conn.execute("DELETE FROM settings WHERE key = 'migr.row_rules'")
+    db.migrate()

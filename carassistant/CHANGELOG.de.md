@@ -4,6 +4,10 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.3 Beta
+- **Wichtiger Fehler behoben:** Bei zwei Listen mit eigenen Zeilen in einem Plugin konnte die Umwandlung einer neuen Zeile bei einer Zeile der anderen Liste landen, und zwei neue Zeilen ohne Namen konnten dieselbe Kennung bekommen.
+- **Wichtiger Fehler behoben:** Eine neue Zeile kam mit einer übrig gebliebenen Formel. Umwandlungen, die keine Zeile nutzen kann, werden mit diesem Update einmalig entfernt; bitte prüfe die Umwandlungen der Zeilen, die du mit 0.9.2 angelegt hast.
+
 ## 0.9.2 Beta
 - **Sicherheit und wichtige Fehler behoben – für alle empfohlen.**
 - **Sicherheit:** Die Fahrgestellnummer steht in keinem Protokoll und keinem Verlauf mehr, auch nicht in älteren Zeilen.

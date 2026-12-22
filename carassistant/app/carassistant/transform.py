@@ -217,7 +217,9 @@ def clean(raw) -> dict[str, str]:
     """``{field: expression}`` with only what is there."""
     if not isinstance(raw, dict):
         return {}
-    return {str(k)[:40]: expression(v) for k, v in raw.items() if isinstance(v, str) and expression(v)}
+    return {
+        str(k)[:40]: expression(v) for k, v in raw.items() if isinstance(v, str) and expression(v) and str(k) not in ("", "row.")
+    }  # (no rule without a place)
 
 
 def read(conn: sqlite3.Connection, addon_pk: int | None) -> dict[str, str]:

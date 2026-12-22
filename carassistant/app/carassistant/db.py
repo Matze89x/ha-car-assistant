@@ -329,6 +329,11 @@ def migrate() -> int:
         from . import addons
 
         addons.start_menus(conn)  # a plugin from before the menu of interfaces: the menu starts the way it delivers (all ticked), once
+        if not get_setting(conn, "migr.row_rules"):  # conversions no row can use (0.9.2 put some to the wrong rows) - ONCE
+            from . import rowsio
+
+            rowsio.sweep_rules(conn)
+            set_setting(conn, "migr.row_rules", "1")
         if not get_setting(conn, "migr.items_start"):  # rows of a catalogue nobody decided yet start the way the author suggests - ONCE
             addons.start_catalogs(conn)
             set_setting(conn, "migr.items_start", "1")

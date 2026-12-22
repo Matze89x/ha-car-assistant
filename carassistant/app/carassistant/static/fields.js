@@ -198,8 +198,8 @@
   function rekey(row, box) {  // the conversion belongs to the channel; a row without channel (Disconnected) has its own, named after the row
     var pick = row.querySelector("select[data-pick]"), id = row.querySelector("[data-it-id]"), key = pick ? pick.value : "";
     if (!key && id && id.value) { key = "row." + id.value; }
-    var at = !key && id && /__~(\d+)__id$/.exec(id.name);
-    if (at) { key = "row.~" + at[1]; }  // a new row has no id yet (the server gives it when saving): the conversion goes under the place of the row and the server puts it to the id
+    var at = !key && id && /^(.+)__~(\d+)__id$/.exec(id.name);
+    if (at) { key = "row.~" + at[1] + "~" + at[2]; }  // a new row has no id yet (the server gives it when saving): the conversion goes under the place of the row and the server puts it to the id
     box.setAttribute("data-conv", key);
     box.querySelector("input").name = "r__" + key;
   }

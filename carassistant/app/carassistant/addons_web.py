@@ -1380,22 +1380,33 @@ def _rules_from(form) -> dict[str, str]:
 
 
 def _rules_placed(addon: dict, form) -> dict[str, str]:
-    """``_rules_from`` for a save of the settings: the conversion of a NEW row (no id yet) comes as ``row.~<place>`` and goes to the id the row is given now."""
+    """``_rules_from`` for a save of the settings: the conversion of a NEW row (no id yet) comes as ``row.~<setting>~<place>`` and goes to the id the row is
+    given now. Every setting numbers its rows for itself; ``row.~<place>`` (a page opened before) counts only when ONE setting sent a row at that place."""
     rules = _rules_from(form)
-    if not any(k.startswith(rowsio.PREFIX + "~") for k in rules):
+    new = rowsio.PREFIX + "~"
+    if not any(k.startswith(new) for k in rules):
         return rules
-    places: dict[int, str] = {}
+    places: dict[str, dict[int, str]] = {}
+    row_ids = item_rows.stored_ids(
+        addon["m"].get("settings") or [], addon.get("vals")
+    )  # (the same ids as ``clean_settings`` gives: same order)
     for f in addon["m"].get("settings") or []:
         if f.get("type") == "items" and f.get("custom"):
-            item_rows.from_form(f, form, (addon.get("vals") or {}).get(f["key"]), places)
+            places[f["key"]] = {}
+            item_rows.from_form(f, form, (addon.get("vals") or {}).get(f["key"]), places[f["key"]], row_ids)
     out: dict[str, str] = {}
     for key, value in rules.items():
-        if key.startswith(rowsio.PREFIX + "~"):
-            rid = places.get(int(key[len(rowsio.PREFIX) + 1 :])) if key[len(rowsio.PREFIX) + 1 :].isdigit() else None
-            if rid:
-                out[rowsio.key_of(rid)] = value
-        else:
+        if not key.startswith(new):
             out[key] = value
+            continue
+        setting, _, place = key[len(new) :].rpartition("~")
+        if not place.isdigit():
+            continue
+        if not setting:
+            sent = [name for name, got in places.items() if int(place) in got]
+            setting = sent[0] if len(sent) == 1 else ""
+        if rid := places.get(setting, {}).get(int(place)):
+            out[rowsio.key_of(rid)] = value
     return out
 
 

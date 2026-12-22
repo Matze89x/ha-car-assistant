@@ -523,7 +523,19 @@ def _own_label(form: dict, base: str, rid: str, old: dict | None) -> dict:
     return {"label": name} if name and name != rid else {}
 
 
-def from_form(f: dict, form: dict, old=None, placed: dict | None = None) -> dict:
+def stored_ids(settings: list[dict], values: dict | None) -> set[str]:
+    """The ids of the own rows of ALL items settings of a plugin as stored. A conversion and a parked value hang on the id, so no two rows of one plugin
+    may be given the same: the save of the settings hands this one set from setting to setting (``from_form``)."""
+    return {
+        str(r["id"])
+        for f in settings
+        if f.get("type") == "items"
+        for r in parse((values or {}).get(f["key"])).get(CUSTOM) or []
+        if isinstance(r, dict) and r.get("id")
+    }
+
+
+def from_form(f: dict, form: dict, old=None, placed: dict | None = None, elsewhere: set[str] | None = None) -> dict:
     """The value of the setting as the form says it: every row of the catalogue (a row that is off is ``{"on": false}``) and, when the package allows own rows, the
     own rows that have an id or any value (``_custom``). ``old`` = the stored value: what the service wrote into the display lines stays, and an own row without a
     name (``custom.name: false``) keeps its id or is given the next free ``row_n``. ``placed`` (an empty dict) is filled with ``{position n: the id the row ends up with}`` -
@@ -583,12 +595,14 @@ def from_form(f: dict, form: dict, old=None, placed: dict | None = None) -> dict
                 continue
             ids.append(rid if ok else "")
             seen.add(rid if ok else "")
-        used = seen | set(ids) | {str(r.get("id") or "") for r in before.get(CUSTOM) or [] if isinstance(r, dict)}
+        used = seen | set(ids) | {str(r.get("id") or "") for r in before.get(CUSTOM) or [] if isinstance(r, dict)} | (elsewhere or set())
         fresh_row, fresh_head = _own_ids(used), _own_ids(used, "head")
         final = [
             (rid or (next(fresh_head) if header else (next(fresh_row) if not named else "")), base, header)
             for rid, (_, base, header) in zip(ids, posted, strict=True)
         ]
+        if elsewhere is not None:
+            elsewhere.update(rid for rid, _, _ in final)
         if placed is not None:
             for rid, base, _ in final:
                 placed[int(base[len(key) + 3 : -2])] = rid  # base = ``<key>__~<n>__``

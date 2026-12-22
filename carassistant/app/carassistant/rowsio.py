@@ -10,12 +10,14 @@ the text of its field ``unit`` (a text field the package declares in its row fie
 from __future__ import annotations
 
 import json
+import logging
 import math
 import re
 import sqlite3
 
 from . import connectors, items, transform
 
+log = logging.getLogger(__name__)
 PREFIX = "row."
 
 
@@ -120,6 +122,39 @@ def forget_signals(conn: sqlite3.Connection, addon: dict, gone: set[str]) -> Non
     left = {k: v for k, v in rules.items() if k not in {key_of(n) for n in gone}}
     if left != rules:
         transform.save(conn, addon["id"], left)
+
+
+def sweep_rules(conn: sqlite3.Connection) -> int:
+    """Once after an update (0.9.2 could put the conversion of a new row to a row of ANOTHER setting): the conversions under ``row.<id>`` that no row can use
+    go - of a heading, of a row that has a channel, of a row that does not exist. Those of a row without channel stay, whatever they say."""
+    from . import addons
+
+    swept = 0
+    for found in conn.execute("SELECT id, vehicle_id FROM vehicle_addons WHERE rules IS NOT NULL").fetchall():
+        try:
+            addon = addons.get(conn, found["vehicle_id"], found["id"])
+            if addon is None or not any(f.get("type") == "items" for f in addon["m"].get("settings") or []):
+                continue  # (without its description nobody knows what is a row: nothing is touched)
+            free: set[str] = set()
+            for setting in addon["m"]["settings"]:
+                if setting.get("type") != "items":
+                    continue
+                free |= {str(r["id"]) for r in setting.get("catalog", [])}
+                for got in items.parse((addon.get("vals") or {}).get(setting["key"])).get(items.CUSTOM) or []:
+                    if (
+                        isinstance(got, dict)
+                        and got.get("id")
+                        and got.get("kind") != items.HEADER
+                        and not _channel((setting.get("custom") or {}).get("fields", []), got)
+                    ):
+                        free.add(str(got["id"]))
+            rules = transform.read(conn, addon["id"])
+            left = {k: v for k, v in rules.items() if not k.startswith(PREFIX) or k[len(PREFIX) :] in free}
+            transform.save(conn, addon["id"], left)  # (also drops a rule without a place)
+            swept += len(rules) - len(left)
+        except Exception:  # a damaged entry must never stop the start of the app: its conversions stay as they are
+            log.warning("conversions of install %s could not be looked through", found["id"], exc_info=True)
+    return swept
 
 
 def key_of(row_id: str) -> str:

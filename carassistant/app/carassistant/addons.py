@@ -3340,6 +3340,7 @@ def _is_shown(f: dict, manifest: dict, form: dict) -> bool:
 
 def clean_settings(manifest: dict, form: dict, old: dict) -> dict:
     values = {}
+    row_ids = item_rows.stored_ids(manifest["settings"], old)
     for f in manifest["settings"]:
         key, kind = f["key"], f["type"]
         if kind in NO_VALUE:
@@ -3354,7 +3355,11 @@ def clean_settings(manifest: dict, form: dict, old: dict) -> dict:
         elif kind == "multiselect":
             values[key] = ",".join(_picked(key, f, form))
         elif kind == "items":  # one JSON text; a form that does not carry the catalogue (no marker) leaves the stored value alone
-            values[key] = item_rows.dump(item_rows.from_form(f, form, old.get(key))) if form.get(f"{key}__items") else old.get(key, "")
+            values[key] = (
+                item_rows.dump(item_rows.from_form(f, form, old.get(key), elsewhere=row_ids))
+                if form.get(f"{key}__items")
+                else old.get(key, "")
+            )
         elif kind == "password" and not raw:
             values[key] = old.get(key, "")  # blank = keep the stored secret
         elif kind in ("select", "radio"):
