@@ -95,7 +95,6 @@ def test_exports(conn, vehicle):
             "title",
             "period",
             "total",
-            "disclaimer",
             "cat.business",
             "cat.private",
             "cat.commute",

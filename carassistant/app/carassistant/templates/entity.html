@@ -49,7 +49,7 @@
 
 {% if entity.key == 'trips' %}
 <details class="card">
-  <summary>{{ _('trips.export') }} / GPX</summary>
+  <summary>{{ _('btn.export_import') }}</summary>
   <form method="get" class="inline-form" action="{{ base }}/v/{{ v.slug }}/trips-export.pdf">
     <label>{{ _('exp.from') }}<input type="date" name="start" value="{{ range_from }}"></label>
     <label>{{ _('exp.to') }}<input type="date" name="end" value="{{ range_to }}"></label>
@@ -61,7 +61,6 @@
     <label>{{ _('f.category') }}<select name="category">{% for c in ['private', 'business', 'commute'] %}<option value="{{ c }}">{{ _('category.' ~ c) }}</option>{% endfor %}</select></label>
     <button>{{ _('btn.import') }}</button>
   </form>
-  <p class="hint">{{ icon('info', 14) }} {{ _('exp.disclaimer') }}</p>
 </details>
 {% endif %}
 

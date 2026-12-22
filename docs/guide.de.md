@@ -317,6 +317,7 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 
 **Fahrten hereinholen und herausgeben**
 
+- Der Knopf *Export / Import* oben auf der Seite öffnet beides: Fahrten als Datei speichern und eine GPX- oder CSV-Datei einlesen.
 - *Export* schreibt eine PDF- oder CSV-Datei.
 - *GPX-Import* liest eine GPX-Datei. Eine Datei ist eine Fahrt.
 - *CSV-Import* holt die Fahrten einer Fahrtenbuch-App, einer Tabelle oder eines Exports dieser App herein. Es geht in drei Schritten:
@@ -344,7 +345,7 @@ Jeder Teil unten erklärt eine Seite – und nur diese Seite. Hast du eine Seite
 
 - Jeder Kilometerstand des Autos, Monat für Monat. Siehe [Kilometerstand](#kilometerstand).
 
-**Eigene Ortsnamen (Ortsalias).** Öffne eine Fahrt mit aufgezeichneter Strecke und benenne Start oder Ziel, zum Beispiel *Zuhause*. Jede Fahrt, die im Umkreis (25 m, oder 50 / 100 / 200 m) beginnt oder endet, zeigt den Namen, auch ältere; Exporte zeigen den Namen mit der Adresse. Löschst du den Namen, steht wieder die Adresse da. Fahrten ohne aufgezeichnete Punkte (von Hand eingetragen) lassen sich nicht benennen.
+**Eigene Ortsnamen (Ortsalias).** Öffne eine Fahrt mit aufgezeichneter Strecke und benenne Start oder Ziel, zum Beispiel *Zuhause*. Jede Fahrt, die im Umkreis (25 m, oder 50 / 100 / 200 m) beginnt oder endet, zeigt den Namen, auch ältere; Exporte zeigen den Namen mit der Adresse. Löschst du den Namen, steht wieder die Adresse da. Fahrten ohne aufgezeichnete Punkte (von Hand eingetragen) lassen sich nicht benennen. Im Formular einer Fahrt führt der Knopf *Ortsnamen verwalten* zur Liste aller Namen.
 
 ### Sicherheit
 

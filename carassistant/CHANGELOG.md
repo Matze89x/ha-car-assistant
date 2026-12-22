@@ -34,8 +34,12 @@ Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it be
 - **Fixed:** The sort handle of a row you can sort reaches over the whole row, its open fields included.
 - **Fixed:** A plugin with nothing to fill in is no longer offered to be set up.
 - **Improved:** Settings pages of large plugins are much smaller, each delivery of a plugin costs less, and saving without a change no longer restarts its service.
+- **Improved:** On the trips page the button is now called *Export / Import*, so the import is found.
+- **Improved:** File fields have a button in the look of the app, on every page.
 - **Improved:** The sort handle of a row you can sort wears the colour of the row.
 - **Improved:** After a car is restored, its old drives are compacted at once; an answer of a plugin's service that is too large is said in the plugin's log.
+- **Improved:** Trips, *Export / Import*: saving, the GPX import and the CSV import each have their own part with a short explanation; *Manage place names* is now a button in the form of a trip.
+- **Changed:** The note about the tax office is gone from the trips page and the PDF of the trips.
 - **Changed:** A plugin no longer gets a link in *More* or a place in the bottom bar (its settings card for that is gone; the same pages no longer show twice); open its pages from its card. Integrations keep their links.
 
 ## 0.9.4 Beta

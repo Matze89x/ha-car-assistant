@@ -3285,7 +3285,7 @@ async def trips_import(request: Request, vid: int):
 def _trip_labels() -> dict[str, str]:
     t = i18n.translator(config.language())
     keys = {
-        "title": "trips.logbook", "period": "exp.period", "total": "exp.total", "disclaimer": "exp.disclaimer",
+        "title": "trips.logbook", "period": "exp.period", "total": "exp.total",
         "date": "f.date", "start": "f.start_time", "end": "f.end_time", "from": "f.start_place", "to": "f.end_place",
         "start_km": "f.start_km", "end_km": "f.end_km", "distance": "f.distance", "category": "f.category", "purpose": "f.purpose",
     }  # fmt: skip

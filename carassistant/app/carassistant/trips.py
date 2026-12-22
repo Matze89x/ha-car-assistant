@@ -684,9 +684,6 @@ def pdf_bytes(
     pdf.cell(
         0, 5, clean(f"{labels['total']}: {_conv(conv, sums['total']):.1f} {unit}   ({', '.join(parts)})"), new_x="LMARGIN", new_y="NEXT"
     )
-    pdf.ln(2)
-    pdf.set_font(family, size=7)
-    pdf.multi_cell(0, 4, clean(labels["disclaimer"]))
     return bytes(pdf.output())
 
 

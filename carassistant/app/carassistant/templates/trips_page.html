@@ -15,6 +15,7 @@
       <label>{{ _('f.category') }}<select name="category">{% for c in trip_categories %}<option value="{{ c }}" {{ 'selected' if ((r['category'] if r else form.get('category')) or 'private') == c }}>{{ _('category.' ~ c) }}</option>{% endfor %}</select></label></div>
     <div class="eq-two"><label>{{ _('f.start_place') }}<input type="text" name="start_place" maxlength="200" value="{{ (r['start_place'] if r else form.get('start_place')) or '' }}"></label>
       <label>{{ _('f.end_place') }}<input type="text" name="end_place" maxlength="200" value="{{ (r['end_place'] if r else form.get('end_place')) or '' }}"></label></div>
+    <div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trip-places">{{ icon('map-marker-radius', 16) }} <span>{{ _('places.manage') }}</span></a></div>
     <div class="eq-two"><label>{{ _('f.start_km') }}<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="start_km" value="{{ (fnum(units.d(r['start_km'])|round|int) if r and r['start_km'] is not none else form.get('start_km')) or '' }}"></label>
       <label>{{ _('f.end_km') }}<input type="text" pattern="[0-9\s.,']*" inputmode="numeric" name="end_km" value="{{ (fnum(units.d(r['end_km'])|round|int) if r and r['end_km'] is not none else form.get('end_km')) or '' }}"></label></div>
     <label>{{ _('f.purpose') }}<input type="text" name="purpose" maxlength="200" value="{{ (r['purpose'] if r else form.get('purpose')) or '' }}"></label>
@@ -41,7 +42,7 @@
 
 {% call page_head('route', _('trips.title'), help='trips') %}
   {% if trips_tab == 'trips' %}<button type="button" class="icon-btn{{ ' on' if q }}" data-toggle-panel="#trip-search" aria-label="{{ _('btn.search') }}" title="{{ _('tp.search') }}">{{ icon('magnify', 18) }}<span class="lbl">{{ _('btn.search') }}</span></button>
-  <button type="button" class="icon-btn" data-toggle-panel="#trip-export" aria-label="{{ _('btn.export') }}" title="{{ _('btn.export') }} / GPX">{{ icon('download', 18) }}<span class="lbl">{{ _('btn.export') }}</span></button>
+  <button type="button" class="icon-btn labelled" data-toggle-panel="#trip-export" aria-label="{{ _('btn.export_import') }}" title="{{ _('btn.export_import') }} (GPX, CSV, PDF)">{{ icon('swap-vertical', 18) }}<span class="lbl">{{ _('btn.export_import') }}</span></button>
   <button type="button" class="button primary" data-toggle-panel="#trip-add" aria-label="{{ _('btn.add') }}" title="{{ _('btn.add') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>
   {% elif trips_tab == 'counters' %}<button type="button" class="button primary" data-toggle-panel="#counter-add" aria-label="{{ _('tp.add_counter') }}" title="{{ _('tp.add_counter') }}">{{ icon('plus', 18) }}<span class="lbl">{{ _('btn.add') }}</span></button>{% endif %}
 {% endcall %}
@@ -53,18 +54,22 @@
 </div>
 <div class="eq-panel tp-add" id="trip-add" {{ 'hidden' if not (form and not edit_id) }}>{{ tripform(none, tu) }}</div>
 <div class="eq-panel tp-add" id="trip-export" hidden>
+  <p class="hint tp-io">{{ icon('info', 14) }} <span><b>{{ _('btn.export') }}</b> {{ _('trips.io_export') }}</span></p>
   <form method="get" class="eq-edit tp-form fx-form" action="{{ tu }}-export.pdf">
     <label>{{ _('fx.range') }}<select name="range">{% for k, label in [('all', _('fx.r_all')), ('7d', _('fx.r_7d')), ('30d', _('fx.r_30d')), ('month', _('fx.r_month')), ('lastmonth', _('fx.r_lastmonth')), ('year', _('fx.r_year')), ('lastyear', _('fx.r_lastyear')), ('custom', _('fx.r_custom'))] %}<option value="{{ k }}" {{ 'selected' if k == 'year' }}>{{ label }}</option>{% endfor %}</select></label>
     <div class="eq-two fx-custom"><label>{{ _('exp.from') }}<input type="date" name="start" value="{{ range_from }}"></label><label>{{ _('exp.to') }}<input type="date" name="end" value="{{ range_to }}"></label></div>
     <div class="eq-acts fx-acts"><button class="ghost-btn small" formaction="{{ base }}/v/{{ v.slug }}/trips-export.pdf">{{ icon('download', 16) }} <span>PDF</span></button><button class="ghost-btn small" formaction="{{ base }}/v/{{ v.slug }}/trips-export.csv">{{ icon('download', 16) }} <span>CSV</span></button></div>
   </form>
+  <hr class="tp-io-hr">
+  <p class="hint tp-io">{{ icon('info', 14) }} <span><b>{{ _('trips.import_gpx_btn') }}</b> {{ _('trips.io_import') }}</span></p>
   <form method="post" enctype="multipart/form-data" class="eq-edit tp-form" action="{{ base }}/v/{{ v.slug }}/trips-import">
     <div class="eq-two"><label>{{ _('trips.import_gpx') }}<input type="file" name="gpx" accept=".gpx,application/gpx+xml,text/xml" required></label>
       <label>{{ _('f.category') }}<select name="category">{% for c in trip_categories %}<option value="{{ c }}">{{ _('category.' ~ c) }}</option>{% endfor %}</select></label></div>
-    <div class="eq-acts"><button class="ghost-btn small">{{ icon('upload', 16) }} <span>{{ _('trips.import_gpx_btn') }}</span></button><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips-csv">{{ icon('upload', 16) }} <span>{{ _('trips.import_csv') }}</span></a></div>
+    <div class="eq-acts"><button class="ghost-btn small">{{ icon('upload', 16) }} <span>{{ _('trips.import_gpx_btn') }}</span></button></div>
   </form>
-  <div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trip-places">{{ icon('map-marker-radius', 16) }} <span>{{ _('places.link') }}</span></a></div>
-  <p class="hint">{{ icon('info', 14) }} {{ _('exp.disclaimer') }}</p>
+  <hr class="tp-io-hr">
+  <p class="hint tp-io">{{ icon('info', 14) }} <span><b>{{ _('trips.import_csv') }}</b> {{ _('trips.io_csv') }}</span></p>
+  <div class="eq-acts"><a class="ghost-btn small" href="{{ base }}/v/{{ v.slug }}/trips-csv">{{ icon('upload', 16) }} <span>{{ _('trips.import_csv') }}</span></a></div>
 </div>
 
 <section class="tp-sec" id="trips">

@@ -1,7 +1,5 @@
 """The import of trips from a CSV file, page by page (tripimport_web.py): the file, the columns, the check, the one that says it worked."""
 
-import re
-
 from tests.test_fuelimport_web import FUELIO, _car, _form, _mapping, _token
 
 from carassistant import db, i18n
@@ -34,25 +32,17 @@ def test_the_trips_page_offers_the_import_and_the_first_page_asks_for_a_file(cli
     assert f'href="/v/{slug}/trips-csv"' in client.get(f"/v/{vid}/trips").text  # the way in: Export / import of the trips page
 
 
-def test_the_two_imports_of_the_trips_page_stand_in_one_row_of_two_equal_columns(client):
-    """A row of buttons is ONE line on every width (the rule of the design book: the words are shortened, never the row wrapped - on the narrowest phone a button is 125 px wide
-    beside its arrow); the two columns are equal, like PDF | CSV above them."""
+def test_the_two_imports_of_the_trips_page_have_their_own_part(client):
+    """The GPX form takes its own file and category; the CSV import picks both later, so it stands apart (owner's order, 2026-12: side by side it looked as if
+    the category counted for both)."""
     vid = _car(client)
     page = client.get(f"/v/{vid}/trips").text
-    start = page.index("/trips-import")  # the form of the GPX file ...
+    start = page.index("/trips-import")
     form = page[start : page.index("</form>", start)]
-    row = form[form.rindex('<div class="eq-acts">') :]
-    assert (
-        "<button" in row and 'href="/v/' in row and "trips-csv" in row
-    )  # ... holds the GPX button, and the link to the CSV import stands beside it: ONE row
-    arrows = re.findall(r'<path d="([^"]+)"', row)
-    assert len(arrows) == 2 and arrows[0] == arrows[1]  # both are imports: the same arrow (export is the one that downloads)
-    css = client.get("/static/pc-core.css").text
-    assert (
-        ".eq-acts{display:flex;flex-wrap:nowrap;gap:8px}" in css and ".eq-acts .ghost-btn{flex:1 1 0;" in css
-    )  # one line, equal columns ...
-    assert ".tp-imp" not in css  # ... on a phone too: no rule of its own wraps the two buttons one under the other
-    for words in (i18n.EN, i18n.DE):  # (the words are short: 13 px beside the 16 px arrow fit 125 px up to 12 letters)
+    assert 'name="gpx"' in form and 'name="category"' in form and "trips-csv" not in form
+    after = page[page.index("</form>", start) :]
+    assert 'class="tp-io-hr"' in after[: after.index("trips-csv")]  # a line between the two
+    for words in (i18n.EN, i18n.DE):  # (short words for a small button)
         assert max(len(words["trips.import_gpx_btn"]), len(words["trips.import_csv"])) <= 12
 
 

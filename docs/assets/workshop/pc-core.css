@@ -2894,6 +2894,11 @@ details.trip[open] > summary { margin-bottom: 0; }  /* the head of an opened tri
 .tp-add-h { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 12px; font-size: 14px; font-weight: 700; }
 
 .tp-add .eq-acts { justify-content: flex-end; }
+.tp-add > :first-child { margin-top: 0; }  /* (the window's own padding is the distance to its top) */
+.tp-add > .tp-io { display: flex; gap: var(--ico-gap); margin-bottom: 0; }
+.tp-add > form:last-child { margin-bottom: 0; }  /* (nothing under the last buttons but the window's own padding) */
+.tp-add > .tp-io + .eq-acts { margin-top: 14px; }  /* (the same air as between a text and its fields) */
+.tp-add > .tp-io-hr { border: 0; border-top: 1px solid var(--glass-b); margin: 14px calc(-1 * var(--sp-sub-pad-x)) 0; }  /* (a line from edge to edge between saving and reading) */
 
 /* the plus of a section, right in its heading */
 
@@ -3249,6 +3254,8 @@ form.set-form > .form-bar { display: flex; justify-content: space-between; align
 @media (min-width: 760px) {
   .page-head .actions .button:is(.primary, .labelled) { width: auto; height: 40px; padding: 0 18px 0 14px; gap: 8px; font-size: 15px; line-height: 1; justify-content: center; }
   .page-head .actions .button:is(.primary, .labelled) .lbl { display: inline; }
+  .page-head .actions .icon-btn.labelled { display: inline-flex; align-items: center; justify-content: center; width: auto; height: 40px; padding: 0 18px 0 14px; gap: 8px; font-size: 15px; line-height: 1; white-space: nowrap; }
+  .page-head .actions .icon-btn.labelled .lbl { display: inline; }
 }
 @media (min-width: 1100px) {
   .page-head .actions :is(.button, .icon-btn):not(.help-btn):has(.lbl) { display: inline-flex; align-items: center; justify-content: center; width: auto; height: 40px; padding: 0 18px 0 14px; gap: 8px; font-size: 15px; line-height: 1; white-space: nowrap; }
@@ -6092,3 +6099,8 @@ form#aform > details.set-fold[open]:has(> .set-fold-body > .addon-field:last-chi
 /* the delete window of the log page: its red button keeps its word on a phone, too (the owner: buttons are labelled) */
 #wipe-dlg .form-bar button.danger span { display: inline; }
 #wipe-dlg .form-bar button.danger { width: auto; padding-inline: 16px; }
+
+/* The file field, ONE look on every page: the text in it is written like in every other field, and the browser's own grey button becomes the app's button. */
+input[type="file"]:not([hidden]) { padding: 6px; min-height: 48px; font-size: 16px; font-weight: inherit; color: var(--text); cursor: pointer; }
+input[type="file"]::file-selector-button { font: inherit; font-size: 13px; font-weight: 700; color: var(--text); height: 34px; margin: 0 12px 0 0; padding: 0 16px; border-radius: var(--r-s); border: 1px solid var(--btn-edge); background: linear-gradient(180deg, rgba(var(--fg-rgb),.11) 0%, rgba(var(--fg-rgb),.04) 100%), linear-gradient(var(--card), var(--card)); cursor: pointer; }
+input[type="file"]:hover::file-selector-button { border-color: rgba(var(--fg-rgb),.34); background: linear-gradient(180deg, rgba(var(--fg-rgb),.16) 0%, rgba(var(--fg-rgb),.08) 100%), linear-gradient(var(--card), var(--card)); }

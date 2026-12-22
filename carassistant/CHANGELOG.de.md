@@ -34,8 +34,12 @@ Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie
 - **Behoben:** Der Verschiebebalken einer sortierbaren Zeile reicht über die ganze Zeile, auch über ihre offenen Felder.
 - **Behoben:** Ein Plugin, bei dem es nichts auszufüllen gibt, wird nicht mehr zum Einrichten angeboten.
 - **Verbessert:** Einstellungsseiten großer Plugins sind viel kleiner, jede Lieferung eines Plugins kostet weniger, und Speichern ohne Änderung startet seinen Dienst nicht mehr neu.
+- **Verbessert:** Bei den Fahrten heißt der Knopf jetzt *Export / Import*, damit man den Import findet.
+- **Verbessert:** Datei-Felder haben auf allen Seiten einen Knopf im Stil der App.
 - **Verbessert:** Der Verschiebebalken einer sortierbaren Zeile trägt die Farbe der Zeile.
 - **Verbessert:** Nach dem Wiederherstellen eines Autos werden seine alten Fahrten sofort verdichtet; eine zu große Antwort eines Plugin-Dienstes steht im Protokoll des Plugins.
+- **Verbessert:** Fahrten, *Export / Import*: Speichern, GPX-Import und CSV-Import haben je einen eigenen Abschnitt mit kurzer Erklärung; *Ortsnamen verwalten* ist jetzt ein Knopf im Formular einer Fahrt.
+- **Geändert:** Der Hinweis zum Finanzamt ist bei den Fahrten und in der Fahrten-PDF entfernt.
 - **Geändert:** Ein Plugin bekommt keinen Link mehr unter *Mehr* und keinen Platz in der unteren Leiste (die Karte dafür ist weg; dieselben Seiten stehen nicht mehr doppelt); seine Seiten öffnest du über seine Kachel. Integrationen behalten ihre Links.
 
 ## 0.9.4 Beta
