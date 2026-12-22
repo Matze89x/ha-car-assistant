@@ -16,4 +16,5 @@ def test_which_answer_counts():
     assert diagsession.explain("7F 14 99") == ("dgs.nrc_other", "99")
     assert diagsession.explain("SEARCHING... UNABLE TO CONNECT")[0] == "dgs.plug_noconnect"
     assert diagsession.explain("NO DATA")[0] == "dgs.plug_nodata"
+    assert diagsession.explain("BUS INIT: ...OK") is None and diagsession.explain("BUS INIT: ...ERROR")[0] == "dgs.plug_businit"
     assert diagsession.explain("OK") is None and diagsession.explain("12.4V") is None

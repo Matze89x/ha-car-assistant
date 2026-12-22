@@ -192,7 +192,7 @@ def test_the_security_page_shows_the_scan(api):
     html = page.text
     assert "Diagnostic scan" in html and "System too lean" in html and "P0171" in html
     assert (
-        "1 gone" in html and "P0420" in html and html.count("No longer read") == 1
+        "1 gone" not in html and "P0420" in html and html.count("No longer read") == 1
     )  # the code that is gone: counted on the tile, a row of the list of its unit
     assert "Control units" in html  # (the units are one card: what was read out last)
     assert (

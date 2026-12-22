@@ -481,9 +481,9 @@ def check(target: Path) -> tuple[list[str], list[str]]:
     live = [b["command"] for b in manifest.get("buttons", []) if b.get("command") in addons.SESSION]
     from carassistant.sources import version_key
 
-    if live and version_key(addons.clean_min_app(data.get("min_app")) or "0") < version_key("0.10.0"):
+    if live and version_key(addons.clean_min_app(data.get("min_app")) or "0") < version_key("0.9.6"):
         notes.append(
-            f"The commands of a live connection ({', '.join(live)}) need 'min_app' \"0.10.0\": an older app drops the command and shows the button on the tile, "
+            f"The commands of a live connection ({', '.join(live)}) need 'min_app' \"0.9.6\": an older app drops the command and shows the button on the tile, "
             "where one tap sends it without a question."
         )
     if lost or len(counted) > addons.MAX_BUTTONS + addons.MAX_SETTINGS_BUTTONS:

@@ -1400,8 +1400,6 @@
   "scan.ring": "codes",
   "scan.earlier": "Diagnostics précédents",
   "scan.new": "{n} nouveaux",
-  "scan.same": "{n} toujours là",
-  "scan.gone": "{n} disparus",
   "scan.unit_one": "1 calculateur",
   "scan.units": "{n} calculateurs",
   "scan.partial_read": "{n} sur {total} calculateurs lus",

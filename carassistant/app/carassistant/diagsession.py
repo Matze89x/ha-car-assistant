@@ -223,7 +223,7 @@ def explain(answer: str) -> tuple[str, str] | None:
     """``(text key, value)`` for an answer of a standard service, else ``None``."""
     packed = "".join(answer.split()).upper().removeprefix("SEARCHING...")
     for start, key in _PLUG.items():
-        if packed.startswith(start) and (start != "?" or packed == "?"):
+        if packed.startswith(start) and (start != "?" or packed == "?") and not (start == "BUSINIT" and packed.endswith("OK")):
             return f"dgs.plug_{key}", ""
     if not _HEX.fullmatch(packed):
         return None

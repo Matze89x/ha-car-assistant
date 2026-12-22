@@ -291,8 +291,9 @@ def _remember(conn: sqlite3.Connection, vehicle_id: int, ts: str, units: list[di
             continue
         was, unit = before
         there = {c["code"] for c in newer["codes"] if is_current(c)}
+        nums = {c["num"] for c in newer["codes"] if is_current(c) and c.get("num")}  # (the list of the car may rename a number)
         for c in unit["codes"]:
-            if not is_current(c) or c["code"] in there:
+            if not is_current(c) or c["code"] in there or c.get("num") in nums:
                 continue
             key = (vehicle_id, unit["id"], c["code"], was)
             if conn.execute("SELECT 1 FROM done_codes WHERE vehicle_id = ? AND unit_id = ? AND code = ? AND scan_ts = ?", key).fetchone():
@@ -403,7 +404,10 @@ class Aside:
         if not self.hidden and not self.done:
             return scan
         units = [
-            {**u, "codes": [c for c in u["codes"] if not (is_current(c) and self.covers(u["id"], c["code"], scan["ts"]))]}
+            {
+                **u,
+                "codes": [c for c in u["codes"] if not (is_current(c) and self.covers(u["id"], c["code"], u.get("read_ts") or scan["ts"]))],
+            }
             for u in scan["units"]
         ]
         return {**scan, "units": units}
@@ -489,12 +493,19 @@ def aside_rows(scans: list[dict], shown: int, aside: Aside) -> dict[str, list[di
             {"kind": kind, "unit_id": unit_id, "unit_name": unit_name, "code": code, "text": text, "ts": ts, "id": entry}
         )
 
-    open_codes = _keys(scans[shown]) if scans else set()
+    open_ts = {
+        (u["id"], c["code"]): u.get("read_ts") or scans[shown]["ts"]
+        for u in (scans[shown]["units"] if scans else [])
+        for c in u["codes"]
+        if is_current(c)
+    }
     for r in aside.entries:
         if r["kind"] == "done":  # (history stays, also when the code is hidden or back again)
             add("done", r["unit_id"], r["code"], r["unit_name"], r["text"], r["done_at"], r["id"])
             key = (r["unit_id"], r["code"])
-            out[key[0]][-1]["undo"] = key in open_codes and key not in aside.hidden and aside.done.get(key) == r["scan_ts"]
+            out[key[0]][-1]["undo"] = (
+                key in open_ts and key not in aside.hidden and aside.done.get(key) == r["scan_ts"] and open_ts[key] <= r["scan_ts"]
+            )
         elif r["kind"] == "past":  # (no longer there, written down when the newer scan came)
             add("gone", r["unit_id"], r["code"], r["unit_name"], r["text"], r["done_at"], r["id"])
             out[r["unit_id"]][-1]["from_ts"] = r["scan_ts"]
@@ -609,7 +620,7 @@ def with_aside(conn: sqlite3.Connection, vehicle_id: int, got: list[dict]) -> li
     for scan in got:
         for unit in scan["units"]:
             for c in unit["codes"]:
-                if is_current(c) and aside.covers(unit["id"], c["code"], scan["ts"]):
+                if is_current(c) and aside.covers(unit["id"], c["code"], unit.get("read_ts") or scan["ts"]):
                     c["aside"] = "hidden" if (unit["id"], c["code"]) in aside.hidden else "done"
         scan["n_open"] = sum(1 for u in scan["units"] for c in u["codes"] if is_current(c) and "aside" not in c)
     return got

@@ -29,7 +29,6 @@
   {% if earlier %}<li class="sh-chip"><span>{{ _('scan.earlier') }}</span></li>{% endif %}
   {% if sv.before %}
   {% if sv.new %}<li class="sh-chip st-warn"><span>{{ _('scan.new', n=sv.new) }}</span></li>{% endif %}
-  {% if sv.gone %}<li class="sh-chip st-ok"><span>{{ _('scan.gone', n=sv.gone|length) }}</span></li>{% endif %}
   {% endif %}
 </ul>{% endset %}
 {% set headline = _('scan.none') if not sc.n_codes else (_('scan.one') if sc.n_codes == 1 else _('scan.many', n=sc.n_codes)) %}

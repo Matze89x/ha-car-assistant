@@ -113,13 +113,17 @@ HAS_CARD = """Array.prototype.some.call(document.querySelectorAll('.za-card b'),
 
 def _click(b, selector):
     """A real click with the mouse at the middle of the element - what a person does - once nothing covers it (a slow machine needs a moment after the page scrolled)."""
-    got = None
+    got = last = None
     for _ in range(25):
         raw = b.run(CLICK_AT % json.dumps(selector))
         assert raw, f"{selector}: not on the page"
         got = json.loads(raw)
-        if got["hit"]:
+        if got["hit"] and last == (
+            got["x"],
+            got["y"],
+        ):  # (and it stands still: a list that is just closing moves the button away under the click)
             break
+        last = (got["x"], got["y"])
         time.sleep(0.2)
     assert got and got["hit"], f"{selector}: something else is in the way ({got and got['on']}) - it could not be tapped"
     for kind in ("mouseMoved", "mousePressed", "mouseReleased"):

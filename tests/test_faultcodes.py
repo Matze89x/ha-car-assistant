@@ -579,12 +579,16 @@ def test_the_security_tile_and_the_dot_on_its_tab_follow_the_codes_of_the_newest
         assert scans.attention(conn, vid)["new"] == 0 and scans.attention(conn, vid)["before"] is False
     _put(vid, _scan(50, "P0420", "P0171", "U0100"))
     tile = _tile(client, vid)
-    assert "3 fault codes" in tile and re.search(r'wd-lv2"><span>Diagnostic scan</span><b class="soon">1 new<', tile)
-    _put(vid, _scan(20, "P0420", "P0171", "U0100"))
-    assert re.search(r'wd-lv2"><span>Diagnostic scan</span><b class="soon">3 still there<', _tile(client, vid))  # nothing new: still there
-    add_open_door(vid)  # what is open comes first, the codes get their row
+    assert "3 fault codes" in tile and "wd-lv2" not in tile  # the number of open codes and nothing else
+    add_open_door(vid)  # the open codes stay the figure, an open door does not push them away
     tile = _tile(client, vid)
-    assert "1 open" in tile and re.search(r'wd-lv2"><span>Diagnostic scan</span><b class="soon">3 fault codes<', tile)
+    assert "3 fault codes" in tile and "1 open" not in tile
+    with db.tx() as conn:
+        scans.hide(conn, vid, "7E0", "P0420")
+        scans.mark_done(conn, vid, "7E0", "P0171")
+    assert "1 fault code" in _tile(client, vid)  # hidden and done do not count
+    with db.tx() as conn:
+        scans.unhide(conn, vid, "7E0", "P0420")
     _put(vid, _scan(2, "P0420", {"code": "P0171", "status": "permanent"}))  # a permanent code: red
     assert "st-warn" in _tile(client, vid)
 

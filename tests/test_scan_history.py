@@ -66,3 +66,18 @@ def test_every_place_counts_only_the_open_faults(env):
         assert counts(conn) == (0, 0, 0, 0, 0)
         scans.unhide(conn, 1, "01", "P0001")
         assert counts(conn) == (1, 1, 1, 1, 1)
+
+
+def test_a_done_fault_stays_done_when_another_unit_is_read_alone(env):
+    with db.tx() as conn:
+        _car(conn)
+        scans.ingest(conn, 1, _report(1, ["P0001"]), "test")
+        scans.mark_done(conn, 1, "01", "P0001")
+        other = _report(2, [])
+        other["partial"], other["units"] = True, [{"id": "02", "name": "Gearbox", "codes": []}]
+        scans.ingest(conn, 1, other, "test")
+        assert scans.with_aside(conn, 1, scans.read(conn, 1, 1))[0]["n_open"] == 0  # unit 01 was not read again
+        scans.ingest(conn, 1, _report(3, ["P0001"]), "test")
+        got = scans.view(conn, 1)["scan"]["units"]
+        engine = next(u for u in got if u["id"] == "01")
+        assert [r["undo"] for r in engine["aside"] if r["kind"] == "done"] == [False]  # open again: nothing to undo

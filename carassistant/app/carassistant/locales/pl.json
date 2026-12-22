@@ -1928,8 +1928,6 @@
   "scan.many": "{n} kodów usterek",
   "scan.many_few": "{n} kody usterek",
   "scan.new": "Nowe: {n}",
-  "scan.same": "Nadal są: {n}",
-  "scan.gone": "Zniknęły: {n}",
   "scan.unit_one": "1 sterownik",
   "scan.units": "{n} sterowników",
   "scan.partial_read": "Odczytano {n} z {total} sterowników",
