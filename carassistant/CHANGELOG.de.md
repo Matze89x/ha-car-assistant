@@ -4,6 +4,17 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.6 Beta
+- **Live-Diagnose und wichtige Fehlerbehebungen - für alle empfohlen.**
+- **Neu:** Ein Plugin, das mit dem Diagnosestecker sprechen kann, bekommt eine Live-Seite Diagnose: verbinden, Schnell oder Intensiv auslesen, Löschen nach Rückfrage und ein ELM Terminal mit Hilfe. Dafür braucht es ein Plugin, das das anbietet.
+- **Neu:** Das ELM Terminal erklärt jede Fehlerantwort eines Steuergeräts und des Steckers in Worten.
+- **Neu:** Plugin API: der Aufruf `diag-session` für eine Live-Verbindung und `scan-aside` - beim Lesen der Scans steht dabei, welche Codes erledigt oder ausgeblendet sind und wie viele offen sind.
+- **Verbessert:** Gezählt werden nur noch offene Fehlercodes. Die Kachel Sicherheit auf der Startseite zeigt zuerst ihre Anzahl.
+- **Verbessert:** Ein Fehlercode trägt *Erledigt* und *Dauerhaft ausblenden* als zwei Symbole; ein Steuergerät zeigt auch seine Hardware-Version.
+- **Verbessert:** Jedes Steuergerät hält seine eigene Geschichte (erledigt, nicht mehr da, ausgeblendet) mit Datum und Uhrzeit fest, statt einer Liste ganzer Scans. Das Anfrage-Protokoll steht nicht mehr auf der Seite.
+- **Wichtige Fehlerbehebung:** Nach einer unbeantworteten Diagnose konnte die Seite Diagnose 30 Sekunden zum Öffnen brauchen.
+- **Wichtige Fehlerbehebung:** Installieren oder Aktualisieren direkt nach einer neuen Version der Quelle liest Liste und Beschreibung jetzt frisch.
+
 ## 0.9.5 Beta
 - **Sicherheit:** Der Dienst eines Plugins konnte in seinem Datenordner eine Verknüpfung anlegen, die App hindurchschreiben lassen und so deren Rechte erlangen. Die App folgt solchen Verknüpfungen nicht mehr.
 - **Sicherheit:** Plugins und Integrationen im Einrichtungsschritt eines neuen Autos kann nur noch der Administrator hinzufügen.

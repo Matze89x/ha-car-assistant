@@ -4,6 +4,17 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.6 Beta
+- **Live diagnosis and important bug fixes - recommended for everyone.**
+- **New:** A plug-in that can talk to the diagnostic plug gets a live Diagnosis page: connect, Quick or Full reading, clearing after a question, and an ELM Terminal with help. It needs a plug-in that offers it.
+- **New:** The ELM Terminal explains every error answer of a control unit and of the plug in words.
+- **New:** Plugin API: the call `diag-session` for a live connection, and `scan-aside` - reading the scans says which codes were marked done or hidden and how many are open.
+- **Improved:** Only open fault codes are counted. The Home tile Security shows their number first.
+- **Improved:** A fault code carries *Done* and *Hide for good* as two icons; a control unit shows its hardware version too.
+- **Improved:** Each control unit keeps its own history (done, no longer there, hidden) with date and time, instead of a list of whole scans. The request log is no longer shown on the page.
+- **Important bug fix:** After a diagnosis nobody answered, the Diagnosis page could take 30 seconds to open.
+- **Important bug fix:** Installing or updating a package right after its source published a new version now reads the list and the description afresh.
+
 ## 0.9.5 Beta
 - **Security:** A plugin's service could put a link into its own data folder, make the app write through it and so gain the rights of the app. The app no longer follows such links.
 - **Security:** Only the administrator can add plugins and integrations in the setup step of a new car.

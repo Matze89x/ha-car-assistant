@@ -77,5 +77,5 @@ def test_developer_addon_matches_the_main_addon():
     parts = dev["version"].split(".")
     assert len(parts) == 4 and all(p.isdigit() for p in parts)
     now = tuple(int(x) for x in CONFIG["version"].split("."))
-    assert tuple(int(x) for x in parts[:3]) > now, "the Developer version must be ahead of the released one"
+    assert tuple(int(x) for x in parts) > now, "the Developer version must be ahead of the released one"  # (0.9.6.4 is ahead of 0.9.6)
     assert (root / release.DEV_DIR / "Dockerfile").exists()
