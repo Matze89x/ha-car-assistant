@@ -93,57 +93,71 @@
     dlg.showModal();
   }
 
-  // A list to tick (the values of *Vehicle data*): the rows stand in the widget, hidden or not; at least one, at most the number the page says (data-max, the same as the server's).
+  // A list to tick (the values of *Vehicle data*): every row stands in the widget, hidden or not. The choice is the list of the ticked ids, "all" (also what
+  // arrives later) or "auto". At least one stays ticked, at most as many as the page says (data-max, the server's limit). A ticked value that has no row
+  // right now (the car or a plugin sends nothing for it) keeps its tick.
   function ticks(slot, key, body) {
-    var rows = Array.prototype.slice.call(slot.querySelectorAll("[data-ch]")), boxes = [], grid = slot.querySelector("[data-max]"), max = (grid && parseInt(grid.getAttribute("data-max"), 10)) || 30;
-    var count = document.createElement("p"), auto = document.createElement("button");
-    count.className = "hint";
-    function sync() {
-      var n = boxes.filter(function (b) { return b.checked; }).length;
-      boxes.forEach(function (b) { b.disabled = b.checked ? n <= 1 : n >= max; });
-      count.textContent = (labels[key + ".count"] || "{n} / {max}").replace("{n}", n).replace("{max}", max);
+    var rows = Array.prototype.slice.call(slot.querySelectorAll("[data-ch]")), grid = slot.querySelector("[data-max]");
+    var max = (grid && parseInt(grid.getAttribute("data-max"), 10)) || rows.length;
+    var attr = "data-opt-" + key, stored = slot.getAttribute(attr) || "", boxes = [];
+    var drawn = rows.map(function (r) { return r.getAttribute("data-ch"); });
+    var away = stored === "all" || stored === "auto" ? [] : stored.split(",").filter(function (id) { return id && drawn.indexOf(id) < 0; });
+    function make(parent, tag, cls) { var el = document.createElement(tag); el.className = cls; parent.appendChild(el); return el; }
+    var count = make(body, "p", "hint");
+    function ticked() { return boxes.filter(function (b) { return b.checked; }); }
+    function show() {  // the widget shows what is ticked; the count and what can still be ticked follow
+      var n = ticked().length;
+      boxes.forEach(function (b) { b.row.hidden = !b.checked; b.disabled = b.checked ? n <= 1 : n >= max; });
+      if (n) { slot.classList.remove("idle"); }  // a tile that had nothing to show has something now
+      count.textContent = (labels[key + ".count"] || "{n} / {max}").replace("{n}", n).replace("{max}", Math.min(max, boxes.length));  // how many there are
     }
-    body.appendChild(count);
-    var order = ["drive", "energy", "charge", "temp", "engine", "body", "other"], holders = {};  // the values stand under the heading of their group, the groups in a fixed order
-    order.forEach(function (g) {
-      if (!rows.some(function (r) { return (r.getAttribute("data-group") || "other") === g; })) { return; }
-      var head = document.createElement("p"), list = document.createElement("div");
-      head.className = "wopt-gh";
-      head.textContent = labels[key + ".g." + g] || g;
-      list.className = "wopt-gl";
-      body.appendChild(head);
-      body.appendChild(list);
-      holders[g] = list;
-    });
+    function store(value) { slot.setAttribute(attr, value); show(); save(); }
+
+    // the values under the heading of their group, the groups in a fixed order; after them one group for each plugin with channels of its own
+    function groupOf(row) { return row.getAttribute("data-group") || "other"; }
+    var order = ["drive", "energy", "charge", "temp", "engine", "body", "other"], heads = {};
     rows.forEach(function (row) {
-      var line = document.createElement("label"), box = document.createElement("input"), text = document.createElement("span");
-      line.className = "wopt-tick";
-      box.type = "checkbox";
-      box.value = row.getAttribute("data-ch");
-      box.checked = !row.hidden;
-      text.innerHTML = row.querySelector(".cd-l").innerHTML;  // our own markup: the icon and the label of the row
-      box.addEventListener("change", function () {
-        boxes.forEach(function (b, i) { rows[i].hidden = !b.checked; });
-        slot.setAttribute("data-opt-" + key, boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.value; }).join(","));
-        sync();
-        save();
-      });
-      boxes.push(box);
-      line.appendChild(box);
-      line.appendChild(text);
-      (holders[row.getAttribute("data-group") || "other"] || body).appendChild(line);
+      var g = groupOf(row);
+      heads[g] = row.getAttribute("data-group-label") || labels[key + ".g." + g] || g;
+      if (order.indexOf(g) < 0) { order.push(g); }
     });
-    auto.type = "button";
-    auto.className = "button";
-    auto.textContent = labels[key + ".auto"] || "Auto";
-    auto.addEventListener("click", function () {
-      slot.setAttribute("data-opt-" + key, "auto");
+    order.forEach(function (g) {
+      if (!heads.hasOwnProperty(g)) { return; }
+      make(body, "p", "wopt-gh").textContent = heads[g];
+      var list = make(body, "div", "wopt-gl");
+      rows.filter(function (row) { return groupOf(row) === g; }).forEach(function (row) {
+        var line = make(list, "label", "wopt-tick"), box = document.createElement("input"), text = document.createElement("span");
+        box.type = "checkbox";
+        box.value = row.getAttribute("data-ch");
+        box.checked = !row.hidden;
+        box.row = row;
+        text.innerHTML = row.querySelector(".cd-l").innerHTML;  // our own escaped markup: the icon and the label of the row
+        box.addEventListener("change", function () { store(ticked().map(function (b) { return b.value; }).concat(away).join(",")); });
+        line.appendChild(box);
+        line.appendChild(text);
+        boxes.push(box);
+      });
+    });
+
+    var foot = make(body, "div", "wopt-btns");
+    function button(name, fallback, click) {
+      var el = make(foot, "button", "button");
+      el.type = "button";
+      el.textContent = labels[key + "." + name] || fallback;
+      el.addEventListener("click", click);
+    }
+    button("all", "All", function () {
+      boxes.forEach(function (b, i) { b.checked = i < max; });
+      away = [];
+      store("all");
+    });
+    button("auto", "Auto", function () {  // which rows that are is the server's knowledge: the page is drawn again
+      slot.setAttribute(attr, "auto");
       save();
       send();
       setTimeout(function () { location.reload(); }, 300);
     });
-    body.appendChild(auto);
-    sync();
+    show();
   }
 
   function enter() {

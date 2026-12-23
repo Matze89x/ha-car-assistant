@@ -226,8 +226,13 @@ def read(conn: sqlite3.Connection, addon_pk: int | None) -> dict[str, str]:
     if addon_pk is None:
         return {}
     row = conn.execute("SELECT rules FROM vehicle_addons WHERE id = ?", (addon_pk,)).fetchone()
+    return parse(row["rules"]) if row else {}
+
+
+def parse(stored: str | None) -> dict[str, str]:
+    """The column ``rules`` of an installed plugin as read from the database."""
     try:
-        return clean(json.loads(row["rules"])) if row and row["rules"] else {}
+        return clean(json.loads(stored)) if stored else {}
     except ValueError:
         return {}
 

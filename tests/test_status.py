@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from tests.test_connectors import api, hdr, setup  # noqa: F401  (fixtures and helpers of the API tests)
 from tests.test_web import create_vehicle, slug
 
-from carassistant import db, i18n, status
+from carassistant import cardata, db, i18n, status
 
 T = i18n.translator("en")
 NOW = datetime(2026, 11, 13, 12, 0, tzinfo=UTC)
@@ -348,8 +348,8 @@ def test_the_security_page_says_nothing_twice(client):
 
 
 def test_live_values_use_the_decimal_sign_of_the_language(monkeypatch):
-    from carassistant import config, i18n, status
+    from carassistant import config, i18n
 
     monkeypatch.setattr(config, "language", lambda: "de")
-    rows = status.car_data({"battery_12v_v": ("14.98", None)}, i18n.translator("de"))
+    rows = cardata.rows({"battery_12v_v": ("14.98", None)}, i18n.translator("de"))
     assert [r["value"] for r in rows if r["id"] == "battery12"] == ["14,98 V"]

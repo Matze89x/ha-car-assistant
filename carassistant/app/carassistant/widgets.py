@@ -242,7 +242,7 @@ def registry(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | 
     return (*shown, *dynamic(conn, vehicle_id, installed), *tiles(conn, vehicle_id, installed))
 
 
-LIST_VALUE = re.compile(r"[a-z0-9_]{1,40}(,[a-z0-9_]{1,40})*")
+LIST_VALUE = re.compile(r"[a-z0-9_.]{1,80}(,[a-z0-9_.]{1,80})*")  # (a dot: one door or light, an own channel)
 
 
 def _setting(vehicle_id: int) -> str:
@@ -288,6 +288,19 @@ def layout(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | No
     return [*front, *out]
 
 
+def stored_option(conn: sqlite3.Connection, vehicle_id: int, key: str, option: str) -> str:
+    """One option of one widget as it is saved ("" when nothing is), for a look at it without building the whole layout."""
+    try:
+        saved = json.loads(db.get_setting(conn, _setting(vehicle_id), "[]") or "[]")
+    except ValueError:
+        return ""
+    for item in saved if isinstance(saved, list) else []:
+        if isinstance(item, dict) and item.get("k") == key and isinstance(item.get("o"), dict):
+            value = item["o"].get(option)
+            return value if isinstance(value, str) else ""
+    return ""
+
+
 def _chosen(base: Widget, asked: dict[str, str], old: Widget) -> dict[str, str]:
     """Only values the widget offers; anything else keeps the old choice. A list of ticked values: ``auto`` clears it."""
     out = {}
@@ -303,7 +316,7 @@ def _chosen(base: Widget, asked: dict[str, str], old: Widget) -> dict[str, str]:
 def _valid(value: object, choices: tuple[str, ...]) -> bool:
     if choices:
         return value in choices
-    return isinstance(value, str) and bool(LIST_VALUE.fullmatch(value)) and value.count(",") < 100
+    return isinstance(value, str) and bool(LIST_VALUE.fullmatch(value)) and value.count(",") < 600
 
 
 def save(

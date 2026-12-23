@@ -34,6 +34,7 @@ from . import (
     backup,
     battery12,
     calendar_feed,
+    cardata,
     charge_detect,
     charts,
     cleanup,
@@ -74,6 +75,7 @@ from . import (
     navproviders,
     notices,
     notify,
+    owndata,
     plprices,
     pluginsvc,
     push,
@@ -1393,6 +1395,7 @@ def live_fingerprint(conn: sqlite3.Connection, vid: int) -> str:
         + beat
         + str(odo)
         + f"|{scan}|{waits}|{wait['stage']}|{wait['quiet']}|{wait['reason']}|{said}"
+        + owndata.marker(conn, vid, home_widgets.stored_option(conn, vid, "car_data", "channels"))
     )
     return hashlib.sha1(raw.encode()).hexdigest()[:12]  # noqa: S324 (a change marker, not security)
 
@@ -1648,9 +1651,15 @@ def vehicle_overview(request: Request, vid: int):
             else None,  # the fault codes of the newest scan
             car_warnings=messages.annotate(conn, vid, vehicle_status.car_messages(live_rows, t), t, live_rows)[0],
             sec_tile=vehicle_status.security_tile(live_rows, t),  # the Security tile in its detailed level
-            car_data_max=vehicle_status.CAR_DATA_MAX,
-            car_data=vehicle_status.car_data(
-                live_rows, t, unit_for(vehicle["fuel_type"]), next((w.opts["channels"] for w in layout if w.key == "car_data"), "")
+            car_data_max=cardata.MAX_ROWS,
+            # worked out also while the tile is hidden: it stays on the page for the eye of *Edit page*, and the ticked values may all be own channels
+            car_data=cardata.rows(
+                live_rows,
+                t,
+                unit_for(vehicle["fuel_type"]),
+                next((w.opts["channels"] for w in layout if w.key == "car_data"), ""),
+                odometer=s["odometer"],
+                own=owndata.rows(conn, vid, t, installed, admin=addons_web._may_manage(request)),
             ),
             drive=_running_drive(conn, vid, where := vehicle_status.location(live_rows, t)),
             place=_place_with_route(conn, _place_with_names(conn, where), request),
