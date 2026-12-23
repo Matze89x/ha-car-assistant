@@ -1886,6 +1886,13 @@ def clean_claims(raw) -> list[str]:
     return sorted({f for f in raw if isinstance(f, str) and f in connectors.CLAIMABLE and f != "measured_at"})
 
 
+def clean_technical(raw) -> list[str]:
+    """The names a plugin sends about itself and not about the car (``technical_signals``, docs/plugins.md): each as the plugin sends it without its own
+    prefix, a ``*`` at the end for "everything that starts so". Anything else is left out."""
+    good = [p for p in raw if isinstance(p, str) and re.fullmatch(r"[a-z0-9_][a-z0-9_.#-]{0,63}\*?", p)] if isinstance(raw, list) else []
+    return list(dict.fromkeys(good))[:50]
+
+
 def clean_offers(raw) -> list[str]:
     """The interfaces a setting of the type ``interfaces`` lets the person choose from (``offers``, docs/plugins.md): names of the Plugin API as in
     ``claims``, each once, in the order given. None given (or none usable) = every interface that has a name of its own in the app."""
@@ -2554,6 +2561,7 @@ def parse_package(raw: bytes, limit: int = MAX_PACKAGE) -> dict:
         **({"connector": connector} if connector else {}),
         **({"bridge": bridge} if bridge else {}),
         **({"claims": claims} if claims else {}),
+        **({"technical_signals": technical} if (technical := clean_technical(data.get("technical_signals"))) else {}),
         **({"docs": docs} if docs else {}),
         **({"min_app": min_app} if min_app else {}),
         **(

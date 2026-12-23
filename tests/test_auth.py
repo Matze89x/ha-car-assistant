@@ -303,6 +303,10 @@ def test_passkey_round_trip_with_a_software_authenticator(ing, ext):
         "/account/passkey/register",
         json={"token": begin["token"], "credential": device.register(begin["options"]["challenge"]), "label": "Phone"},
     ).json() == {"ok": True}
+    ing.post("/settings/external-url", data={"host": "car.example.com"})  # (the card stands on the page once the address is saved)
+    page = ext.get("/settings/user").text  # the saved key says device, person and day, like a device for notifications
+    chip = page[page.index('class="chip-pk"') :][:900]
+    assert 'title="Phone admin">Phone admin</span>' in chip and re.search(r'<small class="muted">\d{4}-\d{2}-\d{2}</small>', chip)
     ext.post("/logout")
     fresh = TestClient(ext.app, base_url="https://car.example.com", follow_redirects=False, headers={"Origin": "https://car.example.com"})
     # signing in with the registered key works and gives a session

@@ -35,7 +35,7 @@
     <div class="sub-card" id="passkeys">
       {{ sub_h('key-variant', _('account.passkeys'), help='account-passkeys') }}
       {% if not acct_external %}<p class="hint ar-hint">{{ icon('info', 14) }} {{ _('account.passkey_ingress') }}</p>{% endif %}
-        {% if acct_passkeys %}<div class="ar-line ar-pk"><span class="ar-v">{% for p in acct_passkeys %}<span class="chip-pk">{{ icon('key-variant', 14) }} <span class="pk-l" title="{{ p.label }}">{{ p.label }}</span>
+        {% if acct_passkeys %}<div class="ar-line ar-pk"><span class="ar-v">{% for p in acct_passkeys %}{% set who = (acct_me.display_name or '')|trim or acct_me.username %}<span class="chip-pk">{{ icon('key-variant', 14) }} <span class="pk-l" title="{{ p.label }} {{ who }}">{{ p.label }} {{ who }}</span> <small class="muted">{{ p.created_at[:10] }}</small>
             <form method="post" action="{{ base }}/account/passkey/{{ p.id }}/delete" class="inline" data-confirm="{{ _('confirm.delete') }}"><button class="x" aria-label="{{ _('btn.delete') }}">{{ icon('close', 14) }}</button></form></span>{% endfor %}</span>
         </div>
         {% else %}<div class="empty-state">{{ icon('key-variant', 20) }}<p>{{ _('account.passkeys_none') }}</p></div>{% endif %}

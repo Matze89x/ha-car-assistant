@@ -354,3 +354,28 @@ def test_state_words_are_written_in_the_language_of_the_app(monkeypatch):
     for lang in ("en", "de", "fr", "pl"):
         t = i18n.translator(lang)
         assert all(i18n.state_word(word, t) not in (None, "", key) for word, key in i18n.STATE_WORDS.items()), lang
+
+
+def test_what_a_row_reads_is_not_listed_a_second_time_and_neither_is_what_the_package_calls_technical(monkeypatch):
+    monkeypatch.setattr(owndata.config, "language", lambda: "en")
+    conn = _db(
+        "my_plugin.ns.perf.rpm", "my_plugin.ns.perf.power", "my_plugin.ns.perf.rpm_max", "my_plugin.link.ip", "my_plugin.version", "revs"
+    )
+    rows = [{"id": "revs", "label": "Revs", "source": "perf.rpm"}, {"id": "part", "label": "Part", "source": "perf.power#unit"}]
+    package = _package(
+        "my-plugin",
+        "My plugin",
+        technical_signals=addons.clean_technical(["link.*", "version", "Not a name", 5]),
+        settings=[{"type": "items", "key": "rows", "catalog": [], "custom": {"fields": [{"key": "source", "type": "text"}]}}],
+    )
+    package["vals"] = {"rows": json.dumps({items.CUSTOM: rows})}
+    listed = {r["id"] for r in owndata.rows(conn, 1, i18n.translator("en"), [package])}
+    assert listed == {"own.revs", "own.my_plugin.ns.perf.power", "own.my_plugin.ns.perf.rpm_max"}  # (a part of a value hides nothing)
+    assert addons.clean_technical(["link.*", "version", "Not a name", 5]) == ["link.*", "version"]
+
+    # a row with nothing to show hides nothing, and two names that end alike are two values
+    conn = _db("my_plugin.ns.perf.rpm", "my_plugin.engine.temp", "my_plugin.turbo.temp", "temps")
+    rows = [{"id": "silent", "label": "Silent", "source": "perf.rpm"}, {"id": "temps", "label": "Temps", "source": "temp"}]
+    package["vals"] = {"rows": json.dumps({items.CUSTOM: rows})}
+    listed = {r["id"] for r in owndata.rows(conn, 1, i18n.translator("en"), [package])}
+    assert listed == {"own.temps", "own.my_plugin.ns.perf.rpm", "own.my_plugin.engine.temp", "own.my_plugin.turbo.temp"}

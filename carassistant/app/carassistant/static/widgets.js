@@ -197,6 +197,10 @@
   });
   function leave() { send(); grid.classList.remove("editing"); if (wbChanged) { location.reload(); } document.body.classList.remove("page-editing"); setLabel(false); }
 
+  // Leaving the page ends the editing: the app swaps pages without a reload and keeps the <body>, whose mark would otherwise stay - with "Done" on the page that
+  // comes back and nothing behind it.
+  document.addEventListener("ca:leave", function () { send(); document.body.classList.remove("page-editing"); });
+
   // "Edit page" turns the dashboard itself into the editor (widgets can be moved, resized, hidden; the picture gets an "Edit" button); the same button finishes.
   btn.addEventListener("click", function (e) {
     e.preventDefault();

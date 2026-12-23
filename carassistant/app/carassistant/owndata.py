@@ -51,6 +51,8 @@ def rows(conn: sqlite3.Connection, vehicle_id: int, t: Translator, installed: li
         if package and not package.active:  # a stopped plugin says nothing, like its tiles
             continue
         short = name.removeprefix(package.prefix) if package else name
+        if row is None and package and any(short == p or (p.endswith("*") and short.startswith(p[:-1])) for p in package.technical):
+            continue  # the package says this is about itself, not about the car: it stays on the page *Raw data*
         declared = next((package.declared[n] for n in (sent, name, short) if n in package.declared), None) if package else None
         if declared is None:  # another package's tile or page that names it (or what its row sends) in full
             full = [n for n in (sent, name if name != short else "") if n]
@@ -89,6 +91,7 @@ def _by_row(packages: dict[str, _Package], stored: dict[str, str], owners: dict[
     while the raw value is stored there (so a ticked choice stays when the plugin starts to send it under a name of its own too), else under that name."""
     listed: dict[str, tuple[str, dict, str]] = {}
     spoken: set[str] = set()
+    read: set[tuple[str, str]] = set()  # (package, raw value) of the rows that show what they read: listed here or in an official channel
     for addon_id, package in packages.items():
         if not package.active:
             continue
@@ -97,8 +100,16 @@ def _by_row(packages: dict[str, _Package], stored: dict[str, str], owners: dict[
             raw = row["id"] if row["id"] in stored and row["id"] not in spoken and owners[row["id"]] == addon_id else ""
             sent = next((n for n in row["sends"] if n in stored and n not in spoken), "")
             spoken.update(n for n in (raw, sent) if n)
+            if row["reads"] and (row["connected"] or raw or sent):  # (a row with nothing to show hides nothing)
+                read.add((addon_id, row["reads"]))
             if not row["connected"] and (raw or sent):
                 listed[raw or sent] = (addon_id, row, sent)
+    # what a row reads is that row: not a second time under its own name - that name, or else the ONE name behind a namespace (``dsi.perf.rpm`` for ``perf.rpm``)
+    for addon_id, source in read:
+        names = {n.removeprefix(packages[addon_id].prefix): n for n in stored if owners[n] == addon_id}
+        found = [names[source]] if source in names else [n for short, n in names.items() if short.endswith("." + source)]
+        if len(found) == 1:  # (two that end alike are two values: neither is hidden)
+            spoken.add(found[0])
     return listed, spoken
 
 
@@ -119,6 +130,7 @@ class _Package:
         self.active = bool(addon.get("active", 1))
         self.name = manifest.get("name") or addon["addon_id"]
         self.prefix = connectors.signal_prefix(addon["addon_id"])
+        self.technical: list[str] = manifest.get("technical_signals") or []
         self.declared: dict[str, dict] = {}  # its tiles and pages: ``{signal: {label, unit, icon, decimals}}``
         _named(manifest, lang, self.declared)
         self.labels = {  # the rows of its catalogues: ``{row id: {label, icon}}``
@@ -188,6 +200,8 @@ def _lines(addon: dict, lang: str, prefix: str):
                 "rule": rules.get(rowsio.key_of(row_id), ""),
                 "connected": bool((row and row.get("interface")) or rowsio.channel_of(spec, got)),
                 "sends": _addresses(spec, got, row_id, prefix),
+                # the raw value the row reads (its text field ``source``): a part of a value (``signal#field``) does not count, the rest of it stays
+                "reads": source if (source := str(got.get("source") or "").strip()) and "#" not in source else "",
             }
 
 
