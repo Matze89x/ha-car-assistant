@@ -1,21 +1,8 @@
 """Place names of trips (map info): only while the switch is on, kept once asked, never over a name typed by hand."""
 
-import threading
-
-import pytest
 from tests.test_web import create_vehicle
 
 from carassistant import db, places, status
-
-
-@pytest.fixture(autouse=True)
-def _no_place_names_in_the_background(monkeypatch):
-    """The app fills place names in a thread of its own, a second after a trip arrived. A test that counts what it fills itself must not race it: none is
-    started here, and one an earlier test of this worker left behind is waited for."""
-    monkeypatch.setattr(places, "kick", lambda: None)
-    for thread in threading.enumerate():
-        if thread.name == "place-names":
-            thread.join(10)
 
 
 class _Answer:

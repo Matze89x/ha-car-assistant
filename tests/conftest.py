@@ -55,6 +55,15 @@ def _saving_a_key_asks_no_server(monkeypatch):
     monkeypatch.setattr(stations, "check_tankerkoenig_key", lambda: "")
 
 
+@pytest.fixture(autouse=True)
+def _no_place_names_in_the_background(monkeypatch):
+    """A second after a trip arrives the app fills its place names in a thread of its own. A test that reads a page twice, or counts what it fills itself,
+    must not race it: none is started in tests (the tests of place names call ``fill_missing`` themselves)."""
+    from carassistant import places
+
+    monkeypatch.setattr(places, "kick", lambda: None)
+
+
 @pytest.fixture()
 def env(tmp_path, monkeypatch):
     from carassistant import config, ha
