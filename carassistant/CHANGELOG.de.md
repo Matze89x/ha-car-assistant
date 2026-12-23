@@ -4,6 +4,11 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.7 Beta
+- **Neu:** Die Kachel *Fahrzeugdaten* auf der Startseite bietet jeden Wert an, den dein Auto meldet: jede Tür, jedes Fenster, jedes Rad und jedes Licht einzeln, die Werte zum Laden und zum Partikelfilter und die eigenen Kanäle der Plugins unter dem Namen des Plugins. In ihren Einstellungen hakt *Alle* alles an, *Automatisch* stellt die übliche Auswahl wieder her.
+- **Verbessert:** Die Kachel lässt sich unter *Dashboard anpassen* auch dann einstellen, wenn sie gerade nichts zu zeigen hat.
+- **Verbessert:** Die Warnung zum Kühlmittelstand heißt *Kühlmittelstand*, damit sie sich nicht mehr wie die Temperatur liest.
+
 ## 0.9.6 Beta
 - **Live-Diagnose und wichtige Fehlerbehebungen - für alle empfohlen.**
 - **Neu:** Ein Plugin, das mit dem Diagnosestecker sprechen kann, bekommt eine Live-Seite Diagnose: verbinden, Schnell oder Intensiv auslesen, Löschen nach Rückfrage und ein ELM Terminal mit Hilfe. Dafür braucht es ein Plugin, das das anbietet.

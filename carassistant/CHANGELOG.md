@@ -4,6 +4,11 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.7 Beta
+- **New:** The tile *Car data* on Home offers every value your car reports: each door, window, wheel and light on its own, the figures of charging and of the particle filter, and the plug-ins' own channels under the name of the plug-in. In its settings *All* ticks everything, *Automatic* goes back to the usual set.
+- **Improved:** The tile can be set up in *Customise dashboard* also while it has nothing to show.
+- **Improved:** The warning for the coolant level is called *Coolant level*, so it no longer reads like the temperature.
+
 ## 0.9.6 Beta
 - **Live diagnosis and important bug fixes - recommended for everyone.**
 - **New:** A plug-in that can talk to the diagnostic plug gets a live Diagnosis page: connect, Quick or Full reading, clearing after a question, and an ELM Terminal with help. It needs a plug-in that offers it.
