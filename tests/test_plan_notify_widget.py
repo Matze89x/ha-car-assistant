@@ -2,6 +2,7 @@
 person and car (like the low tank), the question *was it added?* is told again every few days until it is answered, an additive that is next is told ONCE
 when the range falls under the value; the widget on Home shows only while it has something to say and stands first until it is moved."""
 
+import re
 from datetime import UTC, datetime, timedelta
 
 from tests.test_plan_editable import _car, _install, _refuel, _save, _status, _the_future
@@ -174,6 +175,11 @@ def test_with_the_reminder_off_nothing_is_told(client, monkeypatch):
 # ---------------------------------------------------------------- the widget on Home
 
 
+def _plan_slot(page):
+    """The classes of the plan widget's own place on Home (other tiles may wait out of sight, too: the car data of a car that only reports its range)."""
+    return re.search(rf'<div class="(wd-slot[^"]*)" data-k="x-{ADDON}-{RULE}"', page).group(1)
+
+
 def test_the_widget_waits_out_of_sight_and_shows_when_there_is_something_to_say(client):
     vid, slug = _ready_car(client, stops="0,1", range_km="200")  # the first stop is a plain refuel: nothing to add next
     _range(vid, 450)
@@ -182,10 +188,10 @@ def test_the_widget_waits_out_of_sight_and_shows_when_there_is_something_to_say(
     assert "wd-plan" not in page
     _range(vid, 150)  # low range, nothing to add: calm
     page = client.get(f"/v/{slug}").text
-    assert "wd-plan calm" in page and "data-wd-idle" not in page and "nothing to add" in page.lower()
+    assert "wd-plan calm" in page and "idle" not in _plan_slot(page) and "nothing to add" in page.lower()
     _save(vid, stops="1,0", names=("Alpha", "", "", ""), amounts=("250", "", "", ""), range_km="200")
     _range(vid, 450)
-    assert "data-wd-idle" in client.get(f"/v/{slug}").text  # an additive is next but the range is high: still out of sight
+    assert "idle" in _plan_slot(client.get(f"/v/{slug}").text)  # an additive is next but the range is high: still out of sight
     _range(vid, 150)
     page = client.get(f"/v/{slug}").text
     assert "wd-plan" in page and "wd-plan calm" not in page and "Alpha (250 ml)" in page  # an additive to have ready: it stands out

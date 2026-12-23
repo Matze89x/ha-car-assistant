@@ -1,7 +1,9 @@
 """The *Vehicle data* widget also offers the plugins' own channels, named as their package describes them (``owndata.py``)."""
 
+import json
 import sqlite3
 
+import pytest
 from tests.test_row_values import _plugin, _save
 from tests.test_web import create_vehicle
 
@@ -187,4 +189,144 @@ def test_a_ticked_own_value_changes_the_mark_of_the_page_like_a_live_value(clien
         return client.get(f"/v/{vid}/live-state").json()["v"]
 
     first = mark({ticked: "1", rest: "1"})
-    assert mark({rest: "2"}) == first and mark({ticked: "2"}) != first
+    changed = mark({ticked: "2"})
+    assert changed != first
+    assert mark({"rows_a.out.soot": "2"}) != changed  # (a row may show what is stored under another name than its id)
+    assert mark({"rows_a.raw.soot": "41"}) == mark({"rows_a.raw.soot": "42"})  # an answer as the device gave it is never shown
+    with db.tx() as conn:
+        widgets.save(conn, vid, ["car_data"], {}, {"car_data"}, {"car_data": {"channels": "odometer_km"}})
+    assert mark({ticked: "3"}) == mark({ticked: "4"})  # no own value ticked
+
+
+def _rows_package(dsi=(), queries=(), rules=None, **manifest):
+    """A package with two ``items`` settings of own rows; ``sent`` is the line its service writes the name a row's value goes to."""
+    fields = [{"key": k, "type": t} for k, t in (("label", "text"), ("target", "interface"), ("unit", "text"), ("sent", "value"))]
+    settings = [{"type": "items", "key": key, "catalog": [], "custom": {"fields": fields}} for key in ("dsi", "queries")]
+    package = _package("x", "X", settings=settings, **manifest)
+    package["vals"] = {key: json.dumps({items.CUSTOM: list(rows)}) for key, rows in (("dsi", dsi), ("queries", queries))}
+    package["rules"] = json.dumps({rowsio.key_of(k): v for k, v in (rules or {}).items()})
+    return package
+
+
+def _listed(package, signals, **kw):
+    conn = _db()
+    for name, value in signals.items():
+        conn.execute("INSERT INTO vehicle_signals VALUES (1, ?, ?, '')", (name, value))
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(owndata.config, "language", lambda: "en")  # (the decimal sign of the expected values)
+        return {r["id"]: (r["label"], r["value"]) for r in owndata.rows(conn, 1, i18n.translator("en"), [package], **kw)}
+
+
+def test_raw_answers_are_never_offered():
+    got = _listed(_rows_package(), {"x.obd.raw.row_1": "621A", "adapter.RAW.row_2": "41", "raw": "1", "x.rawness": "2"})
+    assert list(got) == ["own.x.rawness"]
+
+
+def test_a_row_that_sends_its_value_under_a_name_of_its_own_is_listed_once():
+    row = {"id": "oil", "label": "Oil level", "unit": "%", "sent": "x.dsi.oil"}
+    package = _rows_package(dsi=[row], rules={"oil": "value / 10"})
+    once = {"own.oil": ("Oil level", "76 %")}
+    assert _listed(package, {"oil": "750", "x.dsi.oil": "76"}) == once  # what is sent there wins, and is not converted again
+    assert _listed(package, {"oil": "750"}) == {"own.oil": ("Oil level", "75 %")}  # nothing there yet: the raw value, converted
+    assert _listed(package, {"x.dsi.oil": "76"}) == {"own.x.dsi.oil": ("Oil level", "76 %")}
+    # the app keeps a row's raw value under the bare id only: a name with the prefix is a signal of its own
+    assert _listed(package, {"x.oil": "750", "x.dsi.oil": "76"}) == {"own.x.dsi.oil": ("Oil level", "76 %"), "own.x.oil": ("Oil", "750")}
+
+
+def test_the_raw_value_of_a_connected_row_is_not_offered():
+    package = _rows_package(queries=[{"id": "soot", "label": "Soot", "target": "dpf_soot_g", "sent": "dpf_soot_g"}])
+    assert _listed(package, {"soot": "390", "dpf_soot_g": "3.9"}) == {}
+
+
+def test_two_rows_with_one_id_keep_their_own_words():
+    package = _rows_package(
+        dsi=[{"id": "row_1", "label": "Cooling", "sent": "x.dsi.row_1"}],
+        queries=[{"id": "row_1", "label": "Soot", "target": "dpf_soot_g", "sent": "dpf_soot_g"}],
+    )
+    assert _listed(package, {"row_1": "true", "x.dsi.row_1": "true"}) == {"own.row_1": ("Cooling", "On")}
+
+
+def test_only_a_name_of_its_own_joins_a_row_and_a_tile_may_name_that_name():
+    foreign = _rows_package(dsi=[{"id": "oil", "label": "Oil", "sent": "other.oil"}])
+    assert set(_listed(foreign, {"oil": "1", "other.oil": "2"})) == {"own.oil", "own.other.oil"}
+    named = _rows_package(dsi=[{"id": "oil", "label": "Oil", "sent": "x.dsi.oil"}], tiles=[{"signal": "x.dsi.oil", "label": "Oil level"}])
+    assert _listed(named, {"oil": "1", "x.dsi.oil": "2"}, admin=False) == {"own.oil": ("Oil level", "2")}
+
+
+def test_the_line_the_app_or_the_manifest_fills_names_where_the_value_goes_too():
+    fields = [{"key": "out", "type": "value", "text": "x.custom.{id}", "unless": "target"}, {"key": "target", "type": "interface"}]
+    package = _package("x", "X", settings=[{"type": "items", "key": "r", "catalog": [], "custom": {"fields": fields}}])
+    package["vals"] = {"r": json.dumps({items.CUSTOM: [{"id": "oil"}]})}
+    assert _listed(package, {"oil": "75", "x.custom.oil": "76"}) == {"own.oil": ("Oil", "76")}
+    catalogue = [{"id": "gear", "label": "Gear", "fields": [{"key": "out", "type": "value", "default": "x.drive.gear"}]}]
+    package = _package("x", "X", settings=[{"type": "items", "key": "r", "catalog": catalogue}])
+    package["vals"] = {"r": json.dumps({"gear": {"on": True}})}
+    assert _listed(package, {"x.drive.gear": "4"}) == {"own.x.drive.gear": ("Gear", "4")}
+
+
+def test_two_plugins_with_the_same_row_id_both_keep_their_value(monkeypatch):
+    monkeypatch.setattr(owndata.config, "language", lambda: "en")
+    a = _rows_package(dsi=[{"id": "row_1", "label": "Cooling", "sent": "x.dsi.row_1"}])
+    b = {
+        **_package("y", "Y", settings=a["m"]["settings"]),
+        "vals": {"dsi": json.dumps({items.CUSTOM: [{"id": "row_1", "label": "Seat", "sent": "y.dsi.row_1"}]})},
+    }
+    conn = _db()
+    for name, value in (("row_1", "1.2"), ("x.dsi.row_1", "88"), ("y.dsi.row_1", "1.2")):
+        conn.execute("INSERT INTO vehicle_signals VALUES (1, ?, ?, '')", (name, value))
+    conn.execute("INSERT INTO signal_state VALUES (1, 'y', 'set', 'signals.row_1')")
+    got = {r["id"]: (r["label"], r["value"]) for r in owndata.rows(conn, 1, i18n.translator("en"), [a, b])}
+    assert got == {"own.x.dsi.row_1": ("Cooling", "88"), "own.row_1": ("Seat", "1.2")}
+    stopped = owndata.rows(conn, 1, i18n.translator("en"), [a, {**b, "active": 0}])
+    assert [r["id"] for r in stopped] == ["own.x.dsi.row_1"]
+
+
+def test_a_connected_row_hides_only_what_no_other_row_of_that_id_needs():
+    package = _rows_package(
+        queries=[{"id": "row_1", "label": "Soot", "target": "dpf_soot_g", "sent": "x.obd.soot"}], dsi=[{"id": "row_1", "label": "Cooling"}]
+    )
+    assert _listed(package, {"row_1": "90", "x.obd.soot": "3.9"}) == {"own.row_1": ("Cooling", "90")}
+
+
+def test_a_name_with_raw_is_not_where_the_value_goes_and_a_failing_expression_shows_nothing():
+    fields = [{"key": k, "type": t} for k, t in (("label", "text"), ("answer", "value"), ("sent", "value"))]
+    package = _package("x", "X", settings=[{"type": "items", "key": "r", "catalog": [], "custom": {"fields": fields}}])
+    package["vals"] = {"r": json.dumps({items.CUSTOM: [{"id": "soot", "label": "Soot", "answer": "x.raw.soot", "sent": "x.obd.soot"}]})}
+    assert _listed(package, {"soot": "390", "x.raw.soot": "621A", "x.obd.soot": "3.9"}) == {"own.soot": ("Soot", "3.9")}
+    broken = _rows_package(dsi=[{"id": "soot", "label": "Soot", "unit": "g"}], rules={"soot": "value | float / 100"})
+    assert _listed(broken, {"soot": "621ABE"}) == {}
+
+
+def test_a_tile_of_another_package_names_what_a_row_sends():
+    package = _rows_package(dsi=[{"id": "oil", "label": "Oil", "sent": "x.dsi.oil"}])
+    pages = _package("shows", "Shows", page={"items": [{"signal": "x.dsi.oil", "label": "Oil temperature", "unit": "°C"}]})
+    conn = _db()
+    for name, value in (("oil", "750"), ("x.dsi.oil", "76")):
+        conn.execute("INSERT INTO vehicle_signals VALUES (1, ?, ?, '')", (name, value))
+    [row] = owndata.rows(conn, 1, i18n.translator("en"), [package, pages], admin=False)
+    assert (row["id"], row["label"], row["value"]) == ("own.oil", "Oil temperature", "76 °C")
+
+
+def test_two_settings_with_one_row_id_both_keep_their_value():
+    package = _rows_package(dsi=[{"id": "row_1", "label": "Cooling", "sent": "x.dsi.row_1"}], queries=[{"id": "row_1", "label": "Soot"}])
+    assert _listed(package, {"row_1": "2", "x.dsi.row_1": "true"}) == {"own.row_1": ("Soot", "2"), "own.x.dsi.row_1": ("Cooling", "On")}
+
+
+def test_the_words_of_a_catalogue_row_are_for_its_own_id_and_a_tile_of_the_sent_name_wins():
+    catalogue = [{"id": "oil", "label": "Oil level", "fields": []}]
+    package = _package("x", "X", settings=[{"type": "items", "key": "r", "catalog": catalogue}])
+    assert _listed(package, {"oil": "750", "x.oil": "12"}) == {"own.oil": ("Oil level", "750"), "own.x.oil": ("Oil", "12")}
+    tiles = [{"signal": "oil", "label": "Oil sensor", "unit": "mV"}, {"signal": "x.dsi.oil", "label": "Oil level", "unit": "%"}]
+    package = _rows_package(dsi=[{"id": "oil", "sent": "x.dsi.oil"}], tiles=tiles)
+    assert _listed(package, {"oil": "750", "x.dsi.oil": "76"}) == {"own.oil": ("Oil level", "76 %")}
+
+
+def test_the_first_name_that_holds_a_value_is_where_a_row_sends_and_a_row_may_be_called_raw():
+    fields = [{"key": k, "type": t} for k, t in (("label", "text"), ("one", "value"), ("two", "value"))]
+    package = _package("x", "X", settings=[{"type": "items", "key": "r", "catalog": [], "custom": {"fields": fields}}])
+    package["vals"] = {"r": json.dumps({items.CUSTOM: [{"id": "raw", "label": "Raw", "one": "x.a.oil", "two": "x.b.oil"}]})}
+    assert _listed(package, {"raw": "1", "x.b.oil": "2"}) == {"own.raw": ("Raw", "2")}
+    conn = _db("raw")
+    before = owndata.marker(conn, 1, "own.raw")
+    conn.execute("UPDATE vehicle_signals SET value = '2'")
+    assert owndata.marker(conn, 1, "own.raw") != before

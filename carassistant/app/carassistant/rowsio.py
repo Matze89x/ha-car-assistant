@@ -75,7 +75,7 @@ def own_channels(manifest: dict, vals: dict | None) -> set[str]:
     for setting in manifest.get("settings", []):
         if setting.get("type") == "items" and setting.get("custom"):
             for got in items.parse((vals or {}).get(setting["key"])).get(items.CUSTOM) or []:
-                if isinstance(got, dict) and (channel := _channel(setting["custom"]["fields"], got)):
+                if isinstance(got, dict) and (channel := channel_of(setting["custom"]["fields"], got)):
                     found.add(channel)
     return found
 
@@ -145,7 +145,7 @@ def sweep_rules(conn: sqlite3.Connection) -> int:
                         isinstance(got, dict)
                         and got.get("id")
                         and got.get("kind") != items.HEADER
-                        and not _channel((setting.get("custom") or {}).get("fields", []), got)
+                        and not channel_of((setting.get("custom") or {}).get("fields", []), got)
                     ):
                         free.add(str(got["id"]))
             rules = transform.read(conn, addon["id"])
@@ -169,7 +169,8 @@ def _unit_of(channel: str) -> str:
     return unit[1] if unit else ""
 
 
-def _channel(spec: list[dict], got: dict) -> str:
+def channel_of(spec: list[dict], got: dict) -> str:
+    """The channel a row is set to by its ``interface`` field ("" while disconnected)."""
     return next((str(got.get(fd["key"]) or "") for fd in spec if fd["type"] == "interface" and got.get(fd["key"])), "")
 
 
@@ -190,7 +191,7 @@ def rows(addon: dict) -> list[dict]:
         for row in setting.get("catalog", []):
             got = value.get(row["id"])
             if isinstance(got, dict) and got.get("on") is True:
-                channel = row.get("interface") or _channel(row["fields"], got)
+                channel = row.get("interface") or channel_of(row["fields"], got)
                 out.append(
                     {"id": row["id"], "label": row.get("label") or row["id"], "channel": channel, "unit_text": str(got.get("unit") or "")}
                 )
@@ -200,7 +201,12 @@ def rows(addon: dict) -> list[dict]:
                 continue
             label = str(got.get("label") or got["id"])
             out.append(
-                {"id": str(got["id"]), "label": label, "channel": _channel(custom["fields"], got), "unit_text": str(got.get("unit") or "")}
+                {
+                    "id": str(got["id"]),
+                    "label": label,
+                    "channel": channel_of(custom["fields"], got),
+                    "unit_text": str(got.get("unit") or ""),
+                }
             )
     return out
 
