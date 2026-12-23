@@ -12,6 +12,10 @@
     if (t && t.form && !t.hasAttribute("data-no-dirty") && !/^(search|hidden)$/.test(t.type || "")) { dirtyAt = location.pathname; }
   }, true);
 
+  document.addEventListener("sortchange", function (e) {  // rows of a form moved and not saved yet: a page read again would put them back
+    if (e.target && e.target.closest && e.target.closest("form")) { dirtyAt = location.pathname; }
+  }, true);
+
   function busy() {
     var a = document.activeElement;
     if (dirtyAt === location.pathname || (a && /^(input|textarea|select)$/i.test(a.tagName))) { return true; }

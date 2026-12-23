@@ -131,10 +131,16 @@
         box.value = row.getAttribute("data-ch");
         box.checked = !row.hidden;
         box.row = row;
-        text.innerHTML = row.querySelector(".cd-l").innerHTML;  // our own escaped markup: the icon and the label of the row
+        var label = row.querySelector(".cd-l"), svg = label.querySelector("svg"), channel = row.getAttribute("data-channel");
+        if (svg) { text.appendChild(svg.cloneNode(true)); }
+        var name = make(text, "span", "wopt-name");  // the label, small below it the name it is sent under (two may have one label)
+        name.appendChild(document.createTextNode(label.textContent.trim()));
+        if (channel) { make(name, "small", "").textContent = channel; }
         box.addEventListener("change", function () { store(ticked().map(function (b) { return b.value; }).concat(away).join(",")); });
         line.appendChild(box);
         line.appendChild(text);
+        var value = row.querySelector(".cd-v");  // what it says right now
+        if (value) { make(line, "span", "wopt-val").textContent = value.textContent; }
         boxes.push(box);
       });
     });

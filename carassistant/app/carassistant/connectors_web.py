@@ -304,6 +304,7 @@ def api_root(request: Request):
             "scan-withdraw",  # ``POST .../scan-state`` with ``{"withdraw": "clear_faults" | "scan" | "all", "reason"}``: the plugin gives back the request that is open
             "scan-partial",  # a report of ONE control unit (or some): ``partial`` - the units it does not name keep their last reading
             "items-headers",  # an ``items`` setting with ``headers`` (headings between own rows), ``max_rows`` up to 60, own rows in order
+            "items-include",  # an ``items`` setting with ``include``: the rows of another one are drawn and sorted in its list (docs/plugins.md)
             "scan-modes",  # the buttons ``scan`` with ``mode`` quick / full and the command ``scan_unit``
             "rows",
             "fault-catalog-plugin",
@@ -831,10 +832,17 @@ def api_diag_session(request: Request, vehicle_id: int, data):
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
         addon_id = connectors.addon_for_token(conn, request.state.api_token["id"])
+    before = diagsession.get(vehicle_id)
     try:
         result = diagsession.post(vehicle_id, addon_id, data)
     except connectors.ApiError as exc:
         return _err(exc.code, exc.message, exc.status)
+    after = diagsession.get(vehicle_id)
+    if (
+        result["open"] and (after or {}).get("busy") == "scan" and (before or {}).get("busy") != "scan"
+    ):  # it began to read without a press of *Scan*
+        with db.tx() as conn:
+            scans.begun(conn, vehicle_id)
     return {"ok": True, **result}
 
 

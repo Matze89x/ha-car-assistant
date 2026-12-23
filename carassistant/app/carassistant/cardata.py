@@ -9,7 +9,7 @@ The rows come in this order, and that is the order in the widget:
 3. the single parts: one door, window, wheel or light, and the states a classic row has only while something is wrong (``_parts``)
 4. the plugins' own channels (``owndata.rows``)
 
-A row is ``{"id", "icon", "label", "value", "group", "on"}``. The id is what the stored choice names, so it never changes.
+A row is ``{"id", "channel", "icon", "label", "value", "group", "on"}``. The id is what the stored choice names, so it never changes.
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from .status import (
     alarm_state,
     closure_label,
     closures,
+    connected,
     coords,
     ignition,
     lock,
@@ -40,7 +41,20 @@ MAX_ROWS = 500  # the most lines the widget shows: every channel, every single p
 GROUPS: tuple[str, ...] = ("drive", "energy", "charge", "temp", "engine", "body", "other")
 _GROUP_OF = {
     **dict.fromkeys(
-        ("speed", "speed_limit", "heading_deg", "odometer_km", "ignition", "parking_brake", "lights", "place", "street", "position"),
+        (
+            "speed",
+            "speed_limit",
+            "heading_deg",
+            "odometer_km",
+            "ignition",
+            "parking_brake",
+            "lights",
+            "place",
+            "street",
+            "position",
+            "gear",
+            "engine_rpm",
+        ),
         "drive",
     ),
     **dict.fromkeys(
@@ -48,7 +62,10 @@ _GROUP_OF = {
         "energy",
     ),
     **dict.fromkeys(("battery", "charging", "plugged"), "charge"),
-    **dict.fromkeys(("outside", "cabin", "coolant", "oil_temp", "climate_on", "target_temp_c"), "temp"),
+    **dict.fromkeys(
+        ("outside", "cabin", "coolant", "oil_temp", "climate_on", "target_temp_c", "gearbox_oil_temp_c", "clutch_temp_c", "exhaust_temp_c"),
+        "temp",
+    ),
     **dict.fromkeys(
         (
             "oil_level",
@@ -68,6 +85,14 @@ _GROUP_OF = {
             "dpf_soot_warn_g",
             "dpf_soot_max_g",
             "oil_ash_max_g",
+            "boost_bar",
+            "rail_pressure_bar",
+            "air_mass_g_s",
+            "nox_ppm",
+            "dpf_temp_before_c",
+            "dpf_temp_after_c",
+            "dpf_pressure_hpa",
+            "dpf_regen_l_since",
         ),
         "engine",
     ),
@@ -99,7 +124,8 @@ class _Sheet:
         if ident in self.taken:
             return
         self.taken.add(ident)
-        self.out.append({"id": ident, "icon": CHANNEL_ICONS[channel], "label": label, "value": value})
+        name = ident if "." in ident else channel  # (the selection writes it small under the label: ``speed_kmh``, ``doors.front_left``)
+        self.out.append({"id": ident, "channel": name, "icon": CHANNEL_ICONS[channel], "label": label, "value": value})
 
     def raw(self, key: str) -> str:
         value = self.live.get(key, (None,))[0]
@@ -243,6 +269,19 @@ def _channels(s: _Sheet) -> None:
         ("dpf_soot_warn_g", "dpf_soot_warn_g", lambda v: f"{s.g(v, 1)} g"),
         ("dpf_soot_max_g", "dpf_soot_max_g", lambda v: f"{s.g(v, 1)} g"),
         ("oil_ash_max_g", "oil_ash_max_g", lambda v: f"{s.g(v, 1)} g"),
+        ("gearbox_oil_temp_c", "gearbox_oil_temp_c", s.temp),
+        ("clutch_temp_c", "clutch_temp_c", s.temp),
+        ("gear", "gear", lambda v: "R" if v < 0 else "N" if v == 0 else s.g(v)),
+        ("engine_rpm", "engine_rpm", lambda v: f"{s.g(round(v))} {t('cd.rpm')}"),
+        ("boost_bar", "boost_bar", lambda v: f"{s.g(s.units.p(v), 2)} {s.units.press_unit}"),
+        ("rail_pressure_bar", "rail_pressure_bar", lambda v: f"{s.g(round(s.units.p(v)))} {s.units.press_unit}"),
+        ("air_mass_g_s", "air_mass_g_s", lambda v: f"{s.g(v, 1)} g/s"),
+        ("exhaust_temp_c", "exhaust_temp_c", s.temp),
+        ("nox_ppm", "nox_ppm", lambda v: f"{s.g(round(v))} ppm"),
+        ("dpf_temp_before_c", "dpf_temp_before_c", s.temp),
+        ("dpf_temp_after_c", "dpf_temp_after_c", s.temp),
+        ("dpf_pressure_hpa", "dpf_pressure_hpa", lambda v: f"{s.g(v, 1)} hPa"),
+        ("dpf_regen_l_since", "dpf_regen_l_since", lambda v: f"{s.g(s.units.v(v), 1)} {s.units.vol_unit()}"),
     ):
         if (number := s.num(key)) is not None:
             add(name, write(number))
@@ -313,6 +352,35 @@ def _parts(s: _Sheet) -> None:
         add("warnings", "warnings", "0")
     if point := coords(s.raw("position")):
         add("position", "position", f"{point[0]:.5f}, {point[1]:.5f}")
+
+
+# the tile *Engine and gearbox*, the most wanted first: two of the values the car reports show at once, two more from "standard", the rest only "detailed".
+# Each with a SHORT label: the tile is narrow on a phone, and it already says that this is about engine and gearbox
+POWERTRAIN: dict[str, str] = {
+    "gearbox_oil_temp_c": "pt.gearbox_oil",
+    "gear": "pt.gear",
+    "engine_rpm": "pt.rpm",
+    "clutch_temp_c": "pt.clutch",
+    "boost_bar": "pt.boost",
+    "exhaust_temp_c": "pt.exhaust",
+}
+_RUNNING_ONLY = ("gear", "engine_rpm", "boost_bar")
+
+
+def pick(live: Live, t: Translator, names: tuple[str, ...]) -> list[dict]:
+    """The rows of the named channels the car reports, in the order asked for, written like in the widget *Car data*."""
+    sheet = _Sheet(live, t, "L")
+    _channels(sheet)
+    got = {row["id"]: row for row in sheet.out}
+    return [got[name] for name in names if name in got]
+
+
+def powertrain(live: Live, t: Translator) -> list[dict]:
+    """The rows of the tile *Engine and gearbox*, each with the level of detail from which it shows (1 = always). With the ignition off - or a car silent for
+    half an hour - what only holds for a running engine is left out (the last report of a car that was just switched off still says 2000 rpm and a gear)."""
+    stopped = ignition(live) is False or connected(live) is False
+    names = tuple(n for n in POWERTRAIN if not (stopped and n in _RUNNING_ONLY))
+    return [{**row, "label": t(POWERTRAIN[row["id"]]), "level": 1 + i // 2} for i, row in enumerate(pick(live, t, names))]
 
 
 def rows(

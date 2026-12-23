@@ -72,6 +72,7 @@ def test_estimated_range_from_refuelling(conn, vehicle):
     est = fuelstats.estimate_range(conn, _car(conn, vehicle))
     assert est["since"] == 200 and round(est["per100"], 1) == 8.0
     assert est["km"] == 425  # 50 l / 8 * 100 - 200
+    assert est["pct"] == 68 and est["liters"] == 34.0  # (what the dashboard draws as the hatched bar)
 
 
 def test_estimated_range_needs_data(conn, vehicle):

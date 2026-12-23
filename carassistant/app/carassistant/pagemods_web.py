@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from urllib.parse import urlencode
 
@@ -10,6 +11,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from . import (
     addons,
+    addonurl,
     assets,
     auth_web,
     codingimport,
@@ -21,8 +23,10 @@ from . import (
     framehead,
     frametheme,
     i18n,
+    icons,
     navigation,
     pagemods,
+    sources,
 )
 from .web import app, form_dict, go, render, vehicle_ctx, vehicle_or_404
 
@@ -192,6 +196,55 @@ def _cell(field: dict, value) -> str:
     return f"{value} {field['unit']}" if field.get("unit") else str(value)
 
 
+def _manage_buttons(conn, request: Request, vehicle, page: dict) -> list[dict]:
+    """``manage`` of a page: the buttons the PACKAGE puts at its top right - to a page of the app of this car, to the web, or to the settings of a plugin
+    of this car (only for who may change them, and only while that plugin is installed)."""
+    from .connectors_web import _may_manage
+
+    lang = config.language()
+    out = []
+    for link in page.get("manage") or []:  # (at most three)
+        words = (link.get("l10n") or {}).get(lang) or (link.get("l10n") or {}).get(lang.split("-")[0]) or {}
+        button = {"label": words.get("label") or link["label"], "web": False}
+        if link.get("url"):
+            button.update(href=link["url"], web=True, icon="open-in-new")
+        elif link.get("app"):
+            button.update(href=f"/v/{vehicle['slug']}/{link['app']}", icon="arrow-right")
+        else:
+            row = conn.execute(
+                "SELECT id, kind, manifest FROM vehicle_addons WHERE vehicle_id = ? AND addon_id = ? AND status != 'missing'",
+                (vehicle["id"], link["plugin"]),
+            ).fetchone()
+            if row is None or not _may_manage(request):
+                continue
+            tail = "/settings" + (f"#tab-{link['tab']}" if link.get("tab") else "")
+            button.update(
+                href=addonurl.path(row["kind"], vehicle["slug"], row["id"], tail), icon=_tab_icon(row["manifest"], link.get("tab"))
+            )
+        if link.get("icon") in icons.ICONS:  # (the package's own choice; a name the app does not know keeps the usual one)
+            button["icon"] = link["icon"]
+        out.append(button)
+    return out
+
+
+def _tab_icon(manifest: str, tab: str | None) -> str:
+    """The icon of the settings tab a ``manage`` button opens (without one, or for the whole settings page: the gear)."""
+    try:
+        fields = json.loads(manifest).get("settings") or []
+    except (ValueError, AttributeError):
+        fields = []
+    return next((f["icon"] for f in fields if tab and f.get("type") == "tab" and f.get("id") == tab and f.get("icon")), "settings")
+
+
+def _own_package(conn, vid: int, addon_id: str) -> bool:
+    """An integration of the person's own: not from the standard source (another source, or a file)."""
+    row = conn.execute(
+        "SELECT s.url FROM vehicle_addons a LEFT JOIN sources s ON s.id = a.source_id WHERE a.vehicle_id = ? AND a.addon_id = ?",
+        (vid, addon_id),
+    ).fetchone()
+    return row is None or row["url"] != sources.DEFAULT_URL
+
+
 def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=None, error=None, edit_id=None, status=200):
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
@@ -199,12 +252,15 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
         page = pagemods.page_of(mod, page_id) if mod else None
         if mod is None or page is None:
             return go(request, f"/v/{vid}/integrations", "addon.err_id")
+        request.state.no_help = _own_package(conn, vid, addon_id)  # no (?) on the pages of an own integration (the owner, 2026-12)
         if (
             page.get("kind") == "frame"
         ):  # the page of the package IS the page: opened as a whole window with the head of Car Assistant on it
             return RedirectResponse(_frame_address(request, conn, vehicle, page), status_code=303)
         if page.get("kind") in addons.DRAWN_KINDS:  # the emergency card and its checklists: drawn by the app from the data of the car
-            return emergency_web.show(request, conn, vehicle, mod, page, section_tabs(vehicle, mod, page))
+            return emergency_web.show(
+                request, conn, vehicle, mod, page, section_tabs(vehicle, mod, page), _manage_buttons(conn, request, vehicle, page)
+            )
         if page.get("kind") == "chart":
             from . import seriesdata
 
@@ -220,6 +276,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 request,
                 "chart_page.html",
                 **vehicle_ctx(conn, vehicle, navigation.X + addon_id),
+                manage=_manage_buttons(conn, request, vehicle, page),
                 hide_hero=True,
                 mod=mod,
                 page=page,
@@ -364,6 +421,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 request,
                 "_table_rows.html" if part else "table_page.html",
                 more=more,
+                manage=[] if part else _manage_buttons(conn, request, vehicle, page),
                 **vehicle_ctx(conn, vehicle, navigation.X + addon_id),
                 hide_hero=True,
                 mod=mod,
@@ -410,6 +468,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 request,
                 "text_page.html",
                 **vehicle_ctx(conn, vehicle, navigation.X + addon_id),
+                manage=_manage_buttons(conn, request, vehicle, page),
                 hide_hero=True,
                 mod=mod,
                 page=page,
@@ -433,6 +492,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 request,
                 "display_page.html",
                 **vehicle_ctx(conn, vehicle, navigation.X + addon_id),
+                manage=_manage_buttons(conn, request, vehicle, page),
                 hide_hero=True,
                 mod=mod,
                 page=page,
@@ -458,6 +518,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
                 request,
                 "plan_page.html",
                 **vehicle_ctx(conn, vehicle, navigation.X + addon_id),
+                manage=_manage_buttons(conn, request, vehicle, page),
                 hide_hero=True,
                 mod=mod,
                 page=page,
@@ -469,6 +530,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             )
         raw = request.query_params.get("reveal", "")
         ctx = _context(conn, vehicle, mod, page, int(raw) if raw.isdigit() else None)
+        ctx["manage"] = _manage_buttons(conn, request, vehicle, page)
     response = render(request, "module_page.html", status=status, form=form or {}, error=error, edit_id=edit_id, **ctx)
     if ctx["reveal"] is not None:
         response.headers["Cache-Control"] = "no-store"  # a page that shows an access code is never kept

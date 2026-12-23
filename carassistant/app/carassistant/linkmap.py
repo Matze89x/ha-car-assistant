@@ -44,6 +44,7 @@ AREA_OF_KEY = {
     "oil_level_pct": "service", "washer_low": "service", "coolant_low": "service", "brake_fluid_low": "service", "brake_pad_warning": "service", "additive_level_pct": "service", "oil_warning": "service", "adblue_level_pct": "service", "adblue_range_km": "service",
     "dpf_soot_g": "service", "dpf_regen_km_since": "service", "dpf_regen_h_since": "service", "dpf_regen_aborted": "service", "oil_ash_g": "service",
     "dpf_soot_warn_g": "service", "dpf_soot_max_g": "service", "oil_ash_max_g": "service",
+    "nox_ppm": "service", "dpf_temp_before_c": "service", "dpf_temp_after_c": "service", "dpf_pressure_hpa": "service", "dpf_regen_l_since": "service",
 }  # fmt: skip
 
 # the fixed areas: key, icon, colour chip (the same tints as the module chips)

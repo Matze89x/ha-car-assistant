@@ -16,7 +16,7 @@
 {% set acts %}<div class="sh-acts">{{ press(link_btns.disconnect, 'close', _('btn.cancel')) }}</div>{% endset %}
 {{ status_tile('off', _('dgs.title'), _('dgs.connecting'), _('dgs.connecting_sub'), plug_ring('car-wrench', true), 'car-wrench', '', 'sh-live', acts) }}
 {% else %}
-{% set acts %}<div class="sh-acts">{{ press(link_btns.connect, 'car-wrench', _('dgs.again') if state == 'failed' else _('dgs.connect'), 'primary', ign is false) }}{% if ign is false %}<p class="dg-hint">{{ icon('alert-outline', 14) }}<span>{{ _('addon.scan_ignition') }}</span></p>{% endif %}</div>{% endset %}
+{% set acts %}<div class="sh-acts">{{ press(link_btns.connect, 'car-wrench', _('dgs.again') if state == 'failed' else _('dgs.connect'), 'primary') }}{% if ign is false %}<p class="dg-hint">{{ icon('alert-outline', 14) }}<span>{{ _('addon.scan_ignition') }}</span></p>{% endif %}</div>{% endset %}
 {% if state == 'failed' %}
 {% set why = {'no_adapter': _('dgs.r.no_adapter'), 'no_car': _('dgs.r.no_car'), 'lost': _('dgs.r.lost'), 'refused': _('dgs.r.refused')} %}
 {{ status_tile('soon', _('dgs.title'), _('dgs.failed'), why.get(sess.reason) or why['lost'], plug_ring('alert-outline', arc='soon'), 'car-wrench', '', 'sh-live', acts) }}
@@ -26,7 +26,7 @@
 <section class="card dg-card dg-term"><h2>{{ icon('card-text-outline', 20) }} {{ _('dgs.log') }}</h2>
   <div class="dbg-log dg-log" role="log">{% for l in sess.lines|reverse %}<div id="dl-{{ l.i }}" class="dbg-line dg-{{ l.d }}{{ ' lv-warn' if l.d == 'warn' }}"><span class="dbg-ts">{{ l.at.strftime('%H:%M:%S') }}</span><span class="dbg-lv">{% if l.d == 'help' %}{{ icon('help-circle-outline', 16) }}{% else %}{{ {'tx': '→', 'rx': '←', 'info': '·', 'warn': '!', 'app': '▸'}[l.d] }}{% endif %}</span>{% if l.d == 'help' %}<div class="dbg-msg">{% for row in l.t.split('\n') %}{% if row.startswith('# ') %}<b class="dg-h">{{ row[2:] }}</b>{% elif '|' in row %}{% set cmd, what = row.split('|', 1) %}<span class="dg-hr"><code class="{{ 'dg-nr' if cmd.startswith('=') else 'dg-cmd' }}">{{ cmd.lstrip('=') }}</code><span>{{ what }}</span></span>{% elif row %}<span class="dg-p">{{ row }}</span>{% endif %}{% endfor %}</div>{% else %}<span class="dbg-msg">{{ l.t }}</span>{% endif %}</div>{% endfor %}</div>
   {% if state == 'connected' and link_btns.send %}<form class="dg-send" data-cmd="send" method="post" action="{{ base }}/v/{{ v.slug }}/plugins/{{ link_btns.send.addon }}/button/{{ link_btns.send.button }}">
-    <div class="jin"><input type="text" name="line" maxlength="40" required autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="send" aria-label="{{ _('dgs.type') }}" placeholder="{{ _('dgs.type') }}"><span class="jin-hex"><button type="submit" class="jin-a jin-open" title="{{ _('dgs.send') }}" aria-label="{{ _('dgs.send') }}">{{ icon('keyboard-return', 20) }}</button></span></div>
+    <div class="jin"><input type="text" name="line" maxlength="40" required autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" aria-label="{{ _('dgs.type') }}" placeholder="{{ _('dgs.type') }}"><span class="jin-hex"><button type="submit" class="jin-a jin-open" title="{{ _('dgs.send') }}" aria-label="{{ _('dgs.send') }}">{{ icon('keyboard-return', 20) }}</button></span></div>
   </form>{% endif %}
 </section>
 {% endif %}

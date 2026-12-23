@@ -59,7 +59,7 @@ def test_the_warning_window_counts_three_seconds_cancel_sends_nothing_and_yes_se
         click(b, "form[data-cmd-dialog] button")  # the first control unit with fault codes
         win = _wait(b, lambda s: s["open"])
         assert win["open"], ("a tap opens the warning window", win)
-        assert win["unit"] and win["codes"] >= 1 and win["lines"] == 4, ("it names the unit with its codes and says what happens", win)
+        assert win["unit"] and win["codes"] >= 1 and win["lines"] == 5, ("it names the unit with its codes and says what happens", win)
         assert win["inside"], ("the window stays on the screen", win)
         assert win["cancelFocused"], ("Cancel has the focus, not the button that clears", win)
         assert win["yes"] and win["yes"]["disabled"] and "(" in win["yes"]["text"], (

@@ -32,11 +32,11 @@
   </div>
   {% if hero_range %}
   <div class="range-block st-{{ hero_range.state or 'ok' }}">
-    <div class="range-top"><div class="range-km">{% if hero_range.estimated %}≈ {% endif %}{{ fnum(units.d(hero_range.km)) }}<span class="unit">{{ units.dist_unit }}</span></div>{% if hero_range.pct is not none %}<div class="range-pct">{{ icon('plug' if energy_mode == 'charge' else 'gas-station', 17) }}<span>{{ hero_range.pct }} % {{ _('tile.fuel_level') }}</span></div>{% endif %}</div>
-    {% if hero_range.pct is not none %}<div class="bar"><i class="bar-fill" style="width: {{ hero_range.pct }}%"></i></div>{% endif %}
-    <div class="range-foot">
-      <div class="range-sub">{% if hero_range.liters %}{{ _('hero.liters', l=fnum(units.v(hero_range.liters, hero_range.unit), 1), u=units.vol_unit(hero_range.unit)) }} · {% endif %}{% if hero_range.estimated %}{{ _('hero.estimated') }}{% elif hero_range.liters %}{{ _('hero.src_short') }}{% else %}{{ _('hero.range_src') }}{% endif %}</div>
-      {% if hero_range.when %}<div class="range-sub range-last">{{ _('hero.last', when=hero_range.seen) }}</div>{% endif %}
+    <div class="range-top"><div class="range-km">{% if hero_range.estimated %}<span class="approx">≈</span>{% endif %}{{ fnum(units.d(hero_range.km)) }}<span class="unit">{{ units.dist_unit }}</span></div>{% set pct = hero_range.est_pct if hero_range.estimated else hero_range.pct %}{% if pct is not none %}<div class="range-pct">{{ icon('plug' if energy_mode == 'charge' else 'gas-station', 17) }}<span>{% if hero_range.estimated %}≈ {{ pct }} %{% else %}{{ pct }} % {{ _('tile.fuel_level') }}{% endif %}</span></div>{% endif %}</div>
+    {% if pct is not none %}<div class="bar{{ ' bar-est' if hero_range.estimated }}"><i class="bar-fill" style="width: {{ pct }}%"></i></div>{% endif %}
+    <div class="range-foot{{ ' range-foot-two' if hero_range.estimated }}">{# an estimate has two facts on each side: each on a line of its own #}
+      <div class="range-sub">{% set liters = hero_range.est_liters if hero_range.estimated else hero_range.liters %}{% if liters %}<span>{{ _('hero.liters', l=fnum(units.v(liters, hero_range.unit), 1), u=units.vol_unit(hero_range.unit)) }}</span>{% if not hero_range.estimated %} · {% endif %}{% endif %}{% if hero_range.estimated %}<span>{{ _('hero.estimated') }}</span>{% elif hero_range.liters %}{{ _('hero.src_short') }}{% else %}{{ _('hero.range_src') }}{% endif %}</div>
+      {% if hero_range.when %}<div class="range-sub range-last">{{ _('hero.last', when=hero_range.seen.replace(' ', '\xa0')) }}</div>{% elif hero_range.estimated and hero_range.since %}<div class="range-sub range-last"><span>{{ fnum(units.d(hero_range.since)) }} {{ units.dist_unit }}</span><span>{{ _('hero.since_full') }}</span></div>{% endif %}
     </div>
     {% if hero_range.electric_range is defined and hero_range.electric_range is not none %}<div class="range-foot"><div class="range-sub">{{ _('hero.electric_range', n=fnum(units.d(hero_range.electric_range)), u=units.dist_unit) }}</div></div>{% endif %}
   </div>

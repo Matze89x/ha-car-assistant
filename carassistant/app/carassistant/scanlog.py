@@ -87,14 +87,17 @@ def context(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = No
         return {}
 
 
+STANDING_KMH = 7  # up to this the car counts as standing: a GPS fix of a parked car can read a few km/h
+
+
 def driving(ign: bool | None, speed: float | None, trip: bool, live_age: int | None) -> bool:
-    """Is the car driving? Only with the ignition ON (an unknown ignition says nothing): a running trip or a speed above zero; the speed being unknown, fresh live signals count.
-    A car that stands with the ignition on (speed known and zero, no trip) is not driving - that is how a diagnosis is done."""
+    """Is the car driving? Only a hint and a note in the request log: nothing is refused for it. Only with the ignition ON (an unknown ignition says nothing). A known speed
+    says it alone - a drive stays "running" for minutes after the car stopped; without a speed a running trip or fresh live signals count."""
     if ign is not True:
         return False
-    if trip or (speed is not None and speed > 0):
-        return True
-    return speed is None and live_age is not None
+    if speed is not None:
+        return speed > STANDING_KMH
+    return trip or live_age is not None
 
 
 def _prune(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None) -> None:

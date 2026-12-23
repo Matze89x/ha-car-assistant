@@ -914,6 +914,7 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
                 conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
                 design_pages.seed(conn, vid)
             shots = {"rings": "diagrams?g=rings", "bars": "diagrams?g=bars", "numbers": "diagrams?g=numbers", "tiles": "tiles", "table": "table", "chart": "chart"}
+            shots |= {"entries": "entries", "values": "values", "manual": "manual"}  # (docs/plugin-gallery.md)
             for name, path in shots.items():
                 b.open(f"{base}/v/{DIESEL}/pages/design-pages-integration/{path}", 1000, 1200, 1, settle=1.8)
                 x, y, w, h = b.run(

@@ -1108,7 +1108,7 @@ document.addEventListener("click", function (event) {
   function locate() {  // where the dragged item would land: before or after the item whose middle is nearest to the pointer
     var all = itemsOf(drag.row), rects = all.map(function (el) { return el.getBoundingClientRect(); }), best = -1, near = Infinity;
     all.forEach(function (el, i) {
-      if (el === drag.row) { return; }
+      if (el === drag.row || el.hidden) { return; }  // (a row its condition hides has no place on the screen)
       var d = Math.hypot(drag.x - (rects[i].left + rects[i].width / 2), drag.y - (rects[i].top + rects[i].height / 2));
       if (d < near) { near = d; best = i; }
     });
@@ -1170,7 +1170,7 @@ document.addEventListener("click", function (event) {
     var grip = e.target.closest && e.target.closest("[data-sort-item] .grip"), keys = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
     if (!grip || !keys[e.key]) { return; }
     e.preventDefault();
-    var row = grip.closest("[data-sort-item]"), all = itemsOf(row), i = all.indexOf(row), other = all[i + keys[e.key]];
+    var row = grip.closest("[data-sort-item]"), all = itemsOf(row).filter(function (el) { return !el.hidden; }), i = all.indexOf(row), other = all[i + keys[e.key]];
     if (!other) { return; }
     relocate(row, other, keys[e.key] < 0);
     changed(row.closest("[data-sortable]"));
@@ -1340,23 +1340,36 @@ document.addEventListener("sortchange", function (e) {
 (function () {
   var form = document.querySelector(".set-form");
   if (!form) { return; }
+  // The fields of the form by name, collected once per run of apply(): a page with a hundred rows asks a few hundred times, and a search of the whole
+  // form for each question cost a tablet a noticeable moment on every keystroke.
+  var byName = null;
+  function named(name) {
+    if (!byName) {
+      byName = Object.create(null);
+      Array.prototype.forEach.call(form.querySelectorAll("[name]"), function (el) { var n = el.getAttribute("name"); (byName[n] || (byName[n] = [])).push(el); });
+    }
+    return byName[name] || [];
+  }
   function current(key) {
-    var els = form.querySelectorAll('[name="' + key + '"]');
+    var els = named(key);
     if (!els.length) {  // a value that has no input (a status line): the value the page drew for it
       var shown = form.querySelector('[data-setting="' + key + '"]');
       return shown ? (shown.getAttribute("data-setting-value") || "") : "";
     }
     var el = els[0];
     if (el.type === "checkbox") { return el.checked ? "1" : "0"; }
-    if (el.type === "radio") { var on = form.querySelector('[name="' + key + '"]:checked'); return on ? on.value : ""; }
+    if (el.type === "radio") { var on = Array.prototype.filter.call(els, function (e) { return e.checked; })[0]; return on ? on.value : ""; }
     return el.value;
   }
   function picked(key) {  // a multiselect is a row of boxes named <key>__<value>: the ticked ones; any other setting is its one value
-    if (form.querySelector('[name="' + key + '"]')) { return [current(key)]; }
-    var out = [], boxes = form.querySelectorAll('[name^="' + key + '__"]');
-    if (!boxes.length) { return [current(key)]; }
-    Array.prototype.forEach.call(boxes, function (b) { if (b.checked) { out.push(b.getAttribute("name").slice(key.length + 2)); } });
-    return out;
+    if (named(key).length) { return [current(key)]; }
+    var out = [], boxes = 0, prefix = key + "__", n;
+    for (n in byName) {
+      if (n.lastIndexOf(prefix, 0) !== 0) { continue; }
+      boxes += byName[n].length;
+      if (byName[n][0].checked) { out.push(n.slice(prefix.length)); }
+    }
+    return boxes ? out : [current(key)];
   }
   function holds(c) {
     var i, p;
@@ -1374,7 +1387,7 @@ document.addEventListener("sortchange", function (e) {
     var i, el, v;
     if (c.all) { for (i = 0; i < c.all.length; i++) { if (!rowHolds(c.all[i], base)) { return false; } } return true; }
     if (c.any) { for (i = 0; i < c.any.length; i++) { if (rowHolds(c.any[i], base)) { return true; } } return false; }
-    el = form.querySelector('[name="' + base + c.key + '"]');
+    el = named(base + c.key)[0];
     v = el ? el.value : "";
     if (c.equals !== undefined) { return v === c.equals; }
     if (c.not !== undefined) { return v !== c.not; }
@@ -1382,7 +1395,9 @@ document.addEventListener("sortchange", function (e) {
     if (c.not_in) { return c.not_in.indexOf(v) < 0; }
     return true;
   }
-  function apply() {
+  function apply(event) {
+    if (event && event.carRenumber) { return; }  // (the rows of a list are being numbered again, fields.js: one run follows when all of them are through)
+    byName = null;  // the fields may have been added, taken away or renamed since the last run
     Array.prototype.forEach.call(form.querySelectorAll("[data-rowif]"), function (box) {
       try { box.hidden = !rowHolds(JSON.parse(box.getAttribute("data-rowif")), box.getAttribute("data-rowif-base")); } catch (e) { box.hidden = false; }
     });
@@ -2078,7 +2093,7 @@ document.querySelectorAll("select[data-land]").forEach((sel) => {
 document.addEventListener("keydown", function (e) {
   var el = e.target;
   if (e.key !== "Enter" || e.defaultPrevented || e.isComposing || !el || !el.form || el.tagName !== "INPUT" || /^(button|submit|checkbox|radio|file)$/.test(el.type)) { return; }
-  var save = el.form.querySelector(".form-bar button.primary"), first = el.form.querySelector("button:not([type]), button[type=submit]");
+  var save = el.form.querySelector(".form-bar button.primary:not([type=button])"), first = el.form.querySelector("button:not([type]), button[type=submit]");
   if (!save || !first || first === save) { return; }
   e.preventDefault();
   if (el.form.requestSubmit) { el.form.requestSubmit(save); } else { save.click(); }

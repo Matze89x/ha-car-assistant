@@ -76,7 +76,7 @@ MAX_OPTIONS = 30
 MAX_PACKAGE = 100_000
 MAX_MANIFEST = 90_000
 MAX_STORED = 2_000_000  # a manifest the app cleaned and stored itself is LONGER than the file it came from (defaults written out)
-MAX_OFFERS = 60  # interfaces one setting of the type ``interfaces`` may offer
+MAX_OFFERS = 60  # interfaces one setting of the type ``interfaces`` may NAME in ``offers``; without a list it offers all that have a name
 OUTPUT_MAX = 60_000  # the most characters a read-only text box (``textarea`` + ``readonly``) holds
 MAX_TABS = 12  # tabs of a settings page; they do not count as fields
 
@@ -955,6 +955,14 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
         for p in (raw if isinstance(raw, list) else [])[:MAX_PAGES]
         if isinstance(p, dict) and isinstance(p.get("id"), str) and isinstance(p.get("needs_plugin"), str) and ID.match(p["needs_plugin"])
     }
+    manage = {
+        p["id"]: got
+        for p in (raw if isinstance(raw, list) else [])[:MAX_PAGES]
+        if isinstance(p, dict) and isinstance(p.get("id"), str) and (got := _manage_links(p.get("manage")))
+    }
+    for page in pages:  # ``"manage"``: the buttons at the top right of an app-drawn page (a frame page draws its own)
+        if page["id"] in manage and page.get("kind") != "frame":
+            page["manage"] = manage[page["id"]]
     for page in pages:  # ``"needs_plugin": "<id>"``: shown only while that plugin is installed, switched on and (with a service) approved
         if page["id"] in needs:
             page["needs_plugin"] = needs[page["id"]]
@@ -964,6 +972,59 @@ def clean_pages(raw, service: dict | None = None) -> list[dict]:
         if page["id"] in hidden:
             page["hidden"] = True
     return pages
+
+
+APP_PATH = re.compile(r"[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_.-]*)*(\?[A-Za-z0-9_=&.-]*)?(#[A-Za-z0-9_-]*)?")
+ICON_NAME = re.compile(r"[a-z0-9-]{1,40}")
+
+
+def _web_url(value) -> str:
+    """An address of the web for a button: http or https, a host, no log-in inside it, nothing that could break out of an attribute."""
+    if (
+        not isinstance(value, str)
+        or len(value) > 300
+        or not value.startswith(("https://", "http://"))
+        or any(c in value for c in " \"'<>\\\n\r\t")
+    ):
+        return ""
+    try:
+        parts = urlsplit(value)
+        _port = parts.port  # (raises for a port that is none)
+    except ValueError:
+        return ""
+    return value if parts.hostname and not parts.username and not parts.password else ""
+
+
+def _button_target(item: dict) -> dict | None:
+    """What a button opens - exactly ONE of: ``plugin`` (with ``tab``): the settings of a plugin of the car; ``app``: a page of the app of this car
+    (``trips``, ``pages/<id>/<page>``); ``url``: an address of the web."""
+    given = [k for k in ("plugin", "app", "url") if k in item]
+    if len(given) != 1:
+        return None
+    if given == ["plugin"]:
+        if not isinstance(item["plugin"], str) or not ID.match(item["plugin"]):
+            return None
+        tab = item.get("tab") if isinstance(item.get("tab"), str) and KEY.match(item["tab"]) else ""
+        return {"plugin": item["plugin"], "tab": tab}
+    if given == ["app"]:
+        path = item["app"].removeprefix("/") if isinstance(item["app"], str) else ""
+        return {"app": path} if len(path) <= 120 and APP_PATH.fullmatch(path) else None
+    url = _web_url(item["url"])
+    return {"url": url} if url else None
+
+
+def _manage_links(raw) -> list[dict]:
+    """``"manage"`` of a page: the buttons at its top right, at most three - ``{"label", "l10n"?, "icon"?}`` with one target (``_button_target``)."""
+    out: list[dict] = []
+    for item in raw if isinstance(raw, list) else []:
+        if not isinstance(item, dict) or not (target := _button_target(item)) or not (label := _text(item, "label", 40)):
+            continue
+        words = _l10n(item.get("l10n"), {"label": 40})
+        icon = item.get("icon") if isinstance(item.get("icon"), str) and ICON_NAME.fullmatch(item["icon"]) else ""
+        out.append({**target, "label": label, **({"icon": icon} if icon else {}), **({"l10n": words} if words else {})})
+        if len(out) == 3:
+            break
+    return out
 
 
 MAX_DISPLAY_ITEMS = 24  # per group (a page without groups: per page)
@@ -1834,10 +1895,11 @@ def clean_offers(raw) -> list[str]:
     for name in raw if isinstance(raw, list) else []:
         if isinstance(name, str) and name in connectors.CLAIMABLE and name != "measured_at" and name not in picked:
             picked.append(name)
-    if not picked:
-        picked = [s.field for s in habridge_slots.SLOTS if s.field in connectors.KNOWN and s.field != "measured_at"]
-        picked = list(dict.fromkeys(picked))
-    return picked[:MAX_OFFERS]
+    if picked:
+        return picked[:MAX_OFFERS]
+    return list(
+        dict.fromkeys(s.field for s in habridge_slots.SLOTS if s.field in connectors.KNOWN and s.field != "measured_at")
+    )  # (never cut)
 
 
 def channel_label(name: str, t) -> str:
@@ -1932,7 +1994,7 @@ def auto_offers(manifest: dict) -> list[str]:
         for row in f.get("catalog", []) if f.get("type") == "items" else []:
             if row.get("interface"):
                 fixed |= {row["interface"], *claims.overlapping(row["interface"])}
-    return [n for n in dict.fromkeys(names) if n in connectors.KNOWN and n != "measured_at" and n not in fixed][:MAX_OFFERS]
+    return [n for n in dict.fromkeys(names) if n in connectors.KNOWN and n != "measured_at" and n not in fixed]
 
 
 def with_interface_menu(manifest: dict, lang: str = "en") -> dict:
@@ -2353,6 +2415,7 @@ def clean_setting_fields(raw) -> list[dict]:
         if cond:
             field["show_if"] = cond
         fields.append(field)
+    item_rows.link_includes(fields)  # a list drawn and sorted inside another one (``include``)
     return fields
 
 
@@ -3278,10 +3341,75 @@ def _number(raw: str, f: dict) -> str | None:
     return str(min(high if high is not None else number, max(low if low is not None else number, number)))
 
 
-def check_settings(manifest: dict, form: dict, old: dict, taken: dict[str, str] | None = None) -> dict[str, str]:
+def taken_by_other_lists(manifest: dict, values: dict, key: str, form: dict) -> dict[str, str]:
+    """``{interface: name of the list}`` of what the OTHER lists (settings of the type ``items``) of this package fill. A list that is not shown
+    (``show_if``, looked at in ``form``) fills nothing."""
+    out: dict[str, str] = {}
+    heading = ""  # (a list without a label of its own stands under the heading before it)
+    drawn_in = {f.get("include") for f in manifest.get("settings", [])}  # (such a list has no place of its own: its row is named)
+    for f in manifest.get("settings", []):
+        if f["type"] in ("section", "tab"):
+            heading = f.get("label", "") if f["type"] == "section" else ""
+        if f["type"] != "items" or f["key"] == key or not _is_shown(f, manifest, form):
+            continue
+        title = "" if f["key"] in drawn_in else f.get("label", "").replace("\u200b", "").strip() or heading
+        for (_row, name), row_label in item_rows.filled_here(f, values.get(f["key"])).items():
+            out.setdefault(name, title or row_label)
+    return out
+
+
+def _as_form(manifest: dict, values: dict) -> dict:
+    """Stored settings as the form that would send them, for a ``show_if``."""
+    form: dict = {}
+    for f in manifest.get("settings", []):
+        value = values.get(f["key"])
+        if f["type"] == "bool":
+            if str(value) == "1":
+                form[f["key"]] = "1"
+        elif f["type"] == "multiselect":
+            form.update({f"{f['key']}__{x}": "1" for x in str(value or "").split(",") if x})
+        elif isinstance(value, str):
+            form[f["key"]] = value
+    return form
+
+
+def mark_rows(manifest: dict, shown: dict, saved: dict, filled: dict[str, str]) -> None:
+    """What the settings page needs beside each list of rows: what the other lists fill, what is stored (a field written once stays) and what other
+    plugins send already. Written into the fields of this request's copy of the manifest."""
+    form = _as_form(manifest, shown)
+    for f in manifest.get("settings", []):
+        if f["type"] == "items":
+            f["elsewhere"] = taken_by_other_lists(manifest, shown, f["key"], form)
+            f["saved"] = saved.get(f["key"]) or ""
+            f["filled"] = filled
+
+
+def mark_rows_for(addon: dict, vehicle_id: int, shown: dict | None) -> None:
+    """``mark_rows`` for a page that draws the settings of ``addon`` - the settings page, the set-up guide, a step of a set-up. Nothing to do without a list of
+    rows. ``shown`` = the values of the page; what it does not hold is taken from the stored ones."""
+    if not any(f["type"] == "items" for f in addon["m"].get("settings", [])):
+        return
+    from . import db, rawdata
+
+    with db.tx() as conn:
+        filled = rawdata.filled(conn, vehicle_id, addon["id"])
+    stored = addon.get("vals") or {}
+    mark_rows(addon["m"], {**stored, **(shown or {})}, stored, filled)
+
+
+def check_settings(manifest: dict, form: dict, old: dict, taken: dict[str, str] | None = None, full: dict | None = None) -> dict[str, str]:
     """What is wrong with the entered settings: ``{key: i18n error key}`` (empty = fine). Nothing is saved while this is not empty.
-    ``taken`` = the interfaces another plugin of the car holds (``interfaces_taken``): none of them may be chosen in a setting of the type ``interfaces``."""
+    ``taken`` = the interfaces another plugin of the car holds (``interfaces_taken``): none of them may be chosen in a setting of the type ``interfaces``.
+    ``full`` = the whole manifest, when ``manifest`` is only a part of it (a step of a set-up, a service writing): every list of rows counts."""
     errors: dict[str, str] = {}
+    whole = full or manifest
+    lists = {  # every list of rows as it would be saved: one channel is not filled by two of them
+        f["key"]: item_rows.dump(item_rows.from_form(f, form, old.get(f["key"])))
+        if form.get(f"{f['key']}__items")
+        else old.get(f["key"], "")
+        for f in whole["settings"]
+        if f["type"] == "items"
+    }
     for f in manifest["settings"]:
         key, kind = f["key"], f["type"]
         if (
@@ -3301,10 +3429,10 @@ def check_settings(manifest: dict, form: dict, old: dict, taken: dict[str, str] 
             errors[key] = "err.cell_type"
         if kind == "items":
             if form.get(f"{key}__items") and _is_shown(f, manifest, form):
-                value = item_rows.from_form(f, form, old.get(key))
-                if len(item_rows.dump(value)) > item_rows.MAX_VALUE:
+                value = item_rows.parse(lists[key])
+                if len(lists[key]) > item_rows.MAX_VALUE:
                     errors[key] = "err.items_big"
-                elif item_rows.problems(f, value, taken):
+                elif item_rows.problems(f, value, taken, taken_by_other_lists(whole, lists, key, form), old.get(key)):
                     errors[key] = "err.items"  # the page marks the fields (items.view with the problems)
             continue
         if kind in NO_VALUE or kind in ("bool", "list", "value"):
@@ -3509,7 +3637,7 @@ def settings_tabs(fields: list[dict], bad: set[str] | frozenset[str] = frozenset
         ""  # the first tab is always the app's own *General* (login, token, files, uninstall belong there), whatever it was called
     )
     for g in groups:
-        g["err"] = any(f["key"] in bad for f in g["fields"])
+        g["err"] = any(f["key"] in bad or (f.get("joined") or {}).get("key") in bad for f in g["fields"])
     return groups
 
 
@@ -3755,7 +3883,7 @@ def service_set_diff(conn: sqlite3.Connection, addon: dict, changes: dict) -> tu
             form[key] = str(value)
     only = set(changes)
     sub = guide_manifest(addon, only)
-    errors = check_settings(sub, guide_form(addon, form, only), addon["vals"])
+    errors = check_settings(sub, guide_form(addon, form, only), addon["vals"], full=addon["m"])
     if errors:
         raise SettingError("invalid_value", "One or more values are not valid.", errors)
     new = {**stored, **clean_settings(sub, form, addon["vals"])}

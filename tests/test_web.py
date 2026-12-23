@@ -421,6 +421,9 @@ def test_default_icon_sizes_and_manifest(client):
     assert manifest["start_url"] == f"/api/hassio_ingress/tok/app/{slug(vid)}"  # the car's own start address, readable
     assert manifest["scope"] == "/api/hassio_ingress/tok/"
     assert client.get("/manifest.webmanifest").json()["name"] == "Car Assistant"
+    assert (
+        '<meta name="apple-mobile-web-app-title" content="Car Assistant">' in client.get("/vehicles").text
+    )  # the page without a car: "from Car Assistant"
 
 
 def test_only_cars_have_icons_of_their_own(client):

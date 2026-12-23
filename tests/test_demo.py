@@ -22,7 +22,7 @@ HYBRID_ONLY = {
     "consumption_kwh",
 }  # the electric part of a car with TWO energies: only the demo plug-in hybrid reports them (see test_plug_in_hybrid.py)
 DIESEL_ONLY = {
-    "adblue_level_pct", "adblue_range_km", "additive_level_pct", "dpf_soot_g", "dpf_regen_km_since", "dpf_regen_h_since", "dpf_regen_aborted", "oil_ash_g", "dpf_soot_warn_g", "dpf_soot_max_g", "oil_ash_max_g", "oil_level_pct", "oil_temp_c", "coolant_temp_c", "oil_warning", "oil_change_due_days", "oil_change_due_km", "service_due_km",
+    "adblue_level_pct", "adblue_range_km", "gearbox_oil_temp_c", "clutch_temp_c", "gear", "engine_rpm", "boost_bar", "rail_pressure_bar", "air_mass_g_s", "exhaust_temp_c", "nox_ppm", "dpf_temp_before_c", "dpf_temp_after_c", "dpf_pressure_hpa", "dpf_regen_l_since", "additive_level_pct", "dpf_soot_g", "dpf_regen_km_since", "dpf_regen_h_since", "dpf_regen_aborted", "oil_ash_g", "dpf_soot_warn_g", "dpf_soot_max_g", "oil_ash_max_g", "oil_level_pct", "oil_temp_c", "coolant_temp_c", "oil_warning", "oil_change_due_days", "oil_change_due_km", "service_due_km",
 }  # fmt: skip
 
 

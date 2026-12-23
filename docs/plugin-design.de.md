@@ -4,6 +4,8 @@
 
 Die Einstellungsseite eines Plugins zeichnet Car Assistant selbst, sie sieht also **ohne eigenes CSS** wie der Rest der App aus. Diese Seite nennt die wenigen Regeln, die Felder für das Aussehen und ein vollständiges Beispiel. Sie ist für Menschen und KI-Assistenten gedacht (siehe [Plugin mit einem KI-Assistenten](plugin-ai.de.md)). Alles hier ist freiwillig: Ein Plugin, das nichts davon nutzt, läuft weiter und sieht aus wie bisher.
 
+**Zuerst die Bilder:** [Muster für Plugins](plugin-gallery.de.md) zeigt jede Art von Einstellung und Seite mit den Zeilen der `plugin.json`, die sie erzeugen.
+
 ## Die Regeln in Kürze
 
 1. **Ein kurzer Hinweis.** Ein Feld hat ein `label` und bei Bedarf EINEN kurzen `help` (etwa 120 Zeichen, hart begrenzt auf 300). Erklärungen gehören auf eine eigene Anleitungsseite (`kind: "frame"`), nicht auf die Einstellungsseite.

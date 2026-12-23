@@ -361,6 +361,16 @@ NUMBERS = {
     "charge_minutes_left": ("charge_minutes_left", 0, 5000),
     "coolant_temp_c": ("coolant_temp_c", -40, 200),
     "oil_temp_c": ("oil_temp_c", -40, 200),
+    # engine, gearbox and exhaust (all optional: values a plugin reads at the car; a gear below zero is reverse, zero is neutral)
+    "gearbox_oil_temp_c": ("gearbox_oil_temp_c", -40, 200),
+    "clutch_temp_c": ("clutch_temp_c", -40, 600),
+    "gear": ("gear", -1, 20),
+    "engine_rpm": ("engine_rpm", 0, 20000),
+    "boost_bar": ("boost_bar", -1, 10),
+    "rail_pressure_bar": ("rail_pressure_bar", 0, 4000),
+    "air_mass_g_s": ("air_mass_g_s", 0, 2000),
+    "exhaust_temp_c": ("exhaust_temp_c", -60, 1300),
+    "nox_ppm": ("nox_ppm", 0, 10000),
     "cabin_temp_c": ("cabin_temp_c", -40, 80),
     "target_temp_c": ("target_temp_c", 5, 40),
     "heading_deg": ("heading_deg", 0, 360),
@@ -393,6 +403,11 @@ NUMBERS = {
     "dpf_regen_km_since": ("dpf_regen_km_since", 0, 100000),  # kilometres since the last regeneration (the filter burnt clean)
     "dpf_regen_h_since": ("dpf_regen_h_since", 0, 100000),  # hours since the last regeneration
     "dpf_regen_aborted": ("dpf_regen_aborted", 0, 1000000),  # how many regenerations were interrupted (a short trip ended them)
+    # more of the soot filter: temperatures and the pressure difference across it, the fuel burnt since it was last cleaned
+    "dpf_temp_before_c": ("dpf_temp_before_c", -60, 1300),
+    "dpf_temp_after_c": ("dpf_temp_after_c", -60, 1300),
+    "dpf_pressure_hpa": ("dpf_pressure_hpa", -100, 2000),
+    "dpf_regen_l_since": ("dpf_regen_l_since", 0, 10000),
     "oil_ash_g": ("oil_ash_g", 0, 2000),  # the ash of the oil in the filter, in grams: it does not burn, it only grows
     # the limits the CAR itself reports for its filter (optional): when they are there the soot filter tile and page use them instead of the person's own figures
     "dpf_soot_warn_g": ("dpf_soot_warn_g", 0, 500),  # grams of soot from which the car regenerates while driving: the tile turns yellow
@@ -1009,7 +1024,10 @@ CHANNEL_NAMES = frozenset({*NUMBERS, *BOOLS, *TEXTS, "ignition", "locked"}) - {"
 
 
 def _is_official_name(name: str) -> bool:
-    return name in KNOWN or name.split(".", 1)[0] in KNOWN or name.rsplit(".", 1)[-1] in KNOWN  # (also ``plugin.odometer_km``)
+    tail = name.rsplit(".", 1)[-1]
+    return (
+        name in KNOWN or name.split(".", 1)[0] in KNOWN or (tail != "gear" and tail in KNOWN)
+    )  # (also ``plugin.odometer_km``; ``x.gear`` is a plain word)
 
 
 REFUSE_OFFICIAL_NAMES = False  # TRANSITION (owner's order 2026-12-21): an official-looking free name is still TAKEN and written to the plugin's log; True refuses it (422)
@@ -1174,6 +1192,8 @@ def migrate_signals(
         channel = SIGNAL_SYNONYMS.get(tail, tail)
         if channel not in KNOWN or channel in ("vin", "odometer_km") or channel in TEXTS:
             continue
+        if channel == "gear" and row["name"] != "gear":
+            continue  # ("x.gear" is a plain word of its plugin, as in _is_official_name: only the exact name is the channel)
         if not (channel in NUMBERS or channel in BOOLS or channel in ("ignition", "locked")):
             continue  # (an object channel: not a single value: it stays)
         if count_only:

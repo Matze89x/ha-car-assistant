@@ -15,3 +15,16 @@ def test_the_logo_is_recoloured_for_a_design_with_a_colour_of_its_own(client):
 def test_a_light_design_gets_a_white_tile_and_a_dark_car(client):
     light = client.get("/about-logo.svg?s=light").text
     assert "#171a21" not in light and "#ffffff" in light and "@keyframes flow" in light
+
+
+def test_the_side_bar_shows_the_picture_still_and_without_its_own_frame_in_the_colours_of_the_page(client):
+    whole = client.get("/about-logo.svg").text
+    still = client.get("/about-logo.svg?plain=1").text
+    assert "url(#ring)" in whole and "@keyframes" in whole and 'viewBox="0 0 512 512"' in whole
+    assert not any(
+        gone in still for gone in ('fill="url(#ring)"', 'fill="url(#shim)"', "@keyframes", "animation:", "prefers-reduced-motion")
+    )
+    assert 'viewBox="30.7 30.7 450.6 450.6"' in still and "url(#wire)" in still  # (the lines behind the car stay)
+    theirs = client.get("/about-logo.svg?plain=1&c=ff00ffffd000").text  # (a page whose design is not the server's: a car with its own)
+    assert "#ff00ff" in theirs and "#ffd000" in theirs and "#e2001a" not in theirs
+    assert client.get("/about-logo.svg?plain=1&c=nonsense").text == still

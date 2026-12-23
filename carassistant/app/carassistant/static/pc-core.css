@@ -198,18 +198,9 @@ html[data-theme="light"][data-map="light"] .pos-map .leaflet-tile-pane, html[dat
 
 /* Security: lock banner, summary, door / window lists */
 .status-banner { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r-l); border: 1px solid var(--glass-b); background: var(--glass); margin: 12px 0; }
-.status-banner .sb-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--dim); flex-shrink: 0; }
 .status-banner.st-ok { border-color: rgba(var(--ok-rgb), .28); }
-.status-banner.st-ok .sb-dot { background: var(--ok); box-shadow: 0 0 0 4px rgba(var(--ok-rgb), .18); }
 .status-banner.st-warn { border-color: rgba(var(--overdue-rgb), .4); }
-.status-banner.st-warn .sb-dot { background: var(--overdue); box-shadow: 0 0 0 4px rgba(var(--overdue-rgb), .18); }
-.sb-title { font-size: 20px; font-weight: 700; line-height: 1.15; }
-.sb-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
 .sec-hero { text-align: center; margin: 14px 0 6px; }
-.sec-t { font-size: 32px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
-.sec-hero.st-ok .sec-t { color: var(--ok); }
-.sec-hero.st-warn .sec-t { color: var(--overdue); }
-.sec-s { font-size: 12px; color: var(--dim); margin-top: 5px; }
 /* identical page header on every page except Home: icon + title (+ car name), actions on the right */
 /* The first block of a page starts --sp-head under the header - on a phone as on a wide screen, where it is also the line of the first card of the list: the margin of the block
    (or of the first card of a wrapper, a grid cell, a column: those margins do not merge with the one above) is taken off, the space is the header's own. The (empty) notice
@@ -423,9 +414,10 @@ dialog.cmdlg { width: min(480px, calc(100% - 28px)); }
 
 /* freshness: the model line without a dot, the dot belongs to the "last signal" line */
 .hero-fresh + .hero-fresh.live { margin-top: 4px; }
-.range-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin-top: 8px; }  /* what the figure is based on on the left, when the car last said so on the right: one line while there is room */
-.range-foot .range-sub { margin-top: 0; }
-.range-foot .range-last { margin-left: auto; white-space: nowrap; text-align: right; }
+.range-foot { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 8px; }  /* left: what the figure is based on, right: since when - always side by side, the left one wraps */
+.range-foot .range-sub { margin-top: 0; min-width: 0; }
+.range-foot-two span { display: block; }
+.range-foot .range-last { margin-left: auto; text-align: right; }
 
 /* Home hero without a reported range: the odometer in a glass card with an icon chip (and the tank level when known) */
 .odo-card { grid-template-columns: auto 1fr auto; align-items: center; gap: 4px 14px; }
@@ -447,6 +439,10 @@ dialog.cmdlg { width: min(480px, calc(100% - 28px)); }
 /* odometer only: docked to the car (the glow under the car overlaps the label) and the same block gap below as everywhere */
 .range-block.range-battery { margin-top: 12px; }  /* a plug-in hybrid: the battery under the tank, the same two lines in small */
 .range-block + .odo-card { margin: 16px 0 0; text-align: left; }  /* the plate under a range: left, like the figures above it */
+.bar-est .bar-fill { position: relative; overflow: hidden; }  /* estimated, not reported: hatched */
+.range-km { white-space: nowrap; }
+.range-km .approx { font-size: .55em; color: var(--muted); margin-right: 8px; vertical-align: .2em; letter-spacing: 0; }  /* the sign of an estimate */
+.bar-est .bar-fill::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: repeating-linear-gradient(135deg, transparent 0, transparent 5px, rgba(var(--shade-rgb), .38) 5px, rgba(var(--shade-rgb), .38) 9px); }
 .hero-car-wrap + .odo-card { margin-top: -16px; margin-bottom: calc(var(--sp-block) - 14px); position: relative; z-index: 2; }
 .odo-t b { margin-top: 0; line-height: 1; }
 
@@ -751,7 +747,6 @@ main:not(:has(input[name="fuel_type"]:checked)) .vf-fuel2 .fuel-pick { opacity: 
 .vf-fuel .fuel-pick .sp { grid-column: span 2; }
 .vf-fuel .fuel-pick .sp:nth-child(-n+2) { grid-column: span 3; }
 .vf-fuel .fuel-pick .sp:nth-child(n+6) { grid-column: 1 / -1; }
-.vf-more { margin: 6px 4px 0; color: var(--dim); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
 .vf-later { margin: 6px var(--sp-label-x) 0; }  /* the note under the basics card of the first start: its card margin (14) + 6 = one block distance (--sp-block) above it, the step bar's own 20 px below */
 .vf-hero { display: flex; align-items: center; gap: 16px; margin: 0 0 var(--sp-col); padding: 16px 18px; border-radius: var(--r-l); border: 1px solid var(--glass-b); background: linear-gradient(135deg, rgba(var(--accent-rgb), .16), rgba(var(--ok-rgb), .08)), var(--glass); }
 .vf-hero img { width: 120px; flex-shrink: 0; filter: drop-shadow(0 10px 10px rgba(0,0,0,.45)); }
@@ -906,11 +901,8 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 .range-block.st-overdue .range-pct, .range-block.st-overdue .range-pct .ico { color: var(--overdue); }
 .range-block.st-overdue .bar-fill { background: linear-gradient(90deg, rgba(var(--overdue-rgb), .7), var(--overdue)); }
 
-/* the logo in the sidebar: the car itself is the original picture, cut free (logo-car.png: same pixels, same place, transparent background);
-   the frame around it is rebuilt here - a thin rim that follows the theme (accent -> ok), as big and as round as a navigation item.
-   An uploaded icon is shown whole. */
-.brand-mark { position: relative; display: block; width: 54px; height: 54px; margin: 0 auto; border-radius: var(--r-m); overflow: hidden; font-style: normal; background: #171a21; box-shadow: 0 0 14px rgba(var(--accent-rgb), .16);  /* the dark tile of the logo in EVERY design */ transition: box-shadow .2s ease, transform .12s ease; }
-.brand-mark::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 4.5%; pointer-events: none; z-index: 1; background: linear-gradient(135deg, var(--frame-a, #e2001a), var(--frame-b, #4ade80)); -webkit-mask: linear-gradient(var(--black) 0 0) content-box, linear-gradient(var(--black) 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+/* the sidebar logo: about-logo.svg?plain=1 in a frame of the design's colours; an uploaded icon is shown whole */
+.brand-mark { position: relative; display: block; width: 54px; height: 54px; margin: 0 auto; border-radius: var(--r-m); overflow: hidden; font-style: normal; box-sizing: border-box; border: 2px solid transparent; background: linear-gradient(#171a21, #171a21) padding-box, linear-gradient(135deg, var(--frame-a, #e2001a), var(--frame-b, #4ade80)) border-box; box-shadow: 0 0 14px rgba(var(--accent-rgb), .16);  /* the dark tile of the logo in EVERY design */ transition: box-shadow .2s ease, transform .12s ease; }
 .brand-mark img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .brand-mark.custom img { object-fit: contain; }
 :root[data-theme="light"] .brand-mark:not(.custom) img { filter: none; }
@@ -942,7 +934,7 @@ main:has(> .notice-slot) .flash:not([id]):not(dialog *), main:not(:has(> .notice
 .about-join .thx-logo { background: none; box-shadow: none; border: 0; border-radius: 0; }  /* the real logo, clean */
 .about-join .thx-logo img { width: 100%; height: 100%; object-fit: contain; object-position: left top; display: block; }  /* the logo sits at the top left of its window */
 .about-links a.badge:hover { border-color: var(--accent); color: var(--text); }
-.brand-mark.big { width: 84px; height: 84px; border-radius: var(--r-l); box-shadow: 0 0 34px rgba(var(--accent-rgb), .28); }
+.brand-mark.big { border-width: 4px; width: 84px; height: 84px; border-radius: var(--r-l); box-shadow: 0 0 34px rgba(var(--accent-rgb), .28); }
 .about-made h3 { display: flex; align-items: center; gap: var(--ico-gap); margin: 0 0 8px; font-size: 18px; }
 /* what is installed (the About page): ONE window with a SUB-WINDOW per car and one for the services of the app - each with its header band, like the sub-windows of the settings (docs/design.md, 4c) */
 .about-inst > .hint { margin: 0; }  /* (the first sub-window stands --sp-sub under it: its own margin) */
@@ -1022,7 +1014,6 @@ a, .tab, .wd, .mi, .sb-brand, button, .icon-btn { -webkit-touch-callout: none; -
 }
 
 /* library page */
-.media-up { margin: 12px 0 0; }
 .sub-card .media-grid { margin: 8px 0 0; padding: 2px 0 6px; }
 .media-grid { margin: 0 0 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--sp-sub); }
 .media-item { position: relative; border-radius: var(--r-m); overflow: hidden; background: var(--glass); }
@@ -1651,7 +1642,7 @@ details.add-card-top > summary, details.add-card-top:not([open]) { display: none
 /* wide side bar: the logo is as tall as the three text lines next to it (name, slogan, car) */
 @media (min-width: 1280px) {
   .side .sb-brand { align-items: center; }
-  .side .sb-brand .brand-mark { width: 64px; height: 64px; }
+  .side .sb-brand .brand-mark { width: 64px; height: 64px; border-width: 3px; }
 }
 
 /* a reminder of an integration on the fuel page */
@@ -1831,7 +1822,7 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 .fv b { color: var(--text); font-weight: 600; }
 .ifc-row { padding: 12px 0; border-top: 1px solid var(--glass-b); display: grid; gap: 6px; }
 .ifc-row.cp { gap: 4px; }  /* the tab General: title with its marks, ONE line of facts, the button - three lines instead of six */
-.ifc-row.cp .pk-actions { margin: 10px 0 0; padding-top: var(--sp-field); border-top: 1px solid var(--glass-b); }  /* 10 px + the card's 4 px gap = 14 px above the line; 14 px below it */
+.ifc-row.cp .pk-actions { margin: 10px calc(-1 * var(--bleed)) 0; padding: var(--sp-field) var(--bleed) 0; border-top: 1px solid var(--glass-b); }  /* 10 px + the card's 4 px gap = 14 px above the line; 14 px below it; through the whole window */
 .ifc-row.cp .fv, .ifc-row.cp > small.muted { text-wrap: pretty; }
 .card > h2:has(> .card-st) { display: flex; align-items: center; gap: 10px; }
 .card > h2 > .card-st { margin-left: auto; flex: none; }
@@ -3854,11 +3845,6 @@ label.nm-row.sw-row { cursor: pointer; text-transform: none; letter-spacing: 0; 
 .za-acts .ghost-btn { width: auto; flex: 0 0 auto; }
 
 /* Umbauten: one card per modification, grouped by year with the sum of the year; the Edit button sits bottom right */
-.md-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.md-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.md-main .rec-title { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
-.md-sub { font-size: 12px; color: var(--muted); }
-.md-cost { flex: 0 0 auto; font-family: "Space Mono", monospace; font-size: 14px; font-weight: 700; }
 .md-notes { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .md-acts { display: flex; justify-content: flex-end; }
 .md-card .eq-edit { margin-top: var(--sp-sub); }
@@ -4050,7 +4036,6 @@ form:has(> .sw-row:last-child) + .hint, form:has(> .sw-row:last-child) + p, form
 .pos-head { display: flex; justify-content: space-between; gap: 12px; }
 .pos-id { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }  /* town and street on ONE line while there is room, else the street under the town */
 .pos-head .pos-place { font-size: 18px; font-weight: 700; overflow-wrap: anywhere; }
-.pos-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
 
 .pos-off { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 .pos-map { margin-top: 8px; height: 160px; }
@@ -5067,9 +5052,6 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .rec-more[open] > summary .ico { transform: rotate(180deg); }
 .rec-more > .rec-facts, .rec-more > .rec-note { margin-top: 10px; }
 .rec-facts.rec-facts-wide { grid-template-columns: minmax(0, 1fr); }  /* the explanation of a fault code: every part (notes, causes, symptoms, repair) in a row of its own, as wide as the card */
-.rec-list { margin: 3px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-.rec-list li { min-width: 0; font-size: 13px; font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; }
-.rec-list li small { color: var(--muted); }
 /* the explanation of a fault code (Details of a card on the tab Diagnosis): the description in a quiet block, the notes as lit rows, the causes with how likely they are (three bars), the symptoms with a dot, the repair as chips */
 .fc-desc { margin-top: 10px; padding: 12px 14px; border: 1px solid rgba(var(--fg-rgb), .1); border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); line-height: 1.5; }
 .fc-desc .ico { color: var(--muted); }
@@ -5263,7 +5245,6 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .dg-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .dg-hint { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--soon); font-size: 13px; }
 .rec-grid > .rec:has(> .rec-more.fc-more[open]) { grid-column: 1 / -1; }
-.rec-facts dd.rec-plain { font-size: 13px; font-weight: 400; }
 
 /* Driving style (drivestyle.py): the ring with the figure, the name, the five parts. The Home tile and the analysis use the same pieces. The figure's colour is a status colour
    (calm = ok, in the middle = soon, strong = overdue), the track under it is a veil of the text colour - both follow the theme. */
@@ -5374,19 +5355,21 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .it-in .unit, .it-f .unit { white-space: nowrap; }
 .it-own > .it-top > .it-f { flex: 1 1 auto; min-width: 0; }
 /* the sort handle of an own entry (and of a heading): the strip stands flush in the left edge of the window, as high as the window, narrow - like the handle of every other row (docs/design.md, "The sort handle") */
-.it-rows > .it-row.it-own:has(> .it-top > .grip) { position: relative; padding-left: 26px; }  /* (14 px of strip and 12 px of air) */
-.it-own[data-tone] > .it-top > .grip { background: rgba(var(--tone), .2); }
+.it-rows > .it-row:is(.it-own, .it-fixed):has(> .it-top > .grip) { position: relative; padding-left: 26px; }  /* (14 px of strip and 12 px of air) */
+:is(.it-own, .it-fixed)[data-tone] > .it-top > .grip { background: rgba(var(--tone), .2); }
 .it-nav[data-tone] > .grip { background: rgba(var(--tone), .2); }  /* the handle of a catalogue row wears the colour of the row, like its icon */
 .it-nav[data-tone] > button.grip:hover, .it-nav[data-tone] > button.grip:focus-visible { background: rgba(var(--tone), .32); }
-.it-own[data-tone="1"], .it-nav[data-tone="1"] { --tone: 107, 149, 255; }
-.it-own[data-tone="2"], .it-nav[data-tone="2"] { --tone: 79, 214, 127; }
-.it-own[data-tone="3"], .it-nav[data-tone="3"] { --tone: 255, 176, 77; }
-.it-own[data-tone="4"], .it-nav[data-tone="4"] { --tone: 181, 131, 255; }
-.it-own[data-tone="5"], .it-nav[data-tone="5"] { --tone: 162, 169, 181; }
-.it-own[data-tone="6"], .it-nav[data-tone="6"] { --tone: 255, 100, 114; }
-.it-own[data-tone="7"], .it-nav[data-tone="7"] { --tone: 69, 205, 217; }
-.it-own > .it-top > .grip .ico, .it-own > .it-top > .grip svg { width: 14px; height: 14px; }
-.it-own > .it-top > .grip { position: absolute; z-index: 1; inset: 0 auto 0 0; width: 14px; min-height: 0; margin: 0; border-radius: calc(var(--r-m) - 1px) 0 0 calc(var(--r-m) - 1px); }
+:is(.it-own, .it-fixed)[data-tone="1"], .it-nav[data-tone="1"] { --tone: 107, 149, 255; }
+:is(.it-own, .it-fixed)[data-tone="2"], .it-nav[data-tone="2"] { --tone: 79, 214, 127; }
+:is(.it-own, .it-fixed)[data-tone="3"], .it-nav[data-tone="3"] { --tone: 255, 176, 77; }
+:is(.it-own, .it-fixed)[data-tone="4"], .it-nav[data-tone="4"] { --tone: 181, 131, 255; }
+:is(.it-own, .it-fixed)[data-tone="5"], .it-nav[data-tone="5"] { --tone: 162, 169, 181; }
+:is(.it-own, .it-fixed)[data-tone="6"], .it-nav[data-tone="6"] { --tone: 255, 100, 114; }
+:is(.it-own, .it-fixed)[data-tone="7"], .it-nav[data-tone="7"] { --tone: 69, 205, 217; }
+:is(.it-own, .it-fixed) > .it-top > .grip .ico, :is(.it-own, .it-fixed) > .it-top > .grip svg { width: 14px; height: 14px; }
+:is(.it-own, .it-fixed) > .it-top > .grip { position: absolute; z-index: 1; inset: 0 auto 0 0; width: 14px; min-height: 0; margin: 0; border-radius: calc(var(--r-m) - 1px) 0 0 calc(var(--r-m) - 1px); }
+.it-fix { display: inline-block; margin-right: 4px; vertical-align: -1px; color: var(--muted); }  /* an included row: moves, stays */
+.it-fix .ico, .it-fix svg { width: 12px; height: 12px; }
 .it-del { align-self: flex-end; }  /* (a button like the one of a list row: 48 px; it stands level with the input beside it) */
 .it-c .it-del { flex: 0 0 auto; align-self: center; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 1px solid var(--btn-edge); border-radius: var(--r-s); background: none; box-shadow: none; color: var(--muted); }  /* a small row: the trash, the arrow and the icon box at the left are the same size (32 px, owner's wish via the plugin peer, 2026-12-22) */
 .it-c .it-del .ico, .it-c .it-del svg { width: 18px; height: 18px; }
@@ -5512,7 +5495,6 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .money-cur > input[type]:focus, .money-cur > select:focus { box-shadow: none; outline: 0; }
 .money-cur > select { flex: 0 0 auto; width: auto; background-color: var(--glass-b); font-weight: 600; cursor: pointer; }
 .money-cur > select:focus-visible { background-color: rgba(var(--ok-rgb), .14); }
-#wopt-body > .wopt-tick { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; margin: 0; padding: 11px 0; border-top: 1px solid var(--glass-b); }  /* the values of the Vehicle data widget: one line each */
 .wopt-tick input { flex: none; width: 20px; height: 20px; margin: 0; }
 .wopt-tick span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .wopt-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: var(--sp-field); }  /* All and Automatic under the list of values */
@@ -5521,6 +5503,9 @@ dialog.cimp-dlg { width: min(640px, calc(100% - 28px)); }
 .wopt-gl { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 16px; }
 .wopt-gl > .wopt-tick { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 10px; margin: 0; padding: 7px 0; border-top: 1px solid var(--glass-b); font-size: 13px; }
 .wopt-gl > .wopt-tick input { width: 18px; height: 18px; }
+.wopt-tick span.wopt-name { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.wopt-name small { font-family: "Space Mono", monospace; font-size: 11px; font-weight: 400; line-height: 1.35; letter-spacing: 0; text-transform: none; color: var(--muted); overflow-wrap: anywhere; }  /* the channel */
+.wopt-tick span.wopt-val { display: block; flex: none; max-width: 40%; margin-left: auto; text-align: right; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); overflow-wrap: anywhere; }
 
 /* a segmented choice with many or long words: like the tab bar - it scrolls sideways, a word is never torn apart, the edge with more behind it fades */
 .seg-set { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -5588,14 +5573,20 @@ fieldset.set-group:has(> .seg-set) { min-width: 0; }
 .it-c > .it-top { min-height: 40px; gap: 10px; }
 .it-c > .it-top > .mi-ic { flex: 0 0 auto; width: 32px; height: 32px; border: 0; border-radius: var(--r-s); }
 .it-c > .it-top > .it-h { flex: 1 1 auto; min-width: 0; display: grid; overflow-wrap: anywhere; }
-.it-c > .it-top > .it-h > small { font-size: 11px; line-height: 1.3; color: var(--muted); }
+.it-c > .it-top > .it-h > b { -webkit-hyphens: auto; hyphens: auto; }  /* (break a long name at a syllable) */
+.it-c > .it-top > .it-h > small { font-size: 11px; line-height: 1.3; color: var(--muted); overflow-wrap: anywhere; }
+/* two lines while closed, where the row opens */
+.it-c:has(> .it-top > .it-more):not(.is-open) > .it-top > .it-h > small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .it-c > .it-top > .it-sw { margin-left: 0; }
 .it-c .it-more { flex: 0 0 auto; display: grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 1px solid var(--btn-edge); border-radius: var(--r-s); background: none; box-shadow: none; color: var(--muted); }  /* (a square with a contour, as high as the switch and with its corners) */
 .it-c.is-open > .it-top .it-more .ico, .it-c.is-open > .it-top .it-more svg { transform: rotate(180deg); }
-.it-row.it-c:not(.is-open) > :is(.it-in, .it-help) { display: none; }
+.it-row.it-c:not(.is-open) > :is(.it-in, .it-help, .it-save) { display: none; }
+.it-row.it-c > .it-save { grid-column: 1 / -1; justify-content: flex-end; margin: calc(var(--sp-win) - 8px) calc(-1 * var(--bleed)) 0; padding: var(--sp-win) var(--bleed) 0; border-top: 1px solid var(--glass-b); }  /* the Save of the page at the foot of an opened row (static/fields.js): a line above it through the whole row, the one distance above and below it */
+form#aform .form-bar.is-idle { display: none; }  /* ... and under the sections only when something is there that no open row saves */
 .it-row.it-c:not(.it-own):not(.is-taken):not(:has(> .it-top .it-sw input:checked)) .it-more { visibility: hidden; }
 .it-rows .it-row.it-c.it-c.it-c > .it-top { padding: 0 !important; margin: 0 !important; border: 0 !important; }  /* the head is the same open and closed: nothing moves; the line stands above the fields */
-.it-row.it-c.is-open > .it-in { padding-top: 10px; border-top: 1px solid var(--line); }
+.it-row.it-c.is-open > .it-in { margin-inline: calc(-1 * var(--bleed)); padding: 10px var(--bleed) 0; border-top: 1px solid var(--glass-b); }  /* (lines run through the whole window: this one and the one above Save) */
+.it-rows > .it-row.it-c:is(.it-own, .it-fixed):has(> .it-top > .grip) > :is(.it-in, .it-save) { margin-left: -12px; padding-left: 12px; }  /* (a row with a strip to move it: the lines begin at the strip) */
 .it-c.is-open > .it-in { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .it-c.is-open > .it-in > :not(:has(input[type=number])) { grid-column: 1 / -1; }
 .it-c > .it-top > .it-h .it-on { color: var(--ok); }
@@ -5605,7 +5596,7 @@ fieldset.set-group:has(> .seg-set) { min-width: 0; }
 .ifp-row { justify-content: flex-start; min-height: 40px; }
 .ifp-ic { flex: 0 0 auto; width: 28px; height: 28px; border: 0; border-radius: var(--r-s); }
 .ifp-ic.is-none { visibility: hidden; }
-.ifp-l i { display: block; }
+.ifp-l i { display: block; overflow: hidden; text-overflow: ellipsis; }
 .ifp-row.is-off .ifp-ic { opacity: .35; filter: grayscale(1); }
 .ifp-tag.me { color: var(--ok); background: none; margin-left: auto; }
 .ifp-tag:empty { display: none; }
@@ -5652,8 +5643,9 @@ dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter
 /* own rows: two short fields side by side; the icon and the name in one line */
 .it-row.it-c.it-c.is-open > .it-in > .it-f.is-half { grid-column: auto; }
 .it-top > .it-title { flex: 1 1 auto; width: auto; min-width: 0; min-height: 0; height: 40px; margin: 0; font-weight: 700; }
+.it-row input[readonly], .it-row select:disabled { opacity: .65; cursor: default; }  /* written once, then fixed (items "once") */
 @media (max-width: 520px) {  /* a phone: the name of an own row gets the room - the bin is there once the row is open, and then the name stands on a line of its own */
-  .it-own.it-c > .it-top { gap: 8px; }
+  :is(.it-own, .it-fixed).it-c > .it-top { gap: 8px; }
   .it-own.it-c > .it-top > .it-title { padding-inline: 8px; text-overflow: ellipsis; }
   .it-own.it-c:not(.is-open) > .it-top:has(> .it-more) > .it-del { display: none; }
   .it-own.it-c.is-open > .it-top:has(> .it-title) { flex-wrap: wrap; justify-content: flex-end; }
@@ -5854,8 +5846,31 @@ svg.bars text.axis { font-weight: 600; }
 .dpf-scale { position: relative; height: 8px; border-radius: 999px; margin-top: 12px; background: linear-gradient(90deg, rgba(var(--ok-rgb), .55) 0 var(--w, 100%), rgba(var(--soon-rgb), .6) var(--w, 100%) var(--r, 100%), rgba(var(--overdue-rgb), .65) var(--r, 100%) 100%); }
 .dpf-scale i { position: absolute; top: -4px; left: var(--m, 0%); width: 4px; height: 16px; margin-left: -2px; border-radius: 999px; background: var(--text); box-shadow: 0 0 0 2px var(--card); }
 .dpf-ashbar { height: 5px; margin-top: 6px; }
-.dpf-ashbar.soon .bar-fill { background: var(--soon); }
-.dpf-ashbar.overdue .bar-fill { background: var(--overdue); }
+/* the filter drawn on the detailed tile (templates/widgets/dpf.html), as soft and simple as the car of the security tile: soot from the left, ash from the right */
+.dpf-fig { width: 100%; max-width: 250px; margin: 12px auto 8px; container-type: inline-size; } /* (width: a size container has none of its own) */
+.dpf-fig > svg { display: block; width: 100%; height: auto; overflow: visible; }
+.dpf-s { stop-color: rgb(var(--fg-rgb)); }
+.dpf-s.a { stop-opacity: .04; }
+.dpf-s.b { stop-opacity: .16; }
+.dpf-fig .stub { fill: rgba(var(--fg-rgb), .26); }
+.dpf-fig .can { stroke: rgba(var(--fg-rgb), .4); stroke-width: 1.5; }
+.dpf-fig .soot { fill: rgba(var(--ok-rgb), .3); stroke: rgba(var(--ok-rgb), .7); stroke-width: 1; }
+.dpf-fig .soot.soon { fill: rgba(var(--soon-rgb), .34); stroke: rgba(var(--soon-rgb), .8); }
+.dpf-fig .soot.overdue { fill: rgba(var(--overdue-rgb), .4); stroke: rgba(var(--overdue-rgb), .9); }
+.dpf-fig .ash { fill: rgba(var(--fg-rgb), .2); stroke: rgba(var(--fg-rgb), .4); stroke-width: 1; }
+.dpf-fig .ash.soon { fill: rgba(var(--soon-rgb), .34); stroke: rgba(var(--soon-rgb), .8); }
+.dpf-fig .ash.overdue { fill: rgba(var(--overdue-rgb), .4); stroke: rgba(var(--overdue-rgb), .9); }
+.dpf-fig.nosoot .can { stroke-dasharray: 5 4; }
+.dpf-fig.hot .can { stroke: rgb(var(--heat-rgb)); filter: drop-shadow(0 0 5px rgba(var(--heat-rgb), .7)); }
+.dpf-fig.hot .stub { fill: rgba(var(--heat-rgb), .65); }
+.dpf-vals { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "a p b"; align-items: baseline; column-gap: 6px; margin-top: 4px; font-size: 13px; white-space: nowrap; }
+.dpf-vals .in { grid-area: a; }
+.dpf-vals .dp { grid-area: p; text-align: center; color: var(--muted); }
+.dpf-vals .out { grid-area: b; }
+.dpf-vals .is-hot { color: rgb(var(--heat-rgb)); }
+@container (max-width: 200px) { .dpf-vals { grid-template-areas: "a . b" "p p p"; } }
+.dpf-ash.soon { color: var(--soon); }
+.dpf-ash.overdue { color: var(--overdue); }
 .dpf-scale.low { background: linear-gradient(90deg, rgba(var(--soon-rgb), .6) 0 var(--w, 0%), rgba(var(--ok-rgb), .55) var(--w, 0%) 100%); }  /* the 12 V battery: low is the bad end */
 
 /* ---- the page kind "display" of an integration (display.py): ring, bar or number with unit, age and the mark "unverified" ---- */
@@ -6104,6 +6119,13 @@ form#aform > .set-swgrid + .form-bar,
 form#aform > .addon-field:has(> fieldset.ms-grid:last-child) + .form-bar,
 form#aform > details.set-fold[open]:has(> .set-fold-body > .set-swgrid:last-child) + .form-bar,
 form#aform > details.set-fold[open]:has(> .set-fold-body > .addon-field:last-child > fieldset.ms-grid:last-child) + .form-bar { border-top: 0; padding-top: 0; }
+/* ... and the Speichern bar of ONE window of a tab (cards) is drawn the same way: the line through the window, the one distance above (the grid gap) and below it */
+form#aform .set-card > .form-bar { margin: 0 calc(-1 * var(--bleed)); padding: var(--sp-win) var(--bleed) 0; border-top: 1px solid var(--glass-b); }
+form#aform .set-card > .sw-row + .form-bar,
+form#aform .set-card > .set-swgrid + .form-bar,
+form#aform .set-card > .addon-field:has(> fieldset.ms-grid:last-child) + .form-bar,
+form#aform .set-card > details.set-fold[open]:has(> .set-fold-body > .set-swgrid:last-child) + .form-bar,
+form#aform .set-card > details.set-fold[open]:has(> .set-fold-body > .addon-field:last-child > fieldset.ms-grid:last-child) + .form-bar { border-top: 0; padding-top: 0; }
 
 /* the end of the raw data page: a line after the list, Download at the left, Save at the right */
 .form-bar.raw-end { margin: var(--sp-field) calc(-1 * var(--sp-card)) 0; padding: var(--sp-field) var(--sp-card) 0; border-top: 1px solid var(--glass-b); justify-content: space-between; }

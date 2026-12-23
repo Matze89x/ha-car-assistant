@@ -2,8 +2,10 @@
 away (the fields are numbered again), a row another plugin holds is locked, and at the width of a phone nothing runs out of the screen. Needs a real browser
 (tools/cdp.py); skipped without one."""
 
+import copy
 import json
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -484,3 +486,791 @@ def test_a_long_list_of_rows_shares_one_list_and_each_row_still_shows_what_the_o
         assert got["otherOff"] and "Occupied by Row 0" in got["why"], got
         assert not got["ownOff"] and got["ownSel"], got  # its own channel stays free to it
         assert got["taken"] == len(wanted) - 1, got
+
+
+ADDRESS = {"key": "address", "type": "text", "label": "Address"}
+LAST = {"key": "last", "type": "value", "label": "Last"}
+MODE = {
+    "key": "mode",
+    "type": "select",
+    "label": "Mode",
+    "default": "a",
+    "options": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}],
+}
+FOLD = {
+    "id": "fold-demo",
+    "kind": "plugin",
+    "name": "Fold demo",
+    "version": "1.0.0",
+    "settings": [
+        {
+            "key": "queries",
+            "type": "items",
+            "label": "Readings",
+            "catalog": [
+                {
+                    "id": rid,
+                    "label": rid.title(),
+                    "icon": "puzzle",
+                    "default": True,
+                    "fields": [{"key": "target", "type": "interface", "label": "Channel"}, ADDRESS, LAST],
+                }
+                for rid in ("alpha", "beta", "gamma")
+            ]
+            + [{"id": "delta", "label": "Delta", "icon": "puzzle", "interface": "range_km", "fields": [ADDRESS, LAST]}],
+            "custom": {
+                "label": "Own rows",
+                "icon": "puzzle",
+                "max_rows": 6,
+                "fields": [
+                    {"key": "target", "type": "interface", "label": "Channel"},
+                    MODE,
+                    {**ADDRESS, "show_if": {"key": "mode", "equals": "b"}},
+                    LAST,
+                ],
+            },
+        }
+    ],
+}
+
+FOLDSTATE = """JSON.stringify({
+  open: Array.prototype.map.call(document.querySelectorAll('.it-row.it-c.is-open'), function (r) { return r.querySelector('.it-h b').textContent; }),
+  built: document.querySelectorAll('.it-row.it-c .ifp').length,
+  sent: Array.prototype.map.call(new FormData(document.querySelector('.set-form')).entries().toArray(), function (p) { return p[0] + '=' + p[1]; }).filter(function (x) { return x.indexOf('queries__') === 0; })
+})"""
+
+
+@pytest.fixture(scope="module")
+def page_fold():
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with running_app(FOLD) as (base, slug, pk), Browser() as b:
+        yield b, f"{base}/v/{slug}/plugins/{pk}/settings"
+
+
+def _more(row: str) -> str:
+    return f'.it-row:has([name="queries__{row}__address"]) .it-more'
+
+
+def test_one_row_is_open_at_a_time_and_closing_loses_nothing(page_fold):
+    from browser_app import click
+
+    b, address = page_fold
+    b.open(address, 390, 500, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-more')", seconds=15)
+    before = json.loads(b.run(FOLDSTATE))
+    assert before["open"] == [] and before["built"] == 0, before  # the picker of a folded row is not built ...
+    assert "queries__alpha__target=" in before["sent"], before  # ... its field is in the form all the same
+    click(b, _more("alpha"))
+    got = json.loads(b.run(FOLDSTATE))
+    assert got["open"] == ["Alpha"] and got["built"] == 1, got
+    b.run("document.querySelector('[name=\"queries__alpha__address\"]').value = 'typed'")
+    top = "document.querySelector('.it-row:has([name=\"queries__gamma__address\"])').getBoundingClientRect().top"
+    b.run(f"scrollTo(0, scrollY + {top} - 200)")
+    was = b.run(top)
+    b.run(f"document.querySelector('{_more('gamma')}').click()")
+    got = json.loads(b.run(FOLDSTATE))
+    assert got["open"] == ["Gamma"], got
+    assert abs(b.run(top) - was) <= 1, (was, b.run(top))  # the row that was tapped stays where it was
+    assert "queries__alpha__address=typed" in got["sent"], got
+    click(b, _more("gamma"))  # closing it opens nothing
+    assert json.loads(b.run(FOLDSTATE))["open"] == []
+
+
+def test_a_row_with_an_error_stays_open_when_another_is_opened(page_fold):
+    from browser_app import click
+
+    b, address = page_fold
+    b.open(address, 390, 900, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-more')", seconds=15)
+    click(b, _more("alpha"))
+    b.run("document.querySelector('[name=\"queries__alpha__address\"]').closest('label').classList.add('has-err')")
+    click(b, _more("beta"))
+    assert json.loads(b.run(FOLDSTATE))["open"] == ["Alpha", "Beta"]
+
+
+def test_new_rows_close_the_others_and_conditions_still_follow_after_a_row_is_taken_away(page_fold):
+    from browser_app import click
+
+    b, address = page_fold
+    b.open(address, 1000, 900, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-add')", seconds=15)
+    click(b, _more("alpha"))
+    for _ in range(3):
+        click(b, ".it-add")
+    assert b.run("document.querySelectorAll('.it-row.it-c.is-open').length") == 1
+    hidden = "Array.prototype.map.call(document.querySelectorAll('[data-it-own]'), function (r) { return r.querySelector('[name$=\"__address\"]').closest('label').hidden; }).join()"
+    assert b.run(hidden) == "true,true,true"
+    b.run(
+        "(function () { var s = document.querySelector('[name=\"queries__~2__mode\"]'); s.value = 'b'; s.dispatchEvent(new Event('change', {bubbles: true})); })()"
+    )
+    assert b.run(hidden) == "true,true,false"
+    click(b, "[data-it-own] .it-del")  # the first one goes, the others are numbered again
+    click(b, "#cdlg-ok")
+    assert b.run(hidden) == "true,false"
+    b.run(
+        "(function () { var s = document.querySelector('[name=\"queries__~0__mode\"]'); s.value = 'b'; s.dispatchEvent(new Event('change', {bubbles: true})); })()"
+    )
+    assert b.run(hidden) == "false,false"
+
+
+def _label(row: int) -> str:
+    return f"(function () {{ var b = document.querySelectorAll('[data-it-own]')[{row}].querySelector('.it-save button span'); return b ? b.textContent : ''; }})()"
+
+
+def _channels(select: str, *values: str) -> str:
+    """Opens the channel list of the field ``select`` and says for each channel whether it is free; closes it again."""
+    return f"""JSON.stringify((function () {{
+      var s = document.querySelector('[name="{select}"]'), btn = s.closest('.ifp').querySelector('.ifp-btn'); btn.click();
+      var pop = document.querySelector('.ifp-pop[open]'), out = {{}};
+      {json.dumps(list(values))}.forEach(function (v) {{
+        var r = pop.querySelector('.ifp-row[data-v="' + v + '"]'), why = r.querySelector('.ifp-l i');
+        out[v] = r.disabled ? (why && !why.hidden ? why.textContent : 'off') : 'free';
+      }});
+      pop.querySelector(".ifp-x").click(); return out; }})())"""
+
+
+def _set(name: str, value: str) -> str:
+    return f"(function () {{ var s = document.querySelector('[name=\"{name}\"]'); s.value = '{value}'; s.dispatchEvent(new Event('change', {{bubbles: true}})); }})()"
+
+
+def _set_up(b, address: str) -> None:
+    """The first save of a new install answers with the page of its token: done once, so that every later save comes back to the settings."""
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.set-form')", seconds=15)
+    b.run("window.__old = 1; document.querySelector('.set-form > .form-bar button.primary').click()")
+    b.wait_for("!window.__old && document.readyState === 'complete'", seconds=20)
+
+
+def _save_here(b, selector: str) -> None:
+    """Clicks the Save of a row and waits for the page that comes back (a mark on the old one tells the two apart)."""
+    b.run(f"window.__old = 1; document.querySelector('{selector}').click()")  # (no mouse: nothing scrolls before the click)
+    b.wait_for(
+        "!window.__old && document.readyState === 'complete' && document.querySelector('.set-form .it-row.is-open .it-save')", seconds=20
+    )
+
+
+def test_an_opened_row_has_its_save_a_new_one_says_add_and_the_page_comes_back_to_it(page_fold):
+    from browser_app import click
+
+    b, address = page_fold
+    _set_up(b, address)
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-add')", seconds=15)
+    assert b.run("document.querySelectorAll('.it-save').length") == 0  # made when a row is opened
+    click(b, _more("alpha"))
+    assert b.run("document.querySelector('.it-row.is-open .it-save button span').textContent") == "Save"
+    click(b, ".it-add")
+    assert b.run(_label(0)) == "Add"
+    assert (
+        b.run(
+            "Array.prototype.filter.call(document.querySelectorAll('.it-save'), function (e) { return e.getBoundingClientRect().height; }).length"
+        )
+        == 1
+    )
+    b.run(_set("queries__~0__mode", "b"))
+    b.run("document.querySelector('[name=\"queries__~0__name\"]').value = 'extra'")
+    b.run("document.querySelector('[name=\"queries__~0__address\"]').value = '22F40D'")
+    top = "document.querySelector('[data-it-own]').getBoundingClientRect().top"
+    b.run("document.querySelector('[data-it-own] .it-save').scrollIntoView({block: 'center', behavior: 'instant'})")
+    was = b.run(top)
+    _save_here(b, "[data-it-own] .it-save button")
+    assert b.run("document.querySelector('[name=\"queries__~0__address\"]').value") == "22F40D"  # saved
+    assert b.run(_label(0)) == "Save"  # it is no new row any more
+    b.wait_for(f"Math.abs({top} - ({was})) <= 2", seconds=5)  # the page stands at the row again
+
+
+def test_a_channel_shows_as_occupied_or_free_as_the_page_stands_also_before_saving(page_fold):
+    from browser_app import click
+
+    b, address = page_fold
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-add')", seconds=15)
+    click(b, ".it-add")
+    last = "document.querySelectorAll('[data-it-own]').length - 1"
+    n = b.run(last)
+    mine = f"queries__~{n}__target"
+    click(b, _more("alpha"))
+    b.run(_set("queries__alpha__target", "speed_kmh"))  # picked, not saved
+    b.run(f"document.querySelectorAll('[data-it-own]')[{n}].querySelector('.it-more').click()")
+    got = json.loads(b.run(_channels(mine, "speed_kmh", "battery_pct", "range_km")))
+    assert got["speed_kmh"].endswith("Alpha") and got["battery_pct"] == "free" and got["range_km"] == "free", got
+    b.run("document.querySelector('[name=\"queries__delta__on\"]').click()")  # the row with a channel of its own says Yes
+    assert json.loads(b.run(_channels(mine, "range_km")))["range_km"].endswith("Delta")
+    b.run("document.querySelector('[name=\"queries__delta__on\"]').click()")
+    b.run(_set("queries__alpha__target", "battery_pct"))  # changed again: the first one is free, the other occupied
+    got = json.loads(b.run(_channels(mine, "speed_kmh", "battery_pct", "range_km")))
+    assert got["speed_kmh"] == "free" and got["battery_pct"].endswith("Alpha") and got["range_km"] == "free", got
+
+
+def test_a_channel_a_saved_row_lets_go_of_is_free_at_once_and_is_sent(page_fold):
+    from browser_app import click
+
+    b, address = page_fold
+    _set_up(b, address)
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-more')", seconds=15)
+    click(b, _more("alpha"))
+    b.run(_set("queries__alpha__target", "gear"))
+    _save_here(b, ".it-row.is-open .it-save button")
+    assert b.run("document.querySelector('[name=\"queries__alpha__target\"]').value") == "gear"
+    click(b, _more("beta"))
+    assert json.loads(b.run(_channels("queries__beta__target", "gear")))["gear"].endswith("Alpha")  # the server says so
+    click(b, _more("alpha"))
+    b.run(_set("queries__alpha__target", "engine_rpm"))
+    click(b, _more("beta"))
+    assert json.loads(b.run(_channels("queries__beta__target", "gear")))["gear"] == "free"
+    b.run(
+        "(function () { var s = document.querySelector('[name=\"queries__beta__target\"]'); s.closest('.ifp').querySelector('.ifp-btn').click(); document.querySelector('.ifp-pop[open] .ifp-row[data-v=\"gear\"]').click(); })()"
+    )
+    assert (
+        b.run("new FormData(document.querySelector('.set-form')).get('queries__beta__target')") == "gear"
+    )  # a choice once greyed out is sent
+
+
+CARDS = {
+    "id": "cards-demo",
+    "kind": "plugin",
+    "name": "Cards demo",
+    "version": "1.0.0",
+    "settings": [
+        {"type": "tab", "id": "data", "label": "Data", "cards": True},
+        {"type": "section", "label": "First"},
+        {
+            "key": "queries",
+            "type": "items",
+            "label": "Readings",
+            "catalog": [
+                {
+                    "id": rid,
+                    "label": rid.title(),
+                    "icon": "puzzle",
+                    "default": True,
+                    "fields": [{"key": "target", "type": "interface", "label": "Channel"}, ADDRESS, LAST],
+                }
+                for rid in ("alpha", "beta")
+            ],
+            "custom": {
+                "label": "Own rows",
+                "icon": "puzzle",
+                "max_rows": 6,
+                "fields": [{"key": "target", "type": "interface", "label": "Channel"}, ADDRESS, LAST],
+            },
+        },
+        {"type": "section", "label": "Second"},
+        {"key": "note", "type": "text", "label": "Note"},
+        {"type": "tab", "id": "other", "label": "Other"},
+        {"key": "host", "type": "text", "label": "Host"},
+    ],
+}
+
+# which Save buttons are to be seen: below the sections ("cards": one per card, "bottom") and in the rows ("rows")
+BARS = """JSON.stringify((function () {
+  function seen(e) { return e.checkVisibility() && e.getClientRects().length > 0; }  // (a closed group keeps the boxes of what it holds)
+  var f = document.querySelector('.set-form');
+  return { cards: Array.prototype.map.call(f.querySelectorAll('.set-card > .form-bar'), seen).map(Number).join(''),
+           bottom: Number(seen(f.querySelector(':scope > .form-bar'))), rows: Array.prototype.filter.call(f.querySelectorAll('.it-save'), seen).length };
+})())"""
+
+
+@pytest.fixture()
+def page_cards():
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    with running_app(CARDS) as (base, slug, pk), Browser() as b:
+        yield b, f"{base}/v/{slug}/plugins/{pk}/settings"
+
+
+def _bars(b) -> dict:
+    time.sleep(0.15)  # (the page looks again after the change)
+    return json.loads(b.run(BARS))
+
+
+def test_below_the_sections_save_shows_only_for_what_no_open_row_carries(page_cards):
+    from browser_app import click
+
+    b, address = page_cards
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.set-form')", seconds=15)
+    assert _bars(b) == {"cards": "11", "bottom": 0, "rows": 0}  # never saved: there as before
+    b.run("window.__old = 1; document.querySelector('.set-card > .form-bar button.primary').click()")
+    b.wait_for("!window.__old && document.readyState === 'complete'", seconds=20)
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-more')", seconds=15)
+    assert _bars(b) == {"cards": "00", "bottom": 0, "rows": 0}  # saved, nothing changed: no Save at the foot of the sections
+    click(b, _more("alpha"))
+    assert _bars(b) == {"cards": "00", "bottom": 0, "rows": 1}
+    b.run(
+        "(function () { var i = document.querySelector('[name=\"queries__alpha__address\"]'); i.value = '22F40D'; i.dispatchEvent(new Event('input', {bubbles: true})); })()"
+    )
+    assert _bars(b) == {"cards": "00", "bottom": 0, "rows": 1}  # the open row saves it
+    click(b, _more("alpha"))
+    assert _bars(b) == {"cards": "10", "bottom": 0, "rows": 0}  # closed with something unsaved: its section says so
+    click(b, "[data-set-tabs] a[data-tab=other]")
+    assert _bars(b)["bottom"] == 1  # a tab without such rows keeps its Save
+    click(b, "[data-set-tabs] a[data-tab=data]")
+    assert _bars(b) == {"cards": "10", "bottom": 0, "rows": 0}
+
+
+def test_a_switch_a_row_taken_away_and_a_field_beside_the_list_bring_the_save_back(page_cards):
+    from browser_app import click
+
+    b, address = page_cards
+    _set_up(b, address)
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-more')", seconds=15)
+    assert _bars(b) == {"cards": "00", "bottom": 0, "rows": 0}
+    b.run("document.querySelector('[name=\"queries__beta__on\"]').click()")
+    assert _bars(b) == {"cards": "10", "bottom": 0, "rows": 0}
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-more')", seconds=15)
+    b.run(
+        "(function () { var i = document.querySelector('[name=\"note\"]'); i.value = 'x'; i.dispatchEvent(new Event('input', {bubbles: true})); })()"
+    )
+    assert _bars(b) == {"cards": "01", "bottom": 0, "rows": 0}
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-add')", seconds=15)
+    click(b, ".it-add")
+    assert _bars(b) == {"cards": "00", "bottom": 0, "rows": 1}  # the new row carries it ("Add")
+    b.run("document.querySelector('[data-it-own] .it-del').click(); document.getElementById('cdlg-ok').click()")
+    assert _bars(b) == {"cards": "00", "bottom": 0, "rows": 0}  # it was never saved: nothing is different from the page as it came
+    # a row that IS saved, taken away
+    click(b, ".it-add")
+    b.run("document.querySelector('[data-it-own] [name$=__name]').value = 'mine'")
+    b.run("document.querySelector('[data-it-own] .it-save').scrollIntoView({block: 'center', behavior: 'instant'})")
+    _save_here(b, "[data-it-own] .it-save button")
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('[data-it-own] .it-del')", seconds=15)
+    assert _bars(b) == {"cards": "00", "bottom": 0, "rows": 0}
+    b.run("document.querySelector('[data-it-own] .it-del').click(); document.getElementById('cdlg-ok').click()")
+    assert _bars(b) == {"cards": "10", "bottom": 0, "rows": 0}
+
+
+def test_a_change_beside_an_open_row_shows_the_save_below_until_it_is_undone(page_cards):
+    from browser_app import click
+
+    b, address = page_cards
+    _set_up(b, address)
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-more')", seconds=15)
+    click(b, _more("alpha"))
+    typed = "(function () {{ var i = document.querySelector('[name=\"note\"]'); i.value = '{}'; i.dispatchEvent(new Event('input', {{bubbles: true}})); }})()"
+    b.run(typed.format("x"))
+    assert _bars(b) == {"cards": "01", "bottom": 0, "rows": 1}  # the open row is far from that field: its section keeps a Save of its own
+    b.run(typed.format(""))
+    assert _bars(b) == {"cards": "00", "bottom": 0, "rows": 1}
+    b.run("document.querySelector('[name=\"queries__beta__on\"]').click()")  # another row, closed
+    assert _bars(b) == {"cards": "10", "bottom": 0, "rows": 1}
+    b.run("document.querySelector('[name=\"queries__beta__on\"]').click()")
+    assert _bars(b) == {"cards": "00", "bottom": 0, "rows": 1}
+
+
+GROUPED = {
+    "id": "grouped-demo",
+    "kind": "plugin",
+    "name": "Grouped demo",
+    "version": "1.0.0",
+    "settings": [
+        {"key": "note", "type": "text", "label": "Note"},
+        {"type": "group", "label": "More"},
+        {
+            "key": "queries",
+            "type": "items",
+            "label": "Readings",
+            "catalog": [{"id": "alpha", "label": "Alpha", "icon": "puzzle", "default": True, "fields": [ADDRESS, LAST]}],
+        },
+        {
+            "key": "feeds",
+            "type": "list",
+            "label": "Feeds",
+            "name_label": "Name",
+            "value_label": "Value",
+            "templates": [{"name": "Ready", "value": "r"}],
+            "default": [{"name": "One", "value": "1"}, {"name": "Two", "value": "2"}],
+        },
+    ],
+}
+
+
+def test_a_list_row_added_or_removed_and_a_closed_group_bring_the_save():
+    from browser_app import click
+
+    app, Browser = _app(GROUPED)
+    with app as (base, slug, pk), Browser() as b:
+        address = f"{base}/v/{slug}/plugins/{pk}/settings"
+        _set_up(b, address)
+        group = "document.querySelector('form#aform details').open = {}"
+
+        def fresh():
+            b.open(address, 390, 800, 1, settle=1.0)
+            b.wait_for("document.querySelector('.it-more')", seconds=15)
+            b.run(group.format("true"))
+            assert _bars(b) == {"cards": "", "bottom": 0, "rows": 0}
+
+        fresh()
+        b.run("document.querySelector('.lf-row .lf-del').click()")
+        assert _bars(b) == {"cards": "", "bottom": 1, "rows": 0}
+        fresh()
+        b.run("document.querySelector('.lf-addtpl').click()")
+        assert _bars(b) == {"cards": "", "bottom": 1, "rows": 0}
+        fresh()
+        click(b, _more("alpha"))
+        b.run(
+            "var i = document.querySelector('[name=\"queries__alpha__address\"]'); i.value = '22F40D'; i.dispatchEvent(new Event('input', {bubbles: true}))"
+        )
+        assert _bars(b) == {"cards": "", "bottom": 0, "rows": 1}
+        b.run(group.format("false"))  # the row, and its Save, are out of sight
+        assert _bars(b) == {"cards": "", "bottom": 1, "rows": 0}
+
+
+def test_a_channel_let_go_of_in_a_list_that_was_hidden_when_the_page_came_is_free():
+    from browser_app import click
+
+    package = {
+        "id": "late-demo",
+        "kind": "plugin",
+        "name": "Late demo",
+        "version": "1.0.0",
+        "settings": [
+            {"key": "extra", "type": "bool", "label": "Extra"},
+            {
+                "key": "queries",
+                "type": "items",
+                "label": "Readings",
+                "show_if": {"key": "extra", "equals": "1"},
+                "catalog": [
+                    {
+                        "id": rid,
+                        "label": rid.title(),
+                        "default": True,
+                        "fields": [{"key": "target", "type": "interface", "label": "Channel"}, LAST],
+                    }
+                    for rid in ("alpha", "beta")
+                ],
+            },
+        ],
+    }
+    app, Browser = _app(package)
+    with app as (base, slug, pk), Browser() as b:
+        address = f"{base}/v/{slug}/plugins/{pk}/settings"
+        _set_up(b, address)
+        b.open(address, 390, 800, 1, settle=1.0)
+        b.run("document.querySelector('[name=extra]').click()")
+        click(b, '.it-row:has([name="queries__alpha__target"]) .it-more')
+        b.run(_set("queries__alpha__target", "gear"))
+        _save_here(b, ".it-row.is-open .it-save button")
+        b.open(address, 390, 800, 1, settle=1.0)
+        b.run("document.querySelector('[name=extra]').click()")  # switched off and saved: the list is hidden when the page comes
+        b.run("window.__old = 1; document.querySelector('.set-form > .form-bar button.primary').click()")
+        b.wait_for("!window.__old && document.readyState === 'complete'", seconds=20)
+        b.open(address, 390, 800, 1, settle=1.0)
+        b.run("document.querySelector('[name=extra]').click()")
+        click(b, '.it-row:has([name="queries__alpha__target"]) .it-more')
+        b.run(_set("queries__alpha__target", ""))
+        click(b, '.it-row:has([name="queries__beta__target"]) .it-more')
+        assert json.loads(b.run(_channels("queries__beta__target", "gear")))["gear"] == "free"
+
+
+def test_free_and_occupied_are_asked_again_when_a_row_or_a_list_opens(page_cards):
+    from browser_app import click
+
+    b, address = page_cards
+    _set_up(b, address)
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-more')", seconds=15)
+    # another plugin takes a channel while the page is open: the answer of the server says so
+    b.run(
+        "window.__taken = {gear: 'Other plugin'}; window.__asked = 0; window.fetch = function () { window.__asked += 1; var t = window.__taken; return Promise.resolve({ ok: true, json: function () { return Promise.resolve({ taken: t }); } }); }"
+    )
+    click(b, '.it-row:has([name="queries__alpha__target"]) .it-more')
+    assert b.run("window.__asked") >= 1
+    got = json.loads(b.run(_channels("queries__alpha__target", "gear", "speed_kmh")))
+    assert got["gear"].endswith("Other plugin") and got["speed_kmh"] == "free", got
+    b.run("document.querySelector('.ifp-pop[open] .ifp-x') && document.querySelector('.ifp-pop[open] .ifp-x').click()")
+    b.run("window.__taken = {range_km: 'Other plugin'}")
+    b.run("document.querySelector('[name=\"queries__alpha__target\"]').closest('.ifp').querySelector('.ifp-btn').click()")
+    b.wait_for("document.querySelector('.ifp-pop[open] .ifp-row[data-v=range_km] i').textContent.indexOf('Other plugin') > 0", seconds=5)
+    b.run("document.querySelector('.ifp-pop[open] .ifp-x').click()")
+    b.run("window.__taken = {speed_kmh: 'Other plugin'}")  # meanwhile: the first one is free again, another is taken
+    b.run("document.querySelector('[name=\"queries__alpha__target\"]').closest('.ifp').querySelector('.ifp-btn').click()")
+    b.wait_for("document.querySelector('.ifp-pop[open] .ifp-row[data-v=speed_kmh]').disabled", seconds=5)
+    assert b.run("document.querySelector('.ifp-pop[open] .ifp-row[data-v=gear]').disabled") is False
+    b.run("document.querySelector('.ifp-pop[open] .ifp-row[data-v=gear]').click()")
+    b.run("window.__taken = {gear: 'Other plugin'}")
+    click(b, '.it-row:has([name="queries__alpha__target"]) .it-more')
+    click(b, '.it-row:has([name="queries__alpha__target"]) .it-more')
+    b.wait_for(
+        "document.querySelector('.it-row.is-open .ifp-held')", seconds=5
+    )  # what this row has chosen is held elsewhere now: said, and kept
+    assert b.run("new FormData(document.querySelector('.set-form')).get('queries__alpha__target')") == "gear"
+
+
+def _enter(b) -> None:
+    for kind in ("keyDown", "keyUp"):
+        b.call(
+            "Input.dispatchKeyEvent",
+            type=kind,
+            key="Enter",
+            code="Enter",
+            windowsVirtualKeyCode=13,
+            **({"text": "\r"} if kind == "keyDown" else {}),
+        )
+
+
+def _app(package):
+    from cdp import Browser, find_chrome
+
+    from browser_app import running_app
+
+    if find_chrome() is None:
+        pytest.skip("no Chrome / Chromium installed")
+    return running_app(package), Browser
+
+
+def test_enter_still_saves_after_a_row_was_opened(page_fold):
+    from browser_app import click
+
+    b, address = page_fold
+    _set_up(b, address)
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-more')", seconds=15)
+    click(b, '.it-row:has([name="queries__alpha__target"]) .it-more')
+    b.run("window.__old = 1; var i = document.querySelector('[name=\"queries__alpha__address\"]'); i.value = '22F40D'; i.focus()")
+    _enter(b)
+    b.wait_for("!window.__old && document.readyState === 'complete'", seconds=20)
+    assert b.run("document.querySelector('[name=\"queries__alpha__address\"]').value") == "22F40D"
+
+
+def test_a_row_is_found_again_after_a_refused_save(page_fold):
+    from browser_app import click
+
+    b, address = page_fold
+    _set_up(b, address)
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-add')", seconds=15)
+    click(b, ".it-add")  # no name: the save is refused
+    b.run("window.__old = 1; document.querySelector('[data-it-own] .it-save button').click()")
+    b.wait_for(
+        "!window.__old && document.readyState === 'complete' && document.querySelector('[data-it-own].is-open .it-save')", seconds=20
+    )
+    assert b.run(
+        "document.querySelector('[data-it-own]').getBoundingClientRect().top < innerHeight"
+    )  # the fault is in it: the page stands there
+    b.run("document.querySelector('[name=\"queries__~0__name\"]').value = 'extra'")
+    b.run("document.querySelector('[data-it-own] .it-save').scrollIntoView({block: 'center', behavior: 'instant'})")
+    _save_here(b, "[data-it-own] .it-save button")
+    assert b.run("document.querySelector('[data-it-own] .it-save').getBoundingClientRect().top < innerHeight")
+
+
+RANGE = {
+    "id": "range-demo",
+    "kind": "plugin",
+    "name": "Range demo",
+    "version": "1.0.0",
+    "settings": [
+        {
+            "key": "queries",
+            "type": "items",
+            "label": "Readings",
+            "catalog": [
+                {
+                    "id": rid,
+                    "label": rid.title(),
+                    "icon": "puzzle",
+                    "default": True,
+                    "fields": [{"key": "factor", "type": "number", "label": "Factor", "min": 0, "max": 10}, LAST],
+                }
+                for rid in ("alpha", "beta")
+            ],
+        }
+    ],
+}
+
+
+def test_a_number_the_browser_refuses_opens_its_row_instead_of_doing_nothing():
+    from browser_app import click
+
+    app, Browser = _app(RANGE)
+    with app as (base, slug, pk), Browser() as b:
+        b.open(f"{base}/v/{slug}/plugins/{pk}/settings", 390, 800, 1, settle=1.0)
+        click(b, '.it-row:has([name="queries__alpha__factor"]) .it-more')
+        b.run("window.__old = 1; var i = document.querySelector('[name=\"queries__alpha__factor\"]'); i.value = '99'")
+        click(b, '.it-row:has([name="queries__beta__factor"]) .it-more')
+        assert b.run("document.querySelectorAll('.it-row.is-open').length") == 2  # a row with a refused value stays open
+        click(b, '.it-row:has([name="queries__alpha__factor"]) .it-more')  # closed by hand
+        b.run("document.querySelector('.it-row.is-open .it-save button').click()")
+        b.wait_for("document.querySelector('.it-row:has([name=\"queries__alpha__factor\"]).is-open')", seconds=5)
+        assert b.run("window.__old") == 1  # nothing was sent
+
+
+GUIDE = {
+    "id": "guide-demo",
+    "kind": "plugin",
+    "name": "Guide demo",
+    "version": "1.0.0",
+    "setup": {"steps": [{"id": "a", "title": "Set", "settings": ["queries"]}]},
+    "settings": [
+        {
+            "key": "queries",
+            "type": "items",
+            "label": "Readings",
+            "custom": {
+                "label": "Own rows",
+                "icon": "puzzle",
+                "max_rows": 6,
+                "fields": [
+                    {"key": "target", "type": "interface", "label": "Channel"},
+                    MODE,
+                    {**ADDRESS, "show_if": {"key": "mode", "equals": "b"}},
+                ],
+            },
+        }
+    ],
+}
+
+
+def test_in_the_guide_a_new_row_obeys_its_conditions_and_a_row_without_a_line_is_named():
+    from browser_app import click
+
+    app, Browser = _app(GUIDE)
+    with app as (base, slug, pk), Browser() as b:
+        b.open(f"{base}/v/{slug}/plugins/{pk}/guide?step=2", 390, 800, 1, settle=1.0)
+        b.wait_for("document.querySelector('.it-add')", seconds=15)
+        click(b, ".it-add")
+        address = "document.querySelector('[name=\"queries__~0__address\"]').closest('[data-rowif]').hidden"
+        assert b.run(address) is True  # mode "a": no address
+        assert b.run("document.querySelectorAll('.it-save').length") == 0  # the guide has its own buttons
+        b.run("document.querySelector('[name=\"queries__~0__name\"]').value = 'Engine row'")
+        b.run(_set("queries__~0__target", "gear"))
+        click(b, ".it-add")
+        got = json.loads(b.run(_channels("queries__~1__target", "gear")))
+        assert got["gear"].startswith("\U0001f512") and got["gear"].endswith("Occupied by Engine row"), got
+
+
+def test_a_list_a_condition_hides_takes_no_channel():
+    from browser_app import click
+
+    rows = lambda key, value: {  # noqa: E731
+        "key": key,
+        "type": "items",
+        "label": key.title(),
+        "show_if": {"key": "which", "equals": value},
+        "catalog": [
+            {
+                "id": f"{key}1",
+                "label": f"{key.title()} row",
+                "default": True,
+                "fields": [{"key": "target", "type": "interface", "label": "Channel"}, LAST],
+            }
+        ],
+    }
+    package = {
+        "id": "two-demo",
+        "kind": "plugin",
+        "name": "Two demo",
+        "version": "1.0.0",
+        "settings": [
+            {
+                "key": "which",
+                "type": "select",
+                "label": "Which",
+                "default": "a",
+                "options": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}],
+            },
+            rows("one", "a"),
+            rows("two", "b"),
+        ],
+    }
+    app, Browser = _app(package)
+    with app as (base, slug, pk), Browser() as b:
+        b.open(f"{base}/v/{slug}/plugins/{pk}/settings", 390, 800, 1, settle=1.0)
+        b.wait_for("document.querySelector('.it-more')", seconds=15)
+        click(b, '.it-row:has([name="one__one1__target"]) .it-more')
+        b.run(_set("one__one1__target", "gear"))
+        b.run(_set("which", "b"))
+        click(b, '.it-row:has([name="two__two1__target"]) .it-more')
+        assert json.loads(b.run(_channels("two__two1__target", "gear")))["gear"] == "free"
+
+
+def test_a_row_moved_with_its_handle_brings_the_save_back():
+    from browser_app import click
+    from test_joined_lists_browser import PACKAGE  # rows that fold AND are moved with a handle (a list drawn inside another one)
+
+    package = copy.deepcopy(PACKAGE)
+    package["settings"][0]["fields"].append({"key": "factor", "type": "number", "label": "Factor"})  # something to open the row for
+    app, Browser = _app(package)
+    with app as (base, slug, pk), Browser() as b:
+        address = f"{base}/v/{slug}/plugins/{pk}/settings"
+        _set_up(b, address)
+        b.open(address, 390, 800, 1, settle=1.0)
+        b.wait_for("document.querySelector('.it-row.it-c[data-sort-item] .grip')", seconds=15)
+        assert _bars(b) == {"cards": "", "bottom": 0, "rows": 0}
+        b.run("document.querySelector('.it-row.it-c[data-sort-item] .grip').focus()")
+        for kind in ("keyDown", "keyUp"):
+            b.call("Input.dispatchKeyEvent", type=kind, key="ArrowDown", code="ArrowDown", windowsVirtualKeyCode=40)
+        assert _bars(b) == {"cards": "", "bottom": 1, "rows": 0}
+        click(b, '.it-row:has([name="official__km__factor"]) .it-more')  # the row that is switched on
+        assert _bars(b) == {"cards": "", "bottom": 1, "rows": 1}  # an open row does not speak for the order of the whole list
+
+
+def test_a_card_a_condition_hides_does_not_keep_the_save_to_itself():
+    from browser_app import click
+
+    package = {
+        "id": "hidden-card-demo",
+        "kind": "plugin",
+        "name": "Hidden card demo",
+        "version": "1.0.0",
+        "settings": [
+            {"type": "tab", "id": "main", "label": "Main"},
+            {
+                "key": "mode",
+                "type": "select",
+                "label": "Mode",
+                "default": "cloud",
+                "options": [{"value": "cloud", "label": "Cloud"}, {"value": "local", "label": "Local"}],
+            },
+            {"type": "tab", "id": "data", "label": "Data", "cards": True},
+            {"type": "section", "label": "Readings"},
+            {
+                "key": "queries",
+                "type": "items",
+                "label": "Readings",
+                "catalog": [{"id": "alpha", "label": "Alpha", "icon": "puzzle", "default": True, "fields": [ADDRESS, LAST]}],
+            },
+            {"type": "section", "label": "Login", "show_if": {"key": "mode", "equals": "cloud"}},
+            {"key": "user", "type": "text", "label": "User"},
+            {"type": "section", "label": "Misc"},
+            {"key": "note", "type": "text", "label": "Note"},
+        ],
+    }
+    app, Browser = _app(package)
+    with app as (base, slug, pk), Browser() as b:
+        address = f"{base}/v/{slug}/plugins/{pk}/settings"
+        _set_up(b, address)
+        b.open(address, 390, 800, 1, settle=1.0)
+        b.wait_for("document.querySelector('.set-form')", seconds=15)
+        click(b, "[data-set-tabs] a[data-tab=data]")
+        b.run("var u = document.querySelector('[name=user]'); u.value = 'me'; u.dispatchEvent(new Event('input', {bubbles: true}))")
+        click(b, "[data-set-tabs] a[data-tab=main]")
+        b.run("var m = document.querySelector('[name=mode]'); m.value = 'local'; m.dispatchEvent(new Event('change', {bubbles: true}))")
+        click(b, "[data-set-tabs] a[data-tab=data]")
+        assert "1" in _bars(b)["cards"]
+
+
+def test_a_value_the_browser_puts_back_late_is_seen(page_cards):
+    b, address = page_cards
+    _set_up(b, address)
+    b.open(address, 390, 800, 1, settle=1.0)
+    b.wait_for("document.querySelector('.it-more')", seconds=15)
+    b.run("document.querySelector('[name=\"queries__beta__on\"]').checked = false")  # (as a browser does after "back": no event)
+    b.run("window.dispatchEvent(new Event('pageshow'))")
+    assert _bars(b)["cards"] == "10"

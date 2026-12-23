@@ -291,7 +291,11 @@ templates.env.globals["form_fields"] = (
 )  # the order of a form: the field that names the entry first, on a row of its own
 templates.env.globals["wide_field"] = entities.wide_field
 templates.env.globals["url_name"] = entities.url_name  # the name of a list in the address (``tasks`` is ``maintenance``)
-templates.env.globals["items_view"] = addons_mod.item_rows.view  # a setting of the type ``items``: its rows for the page (items.py)
+templates.env.globals["option_tags"] = addons_mod.item_rows.option_tags  # the channel list of a row (items.py)
+templates.env.globals["items_view"] = addons_mod.item_rows.view
+templates.env.globals["items_entries"] = (
+    addons_mod.item_rows.entries
+)  # its rows in the order they are drawn  # a setting of the type ``items``: its rows for the page (items.py)
 templates.env.globals["ring_svg"] = charts.ring_svg  # a ring for a figure out of 100 (the driving style)
 templates.env.globals["ds_tone"] = drivestyle.tone
 templates.env.globals["app_ok"] = sources.app_ok  # (a package of a source that asks for a newer Car Assistant: docs/sources.md, min_app)
@@ -1390,6 +1394,7 @@ def live_fingerprint(conn: sqlite3.Connection, vid: int) -> str:
         from . import places
 
         beat += f"|{spot['live_age'] is not None}|{places.here_cached(conn, float(spot['lat']), float(spot['lon']))}"
+    beat += f"|{soot.hot(now_live)}|{vehicle_status.connected(now_live)}"  # (a car that falls silent: the page stops glowing and showing a gear)
     raw = (
         repr([(r["key"], r["value"]) for r in rows])
         + beat
@@ -1488,7 +1493,8 @@ def vehicle_overview(request: Request, vid: int):
         layout = home_widgets.layout(conn, vid, installed)
         # The tiles this page DRAWS: vehicle.html leaves out the tile of a function that is switched off (the rule of its first loop), so nothing is worked out for
         # such a tile - a car that does not use a function pays nothing for it. ``shown``: the drawn ones the person has on (a hidden tile has no data, not even
-        # in the edit mode).
+        # in the edit mode). Cheap tiles that exist only with data (soot filter, battery, engine) are worked out for ``drawn``: else the eye of the edit mode
+        # could never bring a hidden one back.
         tabs = {m.key for m in modules.vehicle_tabs(conn, vid)}
         drawn = {w.key for w in layout if not w.module or w.module in tabs}
         shown = {w.key for w in layout if w.on} & drawn
@@ -1544,10 +1550,13 @@ def vehicle_overview(request: Request, vid: int):
         adblue_wd = ahead.adblue(work, live_rows, warnbar.load(conn, vid)["limits"]["adblue_km"])
         tank_range = None if energy.mode(vehicle) == "charge" else ahead.fresh_range(live_rows)
         dpf_wd = (
-            soot.report(live_rows, next(w.opts for w in layout if w.key == "dpf"), soot.regens(conn, vid)) if "dpf" in shown else None
+            soot.report(live_rows, next(w.opts for w in layout if w.key == "dpf"), soot.regens(conn, vid)) if "dpf" in drawn else None
         )  # the soot filter of a diesel: the figures the car reports, the limits the person wrote into the widget settings
-        battery_wd = battery12.report(live_rows) if "battery" in shown else None  # the 12 V battery: resting voltage, yellow below 11.9 V
+        battery_wd = battery12.report(live_rows) if "battery" in drawn else None  # the 12 V battery: resting voltage, yellow below 11.9 V
         t = i18n.translator(config.language(), charge=energy.mode(vehicle) == "charge")
+        powertrain_wd = cardata.powertrain(live_rows, t) if "powertrain" in drawn else None  # engine and gearbox: only what the car reports
+        if dpf_wd:  # (the detailed level of the soot filter's tile: the filter as a drawing)
+            dpf_wd["fig"] = soot.figure(dpf_wd, live_rows, cardata.pick(live_rows, t, soot.MORE))
         level = vehicle_status.levels(live_rows, vehicle, energy.mode(vehicle))  # a car with two energies: each one from its own reading
         hero = vehicle_status.hero_range(
             live_rows,
@@ -1571,7 +1580,17 @@ def vehicle_overview(request: Request, vid: int):
                 "range_km": vehicle_status.electric_range(live_rows) if second["electric"] else None,
             }
         if not hero and (est := fuelstats.estimate_range(conn, vehicle)):
-            hero = {"km": est["km"], "pct": None, "liters": None, "unit": unit_for(vehicle["fuel_type"]), "when": None, "estimated": True}
+            hero = {
+                "km": est["km"],
+                "pct": None,
+                "liters": None,
+                "unit": unit_for(vehicle["fuel_type"]),
+                "when": None,
+                "estimated": True,
+                "est_pct": est["pct"],
+                "est_liters": est["liters"],
+                "since": est["since"],
+            }  # (for the eye only: levels and warnings go by the km)
         if hero:
             hero["state"] = energy.state(vehicle, hero["pct"], hero["km"])
             both = energy.kinds(vehicle)
@@ -1626,6 +1645,7 @@ def vehicle_overview(request: Request, vid: int):
             tr_wd=tr_wd,
             dpf_wd=dpf_wd,
             battery_wd=battery_wd,
+            powertrain_wd=powertrain_wd,
             wallbox=wallbox_card,
             hero_range=hero,
             odo_scan_on=receipt_available(),
@@ -1994,11 +2014,24 @@ async def vehicle_delete(request: Request, vid: int):
     return go(request, _after_vehicle_change(form), "deleted")
 
 
+def _still_logo(svg: str) -> str:
+    """The logo as the side bar shows it: the picture of the About page standing still and without its own frame (the tile of the side bar draws the frame
+    along its shape, in the colours of the design)."""
+    svg = re.sub(r'<path (?:class="shim" )?fill="url\(#(?:ring|shim)\)"[^>]*/>', "", svg)
+    svg = re.sub(
+        r"@media \(prefers-reduced-motion:reduce\)\{(?:[^{}]*\{[^{}]*\})*\}|@keyframes \w+\{to\{[^{}]*\}\}|animation:[^;{}]*;?", "", svg
+    )
+    return svg.replace('viewBox="0 0 512 512"', 'viewBox="30.7 30.7 450.6 450.6"')  # (to the inner edge of the frame it had)
+
+
 @app.get("/about-logo.svg")
-def about_logo_svg(request: Request, c: str = "", s: str = "dark"):
+def about_logo_svg(request: Request, c: str = "", s: str = "dark", plain: str = ""):
     """The animated logo of the About page and the login in the colours of the design: the red of the frame becomes the colour of the design, the green its partner
-    (the classic design stays as it is). The picture is the same in every other way - the moving lines included."""
+    (the classic design stays as it is). The picture is the same in every other way - the moving lines included. ``c``: the two colours the page's own frame has
+    (``logo_key``), so that a car with a design of its own gets its colours. ``plain``: as the side bar shows it (``_still_logo``)."""
     svg = (Path(__file__).parent / "static" / "about-logo.svg").read_text(encoding="utf-8")
+    if plain:
+        svg = _still_logo(svg)
     if (
         s == "light"
     ):  # a light design: a white tile, the car in dark greys, the moving lines and the frame stay (the same picture, the other way round in brightness)
@@ -2016,17 +2049,20 @@ def about_logo_svg(request: Request, c: str = "", s: str = "dark"):
         }
         for a, b in ramp.items():
             svg = svg.replace(a, b)
-    first, second = appicon.frame_colours(None)
+    if re.fullmatch(r"[0-9a-f]{12}", c):
+        first, second = (tuple(bytes.fromhex(c[i : i + 6])) for i in (0, 6))
+    else:
+        first, second = appicon.frame_colours(None)
     if (first, second) != appicon.CLASSIC:
 
         def hex_(rgb):
             return "#{:02x}{:02x}{:02x}".format(*rgb)
 
-        light = tuple(min(255, int(v + (255 - v) * 0.2)) for v in first)
+        light, middle, _ = appicon.logo_stops((first, second))
         svg = (
             svg.replace("#e2001a", hex_(first))
             .replace("#ff2d46", hex_(light))
-            .replace("#ffd166", hex_(tuple((a + b) // 2 for a, b in zip(first, second, strict=True))))
+            .replace("#ffd166", hex_(middle))
             .replace("#4ade80", hex_(second))
         )
     return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
@@ -4297,7 +4333,12 @@ async def settings_notifications_test(request: Request):
             service = notify.prefs(conn, me["id"])["service"]
             if (not notify.push_mode() and not service) or (notify.push_mode() and not push.devices(conn, me["id"])):
                 return None
-            ok, _error = notify._deliver(conn, me["id"], service, "Car Assistant", t("notify.test"), "")
+            # as a car's own message looks: its name on top (the car of this web app, else the one opened last) - the phone writes the app's name under it
+            car = _current_car(
+                request, conn.execute("SELECT id, name, slug FROM vehicles WHERE archived = 0 ORDER BY name COLLATE NOCASE").fetchall()
+            )
+            title = car["name"] if car else "Car Assistant"
+            ok, _error = notify._deliver(conn, me["id"], service, title, t("notify.test"), "", again=True)
             return bool(ok)
 
     ok = await run_in_threadpool(send)

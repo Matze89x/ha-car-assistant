@@ -1,0 +1,6 @@
+{% from "_macros.html" import widget with context %}
+{# Engine and gearbox (cardata.powertrain): what the car reports of them, the most wanted first; how many lines show is the widget setting "detail". A mirror, never a
+   diagnosis; a car that reports none of these has no tile. #}
+{% if powertrain_wd %}{% call widget('engine', 'c4', _('wd.powertrain'), none, w.size) %}
+  <div class="cd-grid">{% for d in powertrain_wd %}<div class="cd-item{{ ' wd-lv%d' % d.level if d.level > 1 }}"><span class="cd-l">{{ icon(d.icon, 15) }} {{ d.label }}</span><span class="cd-v">{{ d.value }}</span></div>{% endfor %}</div>
+{% endcall %}{% endif %}

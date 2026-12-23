@@ -91,6 +91,7 @@ RESERVED = {
 _lock = threading.RLock()
 _procs: dict[int, dict] = {}  # addon row id -> {"proc", "port", "started", "fails", "next", "stop"}
 _installing: set[int] = set()
+_stopping: dict[int, int] = {}  # services whose old process is still ending: tick() starts no new one for them
 _tail: dict[int, list[str]] = {}  # the last output lines of each service, in memory only (shown after a crash while debug is on)
 _routes: dict[str, dict] = {}
 _wake = threading.Event()
@@ -710,8 +711,19 @@ def stop(pk: int, wait: float = 5.0) -> None:
     with _lock:
         info = _procs.pop(pk, None)
         _rebuild_routes()
-    if info is None:
-        return
+        if info is None:
+            return
+        _stopping[pk] = _stopping.get(pk, 0) + 1
+    try:
+        _end(pk, info, wait)
+    finally:
+        with _lock:
+            _stopping[pk] -= 1
+            if not _stopping[pk]:
+                del _stopping[pk]
+
+
+def _end(pk: int, info: dict, wait: float) -> None:
     with contextlib.suppress(Exception), db.tx() as conn:
         row = conn.execute("SELECT vehicle_id, addon_id FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()
         if row:
@@ -780,10 +792,9 @@ def fetch_json(vehicle_id: int, path: str, query: str = "", timeout: float = 4.0
 
 
 def restart(pk: int) -> None:
-    """After the settings changed: the service starts again with the new settings.json."""
+    """After the settings changed: the service starts again with the new settings.json. Nothing is forgotten here after ``stop``: a process the supervision
+    started meanwhile would run on unseen, a second copy of the plugin."""
     stop(pk)
-    with _lock:
-        _procs.pop(pk, None)
     _wake.set()
 
 
@@ -978,7 +989,7 @@ def tick() -> None:
                 if row:
                     _event(row, "info", "Service stopped (switched off, approval taken back or package changed)", conn)
             for pk, addon in want.items():
-                if pk in _installing:
+                if pk in _installing or pk in _stopping:
                     continue
                 info = _procs.get(pk)
                 if info and info["proc"].poll() is None:

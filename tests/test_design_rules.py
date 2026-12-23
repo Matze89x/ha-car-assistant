@@ -537,10 +537,10 @@ def test_the_car_settings_use_sub_windows_like_every_other_page_and_the_range_fo
     )  # car: icon and photo/video in "Appearance" (the design comes with its picker); back up, archive, delete
     assert "mg-head" not in media, "the labels of the sub-windows are the header bands"
     tabs = (tpl / "_tabs.html").read_text(encoding="utf-8")
-    foot = tabs[tabs.index('class="range-foot"') :]
+    foot = tabs[tabs.index('class="range-foot{{') :]
     assert foot.index("range-last") < foot.index("</div>\n  {% endif %}"), "both lines live in the one row"
     assert re.search(r"\.range-foot \{[^}]*display: flex[^}]*justify-content: space-between", css)
-    assert re.search(r"\.range-foot \.range-last \{[^}]*margin-left: auto[^}]*white-space: nowrap", css)
+    assert re.search(r"\.range-foot \.range-last \{[^}]*margin-left: auto[^}]*text-align: right", css)  # (it wraps on a narrow phone)
 
 
 def test_one_explanation_per_window_is_a_rule_of_the_book_and_of_the_check():

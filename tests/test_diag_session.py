@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from carassistant import diagsession as ds
@@ -83,3 +85,10 @@ def test_a_typed_line_is_never_a_clearing_command():
 
     assert {"clear_faults", "clear_all"} == addons.CLEARING
     assert "send" in addons.SESSION and addons.COMMANDS["send"][0] is False
+
+
+def test_the_command_line_leaves_upper_and_lower_case_to_the_person():
+    """No forced capitals on the phone keyboard: what is typed is read either way (``read_only`` makes it upper case for the plug)."""
+    page = (Path(__file__).resolve().parents[1] / "carassistant/app/carassistant/templates/_diag_session.html").read_text(encoding="utf-8")
+    assert 'name="line"' in page and 'autocapitalize="none"' in page and 'autocapitalize="characters"' not in page
+    assert ds.read_only("atrv") == ds.read_only("AT RV") == "ATRV"

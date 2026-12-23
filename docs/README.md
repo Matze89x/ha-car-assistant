@@ -48,6 +48,7 @@ Also as a website with a menu, a search and a language switch: **[matze89x.githu
 | [Plugin with an AI assistant](plugin-ai.md) | let an AI assistant write your plugin: the brief to copy, the rules, how to check the result |
 | [Plugin workshop](plugin-workshop.md) | write a plugin.json and see its settings page live, with examples |
 | [Plugin design](plugin-design.md) | how a plugin's settings page looks native: the rules, the fields for the look, a complete example |
+| [Plugin gallery](plugin-gallery.md) | pictures of every kind of setting and page, each with the lines of `plugin.json` that make it |
 | [Building blocks (draft)](building-blocks.md) | one set of page blocks for plugins and integrations: the goal, what is missing today, the plan |
 | [Plugins](plugins.md) | package format, settings page, services, files, tiles |
 | [Home Assistant plugin](home-assistant.md) | entities of Home Assistant as values of a car (wallbox, tracker, sensors), live, per car |

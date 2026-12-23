@@ -638,7 +638,9 @@ def t_car_command(conn, args):
         token = secrets.token_urlsafe(18)
         _staged[token] = {"key": key_id, "fp": print_, "until": time.time() + STAGE_SECONDS}
         what = f"send the command '{command}' to the car" + (
-            f" (control unit {target['id']}: clear {target['n']} fault code(s))" if command == "clear_faults" else ""
+            f" (control unit {target['id']}: clear {target['n']} fault code(s); only while the car is standing - tell the person, the app does not check it)"
+            if command == "clear_faults"
+            else ""
         )
         return Result(
             {

@@ -1,0 +1,106 @@
+"""*Connect* opens the live connection and nothing else: it asks for no diagnosis, a car with the ignition off does not block it, and a plugin whose *Connect*
+button is not on the page asks for no connection either."""
+
+import json
+import re
+
+from tests.test_connectors import hdr
+from tests.test_faultcodes import _install, _later, _put, _scan
+from tests.test_web import slug
+
+from carassistant import db, diagsession, scanlog, scans
+
+LIVE_BUTTONS = [
+    {"id": "connect", "label": "Connect", "action": "/priv/live", "command": "connect"},
+    {"id": "scan", "label": "Scan", "action": "/priv/scan", "command": "scan"},
+    {"id": "clear", "label": "Clear", "action": "/priv/clear", "command": "clear_faults", "per_unit": True, "dangerous": True},
+]
+
+
+def _plug(client, monkeypatch, buttons=LIVE_BUTTONS):
+    vid, pk, sent = _install(client, monkeypatch, buttons)
+    diagsession._SESSIONS.pop(vid, None)
+    return vid, pk, sent
+
+
+def _press(client, vid, pk, button, **data):
+    return client.post(f"/v/{slug(vid)}/plugins/{pk}/button/{button}", data=data)
+
+
+def _asked(vid):
+    with db.tx() as conn:
+        rows = conn.execute("SELECT kind FROM scan_requests WHERE vehicle_id = ?", (vid,)).fetchall()
+        return scans.asked(conn, vid), [r["kind"] for r in rows]
+
+
+def _token(client, vid, pk) -> str:
+    page = client.post("/integrations/api/tokens", data={"name": "plug", "vehicle_id": str(vid)}).text
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicle_addons SET token_id = (SELECT MAX(id) FROM api_tokens) WHERE id = ?", (pk,))
+    return re.search(r"ca_[A-Za-z0-9_-]{20,}", page).group(0)
+
+
+def test_connecting_asks_for_no_diagnosis_until_the_plugin_reads(client, monkeypatch):
+    vid, pk, sent = _plug(client, monkeypatch)
+    token = _token(client, vid, pk)
+    _put(vid, _scan(5, "P0420"))
+    assert _press(client, vid, pk, "connect").status_code == 303
+    assert sent[-1][1]["command"] == "connect" and _asked(vid) == (None, [])
+
+    def say(**more):
+        body = {"session": sent[-1][1]["session"], **more}
+        answer = client.post(f"/api/v1/vehicles/{vid}/diag-session", headers=hdr(token), content=json.dumps(body))
+        assert answer.status_code == 200 and answer.json()["open"] is True
+
+    say(state="connected", busy="")
+    assert _asked(vid) == (None, [])  # connected and doing nothing: the last result stays what the tab shows
+    say(busy="scan")  # a plugin that reads at once after connecting
+    note, rows = _asked(vid)
+    assert note["kind"] == "scan" and rows == ["full"]
+    say(busy="scan")
+    assert _asked(vid)[1] == ["full"]  # said again: still one request
+    _put(vid, _scan(0, "P0171"))
+    with db.tx() as conn:
+        assert scans.stage(conn, vid)["phase"] == "done"
+
+
+def test_a_car_with_the_ignition_off_can_still_be_connected(client, monkeypatch):
+    vid, pk, sent = _plug(client, monkeypatch)
+    with db.tx() as conn:
+        conn.execute("INSERT INTO live(vehicle_id, key, value, updated) VALUES(?, 'ignition', 'off', '2026-01-01T00:00:00+00:00')", (vid,))
+    page = client.get(f"/v/{slug(vid)}/diagnosis").text  # (a car with a live connection has a page of its own for it)
+    form = re.search(r'<form[^>]*button/connect"[^>]*>.*?</form>', page, re.S).group(0)
+    assert "disabled" not in form
+    _press(client, vid, pk, "connect")
+    assert sent[-1][1]["command"] == "connect"
+    _press(client, vid, pk, "scan")
+    assert sent[-1][1]["command"] == "connect"  # reading still needs the ignition
+
+
+def test_a_connect_button_that_is_not_on_the_page_asks_for_no_connection(client, monkeypatch):
+    buttons = [{**LIVE_BUTTONS[0], "when": {"token": True}}, *LIVE_BUTTONS[1:]]  # (the plugin has no token: hidden)
+    vid, pk, sent = _plug(client, monkeypatch, buttons)
+    _put(vid, _scan(1, "P0420"))
+    _press(client, vid, pk, "clear", unit="7E0", expect="1", confirmed="1")
+    assert sent and sent[-1][1]["command"] == "clear_faults"
+
+
+def test_the_quick_search_is_posted_to_the_address_that_answers(client, monkeypatch):
+    buttons = [
+        {"id": "full", "label": "Full", "action": "/priv/scan", "command": "scan", "mode": "full"},
+        {"id": "quick", "label": "Quick", "action": "/priv/scan", "command": "scan", "mode": "quick"},
+    ]
+    vid, pk, _sent = _plug(client, monkeypatch, buttons)
+    page = client.get(f"/v/{slug(vid)}/security?tab=diagnosis").text
+    assert f"/plugins/{pk}/button/quick" in page and f"/integrations/{pk}/button/" not in page
+
+
+def test_a_read_after_connect_is_not_booked_on_a_request_that_was_given_up(client, monkeypatch):
+    vid, _pk, _sent = _plug(client, monkeypatch)
+    with db.tx() as conn:
+        rid = scanlog.request(conn, vid, "full", "somebody", {}, True, "", _later(-3 * 24 * 60))
+        scans.ask(conn, vid, "scan", _later(-3 * 24 * 60), rid)  # three days ago, never answered
+        scans.begun(conn, vid)
+    assert _asked(vid)[1] == ["full", "full"]
+    with db.tx() as conn:
+        assert scans.stage(conn, vid)["phase"] == "waiting"

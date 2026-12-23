@@ -60,11 +60,16 @@ def test_each_plugin_names_only_its_own_values_and_hidden_raw_values_are_for_adm
     assert [r["id"] for r in owndata.rows(conn, 1, t, both, admin=False)] == ["own.cabin.temp"]
 
 
-def test_values_with_the_same_name_say_where_they_come_from_and_numbers_count_up(monkeypatch):
+def test_names_stay_plain_the_channel_tells_two_apart_and_numbers_count_up(monkeypatch):
     monkeypatch.setattr(owndata.config, "language", lambda: "en")
     conn = _db("x.dsi.gear", "x.obd.gear", "x.row_10", "x.row_2")
-    labels = [r["label"] for r in owndata.rows(conn, 1, i18n.translator("en"), [_package("x", "X")])]
-    assert labels == ["Gear · dsi", "Gear · obd", "Row 2", "Row 10"]
+    rows = owndata.rows(conn, 1, i18n.translator("en"), [_package("x", "X")])
+    assert [(r["label"], r["channel"]) for r in rows] == [
+        ("Gear", "dsi.gear"),
+        ("Gear", "obd.gear"),
+        ("Row 2", "row_2"),
+        ("Row 10", "row_10"),
+    ]
 
 
 def test_a_stopped_plugin_has_no_rows_like_it_has_no_tiles():
@@ -115,7 +120,7 @@ def test_a_ticked_own_channel_is_on_the_home_page_also_while_the_widget_is_hidde
         with db.tx() as conn:
             widgets.save(conn, vid, ["car_data"], {}, shown, {"car_data": {"channels": f"own.{rid}"}})
         page = client.get(f"/v/{vid}").text
-        assert f'data-ch="own.{rid}"' in page, shown
+        assert f'data-ch="own.{rid}" data-channel="{rid}"' in page, shown
 
 
 def test_the_choice_comes_back_with_the_backup_of_the_car(client):
@@ -233,6 +238,13 @@ def test_a_row_that_sends_its_value_under_a_name_of_its_own_is_listed_once():
     assert _listed(package, {"x.oil": "750", "x.dsi.oil": "76"}) == {"own.x.dsi.oil": ("Oil level", "76 %"), "own.x.oil": ("Oil", "750")}
 
 
+def test_the_selection_shows_the_address_a_row_sends_under_not_the_id_of_the_row():
+    package = _rows_package(queries=[{"id": "row_1", "label": "Soot", "sent": "x.obd.soot"}])
+    conn = _db("row_1", "x.obd.soot", value="3")
+    [row] = owndata.rows(conn, 1, i18n.translator("en"), [package])
+    assert (row["id"], row["channel"]) == ("own.row_1", "obd.soot")  # the stored choice keeps the id
+
+
 def test_the_raw_value_of_a_connected_row_is_not_offered():
     package = _rows_package(queries=[{"id": "soot", "label": "Soot", "target": "dpf_soot_g", "sent": "dpf_soot_g"}])
     assert _listed(package, {"soot": "390", "dpf_soot_g": "3.9"}) == {}
@@ -330,3 +342,15 @@ def test_the_first_name_that_holds_a_value_is_where_a_row_sends_and_a_row_may_be
     before = owndata.marker(conn, 1, "own.raw")
     conn.execute("UPDATE vehicle_signals SET value = '2'")
     assert owndata.marker(conn, 1, "own.raw") != before
+
+
+def test_state_words_are_written_in_the_language_of_the_app(monkeypatch):
+    monkeypatch.setattr(owndata.config, "language", lambda: "de")
+    conn = _db()
+    for name, value in (("x.door", "closed"), ("x.drive", "Comfort"), ("x.heat", "true"), ("x.note", "closed for work")):
+        conn.execute("INSERT INTO vehicle_signals VALUES (1, ?, ?, '')", (name, value))
+    got = {r["channel"]: r["value"] for r in owndata.rows(conn, 1, i18n.translator("de"), [_package("x", "X")])}
+    assert got == {"door": "Zu", "drive": "Komfort", "heat": "An", "note": "closed for work"}
+    for lang in ("en", "de", "fr", "pl"):
+        t = i18n.translator(lang)
+        assert all(i18n.state_word(word, t) not in (None, "", key) for word, key in i18n.STATE_WORDS.items()), lang

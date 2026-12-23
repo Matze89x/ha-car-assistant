@@ -15,7 +15,7 @@
   <link rel="manifest" href="{{ manifest_url }}" crossorigin="use-credentials">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="{{ v.name if v else 'Drive · Log · Go' }}">
+  <meta name="apple-mobile-web-app-title" content="{{ v.name if v else 'Car Assistant' }}">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <style>:root{color-scheme:{{ 'light dark' if theme_scheme == 'auto' else theme_scheme }}}html,body{background:{{ theme_bg }};color:{{ '#151922' if theme_scheme == 'light' else '#e8eaf0' }}}{% if theme_scheme == 'auto' %}@media (prefers-color-scheme: light){html,body{background:#eef0f4;color:#151922}}{% endif %}</style>
   <link rel="preload" href="{{ base }}/static/fonts/space-grotesk-variable.woff2" as="font" type="font/woff2" crossorigin>
@@ -37,7 +37,7 @@
 <body{% if haptics and not hide_nav %} data-haptics="1"{% endif %}{% if not zoom_ok %} data-nozoom="1"{% endif %}{% if sweep %} data-sweep="1"{% endif %}{% if live_poll %} data-live-poll="{{ base }}{{ live_poll }}"{% if live_v %} data-live-v="{{ live_v }}"{% endif %}{% if live_every %} data-live-every="{{ live_every }}"{% endif %}{% endif %}{% block body_attrs %}{% endblock %}>
 <div class="shell{{ ' setup' if hide_nav }}">
   {% if not hide_nav %}<aside class="side">
-    <{{ 'div' if logo_only else 'a' }} class="sb-brand"{% if not logo_only %} href="{{ base }}/" title="{{ _('nav.home') }}" aria-label="{{ _('nav.home') }}"{% endif %}><i class="brand-mark"><img src="{{ base }}/static/logo-car.svg?v={{ asset_v }}" alt="" width="54" height="54"></i><span><b>Car <em>Assistant</em></b><small class="sb-slogan">Drive · Log · Go</small></span></{{ 'div' if logo_only else 'a' }}>
+    <{{ 'div' if logo_only else 'a' }} class="sb-brand"{% if not logo_only %} href="{{ base }}/" title="{{ _('nav.home') }}" aria-label="{{ _('nav.home') }}"{% endif %}><i class="brand-mark"><img src="{{ base }}/about-logo.svg?plain=1&c={{ logo_key }}&v={{ asset_v }}" alt="" width="54" height="54"></i><span><b>Car <em>Assistant</em></b><small class="sb-slogan">Drive · Log · Go</small></span></{{ 'div' if logo_only else 'a' }}>
     {% if not logo_only %}
     {% set cur = namespace(i=0) %}
     {% for it in nav_items %}{% if it.on %}{% set cur.i = loop.index0 %}{% endif %}{% endfor %}

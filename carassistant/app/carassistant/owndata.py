@@ -15,7 +15,7 @@ TEXT_MAX = 60  # a longer value is cut in the widget (the whole one is on the pl
 
 
 def rows(conn: sqlite3.Connection, vehicle_id: int, t: Translator, installed: list[dict], *, admin: bool = True) -> list[dict]:
-    """``[{"id", "icon", "label", "value", "group", "group_label"}]``, one per own channel that holds a value.
+    """``[{"id", "channel", "icon", "label", "value", "group", "group_label"}]``, one per own channel that holds a value.
 
     First the rows of the plugins' ``items`` settings: each is listed once, with its name and unit - with what it sends under a name of its own
     (``_addresses``), else with the raw value the app keeps under the row's id, converted by its expression; a row connected to an official channel is that
@@ -69,19 +69,17 @@ def rows(conn: sqlite3.Connection, vehicle_id: int, t: Translator, installed: li
                     continue
                 value = str(converted)
                 info["unit"], info["decimals"] = row["words"]["unit"], None  # (a tile's unit and decimals are meant for the raw value)
-        path = short.split(".")
         out.append(
             {
                 "id": PREFIX + name,
+                "channel": sent.removeprefix(package.prefix) if sent and package else short,  # (a row: the address it sends under)
                 "icon": info["icon"] if isinstance(info.get("icon"), str) and info["icon"] in ICONS else "gauge",
-                "label": info.get("label") or _words(path[-1]),
-                "path": " ".join(_words(w).lower() for w in path[:-1]),
+                "label": info.get("label") or _words(short.split(".")[-1]),
                 "value": _text(value, info, t, lang),
                 "group": "own:" + owner,
                 "group_label": package.name if package else t("wd.g_own"),
             }
         )
-    _tell_apart(out)
     out.sort(key=lambda r: (r["group_label"].casefold(), r["group"], _natural(r["label"])))
     return out
 
@@ -217,18 +215,6 @@ def _words(part: str) -> str:
     return part.replace("_", " ").strip().capitalize()
 
 
-def _tell_apart(out: list[dict]) -> None:
-    """Two rows of one plugin with the same name say where their value comes from (``Gear · dsi perf``)."""
-    seen: dict[tuple[str, str], int] = {}
-    for row in out:
-        key = (row["group"], row["label"].casefold())
-        seen[key] = seen.get(key, 0) + 1
-    for row in out:
-        path = row.pop("path")
-        if path and seen[(row["group"], row["label"].casefold())] > 1:
-            row["label"] = f"{row['label']} · {path}"
-
-
 def _natural(text: str) -> list:
     """``Row 2`` before ``Row 10``."""
     return [int(part) if part.isdecimal() else part for part in re.split(r"(\d+)", text.casefold())]
@@ -236,8 +222,8 @@ def _natural(text: str) -> list:
 
 def _text(value: str, info: dict, t: Translator, lang: str) -> str:
     """The value as a person reads it: yes / no in words, a number with the decimal sign of the language and its unit."""
-    if value.lower() in ("true", "false"):
-        return t("cd.on" if value.lower() == "true" else "cd.off")
+    if (word := i18n.state_word(value, t)) is not None:  # "closed", "comfort", "true": in the language of the app
+        return word
     text = value
     try:
         number = float(value)

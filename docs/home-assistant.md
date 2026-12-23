@@ -39,7 +39,7 @@ If the connection fails (Home Assistant restarts, the network blinks) the app bu
 
 ## What is done on the way
 
-- **Units.** A number is converted into the unit the Plugin API keeps: miles, feet, metres - km/h, mph, m/s, knots - W, kW, MW - psi, kPa, hPa, mbar, mmHg, inHg - gallons, millilitres, kWh - °F, K - mV - hours, seconds, days - km/l, mpg, Wh/km, mi/kWh. A unit that does not fit (litres for a percentage) is **not guessed**: the row says so, and you can choose the unit or *As it is* in the options.
+- **Units.** A number is converted into the unit the Plugin API keeps: miles, feet, metres - km/h, mph, m/s, knots - W, kW, MW - psi, kPa, hPa, mbar, mmHg, inHg - 1/min (rpm, Hz), ppm - g/s, kg/h - gallons, millilitres, kWh - °F, K - mV - hours, seconds, days - km/l, mpg, Wh/km, mi/kWh. A unit that does not fit (litres for a percentage) is **not guessed**: the row says so, and you can choose the unit or *As it is* in the options.
 - **Dates and times.** For *Charging time left* and *Days to service* an entity that holds a time or a date works too: the minutes or days until then are used.
 - **The time of the measurement.** Each value carries the time Home Assistant gives (`last_reported` / `last_updated`) as `measured_at`. When two sources deliver the same field, the **newer measurement wins**; an older one never replaces a newer one.
 - **The VIN entity guards the car.** If you chose an entity for the VIN and it does not say the VIN typed in the vehicle data, nothing of this plugin's entities is stored until it does; the plugin's log says so.

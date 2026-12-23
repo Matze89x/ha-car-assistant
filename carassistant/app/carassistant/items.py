@@ -17,6 +17,8 @@ import json
 import re
 import unicodedata
 
+from markupsafe import Markup, escape
+
 from . import claims, connectors, slugs
 from .status import CHANNEL_ICONS
 
@@ -128,6 +130,8 @@ def clean_fields(raw) -> list[dict]:
             field["width"] = "half"
         if item.get("required") is True and kind != "value":
             field["required"] = True
+        if item.get("once") is True and kind in ("text", "number", "select"):  # written once, then fixed (like a field of a page)
+            field["once"] = True
         default = item.get("default")
         if kind == "number" and _num(default) is not None:
             field["default"] = _num(default)
@@ -230,6 +234,10 @@ def clean_field(f: dict) -> dict:
         rows or isinstance(f.get("custom"), dict)
     ):  # the person puts the rows in order; stored as ``_order`` (own rows: the order of ``_custom``)
         out["sortable"] = True
+    if (
+        isinstance(f.get("include"), str) and f["include"]
+    ):  # another list is drawn and sorted in this one; ``link_includes`` says whether it can
+        out["include"] = f["include"]
     custom = f.get("custom")
     if isinstance(custom, dict):
         limit = custom.get("max_rows")
@@ -251,7 +259,7 @@ def clean_field(f: dict) -> dict:
             out["custom"]["icon"] = custom["icon"]
         heads = f.get("headers")
         if isinstance(heads, dict):  # a second kind of own entry: a heading (only text fields; none given = one field ``title``)
-            hf = [fd for fd in clean_fields(heads.get("fields")) if fd["type"] == "text"] or [
+            hf = [{k: v for k, v in fd.items() if k != "once"} for fd in clean_fields(heads.get("fields")) if fd["type"] == "text"] or [
                 {"key": "title", "type": "text", "label": "", "required": True, "max_length": 60}
             ]
             out["headers"] = {
@@ -262,8 +270,138 @@ def clean_field(f: dict) -> dict:
     return out
 
 
+def link_includes(fields: list[dict]) -> None:
+    """``include`` of a list (docs/plugins.md) is kept only where the two can be drawn as ONE list: the including one holds own rows only and is ``sortable``,
+    the included one is a catalogue without own rows, sorting and groups; both stand on the same tab and nothing of them hides (``show_if`` - of the setting or
+    of the heading above it). Anywhere else the key is taken away and both lists are drawn on their own. Writes ``include_ids`` (the catalogue's order)."""
+    place: dict[str, tuple[int, bool, dict]] = {}  # list -> (its tab, whether it can hide, the field)
+    tab, under_section, under_group = 0, False, False
+    for f in fields:
+        kind = f.get("type")
+        if kind == "tab":
+            tab, under_section, under_group = tab + 1, False, False
+        elif kind == "section":
+            under_section, under_group = bool(f.get("show_if")), False
+        elif kind == "group":
+            under_group = bool(f.get("show_if"))
+        elif kind == "items":
+            place[f["key"]] = (tab, under_section or under_group or bool(f.get("show_if")), f)
+    taken: set[str] = set()
+    for f in fields:
+        wish = f.pop("include", None)
+        f.pop("include_ids", None)
+        if f.get("type") != "items" or wish not in place or wish == f["key"] or wish in taken:
+            continue
+        (tab, hides, _), (other_tab, other_hides, other) = place[f["key"]], place[wish]
+        if (
+            tab == other_tab
+            and not (hides or other_hides)
+            and f.get("custom")
+            and f.get("sortable")
+            and not f.get("catalog")
+            and other.get("catalog")
+            and not (other.get("custom") or other.get("sortable") or any(r.get("group") for r in other["catalog"]))
+        ):
+            f["include"], f["include_ids"] = wish, [r["id"] for r in other["catalog"]]
+            taken.add(wish)
+
+
+def joined_fields(fields: list[dict]) -> list[dict]:
+    """The fields as a page draws them: a list that another one on the SAME page includes is no field of its own - the including one carries it as ``joined``.
+    A fold or a heading that held nothing else goes with it. ``fields`` = what the page draws (all settings, or one step of a set-up)."""
+    there = {f["key"]: f for f in fields if f.get("type") == "items"}
+    gone = {f["include"] for f in there.values() if f.get("include") in there}
+    if not gone:
+        return fields
+    out = [
+        {**f, "joined": there[f["include"]]} if f.get("include") in gone else f
+        for f in fields
+        if not (f.get("type") == "items" and f["key"] in gone)
+    ]
+    for head, ends in (("group", ("group", "section", "tab")), ("section", ("section", "tab"))):
+
+        def held(listed: list[dict], at: int, ends=ends) -> bool:
+            return at + 1 < len(listed) and listed[at + 1].get("type") not in ends
+
+        had = {f["key"] for n, f in enumerate(fields) if f.get("type") == head and held(fields, n)}
+        out = [f for n, f in enumerate(out) if not (f.get("type") == head and f["key"] in had and not held(out, n))]
+    return out
+
+
+def entries(view_: dict, joined: dict | None, raw) -> list[tuple[str, int, dict]]:
+    """The rows of a list in the order they are drawn: ``("own", n, row)`` - ``n`` is its place among the OWN rows, the name of its fields - and, for a list
+    that includes another one, ``("fixed", 0, row)`` between them as ``_order`` says. A fixed row follows the own row before it; one that is not named in
+    ``_order`` stands at the top. It takes the colour of the heading above it."""
+    own = (view_.get("custom") or {}).get("rows") or []
+    if joined is None:
+        return [("own", n, row) for n, row in enumerate(own)]
+    value = parse(raw)
+    fixed = {row["id"]: row for group in joined["groups"] for row in group["rows"]}
+    waiting: dict[str, list[int]] = {}  # id of an own row -> its places (a page drawn again may hold a name twice, or none yet)
+    for n, got in enumerate(g for g in value.get(CUSTOM) or [] if isinstance(g, dict)):
+        waiting.setdefault(str(got.get("id") or ""), []).append(n)
+    after: dict[int, list[str]] = {}  # place of an own row -> the fixed rows that follow it (-1: before the first)
+    at, placed = -1, set()
+    for entry in value.get(ORDER) or []:
+        if not isinstance(entry, str):
+            continue
+        if entry.startswith("@"):
+            if entry[1:] in fixed and entry[1:] not in placed:
+                placed.add(entry[1:])
+                after.setdefault(at, []).append(entry[1:])
+        elif waiting.get(entry):
+            at = waiting[entry].pop(0)
+    out = [("fixed", 0, fixed[rid]) for rid in [*(r for r in fixed if r not in placed), *after.get(-1, [])]]
+    for n, row in enumerate(own):
+        out.append(("own", n, row))
+        out += [("fixed", 0, fixed[rid]) for rid in after.get(n, [])]
+    tone = TONE_NONE
+    for i, (kind, n, row) in enumerate(out):
+        if kind == "fixed":
+            out[i] = (kind, n, {**row, "tone": tone})
+        elif row.get("header"):
+            tone = row["tone"]
+    return out
+
+
+def _drawn_order(f: dict, form: dict, final: list[tuple[str, str, bool]], before: dict) -> list[str]:
+    """``_order`` of a list that includes another one: its own rows by their id and, as ``@<id>``, the rows of the other list, in the order of the page.
+    Nothing moved (the other rows first, as their catalogue lists them) = ``[]``, as before. A form without those rows (a step of a set-up) keeps what is stored."""
+    key, head = f["key"], f"{f['include']}__"
+    if not any(k.startswith(head) and k.endswith("__at") for k in form):
+        here = {rid for rid, _, _ in final}
+        return [e for e in before.get(ORDER) or [] if isinstance(e, str) and (e.startswith("@") or e in here)]
+    own = {int(base[len(key) + 3 : -2]): rid for rid, base, _ in final}  # base = ``<key>__~<n>__``
+    drawn: list[str] = []
+    seen: set[str | int] = set()
+    for k in form:  # (the form's order = the page's)
+        if k.startswith(head) and k.endswith("__at"):
+            rid = k[len(head) : -len("__at")]
+            if rid in f["include_ids"] and rid not in seen:
+                seen.add(rid)
+                drawn.append(f"@{rid}")
+        elif m := re.match(rf"{re.escape(key)}__~(\d+)__", k):
+            n = int(m.group(1))
+            if n in own and n not in seen:
+                seen.add(n)
+                drawn.append(own[n])
+    untouched = [f"@{rid}" for rid in f["include_ids"]] + [rid for rid, _, _ in final]
+    return [] if drawn == untouched else drawn
+
+
 CATEGORY = {
     "drive": ("speed_kmh", "speed_limit_kmh", "heading_deg", "ignition", "odometer_km", "parking_brake", "lights"),
+    "engine": (
+        "gearbox_oil_temp_c",
+        "clutch_temp_c",
+        "gear",
+        "engine_rpm",
+        "boost_bar",
+        "rail_pressure_bar",
+        "air_mass_g_s",
+        "exhaust_temp_c",
+        "nox_ppm",
+    ),
     "energy": (
         "range_km",
         "electric_range_km",
@@ -304,6 +442,10 @@ CATEGORY = {
         "dpf_regen_h_since",
         "dpf_regen_aborted",
         "oil_ash_g",
+        "dpf_temp_before_c",
+        "dpf_temp_after_c",
+        "dpf_pressure_hpa",
+        "dpf_regen_l_since",
         "oil_change_due_days",
         "oil_change_due_km",
         "oil_level_pct",
@@ -343,6 +485,40 @@ def _interface_choices(lang: str, held: tuple[tuple[str, str, int], ...], own_pk
         {**o, "group": t(f"iface.cat.{interface_category(o['value'])}")}
         for o in sorted(options, key=lambda o: _CATEGORY_RANK.get(interface_category(o["value"]), 99))
     )
+
+
+def option_tags(options, chosen, t) -> Markup:
+    """The ``<option>``s of a channel field of a row, grouped, with the notes static/fields.js reads. Written here and not as a loop in the template: every
+    row with a channel field carries the whole list (4,000 options on a page of a hundred rows), and the loop was four tenths of the time of such a page."""
+    free, busy = str(escape(t("iface.free"))), str(escape(t("iface.busy")))
+    out: list[str] = []
+    group = missing = object()
+    for o in options:
+        if o.get("group") != group:
+            if group is not missing:
+                out.append("</optgroup>")
+            group = o.get("group")
+            out.append(f'<optgroup label="{escape(group)}">')
+        taken, filled = o.get("taken"), o.get("filled")
+        holder = str(escape(t("hab.taken", name=taken))) if taken else ""
+        sent = str(escape(t("iface.filled", name=filled))) if filled else ""
+        head, tail = _option_parts(str(o["value"]), str(o["label"]), str(o.get("eg", "")), str(group), holder, sent, free, busy)
+        out += (head, " selected", tail) if chosen == o["value"] else (head, tail)
+    if group is not missing:
+        out.append("</optgroup>")
+    return Markup("".join(out))  # noqa: S704 - every value of the package in it was escaped above
+
+
+@functools.lru_cache(maxsize=4096)  # (the same few hundred lines in every row and on every call)
+def _option_parts(value: str, label: str, eg: str, group: str, holder: str, sent: str, free: str, busy: str) -> tuple[str, str]:
+    """One ``<option>`` in two halves, between which the mark of the chosen one stands. ``holder`` / ``sent`` / ``free`` / ``busy`` come escaped."""
+    label = str(escape(label))
+    head = f'<option value="{escape(value)}"'
+    tail = (
+        f'{" disabled" if holder else ""} data-name="{label}" data-eg="{escape(eg)}" data-group="{escape(group)}" data-note="{busy if holder else free}"'
+        f' title="{holder}"' + (f' data-by="{sent}"' if sent else "") + f">{label} - {holder or sent or free}</option>"
+    )
+    return head, tail
 
 
 def interface_names() -> list[str]:
@@ -492,6 +668,22 @@ def _kept(spec: list[dict], got) -> dict:
     return {fd["key"]: got[fd["key"]] for fd in spec if fd["type"] == "value" and isinstance(got.get(fd["key"]), str) and got[fd["key"]]}
 
 
+def _keeps(fd: dict, stored) -> bool:
+    """Is ``stored`` a value written ``once`` that stays: saved, and still one the field allows (an update of the package may drop a choice or narrow a
+    range - then it is set again, instead of blocking every save of the page)."""
+    return bool(fd.get("once")) and stored not in (None, "") and not _field_problems([{**fd, "show_if": None}], {fd["key"]: stored})
+
+
+def _fixed(fields: list[dict], before, now: dict) -> dict:
+    """The stored values of the fields that are written ``once``: whatever the form says, a value that is saved stays (a field that is not shown holds nothing)."""
+    before = before if isinstance(before, dict) else {}
+    return {
+        fd["key"]: before[fd["key"]]
+        for fd in fields
+        if _keeps(fd, before.get(fd["key"])) and (not fd.get("show_if") or holds(fd["show_if"], now))
+    }
+
+
 def _own_ids(used: set[str], prefix: str = "row"):
     """``row_1``, ``row_2`` ... (``head_1`` ... for headings) for own rows without a name: always above the highest number in use, so a row that was taken away is not given to a new one at once."""
     n = max([int(m.group(1)) for x in used if (m := re.fullmatch(prefix + r"_(\d+)", x))] or [0])
@@ -546,7 +738,9 @@ def from_form(f: dict, form: dict, old=None, placed: dict | None = None, elsewhe
     for row in f.get("catalog", []):
         base = f"{key}__{row['id']}__"
         if form.get(base + "on") and not row.get("taken"):
-            value[row["id"]] = {"on": True, **_read(row["fields"], form, base), **_kept(row["fields"], before.get(row["id"]))}
+            got = _read(row["fields"], form, base)
+            old_row = before.get(row["id"])
+            value[row["id"]] = {"on": True, **got, **_fixed(row["fields"], old_row, got), **_kept(row["fields"], old_row)}
         else:
             value[row["id"]] = {"on": False}
     if f.get("sortable"):
@@ -561,12 +755,16 @@ def from_form(f: dict, form: dict, old=None, placed: dict | None = None, elsewhe
         posted: list[tuple[str, str, bool]] = []  # (id as sent, the name of its fields, is a heading)
         kept_ids = {str(r.get("id")) for r in before.get(CUSTOM) or [] if isinstance(r, dict) and r.get("id")}
         sent = [int(m.group(1)) for k in form if (m := re.match(rf"{re.escape(key)}__~(\d+)__", k))]
+        claimed: set[str] = (
+            set()
+        )  # the rows that came back with their own saved id (by the name of their fields): only they ARE a saved row
         for n in range(min(max(sent, default=-1) + 1, custom["max_rows"] or len(sent))):
             base = f"{key}__~{n}__"
             header = bool(heads) and form.get(base + "kind") == HEADER
             rid = re.sub(r"\s+", "_", str(form.get(base + "id") or "").strip().lower())[:32]
             if named and not header and rid in kept_ids:
                 kept_ids.discard(rid)  # ONE row keeps a saved id; another that came back with it (an error page) is new
+                claimed.add(base)
             elif named and not header:  # a new row: its id is made from the name (once - a saved row keeps its id)
                 typed = str(form.get(base + "name") or form.get(base + "id") or "").strip()
                 rid = re.sub(r"\s+", "_", typed.lower())[:32]
@@ -590,6 +788,8 @@ def from_form(f: dict, form: dict, old=None, placed: dict | None = None, elsewhe
                 ok = bool(re.fullmatch(r"head_\d+", rid)) and rid not in seen
             elif not named:
                 ok = bool(ID.match(rid)) and rid not in seen
+                if ok and rid in kept_ids:
+                    claimed.add(base)
             else:
                 ids.append(rid)  # (a name the person typed: ``problems`` says what is wrong with it)
                 continue
@@ -607,16 +807,23 @@ def from_form(f: dict, form: dict, old=None, placed: dict | None = None, elsewhe
             for rid, base, _ in final:
                 placed[int(base[len(key) + 3 : -2])] = rid  # base = ``<key>__~<n>__``
         stored = {str(r.get("id")): r for r in before.get(CUSTOM) or [] if isinstance(r, dict)}
-        value[CUSTOM] = [
-            {
-                "id": rid,
-                **({"kind": HEADER} if header else {}),
-                **_read((heads if header else custom)["fields"], form, base),
-                **_kept((heads if header else custom)["fields"], stored.get(rid)),
-                **({} if header or not _has_names(f) else _own_label(form, base, rid, stored.get(rid))),
-            }
-            for rid, base, header in final
-        ]
+        made = []
+        for rid, base, header in final:
+            spec = (heads if header else custom)["fields"]
+            got = _read(spec, form, base)
+            made.append(
+                {
+                    "id": rid,
+                    **({"kind": HEADER} if header else {}),
+                    **got,
+                    **_fixed(spec, stored.get(rid) if base in claimed else None, got),  # (a new row of a name that was saved before is new)
+                    **_kept(spec, stored.get(rid)),
+                    **({} if header or not _has_names(f) else _own_label(form, base, rid, stored.get(rid))),
+                }
+            )
+        value[CUSTOM] = made
+        if f.get("include"):
+            value[ORDER] = _drawn_order(f, form, final, before)
     return value
 
 
@@ -641,10 +848,50 @@ def _field_problems(fields: list[dict], values: dict) -> dict[str, str]:
     return bad
 
 
-def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[str, dict[str, str]]:
+def _unnamed(spec: list[dict], got: dict) -> bool:
+    """An own row that makes a channel of its own (it is set to no official channel) and that the person has not named: every own channel has a name.
+    Rows the app names by their id (no ``custom.name: false``) are asked for it by the id already; here it is a package's own text field ``label``."""
+    label = next((fd for fd in spec if fd["key"] == "label" and fd["type"] == "text"), None)
+    if label is None or not any(fd["type"] in ("value", "interface") for fd in spec):
+        return False
+    if any(got.get(fd["key"]) for fd in spec if fd["type"] == "interface") or (label.get("show_if") and not holds(label["show_if"], got)):
+        return False
+    return not str(got.get("label") or "").strip()
+
+
+def filled_here(f: dict, raw) -> dict[tuple[str, str], str]:
+    """``{(row id, interface): label of the row}`` of what the rows of this setting fill: the rows of the catalogue that are on (their own ``interface``
+    and what was picked in them) and the picks of the own rows."""
+    value = parse(raw)
+    out: dict[tuple[str, str], str] = {}
+    for row in f.get("catalog", []):
+        got = value.get(row["id"])
+        if isinstance(got, dict) and got.get("on") is True and not row.get("taken"):
+            for name in ([row["interface"]] if row.get("interface") else []) + _picks(row, got):
+                out[(row["id"], name)] = str(row.get("label") or row["id"])
+    keys = custom_interface_keys(f)
+    for got in value.get(CUSTOM) if isinstance(value.get(CUSTOM), list) else []:
+        if isinstance(got, dict) and got.get("kind") != HEADER:
+            for key in keys:
+                if got.get(key) in interface_names():
+                    out[(str(got.get("id") or ""), got[key])] = str(got.get("label") or got.get("id") or "")
+    return out
+
+
+def problems(
+    f: dict,
+    value: dict,
+    taken: dict[str, str] | None = None,
+    elsewhere: dict[str, str] | None = None,
+    before=None,
+) -> dict[str, dict[str, str]]:
     """What is wrong with a value: ``{row: {field: i18n key}}`` - ``row`` is the id of a row of the catalogue or ``~n`` (the n-th own row); the field ``_`` is the
-    row itself (an interface another plugin holds, ``taken`` as ``interfaces_taken`` gives it). Only rows that are on are looked at. Empty = fine."""
+    row itself (an interface another plugin holds, ``taken`` as ``interfaces_taken`` gives it). Only rows that are on are looked at. Empty = fine.
+    ``elsewhere`` = the interfaces OTHER lists of this plugin fill: a row may not newly take one (what ``before``, the stored value, had already is left
+    alone - a package that was set up like that still saves)."""
     bad: dict[str, dict[str, str]] = {}
+    used_elsewhere = claims.expand(elsewhere or {})
+    had = set(filled_here(f, before))
     used = {
         row["interface"]
         for row in f.get("catalog", [])
@@ -652,11 +899,11 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
     }  # what the rows of the catalogue take; no interface is filled twice
     used |= {o for x in used for o in claims.overlapping(x)}
 
-    def check(keys: list[str], got: dict, found: dict) -> None:
+    def check(keys: list[str], got: dict, found: dict, rid: str) -> None:
         for key in keys:  # a picked interface: not one another plugin of the car holds, not one used here already
             if got.get(key) in (taken or {}):
                 found[key] = "err.interface_taken"
-            elif got.get(key) and got.get(key) in used:
+            elif got.get(key) and (got[key] in used or (got[key] in used_elsewhere and (rid, got[key]) not in had)):
                 found[key] = "err.interface_used_here"
             elif got.get(key) and key not in found:
                 used.update((got[key], *claims.overlapping(got[key])))
@@ -668,7 +915,9 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
         found = _field_problems(row["fields"], got)
         if row.get("interface") and row["interface"] in (taken or {}):
             found["_"] = "err.interface_taken"
-        check(_interface_keys(row), got, found)
+        elif row.get("interface") in used_elsewhere and (row["id"], row["interface"]) not in had:
+            found["_"] = "err.interface_used_here"
+        check(_interface_keys(row), got, found, row["id"])
         if found:
             bad[row["id"]] = found
     custom = f.get("custom")
@@ -685,7 +934,9 @@ def problems(f: dict, value: dict, taken: dict[str, str] | None = None) -> dict[
                     bad[f"~{n}"] = found
                 continue
             found = _field_problems(custom["fields"], got)
-            check(custom_interface_keys(f), got, found)
+            check(custom_interface_keys(f), got, found, str(got.get("id") or ""))
+            if _unnamed(custom["fields"], got):
+                found["label"] = "items.err_name"
             if (
                 not ID.match(str(got.get("id") or ""))
                 or got["id"] in seen
@@ -776,7 +1027,38 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
     """Everything the settings page draws for the setting ``f`` (localized by ``localize``): the rows grouped by their ``group`` (in the order the groups first appear),
     each with its fields and the value to show; the own rows; with ``show_problems`` the fields that are wrong are marked (``error`` = i18n key)."""
     value = parse(raw)
-    bad = problems(f, value) if show_problems else {}
+    elsewhere = f.get("elsewhere") or {}  # (the settings page says what other lists of the plugin fill, and what is stored)
+    saved = parse(f.get("saved"))
+    bad = problems(f, value, elsewhere=elsewhere, before=f.get("saved")) if show_problems else {}
+    sent_by = f.get("filled") or {}  # (channel: the other plugin that sends it)
+    saved_rows = {str(r.get("id")): r for r in saved.get(CUSTOM) or [] if isinstance(r, dict) and r.get("id")}
+    saved_ids = set(saved_rows)  # (each saved row is shown by ONE row of the page)
+
+    def marked(options: list[dict]) -> list[dict]:
+        """What another plugin of the car has been sending says so (a hint; the channel stays free to pick)."""
+        if not sent_by:
+            return options
+        return [
+            {**o, "filled": sent_by[o["value"]]} if o["value"] in sent_by else o for o in options
+        ]  # (on a taken one, too: the rows share one list)
+
+    def fix(shown: list[dict], stored) -> None:
+        """A field written ``once`` whose value is saved cannot be changed any more."""
+        stored = stored if isinstance(stored, dict) else {}
+        for fd in shown:
+            if _keeps(fd, stored.get(fd["key"])):
+                fd["locked"], fd["value"] = True, str(stored[fd["key"]])
+
+    def own_saved(got: dict, spec: list[dict]) -> dict | None:
+        """The stored row behind the own row ``got`` (``{}``: none). ``None``: it only has the NAME of a saved row - a second row of that name, or one added
+        anew after that row was taken away, on a page drawn again after a refused save. Nothing of it is fixed, and it stays a new row."""
+        rid = str(got.get("id") or "")
+        if rid not in saved_ids:
+            return {}
+        stored = saved_rows.get(rid)
+        if stored is None or any(got.get(k) != v for k, v in _fixed(spec, stored, got).items()):
+            return None
+        return saved_rows.pop(rid)
 
     def fields(spec: list[dict], got: dict, errors: dict, on: bool) -> list[dict]:
         shown = []
@@ -787,40 +1069,51 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
             shown.append({**fd, "value": "" if text is None else str(text), "error": errors.get(fd["key"], "")})
         return shown
 
-    here = _reserved(
-        f, value
-    )  # the interfaces this plugin itself uses already: every other list shows them greyed out, with the row that has them
+    here = {
+        **claims.expand(elsewhere),
+        **_reserved(f, value),
+    }  # the interfaces this plugin itself uses already: every other list shows them greyed out, with the row that has them
     wished = set(here)
 
     def row_fields(row: dict, got: dict, errors: dict, on: bool) -> list[dict]:
         shown = fields(row["fields"], got, errors, on)
+        if on:
+            fix(shown, saved.get(row["id"]))
         for fd in shown:
             if fd["type"] != "interface":
                 continue
             others = {k: v for k, v in here.items() if k != fd["value"]}
-            fd["options"] = [
-                {**o, "taken": others[o["value"]]} if o["value"] in others and not o.get("taken") else o for o in fd["options"]
-            ]
+            fd["options"] = marked(
+                [{**o, "taken": others[o["value"]]} if o["value"] in others and not o.get("taken") else o for o in fd["options"]]
+            )
             if on and fd["key"] in got:
                 continue  # what was stored (also "Disconnected")
             wish = fd.get("default", "")
             held = any(o["value"] == wish and o.get("taken") for o in fd["options"])
             fd["value"] = "" if held or wish in wished else wish  # preselected while free: the first row that wishes it gets it
+            fd["unstored"] = bool(on and fd["value"])  # shown as chosen, but only the next Save stores it: the page keeps a Save for it
             if fd["value"]:
                 wished.update((wish, *claims.overlapping(wish)))
         return shown
 
-    def own_fields(spec: list[dict], got: dict, errors: dict, taken_here: dict[str, str]) -> list[dict]:
+    def own_fields(spec: list[dict], got: dict, errors: dict, taken_here: dict[str, str], stored: dict | None = None) -> list[dict]:
         shown = fields(spec, got, errors, True)
+        fix(shown, stored)
         for fd in shown:
             if fd["type"] == "interface":
-                fd["options"] = [
-                    {**o, "taken": taken_here[o["value"]]} if o["value"] in taken_here and not o.get("taken") else o
-                    for o in fd["options"]
-                    if not fd.get("single")
-                    or o["value"] not in GROUPED
-                    or o["value"] == fd["value"]  # ``single``: the row sends one value only
-                ]
+                fd["options"] = marked(
+                    [
+                        {**o, "taken": taken_here[o["value"]]}
+                        if o["value"] in taken_here
+                        and not o.get("taken")
+                        and o["value"] != fd["value"]  # (its own pick is never greyed out:
+                        else o  # a disabled choice is not sent, and the next save would take the channel away from the row)
+                        for o in fd["options"]
+                        if not fd.get("single")
+                        or o["value"] not in GROUPED
+                        or o["value"] == fd["value"]  # ``single``: the row sends one value only
+                    ]
+                )
         return shown
 
     def filled(item: dict) -> dict:
@@ -917,14 +1210,15 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
                 others = claims.expand(
                     {r[k]: str(r.get("id") or "") for m, r in enumerate(rows) if m != n for k in keys if r.get(k)}
                 )  # what the other own rows picked
+                stored = own_saved(got, f["custom"]["fields"])
                 mine.append(
                     compact(
                         {
-                            "id": str(got.get("id") or ""),
+                            "id": "" if stored is None else str(got.get("id") or ""),  # (a new row sends no saved id back)
                             "name": str((got.get("label") if _has_names(f) else "") or got.get("id") or ""),
                             "tone": tone,
                             **({"icon": f["custom"]["icon"]} if f["custom"].get("icon") else {}),
-                            "fields": own_fields(f["custom"]["fields"], got, errors, {**others, **here}),
+                            "fields": own_fields(f["custom"]["fields"], got, errors, {**others, **here}, stored),
                             "error": errors.get("id", ""),
                         }
                     )
@@ -945,7 +1239,12 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
                     **({"icon": f["custom"]["icon"]} if f["custom"].get("icon") else {}),
                     "fields": own_fields(
                         f["custom"]["fields"],
-                        {},
+                        # (a choice of a new row stands on its default, as declared - not on the first one, which is what the browser would send)
+                        {
+                            fd["key"]: fd["default"]
+                            for fd in f["custom"]["fields"]
+                            if fd["type"] in ("select", "radio") and fd.get("default")
+                        },
                         {},
                         {**claims.expand({r[k]: str(r.get("id") or "") for r in rows for k in keys if r.get(k)}), **here},
                     ),

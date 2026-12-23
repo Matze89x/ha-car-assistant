@@ -21,7 +21,7 @@ def _page_of_kind(mod: dict | None, page_id: str, kind: str) -> dict | None:
     return page if page and page.get("kind") == kind else None
 
 
-def show(request: Request, conn, vehicle, mod: dict, page: dict, tabs: list[dict] | None):
+def show(request: Request, conn, vehicle, mod: dict, page: dict, tabs: list[dict] | None, manage: list[dict] | tuple = ()):
     """The page of the kind ``emergency`` (the card) or ``checklist`` of an installed integration."""
     lang = config.language()
     t = i18n.translator(lang)
@@ -33,6 +33,7 @@ def show(request: Request, conn, vehicle, mod: dict, page: dict, tabs: list[dict
         "mod": mod,
         "page": page,
         "section_tabs": tabs,
+        "manage": manage,
         "chosen": chosen,
         "tel": emergency.tel,
         "pages_base": f"/v/{vehicle['slug']}/pages/{mod['addon_id']}",

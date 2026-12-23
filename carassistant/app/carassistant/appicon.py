@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import functools
 import io
+import math
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageOps, UnidentifiedImageError
@@ -20,11 +21,24 @@ STATIC = Path(__file__).parent / "static"
 DEFAULT = STATIC / "appicon-default.png"  # the tile with rounded corners (transparent outside)
 DEFAULT_FULL = STATIC / "appicon-full.png"  # a full square: iOS rounds the home-screen icon itself and paints anything transparent black
 DEFAULT_MASKABLE = STATIC / "appicon-maskable.png"  # the whole tile inside the safe zone: Android may cut a circle or a squircle out of it
+SCENE_LINES = (
+    STATIC / "appicon-lines.png"
+)  # the glows and lines of the logo as one channel: how strong they are at each point (tools/make_appicon.py)
+SCENE_CAR = STATIC / "appicon-car.png"  # the car alone, transparent around it
+SCENE_TILE = (23, 26, 33, 255)  # the dark of the tile of the logo
 BACKGROUND = (13, 16, 22, 255)
 FRAME_FROM = (226, 0, 26)  # the coloured frame of the real icon: red at the top left, green at the bottom right (the classic design)
 FRAME_TO = (74, 222, 128)
 CLASSIC = (FRAME_FROM, FRAME_TO)
-FRAME_VERSION = "f4c"  # part of the cache name: a new look of the frame makes new files
+FRAME_VERSION = "f6"  # part of the cache name: a new look of the frame makes new files
+# The corner iOS cuts from a home-screen icon (since iOS 26): Apple's continuous ("squircle") corner. Apple publishes no figure; this share of the side was
+# measured on a phone (2026-12). Older systems cut less there (0.2237), so their frame is wider in the corners.
+IOS_CORNER = 0.26
+_CORNER = (  # that corner in units of its radius, from the edge at the top round to the edge at the side: (start, control, control, end) of each curve
+    ((1.52866483, 0.0), (1.08849323, 0.0), (0.86840689, 0.0), (0.66993427, 0.06549600)),
+    ((0.63149399, 0.07491100), (0.37282392, 0.16905899), (0.16905899, 0.37282392), (0.07491100, 0.63149399)),
+    ((0.06549600, 0.66993427), (0.0, 0.86840689), (0.0, 1.08849323), (0.0, 1.52866483)),
+)
 
 
 class IconError(ValueError):
@@ -79,16 +93,14 @@ def _colour_key(colours) -> str:
 
 
 def revision(vid: int | None, colours=None) -> int:
-    """Changes whenever the icon changes (used as cache buster). The built-in icon changes with the app version: a phone and every cache in
-    between must fetch it again after an update, whatever the date of the file in the image says."""
+    """Changes whenever the icon changes (used as cache buster). The built-in icon changes with the installed version and with the look of the frame:
+    a phone and every cache in between must fetch it again after an update, whatever the date of the file in the image says."""
     import zlib
-
-    from . import __version__
 
     path = source(vid)
     colours = colours if colours is not None else frame_colours(vid)  # (a caller that has them already saves a connection to the database)
     if path == DEFAULT:
-        return zlib.crc32((__version__ + _colour_key(colours)).encode())
+        return zlib.crc32((config.app_version() + FRAME_VERSION + _colour_key(colours)).encode())
     try:
         return (
             int(path.stat().st_mtime) + zlib.crc32((FRAME_VERSION + _colour_key(colours)).encode()) % 1000
@@ -136,12 +148,66 @@ def favicon_ico(vid: int | None = None) -> bytes:
     return buf.getvalue()
 
 
+def logo_stops(colours) -> tuple[tuple[int, int, int], ...]:
+    """The three colours the lines of the logo run through, left to right: red, yellow, green in the classic design, else the design's colour a little lighter,
+    the middle of the two and its partner (the About page and the icon draw the same)."""
+    if colours == CLASSIC:
+        return (255, 45, 70), (255, 209, 102), (74, 222, 128)
+    first, second = colours
+    light = tuple(min(255, int(v + (255 - v) * 0.2)) for v in first)
+    return light, tuple((a + b) // 2 for a, b in zip(first, second, strict=True)), tuple(second)
+
+
+def scene_inside(colours=CLASSIC) -> Image.Image:
+    """The inside of the built-in icon: the car in front of the lines of the logo, which run in the colours of the design. Cut to what the frame leaves free."""
+    with Image.open(SCENE_LINES) as lines, Image.open(SCENE_CAR) as car:
+        side = lines.width
+        left, middle, right = logo_stops(colours)
+        row = Image.new("RGB", (512, 1))
+        for x in range(512):
+            t = min(max((x - 24) / 464, 0.0), 1.0) * 2  # (the lines of the logo run from 24 to 488 of 512)
+            a, b, u = (left, middle, t) if t < 1 else (middle, right, t - 1)
+            row.putpixel((x, 0), tuple(round(a[k] + (b[k] - a[k]) * u) for k in range(3)))
+        layer = row.resize((side, side), Image.BILINEAR).convert("RGBA")
+        layer.putalpha(lines.convert("L"))
+        out = Image.new("RGBA", (side, side), SCENE_TILE)
+        out.alpha_composite(layer)
+        out.alpha_composite(car.convert("RGBA"))
+    edge = round(side * 0.047)
+    return out.crop((edge, edge, side - edge, side - edge))
+
+
+def ios_mask(side: int, radius: float, inset: float = 0.0) -> Image.Image:
+    """A square of ``side`` px with the corners of an iPhone icon of this corner radius: white inside, black outside. ``inset``: the same shape moved inwards by
+    that much everywhere (the inside of a frame that is equally wide all round)."""
+    corner = []  # (distance from the right edge, distance from the top) of the top right corner, both as they grow
+    for p0, p1, p2, p3 in _CORNER:
+        for i in range(33):
+            t = i / 32
+            a, b, c, d = (1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t**3
+            corner.append(tuple(radius * (a * p0[k] + b * p1[k] + c * p2[k] + d * p3[k]) for k in (0, 1)))
+    points = [(side - x, y) for x, y in corner]  # top right, then clockwise: the same corner mirrored
+    points += [(side - x, side - y) for x, y in reversed(corner)]
+    points += [(x, side - y) for x, y in corner]
+    points += [(x, y) for x, y in reversed(corner)]
+    if inset:  # every point goes inwards at a right angle to the line (the points run clockwise)
+        ring = [p for i, p in enumerate(points) if math.dist(p, points[i - 1]) > 1e-6]
+        points = []
+        for i, (x, y) in enumerate(ring):
+            (ax, ay), (bx, by) = ring[i - 1], ring[(i + 1) % len(ring)]
+            length = math.hypot(bx - ax, by - ay)
+            points.append((x - (by - ay) / length * inset, y + (bx - ax) / length * inset))
+    mask = Image.new("L", (side, side), 0)
+    ImageDraw.Draw(mask).polygon(points, fill=255)
+    return mask
+
+
 def framed(picture: Image.Image, side: int = 1024, colours=CLASSIC, square: bool = False) -> Image.Image:
     """Your picture inside the coloured frame of the real icon: a dark tile with rounded corners, a red-to-green edge and the picture inside it.
 
     Drawn at twice the size and scaled down, so the edges are smooth. Transparent outside the tile (the corners). ``square``: the home-screen icon of the iPhone - the
-    frame fills the whole square and the phone cuts the corners itself (its radius is 22.37 % of the side); the picture inside has the matching inner radius, so the
-    frame is one thickness all round, in the curves too.
+    frame fills the whole square and the phone cuts the corners itself (``IOS_CORNER``); the edge of the picture inside runs parallel to that cut, so the frame is
+    one thickness all round, in the curves too.
     """
     big = side * 2
     # the tile goes to the edge; the edge is as thick as a stroke of the name beside it
@@ -154,29 +220,29 @@ def framed(picture: Image.Image, side: int = 1024, colours=CLASSIC, square: bool
     gradient = Image.composite(Image.new("RGB", (big, big), colours[1]), Image.new("RGB", (big, big), colours[0]), ramp)
     mask_outer = Image.new("L", (big, big), 0)
     ImageDraw.Draw(mask_outer).rounded_rectangle(box, radius=0 if square else radius, fill=255)
-    if square:
-        radius = round(big * 0.2237)  # what iOS cuts
     tile = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     tile.paste(gradient, (0, 0), mask_outer)
     inner_side = inner[2] - inner[0]
     cover = ImageOps.fit(picture.convert("RGBA"), (inner_side, inner_side), Image.LANCZOS)
     dark = Image.new("RGBA", (inner_side, inner_side), BACKGROUND)
     dark.alpha_composite(cover)  # a transparent picture sits on the dark of the app
-    mask_inner = Image.new("L", (inner_side, inner_side), 0)
-    ImageDraw.Draw(mask_inner).rounded_rectangle((0, 0, inner_side - 1, inner_side - 1), radius=max(radius - edge, 1), fill=255)
+    if square:
+        mask_inner = ios_mask(big, big * IOS_CORNER, inset=edge).crop(inner)
+    else:
+        mask_inner = Image.new("L", (inner_side, inner_side), 0)
+        ImageDraw.Draw(mask_inner).rounded_rectangle((0, 0, inner_side - 1, inner_side - 1), radius=max(radius - edge, 1), fill=255)
     tile.paste(dark, (inner[0], inner[1]), mask_inner)
     return tile.resize((side, side), Image.LANCZOS)
 
 
 @functools.lru_cache(maxsize=8)
 def _framed_master(path: str, stamp: int, colours, square: bool = False) -> Image.Image:
-    """The framed picture at full size, made once per picture and colours (the sizes are cut from it). The built-in icon is the car on its dark
-    tile: only its inside is taken, the frame is drawn new in the colours of the design."""
+    """The framed picture at full size, made once per picture and colours (the sizes are cut from it). The built-in icon is drawn new from its parts:
+    the car and the lines of the logo, the lines and the frame in the colours of the design."""
+    if path == str(DEFAULT):
+        return framed(scene_inside(colours), colours=colours, square=square)
     with Image.open(path) as image:
         picture = image.convert("RGBA")
-    if path == str(DEFAULT):
-        edge = round(picture.width * 0.047)
-        picture = picture.crop((edge, edge, picture.width - edge, picture.height - edge))
     return framed(picture, colours=colours, square=square)
 
 

@@ -30,18 +30,18 @@
 </section>
 
 {% elif step == 2 %}
-<div class="guide-stack">
+<div class="guide-stack" data-taken="{{ _('hab.taken', name='%s') }}">
 <section class="card guide-step">
   <h2>{{ icon('settings' if tokenless else 'lock', 20) }} {{ _('addon.settings') if tokenless else _('guide.token_title') }}</h2>
   {% if texts.token %}<div class="guide-text">{{ texts.token|safe }}</div>{% endif %}
   {% if token and fresh and not tokenless %}
     <p class="hint">{{ icon('info', 14) }} {{ _('guide.token_fresh_once') }}</p>
     <ul class="codes"><li class="mono token-line">{{ token }}</li></ul>
-    <form method="post" action="{{ base_url }}/guide/next" class="guide-stack"><input type="hidden" name="token" value="{{ token }}">
+    <form method="post" action="{{ base_url }}/guide/next" class="guide-stack" data-taken="{{ _('hab.taken', name='%s') }}"><input type="hidden" name="token" value="{{ token }}">
     <div class="guide-nav"><a class="button" href="{{ base_url }}/guide?step=1">{{ _('btn.back') }}</a><button class="primary">{{ _('guide.next') }}</button></div></form>
   {% else %}
   {% set mode0 = 'saved' if saved_token else ('existing' if has_token else 'new') %}
-  <form method="post" action="{{ base_url }}/guide/next" class="guide-stack" id="gform">
+  <form method="post" action="{{ base_url }}/guide/next" class="guide-stack" data-taken="{{ _('hab.taken', name='%s') }}" id="gform">
   <input type="hidden" name="token" value="{{ token }}">
   {% if has_token and not saved_token and not tokenless %}<p class="guide-fp"><b>{{ _('guide.token_have') }}</b> <code>•••• {{ fingerprint }}</code></p>{% endif %}
   {% if not tokenless %}<div class="guide-opts">
@@ -64,7 +64,7 @@
     {% if not tokenless %}<h2>{{ icon('settings', 20) }} {{ _('addon.settings') }}</h2>{% endif %}
     {{ addon_fields(main_fields, shown, errors, addon) }}
     {% if adv_fields %}
-    <details class="guide-adv"{{ ' open' if adv_fields|selectattr('key', 'in', errors)|list }}><summary class="button">{{ icon('chevron-down', 18) }}<span>{{ _('guide.advanced') }}</span></summary>
+    <details class="guide-adv"{{ ' open' if adv_fields|selectattr('key', 'in', errors)|list or adv_fields|selectattr('joined', 'defined')|selectattr('joined.key', 'in', errors)|list }}><summary class="button">{{ icon('chevron-down', 18) }}<span>{{ _('guide.advanced') }}</span></summary>
       {{ addon_fields(adv_fields, shown, errors, addon) }}
     </details>
     {% endif %}

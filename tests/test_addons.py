@@ -508,6 +508,7 @@ def test_a_service_may_read_and_change_only_the_settings_the_package_marks_writa
         "scan-withdraw",
         "scan-partial",
         "items-headers",
+        "items-include",
         "scan-modes",
         "rows",
         "fault-catalog-plugin",

@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
 {# the page kind "chart" (seriesdata.py, docs/integrations.md): the big view of one series over time; drawn by static/app.js from series.json #}
-{% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% endcall %}
+{% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% include "_page_manage.html" %}{% endcall %}
 {% if not choices %}
 <div class="card empty-state">{{ icon(mod.icon, 36) }}<p>{{ page.empty or _('dsp.empty') }}</p></div>
 {% else %}

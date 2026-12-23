@@ -131,6 +131,10 @@ STOP_MIN = timedelta(
     minutes=15
 )  # reports that keep coming from one place for this long are a STOP between two drives (a phone that walks about in a shop)
 STOP_RADIUS_M = 250.0  # "one place": the shop and its car park
+# ``vehicle_track.trip_id`` of what a parked car still said (0 = standing around at a stop, which the next look goes on trimming)
+PARKED_REPORT = -1
+# a car that just arrived and says nothing for this long, then starts from the same place, was parked in between
+PARKED_SILENCE = timedelta(minutes=3)
 WALK_MS = 3.0  # slower than this between two reports is somebody walking about (the end of a stop); faster is the car setting off
 
 WAITING_NOTE_S = 1800  # a run that has gone on this long without ending is worth a line of the diagnosis (a tracker that never rests makes ONE endless drive)
@@ -251,6 +255,32 @@ def _trim_leading_stop(conn: sqlite3.Connection, vehicle_id: int, run: list[tupl
     if k:
         conn.executemany("UPDATE vehicle_track SET trip_id = 0 WHERE id = ?", [(rid,) for rid, _ts in run[:k]])
         del run[:k]
+
+
+def _trim_parked_start(conn: sqlite3.Connection, vehicle_id: int, run: list[tuple[int, str]]) -> None:
+    """A car that has arrived goes on reporting its place for a moment and then falls silent; minutes later it sets off. What it said before the silence is
+    the end of the parking, not the start of the next drive - without this the next trip began a minute after the last one had ended. Only where the car did
+    not move during the silence, and not after a drive that was closed by silence alone (what follows may be the rest of that drive)."""
+    first_id, first_ts = run[0]
+    pred = conn.execute(
+        "SELECT lat, lon, ts, trip_id FROM vehicle_track WHERE vehicle_id = ? AND trip_id IS NOT NULL AND (ts < ? OR (ts = ? AND id < ?)) "
+        "ORDER BY ts DESC, id DESC LIMIT 1",
+        (vehicle_id, first_ts, first_ts, first_id),
+    ).fetchone()
+    if pred is None or pred["trip_id"] == 0 or datetime.fromisoformat(first_ts) - datetime.fromisoformat(pred["ts"]) > TRIP_GAP:
+        return
+    if _SILENT.get((str(conn.execute("PRAGMA database_list").fetchone()[2]), vehicle_id)) == pred["trip_id"]:
+        return
+    head = _load(conn, [rid for rid, _ in run[:60]])
+    parked = (pred["lat"], pred["lon"])
+    for k in range(len(head) - 1):
+        if not _near(parked, head[k]):
+            return
+        if datetime.fromisoformat(head[k + 1][2]) - datetime.fromisoformat(head[k][2]) >= PARKED_SILENCE:
+            if _near(parked, head[k + 1]):
+                conn.executemany(f"UPDATE vehicle_track SET trip_id = {PARKED_REPORT} WHERE id = ?", [(rid,) for rid, _ts in run[: k + 1]])
+                del run[: k + 1]
+            return
 
 
 def _delivered_by(conn: sqlite3.Connection, vehicle_id: int, first_ts: str, last_ts: str) -> str | None:
@@ -448,6 +478,7 @@ def from_track(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None =
         before = when
     if runs:
         _trim_leading_stop(conn, vehicle_id, runs[0])
+        _trim_parked_start(conn, vehicle_id, runs[0])
     made = 0
     for at, run in enumerate(runs):
         last_ts = run[-1][1]

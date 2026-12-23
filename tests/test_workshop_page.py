@@ -76,6 +76,7 @@ def test_the_preview_uses_the_classes_of_the_page_of_settings():
         "it-more",
         "it-chip",
         "it-title",
+        "it-fix",  # (the lock of a row taken over from another list: the preview draws the lists apart)
         "ifp-ic",
         "it-on",
         "it-off",

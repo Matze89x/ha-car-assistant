@@ -364,6 +364,15 @@ def test_a_blank_own_row_is_dropped_even_when_its_fields_have_defaults():
     assert items.problems(field, value) == {}
 
 
+def test_the_choice_of_a_new_own_row_stands_on_its_default():
+    """A choice without a mark would be sent as the FIRST one by the browser, not as the one the package declares."""
+    setting = _setting()
+    options = [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}]
+    setting["custom"]["fields"] = [{"key": "kind", "type": "select", "label": "Kind", "options": options, "default": "b"}]
+    field = addons.clean_setting_fields([setting])[0]
+    assert items.view(field, "")["custom"]["blank"]["fields"][0]["value"] == "b"
+
+
 # ------------------------------------------------------------------ an own row that picks an interface (kind "interface")
 
 
@@ -1016,3 +1025,64 @@ def test_a_field_may_ask_to_be_half_wide_and_a_row_may_carry_twelve_fields():
     assert fields[1]["width"] == "half" and "width" not in fields[0] and "width" not in fields[2] and "width" not in fields[3]
     twelve = items.clean_fields([{"key": f"f{i}", "type": "text", "label": str(i)} for i in range(14)])
     assert len(twelve) == 12
+
+
+def test_an_own_row_without_channel_is_only_saved_with_a_name():
+    fields = [
+        {"key": "label", "type": "text", "label": "Name"},
+        {"key": "target", "type": "interface", "label": "Channel"},
+        {"key": "last", "type": "value", "label": "Last"},
+    ]
+    setting = {"key": "q", "type": "items", "label": "Q", "catalog": [], "custom": {"name": False, "fields": fields}}
+    field = addons.clean_setting_fields([setting])[0]
+
+    def wrong(**row):
+        return items.problems(field, {items.CUSTOM: [{"id": "row_1", **row}]})
+
+    assert wrong() == wrong(label="  ") == {"~0": {"label": "items.err_name"}}  # an own channel needs a name
+    assert wrong(label="Soot") == {} and wrong(target="dpf_soot_g") == {}  # a row that fills an official channel is that channel
+
+
+def test_the_page_asks_who_holds_a_channel_now_and_says_what_it_knew(client):
+    vid = create_vehicle(client)
+    holder = _plugin(vid, "holder", "Holder", _setting())  # takes speed_kmh
+    pk = _plugin(vid, "items-own", "Own", _own_interface_setting())
+    url = f"/v/{slug(vid)}/plugins/{pk}/channels"
+    got = client.get(url)
+    assert got.status_code == 200 and got.headers["cache-control"] == "no-store"
+    assert got.json()["taken"]["speed_kmh"] == "Holder" and "range_km" not in got.json()["taken"]
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
+    assert f'data-channels="{url}"' in page and re.search(r'data-others="\{&#34;speed_kmh&#34;: ?&#34;Holder&#34;', page)
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicle_addons SET active = 0 WHERE id = ?", (holder,))
+    assert client.get(url).json() == {"taken": {}}  # switched off meanwhile: free
+    assert client.get(f"/v/{slug(vid)}/plugins/999999/channels").status_code == 404
+    assert " data-first" in page  # never saved yet: the Save stays below
+    assert _save(client, vid, pk, {f"{KEY}__items": "1"}).status_code == 303
+    assert (
+        " data-first" not in client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
+    )  # saved: nothing to save until something is changed
+
+
+def test_a_channel_the_page_only_preselects_is_marked_until_it_is_stored(client):
+    from carassistant import addons, db
+
+    vid = create_vehicle(client)
+    line = {"key": "last", "type": "value", "label": "Last"}
+    wish = {"key": "target", "type": "interface", "label": "Channel", "default": "speed_kmh"}
+    pk = _plugin(
+        vid, "items-wish", "Wish", {"type": "items", "key": "q", "label": "Q", "catalog": [{"id": "a", "default": True, "fields": [line]}]}
+    )
+    with db.tx() as conn:
+        conn.execute(
+            "UPDATE vehicle_addons SET settings = ?, status = 'configured' WHERE id = ?",
+            (json.dumps({"q": json.dumps({"a": {"on": True}})}), pk),
+        )
+        after = {"type": "items", "key": "q", "label": "Q", "catalog": [{"id": "a", "default": True, "fields": [wish, line]}]}
+        manifest = addons.parse_package(json.dumps({"id": "items-wish", "name": "Wish", "version": "2", "settings": [after]}).encode())
+        addons.update_manifest(conn, addons.get(conn, vid, pk), manifest)
+        slug = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (vid,)).fetchone()["slug"]
+    address = f"/v/{slug}/plugins/{pk}/settings"
+    assert "data-unstored" in client.get(address).text  # shown as chosen, stored only by the next Save
+    client.post(f"/v/{slug}/plugins/{pk}/setup", data={"q__items": "1", "q__a__on": "1", "q__a__target": "speed_kmh"})
+    assert "data-unstored" not in client.get(address).text

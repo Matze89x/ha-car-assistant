@@ -2,7 +2,7 @@
 {% from "_macros.html" import icon, page_head with context %}
 {% block content %}
 {# the page kind "text" (docs/integrations.md): headings, paragraphs and lists of plain text, read only #}
-{% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% endcall %}
+{% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% include "_page_manage.html" %}{% endcall %}
 <div class="card txt">
   {% for b in blocks %}
   {% if b.h %}<h2>{{ b.h }}</h2>{% elif b.note %}<div class="notice {{ 'warn' if b.level == 'warn' else 'err' if b.level == 'error' else 'info' }}" role="note">{{ icon('alert-outline' if b.level in ('warn', 'error') else 'info', 20) }}<span>{{ b.note }}</span></div>

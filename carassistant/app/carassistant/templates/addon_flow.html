@@ -40,7 +40,7 @@
   {% if errors.get('__token') %}<p class="addon-status err" role="alert">{{ icon('alert', 16) }}<span>{{ errors['__token'] }}</span></p>{% endif %}
   {% if now.type == 'files' %}{% include "_guide_files.html" %}{% endif %}
 
-  <form method="post" action="{{ base_url }}/guide/flow" class="guide-stack" id="flowform">
+  <form method="post" action="{{ base_url }}/guide/flow" class="guide-stack" data-taken="{{ _('hab.taken', name='%s') }}" id="flowform">
     <input type="hidden" name="step" value="{{ step }}"><input type="hidden" name="token" value="{{ token }}">{% if asked or carry %}<input type="hidden" name="asked" value="{{ asked }}"><input type="hidden" name="carry" value="{{ carry }}">{% endif %}
 
     {% if fields %}

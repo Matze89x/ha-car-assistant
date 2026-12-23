@@ -5,7 +5,7 @@ import re
 
 from tests.test_web import create_vehicle, slug
 
-from carassistant import addons, db, items
+from carassistant import addons, config, db, glue, i18n, items
 from carassistant.addons_web import _share_choices
 
 OPTIONS = '<option value="">Off</option><optgroup label="G"><option value="a" data-name="A">A</option><option value="b" disabled>B</option></optgroup>'
@@ -72,3 +72,22 @@ def test_rows_with_different_channels_still_share_one_list(client):
     selects = re.findall(r"<select [^>]*data-pick[^>]*>(.*?)</select>", page, re.S)
     assert len(selects) == 20 and all(s.count("<option") == 1 for s in selects)  # each row carries its own choice only
     assert [re.search(r'value="([^"]*)" selected', s)[1] for s in selects] == offered[:20]
+
+
+def test_a_channel_another_plugin_sends_does_not_unshare_the_lists():
+    t = i18n.translator(config.language())
+    options = [
+        {"value": "", "label": "Off", "group": ""},
+        {"value": "a", "label": "12 V", "group": "G"},
+        {"value": "b", "label": "B", "group": "G"},
+    ]
+
+    def select(i: int, mine: str) -> str:  # "Other 2" sends both channels; each row has taken one, the other one is another row's
+        row = [{**o, "filled": "Other 2"} if o["value"] else o for o in options]
+        row = [{**o, "taken": "Row"} if o["value"] not in ("", mine) else o for o in row]
+        return f'<select name="s{i}" data-pick data-on="on">{items.option_tags(row, mine, t)}</select>'
+
+    page = "".join(select(i, "a" if i % 2 else "b") for i in range(12))
+    out = _share_choices(glue.glue(f"<html><body><main>{page}</main></body></html>"))
+    assert out.count("<template data-opts-list=") == 1 and out.count("<optgroup") == 2  # (the groups stand in the one list only)
+    assert 'data-by="' in out.split("<template data-opts-list=")[1]

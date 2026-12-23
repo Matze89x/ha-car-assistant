@@ -226,6 +226,7 @@ def page(
         ]  # the one-time inputs: always the ones without ``ask``, the others once asked for
     offered = pluginsvc.approved(addon)
     login = _login_context(addon, cur, poll=request.method == "GET") if cur["type"] == "oauth" else None
+    addons.mark_rows_for(addon, vid, shown if shown is not None else addon["vals"])
     rows = {r["name"]: r for r in assets.listing(addon, offered)} if cur["type"] == "files" else {}
     return render(
         request,
@@ -239,7 +240,7 @@ def page(
         step=step,
         needs=needs,
         ready=all(c["ok"] for c in needs),
-        fields=fields,
+        fields=addons.item_rows.joined_fields(fields),
         login=login,
         asked=",".join(sorted(asked)),
         carry=carry,
@@ -339,9 +340,13 @@ async def flow_post(request: Request, vid: int, aid: int):
             if key in passwords and not form.get(key):
                 form[key] = value
 
+        # what a step shows when it is drawn again: a list of rows is no field of the form, it is read from the typed rows
+        def drawn() -> dict:
+            return addons._guide_values(addon, form, keys) | form if keys else form
+
         def again(**more):  # the same step once more, with the one-time inputs the service has asked for (and the passwords kept in memory)
             token = _keep(aid, cur["id"], {k: form.get(k, "") for k in passwords}) if (asked or more.get("asked")) else ""
-            return page(request, vid, aid, step, carried, shown=form, carry=token, **{"asked": asked, **more})
+            return page(request, vid, aid, step, carried, shown=drawn(), carry=token, **{"asked": asked, **more})
 
         if keys or inputs:
             with db.tx() as conn:
@@ -349,7 +354,9 @@ async def flow_post(request: Request, vid: int, aid: int):
                     conn, addon
                 )  # what another plugin of the car holds cannot be chosen in an ``interfaces`` setting
             errors = (
-                addons.check_settings(addons.guide_manifest(addon, keys), addons.guide_form(addon, form, keys), addon["vals"], taken)
+                addons.check_settings(
+                    addons.guide_manifest(addon, keys), addons.guide_form(addon, form, keys), addon["vals"], taken, full=addon["m"]
+                )
                 if keys
                 else {}
             )
@@ -373,11 +380,11 @@ async def flow_post(request: Request, vid: int, aid: int):
         if cur["type"] in ("check", "download"):  # the service is asked FIRST: nothing wrong is stored, and it sees what was typed
             if not addon["active"] or not pluginsvc.approved(addon):
                 return page(
-                    request, vid, aid, step, carried, shown=form, result={"ok": False, "message": tr("addon.button_off")}, status=409
+                    request, vid, aid, step, carried, shown=drawn(), result={"ok": False, "message": tr("addon.button_off")}, status=409
                 )
             if not await _service_ready(addon):
                 return page(
-                    request, vid, aid, step, carried, shown=form, result={"ok": False, "message": tr("addon.button_down")}, status=422
+                    request, vid, aid, step, carried, shown=drawn(), result={"ok": False, "message": tr("addon.button_down")}, status=422
                 )
             payload = {
                 "vehicle": vid,
@@ -413,7 +420,7 @@ async def flow_post(request: Request, vid: int, aid: int):
                 except addons.SettingError as exc:
                     refused = str(exc)
         if refused:
-            return page(request, vid, aid, step, carried, shown=form, result={"ok": False, "message": refused[:200]}, status=422)
+            return page(request, vid, aid, step, carried, shown=drawn(), result={"ok": False, "message": refused[:200]}, status=422)
         if keys and pluginsvc.service_of(addon):
             await run_in_threadpool(pluginsvc.restart, addon["id"])  # settings.json is written again at the start
         events.changed()

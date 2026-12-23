@@ -20,8 +20,10 @@ Every channel (field) of the Plugin API in one place: its type, its limits and h
 | `adblue_level_pct` | 0 … 100 | % |
 | `adblue_range_km` | 0 … 50 000 | km |
 | `additive_level_pct` | 0 … 100 | % |
+| `air_mass_g_s` | 0 … 2 000 | g/s |
 | `battery_12v_v` | 0 … 30 | V |
 | `battery_pct` | 0 … 100 | % |
+| `boost_bar` | -1 … 10 | bar |
 | `cabin_temp_c` | -40 … 80 | °C |
 | `charge_current_a` | 0 … 1 000 | A |
 | `charge_current_limit_a` | 0 … 1 000 | A |
@@ -34,19 +36,29 @@ Every channel (field) of the Plugin API in one place: its type, its limits and h
 | `charge_temp_c` | -60 … 200 | °C |
 | `charge_total_kwh` | 0 … 1 000 000 000 | kWh |
 | `charge_voltage_v` | 0 … 1 000 | V |
+| `clutch_temp_c` | -40 … 600 | °C |
 | `consumption_kwh_100km` | 0 … 100 | kWh/100 km |
 | `consumption_l_100km` | 0 … 100 | L or kWh/100 km |
 | `coolant_temp_c` | -40 … 200 | °C |
+| `dpf_pressure_hpa` | -100 … 2 000 | hPa |
 | `dpf_regen_aborted` | 0 … 1 000 000 |  |
 | `dpf_regen_h_since` | 0 … 100 000 | h |
 | `dpf_regen_km_since` | 0 … 100 000 | km |
+| `dpf_regen_l_since` | 0 … 10 000 | L |
 | `dpf_soot_g` | 0 … 500 | g |
 | `dpf_soot_max_g` | 0 … 500 | g |
 | `dpf_soot_warn_g` | 0 … 500 | g |
+| `dpf_temp_after_c` | -60 … 1 300 | °C |
+| `dpf_temp_before_c` | -60 … 1 300 | °C |
 | `electric_range_km` | 0 … 3 000 | km |
+| `engine_rpm` | 0 … 20 000 | rpm |
+| `exhaust_temp_c` | -60 … 1 300 | °C |
 | `fuel_amount` | 0 … 1 000 | L, kg or kWh |
 | `fuel_level_pct` | 0 … 100 | % |
+| `gear` | -1 … 20 |  |
+| `gearbox_oil_temp_c` | -40 … 200 | °C |
 | `heading_deg` | 0 … 360 | ° |
+| `nox_ppm` | 0 … 10 000 | ppm |
 | `oil_ash_g` | 0 … 2 000 | g |
 | `oil_ash_max_g` | 0 … 2 000 | g |
 | `oil_change_due_days` | -3 650 … 3 650 | d |
@@ -54,6 +66,7 @@ Every channel (field) of the Plugin API in one place: its type, its limits and h
 | `oil_level_pct` | 0 … 100 | % |
 | `oil_temp_c` | -40 … 200 | °C |
 | `outside_temp_c` | -60 … 70 | °C |
+| `rail_pressure_bar` | 0 … 4 000 | bar |
 | `range_km` | 0 … 3 000 | km |
 | `service_due_days` | -3 650 … 3 650 | d |
 | `service_due_km` | -100 000 … 100 000 | km |
@@ -116,3 +129,5 @@ Values that have no official channel are *own channels* (free signals, `POST /ap
 4. **Owner:** the plugin that carries the name writes it; everyone else (pages, integrations, Home Assistant) only reads it.
 5. **Removal:** when the plugin or integration is removed from a car, its own channels (their values) are removed with it. A new version of a package that no longer names a channel does not keep it.
 6. Values are text up to 2000 characters, at most 300 own channels per car; numbers and booleans are stored as text and read back as text.
+7. **Every own channel has a name** a person reads, and the package gives it: the name of a row of your `items` setting, or the `label` of a tile or page item that names the channel. The address is `<plugin-id>.<name>` or `<plugin-id>.<group>.<name>`: the group is free and optional (it sorts, `obd`, `dsi`), the name is not. An own row a person adds is only saved with a name; `tools/check_plugin.py` reports a package whose rows cannot be named. The Plugin API still takes a signal without a name - the app then shows the last part of its address.
+8. **State words** are written in the language of the app wherever the value is shown: `open`, `closed`, `on`, `off`, `true`, `false`, `yes`, `no`, `locked`, `unlocked`, `ok`, `low`, `high`, `active`, `inactive`, `standby`, `error`, `charging`, `comfort`, `sport`, `eco`, `auto`, `normal`, `individual`, `dynamic`, `efficiency`, `offroad`. The value itself is stored and read back as sent.

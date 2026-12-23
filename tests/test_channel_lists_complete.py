@@ -41,3 +41,11 @@ def test_every_channel_is_selectable_with_icon_example_and_documented():
             if f"`{base}`" not in text:
                 problems.append(f"{n}: not in docs/{name}")
     assert problems == [], problems
+
+
+def test_a_menu_without_a_list_of_its_own_offers_every_channel_with_a_name():
+    from carassistant import addons, habridge_slots
+
+    named = {s.field for s in habridge_slots.SLOTS if s.field in connectors.KNOWN} - {"measured_at"}
+    assert set(addons.clean_offers(None)) == named  # (never cut, however many there are)
+    assert len(addons.clean_offers(sorted(named))) == addons.MAX_OFFERS  # a list a package names keeps its limit

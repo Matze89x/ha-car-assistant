@@ -81,7 +81,7 @@ def changelog_notes(folder: Path, version: str) -> list[str]:
     return notes
 
 
-DISPLAY_PAGE_KEYS = {"id", "kind", "title", "l10n", "icon", "columns", "live", "history_route", "items_route", "items", "empty", "groups", "rows_page", "hidden", "color_field", "needs_plugin"}
+DISPLAY_PAGE_KEYS = {"id", "kind", "manage", "title", "l10n", "icon", "columns", "live", "history_route", "items_route", "items", "empty", "groups", "rows_page", "hidden", "color_field", "needs_plugin"}
 DISPLAY_ITEM_KEYS = {
     "id", "label", "shape", "signal", "data", "icon", "unit", "decimals", "max", "max_signal", "max_data", "min", "warn", "danger", "unverified", "history", "link", "l10n", "group", "animate",
 }  # fmt: skip
@@ -443,7 +443,19 @@ def check(target: Path) -> tuple[list[str], list[str]]:
             notes.append(
                 f"Setting '{name}': a plugin with 'bridge' takes what the person binds, so an 'interface' of a row changes nothing there."
             )
+        if field.get("include") and kept.get("include") != field.get("include"):
+            notes.append(
+                f"Setting '{name}': 'include' was left out, both lists are drawn on their own - it needs 'custom' and 'sortable' here (no 'catalog'), a catalogue without 'group', 'custom' and 'sortable' there, the same tab and no 'show_if' (see docs/plugins.md)."
+            )
         custom = kept.get("custom") or {}
+        if (
+            custom.get("name") is False
+            and any(fd["type"] in ("value", "interface") for fd in custom.get("fields", []))
+            and not any(fd["key"] == "label" and fd["type"] == "text" for fd in custom.get("fields", []))
+        ):
+            notes.append(
+                f"Setting '{name}': own rows make channels of their own, and every channel needs a name - drop 'custom.name: false' or add a text field 'label'."
+            )
         if (
             any(fd["type"] == "value" for r in kept["catalog"] for fd in r["fields"])
             or any(fd["type"] == "value" for fd in custom.get("fields", []))

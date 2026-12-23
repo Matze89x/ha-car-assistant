@@ -81,3 +81,57 @@ def test_an_early_ignition_off_does_not_throw_the_first_positions_away(conn, veh
     assert trips.from_track(conn, vehicle, rest_end + timedelta(minutes=11)) == 1
     rows = _all(conn, vehicle)
     assert len(rows) == 2 and rows[1]["distance_km"] > 1.0  # the first moments are part of the way back
+
+
+def test_what_a_parked_car_still_says_is_not_the_start_of_the_next_drive(conn, vehicle):
+    """Arrived, two more reports from the car park, then silence, seven minutes later the next drive: it begins when the car sets off again."""
+    there_end = _track(conn, vehicle, BASE, 52.50, 12, 30)
+    conn.execute(
+        "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?, 'ignition', 'off', ?)",
+        (vehicle, (there_end + timedelta(seconds=10)).isoformat(timespec="seconds")),
+    )
+    assert trips.from_track(conn, vehicle, there_end + timedelta(seconds=30)) == 1
+    spot = 52.50 + 11 * 0.002
+    _track(conn, vehicle, there_end + timedelta(seconds=90), spot, 2, 30, dlat=0.0)  # still the car park
+    sets_off = there_end + timedelta(minutes=8)
+    back_end = _track(conn, vehicle, sets_off, spot, 8, 30)
+    assert trips.from_track(conn, vehicle, back_end + timedelta(minutes=11)) == 1
+    assert _all(conn, vehicle)[-1]["start_time"] == sets_off.astimezone().strftime("%H:%M")
+    assert conn.execute("SELECT COUNT(*) FROM vehicle_track WHERE trip_id = -1").fetchone()[0] == 2
+
+
+def test_a_slow_start_after_the_silence_is_kept_when_the_positions_come_one_by_one(conn, vehicle):
+    """The log book is looked at after every report: what was cut as parking must not go on eating the slow first minutes of the drive."""
+    there_end = _track(conn, vehicle, BASE, 52.50, 12, 30)
+    conn.execute(
+        "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?, 'ignition', 'off', ?)",
+        (vehicle, (there_end + timedelta(seconds=10)).isoformat(timespec="seconds")),
+    )
+    assert trips.from_track(conn, vehicle, there_end + timedelta(seconds=30)) == 1
+    spot = 52.50 + 11 * 0.002
+    _track(conn, vehicle, there_end + timedelta(seconds=90), spot, 2, 30, dlat=0.0)
+    sets_off = there_end + timedelta(minutes=8)
+    conn.execute("UPDATE live SET value = 'on', updated = ? WHERE vehicle_id = ?", (sets_off.isoformat(timespec="seconds"), vehicle))
+    for i in range(30):  # 60 m every half minute: the queue at the exit of the car park
+        when = _track(conn, vehicle, sets_off + timedelta(seconds=30 * i), spot + i * 0.00054, 1, 30)
+        trips.from_track(conn, vehicle, when + timedelta(seconds=1))
+    assert trips.from_track(conn, vehicle, when + timedelta(minutes=11)) == 1
+    assert _all(conn, vehicle)[-1]["start_time"] == sets_off.astimezone().strftime("%H:%M")
+    assert conn.execute("SELECT COUNT(*) FROM vehicle_track WHERE trip_id IN (0, -1)").fetchone()[0] == 2
+
+
+def test_a_silence_during_which_the_car_moved_is_not_cut_off(conn, vehicle):
+    """The first reports after a drive, then a gap, and the car is somewhere else: it has driven - nothing of it is dropped."""
+    there_end = _track(conn, vehicle, BASE, 52.50, 12, 30)
+    conn.execute(
+        "INSERT INTO live(vehicle_id, key, value, updated) VALUES(?, 'ignition', 'off', ?)",
+        (vehicle, (there_end + timedelta(seconds=10)).isoformat(timespec="seconds")),
+    )
+    assert trips.from_track(conn, vehicle, there_end + timedelta(seconds=30)) == 1
+    spot = 52.50 + 11 * 0.002
+    left = there_end + timedelta(seconds=90)
+    _track(conn, vehicle, left, spot, 2, 30, dlat=0.0)
+    back_end = _track(conn, vehicle, there_end + timedelta(minutes=8), spot + 0.02, 6, 30)  # 2 km further on
+    assert trips.from_track(conn, vehicle, back_end + timedelta(minutes=11)) == 1
+    assert _all(conn, vehicle)[-1]["start_time"] == left.astimezone().strftime("%H:%M")
+    assert conn.execute("SELECT COUNT(*) FROM vehicle_track WHERE trip_id = 0").fetchone()[0] == 0

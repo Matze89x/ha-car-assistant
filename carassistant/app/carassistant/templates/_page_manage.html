@@ -1,0 +1,6 @@
+{# The buttons at the top right of a page of a package, in the page header: ``manage`` of the package (to a page of the app, to the web, or to the settings of a
+   plugin of the car). What stands there is fixed by the package - nobody adds to it. Round symbols on every width (the name is the hover text and for screen readers).
+   Included in the ``call`` of ``page_head``: the (?) stands before them, a red main action after them.
+   (An outside address is written with &#47; before "plugins" / "integrations": the rewriting of package numbers to names must leave it as it is.) #}
+{% from "_macros.html" import icon with context %}
+{% for m in manage or [] %}<a class="button manage" href="{% if m.web %}{{ m.href|e|replace('/plugins/', '&#47;plugins/'|safe)|replace('/integrations/', '&#47;integrations/'|safe) }}{% else %}{{ base }}{{ m.href }}{% endif %}"{% if m.web %} target="_blank" rel="noopener noreferrer"{% endif %} title="{{ m.label }}" aria-label="{{ m.label }}">{{ icon(m.icon, 18) }}</a>{% endfor %}

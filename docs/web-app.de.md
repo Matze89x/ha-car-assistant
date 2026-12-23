@@ -84,7 +84,7 @@ Mit einem VPN ([WireGuard](https://www.wireguard.com/), [Tailscale](https://tail
 
 ### Schritt 5 – benutzen
 
-- *Einstellungen → Benutzer → Web-App für ein Auto* zeigt für jedes Auto einen Link: `https://car.example.com/app/<Auto>`. Auf dem Handy in Safari öffnen, dann *Teilen → Zum Home-Bildschirm*. Nimm genau diesen Link.
+- *Einstellungen → Benutzer → Web-App für ein Auto* zeigt für jedes Auto einen Link: `https://car.example.com/app/<Auto>`. Auf dem Handy in Safari öffnen, dann *Teilen → Zum Home-Bildschirm*. Nimm genau diesen Link. Das Symbol trägt den Namen des Autos, und das Handy schreibt diesen Namen unter jede Benachrichtigung, die die App des Autos bekommt (*from <Auto>*). Soll dort *from Car Assistant* stehen: öffne zusätzlich `https://car.example.com/vehicles` und füge diese Seite als **Car Assistant** hinzu, schalte die Benachrichtigungen in dieser App ein und in den Auto-Apps aus (sonst kommt jede Nachricht doppelt).
 - Nur die App, die vom Home-Bildschirm gestartet wird, ist die App für **ein** Auto: Sie zeigt dieses Auto und hat kein *Fahrzeug wechseln*-Zeichen. Im Browser-Tab und in Home Assistant ist das Zeichen immer da – auch auf einem Gerät, auf dem du den Link einmal in einem Tab geöffnet hast. Unter *Einstellungen → Benutzer* nimmt *Alle Autos zeigen* die Einstellung für ein Auto vom Gerät.
 - Ein Link auf eine Seite, zum Beispiel die Tanken-Seite: `https://car.example.com/v/<Auto>/fuel`.
 - Benachrichtigungen: *Einstellungen → Benutzer → Benachrichtigungen* → *Auf diesem Gerät aktivieren* (auf einem iPhone muss die App vorher auf dem Home-Bildschirm liegen).

@@ -114,6 +114,27 @@ def test_the_test_button_uses_the_users_service(client, monkeypatch):
     assert r.status_code == 303 and sent == ["mobile_app_phone"]
 
 
+def test_the_test_message_carries_the_name_of_the_car_on_top_and_can_be_sent_again(client, monkeypatch):
+    from tests.test_web import create_vehicle
+
+    uid = _admin(client)
+    sent = []
+    monkeypatch.setattr(ha, "call_service", lambda domain, service, payload: (sent.append(payload["title"]) or True, ""))
+    with db.tx() as conn:
+        _set(conn, uid, "mobile_app_phone", ["maint_due"])
+    client.post("/settings/notifications/test", follow_redirects=False)
+    assert sent == ["Car Assistant"]  # no car yet
+    create_vehicle(client, "Alpha")
+    second = create_vehicle(client, "Beta")
+    with db.tx() as conn:
+        car = conn.execute("SELECT slug FROM vehicles WHERE id = ?", (second,)).fetchone()["slug"]
+    client.cookies.set("ca_car", car)  # the web app of one car
+    notify._recent.clear()
+    for _ in range(2):
+        client.post("/settings/notifications/test", follow_redirects=False)
+    assert sent[1:] == ["Beta", "Beta"]
+
+
 def test_start_car_and_haptics_are_per_user(client, monkeypatch):
     from tests.test_web import create_vehicle
 

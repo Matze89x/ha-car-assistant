@@ -509,6 +509,9 @@ def test_an_own_channel_never_takes_an_official_name_and_goes_with_its_plugin(ap
     assert (
         api.post("/api/v1/vehicles/1/signals", headers=hdr(token), json={"signals": {"my_plugin.odometer_km": 1}}).status_code == 422
     )  # the official channel exists: use it
+    assert (
+        api.post("/api/v1/vehicles/1/signals", headers=hdr(token), json={"signals": {"x.dsi.gear": "D3"}}).status_code == 200
+    )  # a plain word
     assert connectors.signal_prefix("my-plugin") == "my_plugin." and connectors.signal_prefix(None) is None
     with db.tx() as conn:
         conn.execute(
@@ -529,7 +532,8 @@ def test_old_free_signals_that_are_an_official_channel_are_copied_and_stay(api):
             "INSERT INTO vehicle_signals(vehicle_id, name, value, updated) VALUES"
             "(1,'power.clamp15','1','2026-12-20T10:00:00+00:00'),(1,'car.vin','WXX1','2026-12-20T10:00:00+00:00'),"
             "(1,'x.speed_kmh','55','2026-12-20T10:00:00+00:00'),(1,'perf.rpm','2000','2026-12-20T10:00:00+00:00'),(1,'x.speed_kmh_bad','z','2026-12-20T10:00:00+00:00'),"
-            "(1,'kombi.odo_km','90000000','2026-12-20T10:00:00+00:00'),(1,'nav.place','a;b;c','2026-12-20T10:00:00+00:00')"
+            "(1,'kombi.odo_km','90000000','2026-12-20T10:00:00+00:00'),(1,'nav.place','a;b;c','2026-12-20T10:00:00+00:00'),"
+            "(1,'x.gear','4','2026-12-20T10:00:00+00:00')"
         )
         assert connectors.migrate_signals(conn, 1, count_only=True) == 2
         assert connectors.migrate_signals(conn, 1) == 2
@@ -545,6 +549,7 @@ def test_old_free_signals_that_are_an_official_channel_are_copied_and_stay(api):
         } <= names  # nothing is deleted
         snap = connectors.snapshot(conn, 1)["data"]
         assert snap["ignition"] is True and snap["speed_kmh"] == 55.0
+        assert "gear" not in snap  # ("x.gear" is a plain word of its plugin)
         assert snap["odometer_km"] == 50000 and "place" not in snap  # (the typed figure stays)
 
 

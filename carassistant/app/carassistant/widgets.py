@@ -13,7 +13,7 @@ import re
 import sqlite3
 from dataclasses import dataclass, replace
 
-from . import db
+from . import config, db, i18n
 
 
 @dataclass(frozen=True)
@@ -117,6 +117,7 @@ REGISTRY: tuple[Widget, ...] = (
         options=(*LEVELS, ("soot_warn", SOOT_WARN), ("soot_red", SOOT_RED), ("ash_max", ASH_MAX), ("regen_km", REGEN_KM)),
     ),  # the soot filter of a DIESEL car (soot.py); not offered to any other car, nothing until the car reports a value
     Widget("battery", "s", "car-battery", "c3", "bat.title"),  # the 12 V battery (battery12.py): nothing until the car reports its voltage
+    Widget("powertrain", "s", "engine", "c4", "wd.powertrain", options=LEVELS),  # engine and gearbox (cardata.py): nothing until reported
     Widget("fuel", "s", "fuel", "c1", "nav.fuel", "fuel", options=(("from", SHOW_LEVEL),)),
     Widget(
         "traffic", "s", "swap-vertical", "c5", "tr.wd_title", "trips", options=LEVELS
@@ -207,6 +208,15 @@ def tile_unit(tile: dict) -> str:
     return unit if word == key else word
 
 
+def gear_word(raw, text: str) -> str:
+    """``gear`` is a number on the wire; on a page -1 and 0 are the letters R and N (as in *Vehicle data*)."""
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return text
+    return "R" if value < 0 else "N" if value == 0 else text
+
+
 def tile_values(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> dict[str, dict]:
     """The current value of every value tile of the car: ``{"<addon>-<id>": {"text", "updated"}}``."""
     from . import addons, connectors
@@ -216,17 +226,21 @@ def tile_values(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict]
         for r in conn.execute("SELECT name, value, updated FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))
     }
     channel = connectors.channel_reader(conn, vehicle_id)
+    t = i18n.translator(config.language())
     out = {}
     for a in addons.list_for(conn, vehicle_id) if installed is None else installed:
-        for t in a["m"].get("tiles", []):
-            found = signals.get(t["signal"]) if "signal" in t else channel(t["data"])
+        for tile in a["m"].get("tiles", []):
+            found = signals.get(tile["signal"]) if "signal" in tile else channel(tile["data"])
             if not found or found[0] in (None, ""):
                 continue
             text = found[0]
-            if "decimals" in t:
+            if "decimals" in tile:
                 with contextlib.suppress(ValueError):  # not a number: shown as it is
-                    text = f"{float(text):.{t['decimals']}f}"
-            out[f"{a['addon_id']}-{t['id']}"] = {"text": text[:40], "unit": tile_unit(t), "updated": found[1]}
+                    text = f"{float(text):.{tile['decimals']}f}"
+            text = i18n.state_word(text, t) or text
+            if tile.get("data") == "gear":
+                text = gear_word(found[0], text)
+            out[f"{a['addon_id']}-{tile['id']}"] = {"text": text[:40], "unit": tile_unit(tile), "updated": found[1]}
     return out
 
 

@@ -153,7 +153,8 @@
           shown = page.url.split("#")[0];
           var hash = new URL(url, location.href).hash;  // a link with an anchor (#rp-list) keeps the reader at that card instead of the top
           var target = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
-          if (target) { history.replaceState(history.state, "", shown + hash); target.scrollIntoView(); }
+          if (target || hash.indexOf("#tab-") === 0) { history.replaceState(history.state, "", shown + hash); }  // (a tab of a settings page: app.js, which runs again now, reads it from the address)
+          if (target) { target.scrollIntoView(); }
         };
         run();  // no page transition: the bar stays, the content is swapped at once (a fade of the whole page made the bar flash)
       });

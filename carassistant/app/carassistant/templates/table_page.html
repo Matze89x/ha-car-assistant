@@ -3,7 +3,7 @@
 {% block content %}
 {# the page kind "table" (docs/integrations.md): the entries a plugin wrote, as a table; a heading row when the group changes. Optional: sorting heads, a search
    box, a symbol in front of a row, buttons of the package on every row (they call the plugin with the row's key) #}
-{% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% endcall %}
+{% call page_head(page.icon or mod.icon, page.title, help='integration-pages') %}{% include "_page_manage.html" %}{% endcall %}
 {% set here = base ~ '/v/' ~ v.slug ~ '/pages/' ~ mod.addon_id ~ '/' ~ page.id %}
 {% if page.filter %}<form class="card tbl-find" method="get" action="{{ here }}">{% if sort %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ 'desc' if desc else 'asc' }}">{% endif %}<label class="eq-searchbox"><span class="sb-ic">{{ icon('magnify', 18) }}</span><input type="search" name="q" value="{{ q }}" placeholder="{{ _('pm.search') }}" aria-label="{{ _('pm.search') }}" maxlength="80" autocomplete="off"></label></form>{% endif %}
 {% if not lines %}

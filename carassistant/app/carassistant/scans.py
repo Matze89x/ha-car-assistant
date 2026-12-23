@@ -705,6 +705,17 @@ def ask(conn: sqlite3.Connection, vehicle_id: int, kind: str = "scan", now: date
     db.set_setting(conn, f"{ASKED}.{vehicle_id}", f"{when}|{newest}|{kind if kind == 'clear' else 'scan'}|{rid or ''}")
 
 
+def begun(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> None:
+    """The plugin of the live connection says that it has started to read. After a press of *Scan* the request is noted already; a plugin that reads at once after
+    *Connect* notes it here, so the scan it delivers is shown as the result of this diagnosis."""
+    note = asked(conn, vehicle_id)
+    newest = conn.execute("SELECT MAX(id) AS n FROM vehicle_scans WHERE vehicle_id = ?", (vehicle_id,)).fetchone()["n"] or 0
+    if note is not None and newest <= note["after"] and stage(conn, vehicle_id, now)["phase"] in ("waiting", "cleared"):
+        return  # a request is open: the scan that is coming answers it (one the tab has given up on is not: this reading is a new one)
+    rid = scanlog.request(conn, vehicle_id, "full", "system", scanlog.context(conn, vehicle_id), True, "", now)
+    ask(conn, vehicle_id, "scan", now, rid)
+
+
 def asked(conn: sqlite3.Connection, vehicle_id: int) -> dict | None:
     """What ``ask`` wrote down - ``{"ts", "when", "after", "kind", "rid"}`` - or ``None`` (nothing asked yet, or a note that cannot be read)."""
     parts = (db.get_setting(conn, f"{ASKED}.{vehicle_id}", "") or "").split("|")

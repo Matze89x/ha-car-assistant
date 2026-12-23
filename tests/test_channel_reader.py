@@ -57,3 +57,9 @@ def test_the_live_badge_reads_ignition(client):
         assert display.is_live(conn, vid, page) is True
         connectors.ingest(conn, vid, {"ignition": False}, "t")
         assert display.is_live(conn, vid, page) is False
+
+
+def test_the_gear_reads_r_and_n_on_tiles_and_pages():
+    from carassistant import widgets
+
+    assert [widgets.gear_word(v, v) for v in ("-1", "0", "3", "D3")] == ["R", "N", "3", "D3"]

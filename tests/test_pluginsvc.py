@@ -1298,3 +1298,27 @@ def test_two_cars_with_the_same_service_package_build_its_environment_only_once(
     [t.join() for t in threads]
     assert results == [None, None]
     assert len(built) == 1  # the second one found the marker of the first and took the finished environment
+
+
+def test_a_restart_never_leaves_a_second_copy_running(client, cleanup, monkeypatch):
+    vid, pk = _install(client)
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
+        assert pluginsvc.approve(conn, addons.get(conn, vid, pk)) is None
+    pluginsvc._installing.add(pk)
+    pluginsvc._install(pk)
+    pluginsvc.tick()
+    assert _wait(lambda: pluginsvc.running(pk))
+    old = pluginsvc._procs[pk]["proc"]
+    end = pluginsvc._end
+
+    def looked_at_meanwhile(*args):
+        pluginsvc.tick()  # the supervision looks while the old process is still ending: it starts nothing yet
+        assert pk not in pluginsvc._procs
+        end(*args)
+
+    monkeypatch.setattr(pluginsvc, "_end", looked_at_meanwhile)
+    pluginsvc.restart(pk)
+    assert old.poll() is not None and not pluginsvc._stopping
+    pluginsvc.tick()
+    assert pluginsvc._procs[pk]["proc"] is not old and pluginsvc._procs[pk]["proc"].poll() is None

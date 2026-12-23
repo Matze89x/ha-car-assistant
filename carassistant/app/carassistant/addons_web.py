@@ -674,13 +674,16 @@ def _settings_page(
         fingerprint = (
             connectors.fingerprint(conn, addon.get("token_id")) if addon.get("token_id") and addon["status"] == "configured" else ""
         )
+        others = addons.interfaces_taken(conn, addon)  # (the page asks again while it is open: addons_channels)
         car_files = (
             assets.general_rows(conn, addon, vehicle["slug"], pluginsvc.approved(addon))
             if addon["m"].get("files") or addon["m"].get("bundles")
             else []
         )
     t = i18n.translator(config.language())
-    set_tabs = addons.settings_tabs(addon["m"]["settings"], frozenset(errors))
+    addons.mark_rows_for(addon, vid, shown)
+    set_fields = addons.item_rows.joined_fields(addon["m"]["settings"])  # a list drawn inside another one has no place of its own
+    set_tabs = addons.settings_tabs(set_fields, frozenset(errors))
     hb = None
     if addon["m"].get("bridge") and manage:
         with db.tx() as conn:
@@ -718,6 +721,8 @@ def _settings_page(
         hb_manage=manage,
         hb_errors=hb_errors or {},
         hb_taken=hb_taken or {},
+        others=others,
+        set_fields=set_fields,
         set_tabs=set_tabs,
         debug_days=connectors.DEBUG_DAYS,
         debug_default=connectors.DEBUG_DEFAULT_DAYS,
@@ -738,11 +743,11 @@ def _settings_page(
     return response
 
 
-_CHOICES = re.compile(r'(<(select) [^>]*?data-pick\b[^>]*)>(.*?)</select>|(<(dialog) class="vsw jin-dlg [^"]*")>(.*?)</dialog>', re.S)
+_CHOICES = re.compile(r'<(?:(select) [^>]*?data-pick\b[^>]*|(dialog) class="vsw jin-dlg [^"]*")>')  # only where one opens: see ``_choices``
 _CHOSEN = re.compile(r'<option value="[^"]*" selected[^>]*>.*?</option>', re.S)
 _MARKED = re.compile(r'(<option value="[^"]*")(?: +selected\b)? *')  # an option's start, with or without the mark of the chosen one
 _TAKEN = re.compile(  # a channel another row or plugin holds (_addon_fields.html): its value, the attributes up to the note, its name and who has it
-    r'(<option value="([^"]*)")(?: +selected\b)? +disabled\b( +data-name="([^"]*)"[^>]*?) +data-note="[^"]*" +title="([^"]*)">[^<]*</option>'
+    r'(<option value="([^"]*)")(?: +selected\b)? +disabled\b( +data-name="([^"]*)"[^>]*?) +data-note="[^"]*" +title="([^"]*)"( data-by="([^"]*)")?>[^<]*</option>'
 )
 
 
@@ -753,13 +758,30 @@ def _neutral(inner: str, free: str) -> tuple[str, dict[str, str]]:
 
     def free_again(m):
         taken[html.unescape(m[2])] = html.unescape(m[5])
-        return f'{m[1]}{m[3]} data-note="{free}" title="">{glue.glue(m[4])} - {free}</option>'  # (a text is glued like the page: "12 V")
+        # (as a free option of the same channel is written - with "Also filled by ..." where it has one; a text is glued like the page: "12 V")
+        return f'{m[1]}{m[3]} data-note="{free}" title=""{m[6] or ""}>{glue.glue(m[4])} - {glue.glue(m[7]) if m[7] else free}</option>'
 
     plain = _TAKEN.sub(free_again, inner)
     return _MARKED.sub(r"\1 ", plain), taken
 
 
 SHARED_FROM = 8  # fields with the same choices; below that the page stays as it is
+
+
+def _choices(page: str) -> list[tuple[int, int, str, str, str]]:
+    """Every channel field and conversion window of the page: ``(from, to, its opening tag without ">", "select" / "dialog", what stands in it)``. The end is
+    searched as a plain text: a pattern that walks to it sign by sign took a tenth of the time of a big settings page."""
+    found, done = [], 0
+    for m in _CHOICES.finditer(page):
+        if m.start() < done:
+            continue
+        tag = m[1] or m[2]
+        end = page.find(f"</{tag}>", m.end())
+        if end < 0:
+            break
+        done = end + len(tag) + 3
+        found.append((m.start(), done, m[0][:-1], tag, page[m.end() : end]))
+    return found
 
 
 def _share_choices(page: str) -> str:
@@ -770,23 +792,30 @@ def _share_choices(page: str) -> str:
         return page
     free = str(escape(i18n.translator(config.language())("iface.free")))
     neutral: dict[str, tuple[str, dict[str, str]]] = {}  # (the same text stands in many fields: read once)
-    seen: dict[str, tuple[list[int], int, dict[str, str]]] = {}  # list -> ([how often], its number, who holds what)
-    for m in _CHOICES.finditer(page):
-        inner = m[3] if m[2] else m[6]
+    # list -> its groups: ([how often], number, who holds what). Two lists of a page may name the holder of a channel differently (the row name in its
+    # own list, the list's name in the other): their fields then share one list of choices each, not one for both.
+    seen: dict[str, list[tuple[list[int], int, dict[str, str]]]] = {}
+    groups: list[tuple[str, tuple[list[int], int, dict[str, str]]]] = []
+    of_field = []
+    found = _choices(page)
+    for *_, inner in found:
         if inner not in neutral:
             neutral[inner] = _neutral(inner, free)
         listed, taken = neutral[inner]  # the same list, whatever is chosen or taken in it
-        count, _, who = seen.setdefault(listed, ([0], len(seen), {}))
-        count[0] += 1
-        for value, holder in taken.items():
-            who.setdefault(value, holder)
+        group = next((g for g in seen.setdefault(listed, []) if all(g[2].get(v, h) == h for v, h in taken.items())), None)
+        if group is None:
+            group = ([0], len(groups), {})
+            seen[listed].append(group)
+            groups.append((listed, group))
+        group[0][0] += 1
+        group[2].update(taken)
+        of_field.append(group)
 
-    def swap(m):
-        tag, start, inner = (m[2], m[1], m[3]) if m[2] else (m[5], m[4], m[6])
-        listed, taken = neutral[inner]
-        count, key, who = seen[listed]
-        if count[0] < SHARED_FROM or any(who[value] != holder for value, holder in taken.items()):
-            return m[0]
+    def swap(start: str, tag: str, inner: str, whole: str, group) -> str:
+        taken = neutral[inner][1]
+        count, key, who = group
+        if count[0] < SHARED_FROM:
+            return whole
         keep = mark = ""
         if tag == "select":
             chosen = _CHOSEN.search(inner)
@@ -795,11 +824,13 @@ def _share_choices(page: str) -> str:
             mark = f' data-free="{escape(own)}"' if own else ""
         return f'{start} data-opts="{key}"{mark}>{keep}</{tag}>'
 
-    out = _CHOICES.sub(swap, page)
+    pieces, done = [], 0
+    for (start, end, opening, tag, inner), group in zip(found, of_field, strict=True):
+        pieces += (page[done:start], swap(opening, tag, inner, page[start:end], group))
+        done = end
+    out = "".join(pieces) + page[done:]
     lists = "".join(
-        f'<template data-opts-list="{key}"{_who(who)}>{inner}</template>'
-        for inner, (count, key, who) in seen.items()
-        if count[0] >= SHARED_FROM
+        f'<template data-opts-list="{key}"{_who(who)}>{inner}</template>' for inner, (count, key, who) in groups if count[0] >= SHARED_FROM
     )
     end = out.rfind("</main>")  # INSIDE the part softnav.js swaps: a list outside it would stay behind on a page change
     return out[:end] + lists + out[end:] if lists and end >= 0 else page
@@ -901,6 +932,7 @@ def _guide_page(
     only = addons.guide_keys(addon)
     fields = [f for f in addon["m"].get("settings", []) if only is None or f["key"] in only]  # a package may list the settings per step
     values = shown if shown is not None else addon["vals"]
+    addons.mark_rows_for(addon, vid, values)
     return render(
         request,
         "addon_guide.html",
@@ -916,8 +948,8 @@ def _guide_page(
         has_token=bool(known),
         fingerprint=fingerprint,
         saved_token=saved_token,
-        main_fields=[f for f in fields if not f.get("advanced")],
-        adv_fields=[f for f in fields if f.get("advanced")],
+        main_fields=addons.item_rows.joined_fields([f for f in fields if not f.get("advanced")]),
+        adv_fields=addons.item_rows.joined_fields([f for f in fields if f.get("advanced")]),
         shown=values,
         errors={k: tr(v) for k, v in (errors or {}).items()},
         notice=notice,
@@ -1012,7 +1044,11 @@ async def addon_guide_next(request: Request, vid: int, aid: int):
             return go(request, f"/v/{vid}/plugins", "addon.err_id")
         keys = addons.guide_keys(addon)  # None = the package lists no settings per step: the guide shows (and saves) all of them
         errors = addons.check_settings(
-            addons.guide_manifest(addon, keys), addons.guide_form(addon, form, keys), addon["vals"], addons.interfaces_taken(conn, addon)
+            addons.guide_manifest(addon, keys),
+            addons.guide_form(addon, form, keys),
+            addon["vals"],
+            addons.interfaces_taken(conn, addon),
+            full=addon["m"],
         )
         if errors:
             conn.rollback()  # (nothing to save: the page is drawn without holding up other writers)
@@ -1671,7 +1707,7 @@ def _row_preview(vid: int, aid: int, field: str, rule: str, t, typed_unit: str |
         "raw": t("raw.waiting") if raw is None else raw,
         "out": f"{value}" + (f" {unit}" if unit else ""),
         "ok": True,
-        "state": "stored",
+        "state": "none" if raw is None else "stored",
     }
 
 
@@ -1722,7 +1758,11 @@ def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
             out = f"{out} {unit}"
         if group and not part:  # a bundle: the expression works on each entry the plugin sends
             out = t("raw.each", value=out)
-        return {**nothing, "out": out, "state": "stored"}
+        return {
+            **nothing,
+            "out": out,
+            "state": "none",
+        }  # (not green: nothing is in the channel until a value arrives or the trigger is pressed)
     try:
         value = json.loads(row["raw"])
         if part:
@@ -1747,6 +1787,21 @@ def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
     if unit and isinstance(shown, (int, float)) and not isinstance(shown, bool):
         out = f"{out} {unit}"
     return {"raw": raw, "out": out, "ok": True}
+
+
+@app.get("/v/{vid}/plugins/{aid}/channels")
+@app.get("/v/{vid}/integrations/{aid}/channels")
+def addons_channels(request: Request, vid: int, aid: int):
+    """The channels ANOTHER plugin of the car holds right now: the settings page asks whenever a row or a list of channels opens, so that free and occupied
+    are never older than that (static/fields.js). Nothing is changed."""
+    if not _may_manage(request):
+        return JSONResponse({}, status_code=403)
+    with db.tx() as conn:
+        addon = addons.get(conn, vid, aid)
+        if addon is None:
+            return JSONResponse({}, status_code=404)
+        taken = addons.interfaces_taken(conn, addon)
+    return JSONResponse({"taken": taken}, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/v/{vid}/plugins/{aid}/setup")
@@ -1937,9 +1992,8 @@ SCANNING = (
     "scan",
     "scan_unit",
     "clear_faults",
-    "connect",
     "clear_all",
-)  # the commands the Diagnosis tab follows (it waits for the newest scan)
+)  # the commands the Diagnosis tab follows (it waits for the newest scan). ``connect`` is none of them: it reads nothing by itself (scans.begun)
 
 
 def _all_target(vid: int, form: dict) -> tuple[str | None, dict | None]:
@@ -2056,8 +2110,8 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
     session = diagsession.get(vid)
     linked = session is not None and session["state"] == "connected" and session["addon"] == addon["addon_id"]
     live = any(
-        b.get("command") == "connect" for b in addon["m"].get("buttons", [])
-    )  # a plugin with a live connection: its jobs run inside it
+        b.get("command") == "connect" and b.get("shown", True) for b in addon["m"].get("buttons", [])
+    )  # a plugin with a live connection RIGHT NOW (its button is on the page): its jobs run inside it
     needs_link = ("clear_all", "adapter_info", "readiness", "send", *(("clear_faults", "scan_unit") if live else ()))
     if not bad and not hidden and command in needs_link and not linked:
         bad = "addon.not_connected"
@@ -2096,9 +2150,8 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         with db.tx() as conn:
             off = status.ignition(status.rows(conn, vid)) is False
             car_ctx = scanlog.context(conn, vid)  # the state of the car at the moment of the request, for the request log (never raises)
-        driving = command in addons.CLEARING and (command == "clear_all" or live) and bool(car_ctx.get("driving"))
     else:
-        off, car_ctx, driving = False, {}, False
+        off, car_ctx = False, {}
     level = ""  # what the service says about its answer (``level`` in it): info, warn or error
     pressed = datetime.now(
         UTC
@@ -2109,8 +2162,6 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         ok, message = False, bad
     elif off:
         ok, message = False, "addon.clear_ignition" if command in addons.CLEARING else "addon.scan_ignition"
-    elif driving:
-        ok, message = False, "addon.clear_driving"
     elif limited:
         ok, message = False, "addon.button_rate"
     elif not addon["active"] or not pluginsvc.approved(addon):

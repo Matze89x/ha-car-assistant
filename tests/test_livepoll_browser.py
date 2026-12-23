@@ -100,6 +100,8 @@ class Server:
                 elif path.startswith("/static/") and ".." not in path and (STATIC / path[len("/static/") :]).is_file():
                     file = STATIC / path[len("/static/") :]
                     body, kind = file.read_bytes(), mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+                elif path == "/about-logo.svg":  # (the logo of the side bar is an address of the app; here the picture as it is)
+                    body, kind = (STATIC / "about-logo.svg").read_bytes(), "image/svg+xml"
                 elif path == "/favicon.ico":
                     self.send_response(204)
                     self.end_headers()

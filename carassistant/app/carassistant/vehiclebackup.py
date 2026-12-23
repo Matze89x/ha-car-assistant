@@ -889,12 +889,12 @@ def _fill(
             clean["vehicle_id"] = new_id
             if table == "charge_sessions":  # the refuel it was made into has a new number now (fuel comes first in LISTS)
                 clean["fuel_id"] = ids["fuel"].get(row.get("fuel_id"))
-            # the drive a position was made into has a new number now (trips come first in LISTS). None = not made into a drive yet and 0 = a car that stood around stay as
-            # they are. A drive that the backup does not hold - an older version left the positions of a deleted drive behind - gets 0: those positions must never be made
+            # the drive a position was made into has a new number now (trips come first in LISTS). None = not made into a drive yet, 0 = a car that stood around and
+            # -1 = what a parked car still said (trips.PARKED_REPORT) stay as they are. A drive that the backup does not hold - an older version left the positions of a deleted drive behind - gets 0: those positions must never be made
             # into a drive again, and must never belong to another one.
             if table == "vehicle_track" and row.get("trip_id") is not None:
                 old_trip = row["trip_id"]
-                clean["trip_id"] = ids["trips"].get(old_trip, 0) if isinstance(old_trip, int) else 0
+                clean["trip_id"] = -1 if old_trip == -1 else ids["trips"].get(old_trip, 0) if isinstance(old_trip, int) else 0
             if table == "documents":  # the entry an invoice was booked as has a new number now (the cost lists come first in LISTS)
                 booked = ids.get(row.get("booked_table") or "", {}).get(row.get("booked_id"))
                 clean["booked_table"], clean["booked_id"] = (row["booked_table"], booked) if booked else (None, None)

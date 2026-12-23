@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 MAX_FIELDS = 80
 MAX_VALUE = 120
@@ -30,6 +30,44 @@ def read(conn: sqlite3.Connection, addon_pk: int) -> dict[str, dict]:
     except ValueError:
         return {}
     return got if isinstance(got, dict) else {}
+
+
+FILLED_DAYS = 30  # "also filled by ..." speaks of what was sent this lately
+
+
+def filled(conn: sqlite3.Connection, vehicle_id: int, not_pk: int) -> dict[str, str]:
+    """``{channel: name of the plugin}`` of what OTHER plugins of this car (switched on) have been sending lately and the car took - for the hint beside
+    a channel a person can pick. One look, however many plugins; the values themselves are not read out."""
+    from . import connectors
+
+    since = (datetime.now(UTC) - timedelta(days=FILLED_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    sent: dict[str, str] = {}
+    parts: dict[str, set[str]] = {}
+    for row in conn.execute(
+        "SELECT json_extract(a.manifest, '$.name') AS name, r.data FROM plugin_raw r JOIN vehicle_addons a ON a.id = r.addon_pk "
+        "WHERE a.vehicle_id = ? AND a.active = 1 AND a.id != ? ORDER BY a.id",
+        (vehicle_id, not_pk),
+    ):
+        try:
+            data = json.loads(row["data"])
+        except ValueError:
+            continue
+        for field, got in (data if isinstance(data, dict) else {}).items():
+            if not isinstance(got, dict) or got.get("state") != "stored" or str(got.get("at", "")) < since:
+                continue
+            sent.setdefault(field, row["name"] or "?")
+            try:
+                value = json.loads(got.get("raw", ""))
+            except ValueError:
+                continue
+            if isinstance(value, dict):
+                parts.setdefault(field, set()).update(value)
+    out = {}
+    for channel in connectors.CLAIMABLE - {"measured_at", "vin"}:
+        field, _, part = channel.partition(".")
+        if field in sent and (not part or part in parts.get(field, ())):
+            out[channel] = sent[field]
+    return out
 
 
 def without_value(row: dict) -> dict:

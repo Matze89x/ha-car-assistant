@@ -70,7 +70,7 @@ def test_logo_is_an_inline_icon_and_leads_home_or_to_the_list(client):
 
     one = _make(client, "Solo", "diesel")
     page = client.get(f"/v/{one}").text
-    assert 'class="brand-mark"' in page and "/static/logo-car.svg" in page  # the car as a vector graphic
+    assert 'class="brand-mark"' in page and "/about-logo.svg?plain=1" in page  # the car as a vector graphic, in front of its lines
     assert re.search(
         r'<a class="sb-brand" href="/"', page
     )  # the logo always goes to "/" (the start page: dashboard of one car, else the choice)

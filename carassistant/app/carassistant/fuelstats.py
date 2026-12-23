@@ -233,8 +233,9 @@ def estimate_range(conn: sqlite3.Connection, vehicle) -> dict | None:
 
     now = summary.current_odometer(conn, vehicle["id"])
     since = max(0, (now or row["odometer_km"]) - row["odometer_km"])
-    km = max(0, round(vehicle["tank_l"] / per100 * 100 - since))
-    return {"km": km, "per100": per100, "since": since}
+    full = vehicle["tank_l"] / per100 * 100  # (how far a full tank goes)
+    km = max(0, round(full - since))
+    return {"km": km, "per100": per100, "since": since, "pct": min(100, round(km / full * 100)), "liters": round(km * per100 / 100, 1)}
 
 
 def windows(group: str, count: int, today: date | None = None) -> list[tuple[str, date, date]]:

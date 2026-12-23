@@ -1,6 +1,6 @@
 """The soot filter tile of a diesel (soot.py, templates/widgets/dpf.html): only for a diesel, only with a value, and a colour only from the limits the PERSON wrote in."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from tests.test_web import create_vehicle, slug
 
@@ -120,3 +120,115 @@ def test_limits_the_car_reports_win_over_the_persons_own_one_by_one():
     assert part["warn"] == 40 and part["red"] == 60 and part["from_car"]
     alone = soot.report(_live(dpf_soot_g=45), {"soot_warn": "15"})
     assert alone["warn"] == 15 and not alone["from_car"]  # nothing from the car: the person's figures, as before
+
+
+# ------------------------------------------------------------------ the drawing of the filter on the detailed tile
+
+
+def _figure(opts=None, now=None, **values):
+    live = _live(**values)
+    return soot.figure(soot.report(live, opts or {}), live, [{"id": k, "value": str(v)} for k, v in values.items() if k in soot.MORE], now)
+
+
+def test_with_limits_the_soot_fills_the_filter_from_the_left():
+    limits = {"soot_warn": "20", "soot_red": "40"}
+    got = _figure(limits, dpf_soot_g=25)
+    mark = soot.report(_live(dpf_soot_g=25), limits)["scale"]["mark"]
+    assert got["level"] == round(102 * mark / 100, 1) and got["tone"] == "soon" and not got["nosoot"]
+    assert _figure(limits, dpf_soot_g=0)["level"] is None  # nothing in it
+    assert _figure(limits, dpf_soot_g=0.1)["level"] == 10.0  # a trace is still to be seen
+
+
+def test_without_limits_the_filter_stays_empty():
+    got = _figure(dpf_soot_g=15.8)
+    assert got["level"] is None and not got["nosoot"]  # known, only without a scale: the grams stand above the drawing
+
+
+def test_ash_stands_at_the_right_and_soot_and_ash_never_overlap():
+    assert _figure(dpf_soot_g=5, oil_ash_g=20)["ash"] is None  # only with a limit for it
+    assert _figure({"ash_max": "80"}, dpf_soot_g=5, oil_ash_g=20)["ash"] == 10.0
+    full = _figure({"ash_max": "80", "soot_red": "40"}, dpf_soot_g=200, oil_ash_g=200)
+    assert full["ash"] == 36.0 and 29 + full["level"] < 131 - full["ash"]  # (viewBox units: the inside of the can runs from 29 to 131)
+
+
+def test_the_drawing_glows_only_for_a_car_that_reports_now():
+    now = datetime.now(UTC)
+    hot = _figure(now=now, ignition="on", dpf_temp_before_c=640, dpf_temp_after_c=540)
+    assert hot["hot"] and hot["before_hot"] and not hot["after_hot"]
+    old = _figure(now=now + timedelta(hours=1), ignition="on", dpf_temp_before_c=640)
+    assert not old["hot"] and old["before"] == "640"  # the figure stays, only the glow goes
+    assert not _figure(now=now, ignition="off", dpf_temp_before_c=640)["hot"]
+    assert _figure(now=now, dpf_temp_before_c=640)["hot"]  # a sender that says nothing about the ignition: the figure is current
+
+
+def test_nothing_to_draw_without_soot_and_without_figures():
+    assert _figure(dpf_regen_km_since=100) is None
+
+
+def test_the_detailed_tile_draws_the_filter_instead_of_the_bar(client):
+    vid = create_vehicle(client, fuel="diesel")
+    s = slug(vid)
+    client.post(
+        f"/v/{s}/widgets",
+        data={"k": ["dpf"], "on_dpf": "1", "opt_dpf_ash_max": "80", "opt_dpf_soot_red": "40", "opt_dpf_detail": "detailed"},
+    )
+    with db.tx() as conn:
+        for key, value in (("dpf_soot_g", "15.8"), ("oil_ash_g", "4.7"), ("dpf_temp_before_c", "284"), ("dpf_pressure_hpa", "18")):
+            conn.execute(
+                "INSERT OR REPLACE INTO live(vehicle_id, key, value, updated) VALUES(?,?,?,?)",
+                (vid, key, value, datetime.now(UTC).isoformat(timespec="seconds")),
+            )
+    home = client.get(f"/v/{s}").text
+    assert 'class="dpf-fig wd-lv3"' in home and "284 °C" in home and "Pressure difference" in home
+    assert 'class="dpf-scale wd-lvn ' in home  # the bar stays for the standard view only
+    assert "dpf-ashbar" not in home and 'class="ash ok"' in home  # the ash is in the drawing
+
+
+def _say(vid, **values):
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    with db.tx() as conn:
+        for key, value in values.items():
+            conn.execute("INSERT OR REPLACE INTO live(vehicle_id, key, value, updated) VALUES(?,?,?,?)", (vid, key, str(value), now))
+
+
+def test_too_much_ash_is_red_in_the_line_and_in_the_drawing(client):
+    vid = create_vehicle(client, fuel="diesel")
+    client.post(f"/v/{slug(vid)}/widgets", data={"k": ["dpf"], "on_dpf": "1", "opt_dpf_ash_max": "80", "opt_dpf_detail": "detailed"})
+    _say(vid, dpf_soot_g=10, oil_ash_g=92)
+    home = client.get(f"/v/{slug(vid)}").text
+    assert 'class="wd-s wd-lv3 dpf-ash overdue"' in home and 'class="ash overdue"' in home
+
+
+def test_a_car_that_reports_only_the_further_figures_has_the_tile_and_its_page_shows_them(client):
+    vid = create_vehicle(client, fuel="diesel")
+    _say(vid, dpf_temp_before_c=600, dpf_pressure_hpa=20)
+    home = client.get(f"/v/{slug(vid)}").text
+    assert (
+        'class="dpf-fig hot nosoot"' in home
+    )  # (600 °C: glowing) the empty can is dashed: unknown, not clean; at EVERY level, else the tile stood empty
+    assert "wd-lv3" not in home[home.index('data-k="dpf"') :][:2500]
+    assert '<span class="unit">h</span>' not in home[home.index('data-k="dpf"') :][:1500]  # no bare "h" without a figure
+    page = client.get(f"/v/{slug(vid)}/soot").text
+    assert "600 °C" in page and "20 hPa" in page
+
+
+def test_a_value_that_is_no_number_breaks_nothing(client):
+    vid = create_vehicle(client, fuel="diesel")
+    for bad in ("nan", "inf", "-inf"):
+        _say(vid, dpf_soot_g=bad, dpf_regen_km_since=100)
+        assert client.get(f"/v/{slug(vid)}").status_code == 200
+
+
+def test_a_hidden_tile_stays_in_the_edit_mode_so_the_eye_can_bring_it_back(client):
+    vid = create_vehicle(client, fuel="diesel")
+    _say(vid, dpf_soot_g=12, gearbox_oil_temp_c=60, battery_12v_v=12.4)
+    client.post(f"/v/{slug(vid)}/widgets", data={"k": ["dpf", "powertrain", "battery"]})  # all three hidden
+    home = client.get(f"/v/{slug(vid)}").text
+    for key in ("dpf", "powertrain", "battery"):
+        assert f'class="wd-slot s off" data-k="{key}"' in home, key
+
+
+def test_an_open_page_notices_that_the_hot_filter_is_no_longer_reported():
+    now = datetime.now(UTC)
+    live = {"ignition": ("on", now), "dpf_temp_before_c": ("640", now)}
+    assert soot.hot(live, now) == (True, False) and soot.hot(live, now + timedelta(seconds=200)) == (False, False)

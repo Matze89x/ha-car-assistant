@@ -8,6 +8,7 @@ the manual or the workshop. Without them the tile shows the figures only - no ba
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from datetime import UTC, datetime
 
@@ -28,12 +29,20 @@ KEYS = (
 )
 
 
+# the further figures of the detailed tile: they stand in and under the drawing of the filter
+MORE = ("dpf_temp_before_c", "dpf_temp_after_c", "dpf_pressure_hpa", "dpf_regen_l_since")
+HOT_C = 550  # from about this the filter is hot enough to burn its soot: the drawing glows. A look, not a claim that a regeneration runs
+# the drawing (templates/widgets/dpf.html, viewBox 0 0 160 40): the inside of the can runs from x 29 to 131; the soot fills it from the left, the ash from the right
+_INNER = 102
+
+
 def _num(live: status.Live, key: str) -> float | None:
     raw = live.get(key, (None, None))[0]
     try:
-        return float(raw) if raw not in (None, "") else None
+        value = float(raw) if raw not in (None, "") else None
     except (TypeError, ValueError):
         return None
+    return value if value is None or math.isfinite(value) else None  # ("nan" / "inf" would break the drawing and say nothing)
 
 
 def _limit(opts: dict[str, str], key: str) -> float | None:
@@ -43,6 +52,45 @@ def _limit(opts: dict[str, str], key: str) -> float | None:
     except ValueError:
         return None
     return value if value > 0 else None
+
+
+def hot(live: status.Live, now: datetime | None = None) -> tuple[bool, bool]:
+    """(the inlet glows, the outlet glows): only on figures that came in just now, never with the ignition off. The page's change marker carries this too, so
+    that an open page stops glowing when the car falls silent."""
+    now = now or datetime.now(UTC)
+    on = status.ignition(live) is not False
+
+    def is_hot(key: str) -> bool:
+        value, stamp = _num(live, key), live.get(key, (None, None))[1]
+        return on and value is not None and value >= HOT_C and bool(stamp) and (now - stamp).total_seconds() <= status.LIVE_SECONDS
+
+    return is_hot("dpf_temp_before_c"), is_hot("dpf_temp_after_c")
+
+
+def figure(report_: dict, live: status.Live, rows: list[dict], now: datetime | None = None) -> dict | None:
+    """The drawing of the filter on the detailed tile, as simple as the car of the security tile: with limits the soot is one soft area from the left (the
+    scale of the bar), the ash one from the right. ``rows`` = the further figures, already written out. None when there is nothing to draw."""
+    text = {r["id"]: r["value"] for r in rows}
+    soot, scale = report_["soot"], report_["scale"]
+    if soot is None and not text:
+        return None
+    before_hot, after_hot = hot(live, now)
+    ash = round(max(10.0, 36 * report_["ash_fill"] / 100), 1) if report_["ash_fill"] else None
+    free = _INNER - (ash + 2 if ash else 0)  # (what the ash takes is no longer there for the soot)
+    return {
+        "level": round(max(10.0, free * scale["mark"] / 100), 1) if scale and soot > 0 else None,
+        "tone": report_["tone"],
+        "ash": ash,
+        "ash_tone": report_["ash_tone"],
+        "nosoot": soot is None,  # (an empty can would read as clean: it is drawn dashed)
+        "before": text.get("dpf_temp_before_c"),
+        "after": text.get("dpf_temp_after_c"),
+        "pressure": text.get("dpf_pressure_hpa"),
+        "fuel": text.get("dpf_regen_l_since"),
+        "before_hot": before_hot,
+        "after_hot": after_hot,
+        "hot": before_hot or after_hot,
+    }
 
 
 def regens(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
@@ -127,7 +175,7 @@ def report(live: status.Live, opts: dict[str, str], seen: list[dict] | None = No
         "scale": scale,
         "from_car": from_car,
         "ash_fill": round(max(0.0, min(100.0, 100.0 * ash / ash_max)), 1) if ash_max and ash is not None else None,
-        "ready": any(v is not None for v in (soot, km, hours, aborted, ash)),
+        "ready": any(v is not None for v in (soot, km, hours, aborted, ash)) or any(_num(live, k) is not None for k in MORE),
         "soot": soot,
         "km": km,
         "hours": hours,

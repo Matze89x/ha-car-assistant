@@ -432,3 +432,32 @@ def test_the_page_backs_up_only_the_chosen_parts_and_a_restore_brings_back_what_
 def res_content(client, car):
     everything = {f"part_{p}": "1" for p in vehiclebackup.PARTS}
     return client.post(f"/v/{car['slug']}/backup.zip", data={"files": "1", **everything}).content
+
+
+def test_moved_rows_of_two_lists_drawn_as_one_and_the_marks_of_positions_come_back(client):
+    """Stored since 2026-12-23: the order of two lists drawn as one (``_order`` with ``@id`` entries) and the mark -1 of a position a parked car still sent."""
+    car = _car(client)
+    stored = {
+        "official": json.dumps({"speed": {"on": True}}),
+        "own": json.dumps({"_order": ["head_1", "@speed", "oil"], "_custom": [{"id": "head_1", "kind": "header", "label": "Engine"}]}),
+    }
+    manifest = addons.parse_package(json.dumps({"id": "note-plugin", "kind": "plugin", "name": "Notes", "version": "1"}).encode())
+    with db.tx() as conn:
+        pk = addons.add(conn, car["id"], manifest)
+        conn.execute("UPDATE vehicle_addons SET settings = ? WHERE id = ?", (json.dumps(stored), pk))
+        trip = conn.execute("INSERT INTO trips(vehicle_id, date) VALUES(?, '2026-03-01')", (car["id"],)).lastrowid
+        for seq, mark in enumerate((None, 0, -1, trip)):
+            conn.execute(
+                "INSERT INTO vehicle_track(vehicle_id, ts, lat, lon, trip_id) VALUES(?, ?, 50.0, 8.0, ?)",
+                (car["id"], f"2026-03-01T10:0{seq}:00+00:00", mark),
+            )
+        data = vehiclebackup.export(conn, car["id"])
+        conn.execute("DELETE FROM vehicles WHERE id = ?", (car["id"],))
+    _restore(client, data)
+    with db.tx() as conn:
+        new = conn.execute("SELECT id FROM vehicles").fetchone()["id"]
+        back = conn.execute("SELECT settings FROM vehicle_addons WHERE vehicle_id = ?", (new,)).fetchone()["settings"]
+        number = conn.execute("SELECT id FROM trips WHERE vehicle_id = ?", (new,)).fetchone()["id"]
+        marks = [r["trip_id"] for r in conn.execute("SELECT trip_id FROM vehicle_track WHERE vehicle_id = ? ORDER BY ts", (new,))]
+    assert json.loads(back) == stored
+    assert marks == [None, 0, -1, number]

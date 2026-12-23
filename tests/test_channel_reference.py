@@ -23,6 +23,11 @@ def test_the_unit_column_says_what_a_value_is_counted_in():
         "consumption_kwh_100km": ("kWh/100 km", "kWh/100 km"),
         "consumption_l_100km": ("L or kWh/100 km", "L oder kWh/100 km"),
         "dpf_regen_h_since": ("h", "h"),
+        "air_mass_g_s": ("g/s", "g/s"),
+        "engine_rpm": ("rpm", "1/min"),
+        "nox_ppm": ("ppm", "ppm"),
+        "dpf_pressure_hpa": ("hPa", "hPa"),
+        "dpf_regen_l_since": ("L", "L"),
         "fuel_amount": ("L, kg or kWh", "L, kg oder kWh"),
     }
     for at, lang in enumerate(("en", "de")):

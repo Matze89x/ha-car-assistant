@@ -4,6 +4,8 @@
 
 A plugin's settings page is drawn by Car Assistant itself, so it looks like the rest of the app **without any CSS from you**. This page lists the few rules, the fields that give you the look, and a complete example. It is written for people and for AI assistants (see [Plugin with an AI assistant](plugin-ai.md)). Everything here is optional: a plugin that uses none of it keeps working and looks as before.
 
+**Pictures first:** the [Plugin gallery](plugin-gallery.md) shows every kind of setting and page with the lines of `plugin.json` that make it.
+
 ## The rules in short
 
 1. **One short hint.** A field has a `label` and, if needed, ONE short `help` (about 120 characters; the hard limit is 300). Explanations belong in your manual page (a `kind: "frame"` page), not on the settings page.

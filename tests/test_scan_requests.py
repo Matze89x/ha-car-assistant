@@ -314,12 +314,14 @@ def test_the_driving_hint_shows_before_and_after_pressing_and_never_blocks(clien
     assert "The car was driving when the full search" not in client.get(base).text
 
 
-def test_a_running_trip_counts_as_driving_and_the_ignition_off_does_not(env):
-    assert scanlog.driving(True, None, True, None) and scanlog.driving(True, 5.0, False, 3) and scanlog.driving(True, None, False, 4)
+def test_the_speed_says_whether_the_car_drives_and_a_running_trip_only_without_it(env):
+    assert scanlog.driving(True, None, True, None) and scanlog.driving(True, 30.0, False, 3) and scanlog.driving(True, None, False, 4)
+    assert not scanlog.driving(True, 5.0, True, 3)  # the noise of a parked car's GPS
     assert (
         not scanlog.driving(None, 80.0, True, 3) and not scanlog.driving(False, 80.0, True, 3) and not scanlog.driving(True, 0.0, False, 3)
     )
     assert not scanlog.driving(True, None, False, None)
+    assert not scanlog.driving(True, 0.0, True, 3)  # stopped: the drive is still "running", the car stands
 
 
 # ---------------------------------------------------------------------------------------------------------------- send again, partial results, the log fold

@@ -454,7 +454,8 @@ def test_the_warning_window_gets_its_question_as_a_fragment_and_nothing_is_sent_
         'data-ok="Yes, clear it"' in ask.text and 'data-wait="3"' in ask.text and 'data-cancel-label="Cancel"' in ask.text
     )  # its two buttons, the yes after a wait
     assert "Engine" in ask.text and "P0420-11" in ask.text and faultcodes.title("P0171", "en") in ask.text and "2 codes" in ask.text
-    assert ask.text.count("<li>") == 4 and "cannot be undone" in ask.text  # what happens, in four lines
+    assert ask.text.count("<li>") == 5 and "cannot be undone" in ask.text  # the warning to stand, and what happens in four lines
+    assert "Only clear while the car is standing." in ask.text
     assert sent == [] and _log(vid) == []  # a question sends nothing
     for params, words in (
         ({"unit": "7E0", "expect": "1"}, "number of fault codes changed"),  # the unit has other codes than the page showed
@@ -522,6 +523,20 @@ def test_nothing_is_sent_for_a_unit_the_person_did_not_see(client, plugin, data,
     _put(vid, _scan(1, "P0420-11", "P0171", extra=[{"id": "710", "name": "Gateway", "codes": []}]))
     done = client.post(f"/v/{slug(vid)}/plugins/{pk}/button/clear_faults", data={**data, "confirmed": "1"})
     assert done.status_code == 200 and words in done.text and sent == [] and _log(vid) == []
+
+
+def test_the_app_warns_to_stand_but_never_refuses_a_clearing_for_a_car_that_may_be_moving(client, plugin):
+    """A drive stays "running" for minutes after the car stopped, and clearing was refused while the car stood: the app says it in the question only."""
+    vid, pk, sent = plugin
+    _put(vid, _scan(1, "P0420-11"))
+    with db.tx() as conn:
+        for key, value in (("ignition", "on"), ("speed_kmh", "80")):
+            conn.execute("INSERT INTO live(vehicle_id, key, value, updated) VALUES(?,?,?,datetime('now') || '+00:00')", (vid, key, value))
+    done = client.post(
+        f"/v/{slug(vid)}/plugins/{pk}/button/clear_faults", data={"unit": "7E0", "expect": "1", "confirmed": "1"}, follow_redirects=False
+    )
+    assert done.status_code == 303 and len(sent) == 1
+    assert _log(vid)[-1][1].endswith(": sent")
 
 
 def test_clearing_is_refused_while_the_ignition_is_off_and_a_storm_is_stopped(client, plugin):

@@ -893,14 +893,15 @@ def _deliver(
     url: str = "",
     vehicle_id: int | None = None,
     path: str = "",
+    again: bool = False,
 ) -> tuple[bool, str]:
     """One message to one person: web push with a port, the Home Assistant service without. ``url`` is the full address a tap opens (the Home Assistant
     app needs one); ``path`` the same page as a path of the app itself - a web push takes that, so it needs no saved address. The same words to the same
-    person within three minutes go out once."""
+    person within three minutes go out once (``again``: the person asked for it - the test button)."""
     now = time.monotonic()
     for k in [k for k, at in _recent.items() if now - at > SAME_MESSAGE_SECONDS]:
         _recent.pop(k, None)
-    if (user_id, title, message) in _recent and not title.startswith("Car Assistant"):
+    if not again and (user_id, title, message) in _recent and not title.startswith("Car Assistant"):
         return True, ""
     _recent[(user_id, title, message)] = now  # (before the sending: two checks at once send it once)
     if conn.in_transaction:

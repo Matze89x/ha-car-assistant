@@ -7,7 +7,7 @@
   {% include "_command_ask.html" %}
   {% else %}
   <h2>{{ icon(addon.m.icon or ('plug' if addon.kind == 'plugin' else 'puzzle'), 20) }} {{ addon.m.name }}</h2>
-  <p class="hint">{{ icon('info', 14) }} {{ button.confirm or _('cmd.ask') }}</p>
+  <p class="hint">{{ icon('info', 14) }} {{ button.confirm or _('cmd.ask') }}{% if button.command in ('clear_faults', 'clear_all') %} {{ _('cmd.clear_standing') }}{% endif %}</p>
   {% endif %}
   <form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/button/{{ button.id }}" class="addon-bar addon-ask">
     <input type="hidden" name="confirmed" value="1">

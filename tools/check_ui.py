@@ -574,6 +574,8 @@ MEASURE = r"""
     if (win && win.matches('.eq-edit') && win.parentElement && win.parentElement.closest('.tp-add')) { win = win.parentElement.closest('.tp-add'); }  /* the form of the panel of a new entry sits INSIDE the panel: its lines run through the panel */
     if (!win || !vis(win)) { return; }
     var r = e.getBoundingClientRect(), w = win.getBoundingClientRect(), wcs = getComputedStyle(win), bl = parseFloat(wcs.borderLeftWidth) || 0, br = parseFloat(wcs.borderRightWidth) || 0;
+    var strip = win.querySelector(':scope > .it-top > .grip');  /* a row with a strip along its whole left side to move it: the strip IS that edge, a line begins there */
+    if (strip && strip.getBoundingClientRect().height > w.height - 4) { bl += strip.getBoundingClientRect().width; }
     if (r.width < w.width * 0.5) { return; }  /* a short thing with an edge is not a divider of the window */
     if (Math.abs(r.left - (w.left + bl)) > 1.5 || Math.abs((w.right - br) - r.right) > 1.5) {
       out.push('a line does not run through the whole window (' + Math.round(r.left - w.left - bl) + ' px from the left, ' + Math.round(w.right - br - r.right) + ' px from the right): ' + e.tagName.toLowerCase() + '.' + String(e.className).split(' ').filter(Boolean).slice(0, 2).join('.') + ' "' + name(e) + '"');

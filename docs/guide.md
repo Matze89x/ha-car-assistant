@@ -91,7 +91,8 @@ A car you add starts with **Quick entry** at the top. Two widgets can be switche
 
 *Attention*, *Vehicle data* and *Position* are always one full row. All other widgets can be small or a full row. Some widgets show only when they have something to say.
 
-- *Car data* shows one slim line per value. In its settings (*Customise dashboard*, the pencil) you tick which values it shows: at least one, at most 500. Every value the car has reported can be chosen – also each door, window, wheel and light on its own, and the plugins' own channels, under the name of the plugin (those a plugin shows on a tile or page for everyone, the others for administrators only). *All* ticks everything; what arrives later shows as well. *Automatic* goes back to the usual set.
+- *Car data* shows one slim line per value. In its settings (*Customise dashboard*, the pencil) you tick which values it shows: at least one, at most 500. Every value the car has reported can be chosen – also each door, window, wheel and light on its own, and the plugins' own channels, under the name of the plugin (those a plugin shows on a tile or page for everyone, the others for administrators only). In the selection each name has, small below it, the channel the value is sent under (that also tells two equal names apart) and, beside it, the current value. A state such as *closed* or *comfort* is written in your language. *All* ticks everything; what arrives later shows as well. *Automatic* goes back to the usual set.
+- *Engine and gearbox* shows what the car reports of them: gearbox oil temperature, gear, engine speed, clutch temperature, boost pressure and exhaust gas temperature - in this order, as far as reported. *Simple* shows the first two, the standard the first four, *Detailed* all of them. With the ignition off, or a car silent for half an hour, gear, engine speed and boost pressure are left out. A car that reports none has no such widget.
 - *Position* shows the place, whether the car stands or drives here, the map and three navigation links. While you drive, the header says **Live** in green with the seconds since the last report, the card adds street and speed (when the car reports them) and a bar *Recording your drive* with start time, start place and distance. The same bar stands on top of the *Trips* page while you drive.
 
 **Every due thing has ONE place on the dashboard** - a date is never a job, and a job is never a date:
@@ -259,7 +260,7 @@ The car's own design, with its own colour wheel. *Like the system* follows the d
 
 ### The icon of a car
 
-The car's own icon. It shows in the menu, in the browser tab and on the home screen.
+The car's own icon. It shows in the menu, in the browser tab and on the home screen. An iPhone keeps the icon a web app had when it was added: after a change of the icon, remove the web app from the home screen and add it again.
 
 ### Photo and video of a car
 
@@ -381,7 +382,7 @@ When the car reports something **and** a plug-in has scanned it (or can), the pa
     - The band **Done / Hidden** at the foot of a control unit (closed) lists, one row each: what you marked done, what a later scan no longer had (with the date, every time), what you hid for good, and what the unit only keeps in its memory. **Every row can be deleted on its own.** Deleting a hidden row lets the code count again; deleting a done row keeps that occurrence dealt with.
     - *Done / Hidden* at the foot of each control unit is its history: what you marked done, what is no longer there, what you hid - each with date and time, in a dashed frame. An entry stays when the same fault comes back. There is no list of whole scans.
     - A code that is **new** since the scan before is announced once with a message, if you switched on *Messages from the car* in your notifications.
-    - If the plug-in can clear a fault memory, every control unit with fault codes in the result has the row *2 fault codes in memory* with the button *Clear fault memory*. A warning window asks first: the unit, its codes and what happens (the codes and their freeze frames are erased, a fault that is still there comes back, the readiness tests of the emissions inspection start over, it cannot be undone) - and its *Yes, clear it* button works only after three seconds. It only works with the ignition on and leaves a line in the log of the plug-in. Then the tab waits for the next scan to show what is left.
+    - If the plug-in can clear a fault memory, every control unit with fault codes in the result has the row *2 fault codes in memory* with the button *Clear fault memory*. A warning window asks first: the unit, its codes and what happens (the codes and their freeze frames are erased, a fault that is still there comes back, the readiness tests of the emissions inspection start over, it cannot be undone) - and its *Yes, clear it* button works only after three seconds. It only works with the ignition on and leaves a line in the log of the plug-in. Clear only while the car is standing: the question says so, the app itself does not check it. Then the tab waits for the next scan to show what is left.
 - A list with nothing in it is a calm tile with a green ring.
 
 **Nothing there?** The page only shows what your car reports. If nothing reports the doors, the windows, the lock or messages, that part is missing. This is no fault of the car. [Connect your car](connect.md) explains how the data arrives.
@@ -525,6 +526,7 @@ How to use the Workshop day by day, so that no service is missing from the recor
 A diesel with a soot filter gets the tile **Soot filter** on the dashboard (it appears as soon as the car or its plugin reports a value). Tap it: the page shows what the car reports now (soot in grams, time and distance since the last regeneration, interrupted regenerations, oil ash), what each value means and your limits.
 
 - **Limits are yours.** Car Assistant knows no limit of its own, because every engine has its own. Write the figures from your manual or from the workshop into the settings of the tile (the pencil in *Customise dashboard*): *Yellow from*, *Red from* and *Ash limit*. Without limits the tile shows only the figures.
+- **The drawing.** With *Detailed* the tile draws the filter, seen from the side: soot fills it from the left (green, yellow or red by your limits; without limits it stays empty and the grams stand above), the ash of the oil lies at the right (with an ash limit). Under it stand the temperature at the inlet, the pressure difference (Δ) and the temperature at the outlet, then the oil ash and the fuel used since the last regeneration - whatever the car reports. From 550 °C the filter glows.
 - **The next regeneration.** The tile and the page estimate about when it may start, from the last five distances between regenerations of this car. It often starts earlier, depending on your drives. A regeneration is seen when the kilometres since the last one go back to a small figure; until one was seen, the figure you set under *Regeneration about every* is used.
 - **A mirror, never a diagnosis.** The page shows what the car says. If a warning light is on, go to a workshop.
 

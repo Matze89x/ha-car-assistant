@@ -76,3 +76,17 @@ def test_the_checker_names_a_download_icon_the_app_does_not_know_and_the_tests_a
     )  # kept, with the arrow down
     gone = notes_for([{"label": "Eco", "path": "/svc/eco.zip", "when": {"key": "mode", "in": []}}])
     assert "were dropped" in gone and "not_in" in gone  # the note names the tests a when can use
+
+
+def test_own_rows_that_cannot_be_named_are_reported(tmp_path):
+    rows = {
+        "key": "q",
+        "type": "items",
+        "label": "Q",
+        "catalog": [],
+        "custom": {"name": False, "fields": [{"key": "last", "type": "value", "label": "Last"}]},
+    }
+    manifest = {"id": "nameless", "kind": "plugin", "name": "Nameless", "version": "1.0.0", "min_app": "1.0.0", "settings": [rows]}
+    (tmp_path / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
+    _errors, notes = check_plugin.check(tmp_path)
+    assert any("every channel needs a name" in note for note in notes), notes

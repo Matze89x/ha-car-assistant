@@ -13,6 +13,7 @@
     {% if d.km is not none or d.hours is not none %}<div class="tg"><i>{{ _('dpf.regen') }}</i><b>{% if d.km is not none %}{{ fnum(units.d(d.km)) }} {{ units.dist_unit }}{% else %}{{ fnum(d.hours, 1) }} h{% endif %}</b>{% if d.km is not none and d.hours is not none %}<small>{{ fnum(d.hours, 1) }} h</small>{% endif %}</div>{% endif %}
     {% if d.aborted is not none %}<div class="tg"><i>{{ _('dpf.page.aborted') }}</i><b>{{ d.aborted }}</b></div>{% endif %}
     {% if d.ash is not none %}<div class="tg"><i>{{ _('dpf.page.ash') }}</i><b>{{ fnum(d.ash, 1) }} g</b>{% if d.ash_max %}<small>{{ _('dpf.page.of', m=fnum(d.ash_max)) }}</small>{% endif %}</div>{% endif %}
+    {% for m in d.more %}<div class="tg"><i>{{ m.label }}</i><b>{{ m.value }}</b></div>{% endfor %}
   </div>
   {% else %}
   <div class="empty-state">{{ icon('cloud-outline', 36) }}<p>{{ _('dpf.page.none') }}</p></div>

@@ -12,7 +12,7 @@ import sqlite3
 import time
 from datetime import UTC, datetime
 
-from . import addons, connectors, linkmap_ui, pluginsvc, widgets
+from . import addons, connectors, i18n, linkmap_ui, pluginsvc, widgets
 
 STALE_HOURS = 12
 CACHE_SECONDS = 15  # a service is asked at most this often for the same file (the Live page reads itself every 5 s)
@@ -453,6 +453,12 @@ def build(
                 text = f"{value:.{item['decimals']}f}"
             if value is not None and isinstance(text, str):
                 text = _decimal_sign(text, lang)  # a number is written the way the language writes it (3,64 in German)
+            elif value is None:
+                text = i18n.state_word(text, t) or text
+            if item.get("data") == "gear" and "value" not in item:
+                from .widgets import gear_word
+
+                text = gear_word(found[0], text)
         limit = item.get("max")
         if "max_signal" in item or "max_data" in item:
             got = read(item, "max_signal", "max_data")

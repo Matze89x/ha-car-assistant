@@ -502,7 +502,7 @@ def t_set_plugin_settings(conn, args):
             form[key] = str(value)
     only = set(values)
     sub = addons.guide_manifest(a, only)
-    errors = addons.check_settings(sub, addons.guide_form(a, form, only), a["vals"])
+    errors = addons.check_settings(sub, addons.guide_form(a, form, only), a["vals"], full=a["m"])
     if errors:
         say = i18n.translator("en")
         raise ToolError("Not saved. " + " / ".join(f"{k}: {say(v)}" for k, v in sorted(errors.items())))
