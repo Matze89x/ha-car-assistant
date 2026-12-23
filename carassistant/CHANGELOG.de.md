@@ -4,6 +4,25 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.8 Beta
+- **Wichtige Fehler behoben - für alle empfohlen.**
+- **Neu:** 13 weitere Kanäle der Plugin-API für Motor, Getriebe, Abgas und Partikelfilter (Gang, Drehzahl, Lade- und Raildruck, Getriebeöl-, Abgas- und Filtertemperaturen und mehr). Alle sind freiwillig.
+- **Neu:** Eine Kachel *Motor und Getriebe* auf der Startseite; die Partikelfilter-Kachel zeichnet in *Ausführlich* den Filter.
+- **Neu:** In den Einstellungen eines Plugins steht *Speichern* (bzw. *Hinzufügen*) in der aufgeklappten Kanalzeile, und es ist immer nur eine Zeile offen. Unter einem Fenster erscheint es nur, wenn sonst etwas geändert wurde.
+- **Neu:** Die Kanalliste zeigt frei und besetzt so, wie die Seite gerade steht, schon vor dem Speichern.
+- **Neu:** Eine Plugin-Galerie in der Doku zeigt jede Art von Einstellung und Seite als Bild mit den Zeilen aus `plugin.json`.
+- **Schneller:** Einstellungsseiten von Plugins mit vielen Kanalzeilen öffnen und reagieren deutlich schneller.
+- **Geändert:** Jeder selbst angelegte Kanal braucht einen Namen; die Kachel *Fahrzeugdaten* zeigt zu jedem Wert Kanal und aktuellen Stand.
+- **Geändert:** App-Symbol und Seitenleiste zeigen das Logo der Über-Seite. Auf dem iPhone die Web-App entfernen und neu hinzufügen.
+- **Geändert:** Ohne Reichweite vom Auto zeigt die Schätzung aus dem Tanken auch Tankstand, Liter und Strecke seit der vollen Tankung.
+- **Verbessert:** Polnische und französische Texte korrigiert; die Test-Benachrichtigung trägt den Namen des Autos und lässt sich sofort erneut senden.
+- **Für Plugin-Autoren:** zwei Kanallisten als eine zeigen (`include`), `"once": true` hält ein Zeilenfeld nach dem ersten Speichern fest, eine Seite kann bis zu drei `"manage"`-Knöpfe tragen.
+- **Wichtiger Fehler behoben:** Der Neustart eines Plugins konnte eine zweite Kopie weiterlaufen lassen.
+- **Wichtiger Fehler behoben:** Ein erneut gezeigter Einrichtungsschritt konnte leere Listen zeigen, und der nächste Schritt speicherte sie dann leer.
+- **Behoben:** Diagnose: Fehlercodes löschen wird nicht mehr direkt nach einer Fahrt als fahrend abgelehnt; *Verbinden* behält das letzte Ergebnis; Auslesen und Schnellsuche gehen auch bei ausgeblendetem *Verbinden*-Knopf.
+- **Behoben:** Eine Fahrt beginnt nicht mehr mit Minuten, in denen das Auto noch geparkt war.
+- **Behoben:** Ausgabe der Umwandlung beim Tippen, das Kanalmenü von Plugins, zurückspringende verschobene Zeilen, nicht mehr einschaltbare ausgeblendete Kacheln und kleine Darstellungsfehler.
+
 ## 0.9.7 Beta
 - **Neu:** Die Kachel *Fahrzeugdaten* auf der Startseite bietet jeden Wert an, den dein Auto meldet: jede Tür, jedes Fenster, jedes Rad und jedes Licht einzeln, die Werte zum Laden und zum Partikelfilter und die eigenen Kanäle der Plugins unter dem Namen des Plugins. In ihren Einstellungen hakt *Alle* alles an, *Automatisch* stellt die übliche Auswahl wieder her.
 - **Verbessert:** Die Kachel lässt sich unter *Dashboard anpassen* auch dann einstellen, wenn sie gerade nichts zu zeigen hat.

@@ -4,6 +4,25 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.8 Beta
+- **Important bug fixes - recommended for everyone.**
+- **New:** 13 more channels of the Plugin API for engine, gearbox, exhaust and particle filter (gear, engine speed, charge and rail pressure, gearbox oil, exhaust gas and filter temperatures and more). All are optional.
+- **New:** A tile *Engine and gearbox* on Home; the particle filter tile draws the filter in the *Detailed* view.
+- **New:** In the settings of a plug-in, *Save* (or *Add*) stands in the opened channel row, and only one row is open at a time. Under a window it appears only when something else was changed.
+- **New:** The channel list shows free and taken as the page stands, also before saving.
+- **New:** A plug-in gallery in the documentation shows every kind of setting and page as a picture with the lines of `plugin.json`.
+- **Faster:** Settings pages of plug-ins with many channel rows open and react much faster.
+- **Changed:** Every channel you make yourself needs a name; the *Car data* tile shows each value's channel and current value.
+- **Changed:** The app icon and the side bar show the logo of the About page. On an iPhone, remove the web app and add it again.
+- **Changed:** Without a range from the car, the estimate from refuelling also shows tank level, litres and distance since the full tank.
+- **Improved:** Polish and French texts corrected; the test notification carries the car's name and can be sent again at once.
+- **For plug-in authors:** two channel lists can be shown as one (`include`), `"once": true` fixes a row field after the first save, a page may carry up to three `"manage"` buttons.
+- **Important bug fix:** Restarting a plug-in could leave a second copy of it running.
+- **Important bug fix:** A set-up step shown again could show empty lists, and the next step then saved them empty.
+- **Fixed:** Diagnosis: clearing fault codes is no longer refused as driving right after a drive; *Connect* keeps the last result; reading and quick search work with a hidden *Connect* button.
+- **Fixed:** A trip no longer starts with minutes in which the car was still parked.
+- **Fixed:** Conversion output while typing, the channel menu of plug-ins, dragged rows jumping back, hidden tiles that could not be switched on again, and small display faults.
+
 ## 0.9.7 Beta
 - **New:** The tile *Car data* on Home offers every value your car reports: each door, window, wheel and light on its own, the figures of charging and of the particle filter, and the plug-ins' own channels under the name of the plug-in. In its settings *All* ticks everything, *Automatic* goes back to the usual set.
 - **Improved:** The tile can be set up in *Customise dashboard* also while it has nothing to show.
