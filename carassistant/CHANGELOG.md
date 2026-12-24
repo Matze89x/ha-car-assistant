@@ -4,6 +4,13 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.9 Beta
+- **Important bug fix:** Leaving the dashboard while editing it and coming back no longer leaves it stuck in edit mode with a *Done* button that does nothing.
+- **Changed:** The selection of the *Car data* tile no longer lists a value a second time when one of your rows already reads it.
+- **Changed:** A saved passkey shows the device, your name and the date, like a device for notifications.
+- **Changed:** After saving the settings of an integration you stay on the page.
+- **For plug-in authors:** `"technical_signals"` names values a plug-in sends about itself; they are left out of the selection on Home.
+
 ## 0.9.8 Beta
 - **Important bug fixes - recommended for everyone.**
 - **New:** 13 more channels of the Plugin API for engine, gearbox, exhaust and particle filter (gear, engine speed, charge and rail pressure, gearbox oil, exhaust gas and filter temperatures and more). All are optional.

@@ -4,6 +4,13 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.9 Beta
+- **Wichtiger Fehler behoben:** Wer beim Bearbeiten des Dashboards die Seite wechselt und zurückkommt, hängt nicht mehr im Bearbeiten-Modus mit einem *Fertig*-Knopf, der nichts tut.
+- **Geändert:** Die Auswahl der Kachel *Fahrzeugdaten* zeigt einen Wert nicht noch einmal, wenn ihn schon eine deiner Zeilen liest.
+- **Geändert:** Ein gespeicherter Passkey zeigt Gerät, deinen Namen und das Datum, wie ein Gerät für Benachrichtigungen.
+- **Geändert:** Nach dem Speichern der Einstellungen einer Integration bleibst du auf der Seite.
+- **Für Plugin-Autoren:** `"technical_signals"` benennt Werte, die ein Plugin über sich selbst sendet; sie fehlen in der Auswahl auf der Startseite.
+
 ## 0.9.8 Beta
 - **Wichtige Fehler behoben - für alle empfohlen.**
 - **Neu:** 13 weitere Kanäle der Plugin-API für Motor, Getriebe, Abgas und Partikelfilter (Gang, Drehzahl, Lade- und Raildruck, Getriebeöl-, Abgas- und Filtertemperaturen und mehr). Alle sind freiwillig.
