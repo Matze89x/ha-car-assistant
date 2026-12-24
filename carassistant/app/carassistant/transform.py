@@ -95,6 +95,20 @@ def _ascii(value) -> str:
     return "".join(chr(b) for b in raw if 32 <= b < 127)
 
 
+def _word(value) -> str:
+    """A state as a word: small letters, no spaces or dashes (``"Not home"`` = ``not_home``)."""
+    from . import habridge
+
+    return habridge._word(value)
+
+
+def _truth(value):
+    """What a state says as yes / no (``on``, ``open``, ``locked``, ``charging`` ... as Home Assistant and the trackers say it) - or nothing."""
+    from . import habridge
+
+    return habridge.WORDS.get(habridge._word(value), (None, None))[1]
+
+
 @lru_cache(maxsize=1)
 def _env() -> _Env:
     env = _Env()
@@ -102,6 +116,7 @@ def _env() -> _Env:
     for name in ("batch", "center", "format", "indent", "slice", "urlize", "urlencode", "wordwrap", "xmlattr", "pprint"):
         env.filters.pop(name, None)
     env.filters.update({"byte": _byte, "bit": _bit, "signed": _signed, "text": _ascii})  # for the bytes of a control unit
+    env.filters.update({"word": _word, "truth": _truth})  # for the states of an entity
     env.filters.update({"float": _float, "int": _int, "replace": _replace})  # unlike Jinja's own: no silent 0 for a text
     return env
 
@@ -148,10 +163,10 @@ def check(text: str) -> None:
         raise ValueError(str(exc)[:120] or type(exc).__name__) from None
 
 
-def run(text: str, value):
-    """``value`` converted by the expression; raises ``ValueError`` with a short message."""
+def run(text: str, value, attr: dict | None = None):
+    """``value`` converted by the expression (``attr``: the attributes of an entity, where the value comes from one); raises ``ValueError`` with a short message."""
     try:
-        made = _compiled(expression(text))(value=value)
+        made = _compiled(expression(text))(value=value, attr=dict(attr or {}))
         if isinstance(made, Undefined):  # an unknown name, or something the sandbox does not give away
             raise ValueError("there is no such name; the value is called 'value'")
         if not isinstance(made, (str, int, float, bool, type(None))):
@@ -164,11 +179,11 @@ def run(text: str, value):
 SKIP = object()
 
 
-def one(value, rule: str, field: str = ""):
+def one(value, rule: str, field: str = "", attr: dict | None = None):
     """The value after the expression, or ``SKIP``; raises ``ValueError``."""
     if value is None or isinstance(value, (dict, list)) or not rule:
         return value
-    made = run(rule, value)
+    made = run(rule, value, attr)
     if made is None:
         return SKIP
     if isinstance(made, str):

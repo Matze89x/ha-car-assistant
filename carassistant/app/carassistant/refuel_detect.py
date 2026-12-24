@@ -82,7 +82,7 @@ def level_changed(conn: sqlite3.Connection, vehicle_id: int, old, new, at=None) 
         noticed = _stamp(row["auto_at"])
         if noticed is None or abs(now - noticed) < timedelta(hours=GUARD_HOURS):
             return False
-    km = summary.current_odometer(conn, vehicle_id)
+    km = summary.recent_odometer(conn, vehicle_id, stamp)
     day = now.date().isoformat()
     for row in conn.execute(
         "SELECT odometer_km FROM fuel WHERE vehicle_id = ? AND date = ? AND COALESCE(fuel_kind, 'main') = ?", (vehicle_id, day, kind)

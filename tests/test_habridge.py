@@ -488,74 +488,51 @@ def test_the_claims_of_a_package_are_cleaned():
     )  # a bridge takes what the person binds
 
 
-def test_the_page_of_a_bridge_lists_the_interfaces_by_group(client, home):
+def test_the_page_of_a_bridge_offers_every_channel_and_starts_empty(client, home):
     vid, pk = install(client)
-    # a car whose energy is not decided yet shows the WHOLE catalogue (nothing is hidden from a car that is not known)
+    # a car whose energy is not decided yet offers the WHOLE catalogue (nothing is hidden from a car that is not known)
     with db.tx() as conn:
         conn.execute("UPDATE vehicles SET energy_locked = 0 WHERE id = ?", (vid,))
     page = client.get(f"/v/{vid}/plugins/{pk}/settings")
     assert page.status_code == 200
     html = page.text
     assert "Entities of Home Assistant" in html and "habridge.js" in html
-    for group in ("Vehicle", "Fuel and range", "Battery and charging", "Doors, windows and lock", "Tyres", "Service and warnings"):
-        assert group in html, group
+    offered = _offered_channels(html)
     for slot in cat.SLOTS:
-        if slot.kind in cat.LIST_KINDS:
-            assert f'data-hb-list="{slot.key}"' in html, slot.key
+        if slot.kind == "closure":
+            assert {f"{slot.key}.{part}" for part in cat.CLOSURE_NAMES[slot.key]} <= offered, slot.key
+        elif slot.kind == "warning":
+            assert "warnings.+" in offered
         else:
-            assert f'name="e.{slot.key}"' in html, slot.key
+            assert slot.key in offered, slot.key
     assert 'name="every"' in html and '<option value="30" selected>' in html  # the interval comes from the package's own setting
-    assert (
-        'name="o.position.track"' in html and 'name="o.range_km.track"' not in html
-    )  # the option to record trips belongs to the tracker row
-    assert "0 of" in html  # nothing chosen yet
-    assert 'action="/v/' not in html.split("hbform")[0] or True  # (the generic settings form is replaced)
+    assert 'data-hb-row="' not in html.split("data-hb-rows")[1].split("<template")[0]  # no row yet
     assert 'id="aform"' not in html
 
 
-def _slot_block(html, key):
-    """The markup of ONE row of the page (from its ``data-hb-slot`` to the next row)."""
-    return html.split(f'data-hb-slot="{key}"')[1].split("data-hb-slot=")[0]
+def _offered_channels(html):
+    """The channels the page offers in the select of a row."""
+    block = html.split("<template data-hb-channels>")[1].split("</template>")[0]
+    return set(re.findall(r'<option value="([^"]+)"', block))
 
 
-def test_the_attribute_stands_open_under_the_entity_and_the_rest_stays_folded(client, home):
-    """A GPS tracker keeps its odometer, ignition and voltage as ATTRIBUTES of one entity (forum request): the field for it must not hide in a fold."""
+def _row_block(html, key):
+    """The markup of ONE saved row of the page."""
+    return html.split(f'data-hb-row="{key}"')[1].split("data-hb-row=")[0].split("</form>")[0]
+
+
+def test_a_row_has_no_fields_for_attribute_or_options_and_older_ones_show_as_the_correction(client, home):
+    """One Jinja correction says what a value needs changed; what an older row said in its fields is written as that expression and saved with the row."""
     vid, pk = install(client)
-    with db.tx() as conn:
-        conn.execute("UPDATE vehicles SET energy_locked = 0 WHERE id = ?", (vid,))
-    html = client.get(f"/v/{vid}/plugins/{pk}/settings").text
-    for key in ("odometer_km", "locked", "charging"):  # a number, a yes / no, a state of charging
-        opts = _slot_block(html, key).split('<div class="hb-opts"')[1]
-        shown, folded_marker, folded = opts.partition('<details class="hb-more">')
-        assert folded_marker, key
-        assert f'name="o.{key}.attribute"' in shown and "hb-attr" in shown, key
-        assert f'name="o.{key}.attribute"' not in folded, key
-    folded = _slot_block(html, "odometer_km").split('<details class="hb-more">')[1]
-    assert 'name="o.odometer_km.unit"' in folded and 'name="o.odometer_km.scale"' in folded and 'name="o.odometer_km.offset"' in folded
-    # a row that has nothing but the attribute has no fold at all
-    plain = next(s for s in cat.SLOTS if s.kind == "label")
-    block = _slot_block(html, plain.key)
-    assert f'name="o.{plain.key}.attribute"' in block and "hb-more" not in block
+    for key in ("odometer_km", "locked", "charging", "position"):
+        got = client.get(f"/v/{vid}/plugins/{pk}/bridge/row/options", params={"channel": key})
+        assert got.status_code == 200, key
+        assert 'name="attribute"' not in got.text and 'name="unit"' not in got.text and "<details" not in got.text, key
+    assert 'name="track"' in client.get(f"/v/{vid}/plugins/{pk}/bridge/row/options", params={"channel": "position"}).text
+    assert client.get(f"/v/{vid}/plugins/{pk}/bridge/row/options", params={"channel": "nonsense"}).status_code == 404
 
 
-def test_the_field_attribute_is_a_field_to_choose_from_like_the_entity(client, home):
-    """The field offers what the chosen entity has, in the list of the entity field: the same field with its button, a label that belongs to it, the address of
-    the list on the form - also in the template of a row more of a list (the script puts the number of the row into the id)."""
-    vid, pk = install(client)
-    html = client.get(f"/v/{vid}/plugins/{pk}/settings").text
-    assert re.search(rf'data-attributes="/v/[^"/]+/plugins/{pk}/bridge/attributes"', html)
-    assert 'data-noattr="This entity has no attributes to choose from"' in html
-    block = _slot_block(html, "odometer_km")
-    assert '<label for="hb-at-o.odometer_km.">Attribute</label>' in block
-    field = block.split('<div class="hb-attr">')[1].split("</div>")[0]
-    assert 'id="hb-at-o.odometer_km."' in field and 'name="o.odometer_km.attribute"' in field and "data-hb-attr" in field
-    assert 'class="fld-act" data-hb-pick aria-label="Choose attribute"' in field  # the button of the entity field, for this one
-    assert "data-hb-entity" not in field  # (the script tells the two apart)
-    assert "hb-at-l.doors.#." in html  # (the template of a row more: the script writes the number of the row where the # is)
-    assert "choose the attribute under the entity" in html  # the page says it from the start, where people look first
-
-
-def test_the_groups_are_named_after_what_the_car_has(client, home):
+def test_the_groups_of_the_channels_are_named_after_what_the_car_has(client, home):
     """A diesel has no battery to charge, an electric car no tank: the group says what is in it (Range / Battery), a car not decided yet keeps the long names."""
     vid, pk = install(client)
 
@@ -566,7 +543,7 @@ def test_the_groups_are_named_after_what_the_car_has(client, home):
                 (car["a"], car["b"], car["locked"], vid),
             )
         html = client.get(f"/v/{vid}/plugins/{pk}/settings").text
-        return re.findall(r'<span class="fg-t">([^<]+)<small>', html)
+        return re.findall(r'<optgroup label="([^"]+)">', html)
 
     diesel = groups(a="diesel", b="", locked=1)
     assert "Fuel and range" in diesel and "Battery" in diesel and "Battery and charging" not in diesel
@@ -1122,7 +1099,6 @@ def test_nothing_is_saved_while_anything_is_wrong_and_the_page_comes_back_with_w
         "Some settings need a correction - nothing was saved.",
     ):
         assert text in html, text
-    assert 'value="not an entity"' in html and 'value="sensor.nothing_here"' in html and 'value="abc"' in html  # what was typed stays
     with db.tx() as conn:
         assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []
         assert addons.get(conn, vid, pk)["status"] != "configured"
@@ -1193,7 +1169,7 @@ def test_an_interface_another_plugin_holds_cannot_be_bound_and_the_page_says_who
     )
     with db.tx() as conn:
         assert habridge.bindings(conn, pk) == {}
-    assert "Occupied by Other Plugin" in client.get(f"/v/{vid}/plugins/{pk}/settings").text
+    assert 'data-taken="Occupied by Other Plugin"' in client.get(f"/v/{vid}/plugins/{pk}/settings").text  # its channel cannot be chosen
     assert save(client, vid, pk, **{"e.range_km": None}).status_code == 303  # without that one it goes
     # ... and the other plugin steps back: the interface is free
     with db.tx() as conn:
@@ -1293,10 +1269,13 @@ def test_a_row_points_to_the_attribute_where_the_state_is_not_what_it_needs():
     assert odometer.problem == "number" and odometer.hint == "attribute"
     said = habridge.describe(cat.BY_KEY["odometer_km"], odometer, T)
     assert said["level"] == "bad"
-    assert said["text"] == "“not_home” is not a number. Maybe the value is in an attribute of the entity - choose it under Attribute."
+    assert (
+        said["text"]
+        == "“not_home” is not a number. Maybe the value is in an attribute of the entity - write attr['name'] as the Jinja correction."
+    )
     german = habridge.describe(cat.BY_KEY["odometer_km"], odometer, i18n.translator("de"))["text"]
     assert german.startswith("„not_home“ ist keine Zahl. Vielleicht steht der Wert in einem Attribut") and german.endswith(
-        "unter Attribut."
+        "als Jinja-Korrektur."
     )
     ignition = one("ignition", tracker)
     assert ignition.problem == "state" and ignition.hint == "attribute"  # (a yes / no: the same way)
@@ -1321,7 +1300,7 @@ def test_the_figure_of_an_attribute_that_is_outside_the_row_says_that_it_has_no_
     assert reading.detail == "48210500 (1 … 2000000)"  # (in full, not as 4.82105e+07)
     said = habridge.describe(cat.BY_KEY["odometer_km"], reading, T)["text"]
     assert said == (
-        "48210500 (1 … 2000000): outside what this interface takes. An attribute has no unit of its own - choose the unit (or a factor) under Options."
+        "48210500 (1 … 2000000): outside what this interface takes. An attribute has no unit of its own - convert it in the Jinja correction."
     )
     ok = one("odometer_km", tracker, attribute="total_distance", unit="m")
     assert ok.ok and ok.value == 48210.5 and ok.hint == ""
@@ -1947,7 +1926,7 @@ def test_the_page_writes_numbers_the_way_the_language_does(client, home, monkeyp
     assert habridge.describe(slot, reading, de) == {"level": "ok", "text": "7,4 kW", "from": "aus 7400 W"}
     assert habridge.describe(cat.BY_KEY["locked"], one("locked", state("lock.car", "locked")), de)["text"] == "Verriegelt"
     bad = habridge.describe(slot, one("charge_power_kw", state("sensor.power", "7400", "bananas")), de)
-    assert bad == {"level": "bad", "text": "Die Einheit „bananas“ passt nicht - wähle die Einheit in den Optionen", "from": ""}
+    assert bad == {"level": "bad", "text": "Die Einheit „bananas“ passt nicht - rechne sie in der Jinja-Korrektur um", "from": ""}
 
 
 def test_the_line_about_the_trips_comes_with_the_readings_of_the_page(client, home):
@@ -2016,24 +1995,74 @@ def test_a_failed_request_to_home_assistant_is_said_in_a_few_words_and_the_same_
 # ------------------------------------------------------------------ a switch for every interface (Yes: the sensor is asked for; No: nothing is read)
 
 
-def test_a_new_install_has_every_switch_off_and_a_saved_sensor_is_a_switch_on(client, home):
+def test_bindings_saved_before_are_rows_of_the_page_and_read_the_same(client, home):
+    """Nothing is moved: what was bound before the page had rows is shown as rows, called after its channel, and delivers exactly what it did."""
     vid, pk = install(client)
-    page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
-    assert 'name="menu" value="1"' in page and page.count("data-hb-on") > 5  # a switch for every interface
-    assert page.index("hb-conn") > page.rindex(
-        "hb-group"
-    )  # the state of the connection and the interval stand at the end, in a window of their own
-    assert "Connection to Home Assistant" in page and 'name="every"' in page.split("hb-conn")[1]
-    assert not re.search(r'name="on\.[a-z_0-9]+" value="1" checked', page)  # new: everything No, then the sensors are asked for
-    # an install from before the switches: its saved entities were always "taken", so they show as Yes - nothing is migrated, the rule is the same
     with db.tx() as conn:
         conn.execute("INSERT INTO ha_bindings(addon_pk, slot, entity, options) VALUES(?,?,?,?)", (pk, "range_km", "sensor.car_range", "{}"))
         conn.execute(
             "INSERT INTO ha_bindings(addon_pk, slot, entity, options) VALUES(?,?,?,?)",
             (pk, "doors.front_left", "binary_sensor.door_fl", "{}"),
         )
+        before = habridge.bindings(conn, pk)
     page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
-    assert set(re.findall(r'name="on\.([a-z_0-9]+)" value="1" checked', page)) == {"range_km", "doors"}
+    assert re.findall(r'data-hb-row="([^"]+)"', page) == ["range_km", "doors.front_left"]
+    assert 'value="sensor.car_range"' in _row_block(page, "range_km")
+    assert page.index("hb-conn") > page.rindex("data-hb-add")  # the connection and the interval stand at the end
+    with db.tx() as conn:
+        assert habridge.bindings(conn, pk) == before  # looking at the page changes nothing
+
+
+def test_a_row_is_saved_with_its_name_and_correction_and_deleted(client, home):
+    vid, pk = install(client)
+    base = f"/v/{vid}/plugins/{pk}/bridge/row"
+    form = {"old": "", "name": "Mein Stand", "entity": "sensor.car_range", "channel": "range_km", "jinja": "{{ value | float * 2 }}"}
+    seen = client.post(f"{base}/preview", data=form).json()
+    assert seen["wrong"] == "" and seen["result"]["level"] == "ok", seen
+    assert client.post(base, data=form).json() == {"ok": True, "row": "range_km"}
+    with db.tx() as conn:
+        row = habridge.bindings(conn, pk)["range_km"]
+        assert row == {"entity": "sensor.car_range", "options": {"name": "Mein Stand", "jinja": "value | float * 2"}}
+        assert claims.held_by(conn, vid, pk) == ["range_km"]
+        assert habridge.clean_stored("range_km", row["entity"], json.dumps(row["options"])) == row  # a backup keeps both
+    states = dict(STATES)
+    plain = habridge.read(cat.BY_KEY["range_km"], "sensor.car_range", {}, states)
+    assert habridge.read(cat.BY_KEY["range_km"], "sensor.car_range", row["options"], states).value == plain.value * 2
+    # the old form of the page keeps what it does not know
+    assert client.post(f"/v/{vid}/plugins/{pk}/bridge", data={"e.range_km": "sensor.car_range"}).status_code == 303
+    with db.tx() as conn:
+        assert habridge.bindings(conn, pk)["range_km"] == row
+    assert client.post(f"{base}/delete", data={"old": "range_km"}).json()["deleted"] is True
+    with db.tx() as conn:
+        assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"name": ""}, "name"),
+        ({"entity": "sensor.nothing_here"}, "entity"),
+        ({"channel": ""}, "channel"),
+        ({"channel": "doors.my_own_part"}, "channel"),  # only the official channels
+        ({"jinja": "value +"}, "jinja"),
+    ],
+)
+def test_a_row_with_something_missing_is_not_saved(client, home, change, field):
+    vid, pk = install(client)
+    form = {"old": "", "name": "A", "entity": "sensor.car_range", "channel": "range_km", **change}
+    got = client.post(f"/v/{vid}/plugins/{pk}/bridge/row", data=form)
+    assert got.status_code == 422 and field in got.json()["errors"], got.text
+    with db.tx() as conn:
+        assert habridge.bindings(conn, pk) == {}
+
+
+def test_a_channel_has_one_row(client, home):
+    vid, pk = install(client)
+    base = f"/v/{vid}/plugins/{pk}/bridge/row"
+    form = {"old": "", "name": "A", "entity": "sensor.car_range", "channel": "range_km"}
+    assert client.post(base, data=form).status_code == 200
+    again = client.post(base, data={**form, "name": "B"})
+    assert again.status_code == 422 and "already fills" in again.json()["errors"]["channel"]
 
 
 def test_only_what_is_switched_on_is_read_and_held(client, home):
@@ -2049,14 +2078,10 @@ def test_only_what_is_switched_on_is_read_and_held(client, home):
         assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []
 
 
-def test_a_switch_on_without_a_sensor_asks_for_it_and_stays_on(client, home):
+def test_a_switch_on_without_a_sensor_asks_for_it(client, home):
     vid, pk = install(client)
     bad = client.post(f"/v/{vid}/plugins/{pk}/bridge", data={"menu": "1", "on.range_km": "1", "on.doors": "1", "e.range_km": ""})
-    assert bad.status_code == 400 and bad.text.count("Choose the entity, or switch this value off.") == 2  # the value and the list of doors
-    assert set(re.findall(r'name="on\.([a-z_0-9]+)" value="1" checked', bad.text)) == {
-        "range_km",
-        "doors",
-    }  # it stays on, the sensor is asked for
+    assert bad.status_code == 400 and "Choose the entity, or switch this value off." in bad.text
     with db.tx() as conn:
         assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []  # nothing is saved while anything is wrong
     ok = client.post(
@@ -2196,3 +2221,17 @@ def test_while_home_assistant_does_not_answer_a_new_sensor_waits_and_switching_o
     assert _auto(client, vid, pk) == ["range_km"]  # both switches are off: the saved sensor goes
     with db.tx() as conn:
         assert habridge.bindings(conn, pk) == {} and claims.held_by(conn, vid, pk) == []
+
+
+def test_every_channel_has_an_explanation_of_its_own():
+    from carassistant import i18n
+
+    missing = [key for key in habridge.cat.BY_KEY if not i18n.translator("de").has(f"hab.help.{key}")]
+    assert not missing, missing
+
+
+def test_every_channel_says_under_itself_what_it_takes(client, home):
+    vid, pk = install(client)
+    for key in ("odometer_km", "locked", "charge_state", "wb_allow", "position", "warnings"):
+        html = client.get(f"/v/{vid}/plugins/{pk}/bridge/row/options", params={"channel": key}).text
+        assert 'class="hint hb-what"' in html, key

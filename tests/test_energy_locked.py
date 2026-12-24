@@ -350,18 +350,18 @@ def _rows_of(page, group):
 
 def test_the_page_of_the_plugin_offers_only_what_the_energy_has(client):
     diesel = _plugin_page(client, "diesel")
-    assert 'name="e.adblue_level_pct"' in diesel and 'name="e.fuel_level_pct"' in diesel
-    assert 'name="e.battery_pct"' not in diesel and 'name="e.charging"' not in diesel
-    assert 'id="hb-wallbox"' not in diesel  # every row of the wallbox needs a car that is charged: the group is gone, not drawn empty
-    assert _rows_of(diesel, "hb-battery") == {"battery_12v_v"}  # the 12 V battery is for every car: its group stays, with that one row
+    assert 'option value="adblue_level_pct"' in diesel and 'option value="fuel_level_pct"' in diesel
+    assert 'option value="battery_pct"' not in diesel and 'option value="charging"' not in diesel
+    assert 'option value="wb_' not in diesel  # every row of the wallbox needs a car that is charged: the group is gone, not drawn empty
+    assert 'option value="battery_12v_v"' in diesel  # the 12 V battery is for every car
     electric = _plugin_page(client, "electric")
     assert (
-        'name="e.battery_pct"' in electric and 'id="hb-wallbox"' in electric and 'name="e.battery_12v_v"' in electric
+        'option value="battery_pct"' in electric and 'option value="wb_' in electric and 'option value="battery_12v_v"' in electric
     )  # (the 12 V battery is for every car)
     assert (
-        'name="e.adblue_level_pct"' not in electric
-        and 'name="e.fuel_level_pct"' not in electric
-        and 'name="e.oil_level_pct"' not in electric
+        'option value="adblue_level_pct"' not in electric
+        and 'option value="fuel_level_pct"' not in electric
+        and 'option value="oil_level_pct"' not in electric
     )
     petrol = _plugin_page(client, "petrol")
-    assert 'name="e.fuel_level_pct"' in petrol and 'name="e.adblue_level_pct"' not in petrol
+    assert 'option value="fuel_level_pct"' in petrol and 'option value="adblue_level_pct"' not in petrol

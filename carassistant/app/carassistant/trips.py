@@ -793,35 +793,82 @@ def stats(points: list[sqlite3.Row]) -> dict:
 
 SUMMARY_MATCH = timedelta(minutes=20)  # an on-board trip belongs to the trip that ended this close to it
 SUMMARY_KEEP = timedelta(days=3)  # one that finds no trip in this time is dropped
+# A track and a trip computer never measure the same distance. The track is straight lines between the positions, so it is mostly the
+# SHORTER one (sparse positions, a late first fix): the car may say far more than the track, not far less.
+SUMMARY_SLACK_KM = 2.0
+SUMMARY_SHORT = 0.5  # the car may name this share of the track on top (plus the km above)
+SUMMARY_LONG = 0.25  # the track may be longer than the car's figure by this share of it (or the km above)
+
+
+def summary_fits(summary_km: float | None, trip_km: float | None) -> bool:
+    """Whether the length the car names can be this trip's. Nothing to compare (either one unknown, or 0 as some cars say for that) counts
+    as fitting: a missing value never keeps the others off the trip."""
+    if not summary_km or not trip_km:
+        return True
+    return summary_km - trip_km <= SUMMARY_SLACK_KM + SUMMARY_SHORT * trip_km and trip_km - summary_km <= max(
+        SUMMARY_SLACK_KM, SUMMARY_LONG * summary_km
+    )
+
+
+SUMMARY_FIELDS = ("consumption_l100", "consumption_kwh100", "avg_kmh", "bc_minutes")  # the trip's columns
+SUMMARY_NAMES = ("consumption", "consumption_kwh", "avg_kmh", "minutes")  # the same in trip_summaries
+
+
+def _driving_after(conn: sqlite3.Connection, vehicle_id: int, end: datetime, when: datetime) -> bool:
+    """Whether another drive is under way between a trip's end and the moment of a summary: positions that are no trip yet and have moved
+    on. The summary is that drive's, which becomes a trip a little later."""
+    rows = conn.execute(
+        "SELECT lat, lon, ts FROM vehicle_track WHERE vehicle_id = ? AND trip_id IS NULL ORDER BY ts DESC LIMIT 500", (vehicle_id,)
+    ).fetchall()
+    low, high = end + timedelta(minutes=1), when + SUMMARY_MATCH
+    open_points = []
+    for r in reversed(rows):
+        try:
+            if low < datetime.fromisoformat(r["ts"]).astimezone() <= high:
+                open_points.append((r["lat"], r["lon"], r["ts"]))
+        except ValueError:
+            continue
+    return len(open_points) > 1 and track_distance_km(open_points) >= 0.3
 
 
 def attach_summaries(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> int:
     """Give the values of the car's own trip computer (consumption, average speed, duration; sent with ``trip_summary``) to the trip that
-    ended at that time. Safe to call as often as you like; returns how many were attached."""
+    ended at that time and whose length fits (``summary_fits``). Safe to call as often as you like; returns how many were attached."""
     now = now or datetime.now(UTC)
     waiting = conn.execute("SELECT * FROM trip_summaries WHERE vehicle_id = ? ORDER BY ts", (vehicle_id,)).fetchall()
     if not waiting:
         return 0
-    candidates = []
+    candidates, filled = [], {}
     for r in conn.execute(
-        "SELECT id, date, end_time FROM trips WHERE vehicle_id = ? AND end_time IS NOT NULL AND consumption_l100 IS NULL AND consumption_kwh100 IS NULL "
-        "AND avg_kmh IS NULL AND bc_minutes IS NULL ORDER BY date DESC, id DESC LIMIT 200",
+        "SELECT id, date, end_time, distance_km, start_km, end_km, consumption_l100, consumption_kwh100, avg_kmh, bc_minutes FROM trips "
+        "WHERE vehicle_id = ? AND end_time IS NOT NULL ORDER BY date DESC, id DESC LIMIT 200",
         (vehicle_id,),
     ):
         try:
-            candidates.append((r["id"], datetime.fromisoformat(f"{r['date']}T{r['end_time']}").astimezone()))
+            candidates.append((r["id"], datetime.fromisoformat(f"{r['date']}T{r['end_time']}").astimezone(), trip_distance(r)))
         except ValueError:
             continue
+        values = (r["consumption_l100"], r["consumption_kwh100"], r["avg_kmh"], r["bc_minutes"])
+        filled[r["id"]] = {column for column, value in zip(SUMMARY_FIELDS, values, strict=True) if value is not None}
     done = 0
     for item in waiting:
         when = datetime.fromisoformat(item["ts"]).astimezone()
-        best = min(((abs(end - when), tid) for tid, end in candidates), default=None)
-        if best and best[0] <= SUMMARY_MATCH:
+        # only the trip nearest in time counts: when its length is wrong, the values wait and never move on to another drive
+        best = min(((abs(end - when), tid, km, end) for tid, end, km in candidates), key=lambda c: c[:2], default=None)
+        brings = {column for column, name in zip(SUMMARY_FIELDS, SUMMARY_NAMES, strict=True) if item[name] is not None}
+        if (
+            best
+            and best[0] <= SUMMARY_MATCH
+            and summary_fits(item["distance_km"], best[2])
+            and not brings & filled[best[1]]
+            and not _driving_after(conn, vehicle_id, best[3], when)
+        ):
             conn.execute(
-                "UPDATE trips SET consumption_l100 = ?, consumption_kwh100 = ?, avg_kmh = ?, bc_minutes = ? WHERE id = ?",
+                "UPDATE trips SET consumption_l100 = COALESCE(?, consumption_l100), consumption_kwh100 = COALESCE(?, consumption_kwh100), "
+                "avg_kmh = COALESCE(?, avg_kmh), bc_minutes = COALESCE(?, bc_minutes) WHERE id = ?",
                 (item["consumption"], item["consumption_kwh"], item["avg_kmh"], item["minutes"], best[1]),
             )
-            candidates = [c for c in candidates if c[0] != best[1]]
+            filled[best[1]] |= brings
             conn.execute("DELETE FROM trip_summaries WHERE id = ?", (item["id"],))
             done += 1
         elif now - when > SUMMARY_KEEP:

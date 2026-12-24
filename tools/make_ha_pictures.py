@@ -48,22 +48,21 @@ with db.tx() as conn:  # a week of drives that were recorded already: thirteen t
 """
 
 ROW = (
-    "(function (slot) { var r = document.querySelector('[data-hb-slot=' + slot + ']').getBoundingClientRect(); "
+    "(function (key) { var r = document.querySelector('[data-hb-row=' + key + ']').getBoundingClientRect(); "
     "return JSON.stringify({x: r.left + window.scrollX, y: r.top + window.scrollY, w: r.width, h: r.height}); })('%s')"
 )
-SAVE = """(function () {
-  var f = document.querySelector('[data-hb-form]');
-  f.querySelector('[name="e.odometer_km"]').value = 'input_number.car_odometer';
-  f.querySelector('[name="e.position"]').value = 'device_tracker.ca_car';
-  f.querySelector('[name="e.ignition"]').value = 'input_boolean.car_ignition';
-  var box = f.querySelector('input[type=checkbox][name="o.position.track"]');
-  if (box && !box.checked) { box.click(); }
-  f.requestSubmit();
+SAVE = """(async function () {
+  var root = document.querySelector('[data-hb]').getAttribute('data-root'), rows = [
+    ['Odometer', 'input_number.car_odometer', 'odometer_km', {}],
+    ['Position', 'device_tracker.ca_car', 'position', {track: '1'}],
+    ['Ignition', 'input_boolean.car_ignition', 'ignition', {}]];
+  for (var i = 0; i < rows.length; i++) {
+    var body = new URLSearchParams(Object.assign({old: '', name: rows[i][0], entity: rows[i][1], channel: rows[i][2], jinja: ''}, rows[i][3]));
+    await fetch(root + '/row', {method: 'POST', body: body, headers: {'Accept': 'application/json', 'X-Requested-With': 'fetch'}});
+  }
+  return true;
 })()"""
-OPEN_GROUPS = (
-    "document.querySelectorAll('details.hb-group').forEach(function (d) { d.open = true; })"  # (a row inside a closed fold has no size)
-)
-OPEN_OPTIONS = "document.querySelectorAll('[data-hb-slot=position] details.hb-more').forEach(function (d) { d.open = true; })"
+OPEN_ROW = "document.querySelector('[data-hb-row=%s] .it-more').click()"
 
 
 def _now() -> str:
@@ -108,19 +107,19 @@ def main() -> int:
 
             def open_page() -> None:
                 b.open(address, 1200, 6000, 1, settle=1.5)  # (tall: the whole page is in the window, a row far down is cut out of it)
-                b.wait_for("document.querySelector('[data-hb-form]')", seconds=20)
-                b.run(OPEN_GROUPS)
+                b.wait_for("document.querySelector('[data-hb]')", seconds=20)
 
-            def picture(name: str, slot: str) -> None:
-                b.run(OPEN_OPTIONS if slot == "position" else "0")
+            def picture(name: str, row: str, opened: bool = False) -> None:
+                if opened:
+                    b.run(OPEN_ROW % row)
+                    time.sleep(2.5)  # (the open row asks Home Assistant for the value)
                 time.sleep(0.4)
-                got = json.loads(b.run(ROW % slot))
+                got = json.loads(b.run(ROW % row))
                 b.shot(out / name, clip=(got["x"], got["y"], got["w"], got["h"] + 2), scale=2)
                 print(f"  {name}")
 
             open_page()
             b.run(SAVE)
-            b.wait_for("location.search.indexOf('m=saved') > -1", seconds=20)
 
             def say(lang: str) -> None:
                 urllib.request.urlopen(
@@ -140,11 +139,11 @@ def main() -> int:
                 say(lang)
                 open_page()
                 b.wait_for(
-                    "document.querySelector('[data-hb-slot=odometer_km] [data-hb-status]').getAttribute('data-level') === 'ok'", seconds=30
+                    "document.querySelector('[data-hb-row=odometer_km] [data-hb-status]').getAttribute('data-level') === 'ok'", seconds=30
                 )
                 wait_trip_line("ok")
-                picture(f"{lang}/ha-odometer.png", "odometer_km")
                 picture(f"{lang}/ha-trips-recording.png", "position")
+                picture(f"{lang}/ha-odometer.png", "odometer_km", opened=True)
             print("the car moves, the ignition entity says off")
             move(80, "off")  # (an ignition that goes off is only believed after IGNITION_HOLD seconds: the drive may go on)
             time.sleep(100)

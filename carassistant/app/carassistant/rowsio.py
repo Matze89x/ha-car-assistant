@@ -232,7 +232,7 @@ def _plain(value):
     return value
 
 
-def convert(raw: str | None, rule: str):
+def convert(raw: str | None, rule: str, attr: dict | None = None):
     """``(value, error)``: the raw text of a row after its expression; without an expression the value as it came. ``value`` is None when nothing is left
     (no value yet, or the expression leaves it out)."""
     if raw is None and not (
@@ -243,12 +243,14 @@ def convert(raw: str | None, rule: str):
         return _plain(raw), ""
     try:
         try:
-            made = transform.one(0 if raw is None else raw, rule)
+            made = transform.one(0 if raw is None else raw, rule, attr=attr)
         except ValueError:
             number = _plain(raw)
             if raw is None or isinstance(number, str):
                 raise
-            made = transform.one(number, rule)  # ``value / 100`` on a number written as text: the number is tried when the text failed
+            made = transform.one(
+                number, rule, attr=attr
+            )  # ``value / 100`` on a number written as text: the number is tried when the text failed
     except ValueError as exc:
         return None, str(exc)
     return (None if made is transform.SKIP else made), ""

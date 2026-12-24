@@ -1,97 +1,29 @@
-{% from "_macros.html" import icon, form_bar, switch_row, help_link with context %}
-{# The bindings of a plugin with ``bridge`` (habridge.py, docs/home-assistant.md): one fold for each group, one row for each interface of the Plugin API,
-   a field for the entity of Home Assistant and a line saying what it delivers right now. The script habridge.js asks for the entities and the readings. #}
-{% macro status(row) -%}
-<p class="hb-st" data-hb-status data-level="{{ row.status.level }}"><i class="av-dot {{ row.status.level if row.status.level in ('ok', 'warn', 'bad') }}" aria-hidden="true"></i><b>{{ row.status.text }}</b>{% if row.status['from'] %} <small>{{ row.status['from'] }}</small>{% endif %}</p>
-{%- endmacro %}
-{% macro entity_field(name, row, slot, label) -%}
-<span class="fld hb-fld"><input type="text" name="{{ name }}" value="{{ row.entity }}" placeholder="{{ _('hab.placeholder') }}" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="{{ label }}" data-hb-entity data-slot="{{ slot }}"><button type="button" class="fld-act" data-hb-pick aria-label="{{ _('hab.choose') }}" title="{{ _('hab.choose') }}">{{ icon('magnify', 18) }}</button></span>
-{%- endmacro %}
-{% macro options(s, row, prefix) -%}
-{# The attribute stands OPEN under the entity as soon as one is chosen (people with an attribute-rich tracker look for exactly this) and offers the attributes the entity has,
-   as the field of the entity offers entities; unit, factor and the rest stay folded. #}
-{% set extra = s.number or s.flag or s.state or s.fault or (s.kind == 'position' and s.key == 'position') %}
-{% set hint = '' if s.kind == 'alarm' else ('hab.opt.hint_number' if s.number else ('hab.opt.hint_track' if s.kind == 'position' and s.key == 'position' else ('hab.opt.hint_state' if s.state else ('hab.opt.hint_fault' if s.fault else ('hab.opt.hint_label' if s.kind == 'label' else 'hab.opt.hint_flag'))))) %}
-<div class="hb-opts"{{ ' hidden' if not row.entity }}>
-  <div class="hb-attr">
-    <label for="hb-at-{{ prefix }}">{{ _('hab.opt.attribute') }}</label>
-    <span class="fld hb-fld"><input type="text" id="hb-at-{{ prefix }}" name="{{ prefix }}attribute" value="{{ row.opts.attribute if row.opts.attribute is defined else '' }}" maxlength="64" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="{{ _('hab.opt.attribute_ph') }}" data-hb-attr><button type="button" class="fld-act" data-hb-pick aria-label="{{ _('hab.choose_attr') }}" title="{{ _('hab.choose_attr') }}">{{ icon('magnify', 18) }}</button></span>
-  </div>
-  {% if extra %}
-  <details class="hb-more">
-  <summary>{{ icon('cog', 14) }}<span>{{ _('hab.options') }}</span></summary>
-  <div class="hb-og">
-    {% if s.number %}
-    <label>{{ _('hab.opt.unit') }}<select name="{{ prefix }}unit"><option value="auto">{{ _('hab.opt.unit_auto') }}</option><option value="raw" {{ 'selected' if row.opts.unit == 'raw' }}>{{ _('hab.opt.unit_raw') }}</option>{% for u in s.units %}<option value="{{ u }}" {{ 'selected' if row.opts.unit == u }}>{{ u }}</option>{% endfor %}</select></label>
-    <label>{{ _('hab.opt.scale') }}<input type="text" inputmode="decimal" name="{{ prefix }}scale" value="{{ row.opts.scale if row.opts.scale is defined else '' }}" maxlength="14" autocomplete="off" placeholder="1"></label>
-    <label>{{ _('hab.opt.offset') }}<input type="text" inputmode="decimal" name="{{ prefix }}offset" value="{{ row.opts.offset if row.opts.offset is defined else '' }}" maxlength="14" autocomplete="off" placeholder="0"></label>
-    {% elif s.flag %}
-    <label>{{ _('hab.opt.yes') }}<input type="text" name="{{ prefix }}yes" value="{{ row.yes }}" maxlength="200" autocomplete="off" spellcheck="false" placeholder="{{ _('hab.opt.yes_ph') }}"></label>
-    <label>{{ _('hab.opt.above') }}<input type="text" inputmode="decimal" name="{{ prefix }}above" value="{{ row.opts.above if row.opts.above is defined else '' }}" maxlength="14" autocomplete="off" placeholder="0"></label>
-    {% if s.kind == 'warning' %}<label class="hb-wide">{{ _('hab.opt.text') }}<input type="text" name="{{ prefix }}text" value="{{ row.opts.text if row.opts.text is defined else '' }}" maxlength="120" autocomplete="off" placeholder="{{ _('hab.opt.text_ph') }}"></label>{% endif %}
-    {{ switch_row(prefix ~ 'invert', _('hab.opt.invert'), row.opts.invert) }}
-    {% elif s.state %}
-    {% for st in s.states %}<label class="hb-wide">{{ _('hab.opt.words_' ~ st) }}<input type="text" name="{{ prefix }}w_{{ st }}" value="{{ row.words.get(st, '') }}" maxlength="200" autocomplete="off" spellcheck="false"></label>{% endfor %}
-    {% elif s.fault %}
-    {{ switch_row(prefix ~ 'invert', _('hab.opt.invert'), row.opts.invert) }}
-    {% elif s.kind == 'position' and s.key == 'position' %}
-    {{ switch_row(prefix ~ 'track', _('hab.opt.track'), row.opts.track) }}
-    {% endif %}
-  </div>
-  {% if hint %}<p class="hint">{{ icon('info', 14) }} {{ _(hint) }}</p>{% endif %}
-  </details>
-  {% else %}
-  {% if hint %}<p class="hint">{{ icon('info', 14) }} {{ _(hint) }}</p>{% endif %}
-  {% endif %}
-</div>
-{%- endmacro %}
-{% macro hb_switch(s) -%}
-{# The switch of an interface, at the right end of its line: Yes = it comes from Home Assistant (the field for the entity opens), No = it does not (nothing is read,
-   the interface stays free for other sources). An interface another plugin holds has no switch: it says who holds it. #}
-{% if s.taken %}<p class="hb-held">{{ icon('lock', 14) }} {{ _('hab.taken', name=s.taken) }}</p>
-{% else %}<label class="hb-sw"><span class="nm-state"><i class="y">{{ _('iface.on') }}</i><i class="n">{{ _('iface.off') }}</i></span><span class="switch"><input type="checkbox" name="on.{{ s.key }}" value="1" {{ 'checked' if s.on }} aria-label="{{ _('hab.switch', name=s.label) }}" data-hb-on><span></span></span></label>{% endif %}
-{%- endmacro %}
-{% macro value_row(s) %}
-{% set row = s.row %}{% set field = 'e.' ~ s.key %}
-<div class="hb-row sub-card{{ ' hb-taken' if s.taken }}" data-hb-slot="{{ s.key }}">
-  <div class="hb-top"><div class="hb-h"><b>{{ s.label }}</b>{% if s.unit %}<small>{{ s.unit }}</small>{% endif %}{% if not s.taken %}<span class="hb-saved" role="status" data-hb-saved></span>{% endif %}</div>{{ hb_switch(s) }}</div>
-  {% if s.help %}<p class="hint hb-help">{{ icon('info', 14) }} {{ s.help }}</p>{% endif %}
-  {% if not s.taken %}<div class="hb-in">
-    {{ entity_field(field, row, s.key, s.label) }}
-    {{ status(row) }}
-    {% if row.trip %}<p class="hb-trip" data-level="{{ row.trip.level }}" data-hb-trip><i class="av-dot {{ row.trip.level if row.trip.level in ('ok', 'warn', 'bad') }}" aria-hidden="true"></i><b>{{ row.trip.text }}</b></p>{% endif %}
-    {% if hb_errors.get(field) %}<p class="field-err">{{ icon('alert', 14) }} {{ hb_errors[field] }}</p>{% endif %}
-    {% if not s.command %}{{ options(s, row, 'o.' ~ s.key ~ '.') }}{% endif %}
-  </div>{% endif %}
-</div>
-{% endmacro %}
-{% macro list_row(s, i, row) %}
-{% set field = 'l.' ~ s.key ~ '.' ~ i ~ '.e' %}
-<div class="hb-lrow" data-hb-lrow>
-  <div class="hb-lhead">
-    <input type="text" class="hb-n" name="l.{{ s.key }}.{{ i }}.n" value="{{ row.name }}" list="hb-names-{{ s.key }}" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="{{ _('hab.row_name') }}" aria-label="{{ _('hab.row_name') }}">
-    <button type="button" class="lf-del" data-hb-del aria-label="{{ _('btn.delete') }}" title="{{ _('btn.delete') }}">{{ icon('close', 16) }}</button>
-  </div>
-  {{ entity_field(field, row, s.key, s.label) }}
-  {{ status(row) }}
-  {% if hb_errors.get(field) %}<p class="field-err">{{ icon('alert', 14) }} {{ hb_errors[field] }}</p>{% endif %}
-  {{ options(s, row, 'l.' ~ s.key ~ '.' ~ i ~ '.') }}
-</div>
-{% endmacro %}
-{% macro list_block(s) %}
-{% set empty = {'entity': '', 'name': '', 'opts': {}, 'yes': '', 'status': {'level': 'idle', 'text': '', 'from': ''}} %}
-<div class="hb-row sub-card hb-list{{ ' hb-taken' if s.taken }}" data-hb-slot="{{ s.key }}">
-  <div class="hb-top"><div class="hb-h"><b>{{ s.label }}</b>{% if not s.taken %}<span class="hb-saved" role="status" data-hb-saved></span>{% endif %}</div>{{ hb_switch(s) }}</div>
-  {% if s.help %}<p class="hint hb-help">{{ icon('info', 14) }} {{ s.help }}</p>{% endif %}
-  {% if not s.taken %}<div class="hb-in">
-    <div class="hb-lrows" data-hb-list="{{ s.key }}" data-next="{{ s.rows|length + s.spare }}" data-max="16">
-      {% for row in s.rows %}{{ list_row(s, loop.index0, row) }}{% endfor %}
-      {% for k in range(s.spare) %}{{ list_row(s, s.rows|length + k, empty) }}{% endfor %}
-      <template data-hb-tpl>{{ list_row(s, '#', empty) }}</template>
+{% from "_addon_fields.html" import pick_menu with context %}
+{% from "_macros.html" import icon, help_link with context %}
+{% from "_habridge_macros.html" import options, status with context %}
+{# The page of a plugin with ``bridge`` (habridge_rows.py, docs/home-assistant.md): a list of rows. A row says which entity of Home Assistant fills which
+   channel of the car; it opens in place and is saved by itself. The script habridge.js does the list of entities, the values and the saving. #}
+{% macro hb_row(r, uid) %}
+<div class="it-row sub-card it-own it-c hb-row" data-hb-row="{{ r.key }}">
+  <div class="it-top" data-hb-head><span class="it-h"><b data-hb-title>{{ r.name or _('hab.new_row') }}</b><small data-hb-sub>{{ (r.friendly ~ ' → ' ~ r.channel) if r.key else '' }}</small></span><button type="button" class="it-more" aria-expanded="false" aria-label="{{ _('hab.open_row') }}" title="{{ _('hab.open_row') }}">{{ icon('chevron-down', 20) }}</button></div>
+  {% if r.key %}{{ status(r.status) }}{% endif %}
+  {% if r.key == 'position' and hb.trip %}<p class="hb-trip" data-level="{{ hb.trip.level }}" data-hb-trip><i class="av-dot {{ hb.trip.level if hb.trip.level in ('ok', 'warn', 'bad') }}" aria-hidden="true"></i><b>{{ hb.trip.text }}</b></p>{% endif %}
+  <form class="it-in hb-edit" data-hb-edit autocomplete="off" novalidate>
+    <input type="hidden" name="old" value="{{ r.key }}">
+    <label class="it-f">{{ _('hab.f_name') }}<input type="text" name="name" value="{{ r.name }}" maxlength="60"></label>
+    <div class="it-f hb-pickf"><span>{{ _('hab.f_entity') }}</span><span class="fld hb-fld"><input type="text" name="entity" value="{{ r.entity }}" placeholder="{{ _('hab.f_search') }}" maxlength="120" autocapitalize="none" spellcheck="false" aria-label="{{ _('hab.f_entity') }}" data-hb-entity data-slot="{{ r.slot.key if r.slot else '' }}"><button type="button" class="fld-act" data-hb-pick aria-label="{{ _('hab.choose') }}" title="{{ _('hab.choose') }}">{{ icon('magnify', 18) }}</button></span></div>
+    <div class="hb-io"><span class="raw-cap">{{ _('hab.f_raw') }}</span><div class="jin raw-jin"><div class="raw-val" data-hb-raw>{{ r.raw or '–' }}</div></div></div>
+    <div class="conv hb-conv" data-hb-jinjaf{{ ' hidden' if r.slot and not r.slot.jinja }}>
+      <div class="conv-h"><span class="conv-t">{{ _('hab.f_jinja') }}</span><a class="jin-help" href="https://jinja.palletsprojects.com/en/stable/templates/#expressions" target="_blank" rel="noopener noreferrer" title="{{ _('rules.help') }}">{{ _('rules.help_short') }} {{ icon('open-in-new', 14) }}</a></div>
+      <div class="jin"><span class="jin-a" aria-hidden="true">{{ '{{' }}</span><input name="jinja" value="{{ r.jinja }}" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="{{ _('hab.f_jinja') }}" placeholder="{{ _('rules.example') }}"><span class="jin-a" aria-hidden="true">{{ '}}' }}</span>{{ pick_menu([('ex.g_state', [('| word in ["charging"]', 'ex.words'), ('| truth', 'ex.truth'), ('| truth == false', 'ex.not')])]) }}</div>
+      <p class="hb-attrs" data-hb-attrs{{ ' hidden' if not r.attrs }}>{% for a in r.attrs or [] %}<button type="button" class="hb-attr-add" data-hb-add-attr="{{ a }}">attr['{{ a }}']</button>{% endfor %}</p>
     </div>
-    <datalist id="hb-names-{{ s.key }}">{% for n in s.names %}<option value="{{ n }}">{{ _('hab.name.' ~ n) }}</option>{% endfor %}</datalist>
-    <div class="hb-add"><button type="button" class="small" data-hb-add>{{ icon('plus', 16) }}<span>{{ _('hab.add_row') }}</span></button></div>
-  </div>{% endif %}
+    <div class="hb-io"><span class="raw-cap">{{ _('hab.f_out') }}</span><div class="jin raw-jin"><div class="raw-val" data-hb-out data-level="{{ r.status.level }}">{{ r.status.text or '–' }}</div></div></div>
+    <label class="it-f">{{ _('hab.f_channel') }}<select name="channel" data-hb-channel data-pick data-free-word="{{ _('iface.free') }}" data-busy-word="{{ _('iface.busy') }}" data-close="{{ _('btn.close') }}" data-clear="{{ _('iface.clear') }}" data-on="{{ _('iface.on') }}"><option value="{{ r.key }}" selected>{{ r.channel or _('iface.off') }}</option></select></label>
+    <div data-hb-opts>{% if r.slot %}{{ options(r.slot, r, uid) }}{% endif %}</div>
+    <p class="hb-note" role="status" data-hb-note></p>
+    <div class="hb-acts"><button type="button" class="button danger" data-hb-del{{ ' data-new' if not r.key }}>{{ icon('delete-outline', 18) }}<span>{{ _('btn.delete') }}</span></button><button type="submit" class="button primary hb-save" data-hb-save disabled>{{ icon('check', 18) }}<span>{{ _('addon.save_short') }}</span></button></div>
+  </form>
 </div>
 {% endmacro %}
 {% if not hb_manage %}
@@ -100,38 +32,34 @@
   <p class="hint">{{ icon('info', 14) }} {{ _('hab.admin_only') }}</p>
 </section>
 {% else %}
-<form method="post" action="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/bridge" class="hb-form set-form" id="hbform" data-hb-form
-      data-preview="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/bridge/preview" data-entities="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/bridge/entities"
-      data-saved="{{ _('hab.saved_auto') }}" data-all="{{ _('hab.show_all') }}" data-none="{{ _('hab.no_entities') }}" data-noha="{{ _('hab.no_ha') }}"
-      data-attributes="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/bridge/attributes" data-noattr="{{ _('hab.no_attributes') }}">
-  <input type="hidden" name="menu" value="1">  {# the page has a switch for every interface: only what is switched on is read (habridge._wanted) #}
+{% set root = base ~ '/v/' ~ v.slug ~ '/' ~ addon.kind ~ 's/' ~ addon.id ~ '/bridge' %}
+<div class="hb-form set-form" data-hb data-root="{{ root }}" data-none="{{ _('hab.no_entities') }}" data-noha="{{ _('hab.no_ha') }}" data-all="{{ _('hab.show_all') }}" data-failed="{{ _('hab.failed') }}"
+     data-new="{{ _('hab.new_row') }}" data-pick="{{ _('iface.off') }}" data-busy="{{ _('hab.busy') }}" data-unsaved="{{ _('hab.unsaved') }}" data-saved="{{ _('hab.saved') }}"
+     data-ask="{{ _('hab.ask_del') }}" data-ask-title="{{ _('items.ask_del_title') }}" data-ask-ok="{{ _('items.del_ok') }}">
   <section class="card hb-intro">
     <h2>{{ icon('sitemap', 20) }} {{ _('hab.title') }}</h2>
-    {% if hb_errors %}<p class="flash err">{{ _('addon.fix_errors') }}</p>{% endif %}
+    {% if hb_errors %}<p class="flash err">{{ _('addon.fix_errors') }} {% for why in hb_errors.values()|unique %}{{ why }}{{ ' ' if not loop.last }}{% endfor %}</p>{% endif %}
     {% if hb_taken %}<p class="flash err">{{ _('hab.err_taken') }} {% for f, who in hb_taken.items() %}{{ f }} ({{ who }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
     <p class="hint">{{ icon('info', 14) }} {{ _('hab.intro') }}{{ help_link('connect-ha') }}</p>
   </section>
-  {% for g in hb.groups %}
-  <details class="card fgroup hb-group" id="hb-{{ g.id }}" {{ 'open' if g.open }}>
-    <summary><span class="mi-ic c{{ (loop.index0 % 6) + 1 }}">{{ icon(g.icon, 17) }}</span><span class="fg-t">{{ g.name }}<small>{{ _('hab.n_bound', n=g.bound, total=g.total) }}</small></span>{{ icon('chevron-down', 20) }}</summary>
-    <div class="hb-rows">
-      {% for s in g.slots %}{% if s.list %}{{ list_block(s) }}{% else %}{{ value_row(s) }}{% endif %}{% endfor %}
+  <section class="card">
+    <div data-ifp-box><template data-ifp-icons><span data-v="">{{ icon('plug', 17) }}</span>{% for g in hb.channels %}{% for o in g.options %}<span data-v="{{ o.key }}">{{ icon(o.icon, 17) }}</span>{% endfor %}{% endfor %}</template><div class="it-rows" data-hb-rows>{% for r in hb.rows %}{{ hb_row(r, 'r' ~ loop.index) }}{% endfor %}</div>
     </div>
-  </details>
-  {% endfor %}
-  {# the state of the connection and how often Home Assistant is asked: at the end, under the interfaces - what a person looks at once, not before every choice #}
+    <template data-hb-new>{{ hb_row({'key': '', 'name': '', 'entity': '', 'jinja': '', 'raw': '', 'channel': '', 'slot': none, 'status': {'level': 'idle', 'text': '', 'from': ''}}, 'new') }}</template>
+    <div class="it-adds"><button type="button" class="it-add" data-hb-add>{{ icon('plus', 18) }}<span>{{ _('btn.add') }}</span></button></div>
+  </section>
+  <template data-hb-channels><option value="" data-name="{{ _('iface.off') }}">{{ _('iface.off') }}</option>{% for g in hb.channels %}<optgroup label="{{ g.name }}">{% for o in g.options %}<option value="{{ o.key }}" data-used="{{ o.used }}" data-taken="{{ o.taken }}" data-by-row="{{ o.by }}" data-name="{{ o.label }}" data-group="{{ g.name }}" data-eg="{{ o.eg }}">{{ o.label }}</option>{% endfor %}</optgroup>{% endfor %}</template>
   <section class="card hb-conn">
     <h2>{{ icon('sync', 20) }} {{ _('hab.conn_title') }}</h2>
     <p class="hint hb-live" data-live="{{ 1 if hb.live else 0 }}">{{ icon('info', 14) }} {{ _('hab.live_on') if hb.live else _('hab.live_off', n=hb.seconds) }}</p>
     <p class="hint hb-warn" data-hb-noha{{ '' if not hb.ha else ' hidden' }}>{{ icon('info', 14) }} {{ _('hab.no_ha') }}</p>
     {% if hb.every %}
     <div class="hb-row sub-card">
-      <div class="hb-top"><div class="hb-h"><b>{{ hb.every.label }}</b></div><select name="every" aria-label="{{ hb.every.label }}">{% for o in hb.every.options %}<option value="{{ o.value }}" {{ 'selected' if o.value == hb.every_now }}>{{ o.label }}</option>{% endfor %}</select></div>
+      <div class="hb-top"><div class="hb-h"><b>{{ hb.every.label }}</b></div><select name="every" aria-label="{{ hb.every.label }}" data-hb-every>{% for o in hb.every.options %}<option value="{{ o.value }}" {{ 'selected' if o.value == hb.every_now }}>{{ o.label }}</option>{% endfor %}</select></div>
       {% if hb.every.help %}<p class="hint hb-help">{{ icon('info', 14) }} {{ hb.every.help }}</p>{% endif %}
     </div>
     {% endif %}
   </section>
   <div class="hb-panel" data-hb-panel hidden role="listbox" aria-label="{{ _('hab.choose') }}"></div>
-  {{ form_bar(label=_('addon.save_short')) }}
-</form>
+</div>
 {% endif %}

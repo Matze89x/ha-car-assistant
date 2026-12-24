@@ -4,7 +4,7 @@
 // The list of Plugin API channels of an own row (items.py, select[data-pick]): the select stays in the form (it is what is saved, and the page works without
 // this script); here it is hidden and a field with a list below it stands in its place - one heading per group, then ONE line per channel: its name, after it
 // in small letters its own name (cut with "..." when the line is too long), at the right "open" or "occupied" ("connected" on the row that is chosen). An occupied
-// channel (a disabled option) is dimmed and cannot be picked.
+// channel (a disabled option) is dimmed and cannot be picked, and every channel says at the right whether it is open or occupied.
 (function () {
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text) { e.textContent = text; } return e; }
   // Which channels the rows of this page take now: the picked ones (a row of the catalogue only while it says Yes) and the fixed one of a row that is on.
@@ -76,7 +76,7 @@
     select.parentNode.insertBefore(box, select); box.appendChild(select); box.appendChild(btn); box.appendChild(clear);
     document.body.appendChild(pop);  // (outside the label of the field: a tap in the window must not press the field again)
     select.classList.add("ifp-native"); select.tabIndex = -1;
-    var last = null, holder = select.closest("[data-it-custom]"), icons = holder && holder.querySelector("template[data-ifp-icons]");
+    var last = null, holder = select.closest("[data-it-custom], [data-ifp-box]"), icons = holder && holder.querySelector("template[data-ifp-icons]");
     function chip(value) {  // the chip of the channel, in one of the seven colours of the chips
       var i = 0, c = el("span", "mi-ic ifp-ic"), all = icons ? icons.content.children : [];
       for (; i < all.length; i += 1) { if (all[i].getAttribute("data-v") === value) { break; } }
@@ -124,6 +124,12 @@
         r.title = why;  // (who holds it: the tooltip)
         r._lock.textContent = why ? "\uD83D\uDD12 " + why : ""; r._lock.hidden = !why;
         if (r._by) { r._by.hidden = off; }
+        var free = select.getAttribute("data-free-word");  // every channel says at the right whether it is free or occupied
+        if (free && r._tag) {
+          var chosen = value === select.value;
+          r._tag.className = "ifp-tag " + (chosen ? "me" : off ? "busy" : "free");
+          r._tag.textContent = chosen ? "\u2713 " + (select.getAttribute("data-on") || "") : off ? select.getAttribute("data-busy-word") : free;
+        }
       });
     }
     function show() {
@@ -167,7 +173,7 @@
     btn.addEventListener("click", function () { if (pop.hidden) { open(); } else { close(); } });
     select.addEventListener("change", function () {  // the head of an own row is named after the channel picked, at once
       var own = select.closest(".it-own.it-c"), head = own && own.querySelector(":scope > .it-top"), o = select.options[select.selectedIndex];
-      if (!head) { return; }
+      if (!head || own.hasAttribute("data-hb-row")) { return; }  // (a row of the Home Assistant plugin is named by the person: habridge.js)
       var name = head.querySelector(".it-h b"), old = head.querySelector(":scope > .mi-ic");
       if (!name) {  // (the person names this row: only the chip follows the channel)
         var own_chip = head.querySelector(".it-chip"), none = head.querySelector("template[data-ico-none]");
@@ -188,6 +194,7 @@
     x.addEventListener("click", function () { close(); btn.focus(); });
     pop.addEventListener("click", function (event) { if (event.target === pop) { close(); } });  // (a tap beside the window)
     pop.addEventListener("close", function () { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); });  // (Escape)
+    select._show = show;  // (a script that sets the value itself says so)
     show();
     held();
   }

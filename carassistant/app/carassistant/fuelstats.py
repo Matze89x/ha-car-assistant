@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import calendar
 import sqlite3
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -446,7 +446,8 @@ def expenses(conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, 
 def kilometres(
     conn: sqlite3.Connection, vehicle_id: int, group: str, count: int, today: date | None = None
 ) -> list[tuple[str, float | None]]:
-    """Kilometres driven per period (oldest first), from the highest odometer value known up to the end of each period; None = not known."""
+    """Kilometres driven per period (oldest first), from the highest odometer value known up to the end of each period, or the sum of the
+    recorded trips of the period where that is more (a car that sends no odometer); None = not known."""
     points: list[tuple[str, int]] = []
     for sql in (
         "SELECT date, odometer_km AS k FROM odometer WHERE vehicle_id = ?",
@@ -468,10 +469,32 @@ def kilometres(
 
     wins = windows(group, count, today)
     prev = odo_until(wins[0][1] - timedelta(days=1)) if wins else None
+
+    def trip_km(first: str, last: str) -> float:
+        return float(
+            conn.execute(
+                "SELECT COALESCE(SUM(COALESCE(distance_km, end_km - start_km)), 0) FROM trips WHERE vehicle_id = ? AND date BETWEEN ? AND ?",
+                (vehicle_id, first, last),
+            ).fetchone()[0]
+        )
+
+    # trip kilometres already shown since the last odometer step: the next step contains them
+    counted = 0.0
+    if wins and prev is not None:
+        n = bisect_left(highest, prev)
+        counted = max(
+            0.0, trip_km((date.fromisoformat(days[n]) + timedelta(days=1)).isoformat(), (wins[0][1] - timedelta(days=1)).isoformat())
+        )
     out: list[tuple[str, float | None]] = []
     for key, _a, end in wins:
         now = odo_until(end)
-        out.append((key, float(now - prev) if now is not None and prev is not None and now >= prev else None))
+        read = float(now - prev) if now is not None and prev is not None and now >= prev else None
+        driven = max(0.0, trip_km(_a.isoformat(), end.isoformat()))
+        if read is not None and now > prev:
+            read, counted = max(0.0, read - counted), 0.0
+        else:
+            counted += driven
+        out.append((key, max(read or 0.0, round(driven, 1)) if driven else read))
         if now is not None:
             prev = now
     return out

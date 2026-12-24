@@ -274,7 +274,17 @@ def _store(conn: sqlite3.Connection, vehicle_id: int, key: str, value: str, at: 
     before = row["value"] if row else None
     if at is not None and row and row["updated"] and at < row["updated"]:
         return False  # a measurement older than the one we have (a slow plugin, a second source of the same field): the newer value stays
-    if row and row["value"] == value and at is None:
+    drove = bool(  # "off" again, and a trip was driven since it was last said: this is a new stop, not the old one
+        key == "ignition"
+        and value == "off"
+        and row
+        and row["updated"]
+        and conn.execute(
+            "SELECT 1 FROM vehicle_track WHERE vehicle_id = ? AND trip_id > 0 AND ts > ? LIMIT 1",
+            (vehicle_id, (datetime.fromisoformat(row["updated"]) + timedelta(minutes=5)).isoformat(timespec="seconds")),
+        ).fetchone()
+    )
+    if row and row["value"] == value and at is None and not drove:
         stamp = row["updated"]
     else:
         stamp = at or _now()
@@ -791,6 +801,12 @@ def ingest_track(
             raise ApiError("invalid_value", "'ts' must be an ISO time like 2026-11-15T08:30:00Z.", 422) from exc
         rows.append((vehicle_id, ts, round(lat, 6), round(lon, 6), speed))
         timed.append(item.get("ts") is not None)
+    if len(rows) > 1 and not any(timed):  # without times a resend looks new: the very points stored last are that resend
+        last = conn.execute(
+            "SELECT lat, lon, speed_kmh FROM vehicle_track WHERE vehicle_id = ? ORDER BY id DESC LIMIT ?", (vehicle_id, len(rows))
+        ).fetchall()
+        if [tuple(r) for r in reversed(last)] == [tuple(row[2:5]) for row in rows]:
+            return 0
     if dedupe:
         seen, fresh = set(), []
         for row, has_time in zip(rows, timed, strict=True):
@@ -842,6 +858,11 @@ def _follow_track(conn: sqlite3.Connection, vehicle_id: int, point: tuple, at: s
             )
     if "speed_kmh" in free:
         _store(conn, vehicle_id, "speed_kmh", free["speed_kmh"], at)
+    elif (
+        point[4] is None and "position" in free and "speed_kmh" in claims.guard(conn, vehicle_id, {"speed_kmh": "0"}, caller)[0]
+    ):  # a newer position without a speed: an old speed is not the car's speed any more
+        before = (datetime.fromisoformat(point[1]) - timedelta(minutes=5)).isoformat(timespec="seconds")
+        conn.execute("DELETE FROM live WHERE vehicle_id = ? AND key = 'speed_kmh' AND updated < ?", (vehicle_id, before))
 
 
 def read_track(conn: sqlite3.Connection, vehicle_id: int, since: str | None, limit: int) -> list[dict]:
@@ -1948,6 +1969,10 @@ def _ingest(conn: sqlite3.Connection, vehicle_id: int, data: dict, source: str, 
             result["odometer_km"] = "stored"
         else:
             result["odometer_km"] = "ignored (not higher than the known reading)"
+        conn.execute(  # the car named its mileage now, also an unchanged one (summary.recent_odometer)
+            "INSERT OR REPLACE INTO plugin_state(vehicle_id, addon_id, grp, name, value, ts) VALUES(?, '', 'odometer', 'seen', ?, ?)",
+            (vehicle_id, str(round(km)), at or _now()),
+        )
 
     def keep(field: str, key: str, value: str) -> bool:
         kept = _store(conn, vehicle_id, key, value, at)

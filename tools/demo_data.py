@@ -130,6 +130,28 @@ def wallbox_live(conn: sqlite3.Connection, vid: int) -> None:
         )
 
 
+def _wallbox_at_rest(conn: sqlite3.Connection, vid: int) -> None:
+    """Every charging channel of a car that can be plugged in: what a wallbox says between two charges."""
+    for key, value in (
+        ("charge_state", "unplugged"),
+        ("charge_minutes_left", "0"),
+        ("charge_current_a", "0"),
+        ("charge_voltage_v", "231"),
+        ("charge_phases", "3"),
+        ("charge_current_limit_a", "16"),
+        ("charge_session_kwh", "14.8"),
+        ("charge_session_minutes", "125"),
+        ("charge_total_kwh", "4225.2"),
+        ("charge_temp_c", "21"),
+        ("charge_mode", "Solar"),
+        ("charge_fault", ""),
+    ):
+        conn.execute(
+            "INSERT OR IGNORE INTO live(vehicle_id, key, value, updated) VALUES(?,?,?,?)",
+            (vid, key, value, datetime.now(UTC).isoformat(timespec="seconds")),
+        )
+
+
 def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False) -> int:
     """Insert the demo vehicle with data in every module and return its id. ``phev``: a plug-in hybrid - petrol AND electricity (kWh) from a socket."""
     rnd = random.Random(7)  # noqa: S311 (fixed seed: the demo looks the same every time, not a secret)
@@ -463,6 +485,8 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
     _store(conn, vid, "brake_pad_warning", "no")
     _store(conn, vid, "coolant_low", "no")
     _store(conn, vid, "brake_fluid_low", "no")
+    if electric:
+        _store(conn, vid, "consumption_kwh", "16.8")
     _store(conn, vid, "consumption", "16.8" if electric else ("2.6" if phev else "5.4"))
     _store(conn, vid, "parking_brake", "yes")
     _store(conn, vid, "alarm_state", "armed")
@@ -555,6 +579,7 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
     _summaries_events_logs(conn, vid, electric, rnd, phev)
     _scans(conn, vid, electric)
     if electric or phev:
+        _wallbox_at_rest(conn, vid)
         _charging(conn, vid, rnd, phev=phev)
     _icon(vid)
     return vid

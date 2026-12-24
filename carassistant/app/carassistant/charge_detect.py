@@ -95,7 +95,7 @@ def seen(conn: sqlite3.Connection, vehicle_id: int, key: str, before, after, at=
                     _moment(at).isoformat(timespec="seconds"),
                     _level(conn, vehicle_id),
                     _level(conn, vehicle_id),
-                    summary.current_odometer(conn, vehicle_id),
+                    summary.recent_odometer(conn, vehicle_id, _moment(at)),
                     _live(conn, vehicle_id, "charge_total_kwh"),
                 ),
             )

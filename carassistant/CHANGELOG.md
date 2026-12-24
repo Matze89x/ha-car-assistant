@@ -4,6 +4,14 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.11 Beta
+- **New:** The Home Assistant plugin page is a list of rows: name, entity, raw value, Jinja correction, output, channel. What was bound before is there as rows and reads the same.
+- **Changed:** Home Assistant rows take one Jinja correction instead of the attribute and option fields; an older setting that cannot be written that way stays as it is.
+- **Changed:** The channel list of every plugin says whether a channel is open or occupied; every channel is explained.
+- **New:** Lights (all and each one), every single door and window and the plugins' own values are sensors in Home Assistant.
+- **Important bug fixes:** kilometres of a month or year without an odometer; a noticed refuel or charge no longer takes an old mileage; trip computer values only go to the drive they belong to; an old speed or *parked since* no longer stays.
+- **For testers:** the demo cars have every charging value.
+
 ## 0.9.10 Beta
 - **New:** Single lights (low beam, high beam, hazard lights, parking lights, fog lights) are channels a plug-in can take and you can choose, like one door.
 - **Fixed:** Diagnosis: the reason a plug-in gives shows while the search waits; a report from the offline time no longer counts as the answer; the mileage of a report updates the odometer; the live page is not empty after a search without a result; *Send again* no longer starts a full search after a quick one.

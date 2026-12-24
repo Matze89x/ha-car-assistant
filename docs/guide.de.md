@@ -1094,6 +1094,8 @@ Die Kästen über den Knöpfen nennen die neueste bekannte Version, wann zuletzt
 3. *Was gesendet wird* (Klappe) wählt die Gruppen: Werte vom Auto, Wartung und Termine, Verbrauch und Tankkosten, mehr Statistiken, die Position auf der Karte von Home Assistant. Gesendet wird nur, was die App wirklich kennt; eine Gruppe, die du ausschaltest, verschwindet wieder aus Home Assistant.
 4. *Benachrichtigungen als Sensor* gibt jedem Auto den Sensor *Letzte Benachrichtigung* - siehe [Benachrichtigungen](#ohne-push-über-home-assistant).
 
+**Türen, Fenster, Lichter und eigene Werte:** Neben *Türen*, *Fenster* und *Lichter* (offen bzw. an, sobald irgendeines es ist) gibt es jede Tür, jedes Fenster und jedes Licht einzeln, sobald das Auto es meldet. Auch die eigenen Werte der Plugins werden Sensoren, benannt wie auf der Kachel *Fahrzeugdaten*; sie gehören zur Gruppe *Werte vom Auto* und verschwinden wieder, wenn ihr Plugin entfernt oder angehalten wird.
+
 **Ein Auto mit zwei Energien:** Die Sensoren der zweiten Energie heißen nach dem, was sie ist (*Ø Verbrauch Strom*, *Tankkosten Strom gesamt*; das Gas eines Autos mit Benzin und Gas behält *… Gas*). Ist die Gruppe Statistik eingeschaltet, kommen auch *Letzter Verbrauch Gas*, *Kosten je 100 km Gas* und *Tankkosten Gas gesamt* dazu. *Elektrische Reichweite* und *Stromverbrauch (Auto)* kommen, wenn das Auto sie meldet. Die Sensoren *Letzte Tankung* und *Menge der letzten Tankung* meinen immer den ersten Kraftstoff.
 
 *Prüfen und warten* (Klappe) hat vier Helfer, jeder mit seiner Erklärung neben dem Knopf:

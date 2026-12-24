@@ -4,6 +4,14 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.11 Beta
+- **Neu:** Die Seite des Home-Assistant-Plugins ist eine Liste von Zeilen: Name, Entität, Rohwert, Jinja-Korrektur, Ausgabe, Kanal. Bisher Gebundenes steht als Zeilen da und liest gleich.
+- **Geändert:** Home-Assistant-Zeilen haben eine Jinja-Korrektur statt Attribut- und Optionsfeldern; eine ältere Einstellung, die sich so nicht schreiben lässt, bleibt wie sie ist.
+- **Geändert:** Die Kanalliste jedes Plugins zeigt offen oder besetzt; jeder Kanal ist erklärt.
+- **Neu:** Lichter (gesamt und jedes einzeln), jede einzelne Tür und jedes Fenster und die eigenen Werte der Plugins sind Sensoren in Home Assistant.
+- **Wichtige Fehlerbehebungen:** Kilometer eines Monats oder Jahres ohne Tachostand; eine erkannte Tankung oder Ladung nimmt keinen alten Kilometerstand mehr; Bordcomputer-Werte gehen nur an die passende Fahrt; altes Tempo oder *geparkt seit* bleiben nicht stehen.
+- **Für Tester:** Die Demo-Autos haben alle Ladewerte.
+
 ## 0.9.10 Beta
 - **Neu:** Einzelne Lichter (Abblendlicht, Fernlicht, Warnblinker, Standlicht, Nebellicht) sind Kanäle, die ein Plugin belegen und du wählen kannst, wie eine einzelne Tür.
 - **Behoben:** Diagnose: Der Grund, den ein Plugin nennt, steht schon beim Warten da; ein Bericht aus der Offline-Zeit zählt nicht mehr als Antwort; der Kilometerstand eines Berichts aktualisiert den Tacho-Stand; die Live-Seite bleibt nach einer Suche ohne Ergebnis nicht leer; *Erneut senden* startet nach einer Schnellsuche keine Vollsuche mehr.

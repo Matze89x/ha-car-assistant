@@ -173,6 +173,8 @@ def has_channel(field_id: str, live: status.Live | None) -> bool:
     needs = CHANNELS.get(field_id)
     if not needs or live is None:
         return True
+    if field_id in ("lights", "handbrake") and "ignition" not in live:  # (both only speak with the ignition off)
+        return False
     return any(k in live or any(key.startswith(f"{k}.") for key in live) for k in needs)
 
 

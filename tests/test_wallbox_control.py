@@ -346,7 +346,12 @@ def test_only_administrators_press_the_buttons(client, home, monkeypatch):
 def test_the_command_rows_of_the_plugin_page_say_whether_the_entity_is_there_and_fits(client, home):
     vid, _slug, pk = car(client, home, **{"e.wb_ack": "sensor.wallbox_power"})
     page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
-    assert 'data-hb-slot="wb_allow"' in page and "Charging allowed (switch)" in page and "Acknowledge a fault (button)" in page
+    assert (
+        'data-hb-row="wb_ack"' in page
+        and '<option value="wb_allow"' in page
+        and "Charging allowed (switch)" in page
+        and "Acknowledge a fault (button)" in page
+    )
     states = json.loads(json.dumps(home.fake.states))
     ok = habridge.read(habridge.cat.BY_KEY["wb_allow"], "switch.wallbox_charging_allowed", {}, states)
     assert ok.ok and ok.value is None  # it reads nothing: it is there

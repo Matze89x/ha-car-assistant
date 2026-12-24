@@ -29,7 +29,7 @@ from . import (
     forget,
     glue,
     ha,
-    habridge,
+    habridge_rows,
     i18n,
     interfaces,
     linkmap_ui,
@@ -687,7 +687,7 @@ def _settings_page(
     hb = None
     if addon["m"].get("bridge") and manage:
         with db.tx() as conn:
-            hb = habridge.page_model(conn, addon, states, t, hb_typed, hb_slots)
+            hb = habridge_rows.page(conn, addon, states, t)
     from . import rawdata, rowsio, transform
     from .status import CHANNEL_SAMPLES  # ``status`` is the HTTP code here
 

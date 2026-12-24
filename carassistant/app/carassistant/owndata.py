@@ -3,6 +3,7 @@ describes them and grouped under the plugin that sends them (``cardata.py`` has 
 
 from __future__ import annotations
 
+import math
 import re
 import sqlite3
 
@@ -74,8 +75,12 @@ def rows(conn: sqlite3.Connection, vehicle_id: int, t: Translator, installed: li
                     continue
                 value = str(converted)
                 info["unit"], info["decimals"] = row["words"]["unit"], None  # (a tile's unit and decimals are meant for the raw value)
+        word = i18n.state_word(value, t)
+        plain = word is None and _number(value)
         out.append(
             {
+                "raw": value if plain else (word or value)[:250],  # (for Home Assistant: the number itself, its unit beside it)
+                "unit": (info.get("unit") or "") if plain else "",
                 "id": PREFIX + name,
                 "channel": sent.removeprefix(package.prefix) if sent and package else short,  # (a row: the address it sends under)
                 "icon": info["icon"] if isinstance(info.get("icon"), str) and info["icon"] in ICONS else "gauge",
@@ -256,6 +261,13 @@ def _raw(name: str) -> bool:
 
 def _words(part: str) -> str:
     return part.replace("_", " ").strip().capitalize()
+
+
+def _number(value: str) -> bool:
+    try:
+        return math.isfinite(float(value))
+    except ValueError:
+        return False
 
 
 def _natural(text: str) -> list:

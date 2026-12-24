@@ -4687,29 +4687,14 @@ input[type=color]:focus-visible { outline: 2px solid var(--accent-hi); outline-o
 .hb-intro .hint { margin: 0 0 10px; }
 .hb-intro .hint:last-child { margin-bottom: 0; }
 .hb-warn { color: var(--soon); }
-.hb-group > summary + .hb-rows { margin-top: 14px; }
-.hb-rows { display: grid; gap: var(--sp-win); }  /* every interface is a sub-window of its own: the same distance as between all windows */
-.hb-rows > .hb-row { margin-top: 0; }  /* (the gap of the grid spaces the sub-windows) */
 .hb-row { display: grid; gap: 8px; min-width: 0; }
 .hb-top { display: flex; align-items: center; gap: 12px; min-width: 0; }  /* the name at the left, the word Yes / No and the switch at the right */
 .hb-h { display: flex; flex: 1 1 auto; flex-flow: row wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
 .hb-h b { font-weight: 600; }
 .hb-h small { color: var(--muted); font-size: 12px; }
-.hb-in { display: grid; gap: 8px; min-width: 0; }
 .hb-row > .hb-help { margin: 0; font-size: 12px; }
-.hb-saved { font-size: 12px; font-weight: 600; color: var(--ok); }  /* shown for a moment after the page saved by itself */
-.hb-saved:empty { display: none; }
-.hb-row .hb-top .hb-sw { display: flex; flex-direction: row; align-items: center; gap: 12px; margin: 0 0 0 auto; flex: none; cursor: pointer; }
-.hb-sw .switch { display: block; margin: 0; flex: none; }
-.hb-sw .nm-state { min-width: 34px; text-align: right; }
-.hb-sw:has(input:checked) .nm-state .y { display: inline; }
-.hb-sw:has(input:checked) .nm-state .n { display: none; }
-.hb-row:has(> .hb-top .hb-sw input:checked) > .hb-top { padding-bottom: 12px; border-bottom: 1px solid var(--glass-b); }  /* Yes: a line between the name and the field below it (the line of the window itself) */
 .hb-top > select { flex: 0 1 220px; min-width: 120px; margin: 0; }  /* the choice stands at the right end of its line, like a switch */
 .hb-conn > .hb-row { margin-top: var(--sp-sub); }
-.hb-row:not(:has(> .hb-top .hb-sw input:checked)) > .hb-in { display: none; }
-.hb-row[data-hb-slot]:has(> .hb-top .hb-sw input:not(:checked)) > .hb-help { display: none; }  /* No: the note shows up only when the value is switched on (a held interface keeps its note: it has no switch) */  /* No: no field, nothing is read (a held interface has no switch and no field either) */
-.hb-held { margin: 0 0 0 auto; display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .hb-st { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; min-height: 18px; font-size: 13px; }
 .hb-st[data-level="idle"] { display: none; }
 .hb-st b { font-weight: 600; }
@@ -4740,6 +4725,41 @@ input[type=color]:focus-visible { outline: 2px solid var(--accent-hi); outline-o
 .hb-opts .hint { margin: 0; }
 .hb-panel { border: 1px solid var(--glass-b); border-radius: var(--r-s); background: var(--card2); max-height: 300px; overflow: auto; }
 .hb-panel[hidden] { display: none; }
+/* the rows of the Home Assistant plugin: closed a name and what it says, open the fields one under the other */
+.it-rows > .it-row.it-c.hb-row > .it-top { cursor: pointer; }
+.it-rows > .it-row.it-c.hb-row.is-open > .it-in { grid-template-columns: minmax(0, 1fr); gap: var(--sp-field); }
+.it-rows > .it-row.it-c.hb-row.is-open > [data-hb-status] { display: none; }
+.hb-pickf > span:first-child { display: block; margin-bottom: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.hb-io { display: grid; gap: 6px; min-width: 0; }  /* raw value and output: the boxes of a conversion (MMI Connect, .raw-jin) */
+.hb-io > .jin { min-height: 48px; box-sizing: border-box; }
+.hb-io .raw-val[data-level="ok"] { color: var(--ok); }
+.hb-io .raw-val[data-level="warn"] { color: var(--soon); }
+.hb-io .raw-val[data-level="bad"] { color: var(--accent-ink, var(--accent-hi)); }
+.hb-edit textarea { width: 100%; box-sizing: border-box; font-family: "Space Mono", ui-monospace, monospace; text-transform: none; letter-spacing: 0; }
+.hb-acts { display: flex; flex-wrap: nowrap; align-items: stretch; justify-content: flex-end; gap: 10px; padding-top: var(--sp-win); border-top: 1px solid var(--glass-b); margin-inline: calc(-1 * var(--bleed)); padding-inline: var(--bleed); }  /* one line: delete and the red save */
+.hb-acts > button { flex: 0 1 auto; width: auto; min-width: 0; margin: 0; white-space: nowrap; }
+.hb-note { margin: 0; color: var(--muted); font-size: 13px; }
+.hb-note:empty { display: none; }
+.hb-save:disabled { opacity: .45; filter: grayscale(1); cursor: not-allowed; }
+.hb-conv[hidden] { display: none; }
+.hb-acts > [data-hb-del] { margin-right: auto; }  /* Delete at the left edge, Save at the right */
+.hb-rules { display: grid; gap: 6px; margin: 0; padding-left: calc(var(--ico-slot) + var(--ico-gap)); list-style: none; }  /* (the rules of a trip, under the explanation, on its text column) */
+.hb-edit > [data-hb-opts]:not(:has(.hb-what, .hb-opts:not([hidden]) > :not([type="hidden"]))) { display: none; }  /* (nothing to show under the channel: no empty line in the grid, else the distance doubles) */
+.hb-edit .hb-fld, .hb-conv > .jin { height: 48px; min-height: 0; box-sizing: border-box; }  /* every box of the row is 48 px high */
+.hb-edit .hb-fld > input, .hb-conv > .jin > input { height: 100%; min-height: 0; margin: 0; }
+.hb-conv > .hb-attrs { order: 4; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.hb-conv > .hb-attrs[hidden] { display: none; }
+/* a line through the whole row where options or attributes begin, the one distance above and below it */
+.hb-edit .hb-opts:not([hidden]):has(> :not([type="hidden"])) { margin-inline: calc(-1 * var(--bleed)); padding: var(--sp-win) var(--bleed) 0; border-top: 1px solid var(--glass-b); }
+.hb-edit .hb-what + .hb-opts { margin-top: var(--sp-win); }
+.hb-edit .hb-opts:not(:has(> :not([type="hidden"]))) { display: none; }  /* (only the hidden older settings in it: no empty box that doubles the distance; they are sent all the same) */
+.hb-form .it-rows > .it-row.hb-row.it-c.sub-card.is-open > .it-in.hb-edit { padding-top: var(--sp-win); margin-top: calc(var(--sp-win) - 8px); }  /* the line under the head: the one distance above and below it, too */
+.hb-form .hb-edit .hb-opts > label.nm-row.sw-row { min-height: 0; padding-block: 0; align-items: flex-start; }  /* the switch begins AT the distance, its row adds no air of its own */
+.hb-conv > .hb-attrs:not([hidden]) { margin: calc(var(--sp-win) - 8px) calc(-1 * var(--bleed)) 0; padding: var(--sp-win) var(--bleed) 0; border-top: 1px solid var(--glass-b); }
+.hb-edit > .hb-conv:not([hidden]):has(> .hb-attrs:not([hidden])) + .hb-io { margin-inline: calc(-1 * var(--bleed)); padding: var(--sp-win) var(--bleed) 0; border-top: 1px solid var(--glass-b); }  /* (and where the attributes end) */
+.hb-attr-add { width: auto; min-height: 30px; margin: 0; padding: 4px 10px; border: 1px solid var(--glass-b); border-radius: var(--r-s); background: none; box-shadow: none; font-family: var(--mono, monospace); font-size: 12px; font-weight: 400; color: var(--ok); overflow-wrap: anywhere; }
+.hb-form [data-ifp-box] + template + .it-adds { margin-top: var(--sp-win); }
+.hb-form [data-ifp-box]:has(> .it-rows:empty) + template + .it-adds { margin-top: 0; }
 .hb-opt { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 0; padding: 8px 12px; border: 0; border-radius: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
 .hb-opt + .hb-opt { border-top: 1px solid var(--line); }
 .hb-opt:hover, .hb-opt:focus-visible { background: rgba(var(--fg-rgb), .07); outline: none; }
@@ -4750,11 +4770,6 @@ input[type=color]:focus-visible { outline: 2px solid var(--accent-hi); outline-o
 .hb-opt i { flex: 0 0 auto; max-width: 40%; font-style: normal; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hb-none { margin: 0; padding: 10px 12px; }
 label.check.hb-all { padding: 8px 12px; min-height: 0; align-items: center; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }  /* the foot of the list: its own padding (the general rule of a tick row has none at the sides) */
-.hb-lrows { display: grid; gap: 10px; }
-.hb-lrow { display: grid; gap: 8px; padding: 10px 12px; border-radius: var(--r-m); background: rgba(var(--fg-rgb), .04); border: 1px solid var(--glass-b); }  /* the look of a row of the lists of the app */
-.hb-lhead { display: flex; align-items: center; gap: 8px; }
-.hb-n { flex: 1 1 auto; min-width: 0; }
-.hb-add { margin-top: 10px; }
 
 /* Import of fill-ups from a CSV file (docs/guide.md): the choice of the column for each point, the rows that will be written, the page that says it worked */
 .fi-map small { min-height: 1.3em; font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; }  /* an example is written as it stands in the file */
@@ -5592,7 +5607,7 @@ form#aform .form-bar.is-idle { display: none; }  /* ... and under the sections o
 .it-c > .it-top > .it-h .it-on { color: var(--ok); }
 .it-c > .it-top > .it-h .it-off, .it-c:not(.it-own):has(> .it-top .it-sw input:not(:checked)) > .it-top > .it-h .it-on { display: none; }
 .it-c:not(.it-own):has(> .it-top .it-sw input:not(:checked)) > .it-top > .it-h .it-off { display: inline; }
-/* the list of channels: a chip per channel, the free ones carry no badge, the chosen one is green */
+/* the list of channels: a chip per channel, every one says open or occupied, the chosen one is green */
 .ifp-row { justify-content: flex-start; min-height: 40px; }
 .ifp-ic { flex: 0 0 auto; width: 28px; height: 28px; border: 0; border-radius: var(--r-s); }
 .ifp-ic.is-none { visibility: hidden; }
@@ -5600,6 +5615,10 @@ form#aform .form-bar.is-idle { display: none; }  /* ... and under the sections o
 .ifp-row.is-off .ifp-ic { opacity: .35; filter: grayscale(1); }
 .ifp-tag.me { color: var(--ok); background: none; margin-left: auto; }
 .ifp-tag:empty { display: none; }
+.ifp-tag.free, .ifp-tag.busy { margin-left: auto; }  /* free or occupied, at the right of every channel (data-free-word) */
+.ifp-tag.free { color: var(--ok); }
+.ifp-tag.busy { color: var(--soon); }
+.hb-attrs { display: block; overflow-wrap: anywhere; user-select: all; }
 .ifp-row.is-sel { background: rgba(var(--fg-rgb), .07); box-shadow: inset 3px 0 0 var(--ok); }
 .ifp-btn .ifp-ic { display: inline-grid; vertical-align: middle; margin-right: 10px; }
 .ifp-list .ifp-row { min-height: 0; padding-block: 3px; gap: 8px; }

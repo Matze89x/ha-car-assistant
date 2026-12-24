@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from itertools import pairwise
 
 from . import modules
@@ -63,6 +63,26 @@ def current_odometer(conn: sqlite3.Connection, vehicle_id: int) -> int | None:
         {"v": vehicle_id},
     ).fetchone()
     return int(row["km"]) if row and row["km"] is not None else None
+
+
+def recent_odometer(conn: sqlite3.Connection, vehicle_id: int, now: datetime | None = None) -> int | None:
+    """The odometer for an entry the app makes by itself (a noticed refuel or charge): the current value only while a reading of the last two
+    days stands behind it. An older one is not where the car is now, and a wrong mileage spoils the consumption."""
+    now = now or datetime.now(UTC)
+    since = (now - timedelta(days=2)).astimezone().date().isoformat()
+    seen = conn.execute(
+        "SELECT value, ts FROM plugin_state WHERE vehicle_id = ? AND addon_id = '' AND grp = 'odometer' AND name = 'seen'", (vehicle_id,)
+    ).fetchone()
+    current = current_odometer(conn, vehicle_id)
+    fresh = bool(seen and (seen["ts"] or "")[:10] >= since and current is not None and abs(int(seen["value"]) - current) <= 5)
+    for sql in (
+        "SELECT 1 FROM odometer WHERE vehicle_id = ? AND date >= ?",
+        "SELECT 1 FROM fuel WHERE vehicle_id = ? AND odometer_km IS NOT NULL AND date >= ?",
+        "SELECT 1 FROM service WHERE vehicle_id = ? AND odometer_km IS NOT NULL AND date >= ?",
+        "SELECT 1 FROM trips WHERE vehicle_id = ? AND end_km IS NOT NULL AND date >= ?",
+    ):
+        fresh = fresh or conn.execute(sql, (vehicle_id, since)).fetchone() is not None
+    return current if fresh else None
 
 
 MAX_JUMP_KM = 100_000  # since the last reading a car does not drive more than this

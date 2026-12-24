@@ -13,7 +13,6 @@ NOT_IN_PICTURE = {"place", "position", "street", "vin"}  # the place and the pos
 NOT_IN_MQTT = {
     "position",
     "warnings",
-    "lights",
     "tyre_pressure_bar",
     "vin",
     "measured_at",

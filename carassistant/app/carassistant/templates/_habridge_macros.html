@@ -1,0 +1,15 @@
+{% from "_macros.html" import icon, switch_row with context %}
+{% macro status(st) -%}
+<p class="hb-st" data-hb-status data-level="{{ st.level }}"><i class="av-dot {{ st.level if st.level in ('ok', 'warn', 'bad') }}" aria-hidden="true"></i><b>{{ st.text }}</b>{% if st['from'] %} <small>{{ st['from'] }}</small>{% endif %}</p>
+{%- endmacro %}
+{% macro options(s, row, uid) -%}
+{# What a value needs changed is said in ONE Jinja expression (habridge_jinja.py writes older fields that way). Here only what is no correction of a value,
+   and hidden what could not be written as an expression, so that saving keeps it. #}
+{% set key = 'hab.help.' ~ s.key %}{% if _(key) != key %}<p class="hint hb-what">{{ icon('info', 14) }} {{ _(key) }}</p>{% endif %}
+<div class="hb-opts"{{ ' hidden' if not row.entity or s.command }}>
+  {% for name, value in (row.keep or {}).items() %}<input type="hidden" name="{{ name }}" value="{{ value }}" data-hb-keep>{% endfor %}
+  {% if row.keep %}<p class="hint hb-kept">{{ icon('info', 14) }} {{ _('hab.kept') }}</p>{% endif %}
+  {% if s.kind == 'warning' %}<label class="it-f">{{ _('hab.opt.text') }}<input type="text" name="text" value="{{ row.opts.text if row.opts.text is defined else '' }}" maxlength="120" autocomplete="off" placeholder="{{ _('hab.opt.text_ph') }}"></label>{% endif %}
+  {% if s.kind == 'position' and s.key == 'position' %}{{ switch_row('track', _('hab.opt.track'), row.opts.track) }}<p class="hint">{{ icon('info', 14) }} {{ _('hab.opt.hint_track') }}</p><ul class="hint hb-rules"><li>{{ _('hab.trip_start') }}</li><li>{{ _('hab.trip_ign') }}</li><li>{{ _('hab.trip_none') }}</li><li>{{ _('hab.trip_drop') }}</li></ul>{% endif %}
+</div>
+{%- endmacro %}

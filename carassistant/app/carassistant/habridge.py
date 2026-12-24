@@ -26,7 +26,25 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
-from . import addons, claims, config, connectors, db, diag, energy, events, ha, halive, i18n, linkmap, modules, summary, trips
+from . import (
+    addons,
+    claims,
+    config,
+    connectors,
+    db,
+    diag,
+    energy,
+    events,
+    ha,
+    halive,
+    i18n,
+    linkmap,
+    modules,
+    rowsio,
+    summary,
+    transform,
+    trips,
+)
 from . import habridge_slots as cat
 from . import vin as vin_info
 
@@ -578,6 +596,8 @@ def read(slot: cat.Slot, entity: str, opts: dict, states: dict[str, dict] | None
         return Reading(problem="gone")
     at = connectors.moment(state.get("last_reported") or state.get("last_updated"))
     try:
+        if opts.get("jinja") and slot.kind in JINJA_KINDS:
+            state, opts = _corrected(state, opts)
         reading = READERS[slot.kind](slot, state, opts)
     except _Problem as exc:
         return Reading(problem=exc.problem, detail=exc.detail, at=at, hint=_hint(exc.problem, state, opts))
@@ -586,6 +606,64 @@ def read(slot: cat.Slot, entity: str, opts: dict, states: dict[str, dict] | None
         friendly = str((state.get("attributes") or {}).get("friendly_name") or "")
         reading.text = " ".join((opts.get("text") or friendly or name.replace("_", " ")).split())[: connectors.MAX_WARNING_TEXT]
     return reading
+
+
+JINJA_KINDS = ("number", "tyre", "coord", "bool", "closure", "warning", "text", "label", "state", "fault", "alarm")
+MAX_NAME = 60  # of the name a person gives a row
+
+
+BARE_ATTRIBUTE = re.compile(r"attr\['([A-Za-z0-9_]+)'\]")
+
+
+def _corrected(state: dict, opts: dict) -> tuple[dict, dict]:
+    """The state and the options a reader gets when the row has a correction (one Jinja expression, as everywhere in the app): the value is what the
+    expression makes of the state (or of the named attribute). What comes out is meant as it stands: the unit of the entity no longer converts it."""
+    rule = str(opts["jinja"])
+    bare = BARE_ATTRIBUTE.fullmatch(rule)
+    if bare:  # one attribute and nothing done to it: read as the attribute it is ("0042" stays "0042", yes / no as before)
+        return state, {**{k: v for k, v in opts.items() if k != "jinja"}, "attribute": bare[1]}
+    attrs = state.get("attributes") or {}
+    if re.search(r"\battr\b", rule) and not opts.get("attribute"):
+        value = state.get("state")  # (the expression reads an attribute: a state that says nothing does not matter by itself)
+    else:
+        value, _unit = _source(state, opts)
+    made, error = rowsio.convert(str(value), rule, attrs)
+    if error:
+        raise _Problem("jinja", error[:80])
+    if made is None:
+        raise _Problem("unavailable")
+    rest = {k: v for k, v in opts.items() if k not in ("jinja", "attribute")}
+    if isinstance(made, bool):  # the expression decided yes / no itself
+        made = "on" if made else "off"
+        rest = {**{k: v for k, v in rest.items() if k != "above"}, "yes": ["on"]}
+    kept = {k: attrs[k] for k in ("friendly_name", "device_class") if k in attrs}
+    return {**state, "state": str(made), "attributes": kept}, rest
+
+
+def own_fields(slot: cat.Slot, raw: dict) -> dict:
+    """The name and the correction of a row, as far as they are usable."""
+    out: dict = {}
+    name = " ".join(str(raw.get("name") or "").split())[:MAX_NAME]
+    if name:
+        out["name"] = name
+    rule = str(raw.get("jinja") or "").strip()
+    if rule and len(rule) <= transform.MAX_LENGTH + 6 and slot.kind in JINJA_KINDS:
+        rule = transform.expression(rule)
+        try:
+            transform.check(rule)
+        except ValueError:
+            return out
+        if rule:
+            out["jinja"] = rule
+    return out
+
+
+def _keep_own(old: dict[str, dict], rows: dict[str, dict]) -> None:
+    """A form that does not know names and corrections (the first form of this page) must not take them away: a row that keeps its entity keeps them."""
+    for key, row in rows.items():
+        before = old.get(key)
+        if before and before["entity"] == row["entity"]:
+            row["options"] = {**row["options"], **{k: v for k, v in before["options"].items() if k in ("name", "jinja")}}
 
 
 # ------------------------------------------------------------------ the bindings of an install
@@ -658,7 +736,7 @@ def clean_stored(slot_key, entity, options) -> dict | None:
             if name in connectors.CHARGE_STATES and isinstance(words, list):
                 form[f"x.w_{name}"] = ", ".join(str(w) for w in words)
     cleaned, why = parse_options(form, "x.", slot)
-    return {"entity": entity, "options": {} if why else cleaned}
+    return {"entity": entity, "options": {**({} if why else cleaned), **own_fields(slot, raw)}}
 
 
 def interval(addon: dict) -> int:
@@ -1317,6 +1395,17 @@ def live() -> bool:
     return _link is not None and _link.live
 
 
+def page_states() -> dict[str, dict] | None:
+    """Every entity for a page that shows them while somebody watches: what the live connection has heard lately lies over a look through the REST API that may
+    be older (the connection follows the entities that are bound); without that connection the look is a fresh one."""
+    link = _link
+    heard = link.states() if link is not None else None
+    if heard is None:
+        return ha.all_states()
+    states = ha.all_states(30.0)
+    return None if states is None else {**states, **heard}
+
+
 def _on_change(entity: str) -> None:
     """An entity of Home Assistant changed (called in the thread of the live connection)."""
     for pk in _watch.get(entity, ()):
@@ -1630,6 +1719,7 @@ def save(conn, addon: dict, form: dict, states: dict[str, dict] | None) -> tuple
     taken = claims.conflicts(conn, addon["vehicle_id"], addon["id"], fields_bound({k: {} for k in rows}))
     if taken:
         return {}, taken
+    _keep_own(bindings(conn, addon["id"]), rows)
     every = form.get("every")
     if every is not None and any(f["key"] == "every" for f in addon["m"].get("settings", [])):
         sub = addons.guide_manifest(addon, {"every"})
@@ -1663,6 +1753,7 @@ def autosave(conn, addon: dict, form: dict, states: dict[str, dict] | None) -> l
     if "_" in errors:
         return []
     old = bindings(conn, addon["id"])
+    _keep_own(old, rows)
 
     def shape(bound: dict[str, dict]) -> dict[str, tuple[str, str]]:
         return {k: (v["entity"], json.dumps(v["options"], sort_keys=True)) for k, v in bound.items()}

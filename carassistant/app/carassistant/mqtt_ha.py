@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -14,6 +15,7 @@ import threading
 import time
 from dataclasses import dataclass
 from datetime import date, datetime
+from pathlib import Path
 
 import paho.mqtt.client as mqtt
 
@@ -76,6 +78,9 @@ def _b(key, name, device_class=None, **kw) -> SensorDef:
     return SensorDef(key, name, component="binary_sensor", device_class=device_class, **kw)
 
 
+_PRIVATE = re.compile(r"(^|[._-])(vin|lat|lon|lng|latitude|longitude|position|gps|address|token|password|pin)($|[._-])", re.I)
+_VIN = re.compile(r"\b(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])(?=[A-HJ-NPR-Z0-9]*[0-9])[A-HJ-NPR-Z0-9]{17}\b")
+_SPOT = re.compile(r"-?\d{1,3}\.\d{4,}\s*[,;]\s*-?\d{1,3}\.\d{4,}")
 TYRES = (("fl", "front left"), ("fr", "front right"), ("rl", "rear left"), ("rr", "rear right"))
 
 # One curated list. The first block exists for every car; the rest ("live") appears by itself as soon as a plugin or a bound
@@ -102,6 +107,7 @@ SENSORS: tuple[SensorDef, ...] = (
     _b("locked", "Unlocked", "lock", live=True),
     _b("doors", "Doors", "door", live=True),
     _b("windows", "Windows", "window", live=True),
+    _b("lights", "Lights", "light", live=True),
     _b("parking_brake", "Parking brake", icon="mdi:car-brake-parking", live=True),
     _s("alarm_state", "Alarm system", icon="mdi:shield-car", live=True),
     _b("climate_on", "Climate", "running", icon="mdi:air-conditioner", live=True),
@@ -196,6 +202,26 @@ SENSORS: tuple[SensorDef, ...] = (
         for k, label in TYRES
     ),
 )  # fmt: skip
+# one door, one window, one light: its own entity, there once the car reports that part
+PART_NAMES = {  # channel -> (English, German, device class)
+    "doors.front_left": ("Door front left", "Tür vorne links", "door"),
+    "doors.front_right": ("Door front right", "Tür vorne rechts", "door"),
+    "doors.rear_left": ("Door rear left", "Tür hinten links", "door"),
+    "doors.rear_right": ("Door rear right", "Tür hinten rechts", "door"),
+    "doors.trunk": ("Trunk", "Kofferraum", "door"),
+    "doors.hood": ("Hood", "Motorhaube", "door"),
+    "windows.front_left": ("Window front left", "Fenster vorne links", "window"),
+    "windows.front_right": ("Window front right", "Fenster vorne rechts", "window"),
+    "windows.rear_left": ("Window rear left", "Fenster hinten links", "window"),
+    "windows.rear_right": ("Window rear right", "Fenster hinten rechts", "window"),
+    "windows.sunroof": ("Sunroof", "Schiebedach", "window"),
+    "lights.low_beam": ("Low beam", "Abblendlicht", "light"),
+    "lights.high_beam": ("High beam", "Fernlicht", "light"),
+    "lights.hazard": ("Hazard lights", "Warnblinker", "light"),
+    "lights.parking": ("Parking lights", "Standlicht", "light"),
+    "lights.fog": ("Fog lights", "Nebellicht", "light"),
+}
+SENSORS += tuple(_b(key, name, device_class, live=True) for key, (name, _de, device_class) in PART_NAMES.items())
 BY_KEY = {s.key: s for s in SENSORS}
 TRACKER_KEY = "position"  # the device tracker (the car on the Home Assistant map) - not a sensor, so not in SENSORS
 
@@ -235,6 +261,10 @@ NAMES_DE = {
     "Tyre pressure front left": "Reifendruck vorne links", "Tyre pressure front right": "Reifendruck vorne rechts",
     "Tyre pressure rear left": "Reifendruck hinten links", "Tyre pressure rear right": "Reifendruck hinten rechts",
 }  # fmt: skip
+
+
+NAMES_DE.update({name: german for name, german, _class in PART_NAMES.values()})
+NAMES_DE["Lights"] = "Lichter"
 
 
 def display_name(name: str) -> str:
@@ -297,7 +327,12 @@ def compute_values(conn: sqlite3.Connection, vehicle: sqlite3.Row, ref: date | N
         "locked": None if live.get("locked") not in ("locked", "unlocked") else ("ON" if live["locked"] == "unlocked" else "OFF"),
         "doors": _any_open(live.get("doors")),
         "windows": _any_open(live.get("windows")),
+        "lights": _any_open(live.get("lights")),
     }
+    for group in connectors.CLOSURE_PARTS:
+        flags = status.parse_flags(live.get(group))
+        for part in connectors.CLOSURE_PARTS[group]:
+            values[f"{group}.{part}"] = None if part not in flags else ("ON" if flags[part] else "OFF")
     for key in connectors.BOOLS:
         values[key] = yes_no(key)
     for _api, (live_key, _longest, _words) in connectors.TEXTS.items():  # the short texts (the wallbox state, place, street)
@@ -596,6 +631,74 @@ def discovery_payload(vehicle: sqlite3.Row, sensor: SensorDef) -> dict:
     return _without_none(payload)
 
 
+def own_channels(conn: sqlite3.Connection, vehicle_id: int) -> list[dict]:
+    """The plugins' own channels of a car as entities: ``[{"slot", "name", "value", "unit"}]``, named as the *Car data* tile names them."""
+    if "live" in config.ha_groups_off():
+        return []
+    from . import addons, i18n, owndata
+
+    rows = owndata.rows(conn, vehicle_id, i18n.translator(config.language()), addons.list_for(conn, vehicle_id))
+    vehicle = conn.execute("SELECT vin FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
+    vin = ((vehicle["vin"] if vehicle else "") or "").upper()
+    out = []
+    for r in rows:
+        name = r["id"].removeprefix(owndata.PREFIX)
+        value = str(r["raw"])
+        if _PRIVATE.search(name) or (vin and vin in value.upper()) or _VIN.search(value) or _SPOT.search(value):
+            continue  # who and where stays in the app: a retained message is readable by everyone on the broker
+        slot = "own_" + re.sub(r"[^a-z0-9_-]", "_", name.lower().replace(".", "__"))
+        if name != name.lower() or "__" in name or re.search(r"[^a-z0-9_.-]", name):  # two names could end up alike
+            slot += "_" + hashlib.blake2s(name.encode(), digest_size=3).hexdigest()
+        out.append({"slot": slot, "name": f"{r['group_label']}: {r['label']}", "value": value, "unit": r["unit"]})
+    return out
+
+
+def own_topic(vehicle_id: int, slot: str) -> str:
+    return f"{DISCOVERY_PREFIX}/sensor/{namespace()}_{vehicle_id}/{slot}/config"
+
+
+def own_payload(vehicle: sqlite3.Row, own: dict) -> dict:
+    return _without_none(
+        {
+            "name": own["name"],
+            "unique_id": f"{namespace()}_{vehicle['id']}_{own['slot']}",
+            "has_entity_name": True,
+            "state_topic": state_topic(vehicle["id"], own["slot"]),
+            "unit_of_measurement": own["unit"] or None,
+            "availability_topic": availability_topic(),
+            "device": _device(vehicle),
+            "origin": _origin(),
+        }
+    )
+
+
+def _own_file() -> Path:
+    return config.data_dir() / "mqtt_own.json"  # not a setting: publishing runs inside other people's database work and must not lock it
+
+
+def own_sent(vehicle_id: int) -> list[str]:
+    """Which own channels were announced for a car: they have to be taken back one by one."""
+    try:
+        data = json.loads(_own_file().read_text(encoding="utf-8")).get(str(vehicle_id), [])
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [s for s in data if isinstance(s, str)] if isinstance(data, list) else []
+
+
+def remember_own(vehicle_id: int, slots: list[str]) -> None:
+    try:
+        data = json.loads(_own_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    data = data if isinstance(data, dict) else {}
+    if slots:
+        data[str(vehicle_id)] = slots
+    else:
+        data.pop(str(vehicle_id), None)
+    with contextlib.suppress(OSError):
+        _own_file().write_text(json.dumps(data), encoding="utf-8")
+
+
 def tracker_payload(vehicle: sqlite3.Row) -> dict:
     """The car on the Home Assistant map: a device tracker whose position is read from one JSON attributes topic."""
     return _without_none(
@@ -831,6 +934,8 @@ class Publisher:
             for vid in vehicle_ids:
                 for sensor in SENSORS:
                     self._force(discovery_topic(vid, sensor), "")
+                for slot in own_sent(vid):
+                    self._force(own_topic(vid, slot), "")
                 self._force(tracker_topic(vid), "")
             self._paused_until = time.monotonic() + wait
         timer = threading.Timer(wait, self._after_rebuild)
@@ -877,11 +982,25 @@ class Publisher:
                         json.dumps(_without_none(extra or {}), sort_keys=True, ensure_ascii=False),
                     )
                 self._send(state_topic(vehicle["id"], sensor.key), "None" if value is None else value)
+            self._publish_own(conn, vehicle)
             if attrs and "position" not in config.ha_groups_off():
                 self._send(tracker_topic(vehicle["id"]), json.dumps(tracker_payload(vehicle), sort_keys=True))
                 self._send(attributes_topic(vehicle["id"]), json.dumps(attrs, sort_keys=True))
             else:
                 self._send(tracker_topic(vehicle["id"]), "")
+
+    def _publish_own(self, conn: sqlite3.Connection, vehicle: sqlite3.Row) -> None:
+        own = own_channels(conn, vehicle["id"])
+        before = own_sent(vehicle["id"])
+        now = [o["slot"] for o in own]
+        for slot in before:
+            if slot not in now:
+                self._send(own_topic(vehicle["id"], slot), "")  # its plugin is gone or says nothing any more
+        for o in own:
+            self._send(own_topic(vehicle["id"], o["slot"]), json.dumps(own_payload(vehicle, o), sort_keys=True, ensure_ascii=False))
+            self._send(state_topic(vehicle["id"], o["slot"]), o["value"])
+        if now != before:
+            remember_own(vehicle["id"], now)
 
     def remove_vehicle(self, vehicle_id: int) -> None:
         if not self._client or not self.connected:
@@ -889,6 +1008,8 @@ class Publisher:
         with self._lock:
             for sensor in SENSORS:
                 self._send(discovery_topic(vehicle_id, sensor), "")
+            for slot in own_sent(vehicle_id):
+                self._send(own_topic(vehicle_id, slot), "")
             self._send(tracker_topic(vehicle_id), "")
 
     def remove_all(self, conn: sqlite3.Connection) -> None:

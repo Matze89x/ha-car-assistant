@@ -1,15 +1,13 @@
-// The page of the Home Assistant plugin (habridge.py, docs/home-assistant.md): choose the entity of Home Assistant for every interface and see at once what it
-// delivers. The app asks Home Assistant, this page only asks the app (an administrator only): entities to choose from, the attributes of the chosen one (the
-// field Attribute offers them in the same list), and a reading of what is typed.
+// The page of the Home Assistant plugin (habridge_rows.py, docs/home-assistant.md): a list of rows. One row is open at a time: name, entity of Home Assistant,
+// what it says, a Jinja correction, what comes out, the channel of the car. Each row is saved by itself; Save waits until nothing is missing.
 (function () {
-  var form = document.querySelector("[data-hb-form]");
-  if (!form || !window.fetch) { return; }
-  var panel = form.querySelector("[data-hb-panel]");
-  var previewUrl = form.getAttribute("data-preview"), entitiesUrl = form.getAttribute("data-entities"), attributesUrl = form.getAttribute("data-attributes");
-  var T = { saved: form.getAttribute("data-saved") || "", all: form.getAttribute("data-all") || "", none: form.getAttribute("data-none") || "", noha: form.getAttribute("data-noha") || "", noattr: form.getAttribute("data-noattr") || "" };
-  var PICKABLE = "[data-hb-entity], [data-hb-attr]";  // the two fields that open the list: the entity, and the attribute of it
-  var active = null, showAll = false, typing = null, settling = null, asking = 0, checking = null, busy = false;
-  var ENTITY = /^[a-z][a-z0-9_]*\.[a-z0-9_]+$/i;  // what an entity of Home Assistant looks like: while only words are typed, the field is searching, not wrong
+  var page = document.querySelector("[data-hb]");
+  if (!page || !window.fetch) { return; }
+  var root = page.getAttribute("data-root"), list = page.querySelector("[data-hb-rows]"), panel = page.querySelector("[data-hb-panel]");
+  var T = {};
+  ["none", "noha", "all", "failed", "new", "pick", "busy", "unsaved", "saved", "ask", "ask-title", "ask-ok"].forEach(function (k) { T[k] = page.getAttribute("data-" + k) || ""; });
+  var PICKABLE = "[data-hb-entity]";  // the field that opens the list of entities
+  var active = null, showAll = false, typing = null, asking = 0, checking = 0;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -17,169 +15,280 @@
     if (text !== undefined && text !== null) { n.textContent = text; }
     return n;
   }
-
-  function isAttr(input) { return input.hasAttribute("data-hb-attr"); }
-
-  // the entity of the row a field belongs to (the attribute is read from it)
-  function entityOf(input) {
-    var box = input.closest(".hb-in, .hb-lrow");
-    return box && box.querySelector("[data-hb-entity]");
+  function q(node, sel) { return node.querySelector(sel); }
+  function all(node, sel) { return Array.prototype.slice.call(node.querySelectorAll(sel)); }
+  function rowOf(node) { return node.closest("[data-hb-row]"); }
+  function formOf(row) { return q(row, "[data-hb-edit]"); }
+  function body(row) { return new URLSearchParams(new FormData(formOf(row))); }
+  function send(url, data) {
+    return fetch(root + url, { method: "POST", body: data, credentials: "same-origin", headers: { "Accept": "application/json", "X-Requested-With": "fetch" } })
+      .then(function (r) { return r.json(); });
+  }
+  function get(url, as) {
+    return fetch(root + url, { credentials: "same-origin", headers: { "Accept": as ? "text/html" : "application/json" } })
+      .then(function (r) { return r.ok ? r[as || "json"]() : null; });
   }
 
-  // the options of a row are there once an entity is chosen
-  function syncOptions(input) {
-    var box = input.closest(".hb-in, .hb-lrow");
-    var options = box && box.querySelector(".hb-opts");
-    if (options) { options.hidden = !ENTITY.test(input.value.trim()); }
+  // ---- the list of channels: written once on the page, put into the select of the row that opens; what another row or plugin has cannot be chosen
+  function channels(row) {
+    var select = q(row, "[data-hb-channel]"), old = row.getAttribute("data-hb-row"), value = select.value;
+    if (select.getAttribute("data-full")) { return; }
+    select.textContent = "";
+    select.appendChild(q(page, "template[data-hb-channels]").content.cloneNode(true));
+    all(select, "option[value]").forEach(function (o) {
+      var used = o.getAttribute("data-used"), taken = o.getAttribute("data-taken");
+      if (o.value === old) { return; }  // (its own channel stays chosen, whatever else holds it: the app says so)
+      if (taken || used) { o.disabled = true; o.title = taken || o.getAttribute("data-by-row") || T.busy; }
+    });
+    select.value = value;
+    select.setAttribute("data-full", "1");
   }
 
-  // ---- what each field says (the line under it)
-  function setStatus(input, info) {
-    var box = input.closest(".hb-in, .hb-lrow");
-    var line = box && box.querySelector("[data-hb-status]");
+  // a button press and the position have nothing a correction could change
+  function jinjaField(row, key) { q(row, "[data-hb-jinjaf]").hidden = key.indexOf("wb_") === 0 || key === "position"; }
+  // what stands in the fields under More options, so that another channel keeps what both have
+  function typed(holder) {
+    var out = {};
+    all(holder, "input[name], select[name]").forEach(function (f) { out[f.name] = f.type === "checkbox" ? f.checked : f.value; });
+    return out;
+  }
+  function refill(holder, values) {
+    all(holder, "input[name], select[name]").forEach(function (f) {
+      if (!(f.name in values)) { return; }
+      if (f.type === "checkbox") { f.checked = values[f.name]; return; }
+      if (f.tagName === "SELECT" && !Array.prototype.some.call(f.options, function (o) { return o.value === values[f.name]; })) { return; }
+      f.value = values[f.name];
+    });
+  }
+
+  function fill(holder, nodes) {
+    holder.textContent = "";
+    nodes.forEach(function (n) { holder.appendChild(n); });
+  }
+
+  // old fields that have no expression are sent along - until the entity or the correction is another one
+  function kept(row) {
+    var entity = q(row, "[data-hb-entity]"), jinja = q(row, "input[name=jinja]");
+    var other = entity.value !== entity.defaultValue || (!!jinja && jinja.value !== jinja.defaultValue);
+    all(row, "[data-hb-keep]").forEach(function (f) { f.disabled = other; });
+  }
+  // the attributes the entity has, as the expression reads them
+  function attributes(row, names) {
+    var line = q(row, "[data-hb-attrs]");
     if (!line) { return; }
-    var level = info && info.level ? info.level : "idle";
-    line.setAttribute("data-level", level);
+    if (line.getAttribute("data-names") === (names || []).join(" ")) { return; }  // (the same buttons stay: a keyboard may stand on one)
+    line.setAttribute("data-names", (names || []).join(" "));
     line.textContent = "";
-    var dot = el("i", "av-dot" + (level === "ok" || level === "warn" || level === "bad" ? " " + level : ""));
-    dot.setAttribute("aria-hidden", "true");
-    line.appendChild(dot);
-    line.appendChild(el("b", "", info ? info.text : ""));
-    if (info && info.from) { line.appendChild(document.createTextNode(" ")); line.appendChild(el("small", "", info.from)); }
+    (names || []).forEach(function (n) {
+      var b = el("button", "hb-attr-add", "attr['" + n + "']");
+      b.type = "button";
+      b.setAttribute("data-hb-add-attr", n);
+      line.appendChild(b);
+    });
+    line.hidden = !(names || []).length;
   }
 
-  // the attribute of a row is being typed and is not one of the names of the list yet: nothing is said about the row until it is
-  function lookingFor(input) {
-    if (!active || !isAttr(active) || entityOf(active) !== input) { return false; }
-    var name = active.value.trim();
-    return name !== "" && !Array.prototype.some.call(panel.querySelectorAll(".hb-opt"), function (b) { return b.getAttribute("data-id") === name; });
+  // ---- one row is open; closing gives up what was not saved
+  function close() { panel.hidden = true; active = null; }
+  function fold(row, open) {
+    row.classList.toggle("is-open", open);
+    q(row, ".it-more").setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  function shut() {
+    close();
+    all(list, "[data-hb-row].is-open").forEach(function (row) {
+      if (!row.getAttribute("data-hb-row")) { row.remove(); return; }
+      var channel = q(row, "[data-hb-channel]");
+      if (row.hbSaved) { fill(q(row, "[data-hb-opts]"), row.hbSaved); row.hbSaved = null; }  // (before the reset: it puts these fields back, too)
+      formOf(row).reset();
+      channel.value = row.getAttribute("data-hb-row");
+      if (channel._show) { channel._show(); }
+      jinjaField(row, channel.value);
+      options(q(row, "[data-hb-entity]"));
+      kept(row);
+      q(row, "[data-hb-title]").textContent = q(row, 'input[name="name"]').value;
+      q(row, "[data-hb-save]").disabled = true;
+      q(row, "[data-hb-note]").textContent = "";
+      fold(row, false);
+    });
+  }
+  function open(row) {
+    shut();
+    channels(row);
+    fold(row, true);
+    if (window.carPick) { window.carPick(row); }  // (the list of channels with its icons, static/fields.js)
+    row.hbChannel = q(row, "[data-hb-channel]").value;
+    row.hbTyped = {};
+    row.setAttribute("data-first", body(row).toString());
+    check(row);
   }
 
-  // ---- the line about the trips under the tracker row: about the plugin as it is saved, so it goes while another tracker is typed
-  function setTrip(info) {
-    var line = form.querySelector("[data-hb-trip]");
-    if (!line) { return; }
-    var input = form.querySelector('input[name="e.position"]');
-    line.hidden = !info || (input && input.value.trim() !== input.defaultValue.trim());
-    if (line.hidden) { return; }
-    line.setAttribute("data-level", info.level);
-    line.textContent = "";
-    var dot = el("i", "av-dot" + (info.level === "ok" || info.level === "warn" || info.level === "bad" ? " " + info.level : ""));
-    dot.setAttribute("aria-hidden", "true");
-    line.appendChild(dot);
-    line.appendChild(el("b", "", info.text));
+  // ---- what the open row says
+  function check(row) {
+    if (!row.isConnected || !row.classList.contains("is-open")) { return; }
+    kept(row);
+    var mine = ++checking;
+    send("/row/preview", body(row)).then(function (data) {
+      if (mine !== checking || !data.ok || !row.classList.contains("is-open")) { return; }
+      var note = q(page, "[data-hb-noha]");
+      if (note) { note.hidden = data.ha !== false; }
+      var out = q(row, "[data-hb-out]");
+      q(row, "[data-hb-raw]").textContent = data.raw || "–";
+      attributes(row, data.attrs);
+      out.textContent = (data.result.text || "–") + (data.result.from ? " (" + data.result.from + ")" : "");
+      out.setAttribute("data-level", data.result.level);
+      var same = body(row).toString() === row.getAttribute("data-first") && row.getAttribute("data-hb-row");
+      var empty = !row.getAttribute("data-hb-row") && !q(row, 'input[name="name"]').value.trim() && !q(row, "[data-hb-entity]").value.trim();
+      q(row, "[data-hb-save]").disabled = !!(data.wrong || same);
+      q(row, "[data-hb-note]").textContent = empty ? "" : (data.wrong || (same ? "" : T.unsaved));
+    }).catch(function () { /* the row stays as it is */ });
   }
+  function later(row) { row.hbHold = false; clearTimeout(typing); typing = setTimeout(function () { check(row); }, 350); }
 
-  function check() {
-    if (busy) { checking = true; return; }
-    busy = true;
-    var body = new URLSearchParams(new FormData(form));
-    fetch(previewUrl, { method: "POST", body: body, credentials: "same-origin", headers: { "Accept": "application/json" } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        busy = false;
-        if (!data) { return; }
-        var note = form.querySelector("[data-hb-noha]");
-        if (note) { note.hidden = data.ha !== false; }  // (Home Assistant cannot be reached: the line says so)
-        Array.prototype.forEach.call(form.querySelectorAll("[data-hb-entity]"), function (input) {
-          var typed = input.value.trim();
-          var searching = (input === active && !ENTITY.test(typed)) || lookingFor(input);  // (words for the list below, no entity or attribute yet: nothing to say about it)
-          setStatus(input, typed && !searching ? (data.rows || {})[input.name] : null);
-        });
-        setTrip(data.trip);
-        if (checking) { checking = null; check(); }
-      })
-      .catch(function () { busy = false; });
-  }
-
-  function later() { clearTimeout(typing); typing = setTimeout(check, 450); }
-  function settle() { clearTimeout(settling); settling = setTimeout(check, 450); }  // (a timer of its own: a word that is being typed keeps its own)
-
-  // ---- the list of entities to choose from
-  function close() {
-    var was = active;
-    panel.hidden = true; active = null;
-    if (was && isAttr(was)) { settle(); }  // (what was not said about a row while its attribute was typed comes back)
-  }
-
-  function open(input) {
-    active = input;
-    var holder = input.closest(".hb-fld");
-    if (holder && panel.previousElementSibling !== holder) { holder.insertAdjacentElement("afterend", panel); }
-    panel.hidden = false;
-    ask();
-  }
-
+  // ---- the list of entities (and of the attributes of the chosen one)
   function ask() {
     if (!active) { return; }
-    var mine = ++asking, attr = isAttr(active), typed = active.value.trim(), url;
-    if (attr) {
-      var entity = entityOf(active);
-      url = attributesUrl + "?entity=" + encodeURIComponent(entity ? entity.value.trim() : "") + "&q=" + encodeURIComponent(typed);
-    } else {
-      url = entitiesUrl + "?slot=" + encodeURIComponent(active.getAttribute("data-slot")) + "&q=" + encodeURIComponent(typed) + "&all=" + (showAll ? 1 : 0);
+    var mine = ++asking, typed = active.value.trim(), row = rowOf(active), url;
+    {  // the likeliest for the channel of the row; a row without a channel gets every entity
+      var slot = q(row, "[data-hb-channel]").value.split(".")[0];
+      url = "/entities?slot=" + encodeURIComponent(slot) + "&all=" + (showAll ? 1 : 0) + "&q=" + encodeURIComponent(typed === active.defaultValue.trim() ? "" : typed);
     }
-    fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (mine !== asking || !data) { return; }
-        draw(attr ? { entities: data.attributes, ha: data.ha } : data, attr, typed);  // (the attributes are listed like entities: the name, what it says now)
-        if (attr) { settle(); }  // (a name that is typed in full is in the list now)
-      })
-      .catch(function () { /* the list stays as it is */ });
+    get(url).then(function (data) {
+      if (mine !== asking || !data || !active) { return; }
+      draw(data.entities, data.ha, typed, !!q(row, "[data-hb-channel]").value);
+    }).catch(function () { /* the list stays as it is */ });
   }
-
-  function draw(data, attr, typed) {
+  function draw(entries, ha, typed, ranked) {
     panel.textContent = "";
-    var list = el("div", "hb-list-opts");
-    (data.entities || []).forEach(function (e) {
+    var box = el("div", "hb-list-opts");
+    (entries || []).forEach(function (e) {
       var b = el("button", "hb-opt");
       b.type = "button"; b.setAttribute("role", "option"); b.setAttribute("data-id", e.id);
       var names = el("span", "hb-on");
       names.appendChild(el("b", "", e.name || e.id));
       if (e.name) { names.appendChild(el("small", "", e.id)); }
-      var where = [e.device, e.area].filter(function (x, i, all) { return x && all.indexOf(x) === i; }).join(" · ");
-      if (where) { names.appendChild(el("small", "hb-ctx", where)); }  // the device and the area, as Home Assistant shows them
+      var where = [e.device, e.area].filter(function (x, i, a) { return x && a.indexOf(x) === i; }).join(" · ");
+      if (where) { names.appendChild(el("small", "hb-ctx", where)); }
       b.appendChild(names);
       b.appendChild(el("i", "", (e.state + (e.unit ? " " + e.unit : "")).trim()));
-      list.appendChild(b);
+      box.appendChild(b);
     });
-    if (!(data.entities || []).length) { list.appendChild(el("p", "hint hb-none", data.ha === false ? T.noha : (attr && !typed ? T.noattr : T.none))); }
-    panel.appendChild(list);
-    if (attr) { return; }  // (every attribute of the entity is in the list: there is no "all" to show)
-    var foot = el("label", "check hb-all");
-    var box = document.createElement("input");
-    box.type = "checkbox"; box.checked = showAll;
-    box.addEventListener("change", function () { showAll = box.checked; ask(); if (active) { active.focus(); } });
-    foot.appendChild(box);
+    if (!(entries || []).length) { box.appendChild(el("p", "hint hb-none", ha === false ? T.noha : T.none)); }
+    panel.appendChild(box);
+    if (!ranked) { return; }
+    var foot = el("label", "check hb-all"), tick = document.createElement("input");
+    tick.type = "checkbox"; tick.checked = showAll;
+    tick.addEventListener("change", function () { showAll = tick.checked; ask(); if (active) { active.focus(); } });
+    foot.appendChild(tick);
     foot.appendChild(el("span", "", T.all));
     panel.appendChild(foot);
+  }
+  function show(input) {
+    active = input;
+    var holder = input.closest(".hb-fld");
+    if (panel.previousElementSibling !== holder) { holder.insertAdjacentElement("afterend", panel); }
+    panel.hidden = false;
+    ask();
+  }
+  // the list closes when the person goes elsewhere: by Tab, or with a tap outside the block of the plugin
+  page.addEventListener("focusout", function (e) {
+    var to = e.relatedTarget;
+    if (active && e.target === active && to && !to.closest(".hb-fld, [data-hb-panel]")) { close(); }
+  });
+  document.addEventListener("click", function (e) { if (active && e.target.isConnected && !page.contains(e.target)) { close(); } });
+  function options(input) {
+    var more = q(rowOf(input), ".hb-opts");
+    if (more) { more.hidden = !q(rowOf(input), "[data-hb-entity]").value.trim(); }
   }
 
   panel.addEventListener("mousedown", function (e) { e.preventDefault(); });  // choosing must not take the focus from the field first
   panel.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".hb-opt");
     if (!b || !active) { return; }
-    var input = active;
+    var input = active, row = rowOf(input);
+    e.stopPropagation();
     input.value = b.getAttribute("data-id");
-    if (!isAttr(input)) { syncOptions(input); }
     close();
-    clearTimeout(settling);  // (the check below says it already)
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-    check();
+    options(input);
+    check(row);
   });
-
-  form.addEventListener("focusin", function (e) { if (e.target.matches && e.target.matches(PICKABLE) && active !== e.target) { open(e.target); } });
-  form.addEventListener("input", function (e) {
-    if (!e.target.matches || !e.target.matches(PICKABLE)) { return; }
-    if (!isAttr(e.target)) { syncOptions(e.target); }
-    if (active !== e.target) { open(e.target); } else { clearTimeout(typing); typing = setTimeout(function () { ask(); check(); }, 250); }
+  page.addEventListener("focusin", function (e) { if (e.target.matches && e.target.matches(PICKABLE) && active !== e.target) { show(e.target); } });
+  page.addEventListener("input", function (e) {
+    var row = rowOf(e.target);
+    if (!row) { return; }
+    if (e.target.name === "name") { q(row, "[data-hb-title]").textContent = e.target.value.trim() || T["new"]; }
+    if (e.target.matches(PICKABLE)) {
+      options(e.target);
+      if (active !== e.target) { show(e.target); } else { asking_later(); }
+    }
+    later(row);
   });
-  form.addEventListener("change", function (e) { if (!panel.contains(e.target)) { later(); } });
-  form.addEventListener("keydown", function (e) {
+  var listTimer = null;
+  function asking_later() { clearTimeout(listTimer); listTimer = setTimeout(ask, 250); }
+  page.addEventListener("change", function (e) {
+    var row = rowOf(e.target);
+    if (e.target.hasAttribute("data-hb-every")) {
+      send("/every", new URLSearchParams({ every: e.target.value })).catch(function () { /* stays */ });
+      return;
+    }
+    if (!row) { return; }
+    if (e.target.hasAttribute("data-hb-channel")) {  // the fields under More options belong to the channel
+      var select = e.target, key = select.value, holder = q(row, "[data-hb-opts]"), from = row.hbChannel;
+      if (holder.contains(panel)) { close(); page.appendChild(panel); }  // (the list of attributes must not go with the fields)
+      var before = typed(holder);
+      Object.keys(before).forEach(function (name) { row.hbTyped[name] = before[name]; });
+      var put = function (nodes) {
+        var keeps = all(holder, "[data-hb-keep]");  // (what stands for older settings goes with the row to every channel)
+        if (!row.hbSaved) { row.hbSaved = Array.prototype.slice.call(holder.childNodes); }  // (the saved channel's fields themselves, kept for the way back)
+        fill(holder, nodes);
+        keeps.forEach(function (input) {
+          var box = q(holder, ".hb-opts");
+          if (box && !q(box, '[data-hb-keep][name="' + input.name + '"]')) { box.appendChild(input.cloneNode(true)); }
+        });
+        refill(holder, row.hbTyped);
+        row.hbChannel = key;
+        jinjaField(row, key);
+        options(q(row, "[data-hb-entity]"));
+        check(row);
+      };
+      if (key === row.getAttribute("data-hb-row") && row.hbSaved) { put(row.hbSaved); return; }
+      if (!key) { put([]); return; }
+      var failed = function () {  // the channel stays what it was, with its fields
+        if (select.value !== key) { return; }
+        select.value = from;
+        if (select._show) { select._show(); }
+        row.hbHold = true;
+        q(row, "[data-hb-note]").textContent = T.failed;
+      };
+      get("/row/options?channel=" + encodeURIComponent(key), "text").then(function (html) {
+        if (select.value !== key) { return; }
+        if (html === null) { failed(); return; }
+        var box = document.createElement("div");
+        box.innerHTML = html;
+        put(Array.prototype.slice.call(box.childNodes));
+      }).catch(failed);
+      return;
+    }
+    later(row);
+  });
+  page.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var row = rowOf(e.target), save = q(row, "[data-hb-save]");
+    if (save.disabled) { return; }
+    save.disabled = true;
+    row.hbHold = true;  // (the poll leaves the button and the note alone until the person touches the row again)
+    checking += 1;
+    send("/row", body(row)).then(function (data) {
+      if (data.ok) { location.reload(); return; }
+      var first = data.errors && Object.keys(data.errors)[0];
+      q(row, "[data-hb-note]").textContent = first ? data.errors[first] : T.failed;
+      save.disabled = false;
+    }).catch(function () { save.disabled = false; q(row, "[data-hb-note]").textContent = T.failed; });
+  });
+  page.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && active) { close(); }
-    if (e.key === "Enter" && e.target.matches && e.target.matches(PICKABLE + ", .hb-n")) { e.preventDefault(); }  // Enter picks nothing and does not save by accident
-    if (e.key === "ArrowDown" && active && e.target === active) { var first = panel.querySelector(".hb-opt"); if (first) { e.preventDefault(); first.focus(); } }
+    if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); }
+    if (e.key === "ArrowDown" && active && e.target === active) { var first = q(panel, ".hb-opt"); if (first) { e.preventDefault(); first.focus(); } }
   });
   panel.addEventListener("keydown", function (e) {
     var cur = document.activeElement;
@@ -187,86 +296,72 @@
     if (e.key === "ArrowDown" && cur.nextElementSibling) { e.preventDefault(); cur.nextElementSibling.focus(); }
     if (e.key === "ArrowUp") { e.preventDefault(); if (cur.previousElementSibling) { cur.previousElementSibling.focus(); } else if (active) { active.focus(); } }
   });
-  form.addEventListener("click", function (e) {
-    var pick = e.target.closest && e.target.closest("[data-hb-pick]");
-    if (pick) {  // the button opens the list, or closes it when it is open (the focus alone may open it first: look before)
-      var input = pick.closest(".hb-fld").querySelector(PICKABLE), wasOpen = active === input;
+  page.addEventListener("click", function (e) {
+    if (!e.target.closest) { return; }
+    var pick = e.target.closest("[data-hb-pick]");
+    if (pick) {
+      var input = q(pick.closest(".hb-fld"), PICKABLE), was = active === input;
       input.focus();
-      if (wasOpen) { close(); } else if (active !== input) { open(input); }
+      if (was) { close(); } else if (active !== input) { show(input); }
       return;
     }
-    var add = e.target.closest && e.target.closest("[data-hb-add]");
-    if (add) { addRow(add.closest(".hb-in").querySelector("[data-hb-list]")); return; }
-    var del = e.target.closest && e.target.closest("[data-hb-del]");
-    if (del) { var row = del.closest("[data-hb-lrow]"); if (active && row.contains(active)) { close(); } row.remove(); check(); }
+    if (active && !e.target.closest(".hb-fld, [data-hb-panel]")) { close(); }
+    if (e.target.closest("[data-hb-head], [data-hb-add]")) { e.stopPropagation(); }  // (static/fields.js listens to these classes on the document)
+    if (e.target.closest("[data-hb-head]")) {
+      var row = rowOf(e.target);
+      if (row.classList.contains("is-open")) { shut(); } else { open(row); }
+      return;
+    }
+    if (e.target.closest("[data-hb-add]")) {
+      shut();
+      var fresh = q(page, "template[data-hb-new]").content.firstElementChild.cloneNode(true);
+      list.appendChild(fresh);
+      open(fresh);
+      q(fresh, 'input[name="name"]').focus();
+      fresh.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    var attr = e.target.closest("[data-hb-add-attr]");
+    if (attr) {  // the attribute takes the place of what the expression read so far
+      var field = q(rowOf(attr), "input[name=jinja]"), piece = "attr['" + attr.getAttribute("data-hb-add-attr") + "']";
+      var had = field.value.trim(), made = had ? had.replace(/attr\['[A-Za-z0-9_]+'\]|\bvalue\b/g, piece) : piece;  // (every place that reads it)
+      if (made.length <= field.maxLength) { field.value = made; field.dispatchEvent(new Event("input", { bubbles: true })); }
+      return;
+    }
+    var del = e.target.closest("[data-hb-del]");
+    if (del) {
+      var gone = rowOf(del), key = gone.getAttribute("data-hb-row");
+      var failed = function () { gone.hbHold = true; checking += 1; q(gone, "[data-hb-note]").textContent = T.failed; };
+      var really = function () {
+        if (!key) { close(); gone.remove(); return; }
+        send("/row/delete", new URLSearchParams({ old: key })).then(function (data) { if (data.ok) { location.reload(); } else { failed(); } }).catch(failed);
+      };
+      if (window.carAsk) { window.carAsk(T.ask, really, T["ask-title"], T["ask-ok"]); } else if (window.confirm(T.ask)) { really(); }
+    }
   });
-  document.addEventListener("click", function (e) { if (active && !form.contains(e.target)) { close(); } });
-  document.addEventListener("focusin", function (e) { if (active && !form.contains(e.target)) { close(); } });
 
-  // ---- a row more in a list (doors, windows, lights, warnings)
-  function addRow(list) {
-    if (!list) { return; }
-    var next = parseInt(list.getAttribute("data-next"), 10) || 0, max = parseInt(list.getAttribute("data-max"), 10) || 16;
-    if (list.querySelectorAll("[data-hb-lrow]").length >= max) { return; }
-    var tpl = list.querySelector("template[data-hb-tpl]");
-    var holder = document.createElement("div");
-    holder.innerHTML = tpl.innerHTML.replace(/\.#\./g, "." + next + ".").replace(/\.#"/g, "." + next + '"');
-    var row = holder.firstElementChild;
-    list.insertBefore(row, tpl);
-    list.setAttribute("data-next", String(next + 1));
-    var name = row.querySelector(".hb-n");
-    if (name) { name.focus(); }
-  }
-
-  // ---- the page saves by itself: after a switch or a chosen sensor what is finished is saved (the app says which interfaces changed); a row that is
-  // not finished (no sensor yet, a sensor that does not exist) is left alone and says nothing. *Save* stays for everything else (the interval).
-  var autoTimer = null, saving = false, again = false;
-  function saved(keys) {
-    keys.forEach(function (key) {
-      var row = form.querySelector('[data-hb-slot="' + key + '"]');
-      if (!row) { return; }
-      Array.prototype.forEach.call(row.querySelectorAll("input"), function (input) {  // (the saved state is the page now: the line about the trips follows it)
-        if (input.type === "checkbox") { input.defaultChecked = input.checked; } else { input.defaultValue = input.value; }
+  // ---- the car moves on: the closed rows say what Home Assistant says now, the open one is read again
+  setInterval(function () {
+    if (document.hidden) { return; }
+    var openRow = q(list, "[data-hb-row].is-open");
+    if (openRow && !active && !openRow.hbHold) { check(openRow); }
+    get("/rows").then(function (data) {
+      if (!data) { return; }
+      var trip = q(list, "[data-hb-trip]");
+      if (trip && data.trip) {
+        trip.setAttribute("data-level", data.trip.level);
+        q(trip, ".av-dot").className = "av-dot" + (data.trip.level === "idle" ? "" : " " + data.trip.level);
+        q(trip, "b").textContent = data.trip.text;
+      }
+      all(list, "[data-hb-row]").forEach(function (row) {
+        var info = data.rows[row.getAttribute("data-hb-row")], line = q(row, ":scope > [data-hb-status]");
+        if (!info || !line) { return; }
+        line.setAttribute("data-level", info.level);
+        q(line, ".av-dot").className = "av-dot" + (info.level === "idle" ? "" : " " + info.level);
+        q(line, "b").textContent = info.text;
+        var small = q(line, "small");
+        if (small) { small.textContent = info.from; } else if (info.from) { line.appendChild(el("small", "", info.from)); }
       });
-      var word = row.querySelector("[data-hb-saved]");
-      if (!word) { return; }
-      word.textContent = T.saved;
-      clearTimeout(word._gone);
-      word._gone = setTimeout(function () { word.textContent = ""; }, 2500);
-    });
-    setTrip(null);
-    settle();
-  }
-  function autosave() {
-    if (saving) { again = true; return; }
-    saving = true;
-    var body = new URLSearchParams(new FormData(form));
-    body.set("auto", "1");
-    fetch(form.getAttribute("action"), { method: "POST", body: body, credentials: "same-origin", headers: { "Accept": "application/json", "X-Requested-With": "fetch" } })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        saving = false;
-        if (data && data.saved && data.saved.length) { saved(data.saved); }
-        if (again) { again = false; autosave(); }
-      })
-      .catch(function () { saving = false; });
-  }
-  form.addEventListener("change", function (e) {
-    var t = e.target;
-    if (!t.closest || panel.contains(t) || !t.closest("[data-hb-slot]")) { return; }  // (the interval and the list's own box are not an interface)
-    clearTimeout(autoTimer);
-    autoTimer = setTimeout(autosave, 300);
-  });
-
-  check();
-  // ---- the switch of an interface: switched on, the page asks for the sensor (the list of entities opens in its field)
-  form.addEventListener("change", function (e) {
-    var sw = e.target.closest && e.target.closest("[data-hb-on]");
-    if (!sw || !sw.checked) { return; }
-    var row = sw.closest("[data-hb-slot]");
-    var field = row && row.querySelector("[data-hb-entity]");
-    if (field) { setTimeout(function () { field.focus(); }, 0); }
-  });
-
-  setInterval(function () { if (!document.hidden) { check(); } }, 15000);  // the car moves on: the lines say what Home Assistant says now
+    }).catch(function () { /* next time */ });
+  }, 2000);  // (what the live connection heard is on the page at once)
 })();

@@ -1096,6 +1096,8 @@ The boxes above the buttons name the newest version known, when it was looked an
 
 **A car with two energies:** the sensors of the second energy are named by what it is (*Average consumption electricity*, *Fuel cost total electricity*; the gas of a bi-fuel car keeps *... gas*). With the statistics group switched on there are also *Last consumption gas*, *Cost per 100 km gas* and *Fuel cost total gas*. *Electric range* and *Electric consumption* come when the car reports them. The sensors *Last fill-up* and *Last fill-up amount* always mean the first fuel.
 
+**Doors, windows, lights and own values:** besides *Doors*, *Windows* and *Lights* (open or on as soon as any of them is) every door, window and light is a sensor of its own once the car reports it. The plugins' own values become sensors too, named as on the *Car data* tile; they belong to the group of the values from the car and go away when their plugin is removed or stopped.
+
 *Check and maintenance* (fold-out) has four helpers, each with its explanation beside the button:
 
 - *Check Home Assistant* sends a test message and looks whether it arrived, and shows the entity IDs that Home Assistant gave the sensors.

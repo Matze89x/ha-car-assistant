@@ -479,6 +479,70 @@ def test_trip_summary_goes_to_the_trip_that_ended_then(api):
         assert conn.execute("SELECT COUNT(*) FROM trip_summaries").fetchone()[0] == 1  # no trip ended then: it waits
 
 
+@pytest.mark.parametrize(
+    ("car", "trip", "fits"),
+    [
+        (None, 12.0, True),  # no length named: nothing to compare
+        (12.0, None, True),  # a trip without a length
+        (0.0, 12.0, True),  # a car that says 0 for "not known"
+        (12.0, 0.0, True),
+        (1.0, 2.5, True),  # a short one
+        (30.0, 2.0, False),
+        (2.0, 30.0, False),
+        (30.0, 21.0, True),  # few positions: the straight lines are shorter than the road
+        (10.0, 6.0, True),  # the start missing in the track
+        (20.0, 12.0, True),  # exactly the slack on the car's side
+        (20.0, 11.9, False),
+        (8.0, 10.0, True),  # exactly the slack on the track's side
+        (8.0, 10.1, False),
+    ],
+)
+def test_a_summary_fits_a_trip_of_about_its_length(car, trip, fits):
+    from carassistant import trips
+
+    assert trips.summary_fits(car, trip) is fits
+
+
+def test_a_summary_of_another_length_stays_off_the_trip_until_one_fits(api):
+    token = setup(api)
+    now = (datetime.now(UTC) - timedelta(days=1)).replace(hour=14, minute=0, second=0, microsecond=0)
+    start = now - timedelta(hours=2)
+    points = [
+        {"ts": (start + timedelta(minutes=m)).isoformat(), "lat": 52.5 + m * 0.002, "lon": 13.4, "speed_kmh": 40} for m in range(0, 10)
+    ]
+    assert api.post("/api/v1/vehicles/1/track", headers=hdr(token), json={"points": points}).status_code == 200  # about 2 km
+    end = datetime.fromisoformat(points[-1]["ts"])
+    body = {"ts": (end + timedelta(minutes=1)).isoformat(), "distance_km": 30.0, "consumption_l_100km": 8.2}
+    assert api.post("/api/v1/vehicles/1/trip-summary", headers=hdr(token), json=body).status_code == 200
+    from carassistant import db, trips
+
+    with db.tx() as conn:
+        assert conn.execute("SELECT consumption_l100 FROM trips").fetchone()[0] is None
+        assert conn.execute("SELECT COUNT(*) FROM trip_summaries").fetchone()[0] == 1
+        conn.execute("UPDATE trips SET distance_km = 29.0")  # (the rest of the drive arrived later and made it longer)
+        assert trips.attach_summaries(conn, 1) == 1
+        assert conn.execute("SELECT consumption_l100 FROM trips").fetchone()[0] == 8.2
+
+
+def test_a_summary_never_moves_on_to_a_drive_further_away_in_time(api):
+    setup(api)
+    from carassistant import db, trips
+
+    day = (datetime.now(UTC) - timedelta(days=1)).astimezone().replace(hour=12, minute=0, second=0, microsecond=0)
+    with db.tx() as conn:
+        for end, km in (("11:45", 8.0), ("12:00", 30.0)):  # the nearer drive has another length, the one before would fit
+            conn.execute(
+                "INSERT INTO trips(vehicle_id, date, end_time, category, source, distance_km) VALUES(1, ?, ?, 'private', 'track', ?)",
+                (day.date().isoformat(), end, km),
+            )
+        conn.execute(
+            "INSERT INTO trip_summaries(vehicle_id, ts, distance_km, consumption) VALUES(1, ?, 8.0, 7.0)",
+            (day.astimezone(UTC).isoformat(),),
+        )
+        assert trips.attach_summaries(conn, 1) == 0
+        assert conn.execute("SELECT COUNT(*) FROM trips WHERE consumption_l100 IS NOT NULL").fetchone()[0] == 0
+
+
 def test_with_two_sources_of_one_field_the_newer_measurement_wins_whoever_sent_it_last(api):
     """A slow plugin that delivers a reading after a faster one must not push the car back to an older state."""
     token = setup(api)

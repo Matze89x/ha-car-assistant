@@ -323,15 +323,9 @@ def test_the_persons_own_state_and_charging_rows_win_over_the_derived_ones(clien
 def test_the_page_offers_the_wallbox_group_with_every_row_and_takes_the_words(client, box):
     vid, pk = install(client)
     page = client.get(f"/v/{vid}/plugins/{pk}/settings").text
-    assert (
-        'id="hb-wallbox"' in page
-        and "State of the wallbox" in page
-        and "Energy of this charge" in page
-        and "Counter of the wallbox" in page
-    )
+    assert "State of the wallbox" in page and "Energy of this charge" in page and "Counter of the wallbox" in page
     for key in (k.removeprefix("e.") for k in MAKE):
-        assert f'data-hb-slot="{key}"' in page, key
-    assert "Words for: Charging" in page and "Words for: No car" in page  # the words of THIS wallbox, under the options of the state row
+        assert f'<option value="{key}"' in page, key
     got = client.post(
         f"/v/{vid}/plugins/{pk}/bridge",
         data={
@@ -346,7 +340,7 @@ def test_the_page_offers_the_wallbox_group_with_every_row_and_takes_the_words(cl
             "words": {"charging": ["Zapfen", "Stromfluss"], "fault": ["Kaputt"]}
         }
     again = client.get(f"/v/{vid}/plugins/{pk}/settings").text
-    assert 'value="Zapfen, Stromfluss"' in again and 'value="Kaputt"' in again
+    assert "zapfen" in again and "kaputt" in again  # (as the correction of the row)
     too_many = client.post(
         f"/v/{vid}/plugins/{pk}/bridge",
         data={"e.charge_state": "sensor.wallbox_status", "o.charge_state.w_charging": ", ".join(f"w{n}" for n in range(13))},

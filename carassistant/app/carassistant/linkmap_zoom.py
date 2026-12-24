@@ -127,8 +127,8 @@ INTERFACES: dict[str, tuple[str, tuple[str, ...], str, str, str, str]] = {
     ),
     "trip-summary": (
         "trips", ("set",), "Trip summary", "Fahrt-Zusammenfassung",
-        "POST /trip-summary: what the trip computer of the car says about a finished trip (consumption, average speed, duration); it is attached to the trip that ended then.",
-        "POST /trip-summary: was der Bordcomputer über eine beendete Fahrt sagt (Verbrauch, Durchschnittstempo, Dauer); sie wird an die Fahrt gehängt, die damals endete.",
+        "POST /trip-summary: what the trip computer of the car says about a finished trip (consumption, average speed, duration); it is attached to the trip that ended then and whose length fits.",
+        "POST /trip-summary: was der Bordcomputer über eine beendete Fahrt sagt (Verbrauch, Durchschnittstempo, Dauer); sie wird an die Fahrt gehängt, die damals endete und deren Länge passt.",
     ),
     "refuel": (
         "energy", ("set",), "Refuel", "Tankung",
