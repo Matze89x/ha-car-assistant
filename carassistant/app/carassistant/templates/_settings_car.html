@@ -50,6 +50,23 @@
     </div>
   </form>
 </section>
+<section class="card" id="interval">
+  <h2>{{ icon('timer-outline', 20) }} {{ _('dbg.interval') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('dbg.interval_hint') }}</p>
+  <form method="post" action="{{ base }}/v/{{ car.slug }}/interval" data-live="1">
+    <label>{{ _('dbg.interval_ask') }}<select name="interval">{% for s in intervals %}<option value="{{ s }}"{{ ' selected' if s == interval }}>{{ s }} s</option>{% endfor %}</select></label>
+  </form>
+</section>
+<section class="card" id="log-settings">
+  <h2>{{ icon('list', 20) }} {{ _('addon.log_title') }}</h2>
+  <p class="hint">{{ icon('info', 14) }} {{ _('log.limits_hint') }}</p>
+  <form method="post" action="{{ base }}/v/{{ car.slug }}/log/limits" data-live="1">
+    <div class="grid">
+      <label>{{ _('log.limit_lines') }}<select name="lines">{% for n in log_keep_choices %}<option value="{{ n }}"{{ ' selected' if n == log_keep }}>{{ n }}</option>{% endfor %}</select></label>
+      <label>{{ _('log.limit_days') }}<select name="days">{% for n in log_days_choices %}<option value="{{ n }}"{{ ' selected' if n == log_days }}>{{ _('addon.log_day_one') if n == 1 else _('addon.log_days_n', n=n) }}</option>{% endfor %}</select></label>
+    </div>
+  </form>
+</section>
 <section class="card" id="vbackup">
   <h2>{{ icon('settings', 20) }} {{ _('vb.manage_title') }}{{ help_link('car-backup') }}</h2>
   <div class="sub-card">

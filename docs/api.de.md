@@ -192,6 +192,8 @@ Alles oben fließt **vom** Plugin **zu** Car Assistant. Nur ein kleiner Satz Sch
 ```
 GET /api/v1/vehicles/<id>/control   →   {"ok": true, "control": {"debug": false, "interval_s": 120}}
 ```
+
+`interval_s` wird je Auto gewählt (*Einstellungen → Auto*, Karte *Sendetakt*, zwei Minuten, solange nichts anderes gewählt ist) für alle seine Plugins; es ist eine Bitte, ein Plugin darf schneller oder langsamer melden.
 Jedes `POST …/data` antwortet mit demselben `control`-Objekt; ein Plugin, das regelmäßig meldet, muss also nicht extra abfragen. Den Schalter setzt eine Person: *Debug-Protokolle schreiben* auf der Seite *Einstellungen* des Plugins (Karte *Protokolleinstellungen*, für 1, 3 oder 7 Tage); die Zeilen stehen auf der Seite *Protokoll* des Plugins. `interval_s` (30, 60, 120, 180 oder 300; Standard 120) sagt, wie oft die App das Plugin gern melden hätte. Es ist eine Bitte - ein Plugin darf während der Fahrt schneller und beim Parken langsamer melden.
 
 Solange **Debug an** ist, soll das Plugin seine Protokollzeilen senden:

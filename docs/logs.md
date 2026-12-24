@@ -11,6 +11,12 @@ Car Assistant keeps **two logs**. They say different things, and each one is whe
 | **How much** | The option `log_level` of the app (*Configuration* tab, see below) | Problems always; the detail lines only while *Write debug logs* is on for that plugin (it switches itself off after 1, 3 or 7 days) |
 | **Kept** | By Home Assistant | By the app: up to 1,000 lines of every plugin, for 7 days at most |
 
+## The page *Log data*
+
+The page reads itself again every few seconds; the **Live** switch at the top right stops that (kept on this device). The button *Logs* on a plugin leads to its tab (`/v/<car>/log/<plugin>`).
+
+*More → Log data* (one page per car) holds the logs: *Everything* together, or one tab per plugin and integration with its debug switch, lines, data points and traffic. *Everything* also shows the raw signals of the car (with *Download* and *Clear*) and, at the foot, *Clear all logs*. Each list says how many lines there are of how many are kept; how many lines per plugin and for how many days is chosen under *Settings → Car → Log data settings* (for all cars). The raw data of a plugin stands on its settings page. How often the plugins report is chosen once per car (*Settings → Car*); a plugin can be given an own one on its settings page.
+
 ## The levels of the add-on log
 
 | `log_level` | What you see |
@@ -49,15 +55,9 @@ Still read what you copy before you post it.
 
 ## Deleting what a plugin left behind
 
-*Delete* at the foot of a plugin's *Logs* page opens a window where you tick what goes. Only the first box is ticked beforehand, and only what is ticked is removed, only for this plugin:
+A data point that comes without a value is not kept (a setting may be empty on purpose); the weekly database cleanup removes empty ones that older versions stored.
 
-- **Log lines and traffic:** its log lines and the watched calls.
-- **Data points and history:** the last value of every name it sent, and the history of the connection map.
-- **Raw data and connection map:** what it delivered last, field by field, and the lines of the connection map.
-- **Car values (only from this plugin):** values no other source sent or wrote since, with their chart samples. The odometer, the place of the car and its number stay.
-- **Plugin settings:** every setting back to what the package brings; rows you added or switched on go with their values. The token stays.
-
-Deleted car values and settings cannot be restored. Data points and map fill again with the next delivery. On the settings page of the plugin, *Clear* empties only its log lines or only its raw data.
+*Clear* at the foot of a plugin's tab on the page *Log data* empties the log lines of this one plugin, after a question. Its data points and its traffic have their own *Clear*; the raw data is cleared on the plugin's settings page.
 
 ## Mistakes of a plugin (since 0.9.0)
 

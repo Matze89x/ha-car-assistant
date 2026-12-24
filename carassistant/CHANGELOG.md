@@ -4,6 +4,11 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.12 Beta
+- **Log data:** new page under *More* with all logs of a car, one tab per plugin and integration, with download and clear; lines and days to keep are set under *Settings, Car*.
+**Tidier plugin pages:** the pages *Info*, *Interfaces* and *Raw data* are gone; raw data is a folding window on the plugin settings page, and a plugin can switch it off ("raw_data": false).
+**Fixed:** a refused save no longer answers *Saved*; a conversion on some rows without a channel was in effect but invisible. No security fixes in this version.
+
 ## 0.9.11 Beta
 - **New:** The Home Assistant plugin page is a list of rows: name, entity, raw value, Jinja correction, output, channel. What was bound before is there as rows and reads the same.
 - **Changed:** Home Assistant rows take one Jinja correction instead of the attribute and option fields; an older setting that cannot be written that way stays as it is.

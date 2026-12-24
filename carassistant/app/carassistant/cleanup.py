@@ -55,6 +55,11 @@ def orphans(conn: sqlite3.Connection) -> int:
     return sum(max(0, conn.execute(statement).rowcount) for statement in text.split(";") if statement.strip())
 
 
+def empty_points(conn: sqlite3.Connection) -> int:
+    """Data points without a value, stored by older versions."""
+    return conn.execute("DELETE FROM plugin_state WHERE value = '' AND grp <> 'settings'").rowcount
+
+
 def old_signals(conn: sqlite3.Connection, days: int = OLD_DAYS) -> list[tuple[int, str]]:
     """``(vehicle, name)`` of free signals that did not come for ``days`` and that no installed package or row of a car names."""
     from . import items, rowsio
@@ -97,7 +102,7 @@ def run(old: bool = False) -> dict | None:
             gone = old_signals(conn) if old else []
             for vehicle, name in gone:
                 conn.execute("DELETE FROM vehicle_signals WHERE vehicle_id = ? AND name = ?", (vehicle, name))
-            traces = orphans(conn)
+            traces = orphans(conn) + empty_points(conn)
             lines = _count(conn)
             connectors.trim_all(conn)
             connectors.expire_debug(conn)

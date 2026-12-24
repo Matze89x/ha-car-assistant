@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, page_head with context %}
+{% block content %}
+{% call page_head('list', _('dbg.title'), help='logs') %}{% include "_live_switch.html" %}{% endcall %}
+{% include "_log_tabs.html" %}
+{% if addon.kind == 'plugin' or addon.m.service %}{% include "_log_settings.html" %}{% endif %}
+{% include "_addon_log.html" %}
+{% endblock %}

@@ -29,7 +29,7 @@ def page():
     if find_chrome() is None:
         pytest.skip("no Chrome / Chromium installed")
     with running_app(PLUGIN) as (base, slug, pk), Browser() as b:
-        yield b, f"{base}/v/{slug}/plugins/{pk}/settings"
+        yield b, f"{base}/v/{slug}/plugins/{pk}/settings", f"{base}/v/{slug}/log/{PLUGIN['id']}"
 
 
 def _reloads(b, click, then):
@@ -41,7 +41,7 @@ def _reloads(b, click, then):
 
 
 def test_the_days_show_only_while_the_log_is_on_and_the_choice_is_kept(page):
-    b, url = page
+    b, _, url = page  # the switch for debug logs stands on the page Log data
     b.open(url, 390, 1800, 1, settle=1.0)
     shown = "(function () { var d = document.querySelector('.als-days'); return !!d && d.getBoundingClientRect().height > 0 && getComputedStyle(d).visibility !== 'hidden' && !d.closest('[hidden]'); })()"
     assert b.run(shown) is False  # the switch says No: no 1 / 3 / 7 days to see
@@ -67,7 +67,7 @@ def test_the_days_show_only_while_the_log_is_on_and_the_choice_is_kept(page):
 
 
 def test_uninstall_asks_with_the_name_and_a_red_button_and_cancel_changes_nothing(page):
-    b, url = page
+    b, url, _ = page
     b.open(url, 390, 1800, 1, settle=1.0)
     b.run("document.querySelector('.addon-danger button.danger').click()")
     b.wait_for("document.getElementById('cdlg').open")
@@ -91,15 +91,13 @@ def test_uninstall_asks_with_the_name_and_a_red_button_and_cancel_changes_nothin
 
 @pytest.mark.parametrize("width", [320, 390, 1200])
 def test_the_page_fits_and_the_uninstall_button_keeps_its_word(page, width):
-    b, url = page
+    b, url, _ = page
     b.open(url, width, 1800, 1, settle=1.0)
     got = json.loads(
         b.run(
-            """JSON.stringify((function(){var btn=document.querySelector('.addon-danger button.danger'), w=btn.querySelector('span'), c=document.querySelector('.addon-danger').getBoundingClientRect(), r=btn.getBoundingClientRect(),
-  days=[].map.call(document.querySelectorAll('.als-days .sp'), function(x){return Math.round(x.getBoundingClientRect().width);});
-  return {over: document.documentElement.scrollWidth - innerWidth, word: getComputedStyle(w).display !== 'none', right: Math.round(c.right - r.right), days: days};})())"""
+            """JSON.stringify((function(){var btn=document.querySelector('.addon-danger button.danger'), w=btn.querySelector('span'), c=document.querySelector('.addon-danger').getBoundingClientRect(), r=btn.getBoundingClientRect();
+  return {over: document.documentElement.scrollWidth - innerWidth, word: getComputedStyle(w).display !== 'none', right: Math.round(c.right - r.right)};})())"""
         )
     )
     assert got["over"] <= 0 and got["word"]  # nothing sticks out; the button says what it does, also on a phone
     assert 0 <= got["right"] <= 24  # bottom right of its card
-    assert max(got["days"]) < 160  # the three days are small choices, not a field across the card

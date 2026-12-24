@@ -68,7 +68,7 @@ Daten, die du schon in einer anderen App hast, brauchen keine Anbindung: *Tanken
 ## Klappt es?
 
 - Die **Kachel** des Plugins sagt, wann es zuletzt gemeldet hat; die Werte, die es liefert, stehen auf den Seiten des Autos (in den Fahrzeugdaten tragen sie *vom Auto*).
-- Die **Info**-Seite des Plugins listet auf, was es wirklich getan hat (Adressen und Feldnamen, nie Werte); seine **Protokoll**-Seite zeigt, was passiert ist ([Protokolle](logs.de.md)). Schalte das Protokoll nur ein, solange du einen Fehler suchst.
+- Die Seite **Logs** des Plugins zeigt, was passiert ist ([Protokolle](logs.de.md)). Schalte das Mitschreiben nur ein, solange du ein Problem suchst.
 - Noch immer nichts? *Einstellungen → System → Diagnose* zeichnet auf, was in die App hinein und aus ihr heraus geht, anonymisiert ([Diagnose](diagnosis.de.md)).
 
 ## Wenn etwas nicht klappt

@@ -121,16 +121,11 @@ def test_files_are_allowed_by_installing_and_download_with_the_right_headers(cli
     assert "waiting for approval" not in cards and "Review and approve" not in cards
     page = client.get(f"/v/{vid}/plugins/{item['id']}/service").text
     assert "carassistant.jar" in page and "sha256" in page and "never runs them" in page and "install.zip" in page
-    assert (
-        "/plugins/files-pkg/files/carassistant.jar" not in client.get(f"/v/{vid}/plugins/{item['id']}/info").text
-    )  # (the info page only describes them)
     got = client.get("/plugins/files-pkg/files/carassistant.jar")
     assert got.status_code == 200 and got.content == JAR
     assert got.headers["content-type"] == "application/java-archive" and "attachment" in got.headers["content-disposition"]
     assert "no-store" in got.headers["cache-control"]
     assert client.get("/plugins/files-pkg/files/other.jar").status_code == 404
-    info = client.get(f"/v/{vid}/plugins/{item['id']}/info?tab=interfaces").text  # the info page only describes the files
-    assert 'href="/plugins/files-pkg/files/carassistant.jar"' not in info and 'href="/plugins/files-pkg/files/install.zip"' not in info
     general = client.get(f"/v/{vid}/plugins/{item['id']}/settings").text  # the tab General offers them, now that they are approved
     import re
 

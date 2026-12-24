@@ -691,7 +691,6 @@ def _app_car(request: Request, conn) -> sqlite3.Row | None:
 
 BACK_RULES = (
     (r"(/v/[^/]+)/(plugins|integrations)/\d+/(?:service|setup|token)", r"\1/\2"),
-    (r"(/v/[^/]+)/debug", r"\1/plugins"),
     (r"(/v/[^/]+)/trips/\d+", r"\1/trips"),
     (r"(/v/[^/]+)/invoices/\d+", r"\1/fixed"),  # one paper that waits: Back to the fixed costs, where it waits
     (r"(/v/[^/]+)/media", r"\1/vehicle"),
@@ -3686,6 +3685,11 @@ def _settings_section(request: Request, section: str):
         vehicle_rows = conn.execute(
             "SELECT id, name, slug, plate, archived FROM vehicles ORDER BY archived, name COLLATE NOCASE"
         ).fetchall()
+    car_interval, log_limits = None, (None, None)
+    if section == "car" and car:
+        with db.tx() as conn:
+            car_interval = connectors.interval_s(conn, car["id"])
+            log_limits = (connectors.log_keep(conn), connectors.log_days(conn))
     return render(
         request,
         "settings_section.html",
@@ -3758,6 +3762,12 @@ def _settings_section(request: Request, section: str):
         warnbar_fields=warnbar.FIELDS,
         warnbar_limits=warnbar.LIMITS,
         warnbar_limit_labels=warnbar.LIMIT_LABELS,
+        intervals=connectors.INTERVALS,
+        interval=car_interval,
+        log_keep=log_limits[0],
+        log_days=log_limits[1],
+        log_keep_choices=connectors.LOG_KEEP_CHOICES,
+        log_days_choices=connectors.LOG_DAYS_CHOICES,
         system_theme=system_theme,
         **car_ctx,
         **account,

@@ -196,6 +196,16 @@ def more_groups(conn: sqlite3.Connection, vid: int | None, t, points: list[set[s
                     "alert": key in flagged,
                 }
             )
+        items.append(  # what the plugins write and send: the debug switch and the log of this car (before the extensions)
+            {
+                "href": f"{base}/log",
+                "paths": [f"{base}/log", f"{base}/debug"],
+                "icon": "list",
+                "chip": "c7",
+                "title": t("dbg.title"),
+                "hint": "",
+            }
+        )
         for key, ic, title in (
             ("integrations", "puzzle", "addon.integrations"),
             ("plugins", "plug", "addon.plugins"),

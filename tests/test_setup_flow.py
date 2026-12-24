@@ -192,21 +192,15 @@ def test_the_last_step_marks_the_plugin_as_set_up(client, monkeypatch):
     assert "/guide" not in tile.split('class="addon-bar')[1].split("</div>")[0]  # no "Set up" button any more
 
 
-def test_every_plugin_that_is_not_set_up_yet_has_a_set_up_button_on_its_tile(client):
+def test_a_plugin_without_set_up_steps_says_settings_on_its_tile(client):
     from tests.test_addons import MANIFEST, upload
 
     vid = create_vehicle(client)
     assert upload(client, vid, json.dumps(MANIFEST).encode()).status_code == 303  # a plugin without a guide
     with db.tx() as conn:
         pk = addons.list_for(conn, vid)[0]["id"]
-    tile = client.get(f"/v/{slug(vid)}/plugins").text
-    bar = tile.split('class="addon-bar')[1].split("</div>")[0]
-    assert (
-        f"/plugins/{pk}/settings" in bar and ">Set up<" in bar and "primary" in bar
-    )  # it leads to the page that sets it up and makes its token
-    client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data={"note": "x", "secret": "y"})
     bar = client.get(f"/v/{slug(vid)}/plugins").text.split('class="addon-bar')[1].split("</div>")[0]
-    assert ">Set up<" not in bar  # done
+    assert f"/plugins/{pk}/settings" in bar and ">Set up<" not in bar  # "Set up" only where steps are open
 
 
 def test_the_plugin_checker_names_buttons_and_steps_the_app_would_drop(tmp_path):

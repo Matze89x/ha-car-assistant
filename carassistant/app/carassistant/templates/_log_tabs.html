@@ -1,0 +1,3 @@
+{% from "_macros.html" import icon with context %}
+{# the tabs of the page Log data: all together, or one package - with its own switch, lines, data points and traffic #}
+{% if log_tabs %}<nav class="seg-tabs" aria-label="{{ _('dbg.filter') }}"><a href="{{ base }}/v/{{ v.slug }}/log"{% if not addon %} class="on" aria-current="page"{% endif %}>{{ icon('view-dashboard', 18) }}<span>{{ _('dbg.all_plugins') }}</span></a>{% for p in log_tabs %}<a href="{{ base }}/v/{{ v.slug }}/log/{{ p.addon_id }}"{% if addon and addon.id == p.id %} class="on" aria-current="page"{% endif %}>{{ icon('plug' if p.kind == 'plugin' else 'puzzle', 18) }}<span>{{ p.name }}</span></a>{% endfor %}</nav>{% endif %}

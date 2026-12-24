@@ -75,8 +75,8 @@ def test_a_row_without_channel_passes_its_value_on_and_converts_it_by_its_expres
         transform.merge(conn, pk, {rowsio.key_of(rid): "value | float / 100"})
     got = client.get(f"/api/v1/vehicles/{vid}/rows", headers=h).json()["rows"][rid]
     assert got["raw"] == "1580" and got["value"] == 15.8
-    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/raw").text
-    assert "1580" in page and "15.8" in page and f'data-raw-row="row.{rid}"' in page
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
+    assert "1580" in page and "15.8" in page and f'data-conv="row.{rid}"' in page
 
 
 def test_the_preview_of_a_row_without_channel_works(client):

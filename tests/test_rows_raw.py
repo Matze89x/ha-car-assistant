@@ -5,7 +5,7 @@ import json
 import zipfile
 
 from tests.test_row_values import _plugin, _save
-from tests.test_web import slug
+from tests.test_web import create_vehicle, slug
 
 from carassistant import addons, connectors, db, forget, items, owndata, rowsio, transform, vehiclebackup
 
@@ -46,7 +46,7 @@ def test_the_value_is_converted_and_is_no_free_signal(client):
     assert answer["rejected"] == {}
     assert client.get(f"/api/v1/vehicles/{vid}/signals", headers=h).json()["signals"] == {}
     assert client.get(f"/api/v1/vehicles/{vid}/rows", headers=h).json()["rows"][rid]["value"] == 15.8
-    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/raw").text
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
     assert "1580" in page and "15.8" in page
     preview = client.get(f"/v/{slug(vid)}/plugins/{pk}/rules/preview", params={"field": f"row.{rid}", f"r__row.{rid}": "value | float"})
     assert preview.json()["raw"] == "1580" and preview.json()["out"] == "1580 g"
@@ -173,7 +173,7 @@ def test_it_is_no_sign_of_life_of_the_car_and_the_data_points_show_it(client):
         assert conn.execute("SELECT COUNT(*) FROM live WHERE vehicle_id = ?", (vid,)).fetchone()[0] == 0
         points = [(r["grp"], r["name"], r["value"]) for r in connectors.read_state(conn, vid, "rows-a")]
     assert points == [("rows", rid, "1580")]
-    assert "Rows" in client.get(f"/v/{slug(vid)}/plugins/{pk}/logs").text
+    assert "Rows" in client.get(f"/v/{slug(vid)}/log/{pk}").text
 
 
 def test_a_deleted_row_a_cleared_window_and_a_removed_plugin_take_the_value_with_them(client):
@@ -215,3 +215,37 @@ def test_a_token_of_no_plugin_writes_no_rows(client):
     with db.tx() as conn:
         token = connectors.create_token(conn, "Plain", vid)
     assert _post(client, vid, {"Authorization": f"Bearer {token}"}, {"row_1": "1"}).status_code == 404
+
+
+def test_the_window_raw_data_shows_nothing_twice_and_a_package_may_switch_it_off(client):
+    vid, pk, h = _plugin(client)
+    assert client.post(f"/api/v1/vehicles/{vid}/data", json={"speed_kmh": 137}, headers=h).status_code == 200
+    page = f"/v/{slug(vid)}/plugins/{pk}/settings"
+    assert 'data-raw-row="speed_kmh"' in client.get(page).text
+    with db.tx() as conn:  # "raw_data": false in plugin.json: no window ...
+        conn.execute("UPDATE vehicle_addons SET manifest = json_set(manifest, '$.raw_data', json('false')) WHERE id = ?", (pk,))
+    assert 'data-raw-row="speed_kmh"' not in client.get(page).text
+    with db.tx() as conn:  # ... but a conversion that is at work is never hidden
+        transform.merge(conn, pk, {"speed_kmh": "value | float"})
+    assert 'data-raw-row="speed_kmh"' in client.get(page).text
+    parsed = addons.parse_package(json.dumps({"id": "raw-off", "kind": "plugin", "name": "R", "version": "1", "raw_data": False}).encode())
+    assert parsed["raw_data"] is False
+
+
+def test_a_compact_row_without_channel_and_stored_raw_data_stay_reachable(client):
+    vid = create_vehicle(client)
+    row = {"id": "soot", "label": "Soot", "icon": "speedometer", "fields": [{"key": "last", "type": "value"}]}
+    setting = {"key": "readings", "type": "items", "label": "Readings", "catalog": [row]}
+    manifest = {"id": "demo-compact", "kind": "plugin", "name": "Compact", "version": "1", "settings": [setting]}
+    with db.tx() as conn:
+        pk = addons.add(conn, vid, addons.parse_package(json.dumps(manifest).encode()))
+        conn.execute(
+            "UPDATE vehicle_addons SET active = 1, settings = ? WHERE id = ?",
+            (json.dumps({"readings": json.dumps({"soot": {"on": True}})}), pk),
+        )
+        head = {"Authorization": f"Bearer {addons.new_token(conn, vid, addons.get(conn, vid, pk))}"}
+    assert _post(client, vid, head, {"soot": "1580"}).status_code == 200
+    with db.tx() as conn:
+        transform.merge(conn, pk, {rowsio.key_of("soot"): "value | float / 100"})
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
+    assert "1580" in page and 'data-conv="row.soot"' in page

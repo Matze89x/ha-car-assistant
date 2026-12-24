@@ -68,7 +68,7 @@ Data you already have in another app needs no connection: *Fuel → Export and i
 ## Is it working?
 
 - The **tile** of the plugin says when it last reported; the values it delivers show on the pages of the car (in the vehicle data they carry *from car*).
-- The plugin's **Info** page lists what it really did (addresses and field names, never values); its **Logs** page shows what happened ([Logs](logs.md)). Switch the log on only while you look for a problem.
+- The plugin's **Logs** page shows what happened ([Logs](logs.md)). Switch the log on only while you look for a problem.
 - Still stuck? *Settings → System → Diagnosis* records what goes in and out of the app, anonymised ([Diagnosis](diagnosis.md)).
 
 ## When something does not work

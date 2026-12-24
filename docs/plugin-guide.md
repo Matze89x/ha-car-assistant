@@ -61,7 +61,7 @@ A service can serve any file on one of its routes (binary files, `Content-Dispos
 The path must lie under one of the service's routes. The buttons show on the plugin's tile under *Manage* (while it runs); files (an update, an uninstall package) are offered in the tab *General* of the settings page and in the set-up guide; the connection file with the token only by the guide. A **public** route is reachable by anyone (a device without a login); a **non-public** one only from Home Assistant or for a signed-in person. **Binary files that need no service** (a program for the car, a ready SD card package) go in `files` / `bundles`: see [plugins.md](plugins.md#files-of-a-package-downloads-without-a-service). A plain file that holds the token and the settings is `connection_file` (see [plugins.md](plugins.md#connection-file)).
 
 ## 7. Tell what you offer (Interfaces)
-Add `docs` and `interfaces` so the page *Info* of your plugin documents every interface it sends, reads or offers: [plugins.md](plugins.md#the-interfaces-page-of-a-package). The page also shows what the plugin really used (addresses and field names, never values).
+Add `docs`: it is shown on the settings page of your plugin. `interfaces` is shown before the installation, so people see what the plugin sends, reads and offers.
 
 A plugin with a connection file can bring a **set-up guide** (`setup`): three fixed steps - check (address and VIN), token and settings, files and instructions - shown on one page from its settings page. The connection file takes `{vin}` and `{url}`; a service finds `external_url` and `vehicle_vin` in its `settings.json`. All of it is in [plugins.md](plugins.md#set-up-guide-setup).
 
@@ -70,7 +70,7 @@ A plugin with a connection file can bring a **set-up guide** (`setup`): three fi
 1. `python tools/check_plugin.py plugins/my-plugin` - names misspelt keys at the top of `plugin.json`, wrong icons, missing files, a wrong checksum.
 2. Commit the folder, `package.zip` and `plugins/index.json` together.
 3. In the app: *Plugins → Add → Update list*, tap your plugin, install. With a service: *Manage → Review and approve*.
-4. Watch it: in the plugin's *Settings*, card *Log settings*, switch on *Write debug logs* (for 1, 3 or 7 days), and open *Logs* on its tile: log lines, what the add-on does with the service, and the traffic. Lines are kept for 7 days.
+4. Watch it: press *Logs* on the plugin, switch on *Write debug logs* (card *Log settings*, for 1, 3 or 7 days); the same page shows log lines, what the add-on does with the service, and the traffic. Lines are kept for 7 days.
 5. New version: raise `version` in `plugin.json` and the index, add a section `## 1.2.0 - date` to `CHANGELOG.md` ([what the update window shows](sources.md#the-changelog-of-a-package)), rebuild the zip, commit; people press *Check for updates* and read what is new before they update. An update the administrator presses keeps the approval given when installing.
 6. Hand it out to other people - a public source, a private one, a single file: [publish.md](publish.md).
 

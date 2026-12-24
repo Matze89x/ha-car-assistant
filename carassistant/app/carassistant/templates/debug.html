@@ -1,55 +1,64 @@
 {% extends "base.html" %}
-{% from "_macros.html" import icon, page_head, form_bar, switch_row with context %}
+{% from "_macros.html" import icon, page_head, switch_row with context %}
 {% block content %}
-{{ page_head('bug', _('dbg.title'), help='logs') }}
+{% call page_head('list', _('dbg.title'), help='logs') %}{% include "_live_switch.html" %}{% endcall %}
+{% include "_log_tabs.html" %}
+<div id="auto-root" data-auto="5">
+{# every package has its own switch on its tab; the one for the whole car shows only while it is on (to switch it off) or when there is no package #}
+{% if debug_on or not log_tabs %}
 <section class="card">
+  <h2>{{ icon('bug', 20) }} {{ _('dbg.card') }}</h2>
   <p class="hint">{{ icon('info', 14) }} {{ _('dbg.intro', car=v.name) }}</p>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/debug" class="dbg-form">
-    {{ switch_row('on', _('dbg.switch'), debug_on) }}
-    {{ form_bar() }}
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/debug" data-autosubmit>
+    <noscript><button class="primary">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button></noscript>
+    <label class="nm-row sw-row sw-yn"><span class="nm-t">{{ _('dbg.switch') }}</span><span class="sw-word"><span class="sw-n">{{ _('notify.no') }}</span><span class="sw-y">{{ _('notify.yes') }}</span></span><span class="switch"><input type="checkbox" name="on" value="1"{{ ' checked' if debug_on }}><span></span></span></label>
   </form>
-  <p class="muted"><small>{{ _('dbg.state_on') if debug_on else _('dbg.state_off') }}</small></p>
 </section>
+{% endif %}
 
-<section class="card">
-  <h2>{{ icon('timer-outline', 20) }} {{ _('dbg.interval') }}</h2>
-  <form method="post" action="{{ base }}/v/{{ v.slug }}/interval" data-live="1">
-    <label>{{ _('dbg.interval_ask') }}<select name="interval">{% for s in intervals %}<option value="{{ s }}" {{ 'selected' if s == interval }}>{{ s }} s</option>{% endfor %}</select></label>
-  </form>
-  <p class="hint">{{ icon('info', 14) }} {{ _('dbg.interval_hint') }}</p>
-</section>
-
-<section class="card">
-  <div class="row-between">
-    <h2>{{ icon('list', 20) }} {{ _('dbg.log') }}</h2>
-    {% if lines and may %}<form method="post" action="{{ base }}/v/{{ v.slug }}/debug/clear" class="inline" data-confirm="{{ _('dbg.confirm_clear') }}"><input type="hidden" name="plugin" value="{{ plugin }}"><button class="danger small">{{ _('dbg.clear') }}</button></form>{% endif %}
-  </div>
-  {% if log_plugins %}<p class="seg-tabs" aria-label="{{ _('dbg.filter') }}"><a href="{{ base }}/v/{{ v.slug }}/debug" class="{{ 'on' if not plugin }}">{{ icon('view-dashboard', 18) }}<span>{{ _('dbg.all_plugins') }}</span></a>{% for p in log_plugins %}<a href="{{ base }}/v/{{ v.slug }}/debug?plugin={{ p.id }}" class="{{ 'on' if p.id == plugin }}">{{ icon('plug', 18) }}<span>{{ p.name }}</span></a>{% endfor %}</p>{% endif %}
+<section class="card log-card">
+  <h2>{{ icon('list', 20) }} {{ _('dbg.log_all') }} <small class="muted">{{ _('log.count', n=log_count, max=log_max) }}</small></h2>
+  <hr class="log-hr">
   {% if lines %}
   <div class="dbg-log">
     {% for l in lines %}<div class="dbg-line dbg-top lv-{{ l.level }}"><span class="dbg-lv">{{ l.level }}{% if not plugin and l.source %} · {{ l.source }}{% endif %}</span><span class="dbg-ts">{{ flog(l.ts) }}</span><span class="dbg-msg">{{ l.message }}</span></div>{% endfor %}
   </div>
-  <p class="hint">{{ icon('info', 14) }} {{ _('dbg.keep', n=keep, d=keep_days) }}</p>
+  <div class="log-keep"><p class="hint">{{ icon('info', 14) }} {{ _('dbg.keep', n=keep, d=keep_days) }}</p>{% if may %}<a class="button small" href="{{ base }}/settings/car?car={{ v.slug }}#log-settings">{{ icon('settings', 16) }}<span>{{ _('addon.log_settings') }}</span></a>{% endif %}</div>
   {% else %}<div class="empty-state es-in">{{ icon('list', 20) }}<p>{{ _('dbg.empty') }}</p></div>{% endif %}
 </section>
-<section class="card">
+{# the calls of a package stand on its own tab; here only calls that belong to none (nothing to show them otherwise) #}
+{% if traffic %}
+<section class="card log-card">
   <h2>{{ icon('swap-vertical', 20) }} {{ _('dbg.traffic') }}</h2>
+  <hr class="log-hr">
   <p class="hint">{{ icon('info', 14) }} {{ _('dbg.traffic_hint') }}</p>
-  {% if traffic %}
   <div class="dbg-log">
     {% for t in traffic %}<div class="dbg-line dbg-top {{ 'lv-error' if t.status >= 400 else '' }}"><span class="dbg-lv">{{ _('dbg.kind_car') if t.kind == 'car' else _('dbg.kind_api') }} · {{ t.status }}</span><span class="dbg-ts">{{ flog(t.ts) }}</span><span class="dbg-msg">{{ t.method }} {{ t.path }} · {{ t.bytes }} B · {{ t.ms }} ms{% if t.detail %} · {{ t.detail }}{% endif %}</span></div>{% endfor %}
   </div>
-  {% else %}<div class="empty-state es-in">{{ icon('swap-vertical', 20) }}<p>{{ _('dbg.traffic_empty') }}</p></div>{% endif %}
 </section>
+{% endif %}
 
-<section class="card">
+<section class="card log-card">
   <h2>{{ icon('chart-line', 20) }} {{ _('dbg.signals') }}</h2>
+  <hr class="log-hr">
   {% if signals %}
   {% if not may %}<p class="hint">{{ icon('info', 14) }} {{ _('lm.masked') }}</p>{% endif %}
   <div class="dbg-log">
     {% for name, s in signals.items() %}<div class="dbg-line dbg-state"><span class="dbg-lv">{{ name }}</span><span class="dbg-ts">{{ s.updated[11:19] }}</span>{% if may %}<span class="dbg-msg dbg-body">{{ s.value }}</span>{% endif %}</div>{% endfor %}
   </div>
   {% else %}<div class="empty-state es-in">{{ icon('database', 20) }}<p>{{ _('dbg.signals_empty') }}</p></div>{% endif %}
-  <p class="hint">{{ icon('info', 14) }} {{ _('dbg.track', n=track_points) }} {{ _('dbg.events', n=event_count) }}</p>
+  <div class="log-line"><p class="hint">{{ icon('info', 14) }} {{ _('dbg.track', n=track_points) }} {{ _('dbg.events', n=event_count) }}</p></div>
+  {% if signals and may %}<div class="addon-bar ad-clear">
+    <a class="button" href="{{ base }}/v/{{ v.slug }}/signals.txt" download>{{ icon('download', 18) }}<span>{{ _('addon.dl_get') }}</span></a>
+    <form method="post" action="{{ base }}/v/{{ v.slug }}/log/signals/clear" data-confirm="{{ _('dbg.confirm_clear_signals') }}"><button class="danger">{{ icon('delete-outline', 18) }}<span>{{ _('addon.clear_btn') }}</span></button></form>
+  </div>{% endif %}
 </section>
+{% if may and (lines or log_tabs) %}
+<section class="card addon-danger">
+  <h2>{{ icon('delete', 20) }} {{ _('dbg.clear') }}</h2>
+  <p class="dz-text">{{ icon('alert-outline', 16) }}<span>{{ _('dbg.clear_what') }}</span></p>
+  <form method="post" action="{{ base }}/v/{{ v.slug }}/debug/clear" class="dz-act" data-confirm="{{ _('dbg.confirm_clear') }}"><input type="hidden" name="plugin" value="{{ plugin }}"><button class="danger" type="submit">{{ icon('delete', 18) }}<span>{{ _('addon.clear_btn') }}</span></button></form>
+</section>
+{% endif %}
+</div>
 {% endblock %}

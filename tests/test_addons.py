@@ -934,10 +934,7 @@ def test_the_docs_of_a_package_keep_their_paragraphs_and_come_in_the_language_of
     upload(client, vid, json.dumps(manifest).encode())
     with db.tx() as conn:
         aid = addons.list_for(conn, vid)[0]["id"]
-    assert (
-        "WHAT IT IS\nA plugin." in client.get(f"/v/{slug(vid)}/plugins/{aid}/info").text
-        or "WHAT IT IS" in client.get(f"/v/{slug(vid)}/plugins/{aid}/info").text
-    )
+    assert "WHAT IT IS\nA plugin." in client.get(f"/v/{slug(vid)}/plugins/{aid}/settings").text
 
 
 def test_a_plugin_may_name_its_set_up_guide_and_without_a_name_nothing_changes(client):

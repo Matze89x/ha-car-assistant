@@ -4,6 +4,11 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.12 Beta
+- **Logdaten:** neue Seite unter *Weiteres* mit allen Protokollen eines Autos, je Plugin und Integration ein Reiter, mit Herunterladen und Leeren; wie viele Zeilen und Tage bleiben, stellst du unter *Einstellungen, Auto* ein.
+**Aufgeräumte Plugin-Seiten:** Die Seiten *Info*, *Schnittstellen* und *Rohdaten* entfallen; die Rohdaten sind ein Klappfenster auf der Einstellungsseite, ein Plugin kann es abschalten ("raw_data": false).
+**Behoben:** Ein abgelehntes Speichern meldet nicht mehr *Gespeichert*; bei manchen Zeilen ohne Kanal wirkte eine Umrechnung unsichtbar. Keine Sicherheitskorrekturen in dieser Version.
+
 ## 0.9.11 Beta
 - **Neu:** Die Seite des Home-Assistant-Plugins ist eine Liste von Zeilen: Name, Entität, Rohwert, Jinja-Korrektur, Ausgabe, Kanal. Bisher Gebundenes steht als Zeilen da und liest gleich.
 - **Geändert:** Home-Assistant-Zeilen haben eine Jinja-Korrektur statt Attribut- und Optionsfeldern; eine ältere Einstellung, die sich so nicht schreiben lässt, bleibt wie sie ist.

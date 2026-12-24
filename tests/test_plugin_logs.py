@@ -42,8 +42,8 @@ def test_the_log_page_of_a_plugin_shows_only_its_own_lines(client):
     with db.tx() as conn:
         connectors.write_logs(conn, vid, "plugin-a", [("2026-11-24T10:00:00+00:00", "info", "a", "only for a")])
         connectors.write_logs(conn, vid, "plugin-b", [("2026-11-24T10:00:00+00:00", "error", "b", "only for b")])
-    a = client.get(f"/v/{slug(vid)}/plugins/{ids['plugin-a']}/logs").text
-    b = client.get(f"/v/{slug(vid)}/plugins/{ids['plugin-b']}/logs").text
+    a = client.get(f"/v/{slug(vid)}/log/{ids['plugin-a']}").text
+    b = client.get(f"/v/{slug(vid)}/log/{ids['plugin-b']}").text
     assert "only for a" in a and "only for b" not in a
     assert "only for b" in b and "only for a" not in b
     assert "only for a" not in client.get(f"/v/{slug(vid)}/plugins/{ids['plugin-b']}/logs.txt").text
@@ -63,7 +63,7 @@ def test_uninstalling_a_plugin_takes_its_own_log_with_it_and_nothing_of_the_othe
             assert _count(conn, table, vid, "plugin-a") == 0, table  # all of A is gone ...
             assert _count(conn, table, vid, "plugin-b") == 1, table  # ... all of B is still there
         assert connectors.plugin_debug(conn, vid, "plugin-a") is False and connectors.plugin_debug(conn, vid, "plugin-b") is True
-    assert "a line of plugin-b" in client.get(f"/v/{slug(vid)}/plugins/{ids['plugin-b']}/logs").text
+    assert "a line of plugin-b" in client.get(f"/v/{slug(vid)}/log/{ids['plugin-b']}").text
 
 
 def test_the_log_switch_of_a_plugin_runs_out_by_itself_and_starts_again_with_a_new_time(conn, vehicle):

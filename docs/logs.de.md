@@ -11,6 +11,12 @@ Car Assistant führt **zwei Protokolle**. Sie sagen Verschiedenes, und in jedem 
 | **Wie viel** | Die Option `log_level` der App (Reiter *Konfiguration*, siehe unten) | Probleme immer; die Zeilen mit Einzelheiten nur, solange bei diesem Plugin *Debug-Protokolle schreiben* an ist (es schaltet sich nach 1, 3 oder 7 Tagen selbst aus) |
 | **Aufbewahrt** | Von Home Assistant | Von der App: bis zu 1.000 Zeilen jedes Plugins, höchstens 7 Tage lang |
 
+## Die Seite *Logdaten*
+
+Die Seite liest sich alle paar Sekunden neu; der Schalter **Live** oben rechts hält das an (auf diesem Gerät gemerkt). Der Knopf *Logs* an einem Plugin führt auf dessen Reiter (`/v/<Auto>/log/<Plugin>`).
+
+*Weiteres → Logdaten* (eine Seite je Auto) sammelt die Protokolle: *Alles* zusammen, oder je Plugin und Integration ein Reiter mit Debug-Schalter, Zeilen, Datenpunkten und Datenverkehr. *Alles* zeigt außerdem die Rohsignale des Autos (mit *Herunterladen* und *Leeren*) und ganz unten *Alle Logs leeren*. Jede Liste sagt, wie viele Zeilen es sind und wie viele behalten werden; wie viele Zeilen je Plugin und wie viele Tage wählst du unter *Einstellungen → Auto → Logdaten-Einstellungen* (für alle Autos). Die Rohdaten eines Plugins stehen auf seiner Einstellungsseite. Wie oft die Plugins melden, wählst du einmal je Auto (*Einstellungen → Auto*); ein Plugin kann auf seiner Einstellungsseite einen eigenen bekommen.
+
 ## Die Stufen des Add-on-Protokolls
 
 | `log_level` | Was du siehst |
@@ -49,15 +55,9 @@ Lies trotzdem, was du kopierst, bevor du es postest.
 
 ## Löschen, was ein Plugin hinterlassen hat
 
-*Löschen* am Fuß der Seite *Protokoll* eines Plugins öffnet ein Fenster, in dem du anhakst, was weg soll. Nur der erste Haken ist vorher gesetzt, und gelöscht wird nur das Angehakte, nur von diesem Plugin:
+Ein Datenpunkt ohne Wert wird nicht gespeichert (eine Einstellung darf absichtlich leer sein); die wöchentliche Datenbank-Bereinigung entfernt leere, die ältere Versionen gespeichert haben.
 
-- **Protokollzeilen und Verkehr:** seine Protokollzeilen und die mitgeschnittenen Aufrufe.
-- **Datenpunkte und Verlauf:** der letzte Wert jedes Namens, den es geschickt hat, und der Verlauf der Verbindungskarte.
-- **Rohdaten und Verbindungskarte:** was es zuletzt geliefert hat, Feld für Feld, und die Linien der Verbindungskarte.
-- **Werte des Autos (nur von diesem Plugin):** Werte, die keine andere Quelle geschickt oder seitdem geschrieben hat, samt ihren Diagramm-Punkten. Kilometerstand, Standort des Autos und Fahrgestellnummer bleiben.
-- **Einstellungen des Plugins:** jede Einstellung zurück auf den Stand des Pakets; Zeilen, die du angelegt oder zugeschaltet hast, gehen samt ihren Werten. Das Token bleibt.
-
-Gelöschte Werte des Autos und Einstellungen lassen sich nicht zurückholen. Datenpunkte und Karte füllen sich mit der nächsten Lieferung wieder. Auf der Einstellungsseite des Plugins leert *Leeren* nur seine Protokollzeilen oder nur seine Rohdaten.
+*Leeren* am Fuß des Reiters eines Plugins auf der Seite *Logdaten* leert nach einer Rückfrage nur die Logzeilen dieses einen Plugins. Datenpunkte und Verkehr haben ihr eigenes *Leeren*; die Rohdaten leerst du auf der Einstellungsseite des Plugins.
 
 ## Fehler eines Plugins (ab 0.9.0)
 

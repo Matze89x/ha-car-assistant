@@ -167,7 +167,7 @@ document.addEventListener("change", function (event) {
 window.caSend = function (form, reload) {
   var say = function (ok) { if (window.caSaved) { window.caSaved(ok); } };
   return fetch(form.getAttribute("action"), { method: "POST", body: new FormData(form), credentials: "same-origin" }).then(function (r) {
-    var ok = r.ok && !/[?&]m=(err\.|[a-z_.]*\.err_)/.test(r.url || "");
+    var ok = r.ok && !/[?&]m=(err\.|acct\.need_admin|[a-z_.]*\.err_)/.test(r.url || "");
     if (ok && reload) {
       try { sessionStorage.setItem("ca.saved", "1"); } catch (e) { /* no memory for it: no toast after the reload */ }
       location.reload(); return ok;
@@ -1860,9 +1860,15 @@ document.querySelectorAll("select[data-land]").forEach((sel) => {
   var root = document.getElementById("auto-root");
   if (!root || !window.fetch || !window.DOMParser) { return; }
   var seconds = Math.max(3, parseInt(root.getAttribute("data-auto"), 10) || 5);
+  var live = document.querySelector("[data-live-switch]");  // (Log data: the person may stop the reading; kept on this device)
+  if (live) {
+    try { live.checked = window.localStorage.getItem("ca.live") !== "0"; } catch (e) { /* no storage: it starts on */ }
+    live.addEventListener("change", function () { try { window.localStorage.setItem("ca.live", live.checked ? "1" : "0"); } catch (e) { /* kept for this page only */ } });
+  }
   window.setInterval(function () {
+    if (live && !live.checked) { return; }
     var a = document.activeElement;
-    if (document.hidden || document.querySelector("dialog[open]") || (a && /^(input|textarea|select)$/i.test(a.tagName)) || (window.getSelection && String(window.getSelection()).length)) { return; }
+    if (document.hidden || document.querySelector("dialog[open]") || (a && a !== live && /^(input|textarea|select)$/i.test(a.tagName)) || (window.getSelection && String(window.getSelection()).length)) { return; }
     var address = window.location.href.split("#")[0], part = root.getAttribute("data-part");  // (a page that can give only this part saves the rest)
     if (part) { address += (address.indexOf("?") < 0 ? "?" : "&") + "part=" + part; }
     window.fetch(address, { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (html) {
@@ -1881,8 +1887,7 @@ document.querySelectorAll("select[data-land]").forEach((sel) => {
 // A link such as ".../settings#field-mode" leads to that field of the settings: it scrolls into view and is marked for a moment (the CSP forbids inline scripts).
 (function () {
   var m = /^#field-([a-z][a-z0-9_]*)$/.exec(window.location.hash || "");
-  var el = m ? document.querySelector('[name="' + m[1] + '"]') : (window.location.hash === "#log-set" ? document.getElementById("log-set") : null);  // (#log-set: the card of the log settings)
-  if (!m && !el) { return; }
+  var el = m ? document.querySelector('[name="' + m[1] + '"]') : null;
   if (!el) { return; }
   var box = el.closest("label, .ad-row, .card") || el;
   box.classList.add("field-hit");

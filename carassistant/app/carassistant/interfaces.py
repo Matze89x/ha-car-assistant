@@ -1,20 +1,10 @@
-"""The page *Interfaces* of a plugin or integration: every interface it offers or uses, in one place - what it says about itself (``interfaces`` and
-``docs`` of its plugin.json) next to what it really did (``plugin_usage``: addresses and field names, never values). So anyone can see where
-an interface is reached and which other package could use it."""
+"""What a package says it will do, read from its description: shown before it is installed."""
 
 from __future__ import annotations
 
-import re
-import sqlite3
 from urllib.parse import urlsplit
 
-from . import addons, assets, config, i18n, pluginsvc, regional
-
-
-def _norm(path: str, vehicle_id: int) -> str:
-    """An address without the car's number, so a declared and a seen address compare equal."""
-    path = path.replace("<id>", "{id}").replace("{vehicle}", "{id}")
-    return re.sub(rf"/vehicles/{vehicle_id}(?=/|$)", "/vehicles/{id}", path)
+from . import addons, config
 
 
 def preview(m: dict, t) -> dict:
@@ -131,134 +121,4 @@ def preview(m: dict, t) -> dict:
         # the package says so itself: an empty list of interfaces = it sends nothing and reads nothing
         "declared_none": m.get("interfaces") == [] and not (rows["sends"] or rows["reads"] or rows["offers"]),
         "no_token": is_plugin and not addons.needs_token(m),
-    }
-
-
-def view(conn: sqlite3.Connection, vehicle_id: int, addon: dict, base_url: str) -> dict:
-    """Everything for the page, as plain data: ``sends`` / ``reads`` / ``offers`` (each a list of rows), the ``settings`` and the ``docs`` text."""
-    m = addon["m"]
-    t = i18n.translator(config.language())
-    seen = [dict(r) for r in conn.execute(
-        "SELECT method, endpoint, fields, hits, last_seen FROM plugin_usage WHERE vehicle_id = ? AND addon_id = ? ORDER BY endpoint, method",
-        (vehicle_id, addon["addon_id"]),
-    )]  # fmt: skip
-    used = {(r["method"], _norm(r["endpoint"], vehicle_id)): r for r in seen}
-    # (method, address) of the seen calls that a declared interface stands for: they are not listed a second time
-    matched: set[tuple[str, str]] = set()
-
-    def find(direction: str, key: str):
-        """What was seen of a declared interface: the time of the newest call, the number of all of them and the names of the fields they carried. A
-        plugin sends with POST (or PUT) and reads with GET; an offered address is called with any method. Every call that the declaration covers counts
-        as declared (it is not listed again below)."""
-        if not key:
-            return None
-        methods = {"sends": ("POST", "PUT"), "reads": ("GET",)}.get(direction)
-        hits = [r for (method, endpoint), r in used.items() if endpoint == key and (methods is None or method in methods)]
-        if not hits:
-            return None
-        matched.update((r["method"], key) for r in hits)
-        names = dict.fromkeys(x for r in hits for x in (r["fields"] or "").split(", ") if x)
-        return {**max(hits, key=lambda r: r["last_seen"]), "hits": sum(r["hits"] for r in hits), "fields": ", ".join(names)}
-
-    rows: dict[str, list[dict]] = {"sends": [], "reads": [], "offers": []}
-    for item in m.get("interfaces", []):
-        key = _norm(item["path"], vehicle_id) if item["path"] else ""
-        hit = find(item["direction"], key)
-        said = {f.split("[")[0] for f in item.get("fields", [])}
-        # fields that were really sent, but are not in the description of the package
-        extra = [f for f in (hit["fields"].split(", ") if hit else []) if f and f not in said]
-        own = (item.get("l10n") or {}).get(config.language()) or {}
-        rows[item["direction"]].append(
-            {
-                **item,
-                **({"name": own["name"]} if own.get("name") else {}),
-                **({"note": own["note"]} if own.get("note") else {}),
-                "declared": True,
-                "seen": regional.fdatetime(hit["last_seen"]) if hit else "",
-                "hits": hit["hits"] if hit else 0,
-                **({"extra": extra} if extra else {}),
-            }
-        )
-    service = m.get("service") or {}
-    for route in service.get("routes", []):
-        hit = find("offers", route["prefix"])
-        rows["offers"].append(
-            {
-                "direction": "offers",
-                "name": t("ifc.row_route"),
-                "path": (base_url.rstrip("/") if base_url else "https://<address>") + route["prefix"],
-                "note": (t("svc.public_token", header=route["token_header"]) if route.get("token_header") else t("svc.public"))
-                if route["public"]
-                else t("svc.local"),
-                "declared": True,
-                "auto": True,
-                "seen": regional.fdatetime(hit["last_seen"]) if hit else "",
-                "hits": hit["hits"] if hit else 0,
-            }
-        )
-    for page in m.get("pages", []):
-        if page.get("kind") == "frame":  # a page of the plugin's own service has no entries to read or write
-            continue
-        rows["offers"].append(
-            {
-                "direction": "offers",
-                "name": t("pkg.row_page", title=page["title"]),
-                "path": f"/api/v1/vehicles/{{id}}/modules/{addon['addon_id']}/{page['id']}",
-                "note": t("ifc.note_page"),
-                "fields": [f["key"] for f in page["fields"]],
-                "declared": True,
-                "auto": True,
-            }
-        )
-    for r in seen:
-        key = _norm(r["endpoint"], vehicle_id)
-        if (r["method"], key) in matched:
-            continue
-        direction = "offers" if not key.startswith("/api/") else ("reads" if r["method"] == "GET" else "sends")
-        rows[direction].append(
-            {
-                "direction": direction,
-                "name": r["method"] + " " + key,
-                "path": key,
-                "fields": [x for x in r["fields"].split(", ") if x],
-                "note": "",
-                "declared": False,
-                "seen": regional.fdatetime(r["last_seen"]),
-                "hits": r["hits"],
-            }
-        )
-    for d in m.get("downloads", []):
-        rows["offers"].append(
-            {
-                "direction": "offers",
-                "name": t("pkg.row_download", label=d["label"]),
-                "path": d["path"],
-                "note": d["note"],
-                "declared": True,
-                "auto": True,
-                "download": True,
-            }
-        )
-    if m.get("connection_file"):
-        rows["offers"].append(
-            {
-                "direction": "offers",
-                "name": t("pkg.row_connfile"),
-                "path": m["connection_file"]["name"],
-                "note": t("ifc.note_connfile"),
-                "declared": True,
-                "auto": True,
-            }
-        )
-    offered = pluginsvc.approved(addon)
-    return {
-        "rows": rows,
-        "docs": m.get("docs", ""),
-        "docs_parts": assets.docs_parts(addon, offered),
-        "files": assets.listing(addon, offered),
-        "files_offered": offered,
-        "settings": [f for f in m.get("settings", []) if f["type"] not in addons.NO_VALUE],
-        "service": bool(service),
-        "downloads": m.get("downloads", []),
-        "has_any": any(rows.values()),
     }

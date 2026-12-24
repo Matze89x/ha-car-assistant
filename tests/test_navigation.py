@@ -346,7 +346,6 @@ def test_the_side_list_marks_where_a_page_belongs(client):
         ("/about", "/about"),
         ("/vehicles", "/vehicles"),
         ("/vehicles/new", "/vehicles"),
-        (f"{car}/debug", f"{car}/plugins"),
         (f"{car}/media", f"{car}/vehicle"),
         (f"{car}/plugins", f"{car}/plugins"),
     ):

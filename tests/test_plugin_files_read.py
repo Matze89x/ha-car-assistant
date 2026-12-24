@@ -127,10 +127,8 @@ def test_a_hidden_file_is_not_offered_listed_or_linked_but_stays_on_the_approval
     client.post(f"/v/{vid}/plugins/{item['id']}/service/approve")
     assert client.get("/plugins/files-pkg/files/carassistant.jar").status_code == 404  # approved, and still not handed out
     general = client.get(f"/v/{vid}/plugins/{item['id']}/settings").text
-    assert "carassistant.jar" not in general and not re.search(r"/get/carassistant\.jar", general)  # not under "Files for the car"
+    assert "carassistant.jar" not in general.replace("{file:carassistant.jar}", "") and not re.search(
+        r"/get/carassistant\.jar", general
+    )  # not under "Files for the car"
     assert client.get(f"/v/{vid}/plugins/{item['id']}/get/carassistant.jar").status_code == 404
-    info = client.get(f"/v/{vid}/plugins/{item['id']}/info?tab=interfaces").text
-    assert "carassistant.jar" not in info.replace(
-        "{file:carassistant.jar}", ""
-    )  # nor on the info page (the placeholder in the text stays text)
     assert client.get("/plugins/files-pkg/files/install.zip").status_code == 200  # the bundle of the package is offered as before

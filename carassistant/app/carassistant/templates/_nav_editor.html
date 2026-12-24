@@ -38,8 +38,8 @@
       <span class="nt">{{ a.m.name }}{% if a.missing %}<small>{{ _('addon.needs') }}</small>{% endif %}</span>
       <label class="switch" aria-label="{{ a.m.name }}"><input type="checkbox" data-fn="{{ base }}/v/{{ v.slug }}/{{ a.kind }}s/{{ a.id }}/active" {{ 'checked' if a.active and not a.missing }} {{ 'disabled' if a.missing }}><span></span></label></div>
     {% endfor %}
-    {% for ic, key in (('puzzle', 'addon.integrations'), ('plug', 'addon.plugins')) %}
-    <div class="navrow fixed"><span class="grip" aria-hidden="true">{{ icon('lock', 14) }}</span><span class="mi-ic c4">{{ icon(ic, 19) }}</span><span class="nt">{{ _(key) }}</span></div>
+    {% for ic, key, chip in (('list', 'dbg.title', 'c7'), ('puzzle', 'addon.integrations', 'c4'), ('plug', 'addon.plugins', 'c4')) %}
+    <div class="navrow fixed"><span class="grip" aria-hidden="true">{{ icon('lock', 14) }}</span><span class="mi-ic {{ chip }}">{{ icon(ic, 19) }}</span><span class="nt">{{ _(key) }}</span></div>
     {% endfor %}
     <div class="actions"><button name="reset" value="1" type="submit" formnovalidate>{{ _('nav.reset') }}</button></div>
   </form>

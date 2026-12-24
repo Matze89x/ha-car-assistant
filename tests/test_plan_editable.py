@@ -353,9 +353,9 @@ def test_the_settings_page_of_an_integration_has_its_settings_and_its_uninstall_
     for gone in ("addon-log-set", "Bottom bar"):
         assert gone not in page  # an integration has no log and no place to pin in the bar (the order is in the settings of the navigation)
     assert "addon-danger" in page and "Uninstall" in page  # but it is removed here, too (every package has a settings page)
-    assert f"/plugins/{pk}/logs" not in client.get(f"/v/{slug}/integrations").text  # no log button on its card either
+    assert "/log/" not in client.get(f"/v/{slug}/integrations").text.split("<main", 1)[1]  # no log button on its card either
     assert f"/integrations/{pk}/delete" in client.get(f"/v/{slug}/integrations").text  # ... but the card is where it is uninstalled
-    log = client.get(f"/v/{slug}/integrations/{pk}/logs").text
+    log = client.get(f"/v/{slug}/log/{pk}").text
     assert "#log-set" not in log  # no button to a switch that is not on the settings page
 
 
@@ -370,8 +370,8 @@ def test_a_plugin_keeps_its_log_its_bar_card_and_its_uninstall_card(client):
     }
     pk = _install(vid, pkg)
     page = client.get(f"/v/{slug}/plugins/{pk}/settings").text
-    assert "addon-log-set" in page and "addon-danger" in page
-    assert f"/plugins/{pk}/logs" in client.get(f"/v/{slug}/plugins").text
+    assert 'id="log-set"' not in page and "addon-danger" in page
+    assert "/log/" in client.get(f"/v/{slug}/plugins").text
 
 
 def test_with_the_reminder_off_the_plan_asks_nothing_and_moves_on_by_itself(client):

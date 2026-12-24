@@ -778,7 +778,7 @@ Ein **Protokoll** ist das Tagebuch eines Plugins: was es getan hat und welche Au
 
 - Jedes Plugin hat eines – und jede Integration, die eigenen Code laufen lässt (eine mit einem `service`). Eine Integration, die nur aus Seiten und Einstellungen besteht, hat keines.
 - Der Knopf *Protokoll* auf ihrer Kachel zeigt es.
-- Für mehr Details schaltest du *Debug-Protokolle schreiben* ein (Karte *Protokolleinstellungen*, Reiter *Allgemein* ihrer Einstellungen). Er geht nach 1, 3 oder 7 Tagen von selbst aus.
+- Für mehr Details schaltest du *Debug-Protokolle schreiben* ein (*Logs* am Plugin, Karte *Protokolleinstellungen*). Er geht nach 1, 3 oder 7 Tagen von selbst aus.
 - Entfernst du das Plugin, verschwindet auch sein Protokoll.
 
 ## Werkstatt im Alltag

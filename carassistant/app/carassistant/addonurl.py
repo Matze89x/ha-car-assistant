@@ -100,4 +100,4 @@ def current_address(conn: sqlite3.Connection, route: str, numbered_ok: bool = Fa
         return None
     if word(row["kind"]) == hit[2] and (numbered_ok or not usable(row["addon_id"])) and hit[4]:
         return None
-    return f"/v/{hit[1]}/{word(row['kind'])}/{row['addon_id'] if usable(row['addon_id']) else hit[3]}{hit[4] or '/info'}"  # (the package alone: its info page)
+    return f"/v/{hit[1]}/{word(row['kind'])}/{row['addon_id'] if usable(row['addon_id']) else hit[3]}{hit[4] or '/settings'}"  # (the package alone: its page)

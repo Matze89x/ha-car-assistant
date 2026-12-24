@@ -1,0 +1,22 @@
+{# Raw data of this plugin, a folding window of its settings page: per field what was sent last, its conversion, Download / Clear / Save #}
+{% if addon.kind == 'plugin' and (raw_lines or (raw_stored and hb_manage)) %}
+{% set pre = base ~ '/v/' ~ v.slug ~ '/plugins/' ~ addon.id %}
+<section class="tp-sec" id="raw"{{ tabfor() }}>
+  <details class="card fgroup">
+    <summary><h2>{{ icon('eye', 20) }} {{ _('raw.title') }}</h2><span class="muted">{{ raw_lines|length or '' }}</span>{{ icon('chevron-down', 20) }}</summary>
+    <div class="dbg-tools">
+      <p class="hint">{{ icon('info', 14) }} {{ _('raw.hint') }}{% if not hb_manage %} {{ _('lm.masked') }}{% endif %}</p>
+      <form method="post" action="{{ pre }}/rules" id="rawf">
+        <div class="raw-list">{% for r in raw_lines %}<div class="raw-row is-{{ r.state }}" data-raw-row="{{ r.field }}"><div class="raw-h"><span class="mi-ic c{{ r.tone }}">{{ icon(r.icon, 18) }}</span><b>{{ r.label }}</b></div>{{ conv_box(r.field, r.rule, r, (), hb_manage and r.editable) }}</div>{% endfor %}</div>
+      </form>
+      {% if hb_manage %}
+      <div class="addon-bar ad-clear">
+        <a class="button" href="{{ pre }}/raw.txt" download title="{{ _('addon.dl_get') }}" aria-label="{{ _('addon.dl_get') }}">{{ icon('download', 18) }}<span>{{ _('addon.dl_get') }}</span></a>
+        <form method="post" action="{{ pre }}/raw/clear" data-confirm="{{ _('addon.confirm_clear_raw') }}"><button class="danger">{{ icon('delete-outline', 18) }}<span>{{ _('addon.clear_btn') }}</span></button></form>
+        {% if raw_lines %}<button class="primary" form="rawf">{{ icon('check', 18) }}<span>{{ _('btn.save') }}</span></button>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </details>
+</section>
+{% endif %}

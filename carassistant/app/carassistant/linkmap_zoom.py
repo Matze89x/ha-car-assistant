@@ -157,8 +157,8 @@ INTERFACES: dict[str, tuple[str, tuple[str, ...], str, str, str, str]] = {
     ),
     "logs": (
         "logs", ("set",), "Log lines", "Log-Zeilen",
-        "POST /logs: the log of the plugin, shown on its Info page (tab Log).",
-        "POST /logs: das Protokoll des Plugins, gezeigt auf seiner Info-Seite (Reiter Log).",
+        "POST /logs: the log of the plugin, shown under More, Log data, on its tab.",
+        "POST /logs: das Protokoll des Plugins, gezeigt unter Weiteres, Logdaten, auf seinem Reiter.",
     ),
     "plugin-settings": (
         "control", ("set", "get"), "Settings of the plugin", "Einstellungen des Plugins",

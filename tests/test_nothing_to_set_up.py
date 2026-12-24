@@ -43,7 +43,7 @@ def test_a_setting_is_set_up_once(client):
         "settings": [{"key": "a", "type": "text", "label": "A"}],
     }
     pk, offered = _card(client, vid, manifest)
-    assert offered
+    assert not offered  # a plain setting is no set-up step: the tile says Settings
     assert client.post(f"/v/{slug(vid)}/plugins/{pk}/setup", data={"a": "x"}).status_code in (200, 303)
     assert ">Set up</span>" not in client.get(f"/v/{slug(vid)}/plugins").text
 

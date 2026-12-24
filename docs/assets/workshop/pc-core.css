@@ -1836,8 +1836,6 @@ form.set-form > .form-bar > .form-bar { flex: 1 1 auto; }
 .ifc-row:last-child { padding-bottom: 0; }  /* the last row of a card: the card's own padding is the space below it */
 .ifc-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ifc-path { font-size: 13px; overflow-wrap: anywhere; }
-.ifc-fields code { font-size: 12px; margin-right: 4px; }
-.ifc-docs { font-size: 14px; line-height: 1.5; white-space: pre-line; }
 
 /* Tyres: recommended pressures per season, last reported pressures */
 .tp-card :is(h2, h3) { display: flex; align-items: center; gap: var(--ico-gap); margin: 0; }
@@ -2300,10 +2298,11 @@ details.add-card-top > .eq-edit { margin-top: 0; }  /* (the summary of the top c
 .ad-clear { margin: 14px 0 0; display: flex; justify-content: flex-end; }
 .ad-clear .ghost-btn { width: auto; }
 .ad-log > .ad-clear { margin-top: 0; }  /* the bin and the download stand IN the log window, at its foot */
+.addon-bar.ad-clear { margin-inline: calc(-1 * var(--bleed)); padding: var(--sp-win) var(--bleed) 0; border-top: 1px solid var(--glass-b); } /* one line above, over the whole window */
+.tp-tools > .addon-bar.ad-clear { margin-inline: -14px; padding-inline: 14px; }
 .addon-bar.ad-clear { justify-content: space-between; } /* the download left, the bin right, both with their words */
 .addon-bar.ad-clear > form { margin: 0; } /* the bin form has no automatic margin: it stands at the right edge of the bar */
 .addon-bar.ad-clear > .danger { margin-right: 0; } /* and the Delete button that opens its window stands there, too */
-.card > .actions.fit.raw-bar { justify-content: flex-end; } /* raw data: Rohdaten ansehen at the bottom right */
 
 /* modifications: a quick-add line, a plain list with a red dot, pencil and cross */
 
@@ -3197,8 +3196,9 @@ form.set-form > .form-bar { display: flex; justify-content: space-between; align
 .cal > .hint { margin: 12px 0 0; }
 /* the uninstall card is a danger zone: a red edge, what is lost said plainly, the red button bottom right */
 .addon-danger { border-color: rgba(var(--overdue-rgb), .45); background-image: linear-gradient(135deg, rgba(var(--overdue-rgb), .1), transparent 60%); }
-.dz-text { display: flex; align-items: flex-start; gap: 10px; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
-.dz-text .ico { flex: 0 0 auto; margin-top: 2px; color: var(--overdue); }
+.dz-text { position: relative; margin: 0; padding-left: calc(var(--ico-slot) + var(--ico-gap)); color: var(--muted); font-size: .88rem; line-height: 1.45; } /* the same icon column as every explanation */
+.addon-danger .dz-act { margin-top: var(--sp-win); }
+.dz-text .ico { position: absolute; left: calc((var(--ico-slot) - 17px) / 2); top: 2px; width: 17px; height: 17px; color: var(--overdue); }
 /* the log of a plugin: writing (the switch and, in the same block, for how long) and showing (apart, under its own line) */
 .als-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; }  /* on a narrow screen the button goes below the title: no word breaks in the middle */
 .als-head h2 { margin: 0; flex: 1 1 auto; min-width: 0; }
@@ -5637,8 +5637,8 @@ dialog.ifp-pop::backdrop { background: rgba(5,7,11,.84); -webkit-backdrop-filter
 .ifp-row.is-off .ifp-eg { opacity: .45; }
 .ifp-list { padding-right: 14px; }  /* (the scroll bar stands beside the examples, not on them) */
 /* what the plugin sent, what it became and the expression between them: the same look in a channel row and on the page Raw data */
-.raw-row { padding: 14px 0; }
-.raw-row + .raw-row { border-top: 1px solid var(--line); }
+.raw-row { padding: var(--sp-win) var(--bleed); margin-inline: calc(-1 * var(--bleed)); border-top: 1px solid var(--glass-b); } /* a line above every field, over the whole window */
+#raw .raw-list { margin-top: var(--sp-win); }
 .raw-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .raw-io { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; grid-column: 1 / -1; }
 .raw-io > div:only-child { grid-column: 1 / -1; }
@@ -5961,7 +5961,6 @@ svg.bars text.axis { font-weight: 600; }
 .dsp-col-box .dsp-mix { flex-direction: row; justify-content: flex-start; text-align: left; }
 
 .card.addon-log-set .als-form { margin: 0; }
-.card.addon-log-set .als-fold:not([hidden]) { padding-bottom: var(--sp-field); } /* the day tiles have the same air to the line below as every row (the switch row gives the air above) */
 .card.addon-log-set .als-days { margin-top: 0; } /* no extra air above the tiles: the switch row above already has its 14 px */
 .card.addon-log-set label.nm-row.sw-row { min-height: 0; padding: var(--sp-field) 0; }  /* the same air above and below the switch as every switch row; the line below is the one of the Leeren row */
 .dsp-mixbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -6119,6 +6118,23 @@ body[data-compact] main .upd-bar > button svg { display: inline; }
 .card > form.clr-row { border-top: 1px solid var(--glass-b); border-bottom: 1px solid var(--glass-b); margin: 0; padding: var(--sp-field) 0; min-height: 0; } /* the hairline above has air to the row above (like the other dividers); the row ends on its button: no gap under it */
 .card > .hint + form.clr-row { margin-top: var(--sp-field); } /* the raw data row has its hairline above too, with the same air as the others (not directly under the hint) */
 .card > form.clr-row + .als-row { margin-top: var(--sp-field); } /* the buttons get the same air under the line as the line gets above */
+.card > form.clr-row:last-child, .card > .als-form:last-child > .sw-row:has(+ .als-fold[hidden]) { border-bottom: 0; padding-bottom: 0; } /* last thing of its card: no line after it */
+#raw { margin-top: var(--sp-win); }
+#raw summary h2 { flex: 1; margin: 0; }
+#interval .als-fold:not([hidden]) { padding-top: var(--sp-win); }
+.card:has(> .als-form:last-child > .als-fold[hidden]) { padding-bottom: 8px; }
+.live-sw { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0; white-space: nowrap; font-weight: 600; color: var(--muted); }
+.live-sw:has(input:checked) { color: var(--ok); }
+.card.log-card > h2 { margin-bottom: 0; }
+.card.log-card > h2 > small { margin-left: auto; font-size: .9rem; }
+.log-keep { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-win); }
+.log-keep > .hint { margin: 0; flex: 1 1 240px; }
+.card .log-keep, .card .log-line { margin: var(--sp-win) calc(-1 * var(--bleed)) 0; padding: var(--sp-win) var(--bleed) 0; border-top: 1px solid var(--glass-b); } /* a line above the foot of a log window, edge to edge */
+.card .log-line > .hint { margin: 0; }
+.log-card .log-line + .addon-bar { margin-top: var(--sp-win); }
+@media (max-width: 360px) { .addon-bar.ad-clear:has(> .primary) > a.button > span { display: none; } } /* three buttons on one line of the smallest phone: the download keeps its icon */
+.log-hr { border: 0; border-top: 1px solid var(--glass-b); margin: var(--sp-win) calc(-1 * var(--bleed)); }
+.log-hr + * { margin-top: 0; }
 .card > form.clr-row > button { margin-left: auto; flex: none; } /* Leeren: small, in the signal colour like Save, at the right, centred on the row */
 .actions.fit.als-row { justify-content: flex-end; flex-wrap: wrap; }
 .actions.fit.als-row > form { margin: 0; }
@@ -6147,8 +6163,6 @@ form#aform .set-card > details.set-fold[open]:has(> .set-fold-body > .set-swgrid
 form#aform .set-card > details.set-fold[open]:has(> .set-fold-body > .addon-field:last-child > fieldset.ms-grid:last-child) + .form-bar { border-top: 0; padding-top: 0; }
 
 /* the end of the raw data page: a line after the list, Download at the left, Save at the right */
-.form-bar.raw-end { margin: var(--sp-field) calc(-1 * var(--sp-card)) 0; padding: var(--sp-field) var(--sp-card) 0; border-top: 1px solid var(--glass-b); justify-content: space-between; }
-.form-bar.raw-end > .primary { margin-left: auto; }
 
 /* the delete window of the log page: its red button keeps its word on a phone, too (the owner: buttons are labelled) */
 #wipe-dlg .form-bar button.danger span { display: inline; }

@@ -778,7 +778,7 @@ A **log** is the diary of a plugin: what it did and which calls it made.
 
 - Every plugin has one - and so has every integration that runs code of its own (one with a `service`). An integration that is only pages and settings has none.
 - The *Logs* button on its tile shows the log.
-- For more detail, switch on *Write debug logs* (card *Log settings*, tab *General* of its settings). It goes off by itself after 1, 3 or 7 days.
+- For more detail, switch on *Write debug logs* (*Logs* on the plugin, card *Log settings*). It goes off by itself after 1, 3 or 7 days.
 - When you remove the plugin, its log goes too.
 
 ## Workshop in daily use

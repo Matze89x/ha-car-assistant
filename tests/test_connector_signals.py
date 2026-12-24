@@ -55,11 +55,11 @@ def test_more_read_fields_and_the_debug_channel(client):
     assert client.post(f"/api/v1/vehicles/{vid}/data", json={}, headers=h).json()["control"] == {"debug": True, "interval_s": 120}
     ok = client.post(f"/api/v1/vehicles/{vid}/logs", json={"lines": ["hello", {"level": "warn", "message": "careful"}]}, headers=h)
     assert ok.status_code == 200 and ok.json()["stored"] == 2
-    page = client.get(f"/v/{vid}/debug").text
+    page = client.get(f"/v/{vid}/log").text
     assert "hello" in page and "careful" in page
     assert client.post(f"/api/v1/vehicles/{vid}/logs", json={"lines": [{"message": "x", "level": "loud"}]}, headers=h).status_code == 422
     client.post(f"/v/{vid}/debug/clear")
-    assert "careful" not in client.get(f"/v/{vid}/debug").text
+    assert "careful" not in client.get(f"/v/{vid}/log").text
     client.post(f"/v/{vid}/debug", data={"on": "0"})
     assert client.post(f"/api/v1/vehicles/{vid}/logs", json={"lines": ["late"]}, headers=h).status_code == 409
 
@@ -142,9 +142,9 @@ def test_logs_belong_to_their_plugin_are_limited_by_the_setting_and_go_with_it(c
     with db.tx() as conn:
         connectors.set_log_keep(conn, 7)  # not an offered value: ignored
         assert connectors.log_keep(conn) == 200
-    page = client.get(f"/v/{vid}/debug?plugin=alpha-plug", follow_redirects=True).text  # leads to the log page of that plugin
+    page = client.get(f"/v/{vid}/log?plugin=alpha-plug", follow_redirects=True).text  # leads to the log page of that plugin
     assert "alpha 29" in page and "beta 29" not in page
-    assert "Alpha" in client.get(f"/v/{vid}/debug").text  # the filter lists the plugin by its name
+    assert "Alpha" in client.get(f"/v/{vid}/log").text  # the filter lists the plugin by its name
     client.post(f"/v/{vid}/debug/clear", data={"plugin": "beta-plug"})
     with db.tx() as conn:
         assert conn.execute("SELECT COUNT(*) FROM vehicle_logs WHERE addon_id = 'beta-plug'").fetchone()[0] == 0
@@ -219,12 +219,12 @@ def test_debug_button_of_one_plugin_and_retention_by_days(client):
     assert state[("beta-plug", "odometer_km")] == "6" and state[("alpha-plug", "odometer_km")] == "5"  # the standing picture is always kept
     assert not [r for r in rows if r[0] == "beta-plug" and r[1] == "GET"]  # a plain read is watched only with the button on
     assert [r for r in rows if r[0] == "alpha-plug" and r[1] == "GET"]
-    info = client.get(f"/v/{vid}/plugins/{pks['alpha']}/info?tab=logs").text  # the log page says so and points to the settings
-    assert "Additional debug: on" in info and f"/plugins/{pks['alpha']}/settings" in info
-    page = client.get(f"/v/{vid}/plugins/{pks['alpha']}/settings").text  # the switch sits in the settings of every plugin, with its time
+    info = client.get(f"/v/{vid}/log/{pks['alpha']}", follow_redirects=True).text  # the log page says so
+    assert 'name="on" value="1" checked' in info
+    page = info  # the switch sits on the log page of every plugin, with its time
     assert 'name="on"' in page and "Switches off by itself on" in page
     assert 'name="days" value="1" checked' in page  # (the days are three small choices now, the one that is on is checked)
-    assert f"/plugins/{pks['alpha']}/info" in client.get(f"/v/{vid}/plugins").text  # the tile points to it under More
+    assert f"/plugins/{pks['alpha']}/settings" in client.get(f"/v/{vid}/plugins").text  # the tile points to it under More
     assert client.get(f"/v/{vid}/addons/{pks['alpha']}/log").status_code == 303  # the old address leads there
     client.post(f"/v/{vid}/plugins/{pks['alpha']}/debug", data={"on": "0"})
     assert client.get(f"/api/v1/vehicles/{vid}/control", headers=head["alpha"]).json()["control"]["debug"] is False

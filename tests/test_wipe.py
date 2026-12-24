@@ -36,7 +36,7 @@ def _count(vid, table, pid):
 
 def _wipe(client, vid, pk, *parts):
     r = client.post(f"/v/{slug(vid)}/plugins/{pk}/wipe", data={p: "1" for p in parts}, follow_redirects=False)
-    assert r.status_code == 303 and "/logs" in r.headers["location"], r.text[:200]
+    assert r.status_code == 303 and "/log/" in r.headers["location"], r.text[:200]
     return r.headers["location"]
 
 
@@ -205,16 +205,14 @@ def test_nothing_ticked_deletes_nothing(client):
     assert _state(vid, pk) == before
 
 
-def test_the_log_page_offers_the_window_with_counts_and_only_the_log_ticked(client):
+def test_the_log_page_offers_leeren_for_the_log_of_this_plugin_only(client):
     vid = create_vehicle(client)
     pk, _ = _filled(client, vid)
-    html = client.get(f"/v/{slug(vid)}/plugins/{pk}/logs").text
-    assert 'data-open="wipe-dlg"' in html and f"/v/{slug(vid)}/plugins/{pk}/wipe" in html
-    ticked = {p: f'name="{p}" value="1" checked' in html for p in forget.PARTS}
-    assert ticked == {"log": True, "points": False, "raw": False, "values": False, "settings": False}
-    with db.tx() as conn:
-        counts = forget.wipe_counts(conn, addons.get(conn, vid, pk))
-    assert counts["log"] >= 2 and counts["points"] > 0 and counts["values"] >= 2 and counts["settings"] >= 1
+    html = client.get(f"/v/{slug(vid)}/log/{pk}").text
+    assert f"/v/{slug(vid)}/plugins/{pk}/logs/clear" in html and "wipe-dlg" not in html and f"/plugins/{pk}/wipe" not in html
+    client.post(f"/v/{slug(vid)}/plugins/{pk}/logs/clear")
+    assert _count(vid, "vehicle_logs", "wipe-a") == 0 and _count(vid, "vehicle_logs", "wipe-b") == 1
+    assert _count(vid, "plugin_state", "wipe-a") > 0  # its data points stay
 
 
 def test_the_window_of_an_unknown_plugin_changes_nothing(client):

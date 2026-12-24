@@ -130,7 +130,7 @@ def _pages(client, vid):
         for path in (
             f"/v/{name}",
             f"/v/{name}/plugins/odd-plugin/settings",
-            f"/v/{name}/plugins/odd-plugin/logs",
+            f"/v/{name}/log/odd-plugin",
             f"/v/{name}/plugins/odd-plugin/logs.txt",
             f"/v/{name}/plugins/connections",
             f"/v/{name}/pages/coding-demo",
@@ -283,7 +283,5 @@ def test_an_odd_value_anywhere_in_a_delivery_never_gives_a_server_error(car, api
         connectors_web._setting_calls.clear()  # (the limit of 30 writes a minute is not what is tested here)
     assert not bad, f"{len(bad)}: " + "; ".join(bad[:15])
     pages = TestClient(api.app, client=("172.30.32.2", 1), raise_server_exceptions=False)
-    assert {pages.get(path).status_code for path in (f"/v/{slug(vid)}/pages/coding-demo", f"/v/{slug(vid)}/plugins/odd-plugin/logs")} == {
-        200
-    }
+    assert {pages.get(path).status_code for path in (f"/v/{slug(vid)}/pages/coding-demo", f"/v/{slug(vid)}/log/odd-plugin")} == {200}
     assert set(_pages(_client, vid)) == {200}

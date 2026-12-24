@@ -946,7 +946,9 @@ def scenes(base: str, out_root: Path, lang: str, only: set[str]) -> None:
                 conn.execute("UPDATE vehicle_addons SET active = 1 WHERE id = ?", (pk,))
                 connectors.set_plugin_debug(conn, vid, manifest["id"], True, 3)
             b.open(f"{base}/v/{DIESEL}/plugins/{pk}/settings", 1200, 1700, 1, settle=1.0)
-            for card, name in ((".addon-log-set", "plugin-log.png"), (".addon-danger", "plugin-uninstall.png")):
+            for path, card, name in (("settings", ".addon-danger", "plugin-uninstall.png"), ("log", ".addon-log-set", "plugin-log.png")):
+                if path == "log":
+                    b.open(f"{base}/v/{DIESEL}/log/{manifest['id']}", 1200, 1700, 1, settle=1.0)
                 x, y, w, h = b.run(
                     "(function(){var r=document.querySelector('%s').getBoundingClientRect();return [r.left+scrollX,r.top+scrollY,r.width,r.height];})()"
                     % card

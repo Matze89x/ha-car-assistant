@@ -2572,6 +2572,7 @@ def parse_package(raw: bytes, limit: int = MAX_PACKAGE) -> dict:
         **({"import": importers} if importers and pages else {}),
         **({"emergency": emergency} if emergency else {}),
         **({"l10n": _package_l10n(data.get("l10n"))} if data.get("l10n") else {}),
+        **({"raw_data": False} if data.get("raw_data") is False else {}),  # no window Raw data on the settings page
         **(
             {"settings_page": data["settings_page"]}
             if isinstance(data.get("settings_page"), str) and data["settings_page"] in {p["id"] for p in pages if p.get("kind") == "frame"}

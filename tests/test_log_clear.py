@@ -34,7 +34,7 @@ def test_the_log_card_clears_the_log_lines_of_its_plugin_and_nothing_else(client
         connectors.record_traffic(conn, vid, "plugin-a", "api", "GET", "/api/v1/x", 200, 10, 5, "call of a")
         conn.execute("INSERT INTO live(vehicle_id, key, value, updated) VALUES(?, 'speed', '42', '2026-11-24T10:00:00+00:00')", (vid,))
     r = client.post(f"/v/{slug(vid)}/plugins/{ids['plugin-a']}/logs/clear", follow_redirects=False)
-    assert r.status_code == 303 and "/settings" in r.headers["location"]
+    assert r.status_code == 303 and "/log/" in r.headers["location"]
     with db.tx() as conn:
         assert _count(conn, "vehicle_logs", vid, "plugin-a") == 0
         assert _count(conn, "vehicle_logs", vid, "plugin-b") == 1  # the other plugin keeps its lines
@@ -83,7 +83,9 @@ def test_a_clear_of_an_unknown_plugin_changes_nothing(client):
 
 def test_the_settings_page_of_a_plugin_offers_the_log_clear_with_its_question(client):
     vid, ids = _two_plugins(client)
-    html = client.get(f"/v/{slug(vid)}/plugins/{ids['plugin-a']}/settings").text
+    with db.tx() as conn:
+        connectors.write_logs(conn, vid, "plugin-a", [("2026-11-24T10:00:00+00:00", "info", "a", "line of a")])
+    html = client.get(f"/v/{slug(vid)}/log/{ids['plugin-a']}").text
     assert f"/v/{slug(vid)}/plugins/{ids['plugin-a']}/logs/clear" in html
     assert 'data-confirm="' in html  # the Leeren button asks first
 
@@ -98,7 +100,7 @@ def test_the_points_card_clears_the_data_points_of_its_plugin_and_nothing_else(c
             )
         connectors.write_logs(conn, vid, "plugin-a", [("2026-11-24T10:00:00+00:00", "info", "a", "line of a")])
     r = client.post(f"/v/{slug(vid)}/plugins/{ids['plugin-a']}/points/clear", follow_redirects=False)
-    assert r.status_code == 303 and "/logs" in r.headers["location"]
+    assert r.status_code == 303 and "/log/" in r.headers["location"]
     with db.tx() as conn:
         assert _count(conn, "plugin_state", vid, "plugin-a") == 0  # its data points are gone ...
         assert _count(conn, "plugin_state", vid, "plugin-b") == 1  # ... the other plugin's are not
@@ -111,7 +113,7 @@ def test_the_traffic_card_clears_the_watched_calls_of_its_plugin_and_nothing_els
         connectors.record_traffic(conn, vid, "plugin-a", "api", "GET", "/api/v1/x", 200, 10, 5, "call of a")
         connectors.record_traffic(conn, vid, "plugin-b", "api", "GET", "/api/v1/y", 200, 10, 5, "call of b")
     r = client.post(f"/v/{slug(vid)}/plugins/{ids['plugin-a']}/traffic/clear", follow_redirects=False)
-    assert r.status_code == 303 and "/logs" in r.headers["location"]
+    assert r.status_code == 303 and "/log/" in r.headers["location"]
     with db.tx() as conn:
         assert _count(conn, "vehicle_traffic", vid, "plugin-a") == 0
         assert _count(conn, "vehicle_traffic", vid, "plugin-b") == 1
@@ -141,7 +143,7 @@ def test_the_log_page_shows_the_two_bars_with_their_words_and_the_question(clien
             (vid,),
         )
         connectors.record_traffic(conn, vid, "plugin-a", "api", "GET", "/api/v1/x", 200, 10, 5, "call of a")
-    html = client.get(f"/v/{slug(vid)}/plugins/{ids['plugin-a']}/logs").text
+    html = client.get(f"/v/{slug(vid)}/log/{ids['plugin-a']}").text
     assert f"/plugins/{ids['plugin-a']}/points/clear" in html
     assert f"/plugins/{ids['plugin-a']}/traffic/clear" in html
     assert f"/plugins/{ids['plugin-a']}/points.txt" in html and f"/plugins/{ids['plugin-a']}/traffic.txt" in html

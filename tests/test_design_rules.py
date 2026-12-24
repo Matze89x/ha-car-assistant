@@ -646,7 +646,7 @@ def test_every_save_button_is_the_red_primary_button_with_its_word():
 # the "nothing here yet" sentences of a page or of a list: each stands on the empty card (a big one for a whole page, the compact one inside a window)
 NOTHING_YET = (
     "tasks.empty", "mods.empty", "trips.empty", "tp.counters_none", "ta.none", "ta.no_style", "odo.history_empty", "stations.none", "chg.none",
-    "manual.no_hits", "manual.no_text", "push.no_devices", "notify.no_cars", "ifc.none", "log.problems_empty", "dbg.empty", "dbg.traffic_empty",
+    "manual.no_hits", "manual.no_text", "push.no_devices", "notify.no_cars", "log.problems_empty", "dbg.empty", "dbg.traffic_empty",
     "dbg.signals_empty", "addon.no_settings", "cal.no_appt", "fuel.empty", "sec.empty", "src.empty", "about.none", "about.none_car",
     "account.passkeys_none", "account.passcode_none", "report.no_costs", "report.no_list", "plan.no_history",
     "files.empty", "user.blocked_none", "lm.none", "lm.quiet", "map.off", "plan.off", "plan.additives_none", "updwin.none", "updwin.nothing",

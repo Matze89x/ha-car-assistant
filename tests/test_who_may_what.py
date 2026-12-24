@@ -255,8 +255,8 @@ def test_a_guest_sees_names_but_no_values_no_downloads_and_no_clear_buttons(clie
     who = _people()
     monkeypatch.delenv("CARASSISTANT_DEV", raising=False)
     outside, guest = _outside(), _as(who["guest"][1])
-    log = "/v/first-car/plugins/demo-plug/logs"
-    for path in (log, f"{log}?part=log", f"{log}?level=problems", f"/v/{vid}/debug"):
+    log = "/v/first-car/log/demo-plug"
+    for path in (log, f"{log}?part=log", f"{log}?level=problems", f"/v/{vid}/log"):
         r = outside.get(path, headers=guest)
         assert r.status_code == 200, path
         assert [s for s in SECRETS if s in r.text] == [], path
@@ -264,7 +264,7 @@ def test_a_guest_sees_names_but_no_values_no_downloads_and_no_clear_buttons(clie
     page = outside.get(log, headers=guest).text
     assert "planted_point" in page and "a line of the log" in page and "/api/v1/vehicles/1/data" in page  # names and times stay
     assert "Values are shown to administrators only." in page
-    debug = outside.get(f"/v/{vid}/debug", headers=guest).text
+    debug = outside.get(f"/v/{vid}/log", headers=guest).text
     assert "planted_signal" in debug and "Values are shown to administrators only." in debug
 
 
@@ -278,10 +278,12 @@ def test_the_administrator_still_sees_values_downloads_and_clear_buttons(client,
         browser, headers = _outside(), _as(who["owner"][1])
     else:
         browser, headers = TestClient(web.app, client=(HOME_ASSISTANT, 5000)), {}
-    page = browser.get("/v/first-car/plugins/demo-plug/logs", headers=headers).text
+    page = browser.get("/v/first-car/log/demo-plug", headers=headers).text
     assert "RAW-POINT-VALUE" in page and "RAW-BODY-VALUE" in page
-    assert all(c in page for c in CONTROLS if c != "/debug/clear")
-    debug = browser.get(f"/v/{vid}/debug", headers=headers).text
+    assert all(
+        c in page for c in CONTROLS if c not in ("/debug/clear", "/raw/clear", "/wipe")
+    )  # (raw data: settings page; no delete window)
+    debug = browser.get(f"/v/{vid}/log", headers=headers).text
     assert "RAW-SIGNAL-VALUE" in debug and "/debug/clear" in debug
 
 
@@ -311,12 +313,10 @@ def test_what_a_plugin_sent_is_in_its_raw_data_boxes_only_for_the_administrator(
     who = _people()
     monkeypatch.delenv("CARASSISTANT_DEV", raising=False)
     outside, headers = _outside(), _as(who[who_asks][1])
-    for page in ("raw", "settings"):
+    for page in ("settings",):  # (the window Raw data leaves out what a row already shows)
         r = outside.get(f"/v/first-car/plugins/demo-rows/{page}", headers=headers)
         assert r.status_code == 200, page
         text = r.text.replace("\xa0", " ")  # (a value and its unit are held together on the page)
         boxes = re.findall(r'class="raw-val raw-(?:in-v|made)">([^<]*)<', text)  # "Input" and "Output"
         assert boxes == (["137", "137 km/h"] if who_asks == "owner" else ["–", "–"]), page
         assert ("137 km/h" in text) == (who_asks == "owner"), page
-    raw = outside.get("/v/first-car/plugins/demo-rows/raw", headers=headers).text
-    assert ("Values are shown to administrators only." in raw) == (who_asks == "guest")

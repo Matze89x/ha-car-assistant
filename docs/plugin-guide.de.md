@@ -61,7 +61,7 @@ Ein Dienst kann jede Datei auf einer seiner Adressen liefern (Binärdateien, `Co
 Der Pfad muss unter einer Adresse des Dienstes liegen. Die Knöpfe erscheinen auf der Kachel des Plugins unter *Verwaltung* (solange es läuft); Dateien (ein Update, ein Deinstallations-Paket) bietet der Reiter *Allgemein* der Einstellungsseite und die Einrichtungsanleitung an; die Anbindungsdatei mit dem Token nur die Anleitung. Eine **öffentliche** Adresse erreicht jeder (ein Gerät ohne Anmeldung); eine **nicht öffentliche** nur aus Home Assistant oder eine angemeldete Person. **Binärdateien, die keinen Dienst brauchen** (ein Programm für das Auto, ein fertiges Datenpaket), kommen in `files` / `bundles`: siehe [plugins.de.md](plugins.de.md#dateien-eines-pakets-downloads-ohne-dienst). Eine einfache Datei mit Token und Einstellungen ist die `connection_file` (siehe [plugins.de.md](plugins.de.md#anbindungsdatei)).
 
 ## 7. Sagen, was du anbietest (Schnittstellen)
-Ergänze `docs` und `interfaces`, damit die Seite *Info* deines Plugins jede Schnittstelle dokumentiert, die es sendet, liest oder anbietet: [plugins.de.md](plugins.de.md#die-schnittstellen-seite-eines-pakets). Die Seite zeigt auch, was das Plugin wirklich genutzt hat (Adressen und Feldnamen, nie Werte).
+Ergänze `docs`: Der Text steht auf der Einstellungsseite deines Plugins. `interfaces` wird vor der Installation gezeigt, damit man sieht, was das Plugin sendet, liest und anbietet.
 
 Ein Plugin mit Anbindungsdatei kann eine **Einrichtungsanleitung** (`setup`) mitbringen: drei feste Schritte - Prüfen (Adresse und FIN), Token und Einstellungen, Dateien und Anleitung - auf einer Seite auf seiner Einstellungsseite. Die Anbindungsdatei kennt `{vin}` und `{url}`; ein Dienst findet `external_url` und `vehicle_vin` in seiner `settings.json`. Alles steht in [plugins.de.md](plugins.de.md#einrichtungsanleitung-setup).
 
@@ -70,7 +70,7 @@ Ein Plugin mit Anbindungsdatei kann eine **Einrichtungsanleitung** (`setup`) mit
 1. `python tools/check_plugin.py plugins/mein-plugin` - nennt falsch geschriebene Schlüssel auf der obersten Ebene der `plugin.json`, falsche Icons, fehlende Dateien, eine falsche Prüfsumme.
 2. Ordner, `package.zip` und `plugins/index.json` zusammen committen.
 3. In der App: *Plugins → Hinzufügen → Liste aktualisieren*, dein Plugin antippen, installieren. Mit Dienst: *Verwaltung → Prüfen und freigeben*.
-4. Beobachten: in den *Einstellungen* des Plugins, Karte *Protokolleinstellungen*, *Debug-Protokolle schreiben* einschalten (für 1, 3 oder 7 Tage), und auf seiner Kachel *Protokoll* öffnen: Protokollzeilen, was das Add-on mit dem Dienst tut, und der Verkehr. Die Zeilen bleiben 7 Tage.
+4. Beobachten: am Plugin *Logs*, *Debug-Protokolle schreiben* einschalten (Karte *Protokolleinstellungen*, für 1, 3 oder 7 Tage); dieselbe Seite zeigt Protokollzeilen, was das Add-on mit dem Dienst tut, und den Verkehr. Zeilen bleiben 7 Tage.
 5. Neue Version: `version` in `plugin.json` und Index erhöhen, in `CHANGELOG.md` einen Abschnitt `## 1.2.0 - Datum` ergänzen ([was das Update-Fenster zeigt](sources.de.md#der-changelog-eines-pakets)), Zip neu bauen, committen; die Leute drücken *Nach Updates suchen* und lesen, was neu ist, bevor sie aktualisieren. Ein Update, das der Administrator drückt, behält die Freigabe vom Installieren.
 6. An andere weitergeben - eine öffentliche Quelle, eine private, eine einzelne Datei: [publish.de.md](publish.de.md).
 

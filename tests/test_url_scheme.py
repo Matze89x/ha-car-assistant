@@ -59,7 +59,7 @@ def test_no_page_of_a_package_shows_its_number_or_the_wrong_word(client, both):
     car = slug(vid)
     for kind_word, name, pk in (("plugins", "url-plug", plug), ("integrations", "url-int", inte)):
         wrong = "integrations" if kind_word == "plugins" else "plugins"
-        for tail in ("settings", "info", "info?tab=logs"):
+        for tail in ("settings",):
             r = client.get(f"/v/{car}/{kind_word}/{name}/{tail}")
             assert r.status_code == 200, (kind_word, tail)
             assert f"/{wrong}/{pk}/" not in r.text and f"/{wrong}/{name}/" not in r.text, (kind_word, tail)
@@ -74,7 +74,7 @@ def test_a_name_that_is_not_an_id_of_this_car_is_not_found_and_reserved_words_ar
     assert client.get(f"/v/{slug(vid)}/plugins/nothing-here/settings").status_code == 404
     assert client.get(f"/v/{slug(vid)}/plugins/add").status_code == 200  # the page of its own
     bare = client.get(f"/v/{slug(vid)}/plugins/url-plug")  # the package alone: its info page
-    assert bare.status_code == 307 and bare.headers["location"] == f"/v/{slug(vid)}/plugins/url-plug/info"
+    assert bare.status_code == 307 and bare.headers["location"] == f"/v/{slug(vid)}/plugins/url-plug/settings"
     for word in addonurl.RESERVED:
         with pytest.raises(addons.AddonError):
             addons.parse_package(json.dumps({**MANIFEST, "id": word}).encode())

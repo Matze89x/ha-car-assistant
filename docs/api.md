@@ -192,6 +192,8 @@ Everything above flows **from** the plugin **to** Car Assistant. The only thing 
 ```
 GET /api/v1/vehicles/<id>/control   →   {"ok": true, "control": {"debug": false, "interval_s": 120}}
 ```
+`interval_s` is chosen per car (*Settings → Car*, card *Reporting interval*, two minutes unless changed) for all its plugins; it is a request, a plugin may report faster or slower.
+
 Every `POST …/data` answers with the same `control` object, so a plugin that reports regularly does not need to poll separately. The switch is set by a person: *Write debug logs* on the plugin's *Settings* page (card *Log settings*, for 1, 3 or 7 days); the lines show on the plugin's *Logs* page. `interval_s` (30, 60, 120, 180 or 300; default 120) says how often the app would like the plugin to report. It is a request - a plugin may report faster while driving and slower when parked.
 
 While **debug is on**, the plugin should send its log lines:

@@ -1646,7 +1646,11 @@ def note_state(conn: sqlite3.Connection, vehicle_id: int, addon_id: str | None, 
     if not addon_id or conn.execute("SELECT 1 FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone() is None:
         return
     number = car_vin(conn, vehicle_id)
-    rows = [(vehicle_id, addon_id, g, n[:120], redact.vin(v, number), _now()) for g, n, v in state_entries(route, body)]
+    entries = state_entries(route, body)
+    # a name that came without a value is no data point: it is not kept, and what stood under it goes (a setting may be empty on purpose)
+    empty = [(vehicle_id, addon_id, g, n[:120]) for g, n, v in entries if v == "" and g != "settings"]
+    conn.executemany("DELETE FROM plugin_state WHERE vehicle_id = ? AND addon_id = ? AND grp = ? AND name = ?", empty)
+    rows = [(vehicle_id, addon_id, g, n[:120], redact.vin(v, number), _now()) for g, n, v in entries if v != "" or g == "settings"]
     if not rows:
         return
     conn.executemany(

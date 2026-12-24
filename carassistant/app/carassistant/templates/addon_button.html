@@ -8,7 +8,7 @@
   {% else %}<p class="addon-status err" role="alert">{{ icon('alert', 16) }}<span>{{ _(message) if message.startswith('addon.') else (message or _('addon.button_failed')) }}</span></p>{% endif %}
   <div class="addon-bar">
     <a class="button" href="{{ base }}{{ back_to }}">{{ icon('chevron-left', 18) }}<span>{{ _('btn.back') }}</span></a>
-    <a class="button" href="{{ base }}/v/{{ v.slug }}/{{ addon.kind }}s/{{ addon.id }}/logs">{{ icon('list', 18) }}<span>{{ _('addon.logs') }}</span></a>
+    <a class="button" href="{{ base }}/v/{{ v.slug }}/log/{{ addon.addon_id }}">{{ icon('list', 18) }}<span>{{ _('addon.logs') }}</span></a>
   </div>
 </section>
 {% endblock %}

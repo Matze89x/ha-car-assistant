@@ -85,9 +85,7 @@ def test_the_tile_has_uninstall_as_a_symbol_then_logs_settings_and_the_free_butt
     first = bar.index("<button")
     assert 'class="danger ico-only"' in bar[first : first + 80] and "Uninstall" in bar[first : first + 260]
     assert "lbl2" not in bar[first : bar.index("</button>", first)]  # no text on the first button, only the symbol
-    positions = [
-        bar.index(x) for x in (f"/plugins/{pk}/logs", f"/plugins/{pk}/settings", "/pages/btn-demo/docs", f"/plugins/{pk}/button/ping")
-    ]
+    positions = [bar.index(x) for x in ("/log/", f"/plugins/{pk}/settings", "/pages/btn-demo/docs", f"/plugins/{pk}/button/ping")]
     assert positions == sorted(positions)  # Logs, Settings, free buttons, in this order
     assert ">Logs<" in bar and ">Settings<" in bar and ">Documentation<" in bar and ">Wake<" in bar
 
@@ -156,7 +154,7 @@ def test_a_plugin_without_free_buttons_has_the_same_tile_with_fb0(client):
     vid = create_vehicle(client, name="Plain two")
     assert upload(client, vid, json.dumps(MANIFEST).encode()).status_code == 303
     page = client.get(f"/v/{slug(vid)}/plugins").text
-    assert 'class="addon-bar fb0"' in page and "/logs" in page and "ico-only" in page
+    assert 'class="addon-bar fb0"' in page and "/log/" in page and "ico-only" in page
 
 
 def test_the_log_page_shows_everything_or_only_the_problems_and_gives_a_text_file(client):
@@ -172,20 +170,22 @@ def test_the_log_page_shows_everything_or_only_the_problems_and_gives_a_text_fil
                 ("2026-11-24T10:02:00+00:00", "warn", "svc", "slow answer"),
             ],
         )
-    base = f"/v/{slug(vid)}/plugins/{pk}/logs"
+    base = f"/v/{slug(vid)}/log/{pk}"
     everything = client.get(base).text
     assert "all is fine" in everything and "the login failed" in everything and "slow answer" in everything
     assert "Problems · 2" in everything  # the number of warnings and errors is on the filter
     problems = client.get(base + "?level=problems").text
     assert "the login failed" in problems and "slow answer" in problems and "all is fine" not in problems
-    text = client.get(base + ".txt")
+    text = client.get(f"/v/{slug(vid)}/plugins/{pk}/logs.txt")
     assert (
         text.status_code == 200
         and text.headers["content-type"].startswith("text/plain")
         and "attachment" in text.headers["content-disposition"]
     )
     assert "the login failed" in text.text and "all is fine" in text.text
-    assert client.get(f"/v/{slug(vid)}/plugins/{pk}/info?tab=logs").status_code == 200  # the old address still works
+    for old in (f"plugins/{pk}/logs?level=problems", f"plugins/{pk}/info?tab=logs"):  # the older addresses lead there
+        r = client.get(f"/v/{slug(vid)}/{old}", follow_redirects=False)
+        assert r.status_code == 303 and "/log/" in r.headers["location"], old
 
 
 def test_an_action_button_calls_the_private_route_and_shows_what_the_service_said(client, monkeypatch):
@@ -227,11 +227,10 @@ def test_inside_the_plugins_area_the_side_bar_keeps_its_entry_marked_and_a_plugi
         f"{base}/plugins/add",
         f"{base}/plugins/connections",
         f"{base}/plugins/{pk}/settings",
-        f"{base}/plugins/{pk}/logs",
     ):
         page = client.get(path).text
         assert marked(page, "plugins") and not marked(page, "integrations"), path  # Plugins is marked, Integrations is not
-    for path in (f"{base}/plugins/{pk}/settings", f"{base}/plugins/{pk}/logs"):
+    for path in (f"{base}/plugins/{pk}/settings",):
         assert f'class="back-btn deep" href="{base}/plugins"' in client.get(path).text, path  # a Back to the list, also on wide screens
     manifest = {
         "id": "an-integration",
