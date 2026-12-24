@@ -693,6 +693,8 @@ def _send(vid: int, pk: int, addon_id: str, button: dict, command: str, payload:
     from . import scanlog
 
     pressed = datetime.now(UTC)
+    with db.tx() as conn:
+        before_ask = scans.mark(conn, vid)  # (a report may arrive while the plugin still answers)
     try:
         ok, message = pluginsvc.call(pk, button["action"], payload, vid, "mcp", timeout=float(button.get("timeout", 10.0)))
     except Exception as exc:  # the service is not reachable
@@ -702,7 +704,9 @@ def _send(vid: int, pk: int, addon_id: str, button: dict, command: str, payload:
             kind = {"clear_faults": "clear", "scan_unit": "unit"}.get(command) or ("quick" if button.get("mode") == "quick" else "full")
             rid = scanlog.request(conn, vid, kind, "mcp", context, ok, "" if ok else core.redact(message, 120), pressed)
             if ok:
-                scans.ask(conn, vid, "clear" if command == "clear_faults" else "scan", pressed, rid)
+                scans.ask(conn, vid, "clear" if command == "clear_faults" else "scan", pressed, rid, before_ask)
+                if scans.answered(conn, vid, scans.asked(conn, vid)):
+                    scanlog.finish(conn, vid, rid, "done", again=True)
         shown = f"{command} ({target['id']})" if target else command
         connectors.app_log(
             conn,

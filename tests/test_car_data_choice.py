@@ -57,7 +57,7 @@ def test_every_channel_with_a_value_has_a_row_of_its_own():
         ),
         "windows": ('{"front_left": false, "front_right": false, "rear_left": false, "rear_right": false, "sunroof": true}', None),
         "tyre_pressure_bar": ('{"fl": 2.4, "fr": 2.4, "rl": 2.2, "rr": 2.2}', None),
-        "lights": ('{"low_beam": false}', None),
+        "lights": ('{"low_beam": false, "high_beam": false, "hazard": false, "parking": false, "fog": false}', None),
     }
     rows = cardata.rows(live, i18n.translator("de"), chosen="all")
     ids = [r["id"] for r in rows]
@@ -75,7 +75,9 @@ def test_every_channel_with_a_value_has_a_row_of_its_own():
     }
     other |= {"charging": "charging", "washer_low": "washer", "brake_pad_warning": "brake", "coolant_low": "coolant_lvl"}
     other |= {"brake_fluid_low": "brake_fluid", "tyre_pressure_bar": "tyres", "lights": "lights"}
-    missing = [n for n in sorted(connectors.CLAIMABLE - {"measured_at"}) if other.get(n, n) not in ids]
+    # the diagnosis channels are about the plug, not about the car: left out of the widget on purpose (owner, 2026-12-24)
+    missing = [n for n in sorted(connectors.CLAIMABLE - {"measured_at", *connectors.DIAG_CHANNELS}) if other.get(n, n) not in ids]
+    assert not set(connectors.DIAG_CHANNELS) & set(ids)
     assert not missing
     assert shown(rows) == ids
     assert not {"doors.front_left", "tyre_pressure_bar.fl"} & set(shown(cardata.rows(live, i18n.translator("de"))))  # not by itself

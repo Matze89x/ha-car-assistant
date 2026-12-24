@@ -130,3 +130,9 @@ def test_a_single_window_and_the_whole_group_exclude_each_other_but_two_single_o
     only = client.post(url, headers=HDR(token_a), json={"windows": {"front_right": False}}).json()["result"]
     assert only == {"windows.front_right": "ignored (taken by Plugin B)"}  # nothing was stored, still no error
     assert json.loads(_live(vid)["windows"])["front_right"] is True
+    # one light is taken like one window: the other names of the object still go in
+    with db.tx() as conn:
+        claims.register(conn, vid, b, ["windows.front_right", "lights.hazard"])
+    got = client.post(url, headers=HDR(token_a), json={"lights": {"hazard": True, "low_beam": True}}).json()["result"]
+    assert got == {"lights": "stored", "lights.hazard": "ignored (taken by Plugin B)"}
+    assert json.loads(_live(vid)["lights"]) == {"low_beam": True}

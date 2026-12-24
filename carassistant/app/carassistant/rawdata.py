@@ -64,7 +64,7 @@ def filled(conn: sqlite3.Connection, vehicle_id: int, not_pk: int) -> dict[str, 
                 parts.setdefault(field, set()).update(value)
     out = {}
     for channel in connectors.CLAIMABLE - {"measured_at", "vin"}:
-        field, _, part = channel.partition(".")
+        field, part = connectors.channel_parts(channel)
         if field in sent and (not part or part in parts.get(field, ())):
             out[channel] = sent[field]
     return out
@@ -101,7 +101,7 @@ def channels(conn: sqlite3.Connection, vehicle_id: int, addon_pk: int, t) -> dic
     stored = connectors.snapshot(conn, vehicle_id)["data"]
     out: dict[str, dict] = {}
     for channel in connectors.CLAIMABLE:
-        field, _, part = channel.partition(".")
+        field, part = connectors.channel_parts(channel)
         row = got.get(field)
         if not row:
             continue
@@ -157,7 +157,9 @@ def record(conn: sqlite3.Connection, addon_pk: int | None, data, result: dict[st
     if addon_pk is None or not isinstance(data, dict) or not data:
         return
     named = re.search(r"'([A-Za-z0-9_.]+)'", error)
-    culprit = named[1].split(".")[0] if named else ""
+    from . import connectors
+
+    culprit = connectors.channel_parts(named[1])[0] if named else ""
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     kept = read(conn, addon_pk)
     for field, value in data.items():

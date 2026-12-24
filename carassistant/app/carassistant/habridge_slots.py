@@ -36,6 +36,7 @@ GROUPS = (
     ("tyres", "car-tire-alert"),
     ("climate", "snowflake"),
     ("service", "wrench"),
+    ("diag", "car-wrench"),
 )
 
 NUM = ("sensor", "number", "input_number")
@@ -112,6 +113,12 @@ SLOTS: tuple[Slot, ...] = (
     Slot("lights", "lights", "access", "closure", "", ("binary_sensor", "light", "switch"), ("light",), "on"),
     # --- position
     Slot("position", "position", "position", "position", "", ("device_tracker", "person", "geo_location", "sensor"), ("location", "gps")),
+    Slot("diag_state", "car.diag.state", "diag", "label", "", WORD, ()),
+    Slot("diag_adapter", "car.diag.adapter", "diag", "label", "", WORD, ()),
+    Slot("diag_address", "car.diag.address", "diag", "label", "", WORD, ()),
+    Slot("diag_firmware", "car.diag.firmware", "diag", "label", "", WORD, ()),
+    Slot("diag_protocol", "car.diag.protocol", "diag", "label", "", WORD, ()),
+    Slot("diag_error", "car.diag.error", "diag", "label", "", WORD, ()),
     Slot("place", "place", "position", "label", "", WORD, ()),  # the town as a sensor of its own
     Slot("street", "street", "position", "label", "", WORD, ()),
     # ... or the two halves of it as sensors of their own (used only while no tracker is chosen)
@@ -158,7 +165,7 @@ MAX_ROWS = connectors.MAX_CLOSURES  # rows of one door / window / light / warnin
 CLOSURE_NAMES = {
     "doors": ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood"),
     "windows": ("front_left", "front_right", "rear_left", "rear_right", "sunroof"),
-    "lights": ("head", "tail", "hazard", "fog"),
+    "lights": connectors.CLOSURE_PARTS["lights"],
 }
 
 

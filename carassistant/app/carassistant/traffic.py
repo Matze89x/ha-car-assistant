@@ -388,6 +388,7 @@ CALL_WORDS = {
     "GET /data": "trp.call_fetch",
     "GET /signals": "trp.call_fetch",
     "GET /rows": "trp.call_fetch",
+    "POST /rows": "trp.call_send",
     "PUT /plugin-settings": "trp.call_save",
     "POST /track": "trp.call_track",
     "POST /logs": "trp.call_log",

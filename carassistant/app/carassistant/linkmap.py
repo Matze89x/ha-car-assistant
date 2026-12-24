@@ -38,6 +38,7 @@ AREA_OF_KEY = {
     "charge_state": "energy", "charge_session_kwh": "energy", "charge_session_minutes": "energy", "charge_voltage_v": "energy",
     "charge_current_a": "energy", "charge_phases": "energy", "charge_current_limit_a": "energy", "charge_total_kwh": "energy",
     "charge_temp_c": "energy", "charge_mode": "energy", "charge_fault": "energy",
+    "car.diag.state": "security", "car.diag.adapter": "security", "car.diag.address": "security", "car.diag.firmware": "security", "car.diag.protocol": "security", "car.diag.error": "security",
     "place": "location",
     "street": "location",
     "service_due_days": "service", "service_due_km": "service", "oil_change_due_days": "service", "oil_change_due_km": "service",
@@ -101,6 +102,9 @@ def entries(method: str, parts: list[str], data) -> list[tuple[str, str, str, ob
             return [("get", "signals", "signals", None)]
         found = body.get("signals")
         return [("set", f"signals.{k}", "signals", v) for k, v in (found.items() if isinstance(found, dict) else []) if v is not None]
+    if what == "rows":  # (the raw values of the plugin's own rows: one line for the interface, not a signal per row)
+        values = body.get("values")
+        return [(direction, "rows", "signals", None if get else {"rows": len(values) if isinstance(values, dict) else 0})]
     if what == "track":
         points = body.get("points") if isinstance(body.get("points"), list) else []
         return [(direction, "track", "trips", None if get else {"points": len(points), "last": points[-1] if points else None})]

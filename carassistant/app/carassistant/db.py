@@ -187,6 +187,7 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_110.sql").read_text(
         encoding="utf-8"
     ),  # the alarm message is on by default: saved choices get it once (notify.py)
+    (SCHEMA_DIR / "migrations_111.sql").read_text(encoding="utf-8"),  # row_values: the raw values of the rows of a plugin (rowsio.store)
 ]
 
 

@@ -481,7 +481,13 @@ def create(conn: sqlite3.Connection, electric: bool = False, phev: bool = False)
         _store(conn, vid, "target_temp_c", "21")
     _store(conn, vid, "locked", "locked")
     _store(conn, vid, "ignition", "off")
-    _store(conn, vid, "lights", json.dumps({"low_beam": False, "high_beam": False, "hazard": False, "parking": False}))
+    _store(conn, vid, "car.diag.state", "closed")
+    _store(conn, vid, "car.diag.adapter", "ELM327 v2.3")
+    _store(conn, vid, "car.diag.address", "plug.example.com")
+    _store(conn, vid, "car.diag.firmware", "1.4")
+    _store(conn, vid, "car.diag.protocol", "CAN 500")
+    _store(conn, vid, "car.diag.error", "no answer from the plug")
+    _store(conn, vid, "lights", json.dumps({"low_beam": False, "high_beam": False, "hazard": False, "parking": False, "fog": False}))
     _store(
         conn,
         vid,

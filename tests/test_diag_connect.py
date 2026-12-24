@@ -8,7 +8,7 @@ from tests.test_connectors import hdr
 from tests.test_faultcodes import _install, _later, _put, _scan
 from tests.test_web import slug
 
-from carassistant import db, diagsession, scanlog, scans
+from carassistant import connectors, db, diagsession, i18n, scanlog, scans, status, summary, worker
 
 LIVE_BUTTONS = [
     {"id": "connect", "label": "Connect", "action": "/priv/live", "command": "connect"},
@@ -104,3 +104,92 @@ def test_a_read_after_connect_is_not_booked_on_a_request_that_was_given_up(clien
     assert _asked(vid)[1] == ["full", "full"]
     with db.tx() as conn:
         assert scans.stage(conn, vid)["phase"] == "waiting"
+
+
+def test_the_live_connection_fills_the_diagnosis_channels(client, monkeypatch):
+    vid, pk, sent = _plug(client, monkeypatch)
+    token = _token(client, vid, pk)
+    assert _press(client, vid, pk, "connect").status_code == 303
+    session = sent[-1][1]["session"]
+
+    def say(**more):
+        body = {"session": session, **more}
+        return client.post(f"/api/v1/vehicles/{vid}/diag-session", headers=hdr(token), content=json.dumps(body)).json()
+
+    def channels():
+        with db.tx() as conn:
+            data = connectors.snapshot(conn, vid)["data"]
+        return {k.removeprefix("car.diag."): v for k, v in data.items() if k.startswith("car.diag.")}
+
+    assert say(state="connected", adapter={"name": "ELM327 v2.3", "protocol": "CAN 500"})["open"] is True
+    assert channels() == {"state": "connected", "adapter": "ELM327 v2.3", "protocol": "CAN 500"}  # (no error: nothing to show)
+    say(state="failed", reason="no_car")
+    assert channels() == {"state": "failed", "adapter": "ELM327 v2.3", "protocol": "CAN 500", "error": "no_car"}
+    # closed here (or the plugin gone silent): the worker's pass says it
+    assert _press(client, vid, pk, "connect").status_code == 303
+    diagsession.close(vid)
+    diagsession.store(vid)
+    assert channels() == {"state": "closed", "adapter": "ELM327 v2.3", "protocol": "CAN 500"}
+
+
+def test_the_plug_is_no_report_of_the_car_and_nothing_stays_connected(client, monkeypatch):
+    vid, pk, _sent = _plug(client, monkeypatch)
+    old = {"odometer_km": ("10", "2026-01-01T00:00:00Z")}
+    assert status.last_signal({**old, "car.diag.state": ("closed", "2026-12-01T00:00:00Z")}) == "2026-01-01T00:00:00Z"
+    assert status.last_signal({"car.diag.state": ("closed", "2026-12-01T00:00:00Z")}) is None
+
+    def state():
+        with db.tx() as conn:
+            return connectors.snapshot(conn, vid)["data"].get("car.diag.state")
+
+    with db.tx() as conn:
+        connectors.ingest(conn, vid, {"car.diag.state": "connected"}, "test")
+    worker.run_once({"publish": 1e12, "notify": 1e12}, 0.0)  # the first pass after a start
+    assert state() == "closed"
+
+    # a write that fails is tried again
+    sid = diagsession.open_session(vid, addons_of(vid, pk))
+    real = connectors.ingest
+    monkeypatch.setattr(connectors, "ingest", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("locked")))
+    diagsession.store(vid)
+    assert state() == "closed"
+    monkeypatch.setattr(connectors, "ingest", real)
+    diagsession.store(vid)
+    assert state() == "connecting" and sid
+
+
+def addons_of(vid, pk) -> str:
+    with db.tx() as conn:
+        return conn.execute("SELECT addon_id FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()["addon_id"]
+
+
+def test_a_report_kept_while_offline_is_no_answer_and_one_during_the_press_is(client, monkeypatch):
+    vid, pk, _sent = _plug(client, monkeypatch)
+    token = _token(client, vid, pk)
+
+    def post(ts, **more):
+        body = {"ts": ts, "units": [{"id": "01", "codes": []}], **more}
+        return client.post(f"/api/v1/vehicles/{vid}/scan", headers=hdr(token), content=json.dumps(body))
+
+    assert post("2026-05-10T10:00:00Z", odometer_km=52340).status_code == 200
+    with db.tx() as conn:
+        assert summary.current_odometer(conn, vid) == 52340  # ``odometer_km`` works as in …/data
+        scans.ask(conn, vid)
+    assert post("2026-05-09T10:00:00Z").json()["result"] == "stored"  # read before the newest one there was
+    with db.tx() as conn:
+        assert scans.stage(conn, vid)["phase"] == "waiting" and scans.unanswered(conn, vid) is not None
+    with db.tx() as conn:
+        before = scans.mark(conn, vid)
+    assert post("2026-05-11T10:00:00Z").json()["result"] == "stored"  # the report arrives while the press is still answered
+    with db.tx() as conn:
+        scans.ask(conn, vid, before=before)
+        assert scans.stage(conn, vid)["phase"] == "done"
+
+
+def test_the_reason_shows_while_it_waits_and_only_the_full_search_is_sent_again():
+    t = i18n.translator("en")
+    waiting = {"phase": "waiting", "stage": "taken_up", "reason": "ignition_off", "elapsed": 20, "quiet": False}
+    assert scanlog.reason_text("ignition_off", t) in scans.stage_words(waiting, None, t, "now")["sub"]
+    quiet = {"phase": "waiting", "stage": "sent", "reason": "", "elapsed": 90, "quiet": True}
+    assert scans.stage_words(quiet, None, t, "now")["again"] is True
+    assert scans.stage_words(quiet, None, t, "now", kind="quick")["again"] is False

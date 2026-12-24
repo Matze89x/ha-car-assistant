@@ -25,8 +25,11 @@ def single_channels(group: str) -> list[str]:
 def overlapping(field: str) -> list[str]:
     """The channels that cannot be held by another plugin while ``field`` is held: a whole group (``windows``) and its single ones (``windows.front_left``)
     exclude each other; two single ones of the same group do not."""
-    if "." in field:
-        return [field.split(".", 1)[0]]
+    from . import connectors
+
+    base, part = connectors.channel_parts(field)
+    if part:
+        return [base]
     return single_channels(field)
 
 
@@ -123,8 +126,9 @@ def guard(conn: sqlite3.Connection, vehicle_id: int, data: dict, caller_pk: int 
     for group in (
         "doors",
         "windows",
+        "lights",
         "tyre_pressure_bar",
-    ):  # a single door / window / tyre another plugin holds is left out of the object; the other names go on
+    ):  # a single door / window / light / tyre another plugin holds is left out of the object; the other names go on
         names = kept.get(group)
         if isinstance(names, dict):
             for name in list(names):

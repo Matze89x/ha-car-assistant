@@ -16,9 +16,20 @@ from functools import lru_cache
 from jinja2 import Undefined
 from jinja2.sandbox import ImmutableSandboxedEnvironment
 
+from . import connectors
+
 MAX_LENGTH = 200  # of an expression
 MAX_RESULT = 500
-TEXT_FIELDS = ("vin", "alarm_state", "charge_state", "charge_mode", "charge_fault", "place", "street")  # stay text
+TEXT_FIELDS = (
+    "vin",
+    "alarm_state",
+    "charge_state",
+    "charge_mode",
+    "charge_fault",
+    "place",
+    "street",
+    *connectors.DIAG_CHANNELS,
+)  # stay text
 FIXED = ("vin", "measured_at", "position", "warnings")  # never converted
 
 

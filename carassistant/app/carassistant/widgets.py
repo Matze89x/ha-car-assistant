@@ -219,7 +219,7 @@ def gear_word(raw, text: str) -> str:
 
 def tile_values(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict] | None = None) -> dict[str, dict]:
     """The current value of every value tile of the car: ``{"<addon>-<id>": {"text", "updated"}}``."""
-    from . import addons, connectors
+    from . import addons, connectors, rowsio
 
     signals = {
         r["name"]: (r["value"], r["updated"])
@@ -229,8 +229,9 @@ def tile_values(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict]
     t = i18n.translator(config.language())
     out = {}
     for a in addons.list_for(conn, vehicle_id) if installed is None else installed:
+        mine = rowsio.with_rows(conn, vehicle_id, a["addon_id"], signals) if a["m"].get("tiles") else signals
         for tile in a["m"].get("tiles", []):
-            found = signals.get(tile["signal"]) if "signal" in tile else channel(tile["data"])
+            found = mine.get(tile["signal"]) if "signal" in tile else channel(tile["data"])
             if not found or found[0] in (None, ""):
                 continue
             text = found[0]

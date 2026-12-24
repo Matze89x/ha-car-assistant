@@ -27,19 +27,22 @@ def rows(conn: sqlite3.Connection, vehicle_id: int, t: Translator, installed: li
         for r in conn.execute("SELECT name, value FROM vehicle_signals WHERE vehicle_id = ? ORDER BY name LIMIT 1000", (vehicle_id,))
         if r["value"] not in (None, "")
     }
-    if not stored:
-        return []
-    lang = config.language()
-    packages = {a["addon_id"]: _Package(a, lang) for a in installed}
-    parked = set().union(*(rowsio.parked(a) for a in installed))
     senders = {
         r["name"].removeprefix("signals."): r["addon_id"]
         for r in conn.execute(
             "SELECT name, addon_id FROM signal_state WHERE vehicle_id = ? AND direction = 'set' AND name LIKE 'signals.%'", (vehicle_id,)
         )
     }
+    sent_rows = _row_values(conn, vehicle_id, installed, senders)
+    stored.update({name: value for name, (value, _addon) in sent_rows.items()})
+    if not stored:
+        return []
+    lang = config.language()
+    packages = {a["addon_id"]: _Package(a, lang) for a in installed}
+    parked = set().union(*(rowsio.parked(a) for a in installed))
+    senders |= {name: addon_id for name, (_value, addon_id) in sent_rows.items()}
     owners = {name: _owner(name, packages, senders) for name in stored}
-    of_rows, spoken = _by_row(packages, stored, owners)
+    of_rows, spoken = _by_row(packages, stored, owners, set(sent_rows))
     out = []
     for name, value in stored.items():
         owner, row, sent = of_rows.get(name, ("", None, ""))
@@ -86,7 +89,29 @@ def rows(conn: sqlite3.Connection, vehicle_id: int, t: Translator, installed: li
     return out
 
 
-def _by_row(packages: dict[str, _Package], stored: dict[str, str], owners: dict[str, str]) -> tuple[dict, set[str]]:
+def _row_values(conn: sqlite3.Connection, vehicle_id: int, installed: list[dict], senders: dict[str, str]) -> dict[str, tuple[str, str]]:
+    """``{the name it is listed under: (raw value, package id)}`` of what the running plugins sent with ``POST rows``: under the row id; where another plugin
+    of the car has that name already (a row value or a signal it sent), under ``<plugin>.<row id>``, so that both stay. Names go to the plugin installed first."""
+    sent: dict[str, list] = {}
+    found = conn.execute(
+        "SELECT addon_id, row_id, value FROM row_values WHERE vehicle_id = ? ORDER BY addon_id, row_id LIMIT 1000", (vehicle_id,)
+    )
+    for r in found:
+        sent.setdefault(r["addon_id"], []).append((r["row_id"], r["value"]))
+    out: dict[str, tuple[str, str]] = {}
+    taken: set[str] = set()
+    for addon in sorted(installed, key=lambda a: a["id"]):
+        addon_id = addon["addon_id"]
+        for row_id, value in sent.get(addon_id, ()):
+            free = row_id not in taken and senders.get(row_id, addon_id) == addon_id
+            name = row_id if free else connectors.signal_prefix(addon_id) + row_id
+            taken.add(name)
+            if value != "" and addon.get("active", 1):
+                out[name] = (value, addon_id)
+    return out
+
+
+def _by_row(packages: dict[str, _Package], stored: dict[str, str], owners: dict[str, str], sent_rows: set[str]) -> tuple[dict, set[str]]:
     """``({the name a row is listed under: (package id, row, the name it sends to or "")}, every name a row speaks for)``. A row is listed under its id
     while the raw value is stored there (so a ticked choice stays when the plugin starts to send it under a name of its own too), else under that name."""
     listed: dict[str, tuple[str, dict, str]] = {}
@@ -97,7 +122,9 @@ def _by_row(packages: dict[str, _Package], stored: dict[str, str], owners: dict[
             continue
         # (two rows may have one id: the raw value is for the one that sends it nowhere else, a connected row only takes what is left)
         for row in sorted(package.lines, key=lambda r: (r["connected"], any(n in stored for n in r["sends"]))):
-            raw = row["id"] if row["id"] in stored and row["id"] not in spoken and owners[row["id"]] == addon_id else ""
+            moved = package.prefix + row["id"]  # (a value of POST rows whose row id another plugin has too: _row_values)
+            names = (row["id"], moved) if moved in sent_rows else (row["id"],)
+            raw = next((n for n in names if n in stored and n not in spoken and owners[n] == addon_id), "")
             sent = next((n for n in row["sends"] if n in stored and n not in spoken), "")
             spoken.update(n for n in (raw, sent) if n)
             if row["reads"] and (row["connected"] or raw or sent):  # (a row with nothing to show hides nothing)
@@ -119,7 +146,9 @@ def marker(conn: sqlite3.Connection, vehicle_id: int, chosen: str) -> str:
     if chosen != "all" and PREFIX not in chosen:
         return ""
     stored = conn.execute("SELECT name, value FROM vehicle_signals WHERE vehicle_id = ? ORDER BY name", (vehicle_id,))
-    return repr([(r["name"], r["value"]) for r in stored if "." not in r["name"] or not _raw(r["name"])])  # (a row may be called "raw")
+    sent = conn.execute("SELECT addon_id, row_id, value FROM row_values WHERE vehicle_id = ? ORDER BY addon_id, row_id", (vehicle_id,))
+    shown = [(r["name"], r["value"]) for r in stored if "." not in r["name"] or not _raw(r["name"])]  # (a row may be called "raw")
+    return repr(shown + [tuple(r) for r in sent])
 
 
 class _Package:

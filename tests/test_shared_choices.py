@@ -60,7 +60,7 @@ def test_rows_with_different_channels_still_share_one_list(client):
     offered = [
         o["value"]
         for o in items._interface_choices("en", (), pk)
-        if o["value"] not in ("doors", "windows", "tyre_pressure_bar", "warnings")
+        if o["value"] not in ("doors", "windows", "lights", "tyre_pressure_bar", "warnings")
     ]
     form = {"q__items": "1"}
     for n in range(20):

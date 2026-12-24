@@ -6,6 +6,7 @@ restart of the app ends every session. The app never talks to the plug itself.""
 
 from __future__ import annotations
 
+import logging
 import re
 import secrets
 import threading
@@ -13,7 +14,7 @@ import time
 from collections import deque
 from datetime import UTC, datetime
 
-from . import config, i18n
+from . import claims, config, connectors, db, i18n
 from .connectors import ApiError
 
 STATES = ("connecting", "connected", "failed", "closed")
@@ -29,8 +30,10 @@ LOST_S = 30  # a plugin that says nothing for this long while connected is gone
 HOLD_S = 30  # how long a job that was sent is held for before the plugin has said it began
 IDLE_S = 300  # nobody has looked at the page for this long: the plug is let go (never while something is being cleared)
 
+log = logging.getLogger(__name__)
 _CONTROL = re.compile(r"[\ud800-\udfff\x00-\x1f\x7f‎‏‪-‮⁦-⁩]+")
 _LOCK = threading.RLock()
+_STORE_LOCK = threading.Lock()  # one writer of the channels at a time
 _SESSIONS: dict[int, dict] = {}
 
 
@@ -337,6 +340,56 @@ def post(vehicle_id: int, addon_id: str | None, data: object) -> dict:
         if (s["state"], s["reason"], s["busy"], s["adapter"], s["progress"], s["n"], s["can"]) != before:
             s["rev"] += 1
         return {"open": s["state"] in LIVE}
+
+
+def _channel_values(s: dict) -> dict[str, str]:
+    """What the session says about the plug, as channels (called under the lock)."""
+    values = {"car.diag.state": s["state"], "car.diag.error": s["reason"] if s["state"] == "failed" else ""}
+    for key, name in (("name", "car.diag.adapter"), ("protocol", "car.diag.protocol")):
+        if text := s["adapter"].get(key):  # (not told yet: what was known before stays)
+            values[name] = text
+    return values
+
+
+def store(vehicle_id: int) -> None:
+    """The session is also the channels ``car.diag.state`` / ``error`` / ``adapter`` / ``protocol``, so a plugin sends this once (owner, 2026-12-24).
+    Written only when it changed; the field claims apply like for the plugin's own delivery. A write that fails is tried again at the next call."""
+    with _STORE_LOCK:  # the request of the plugin and the worker: what is read later is written later
+        with _LOCK:
+            s = _SESSIONS.get(vehicle_id)
+            if s is None:
+                return
+            _age(s)
+            values, addon_id = _channel_values(s), s["addon"]
+            if s.get("told") == values:
+                return
+        try:
+            with db.tx() as conn:
+                if (pk := claims.pk_of(conn, vehicle_id, addon_id)) is not None:
+                    name = conn.execute(
+                        "SELECT t.name FROM api_tokens t JOIN vehicle_addons a ON a.token_id = t.id WHERE a.id = ?", (pk,)
+                    ).fetchone()
+                    connectors.ingest(conn, vehicle_id, values, name["name"] if name else addon_id, caller=pk, close_drives=False)
+        except Exception:  # (the live connection itself must not fail for this)
+            log.exception("Storing the diagnosis channels failed")
+            return
+        with _LOCK:
+            s["told"] = values
+
+
+def end_stored() -> None:
+    """After a start (or a car was restored) a stored ``connecting`` / ``connected`` without a session is from before: it says ``closed``."""
+    with _STORE_LOCK, db.tx() as conn:
+        rows = conn.execute("SELECT vehicle_id FROM live WHERE key = 'car.diag.state' AND value IN ('connecting', 'connected')").fetchall()
+        for r in rows:
+            if r["vehicle_id"] not in vehicles():
+                connectors._store(conn, r["vehicle_id"], "car.diag.state", "closed")
+
+
+def vehicles() -> list[int]:
+    """The cars that have (had) a session since the start."""
+    with _LOCK:
+        return list(_SESSIONS)
 
 
 def revision(vehicle_id: int) -> str:

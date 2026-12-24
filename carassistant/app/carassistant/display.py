@@ -12,7 +12,7 @@ import sqlite3
 import time
 from datetime import UTC, datetime
 
-from . import addons, connectors, i18n, linkmap_ui, pluginsvc, widgets
+from . import addons, connectors, i18n, linkmap_ui, pluginsvc, rowsio, widgets
 
 STALE_HOURS = 12
 CACHE_SECONDS = 15  # a service is asked at most this often for the same file (the Live page reads itself every 5 s)
@@ -148,7 +148,7 @@ def _when(stamp: str | None, lang: str) -> str:
     return ""
 
 
-def is_live(conn: sqlite3.Connection, vehicle_id: int, page: dict) -> bool:
+def is_live(conn: sqlite3.Connection, vehicle_id: int, page: dict, addon_id: str = "") -> bool:
     """The page says Live while the channel named by ``live.data`` (an official one, e.g. ``ignition``) or the signal named by ``live.signal`` is true and
     was reported a moment ago."""
     live = page.get("live") or {}
@@ -159,6 +159,9 @@ def is_live(conn: sqlite3.Connection, vehicle_id: int, page: dict) -> bool:
         row = conn.execute(
             "SELECT value, updated FROM vehicle_signals WHERE vehicle_id = ? AND name = ?", (vehicle_id, live["signal"])
         ).fetchone()
+        sent = rowsio.stored_values(conn, vehicle_id, addon_id).get(live["signal"]) if addon_id else None
+        if sent and (not row or sent[1] >= row["updated"]):
+            row = {"value": sent[0], "updated": sent[1]}
     else:
         return False
     if not row or str(row["value"]).strip().lower() not in ("1", "true", "yes", "on"):
@@ -430,6 +433,8 @@ def build(
         r["name"]: (r["value"], r["updated"])
         for r in conn.execute("SELECT name, value, updated FROM vehicle_signals WHERE vehicle_id = ?", (vehicle_id,))
     }
+    if addon_id:
+        signals = rowsio.with_rows(conn, vehicle_id, addon_id, signals)
     channel = connectors.channel_reader(conn, vehicle_id)
 
     def read(item: dict, signal_key: str, data_key: str):

@@ -11,12 +11,13 @@ from carassistant import addons, cardata, db, i18n, items, owndata, rowsio, tran
 
 
 def _db(*names, value="1"):
-    """Only the two tables the rows are read from, with a signal of each name."""
+    """Only the tables the rows are read from, with a signal of each name."""
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     conn.execute("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)")
     conn.execute("CREATE TABLE vehicle_signals (vehicle_id INTEGER, name TEXT, value TEXT, updated TEXT)")
     conn.execute("CREATE TABLE signal_state (vehicle_id INTEGER, addon_id TEXT, direction TEXT, name TEXT)")
+    conn.execute("CREATE TABLE row_values (vehicle_id INTEGER, addon_id TEXT, row_id TEXT, value TEXT, updated TEXT)")
     for name in names:
         conn.execute("INSERT INTO vehicle_signals VALUES (1, ?, ?, '')", (name, value))
     return conn
@@ -379,3 +380,33 @@ def test_what_a_row_reads_is_not_listed_a_second_time_and_neither_is_what_the_pa
     package["vals"] = {"rows": json.dumps({items.CUSTOM: rows})}
     listed = {r["id"] for r in owndata.rows(conn, 1, i18n.translator("en"), [package])}
     assert listed == {"own.temps", "own.my_plugin.ns.perf.rpm", "own.my_plugin.engine.temp", "own.my_plugin.turbo.temp"}
+
+
+def test_the_diagnosis_channels_are_official_and_not_offered_as_own_values(client):
+    from carassistant import claims, connectors
+
+    assert tuple(f"car.diag.{n}" for n in ("state", "adapter", "address", "firmware", "protocol", "error")) == connectors.DIAG_CHANNELS
+    t = i18n.translator("de")
+    for name in connectors.DIAG_CHANNELS:
+        assert name in connectors.CLAIMABLE and name in connectors.CHANNEL_NAMES and connectors.channel_parts(name) == (name, "")
+        assert claims.overlapping(name) == []  # (one field: no group "car" above it)
+        assert addons.channel_label(name, t) == t(f"iface.{name}") != f"iface.{name}"
+        assert items.interface_category(name) == "diag"
+    vid = create_vehicle(client)
+    with db.tx() as conn:
+        connectors.ingest(conn, vid, {"car.diag.protocol": "CAN 500"}, "test")
+        assert connectors.snapshot(conn, vid)["data"]["car.diag.protocol"] == "CAN 500"
+        assert connectors.channel_reader(conn, vid)("car.diag.protocol")[0] == "CAN 500"
+
+
+def test_a_single_light_can_be_taken_and_picked_like_one_door(client):
+    from carassistant import claims, connectors, status
+
+    t = i18n.translator("de")
+    for name in status.LIGHT_NAMES:
+        channel = f"lights.{name}"
+        assert channel in connectors.CLAIMABLE and channel in connectors.READABLE
+        assert addons.channel_label(channel, t) == t(f"cd.light.{name}")
+        assert items.interface_category(channel) == "drive"
+    assert addons.clean_claims(["lights.fog"]) == ["lights.fog"]
+    assert claims.overlapping("lights.fog") == ["lights"] and "lights.hazard" in claims.overlapping("lights")

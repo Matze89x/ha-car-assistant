@@ -390,7 +390,16 @@ def _drawn_order(f: dict, form: dict, final: list[tuple[str, str, bool]], before
 
 
 CATEGORY = {
-    "drive": ("speed_kmh", "speed_limit_kmh", "heading_deg", "ignition", "odometer_km", "parking_brake", "lights"),
+    "drive": (
+        "speed_kmh",
+        "speed_limit_kmh",
+        "heading_deg",
+        "ignition",
+        "odometer_km",
+        "parking_brake",
+        "lights",
+        *sorted(c for c in connectors.CLOSURE_CHANNELS if c.startswith("lights.")),
+    ),
     "engine": (
         "gearbox_oil_temp_c",
         "clutch_temp_c",
@@ -459,8 +468,9 @@ CATEGORY = {
         "service_due_km",
         "warnings",
     ),
-    "body": ("doors", "windows", "locked", "alarm_state", *sorted(connectors.CLOSURE_CHANNELS)),
+    "body": ("doors", "windows", "locked", "alarm_state", *sorted(c for c in connectors.CLOSURE_CHANNELS if not c.startswith("lights."))),
     "tyres": ("tyre_pressure_bar", *sorted(connectors.TYRE_CHANNELS)),
+    "diag": connectors.DIAG_CHANNELS,
 }  # the groups of the list of interfaces (the rest is "info": position, vehicle number); a text ``iface.cat.<group>`` each
 
 

@@ -156,6 +156,12 @@ SENSORS: tuple[SensorDef, ...] = (
     _s("charge_state", "Charging state", icon="mdi:ev-station", live=True),
     _s("charge_mode", "Charging mode", icon="mdi:ev-station", live=True, category="diagnostic"),
     _s("charge_fault", "Charging fault", icon="mdi:alert-outline", live=True, category="diagnostic"),
+    _s("car.diag.state", "Diagnostic plug connection", icon="mdi:car-connected", live=True, category="diagnostic"),
+    _s("car.diag.adapter", "Diagnostic plug", icon="mdi:car-wrench", live=True, category="diagnostic"),
+    _s("car.diag.address", "Diagnostic plug address", icon="mdi:server", live=True, category="diagnostic"),
+    _s("car.diag.firmware", "Diagnostic plug firmware", icon="mdi:memory", live=True, category="diagnostic"),
+    _s("car.diag.protocol", "Diagnostic protocol", icon="mdi:swap-vertical", live=True, category="diagnostic"),
+    _s("car.diag.error", "Diagnosis fault", icon="mdi:alert-circle-outline", live=True, category="diagnostic"),
     _s("place", "Place", icon="mdi:map-marker", live=True, category="diagnostic"),
     _s("street", "Street", icon="mdi:road-variant", live=True, category="diagnostic"),
     _s("adblue_range_km", "AdBlue range", unit="km", device_class="distance", state_class="measurement", icon="mdi:water-percent", live=True, precision=0),
@@ -223,7 +229,7 @@ NAMES_DE = {
     "Soot filter: warning limit": "Partikelfilter: Warngrenze", "Soot filter: maximum": "Partikelfilter: Maximum", "Soot filter: oil ash maximum": "Partikelfilter: Ölasche Maximum",
     "Speed limit": "Tempolimit", "Charge session energy": "Energie der Ladung", "Charge session duration": "Dauer der Ladung", "Charging voltage": "Ladespannung",
     "Charging current": "Ladestrom", "Charging phases": "Ladephasen", "Charging current limit": "Ladestrom-Grenze", "Wallbox energy total": "Wallbox: Energie gesamt",
-    "Wallbox temperature": "Wallbox-Temperatur", "Charging state": "Ladezustand", "Charging mode": "Lademodus", "Charging fault": "Ladestörung", "Place": "Ort", "Street": "Straße",
+    "Wallbox temperature": "Wallbox-Temperatur", "Charging state": "Ladezustand", "Charging mode": "Lademodus", "Charging fault": "Ladestörung", "Diagnostic plug connection": "Verbindung zum Diagnose-Stecker", "Diagnostic plug": "Diagnose-Stecker", "Diagnostic plug address": "Adresse des Diagnose-Steckers", "Diagnostic plug firmware": "Firmware des Diagnose-Steckers", "Diagnostic protocol": "Diagnose-Protokoll", "Diagnosis fault": "Diagnose-Störung", "Place": "Ort", "Street": "Straße",
     "Days until service": "Tage bis zum Service", "Distance to service": "Strecke bis zum Service",
     "Days until oil change": "Tage bis zum Ölwechsel", "Distance to oil change": "Strecke bis zum Ölwechsel", "Warnings": "Warnungen", "Position": "Position", "Last notification": "Letzte Benachrichtigung",
     "Tyre pressure front left": "Reifendruck vorne links", "Tyre pressure front right": "Reifendruck vorne rechts",
@@ -513,8 +519,13 @@ def _device(vehicle: sqlite3.Row) -> dict:
     )
 
 
+def _slot(key: str) -> str:
+    """A sensor key as a part of a topic or an id: ``car.diag.state`` -> ``car_diag_state``."""
+    return key.replace(".", "_")
+
+
 def discovery_topic(vehicle_id: int, sensor: SensorDef) -> str:
-    return f"{DISCOVERY_PREFIX}/{sensor.component}/{namespace()}_{vehicle_id}/{sensor.key}/config"
+    return f"{DISCOVERY_PREFIX}/{sensor.component}/{namespace()}_{vehicle_id}/{_slot(sensor.key)}/config"
 
 
 def tracker_topic(vehicle_id: int) -> str:
@@ -522,7 +533,7 @@ def tracker_topic(vehicle_id: int) -> str:
 
 
 def state_topic(vehicle_id: int, key: str) -> str:
-    return f"{state_prefix()}/{vehicle_id}/{key}/state"
+    return f"{state_prefix()}/{vehicle_id}/{_slot(key)}/state"
 
 
 def attributes_topic(vehicle_id: int) -> str:
@@ -530,7 +541,7 @@ def attributes_topic(vehicle_id: int) -> str:
 
 
 def sensor_attributes_topic(vehicle_id: int, key: str) -> str:
-    return f"{state_prefix()}/{vehicle_id}/{key}/attributes"
+    return f"{state_prefix()}/{vehicle_id}/{_slot(key)}/attributes"
 
 
 def _origin() -> dict:
@@ -542,7 +553,7 @@ def discovery_payload(vehicle: sqlite3.Row, sensor: SensorDef) -> dict:
     name, icon = second_name(sensor, vehicle) if sensor.key.endswith("_second") else (display_name(sensor.name), sensor.icon)
     payload: dict = {
         "name": name,
-        "unique_id": f"{namespace()}_{vehicle['id']}_{sensor.key}",
+        "unique_id": f"{namespace()}_{vehicle['id']}_{_slot(sensor.key)}",
         "has_entity_name": True,
         "state_topic": state_topic(vehicle["id"], sensor.key),
         "availability_topic": availability_topic(),

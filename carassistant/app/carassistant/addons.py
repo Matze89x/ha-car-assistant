@@ -4005,6 +4005,7 @@ def remove(conn: sqlite3.Connection, addon: dict) -> None:
     connectors.forget_own_signals(
         conn, addon["vehicle_id"], addon["addon_id"]
     )  # the own channels named after it go with it (rule 2026-12-20)
+    conn.execute("DELETE FROM row_values WHERE vehicle_id = ? AND addon_id = ?", (addon["vehicle_id"], addon["addon_id"]))
     faultcatalog.forget(conn, addon["vehicle_id"], addon["token_id"])  # the fault texts it delivered go with it
     connectors.delete_logs(conn, addon["vehicle_id"], addon["addon_id"], addon["m"].get("name", ""))  # its log lines go with it
     connectors.set_plugin_debug(conn, addon["vehicle_id"], addon["addon_id"], False)

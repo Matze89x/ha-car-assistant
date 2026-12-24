@@ -345,7 +345,13 @@ def _parts(s: _Sheet) -> None:
             add(f"tyre_pressure_bar.{wheel}", f"tyre_pressure_bar.{wheel}", f"{s.pressure(tyres[wheel])} {s.units.press_unit}")
     lights = parse_flags(s.raw("lights"))
     for name, on in lights.items():
-        s.add(f"lights.{name}", "lights", t("cd.light." + name) if name in LIGHT_NAMES else name, t("cd.on" if on else "cd.off"))
+        ident = f"lights.{name}"
+        s.add(
+            ident,
+            ident if ident in CHANNEL_ICONS else "lights",
+            t("cd.light." + name) if name in LIGHT_NAMES else name,
+            t("cd.on" if on else "cd.off"),
+        )
     if lights and not any(lights.values()):
         add("lights", "lights", t("cd.off"), t("cd.lights"))
     if "warnings" in s.live and not parse_warnings(s.raw("warnings")):

@@ -23,6 +23,16 @@ log = logging.getLogger(__name__)
 
 PREFIX = "ca_"
 MAX_ODOMETER_KM = 2_000_000
+
+
+def channel_parts(name: str) -> tuple[str, str]:
+    """``doors.trunk`` -> ``("doors", "trunk")``: the field of the Plugin API and the one part of it ("" = the whole). A name of ``car.diag`` is one field."""
+    if name.startswith("car.diag."):
+        return name, ""
+    field, _dot, part = name.partition(".")
+    return field, part
+
+
 CLOSURE_NAME = re.compile(r"[a-z][a-z0-9_]{0,31}")
 MAX_CLOSURES = 16  # per object (doors / windows)
 
@@ -449,7 +459,16 @@ TEXTS = {
     "charge_fault": ("charge_fault", 120, None),  # what is wrong, in the wallbox's own words; empty = nothing
     "place": ("place", 120, None),  # the town the car is in, on its own (the car also may send it inside ``position``)
     "street": ("street", 120, None),  # the street (with house number), on its own
+    # the diagnosis (owner, 2026-12-24): official channels, the same for every plugin - about the plug that reads the car, not about the car (not car data
+    # in the widget). Their names hold dots and are ONE field: never split them like ``doors.trunk`` (``channel_parts``)
+    "car.diag.state": ("car.diag.state", 40, None),  # the connection to the plug, in a word (connected, closed ...)
+    "car.diag.adapter": ("car.diag.adapter", 80, None),
+    "car.diag.address": ("car.diag.address", 80, None),
+    "car.diag.firmware": ("car.diag.firmware", 40, None),
+    "car.diag.protocol": ("car.diag.protocol", 40, None),
+    "car.diag.error": ("car.diag.error", 120, None),  # an empty text = nothing is wrong
 }
+DIAG_CHANNELS = tuple(n for n in TEXTS if n.startswith("car.diag."))
 TYRES = ("fl", "fr", "rl", "rr")  # front left, front right, rear left, rear right
 KNOWN = {
     "measured_at",
@@ -470,9 +489,10 @@ KNOWN = {
 CLOSURE_PARTS = {
     "doors": ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood"),
     "windows": ("front_left", "front_right", "rear_left", "rear_right", "sunroof"),
+    "lights": ("low_beam", "high_beam", "hazard", "parking", "fog"),
 }  # the names with a label of their own (docs/api.md, "Doors and windows")
 CLOSURE_CHANNELS = {f"{group}.{name}" for group, names in CLOSURE_PARTS.items() for name in names}
-# a channel for ONE door / window: the same field (``doors`` / ``windows``), but a plugin may take just this name (claims.py) - a plugin offers it by
+# a channel for ONE door / window / light: the same field (``doors`` / ``windows`` / ``lights``), but a plugin may take just this name (claims.py) - a plugin offers it by
 # ``claims`` / an interface choice; it is no key of a delivery
 TYRE_WHEELS = ("fl", "fr", "rl", "rr")
 TYRE_CHANNELS = {
@@ -1580,6 +1600,10 @@ def state_entries(route: list[str], body: object) -> list[tuple[str, str, str]]:
                     (grp, f"{label} · {k}", _state_text(v)) for k, v in vals.items() if k not in ("group", "group_title", "key", "time")
                 ]
         return out
+    if route[0] == "rows":
+        sent = body.get("values")
+        pairs = [(k, v.get("value") if isinstance(v, dict) else v) for k, v in sent.items()] if isinstance(sent, dict) else []
+        return [("rows", str(k), _state_text(v)) for k, v in pairs if v is not None]
     if route[0] == "signals" or route[0] == "plugin-settings" or route[0] == "data":
         key = {"signals": "signals", "plugin-settings": "values"}.get(route[0])
         grp = {"signals": "signals", "plugin-settings": "settings"}.get(route[0], "data")
@@ -1753,7 +1777,7 @@ def channel_reader(conn: sqlite3.Connection, vehicle_id: int):
             return (row["value"], row["updated"]) if row and row["value"] not in (None, "") else None
         if not seen:
             seen.update(snapshot(conn, vehicle_id))
-        base, _, part = name.partition(".")
+        base, part = channel_parts(name)
         value = seen["data"].get(base)
         if part:
             value = value.get(part) if isinstance(value, dict) else None

@@ -72,6 +72,7 @@ LISTS = (
     "vehicle_events",
     "vehicle_track",
     "vehicle_signals",
+    "row_values",  # the raw values of the rows of the plugins (rowsio.store)
     "signal_state",
     "signal_history",
     "plugin_usage",

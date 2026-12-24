@@ -24,7 +24,7 @@ NOT_IN_MQTT = {
 
 
 def _base(name: str) -> str:
-    return name.split(".")[0]
+    return c.channel_parts(name)[0]
 
 
 def _names() -> set[str]:

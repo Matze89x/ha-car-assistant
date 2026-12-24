@@ -93,6 +93,12 @@ Jeder Kanal (jedes Feld) der Plugin-API an einem Ort: Typ, Grenzen und wie ein W
 | Kanal | Grenzen | Einheit / Wörter |
 |---|---|---|
 | `alarm_state` | ≤ 12 | `armed`, `disarmed`, `triggered`, `off` |
+| `car.diag.adapter` | ≤ 80 |  |
+| `car.diag.address` | ≤ 80 |  |
+| `car.diag.error` | ≤ 120 |  |
+| `car.diag.firmware` | ≤ 40 |  |
+| `car.diag.protocol` | ≤ 40 |  |
+| `car.diag.state` | ≤ 40 |  |
 | `charge_fault` | ≤ 120 |  |
 | `charge_mode` | ≤ 40 |  |
 | `charge_state` | ≤ 12 | `unplugged`, `plugged`, `waiting`, `charging`, `finished`, `fault` |
@@ -105,7 +111,7 @@ Jeder Kanal (jedes Feld) der Plugin-API an einem Ort: Typ, Grenzen und wie ein W
 |---|---|---|
 | `doors` | Objekt | Name → `true` offen / `false` zu / `null` entfernen; Namen: front_left, front_right, rear_left, rear_right, trunk, hood |
 | `ignition` | Ja/Nein | `true` = an (läuft oder fahrbereit), `false` = aus; bei Änderung senden |
-| `lights` | Objekt | Name → `true`/`false`/`null` (`null` entfernt den Namen) |
+| `lights` | Objekt | Name → `true` an / `false` aus / `null` entfernen; Namen: low_beam, high_beam, hazard, parking, fog |
 | `locked` | Ja/Nein | `true` = verriegelt |
 | `measured_at` | Zeit | ISO-Zeit (`2026-11-20T08:15:00Z`) oder Sekunden seit 1970: wann das Auto die Werte dieser Anfrage gemeldet hat. Ein älterer Wert ersetzt nie einen neueren. |
 | `odometer_km` | Zahl | 1 … 2 000 000 km; wird nur gespeichert, wenn höher als der bekannte Stand |

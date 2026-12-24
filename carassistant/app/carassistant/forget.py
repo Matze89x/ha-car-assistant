@@ -47,7 +47,9 @@ def channels(
     conn: sqlite3.Connection, vehicle_id: int, addon_id: str, addon_pk: int, fields: set[str], held: set[str] = frozenset()
 ) -> None:
     """``fields`` (``oil_temp_c``, ``doors``, ``doors.fl``) were given up by one install; ``held``: what it still holds."""
-    bases = {f.split(".", 1)[0] for f in fields} - {f.split(".", 1)[0] for f in held}  # (a group stays while one door of it is held)
+    bases = {connectors.channel_parts(f)[0] for f in fields} - {
+        connectors.channel_parts(f)[0] for f in held
+    }  # (a group stays while one door of it is held)
     for field in sorted(bases):
         others = conn.execute(
             "SELECT 1 FROM signal_state WHERE vehicle_id = ? AND addon_id <> ? AND direction = 'set' AND name = ? LIMIT 1",
@@ -94,7 +96,7 @@ def own_values(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> tupl
             others.add(r["name"])
     live = {r["key"]: r["updated"] for r in conn.execute("SELECT key, updated FROM live WHERE vehicle_id = ?", (vehicle_id,))}
     keys = []
-    for field in sorted({n.split(".", 1)[0] for n in set(mine) & (connectors.KNOWN - {"measured_at"})}):
+    for field in sorted({connectors.channel_parts(n)[0] for n in set(mine) & (connectors.KNOWN - {"measured_at"})}):
         if field in KEPT_VALUES or field not in mine or field in others:
             continue
         key = connectors.NUMBERS[field][0] if field in connectors.NUMBERS else field
@@ -133,6 +135,7 @@ def drop_values(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> Non
     for table, column in (("series_samples", "series"), ("vehicle_signals", "name")):  # (constant names)
         conn.executemany(f"DELETE FROM {table} WHERE vehicle_id = ? AND {column} = ?", [(vehicle_id, name) for name in names])
     connectors.forget_own_signals(conn, vehicle_id, addon_id)
+    conn.execute("DELETE FROM row_values WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, addon_id))
 
 
 def wipe_counts(conn: sqlite3.Connection, addon: dict) -> dict[str, int]:
@@ -151,7 +154,7 @@ def wipe_counts(conn: sqlite3.Connection, addon: dict) -> dict[str, int]:
         "log": count("vehicle_logs") + count("vehicle_traffic"),
         "points": count("plugin_state"),
         "raw": len(rawdata.read(conn, addon["id"])) + count("signal_state"),
-        "values": len(keys) + len(names),
+        "values": len(keys) + len(names) + count("row_values"),
         "settings": settings + (1 if row and row["rules"] not in (None, "", "{}") else 0),
     }
 

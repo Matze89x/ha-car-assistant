@@ -90,9 +90,12 @@ def closures(live: Live) -> dict[str, dict[str, bool]] | None:
     return {"doors": doors, "windows": windows} if doors or windows else None
 
 
+CLOSURE_KEY = {"doors": "door", "windows": "window", "lights": "cd.light"}  # the text key of one part of a group
+
+
 def closure_label(group: str, name: str, t: Translator) -> str:
-    """'Front left door'; an unknown name is shown as written, only prettified."""
-    key = f"{'door' if group == 'doors' else 'window'}.{name}"
+    """'Front left door', 'Low beam'; an unknown name is shown as written, only prettified."""
+    key = f"{CLOSURE_KEY.get(group, group)}.{name}"
     text = t(key)
     return name.replace("_", " ").capitalize() if text == key else text
 
@@ -202,9 +205,10 @@ SLOW_KEYS = frozenset({"warnings", "vin", "service_due_days", "service_due_km", 
 
 def last_signal(live: Live):
     """The moment the car last reported a signal (a datetime) or None. The slow values (``SLOW_KEYS``) do not count - a plugin that starts again sends them
-    at once, and the car would look as if it had just been on. A car that has only such values (nothing else yet) still shows their time."""
-    stamps = [stamp for key, (_, stamp) in live.items() if stamp and key not in SLOW_KEYS]
-    stamps = stamps or [stamp for _, stamp in live.values() if stamp]
+    at once, and the car would look as if it had just been on. A car that has only such values (nothing else yet) still shows their time. What is said about
+    the diagnostic plug (``car.diag.*``) is no word of the car at all."""
+    of_car = {key: stamp for key, (_, stamp) in live.items() if stamp and not key.startswith("car.diag.")}
+    stamps = [stamp for key, stamp in of_car.items() if key not in SLOW_KEYS] or list(of_car.values())
     return max(stamps) if stamps else None
 
 
@@ -419,7 +423,7 @@ def security_tile(live: Live, t: Translator) -> dict:
     return {"lock": state, "rows": rows, "alarm": triggered}
 
 
-LIGHT_NAMES = ("low_beam", "high_beam", "hazard", "parking")
+LIGHT_NAMES = ("low_beam", "high_beam", "hazard", "parking", "fog")
 
 # One icon for every channel of the Plugin API (connectors.CLAIMABLE; a test keeps this complete: a new field gets its icon here).
 CHANNEL_ICONS = {
@@ -507,6 +511,17 @@ CHANNEL_ICONS = {
     **{f"tyre_pressure_bar.{w}": "car-tire-alert" for w in ("fl", "fr", "rl", "rr")},
     **{f"doors.{n}": "car-door" for n in ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood")},
     **{f"windows.{n}": "window-closed-variant" for n in ("front_left", "front_right", "rear_left", "rear_right", "sunroof")},
+    "car.diag.state": "car-connected",
+    "car.diag.adapter": "car-wrench",
+    "car.diag.address": "server",
+    "car.diag.firmware": "memory",
+    "car.diag.protocol": "swap-vertical",
+    "car.diag.error": "alert-circle-outline",
+    "lights.low_beam": "car-light-dimmed",
+    "lights.high_beam": "car-light-high",
+    "lights.hazard": "hazard-lights",
+    "lights.parking": "car-parking-lights",
+    "lights.fog": "car-light-fog",
 }
 # What a delivery of each channel looks like, shown at the right of the list of channels: an example of the VALUE as the Plugin API takes it (base units).
 CHANNEL_SAMPLES = {
@@ -599,6 +614,13 @@ CHANNEL_SAMPLES = {
     "lights": '{"low_beam": true, "fog": false}',
     **{f"doors.{n}": "true / false" for n in ("front_left", "front_right", "rear_left", "rear_right", "trunk", "hood")},
     **{f"windows.{n}": "true / false" for n in ("front_left", "front_right", "rear_left", "rear_right", "sunroof")},
+    **{f"lights.{n}": "true / false" for n in LIGHT_NAMES},
+    "car.diag.state": "connected",
+    "car.diag.adapter": "ELM327 v2.3",
+    "car.diag.address": "plug.example.com",
+    "car.diag.firmware": "1.4",
+    "car.diag.protocol": "CAN 500",
+    "car.diag.error": "no answer",
 }
 
 

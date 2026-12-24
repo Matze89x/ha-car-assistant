@@ -89,8 +89,8 @@ def test_the_page_fits_the_screen_and_says_the_connection_is_live(page, width):
     b.open(address, width, 900, 1, settle=1.0)
     b.wait_for("document.querySelector('[data-hb-form]')", seconds=15)
     got = json.loads(b.run(STATE))
-    # the demo car is a diesel: the nine groups of the page minus the wallbox, which only an electric car has - not one of its rows is drawn
-    assert got["groups"] == 8 and not got["sideScroll"] and got["outside"] == 0, got
+    # the demo car is a diesel: the ten groups of the page minus the wallbox, which only an electric car has - not one of its rows is drawn
+    assert got["groups"] == 9 and not got["sideScroll"] and got["outside"] == 0, got
     assert b.run("document.querySelector('[data-hb-slot=charge_state]') === null") is True
     assert b.run("document.querySelector('.hb-live').getAttribute('data-live')") == "1"  # the live connection stands
 

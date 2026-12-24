@@ -93,6 +93,12 @@ Every channel (field) of the Plugin API in one place: its type, its limits and h
 | Channel | Limits | Unit / words |
 |---|---|---|
 | `alarm_state` | ≤ 12 | `armed`, `disarmed`, `triggered`, `off` |
+| `car.diag.adapter` | ≤ 80 |  |
+| `car.diag.address` | ≤ 80 |  |
+| `car.diag.error` | ≤ 120 |  |
+| `car.diag.firmware` | ≤ 40 |  |
+| `car.diag.protocol` | ≤ 40 |  |
+| `car.diag.state` | ≤ 40 |  |
 | `charge_fault` | ≤ 120 |  |
 | `charge_mode` | ≤ 40 |  |
 | `charge_state` | ≤ 12 | `unplugged`, `plugged`, `waiting`, `charging`, `finished`, `fault` |
@@ -105,7 +111,7 @@ Every channel (field) of the Plugin API in one place: its type, its limits and h
 |---|---|---|
 | `doors` | object | name → `true` open / `false` closed / `null` remove; names: front_left, front_right, rear_left, rear_right, trunk, hood |
 | `ignition` | boolean | `true` = on (running or ready), `false` = off; send when it changes |
-| `lights` | object | name → `true`/`false`/`null` (`null` removes the name) |
+| `lights` | object | name → `true` on / `false` off / `null` remove; names: low_beam, high_beam, hazard, parking, fog |
 | `locked` | boolean | `true` = locked |
 | `measured_at` | time | ISO time (`2026-11-20T08:15:00Z`) or seconds since 1970: when the car reported the values of this request. Never older than the stored value wins. |
 | `odometer_km` | number | 1 … 2 000 000 km; stored only if higher than the known reading |

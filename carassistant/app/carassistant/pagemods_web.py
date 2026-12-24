@@ -487,7 +487,7 @@ def _show(request: Request, vid: int, addon_id: str, page_id: str | None, form=N
             if groups:
                 group = group if group in {g["id"] for g in groups} else groups[0]["id"]
                 rows = [r for r in rows if r["group"] in ("", group)]
-            live = display.is_live(conn, vid, page)
+            live = display.is_live(conn, vid, page, addon_id)
             return render(
                 request,
                 "display_page.html",

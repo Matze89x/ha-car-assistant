@@ -1297,7 +1297,7 @@ def _info_page(request: Request, vid: int, aid: int, info_tab: str):
         with_svc = _with_service([dict(addon)])[0]
         wipe = forget.wipe_counts(conn, addon)
     t_ = i18n.translator(config.language())
-    names = {"signals": "dbg.g_signals", "data": "dbg.g_data", "settings": "dbg.g_settings"}
+    names = {"signals": "dbg.g_signals", "data": "dbg.g_data", "settings": "dbg.g_settings", "rows": "dbg.g_rows"}
     state: list[dict] = []  # [{"title", "rows": [{"name", "value", "ts"}]}] - every group of what the plugin sent, its names in order
     for r in state_rows:
         kind, _s, heading = r["grp"].partition("|")
@@ -1594,9 +1594,9 @@ async def addon_rules_trigger(request: Request, vid: int, aid: int):
         if row:  # a row of the user: its raw value is the one the car parked, its target the channel the row has picked
             row_id = field[len(rowsio.PREFIX) :]
             target = next((r["channel"] for r in rowsio.rows(addon) if r["id"] == row_id and r.get("channel")), "")
-            parked = connectors.read_signals(conn, vid).get(row_id)
+            parked = rowsio.raw_values(conn, addon).get(row_id)
             rules = {target: rule}
-        base, _, part = target.partition(".")  # a single door, window or tyre: the raw data is kept under its group
+        base, part = connectors.channel_parts(target)  # a single door, window or tyre: the raw data is kept under its group
         kept = rawdata.read(conn, addon["id"]).get(base) or {}
         kept_text = str(kept["raw"]) if kept.get("raw") not in (None, "") else ""
         cut = not row and kept_text.endswith("…")  # (too long to be kept whole: what is left is not what the car sent)
@@ -1682,7 +1682,7 @@ def _row_preview(vid: int, aid: int, field: str, rule: str, t, typed_unit: str |
     row_id = field[len(rowsio.PREFIX) :]
     with db.tx() as conn:
         addon = addons.get(conn, vid, aid)
-        sent = connectors.read_signals(conn, vid).get(row_id) if addon else None
+        sent = rowsio.raw_values(conn, addon).get(row_id) if addon else None
         unit = next((r["unit_text"] for r in rowsio.rows(addon) if r["id"] == row_id), "") if addon else ""
     raw = sent["value"] if sent else None
     if typed_unit is not None:  # the unit as typed in the row, before it is saved
@@ -1720,7 +1720,7 @@ def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
     if not _may_manage(request):
         return JSONResponse({"out": "", "ok": False}, status_code=403)
     rules = transform.clean(_rules_from(request.query_params))
-    base, _, part = field.partition(".")  # a single door, window or tyre
+    base, part = connectors.channel_parts(field)  # a single door, window or tyre
     t = i18n.translator(config.language())
     if field.startswith(
         rowsio.PREFIX
@@ -1735,7 +1735,8 @@ def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
         "row"
     ):  # an own row: what the plugin parked for the row is its raw value, also while a channel is picked
         with db.tx() as conn:
-            parked = connectors.read_signals(conn, vid).get(row_id)
+            addon = addons.get(conn, vid, aid)
+            parked = rowsio.raw_values(conn, addon).get(row_id) if addon else None
         if parked and not row:
             nothing["raw"] = parked["value"]
     if not row:  # nothing arrived yet: say what the channel takes, and check what can be checked without a value
@@ -2206,6 +2207,9 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
         if button.get("mode"):  # a scan: the quick one (the gateway only) or the full one
             payload["mode"] = button["mode"]
         wanted = float(button.get("timeout", 10.0))
+        if command in SCANNING:  # (a quick report may arrive while the plugin still answers the press)
+            with db.tx() as conn:
+                before_ask = scans.mark(conn, vid)
         who_id = str(who["id"]) if who else "ha"
         if (
             form.get("inline") == "1"
@@ -2248,7 +2252,9 @@ async def addon_button(request: Request, vid: int, aid: int, bid: str):
                 pressed,
             )
             if ok:
-                scans.ask(conn, vid, "clear" if command in addons.CLEARING else "scan", pressed, rid)
+                scans.ask(conn, vid, "clear" if command in addons.CLEARING else "scan", pressed, rid, before_ask)
+                if scans.answered(conn, vid, scans.asked(conn, vid)):  # (it is there already)
+                    scanlog.finish(conn, vid, rid, "done", again=True)
     if command and not hidden and not bad:  # the trail: who sent which command to the car, and what came of it (in the log of the plugin)
         by = (who["username"] if who else None) or "Home Assistant"
         reason = (

@@ -2,8 +2,9 @@
 administrator wrote (one Jinja expression, ``transform.py``) and the unit.
 
 A row with a Plugin API channel: the value is what the app stored for that channel (already converted at the intake), the unit is the channel's.
-A row WITHOUT a channel ("Disconnected"): nothing is stored in the Plugin API; the plugin parks the raw value as a free signal (``POST .../signals``) named
-exactly like the row id. The expression of such a row is kept with the other conversions of the plugin under ``row.<id>``; it runs when the value is READ
+A row WITHOUT a channel ("Disconnected"): nothing goes into the Plugin API; the plugin sends the raw value for the row (``POST .../rows``, kept per plugin
+in ``row_values``) or, as before, parks it as a free signal (``POST .../signals``) named exactly like the row id. A value of ``POST rows`` counts before a
+free signal of the name; the same plugin sending that signal again takes it back (connectors_web._ingest_signals). The expression of such a row is kept with the other conversions of the plugin under ``row.<id>``; it runs when the value is READ
 (the page *Raw data*, the settings row, ``GET /api/v1/vehicles/<id>/rows``). Without an expression the value is shown as it came. The unit of such a row is
 the text of its field ``unit`` (a text field the package declares in its row fields)."""
 
@@ -14,11 +15,13 @@ import logging
 import math
 import re
 import sqlite3
+from datetime import UTC, datetime
 
 from . import connectors, items, transform
 
 log = logging.getLogger(__name__)
 PREFIX = "row."
+MAX_ROW_VALUES = 200  # rows of one call of POST rows
 
 
 def all_ids(manifest: dict, vals: dict | None) -> tuple[set[str], set[str]]:
@@ -82,7 +85,7 @@ def own_channels(manifest: dict, vals: dict | None) -> set[str]:
 
 def forget_rules(conn: sqlite3.Connection, addon: dict, fields: set[str]) -> None:
     rules = transform.read(conn, addon["id"])
-    left = {k: v for k, v in rules.items() if k not in fields and k.split(".", 1)[0] not in fields}
+    left = {k: v for k, v in rules.items() if k not in fields and connectors.channel_parts(k)[0] not in fields}
     if left != rules:
         transform.save(conn, addon["id"], left)
 
@@ -94,6 +97,11 @@ def forget_signals(conn: sqlite3.Connection, addon: dict, gone: set[str]) -> Non
 
     if not gone:
         return
+    conn.executemany(  # (the raw values sent for these rows are this plugin's alone: no other one can keep them)
+        "DELETE FROM row_values WHERE vehicle_id = ? AND addon_id = ? AND row_id = ?",
+        [(addon["vehicle_id"], addon["addon_id"], row_id) for row_id in gone],
+    )
+    _forget_points(conn, addon, gone)
     keep: set[str] = set()
     for other in addons.list_for(conn, addon["vehicle_id"]):
         if other["id"] != addon["id"]:
@@ -246,21 +254,112 @@ def convert(raw: str | None, rule: str):
     return (None if made is transform.SKIP else made), ""
 
 
+def stored_values(conn: sqlite3.Connection, vehicle_id: int, addon_id: str) -> dict[str, tuple[str, str]]:
+    """``{row id: (raw value, its time)}``: what this plugin sent with ``POST rows``."""
+    found = conn.execute("SELECT row_id, value, updated FROM row_values WHERE vehicle_id = ? AND addon_id = ?", (vehicle_id, addon_id))
+    return {r["row_id"]: (r["value"], r["updated"]) for r in found}
+
+
+def with_rows(conn: sqlite3.Connection, vehicle_id: int, addon_id: str, signals: dict) -> dict:
+    """``signals`` (``{name: (value, time)}``) with the raw values this plugin sent for its rows on top: they count before a free signal of the same name (it
+    may be another plugin's)."""
+    return {**signals, **stored_values(conn, vehicle_id, addon_id)}
+
+
+def raw_values(conn: sqlite3.Connection, addon: dict) -> dict[str, dict]:
+    """``{name: {"value", "updated"}}``: the free signals of the car and over them the raw values of this plugin's rows."""
+    signals = {n: (s["value"], s["updated"]) for n, s in connectors.read_signals(conn, addon["vehicle_id"]).items()}
+    merged = with_rows(conn, addon["vehicle_id"], addon["addon_id"], signals)
+    return {n: {"value": value, "updated": at} for n, (value, at) in merged.items()}
+
+
+def taken_back(conn: sqlite3.Connection, addon: dict, names: list[str], at: str) -> None:
+    """The plugin sent these free signals again (with a value): its values of ``POST rows`` of the same names, if not newer, give way."""
+    conn.executemany(
+        "DELETE FROM row_values WHERE vehicle_id = ? AND addon_id = ? AND row_id = ? AND updated <= ?",
+        [(addon["vehicle_id"], addon["addon_id"], name, at) for name in names],
+    )
+
+
+def _forget_points(conn: sqlite3.Connection, addon: dict, row_ids) -> None:
+    """The data points of rows that have no value any more (the plugin's log page, group *Rows*)."""
+    conn.executemany(
+        "DELETE FROM plugin_state WHERE vehicle_id = ? AND addon_id = ? AND grp = 'rows' AND name = ?",
+        [(addon["vehicle_id"], addon["addon_id"], row_id) for row_id in row_ids],
+    )
+
+
+def store(conn: sqlite3.Connection, addon: dict, data: object) -> tuple[list[str], dict[str, str], dict[str, str | None], bool]:
+    """``POST rows``: ``{"values": {row id: value | {"value": ..., "measured_at": ...}}}``; ``null`` removes. A value is kept as text, per row and per
+    plugin; an older ``measured_at`` never replaces a newer value. One refused row never takes the others down.
+    Returns ``(the ids taken, {id: why not}, {id: what was written - None = removed}, whether a value changed)``."""
+    values = data.get("values") if isinstance(data, dict) else None
+    if not isinstance(values, dict) or not values:
+        raise connectors.ApiError("invalid_value", '\'values\' must be an object like {"row_1": "1580"}.', 422)
+    if len(values) > MAX_ROW_VALUES:
+        raise connectors.ApiError("invalid_value", f"At most {MAX_ROW_VALUES} rows in one call.", 422)
+    catalogue, own = all_ids(addon["m"], addon.get("vals"))
+    known = catalogue | own
+    where = (addon["vehicle_id"], addon["addon_id"])
+    held = stored_values(conn, *where)
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    taken: list[str] = []
+    refused: dict[str, str] = {}
+    written: dict[str, str | None] = {}
+    changed = False
+    for row_id, got in values.items():
+        at, why = now, ""
+        if isinstance(got, dict):
+            if "value" not in got:
+                why = "not_a_value"
+            elif got.get("measured_at") not in (None, "") and (at := connectors.moment(got["measured_at"])) is None:
+                why = "bad_time"
+            got = got.get("value")
+        if row_id not in known:
+            why = "unknown_row"
+        elif not why and got is not None and not isinstance(got, bool | int | float | str):
+            why = "not_a_value"
+        text = None if got is None or why else str(got).lower() if isinstance(got, bool) else str(got)
+        if text is not None and len(text) > connectors.MAX_SIGNAL_TEXT:
+            why = "too_long"
+        if why:
+            refused[row_id[:64]] = why
+            continue
+        taken.append(row_id)
+        before = held.get(row_id)
+        if before and before[1] > at:  # (an older one: the newer value stays)
+            continue
+        if text is None:
+            gone = conn.execute("DELETE FROM row_values WHERE vehicle_id = ? AND addon_id = ? AND row_id = ?", (*where, row_id))
+            _forget_points(conn, addon, [row_id])
+            changed = changed or gone.rowcount > 0
+            written[row_id] = None
+        else:
+            conn.execute(
+                "INSERT INTO row_values(vehicle_id, addon_id, row_id, value, updated) VALUES(?,?,?,?,?) "
+                "ON CONFLICT(vehicle_id, addon_id, row_id) DO UPDATE SET value = excluded.value, updated = excluded.updated",
+                (*where, row_id, text, at),
+            )
+            changed = changed or not before or before[0] != text
+            written[row_id] = text
+    return taken, refused, written, changed
+
+
 def read(conn: sqlite3.Connection, addon: dict) -> dict[str, dict]:
-    """``{row id: {"raw", "value", "unit", "channel", "updated", "error"}}`` - for every row of the plugin that is on. Values are converted AT THE READ for a row
+    """``{row id: {"raw", "value", "unit", "channel", "updated", "error", "skipped"}}`` - for every row of the plugin that is on. Values are converted AT THE READ for a row
     without channel; for a row with a channel they are what the app stored (the conversion of the channel ran at the intake)."""
     vehicle_id = addon["vehicle_id"]
     rules = transform.read(conn, addon["id"])
-    signals = connectors.read_signals(conn, vehicle_id)
+    signals = raw_values(conn, addon)
     snap = connectors.snapshot(conn, vehicle_id)
     out: dict[str, dict] = {}
     for row in rows(addon):
         channel = row["channel"]
         if channel:
-            field = channel.partition(".")[0]
+            field, part = connectors.channel_parts(channel)
             value = snap["data"].get(field)
-            if "." in channel and isinstance(value, dict):
-                value = value.get(channel.partition(".")[2])
+            if part and isinstance(value, dict):
+                value = value.get(part)
             raw = value if not isinstance(value, dict | list) else json.dumps(value, ensure_ascii=False)
             out[row["id"]] = {
                 "raw": raw,
@@ -269,6 +368,7 @@ def read(conn: sqlite3.Connection, addon: dict) -> dict[str, dict]:
                 "channel": channel,
                 "updated": snap["updated"].get(field, ""),
                 "error": "",
+                "skipped": False,
             }
             continue
         got = signals.get(row["id"]) or {}
@@ -280,6 +380,7 @@ def read(conn: sqlite3.Connection, addon: dict) -> dict[str, dict]:
             "channel": "",
             "updated": got.get("updated", ""),
             "error": error,
+            "skipped": got.get("value") is not None and value is None and not error,  # the expression gives nothing to send
         }
     return out
 
@@ -289,14 +390,14 @@ def display(conn: sqlite3.Connection, addon: dict, t) -> dict[str, dict]:
     from . import rawdata
 
     out: dict[str, dict] = {}
-    signals = connectors.read_signals(conn, addon["vehicle_id"])  # (once for all rows)
+    signals = raw_values(conn, addon)  # (once for all rows)
     stored = rawdata.read(conn, addon["id"])
     for row_id, got in read(conn, addon).items():
         if got[
             "channel"
         ]:  # a row WITH a channel: if the channel has not got a value yet, the raw value the plugin parked for the row is still shown
             sent = signals.get(row_id)
-            if sent and not stored.get(got["channel"].partition(".")[0]):
+            if sent and not stored.get(connectors.channel_parts(got["channel"])[0]):
                 from .status import CHANNEL_SAMPLES
 
                 expects = CHANNEL_SAMPLES.get(got["channel"], "")

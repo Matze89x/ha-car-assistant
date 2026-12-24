@@ -32,7 +32,7 @@ def test_every_channel_is_selectable_with_icon_example_and_documented():
     en, de = (DOCS / "api.md").read_text(), (DOCS / "api.de.md").read_text()
     problems = []
     for n in sorted(connectors.CLAIMABLE - {"measured_at"}):
-        base = n.split(".")[0]
+        base = connectors.channel_parts(n)[0]
         if n not in status.CHANNEL_ICONS:
             problems.append(f"{n}: no icon (status.CHANNEL_ICONS)")
         if not status.CHANNEL_SAMPLES.get(n):

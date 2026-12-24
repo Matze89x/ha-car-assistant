@@ -18,7 +18,7 @@ SPECIAL = {  # channel -> (type, rule EN, rule DE)
     "position": ("object", "`{lat, lon, street?, place?}`: valid coordinates; street and place optional text up to 120 characters", "`{lat, lon, street?, place?}`: gültige Koordinaten; Straße und Ort optional, Text bis 120 Zeichen"),
     "ignition": ("boolean", "`true` = on (running or ready), `false` = off; send when it changes", "`true` = an (läuft oder fahrbereit), `false` = aus; bei Änderung senden"),
     "locked": ("boolean", "`true` = locked", "`true` = verriegelt"),
-    "lights": ("object", "name → `true`/`false`/`null` (`null` removes the name)", "Name → `true`/`false`/`null` (`null` entfernt den Namen)"),
+    "lights": ("object", "name → `true` on / `false` off / `null` remove; names: " + ", ".join(c.CLOSURE_PARTS["lights"]), "Name → `true` an / `false` aus / `null` entfernen; Namen: " + ", ".join(c.CLOSURE_PARTS["lights"])),
     "doors": ("object", "name → `true` open / `false` closed / `null` remove; names: " + ", ".join(c.CLOSURE_PARTS["doors"]), "Name → `true` offen / `false` zu / `null` entfernen; Namen: " + ", ".join(c.CLOSURE_PARTS["doors"])),
     "windows": ("object", "same as `doors`; names: " + ", ".join(c.CLOSURE_PARTS["windows"]), "wie `doors`; Namen: " + ", ".join(c.CLOSURE_PARTS["windows"])),
     "tyre_pressure_bar": ("object", "wheel (" + "/".join(c.TYRE_WHEELS) + ") → 0 … 8 bar or `null`", "Rad (" + "/".join(c.TYRE_WHEELS) + ") → 0 … 8 bar oder `null`"),

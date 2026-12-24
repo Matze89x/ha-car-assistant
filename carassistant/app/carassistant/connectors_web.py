@@ -35,6 +35,7 @@ from . import (
 from .web import app, form_dict, go, render
 
 MAX_BODY = 20_000
+MAX_ROWS_BODY = 500_000  # ``POST rows``: up to 200 rows of 2000 characters
 MAX_SETTINGS_BODY = 200_000  # ``PUT plugin-settings``: an output box holds up to 60,000 characters
 MAX_LOG_BODY = 60_000
 MAX_BIG_BODY = 400_000  # tracks, signals, page entries (after unpacking)
@@ -320,6 +321,9 @@ def api_root(request: Request):
             "channel-sources",  # a page / tile source ``data`` may name ANY single-value channel, a page's ``live`` may be ``{"data": "ignition"}``; own channels are named ``<plugin id>.<name>``
             "diag-session",  # ``POST .../diag-session``: the live connection to the diagnostic plug (state, lines, progress)
             "scan-aside",  # ``GET .../scans`` says which codes a person put aside (``aside``) and how many are open (``n_open``)
+            "light-channels",  # ``lights.low_beam`` and the other single lights: channels a plugin may take and offer, like one door
+            "rows-raw",  # ``POST rows``: the raw values of the plugin's own rows, kept by the app without a free signal
+            "diag-channels",  # the official channels ``car.diag.state`` / ``adapter`` / ``address`` / ``firmware`` / ``protocol`` / ``error``
         ],  # what a plugin can check before it uses it
     }
 
@@ -384,8 +388,8 @@ def api_plugin_settings(request: Request, vehicle_id: int):
 @app.get("/api/v1/vehicles/{vehicle_id}/rows")
 def api_rows(request: Request, vehicle_id: int):
     """The rows of THIS plugin (its settings of the type ``items``) as values: per row id the raw value it sent, the value after the conversion the administrator
-    wrote, the unit and when it arrived. A row with a channel gives what the app stored; a row without one gives the free signal named like the row id, after the
-    expression kept under ``row.<id>`` (without an expression: as it came)."""
+    wrote, the unit and when it arrived. A row with a channel gives what the app stored; a row without one gives the raw value of the row (``POST rows``, or a
+    free signal named like the row id - the newer one), after the expression kept under ``row.<id>`` (without an expression: as it came)."""
     from . import addons, rowsio
 
     if not _allowed(request, vehicle_id):
@@ -396,6 +400,36 @@ def api_rows(request: Request, vehicle_id: int):
             return _err("no_plugin", "This token does not belong to a plugin of this vehicle.", 404)
         body = {"ok": True, "rows": rowsio.read(conn, addon)}
     return _cached(request, body)
+
+
+@app.post("/api/v1/vehicles/{vehicle_id}/rows")
+@_intake(MAX_ROWS_BODY, allowed=True)
+def api_rows_write(request: Request, vehicle_id: int, data):
+    """The raw values of the rows of THIS plugin (feature ``rows-raw``): kept per row, never a channel and never a free signal. The answer gives every row that
+    was sent as ``GET rows`` does (the value after the administrator's expression) and names what was refused."""
+    from . import addons, rowsio
+
+    with db.tx() as conn:
+        if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
+            return gate
+        addon = addons.of_token(conn, vehicle_id, request.state.api_token["id"])
+        if addon is None:
+            return _err("no_plugin", "This token does not belong to a plugin of this vehicle.", 404)
+        try:
+            taken, refused, written, changed = rowsio.store(conn, addon, data)
+        except connectors.ApiError as exc:
+            return _err(exc.code, exc.message, exc.status)
+        if refused and not connectors._told_recently(vehicle_id, addon["addon_id"], "rows", str(int(time.time() // 600))):
+            named = ", ".join(f"{name} ({why})" for name, why in list(refused.items())[:5])
+            connectors.app_log(conn, vehicle_id, addon["addon_id"], "warn", "app", f"Not stored by POST rows: {named}.")
+        rows = rowsio.read(conn, addon)
+        control = connectors.control(conn, vehicle_id, addon["addon_id"])
+    if changed:
+        events.changed()
+    # only what was kept is a value of the plugin (its data points, the map): nothing refused, nothing older
+    request.state.api_calls = [("POST", request.url.path.split("/"), {"values": written})]
+    body = {"ok": True, "rows": {row_id: rows[row_id] for row_id in taken if row_id in rows}, "rejected": refused, "control": control}
+    return body if refused else _answer(request, body, control)  # (what was refused is told, also to who asked for the smallest answer)
 
 
 @app.get("/api/v1/vehicles/{vehicle_id}/connection")
@@ -617,6 +651,9 @@ def _ingest_signals(conn, request: Request, vehicle_id: int, data, stamp: str | 
     signals = data.get("signals") if isinstance(data, dict) else None
     sender = addons.of_token(conn, vehicle_id, token_id)
     stored = connectors.ingest_signals(conn, vehicle_id, data, stamp)  # (with the time of the package: a newer value stays)
+    if sender:  # (a value sent as a signal again counts again before what POST rows sent for that name)
+        again = [n for n, v in data["signals"].items() if v is not None]
+        rowsio.taken_back(conn, sender, again, stamp or connectors._now())
     attached: set[str] = set()
     if isinstance(signals, dict) and signals:  # (only a delivery that was accepted: a refused one raised above and writes no channel)
         attached = _attach_channels(conn, request, vehicle_id, signals, sender, stamp, given)
@@ -773,6 +810,10 @@ def api_scan(request: Request, vehicle_id: int, data):
         try:
             who = connectors.deliverer(conn, request.state.api_token["id"], request.headers.get("x-plugin-version"))
             result = scans.ingest(conn, vehicle_id, data, who)
+            km = data.get("odometer_km") if isinstance(data, dict) else None
+            if result.get("result") == "stored" and km is not None:  # ``odometer_km`` works as in ``…/data`` (only if higher, claims apply)
+                reading = {"odometer_km": km, **({"measured_at": data["ts"]} if data.get("ts") else {})}
+                connectors.ingest(conn, vehicle_id, reading, who, caller=_caller(conn, request, vehicle_id), close_drives=False)
         except connectors.ApiError as exc:
             return _err(exc.code, exc.message, exc.status)
         control = connectors.control(conn, vehicle_id, connectors.addon_for_token(conn, request.state.api_token["id"]))
@@ -818,6 +859,9 @@ def api_scan_state(request: Request, vehicle_id: int, data):
             scans.put_state(conn, vehicle_id, data)
         except connectors.ApiError as exc:
             return _err(exc.code, exc.message, exc.status)
+        addon_id = connectors.addon_for_token(conn, request.state.api_token["id"])
+    if isinstance(data, dict) and data.get("state") in scans.ENDED:  # nothing will come: the live connection is free again
+        diagsession.release(vehicle_id, addon_id)
     return _answer(
         request, {"ok": True}
     )  # (no wake-up of the worker: there is nothing to tell anybody - the page asks by itself, every few seconds)
@@ -827,7 +871,7 @@ def api_scan_state(request: Request, vehicle_id: int, data):
 @_intake(MAX_BODY)
 def api_diag_session(request: Request, vehicle_id: int, data):
     """The live connection the person opened (feature ``diag-session``): the plugin reports its state, the lines that go back and forth and how far a job is. Kept in
-    memory only. ``open: false`` in the answer: the session has ended, the plugin lets go of the plug."""
+    memory only, apart from the four values that are also the channels ``car.diag.*``. ``open: false`` in the answer: the session has ended, the plugin lets go of the plug."""
     with db.tx() as conn:
         if (gate := _vehicle_gate(request, vehicle_id, conn)) is not None:
             return gate
@@ -838,6 +882,7 @@ def api_diag_session(request: Request, vehicle_id: int, data):
     except connectors.ApiError as exc:
         return _err(exc.code, exc.message, exc.status)
     after = diagsession.get(vehicle_id)
+    diagsession.store(vehicle_id)  # state, last error, plug and protocol are channels too (``car.diag.*``)
     if (
         result["open"] and (after or {}).get("busy") == "scan" and (before or {}).get("busy") != "scan"
     ):  # it began to read without a press of *Scan*

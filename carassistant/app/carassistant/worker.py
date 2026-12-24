@@ -7,7 +7,22 @@ import threading
 import time
 from datetime import datetime
 
-from . import appupdate, autoupdate, cleanup, config, connector, db, events, habridge, notify, regional, routes, simulator, trips
+from . import (
+    appupdate,
+    autoupdate,
+    cleanup,
+    config,
+    connector,
+    db,
+    diagsession,
+    events,
+    habridge,
+    notify,
+    regional,
+    routes,
+    simulator,
+    trips,
+)
 from .mqtt_ha import publisher
 
 log = logging.getLogger(__name__)
@@ -108,7 +123,17 @@ def run_once(state: dict[str, float], now: float) -> None:
             except Exception:
                 log.exception("Reminder check failed")
 
-    if routes.take_asked():  # a car was restored: its drives are packed at once
+    restored = routes.take_asked()  # a car was restored
+    if restored or not state.get("diag_checked"):  # nothing is left "connected" from before a start or out of a backup
+        state["diag_checked"] = True
+        try:
+            diagsession.end_stored()
+        except Exception:
+            log.exception("Ending old diagnosis states failed")
+    for vid in diagsession.vehicles():  # a connection that ended without a word of the plugin (closed here, or the plugin is gone)
+        diagsession.store(vid)
+
+    if restored:  # its drives are packed at once
         try:
             routes.pack_old()  # (its own transactions, one per drive)
         except Exception:
