@@ -4,6 +4,12 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.10 Beta
+- **New:** Single lights (low beam, high beam, hazard lights, parking lights, fog lights) are channels a plug-in can take and you can choose, like one door.
+- **Fixed:** Diagnosis: the reason a plug-in gives shows while the search waits; a report from the offline time no longer counts as the answer; the mileage of a report updates the odometer; the live page is not empty after a search without a result; *Send again* no longer starts a full search after a quick one.
+- **For plug-in authors:** Six official channels about the diagnostic plug (`car.diag.state`, `.adapter`, `.address`, `.firmware`, `.protocol`, `.error`; features `diag-channels`, `light-channels`). `technical_signals` is deprecated and keeps working.
+- **For plug-in authors:** `POST …/rows` (feature `rows-raw`) sends the raw values of your own rows: kept per row, no free signal, the answer gives the converted value.
+
 ## 0.9.9 Beta
 - **Important bug fix:** Leaving the dashboard while editing it and coming back no longer leaves it stuck in edit mode with a *Done* button that does nothing.
 - **Changed:** The selection of the *Car data* tile no longer lists a value a second time when one of your rows already reads it.

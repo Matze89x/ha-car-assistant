@@ -4,6 +4,12 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.10 Beta
+- **Neu:** Einzelne Lichter (Abblendlicht, Fernlicht, Warnblinker, Standlicht, Nebellicht) sind Kanäle, die ein Plugin belegen und du wählen kannst, wie eine einzelne Tür.
+- **Behoben:** Diagnose: Der Grund, den ein Plugin nennt, steht schon beim Warten da; ein Bericht aus der Offline-Zeit zählt nicht mehr als Antwort; der Kilometerstand eines Berichts aktualisiert den Tacho-Stand; die Live-Seite bleibt nach einer Suche ohne Ergebnis nicht leer; *Erneut senden* startet nach einer Schnellsuche keine Vollsuche mehr.
+- **Für Plugin-Autoren:** Sechs offizielle Kanäle zum Diagnose-Stecker (`car.diag.state`, `.adapter`, `.address`, `.firmware`, `.protocol`, `.error`; Merkmale `diag-channels`, `light-channels`). `technical_signals` ist veraltet und funktioniert weiter.
+- **Für Plugin-Autoren:** `POST …/rows` (Funktion `rows-raw`) schickt die Rohwerte eigener Zeilen: je Zeile gehalten, kein freies Signal, die Antwort nennt den umgewandelten Wert.
+
 ## 0.9.9 Beta
 - **Wichtiger Fehler behoben:** Wer beim Bearbeiten des Dashboards die Seite wechselt und zurückkommt, hängt nicht mehr im Bearbeiten-Modus mit einem *Fertig*-Knopf, der nichts tut.
 - **Geändert:** Die Auswahl der Kachel *Fahrzeugdaten* zeigt einen Wert nicht noch einmal, wenn ihn schon eine deiner Zeilen liest.
