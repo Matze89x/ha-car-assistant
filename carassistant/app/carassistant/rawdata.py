@@ -10,7 +10,7 @@ import re
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
-from . import connectors
+from . import connectors, transform
 
 MAX_UNKNOWN = 300  # names that are no field of the Plugin API (a wrong delivery), kept to show what went wrong: the flood guard
 MAX_FIELDS = len(connectors.KNOWN) + MAX_UNKNOWN  # derived from the catalog: an official field is never pushed out
@@ -136,7 +136,7 @@ def channels(conn: sqlite3.Connection, vehicle_id: int, addon_pk: int, t) -> dic
         elif row["state"] == "dropped":
             text = t("raw.dropped", field=row["why"])
         else:
-            text = t("raw.refused", why=row["why"])
+            text = t("raw.refused", why=transform.tr_refusal(row["why"], t))
         state = row["state"]
         if (
             field == "vin" and not part

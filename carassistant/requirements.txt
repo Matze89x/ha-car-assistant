@@ -7,14 +7,14 @@ fastapi==0.168.1
 opentelemetry-api==1.46.1
 uvicorn==0.58.0
 jinja2==3.1.6
-python-multipart==0.0.34
+python-multipart==0.0.37
 paho-mqtt==2.2.0
 requests==2.34.2
 fpdf2==2.9.0
 pillow==13.0.0
-webauthn==3.0.1
+webauthn==3.1.0
 cryptography==51.0.1
 pywebpush==2.5.0
-pypdf==7.3.1
+pypdf==7.4.2
 defusedxml==0.7.1
 websocket-client==1.9.2

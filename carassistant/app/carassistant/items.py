@@ -837,7 +837,9 @@ def from_form(f: dict, form: dict, old=None, placed: dict | None = None, elsewhe
     return value
 
 
-def _field_problems(fields: list[dict], values: dict) -> dict[str, str]:
+def _field_problems(fields: list[dict], values: dict, stored: dict | None = None) -> dict[str, str]:
+    """``stored`` = the same row as saved: a choice the package no longer offers may stay as it is (the page shows it as the old value)."""
+    stored = stored or {}
     bad: dict[str, str] = {}
     for fd in fields:
         if fd["type"] == "value":
@@ -851,9 +853,11 @@ def _field_problems(fields: list[dict], values: dict) -> dict[str, str]:
         elif fd["type"] == "number":
             if not isinstance(got, int | float) or isinstance(got, bool) or not (fd.get("min", got) <= got <= fd.get("max", got)):
                 bad[fd["key"]] = "err.number"
-        elif (fd["type"] == "select" and got not in {o["value"] for o in fd.get("options", [])}) or (
-            fd["type"] == "interface" and got not in interface_names()
-        ):
+        elif (
+            fd["type"] == "select"
+            and got not in {o["value"] for o in fd.get("options", [])}
+            and not (fd["key"] in stored and str(got) == str(stored[fd["key"]]))
+        ) or (fd["type"] == "interface" and got not in interface_names()):
             bad[fd["key"]] = "err.choice"
     return bad
 
@@ -902,6 +906,8 @@ def problems(
     bad: dict[str, dict[str, str]] = {}
     used_elsewhere = claims.expand(elsewhere or {})
     had = set(filled_here(f, before))
+    saved = parse(before)
+    saved_rows = {str(r.get("id")): r for r in saved.get(CUSTOM) or [] if isinstance(r, dict) and r.get("id")}
     used = {
         row["interface"]
         for row in f.get("catalog", [])
@@ -922,7 +928,8 @@ def problems(
         got = value.get(row["id"])
         if not (isinstance(got, dict) and got.get("on") is True):
             continue
-        found = _field_problems(row["fields"], got)
+        was = saved.get(row["id"])
+        found = _field_problems(row["fields"], got, was if isinstance(was, dict) else None)
         if row.get("interface") and row["interface"] in (taken or {}):
             found["_"] = "err.interface_taken"
         elif row.get("interface") in used_elsewhere and (row["id"], row["interface"]) not in had:
@@ -938,12 +945,12 @@ def problems(
             if not isinstance(got, dict):
                 continue
             if got.get("kind") == HEADER and f.get("headers"):  # a heading: its text fields only, no interface, an id the app made
-                found = _field_problems(f["headers"]["fields"], got)
+                found = _field_problems(f["headers"]["fields"], got, saved_rows.get(str(got.get("id") or "")))
                 seen.add(str(got.get("id") or ""))
                 if found:
                     bad[f"~{n}"] = found
                 continue
-            found = _field_problems(custom["fields"], got)
+            found = _field_problems(custom["fields"], got, saved_rows.get(str(got.get("id") or "")))
             check(custom_interface_keys(f), got, found, str(got.get("id") or ""))
             if _unnamed(custom["fields"], got):
                 found["label"] = "items.err_name"
@@ -1077,6 +1084,8 @@ def view(f: dict, raw, show_problems: bool = False) -> dict:
             if fd["type"] == "value" and not (on and text):
                 text = fd.get("default")  # a display line: what the service wrote, until then the fixed text
             shown.append({**fd, "value": "" if text is None else str(text), "error": errors.get(fd["key"], "")})
+            if fd["type"] == "select" and on and text not in (None, "") and str(text) not in {o["value"] for o in fd.get("options", [])}:
+                shown[-1]["old"] = str(text)  # no longer offered: stays chosen until the person picks another
         return shown
 
     here = {

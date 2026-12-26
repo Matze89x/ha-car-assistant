@@ -223,7 +223,7 @@ def test_the_check_follows_a_message_all_the_way_to_home_assistant(ha_world, mon
         car["ok"]
         and car["entity"] == "sensor.plain_car_last_notification"
         and car["found"] == 2
-        and car["total"] == 4
+        and car["total"] == 3  # only what is switched on for a new car (the count of open items is not)
         and "sensor.plain_car_odometer" in car["entities"]
     )
     assert any(t.endswith("/last_notification/state") for t, _p in pub._client.sent)
@@ -263,7 +263,7 @@ def test_the_system_page_shows_the_switches_and_the_result(ha_world, monkeypatch
     r = client.post("/settings/mqtt-check", headers={"Origin": "http://testserver"})
     assert r.status_code == 303
     page = client.get("/settings/system").text
-    assert 'id="mqtt-groups"' in page and "sensor.plain_car_last_notification" in page and "2 of 4 sensors found" in page
+    assert 'id="mqtt-groups"' in page and "sensor.plain_car_last_notification" in page and "2 of 3 sensors found" in page
     assert json.loads(json.dumps(hacheck.last))["steps"][0]["key"] == "api_ok"
 
 

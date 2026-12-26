@@ -15,11 +15,13 @@ A row is ``{"id", "channel", "icon", "label", "value", "group", "on"}``. The id 
 from __future__ import annotations
 
 import math
+from datetime import UTC, datetime
 
 from . import config, i18n, units
 from .status import (
     CHANNEL_ICONS,
     LIGHT_NAMES,
+    LIVE_SECONDS,
     Live,
     Translator,
     alarm_state,
@@ -138,6 +140,14 @@ class _Sheet:
             return None
         return number if math.isfinite(number) else None
 
+    def speed_now(self) -> float | None:
+        """The speed, unless it is an old one above zero: like the position card, a car that went quiet is not "driving" (``status.LIVE_SECONDS``)."""
+        value = self.num("speed_kmh")
+        stamp = self.live.get("speed_kmh", (None, None))[1]
+        if value and stamp and (datetime.now(UTC) - stamp).total_seconds() > LIVE_SECONDS:
+            return None
+        return value
+
     def flag(self, key: str) -> bool | None:
         return {"yes": True, "no": False}.get(self.raw(key))
 
@@ -165,7 +175,7 @@ class _Sheet:
 def _classic(s: _Sheet) -> None:
     """What the widget shows without a choice. A row that only says something is wrong exists only then (``_parts`` has the good state)."""
     t, num, flag = s.t, s.num, s.flag
-    if (v := num("speed_kmh")) is not None and v > 0:
+    if (v := s.speed_now()) is not None and v > 0:
         s.add("speed", "speed_kmh", t("cd.speed"), s.speed(v))
     for key, ident, label in (
         ("outside_temp_c", "outside", "cd.outside"),
@@ -319,7 +329,7 @@ def _parts(s: _Sheet) -> None:
         s.add(ident, channel, label or channel_label(channel, t), value)
 
     for key, ident, label in (("speed_kmh", "speed", "cd.speed"), ("speed_limit_kmh", "speed_limit", "cd.speed_limit")):
-        if (v := s.num(key)) is not None:
+        if (v := s.speed_now() if key == "speed_kmh" else s.num(key)) is not None:
             add(ident, key, s.speed(v), t(label))
     for key, ident, label, yes, no in (
         ("parking_brake", "parking_brake", "cd.parking_brake", "cd.on", "cd.off"),

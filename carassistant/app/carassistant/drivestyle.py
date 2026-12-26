@@ -22,7 +22,9 @@ import sqlite3
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 
-ALGO = 1  # the way of counting: a drive is measured again when this changes
+from . import trackjumps
+
+ALGO = 2  # the way of counting: a drive is measured again when this changes
 MAX_DRIVES = 200  # the newest recorded drives that count
 MIN_KM = 15.0  # what a figure needs (all drives of the period together) ...
 MIN_DRIVES = 3  # ... and how many drives
@@ -31,7 +33,6 @@ MIN_DRIVE_MOVING_S = 120
 STREAK_MIN = 75  # a drive at this figure or better continues the streak
 TREND_STEP = 2  # a change of at least this much is a change
 GAP_S = 30.0  # a pause between two positions longer than this ends a stretch (a tunnel, a phone that slept)
-MAX_MS = 70.0  # 250 km/h: a leg faster than this is a jump of the position, not driving
 IDLE_MS = 3.0 / 3.6  # below 3 km/h the car stands
 ACC_HARD, BRAKE_HARD, LAT_HARD = 2.5, 3.0, 3.5  # m/s2: what counts as a hard acceleration, braking, bend
 FAST_MS = 130 / 3.6
@@ -124,27 +125,39 @@ def _swings(speeds: list[float]) -> int:
 
 
 def _runs(points: Iterable[tuple[float, float, datetime | None]]) -> list[list[tuple[float, float, float, float, float]]]:
-    """The positions as runs of legs (seconds, metres, m/s, heading, ...): a pause or a jump of the position ends a run."""
+    """The positions as runs of legs (seconds, metres, m/s, heading, ...): a pause or a jump of the position (``trackjumps``) ends a run."""
+    ordered: list[tuple[float, float, datetime]] = []
+    last = -math.inf
+    for lat, lon, when in points:
+        if when is not None and when.timestamp() >= last:
+            ordered.append((lat, lon, when))
+            last = when.timestamp()
+    found = trackjumps.jumps(ordered)  # (it sees every position: two in one second show that the times are cut)
+    timed: list[tuple[float, float, datetime]] = []
+    jumped: set[int] = set()
+    for i, point in enumerate(ordered):
+        if not timed or point[2].timestamp() > timed[-1][2].timestamp():  # the same moment twice: the first one stays
+            if i in found:
+                jumped.add(len(timed))
+            timed.append(point)
     runs: list[list[tuple[float, float, float, float, float]]] = []
     legs: list[tuple[float, float, float, float, float]] = []
     prev: tuple[float, float, float] | None = None
-    for lat, lon, when in points:
-        if when is None:
-            continue
+    for i, (lat, lon, when) in enumerate(timed):
         t = when.timestamp()
         if prev is not None:
             dt = t - prev[0]
-            if dt <= 0:
-                continue  # the same moment twice: the first one stays
             if dt > GAP_S:
                 runs.append(legs)
                 legs, prev = [], None
         if prev is not None:
             d = _haversine_m(prev[1], prev[2], lat, lon)
-            if d / dt > MAX_MS:
+            if i in jumped:
                 runs.append(legs)
                 legs, prev = [], None
             else:
+                if d / dt > trackjumps.MAX_MS:  # (only a time cut to the second makes a leg that is no jump look this fast: it took longer)
+                    dt += 1
                 legs.append((dt, d, d / dt, _bearing(prev[1], prev[2], lat, lon), t))
         prev = (t, lat, lon)
     runs.append(legs)
@@ -277,13 +290,16 @@ _COLUMNS = (
 
 
 def refresh(conn: sqlite3.Connection, vehicle_id: int, budget: int = 60) -> int:
-    """Measure the recorded drives of the car that have no figures yet (or whose positions grew): the newest first, ``budget`` of them at most."""
+    """Measure the recorded drives of the car that have no figures yet (or whose positions grew) and every drive whose figures were counted the old
+    way: the newest first, ``budget`` of them at most."""
     rows = conn.execute(
         "SELECT t.id, COALESCE((SELECT MAX(p.seq) FROM trip_points p WHERE p.trip_id = t.id), (SELECT k.first_seq + k.n - 1 FROM trip_packed k WHERE k.trip_id = t.id)) AS last, "
         "s.last_seq AS had, s.version AS ver "
         "FROM trips t LEFT JOIN trip_style s ON s.trip_id = t.id WHERE t.vehicle_id = ? AND t.source != 'manual' "
-        "ORDER BY t.date DESC, t.id DESC LIMIT ?",
-        (vehicle_id, MAX_DRIVES),
+        "AND (s.version != ? OR t.id IN (SELECT n.id FROM trips n WHERE n.vehicle_id = ? AND n.source != 'manual' "
+        "ORDER BY n.date DESC, n.id DESC LIMIT ?)) "
+        "ORDER BY t.date DESC, t.id DESC",
+        (vehicle_id, ALGO, vehicle_id, MAX_DRIVES),
     ).fetchall()
     todo = [r for r in rows if r["last"] is not None and (r["had"] != r["last"] or r["ver"] != ALGO)][:budget]
     from . import trips

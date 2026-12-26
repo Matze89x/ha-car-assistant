@@ -3322,6 +3322,7 @@ async def trip_place_name(request: Request, vid: int, trip_id: int):
         point = aliases.ends(conn, [trip_id]).get(trip_id, {}).get(str(form.get("end") or ""))
         if point and name:
             aliases.save(conn, vid, *point, name, int(radius) if radius.isdigit() else aliases.DEFAULT_RADIUS)
+    events.changed()  # (the last trip is named with these in Home Assistant)
     return go(request, f"/v/{vid}/trips/{trip_id}", "saved")
 
 
@@ -3346,6 +3347,7 @@ async def trip_place_delete(request: Request, vid: int, trip_id: int, alias_id: 
     with db.tx() as conn:
         vehicle_or_404(conn, vid)
         conn.execute("DELETE FROM place_aliases WHERE id = ? AND vehicle_id = ?", (alias_id, vid))
+    events.changed()
     return go(request, f"/v/{vid}/trips/{trip_id}", "deleted")
 
 
@@ -4513,6 +4515,9 @@ async def settings_restore(request: Request):
     if locked == "passphrase" and not passphrase and form.get("no_secrets") != "1":
         return go(request, "/settings/system#backup", "err.bk_need_passphrase")  # nothing is replaced before the person chose
 
+    with db.tx() as conn:
+        before = {r["id"] for r in conn.execute("SELECT id FROM vehicles")}
+
     def replace() -> bool:  # no plugin service runs meanwhile: each starts again with the restored settings and token
         with pluginsvc.held():
             return backup.restore(raw, passphrase)
@@ -4527,6 +4532,10 @@ async def settings_restore(request: Request):
 
     config.forget_settings()
     config.forget_external()
+    with db.tx() as conn:
+        gone = before - {r["id"] for r in conn.execute("SELECT id FROM vehicles")}
+    for vid in sorted(gone):  # a car the backup does not have: its device leaves Home Assistant, on the broker that knew it
+        publisher.vehicle_deleted(vid)
     publisher.stop()  # connect with the broker of the restored settings, not the one before
     publisher.start()
     threading.Thread(

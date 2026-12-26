@@ -38,6 +38,7 @@ from . import (
     units,
 )
 from .connectors_web import _may_manage
+from .mqtt_ha import publisher
 from .web import app, fnum, form_dict, go, remove_vehicle, render, vehicle_or_404
 
 # tint of the icon chip per entry
@@ -535,6 +536,7 @@ def _security(request: Request, vid: int, scan: int | None, tab: str | None, own
             ign=ign,
             alarm=status.alarm_state(live),
             alarm_since=status.alarm_since(live, t),
+            alarm_age=status.alarm_age(live, t),
             hb=status.parking_brake(live),
             diag_phase=diag_phase,
             diag_asked=diag_asked["ts"] if diag_asked else "",
@@ -896,11 +898,16 @@ async def factory_reset(request: Request):
     import shutil
 
     with db.tx() as conn:
+        cars = [r["id"] for r in conn.execute("SELECT id FROM vehicles")]
         conn.execute("PRAGMA foreign_keys = OFF")
         for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").fetchall():
             conn.execute(f'DELETE FROM "{name}"')
         sources.seed_defaults(conn)  # like a fresh install: the standard source is always there first
         sources.seed_bundled(conn)  # ... with the packages that came with this version
+    for vid in cars:  # their devices in Home Assistant (with the last position) go too - after the delete, so nothing publishes them again
+        publisher.vehicle_deleted(vid)
+    publisher.stop()  # the broker settings are gone: connect as a fresh install would
+    publisher.start()
     await run_in_threadpool(pluginsvc.forget_all)  # the services stop; their folders (tokens, passwords, data) and the handed-out files go
     folder = config.files_dir()
     for child in folder.iterdir() if folder.is_dir() else []:

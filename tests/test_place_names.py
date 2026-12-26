@@ -1,4 +1,4 @@
-from carassistant import aliases, db
+from carassistant import aliases, db, events
 
 
 def _trip(conn, vid, lat, lon):
@@ -69,18 +69,25 @@ def test_the_list_of_place_names_renames_changes_the_radius_and_deletes(client):
         first = _trip(conn, vid, 1.0, 2.0)
     empty = client.get(f"/v/{vid}/trip-places")
     assert empty.status_code == 200 and "No place names yet" in empty.text
+    events.dirty.clear()
     client.post(f"/v/{vid}/trips/{first}/place", data={"end": "start", "name": "Home"})
+    assert events.dirty.is_set()  # Home Assistant names the last trip with it
+    events.dirty.clear()
     page = client.get(f"/v/{vid}/trip-places").text
     assert 'value="Home"' in page and "Place names" in page
     with db.tx() as conn:
         alias = aliases.rows(conn, vid)[0]
     client.post(f"/v/{vid}/trip-places/{alias['id']}", data={"name": "  Home   base ", "radius": "100"})
+    assert events.dirty.is_set()
+    events.dirty.clear()
     with db.tx() as conn:
         changed = aliases.rows(conn, vid)[0]
     assert (changed["name"], changed["radius_m"]) == ("Home base", 100)
     client.post(f"/v/{other}/trip-places/{alias['id']}/delete")  # another car cannot delete it
     with db.tx() as conn:
         assert len(aliases.rows(conn, vid)) == 1
+    events.dirty.clear()
     client.post(f"/v/{vid}/trip-places/{alias['id']}/delete")
+    assert events.dirty.is_set()
     with db.tx() as conn:
         assert not aliases.rows(conn, vid)

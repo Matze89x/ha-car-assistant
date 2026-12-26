@@ -354,6 +354,12 @@ def alarm_state(live: Live) -> str | None:
     return value if value in ("armed", "disarmed", "triggered", "off") else None
 
 
+def alarm_age(live: Live, t: Translator, now: datetime | None = None) -> str:
+    """ "Updated 5 minutes ago" for what the car last said about its alarm system; "" while it says nothing."""
+    stamp = live["alarm_state"][1] if alarm_state(live) else None
+    return t("sec.updated", ago=ago(stamp, t, now)) if stamp else ""
+
+
 def parking_brake(live: Live) -> bool | None:
     """True = applied, False = released, None = unknown."""
     value = live.get("parking_brake", (None, None))[0]

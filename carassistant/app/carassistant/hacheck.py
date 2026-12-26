@@ -68,8 +68,13 @@ def _test_cars(steps: list[dict], api: bool, wait: int) -> list[dict]:
         for v in vehicles:
             pub.publish_vehicle(conn, v)
         steps.append(_step(True, "sent", n=len(vehicles), notice=notice_on))
-        sensors = {
-            v["id"]: [s for s in mqtt_ha.wanted_sensors(v, mqtt_ha.compute_values(conn, v), modules_off(conn, v["id"]))] for v in vehicles
+        sensors = {  # (only what is switched on from the start: a disabled entity has no state to find)
+            v["id"]: [
+                s
+                for s in mqtt_ha.wanted_sensors(v, mqtt_ha.compute_values(conn, v), modules_off(conn, v["id"]))
+                if mqtt_ha.switched_on(v, s)
+            ]
+            for v in vehicles
         }
     if not api:
         return []

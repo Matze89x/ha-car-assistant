@@ -4,6 +4,12 @@
 
 Versioning: `RELEASE.FEATURES.FIXES` – the first number counts releases (it becomes `1` with the first official release), the middle one feature versions, the last one bug fixes and corrections. The stage (Alpha, Beta) stands next to the version.
 
+## 0.9.14 Beta
+- **Home Assistant:** a car you add from now on shows a short list there (ten sensors and five diagnostics), everything else is there too but switched off; cars you already have keep what they had. New sensor *Last trip* (from → to). *Place*, *Street* and *Speed* no longer disappear and come back while you drive. The lock sensor has a clearer name in German, French and Polish.
+- **GPS:** leaps of the recorded position that no car can drive no longer count as top speed, hard braking or sporty driving; older drives are worked out again step by step.
+- **Fixed:** why a value is refused is said in your language; natural gas in kg is written in kg; *Security* says how old an alarm state is; a saved choice in a plug-in's rows that is no longer offered is kept; what a diagnosis plug-in said about its plug goes with the plug-in; an old speed no longer stands on the car-data tile; a factory reset or a system restore takes the cars that are gone out of Home Assistant; the services of an archived car rest.
+- **Updated:** five bundled libraries (pypdf, python-multipart, webauthn, starlette, idna); among other things they limit the memory a crafted PDF or upload can take.
+
 ## 0.9.13 Beta
 - **Important bug fixes:** restoring an older backup keeps the DOT and rear axle name of tyre sets and no longer brings back the charges of deleted fill-ups; a new car or user that gets the number of a deleted one is told about everything again; the costs page shows its averages again. No security fixes in this version.
 - **Trips:** start and end have a date and a time, also over midnight; a recording that began late suggests an estimated start; one page per trip edits everything and says what cannot be right; the list shows the way, the duration and a pencil. A trip over several days counts its distance, not its days, as driving time.

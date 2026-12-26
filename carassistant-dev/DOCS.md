@@ -6,7 +6,7 @@ The same app as **Car Assistant**, built from the `dev` branch. Everything in th
 
 - **A separate app** with its own data folder. You can run both side by side; nothing is shared.
 - **Version `0.8.11.N`:** the release that comes next, plus the number of development steps. The *About* page, the System settings and the side bar show exactly this number.
-- **Own names in Home Assistant:** if an MQTT broker (for example the Mosquitto app) is found, the sensors of this app carry their own names (`carassistant_dev ...`), so they do not mix with those of Car Assistant.
+- **Own names in Home Assistant:** if an MQTT broker (for example the Mosquitto app) is found, the sensors of this app carry their own names (`carassistant_dev ...`), so they do not mix with those of Car Assistant. Before you uninstall it, switch the sensors off (*Settings → System*) while the broker is running, or its devices stay in Home Assistant.
 - **Configuration options** are the same as in Car Assistant (log detail, MQTT broker).
 
 ## Updates

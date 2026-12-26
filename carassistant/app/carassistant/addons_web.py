@@ -1765,7 +1765,7 @@ def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
         value = {part or "front_left": made} if group else made
         error = _channel_error(vid, aid, {base: value})
         if error:
-            return {**nothing, "out": t("raw.refused", why=error), "ok": False, "state": "refused"}
+            return {**nothing, "out": t("raw.refused", why=transform.tr_refusal(error, t)), "ok": False, "state": "refused"}
         out = json.dumps(made, ensure_ascii=False).strip('"')
         unit = expects.partition(" ")[2]
         if unit and isinstance(made, (int, float)) and not isinstance(made, bool):
@@ -1794,7 +1794,7 @@ def addon_rules_preview(request: Request, vid: int, aid: int, field: str):
         }
     error = _channel_error(vid, aid, made)
     if error:
-        return {"raw": raw, "out": t("raw.refused", why=error), "ok": False}
+        return {"raw": raw, "out": t("raw.refused", why=transform.tr_refusal(error, t)), "ok": False}
     shown = made[base][part] if part else made[base]
     out = json.dumps(shown, ensure_ascii=False).strip('"')
     unit = status.CHANNEL_SAMPLES.get(field, "").partition(" ")[2]

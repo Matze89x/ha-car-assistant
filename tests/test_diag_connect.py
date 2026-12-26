@@ -10,7 +10,7 @@ from tests.test_connectors import hdr
 from tests.test_faultcodes import _install, _later, _put, _scan
 from tests.test_web import slug
 
-from carassistant import connectors, db, diagsession, i18n, scanlog, scans, status, summary, worker
+from carassistant import addons, connectors, db, diagsession, i18n, scanlog, scans, status, summary, worker
 
 LIVE_BUTTONS = [
     {"id": "connect", "label": "Connect", "action": "/priv/live", "command": "connect"},
@@ -132,6 +132,9 @@ def test_the_live_connection_fills_the_diagnosis_channels(client, monkeypatch):
     diagsession.close(vid)
     diagsession.store(vid)
     assert channels() == {"state": "closed", "adapter": "ELM327 v2.3", "protocol": "CAN 500"}
+    with db.tx() as conn:  # the plugin goes: what it said about the plug goes with it
+        addons.remove(conn, addons.get(conn, vid, pk))
+    assert channels() == {}
 
 
 def test_the_plug_is_no_report_of_the_car_and_nothing_stays_connected(client, monkeypatch):

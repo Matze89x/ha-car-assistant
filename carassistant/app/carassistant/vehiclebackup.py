@@ -551,6 +551,12 @@ def _energy_decided(values: dict) -> None:
         values["energy_locked"] = 0 if (values.get("fuel_type") or "petrol") == "petrol" and not values.get("fuel2_type") else 1
 
 
+def _ha_list(values: dict, offered: bool = False) -> None:
+    """A backup from before the short list in Home Assistant has no ``ha_full``: the car showed everything there and keeps doing so (migrations_116.sql).
+    ``offered``: a car a source offers (the demo cars too) was never there - it is a new one and starts with the short list."""
+    values.setdefault("ha_full", 0 if offered else 1)
+
+
 def _tyre_notes(values: dict) -> None:
     """A backup from before "DOT / age" and "rear axle name" were gone as fields carries them: their text goes into the notes, as migration 54 did."""
     for column, label in (("dot", "DOT"), ("rear_name", "Rear:")):  # (the rear axle ends up first)
@@ -648,7 +654,7 @@ def summary(data: dict) -> dict:
     }
 
 
-def restore(conn: sqlite3.Connection, raw: zipsource.Source, passphrase: str = "") -> int:
+def restore(conn: sqlite3.Connection, raw: zipsource.Source, passphrase: str = "", offered: bool = False) -> int:
     """Create a NEW vehicle (as a copy: a taken name gets a number, so does its address) and return its id. With the right ``passphrase`` the secrets of
     the file come back as well (tokens, passwords, keys, codes); without it they are left out."""
     data, zf = read(raw)
@@ -659,6 +665,7 @@ def restore(conn: sqlite3.Connection, raw: zipsource.Source, passphrase: str = "
         for forbidden in ("slug", "media_id", "photo_id", "uid"):
             values.pop(forbidden, None)
         _energy_decided(values)
+        _ha_list(values, offered)
         name = str(values.get("name") or "").strip()[:80]
         if not name:
             raise VehicleBackupError("err.vb_invalid")
@@ -776,6 +783,7 @@ def replace(conn: sqlite3.Connection, raw: zipsource.Source, vid: int, passphras
         for forbidden in ("slug", "media_id", "photo_id", "uid", "created_at"):
             values.pop(forbidden, None)
         _energy_decided(values)
+        _ha_list(values)
         if values.get("name"):
             conn.execute("UPDATE vehicles SET " + ", ".join(f"{k} = ?" for k in values) + " WHERE id = ?", [*values.values(), vid])
         # what the file left out stays (a file without ``parts`` is older and holds everything; an empty list holds no part)

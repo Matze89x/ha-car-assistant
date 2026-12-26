@@ -22,6 +22,7 @@ from .web import after_vehicle_created, app, form_dict, go, render, vehicle_or_4
 
 PENDING_HOURS = 24
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{16,40}$")
+OFFERED = "-from-source"  # the end of the token of a car a source offers
 
 
 def _pending_dir():
@@ -108,7 +109,7 @@ def _question(
     )
 
 
-def handle_backup(request: Request, raw: zipsource.Source, back: str, passphrase: str = ""):
+def handle_backup(request: Request, raw: zipsource.Source, back: str, passphrase: str = "", offered: bool = False):
     """A backup file (uploaded or fetched from a source): restore it, or ask first when the car is already here or the secrets need their passphrase."""
     try:
         data, zf = vehiclebackup.read(raw)
@@ -120,7 +121,7 @@ def handle_backup(request: Request, raw: zipsource.Source, back: str, passphrase
             existing = vehiclebackup.find_existing(conn, data)
             plan, running = restoresetup.plan(conn, data, secret), restoresetup.running(conn, data)
             if existing is None and not locked and not plan and not running:  # an unknown car, nothing to set up: restore
-                new_id = vehiclebackup.restore(conn, raw, passphrase)
+                new_id = vehiclebackup.restore(conn, raw, passphrase, offered)
             else:
                 existing = dict(existing) if existing else None
     except vehiclebackup.VehicleBackupError as exc:
@@ -128,7 +129,8 @@ def handle_backup(request: Request, raw: zipsource.Source, back: str, passphrase
     if new_id is not None:
         return _opened(request, new_id)  # (after the commit)
     # the car is already here, or the secrets are locked: keep the file for a moment and ask what to do
-    token = secrets.token_urlsafe(16)
+    # (the question is answered later: the token keeps where the car came from)
+    token = secrets.token_urlsafe(16) + (OFFERED if offered else "")
     zipsource.keep(raw, _pending_dir() / f"restore-{token}.zip")
     return _question(request, token, existing, data, passphrase, locked, plan, running)
 
@@ -160,7 +162,7 @@ def vehicle_from_source(request: Request, source_id: int, pkg_id: str):
             raw = sources.fetch_vehicle(conn, source_id, pkg_id)
     except sources.SourceError as exc:
         return go(request, "/vehicles/new", str(exc))
-    return handle_backup(request, raw, "/vehicles/new")
+    return handle_backup(request, raw, "/vehicles/new", offered=True)
 
 
 def _pending(token: str):
@@ -223,7 +225,7 @@ def _confirmed(request: Request, form: dict, token: str, path, mode: str):
             new_id = (
                 vehiclebackup.replace(conn, raw, target["id"], passphrase)
                 if mode == "replace" and target
-                else vehiclebackup.restore(conn, raw, passphrase)
+                else vehiclebackup.restore(conn, raw, passphrase, token.endswith(OFFERED))
             )
     except vehiclebackup.VehicleBackupError as exc:
         if str(exc) in ("err.bk_passphrase", "err.bk_need_passphrase"):  # the file waits: ask again, with the reason

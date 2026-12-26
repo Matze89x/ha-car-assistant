@@ -1086,3 +1086,57 @@ def test_a_channel_the_page_only_preselects_is_marked_until_it_is_stored(client)
     assert "data-unstored" in client.get(address).text  # shown as chosen, stored only by the next Save
     client.post(f"/v/{slug}/plugins/{pk}/setup", data={"q__items": "1", "q__a__on": "1", "q__a__target": "speed_kmh"})
     assert "data-unstored" not in client.get(address).text
+
+
+def test_a_choice_that_is_no_longer_offered_stays_until_another_is_picked():
+    """A newer version of a package drops a choice: the saved one is neither swapped for the first one by a save nor refused."""
+    field = {"key": "mode", "type": "select", "label": "Mode", "options": [{"value": "a", "label": "A"}, {"value": "b", "label": "B"}]}
+    f = {
+        "key": "rows",
+        "type": "items",
+        "catalog": [{"id": "one", "label": "One", "fields": [field]}],
+        "custom": {"max_rows": 4, "fields": [field]},
+    }
+    stored = items.dump({"one": {"on": True, "mode": "gone"}, items.CUSTOM: [{"id": "mine", "mode": "gone"}]})
+    drawn = items.view(f, stored)
+    assert [fd["old"] for fd in drawn["groups"][0]["rows"][0]["fields"]] == ["gone"]
+    own = drawn["custom"]["rows"][0]
+    assert [fd["old"] for fd in [*own["fields"], *own.get("more", [])] if fd["key"] == "mode"][:1] == ["gone"]
+    form = {"rows__one__on": "1", "rows__one__mode": "gone", "rows__~0__id": "mine", "rows__~0__mode": "gone"}
+    value = items.from_form(f, form, stored)
+    assert value["one"]["mode"] == "gone" and value[items.CUSTOM][0]["mode"] == "gone"
+    assert items.problems(f, value, before=stored) == {}
+    other = items.from_form(f, {**form, "rows__one__mode": "nonsense", "rows__~0__mode": "nonsense"}, stored)
+    assert items.problems(f, other, before=stored) == {"one": {"mode": "err.choice"}, "~0": {"mode": "err.choice"}}
+    assert items.problems(f, value) == {"one": {"mode": "err.choice"}, "~0": {"mode": "err.choice"}}  # never saved: refused
+    assert "old" not in items.view(f, items.dump({"one": {"on": True, "mode": "b"}}))["groups"][0]["rows"][0]["fields"][0]
+
+
+def test_the_page_keeps_a_choice_that_is_no_longer_offered_through_a_save(client):
+    vid = create_vehicle(client)
+    pk = _plugin(vid)
+    _save(client, vid, pk, _form(gamma={"on": "1", "kind": "b"}))
+    with db.tx() as conn:
+        conn.execute("UPDATE vehicle_addons SET settings = replace(settings, ?, ?) WHERE id = ?", ('"b', '"gone', pk))
+    assert _value(client, vid, pk)["gamma"]["kind"] == "gone"
+    page = client.get(f"/v/{slug(vid)}/plugins/{pk}/settings").text
+    assert '<option value="gone" selected>gone · old value</option>' in page
+    assert _save(client, vid, pk, _form(gamma={"on": "1", "kind": "gone"})).status_code in (200, 303)
+    assert _value(client, vid, pk)["gamma"]["kind"] == "gone"
+
+
+def test_a_number_that_became_a_choice_does_not_block_the_save():
+    f = {
+        "key": "rows",
+        "type": "items",
+        "catalog": [
+            {
+                "id": "g",
+                "label": "G",
+                "fields": [{"key": "gear", "type": "select", "label": "Gear", "options": [{"value": "1", "label": "1"}]}],
+            }
+        ],
+    }
+    stored = items.dump({"g": {"on": True, "gear": 5}})
+    value = items.from_form(f, {"rows__g__on": "1", "rows__g__gear": "5"}, stored)
+    assert value["g"]["gear"] == "5" and items.problems(f, value, before=stored) == {}

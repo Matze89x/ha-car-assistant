@@ -14,7 +14,7 @@ import time
 from collections import deque
 from datetime import UTC, datetime
 
-from . import claims, config, connectors, db, i18n
+from . import claims, config, connectors, db, i18n, linkmap
 from .connectors import ApiError
 
 STATES = ("connecting", "connected", "failed", "closed")
@@ -389,7 +389,10 @@ def store(vehicle_id: int) -> None:
                     name = conn.execute(
                         "SELECT t.name FROM api_tokens t JOIN vehicle_addons a ON a.token_id = t.id WHERE a.id = ?", (pk,)
                     ).fetchone()
+                    free, _taken = claims.guard(conn, vehicle_id, values, pk)
                     connectors.ingest(conn, vehicle_id, values, name["name"] if name else addon_id, caller=pk, close_drives=False)
+                    # noted like a POST data of the plugin: removing it (or clearing its data) takes these values along (forget.py)
+                    linkmap.record(conn, vehicle_id, addon_id, "POST", ["", "api", "v1", "vehicles", str(vehicle_id), "data"], free)
         except Exception:  # (the live connection itself must not fail for this)
             log.exception("Storing the diagnosis channels failed")
             return

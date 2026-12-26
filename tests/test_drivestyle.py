@@ -263,3 +263,13 @@ def test_a_hard_car_gets_the_tip_for_its_weakest_part(client):
     assert 'class="ds-ring overdue"' in page or 'class="ds-ring soon"' in page
     home = client.get(f"/v/{slug(vid)}").text
     assert "ds-tip" in home  # the detailed level carries the tip (the stylesheet shows it only there)
+
+
+def test_a_new_way_of_counting_reaches_drives_beyond_the_newest_ones_too(conn, vehicle, monkeypatch):
+    for day in range(1, 6):
+        _drive(conn, vehicle, f"2026-11-{day:02d}", calm_drive())
+    assert drivestyle.refresh(conn, vehicle) == 5
+    monkeypatch.setattr(drivestyle, "MAX_DRIVES", 2)
+    conn.execute("UPDATE trip_style SET version = ?", (drivestyle.ALGO - 1,))
+    assert drivestyle.refresh(conn, vehicle) == 5
+    assert drivestyle.refresh(conn, vehicle) == 0

@@ -155,6 +155,41 @@ def tr(message: str, t) -> str:
     return message
 
 
+_REFUSALS = (  # why the intake refuses a value (connectors.py): the API answers in English, a person reads it in the language of the app
+    (r"^'locked' must be true \(locked\) or false", "ref.locked"),
+    (r"^'(?P<what>.+?)' must be true \(open\), false \(closed\)", "ref.open"),
+    (r"^'(?P<what>.+?)' must be true or false\.$", "ref.bool"),
+    (r"^'(?P<what>.+?)' must be a number between (?P<low>\S+) and (?P<high>\S+)\.$", "ref.range"),
+    (r"^'(?P<what>.+?)' must be a number from (?P<low>\S+) to (?P<high>\S+) \(bar\)", "ref.range"),
+    (r"^'(?P<what>.+?)' must be a whole number from (?P<low>\S+) to (?P<high>\S+?)\.$", "ref.whole"),
+    (r"^'(?P<what>.+?)' must be a number of kilometres", "ref.number"),
+    (r"^'(?P<what>.+?)' may be at most (?P<max>\d+) characters", "ref.long"),
+    (r"^'(?P<what>.+?)' may hold at most (?P<max>\d+)", "ref.many"),
+    (r"^'(?P<what>.+?)' must be one of:? (?P<list>.+?)\.$", "ref.one_of"),
+    (r"^'(?P<what>.+?)' must be 1, 2 or 3", "ref.priority"),
+    (r"^'vin' must be text with letters", "ref.vin"),
+    (r"^The VIN does not match", "ref.vin_other"),
+    (r"^'(?P<what>.+?)' must be an? (?:ISO )?time", "ref.time"),
+    (r"^'position' (?:needs lat and lon|must be an object)", "ref.position"),
+    (r"^'(?P<what>.+?)' must be a text, number, true/false or null", "ref.simple"),
+    (r"^'(?P<what>.+?)' must be a text, an object or null", "ref.warning"),
+    (r"^'(?P<what>.+?)' knows (?P<list>.+?) - not (?P<not>.+?)\.$", "ref.keys"),
+    (r"^'(?P<what>.+?)' must be (?:a )?text\.$", "ref.text"),
+    (r"^'(?P<what>.+?)' must be an object", "ref.object"),
+    (r"^'(?P<what>.+?)': the (?:name|code) '(?P<name>.*)' must be lower-case", "ref.name"),
+    (r"^Unknown field\(s\): (?P<list>.+?)\. Allowed:", "ref.unknown"),
+)
+
+
+def tr_refusal(message: str, t) -> str:
+    """Why a value was refused, in the language of the app; a reason not listed here stays as it came."""
+    for pattern, key in _REFUSALS:
+        found = re.search(pattern, str(message).strip())
+        if found:
+            return t(key, **found.groupdict())
+    return str(message)
+
+
 def check(text: str) -> None:
     """Raises ``ValueError`` when the expression itself is wrong (no value needed)."""
     try:

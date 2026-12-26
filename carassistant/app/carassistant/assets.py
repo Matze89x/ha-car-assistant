@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import io
-import re
 import sqlite3
 import zipfile
 from datetime import UTC, datetime
@@ -18,7 +17,6 @@ from pathlib import Path
 from . import addons, addonurl, config, connectors, pluginsvc, regional
 
 _bundle_cache: dict[tuple[str, str, str], dict] = {}
-PLACEHOLDER = re.compile(r"\{file:([A-Za-z0-9][A-Za-z0-9._-]{0,79})\}")
 
 
 def instance(conn: sqlite3.Connection, addon_id: str) -> dict | None:
@@ -172,21 +170,6 @@ def listing(addon: dict, offered: bool, with_hidden: bool = False) -> list[dict]
             }
         )
     return rows
-
-
-def docs_parts(addon: dict, offered: bool) -> list[dict]:
-    """The ``docs`` text with ``{file:name}`` turned into links: a list of ``{"text"}`` and ``{"file": {...}}`` pieces for the page."""
-    text = addon["m"].get("docs", "")
-    by_name = {r["name"]: r for r in listing(addon, offered)}
-    parts, last = [], 0
-    for m in PLACEHOLDER.finditer(text):
-        if m.start() > last:
-            parts.append({"text": text[last : m.start()]})
-        parts.append({"file": by_name[m.group(1)]} if m.group(1) in by_name else {"text": m.group(0)})
-        last = m.end()
-    if last < len(text):
-        parts.append({"text": text[last:]})
-    return parts or ([{"text": text}] if text else [])
 
 
 def record_delivery(conn: sqlite3.Connection, addon: dict, name: str) -> None:

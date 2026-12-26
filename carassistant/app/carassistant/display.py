@@ -359,17 +359,6 @@ def groups_of(conn: sqlite3.Connection, vehicle_id: int, page: dict, addon_id: s
     return out
 
 
-def items_of(vehicle_id: int, page: dict) -> list[dict]:
-    """(Without the rows of a page.) The items of the page: the ones of the package, then what a service of the car adds at run time (``items_route``)."""
-    items = page.get("items", [])
-    route = page.get("items_route")
-    if route:
-        data = _asked(vehicle_id, route)
-        if isinstance(data, dict):
-            items = addons._display_items(data.get("items"), list(items), static=True)
-    return items
-
-
 def _link_path(link, addon_id: str) -> str | None:
     """Where a tile leads, below ``/v/<car>/``: a page of the app, or a page of the package (with ``?key=``)."""
     if not isinstance(link, dict):

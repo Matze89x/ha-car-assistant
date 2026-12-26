@@ -2,7 +2,7 @@
 
 from tests.test_web import create_vehicle
 
-from carassistant import db, places, status
+from carassistant import db, events, places, status
 
 
 class _Answer:
@@ -51,9 +51,13 @@ def test_by_default_the_names_come_from_the_offline_list_and_nobody_is_asked(cli
 
     monkeypatch.setattr(places.requests, "get", boom)
     tid = _trip(vid, "52.50000, 13.40000", "-33.87000, 151.21000")  # Berlin and Sydney: worldwide, without the map info
+    events.dirty.clear()
     assert places.fill_missing() == 2
+    assert events.dirty.is_set()  # Home Assistant gets the names now, not at the next hour
     assert _places(tid) == ("Berlin", "Sydney")
+    events.dirty.clear()
     assert places.fill_missing() == 0
+    assert not events.dirty.is_set()
 
 
 def test_a_spot_far_from_every_city_keeps_its_coordinates(client):

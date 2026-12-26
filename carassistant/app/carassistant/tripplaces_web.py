@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from fastapi import Request
 
-from . import aliases, db
+from . import aliases, db, events
 from .web import app, form_dict, go, render, vehicle_ctx, vehicle_or_404
 
 
@@ -35,6 +35,7 @@ async def trip_place_edit(request: Request, vid: int, alias_id: int):
                     vehicle["id"],
                 ),
             )
+    events.changed()  # (the last trip is named with these in Home Assistant)
     return go(request, f"/v/{vid}/trip-places", "saved")
 
 
@@ -43,4 +44,5 @@ async def trip_place_remove(request: Request, vid: int, alias_id: int):
     with db.tx() as conn:
         vehicle = vehicle_or_404(conn, vid)
         conn.execute("DELETE FROM place_aliases WHERE id = ? AND vehicle_id = ?", (alias_id, vehicle["id"]))
+    events.changed()
     return go(request, f"/v/{vid}/trip-places", "deleted")

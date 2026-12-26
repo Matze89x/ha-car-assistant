@@ -95,6 +95,12 @@ SOURCE_ERROR = (  # the sources stand in the state a failed reading leaves (set 
 )
 
 
+NO_DAILY_LOOK = (  # the app reads the sources over the NETWORK once after its start (the daily look, on by default): an answer that comes late would
+    # overwrite what a test has set up for them - switched off before the app starts
+    "from carassistant import appupdate, db\nwith db.tx() as conn:\n    db.set_setting(conn, appupdate.SETTING, '0')\n"
+)
+
+
 def _answers(server: subprocess.Popen, url: str, seconds: float) -> bool:
     """True when ``url`` answers while OUR process is still running (a port taken by somebody else must not count)."""
     end = time.time() + seconds
@@ -220,6 +226,8 @@ def running_app(
             subprocess.run(
                 [sys.executable, "-c", prepare, ms.DIESEL, str(pk)], check=True, env=env, capture_output=True, timeout=60, cwd=ROOT
             )
+        if offer is not None or source_error:
+            subprocess.run([sys.executable, "-c", NO_DAILY_LOOK], check=True, env=env, capture_output=True, timeout=60, cwd=ROOT)
         with serving(env) as base:
             if offer is not None:  # after the start: the app lists the copy of the standard source when it starts
                 subprocess.run(

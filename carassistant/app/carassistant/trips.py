@@ -18,7 +18,7 @@ from pathlib import Path
 from defusedxml import ElementTree as ET  # a GPX file is untrusted input: no entity tricks
 from defusedxml.common import DefusedXmlException
 
-from . import csvtext, diag, routes
+from . import csvtext, diag, routes, trackjumps
 
 MAX_GPX_BYTES = 10 * 1024 * 1024
 
@@ -882,16 +882,23 @@ def stats(points: list[sqlite3.Row]) -> dict:
     acc = dec = 0.0
     hard = 0
     prev_speed: float | None = None
+    shown = 0.0  # the last speed that can be true: a jumped leg is drawn with it
+    jumped = trackjumps.jumps(pts)
     for i, (lat, lon, when) in enumerate(pts):
         speed = 0.0
         if i:
             plat, plon, pwhen = pts[i - 1]
             leg = haversine_km(plat, plon, lat, lon)
             km += leg
-            if when and pwhen and when > pwhen:
+            if i in jumped:  # no speed the car can have had: it counts for nothing, and nothing is compared across it
+                speed, prev_speed = shown, None
+            elif when and pwhen and when > pwhen:
                 dt = (when - pwhen).total_seconds()
                 speed = leg / dt * 3600
-                if speed < 250:
+                if speed >= trackjumps.MAX_MS * 3.6:  # (a time cut to the second: no car was this fast)
+                    speed, prev_speed = shown, None
+                else:
+                    shown = speed
                     top = max(top, speed)
                     speeds.append((speed, dt))
                     if prev_speed is not None:

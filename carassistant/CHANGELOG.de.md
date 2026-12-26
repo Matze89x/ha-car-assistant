@@ -4,6 +4,12 @@
 
 Versionierung: `RELEASE.FEATURES.FEHLER` – die erste Zahl zählt Releases (sie wird mit dem ersten offiziellen Release zu `1`), die mittlere Feature-Versionen, die letzte Fehlerkorrekturen. Die Stufe (Alpha, Beta) steht neben der Version.
 
+## 0.9.14 Beta
+- **Home Assistant:** Ein Auto, das du ab jetzt anlegst, zeigt dort eine kurze Liste (zehn Sensoren und fünf Diagnosen), alles Weitere ist ebenfalls da, aber ausgeschaltet; Autos, die schon da sind, behalten, was sie hatten. Neuer Sensor *Letzte Fahrt* (von → nach). *Ort*, *Straße* und *Geschwindigkeit* verschwinden während der Fahrt nicht mehr und kommen nicht mehr neu. Der Sensor „Entriegelt“ heißt jetzt „Verriegelung“.
+- **GPS:** Sprünge der aufgezeichneten Position, die kein Auto fahren kann, zählen nicht mehr als Spitzentempo, harte Bremsung oder sportliches Fahren; ältere Fahrten werden nach und nach neu berechnet.
+- **Behoben:** Warum ein Wert abgelehnt wird, steht in deiner Sprache; Erdgas in kg wird in kg angezeigt; *Sicherheit* zeigt, wie alt der Alarm-Stand ist; eine gespeicherte Wahl in den Zeilen eines Plugins, die nicht mehr angeboten wird, bleibt erhalten; was ein Diagnose-Plugin über den Stecker gesagt hat, geht mit dem Plugin; eine alte Geschwindigkeit steht nicht mehr auf der Fahrzeugdaten-Kachel; Werksreset und System-Wiederherstellung nehmen verschwundene Autos auch aus Home Assistant; die Dienste eines archivierten Autos ruhen.
+- **Aktualisiert:** fünf mitgelieferte Bibliotheken (pypdf, python-multipart, webauthn, starlette, idna); unter anderem begrenzen sie, wie viel Speicher eine präparierte PDF oder ein Upload belegen kann.
+
 ## 0.9.13 Beta
 - **Wichtige Fehlerbehebungen:** Eine ältere Sicherung behält DOT und Name der Hinterachse der Reifensätze und bringt keine Ladevorgänge gelöschter Tankeinträge zurück; ein neues Auto oder ein neuer Benutzer mit der Nummer eines gelöschten bekommt wieder alle Meldungen; die Kosten-Seite zeigt ihre Durchschnitte wieder. Keine Sicherheitskorrekturen in dieser Version.
 - **Fahrten:** Start und Ende haben Datum und Uhrzeit, auch über Mitternacht; begann eine Aufzeichnung zu spät, schlägt die Fahrt eine Startzeit vor; eine Seite je Fahrt bearbeitet alles und sagt, was nicht stimmen kann; die Liste zeigt Weg, Dauer und einen Stift. Eine Fahrt über mehrere Tage zählt ihre Strecke, nicht ihre Tage, als Fahrzeit.

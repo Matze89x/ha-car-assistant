@@ -194,6 +194,7 @@ MIGRATIONS: list[str] = [
     (SCHEMA_DIR / "migrations_115.sql").read_text(
         encoding="utf-8"
     ),  # once: tyre fields a restore brought back, what was told and set about cars and people that are gone
+    (SCHEMA_DIR / "migrations_116.sql").read_text(encoding="utf-8"),  # vehicles.ha_full: cars from before the short list in Home Assistant
 ]
 
 

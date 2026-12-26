@@ -2238,3 +2238,15 @@ def test_every_channel_says_under_itself_what_it_takes(client, home):
     for key in ("odometer_km", "locked", "charge_state", "wb_allow", "position", "warnings"):
         html = client.get(f"/v/{vid}/plugins/{pk}/bridge/row/options", params={"channel": key}).text
         assert 'class="hint hb-what"' in html, key
+
+
+def test_natural_gas_given_in_kg_is_written_in_kg():
+    """The field of the litres also holds the kg of natural gas: what the page says after a figure is the unit that was given."""
+    r = one("fuel_amount", state("sensor.gas", "12.5", unit="kg"))
+    assert r.ok and r.value == 12.5 and r.unit == "kg" and not r.converted
+    t = i18n.translator("en")
+    assert habridge.describe(cat.BY_KEY["fuel_amount"], r, t) == {"level": "ok", "text": "12.5 kg", "from": ""}
+    chosen = one("fuel_amount", state("sensor.gas", "12.5"), unit="kg")
+    assert habridge.describe(cat.BY_KEY["fuel_amount"], chosen, t)["text"] == "12.5 kg"
+    litres = one("fuel_amount", state("sensor.tank", "40", unit="L"))
+    assert habridge.describe(cat.BY_KEY["fuel_amount"], litres, t)["text"] == "40 l"

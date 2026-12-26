@@ -101,10 +101,8 @@ def test_the_removal_is_told_once_on_the_system_tab_and_the_field_is_empty(clien
 
 
 def test_the_web_app_card_asks_for_an_own_link_and_offers_no_panel_address(client, monkeypatch):
-    from carassistant import ha
 
     create_vehicle(client, name="Daisy II")
-    monkeypatch.setattr(ha, "self_slug", lambda: "5a1e1434_carassistant")
     _set("https://ha.example.com")
     page = client.get("/settings/user", headers=_panel("ha.example.com")).text
     assert "https://ha.example.com/app/" not in page  # the link that led to "App ... does not exist" is gone

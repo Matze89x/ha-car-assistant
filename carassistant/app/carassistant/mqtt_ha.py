@@ -19,7 +19,7 @@ from pathlib import Path
 
 import paho.mqtt.client as mqtt
 
-from . import config, connectors, db, events, fuelstats, modules, mqtt_names, status, summary, units
+from . import aliases, config, connectors, db, events, fuelstats, modules, mqtt_names, places, status, summary, units
 
 log = logging.getLogger(__name__)
 
@@ -83,6 +83,10 @@ _VIN = re.compile(r"\b(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])(?=[A-HJ-NPR-Z0-9]*[0-9])[
 _SPOT = re.compile(r"-?\d{1,3}\.\d{4,}\s*[,;]\s*-?\d{1,3}\.\d{4,}")
 # what says WHERE the car is, besides the tracker: withheld while the group "position" is off (official sensors, and own channels named like a place)
 WHERE_SENSORS = ("place", "street")
+# Values that come and go with the position: the name of the spot is dropped as soon as the car moves on, an old speed is dropped too. While the car has a
+# position their entities STAY - taking one away and back shows as "unknown" in Home Assistant's history and empties dashboard cards for that moment.
+COME_AND_GO = (*WHERE_SENSORS, "speed_kmh")
+NAME_GRACE_SECONDS = 600  # that long the last name stays while none came for the new spot; then the entity says "unknown"
 _WHERE = re.compile(r"(^|[._-])(place|street|city|town|village|location|country|destination|postcode|zip)($|[._-])", re.I)
 TYRES = (("fl", "front left"), ("fr", "front right"), ("rl", "rear left"), ("rr", "rear right"))
 
@@ -199,6 +203,7 @@ SENSORS: tuple[SensorDef, ...] = (
     _s("next_task_km", "Distance to next task", unit="km", device_class="distance", state_class="measurement", icon="mdi:wrench", live=True, precision=0, attributes=True),
     _s("next_appointment_days", "Days until next appointment", unit="d", state_class="measurement", icon="mdi:calendar-clock", live=True, attributes=True),
     _s("last_trip_km", "Last trip distance", unit="km", device_class="distance", state_class="measurement", icon="mdi:map-marker-path", live=True, precision=1, attributes=True),
+    _s("last_trip", "Last trip", icon="mdi:routes", live=True, attributes=True),
     _s("tires_mounted", "Mounted tyres", icon="mdi:tire", live=True),
     *(
         _s(f"tyre_{k}", f"Tyre pressure {label}", unit="bar", device_class="pressure", state_class="measurement", live=True, precision=1)
@@ -227,13 +232,25 @@ PART_NAMES = {  # channel -> (English, German, device class)
 SENSORS += tuple(_b(key, name, device_class, live=True) for key, (name, _de, device_class) in PART_NAMES.items())
 BY_KEY = {s.key: s for s in SENSORS}
 TRACKER_KEY = "position"  # the device tracker (the car on the Home Assistant map) - not a sensor, so not in SENSORS
+# What Home Assistant shows of a NEW car without anyone choosing: ten sensors (the tracker is one of them) and five diagnostics. Everything else, the own
+# channels of the plugins included, is announced too but switched off - the owner switches on what they want on the car's device page. A car that was there
+# before the short list (``vehicles.ha_full``) stays as it was.
+SHOWN = frozenset(
+    {
+        *("last_trip", "odometer", "fuel_level", "range_km", "locked", "doors", "windows", "ignition", "alarm_state"),
+        *("attention", "warnings", "service_due_days", "inspection_days", "battery_12v_v"),  # diagnostics
+        *("battery_pct", "charging", "plugged", "electric_range_km"),  # only a car with a plug has them
+        "last_notification",  # has a switch of its own (System tab)
+    }
+)
+SHOWN_AS_DIAGNOSTIC = frozenset({"attention", "warnings", "service_due_days", "inspection_days"})  # listed under Diagnostics on a new car
 
 NAMES_DE = {
     "Odometer": "Kilometerstand", "Days until inspection": "Tage bis zur HU", "Next inspection": "Nächste HU",
     "Items needing attention": "Offene Punkte", "Attention": "Aufmerksamkeit", "Average consumption": "Ø Verbrauch",
     "Fuel cost this month": "Tankkosten diesen Monat", "Fuel level": "Tankfüllung", "Range": "Reichweite",
     "Battery": "Batterie", "Charging": "Lädt", "Plugged in": "Angesteckt", "Charging power": "Ladeleistung",
-    "Charge limit": "Ladegrenze", "Charging time left": "Restladezeit", "Ignition": "Zündung", "Unlocked": "Entriegelt",
+    "Charge limit": "Ladegrenze", "Charging time left": "Restladezeit", "Ignition": "Zündung", "Unlocked": "Verriegelung",
     "Doors": "Türen", "Windows": "Fenster", "Parking brake": "Handbremse", "Alarm system": "Alarmanlage", "Climate": "Klimatisierung",
     "Speed": "Geschwindigkeit", "Outside temperature": "Außentemperatur", "Cabin temperature": "Innentemperatur",
     "12 V battery": "12-V-Batterie", "Coolant temperature": "Kühlmitteltemperatur", "Oil temperature": "Öltemperatur",
@@ -253,7 +270,7 @@ NAMES_DE = {
     "Last consumption": "Letzter Verbrauch", "Cost per 100 km": "Kosten je 100 km", "Fuel cost total": "Tankkosten gesamt",
     "Costs this year": "Kosten dieses Jahr", "Distance this month": "Strecke diesen Monat", "Distance this year": "Strecke dieses Jahr",
     "Days until next task": "Tage bis zur nächsten Aufgabe", "Distance to next task": "Strecke bis zur nächsten Aufgabe",
-    "Days until next appointment": "Tage bis zum nächsten Termin",     "Last trip distance": "Strecke der letzten Fahrt", "Mounted tyres": "Montierte Reifen",
+    "Days until next appointment": "Tage bis zum nächsten Termin",     "Last trip distance": "Strecke der letzten Fahrt", "Last trip": "Letzte Fahrt", "Mounted tyres": "Montierte Reifen",
     "Target temperature": "Solltemperatur", "Heading": "Fahrtrichtung", "Consumption (car)": "Verbrauch (Auto)", "Fuel amount": "Kraftstoffmenge",
     "Soot filter: warning limit": "Partikelfilter: Warngrenze", "Soot filter: maximum": "Partikelfilter: Maximum", "Soot filter: oil ash maximum": "Partikelfilter: Ölasche Maximum",
     "Speed limit": "Tempolimit", "Charge session energy": "Energie der Ladung", "Charge session duration": "Dauer der Ladung", "Charging voltage": "Ladespannung",
@@ -468,11 +485,8 @@ def sensor_attributes(conn: sqlite3.Connection, vehicle: sqlite3.Row, key: str) 
             return None
         info = appointment["info"]
         return {"title": appointment["title"], "kind": appointment["kind"], "date": info.due_date.isoformat(), "status": info.status}
-    if key == "last_trip_km":
-        trip = conn.execute(
-            "SELECT date, start_time, end_time, start_place, end_place, avg_kmh, consumption_l100, consumption_kwh100, bc_minutes, distance_km FROM trips WHERE vehicle_id = ? AND distance_km IS NOT NULL ORDER BY date DESC, start_time DESC, id DESC LIMIT 1",
-            (vid,),
-        ).fetchone()
+    if key in ("last_trip_km", "last_trip"):
+        trip = last_trip(conn, vid)
         if not trip:
             return None
         names = {
@@ -491,8 +505,34 @@ def sensor_attributes(conn: sqlite3.Connection, vehicle: sqlite3.Row, key: str) 
 
         if not trips.computer_fits(trip["avg_kmh"], trip["bc_minutes"], trip["distance_km"]):
             del names["avg_kmh"], names["consumption_l100"], names["consumption_kwh100"]  # the trip computer counted another drive
+        if key == "last_trip":  # named as the list of trips shows it: with the own names of places, and how far it was
+            trip = aliases.named(conn, vid, [trip])[0]
+            names["distance_km"] = "distance_km"
         return {names[k]: trip[k] for k in names if trip[k] not in (None, "")}
     return None
+
+
+def last_trip(conn: sqlite3.Connection, vehicle_id: int) -> sqlite3.Row | None:
+    """The newest drive with a length."""
+    return conn.execute(
+        "SELECT id, date, start_time, end_time, start_place, end_place, avg_kmh, consumption_l100, consumption_kwh100, bc_minutes, distance_km"
+        " FROM trips WHERE vehicle_id = ? AND distance_km IS NOT NULL ORDER BY date DESC, start_time DESC, id DESC LIMIT 1",
+        (vehicle_id,),
+    ).fetchone()
+
+
+def trip_route(conn: sqlite3.Connection, vehicle_id: int, trip: sqlite3.Row) -> str:
+    """The last drive in one line, *from → to*, with the own names of places. Its date when no place is known, or with the position off."""
+    if "position" not in config.ha_groups_off():
+        shown = aliases.of_trips(conn, vehicle_id, [trip["id"]]).get(trip["id"], {})
+        ends = []
+        for side, column in (("start", "start_place"), ("end", "end_place")):
+            own = shown.get(side)
+            text = (trip[column] or "").strip()
+            ends.append(own["name"] if own else "" if places.COORD.match(text) else text)
+        if any(ends):
+            return " → ".join(end or "?" for end in ends)[:NOTICE_STATE_MAX]
+    return trip["date"][:10]
 
 
 def notice_attributes(record: dict) -> dict:
@@ -542,11 +582,9 @@ def _computed_values(conn: sqlite3.Connection, vehicle: sqlite3.Row, s: dict, st
         year = [k for _p, k in fuelstats.kilometres(conn, vid, "month", ref.month, ref) if k is not None]
         out["km_month"] = None if not month or month[0][1] is None else f"{month[0][1]:.0f}"
         out["km_year"] = f"{sum(year):.0f}" if year else None
-        trip = conn.execute(
-            "SELECT distance_km FROM trips WHERE vehicle_id = ? AND distance_km IS NOT NULL ORDER BY date DESC, start_time DESC, id DESC LIMIT 1",
-            (vid,),
-        ).fetchone()
+        trip = last_trip(conn, vid)
         out["last_trip_km"] = num(trip["distance_km"]) if trip else None
+        out["last_trip"] = trip_route(conn, vid, trip) if trip else None
     task = next_task(conn, vid, s["odometer"], ref) if "tasks" not in off else None
     out["next_task_days"] = None if not task or task["info"].days_left is None else str(task["info"].days_left)
     out["next_task_km"] = None if not task or task["info"].km_left is None else str(task["info"].km_left)
@@ -655,6 +693,16 @@ def _origin() -> dict:
     return {"name": name, "sw_version": config.app_version(), "url": "https://github.com/Matze89x/ha-car-assistant"}
 
 
+def full_list(vehicle: sqlite3.Row) -> bool:
+    """A car that was in the app before the short list: Home Assistant keeps showing of it what it always did (``vehicles.ha_full``)."""
+    return "ha_full" in vehicle.keys() and bool(vehicle["ha_full"])  # noqa: SIM118 (a database row has no ``in``)
+
+
+def switched_on(vehicle: sqlite3.Row, sensor: SensorDef) -> bool:
+    """Whether Home Assistant shows the entity from the start (a disabled one is in its registry, but has no state)."""
+    return sensor.enabled if full_list(vehicle) else sensor.key in SHOWN
+
+
 def discovery_payload(vehicle: sqlite3.Row, sensor: SensorDef) -> dict:
     name, icon = second_name(sensor, vehicle) if sensor.key.endswith("_second") else (display_name(sensor.name), sensor.icon)
     payload: dict = {
@@ -693,8 +741,10 @@ def discovery_payload(vehicle: sqlite3.Row, sensor: SensorDef) -> dict:
             payload[key] = value
     if sensor.precision is not None and sensor.component == "sensor":
         payload["suggested_display_precision"] = sensor.precision
-    if not sensor.enabled:
+    if not switched_on(vehicle, sensor):
         payload["enabled_by_default"] = False
+    if sensor.key in SHOWN_AS_DIAGNOSTIC and not full_list(vehicle):  # (a car from before keeps its place on Home Assistant's dashboards)
+        payload["entity_category"] = "diagnostic"
     if sensor.component == "binary_sensor":
         payload.update(payload_on="ON", payload_off="OFF")
     if sensor.attributes:
@@ -743,6 +793,7 @@ def own_payload(vehicle: sqlite3.Row, own: dict) -> dict:
             "has_entity_name": True,
             "state_topic": state_topic(vehicle["id"], own["slot"]),
             "unit_of_measurement": own["unit"] or None,
+            "enabled_by_default": None if full_list(vehicle) else False,  # (a new car: switched off until the owner wants it)
             "availability_topic": availability_topic(),
             "device": _device(vehicle),
             "origin": _origin(),
@@ -854,7 +905,7 @@ GROUP_OF = {
 
 def group_of(sensor: SensorDef) -> str | None:
     """The group a sensor is switched with: what the car (a plugin) delivers is ``live``; the app's own records are ``service``, ``fuel`` or ``stats``."""
-    if sensor.key in ("odometer", "last_notification"):
+    if sensor.key in ("odometer", "last_notification", "last_trip"):
         return None
     return GROUP_OF.get(sensor.key) or ("live" if sensor.key in ("fuel_level", "range_km") or sensor.live else None)
 
@@ -879,6 +930,7 @@ BELONGS_TO = {
     "km_month": "trips",
     "km_year": "trips",
     "last_trip_km": "trips",
+    "last_trip": "trips",
     "next_task_days": "tasks",
     "next_task_km": "tasks",
     "next_appointment_days": "appointments",
@@ -931,6 +983,7 @@ class Publisher:
         self._last_probe = 0.0
         self._paused_until = 0.0  # while entities are taken out of Home Assistant and put back, nothing is published (see rebuild)
         self._speed_ends: datetime | None = None  # when the first published speed stops being the current one (see speed_due)
+        self._missing: dict[tuple[int, str], float] = {}  # (car, sensor) -> since when an entity that stays has no value (see _hold)
         self._gone_lock = threading.Lock()  # the list of deleted cars still to be taken off the broker
 
     def start(self) -> bool:
@@ -976,7 +1029,8 @@ class Publisher:
             if not known:
                 known = "carassistant-" + secrets.token_hex(4)
                 db.set_setting(conn, "mqtt.client_id", known)
-        return known
+        # (a system backup carries the id: the Developer add-on filled from one of the released app must not throw that one off the broker)
+        return f"{known}-{instance()}" if instance() else known
 
     def _on_connect_fail(self, client, userdata) -> None:
         """The TCP connection could not be made (or the answer was no MQTT): find out why, once in a while, and keep the reason for the page."""
@@ -1066,6 +1120,17 @@ class Publisher:
         if sensor.attributes:
             self._send(sensor_attributes_topic(vehicle_id, sensor.key), "")
 
+    def _hold(self, vehicle_id: int, sensor: SensorDef) -> None:
+        """An entity whose value is missing for the moment: nothing is taken away. A speed is "unknown" at once; the name of a spot keeps saying what it
+        said until the new one is there, and "unknown" only after ``NAME_GRACE_SECONDS``. (The broker keeps what was published before.)"""
+        since = self._missing.setdefault((vehicle_id, sensor.key), time.monotonic())
+        left = since + NAME_GRACE_SECONDS - time.monotonic()
+        if sensor.key not in WHERE_SENSORS or left <= 0:
+            self._send(state_topic(vehicle_id, sensor.key), "None")
+        else:  # the worker publishes again when the time is up, also when the car says nothing more (speed_due)
+            ends = datetime.now(UTC) + timedelta(seconds=left)
+            self._speed_ends = min(ends, self._speed_ends or ends)
+
     def _remove_own(self, vehicle_id: int, slot: str) -> None:
         self._send(own_topic(vehicle_id, slot), "")
         self._send(state_topic(vehicle_id, slot), "")
@@ -1083,9 +1148,18 @@ class Publisher:
         if until is not None and until >= datetime.now(UTC):
             self._speed_ends = min(until, self._speed_ends or until)
         with self._lock:
-            wanted = wanted_sensors(vehicle, values, modules.disabled(conn, vehicle["id"]))
+            off = modules.disabled(conn, vehicle["id"])
+            wanted = wanted_sensors(vehicle, values, off)
+            held = ()  # would be wanted, only the value is missing right now
+            if attrs:
+                filled = {**values, **{key: "" for key in COME_AND_GO if values.get(key) is None}}
+                held = tuple(s for s in wanted_sensors(vehicle, filled, off) if s.key in COME_AND_GO and s not in wanted)
             for sensor in SENSORS:
                 topic = discovery_topic(vehicle["id"], sensor)
+                if sensor in held:
+                    self._hold(vehicle["id"], sensor)
+                    continue
+                self._missing.pop((vehicle["id"], sensor.key), None)
                 if sensor not in wanted:
                     self._send(topic, "")  # remove a stale entity
                     self._empty(vehicle["id"], sensor)
@@ -1163,7 +1237,7 @@ class Publisher:
                 log.warning("MQTT: could not tell the broker that the sensors went offline")
 
     def speed_due(self) -> bool:
-        """Has a published speed grown old since? Then the worker publishes again, without waiting for its hourly round."""
+        """Has a published speed grown old, or the time of a held name run out, since? Then the worker publishes again, without waiting for its hourly round."""
         return self._speed_ends is not None and datetime.now(UTC) > self._speed_ends
 
     def publish_all(self, conn: sqlite3.Connection) -> None:

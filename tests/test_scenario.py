@@ -246,6 +246,7 @@ def test_just_have_a_look_asks_first_then_loads_car_and_plugin_from_the_standard
         # the plugin came from the source, is switched on, and may be played - an uploaded copy of it never would be
         assert item["addon_id"] == "demo-connector" and item["source_id"] and item["active"] == 1 and simulator.is_playable(item)
         assert [p[0] for p in simulator.playing(conn)] == [vid]
+        assert conn.execute("SELECT ha_full FROM vehicles WHERE id = ?", (vid,)).fetchone()[0] == 0  # a new car: the short list
         conn.execute("UPDATE vehicle_addons SET source_id = NULL WHERE id = ?", (item["id"],))
         assert simulator.playing(conn) == []  # not from a source: not played
         conn.execute("UPDATE vehicle_addons SET source_id = ? WHERE id = ?", (item["source_id"], item["id"]))
@@ -343,6 +344,7 @@ def test_a_car_offered_by_another_source_can_be_restored_from_the_add_page(clien
     with db.tx() as conn:
         vid = conn.execute("SELECT id FROM vehicles").fetchone()["id"]
         item = addons.list_for(conn, vid)[0]
+        assert conn.execute("SELECT ha_full FROM vehicles WHERE id = ?", (vid,)).fetchone()[0] == 0  # asked first, still a new car
     assert item["missing"] and item["active"] == 0
 
 

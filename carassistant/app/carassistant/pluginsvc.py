@@ -971,6 +971,7 @@ def tick() -> None:
     with db.tx() as conn:
         rows = conn.execute(
             "SELECT id, vehicle_id FROM vehicle_addons WHERE kind IN ('plugin', 'integration') AND status != 'missing' AND manifest LIKE '%\"service\"%'"
+            " AND vehicle_id NOT IN (SELECT id FROM vehicles WHERE archived != 0)"  # an archived car is put away: the API takes nothing for it
         ).fetchall()
         want: dict[int, dict] = {}
         for r in rows:
@@ -987,7 +988,7 @@ def tick() -> None:
                 _stop_unlocked(pk)
                 row = conn.execute("SELECT vehicle_id, addon_id FROM vehicle_addons WHERE id = ?", (pk,)).fetchone()
                 if row:
-                    _event(row, "info", "Service stopped (switched off, approval taken back or package changed)", conn)
+                    _event(row, "info", "Service stopped (switched off, car archived, approval taken back or package changed)", conn)
             for pk, addon in want.items():
                 if pk in _installing or pk in _stopping:
                     continue
@@ -1040,6 +1041,7 @@ def progress() -> dict:
     with db.tx() as conn:
         rows = conn.execute(
             "SELECT id, vehicle_id FROM vehicle_addons WHERE status != 'missing' AND manifest LIKE '%\"service\"%'"
+            " AND vehicle_id NOT IN (SELECT id FROM vehicles WHERE archived != 0)"
         ).fetchall()
         found = [addons.get(conn, r["vehicle_id"], r["id"]) for r in rows]
     with _lock:

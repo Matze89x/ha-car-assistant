@@ -106,15 +106,6 @@ def _supervisor_port() -> tuple[bool, int | None]:
     return True, int(port) if isinstance(port, int) else None
 
 
-def self_slug() -> str | None:
-    """The address name of this app in Home Assistant (``5a1e1434_carassistant``): the panel of the app is ``https://<home assistant>/<slug>``."""
-    if not available():
-        return None
-    data = _cached("self_info", 20, _self_info)
-    slug = (data or {}).get("slug")
-    return slug if isinstance(slug, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,80}", slug) else None
-
-
 def network_port() -> tuple[bool, int | None]:
     """(known, port): the Supervisor says which host port is mapped to the web UI (Add-on -> Configuration -> Network); port None = not mapped."""
     dev = os.environ.get("CARASSISTANT_DEV_NETWORK_PORT", "") if config.dev_mode() else ""

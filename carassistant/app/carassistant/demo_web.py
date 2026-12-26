@@ -59,7 +59,7 @@ def _load_demo(request: Request, kind: str):
             data, zf = vehiclebackup.read(raw)
             zf.close()
             existing = vehiclebackup.find_existing(conn, data)
-            vid = existing["id"] if existing else vehiclebackup.restore(conn, raw)
+            vid = existing["id"] if existing else vehiclebackup.restore(conn, raw, offered=True)
             waiting = [a for a in addons.list_for(conn, vid) if a["missing"] and a["need"]["state"] == "offer"]
         for a in waiting:
             with db.tx() as conn:

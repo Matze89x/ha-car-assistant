@@ -198,6 +198,7 @@ class Reading:
     converted: bool = False  # the number was changed on the way (unit, scale, offset)
     text: str = ""  # a warning: the words it shows
     hint: str = ""  # what the page says on after what is wrong (see ``_hint``): attribute | unit
+    unit: str = ""  # the unit of the number where it is not the one of the slot (natural gas: kg in the field of the litres)
 
 
 def _source(state: dict, opts: dict) -> tuple[object, str]:
@@ -290,6 +291,7 @@ def read_number(slot: cat.Slot, state: dict, opts: dict) -> Reading:
     if slot.key == "odometer_km" and str(state.get("entity_id", "")).split(".")[0] in ("input_text", "text") and isinstance(value, str):
         value = _typed_figure(value)  # (a person typed it: 86.010 is 86 010 kilometres, not 86 and a bit)
     number = _until(str(value), slot.unit)
+    own = ""
     if number is None:
         number = _number_of(value)
         if chosen == "raw":
@@ -299,7 +301,8 @@ def read_number(slot: cat.Slot, state: dict, opts: dict) -> Reading:
             turned = convert(slot.unit, from_unit, number, slot.key)
             if turned is None:
                 raise _Problem("unit", from_unit)
-            converted = _norm(from_unit) not in ("", _norm(slot.unit))
+            own = _norm(from_unit) if _norm(from_unit) in SLOT_UNITS.get(slot.key, {}) else ""
+            converted = _norm(from_unit) not in ("", _norm(slot.unit), own)  # (a unit of its own is kept as it is)
             number = turned
     else:
         converted = True
@@ -315,7 +318,7 @@ def read_number(slot: cat.Slot, state: dict, opts: dict) -> Reading:
         raise _Problem("range", f"{number:.10g} ({low:.10g} … {high:.10g})")
     number = round(number, 2 if slot.kind == "tyre" else 6 if slot.kind == "coord" else 3)
     raw = f"{value} {entity_unit}".strip() if converted else ""
-    return Reading(ok=True, value=number, raw=raw, converted=converted)
+    return Reading(ok=True, value=number, raw=raw, converted=converted, unit=own)
 
 
 # what a word of a state says: (what it is about, yes / no); None as the subject = a plain on / off
@@ -1560,7 +1563,7 @@ def describe(slot: cat.Slot, reading: Reading | None, t) -> dict:
         text = t(f"hab.p.{reading.problem}", detail=_detail(reading.problem, reading.detail, t))
         return {"level": level, "text": f"{text}. {t(HINTS[reading.hint])}" if reading.hint else text, "from": ""}
     if slot.kind in ("number", "tyre", "coord"):
-        text = f"{_fmt(reading.value)} {slot.unit}".strip()
+        text = f"{_fmt(reading.value)} {reading.unit or slot.unit}".strip()
         origin = t("hab.from", raw=reading.raw) if reading.converted and reading.raw else ""
     elif slot.kind in ("bool", "closure", "warning"):
         text = t(f"hab.v.{slot.truth or 'on'}.{1 if reading.value else 0}")

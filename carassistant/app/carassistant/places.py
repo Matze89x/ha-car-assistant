@@ -17,7 +17,7 @@ from datetime import UTC, datetime
 
 import requests
 
-from . import citydb, config, db, status
+from . import citydb, config, db, events, status
 from .tiles import USER_AGENT
 
 log = logging.getLogger(__name__)
@@ -160,6 +160,8 @@ def fill_missing() -> int:
         log.exception("Place names could not be filled")
     finally:
         _running.release()
+    if done:
+        events.changed()  # (the names are there now: what was sent to Home Assistant without them is sent again)
     return done
 
 
